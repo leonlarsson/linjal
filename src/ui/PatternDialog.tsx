@@ -13,6 +13,7 @@ import {
 } from "#/doc/patterns";
 import {
 	applyPattern,
+	askedPatternTarget,
 	lastPatternSettings,
 	outlineForPattern,
 	patternPreview,
@@ -121,7 +122,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 		}
 		return lastPatternSettings();
 	});
-	const [wanted, setTarget] = useState<TPatternTarget>("artboard");
+	const [wanted, setTarget] = useState<TPatternTarget>(askedPatternTarget);
 	const [isBehind, setIsBehind] = useState(false);
 	const target =
 		wanted === "outline" && !hasOutline

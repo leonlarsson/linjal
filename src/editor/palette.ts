@@ -40,7 +40,6 @@ const withoutKeys = (): ICommand[] => [
 	{ name: "Unlink", group: "Arrange", run: unlinkSelection },
 	{ name: "Repeat…", group: "Arrange", run: () => editor().setDialog("repeat") },
 	{ name: "Scatter dots…", group: "Arrange", run: () => editor().setDialog("scatter") },
-	{ name: "Generate pattern…", group: "Arrange", run: () => editor().setDialog("pattern") },
 	{ name: "Reverse keyframes", group: "Animation", run: reverseSelectedKeys },
 	{ name: "Repeat keyframes to loop end", group: "Animation", run: repeatSelectedKeys },
 	{ name: "Select same fill", group: "Select", run: () => selectSame("fill") },

@@ -27,6 +27,18 @@ const last = keepOnHotReload("pattern-settings", () => ({ settings: DEFAULT_PATT
 
 export const lastPatternSettings = (): TPatternSettings => last.settings;
 
+/** What the dialog is asked to fill when it's next opened. */
+const asked = keepOnHotReload("pattern-asked", () => ({ target: "artboard" as TPatternTarget }));
+
+/** Opens the dialog on a new pattern, to fill the artboard unless told otherwise. */
+export const openPatternDialog = (target: TPatternTarget = "artboard") => {
+	asked.target = target;
+	editor().setDialog("pattern");
+};
+
+/** What the dialog was opened to fill. */
+export const askedPatternTarget = (): TPatternTarget => asked.target;
+
 /** The one selected shape, when it encloses something a pattern could go inside. */
 export const outlineForPattern = (): TShape | null => {
 	const { doc, selection } = editor();

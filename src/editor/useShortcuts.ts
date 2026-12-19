@@ -1,5 +1,7 @@
 import { type Hotkey, useHotkeys } from "@tanstack/react-hotkeys";
 
+import { openPatternDialog } from "#/editor/patterns";
+
 import {
 	arrange,
 	combineSelection,
@@ -287,6 +289,11 @@ const shortcuts = (): IShortcut[] => [
 		hotkey: "Mod+Shift+G",
 		callback: ungroupSelection,
 		options: { meta: { name: "Ungroup", group: "Arrange" } },
+	},
+	{
+		hotkey: "Shift+G",
+		callback: () => openPatternDialog(),
+		options: { meta: { name: "Generate pattern…", group: "Arrange" } },
 	},
 	{
 		hotkey: "Mod+Alt+O",

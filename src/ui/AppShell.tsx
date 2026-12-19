@@ -27,6 +27,7 @@ import {
 } from "#/editor/commands";
 import type { IFileHandle } from "#/editor/fileHandles";
 import { importFiles, importFromPaste } from "#/editor/importing";
+import { openPatternDialog, outlineForPattern } from "#/editor/patterns";
 import { openStored, saveDocAs, saveDocToFile, startAutosave } from "#/editor/persistence";
 import { NO_SELECTION, PANEL_SIZES, useEditor } from "#/editor/store";
 import { restoreFonts } from "#/editor/text";
@@ -109,6 +110,7 @@ const CanvasMenu = ({
 	const none = count === 0;
 	// Read when the menu opens: the pointer is on the menu after that.
 	const under = at ? shapesUnderPointer() : [];
+	const canFillWithPattern = at !== null && outlineForPattern() !== null;
 	return (
 		<ContextMenu at={at} onClose={onClose}>
 			{isEditing ? (
@@ -226,6 +228,20 @@ const CanvasMenu = ({
 					<MenuItem label="Shade facets" disabled={none} onClick={() => shadeSelectionAsFacets()} />
 
 					<MenuItem label="Add keyframe" shortcut="K" disabled={none} onClick={keySelection} />
+
+					<MenuSeparator />
+
+					<MenuItem
+						label="Generate pattern…"
+						shortcut={formatForDisplay("Shift+G")}
+						onClick={() => openPatternDialog()}
+					/>
+
+					<MenuItem
+						label="Fill with pattern…"
+						disabled={!canFillWithPattern}
+						onClick={() => openPatternDialog("outline")}
+					/>
 
 					<MenuSeparator />
 

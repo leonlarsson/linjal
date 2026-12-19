@@ -962,3 +962,42 @@ test("the properties panel is four tabs, and remembers the one that's open", asy
 	expect(await strip.evaluate((list) => list.scrollWidth <= list.clientWidth)).toBe(true);
 	await expect(tab("Document")).toBeVisible();
 });
+
+test("Generate pattern is on the first screen, the tool rail, a key and the right-click menu", async ({
+	page,
+}) => {
+	// The first screen starts a blank artboard with the generator open on it.
+	await openEditor(page, "/", true);
+	await page.getByRole("button", { name: "Generate pattern…" }).click();
+	await expect(page.getByRole("dialog", { name: "Generate pattern" })).toBeVisible();
+	expect(await read(page, (s) => s.doc.name)).toBe("Pattern");
+	expect(await read(page, (s) => s.doc.shapes.length)).toBe(0);
+	await expect.poll(() => read(page, (s) => s.preview?.shapeCount ?? 0)).toBe(1);
+	await page.getByRole("button", { name: "Cancel" }).click();
+	// The rail's button and its key open it too.
+	await page
+		.getByRole("navigation", { name: "Tools" })
+		.getByRole("button", { name: /Generate pattern/ })
+		.click();
+	await expect(page.getByRole("dialog", { name: "Generate pattern" })).toBeVisible();
+	await page.getByRole("button", { name: "Cancel" }).click();
+	await page.keyboard.press("Shift+G");
+	await expect(page.getByRole("dialog", { name: "Generate pattern" })).toBeVisible();
+	await page.getByRole("button", { name: "Cancel" }).click();
+	// A right click offers to fill the selected shape, and the dialog opens set to go inside it.
+	await page.keyboard.press("r");
+	const from = await onCanvas(page, [100, 100]);
+	const to = await onCanvas(page, [300, 300]);
+	await page.mouse.move(from.x, from.y);
+	await page.mouse.down();
+	await page.mouse.move(to.x, to.y, { steps: 4 });
+	await page.mouse.up();
+	await page.keyboard.press("v");
+	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(1);
+	const at = await onCanvas(page, [200, 200]);
+	await page.mouse.click(at.x, at.y, { button: "right" });
+	await page.getByRole("menuitem", { name: "Fill with pattern…" }).click();
+	await expect(page.getByRole("dialog", { name: "Generate pattern" })).toBeVisible();
+	await page.getByRole("button", { name: "Add", exact: true }).click();
+	expect(await read(page, (s) => s.doc.groups.at(-1)?.isClipped)).toBe(true);
+});

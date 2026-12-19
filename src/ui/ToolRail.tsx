@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { mainColorOf } from "#/doc/paint";
+import { openPatternDialog } from "#/editor/patterns";
 import { type TToolId, useEditor } from "#/editor/store";
 import { TOOL_RAIL, toolOf } from "#/editor/tools";
 
@@ -63,8 +64,8 @@ const BrushColors = () => {
 /** A tool's button and the gap under it, in a narrow window's rail (matches the stylesheet). */
 const SLOT_HEIGHT = 32;
 
-/** The tools and the brush's colors: what a narrow window's rail lays out in columns. */
-const SLOT_COUNT = TOOL_RAIL.filter(Boolean).length + 1;
+/** The tools, Generate pattern and the brush's colors: what a narrow window's rail lays out in columns. */
+const SLOT_COUNT = TOOL_RAIL.filter(Boolean).length + 2;
 
 /** The tools, down the left edge. */
 export const ToolRail = () => {
@@ -115,6 +116,16 @@ export const ToolRail = () => {
 					/>
 				);
 			})}
+
+			<div className={styles.divider} />
+
+			<IconButton
+				icon="wand"
+				label="Generate pattern…"
+				shortcut="Shift+G"
+				tooltipSide="right"
+				onClick={() => openPatternDialog()}
+			/>
 
 			<div className={styles.spacer} />
 

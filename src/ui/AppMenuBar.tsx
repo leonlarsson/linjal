@@ -65,6 +65,7 @@ import {
 } from "#/editor/commands";
 import { pickFilesToImport } from "#/editor/importing";
 import { duplicateLinked, selectLinked, unlinkSelection } from "#/editor/links";
+import { openPatternDialog } from "#/editor/patterns";
 import { openDocFromFile, saveDocAs, saveDocToFile } from "#/editor/persistence";
 import { canExpandStamps, expandStamps, stampAlongLine, stampPairOf } from "#/editor/stamps";
 import { enteredGroupOf, selectedShapes, useEditor } from "#/editor/store";
@@ -433,7 +434,11 @@ const ObjectMenu = () => {
 				onClick={unlinkSelection}
 			/>
 
-			<MenuItem label="Generate pattern…" onClick={() => setDialog("pattern")} />
+			<MenuItem
+				label="Generate pattern…"
+				shortcut={formatForDisplay("Shift+G")}
+				onClick={() => openPatternDialog()}
+			/>
 
 			<MenuItem
 				label="Scatter dots…"

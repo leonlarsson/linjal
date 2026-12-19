@@ -5,6 +5,7 @@ import { newDoc } from "#/doc/makers";
 import type { TDoc } from "#/doc/schema";
 import { type IStarter, STARTERS } from "#/doc/starters";
 import { pickFilesToImport } from "#/editor/importing";
+import { openPatternDialog } from "#/editor/patterns";
 import {
 	deleteKeptDoc,
 	duplicateKeptDoc,
@@ -327,9 +328,27 @@ export const NewDialog = () => {
 					</section>
 
 					<section className={`${styles.block} ${styles.open}`}>
-						<h3 className={styles.heading}>Open</h3>
+						<h3 className={styles.heading}>Start from</h3>
 
 						<div className={styles.sizes}>
+							<button
+								type="button"
+								className={styles.size}
+								onClick={() => {
+									// On a blank artboard of the size picked, with the generator open on it.
+									void startDoc(
+										newDoc({ name: "Pattern", width: size.width, height: size.height }),
+										{ isFresh: true, then: () => openPatternDialog() },
+									);
+								}}
+							>
+								<span className={styles.sizeGlyph}>
+									<Icon name="wand" size={14} />
+								</span>
+
+								<span className={styles.sizeName}>Generate pattern…</span>
+							</button>
+
 							<button
 								type="button"
 								className={styles.size}
