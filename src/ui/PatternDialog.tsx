@@ -3,9 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import {
+	DEFAULT_PATTERN,
 	makePattern,
+	PATTERN_COLOR_SETS,
 	PATTERN_KINDS,
 	patternLineColor,
+	randomColors,
 	randomPattern,
 	type TPatternColoring,
 	type TPatternKind,
@@ -118,7 +121,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 	const [settings, setSettings] = useState<TPatternSettings>(() => {
 		if (kept) {
 			const { box: _box, ...own } = kept;
-			return own;
+			return { ...DEFAULT_PATTERN, ...own };
 		}
 		return lastPatternSettings();
 	});
@@ -192,6 +195,13 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 						Randomize
 					</Button>
 				</Tooltip>
+
+				<IconButton
+					icon="reset"
+					label="Reset to the starting settings"
+					size="sm"
+					onClick={() => setSettings(DEFAULT_PATTERN)}
+				/>
 			</div>
 
 			<SegmentedField
@@ -339,6 +349,26 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 				/>
 			)}
 
+			<Field label="Color set" hint="Swaps all the colors for a set that goes together.">
+				<div className={styles.sets}>
+					{PATTERN_COLOR_SETS.map((set) => (
+						<Tooltip key={set.name} label={set.name}>
+							<button
+								type="button"
+								className={styles.set}
+								aria-label={set.name}
+								aria-pressed={set.colors.join() === settings.colors.join()}
+								onClick={() => change({ colors: set.colors })}
+							>
+								{set.colors.map((color) => (
+									<span key={color} style={{ background: color }} />
+								))}
+							</button>
+						</Tooltip>
+					))}
+				</div>
+			</Field>
+
 			{settings.colors.map((color, index) => (
 				<ColorField
 					// biome-ignore lint/suspicious/noArrayIndexKey: the colours are a list by place, with nothing else to tell two apart
@@ -364,17 +394,40 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 			))}
 
 			<Field label="">
-				<Button
-					size="sm"
-					icon="plus"
-					disabled={settings.colors.length >= MOST_COLORS}
-					onClick={() =>
-						change({ colors: [...settings.colors, settings.colors.at(-1) ?? "#ffffff"] })
-					}
-				>
-					Add color
-				</Button>
+				<div className={styles.pair}>
+					<Button
+						size="sm"
+						block
+						disabled={settings.colors.length >= MOST_COLORS}
+						onClick={() =>
+							change({ colors: [...settings.colors, settings.colors.at(-1) ?? "#ffffff"] })
+						}
+					>
+						Add color
+					</Button>
+
+					<Tooltip label="Makes up new colors that go together">
+						<Button
+							size="sm"
+							block
+							onClick={() => change({ colors: randomColors(Math.floor(Math.random() * 1e9)) })}
+						>
+							Random
+						</Button>
+					</Tooltip>
+				</div>
 			</Field>
+
+			<SliderField
+				label="Margin"
+				hint="How far inside what it fills the pattern stops."
+				value={settings.margin}
+				min={0}
+				max={200}
+				step={1}
+				suffix="px"
+				onChange={(margin) => change({ margin })}
+			/>
 
 			<SwitchField
 				label="Behind"

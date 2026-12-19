@@ -1,12 +1,14 @@
 import {
 	DEFAULT_PATTERN,
 	makePattern,
+	randomPattern,
 	type TPatternOptions,
 	withPatternAdded,
 	withPatternRemade,
 } from "#/doc/patterns";
-import type { TShape } from "#/doc/schema";
+import { PatternSchema, type TShape } from "#/doc/schema";
 import { freshTopologyOf } from "#/doc/topology";
+import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 import type { IBounds } from "#/lib/math";
 
@@ -22,16 +24,61 @@ export type TPatternTarget = "artboard" | "selection" | "outline";
 /** A pattern's settings without where it goes: what the dialog changes. */
 export type TPatternSettings = Omit<TPatternOptions, "box">;
 
-/** The settings last used this visit, which the dialog starts from. */
-const last = keepOnHotReload("pattern-settings", () => ({ settings: DEFAULT_PATTERN }));
+const SETTINGS_KEY = `${APP_NAME.toLowerCase()}:pattern`;
 
-export const lastPatternSettings = (): TPatternSettings => last.settings;
+/** The settings kept from the last visit, if this browser has any it can still read. */
+const keptSettings = (): TPatternSettings => {
+	try {
+		const kept = PatternSchema.omit({ box: true }).safeParse(
+			JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null"),
+		);
+		return kept.success ? kept.data : DEFAULT_PATTERN;
+	} catch {
+		return DEFAULT_PATTERN;
+	}
+};
+
+/** The settings last used, which the dialog starts from: kept in this browser between visits. */
+const last = keepOnHotReload("pattern-settings", () => ({ settings: keptSettings() }));
+
+// Over the defaults, so a setting added since they were kept still has a value.
+export const lastPatternSettings = (): TPatternSettings => ({
+	...DEFAULT_PATTERN,
+	...last.settings,
+});
+
+const rememberSettings = (settings: TPatternSettings) => {
+	last.settings = settings;
+	try {
+		localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+	} catch {
+		// A browser that keeps nothing still remembers them for this visit.
+	}
+};
 
 /** What the dialog is asked to fill when it's next opened. */
 const asked = keepOnHotReload("pattern-asked", () => ({ target: "artboard" as TPatternTarget }));
 
-/** Opens the dialog on a new pattern, to fill the artboard unless told otherwise. */
+/** The pattern's group when what's selected is one whole pattern or part of one, else null. */
+const selectedPatternId = (): string | null => {
+	const { doc, selection } = editor();
+	const selected = doc.shapes.filter((shape) => selection.shapeIds.includes(shape.id));
+	const groupId = selected[0]?.groupId ?? null;
+	const isOne = groupId !== null && selected.every((shape) => shape.groupId === groupId);
+	return isOne && doc.groups.find((group) => group.id === groupId)?.pattern ? groupId : null;
+};
+
+/**
+ * Opens the dialog on a new pattern, to fill the artboard unless told otherwise. With a
+ * pattern selected it opens on that one instead, to change it: asking for a pattern while
+ * holding one means that one, not a second laid over it.
+ */
 export const openPatternDialog = (target: TPatternTarget = "artboard") => {
+	const groupId = target === "artboard" ? selectedPatternId() : null;
+	if (groupId) {
+		useEditor.setState({ patternGroupId: groupId, dialog: "pattern" });
+		return;
+	}
 	asked.target = target;
 	editor().setDialog("pattern");
 };
@@ -88,7 +135,7 @@ export const applyPattern = (settings: TPatternSettings, place: IPatternPlace) =
 	const state = editor();
 	const options = optionsAt(settings, place);
 	const outline = place.target === "outline" ? outlineForPattern() : null;
-	last.settings = settings;
+	rememberSettings(settings);
 	let groupId = place.groupId;
 	state.commit((doc) => {
 		const next = groupId
@@ -117,4 +164,16 @@ export const shufflePattern = (groupId: string) => {
 			{ target: "artboard", isBehind: false, groupId },
 		);
 	}
+};
+
+/** A whole pattern at random across the artboard, made at once: no dialog. */
+export const addRandomPattern = () => {
+	// The dialog goes on starting from what was last chosen there, not from this throw.
+	const chosen = last.settings;
+	applyPattern(randomPattern(Math.floor(Math.random() * 1e9)), {
+		target: "artboard",
+		isBehind: true,
+		groupId: null,
+	});
+	rememberSettings(chosen);
 };

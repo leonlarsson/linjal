@@ -1,4 +1,4 @@
-import { mixColors } from "#/lib/color";
+import { hsvToRgb, mixColors, toHex } from "#/lib/color";
 import { degToRad, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { membersOf } from "./groups";
@@ -125,6 +125,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	lineColor: null,
 	lineStyle: "solid",
 	colors: ["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"],
+	margin: 0,
 	seed: 1,
 };
 
@@ -141,6 +142,28 @@ export const PATTERN_COLOR_SETS: { name: string; colors: string[] }[] = [
 	{ name: "Ink", colors: ["#101014", "#3a3a46", "#9a9aa8", "#f2f2f5"] },
 	{ name: "Orchard", colors: ["#1b2a1f", "#d1495b", "#edae49", "#66a182"] },
 ];
+
+/**
+ * Four colours made up from a seed that go together, dark first: one hue for the dark base,
+ * and from there round the wheel by even steps (a near neighbour, or far across) while each
+ * is lighter than the last and the last is pale.
+ */
+export const randomColors = (seed: number): string[] => {
+	const random = seededRandom(seed * 40503 + 7);
+	const hue = random() * 360;
+	// Small steps keep to one family of colour; a large one reaches across the wheel.
+	const step =
+		(random() < 0.6 ? 20 + random() * 35 : 70 + random() * 60) * (random() < 0.5 ? 1 : -1);
+	const looks = [
+		{ s: 0.7 + random() * 0.25, v: 0.16 + random() * 0.12 },
+		{ s: 0.7 + random() * 0.25, v: 0.55 + random() * 0.25 },
+		{ s: 0.6 + random() * 0.35, v: 0.9 + random() * 0.1 },
+		{ s: 0.15 + random() * 0.3, v: 0.96 + random() * 0.04 },
+	];
+	return looks.map(({ s, v }, index) =>
+		toHex(hsvToRgb({ h: (((hue + step * index) % 360) + 360) % 360, s, v })),
+	);
+};
 
 /**
  * A whole pattern at random: its kind, its colours and every setting, each within what
@@ -188,6 +211,7 @@ export const randomPattern = (seed: number): Omit<TPatternOptions, "box"> => {
 		lineColor: null,
 		lineStyle: pick(["solid", "solid", "dashed", "dotted"] as const),
 		colors,
+		margin: 0,
 		seed: between(1, 9999),
 	};
 };
@@ -1014,16 +1038,24 @@ const washIn = (options: TPatternOptions): { shapes: TShape[]; groups: TGroup[] 
 
 /** The shapes of a pattern, the lowest first, and the group they're in when they're several. */
 export const makePattern = (options: TPatternOptions): { shapes: TShape[]; groups: TGroup[] } => {
-	const { box } = options;
+	// The margin comes off the box all round, and never takes more than leaves something to fill.
+	const { minX, minY, maxX, maxY } = options.box;
+	const margin = Math.min(options.margin, (maxX - minX) / 2 - 1, (maxY - minY) / 2 - 1);
+	const box =
+		margin > 0
+			? { minX: minX + margin, minY: minY + margin, maxX: maxX - margin, maxY: maxY - margin }
+			: options.box;
 	if (!(box.maxX - box.minX > 1) || !(box.maxY - box.minY > 1) || options.colors.length === 0) {
 		return { shapes: [], groups: [] };
 	}
+	// Made for the box inside the margin; the group keeps the settings as they were given.
+	const within = { ...options, box };
 	const cells = MESHES[options.kind];
 	if (cells) {
 		const name = PATTERN_KINDS.find((kind) => kind.id === options.kind)?.name ?? "Pattern";
 		const group = makeGroup(name, { pattern: options });
 		return {
-			shapes: [{ ...meshShape(name, cells(options), options), groupId: group.id }],
+			shapes: [{ ...meshShape(name, cells(within), within), groupId: group.id }],
 			groups: [group],
 		};
 	}
@@ -1034,7 +1066,7 @@ export const makePattern = (options: TPatternOptions): { shapes: TShape[]; group
 		blobs: blobsIn,
 		wash: washIn,
 	};
-	const made = (others[options.kind] ?? layersIn)(options);
+	const made = (others[options.kind] ?? layersIn)(within);
 	return {
 		shapes: made.shapes,
 		groups: made.groups.map((group) => ({ ...group, pattern: options })),

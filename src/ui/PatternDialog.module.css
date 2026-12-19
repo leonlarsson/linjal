@@ -62,7 +62,49 @@
 /* Shuffle and Randomize, side by side under the pictures they change. */
 .throws {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-template-columns: 1fr 1fr auto;
 	gap: 6px;
 	margin-bottom: 6px;
+}
+
+/* The colour sets to pick from: each a chip of its colours side by side, five to a row. */
+.sets {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 4px;
+	min-width: 0;
+}
+
+.set {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	height: 16px;
+	overflow: hidden;
+	border-radius: var(--radius-sm);
+	outline: 1px solid var(--border-strong);
+	outline-offset: -1px;
+	cursor: pointer;
+}
+
+.set > span {
+	flex: 1;
+}
+
+.set:hover {
+	outline-color: var(--text-muted);
+}
+
+/* The set in use: a thicker ring set off from the chip, so it isn't told by colour alone. */
+.set[aria-pressed="true"],
+.set:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+/* Add color and Random, side by side under the colours. */
+.pair {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 6px;
 }

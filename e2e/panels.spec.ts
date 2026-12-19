@@ -1019,3 +1019,62 @@ test("a narrower desktop window keeps the title clear of the menus and everythin
 	const title = await page.getByRole("button", { name: "Spotlights", exact: true }).boundingBox();
 	expect(Math.abs((title?.x ?? 0) + (title?.width ?? 0) / 2 - 800)).toBeLessThan(2);
 });
+
+test("a pattern's colors come as sets to pick, it keeps a margin, resets, and is remembered", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await page.keyboard.press("Shift+G");
+	const dialog = page.getByRole("dialog", { name: "Generate pattern" });
+	// A set swaps every color at once.
+	await dialog.getByRole("button", { name: "Deep sea" }).click();
+	await expect(dialog.getByRole("button", { name: "Deep sea" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await dialog.getByRole("slider", { name: "Margin" }).focus();
+	for (let step = 0; step < 20; step++) {
+		await page.keyboard.press("ArrowRight");
+	}
+	await dialog.getByRole("button", { name: "Add", exact: true }).click();
+	const pattern = () => read(page, (s) => s.doc.groups.at(-1)?.pattern);
+	expect((await pattern())?.colors[1]).toBe("#0b4f8a");
+	expect((await pattern())?.margin).toBe(20);
+	// The next visit starts from what was used last.
+	await page.reload();
+	await page.locator("canvas").first().waitFor();
+	await page.keyboard.press("Shift+G");
+	await expect(dialog.getByRole("button", { name: "Deep sea" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	// Reset puts the starting settings back.
+	await dialog.getByRole("button", { name: "Reset to the starting settings" }).click();
+	await expect(dialog.getByRole("button", { name: "Dusk" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await dialog.getByRole("button", { name: "Cancel" }).click();
+});
+
+test("Surprise me on the first screen starts an artboard with a random pattern on it", async ({
+	page,
+}) => {
+	await openEditor(page, "/", true);
+	await page.getByRole("button", { name: "Surprise me" }).click();
+	await expect.poll(() => read(page, (s) => s.doc.groups.length)).toBe(1);
+	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBeTruthy();
+	await expect(page.getByRole("dialog")).toBeHidden();
+	// It's selected, so asking for a pattern now changes this one: no second one on top.
+	await page.keyboard.press("Shift+G");
+	const dialog = page.getByRole("dialog", { name: "Change pattern" });
+	await dialog.getByRole("button", { name: "Hexagons" }).click();
+	await dialog.getByRole("button", { name: "Update" }).click();
+	expect(await read(page, (s) => s.doc.groups.length)).toBe(1);
+	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBe("hexagons");
+	// With nothing selected it's a new one.
+	await page.keyboard.press("Escape");
+	await act(page, (s) => s.select({ shapeIds: [] }));
+	await page.keyboard.press("Shift+G");
+	await expect(page.getByRole("dialog", { name: "Generate pattern" })).toBeVisible();
+});

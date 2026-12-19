@@ -5,7 +5,7 @@ import { newDoc } from "#/doc/makers";
 import type { TDoc } from "#/doc/schema";
 import { type IStarter, STARTERS } from "#/doc/starters";
 import { pickFilesToImport } from "#/editor/importing";
-import { openPatternDialog } from "#/editor/patterns";
+import { addRandomPattern, openPatternDialog } from "#/editor/patterns";
 import {
 	deleteKeptDoc,
 	duplicateKeptDoc,
@@ -347,6 +347,25 @@ export const NewDialog = () => {
 								</span>
 
 								<span className={styles.sizeName}>Generate pattern…</span>
+							</button>
+
+							<button
+								type="button"
+								className={styles.size}
+								onClick={() => {
+									// The same artboard with a whole pattern at random already on it.
+									close();
+									void startDoc(
+										newDoc({ name: "Pattern", width: size.width, height: size.height }),
+										{ isFresh: true, then: addRandomPattern },
+									);
+								}}
+							>
+								<span className={styles.sizeGlyph}>
+									<Icon name="dice" size={14} />
+								</span>
+
+								<span className={styles.sizeName}>Surprise me</span>
 							</button>
 
 							<button

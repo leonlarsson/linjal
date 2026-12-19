@@ -689,6 +689,8 @@ export const PatternSchema = z.object({
 	lineStyle: z.enum(["solid", "dashed", "dotted"]).default("solid"),
 	/** One or more: the first is the base, the rest what it grades to or is dealt from. */
 	colors: z.array(z.string()).min(1).default(["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"]),
+	/** How far inside its box it stops, all round. */
+	margin: z.number().min(0).default(0),
 	/** Another seed is another throw of the same settings. */
 	seed: z.number().int().default(1),
 });

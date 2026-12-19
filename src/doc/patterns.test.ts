@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { lightnessOf } from "#/lib/color";
+
 import { checkDoc } from "./check";
 import { buildDisplayList } from "./displayList";
 import { newDoc } from "./makers";
@@ -7,6 +9,7 @@ import {
 	DEFAULT_PATTERN,
 	makePattern,
 	PATTERN_KINDS,
+	randomColors,
 	randomPattern,
 	type TPatternOptions,
 	withPatternAdded,
@@ -154,6 +157,34 @@ describe("patterns", () => {
 		});
 		expect(lines({ lineColor: "#ff0000" }).paint).toEqual({ kind: "solid", color: "#ff0000" });
 		expect(makePattern(optionsFor({ kind: "squares" })).shapes[0].stroke.enabled).toBe(false);
+	});
+
+	it("stops a margin inside its box, whatever the kind, and keeps the box it was given", () => {
+		for (const kind of ["triangles", "waves", "bubbles"] as const) {
+			const options = optionsFor({ kind, margin: 30 });
+			const made = makePattern(options);
+			const points = made.shapes.flatMap((shape) =>
+				shape.points.map((point) => [point.x + shape.transform.x, point.y + shape.transform.y]),
+			);
+			expect(Math.min(...points.map((at) => at[0]))).toBeGreaterThanOrEqual(30 - 0.01);
+			expect(Math.max(...points.map((at) => at[0]))).toBeLessThanOrEqual(370 + 0.01);
+			expect(Math.min(...points.map((at) => at[1]))).toBeGreaterThanOrEqual(30 - 0.01);
+			expect(Math.max(...points.map((at) => at[1]))).toBeLessThanOrEqual(210 + 0.01);
+			expect(made.groups[0].pattern?.box).toEqual(BOX);
+		}
+		// A margin larger than the box leaves a sliver, not nothing or something inside out.
+		expect(makePattern(optionsFor({ margin: 5000 })).shapes.length).toBeLessThanOrEqual(1);
+	});
+
+	it("makes up four colors that go from dark to light, the same for the same seed", () => {
+		for (let seed = 1; seed <= 30; seed++) {
+			const colors = randomColors(seed);
+			expect(colors).toEqual(randomColors(seed));
+			expect(colors).toHaveLength(4);
+			expect(colors.every((color) => /^#[0-9a-f]{6}$/.test(color))).toBe(true);
+			expect(lightnessOf(colors[0])).toBeLessThan(lightnessOf(colors[3]));
+		}
+		expect(randomColors(1)).not.toEqual(randomColors(2));
 	});
 
 	it("a random pattern is a whole one that opens, the same for the same seed", () => {
