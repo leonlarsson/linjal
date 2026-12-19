@@ -107,8 +107,9 @@ const letterOfEachPoint = (shape: TShape, onPath: TOnPath, path: TMeasuredPath, 
 };
 
 /**
- * A text's outline laid along its line as the line is now. `base` holds the outline as it
- * was drawn along `onPath.curves`; `curves` is the same line at this moment. Null when the
+ * A text's outline laid along its line as the line is now, starting where `posed` says it
+ * starts now. `base` holds the outline as it was drawn along `onPath.curves`; `curves` is the
+ * same line at this moment. Null when the
  * text doesn't say where its letters stand (one set before that was kept).
  */
 export const outlineAlong = (
@@ -130,7 +131,9 @@ export const outlineAlong = (
 	const before = measurePath(onPath);
 	const after = measurePath({ curves, isClosed });
 	const startBefore = startOnPath(before.total, onPath.width, text.align, onPath.offset);
-	const startAfter = startOnPath(after.total, onPath.width, text.align, onPath.offset);
+	// Where the text starts may be keyframed: the posed shape has it as it is at this moment.
+	const offset = posed.text?.onPath?.offset ?? onPath.offset;
+	const startAfter = startOnPath(after.total, onPath.width, text.align, offset);
 	const owners = letterOfEachPoint(base, onPath, before, startBefore);
 	// For each letter: from where it stood to where it stands, a turn and a move.
 	const moves = onPath.letters.map(([middle]) => {

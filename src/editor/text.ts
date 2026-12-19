@@ -23,6 +23,7 @@ import { measurePath, sizedCurves, startOnPath } from "#/doc/textOnPath";
 import { keepOnHotReload } from "#/lib/hot";
 import { isEmptyBounds, type TVec } from "#/lib/math";
 
+import { changeAnimated } from "./change";
 import { boundsOfShape } from "./hitTest";
 import {
 	editor,
@@ -446,6 +447,31 @@ export const changeText = (shapeId: string, changes: Partial<TText>) => {
 			setText(shapeId, text, loaded);
 		}
 	});
+};
+
+/** The property that keyframes where a text starts on its line. */
+export const PATH_OFFSET = "text.onPath.offset";
+
+/**
+ * Moves a text along its line. With keyframes it's a keyframe at the playhead, and the display
+ * list slides the letters; without, the text is laid out again where it now starts (and with
+ * Auto-key on, both).
+ */
+export const setPathOffset = (shapeId: string, offset: number) => {
+	const { doc, autoKey } = editor();
+	const shape = shapeById(doc, shapeId);
+	if (!shape?.text?.onPath) {
+		return;
+	}
+	const hasKeys = doc.animation.tracks.some(
+		(track) => track.shapeId === shapeId && track.property === PATH_OFFSET && track.keys.length > 0,
+	);
+	if (!hasKeys) {
+		changeText(shapeId, { onPath: { ...shape.text.onPath, offset } });
+	}
+	if (hasKeys || autoKey) {
+		changeAnimated([shapeId], PATH_OFFSET, offset);
+	}
 };
 
 /** The text and the line of a selection that is one of each, for putting the one on the other. */

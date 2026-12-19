@@ -1728,3 +1728,90 @@ test("a drawn half is mirrored across its flat side, its line can be dragged, an
 	// Six corners, the two on the line shared by both halves.
 	expect(whole).toEqual({ points: 6, edges: 7, kind: "none" });
 });
+
+test("a text's path offset takes keyframes, and the text travels along its line", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await startBlank(page);
+	await page.keyboard.press("t");
+	const at = await onCanvas(page, [256, 120]);
+	await page.mouse.click(at.x, at.y);
+	const dialog = page.getByRole("dialog");
+	await dialog.getByRole("textbox").first().fill("Hello");
+	await dialog.getByRole("button", { name: "Place text" }).click();
+	await expect.poll(() => read(page, (s) => s.doc.shapes.length)).toBe(1);
+	await act(page, (s) =>
+		s.commit((doc) => {
+			const text = doc.shapes[0];
+			doc.shapes.push({
+				...structuredClone(JSON.parse(JSON.stringify(text))),
+				id: "line",
+				name: "Line",
+				text: null,
+				fill: null,
+				surfaces: {},
+				points: [
+					{ id: "a", x: 60, y: 400, isDot: false, cornerRadius: null },
+					{ id: "b", x: 450, y: 400, isDot: false, cornerRadius: null },
+				],
+				edges: [
+					{
+						id: "ab",
+						a: "a",
+						b: "b",
+						handleA: [80, -260],
+						handleB: [-80, -260],
+						color: null,
+						width: null,
+						isHidden: false,
+					},
+				],
+				origin: [256, 300],
+				transform: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 },
+			});
+		}),
+	);
+	const select = (ids: "all" | "text") =>
+		act(
+			page,
+			(s, which) =>
+				s.select({
+					shapeIds: which === "all" ? s.doc.shapes.map((shape) => shape.id) : [s.doc.shapes[0].id],
+					editingId: null,
+					pointIds: [],
+					edgeIds: [],
+					surfaceKeys: [],
+				}),
+			ids,
+		);
+	await select("all");
+	await page.getByRole("menuitem", { name: "Object" }).click();
+	await page.getByRole("menuitem", { name: "Put text on path" }).click();
+	await select("text");
+	const outline = await read(page, (s) => JSON.stringify(s.doc.shapes[0].points));
+
+	// A keyframe where it is at the start, another further along a second later.
+	await page.getByRole("button", { name: "Animate path offset" }).click();
+	await act(page, (s) => s.setTime(1));
+	const slider = page.getByRole("slider", { name: "Path offset" });
+	await slider.focus();
+	for (let step = 0; step < 20; step++) {
+		await page.keyboard.press("ArrowRight");
+	}
+	const keys = await read(
+		page,
+		(s) =>
+			s.doc.animation.tracks
+				.find((track) => track.property === "text.onPath.offset")
+				?.keys.map((key) => [key.time, key.value]) ?? [],
+	);
+	expect(keys).toEqual([
+		[0, 0],
+		[1, 0.2],
+	]);
+	// The keyframes carry it: the document's own start and outline stay as they were.
+	expect(await read(page, (s) => s.doc.shapes[0].text?.onPath?.offset)).toBe(0);
+	expect(await read(page, (s) => JSON.stringify(s.doc.shapes[0].points))).toBe(outline);
+	await expect(page.getByText("Path offset", { exact: true })).toHaveCount(2);
+});

@@ -269,12 +269,13 @@ const DrawChapter = () => (
 				<b>Text on a path.</b> Click a line with the Text tool and what you type is set along it.
 				For a text that's already there, <b>Put on path</b> in its Text section waits for a click on
 				a line, and <b>Object → Put text on path</b> does the same for a text and a line selected
-				together. <b>Path offset</b> slides the letters along the line. The text follows its line
-				from then on: move, resize or reshape the line and the letters go with it. Animate the line
-				(keyframes on its points, a wiggle, a spin) and the text rides it. A selected text shows its
-				line dashed on the canvas and names it under <b>Path</b>; the line names its text in turn.
-				Hide the line to show the text alone. <b>Release from path</b> sets the words in rows again
-				where they were.
+				together. <b>Path offset</b> slides the letters along the line, and takes keyframes (the
+				diamond beside it), which sends the text along a line that stays still. The text follows its
+				line from then on: move, resize or reshape the line and the letters go with it. Animate the
+				line (keyframes on its points, a wiggle, a spin) and the text rides it. A selected text
+				shows its line dashed on the canvas and names it under <b>Path</b>; the line names its text
+				in turn. Hide the line to show the text alone. <b>Release from path</b> sets the words in
+				rows again where they were.
 			</p>
 		</Topic>
 

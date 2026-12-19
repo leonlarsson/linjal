@@ -56,6 +56,18 @@ const LEFT_OUT = [
 	"pattern",
 ];
 
+/**
+ * What is keyframed though it's under something left out: where a text starts on its line,
+ * which the display list poses the letters by without the font.
+ */
+const KEPT_IN = ["text.onPath.offset"];
+
+const isUnder = (path: string, parent: string) => path === parent || path.startsWith(`${parent}.`);
+
+/** Left out, with everything under it, unless the way to something kept in leads through it. */
+const isLeftOut = (path: string) =>
+	LEFT_OUT.some((out) => isUnder(path, out)) && !KEPT_IN.some((kept) => isUnder(kept, path));
+
 interface ISchemaDef {
 	type: string;
 	innerType?: z.ZodType;
@@ -103,7 +115,7 @@ const settingOf = (schema: z.ZodType): ISetting | null => {
 const settingsUnder = (root: z.ZodType) => {
 	const found = new Map<string, ISetting>();
 	const walk = (schema: z.ZodType, path: string) => {
-		if (LEFT_OUT.includes(path)) {
+		if (isLeftOut(path)) {
 			return;
 		}
 		const own = inner(schema);
@@ -254,6 +266,7 @@ export const writePath = (owner: unknown, property: string, value: TKeyValue, ow
 
 /** How settings are named where their path wouldn't read well. */
 const LABELS: Record<string, string> = {
+	"text.onPath.offset": "Path offset",
 	"transform.x": "Position X",
 	"transform.y": "Position Y",
 	"transform.rotation": "Rotation",

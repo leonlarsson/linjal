@@ -78,8 +78,10 @@ import {
 	changeText,
 	convertTextToShapes,
 	loadFont,
+	PATH_OFFSET,
 	putTextOnPath,
 	releaseTextFromPath,
+	setPathOffset,
 	textAndLineOf,
 	textsOnLine,
 } from "#/editor/text";
@@ -778,7 +780,8 @@ const CarriedTextSection = ({ texts }: { texts: TShape[] }) => (
 	</Section>
 );
 
-const TextSection = ({ shape }: { shape: TShape }) => {
+/** `shape` is the text as the document holds it, `shown` as its keyframes have it at the playhead. */
+const TextSection = ({ shape, shown }: { shape: TShape; shown: TShape }) => {
 	const text = shape.text;
 	const lineId = text?.onPath?.lineId ?? null;
 	const line = useEditor((s) =>
@@ -855,15 +858,14 @@ const TextSection = ({ shape }: { shape: TShape }) => {
 			{text.onPath ? (
 				<SliderField
 					label="Path offset"
-					hint="Moves the text along its line."
-					value={Math.round(text.onPath.offset * 100)}
+					hint="Moves the text along its line. Keyframe it to send the text along the line."
+					value={Math.round((shown.text?.onPath?.offset ?? text.onPath.offset) * 100)}
 					min={-100}
 					max={100}
 					step={1}
 					suffix="%"
-					onChange={(value) =>
-						text.onPath && change({ onPath: { ...text.onPath, offset: value / 100 } })
-					}
+					action={<KeyButton shapeIds={[shape.id]} property={PATH_OFFSET} name="path offset" />}
+					onChange={(value) => setPathOffset(shape.id, value / 100)}
 				/>
 			) : (
 				<>
@@ -2218,7 +2220,7 @@ export const Inspector = () => {
 					</Section>
 				)}
 
-				{first.text && shapes.length === 1 && <TextSection shape={first} />}
+				{first.text && shapes.length === 1 && <TextSection shape={first} shown={shown} />}
 
 				{!editing && textAndLineOf(shapes) && <TextAndLineSection />}
 

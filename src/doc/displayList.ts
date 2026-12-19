@@ -722,9 +722,17 @@ const poseTextsOnLines = (shapes: IPosedShape[], byId: Map<string, IPosedShape>)
 		const chain = hasMoved ? lineOfShape(line.shape) : null;
 		// The text is set along the line at the size it has now, and isn't resized itself.
 		const curves = chain ? sizedCurves(chain.curves, line.shape) : null;
+		const hasNewLine = curves !== null && JSON.stringify(curves) !== JSON.stringify(onPath.curves);
+		// Keyframes of where the text starts send it along a line that may itself be still.
+		const hasSlid = (posed.shape.text?.onPath?.offset ?? onPath.offset) !== onPath.offset;
 		const outline =
-			chain && curves && JSON.stringify(curves) !== JSON.stringify(onPath.curves)
-				? outlineAlong(posed.base, posed.shape, curves, chain.isClosed)
+			hasNewLine || hasSlid
+				? outlineAlong(
+						posed.base,
+						posed.shape,
+						hasNewLine && curves ? curves : onPath.curves,
+						hasNewLine && chain ? chain.isClosed : onPath.isClosed,
+					)
 				: null;
 		if (outline) {
 			posed.shape = { ...posed.shape, ...outline };

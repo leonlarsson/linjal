@@ -102,6 +102,25 @@ describe("text riding a line that moves", () => {
 		expect(doc.shapes[1].points[0]).toMatchObject({ x: 25, y: -5 });
 	});
 
+	it("slides along a still line as keyframes have where it starts", () => {
+		const doc = lineAndText();
+		// A tenth of the line further along: the line is 100 long, so 10 px.
+		doc.animation.tracks.push({
+			id: "t",
+			shapeId: "text",
+			property: "text.onPath.offset",
+			keys: [{ id: "k", time: 0, value: 0.1, ease: "linear" }],
+		});
+		const text = sceneOf(doc, 0).byId.get("text");
+		const [p, q] = text?.shape.points ?? [];
+		expect(p.x).toBeCloseTo(35, 3);
+		expect(p.y).toBeCloseTo(-5, 3);
+		expect(q.x).toBeCloseTo(85, 3);
+		// The document's own outline and its start are untouched.
+		expect(doc.shapes[1].points[0]).toMatchObject({ x: 25, y: -5 });
+		expect(doc.shapes[1].text?.onPath?.offset).toBe(0);
+	});
+
 	it("goes where the line is moved as a whole", () => {
 		const doc = lineAndText();
 		doc.animation.tracks.push({
