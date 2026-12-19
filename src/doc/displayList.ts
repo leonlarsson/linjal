@@ -1229,7 +1229,13 @@ const itemsOfShape = (
 	};
 	const isEdgeOutside = (edge: TEdge, pad = 0) => isOutside(spotsOfEdge(edge), pad);
 
-	const fillWith = (paint: TPaint, path: TPath, box: IBounds) => {
+	// A hairline under a fill is for surfaces side by side; a shape whose surfaces share no
+	// edge needs none, and would only be drawn that much larger by it.
+	const sides = new Set<string>();
+	const sharesSides = topology.surfaces.some((surface) =>
+		surface.boundary.some(({ edgeId }) => sides.size === sides.add(edgeId).size),
+	);
+	const fillWith = (paint: TPaint, path: TPath, box: IBounds, hasSeam = sharesSides) => {
 		if (paint.kind === "conic" && paint.gradientTurns !== 0) {
 			// A spiral: wedges, each clipped to what's filled.
 			for (const piece of spiralPieces(paint, box, hue)) {
@@ -1247,7 +1253,7 @@ const itemsOfShape = (
 			items.push({
 				path,
 				matrix: IDENTITY,
-				fill: { paint: resolvePaint(paint, box, hue), hasSeam: true },
+				fill: { paint: resolvePaint(paint, box, hue), hasSeam },
 			});
 			return;
 		}
@@ -1255,7 +1261,7 @@ const itemsOfShape = (
 			items.push({
 				path,
 				matrix: IDENTITY,
-				fill: { paint: { kind: "solid", color: pattern.backgroundColor }, hasSeam: true },
+				fill: { paint: { kind: "solid", color: pattern.backgroundColor }, hasSeam },
 			});
 		}
 		const color: TResolvedPaint = { kind: "solid", color: pattern.color };
@@ -1357,7 +1363,8 @@ const itemsOfShape = (
 		const pieces = hasOwn ? undefined : facetPieces?.get(surface.key);
 		if (pieces) {
 			for (const piece of pieces) {
-				fillWith({ kind: "solid", color: piece.color }, polygonPath(piece.outline), shapeBox);
+				// The pieces of one surface lie side by side whatever the shape's surfaces do.
+				fillWith({ kind: "solid", color: piece.color }, polygonPath(piece.outline), shapeBox, true);
 			}
 			continue;
 		}

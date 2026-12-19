@@ -119,6 +119,49 @@ const isOpaque = (paint: TResolvedPaint) => {
 	}
 };
 
+/** Whether a hairline of an item's own paint goes under it and its neighbours. */
+const hasSeam = (item: IDrawItem) =>
+	!!item.fill?.hasSeam && !item.stroke && !item.clip && isOpaque(item.fill.paint);
+
+/** An item's outline as a hairline of its own paint. */
+const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
+	if (!item.fill) {
+		return;
+	}
+	const matrix = multiply(view, item.matrix);
+	ctx.save();
+	ctx.setTransform(...matrix);
+	trace(ctx, item.path);
+	ctx.strokeStyle = styleOf(ctx, item.fill.paint);
+	ctx.lineWidth = SEAM_WIDTH / (scaleOf(matrix) || 1);
+	ctx.lineJoin = "round";
+	ctx.setLineDash([]);
+	ctx.stroke();
+	ctx.restore();
+};
+
+/**
+ * Draws items in order. Surfaces that share an edge would show what's under them along it,
+ * since each is smoothed at its edge by itself: so a run of them first gets every outline as
+ * a hairline of its own paint, and then the fills go over those. An edge between two colours
+ * is then a blend of the two, where it lies, and one between two of a colour isn't seen.
+ */
+const drawItems = (ctx: TContext, items: IDrawItem[], view: TMatrix) => {
+	for (let at = 0; at < items.length; ) {
+		let end = at;
+		while (end < items.length && hasSeam(items[end])) {
+			end++;
+		}
+		for (const item of items.slice(at, end)) {
+			drawSeam(ctx, item, view);
+		}
+		for (const item of items.slice(at, Math.max(end, at + 1))) {
+			drawItem(ctx, item, view);
+		}
+		at = Math.max(end, at + 1);
+	}
+};
+
 const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 	const matrix = multiply(view, item.matrix);
 	ctx.save();
@@ -139,14 +182,6 @@ const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 		const style = styleOf(ctx, item.fill.paint);
 		ctx.fillStyle = style;
 		ctx.fill(item.fill.isNonzero ? "nonzero" : "evenodd");
-		if (item.fill.hasSeam && !item.stroke && isOpaque(item.fill.paint)) {
-			// A hairline of the same paint closes the gaps between surfaces that share an edge.
-			ctx.strokeStyle = style;
-			ctx.lineWidth = SEAM_WIDTH / (scaleOf(matrix) || 1);
-			ctx.lineJoin = "round";
-			ctx.setLineDash([]);
-			ctx.stroke();
-		}
 	}
 	if (item.stroke) {
 		const { paint, width, cap, join, dash, dashOffset } = item.stroke;
@@ -280,9 +315,7 @@ const drawGroup = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
 const drawUnmasked = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
 	const needsLayer = group.glow !== null || group.opacity < 1 || group.blend !== "normal";
 	if (!needsLayer) {
-		for (const item of group.items) {
-			drawItem(ctx, item, view);
-		}
+		drawItems(ctx, group.items, view);
 		return;
 	}
 	const { width, height } = ctx.canvas;
@@ -296,9 +329,7 @@ const drawUnmasked = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
 	const ontoLayer = multiply([1, 0, 0, 1, -rect.x, -rect.y], view);
 	layer.ctx.setTransform(1, 0, 0, 1, 0, 0);
 	layer.ctx.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
-	for (const item of group.items) {
-		drawItem(layer.ctx, item, ontoLayer);
-	}
+	drawItems(layer.ctx, group.items, ontoLayer);
 	const stamp = (source: HTMLCanvasElement) =>
 		ctx.drawImage(source, 0, 0, rect.width, rect.height, rect.x, rect.y, rect.width, rect.height);
 	ctx.save();
@@ -503,9 +534,7 @@ export const drawDisplayList = (
 		ctx.rect(0, 0, list.width, list.height);
 		ctx.clip();
 	}
-	for (const item of list.backdrop) {
-		drawItem(ctx, item, view);
-	}
+	drawItems(ctx, list.backdrop, view);
 	drawRun(ctx, list.groups, view, 0);
 	ctx.restore();
 };
