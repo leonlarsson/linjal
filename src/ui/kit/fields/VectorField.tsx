@@ -1,6 +1,8 @@
 import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
 import { type ReactNode, useId } from "react";
 
+import { IconButton } from "../Button";
+
 import { Field } from "./Field";
 import { NUMBER_FORMAT, NUMBER_LOCALE, NumberBox, ScrubCursor } from "./NumberBox";
 
@@ -80,7 +82,21 @@ interface IVectorFieldProps {
 	action?: ReactNode;
 	disabled?: boolean;
 	hint?: ReactNode;
+	/**
+	 * A chain between the boxes. Linked, a change to one number changes the other by as much,
+	 * so the two keep the proportion they had.
+	 */
+	link?: {
+		isLinked: boolean;
+		onChange: (isLinked: boolean) => void;
+		label: string;
+		about?: string;
+	};
 }
+
+/** The other number, kept in proportion to one that went from `before` to `after`. */
+const inProportion = (other: number, before: number, after: number) =>
+	Math.abs(before) < 1e-9 ? after : Math.round(((other * after) / before) * 1000) / 1000;
 
 /** Two numbers on one row (a position, a size); drag a box's letter to scrub its number. */
 export const VectorField = ({
@@ -95,8 +111,10 @@ export const VectorField = ({
 	action,
 	disabled,
 	hint,
+	link,
 }: IVectorFieldProps) => {
 	const id = useId();
+	const isLinked = link?.isLinked === true;
 	return (
 		<Field label={label} htmlFor={id} action={action} hint={hint} disabled={disabled}>
 			<div className={styles.vector}>
@@ -105,7 +123,9 @@ export const VectorField = ({
 					name={`${label} ${labels[0]}`}
 					letter={labels[0]}
 					value={value[0]}
-					onChange={(next) => onChange([next, value[1]])}
+					onChange={(next) =>
+						onChange([next, isLinked ? inProportion(value[1], value[0], next) : value[1]])
+					}
 					step={step}
 					min={min}
 					max={max}
@@ -113,11 +133,28 @@ export const VectorField = ({
 					disabled={disabled}
 				/>
 
+				{link ? (
+					<span className={styles.vectorLink}>
+						<IconButton
+							size="sm"
+							isBare
+							icon={isLinked ? "link" : "unlink"}
+							label={link.label}
+							about={link.about}
+							isActive={isLinked}
+							disabled={disabled}
+							onClick={() => link.onChange(!isLinked)}
+						/>
+					</span>
+				) : null}
+
 				<Axis
 					name={`${label} ${labels[1]}`}
 					letter={labels[1]}
 					value={value[1]}
-					onChange={(next) => onChange([value[0], next])}
+					onChange={(next) =>
+						onChange([isLinked ? inProportion(value[0], value[1], next) : value[0], next])
+					}
 					step={step}
 					min={min}
 					max={max}

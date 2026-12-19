@@ -27,6 +27,7 @@ const CANVAS: TKey[] = [
 ];
 const PLAYBACK: TKey[] = ["playsInFrames", "lengthStretchesKeys", "newKeyEase"];
 const PANELS: TKey[] = [
+	"scaleKeepsProportion",
 	"showsLayers",
 	"showsInspector",
 	"showsTimeline",
@@ -322,6 +323,17 @@ export const PreferencesDialog = () => {
 							"Timeline",
 							"Keyframes and playback, under the canvas.",
 							"show hide panel animation",
+						),
+					],
+				},
+				{
+					title: "Inspector",
+					rows: [
+						toggle(
+							"scaleKeepsProportion",
+							"Keep proportion when scaling",
+							"Changing Scale's width or height changes the other by as much. Off, each changes alone. The chain between the two numbers is the same switch.",
+							"scale link chain width height uniform aspect ratio lock",
 						),
 					],
 				},

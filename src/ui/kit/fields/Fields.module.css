@@ -317,6 +317,14 @@
 	min-width: 0;
 }
 
+/* The chain between the two boxes: as narrow as its glyph, so the numbers keep their room. */
+.vectorLink {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 12px;
+}
+
 .axis {
 	flex: 1 1 0;
 	min-width: 0;

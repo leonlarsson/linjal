@@ -988,6 +988,7 @@ const PatternSection = ({ group }: { group: TGroup }) => (
 
 /** Where a group is as one thing: moved, turned and resized around its middle. */
 const GroupSection = ({ group }: { group: TGroup }) => {
+	const scaleLink = useScaleLink();
 	const { x, y, rotation, scaleX, scaleY } = useGroupNow(group).transform;
 	return (
 		<Section title="Transform" id="group-transform">
@@ -1036,6 +1037,7 @@ const GroupSection = ({ group }: { group: TGroup }) => {
 				value={[Math.round(scaleX * 1000) / 10, Math.round(scaleY * 1000) / 10]}
 				step={1}
 				suffix="%"
+				link={scaleLink}
 				action={
 					<KeyButton
 						shapeIds={[group.id]}
@@ -1056,8 +1058,21 @@ const GroupSection = ({ group }: { group: TGroup }) => {
 	);
 };
 
+/** The chain between Scale's two numbers: the `scaleKeepsProportion` preference. */
+const useScaleLink = () => {
+	const isLinked = useEditor((s) => s.preferences.scaleKeepsProportion);
+	const setPreferences = useEditor((s) => s.setPreferences);
+	return {
+		isLinked,
+		onChange: (scaleKeepsProportion: boolean) => setPreferences({ scaleKeepsProportion }),
+		label: "Keep proportion",
+		about: "Width and height change together. Off, each changes alone.",
+	};
+};
+
 const TransformSection = ({ shown, shapeIds }: IShapeSectionsProps) => {
 	const { transform } = shown;
+	const scaleLink = useScaleLink();
 	return (
 		<Section title="Transform" id="shape-transform">
 			<VectorField
@@ -1096,6 +1111,7 @@ const TransformSection = ({ shown, shapeIds }: IShapeSectionsProps) => {
 				value={[Math.round(transform.scaleX * 1000) / 10, Math.round(transform.scaleY * 1000) / 10]}
 				step={1}
 				suffix="%"
+				link={scaleLink}
 				action={
 					<KeyButton
 						shapeIds={shapeIds}

@@ -1971,3 +1971,30 @@ test("the eyedropper shows the colors under the pointer beside it, and that it t
 	await page.mouse.move(empty.x, empty.y, { steps: 3 });
 	expect(await sample()).toBeNull();
 });
+
+test("Scale's width and height are linked by the chain between them, and change alone without it", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await click(page, [256, 300]);
+	const scale = () =>
+		read(page, (s) => {
+			const shape = s.doc.shapes.find((one) => one.id === s.selection.shapeIds[0]);
+			return [shape?.transform.scaleX, shape?.transform.scaleY];
+		});
+	const width = page.getByRole("textbox", { name: "Scale W" });
+	const height = page.getByRole("textbox", { name: "Scale H" });
+	await width.fill("150");
+	await width.press("Enter");
+	expect(await scale()).toEqual([1.5, 1.5]);
+	// Unlinked, one changes alone.
+	await page.getByRole("button", { name: "Keep proportion" }).click();
+	await height.fill("300");
+	await height.press("Enter");
+	expect(await scale()).toEqual([1.5, 3]);
+	// Linked again, the two keep the proportion they have: 1 to 2.
+	await page.getByRole("button", { name: "Keep proportion" }).click();
+	await width.fill("100");
+	await width.press("Enter");
+	expect(await scale()).toEqual([1, 2]);
+});

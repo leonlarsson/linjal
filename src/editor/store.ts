@@ -149,6 +149,8 @@ export interface IPreferences {
 	timelineShowsAll: boolean;
 	/** Changing the loop's length moves every keyframe with it, so the animation slows or speeds up. */
 	lengthStretchesKeys: boolean;
+	/** Scale's width and height change together, keeping their proportion (the chain between them). */
+	scaleKeepsProportion: boolean;
 	/** The easing a new keyframe is given: how the value arrives at it. */
 	newKeyEase: Exclude<TEase, "custom">;
 	/** Shows the New document window on every start, not only when nothing was open last. */
@@ -188,6 +190,7 @@ export const DEFAULT_PREFERENCES: IPreferences = {
 	inspectorTab: "shape",
 	timelineShowsAll: false,
 	lengthStretchesKeys: true,
+	scaleKeepsProportion: true,
 	newKeyEase: "easeInOut",
 	opensNewOnStart: false,
 	savesToSameFile: true,
