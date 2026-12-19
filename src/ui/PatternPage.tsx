@@ -1,7 +1,8 @@
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import { makePattern, randomPattern } from "#/doc/patterns";
 import {
@@ -22,7 +23,7 @@ import { openOnArrival } from "#/editor/persistence";
 import { notify } from "#/editor/toasts";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
-import { renderToCanvas } from "#/render/drawCanvas";
+import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
 import { exportDoc } from "#/render/exports";
 
 import {
@@ -31,7 +32,13 @@ import {
 	Field,
 	Hint,
 	Icon,
+	IconButton,
 	InlineNumber,
+	Menu,
+	MenuItem,
+	MenuPopup,
+	MenuSeparator,
+	MenuTrigger,
 	ResizeHandle,
 	SegmentedField,
 	SelectField,
@@ -74,7 +81,7 @@ const PNG_SCALES = [
 ];
 
 /** The picture is never drawn on screen with more pixels than this: a preview, not the export. */
-const MOST_PREVIEW_PIXELS = 4_000_000;
+const MOST_PREVIEW_PIXELS = 12_000_000;
 
 const SIZE_OWNERS = [
 	{ value: "whole", label: "Whole grid" },
@@ -117,56 +124,85 @@ const startingPicture = (): IPatternPicture => {
 	return patternFromLink(window.location.hash, fallback) ?? fallback;
 };
 
-/** A tile as last drawn: what it was drawn from, and the drawing. */
+/** A tile as last drawn: what it was drawn from, its drawing, and what to draw it from closer up. */
 interface IDrawnTile {
 	key: string;
 	canvas: HTMLCanvasElement;
+	list: IDisplayList;
 }
 
 /** How long the grid's settings rest before its tiles are drawn anew, and how long a frame gives to it. */
 const GRID_REST_MS = 90;
 const FRAME_BUDGET_MS = 10;
 
+/** Where the picture is on the canvas: its corner, and the canvas's pixels to one of its own. */
+interface IPlacing {
+	x: number;
+	y: number;
+	scale: number;
+}
+
 /**
  * Draws a grid on the canvas without holding the page up: at once from the tiles as they were
  * last drawn, each stretched over its new place, then tile by tile as they really are, a few
- * to a frame, once the settings have rested. Gives back what stops it.
+ * to a frame, once the settings have rested. A tile's drawing is kept no finer than
+ * `MOST_PREVIEW_PIXELS` allows the whole picture; zoomed in past that, the tiles in view are
+ * drawn from their shapes instead, so they stay sharp. Gives back what stops it.
  */
 const drawGrid = (
 	shown: HTMLCanvasElement,
 	picture: IPatternPicture,
-	scale: number,
+	placing: IPlacing,
 	drawn: Map<number, IDrawnTile>,
 ) => {
 	const ctx = shown.getContext("2d");
 	if (!ctx) {
 		return () => {};
 	}
+	const whole = wholeSizeOf(picture);
+	const { scale } = placing;
+	const keptScale = Math.min(scale, Math.sqrt(MOST_PREVIEW_PIXELS / (whole.width * whole.height)));
 	const tiles = gridTilesOf(picture);
-	const place = ({ box }: (typeof tiles)[number]) => ({
-		x: Math.round(box.minX * scale),
-		y: Math.round(box.minY * scale),
-		width: Math.max(Math.round((box.maxX - box.minX) * scale), 1),
-		height: Math.max(Math.round((box.maxY - box.minY) * scale), 1),
+	const place = ({ box }: (typeof tiles)[number], by: number) => ({
+		x: Math.round(box.minX * by),
+		y: Math.round(box.minY * by),
+		width: Math.max(Math.round((box.maxX - box.minX) * by), 1),
+		height: Math.max(Math.round((box.maxY - box.minY) * by), 1),
 	});
 	const keyOf = (tile: (typeof tiles)[number]) => {
-		const { x: _x, y: _y, ...size } = place(tile);
+		const { x: _x, y: _y, ...size } = place(tile, keptScale);
 		const { box: _box, ...settings } = tile;
 		return JSON.stringify([settings, size]);
 	};
-	const whole = wholeSizeOf(picture);
-	shown.width = Math.max(Math.round(whole.width * scale), 1);
-	shown.height = Math.max(Math.round(whole.height * scale), 1);
+	const paint = (index: number) => {
+		const last = drawn.get(index);
+		if (!last) {
+			return;
+		}
+		const at = place(tiles[index], scale);
+		const x = placing.x + at.x;
+		const y = placing.y + at.y;
+		const isInView = x < shown.width && y < shown.height && x + at.width > 0 && y + at.height > 0;
+		if (!isInView) {
+			return;
+		}
+		if (scale <= keptScale * 1.01) {
+			ctx.drawImage(last.canvas, x, y, at.width, at.height);
+			return;
+		}
+		const by = at.width / last.list.width;
+		drawDisplayList(ctx, last.list, [by, 0, 0, at.height / last.list.height, x, y], {
+			clipsToArtboard: true,
+		});
+	};
+	ctx.setTransform(1, 0, 0, 1, 0, 0);
+	ctx.clearRect(0, 0, shown.width, shown.height);
 	ctx.fillStyle = picture.grid.backgroundColor;
-	ctx.fillRect(0, 0, shown.width, shown.height);
+	ctx.fillRect(placing.x, placing.y, whole.width * scale, whole.height * scale);
 	const waiting: number[] = [];
 	tiles.forEach((tile, index) => {
-		const { x, y, width, height } = place(tile);
-		const last = drawn.get(index);
-		if (last) {
-			ctx.drawImage(last.canvas, x, y, width, height);
-		}
-		if (last?.key !== keyOf(tile)) {
+		paint(index);
+		if (drawn.get(index)?.key !== keyOf(tile)) {
 			waiting.push(index);
 		}
 	});
@@ -176,12 +212,12 @@ const drawGrid = (
 		while (waiting.length > 0 && performance.now() - start < FRAME_BUDGET_MS) {
 			const index = waiting.shift() as number;
 			const tile = tiles[index];
-			const { x, y, width, height } = place(tile);
-			const box = { minX: 0, minY: 0, maxX: width / scale, maxY: height / scale };
+			const { width, height } = place(tile, keptScale);
+			const box = { minX: 0, minY: 0, maxX: width / keptScale, maxY: height / keptScale };
 			const doc = newDoc({ width: box.maxX, height: box.maxY, ...makePattern({ ...tile, box }) });
-			const canvas = renderToCanvas(buildDisplayList(doc, 0), scale);
-			drawn.set(index, { key: keyOf(tile), canvas });
-			ctx.drawImage(canvas, x, y, width, height);
+			const list = buildDisplayList(doc, 0);
+			drawn.set(index, { key: keyOf(tile), canvas: renderToCanvas(list, keptScale), list });
+			paint(index);
 		}
 		if (waiting.length > 0) {
 			frame = requestAnimationFrame(drawSome);
@@ -194,7 +230,32 @@ const drawGrid = (
 	};
 };
 
-/** The picture, as large as the room it's given, redrawn as the pattern changes. */
+/** The zooms offered by name, and how far the picture can be zoomed at all. */
+const ZOOMS = [0.25, 0.5, 1, 2, 4, 8];
+const ZOOM_RANGE = { min: 0.05, max: 32 };
+
+/** How much one press of Zoom in or Zoom out changes the zoom. */
+const ZOOM_STEP = 1.25;
+
+/** How far the pointer travels, in px, before a press on the picture is a drag and not a click. */
+const DRAG_START = 3;
+
+/** Of a picture dragged away, this much stays in view, in px. */
+const KEPT_IN_VIEW = 48;
+
+/**
+ * How the picture is looked at: its zoom (screen px to one of its own, or null to fit the room)
+ * and how far its middle is from the room's, in px.
+ */
+interface IPictureView {
+	zoom: number | null;
+	x: number;
+	y: number;
+}
+
+const FITTED: IPictureView = { zoom: null, x: 0, y: 0 };
+
+/** The picture in the room it's given, zoomed and dragged about, redrawn as the pattern changes. */
 interface IPreviewProps {
 	picture: IPatternPicture;
 	/** The tile of a grid being worked on, which is outlined. */
@@ -207,7 +268,50 @@ const Preview = ({ picture, pickedTile, onPickTile }: IPreviewProps) => {
 	const stage = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const drawnTiles = useRef(new Map<number, IDrawnTile>());
+	const drag = useRef<{ fromX: number; fromY: number; view: IPictureView; moved: boolean } | null>(
+		null,
+	);
 	const [room, setRoom] = useState({ width: 0, height: 0 });
+	const [view, setView] = useState(FITTED);
+	const whole = wholeSizeOf(picture);
+	const margin = room.width < 600 ? 10 : 24;
+	const fit = Math.max(
+		Math.min((room.width - margin * 2) / whole.width, (room.height - margin * 2) / whole.height),
+		0.001,
+	);
+	const zoom = view.zoom ?? fit;
+	const shownWidth = whole.width * zoom;
+	const shownHeight = whole.height * zoom;
+	const left = Math.round(room.width / 2 + view.x - shownWidth / 2);
+	const top = Math.round(room.height / 2 + view.y - shownHeight / 2);
+	/** The view at this zoom with the picture kept partly in the room. */
+	const held = (next: IPictureView): IPictureView => {
+		const at = next.zoom ?? fit;
+		const farX = Math.max((whole.width * at + room.width) / 2 - KEPT_IN_VIEW, 0);
+		const farY = Math.max((whole.height * at + room.height) / 2 - KEPT_IN_VIEW, 0);
+		return {
+			zoom: next.zoom,
+			x: Math.min(Math.max(next.x, -farX), farX),
+			y: Math.min(Math.max(next.y, -farY), farY),
+		};
+	};
+	/** Zooms by `factor`, the place of the picture under this point of the room staying put. */
+	const zoomAt = (point: { x: number; y: number }, factor: number) => {
+		const next = Math.min(Math.max(zoom * factor, ZOOM_RANGE.min), ZOOM_RANGE.max);
+		const fromMiddleX = point.x - room.width / 2;
+		const fromMiddleY = point.y - room.height / 2;
+		setView(
+			held({
+				zoom: next,
+				x: fromMiddleX - (fromMiddleX - view.x) * (next / zoom),
+				y: fromMiddleY - (fromMiddleY - view.y) * (next / zoom),
+			}),
+		);
+	};
+	const zoomTo = (level: number) => zoomAt({ x: room.width / 2, y: room.height / 2 }, level / zoom);
+	// The handlers below are read through this by listeners set up once.
+	const latest = useRef({ zoomAt, held, view });
+	latest.current = { zoomAt, held, view };
 	useEffect(() => {
 		const element = stage.current;
 		if (!element) {
@@ -217,64 +321,178 @@ const Preview = ({ picture, pickedTile, onPickTile }: IPreviewProps) => {
 			setRoom({ width: element.clientWidth, height: element.clientHeight }),
 		);
 		observer.observe(element);
-		return () => observer.disconnect();
+		// As on the editor's canvas: the wheel zooms towards the pointer, two fingers pan, a pinch zooms.
+		const onWheel = (event: WheelEvent) => {
+			event.preventDefault();
+			const box = element.getBoundingClientRect();
+			const at = { x: event.clientX - box.left, y: event.clientY - box.top };
+			const isMouseWheel =
+				event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50;
+			const { zoomAt: zoomNow, held: holdNow, view: viewNow } = latest.current;
+			if (event.ctrlKey || event.metaKey) {
+				zoomNow(at, Math.exp(-event.deltaY * (isMouseWheel ? 0.0025 : 0.012)));
+			} else if (isMouseWheel && !event.shiftKey) {
+				zoomNow(at, Math.exp(-event.deltaY * 0.0018));
+			} else {
+				const dx = event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX;
+				const dy = event.shiftKey && event.deltaX === 0 ? 0 : event.deltaY;
+				setView(holdNow({ ...viewNow, x: viewNow.x - dx, y: viewNow.y - dy }));
+			}
+		};
+		element.addEventListener("wheel", onWheel, { passive: false });
+		return () => {
+			observer.disconnect();
+			element.removeEventListener("wheel", onWheel);
+		};
 	}, []);
-	const whole = wholeSizeOf(picture);
-	const fit = Math.min(room.width / whole.width, room.height / whole.height);
-	const shownWidth = Math.max(Math.floor(whole.width * fit), 0);
-	const shownHeight = Math.max(Math.floor(whole.height * fit), 0);
+	useHotkeys([
+		{
+			hotkey: "Mod+0",
+			callback: () => setView(FITTED),
+			options: { meta: { name: "Fit picture" } },
+		},
+		{ hotkey: "Mod+1", callback: () => zoomTo(1), options: { meta: { name: "Actual size" } } },
+		{
+			hotkey: "Mod+=",
+			callback: () => zoomTo(zoom * ZOOM_STEP),
+			options: { meta: { name: "Zoom in" } },
+		},
+		{
+			hotkey: "Mod+-",
+			callback: () => zoomTo(zoom / ZOOM_STEP),
+			options: { meta: { name: "Zoom out" } },
+		},
+	]);
+	const isGrid = picture.grid.enabled;
+	// One pattern is drawn from its shapes each time, so it's sharp however close.
+	const list = useMemo(
+		() => (isGrid ? null : buildDisplayList(docOfPicture(picture), 0)),
+		[picture, isGrid],
+	);
 	useEffect(() => {
 		const shown = canvas.current;
-		if (!shown || shownWidth < 1 || shownHeight < 1) {
+		const ctx = shown?.getContext("2d");
+		if (!shown || !ctx || room.width < 1 || room.height < 1) {
 			return;
 		}
-		const pixels = shownWidth * shownHeight * window.devicePixelRatio ** 2;
-		const sharpness =
-			window.devicePixelRatio * Math.min(Math.sqrt(MOST_PREVIEW_PIXELS / pixels), 1);
-		if (picture.grid.enabled) {
-			return drawGrid(shown, picture, fit * sharpness, drawnTiles.current);
+		const sharpness = window.devicePixelRatio;
+		const width = Math.round(room.width * sharpness);
+		const height = Math.round(room.height * sharpness);
+		if (shown.width !== width || shown.height !== height) {
+			shown.width = width;
+			shown.height = height;
 		}
-		const drawn = renderToCanvas(buildDisplayList(docOfPicture(picture), 0), fit * sharpness);
-		shown.width = drawn.width;
-		shown.height = drawn.height;
-		shown.getContext("2d")?.drawImage(drawn, 0, 0);
-	}, [picture, fit, shownWidth, shownHeight]);
-	const isGrid = picture.grid.enabled;
+		const placing = {
+			x: Math.round(left * sharpness),
+			y: Math.round(top * sharpness),
+			scale: zoom * sharpness,
+		};
+		if (!list) {
+			return drawGrid(shown, picture, placing, drawnTiles.current);
+		}
+		ctx.setTransform(1, 0, 0, 1, 0, 0);
+		ctx.clearRect(0, 0, width, height);
+		drawDisplayList(ctx, list, [placing.scale, 0, 0, placing.scale, placing.x, placing.y], {
+			clipsToArtboard: true,
+		});
+	}, [picture, list, zoom, left, top, room]);
 	const tiles = isGrid ? gridTilesOf(picture) : [];
 	const picked = pickedTile === null ? undefined : tiles[pickedTile]?.box;
+	const isFitted = view.zoom === null && view.x === 0 && view.y === 0;
 	return (
-		<div ref={stage} className={styles.stage}>
-			<div className={styles.frame} style={{ width: shownWidth, height: shownHeight }}>
+		<div className={styles.preview}>
+			<div ref={stage} className={styles.stage}>
 				<canvas
 					ref={canvas}
 					className={styles.picture}
 					aria-label={isGrid ? "The patterns: click one to change it" : "The pattern"}
 					data-picks={isGrid || undefined}
-					onClick={(event) => {
-						if (!isGrid) {
+					onPointerDown={(event) => {
+						event.currentTarget.setPointerCapture(event.pointerId);
+						drag.current = { fromX: event.clientX, fromY: event.clientY, view, moved: false };
+					}}
+					onPointerMove={(event) => {
+						const grabbed = drag.current;
+						if (!grabbed) {
+							return;
+						}
+						const dx = event.clientX - grabbed.fromX;
+						const dy = event.clientY - grabbed.fromY;
+						if (!grabbed.moved && Math.hypot(dx, dy) < DRAG_START) {
+							return;
+						}
+						grabbed.moved = true;
+						setView(held({ zoom, x: grabbed.view.x + dx, y: grabbed.view.y + dy }));
+					}}
+					onPointerUp={(event) => {
+						const wasDrag = drag.current?.moved;
+						drag.current = null;
+						if (wasDrag || !isGrid) {
 							return;
 						}
 						const bounds = event.currentTarget.getBoundingClientRect();
-						const x = ((event.clientX - bounds.left) / bounds.width) * whole.width;
-						const y = ((event.clientY - bounds.top) / bounds.height) * whole.height;
+						const x = (event.clientX - bounds.left - left) / zoom;
+						const y = (event.clientY - bounds.top - top) / zoom;
 						const index = tiles.findIndex(
 							({ box }) => x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY,
 						);
 						onPickTile(index < 0 ? null : index);
 					}}
+					onPointerCancel={() => {
+						drag.current = null;
+					}}
 				/>
 
-				{picked && (
-					<div
-						className={styles.picked}
-						style={{
-							left: `${(picked.minX / whole.width) * 100}%`,
-							top: `${(picked.minY / whole.height) * 100}%`,
-							width: `${((picked.maxX - picked.minX) / whole.width) * 100}%`,
-							height: `${((picked.maxY - picked.minY) / whole.height) * 100}%`,
-						}}
-					/>
-				)}
+				<div
+					className={styles.frame}
+					style={{ left, top, width: Math.round(shownWidth), height: Math.round(shownHeight) }}
+				>
+					{picked && (
+						<div
+							className={styles.picked}
+							style={{
+								left: `${(picked.minX / whole.width) * 100}%`,
+								top: `${(picked.minY / whole.height) * 100}%`,
+								width: `${((picked.maxX - picked.minX) / whole.width) * 100}%`,
+								height: `${((picked.maxY - picked.minY) / whole.height) * 100}%`,
+							}}
+						/>
+					)}
+				</div>
+			</div>
+
+			<div className={styles.foot}>
+				<span className={styles.whole}>
+					{whole.width} × {whole.height} px
+				</span>
+
+				<span className={styles.spacer} />
+
+				<Button variant="ghost" disabled={isFitted} onClick={() => setView(FITTED)}>
+					Fit
+				</Button>
+
+				<IconButton icon="minus" label="Zoom out" onClick={() => zoomTo(zoom / ZOOM_STEP)} />
+
+				<Menu>
+					<MenuTrigger label="Zoom">
+						<span className={styles.percent}>{Math.round(zoom * 100)}%</span>
+					</MenuTrigger>
+
+					<MenuPopup side="top" align="end">
+						{ZOOMS.map((level) => (
+							<MenuItem key={level} label={`${level * 100}%`} onClick={() => zoomTo(level)} />
+						))}
+
+						<MenuSeparator />
+
+						<MenuItem label="Fit picture" icon="fit" onClick={() => setView(FITTED)} />
+
+						<MenuItem label="Actual size" onClick={() => zoomTo(1)} />
+					</MenuPopup>
+				</Menu>
+
+				<IconButton icon="plus" label="Zoom in" onClick={() => zoomTo(zoom * ZOOM_STEP)} />
 			</div>
 		</div>
 	);

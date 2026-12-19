@@ -1453,3 +1453,48 @@ test("the patterns page opens on a new random pattern each visit, and a reload k
 	await page.goto("about:blank");
 	expect(await visit()).not.toBe(first);
 });
+
+test("the patterns page's picture zooms towards the pointer, drags, and fits again", async ({
+	page,
+}) => {
+	await page.goto("/patterns");
+	const zoom = page.getByRole("button", { name: "Zoom", exact: true });
+	const fit = page.getByRole("button", { name: "Fit", exact: true });
+	await expect(fit).toBeDisabled();
+	const fitted = (await zoom.textContent()) ?? "";
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	if (!box) {
+		throw new Error("no picture");
+	}
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.wheel(0, -300);
+	await expect(zoom).not.toHaveText(fitted);
+	expect(Number.parseInt((await zoom.textContent()) ?? "", 10)).toBeGreaterThan(
+		Number.parseInt(fitted, 10),
+	);
+	// A named zoom from the menu, one step with the buttons, and back to fitting.
+	await zoom.click();
+	await page.getByRole("menuitem", { name: "200%" }).click();
+	await expect(zoom).toHaveText("200%");
+	await page.getByRole("button", { name: "Zoom in" }).click();
+	await expect(zoom).toHaveText("250%");
+	await page.mouse.move(box.x + 200, box.y + 200);
+	await page.mouse.down();
+	await page.mouse.move(box.x + 300, box.y + 260, { steps: 4 });
+	await page.mouse.up();
+	await expect(zoom).toHaveText("250%");
+	await fit.click();
+	await expect(zoom).toHaveText(fitted);
+	await expect(fit).toBeDisabled();
+	// A grid's tile is still picked by a click while zoomed in, and a drag picks none.
+	await page.getByText("Grid of random", { exact: true }).click();
+	await zoom.click();
+	await page.getByRole("menuitem", { name: "100%" }).click();
+	await page.mouse.move(box.x + 200, box.y + 200);
+	await page.mouse.down();
+	await page.mouse.move(box.x + 260, box.y + 240, { steps: 4 });
+	await page.mouse.up();
+	await expect(page.getByRole("button", { name: "Shuffle all" })).toBeVisible();
+	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+	await expect(page.getByRole("button", { name: "Back to random" })).toBeVisible();
+});
