@@ -114,6 +114,11 @@ export interface IPreferences {
 	selectsOnClick: boolean;
 	gridSize: number;
 	showsGrid: boolean;
+	/**
+	 * The editor's marks over the artwork: the selection's box and handles, guides, the grid,
+	 * the artboard's edge. Off, the canvas shows the artwork alone, though everything still works.
+	 */
+	showsExtras: boolean;
 	/** Rulers along the top and left of the canvas, which guides are dragged out of. */
 	showsRulers: boolean;
 	showsGuides: boolean;
@@ -163,6 +168,7 @@ export const DEFAULT_PREFERENCES: IPreferences = {
 	selectsOnClick: true,
 	gridSize: 16,
 	showsGrid: false,
+	showsExtras: true,
 	showsRulers: true,
 	showsGuides: true,
 	locksGuides: false,

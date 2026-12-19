@@ -557,6 +557,7 @@ const ToolSettings = ({ tool }: { tool: TToolId }) => {
 const ViewNotes = () => {
 	const isSolo = useEditor((s) => s.soloIds !== null);
 	const showsOutlines = useEditor((s) => s.preferences.showsOutlines);
+	const showsExtras = useEditor((s) => s.preferences.showsExtras);
 	const setSolo = useEditor((s) => s.setSolo);
 	const setPreferences = useEditor((s) => s.setPreferences);
 	return (
@@ -585,6 +586,22 @@ const ViewNotes = () => {
 						onClick={() => setPreferences({ showsOutlines: false })}
 					>
 						Outline view
+					</Button>
+				</Tooltip>
+			)}
+
+			{!showsExtras && (
+				<Tooltip
+					label="Show extras"
+					shortcut={formatForDisplay("Mod+H")}
+					about="The selection's box and handles, guides and the grid are hidden. Everything still works."
+				>
+					<Button
+						variant="ghost"
+						icon="eyeOff"
+						onClick={() => setPreferences({ showsExtras: true })}
+					>
+						Extras hidden
 					</Button>
 				</Tooltip>
 			)}

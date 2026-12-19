@@ -437,6 +437,14 @@ const shortcuts = (): IShortcut[] => [
 		options: { meta: { name: "Toggle grid", group: "View" } },
 	},
 	{
+		hotkey: "Mod+H",
+		callback: () => {
+			const { preferences, setPreferences } = editor();
+			setPreferences({ showsExtras: !preferences.showsExtras });
+		},
+		options: { meta: { name: "Toggle extras", group: "View" } },
+	},
+	{
 		hotkey: "Shift+R",
 		callback: () => {
 			const { preferences, setPreferences } = editor();

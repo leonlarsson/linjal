@@ -161,7 +161,7 @@ export const Viewport = ({ hasRulers, onContextMenu }: IViewportProps) => {
 			}
 			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 			const overlay = toolOverlay();
-			if (!state.isPlaying) {
+			if (!state.isPlaying && state.preferences.showsExtras) {
 				drawOverlay(ctx, state, overlay);
 			}
 			const panning = gesture.current.pan !== null;

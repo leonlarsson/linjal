@@ -1295,3 +1295,40 @@ test("a guide is dragged out of a ruler, snapped to, moved, and removed off the 
 	await page.getByRole("menuitemcheckbox", { name: "Rulers" }).click();
 	await expect(top).toHaveCount(0);
 });
+
+test("Ctrl+H hides the editor's marks over the artwork, and the bar says so", async ({ page }) => {
+	await openEditor(page);
+	const gem = await read(page, (s) => s.doc.shapes.find((shape) => shape.name === "Gem")?.id);
+	await act(page, (s, id) => s.select({ ...s.selection, shapeIds: [id as string] }), gem);
+	// The selection box's corner handle is the accent color; hidden, the pixel there isn't.
+	const cornerIsMarked = () =>
+		page.evaluate(() => {
+			const canvas = document.querySelector("canvas");
+			const ctx = canvas?.getContext("2d");
+			const state = globalThis.__editorStore.getState();
+			const shape = state.doc.shapes.find((one) => one.name === "Gem");
+			if (!ctx || !shape) {
+				return null;
+			}
+			const xs = shape.points.map((point) => point.x + shape.transform.x);
+			const ys = shape.points.map((point) => point.y + shape.transform.y);
+			const ratio = window.devicePixelRatio;
+			const x = (state.view.x + Math.min(...xs) * state.view.zoom) * ratio;
+			const y = (state.view.y + Math.min(...ys) * state.view.zoom) * ratio;
+			const pixels = ctx.getImageData(Math.round(x) - 4, Math.round(y) - 4, 8, 8).data;
+			let marked = 0;
+			for (let at = 0; at < pixels.length; at += 4) {
+				if (pixels[at + 2] > 180 && pixels[at] < 120) {
+					marked++;
+				}
+			}
+			return marked > 0;
+		});
+	await expect.poll(cornerIsMarked).toBe(true);
+	await page.keyboard.press("Control+h");
+	expect(await read(page, (s) => s.preferences.showsExtras)).toBe(false);
+	await expect.poll(cornerIsMarked).toBe(false);
+	await page.getByRole("button", { name: "Extras hidden" }).click();
+	expect(await read(page, (s) => s.preferences.showsExtras)).toBe(true);
+	await expect.poll(cornerIsMarked).toBe(true);
+});

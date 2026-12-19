@@ -382,6 +382,12 @@ const DrawChapter = () => (
 				and never show in an export. The View menu hides the rulers or the guides, locks the guides
 				and clears them.
 			</p>
+
+			<p>
+				<b>View → Extras</b> hides everything the editor draws over the artwork at once (the
+				selection's box and handles, guides, the grid), to see the picture alone while still working
+				on it. The bar under the menus says so while they're hidden.
+			</p>
 		</Topic>
 	</>
 );

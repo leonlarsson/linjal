@@ -655,6 +655,13 @@ const ViewMenu = () => {
 			<MenuSeparator />
 
 			<MenuCheckboxItem
+				label="Extras"
+				shortcut={keys("Mod+H")}
+				checked={preferences.showsExtras}
+				onCheckedChange={(showsExtras) => set({ showsExtras })}
+			/>
+
+			<MenuCheckboxItem
 				label="Rulers"
 				shortcut={keys("Shift+R")}
 				checked={preferences.showsRulers}

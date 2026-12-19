@@ -35,7 +35,7 @@ export const guideDrag = () => held.drag;
 /** The guides to draw: the document's, with the one being dragged where the pointer has it. */
 export const shownGuides = (): TGuide[] => {
 	const { doc, preferences } = editor();
-	if (!preferences.showsGuides) {
+	if (!preferences.showsGuides || !preferences.showsExtras) {
 		return [];
 	}
 	const drag = held.drag;
@@ -51,7 +51,7 @@ export const shownGuides = (): TGuide[] => {
 /** The guide a press at a place on the page would take hold of. */
 export const guideAt = (at: TVec): TGuide | null => {
 	const { doc, preferences, view } = editor();
-	if (!preferences.showsGuides || preferences.locksGuides) {
+	if (!preferences.showsGuides || !preferences.showsExtras || preferences.locksGuides) {
 		return null;
 	}
 	const reach = (GRAB_REACH * reachScale()) / view.zoom;
@@ -163,7 +163,7 @@ export const clearGuides = () => {
 /** Whether guides are snapped to right now, and how near in the page's own px. */
 const snapReach = () => {
 	const { preferences, view } = editor();
-	return preferences.showsGuides && preferences.snapsToGuides
+	return preferences.showsGuides && preferences.showsExtras && preferences.snapsToGuides
 		? (SNAP_REACH * reachScale()) / view.zoom
 		: 0;
 };
