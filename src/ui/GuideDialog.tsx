@@ -226,7 +226,9 @@ const DrawChapter = () => (
 		<Topic title="Other drawing tools">
 			<ul>
 				<li>
-					<b>Pencil</b> <Kbd>B</Kbd>: draws freehand and smooths the result into curves.
+					<b>Pencil</b> <Kbd>B</Kbd>: draws freehand and smooths the result into curves. Hold{" "}
+					<Kbd>Shift</Kbd> to draw straight, along the nearest of eight directions; move off the
+					line and it turns a corner.
 				</li>
 
 				<li>

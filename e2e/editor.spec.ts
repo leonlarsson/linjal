@@ -1912,3 +1912,38 @@ test("Select all takes the keyframes after a press in the timeline, and the shap
 	);
 	expect(await read(page, (s) => s.selectedKeyIds.length)).toBe(0);
 });
+
+test("the pencil with Shift draws straight runs and turns corners, and goes freehand again without it", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await page.keyboard.press("b");
+	const from = await onCanvas(page, [60, 420]);
+	await page.keyboard.down("Shift");
+	await page.mouse.move(from.x, from.y);
+	await page.mouse.down();
+	// Along, a little unsteadily, then up, then along again.
+	await page.mouse.move(from.x + 60, from.y + 3, { steps: 6 });
+	await page.mouse.move(from.x + 120, from.y - 4, { steps: 6 });
+	await page.mouse.move(from.x + 124, from.y - 60, { steps: 6 });
+	await page.mouse.move(from.x + 118, from.y - 120, { steps: 6 });
+	await page.mouse.move(from.x + 200, from.y - 124, { steps: 8 });
+	await page.mouse.up();
+	await page.keyboard.up("Shift");
+	const drawn = await read(page, (s) => {
+		const shape = s.doc.shapes.find((one) => one.id === s.selection.editingId);
+		return shape
+			? {
+					points: shape.points.map((point) => [Math.round(point.x), Math.round(point.y)]),
+					curved: shape.edges.filter((edge) => edge.handleA || edge.handleB).length,
+					edges: shape.edges.length,
+				}
+			: null;
+	});
+	expect(drawn?.edges).toBe(3);
+	expect(drawn?.curved).toBe(0);
+	const [a, b, c, d] = drawn?.points ?? [];
+	expect(a[1]).toBe(b[1]);
+	expect(b[0]).toBe(c[0]);
+	expect(c[1]).toBe(d[1]);
+});
