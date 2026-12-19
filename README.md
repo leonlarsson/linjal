@@ -20,7 +20,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/readme/editor.png" alt="The editor: a tool rail, the canvas with a rainy neon-lit street, layers, an inspector and a timeline of keyframes" width="920">
+  <img src="docs/readme/editor.png" alt="The editor: a tool rail, rulers around the canvas with a rainy neon-lit street, layers, an inspector and a timeline of keyframes" width="920">
 </p>
 
 ## SVG in, animated SVG out
@@ -73,12 +73,12 @@ These are templates that come with the app. Each picture links to its template.
 
 | | |
 |---|---|
-| **Draw** | Pen, pencil, shapes, text, and text on a path. Rounded corners, strokes that swell and taper, dashes, glow. |
+| **Draw** | Pen, pencil, shapes, text, and text on a path. Rounded corners, strokes that swell and taper, dashes, glow. Rulers, guides and snapping. |
 | **Fill** | Colors, linear, radial, conic and spiral gradients, halftone dots, hatching, grain. Per shape or per surface. |
 | **Light** | Shade a mesh by a light's angle, or make any shape a lamp or a spotlight that lights the others as it moves. |
 | **Combine** | Unite, subtract, intersect, exclude. Outline a stroke, offset a path, clip with a mask. |
 | **Repeat** | Mirror and rotational symmetry, linked copies, stamps along a line, scattered dots. |
-| **Animate** | Keyframes on almost every setting, custom easing, looping effects, motion along paths with trails. |
+| **Animate** | Keyframes on almost every setting, the background included. Custom easing, looping effects, motion along paths with trails. |
 | **Import** | SVG, PDF, `.ai` files saved with PDF content, pictures, and anything pasted as SVG. |
 | **Export** | PNG, SVG, animated SVG, GIF, MP4 or WebM video, and sprite sheets. |
 
@@ -86,7 +86,7 @@ The interface has a menu bar, a tool rail, layers with groups, an inspector, a t
 
 ## The pattern generator
 
-[linjal.app/patterns](https://linjal.app/patterns) is the pattern generator as a page of its own, for making a background or wallpaper without opening the editor. It has fifteen kinds of pattern (triangles, shards, waves, halftone dots, bubbles and others), takes your colors and any image size, and saves PNG or SVG. The page's address holds the pattern, so it can be shared as a link, and a pattern can be opened in the editor to change it further.
+[linjal.app/patterns](https://linjal.app/patterns) is the pattern generator as a page of its own, for making a background or wallpaper without opening the editor. It has fifteen kinds of pattern (triangles, shards, waves, halftone dots, bubbles and others), takes your colors and any image size, and saves PNG or SVG. It opens on a random pattern each visit, and the picture can be zoomed to check the detail. The page's address holds the pattern, so it can be shared as a link, and a pattern can be opened in the editor to change it further.
 
 <p align="center">
   <a href="https://linjal.app/patterns"><img src="docs/readme/grid.png" alt="Eighteen random patterns in a grid: shards, bubbles, rays, waves, dots and soft color washes" width="920"></a>
