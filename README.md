@@ -20,7 +20,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/readme/editor.png" alt="The editor: a tool rail, the canvas with a stage lit by four spotlights, layers, an inspector and a timeline of keyframes" width="920">
+  <img src="docs/readme/editor.png" alt="The editor: a tool rail, the canvas with a rainy neon-lit street, layers, an inspector and a timeline of keyframes" width="920">
 </p>
 
 ## The idea
@@ -35,20 +35,20 @@ Every picture here is a template that ships with the app. Open one and take it a
 
 <table>
   <tr>
+    <td width="50%"><a href="https://linjal.app/template/spectrum"><img src="docs/readme/spectrum.png" alt="White light split into a rainbow by two glass prisms"></a></td>
     <td width="50%"><a href="https://linjal.app/template/neon-street"><img src="docs/readme/neon.png" alt="A rainy street at night, lit by neon signs"></a></td>
-    <td width="50%"><a href="https://linjal.app/template/solar-system"><img src="docs/readme/solar.png" alt="The solar system, each planet riding its orbit"></a></td>
   </tr>
   <tr>
-    <td align="center"><b>Neon Street</b><br><sub>Perspective, glow, lettering, rain</sub></td>
-    <td align="center"><b>Solar System</b><br><sub>Shapes that ride paths and leave trails</sub></td>
-  </tr>
-  <tr>
-    <td><a href="https://linjal.app/template/spotlights"><img src="docs/readme/spotlights.png" alt="A stage with four colored spotlights over a crowd"></a></td>
-    <td><a href="https://linjal.app/template/spectrum"><img src="docs/readme/spectrum.png" alt="White light split into a rainbow by two glass prisms"></a></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Spotlights</b><br><sub>Shapes that light other shapes</sub></td>
     <td align="center"><b>Spectrum</b><br><sub>Light through glass, worked out by refraction</sub></td>
+    <td align="center"><b>Neon Street</b><br><sub>Perspective, glow, lettering, rain</sub></td>
+  </tr>
+  <tr>
+    <td><a href="https://linjal.app/template/solar-system"><img src="docs/readme/solar.png" alt="The solar system, each planet riding its orbit"></a></td>
+    <td><a href="https://linjal.app/template/spotlights"><img src="docs/readme/spotlights.png" alt="A stage with four colored spotlights over a crowd"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Solar System</b><br><sub>Shapes that ride paths and leave trails</sub></td>
+    <td align="center"><b>Spotlights</b><br><sub>Shapes that light other shapes</sub></td>
   </tr>
 </table>
 
