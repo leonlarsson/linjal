@@ -166,6 +166,12 @@
 	background: var(--bg);
 }
 
+/* On the start page the page itself is that dark: each picture gets a tile of its own, so the
+   name under it lines up with something. */
+.screen[data-page] .cardThumb {
+	background: var(--surface);
+}
+
 .card:hover .cardThumb {
 	outline: 1px solid var(--text-muted);
 	/* Inside the picture: the list clips anything drawn outside its edge. */
