@@ -1,9 +1,10 @@
 import { topologyOf } from "#/doc/topology";
+import { showDocumentSettings } from "#/editor/commands";
 import { editedShape, useEditor } from "#/editor/store";
 import { toolOf } from "#/editor/tools";
 import { fitArtboard, zoomAt, zoomToActualSize, zoomToSelection } from "#/editor/view";
 
-import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger, Tooltip } from "./kit";
+import { Button, Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger, Tooltip } from "./kit";
 
 import styles from "./StatusBar.module.css";
 
@@ -94,14 +95,19 @@ export const StatusBar = () => {
 				{status ?? (isOverTimeline ? TIMELINE_HINT : toolOf(tool).hint)}
 			</span>
 
-			<Tooltip label="Artboard size">
-				<span className={styles.size}>
-					<span className={styles.sizeLabel}>Artboard</span>
+			<Tooltip
+				label="Artboard size"
+				about="Click to change it in the Document tab, which shows when nothing is selected."
+			>
+				<Button variant="ghost" size="sm" onClick={showDocumentSettings}>
+					<span className={styles.size}>
+						<span className={styles.sizeLabel}>Artboard</span>
 
-					<span>
-						{width} × {height}
+						<span>
+							{width} × {height}
+						</span>
 					</span>
-				</span>
+				</Button>
 			</Tooltip>
 
 			<ZoomMenu />

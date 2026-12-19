@@ -95,6 +95,16 @@ export const selectAll = () => {
 };
 
 /** Lets go of what's selected: points first, then out of the shape, then the shapes. */
+/**
+ * Shows the document's own settings (the artboard, the background): the inspector's first tab
+ * with nothing selected, which is where they are.
+ */
+export const showDocumentSettings = () => {
+	const state = editor();
+	state.select(NO_SELECTION);
+	state.setPreferences({ showsInspector: true, inspectorTab: "shape" });
+};
+
 export const deselect = () => {
 	const state = editor();
 	const { selection } = state;

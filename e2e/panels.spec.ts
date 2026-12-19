@@ -1368,3 +1368,17 @@ test("Delete everything asks twice, waits three seconds, and starts the browser 
 	await expect(page.getByText("Mine")).toHaveCount(0);
 	expect(await read(page, (s) => s.preferences.gridSize)).toBe(16);
 });
+
+test("the artboard size in the status bar opens the document's settings", async ({ page }) => {
+	await openEditor(page);
+	const gem = await read(page, (s) => s.doc.shapes.find((shape) => shape.name === "Gem")?.id);
+	await act(page, (s, id) => s.select({ ...s.selection, shapeIds: [id as string] }), gem);
+	await act(page, (s) => s.setPreferences({ showsInspector: false, inspectorTab: "style" }));
+	await page.getByRole("button", { name: /Artboard\s*512 × 512/ }).click();
+	expect(await read(page, (s) => s.selection.shapeIds)).toEqual([]);
+	await expect(page.getByRole("tab", { name: "Document" })).toHaveAttribute(
+		"aria-selected",
+		"true",
+	);
+	await expect(page.getByText("Preset")).toBeVisible();
+});
