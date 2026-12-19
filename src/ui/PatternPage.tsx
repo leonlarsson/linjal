@@ -32,6 +32,7 @@ import {
 	InlineNumber,
 	ResizeHandle,
 	SegmentedField,
+	SelectField,
 	SliderField,
 	Toaster,
 	Tooltip,
@@ -41,14 +42,28 @@ import { PatternSettings } from "./PatternSettings";
 
 import styles from "./PatternPage.module.css";
 
+/** The sizes a picture is offered in, by what it's for; no two are the same size. */
 const SIZES = [
-	{ value: "wide", label: "Wide", width: 1920, height: 1080 },
-	{ value: "square", label: "Square", width: 1080, height: 1080 },
-	{ value: "tall", label: "Tall", width: 1080, height: 1920 },
-	{ value: "custom", label: "Custom", width: 0, height: 0 },
+	{ value: "desktop", name: "Desktop", width: 1920, height: 1080 },
+	{ value: "desktopLarge", name: "Large desktop", width: 2560, height: 1440 },
+	{ value: "fourK", name: "4K", width: 3840, height: 2160 },
+	{ value: "ultrawide", name: "Ultrawide", width: 3440, height: 1440 },
+	{ value: "laptop", name: "Laptop", width: 1440, height: 900 },
+	{ value: "phone", name: "Phone", width: 1080, height: 1920 },
+	{ value: "phoneTall", name: "Tall phone", width: 1290, height: 2796 },
+	{ value: "tablet", name: "Tablet", width: 2048, height: 2732 },
+	{ value: "square", name: "Square", width: 1080, height: 1080 },
+	{ value: "post", name: "Portrait post", width: 1080, height: 1350 },
+	{ value: "banner", name: "Banner", width: 1500, height: 500 },
 ] as const;
 
-type TSizeName = (typeof SIZES)[number]["value"];
+const SIZE_OPTIONS = [
+	...SIZES.map(({ value, name, width, height }) => ({
+		value: value as string,
+		label: `${name} · ${width} × ${height}`,
+	})),
+	{ value: "custom", label: "Custom" },
+];
 
 const PNG_SCALES = [
 	{ value: "1", label: "1×" },
@@ -277,7 +292,7 @@ export const PatternPage = () => {
 		window.history.replaceState(null, "", `#${patternToLink(picture)}`);
 	}, [picture]);
 	const preset = SIZES.find((size) => size.width === width && size.height === height);
-	const sizeName: TSizeName = isCustom || !preset ? "custom" : preset.value;
+	const sizeName = isCustom || !preset ? "custom" : preset.value;
 	// A tile is worked on only while the grid shows and still has it.
 	const tile =
 		grid.enabled && pickedTile !== null && pickedTile < grid.columns * grid.rows
@@ -288,6 +303,10 @@ export const PatternPage = () => {
 		const { [index]: _dropped, ...others } = grid.ownTiles;
 		changeGrid({ ownTiles: own ? { ...others, [index]: own } : others });
 	};
+	const [firstTile] = grid.enabled ? gridTilesOf(picture) : [];
+	const tileSize = firstTile
+		? `${Math.round(firstTile.box.maxX - firstTile.box.minX)} × ${Math.round(firstTile.box.maxY - firstTile.box.minY)}`
+		: "";
 	const colorsShown = tileSettings?.colors ?? settings.colors;
 	const palette = useMemo(() => [...new Set(colorsShown)], [colorsShown]);
 	const save = async (format: "png" | "svg") => {
@@ -331,11 +350,11 @@ export const PatternPage = () => {
 					</header>
 
 					<div className={styles.settings}>
-						<SegmentedField
+						<SelectField
 							label="Image"
-							hint="How large the picture is. Custom takes any width and height."
+							hint="How large the picture is, by what it's for. Custom takes any width and height."
 							value={sizeName}
-							options={SIZES.map(({ value, label }) => ({ value, label }))}
+							options={SIZE_OPTIONS}
 							onChange={(name) => {
 								const size = SIZES.find((one) => one.value === name);
 								setIsCustom(name === "custom");
@@ -440,7 +459,10 @@ export const PatternPage = () => {
 									Shuffle all
 								</Button>
 
-								<Hint>Click a pattern in the picture to change that one.</Hint>
+								<Hint>
+									The image size is the whole grid's. Each pattern in it is {tileSize} px. Click one
+									in the picture to change it.
+								</Hint>
 
 								<SliderField
 									label="Columns"

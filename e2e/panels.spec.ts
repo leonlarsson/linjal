@@ -1086,7 +1086,8 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	await expect(page.getByRole("heading", { name: "Patterns" })).toBeVisible();
 	await page.getByRole("button", { name: "Hexagons" }).click();
 	await page.getByRole("button", { name: "Deep sea" }).click();
-	await page.getByText("Square", { exact: true }).click();
+	await page.getByRole("combobox", { name: "Image" }).click();
+	await page.getByRole("option", { name: "Square · 1080 × 1080" }).click();
 	// The address is the pattern: opened again, it's the same one.
 	await expect.poll(() => page.url()).toContain("#");
 	const link = page.url();
@@ -1117,7 +1118,7 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 }) => {
 	await page.goto("/patterns");
 	// A kind with more settings brings a scrollbar: the fields don't move for it, and no label is cut.
-	const custom = page.getByText("Custom", { exact: true });
+	const custom = page.getByText("Grid of random", { exact: true });
 	const widths = new Set<number>();
 	for (let turn = 0; turn < 8; turn++) {
 		await page.getByRole("button", { name: "Randomize" }).click();
