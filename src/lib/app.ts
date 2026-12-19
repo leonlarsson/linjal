@@ -1,9 +1,8 @@
 /** The product's name. Never hard-code it elsewhere: derive variants from this. */
 export const APP_NAME = "Linjal";
 
-/** One line about what it is, for the page's description and the About text. */
-export const APP_TAGLINE =
-	"Draw with lines, splines and dots. Fill the surfaces between them. Animate it.";
+/** One line about what it is, for the link preview's picture and its description. */
+export const APP_TAGLINE = "A free vector art and animation editor in the browser";
 
 /** Where it lives, without a slash at the end. Links in previews and for search engines start here. */
 export const APP_URL = "https://linjal.app";

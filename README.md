@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://linjal.app"><img src="docs/readme/banner.png" alt="Linjal. Draw with lines, splines and dots. Fill the surfaces between them. Animate it." width="820"></a>
+  <a href="https://linjal.app"><img src="docs/readme/banner.png" alt="Linjal. A free vector art and animation editor in the browser" width="820"></a>
 </p>
 
 <p align="center">
