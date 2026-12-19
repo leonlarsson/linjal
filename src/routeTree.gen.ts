@@ -10,13 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as GuideDotmdRouteImport } from './routes/guide[.]md'
 import { Route as KitRouteImport } from './routes/kit'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as PatternsRouteImport } from './routes/patterns'
+import { Route as SchemaDotjsonRouteImport } from './routes/schema[.]json'
+import { Route as ApiCheckRouteImport } from './routes/api/check'
+import { Route as ApiStartersRouteImport } from './routes/api/starters'
 import { Route as TemplateIdRouteImport } from './routes/template.$id'
+import { Route as ApiStartersIdRouteImport } from './routes/api/starters.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuideDotmdRoute = GuideDotmdRouteImport.update({
+  id: '/guide.md',
+  path: '/guide.md',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KitRoute = KitRouteImport.update({
@@ -24,9 +35,29 @@ const KitRoute = KitRouteImport.update({
   path: '/kit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PatternsRoute = PatternsRouteImport.update({
   id: '/patterns',
   path: '/patterns',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SchemaDotjsonRoute = SchemaDotjsonRouteImport.update({
+  id: '/schema.json',
+  path: '/schema.json',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCheckRoute = ApiCheckRouteImport.update({
+  id: '/api/check',
+  path: '/api/check',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStartersRoute = ApiStartersRouteImport.update({
+  id: '/api/starters',
+  path: '/api/starters',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TemplateIdRoute = TemplateIdRouteImport.update({
@@ -34,38 +65,97 @@ const TemplateIdRoute = TemplateIdRouteImport.update({
   path: '/template/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStartersIdRoute = ApiStartersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiStartersRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/guide.md': typeof GuideDotmdRoute
   '/kit': typeof KitRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/patterns': typeof PatternsRoute
+  '/schema.json': typeof SchemaDotjsonRoute
+  '/api/check': typeof ApiCheckRoute
+  '/api/starters': typeof ApiStartersRouteWithChildren
   '/template/$id': typeof TemplateIdRoute
+  '/api/starters/$id': typeof ApiStartersIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/guide.md': typeof GuideDotmdRoute
   '/kit': typeof KitRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/patterns': typeof PatternsRoute
+  '/schema.json': typeof SchemaDotjsonRoute
+  '/api/check': typeof ApiCheckRoute
+  '/api/starters': typeof ApiStartersRouteWithChildren
   '/template/$id': typeof TemplateIdRoute
+  '/api/starters/$id': typeof ApiStartersIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/guide.md': typeof GuideDotmdRoute
   '/kit': typeof KitRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/patterns': typeof PatternsRoute
+  '/schema.json': typeof SchemaDotjsonRoute
+  '/api/check': typeof ApiCheckRoute
+  '/api/starters': typeof ApiStartersRouteWithChildren
   '/template/$id': typeof TemplateIdRoute
+  '/api/starters/$id': typeof ApiStartersIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/kit' | '/patterns' | '/template/$id'
+  fullPaths:
+    | '/'
+    | '/guide.md'
+    | '/kit'
+    | '/llms.txt'
+    | '/patterns'
+    | '/schema.json'
+    | '/api/check'
+    | '/api/starters'
+    | '/template/$id'
+    | '/api/starters/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/kit' | '/patterns' | '/template/$id'
-  id: '__root__' | '/' | '/kit' | '/patterns' | '/template/$id'
+  to:
+    | '/'
+    | '/guide.md'
+    | '/kit'
+    | '/llms.txt'
+    | '/patterns'
+    | '/schema.json'
+    | '/api/check'
+    | '/api/starters'
+    | '/template/$id'
+    | '/api/starters/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/guide.md'
+    | '/kit'
+    | '/llms.txt'
+    | '/patterns'
+    | '/schema.json'
+    | '/api/check'
+    | '/api/starters'
+    | '/template/$id'
+    | '/api/starters/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  GuideDotmdRoute: typeof GuideDotmdRoute
   KitRoute: typeof KitRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   PatternsRoute: typeof PatternsRoute
+  SchemaDotjsonRoute: typeof SchemaDotjsonRoute
+  ApiCheckRoute: typeof ApiCheckRoute
+  ApiStartersRoute: typeof ApiStartersRouteWithChildren
   TemplateIdRoute: typeof TemplateIdRoute
 }
 
@@ -78,11 +168,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/guide.md': {
+      id: '/guide.md'
+      path: '/guide.md'
+      fullPath: '/guide.md'
+      preLoaderRoute: typeof GuideDotmdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/kit': {
       id: '/kit'
       path: '/kit'
       fullPath: '/kit'
       preLoaderRoute: typeof KitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/patterns': {
@@ -92,6 +196,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatternsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/schema.json': {
+      id: '/schema.json'
+      path: '/schema.json'
+      fullPath: '/schema.json'
+      preLoaderRoute: typeof SchemaDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/check': {
+      id: '/api/check'
+      path: '/api/check'
+      fullPath: '/api/check'
+      preLoaderRoute: typeof ApiCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/starters': {
+      id: '/api/starters'
+      path: '/api/starters'
+      fullPath: '/api/starters'
+      preLoaderRoute: typeof ApiStartersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/template/$id': {
       id: '/template/$id'
       path: '/template/$id'
@@ -99,13 +224,37 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TemplateIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/starters/$id': {
+      id: '/api/starters/$id'
+      path: '/$id'
+      fullPath: '/api/starters/$id'
+      preLoaderRoute: typeof ApiStartersIdRouteImport
+      parentRoute: typeof ApiStartersRoute
+    }
   }
 }
 
+interface ApiStartersRouteChildren {
+  ApiStartersIdRoute: typeof ApiStartersIdRoute
+}
+
+const ApiStartersRouteChildren: ApiStartersRouteChildren = {
+  ApiStartersIdRoute: ApiStartersIdRoute,
+}
+
+const ApiStartersRouteWithChildren = ApiStartersRoute._addFileChildren(
+  ApiStartersRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  GuideDotmdRoute: GuideDotmdRoute,
   KitRoute: KitRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   PatternsRoute: PatternsRoute,
+  SchemaDotjsonRoute: SchemaDotjsonRoute,
+  ApiCheckRoute: ApiCheckRoute,
+  ApiStartersRoute: ApiStartersRouteWithChildren,
   TemplateIdRoute: TemplateIdRoute,
 }
 export const routeTree = rootRouteImport

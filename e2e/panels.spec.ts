@@ -1557,3 +1557,31 @@ test("Open in editor works after the editor was already visited in the same tab"
 		"rings",
 	]);
 });
+
+test("the site tells a program how to draw: an index, the guide, the format, a checker and the templates", async ({
+	request,
+}) => {
+	const index = await (await request.get("/llms.txt")).text();
+	expect(index).toContain("/guide.md");
+	expect(index).toContain("/schema.json");
+	const guide = await request.get("/guide.md");
+	expect(guide.headers()["content-type"]).toContain("text/markdown");
+	expect(await guide.text()).toContain("# Drawing a document");
+	const schema = await (await request.get("/schema.json")).json();
+	expect(Object.keys(schema.properties)).toContain("shapes");
+	// Every template opens by the checker's own word, and something that isn't a document doesn't.
+	const starters: { id: string; document: string }[] = await (
+		await request.get("/api/starters")
+	).json();
+	expect(starters.length).toBeGreaterThan(5);
+	const prism = await (await request.get(starters[0].document)).text();
+	const checked = await (await request.post("/api/check", { data: prism })).json();
+	expect(checked.opens).toBe(true);
+	expect(checked.warnings).toEqual([]);
+	const refused = await (
+		await request.post("/api/check", { data: '{"shapes":[{"id":1}]}' })
+	).json();
+	expect(refused.opens).toBe(false);
+	expect(refused.errors.length).toBeGreaterThan(0);
+	expect((await request.post("/api/check", { data: "not json" })).status()).toBe(400);
+});

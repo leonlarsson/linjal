@@ -112,4 +112,5 @@ src/
 
 - [AGENTS.md](AGENTS.md) describes the code and its conventions.
 - [docs/drawing-documents.md](docs/drawing-documents.md) describes the document format, for writing documents by script.
+- An AI model can draw a document from the site alone: point it at [linjal.app/llms.txt](https://linjal.app/llms.txt), which leads to the guide, the format as JSON Schema, and an address that checks a document.
 - [TODO.md](TODO.md) lists planned work.
