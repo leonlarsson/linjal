@@ -325,7 +325,11 @@ export const PatternPage = () => {
 	const fits = (scale: number) =>
 		Math.max(whole.width, whole.height) * scale <= MOST_PNG_SIDE &&
 		whole.width * whole.height * scale ** 2 <= MOST_PNG_PIXELS;
-	const pngScales = PNG_SCALES.map((one) => ({ ...one, disabled: !fits(Number(one.value)) }));
+	const pngScales = PNG_SCALES.map((one) => ({
+		...one,
+		disabled: !fits(Number(one.value)),
+		disabledReason: `${whole.width * Number(one.value)} × ${whole.height * Number(one.value)} px is larger than a browser can make a PNG. Save as SVG, or make the image smaller.`,
+	}));
 	const usedScale = fits(Number(pngScale)) ? pngScale : "1";
 	const canSavePng = fits(1);
 	const colorsShown = tileSettings?.colors ?? settings.colors;

@@ -9,12 +9,21 @@ import { Field } from "./Field";
 
 import styles from "./Fields.module.css";
 
+interface ISegmentOption<TValue extends string> {
+	value: TValue;
+	label: string;
+	icon?: TIconName;
+	disabled?: boolean;
+	/** Why it's disabled, as a tooltip on it. */
+	disabledReason?: string;
+}
+
 interface ISegmentedFieldProps<TValue extends string> {
 	label: string;
 	value: TValue;
 	/** With an `icon` the option shows just the icon; its label is the tooltip and accessible name. */
 	/** An option with `disabled` is shown greyed out: there, but not to be had right now. */
-	options: { value: TValue; label: string; icon?: TIconName; disabled?: boolean }[];
+	options: ISegmentOption<TValue>[];
 	onChange: (value: TValue) => void;
 	disabled?: boolean;
 	action?: ReactNode;
@@ -26,7 +35,7 @@ interface ISegmentedProps<TValue extends string> {
 	label?: string;
 	labelledBy?: string;
 	value: TValue;
-	options: { value: TValue; label: string; icon?: TIconName; disabled?: boolean }[];
+	options: ISegmentOption<TValue>[];
 	onChange: (value: TValue) => void;
 	disabled?: boolean;
 }
@@ -66,6 +75,15 @@ export const Segmented = <TValue extends string>({
 						>
 							<Icon name={option.icon} size={14} />
 						</Toggle>
+					</Tooltip>
+				) : option.disabled && option.disabledReason ? (
+					// A disabled button takes no pointer, so the tooltip is on a box round it.
+					<Tooltip key={option.value} label={option.disabledReason}>
+						<span className={styles.segmentRefused}>
+							<Toggle<TValue> className={styles.segment} value={option.value} disabled>
+								<span className={styles.segmentLabel}>{option.label}</span>
+							</Toggle>
+						</span>
 					</Tooltip>
 				) : (
 					<Toggle<TValue>

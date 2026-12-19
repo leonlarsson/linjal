@@ -574,6 +574,18 @@
 	cursor: default;
 }
 
+/* The box round an option that can't be had, which carries the tooltip saying why. */
+.segmentRefused {
+	display: flex;
+	flex: 1 1 0;
+	min-width: 0;
+	cursor: not-allowed;
+}
+
+.segmentRefused > .segment {
+	pointer-events: none;
+}
+
 /* ---------------------------------------------------------------- colour */
 
 .swatch {
