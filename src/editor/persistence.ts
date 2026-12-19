@@ -294,9 +294,28 @@ const moveOldDoc = async () => {
  * link asked for a document: the start page shows then.
  */
 export const openStored = () => {
-	// Once, however often the editor mounts: a second read would open the last document over
-	// whatever the first had just opened.
-	opening ??= readStoredOnce();
+	if (!opening) {
+		// The start page is shown from here, so a later mount can ask the store how things stand.
+		opening = readStoredOnce().then((startsAtHome) => {
+			if (startsAtHome) {
+				editor().setHome(true);
+			}
+			return startsAtHome;
+		});
+		return opening;
+	}
+	// The editor mounting again in the same visit (back from the patterns page, say): what's
+	// kept was read the first time and isn't read over what's open now. A document that asked
+	// to be opened on the way here still is; otherwise things are as they were left.
+	// Each waits for the one before, so none answers while a document is still being opened.
+	opening = opening.then(async () => {
+		const asked = arrival.doc;
+		arrival.doc = null;
+		if (asked) {
+			await startDoc(asked, { isFresh: true });
+		}
+		return editor().isHome;
+	});
 	return opening;
 };
 

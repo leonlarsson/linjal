@@ -1539,3 +1539,21 @@ test("the patterns page's picture zooms towards the pointer, drags, and fits aga
 	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 	await expect(page.getByRole("button", { name: "Back to random" })).toBeVisible();
 });
+
+test("Open in editor works after the editor was already visited in the same tab", async ({
+	page,
+}) => {
+	// The patterns page, over to the editor (the start page, nothing being open), and back.
+	await page.goto("/patterns");
+	await page.getByRole("link", { name: /editor/ }).click();
+	await expect(page.locator("[data-home]")).toBeVisible();
+	await page.goBack();
+	await page.getByRole("button", { name: "Rings" }).click();
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.name === "Rings");
+	await expect(page.locator("[data-home]")).toHaveCount(0);
+	expect(await read(page, (s) => [s.isHome, s.doc.groups[0]?.pattern?.kind])).toEqual([
+		false,
+		"rings",
+	]);
+});
