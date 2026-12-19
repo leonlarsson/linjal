@@ -83,8 +83,10 @@
 	padding-right: 4px;
 }
 
+/* Never shrunk to fit: a page longer than the window scrolls, and nothing in it overlaps. */
 .pageBody {
 	display: flex;
+	flex: none;
 	flex-direction: column;
 	gap: 16px;
 }
