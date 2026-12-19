@@ -17,7 +17,7 @@ import {
 } from "./patterns";
 import { repairDoc } from "./repair";
 import { PatternSchema } from "./schema";
-import { freshTopologyOf } from "./topology";
+import { edgeIdsOfSurfaceKey, freshTopologyOf, topologyOf } from "./topology";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 240 };
 const optionsFor = (patch: Partial<TPatternOptions>): TPatternOptions => ({
@@ -223,5 +223,40 @@ describe("patterns", () => {
 		// Black to white across ten columns: the first is dark, the last light.
 		const across = JSON.parse(all[0]) as { color: string }[];
 		expect(new Set(across.map((fill) => fill.color)).size).toBeGreaterThan(8);
+	});
+});
+
+describe("shards", () => {
+	it("has no slivers, however irregular", () => {
+		for (let seed = 1; seed <= 25; seed++) {
+			const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
+			const [mesh] = makePattern({
+				...DEFAULT_PATTERN,
+				kind: "shards",
+				size: 150,
+				stray: 1,
+				seed,
+				box,
+			}).shapes;
+			const places = new Map(mesh.points.map((point) => [point.id, [point.x, point.y]]));
+			const edges = new Map(mesh.edges.map((edge) => [edge.id, edge]));
+			for (const surface of topologyOf(mesh).surfaces) {
+				const ids = new Set(
+					edgeIdsOfSurfaceKey(surface.key).flatMap((id) => {
+						const edge = edges.get(id);
+						return edge ? [edge.a, edge.b] : [];
+					}),
+				);
+				const [a, b, c] = [...ids].map((id) => places.get(id) ?? [0, 0]);
+				const area = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2;
+				const longest = Math.max(
+					Math.hypot(b[0] - a[0], b[1] - a[1]),
+					Math.hypot(c[0] - b[0], c[1] - b[1]),
+					Math.hypot(a[0] - c[0], a[1] - c[1]),
+				);
+				// A shard's height over its longest side.
+				expect((2 * area) / longest ** 2).toBeGreaterThan(0.15);
+			}
+		}
 	});
 });

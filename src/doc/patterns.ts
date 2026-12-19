@@ -656,6 +656,9 @@ const joined = (spots: TVec[]): TVec[][] => {
 		.map((triangle) => triangle.corners.map((corner) => all[corner]));
 };
 
+/** The least a shard's height is, as a share of its longest side: thinner reads as a splinter. */
+const THINNEST_SHARD = 0.22;
+
 const shardsIn = ({ box, size, stray, seed }: TPatternOptions) => {
 	const random = seededRandom(seed);
 	// Joining is slow for a great many points, so fewer here than in the even meshes.
@@ -665,19 +668,77 @@ const shardsIn = ({ box, size, stray, seed }: TPatternOptions) => {
 	const columns = Math.max(Math.round(width / side), 1);
 	const rows = Math.max(Math.round(height / side), 1);
 	const spots: TVec[] = [];
+	/** Whether each point is on the box's edge, where it stays. */
+	const fixed: boolean[] = [];
 	// Never quite even: points in a row all on one circle can't be joined one right way.
 	const reach = 0.12 + stray * 0.42;
+	const cell = Math.min(width / columns, height / rows);
+	// Points that land close together, or close to an edge, make slivers: a point is thrown
+	// again until it keeps this far from the ones before it and from the box's edges.
+	const apart = cell * 0.5;
+	const fromEdge = cell * 0.4;
+	const isInside = ([x, y]: TVec) =>
+		x - box.minX >= fromEdge &&
+		box.maxX - x >= fromEdge &&
+		y - box.minY >= fromEdge &&
+		box.maxY - y >= fromEdge;
+	// The ones before it that can be near are the last of its own row and the row above.
+	const isApart = ([x, y]: TVec) =>
+		spots.slice(-(columns + 3)).every((spot) => Math.hypot(spot[0] - x, spot[1] - y) >= apart);
 	for (let row = 0; row <= rows; row++) {
 		for (let column = 0; column <= columns; column++) {
 			const onSide = column === 0 || column === columns;
 			const onEnd = row === 0 || row === rows;
-			spots.push([
+			const thrown = (): TVec => [
 				box.minX + ((column + (onSide ? 0 : (random() - 0.5) * 2 * reach)) * width) / columns,
 				box.minY + ((row + (onEnd ? 0 : (random() - 0.5) * 2 * reach)) * height) / rows,
-			]);
+			];
+			let spot = thrown();
+			// A point on the box's edge slides along it, so it only has the others to keep from.
+			const isClear = (one: TVec) => isApart(one) && (onSide || onEnd || isInside(one));
+			for (let tries = 0; tries < 16 && !isClear(spot); tries++) {
+				spot = thrown();
+			}
+			spots.push(spot);
+			fixed.push(onSide || onEnd);
 		}
 	}
-	return joined(spots).filter((triangle) => areaOf(triangle) > 0.01);
+	// What's still a sliver after joining has a point all but on the side across from it:
+	// that point is moved off the side, and the points are joined again.
+	let triangles = joined(spots);
+	for (let pass = 0; pass < 4; pass++) {
+		let moved = false;
+		for (const triangle of triangles) {
+			const lengths = triangle.map((corner, at) =>
+				Math.hypot(corner[0] - triangle[(at + 1) % 3][0], corner[1] - triangle[(at + 1) % 3][1]),
+			);
+			const longest = lengths.indexOf(Math.max(...lengths));
+			const from = triangle[longest];
+			const to = triangle[(longest + 1) % 3];
+			const tip = triangle[(longest + 2) % 3];
+			const along: TVec = [
+				(to[0] - from[0]) / lengths[longest],
+				(to[1] - from[1]) / lengths[longest],
+			];
+			const off = (tip[0] - from[0]) * -along[1] + (tip[1] - from[1]) * along[0];
+			const wanted = lengths[longest] * THINNEST_SHARD;
+			const index = spots.findIndex((spot) => spot[0] === tip[0] && spot[1] === tip[1]);
+			if (Math.abs(off) >= wanted || index < 0 || fixed[index]) {
+				continue;
+			}
+			const push = (wanted - Math.abs(off)) * (off < 0 ? -1 : 1) * 1.1;
+			const next: TVec = [tip[0] - along[1] * push, tip[1] + along[0] * push];
+			if (isInside(next)) {
+				spots[index] = next;
+				moved = true;
+			}
+		}
+		if (!moved) {
+			break;
+		}
+		triangles = joined(spots);
+	}
+	return triangles.filter((triangle) => areaOf(triangle) > 0.01);
 };
 
 const MESHES: Partial<Record<TPatternKind, (options: TPatternOptions) => TVec[][]>> = {
