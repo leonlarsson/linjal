@@ -307,7 +307,10 @@ export const StartOptions = ({
 								className={styles.size}
 								aria-pressed={preset.width === size.width && preset.height === size.height}
 								onClick={() => setSize({ width: preset.width, height: preset.height })}
-								onDoubleClick={() => startBlank({ width: preset.width, height: preset.height })}
+								onDoubleClick={() => {
+									close();
+									startBlank({ width: preset.width, height: preset.height });
+								}}
 							>
 								<span className={styles.sizeGlyph}>
 									<span

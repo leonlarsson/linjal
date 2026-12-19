@@ -332,6 +332,11 @@ test("the New screen draws every template's thumbnail, and keeps them for the ne
 	// Already drawn: they show at once.
 	await expect(thumbnails).toHaveCount(9);
 	expect(await drawn()).toBe(9);
+
+	// A double click on a size starts it at once, and the screen goes.
+	await page.getByRole("dialog").getByRole("button", { name: /Icon/ }).dblclick();
+	await expect(page.getByRole("dialog")).toBeHidden();
+	expect(await read(page, (s) => [s.doc.width, s.doc.shapes.length])).toEqual([64, 0]);
 });
 
 test("several documents are kept: starting another loses nothing", async ({ page }) => {
