@@ -14,10 +14,6 @@
 }
 
 /* The real file input: the button beside it opens it. */
-.file {
-	display: none;
-}
-
 .preview {
 	display: block;
 	width: 300px;

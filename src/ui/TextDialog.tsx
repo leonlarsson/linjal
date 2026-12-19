@@ -5,10 +5,8 @@ import { mainColorOf } from "#/doc/paint";
 import type { TText } from "#/doc/schema";
 import { shapeById, useEditor } from "#/editor/store";
 import {
-	addFontFile,
 	changeText,
 	DEFAULT_FONT_ID,
-	fontChoices,
 	type ITextLayout,
 	layoutText,
 	loadFont,
@@ -16,16 +14,8 @@ import {
 } from "#/editor/text";
 import { textLineId, textTargetId } from "#/editor/tools/text";
 
-import {
-	ColorField,
-	Dialog,
-	Hint,
-	IconButton,
-	NumberField,
-	SegmentedField,
-	SelectField,
-	TextAreaField,
-} from "./kit";
+import { FontField, hasFont } from "./FontField";
+import { ColorField, Dialog, Hint, NumberField, SegmentedField, TextAreaField } from "./kit";
 
 import styles from "./TextDialog.module.css";
 
@@ -104,9 +94,7 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 	const [lineHeight, setLineHeight] = useState(was?.lineHeight ?? 1.15);
 	const [align, setAlign] = useState<TText["align"]>(was?.align ?? "center");
 	const [ownColor, setOwnColor] = useState<string | null>(null);
-	const [choices, setChoices] = useState(fontChoices);
 	const [loaded, setLoaded] = useState<{ id: string; font: Font } | null>(null);
-	const fileInput = useRef<HTMLInputElement>(null);
 
 	const color = ownColor ?? mainColorOf(brush.fill ?? brush.stroke.paint);
 
@@ -149,7 +137,7 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 		: null;
 	const missing = layout ? [...new Set(layout.missing)] : [];
 	// A font from a file this browser no longer has.
-	const isFontGone = !choices.some((choice) => choice.id === fontId);
+	const isFontGone = !hasFont(fontId);
 
 	return (
 		<Dialog
@@ -185,44 +173,7 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 						startsFocused
 					/>
 
-					<SelectField
-						label="Font"
-						value={fontId}
-						options={[
-							...choices.map((choice) => ({ value: choice.id, label: choice.label })),
-							...(isFontGone ? [{ value: fontId, label: "Missing font" }] : []),
-						]}
-						onChange={setFontId}
-						action={
-							<IconButton
-								size="sm"
-								icon="upload"
-								label="Upload font…"
-								onClick={() => fileInput.current?.click()}
-							/>
-						}
-					/>
-
-					<input
-						ref={fileInput}
-						className={styles.file}
-						type="file"
-						accept=".ttf,.otf,.woff"
-						aria-label="Font file"
-						tabIndex={-1}
-						onChange={(event) => {
-							const file = event.target.files?.[0];
-							event.target.value = "";
-							if (file) {
-								void addFontFile(file).then((choice) => {
-									if (choice) {
-										setChoices(fontChoices());
-										setFontId(choice.id);
-									}
-								});
-							}
-						}}
-					/>
+					<FontField value={fontId} onChange={setFontId} />
 
 					<NumberField
 						label="Size"
@@ -271,7 +222,7 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 					{!font && <Hint>Loading font…</Hint>}
 
 					{isFontGone && (
-						<Hint>This text's font file isn't loaded. Upload it again, or pick another font.</Hint>
+						<Hint>This text's font file isn't loaded. Add it again, or pick another font.</Hint>
 					)}
 
 					{missing.length > 0 && (

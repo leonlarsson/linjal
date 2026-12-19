@@ -77,7 +77,6 @@ import {
 import {
 	changeText,
 	convertTextToShapes,
-	fontChoices,
 	loadFont,
 	putTextOnPath,
 	releaseTextFromPath,
@@ -91,6 +90,7 @@ import { editShape } from "#/editor/tools/shared";
 import { pickLineForText } from "#/editor/tools/text";
 
 import { EffectsSection } from "./EffectsSection";
+import { FontField } from "./FontField";
 import { KeyButton } from "./KeyButton";
 import {
 	Button,
@@ -792,7 +792,6 @@ const TextSection = ({ shape }: { shape: TShape }) => {
 	if (!text) {
 		return null;
 	}
-	const choices = fontChoices();
 	const change = (changes: Partial<TText>) => changeText(shape.id, changes);
 	return (
 		<Section title="Text" id="shape-text">
@@ -803,17 +802,7 @@ const TextSection = ({ shape }: { shape: TShape }) => {
 				onChange={(content) => change({ content })}
 			/>
 
-			<SelectField
-				label="Font"
-				value={text.fontId}
-				options={[
-					...choices.map((choice) => ({ value: choice.id, label: choice.label })),
-					...(choices.some((choice) => choice.id === text.fontId)
-						? []
-						: [{ value: text.fontId, label: "Missing font" }]),
-				]}
-				onChange={(next) => change({ fontId: next })}
-			/>
+			<FontField value={text.fontId} onChange={(next) => change({ fontId: next })} />
 
 			<NumberField
 				label="Size"
