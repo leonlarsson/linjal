@@ -13,6 +13,7 @@ import {
 	MOST_PICTURE_SIDE,
 	patternFromLink,
 	patternToLink,
+	tileAloneOf,
 	tileSettingsOf,
 } from "#/editor/patternLink";
 import { lastPatternSettings, type TPatternSettings } from "#/editor/patterns";
@@ -402,7 +403,7 @@ export const PatternPage = () => {
 												setPickedTile(null);
 												setPicture({
 													...picture,
-													settings: tileSettings,
+													settings: tileAloneOf(picture, tile),
 													grid: { ...grid, enabled: false },
 												});
 											}}

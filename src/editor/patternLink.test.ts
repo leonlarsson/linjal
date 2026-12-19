@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
 
-import { DEFAULT_GRID, docOfPicture, patternFromLink, patternToLink } from "./patternLink";
+import {
+	DEFAULT_GRID,
+	docOfPicture,
+	gridTilesOf,
+	patternFromLink,
+	patternToLink,
+	tileAloneOf,
+} from "./patternLink";
 
 const FALLBACK = { settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, width: 1920, height: 1080 };
 
@@ -49,5 +56,16 @@ describe("a pattern in a link", () => {
 				.join();
 		expect(kinds(3)).toBe(kinds(3));
 		expect(kinds(3)).not.toBe(kinds(4));
+	});
+
+	it("takes a tile alone at the size it has in its tile, grown to the picture", () => {
+		const grid = { ...DEFAULT_GRID, enabled: true, columns: 6, rows: 6, gap: 0 };
+		const picture = { settings: DEFAULT_PATTERN, grid, width: 1200, height: 1200 };
+		const [tile] = gridTilesOf(picture);
+		const alone = tileAloneOf(picture, 0);
+		// A tile is a sixth of the picture across, so what's in it is six times larger alone.
+		expect(alone.size).toBe(Math.round(tile.size * 6));
+		expect(alone.kind).toBe(tile.kind);
+		expect(alone.seed).toBe(tile.seed);
 	});
 });

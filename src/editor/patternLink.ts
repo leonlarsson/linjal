@@ -74,6 +74,24 @@ export const gridTilesOf = ({ grid, width, height }: IPatternPicture): TPatternO
 	return made;
 };
 
+/**
+ * A tile's pattern as the one pattern across the whole picture, looking as it does in its
+ * tile: everything measured in pixels grows by as much as the picture is larger than the tile.
+ */
+export const tileAloneOf = (picture: IPatternPicture, index: number): TPatternSettings => {
+	const { box: tile, ...settings } = gridTilesOf(picture)[index];
+	const growth = Math.min(
+		picture.width / (tile.maxX - tile.minX),
+		picture.height / (tile.maxY - tile.minY),
+	);
+	return {
+		...settings,
+		size: Math.round(settings.size * growth),
+		lineWidth: Math.round(settings.lineWidth * growth * 2) / 2,
+		margin: Math.round(settings.margin * growth),
+	};
+};
+
 /** The picture as a document: an artboard of its size with its pattern, or its grid of them, on it. */
 export const docOfPicture = (picture: IPatternPicture) => {
 	const { settings, grid, width, height } = picture;
