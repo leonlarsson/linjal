@@ -29,6 +29,17 @@ const SolidPaintSchema = z.object({
 	color: ColorSchema,
 });
 
+/**
+ * On a gradient: each surface takes the one color the gradient has at its middle, flat,
+ * in place of the gradient running through it. Null or left out, it runs through.
+ */
+const PerSurfaceSchema = z
+	.object({
+		/** How far each surface strays along the gradient from where it lies, from 0 to 1. */
+		variation: z.number().min(0).max(1).default(0),
+	})
+	.nullish();
+
 const LinearPaintSchema = z.object({
 	kind: z.literal("linear"),
 	stops: z.array(GradientStopSchema).min(2),
@@ -40,6 +51,7 @@ const LinearPaintSchema = z.object({
 	 */
 	gradientLine: z.tuple([VecSchema, VecSchema]).nullish(),
 	span: PaintSpanSchema.default("surface"),
+	perSurface: PerSurfaceSchema,
 });
 
 const RadialPaintSchema = z.object({
@@ -50,6 +62,27 @@ const RadialPaintSchema = z.object({
 	/** Its reach, as a share of the box's longer side. */
 	gradientRadius: z.number().min(0.01).max(4).default(0.6),
 	span: PaintSpanSchema.default("surface"),
+	perSurface: PerSurfaceSchema,
+});
+
+/**
+ * A gradient that runs round a middle: its first color where `gradientAngle` points, on
+ * round clockwise to its last. With `gradientTurns` it's a spiral: the colors also move
+ * round as they go out, that many whole turns by the time they're `gradientRadius` away.
+ */
+const ConicPaintSchema = z.object({
+	kind: z.literal("conic"),
+	stops: z.array(GradientStopSchema).min(2),
+	/** Its middle, as a share of the box it spans: [0.5, 0.5] is the centre. */
+	gradientCenter: VecSchema.default([0.5, 0.5]),
+	/** Where the first color lies, in degrees: 0 points right, 90 down. */
+	gradientAngle: z.number().default(0),
+	/** How many times the colors go round on their way out to the radius; 0 for none. */
+	gradientTurns: z.number().min(-12).max(12).default(0),
+	/** How far out the turns are counted to, as a share of the box's longer side. */
+	gradientRadius: z.number().min(0.01).max(4).default(0.6),
+	span: PaintSpanSchema.default("surface"),
+	perSurface: PerSurfaceSchema,
 });
 
 const DotsPaintSchema = z.object({
@@ -104,6 +137,7 @@ export const PaintSchema = z.discriminatedUnion("kind", [
 	SolidPaintSchema,
 	LinearPaintSchema,
 	RadialPaintSchema,
+	ConicPaintSchema,
 	DotsPaintSchema,
 	HatchPaintSchema,
 	GrainPaintSchema,

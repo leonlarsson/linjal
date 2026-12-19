@@ -1,6 +1,6 @@
 import { surfaceProperty } from "#/doc/animatable";
 import { type IPosedShape, paintBoxOf, sceneOf } from "#/doc/displayList";
-import { gradientAxisOf } from "#/doc/paint";
+import { gradientAxisOf, isGradient, type TGradientPaint } from "#/doc/paint";
 import { poseShape } from "#/doc/pose";
 import type { TPaint, TShape } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
@@ -15,7 +15,7 @@ import { editor, shapeById } from "./store";
  * drags these; the overlay draws them.
  */
 
-export type TGradient = Extract<TPaint, { kind: "linear" | "radial" }>;
+export type TGradient = TGradientPaint;
 
 export interface IGradientTarget {
 	shapeId: string;
@@ -128,7 +128,7 @@ export const localOfSpot = (posed: IPosedShape, at: TVec): TVec => applyMatrix(p
 export const gradientGeometryOf = (state: TState): IGradientGeometry | null => {
 	const target = gradientTargetOf(state);
 	const paint = target ? paintOfTarget(state, target) : null;
-	if (!target || !paint || (paint.kind !== "linear" && paint.kind !== "radial")) {
+	if (!target || !isGradient(paint)) {
 		return null;
 	}
 	const placed = boxOfTarget(state, target);

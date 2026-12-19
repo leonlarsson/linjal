@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "./check";
+import { buildDisplayList } from "./displayList";
 import { newDoc } from "./makers";
 import {
 	DEFAULT_PATTERN,
@@ -53,7 +54,9 @@ describe("patterns", () => {
 		const gradient = squares("gradient");
 		// 400 by 240 in cells of 40: ten by six.
 		expect(freshTopologyOf(gradient).surfaces).toHaveLength(60);
-		expect(Object.keys(gradient.surfaces)).toHaveLength(60);
+		// A gradient is the shape's own fill, flat on each surface, so it can be changed after.
+		expect(gradient.fill).toMatchObject({ kind: "linear", span: "shape", perSurface: {} });
+		expect(Object.keys(gradient.surfaces)).toHaveLength(0);
 		const dealt = new Set(
 			Object.values(squares("palette").surfaces).map((paint) =>
 				paint?.kind === "solid" ? paint.color : "",
@@ -177,9 +180,17 @@ describe("patterns", () => {
 					gradientShape,
 				}),
 			).shapes;
-			return JSON.stringify(Object.values(mesh.surfaces));
+			// What's drawn: one flat colour a cell, each from the gradient at its middle.
+			const drawn = buildDisplayList(newDoc({ width: 400, height: 240, shapes: [mesh] }), 0);
+			const fills = drawn.groups.flatMap((group) => group.items.map((item) => item.fill?.paint));
+			expect(fills).toHaveLength(60);
+			expect(fills.every((fill) => fill?.kind === "solid")).toBe(true);
+			return JSON.stringify(fills);
 		};
 		const all = (["linear", "radial", "conic", "spiral"] as const).map(colorsOf);
 		expect(new Set(all).size).toBe(4);
+		// Black to white across ten columns: the first is dark, the last light.
+		const across = JSON.parse(all[0]) as { color: string }[];
+		expect(new Set(across.map((fill) => fill.color)).size).toBeGreaterThan(8);
 	});
 });

@@ -7,6 +7,7 @@ import {
 	centerOf,
 	degToRad,
 	EMPTY_BOUNDS,
+	hashToUnit,
 	type IBounds,
 	IDENTITY,
 	invert,
@@ -40,10 +41,13 @@ import { facetColorsOf, facetPiecesOf, type IFacetLightSpot } from "./facets";
 import { distanceOfShare, type ITrailRun, isHeadingBack, shareAlong, trailRuns } from "./follow";
 import { masksOf, membersOf, pathOfGroup } from "./groups";
 import {
+	colorOfGradientAt,
+	isGradient,
 	mainColorOf,
 	patternOf,
 	resolvePaint,
 	spanOfPaint,
+	spiralPieces,
 	type TResolvedPaint,
 	tint,
 } from "./paint";
@@ -1226,6 +1230,18 @@ const itemsOfShape = (
 	const isEdgeOutside = (edge: TEdge, pad = 0) => isOutside(spotsOfEdge(edge), pad);
 
 	const fillWith = (paint: TPaint, path: TPath, box: IBounds) => {
+		if (paint.kind === "conic" && paint.gradientTurns !== 0) {
+			// A spiral: wedges, each clipped to what's filled.
+			for (const piece of spiralPieces(paint, box, hue)) {
+				items.push({
+					path: piece.path,
+					matrix: IDENTITY,
+					clip: path,
+					fill: { paint: piece.paint, hasSeam: false },
+				});
+			}
+			return;
+		}
 		const pattern = patternOf(paint, box, hue);
 		if (!pattern) {
 			items.push({
@@ -1319,6 +1335,23 @@ const itemsOfShape = (
 				}),
 			)
 		) {
+			continue;
+		}
+		if (isGradient(paint) && paint.perSurface) {
+			// One colour for the whole surface: the gradient's, across the shape, at its middle.
+			const [outline] = polygonsOfSurface(surface, index);
+			let x = 0;
+			let y = 0;
+			for (const corner of outline) {
+				x += corner[0] / outline.length;
+				y += corner[1] / outline.length;
+			}
+			const stray = (hashToUnit(surface.key) - 0.5) * paint.perSurface.variation;
+			fillWith(
+				{ kind: "solid", color: colorOfGradientAt(paint, shapeBox, [x, y], 0, stray) },
+				pathOfSurface(surface, index),
+				shapeBox,
+			);
 			continue;
 		}
 		const pieces = hasOwn ? undefined : facetPieces?.get(surface.key);

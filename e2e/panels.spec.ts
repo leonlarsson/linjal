@@ -254,6 +254,32 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before + 1);
 });
 
+test("a generated gradient stays a fill to change: conic, a spiral, flat on each surface", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) => s.setDialog("pattern"));
+	await page.getByRole("combobox", { name: "Gradient" }).click();
+	await page.getByRole("option", { name: "Conic" }).click();
+	await page.getByRole("button", { name: "Add", exact: true }).click();
+	const fill = () => read(page, (s) => s.doc.shapes.at(-1)?.fill);
+	expect(await fill()).toMatchObject({ kind: "conic", gradientTurns: 0, perSurface: {} });
+	// The Style tab has it as an ordinary conic gradient.
+	await page.getByRole("button", { name: "Select shapes inside" }).click();
+	await page.getByRole("tab", { name: "Style" }).click();
+	await expect(page.getByRole("combobox", { name: "Paint" }).last()).toHaveText(/Conic gradient/);
+	await page.getByRole("slider", { name: "Spiral" }).focus();
+	await page.keyboard.press("ArrowRight");
+	expect(await fill()).toMatchObject({ gradientTurns: 0.25 });
+	// Off, the gradient runs smoothly through the shape; changing kind keeps the setting.
+	await page.getByRole("switch", { name: "Flat per surface" }).click();
+	expect((await fill())?.kind === "conic" && (await fill())).toMatchObject({ perSurface: null });
+	await page.getByRole("switch", { name: "Flat per surface" }).click();
+	await page.getByRole("combobox", { name: "Paint" }).last().click();
+	await page.getByRole("option", { name: "Radial gradient" }).click();
+	expect(await fill()).toMatchObject({ kind: "radial", perSurface: { variation: 0 } });
+});
+
 test("a pattern goes inside the selected shape, which masks it", async ({ page }) => {
 	await openEditor(page, "/template/lit-gem");
 	const gem = await read(page, (s) => s.doc.shapes.find((shape) => shape.name === "Gem")?.id ?? "");

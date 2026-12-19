@@ -1,5 +1,6 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 
+import { isGradient } from "#/doc/paint";
 import {
 	align,
 	arrange,
@@ -49,7 +50,7 @@ const GradientSettings = () => {
 	const state = useEditor.getState();
 	const target = gradientTargetOf(state);
 	const paint = target ? paintOfTarget(state, target) : null;
-	const gradient = paint && (paint.kind === "linear" || paint.kind === "radial") ? paint : null;
+	const gradient = isGradient(paint) ? paint : null;
 	const index = gradient ? Math.min(picked, gradient.stops.length - 1) : 0;
 	const set = (next: TGradient, coalesce?: string) => {
 		if (target) {

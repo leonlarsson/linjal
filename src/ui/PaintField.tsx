@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { mainColorOf } from "#/doc/paint";
+import { isGradient, mainColorOf } from "#/doc/paint";
 import type { TGradientStop, TPaint, TPaintKind } from "#/doc/schema";
 import { withAlpha } from "#/lib/color";
 
@@ -24,6 +24,7 @@ const CHOICES: { value: TChoice; label: string }[] = [
 	{ value: "solid", label: "Solid color" },
 	{ value: "linear", label: "Linear gradient" },
 	{ value: "radial", label: "Radial gradient" },
+	{ value: "conic", label: "Conic gradient" },
 	{ value: "dots", label: "Halftone dots" },
 	{ value: "hatch", label: "Hatch" },
 	{ value: "grain", label: "Grain" },
@@ -32,21 +33,33 @@ const CHOICES: { value: TChoice; label: string }[] = [
 /** A paint of another kind that keeps the look as close as it can: the same main colour. */
 const paintOfKind = (kind: TPaintKind, from: TPaint | null, fallback: string): TPaint => {
 	const color = from ? mainColorOf(from) : fallback;
-	const stops: TGradientStop[] =
-		from && (from.kind === "linear" || from.kind === "radial")
-			? from.stops
-			: [
-					{ offset: 0, color },
-					{ offset: 1, color: withAlpha(color, 0) },
-				];
+	const stops: TGradientStop[] = isGradient(from)
+		? from.stops
+		: [
+				{ offset: 0, color },
+				{ offset: 1, color: withAlpha(color, 0) },
+			];
 	const span = from && "span" in from ? from.span : "surface";
+	// One gradient changed for another stays flat on each surface if it was.
+	const perSurface = isGradient(from) ? from.perSurface : undefined;
 	switch (kind) {
 		case "solid":
 			return { kind, color };
 		case "linear":
-			return { kind, stops, gradientAngle: 90, span };
+			return { kind, stops, gradientAngle: 90, span, perSurface };
 		case "radial":
-			return { kind, stops, gradientCenter: [0.5, 0.5], gradientRadius: 0.6, span };
+			return { kind, stops, gradientCenter: [0.5, 0.5], gradientRadius: 0.6, span, perSurface };
+		case "conic":
+			return {
+				kind,
+				stops,
+				gradientCenter: [0.5, 0.5],
+				gradientAngle: 0,
+				gradientTurns: 0,
+				gradientRadius: 0.6,
+				span,
+				perSurface,
+			};
 		case "dots":
 			return {
 				kind,
@@ -151,7 +164,7 @@ export const PaintField = ({
 				/>
 			)}
 
-			{(value?.kind === "linear" || value?.kind === "radial") && (
+			{isGradient(value) && (
 				<GradientStops
 					stops={value.stops}
 					swatches={swatches}
@@ -187,6 +200,58 @@ export const PaintField = ({
 							Reverse
 						</Button>
 					</Field>
+				</>
+			)}
+
+			{value?.kind === "conic" && (
+				<>
+					<VectorField
+						label="Center"
+						action={action}
+						value={[
+							Math.round(value.gradientCenter[0] * 100),
+							Math.round(value.gradientCenter[1] * 100),
+						]}
+						step={1}
+						suffix="%"
+						onChange={([x, y]) => onChange({ ...value, gradientCenter: [x / 100, y / 100] })}
+					/>
+
+					<SliderField
+						label="Angle"
+						hint="Where the first color lies: 0° points right, 90° down."
+						action={action}
+						value={value.gradientAngle}
+						min={-180}
+						max={180}
+						step={1}
+						suffix="°"
+						onChange={(gradientAngle) => onChange({ ...value, gradientAngle })}
+					/>
+
+					<SliderField
+						label="Spiral"
+						hint="How many times the colors go round on their way out to the radius. 0 is a plain turn round the middle."
+						action={action}
+						value={value.gradientTurns}
+						min={-8}
+						max={8}
+						step={0.25}
+						onChange={(gradientTurns) => onChange({ ...value, gradientTurns })}
+					/>
+
+					<SliderField
+						label="Radius"
+						hint="How far out the spiral's turns are counted to."
+						action={action}
+						value={Math.round(value.gradientRadius * 100)}
+						min={1}
+						max={200}
+						step={1}
+						suffix="%"
+						disabled={value.gradientTurns === 0}
+						onChange={(reach) => onChange({ ...value, gradientRadius: reach / 100 })}
+					/>
 				</>
 			)}
 
@@ -389,6 +454,29 @@ export const PaintField = ({
 			)}
 
 			{spanField}
+
+			{isGradient(value) && !isForStroke && (
+				<SwitchField
+					label="Flat per surface"
+					hint="Each surface takes the one color the gradient has at its middle, in place of the gradient running through it. The gradient is then laid across the whole shape."
+					checked={!!value.perSurface}
+					onChange={(isOn) => onChange({ ...value, perSurface: isOn ? { variation: 0 } : null })}
+				/>
+			)}
+
+			{isGradient(value) && !isForStroke && (
+				<SliderField
+					label="Variation"
+					hint="How far each surface strays along the gradient from where it lies."
+					value={Math.round((value.perSurface?.variation ?? 0) * 100)}
+					min={0}
+					max={100}
+					step={1}
+					suffix="%"
+					disabled={!value.perSurface}
+					onChange={(amount) => onChange({ ...value, perSurface: { variation: amount / 100 } })}
+				/>
+			)}
 		</>
 	);
 };

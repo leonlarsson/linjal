@@ -3,7 +3,7 @@ import { isIdentity, multiply, round, type TMatrix } from "#/lib/math";
 
 import type { IDisplayList, IDrawGroup, IDrawItem } from "./displayList";
 import { GRAIN_TILE, grainDataUrl } from "./grain";
-import type { TResolvedPaint } from "./paint";
+import { conicWedges, type TResolvedPaint } from "./paint";
 import { pathToSvg } from "./path";
 import type { TBlend } from "./schema";
 
@@ -69,6 +69,11 @@ const paintAttribute = (
 		);
 		return `${which}="url(#${id})"`;
 	}
+	if (paint.kind === "conic") {
+		// Written as wedges in place of the path (`conicToSvg`); as a line's colour, its first.
+		const { color } = splitAlpha(paint.stops[0]?.color ?? "#000000");
+		return `${which}="${color}"`;
+	}
 	const stops = [...paint.stops]
 		.sort((a, b) => a.offset - b.offset)
 		.map((stop) => {
@@ -94,7 +99,39 @@ const paintAttribute = (
 const matrixAttribute = (matrix: TMatrix) =>
 	isIdentity(matrix) ? "" : ` transform="matrix(${matrix.map(n).join(" ")})"`;
 
+/**
+ * A path filled with a conic gradient, which SVG doesn't have: wedges of one colour each,
+ * clipped to the path and drawn with crisp edges so no hairline shows between two of them.
+ */
+const conicToSvg = (
+	item: IDrawItem,
+	paint: Extract<TResolvedPaint, { kind: "conic" }>,
+	definitions: Definitions,
+) => {
+	const rule = item.fill?.isNonzero ? "nonzero" : "evenodd";
+	const id = definitions.add(
+		"clipPath",
+		"",
+		`<path d="${pathToSvg(item.path)}" clip-rule="${rule}"/>`,
+	);
+	const wedges = conicWedges(paint)
+		.map(({ path, color: whole }) => {
+			const { color, alpha } = splitAlpha(whole);
+			const opacity = alpha < 1 ? ` fill-opacity="${n(alpha)}"` : "";
+			return `<path d="${pathToSvg(path)}" fill="${color}"${opacity}/>`;
+		})
+		.join("");
+	const inside = `<g clip-path="url(#${id})" shape-rendering="crispEdges">${wedges}</g>`;
+	const clips = item.clip
+		? ` clip-path="url(#${definitions.add("clipPath", "", `<path d="${pathToSvg(item.clip)}" clip-rule="evenodd"/>`)})"`
+		: "";
+	return `<g${clips}${matrixAttribute(item.matrix)}>${inside}</g>`;
+};
+
 const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
+	if (item.fill?.paint.kind === "conic" && !item.stroke && !item.picture) {
+		return conicToSvg(item, item.fill.paint, definitions);
+	}
 	const attributes: string[] = [`d="${pathToSvg(item.path)}"`];
 	if (item.fill) {
 		attributes.push(

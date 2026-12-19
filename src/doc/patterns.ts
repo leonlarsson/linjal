@@ -8,11 +8,12 @@ import {
 	type TDoc,
 	type TEdge,
 	type TGroup,
+	type TPaint,
 	type TPattern,
 	type TPoint,
 	type TShape,
 } from "./schema";
-import { freshTopologyOf, indexShape, polygonsOfSurface } from "./topology";
+import { freshTopologyOf } from "./topology";
 
 /**
  * Patterns made from settings: a mesh of cells, bands stacked back to front, or shapes
@@ -271,48 +272,80 @@ const meshShape = (name: string, cells: TVec[][], options: TPatternOptions): TSh
 		shape.facets = FacetsSchema.parse({ enabled: true, lightAngle: -60, contrast: 0.5 });
 		return shape;
 	}
-	// A colour per cell: dealt from the colours, or by where the cell lies along the angle.
+	if (coloring === "gradient") {
+		// The shape's own fill, flat on each surface: it stays a gradient to change afterwards.
+		shape.fill = gradientOf(options);
+		return shape;
+	}
+	// Mixed: each cell is dealt one of the colours.
 	const random = seededRandom(options.seed * 7919 + 13);
-	const index = indexShape(shape);
-	// Stripes run along the angle, so their colours run across it.
-	const turn = degToRad(options.angle + (options.kind === "stripes" ? 90 : 0));
-	const along: TVec = [Math.cos(turn), Math.sin(turn)];
-	const corners: TVec[] = [
-		[box.minX, box.minY],
-		[box.maxX, box.minY],
-		[box.maxX, box.maxY],
-		[box.minX, box.maxY],
-	];
-	const spans = corners.map((corner) => corner[0] * along[0] + corner[1] * along[1]);
-	const [low, high] = [Math.min(...spans), Math.max(...spans)];
-	const middle: TVec = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
-	const far = Math.max(Math.hypot(box.maxX - middle[0], box.maxY - middle[1]), 1e-6);
 	for (const surface of freshTopologyOf(shape).surfaces) {
-		const [outline] = polygonsOfSurface(surface, index);
-		let x = 0;
-		let y = 0;
-		for (const corner of outline) {
-			x += corner[0] / outline.length;
-			y += corner[1] / outline.length;
-		}
-		const linear = (x * along[0] + y * along[1] - low) / Math.max(high - low, 1e-6);
-		const out = Math.hypot(x - middle[0], y - middle[1]) / far;
-		const round = ((((Math.atan2(y - middle[1], x - middle[0]) - turn) / TAU) % 1) + 1) % 1;
-		// A spiral goes round as it goes out, and back through the colours so it has no seam.
-		const coiled = (round + out * 2) % 1;
-		const share = {
-			linear,
-			radial: out,
-			conic: round,
-			spiral: 1 - Math.abs(coiled * 2 - 1),
-		}[options.gradientShape];
-		const color =
-			coloring === "palette"
-				? colors[Math.floor(random() * colors.length)]
-				: rampOf(colors, share + (random() - 0.5) * 0.16);
-		shape.surfaces[surface.key] = { kind: "solid", color };
+		shape.surfaces[surface.key] = {
+			kind: "solid",
+			color: colors[Math.floor(random() * colors.length)],
+		};
 	}
 	return shape;
+};
+
+/** How far each cell of a mesh strays along its gradient, so neighbours differ a little. */
+const CELL_VARIATION = 0.16;
+
+/**
+ * The gradient a mesh's colours are laid by, as a fill: the colours at even stops, along
+ * the angle, out from the middle, round it, or round and outward at once.
+ */
+const gradientOf = (options: TPatternOptions): TPaint => {
+	const { box, colors } = options;
+	const evenly = (list: string[]) =>
+		(list.length === 1 ? [list[0], list[0]] : list).map((color, i, all) => ({
+			offset: i / (all.length - 1),
+			color,
+		}));
+	const common = { span: "shape", perSurface: { variation: CELL_VARIATION } } as const;
+	const width = box.maxX - box.minX;
+	const height = box.maxY - box.minY;
+	// Out to the corners, as a share of the longer side.
+	const toCorners = Math.hypot(width, height) / 2 / Math.max(width, height);
+	switch (options.gradientShape) {
+		case "radial":
+			return {
+				kind: "radial",
+				stops: evenly(colors),
+				gradientCenter: [0.5, 0.5],
+				gradientRadius: toCorners,
+				...common,
+			};
+		case "conic":
+			return {
+				kind: "conic",
+				stops: evenly(colors),
+				gradientCenter: [0.5, 0.5],
+				gradientAngle: options.angle,
+				gradientTurns: 0,
+				gradientRadius: toCorners,
+				...common,
+			};
+		case "spiral":
+			return {
+				kind: "conic",
+				// There and back through the colours, so the coil has no seam.
+				stops: evenly([...colors, ...colors.slice(0, -1).reverse()]),
+				gradientCenter: [0.5, 0.5],
+				gradientAngle: options.angle,
+				gradientTurns: 2,
+				gradientRadius: toCorners,
+				...common,
+			};
+		default:
+			return {
+				kind: "linear",
+				stops: evenly(colors),
+				// Stripes run along the angle, so their colours run across it.
+				gradientAngle: options.angle + (options.kind === "stripes" ? 90 : 0),
+				...common,
+			};
+	}
 };
 
 /** What's left of an outline on the side of a line that `normal` points away from. */

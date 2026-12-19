@@ -550,7 +550,7 @@ const drawGradient = (ctx: TContext, state: IEditorState) => {
 		ctx.lineTo(b[0], b[1]);
 		ctx.stroke();
 	}
-	if (geometry.paint.kind === "radial") {
+	if (geometry.paint.kind === "radial" || geometry.paint.kind === "conic") {
 		// How far a radial gradient reaches, on the page.
 		const { box, posed, paint } = geometry;
 		const longer = Math.max(box.maxX - box.minX, box.maxY - box.minY);

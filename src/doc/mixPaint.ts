@@ -1,6 +1,7 @@
 import { mixColors } from "#/lib/color";
 import { lerp } from "#/lib/math";
 
+import { isGradient, type TGradientPaint } from "./paint";
 import type { TGradientStop, TPaint } from "./schema";
 
 /**
@@ -9,10 +10,7 @@ import type { TGradientStop, TPaint } from "./schema";
  * else has no in-between and changes over at the second keyframe.
  */
 
-type TGradient = Extract<TPaint, { kind: "linear" | "radial" }>;
-
-const isGradient = (paint: TPaint): paint is TGradient =>
-	paint.kind === "linear" || paint.kind === "radial";
+type TGradient = TGradientPaint;
 
 /** A gradient's colour at a place along it. */
 const colorAlong = (stops: TGradientStop[], offset: number) => {
@@ -104,6 +102,19 @@ export const mixPaints = (from: TPaint, to: TPaint, amount: number): TPaint => {
 				lerp(from.gradientCenter[0], to.gradientCenter[0], t),
 				lerp(from.gradientCenter[1], to.gradientCenter[1], t),
 			],
+			gradientRadius: lerp(from.gradientRadius, to.gradientRadius, t),
+		};
+	}
+	if (from.kind === "conic" && to.kind === "conic") {
+		return {
+			...to,
+			stops: mixStops(from.stops, to.stops, t),
+			gradientCenter: [
+				lerp(from.gradientCenter[0], to.gradientCenter[0], t),
+				lerp(from.gradientCenter[1], to.gradientCenter[1], t),
+			],
+			gradientAngle: lerp(from.gradientAngle, to.gradientAngle, t),
+			gradientTurns: lerp(from.gradientTurns, to.gradientTurns, t),
 			gradientRadius: lerp(from.gradientRadius, to.gradientRadius, t),
 		};
 	}

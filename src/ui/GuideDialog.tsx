@@ -386,13 +386,20 @@ const LookChapter = () => (
 
 				<li>
 					Or edit the shape's points, click a surface, and set its fill in the inspector: a color, a
-					gradient, halftone dots, a hatch, or grain (specks fixed to the page, like paper: a white
-					grain over everything, blended with Add, gives a whole picture a printed texture).
+					gradient (along a line, out from a middle, or round one, which with <b>Spiral</b> turns as
+					it goes out), halftone dots, a hatch, or grain (specks fixed to the page, like paper: a
+					white grain over everything, blended with Add, gives a whole picture a printed texture).
 				</li>
 
 				<li>
 					The inspector's <b>Fill</b> section fills every surface of the shape that has no fill of
 					its own.
+				</li>
+
+				<li>
+					<b>Flat per surface</b>, on a gradient, gives each surface the one color the gradient has
+					at its middle: a mesh colored by a single gradient, which every cell follows as you change
+					or keyframe it. A generated pattern colored by a gradient is made this way.
 				</li>
 
 				<li>

@@ -1,3 +1,4 @@
+import { isGradient } from "#/doc/paint";
 import type { TGradientStop, TPaint } from "#/doc/schema";
 import { mixColors, withAlpha } from "#/lib/color";
 import { distance, radToDeg, type TVec } from "#/lib/math";
@@ -103,7 +104,7 @@ const withStops = (paint: TGradient, stops: TGradientStop[]): TGradient => ({ ..
 
 /** The stops a new gradient starts with: the old one's, or the paint's colour fading out. */
 const stopsFrom = (paint: TPaint | null): TGradientStop[] => {
-	if (paint && (paint.kind === "linear" || paint.kind === "radial")) {
+	if (isGradient(paint)) {
 		return paint.stops;
 	}
 	const { brush } = editor();
@@ -153,6 +154,16 @@ const onDown = (pointer: IPointer) => {
 		return;
 	}
 	if (geometry && (part?.kind === "start" || part?.kind === "end")) {
+		// A radial or conic gradient's middle is moved by a plain drag whichever way it goes:
+		// a stop that sits on it is picked, and dragged off it with Alt.
+		const isMiddle = part.kind === "start" && geometry.paint.kind !== "linear";
+		if (part.stopIndex !== null && isMiddle) {
+			state.setPickedStop(part.stopIndex);
+			drag = pointer.alt
+				? { kind: "stop", index: part.stopIndex, key, isOff: false }
+				: { kind: "start", key };
+			return;
+		}
 		if (part.stopIndex !== null) {
 			state.setPickedStop(part.stopIndex);
 			drag = { kind: "either", end: part.kind, index: part.stopIndex, from: pointer.doc, key };
@@ -235,19 +246,26 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 		const from = shareOfSpot(placed.posed, placed.box, drag.from);
 		// A radial gradient stays one: the drag is from its middle to its edge.
 		const paint: TGradient =
-			before?.kind === "radial"
+			before?.kind === "conic"
 				? {
 						...before,
 						gradientCenter: from,
 						gradientRadius: radiusShare(placed, drag.from, pointer.doc),
-					}
-				: {
-						kind: "linear",
-						stops,
-						span,
 						gradientAngle: angleOf(placed.posed, drag.from, pointer.doc),
-						gradientLine: [from, shareOfSpot(placed.posed, placed.box, pointer.doc)],
-					};
+					}
+				: before?.kind === "radial"
+					? {
+							...before,
+							gradientCenter: from,
+							gradientRadius: radiusShare(placed, drag.from, pointer.doc),
+						}
+					: {
+							kind: "linear",
+							stops,
+							span,
+							gradientAngle: angleOf(placed.posed, drag.from, pointer.doc),
+							gradientLine: [from, shareOfSpot(placed.posed, placed.box, pointer.doc)],
+						};
 		setPaintOfTarget(target, paint, drag.key);
 		return;
 	}
@@ -285,6 +303,21 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 				paint,
 				paint.stops.map((stop, i) => (i === index ? { ...stop, offset: t } : stop)),
 			),
+			drag.key,
+		);
+		return;
+	}
+	if (paint.kind === "conic") {
+		// Its middle, and the end of its first colour's line: which way that points and how far it reaches.
+		setPaintOfTarget(
+			target,
+			drag.kind === "start"
+				? { ...paint, gradientCenter: shareOfSpot(posed, box, pointer.doc) }
+				: {
+						...paint,
+						gradientRadius: radiusShare(geometry, geometry.start, pointer.doc),
+						gradientAngle: angleOf(posed, geometry.start, pointer.doc),
+					},
 			drag.key,
 		);
 		return;
@@ -340,7 +373,7 @@ export const gradientTool: ITool = {
 	id: "gradient",
 	name: "Gradient",
 	key: "L",
-	hint: "Drag across a shape: lay a gradient · Drag an end or a stop: move it (a stop on an end: drag it inward) · Double-click the line: add a stop · Drag a stop off the line: remove it",
+	hint: "Drag across a shape: lay a gradient · Drag an end or a stop: move it (a stop on an end: drag it inward; on a middle: Alt+drag) · Double-click the line: add a stop · Drag a stop off the line: remove it",
 	cursor: "crosshair",
 	onDown,
 	onMove,

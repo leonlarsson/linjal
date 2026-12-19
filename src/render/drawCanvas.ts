@@ -93,7 +93,9 @@ const styleOf = (ctx: TContext, paint: TResolvedPaint): string | CanvasGradient 
 	const gradient =
 		paint.kind === "linear"
 			? ctx.createLinearGradient(paint.x1, paint.y1, paint.x2, paint.y2)
-			: ctx.createRadialGradient(paint.cx, paint.cy, 0, paint.cx, paint.cy, paint.r);
+			: paint.kind === "conic"
+				? ctx.createConicGradient(paint.angle, paint.cx, paint.cy)
+				: ctx.createRadialGradient(paint.cx, paint.cy, 0, paint.cx, paint.cy, paint.r);
 	for (const stop of paint.stops) {
 		gradient.addColorStop(Math.min(Math.max(stop.offset, 0), 1), stop.color);
 	}

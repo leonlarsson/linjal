@@ -1,6 +1,7 @@
 import { rotateHue } from "#/lib/color";
-import { centerOf, degToRad, type IBounds, lerp, type TVec } from "#/lib/math";
+import { centerOf, degToRad, type IBounds, lerp, mod, TAU, type TVec } from "#/lib/math";
 
+import { colorAtOffset } from "./gradientStops";
 import type { TPath } from "./path";
 import type { TGradientStop, TPaint, TPaintSpan } from "./schema";
 
@@ -10,6 +11,16 @@ export type TResolvedPaint =
 	| { kind: "linear"; x1: number; y1: number; x2: number; y2: number; stops: TGradientStop[] }
 	| { kind: "radial"; cx: number; cy: number; r: number; stops: TGradientStop[] }
 	| {
+			kind: "conic";
+			cx: number;
+			cy: number;
+			/** Where its first colour lies, in radians. */
+			angle: number;
+			/** How far from its middle it has to reach to cover what it's laid across. */
+			far: number;
+			stops: TGradientStop[];
+	  }
+	| {
 			kind: "grain";
 			color: string;
 			backgroundColor: string | null;
@@ -18,6 +29,12 @@ export type TResolvedPaint =
 			strength: number;
 			seed: number;
 	  };
+
+/** The paints that are gradients: colors at stops, laid along a line, out from a middle or round one. */
+export type TGradientPaint = Extract<TPaint, { kind: "linear" | "radial" | "conic" }>;
+
+export const isGradient = (paint: TPaint | null | undefined): paint is TGradientPaint =>
+	!!paint && (paint.kind === "linear" || paint.kind === "radial" || paint.kind === "conic");
 
 export const tint = (color: string, hueShift: number) =>
 	hueShift === 0 ? color : rotateHue(color, hueShift);
@@ -71,6 +88,21 @@ export const resolvePaint = (paint: TPaint, box: IBounds, hueShift: number): TRe
 				r: Math.max(Math.max(width, height) * paint.gradientRadius, 0.01),
 				stops: tintStops(paint.stops, hueShift),
 			};
+		case "conic": {
+			if (paint.gradientTurns !== 0) {
+				// A spiral is drawn in pieces (`spiralPieces`), not as one paint: where one colour is wanted, its middle one.
+				return { kind: "solid", color: tint(colorAtOffset(paint.stops, 0.5), hueShift) };
+			}
+			const conic = conicOf(paint, box);
+			return {
+				kind: "conic",
+				cx: conic.cx,
+				cy: conic.cy,
+				angle: conic.angle,
+				far: farFrom(conic.cx, conic.cy, box),
+				stops: tintStops(paint.stops, hueShift),
+			};
+		}
 		case "grain":
 			return {
 				kind: "grain",
@@ -89,10 +121,14 @@ export const resolvePaint = (paint: TPaint, box: IBounds, hueShift: number): TRe
  * The line a gradient runs along in `box`: from its first colour to its last. For a radial one,
  * from its middle straight out to its edge.
  */
-export const gradientAxisOf = (
-	paint: Extract<TPaint, { kind: "linear" | "radial" }>,
-	box: IBounds,
-): [TVec, TVec] => {
+export const gradientAxisOf = (paint: TGradientPaint, box: IBounds): [TVec, TVec] => {
+	if (paint.kind === "conic") {
+		const { cx, cy, r, angle } = conicOf(paint, box);
+		return [
+			[cx, cy],
+			[cx + Math.cos(angle) * r, cy + Math.sin(angle) * r],
+		];
+	}
 	const resolved = resolvePaint(paint, box, 0);
 	if (resolved.kind === "linear") {
 		return [
@@ -107,6 +143,187 @@ export const gradientAxisOf = (
 		];
 	}
 	return [centerOf(box), centerOf(box)];
+};
+
+/**
+ * How far along its stops a gradient is at a place, from 0 to 1, when it's laid across `box`.
+ * The one answer every gradient gives, whichever way it runs: what draws a surface flat and
+ * what cuts a conic into pieces both ask it.
+ */
+export const shareOfGradientAt = (paint: TGradientPaint, box: IBounds, at: TVec): number => {
+	if (paint.kind === "conic") {
+		return shareOfSpiralAt(conicOf(paint, box), at[0], at[1]);
+	}
+	const resolved = resolvePaint(paint, box, 0);
+	if (resolved.kind === "linear") {
+		const dx = resolved.x2 - resolved.x1;
+		const dy = resolved.y2 - resolved.y1;
+		const along =
+			((at[0] - resolved.x1) * dx + (at[1] - resolved.y1) * dy) / (dx * dx + dy * dy || 1);
+		return Math.min(Math.max(along, 0), 1);
+	}
+	if (resolved.kind === "radial") {
+		return Math.min(Math.hypot(at[0] - resolved.cx, at[1] - resolved.cy) / resolved.r, 1);
+	}
+	return 0;
+};
+
+/**
+ * A gradient's colour at a place. `stray` moves it along the stops from where it lies (a
+ * surface's own variation): round and round on a spiral, no further than its ends on the others
+ * (on a plain conic one too, or surfaces beside its seam would land on its far side).
+ */
+export const colorOfGradientAt = (
+	paint: TGradientPaint,
+	box: IBounds,
+	at: TVec,
+	hueShift = 0,
+	stray = 0,
+) => {
+	const share = shareOfGradientAt(paint, box, at) + stray;
+	const offset =
+		paint.kind === "conic" && paint.gradientTurns !== 0
+			? mod(share, 1)
+			: Math.min(Math.max(share, 0), 1);
+	return tint(colorAtOffset(paint.stops, offset), hueShift);
+};
+
+/** A conic gradient where it lies in `box`: its middle, the way its first colour points, its reach. */
+export const conicOf = (paint: Extract<TPaint, { kind: "conic" }>, box: IBounds) => {
+	const width = box.maxX - box.minX;
+	const height = box.maxY - box.minY;
+	return {
+		cx: box.minX + width * paint.gradientCenter[0],
+		cy: box.minY + height * paint.gradientCenter[1],
+		r: Math.max(Math.max(width, height) * paint.gradientRadius, 0.01),
+		angle: degToRad(paint.gradientAngle),
+		turns: paint.gradientTurns,
+	};
+};
+
+/** How many wedges a conic gradient is cut into where nothing draws one whole (SVG). */
+const WEDGES = 360;
+
+/** A spiral's wedges each carry a gradient of their own, so there are fewer of them. */
+const SPIRAL_WEDGES = 240;
+
+/** The most stops a wedge of a spiral is given along its length. */
+const MOST_SPIRAL_STOPS = 400;
+
+/** From a spot to the farthest corner of a box, and a little past it. */
+const farFrom = (cx: number, cy: number, box: IBounds) =>
+	Math.max(
+		Math.hypot(box.minX - cx, box.minY - cy),
+		Math.hypot(box.maxX - cx, box.minY - cy),
+		Math.hypot(box.maxX - cx, box.maxY - cy),
+		Math.hypot(box.minX - cx, box.maxY - cy),
+		0.01,
+	) * 1.02;
+
+/** A wedge round a middle, from its point out past `far`. `overlap` widens it under the next one. */
+const wedgePath = (
+	cx: number,
+	cy: number,
+	far: number,
+	from: number,
+	step: number,
+	overlap: number,
+): TPath => {
+	// A wedge's outer corners lie outside the circle that its flat side would otherwise cut.
+	const out = far / Math.cos(step / 2);
+	const to = from + step * overlap;
+	return [
+		["M", cx, cy],
+		["L", cx + Math.cos(from) * out, cy + Math.sin(from) * out],
+		["L", cx + Math.cos(to) * out, cy + Math.sin(to) * out],
+		["Z"],
+	];
+};
+
+/**
+ * A conic gradient as wedges of one colour each, for what can't draw one whole. They don't
+ * overlap, so whoever draws them must draw them without smoothing their edges, or a
+ * hairline shows between each pair.
+ */
+export const conicWedges = (paint: Extract<TResolvedPaint, { kind: "conic" }>) => {
+	const step = TAU / WEDGES;
+	return Array.from({ length: WEDGES }, (_, wedge) => ({
+		path: wedgePath(paint.cx, paint.cy, paint.far, paint.angle + wedge * step, step, 1),
+		color: colorAtOffset(paint.stops, (wedge + 0.5) / WEDGES),
+	}));
+};
+
+/**
+ * How far along its stops a spiral is at a place, from 0 to 1: round its middle, and
+ * further round the further out.
+ */
+export const shareOfSpiralAt = (
+	spiral: { cx: number; cy: number; angle: number; turns: number; r: number },
+	x: number,
+	y: number,
+) => {
+	const round = (Math.atan2(y - spiral.cy, x - spiral.cx) - spiral.angle) / TAU;
+	return mod(round + (spiral.turns * Math.hypot(x - spiral.cx, y - spiral.cy)) / spiral.r, 1);
+};
+
+const isSeeThrough = (color: string) => color.length === 9 && color.slice(7).toLowerCase() !== "ff";
+
+/**
+ * A spiral as pieces to draw clipped to what it fills: wedges round its middle that reach
+ * past `box`, each a gradient out from the middle that starts a little further round than
+ * the last. Nothing draws a spiral, so it's built from what the canvas and SVG both have.
+ */
+export const spiralPieces = (
+	paint: Extract<TPaint, { kind: "conic" }>,
+	box: IBounds,
+	hueShift: number,
+): { path: TPath; paint: TResolvedPaint }[] => {
+	const { cx, cy, r, angle, turns } = conicOf(paint, box);
+	const far = farFrom(cx, cy, box);
+	const wedges = SPIRAL_WEDGES;
+	const step = TAU / wedges;
+	// Each reaches a little under the next, which covers the hairline between two of them;
+	// not where a colour is see-through, since there the overlap would show twice as strong.
+	const overlap = paint.stops.some((stop) => isSeeThrough(stop.color)) ? 1 : 1.35;
+	// How far the colours have gone round by the time they're `far` out.
+	const roundAtFar = (turns * far) / r;
+	const sorted = [...paint.stops].sort((one, other) => one.offset - other.offset);
+	return Array.from({ length: wedges }, (_, wedge) => {
+		const path = wedgePath(cx, cy, far, angle + wedge * step, step, overlap);
+		const round = (wedge + 0.5) / wedges;
+		// Out along a wedge the colours run through the stops at an even pace, over and over:
+		// a gradient out from the middle with each stop wherever the wedge comes to it.
+		const stops: TGradientStop[] = [];
+		const add = (offset: number, share: number) =>
+			stops.push({
+				offset: Math.min(Math.max(offset, 0), 1),
+				color: tint(colorAtOffset(paint.stops, share), hueShift),
+			});
+		const forward = roundAtFar > 0;
+		const [low, high] = forward ? [round, round + roundAtFar] : [round + roundAtFar, round];
+		const passed: { share: number; at: number }[] = [];
+		for (
+			let whole = Math.floor(low);
+			whole <= Math.floor(high) && passed.length < MOST_SPIRAL_STOPS;
+			whole++
+		) {
+			for (const stop of sorted) {
+				const share = whole + stop.offset;
+				if (share > low && share < high) {
+					passed.push({ share, at: stop.offset });
+				}
+			}
+		}
+		if (!forward) {
+			passed.reverse();
+		}
+		add(0, mod(round, 1));
+		for (const { share, at } of passed) {
+			add((share - round) / roundAtFar, at);
+		}
+		add(1, mod(round + roundAtFar, 1));
+		return { path, paint: { kind: "radial", cx, cy, r: far, stops } };
+	});
 };
 
 /** A pattern, as paths to draw clipped to what it fills. */
@@ -191,7 +408,7 @@ export const patternOf = (paint: TPaint, box: IBounds, hueShift: number): IPatte
 
 /** One colour that stands for a paint: for a swatch, a dot, a glow. */
 export const mainColorOf = (paint: TPaint): string => {
-	if (paint.kind === "linear" || paint.kind === "radial") {
+	if (isGradient(paint)) {
 		return paint.stops[0]?.color ?? "#000000";
 	}
 	return paint.color;
@@ -214,6 +431,9 @@ export const paintToCss = (paint: TPaint | null): string => {
 			return `linear-gradient(${paint.gradientAngle + 90}deg, ${stops(paint.stops)})`;
 		case "radial":
 			return `radial-gradient(circle at ${paint.gradientCenter[0] * 100}% ${paint.gradientCenter[1] * 100}%, ${stops(paint.stops)})`;
+		case "conic":
+			// CSS turns from straight up; this one from pointing right.
+			return `conic-gradient(from ${paint.gradientAngle + 90}deg at ${paint.gradientCenter[0] * 100}% ${paint.gradientCenter[1] * 100}%, ${stops(paint.stops)})`;
 		case "dots":
 			return `radial-gradient(circle, ${paint.color} 38%, ${paint.backgroundColor ?? "transparent"} 42%) 0 0 / 6px 6px`;
 		case "hatch":
