@@ -72,7 +72,7 @@ export const NumberField = ({
 					</BaseNumberField.ScrubArea>
 				}
 			>
-				<NumberBox suffix={suffix} />
+				<NumberBox suffix={suffix} drag={{ value, onChange, step, min, max }} />
 			</FieldLayout>
 		</BaseNumberField.Root>
 	);

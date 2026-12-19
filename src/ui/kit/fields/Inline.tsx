@@ -50,6 +50,7 @@ export const InlineNumber = ({
 			}}
 		>
 			<NumberBox
+				drag={{ value, onChange, step, min, max }}
 				ariaLabel={label}
 				suffix={suffix}
 				prefix={

@@ -1998,3 +1998,48 @@ test("Scale's width and height are linked by the chain between them, and change 
 	await width.press("Enter");
 	expect(await scale()).toEqual([1, 2]);
 });
+
+test("a number box is dragged to change its number, and a click on it types", async ({ page }) => {
+	await openEditor(page);
+	await click(page, [256, 300]);
+	const rotation = () =>
+		read(
+			page,
+			(s) => s.doc.shapes.find((one) => one.id === s.selection.shapeIds[0])?.transform.rotation,
+		);
+	const box = page.getByRole("textbox", { name: "Rotation" });
+	const at = await box.boundingBox();
+	if (!at) {
+		throw new Error("no box");
+	}
+	const y = at.y + at.height / 2;
+	await page.mouse.move(at.x + at.width / 2, y);
+	await page.mouse.down();
+	await page.mouse.move(at.x + at.width / 2 + 40, y, { steps: 8 });
+	await page.mouse.up();
+	// Two px a step, one degree a step: 40 px is 20 degrees, and the box wasn't put to typing.
+	expect(await rotation()).toBe(20);
+	await expect(box).not.toBeFocused();
+	await box.click();
+	await expect(box).toBeFocused();
+	await page.keyboard.type("45");
+	await page.keyboard.press("Enter");
+	expect(await rotation()).toBe(45);
+	// Scale's boxes drag too, and the chain keeps them together.
+	await box.blur();
+	const width = page.getByRole("textbox", { name: "Scale W" });
+	const w = await width.boundingBox();
+	if (!w) {
+		throw new Error("no box");
+	}
+	await page.mouse.move(w.x + w.width - 10, w.y + w.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(w.x + w.width + 10, w.y + w.height / 2, { steps: 5 });
+	await page.mouse.up();
+	const scale = await read(page, (s) => {
+		const shape = s.doc.shapes.find((one) => one.id === s.selection.shapeIds[0]);
+		return [shape?.transform.scaleX, shape?.transform.scaleY];
+	});
+	expect(scale[0]).toBeCloseTo(1.1, 5);
+	expect(scale[1]).toBeCloseTo(1.1, 5);
+});

@@ -56,6 +56,7 @@ const Axis = ({
 			<NumberBox
 				ariaLabel={name}
 				suffix={suffix}
+				drag={{ value, onChange, step, min, max }}
 				prefix={
 					<BaseNumberField.ScrubArea className={styles.axisLetter}>
 						<span aria-hidden="true">{letter}</span>

@@ -205,6 +205,11 @@
 	text-align: right;
 }
 
+/* A number box not being typed in is dragged to change its number; a click types. */
+.wellInput[data-drags]:not(:focus) {
+	cursor: ew-resize;
+}
+
 /* A number alone in its row is no wider than one of a pair, so its unit stays near it. */
 .control > .well[data-number-box] {
 	max-width: calc((100% - 4px) / 2);
@@ -327,7 +332,7 @@
 	margin-inline: -2px;
 }
 
-.vectorLink > button {
+.vector .vectorLink > button {
 	width: 16px;
 }
 

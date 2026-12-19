@@ -97,7 +97,11 @@ export const SliderField = ({
 					</Slider.Root>
 
 					<div className={styles.sliderNumber}>
-						<NumberBox suffix={suffix} />
+						<NumberBox
+							suffix={suffix}
+							// Without a step of its own, a slider moves by a two-hundredth of its range.
+							drag={{ value, onChange, step: step ?? (max - min) / 200, min, max }}
+						/>
 					</div>
 				</div>
 			</FieldLayout>
