@@ -6,6 +6,8 @@ interface IPageHead {
 	description: string;
 	/** The page's path, from the slash. */
 	path: string;
+	/** A preview picture of the page's own (a 1200 × 630 file in `public/`) and what it shows. */
+	image?: { path: string; alt: string };
 }
 
 /**
@@ -13,7 +15,7 @@ interface IPageHead {
  * it: its title, its description and the one address it's known by. A route's own meta replace
  * the root's of the same name, so a page only gives what differs.
  */
-export const pageHead = ({ title, description, path }: IPageHead) => {
+export const pageHead = ({ title, description, path, image }: IPageHead) => {
 	const fullTitle = title
 		? `${title} · ${APP_NAME}`
 		: `${APP_NAME}: vector art and animation editor`;
@@ -27,6 +29,13 @@ export const pageHead = ({ title, description, path }: IPageHead) => {
 			{ property: "og:url", content: url },
 			{ name: "twitter:title", content: fullTitle },
 			{ name: "twitter:description", content: description },
+			...(image
+				? [
+						{ property: "og:image", content: `${APP_URL}${image.path}` },
+						{ property: "og:image:alt", content: image.alt },
+						{ name: "twitter:image", content: `${APP_URL}${image.path}` },
+					]
+				: []),
 		],
 		links: [{ rel: "canonical", href: url }],
 	};
