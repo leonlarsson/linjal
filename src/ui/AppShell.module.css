@@ -1,5 +1,7 @@
 .shell {
 	display: grid;
+	/* One column no wider than the window: a bar with more in it than fits deals with that itself. */
+	grid-template-columns: minmax(0, 1fr);
 	grid-template-rows: 36px auto minmax(0, 1fr) auto auto;
 	width: 100vw;
 	height: 100dvh;
@@ -50,13 +52,27 @@
 	font-weight: 600;
 }
 
-/* The window's title: in the middle of the bar, whatever is on either side of it. */
+/* What's before the title and what's after it take the same width while there's room, which
+   puts the title in the middle of the window; in a narrower one each is as wide as what it
+   holds, and the title has what's left between them, cut short before it runs under either. */
+.lead,
+.trail {
+	display: flex;
+	flex: 1 1 0;
+	align-items: center;
+	gap: 6px;
+	min-width: max-content;
+}
+
+.trail {
+	justify-content: flex-end;
+}
+
 .docName {
-	position: absolute;
-	left: 50%;
+	flex: 0 1 auto;
+	min-width: 0;
 	max-width: 28vw;
 	overflow: hidden;
-	translate: -50% 0;
 	color: var(--text);
 	font-weight: 500;
 	text-align: center;
@@ -258,13 +274,15 @@
 		grid-template-rows: minmax(0, 1fr);
 	}
 
+	.lead,
+	.trail {
+		display: contents;
+	}
+
 	/* The name sits in the row, after the menu, and gives way first. */
 	.docName {
-		position: static;
 		flex: 1;
-		min-width: 0;
 		max-width: none;
-		translate: none;
 		text-align: left;
 	}
 }

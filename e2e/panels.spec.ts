@@ -1001,3 +1001,21 @@ test("Generate pattern is on the first screen, the tool rail, a key and the righ
 	await page.getByRole("button", { name: "Add", exact: true }).click();
 	expect(await read(page, (s) => s.doc.groups.at(-1)?.isClipped)).toBe(true);
 });
+
+test("a narrower desktop window keeps the title clear of the menus and everything in the window", async ({
+	page,
+}) => {
+	await openEditor(page, "/template/spotlights");
+	for (const width of [1600, 1100, 920]) {
+		await page.setViewportSize({ width, height: 800 });
+		const help = await page.getByRole("menuitem", { name: "Help" }).boundingBox();
+		const title = await page.getByRole("button", { name: "Spotlights", exact: true }).boundingBox();
+		const exportButton = await page.getByRole("button", { name: "Export" }).boundingBox();
+		expect(title?.x ?? 0).toBeGreaterThanOrEqual((help?.x ?? 0) + (help?.width ?? 0));
+		expect((exportButton?.x ?? 0) + (exportButton?.width ?? 0)).toBeLessThanOrEqual(width);
+	}
+	// With room to spare the title is in the middle of the window.
+	await page.setViewportSize({ width: 1600, height: 800 });
+	const title = await page.getByRole("button", { name: "Spotlights", exact: true }).boundingBox();
+	expect(Math.abs((title?.x ?? 0) + (title?.width ?? 0) / 2 - 800)).toBeLessThan(2);
+});

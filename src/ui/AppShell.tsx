@@ -369,14 +369,16 @@ const TopBar = () => {
 	const isNarrow = useNarrowLayout();
 	return (
 		<header className={styles.top}>
-			<div className={styles.brand}>
-				<Mark />
+			<div className={styles.lead}>
+				<div className={styles.brand}>
+					<Mark />
 
-				<span className={styles.wordmark}>{APP_NAME}</span>
-			</div>
+					<span className={styles.wordmark}>{APP_NAME}</span>
+				</div>
 
-			<div className={styles.menus}>
-				<AppMenuBar />
+				<div className={styles.menus}>
+					<AppMenuBar />
+				</div>
 			</div>
 
 			<span className={styles.docName}>
@@ -410,30 +412,32 @@ const TopBar = () => {
 				)}
 			</span>
 
-			<SaveStatus />
+			<div className={styles.trail}>
+				<SaveStatus />
 
-			<span className={styles.rule} />
+				<span className={styles.rule} />
 
-			<IconButton
-				icon="search"
-				label="Search commands"
-				shortcut={formatForDisplay("Mod+K")}
-				onClick={() => setDialog("commands")}
-			/>
+				<IconButton
+					icon="search"
+					label="Search commands"
+					shortcut={formatForDisplay("Mod+K")}
+					onClick={() => setDialog("commands")}
+				/>
 
-			<IconButton icon="undo" label="Undo" disabled={!canUndo} onClick={undo} />
+				<IconButton icon="undo" label="Undo" disabled={!canUndo} onClick={undo} />
 
-			<IconButton icon="redo" label="Redo" disabled={!canRedo} onClick={redo} />
+				<IconButton icon="redo" label="Redo" disabled={!canRedo} onClick={redo} />
 
-			<span className={styles.rule} />
+				<span className={styles.rule} />
 
-			{isNarrow ? (
-				<IconButton icon="download" label="Export" onClick={() => setDialog("export")} />
-			) : (
-				<Button variant="secondary" icon="download" onClick={() => setDialog("export")}>
-					Export
-				</Button>
-			)}
+				{isNarrow ? (
+					<IconButton icon="download" label="Export" onClick={() => setDialog("export")} />
+				) : (
+					<Button variant="secondary" icon="download" onClick={() => setDialog("export")}>
+						Export
+					</Button>
+				)}
+			</div>
 		</header>
 	);
 };
