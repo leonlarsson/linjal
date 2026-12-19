@@ -318,7 +318,7 @@ test("the New screen draws every template's thumbnail, and keeps them for the ne
 			(all) => all.filter((canvas) => (canvas as HTMLCanvasElement).width !== 300).length,
 		);
 	// On the start page first, then in File → New over a document.
-	const onHome = page.locator("[data-home] canvas");
+	const onHome = page.locator("[data-home] [data-page] canvas");
 	await expect(onHome).toHaveCount(9);
 	await expect.poll(drawnIn(onHome), { timeout: 10_000 }).toBe(9);
 	await act(page, (s) => s.setHome(false));
@@ -1344,6 +1344,8 @@ test("Delete everything asks twice, waits three seconds, and starts the browser 
 	);
 	await act(page, (s) => s.setPreferences({ gridSize: 40 }));
 	await expect(page.getByText("Autosaved")).toBeVisible();
+	// The status reads the same before the change is kept: give the autosave its moment.
+	await page.waitForTimeout(1500);
 	await act(page, (s) => s.setDialog("preferences"));
 	await page.getByRole("button", { name: "Delete everything" }).click();
 	const question = page.getByRole("alertdialog");
