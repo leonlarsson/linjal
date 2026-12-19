@@ -78,7 +78,7 @@ const PROBLEMS_LISTED = 40;
 /** What sharing a document gives: where it is, until when, and the key that deletes it (shown once). */
 export interface ISharedDoc {
 	id: string;
-	/** The editor, opening it: /d/<id>. */
+	/** The editor, opening it: /p/<id>. */
 	url: string;
 	/** The document as JSON, for programs: /api/user-docs/<id>. */
 	jsonUrl: string;
@@ -141,7 +141,7 @@ export const shareUserDoc = async (
 	});
 	return {
 		id,
-		url: `${origin}/d/${id}`,
+		url: `${origin}/p/${id}`,
 		jsonUrl: `${origin}/api/user-docs/${id}`,
 		expiresAt,
 		deleteKey,

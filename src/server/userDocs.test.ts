@@ -46,7 +46,7 @@ describe("documents shared by link", () => {
 			new Date("2026-10-31T12:00:00Z"),
 		);
 		expect(shared.id).toMatch(USER_DOC_ID);
-		expect(shared.url).toBe(`${ORIGIN}/d/${shared.id}`);
+		expect(shared.url).toBe(`${ORIGIN}/p/${shared.id}`);
 		expect(shared.jsonUrl).toBe(`${ORIGIN}/api/user-docs/${shared.id}`);
 		expect(shared.expiresAt).toBe("2026-11-07T12:00:00.000Z");
 		const entry = kept.get(shared.id);
