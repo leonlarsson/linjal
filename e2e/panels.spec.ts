@@ -1215,3 +1215,15 @@ test("each page says what it is to search engines and link previews", async ({ p
 	await page.goto("/");
 	await expect(page).toHaveTitle("Linjal: SVG editor and animator");
 });
+
+test("the Snap to grid button shows the grid while it's on and hides it when it's off", async ({
+	page,
+}) => {
+	await openEditor(page);
+	const grid = () => read(page, (s) => [s.preferences.snapsToGrid, s.preferences.showsGrid]);
+	expect(await grid()).toEqual([false, false]);
+	await page.getByRole("button", { name: "Snap to grid" }).click();
+	expect(await grid()).toEqual([true, true]);
+	await page.getByRole("button", { name: "Snap to grid" }).click();
+	expect(await grid()).toEqual([false, false]);
+});

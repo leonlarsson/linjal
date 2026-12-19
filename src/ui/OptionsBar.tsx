@@ -620,10 +620,12 @@ export const OptionsBar = () => {
 					icon="grid"
 					label="Snap to grid"
 					isActive={preferences.snapsToGrid}
+					// The grid shows while it's snapped to and goes when it isn't: View → Grid shows
+					// it without snapping.
 					onClick={() =>
 						setPreferences({
 							snapsToGrid: !preferences.snapsToGrid,
-							showsGrid: !preferences.snapsToGrid || preferences.showsGrid,
+							showsGrid: !preferences.snapsToGrid,
 						})
 					}
 				/>
