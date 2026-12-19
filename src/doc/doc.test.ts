@@ -14,7 +14,7 @@ import {
 import { fanSurfaces } from "./operations";
 import { poseShape, sampleTrack } from "./pose";
 import { repairDoc } from "./repair";
-import { DocSchema } from "./schema";
+import { DocSchema, TextSchema } from "./schema";
 import { STARTERS } from "./starters";
 import { displayListToSvg, framesToAnimatedSvg } from "./svg";
 import { carryOverSurfaces, freshTopologyOf, surfaceAt, topologyOf } from "./topology";
@@ -276,5 +276,13 @@ describe("smoothing a point", () => {
 		expect(isPointSmooth(shape, middle)).toBe(true);
 		setPointSmooth(shape, middle, false);
 		expect(shape.edges.every((edge) => edge.handleA === null && edge.handleB === null)).toBe(true);
+	});
+});
+
+describe("a text's font", () => {
+	it("is one of the app's own, and any other name reads as the first", () => {
+		expect(TextSchema.parse({ content: "Hi", fontId: "anton" }).fontId).toBe("anton");
+		expect(TextSchema.parse({ content: "Hi", fontId: "own:some-file.woff" }).fontId).toBe("inter");
+		expect(TextSchema.parse({ content: "Hi" }).fontId).toBe("inter");
 	});
 });

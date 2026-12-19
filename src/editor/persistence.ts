@@ -15,7 +15,6 @@ import {
 	keptHandle,
 	writeToHandle,
 } from "./fileHandles";
-import { clearFonts } from "./fontStore";
 import { clearStored, deleteStored, readAllStored, readStored, writeStored } from "./library";
 import { editor, type IPreferences, useEditor } from "./store";
 import { notify } from "./toasts";
@@ -349,7 +348,7 @@ export const countKeptDocs = async () => {
 
 /**
  * Deletes everything the app keeps in this browser: every document, the preferences, panel
- * sizes and folds, the last pattern settings, fonts added from files, and which files documents
+ * sizes and folds, the last pattern settings, and which files documents
  * were saved to. Files on disk aren't touched. Says whether it all went; the caller then starts
  * the page over, as on a first visit.
  */
@@ -360,7 +359,7 @@ export const deleteEverything = async () => {
 		saving.timer = null;
 	}
 	try {
-		await Promise.all([clearStored(), clearFonts(), clearHandles()]);
+		await Promise.all([clearStored(), clearHandles()]);
 		// Every key of the app's own, whichever part of it wrote it.
 		const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
 		for (const key of keys) {

@@ -14,7 +14,7 @@ import {
 } from "#/editor/text";
 import { textLineId, textTargetId } from "#/editor/tools/text";
 
-import { FontField, hasFont } from "./FontField";
+import { FontField } from "./FontField";
 import { ColorField, Dialog, Hint, NumberField, SegmentedField, TextAreaField } from "./kit";
 
 import styles from "./TextDialog.module.css";
@@ -136,8 +136,6 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 			})
 		: null;
 	const missing = layout ? [...new Set(layout.missing)] : [];
-	// A font from a file this browser no longer has.
-	const isFontGone = !hasFont(fontId);
 
 	return (
 		<Dialog
@@ -220,10 +218,6 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 					)}
 
 					{!font && <Hint>Loading font…</Hint>}
-
-					{isFontGone && (
-						<Hint>This text's font file isn't loaded. Add it again, or pick another font.</Hint>
-					)}
 
 					{missing.length > 0 && (
 						<Hint>

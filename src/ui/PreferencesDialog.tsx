@@ -52,7 +52,7 @@ const askToDeleteEverything = () =>
 	ask({
 		title: "Delete everything?",
 		description:
-			"This deletes every document kept in this browser, your preferences, and the fonts you added. Files you saved to your computer aren't touched. Save any document you want to keep to a file first.",
+			"This deletes every document kept in this browser and your preferences. Files you saved to your computer aren't touched. Save any document you want to keep to a file first.",
 		confirmLabel: "Continue",
 		isDangerous: true,
 		onConfirm: () => {

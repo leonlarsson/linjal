@@ -245,7 +245,7 @@ const DrawChapter = () => (
 		<Topic title="Text">
 			<p>
 				<Kbd>T</Kbd>, then click where the text should go. Type the text, then choose a font, a size
-				and a color. The app includes five fonts, and you can load your own TTF, OTF or WOFF file.
+				and a color, from the five fonts the app includes.
 			</p>
 
 			<p>
@@ -262,8 +262,7 @@ const DrawChapter = () => (
 			<p>
 				<b>Wrap lines</b> in the Text section breaks lines between words at a box width. With the
 				Select tool, drag the bar beside a selected text to set that width on the canvas;
-				double-click the bar to stop wrapping. A font added from a file is kept in this browser for
-				later visits.
+				double-click the bar to stop wrapping.
 			</p>
 
 			<p>

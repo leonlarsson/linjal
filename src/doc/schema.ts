@@ -497,10 +497,14 @@ export type TPicture = z.output<typeof PictureSchema>;
  * exports a shape needs no font. Lines are laid out from the shape's own (0, 0): the first
  * baseline, at the side or middle the text is aligned to.
  */
+/** The fonts that come with the app; `editor/text.ts` has their names and files. */
+export const FONT_IDS = ["inter", "grotesk", "serif", "anton", "mono"] as const;
+export type TFontId = (typeof FONT_IDS)[number];
+
 export const TextSchema = z.object({
 	content: z.string(),
-	/** One of the fonts that come with the app, or one brought in from a file (`own:<file name>`). */
-	fontId: z.string().default("inter"),
+	/** One of the fonts that come with the app. A name that isn't one of them reads as the first. */
+	fontId: z.enum(FONT_IDS).default("inter").catch("inter"),
 	/** The height of the font's em box, in the shape's own units. */
 	size: z.number().min(1).max(4000).default(64),
 	/** Added between letters, as a share of the size. */

@@ -10,13 +10,19 @@ import { lineOfShape, sceneOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
 import { makeGroup, newShape } from "#/doc/makers";
 import { moveOrigin } from "#/doc/operations";
-import type { TDoc, TPaint, TShape, TText } from "#/doc/schema";
+import {
+	FONT_IDS,
+	type TDoc,
+	type TFontId,
+	type TPaint,
+	type TShape,
+	type TText,
+} from "#/doc/schema";
 import { filledShapeFromPathData } from "#/doc/svgPath";
 import { measurePath, sizedCurves, startOnPath } from "#/doc/textOnPath";
 import { keepOnHotReload } from "#/lib/hot";
 import { isEmptyBounds, type TVec } from "#/lib/math";
 
-import { keepFont, keptFont, keptFontNames } from "./fontStore";
 import { boundsOfShape } from "./hitTest";
 import {
 	editor,
@@ -38,85 +44,42 @@ import { textSpot } from "./tools/text";
  */
 
 export interface IFontChoice {
-	id: string;
+	id: TFontId;
 	label: string;
 }
 
-/** The fonts that come with the app. */
-const BUILT_IN: (IFontChoice & { url: string })[] = [
-	{ id: "inter", label: "Inter Bold", url: interUrl },
-	{ id: "grotesk", label: "Space Grotesk Bold", url: groteskUrl },
-	{ id: "serif", label: "DM Serif Display", url: serifUrl },
-	{ id: "anton", label: "Anton", url: antonUrl },
-	{ id: "mono", label: "JetBrains Mono Bold", url: monoUrl },
-];
-
-const fonts = keepOnHotReload("fonts", () => ({
-	loading: new Map<string, Promise<Font>>(),
-	/** The fonts read so far, to set text without waiting. */
-	ready: new Map<string, Font>(),
-	/** Fonts brought in from files, on this visit or an earlier one. */
-	own: [] as IFontChoice[],
-}));
-
-/** The fonts kept in this browser from earlier visits become choices again; their files are read when used. */
-export const restoreFonts = () =>
-	keptFontNames().then(
-		(kept) => {
-			for (const choice of kept) {
-				if (!fonts.own.some((own) => own.id === choice.id)) {
-					fonts.own.push(choice);
-				}
-			}
-		},
-		() => undefined,
-	);
-
-export const fontChoices = (): IFontChoice[] => [
-	...BUILT_IN.map(({ id, label }) => ({ id, label })),
-	...fonts.own,
-];
-
-export const DEFAULT_FONT_ID = BUILT_IN[0].id;
-
-const parseFont = async (data: ArrayBuffer) => {
-	// The font reader is only fetched when text is first used.
-	const { parse } = await import("opentype.js");
-	return parse(data);
+/** The fonts that come with the app, each a file fetched when text is first set in it. */
+const BUILT_IN: Record<TFontId, { label: string; url: string }> = {
+	inter: { label: "Inter Bold", url: interUrl },
+	grotesk: { label: "Space Grotesk Bold", url: groteskUrl },
+	serif: { label: "DM Serif Display", url: serifUrl },
+	anton: { label: "Anton", url: antonUrl },
+	mono: { label: "JetBrains Mono Bold", url: monoUrl },
 };
 
-/** Whether a font can be had: one of the app's own, or one brought in while the page has been open. */
-export const hasFont = (id: string) =>
-	BUILT_IN.some((font) => font.id === id) ||
-	fonts.loading.has(id) ||
-	fonts.own.some((own) => own.id === id);
+const fonts = keepOnHotReload("fonts", () => ({
+	loading: new Map<TFontId, Promise<Font>>(),
+	/** The fonts read so far, to set text without waiting. */
+	ready: new Map<TFontId, Font>(),
+}));
+
+export const fontChoices = (): IFontChoice[] =>
+	FONT_IDS.map((id) => ({ id, label: BUILT_IN[id].label }));
+
+export const DEFAULT_FONT_ID: TFontId = FONT_IDS[0];
 
 /** A font already read, or null while it's still on its way (`loadFont` fetches it). */
-export const fontNow = (id: string): Font | null => fonts.ready.get(id) ?? null;
+export const fontNow = (id: TFontId): Font | null => fonts.ready.get(id) ?? null;
 
-/** Reads a font. One that can't be had (a file from an earlier visit) gives the first of the app's own. */
-export const loadFont = (id: string): Promise<Font> => {
+/** Reads a font: its file is fetched once, and the font reader with the first one. */
+export const loadFont = (id: TFontId): Promise<Font> => {
 	const known = fonts.loading.get(id);
 	if (known) {
 		return known;
 	}
-	const builtIn = BUILT_IN.find((font) => font.id === id) ?? BUILT_IN[0];
-	if (builtIn.id !== id) {
-		// One of the user's own: kept in this browser, or else gone, and the first built-in stands in.
-		const loading = keptFont(id)
-			.then((kept) => (kept ? parseFont(kept.data) : loadFont(builtIn.id)))
-			.catch(() => loadFont(builtIn.id))
-			.then((font) => {
-				fonts.ready.set(id, font);
-				return font;
-			});
-		fonts.loading.set(id, loading);
-		loading.catch(() => fonts.loading.delete(id));
-		return loading;
-	}
-	const loading = fetch(builtIn.url)
+	const loading = fetch(BUILT_IN[id].url)
 		.then((response) => response.arrayBuffer())
-		.then(parseFont)
+		.then(async (data) => (await import("opentype.js")).parse(data))
 		.then((font) => {
 			fonts.ready.set(id, font);
 			return font;
@@ -125,33 +88,6 @@ export const loadFont = (id: string): Promise<Font> => {
 	// A failed load is tried again the next time it's asked for.
 	loading.catch(() => fonts.loading.delete(id));
 	return loading;
-};
-
-/** A font from a file (TTF, OTF or WOFF) as a choice of its own. Null when it can't be read. */
-export const addFontFile = async (file: File): Promise<IFontChoice | null> => {
-	try {
-		const data = await file.arrayBuffer();
-		const font = await parseFont(data);
-		const choice = {
-			id: `own:${file.name}`,
-			label: file.name.replace(/\.[^.]+$/, ""),
-		};
-		// Kept for later visits; without room for it, it lasts as long as the page.
-		keepFont({ ...choice, data }).catch(() => undefined);
-		fonts.loading.set(choice.id, Promise.resolve(font));
-		fonts.ready.set(choice.id, font);
-		if (!fonts.own.some((own) => own.id === choice.id)) {
-			fonts.own.push(choice);
-		}
-		return choice;
-	} catch {
-		notify(
-			`Couldn't read ${file.name}`,
-			"Use a TTF, OTF or WOFF file. WOFF2 isn't supported yet.",
-			"error",
-		);
-		return null;
-	}
 };
 
 export interface ITextOptions {
@@ -799,7 +735,7 @@ export const convertTextToShapes = async () => {
 	const fontsById = new Map<string, Font>();
 	for (const shape of texts) {
 		const id = shape.text?.fontId ?? DEFAULT_FONT_ID;
-		if (hasFont(id) && !fontsById.has(id)) {
+		if (!fontsById.has(id)) {
 			fontsById.set(id, await loadFont(id));
 		}
 	}

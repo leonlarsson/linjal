@@ -1149,7 +1149,7 @@ test("keyframes are boxed, copied, given a custom curve and fitted to a shorter 
 	await expect(page.getByRole("button", { name: /Fit \d+ keyframe/ })).toHaveCount(0);
 });
 
-test("text wraps in a box, follows a line, and keeps a font from a file across a reload", async ({
+test("text wraps in a box, follows a line, and keeps its font across a reload", async ({
 	page,
 }) => {
 	await openEditor(page);
@@ -1159,13 +1159,9 @@ test("text wraps in a box, follows a line, and keeps a font from a file across a
 	await page.mouse.click(at.x, at.y);
 	const dialog = page.getByRole("dialog");
 	await dialog.getByRole("textbox").first().fill("The quick brown fox jumps over the lazy dog");
-	// A font from a file becomes the font in hand.
-	await dialog
-		.getByLabel("Font file")
-		.setInputFiles("node_modules/@fontsource/anton/files/anton-latin-400-normal.woff");
-	await expect(dialog.getByRole("combobox", { name: "Font" })).toContainText(
-		"anton-latin-400-normal",
-	);
+	await dialog.getByRole("combobox", { name: "Font" }).click();
+	await page.getByRole("option", { name: "Anton" }).click();
+	await expect(dialog.getByRole("combobox", { name: "Font" })).toContainText("Anton");
 	await dialog.getByRole("button", { name: "Place text" }).click();
 	const heightOf = () =>
 		read(page, (s) => {
@@ -1329,7 +1325,7 @@ test("text wraps in a box, follows a line, and keeps a font from a file across a
 		.toBeGreaterThan(0);
 	expect(await read(page, (s) => s.past.length)).toBe(0);
 
-	// After a reload the font is still a choice, and the text is retyped in it.
+	// After a reload the text is still in its font.
 	await page.waitForTimeout(800);
 	await page.reload();
 	await page.waitForFunction(() => "__editorStore" in globalThis);
@@ -1343,9 +1339,7 @@ test("text wraps in a box, follows a line, and keeps a font from a file across a
 			surfaceKeys: [],
 		}),
 	);
-	await expect(page.getByRole("combobox", { name: "Font" })).toContainText(
-		"anton-latin-400-normal",
-	);
+	await expect(page.getByRole("combobox", { name: "Font" })).toContainText("Anton");
 	await page.getByRole("button", { name: "Release from path" }).click();
 	expect(await read(page, (s) => s.doc.shapes[0].text?.onPath)).toBeNull();
 });
@@ -1733,37 +1727,4 @@ test("a drawn half is mirrored across its flat side, its line can be dragged, an
 	}));
 	// Six corners, the two on the line shared by both halves.
 	expect(whole).toEqual({ points: 6, edges: 7, kind: "none" });
-});
-
-test("a font is added from a file in the inspector, to a text that's already placed", async ({
-	page,
-}) => {
-	await openEditor(page);
-	await startBlank(page);
-	await page.keyboard.press("t");
-	const at = await onCanvas(page, [256, 120]);
-	await page.mouse.click(at.x, at.y);
-	const dialog = page.getByRole("dialog");
-	await dialog.getByRole("textbox").first().fill("Hello");
-	await dialog.getByRole("button", { name: "Place text" }).click();
-	await expect.poll(() => read(page, (s) => s.doc.shapes.length)).toBe(1);
-	const widthOf = () =>
-		read(page, (s) => {
-			const xs = s.doc.shapes[0].points.map((point) => point.x);
-			return Math.max(...xs) - Math.min(...xs);
-		});
-	const before = await widthOf();
-
-	// The Text section's own Add font: the text takes the font and is drawn again in it.
-	await expect(page.getByRole("button", { name: "Add font…" })).toBeVisible();
-	await page
-		.getByLabel("Font file")
-		.setInputFiles("node_modules/@fontsource/anton/files/anton-latin-400-normal.woff");
-	await expect
-		.poll(() => read(page, (s) => s.doc.shapes[0].text?.fontId))
-		.toBe("own:anton-latin-400-normal.woff");
-	await expect(page.getByRole("combobox", { name: "Font" })).toContainText(
-		"anton-latin-400-normal",
-	);
-	await expect.poll(widthOf).not.toBe(before);
 });
