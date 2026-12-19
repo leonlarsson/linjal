@@ -1,6 +1,6 @@
 # Drawing a document
 
-A guide for whoever writes a Linework document without the editor's mouse: an AI model asked to draw something, or a person with a script. It holds what the document is made of, how to build a picture from those parts, what has worked and what hasn't, and how to check your work before anyone opens it.
+A guide for whoever writes a Linjal document without the editor's mouse: an AI model asked to draw something, or a person with a script. It holds what the document is made of, how to build a picture from those parts, what has worked and what hasn't, and how to check your work before anyone opens it.
 
 `AGENTS.md` is the guide to changing the editor's code. This one is about making artwork with it. Read this whole file before you draw anything.
 

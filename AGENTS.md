@@ -4,7 +4,7 @@ Guide for AI agents (and humans) working in this repo.
 
 ## What this is
 
-**Linework** is a 2D editor for line, spline and dot art, in the browser. You draw lines and curves between points; where lines close a loop, the **surface** between them can be selected and filled (a colour, a gradient, halftone dots, a hatch). Shapes glow, mirror and repeat, move by keyframes and by looping effects, and export as PNG, GIF, video, SVG, animated SVG or a sprite sheet. It's a full editor, not a toy: a menu bar, a tool rail, object and edit modes, a layer list, an inspector and a timeline.
+**Linjal** is a 2D editor for line, spline and dot art, in the browser. You draw lines and curves between points; where lines close a loop, the **surface** between them can be selected and filled (a colour, a gradient, halftone dots, a hatch). Shapes glow, mirror and repeat, move by keyframes and by looping effects, and export as PNG, GIF, video, SVG, animated SVG or a sprite sheet. It's a full editor, not a toy: a menu bar, a tool rail, object and edit modes, a layer list, an inspector and a timeline.
 
 ## Read first
 

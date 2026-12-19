@@ -375,11 +375,11 @@ test("a document from before there were several is moved into its own slot", asy
 	await openEditor(page);
 	const old = await read(page, (s) => ({ ...s.doc, id: "from-before", name: "From before" }));
 	await page.evaluate((doc) => {
-		localStorage.setItem("linework:document", JSON.stringify(doc));
+		localStorage.setItem("linjal:document", JSON.stringify(doc));
 	}, old);
 	await openEditor(page, "/", true);
 	expect(await read(page, (s) => s.doc.name)).toBe("From before");
-	expect(await page.evaluate(() => localStorage.getItem("linework:document"))).toBe(null);
+	expect(await page.evaluate(() => localStorage.getItem("linjal:document"))).toBe(null);
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
@@ -512,7 +512,7 @@ test("Save writes back to the file a document was saved to or opened from", asyn
 			},
 			showOpenFilePicker: async () => {
 				picks.open += 1;
-				return [await fileOf("from-disk.linework.json")];
+				return [await fileOf("from-disk.linjal.json")];
 			},
 		});
 	});
@@ -550,50 +550,50 @@ test("Save writes back to the file a document was saved to or opened from", asyn
 	await page.locator("canvas").first().hover();
 	// The first Save asks where; the next goes to that same file without asking.
 	await page.keyboard.press("Control+s");
-	await expect.poll(() => nameIn("First.linework.json")).toBe("First");
+	await expect.poll(() => nameIn("First.linjal.json")).toBe("First");
 	await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
 	await rename("Second");
 	await expect(page.getByRole("button", { name: "Autosaved" })).toBeVisible();
 	await page.keyboard.press("Control+s");
-	await expect.poll(() => nameIn("First.linework.json")).toBe("Second");
+	await expect.poll(() => nameIn("First.linjal.json")).toBe("Second");
 	expect((await picks()).save).toBe(1);
 	// The status says which file.
 	await page.getByRole("button", { name: "Saved", exact: true }).click();
-	await expect(page.getByRole("menu")).toContainText("Saved to First.linework.json.");
+	await expect(page.getByRole("menu")).toContainText("Saved to First.linjal.json.");
 	await page.keyboard.press("Escape");
 	// After a reload Save still knows the file.
 	await page.waitForTimeout(700);
 	await page.reload();
 	await page.waitForFunction(() => "__editorStore" in globalThis);
 	await page.keyboard.press("Escape");
-	await expect.poll(() => read(page, (s) => s.fileName)).toBe("First.linework.json");
+	await expect.poll(() => read(page, (s) => s.fileName)).toBe("First.linjal.json");
 	await rename("Second, later");
 	await page.locator("canvas").first().hover();
 	await page.keyboard.press("Control+s");
-	await expect.poll(() => nameIn("First.linework.json")).toBe("Second, later");
+	await expect.poll(() => nameIn("First.linjal.json")).toBe("Second, later");
 	expect((await picks()).save).toBe(0);
 	// Save as picks another file, and Save follows it there.
 	await rename("Third");
 	await page.keyboard.press("Control+Shift+s");
-	await expect.poll(() => nameIn("Third.linework.json")).toBe("Third");
-	expect(await nameIn("First.linework.json")).toBe("Second, later");
+	await expect.poll(() => nameIn("Third.linjal.json")).toBe("Third");
+	expect(await nameIn("First.linjal.json")).toBe("Second, later");
 	// A document opened from a file is saved back to that file.
 	await page.evaluate(async () => {
 		const folder = await navigator.storage.getDirectory();
-		const from = await folder.getFileHandle("Third.linework.json");
+		const from = await folder.getFileHandle("Third.linjal.json");
 		const text = (await (await from.getFile()).text()).replace('"Third"', '"On disk"');
-		const to = await folder.getFileHandle("from-disk.linework.json", { create: true });
+		const to = await folder.getFileHandle("from-disk.linjal.json", { create: true });
 		const writable = await to.createWritable();
 		await writable.write(text);
 		await writable.close();
 	});
 	await page.keyboard.press("Control+o");
 	await expect.poll(() => read(page, (s) => s.doc.name)).toBe("On disk");
-	await expect.poll(() => read(page, (s) => s.fileName)).toBe("from-disk.linework.json");
+	await expect.poll(() => read(page, (s) => s.fileName)).toBe("from-disk.linjal.json");
 	await rename("On disk, changed");
 	await page.locator("canvas").first().hover();
 	await page.keyboard.press("Control+s");
-	await expect.poll(() => nameIn("from-disk.linework.json")).toBe("On disk, changed");
+	await expect.poll(() => nameIn("from-disk.linjal.json")).toBe("On disk, changed");
 	// With the preference off, Save downloads a copy and leaves the file alone.
 	await act(page, (s) => s.setPreferences({ savesToSameFile: false }));
 	await expect.poll(() => read(page, (s) => s.fileName)).toBeNull();
@@ -601,10 +601,10 @@ test("Save writes back to the file a document was saved to or opened from", asyn
 	const saving = page.waitForEvent("download");
 	await page.keyboard.press("Control+s");
 	expect((await saving).suggestedFilename()).toContain("Copy-only");
-	expect(await nameIn("from-disk.linework.json")).toBe("On disk, changed");
+	expect(await nameIn("from-disk.linjal.json")).toBe("On disk, changed");
 	// Back on, Save knows the file again.
 	await act(page, (s) => s.setPreferences({ savesToSameFile: true }));
-	await expect.poll(() => read(page, (s) => s.fileName)).toBe("from-disk.linework.json");
+	await expect.poll(() => read(page, (s) => s.fileName)).toBe("from-disk.linjal.json");
 });
 
 test("the timeline lists the selected shapes, folds their tracks and searches them", async ({
