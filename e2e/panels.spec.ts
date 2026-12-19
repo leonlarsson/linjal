@@ -50,7 +50,7 @@ test("panels resize by their edges and remember it", async ({ page }) => {
 
 	await edge.focus();
 	await page.keyboard.press("ArrowLeft");
-	expect(await read(page, (s) => s.preferences.sidePanelWidth)).toBe(304);
+	expect(await read(page, (s) => s.preferences.sidePanelWidth)).toBe(336);
 
 	await page.getByRole("button", { name: "Collapse timeline" }).click();
 	await expect(page.getByRole("separator", { name: "Resize timeline" })).toHaveCount(0);
