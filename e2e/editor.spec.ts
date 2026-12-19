@@ -1966,9 +1966,17 @@ test("the eyedropper shows the colors under the pointer beside it, and that it t
 	await page.mouse.down();
 	expect((await sample())?.isTaken).toBe(true);
 	await page.mouse.up();
-	// Over nothing there's no sample.
+	// On the artboard's background it's the background's color, and a click takes it as the fill.
 	const empty = await onCanvas(page, [20, 20]);
 	await page.mouse.move(empty.x, empty.y, { steps: 3 });
+	const background = await read(page, (s) => s.doc.background.color);
+	expect((await sample())?.fill).toBe(background);
+	await page.mouse.down();
+	await page.mouse.up();
+	expect(await read(page, (s) => s.brush.fill)).toEqual({ kind: "solid", color: background });
+	// Off the artboard there's nothing to take.
+	const outside = await onCanvas(page, [-40, -40]);
+	await page.mouse.move(outside.x, outside.y, { steps: 3 });
 	expect(await sample()).toBeNull();
 });
 

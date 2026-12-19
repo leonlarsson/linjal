@@ -1,4 +1,5 @@
 import { mainColorOf } from "#/doc/paint";
+import { poseBackground } from "#/doc/pose";
 import type { TPaint } from "#/doc/schema";
 
 import { copiesOfPosed, hitInShape, shapeAt } from "../hitTest";
@@ -134,16 +135,51 @@ const sampleOf = (
 	};
 };
 
+/** The background's color where the pointer is on the artboard and nothing is drawn over it. */
+const backgroundUnder = (pointer: IPointer) => {
+	const { doc, time } = editor();
+	const [x, y] = pointer.doc;
+	if (x < 0 || y < 0 || x > doc.width || y > doc.height) {
+		return null;
+	}
+	const background = poseBackground(doc, time);
+	return background.isTransparent ? null : background.color;
+};
+
+const backgroundSample = (pointer: IPointer, color: string, isTaken: boolean) => ({
+	at: pointer.doc,
+	fill: color,
+	stroke: null,
+	isTaken,
+});
+
+/** What's shown by the pointer: a shape's colors, or the background's. */
+const sampleUnder = (pointer: IPointer, isTaken: boolean) => {
+	const found = styleUnder(pointer);
+	if (found) {
+		return sampleOf(pointer, found, isTaken);
+	}
+	const background = backgroundUnder(pointer);
+	return background ? backgroundSample(pointer, background, isTaken) : null;
+};
+
 export const eyedropperTool: ITool = {
 	id: "eyedropper",
 	name: "Eyedropper",
 	key: "I",
-	hint: "Click a shape: copy its style for new shapes · Click a filled surface: copy that fill · The square by the pointer is the fill, edged with the stroke",
+	hint: "Click a shape: copy its style for new shapes · Click a filled surface: copy that fill · Click the background: copy its color as the fill · The square by the pointer is the fill, edged with the stroke",
 	cursor: "copy",
 	onDown: (pointer) => {
 		const state = editor();
 		const found = styleUnder(pointer);
 		if (!found) {
+			// On the artboard's background: its color, as a fill for new shapes.
+			const background = backgroundUnder(pointer);
+			if (background) {
+				state.setBrush({ fill: { kind: "solid", color: background } });
+				state.setStatus("Copied the background color");
+				setOverlay({ sample: backgroundSample(pointer, background, true) });
+			}
 			return;
 		}
 		const { stroke, glow, dots, stamps } = found.posed.base;
@@ -152,12 +188,10 @@ export const eyedropperTool: ITool = {
 		setOverlay({ sample: sampleOf(pointer, found, true) });
 	},
 	onMove: (pointer, isDown) => {
-		const found = styleUnder(pointer);
-		setOverlay({ sample: found ? sampleOf(pointer, found, isDown) : null });
+		setOverlay({ sample: sampleUnder(pointer, isDown) });
 	},
 	onUp: (pointer) => {
-		const found = styleUnder(pointer);
-		setOverlay({ sample: found ? sampleOf(pointer, found, false) : null });
+		setOverlay({ sample: sampleUnder(pointer, false) });
 	},
 	onLeave: () => {
 		setOverlay({ sample: null });
