@@ -1,4 +1,4 @@
-import { makeGroup, rectShape } from "#/doc/makers";
+import { makeGroup } from "#/doc/makers";
 import { mainColorOf } from "#/doc/paint";
 import { pdfToSvg } from "#/doc/pdf";
 import type { TGroup, TShape } from "#/doc/schema";
@@ -14,15 +14,9 @@ import { toolOf } from "./tools";
 
 /**
  * Bringing files in: an SVG becomes shapes that can be edited and animated (and so does a PDF's
- * first page, or an .ai file's, which holds its artwork as a PDF), a picture (PNG,
- * JPEG, WebP, GIF) becomes one shape that can be moved, resized, faded and traced over, and
- * a document file is opened.
+ * first page, or an .ai file's, which holds its artwork as a PDF), and a document file is
+ * opened. Images (PNG, JPEG and the like) aren't taken: a document holds drawings only.
  */
-
-/** Pictures larger than this on a side are made smaller, so documents stay light enough to keep. */
-const LONGEST_PICTURE_SIDE = 1600;
-/** Pictures within this many bytes are kept as they are; others are packed again. */
-const LIGHT_PICTURE_BYTES = 400_000;
 
 /**
  * Adds shapes on top; with a name, and more than one of them, as a group of that name. The
@@ -47,7 +41,7 @@ const addShapes = (shapes: TShape[], groupName?: string, inner: TGroup[] = []) =
 	state.select({ ...NO_SELECTION, shapeIds: shapes.map((shape) => shape.id) });
 };
 
-const nameOfFile = (file: File) => file.name.replace(/\.[^.]+$/, "") || "Picture";
+const nameOfFile = (file: File) => file.name.replace(/\.[^.]+$/, "") || "Imported";
 
 /**
  * Brings SVG code in as shapes. `from` is what to call where it came from: a file's name, or
@@ -116,7 +110,7 @@ const importPdf = async (file: File) => {
 const isPdfFile = (file: File) => file.type === "application/pdf" || /\.(pdf|ai)$/i.test(file.name);
 
 /**
- * Takes what a paste brought from outside: copied files (SVGs, pictures, a screenshot) or SVG
+ * Takes what a paste brought from outside: copied files (SVGs, PDFs) or SVG
  * code as text, alone or inside HTML. Returns whether there was anything of that kind, so the
  * caller knows not to paste the editor's own copied shapes as well.
  */
@@ -144,73 +138,6 @@ export const importFromPaste = (data: DataTransfer | null) => {
 	return false;
 };
 
-const readAsDataUrl = (file: Blob) =>
-	new Promise<string>((resolve, reject) => {
-		const reader = new FileReader();
-		reader.onload = () => resolve(String(reader.result));
-		reader.onerror = () => reject(reader.error);
-		reader.readAsDataURL(file);
-	});
-
-const loadImage = (source: string) =>
-	new Promise<HTMLImageElement>((resolve, reject) => {
-		const image = new Image();
-		image.onload = () => resolve(image);
-		image.onerror = () => reject(new Error("unreadable picture"));
-		image.src = source;
-	});
-
-const importPicture = async (file: File) => {
-	let source: string;
-	let image: HTMLImageElement;
-	try {
-		source = await readAsDataUrl(file);
-		image = await loadImage(source);
-	} catch {
-		notify(`Couldn't read ${file.name}`, "Nothing was changed.", "error");
-		return;
-	}
-	let width = image.naturalWidth;
-	let height = image.naturalHeight;
-	if (width === 0 || height === 0) {
-		notify(`Couldn't read ${file.name}`, "Nothing was changed.", "error");
-		return;
-	}
-	const longest = Math.max(width, height);
-	if (longest > LONGEST_PICTURE_SIDE || file.size > LIGHT_PICTURE_BYTES) {
-		// Packed again, smaller: the document carries its pictures, and is kept in this browser.
-		const shrink = Math.min(LONGEST_PICTURE_SIDE / longest, 1);
-		const canvas = document.createElement("canvas");
-		canvas.width = Math.max(Math.round(width * shrink), 1);
-		canvas.height = Math.max(Math.round(height * shrink), 1);
-		const ctx = canvas.getContext("2d");
-		if (ctx) {
-			ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-			const packed = canvas.toDataURL("image/webp", 0.85);
-			if (packed.length < source.length) {
-				source = packed;
-				width = canvas.width;
-				height = canvas.height;
-			}
-		}
-	}
-	const { doc } = editor();
-	// At its own size when it fits, else as large as the artboard has room for.
-	const fit = Math.min((doc.width * 0.9) / width, (doc.height * 0.9) / height, 1);
-	const shape = rectShape(
-		(doc.width - width * fit) / 2,
-		(doc.height - height * fit) / 2,
-		width * fit,
-		height * fit,
-		{ name: nameOfFile(file), picture: { source, width, height }, fill: null },
-	);
-	shape.stroke.enabled = false;
-	shape.glow.enabled = false;
-	shape.dots.enabled = false;
-	addShapes([shape]);
-	notify(`Imported ${file.name}`, "To trace over it, lower its opacity and lock it.", "success");
-};
-
 /** Brings files in, each by what it is. */
 export const importFiles = async (files: File[], handles: (IFileHandle | null)[] = []) => {
 	for (const [at, file] of files.entries()) {
@@ -219,8 +146,6 @@ export const importFiles = async (files: File[], handles: (IFileHandle | null)[]
 			await importSvg(file);
 		} else if (isPdfFile(file)) {
 			await importPdf(file);
-		} else if (file.type.startsWith("image/")) {
-			await importPicture(file);
 		} else if (name.endsWith(FILE_ENDING) || name.endsWith(".json")) {
 			await openDocFile(file, handles[at] ?? null);
 		} else {
@@ -228,20 +153,21 @@ export const importFiles = async (files: File[], handles: (IFileHandle | null)[]
 				`Can't import ${file.name}`,
 				name.endsWith(".eps")
 					? "EPS can't be read. Save it as SVG or PDF instead."
-					: "Supported files: SVG, PDF, AI, PNG, JPEG, WebP, GIF.",
+					: file.type.startsWith("image/")
+						? "Images can't be imported: only drawings (SVG, PDF, AI)."
+						: "Supported files: SVG, PDF, AI.",
 				"error",
 			);
 		}
 	}
 };
 
-/** Asks for SVGs, PDFs and pictures and brings them in. */
+/** Asks for SVGs and PDFs and brings them in. */
 export const pickFilesToImport = () => {
 	const input = document.createElement("input");
 	input.type = "file";
 	input.multiple = true;
-	input.accept =
-		".svg,image/svg+xml,.pdf,application/pdf,.ai,image/png,image/jpeg,image/webp,image/gif";
+	input.accept = ".svg,image/svg+xml,.pdf,application/pdf,.ai";
 	input.addEventListener("change", () => {
 		void importFiles([...(input.files ?? [])]);
 	});

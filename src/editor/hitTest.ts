@@ -153,9 +153,8 @@ const isOnShape = (posed: IPosedShape, at: TVec, reach: number) => {
 			return (drawn ?? []).some((curve) => nearestOnCurve(curve, local).distance <= near);
 		};
 		return (
-			// A picture is picked anywhere on it, filled or not.
 			hitInShape(copyPosed, at, reach, {
-				surfaces: shape.picture ? "all" : "filled",
+				surfaces: "filled",
 				points: false,
 				edges: drawn === null,
 			}) !== null ||
@@ -210,7 +209,7 @@ const isOnStamps = (scene: IScene, posed: IPosedShape, at: TVec, reach: number) 
 				const moved = { ...member, matrix, inverse: invert(matrix), copies: [matrix], masks: [] };
 				return (
 					hitInShape(moved, at, reach, {
-						surfaces: member.shape.picture ? "all" : "filled",
+						surfaces: "filled",
 						points: false,
 						edges: member.shape.stroke.enabled,
 					}) !== null

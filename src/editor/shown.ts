@@ -95,7 +95,7 @@ export const shownDocOf = (state: TState): TDoc => {
 					})),
 		shapes: state.doc.shapes.map((shape) => {
 			const kept = only && !only.has(shape.id) ? { ...shape, isHidden: true } : shape;
-			return width === null || kept.isHidden || kept.picture ? kept : asOutline(kept, width);
+			return width === null || kept.isHidden ? kept : asOutline(kept, width);
 		}),
 	};
 	last = { doc: state.doc, solo, width, shown };

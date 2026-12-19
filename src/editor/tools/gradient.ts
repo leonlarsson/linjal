@@ -197,7 +197,7 @@ const onDown = (pointer: IPointer) => {
 	// A press inside the shape in hand is for it, filled or not, whatever lies over or under it.
 	const inHand = geometryTarget(state);
 	const [hit] = inHand && isInside(inHand, pointer.doc) ? [inHand] : pickableAt(pointer.doc);
-	if (!hit || hit.base.picture) {
+	if (!hit) {
 		if (!state.selection.editingId) {
 			state.select(NO_SELECTION);
 		}

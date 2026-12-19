@@ -12,8 +12,7 @@ import { editor, enteredGroupOf, NO_SELECTION, selectedShapes } from "./store";
 import { notify } from "./toasts";
 
 /** Whether a shape has lines to stamp along: anything drawn with lines, but not an image or a text. */
-export const canBeStampedAlong = (shape: TShape) =>
-	!shape.picture && !shape.text && shape.edges.length > 0;
+export const canBeStampedAlong = (shape: TShape) => !shape.text && shape.edges.length > 0;
 
 /**
  * What's selected, as a line to stamp along and the shape or group to stamp: two things, one a

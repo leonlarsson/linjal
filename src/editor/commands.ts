@@ -344,7 +344,7 @@ export const takePaste = () => {
 
 /**
  * Ctrl+V: pastes the shapes copied here, unless the system's clipboard holds something from
- * outside (an SVG, a picture), which the page's paste event brings in right after the key.
+ * outside (an SVG), which the page's paste event brings in right after the key.
  */
 export const pasteSoon = () => {
 	isPasteTaken = false;
@@ -709,7 +709,7 @@ const COMBINED: Record<TBooleanKind, string> = {
  */
 export const combineSelection = (kind: TBooleanKind) => {
 	const state = editor();
-	const shapes = unlocked(selectedShapes(state)).filter((shape) => shape.picture === null);
+	const shapes = unlocked(selectedShapes(state));
 	if (shapes.length < 2) {
 		return;
 	}
@@ -852,7 +852,7 @@ export const outlineStroke = () => {
 		return;
 	}
 	const made = unlocked(selectedShapes(state)).flatMap((shape) => {
-		const outline = shape.picture || !shape.stroke.enabled ? null : outlineOfShapeStroke(shape);
+		const outline = !shape.stroke.enabled ? null : outlineOfShapeStroke(shape);
 		return outline ? [{ shape, outline, newId: newId() }] : [];
 	});
 	if (made.length === 0) {
@@ -903,32 +903,30 @@ export const offsetPreview = (distance: number, join: TShape["stroke"]["join"]):
 		return [];
 	}
 	const scene = sceneOf(state.doc, state.time);
-	return unlocked(selectedShapes(state))
-		.filter((shape) => shape.picture === null)
-		.flatMap((shape) => {
-			const outline = offsetOfShape(shape, distance, join);
-			const posed = scene.byId.get(shape.id);
-			if (!outline || !posed) {
+	return unlocked(selectedShapes(state)).flatMap((shape) => {
+		const outline = offsetOfShape(shape, distance, join);
+		const posed = scene.byId.get(shape.id);
+		if (!outline || !posed) {
+			return [];
+		}
+		const at = new Map(outline.points.map((point) => [point.id, [point.x, point.y] as TVec]));
+		return outline.edges.flatMap((edge) => {
+			const a = at.get(edge.a);
+			const b = at.get(edge.b);
+			if (!a || !b) {
 				return [];
 			}
-			const at = new Map(outline.points.map((point) => [point.id, [point.x, point.y] as TVec]));
-			return outline.edges.flatMap((edge) => {
-				const a = at.get(edge.a);
-				const b = at.get(edge.b);
-				if (!a || !b) {
-					return [];
-				}
-				const [p0, p1, p2, p3] = curveOfEdge(edge, a, b);
-				return [
-					[
-						applyMatrix(posed.matrix, p0),
-						applyMatrix(posed.matrix, p1),
-						applyMatrix(posed.matrix, p2),
-						applyMatrix(posed.matrix, p3),
-					] as TCurve,
-				];
-			});
+			const [p0, p1, p2, p3] = curveOfEdge(edge, a, b);
+			return [
+				[
+					applyMatrix(posed.matrix, p0),
+					applyMatrix(posed.matrix, p1),
+					applyMatrix(posed.matrix, p2),
+					applyMatrix(posed.matrix, p3),
+				] as TCurve,
+			];
 		});
+	});
 };
 
 export const offsetSelection = (
@@ -940,7 +938,7 @@ export const offsetSelection = (
 	if (state.selection.editingId || distance === 0) {
 		return;
 	}
-	const shapes = unlocked(selectedShapes(state)).filter((shape) => shape.picture === null);
+	const shapes = unlocked(selectedShapes(state));
 	const made = shapes.flatMap((shape) => {
 		const outline = offsetOfShape(shape, distance, join);
 		return outline ? [{ shape, outline, newId: newId() }] : [];
@@ -993,9 +991,7 @@ export const offsetSelection = (
  */
 export const splitShapes = () => {
 	const state = editor();
-	const shapes = unlocked(selectedShapes(state)).filter(
-		(shape) => !shape.picture && partsOfShape(shape).length > 1,
-	);
+	const shapes = unlocked(selectedShapes(state)).filter((shape) => partsOfShape(shape).length > 1);
 	if (shapes.length === 0) {
 		return;
 	}
@@ -1660,7 +1656,7 @@ export const makeClippingMask = () => {
 	}
 	const shapes = selectedShapes(state);
 	const [mask] = shapes;
-	if (mask.picture === null && topologyOf(mask).surfaces.length === 0) {
+	if (topologyOf(mask).surfaces.length === 0) {
 		notify(
 			"The bottom shape can't mask",
 			`${mask.name} is an open line. A mask needs a closed area.`,

@@ -143,77 +143,21 @@ test("a PDF, or an .ai file holding one, comes in as shapes", async ({ page }) =
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(2);
 });
 
-test("a picture comes in as one shape that moves and exports", async ({ page }) => {
+test("an image file is refused: documents hold drawings only", async ({ page }) => {
 	await openEditor(page);
 	await startBlank(page);
-	// A 40 × 20 picture, half red and half blue, made in the page.
-	const dataUrl = await page.evaluate(() => {
-		const canvas = document.createElement("canvas");
-		canvas.width = 40;
-		canvas.height = 20;
-		const ctx = canvas.getContext("2d");
-		if (!ctx) {
-			return "";
-		}
-		ctx.fillStyle = "#ff0000";
-		ctx.fillRect(0, 0, 20, 20);
-		ctx.fillStyle = "#0000ff";
-		ctx.fillRect(20, 0, 20, 20);
-		return canvas.toDataURL("image/png");
-	});
+	// A one-pixel PNG.
+	const before = await read(page, (s) => s.doc.shapes.length);
 	await importFile(page, {
 		name: "swatch.png",
 		mimeType: "image/png",
-		buffer: Buffer.from(dataUrl.split(",")[1], "base64"),
+		buffer: Buffer.from(
+			"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
+			"base64",
+		),
 	});
-	await expect.poll(() => read(page, (s) => s.doc.shapes.length)).toBe(1);
-	const shape = await read(page, (s) => s.doc.shapes[0]);
-	expect(shape.name).toBe("swatch");
-	expect(shape.picture?.width).toBe(40);
-	expect(shape.picture?.height).toBe(20);
-	expect(shape.stroke.enabled).toBe(false);
-	expect(shape.points).toHaveLength(4);
-	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(1);
-
-	// It's on the canvas: the pixel left of the artboard's middle is red, right of it blue.
-	const colors = await page.evaluate(async () => {
-		await new Promise((resolve) => setTimeout(resolve, 300));
-		const { doc, view } = globalThis.__editorStore.getState();
-		const canvas = document.querySelector("canvas");
-		const ctx = canvas?.getContext("2d");
-		if (!canvas || !ctx) {
-			return [];
-		}
-		const ratio = canvas.width / canvas.getBoundingClientRect().width;
-		const at = (x: number, y: number) => [
-			...ctx.getImageData((x * view.zoom + view.x) * ratio, (y * view.zoom + view.y) * ratio, 1, 1)
-				.data,
-		];
-		return [at(doc.width / 2 - 10, doc.height / 2), at(doc.width / 2 + 10, doc.height / 2)];
-	});
-	expect(colors[0].slice(0, 3)).toEqual([255, 0, 0]);
-	expect(colors[1].slice(0, 3)).toEqual([0, 0, 255]);
-
-	// It can be picked by clicking anywhere on it, though it has no fill.
-	await page.keyboard.press("Escape");
-	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
-	const box = await page.locator("canvas").first().boundingBox();
-	const view = await read(page, (s) => ({ ...s.view, width: s.doc.width, height: s.doc.height }));
-	const x = (box?.x ?? 0) + (view.width / 2 + 5) * view.zoom + view.x;
-	const y = (box?.y ?? 0) + (view.height / 2) * view.zoom + view.y;
-	await page.mouse.click(x, y);
-	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(1);
-
-	// And it's in the exported SVG.
-	await page.getByRole("button", { name: "Export" }).first().click();
-	await page.getByText("SVG", { exact: true }).first().click();
-	const download = page.waitForEvent("download");
-	await page.getByRole("button", { name: "Export SVG" }).click();
-	const path = await (await download).path();
-	const { readFileSync } = await import("node:fs");
-	const svg = readFileSync(path, "utf8");
-	expect(svg).toMatch(/<image id="(\w+)" href="data:image\/png;base64,/);
-	expect(svg).toMatch(/<use href="#\w+" transform="matrix\(/);
+	await expect(page.getByText("Images can't be imported")).toBeVisible();
+	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before);
 });
 
 test("the guide opens from Help, and playback runs between frames unless told not to", async ({

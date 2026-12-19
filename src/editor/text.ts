@@ -616,8 +616,7 @@ setDocFollower(textsOnTheirLines);
 setDocOpened(bringTextsUpToDate);
 
 /** Whether a shape can carry a text along it: anything drawn with lines, but not a text or an image. */
-export const canCarryText = (shape: TShape) =>
-	!shape.text && !shape.picture && shape.edges.length > 0;
+export const canCarryText = (shape: TShape) => !shape.text && shape.edges.length > 0;
 
 /** The texts set along a line, for showing the line what it carries. */
 export const textsOnLine = (doc: TDoc, lineId: string) =>

@@ -6,7 +6,6 @@ import type { TDoc } from "#/doc/schema";
 import { displayListToSvg, framesToAnimatedSvg } from "#/doc/svg";
 
 import { renderToCanvas } from "./drawCanvas";
-import { loadPictures } from "./pictures";
 
 /**
  * Pictures and animations out of a document. Every one of them draws the same display list
@@ -324,7 +323,6 @@ const exportSpriteSheet = async (doc: TDoc, span: ISpan, { scale, onProgress }: 
 
 /** The document in a format, as a file's contents. */
 export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<Blob> => {
-	await loadPictures(whole);
 	// A slower or faster loop is the same document with its loop that much longer or shorter.
 	const isAnimated = EXPORT_FORMATS.some((each) => each.id === options.format && each.isAnimated);
 	const speed = options.speed ?? 1;

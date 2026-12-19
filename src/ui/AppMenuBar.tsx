@@ -455,7 +455,7 @@ const ObjectMenu = () => {
 
 			<MenuItem
 				label="Scatter dots…"
-				disabled={shapes.length !== 1 || shapes[0].picture !== null || shapes[0].edges.length === 0}
+				disabled={shapes.length !== 1 || shapes[0].edges.length === 0}
 				onClick={() => setDialog("scatter")}
 			/>
 

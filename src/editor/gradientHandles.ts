@@ -48,7 +48,7 @@ export const gradientTargetOf = (state: TState): IGradientTarget | null => {
 	const { editingId, shapeIds, surfaceKeys } = state.selection;
 	const shapeId = editingId ?? (shapeIds.length === 1 ? shapeIds[0] : null);
 	const shown = shapeId ? shownOf(state, shapeId) : null;
-	if (!shapeId || !shown || shown.isLocked || shown.picture) {
+	if (!shapeId || !shown || shown.isLocked) {
 		return null;
 	}
 	const hasOwn = (key: string | null) => key !== null && (shown.surfaces[key] ?? null) !== null;

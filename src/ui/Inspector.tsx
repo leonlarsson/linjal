@@ -2225,15 +2225,6 @@ export const Inspector = () => {
 					<SelectionSection shape={editing} shown={shown} selection={selection} doc={doc} />
 				)}
 
-				{shown.picture && (
-					<Section title="Image" id="shape-picture">
-						<Hint>
-							{shown.picture.width} × {shown.picture.height} px. The image fills the shape's bounds.
-							To trace over it, lower its opacity and lock its layer.
-						</Hint>
-					</Section>
-				)}
-
 				{first.text && shapes.length === 1 && <TextSection shape={first} shown={shown} />}
 
 				{!editing && textAndLineOf(shapes) && <TextAndLineSection />}

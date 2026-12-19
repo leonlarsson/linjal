@@ -660,10 +660,10 @@ const ImportChapter = () => (
 			</p>
 
 			<p>
-				You can also paste. Copy an SVG file, an image, a screenshot or SVG code (from a file or a
-				web page's HTML), then press <Kbd>Ctrl+V</Kbd> on the canvas. <b>File → Paste SVG code…</b>{" "}
-				opens a text box for the same code. Shapes you copy here are also put on the clipboard as
-				SVG, so you can paste them into other apps.
+				You can also paste. Copy an SVG file or SVG code (from a file or a web page's HTML), then
+				press <Kbd>Ctrl+V</Kbd> on the canvas. <b>File → Paste SVG code…</b> opens a text box for
+				the same code. Shapes you copy here are also put on the clipboard as SVG, so you can paste
+				them into other apps.
 			</p>
 		</Topic>
 
@@ -711,19 +711,8 @@ const ImportChapter = () => (
 
 		<Topic title="Images">
 			<p>
-				A PNG, JPEG, WebP or GIF becomes one shape that holds the image. You can move, rotate, scale
-				and fade it like any other shape, and give it a glow, effects and keyframes. It has no lines
-				to edit.
-			</p>
-
-			<p>
-				To trace an image, lower its opacity in the inspector and lock it in the layers so you can't
-				select it by accident. Then draw over it with the pen.
-			</p>
-
-			<p>
-				Images are stored inside the document. Large images are scaled down on import so the
-				document stays small enough to save in the browser.
+				Images (PNG, JPEG, WebP, GIF) can't be imported: a document holds drawings only, made of
+				lines, shapes and text. Bring artwork in as SVG or PDF instead.
 			</p>
 		</Topic>
 	</>
@@ -798,7 +787,7 @@ const IconChapter = () => (
 		<Topic title="2. Something to start from">
 			<p>
 				If you have the icon as an SVG, import it. It arrives as editable shapes. If you only have
-				an image of it, import the image, lower its opacity, lock it, and trace over it.
+				an image of it, keep it open beside the editor and draw it with the pen.
 			</p>
 		</Topic>
 

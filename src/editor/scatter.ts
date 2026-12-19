@@ -25,7 +25,7 @@ export interface IScatterOptions {
 export const scatterTarget = (): TShape | null => {
 	const state = editor();
 	const [shape, ...more] = selectedShapes(state);
-	return shape && more.length === 0 && !shape.picture && shape.edges.length > 0 ? shape : null;
+	return shape && more.length === 0 && shape.edges.length > 0 ? shape : null;
 };
 
 /** Whether the shape encloses an area to scatter inside. */

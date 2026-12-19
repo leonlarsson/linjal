@@ -7,8 +7,6 @@ import { parseColor } from "#/lib/color";
 import { keepOnHotReload } from "#/lib/hot";
 import { applyMatrix, multiply, scaleOf, TAU, type TMatrix } from "#/lib/math";
 
-import { pictureOf } from "./pictures";
-
 /**
  * Draws a display list on a 2D canvas. It decides nothing about how the document looks (the
  * list has done that); it only knows how a canvas fills, strokes, clips, blurs and blends.
@@ -169,13 +167,6 @@ const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 	if (item.clip) {
 		trace(ctx, item.clip);
 		ctx.clip("evenodd");
-	}
-	if (item.picture) {
-		const image = pictureOf(item.picture.source);
-		if (image) {
-			const { x, y, width, height } = item.picture;
-			ctx.drawImage(image, x, y, width, height);
-		}
 	}
 	trace(ctx, item.path);
 	if (item.fill) {

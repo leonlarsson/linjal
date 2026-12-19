@@ -54,8 +54,7 @@ const draws = (shape: TShape) =>
 	shape.fill !== null ||
 	Object.values(shape.surfaces).some((paint) => paint !== null) ||
 	(shape.dots.enabled && shape.points.length > 0) ||
-	(shape.stamps.enabled && shape.stamps.sourceId !== "") ||
-	shape.picture !== null;
+	(shape.stamps.enabled && shape.stamps.sourceId !== "");
 
 const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: string[]) => {
 	const say = (text: string) => warnings.push(`Shape "${shape.name}" (${shape.id}): ${text}`);

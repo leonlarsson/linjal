@@ -131,7 +131,6 @@ describe("starters", () => {
 				shape.stroke.enabled ||
 				shape.dots.enabled ||
 				shape.stamps.enabled ||
-				shape.picture !== null ||
 				Object.values(shape.surfaces).some(Boolean);
 			const shown = doc.shapes.filter(
 				(shape) =>

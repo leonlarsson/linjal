@@ -104,8 +104,6 @@ export interface IDrawItem {
 	};
 	/** Only what's inside this path (in the same space, even-odd) is drawn. */
 	clip?: TPath;
-	/** A picture stretched over this box (the path is the same box), drawn before any fill or line. */
-	picture?: { source: string; x: number; y: number; width: number; height: number };
 }
 
 /** One shape's items, drawn together: faded, blended and glowing as one thing. */
@@ -853,12 +851,10 @@ const poseGroups = (doc: TDoc, time: number, shapes: IPosedShape[]) => {
 
 /**
  * The surfaces that make up the area a shape encloses: its filled ones, or all of them when
- * none is filled (an outline encloses what's inside it). A picture is its whole box.
+ * none is filled (an outline encloses what's inside it).
  */
 export const enclosingSurfaces = ({ shape, topology }: IPosedShape) => {
-	const filled = shape.picture
-		? []
-		: topology.surfaces.filter((surface) => paintOfSurface(shape, surface.key));
+	const filled = topology.surfaces.filter((surface) => paintOfSurface(shape, surface.key));
 	return filled.length > 0 ? filled : topology.surfaces;
 };
 
@@ -1739,20 +1735,7 @@ export const buildDisplayList = (doc: TDoc, time: number): IDisplayList => {
 		if (known) {
 			return known;
 		}
-		const { shape } = posed;
 		const own = itemsOfShape(posed, reach);
-		if (shape.picture) {
-			const box = localBoundsOf(shape);
-			if (!isEmptyBounds(box)) {
-				const width = box.maxX - box.minX;
-				const height = box.maxY - box.minY;
-				own.unshift({
-					path: rectPath(box.minX, box.minY, width, height),
-					matrix: IDENTITY,
-					picture: { source: shape.picture.source, x: box.minX, y: box.minY, width, height },
-				});
-			}
-		}
 		if (!reach) {
 			ownItems.set(posed.base.id, own);
 		}

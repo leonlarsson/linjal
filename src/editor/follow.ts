@@ -33,7 +33,7 @@ export const followOfRiders = (riders: ReturnType<typeof ridersOf>): TFollow | n
 	riders.group ? riders.group.follow : (riders.shapes[0]?.follow ?? null);
 
 /** Whether a shape has a line something could ride: anything drawn with lines, but not an image. */
-export const canBeFollowed = (shape: TShape) => !shape.picture && shape.edges.length > 0;
+export const canBeFollowed = (shape: TShape) => shape.edges.length > 0;
 
 const writeFollow = (recipe: (follow: TFollow | null) => TFollow | null, coalesce?: string) => {
 	const state = editor();

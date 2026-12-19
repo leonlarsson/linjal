@@ -1,5 +1,5 @@
 import { splitAlpha } from "#/lib/color";
-import { isIdentity, multiply, round, type TMatrix } from "#/lib/math";
+import { isIdentity, round, type TMatrix } from "#/lib/math";
 
 import type { IDisplayList, IDrawGroup, IDrawItem } from "./displayList";
 import { GRAIN_TILE, grainDataUrl } from "./grain";
@@ -129,7 +129,7 @@ const conicToSvg = (
 };
 
 const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
-	if (item.fill?.paint.kind === "conic" && !item.stroke && !item.picture) {
+	if (item.fill?.paint.kind === "conic" && !item.stroke) {
 		return conicToSvg(item, item.fill.paint, definitions);
 	}
 	const attributes: string[] = [`d="${pathToSvg(item.path)}"`];
@@ -170,21 +170,7 @@ const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
 		);
 		attributes.push(`clip-path="url(#${id})"`);
 	}
-	const drawn = `<path ${attributes.join(" ")}${matrixAttribute(item.matrix)}/>`;
-	if (!item.picture) {
-		return drawn;
-	}
-	// The picture itself is written once, however many frames or copies show it; each use
-	// stretches that one over its box.
-	const { source, x, y, width, height } = item.picture;
-	const id = definitions.add(
-		"image",
-		`href="${escapeText(source)}" width="1" height="1" preserveAspectRatio="none"`,
-		"",
-	);
-	const placed = multiply(item.matrix, [width, 0, 0, height, x, y]);
-	const picture = `<use href="#${id}"${matrixAttribute(placed)}/>`;
-	return item.fill || item.stroke ? picture + drawn : picture;
+	return `<path ${attributes.join(" ")}${matrixAttribute(item.matrix)}/>`;
 };
 
 const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definitions) => {

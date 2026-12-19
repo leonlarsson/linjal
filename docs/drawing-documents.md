@@ -220,7 +220,6 @@ A track holds keyframes for one property of one shape: `{ id, shapeId, property,
 
 - **Text.** A text shape keeps its words, but its points are the letters' outlines, laid out by the editor from a font. JSON can't make those. In a builder, `lettering(name, text, center, height, look, { font })` from the street kit gives a word as outlines, in the fonts baked into `starters/lettering.ts`; `textOnLine()` in `starters/textOnLine.ts` makes real, editable text on a line. Where such a text starts on its line is `text.onPath.offset` (a share of the line's length, -1 to 1), and a track with the property `text.onPath.offset` sends the text along the line: keyframes 0 → 1 on a closed line make a seamless marquee. Otherwise leave words out and let the person add them in the editor.
 - **Blur, drop shadows, filters.** There are none. Soft edges are gradients that end see-through; a shadow is a darker shape under the thing, with `multiply` or a gradient.
-- **Pictures** are possible (`picture` with a data URL) but make a document heavy. Draw instead.
 
 ## What works
 

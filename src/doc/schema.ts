@@ -482,15 +482,6 @@ export type TFollow = z.output<typeof FollowSchema>;
 export const BlendSchema = z.enum(["normal", "add", "screen", "multiply", "overlay"]);
 export type TBlend = z.output<typeof BlendSchema>;
 
-export const PictureSchema = z.object({
-	/** The picture itself as a data URL, so the document carries it wherever it goes. */
-	source: z.string(),
-	/** Its own size, in pixels. */
-	width: z.number().positive(),
-	height: z.number().positive(),
-});
-export type TPicture = z.output<typeof PictureSchema>;
-
 /**
  * Text that can still be retyped. The shape's points and edges are the letters' outlines,
  * drawn again from these whenever they change (`editor/text.ts`), so everything that draws or
@@ -557,8 +548,6 @@ export const ShapeSchema = z.object({
 	fill: PaintSchema.nullable().default(null),
 	/** The words this shape spells, when it's text: its points are then drawn from them (`TextSchema`). */
 	text: TextSchema.nullable().default(null),
-	/** An imported picture, drawn across the box around the shape's points, under its fills and lines. */
-	picture: PictureSchema.nullable().default(null),
 	/**
 	 * The radius its corners are rounded off by, where two edges meet at a point (`doc/corners.ts`).
 	 * The corner stays a point in the document: only what's drawn is rounded.
