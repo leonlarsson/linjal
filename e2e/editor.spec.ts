@@ -1947,3 +1947,27 @@ test("the pencil with Shift draws straight runs and turns corners, and goes free
 	expect(b[0]).toBe(c[0]);
 	expect(c[1]).toBe(d[1]);
 });
+
+test("the eyedropper shows the colors under the pointer beside it, and that it took them", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await page.keyboard.press("i");
+	const sample = () =>
+		page.evaluate(async () => {
+			const path = "/src/editor/toolOverlay.ts";
+			const { toolOverlay } = await import(/* @vite-ignore */ path);
+			return toolOverlay().sample as { fill: string | null; isTaken: boolean } | null;
+		});
+	const gem = await onCanvas(page, [230, 300]);
+	await page.mouse.move(gem.x, gem.y, { steps: 3 });
+	expect((await sample())?.fill).toMatch(/^#/);
+	expect((await sample())?.isTaken).toBe(false);
+	await page.mouse.down();
+	expect((await sample())?.isTaken).toBe(true);
+	await page.mouse.up();
+	// Over nothing there's no sample.
+	const empty = await onCanvas(page, [20, 20]);
+	await page.mouse.move(empty.x, empty.y, { steps: 3 });
+	expect(await sample()).toBeNull();
+});

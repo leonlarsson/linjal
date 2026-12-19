@@ -460,6 +460,10 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 	});
 	ctx.stroke();
 
+	if (overlay.sample) {
+		drawSample(ctx, tokens, toScreen(state.view, overlay.sample.at), overlay.sample);
+	}
+
 	if (overlay.dots.length > 0) {
 		ctx.fillStyle = tokens.accent;
 		ctx.beginPath();
@@ -640,6 +644,43 @@ const drawGuides = (ctx: TContext, state: TState) => {
 		}
 		ctx.stroke();
 	}
+};
+
+/**
+ * The eyedropper's sample: a square of the fill beside the pointer, edged with the stroke's
+ * color, and a second edge in the chrome's own colors so it shows on any artwork. A color
+ * that isn't there is a struck-through blank. Larger once taken.
+ */
+const drawSample = (
+	ctx: TContext,
+	tokens: ReturnType<typeof canvasTokens>,
+	[x, y]: TVec,
+	sample: NonNullable<IToolOverlay["sample"]>,
+) => {
+	const size = sample.isTaken ? 30 : 22;
+	const left = x + 16;
+	const top = y + 16;
+	const edge = 4;
+	ctx.save();
+	ctx.lineJoin = "miter";
+	// The chrome's edge, then the stroke's color, then the fill.
+	ctx.fillStyle = tokens.bg;
+	ctx.fillRect(left - 2, top - 2, size + 4, size + 4);
+	ctx.fillStyle = tokens.text;
+	ctx.fillRect(left - 1, top - 1, size + 2, size + 2);
+	ctx.fillStyle = sample.stroke ?? tokens.bg;
+	ctx.fillRect(left, top, size, size);
+	ctx.fillStyle = sample.fill ?? tokens.bg;
+	ctx.fillRect(left + edge, top + edge, size - edge * 2, size - edge * 2);
+	if (!sample.fill) {
+		ctx.strokeStyle = tokens.text;
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		ctx.moveTo(left + edge, top + size - edge);
+		ctx.lineTo(left + size - edge, top + edge);
+		ctx.stroke();
+	}
+	ctx.restore();
 };
 
 export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOverlay) => {

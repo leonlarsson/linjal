@@ -106,27 +106,60 @@ export const bucketTool: ITool = {
 	},
 };
 
+/** The shape under the pointer and the fill a click there takes: the surface's own, or the shape's. */
+const styleUnder = (pointer: IPointer) => {
+	const posed = shapeAt(sceneNow(), pointer.doc, pickReach());
+	if (!posed) {
+		return null;
+	}
+	const surface = surfaceUnder(pointer);
+	return {
+		posed,
+		fill: surface?.shapeId === posed.base.id && surface.paint ? surface.paint : posed.base.fill,
+	};
+};
+
+/** What's shown beside the pointer: the fill and the stroke's color a click takes. */
+const sampleOf = (
+	pointer: IPointer,
+	found: NonNullable<ReturnType<typeof styleUnder>>,
+	isTaken: boolean,
+) => {
+	const { stroke } = found.posed.base;
+	return {
+		at: pointer.doc,
+		fill: found.fill ? mainColorOf(found.fill) : null,
+		stroke: stroke.enabled ? mainColorOf(stroke.paint) : null,
+		isTaken,
+	};
+};
+
 export const eyedropperTool: ITool = {
 	id: "eyedropper",
 	name: "Eyedropper",
 	key: "I",
-	hint: "Click a shape: copy its style for new shapes · Click a filled surface: copy that fill",
+	hint: "Click a shape: copy its style for new shapes · Click a filled surface: copy that fill · The square by the pointer is the fill, edged with the stroke",
 	cursor: "copy",
 	onDown: (pointer) => {
 		const state = editor();
-		const posed = shapeAt(sceneNow(), pointer.doc, pickReach());
-		if (!posed) {
+		const found = styleUnder(pointer);
+		if (!found) {
 			return;
 		}
-		const { stroke, fill, glow, dots, stamps } = posed.base;
-		const surface = surfaceUnder(pointer);
-		state.setBrush({
-			stroke,
-			glow,
-			dots,
-			stamps,
-			fill: surface?.shapeId === posed.base.id && surface.paint ? surface.paint : fill,
-		});
-		state.setStatus(`Copied style from ${posed.base.name}`);
+		const { stroke, glow, dots, stamps } = found.posed.base;
+		state.setBrush({ stroke, glow, dots, stamps, fill: found.fill });
+		state.setStatus(`Copied style from ${found.posed.base.name}`);
+		setOverlay({ sample: sampleOf(pointer, found, true) });
+	},
+	onMove: (pointer, isDown) => {
+		const found = styleUnder(pointer);
+		setOverlay({ sample: found ? sampleOf(pointer, found, isDown) : null });
+	},
+	onUp: (pointer) => {
+		const found = styleUnder(pointer);
+		setOverlay({ sample: found ? sampleOf(pointer, found, false) : null });
+	},
+	onLeave: () => {
+		setOverlay({ sample: null });
 	},
 };

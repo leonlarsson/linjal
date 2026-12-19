@@ -72,4 +72,9 @@ export interface IToolOverlay {
 	pointedIds: string[];
 	/** A cursor for the moment, over the tool's own: a resize arrow over a handle. */
 	cursor: string | null;
+	/**
+	 * The colors under the pointer, shown beside it: what the eyedropper would take, or has
+	 * taken (`isTaken`). A null color is none there.
+	 */
+	sample: { at: TVec; fill: string | null; stroke: string | null; isTaken: boolean } | null;
 }

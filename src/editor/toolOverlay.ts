@@ -15,6 +15,7 @@ const emptyOverlay = (): IToolOverlay => ({
 	dots: [],
 	pointedIds: [],
 	cursor: null,
+	sample: null,
 });
 
 const shared = keepOnHotReload("tool-overlay", () => ({
