@@ -3,7 +3,7 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react"
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { makePattern } from "#/doc/patterns";
+import { makePattern, randomPattern } from "#/doc/patterns";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
@@ -17,7 +17,7 @@ import {
 	tileSettingsOf,
 	wholeSizeOf,
 } from "#/editor/patternLink";
-import { lastPatternSettings, type TPatternSettings } from "#/editor/patterns";
+import type { TPatternSettings } from "#/editor/patterns";
 import { openOnArrival } from "#/editor/persistence";
 import { notify } from "#/editor/toasts";
 import { APP_NAME } from "#/lib/app";
@@ -103,10 +103,13 @@ const keptSideWidth = () => {
 	}
 };
 
-/** What the page opens with when its link holds no pattern. */
+/**
+ * What the page opens with: the pattern its link holds, or with a bare address a pattern thrown
+ * at random, a new one each visit. The link then holds it, so a reload keeps it.
+ */
 const startingPicture = (): IPatternPicture => {
 	const fallback = {
-		settings: lastPatternSettings(),
+		settings: randomPattern(Math.floor(Math.random() * 1_000_000_000)),
 		grid: DEFAULT_GRID,
 		width: SIZES[0].width,
 		height: SIZES[0].height,

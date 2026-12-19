@@ -1436,3 +1436,20 @@ test("the start page puts the pattern generator forward, and a pattern there ope
 	await expect(page.getByText("Patterns", { exact: true })).toBeVisible();
 	expect(kind.length).toBeGreaterThan(0);
 });
+
+test("the patterns page opens on a new random pattern each visit, and a reload keeps it", async ({
+	page,
+}) => {
+	const visit = async () => {
+		await page.goto("/patterns");
+		await page.waitForURL(/\/patterns#.+/);
+		return new URL(page.url()).hash;
+	};
+	const first = await visit();
+	await page.reload();
+	await page.waitForURL(/\/patterns#.+/);
+	expect(new URL(page.url()).hash).toBe(first);
+	// A bare address again: another throw. (Leaving first, so the address is really loaded anew.)
+	await page.goto("about:blank");
+	expect(await visit()).not.toBe(first);
+});
