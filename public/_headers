@@ -1,0 +1,8 @@
+# Built files carry a hash of their contents in their names, so a name never means two things:
+# a browser keeps them for a year and doesn't ask again. Everything else is checked each visit.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

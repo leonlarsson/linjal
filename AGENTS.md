@@ -33,7 +33,7 @@ Before finishing a change, run `pnpm check && pnpm typecheck && pnpm test`, and 
 
 ## Hosting
 
-Cloudflare Workers (`wrangler.jsonc`). The Worker is TanStack Start's own server entry: it only answers with the page's shell (the editor's route is `ssr: false`), and Cloudflare serves the client build as static assets. There are no bindings: the app keeps everything in the browser. `@cloudflare/vite-plugin` runs the dev server in the Workers runtime too; it's kept on its 1.x line, which reads `wrangler.jsonc`.
+Cloudflare Workers (`wrangler.jsonc`). The Worker is TanStack Start's own server entry: it only answers with the page's shell (the editor's route is `ssr: false`), and Cloudflare serves the client build as static assets. There are no bindings: the app keeps everything in the browser. `public/_headers` gives the built files (`/assets/*`, named by a hash of their contents) a year in the browser's cache, so a refresh doesn't ask for the scripts and fonts again. `@cloudflare/vite-plugin` runs the dev server in the Workers runtime too; it's kept on its 1.x line, which reads `wrangler.jsonc`.
 
 ## Layout
 
