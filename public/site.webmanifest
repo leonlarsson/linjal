@@ -1,0 +1,13 @@
+{
+	"name": "Linjal",
+	"short_name": "Linjal",
+	"description": "A free vector art and animation editor in the browser.",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#050608",
+	"theme_color": "#050608",
+	"icons": [
+		{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+		{ "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+	]
+}

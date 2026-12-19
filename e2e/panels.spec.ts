@@ -1168,3 +1168,21 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 1);
 	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBe("rings");
 });
+
+test("each page says what it is to search engines and link previews", async ({ page, request }) => {
+	// The server's own answer, which is all a crawler reads.
+	const html = await (await request.get("/patterns")).text();
+	expect(html).toContain("<title>Pattern generator · Linjal</title>");
+	expect(html).toContain('<link rel="canonical" href="https://linjal.app/patterns"/>');
+	expect(html).toContain('<meta property="og:image" content="https://linjal.app/og.png"/>');
+	expect(html).toContain('<meta name="twitter:card" content="summary_large_image"/>');
+	expect(html).toMatch(/<link rel="preload" href="[^"]+\.woff2" as="font"/);
+	expect(html.match(/<meta name="description"/g)).toHaveLength(1);
+
+	for (const path of ["/og.png", "/robots.txt", "/sitemap.xml", "/site.webmanifest"]) {
+		expect((await request.get(path)).ok(), path).toBe(true);
+	}
+
+	await page.goto("/");
+	await expect(page).toHaveTitle("Linjal: vector art and animation editor");
+});
