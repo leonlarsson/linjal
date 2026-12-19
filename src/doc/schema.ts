@@ -640,6 +640,7 @@ export type TBackground = z.output<typeof BackgroundSchema>;
 export const PATTERN_KIND_IDS = [
 	"triangles",
 	"shards",
+	"splinters",
 	"squares",
 	"hexagons",
 	"stripes",

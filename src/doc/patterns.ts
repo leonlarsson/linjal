@@ -42,6 +42,7 @@ export interface IPatternKind {
 export const PATTERN_KINDS: IPatternKind[] = [
 	{ id: "triangles", name: "Triangles", family: "mesh", uses: ["size", "stray", "coloring"] },
 	{ id: "shards", name: "Shards", family: "mesh", uses: ["size", "stray", "coloring"] },
+	{ id: "splinters", name: "Splinters", family: "mesh", uses: ["size", "stray", "coloring"] },
 	{ id: "squares", name: "Squares", family: "mesh", uses: ["size", "stray", "coloring"] },
 	{ id: "hexagons", name: "Hexagons", family: "mesh", uses: ["size", "coloring"] },
 	{
@@ -132,6 +133,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 /** Sets of colours that go together, dark first: what a random pattern is coloured from. */
 export const PATTERN_COLOR_SETS: { name: string; colors: string[] }[] = [
 	{ name: "Dusk", colors: ["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"] },
+	{ name: "Woodland", colors: ["#3a3240", "#4e4f30", "#7d7d2f", "#a0977b"] },
 	{ name: "Deep sea", colors: ["#04162e", "#0b4f8a", "#19b3c4", "#b8f5e0"] },
 	{ name: "Ember", colors: ["#1f0a0a", "#8a1c1c", "#f25c1f", "#ffd36b"] },
 	{ name: "Forest", colors: ["#0b1f17", "#1f6b47", "#7fc96b", "#f2f0c4"] },
@@ -192,6 +194,7 @@ export const randomPattern = (seed: number): Omit<TPatternOptions, "box"> => {
 		dots: [12, 36],
 		blobs: [50, 140],
 		wash: [50, 120],
+		splinters: [60, 160],
 		waves: [40, 140],
 		peaks: [40, 140],
 		steps: [30, 100],
@@ -741,9 +744,107 @@ const shardsIn = ({ box, size, stray, seed }: TPatternOptions) => {
 	return triangles.filter((triangle) => areaOf(triangle) > 0.01);
 };
 
+/** How many shards a splinter is made of, at the fewest and the most. */
+const SPLINTER_SHARDS = { fewest: 2, most: 7 };
+
+/**
+ * Large angular pieces with many corners, some of them bent inward: shards joined a few at
+ * a time into one outline each, so hardly any is a triangle.
+ */
+const splintersIn = (options: TPatternOptions): TVec[][] => {
+	// A splinter is several shards, so the shards under it are that much smaller.
+	const shards = shardsIn({ ...options, size: options.size * 0.5 });
+	const random = seededRandom(options.seed * 31 + 7);
+	const keyOf = (spot: TVec) => `${spot[0]},${spot[1]}`;
+	const sideOf = (from: TVec, to: TVec) => [keyOf(from), keyOf(to)].sort().join("|");
+	const sidesOf = (shard: TVec[]) =>
+		shard.map((corner, at) => sideOf(corner, shard[(at + 1) % shard.length]));
+	// Which shards lie on each side: two for a side inside the box, one for a side on its edge.
+	const across = new Map<string, number[]>();
+	shards.forEach((shard, index) => {
+		for (const side of sidesOf(shard)) {
+			across.set(side, [...(across.get(side) ?? []), index]);
+		}
+	});
+	/** The outline round some shards as one loop of corners, or null when they don't make one. */
+	const outlineOf = (members: number[]): TVec[] | null => {
+		const counts = new Map<string, number>();
+		for (const index of members) {
+			for (const side of sidesOf(shards[index])) {
+				counts.set(side, (counts.get(side) ?? 0) + 1);
+			}
+		}
+		// The sides on the outside, each as its shard walks it, by the corner it starts from.
+		const next = new Map<string, TVec[]>();
+		let outer = 0;
+		for (const index of members) {
+			const shard = shards[index];
+			shard.forEach((from, at) => {
+				const to = shard[(at + 1) % shard.length];
+				if (counts.get(sideOf(from, to)) === 1) {
+					next.set(keyOf(from), [...(next.get(keyOf(from)) ?? []), to]);
+					outer++;
+				}
+			});
+		}
+		// A corner the outline passes twice means it pinches or has a hole: not one loop.
+		if ([...next.values()].some((ways) => ways.length !== 1)) {
+			return null;
+		}
+		const start = shards[members[0]].find((corner) => next.has(keyOf(corner)));
+		if (!start) {
+			return null;
+		}
+		const loop: TVec[] = [start];
+		let at = next.get(keyOf(start))?.[0];
+		while (at && keyOf(at) !== keyOf(start) && loop.length <= outer) {
+			loop.push(at);
+			at = next.get(keyOf(at))?.[0];
+		}
+		return loop.length === outer ? loop : null;
+	};
+	const taken = new Set<number>();
+	const splinters: TVec[][] = [];
+	const order = shards.map((_, index) => index).sort(() => random() - 0.5);
+	for (const first of order) {
+		if (taken.has(first)) {
+			continue;
+		}
+		taken.add(first);
+		const members = [first];
+		let outline: TVec[] = shards[first];
+		const wanted =
+			SPLINTER_SHARDS.fewest +
+			Math.floor(random() * (SPLINTER_SHARDS.most - SPLINTER_SHARDS.fewest + 1));
+		while (members.length < wanted) {
+			const beside = [
+				...new Set(
+					members.flatMap((index) =>
+						sidesOf(shards[index]).flatMap((side) => across.get(side) ?? []),
+					),
+				),
+			].filter((index) => !taken.has(index));
+			if (beside.length === 0) {
+				break;
+			}
+			const added = beside[Math.floor(random() * beside.length)];
+			const grown = outlineOf([...members, added]);
+			if (!grown) {
+				break;
+			}
+			members.push(added);
+			taken.add(added);
+			outline = grown;
+		}
+		splinters.push(outline);
+	}
+	return splinters;
+};
+
 const MESHES: Partial<Record<TPatternKind, (options: TPatternOptions) => TVec[][]>> = {
 	triangles: trianglesIn,
 	shards: shardsIn,
+	splinters: splintersIn,
 	squares: squaresIn,
 	hexagons: hexagonsIn,
 	stripes: stripesIn,

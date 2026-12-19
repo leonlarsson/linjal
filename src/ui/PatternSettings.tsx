@@ -43,7 +43,7 @@ const KindPicture = ({ kind, settings }: { kind: TPatternKind; settings: TPatter
 		const made = makePattern({
 			...settings,
 			kind,
-			size: kind === "wash" ? 26 : 18,
+			size: kind === "wash" ? 26 : kind === "splinters" ? 44 : 18,
 			stray: 0.5,
 			height: 0.5,
 			count: kind === "bubbles" ? 22 : kind === "rays" ? 12 : kind === "blobs" ? 7 : 4,
