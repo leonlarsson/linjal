@@ -1585,3 +1585,58 @@ test("the site tells a program how to draw: an index, the guide, the format, a c
 	expect(refused.errors.length).toBeGreaterThan(0);
 	expect((await request.post("/api/check", { data: "not json" })).status()).toBe(400);
 });
+
+test("Share a link makes a public link that opens the document, and Stop sharing ends it", async ({
+	page,
+	context,
+}) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await openEditor(page);
+	const name = await read(page, (s) => s.doc.name);
+	const shapes = await read(page, (s) => s.doc.shapes.length);
+	await page.getByRole("menuitem", { name: "File" }).click();
+	await page.getByRole("menuitem", { name: "Share a link…" }).click();
+	const dialog = page.getByRole("dialog");
+	await expect(dialog.getByText("anyone with the link")).toBeVisible();
+	await dialog.getByRole("button", { name: "Create a public link" }).click();
+	const link = dialog.locator("[data-shared-link]");
+	await expect(link).toBeVisible();
+	const url = (await link.textContent()) ?? "";
+	await expect(dialog.getByText("Shared from this browser")).toBeVisible();
+	await dialog.getByRole("button", { name: "Copy link", exact: true }).click();
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+
+	// Someone else opens it: the editor starts on that document, under an id of its own.
+	const other = await context.newPage();
+	await other.goto(new URL(url).pathname);
+	await other.waitForURL((address) => address.pathname === "/");
+	await expect
+		.poll(() =>
+			other.evaluate(
+				() =>
+					(
+						globalThis as unknown as {
+							__editorStore?: { getState: () => { doc: { name: string; shapes: unknown[] } } };
+						}
+					).__editorStore?.getState().doc.name,
+			),
+		)
+		.toBe(name);
+	expect(
+		await other.evaluate(
+			() =>
+				(
+					globalThis as unknown as {
+						__editorStore: { getState: () => { doc: { shapes: unknown[] } } };
+					}
+				).__editorStore.getState().doc.shapes.length,
+		),
+	).toBe(shapes);
+
+	// Stopped, the link says it's gone.
+	await dialog.getByRole("button", { name: "Stop sharing", exact: true }).click();
+	await expect(dialog.getByText("Shared from this browser")).toBeHidden();
+	const gone = await context.newPage();
+	await gone.goto(new URL(url).pathname);
+	await expect(gone.getByText("This link doesn't open")).toBeVisible({ timeout: 20_000 });
+});

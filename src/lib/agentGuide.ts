@@ -9,6 +9,7 @@ export const AGENT_PATHS = {
 	schema: "/schema.json",
 	check: "/api/check",
 	starters: "/api/starters",
+	share: "/api/user-docs",
 } as const;
 
 const JSON_HEADERS = {
@@ -41,7 +42,7 @@ ${APP_NAME} is a vector editor in the browser. A drawing is one JSON document: s
 1. Read the guide, all of it: ${origin}${AGENT_PATHS.guide}
 2. Write the document as JSON. The exact format is ${origin}${AGENT_PATHS.schema} (JSON Schema).
 3. Check it: POST the document to ${origin}${AGENT_PATHS.check}. The answer says whether it opens and names what would be dropped or never drawn.
-4. Give the person the JSON as a file named \`<name>.linjal.json\`.
+4. Hand it over: POST it to ${origin}${AGENT_PATHS.share}?expiresIn=86400 and give the person the \`url\` in the answer, which opens it in the editor (it's public to anyone with the link until it expires). Or give them the JSON as a file named \`<name>.linjal.json\`.
 
 ## Worked examples
 

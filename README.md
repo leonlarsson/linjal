@@ -94,7 +94,7 @@ The interface has a menu bar, a tool rail, layers with groups, an inspector, a t
 
 ## Where documents are kept
 
-The app has no server side. Documents are stored in the browser while you work and can be saved as `.linjal.json` files. Nothing is uploaded.
+Documents are stored in the browser while you work and can be saved as `.linjal.json` files. Nothing is uploaded unless you ask: File → Share a link… keeps a snapshot on the site for an hour, a day, a week or 30 days, public to anyone with the link, and it can be stopped early from the same window.
 
 ## How it's built
 
@@ -112,5 +112,5 @@ src/
 
 - [AGENTS.md](AGENTS.md) describes the code and its conventions.
 - [docs/drawing-documents.md](docs/drawing-documents.md) describes the document format, for writing documents by script.
-- An AI model can draw a document from the site alone: point it at [linjal.app/llms.txt](https://linjal.app/llms.txt), which leads to the guide, the format as JSON Schema, and an address that checks a document.
+- An AI model can draw a document from the site alone: point it at [linjal.app/llms.txt](https://linjal.app/llms.txt), which leads to the guide, the format as JSON Schema, an address that checks a document, and one that turns it into a link.
 - [TODO.md](TODO.md) lists planned work.

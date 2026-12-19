@@ -218,6 +218,7 @@ export type TDialog =
 	| "ease"
 	| "lapEase"
 	| "preferences"
+	| "share"
 	| null;
 
 export const MIN_ZOOM = 0.05;

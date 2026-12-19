@@ -78,6 +78,7 @@ import { PatternDialog } from "./PatternDialog";
 import { PreferencesDialog } from "./PreferencesDialog";
 import { RepeatDialog } from "./RepeatDialog";
 import { ScatterDialog } from "./ScatterDialog";
+import { ShareDialog } from "./ShareDialog";
 import { StatusBar } from "./StatusBar";
 import { TextDialog } from "./TextDialog";
 import { Timeline } from "./Timeline";
@@ -751,6 +752,8 @@ export const AppShell = () => {
 			<Commands />
 
 			<ExportDialog />
+
+			<ShareDialog />
 
 			<NewDialog />
 

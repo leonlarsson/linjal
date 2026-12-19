@@ -8,5 +8,36 @@
 
   "observability": {
     "enabled": true
+  },
+
+  // SHARING_DISABLED is the kill switch for sharing by link: "true" and every POST to
+  // /api/user-docs answers 503, "Sharing is paused for now"; links already shared keep opening.
+  "vars": {
+    "SHARING_DISABLED": "false"
+  },
+
+  // Documents people share by link: one snapshot per key, deleted by KV when it expires.
+  "kv_namespaces": [{ "binding": "USER_DOCS", "id": "c8bdd084252e42afad0789909aed7b2c" }],
+
+  // At most 10 shared documents a minute from one sender (an IPv4 address, or an IPv6 /64), so the
+  // store can't be flooded; and 30 checks a minute of POST /api/check, which keeps nothing but
+  // costs time to answer.
+  "ratelimits": [
+    { "name": "USER_DOC_UPLOADS", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "DOC_CHECKS", "namespace_id": "2003", "simple": { "limit": 30, "period": 60 } }
+  ],
+
+  // Pull requests get a preview build (wrangler preview). Its plain settings follow the top level, but
+  // bindings and vars aren't inherited: each is listed here too. Previews share production's KV
+  // namespace on purpose.
+  "previews": {
+    "vars": {
+      "SHARING_DISABLED": "false"
+    },
+    "kv_namespaces": [{ "binding": "USER_DOCS", "id": "c8bdd084252e42afad0789909aed7b2c" }],
+    "ratelimits": [
+      { "name": "USER_DOC_UPLOADS", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } },
+      { "name": "DOC_CHECKS", "namespace_id": "2004", "simple": { "limit": 30, "period": 60 } }
+    ]
   }
 }

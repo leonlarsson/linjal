@@ -17,8 +17,11 @@ import { Route as PatternsRouteImport } from './routes/patterns'
 import { Route as SchemaDotjsonRouteImport } from './routes/schema[.]json'
 import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiStartersRouteImport } from './routes/api/starters'
+import { Route as DIdRouteImport } from './routes/d.$id'
 import { Route as TemplateIdRouteImport } from './routes/template.$id'
 import { Route as ApiStartersIdRouteImport } from './routes/api/starters.$id'
+import { Route as ApiUserDocsIndexRouteImport } from './routes/api/user-docs/index'
+import { Route as ApiUserDocsIdRouteImport } from './routes/api/user-docs/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -60,6 +63,11 @@ const ApiStartersRoute = ApiStartersRouteImport.update({
   path: '/api/starters',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DIdRoute = DIdRouteImport.update({
+  id: '/d/$id',
+  path: '/d/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TemplateIdRoute = TemplateIdRouteImport.update({
   id: '/template/$id',
   path: '/template/$id',
@@ -69,6 +77,16 @@ const ApiStartersIdRoute = ApiStartersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => ApiStartersRoute,
+} as any)
+const ApiUserDocsIndexRoute = ApiUserDocsIndexRouteImport.update({
+  id: '/api/user-docs/',
+  path: '/api/user-docs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUserDocsIdRoute = ApiUserDocsIdRouteImport.update({
+  id: '/api/user-docs/$id',
+  path: '/api/user-docs/$id',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -80,8 +98,11 @@ export interface FileRoutesByFullPath {
   '/schema.json': typeof SchemaDotjsonRoute
   '/api/check': typeof ApiCheckRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
+  '/d/$id': typeof DIdRoute
   '/template/$id': typeof TemplateIdRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
+  '/api/user-docs/$id': typeof ApiUserDocsIdRoute
+  '/api/user-docs/': typeof ApiUserDocsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -92,8 +113,11 @@ export interface FileRoutesByTo {
   '/schema.json': typeof SchemaDotjsonRoute
   '/api/check': typeof ApiCheckRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
+  '/d/$id': typeof DIdRoute
   '/template/$id': typeof TemplateIdRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
+  '/api/user-docs/$id': typeof ApiUserDocsIdRoute
+  '/api/user-docs': typeof ApiUserDocsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -105,8 +129,11 @@ export interface FileRoutesById {
   '/schema.json': typeof SchemaDotjsonRoute
   '/api/check': typeof ApiCheckRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
+  '/d/$id': typeof DIdRoute
   '/template/$id': typeof TemplateIdRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
+  '/api/user-docs/$id': typeof ApiUserDocsIdRoute
+  '/api/user-docs/': typeof ApiUserDocsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -119,8 +146,11 @@ export interface FileRouteTypes {
     | '/schema.json'
     | '/api/check'
     | '/api/starters'
+    | '/d/$id'
     | '/template/$id'
     | '/api/starters/$id'
+    | '/api/user-docs/$id'
+    | '/api/user-docs/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -131,8 +161,11 @@ export interface FileRouteTypes {
     | '/schema.json'
     | '/api/check'
     | '/api/starters'
+    | '/d/$id'
     | '/template/$id'
     | '/api/starters/$id'
+    | '/api/user-docs/$id'
+    | '/api/user-docs'
   id:
     | '__root__'
     | '/'
@@ -143,8 +176,11 @@ export interface FileRouteTypes {
     | '/schema.json'
     | '/api/check'
     | '/api/starters'
+    | '/d/$id'
     | '/template/$id'
     | '/api/starters/$id'
+    | '/api/user-docs/$id'
+    | '/api/user-docs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -156,7 +192,10 @@ export interface RootRouteChildren {
   SchemaDotjsonRoute: typeof SchemaDotjsonRoute
   ApiCheckRoute: typeof ApiCheckRoute
   ApiStartersRoute: typeof ApiStartersRouteWithChildren
+  DIdRoute: typeof DIdRoute
   TemplateIdRoute: typeof TemplateIdRoute
+  ApiUserDocsIdRoute: typeof ApiUserDocsIdRoute
+  ApiUserDocsIndexRoute: typeof ApiUserDocsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -217,6 +256,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStartersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/d/$id': {
+      id: '/d/$id'
+      path: '/d/$id'
+      fullPath: '/d/$id'
+      preLoaderRoute: typeof DIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/template/$id': {
       id: '/template/$id'
       path: '/template/$id'
@@ -230,6 +276,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/starters/$id'
       preLoaderRoute: typeof ApiStartersIdRouteImport
       parentRoute: typeof ApiStartersRoute
+    }
+    '/api/user-docs/': {
+      id: '/api/user-docs/'
+      path: '/api/user-docs'
+      fullPath: '/api/user-docs/'
+      preLoaderRoute: typeof ApiUserDocsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/user-docs/$id': {
+      id: '/api/user-docs/$id'
+      path: '/api/user-docs/$id'
+      fullPath: '/api/user-docs/$id'
+      preLoaderRoute: typeof ApiUserDocsIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -255,7 +315,10 @@ const rootRouteChildren: RootRouteChildren = {
   SchemaDotjsonRoute: SchemaDotjsonRoute,
   ApiCheckRoute: ApiCheckRoute,
   ApiStartersRoute: ApiStartersRouteWithChildren,
+  DIdRoute: DIdRoute,
   TemplateIdRoute: TemplateIdRoute,
+  ApiUserDocsIdRoute: ApiUserDocsIdRoute,
+  ApiUserDocsIndexRoute: ApiUserDocsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

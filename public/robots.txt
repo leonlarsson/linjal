@@ -1,5 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /kit
+# Documents shared by link are the sharer's, not the site's.
+Disallow: /d/
+Disallow: /api/user-docs
 
 Sitemap: https://linjal.app/sitemap.xml

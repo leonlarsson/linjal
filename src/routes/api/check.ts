@@ -2,6 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { checkDoc } from "#/doc/check";
 import { AGENT_PATHS, jsonAnswer } from "#/lib/agentGuide";
+import { safeJson } from "#/lib/safeJson";
+import { textUpTo } from "#/lib/textUpTo";
+import { rateLimitKeyOf } from "#/server/rateLimitKey";
+
+import { env } from "cloudflare:workers";
 
 /** The largest document checked, in bytes. */
 const MOST_BYTES = 8_000_000;
@@ -27,13 +32,23 @@ export const Route = createFileRoute("/api/check")({
 					},
 				}),
 			POST: async ({ request }) => {
-				const text = await request.text();
-				if (text.length > MOST_BYTES) {
+				// At most so many checks a minute from one sender, where the binding is there.
+				if (env.DOC_CHECKS) {
+					const key = rateLimitKeyOf(request.headers.get("cf-connecting-ip"));
+					if (!(await env.DOC_CHECKS.limit({ key })).success) {
+						return jsonAnswer(
+							{ error: "Too many checks from here just now: try again in a minute." },
+							429,
+						);
+					}
+				}
+				const text = await textUpTo(request, MOST_BYTES);
+				if (text === null) {
 					return jsonAnswer({ error: "The document is too large to check here." }, 413);
 				}
 				let input: unknown;
 				try {
-					input = JSON.parse(text);
+					input = safeJson(JSON.parse(text));
 				} catch {
 					return jsonAnswer({ error: "The body isn't JSON." }, 400);
 				}
