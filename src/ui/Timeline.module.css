@@ -191,8 +191,12 @@
 	background: var(--panel-header);
 }
 
+/*
+ * What's selected in the timeline is keyframes, so a shape selected on the canvas isn't filled
+ * in here like a selection: it's a bar at the row's edge, and the others' names are quieter.
+ */
 .shapeLabel[data-selected] {
-	background: var(--selected);
+	box-shadow: inset 2px 0 0 var(--text-muted);
 }
 
 .shapeName {
@@ -205,6 +209,10 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	cursor: default;
+}
+
+.shapeLabel:not([data-selected]) .shapeName {
+	color: var(--text-muted);
 }
 
 .shapeName:focus-visible {
@@ -250,10 +258,6 @@
 
 .lane[data-shape] {
 	background: var(--surface);
-}
-
-.lane[data-shape][data-selected] {
-	background: color-mix(in srgb, var(--selected) 40%, transparent);
 }
 
 /* A shape with effects moves the whole loop long: a band says so. */
