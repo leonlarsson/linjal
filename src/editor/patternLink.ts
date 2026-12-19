@@ -15,6 +15,8 @@ import type { TPatternSettings } from "./patterns";
 /** The most tiles a grid has along a side. */
 export const MOST_GRID_SIDE = 12;
 
+const SettingsSchema = PatternSchema.omit({ box: true });
+
 /**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
  * from the seed, with a gap between them that shows the background.
@@ -26,6 +28,8 @@ export const GridSchema = z.object({
 	gap: z.number().min(0).max(200).default(16),
 	seed: z.number().int().default(1),
 	backgroundColor: ColorSchema.default("#0b0b10"),
+	/** The tiles given a pattern of their own instead of a random one, by their place in the grid. */
+	ownTiles: z.record(z.string(), SettingsSchema).default({}),
 });
 
 export type TPatternGrid = z.output<typeof GridSchema>;
@@ -43,6 +47,10 @@ export interface IPatternPicture {
 /** The size a pattern's settings are meant for: a tile smaller than this gets them smaller. */
 const FULL_SIDE = 720;
 
+/** A tile's pattern as it would fill a whole picture: its own when it has one, else the grid's throw. */
+export const tileSettingsOf = (grid: TPatternGrid, index: number): TPatternSettings =>
+	grid.ownTiles[index] ?? { ...randomPattern(grid.seed * 1009 + index), margin: 0 };
+
 /** A grid's tiles: where each is on the picture, and the random pattern that fills it, sized down to it. */
 export const gridTilesOf = ({ grid, width, height }: IPatternPicture): TPatternOptions[] => {
 	const { columns, rows } = grid;
@@ -55,11 +63,11 @@ export const gridTilesOf = ({ grid, width, height }: IPatternPicture): TPatternO
 	for (let index = 0; index < columns * rows; index++) {
 		const minX = gap + (index % columns) * (tileWidth + gap);
 		const minY = gap + Math.floor(index / columns) * (tileHeight + gap);
-		const settings = randomPattern(grid.seed * 1009 + index);
+		const settings = tileSettingsOf(grid, index);
 		made.push({
 			...settings,
 			size: Math.max(settings.size * scale, 6),
-			margin: 0,
+			margin: settings.margin * scale,
 			box: { minX, minY, maxX: minX + tileWidth, maxY: minY + tileHeight },
 		});
 	}
@@ -87,8 +95,6 @@ export const docOfPicture = (picture: IPatternPicture) => {
 
 /** The largest side a pattern's picture can have. */
 export const MOST_PICTURE_SIDE = 4096;
-
-const SettingsSchema = PatternSchema.omit({ box: true });
 
 const sideOf = (value: unknown, fallback: number) =>
 	typeof value === "number" && Number.isFinite(value)

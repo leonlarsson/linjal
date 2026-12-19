@@ -118,9 +118,43 @@
 	overflow: hidden;
 }
 
+/* The picture's own box, which what's drawn over it is placed in. */
+.frame {
+	position: relative;
+	flex: none;
+}
+
 .picture {
 	display: block;
+	width: 100%;
+	height: 100%;
 	outline: 1px solid var(--border-strong);
+}
+
+.picture[data-picks] {
+	cursor: pointer;
+}
+
+/* The tile being changed: outlined, and let through to the picture under it. */
+.picked {
+	position: absolute;
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+	pointer-events: none;
+}
+
+/* A tile's own header in the settings: which one, and the ways out. */
+.tile {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.tileName {
+	flex: 1;
+	color: var(--text);
+	font-size: 12px;
+	font-weight: 600;
 }
 
 /* A narrow window: the picture on top, the settings under it. */

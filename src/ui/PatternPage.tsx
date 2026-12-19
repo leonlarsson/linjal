@@ -13,8 +13,9 @@ import {
 	MOST_PICTURE_SIDE,
 	patternFromLink,
 	patternToLink,
+	tileSettingsOf,
 } from "#/editor/patternLink";
-import { lastPatternSettings } from "#/editor/patterns";
+import { lastPatternSettings, type TPatternSettings } from "#/editor/patterns";
 import { openOnArrival } from "#/editor/persistence";
 import { notify } from "#/editor/toasts";
 import { APP_NAME } from "#/lib/app";
@@ -25,6 +26,7 @@ import { exportDoc } from "#/render/exports";
 import {
 	Button,
 	ColorField,
+	Hint,
 	Icon,
 	InlineNumber,
 	ResizeHandle,
@@ -118,7 +120,8 @@ const drawGrid = (
 	});
 	const keyOf = (tile: (typeof tiles)[number]) => {
 		const { x: _x, y: _y, ...size } = place(tile);
-		return JSON.stringify([tile.kind, tile.seed, tile.colors, tile.size, size]);
+		const { box: _box, ...settings } = tile;
+		return JSON.stringify([settings, size]);
 	};
 	shown.width = Math.max(Math.round(picture.width * scale), 1);
 	shown.height = Math.max(Math.round(picture.height * scale), 1);
@@ -160,7 +163,15 @@ const drawGrid = (
 };
 
 /** The picture, as large as the room it's given, redrawn as the pattern changes. */
-const Preview = ({ picture }: { picture: IPatternPicture }) => {
+interface IPreviewProps {
+	picture: IPatternPicture;
+	/** The tile of a grid being worked on, which is outlined. */
+	pickedTile: number | null;
+	/** A click on a grid: the tile under it, or null between tiles. */
+	onPickTile: (index: number | null) => void;
+}
+
+const Preview = ({ picture, pickedTile, onPickTile }: IPreviewProps) => {
 	const stage = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const drawnTiles = useRef(new Map<number, IDrawnTile>());
@@ -195,14 +206,43 @@ const Preview = ({ picture }: { picture: IPatternPicture }) => {
 		shown.height = drawn.height;
 		shown.getContext("2d")?.drawImage(drawn, 0, 0);
 	}, [picture, fit, shownWidth, shownHeight]);
+	const isGrid = picture.grid.enabled;
+	const tiles = isGrid ? gridTilesOf(picture) : [];
+	const picked = pickedTile === null ? undefined : tiles[pickedTile]?.box;
 	return (
 		<div ref={stage} className={styles.stage}>
-			<canvas
-				ref={canvas}
-				className={styles.picture}
-				aria-label="The pattern"
-				style={{ width: shownWidth, height: shownHeight }}
-			/>
+			<div className={styles.frame} style={{ width: shownWidth, height: shownHeight }}>
+				<canvas
+					ref={canvas}
+					className={styles.picture}
+					aria-label={isGrid ? "The patterns: click one to change it" : "The pattern"}
+					data-picks={isGrid || undefined}
+					onClick={(event) => {
+						if (!isGrid) {
+							return;
+						}
+						const bounds = event.currentTarget.getBoundingClientRect();
+						const x = ((event.clientX - bounds.left) / bounds.width) * picture.width;
+						const y = ((event.clientY - bounds.top) / bounds.height) * picture.height;
+						const index = tiles.findIndex(
+							({ box }) => x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY,
+						);
+						onPickTile(index < 0 ? null : index);
+					}}
+				/>
+
+				{picked && (
+					<div
+						className={styles.picked}
+						style={{
+							left: `${(picked.minX / picture.width) * 100}%`,
+							top: `${(picked.minY / picture.height) * 100}%`,
+							width: `${((picked.maxX - picked.minX) / picture.width) * 100}%`,
+							height: `${((picked.maxY - picked.minY) / picture.height) * 100}%`,
+						}}
+					/>
+				)}
+			</div>
 		</div>
 	);
 };
@@ -216,6 +256,7 @@ export const PatternPage = () => {
 	const navigate = useNavigate();
 	const [picture, setPicture] = useState(startingPicture);
 	const [pngScale, setPngScale] = useState("1");
+	const [pickedTile, setPickedTile] = useState<number | null>(null);
 	const [isCustom, setIsCustom] = useState(false);
 	const [sideWidth, setSideWidth] = useState(keptSideWidth);
 	const { settings, grid, width, height } = picture;
@@ -235,7 +276,18 @@ export const PatternPage = () => {
 	}, [picture]);
 	const preset = SIZES.find((size) => size.width === width && size.height === height);
 	const sizeName: TSizeName = isCustom || !preset ? "custom" : preset.value;
-	const palette = useMemo(() => [...new Set(settings.colors)], [settings.colors]);
+	// A tile is worked on only while the grid shows and still has it.
+	const tile =
+		grid.enabled && pickedTile !== null && pickedTile < grid.columns * grid.rows
+			? pickedTile
+			: null;
+	const tileSettings = tile === null ? null : tileSettingsOf(grid, tile);
+	const setTile = (index: number, own: TPatternSettings | null) => {
+		const { [index]: _dropped, ...others } = grid.ownTiles;
+		changeGrid({ ownTiles: own ? { ...others, [index]: own } : others });
+	};
+	const colorsShown = tileSettings?.colors ?? settings.colors;
+	const palette = useMemo(() => [...new Set(colorsShown)], [colorsShown]);
 	const save = async (format: "png" | "svg") => {
 		const doc = docOfPicture(picture);
 		const blob = await exportDoc(doc, { format, scale: Number(pngScale), time: 0 });
@@ -329,7 +381,32 @@ export const PatternPage = () => {
 
 						<div className={styles.rule} />
 
-						{grid.enabled ? (
+						{tile !== null && tileSettings ? (
+							<>
+								<div className={styles.tile}>
+									<span className={styles.tileName}>Tile {tile + 1}</span>
+
+									<Button
+										size="sm"
+										icon="undo"
+										disabled={!grid.ownTiles[tile]}
+										onClick={() => setTile(tile, null)}
+									>
+										Back to random
+									</Button>
+
+									<Button size="sm" onClick={() => setPickedTile(null)}>
+										Done
+									</Button>
+								</div>
+
+								<PatternSettings
+									settings={tileSettings}
+									swatches={palette}
+									onChange={(next) => setTile(tile, next)}
+								/>
+							</>
+						) : grid.enabled ? (
 							<>
 								<Button
 									size="sm"
@@ -339,6 +416,8 @@ export const PatternPage = () => {
 								>
 									Shuffle all
 								</Button>
+
+								<Hint>Click a pattern in the picture to change that one.</Hint>
 
 								<SliderField
 									label="Columns"
@@ -417,7 +496,7 @@ export const PatternPage = () => {
 						</Button>
 					</div>
 
-					<Preview picture={picture} />
+					<Preview picture={picture} pickedTile={tile} onPickTile={setPickedTile} />
 				</main>
 			</div>
 

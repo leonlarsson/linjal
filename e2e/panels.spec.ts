@@ -1128,6 +1128,18 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await page.getByText("Grid of random", { exact: true }).click();
 	await page.getByRole("button", { name: "Shuffle all" }).click();
 	await expect(page.getByRole("button", { name: "Randomize" })).toHaveCount(0);
+	// A click on a tile opens that one's settings, and what's chosen there is that tile's alone.
+	const picture = await page.locator("canvas[data-picks]").boundingBox();
+	if (!picture) {
+		throw new Error("no picture");
+	}
+	await page.mouse.click(picture.x + picture.width * 0.4, picture.y + picture.height * 0.5);
+	await expect(page.getByText("Tile 6", { exact: true })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Back to random" })).toBeDisabled();
+	await page.getByRole("button", { name: "Rings" }).click();
+	await expect(page.getByRole("button", { name: "Back to random" })).toBeEnabled();
+	await page.getByRole("button", { name: "Done" }).click();
+	await expect(page.getByRole("button", { name: "Shuffle all" })).toBeVisible();
 	// The grid is in the link, and goes into the editor as a group to a tile.
 	const link = page.url();
 	await page.goto("about:blank");
@@ -1135,4 +1147,5 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await expect(page.getByRole("button", { name: "Shuffle all" })).toBeVisible();
 	await page.getByRole("button", { name: "Open in editor" }).click();
 	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 12);
+	expect(await read(page, (s) => s.doc.groups[5].pattern?.kind)).toBe("rings");
 });
