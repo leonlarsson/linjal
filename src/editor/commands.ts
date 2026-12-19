@@ -61,6 +61,7 @@ import {
 	selectedShapes,
 	shapeById,
 } from "./store";
+import { isTimelineInHand, listedKeyIds } from "./timelineInHand";
 import { notify } from "./toasts";
 import { pointsOfSelection } from "./tools/edit";
 import { editShape, pickReach } from "./tools/shared";
@@ -76,6 +77,11 @@ const unlocked = (shapes: TShape[]) => shapes.filter((shape) => !shape.isLocked)
 
 export const selectAll = () => {
 	const state = editor();
+	// After a press in the timeline, everything is every keyframe it lists.
+	if (isTimelineInHand()) {
+		state.setSelectedKeyIds(listedKeyIds());
+		return;
+	}
 	const editing = editedShape(state);
 	if (editing) {
 		state.select({
@@ -122,6 +128,10 @@ export const deselect = () => {
 
 export const deselectAll = () => {
 	const state = editor();
+	if (isTimelineInHand() && state.selectedKeyIds.length > 0) {
+		state.setSelectedKeyIds([]);
+		return;
+	}
 	if (state.selection.editingId) {
 		state.select({ pointIds: [], edgeIds: [], surfaceKeys: [] });
 	} else {

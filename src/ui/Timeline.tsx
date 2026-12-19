@@ -26,6 +26,7 @@ import {
 	togglePlaying,
 } from "#/editor/commands";
 import { NO_SELECTION, useEditor } from "#/editor/store";
+import { setListedKeyIds, setTimelineInHand } from "#/editor/timelineInHand";
 import { clamp } from "#/lib/math";
 
 import {
@@ -615,6 +616,25 @@ export const Timeline = () => {
 						tracks.some((track) => track.shapeId === shape.id && track.keys.length > 0)),
 			).length
 		: 0;
+	// Select all, after a press in here, takes the keyframes listed (see `timelineInHand.ts`).
+	const section = useRef<HTMLElement>(null);
+	useEffect(() => {
+		setListedKeyIds(() =>
+			shown.flatMap((entry) =>
+				entry.rows.flatMap((row) => row.marks.flatMap((mark) => mark.keyIds)),
+			),
+		);
+	});
+	useEffect(() => {
+		const onPress = (event: PointerEvent) => {
+			setTimelineInHand(section.current?.contains(event.target as Node) === true);
+		};
+		window.addEventListener("pointerdown", onPress, true);
+		return () => {
+			window.removeEventListener("pointerdown", onPress, true);
+			setTimelineInHand(false);
+		};
+	}, []);
 	const toggleFold = (shapeId: string, isAll: boolean) => {
 		const isFoldedNow = foldedIds.includes(shapeId);
 		if (isAll) {
@@ -704,6 +724,7 @@ export const Timeline = () => {
 
 	return (
 		<section
+			ref={section}
 			className={styles.timeline}
 			aria-label="Timeline"
 			data-folded={isFolded || undefined}

@@ -1876,3 +1876,39 @@ test("scrubbing keeps the keyframes picked, and new keyframes take the easing ch
 	await page.mouse.click(lane.x + lane.width * 0.9, lane.y + lane.height / 2);
 	expect(await read(page, (s) => s.selectedKeyIds.length)).toBe(0);
 });
+
+test("Select all takes the keyframes after a press in the timeline, and the shapes after one on the canvas", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await click(page, [256, 300]);
+	await page.keyboard.press("k");
+	await act(page, (s) => s.setTime(1));
+	await page.getByRole("button", { name: "Add keyframe" }).click();
+	const all = await read(page, (s) =>
+		s.doc.animation.tracks
+			.filter((track) => track.shapeId === s.selection.shapeIds[0])
+			.reduce((count, track) => count + track.keys.length, 0),
+	);
+	const timeline = page.getByLabel("Timeline", { exact: true });
+	const ruler = await timeline.locator('[class*="ruler"]').first().boundingBox();
+	if (!ruler) {
+		throw new Error("no ruler");
+	}
+	await page.mouse.click(ruler.x + ruler.width * 0.5, ruler.y + ruler.height / 2);
+	await page.keyboard.press("Control+a");
+	expect(await read(page, (s) => s.selectedKeyIds.length)).toBe(all);
+	// The shapes stay as they were: one selected.
+	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(1);
+	await page.keyboard.press("Control+Shift+a");
+	expect(await read(page, (s) => s.selectedKeyIds.length)).toBe(0);
+	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(1);
+	// A press on the canvas, and Select all is the shapes again.
+	await page.waitForTimeout(600);
+	await click(page, [256, 300]);
+	await page.keyboard.press("Control+a");
+	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(
+		await read(page, (s) => s.doc.shapes.length),
+	);
+	expect(await read(page, (s) => s.selectedKeyIds.length)).toBe(0);
+});
