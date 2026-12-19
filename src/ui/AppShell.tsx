@@ -28,7 +28,13 @@ import {
 import type { IFileHandle } from "#/editor/fileHandles";
 import { importFiles, importFromPaste } from "#/editor/importing";
 import { openPatternDialog, outlineForPattern } from "#/editor/patterns";
-import { openStored, saveDocAs, saveDocToFile, startAutosave } from "#/editor/persistence";
+import {
+	openPatternPage,
+	openStored,
+	saveDocAs,
+	saveDocToFile,
+	startAutosave,
+} from "#/editor/persistence";
 import { NO_SELECTION, PANEL_SIZES, useEditor } from "#/editor/store";
 import { restoreFonts } from "#/editor/text";
 import { setOverlay } from "#/editor/toolOverlay";
@@ -42,6 +48,7 @@ import { Commands } from "./Commands";
 import { EaseDialog } from "./EaseDialog";
 import { ExportDialog } from "./ExportDialog";
 import { GuideDialog } from "./GuideDialog";
+import { HomeScreen } from "./HomeScreen";
 import { Inspector } from "./Inspector";
 import { KeysDialog } from "./KeysDialog";
 import {
@@ -490,6 +497,57 @@ const PanelSheet = () => {
 	);
 };
 
+/** The editor's shortcuts and playback, there only while a document shows. */
+const EditorKeys = () => {
+	useShortcuts();
+	usePlayback();
+	return null;
+};
+
+/** The start page under a bar of its own: no document is open, so no menus and no tools. */
+const HomeShell = () => {
+	const setDialog = useEditor((s) => s.setDialog);
+	return (
+		<TooltipProvider>
+			<div className={styles.homeShell}>
+				<header className={styles.top}>
+					<div className={styles.lead}>
+						<div className={styles.brand}>
+							<Mark />
+
+							<span className={styles.wordmark}>{APP_NAME}</span>
+						</div>
+					</div>
+
+					<div className={styles.trail}>
+						<Button variant="ghost" onClick={() => void openPatternPage()}>
+							Patterns page
+						</Button>
+
+						<Button variant="ghost" onClick={() => setDialog("guide")}>
+							Guide
+						</Button>
+
+						<Button variant="ghost" onClick={() => setDialog("preferences")}>
+							Preferences
+						</Button>
+					</div>
+				</header>
+
+				<HomeScreen />
+			</div>
+
+			<PreferencesDialog />
+
+			<GuideDialog />
+
+			<Question />
+
+			<Toaster />
+		</TooltipProvider>
+	);
+};
+
 /** The whole editor: bars, tools, the canvas, the panels and the timeline. */
 export const AppShell = () => {
 	const preferences = useEditor((s) => s.preferences);
@@ -501,8 +559,7 @@ export const AppShell = () => {
 	// store begins with a starter in it, and showing that for a moment before the document
 	// that was open last would be showing the wrong thing.
 	const [isReady, setReady] = useState(false);
-	useShortcuts();
-	usePlayback();
+	const isHome = useEditor((s) => s.isHome);
 
 	useEffect(() => {
 		// Fonts brought in on earlier visits are choices again.
@@ -514,8 +571,10 @@ export const AppShell = () => {
 			if (isGone) {
 				return;
 			}
-			if (asksWhatToMake || useEditor.getState().preferences.opensNewOnStart) {
-				// Nothing was open last: ask what to make, over the starter that's open.
+			if (asksWhatToMake) {
+				// Nothing was open last: the start page, with no document behind it.
+				useEditor.getState().setHome(true);
+			} else if (useEditor.getState().preferences.opensNewOnStart) {
 				useEditor.getState().setDialog("new");
 			}
 			stop = startAutosave();
@@ -530,6 +589,7 @@ export const AppShell = () => {
 				(target.isContentEditable || target.matches("input, textarea, select"));
 			if (
 				!isTyping &&
+				!useEditor.getState().isHome &&
 				useEditor.getState().dialog === null &&
 				importFromPaste(event.clipboardData)
 			) {
@@ -552,8 +612,13 @@ export const AppShell = () => {
 		// The app's own background, for the few milliseconds the read takes.
 		return <div className={styles.shell} aria-busy="true" />;
 	}
+	if (isHome) {
+		return <HomeShell />;
+	}
 	return (
 		<TooltipProvider>
+			<EditorKeys />
+
 			<div
 				className={styles.shell}
 				style={

@@ -16,6 +16,21 @@
 	display: contents;
 }
 
+/* On the start page the two columns are stacks of their own, so a tall block in one leaves no
+   gap in the other. */
+.screen[data-page] {
+	grid-template-rows: none;
+	align-items: start;
+}
+
+.screen[data-page] .side,
+.screen[data-page] .main {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	min-width: 0;
+}
+
 .blank {
 	grid-area: 1 / 1;
 }
@@ -128,7 +143,8 @@
 
 .cards {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+	/* Wider where there's room for it: the start page says how wide. */
+	grid-template-columns: repeat(auto-fill, minmax(var(--card-min-width, 100px), 1fr));
 	gap: 12px;
 }
 
@@ -187,6 +203,11 @@
 	overflow-y: auto;
 	border-top: 1px solid var(--border);
 	list-style: none;
+}
+
+/* The start page scrolls as a whole. */
+.screen[data-page] .rows {
+	max-height: none;
 }
 
 .row {

@@ -228,6 +228,12 @@ export interface IEditorState {
 	toolOptions: IToolOptions;
 	preferences: IPreferences;
 	dialog: TDialog;
+	/**
+	 * Nothing is open: the start page shows in the editor's place. A document is still in the
+	 * store (an untouched one nothing shows), so nothing has to cope with there being none.
+	 */
+	isHome: boolean;
+	setHome: (isHome: boolean) => void;
 	/** One line about what the tool in hand is doing, for the status bar. */
 	status: string | null;
 	/** The document as a file last had it (saved to one, opened from one, or started fresh). */
@@ -370,6 +376,8 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 		},
 		preferences: DEFAULT_PREFERENCES,
 		dialog: null,
+		isHome: false,
+		setHome: (isHome) => set({ isHome }),
 		status: null,
 		preview: null,
 		patternGroupId: null,
@@ -477,6 +485,7 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 				isPlaying: false,
 				soloIds: null,
 				fileName: null,
+				isHome: false,
 			});
 			following.opened(doc);
 		},

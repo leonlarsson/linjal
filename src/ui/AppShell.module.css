@@ -9,6 +9,17 @@
 	background: var(--bg);
 }
 
+/* The start page's shell: the bar, and the page under it. */
+.homeShell {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: 36px minmax(0, 1fr);
+	width: 100vw;
+	height: 100dvh;
+	overflow: hidden;
+	background: var(--bg);
+}
+
 /* ------------------------------------------------------------ the top bar */
 
 .top {

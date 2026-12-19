@@ -4,7 +4,7 @@ import { STARTERS } from "#/doc/starters";
 import { applySymmetries, repeatSelectedKeys, reverseSelectedKeys, selectSame } from "./commands";
 import { pickFilesToImport } from "./importing";
 import { selectLinked, unlinkSelection } from "./links";
-import { openPatternPage, startDoc } from "./persistence";
+import { goHome, openPatternPage, startDoc } from "./persistence";
 import { expandStamps, stampAlongLine } from "./stamps";
 import { editor, type IPreferences, NO_SELECTION } from "./store";
 import { convertTextToShapes, putTextOnPath, releaseTextFromPath } from "./text";
@@ -41,6 +41,7 @@ const withoutKeys = (): ICommand[] => [
 	{ name: "Repeat…", group: "Arrange", run: () => editor().setDialog("repeat") },
 	{ name: "Scatter dots…", group: "Arrange", run: () => editor().setDialog("scatter") },
 	{ name: "Patterns page", group: "File", run: () => void openPatternPage() },
+	{ name: "Close", group: "File", run: () => void goHome() },
 	{ name: "Reverse keyframes", group: "Animation", run: reverseSelectedKeys },
 	{ name: "Repeat keyframes to loop end", group: "Animation", run: repeatSelectedKeys },
 	{ name: "Select same fill", group: "Select", run: () => selectSame("fill") },

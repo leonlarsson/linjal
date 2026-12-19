@@ -352,7 +352,7 @@ const DrawChapter = () => (
 			</p>
 
 			<p>
-				<b>Object → Generate pattern</b> (Shift+G, the wand in the tool rail, or the first screen)
+				<b>Object → Generate pattern</b> (Shift+G, the wand in the tool rail, or the start page)
 				makes a background from settings: pick a kind by its picture (meshes of triangles, shards,
 				splinters, squares, hexagons, stripes or rays, layers of waves, peaks, steps or rings,
 				bubbles, dots, blobs or a color wash). It shows on the canvas as the settings change, and{" "}

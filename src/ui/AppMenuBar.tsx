@@ -66,7 +66,13 @@ import {
 import { pickFilesToImport } from "#/editor/importing";
 import { duplicateLinked, selectLinked, unlinkSelection } from "#/editor/links";
 import { openPatternDialog } from "#/editor/patterns";
-import { openDocFromFile, openPatternPage, saveDocAs, saveDocToFile } from "#/editor/persistence";
+import {
+	goHome,
+	openDocFromFile,
+	openPatternPage,
+	saveDocAs,
+	saveDocToFile,
+} from "#/editor/persistence";
 import { canExpandStamps, expandStamps, stampAlongLine, stampPairOf } from "#/editor/stamps";
 import { enteredGroupOf, selectedShapes, useEditor } from "#/editor/store";
 import {
@@ -96,6 +102,8 @@ const FileMenu = () => {
 			<MenuItem label="Paste SVG code…" onClick={() => setDialog("pasteSvg")} />
 
 			<MenuItem label="Patterns page" onClick={() => void openPatternPage()} />
+
+			<MenuItem label="Close" onClick={() => void goHome()} />
 
 			<MenuSeparator />
 

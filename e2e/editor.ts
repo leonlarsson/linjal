@@ -36,6 +36,16 @@ export { expect };
 /** Open the editor and wait until the canvas is there, sized, and the store with it. */
 export const openEditor = async (page: Page, path = "/", keepsFirstScreen = false) => {
 	await page.goto(path);
+	// A browser that has never been here gets the start page, with no document open. Most
+	// tests want the editor: the store begins with the first starter in it, which shows once
+	// the start page is put away.
+	await page.locator("canvas, [data-home]").first().waitFor();
+	if (await page.evaluate(() => globalThis.__editorStore.getState().isHome)) {
+		if (keepsFirstScreen) {
+			return;
+		}
+		await page.evaluate(() => globalThis.__editorStore.getState().setHome(false));
+	}
 	await page.locator("canvas").first().waitFor();
 	await page.waitForFunction(
 		() => (globalThis.__editorStore?.getState().viewportSize.width ?? 0) > 0,
@@ -56,20 +66,6 @@ export const openEditor = async (page: Page, path = "/", keepsFirstScreen = fals
 		undefined,
 		{ polling: 50 },
 	);
-	// A browser that has never been here is asked what to make: most tests want the editor.
-	if (!keepsFirstScreen) {
-		const isAsking = await page.evaluate(() => {
-			const state = globalThis.__editorStore.getState();
-			const isOpen = state.dialog !== null;
-			state.setDialog(null);
-			return isOpen;
-		});
-		if (isAsking) {
-			// It fades out, and holds the page until it has.
-			await page.getByRole("dialog").waitFor({ state: "detached" });
-			await page.waitForTimeout(100);
-		}
-	}
 };
 
 /** Read something from the editor's state. */

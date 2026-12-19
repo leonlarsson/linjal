@@ -1,3 +1,5 @@
+import type { Locator } from "@playwright/test";
+
 import { act, expect, onCanvas, openEditor, openTab, read, searchSettings, test } from "./editor";
 
 test("nothing in the side panel runs past its edge, at any width", async ({ page }) => {
@@ -162,16 +164,15 @@ test("the command palette runs commands and finds layers", async ({ page }) => {
 	await expect(inspector.getByText("Trim", { exact: true }).first()).toBeVisible();
 });
 
-test("a first visit is asked what to make, and the save status follows the work", async ({
+test("a first visit gets the start page, and the save status follows the work", async ({
 	page,
 }) => {
 	await openEditor(page, "/", true);
-	const screen = page.getByRole("dialog");
+	// The start page, with no document behind it: no canvas, no menus.
+	const screen = page.locator("[data-home]");
 	await expect(screen).toContainText("Templates");
-	// Behind the open screen, so not reachable by role.
-	await expect(page.locator("button", { hasText: /^Saved$/ })).toBeVisible();
+	await expect(page.getByRole("menubar")).toHaveCount(0);
 
-	// A starter that needs no saving is replaced without a question.
 	await screen.getByRole("button", { name: /Wide/ }).click();
 	await screen.getByRole("button", { name: "Create" }).click();
 	await expect(screen).toBeHidden();
@@ -191,6 +192,14 @@ test("a first visit is asked what to make, and the save status follows the work"
 	await openEditor(page, "/", true);
 	expect(await read(page, (s) => s.doc.name)).toBe("Mine");
 	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(page.locator("[data-home]")).toHaveCount(0);
+
+	// Closed, it's still kept, and the start page lists it.
+	await page.getByRole("menuitem", { name: "File" }).click();
+	await page.getByRole("menuitem", { name: "Close" }).click();
+	await expect(page.locator("[data-home]")).toContainText("Mine");
+	await page.locator("[data-home]").getByRole("button", { name: /^Mine/ }).click();
+	await expect.poll(() => read(page, (s) => [s.isHome, s.doc.name])).toEqual([false, "Mine"]);
 });
 
 test("Generate pattern shows what it would make on the artwork, adds it as a group, and makes it again", async ({
@@ -303,13 +312,19 @@ test("the New screen draws every template's thumbnail, and keeps them for the ne
 	page,
 }) => {
 	await openEditor(page, "/", true);
-	const thumbnails = page.getByRole("dialog").locator("canvas");
-	await expect(thumbnails).toHaveCount(9);
 	// Each is drawn in turn after the screen shows: a canvas not drawn yet keeps its default size.
-	const drawn = () =>
-		thumbnails.evaluateAll(
-			(canvases) => canvases.filter((canvas) => (canvas as HTMLCanvasElement).width !== 300).length,
+	const drawnIn = (canvases: Locator) => () =>
+		canvases.evaluateAll(
+			(all) => all.filter((canvas) => (canvas as HTMLCanvasElement).width !== 300).length,
 		);
+	// On the start page first, then in File → New over a document.
+	const onHome = page.locator("[data-home] canvas");
+	await expect(onHome).toHaveCount(9);
+	await expect.poll(drawnIn(onHome), { timeout: 10_000 }).toBe(9);
+	await act(page, (s) => s.setHome(false));
+	await act(page, (s) => s.setDialog("new"));
+	const thumbnails = page.getByRole("dialog").locator("canvas");
+	const drawn = drawnIn(thumbnails);
 	await expect.poll(drawn, { timeout: 10_000 }).toBe(9);
 	await act(page, (s) => s.setDialog(null));
 	await expect(page.getByRole("dialog")).toBeHidden();
@@ -321,12 +336,13 @@ test("the New screen draws every template's thumbnail, and keeps them for the ne
 
 test("several documents are kept: starting another loses nothing", async ({ page }) => {
 	await openEditor(page, "/", true);
+	const home = page.locator("[data-home]");
 	const screen = page.getByRole("dialog");
-	// A starter that was only looked at leaves nothing behind.
-	await expect(screen).toContainText("No recent documents");
-	await screen.getByRole("button", { name: /Square/ }).click();
-	await screen.getByRole("button", { name: "Create" }).click();
-	await expect(screen).toBeHidden();
+	// Nothing is kept on a first visit.
+	await expect(home).toContainText("No recent documents");
+	await home.getByRole("button", { name: /Square/ }).click();
+	await home.getByRole("button", { name: "Create" }).click();
+	await expect(home).toBeHidden();
 
 	// Named from the top bar, and changed: it's kept.
 	await page.getByRole("button", { name: "Untitled" }).click();
@@ -1041,8 +1057,7 @@ test("a pattern's colors come as sets to pick, it keeps a margin, resets, and is
 	expect((await pattern())?.colors[1]).toBe("#0b4f8a");
 	expect((await pattern())?.margin).toBe(20);
 	// The next visit starts from what was used last.
-	await page.reload();
-	await page.locator("canvas").first().waitFor();
+	await openEditor(page);
 	await page.keyboard.press("Shift+G");
 	await expect(dialog.getByRole("button", { name: "Deep sea" })).toHaveAttribute(
 		"aria-pressed",

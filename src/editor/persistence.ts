@@ -1,7 +1,7 @@
 import { newId } from "#/doc/ids";
+import { newDoc } from "#/doc/makers";
 import { repairDoc } from "#/doc/repair";
 import type { TDoc } from "#/doc/schema";
-import { STARTERS } from "#/doc/starters";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 
@@ -130,6 +130,20 @@ export const startDoc = async (doc: TDoc, { isFresh = false, then }: IStartOptio
 	return opened.id;
 };
 
+/**
+ * Closes what's open, which stays in its slot, and shows the start page. An untouched blank
+ * document takes its place in the store, kept nowhere, and the next visit starts here too.
+ */
+export const goHome = async () => {
+	await saveNow();
+	const blank = newDoc({ name: "Untitled" });
+	fresh.doc = blank;
+	editor().openDoc(blank);
+	editor().setSaved({ docOnFile: blank });
+	write(OPEN_KEY, null);
+	editor().setHome(true);
+};
+
 /** What the list of documents shows for each. */
 export interface IKeptDoc {
 	doc: TDoc;
@@ -177,7 +191,7 @@ export const duplicateKeptDoc = async (doc: TDoc) => {
 
 /**
  * Deletes a document from this browser, after asking: there's no way back. When it's the one
- * that's open, a starter takes its place.
+ * that's open, the start page shows: never another document in its place.
  */
 export const deleteKeptDoc = (doc: TDoc, then: () => void) => {
 	ask({
@@ -189,7 +203,7 @@ export const deleteKeptDoc = (doc: TDoc, then: () => void) => {
 			const wasOpen = editor().doc.id === doc.id;
 			if (wasOpen) {
 				// Before it's gone from storage, so the autosave can't put it back.
-				await startDoc(STARTERS[0].create(), { isFresh: true });
+				await goHome();
 			}
 			await deleteStored(doc.id).catch(() => {
 				notify(`Couldn't delete ${doc.name}`, "Nothing was changed.", "error");
@@ -251,11 +265,7 @@ const moveOldDoc = async () => {
 		doc = null;
 	}
 	if (!doc) {
-		notify(
-			"Couldn't open your last document",
-			"A backup is saved in this browser. A template is open instead.",
-			"error",
-		);
+		notify("Couldn't open your last document", "A backup is saved in this browser.", "error");
 		write(`${PREFIX}:backup:${Date.now()}`, old);
 		write(OLD_DOC_KEY, null);
 		return;
@@ -270,8 +280,8 @@ const moveOldDoc = async () => {
 };
 
 /**
- * Opens what this browser was last working on. Returns whether to ask what to make: nothing
- * was open last, and no link asked for a document.
+ * Opens what this browser was last working on. Returns whether nothing was open last and no
+ * link asked for a document: the start page shows then.
  */
 export const openStored = () => {
 	// Once, however often the editor mounts: a second read would open the last document over
@@ -306,11 +316,7 @@ const readStoredOnce = async () => {
 	if (!doc) {
 		if (stored) {
 			// Never thrown away: it stays in its slot, and the user is told.
-			notify(
-				"Couldn't open your last document",
-				"It's still saved in this browser. A template is open instead.",
-				"error",
-			);
+			notify("Couldn't open your last document", "It's still saved in this browser.", "error");
 		}
 		return true;
 	}

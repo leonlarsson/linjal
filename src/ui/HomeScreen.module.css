@@ -1,0 +1,44 @@
+/* The start page, in the editor's place while nothing is open. */
+
+.home {
+	min-height: 0;
+	overflow-y: auto;
+	background: var(--bg);
+}
+
+.column {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 1040px;
+	--card-min-width: 150px;
+	margin: 0 auto;
+	padding: 40px 24px 48px;
+}
+
+.intro {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.title {
+	margin: 0;
+	color: var(--text);
+	font-size: 22px;
+	font-weight: 600;
+}
+
+.tagline {
+	margin: 0;
+	color: var(--text-muted);
+	font-size: 13px;
+}
+
+/* Under the size fields, where the dialog has its footer. */
+.create {
+	display: flex;
+	margin-top: 4px;
+}
