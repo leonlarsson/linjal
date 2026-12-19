@@ -322,7 +322,13 @@
 	flex: none;
 	display: grid;
 	place-items: center;
-	width: 12px;
+	width: 16px;
+	/* The gap on each side is taken back, so the chain costs the boxes no more than its width. */
+	margin-inline: -2px;
+}
+
+.vectorLink > button {
+	width: 16px;
 }
 
 .axis {
