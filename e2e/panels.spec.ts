@@ -1148,4 +1148,16 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await page.getByRole("button", { name: "Open in editor" }).click();
 	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 12);
 	expect(await read(page, (s) => s.doc.groups[5].pattern?.kind)).toBe("rings");
+	// A tile can be taken alone: it becomes the one pattern, across the whole picture.
+	await page.goto(link);
+	await expect(page.getByRole("button", { name: "Shuffle all" })).toBeVisible();
+	await page
+		.locator("canvas[data-picks]")
+		.click({ position: { x: picture.width * 0.4, y: picture.height * 0.5 } });
+	await page.getByRole("button", { name: "Use alone" }).click();
+	await expect(page.getByRole("button", { name: "Rings" })).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("button", { name: "Shuffle all" })).toHaveCount(0);
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 1);
+	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBe("rings");
 });

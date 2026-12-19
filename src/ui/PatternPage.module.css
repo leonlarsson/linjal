@@ -150,6 +150,12 @@
 	gap: 6px;
 }
 
+.tileActions {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 6px;
+}
+
 .tileName {
 	flex: 1;
 	color: var(--text);

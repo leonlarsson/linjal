@@ -33,6 +33,7 @@ import {
 	SegmentedField,
 	SliderField,
 	Toaster,
+	Tooltip,
 	TooltipProvider,
 } from "./kit";
 import { PatternSettings } from "./PatternSettings";
@@ -386,17 +387,38 @@ export const PatternPage = () => {
 								<div className={styles.tile}>
 									<span className={styles.tileName}>Tile {tile + 1}</span>
 
+									<Button size="sm" onClick={() => setPickedTile(null)}>
+										Done
+									</Button>
+								</div>
+
+								<div className={styles.tileActions}>
+									<Tooltip label="Makes this the one pattern, filling the whole picture. The grid is kept: Shows brings it back.">
+										<Button
+											size="sm"
+											icon="maximize"
+											block
+											onClick={() => {
+												setPickedTile(null);
+												setPicture({
+													...picture,
+													settings: tileSettings,
+													grid: { ...grid, enabled: false },
+												});
+											}}
+										>
+											Use alone
+										</Button>
+									</Tooltip>
+
 									<Button
 										size="sm"
 										icon="undo"
+										block
 										disabled={!grid.ownTiles[tile]}
 										onClick={() => setTile(tile, null)}
 									>
 										Back to random
-									</Button>
-
-									<Button size="sm" onClick={() => setPickedTile(null)}>
-										Done
 									</Button>
 								</div>
 
