@@ -16,8 +16,8 @@ interface IInlineNumberProps {
 	step?: number;
 	suffix?: string;
 	disabled?: boolean;
-	/** The box's width, in px. */
-	width?: number;
+	/** The box's width, in px, or "fill" to take the room it's given. */
+	width?: number | "fill";
 }
 
 /** A number in a bar: one compact box with its name inside, where a full field row doesn't fit. */
@@ -35,7 +35,7 @@ export const InlineNumber = ({
 	return (
 		<BaseNumberField.Root
 			className={styles.inline}
-			style={{ "--inline-width": `${width}px` } as CSSProperties}
+			style={{ "--inline-width": width === "fill" ? "100%" : `${width}px` } as CSSProperties}
 			value={value}
 			min={min}
 			max={max}

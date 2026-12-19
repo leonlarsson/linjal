@@ -68,9 +68,9 @@
 }
 
 .size {
-	display: flex;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
 	gap: 6px;
-	justify-content: flex-end;
 }
 
 .rule {

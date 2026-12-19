@@ -28,6 +28,7 @@ import { exportDoc } from "#/render/exports";
 import {
 	Button,
 	ColorField,
+	Field,
 	Hint,
 	Icon,
 	InlineNumber,
@@ -384,33 +385,35 @@ export const PatternPage = () => {
 							}}
 						/>
 
-						<div className={styles.size}>
-							<InlineNumber
-								label="W"
-								value={width}
-								min={16}
-								max={MOST_PICTURE_SIDE}
-								width={104}
-								suffix="px"
-								onChange={(next) => {
-									setIsCustom(true);
-									setPicture({ ...picture, width: Math.round(next) });
-								}}
-							/>
+						<Field label="Size" hint="The picture's width and height, in pixels.">
+							<div className={styles.size}>
+								<InlineNumber
+									label="W"
+									value={width}
+									min={16}
+									max={MOST_PICTURE_SIDE}
+									width="fill"
+									suffix="px"
+									onChange={(next) => {
+										setIsCustom(true);
+										setPicture({ ...picture, width: Math.round(next) });
+									}}
+								/>
 
-							<InlineNumber
-								label="H"
-								value={height}
-								min={16}
-								max={MOST_PICTURE_SIDE}
-								width={104}
-								suffix="px"
-								onChange={(next) => {
-									setIsCustom(true);
-									setPicture({ ...picture, height: Math.round(next) });
-								}}
-							/>
-						</div>
+								<InlineNumber
+									label="H"
+									value={height}
+									min={16}
+									max={MOST_PICTURE_SIDE}
+									width="fill"
+									suffix="px"
+									onChange={(next) => {
+										setIsCustom(true);
+										setPicture({ ...picture, height: Math.round(next) });
+									}}
+								/>
+							</div>
+						</Field>
 
 						<SegmentedField
 							label="Shows"
