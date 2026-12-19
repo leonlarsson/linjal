@@ -200,6 +200,15 @@ export const deleteKeptDoc = (doc: TDoc, then: () => void) => {
 	});
 };
 
+/**
+ * Leaves the editor for the pattern page, once what's open is kept: the page is another
+ * route, and coming back finds the document as it was left.
+ */
+export const openPatternPage = async () => {
+	await saveNow();
+	window.location.assign("/patterns");
+};
+
 /** A document a link asked for, waiting for the editor to start. */
 const arrival: { doc: TDoc | null } = { doc: null };
 

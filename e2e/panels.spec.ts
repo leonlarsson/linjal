@@ -1078,3 +1078,61 @@ test("Surprise me on the first screen starts an artboard with a random pattern o
 	await page.keyboard.press("Shift+G");
 	await expect(page.getByRole("dialog", { name: "Generate pattern" })).toBeVisible();
 });
+
+test("the patterns page makes a pattern, keeps it in its link, saves it and opens it in the editor", async ({
+	page,
+}) => {
+	await page.goto("/patterns");
+	await expect(page.getByRole("heading", { name: "Patterns" })).toBeVisible();
+	await page.getByRole("button", { name: "Hexagons" }).click();
+	await page.getByRole("button", { name: "Deep sea" }).click();
+	await page.getByText("Square", { exact: true }).click();
+	// The address is the pattern: opened again, it's the same one.
+	await expect.poll(() => page.url()).toContain("#");
+	const link = page.url();
+	await page.goto("about:blank");
+	await page.goto(link);
+	await expect(page.getByRole("button", { name: "Hexagons" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await expect(page.getByRole("button", { name: "Deep sea" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	// It saves as a picture of the size chosen.
+	const download = page.waitForEvent("download");
+	await page.getByRole("button", { name: "SVG" }).click();
+	expect((await download).suggestedFilename()).toBe("Hexagons.svg");
+	// And goes into the editor as a document with the pattern as a group that can still be changed.
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await page.locator("canvas").first().waitFor();
+	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 1);
+	expect(await read(page, (s) => [s.doc.width, s.doc.height])).toEqual([1080, 1080]);
+	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBe("hexagons");
+});
+
+test("the patterns page fills a picture with a grid of random patterns, in a column that keeps its width", async ({
+	page,
+}) => {
+	await page.goto("/patterns");
+	// A kind with more settings brings a scrollbar: the fields don't move for it, and no label is cut.
+	const custom = page.getByText("Custom", { exact: true });
+	const widths = new Set<number>();
+	for (let turn = 0; turn < 8; turn++) {
+		await page.getByRole("button", { name: "Randomize" }).click();
+		widths.add(await custom.evaluate((label) => Math.round(label.getBoundingClientRect().width)));
+		expect(await custom.evaluate((label) => label.scrollWidth <= label.clientWidth)).toBe(true);
+	}
+	expect(widths.size).toBe(1);
+	await page.getByText("Grid of random", { exact: true }).click();
+	await page.getByRole("button", { name: "Shuffle all" }).click();
+	await expect(page.getByRole("button", { name: "Randomize" })).toHaveCount(0);
+	// The grid is in the link, and goes into the editor as a group to a tile.
+	const link = page.url();
+	await page.goto("about:blank");
+	await page.goto(link);
+	await expect(page.getByRole("button", { name: "Shuffle all" })).toBeVisible();
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 12);
+});

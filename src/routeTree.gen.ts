@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as KitRouteImport } from './routes/kit'
+import { Route as PatternsRouteImport } from './routes/patterns'
 import { Route as TemplateIdRouteImport } from './routes/template.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const KitRoute = KitRouteImport.update({
   path: '/kit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PatternsRoute = PatternsRouteImport.update({
+  id: '/patterns',
+  path: '/patterns',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TemplateIdRoute = TemplateIdRouteImport.update({
   id: '/template/$id',
   path: '/template/$id',
@@ -32,30 +38,34 @@ const TemplateIdRoute = TemplateIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/kit': typeof KitRoute
+  '/patterns': typeof PatternsRoute
   '/template/$id': typeof TemplateIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/kit': typeof KitRoute
+  '/patterns': typeof PatternsRoute
   '/template/$id': typeof TemplateIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/kit': typeof KitRoute
+  '/patterns': typeof PatternsRoute
   '/template/$id': typeof TemplateIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/kit' | '/template/$id'
+  fullPaths: '/' | '/kit' | '/patterns' | '/template/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/kit' | '/template/$id'
-  id: '__root__' | '/' | '/kit' | '/template/$id'
+  to: '/' | '/kit' | '/patterns' | '/template/$id'
+  id: '__root__' | '/' | '/kit' | '/patterns' | '/template/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   KitRoute: typeof KitRoute
+  PatternsRoute: typeof PatternsRoute
   TemplateIdRoute: typeof TemplateIdRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KitRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/patterns': {
+      id: '/patterns'
+      path: '/patterns'
+      fullPath: '/patterns'
+      preLoaderRoute: typeof PatternsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/template/$id': {
       id: '/template/$id'
       path: '/template/$id'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   KitRoute: KitRoute,
+  PatternsRoute: PatternsRoute,
   TemplateIdRoute: TemplateIdRoute,
 }
 export const routeTree = rootRouteImport

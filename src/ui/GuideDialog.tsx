@@ -362,7 +362,8 @@ const DrawChapter = () => (
 				and the panel's <b>Pattern</b> section changes them or throws it again with <b>Shuffle</b>.
 				A gradient is laid across a mesh's cells along the angle, out from the middle, round it, or
 				as a spiral. <b>Randomize</b>, in the dialog, is a whole new pattern: its kind, its colors
-				and every setting.
+				and every setting. <b>File → Patterns page</b> is the same generator by itself, with a large
+				picture to save as PNG or SVG and a link that holds the pattern.
 			</p>
 		</Topic>
 

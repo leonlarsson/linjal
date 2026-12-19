@@ -1,0 +1,138 @@
+import { z } from "zod";
+
+import { newDoc } from "#/doc/makers";
+import {
+	DEFAULT_PATTERN,
+	makePattern,
+	PATTERN_KINDS,
+	randomPattern,
+	type TPatternOptions,
+} from "#/doc/patterns";
+import { BackgroundSchema, ColorSchema, PatternSchema } from "#/doc/schema";
+
+import type { TPatternSettings } from "./patterns";
+
+/** The most tiles a grid has along a side. */
+export const MOST_GRID_SIDE = 12;
+
+/**
+ * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
+ * from the seed, with a gap between them that shows the background.
+ */
+export const GridSchema = z.object({
+	enabled: z.boolean().default(false),
+	columns: z.number().int().min(1).max(MOST_GRID_SIDE).default(4),
+	rows: z.number().int().min(1).max(MOST_GRID_SIDE).default(3),
+	gap: z.number().min(0).max(200).default(16),
+	seed: z.number().int().default(1),
+	backgroundColor: ColorSchema.default("#0b0b10"),
+});
+
+export type TPatternGrid = z.output<typeof GridSchema>;
+
+export const DEFAULT_GRID: TPatternGrid = GridSchema.parse({});
+
+/** A picture on the pattern page: one pattern's settings, or a grid of random ones, and its size. */
+export interface IPatternPicture {
+	settings: TPatternSettings;
+	grid: TPatternGrid;
+	width: number;
+	height: number;
+}
+
+/** The size a pattern's settings are meant for: a tile smaller than this gets them smaller. */
+const FULL_SIDE = 720;
+
+/** A grid's tiles: where each is on the picture, and the random pattern that fills it, sized down to it. */
+export const gridTilesOf = ({ grid, width, height }: IPatternPicture): TPatternOptions[] => {
+	const { columns, rows } = grid;
+	// The gap gives way before the tiles do.
+	const gap = Math.min(grid.gap, width / (columns * 2 + 1), height / (rows * 2 + 1));
+	const tileWidth = (width - gap * (columns + 1)) / columns;
+	const tileHeight = (height - gap * (rows + 1)) / rows;
+	const scale = Math.min(Math.max(Math.min(tileWidth, tileHeight) / FULL_SIDE, 0.2), 1);
+	const made: TPatternOptions[] = [];
+	for (let index = 0; index < columns * rows; index++) {
+		const minX = gap + (index % columns) * (tileWidth + gap);
+		const minY = gap + Math.floor(index / columns) * (tileHeight + gap);
+		const settings = randomPattern(grid.seed * 1009 + index);
+		made.push({
+			...settings,
+			size: Math.max(settings.size * scale, 6),
+			margin: 0,
+			box: { minX, minY, maxX: minX + tileWidth, maxY: minY + tileHeight },
+		});
+	}
+	return made;
+};
+
+/** The picture as a document: an artboard of its size with its pattern, or its grid of them, on it. */
+export const docOfPicture = (picture: IPatternPicture) => {
+	const { settings, grid, width, height } = picture;
+	if (grid.enabled) {
+		const tiles = gridTilesOf(picture).map(makePattern);
+		return newDoc({
+			name: "Patterns",
+			width,
+			height,
+			background: BackgroundSchema.parse({ color: grid.backgroundColor }),
+			shapes: tiles.flatMap((tile) => tile.shapes),
+			groups: tiles.flatMap((tile) => tile.groups),
+		});
+	}
+	const name = PATTERN_KINDS.find((kind) => kind.id === settings.kind)?.name ?? "Pattern";
+	const made = makePattern({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
+	return newDoc({ name, width, height, ...made });
+};
+
+/** The largest side a pattern's picture can have. */
+export const MOST_PICTURE_SIDE = 4096;
+
+const SettingsSchema = PatternSchema.omit({ box: true });
+
+const sideOf = (value: unknown, fallback: number) =>
+	typeof value === "number" && Number.isFinite(value)
+		? Math.min(Math.max(Math.round(value), 16), MOST_PICTURE_SIDE)
+		: fallback;
+
+/**
+ * A pattern as the end of a link (what follows the `#`), so a pattern can be sent to someone:
+ * its settings and size as JSON, in the letters a link can hold.
+ */
+export const patternToLink = ({ settings, grid, width, height }: IPatternPicture) => {
+	const bytes = new TextEncoder().encode(
+		JSON.stringify({ pattern: settings, grid, width, height }),
+	);
+	const text = btoa(String.fromCharCode(...bytes));
+	return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+
+/** The pattern a link holds, or null when it holds none that can be read. */
+export const patternFromLink = (
+	link: string,
+	fallback: IPatternPicture,
+): IPatternPicture | null => {
+	try {
+		const text = link.replace(/^#/, "").replace(/-/g, "+").replace(/_/g, "/");
+		if (!text) {
+			return null;
+		}
+		const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+		const held = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+		// A pattern has a height of its own (how far its layers rise), so it's kept apart from the picture's.
+		const pattern = typeof held.pattern === "object" && held.pattern ? held.pattern : null;
+		const settings = SettingsSchema.safeParse(pattern ? { ...DEFAULT_PATTERN, ...pattern } : null);
+		if (!settings.success) {
+			return null;
+		}
+		const grid = GridSchema.safeParse(held.grid ?? {});
+		return {
+			settings: settings.data,
+			grid: grid.success ? grid.data : DEFAULT_GRID,
+			width: sideOf(held.width, fallback.width),
+			height: sideOf(held.height, fallback.height),
+		};
+	} catch {
+		return null;
+	}
+};

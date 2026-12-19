@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+
+import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
+
+import { DEFAULT_GRID, docOfPicture, patternFromLink, patternToLink } from "./patternLink";
+
+const FALLBACK = { settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, width: 1920, height: 1080 };
+
+describe("a pattern in a link", () => {
+	it("comes back as it went in, whatever its settings", () => {
+		for (let seed = 1; seed <= 20; seed++) {
+			const grid = { ...DEFAULT_GRID, enabled: seed % 2 === 0, columns: 1 + (seed % 6), seed };
+			const picture = { settings: randomPattern(seed), grid, width: 800 + seed, height: 600 };
+			const link = patternToLink(picture);
+			expect(link).toMatch(/^[\w-]+$/);
+			expect(patternFromLink(`#${link}`, FALLBACK)).toEqual(picture);
+		}
+	});
+
+	it("is nothing when the link holds none, and stays within what a picture can be", () => {
+		expect(patternFromLink("", FALLBACK)).toBeNull();
+		expect(patternFromLink("#not a pattern", FALLBACK)).toBeNull();
+		expect(patternFromLink(`#${btoa('{"pattern":{"kind":"nonsense"}}')}`, FALLBACK)).toBeNull();
+		// Settings a link leaves out take their defaults, and a size out of range is brought in.
+		const held = patternFromLink(
+			`#${btoa('{"pattern":{"kind":"waves"},"width":99999,"height":2}')}`,
+			FALLBACK,
+		);
+		expect(held?.settings).toEqual({ ...DEFAULT_PATTERN, kind: "waves" });
+		expect(held).toMatchObject({ width: 4096, height: 16 });
+	});
+
+	it("makes a grid of random patterns, one to a tile, each inside its tile", () => {
+		const grid = { ...DEFAULT_GRID, enabled: true, columns: 5, rows: 4, gap: 20 };
+		const doc = docOfPicture({ settings: DEFAULT_PATTERN, grid, width: 1000, height: 800 });
+		expect(doc.groups).toHaveLength(20);
+		expect(new Set(doc.groups.map((group) => group.id)).size).toBe(20);
+		expect(new Set(doc.shapes.map((shape) => shape.id)).size).toBe(doc.shapes.length);
+		for (const group of doc.groups) {
+			const box = group.pattern?.box;
+			expect(box && box.minX >= 20 && box.maxX <= 980 && box.minY >= 20 && box.maxY <= 780).toBe(
+				true,
+			);
+		}
+		// The same seed is the same picture, and another seed another.
+		const kinds = (seed: number) =>
+			docOfPicture({ settings: DEFAULT_PATTERN, grid: { ...grid, seed }, width: 1000, height: 800 })
+				.groups.map((group) => `${group.pattern?.kind}${group.pattern?.seed}`)
+				.join();
+		expect(kinds(3)).toBe(kinds(3));
+		expect(kinds(3)).not.toBe(kinds(4));
+	});
+});

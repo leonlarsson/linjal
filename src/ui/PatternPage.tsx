@@ -1,0 +1,427 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+
+import { buildDisplayList } from "#/doc/displayList";
+import { newDoc } from "#/doc/makers";
+import { makePattern } from "#/doc/patterns";
+import {
+	DEFAULT_GRID,
+	docOfPicture,
+	gridTilesOf,
+	type IPatternPicture,
+	MOST_GRID_SIDE,
+	MOST_PICTURE_SIDE,
+	patternFromLink,
+	patternToLink,
+} from "#/editor/patternLink";
+import { lastPatternSettings } from "#/editor/patterns";
+import { openOnArrival } from "#/editor/persistence";
+import { notify } from "#/editor/toasts";
+import { APP_NAME } from "#/lib/app";
+import { downloadBlob, fileNameOf } from "#/lib/download";
+import { renderToCanvas } from "#/render/drawCanvas";
+import { exportDoc } from "#/render/exports";
+
+import {
+	Button,
+	ColorField,
+	Icon,
+	InlineNumber,
+	ResizeHandle,
+	SegmentedField,
+	SliderField,
+	Toaster,
+	TooltipProvider,
+} from "./kit";
+import { PatternSettings } from "./PatternSettings";
+
+import styles from "./PatternPage.module.css";
+
+const SIZES = [
+	{ value: "wide", label: "Wide", width: 1920, height: 1080 },
+	{ value: "square", label: "Square", width: 1080, height: 1080 },
+	{ value: "tall", label: "Tall", width: 1080, height: 1920 },
+	{ value: "custom", label: "Custom", width: 0, height: 0 },
+] as const;
+
+type TSizeName = (typeof SIZES)[number]["value"];
+
+const PNG_SCALES = [
+	{ value: "1", label: "1×" },
+	{ value: "2", label: "2×" },
+	{ value: "4", label: "4×" },
+];
+
+/** The picture is never drawn on screen with more pixels than this: a preview, not the export. */
+const MOST_PREVIEW_PIXELS = 4_000_000;
+
+const LAYOUTS = [
+	{ value: "one", label: "One pattern" },
+	{ value: "grid", label: "Grid of random" },
+];
+
+/** The settings column's width, which is dragged at its edge and kept in this browser. */
+const SIDE_WIDTHS = { min: 300, max: 560, start: 340 };
+const SIDE_WIDTH_KEY = `${APP_NAME.toLowerCase()}:patternsPanelWidth`;
+
+const keptSideWidth = () => {
+	try {
+		const kept = Number(window.localStorage.getItem(SIDE_WIDTH_KEY));
+		return kept >= SIDE_WIDTHS.min && kept <= SIDE_WIDTHS.max ? kept : SIDE_WIDTHS.start;
+	} catch {
+		return SIDE_WIDTHS.start;
+	}
+};
+
+/** What the page opens with when its link holds no pattern. */
+const startingPicture = (): IPatternPicture => {
+	const fallback = {
+		settings: lastPatternSettings(),
+		grid: DEFAULT_GRID,
+		width: SIZES[0].width,
+		height: SIZES[0].height,
+	};
+	return patternFromLink(window.location.hash, fallback) ?? fallback;
+};
+
+/** A tile as last drawn: what it was drawn from, and the drawing. */
+interface IDrawnTile {
+	key: string;
+	canvas: HTMLCanvasElement;
+}
+
+/** How long the grid's settings rest before its tiles are drawn anew, and how long a frame gives to it. */
+const GRID_REST_MS = 90;
+const FRAME_BUDGET_MS = 10;
+
+/**
+ * Draws a grid on the canvas without holding the page up: at once from the tiles as they were
+ * last drawn, each stretched over its new place, then tile by tile as they really are, a few
+ * to a frame, once the settings have rested. Gives back what stops it.
+ */
+const drawGrid = (
+	shown: HTMLCanvasElement,
+	picture: IPatternPicture,
+	scale: number,
+	drawn: Map<number, IDrawnTile>,
+) => {
+	const ctx = shown.getContext("2d");
+	if (!ctx) {
+		return () => {};
+	}
+	const tiles = gridTilesOf(picture);
+	const place = ({ box }: (typeof tiles)[number]) => ({
+		x: Math.round(box.minX * scale),
+		y: Math.round(box.minY * scale),
+		width: Math.max(Math.round((box.maxX - box.minX) * scale), 1),
+		height: Math.max(Math.round((box.maxY - box.minY) * scale), 1),
+	});
+	const keyOf = (tile: (typeof tiles)[number]) => {
+		const { x: _x, y: _y, ...size } = place(tile);
+		return JSON.stringify([tile.kind, tile.seed, tile.colors, tile.size, size]);
+	};
+	shown.width = Math.max(Math.round(picture.width * scale), 1);
+	shown.height = Math.max(Math.round(picture.height * scale), 1);
+	ctx.fillStyle = picture.grid.backgroundColor;
+	ctx.fillRect(0, 0, shown.width, shown.height);
+	const waiting: number[] = [];
+	tiles.forEach((tile, index) => {
+		const { x, y, width, height } = place(tile);
+		const last = drawn.get(index);
+		if (last) {
+			ctx.drawImage(last.canvas, x, y, width, height);
+		}
+		if (last?.key !== keyOf(tile)) {
+			waiting.push(index);
+		}
+	});
+	let frame = 0;
+	const drawSome = () => {
+		const start = performance.now();
+		while (waiting.length > 0 && performance.now() - start < FRAME_BUDGET_MS) {
+			const index = waiting.shift() as number;
+			const tile = tiles[index];
+			const { x, y, width, height } = place(tile);
+			const box = { minX: 0, minY: 0, maxX: width / scale, maxY: height / scale };
+			const doc = newDoc({ width: box.maxX, height: box.maxY, ...makePattern({ ...tile, box }) });
+			const canvas = renderToCanvas(buildDisplayList(doc, 0), scale);
+			drawn.set(index, { key: keyOf(tile), canvas });
+			ctx.drawImage(canvas, x, y, width, height);
+		}
+		if (waiting.length > 0) {
+			frame = requestAnimationFrame(drawSome);
+		}
+	};
+	const rest = window.setTimeout(drawSome, drawn.size === 0 ? 0 : GRID_REST_MS);
+	return () => {
+		window.clearTimeout(rest);
+		cancelAnimationFrame(frame);
+	};
+};
+
+/** The picture, as large as the room it's given, redrawn as the pattern changes. */
+const Preview = ({ picture }: { picture: IPatternPicture }) => {
+	const stage = useRef<HTMLDivElement>(null);
+	const canvas = useRef<HTMLCanvasElement>(null);
+	const drawnTiles = useRef(new Map<number, IDrawnTile>());
+	const [room, setRoom] = useState({ width: 0, height: 0 });
+	useEffect(() => {
+		const element = stage.current;
+		if (!element) {
+			return;
+		}
+		const observer = new ResizeObserver(() =>
+			setRoom({ width: element.clientWidth, height: element.clientHeight }),
+		);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, []);
+	const fit = Math.min(room.width / picture.width, room.height / picture.height);
+	const shownWidth = Math.max(Math.floor(picture.width * fit), 0);
+	const shownHeight = Math.max(Math.floor(picture.height * fit), 0);
+	useEffect(() => {
+		const shown = canvas.current;
+		if (!shown || shownWidth < 1 || shownHeight < 1) {
+			return;
+		}
+		const pixels = shownWidth * shownHeight * window.devicePixelRatio ** 2;
+		const sharpness =
+			window.devicePixelRatio * Math.min(Math.sqrt(MOST_PREVIEW_PIXELS / pixels), 1);
+		if (picture.grid.enabled) {
+			return drawGrid(shown, picture, fit * sharpness, drawnTiles.current);
+		}
+		const drawn = renderToCanvas(buildDisplayList(docOfPicture(picture), 0), fit * sharpness);
+		shown.width = drawn.width;
+		shown.height = drawn.height;
+		shown.getContext("2d")?.drawImage(drawn, 0, 0);
+	}, [picture, fit, shownWidth, shownHeight]);
+	return (
+		<div ref={stage} className={styles.stage}>
+			<canvas
+				ref={canvas}
+				className={styles.picture}
+				aria-label="The pattern"
+				style={{ width: shownWidth, height: shownHeight }}
+			/>
+		</div>
+	);
+};
+
+/**
+ * The pattern generator as a page of its own: the settings beside a large picture, to save
+ * as an image, send as a link or carry into the editor. For someone who wants a background
+ * and nothing else.
+ */
+export const PatternPage = () => {
+	const navigate = useNavigate();
+	const [picture, setPicture] = useState(startingPicture);
+	const [pngScale, setPngScale] = useState("1");
+	const [isCustom, setIsCustom] = useState(false);
+	const [sideWidth, setSideWidth] = useState(keptSideWidth);
+	const { settings, grid, width, height } = picture;
+	const changeGrid = (patch: Partial<typeof grid>) =>
+		setPicture({ ...picture, grid: { ...grid, ...patch } });
+	const resizeSide = (next: number) => {
+		setSideWidth(next);
+		try {
+			window.localStorage.setItem(SIDE_WIDTH_KEY, String(next));
+		} catch {
+			// A browser that keeps nothing still resizes for this visit.
+		}
+	};
+	// The link always holds the pattern in view, so the address bar is what to send.
+	useEffect(() => {
+		window.history.replaceState(null, "", `#${patternToLink(picture)}`);
+	}, [picture]);
+	const preset = SIZES.find((size) => size.width === width && size.height === height);
+	const sizeName: TSizeName = isCustom || !preset ? "custom" : preset.value;
+	const palette = useMemo(() => [...new Set(settings.colors)], [settings.colors]);
+	const save = async (format: "png" | "svg") => {
+		const doc = docOfPicture(picture);
+		const blob = await exportDoc(doc, { format, scale: Number(pngScale), time: 0 });
+		downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
+	};
+	const copyLink = async () => {
+		try {
+			await navigator.clipboard.writeText(window.location.href);
+			notify("Link copied", "Anyone who opens it sees this pattern.");
+		} catch {
+			notify("Couldn't copy the link", "Copy it from the address bar instead.", "error");
+		}
+	};
+	const openInEditor = () => {
+		openOnArrival(docOfPicture(picture));
+		void navigate({ to: "/" });
+	};
+	return (
+		<TooltipProvider>
+			<div className={styles.page} style={{ "--side-width": `${sideWidth}px` } as CSSProperties}>
+				<aside className={styles.side}>
+					<ResizeHandle
+						label="Resize settings"
+						edge="right"
+						value={sideWidth}
+						min={SIDE_WIDTHS.min}
+						max={SIDE_WIDTHS.max}
+						onChange={resizeSide}
+						onReset={() => resizeSide(SIDE_WIDTHS.start)}
+					/>
+
+					<header className={styles.header}>
+						<h1 className={styles.title}>Patterns</h1>
+
+						<Link to="/" className={styles.home}>
+							{APP_NAME} editor
+							<Icon name="chevronRight" size={12} />
+						</Link>
+					</header>
+
+					<div className={styles.settings}>
+						<SegmentedField
+							label="Image"
+							hint="How large the picture is. Custom takes any width and height."
+							value={sizeName}
+							options={SIZES.map(({ value, label }) => ({ value, label }))}
+							onChange={(name) => {
+								const size = SIZES.find((one) => one.value === name);
+								setIsCustom(name === "custom");
+								if (size && name !== "custom") {
+									setPicture({ ...picture, width: size.width, height: size.height });
+								}
+							}}
+						/>
+
+						<div className={styles.size}>
+							<InlineNumber
+								label="W"
+								value={width}
+								min={16}
+								max={MOST_PICTURE_SIDE}
+								width={104}
+								suffix="px"
+								onChange={(next) => {
+									setIsCustom(true);
+									setPicture({ ...picture, width: Math.round(next) });
+								}}
+							/>
+
+							<InlineNumber
+								label="H"
+								value={height}
+								min={16}
+								max={MOST_PICTURE_SIDE}
+								width={104}
+								suffix="px"
+								onChange={(next) => {
+									setIsCustom(true);
+									setPicture({ ...picture, height: Math.round(next) });
+								}}
+							/>
+						</div>
+
+						<SegmentedField
+							label="Shows"
+							hint="One pattern from the settings below, or a grid of tiles with a random pattern in each."
+							value={grid.enabled ? "grid" : "one"}
+							options={LAYOUTS}
+							onChange={(layout) => changeGrid({ enabled: layout === "grid" })}
+						/>
+
+						<div className={styles.rule} />
+
+						{grid.enabled ? (
+							<>
+								<Button
+									size="sm"
+									icon="dice"
+									block
+									onClick={() => changeGrid({ seed: grid.seed + 1 })}
+								>
+									Shuffle all
+								</Button>
+
+								<SliderField
+									label="Columns"
+									value={grid.columns}
+									min={1}
+									max={MOST_GRID_SIDE}
+									step={1}
+									onChange={(columns) => changeGrid({ columns })}
+								/>
+
+								<SliderField
+									label="Rows"
+									value={grid.rows}
+									min={1}
+									max={MOST_GRID_SIDE}
+									step={1}
+									onChange={(rows) => changeGrid({ rows })}
+								/>
+
+								<SliderField
+									label="Gap"
+									hint="The space between tiles and round the edge, which shows the background."
+									value={grid.gap}
+									min={0}
+									max={200}
+									step={1}
+									suffix="px"
+									onChange={(gap) => changeGrid({ gap })}
+								/>
+
+								<ColorField
+									label="Background"
+									value={grid.backgroundColor}
+									swatches={palette}
+									onChange={(backgroundColor) => changeGrid({ backgroundColor })}
+								/>
+							</>
+						) : (
+							<PatternSettings
+								settings={settings}
+								swatches={palette}
+								onChange={(next) => setPicture({ ...picture, settings: next })}
+							/>
+						)}
+					</div>
+				</aside>
+
+				<main className={styles.main}>
+					<div className={styles.bar}>
+						<Button icon="link" onClick={() => void copyLink()}>
+							Copy link
+						</Button>
+
+						<span className={styles.spacer} />
+
+						<div className={styles.scale}>
+							<SegmentedField
+								label="PNG size"
+								hint={`Saves the PNG at ${width * Number(pngScale)} × ${height * Number(pngScale)} pixels.`}
+								value={pngScale}
+								options={PNG_SCALES}
+								onChange={setPngScale}
+							/>
+						</div>
+
+						<Button icon="download" onClick={() => void save("png")}>
+							PNG
+						</Button>
+
+						<Button icon="download" onClick={() => void save("svg")}>
+							SVG
+						</Button>
+
+						<Button variant="primary" icon="edit" onClick={openInEditor}>
+							Open in editor
+						</Button>
+					</div>
+
+					<Preview picture={picture} />
+				</main>
+			</div>
+
+			<Toaster />
+		</TooltipProvider>
+	);
+};
