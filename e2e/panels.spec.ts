@@ -1198,6 +1198,10 @@ test("each page says what it is to search engines and link previews", async ({ p
 		'<meta property="og:image" content="https://linjal.app/og-patterns.png"/>',
 	);
 	expect(html.match(/<meta property="og:image"/g)).toHaveLength(1);
+	// A chat app edges the preview with the color the page is sent with; a browser's bars go dark.
+	expect(html).toContain('<meta name="theme-color" content="#2ff0b4"/>');
+	await page.goto("/patterns");
+	await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#050608");
 	expect(html).toContain('<meta name="twitter:card" content="summary_large_image"/>');
 	expect(html).toMatch(/<link rel="preload" href="[^"]+\.woff2" as="font"/);
 	expect(html.match(/<meta name="description"/g)).toHaveLength(1);

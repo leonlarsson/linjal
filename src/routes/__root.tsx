@@ -4,7 +4,15 @@ import monoCss from "@fontsource-variable/jetbrains-mono?url";
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { APP_DESCRIPTION, APP_KEYWORDS, APP_NAME, APP_TAGLINE, APP_URL } from "#/lib/app";
+import {
+	APP_BRAND_COLOR,
+	APP_CHROME_COLOR,
+	APP_DESCRIPTION,
+	APP_KEYWORDS,
+	APP_NAME,
+	APP_TAGLINE,
+	APP_URL,
+} from "#/lib/app";
 
 import appCss from "../styles.css?url";
 
@@ -18,7 +26,10 @@ export const Route = createRootRoute({
 			{ name: "keywords", content: APP_KEYWORDS.join(", ") },
 			{ name: "application-name", content: APP_NAME },
 			{ name: "apple-mobile-web-app-title", content: APP_NAME },
-			{ name: "theme-color", content: "#050608" },
+			// Read two ways: a chat app edges a link's preview with it, and a browser tints its bars
+			// with it. The page as sent says the mark's green, for the preview; the script below
+			// makes it the app's dark as soon as a browser runs the page, so its bars stay dark.
+			{ name: "theme-color", content: APP_BRAND_COLOR },
 			{ name: "color-scheme", content: "dark" },
 			// The preview a link to any page gets; a page's own title and description replace these.
 			{ property: "og:type", content: "website" },
@@ -43,6 +54,11 @@ export const Route = createRootRoute({
 					browserRequirements: "Requires JavaScript",
 					offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 				},
+			},
+		],
+		scripts: [
+			{
+				children: `document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "${APP_CHROME_COLOR}");`,
 			},
 		],
 		links: [

@@ -8,6 +8,15 @@ export const APP_TAGLINE =
 /** Where it lives, without a slash at the end. Links in previews and for search engines start here. */
 export const APP_URL = "https://linjal.app";
 
+/**
+ * The mark's own green: the colour a link preview is edged with where a chat app edges one
+ * (it's read from the page's `theme-color`).
+ */
+export const APP_BRAND_COLOR = "#2ff0b4";
+
+/** The colour of the app's own darkest surface, which a browser's bars take once the page runs. */
+export const APP_CHROME_COLOR = "#050608";
+
 /** What it is, in a sentence, for search results and link previews. */
 export const APP_DESCRIPTION =
 	"A free SVG and vector art editor in the browser. Open an SVG or draw from scratch, animate it with keyframes, and export SVG, animated SVG, PNG, GIF or video.";
