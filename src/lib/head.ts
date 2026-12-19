@@ -16,9 +16,7 @@ interface IPageHead {
  * the root's of the same name, so a page only gives what differs.
  */
 export const pageHead = ({ title, description, path, image }: IPageHead) => {
-	const fullTitle = title
-		? `${title} · ${APP_NAME}`
-		: `${APP_NAME}: vector art and animation editor`;
+	const fullTitle = title ? `${title} · ${APP_NAME}` : `${APP_NAME}: SVG editor and animator`;
 	const url = `${APP_URL}${path === "/" ? "" : path}`;
 	return {
 		meta: [

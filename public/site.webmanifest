@@ -1,7 +1,7 @@
 {
 	"name": "Linjal",
 	"short_name": "Linjal",
-	"description": "A free vector art and animation editor in the browser.",
+	"description": "A free editor for drawing and animating SVG and vector art, in the browser.",
 	"start_url": "/",
 	"display": "standalone",
 	"background_color": "#050608",

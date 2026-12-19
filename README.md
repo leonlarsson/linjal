@@ -1,9 +1,9 @@
 <p align="center">
-  <a href="https://linjal.app"><img src="docs/readme/banner.png" alt="Linjal. A free vector art and animation editor in the browser" width="820"></a>
+  <a href="https://linjal.app"><img src="docs/readme/banner.png" alt="Linjal. A free editor for drawing and animating SVG and vector art, in the browser" width="820"></a>
 </p>
 
 <p align="center">
-  A vector art and animation editor that runs in the browser.<br>
+  An editor for drawing and animating SVG and vector art, in the browser.<br>
   It's free, needs no account, and keeps your documents on your own machine.
 </p>
 
@@ -22,6 +22,10 @@
 <p align="center">
   <img src="docs/readme/editor.png" alt="The editor: a tool rail, the canvas with a rainy neon-lit street, layers, an inspector and a timeline of keyframes" width="920">
 </p>
+
+## SVG in, animated SVG out
+
+An SVG file can be opened, dropped on the canvas or pasted as code. Its paths, groups, transforms and gradients become shapes that can be edited point by point. Anything in the document can then be animated with keyframes and exported as an animated SVG that plays by itself in a browser, or as a still SVG, PNG, GIF or video.
 
 ## How it works
 

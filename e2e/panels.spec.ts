@@ -1193,5 +1193,5 @@ test("each page says what it is to search engines and link previews", async ({ p
 	}
 
 	await page.goto("/");
-	await expect(page).toHaveTitle("Linjal: vector art and animation editor");
+	await expect(page).toHaveTitle("Linjal: SVG editor and animator");
 });
