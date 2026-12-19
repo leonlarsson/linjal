@@ -50,14 +50,18 @@ export const ownerOf = <T extends Pick<TDoc, "shapes" | "groups" | "background">
 		| IDocOwner
 		| undefined;
 
-/** Sets a keyframe at `time` (replacing one already there). The document is a draft. */
+/**
+ * Sets a keyframe at `time` (replacing one already there, which keeps its easing). A new one
+ * gets the easing given, or the one chosen for new keyframes in the preferences. The document
+ * is a draft.
+ */
 export const setKey = (
 	doc: Draft<TDoc>,
 	shapeId: string,
 	property: string,
 	time: number,
 	value: TKeyValue,
-	ease: TEase = "easeInOut",
+	ease: TEase = editor().preferences.newKeyEase,
 ) => {
 	let track = doc.animation.tracks.find(
 		(candidate) => candidate.shapeId === shapeId && candidate.property === property,

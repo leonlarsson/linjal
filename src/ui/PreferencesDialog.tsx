@@ -1,3 +1,4 @@
+import { EASES } from "#/doc/easing";
 import { ask } from "#/editor/ask";
 import { countKeptDocs, deleteEverything } from "#/editor/persistence";
 import { DEFAULT_PREFERENCES, type IPreferences, useEditor } from "#/editor/store";
@@ -24,7 +25,7 @@ const CANVAS: TKey[] = [
 	"showsPixels",
 	"showsOutlines",
 ];
-const PLAYBACK: TKey[] = ["playsInFrames", "lengthStretchesKeys"];
+const PLAYBACK: TKey[] = ["playsInFrames", "lengthStretchesKeys", "newKeyEase"];
 const PANELS: TKey[] = [
 	"showsLayers",
 	"showsInspector",
@@ -281,6 +282,17 @@ export const PreferencesDialog = () => {
 							"Changing the loop's length moves every keyframe with it, so the animation slows down or speeds up. Off, keyframes keep their times.",
 							"length duration speed slow fast keyframes stretch retime",
 						),
+						{
+							kind: "select" as const,
+							label: "Easing of new keyframes",
+							description:
+								"How a value arrives at a keyframe you add. Linear moves at one speed; keyframes already there keep theirs.",
+							keywords: "ease easing linear default curve smooth interpolation none",
+							value: preferences.newKeyEase,
+							options: EASES,
+							onChange: (ease: string) =>
+								setPreferences({ newKeyEase: ease as IPreferences["newKeyEase"] }),
+						},
 					],
 				},
 			],

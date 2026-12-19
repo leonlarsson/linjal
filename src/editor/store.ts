@@ -6,7 +6,7 @@ import { deepestGroupHolding, tidyGroups } from "#/doc/groups";
 import { syncLinked } from "#/doc/links";
 import { DEFAULT_BRUSH, type IBrush } from "#/doc/makers";
 import { numberDrawnNames } from "#/doc/names";
-import type { TDoc, TShape } from "#/doc/schema";
+import type { TDoc, TEase, TShape } from "#/doc/schema";
 import { STARTERS } from "#/doc/starters";
 import { freshTopologyOf } from "#/doc/topology";
 import { keepOnHotReload } from "#/lib/hot";
@@ -149,6 +149,8 @@ export interface IPreferences {
 	timelineShowsAll: boolean;
 	/** Changing the loop's length moves every keyframe with it, so the animation slows or speeds up. */
 	lengthStretchesKeys: boolean;
+	/** The easing a new keyframe is given: how the value arrives at it. */
+	newKeyEase: Exclude<TEase, "custom">;
 	/** Shows the New document window on every start, not only when nothing was open last. */
 	opensNewOnStart: boolean;
 	/**
@@ -186,6 +188,7 @@ export const DEFAULT_PREFERENCES: IPreferences = {
 	inspectorTab: "shape",
 	timelineShowsAll: false,
 	lengthStretchesKeys: true,
+	newKeyEase: "easeInOut",
 	opensNewOnStart: false,
 	savesToSameFile: true,
 };

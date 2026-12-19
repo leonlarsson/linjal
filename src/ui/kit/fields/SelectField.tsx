@@ -18,6 +18,72 @@ interface ISelectFieldProps<TValue extends string> {
 	hint?: ReactNode;
 }
 
+interface ISelectBoxProps<TValue extends string> {
+	/** The id its label points at. */
+	id: string;
+	value: TValue;
+	options: { value: TValue; label: string; disabled?: boolean }[];
+	onChange: (value: TValue) => void;
+	disabled?: boolean;
+}
+
+/** The dropdown by itself, for a row that words its own label. */
+export const SelectBox = <TValue extends string>({
+	id,
+	value,
+	options,
+	onChange,
+	disabled,
+}: ISelectBoxProps<TValue>) => (
+	<Select.Root
+		items={options}
+		value={value}
+		disabled={disabled}
+		onValueChange={(next) => {
+			if (next !== null) {
+				onChange(next as TValue);
+			}
+		}}
+	>
+		<Select.Trigger id={id} className={styles.selectTrigger}>
+			<Select.Value className={styles.selectValue} />
+
+			<Select.Icon className={styles.selectIcon}>
+				<Icon name="chevronDown" size={12} />
+			</Select.Icon>
+		</Select.Trigger>
+
+		<Select.Portal>
+			<Select.Positioner
+				className={styles.selectPositioner}
+				sideOffset={3}
+				alignItemWithTrigger={false}
+			>
+				<Select.Popup className={styles.selectPopup}>
+					<Select.List>
+						{options.map((option) => (
+							<Select.Item
+								key={option.value}
+								value={option.value}
+								disabled={option.disabled}
+								className={styles.selectItem}
+							>
+								<span className={styles.selectCheck}>
+									<Select.ItemIndicator>
+										<Icon name="check" size={12} />
+									</Select.ItemIndicator>
+								</span>
+
+								<Select.ItemText>{option.label}</Select.ItemText>
+							</Select.Item>
+						))}
+					</Select.List>
+				</Select.Popup>
+			</Select.Positioner>
+		</Select.Portal>
+	</Select.Root>
+);
+
 /** A dropdown of options, styled like the menus. */
 export const SelectField = <TValue extends string>({
 	label,
@@ -31,53 +97,7 @@ export const SelectField = <TValue extends string>({
 	const id = useId();
 	return (
 		<Field label={label} htmlFor={id} action={action} hint={hint} disabled={disabled}>
-			<Select.Root
-				items={options}
-				value={value}
-				disabled={disabled}
-				onValueChange={(next) => {
-					if (next !== null) {
-						onChange(next as TValue);
-					}
-				}}
-			>
-				<Select.Trigger id={id} className={styles.selectTrigger}>
-					<Select.Value className={styles.selectValue} />
-
-					<Select.Icon className={styles.selectIcon}>
-						<Icon name="chevronDown" size={12} />
-					</Select.Icon>
-				</Select.Trigger>
-
-				<Select.Portal>
-					<Select.Positioner
-						className={styles.selectPositioner}
-						sideOffset={3}
-						alignItemWithTrigger={false}
-					>
-						<Select.Popup className={styles.selectPopup}>
-							<Select.List>
-								{options.map((option) => (
-									<Select.Item
-										key={option.value}
-										value={option.value}
-										disabled={option.disabled}
-										className={styles.selectItem}
-									>
-										<span className={styles.selectCheck}>
-											<Select.ItemIndicator>
-												<Icon name="check" size={12} />
-											</Select.ItemIndicator>
-										</span>
-
-										<Select.ItemText>{option.label}</Select.ItemText>
-									</Select.Item>
-								))}
-							</Select.List>
-						</Select.Popup>
-					</Select.Positioner>
-				</Select.Portal>
-			</Select.Root>
+			<SelectBox id={id} value={value} options={options} onChange={onChange} disabled={disabled} />
 		</Field>
 	);
 };

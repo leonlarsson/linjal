@@ -156,6 +156,12 @@
 	width: 76px;
 }
 
+.rowSelect {
+	flex: none;
+	display: grid;
+	width: 150px;
+}
+
 .pageActions {
 	display: flex;
 }

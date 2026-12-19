@@ -634,7 +634,8 @@ export const Timeline = () => {
 		return clamp(share, 0, 1) * duration;
 	};
 
-	// Pressing anywhere on a lane moves the playhead there, and dragging scrubs.
+	// Pressing on the ruler moves the playhead there, and dragging scrubs. The keyframes picked
+	// stay picked: looking at another moment isn't letting go of them.
 	const scrub = {
 		onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
 			if (event.button !== 0) {
@@ -644,9 +645,6 @@ export const Timeline = () => {
 			const state = useEditor.getState();
 			state.setPlaying(false);
 			state.setTime(timeAt(event.clientX));
-			if (!event.shiftKey && state.selectedKeyIds.length > 0) {
-				state.setSelectedKeyIds([]);
-			}
 		},
 		onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => {
 			if (event.currentTarget.hasPointerCapture(event.pointerId)) {
@@ -662,6 +660,10 @@ export const Timeline = () => {
 				return;
 			}
 			scrub.onPointerDown(event);
+			// A press on a lane, where no keyframe is, lets go of the ones picked.
+			if (!event.shiftKey && useEditor.getState().selectedKeyIds.length > 0) {
+				useEditor.getState().setSelectedKeyIds([]);
+			}
 			const startX = event.clientX;
 			const startY = event.clientY;
 			const kept = event.shiftKey ? useEditor.getState().selectedKeyIds : [];

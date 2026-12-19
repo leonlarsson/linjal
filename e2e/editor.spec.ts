@@ -1815,3 +1815,64 @@ test("a text's path offset takes keyframes, and the text travels along its line"
 	expect(await read(page, (s) => JSON.stringify(s.doc.shapes[0].points))).toBe(outline);
 	await expect(page.getByText("Path offset", { exact: true })).toHaveCount(2);
 });
+
+test("scrubbing keeps the keyframes picked, and new keyframes take the easing chosen for them", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await click(page, [256, 300]);
+	await page.keyboard.press("k");
+	const firstEases = await read(page, (s) =>
+		s.doc.animation.tracks
+			.filter((track) => track.shapeId === s.selection.shapeIds[0])
+			.flatMap((track) => track.keys.map((key) => key.ease)),
+	);
+	expect(new Set(firstEases)).toEqual(new Set(["easeInOut"]));
+	// Pick the shape's keyframes, then scrub on the ruler: they stay picked.
+	await act(page, (s) =>
+		s.setSelectedKeyIds(
+			s.doc.animation.tracks
+				.filter((track) => track.shapeId === s.selection.shapeIds[0])
+				.flatMap((track) => track.keys.map((key) => key.id)),
+		),
+	);
+	const picked = await read(page, (s) => s.selectedKeyIds.length);
+	expect(picked).toBeGreaterThan(0);
+	const timeline = page.getByLabel("Timeline", { exact: true });
+	const ruler = await timeline.locator('[class*="ruler"]').first().boundingBox();
+	if (!ruler) {
+		throw new Error("no ruler");
+	}
+	await page.mouse.move(ruler.x + ruler.width * 0.3, ruler.y + ruler.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(ruler.x + ruler.width * 0.6, ruler.y + ruler.height / 2, { steps: 4 });
+	await page.mouse.up();
+	expect(await read(page, (s) => s.time)).toBeGreaterThan(0.5);
+	expect(await read(page, (s) => s.selectedKeyIds.length)).toBe(picked);
+	// With Linear chosen for new keyframes, the next one is linear and the old ones keep theirs.
+	await act(page, (s) => s.setDialog("preferences"));
+	await page
+		.getByRole("dialog")
+		.getByLabel(/^Search/)
+		.fill("easing");
+	await page.getByRole("combobox", { name: "Easing of new keyframes" }).click();
+	await page.getByRole("option", { name: "Linear" }).click();
+	await act(page, (s) => s.setDialog(null));
+	await expect(page.getByRole("dialog")).toBeHidden();
+	await page.getByRole("button", { name: "Add keyframe" }).click();
+	const eases = await read(page, (s) =>
+		s.doc.animation.tracks
+			.find(
+				(track) => track.shapeId === s.selection.shapeIds[0] && track.property === "transform.x",
+			)
+			?.keys.map((key) => key.ease),
+	);
+	expect(eases).toEqual(["easeInOut", "linear"]);
+	// A press on a lane with no keyframe under it lets go of them.
+	const lane = await timeline.locator('[class*="lane"]').first().boundingBox();
+	if (!lane) {
+		throw new Error("no lane");
+	}
+	await page.mouse.click(lane.x + lane.width * 0.9, lane.y + lane.height / 2);
+	expect(await read(page, (s) => s.selectedKeyIds.length)).toBe(0);
+});

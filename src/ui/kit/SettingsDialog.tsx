@@ -5,6 +5,7 @@ import { Button } from "./Button";
 import { Dialog } from "./Dialog";
 import { SearchField, Switch } from "./fields";
 import { NUMBER_FORMAT, NUMBER_LOCALE, NumberBox } from "./fields/NumberBox";
+import { SelectBox } from "./fields/SelectField";
 
 import styles from "./SettingsDialog.module.css";
 
@@ -31,8 +32,15 @@ interface ISettingsNumber extends ISettingsRowBase {
 	onChange: (value: number) => void;
 }
 
+interface ISettingsSelect extends ISettingsRowBase {
+	kind: "select";
+	value: string;
+	options: { value: string; label: string }[];
+	onChange: (value: string) => void;
+}
+
 /** One setting: its name and what it does on the left, its control on the right. */
-export type TSettingsRow = ISettingsSwitch | ISettingsNumber;
+export type TSettingsRow = ISettingsSwitch | ISettingsNumber | ISettingsSelect;
 
 export interface ISettingsGroup {
 	title: string;
@@ -89,6 +97,17 @@ const SettingsRow = ({ row }: { row: TSettingsRow }) => {
 
 				<div className={styles.rowSwitch}>
 					<Switch id={id} label={row.label} checked={row.checked} onChange={row.onChange} />
+				</div>
+			</div>
+		);
+	}
+	if (row.kind === "select") {
+		return (
+			<div className={styles.row}>
+				{text}
+
+				<div className={styles.rowSelect}>
+					<SelectBox id={id} value={row.value} options={row.options} onChange={row.onChange} />
 				</div>
 			</div>
 		);
