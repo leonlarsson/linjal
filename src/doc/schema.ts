@@ -603,6 +603,63 @@ export const BackgroundSchema = z.object({
 export type TBackground = z.output<typeof BackgroundSchema>;
 
 /** Shapes kept together in the layer list: see `doc/groups.ts`. */
+export const PATTERN_KIND_IDS = [
+	"triangles",
+	"shards",
+	"squares",
+	"hexagons",
+	"stripes",
+	"rays",
+	"waves",
+	"peaks",
+	"steps",
+	"rings",
+	"bubbles",
+	"dots",
+	"blobs",
+	"wash",
+] as const;
+
+/**
+ * The settings a generated pattern was made from, kept on its group so it can be made again
+ * with other settings or another throw.
+ */
+export const PatternSchema = z.object({
+	kind: z.enum(PATTERN_KIND_IDS).default("triangles"),
+	/** What it fills, on the page. */
+	box: z.object({ minX: z.number(), minY: z.number(), maxX: z.number(), maxY: z.number() }),
+	/** A cell's size, a stripe's width, the distance between a wave's bends, a bubble's size. */
+	size: z.number().min(1).default(40),
+	/** How far things stray from even, from 0 to 1. */
+	stray: z.number().min(0).max(1).default(0.5),
+	/** Rays, layers, rings, bubbles, blobs or patches. */
+	count: z.number().int().min(1).default(5),
+	/** How much layers rise and fall, from 0 to 1. */
+	height: z.number().min(0).max(1).default(0.5),
+	/** Which way stripes run and colors are laid, in degrees. */
+	angle: z.number().default(45),
+	/** How a mesh's cells get their colors. */
+	coloring: z.enum(["gradient", "palette", "facets"]).default("gradient"),
+	/**
+	 * How a gradient is laid across a mesh's cells: along the angle, out from the middle,
+	 * round the middle starting at the angle, or round and outward at once.
+	 */
+	gradientShape: z.enum(["linear", "radial", "conic", "spiral"]).default("linear"),
+	/** Shows the lines between a mesh's cells. */
+	hasLines: z.boolean().default(false),
+	/** How wide those lines are. */
+	lineWidth: z.number().min(0.1).max(40).default(1),
+	/** Their color, or null for a darker shade of the first color. */
+	lineColor: z.string().nullable().default(null),
+	/** Drawn through, in dashes or in dots. */
+	lineStyle: z.enum(["solid", "dashed", "dotted"]).default("solid"),
+	/** One or more: the first is the base, the rest what it grades to or is dealt from. */
+	colors: z.array(z.string()).min(1).default(["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"]),
+	/** Another seed is another throw of the same settings. */
+	seed: z.number().int().default(1),
+});
+export type TPattern = z.output<typeof PatternSchema>;
+
 export const GroupSchema = z.object({
 	id: z.string(),
 	name: z.string().default("Group"),
@@ -626,6 +683,11 @@ export const GroupSchema = z.object({
 	effects: z.array(EffectSchema).default([]),
 	/** The line the group as one rides, if any: its middle is carried along that line. */
 	follow: FollowSchema.nullable().default(null),
+	/**
+	 * The settings its shapes were generated from, when it's a pattern: making it again
+	 * replaces everything in it but a clipped group's mask.
+	 */
+	pattern: PatternSchema.nullable().default(null),
 });
 export type TGroup = z.output<typeof GroupSchema>;
 

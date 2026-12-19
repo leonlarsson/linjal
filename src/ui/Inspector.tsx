@@ -16,6 +16,7 @@ import {
 	setMirrorSide,
 	type TMirrorSide,
 } from "#/doc/operations";
+import { PATTERN_KINDS } from "#/doc/patterns";
 import { poseGroup, poseShape } from "#/doc/pose";
 import type {
 	TBlend,
@@ -63,6 +64,7 @@ import {
 	ridersOf,
 } from "#/editor/follow";
 import { selectLinked, unlinkSelection } from "#/editor/links";
+import { editPattern, shufflePattern } from "#/editor/patterns";
 import {
 	editedShape,
 	type IPreferences,
@@ -969,6 +971,26 @@ const ContentsSection = ({ group, count }: { group: TGroup; count: number }) => 
 			<Button size="sm" onClick={() => selectInside(group.id)}>
 				Select shapes inside
 			</Button>
+		</Field>
+	</Section>
+);
+
+/** A generated pattern's group: its settings are kept, so it can be made again. */
+const PatternSection = ({ group }: { group: TGroup }) => (
+	<Section title="Pattern" id="group-pattern">
+		<Field
+			label={PATTERN_KINDS.find((kind) => kind.id === group.pattern?.kind)?.name ?? "Pattern"}
+			hint="This group was generated from settings, and can be made again from other ones or thrown again. Making it again replaces the shapes in it, so changes made to them by hand are lost; ungroup it to keep them for good."
+		>
+			<div className={styles.stack}>
+				<Button size="sm" block onClick={() => editPattern(group.id)}>
+					Change pattern…
+				</Button>
+
+				<Button size="sm" icon="dice" block onClick={() => shufflePattern(group.id)}>
+					Shuffle
+				</Button>
+			</div>
 		</Field>
 	</Section>
 );
@@ -2146,7 +2168,13 @@ export const Inspector = () => {
 		const props = { shown, shapeIds, doc };
 		// The name several shapes share, numbers aside: what renaming them starts from.
 		const bases = new Set(shapes.map((shape) => shape.name.replace(/ \d+$/, "")));
-		const contents = group ? <ContentsSection group={group} count={shapes.length} /> : null;
+		const contents = group ? (
+			<>
+				{group.pattern && <PatternSection group={group} />}
+
+				<ContentsSection group={group} count={shapes.length} />
+			</>
+		) : null;
 		header = (
 			<PanelHeader
 				kind={

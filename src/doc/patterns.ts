@@ -1,8 +1,17 @@
 import { mixColors } from "#/lib/color";
 import { degToRad, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
 
+import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
-import { FacetsSchema, type TEdge, type TGroup, type TPoint, type TShape } from "./schema";
+import {
+	FacetsSchema,
+	type TDoc,
+	type TEdge,
+	type TGroup,
+	type TPattern,
+	type TPoint,
+	type TShape,
+} from "./schema";
 import { freshTopologyOf, indexShape, polygonsOfSurface } from "./topology";
 
 /**
@@ -11,20 +20,10 @@ import { freshTopologyOf, indexShape, polygonsOfSurface } from "./topology";
  * per cell), so it takes facets, lights, fills and keyframes like anything drawn by hand.
  */
 
-export type TPatternKind =
-	| "triangles"
-	| "shards"
-	| "squares"
-	| "hexagons"
-	| "stripes"
-	| "rays"
-	| "waves"
-	| "peaks"
-	| "steps"
-	| "bubbles";
+export type TPatternKind = TPattern["kind"];
 
 /** How a mesh's cells get their colours. */
-export type TPatternColoring = "facets" | "palette" | "gradient";
+export type TPatternColoring = TPattern["coloring"];
 
 /** A setting a kind of pattern goes by; the others don't change it. */
 export type TPatternSetting = "size" | "stray" | "count" | "height" | "angle" | "coloring";
@@ -85,32 +84,33 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		uses: ["count", "size"],
 		countName: "Bubbles",
 	},
+	{
+		id: "rings",
+		name: "Rings",
+		family: "layers",
+		uses: ["count", "stray"],
+		countName: "Rings",
+	},
+	{ id: "dots", name: "Dots", family: "strewn", uses: ["size", "stray", "angle"] },
+	{
+		id: "blobs",
+		name: "Blobs",
+		family: "strewn",
+		uses: ["count", "size", "stray"],
+		countName: "Blobs",
+	},
+	{
+		id: "wash",
+		name: "Color wash",
+		family: "layers",
+		uses: ["count", "size"],
+		countName: "Patches",
+	},
 ];
 
-export interface IPatternOptions {
-	kind: TPatternKind;
-	/** What it fills. */
-	box: IBounds;
-	/** A cell's size, a stripe's width, the distance between a wave's bends, a bubble's size. */
-	size: number;
-	/** How far things stray from even, from 0 to 1. */
-	stray: number;
-	/** Rays, layers or bubbles. */
-	count: number;
-	/** How much layers rise and fall, from 0 to 1. */
-	height: number;
-	/** Which way stripes run and a gradient is laid, in degrees. */
-	angle: number;
-	coloring: TPatternColoring;
-	/** Shows the lines between a mesh's cells. */
-	hasLines: boolean;
-	/** One or more: the first is the base, the rest what it grades to or is dealt from. */
-	colors: string[];
-	/** Another seed is another throw of the same settings. */
-	seed: number;
-}
+export type TPatternOptions = TPattern;
 
-export const DEFAULT_PATTERN: Omit<IPatternOptions, "box"> = {
+export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	kind: "triangles",
 	size: 40,
 	stray: 0.5,
@@ -118,9 +118,77 @@ export const DEFAULT_PATTERN: Omit<IPatternOptions, "box"> = {
 	height: 0.5,
 	angle: 45,
 	coloring: "gradient",
+	gradientShape: "linear",
 	hasLines: false,
+	lineWidth: 1,
+	lineColor: null,
+	lineStyle: "solid",
 	colors: ["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"],
 	seed: 1,
+};
+
+/** Sets of colours that go together, dark first: what a random pattern is coloured from. */
+export const PATTERN_COLOR_SETS: { name: string; colors: string[] }[] = [
+	{ name: "Dusk", colors: ["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"] },
+	{ name: "Deep sea", colors: ["#04162e", "#0b4f8a", "#19b3c4", "#b8f5e0"] },
+	{ name: "Ember", colors: ["#1f0a0a", "#8a1c1c", "#f25c1f", "#ffd36b"] },
+	{ name: "Forest", colors: ["#0b1f17", "#1f6b47", "#7fc96b", "#f2f0c4"] },
+	{ name: "Candy", colors: ["#2b1055", "#d53f8c", "#ff9ec4", "#fff1b8"] },
+	{ name: "Ice", colors: ["#0a1128", "#274690", "#8fb8ed", "#f1f7ff"] },
+	{ name: "Neon", colors: ["#0a0a14", "#00e5ff", "#ff2bd6", "#f9f871"] },
+	{ name: "Clay", colors: ["#2d1e17", "#a4553b", "#e0a76f", "#f6e7cf"] },
+	{ name: "Ink", colors: ["#101014", "#3a3a46", "#9a9aa8", "#f2f2f5"] },
+	{ name: "Orchard", colors: ["#1b2a1f", "#d1495b", "#edae49", "#66a182"] },
+];
+
+/**
+ * A whole pattern at random: its kind, its colours and every setting, each within what
+ * tends to look good. The same seed is the same pattern.
+ */
+export const randomPattern = (seed: number): Omit<TPatternOptions, "box"> => {
+	const random = seededRandom(seed * 2654435761 + 17);
+	const pick = <T>(from: readonly T[]) => from[Math.floor(random() * from.length)];
+	const between = (low: number, high: number) => Math.round(low + random() * (high - low));
+	const kind = pick(PATTERN_KINDS);
+	const set = pick(PATTERN_COLOR_SETS).colors;
+	// Sometimes the other way round, light first, and sometimes fewer of them.
+	const ordered = random() < 0.25 ? [...set].reverse() : set;
+	const colors = random() < 0.25 ? [ordered[0], ordered[2], ordered[3]] : ordered;
+	const counts: Partial<Record<TPatternKind, [number, number]>> = {
+		rays: [8, 36],
+		bubbles: [20, 140],
+		rings: [4, 14],
+		blobs: [3, 9],
+		wash: [3, 8],
+	};
+	const [fewest, most] = counts[kind.id] ?? [3, 8];
+	const sizes: Partial<Record<TPatternKind, [number, number]>> = {
+		bubbles: [8, 28],
+		dots: [12, 36],
+		blobs: [50, 140],
+		wash: [50, 120],
+		waves: [40, 140],
+		peaks: [40, 140],
+		steps: [30, 100],
+	};
+	const [smallest, largest] = sizes[kind.id] ?? [24, 90];
+	const hasLines = kind.family === "mesh" && random() < 0.35;
+	return {
+		kind: kind.id,
+		size: between(smallest, largest),
+		stray: Math.round(random() * 100) / 100,
+		count: between(fewest, most),
+		height: Math.round((0.2 + random() * 0.7) * 100) / 100,
+		angle: between(-12, 12) * 15,
+		coloring: pick(["gradient", "gradient", "palette", "facets"] as const),
+		gradientShape: pick(["linear", "linear", "radial", "conic", "spiral"] as const),
+		hasLines,
+		lineWidth: pick([1, 1, 1.5, 2, 3]),
+		lineColor: null,
+		lineStyle: pick(["solid", "solid", "dashed", "dotted"] as const),
+		colors,
+		seed: between(1, 9999),
+	};
 };
 
 /** No more cells than this, however small they're asked for: past it a shape is too heavy to work on. */
@@ -138,11 +206,32 @@ const rampOf = (colors: string[], share: number) => {
 
 const NO_STROKE = { enabled: false } as const;
 
+/** The colour of a mesh's lines: the one chosen, or a darker shade of the first colour. */
+export const patternLineColor = (options: Pick<TPatternOptions, "lineColor" | "colors">) =>
+	options.lineColor ?? mixColors(options.colors[0], "#000000", 0.55);
+
+/** The stroke that draws the lines between a mesh's cells. */
+const lineStrokeOf = (options: TPatternOptions) => {
+	const width = options.lineWidth;
+	const dashes = {
+		solid: { cap: "round", dashLength: 0, dashGap: 0 },
+		dashed: { cap: "butt", dashLength: width * 4, dashGap: width * 3 },
+		// A dash too short to see, with round ends: a row of dots.
+		dotted: { cap: "round", dashLength: 0.01, dashGap: width * 2.5 },
+	}[options.lineStyle];
+	return {
+		enabled: true,
+		paint: { kind: "solid", color: patternLineColor(options) },
+		width,
+		...dashes,
+	};
+};
+
 /**
  * One shape from cells given as outlines: corners that coincide become one point and sides
  * that coincide one edge, so neighbours share them and each cell is a surface.
  */
-const meshShape = (name: string, cells: TVec[][], options: IPatternOptions): TShape => {
+const meshShape = (name: string, cells: TVec[][], options: TPatternOptions): TShape => {
 	const { box, colors, coloring, hasLines } = options;
 	const points = new Map<string, TPoint>();
 	const edges = new Map<string, TEdge>();
@@ -176,13 +265,7 @@ const meshShape = (name: string, cells: TVec[][], options: IPatternOptions): TSh
 		edges: [...edges.values()],
 		origin: [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2],
 		fill: { kind: "solid", color: base },
-		stroke: hasLines
-			? {
-					enabled: true,
-					paint: { kind: "solid", color: mixColors(base, "#000000", 0.55) },
-					width: 1,
-				}
-			: NO_STROKE,
+		stroke: hasLines ? lineStrokeOf(options) : NO_STROKE,
 	} as Partial<TShape>);
 	if (coloring === "facets") {
 		shape.facets = FacetsSchema.parse({ enabled: true, lightAngle: -60, contrast: 0.5 });
@@ -202,6 +285,8 @@ const meshShape = (name: string, cells: TVec[][], options: IPatternOptions): TSh
 	];
 	const spans = corners.map((corner) => corner[0] * along[0] + corner[1] * along[1]);
 	const [low, high] = [Math.min(...spans), Math.max(...spans)];
+	const middle: TVec = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
+	const far = Math.max(Math.hypot(box.maxX - middle[0], box.maxY - middle[1]), 1e-6);
 	for (const surface of freshTopologyOf(shape).surfaces) {
 		const [outline] = polygonsOfSurface(surface, index);
 		let x = 0;
@@ -210,7 +295,17 @@ const meshShape = (name: string, cells: TVec[][], options: IPatternOptions): TSh
 			x += corner[0] / outline.length;
 			y += corner[1] / outline.length;
 		}
-		const share = (x * along[0] + y * along[1] - low) / Math.max(high - low, 1e-6);
+		const linear = (x * along[0] + y * along[1] - low) / Math.max(high - low, 1e-6);
+		const out = Math.hypot(x - middle[0], y - middle[1]) / far;
+		const round = ((((Math.atan2(y - middle[1], x - middle[0]) - turn) / TAU) % 1) + 1) % 1;
+		// A spiral goes round as it goes out, and back through the colours so it has no seam.
+		const coiled = (round + out * 2) % 1;
+		const share = {
+			linear,
+			radial: out,
+			conic: round,
+			spiral: 1 - Math.abs(coiled * 2 - 1),
+		}[options.gradientShape];
 		const color =
 			coloring === "palette"
 				? colors[Math.floor(random() * colors.length)]
@@ -288,7 +383,7 @@ const stripOf = (upper: TVec[], lower: TVec[]) => {
 	return triangles;
 };
 
-const trianglesIn = ({ box, size, stray, seed }: IPatternOptions) => {
+const trianglesIn = ({ box, size, stray, seed }: TPatternOptions) => {
 	const random = seededRandom(seed);
 	const side = sizeFor(box, size, 2.3);
 	const width = box.maxX - box.minX;
@@ -322,7 +417,7 @@ const trianglesIn = ({ box, size, stray, seed }: IPatternOptions) => {
 	return cells;
 };
 
-const squaresIn = ({ box, size, stray, seed }: IPatternOptions) => {
+const squaresIn = ({ box, size, stray, seed }: TPatternOptions) => {
 	const random = seededRandom(seed);
 	const side = sizeFor(box, size);
 	const width = box.maxX - box.minX;
@@ -357,7 +452,7 @@ const squaresIn = ({ box, size, stray, seed }: IPatternOptions) => {
 	return cells;
 };
 
-const hexagonsIn = ({ box, size }: IPatternOptions) => {
+const hexagonsIn = ({ box, size }: TPatternOptions) => {
 	// `size` is a hexagon from flat side to flat side.
 	const across = sizeFor(box, size, 1.2);
 	const radius = across / Math.sqrt(3);
@@ -379,7 +474,7 @@ const hexagonsIn = ({ box, size }: IPatternOptions) => {
 	return cells;
 };
 
-const stripesIn = ({ box, size, stray, angle, seed }: IPatternOptions) => {
+const stripesIn = ({ box, size, stray, angle, seed }: TPatternOptions) => {
 	const random = seededRandom(seed);
 	const turn = degToRad(angle);
 	// Stripes run along the angle; they follow one another across it.
@@ -404,7 +499,7 @@ const stripesIn = ({ box, size, stray, angle, seed }: IPatternOptions) => {
 	return cells;
 };
 
-const raysIn = ({ box, count, stray, seed }: IPatternOptions) => {
+const raysIn = ({ box, count, stray, seed }: TPatternOptions) => {
 	const random = seededRandom(seed);
 	const rays = Math.min(Math.max(Math.round(count), 3), 360);
 	const middle: TVec = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
@@ -503,7 +598,7 @@ const joined = (spots: TVec[]): TVec[][] => {
 		.map((triangle) => triangle.corners.map((corner) => all[corner]));
 };
 
-const shardsIn = ({ box, size, stray, seed }: IPatternOptions) => {
+const shardsIn = ({ box, size, stray, seed }: TPatternOptions) => {
 	const random = seededRandom(seed);
 	// Joining is slow for a great many points, so fewer here than in the even meshes.
 	const side = Math.max(sizeFor(box, size, 2), sizeFor(box, 2, 2) * 1.6);
@@ -527,7 +622,7 @@ const shardsIn = ({ box, size, stray, seed }: IPatternOptions) => {
 	return joined(spots).filter((triangle) => areaOf(triangle) > 0.01);
 };
 
-const MESHES: Partial<Record<TPatternKind, (options: IPatternOptions) => TVec[][]>> = {
+const MESHES: Partial<Record<TPatternKind, (options: TPatternOptions) => TVec[][]>> = {
 	triangles: trianglesIn,
 	shards: shardsIn,
 	squares: squaresIn,
@@ -537,7 +632,7 @@ const MESHES: Partial<Record<TPatternKind, (options: IPatternOptions) => TVec[][
 };
 
 /** Bands across the box, each from its own line down to the bottom, the nearest last. */
-const layersIn = (options: IPatternOptions): { shapes: TShape[]; groups: TGroup[] } => {
+const layersIn = (options: TPatternOptions): { shapes: TShape[]; groups: TGroup[] } => {
 	const { box, kind, colors, height } = options;
 	const random = seededRandom(options.seed);
 	const layers = Math.min(Math.max(Math.round(options.count), 1), 24);
@@ -603,7 +698,7 @@ const layersIn = (options: IPatternOptions): { shapes: TShape[]; groups: TGroup[
 };
 
 /** Circles strewn over the box without touching, one shape for each colour. */
-const bubblesIn = (options: IPatternOptions): { shapes: TShape[]; groups: TGroup[] } => {
+const bubblesIn = (options: TPatternOptions): { shapes: TShape[]; groups: TGroup[] } => {
 	const { box, colors, size } = options;
 	const random = seededRandom(options.seed);
 	const wanted = Math.min(Math.max(Math.round(options.count), 1), 600);
@@ -665,8 +760,227 @@ const bubblesIn = (options: IPatternOptions): { shapes: TShape[]; groups: TGroup
 	return { shapes, groups: shapes.length > 0 ? [group] : [] };
 };
 
+const middleOf = (box: IBounds): TVec => [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
+
+/** A rectangle over the whole box in the first colour, which the rest lies on. */
+const backdropOf = ({ box, colors }: TPatternOptions, groupId: string) =>
+	rectShape(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY, {
+		name: "Backdrop",
+		groupId,
+		fill: { kind: "solid", color: colors[0] },
+		stroke: NO_STROKE,
+	} as Partial<TShape>);
+
+/** A closed shape of straight sides. */
+const outlineShape = (
+	name: string,
+	groupId: string,
+	outline: TVec[],
+	color: string,
+	box: IBounds,
+) => {
+	const points = outline.map((at) => makePoint(at));
+	return newShape({
+		name,
+		groupId,
+		points,
+		edges: points.map((point, i) => makeEdge(point.id, points[(i + 1) % points.length].id)),
+		origin: middleOf(box),
+		fill: { kind: "solid", color },
+		stroke: NO_STROKE,
+	} as Partial<TShape>);
+};
+
+/** Rings round the middle of the box, the widest first, cut off at the box's edges. */
+const ringsIn = (options: TPatternOptions): { shapes: TShape[]; groups: TGroup[] } => {
+	const { box, colors, stray } = options;
+	const random = seededRandom(options.seed);
+	const rings = Math.min(Math.max(Math.round(options.count), 1), 60);
+	const middle = middleOf(box);
+	const far = Math.hypot(box.maxX - middle[0], box.maxY - middle[1]);
+	const group = makeGroup("Rings");
+	// Each ring's own width, some wider than others; together they reach the corners.
+	const widths = Array.from({ length: rings }, () => 1 + (random() - 0.5) * 1.6 * stray);
+	const whole = widths.reduce((sum, width) => sum + width, 0);
+	let radius = far;
+	const shapes = widths.flatMap((width, ring) => {
+		const circle = Array.from({ length: 96 }, (_, step): TVec => {
+			const angle = (TAU * step) / 96;
+			return [middle[0] + Math.cos(angle) * radius, middle[1] + Math.sin(angle) * radius];
+		});
+		radius -= (far * width) / whole;
+		const kept = withinBox(circle, box);
+		const color = rampOf(colors, rings === 1 ? 1 : ring / (rings - 1));
+		return kept.length >= 3 ? [outlineShape(`Ring ${ring + 1}`, group.id, kept, color, box)] : [];
+	});
+	return { shapes, groups: [group] };
+};
+
+/** The most dots made, however small and close they're asked for. */
+const MOST_DOTS = 1600;
+
+/** A quarter of a circle as one curve: how long its handles are, as a share of the radius. */
+const QUARTER = 0.5522847498;
+
+/** The points and edges of circles, as one shape's. */
+const circlesOf = (circles: { at: TVec; radius: number }[]) => {
+	const points: TPoint[] = [];
+	const edges: TEdge[] = [];
+	for (const { at, radius } of circles) {
+		const k = radius * QUARTER;
+		const ring = [
+			makePoint([at[0] + radius, at[1]]),
+			makePoint([at[0], at[1] + radius]),
+			makePoint([at[0] - radius, at[1]]),
+			makePoint([at[0], at[1] - radius]),
+		];
+		points.push(...ring);
+		edges.push(
+			makeEdge(ring[0].id, ring[1].id, [0, k], [k, 0]),
+			makeEdge(ring[1].id, ring[2].id, [-k, 0], [0, k]),
+			makeEdge(ring[2].id, ring[3].id, [0, -k], [-k, 0]),
+			makeEdge(ring[3].id, ring[0].id, [k, 0], [0, -k]),
+		);
+	}
+	return { points, edges };
+};
+
+/**
+ * Dots in rows, every other row half a step along, growing and changing colour along the
+ * angle as in a halftone. One shape for each step of colour.
+ */
+const dotsIn = (options: TPatternOptions): { shapes: TShape[]; groups: TGroup[] } => {
+	const { box, colors, stray } = options;
+	const random = seededRandom(options.seed);
+	const width = box.maxX - box.minX;
+	const height = box.maxY - box.minY;
+	const step = Math.max(options.size, Math.sqrt((width * height) / MOST_DOTS), 3);
+	const turn = degToRad(options.angle);
+	const along: TVec = [Math.cos(turn), Math.sin(turn)];
+	const spans = cornersOf(box).map((corner) => corner[0] * along[0] + corner[1] * along[1]);
+	const [low, high] = [Math.min(...spans), Math.max(...spans)];
+	const bands = Math.max(colors.length * 2 - 1, 1);
+	const byBand: { at: TVec; radius: number }[][] = Array.from({ length: bands }, () => []);
+	const rows = Math.max(Math.floor(height / (step * 0.866)), 1);
+	const columns = Math.max(Math.floor(width / step), 1);
+	for (let row = 0; row < rows; row++) {
+		for (let column = 0; column < columns - (row % 2); column++) {
+			const at: TVec = [
+				box.minX + (column + 0.5 + (row % 2) / 2) * (width / columns),
+				box.minY + (row + 0.5) * (height / rows),
+			];
+			const share = (at[0] * along[0] + at[1] * along[1] - low) / Math.max(high - low, 1e-6);
+			// From small to nearly touching along the angle, each a little off by how irregular it is.
+			const radius = step * (0.12 + share * 0.3) * (1 + (random() - 0.5) * stray);
+			const band = Math.min(Math.floor(share * bands), bands - 1);
+			byBand[band].push({ at, radius: Math.max(Math.min(radius, step * 0.48), 0.5) });
+		}
+	}
+	const group = makeGroup("Dots");
+	const shapes = byBand.flatMap((circles, band) =>
+		circles.length > 0
+			? [
+					newShape({
+						name: `Dots ${band + 1}`,
+						groupId: group.id,
+						...circlesOf(circles),
+						origin: middleOf(box),
+						fill: { kind: "solid", color: rampOf(colors, bands === 1 ? 0 : band / (bands - 1)) },
+						stroke: NO_STROKE,
+					} as Partial<TShape>),
+				]
+			: [],
+	);
+	return { shapes, groups: shapes.length > 0 ? [group] : [] };
+};
+
+/** Soft round shapes on a backdrop, each a smooth line through points round its middle. */
+const blobsIn = (options: TPatternOptions): { shapes: TShape[]; groups: TGroup[] } => {
+	const { box, colors, stray } = options;
+	const random = seededRandom(options.seed);
+	const blobs = Math.min(Math.max(Math.round(options.count), 1), 60);
+	const width = box.maxX - box.minX;
+	const height = box.maxY - box.minY;
+	const group = makeGroup("Blobs");
+	const others = colors.length > 1 ? colors.slice(1) : colors;
+	const shapes = Array.from({ length: blobs }, (_, blob) => {
+		// No larger than fits the box, and wholly inside it.
+		const reach = Math.min(options.size * (0.7 + random() * 1.1), width / 2, height / 2);
+		const middle: TVec = [
+			box.minX + reach + random() * (width - reach * 2),
+			box.minY + reach + random() * (height - reach * 2),
+		];
+		const bends = 7;
+		const spots = Array.from({ length: bends }, (_, bend): TVec => {
+			const angle = (TAU * (bend + (random() - 0.5) * 0.5 * stray)) / bends;
+			const far = reach * (1 - random() * 0.55 * stray);
+			return [middle[0] + Math.cos(angle) * far, middle[1] + Math.sin(angle) * far];
+		});
+		const points = spots.map((at) => makePoint(at));
+		const lean = (at: number): TVec => {
+			const before = spots[(at + bends - 1) % bends];
+			const after = spots[(at + 1) % bends];
+			return [(after[0] - before[0]) / 6, (after[1] - before[1]) / 6];
+		};
+		const edges = points.map((point, i) => {
+			const [out, into] = [lean(i), lean((i + 1) % bends)];
+			return makeEdge(point.id, points[(i + 1) % bends].id, out, [-into[0], -into[1]]);
+		});
+		return newShape({
+			name: `Blob ${blob + 1}`,
+			groupId: group.id,
+			points,
+			edges,
+			origin: middle,
+			fill: { kind: "solid", color: others[Math.floor(random() * others.length)] },
+			stroke: NO_STROKE,
+			opacity: 0.85,
+		} as Partial<TShape>);
+	});
+	return { shapes: [backdropOf(options, group.id), ...shapes], groups: [group] };
+};
+
+/**
+ * Soft patches of colour that run into one another: each a rectangle over the whole box,
+ * filled from a colour at a place in it out to nothing.
+ */
+const washIn = (options: TPatternOptions): { shapes: TShape[]; groups: TGroup[] } => {
+	const { box, colors } = options;
+	const random = seededRandom(options.seed);
+	const patches = Math.min(Math.max(Math.round(options.count), 1), 24);
+	const width = box.maxX - box.minX;
+	const height = box.maxY - box.minY;
+	const group = makeGroup("Color wash");
+	const others = colors.length > 1 ? colors.slice(1) : colors;
+	const shapes = Array.from({ length: patches }, (_, patch) => {
+		const color = others[patch % others.length];
+		// `size` is a patch's reach, given as a share of the box's longer side.
+		const reach = Math.min(
+			Math.max((options.size * 4 * (0.7 + random() * 0.6)) / Math.max(width, height), 0.05),
+			1.5,
+		);
+		return rectShape(box.minX, box.minY, width, height, {
+			name: `Patch ${patch + 1}`,
+			groupId: group.id,
+			fill: {
+				kind: "radial",
+				stops: [
+					{ offset: 0, color: `${color.slice(0, 7)}e6` },
+					{ offset: 0.5, color: `${color.slice(0, 7)}66` },
+					{ offset: 1, color: `${color.slice(0, 7)}00` },
+				],
+				gradientCenter: [random(), random()],
+				gradientRadius: reach,
+				span: "shape",
+			},
+			stroke: NO_STROKE,
+		} as Partial<TShape>);
+	});
+	return { shapes: [backdropOf(options, group.id), ...shapes], groups: [group] };
+};
+
 /** The shapes of a pattern, the lowest first, and the group they're in when they're several. */
-export const makePattern = (options: IPatternOptions): { shapes: TShape[]; groups: TGroup[] } => {
+export const makePattern = (options: TPatternOptions): { shapes: TShape[]; groups: TGroup[] } => {
 	const { box } = options;
 	if (!(box.maxX - box.minX > 1) || !(box.maxY - box.minY > 1) || options.colors.length === 0) {
 		return { shapes: [], groups: [] };
@@ -674,7 +988,103 @@ export const makePattern = (options: IPatternOptions): { shapes: TShape[]; group
 	const cells = MESHES[options.kind];
 	if (cells) {
 		const name = PATTERN_KINDS.find((kind) => kind.id === options.kind)?.name ?? "Pattern";
-		return { shapes: [meshShape(name, cells(options), options)], groups: [] };
+		const group = makeGroup(name, { pattern: options });
+		return {
+			shapes: [{ ...meshShape(name, cells(options), options), groupId: group.id }],
+			groups: [group],
+		};
 	}
-	return options.kind === "bubbles" ? bubblesIn(options) : layersIn(options);
+	const others: Partial<Record<TPatternKind, typeof layersIn>> = {
+		bubbles: bubblesIn,
+		rings: ringsIn,
+		dots: dotsIn,
+		blobs: blobsIn,
+		wash: washIn,
+	};
+	const made = (others[options.kind] ?? layersIn)(options);
+	return {
+		shapes: made.shapes,
+		groups: made.groups.map((group) => ({ ...group, pattern: options })),
+	};
+};
+
+type TShapesAndGroups = Pick<TDoc, "shapes" | "groups">;
+
+/**
+ * A document with a pattern added as a group of its own, under everything or over it.
+ * With an outline, the group is clipped by that shape: the pattern shows only inside it.
+ */
+export const withPatternAdded = (
+	doc: TShapesAndGroups,
+	options: TPatternOptions,
+	isBehind: boolean,
+	outline: TShape | null = null,
+): TShapesAndGroups & { addedIds: string[] } => {
+	const made = makePattern(options);
+	if (made.shapes.length === 0) {
+		return { shapes: doc.shapes, groups: doc.groups, addedIds: [] };
+	}
+	const [group] = made.groups;
+	const mask: TShape[] = outline
+		? [
+				{
+					...structuredClone(outline),
+					id: `${group.id}-outline`,
+					name: "Outline",
+					groupId: group.id,
+					linkId: null,
+					fill: null,
+					stroke: { ...outline.stroke, enabled: false },
+					glow: { ...outline.glow, enabled: false },
+					effects: [],
+					follow: null,
+					isHidden: false,
+					opacity: 1,
+				},
+			]
+		: [];
+	const added = [...mask, ...made.shapes];
+	return {
+		shapes: isBehind ? [...added, ...doc.shapes] : [...doc.shapes, ...added],
+		groups: [...doc.groups, { ...group, isClipped: mask.length > 0 }],
+		addedIds: added.map((shape) => shape.id),
+	};
+};
+
+/**
+ * A document with a pattern's group made again from other settings: everything in it but a
+ * clipped group's mask is replaced, where it was. A mesh keeps its shape's id and its
+ * facets' lights, so what lights it and what's keyframed on it carry over.
+ */
+export const withPatternRemade = (
+	doc: TShapesAndGroups,
+	groupId: string,
+	options: TPatternOptions,
+): TShapesAndGroups => {
+	const group = doc.groups.find((one) => one.id === groupId);
+	const made = makePattern(options);
+	if (!group || made.shapes.length === 0) {
+		return doc;
+	}
+	const members = membersOf(doc, groupId);
+	const mask = group.isClipped ? members.slice(0, 1) : [];
+	const old = members.slice(mask.length);
+	const gone = new Set(old.map((shape) => shape.id));
+	const fresh = made.shapes.map((shape, i) => {
+		const before = old.length === made.shapes.length ? old[i] : undefined;
+		const lit =
+			before && shape.facets.enabled && before.facets.enabled
+				? { ...shape.facets, lightIds: before.facets.lightIds, lightTint: before.facets.lightTint }
+				: shape.facets;
+		return { ...shape, id: before?.id ?? shape.id, groupId, facets: lit };
+	});
+	const at = doc.shapes.findIndex((shape) => gone.has(shape.id));
+	const rest = doc.shapes.filter((shape) => !gone.has(shape.id));
+	const place = at < 0 ? rest.length : at;
+	return {
+		shapes: [...rest.slice(0, place), ...fresh, ...rest.slice(place)],
+		groups: doc.groups.map((one) =>
+			one.id === groupId ? { ...one, name: made.groups[0].name, pattern: options } : one,
+		),
+	};
 };

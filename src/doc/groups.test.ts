@@ -23,6 +23,7 @@ const docOf = (groupIds: (string | null)[], groups: string[]) =>
 			transform: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 },
 			effects: [],
 			follow: null,
+			pattern: null,
 		})),
 	});
 

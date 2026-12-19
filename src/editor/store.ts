@@ -6,7 +6,7 @@ import { deepestGroupHolding, tidyGroups } from "#/doc/groups";
 import { syncLinked } from "#/doc/links";
 import { DEFAULT_BRUSH, type IBrush } from "#/doc/makers";
 import { numberDrawnNames } from "#/doc/names";
-import type { TDoc, TGroup, TShape } from "#/doc/schema";
+import type { TDoc, TShape } from "#/doc/schema";
 import { STARTERS } from "#/doc/starters";
 import { freshTopologyOf } from "#/doc/topology";
 import { keepOnHotReload } from "#/lib/hot";
@@ -175,9 +175,10 @@ export const DEFAULT_PREFERENCES: IPreferences = {
 };
 
 export interface IPreview {
-	shapes: TShape[];
-	groups: TGroup[];
-	isBehind: boolean;
+	/** The shapes and groups to draw in place of the document's own. */
+	apply: (doc: TDoc) => Pick<TDoc, "shapes" | "groups">;
+	/** How many shapes it would make. */
+	shapeCount: number;
 }
 
 export type TDialog =
@@ -287,11 +288,13 @@ export interface IEditorState {
 	enterGroup: (groupId: string | null) => void;
 	setStatus: (status: string | null) => void;
 	/**
-	 * Shapes shown on the canvas that aren't in the document yet: what a dialog would make
-	 * with its settings as they are. Under everything or over it.
+	 * What a dialog would make of the document with its settings as they are, shown on the
+	 * canvas without touching the document.
 	 */
 	preview: IPreview | null;
 	setPreview: (preview: IPreview | null) => void;
+	/** The pattern group the Generate pattern dialog is changing, or null when it makes a new one. */
+	patternGroupId: string | null;
 }
 
 /**
@@ -369,6 +372,7 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 		dialog: null,
 		status: null,
 		preview: null,
+		patternGroupId: null,
 		setPreview: (preview) => set({ preview }),
 		unfoldedGroupIds: [],
 		enteredGroupId: null,

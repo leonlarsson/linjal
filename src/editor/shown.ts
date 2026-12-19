@@ -55,21 +55,15 @@ export const soloOf = (state: Pick<IEditorState, "doc" | "soloIds">): Set<string
 
 let lastPreviewed: { doc: TDoc; preview: IPreview; shown: TDoc } | null = null;
 
-/** A document with a dialog's preview drawn into it, under everything or over it. */
+/** A document as a dialog's preview would leave it. */
 export const withPreview = (doc: TDoc, preview: IPreview | null): TDoc => {
-	if (!preview || preview.shapes.length === 0) {
+	if (!preview) {
 		return doc;
 	}
 	if (lastPreviewed && lastPreviewed.doc === doc && lastPreviewed.preview === preview) {
 		return lastPreviewed.shown;
 	}
-	const shown: TDoc = {
-		...doc,
-		shapes: preview.isBehind
-			? [...preview.shapes, ...doc.shapes]
-			: [...doc.shapes, ...preview.shapes],
-		groups: [...doc.groups, ...preview.groups],
-	};
+	const shown: TDoc = { ...doc, ...preview.apply(doc) };
 	lastPreviewed = { doc, preview, shown };
 	return shown;
 };

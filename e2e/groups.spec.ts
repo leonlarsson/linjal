@@ -61,6 +61,7 @@ test("a click on the canvas takes the whole group, and Ctrl takes one shape", as
 					transform: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 },
 					effects: [],
 					follow: null,
+					pattern: null,
 				},
 			],
 			animation: { ...s.doc.animation, tracks: [] },
@@ -73,6 +74,7 @@ test("a click on the canvas takes the whole group, and Ctrl takes one shape", as
 				isLocked: false,
 				effects: [],
 				follow: null,
+				pattern: null,
 				symmetry: { ...s.doc.shapes[0].symmetry, enabled: false },
 				transform: { ...s.doc.shapes[0].transform, x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 },
 				origin: [0, 0] as [number, number],
@@ -143,6 +145,7 @@ test("what's under another shape is reached by Alt+click, keys and the right-cli
 				isLocked: false,
 				effects: [],
 				follow: null,
+				pattern: null,
 				symmetry: { ...s.doc.shapes[0].symmetry, enabled: false },
 				transform: { ...s.doc.shapes[0].transform, x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 },
 				origin: [0, 0] as [number, number],
@@ -575,6 +578,7 @@ test("a shape in a group that an effect has turned still follows the pointer", a
 				blend: "normal",
 				transform: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 },
 				follow: null,
+				pattern: null,
 				effects: [
 					{
 						id: "spin",

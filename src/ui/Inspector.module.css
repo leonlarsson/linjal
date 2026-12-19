@@ -148,3 +148,11 @@
 	/* Six buttons in two sets just fit the field's column at the panel's usual width. */
 	gap: 2px;
 }
+
+/* Buttons one over the other, each the control column's width, with room between them. */
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}

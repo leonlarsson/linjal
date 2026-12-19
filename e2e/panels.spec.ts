@@ -193,39 +193,84 @@ test("a first visit is asked what to make, and the save status follows the work"
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("Generate pattern shows what it would make on the artwork, and adds it as shapes in one step", async ({
+test("Generate pattern shows what it would make on the artwork, adds it as a group, and makes it again", async ({
 	page,
 }) => {
 	await openEditor(page);
 	const before = await read(page, (s) => s.doc.shapes.length);
+	const made = () => read(page, (s) => s.preview?.shapeCount ?? 0);
 	await page.getByRole("menuitem", { name: "Object" }).click();
 	await page.getByRole("menuitem", { name: "Generate pattern…" }).click();
 	// The preview is on the canvas, not in the document.
-	await expect.poll(() => read(page, (s) => s.preview?.shapes.length ?? 0)).toBe(1);
+	await expect.poll(made).toBe(1);
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before);
-	// Another kind is another preview: layers are several shapes in a group.
-	await page.getByRole("combobox", { name: "Pattern" }).click();
-	await page.getByRole("option", { name: "Peaks" }).click();
-	await expect.poll(() => read(page, (s) => s.preview?.shapes.length ?? 0)).toBe(6);
-	// A throw moves things and keeps the settings.
-	const thrown = () => read(page, (s) => s.preview?.shapes[1].points[1].y);
-	const first = await thrown();
-	await page.getByRole("button", { name: "Shuffle" }).click();
-	await expect.poll(thrown).not.toBe(first);
+	// The kinds are pictures to pick from: layers are several shapes.
+	await page.getByRole("button", { name: "Peaks" }).click();
+	await expect(page.getByRole("button", { name: "Peaks" })).toHaveAttribute("aria-pressed", "true");
+	await expect.poll(made).toBe(6);
 	await page.getByRole("button", { name: "Add", exact: true }).click();
 	await expect(page.getByRole("dialog")).toBeHidden();
 	expect(await read(page, (s) => s.preview)).toBeNull();
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before + 6);
-	expect(await read(page, (s) => s.doc.groups.at(-1)?.name)).toBe("Peaks");
+	// It's a group that keeps its settings, selected whole.
+	const group = () => read(page, (s) => s.doc.groups.at(-1));
+	expect((await group())?.name).toBe("Peaks");
+	expect((await group())?.pattern?.kind).toBe("peaks");
 	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(6);
+	// The inspector throws it again, in one step that undoes.
+	const height = () => read(page, (s) => s.doc.shapes.at(-1)?.points[1].y);
+	const first = await height();
+	await page.getByRole("button", { name: "Shuffle" }).click();
+	expect(await height()).not.toBe(first);
+	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before + 6);
 	await page.getByRole("button", { name: "Undo" }).click();
-	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before);
+	expect(await height()).toBe(first);
+	// Change pattern opens the dialog on its settings, and Update replaces what's in the group.
+	await page.getByRole("button", { name: "Change pattern…" }).click();
+	await expect(page.getByRole("button", { name: "Peaks" })).toHaveAttribute("aria-pressed", "true");
+	await page.getByRole("button", { name: "Squares" }).click();
+	await expect.poll(made).toBe(1);
+	// A mesh's lines have a width and a style of their own.
+	await page.getByRole("switch", { name: "Cell lines" }).click();
+	await page.getByText("Dashed", { exact: true }).click();
+	await page.getByRole("button", { name: "Update" }).click();
+	expect(await read(page, (s) => s.doc.shapes.at(-1)?.stroke.dashLength)).toBe(4);
+	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before + 1);
+	expect((await group())?.name).toBe("Squares");
+	expect(await read(page, (s) => s.doc.groups.filter((one) => one.pattern).length)).toBe(1);
 	// Cancel leaves nothing behind.
+	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
 	await act(page, (s) => s.setDialog("pattern"));
-	await expect.poll(() => read(page, (s) => s.preview?.shapes.length ?? 0)).toBe(1);
+	await expect.poll(made).toBe(1);
+	// Randomize is a whole new pattern, still only a preview.
+	const shown = () =>
+		read(page, (s) => JSON.stringify(s.preview?.apply(s.doc).groups.at(-1)?.pattern));
+	const settings = await shown();
+	await page.getByRole("button", { name: "Randomize" }).click();
+	await expect.poll(shown).not.toBe(settings);
+	await expect.poll(made).toBeGreaterThan(0);
 	await page.getByRole("button", { name: "Cancel" }).click();
 	expect(await read(page, (s) => s.preview)).toBeNull();
-	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before);
+	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before + 1);
+});
+
+test("a pattern goes inside the selected shape, which masks it", async ({ page }) => {
+	await openEditor(page, "/template/lit-gem");
+	const gem = await read(page, (s) => s.doc.shapes.find((shape) => shape.name === "Gem")?.id ?? "");
+	await act(page, (s, id) => s.select({ ...s.selection, shapeIds: [id] }), gem);
+	await act(page, (s) => s.setDialog("pattern"));
+	await page.getByText("Inside", { exact: true }).click();
+	await page.getByRole("button", { name: "Add", exact: true }).click();
+	const group = await read(page, (s) => s.doc.groups.at(-1));
+	expect(group?.isClipped).toBe(true);
+	const members = await read(page, (s) => {
+		const last = s.doc.groups.at(-1);
+		return s.doc.shapes.filter((shape) => shape.groupId === last?.id).map((shape) => shape.name);
+	});
+	expect(members).toEqual(["Outline", "Triangles"]);
+	// It fills the gem's own box, not the artboard.
+	const box = group?.pattern?.box;
+	expect((box?.maxX ?? 0) - (box?.minX ?? 0)).toBeLessThan(400);
 });
 
 test("the New screen draws every template's thumbnail, and keeps them for the next time", async ({

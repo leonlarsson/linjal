@@ -53,6 +53,7 @@ const LEFT_OUT = [
 	"follow.lapCount",
 	"stamps.flowLaps",
 	"stamps.seed",
+	"pattern",
 ];
 
 interface ISchemaDef {

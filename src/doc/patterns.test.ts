@@ -2,12 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "./check";
 import { newDoc } from "./makers";
-import { DEFAULT_PATTERN, type IPatternOptions, makePattern, PATTERN_KINDS } from "./patterns";
+import {
+	DEFAULT_PATTERN,
+	makePattern,
+	PATTERN_KINDS,
+	randomPattern,
+	type TPatternOptions,
+	withPatternAdded,
+	withPatternRemade,
+} from "./patterns";
 import { repairDoc } from "./repair";
+import { PatternSchema } from "./schema";
 import { freshTopologyOf } from "./topology";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 240 };
-const optionsFor = (patch: Partial<IPatternOptions>): IPatternOptions => ({
+const optionsFor = (patch: Partial<TPatternOptions>): TPatternOptions => ({
 	...DEFAULT_PATTERN,
 	box: BOX,
 	...patch,
@@ -39,7 +48,7 @@ describe("patterns", () => {
 	}
 
 	it("a mesh is one shape with a surface for each cell, coloured by the setting", () => {
-		const squares = (coloring: IPatternOptions["coloring"]) =>
+		const squares = (coloring: TPatternOptions["coloring"]) =>
 			makePattern(optionsFor({ kind: "squares", size: 40, coloring })).shapes[0];
 		const gradient = squares("gradient");
 		// 400 by 240 in cells of 40: ten by six.
@@ -74,5 +83,103 @@ describe("patterns", () => {
 		]);
 		expect(made.groups).toHaveLength(1);
 		expect(made.shapes.every((shape) => shape.groupId === made.groups[0].id)).toBe(true);
+	});
+
+	it("is one group that keeps its settings, and is made again in place", () => {
+		const options = optionsFor({ kind: "squares", coloring: "facets" });
+		const under = newDoc({ width: 400, height: 240, ...makePattern(optionsFor({ kind: "rays" })) });
+		const added = withPatternAdded(under, options, false);
+		expect(added.groups).toHaveLength(2);
+		expect(added.groups[1].pattern).toEqual(options);
+		const [mesh] = added.shapes.slice(-1);
+		// A mesh made again keeps its id and the lights it was given.
+		const lit = {
+			...added,
+			shapes: added.shapes.map((shape) =>
+				shape.id === mesh.id
+					? { ...shape, facets: { ...shape.facets, lightIds: ["lamp"] } }
+					: shape,
+			),
+		};
+		const remade = withPatternRemade(lit, added.groups[1].id, { ...options, size: 80 });
+		expect(remade.shapes).toHaveLength(2);
+		expect(remade.shapes[1].id).toBe(mesh.id);
+		expect(remade.shapes[1].facets.lightIds).toEqual(["lamp"]);
+		expect(remade.groups[1].pattern?.size).toBe(80);
+		// Another kind takes its place in the order, and the group's name.
+		const waves = withPatternRemade(lit, lit.groups[0].id, optionsFor({ kind: "waves", count: 2 }));
+		expect(waves.shapes.map((shape) => shape.name)).toEqual([
+			"Backdrop",
+			"Waves 1",
+			"Waves 2",
+			"Squares",
+		]);
+		expect(waves.groups[0].name).toBe("Waves");
+	});
+
+	it("goes inside a shape by a mask that is a copy of its outline", () => {
+		const [outline] = makePattern(optionsFor({ kind: "squares" })).shapes;
+		const added = withPatternAdded(
+			{ shapes: [outline], groups: [] },
+			optionsFor({}),
+			false,
+			outline,
+		);
+		const group = added.groups[0];
+		expect(group.isClipped).toBe(true);
+		expect(added.shapes.map((shape) => shape.name)).toEqual(["Squares", "Outline", "Triangles"]);
+		expect(added.shapes[1].fill).toBeNull();
+		// Made again, the mask stays.
+		const remade = withPatternRemade(added, group.id, optionsFor({ kind: "hexagons" }));
+		expect(remade.shapes.map((shape) => shape.name)).toEqual(["Squares", "Outline", "Hexagons"]);
+	});
+
+	it("draws a mesh's lines by their own width, color and style", () => {
+		const lines = (patch: Partial<TPatternOptions>) =>
+			makePattern(optionsFor({ kind: "squares", hasLines: true, ...patch })).shapes[0].stroke;
+		expect(lines({}).dashLength).toBe(0);
+		expect(lines({ lineWidth: 3, lineStyle: "dashed" })).toMatchObject({
+			enabled: true,
+			width: 3,
+			cap: "butt",
+			dashLength: 12,
+			dashGap: 9,
+		});
+		expect(lines({ lineWidth: 2, lineStyle: "dotted" })).toMatchObject({
+			cap: "round",
+			dashGap: 5,
+		});
+		expect(lines({ lineColor: "#ff0000" }).paint).toEqual({ kind: "solid", color: "#ff0000" });
+		expect(makePattern(optionsFor({ kind: "squares" })).shapes[0].stroke.enabled).toBe(false);
+	});
+
+	it("a random pattern is a whole one that opens, the same for the same seed", () => {
+		const kinds = new Set<string>();
+		for (let seed = 1; seed <= 60; seed++) {
+			const settings = randomPattern(seed);
+			kinds.add(settings.kind);
+			const options = PatternSchema.parse({ ...settings, box: BOX });
+			expect(options).toEqual({ ...settings, box: BOX });
+			expect(makePattern(options).shapes.length).toBeGreaterThan(0);
+		}
+		expect(kinds.size).toBeGreaterThan(8);
+		expect(randomPattern(7)).toEqual(randomPattern(7));
+	});
+
+	it("lays a gradient across the cells in four ways", () => {
+		const colorsOf = (gradientShape: TPatternOptions["gradientShape"]) => {
+			const [mesh] = makePattern(
+				optionsFor({
+					kind: "squares",
+					size: 40,
+					stray: 0,
+					colors: ["#000000", "#ffffff"],
+					gradientShape,
+				}),
+			).shapes;
+			return JSON.stringify(Object.values(mesh.surfaces));
+		};
+		const all = (["linear", "radial", "conic", "spiral"] as const).map(colorsOf);
+		expect(new Set(all).size).toBe(4);
 	});
 });

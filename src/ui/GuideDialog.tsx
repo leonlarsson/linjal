@@ -352,11 +352,16 @@ const DrawChapter = () => (
 			</p>
 
 			<p>
-				<b>Object → Generate pattern</b> makes a background from settings: a mesh of triangles,
-				shards, squares, hexagons, stripes or rays, layers of waves, peaks or steps, or bubbles. It
-				shows on the canvas as the settings change, <b>Shuffle</b> throws it again, and <b>Add</b>{" "}
-				makes it ordinary shapes. A mesh is one shape with a surface for each cell, so its{" "}
-				<b>Facets</b> can be lit by other shapes.
+				<b>Object → Generate pattern</b> makes a background from settings: pick a kind by its
+				picture (meshes of triangles, shards, squares, hexagons, stripes or rays, layers of waves,
+				peaks, steps or rings, bubbles, dots, blobs or a color wash). It shows on the canvas as the
+				settings change, and <b>Add</b> makes it ordinary shapes in a group. <b>Fills</b> is the
+				artboard, the box around the selection, or the inside of the one selected shape. A mesh is
+				one shape with a surface for each cell, so its <b>Facets</b> can be lit by other shapes. The
+				group keeps its settings: select it, and the panel's <b>Pattern</b> section changes them or
+				throws it again with <b>Shuffle</b>. A gradient is laid across a mesh's cells along the
+				angle, out from the middle, round it, or as a spiral. <b>Randomize</b>, in the dialog, is a
+				whole new pattern: its kind, its colors and every setting.
 			</p>
 		</Topic>
 

@@ -1,16 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { buildDisplayList } from "#/doc/displayList";
+import { newDoc } from "#/doc/makers";
 import {
-	DEFAULT_PATTERN,
-	type IPatternOptions,
 	makePattern,
 	PATTERN_KINDS,
+	patternLineColor,
+	randomPattern,
 	type TPatternColoring,
 	type TPatternKind,
 	type TPatternSetting,
 } from "#/doc/patterns";
-import { insertPattern, patternBox, type TPatternTarget } from "#/editor/patterns";
+import {
+	applyPattern,
+	lastPatternSettings,
+	outlineForPattern,
+	patternPreview,
+	type TPatternSettings,
+	type TPatternTarget,
+} from "#/editor/patterns";
 import { useEditor } from "#/editor/store";
+import { renderToCanvas } from "#/render/drawCanvas";
 
 import {
 	Button,
@@ -22,9 +32,42 @@ import {
 	SelectField,
 	SliderField,
 	SwitchField,
+	Tooltip,
 } from "./kit";
 
-const KINDS = PATTERN_KINDS.map((kind) => ({ value: kind.id, label: kind.name }));
+import styles from "./PatternDialog.module.css";
+
+/** A kind's picture: its size on the page, and how many times finer it's drawn. */
+const PICTURE = { width: 128, height: 80, scale: 2 };
+
+/** A kind of pattern as a small picture, in the colours and coloring chosen. */
+const KindPicture = ({ kind, settings }: { kind: TPatternKind; settings: TPatternSettings }) => {
+	const canvas = useRef<HTMLCanvasElement>(null);
+	const { colors, coloring, gradientShape, hasLines, lineColor, lineStyle, angle } = settings;
+	useEffect(() => {
+		const made = makePattern({
+			...settings,
+			kind,
+			size: kind === "wash" ? 26 : 18,
+			stray: 0.5,
+			height: 0.5,
+			count: kind === "bubbles" ? 22 : kind === "rays" ? 12 : kind === "blobs" ? 7 : 4,
+			seed: 3,
+			// The picture is a quarter of an artboard's size: its lines are kept thin.
+			lineWidth: Math.min(settings.lineWidth, 1),
+			box: { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height },
+		});
+		const doc = newDoc({ width: PICTURE.width, height: PICTURE.height, ...made });
+		const drawn = renderToCanvas(buildDisplayList(doc, 0), PICTURE.scale);
+		const shown = canvas.current;
+		if (shown) {
+			shown.width = drawn.width;
+			shown.height = drawn.height;
+			shown.getContext("2d")?.drawImage(drawn, 0, 0);
+		}
+	}, [kind, colors, coloring, gradientShape, hasLines, lineColor, lineStyle, angle]);
+	return <canvas ref={canvas} className={styles.picture} />;
+};
 
 const COLORINGS: { value: TPatternColoring; label: string }[] = [
 	{ value: "gradient", label: "Gradient" },
@@ -32,9 +75,23 @@ const COLORINGS: { value: TPatternColoring; label: string }[] = [
 	{ value: "facets", label: "Facets" },
 ];
 
+const GRADIENT_SHAPES: { value: TPatternSettings["gradientShape"]; label: string }[] = [
+	{ value: "linear", label: "Linear" },
+	{ value: "radial", label: "Radial" },
+	{ value: "conic", label: "Conic" },
+	{ value: "spiral", label: "Spiral" },
+];
+
+const LINE_STYLES: { value: TPatternSettings["lineStyle"]; label: string }[] = [
+	{ value: "solid", label: "Solid" },
+	{ value: "dashed", label: "Dashed" },
+	{ value: "dotted", label: "Dotted" },
+];
+
 const TARGETS: { value: TPatternTarget; label: string }[] = [
 	{ value: "artboard", label: "Artboard" },
-	{ value: "selection", label: "Selection" },
+	{ value: "selection", label: "Box" },
+	{ value: "outline", label: "Inside" },
 ];
 
 /** What Size means for each kind. */
@@ -51,21 +108,39 @@ const MOST_COLORS = 6;
 
 const PatternForm = ({ onClose }: { onClose: () => void }) => {
 	const palette = useEditor((s) => s.doc.palette);
+	const groupId = useEditor((s) => s.patternGroupId);
+	const kept = useEditor((s) => s.doc.groups.find((group) => group.id === groupId)?.pattern);
 	const hasSelection = useEditor((s) => s.selection.shapeIds.length > 0);
+	// Read as the selection changes, which is all that can change it while this is open.
+	const hasOutline = useEditor((s) => s.selection.shapeIds.length === 1) && !!outlineForPattern();
 	const setPreview = useEditor((s) => s.setPreview);
-	const [settings, setSettings] = useState(DEFAULT_PATTERN);
-	const [target, setTarget] = useState<TPatternTarget>("artboard");
+	const [settings, setSettings] = useState<TPatternSettings>(() => {
+		if (kept) {
+			const { box: _box, ...own } = kept;
+			return own;
+		}
+		return lastPatternSettings();
+	});
+	const [wanted, setTarget] = useState<TPatternTarget>("artboard");
 	const [isBehind, setIsBehind] = useState(false);
+	const target =
+		wanted === "outline" && !hasOutline
+			? "artboard"
+			: wanted === "selection" && !hasSelection
+				? "artboard"
+				: wanted;
 	const kind = PATTERN_KINDS.find((one) => one.id === settings.kind) ?? PATTERN_KINDS[0];
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
-	const change = (patch: Partial<typeof settings>) => setSettings({ ...settings, ...patch });
-	const optionsNow = (): IPatternOptions => ({ ...settings, box: patternBox(target) });
+	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
+	const isChanging = !!kept && !!groupId;
+	const place = { target, isBehind, groupId: isChanging ? groupId : null };
 	// What it would make is drawn on the artwork as the settings change.
 	useEffect(() => {
-		const made = makePattern({ ...settings, box: patternBox(target) });
-		setPreview({ ...made, isBehind });
+		setPreview(
+			patternPreview(settings, { target, isBehind, groupId: isChanging ? groupId : null }),
+		);
 		return () => setPreview(null);
-	}, [settings, target, isBehind, setPreview]);
+	}, [settings, target, isBehind, groupId, isChanging, setPreview]);
 	const isMesh = kind.family === "mesh";
 	return (
 		<Dialog
@@ -75,29 +150,63 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 					onClose();
 				}
 			}}
-			title="Generate pattern"
+			title={isChanging ? "Change pattern" : "Generate pattern"}
 			showsArtwork
 			closeLabel="Cancel"
 			confirm={{
-				label: "Add",
-				onConfirm: () => insertPattern(optionsNow(), isBehind),
+				label: isChanging ? "Update" : "Add",
+				onConfirm: () => applyPattern(settings, place),
 			}}
 		>
-			<SelectField
-				label="Pattern"
-				hint="A mesh is one shape with a surface for each cell, so it takes facets and lights. Waves, peaks, steps and bubbles are several shapes in a group."
-				value={settings.kind}
-				options={KINDS}
-				onChange={(value) => change({ kind: value })}
-			/>
+			<fieldset className={styles.kinds} aria-label="Pattern">
+				{PATTERN_KINDS.map((one) => (
+					<button
+						key={one.id}
+						type="button"
+						className={styles.kind}
+						aria-pressed={one.id === settings.kind}
+						onClick={() => change({ kind: one.id })}
+					>
+						<KindPicture kind={one.id} settings={settings} />
+
+						<span className={styles.name}>{one.name}</span>
+					</button>
+				))}
+			</fieldset>
+
+			<div className={styles.throws}>
+				<Tooltip label="Another throw of the same settings">
+					<Button size="sm" icon="dice" block onClick={() => change({ seed: settings.seed + 1 })}>
+						Shuffle
+					</Button>
+				</Tooltip>
+
+				<Tooltip label="A whole new pattern: its kind, its colors and every setting">
+					<Button
+						size="sm"
+						icon="wand"
+						block
+						onClick={() => setSettings(randomPattern(Math.floor(Math.random() * 1e9)))}
+					>
+						Randomize
+					</Button>
+				</Tooltip>
+			</div>
 
 			<SegmentedField
 				label="Fills"
-				hint="The whole artboard, or the box around what's selected."
-				value={hasSelection ? target : "artboard"}
+				hint={
+					isChanging
+						? "A pattern keeps the place it was made for."
+						: "The whole artboard, the box around what's selected, or the inside of the one selected shape, which then masks it."
+				}
+				value={target}
+				disabled={isChanging}
 				options={TARGETS.map((one) => ({
 					...one,
-					disabled: one.value === "selection" && !hasSelection,
+					disabled:
+						(one.value === "selection" && !hasSelection) ||
+						(one.value === "outline" && !hasOutline),
 				}))}
 				onChange={setTarget}
 			/>
@@ -162,6 +271,17 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 				/>
 			)}
 
+			{isMesh && (
+				<SelectField
+					label="Gradient"
+					hint="How the colors are laid across the cells: along the angle, out from the middle, round the middle, or round and outward at once."
+					value={settings.gradientShape}
+					options={GRADIENT_SHAPES}
+					disabled={settings.coloring !== "gradient"}
+					onChange={(gradientShape) => change({ gradientShape })}
+				/>
+			)}
+
 			{(uses("angle") || (isMesh && settings.coloring === "gradient")) && (
 				<SliderField
 					label="Angle"
@@ -181,6 +301,40 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 					hint="Draws the lines between the cells."
 					checked={settings.hasLines}
 					onChange={(hasLines) => change({ hasLines })}
+				/>
+			)}
+
+			{isMesh && (
+				<SliderField
+					label="Line width"
+					value={settings.lineWidth}
+					min={0.5}
+					max={12}
+					step={0.5}
+					suffix="px"
+					disabled={!settings.hasLines}
+					onChange={(lineWidth) => change({ lineWidth })}
+				/>
+			)}
+
+			{isMesh && (
+				<SegmentedField
+					label="Line style"
+					value={settings.lineStyle}
+					options={LINE_STYLES}
+					disabled={!settings.hasLines}
+					onChange={(lineStyle) => change({ lineStyle })}
+				/>
+			)}
+
+			{isMesh && (
+				<ColorField
+					label="Line color"
+					hint="A darker shade of the first color until one is chosen here."
+					value={patternLineColor(settings)}
+					swatches={palette}
+					disabled={!settings.hasLines}
+					onChange={(lineColor) => change({ lineColor })}
 				/>
 			)}
 
@@ -221,16 +375,11 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 				</Button>
 			</Field>
 
-			<Field label="Throw" hint="Another throw of the same settings.">
-				<Button size="sm" icon="dice" onClick={() => change({ seed: settings.seed + 1 })}>
-					Shuffle
-				</Button>
-			</Field>
-
 			<SwitchField
 				label="Behind"
 				hint="Puts it under everything else, as a background. Off, it goes on top."
 				checked={isBehind}
+				disabled={isChanging}
 				onChange={setIsBehind}
 			/>
 		</Dialog>
@@ -240,7 +389,8 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 /** Object → Generate pattern: a mesh, layers or strewn shapes from settings, shown on the artwork first. */
 export const PatternDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "pattern");
-	const setDialog = useEditor((s) => s.setDialog);
 	// Mounted only while open, so it starts from the same values every time.
-	return isOpen ? <PatternForm onClose={() => setDialog(null)} /> : null;
+	return isOpen ? (
+		<PatternForm onClose={() => useEditor.setState({ dialog: null, patternGroupId: null })} />
+	) : null;
 };
