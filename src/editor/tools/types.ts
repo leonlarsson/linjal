@@ -54,7 +54,7 @@ export interface IToolOverlay {
 	/** An outline being dragged out, as closed polygons or curves. */
 	ghost: TVec[][];
 	/** Where the pointer has snapped to, and to what. */
-	snap: { at: TVec; kind: "point" | "edge" | "grid" } | null;
+	snap: { at: TVec; kind: "point" | "edge" | "guide" | "grid" } | null;
 	/** Handles shown while dragging a curve out. */
 	handles: [TVec, TVec][];
 	/** A point, an edge or a surface the pointer is over, to light up. */

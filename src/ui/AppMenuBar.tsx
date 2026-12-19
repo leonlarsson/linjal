@@ -63,6 +63,7 @@ import {
 	unlockAll,
 	weldSelection,
 } from "#/editor/commands";
+import { clearGuides } from "#/editor/guides";
 import { pickFilesToImport } from "#/editor/importing";
 import { duplicateLinked, selectLinked, unlinkSelection } from "#/editor/links";
 import { openPatternDialog } from "#/editor/patterns";
@@ -616,6 +617,7 @@ const PointsMenu = () => {
 const ViewMenu = () => {
 	const isSolo = useEditor((s) => s.soloIds !== null);
 	const hasSelection = useEditor((s) => s.selection.shapeIds.length > 0);
+	const hasGuides = useEditor((s) => s.doc.guides.length > 0);
 	const preferences = useEditor((s) => s.preferences);
 	const set = useEditor((s) => s.setPreferences);
 	return (
@@ -649,6 +651,38 @@ const ViewMenu = () => {
 				checked={preferences.snapsToGrid}
 				onCheckedChange={(snapsToGrid) => set({ snapsToGrid })}
 			/>
+
+			<MenuSeparator />
+
+			<MenuCheckboxItem
+				label="Rulers"
+				shortcut={keys("Shift+R")}
+				checked={preferences.showsRulers}
+				onCheckedChange={(showsRulers) => set({ showsRulers })}
+			/>
+
+			<MenuCheckboxItem
+				label="Guides"
+				shortcut={keys("Mod+;")}
+				checked={preferences.showsGuides}
+				onCheckedChange={(showsGuides) => set({ showsGuides })}
+			/>
+
+			<MenuCheckboxItem
+				label="Snap to guides"
+				checked={preferences.snapsToGuides}
+				onCheckedChange={(snapsToGuides) => set({ snapsToGuides })}
+			/>
+
+			<MenuCheckboxItem
+				label="Lock guides"
+				checked={preferences.locksGuides}
+				onCheckedChange={(locksGuides) => set({ locksGuides })}
+			/>
+
+			<MenuItem label="Clear guides" disabled={!hasGuides} onClick={clearGuides} />
+
+			<MenuSeparator />
 
 			<MenuCheckboxItem
 				label="Snap to points and lines"

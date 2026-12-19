@@ -13,6 +13,7 @@ import { polygonsOfSurface } from "#/doc/topology";
 import { cornerHandlesOf } from "#/editor/cornerHandles";
 import { gizmoOf } from "#/editor/gizmo";
 import { gradientGeometryOf } from "#/editor/gradientHandles";
+import { guideDrag, hoveredGuide, shownGuides } from "#/editor/guides";
 import { handlePosition } from "#/editor/hitTest";
 import { coneHandlesOf } from "#/editor/lightCone";
 import { type IEditorState, toScreen } from "#/editor/store";
@@ -32,7 +33,10 @@ import { canvasTokens } from "./tokens";
 
 type TContext = CanvasRenderingContext2D;
 
-type TState = Pick<IEditorState, "doc" | "time" | "selection" | "view" | "preferences" | "tool">;
+type TState = Pick<
+	IEditorState,
+	"doc" | "time" | "selection" | "view" | "preferences" | "tool" | "viewportSize"
+>;
 
 /**
  * A shape's edges as a path on screen. `isAsDrawn` follows its rounded corners (the outline of
@@ -610,10 +614,39 @@ const drawGradient = (ctx: TContext, state: IEditorState) => {
 };
 
 /** Draws everything of the editor's own. `ctx` is in screen pixels. */
+/** The guides, each a hairline across the whole canvas; the one in hand is solid. */
+const drawGuides = (ctx: TContext, state: TState) => {
+	const guides = shownGuides();
+	if (guides.length === 0) {
+		return;
+	}
+	const tokens = canvasTokens();
+	const { width, height } = state.viewportSize;
+	const inHand = guideDrag();
+	const hovered = hoveredGuide()?.id;
+	ctx.lineWidth = 1;
+	for (const guide of guides) {
+		const isHeld = inHand !== null && (inHand.id ?? "new") === guide.id;
+		ctx.strokeStyle = withAlpha(tokens.guide, isHeld || guide.id === hovered ? 1 : 0.7);
+		ctx.beginPath();
+		if (guide.axis === "vertical") {
+			const x = Math.round(toScreen(state.view, [guide.position, 0])[0]) + 0.5;
+			ctx.moveTo(x, 0);
+			ctx.lineTo(x, height);
+		} else {
+			const y = Math.round(toScreen(state.view, [0, guide.position])[1]) + 0.5;
+			ctx.moveTo(0, y);
+			ctx.lineTo(width, y);
+		}
+		ctx.stroke();
+	}
+};
+
 export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOverlay) => {
 	const tokens = canvasTokens();
 	const scene = sceneOf(state.doc, state.time);
 	drawArtboard(ctx, state);
+	drawGuides(ctx, state);
 
 	// What the pointer is over, when it's a whole shape or another shape's surface.
 	const hover = overlay.hover;

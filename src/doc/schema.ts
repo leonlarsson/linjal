@@ -728,6 +728,19 @@ export const GroupSchema = z.object({
 });
 export type TGroup = z.output<typeof GroupSchema>;
 
+/**
+ * A guide: a line across the whole canvas to line things up with and snap to. It's the
+ * editor's own mark, never part of the picture, so no export shows it.
+ */
+export const GuideSchema = z.object({
+	id: z.string(),
+	/** Which way the line runs: a horizontal one lies at a height, a vertical one at a distance across. */
+	axis: z.enum(["horizontal", "vertical"]),
+	/** Where it is on the artboard, in px from the top for a horizontal one, from the left for a vertical. */
+	position: z.number(),
+});
+export type TGuide = z.output<typeof GuideSchema>;
+
 export const DocSchema = z.object({
 	version: z.literal(DOC_VERSION).default(DOC_VERSION),
 	id: z.string(),
@@ -743,5 +756,7 @@ export const DocSchema = z.object({
 	animation: AnimationSchema.prefault({}),
 	/** Colours kept with the document, offered wherever a colour is picked. */
 	palette: z.array(ColorSchema).default([]),
+	/** Lines to line things up with, drawn by the editor only. */
+	guides: z.array(GuideSchema).default([]),
 });
 export type TDoc = z.output<typeof DocSchema>;

@@ -2,6 +2,7 @@ import { searchTextOf } from "#/doc/search";
 import { STARTERS } from "#/doc/starters";
 
 import { applySymmetries, repeatSelectedKeys, reverseSelectedKeys, selectSame } from "./commands";
+import { clearGuides } from "./guides";
 import { pickFilesToImport } from "./importing";
 import { selectLinked, unlinkSelection } from "./links";
 import { goHome, openPatternPage, startDoc } from "./persistence";
@@ -58,6 +59,9 @@ const withoutKeys = (): ICommand[] => [
 	flip("Pixel preview", "showsPixels"),
 	flip("Snap to grid", "snapsToGrid"),
 	flip("Snap to points and lines", "snapsToPoints"),
+	flip("Snap to guides", "snapsToGuides"),
+	flip("Lock guides", "locksGuides"),
+	{ name: "Clear guides", group: "View", run: clearGuides },
 	flip("Play in whole frames", "playsInFrames"),
 	...STARTERS.map(
 		(starter): ICommand => ({

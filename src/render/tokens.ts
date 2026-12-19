@@ -7,6 +7,7 @@ export interface ICanvasTokens {
 	text: string;
 	muted: string;
 	surface: string;
+	guide: string;
 }
 
 let known: ICanvasTokens | null = null;
@@ -25,6 +26,7 @@ export const canvasTokens = (): ICanvasTokens => {
 		text: read("--text", "#e6e6e6"),
 		muted: read("--text-muted", "#9b9b9f"),
 		surface: read("--surface", "#212123"),
+		guide: read("--guide", "#2fd3e0"),
 	};
 	return known;
 };

@@ -44,6 +44,8 @@
 	--hot-soft: rgb(255 77 61 / 0.14);
 	/* Amber: keyframes. */
 	--amber: #ffb224;
+	/* Guides on the canvas: a color no part of the interface uses, so they read as marks. */
+	--guide: #2fd3e0;
 	--amber-soft: rgb(255 178 36 / 0.14);
 	--danger: #ff5a4f;
 	--warning: #ffb224;

@@ -683,7 +683,7 @@ export const AppShell = () => {
 							);
 						}}
 					>
-						<Viewport onContextMenu={setMenuAt} />
+						<Viewport hasRulers={!isNarrow} onContextMenu={setMenuAt} />
 					</main>
 
 					{hasSide && (

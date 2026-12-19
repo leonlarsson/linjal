@@ -3,6 +3,7 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useRef } from "react
 
 import { buildDisplayList } from "#/doc/displayList";
 import { membersOf } from "#/doc/groups";
+import { guideAt, guideDrag, hoveredGuide, hoverGuide, startGuideDrag } from "#/editor/guides";
 import { pointerOnCanvas } from "#/editor/pointer";
 import { shownDocOf, withPreview } from "#/editor/shown";
 import { enteredGroupOf, type IView, MAX_ZOOM, MIN_ZOOM, toDoc, useEditor } from "#/editor/store";
@@ -14,11 +15,14 @@ import type { TVec } from "#/lib/math";
 
 import { drawDisplayList } from "./drawCanvas";
 import { drawOverlay } from "./overlay";
+import { Rulers } from "./Rulers";
 import { canvasTokens } from "./tokens";
 
 import styles from "./Viewport.module.css";
 
 interface IViewportProps {
+	/** There's room for rulers: on a narrow screen the canvas keeps it all. */
+	hasRulers: boolean;
 	/** Asked for where the pointer is, on a right click. */
 	onContextMenu: (at: { x: number; y: number }) => void;
 }
@@ -62,9 +66,10 @@ const TAP_REACH = 28;
  * The view of the document: one canvas that draws the artwork and the editor's marks over it,
  * and hands the pointer to the tool in hand.
  */
-export const Viewport = ({ onContextMenu }: IViewportProps) => {
+export const Viewport = ({ hasRulers, onContextMenu }: IViewportProps) => {
 	const frame = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
+	const showsRulers = useEditor((s) => s.preferences.showsRulers) && hasRulers;
 	const isSpaceHeld = useKeyHold("Space");
 	const spaceHeld = useRef(false);
 	useEffect(() => {
@@ -160,11 +165,16 @@ export const Viewport = ({ onContextMenu }: IViewportProps) => {
 				drawOverlay(ctx, state, overlay);
 			}
 			const panning = gesture.current.pan !== null;
+			const guide = guideDrag() ?? hoveredGuide();
 			element.style.cursor = panning
 				? "grabbing"
 				: spaceHeld.current
 					? "grab"
-					: (overlay.cursor ?? toolOf(state.tool).cursor);
+					: guide
+						? guide.axis === "vertical"
+							? "col-resize"
+							: "row-resize"
+						: (overlay.cursor ?? toolOf(state.tool).cursor);
 		};
 		const schedule = () => {
 			if (scheduled === 0) {
@@ -306,6 +316,16 @@ export const Viewport = ({ onContextMenu }: IViewportProps) => {
 		}
 		const now = gesture.current;
 		const pointer = pointerOf(event);
+		// A guide under the Select tool is taken hold of before anything under it.
+		const guide =
+			!isTouch && event.button === 0 && !spaceHeld.current && state.tool === "select"
+				? guideAt(pointer.doc)
+				: null;
+		if (guide) {
+			event.currentTarget.releasePointerCapture(event.pointerId);
+			startGuideDrag({ id: guide.id }, event.currentTarget, event);
+			return;
+		}
 		if (event.button === 1 || spaceHeld.current) {
 			now.pan = { from: pointer.screen, view: state.view };
 			spaceGesture.hasPanned = true;
@@ -339,6 +359,11 @@ export const Viewport = ({ onContextMenu }: IViewportProps) => {
 		const state = useEditor.getState();
 		const now = gesture.current;
 		const pointer = pointerOf(event);
+		hoverGuide(
+			!now.isDown && !now.pan && state.tool === "select" && event.pointerType !== "touch"
+				? guideAt(pointer.doc)
+				: null,
+		);
 		if (event.pointerType === "touch") {
 			if (now.touches.has(event.pointerId)) {
 				now.touches.set(event.pointerId, pointer.screen);
@@ -404,24 +429,29 @@ export const Viewport = ({ onContextMenu }: IViewportProps) => {
 	};
 
 	return (
-		<div ref={frame} className={styles.frame}>
-			<canvas
-				ref={canvas}
-				className={styles.canvas}
-				onPointerDown={onPointerDown}
-				onPointerMove={onPointerMove}
-				onPointerUp={onPointerUp}
-				onPointerCancel={onPointerUp}
-				onContextMenu={(event) => {
-					event.preventDefault();
-					const box = event.currentTarget.getBoundingClientRect();
-					pointerOnCanvas.doc = toDoc(useEditor.getState().view, [
-						event.clientX - box.left,
-						event.clientY - box.top,
-					]);
-					onContextMenu({ x: event.clientX, y: event.clientY });
-				}}
-			/>
+		<div className={styles.withRulers} data-rulers={showsRulers || undefined}>
+			<div ref={frame} className={styles.frame}>
+				<canvas
+					ref={canvas}
+					className={styles.canvas}
+					onPointerDown={onPointerDown}
+					onPointerMove={onPointerMove}
+					onPointerUp={onPointerUp}
+					onPointerCancel={onPointerUp}
+					onContextMenu={(event) => {
+						event.preventDefault();
+						const box = event.currentTarget.getBoundingClientRect();
+						pointerOnCanvas.doc = toDoc(useEditor.getState().view, [
+							event.clientX - box.left,
+							event.clientY - box.top,
+						]);
+						onContextMenu({ x: event.clientX, y: event.clientY });
+					}}
+				/>
+			</div>
+
+			{/* After the canvas in the page, so the canvas stays the first one; the grid places them. */}
+			{showsRulers && <Rulers canvas={canvas} />}
 		</div>
 	);
 };

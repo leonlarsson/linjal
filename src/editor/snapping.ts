@@ -2,13 +2,14 @@ import { curveOfEdge, nearestOnCurve } from "#/doc/bezier";
 import type { IPosedShape } from "#/doc/displayList";
 import { applyMatrix, distance, snapTo, type TVec } from "#/lib/math";
 
+import { snapPointToGuides } from "./guides";
 import { reachScale } from "./pointer";
 import { editor } from "./store";
 
 export interface ISnap {
 	/** Where to put the thing, in document space. */
 	at: TVec;
-	kind: "point" | "edge" | "grid" | null;
+	kind: "point" | "edge" | "guide" | "grid" | null;
 	/** The point snapped to. */
 	pointId?: string;
 	/** The edge snapped onto, and how far along it. */
@@ -30,7 +31,7 @@ export const SNAP_REACH = 9;
 
 /**
  * Where a pointer position snaps to: a point of the shape first, then one of its edges, then
- * the grid. Joining to what's already there is how lines come to enclose surfaces, so points
+ * a guide, then the grid. Joining to what's already there is how lines come to enclose surfaces, so points
  * win over everything.
  */
 export const snap = (at: TVec, options: ISnapOptions = {}): ISnap => {
@@ -83,11 +84,21 @@ export const snap = (at: TVec, options: ISnapOptions = {}): ISnap => {
 			}
 		}
 	}
-	if (preferences.snapsToGrid) {
+	// Guides next, each way by itself: the way no guide takes goes to the grid.
+	const guided = snapPointToGuides(at);
+	const onGrid = (value: number) =>
+		preferences.snapsToGrid ? snapTo(value, preferences.gridSize) : value;
+	if (guided.isAcross || guided.isDown) {
 		return {
-			at: [snapTo(at[0], preferences.gridSize), snapTo(at[1], preferences.gridSize)],
-			kind: "grid",
+			at: [
+				guided.isAcross ? guided.at[0] : onGrid(at[0]),
+				guided.isDown ? guided.at[1] : onGrid(at[1]),
+			],
+			kind: "guide",
 		};
+	}
+	if (preferences.snapsToGrid) {
+		return { at: [onGrid(at[0]), onGrid(at[1])], kind: "grid" };
 	}
 	return { at, kind: null };
 };

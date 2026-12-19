@@ -1227,3 +1227,71 @@ test("the Snap to grid button shows the grid while it's on and hides it when it'
 	await page.getByRole("button", { name: "Snap to grid" }).click();
 	expect(await grid()).toEqual([false, false]);
 });
+
+test("a guide is dragged out of a ruler, snapped to, moved, and removed off the canvas", async ({
+	page,
+}) => {
+	await openEditor(page);
+	const top = page.getByLabel("Ruler: drag down for a horizontal guide");
+	const left = page.getByLabel("Ruler: drag right for a vertical guide");
+	const box = await page.locator("canvas").first().boundingBox();
+	const rulerBox = await left.boundingBox();
+	if (!box || !rulerBox) {
+		throw new Error("The canvas and its rulers aren't there.");
+	}
+	const view = await read(page, (s) => s.view);
+	const at = (x: number, y: number) =>
+		[box.x + view.x + x * view.zoom, box.y + view.y + y * view.zoom] as const;
+	const guides = () =>
+		read(page, (s) => s.doc.guides.map((guide) => `${guide.axis} ${guide.position}`));
+
+	// Out of the left ruler: a vertical guide where it's let go, on a whole pixel.
+	await page.mouse.move(rulerBox.x + 8, rulerBox.y + 200);
+	await page.mouse.down();
+	await page.mouse.move(...at(100.3, 300), { steps: 4 });
+	await page.mouse.up();
+	expect(await guides()).toEqual(["vertical 100"]);
+
+	// A shape dragged near it lands a side of its box on it.
+	const gem = await read(page, (s) => s.doc.shapes.find((shape) => shape.name === "Gem")?.id);
+	await act(page, (s, id) => s.select({ ...s.selection, shapeIds: [id as string] }), gem);
+	await page.mouse.move(...at(256, 230));
+	await page.mouse.down();
+	await page.mouse.move(...at(220, 230), { steps: 4 });
+	await page.mouse.move(...at(213, 230), { steps: 2 });
+	await page.mouse.up();
+	expect(
+		await read(page, (s) => s.doc.shapes.find((shape) => shape.name === "Gem")?.transform.x),
+	).toBe(-40);
+	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
+
+	// With the Select tool the guide itself is dragged, and undo puts it back.
+	await page.mouse.move(...at(100, 40));
+	await page.mouse.down();
+	await page.mouse.move(...at(60, 40), { steps: 4 });
+	await page.mouse.up();
+	expect(await guides()).toEqual(["vertical 60"]);
+	await act(page, (s) => s.undo());
+	expect(await guides()).toEqual(["vertical 100"]);
+
+	// Locked, a press on it leaves it alone.
+	await act(page, (s) => s.setPreferences({ locksGuides: true }));
+	await page.mouse.move(...at(100, 40));
+	await page.mouse.down();
+	await page.mouse.move(...at(60, 40), { steps: 4 });
+	await page.mouse.up();
+	expect(await guides()).toEqual(["vertical 100"]);
+	await act(page, (s) => s.setPreferences({ locksGuides: false }));
+
+	// Dragged back onto the ruler, it's removed.
+	await page.mouse.move(...at(100, 40));
+	await page.mouse.down();
+	await page.mouse.move(rulerBox.x + 8, rulerBox.y + 100, { steps: 4 });
+	await page.mouse.up();
+	expect(await guides()).toEqual([]);
+
+	// View → Rulers puts the rulers away.
+	await page.getByRole("menuitem", { name: "View" }).click();
+	await page.getByRole("menuitemcheckbox", { name: "Rulers" }).click();
+	await expect(top).toHaveCount(0);
+});

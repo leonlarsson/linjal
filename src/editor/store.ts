@@ -114,6 +114,12 @@ export interface IPreferences {
 	selectsOnClick: boolean;
 	gridSize: number;
 	showsGrid: boolean;
+	/** Rulers along the top and left of the canvas, which guides are dragged out of. */
+	showsRulers: boolean;
+	showsGuides: boolean;
+	/** Guides stay where they are: a press on one goes to what's under it. */
+	locksGuides: boolean;
+	snapsToGuides: boolean;
 	/** Draws the artboard at its own pixel size, enlarged without smoothing. */
 	showsPixels: boolean;
 	/** Outline view: the canvas draws every path as a thin line, with nothing filled. */
@@ -157,6 +163,10 @@ export const DEFAULT_PREFERENCES: IPreferences = {
 	selectsOnClick: true,
 	gridSize: 16,
 	showsGrid: false,
+	showsRulers: true,
+	showsGuides: true,
+	locksGuides: false,
+	snapsToGuides: true,
 	showsPixels: false,
 	showsOutlines: false,
 	cropsToArtboard: false,

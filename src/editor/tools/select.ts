@@ -30,6 +30,7 @@ import { changeAnimated } from "../change";
 import { copiesWithTracks, exitGroup, selectUnderPointer } from "../commands";
 import { isRiding, releaseFollow, slideRidersTo } from "../follow";
 import { gizmoOf, HANDLE_CURSORS, type TGizmoHandle } from "../gizmo";
+import { snapDragToGuides } from "../guides";
 import { drawnBoundsOf } from "../hitTest";
 import { coneHandlesOf } from "../lightCone";
 import { reachScale } from "../pointer";
@@ -57,6 +58,8 @@ type TDrag =
 			kind: "move";
 			from: TVec;
 			starts: Map<string, IStart>;
+			/** The box around what's dragged before it moved, found on the first move. */
+			box?: IBounds | null;
 			hasMoved: boolean;
 			/**
 			 * Set when a group's effect is moving or turning what's dragged: turns a move on the
@@ -718,6 +721,12 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 			if (state.preferences.snapsToGrid && !pointer.mod) {
 				dx = snapTo(dx, state.preferences.gridSize);
 				dy = snapTo(dy, state.preferences.gridSize);
+			}
+			// The box around what's dragged, as it was when the drag began: its sides and middle
+			// land on guides.
+			drag.box ??= gizmoOf(state)?.bounds ?? null;
+			if (drag.box && !pointer.mod) {
+				[dx, dy] = snapDragToGuides(drag.box, [dx, dy]);
 			}
 			const { starts, toOwn } = drag;
 			const ownX = toOwn ? toOwn[0] * dx + toOwn[1] * dy : dx;

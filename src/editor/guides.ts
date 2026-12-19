@@ -1,0 +1,228 @@
+import { newId } from "#/doc/ids";
+import type { TGuide } from "#/doc/schema";
+import { type IBounds, snapTo, type TVec } from "#/lib/math";
+
+import { reachScale } from "./pointer";
+import { editor, toDoc } from "./store";
+import { requestRedraw } from "./toolOverlay";
+
+/**
+ * Guides: lines dragged out of the rulers to line things up with. They're kept in the document
+ * (`doc.guides`) and drawn by the overlay only. Whether they show, hold still and are snapped
+ * to are preferences.
+ */
+
+/** How near a press must be to a guide to take hold of it, in screen px. */
+const GRAB_REACH = 4;
+
+/** How near something must come to a guide to snap onto it, in screen px. */
+const SNAP_REACH = 7;
+
+interface IGuideDrag {
+	/** The guide being moved, or null while a new one is dragged out of a ruler. */
+	id: string | null;
+	axis: TGuide["axis"];
+	position: number;
+	/** The pointer is over the canvas: let go anywhere else, the guide is removed (or not made). */
+	isOnCanvas: boolean;
+}
+
+const held: { drag: IGuideDrag | null; hoveredId: string | null } = { drag: null, hoveredId: null };
+
+/** The guide being dragged, for the overlay and the rulers. */
+export const guideDrag = () => held.drag;
+
+/** The guides to draw: the document's, with the one being dragged where the pointer has it. */
+export const shownGuides = (): TGuide[] => {
+	const { doc, preferences } = editor();
+	if (!preferences.showsGuides) {
+		return [];
+	}
+	const drag = held.drag;
+	if (!drag) {
+		return doc.guides;
+	}
+	const others = doc.guides.filter((guide) => guide.id !== drag.id);
+	return drag.isOnCanvas
+		? [...others, { id: drag.id ?? "new", axis: drag.axis, position: drag.position }]
+		: others;
+};
+
+/** The guide a press at a place on the page would take hold of. */
+export const guideAt = (at: TVec): TGuide | null => {
+	const { doc, preferences, view } = editor();
+	if (!preferences.showsGuides || preferences.locksGuides) {
+		return null;
+	}
+	const reach = (GRAB_REACH * reachScale()) / view.zoom;
+	let best: { guide: TGuide; away: number } | null = null;
+	for (const guide of doc.guides) {
+		const away = Math.abs((guide.axis === "vertical" ? at[0] : at[1]) - guide.position);
+		if (away <= reach && (!best || away < best.away)) {
+			best = { guide, away };
+		}
+	}
+	return best?.guide ?? null;
+};
+
+/** The guide under the pointer, which the canvas shows by its cursor. */
+export const hoveredGuide = () =>
+	held.hoveredId === null
+		? null
+		: (editor().doc.guides.find((guide) => guide.id === held.hoveredId) ?? null);
+
+/** Notes which guide the pointer is over. */
+export const hoverGuide = (guide: TGuide | null) => {
+	const id = guide?.id ?? null;
+	if (id !== held.hoveredId) {
+		held.hoveredId = id;
+		requestRedraw();
+	}
+};
+
+/**
+ * Drags a guide until the pointer lets go: one of the document's, or a new one out of a ruler.
+ * It lands on whole pixels (with Shift, on the grid); let go off the canvas, it's removed.
+ */
+export const startGuideDrag = (
+	target: { id: string } | { axis: TGuide["axis"] },
+	canvas: HTMLElement,
+	event: { clientX: number; clientY: number; shiftKey: boolean },
+) => {
+	const existing =
+		"id" in target ? editor().doc.guides.find((guide) => guide.id === target.id) : null;
+	const axis = existing?.axis ?? ("axis" in target ? target.axis : "horizontal");
+	const place = (at: { clientX: number; clientY: number; shiftKey: boolean }) => {
+		const box = canvas.getBoundingClientRect();
+		const { view, preferences, setStatus } = editor();
+		const [x, y] = toDoc(view, [at.clientX - box.left, at.clientY - box.top]);
+		const raw = axis === "vertical" ? x : y;
+		held.drag = {
+			id: existing?.id ?? null,
+			axis,
+			position: at.shiftKey ? snapTo(raw, preferences.gridSize) : Math.round(raw),
+			isOnCanvas:
+				at.clientX >= box.left &&
+				at.clientX <= box.right &&
+				at.clientY >= box.top &&
+				at.clientY <= box.bottom,
+		};
+		setStatus(
+			held.drag.isOnCanvas
+				? `Guide at ${held.drag.position} px · Shift: on the grid · Drag off the canvas to remove`
+				: "Let go to remove the guide",
+		);
+		requestRedraw();
+	};
+	const stop = () => {
+		window.removeEventListener("pointermove", place);
+		window.removeEventListener("pointerup", drop);
+		window.removeEventListener("pointercancel", cancel);
+		held.drag = null;
+		editor().setStatus(null);
+		requestRedraw();
+	};
+	const cancel = () => stop();
+	const drop = () => {
+		const drag = held.drag;
+		stop();
+		if (!drag) {
+			return;
+		}
+		if (existing && drag.isOnCanvas && drag.position === existing.position) {
+			return;
+		}
+		editor().commit((doc) => {
+			if (!drag.isOnCanvas) {
+				doc.guides = doc.guides.filter((guide) => guide.id !== drag.id);
+			} else if (existing) {
+				const guide = doc.guides.find((one) => one.id === existing.id);
+				if (guide) {
+					guide.position = drag.position;
+				}
+			} else {
+				doc.guides.push({ id: newId(), axis, position: drag.position });
+			}
+		});
+	};
+	window.addEventListener("pointermove", place);
+	window.addEventListener("pointerup", drop);
+	window.addEventListener("pointercancel", cancel);
+	place(event);
+};
+
+/** Removes every guide, as one undo step. */
+export const clearGuides = () => {
+	if (editor().doc.guides.length > 0) {
+		editor().commit((doc) => {
+			doc.guides = [];
+		});
+	}
+};
+
+/** Whether guides are snapped to right now, and how near in the page's own px. */
+const snapReach = () => {
+	const { preferences, view } = editor();
+	return preferences.showsGuides && preferences.snapsToGuides
+		? (SNAP_REACH * reachScale()) / view.zoom
+		: 0;
+};
+
+/** How far to move so that one of some positions lands on the nearest guide of an axis in reach. */
+const pullOf = (guides: TGuide[], axis: TGuide["axis"], positions: number[], reach: number) => {
+	let best: number | null = null;
+	for (const guide of guides) {
+		if (guide.axis !== axis) {
+			continue;
+		}
+		for (const position of positions) {
+			const pull = guide.position - position;
+			if (Math.abs(pull) <= reach && (best === null || Math.abs(pull) < Math.abs(best))) {
+				best = pull;
+			}
+		}
+	}
+	return best;
+};
+
+/**
+ * A place moved onto the guides within reach: across onto a vertical one, up or down onto a
+ * horizontal one, each by itself. Says which of the two it did.
+ */
+export const snapToGuides = (at: TVec, guides: TGuide[], reach: number) => {
+	const dx = reach > 0 ? pullOf(guides, "vertical", [at[0]], reach) : null;
+	const dy = reach > 0 ? pullOf(guides, "horizontal", [at[1]], reach) : null;
+	return {
+		at: [at[0] + (dx ?? 0), at[1] + (dy ?? 0)] as TVec,
+		isAcross: dx !== null,
+		isDown: dy !== null,
+	};
+};
+
+/** `snapToGuides` with the document's guides, as the preferences have them. */
+export const snapPointToGuides = (at: TVec) => snapToGuides(at, editor().doc.guides, snapReach());
+
+/**
+ * A move of a box changed so that one of its sides or its middle lands on a guide in reach:
+ * how shapes dragged with the Select tool snap.
+ */
+export const snapMoveToGuides = (
+	box: IBounds,
+	move: TVec,
+	guides: TGuide[],
+	reach: number,
+): TVec => {
+	if (reach <= 0) {
+		return move;
+	}
+	const across = [box.minX, (box.minX + box.maxX) / 2, box.maxX].map((x) => x + move[0]);
+	const down = [box.minY, (box.minY + box.maxY) / 2, box.maxY].map((y) => y + move[1]);
+	return [
+		move[0] + (pullOf(guides, "vertical", across, reach) ?? 0),
+		move[1] + (pullOf(guides, "horizontal", down, reach) ?? 0),
+	];
+};
+
+/** `snapMoveToGuides` with the document's guides, as the preferences have them. */
+export const snapDragToGuides = (box: IBounds, move: TVec) =>
+	snapMoveToGuides(box, move, editor().doc.guides, snapReach());
