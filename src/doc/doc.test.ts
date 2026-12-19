@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { checkDoc } from "./check";
 import { buildDisplayList } from "./displayList";
 import { gridShape, newDoc, polygonShape, polylineShape, rectShape } from "./makers";
 import {
@@ -12,9 +13,9 @@ import {
 	splitEdge,
 } from "./network";
 import { fanSurfaces } from "./operations";
-import { poseShape, sampleTrack } from "./pose";
+import { isDocAnimated, poseBackground, poseShape, sampleTrack } from "./pose";
 import { repairDoc } from "./repair";
-import { DocSchema, TextSchema } from "./schema";
+import { DOCUMENT_ID, DocSchema, TextSchema } from "./schema";
 import { STARTERS } from "./starters";
 import { displayListToSvg, framesToAnimatedSvg } from "./svg";
 import { carryOverSurfaces, freshTopologyOf, surfaceAt, topologyOf } from "./topology";
@@ -284,5 +285,49 @@ describe("a text's font", () => {
 		expect(TextSchema.parse({ content: "Hi", fontId: "anton" }).fontId).toBe("anton");
 		expect(TextSchema.parse({ content: "Hi", fontId: "own:some-file.woff" }).fontId).toBe("inter");
 		expect(TextSchema.parse({ content: "Hi" }).fontId).toBe("inter");
+	});
+});
+
+describe("the document's own keyframes", () => {
+	const withTrack = () => {
+		const doc = newDoc({});
+		doc.background.pattern = "dots";
+		doc.background.patternSize = 20;
+		doc.animation.duration = 2;
+		doc.animation.tracks.push({
+			id: "t",
+			shapeId: DOCUMENT_ID,
+			property: "background.patternSize",
+			keys: [
+				{ id: "a", time: 0, value: 20, ease: "linear" },
+				{ id: "b", time: 2, value: 40, ease: "linear" },
+			],
+		});
+		return doc;
+	};
+
+	it("set the background as it is at a time, and leave the document's own alone", () => {
+		const doc = withTrack();
+		expect(poseBackground(doc, 1).patternSize).toBe(30);
+		expect(doc.background.patternSize).toBe(20);
+		expect(isDocAnimated(doc)).toBe(true);
+		// Fewer, larger cells later in the loop: the backdrop is drawn from the posed background.
+		const dotsAt = (time: number) =>
+			buildDisplayList(doc, time).backdrop.reduce((count, item) => count + item.path.length, 0);
+		expect(dotsAt(2)).toBeLessThan(dotsAt(0));
+	});
+
+	it("come back as the document's own background when there are none", () => {
+		const doc = newDoc({});
+		expect(poseBackground(doc, 1)).toBe(doc.background);
+		expect(isDocAnimated(doc)).toBe(false);
+	});
+
+	it("survive opening, and the checker knows them", () => {
+		const doc = withTrack();
+		const opened = repairDoc(JSON.parse(JSON.stringify(doc)));
+		expect(opened?.animation.tracks).toHaveLength(1);
+		const found = checkDoc(JSON.parse(JSON.stringify(doc)));
+		expect(found.warnings.filter((warning) => warning.includes("Track"))).toEqual([]);
 	});
 });

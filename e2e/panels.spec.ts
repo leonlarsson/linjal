@@ -1382,3 +1382,35 @@ test("the artboard size in the status bar opens the document's settings", async 
 	);
 	await expect(page.getByText("Preset")).toBeVisible();
 });
+
+test("the background's settings take keyframes, with a row of their own in the timeline", async ({
+	page,
+}) => {
+	await openEditor(page);
+	// Prism's background is dots. Nothing selected: the Document tab.
+	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
+	const size = await read(page, (s) => s.doc.background.patternSize);
+	await page.getByRole("button", { name: "Animate cell size" }).click();
+	await act(page, (s) => s.setTime(1));
+	const slider = page.getByRole("slider", { name: "Cell size" });
+	await slider.focus();
+	for (let step = 0; step < 12; step++) {
+		await page.keyboard.press("ArrowRight");
+	}
+	const keys = await read(
+		page,
+		(s) =>
+			s.doc.animation.tracks
+				.find((track) => track.shapeId === "document")
+				?.keys.map((key) => [key.time, key.value]) ?? [],
+	);
+	expect(keys).toEqual([
+		[0, size],
+		[1, size + 12],
+	]);
+	// The document's own value stays; the field shows it as the keyframes have it.
+	expect(await read(page, (s) => s.doc.background.patternSize)).toBe(size);
+	const timeline = page.getByLabel("Timeline", { exact: true });
+	await expect(timeline.getByText("Document", { exact: true })).toBeVisible();
+	await expect(timeline.getByText("Cell size", { exact: true })).toBeVisible();
+});

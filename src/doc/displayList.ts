@@ -52,7 +52,7 @@ import {
 	tint,
 } from "./paint";
 import { polygonPath, rectPath, type TPath, transformPath } from "./path";
-import { poseGroup, poseShape, tracksOfShape } from "./pose";
+import { poseBackground, poseGroup, poseShape, tracksOfShape } from "./pose";
 import type {
 	TBackground,
 	TBlend,
@@ -1591,8 +1591,7 @@ const patternPath = (background: TBackground, width: number, height: number): TP
 	return path;
 };
 
-const backdropOf = (doc: TDoc): IDrawItem[] => {
-	const { background, width, height } = doc;
+const backdropOf = (background: TBackground, width: number, height: number): IDrawItem[] => {
 	if (background.isTransparent) {
 		return [];
 	}
@@ -1877,14 +1876,16 @@ export const buildDisplayList = (doc: TDoc, time: number): IDisplayList => {
 			}
 		}
 	}
-	// The backdrop only changes with the background or the artboard's size.
+	// The backdrop only changes with the background (as its keyframes have it now) or the
+	// artboard's size.
+	const background = poseBackground(doc, time);
 	if (
 		!lastBackdrop ||
-		lastBackdrop.background !== doc.background ||
+		lastBackdrop.background !== background ||
 		lastBackdrop.doc.width !== doc.width ||
 		lastBackdrop.doc.height !== doc.height
 	) {
-		lastBackdrop = { doc, background: doc.background, items: backdropOf(doc) };
+		lastBackdrop = { doc, background, items: backdropOf(background, doc.width, doc.height) };
 	}
 	return { width: doc.width, height: doc.height, backdrop: lastBackdrop.items, groups };
 };

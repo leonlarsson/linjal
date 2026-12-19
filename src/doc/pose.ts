@@ -7,7 +7,17 @@ import { ease } from "./easing";
 import { applyEffects, effectsMovePoints } from "./effects";
 import { inheritedEffects } from "./groups";
 import { mixPaints } from "./mixPaint";
-import type { TDoc, TEffect, TGroup, TKeyValue, TShape, TTrack } from "./schema";
+import {
+	DOCUMENT_ID,
+	docOwnerOf,
+	type TBackground,
+	type TDoc,
+	type TEffect,
+	type TGroup,
+	type TKeyValue,
+	type TShape,
+	type TTrack,
+} from "./schema";
 
 /** Between two keyframe values of the same kind: numbers, positions, or colours. */
 export const mixValues = (from: TKeyValue, to: TKeyValue, t: number): TKeyValue => {
@@ -99,8 +109,53 @@ export const poseGroup = (doc: Pick<TDoc, "animation">, group: TGroup, time: num
 	return posed;
 };
 
+let lastBackground: {
+	tracks: TTrack[];
+	background: TBackground;
+	time: number;
+	posed: TBackground;
+} | null = null;
+
+/**
+ * The document's background at `time`. Its settings are keyframed by their paths
+ * (`background.patternSize`) in tracks that name `DOCUMENT_ID`. With no keyframes it comes
+ * back as it is, the very object the document holds.
+ */
+export const poseBackground = (
+	doc: Pick<TDoc, "animation" | "background">,
+	time: number,
+): TBackground => {
+	const tracks = tracksOfShape(doc, DOCUMENT_ID).filter((track) => track.keys.length > 0);
+	if (tracks.length === 0) {
+		return doc.background;
+	}
+	if (
+		lastBackground &&
+		lastBackground.tracks === doc.animation.tracks &&
+		lastBackground.background === doc.background &&
+		lastBackground.time === time
+	) {
+		return lastBackground.posed;
+	}
+	const posed = docOwnerOf({ background: { ...doc.background } });
+	for (const track of tracks) {
+		const value = sampleTrack(track, time);
+		if (value !== undefined) {
+			writeProperty(posed, track.property, value, true);
+		}
+	}
+	lastBackground = {
+		tracks: doc.animation.tracks,
+		background: doc.background,
+		time,
+		posed: posed.background,
+	};
+	return posed.background;
+};
+
 /** Whether the document moves at all. */
 export const isDocAnimated = (doc: TDoc) =>
+	tracksOfShape(doc, DOCUMENT_ID).some((track) => track.keys.length > 0) ||
 	doc.shapes.some((shape) => isShapeAnimated(doc, shape)) ||
 	doc.groups.some(
 		(group) =>

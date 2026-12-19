@@ -558,6 +558,12 @@ const AnimateChapter = () => (
 			</ol>
 
 			<p>
+				The background takes keyframes too. With nothing selected, the Document tab's background
+				color, pattern color, cell size and line width each have a diamond, and the timeline lists
+				them under <b>Document</b>.
+			</p>
+
+			<p>
 				The red dot in the timeline is <b>Auto-key</b>. When it is on, every change adds a keyframe,
 				even for a property that has none yet.
 			</p>

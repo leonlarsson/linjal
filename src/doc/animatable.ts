@@ -4,8 +4,11 @@ import { clamp } from "#/lib/math";
 
 import { EFFECTS } from "./effects";
 import {
+	BackgroundSchema,
 	ColorSchema,
+	DOCUMENT_ID,
 	GroupSchema,
+	type IDocOwner,
 	PaintSchema,
 	ShapeSchema,
 	StrokePaintSchema,
@@ -23,8 +26,12 @@ import { paintOfSurface } from "./topology";
  * keyframed by its path. So a setting added to the schema can be animated without a line
  * here. Two more names reach what a path can't: `pt:<point id>` is a point's position, and
  * `surface:<key>` is one surface's own fill. A group's settings go by the same paths, in tracks
- * that name the group where a shape's name the shape.
+ * that name the group where a shape's name the shape, and the document's own (its background)
+ * in tracks that name `DOCUMENT_ID`.
  */
+
+/** What a track's keyframes belong to. */
+export type TOwner = TShape | TGroup | IDocOwner;
 
 export type TSettingType = "number" | "color" | "position" | "paint";
 
@@ -145,8 +152,19 @@ const settingsUnder = (root: z.ZodType) => {
 const isGroup = (owner: unknown): owner is TGroup =>
 	typeof owner === "object" && owner !== null && "parentId" in owner;
 
+/** The document is told by the name its tracks use. */
+const isDocOwner = (owner: unknown): owner is IDocOwner =>
+	typeof owner === "object" && owner !== null && "id" in owner && owner.id === DOCUMENT_ID;
+
+/** Read and written by its paths alone: no points and no surfaces. */
+const isPlainOwner = (owner: unknown): owner is TGroup | IDocOwner =>
+	isGroup(owner) || isDocOwner(owner);
+
 const SHAPE_SETTINGS = settingsUnder(ShapeSchema);
 const GROUP_SETTINGS = settingsUnder(GroupSchema);
+const DOC_SETTINGS = new Map(
+	[...settingsUnder(BackgroundSchema)].map(([path, setting]) => [`background.${path}`, setting]),
+);
 
 /**
  * A path's settings key: the same path with each list item's id as `*`. Null when the path
@@ -181,13 +199,14 @@ const stepInto = (at: unknown, segment: string): unknown => {
  * such as the brush), or undefined when it names nothing that can be keyframed.
  */
 export const settingOfProperty = (owner: unknown, property: string) =>
-	(isGroup(owner) ? GROUP_SETTINGS : SHAPE_SETTINGS).get(
+	(isDocOwner(owner) ? DOC_SETTINGS : isGroup(owner) ? GROUP_SETTINGS : SHAPE_SETTINGS).get(
 		patternOf(owner, property.split(".")) ?? "",
 	);
 
 /** Every path that can be keyframed on a shape, lists as `effects.*.amount`: for documentation and checks. */
 export const SHAPE_PROPERTIES = [...SHAPE_SETTINGS.keys()];
 export const GROUP_PROPERTIES = [...GROUP_SETTINGS.keys()];
+export const DOC_PROPERTIES = [...DOC_SETTINGS.keys()];
 
 /** Reads the value at a path, or null when there's none now (no glow colour set, nothing to follow). */
 export const readPath = (owner: unknown, property: string): TKeyValue | null => {
@@ -267,6 +286,10 @@ export const writePath = (owner: unknown, property: string, value: TKeyValue, ow
 /** How settings are named where their path wouldn't read well. */
 const LABELS: Record<string, string> = {
 	"text.onPath.offset": "Path offset",
+	"background.color": "Background color",
+	"background.patternColor": "Pattern color",
+	"background.patternSize": "Cell size",
+	"background.patternLineWidth": "Pattern line width",
 	"transform.x": "Position X",
 	"transform.y": "Position Y",
 	"transform.rotation": "Rotation",
@@ -330,8 +353,8 @@ export const pointOfProperty = (property: string) =>
 	property.startsWith(POINT_PREFIX) ? property.slice(POINT_PREFIX.length) : null;
 
 /** A property's value on a shape or a group as it is without animation, or null when it has none. */
-export const readProperty = (owner: TShape | TGroup, property: string): TKeyValue | null => {
-	if (isGroup(owner)) {
+export const readProperty = (owner: TOwner, property: string): TKeyValue | null => {
+	if (isPlainOwner(owner)) {
 		return settingOfProperty(owner, property) ? readPath(owner, property) : null;
 	}
 	const shape = owner;
@@ -351,13 +374,8 @@ export const readProperty = (owner: TShape | TGroup, property: string): TKeyValu
  * Writes a property's value onto a shape (a draft, or a copy being posed: `own` then copies
  * what it changes, so the rest stays shared with the document's shape).
  */
-export const writeProperty = (
-	owner: TShape | TGroup,
-	property: string,
-	value: TKeyValue,
-	own = false,
-) => {
-	if (isGroup(owner)) {
+export const writeProperty = (owner: TOwner, property: string, value: TKeyValue, own = false) => {
+	if (isPlainOwner(owner)) {
 		writePath(owner, property, value, own);
 		return;
 	}
@@ -394,7 +412,7 @@ export const labelOfProperty = (property: string, owner?: unknown) => {
 
 /** Whether a property is one keyframes can drive on this shape (or group). */
 export const isAnimatable = (owner: unknown, property: string) =>
-	(!isGroup(owner) &&
+	(!isPlainOwner(owner) &&
 		(pointOfProperty(property) !== null || surfaceOfProperty(property) !== null)) ||
 	settingOfProperty(owner, property) !== undefined;
 

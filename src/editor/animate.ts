@@ -1,9 +1,16 @@
 import type { Draft } from "immer";
 
-import { isAnimatable, readProperty, writeProperty } from "#/doc/animatable";
+import { isAnimatable, readProperty, type TOwner, writeProperty } from "#/doc/animatable";
 import { newId } from "#/doc/ids";
 import { sampleTrack, trackOf } from "#/doc/pose";
-import type { TDoc, TEase, TGroup, TKeyValue, TShape } from "#/doc/schema";
+import {
+	DOCUMENT_ID,
+	docOwnerOf,
+	type IDocOwner,
+	type TDoc,
+	type TEase,
+	type TKeyValue,
+} from "#/doc/schema";
 
 import { editor } from "./store";
 
@@ -17,7 +24,7 @@ export const SAME_TIME = 1e-4;
  */
 export const valueAt = (
 	doc: Pick<TDoc, "animation">,
-	owner: TShape | TGroup,
+	owner: TOwner,
 	property: string,
 	time: number,
 ): TKeyValue | null => {
@@ -26,11 +33,21 @@ export const valueAt = (
 	return sampled ?? readProperty(owner, property);
 };
 
-/** What keyframes are kept for: the shape with this id, or the group. */
-export const ownerOf = <T extends Pick<TDoc, "shapes" | "groups">>(doc: T, id: string) =>
-	(doc.shapes.find((shape) => shape.id === id) ?? doc.groups.find((group) => group.id === id)) as
+/**
+ * What keyframes are kept for: the shape with this id, or the group, or the document's own
+ * settings under `DOCUMENT_ID` (its background, which writing to changes in the document).
+ */
+export const ownerOf = <T extends Pick<TDoc, "shapes" | "groups" | "background">>(
+	doc: T,
+	id: string,
+) =>
+	(id === DOCUMENT_ID
+		? docOwnerOf(doc)
+		: (doc.shapes.find((shape) => shape.id === id) ??
+			doc.groups.find((group) => group.id === id))) as
 		| T["shapes"][number]
 		| T["groups"][number]
+		| IDocOwner
 		| undefined;
 
 /** Sets a keyframe at `time` (replacing one already there). The document is a draft. */

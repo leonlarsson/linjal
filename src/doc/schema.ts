@@ -640,6 +640,23 @@ export const BackgroundSchema = z.object({
 });
 export type TBackground = z.output<typeof BackgroundSchema>;
 
+/**
+ * The name a track gives as its `shapeId` when its keyframes are the document's own: a setting
+ * of the background, by its path (`background.patternSize`).
+ */
+export const DOCUMENT_ID = "document";
+
+/** The document as what a track keyframes: its own settings, under the name its tracks use. */
+export interface IDocOwner {
+	id: typeof DOCUMENT_ID;
+	background: TBackground;
+}
+
+export const docOwnerOf = (doc: { background: TBackground }): IDocOwner => ({
+	id: DOCUMENT_ID,
+	background: doc.background,
+});
+
 /** Shapes kept together in the layer list: see `doc/groups.ts`. */
 export const PATTERN_KIND_IDS = [
 	"triangles",

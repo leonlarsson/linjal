@@ -1,6 +1,6 @@
 import { tidyGroups } from "./groups";
 import { newId } from "./ids";
-import { DocSchema, type TDoc } from "./schema";
+import { DOCUMENT_ID, DocSchema, type TDoc } from "./schema";
 
 /**
  * Reads a document from outside (a file, storage, a paste): anything that isn't trusted to be
@@ -20,8 +20,9 @@ export const repairDoc = (input: unknown): TDoc | null => {
 		return null;
 	}
 	const doc = parsed.data;
-	// Tracks sorted by time, and none for shapes (or groups, which keyframe their opacity) that are gone.
+	// Tracks sorted by time, and none for shapes or groups that are gone. The document's own stay.
 	const shapeIds = new Set([
+		DOCUMENT_ID,
 		...doc.shapes.map((shape) => shape.id),
 		...doc.groups.map((group) => group.id),
 	]);

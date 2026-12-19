@@ -12,7 +12,7 @@ import { EASES, nameOfEase } from "#/doc/easing";
 import { effectInfo } from "#/doc/effects";
 import { pathOfGroup } from "#/doc/groups";
 import { stretchedTimes } from "#/doc/retimeKeys";
-import type { TEase, TShape, TTrack } from "#/doc/schema";
+import { DOCUMENT_ID, type TEase, type TShape, type TTrack } from "#/doc/schema";
 import {
 	fitKeysToLoop,
 	keySelection,
@@ -542,7 +542,15 @@ export const Timeline = () => {
 				.map((shape) => shape.id);
 			return { id: group.id, name: group.name, effects: group.effects, memberIds };
 		});
+	// The document's own keyframes (its background) have a row too, shown with nothing selected:
+	// a click on its name lets go of everything, which is where the document's settings are.
+	const documentRows = tracks.some(
+		(track) => track.shapeId === DOCUMENT_ID && track.keys.length > 0,
+	)
+		? [{ id: DOCUMENT_ID, name: "Document", effects: [], memberIds: [] as string[] }]
+		: [];
 	const listed = [
+		...documentRows.filter(() => !onlySelected).map((row) => ({ ...row, isSelected: false })),
 		...groupRows
 			.filter((group) => !onlySelected || group.memberIds.some((id) => selectedIds.includes(id)))
 			.map((group) => ({

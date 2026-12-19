@@ -8,7 +8,7 @@ import {
 	surfaceOfProperty,
 } from "./animatable";
 import { matrixOfShape } from "./displayList";
-import { DocSchema, type TDoc, type TShape } from "./schema";
+import { DOCUMENT_ID, DocSchema, docOwnerOf, type TDoc, type TShape } from "./schema";
 import { freshTopologyOf } from "./topology";
 
 /**
@@ -161,13 +161,16 @@ const checkTracks = (doc: TDoc, warnings: string[], notes: string[]) => {
 	for (const track of tracks) {
 		const shape = shapes.get(track.shapeId);
 		const group = doc.groups.find((each) => each.id === track.shapeId);
-		const owner = shape
-			? `shape "${shape.name}"`
-			: group
-				? `group "${group.name}"`
-				: `"${track.shapeId}"`;
+		const isOfDoc = track.shapeId === DOCUMENT_ID;
+		const owner = isOfDoc
+			? "the document"
+			: shape
+				? `shape "${shape.name}"`
+				: group
+					? `group "${group.name}"`
+					: `"${track.shapeId}"`;
 		const say = (text: string) => warnings.push(`Track "${track.property}" of ${owner}: ${text}`);
-		if (!shape && !groups.has(track.shapeId)) {
+		if (!shape && !groups.has(track.shapeId) && !isOfDoc) {
 			say("no shape or group has that id; the track is dropped on opening.");
 			continue;
 		}
@@ -179,7 +182,10 @@ const checkTracks = (doc: TDoc, warnings: string[], notes: string[]) => {
 		const values = track.keys.map((key) => key.value);
 		const pointId = shape ? pointOfProperty(property) : null;
 		const isSurface = shape !== undefined && surfaceOfProperty(property) !== null;
-		const setting = settingOfProperty(shape ?? group, property);
+		const setting = settingOfProperty(
+			shape ?? group ?? (isOfDoc ? docOwnerOf(doc) : undefined),
+			property,
+		);
 		const holds = (type: string) =>
 			values.every((value) =>
 				type === "number"

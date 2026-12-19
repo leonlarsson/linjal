@@ -107,6 +107,7 @@ Use `seededRandom(seed)`, never `Math.random()`, so the same builder makes the s
 That's a whole document. Everything left out takes its default; `src/doc/schema.ts` is the full list, with a comment on every field, and it's the final word where this guide is short.
 - **Units and axes.** One unit is one pixel of the artboard at 100%. `x` runs right, `y` runs **down**. Angles are degrees, clockwise; 0° points right, 90° points down.
 - **Order.** `shapes` is bottom first: a later shape is drawn over an earlier one.
+- **The background moves too.** A track with `"shapeId": "document"` keyframes the background by its path: `background.color`, `background.patternColor`, `background.patternSize` (the cell size) and `background.patternLineWidth` (line width, or the dot radius of `dots`). No shape may have the id `document`.
 - **Guides.** `guides` is a list of lines the editor draws across the canvas for whoever edits the picture to line things up with and snap to: `{ "id": "g1", "axis": "vertical", "position": 200 }` is a line 200 px from the left, `"horizontal"` one that far from the top. No export shows them, so they're never part of a picture; leave them out unless the person editing will want them (the middle of the artboard, a margin).
 - **Colors** are `#rrggbb`, or `#rrggbbaa` for a see-through one. No names, no `rgb()`, no three-digit hex.
 - **Ids** are any strings, unique across shapes and groups together; point and edge ids are unique within their shape. In a builder, `newId()`.

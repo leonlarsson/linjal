@@ -17,16 +17,17 @@ import {
 	type TMirrorSide,
 } from "#/doc/operations";
 import { PATTERN_KINDS } from "#/doc/patterns";
-import { poseGroup, poseShape } from "#/doc/pose";
-import type {
-	TBlend,
-	TDoc,
-	TEase,
-	TFollow,
-	TGroup,
-	TLightSource,
-	TShape,
-	TText,
+import { poseBackground, poseGroup, poseShape } from "#/doc/pose";
+import {
+	DOCUMENT_ID,
+	type TBlend,
+	type TDoc,
+	type TEase,
+	type TFollow,
+	type TGroup,
+	type TLightSource,
+	type TShape,
+	type TText,
 } from "#/doc/schema";
 import { topologyOf } from "#/doc/topology";
 import { changeAnimated, changeGroup, changeShapes } from "#/editor/change";
@@ -235,9 +236,14 @@ const PaletteSection = ({ palette }: { palette: string[] }) => {
 	);
 };
 
+/** The key button of one of the background's settings, and the write that goes with it. */
+const DOCUMENT = [DOCUMENT_ID];
+
 const DocumentSections = ({ doc }: { doc: TDoc }) => {
 	const commit = useEditor((s) => s.commit);
-	const { background } = doc;
+	const time = useEditor((s) => s.time);
+	// As its keyframes have it at the playhead.
+	const background = poseBackground(doc, time);
 	return (
 		<>
 			<Section title="Artboard" icon="image" id="doc-artboard">
@@ -305,14 +311,10 @@ const DocumentSections = ({ doc }: { doc: TDoc }) => {
 					value={background.color}
 					swatches={doc.palette}
 					disabled={background.isTransparent}
-					onChange={(color) =>
-						commit(
-							(draft) => {
-								draft.background.color = color;
-							},
-							{ coalesce: "background-color" },
-						)
+					action={
+						<KeyButton shapeIds={DOCUMENT} property="background.color" name="background color" />
 					}
+					onChange={(color) => changeAnimated(DOCUMENT, "background.color", color)}
 				/>
 
 				<SelectField
@@ -340,14 +342,14 @@ const DocumentSections = ({ doc }: { doc: TDoc }) => {
 							disabled={background.pattern === "none" || background.isTransparent}
 							value={background.patternColor}
 							swatches={doc.palette}
-							onChange={(color) =>
-								commit(
-									(draft) => {
-										draft.background.patternColor = color;
-									},
-									{ coalesce: "pattern-color" },
-								)
+							action={
+								<KeyButton
+									shapeIds={DOCUMENT}
+									property="background.patternColor"
+									name="pattern color"
+								/>
 							}
+							onChange={(color) => changeAnimated(DOCUMENT, "background.patternColor", color)}
 						/>
 
 						<SliderField
@@ -357,14 +359,10 @@ const DocumentSections = ({ doc }: { doc: TDoc }) => {
 							min={4}
 							max={128}
 							step={1}
-							onChange={(size) =>
-								commit(
-									(draft) => {
-										draft.background.patternSize = size;
-									},
-									{ coalesce: "pattern-size" },
-								)
+							action={
+								<KeyButton shapeIds={DOCUMENT} property="background.patternSize" name="cell size" />
 							}
+							onChange={(size) => changeAnimated(DOCUMENT, "background.patternSize", size)}
 						/>
 
 						<SliderField
@@ -374,14 +372,14 @@ const DocumentSections = ({ doc }: { doc: TDoc }) => {
 							min={0.25}
 							max={8}
 							step={0.25}
-							onChange={(width) =>
-								commit(
-									(draft) => {
-										draft.background.patternLineWidth = width;
-									},
-									{ coalesce: "pattern-width" },
-								)
+							action={
+								<KeyButton
+									shapeIds={DOCUMENT}
+									property="background.patternLineWidth"
+									name={background.pattern === "dots" ? "dot radius" : "line width"}
+								/>
 							}
+							onChange={(width) => changeAnimated(DOCUMENT, "background.patternLineWidth", width)}
 						/>
 					</>
 				}
