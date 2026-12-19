@@ -8,7 +8,7 @@ test("nothing in the side panel runs past its edge, at any width", async ({ page
 		const shape = s.doc.shapes.find((candidate) => candidate.name === "Karaoke tubes");
 		s.select({ ...s.selection, shapeIds: shape ? [shape.id] : [] });
 	});
-	for (const sidePanelWidth of [240, 288, 480]) {
+	for (const sidePanelWidth of [240, 320, 480]) {
 		await act(page, (s, width) => s.setPreferences({ sidePanelWidth: width }), sidePanelWidth);
 		for (const tab of ["Shape", "Style", "Motion", "Effects"] as const) {
 			await openTab(page, tab);
@@ -41,12 +41,12 @@ test("panels resize by their edges and remember it", async ({ page }) => {
 	await page.mouse.down();
 	await page.mouse.move(box.x + box.width / 2 - 100, box.y + 200, { steps: 4 });
 	await page.mouse.up();
-	expect(await read(page, (s) => s.preferences.sidePanelWidth)).toBe(388);
+	expect(await read(page, (s) => s.preferences.sidePanelWidth)).toBe(420);
 	const width = await page.evaluate(() => document.querySelector("aside")?.clientWidth);
-	expect(width).toBeGreaterThan(380);
+	expect(width).toBeGreaterThan(412);
 
 	await edge.dblclick();
-	expect(await read(page, (s) => s.preferences.sidePanelWidth)).toBe(288);
+	expect(await read(page, (s) => s.preferences.sidePanelWidth)).toBe(320);
 
 	await edge.focus();
 	await page.keyboard.press("ArrowLeft");

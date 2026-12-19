@@ -163,7 +163,7 @@ export interface IPreferences {
 }
 
 /** The panels' sizes before anyone drags them, and what a double-click on an edge goes back to. */
-export const PANEL_SIZES = { sidePanelWidth: 288, layersHeight: 300, timelineHeight: 200 };
+export const PANEL_SIZES = { sidePanelWidth: 320, layersHeight: 300, timelineHeight: 200 };
 
 /** Every preference as it is before anyone changes it. */
 export const DEFAULT_PREFERENCES: IPreferences = {

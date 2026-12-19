@@ -65,7 +65,7 @@
 
 	--app-row-height: 40px;
 	--tool-rail-width: 44px;
-	--side-panel-width: 288px;
+	--side-panel-width: 320px;
 
 	/* Layers for portalled UI: menus, selects and tooltips sit above dialogs. */
 	--z-dialog: 200;

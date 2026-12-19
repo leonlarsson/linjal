@@ -594,7 +594,7 @@ const InspectorBlock = () => {
 	const [hasWidthKey, setHasWidthKey] = useState(true);
 	const [hasRotationKey, setHasRotationKey] = useState(false);
 	return (
-		<Block title="Inspector (288px): Tabs, Section and every field">
+		<Block title="Inspector (320px): Tabs, Section and every field">
 			<div className={styles.columns}>
 				<div className={styles.panel}>
 					<Tabs
