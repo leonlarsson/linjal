@@ -4,6 +4,7 @@ import { APP_NAME, APP_TAGLINE } from "#/lib/app";
 
 import { Button } from "./kit";
 import { FIRST_SIZE, StartOptions, startBlank } from "./NewDialog";
+import { PatternsFeature } from "./PatternsFeature";
 
 import styles from "./HomeScreen.module.css";
 
@@ -21,6 +22,8 @@ export const HomeScreen = () => {
 
 					<p className={styles.tagline}>{APP_TAGLINE}</p>
 				</header>
+
+				<PatternsFeature />
 
 				<StartOptions
 					size={size}

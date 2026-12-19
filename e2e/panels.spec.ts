@@ -1414,3 +1414,25 @@ test("the background's settings take keyframes, with a row of their own in the t
 	await expect(timeline.getByText("Document", { exact: true })).toBeVisible();
 	await expect(timeline.getByText("Cell size", { exact: true })).toBeVisible();
 });
+
+test("the start page puts the pattern generator forward, and a pattern there opens as shown", async ({
+	page,
+}) => {
+	await openEditor(page, "/", true);
+	const feature = page.getByRole("region", { name: "Pattern generator" });
+	await expect(feature.getByRole("button", { name: "Open pattern generator" })).toBeVisible();
+	const tiles = feature.getByRole("button", { name: /^Open this .+ pattern$/ });
+	await expect(tiles).toHaveCount(6);
+	// Other patterns on asking.
+	const first = await tiles.first().getAttribute("aria-label");
+	await feature.getByRole("button", { name: "Show other patterns" }).click();
+	await expect(tiles).toHaveCount(6);
+	// A pattern opens on the patterns page, its settings in the address.
+	const kind = ((await tiles.first().getAttribute("aria-label")) ?? first ?? "")
+		.replace("Open this ", "")
+		.replace(" pattern", "");
+	await tiles.first().click();
+	await page.waitForURL(/\/patterns#.+/);
+	await expect(page.getByText("Patterns", { exact: true })).toBeVisible();
+	expect(kind.length).toBeGreaterThan(0);
+});

@@ -1,0 +1,102 @@
+/* The pattern generator on the start page: a heading, a way in, and a row of patterns. */
+
+.feature {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 14px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--surface);
+}
+
+.head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.words {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.title {
+	margin: 0;
+	color: var(--text);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.about {
+	max-width: 620px;
+	margin: 0;
+	color: var(--text-muted);
+	font-size: 12px;
+	line-height: 1.45;
+}
+
+.actions {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+}
+
+.tiles {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 8px;
+}
+
+/* A pattern to click: a picture with its kind under it, not a kit button. */
+.tile {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+	cursor: pointer;
+}
+
+.picture {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	outline: 1px solid var(--border);
+	outline-offset: -1px;
+}
+
+.tile:hover .picture,
+.tile:focus-visible .picture {
+	outline-color: var(--accent);
+}
+
+.kind {
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: 11px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tile:hover .kind {
+	color: var(--text);
+}
+
+/* A narrow window: three to a row, and the way in under the words. */
+@media (max-width: 900px) {
+	.head {
+		flex-direction: column;
+	}
+
+	.tiles {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
