@@ -62,6 +62,12 @@ const run = async <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
 	}
 };
 
+/** Forgets every file a document was in. The files themselves aren't touched. */
+export const clearHandles = () => {
+	known.clear();
+	return run("readwrite", (store) => store.clear());
+};
+
 /** Remembers the file a document is in. */
 export const keepHandle = (docId: string, handle: IFileHandle) => {
 	known.set(docId, handle);

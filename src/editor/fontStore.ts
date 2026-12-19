@@ -45,6 +45,9 @@ const run = async <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
 
 export const keepFont = (font: IStoredFont) => run("readwrite", (store) => store.put(font));
 
+/** Forgets every font kept here. */
+export const clearFonts = () => run("readwrite", (store) => store.clear());
+
 export const keptFont = (id: string) =>
 	run<IStoredFont | undefined>("readonly", (store) => store.get(id));
 

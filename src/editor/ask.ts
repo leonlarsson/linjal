@@ -9,6 +9,8 @@ export interface IQuestion {
 	confirmLabel: string;
 	/** Confirming destroys something: the button says so by its look. */
 	isDangerous?: boolean;
+	/** The confirm button counts this many seconds down before it can be pressed. */
+	confirmDelaySeconds?: number;
 	onConfirm: () => void;
 }
 

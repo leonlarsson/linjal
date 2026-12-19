@@ -303,6 +303,7 @@ const Question = () => {
 			description={shown?.description}
 			confirmLabel={shown?.confirmLabel ?? "OK"}
 			danger={shown?.isDangerous}
+			confirmDelaySeconds={shown?.confirmDelaySeconds}
 			onConfirm={() => {
 				shown?.onConfirm();
 				setQuestion(null);

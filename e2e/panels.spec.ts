@@ -1332,3 +1332,39 @@ test("Ctrl+H hides the editor's marks over the artwork, and the bar says so", as
 	expect(await read(page, (s) => s.preferences.showsExtras)).toBe(true);
 	await expect.poll(cornerIsMarked).toBe(true);
 });
+
+test("Delete everything asks twice, waits three seconds, and starts the browser over", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) =>
+		s.commit((doc) => {
+			doc.name = "Mine";
+		}),
+	);
+	await act(page, (s) => s.setPreferences({ gridSize: 40 }));
+	await expect(page.getByText("Autosaved")).toBeVisible();
+	await act(page, (s) => s.setDialog("preferences"));
+	await page.getByRole("button", { name: "Delete everything" }).click();
+	const question = page.getByRole("alertdialog");
+	await expect(question).toContainText("Delete everything?");
+	await question.getByRole("button", { name: "Continue" }).click();
+	await expect(question).toContainText("1 document and every setting");
+
+	// The last button counts down before it can be pressed, at one width throughout.
+	const last = question.getByRole("button", { name: /Delete everything/ });
+	await expect(last).toBeDisabled();
+	await expect(last).toContainText("(3)");
+	// Measured once the dialog has finished opening, in whole pixels.
+	await page.waitForTimeout(400);
+	const widthOf = async () => Math.round((await last.boundingBox())?.width ?? 0);
+	const widthWaiting = await widthOf();
+	await expect(last).toBeEnabled({ timeout: 6000 });
+	expect(await widthOf()).toBe(widthWaiting);
+	await last.click();
+
+	// As on a first visit: the start page, nothing kept, every preference at its default.
+	await page.locator("[data-home]").waitFor();
+	await expect(page.getByText("Mine")).toHaveCount(0);
+	expect(await read(page, (s) => s.preferences.gridSize)).toBe(16);
+});

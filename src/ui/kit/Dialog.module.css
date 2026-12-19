@@ -119,6 +119,21 @@
 }
 
 /* The footer: a band across the bottom that mirrors the title bar, so scrolling content ends at an edge. */
+/* A confirm button that counts down: both labels share one cell, the widest giving the width. */
+.counted {
+	display: inline-grid;
+	justify-items: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.counted > span {
+	grid-area: 1 / 1;
+}
+
+.counted > span[aria-hidden] {
+	visibility: hidden;
+}
+
 .actions {
 	flex: none;
 	display: flex;

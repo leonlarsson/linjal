@@ -60,3 +60,6 @@ export const writeStored = (doc: TDoc, changedAt = Date.now()) =>
 	run("readwrite", (store) => store.put({ id: doc.id, changedAt, doc } satisfies IStoredDoc));
 
 export const deleteStored = (id: string) => run("readwrite", (store) => store.delete(id));
+
+/** Deletes every document kept here. */
+export const clearStored = () => run("readwrite", (store) => store.clear());

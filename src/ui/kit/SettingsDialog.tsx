@@ -58,6 +58,8 @@ interface ISettingsDialogProps {
 	note?: string;
 	/** Puts every setting back to its default. */
 	resetAll?: { label: string; onReset: () => void; isChanged: boolean };
+	/** Under everything in the side column: what deletes more than settings. */
+	danger?: { label: string; onClick: () => void };
 }
 
 const matches = (row: TSettingsRow, words: string[]) => {
@@ -128,6 +130,7 @@ export const SettingsDialog = ({
 	pages,
 	note,
 	resetAll,
+	danger,
 }: ISettingsDialogProps) => {
 	const [pageId, setPageId] = useState(pages[0]?.id ?? "");
 	const [query, setQuery] = useState("");
@@ -181,6 +184,12 @@ export const SettingsDialog = ({
 						{resetAll && (
 							<Button size="sm" block disabled={!resetAll.isChanged} onClick={resetAll.onReset}>
 								{resetAll.label}
+							</Button>
+						)}
+
+						{danger && (
+							<Button size="sm" block variant="danger" onClick={danger.onClick}>
+								{danger.label}
 							</Button>
 						)}
 					</div>

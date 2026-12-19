@@ -1,5 +1,7 @@
 import { ask } from "#/editor/ask";
+import { countKeptDocs, deleteEverything } from "#/editor/persistence";
 import { DEFAULT_PREFERENCES, type IPreferences, useEditor } from "#/editor/store";
+import { notify } from "#/editor/toasts";
 
 import { type ISettingsPage, SettingsDialog } from "./kit";
 
@@ -41,6 +43,44 @@ const PANELS: TKey[] = [
  * document and never in one. Each is also where it's used (the options bar, the View menu);
  * here they're all in one place, to search and to put back.
  */
+/**
+ * Deleting everything the app keeps in this browser, behind two questions: the first says what
+ * goes, the second counts the documents and can only be answered after three seconds. Then the
+ * page starts over, as on a first visit.
+ */
+const askToDeleteEverything = () =>
+	ask({
+		title: "Delete everything?",
+		description:
+			"This deletes every document kept in this browser, your preferences, and the fonts you added. Files you saved to your computer aren't touched. Save any document you want to keep to a file first.",
+		confirmLabel: "Continue",
+		isDangerous: true,
+		onConfirm: () => {
+			void countKeptDocs().then((count) =>
+				ask({
+					title: "This can't be undone",
+					description: `${count} ${count === 1 ? "document" : "documents"} and every setting will be deleted for good.`,
+					confirmLabel: "Delete everything",
+					isDangerous: true,
+					confirmDelaySeconds: 3,
+					onConfirm: () => {
+						void deleteEverything().then((isGone) => {
+							if (isGone) {
+								window.location.assign("/");
+							} else {
+								notify(
+									"Nothing was deleted",
+									"The browser refused to clear this site's storage.",
+									"error",
+								);
+							}
+						});
+					},
+				}),
+			);
+		},
+	});
+
 export const PreferencesDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "preferences");
 	const setDialog = useEditor((s) => s.setDialog);
@@ -327,6 +367,7 @@ export const PreferencesDialog = () => {
 						onConfirm: () => reset(all),
 					}),
 			}}
+			danger={{ label: "Delete everything", onClick: askToDeleteEverything }}
 		/>
 	);
 };

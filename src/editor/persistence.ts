@@ -7,6 +7,7 @@ import { downloadBlob, fileNameOf } from "#/lib/download";
 
 import { ask } from "./ask";
 import {
+	clearHandles,
 	filePickers,
 	forgetHandle,
 	type IFileHandle,
@@ -14,7 +15,8 @@ import {
 	keptHandle,
 	writeToHandle,
 } from "./fileHandles";
-import { deleteStored, readAllStored, readStored, writeStored } from "./library";
+import { clearFonts } from "./fontStore";
+import { clearStored, deleteStored, readAllStored, readStored, writeStored } from "./library";
 import { editor, type IPreferences, useEditor } from "./store";
 import { notify } from "./toasts";
 import { fitArtboard } from "./view";
@@ -61,9 +63,15 @@ const write = (key: string, value: string | null) => {
  */
 const fresh: { doc: TDoc | null } = { doc: null };
 
-const saving: { timer: ReturnType<typeof setTimeout> | null; hasWarned: boolean } = {
+const saving: {
+	timer: ReturnType<typeof setTimeout> | null;
+	hasWarned: boolean;
+	/** Everything is being deleted: nothing is written again before the page starts over. */
+	isOff: boolean;
+} = {
 	timer: null,
 	hasWarned: false,
+	isOff: false,
 };
 
 /** Writes the open document to its slot now, and the preferences. */
@@ -71,6 +79,9 @@ const saveNow = async () => {
 	if (saving.timer) {
 		clearTimeout(saving.timer);
 		saving.timer = null;
+	}
+	if (saving.isOff) {
+		return;
 	}
 	const { doc, preferences } = editor();
 	write(PREFERENCES_KEY, JSON.stringify(preferences));
@@ -325,6 +336,43 @@ const readStoredOnce = async () => {
 	editor().setSaved({ docOnFile: null });
 	void showFileOf(doc.id);
 	return false;
+};
+
+/** How many documents are kept in this browser, for saying what Delete everything takes. */
+export const countKeptDocs = async () => {
+	try {
+		return (await readAllStored()).length;
+	} catch {
+		return 0;
+	}
+};
+
+/**
+ * Deletes everything the app keeps in this browser: every document, the preferences, panel
+ * sizes and folds, the last pattern settings, fonts added from files, and which files documents
+ * were saved to. Files on disk aren't touched. Says whether it all went; the caller then starts
+ * the page over, as on a first visit.
+ */
+export const deleteEverything = async () => {
+	saving.isOff = true;
+	if (saving.timer) {
+		clearTimeout(saving.timer);
+		saving.timer = null;
+	}
+	try {
+		await Promise.all([clearStored(), clearFonts(), clearHandles()]);
+		// Every key of the app's own, whichever part of it wrote it.
+		const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
+		for (const key of keys) {
+			if (key?.startsWith(`${PREFIX}:`)) {
+				localStorage.removeItem(key);
+			}
+		}
+		return true;
+	} catch {
+		saving.isOff = false;
+		return false;
+	}
 };
 
 /** Keeps the document and the preferences in this browser as they change. Returns how to stop. */
