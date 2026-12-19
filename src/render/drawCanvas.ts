@@ -16,6 +16,12 @@ import { pictureOf } from "./pictures";
 
 type TContext = CanvasRenderingContext2D;
 
+/**
+ * How wide the hairline that closes the gap between two surfaces is, in pixels: wide enough
+ * to cover the pixel a shared edge runs through wherever in it the edge lies.
+ */
+const SEAM_WIDTH = 1.5;
+
 const BLEND_OPERATION: Record<TBlend, GlobalCompositeOperation> = {
 	normal: "source-over",
 	add: "lighter",
@@ -136,7 +142,7 @@ const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 		if (item.fill.hasSeam && !item.stroke && isOpaque(item.fill.paint)) {
 			// A hairline of the same paint closes the gaps between surfaces that share an edge.
 			ctx.strokeStyle = style;
-			ctx.lineWidth = 0.75 / (scaleOf(matrix) || 1);
+			ctx.lineWidth = SEAM_WIDTH / (scaleOf(matrix) || 1);
 			ctx.lineJoin = "round";
 			ctx.setLineDash([]);
 			ctx.stroke();
