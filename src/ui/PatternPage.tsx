@@ -124,14 +124,18 @@ const startingPicture = (): IPatternPicture => {
 	return patternFromLink(window.location.hash, fallback) ?? fallback;
 };
 
-/** A tile as last drawn: what it was drawn from, its drawing, and what to draw it from closer up. */
+/**
+ * A tile as last made: what it was made from, its shapes as a list to draw, and a drawing of
+ * that list at some scale, which is what's put on the canvas while anything moves.
+ */
 interface IDrawnTile {
 	key: string;
-	canvas: HTMLCanvasElement;
 	list: IDisplayList;
+	canvas: HTMLCanvasElement;
+	scale: number;
 }
 
-/** How long the grid's settings rest before its tiles are drawn anew, and how long a frame gives to it. */
+/** How long the grid rests before its tiles are drawn anew, and how long a frame gives to it. */
 const GRID_REST_MS = 90;
 const FRAME_BUDGET_MS = 10;
 
@@ -143,11 +147,14 @@ interface IPlacing {
 }
 
 /**
- * Draws a grid on the canvas without holding the page up: at once from the tiles as they were
- * last drawn, each stretched over its new place, then tile by tile as they really are, a few
- * to a frame, once the settings have rested. A tile's drawing is kept no finer than
- * `MOST_PREVIEW_PIXELS` allows the whole picture; zoomed in past that, the tiles in view are
- * drawn from their shapes instead, so they stay sharp. Gives back what stops it.
+ * Draws a grid on the canvas without holding the page up. At once, every tile from its kept
+ * drawing, stretched over where it is now, so zooming and dragging cost a few pictures a frame.
+ * Then, once things have rested, a few tiles to a frame: a tile whose settings changed is made
+ * again, a kept drawing too coarse for this zoom is drawn again (in steps of twice the size, and
+ * no finer than `MOST_PREVIEW_PIXELS` allows the whole picture), and past that the tiles in
+ * view are drawn from their shapes, so they're sharp however close. A tile's pattern is made
+ * for its own size in the picture, never for the zoom, so it's the same pattern at every zoom.
+ * Gives back what stops it.
  */
 const drawGrid = (
 	shown: HTMLCanvasElement,
@@ -161,37 +168,32 @@ const drawGrid = (
 	}
 	const whole = wholeSizeOf(picture);
 	const { scale } = placing;
-	const keptScale = Math.min(scale, Math.sqrt(MOST_PREVIEW_PIXELS / (whole.width * whole.height)));
+	const finest = Math.sqrt(MOST_PREVIEW_PIXELS / (whole.width * whole.height));
+	const keptScale = Math.min(2 ** Math.ceil(Math.log2(scale)), finest);
 	const tiles = gridTilesOf(picture);
-	const place = ({ box }: (typeof tiles)[number], by: number) => ({
-		x: Math.round(box.minX * by),
-		y: Math.round(box.minY * by),
-		width: Math.max(Math.round((box.maxX - box.minX) * by), 1),
-		height: Math.max(Math.round((box.maxY - box.minY) * by), 1),
+	const place = ({ box }: (typeof tiles)[number]) => ({
+		x: placing.x + Math.round(box.minX * scale),
+		y: placing.y + Math.round(box.minY * scale),
+		width: Math.max(Math.round((box.maxX - box.minX) * scale), 1),
+		height: Math.max(Math.round((box.maxY - box.minY) * scale), 1),
 	});
-	const keyOf = (tile: (typeof tiles)[number]) => {
-		const { x: _x, y: _y, ...size } = place(tile, keptScale);
-		const { box: _box, ...settings } = tile;
-		return JSON.stringify([settings, size]);
-	};
-	const paint = (index: number) => {
+	const isInView = ({ x, y, width, height }: ReturnType<typeof place>) =>
+		x < shown.width && y < shown.height && x + width > 0 && y + height > 0;
+	const keyOf = ({ box, ...settings }: (typeof tiles)[number]) =>
+		JSON.stringify([settings, box.maxX - box.minX, box.maxY - box.minY]);
+	/** The tile from its kept drawing, or from its shapes when that's asked for. */
+	const paint = (index: number, fromShapes = false) => {
 		const last = drawn.get(index);
-		if (!last) {
+		const at = place(tiles[index]);
+		if (!last || !isInView(at)) {
 			return;
 		}
-		const at = place(tiles[index], scale);
-		const x = placing.x + at.x;
-		const y = placing.y + at.y;
-		const isInView = x < shown.width && y < shown.height && x + at.width > 0 && y + at.height > 0;
-		if (!isInView) {
+		if (!fromShapes) {
+			ctx.drawImage(last.canvas, at.x, at.y, at.width, at.height);
 			return;
 		}
-		if (scale <= keptScale * 1.01) {
-			ctx.drawImage(last.canvas, x, y, at.width, at.height);
-			return;
-		}
-		const by = at.width / last.list.width;
-		drawDisplayList(ctx, last.list, [by, 0, 0, at.height / last.list.height, x, y], {
+		const { list } = last;
+		drawDisplayList(ctx, list, [at.width / list.width, 0, 0, at.height / list.height, at.x, at.y], {
 			clipsToArtboard: true,
 		});
 	};
@@ -199,25 +201,43 @@ const drawGrid = (
 	ctx.clearRect(0, 0, shown.width, shown.height);
 	ctx.fillStyle = picture.grid.backgroundColor;
 	ctx.fillRect(placing.x, placing.y, whole.width * scale, whole.height * scale);
-	const waiting: number[] = [];
+	// What's left for after the rest: each a tile and what to do to it.
+	const waiting: (() => void)[] = [];
 	tiles.forEach((tile, index) => {
 		paint(index);
-		if (drawn.get(index)?.key !== keyOf(tile)) {
-			waiting.push(index);
+		const last = drawn.get(index);
+		const key = keyOf(tile);
+		if (last?.key !== key) {
+			waiting.push(() => {
+				const width = tile.box.maxX - tile.box.minX;
+				const height = tile.box.maxY - tile.box.minY;
+				const box = { minX: 0, minY: 0, maxX: width, maxY: height };
+				const list = buildDisplayList(
+					newDoc({ width, height, ...makePattern({ ...tile, box }) }),
+					0,
+				);
+				drawn.set(index, { key, list, canvas: renderToCanvas(list, keptScale), scale: keptScale });
+				paint(index);
+			});
+		} else if (last.scale < keptScale) {
+			waiting.push(() => {
+				drawn.set(index, {
+					...last,
+					canvas: renderToCanvas(last.list, keptScale),
+					scale: keptScale,
+				});
+				paint(index);
+			});
+		}
+		if (scale > keptScale * 1.01 && isInView(place(tile))) {
+			waiting.push(() => paint(index, true));
 		}
 	});
 	let frame = 0;
 	const drawSome = () => {
 		const start = performance.now();
 		while (waiting.length > 0 && performance.now() - start < FRAME_BUDGET_MS) {
-			const index = waiting.shift() as number;
-			const tile = tiles[index];
-			const { width, height } = place(tile, keptScale);
-			const box = { minX: 0, minY: 0, maxX: width / keptScale, maxY: height / keptScale };
-			const doc = newDoc({ width: box.maxX, height: box.maxY, ...makePattern({ ...tile, box }) });
-			const list = buildDisplayList(doc, 0);
-			drawn.set(index, { key: keyOf(tile), canvas: renderToCanvas(list, keptScale), list });
-			paint(index);
+			waiting.shift()?.();
 		}
 		if (waiting.length > 0) {
 			frame = requestAnimationFrame(drawSome);

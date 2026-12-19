@@ -1492,8 +1492,43 @@ test("the patterns page's picture zooms towards the pointer, drags, and fits aga
 	await fit.click();
 	await expect(zoom).toHaveText(fitted);
 	await expect(fit).toBeDisabled();
-	// A grid's tile is still picked by a click while zoomed in, and a drag picks none.
+	// A grid's tiles are the same patterns after zooming in and back: none is thrown again.
 	await page.getByText("Grid of random", { exact: true }).click();
+	const blocks = () =>
+		page.evaluate(() => {
+			const canvas = document.querySelector("canvas[data-picks]") as HTMLCanvasElement;
+			const ctx = canvas.getContext("2d");
+			// The mean color of a block in each of a 12 by 9 lattice of places.
+			const means: number[] = [];
+			for (let row = 1; row < 9; row++) {
+				for (let column = 1; column < 12; column++) {
+					const data = ctx?.getImageData(
+						Math.round((canvas.width * column) / 12) - 15,
+						Math.round((canvas.height * row) / 9) - 15,
+						30,
+						30,
+					).data;
+					let sum = 0;
+					for (let at = 0; data && at < data.length; at++) {
+						sum += data[at];
+					}
+					means.push(sum / (data?.length ?? 1));
+				}
+			}
+			return means;
+		});
+	await page.waitForTimeout(1200);
+	const asMade = await blocks();
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	for (let turn = 0; turn < 6; turn++) {
+		await page.mouse.wheel(0, -100);
+	}
+	await page.waitForTimeout(600);
+	await fit.click();
+	await page.waitForTimeout(1200);
+	const afterZoom = await blocks();
+	expect(Math.max(...asMade.map((mean, at) => Math.abs(mean - afterZoom[at])))).toBeLessThan(6);
+	// A tile is still picked by a click while zoomed in, and a drag picks none.
 	await zoom.click();
 	await page.getByRole("menuitem", { name: "100%" }).click();
 	await page.mouse.move(box.x + 200, box.y + 200);
