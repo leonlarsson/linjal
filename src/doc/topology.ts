@@ -115,6 +115,23 @@ const polygonOf = (
 	return polygon;
 };
 
+/** The box around a polygon's corners. */
+const boxOfPolygon = (polygon: TVec[]) => {
+	const box = {
+		minX: Number.POSITIVE_INFINITY,
+		minY: Number.POSITIVE_INFINITY,
+		maxX: Number.NEGATIVE_INFINITY,
+		maxY: Number.NEGATIVE_INFINITY,
+	};
+	for (const [x, y] of polygon) {
+		box.minX = Math.min(box.minX, x);
+		box.minY = Math.min(box.minY, y);
+		box.maxX = Math.max(box.maxX, x);
+		box.maxY = Math.max(box.maxY, y);
+	}
+	return box;
+};
+
 const findTopology = (points: TPoint[], edges: TEdge[]): ITopology => {
 	const pointById = new Map(points.map((point) => [point.id, point]));
 	const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
@@ -211,12 +228,20 @@ const findTopology = (points: TPoint[], edges: TEdge[]): ITopology => {
 		holes: [],
 	}));
 	// A piece that sits inside another piece's surface is a hole in the smallest one around it.
+	// Each surface's box is asked first: a shape of many loose pieces (a pattern's dots) would
+	// otherwise test every piece against every other's whole outline.
+	const boxes = outer.length > 0 ? inner.map(({ polygon }) => boxOfPolygon(polygon)) : [];
 	for (const { walk, polygon, piece } of outer) {
 		const spot = polygon[0];
 		let around = -1;
 		for (let i = 0; i < inner.length; i++) {
+			const box = boxes[i];
 			if (
 				inner[i].piece !== piece &&
+				spot[0] >= box.minX &&
+				spot[0] <= box.maxX &&
+				spot[1] >= box.minY &&
+				spot[1] <= box.maxY &&
 				(around < 0 || inner[i].area < inner[around].area) &&
 				isInsidePolygons([inner[i].polygon], spot)
 			) {
