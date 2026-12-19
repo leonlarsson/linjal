@@ -164,3 +164,15 @@ test("on a phone nothing in the bars is off screen", async ({ page }) => {
 	// The canvas keeps most of the width.
 	expect((await page.locator("canvas").first().boundingBox())?.width).toBeGreaterThan(250);
 });
+
+test("on a phone, Preferences keeps Reset all and Delete everything under the settings", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 780 });
+	await openEditor(page);
+	await act(page, (s) => s.setDialog("preferences"));
+	const window = page.getByRole("dialog");
+	await expect(window.getByRole("button", { name: "Reset all" })).toBeVisible();
+	await window.getByRole("button", { name: "Delete everything" }).click();
+	await expect(page.getByRole("alertdialog")).toContainText("Delete everything?");
+});
