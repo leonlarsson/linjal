@@ -97,7 +97,6 @@ import {
 	ColorField,
 	ColorSwatch,
 	Field,
-	FieldRow,
 	Hint,
 	IconButton,
 	IconButtonGroup,
@@ -131,10 +130,13 @@ import {
 
 import styles from "./Inspector.module.css";
 
-/** A row of buttons, starting where the controls do so they line up with the fields above. */
+/**
+ * A row of buttons, starting where the controls do so they line up with the fields above. A
+ * button never cuts its words short: one that doesn't fit beside the others takes the next line.
+ */
 const Actions = ({ children }: { children: ReactNode }) => (
 	<Field label="">
-		<FieldRow>{children}</FieldRow>
+		<div className={styles.actions}>{children}</div>
 	</Field>
 );
 

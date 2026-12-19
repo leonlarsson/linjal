@@ -156,3 +156,16 @@
 	gap: 6px;
 	min-width: 0;
 }
+
+/* A section's buttons: side by side while their words fit, else each on a line of its own. */
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	min-width: 0;
+}
+
+.actions > * {
+	flex: 1 1 auto;
+	min-width: max-content;
+}
