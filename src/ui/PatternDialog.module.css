@@ -67,10 +67,11 @@
 	margin-bottom: 6px;
 }
 
-/* The colour sets to pick from: each a chip of its colours side by side, five to a row. */
+/* The colour sets to pick from: each a chip of its colours side by side, six to a row,
+   the last a throw of the dice. */
 .sets {
 	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
+	grid-template-columns: repeat(6, minmax(0, 1fr));
 	gap: 4px;
 	min-width: 0;
 }
@@ -102,9 +103,13 @@
 	outline-offset: 1px;
 }
 
-/* Add color and Random, side by side under the colours. */
-.pair {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 6px;
+/* Random colours: the same chip, holding a die where the others hold their colours. */
+.dice {
+	align-items: center;
+	justify-content: center;
+	color: var(--text-muted);
+}
+
+.dice:hover {
+	color: var(--text);
 }

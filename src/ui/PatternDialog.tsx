@@ -31,6 +31,7 @@ import {
 	ColorField,
 	Dialog,
 	Field,
+	Icon,
 	IconButton,
 	SegmentedField,
 	SelectField,
@@ -366,6 +367,17 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 							</button>
 						</Tooltip>
 					))}
+
+					<Tooltip label="Random colors">
+						<button
+							type="button"
+							className={`${styles.set} ${styles.dice}`}
+							aria-label="Random colors"
+							onClick={() => change({ colors: randomColors(Math.floor(Math.random() * 1e9)) })}
+						>
+							<Icon name="dice" size={12} />
+						</button>
+					</Tooltip>
 				</div>
 			</Field>
 
@@ -394,28 +406,16 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 			))}
 
 			<Field label="">
-				<div className={styles.pair}>
-					<Button
-						size="sm"
-						block
-						disabled={settings.colors.length >= MOST_COLORS}
-						onClick={() =>
-							change({ colors: [...settings.colors, settings.colors.at(-1) ?? "#ffffff"] })
-						}
-					>
-						Add color
-					</Button>
-
-					<Tooltip label="Makes up new colors that go together">
-						<Button
-							size="sm"
-							block
-							onClick={() => change({ colors: randomColors(Math.floor(Math.random() * 1e9)) })}
-						>
-							Random
-						</Button>
-					</Tooltip>
-				</div>
+				<Button
+					size="sm"
+					icon="plus"
+					disabled={settings.colors.length >= MOST_COLORS}
+					onClick={() =>
+						change({ colors: [...settings.colors, settings.colors.at(-1) ?? "#ffffff"] })
+					}
+				>
+					Add color
+				</Button>
 			</Field>
 
 			<SliderField

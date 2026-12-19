@@ -141,6 +141,7 @@ export const PATTERN_COLOR_SETS: { name: string; colors: string[] }[] = [
 	{ name: "Clay", colors: ["#2d1e17", "#a4553b", "#e0a76f", "#f6e7cf"] },
 	{ name: "Ink", colors: ["#101014", "#3a3a46", "#9a9aa8", "#f2f2f5"] },
 	{ name: "Orchard", colors: ["#1b2a1f", "#d1495b", "#edae49", "#66a182"] },
+	{ name: "Plum", colors: ["#1a0b2e", "#5b2a86", "#c964cf", "#ffd6f5"] },
 ];
 
 /**
