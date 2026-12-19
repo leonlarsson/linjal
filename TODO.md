@@ -83,6 +83,7 @@ Outline view (Alt+O), Solo (Alt+S), hiding and locking by key (the selection, ev
 
 ## Canvas
 
+- [ ] **Resize the artboard, properly (owner's question, 2026-12-19):** the artboard's width and height can be changed in the Document tab, which is a canvas size anchored at the top left: the artwork stays where it is. Missing: choosing which side or corner the artboard grows from (a nine-point anchor), an image size that scales the artwork with it (points, stroke widths, glow, text, patterns, keyframed positions), fitting the artboard to the artwork or the selection, and dragging the artboard's edges on the canvas.
 - [ ] **Crop to the artboard** is in (View menu, options bar). Consider dimming what's off the artboard instead of removing it, as a third state.
 - [ ] **A camera.** If the artboard is to pan or zoom over a larger scene during the loop, that is a new animatable thing (the artboard's position and size), not a view setting.
 
