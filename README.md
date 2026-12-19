@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <b>A vector art and animation editor that runs in your browser.</b><br>
-  Free. Nothing to install, no account, and your work stays on your machine.
+  A vector art and animation editor that runs in the browser.<br>
+  It's free, needs no account, and keeps your documents on your own machine.
 </p>
 
 <p align="center">
@@ -23,15 +23,15 @@
   <img src="docs/readme/editor.png" alt="The editor: a tool rail, the canvas with a rainy neon-lit street, layers, an inspector and a timeline of keyframes" width="920">
 </p>
 
-## The idea
+## How it works
 
-You draw **lines and curves between points**. Wherever lines close a loop, the **surface** between them is its own thing: click it, fill it, shade it. One shape can be a whole mesh of hundreds of surfaces, each with its own color, and it stays a drawing you can keep reshaping.
+A drawing is made of points joined by lines and curves. Where lines close a loop, the area inside is a surface that can be selected and filled separately, so a single shape can be a mesh of hundreds of surfaces with a color each, and it can still be reshaped afterwards.
 
-Then you make it move. Everything loops seamlessly, and what you see is what you export.
+Most settings can be keyframed, and animations loop. Exports are drawn by the same code as the canvas, so they match what the editor shows.
 
 ## Made with it
 
-Every picture here is a template that ships with the app. Open one and take it apart.
+These are templates that come with the app. Each picture links to its template.
 
 <table>
   <tr>
@@ -39,7 +39,7 @@ Every picture here is a template that ships with the app. Open one and take it a
     <td width="50%"><a href="https://linjal.app/template/neon-street"><img src="docs/readme/neon.png" alt="A rainy street at night, lit by neon signs"></a></td>
   </tr>
   <tr>
-    <td align="center"><b>Spectrum</b><br><sub>Light through glass, worked out by refraction</sub></td>
+    <td align="center"><b>Spectrum</b><br><sub>Light bent through glass by Snell's law</sub></td>
     <td align="center"><b>Neon Street</b><br><sub>Perspective, glow, lettering, rain</sub></td>
   </tr>
   <tr>
@@ -60,14 +60,14 @@ Every picture here is a template that ships with the app. Open one and take it a
   </tr>
   <tr>
     <td align="center"><b>Light Show</b><br><sub>Exported as a GIF</sub></td>
-    <td align="center"><b>Kaleidoscope</b><br><sub>One slice, drawn twelve times</sub></td>
-    <td align="center"><b>Mona Lisa</b><br><sub>One shape, thousands of surfaces</sub></td>
+    <td align="center"><b>Kaleidoscope</b><br><sub>One slice repeated twelve times</sub></td>
+    <td align="center"><b>Mona Lisa</b><br><sub>A mesh of triangles in one shape</sub></td>
   </tr>
 </table>
 
-## What's in it
+## Features
 
-| To | You get |
+| | |
 |---|---|
 | **Draw** | Pen, pencil, shapes, text, and text on a path. Rounded corners, strokes that swell and taper, dashes, glow. |
 | **Fill** | Colors, linear, radial, conic and spiral gradients, halftone dots, hatching, grain. Per shape or per surface. |
@@ -75,50 +75,28 @@ Every picture here is a template that ships with the app. Open one and take it a
 | **Combine** | Unite, subtract, intersect, exclude. Outline a stroke, offset a path, clip with a mask. |
 | **Repeat** | Mirror and rotational symmetry, linked copies, stamps along a line, scattered dots. |
 | **Animate** | Keyframes on almost every setting, custom easing, looping effects, motion along paths with trails. |
-| **Bring in** | SVG, PDF, `.ai` files saved with PDF content, pictures, and anything pasted as SVG. |
-| **Take out** | PNG, SVG, animated SVG, GIF, MP4 or WebM video, and sprite sheets. |
+| **Import** | SVG, PDF, `.ai` files saved with PDF content, pictures, and anything pasted as SVG. |
+| **Export** | PNG, SVG, animated SVG, GIF, MP4 or WebM video, and sprite sheets. |
 
-It's a full editor: a menu bar, a tool rail, layers with groups, an inspector, a timeline, a command palette (<kbd>Ctrl</kbd> <kbd>K</kbd>) and undo for everything.
+The interface has a menu bar, a tool rail, layers with groups, an inspector, a timeline and a command palette (<kbd>Ctrl</kbd> <kbd>K</kbd>).
 
 ## The pattern generator
 
-Need a background and nothing else? [**linjal.app/patterns**](https://linjal.app/patterns) makes one in seconds: triangles, shards, waves, halftone dots, bubbles and more, in your colors and any size, saved as PNG or SVG. Every pattern has a link you can send, and one click opens it in the editor to keep working on it.
+[linjal.app/patterns](https://linjal.app/patterns) is the pattern generator as a page of its own, for making a background or wallpaper without opening the editor. It has fifteen kinds of pattern (triangles, shards, waves, halftone dots, bubbles and others), takes your colors and any image size, and saves PNG or SVG. The page's address holds the pattern, so it can be shared as a link, and a pattern can be opened in the editor to change it further.
 
 <p align="center">
   <a href="https://linjal.app/patterns"><img src="docs/readme/grid.png" alt="Eighteen random patterns in a grid: shards, bubbles, rays, waves, dots and soft color washes" width="920"></a>
 </p>
 
-## Your work is yours
+## Where documents are kept
 
-There is no server behind it. Documents are kept in your browser as you work and saved as plain `.linjal.json` files wherever you like. Nothing is uploaded, and nothing asks you to sign in.
-
-## Run it yourself
-
-You need a recent [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io).
-
-```bash
-git clone https://github.com/leonlarsson/linjal.git
-cd linjal
-pnpm install
-pnpm dev
-```
-
-Then open http://localhost:3100.
-
-| Command | What it does |
-|---|---|
-| `pnpm dev` | The dev server |
-| `pnpm test` | Unit tests |
-| `pnpm e2e` | Browser tests |
-| `pnpm check` | Lint and format check |
-| `pnpm typecheck` | Types |
-| `pnpm build` | A production build |
+The app has no server side. Documents are stored in the browser while you work and can be saved as `.linjal.json` files. Nothing is uploaded.
 
 ## How it's built
 
 TypeScript, React 19 and TanStack Start, drawn on a canvas and hosted on Cloudflare Workers.
 
-One idea holds it together: **the document is the single source of truth, and everything drawn goes through one display list.** The canvas, PNG, GIF, video and SVG all draw that same list, so the editor and every export always agree.
+The document is the only state. It is turned into a display list in one place, and the canvas and every export format (PNG, GIF, video, SVG) draw that list.
 
 ```
 src/
@@ -128,6 +106,6 @@ src/
   ui/       panels, dialogs and the UI kit
 ```
 
-- [AGENTS.md](AGENTS.md) is the full guide to the code, for people and for AI agents.
-- [docs/drawing-documents.md](docs/drawing-documents.md) explains how to write a document by hand or by script, and what tends to look good.
-- [TODO.md](TODO.md) holds what's planned.
+- [AGENTS.md](AGENTS.md) describes the code and its conventions.
+- [docs/drawing-documents.md](docs/drawing-documents.md) describes the document format, for writing documents by script.
+- [TODO.md](TODO.md) lists planned work.
