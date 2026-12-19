@@ -28,6 +28,8 @@ export const GridSchema = z.object({
 	gap: z.number().min(0).max(200).default(16),
 	seed: z.number().int().default(1),
 	backgroundColor: ColorSchema.default("#0b0b10"),
+	/** The picture's size is each tile's, and the whole picture is as large as they add up to. */
+	sizesEachTile: z.boolean().default(false),
 	/** The tiles given a pattern of their own instead of a random one, by their place in the grid. */
 	ownTiles: z.record(z.string(), SettingsSchema).default({}),
 });
@@ -51,8 +53,22 @@ const FULL_SIDE = 720;
 export const tileSettingsOf = (grid: TPatternGrid, index: number): TPatternSettings =>
 	grid.ownTiles[index] ?? { ...randomPattern(grid.seed * 1009 + index), margin: 0 };
 
+/**
+ * How large the whole picture is: the size it's given, or, for a grid whose size is each
+ * tile's, the tiles and the gaps between and round them added up.
+ */
+export const wholeSizeOf = ({ grid, width, height }: IPatternPicture) =>
+	grid.enabled && grid.sizesEachTile
+		? {
+				width: grid.columns * width + (grid.columns + 1) * grid.gap,
+				height: grid.rows * height + (grid.rows + 1) * grid.gap,
+			}
+		: { width, height };
+
 /** A grid's tiles: where each is on the picture, and the random pattern that fills it, sized down to it. */
-export const gridTilesOf = ({ grid, width, height }: IPatternPicture): TPatternOptions[] => {
+export const gridTilesOf = (picture: IPatternPicture): TPatternOptions[] => {
+	const { grid } = picture;
+	const { width, height } = wholeSizeOf(picture);
 	const { columns, rows } = grid;
 	// The gap gives way before the tiles do.
 	const gap = Math.min(grid.gap, width / (columns * 2 + 1), height / (rows * 2 + 1));
@@ -94,7 +110,8 @@ export const tileAloneOf = (picture: IPatternPicture, index: number): TPatternSe
 
 /** The picture as a document: an artboard of its size with its pattern, or its grid of them, on it. */
 export const docOfPicture = (picture: IPatternPicture) => {
-	const { settings, grid, width, height } = picture;
+	const { settings, grid } = picture;
+	const { width, height } = wholeSizeOf(picture);
 	if (grid.enabled) {
 		const tiles = gridTilesOf(picture).map(makePattern);
 		return newDoc({

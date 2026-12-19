@@ -9,6 +9,7 @@ import {
 	patternFromLink,
 	patternToLink,
 	tileAloneOf,
+	wholeSizeOf,
 } from "./patternLink";
 
 const FALLBACK = { settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, width: 1920, height: 1080 };
@@ -67,5 +68,18 @@ describe("a pattern in a link", () => {
 		expect(alone.size).toBe(Math.round(tile.size * 6));
 		expect(alone.kind).toBe(tile.kind);
 		expect(alone.seed).toBe(tile.seed);
+	});
+
+	it("sizes a grid by the whole picture or by each tile", () => {
+		const grid = { ...DEFAULT_GRID, enabled: true, columns: 3, rows: 2, gap: 10 };
+		const picture = { settings: DEFAULT_PATTERN, grid, width: 400, height: 300 };
+		expect(wholeSizeOf(picture)).toEqual({ width: 400, height: 300 });
+		const each = { ...picture, grid: { ...grid, sizesEachTile: true } };
+		expect(wholeSizeOf(each)).toEqual({ width: 3 * 400 + 4 * 10, height: 2 * 300 + 3 * 10 });
+		const [tile] = gridTilesOf(each);
+		expect([tile.box.maxX - tile.box.minX, tile.box.maxY - tile.box.minY]).toEqual([400, 300]);
+		expect(docOfPicture(each).width).toBe(1240);
+		// One pattern alone is the size given, whatever the grid says.
+		expect(wholeSizeOf({ ...each, grid: { ...each.grid, enabled: false } }).width).toBe(400);
 	});
 });

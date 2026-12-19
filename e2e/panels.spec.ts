@@ -1129,6 +1129,12 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await page.getByText("Grid of random", { exact: true }).click();
 	await page.getByRole("button", { name: "Shuffle all" }).click();
 	await expect(page.getByRole("button", { name: "Randomize" })).toHaveCount(0);
+	// The size is the whole grid's, or each pattern's with the image as large as they add up to.
+	await expect(page.getByText("Each pattern is 460 × 339 px.")).toBeVisible();
+	await page.getByText("Each pattern", { exact: true }).click();
+	await expect(page.getByText("The whole image is 7760 × 3304 px.")).toBeVisible();
+	await expect(page.getByRole("button", { name: "4×" })).toBeDisabled();
+	await page.getByText("Whole grid", { exact: true }).click();
 	// A click on a tile opens that one's settings, and what's chosen there is that tile's alone.
 	const picture = await page.locator("canvas[data-picks]").boundingBox();
 	if (!picture) {

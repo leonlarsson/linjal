@@ -15,6 +15,7 @@ import {
 	patternToLink,
 	tileAloneOf,
 	tileSettingsOf,
+	wholeSizeOf,
 } from "#/editor/patternLink";
 import { lastPatternSettings, type TPatternSettings } from "#/editor/patterns";
 import { openOnArrival } from "#/editor/persistence";
@@ -73,6 +74,15 @@ const PNG_SCALES = [
 
 /** The picture is never drawn on screen with more pixels than this: a preview, not the export. */
 const MOST_PREVIEW_PIXELS = 4_000_000;
+
+const SIZE_OWNERS = [
+	{ value: "whole", label: "Whole grid" },
+	{ value: "each", label: "Each pattern" },
+];
+
+/** The largest PNG a browser's canvas reliably makes: its longer side, and its pixels in all. */
+const MOST_PNG_SIDE = 16384;
+const MOST_PNG_PIXELS = 120_000_000;
 
 const LAYOUTS = [
 	{ value: "one", label: "One pattern" },
@@ -140,8 +150,9 @@ const drawGrid = (
 		const { box: _box, ...settings } = tile;
 		return JSON.stringify([settings, size]);
 	};
-	shown.width = Math.max(Math.round(picture.width * scale), 1);
-	shown.height = Math.max(Math.round(picture.height * scale), 1);
+	const whole = wholeSizeOf(picture);
+	shown.width = Math.max(Math.round(whole.width * scale), 1);
+	shown.height = Math.max(Math.round(whole.height * scale), 1);
 	ctx.fillStyle = picture.grid.backgroundColor;
 	ctx.fillRect(0, 0, shown.width, shown.height);
 	const waiting: number[] = [];
@@ -204,9 +215,10 @@ const Preview = ({ picture, pickedTile, onPickTile }: IPreviewProps) => {
 		observer.observe(element);
 		return () => observer.disconnect();
 	}, []);
-	const fit = Math.min(room.width / picture.width, room.height / picture.height);
-	const shownWidth = Math.max(Math.floor(picture.width * fit), 0);
-	const shownHeight = Math.max(Math.floor(picture.height * fit), 0);
+	const whole = wholeSizeOf(picture);
+	const fit = Math.min(room.width / whole.width, room.height / whole.height);
+	const shownWidth = Math.max(Math.floor(whole.width * fit), 0);
+	const shownHeight = Math.max(Math.floor(whole.height * fit), 0);
 	useEffect(() => {
 		const shown = canvas.current;
 		if (!shown || shownWidth < 1 || shownHeight < 1) {
@@ -239,8 +251,8 @@ const Preview = ({ picture, pickedTile, onPickTile }: IPreviewProps) => {
 							return;
 						}
 						const bounds = event.currentTarget.getBoundingClientRect();
-						const x = ((event.clientX - bounds.left) / bounds.width) * picture.width;
-						const y = ((event.clientY - bounds.top) / bounds.height) * picture.height;
+						const x = ((event.clientX - bounds.left) / bounds.width) * whole.width;
+						const y = ((event.clientY - bounds.top) / bounds.height) * whole.height;
 						const index = tiles.findIndex(
 							({ box }) => x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY,
 						);
@@ -252,10 +264,10 @@ const Preview = ({ picture, pickedTile, onPickTile }: IPreviewProps) => {
 					<div
 						className={styles.picked}
 						style={{
-							left: `${(picked.minX / picture.width) * 100}%`,
-							top: `${(picked.minY / picture.height) * 100}%`,
-							width: `${((picked.maxX - picked.minX) / picture.width) * 100}%`,
-							height: `${((picked.maxY - picked.minY) / picture.height) * 100}%`,
+							left: `${(picked.minX / whole.width) * 100}%`,
+							top: `${(picked.minY / whole.height) * 100}%`,
+							width: `${((picked.maxX - picked.minX) / whole.width) * 100}%`,
+							height: `${((picked.maxY - picked.minY) / whole.height) * 100}%`,
 						}}
 					/>
 				)}
@@ -303,15 +315,23 @@ export const PatternPage = () => {
 		const { [index]: _dropped, ...others } = grid.ownTiles;
 		changeGrid({ ownTiles: own ? { ...others, [index]: own } : others });
 	};
+	const whole = wholeSizeOf(picture);
 	const [firstTile] = grid.enabled ? gridTilesOf(picture) : [];
 	const tileSize = firstTile
 		? `${Math.round(firstTile.box.maxX - firstTile.box.minX)} × ${Math.round(firstTile.box.maxY - firstTile.box.minY)}`
 		: "";
+	// A canvas only goes so large: the PNG sizes past that are greyed, and one that fits is used.
+	const fits = (scale: number) =>
+		Math.max(whole.width, whole.height) * scale <= MOST_PNG_SIDE &&
+		whole.width * whole.height * scale ** 2 <= MOST_PNG_PIXELS;
+	const pngScales = PNG_SCALES.map((one) => ({ ...one, disabled: !fits(Number(one.value)) }));
+	const usedScale = fits(Number(pngScale)) ? pngScale : "1";
+	const canSavePng = fits(1);
 	const colorsShown = tileSettings?.colors ?? settings.colors;
 	const palette = useMemo(() => [...new Set(colorsShown)], [colorsShown]);
 	const save = async (format: "png" | "svg") => {
 		const doc = docOfPicture(picture);
-		const blob = await exportDoc(doc, { format, scale: Number(pngScale), time: 0 });
+		const blob = await exportDoc(doc, { format, scale: Number(usedScale), time: 0 });
 		downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
 	};
 	const copyLink = async () => {
@@ -459,10 +479,27 @@ export const PatternPage = () => {
 									Shuffle all
 								</Button>
 
+								<SegmentedField
+									label="Size is of"
+									hint="Whether the image size above is the whole grid's, with the patterns sharing it, or each pattern's, with the whole image as large as they add up to."
+									value={grid.sizesEachTile ? "each" : "whole"}
+									options={SIZE_OWNERS}
+									onChange={(owner) => changeGrid({ sizesEachTile: owner === "each" })}
+								/>
+
 								<Hint>
-									The image size is the whole grid's. Each pattern in it is {tileSize} px. Click one
-									in the picture to change it.
+									{grid.sizesEachTile
+										? `The whole image is ${whole.width} × ${whole.height} px.`
+										: `Each pattern is ${tileSize} px.`}{" "}
+									Click one in the picture to change it.
 								</Hint>
+
+								{!canSavePng && (
+									<Hint tone="warning">
+										That's too large to save as a PNG. SVG still works, or use fewer columns and
+										rows.
+									</Hint>
+								)}
 
 								<SliderField
 									label="Columns"
@@ -521,14 +558,14 @@ export const PatternPage = () => {
 						<div className={styles.scale}>
 							<SegmentedField
 								label="PNG size"
-								hint={`Saves the PNG at ${width * Number(pngScale)} × ${height * Number(pngScale)} pixels.`}
-								value={pngScale}
-								options={PNG_SCALES}
+								hint={`Saves the PNG at ${whole.width * Number(usedScale)} × ${whole.height * Number(usedScale)} pixels.`}
+								value={usedScale}
+								options={pngScales}
 								onChange={setPngScale}
 							/>
 						</div>
 
-						<Button icon="download" onClick={() => void save("png")}>
+						<Button icon="download" disabled={!canSavePng} onClick={() => void save("png")}>
 							PNG
 						</Button>
 
