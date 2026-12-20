@@ -663,6 +663,33 @@ export const PATTERN_KIND_IDS = [
 	"dots",
 	"blobs",
 	"wash",
+	"cells",
+	"cubes",
+	"bricks",
+	"herringbone",
+	"chevrons",
+	"quilt",
+	"penrose",
+	"plaid",
+	"contours",
+	"arches",
+	"scales",
+	"confetti",
+	"truchet",
+	"flow",
+] as const;
+
+/** The outline a pattern's marks take: dots, bubbles, confetti, a ring. */
+export const PATTERN_MARK_SHAPES = [
+	"circle",
+	"square",
+	"diamond",
+	"triangle",
+	"hexagon",
+	"star",
+	"cross",
+	"strip",
+	"mixed",
 ] as const;
 
 /**
@@ -683,8 +710,11 @@ export const PatternSchema = z.object({
 	height: z.number().min(0).max(1).default(0.5),
 	/** Which way stripes run and colors are laid, in degrees. */
 	angle: z.number().default(45),
-	/** How a mesh's cells get their colors. */
-	coloring: z.enum(["gradient", "palette", "facets"]).default("gradient"),
+	/**
+	 * How a mesh's cells get their colors: a gradient across them, dealt at random, by their
+	 * place in the tiling (checks, a cube's faces; neighbours never alike), or shaded by facets.
+	 */
+	coloring: z.enum(["gradient", "palette", "tiled", "facets"]).default("gradient"),
 	/**
 	 * How a gradient is laid across a mesh's cells: along the angle, out from the middle,
 	 * round the middle starting at the angle, or round and outward at once.
@@ -702,6 +732,17 @@ export const PatternSchema = z.object({
 	colors: z.array(z.string()).min(1).default(["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"]),
 	/** How far inside its box it stops, all round. */
 	margin: z.number().min(0).default(0),
+	/**
+	 * A kind's own take on itself (Truchet's arcs or lines, bricks running or stacked), from
+	 * the kind's `variants`; empty or unknown is its first.
+	 */
+	variant: z.string().default(""),
+	/** The outline of dots, bubbles, confetti and rings. */
+	markShape: z.enum(PATTERN_MARK_SHAPES).default("mixed"),
+	/** Where rays and rings meet and round gradients are centred, as shares of the box. */
+	center: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).default([0.5, 0.5]),
+	/** How far rays curl as they go out, in turns from the middle to the corners. */
+	twist: z.number().min(-2).max(2).default(0),
 	/** Another seed is another throw of the same settings. */
 	seed: z.number().int().default(1),
 });

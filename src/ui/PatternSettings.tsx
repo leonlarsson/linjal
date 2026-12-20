@@ -2,17 +2,24 @@ import { type ReactNode, useEffect, useRef } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
+import type { TMarkShape } from "#/doc/patternParts";
 import {
 	DEFAULT_PATTERN,
+	drawsLines,
 	makePattern,
+	markShapeOf,
 	PATTERN_COLOR_SETS,
+	PATTERN_FAMILIES,
 	PATTERN_KINDS,
+	patternKindOf,
 	patternLineColor,
 	randomColors,
 	randomPattern,
 	type TPatternColoring,
 	type TPatternKind,
 	type TPatternSetting,
+	takesOutlines,
+	variantOf,
 } from "#/doc/patterns";
 import type { TPatternSettings } from "#/editor/patterns";
 import { renderToCanvas } from "#/render/drawCanvas";
@@ -28,6 +35,7 @@ import {
 	SliderField,
 	SwitchField,
 	Tooltip,
+	VectorField,
 } from "./kit";
 
 import styles from "./PatternSettings.module.css";
@@ -40,13 +48,20 @@ const KindPicture = ({ kind, settings }: { kind: TPatternKind; settings: TPatter
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const { colors, coloring, gradientShape, hasLines, lineColor, lineStyle, angle } = settings;
 	useEffect(() => {
+		const { picture } = patternKindOf(kind);
+		// Each kind as it first is: its own first variant and marks, round the middle.
 		const made = makePattern({
 			...settings,
 			kind,
-			size: kind === "wash" ? 26 : kind === "splinters" ? 44 : 18,
+			size: picture.size,
 			stray: 0.5,
 			height: 0.5,
-			count: kind === "bubbles" ? 22 : kind === "rays" ? 12 : kind === "blobs" ? 7 : 4,
+			count: picture.count ?? 4,
+			variant: "",
+			markShape: "mixed",
+			center: [0.5, 0.5],
+			twist: 0,
+			hasLines: patternKindOf(kind).family === "mesh" && hasLines,
 			seed: 3,
 			// The picture is a quarter of an artboard's size: its lines are kept thin.
 			lineWidth: Math.min(settings.lineWidth, 1),
@@ -67,8 +82,21 @@ const KindPicture = ({ kind, settings }: { kind: TPatternKind; settings: TPatter
 const COLORINGS: { value: TPatternColoring; label: string }[] = [
 	{ value: "gradient", label: "Gradient" },
 	{ value: "palette", label: "Mixed" },
+	{ value: "tiled", label: "Tiled" },
 	{ value: "facets", label: "Facets" },
 ];
+
+const MARK_SHAPE_NAMES: Record<TMarkShape, string> = {
+	circle: "Circle",
+	square: "Square",
+	diamond: "Diamond",
+	triangle: "Triangle",
+	hexagon: "Hexagon",
+	star: "Star",
+	cross: "Cross",
+	strip: "Strip",
+	mixed: "Mixed",
+};
 
 const GRADIENT_SHAPES: { value: TPatternSettings["gradientShape"]; label: string }[] = [
 	{ value: "linear", label: "Linear" },
@@ -83,15 +111,6 @@ const LINE_STYLES: { value: TPatternSettings["lineStyle"]; label: string }[] = [
 	{ value: "dotted", label: "Dotted" },
 ];
 
-/** What Size means for each kind. */
-const SIZE_HINTS: Partial<Record<TPatternKind, string>> = {
-	stripes: "How wide a stripe is.",
-	waves: "How far apart a wave's bends are.",
-	peaks: "How far apart the peaks are.",
-	steps: "How wide a step is.",
-	bubbles: "How large the bubbles are, around this.",
-};
-
 /** The most colours a pattern is made from. */
 const MOST_COLORS = 6;
 
@@ -100,52 +119,39 @@ interface IPatternSettingsProps {
 	onChange: (settings: TPatternSettings) => void;
 	/** Colours offered in the colour pickers. */
 	swatches: string[];
-	/** What its owner asks besides, under Shuffle and Randomize. */
+	/**
+	 * Whether Randomize comes first in a narrow window and stay at the top of the
+	 * owner's scrolling column, which pads them by 10px.
+	 */
+	pinsThrows?: boolean;
+	/** What its owner asks besides, under Shuffle. */
 	before?: ReactNode;
 	/** And at the end. */
 	after?: ReactNode;
 }
 
 /**
- * A pattern's settings as fields: the kinds as pictures to pick from, the throws, then what
- * the kind picked goes by. The dialog in the editor and the pattern page are both this.
+ * A pattern's settings as fields: Randomize, the kinds as pictures to pick from, Shuffle (which
+ * keeps the kind), then what the kind picked goes by. The dialog in the editor and the pattern page are both this.
  */
 export const PatternSettings = ({
 	settings,
 	onChange: setSettings,
 	swatches: palette,
+	pinsThrows = false,
 	before,
 	after,
 }: IPatternSettingsProps) => {
-	const kind = PATTERN_KINDS.find((one) => one.id === settings.kind) ?? PATTERN_KINDS[0];
+	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
 	const isMesh = kind.family === "mesh";
+	const isDrawn = drawsLines(settings);
+	const isOutlined = takesOutlines(settings);
+	const [fewest, most] = kind.countRange ?? [1, 16];
 	return (
 		<>
-			<fieldset className={styles.kinds} aria-label="Pattern">
-				{PATTERN_KINDS.map((one) => (
-					<button
-						key={one.id}
-						type="button"
-						className={styles.kind}
-						aria-pressed={one.id === settings.kind}
-						onClick={() => change({ kind: one.id })}
-					>
-						<KindPicture kind={one.id} settings={settings} />
-
-						<span className={styles.name}>{one.name}</span>
-					</button>
-				))}
-			</fieldset>
-
-			<div className={styles.throws}>
-				<Tooltip label="Another throw of the same settings">
-					<Button size="sm" icon="dice" block onClick={() => change({ seed: settings.seed + 1 })}>
-						Shuffle
-					</Button>
-				</Tooltip>
-
+			<div className={pinsThrows ? `${styles.throws} ${styles.pinned}` : styles.throws}>
 				<Tooltip label="A whole new pattern: its kind, its colors and every setting">
 					<Button
 						size="sm"
@@ -165,12 +171,62 @@ export const PatternSettings = ({
 				/>
 			</div>
 
+			<fieldset className={styles.kinds} aria-label="Pattern">
+				{PATTERN_FAMILIES.map((family) => (
+					<div key={family.id} className={styles.family}>
+						<span className={styles.familyName}>{family.name}</span>
+
+						<div className={styles.familyKinds}>
+							{PATTERN_KINDS.filter((one) => one.family === family.id).map((one) => (
+								<button
+									key={one.id}
+									type="button"
+									className={styles.kind}
+									aria-pressed={one.id === settings.kind}
+									onClick={() => change({ kind: one.id })}
+								>
+									<KindPicture kind={one.id} settings={settings} />
+
+									<span className={styles.name}>{one.name}</span>
+								</button>
+							))}
+						</div>
+					</div>
+				))}
+			</fieldset>
+
+			<Tooltip label="Another throw of the same settings">
+				<Button size="sm" icon="dice" block onClick={() => change({ seed: settings.seed + 1 })}>
+					Shuffle
+				</Button>
+			</Tooltip>
+
 			{before}
+
+			{kind.variants && (
+				<SegmentedField
+					label="Style"
+					hint={`The ways ${kind.name} can be drawn.`}
+					value={variantOf(settings)}
+					options={kind.variants}
+					onChange={(variant) => change({ variant })}
+				/>
+			)}
+
+			{uses("markShape") && kind.markShapes && (
+				<SelectField
+					label="Shape"
+					hint="The outline each one takes."
+					value={markShapeOf(settings)}
+					options={kind.markShapes.map((value) => ({ value, label: MARK_SHAPE_NAMES[value] }))}
+					onChange={(markShape) => change({ markShape })}
+				/>
+			)}
 
 			{uses("size") && (
 				<SliderField
 					label="Size"
-					hint={SIZE_HINTS[settings.kind] ?? "How large a cell is."}
+					hint={kind.sizeHint ?? "How large a cell is."}
 					value={settings.size}
 					min={6}
 					max={300}
@@ -184,8 +240,8 @@ export const PatternSettings = ({
 				<SliderField
 					label={kind.countName ?? "Count"}
 					value={settings.count}
-					min={settings.kind === "rays" ? 3 : 1}
-					max={settings.kind === "bubbles" ? 300 : settings.kind === "rays" ? 72 : 16}
+					min={fewest}
+					max={most}
 					step={1}
 					onChange={(count) => change({ count })}
 				/>
@@ -193,8 +249,8 @@ export const PatternSettings = ({
 
 			{uses("stray") && (
 				<SliderField
-					label="Irregular"
-					hint="How far from even it strays: 0% is a strict grid."
+					label={kind.strayName ?? "Irregular"}
+					hint={kind.strayHint ?? "How far from even it strays: 0% is a strict grid."}
 					value={Math.round(settings.stray * 100)}
 					min={0}
 					max={100}
@@ -206,8 +262,8 @@ export const PatternSettings = ({
 
 			{uses("height") && (
 				<SliderField
-					label="Height"
-					hint="How much each layer rises and falls."
+					label={kind.heightName ?? "Height"}
+					hint={kind.heightHint ?? "How much each layer rises and falls."}
 					value={Math.round(settings.height * 100)}
 					min={0}
 					max={100}
@@ -217,10 +273,38 @@ export const PatternSettings = ({
 				/>
 			)}
 
+			{uses("twist") && (
+				<SliderField
+					label="Twist"
+					hint="How far the rays curl on their way out to the corners: a whole turn is 360°, and below 0° they curl the other way."
+					value={Math.round(settings.twist * 360)}
+					min={-720}
+					max={720}
+					step={5}
+					suffix="°"
+					onChange={(value) => change({ twist: value / 360 })}
+				/>
+			)}
+
+			{(uses("center") ||
+				(isMesh && settings.coloring === "gradient" && settings.gradientShape !== "linear")) && (
+				<VectorField
+					label="Center"
+					hint="Where the middle is, across and down: 50% is the middle of the picture. Rays, rings and round gradients all start there."
+					value={[Math.round(settings.center[0] * 100), Math.round(settings.center[1] * 100)]}
+					labels={["X", "Y"]}
+					min={0}
+					max={100}
+					step={1}
+					suffix="%"
+					onChange={([x, y]) => change({ center: [x / 100, y / 100] })}
+				/>
+			)}
+
 			{uses("coloring") && (
-				<SegmentedField
+				<SelectField
 					label="Coloring"
-					hint="Gradient lays the colors across the cells. Mixed deals each cell one of them. Facets shades the first color by a light, which a shape can be."
+					hint="Gradient lays the colors across the cells. Mixed deals each cell one of them. Tiled colors each cell by its place in the tiling, so no neighbours are alike. Facets shades the first color by a light, which a shape can be."
 					value={settings.coloring}
 					options={COLORINGS}
 					onChange={(coloring) => change({ coloring })}
@@ -241,7 +325,7 @@ export const PatternSettings = ({
 			{(uses("angle") || (isMesh && settings.coloring === "gradient")) && (
 				<SliderField
 					label="Angle"
-					hint="Which way the colors run, and the stripes with them."
+					hint="Which way the pattern and its colors run."
 					value={settings.angle}
 					min={-180}
 					max={180}
@@ -251,39 +335,39 @@ export const PatternSettings = ({
 				/>
 			)}
 
-			{isMesh && (
+			{(isMesh || isOutlined) && (
 				<SwitchField
-					label="Cell lines"
-					hint="Draws the lines between the cells."
+					label={isMesh ? "Cell lines" : "Outlines"}
+					hint={isMesh ? "Draws the lines between the cells." : "Draws a line round each shape."}
 					checked={settings.hasLines}
 					onChange={(hasLines) => change({ hasLines })}
 				/>
 			)}
 
-			{isMesh && (
+			{(isMesh || isOutlined || isDrawn) && (
 				<SliderField
 					label="Line width"
 					value={settings.lineWidth}
 					min={0.5}
-					max={12}
+					max={isDrawn ? 24 : 12}
 					step={0.5}
 					suffix="px"
-					disabled={!settings.hasLines}
+					disabled={!isDrawn && !settings.hasLines}
 					onChange={(lineWidth) => change({ lineWidth })}
 				/>
 			)}
 
-			{isMesh && (
+			{(isMesh || isOutlined || isDrawn) && (
 				<SegmentedField
 					label="Line style"
 					value={settings.lineStyle}
 					options={LINE_STYLES}
-					disabled={!settings.hasLines}
+					disabled={!isDrawn && !settings.hasLines}
 					onChange={(lineStyle) => change({ lineStyle })}
 				/>
 			)}
 
-			{isMesh && (
+			{(isMesh || isOutlined) && (
 				<ColorField
 					label="Line color"
 					hint="A darker shade of the first color until one is chosen here."

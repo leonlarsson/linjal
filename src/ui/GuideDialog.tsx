@@ -372,17 +372,23 @@ const DrawChapter = () => (
 
 			<p>
 				<b>Object → Generate pattern</b> (Shift+G, the wand in the tool rail, or the start page)
-				makes a background from settings: pick a kind by its picture (meshes of triangles, shards,
-				splinters, squares, hexagons, stripes or rays, layers of waves, peaks, steps or rings,
-				bubbles, dots, blobs or a color wash). It shows on the canvas as the settings change, and{" "}
-				<b>Add</b> makes it ordinary shapes in a group. <b>Fills</b> is the artboard, the box around
-				the selection, or the inside of the one selected shape. A mesh is one shape with a surface
-				for each cell, so its <b>Facets</b> can be lit by other shapes. The group keeps its
-				settings: select it, and the panel's <b>Pattern</b> section changes them or throws it again
-				with <b>Shuffle</b>. A gradient is laid across a mesh's cells along the angle, out from the
-				middle, round it, or as a spiral. <b>Randomize</b>, in the dialog, is a whole new pattern:
-				its kind, its colors and every setting. <b>File → Patterns page</b> is the same generator by
-				itself, with a large picture to save as PNG or SVG and a link that holds the pattern.
+				makes a background from settings: pick a kind by its picture. Tilings are triangles, shards,
+				splinters, cells, squares, hexagons, cubes, bricks, herringbone, chevrons, a quilt, a
+				Penrose tiling, stripes or rays; layers are waves, peaks, steps, rings, plaid, fish scales,
+				arches or a color wash; scattered are bubbles, dots, blobs or confetti; and lines are
+				contours (a topographic map, its lines alone or tinted by height), Truchet tiles or lines
+				that flow. Many have a <b>Style</b> of their own (bricks running, stacked or in a basket
+				weave; waves as bands or lines) or a <b>Shape</b> for their marks. It shows on the canvas as
+				the settings change, and <b>Add</b> makes it ordinary shapes in a group. <b>Fills</b> is the
+				artboard, the box around the selection, or the inside of the one selected shape. A mesh is
+				one shape with a surface for each cell, so its <b>Facets</b> can be lit by other shapes. The
+				group keeps its settings: select it, and the panel's <b>Pattern</b> section changes them or
+				throws it again with <b>Shuffle</b>. A gradient is laid across a tiling's cells along the
+				angle, out from the center, round it, or as a spiral; <b>Tiled</b> colors each cell by its
+				place in the tiling instead (checks, a cube's faces), so no two neighbors are alike.{" "}
+				<b>Randomize</b>, in the dialog, is a whole new pattern: its kind, its colors and every
+				setting. <b>File → Patterns page</b> is the same generator by itself, with a large picture
+				to save as PNG or SVG and a link that holds the pattern.
 			</p>
 		</Topic>
 

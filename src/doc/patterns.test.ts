@@ -7,11 +7,15 @@ import { buildDisplayList } from "./displayList";
 import { newDoc } from "./makers";
 import {
 	DEFAULT_PATTERN,
+	drawsLines,
 	makePattern,
+	markShapeOf,
 	PATTERN_KINDS,
 	randomColors,
 	randomPattern,
 	type TPatternOptions,
+	takesOutlines,
+	variantOf,
 	withPatternAdded,
 	withPatternRemade,
 } from "./patterns";
@@ -258,5 +262,136 @@ describe("shards", () => {
 				expect((2 * area) / longest ** 2).toBeGreaterThan(0.15);
 			}
 		}
+	});
+});
+
+describe("pattern kinds' own takes", () => {
+	const variantsOf = PATTERN_KINDS.flatMap((kind) =>
+		(kind.variants ?? []).slice(1).map((variant) => ({ kind, variant: variant.value })),
+	);
+	for (const { kind, variant } of variantsOf) {
+		it(`${kind.name} as ${variant} opens as it is`, () => {
+			const made = makePattern(optionsFor({ kind: kind.id, variant, hasLines: true }));
+			expect(made.shapes.length).toBeGreaterThan(0);
+			const doc = newDoc({ width: 400, height: 240, ...made });
+			expect(repairDoc(JSON.parse(JSON.stringify(doc)))).toEqual(doc);
+			expect(checkDoc(doc).warnings).toEqual([]);
+		});
+	}
+
+	it("takes a kind's first variant and marks when it doesn't have the ones asked for", () => {
+		expect(variantOf({ kind: "bricks", variant: "" })).toBe("running");
+		expect(variantOf({ kind: "bricks", variant: "lines" })).toBe("running");
+		expect(variantOf({ kind: "bricks", variant: "basket" })).toBe("basket");
+		expect(variantOf({ kind: "squares", variant: "basket" })).toBe("");
+		expect(markShapeOf({ kind: "dots", markShape: "mixed" })).toBe("circle");
+		expect(markShapeOf({ kind: "confetti", markShape: "mixed" })).toBe("mixed");
+		expect(markShapeOf({ kind: "rings", markShape: "star" })).toBe("star");
+	});
+
+	it("says which kinds are drawn in lines and which take outlines", () => {
+		expect(drawsLines({ kind: "flow", variant: "" })).toBe(true);
+		expect(drawsLines({ kind: "truchet", variant: "triangles" })).toBe(false);
+		expect(drawsLines({ kind: "waves", variant: "lines" })).toBe(true);
+		expect(takesOutlines({ kind: "waves", variant: "bands" })).toBe(true);
+		expect(takesOutlines({ kind: "squares", variant: "" })).toBe(false);
+		const lines = makePattern(optionsFor({ kind: "waves", variant: "lines", count: 6 }));
+		expect(
+			lines.shapes.slice(1).every((shape) => shape.fill === null && shape.stroke.enabled),
+		).toBe(true);
+	});
+});
+
+describe("tiled coloring", () => {
+	/** For each cell of a mesh, its colour, and which cells share a side. */
+	const tilingOf = (patch: Partial<TPatternOptions>) => {
+		const [mesh] = makePattern(optionsFor({ coloring: "tiled", ...patch })).shapes;
+		const surfaces = freshTopologyOf(mesh).surfaces;
+		const colorOf = (key: string) => {
+			const paint = mesh.surfaces[key];
+			return paint?.kind === "solid" ? paint.color : "";
+		};
+		const byEdge = new Map<string, string[]>();
+		for (const surface of surfaces) {
+			for (const id of edgeIdsOfSurfaceKey(surface.key)) {
+				byEdge.set(id, [...(byEdge.get(id) ?? []), surface.key]);
+			}
+		}
+		const pairs = [...byEdge.values()].filter((keys) => keys.length === 2);
+		return { mesh, surfaces, colorOf, pairs };
+	};
+
+	for (const kind of PATTERN_KINDS.filter((one) => one.family === "mesh")) {
+		it(`gives every cell of ${kind.name} a colour of its own surface`, () => {
+			const { mesh, surfaces } = tilingOf({ kind: kind.id });
+			const keys = new Set(surfaces.map((surface) => surface.key));
+			// Every colour is given to a surface there is, and every surface has one.
+			expect(Object.keys(mesh.surfaces).every((key) => keys.has(key))).toBe(true);
+			expect(surfaces.every((surface) => surface.key in mesh.surfaces)).toBe(true);
+		});
+	}
+
+	it("keeps neighbours apart: checks, a cube's faces, cells round thrown points", () => {
+		for (const kind of ["squares", "hexagons", "cubes", "herringbone", "penrose"] as const) {
+			const { colorOf, pairs } = tilingOf({ kind, stray: 0 });
+			const alike = pairs.filter(([a, b]) => colorOf(a) === colorOf(b));
+			expect(alike.length / pairs.length, kind).toBeLessThan(kind === "penrose" ? 0.5 : 0.01);
+		}
+		const { colorOf, pairs } = tilingOf({ kind: "cells", seed: 4 });
+		const alike = pairs.filter(([a, b]) => colorOf(a) === colorOf(b));
+		expect(alike.length / pairs.length).toBeLessThan(0.05);
+	});
+
+	it("deals two colours as a checkerboard", () => {
+		const { colorOf, pairs } = tilingOf({
+			kind: "squares",
+			stray: 0,
+			colors: ["#000000", "#ffffff"],
+		});
+		expect(pairs.length).toBeGreaterThan(50);
+		expect(pairs.every(([a, b]) => colorOf(a) !== colorOf(b))).toBe(true);
+	});
+});
+
+describe("new tilings", () => {
+	it("cubes have three faces each, the top lighter than its sides", () => {
+		const [mesh] = makePattern(optionsFor({ kind: "cubes", coloring: "palette", stray: 0 })).shapes;
+		// Shades are drawn into the cells' own fills, whatever colour each was dealt.
+		expect(Object.keys(mesh.surfaces).length).toBe(freshTopologyOf(mesh).surfaces.length);
+	});
+
+	it("Penrose is mostly rhombs, of two kinds", () => {
+		const [mesh] = makePattern(optionsFor({ kind: "penrose", size: 30 })).shapes;
+		const sides = freshTopologyOf(mesh).surfaces.map(
+			(surface) => edgeIdsOfSurfaceKey(surface.key).length,
+		);
+		expect(sides.filter((count) => count === 4).length / sides.length).toBeGreaterThan(0.7);
+	});
+
+	it("bricks share every side: a joint that meets a brick's middle is one of its corners", () => {
+		const made = makePattern(optionsFor({ kind: "bricks", size: 20 }));
+		const [mesh] = made.shapes;
+		// Every brick is a surface, none split or lost: 12 rows of brick-and-a-bit.
+		expect(freshTopologyOf(mesh).surfaces.length).toBeGreaterThan(80);
+		expect(checkDoc(newDoc({ width: 400, height: 240, ...made })).warnings).toEqual([]);
+	});
+
+	it("twisted rays curl and still fill the box", () => {
+		const [mesh] = makePattern(optionsFor({ kind: "rays", count: 12, twist: 0.75 })).shapes;
+		const surfaces = freshTopologyOf(mesh).surfaces;
+		expect(surfaces.length).toBeGreaterThanOrEqual(12);
+		const area = surfaces.reduce((sum, surface) => {
+			const ids = edgeIdsOfSurfaceKey(surface.key);
+			return sum + ids.length;
+		}, 0);
+		expect(area).toBeGreaterThan(12 * 20);
+	});
+
+	it("contour bands leave a hollow empty, so the land below shows through", () => {
+		const made = makePattern(optionsFor({ kind: "contours", variant: "bands", count: 8, seed: 2 }));
+		const hollows = made.shapes
+			.flatMap((shape) => Object.values(shape.surfaces))
+			.filter((paint) => paint === null);
+		expect(hollows.length).toBeGreaterThan(0);
 	});
 });

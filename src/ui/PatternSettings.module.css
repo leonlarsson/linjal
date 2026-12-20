@@ -1,12 +1,32 @@
-/* The kinds of pattern as pictures to pick from, four to a row. */
+/* The kinds of pattern as pictures to pick from, by how they're made, four to a row. */
 .kinds {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 8px 6px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
 	min-width: 0;
 	margin: 0 0 4px;
 	padding: 0;
 	border: 0;
+}
+
+.family {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+
+/* A quiet label over each group of kinds, like a field's. */
+.familyName {
+	color: var(--text-muted);
+	font-size: 11px;
+}
+
+.familyKinds {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px 6px;
+	min-width: 0;
 }
 
 /* A picture with its name under it. The dialog's own tile, not a kit button. */
@@ -60,11 +80,26 @@
 }
 
 /* Shuffle and Randomize, side by side under the pictures they change. */
+/* Randomize, with Reset beside it, over the kinds: both start from nothing in particular. */
 .throws {
 	display: grid;
-	grid-template-columns: 1fr 1fr auto;
+	grid-template-columns: 1fr auto;
 	gap: 6px;
-	margin-bottom: 6px;
+}
+
+/* A narrow window: Randomize comes first and stays at the top while the settings scroll
+   under it, so a new pattern is always a tap away. */
+@media (max-width: 900px) {
+	.pinned {
+		position: sticky;
+		top: -10px;
+		z-index: 1;
+		order: -1;
+		margin: -10px -10px 0;
+		padding: 10px;
+		border-bottom: 1px solid var(--border);
+		background: var(--surface);
+	}
 }
 
 /* The colour sets to pick from: each a chip of its colours side by side, six to a row,
