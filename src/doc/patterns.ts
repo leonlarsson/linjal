@@ -354,7 +354,10 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		id: "arches",
 		name: "Arches",
 		family: "layers",
-		uses: ["count", "size", "stray", "cellGap"],
+		uses: ["count", "size", "stray", "cellGap", "height"],
+		heightName: "Stretch",
+		heightHint:
+			"How tall the arches are for their width: 50% is round, above that taller, below flatter.",
 		sizeHint: "How large a cell of the grid is.",
 		countName: "Bands",
 		countRange: [1, 10],

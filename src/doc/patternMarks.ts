@@ -591,7 +591,10 @@ export const archesIn = (options: TPatternOptions): IPatternMade => {
 	const columns = Math.max(Math.round(width / side), 1);
 	// A rainbow is a half-circle, as tall as half its width: its rows are that tall, so it
 	// fills its cell instead of being stretched up into a half-oval.
-	const rowHeight = variant === "rainbows" ? width / columns / 2 : side;
+	// Stretch (the height setting) makes them taller or flatter: 50% is round, 100% twice as
+	// tall, 0% half as tall.
+	const stretch = 2 ** ((options.height - 0.5) * 2);
+	const rowHeight = (variant === "rainbows" ? width / columns / 2 : side) * stretch;
 	const rows = Math.max(Math.round(height / rowHeight), 1);
 	const [across, down] = [width / columns, height / rows];
 	const bands = Math.min(Math.max(Math.round(options.count), 1), 10);
@@ -633,8 +636,8 @@ export const archesIn = (options: TPatternOptions): IPatternMade => {
 					]);
 				} else if (variant === "rainbows") {
 					const middle: TVec = [x0 + across / 2, y0 + down];
-					const radius = Math.min(across / 2, down) * share;
-					const [rx, ry] = [radius, radius];
+					const radius = Math.min(across / 2, down / stretch) * share;
+					const [rx, ry] = [radius, radius * stretch];
 					holds = insideEllipse(middle, rx, ry, (_dx, dy) => dy <= 0);
 					const leftHalf = quarterArc(middle, rx, ry, Math.PI);
 					const rightHalf = quarterArc(middle, rx, ry, Math.PI * 1.5);
