@@ -86,10 +86,10 @@ The interface has a menu bar, a tool rail, layers with groups, an inspector, a t
 
 ## The pattern generator
 
-[linjal.app/patterns](https://linjal.app/patterns) is the pattern generator as a page of its own, for making a background or wallpaper without opening the editor. It has fifteen kinds of pattern (triangles, shards, waves, halftone dots, bubbles and others), takes your colors and any image size, and saves PNG or SVG. It opens on a random pattern each visit, and the picture can be zoomed to check the detail. The page's address holds the pattern, so it can be shared as a link, and a pattern can be opened in the editor to change it further.
+[linjal.app/patterns](https://linjal.app/patterns) is the pattern generator as a page of its own, for making a background or wallpaper without opening the editor. It has 29 kinds of pattern in four families (tilings such as triangles, cubes and Penrose; layers such as waves, rings and scales; scattered shapes such as bubbles and halftone dots; and lines such as topographic contours, Truchet tiles and flow), takes your colors and any image size, and saves PNG or SVG. It opens on a random pattern each visit, and the picture can be zoomed to check the detail. The page's address holds the pattern, so it can be shared as a link, and a pattern can be opened in the editor to change it further.
 
 <p align="center">
-  <a href="https://linjal.app/patterns"><img src="docs/readme/grid.png" alt="Eighteen random patterns in a grid: shards, bubbles, rays, waves, dots and soft color washes" width="920"></a>
+  <a href="https://linjal.app/patterns"><img src="docs/readme/grid.png" alt="Eighteen patterns in a grid: topographic maps, Truchet tiles, cubes, flow lines, scales, rings, a Penrose tiling, plaid, bricks and others" width="920"></a>
 </p>
 
 ## Where documents are kept
