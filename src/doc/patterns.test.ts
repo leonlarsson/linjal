@@ -395,3 +395,34 @@ describe("new tilings", () => {
 		expect(hollows.length).toBeGreaterThan(0);
 	});
 });
+
+describe("arches", () => {
+	it("touch their neighbours by default, filling nothing between them", () => {
+		const made = makePattern(
+			optionsFor({
+				kind: "arches",
+				variant: "corners",
+				count: 6,
+				size: 110,
+				stray: 0,
+				colors: ["#1d1b4b", "#ff3d81", "#ffc53d"],
+			}),
+		);
+		// Pieces that meet at two points close in a patch of background: kept empty.
+		const empties = made.shapes.flatMap((shape) =>
+			Object.values(shape.surfaces).filter((paint) => paint === null),
+		);
+		expect(empties.length).toBeGreaterThan(0);
+	});
+
+	it("leave room between them by their gap", () => {
+		const reachOf = (cellGap: number) => {
+			const [, outer] = makePattern(
+				optionsFor({ kind: "arches", variant: "rings", count: 1, size: 120, cellGap }),
+			).shapes;
+			const xs = outer.points.map((point) => point.x);
+			return Math.max(...xs) - Math.min(...xs);
+		};
+		expect(reachOf(0.2)).toBeLessThan(reachOf(0));
+	});
+});

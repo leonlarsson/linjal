@@ -77,6 +77,7 @@ export type TPatternSetting =
 	| "coloring"
 	| "center"
 	| "twist"
+	| "cellGap"
 	| "markShape";
 
 /**
@@ -350,7 +351,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		id: "arches",
 		name: "Arches",
 		family: "layers",
-		uses: ["count", "size", "stray"],
+		uses: ["count", "size", "stray", "cellGap"],
 		sizeHint: "How large a cell of the grid is.",
 		countName: "Bands",
 		countRange: [1, 10],
@@ -533,6 +534,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	markShape: "mixed",
 	center: [0.5, 0.5],
 	twist: 0,
+	cellGap: 0,
 	seed: 1,
 };
 
@@ -638,6 +640,8 @@ export const randomPattern = (seed: number): Omit<TPatternOptions, "box"> => {
 			: "mixed",
 		center: random() < 0.3 ? [share(0.15, 0.85), share(0.15, 0.85)] : [0.5, 0.5],
 		twist: kind.id === "rays" && random() < 0.45 ? Math.round((random() - 0.5) * 30) / 10 : 0,
+		// Marks that touch are the usual look; now and then there's room between them.
+		cellGap: kind.uses.includes("cellGap") && random() < 0.3 ? share(0.04, 0.16) : 0,
 		seed: between(1, 9999),
 	};
 };

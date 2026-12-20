@@ -23,7 +23,7 @@ import {
 	withinBox,
 } from "./patternParts";
 import type { TEdge, TPaint, TPoint, TShape, TStroke } from "./schema";
-import { surfaceKeyOf } from "./topology";
+import { freshTopologyOf, indexShape, polygonsOfSurface, surfaceKeyOf } from "./topology";
 
 /**
  * The patterns that aren't a mesh of cells: plaid, contour maps, arches, fish scales,
@@ -531,6 +531,43 @@ const quarterArc = (middle: TVec, rx: number, ry: number, from: number) => {
 	};
 };
 
+/** A point well inside an outline: of a few across it, the one furthest from its sides. */
+const pointInside = (outline: TVec[]): TVec | null => {
+	const xs = outline.map((at) => at[0]);
+	const ys = outline.map((at) => at[1]);
+	const [minX, maxX, minY, maxY] = [
+		Math.min(...xs),
+		Math.max(...xs),
+		Math.min(...ys),
+		Math.max(...ys),
+	];
+	const roomAt = (at: TVec) =>
+		Math.min(
+			...outline.map((a, i) => {
+				const b = outline[(i + 1) % outline.length];
+				const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+				const t = Math.max(
+					0,
+					Math.min(1, ((at[0] - a[0]) * dx + (at[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)),
+				);
+				return Math.hypot(at[0] - a[0] - t * dx, at[1] - a[1] - t * dy);
+			}),
+		);
+	let best: { at: TVec; room: number } | null = null;
+	for (let i = 1; i < 12; i++) {
+		for (let j = 1; j < 12; j++) {
+			const at: TVec = [minX + ((maxX - minX) * i) / 12, minY + ((maxY - minY) * j) / 12];
+			if (isInsideOutline(outline, at)) {
+				const room = roomAt(at);
+				if (!best || room > best.room) {
+					best = { at, room };
+				}
+			}
+		}
+	}
+	return best?.at ?? null;
+};
+
 /**
  * A grid of arches: in each cell, bands of colour round a corner, rainbows standing on the
  * cell's floor, or rings round its middle.
@@ -547,24 +584,34 @@ export const archesIn = (options: TPatternOptions): IPatternMade => {
 	const [across, down] = [width / columns, height / rows];
 	const bands = Math.min(Math.max(Math.round(options.count), 1), 10);
 	const marks = markColorsOf(colors);
-	// The outermost band stops short of the cell's far corners and sides, so it never meets a
-	// neighbour's at a point, which leaves a sliver as sharp as a needle between them.
-	const REACH = 0.9;
+	// How far the outermost band reaches into its cell: all the way, and it meets its
+	// neighbours' at the corners; less leaves room between them.
+	const reach = 1 - options.cellGap;
 	// Each band's shapes, by colour, the outermost band first.
 	const byBand = Array.from(
 		{ length: bands },
-		() => new Map<string, { points: TPoint[]; edges: TEdge[] }[]>(),
+		() => new Map<string, { points: TPoint[]; edges: TEdge[]; holds: (at: TVec) => boolean }[]>(),
 	);
+	/** Whether a point is inside the part of an ellipse round `middle` that faces `facing`. */
+	const insideEllipse =
+		(middle: TVec, rx: number, ry: number, facing: (dx: number, dy: number) => boolean) =>
+		([x, y]: TVec) => {
+			const [dx, dy] = [x - middle[0], y - middle[1]];
+			return facing(dx, dy) && (dx / rx) ** 2 + (dy / ry) ** 2 <= 1;
+		};
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			const [x0, y0] = [box.minX + column * across, box.minY + row * down];
 			const turnOf = random() < stray ? Math.floor(random() * 4) : (row + column) % 4;
 			const first = Math.floor(random() * marks.length);
 			for (let band = 0; band < bands; band++) {
-				const share = REACH * (1 - band / bands);
+				const share = reach * (1 - band / bands);
 				const color = marks[(first + band) % marks.length];
 				let made: { points: TPoint[]; edges: TEdge[] };
+				let holds: (at: TVec) => boolean;
 				if (variant === "rings") {
+					const middle: TVec = [x0 + across / 2, y0 + down / 2];
+					holds = insideEllipse(middle, (across / 2) * share, (down / 2) * share, () => true);
 					made = circlesOf([
 						{
 							at: [x0 + across / 2, y0 + down / 2],
@@ -575,6 +622,7 @@ export const archesIn = (options: TPatternOptions): IPatternMade => {
 				} else if (variant === "rainbows") {
 					const middle: TVec = [x0 + across / 2, y0 + down];
 					const [rx, ry] = [(across / 2) * share, down * share];
+					holds = insideEllipse(middle, rx, ry, (_dx, dy) => dy <= 0);
 					const leftHalf = quarterArc(middle, rx, ry, Math.PI);
 					const rightHalf = quarterArc(middle, rx, ry, Math.PI * 1.5);
 					const points = [
@@ -601,6 +649,13 @@ export const archesIn = (options: TPatternOptions): IPatternMade => {
 					// The quarter that faces into the cell from its corner.
 					const from = [0, Math.PI / 2, Math.PI, Math.PI * 1.5][turnOf];
 					const arc = quarterArc(corner, across * share, down * share, from);
+					const [signX, signY] = [[1, -1, -1, 1][turnOf], [1, 1, -1, -1][turnOf]];
+					holds = insideEllipse(
+						corner,
+						across * share,
+						down * share,
+						(dx, dy) => dx * signX >= 0 && dy * signY >= 0,
+					);
 					const points = [makePoint(corner), makePoint(arc.from), makePoint(arc.to)];
 					made = {
 						points,
@@ -613,9 +668,9 @@ export const archesIn = (options: TPatternOptions): IPatternMade => {
 				}
 				const known = byBand[band].get(color);
 				if (known) {
-					known.push(made);
+					known.push({ ...made, holds });
 				} else {
-					byBand[band].set(color, [made]);
+					byBand[band].set(color, [{ ...made, holds }]);
 				}
 			}
 		}
@@ -623,13 +678,25 @@ export const archesIn = (options: TPatternOptions): IPatternMade => {
 	const shapes: TShape[] = [backdropOf(options, group.id)];
 	byBand.forEach((byColor, band) => {
 		for (const [color, parts] of byColor) {
+			const outline = gathered(parts, true);
+			// Pieces that touch at two points close in a patch of nothing between them: that's
+			// a surface of the shape too, kept empty, so only what's inside an arch is filled.
+			const index = indexShape(outline as TShape);
+			const surfaces: Record<string, null> = {};
+			for (const surface of freshTopologyOf(outline).surfaces) {
+				const at = pointInside(polygonsOfSurface(surface, index)[0]);
+				if (at && !parts.some((part) => part.holds(at))) {
+					surfaces[surface.key] = null;
+				}
+			}
 			shapes.push(
 				newShape({
 					name: `Arch ${band + 1}`,
 					groupId: group.id,
-					...gathered(parts, true),
+					...outline,
 					origin: middleOf(box),
 					fill: { kind: "solid", color },
+					surfaces,
 					stroke: NO_STROKE,
 				} as Partial<TShape>),
 			);

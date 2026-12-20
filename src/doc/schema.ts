@@ -743,6 +743,8 @@ export const PatternSchema = z.object({
 	center: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).default([0.5, 0.5]),
 	/** How far rays curl as they go out, in turns from the middle to the corners. */
 	twist: z.number().min(-2).max(2).default(0),
+	/** The room left between neighbouring marks, as a share of a cell: 0 and they touch. */
+	cellGap: z.number().min(0).max(0.4).default(0),
 	/** Another seed is another throw of the same settings. */
 	seed: z.number().int().default(1),
 });
