@@ -42,6 +42,7 @@ import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
 import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
 import { exportDoc } from "#/render/exports";
+import { usePatternList } from "#/render/usePatternList";
 
 import { BottomBar } from "./BottomBar";
 import {
@@ -421,10 +422,7 @@ const Preview = ({ picture, pickedTile, onPickTile, controls }: IPreviewProps) =
 	]);
 	const isGrid = picture.grid.enabled;
 	// One pattern is drawn from its shapes each time, so it's sharp however close.
-	const list = useMemo(
-		() => (isGrid ? null : buildDisplayList(docOfPicture(picture), 0)),
-		[picture, isGrid],
-	);
+	const list = usePatternList(picture);
 	useLayoutEffect(() => {
 		const shown = canvas.current;
 		const ctx = shown?.getContext("2d");

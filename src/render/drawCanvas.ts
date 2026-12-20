@@ -132,15 +132,14 @@ const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 		return;
 	}
 	const matrix = multiply(view, item.matrix);
-	ctx.save();
 	ctx.setTransform(...matrix);
 	trace(ctx, item.path);
 	ctx.strokeStyle = styleOf(ctx, item.fill.paint);
 	ctx.lineWidth = SEAM_WIDTH / (scaleOf(matrix) || 1);
+	ctx.lineCap = "butt";
 	ctx.lineJoin = "round";
 	ctx.setLineDash([]);
 	ctx.stroke();
-	ctx.restore();
 };
 
 /**
@@ -150,6 +149,9 @@ const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
  * is then a blend of the two, where it lies, and one between two of a colour isn't seen.
  */
 const drawItems = (ctx: TContext, items: IDrawItem[], view: TMatrix) => {
+	// One save round them all: each item sets all it draws with, so only one with a clip
+	// needs its own (a pattern's thousands of cells would otherwise save and restore each).
+	ctx.save();
 	for (let at = 0; at < items.length; ) {
 		let end = at;
 		while (end < items.length && hasSeam(items[end])) {
@@ -159,15 +161,20 @@ const drawItems = (ctx: TContext, items: IDrawItem[], view: TMatrix) => {
 			drawSeam(ctx, item, view);
 		}
 		for (const item of items.slice(at, Math.max(end, at + 1))) {
-			drawItem(ctx, item, view);
+			drawItem(ctx, item, view, true);
 		}
 		at = Math.max(end, at + 1);
 	}
+	ctx.restore();
 };
 
-const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
+/** Draws one item; `isSaved` when the caller saved the context round it and items like it. */
+const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix, isSaved = false) => {
 	const matrix = multiply(view, item.matrix);
-	ctx.save();
+	const savesOwn = !isSaved || item.clip !== undefined;
+	if (savesOwn) {
+		ctx.save();
+	}
 	ctx.setTransform(...matrix);
 	if (item.clip) {
 		trace(ctx, item.clip);
@@ -189,7 +196,9 @@ const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 		ctx.lineDashOffset = dashOffset;
 		ctx.stroke();
 	}
-	ctx.restore();
+	if (savesOwn) {
+		ctx.restore();
+	}
 };
 
 export interface IRect {
