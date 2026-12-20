@@ -25,6 +25,7 @@ import {
 	ClipboardPaste,
 	Clock,
 	Code,
+	Coffee,
 	Copy,
 	CopyPlus,
 	Crop,
@@ -179,6 +180,7 @@ const ICONS = {
 	grip: GripVertical,
 	// Files.
 	download: Download,
+	coffee: Coffee,
 	text: Type,
 	upload: Upload,
 	code: Code,

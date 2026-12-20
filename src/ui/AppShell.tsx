@@ -92,6 +92,7 @@ import { RepeatDialog } from "./RepeatDialog";
 import { ScatterDialog } from "./ScatterDialog";
 import { ShareDialog } from "./ShareDialog";
 import { StatusBar } from "./StatusBar";
+import { SupportLink } from "./SupportLink";
 import { TextDialog } from "./TextDialog";
 import { Timeline } from "./Timeline";
 import { ToolRail } from "./ToolRail";
@@ -433,6 +434,8 @@ const TopBar = () => {
 			<div className={styles.trail}>
 				<SaveStatus />
 
+				<SupportLink isCompact={isTight} />
+
 				<span className={styles.rule} />
 
 				<IconButton
@@ -589,6 +592,8 @@ const ViewShell = () => {
 					{!isSmall && <span className={styles.docName}>{name}</span>}
 
 					<div className={styles.trail}>
+						<SupportLink isCompact />
+
 						<Button variant="ghost" onClick={() => void closeViewedDoc()}>
 							Close
 						</Button>

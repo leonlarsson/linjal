@@ -180,7 +180,7 @@
 		order: -2;
 	}
 
-	/* Anything else on the name's row sits at its right. */
+	/* The coffee cup at the right of the name's row. */
 	.top > nav {
 		margin-right: auto;
 	}

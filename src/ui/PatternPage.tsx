@@ -54,6 +54,8 @@ import {
 } from "./kit";
 import { PageSwitch } from "./PageSwitch";
 import { PatternSettings } from "./PatternSettings";
+import { SupportLink } from "./SupportLink";
+import { useNarrowLayout } from "./useMediaQuery";
 
 import styles from "./PatternPage.module.css";
 
@@ -522,6 +524,8 @@ export const PatternPage = () => {
 	const [picture, setPicture] = useState(startingPicture);
 	const [pickedTile, setPickedTile] = useState<number | null>(null);
 	const [keepsProportion, setKeepsProportion] = useState(false);
+	// On a phone the actions fill a row of their own, so the coffee link is beside the name.
+	const isNarrow = useNarrowLayout();
 	const [isCustom, setIsCustom] = useState(false);
 	const [sideWidth, setSideWidth] = useState(keptSideWidth);
 	const { settings, grid, width, height } = picture;
@@ -624,10 +628,14 @@ export const PatternPage = () => {
 
 					<PageSwitch current="patterns" />
 
+					{isNarrow && <SupportLink />}
+
 					<div className={styles.actions}>
 						<Button icon="link" isDone={isDone("link")} onClick={() => void copyLink()}>
 							Copy link
 						</Button>
+
+						{!isNarrow && <SupportLink />}
 
 						<Menu>
 							<MenuTrigger
