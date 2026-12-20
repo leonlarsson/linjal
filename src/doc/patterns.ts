@@ -100,6 +100,11 @@ export const PATTERN_FAMILIES: { id: TPatternFamily; name: string }[] = [
 export interface IPatternVariant {
 	value: string;
 	label: string;
+	/**
+	 * Kept so older links draw as they did (see `patternFromLink()`): offered like the rest, but
+	 * never thrown by `randomPattern()`, which would change what its seeds throw.
+	 */
+	isForOldLinks?: boolean;
 }
 
 export interface IPatternKind {
@@ -236,6 +241,9 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		variants: [
 			{ value: "up", label: "Up" },
 			{ value: "down", label: "Down" },
+			// Chevrons as they were first: the zigzag turns as often as the band's size says, so
+			// `count` doesn't apply.
+			{ value: "classic", label: "Classic", isForOldLinks: true },
 		],
 		randomSizes: [20, 80],
 		randomCounts: [4, 16],
@@ -691,7 +699,8 @@ export const randomPattern = (
 	// Fewer is one gone after the first, so the base stays; a set of three or less stays whole.
 	const colors =
 		random() < 0.25 && ordered.length > 3 ? ordered.filter((_, index) => index !== 1) : ordered;
-	const variant = kind.variants ? pick(kind.variants).value : "";
+	const variants = kind.variants?.filter((one) => !one.isForOldLinks);
+	const variant = variants ? pick(variants).value : "";
 	const isLines = drawsLines({ kind: kind.id, variant });
 	// Bands drawn as lines alone want many more of them.
 	const [fewest, most] =

@@ -18,6 +18,14 @@ export const MOST_GRID_SIDE = 12;
 const SettingsSchema = PatternSchema.omit({ box: true });
 
 /**
+ * Which version of the generator a link was made for, written into every link as `v`. A link
+ * from before links said so is this first version. When a change makes the same settings draw
+ * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
+ * into ones that draw what it drew, so no link out there changes.
+ */
+export const PATTERN_LINK_VERSION = 1;
+
+/**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
  * from the seed, with a gap between them that shows the background.
  */
@@ -142,10 +150,28 @@ const sideOf = (value: unknown, fallback: number) =>
  */
 export const patternToLink = ({ settings, grid, width, height }: IPatternPicture) => {
 	const bytes = new TextEncoder().encode(
-		JSON.stringify({ pattern: settings, grid, width, height }),
+		JSON.stringify({ v: PATTERN_LINK_VERSION, pattern: settings, grid, width, height }),
 	);
 	const text = btoa(String.fromCharCode(...bytes));
 	return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+
+/**
+ * A link's settings as this version draws what it drew. Version 0 is a link with neither `v`
+ * nor `colorShares`: one from before Chevrons changed (which came just before shares did), as
+ * older copies of other apps still make them. Its Chevrons are the Classic style, which draws
+ * them as they were, unless it names Up or Down, which came with the change. Each later version
+ * that changes a drawing adds a step here.
+ */
+const olderToNow = (held: Record<string, unknown>, pattern: object): object => {
+	const isVersion0 = held.v === undefined && !("colorShares" in pattern);
+	// Up and Down came with the change, so a link that names one was written for it.
+	const isNewStyle =
+		"variant" in pattern && ["up", "down", "classic"].includes(String(pattern.variant));
+	if (isVersion0 && !isNewStyle && "kind" in pattern && pattern.kind === "chevrons") {
+		return { ...pattern, variant: "classic" };
+	}
+	return pattern;
 };
 
 /** The pattern a link holds, or null when it holds none that can be read. */
@@ -161,17 +187,20 @@ export const patternFromLink = (
 		const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
 		const held = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
 		// A pattern has a height of its own (how far its layers rise), so it's kept apart from the picture's.
-		const pattern = typeof held.pattern === "object" && held.pattern ? held.pattern : null;
+		const pattern =
+			typeof held.pattern === "object" && held.pattern ? olderToNow(held, held.pattern) : null;
 		const settings = SettingsSchema.safeParse(pattern ? { ...DEFAULT_PATTERN, ...pattern } : null);
 		if (!settings.success) {
 			return null;
 		}
 		const grid = GridSchema.safeParse(held.grid ?? {});
+		const width = sideOf(held.width, fallback.width);
+		const height = sideOf(held.height, fallback.height);
 		return {
 			settings: settings.data,
 			grid: grid.success ? grid.data : DEFAULT_GRID,
-			width: sideOf(held.width, fallback.width),
-			height: sideOf(held.height, fallback.height),
+			width,
+			height,
 		};
 	} catch {
 		return null;

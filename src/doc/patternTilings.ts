@@ -253,7 +253,44 @@ export const herringboneIn = ({ box, size, angle }: TPatternOptions): IMesh => {
 };
 
 /** Zigzag bands, one under the next, each cut into the slanted pieces of its zigzag. */
+/**
+ * Chevrons as they were first drawn (the Classic style, which older links are given): the
+ * zigzag turns every band and a quarter along, rises by `height` of that, and the colours are
+ * counted from a band above the top. Kept exactly as it was, shares and all left out.
+ */
+const classicChevronsIn = ({ box, size, height }: TPatternOptions): IMesh => {
+	const band = sizeFor(box, size, 1);
+	const run = band * 1.25;
+	const rise = run * height * 2;
+	const width = box.maxX - box.minX;
+	const turns = Math.max(Math.round(width / run), 1);
+	const step = width / turns;
+	const lineAt = (k: number, i: number): TVec => [
+		box.minX + i * step,
+		box.minY + k * band - (i % 2 === 0 ? 0 : rise),
+	];
+	const cells: TVec[][] = [];
+	const bands: number[] = [];
+	const lowest = -Math.ceil(rise / band) - 1;
+	for (let k = lowest; box.minY + k * band < box.maxY + band; k++) {
+		for (let i = 0; i < turns; i++) {
+			const piece = withinBox(
+				[lineAt(k, i), lineAt(k, i + 1), lineAt(k + 1, i + 1), lineAt(k + 1, i)],
+				box,
+			);
+			if (piece.length >= 3 && areaOf(piece) > 0.5) {
+				cells.push(piece);
+				bands.push(k - lowest);
+			}
+		}
+	}
+	return { cells, tilesOf: (colorCount) => bands.map((k) => k % colorCount) };
+};
+
 export const chevronsIn = (options: TPatternOptions): IMesh => {
+	if (options.variant === "classic") {
+		return classicChevronsIn(options);
+	}
 	const { box, size, count, height, variant } = options;
 	const band = sizeFor(box, size, 1);
 	// `count` chevrons across, each a rise and a fall, their points reaching as far as `height`

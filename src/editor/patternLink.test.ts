@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
+import { EXAMPLE_PATTERN } from "#/lib/agentGuide";
 
 import {
 	DEFAULT_GRID,
 	docOfPicture,
 	gridTilesOf,
+	PATTERN_LINK_VERSION,
 	patternFromLink,
 	patternToLink,
 	tileAloneOf,
@@ -81,5 +83,53 @@ describe("a pattern in a link", () => {
 		expect(docOfPicture(each).width).toBe(1240);
 		// One pattern alone is the size given, whatever the grid says.
 		expect(wholeSizeOf({ ...each, grid: { ...each.grid, enabled: false } }).width).toBe(400);
+	});
+});
+
+describe("a link's version", () => {
+	it("is written into every new link, which comes back as it went in", () => {
+		const picture = { ...FALLBACK, settings: { ...DEFAULT_PATTERN, kind: "chevrons" as const } };
+		const link = patternToLink(picture);
+		expect(JSON.parse(atob(link.replace(/-/g, "+").replace(/_/g, "/"))).v).toBe(
+			PATTERN_LINK_VERSION,
+		);
+		expect(patternFromLink(`#${link}`, FALLBACK)).toEqual(picture);
+	});
+});
+
+describe("the agents' guide", () => {
+	it("writes its example link for this version of the generator", () => {
+		expect(EXAMPLE_PATTERN.v).toBe(PATTERN_LINK_VERSION);
+	});
+});
+
+describe("links from before Chevrons changed (version 0)", () => {
+	// As links were written then, and as older copies of other apps still write them: every
+	// setting but `colorShares`, which came after, and no `v`.
+	const { colorShares: _left, ...settingsThen } = DEFAULT_PATTERN;
+	const linkOf = (held: object) =>
+		btoa(JSON.stringify(held)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+	const opened = (held: object) => patternFromLink(linkOf(held), FALLBACK)?.settings;
+	const chevronsThen = { ...settingsThen, kind: "chevrons", size: 60, variant: "" };
+
+	it("draw their Chevrons as they were, in the Classic style", () => {
+		expect(opened({ pattern: chevronsThen, width: 800, height: 600 })?.variant).toBe("classic");
+	});
+
+	it("leave links that say a version, or have shares, as they are", () => {
+		expect(opened({ v: 1, pattern: chevronsThen })?.variant).toBe("");
+		expect(opened({ pattern: { ...chevronsThen, colorShares: [] } })?.variant).toBe("");
+		expect(
+			opened({ pattern: { ...chevronsThen, variant: "down", colorShares: [] } })?.variant,
+		).toBe("down");
+	});
+
+	it("leave Up and Down as they are, which only the new Chevrons have", () => {
+		expect(opened({ pattern: { ...chevronsThen, variant: "down" } })?.variant).toBe("down");
+		expect(opened({ pattern: { ...chevronsThen, variant: "up" } })?.variant).toBe("up");
+	});
+
+	it("leave every other kind as it is", () => {
+		expect(opened({ pattern: { ...settingsThen, kind: "stripes" } })?.variant).toBe("");
 	});
 });
