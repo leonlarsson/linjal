@@ -345,7 +345,14 @@ const SaveStatus = () => {
 				<MenuTrigger>
 					{!isKeptInBrowser && <Icon name="warning" size={12} />}
 
-					<span>{status.label}</span>
+					{/* On a phone only a mark, so the document's name keeps its room. */}
+					{isKeptInBrowser && (
+						<span className={styles.saveMark}>
+							<Icon name="check" size={14} />
+						</span>
+					)}
+
+					<span className={styles.saveLabel}>{status.label}</span>
 				</MenuTrigger>
 
 				<MenuPopup align="end">

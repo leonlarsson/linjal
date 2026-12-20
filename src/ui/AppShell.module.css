@@ -251,6 +251,27 @@
 	color: inherit;
 }
 
+.saveMark {
+	display: none;
+}
+
+/* A phone's bar: the status says itself with its mark (the warning when it isn't kept); the
+   words stay for screen readers, and the menu says the rest. */
+@media (max-width: 480px) {
+	.saveMark {
+		display: inline-flex;
+	}
+
+	.saveLabel {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+
 .docNameButton {
 	all: unset;
 	max-width: 100%;
