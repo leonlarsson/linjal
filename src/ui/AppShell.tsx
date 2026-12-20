@@ -596,7 +596,7 @@ const ViewShell = () => {
 					middle={!isSmall && <span className={styles.docName}>{name}</span>}
 					trail={
 						<>
-							<SupportLink isCompact />
+							<SupportLink isCompact={isSmall} />
 
 							<Button variant="ghost" onClick={() => void closeViewedDoc()}>
 								Close
