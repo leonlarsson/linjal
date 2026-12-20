@@ -41,6 +41,7 @@ import {
 	Tooltip,
 	VectorField,
 } from "./kit";
+import { PaintField } from "./PaintField";
 
 import styles from "./PatternSettings.module.css";
 
@@ -111,6 +112,10 @@ const drawKindPicture = (
 		twist: 0,
 		cellGap: 0,
 		shadeStrength: 1,
+		// A picture shows the kind itself, not the frame round it.
+		margin: 0,
+		marginPaint: null,
+		borders: [],
 		hasLines: patternKindOf(kind).family === "mesh" && hasLines,
 		seed: 3,
 		// The picture is a quarter of an artboard's size: its lines are kept thin.
@@ -158,6 +163,7 @@ const LINE_STYLES: { value: TPatternSettings["lineStyle"]; label: string }[] = [
 
 /** The most colours a pattern is made from. */
 const MOST_COLORS = 6;
+const MOST_BORDERS = 6;
 
 /** A list with one item taken from its place and put at another. */
 const movedIn = <T,>(list: T[], from: number, to: number) => {
@@ -166,17 +172,19 @@ const movedIn = <T,>(list: T[], from: number, to: number) => {
 	return kept;
 };
 
-interface IColorGripProps {
+interface IRowGripProps {
 	index: number;
 	count: number;
-	/** Puts the colour at `index` at another place. */
+	/** What a row holds, for the grip's name: "color", "border". */
+	itemName: string;
+	/** Puts the item at `index` at another place. */
 	onMove: (from: number, to: number) => void;
 }
 
 /**
- * The handle that reorders a colour: dragged to the row the pointer is over. The rows go by
- * place, so the colour being moved leaves its grip behind, and a drag keeps count of where
- * its colour has got to.
+ * The handle that reorders a row of a list (the colours): dragged to the row the
+ * pointer is over, among its siblings marked `data-grip-row`. The rows go by place, so the item
+ * being moved leaves its grip behind, and a drag keeps count of where its item has got to.
  */
 /**
  * The shares after a change to the colours' list, made the same way (moved, removed), or left
@@ -185,7 +193,7 @@ interface IColorGripProps {
 const sharesFor = (shares: number[], count: number, change: (list: number[]) => number[]) =>
 	shares.length === 0 ? [] : change(Array.from({ length: count }, (_, i) => shares[i] ?? 1));
 
-const ColorGrip = ({ index, count, onMove }: IColorGripProps) => {
+const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 	const grip = useRef<HTMLButtonElement>(null);
 	// A drag outlives the render it began in, so it reads the colours as they are now from here.
 	const latest = useRef({ count, onMove });
@@ -199,14 +207,14 @@ const ColorGrip = ({ index, count, onMove }: IColorGripProps) => {
 		return to;
 	};
 	const rowsOf = () => {
-		const list = grip.current?.closest("[data-color-row]")?.parentElement;
-		return list ? [...list.querySelectorAll<HTMLElement>(":scope > [data-color-row]")] : [];
+		const list = grip.current?.closest("[data-grip-row]")?.parentElement;
+		return list ? [...list.querySelectorAll<HTMLElement>(":scope > [data-grip-row]")] : [];
 	};
 	return (
 		<IconButton
 			ref={grip}
 			icon="grip"
-			label={`Drag to reorder color ${index + 1}`}
+			label={`Drag to reorder ${itemName} ${index + 1}`}
 			size="sm"
 			disabled={count <= 1}
 			onPointerDown={(event) => {
@@ -271,6 +279,26 @@ export const PatternSettings = ({
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
+	const changeBorder = (index: number, patch: Partial<TPatternSettings["borders"][number]>) =>
+		change({
+			borders: settings.borders.map((one, other) => (other === index ? { ...one, ...patch } : one)),
+		});
+	// The border whose settings show under the list: the one picked there, or the last added.
+	const [pickedBorder, setPickedBorder] = useState(0);
+	const picked = settings.borders[Math.min(pickedBorder, settings.borders.length - 1)];
+	// The list runs from the pattern's edge outward, as they lie, whatever order they were added in.
+	const bordersByOffset = settings.borders
+		.map((border, index) => ({ border, index }))
+		.sort((one, other) => one.border.offset - other.border.offset);
+	// A new border is like the last one, a little further out: stacked, they make a frame.
+	const addBorder = () => {
+		const last = settings.borders.at(-1);
+		const next = last
+			? { ...last, offset: Math.min(last.offset + Math.max(last.width * 3, 8), settings.margin) }
+			: { color: "#ffffff", width: 2, style: "solid" as const, offset: 0 };
+		change({ borders: [...settings.borders, next] });
+		setPickedBorder(settings.borders.length);
+	};
 	const isMesh = kind.family === "mesh";
 	const isDrawn = drawsLines(settings);
 	const isOutlined = takesOutlines(settings);
@@ -599,7 +627,7 @@ export const PatternSettings = ({
 
 			{settings.colors.map((color, index) => (
 				// biome-ignore lint/suspicious/noArrayIndexKey: the colours are a list by place, with nothing else to tell two apart
-				<div key={index} className={styles.colorRow} data-color-row>
+				<div key={index} className={styles.colorRow} data-grip-row>
 					<ColorField
 						label={`Color ${index + 1}`}
 						hint={
@@ -611,9 +639,10 @@ export const PatternSettings = ({
 						swatches={palette}
 						action={
 							<>
-								<ColorGrip
+								<RowGrip
 									index={index}
 									count={settings.colors.length}
+									itemName="color"
 									onMove={(from, to) =>
 										change({
 											colors: movedIn(settings.colors, from, to),
@@ -684,6 +713,116 @@ export const PatternSettings = ({
 				suffix="px"
 				onChange={(margin) => change({ margin })}
 			/>
+
+			{/* What fills the margin is only there once there's a margin. */}
+			{settings.margin > 0 && (
+				<PaintField
+					label="Margin fill"
+					value={settings.marginPaint}
+					isOneSurface
+					fallbackColor={settings.colors[0]}
+					swatches={palette}
+					onChange={(marginPaint) => change({ marginPaint })}
+				/>
+			)}
+
+			<Field
+				label="Borders"
+				hint="Lines round the pattern, from its edge out into the margin: one, or several for a frame."
+			>
+				<div className={styles.borders}>
+					{bordersByOffset.map(({ border, index }, place) => (
+						<div
+							key={index}
+							className={styles.borderRow}
+							data-picked={index === pickedBorder || undefined}
+							data-grip-row
+						>
+							<button
+								type="button"
+								className={styles.borderPick}
+								aria-pressed={index === pickedBorder}
+								aria-label={`Border ${place + 1}`}
+								onClick={() => setPickedBorder(index)}
+							>
+								<span className={styles.borderChip}>
+									<span
+										className={styles.borderSample}
+										style={{
+											borderTop: `${Math.min(Math.max(border.width, 1), 6)}px ${border.style} ${border.color}`,
+										}}
+									/>
+								</span>
+
+								<span className={styles.borderText}>
+									{`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
+								</span>
+							</button>
+
+							<IconButton
+								icon="trash"
+								label={`Remove border ${place + 1}`}
+								size="sm"
+								onClick={() => {
+									change({ borders: settings.borders.filter((_, other) => other !== index) });
+									setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
+								}}
+							/>
+						</div>
+					))}
+
+					<Button
+						size="sm"
+						icon="plus"
+						block
+						disabled={settings.borders.length >= MOST_BORDERS}
+						disabledReason={`${MOST_BORDERS} borders at most`}
+						onClick={addBorder}
+					>
+						Add border
+					</Button>
+				</div>
+			</Field>
+
+			{picked && (
+				<>
+					<ColorField
+						label="Border color"
+						value={picked.color}
+						swatches={palette}
+						onChange={(color) => changeBorder(pickedBorder, { color })}
+					/>
+
+					<SliderField
+						label="Border width"
+						value={picked.width}
+						min={0.5}
+						max={40}
+						step={0.5}
+						suffix="px"
+						onChange={(width) => changeBorder(pickedBorder, { width })}
+					/>
+
+					<SegmentedField
+						label="Border style"
+						value={picked.style}
+						options={LINE_STYLES}
+						onChange={(style) => changeBorder(pickedBorder, { style })}
+					/>
+
+					<SliderField
+						label="Border offset"
+						hint="How far out into the margin the border lies: 0 is along the pattern's edge."
+						value={Math.min(picked.offset, settings.margin)}
+						min={0}
+						max={Math.max(settings.margin, 1)}
+						step={1}
+						suffix="px"
+						disabled={settings.margin === 0}
+						onChange={(offset) => changeBorder(pickedBorder, { offset })}
+					/>
+				</>
+			)}
 
 			{after}
 		</>

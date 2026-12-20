@@ -112,6 +112,11 @@ interface IPaintFieldProps {
 	action?: ReactNode;
 	/** What it paints is switched off: the kind and the colour are shown greyed. */
 	disabled?: boolean;
+	/**
+	 * It paints one surface (a pattern's margin): Fit to and Flat per surface would change
+	 * nothing there, so they're left out.
+	 */
+	isOneSurface?: boolean;
 }
 
 /** Picks what something is painted with: a colour, a gradient, a pattern, or nothing. */
@@ -124,11 +129,12 @@ export const PaintField = ({
 	swatches,
 	action,
 	disabled,
+	isOneSurface = false,
 }: IPaintFieldProps) => {
 	const choices = isForStroke
 		? CHOICES.filter((choice) => ["solid", "linear", "radial"].includes(choice.value))
 		: CHOICES;
-	const spanField = value && "span" in value && !isForStroke && (
+	const spanField = value && "span" in value && !isForStroke && !isOneSurface && (
 		<SegmentedField
 			label="Fit to"
 			hint="What the paint is laid across: each surface by itself, or the whole shape."
@@ -455,7 +461,7 @@ export const PaintField = ({
 
 			{spanField}
 
-			{isGradient(value) && !isForStroke && (
+			{isGradient(value) && !isForStroke && !isOneSurface && (
 				<SwitchField
 					label="Flat per surface"
 					hint="Each surface takes the one color the gradient has at its middle, in place of the gradient running through it. The gradient is then laid across the whole shape."
@@ -464,7 +470,7 @@ export const PaintField = ({
 				/>
 			)}
 
-			{isGradient(value) && !isForStroke && (
+			{isGradient(value) && !isForStroke && !isOneSurface && (
 				<SliderField
 					label="Variation"
 					hint="How far each surface strays along the gradient from where it lies."

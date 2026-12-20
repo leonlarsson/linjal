@@ -90,6 +90,21 @@
 	cursor: default;
 }
 
+/* Round a disabled button that says why (`disabledReason`): the tooltip's hold, and a cursor
+   that says it can't be pressed. */
+.whyDisabled {
+	display: inline-flex;
+	cursor: not-allowed;
+}
+
+.whyDisabled[data-block] {
+	display: flex;
+}
+
+.whyDisabled .button {
+	pointer-events: none;
+}
+
 /*
  * Done (`isDone`): a green edge and a green tick in the icon's place, hovered or not, so a click
  * that leaves nothing else on screen is seen to have worked. Only the icon and colours change,

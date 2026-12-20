@@ -52,6 +52,7 @@ import {
 	twistedRaysIn,
 } from "./patternTilings";
 import { FacetsSchema, type TDoc, type TPaint, type TPattern, type TShape } from "./schema";
+import { filledShapeFromPathData } from "./svgPath";
 import { surfaceKeyOf } from "./topology";
 
 /**
@@ -628,6 +629,8 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	seed: 1,
 	colorShares: [],
 	shadeStrength: 1,
+	marginPaint: null,
+	borders: [],
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -751,6 +754,8 @@ export const randomPattern = (
 		// seed's other settings are as they were).
 		colorShares: random() < 0.25 ? colors.map(() => pick([1, 1, 1, 3, 5])) : [],
 		shadeStrength: 1,
+		marginPaint: null,
+		borders: [],
 	};
 };
 
@@ -1677,6 +1682,49 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPatternOptions) => IPatter
 	flow: flowIn,
 };
 
+type TBox = TPatternOptions["box"];
+
+/**
+ * What's drawn round a pattern: its margin filled (a shape with the pattern's box as a hole,
+ * so the paint is laid across the whole box) and its borders, lines round the pattern, over everything.
+ */
+const frameShapes = (options: TPatternOptions, margin: number, box: TBox): TShape[] => {
+	const outer = options.box;
+	const shapes: TShape[] = [];
+	if (options.marginPaint && margin > 0) {
+		// The hole runs the other way round, so it's outside by the nonzero rule.
+		const around = `M${outer.minX} ${outer.minY}H${outer.maxX}V${outer.maxY}H${outer.minX}Z`;
+		// The hole is a pixel smaller than the pattern, so the margin covers its very edge, where
+		// a layered pattern's layers all end and the lower ones show through by half a pixel.
+		const edge = Math.min(1, (box.maxX - box.minX) / 4, (box.maxY - box.minY) / 4);
+		const hole = `M${box.minX + edge} ${box.minY + edge}V${box.maxY - edge}H${box.maxX - edge}V${box.minY + edge}Z`;
+		const filled = filledShapeFromPathData(`${around}${hole}`, "Margin", options.marginPaint);
+		if (filled) {
+			shapes.push(filled);
+		}
+	}
+	for (const line of options.borders) {
+		// Just inside the pattern's edge at 0, out into the margin as far as it goes.
+		const out = Math.min(line.offset, margin) - line.width / 2;
+		const minX = box.minX - out;
+		const minY = box.minY - out;
+		const shape = rectShape(minX, minY, box.maxX + out - minX, box.maxY + out - minY, {
+			name: "Border",
+		});
+		shape.fill = null;
+		// Square corners, as a frame's are; the pattern's own lines keep their round joins.
+		shape.stroke = {
+			...patternStrokeOf(
+				{ lineWidth: line.width, lineStyle: line.style },
+				{ kind: "solid", color: line.color },
+			),
+			join: "miter",
+		};
+		shapes.push(shape);
+	}
+	return shapes;
+};
+
 /** The shapes of a pattern, the lowest first, and the group they're in. */
 export const makePattern = (options: TPatternOptions): IPatternMade => {
 	// The margin comes off the box all round, and never takes more than leaves something to fill.
@@ -1701,8 +1749,10 @@ export const makePattern = (options: TPatternOptions): IPatternMade => {
 	const cells = MESHES[kind.id];
 	if (cells) {
 		const group = makeGroup(kind.name, { pattern: options });
+		const frame = frameShapes(options, margin, box);
+		const inGroup = (shape: TShape) => ({ ...shape, groupId: group.id });
 		return {
-			shapes: [{ ...meshShape(kind.name, cells(within), within), groupId: group.id }],
+			shapes: [inGroup(meshShape(kind.name, cells(within), within)), ...frame.map(inGroup)],
 			groups: [group],
 		};
 	}
@@ -1716,8 +1766,12 @@ export const makePattern = (options: TPatternOptions): IPatternMade => {
 						: { ...shape, stroke: lineStrokeOf(within) },
 				)
 			: made.shapes;
+	// The frame goes in the group the pattern's shapes are in, over them.
+	const groupId = shapes.find((shape) => shape.groupId)?.groupId ?? null;
+	const frame = frameShapes(options, margin, box);
+	const inGroup = (shape: TShape) => ({ ...shape, groupId });
 	return {
-		shapes,
+		shapes: [...shapes, ...frame.map(inGroup)],
 		groups: made.groups.map((group) => ({ ...group, name: kind.name, pattern: options })),
 	};
 };

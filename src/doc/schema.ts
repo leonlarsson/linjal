@@ -758,6 +758,31 @@ export const PatternSchema = z.object({
 	 * colours dealt: 1 as it's made, 0 the colours exactly, 2 twice as strong.
 	 */
 	shadeStrength: z.number().min(0).max(3).default(1),
+	/**
+	 * What fills the margin round the pattern (a colour, a gradient, dots, hatch, grain), laid
+	 * across the whole box; null leaves it empty, so what's under it shows.
+	 */
+	marginPaint: PaintSchema.nullable().default(null),
+	/**
+	 * Lines round the pattern, each from its edge out into the margin: one, or several for a
+	 * frame. Drawn in order, the first lowest.
+	 */
+	borders: z
+		.array(
+			z.object({
+				color: ColorSchema.default("#ffffff"),
+				width: z.number().min(0.5).max(40).default(2),
+				/** Drawn through, in dashes or in dots. */
+				style: z.enum(["solid", "dashed", "dotted"]).default("solid"),
+				/**
+				 * How far out from the pattern's edge, in px: 0 lies along it, just inside; more
+				 * moves it out into the margin, no further than the margin goes.
+				 */
+				offset: z.number().min(0).default(0),
+			}),
+		)
+		.max(6)
+		.default([]),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

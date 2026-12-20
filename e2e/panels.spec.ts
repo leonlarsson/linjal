@@ -272,7 +272,8 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 	await expect.poll(made).toBe(1);
 	// A mesh's lines have a width and a style of their own.
 	await page.getByRole("switch", { name: "Cell lines" }).click();
-	await page.getByText("Dashed", { exact: true }).click();
+	// Line style comes before the border's, which has the same choices.
+	await page.getByText("Dashed", { exact: true }).first().click();
 	await page.getByRole("button", { name: "Update" }).click();
 	expect(await read(page, (s) => s.doc.shapes.at(-1)?.stroke.dashLength)).toBe(4);
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before + 1);
@@ -1220,7 +1221,7 @@ test("a pattern's colors are reordered by dragging their grips", async ({ page }
 	await page.getByRole("button", { name: "Rust Belt" }).click();
 	const colors = () =>
 		page
-			.locator("[data-color-row] input")
+			.locator("[data-grip-row] input")
 			.evaluateAll((all) => all.map((one) => (one as HTMLInputElement).value));
 	await expect.poll(colors).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d", "#10578a"]);
 	// A kind with many settings puts the colours below the window: brought into view to drag.
@@ -1662,9 +1663,9 @@ test("a pattern's colors take the shares dragged out on one strip, which follow 
 	await expect(between).toHaveAttribute("aria-valuenow", "43");
 	await expect.poll(keptShares).toEqual([1.3, 0.7, 1]);
 	// Moving red down a row takes its share with it.
-	const red = page.locator("[data-color-row]").first();
+	const red = page.locator("[data-grip-row]").first();
 	const grip = await red.getByRole("button", { name: "Drag to reorder color 1" }).boundingBox();
-	const second = await page.locator("[data-color-row]").nth(1).boundingBox();
+	const second = await page.locator("[data-grip-row]").nth(1).boundingBox();
 	await page.mouse.move((grip?.x ?? 0) + 5, (grip?.y ?? 0) + 5);
 	await page.mouse.down();
 	await page.mouse.move((grip?.x ?? 0) + 5, (second?.y ?? 0) + (second?.height ?? 0) / 2, {

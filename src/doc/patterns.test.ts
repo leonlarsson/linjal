@@ -586,3 +586,58 @@ describe("cube shading", () => {
 		}
 	});
 });
+
+describe("the margin", () => {
+	const frameOf = (patch: Partial<TPatternOptions>) =>
+		makePattern(optionsFor({ kind: "squares", margin: 20, ...patch })).shapes.filter(
+			(shape) => shape.name === "Margin" || shape.name === "Border",
+		);
+
+	it("draws nothing round the pattern unless asked", () => {
+		expect(frameOf({})).toEqual([]);
+		expect(frameOf({ margin: 0, marginPaint: { kind: "solid", color: "#ff0000" } })).toEqual([]);
+	});
+
+	it("fills the margin and leaves the pattern's box empty", () => {
+		const [margin] = frameOf({ marginPaint: { kind: "solid", color: "#ff0000" } });
+		expect(margin.fill).toEqual({ kind: "solid", color: "#ff0000" });
+		const kept = Object.values(margin.surfaces);
+		expect(kept).toContain(null);
+		const xs = margin.points.map((point) => point.x);
+		expect(Math.min(...xs)).toBe(BOX.minX);
+		expect(Math.max(...xs)).toBe(BOX.maxX);
+	});
+
+	it("draws the border just inside the pattern's edge, out as far as the margin", () => {
+		const border = (offset: number) =>
+			frameOf({
+				borders: [{ color: "#ffffff", width: 4, style: "dashed", offset }],
+			})[0];
+		const leftOf = (offset: number) => Math.min(...border(offset).points.map((point) => point.x));
+		expect(leftOf(0)).toBe(BOX.minX + 20 + 2);
+		expect(leftOf(10)).toBe(BOX.minX + 10 + 2);
+		expect(leftOf(500)).toBe(BOX.minX + 2);
+		expect(border(0).fill).toBeNull();
+		expect(border(0).stroke.dashLength).toBeGreaterThan(0);
+		expect(border(0).stroke.join).toBe("miter");
+	});
+
+	it("draws every border, the first lowest", () => {
+		const frame = frameOf({
+			borders: [
+				{ color: "#111111", width: 2, style: "solid", offset: 0 },
+				{ color: "#222222", width: 6, style: "dotted", offset: 12 },
+			],
+		});
+		expect(frame.map((shape) => shape.stroke.paint)).toEqual([
+			{ kind: "solid", color: "#111111" },
+			{ kind: "solid", color: "#222222" },
+		]);
+	});
+
+	it("covers the pattern's very edge, where a layered one's layers meet", () => {
+		const [margin] = frameOf({ marginPaint: { kind: "solid", color: "#ff0000" } });
+		const xs = margin.points.map((point) => point.x).filter((x) => x > BOX.minX);
+		expect(Math.min(...xs)).toBe(BOX.minX + 20 + 1);
+	});
+});

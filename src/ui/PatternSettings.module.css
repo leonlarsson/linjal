@@ -149,3 +149,79 @@
 .colorRow {
 	min-width: 0;
 }
+
+/* The borders, a row each: a sample of its line and how wide and how far out it is. The one
+   picked is filled, and its settings show under the list. */
+.borders {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.borderRow {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	border-radius: var(--radius-sm);
+}
+
+.borderRow[data-picked] {
+	background: var(--selected);
+}
+
+.borderRow:last-of-type {
+	margin-bottom: 4px;
+}
+
+/* A row's own control, like a layer's row: not a kit button. */
+.borderPick {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	height: 24px;
+	padding: 0 6px;
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+}
+
+.borderPick:hover {
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.borderPick:focus-visible {
+	outline: 1px solid var(--accent);
+}
+
+/* The sample sits on a lighter ground, so a dark line still shows on the dark row. */
+.borderChip {
+	display: flex;
+	flex: 0 0 40px;
+	align-items: center;
+	height: 14px;
+	padding: 0 4px;
+	border-radius: var(--radius-sm);
+	background: var(--control-on);
+}
+
+.borderSample {
+	flex: 1;
+	height: 0;
+}
+
+.borderText {
+	overflow: hidden;
+	color: var(--text);
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.borderPick[aria-pressed="false"] .borderText {
+	color: var(--text-muted);
+}

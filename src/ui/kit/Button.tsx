@@ -39,6 +39,8 @@ interface IButtonProps extends TPassedDownProps {
 	isDone?: boolean;
 	/** It's at work (making a file): its icon turns and it takes no click till it's done. */
 	isBusy?: boolean;
+	/** Why it's disabled, shown as its tooltip, with a cursor that says it can't be pressed. */
+	disabledReason?: string;
 }
 
 /** The app's button. Use it instead of styling a `<button>` by hand. */
@@ -53,10 +55,11 @@ export const Button = ({
 	type = "button",
 	isDone,
 	isBusy,
+	disabledReason,
 	...passedDown
 }: IButtonProps) => {
 	const shownIcon = isBusy ? "loader" : isDone ? "check" : icon;
-	return (
+	const button = (
 		<BaseButton
 			{...passedDown}
 			className={styles.button}
@@ -80,6 +83,17 @@ export const Button = ({
 			<span className={styles.text}>{children}</span>
 		</BaseButton>
 	);
+	if (disabled && disabledReason) {
+		// A disabled button takes no pointer, so what's round it tells why.
+		return (
+			<Tooltip label={disabledReason}>
+				<span className={styles.whyDisabled} data-block={block || undefined}>
+					{button}
+				</span>
+			</Tooltip>
+		);
+	}
+	return button;
 };
 
 const ICON_SIZES = { sm: 14, md: 16, lg: 16 } as const;
