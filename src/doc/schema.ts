@@ -85,6 +85,21 @@ const ConicPaintSchema = z.object({
 	perSurface: PerSurfaceSchema,
 });
 
+/**
+ * A gradient that runs in from the outline: its first color along every side, its last as far
+ * in as `edgeReach`, and the last on across the rest. Every side has the same colors, and they
+ * meet in mitred seams at the corners, as a frame's moulding does. It's worked out on each
+ * surface by itself, from that surface's own outline.
+ */
+const EdgePaintSchema = z.object({
+	kind: z.literal("edge"),
+	stops: z.array(GradientStopSchema).min(2),
+	/** How far in from the outline the colors reach, on the page. */
+	edgeReach: z.number().min(0.5).max(2000).default(40),
+	/** Whether the colors also run in from the edges of a hole, or from the outer edge alone. */
+	runsFromHoles: z.boolean().default(true),
+});
+
 const DotsPaintSchema = z.object({
 	kind: z.literal("dots"),
 	color: ColorSchema,
@@ -138,6 +153,7 @@ export const PaintSchema = z.discriminatedUnion("kind", [
 	LinearPaintSchema,
 	RadialPaintSchema,
 	ConicPaintSchema,
+	EdgePaintSchema,
 	DotsPaintSchema,
 	HatchPaintSchema,
 	GrainPaintSchema,

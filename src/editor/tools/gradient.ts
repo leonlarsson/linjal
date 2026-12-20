@@ -1,4 +1,4 @@
-import { isGradient } from "#/doc/paint";
+import { hasStops } from "#/doc/paint";
 import type { TGradientStop, TPaint } from "#/doc/schema";
 import { mixColors, withAlpha } from "#/lib/color";
 import { distance, radToDeg, type TVec } from "#/lib/math";
@@ -104,7 +104,7 @@ const withStops = (paint: TGradient, stops: TGradientStop[]): TGradient => ({ ..
 
 /** The stops a new gradient starts with: the old one's, or the paint's colour fading out. */
 const stopsFrom = (paint: TPaint | null): TGradientStop[] => {
-	if (isGradient(paint)) {
+	if (hasStops(paint)) {
 		return paint.stops;
 	}
 	const { brush } = editor();

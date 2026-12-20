@@ -30,6 +30,7 @@ import {
 	curveOfEdge,
 	curveTimeAtLength,
 	flattenCurve,
+	isInsidePolygons,
 	isStraightCurve,
 	partOfCurve,
 	reverseCurve,
@@ -42,6 +43,7 @@ import { distanceOfShare, type ITrailRun, isHeadingBack, shareAlong, trailRuns }
 import { masksOf, membersOf, pathOfGroup } from "./groups";
 import {
 	colorOfGradientAt,
+	edgePieces,
 	isGradient,
 	mainColorOf,
 	patternOf,
@@ -1345,6 +1347,36 @@ const itemsOfShape = (
 				}),
 			)
 		) {
+			continue;
+		}
+		if (paint.kind === "edge") {
+			// The last colour, then a piece for each side running in from it, all clipped to the surface.
+			const polygons = polygonsOfSurface(surface, index);
+			const path = pathOfSurface(surface, index);
+			const { base, basePath, pieces } = edgePieces(
+				paint,
+				polygons,
+				(point) => isInsidePolygons(polygons, point),
+				hue,
+			);
+			if (basePath) {
+				items.push({
+					path: basePath,
+					matrix: IDENTITY,
+					clip: path,
+					fill: { paint: { kind: "solid", color: base }, hasSeam: false },
+				});
+			} else {
+				fillWith({ kind: "solid", color: base }, path, shapeBox);
+			}
+			for (const piece of pieces) {
+				items.push({
+					path: piece.path,
+					matrix: IDENTITY,
+					clip: path,
+					fill: { paint: piece.paint, hasSeam: false },
+				});
+			}
 			continue;
 		}
 		if (isGradient(paint) && paint.perSurface) {

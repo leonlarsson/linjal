@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { isGradient, mainColorOf } from "#/doc/paint";
+import { hasStops, isGradient, mainColorOf } from "#/doc/paint";
 import type { TGradientStop, TPaint, TPaintKind } from "#/doc/schema";
 import { withAlpha } from "#/lib/color";
 
@@ -25,6 +25,7 @@ const CHOICES: { value: TChoice; label: string }[] = [
 	{ value: "linear", label: "Linear gradient" },
 	{ value: "radial", label: "Radial gradient" },
 	{ value: "conic", label: "Conic gradient" },
+	{ value: "edge", label: "Edge gradient" },
 	{ value: "dots", label: "Halftone dots" },
 	{ value: "hatch", label: "Hatch" },
 	{ value: "grain", label: "Grain" },
@@ -33,7 +34,7 @@ const CHOICES: { value: TChoice; label: string }[] = [
 /** A paint of another kind that keeps the look as close as it can: the same main colour. */
 const paintOfKind = (kind: TPaintKind, from: TPaint | null, fallback: string): TPaint => {
 	const color = from ? mainColorOf(from) : fallback;
-	const stops: TGradientStop[] = isGradient(from)
+	const stops: TGradientStop[] = hasStops(from)
 		? from.stops
 		: [
 				{ offset: 0, color },
@@ -60,6 +61,8 @@ const paintOfKind = (kind: TPaintKind, from: TPaint | null, fallback: string): T
 				span,
 				perSurface,
 			};
+		case "edge":
+			return { kind, stops, edgeReach: 40, runsFromHoles: true };
 		case "dots":
 			return {
 				kind,
@@ -170,7 +173,7 @@ export const PaintField = ({
 				/>
 			)}
 
-			{isGradient(value) && (
+			{hasStops(value) && (
 				<GradientStops
 					stops={value.stops}
 					swatches={swatches}
@@ -190,6 +193,44 @@ export const PaintField = ({
 						suffix="°"
 						// An angle typed here lays it across the whole box again, whatever line was dragged on the canvas.
 						onChange={(gradientAngle) => onChange({ ...value, gradientAngle, gradientLine: null })}
+					/>
+
+					<Field label="">
+						<Button
+							size="sm"
+							icon="flipH"
+							onClick={() =>
+								onChange({
+									...value,
+									stops: value.stops.map((stop) => ({ ...stop, offset: 1 - stop.offset })),
+								})
+							}
+						>
+							Reverse
+						</Button>
+					</Field>
+				</>
+			)}
+
+			{value?.kind === "edge" && (
+				<>
+					<SliderField
+						label="Reach"
+						hint="How far in from the outline the colors run: the first color along every side, the last this far in and across the rest."
+						action={action}
+						value={value.edgeReach}
+						min={1}
+						max={400}
+						step={1}
+						suffix="px"
+						onChange={(edgeReach) => onChange({ ...value, edgeReach })}
+					/>
+
+					<SwitchField
+						label="From holes"
+						hint="The colors also run in from the edges of a hole, not only from the outer edge."
+						checked={value.runsFromHoles}
+						onChange={(runsFromHoles) => onChange({ ...value, runsFromHoles })}
 					/>
 
 					<Field label="">

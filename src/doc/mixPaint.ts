@@ -1,7 +1,7 @@
 import { mixColors } from "#/lib/color";
 import { lerp } from "#/lib/math";
 
-import { isGradient, type TGradientPaint } from "./paint";
+import { hasStops, type TStopsPaint } from "./paint";
 import type { TGradientStop, TPaint } from "./schema";
 
 /**
@@ -10,7 +10,7 @@ import type { TGradientStop, TPaint } from "./schema";
  * else has no in-between and changes over at the second keyframe.
  */
 
-type TGradient = TGradientPaint;
+type TGradient = TStopsPaint;
 
 /** A gradient's colour at a place along it. */
 const colorAlong = (stops: TGradientStop[], offset: number) => {
@@ -65,10 +65,10 @@ export const mixPaints = (from: TPaint, to: TPaint, amount: number): TPaint => {
 	if (from.kind === "solid" && to.kind === "solid") {
 		return { kind: "solid", color: mixColors(from.color, to.color, t) };
 	}
-	if (from.kind === "solid" && isGradient(to)) {
+	if (from.kind === "solid" && hasStops(to)) {
 		return mixPaints(asGradient(from.color, to), to, t);
 	}
-	if (isGradient(from) && to.kind === "solid") {
+	if (hasStops(from) && to.kind === "solid") {
 		return t >= 1 ? to : mixPaints(from, asGradient(to.color, from), t);
 	}
 	if (from.kind === "linear" && to.kind === "linear") {
@@ -116,6 +116,13 @@ export const mixPaints = (from: TPaint, to: TPaint, amount: number): TPaint => {
 			gradientAngle: lerp(from.gradientAngle, to.gradientAngle, t),
 			gradientTurns: lerp(from.gradientTurns, to.gradientTurns, t),
 			gradientRadius: lerp(from.gradientRadius, to.gradientRadius, t),
+		};
+	}
+	if (from.kind === "edge" && to.kind === "edge") {
+		return {
+			...to,
+			stops: mixStops(from.stops, to.stops, t),
+			edgeReach: lerp(from.edgeReach, to.edgeReach, t),
 		};
 	}
 	if (from.kind === "dots" && to.kind === "dots") {

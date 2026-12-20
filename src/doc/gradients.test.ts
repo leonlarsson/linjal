@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 
+import { isInsidePolygons } from "./bezier";
 import { buildDisplayList } from "./displayList";
 import { gridShape, newDoc, rectShape } from "./makers";
 import { mixPaints } from "./mixPaint";
-import { colorOfGradientAt, gradientAxisOf, shareOfGradientAt, spiralPieces } from "./paint";
+import {
+	colorOfGradientAt,
+	edgePieces,
+	gradientAxisOf,
+	shareOfGradientAt,
+	spiralPieces,
+	type TEdgePaint,
+	type TResolvedPaint,
+} from "./paint";
 import type { TPaint, TShape } from "./schema";
 import { displayListToSvg } from "./svg";
 
@@ -106,5 +115,116 @@ describe("gradients", () => {
 	it("blends two conic gradients part by part", () => {
 		const mixed = mixPaints(conic(), conic({ gradientAngle: 90, gradientTurns: 2 }), 0.5);
 		expect(mixed).toMatchObject({ kind: "conic", gradientAngle: 45, gradientTurns: 1 });
+	});
+});
+
+describe("the edge gradient", () => {
+	const edge = (rest: Partial<TEdgePaint> = {}): TEdgePaint => ({
+		kind: "edge",
+		stops: STOPS,
+		edgeReach: 10,
+		runsFromHoles: true,
+		...rest,
+	});
+	const square = (x: number, y: number, size: number) =>
+		[
+			[x, y],
+			[x + size, y],
+			[x + size, y + size],
+			[x, y + size],
+		] as [number, number][];
+	const piecesOf = (paint: TEdgePaint, polygons: [number, number][][]) =>
+		edgePieces(paint, polygons, (point) => isInsidePolygons(polygons, point), 0);
+	const linearOf = (piece: { paint: TResolvedPaint }) => {
+		if (piece.paint.kind !== "linear") {
+			throw new Error("not a linear gradient");
+		}
+		return piece.paint;
+	};
+
+	it("runs a gradient in from every side, its last colour across the rest", () => {
+		const { base, basePath, pieces } = piecesOf(edge(), [square(0, 0, 100)]);
+		expect(base).toBe("#ffffff");
+		expect(basePath).toBeNull();
+		expect(pieces).toHaveLength(4);
+		// Each from its side, straight in, as far as the reach.
+		for (const piece of pieces) {
+			const { x1, y1, x2, y2 } = linearOf(piece);
+			expect(Math.hypot(x2 - x1, y2 - y1)).toBeCloseTo(10);
+			expect(x2 >= 0 && x2 <= 100 && y2 >= 0 && y2 <= 100).toBe(true);
+		}
+		// The top side's runs down, into the square, whichever way the outline turns.
+		const top = pieces.map(linearOf).find((one) => one.y1 === 0 && one.y2 > 0);
+		expect(top?.y2).toBeCloseTo(10);
+		const turned = piecesOf(edge(), [square(0, 0, 100).reverse()]).pieces.map(linearOf);
+		expect(turned.find((one) => one.y1 === 0 && one.y2 > 0)?.y2).toBeCloseTo(10);
+	});
+
+	it("runs in from a hole's edges too, unless asked not to", () => {
+		const ring = [square(0, 0, 100), square(30, 30, 40)];
+		expect(piecesOf(edge(), ring).pieces).toHaveLength(8);
+		expect(piecesOf(edge({ runsFromHoles: false }), ring).pieces).toHaveLength(4);
+		// From a hole's edge it runs away from the hole, into the ring.
+		const fromHole = piecesOf(edge(), ring)
+			.pieces.map(linearOf)
+			.find((one) => one.y1 === 30);
+		expect(fromHole?.y2).toBeCloseTo(20);
+	});
+
+	it("stops its pieces where colours from opposite sides meet", () => {
+		// A bar 20 high with a reach of 30: the pieces go 10 deep, and the short ends are triangles.
+		const bar: [number, number][][] = [
+			[
+				[0, 0],
+				[200, 0],
+				[200, 20],
+				[0, 20],
+			],
+		];
+		const { pieces } = piecesOf(edge({ edgeReach: 30 }), bar);
+		const topPiece = pieces.find((piece) => linearOf(piece).y1 === 0 && linearOf(piece).y2 > 0);
+		// Its far side (the path's third and fourth corners) is 10 down, the bar's middle.
+		const far = (topPiece?.path ?? []).slice(2, 4).map((segment) => segment[2] as number);
+		expect(far[0]).toBeCloseTo(10, 1);
+		expect(far[1]).toBeCloseTo(10, 1);
+		// Still the reach's colours: the gradient runs 30 even where the piece ends at 10.
+		const top = pieces.map(linearOf).find((one) => one.y1 === 0 && one.y2 > 0);
+		expect(top?.y2).toBeCloseTo(30);
+	});
+
+	it("keeps its last colour out from under see-through pieces", () => {
+		const fading = edge({
+			stops: [
+				{ offset: 0, color: "#ffffff00" },
+				{ offset: 1, color: "#000000" },
+			],
+		});
+		const { basePath } = piecesOf(fading, [square(0, 0, 100)]);
+		// Only inside the mitres' ends, 10 in from every side.
+		const xs = (basePath ?? [])
+			.filter((segment) => segment[0] !== "Z")
+			.map((segment) => segment[1] as number);
+		expect(Math.min(...xs)).toBeCloseTo(10);
+		expect(Math.max(...xs)).toBeCloseTo(90);
+	});
+
+	it("draws as pieces clipped to each surface, in SVG too, and blends with another", () => {
+		const shape = rectShape(0, 0, 100, 100, {
+			fill: edge(),
+			stroke: { enabled: false },
+		} as Partial<TShape>);
+		const list = buildDisplayList(newDoc({ shapes: [shape] }), 0);
+		const items = list.groups[0].items;
+		expect(items[0].fill?.paint).toEqual({ kind: "solid", color: "#ffffff" });
+		expect(items.slice(1)).toHaveLength(4);
+		expect(items.slice(1).every((item) => item.clip && item.fill?.paint.kind === "linear")).toBe(
+			true,
+		);
+		expect(displayListToSvg(list).match(/<linearGradient/g)).toHaveLength(4);
+		const halfway = mixPaints(edge(), edge({ edgeReach: 30 }), 0.5);
+		expect(halfway).toMatchObject({ kind: "edge", edgeReach: 20 });
+		expect(mixPaints({ kind: "solid", color: "#ff0000" }, edge(), 0)).toMatchObject({
+			kind: "edge",
+		});
 	});
 });
