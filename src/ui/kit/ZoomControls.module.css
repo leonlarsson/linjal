@@ -11,3 +11,17 @@
 	font-variant-numeric: tabular-nums;
 	text-align: right;
 }
+
+/* On a phone, Fit is left to the zoom's menu (which has it) so the size beside it isn't cut. */
+@media (max-width: 420px) {
+	.zoom > :first-child {
+		display: none;
+	}
+}
+
+/* On the smallest phones the zoom is its menu alone; fingers pinch to zoom anyway. */
+@media (max-width: 360px) {
+	.zoom > :not(:nth-child(3)) {
+		display: none;
+	}
+}
