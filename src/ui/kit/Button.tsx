@@ -32,6 +32,13 @@ interface IButtonProps extends TPassedDownProps {
 	/** Stretch to the container's width. */
 	block?: boolean;
 	type?: "button" | "submit";
+	/**
+	 * It just did what it does (copied, saved a file): its icon is a tick and its edge green for
+	 * a moment (`useDone()`), with the label as it was, so the button keeps its size.
+	 */
+	isDone?: boolean;
+	/** It's at work (making a file): its icon turns and it takes no click till it's done. */
+	isBusy?: boolean;
 }
 
 /** The app's button. Use it instead of styling a `<button>` by hand. */
@@ -44,8 +51,11 @@ export const Button = ({
 	disabled,
 	block,
 	type = "button",
+	isDone,
+	isBusy,
 	...passedDown
 }: IButtonProps) => {
+	const shownIcon = isBusy ? "loader" : isDone ? "check" : icon;
 	return (
 		<BaseButton
 			{...passedDown}
@@ -53,14 +63,19 @@ export const Button = ({
 			data-variant={variant}
 			data-size={size}
 			data-block={block || undefined}
+			data-done={(isDone && !isBusy) || undefined}
+			data-busy={isBusy || undefined}
+			aria-busy={isBusy || undefined}
 			type={type}
 			disabled={disabled}
 			onClick={(event) => {
-				onClick?.(event);
+				if (!isBusy) {
+					onClick?.(event);
+				}
 				releaseFocusAfterPointerClick(event);
 			}}
 		>
-			{icon && <Icon name={icon} size={14} />}
+			{shownIcon && <Icon name={shownIcon} size={14} />}
 
 			<span className={styles.text}>{children}</span>
 		</BaseButton>
@@ -88,6 +103,8 @@ interface IIconButtonProps extends TPassedDownProps {
 	tone?: "default" | "hot" | "amber";
 	/** Active shows by the icon's colour alone, with no tint or outline: a mark beside a field. */
 	isBare?: boolean;
+	/** It just did what it does: a green tick in its icon's place for a moment (`useDone()`). */
+	isDone?: boolean;
 }
 
 /** A square button with just an icon. Its label is the accessible name and the tooltip. */
@@ -103,6 +120,7 @@ export const IconButton = ({
 	tooltipSide,
 	tone = "default",
 	isBare,
+	isDone,
 	...passedDown
 }: IIconButtonProps) => {
 	return (
@@ -113,6 +131,7 @@ export const IconButton = ({
 				data-size={size}
 				data-tone={tone}
 				data-bare={isBare || undefined}
+				data-done={isDone || undefined}
 				aria-label={label}
 				aria-pressed={isActive}
 				disabled={disabled}
@@ -123,7 +142,7 @@ export const IconButton = ({
 					releaseFocusAfterPointerClick(event);
 				}}
 			>
-				<Icon name={icon} size={ICON_SIZES[size]} />
+				<Icon name={isDone ? "check" : icon} size={ICON_SIZES[size]} />
 			</BaseButton>
 		</Tooltip>
 	);

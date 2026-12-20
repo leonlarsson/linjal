@@ -90,6 +90,41 @@
 	cursor: default;
 }
 
+/*
+ * Done (`isDone`): a green edge and a green tick in the icon's place, hovered or not, so a click
+ * that leaves nothing else on screen is seen to have worked. Only the icon and colours change,
+ * never the label, so the button keeps its size. The tick's shape says it, not the green alone.
+ */
+.button[data-done],
+.button[data-done]:hover:not([data-disabled]) {
+	border-color: var(--success);
+}
+
+.button[data-done] svg {
+	color: var(--success);
+}
+
+/* Busy (`isBusy`): the icon turns, and the button stays as it is otherwise. */
+.button[data-busy] {
+	cursor: progress;
+}
+
+.button[data-busy] svg {
+	animation: spin 900ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.button[data-busy] svg {
+		animation-duration: 3s;
+	}
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(1turn);
+	}
+}
+
 .button:focus-visible,
 .iconButton:focus-visible {
 	outline: 1px solid var(--accent);
@@ -170,6 +205,11 @@
 .iconButton[data-disabled] {
 	opacity: 0.35;
 	cursor: default;
+}
+
+.iconButton[data-done],
+.iconButton[data-done]:hover:not([data-disabled]) {
+	color: var(--success);
 }
 
 /* ----------------------------------------------------------------- group */

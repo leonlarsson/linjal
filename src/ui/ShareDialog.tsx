@@ -12,7 +12,7 @@ import {
 	useSharedLinks,
 } from "#/editor/userDocs";
 
-import { Button, Dialog, Hint, IconButton, SelectField } from "./kit";
+import { Button, Dialog, Hint, IconButton, SelectField, useDone } from "./kit";
 
 import styles from "./ShareDialog.module.css";
 
@@ -20,12 +20,15 @@ import styles from "./ShareDialog.module.css";
 const whenItGoes = (iso: string) =>
 	new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
+/** Puts a link on the clipboard, saying so; whether it got there. */
 const copyLink = async (link: ISharedLink) => {
 	try {
 		await navigator.clipboard.writeText(link.url);
 		notify("Link copied", link.url);
+		return true;
 	} catch {
 		notify("The link couldn't be copied", link.url, "error");
+		return false;
 	}
 };
 
@@ -41,6 +44,13 @@ export const ShareDialog = () => {
 	const links = useSharedLinks((s) => s.links);
 	const [seconds, setSeconds] = useState<number>(SHARE_DEFAULT_SECONDS);
 	const [made, setMade] = useState<ISharedLink | null>(null);
+	// Each copy button shows a tick once its link is on the clipboard, by the link's id.
+	const { isDone, markDone } = useDone();
+	const copy = async (link: ISharedLink) => {
+		if (await copyLink(link)) {
+			markDone(link.id);
+		}
+	};
 	const [isSharing, setIsSharing] = useState(false);
 	// What the site said when it isn't taking shares (paused by its owner): said in place.
 	const [paused, setPaused] = useState<string | null>(null);
@@ -111,7 +121,12 @@ export const ShareDialog = () => {
 					</p>
 
 					<div className={styles.actions}>
-						<Button variant="primary" icon="copy" onClick={() => void copyLink(made)}>
+						<Button
+							variant="primary"
+							icon="copy"
+							isDone={isDone(made.id)}
+							onClick={() => void copy(made)}
+						>
 							Copy link
 						</Button>
 
@@ -178,7 +193,8 @@ export const ShareDialog = () => {
 									size="sm"
 									icon="copy"
 									label={`Copy the link to “${link.title}”`}
-									onClick={() => void copyLink(link)}
+									isDone={isDone(link.id)}
+									onClick={() => void copy(link)}
 								/>
 
 								<IconButton

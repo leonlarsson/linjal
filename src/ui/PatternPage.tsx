@@ -39,6 +39,7 @@ import {
 	Toaster,
 	Tooltip,
 	TooltipProvider,
+	useDone,
 	VectorField,
 	ZoomControls,
 } from "./kit";
@@ -556,14 +557,26 @@ export const PatternPage = () => {
 	const canSavePng = fits(1);
 	const colorsShown = tileSettings?.colors ?? settings.colors;
 	const palette = useMemo(() => [...new Set(colorsShown)], [colorsShown]);
+	// The bar's buttons leave nothing else to see, so each shows a tick once it's done, and the
+	// file ones turn while the picture is made.
+	const { isDone, markDone } = useDone();
+	const [making, setMaking] = useState<"png" | "svg" | null>(null);
 	const save = async (format: "png" | "svg") => {
-		const doc = docOfPicture(picture);
-		const blob = await exportDoc(doc, { format, scale: Number(usedScale), time: 0 });
-		downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
+		setMaking(format);
+		try {
+			const doc = docOfPicture(picture);
+			const blob = await exportDoc(doc, { format, scale: Number(usedScale), time: 0 });
+			downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
+			markDone(format);
+		} catch {
+			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
+		}
+		setMaking(null);
 	};
 	const copyLink = async () => {
 		try {
 			await navigator.clipboard.writeText(window.location.href);
+			markDone("link");
 			notify("Link copied", "Anyone who opens it sees this pattern.");
 		} catch {
 			notify("Couldn't copy the link", "Copy it from the address bar instead.", "error");
@@ -773,7 +786,7 @@ export const PatternPage = () => {
 
 				<main className={styles.main}>
 					<div className={styles.bar}>
-						<Button icon="link" onClick={() => void copyLink()}>
+						<Button icon="link" isDone={isDone("link")} onClick={() => void copyLink()}>
 							Copy link
 						</Button>
 
@@ -793,11 +806,22 @@ export const PatternPage = () => {
 							</div>
 						</Tooltip>
 
-						<Button icon="download" disabled={!canSavePng} onClick={() => void save("png")}>
+						<Button
+							icon="download"
+							disabled={!canSavePng}
+							isBusy={making === "png"}
+							isDone={isDone("png")}
+							onClick={() => void save("png")}
+						>
 							PNG
 						</Button>
 
-						<Button icon="download" onClick={() => void save("svg")}>
+						<Button
+							icon="download"
+							isBusy={making === "svg"}
+							isDone={isDone("svg")}
+							onClick={() => void save("svg")}
+						>
 							SVG
 						</Button>
 

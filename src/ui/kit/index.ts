@@ -55,4 +55,5 @@ export { type ISettingsPage, SettingsDialog } from "./SettingsDialog";
 export { TabPanel, Tabs } from "./Tabs";
 export { Toaster } from "./Toaster";
 export { Tooltip, TooltipProvider } from "./Tooltip";
+export { DONE_MS, useDone } from "./useDone";
 export { ZoomControls } from "./ZoomControls";

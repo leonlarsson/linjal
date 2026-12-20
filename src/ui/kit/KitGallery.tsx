@@ -43,6 +43,7 @@ import { Section } from "./Section";
 import { TabPanel, Tabs } from "./Tabs";
 import { Toaster } from "./Toaster";
 import { Tooltip, TooltipProvider } from "./Tooltip";
+import { useDone } from "./useDone";
 
 import styles from "./KitGallery.module.css";
 
@@ -113,6 +114,8 @@ const ButtonsBlock = () => {
 	const [hasKeyframe, setHasKeyframe] = useState(true);
 	const [snapsToGrid, setSnapsToGrid] = useState(true);
 	const [align, setAlign] = useState<TAlign>("left");
+	const { isDone, markDone } = useDone();
+	const [isMaking, setIsMaking] = useState(false);
 	return (
 		<Block title="Buttons">
 			<Row caption="Button, md">
@@ -153,6 +156,35 @@ const ButtonsBlock = () => {
 				<Button size="sm" variant="danger" icon="trash" onClick={() => said("Delete")}>
 					Delete
 				</Button>
+			</Row>
+
+			<Row caption="Done and busy">
+				<Button icon="link" isDone={isDone("link")} onClick={() => markDone("link")}>
+					Copy link
+				</Button>
+
+				<Button
+					icon="download"
+					isBusy={isMaking}
+					isDone={isDone("png")}
+					onClick={() => {
+						setIsMaking(true);
+						setTimeout(() => {
+							setIsMaking(false);
+							markDone("png");
+						}, 1200);
+					}}
+				>
+					PNG
+				</Button>
+
+				<IconButton
+					size="sm"
+					icon="copy"
+					label="Copy"
+					isDone={isDone("copy")}
+					onClick={() => markDone("copy")}
+				/>
 			</Row>
 
 			<Row caption="Button, block">

@@ -1145,6 +1145,32 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBe("hexagons");
 });
 
+test("the patterns page's Copy link and file buttons show they worked without changing size", async ({
+	page,
+	context,
+}) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await page.goto("/patterns");
+	const link = page.getByRole("button", { name: "Copy link" });
+	const svg = page.getByRole("button", { name: "SVG", exact: true });
+	const sizeOf = (button: typeof link) =>
+		button.evaluate((one) => {
+			const { width, height } = one.getBoundingClientRect();
+			return [Math.round(width), Math.round(height)];
+		});
+	const [linkSize, svgSize] = [await sizeOf(link), await sizeOf(svg)];
+	await link.click();
+	await expect(link).toHaveAttribute("data-done", "true");
+	expect(await sizeOf(link)).toEqual(linkSize);
+	const download = page.waitForEvent("download");
+	await svg.click();
+	await download;
+	await expect(svg).toHaveAttribute("data-done", "true");
+	expect(await sizeOf(svg)).toEqual(svgSize);
+	// And back as it was a moment later.
+	await expect(svg).not.toHaveAttribute("data-done", "true", { timeout: 4000 });
+});
+
 test("a pattern's colors are reordered by dragging their grips", async ({ page }) => {
 	await page.goto("/patterns");
 	await page.getByRole("button", { name: "Rust Belt" }).click();
