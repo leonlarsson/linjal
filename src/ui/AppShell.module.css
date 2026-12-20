@@ -140,7 +140,9 @@
    menus, so it reads as what's open and not as one more menu. */
 .docName {
 	flex: 0 1 auto;
-	min-width: 0;
+	/* Never squeezed below its field: the bar folds first (useFoldsToFit), so the name stays
+	   readable at any width. A long name still shortens to this with an ellipsis. */
+	min-width: 120px;
 	max-width: 28vw;
 	margin: 0 16px;
 	overflow: hidden;
@@ -376,6 +378,7 @@
 	/* The name sits in the row, after the menu, and gives way first. */
 	.docName {
 		flex: 1;
+		min-width: 0;
 		max-width: none;
 		margin: 0;
 		text-align: left;

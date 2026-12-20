@@ -1041,7 +1041,7 @@ test("the editor's top bar folds as far as it must to fit any window, and unfold
 	await openEditor(page, "/template/spotlights");
 	const bar = page.getByRole("banner").first();
 	const lead = bar.locator("> div").first();
-	for (const width of [1600, 1300, 1150, 1000, 920, 901, 1000, 1300, 1600]) {
+	for (const width of [1600, 1300, 1200, 1100, 1000, 920, 901, 1000, 1100, 1300, 1600]) {
 		await page.setViewportSize({ width, height: 800 });
 		// Nothing runs off its edge: it's never wider than the window.
 		await expect.poll(() => bar.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
@@ -1051,6 +1051,9 @@ test("the editor's top bar folds as far as it must to fit any window, and unfold
 		const before = await lead.boundingBox();
 		const title = await page.getByRole("button", { name: "Spotlights", exact: true }).boundingBox();
 		expect(title?.x ?? 0).toBeGreaterThanOrEqual((before?.x ?? 0) + (before?.width ?? 0));
+		// And it's never squeezed to make room: the bar folds first.
+		const shown = await bar.locator("> span").first().boundingBox();
+		expect(shown?.width ?? 0).toBeGreaterThanOrEqual(120);
 	}
 	// With room to spare the menus are a row again and the title is in the middle of the window.
 	await expect(page.getByRole("menuitem", { name: "Help" })).toBeVisible();
