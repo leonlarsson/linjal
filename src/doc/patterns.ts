@@ -585,7 +585,7 @@ export const PATTERN_COLOR_SETS: { name: string; colors: string[] }[] = [
 	{ name: "Sunset", colors: ["#2a0f3d", "#9b2f6f", "#f0745a", "#ffd8a8"] },
 	{ name: "Print", colors: ["#fbf6ec", "#ff6f91", "#3d5afe", "#ffd166"] },
 	{ name: "Rust Belt", colors: ["#190612", "#db0608", "#f5c509", "#2ae77d", "#10578a"] },
-	{ name: "Game Show", colors: ["#141518", "#b01a33", "#d21f3c", "#f5b400", "#e5e6e8"] },
+	{ name: "Game Show", colors: ["#141518", "#b01a33", "#d21f3c", "#e5e6e8"] },
 ];
 
 /**
