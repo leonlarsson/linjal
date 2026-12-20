@@ -570,7 +570,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 /** Sets of colours that go together, dark first: what a random pattern is coloured from. */
 export const PATTERN_COLOR_SETS: { name: string; colors: string[] }[] = [
 	{ name: "Dusk", colors: ["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"] },
-	{ name: "Woodland", colors: ["#3a3240", "#4e4f30", "#7d7d2f", "#a0977b"] },
+	{ name: "Game Show", colors: ["#1d1a20", "#7a1224", "#d21f3c", "#e5e6e8"] },
 	{ name: "Deep sea", colors: ["#04162e", "#0b4f8a", "#19b3c4", "#b8f5e0"] },
 	{ name: "Ember", colors: ["#1f0a0a", "#8a1c1c", "#f25c1f", "#ffd36b"] },
 	{ name: "Forest", colors: ["#0b1f17", "#1f6b47", "#7fc96b", "#f2f0c4"] },
