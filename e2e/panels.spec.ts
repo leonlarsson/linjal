@@ -1149,7 +1149,7 @@ test("a pattern's colors are reordered by their grips, dragged or with the arrow
 	page,
 }) => {
 	await page.goto("/patterns");
-	await page.getByRole("button", { name: "Rust belt" }).click();
+	await page.getByRole("button", { name: "Rust Belt" }).click();
 	const colors = () =>
 		page
 			.locator("[data-color-row] input")
