@@ -40,6 +40,8 @@ export const patternLinkOf = (picture: object) => {
 
 /** The pattern the index shows as its example: one large V in three colours. */
 export const EXAMPLE_PATTERN = {
+	// The generator's version, `PATTERN_LINK_VERSION` (a test keeps them the same).
+	v: 1,
 	pattern: {
 		kind: "chevrons",
 		variant: "down",
@@ -73,7 +75,7 @@ ${APP_NAME} is a vector editor in the browser. A drawing is one JSON document: s
 
 The patterns page makes one picture from a pattern's settings, at any size, and saves it as PNG or SVG or opens it in the editor. A link to it holds the whole pattern, so you can make one without any request:
 
-1. Write the picture as JSON: \`{ "pattern": { ... }, "width": 1920, "height": 1080 }\`. \`pattern\` takes the settings a pattern group carries in the document (\`pattern\` on a group in ${origin}${AGENT_PATHS.schema}; leave out \`box\`), and what each kind does and which settings it reads is in the guide, under "A patterned backdrop needs no hand-written loops". Anything left out takes its default. \`width\` and \`height\` are in pixels, 16 to 8192.
+1. Write the picture as JSON: \`{ "v": ${EXAMPLE_PATTERN.v}, "pattern": { ... }, "width": 1920, "height": 1080 }\`. \`v\` is the version of the generator the settings are written for; give it, so that when the generator changes later, the link still draws what it drew. \`pattern\` takes the settings a pattern group carries in the document (\`pattern\` on a group in ${origin}${AGENT_PATHS.schema}; leave out \`box\`), and what each kind does and which settings it reads is in the guide, under "A patterned backdrop needs no hand-written loops". Anything left out takes its default. \`width\` and \`height\` are in pixels, 16 to 8192.
 2. Encode it as base64url (UTF-8 bytes, \`+\` as \`-\`, \`/\` as \`_\`, no \`=\` padding) and put it after \`${origin}/patterns#\`.
 3. Give the person that link. Opening it shows the pattern, which their browser then keeps.
 

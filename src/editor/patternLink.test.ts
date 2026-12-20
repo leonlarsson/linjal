@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
+import { EXAMPLE_PATTERN } from "#/lib/agentGuide";
 
 import {
 	DEFAULT_GRID,
 	docOfPicture,
 	gridTilesOf,
+	PATTERN_LINK_VERSION,
 	patternFromLink,
 	patternToLink,
 	tileAloneOf,
@@ -81,5 +83,22 @@ describe("a pattern in a link", () => {
 		expect(docOfPicture(each).width).toBe(1240);
 		// One pattern alone is the size given, whatever the grid says.
 		expect(wholeSizeOf({ ...each, grid: { ...each.grid, enabled: false } }).width).toBe(400);
+	});
+});
+
+describe("a link's version", () => {
+	it("is written into every new link, which comes back as it went in", () => {
+		const picture = { ...FALLBACK, settings: { ...DEFAULT_PATTERN, kind: "chevrons" as const } };
+		const link = patternToLink(picture);
+		expect(JSON.parse(atob(link.replace(/-/g, "+").replace(/_/g, "/"))).v).toBe(
+			PATTERN_LINK_VERSION,
+		);
+		expect(patternFromLink(`#${link}`, FALLBACK)).toEqual(picture);
+	});
+});
+
+describe("the agents' guide", () => {
+	it("writes its example link for this version of the generator", () => {
+		expect(EXAMPLE_PATTERN.v).toBe(PATTERN_LINK_VERSION);
 	});
 });

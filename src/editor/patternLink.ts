@@ -18,6 +18,14 @@ export const MOST_GRID_SIDE = 12;
 const SettingsSchema = PatternSchema.omit({ box: true });
 
 /**
+ * Which version of the generator a link was made for, written into every link as `v`. A link
+ * from before links said so is this first version. When a change makes the same settings draw
+ * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
+ * into ones that draw what it drew, so no link out there changes.
+ */
+export const PATTERN_LINK_VERSION = 1;
+
+/**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
  * from the seed, with a gap between them that shows the background.
  */
@@ -142,7 +150,7 @@ const sideOf = (value: unknown, fallback: number) =>
  */
 export const patternToLink = ({ settings, grid, width, height }: IPatternPicture) => {
 	const bytes = new TextEncoder().encode(
-		JSON.stringify({ pattern: settings, grid, width, height }),
+		JSON.stringify({ v: PATTERN_LINK_VERSION, pattern: settings, grid, width, height }),
 	);
 	const text = btoa(String.fromCharCode(...bytes));
 	return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -167,11 +175,15 @@ export const patternFromLink = (
 			return null;
 		}
 		const grid = GridSchema.safeParse(held.grid ?? {});
+		const width = sideOf(held.width, fallback.width);
+		const height = sideOf(held.height, fallback.height);
+		// An older link's settings are turned into this version's here (`held.v` says which it
+		// was made for), once there's an older version to turn.
 		return {
 			settings: settings.data,
 			grid: grid.success ? grid.data : DEFAULT_GRID,
-			width: sideOf(held.width, fallback.width),
-			height: sideOf(held.height, fallback.height),
+			width,
+			height,
 		};
 	} catch {
 		return null;
