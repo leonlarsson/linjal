@@ -61,6 +61,31 @@ const FULL_SIDE = 720;
 export const tileSettingsOf = (grid: TPatternGrid, index: number): TPatternSettings =>
 	grid.ownTiles[index] ?? { ...randomPattern(grid.seed * 1009 + index), margin: 0 };
 
+/** A grid with every tile's pattern made again from what it is now, each kept as the tile's own. */
+const withEveryTile = (
+	grid: TPatternGrid,
+	remake: (tile: TPatternSettings, index: number) => TPatternSettings,
+): TPatternGrid => ({
+	...grid,
+	ownTiles: Object.fromEntries(
+		Array.from({ length: grid.columns * grid.rows }, (_, index) => [
+			String(index),
+			remake(tileSettingsOf(grid, index), index),
+		]),
+	),
+});
+
+/** Remix all: new colors, style and settings for every tile, each keeping its kind, from a seed. */
+export const remixedGrid = (grid: TPatternGrid, seed: number): TPatternGrid =>
+	withEveryTile(grid, (tile, index) => ({
+		...randomPattern(seed * 1009 + index, tile.kind),
+		margin: 0,
+	}));
+
+/** Shuffle all: another throw of every tile's settings, as Shuffle is of one pattern's. */
+export const shuffledGrid = (grid: TPatternGrid): TPatternGrid =>
+	withEveryTile(grid, (tile) => ({ ...tile, seed: tile.seed + 1 }));
+
 /**
  * How large the whole picture is: the size it's given, or, for a grid whose size is each
  * tile's, the tiles and the gaps between and round them added up.

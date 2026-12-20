@@ -22,6 +22,8 @@ import {
 	MOST_PICTURE_SIDE,
 	patternFromLink,
 	patternToLink,
+	remixedGrid,
+	shuffledGrid,
 	tileAloneOf,
 	tileSettingsOf,
 	wholeSizeOf,
@@ -65,7 +67,7 @@ import {
 	ZoomControls,
 } from "./kit";
 import { PageSwitch } from "./PageSwitch";
-import { ColumnHead, PatternSettings, SettingsShown } from "./PatternSettings";
+import { PatternSettings, SettingsShown, Throws } from "./PatternSettings";
 import { SupportLink } from "./SupportLink";
 import { useNarrowLayout } from "./useMediaQuery";
 
@@ -857,18 +859,12 @@ export const PatternPage = () => {
 							</>
 						) : grid.enabled ? (
 							<>
-								<ColumnHead>
-									<Tooltip label="A whole new pattern in every tile: its kind, its colors and every setting">
-										<Button
-											size="sm"
-											icon="wand"
-											block
-											onClick={() => changeGrid({ seed: grid.seed + 1 })}
-										>
-											Randomize all
-										</Button>
-									</Tooltip>
-								</ColumnHead>
+								<Throws
+									isForAll
+									onRandomize={() => changeGrid({ seed: grid.seed + 1, ownTiles: {} })}
+									onRemix={() => changeGrid(remixedGrid(grid, Math.floor(Math.random() * 1e9)))}
+									onShuffle={() => changeGrid(shuffledGrid(grid))}
+								/>
 
 								<div className={styles.section}>
 									<Section title="Grid" id="patterns.grid">

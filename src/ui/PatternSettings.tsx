@@ -294,6 +294,70 @@ export const ColumnHead = ({ children }: IColumnHeadProps) => (
 	<div className={styles.head}>{children}</div>
 );
 
+interface IThrowsProps {
+	/** For a grid's tiles all at once: "Randomize all" and the like. */
+	isForAll?: boolean;
+	onRandomize: () => void;
+	onRemix: () => void;
+	onShuffle: () => void;
+	/** Left out where there's no starting point to go back to (a grid). */
+	onReset?: () => void;
+}
+
+/**
+ * The throws, in the column's header: Randomize (a new kind too), Remix (the same kind),
+ * Shuffle (the same settings) and Reset, for one pattern or every tile of a grid alike.
+ */
+export const Throws = ({
+	isForAll = false,
+	onRandomize,
+	onRemix,
+	onShuffle,
+	onReset,
+}: IThrowsProps) => (
+	<ColumnHead>
+		<Tooltip
+			label={`${isForAll ? "A whole new pattern in every tile" : "A whole new pattern"}: its kind, its colors and every setting`}
+		>
+			<Button size="sm" icon="wand" block onClick={onRandomize}>
+				{isForAll ? "Randomize all" : "Randomize"}
+			</Button>
+		</Tooltip>
+
+		<Tooltip
+			label={
+				isForAll
+					? "New colors, style and settings for every tile, each keeping its kind"
+					: "New colors, style and settings for this kind"
+			}
+		>
+			<Button size="sm" icon="palette" block onClick={onRemix}>
+				{isForAll ? "Remix all" : "Remix"}
+			</Button>
+		</Tooltip>
+
+		<IconButton
+			icon="dice"
+			label={
+				isForAll
+					? "Shuffle all: another throw of every tile's settings"
+					: "Shuffle: another throw of the same settings"
+			}
+			size="sm"
+			onClick={onShuffle}
+		/>
+
+		{onReset && (
+			<IconButton
+				icon="reset"
+				label="Reset to the starting settings, keeping the kind"
+				size="sm"
+				onClick={onReset}
+			/>
+		)}
+	</ColumnHead>
+);
+
 interface ISettingsShownProps {
 	value: TPatternSettingsMode;
 	onChange: (mode: TPatternSettingsMode) => void;
@@ -437,45 +501,12 @@ export const PatternSettings = ({
 	}, [kind.family]);
 	return (
 		<>
-			<ColumnHead>
-				<Tooltip label="A whole new pattern: its kind, its colors and every setting">
-					<Button
-						size="sm"
-						icon="wand"
-						block
-						onClick={() => throwSettings(randomPattern(Math.floor(Math.random() * 1e9)))}
-					>
-						Randomize
-					</Button>
-				</Tooltip>
-
-				<Tooltip label="New colors, style and settings for this kind">
-					<Button
-						size="sm"
-						icon="palette"
-						block
-						onClick={() =>
-							throwSettings(randomPattern(Math.floor(Math.random() * 1e9), settings.kind))
-						}
-					>
-						Remix
-					</Button>
-				</Tooltip>
-
-				<IconButton
-					icon="dice"
-					label="Shuffle: another throw of the same settings"
-					size="sm"
-					onClick={() => change({ seed: settings.seed + 1 })}
-				/>
-
-				<IconButton
-					icon="reset"
-					label="Reset to the starting settings, keeping the kind"
-					size="sm"
-					onClick={() => throwSettings(startingSettingsOf(settings.kind))}
-				/>
-			</ColumnHead>
+			<Throws
+				onRandomize={() => throwSettings(randomPattern(Math.floor(Math.random() * 1e9)))}
+				onRemix={() => throwSettings(randomPattern(Math.floor(Math.random() * 1e9), settings.kind))}
+				onShuffle={() => change({ seed: settings.seed + 1 })}
+				onReset={() => throwSettings(startingSettingsOf(settings.kind))}
+			/>
 
 			<Group title="Pattern" isFolding={isAll}>
 				<fieldset className={styles.kinds} aria-label="Pattern">

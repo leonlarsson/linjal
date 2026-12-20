@@ -97,9 +97,9 @@
 	margin-top: 0;
 }
 
-/* One action alone (a grid's Randomize all) takes the whole row. */
-.head > :only-child {
-	grid-column: 1 / -1;
+/* Three throws (a grid's, with no Reset): the last at the right edge as with four. */
+.head:has(> :last-child:nth-child(3)) {
+	grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) auto;
 }
 
 /* The column's footer, pinned at its bottom: which settings are listed. It ends the column

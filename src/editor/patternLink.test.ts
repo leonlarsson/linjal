@@ -10,7 +10,10 @@ import {
 	PATTERN_LINK_VERSION,
 	patternFromLink,
 	patternToLink,
+	remixedGrid,
+	shuffledGrid,
 	tileAloneOf,
+	tileSettingsOf,
 	wholeSizeOf,
 } from "./patternLink";
 
@@ -131,5 +134,26 @@ describe("links from before Chevrons changed (version 0)", () => {
 
 	it("leave every other kind as it is", () => {
 		expect(opened({ pattern: { ...settingsThen, kind: "stripes" } })?.variant).toBe("");
+	});
+});
+
+describe("a grid's throws", () => {
+	const grid = { ...DEFAULT_GRID, enabled: true, columns: 3, rows: 2 };
+	it("remix every tile, each keeping its kind", () => {
+		const remixed = remixedGrid(grid, 42);
+		for (let index = 0; index < 6; index++) {
+			const before = tileSettingsOf(grid, index);
+			const after = tileSettingsOf(remixed, index);
+			expect(after.kind).toBe(before.kind);
+			expect(after).not.toEqual(before);
+		}
+	});
+
+	it("shuffle every tile, keeping all but its seed", () => {
+		const shuffled = shuffledGrid(grid);
+		for (let index = 0; index < 6; index++) {
+			const before = tileSettingsOf(grid, index);
+			expect(tileSettingsOf(shuffled, index)).toEqual({ ...before, seed: before.seed + 1 });
+		}
 	});
 });
