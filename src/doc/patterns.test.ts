@@ -399,22 +399,23 @@ describe("new tilings", () => {
 });
 
 describe("arches", () => {
-	it("touch their neighbours by default, filling nothing between them", () => {
-		const made = makePattern(
+	it("all but touch their neighbours by default, never quite meeting them", () => {
+		// One cell, so the outer band's reach is plain to see: all but a hair of the cell. Meeting
+		// exactly, one curve's small error crosses the next and leaves a hairline between them.
+		const [, outer] = makePattern(
 			optionsFor({
 				kind: "arches",
 				variant: "corners",
-				count: 6,
-				size: 110,
+				count: 1,
+				size: 100,
 				stray: 0,
-				colors: ["#1d1b4b", "#ff3d81", "#ffc53d"],
+				box: { minX: 0, minY: 0, maxX: 100, maxY: 100 },
 			}),
-		);
-		// Pieces that meet at two points close in a patch of background: kept empty.
-		const empties = made.shapes.flatMap((shape) =>
-			Object.values(shape.surfaces).filter((paint) => paint === null),
-		);
-		expect(empties.length).toBeGreaterThan(0);
+		).shapes;
+		const xs = outer.points.map((point) => point.x);
+		const reach = Math.max(...xs) - Math.min(...xs);
+		expect(reach).toBeGreaterThan(99);
+		expect(reach).toBeLessThan(100);
 	});
 
 	it("leave room between them by their gap", () => {
