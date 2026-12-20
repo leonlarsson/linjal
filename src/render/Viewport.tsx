@@ -284,8 +284,8 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 				// Only once a frame draws what the last one did at the same zoom (the view moving,
 				// not the artwork): while it plays, is dragged or zooms, each frame's picture is
 				// new, and one kept would only be thrown away.
-				nextLayerFrame(keptLayers, isAsBefore);
 				const hasRested = lastDrawnView !== null && isSameZoom(lastDrawnView, view);
+				nextLayerFrame(keptLayers, isAsBefore && hasRested);
 				if (!keptArt && isAsBefore && list === lastDrawnList && hasRested) {
 					const reach = reachOfList(list, view, clips);
 					const rect = reach && keptRectOf(reach, element.width, element.height);

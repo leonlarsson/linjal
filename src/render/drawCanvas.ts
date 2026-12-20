@@ -476,28 +476,30 @@ interface IKeptLayer {
  * What the canvas a caller keeps groups' pieces for has kept, by what each group draws (its
  * `lookOf()`), the least recently used first, and how many pixels that is. A frame that draws
  * the same as the last keeps what it draws; otherwise a group is kept once it has looked the
- * same two frames running (`seen` by the last), so what moves every frame isn't.
+ * same at the same zoom two frames running (`seen` by the last), so what moves every frame,
+ * or anything while the view zooms, isn't.
  */
 export interface ILayerKeep {
 	byLook: Map<string, IKeptLayer>;
 	pixels: number;
-	seen: Set<string>;
-	seenNow: Set<string>;
+	/** What each look was drawn with in the last frame and in this one. */
+	seen: Map<string, TMatrix>;
+	seenNow: Map<string, TMatrix>;
 	isRepeat: boolean;
 }
 
 export const newLayerKeep = (): ILayerKeep => ({
 	byLook: new Map(),
 	pixels: 0,
-	seen: new Set(),
-	seenNow: new Set(),
+	seen: new Map(),
+	seenNow: new Map(),
 	isRepeat: false,
 });
 
 /** Starts a frame of the canvas `keep` is for: `isRepeat` when it draws what the last one did. */
 export const nextLayerFrame = (keep: ILayerKeep, isRepeat: boolean) => {
 	keep.seen = keep.seenNow;
-	keep.seenNow = new Set();
+	keep.seenNow = new Map();
 	keep.isRepeat = isRepeat;
 };
 
@@ -602,8 +604,10 @@ const drawKept = (ctx: TContext, keep: ILayerKeep, group: IDrawGroup, view: TMat
 		keep.byLook.delete(look);
 		keep.byLook.set(look, kept);
 	} else {
-		keep.seenNow.add(look);
-		if (!keep.isRepeat && !keep.seen.has(look)) {
+		keep.seenNow.set(look, view);
+		// Seen at another zoom (zooming), it would be made only to be thrown away.
+		const seenWith = keep.seen.get(look);
+		if (!keep.isRepeat && !(seenWith && isSameZoom(seenWith, view))) {
 			return false;
 		}
 		const whole = reachOf(group, view, ctx.canvas.width, ctx.canvas.height, true);
