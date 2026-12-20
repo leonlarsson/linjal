@@ -1145,6 +1145,8 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	await page.goto("/patterns");
 	await expect(page.getByRole("heading", { name: "Patterns" })).toBeVisible();
+	// Not opened by a link, so there's no link to go back to.
+	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
 	await pickPatternKind(page, "Tilings", "Hexagons");
 	await page.getByRole("button", { name: "Deep sea" }).click();
 	await page.getByRole("combobox", { name: "Image" }).click();
@@ -1163,6 +1165,16 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 		"aria-pressed",
 		"true",
 	);
+	// Changed after, Back to link puts it back as the link had it; until then there's nothing to undo.
+	const backToLink = page.getByRole("button", { name: "Back to link" });
+	await expect(backToLink).toBeDisabled();
+	await pickPatternKind(page, "Tilings", "Squares");
+	await backToLink.click();
+	await expect(page.getByRole("button", { name: "Hexagons" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await expect(backToLink).toBeDisabled();
 	// It saves as a picture of the size chosen.
 	const download = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Export" }).click();

@@ -36,6 +36,7 @@ import {
 	Button,
 	ColorField,
 	Hint,
+	IconButton,
 	Menu,
 	MenuItem,
 	MenuPopup,
@@ -115,23 +116,25 @@ const keptSideWidth = () => {
 	}
 };
 
+const BACK_TO_LINK_ABOUT = "Puts the pattern back as the link you opened had it.";
+
 /**
  * What the page opens with: the pattern a link it was opened by holds (someone's shared
  * pattern, which this browser then keeps), else the one this browser showed last, else a
- * pattern thrown at random.
+ * pattern thrown at random. `fromLink` is the pattern as the link had it, kept for Back to link.
  */
-const startingPicture = (): IPatternPicture => {
+const openingOf = (): { picture: IPatternPicture; fromLink: IPatternPicture | null } => {
 	const fallback = {
 		settings: randomPattern(Math.floor(Math.random() * 1_000_000_000)),
 		grid: DEFAULT_GRID,
 		width: SIZES[0].width,
 		height: SIZES[0].height,
 	};
-	return (
-		patternFromLink(window.location.hash, fallback) ??
-		patternFromLink(lastPatternLink(), fallback) ??
-		fallback
-	);
+	const fromLink = patternFromLink(window.location.hash, fallback);
+	return {
+		picture: fromLink ?? patternFromLink(lastPatternLink(), fallback) ?? fallback,
+		fromLink,
+	};
 };
 
 /**
@@ -521,7 +524,10 @@ const Preview = ({ picture, pickedTile, onPickTile }: IPreviewProps) => {
  */
 export const PatternPage = () => {
 	const navigate = useNavigate();
-	const [picture, setPicture] = useState(startingPicture);
+	const [opening] = useState(openingOf);
+	const [picture, setPicture] = useState(opening.picture);
+	// The pattern as a link opened in this visit had it, so changes can be taken back to it.
+	const [linkedPicture, setLinkedPicture] = useState(opening.fromLink);
 	const [pickedTile, setPickedTile] = useState<number | null>(null);
 	const [keepsProportion, setKeepsProportion] = useState(false);
 	// On a phone the actions fill a row of their own, so the coffee link is beside the name.
@@ -558,6 +564,7 @@ export const PatternPage = () => {
 			const shared = patternFromLink(window.location.hash, picture);
 			if (shared) {
 				setPicture(shared);
+				setLinkedPicture(shared);
 			}
 		};
 		window.addEventListener("hashchange", arrive);
@@ -614,6 +621,12 @@ export const PatternPage = () => {
 			notify("Couldn't copy the link", "This browser didn't allow it.", "error");
 		}
 	};
+	const isAsLinked =
+		linkedPicture !== null && patternToLink(linkedPicture) === patternToLink(picture);
+	const goBackTo = (linked: IPatternPicture) => {
+		setPickedTile(null);
+		setPicture(linked);
+	};
 	const openInEditor = () => {
 		openOnArrival(docOfPicture(picture));
 		void navigate({ to: "/" });
@@ -634,6 +647,24 @@ export const PatternPage = () => {
 						<Button icon="link" isDone={isDone("link")} onClick={() => void copyLink()}>
 							Copy link
 						</Button>
+
+						{linkedPicture &&
+							// On a phone, where the actions share a row, the arrow alone.
+							(isNarrow ? (
+								<IconButton
+									icon="undo"
+									label="Back to link"
+									about={BACK_TO_LINK_ABOUT}
+									disabled={isAsLinked}
+									onClick={() => goBackTo(linkedPicture)}
+								/>
+							) : (
+								<Tooltip label={BACK_TO_LINK_ABOUT}>
+									<Button icon="undo" disabled={isAsLinked} onClick={() => goBackTo(linkedPicture)}>
+										Back to link
+									</Button>
+								</Tooltip>
+							))}
 
 						{!isNarrow && <SupportLink />}
 
