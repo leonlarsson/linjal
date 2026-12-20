@@ -5,6 +5,7 @@ import { APP_NAME, APP_TAGLINE } from "#/lib/app";
 import { Button } from "./kit";
 import { FIRST_SIZE, StartOptions, startBlank } from "./NewDialog";
 import { PatternsFeature } from "./PatternsFeature";
+import { SupportLink } from "./SupportLink";
 
 import styles from "./HomeScreen.module.css";
 
@@ -18,9 +19,18 @@ export const HomeScreen = () => {
 		<main className={styles.home} data-home>
 			<div className={styles.column}>
 				<header className={styles.intro}>
-					<h1 className={styles.title}>{APP_NAME}</h1>
+					<div className={styles.name}>
+						<h1 className={styles.title}>{APP_NAME}</h1>
 
-					<p className={styles.tagline}>{APP_TAGLINE}</p>
+						<p className={styles.tagline}>{APP_TAGLINE}</p>
+					</div>
+
+					{/* The maker's own corner: free, no ads, and where to say thanks. */}
+					<div className={styles.thanks}>
+						<p className={styles.thanksLine}>{`${APP_NAME} is free and has no ads.`}</p>
+
+						<SupportLink />
+					</div>
 				</header>
 
 				<PatternsFeature />

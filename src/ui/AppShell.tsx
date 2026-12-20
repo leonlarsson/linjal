@@ -521,6 +521,8 @@ const EditorKeys = () => {
 /** The start page under a bar of its own: no document is open, so no menus and no tools. */
 const HomeShell = () => {
 	const setDialog = useEditor((s) => s.setDialog);
+	// The page itself has the whole button under its name, so a phone's bar keeps its room.
+	const isNarrow = useNarrowLayout();
 	return (
 		<TooltipProvider>
 			<div className={styles.homeShell}>
@@ -532,6 +534,8 @@ const HomeShell = () => {
 					</div>
 
 					<div className={styles.trail}>
+						{!isNarrow && <SupportLink isCompact />}
+
 						<Button variant="ghost" onClick={() => setDialog("guide")}>
 							Guide
 						</Button>

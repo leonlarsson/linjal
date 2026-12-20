@@ -196,6 +196,11 @@ test("a first visit gets the start page, and the save status follows the work", 
 	const screen = page.locator("[data-home]");
 	await expect(screen).toContainText("Templates");
 	await expect(page.getByRole("menubar")).toHaveCount(0);
+	// Buy me a coffee, whole, beside the page's name.
+	await expect(screen.getByRole("link", { name: "Buy me a coffee" })).toHaveAttribute(
+		"href",
+		/buymeacoffee\.com/,
+	);
 
 	await screen.getByRole("button", { name: /Wide/ }).click();
 	await screen.getByRole("button", { name: "Create" }).click();
