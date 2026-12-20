@@ -13,6 +13,7 @@ import {
 	PATTERN_KINDS,
 	randomColors,
 	randomPattern,
+	startingSettingsOf,
 	type TPatternOptions,
 	takesOutlines,
 	variantOf,
@@ -445,5 +446,12 @@ describe("changing kind", () => {
 		expect(withKind({ ...dots, count: 1 }, "confetti").count).toBeGreaterThan(40);
 		expect(withKind({ ...dots, count: 40 }, "arches").count).toBeLessThanOrEqual(10);
 		expect(withKind(dots, "dots")).toBe(dots);
+	});
+
+	it("resets to the starting settings without leaving the kind", () => {
+		const arches = startingSettingsOf("arches");
+		expect(arches.kind).toBe("arches");
+		expect(arches.colors).toEqual(DEFAULT_PATTERN.colors);
+		expect(arches.size).toBe(withKind({ ...DEFAULT_PATTERN, kind: "dots" }, "arches").size);
 	});
 });

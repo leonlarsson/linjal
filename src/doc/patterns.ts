@@ -488,30 +488,29 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	},
 ];
 
-/** A kind's entry; an unknown id is the first. */
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count">;
 
+/** A kind's entry; an unknown id is the first. */
 export const patternKindOf = (id: TPatternKind) =>
 	PATTERN_KINDS.find((kind) => kind.id === id) ?? PATTERN_KINDS[0];
+
+/** A kind's own size and count: the middle of the ranges it's thrown between, which look good and make quickly. */
+const ownScaleOf = (id: TPatternKind) => {
+	const kind = patternKindOf(id);
+	const middleOf = ([low, high]: [number, number]) => Math.round((low + high) / 2);
+	return { size: middleOf(kind.randomSizes), count: middleOf(kind.randomCounts ?? [3, 8]) };
+};
 
 /**
  * Settings moved to another kind. What's about the picture stays (colours, lines, angle, the
  * seed); what's the pattern's own scale doesn't carry over, since a size or a count that suits
- * one kind can look wrong on the next, or be slow to make: both go to the middle of the new
- * kind's own ranges, which look good and make quickly.
+ * one kind can look wrong on the next, or be slow to make: both go to the new kind's own.
  */
 export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatternKind): T => {
 	if (settings.kind === id) {
 		return settings;
 	}
-	const kind = patternKindOf(id);
-	const middleOf = ([low, high]: [number, number]) => Math.round((low + high) / 2);
-	return {
-		...settings,
-		kind: id,
-		size: middleOf(kind.randomSizes),
-		count: middleOf(kind.randomCounts ?? [3, 8]),
-	};
+	return { ...settings, kind: id, ...ownScaleOf(id) };
 };
 
 /** The variant a pattern takes: the one asked for when its kind has it, else the kind's first. */
@@ -1695,3 +1694,10 @@ export const withPatternRemade = (
 		),
 	};
 };
+
+/** The starting settings for a kind: what Reset gives, which keeps the kind in hand. */
+export const startingSettingsOf = (id: TPatternKind): Omit<TPatternOptions, "box"> => ({
+	...DEFAULT_PATTERN,
+	kind: id,
+	...ownScaleOf(id),
+});

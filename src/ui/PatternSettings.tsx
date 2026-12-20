@@ -4,7 +4,6 @@ import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import type { TMarkShape } from "#/doc/patternParts";
 import {
-	DEFAULT_PATTERN,
 	drawsLines,
 	makePattern,
 	markShapeOf,
@@ -15,6 +14,7 @@ import {
 	patternLineColor,
 	randomColors,
 	randomPattern,
+	startingSettingsOf,
 	type TPatternColoring,
 	type TPatternKind,
 	type TPatternSetting,
@@ -174,9 +174,9 @@ export const PatternSettings = ({
 
 				<IconButton
 					icon="reset"
-					label="Reset to the starting settings"
+					label="Reset to the starting settings, keeping the kind"
 					size="sm"
-					onClick={() => setSettings(DEFAULT_PATTERN)}
+					onClick={() => setSettings(startingSettingsOf(settings.kind))}
 				/>
 			</div>
 
