@@ -1150,7 +1150,7 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 }) => {
 	await page.goto("/patterns");
 	// A kind with more settings brings a scrollbar: the fields don't move for it, and no label is cut.
-	const custom = page.getByText("Grid of random", { exact: true });
+	const custom = page.getByText("Many patterns", { exact: true });
 	const widths = new Set<number>();
 	for (let turn = 0; turn < 8; turn++) {
 		await page.getByRole("button", { name: "Randomize" }).click();
@@ -1158,7 +1158,7 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 		expect(await custom.evaluate((label) => label.scrollWidth <= label.clientWidth)).toBe(true);
 	}
 	expect(widths.size).toBe(1);
-	await page.getByText("Grid of random", { exact: true }).click();
+	await page.getByText("Many patterns", { exact: true }).click();
 	await page.getByRole("button", { name: "Shuffle all" }).click();
 	await expect(page.getByRole("button", { name: "Randomize" })).toHaveCount(0);
 	// The size is the whole grid's, or each pattern's with the image as large as they add up to.
@@ -1505,7 +1505,7 @@ test("the patterns page's picture zooms towards the pointer, drags, and fits aga
 	await expect(zoom).toHaveText(fitted);
 	await expect(fit).toBeDisabled();
 	// A grid's tiles are the same patterns after zooming in and back: none is thrown again.
-	await page.getByText("Grid of random", { exact: true }).click();
+	await page.getByText("Many patterns", { exact: true }).click();
 	const blocks = () =>
 		page.evaluate(() => {
 			const canvas = document.querySelector("canvas[data-picks]") as HTMLCanvasElement;

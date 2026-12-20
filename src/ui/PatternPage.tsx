@@ -89,7 +89,7 @@ const MOST_PNG_PIXELS = 120_000_000;
 
 const LAYOUTS = [
 	{ value: "one", label: "One pattern" },
-	{ value: "grid", label: "Grid of random" },
+	{ value: "grid", label: "Many patterns" },
 ];
 
 /** The settings column's width, which is dragged at its edge and kept in this browser. */
@@ -636,7 +636,7 @@ export const PatternPage = () => {
 
 						<SegmentedField
 							label="Shows"
-							hint="One pattern from the settings below, or a grid of tiles with a random pattern in each."
+							hint="One pattern from the settings below, or a grid of tiles with a different pattern in each."
 							value={grid.enabled ? "grid" : "one"}
 							options={LAYOUTS}
 							onChange={(layout) => changeGrid({ enabled: layout === "grid" })}
