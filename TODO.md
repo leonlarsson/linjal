@@ -98,6 +98,7 @@ Outline view (Alt+O), Solo (Alt+S), hiding and locking by key (the selection, ev
 
 - [ ] **Video** is in (MP4 where the browser can make it, WebM elsewhere). Still to do: a quality choice, how many times the loop repeats, and checking the result in a browser that makes MP4.
 - [ ] **Animated SVG at a chosen frame rate**, as GIF and video have.
+- [ ] **Exports longer than one loop (owner's idea, 2026-12-20):** Spectrum is a 4-second loop, and a video, GIF or animated SVG of it can't be longer than those 4 seconds today: From and To stay inside the loop. Let an export run the loop several times. Not by letting To go past the loop's end, since 5 seconds of a 4-second loop ends mid-way; the length should come in whole loops (2 loops = 8 seconds), or as a duration that's rounded to whole loops and says so. Work out where it goes in the export dialog beside From, To and Speed, and what it means with a From and To that cover only part of the loop. Not for now.
 
 ## Checked only in headless Chromium so far
 
