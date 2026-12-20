@@ -703,7 +703,8 @@ describe("what links draw", () => {
 		expect(fingerprintOf(picture)).toBe(fingerprintOf(picture));
 	});
 
-	it("stays as it was for this version of the generator", () => {
+	// Hundreds of pictures: a few seconds here, longer on a slower machine.
+	it("stays as it was for this version of the generator", { timeout: 60_000 }, () => {
 		const now = Object.fromEntries(
 			PICTURES.map(([name, picture]) => [name, fingerprintOf(picture)]),
 		);
