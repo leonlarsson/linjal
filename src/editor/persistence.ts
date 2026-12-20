@@ -238,14 +238,32 @@ export const rememberPatternPage = (link: string) => {
 	}
 };
 
-/** The patterns page's address, holding the pattern last shown there when there was one. */
-export const patternPageAddress = () => {
+/** The pattern last shown on the patterns page, as its link after the `#`, or "" for none. */
+export const lastPatternLink = () => {
 	try {
 		const link = window.localStorage.getItem(PATTERN_PAGE_KEY) ?? "";
-		return /^[\w-]+$/.test(link) ? `/patterns#${link}` : "/patterns";
+		return /^[\w-]+$/.test(link) ? link : "";
 	} catch {
-		return "/patterns";
+		return "";
 	}
+};
+
+/** The patterns page's address, holding the pattern last shown there when there was one. */
+export const patternPageAddress = () => {
+	const link = lastPatternLink();
+	return link ? `/patterns#${link}` : "/patterns";
+};
+
+/**
+ * How the patterns page is gone to: the router's own navigation, handed over by the editor, so
+ * the page isn't loaded again; before that, the browser's.
+ */
+const patternPage: { go: (link: string) => void } = {
+	go: (link) => window.location.assign(link ? `/patterns#${link}` : "/patterns"),
+};
+
+export const setPatternPageGoer = (go: (link: string) => void) => {
+	patternPage.go = go;
 };
 
 /**
@@ -255,7 +273,7 @@ export const patternPageAddress = () => {
  */
 export const openPatternPage = async () => {
 	await saveNow();
-	window.location.assign(patternPageAddress());
+	patternPage.go(lastPatternLink());
 };
 
 /** A document a link asked for, waiting for the editor to start, and whether it's to be looked at. */

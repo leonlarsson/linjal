@@ -1,6 +1,6 @@
 import { formatForDisplay, useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
-import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
 import { docMoves } from "#/doc/pose";
 import { useQuestion } from "#/editor/ask";
@@ -37,6 +37,7 @@ import {
 	openStored,
 	saveDocAs,
 	saveDocToFile,
+	setPatternPageGoer,
 	startAutosave,
 } from "#/editor/persistence";
 import { NO_SELECTION, PANEL_SIZES, useEditor } from "#/editor/store";
@@ -93,6 +94,7 @@ import { StatusBar } from "./StatusBar";
 import { TextDialog } from "./TextDialog";
 import { Timeline } from "./Timeline";
 import { ToolRail } from "./ToolRail";
+import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
 
 import styles from "./AppShell.module.css";
@@ -379,15 +381,20 @@ const TopBar = () => {
 	const redo = useEditor((s) => s.redo);
 	const setDialog = useEditor((s) => s.setDialog);
 	const isNarrow = useNarrowLayout();
+	// Folded as far as it takes to fit: the menus into one, then the switch and the words of
+	// the buttons at the end.
+	const bar = useRef<HTMLElement>(null);
+	const folds = useFoldsToFit(bar, 2);
+	const isTight = isNarrow || folds >= 2;
 	return (
-		<header className={styles.top}>
+		<header ref={bar} className={styles.top}>
 			<div className={styles.lead}>
 				<Brand />
 
-				<PageSwitch current="editor" hidesWhenNarrow />
+				{!isTight && <PageSwitch current="editor" />}
 
 				<div className={styles.menus}>
-					<AppMenuBar />
+					<AppMenuBar isFolded={isNarrow || folds >= 1} />
 				</div>
 			</div>
 
@@ -440,7 +447,7 @@ const TopBar = () => {
 
 				<span className={styles.rule} />
 
-				{isNarrow ? (
+				{isTight ? (
 					<IconButton icon="download" label="Export" onClick={() => setDialog("export")} />
 				) : (
 					<Button variant="secondary" icon="download" onClick={() => setDialog("export")}>
@@ -713,8 +720,10 @@ export const AppShell = () => {
 	const isLinkArriving = useLinkArrival((s) => s.isFetching || s.failure !== null);
 	const navigate = useNavigate();
 	// Leaving a link's address for `/` is the router's to do, so it knows where it is.
+	// So is going to the patterns page, which then isn't loaded again.
 	useEffect(() => {
 		setLinkAddressLeaver(() => void navigate({ to: "/", replace: true }));
+		setPatternPageGoer((link) => void navigate({ to: "/patterns", hash: link || undefined }));
 	}, [navigate]);
 
 	useEffect(() => {

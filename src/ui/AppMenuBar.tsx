@@ -85,7 +85,6 @@ import {
 import { fitArtboard, zoomIn, zoomOut, zoomToActualSize, zoomToSelection } from "#/editor/view";
 
 import { MenuBar, MenuBarMenu, MenuCheckboxItem, MenuItem, MenuSeparator, SubMenu } from "./kit";
-import { useNarrowLayout } from "./useMediaQuery";
 
 /** A shortcut as this machine writes it: Ctrl+Z here, ⌘Z on a Mac. */
 const keys = (hotkey: Parameters<typeof formatForDisplay>[0]) => formatForDisplay(hotkey);
@@ -848,11 +847,14 @@ const HelpMenu = () => {
 };
 
 /** The menus across the top: every command the editor has, the unavailable ones greyed out. */
-export const AppMenuBar = () => {
-	// A narrow window has no room for a row of menus: they fold into one.
-	const isNarrow = useNarrowLayout();
+interface IAppMenuBarProps {
+	/** As one button whose menu holds the others: the bar has no room for a row of them. */
+	isFolded: boolean;
+}
+
+export const AppMenuBar = ({ isFolded }: IAppMenuBarProps) => {
 	return (
-		<MenuBar isFolded={isNarrow}>
+		<MenuBar isFolded={isFolded}>
 			<FileMenu />
 
 			<EditMenu />

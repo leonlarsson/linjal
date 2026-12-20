@@ -1035,20 +1035,25 @@ test("Generate pattern is on the first screen, the tool rail, a key and the righ
 	expect(await read(page, (s) => s.doc.groups.at(-1)?.isClipped)).toBe(true);
 });
 
-test("a narrower desktop window keeps the title clear of the menus and everything in the window", async ({
+test("the editor's top bar folds as far as it must to fit any window, and unfolds again", async ({
 	page,
 }) => {
 	await openEditor(page, "/template/spotlights");
-	for (const width of [1600, 1100, 920]) {
+	const bar = page.getByRole("banner").first();
+	const lead = bar.locator("> div").first();
+	for (const width of [1600, 1300, 1150, 1000, 920, 901, 1000, 1300, 1600]) {
 		await page.setViewportSize({ width, height: 800 });
-		const help = await page.getByRole("menuitem", { name: "Help" }).boundingBox();
-		const title = await page.getByRole("button", { name: "Spotlights", exact: true }).boundingBox();
+		// Nothing runs off its edge: it's never wider than the window.
+		await expect.poll(() => bar.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
 		const exportButton = await page.getByRole("button", { name: "Export" }).boundingBox();
-		expect(title?.x ?? 0).toBeGreaterThanOrEqual((help?.x ?? 0) + (help?.width ?? 0));
-		expect((exportButton?.x ?? 0) + (exportButton?.width ?? 0)).toBeLessThanOrEqual(width);
+		expect((exportButton?.x ?? width) + (exportButton?.width ?? 0)).toBeLessThanOrEqual(width);
+		// The title stays clear of the menus.
+		const before = await lead.boundingBox();
+		const title = await page.getByRole("button", { name: "Spotlights", exact: true }).boundingBox();
+		expect(title?.x ?? 0).toBeGreaterThanOrEqual((before?.x ?? 0) + (before?.width ?? 0));
 	}
-	// With room to spare the title is in the middle of the window.
-	await page.setViewportSize({ width: 1600, height: 800 });
+	// With room to spare the menus are a row again and the title is in the middle of the window.
+	await expect(page.getByRole("menuitem", { name: "Help" })).toBeVisible();
 	const title = await page.getByRole("button", { name: "Spotlights", exact: true }).boundingBox();
 	expect(Math.abs((title?.x ?? 0) + (title?.width ?? 0) / 2 - 800)).toBeLessThan(2);
 });
@@ -1561,9 +1566,20 @@ test("the Editor | Patterns switch goes between the two, back to the pattern las
 	await page.waitForURL((url) => url.pathname === "/");
 	const back = page.getByRole("navigation", { name: "Pages" });
 	await expect(back.getByText("Editor")).toHaveAttribute("aria-current", "page");
+	// Neither way loads the page again: something left on it is still there after.
+	await page.evaluate(() => {
+		(window as { stayed?: boolean }).stayed = true;
+	});
 	await back.getByRole("link", { name: "Patterns" }).click();
 	await page.waitForURL(/\/patterns#.+/);
 	expect(new URL(page.url()).hash).toBe(shown);
+	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
+	await page
+		.getByRole("navigation", { name: "Pages" })
+		.getByRole("link", { name: "Editor" })
+		.click();
+	await page.waitForURL((url) => url.pathname === "/");
+	expect(await page.evaluate(() => (window as { stayed?: boolean }).stayed)).toBe(true);
 });
 
 test("the patterns page opens on a new random pattern each visit, and a reload keeps it", async ({
