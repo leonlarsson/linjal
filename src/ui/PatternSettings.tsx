@@ -47,41 +47,80 @@ import styles from "./PatternSettings.module.css";
 /** A kind's picture: its size on the page, and how many times finer it's drawn. */
 const PICTURE = { width: 128, height: 80, scale: 2 };
 
+/**
+ * Pictures waiting to be drawn, one a frame, so a change that redraws them all (new colours,
+ * Randomize) shows the pattern itself first and doesn't hold the page up.
+ */
+const pictureQueue = { draws: new Map<HTMLCanvasElement, () => void>(), frame: 0 };
+
+const drawNextPicture = () => {
+	pictureQueue.frame = 0;
+	const [first] = pictureQueue.draws;
+	if (!first) {
+		return;
+	}
+	pictureQueue.draws.delete(first[0]);
+	first[1]();
+	pictureQueue.frame = requestAnimationFrame(drawNextPicture);
+};
+
+/** Draws a picture soon, in its turn; asked again before then, only the latest is drawn. */
+const drawPictureSoon = (canvas: HTMLCanvasElement, draw: () => void) => {
+	pictureQueue.draws.set(canvas, draw);
+	if (pictureQueue.frame === 0) {
+		pictureQueue.frame = requestAnimationFrame(drawNextPicture);
+	}
+	return () => {
+		pictureQueue.draws.delete(canvas);
+	};
+};
+
 /** A kind of pattern as a small picture, in the colours and coloring chosen. */
 const KindPicture = ({ kind, settings }: { kind: TPatternKind; settings: TPatternSettings }) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const { colors, coloring, gradientShape, hasLines, lineColor, lineStyle, angle } = settings;
 	useEffect(() => {
-		const { picture } = patternKindOf(kind);
-		// Each kind as it first is: its own first variant and marks, round the middle.
-		const made = makePattern({
-			...settings,
-			kind,
-			size: picture.size,
-			stray: 0.5,
-			height: 0.5,
-			count: picture.count ?? 4,
-			variant: "",
-			markShape: "mixed",
-			center: [0.5, 0.5],
-			twist: 0,
-			cellGap: 0,
-			hasLines: patternKindOf(kind).family === "mesh" && hasLines,
-			seed: 3,
-			// The picture is a quarter of an artboard's size: its lines are kept thin.
-			lineWidth: Math.min(settings.lineWidth, 1),
-			box: { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height },
-		});
-		const doc = newDoc({ width: PICTURE.width, height: PICTURE.height, ...made });
-		const drawn = renderToCanvas(buildDisplayList(doc, 0), PICTURE.scale);
 		const shown = canvas.current;
-		if (shown) {
-			shown.width = drawn.width;
-			shown.height = drawn.height;
-			shown.getContext("2d")?.drawImage(drawn, 0, 0);
+		if (!shown) {
+			return;
 		}
+		return drawPictureSoon(shown, () => drawKindPicture(shown, kind, settings));
 	}, [kind, colors, coloring, gradientShape, hasLines, lineColor, lineStyle, angle]);
 	return <canvas ref={canvas} className={styles.picture} />;
+};
+
+/** Draws a kind's picture into a canvas, as the kind first is, in the settings' colours. */
+const drawKindPicture = (
+	shown: HTMLCanvasElement,
+	kind: TPatternKind,
+	settings: TPatternSettings,
+) => {
+	const { hasLines } = settings;
+	const { picture } = patternKindOf(kind);
+	// Each kind as it first is: its own first variant and marks, round the middle.
+	const made = makePattern({
+		...settings,
+		kind,
+		size: picture.size,
+		stray: 0.5,
+		height: 0.5,
+		count: picture.count ?? 4,
+		variant: "",
+		markShape: "mixed",
+		center: [0.5, 0.5],
+		twist: 0,
+		cellGap: 0,
+		hasLines: patternKindOf(kind).family === "mesh" && hasLines,
+		seed: 3,
+		// The picture is a quarter of an artboard's size: its lines are kept thin.
+		lineWidth: Math.min(settings.lineWidth, 1),
+		box: { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height },
+	});
+	const doc = newDoc({ width: PICTURE.width, height: PICTURE.height, ...made });
+	const drawn = renderToCanvas(buildDisplayList(doc, 0), PICTURE.scale);
+	shown.width = drawn.width;
+	shown.height = drawn.height;
+	shown.getContext("2d")?.drawImage(drawn, 0, 0);
 };
 
 const COLORINGS: { value: TPatternColoring; label: string }[] = [

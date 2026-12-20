@@ -41,7 +41,6 @@
 		"immer": "^11.2.7",
 		"lucide-react": "^1.0.0",
 		"mediabunny": "^1.66.8",
-		"nanoid": "^6.0.2",
 		"opentype.js": "^2.0.2",
 		"react": "^19.2.0",
 		"react-dom": "^19.2.0",
