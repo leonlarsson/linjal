@@ -114,3 +114,11 @@ src/
 - [docs/drawing-documents.md](docs/drawing-documents.md) describes the document format, for writing documents by script.
 - An AI model can draw a document from the site alone: point it at [linjal.app/llms.txt](https://linjal.app/llms.txt), which leads to the guide, the format as JSON Schema, an address that checks a document, and one that turns it into a link.
 - [TODO.md](TODO.md) lists planned work.
+
+## License
+
+**What you make is yours.** Pictures, patterns, animations and documents you make with Linjal belong to you. Use them for anything, commercial work included, with no credit needed. Using the app at [linjal.app](https://linjal.app) is free for anyone, for any purpose.
+
+**The code** is under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): you may use, study, change and share it, and build on it, for any noncommercial purpose, as long as you pass on the license and its `Required Notice` line. Selling it, or a copy or version of it, or running it as a paid service, needs the author's permission: ask.
+
+**The name** Linjal and its mark are the author's. A version of your own needs a name of its own; saying it's based on Linjal is welcome.
