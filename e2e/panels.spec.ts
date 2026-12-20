@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import {
 	act,
@@ -11,6 +11,20 @@ import {
 	searchSettings,
 	test,
 } from "./editor";
+
+/** The pattern the patterns page keeps in this browser, as its link, and what it holds. */
+const keptPattern = async (page: Page) => {
+	const link = await page.evaluate(
+		() =>
+			Object.entries(window.localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
+	);
+	const held = link ? JSON.parse(Buffer.from(link, "base64url").toString()) : null;
+	return { link, pattern: held?.pattern as Record<string, unknown> | undefined };
+};
+
+/** Waits for the patterns page with nothing after its address. */
+const onCleanPatternsPage = (page: Page) =>
+	page.waitForURL((url) => url.pathname === "/patterns" && url.hash === "");
 
 test("nothing in the side panel runs past its edge, at any width", async ({ page }) => {
 	await openEditor(page, "/template/neon-street");
@@ -1121,16 +1135,19 @@ test("Surprise me on the first screen starts an artboard with a random pattern o
 
 test("the patterns page makes a pattern, keeps it in its link, saves it and opens it in the editor", async ({
 	page,
+	context,
 }) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	await page.goto("/patterns");
 	await expect(page.getByRole("heading", { name: "Patterns" })).toBeVisible();
 	await pickPatternKind(page, "Tilings", "Hexagons");
 	await page.getByRole("button", { name: "Deep sea" }).click();
 	await page.getByRole("combobox", { name: "Image" }).click();
 	await page.getByRole("option", { name: "Square · 1080 × 1080" }).click();
-	// The address is the pattern: opened again, it's the same one.
-	await expect.poll(() => page.url()).toContain("#");
-	const link = page.url();
+	// Copy link holds the pattern: opened again, after another one was shown, it's the same one.
+	await page.getByRole("button", { name: "Copy link" }).click();
+	const link = await page.evaluate(() => navigator.clipboard.readText());
+	await pickPatternKind(page, "Tilings", "Squares");
 	await page.goto("about:blank");
 	await page.goto(link);
 	await expect(page.getByRole("button", { name: "Hexagons" })).toHaveAttribute(
@@ -1520,12 +1537,12 @@ test("the start page puts the pattern generator forward, and a pattern there ope
 	const first = await tiles.first().getAttribute("aria-label");
 	await feature.getByRole("button", { name: "Show other patterns" }).click();
 	await expect(tiles).toHaveCount(6);
-	// A pattern opens on the patterns page, its settings in the address.
+	// A pattern opens on the patterns page, which keeps it and leaves its address clean.
 	const kind = ((await tiles.first().getAttribute("aria-label")) ?? first ?? "")
 		.replace("Open this ", "")
 		.replace(" pattern", "");
 	await tiles.first().click();
-	await page.waitForURL(/\/patterns#.+/);
+	await onCleanPatternsPage(page);
 	await expect(page.getByRole("heading", { name: "Patterns" })).toBeAttached();
 	expect(kind.length).toBeGreaterThan(0);
 });
@@ -1561,8 +1578,9 @@ test("the Editor | Patterns switch goes between the two, back to the pattern las
 	page,
 }) => {
 	await page.goto("/patterns");
-	await page.waitForURL(/\/patterns#.+/);
-	const shown = new URL(page.url()).hash;
+	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
+	const shown = (await keptPattern(page)).link;
+	expect(shown).not.toBe("");
 	const pages = page.getByRole("navigation", { name: "Pages" });
 	await expect(pages.getByText("Patterns")).toHaveAttribute("aria-current", "page");
 	await pages.getByRole("link", { name: "Editor" }).click();
@@ -1574,8 +1592,8 @@ test("the Editor | Patterns switch goes between the two, back to the pattern las
 		(window as { stayed?: boolean }).stayed = true;
 	});
 	await back.getByRole("link", { name: "Patterns" }).click();
-	await page.waitForURL(/\/patterns#.+/);
-	expect(new URL(page.url()).hash).toBe(shown);
+	await onCleanPatternsPage(page);
+	expect((await keptPattern(page)).link).toBe(shown);
 	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
 	// And the editor, back again, is there from its first frame: never an empty screen first.
 	await page.evaluate(() => {
@@ -1615,10 +1633,7 @@ test("a pattern's colors take the shares dragged out on one strip, which follow 
 		}),
 	).toString("base64url");
 	await page.goto(`/patterns#${link}`);
-	const sharesInAddress = () => {
-		const text = new URL(page.url()).hash.slice(1);
-		return JSON.parse(Buffer.from(text, "base64url").toString()).pattern.colorShares as number[];
-	};
+	const keptShares = async () => (await keptPattern(page)).pattern?.colorShares;
 	const even = page.getByRole("button", { name: "Even shares" });
 	await expect(even).toBeDisabled();
 	// The line between red and grey, ten steps right: red takes what grey gives up.
@@ -1626,7 +1641,7 @@ test("a pattern's colors take the shares dragged out on one strip, which follow 
 	await between.focus();
 	await page.keyboard.press("Shift+ArrowRight");
 	await expect(between).toHaveAttribute("aria-valuenow", "43");
-	await expect.poll(sharesInAddress).toEqual([1.3, 0.7, 1]);
+	await expect.poll(keptShares).toEqual([1.3, 0.7, 1]);
 	// Moving red down a row takes its share with it.
 	const red = page.locator("[data-color-row]").first();
 	const grip = await red.getByRole("button", { name: "Drag to reorder color 1" }).boundingBox();
@@ -1637,10 +1652,10 @@ test("a pattern's colors take the shares dragged out on one strip, which follow 
 		steps: 4,
 	});
 	await page.mouse.up();
-	await expect.poll(sharesInAddress).toEqual([0.7, 1.3, 1]);
+	await expect.poll(keptShares).toEqual([0.7, 1.3, 1]);
 	// Even shares puts them back alike; a kind tiled by its tiling doesn't go by them.
 	await even.click();
-	await expect.poll(sharesInAddress).toEqual([]);
+	await expect.poll(keptShares).toEqual([]);
 	await pickPatternKind(page, "Tilings", "Hexagons");
 	await expect(page.getByRole("slider", { name: "Between color 1 and color 2" })).toHaveAttribute(
 		"aria-disabled",
@@ -1648,21 +1663,42 @@ test("a pattern's colors take the shares dragged out on one strip, which follow 
 	);
 });
 
-test("the patterns page opens on a new random pattern each visit, and a reload keeps it", async ({
+test("the patterns page keeps its address clean: the pattern is kept here, Copy link makes the link, and a shared one is taken in", async ({
 	page,
+	context,
 }) => {
-	const visit = async () => {
-		await page.goto("/patterns");
-		await page.waitForURL(/\/patterns#.+/);
-		return new URL(page.url()).hash;
-	};
-	const first = await visit();
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	// Nothing kept yet: a pattern thrown at random, kept, with nothing after the address.
+	await page.goto("/patterns");
+	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
+	await onCleanPatternsPage(page);
+	const first = await keptPattern(page);
+	expect(first.link).not.toBe("");
+	// A reload, and a visit later, open on it again.
 	await page.reload();
-	await page.waitForURL(/\/patterns#.+/);
-	expect(new URL(page.url()).hash).toBe(first);
-	// A bare address again: another throw. (Leaving first, so the address is really loaded anew.)
+	await onCleanPatternsPage(page);
+	await expect.poll(async () => (await keptPattern(page)).pattern).toEqual(first.pattern);
+	// Copy link is the only place the long link is made.
+	await page.getByRole("button", { name: "Copy link" }).click();
+	const copied = await page.evaluate(() => navigator.clipboard.readText());
+	expect(copied).toMatch(/\/patterns#[\w-]+$/);
+	expect(JSON.parse(Buffer.from(copied.split("#")[1], "base64url").toString()).pattern).toEqual(
+		first.pattern,
+	);
+	// Someone's shared link: shown, kept in place of the one before, and taken off the address.
+	const shared = Buffer.from(
+		JSON.stringify({ pattern: { kind: "chevrons", seed: 77, colors: ["#d90a26", "#1d1e21"] } }),
+	).toString("base64url");
 	await page.goto("about:blank");
-	expect(await visit()).not.toBe(first);
+	await page.goto(`/patterns#${shared}`);
+	await onCleanPatternsPage(page);
+	await expect(page.getByRole("button", { name: "Chevrons", exact: true })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await expect
+		.poll(async () => (await keptPattern(page)).pattern)
+		.toMatchObject({ kind: "chevrons", seed: 77, colors: ["#d90a26", "#1d1e21"] });
 });
 
 test("the patterns page's picture zooms towards the pointer, drags, and fits again", async ({

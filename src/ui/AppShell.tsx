@@ -726,7 +726,7 @@ export const AppShell = () => {
 	// So is going to the patterns page, which then isn't loaded again.
 	useEffect(() => {
 		setLinkAddressLeaver(() => void navigate({ to: "/", replace: true }));
-		setPatternPageGoer((link) => void navigate({ to: "/patterns", hash: link || undefined }));
+		setPatternPageGoer(() => void navigate({ to: "/patterns" }));
 	}, [navigate]);
 
 	useEffect(() => {

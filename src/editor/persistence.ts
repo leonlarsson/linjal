@@ -229,7 +229,10 @@ export const deleteKeptDoc = (doc: TDoc, then: () => void) => {
 /** The pattern last shown on the patterns page (its link, after the `#`), kept in this browser. */
 const PATTERN_PAGE_KEY = `${PREFIX}:patternPage`;
 
-/** Keeps the pattern the patterns page shows, so going back to it from the editor finds it. */
+/**
+ * Keeps the pattern the patterns page shows, as its link: the page's address stays clean, so
+ * this is what a reload or a later visit opens on.
+ */
 export const rememberPatternPage = (link: string) => {
 	try {
 		window.localStorage.setItem(PATTERN_PAGE_KEY, link);
@@ -238,7 +241,7 @@ export const rememberPatternPage = (link: string) => {
 	}
 };
 
-/** The pattern last shown on the patterns page, as its link after the `#`, or "" for none. */
+/** The pattern last shown on the patterns page, as its link (what follows a `#`), or "" for none. */
 export const lastPatternLink = () => {
 	try {
 		const link = window.localStorage.getItem(PATTERN_PAGE_KEY) ?? "";
@@ -248,21 +251,15 @@ export const lastPatternLink = () => {
 	}
 };
 
-/** The patterns page's address, holding the pattern last shown there when there was one. */
-export const patternPageAddress = () => {
-	const link = lastPatternLink();
-	return link ? `/patterns#${link}` : "/patterns";
-};
-
 /**
  * How the patterns page is gone to: the router's own navigation, handed over by the editor, so
  * the page isn't loaded again; before that, the browser's.
  */
-const patternPage: { go: (link: string) => void } = {
-	go: (link) => window.location.assign(link ? `/patterns#${link}` : "/patterns"),
+const patternPage: { go: () => void } = {
+	go: () => window.location.assign("/patterns"),
 };
 
-export const setPatternPageGoer = (go: (link: string) => void) => {
+export const setPatternPageGoer = (go: () => void) => {
 	patternPage.go = go;
 };
 
@@ -273,7 +270,7 @@ export const setPatternPageGoer = (go: (link: string) => void) => {
  */
 export const openPatternPage = async () => {
 	await saveNow();
-	patternPage.go(lastPatternLink());
+	patternPage.go();
 };
 
 /** A document a link asked for, waiting for the editor to start, and whether it's to be looked at. */

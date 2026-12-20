@@ -19,7 +19,7 @@ import {
 	wholeSizeOf,
 } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
-import { openOnArrival, rememberPatternPage } from "#/editor/persistence";
+import { lastPatternLink, openOnArrival, rememberPatternPage } from "#/editor/persistence";
 import { notify } from "#/editor/toasts";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
@@ -109,8 +109,9 @@ const keptSideWidth = () => {
 };
 
 /**
- * What the page opens with: the pattern its link holds, or with a bare address a pattern thrown
- * at random, a new one each visit. The link then holds it, so a reload keeps it.
+ * What the page opens with: the pattern a link it was opened by holds (someone's shared
+ * pattern, which this browser then keeps), else the one this browser showed last, else a
+ * pattern thrown at random.
  */
 const startingPicture = (): IPatternPicture => {
 	const fallback = {
@@ -119,7 +120,11 @@ const startingPicture = (): IPatternPicture => {
 		width: SIZES[0].width,
 		height: SIZES[0].height,
 	};
-	return patternFromLink(window.location.hash, fallback) ?? fallback;
+	return (
+		patternFromLink(window.location.hash, fallback) ??
+		patternFromLink(lastPatternLink(), fallback) ??
+		fallback
+	);
 };
 
 /**
@@ -525,11 +530,25 @@ export const PatternPage = () => {
 			// A browser that keeps nothing still resizes for this visit.
 		}
 	};
-	// The link always holds the pattern in view, so the address bar is what to send.
+	// The pattern in view is kept in this browser, so a reload or a later visit opens on it,
+	// and the address stays clean: a link that brought one is taken off once it's applied.
+	// Copy link makes the link to send.
 	useEffect(() => {
-		const link = patternToLink(picture);
-		window.history.replaceState(null, "", `#${link}`);
-		rememberPatternPage(link);
+		rememberPatternPage(patternToLink(picture));
+		if (window.location.hash) {
+			window.history.replaceState(window.history.state, "", window.location.pathname);
+		}
+	}, [picture]);
+	// A link pasted into the address bar of this page, which doesn't load it again.
+	useEffect(() => {
+		const arrive = () => {
+			const shared = patternFromLink(window.location.hash, picture);
+			if (shared) {
+				setPicture(shared);
+			}
+		};
+		window.addEventListener("hashchange", arrive);
+		return () => window.removeEventListener("hashchange", arrive);
 	}, [picture]);
 	const preset = SIZES.find((size) => size.width === width && size.height === height);
 	const sizeName = isCustom || !preset ? "custom" : preset.value;
@@ -573,11 +592,13 @@ export const PatternPage = () => {
 	};
 	const copyLink = async () => {
 		try {
-			await navigator.clipboard.writeText(window.location.href);
+			await navigator.clipboard.writeText(
+				`${window.location.origin}/patterns#${patternToLink(picture)}`,
+			);
 			markDone("link");
 			notify("Link copied", "Anyone who opens it sees this pattern.");
 		} catch {
-			notify("Couldn't copy the link", "Copy it from the address bar instead.", "error");
+			notify("Couldn't copy the link", "This browser didn't allow it.", "error");
 		}
 	};
 	const openInEditor = () => {

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 
-import { openPatternPage, patternPageAddress } from "#/editor/persistence";
+import { openPatternPage } from "#/editor/persistence";
 
 import styles from "./PageSwitch.module.css";
 
@@ -43,7 +43,7 @@ export const PageSwitch = ({ current, hidesWhenNarrow = false }: IPageSwitchProp
 			</span>
 		) : (
 			<a
-				href={patternPageAddress()}
+				href="/patterns"
 				className={styles.page}
 				onClick={(event) => {
 					if (isPlainClick(event)) {
