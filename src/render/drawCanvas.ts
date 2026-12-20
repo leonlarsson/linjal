@@ -463,15 +463,85 @@ interface IKeptLayer {
 	pixels: number;
 }
 
-/** What the canvas a caller keeps groups' pieces for has kept, by group, and how much of it. */
+/**
+ * What the canvas a caller keeps groups' pieces for has kept, by what each group draws (its
+ * `lookOf()`), the least recently used first, and how many pixels that is. A frame that draws
+ * the same as the last keeps what it draws; otherwise a group is kept once it has looked the
+ * same two frames running (`seen` by the last), so what moves every frame isn't.
+ */
 export interface ILayerKeep {
-	byGroup: WeakMap<IDrawGroup, IKeptLayer>;
-	/** In the order made, to let the oldest go past `KEPT_PIXELS`. */
-	order: { group: WeakRef<IDrawGroup>; pixels: number }[];
+	byLook: Map<string, IKeptLayer>;
 	pixels: number;
+	seen: Set<string>;
+	seenNow: Set<string>;
+	isRepeat: boolean;
 }
 
-export const newLayerKeep = (): ILayerKeep => ({ byGroup: new WeakMap(), order: [], pixels: 0 });
+export const newLayerKeep = (): ILayerKeep => ({
+	byLook: new Map(),
+	pixels: 0,
+	seen: new Set(),
+	seenNow: new Set(),
+	isRepeat: false,
+});
+
+/** Starts a frame of the canvas `keep` is for: `isRepeat` when it draws what the last one did. */
+export const nextLayerFrame = (keep: ILayerKeep, isRepeat: boolean) => {
+	keep.seen = keep.seenNow;
+	keep.seenNow = new Set();
+	keep.isRepeat = isRepeat;
+};
+
+/** Hashes a value's numbers and words into `state` (two 32-bit FNV-1a hashes run apart). */
+const numberBits = new Float64Array(1);
+const numberWords = new Uint32Array(numberBits.buffer);
+
+const hashInto = (state: Uint32Array, value: unknown) => {
+	const mix = (word: number) => {
+		state[0] = Math.imul(state[0] ^ word, 16777619);
+		state[1] = Math.imul(state[1] ^ word, 2246822519) ^ (state[1] >>> 15);
+	};
+	if (typeof value === "number") {
+		numberBits[0] = value;
+		mix(numberWords[0]);
+		mix(numberWords[1]);
+	} else if (typeof value === "string") {
+		mix(value.length + 0x9e37);
+		for (let at = 0; at < value.length; at++) {
+			mix(value.charCodeAt(at));
+		}
+	} else if (Array.isArray(value)) {
+		mix(value.length + 0x51ed);
+		for (const one of value) {
+			hashInto(state, one);
+		}
+	} else if (value && typeof value === "object") {
+		for (const [key, one] of Object.entries(value)) {
+			if (one !== undefined) {
+				hashInto(state, key);
+				hashInto(state, one);
+			}
+		}
+	} else {
+		mix(value === true ? 1 : value === false ? 2 : 3);
+	}
+};
+
+/** By group, what it draws onto its pieces: the same for two groups that make the same pieces. */
+const looks = new WeakMap<IDrawGroup, string>();
+
+const lookOf = (group: IDrawGroup) => {
+	const known = looks.get(group);
+	if (known) {
+		return known;
+	}
+	const state = new Uint32Array([2166136261, 3335557567]);
+	hashInto(state, group.items);
+	hashInto(state, group.glow ? [group.glow.color, group.glow.radius] : null);
+	const look = `${state[0].toString(36)}.${state[1].toString(36)}.${group.items.length}`;
+	looks.set(group, look);
+	return look;
+};
 
 /** At most this many pixels kept in all, and none for a group past a share of it. */
 const KEPT_PIXELS = 48_000_000;
@@ -510,14 +580,23 @@ const drawKept = (ctx: TContext, keep: ILayerKeep, group: IDrawGroup, view: TMat
 	if (!supportsFilter(ctx)) {
 		return false;
 	}
-	let kept = keep.byGroup.get(group);
+	const look = lookOf(group);
+	let kept = keep.byLook.get(look);
 	if (kept && !isSameZoom(kept.view, view)) {
 		keep.pixels -= kept.pixels;
 		letGo(kept);
-		keep.byGroup.delete(group);
+		keep.byLook.delete(look);
 		kept = undefined;
 	}
-	if (!kept) {
+	if (kept) {
+		// The most recently used last.
+		keep.byLook.delete(look);
+		keep.byLook.set(look, kept);
+	} else {
+		keep.seenNow.add(look);
+		if (!keep.isRepeat && !keep.seen.has(look)) {
+			return false;
+		}
 		const whole = reachOf(group, view, ctx.canvas.width, ctx.canvas.height, true);
 		if (!whole || whole.width * whole.height > KEPT_PIXELS_EACH) {
 			return false;
@@ -547,21 +626,16 @@ const drawKept = (ctx: TContext, keep: ILayerKeep, group: IDrawGroup, view: TMat
 			layer.canvas.width * layer.canvas.height +
 			(blurredLayer ? blurredLayer.canvas.width * blurredLayer.canvas.height : 0);
 		kept = { view, rect: whole, layer, blurred: blurredLayer, shrink: made.shrink, pixels };
-		keep.byGroup.set(group, kept);
-		keep.order.push({ group: new WeakRef(group), pixels });
+		keep.byLook.set(look, kept);
 		keep.pixels += pixels;
-		// The oldest let go once there's too much kept (those whose group is gone count no more).
-		while (keep.pixels > KEPT_PIXELS && keep.order.length > 1) {
-			const oldest = keep.order.shift();
-			const oldGroup = oldest?.group.deref();
-			const old = oldGroup ? keep.byGroup.get(oldGroup) : undefined;
-			if (oldGroup && old) {
-				letGo(old);
-				keep.byGroup.delete(oldGroup);
-				keep.pixels -= old.pixels;
-			} else if (oldest) {
-				keep.pixels -= oldest.pixels;
+		// The least recently used let go once there's too much kept.
+		for (const [oldLook, old] of keep.byLook) {
+			if (keep.pixels <= KEPT_PIXELS || oldLook === look) {
+				break;
 			}
+			letGo(old);
+			keep.byLook.delete(oldLook);
+			keep.pixels -= old.pixels;
 		}
 	}
 	const at = {
@@ -731,8 +805,9 @@ interface IDrawOptions {
 	clipsToArtboard: boolean;
 	/**
 	 * Where a canvas drawn again and again (the editor's) keeps groups' pieces between frames:
-	 * a group that glows, fades or blends is then put back from them while it and the zoom
-	 * stay the same, as when the view is moved. Exports draw once and keep nothing.
+	 * a group that glows, fades or blends is then put back from them while what it draws and
+	 * the zoom stay the same, as when the view moves or something else is edited or plays.
+	 * Exports draw once and keep nothing.
 	 */
 	keptLayers?: ILayerKeep;
 }

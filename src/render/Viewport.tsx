@@ -15,7 +15,14 @@ import type { IPointer } from "#/editor/tools/types";
 import { fitArtboard, spaceGesture, zoomAt } from "#/editor/view";
 import type { TMatrix, TVec } from "#/lib/math";
 
-import { drawDisplayList, type IRect, isSameZoom, newLayerKeep, reachOfList } from "./drawCanvas";
+import {
+	drawDisplayList,
+	type IRect,
+	isSameZoom,
+	newLayerKeep,
+	nextLayerFrame,
+	reachOfList,
+} from "./drawCanvas";
 import { drawOverlay } from "./overlay";
 import { Rulers } from "./Rulers";
 import { canvasTokens } from "./tokens";
@@ -277,6 +284,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 				// Only once a frame draws what the last one did at the same zoom (the view moving,
 				// not the artwork): while it plays, is dragged or zooms, each frame's picture is
 				// new, and one kept would only be thrown away.
+				nextLayerFrame(keptLayers, isAsBefore);
 				const hasRested = lastDrawnView !== null && isSameZoom(lastDrawnView, view);
 				if (!keptArt && isAsBefore && list === lastDrawnList && hasRested) {
 					const reach = reachOfList(list, view, clips);
@@ -310,7 +318,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 				} else {
 					drawDisplayList(ctx, list, view, {
 						clipsToArtboard: clips,
-						keptLayers: isAsBefore ? keptLayers : undefined,
+						keptLayers,
 					});
 				}
 				lastDrawnList = list;
