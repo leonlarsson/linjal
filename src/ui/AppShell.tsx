@@ -49,6 +49,7 @@ import { APP_NAME } from "#/lib/app";
 import { Viewport } from "#/render/Viewport";
 
 import { AppMenuBar } from "./AppMenuBar";
+import { Brand } from "./Brand";
 import { Commands } from "./Commands";
 import { EaseDialog } from "./EaseDialog";
 import { ExportDialog } from "./ExportDialog";
@@ -95,19 +96,6 @@ import { ToolRail } from "./ToolRail";
 import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
 
 import styles from "./AppShell.module.css";
-
-/** The app's mark: three points joined by lines, one of them a dot. */
-const Mark = () => (
-	<svg className={styles.mark} viewBox="0 0 20 20" aria-hidden="true">
-		<path d="M3.5 15.5 L9 4.5 L16.5 12 Z" />
-
-		<circle cx="3.5" cy="15.5" r="2" />
-
-		<circle cx="9" cy="4.5" r="2" />
-
-		<circle cx="16.5" cy="12" r="2" />
-	</svg>
-);
 
 /** The commands for what's under the pointer, on a right click on the canvas. */
 const CanvasMenu = ({
@@ -394,11 +382,7 @@ const TopBar = () => {
 	return (
 		<header className={styles.top}>
 			<div className={styles.lead}>
-				<div className={styles.brand}>
-					<Mark />
-
-					<span className={styles.wordmark}>{APP_NAME}</span>
-				</div>
+				<Brand />
 
 				<div className={styles.menus}>
 					<AppMenuBar />
@@ -529,11 +513,7 @@ const HomeShell = () => {
 			<div className={styles.homeShell}>
 				<header className={styles.top}>
 					<div className={styles.lead}>
-						<div className={styles.brand}>
-							<Mark />
-
-							<span className={styles.wordmark}>{APP_NAME}</span>
-						</div>
+						<Brand keepsName />
 					</div>
 
 					<div className={styles.trail}>
@@ -595,11 +575,7 @@ const ViewShell = () => {
 			<div className={styles.viewShell}>
 				<header className={styles.top}>
 					<div className={styles.lead}>
-						<div className={styles.brand}>
-							<Mark />
-
-							<span className={styles.wordmark}>{APP_NAME}</span>
-						</div>
+						<Brand keepsName />
 					</div>
 
 					{!isSmall && <span className={styles.docName}>{name}</span>}

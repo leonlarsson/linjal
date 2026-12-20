@@ -1515,6 +1515,33 @@ test("the start page puts the pattern generator forward, and a pattern there ope
 	expect(kind.length).toBeGreaterThan(0);
 });
 
+test("the patterns page's top bar runs across it like the editor's, first on a phone, its name the way back", async ({
+	page,
+}) => {
+	const bar = page
+		.getByRole("banner")
+		.filter({ has: page.getByRole("heading", { name: "Patterns" }) });
+	for (const size of [
+		{ width: 1440, height: 900 },
+		{ width: 390, height: 844 },
+	]) {
+		await page.setViewportSize(size);
+		await page.goto("/patterns");
+		await expect(bar).toBeVisible();
+		const box = await bar.boundingBox();
+		// Across the whole window, at its top, holding the page's actions.
+		expect(box?.y).toBe(0);
+		expect(box?.width).toBe(size.width);
+		await expect(bar.getByRole("button", { name: "Open in editor" })).toBeVisible();
+		if (size.width > 900) {
+			// One row, as tall as the editor's top bar.
+			expect(box?.height).toBe(36);
+		}
+	}
+	await bar.getByRole("link", { name: "Linjal" }).click();
+	await page.waitForURL((url) => url.pathname === "/");
+});
+
 test("the patterns page opens on a new random pattern each visit, and a reload keeps it", async ({
 	page,
 }) => {

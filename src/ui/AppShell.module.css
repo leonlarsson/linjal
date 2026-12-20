@@ -105,10 +105,6 @@
 		display: flex;
 		flex: none;
 	}
-
-	.viewShell .wordmark {
-		display: inline;
-	}
 }
 
 /* ------------------------------------------------------------ the top bar */
@@ -122,36 +118,6 @@
 	padding: 0 10px;
 	border-bottom: 1px solid var(--divider);
 	background: var(--panel-header);
-}
-
-.brand {
-	display: flex;
-	flex: none;
-	align-items: center;
-	gap: 7px;
-	margin-right: 8px;
-}
-
-.mark {
-	width: 18px;
-	height: 18px;
-}
-
-.mark path {
-	fill: none;
-	stroke: var(--text);
-	stroke-width: 1.4;
-	stroke-linejoin: round;
-}
-
-.mark circle {
-	fill: var(--text);
-}
-
-.wordmark {
-	color: var(--text);
-	font-size: 13px;
-	font-weight: 600;
 }
 
 /* What's before the title and what's after it take the same width while there's room, which
@@ -381,13 +347,8 @@
 }
 
 @media (max-width: 900px) {
-	.wordmark,
 	.rule {
 		display: none;
-	}
-
-	.brand {
-		margin-right: 0;
 	}
 
 	/* The tool rail is as wide as its columns of tools, and exactly as tall as the canvas. */

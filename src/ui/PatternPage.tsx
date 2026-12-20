@@ -1,5 +1,5 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
@@ -26,11 +26,11 @@ import { downloadBlob, fileNameOf } from "#/lib/download";
 import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
 import { exportDoc } from "#/render/exports";
 
+import { Brand } from "./Brand";
 import {
 	Button,
 	ColorField,
 	Hint,
-	Icon,
 	ResizeHandle,
 	Segmented,
 	SegmentedField,
@@ -589,6 +589,55 @@ export const PatternPage = () => {
 	return (
 		<TooltipProvider>
 			<div className={styles.page} style={{ "--side-width": `${sideWidth}px` } as CSSProperties}>
+				<header className={styles.top}>
+					<Brand keepsName linksToEditor />
+
+					<h1 className={styles.title}>Patterns</h1>
+
+					<div className={styles.actions}>
+						<Button icon="link" isDone={isDone("link")} onClick={() => void copyLink()}>
+							Copy link
+						</Button>
+
+						{/* The PNG's scale, next to the button it's for, so it needs no label of its own. */}
+						<Tooltip
+							label={`PNG size: ${whole.width * Number(usedScale)} × ${whole.height * Number(usedScale)} px`}
+						>
+							<div className={styles.scale}>
+								<Segmented
+									label="PNG size"
+									value={usedScale}
+									options={pngScales}
+									onChange={setPngScale}
+								/>
+							</div>
+						</Tooltip>
+
+						<Button
+							icon="download"
+							disabled={!canSavePng}
+							isBusy={making === "png"}
+							isDone={isDone("png")}
+							onClick={() => void save("png")}
+						>
+							PNG
+						</Button>
+
+						<Button
+							icon="download"
+							isBusy={making === "svg"}
+							isDone={isDone("svg")}
+							onClick={() => void save("svg")}
+						>
+							SVG
+						</Button>
+
+						<Button variant="primary" icon="edit" onClick={openInEditor}>
+							Open in editor
+						</Button>
+					</div>
+				</header>
+
 				<aside className={styles.side}>
 					<ResizeHandle
 						label="Resize settings"
@@ -599,15 +648,6 @@ export const PatternPage = () => {
 						onChange={resizeSide}
 						onReset={() => resizeSide(SIDE_WIDTHS.start)}
 					/>
-
-					<header className={styles.header}>
-						<h1 className={styles.title}>Patterns</h1>
-
-						<Link to="/" className={styles.home}>
-							{APP_NAME} editor
-							<Icon name="chevronRight" size={12} />
-						</Link>
-					</header>
 
 					<div className={styles.settings}>
 						<SelectField
@@ -785,51 +825,6 @@ export const PatternPage = () => {
 				</aside>
 
 				<main className={styles.main}>
-					<div className={styles.bar}>
-						<Button icon="link" isDone={isDone("link")} onClick={() => void copyLink()}>
-							Copy link
-						</Button>
-
-						<span className={styles.spacer} />
-
-						{/* The PNG's scale, next to the button it's for, so it needs no label of its own. */}
-						<Tooltip
-							label={`PNG size: ${whole.width * Number(usedScale)} × ${whole.height * Number(usedScale)} px`}
-						>
-							<div className={styles.scale}>
-								<Segmented
-									label="PNG size"
-									value={usedScale}
-									options={pngScales}
-									onChange={setPngScale}
-								/>
-							</div>
-						</Tooltip>
-
-						<Button
-							icon="download"
-							disabled={!canSavePng}
-							isBusy={making === "png"}
-							isDone={isDone("png")}
-							onClick={() => void save("png")}
-						>
-							PNG
-						</Button>
-
-						<Button
-							icon="download"
-							isBusy={making === "svg"}
-							isDone={isDone("svg")}
-							onClick={() => void save("svg")}
-						>
-							SVG
-						</Button>
-
-						<Button variant="primary" icon="edit" onClick={openInEditor}>
-							Open in editor
-						</Button>
-					</div>
-
 					<Preview picture={picture} pickedTile={tile} onPickTile={setPickedTile} />
 				</main>
 			</div>
