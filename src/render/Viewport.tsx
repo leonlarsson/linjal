@@ -1,8 +1,9 @@
 import { useKeyHold } from "@tanstack/react-hotkeys";
 import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef } from "react";
 
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { membersOf } from "#/doc/groups";
+import type { TDoc } from "#/doc/schema";
 import { guideAt, guideDrag, hoveredGuide, hoverGuide, startGuideDrag } from "#/editor/guides";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { pointerOnCanvas } from "#/editor/pointer";
@@ -12,9 +13,9 @@ import { onRedrawRequest, toolOverlay } from "#/editor/toolOverlay";
 import { toolOf } from "#/editor/tools";
 import type { IPointer } from "#/editor/tools/types";
 import { fitArtboard, spaceGesture, zoomAt } from "#/editor/view";
-import type { TVec } from "#/lib/math";
+import type { TMatrix, TVec } from "#/lib/math";
 
-import { drawDisplayList } from "./drawCanvas";
+import { drawDisplayList, type IRect, isSameZoom, newLayerKeep, reachOfList } from "./drawCanvas";
 import { drawOverlay } from "./overlay";
 import { Rulers } from "./Rulers";
 import { canvasTokens } from "./tokens";
@@ -39,6 +40,67 @@ let pixelCanvas: HTMLCanvasElement | null = null;
 
 /** How much of itself a shape outside the group being worked in shows. */
 const FAINT = 0.25;
+/** The most pixels the artwork is kept as one picture in (64 MB): past that, it's drawn each frame. */
+const KEPT_ART_PIXELS = 16_000_000;
+
+const overlapOf = (one: IRect, other: IRect): IRect | null => {
+	const x = Math.max(one.x, other.x);
+	const y = Math.max(one.y, other.y);
+	const right = Math.min(one.x + one.width, other.x + other.width);
+	const bottom = Math.min(one.y + one.height, other.y + other.height);
+	return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : null;
+};
+
+/**
+ * What of the artwork's reach to keep as a picture: what's in a canvas `width` × `height` and
+ * as much again each way, less where that would be too many pixels, or nothing at all.
+ */
+const keptRectOf = (reach: IRect, width: number, height: number): IRect | null => {
+	for (const share of [1, 0.5, 0.25]) {
+		const round = {
+			x: -width * share,
+			y: -height * share,
+			width: width * (1 + 2 * share),
+			height: height * (1 + 2 * share),
+		};
+		const rect = overlapOf(reach, round);
+		if (!rect) {
+			return null;
+		}
+		const whole = {
+			x: Math.floor(rect.x),
+			y: Math.floor(rect.y),
+			width: Math.ceil(rect.x + rect.width) - Math.floor(rect.x),
+			height: Math.ceil(rect.y + rect.height) - Math.floor(rect.y),
+		};
+		if (whole.width * whole.height <= KEPT_ART_PIXELS) {
+			return whole;
+		}
+	}
+	return null;
+};
+
+/** Whether a kept picture holds all of the artwork that a canvas shows with `view`. */
+const covers = (
+	kept: { view: TMatrix; reach: IRect; rect: IRect },
+	view: TMatrix,
+	width: number,
+	height: number,
+) => {
+	const shiftX = Math.floor(view[4]) - Math.floor(kept.view[4]);
+	const shiftY = Math.floor(view[5]) - Math.floor(kept.view[5]);
+	const shown = overlapOf(kept.reach, { x: -shiftX, y: -shiftY, width, height });
+	if (!shown) {
+		return true;
+	}
+	const { rect } = kept;
+	return (
+		shown.x >= rect.x &&
+		shown.y >= rect.y &&
+		shown.x + shown.width <= rect.x + rect.width &&
+		shown.y + shown.height <= rect.y + rect.height
+	);
+};
 
 const drawCheckerboard = (
 	ctx: CanvasRenderingContext2D,
@@ -117,6 +179,33 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		}
 		let scheduled = 0;
 		let hasFitted = false;
+		// What the last frame drew, kept while what it's made from is the same, so a frame that
+		// only moves the view, points at something or selects it builds nothing again; and the
+		// pieces of groups that glow, fade or blend, kept while they and the zoom stay the same.
+		let lastBuilt: { doc: TDoc; time: number; list: IDisplayList } | null = null;
+		let lastFaint: { built: IDisplayList; inside: string; list: IDisplayList } | null = null;
+		let lastDrawnList: IDisplayList | null = null;
+		let lastDrawnView: TMatrix | null = null;
+		const keptLayers = newLayerKeep();
+		// The artwork as one picture, kept while it and the zoom stay the same: a frame that only
+		// moves the view, or changes what's selected or pointed at, puts it back in one go and
+		// draws the overlay over it. It holds what's in the window and some way round it (`rect`,
+		// of all the artwork reaches, `reach`), and is made again when a pan goes past that.
+		let keptArt: {
+			list: IDisplayList;
+			view: TMatrix;
+			reach: IRect;
+			rect: IRect;
+			canvas: HTMLCanvasElement;
+			clips: boolean;
+		} | null = null;
+		const letGoOfArt = () => {
+			if (keptArt) {
+				keptArt.canvas.width = 0;
+				keptArt.canvas.height = 0;
+				keptArt = null;
+			}
+		};
 
 		const draw = () => {
 			scheduled = 0;
@@ -133,21 +222,29 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			if (state.doc.background.isTransparent) {
 				drawCheckerboard(ctx, state.view, state.doc.width, state.doc.height);
 			}
-			const built = buildDisplayList(withPreview(shownDocOf(state), state.preview), state.time);
+			const shown = withPreview(shownDocOf(state), state.preview);
+			const isAsBefore = lastBuilt?.doc === shown && lastBuilt.time === state.time;
+			const built = isAsBefore && lastBuilt ? lastBuilt.list : buildDisplayList(shown, state.time);
+			lastBuilt = { doc: shown, time: state.time, list: built };
 			// While working inside a group, everything outside it is drawn faint.
 			const inside = state.isPlaying ? null : enteredGroupOf(state);
-			const within =
-				inside === null ? null : new Set(membersOf(state.doc, inside).map((shape) => shape.id));
-			const list = within
-				? {
+			let list = built;
+			if (inside !== null) {
+				if (lastFaint && lastFaint.built === built && lastFaint.inside === inside) {
+					list = lastFaint.list;
+				} else {
+					const within = new Set(membersOf(state.doc, inside).map((shape) => shape.id));
+					list = {
 						...built,
 						groups: built.groups.map((group) =>
 							within.has(group.drawnWithId ?? group.shapeId)
 								? group
 								: { ...group, opacity: group.opacity * FAINT, blend: "normal" as const },
 						),
-					}
-				: built;
+					};
+					lastFaint = { built, inside, list };
+				}
+			}
 			const { zoom, x, y } = state.view;
 			if (state.preferences.showsPixels) {
 				// The artboard at its own size, then enlarged with hard edges: what a sprite will look like.
@@ -166,9 +263,58 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					ctx.imageSmoothingEnabled = true;
 				}
 			} else {
-				drawDisplayList(ctx, list, [zoom * ratio, 0, 0, zoom * ratio, x * ratio, y * ratio], {
-					clipsToArtboard: state.preferences.cropsToArtboard || viewing.current,
-				});
+				const view: TMatrix = [zoom * ratio, 0, 0, zoom * ratio, x * ratio, y * ratio];
+				const clips = state.preferences.cropsToArtboard || viewing.current;
+				if (
+					keptArt &&
+					(keptArt.list !== list ||
+						keptArt.clips !== clips ||
+						!isSameZoom(keptArt.view, view) ||
+						!covers(keptArt, view, element.width, element.height))
+				) {
+					letGoOfArt();
+				}
+				// Only once a frame draws what the last one did at the same zoom (the view moving,
+				// not the artwork): while it plays, is dragged or zooms, each frame's picture is
+				// new, and one kept would only be thrown away.
+				const hasRested = lastDrawnView !== null && isSameZoom(lastDrawnView, view);
+				if (!keptArt && isAsBefore && list === lastDrawnList && hasRested) {
+					const reach = reachOfList(list, view, clips);
+					const rect = reach && keptRectOf(reach, element.width, element.height);
+					if (reach && rect) {
+						const canvas = document.createElement("canvas");
+						canvas.width = rect.width;
+						canvas.height = rect.height;
+						const art = canvas.getContext("2d");
+						if (art) {
+							drawDisplayList(
+								art,
+								list,
+								[view[0], 0, 0, view[3], view[4] - rect.x, view[5] - rect.y],
+								{
+									clipsToArtboard: clips,
+									keptLayers,
+								},
+							);
+							keptArt = { list, view, reach, rect, canvas, clips };
+						}
+					}
+				}
+				if (keptArt) {
+					ctx.setTransform(1, 0, 0, 1, 0, 0);
+					ctx.drawImage(
+						keptArt.canvas,
+						keptArt.rect.x + Math.floor(view[4]) - Math.floor(keptArt.view[4]),
+						keptArt.rect.y + Math.floor(view[5]) - Math.floor(keptArt.view[5]),
+					);
+				} else {
+					drawDisplayList(ctx, list, view, {
+						clipsToArtboard: clips,
+						keptLayers: isAsBefore ? keptLayers : undefined,
+					});
+				}
+				lastDrawnList = list;
+				lastDrawnView = view;
 			}
 			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 			const overlay = toolOverlay();
@@ -250,6 +396,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			unsubscribe();
 			stopListening();
 			cancelAnimationFrame(scheduled);
+			letGoOfArt();
 		};
 	}, []);
 
