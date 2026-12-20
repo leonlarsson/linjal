@@ -49,6 +49,13 @@
 	color: var(--text-faint);
 }
 
+/* After a button's label, a hair apart, on its line. */
+.chevron[data-in-button] {
+	display: inline-grid;
+	margin-left: 4px;
+	vertical-align: -2px;
+}
+
 .positioner {
 	outline: 0;
 	z-index: var(--z-popup);

@@ -86,10 +86,6 @@
 	flex: 1;
 }
 
-.scale {
-	width: 132px;
-}
-
 /* The room the picture is fitted into. */
 /* The picture's room and the line under it. */
 .preview {
@@ -191,10 +187,6 @@
 	.side {
 		border-top: 1px solid var(--divider);
 		border-right: 0;
-	}
-
-	.scale {
-		display: none;
 	}
 
 	/* The actions on a row of their own under the name, Copy link at its left. */

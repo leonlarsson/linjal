@@ -444,6 +444,16 @@ const MenusBlock = () => {
 				</Menu>
 
 				<Menu>
+					<MenuTrigger button={{ icon: "download" }}>Export</MenuTrigger>
+
+					<MenuPopup>
+						<MenuItem label="PNG" description="1920 × 1080 px" onClick={() => said("PNG")} />
+
+						<MenuItem label="SVG" onClick={() => said("SVG")} />
+					</MenuPopup>
+				</Menu>
+
+				<Menu>
 					<MenuTrigger iconOnly label="More" tooltip="More">
 						<Icon name="more" />
 					</MenuTrigger>

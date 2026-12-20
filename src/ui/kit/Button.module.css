@@ -100,7 +100,7 @@
 	border-color: var(--success);
 }
 
-.button[data-done] svg {
+.button[data-done] > svg {
 	color: var(--success);
 }
 
@@ -109,12 +109,12 @@
 	cursor: progress;
 }
 
-.button[data-busy] svg {
+.button[data-busy] > svg {
 	animation: spin 900ms linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.button[data-busy] svg {
+	.button[data-busy] > svg {
 		animation-duration: 3s;
 	}
 }

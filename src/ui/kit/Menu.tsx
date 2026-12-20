@@ -1,6 +1,7 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { type ReactNode, useState } from "react";
 
+import { Button } from "./Button";
 import { Icon, type TIconName } from "./Icon";
 import { keysText } from "./Kbd";
 import { Tooltip } from "./Tooltip";
@@ -45,6 +46,11 @@ interface IMenuTriggerProps {
 	tooltip?: string;
 	/** Shown greyed, and doesn't open: there's nothing for its menu to act on. */
 	disabled?: boolean;
+	/**
+	 * Looks like the kit's secondary `Button`, its icon first: for a bar's action whose choices are
+	 * in a menu (Export). Its icon ticks and turns as a Button's does (`isDone`, `isBusy`).
+	 */
+	button?: { icon: TIconName; isDone?: boolean; isBusy?: boolean };
 }
 
 export const MenuTrigger = ({
@@ -55,7 +61,27 @@ export const MenuTrigger = ({
 	size = "md",
 	tooltip,
 	disabled,
+	button,
 }: IMenuTriggerProps) => {
+	if (button) {
+		return (
+			<BaseMenu.Trigger
+				aria-label={label}
+				disabled={disabled}
+				render={
+					<Button icon={button.icon} isDone={button.isDone} isBusy={button.isBusy}>
+						{children}
+
+						{chevron && (
+							<span className={styles.chevron} data-in-button>
+								<Icon name="chevronDown" size={12} />
+							</span>
+						)}
+					</Button>
+				}
+			/>
+		);
+	}
 	const trigger = (
 		<BaseMenu.Trigger
 			className={styles.trigger}

@@ -31,8 +31,12 @@ import {
 	Button,
 	ColorField,
 	Hint,
+	Menu,
+	MenuItem,
+	MenuPopup,
+	MenuSeparator,
+	MenuTrigger,
 	ResizeHandle,
-	Segmented,
 	SegmentedField,
 	SelectField,
 	SliderField,
@@ -70,11 +74,8 @@ const SIZE_OPTIONS = [
 	{ value: "custom", label: "Custom" },
 ];
 
-const PNG_SCALES = [
-	{ value: "1", label: "1×" },
-	{ value: "2", label: "2×" },
-	{ value: "4", label: "4×" },
-];
+/** The PNG sizes offered in the Export menu, as many times the picture's own. */
+const PNG_SCALES = [1, 2, 4];
 
 /** The picture is never drawn on screen with more pixels than this: a preview, not the export. */
 const MOST_PREVIEW_PIXELS = 12_000_000;
@@ -507,7 +508,6 @@ const Preview = ({ picture, pickedTile, onPickTile }: IPreviewProps) => {
 export const PatternPage = () => {
 	const navigate = useNavigate();
 	const [picture, setPicture] = useState(startingPicture);
-	const [pngScale, setPngScale] = useState("1");
 	const [pickedTile, setPickedTile] = useState<number | null>(null);
 	const [keepsProportion, setKeepsProportion] = useState(false);
 	const [isCustom, setIsCustom] = useState(false);
@@ -544,34 +544,28 @@ export const PatternPage = () => {
 	const tileSize = firstTile
 		? `${Math.round(firstTile.box.maxX - firstTile.box.minX)} × ${Math.round(firstTile.box.maxY - firstTile.box.minY)}`
 		: "";
-	// A canvas only goes so large: the PNG sizes past that are greyed, and one that fits is used.
+	// A canvas only goes so large: the PNG sizes past that are greyed in the Export menu.
 	const fits = (scale: number) =>
 		Math.max(whole.width, whole.height) * scale <= MOST_PNG_SIDE &&
 		whole.width * whole.height * scale ** 2 <= MOST_PNG_PIXELS;
-	const pngScales = PNG_SCALES.map((one) => ({
-		...one,
-		disabled: !fits(Number(one.value)),
-		disabledReason: `${whole.width * Number(one.value)} × ${whole.height * Number(one.value)} px is larger than a browser can make a PNG. Save as SVG, or make the image smaller.`,
-	}));
-	const usedScale = fits(Number(pngScale)) ? pngScale : "1";
 	const canSavePng = fits(1);
 	const colorsShown = tileSettings?.colors ?? settings.colors;
 	const palette = useMemo(() => [...new Set(colorsShown)], [colorsShown]);
-	// The bar's buttons leave nothing else to see, so each shows a tick once it's done, and the
-	// file ones turn while the picture is made.
+	// The bar's buttons leave nothing else to see, so each shows a tick once it's done, and
+	// Export turns while the picture is made.
 	const { isDone, markDone } = useDone();
-	const [making, setMaking] = useState<"png" | "svg" | null>(null);
-	const save = async (format: "png" | "svg") => {
-		setMaking(format);
+	const [isMaking, setIsMaking] = useState(false);
+	const save = async (format: "png" | "svg", scale = 1) => {
+		setIsMaking(true);
 		try {
 			const doc = docOfPicture(picture);
-			const blob = await exportDoc(doc, { format, scale: Number(usedScale), time: 0 });
+			const blob = await exportDoc(doc, { format, scale, time: 0 });
 			downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
-			markDone(format);
+			markDone("export");
 		} catch {
 			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
 		}
-		setMaking(null);
+		setIsMaking(false);
 	};
 	const copyLink = async () => {
 		try {
@@ -599,38 +593,37 @@ export const PatternPage = () => {
 							Copy link
 						</Button>
 
-						{/* The PNG's scale, next to the button it's for, so it needs no label of its own. */}
-						<Tooltip
-							label={`PNG size: ${whole.width * Number(usedScale)} × ${whole.height * Number(usedScale)} px`}
-						>
-							<div className={styles.scale}>
-								<Segmented
-									label="PNG size"
-									value={usedScale}
-									options={pngScales}
-									onChange={setPngScale}
+						<Menu>
+							<MenuTrigger
+								button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking }}
+							>
+								Export
+							</MenuTrigger>
+
+							<MenuPopup align="end">
+								{PNG_SCALES.map((scale) => (
+									<MenuItem
+										key={scale}
+										label={scale === 1 ? "PNG" : `PNG at ${scale}×`}
+										description={
+											fits(scale)
+												? `${whole.width * scale} × ${whole.height * scale} px`
+												: "Larger than a browser can make"
+										}
+										disabled={!fits(scale)}
+										onClick={() => void save("png", scale)}
+									/>
+								))}
+
+								<MenuSeparator />
+
+								<MenuItem
+									label="SVG"
+									description="Lines and shapes, sharp at any size"
+									onClick={() => void save("svg")}
 								/>
-							</div>
-						</Tooltip>
-
-						<Button
-							icon="download"
-							disabled={!canSavePng}
-							isBusy={making === "png"}
-							isDone={isDone("png")}
-							onClick={() => void save("png")}
-						>
-							PNG
-						</Button>
-
-						<Button
-							icon="download"
-							isBusy={making === "svg"}
-							isDone={isDone("svg")}
-							onClick={() => void save("svg")}
-						>
-							SVG
-						</Button>
+							</MenuPopup>
+						</Menu>
 
 						<Button variant="primary" icon="edit" onClick={openInEditor}>
 							Open in editor

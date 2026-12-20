@@ -1135,7 +1135,8 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	);
 	// It saves as a picture of the size chosen.
 	const download = page.waitForEvent("download");
-	await page.getByRole("button", { name: "SVG" }).click();
+	await page.getByRole("button", { name: "Export" }).click();
+	await page.getByRole("menuitem", { name: /^SVG/ }).click();
 	expect((await download).suggestedFilename()).toBe("Hexagons.svg");
 	// And goes into the editor as a document with the pattern as a group that can still be changed.
 	await page.getByRole("button", { name: "Open in editor" }).click();
@@ -1145,30 +1146,31 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBe("hexagons");
 });
 
-test("the patterns page's Copy link and file buttons show they worked without changing size", async ({
+test("the patterns page's Copy link and Export show they worked without changing size", async ({
 	page,
 	context,
 }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	await page.goto("/patterns");
 	const link = page.getByRole("button", { name: "Copy link" });
-	const svg = page.getByRole("button", { name: "SVG", exact: true });
+	const exporting = page.getByRole("button", { name: "Export" });
 	const sizeOf = (button: typeof link) =>
 		button.evaluate((one) => {
 			const { width, height } = one.getBoundingClientRect();
 			return [Math.round(width), Math.round(height)];
 		});
-	const [linkSize, svgSize] = [await sizeOf(link), await sizeOf(svg)];
+	const [linkSize, exportSize] = [await sizeOf(link), await sizeOf(exporting)];
 	await link.click();
 	await expect(link).toHaveAttribute("data-done", "true");
 	expect(await sizeOf(link)).toEqual(linkSize);
 	const download = page.waitForEvent("download");
-	await svg.click();
+	await exporting.click();
+	await page.getByRole("menuitem", { name: /^PNG/ }).first().click();
 	await download;
-	await expect(svg).toHaveAttribute("data-done", "true");
-	expect(await sizeOf(svg)).toEqual(svgSize);
+	await expect(exporting).toHaveAttribute("data-done", "true");
+	expect(await sizeOf(exporting)).toEqual(exportSize);
 	// And back as it was a moment later.
-	await expect(svg).not.toHaveAttribute("data-done", "true", { timeout: 4000 });
+	await expect(exporting).not.toHaveAttribute("data-done", "true", { timeout: 4000 });
 });
 
 test("a pattern's colors are reordered by dragging their grips", async ({ page }) => {
@@ -1225,7 +1227,12 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await expect(page.getByText("Each pattern is 460 × 339 px.")).toBeVisible();
 	await page.getByText("Each pattern", { exact: true }).click();
 	await expect(page.getByText("The whole image is 7760 × 3304 px.")).toBeVisible();
-	await expect(page.getByRole("button", { name: "4×" })).toBeDisabled();
+	await page.getByRole("button", { name: "Export" }).click();
+	await expect(page.getByRole("menuitem", { name: /^PNG at 4×/ })).toHaveAttribute(
+		"aria-disabled",
+		"true",
+	);
+	await page.keyboard.press("Escape");
 	await page.getByText("Whole grid", { exact: true }).click();
 	// A click on a tile opens that one's settings, and what's chosen there is that tile's alone.
 	const picture = await page.locator("canvas[data-picks]").boundingBox();
