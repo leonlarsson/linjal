@@ -1803,6 +1803,23 @@ test("Open in editor works after the editor was already visited in the same tab"
 	]);
 });
 
+test("/mönster, the patterns page in Swedish, goes on to /patterns with any pattern's link", async ({
+	page,
+}) => {
+	await page.goto("/mönster");
+	await onCleanPatternsPage(page);
+	await expect(page.getByRole("heading", { name: "Patterns" })).toBeAttached();
+	const shared = Buffer.from(
+		JSON.stringify({ pattern: { kind: "stripes", seed: 5, colors: ["#101820", "#f2aa4c"] } }),
+	).toString("base64url");
+	await page.goto("about:blank");
+	await page.goto(`/m%C3%B6nster#${shared}`);
+	await onCleanPatternsPage(page);
+	await expect
+		.poll(async () => (await keptPattern(page)).pattern)
+		.toMatchObject({ kind: "stripes", seed: 5 });
+});
+
 test("the site tells a program how to link to a pattern, and its example opens that pattern", async ({
 	page,
 	request,
