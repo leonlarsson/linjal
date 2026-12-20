@@ -34,7 +34,6 @@ import { openPatternDialog, outlineForPattern } from "#/editor/patterns";
 import {
 	closeViewedDoc,
 	editViewedDoc,
-	openPatternPage,
 	openStored,
 	saveDocAs,
 	saveDocToFile,
@@ -83,6 +82,7 @@ import { LinkScreen } from "./LinkScreen";
 import { NewDialog } from "./NewDialog";
 import { OffsetDialog } from "./OffsetDialog";
 import { OptionsBar } from "./OptionsBar";
+import { PageSwitch } from "./PageSwitch";
 import { PasteSvgDialog } from "./PasteSvgDialog";
 import { PatternDialog } from "./PatternDialog";
 import { PreferencesDialog } from "./PreferencesDialog";
@@ -384,6 +384,8 @@ const TopBar = () => {
 			<div className={styles.lead}>
 				<Brand />
 
+				<PageSwitch current="editor" hidesWhenNarrow />
+
 				<div className={styles.menus}>
 					<AppMenuBar />
 				</div>
@@ -514,13 +516,11 @@ const HomeShell = () => {
 				<header className={styles.top}>
 					<div className={styles.lead}>
 						<Brand keepsName />
+
+						<PageSwitch current="editor" />
 					</div>
 
 					<div className={styles.trail}>
-						<Button variant="ghost" onClick={() => void openPatternPage()}>
-							Patterns page
-						</Button>
-
 						<Button variant="ghost" onClick={() => setDialog("guide")}>
 							Guide
 						</Button>

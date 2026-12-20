@@ -19,7 +19,7 @@ import {
 	wholeSizeOf,
 } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
-import { openOnArrival } from "#/editor/persistence";
+import { openOnArrival, rememberPatternPage } from "#/editor/persistence";
 import { notify } from "#/editor/toasts";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
@@ -47,6 +47,7 @@ import {
 	VectorField,
 	ZoomControls,
 } from "./kit";
+import { PageSwitch } from "./PageSwitch";
 import { PatternSettings } from "./PatternSettings";
 
 import styles from "./PatternPage.module.css";
@@ -525,7 +526,9 @@ export const PatternPage = () => {
 	};
 	// The link always holds the pattern in view, so the address bar is what to send.
 	useEffect(() => {
-		window.history.replaceState(null, "", `#${patternToLink(picture)}`);
+		const link = patternToLink(picture);
+		window.history.replaceState(null, "", `#${link}`);
+		rememberPatternPage(link);
 	}, [picture]);
 	const preset = SIZES.find((size) => size.width === width && size.height === height);
 	const sizeName = isCustom || !preset ? "custom" : preset.value;
@@ -587,6 +590,8 @@ export const PatternPage = () => {
 					<Brand keepsName linksToEditor />
 
 					<h1 className={styles.title}>Patterns</h1>
+
+					<PageSwitch current="patterns" />
 
 					<div className={styles.actions}>
 						<Button icon="link" isDone={isDone("link")} onClick={() => void copyLink()}>

@@ -226,13 +226,36 @@ export const deleteKeptDoc = (doc: TDoc, then: () => void) => {
 	});
 };
 
+/** The pattern last shown on the patterns page (its link, after the `#`), kept in this browser. */
+const PATTERN_PAGE_KEY = `${PREFIX}:patternPage`;
+
+/** Keeps the pattern the patterns page shows, so going back to it from the editor finds it. */
+export const rememberPatternPage = (link: string) => {
+	try {
+		window.localStorage.setItem(PATTERN_PAGE_KEY, link);
+	} catch {
+		// A browser that keeps nothing opens the page on a new pattern instead.
+	}
+};
+
+/** The patterns page's address, holding the pattern last shown there when there was one. */
+export const patternPageAddress = () => {
+	try {
+		const link = window.localStorage.getItem(PATTERN_PAGE_KEY) ?? "";
+		return /^[\w-]+$/.test(link) ? `/patterns#${link}` : "/patterns";
+	} catch {
+		return "/patterns";
+	}
+};
+
 /**
  * Leaves the editor for the pattern page, once what's open is kept: the page is another
- * route, and coming back finds the document as it was left.
+ * route, and coming back finds the document as it was left. The page shows the pattern it
+ * showed last.
  */
 export const openPatternPage = async () => {
 	await saveNow();
-	window.location.assign("/patterns");
+	window.location.assign(patternPageAddress());
 };
 
 /** A document a link asked for, waiting for the editor to start, and whether it's to be looked at. */

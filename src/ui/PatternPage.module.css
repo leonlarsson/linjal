@@ -32,14 +32,14 @@
 	background: var(--panel-header);
 }
 
-/* Said after the app's name, as what of it this is. */
+/* The page's name for whoever reads it out; the switch beside the app's name shows it. */
 .title {
-	margin: 0;
-	color: var(--text-muted);
-	font-size: 13px;
-	font-weight: 400;
-	/* As tall as the bar's buttons, so the name's row keeps the bar's height when they wrap under it. */
-	line-height: 28px;
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 /* Its buttons take another row when the room is too narrow for one, never running off the edge. */
@@ -178,6 +178,11 @@
 
 	.top {
 		order: -2;
+	}
+
+	/* Anything else on the name's row sits at its right. */
+	.top > nav {
+		margin-right: auto;
 	}
 
 	.main {

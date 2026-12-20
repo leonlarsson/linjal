@@ -1518,7 +1518,7 @@ test("the start page puts the pattern generator forward, and a pattern there ope
 		.replace(" pattern", "");
 	await tiles.first().click();
 	await page.waitForURL(/\/patterns#.+/);
-	await expect(page.getByText("Patterns", { exact: true })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Patterns" })).toBeAttached();
 	expect(kind.length).toBeGreaterThan(0);
 });
 
@@ -1547,6 +1547,23 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 	}
 	await bar.getByRole("link", { name: "Linjal" }).click();
 	await page.waitForURL((url) => url.pathname === "/");
+});
+
+test("the Editor | Patterns switch goes between the two, back to the pattern last shown", async ({
+	page,
+}) => {
+	await page.goto("/patterns");
+	await page.waitForURL(/\/patterns#.+/);
+	const shown = new URL(page.url()).hash;
+	const pages = page.getByRole("navigation", { name: "Pages" });
+	await expect(pages.getByText("Patterns")).toHaveAttribute("aria-current", "page");
+	await pages.getByRole("link", { name: "Editor" }).click();
+	await page.waitForURL((url) => url.pathname === "/");
+	const back = page.getByRole("navigation", { name: "Pages" });
+	await expect(back.getByText("Editor")).toHaveAttribute("aria-current", "page");
+	await back.getByRole("link", { name: "Patterns" }).click();
+	await page.waitForURL(/\/patterns#.+/);
+	expect(new URL(page.url()).hash).toBe(shown);
 });
 
 test("the patterns page opens on a new random pattern each visit, and a reload keeps it", async ({

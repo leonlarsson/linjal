@@ -1,0 +1,49 @@
+/* Two halves in a sunken strip, as the kit's Segmented is drawn: the page this is filled and bold. */
+.switch {
+	box-sizing: border-box;
+	display: flex;
+	flex: none;
+	gap: 1px;
+	height: 24px;
+	padding: 1px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: var(--surface-sunken);
+}
+
+.page {
+	display: grid;
+	place-items: center;
+	padding: 0 8px;
+	border-radius: calc(var(--radius-sm) - 1px);
+	color: var(--text-muted);
+	font-size: 12px;
+	text-decoration: none;
+	white-space: nowrap;
+	transition:
+		background 100ms ease,
+		color 100ms ease;
+}
+
+a.page:hover {
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+	color: var(--text);
+}
+
+a.page:focus-visible {
+	outline: 1px solid var(--accent);
+	outline-offset: 1px;
+}
+
+/* Told by its fill and its weight, never by colour alone. */
+.page[aria-current="page"] {
+	background: var(--control-on);
+	color: var(--text);
+	font-weight: 600;
+}
+
+@media (max-width: 900px) {
+	.switch[data-hides-narrow] {
+		display: none;
+	}
+}
