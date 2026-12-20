@@ -4,6 +4,7 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, use
 import { buildDisplayList } from "#/doc/displayList";
 import { membersOf } from "#/doc/groups";
 import { guideAt, guideDrag, hoveredGuide, hoverGuide, startGuideDrag } from "#/editor/guides";
+import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { pointerOnCanvas } from "#/editor/pointer";
 import { shownDocOf, withPreview } from "#/editor/shown";
 import { enteredGroupOf, type IView, MAX_ZOOM, MIN_ZOOM, toDoc, useEditor } from "#/editor/store";
@@ -90,7 +91,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		/** Fingers on the canvas, by pointer id, where each is now. */
 		touches: Map<number, TVec>;
 		/** Two fingers: how far apart and where they were when the second landed. */
-		pinch: { span: number; middle: TVec; view: IView } | null;
+		pinch: IPinchStart | null;
 		/** A finger's press the tool hasn't been told of yet: a second finger may still land. */
 		pending: { pointer: IPointer; timer: number } | null;
 		/** After a pinch, until every finger is off: what's left of it isn't a tool's drag. */
@@ -286,14 +287,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		toolOf(state.tool).onDown?.(held.pointer);
 	};
 
-	const spanOf = (touches: Map<number, TVec>) => {
-		const [a, b] = [...touches.values()];
-		return {
-			span: Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), 1),
-			middle: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as TVec,
-		};
-	};
-
 	const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
 		const state = useEditor.getState();
 		if (event.button === 2) {
@@ -315,7 +308,11 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					touched.isDown = false;
 					toolOf(state.tool).onCancel?.();
 				}
-				touched.pinch = { ...spanOf(touched.touches), view: state.view };
+				touched.pinch = {
+					...spanOf(touched.touches),
+					zoom: state.view.zoom,
+					offset: [state.view.x, state.view.y],
+				};
 				touched.pan = null;
 				return;
 			}
@@ -391,15 +388,11 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			}
 			if (now.pinch && now.touches.size >= 2) {
 				// The spot between the fingers stays under them as they spread and move.
-				const { span, middle } = spanOf(now.touches);
-				const from = now.pinch;
-				const zoom = Math.min(Math.max((from.view.zoom * span) / from.span, MIN_ZOOM), MAX_ZOOM);
-				const held = toDoc(from.view, from.middle);
-				state.setView({
-					zoom,
-					x: middle[0] - held[0] * zoom,
-					y: middle[1] - held[1] * zoom,
+				const { zoom, offset } = pinchedTo(now.pinch, now.touches, {
+					min: MIN_ZOOM,
+					max: MAX_ZOOM,
 				});
+				state.setView({ zoom, x: offset[0], y: offset[1] });
 				return;
 			}
 			if (now.isAfterPinch) {
