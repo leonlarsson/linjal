@@ -351,6 +351,8 @@ export const PatternSettings = ({
 				/>
 			</div>
 
+			<h3 className={styles.group}>Pattern</h3>
+
 			<fieldset className={styles.kinds} aria-label="Pattern">
 				<Segmented
 					label="Family"
@@ -515,6 +517,8 @@ export const PatternSettings = ({
 				/>
 			)}
 
+			<h3 className={styles.group}>Colors</h3>
+
 			{uses("coloring") && (
 				<SelectField
 					label="Coloring"
@@ -546,49 +550,6 @@ export const PatternSettings = ({
 					step={1}
 					suffix="°"
 					onChange={(angle) => change({ angle })}
-				/>
-			)}
-
-			{(isMesh || isOutlined) && (
-				<SwitchField
-					label={isMesh ? "Cell lines" : "Outlines"}
-					hint={isMesh ? "Draws the lines between the cells." : "Draws a line round each shape."}
-					checked={settings.hasLines}
-					onChange={(hasLines) => change({ hasLines })}
-				/>
-			)}
-
-			{(isMesh || isOutlined || isDrawn) && (
-				<SliderField
-					label="Line width"
-					value={settings.lineWidth}
-					min={0.5}
-					max={isDrawn ? 24 : 12}
-					step={0.5}
-					suffix="px"
-					disabled={!isDrawn && !settings.hasLines}
-					onChange={(lineWidth) => change({ lineWidth })}
-				/>
-			)}
-
-			{(isMesh || isOutlined || isDrawn) && (
-				<SegmentedField
-					label="Line style"
-					value={settings.lineStyle}
-					options={LINE_STYLES}
-					disabled={!isDrawn && !settings.hasLines}
-					onChange={(lineStyle) => change({ lineStyle })}
-				/>
-			)}
-
-			{(isMesh || isOutlined) && (
-				<ColorField
-					label="Line color"
-					hint="A darker shade of the first color until one is chosen here."
-					value={patternLineColor(settings)}
-					swatches={palette}
-					disabled={!settings.hasLines}
-					onChange={(lineColor) => change({ lineColor })}
 				/>
 			)}
 
@@ -702,6 +663,53 @@ export const PatternSettings = ({
 				}
 				onEven={() => change({ colorShares: [] })}
 			/>
+
+			{(isMesh || isOutlined || isDrawn) && <h3 className={styles.group}>Lines</h3>}
+
+			{(isMesh || isOutlined) && (
+				<SwitchField
+					label={isMesh ? "Cell lines" : "Outlines"}
+					hint={isMesh ? "Draws the lines between the cells." : "Draws a line round each shape."}
+					checked={settings.hasLines}
+					onChange={(hasLines) => change({ hasLines })}
+				/>
+			)}
+
+			{(isMesh || isOutlined || isDrawn) && (
+				<SliderField
+					label="Line width"
+					value={settings.lineWidth}
+					min={0.5}
+					max={isDrawn ? 24 : 12}
+					step={0.5}
+					suffix="px"
+					disabled={!isDrawn && !settings.hasLines}
+					onChange={(lineWidth) => change({ lineWidth })}
+				/>
+			)}
+
+			{(isMesh || isOutlined || isDrawn) && (
+				<SegmentedField
+					label="Line style"
+					value={settings.lineStyle}
+					options={LINE_STYLES}
+					disabled={!isDrawn && !settings.hasLines}
+					onChange={(lineStyle) => change({ lineStyle })}
+				/>
+			)}
+
+			{(isMesh || isOutlined) && (
+				<ColorField
+					label="Line color"
+					hint="A darker shade of the first color until one is chosen here."
+					value={patternLineColor(settings)}
+					swatches={palette}
+					disabled={!settings.hasLines}
+					onChange={(lineColor) => change({ lineColor })}
+				/>
+			)}
+
+			<h3 className={styles.group}>Frame</h3>
 
 			<SliderField
 				label="Margin"
