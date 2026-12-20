@@ -176,7 +176,7 @@ On a bare WSL/Ubuntu machine Chromium may miss `libnspr4`, `libnss3` and `libaso
 
 ## Commits and PRs
 
-Never add AI attribution: no `Co-Authored-By: Claude …` (or any other AI) trailer, no "Generated with Claude Code" line in commit messages or PR descriptions. Commit as the configured git user only. Don't hard-wrap commit message bodies; use one line per bullet. A commit that changes what a pattern draws for the same settings says so, and raises the link version (see *Links are versioned*). Never commit or push without the owner's explicit go-ahead, every time.
+Never add AI attribution: no `Co-Authored-By: Claude …` (or any other AI) trailer, no "Generated with Claude Code" line in commit messages or PR descriptions. Commit as the configured git user only. Don't hard-wrap commit message bodies; use one line per bullet. A commit that changes what a pattern draws for the same settings says so, and raises the link version (see *Links are versioned*). Never commit or push without the owner's explicit go-ahead, every time. Someone else's agent working from a fork follows `CONTRIBUTING.md` too: features are agreed in an issue first, pull requests are small fixes, and `.github/workflows/checks.yml` runs the checks and the unit tests on every pull request.
 
 ## Known gaps / next steps
 
