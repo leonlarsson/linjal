@@ -344,6 +344,7 @@ export const PatternSettings = ({
 			{uses("count") && (
 				<SliderField
 					label={kind.countName ?? "Count"}
+					hint={kind.countHint}
 					value={settings.count}
 					min={fewest}
 					max={most}

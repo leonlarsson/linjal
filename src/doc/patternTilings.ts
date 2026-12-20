@@ -248,17 +248,18 @@ export const herringboneIn = ({ box, size, angle }: TPatternOptions): IMesh => {
 };
 
 /** Zigzag bands, one under the next, each cut into the slanted pieces of its zigzag. */
-export const chevronsIn = ({ box, size, height }: TPatternOptions): IMesh => {
+export const chevronsIn = ({ box, size, count, height, variant }: TPatternOptions): IMesh => {
 	const band = sizeFor(box, size, 1);
-	// The zigzag turns every so far along, and rises as far as `height` says.
-	const run = band * 1.25;
-	const rise = run * height * 2;
+	// `count` chevrons across, each a rise and a fall, their points reaching as far as `height`
+	// says; Down turns them over, points below.
 	const width = box.maxX - box.minX;
-	const turns = Math.max(Math.round(width / run), 1);
+	const turns = Math.max(Math.round(count), 1) * 2;
 	const step = width / turns;
+	const rise = step * height * 2;
+	const raised = variant === "down" ? 0 : 1;
 	const lineAt = (k: number, i: number): TVec => [
 		box.minX + i * step,
-		box.minY + k * band - (i % 2 === 0 ? 0 : rise),
+		box.minY + k * band - (i % 2 === raised ? rise : 0),
 	];
 	const cells: TVec[][] = [];
 	const bands: number[] = [];
@@ -275,7 +276,9 @@ export const chevronsIn = ({ box, size, height }: TPatternOptions): IMesh => {
 			}
 		}
 	}
-	return { cells, tilesOf: (colorCount) => bands.map((k) => k % colorCount) };
+	// Counted from the band that shows first at the top, so the colours run down in their order.
+	const first = Math.min(...bands);
+	return { cells, tilesOf: (colorCount) => bands.map((k) => (k - first) % colorCount) };
 };
 
 /**

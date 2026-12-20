@@ -106,8 +106,9 @@ export interface IPatternKind {
 	uses: TPatternSetting[];
 	/** What Size means here, in its tooltip. */
 	sizeHint?: string;
-	/** What `count` counts, for the kinds that use it, and its range. */
+	/** What `count` counts, for the kinds that use it, what that does, and its range. */
 	countName?: string;
+	countHint?: string;
 	countRange?: [number, number];
 	/** What Irregular is called here, and what it does. */
 	strayName?: string;
@@ -223,12 +224,20 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		id: "chevrons",
 		name: "Chevrons",
 		family: "mesh",
-		uses: ["size", "height", "coloring"],
+		uses: ["size", "count", "height", "coloring"],
 		sizeHint: "How wide a band is.",
+		countName: "Chevrons",
+		countHint: "How many points the bands make across the picture.",
+		countRange: [1, 40],
 		heightName: "Depth",
-		heightHint: "How steeply the zigzags rise and fall.",
+		heightHint: "How far the points reach, as a share of a chevron's width.",
+		variants: [
+			{ value: "up", label: "Up" },
+			{ value: "down", label: "Down" },
+		],
 		randomSizes: [20, 80],
-		picture: { size: 12 },
+		randomCounts: [4, 16],
+		picture: { size: 12, count: 4 },
 	},
 	{
 		id: "quilt",
