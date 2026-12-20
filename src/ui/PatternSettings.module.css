@@ -134,6 +134,47 @@
 	outline-offset: 1px;
 }
 
+/* The sets, and under them in Simple the colours in use when they're no set's. */
+.setsColumn {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+
+.ownColors {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+/* The colours in use, as a chip is drawn: pressed, since they're what the pattern has. */
+.ownSwatches {
+	display: flex;
+	flex-shrink: 0;
+	width: 48px;
+	height: 16px;
+	overflow: hidden;
+	border-radius: var(--radius-sm);
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.ownSwatches > span {
+	flex: 1;
+}
+
+.ownName {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	font-size: 12px;
+	color: var(--text);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 /* Random colours: the same chip, holding a die where the others hold their colours. */
 .dice {
 	align-items: center;

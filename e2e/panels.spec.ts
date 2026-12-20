@@ -1236,16 +1236,14 @@ test("the pattern settings start Simple, show every one under All, and remember 
 	await expect(side.getByText("Layers", { exact: true }).last()).toBeVisible();
 	await expect(side.getByText("Color 1")).toHaveCount(0);
 	await expect(side.getByText("Margin", { exact: true })).toHaveCount(0);
-	await expect(side.getByRole("button", { name: "Your colors" })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-	);
+	await expect(side.getByText("Your colors")).toBeVisible();
 	await expect(side.getByRole("img", { name: "The frame is set under All" })).toBeVisible();
 
 	await side.locator("button", { hasText: /^All/ }).click();
 	await expect(side.getByText("Color 1")).toBeVisible();
 	await expect(side.getByText("Margin", { exact: true })).toBeVisible();
 	await expect(side.getByRole("img", { name: "The frame is set under All" })).toHaveCount(0);
+	await expect(side.getByText("Your colors")).toHaveCount(0);
 
 	// A group folds away, and All is what the next visit shows.
 	await side.getByRole("button", { name: "Colors", exact: true }).click();

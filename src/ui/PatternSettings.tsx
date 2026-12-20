@@ -312,6 +312,10 @@ export const PatternSettings = ({
 	// Simple shows the kind's style and the few settings `simpleSettingsOf()` names; All, every one.
 	const [mode, setMode] = useState(readSettingsMode);
 	const isAll = mode === "all";
+	const showMode = (next: TPatternSettingsMode) => {
+		setMode(next);
+		rememberSettingsMode(next);
+	};
 	const simple = simpleSettingsOf(kind);
 	const shows = (setting: TPatternSetting) => uses(setting) && (isAll || simple.includes(setting));
 	// A frame draws whichever way the settings are shown, so Simple says where it's set.
@@ -401,10 +405,7 @@ export const PatternSettings = ({
 						? { ...one, isMarked: !isAll && hasFrame, markLabel: "The frame is set under All" }
 						: one,
 				)}
-				onChange={(next) => {
-					setMode(next);
-					rememberSettingsMode(next);
-				}}
+				onChange={showMode}
 			/>
 
 			<Group title="Pattern" isFolding={isAll}>
@@ -612,48 +613,59 @@ export const PatternSettings = ({
 				)}
 
 				<Field label="Color set" hint="Swaps all the colors for a set that goes together.">
-					<div className={styles.sets}>
-						{/* Under Simple, colors no set has (a link's, or changed under All) come first, as
-						    chosen. All shows them as rows, where a chip coming and going would move them. */}
+					<div className={styles.setsColumn}>
+						<div className={styles.sets}>
+							{PATTERN_COLOR_SETS.map((set) => (
+								<Tooltip key={set.name} label={set.name}>
+									<button
+										type="button"
+										className={styles.set}
+										aria-label={set.name}
+										aria-pressed={set.colors.join() === settings.colors.join()}
+										onClick={() => change({ colors: set.colors, colorShares: [] })}
+									>
+										{set.colors.map((color) => (
+											<span key={color} style={{ background: color }} />
+										))}
+									</button>
+								</Tooltip>
+							))}
+
+							<Tooltip label="Random colors">
+								<button
+									type="button"
+									className={`${styles.set} ${styles.dice}`}
+									aria-label="Random colors"
+									onClick={() =>
+										change({
+											colors: randomColors(Math.floor(Math.random() * 1e9)),
+											colorShares: [],
+										})
+									}
+								>
+									<Icon name="dice" size={12} />
+								</button>
+							</Tooltip>
+						</div>
+
+						{/* Under Simple, colors no set has (a link's, or changed under All) are named here,
+					    since no chip is pressed and the colors' own rows are under All. */}
 						{!isAll && isOwnColors && (
-							<Tooltip label="Your colors">
-								<button type="button" className={styles.set} aria-label="Your colors" aria-pressed>
-									{settings.colors.slice(0, 6).map((color, index) => (
+							<div className={styles.ownColors}>
+								<span className={styles.ownSwatches}>
+									{settings.colors.map((color, index) => (
 										// biome-ignore lint/suspicious/noArrayIndexKey: two of the colours can be alike
 										<span key={index} style={{ background: color }} />
 									))}
-								</button>
-							</Tooltip>
+								</span>
+
+								<span className={styles.ownName}>Your colors</span>
+
+								<Button size="sm" variant="ghost" onClick={() => showMode("all")}>
+									Edit
+								</Button>
+							</div>
 						)}
-
-						{PATTERN_COLOR_SETS.map((set) => (
-							<Tooltip key={set.name} label={set.name}>
-								<button
-									type="button"
-									className={styles.set}
-									aria-label={set.name}
-									aria-pressed={set.colors.join() === settings.colors.join()}
-									onClick={() => change({ colors: set.colors, colorShares: [] })}
-								>
-									{set.colors.map((color) => (
-										<span key={color} style={{ background: color }} />
-									))}
-								</button>
-							</Tooltip>
-						))}
-
-						<Tooltip label="Random colors">
-							<button
-								type="button"
-								className={`${styles.set} ${styles.dice}`}
-								aria-label="Random colors"
-								onClick={() =>
-									change({ colors: randomColors(Math.floor(Math.random() * 1e9)), colorShares: [] })
-								}
-							>
-								<Icon name="dice" size={12} />
-							</button>
-						</Tooltip>
 					</div>
 				</Field>
 
