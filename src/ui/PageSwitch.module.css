@@ -1,4 +1,4 @@
-/* Two halves in a sunken strip, as the kit's Segmented is drawn: the page this is filled and bold. */
+/* Two halves in a sunken strip, as the kit's Segmented is drawn: the page this is filled, as a pressed segment is. */
 .switch {
 	box-sizing: border-box;
 	display: flex;
@@ -35,11 +35,10 @@ a.page:focus-visible {
 	outline-offset: 1px;
 }
 
-/* Told by its fill and its weight, never by colour alone. */
+/* Told as every segmented switch tells what's chosen: by its fill, never by colour alone. */
 .page[aria-current="page"] {
 	background: var(--control-on);
 	color: var(--text);
-	font-weight: 600;
 }
 
 @media (max-width: 900px) {
