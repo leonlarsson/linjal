@@ -1145,6 +1145,35 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBe("hexagons");
 });
 
+test("a pattern's colors are reordered by their grips, dragged or with the arrow keys", async ({
+	page,
+}) => {
+	await page.goto("/patterns");
+	await page.getByRole("button", { name: "Rust belt" }).click();
+	const colors = () =>
+		page
+			.locator("[data-color-row] input")
+			.evaluateAll((all) => all.map((one) => (one as HTMLInputElement).value));
+	expect(await colors()).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d"]);
+	// Two rows down by a drag, with the colour followed as the rows change under it.
+	const grip = page.getByRole("button", { name: "Drag to reorder color 1" });
+	const box = await grip.boundingBox();
+	if (!box) {
+		throw new Error("The grip isn't on the page");
+	}
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 70, { steps: 8 });
+	await page.mouse.up();
+	expect(await colors()).toEqual(["#db0608", "#f5c509", "#190612", "#2ae77d"]);
+	// And back up by the keys, the focus going along with it.
+	await page.getByRole("button", { name: "Drag to reorder color 3" }).focus();
+	await page.keyboard.press("ArrowUp");
+	await expect(page.getByRole("button", { name: "Drag to reorder color 2" })).toBeFocused();
+	await page.keyboard.press("ArrowUp");
+	expect(await colors()).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d"]);
+});
+
 test("the patterns page fills a picture with a grid of random patterns, in a column that keeps its width", async ({
 	page,
 }) => {

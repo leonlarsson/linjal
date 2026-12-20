@@ -1,3 +1,4 @@
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
@@ -116,6 +117,102 @@ const LINE_STYLES: { value: TPatternSettings["lineStyle"]; label: string }[] = [
 
 /** The most colours a pattern is made from. */
 const MOST_COLORS = 6;
+
+/** A list with one item taken from its place and put at another. */
+const movedIn = <T,>(list: T[], from: number, to: number) => {
+	const kept = list.filter((_, index) => index !== from);
+	kept.splice(to, 0, list[from]);
+	return kept;
+};
+
+interface IColorGripProps {
+	index: number;
+	count: number;
+	/** Puts the colour at `index` at another place. */
+	onMove: (from: number, to: number) => void;
+}
+
+/**
+ * The handle that reorders a colour: dragged up or down a row at a time (measured from the
+ * row it's in, so it fits any column), or moved with the arrow keys once it has the focus.
+ * The rows go by place, so the colour being moved leaves its grip behind: a drag keeps count
+ * of where its colour has got to, and the keys take the focus along to its new row.
+ */
+const ColorGrip = ({ index, count, onMove }: IColorGripProps) => {
+	const grip = useRef<HTMLButtonElement>(null);
+	// A drag outlives the render it began in, so it reads the colours as they are now from here.
+	const latest = useRef({ count, onMove });
+	latest.current = { count, onMove };
+	/** Moves the colour at `from` by `steps` rows, and says where it went. */
+	const moved = (from: number, steps: number) => {
+		const to = Math.min(Math.max(from + steps, 0), latest.current.count - 1);
+		if (to !== from) {
+			latest.current.onMove(from, to);
+		}
+		return to;
+	};
+	const rowsOf = () => {
+		const list = grip.current?.closest("[data-color-row]")?.parentElement;
+		return list ? [...list.querySelectorAll<HTMLElement>(":scope > [data-color-row]")] : [];
+	};
+	const keyMove = (steps: number) => {
+		const to = moved(index, steps);
+		requestAnimationFrame(() =>
+			rowsOf()[to]?.querySelector<HTMLElement>("[data-color-grip]")?.focus(),
+		);
+	};
+	useHotkeys(
+		[
+			{
+				hotkey: "ArrowUp",
+				callback: () => keyMove(-1),
+				options: { meta: { name: "Move color up" } },
+			},
+			{
+				hotkey: "ArrowDown",
+				callback: () => keyMove(1),
+				options: { meta: { name: "Move color down" } },
+			},
+		],
+		{ target: grip },
+	);
+	return (
+		<IconButton
+			ref={grip}
+			data-color-grip
+			icon="grip"
+			label={`Drag to reorder color ${index + 1}`}
+			size="sm"
+			disabled={count <= 1}
+			onPointerDown={(event) => {
+				const row = grip.current?.closest("[data-color-row]") as HTMLElement | null;
+				if (!row || count <= 1) {
+					return;
+				}
+				event.preventDefault();
+				const gap = Number.parseFloat(getComputedStyle(row.parentElement ?? row).rowGap) || 0;
+				const step = row.offsetHeight + gap;
+				let startY = event.clientY;
+				let at = index;
+				const follow = (move: PointerEvent) => {
+					const steps = Math.trunc((move.clientY - startY) / step);
+					if (steps !== 0) {
+						at = moved(at, steps);
+						startY += steps * step;
+					}
+				};
+				const stop = () => {
+					window.removeEventListener("pointermove", follow);
+					window.removeEventListener("pointerup", stop);
+					window.removeEventListener("pointercancel", stop);
+				};
+				window.addEventListener("pointermove", follow);
+				window.addEventListener("pointerup", stop);
+				window.addEventListener("pointercancel", stop);
+			}}
+		/>
+	);
+};
 
 interface IPatternSettingsProps {
 	settings: TPatternSettings;
@@ -458,27 +555,43 @@ export const PatternSettings = ({
 			</Field>
 
 			{settings.colors.map((color, index) => (
-				<ColorField
-					// biome-ignore lint/suspicious/noArrayIndexKey: the colours are a list by place, with nothing else to tell two apart
-					key={index}
-					label={`Color ${index + 1}`}
-					value={color}
-					swatches={palette}
-					action={
-						<IconButton
-							icon="trash"
-							label={`Remove color ${index + 1}`}
-							size="sm"
-							disabled={settings.colors.length <= 1}
-							onClick={() =>
-								change({ colors: settings.colors.filter((_, other) => other !== index) })
-							}
-						/>
-					}
-					onChange={(next) =>
-						change({ colors: settings.colors.map((old, other) => (other === index ? next : old)) })
-					}
-				/>
+				// biome-ignore lint/suspicious/noArrayIndexKey: the colours are a list by place, with nothing else to tell two apart
+				<div key={index} className={styles.colorRow} data-color-row>
+					<ColorField
+						label={`Color ${index + 1}`}
+						hint={
+							index === 0
+								? "The background, behind everything but a tiling's cells. The rest are used in order."
+								: undefined
+						}
+						value={color}
+						swatches={palette}
+						action={
+							<>
+								<ColorGrip
+									index={index}
+									count={settings.colors.length}
+									onMove={(from, to) => change({ colors: movedIn(settings.colors, from, to) })}
+								/>
+
+								<IconButton
+									icon="trash"
+									label={`Remove color ${index + 1}`}
+									size="sm"
+									disabled={settings.colors.length <= 1}
+									onClick={() =>
+										change({ colors: settings.colors.filter((_, other) => other !== index) })
+									}
+								/>
+							</>
+						}
+						onChange={(next) =>
+							change({
+								colors: settings.colors.map((old, other) => (other === index ? next : old)),
+							})
+						}
+					/>
+				</div>
 			))}
 
 			<Field label="">

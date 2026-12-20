@@ -144,3 +144,8 @@
 .dice:hover {
 	color: var(--text);
 }
+
+/* One colour's row: a box of its own so its grip can measure how far a row is. */
+.colorRow {
+	min-width: 0;
+}

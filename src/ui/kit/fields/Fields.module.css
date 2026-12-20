@@ -77,12 +77,14 @@
 }
 
 /* A 20px square at the far right, a little closer to the control than the label is. */
+/* A row's own buttons after its control: one, or a few side by side (a grip and a bin). */
 .action {
 	flex: none;
 	display: grid;
-	grid-template-columns: 20px;
+	grid-auto-flow: column;
+	grid-auto-columns: 20px;
 	place-items: center;
-	width: 20px;
+	min-width: 20px;
 	height: var(--row-height);
 	margin-left: -4px;
 }
