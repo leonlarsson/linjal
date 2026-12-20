@@ -75,26 +75,53 @@
 	outline-offset: 1px;
 }
 
-/* The throws, in one row at the top of the Pattern section, over the kinds: Randomize (a whole new pattern) takes the room,
-   Shuffle (another throw of the same settings) is as wide as its name, Reset an icon. */
-.throws {
+/* The column's header, pinned at its top: the throws in one row. Randomize (a whole new
+   pattern) and Remix take the room, Shuffle and Reset are icons. Pulled out over the column's
+   padding (`--column-pad`, the owner's), so it runs edge to edge and sits flush when pinned. */
+.head {
+	position: sticky;
+	top: calc(-1 * var(--column-pad, 10px));
+	z-index: 1;
 	display: grid;
 	grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) auto auto;
 	gap: 6px;
+	margin: calc(-1 * var(--column-pad, 10px)) calc(-1 * var(--column-pad, 10px)) 0;
+	padding: var(--column-pad, 10px);
+	border-bottom: 1px solid var(--border);
+	background: var(--surface);
 }
 
-/* A narrow window: the throws stay at the top while the settings scroll
-   under them, so a new pattern is always a tap away. */
-@media (max-width: 900px) {
-	.pinned {
-		position: sticky;
-		top: -10px;
-		z-index: 1;
-		margin: 0 -10px;
-		padding: 6px 10px;
-		border-bottom: 1px solid var(--border);
-		background: var(--surface);
-	}
+/* One action alone (a grid's Shuffle all) takes the whole row. */
+.head > :only-child {
+	grid-column: 1 / -1;
+}
+
+/* The column's footer, pinned at its bottom: which settings are listed. It ends the column
+   (`margin-top: auto`) when the settings are fewer than its height. */
+.foot {
+	position: sticky;
+	bottom: calc(-1 * var(--column-pad, 10px));
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin: auto calc(-1 * var(--column-pad, 10px)) calc(-1 * var(--column-pad, 10px));
+	padding: 6px var(--column-pad, 10px);
+	border-top: 1px solid var(--border);
+	background: var(--surface);
+}
+
+.footLabel {
+	font-size: 11px;
+	color: var(--text-muted);
+}
+
+/* The box round a strip that can't be used now, which carries the tooltip saying why. */
+.refused {
+	display: flex;
+	cursor: not-allowed;
+	opacity: 0.5;
 }
 
 /* The colour sets to pick from: each a chip of its colours side by side, six to a row,
@@ -270,16 +297,4 @@
    its header and hairline run across and its own gutter lines the fields up again. */
 .section {
 	margin: 0 -10px;
-}
-
-/* The foot of the Simple settings: a quiet line with the way to every setting. */
-.more {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	padding-top: 8px;
-	border-top: 1px solid var(--border);
-	font-size: 11px;
-	color: var(--text-muted);
 }

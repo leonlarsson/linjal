@@ -1,6 +1,14 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
-import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
@@ -18,7 +26,7 @@ import {
 	tileSettingsOf,
 	wholeSizeOf,
 } from "#/editor/patternLink";
-import type { TPatternSettings } from "#/editor/patterns";
+import { readSettingsMode, type TPatternSettings } from "#/editor/patterns";
 import {
 	lastPatternLink,
 	openOnArrival,
@@ -42,8 +50,10 @@ import {
 	MenuPopup,
 	MenuSeparator,
 	MenuTrigger,
+	Popover,
 	ResizeHandle,
 	Section,
+	Segmented,
 	SegmentedField,
 	SelectField,
 	SliderField,
@@ -55,7 +65,7 @@ import {
 	ZoomControls,
 } from "./kit";
 import { PageSwitch } from "./PageSwitch";
-import { PatternSettings } from "./PatternSettings";
+import { ColumnHead, PatternSettings, SettingsShown } from "./PatternSettings";
 import { SupportLink } from "./SupportLink";
 import { useNarrowLayout } from "./useMediaQuery";
 
@@ -100,8 +110,8 @@ const MOST_PNG_SIDE = 16384;
 const MOST_PNG_PIXELS = 120_000_000;
 
 const LAYOUTS = [
-	{ value: "one", label: "One pattern" },
-	{ value: "grid", label: "Many patterns" },
+	{ value: "one", label: "One" },
+	{ value: "grid", label: "Grid" },
 ];
 
 /** The settings column's width, which is dragged at its edge and kept in this browser. */
@@ -296,9 +306,11 @@ interface IPreviewProps {
 	pickedTile: number | null;
 	/** A click on a grid: the tile under it, or null between tiles. */
 	onPickTile: (index: number | null) => void;
+	/** What's said and set about the picture itself, at the left of the line under it. */
+	controls: ReactNode;
 }
 
-const Preview = ({ picture, pickedTile, onPickTile }: IPreviewProps) => {
+const Preview = ({ picture, pickedTile, onPickTile, controls }: IPreviewProps) => {
 	const stage = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const drawnTiles = useRef(new Map<number, IDrawnTile>());
@@ -497,9 +509,7 @@ const Preview = ({ picture, pickedTile, onPickTile }: IPreviewProps) => {
 			</div>
 
 			<div className={styles.foot}>
-				<span className={styles.whole}>
-					{whole.width} × {whole.height} px
-				</span>
+				{controls}
 
 				<span className={styles.spacer} />
 
@@ -632,57 +642,84 @@ export const PatternPage = () => {
 		openOnArrival(docOfPicture(picture));
 		void navigate({ to: "/" });
 	};
-	// What the picture is: its size, and one pattern or a grid. Under its own heading, so its Size
-	// isn't taken for the pattern's.
-	const imageSection = (
-		<div className={styles.section}>
-			<Section title="Image" id="patterns.image">
-				<SelectField
-					label="Preset"
-					hint="How large the picture is, by what it's for. Custom takes any width and height."
-					value={sizeName}
-					options={SIZE_OPTIONS}
-					onChange={(name) => {
-						const size = SIZES.find((one) => one.value === name);
-						setIsCustom(name === "custom");
-						if (size && name !== "custom") {
-							setPicture({ ...picture, width: size.width, height: size.height });
-						}
-					}}
-				/>
+	// What's set about the picture itself sits under it, apart from the pattern's settings: its
+	// size in a popup (named by its preset and the size it comes out at) and one pattern or a grid.
+	const pictureControls = (
+		<>
+			<Popover
+				label="Image size"
+				side="top"
+				trigger={
+					<Button size="sm" icon="maximize">
+						<span className={styles.sizeName}>
+							{preset && !isCustom ? preset.name : "Custom"} ·{" "}
+						</span>
 
-				<VectorField
-					label="Size"
-					hint="The picture's width and height, in pixels."
-					labels={["W", "H"]}
-					value={[width, height]}
-					min={16}
-					max={MOST_PICTURE_SIDE}
-					suffix="px"
-					link={{
-						isLinked: keepsProportion,
-						onChange: setKeepsProportion,
-						label: keepsProportion ? "Unlink width and height" : "Link width and height",
-						about:
-							"Linked, changing one changes the other by as much, so the shape stays the same.",
-					}}
-					onChange={([nextWidth, nextHeight]) => {
-						setIsCustom(true);
-						const sideOf = (side: number) =>
-							Math.min(Math.max(Math.round(side), 16), MOST_PICTURE_SIDE);
-						setPicture({ ...picture, width: sideOf(nextWidth), height: sideOf(nextHeight) });
-					}}
-				/>
+						{`${whole.width} × ${whole.height}`}
+					</Button>
+				}
+			>
+				<div className={styles.sizeFields}>
+					<SelectField
+						label="Preset"
+						hint="How large the picture is, by what it's for. Custom takes any width and height."
+						value={sizeName}
+						options={SIZE_OPTIONS}
+						onChange={(name) => {
+							const size = SIZES.find((one) => one.value === name);
+							setIsCustom(name === "custom");
+							if (size && name !== "custom") {
+								setPicture({ ...picture, width: size.width, height: size.height });
+							}
+						}}
+					/>
 
-				<SegmentedField
-					label="Shows"
-					hint="One pattern from the settings below, or a grid of tiles with a different pattern in each."
-					value={grid.enabled ? "grid" : "one"}
-					options={LAYOUTS}
-					onChange={(layout) => changeGrid({ enabled: layout === "grid" })}
-				/>
-			</Section>
-		</div>
+					<VectorField
+						label="Size"
+						hint="The picture's width and height, in pixels."
+						labels={["W", "H"]}
+						value={[width, height]}
+						min={16}
+						max={MOST_PICTURE_SIDE}
+						suffix="px"
+						link={{
+							isLinked: keepsProportion,
+							onChange: setKeepsProportion,
+							label: keepsProportion ? "Unlink width and height" : "Link width and height",
+							about:
+								"Linked, changing one changes the other by as much, so the shape stays the same.",
+						}}
+						onChange={([nextWidth, nextHeight]) => {
+							setIsCustom(true);
+							const sideOf = (side: number) =>
+								Math.min(Math.max(Math.round(side), 16), MOST_PICTURE_SIDE);
+							setPicture({ ...picture, width: sideOf(nextWidth), height: sideOf(nextHeight) });
+						}}
+					/>
+
+					<SegmentedField
+						label="Size is of"
+						hint="For a grid: whether the size is the whole grid's, with the patterns sharing it, or each pattern's, with the whole image as large as they add up to."
+						value={grid.sizesEachTile ? "each" : "whole"}
+						options={SIZE_OWNERS}
+						disabled={!grid.enabled}
+						onChange={(owner) => changeGrid({ sizesEachTile: owner === "each" })}
+					/>
+				</div>
+			</Popover>
+
+			<Tooltip label="One pattern across the picture, or a grid of tiles with a different pattern in each">
+				<span className={styles.shows}>
+					<Segmented
+						size="sm"
+						label="Shows"
+						value={grid.enabled ? "grid" : "one"}
+						options={LAYOUTS}
+						onChange={(layout) => changeGrid({ enabled: layout === "grid" })}
+					/>
+				</span>
+			</Tooltip>
+		</>
 	);
 
 	return (
@@ -813,8 +850,6 @@ export const PatternPage = () => {
 								</div>
 
 								<PatternSettings
-									pinsThrows
-									top={imageSection}
 									settings={tileSettings}
 									swatches={palette}
 									onChange={(next) => setTile(tile, next)}
@@ -822,27 +857,19 @@ export const PatternPage = () => {
 							</>
 						) : grid.enabled ? (
 							<>
-								{imageSection}
+								<ColumnHead>
+									<Button
+										size="sm"
+										icon="dice"
+										block
+										onClick={() => changeGrid({ seed: grid.seed + 1 })}
+									>
+										Shuffle all
+									</Button>
+								</ColumnHead>
 
 								<div className={styles.section}>
 									<Section title="Grid" id="patterns.grid">
-										<Button
-											size="sm"
-											icon="dice"
-											block
-											onClick={() => changeGrid({ seed: grid.seed + 1 })}
-										>
-											Shuffle all
-										</Button>
-
-										<SegmentedField
-											label="Size is of"
-											hint="Whether the image size above is the whole grid's, with the patterns sharing it, or each pattern's, with the whole image as large as they add up to."
-											value={grid.sizesEachTile ? "each" : "whole"}
-											options={SIZE_OWNERS}
-											onChange={(owner) => changeGrid({ sizesEachTile: owner === "each" })}
-										/>
-
 										<Hint>
 											{grid.sizesEachTile
 												? `The whole image is ${whole.width} × ${whole.height} px.`
@@ -894,11 +921,15 @@ export const PatternPage = () => {
 										/>
 									</Section>
 								</div>
+
+								<SettingsShown
+									value={readSettingsMode()}
+									onChange={() => {}}
+									disabledReason="Click a pattern in the picture to change its settings"
+								/>
 							</>
 						) : (
 							<PatternSettings
-								pinsThrows
-								top={imageSection}
 								settings={settings}
 								swatches={palette}
 								onChange={(next) => setPicture({ ...picture, settings: next })}
@@ -908,7 +939,12 @@ export const PatternPage = () => {
 				</aside>
 
 				<main className={styles.main}>
-					<Preview picture={picture} pickedTile={tile} onPickTile={setPickedTile} />
+					<Preview
+						picture={picture}
+						pickedTile={tile}
+						onPickTile={setPickedTile}
+						controls={pictureControls}
+					/>
 				</main>
 			</div>
 

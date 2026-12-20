@@ -54,6 +54,7 @@
 
 .settings {
 	display: flex;
+	flex: 1;
 	flex-direction: column;
 	gap: 8px;
 	min-height: 0;
@@ -133,12 +134,6 @@
 	background: var(--panel-header);
 }
 
-.whole {
-	color: var(--text-muted);
-	font-size: 11px;
-	font-variant-numeric: tabular-nums;
-}
-
 /* Wide enough for four figures, so the buttons beside it don't move as it changes. */
 /* The tile being changed: outlined, and let through to the picture under it. */
 .picked {
@@ -201,5 +196,25 @@
 
 	.actions > :first-child {
 		margin-right: auto;
+	}
+}
+
+/* The picture's size, in the popup from the line under the picture. */
+.sizeFields {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 300px;
+}
+
+.shows {
+	display: flex;
+	margin-left: 6px;
+}
+
+/* A phone: the size alone on its button, so it fits beside the zoom. */
+@media (max-width: 600px) {
+	.sizeName {
+		display: none;
 	}
 }

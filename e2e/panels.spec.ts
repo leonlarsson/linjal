@@ -1153,8 +1153,12 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
 	await pickPatternKind(page, "Tilings", "Hexagons");
 	await page.getByRole("button", { name: "Deep sea" }).click();
+	// The picture's size is set from the line under it.
+	await page.getByRole("button", { name: /\d+ × \d+$/ }).click();
 	await page.getByRole("combobox", { name: "Preset" }).click();
 	await page.getByRole("option", { name: "Square · 1080 × 1080" }).click();
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("button", { name: /Square · 1080 × 1080$/ })).toBeVisible();
 	// Copy link holds the pattern: opened again, after another one was shown, it's the same one.
 	await page.getByRole("button", { name: "Copy link" }).click();
 	const link = await page.evaluate(() => navigator.clipboard.readText());
@@ -1299,7 +1303,7 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 }) => {
 	await page.goto("/patterns");
 	// A kind with more settings brings a scrollbar: the fields don't move for it, and no label is cut.
-	const custom = page.getByText("Many patterns", { exact: true });
+	const custom = page.locator("aside").getByText("Color set", { exact: true });
 	const widths = new Set<number>();
 	for (let turn = 0; turn < 8; turn++) {
 		await page.getByRole("button", { name: "Randomize" }).click();
@@ -1307,12 +1311,14 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 		expect(await custom.evaluate((label) => label.scrollWidth <= label.clientWidth)).toBe(true);
 	}
 	expect(widths.size).toBe(1);
-	await page.getByText("Many patterns", { exact: true }).click();
+	await page.getByRole("button", { name: "Grid", exact: true }).click();
 	await page.getByRole("button", { name: "Shuffle all" }).click();
 	await expect(page.getByRole("button", { name: "Randomize" })).toHaveCount(0);
 	// The size is the whole grid's, or each pattern's with the image as large as they add up to.
 	await expect(page.getByText("Each pattern is 460 × 339 px.")).toBeVisible();
+	await page.getByRole("button", { name: /\d+ × \d+$/ }).click();
 	await page.getByText("Each pattern", { exact: true }).click();
+	await page.keyboard.press("Escape");
 	await expect(page.getByText("The whole image is 7760 × 3304 px.")).toBeVisible();
 	await page.getByRole("button", { name: "Export" }).click();
 	await expect(page.getByRole("menuitem", { name: /^PNG at 4×/ })).toHaveAttribute(
@@ -1320,7 +1326,9 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 		"true",
 	);
 	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: /\d+ × \d+$/ }).click();
 	await page.getByText("Whole grid", { exact: true }).click();
+	await page.keyboard.press("Escape");
 	// A click on a tile opens that one's settings, and what's chosen there is that tile's alone.
 	const picture = await page.locator("canvas[data-picks]").boundingBox();
 	if (!picture) {
@@ -1798,7 +1806,7 @@ test("the patterns page's picture zooms towards the pointer, drags, and fits aga
 	await expect(zoom).toHaveText(fitted);
 	await expect(fit).toBeDisabled();
 	// A grid's tiles are the same patterns after zooming in and back: none is thrown again.
-	await page.getByText("Many patterns", { exact: true }).click();
+	await page.getByRole("button", { name: "Grid", exact: true }).click();
 	const blocks = () =>
 		page.evaluate(() => {
 			const canvas = document.querySelector("canvas[data-picks]") as HTMLCanvasElement;
