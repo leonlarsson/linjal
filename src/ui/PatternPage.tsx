@@ -19,7 +19,12 @@ import {
 	wholeSizeOf,
 } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
-import { lastPatternLink, openOnArrival, rememberPatternPage } from "#/editor/persistence";
+import {
+	lastPatternLink,
+	openOnArrival,
+	readKeptSoon,
+	rememberPatternPage,
+} from "#/editor/persistence";
 import { notify } from "#/editor/toasts";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
@@ -539,6 +544,10 @@ export const PatternPage = () => {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		}
 	}, [picture]);
+	// The editor is a click away: what it opens on is read in the meantime.
+	useEffect(() => {
+		readKeptSoon();
+	}, []);
 	// A link pasted into the address bar of this page, which doesn't load it again.
 	useEffect(() => {
 		const arrive = () => {

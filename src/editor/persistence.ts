@@ -419,6 +419,19 @@ let opening: Promise<boolean> | null = null;
 let hasOpened = false;
 
 /**
+ * Reads what's kept here while another page shows (the patterns page), once the browser has a
+ * moment, so going to the editor after it opens on it at once instead of on an empty screen.
+ */
+export const readKeptSoon = () => {
+	const read = () => void openStored();
+	if ("requestIdleCallback" in window) {
+		window.requestIdleCallback(read, { timeout: 2000 });
+	} else {
+		setTimeout(read, 300);
+	}
+};
+
+/**
  * Whether the editor, mounting again in this visit, can show what's open at once: what's kept
  * has been read, and no document waits to be opened on the way in.
  */

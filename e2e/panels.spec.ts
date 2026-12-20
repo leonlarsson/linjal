@@ -1583,6 +1583,18 @@ test("the Editor | Patterns switch goes between the two, back to the pattern las
 	expect(shown).not.toBe("");
 	const pages = page.getByRole("navigation", { name: "Pages" });
 	await expect(pages.getByText("Patterns")).toHaveAttribute("aria-current", "page");
+	// The editor, each time it's gone to, is there from its first frame: never an empty screen
+	// first, even the first time in a visit that began here.
+	await page.evaluate(() => {
+		const w = window as { emptyFrames?: number };
+		w.emptyFrames = 0;
+		new MutationObserver(() => {
+			if (document.querySelector("[aria-busy='true']")) {
+				w.emptyFrames = (w.emptyFrames ?? 0) + 1;
+			}
+		}).observe(document.body, { childList: true, subtree: true });
+	});
+	await page.waitForTimeout(600);
 	await pages.getByRole("link", { name: "Editor" }).click();
 	await page.waitForURL((url) => url.pathname === "/");
 	const back = page.getByRole("navigation", { name: "Pages" });
@@ -1595,16 +1607,6 @@ test("the Editor | Patterns switch goes between the two, back to the pattern las
 	await onCleanPatternsPage(page);
 	expect((await keptPattern(page)).link).toBe(shown);
 	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
-	// And the editor, back again, is there from its first frame: never an empty screen first.
-	await page.evaluate(() => {
-		const w = window as { emptyFrames?: number };
-		w.emptyFrames = 0;
-		new MutationObserver(() => {
-			if (document.querySelector("[aria-busy='true']")) {
-				w.emptyFrames = (w.emptyFrames ?? 0) + 1;
-			}
-		}).observe(document.body, { childList: true, subtree: true });
-	});
 	await page
 		.getByRole("navigation", { name: "Pages" })
 		.getByRole("link", { name: "Editor" })
