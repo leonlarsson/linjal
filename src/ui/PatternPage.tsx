@@ -535,6 +535,9 @@ const Preview = ({ picture, pickedTile, onPickTile, controls }: IPreviewProps) =
  * as an image, send as a link or carry into the editor. For someone who wants a background
  * and nothing else.
  */
+/** The grid's own settings, which its Reset puts back; its tiles' patterns are left as they are. */
+const GRID_LAYOUT = ["columns", "rows", "gap", "backgroundColor"] as const;
+
 export const PatternPage = () => {
 	const navigate = useNavigate();
 	const [opening] = useState(openingOf);
@@ -867,7 +870,23 @@ export const PatternPage = () => {
 								/>
 
 								<div className={styles.section}>
-									<Section title="Grid" id="patterns.grid">
+									<Section
+										title="Grid"
+										id="patterns.grid"
+										action={
+											<IconButton
+												size="sm"
+												icon="reset"
+												label="Reset the grid's columns, rows, gap and background"
+												disabled={GRID_LAYOUT.every((key) => grid[key] === DEFAULT_GRID[key])}
+												onClick={() =>
+													changeGrid(
+														Object.fromEntries(GRID_LAYOUT.map((key) => [key, DEFAULT_GRID[key]])),
+													)
+												}
+											/>
+										}
+									>
 										<Hint>
 											{grid.sizesEachTile
 												? `The whole image is ${whole.width} × ${whole.height} px.`

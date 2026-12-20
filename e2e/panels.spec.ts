@@ -1314,6 +1314,17 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await page.getByRole("button", { name: "Grid", exact: true }).click();
 	await page.getByRole("button", { name: "Randomize all" }).click();
 	await expect(page.getByRole("button", { name: "Randomize", exact: true })).toHaveCount(0);
+	// The grid's own settings go back to where they start, greyed while they're there.
+	const resetGrid = page.getByRole("button", { name: /^Reset the grid's/ });
+	await expect(resetGrid).toBeDisabled();
+	await page
+		.getByRole("spinbutton", { name: "Gap" })
+		.or(page.getByRole("textbox", { name: "Gap" }))
+		.first()
+		.fill("40");
+	await page.keyboard.press("Enter");
+	await resetGrid.click();
+	await expect(resetGrid).toBeDisabled();
 	// The size is the whole grid's, or each pattern's with the image as large as they add up to.
 	await expect(page.getByText("Each pattern is 460 × 339 px.")).toBeVisible();
 	await page.getByRole("button", { name: /\d+ × \d+$/ }).click();
