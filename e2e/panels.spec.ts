@@ -1153,7 +1153,7 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
 	await pickPatternKind(page, "Tilings", "Hexagons");
 	await page.getByRole("button", { name: "Deep sea" }).click();
-	await page.getByRole("combobox", { name: "Image" }).click();
+	await page.getByRole("combobox", { name: "Preset" }).click();
 	await page.getByRole("option", { name: "Square · 1080 × 1080" }).click();
 	// Copy link holds the pattern: opened again, after another one was shown, it's the same one.
 	await page.getByRole("button", { name: "Copy link" }).click();

@@ -68,11 +68,10 @@
 	flex-shrink: 0;
 }
 
-.rule {
-	flex: none;
-	height: 1px;
-	margin: 2px 0;
-	background: var(--border-strong);
+/* A group of the column's settings: the kit's section, out to the column's edges as the
+   inspector's are, so its header and hairline run across. */
+.section {
+	margin: 0 -10px;
 }
 
 .main {

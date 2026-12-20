@@ -83,14 +83,13 @@
 	gap: 6px;
 }
 
-/* A narrow window: the throws come first and stay at the top while the settings scroll
+/* A narrow window: the throws stay at the top while the settings scroll
    under them, so a new pattern is always a tap away. */
 @media (max-width: 900px) {
 	.pinned {
 		position: sticky;
 		top: -10px;
 		z-index: 1;
-		order: -1;
 		margin: -10px -10px 0;
 		padding: 10px;
 		border-bottom: 1px solid var(--border);

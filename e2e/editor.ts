@@ -140,9 +140,6 @@ export const pickPatternKind = async (
 	family: "Tilings" | "Layers" | "Scattered" | "Lines",
 	kind: string,
 ) => {
-	await within
-		.getByRole("group", { name: "Family" })
-		.getByRole("button", { name: new RegExp(`^${family}`) })
-		.click();
+	await within.getByRole("tab", { name: new RegExp(`^${family}`) }).click();
 	await within.getByRole("button", { name: kind, exact: true }).click();
 };

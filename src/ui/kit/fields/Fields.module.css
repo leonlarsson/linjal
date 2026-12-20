@@ -623,6 +623,16 @@
 	pointer-events: none;
 }
 
+/* Small, in a header: a row's own height, each option as wide as its label. */
+.segments[data-size="sm"] {
+	height: 20px;
+}
+
+.segments[data-size="sm"] .segment {
+	flex: none;
+	padding: 0 8px;
+}
+
 /* ---------------------------------------------------------------- colour */
 
 .swatch {

@@ -45,6 +45,11 @@ interface ISegmentedProps<TValue extends string> {
 	options: ISegmentOption<TValue>[];
 	onChange: (value: TValue) => void;
 	disabled?: boolean;
+	/**
+	 * `sm`: a row's own height (20px), each option as wide as its label: for a header, where it
+	 * mustn't read as one of the fields under it.
+	 */
+	size?: "sm";
 }
 
 /** The strip of buttons alone, e.g. in a panel's header. In a row with a label, use SegmentedField. */
@@ -55,6 +60,7 @@ export const Segmented = <TValue extends string>({
 	options,
 	onChange,
 	disabled,
+	size,
 }: ISegmentedProps<TValue>) => {
 	const labelOf = (option: ISegmentOption<TValue>) => (
 		<span className={styles.segmentLabel} data-marked={option.isMarked || undefined}>
@@ -68,6 +74,7 @@ export const Segmented = <TValue extends string>({
 	return (
 		<ToggleGroup<TValue>
 			className={styles.segments}
+			data-size={size}
 			aria-label={label}
 			aria-labelledby={labelledBy}
 			value={[value]}

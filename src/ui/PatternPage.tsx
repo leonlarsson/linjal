@@ -43,6 +43,7 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 	ResizeHandle,
+	Section,
 	SegmentedField,
 	SelectField,
 	SliderField,
@@ -631,6 +632,59 @@ export const PatternPage = () => {
 		openOnArrival(docOfPicture(picture));
 		void navigate({ to: "/" });
 	};
+	// What the picture is: its size, and one pattern or a grid. Under its own heading, so its Size
+	// isn't taken for the pattern's.
+	const imageSection = (
+		<div className={styles.section}>
+			<Section title="Image" id="patterns.image">
+				<SelectField
+					label="Preset"
+					hint="How large the picture is, by what it's for. Custom takes any width and height."
+					value={sizeName}
+					options={SIZE_OPTIONS}
+					onChange={(name) => {
+						const size = SIZES.find((one) => one.value === name);
+						setIsCustom(name === "custom");
+						if (size && name !== "custom") {
+							setPicture({ ...picture, width: size.width, height: size.height });
+						}
+					}}
+				/>
+
+				<VectorField
+					label="Size"
+					hint="The picture's width and height, in pixels."
+					labels={["W", "H"]}
+					value={[width, height]}
+					min={16}
+					max={MOST_PICTURE_SIDE}
+					suffix="px"
+					link={{
+						isLinked: keepsProportion,
+						onChange: setKeepsProportion,
+						label: keepsProportion ? "Unlink width and height" : "Link width and height",
+						about:
+							"Linked, changing one changes the other by as much, so the shape stays the same.",
+					}}
+					onChange={([nextWidth, nextHeight]) => {
+						setIsCustom(true);
+						const sideOf = (side: number) =>
+							Math.min(Math.max(Math.round(side), 16), MOST_PICTURE_SIDE);
+						setPicture({ ...picture, width: sideOf(nextWidth), height: sideOf(nextHeight) });
+					}}
+				/>
+
+				<SegmentedField
+					label="Shows"
+					hint="One pattern from the settings below, or a grid of tiles with a different pattern in each."
+					value={grid.enabled ? "grid" : "one"}
+					options={LAYOUTS}
+					onChange={(layout) => changeGrid({ enabled: layout === "grid" })}
+				/>
+			</Section>
+		</div>
+	);
+
 	return (
 		<TooltipProvider>
 			<div className={styles.page} style={{ "--side-width": `${sideWidth}px` } as CSSProperties}>
@@ -718,53 +772,6 @@ export const PatternPage = () => {
 					/>
 
 					<div className={styles.settings}>
-						<SelectField
-							label="Image"
-							hint="How large the picture is, by what it's for. Custom takes any width and height."
-							value={sizeName}
-							options={SIZE_OPTIONS}
-							onChange={(name) => {
-								const size = SIZES.find((one) => one.value === name);
-								setIsCustom(name === "custom");
-								if (size && name !== "custom") {
-									setPicture({ ...picture, width: size.width, height: size.height });
-								}
-							}}
-						/>
-
-						<VectorField
-							label="Size"
-							hint="The picture's width and height, in pixels."
-							labels={["W", "H"]}
-							value={[width, height]}
-							min={16}
-							max={MOST_PICTURE_SIDE}
-							suffix="px"
-							link={{
-								isLinked: keepsProportion,
-								onChange: setKeepsProportion,
-								label: keepsProportion ? "Unlink width and height" : "Link width and height",
-								about:
-									"Linked, changing one changes the other by as much, so the shape stays the same.",
-							}}
-							onChange={([nextWidth, nextHeight]) => {
-								setIsCustom(true);
-								const sideOf = (side: number) =>
-									Math.min(Math.max(Math.round(side), 16), MOST_PICTURE_SIDE);
-								setPicture({ ...picture, width: sideOf(nextWidth), height: sideOf(nextHeight) });
-							}}
-						/>
-
-						<SegmentedField
-							label="Shows"
-							hint="One pattern from the settings below, or a grid of tiles with a different pattern in each."
-							value={grid.enabled ? "grid" : "one"}
-							options={LAYOUTS}
-							onChange={(layout) => changeGrid({ enabled: layout === "grid" })}
-						/>
-
-						<div className={styles.rule} />
-
 						{tile !== null && tileSettings ? (
 							<>
 								<div className={styles.tile}>
@@ -807,6 +814,7 @@ export const PatternPage = () => {
 
 								<PatternSettings
 									pinsThrows
+									top={imageSection}
 									settings={tileSettings}
 									swatches={palette}
 									onChange={(next) => setTile(tile, next)}
@@ -823,67 +831,74 @@ export const PatternPage = () => {
 									Shuffle all
 								</Button>
 
-								<SegmentedField
-									label="Size is of"
-									hint="Whether the image size above is the whole grid's, with the patterns sharing it, or each pattern's, with the whole image as large as they add up to."
-									value={grid.sizesEachTile ? "each" : "whole"}
-									options={SIZE_OWNERS}
-									onChange={(owner) => changeGrid({ sizesEachTile: owner === "each" })}
-								/>
+								{imageSection}
 
-								<Hint>
-									{grid.sizesEachTile
-										? `The whole image is ${whole.width} × ${whole.height} px.`
-										: `Each pattern is ${tileSize} px.`}{" "}
-									Click one in the picture to change it.
-								</Hint>
+								<div className={styles.section}>
+									<Section title="Grid" id="patterns.grid">
+										<SegmentedField
+											label="Size is of"
+											hint="Whether the image size above is the whole grid's, with the patterns sharing it, or each pattern's, with the whole image as large as they add up to."
+											value={grid.sizesEachTile ? "each" : "whole"}
+											options={SIZE_OWNERS}
+											onChange={(owner) => changeGrid({ sizesEachTile: owner === "each" })}
+										/>
 
-								{!canSavePng && (
-									<Hint tone="warning">
-										That's too large to save as a PNG. SVG still works, or use fewer columns and
-										rows.
-									</Hint>
-								)}
+										<Hint>
+											{grid.sizesEachTile
+												? `The whole image is ${whole.width} × ${whole.height} px.`
+												: `Each pattern is ${tileSize} px.`}{" "}
+											Click one in the picture to change it.
+										</Hint>
 
-								<SliderField
-									label="Columns"
-									value={grid.columns}
-									min={1}
-									max={MOST_GRID_SIDE}
-									step={1}
-									onChange={(columns) => changeGrid({ columns })}
-								/>
+										{!canSavePng && (
+											<Hint tone="warning">
+												That's too large to save as a PNG. SVG still works, or use fewer columns and
+												rows.
+											</Hint>
+										)}
 
-								<SliderField
-									label="Rows"
-									value={grid.rows}
-									min={1}
-									max={MOST_GRID_SIDE}
-									step={1}
-									onChange={(rows) => changeGrid({ rows })}
-								/>
+										<SliderField
+											label="Columns"
+											value={grid.columns}
+											min={1}
+											max={MOST_GRID_SIDE}
+											step={1}
+											onChange={(columns) => changeGrid({ columns })}
+										/>
 
-								<SliderField
-									label="Gap"
-									hint="The space between tiles and round the edge, which shows the background."
-									value={grid.gap}
-									min={0}
-									max={200}
-									step={1}
-									suffix="px"
-									onChange={(gap) => changeGrid({ gap })}
-								/>
+										<SliderField
+											label="Rows"
+											value={grid.rows}
+											min={1}
+											max={MOST_GRID_SIDE}
+											step={1}
+											onChange={(rows) => changeGrid({ rows })}
+										/>
 
-								<ColorField
-									label="Background"
-									value={grid.backgroundColor}
-									swatches={palette}
-									onChange={(backgroundColor) => changeGrid({ backgroundColor })}
-								/>
+										<SliderField
+											label="Gap"
+											hint="The space between tiles and round the edge, which shows the background."
+											value={grid.gap}
+											min={0}
+											max={200}
+											step={1}
+											suffix="px"
+											onChange={(gap) => changeGrid({ gap })}
+										/>
+
+										<ColorField
+											label="Background"
+											value={grid.backgroundColor}
+											swatches={palette}
+											onChange={(backgroundColor) => changeGrid({ backgroundColor })}
+										/>
+									</Section>
+								</div>
 							</>
 						) : (
 							<PatternSettings
 								pinsThrows
+								top={imageSection}
 								settings={settings}
 								swatches={palette}
 								onChange={(next) => setPicture({ ...picture, settings: next })}
