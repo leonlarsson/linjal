@@ -73,10 +73,6 @@
 	min-height: 0;
 }
 
-.spacer {
-	flex: 1;
-}
-
 /* The room the picture is fitted into. */
 /* The picture's room and the line under it. */
 .preview {
@@ -114,16 +110,6 @@
 }
 
 /* What the picture measures, and how close it's looked at. */
-.foot {
-	display: flex;
-	align-items: center;
-	gap: 2px;
-	box-sizing: border-box;
-	min-height: var(--app-row-height);
-	padding: 0 10px;
-	border-top: 1px solid var(--divider);
-	background: var(--panel-header);
-}
 
 /* Wide enough for four figures, so the buttons beside it don't move as it changes. */
 /* The tile being changed: outlined, and let through to the picture under it. */
@@ -206,7 +192,6 @@
 
 .shows {
 	display: flex;
-	margin-left: 6px;
 }
 
 /* A phone: the size alone on its button, so it fits beside the zoom. */

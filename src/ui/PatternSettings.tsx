@@ -34,6 +34,7 @@ import {
 } from "#/editor/patterns";
 import { renderToCanvas } from "#/render/drawCanvas";
 
+import { BottomBar } from "./BottomBar";
 import { ColorShares } from "./ColorShares";
 import {
 	Button,
@@ -400,25 +401,29 @@ export const SettingsShown = ({
 		/>
 	);
 	return (
-		<div className={styles.foot}>
-			<Tooltip label="Simple shows the settings most patterns need; All shows every one.">
-				<span className={styles.footLabel}>
-					{disabledReason || moreCount === undefined
-						? "Settings"
-						: value === "simple"
-							? `${moreCount} more settings under All`
-							: "Every setting shown"}
-				</span>
-			</Tooltip>
-
-			{disabledReason ? (
-				<Tooltip label={disabledReason}>
-					<span className={styles.refused}>{strip}</span>
+		<BottomBar
+			className={styles.foot}
+			start={
+				<Tooltip label="Simple shows the settings most patterns need; All shows every one.">
+					<span className={styles.footLabel}>
+						{disabledReason || moreCount === undefined
+							? "Settings"
+							: value === "simple"
+								? `${moreCount} more settings under All`
+								: "Every setting shown"}
+					</span>
 				</Tooltip>
-			) : (
-				strip
-			)}
-		</div>
+			}
+			end={
+				disabledReason ? (
+					<Tooltip label={disabledReason}>
+						<span className={styles.refused}>{strip}</span>
+					</Tooltip>
+				) : (
+					strip
+				)
+			}
+		/>
 	);
 };
 

@@ -108,17 +108,8 @@
 	position: sticky;
 	bottom: calc(-1 * var(--column-pad, 10px));
 	z-index: 1;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	box-sizing: border-box;
-	min-height: var(--app-row-height);
 	margin: auto calc(-1 * var(--column-pad, 10px)) calc(-1 * var(--column-pad, 10px));
 	padding: 0 var(--column-pad, 10px);
-	/* As the line under the picture is drawn, which it lines up with: a bar, not a field. */
-	border-top: 1px solid var(--divider);
-	background: var(--panel-header);
 }
 
 /* How many more settings All has, said as a value is: what there is to find. */

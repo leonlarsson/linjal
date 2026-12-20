@@ -43,6 +43,7 @@ import type { TVec } from "#/lib/math";
 import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
 import { exportDoc } from "#/render/exports";
 
+import { BottomBar } from "./BottomBar";
 import {
 	Button,
 	ColorField,
@@ -572,22 +573,21 @@ const Preview = ({ picture, pickedTile, onPickTile, controls }: IPreviewProps) =
 				</div>
 			</div>
 
-			<div className={styles.foot}>
-				{controls}
-
-				<span className={styles.spacer} />
-
-				<ZoomControls
-					zoom={zoom}
-					levels={ZOOMS}
-					onZoomTo={zoomTo}
-					onZoomIn={() => zoomTo(zoom * ZOOM_STEP)}
-					onZoomOut={() => zoomTo(zoom / ZOOM_STEP)}
-					onFit={() => setView(FITTED)}
-					isFitted={isFitted}
-					fitLabel="Fit picture"
-				/>
-			</div>
+			<BottomBar
+				start={controls}
+				end={
+					<ZoomControls
+						zoom={zoom}
+						levels={ZOOMS}
+						onZoomTo={zoomTo}
+						onZoomIn={() => zoomTo(zoom * ZOOM_STEP)}
+						onZoomOut={() => zoomTo(zoom / ZOOM_STEP)}
+						onFit={() => setView(FITTED)}
+						isFitted={isFitted}
+						fitLabel="Fit picture"
+					/>
+				}
+			/>
 		</div>
 	);
 };

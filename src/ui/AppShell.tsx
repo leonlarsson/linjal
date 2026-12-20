@@ -50,6 +50,7 @@ import { APP_NAME } from "#/lib/app";
 import { Viewport } from "#/render/Viewport";
 
 import { AppMenuBar } from "./AppMenuBar";
+import { BottomBar } from "./BottomBar";
 import { Commands } from "./Commands";
 import { EaseDialog } from "./EaseDialog";
 import { ExportDialog } from "./ExportDialog";
@@ -671,46 +672,49 @@ const ViewFoot = ({ moves }: { moves: boolean }) => {
 		{ hotkey: "Mod+-", callback: zoomOut, options: { meta: { name: "Zoom out" } } },
 	]);
 	return (
-		<footer className={styles.viewFoot}>
-			{moves && (
-				<>
-					<IconButton
-						icon={isPlaying ? "pause" : "play"}
-						label={isPlaying ? "Pause" : "Play"}
-						shortcut="Space"
-						onClick={() => setPlaying(!isPlaying)}
-					/>
-
-					<span className={styles.viewScrub}>
-						<PlainSlider
-							label="Time"
-							value={time}
-							min={0}
-							max={duration}
-							step={0.01}
-							onChange={(next) => {
-								setPlaying(false);
-								setTime(next);
-							}}
+		<BottomBar
+			start={
+				moves && (
+					<>
+						<IconButton
+							icon={isPlaying ? "pause" : "play"}
+							label={isPlaying ? "Pause" : "Play"}
+							shortcut="Space"
+							onClick={() => setPlaying(!isPlaying)}
 						/>
-					</span>
 
-					<span className={styles.viewTime}>{`${time.toFixed(1)} / ${duration.toFixed(1)} s`}</span>
-				</>
-			)}
+						<span className={styles.viewScrub}>
+							<PlainSlider
+								label="Time"
+								value={time}
+								min={0}
+								max={duration}
+								step={0.01}
+								onChange={(next) => {
+									setPlaying(false);
+									setTime(next);
+								}}
+							/>
+						</span>
 
-			<span className={styles.spacer} />
-
-			<ZoomControls
-				zoom={zoom}
-				levels={PREVIEW_ZOOMS}
-				onZoomTo={zoomTo}
-				onZoomIn={zoomIn}
-				onZoomOut={zoomOut}
-				onFit={fitArtboard}
-				fitLabel="Fit artboard"
-			/>
-		</footer>
+						<span
+							className={styles.viewTime}
+						>{`${time.toFixed(1)} / ${duration.toFixed(1)} s`}</span>
+					</>
+				)
+			}
+			end={
+				<ZoomControls
+					zoom={zoom}
+					levels={PREVIEW_ZOOMS}
+					onZoomTo={zoomTo}
+					onZoomIn={zoomIn}
+					onZoomOut={zoomOut}
+					onFit={fitArtboard}
+					fitLabel="Fit artboard"
+				/>
+			}
+		/>
 	);
 };
 

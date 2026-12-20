@@ -1,0 +1,28 @@
+/* The bar along the bottom of a picture or a column, drawn as the top bar is. */
+.bar {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: var(--app-row-height);
+	padding: 0 10px;
+	border-top: 1px solid var(--divider);
+	background: var(--panel-header);
+}
+
+/* Its left part takes the room there is (a scrub bar grows in it) and gives way first. */
+.start {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.end {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+}

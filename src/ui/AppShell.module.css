@@ -31,18 +31,6 @@
 	background: var(--bg);
 }
 
-/* Under the artwork: play, the scrub bar and the time when it moves; the zoom at the right. */
-.viewFoot {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-width: 0;
-	min-height: var(--app-row-height);
-	padding: 0 10px;
-	border-top: 1px solid var(--divider);
-	background: var(--panel-header);
-}
-
 .viewScrub {
 	display: flex;
 	flex: 1 1 320px;
@@ -55,10 +43,6 @@
 	color: var(--text-muted);
 	font-size: 11px;
 	font-variant-numeric: tabular-nums;
-}
-
-.viewFoot .spacer {
-	flex: 1;
 }
 
 .viewNote {
