@@ -567,7 +567,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	seed: 1,
 };
 
-/** Sets of colours that go together, dark first: what a random pattern is coloured from. */
+/** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
 export const PATTERN_COLOR_SETS: { name: string; colors: string[] }[] = [
 	{ name: "Dusk", colors: ["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"] },
 	{ name: "Deep sea", colors: ["#04162e", "#0b4f8a", "#19b3c4", "#b8f5e0"] },
@@ -584,8 +584,8 @@ export const PATTERN_COLOR_SETS: { name: string; colors: string[] }[] = [
 	{ name: "Primary", colors: ["#f2ead8", "#1f4e9c", "#e0412b", "#f2b705"] },
 	{ name: "Sunset", colors: ["#2a0f3d", "#9b2f6f", "#f0745a", "#ffd8a8"] },
 	{ name: "Print", colors: ["#fbf6ec", "#ff6f91", "#3d5afe", "#ffd166"] },
-	{ name: "Rust Belt", colors: ["#190612", "#db0608", "#f5c509", "#2ae77d"] },
-	{ name: "Game Show", colors: ["#141518", "#d21f3c", "#f5b400", "#e5e6e8"] },
+	{ name: "Rust Belt", colors: ["#190612", "#db0608", "#f5c509", "#2ae77d", "#10578a"] },
+	{ name: "Game Show", colors: ["#141518", "#b01a33", "#d21f3c", "#f5b400", "#e5e6e8"] },
 ];
 
 /**
@@ -633,7 +633,9 @@ export const randomPattern = (
 	const set = pick(PATTERN_COLOR_SETS).colors;
 	// Sometimes the other way round, light first, and sometimes fewer of them.
 	const ordered = random() < 0.25 ? [...set].reverse() : set;
-	const colors = random() < 0.25 ? [ordered[0], ordered[2], ordered[3]] : ordered;
+	// Fewer is one gone after the first, so the base stays; a set of three or less stays whole.
+	const colors =
+		random() < 0.25 && ordered.length > 3 ? ordered.filter((_, index) => index !== 1) : ordered;
 	const variant = kind.variants ? pick(kind.variants).value : "";
 	const isLines = drawsLines({ kind: kind.id, variant });
 	// Bands drawn as lines alone want many more of them.

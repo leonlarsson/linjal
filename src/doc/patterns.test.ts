@@ -10,6 +10,7 @@ import {
 	drawsLines,
 	makePattern,
 	markShapeOf,
+	PATTERN_COLOR_SETS,
 	PATTERN_KINDS,
 	randomColors,
 	randomPattern,
@@ -208,6 +209,20 @@ describe("patterns", () => {
 		const remixed = randomPattern(7, "arches");
 		expect(remixed.kind).toBe("arches");
 		expect(remixed.colors).toEqual(randomPattern(7).colors);
+		// Every set fits what a pattern takes, and a throw takes a whole set or all but one of it.
+		for (const set of PATTERN_COLOR_SETS) {
+			expect(set.colors.length).toBeGreaterThanOrEqual(2);
+			expect(set.colors.length).toBeLessThanOrEqual(6);
+		}
+		for (let seed = 0; seed < 200; seed++) {
+			const { colors } = randomPattern(seed);
+			const set = PATTERN_COLOR_SETS.find(
+				(one) =>
+					one.colors.includes(colors[0]) && colors.every((color) => one.colors.includes(color)),
+			);
+			expect(set).toBeDefined();
+			expect(colors.length >= (set?.colors.length ?? 0) - 1).toBe(true);
+		}
 	});
 
 	it("lays a gradient across the cells in four ways", () => {

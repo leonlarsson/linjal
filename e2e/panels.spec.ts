@@ -1152,7 +1152,7 @@ test("a pattern's colors are reordered by dragging their grips", async ({ page }
 		page
 			.locator("[data-color-row] input")
 			.evaluateAll((all) => all.map((one) => (one as HTMLInputElement).value));
-	await expect.poll(colors).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d"]);
+	await expect.poll(colors).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d", "#10578a"]);
 	// A kind with many settings puts the colours below the window: brought into view to drag.
 	await page.getByRole("button", { name: "Add color" }).scrollIntoViewIfNeeded();
 	// Dragged onto the third row, it goes there, the colours between moving up.
@@ -1165,7 +1165,7 @@ test("a pattern's colors are reordered by dragging their grips", async ({ page }
 	await page.mouse.down();
 	await page.mouse.move(third.x + third.width / 2, third.y + third.height / 2, { steps: 8 });
 	await page.mouse.up();
-	await expect.poll(colors).toEqual(["#db0608", "#f5c509", "#190612", "#2ae77d"]);
+	await expect.poll(colors).toEqual(["#db0608", "#f5c509", "#190612", "#2ae77d", "#10578a"]);
 	// And back by dragging it up onto the first row.
 	const from = await page.getByRole("button", { name: "Drag to reorder color 3" }).boundingBox();
 	const first = await page.getByRole("button", { name: "Drag to reorder color 1" }).boundingBox();
@@ -1176,7 +1176,7 @@ test("a pattern's colors are reordered by dragging their grips", async ({ page }
 	await page.mouse.down();
 	await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2, { steps: 8 });
 	await page.mouse.up();
-	await expect.poll(colors).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d"]);
+	await expect.poll(colors).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d", "#10578a"]);
 });
 
 test("the patterns page fills a picture with a grid of random patterns, in a column that keeps its width", async ({
