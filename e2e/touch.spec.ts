@@ -176,3 +176,37 @@ test("on a phone, Preferences keeps Reset all and Delete everything under the se
 	await window.getByRole("button", { name: "Delete everything" }).click();
 	await expect(page.getByRole("alertdialog")).toContainText("Delete everything?");
 });
+
+test("two fingers zoom the patterns page's picture, and pick no tile", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 800 });
+	await page.goto("/patterns");
+	await page.getByRole("button", { name: "Grid", exact: true }).click();
+	const touch = await fingers(page);
+	const zoomShown = async () =>
+		Number.parseInt(
+			(await page.getByRole("button", { name: "Zoom", exact: true }).textContent()) ?? "",
+			10,
+		);
+	const before = await zoomShown();
+	const box = await page.locator("canvas[data-picks]").boundingBox();
+	if (!box) {
+		throw new Error("No picture");
+	}
+	const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	const a = { x: middle.x - 40, y: middle.y, id: 1 };
+	const b = { x: middle.x + 40, y: middle.y, id: 2 };
+	await touch.send("touchStart", [a]);
+	await touch.send("touchStart", [a, b]);
+	for (let step = 1; step <= 4; step += 1) {
+		await touch.send("touchMove", [
+			{ ...a, x: a.x - step * 10 },
+			{ ...b, x: b.x + step * 10 },
+		]);
+	}
+	// The zoom is shown as a whole percent, so it's about twice what it was.
+	await expect.poll(async () => Math.abs((await zoomShown()) / before - 2)).toBeLessThan(0.15);
+	// Lifting one finger and then the other is neither a drag nor a click on a tile.
+	await touch.send("touchEnd", [{ ...a, x: a.x - 40 }]);
+	await touch.send("touchEnd", []);
+	await expect(page.getByRole("button", { name: "Randomize all" })).toBeVisible();
+});

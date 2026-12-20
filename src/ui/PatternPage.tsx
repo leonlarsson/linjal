@@ -319,6 +319,15 @@ const Preview = ({ picture, pickedTile, onPickTile, controls }: IPreviewProps) =
 	const drag = useRef<{ fromX: number; fromY: number; view: IPictureView; moved: boolean } | null>(
 		null,
 	);
+	/** The fingers on the picture, where each is in the room. */
+	const fingers = useRef(new Map<number, { x: number; y: number }>());
+	/** Two fingers: how far apart and where between they were, and the view, when the second landed. */
+	const pinch = useRef<{
+		span: number;
+		middle: { x: number; y: number };
+		zoom: number;
+		view: IPictureView;
+	} | null>(null);
 	const [room, setRoom] = useState({ width: 0, height: 0 });
 	const [view, setView] = useState(FITTED);
 	const whole = wholeSizeOf(picture);
@@ -458,9 +467,67 @@ const Preview = ({ picture, pickedTile, onPickTile, controls }: IPreviewProps) =
 					data-picks={isGrid || undefined}
 					onPointerDown={(event) => {
 						event.currentTarget.setPointerCapture(event.pointerId);
+						if (event.pointerType === "touch") {
+							const box = event.currentTarget.getBoundingClientRect();
+							fingers.current.set(event.pointerId, {
+								x: event.clientX - box.left,
+								y: event.clientY - box.top,
+							});
+							// A second finger makes it a pinch: it zooms and moves, and picks no tile.
+							if (fingers.current.size === 2) {
+								const [one, other] = [...fingers.current.values()];
+								pinch.current = {
+									span: Math.max(Math.hypot(one.x - other.x, one.y - other.y), 1),
+									middle: { x: (one.x + other.x) / 2, y: (one.y + other.y) / 2 },
+									zoom,
+									view,
+								};
+								drag.current = null;
+								return;
+							}
+							if (fingers.current.size > 2 || pinch.current) {
+								return;
+							}
+						}
 						drag.current = { fromX: event.clientX, fromY: event.clientY, view, moved: false };
 					}}
 					onPointerMove={(event) => {
+						const pinched = pinch.current;
+						if (event.pointerType === "touch" && fingers.current.has(event.pointerId)) {
+							const box = event.currentTarget.getBoundingClientRect();
+							fingers.current.set(event.pointerId, {
+								x: event.clientX - box.left,
+								y: event.clientY - box.top,
+							});
+							if (pinched && fingers.current.size >= 2) {
+								// The place between the fingers stays under them as they spread and move.
+								const [one, other] = [...fingers.current.values()];
+								const span = Math.hypot(one.x - other.x, one.y - other.y);
+								const middle = { x: (one.x + other.x) / 2, y: (one.y + other.y) / 2 };
+								const next = Math.min(
+									Math.max((pinched.zoom * span) / pinched.span, ZOOM_RANGE.min),
+									ZOOM_RANGE.max,
+								);
+								const ratio = next / pinched.zoom;
+								setView(
+									held({
+										zoom: next,
+										x:
+											middle.x -
+											room.width / 2 -
+											(pinched.middle.x - room.width / 2 - pinched.view.x) * ratio,
+										y:
+											middle.y -
+											room.height / 2 -
+											(pinched.middle.y - room.height / 2 - pinched.view.y) * ratio,
+									}),
+								);
+								return;
+							}
+						}
+						if (pinched) {
+							return;
+						}
 						const grabbed = drag.current;
 						if (!grabbed) {
 							return;
@@ -474,6 +541,15 @@ const Preview = ({ picture, pickedTile, onPickTile, controls }: IPreviewProps) =
 						setView(held({ zoom, x: grabbed.view.x + dx, y: grabbed.view.y + dy }));
 					}}
 					onPointerUp={(event) => {
+						fingers.current.delete(event.pointerId);
+						// What's left of a pinch, until every finger is off, is neither a drag nor a pick.
+						if (pinch.current) {
+							if (fingers.current.size === 0) {
+								pinch.current = null;
+							}
+							drag.current = null;
+							return;
+						}
 						const wasDrag = drag.current?.moved;
 						drag.current = null;
 						if (wasDrag || !isGrid) {
@@ -487,7 +563,11 @@ const Preview = ({ picture, pickedTile, onPickTile, controls }: IPreviewProps) =
 						);
 						onPickTile(index < 0 ? null : index);
 					}}
-					onPointerCancel={() => {
+					onPointerCancel={(event) => {
+						fingers.current.delete(event.pointerId);
+						if (fingers.current.size === 0) {
+							pinch.current = null;
+						}
 						drag.current = null;
 					}}
 				/>
