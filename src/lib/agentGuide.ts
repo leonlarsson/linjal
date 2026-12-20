@@ -29,6 +29,31 @@ export const textAnswer = (body: string, type: "text/plain" | "text/markdown") =
 		headers: { ...JSON_HEADERS, "Content-Type": `${type}; charset=utf-8` },
 	});
 
+/** What follows `/patterns#` in a link to the patterns page: the JSON, in base64url. */
+export const patternLinkOf = (picture: object) => {
+	const bytes = new TextEncoder().encode(JSON.stringify(picture));
+	return btoa(String.fromCharCode(...bytes))
+		.replace(/\+/g, "-")
+		.replace(/\//g, "_")
+		.replace(/=+$/, "");
+};
+
+/** The pattern the index shows as its example: one large V in three colours. */
+export const EXAMPLE_PATTERN = {
+	pattern: {
+		kind: "chevrons",
+		variant: "down",
+		count: 1,
+		size: 500,
+		height: 0.2,
+		coloring: "tiled",
+		colors: ["#d90a26", "#bfbdbb", "#1d1e21"],
+		colorShares: [1.35, 0.45, 1.2],
+	},
+	width: 1920,
+	height: 1080,
+};
+
 /** The short index a language model reads first: what the app is and where the rest is. */
 export const agentIndex = (origin: string, starterIds: string[]) =>
 	`# ${APP_NAME}
@@ -43,6 +68,24 @@ ${APP_NAME} is a vector editor in the browser. A drawing is one JSON document: s
 2. Write the document as JSON. The exact format is ${origin}${AGENT_PATHS.schema} (JSON Schema).
 3. Check it: POST the document to ${origin}${AGENT_PATHS.check}. The answer says whether it opens and names what would be dropped or never drawn.
 4. Hand it over: POST it to ${origin}${AGENT_PATHS.share}?expiresIn=86400 and give the person the \`url\` in the answer, which opens it in the editor (it's public to anyone with the link until it expires). Or give them the JSON as a file named \`<name>.linjal.json\`.
+
+## To make a pattern (a background, a wallpaper)
+
+The patterns page makes one picture from a pattern's settings, at any size, and saves it as PNG or SVG or opens it in the editor. A link to it holds the whole pattern, so you can make one without any request:
+
+1. Write the picture as JSON: \`{ "pattern": { ... }, "width": 1920, "height": 1080 }\`. \`pattern\` takes the settings a pattern group carries in the document (\`pattern\` on a group in ${origin}${AGENT_PATHS.schema}; leave out \`box\`), and what each kind does and which settings it reads is in the guide, under "A patterned backdrop needs no hand-written loops". Anything left out takes its default. \`width\` and \`height\` are in pixels, 16 to 8192.
+2. Encode it as base64url (UTF-8 bytes, \`+\` as \`-\`, \`/\` as \`_\`, no \`=\` padding) and put it after \`${origin}/patterns#\`.
+3. Give the person that link. Opening it shows the pattern, which their browser then keeps.
+
+For example, one large V of red over a thinner grey stripe and black:
+
+\`\`\`json
+${JSON.stringify(EXAMPLE_PATTERN, null, 2)}
+\`\`\`
+
+is ${origin}/patterns#${patternLinkOf(EXAMPLE_PATTERN)}
+
+A grid of random patterns instead of one: add \`"grid": { "enabled": true, "columns": 4, "rows": 3, "gap": 16, "seed": 1 }\`.
 
 ## Worked examples
 

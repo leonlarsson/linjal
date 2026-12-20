@@ -1803,6 +1803,25 @@ test("Open in editor works after the editor was already visited in the same tab"
 	]);
 });
 
+test("the site tells a program how to link to a pattern, and its example opens that pattern", async ({
+	page,
+	request,
+}) => {
+	const index = await (await request.get("/llms.txt")).text();
+	const link = index.match(/https?:\/\/\S+\/patterns#[\w-]+/)?.[0] ?? "";
+	expect(link).not.toBe("");
+	await page.goto(new URL(link).pathname + new URL(link).hash);
+	await onCleanPatternsPage(page);
+	await expect(page.getByRole("button", { name: "Chevrons", exact: true })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await expect(page.locator("[data-why-not]")).toHaveCount(0);
+	await expect
+		.poll(async () => (await keptPattern(page)).pattern)
+		.toMatchObject({ kind: "chevrons", variant: "down", colorShares: [1.35, 0.45, 1.2] });
+});
+
 test("the site tells a program how to draw: an index, the guide, the format, a checker and the templates", async ({
 	request,
 }) => {
