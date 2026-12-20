@@ -479,6 +479,7 @@ export const PatternSettings = ({
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
 	// What's set under All draws whichever way the settings are shown, so Simple says it's there.
 	const hiddenChanges = changedUnderAll(settings, since.current);
+	const moreCount = settingsUnderAll(settings).length;
 	const changeBorder = (index: number, patch: Partial<TPatternSettings["borders"][number]>) =>
 		change({
 			borders: settings.borders.map((one, other) => (other === index ? { ...one, ...patch } : one)),
@@ -1045,11 +1046,22 @@ export const PatternSettings = ({
 
 			{after}
 
+			{/* Under Simple, the way to the rest where the fields end, as well as in the footer. */}
+			{!isAll && (
+				<div className={styles.more}>
+					<span>Looking for more?</span>
+
+					<Button size="sm" variant="ghost" onClick={() => showMode("all")}>
+						{`Show ${moreCount} more settings`}
+					</Button>
+				</div>
+			)}
+
 			<SettingsShown
 				value={mode}
 				onChange={showMode}
 				hiddenChanges={hiddenChanges}
-				moreCount={settingsUnderAll(settings).length}
+				moreCount={moreCount}
 			/>
 		</>
 	);
