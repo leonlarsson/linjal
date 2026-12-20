@@ -262,14 +262,21 @@ interface IGroupProps {
 	isFolding: boolean;
 	/** At the right of its header (the Simple | All switch on Pattern's). */
 	action?: ReactNode;
+	/** Never folds (Pattern, which holds the throws and the Simple | All switch). */
+	isAlwaysOpen?: boolean;
 	children: ReactNode;
 }
 
 /** A group of the settings: a section that folds under All, just its fields under Simple. */
-const Group = ({ title, isFolding, action, children }: IGroupProps) =>
+const Group = ({ title, isFolding, action, isAlwaysOpen, children }: IGroupProps) =>
 	isFolding ? (
 		<div className={styles.section}>
-			<Section title={title} id={`patterns.${title.toLowerCase()}`} action={action}>
+			<Section
+				title={title}
+				id={`patterns.${title.toLowerCase()}`}
+				action={action}
+				isAlwaysOpen={isAlwaysOpen}
+			>
 				{children}
 			</Section>
 		</div>
@@ -400,8 +407,8 @@ export const PatternSettings = ({
 		<>
 			{top}
 
-			<Group title="Pattern" isFolding={!isAll} action={modeSwitch}>
-				<Group title="Pattern" isFolding={isAll} action={modeSwitch}>
+			<Group title="Pattern" isFolding={!isAll} action={modeSwitch} isAlwaysOpen>
+				<Group title="Pattern" isFolding={isAll} action={modeSwitch} isAlwaysOpen>
 					{/* Under the Pattern header, since they throw the pattern, never the image's size. */}
 					<div className={pinsThrows ? `${styles.throws} ${styles.pinned}` : styles.throws}>
 						<Tooltip label="A whole new pattern: its kind, its colors and every setting">

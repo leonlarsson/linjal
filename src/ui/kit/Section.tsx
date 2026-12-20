@@ -47,6 +47,11 @@ interface ISectionProps {
 	action?: ReactNode;
 	/** Open until it's folded for the first time. */
 	defaultOpen?: boolean;
+	/**
+	 * Never folds, and has no arrow: the one group a panel is for, whose header holds controls
+	 * that mean nothing with it folded (the patterns' Simple | All).
+	 */
+	isAlwaysOpen?: boolean;
 	/** Remembers in this browser whether it's open. Unique and stable, e.g. "inspector.stroke". */
 	id?: string;
 	/**
@@ -75,6 +80,7 @@ export const Section = ({
 	children,
 	action,
 	defaultOpen = true,
+	isAlwaysOpen = false,
 	id,
 	isHeaderOnly: isEmpty = false,
 	toggle,
@@ -106,12 +112,12 @@ export const Section = ({
 		<Collapsible.Root
 			render={<section />}
 			className={styles.section}
-			open={query !== "" || (toggle ? toggle.checked : isOpen && !isHeaderOnly)}
+			open={query !== "" || isAlwaysOpen || (toggle ? toggle.checked : isOpen && !isHeaderOnly)}
 			data-header-only={isHeaderOnly || undefined}
 			data-filtering={(query !== "" && !isTitleFound) || undefined}
 			data-filter-match={isTitleFound || undefined}
 			onOpenChange={(next) => {
-				if (query !== "" || isHeaderOnly) {
+				if (query !== "" || isHeaderOnly || isAlwaysOpen) {
 					return;
 				}
 				setFold({ id, isOpen: next, wasHeaderOnly: isHeaderOnly });
@@ -140,6 +146,10 @@ export const Section = ({
 
 						<h3 className={styles.title}>{title}</h3>
 					</label>
+				) : isAlwaysOpen ? (
+					<div className={styles.fixedTitle}>
+						<h3 className={styles.title}>{title}</h3>
+					</div>
 				) : (
 					<Collapsible.Trigger className={styles.trigger}>
 						<span className={styles.chevron}>
