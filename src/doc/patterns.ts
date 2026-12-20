@@ -620,7 +620,10 @@ export const randomPattern = (seed: number): Omit<TPatternOptions, "box"> => {
 	const between = (low: number, high: number) => Math.round(low + random() * (high - low));
 	const share = (low: number, high: number) =>
 		Math.round((low + random() * (high - low)) * 100) / 100;
-	const kind = pick(PATTERN_KINDS);
+	// A family first, then a kind in it, so the many tilings don't crowd out the few kinds of
+	// lines and scattered shapes.
+	const family = pick(PATTERN_FAMILIES);
+	const kind = pick(PATTERN_KINDS.filter((one) => one.family === family.id));
 	const set = pick(PATTERN_COLOR_SETS).colors;
 	// Sometimes the other way round, light first, and sometimes fewer of them.
 	const ordered = random() < 0.25 ? [...set].reverse() : set;

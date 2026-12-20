@@ -21,7 +21,7 @@ const OPENED = { width: 1920, height: 1080 };
 const TILE = { width: 320, height: 180, scale: 2 };
 
 /** The patterns shown first: throws that came out well, of kinds unlike one another. */
-const FIRST_SEEDS = [5, 6, 18, 3, 22, 14];
+const FIRST_SEEDS = [6, 22, 45, 35, 31, 26];
 
 const pictureOf = (seed: number): IPatternPicture => ({
 	settings: randomPattern(seed),
