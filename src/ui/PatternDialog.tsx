@@ -15,6 +15,8 @@ import { useEditor } from "#/editor/store";
 import { Dialog, SegmentedField, SwitchField } from "./kit";
 import { PatternSettings } from "./PatternSettings";
 
+import styles from "./PatternDialog.module.css";
+
 const TARGETS: { value: TPatternTarget; label: string }[] = [
 	{ value: "artboard", label: "Artboard" },
 	{ value: "selection", label: "Box" },
@@ -69,39 +71,42 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 				onConfirm: () => applyPattern(settings, place),
 			}}
 		>
-			<PatternSettings
-				settings={settings}
-				onChange={setSettings}
-				swatches={palette}
-				before={
-					<SegmentedField
-						label="Fills"
-						hint={
-							isChanging
-								? "A pattern keeps the place it was made for."
-								: "The whole artboard, the box around what's selected, or the inside of the one selected shape, which then masks it."
-						}
-						value={target}
-						disabled={isChanging}
-						options={TARGETS.map((one) => ({
-							...one,
-							disabled:
-								(one.value === "selection" && !hasSelection) ||
-								(one.value === "outline" && !hasOutline),
-						}))}
-						onChange={setTarget}
-					/>
-				}
-				after={
-					<SwitchField
-						label="Behind"
-						hint="Puts it under everything else, as a background. Off, it goes on top."
-						checked={isBehind}
-						disabled={isChanging}
-						onChange={setIsBehind}
-					/>
-				}
-			/>
+			{/* Its own column, so the dialog's body scrolls it instead of squeezing its fields. */}
+			<div className={styles.settings}>
+				<PatternSettings
+					settings={settings}
+					onChange={setSettings}
+					swatches={palette}
+					before={
+						<SegmentedField
+							label="Fills"
+							hint={
+								isChanging
+									? "A pattern keeps the place it was made for."
+									: "The whole artboard, the box around what's selected, or the inside of the one selected shape, which then masks it."
+							}
+							value={target}
+							disabled={isChanging}
+							options={TARGETS.map((one) => ({
+								...one,
+								disabled:
+									(one.value === "selection" && !hasSelection) ||
+									(one.value === "outline" && !hasOutline),
+							}))}
+							onChange={setTarget}
+						/>
+					}
+					after={
+						<SwitchField
+							label="Behind"
+							hint="Puts it under everything else, as a background. Off, it goes on top."
+							checked={isBehind}
+							disabled={isChanging}
+							onChange={setIsBehind}
+						/>
+					}
+				/>
+			</div>
 		</Dialog>
 	);
 };

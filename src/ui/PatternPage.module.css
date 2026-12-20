@@ -69,6 +69,11 @@
 
 .rule {
 	flex: none;
+/* The column scrolls instead of squeezing: no control is shorter for a kind with more fields. */
+.settings > * {
+	flex-shrink: 0;
+}
+
 	height: 1px;
 	margin: 2px 0;
 	background: var(--border-strong);

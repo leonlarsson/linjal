@@ -16,6 +16,7 @@ import {
 	type TPatternOptions,
 	takesOutlines,
 	variantOf,
+	withKind,
 	withPatternAdded,
 	withPatternRemade,
 } from "./patterns";
@@ -424,5 +425,25 @@ describe("arches", () => {
 			return Math.max(...xs) - Math.min(...xs);
 		};
 		expect(reachOf(0.2)).toBeLessThan(reachOf(0));
+	});
+});
+
+describe("changing kind", () => {
+	it("puts the pattern's size and count back to the new kind's own, keeping the rest", () => {
+		const dots = {
+			...DEFAULT_PATTERN,
+			kind: "dots" as const,
+			size: 300,
+			count: 7,
+			colors: ["#000000", "#ffffff"],
+		};
+		const contours = withKind(dots, "contours");
+		expect(contours.kind).toBe("contours");
+		expect(contours.size).not.toBe(300);
+		expect(contours.colors).toEqual(dots.colors);
+		// So does the count, to one the new kind looks good with.
+		expect(withKind({ ...dots, count: 1 }, "confetti").count).toBeGreaterThan(40);
+		expect(withKind({ ...dots, count: 40 }, "arches").count).toBeLessThanOrEqual(10);
+		expect(withKind(dots, "dots")).toBe(dots);
 	});
 });

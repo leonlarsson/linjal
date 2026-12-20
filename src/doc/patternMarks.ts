@@ -369,6 +369,9 @@ export const contoursIn = (options: TPatternOptions): IPatternMade => {
 	const isBands = variant !== "lines";
 	const isMap = variant === "map";
 	const relief = 0.6 + options.height * 1.6;
+	// Spacing leaves that share of the lowest land flat, with no lines on it, so the hills
+	// stand apart over open ground.
+	const lowland = Math.min(options.cellGap, 0.4);
 	// Bands are closed round the box's edge: the samples a step outside it count as lowest.
 	const pad = isBands ? 1 : 0;
 	const columns = Math.max(Math.ceil(width / step), 1) + pad * 2;
@@ -392,7 +395,9 @@ export const contoursIn = (options: TPatternOptions): IPatternMade => {
 	}
 	// The heights are spread over what the field reaches here, so every level shows.
 	for (let i = 0; i < values.length; i++) {
-		values[i] = Number.isNaN(values[i]) ? -1 : ((values[i] - low) / (high - low || 1)) ** relief;
+		values[i] = Number.isNaN(values[i])
+			? -1
+			: Math.max(((values[i] - low) / (high - low || 1)) ** relief - lowland, 0) / (1 - lowland);
 	}
 	const clamped = ([x, y]: TVec): TVec => [
 		Math.min(Math.max(x, box.minX), box.maxX),
@@ -531,32 +536,36 @@ const quarterArc = (middle: TVec, rx: number, ry: number, from: number) => {
 	};
 };
 
-/** A point well inside an outline: of a few across it, the one furthest from its sides. */
+/**
+ * A point inside an outline: the middle of its corners when that's inside (it is for anything
+ * round enough), else of a few across it the one furthest from its sides.
+ */
 const pointInside = (outline: TVec[]): TVec | null => {
+	const middle: TVec = [
+		outline.reduce((sum, at) => sum + at[0], 0) / outline.length,
+		outline.reduce((sum, at) => sum + at[1], 0) / outline.length,
+	];
+	if (isInsideOutline(outline, middle)) {
+		return middle;
+	}
 	const xs = outline.map((at) => at[0]);
 	const ys = outline.map((at) => at[1]);
-	const [minX, maxX, minY, maxY] = [
-		Math.min(...xs),
-		Math.max(...xs),
-		Math.min(...ys),
-		Math.max(...ys),
-	];
+	const [minX, maxX] = [Math.min(...xs), Math.max(...xs)];
+	const [minY, maxY] = [Math.min(...ys), Math.max(...ys)];
 	const roomAt = (at: TVec) =>
 		Math.min(
 			...outline.map((a, i) => {
 				const b = outline[(i + 1) % outline.length];
 				const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
-				const t = Math.max(
-					0,
-					Math.min(1, ((at[0] - a[0]) * dx + (at[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)),
-				);
+				const along = ((at[0] - a[0]) * dx + (at[1] - a[1]) * dy) / (dx * dx + dy * dy || 1);
+				const t = Math.max(0, Math.min(1, along));
 				return Math.hypot(at[0] - a[0] - t * dx, at[1] - a[1] - t * dy);
 			}),
 		);
 	let best: { at: TVec; room: number } | null = null;
-	for (let i = 1; i < 12; i++) {
-		for (let j = 1; j < 12; j++) {
-			const at: TVec = [minX + ((maxX - minX) * i) / 12, minY + ((maxY - minY) * j) / 12];
+	for (let i = 1; i < 7; i++) {
+		for (let j = 1; j < 7; j++) {
+			const at: TVec = [minX + ((maxX - minX) * i) / 7, minY + ((maxY - minY) * j) / 7];
 			if (isInsideOutline(outline, at)) {
 				const room = roomAt(at);
 				if (!best || room > best.room) {
@@ -683,7 +692,8 @@ export const archesIn = (options: TPatternOptions): IPatternMade => {
 			// a surface of the shape too, kept empty, so only what's inside an arch is filled.
 			const index = indexShape(outline as TShape);
 			const surfaces: Record<string, null> = {};
-			for (const surface of freshTopologyOf(outline).surfaces) {
+			const touches = options.cellGap === 0 && variant !== "rings" && variant !== "rainbows";
+			for (const surface of touches ? freshTopologyOf(outline).surfaces : []) {
 				const at = pointInside(polygonsOfSurface(surface, index)[0]);
 				if (at && !parts.some((part) => part.holds(at))) {
 					surfaces[surface.key] = null;

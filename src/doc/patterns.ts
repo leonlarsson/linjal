@@ -115,6 +115,9 @@ export interface IPatternKind {
 	/** What Height is called here, and what it does. */
 	heightName?: string;
 	heightHint?: string;
+	/** What the gap setting is called here, and what it does, when it isn't room between cells. */
+	gapName?: string;
+	gapHint?: string;
 	/** Its own takes on itself, the first what it is unless another is chosen. */
 	variants?: IPatternVariant[];
 	/** The outlines its marks can take, the first what they take unless another is chosen. */
@@ -430,8 +433,10 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		id: "contours",
 		name: "Contours",
 		family: "lines",
-		uses: ["count", "size", "stray", "height"],
+		uses: ["count", "size", "stray", "height", "cellGap"],
 		sizeHint: "How far apart the hills are.",
+		gapName: "Spacing",
+		gapHint: "How much open, flat ground lies between the hills, with no lines on it.",
 		heightName: "Relief",
 		heightHint:
 			"How sharply the land rises: rolling hills when low, steep peaks over wide valleys when high.",
@@ -481,8 +486,30 @@ export const PATTERN_KINDS: IPatternKind[] = [
 ];
 
 /** A kind's entry; an unknown id is the first. */
+type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count">;
+
 export const patternKindOf = (id: TPatternKind) =>
 	PATTERN_KINDS.find((kind) => kind.id === id) ?? PATTERN_KINDS[0];
+
+/**
+ * Settings moved to another kind. What's about the picture stays (colours, lines, angle, the
+ * seed); what's the pattern's own scale doesn't carry over, since a size or a count that suits
+ * one kind can look wrong on the next, or be slow to make: both go to the middle of the new
+ * kind's own ranges, which look good and make quickly.
+ */
+export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatternKind): T => {
+	if (settings.kind === id) {
+		return settings;
+	}
+	const kind = patternKindOf(id);
+	const middleOf = ([low, high]: [number, number]) => Math.round((low + high) / 2);
+	return {
+		...settings,
+		kind: id,
+		size: middleOf(kind.randomSizes),
+		count: middleOf(kind.randomCounts ?? [3, 8]),
+	};
+};
 
 /** The variant a pattern takes: the one asked for when its kind has it, else the kind's first. */
 export const variantOf = (options: Pick<TPatternOptions, "kind" | "variant">) => {
@@ -641,7 +668,7 @@ export const randomPattern = (seed: number): Omit<TPatternOptions, "box"> => {
 		center: random() < 0.3 ? [share(0.15, 0.85), share(0.15, 0.85)] : [0.5, 0.5],
 		twist: kind.id === "rays" && random() < 0.45 ? Math.round((random() - 0.5) * 30) / 10 : 0,
 		// Marks that touch are the usual look; now and then there's room between them.
-		cellGap: kind.uses.includes("cellGap") && random() < 0.3 ? share(0.04, 0.16) : 0,
+		cellGap: kind.uses.includes("cellGap") && random() < 0.3 ? share(0.04, 0.25) : 0,
 		seed: between(1, 9999),
 	};
 };

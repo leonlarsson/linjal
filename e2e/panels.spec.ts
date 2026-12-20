@@ -216,22 +216,24 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 	// The kinds are pictures to pick from: layers are several shapes.
 	await page.getByRole("button", { name: "Peaks" }).click();
 	await expect(page.getByRole("button", { name: "Peaks" })).toHaveAttribute("aria-pressed", "true");
-	await expect.poll(made).toBe(6);
+	// A new kind starts from its own size and count, so it's several layers of its own.
+	await expect.poll(made).toBeGreaterThan(2);
+	const layers = await made();
 	await page.getByRole("button", { name: "Add", exact: true }).click();
 	await expect(page.getByRole("dialog")).toBeHidden();
 	expect(await read(page, (s) => s.preview)).toBeNull();
-	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before + 6);
+	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before + layers);
 	// It's a group that keeps its settings, selected whole.
 	const group = () => read(page, (s) => s.doc.groups.at(-1));
 	expect((await group())?.name).toBe("Peaks");
 	expect((await group())?.pattern?.kind).toBe("peaks");
-	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(6);
+	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(layers);
 	// The inspector throws it again, in one step that undoes.
 	const height = () => read(page, (s) => s.doc.shapes.at(-1)?.points[1].y);
 	const first = await height();
 	await page.getByRole("button", { name: "Shuffle" }).click();
 	expect(await height()).not.toBe(first);
-	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before + 6);
+	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before + layers);
 	await page.getByRole("button", { name: "Undo" }).click();
 	expect(await height()).toBe(first);
 	// Change pattern opens the dialog on its settings, and Update replaces what's in the group.

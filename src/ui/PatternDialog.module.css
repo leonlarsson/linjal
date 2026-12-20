@@ -1,0 +1,13 @@
+/* The settings as one column that keeps its whole height, so the dialog's body scrolls it
+   rather than making any field shorter. */
+.settings {
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+	gap: 8px;
+	min-width: 0;
+}
+
+.settings > * {
+	flex-shrink: 0;
+}

@@ -20,6 +20,7 @@ import {
 	type TPatternSetting,
 	takesOutlines,
 	variantOf,
+	withKind,
 } from "#/doc/patterns";
 import type { TPatternSettings } from "#/editor/patterns";
 import { renderToCanvas } from "#/render/drawCanvas";
@@ -121,19 +122,20 @@ interface IPatternSettingsProps {
 	/** Colours offered in the colour pickers. */
 	swatches: string[];
 	/**
-	 * Whether Randomize comes first in a narrow window and stay at the top of the
-	 * owner's scrolling column, which pads them by 10px.
+	 * Whether Randomize, Shuffle and Reset come first in a narrow window and stay at the top of
+	 * the owner's scrolling column, which pads them by 10px.
 	 */
 	pinsThrows?: boolean;
-	/** What its owner asks besides, under Shuffle. */
+	/** What its owner asks besides, under the kinds. */
 	before?: ReactNode;
 	/** And at the end. */
 	after?: ReactNode;
 }
 
 /**
- * A pattern's settings as fields: Randomize, the kinds as pictures to pick from, Shuffle (which
- * keeps the kind), then what the kind picked goes by. The dialog in the editor and the pattern page are both this.
+ * A pattern's settings as fields: one row of throws (Randomize, Shuffle, which keeps the kind,
+ * and Reset), the kinds as pictures to pick from, then what the kind picked goes by. The dialog
+ * in the editor and the pattern page are both this.
  */
 export const PatternSettings = ({
 	settings,
@@ -164,6 +166,12 @@ export const PatternSettings = ({
 					</Button>
 				</Tooltip>
 
+				<Tooltip label="Another throw of the same settings">
+					<Button size="sm" icon="dice" onClick={() => change({ seed: settings.seed + 1 })}>
+						Shuffle
+					</Button>
+				</Tooltip>
+
 				<IconButton
 					icon="reset"
 					label="Reset to the starting settings"
@@ -184,7 +192,7 @@ export const PatternSettings = ({
 									type="button"
 									className={styles.kind}
 									aria-pressed={one.id === settings.kind}
-									onClick={() => change({ kind: one.id })}
+									onClick={() => setSettings(withKind(settings, one.id))}
 								>
 									<KindPicture kind={one.id} settings={settings} />
 
@@ -195,12 +203,6 @@ export const PatternSettings = ({
 					</div>
 				))}
 			</fieldset>
-
-			<Tooltip label="Another throw of the same settings">
-				<Button size="sm" icon="dice" block onClick={() => change({ seed: settings.seed + 1 })}>
-					Shuffle
-				</Button>
-			</Tooltip>
 
 			{before}
 
@@ -289,8 +291,11 @@ export const PatternSettings = ({
 
 			{uses("cellGap") && (
 				<SliderField
-					label="Gap"
-					hint="The room between neighbouring arches, as a share of a cell: at 0% they touch."
+					label={kind.gapName ?? "Gap"}
+					hint={
+						kind.gapHint ??
+						"The room between neighbouring arches, as a share of a cell: at 0% they touch."
+					}
 					value={Math.round(settings.cellGap * 100)}
 					min={0}
 					max={40}

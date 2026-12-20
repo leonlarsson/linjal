@@ -79,16 +79,16 @@
 	outline-offset: 1px;
 }
 
-/* Shuffle and Randomize, side by side under the pictures they change. */
-/* Randomize, with Reset beside it, over the kinds: both start from nothing in particular. */
+/* The throws, in one row over the kinds: Randomize (a whole new pattern) takes the room,
+   Shuffle (another throw of the same settings) is as wide as its name, Reset an icon. */
 .throws {
 	display: grid;
-	grid-template-columns: 1fr auto;
+	grid-template-columns: minmax(0, 1fr) auto auto;
 	gap: 6px;
 }
 
-/* A narrow window: Randomize comes first and stays at the top while the settings scroll
-   under it, so a new pattern is always a tap away. */
+/* A narrow window: the throws come first and stay at the top while the settings scroll
+   under them, so a new pattern is always a tap away. */
 @media (max-width: 900px) {
 	.pinned {
 		position: sticky;
