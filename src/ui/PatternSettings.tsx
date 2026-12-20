@@ -14,6 +14,7 @@ import {
 	patternLineColor,
 	randomColors,
 	randomPattern,
+	simpleSettingsOf,
 	startingSettingsOf,
 	type TPatternColoring,
 	type TPatternKind,
@@ -23,7 +24,12 @@ import {
 	whySharesDontApply,
 	withKind,
 } from "#/doc/patterns";
-import type { TPatternSettings } from "#/editor/patterns";
+import {
+	readSettingsMode,
+	rememberSettingsMode,
+	type TPatternSettings,
+	type TPatternSettingsMode,
+} from "#/editor/patterns";
 import { renderToCanvas } from "#/render/drawCanvas";
 
 import { ColorShares } from "./ColorShares";
@@ -33,6 +39,7 @@ import {
 	Field,
 	Icon,
 	IconButton,
+	Section,
 	Segmented,
 	SegmentedField,
 	SelectField,
@@ -247,6 +254,30 @@ const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 	);
 };
 
+interface IGroupProps {
+	title: string;
+	/** Under All: a section that folds, remembered in this browser. Under Simple: its fields alone. */
+	isFolding: boolean;
+	children: ReactNode;
+}
+
+/** A group of the settings: a section that folds under All, just its fields under Simple. */
+const Group = ({ title, isFolding, children }: IGroupProps) =>
+	isFolding ? (
+		<div className={styles.section}>
+			<Section title={title} id={`patterns.${title.toLowerCase()}`}>
+				{children}
+			</Section>
+		</div>
+	) : (
+		<>{children}</>
+	);
+
+const SETTINGS_MODES: { value: TPatternSettingsMode; label: string }[] = [
+	{ value: "simple", label: "Simple" },
+	{ value: "all", label: "All" },
+];
+
 interface IPatternSettingsProps {
 	settings: TPatternSettings;
 	onChange: (settings: TPatternSettings) => void;
@@ -278,6 +309,16 @@ export const PatternSettings = ({
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
+	// Simple shows the kind's style and the few settings `simpleSettingsOf()` names; All, every one.
+	const [mode, setMode] = useState(readSettingsMode);
+	const isAll = mode === "all";
+	const simple = simpleSettingsOf(kind);
+	const shows = (setting: TPatternSetting) => uses(setting) && (isAll || simple.includes(setting));
+	// A frame draws whichever way the settings are shown, so Simple says where it's set.
+	const hasFrame = settings.margin > 0 || settings.borders.length > 0;
+	const isOwnColors = !PATTERN_COLOR_SETS.some(
+		(set) => set.colors.join() === settings.colors.join(),
+	);
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
 	const changeBorder = (index: number, patch: Partial<TPatternSettings["borders"][number]>) =>
 		change({
@@ -351,485 +392,534 @@ export const PatternSettings = ({
 				/>
 			</div>
 
-			<h3 className={styles.group}>Pattern</h3>
+			<SegmentedField
+				label="Settings"
+				hint="Simple shows the few settings most patterns need; All shows every one."
+				value={mode}
+				options={SETTINGS_MODES.map((one) =>
+					one.value === "all"
+						? { ...one, isMarked: !isAll && hasFrame, markLabel: "The frame is set under All" }
+						: one,
+				)}
+				onChange={(next) => {
+					setMode(next);
+					rememberSettingsMode(next);
+				}}
+			/>
 
-			<fieldset className={styles.kinds} aria-label="Pattern">
-				<Segmented
-					label="Family"
-					value={shownFamily}
-					options={PATTERN_FAMILIES.map((one) => ({
-						value: one.id,
-						label: one.name,
-						isMarked: one.id === kind.family && one.id !== shownFamily,
-						markLabel: `${kind.name} is in ${one.name}`,
-					}))}
-					onChange={setShownFamily}
-				/>
-
-				<div className={styles.family}>
-					<div className={styles.familyKinds}>
-						{PATTERN_KINDS.filter((one) => one.family === shownFamily).map((one) => (
-							<button
-								key={one.id}
-								type="button"
-								className={styles.kind}
-								aria-pressed={one.id === settings.kind}
-								onClick={() => setSettings(withKind(settings, one.id))}
-							>
-								<KindPicture kind={one.id} settings={settings} />
-
-								<span className={styles.name}>{one.name}</span>
-							</button>
-						))}
-					</div>
-				</div>
-			</fieldset>
-
-			{before}
-
-			{kind.variants && (
-				<SegmentedField
-					label="Style"
-					hint={`The ways ${kind.name} can be drawn.`}
-					value={variantOf(settings)}
-					options={kind.variants}
-					onChange={(variant) => change({ variant })}
-				/>
-			)}
-
-			{uses("markShape") && kind.markShapes && (
-				<SelectField
-					label="Shape"
-					hint="The outline each one takes."
-					value={markShapeOf(settings)}
-					options={kind.markShapes.map((value) => ({ value, label: MARK_SHAPE_NAMES[value] }))}
-					onChange={(markShape) => change({ markShape })}
-				/>
-			)}
-
-			{uses("size") && (
-				<SliderField
-					label="Size"
-					hint={kind.sizeHint ?? "How large a cell is."}
-					value={settings.size}
-					min={6}
-					max={300}
-					step={1}
-					suffix="px"
-					onChange={(size) => change({ size })}
-				/>
-			)}
-
-			{uses("count") && (
-				<SliderField
-					label={kind.countName ?? "Count"}
-					hint={kind.countHint}
-					value={settings.count}
-					min={fewest}
-					max={most}
-					step={1}
-					// Classic chevrons turn as often as their size says.
-					disabled={settings.kind === "chevrons" && settings.variant === "classic"}
-					onChange={(count) => change({ count })}
-				/>
-			)}
-
-			{uses("stray") && (
-				<SliderField
-					label={kind.strayName ?? "Irregular"}
-					hint={kind.strayHint ?? "How far from even it strays: 0% is a strict grid."}
-					value={Math.round(settings.stray * 100)}
-					min={0}
-					max={100}
-					step={1}
-					suffix="%"
-					onChange={(value) => change({ stray: value / 100 })}
-				/>
-			)}
-
-			{uses("height") && (
-				<SliderField
-					label={kind.heightName ?? "Height"}
-					hint={kind.heightHint ?? "How much each layer rises and falls."}
-					value={Math.round(settings.height * 100)}
-					min={0}
-					max={100}
-					step={1}
-					suffix="%"
-					onChange={(value) => change({ height: value / 100 })}
-				/>
-			)}
-
-			{uses("twist") && (
-				<SliderField
-					label="Twist"
-					hint="How far the rays curl on their way out to the corners: a whole turn is 360°, and below 0° they curl the other way."
-					value={Math.round(settings.twist * 360)}
-					min={-720}
-					max={720}
-					step={5}
-					suffix="°"
-					onChange={(value) => change({ twist: value / 360 })}
-				/>
-			)}
-
-			{uses("cellGap") && (
-				<SliderField
-					label={kind.gapName ?? "Gap"}
-					hint={
-						kind.gapHint ??
-						"The room between neighbouring arches, as a share of a cell: at 0% they touch."
-					}
-					value={Math.round(settings.cellGap * 100)}
-					min={0}
-					max={40}
-					step={1}
-					suffix="%"
-					onChange={(value) => change({ cellGap: value / 100 })}
-				/>
-			)}
-
-			{uses("shading") && (
-				<SliderField
-					label="Shading"
-					hint="How much lighter each cube's top and darker its side are drawn than their colors: at 0% they're your colors exactly."
-					value={Math.round(settings.shadeStrength * 100)}
-					min={0}
-					max={300}
-					step={5}
-					suffix="%"
-					onChange={(value) => change({ shadeStrength: value / 100 })}
-				/>
-			)}
-
-			{(uses("center") ||
-				(isMesh && settings.coloring === "gradient" && settings.gradientShape !== "linear")) && (
-				<VectorField
-					label="Center"
-					hint="Where the middle is, across and down: 50% is the middle of the picture. Rays, rings and round gradients all start there."
-					value={[Math.round(settings.center[0] * 100), Math.round(settings.center[1] * 100)]}
-					labels={["X", "Y"]}
-					min={0}
-					max={100}
-					step={1}
-					suffix="%"
-					onChange={([x, y]) => change({ center: [x / 100, y / 100] })}
-				/>
-			)}
-
-			<h3 className={styles.group}>Colors</h3>
-
-			{uses("coloring") && (
-				<SelectField
-					label="Coloring"
-					hint="Gradient lays the colors across the cells. Mixed deals each cell one of them. Tiled colors each cell by its place in the tiling, so no neighbours are alike. Facets shades the first color by a light, which a shape can be."
-					value={settings.coloring}
-					options={COLORINGS}
-					onChange={(coloring) => change({ coloring })}
-				/>
-			)}
-
-			{isMesh && (
-				<SelectField
-					label="Gradient"
-					hint="How the colors are laid across the cells: along the angle, out from the middle, round the middle, or round and outward at once."
-					value={settings.gradientShape}
-					options={GRADIENT_SHAPES}
-					disabled={settings.coloring !== "gradient"}
-					onChange={(gradientShape) => change({ gradientShape })}
-				/>
-			)}
-
-			{(uses("angle") || (isMesh && settings.coloring === "gradient")) && (
-				<SliderField
-					label="Angle"
-					hint="Which way the pattern and its colors run."
-					value={settings.angle}
-					min={-180}
-					max={180}
-					step={1}
-					suffix="°"
-					onChange={(angle) => change({ angle })}
-				/>
-			)}
-
-			<Field label="Color set" hint="Swaps all the colors for a set that goes together.">
-				<div className={styles.sets}>
-					{PATTERN_COLOR_SETS.map((set) => (
-						<Tooltip key={set.name} label={set.name}>
-							<button
-								type="button"
-								className={styles.set}
-								aria-label={set.name}
-								aria-pressed={set.colors.join() === settings.colors.join()}
-								onClick={() => change({ colors: set.colors, colorShares: [] })}
-							>
-								{set.colors.map((color) => (
-									<span key={color} style={{ background: color }} />
-								))}
-							</button>
-						</Tooltip>
-					))}
-
-					<Tooltip label="Random colors">
-						<button
-							type="button"
-							className={`${styles.set} ${styles.dice}`}
-							aria-label="Random colors"
-							onClick={() =>
-								change({ colors: randomColors(Math.floor(Math.random() * 1e9)), colorShares: [] })
-							}
-						>
-							<Icon name="dice" size={12} />
-						</button>
-					</Tooltip>
-				</div>
-			</Field>
-
-			{settings.colors.map((color, index) => (
-				// biome-ignore lint/suspicious/noArrayIndexKey: the colours are a list by place, with nothing else to tell two apart
-				<div key={index} className={styles.colorRow} data-grip-row>
-					<ColorField
-						label={`Color ${index + 1}`}
-						hint={
-							index === 0
-								? "The background, behind everything but a tiling's cells. The rest are used in order."
-								: undefined
-						}
-						value={color}
-						swatches={palette}
-						action={
-							<>
-								<RowGrip
-									index={index}
-									count={settings.colors.length}
-									itemName="color"
-									onMove={(from, to) =>
-										change({
-											colors: movedIn(settings.colors, from, to),
-											colorShares: sharesFor(settings.colorShares, settings.colors.length, (list) =>
-												movedIn(list, from, to),
-											),
-										})
-									}
-								/>
-
-								<IconButton
-									icon="trash"
-									label={`Remove color ${index + 1}`}
-									size="sm"
-									disabled={settings.colors.length <= 1}
-									onClick={() =>
-										change({
-											colors: settings.colors.filter((_, other) => other !== index),
-											colorShares: sharesFor(settings.colorShares, settings.colors.length, (list) =>
-												list.filter((_, other) => other !== index),
-											),
-										})
-									}
-								/>
-							</>
-						}
-						onChange={(next) =>
-							change({
-								colors: settings.colors.map((old, other) => (other === index ? next : old)),
-							})
-						}
+			<Group title="Pattern" isFolding={isAll}>
+				<fieldset className={styles.kinds} aria-label="Pattern">
+					<Segmented
+						label="Family"
+						value={shownFamily}
+						options={PATTERN_FAMILIES.map((one) => ({
+							value: one.id,
+							label: one.name,
+							isMarked: one.id === kind.family && one.id !== shownFamily,
+							markLabel: `${kind.name} is in ${one.name}`,
+						}))}
+						onChange={setShownFamily}
 					/>
-				</div>
-			))}
 
-			<Field label="">
-				<Button
-					size="sm"
-					icon="plus"
-					disabled={settings.colors.length >= MOST_COLORS}
-					onClick={() =>
-						change({ colors: [...settings.colors, settings.colors.at(-1) ?? "#ffffff"] })
-					}
-				>
-					Add color
-				</Button>
-			</Field>
+					<div className={styles.family}>
+						<div className={styles.familyKinds}>
+							{PATTERN_KINDS.filter((one) => one.family === shownFamily).map((one) => (
+								<button
+									key={one.id}
+									type="button"
+									className={styles.kind}
+									aria-pressed={one.id === settings.kind}
+									onClick={() => setSettings(withKind(settings, one.id))}
+								>
+									<KindPicture kind={one.id} settings={settings} />
 
-			<ColorShares
-				colors={settings.colors}
-				shares={sharesOf(settings)}
-				isEven={settings.colorShares.every((one) => one === settings.colorShares[0])}
-				whyNot={whySharesDontApply(settings)}
-				// Kept so they average 1, which is what a colour added later takes.
-				onChange={(next) =>
-					change({ colorShares: next.map((one) => Math.round(one * next.length * 1000) / 1000) })
-				}
-				onEven={() => change({ colorShares: [] })}
-			/>
-
-			{(isMesh || isOutlined || isDrawn) && <h3 className={styles.group}>Lines</h3>}
-
-			{(isMesh || isOutlined) && (
-				<SwitchField
-					label={isMesh ? "Cell lines" : "Outlines"}
-					hint={isMesh ? "Draws the lines between the cells." : "Draws a line round each shape."}
-					checked={settings.hasLines}
-					onChange={(hasLines) => change({ hasLines })}
-				/>
-			)}
-
-			{(isMesh || isOutlined || isDrawn) && (
-				<SliderField
-					label="Line width"
-					value={settings.lineWidth}
-					min={0.5}
-					max={isDrawn ? 24 : 12}
-					step={0.5}
-					suffix="px"
-					disabled={!isDrawn && !settings.hasLines}
-					onChange={(lineWidth) => change({ lineWidth })}
-				/>
-			)}
-
-			{(isMesh || isOutlined || isDrawn) && (
-				<SegmentedField
-					label="Line style"
-					value={settings.lineStyle}
-					options={LINE_STYLES}
-					disabled={!isDrawn && !settings.hasLines}
-					onChange={(lineStyle) => change({ lineStyle })}
-				/>
-			)}
-
-			{(isMesh || isOutlined) && (
-				<ColorField
-					label="Line color"
-					hint="A darker shade of the first color until one is chosen here."
-					value={patternLineColor(settings)}
-					swatches={palette}
-					disabled={!settings.hasLines}
-					onChange={(lineColor) => change({ lineColor })}
-				/>
-			)}
-
-			<h3 className={styles.group}>Frame</h3>
-
-			<SliderField
-				label="Margin"
-				hint="How far inside what it fills the pattern stops."
-				value={settings.margin}
-				min={0}
-				max={200}
-				step={1}
-				suffix="px"
-				onChange={(margin) => change({ margin })}
-			/>
-
-			{/* What fills the margin is only there once there's a margin. */}
-			{settings.margin > 0 && (
-				<PaintField
-					label="Margin fill"
-					value={settings.marginPaint}
-					isOneSurface
-					fallbackColor={settings.colors[0]}
-					swatches={palette}
-					onChange={(marginPaint) => change({ marginPaint })}
-				/>
-			)}
-
-			<Field
-				label="Borders"
-				hint="Lines round the pattern, from its edge out into the margin: one, or several for a frame."
-			>
-				<div className={styles.borders}>
-					{bordersByOffset.map(({ border, index }, place) => (
-						<div
-							key={index}
-							className={styles.borderRow}
-							data-picked={index === pickedBorder || undefined}
-							data-grip-row
-						>
-							<button
-								type="button"
-								className={styles.borderPick}
-								aria-pressed={index === pickedBorder}
-								aria-label={`Border ${place + 1}`}
-								onClick={() => setPickedBorder(index)}
-							>
-								<span className={styles.borderChip}>
-									<span
-										className={styles.borderSample}
-										style={{
-											borderTop: `${Math.min(Math.max(border.width, 1), 6)}px ${border.style} ${border.color}`,
-										}}
-									/>
-								</span>
-
-								<span className={styles.borderText}>
-									{`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
-								</span>
-							</button>
-
-							<IconButton
-								icon="trash"
-								label={`Remove border ${place + 1}`}
-								size="sm"
-								onClick={() => {
-									change({ borders: settings.borders.filter((_, other) => other !== index) });
-									setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
-								}}
-							/>
+									<span className={styles.name}>{one.name}</span>
+								</button>
+							))}
 						</div>
-					))}
+					</div>
+				</fieldset>
 
-					<Button
-						size="sm"
-						icon="plus"
-						block
-						disabled={settings.borders.length >= MOST_BORDERS}
-						disabledReason={`${MOST_BORDERS} borders at most`}
-						onClick={addBorder}
-					>
-						Add border
-					</Button>
-				</div>
-			</Field>
+				{before}
 
-			{picked && (
-				<>
-					<ColorField
-						label="Border color"
-						value={picked.color}
-						swatches={palette}
-						onChange={(color) => changeBorder(pickedBorder, { color })}
-					/>
-
-					<SliderField
-						label="Border width"
-						value={picked.width}
-						min={0.5}
-						max={40}
-						step={0.5}
-						suffix="px"
-						onChange={(width) => changeBorder(pickedBorder, { width })}
-					/>
-
+				{kind.variants && (
 					<SegmentedField
-						label="Border style"
-						value={picked.style}
-						options={LINE_STYLES}
-						onChange={(style) => changeBorder(pickedBorder, { style })}
+						label="Style"
+						hint={`The ways ${kind.name} can be drawn.`}
+						value={variantOf(settings)}
+						options={kind.variants}
+						onChange={(variant) => change({ variant })}
 					/>
+				)}
 
+				{uses("markShape") && kind.markShapes && (
+					<SelectField
+						label="Shape"
+						hint="The outline each one takes."
+						value={markShapeOf(settings)}
+						options={kind.markShapes.map((value) => ({ value, label: MARK_SHAPE_NAMES[value] }))}
+						onChange={(markShape) => change({ markShape })}
+					/>
+				)}
+
+				{shows("size") && (
 					<SliderField
-						label="Border offset"
-						hint="How far out into the margin the border lies: 0 is along the pattern's edge."
-						value={Math.min(picked.offset, settings.margin)}
-						min={0}
-						max={Math.max(settings.margin, 1)}
+						label="Size"
+						hint={kind.sizeHint ?? "How large a cell is."}
+						value={settings.size}
+						min={6}
+						max={300}
 						step={1}
 						suffix="px"
-						disabled={settings.margin === 0}
-						onChange={(offset) => changeBorder(pickedBorder, { offset })}
+						onChange={(size) => change({ size })}
 					/>
-				</>
+				)}
+
+				{shows("count") && (
+					<SliderField
+						label={kind.countName ?? "Count"}
+						hint={kind.countHint}
+						value={settings.count}
+						min={fewest}
+						max={most}
+						step={1}
+						// Classic chevrons turn as often as their size says.
+						disabled={settings.kind === "chevrons" && settings.variant === "classic"}
+						onChange={(count) => change({ count })}
+					/>
+				)}
+
+				{shows("stray") && (
+					<SliderField
+						label={kind.strayName ?? "Irregular"}
+						hint={kind.strayHint ?? "How far from even it strays: 0% is a strict grid."}
+						value={Math.round(settings.stray * 100)}
+						min={0}
+						max={100}
+						step={1}
+						suffix="%"
+						onChange={(value) => change({ stray: value / 100 })}
+					/>
+				)}
+
+				{shows("height") && (
+					<SliderField
+						label={kind.heightName ?? "Height"}
+						hint={kind.heightHint ?? "How much each layer rises and falls."}
+						value={Math.round(settings.height * 100)}
+						min={0}
+						max={100}
+						step={1}
+						suffix="%"
+						onChange={(value) => change({ height: value / 100 })}
+					/>
+				)}
+
+				{shows("twist") && (
+					<SliderField
+						label="Twist"
+						hint="How far the rays curl on their way out to the corners: a whole turn is 360°, and below 0° they curl the other way."
+						value={Math.round(settings.twist * 360)}
+						min={-720}
+						max={720}
+						step={5}
+						suffix="°"
+						onChange={(value) => change({ twist: value / 360 })}
+					/>
+				)}
+
+				{shows("cellGap") && (
+					<SliderField
+						label={kind.gapName ?? "Gap"}
+						hint={
+							kind.gapHint ??
+							"The room between neighbouring arches, as a share of a cell: at 0% they touch."
+						}
+						value={Math.round(settings.cellGap * 100)}
+						min={0}
+						max={40}
+						step={1}
+						suffix="%"
+						onChange={(value) => change({ cellGap: value / 100 })}
+					/>
+				)}
+
+				{shows("shading") && (
+					<SliderField
+						label="Shading"
+						hint="How much lighter each cube's top and darker its side are drawn than their colors: at 0% they're your colors exactly."
+						value={Math.round(settings.shadeStrength * 100)}
+						min={0}
+						max={300}
+						step={5}
+						suffix="%"
+						onChange={(value) => change({ shadeStrength: value / 100 })}
+					/>
+				)}
+
+				{isAll &&
+					(uses("center") ||
+						(isMesh &&
+							settings.coloring === "gradient" &&
+							settings.gradientShape !== "linear")) && (
+						<VectorField
+							label="Center"
+							hint="Where the middle is, across and down: 50% is the middle of the picture. Rays, rings and round gradients all start there."
+							value={[Math.round(settings.center[0] * 100), Math.round(settings.center[1] * 100)]}
+							labels={["X", "Y"]}
+							min={0}
+							max={100}
+							step={1}
+							suffix="%"
+							onChange={([x, y]) => change({ center: [x / 100, y / 100] })}
+						/>
+					)}
+			</Group>
+
+			<Group title="Colors" isFolding={isAll}>
+				{shows("coloring") && (
+					<SelectField
+						label="Coloring"
+						hint="Gradient lays the colors across the cells. Mixed deals each cell one of them. Tiled colors each cell by its place in the tiling, so no neighbours are alike. Facets shades the first color by a light, which a shape can be."
+						value={settings.coloring}
+						options={COLORINGS}
+						onChange={(coloring) => change({ coloring })}
+					/>
+				)}
+
+				{isAll && isMesh && (
+					<SelectField
+						label="Gradient"
+						hint="How the colors are laid across the cells: along the angle, out from the middle, round the middle, or round and outward at once."
+						value={settings.gradientShape}
+						options={GRADIENT_SHAPES}
+						disabled={settings.coloring !== "gradient"}
+						onChange={(gradientShape) => change({ gradientShape })}
+					/>
+				)}
+
+				{isAll && (uses("angle") || (isMesh && settings.coloring === "gradient")) && (
+					<SliderField
+						label="Angle"
+						hint="Which way the pattern and its colors run."
+						value={settings.angle}
+						min={-180}
+						max={180}
+						step={1}
+						suffix="°"
+						onChange={(angle) => change({ angle })}
+					/>
+				)}
+
+				<Field label="Color set" hint="Swaps all the colors for a set that goes together.">
+					<div className={styles.sets}>
+						{/* Under Simple, colors no set has (a link's, or changed under All) come first, as
+						    chosen. All shows them as rows, where a chip coming and going would move them. */}
+						{!isAll && isOwnColors && (
+							<Tooltip label="Your colors">
+								<button type="button" className={styles.set} aria-label="Your colors" aria-pressed>
+									{settings.colors.slice(0, 6).map((color, index) => (
+										// biome-ignore lint/suspicious/noArrayIndexKey: two of the colours can be alike
+										<span key={index} style={{ background: color }} />
+									))}
+								</button>
+							</Tooltip>
+						)}
+
+						{PATTERN_COLOR_SETS.map((set) => (
+							<Tooltip key={set.name} label={set.name}>
+								<button
+									type="button"
+									className={styles.set}
+									aria-label={set.name}
+									aria-pressed={set.colors.join() === settings.colors.join()}
+									onClick={() => change({ colors: set.colors, colorShares: [] })}
+								>
+									{set.colors.map((color) => (
+										<span key={color} style={{ background: color }} />
+									))}
+								</button>
+							</Tooltip>
+						))}
+
+						<Tooltip label="Random colors">
+							<button
+								type="button"
+								className={`${styles.set} ${styles.dice}`}
+								aria-label="Random colors"
+								onClick={() =>
+									change({ colors: randomColors(Math.floor(Math.random() * 1e9)), colorShares: [] })
+								}
+							>
+								<Icon name="dice" size={12} />
+							</button>
+						</Tooltip>
+					</div>
+				</Field>
+
+				{isAll && (
+					<>
+						{settings.colors.map((color, index) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: the colours are a list by place, with nothing else to tell two apart
+							<div key={index} className={styles.colorRow} data-grip-row>
+								<ColorField
+									label={`Color ${index + 1}`}
+									hint={
+										index === 0
+											? "The background, behind everything but a tiling's cells. The rest are used in order."
+											: undefined
+									}
+									value={color}
+									swatches={palette}
+									action={
+										<>
+											<RowGrip
+												index={index}
+												count={settings.colors.length}
+												itemName="color"
+												onMove={(from, to) =>
+													change({
+														colors: movedIn(settings.colors, from, to),
+														colorShares: sharesFor(
+															settings.colorShares,
+															settings.colors.length,
+															(list) => movedIn(list, from, to),
+														),
+													})
+												}
+											/>
+
+											<IconButton
+												icon="trash"
+												label={`Remove color ${index + 1}`}
+												size="sm"
+												disabled={settings.colors.length <= 1}
+												onClick={() =>
+													change({
+														colors: settings.colors.filter((_, other) => other !== index),
+														colorShares: sharesFor(
+															settings.colorShares,
+															settings.colors.length,
+															(list) => list.filter((_, other) => other !== index),
+														),
+													})
+												}
+											/>
+										</>
+									}
+									onChange={(next) =>
+										change({
+											colors: settings.colors.map((old, other) => (other === index ? next : old)),
+										})
+									}
+								/>
+							</div>
+						))}
+
+						<Field label="">
+							<Button
+								size="sm"
+								icon="plus"
+								disabled={settings.colors.length >= MOST_COLORS}
+								onClick={() =>
+									change({ colors: [...settings.colors, settings.colors.at(-1) ?? "#ffffff"] })
+								}
+							>
+								Add color
+							</Button>
+						</Field>
+
+						{isMesh && (
+							<ColorShares
+								colors={settings.colors}
+								shares={sharesOf(settings)}
+								isEven={settings.colorShares.every((one) => one === settings.colorShares[0])}
+								whyNot={whySharesDontApply(settings)}
+								// Kept so they average 1, which is what a colour added later takes.
+								onChange={(next) =>
+									change({
+										colorShares: next.map((one) => Math.round(one * next.length * 1000) / 1000),
+									})
+								}
+								onEven={() => change({ colorShares: [] })}
+							/>
+						)}
+					</>
+				)}
+			</Group>
+
+			{(isAll ? isMesh || isOutlined || isDrawn : isDrawn) && (
+				<Group title="Lines" isFolding={isAll}>
+					{isAll && (isMesh || isOutlined) && (
+						<SwitchField
+							label={isMesh ? "Cell lines" : "Outlines"}
+							hint={
+								isMesh ? "Draws the lines between the cells." : "Draws a line round each shape."
+							}
+							checked={settings.hasLines}
+							onChange={(hasLines) => change({ hasLines })}
+						/>
+					)}
+
+					{(isMesh || isOutlined || isDrawn) && (
+						<SliderField
+							label="Line width"
+							value={settings.lineWidth}
+							min={0.5}
+							max={isDrawn ? 24 : 12}
+							step={0.5}
+							suffix="px"
+							disabled={!isDrawn && !settings.hasLines}
+							onChange={(lineWidth) => change({ lineWidth })}
+						/>
+					)}
+
+					{isAll && (isMesh || isOutlined || isDrawn) && (
+						<SegmentedField
+							label="Line style"
+							value={settings.lineStyle}
+							options={LINE_STYLES}
+							disabled={!isDrawn && !settings.hasLines}
+							onChange={(lineStyle) => change({ lineStyle })}
+						/>
+					)}
+
+					{isAll && (isMesh || isOutlined) && (
+						<ColorField
+							label="Line color"
+							hint="A darker shade of the first color until one is chosen here."
+							value={patternLineColor(settings)}
+							swatches={palette}
+							disabled={!settings.hasLines}
+							onChange={(lineColor) => change({ lineColor })}
+						/>
+					)}
+				</Group>
+			)}
+
+			{isAll && (
+				<Group title="Frame" isFolding>
+					<SliderField
+						label="Margin"
+						hint="How far inside what it fills the pattern stops."
+						value={settings.margin}
+						min={0}
+						max={200}
+						step={1}
+						suffix="px"
+						onChange={(margin) => change({ margin })}
+					/>
+
+					{/* What fills the margin is only there once there's a margin. */}
+					{settings.margin > 0 && (
+						<PaintField
+							label="Margin fill"
+							value={settings.marginPaint}
+							isOneSurface
+							fallbackColor={settings.colors[0]}
+							swatches={palette}
+							onChange={(marginPaint) => change({ marginPaint })}
+						/>
+					)}
+
+					<Field
+						label="Borders"
+						hint="Lines round the pattern, from its edge out into the margin: one, or several for a frame."
+					>
+						<div className={styles.borders}>
+							{bordersByOffset.map(({ border, index }, place) => (
+								<div
+									key={index}
+									className={styles.borderRow}
+									data-picked={index === pickedBorder || undefined}
+									data-grip-row
+								>
+									<button
+										type="button"
+										className={styles.borderPick}
+										aria-pressed={index === pickedBorder}
+										aria-label={`Border ${place + 1}`}
+										onClick={() => setPickedBorder(index)}
+									>
+										<span className={styles.borderChip}>
+											<span
+												className={styles.borderSample}
+												style={{
+													borderTop: `${Math.min(Math.max(border.width, 1), 6)}px ${border.style} ${border.color}`,
+												}}
+											/>
+										</span>
+
+										<span className={styles.borderText}>
+											{`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
+										</span>
+									</button>
+
+									<IconButton
+										icon="trash"
+										label={`Remove border ${place + 1}`}
+										size="sm"
+										onClick={() => {
+											change({ borders: settings.borders.filter((_, other) => other !== index) });
+											setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
+										}}
+									/>
+								</div>
+							))}
+
+							<Button
+								size="sm"
+								icon="plus"
+								block
+								disabled={settings.borders.length >= MOST_BORDERS}
+								disabledReason={`${MOST_BORDERS} borders at most`}
+								onClick={addBorder}
+							>
+								Add border
+							</Button>
+						</div>
+					</Field>
+
+					{picked && (
+						<>
+							<ColorField
+								label="Border color"
+								value={picked.color}
+								swatches={palette}
+								onChange={(color) => changeBorder(pickedBorder, { color })}
+							/>
+
+							<SliderField
+								label="Border width"
+								value={picked.width}
+								min={0.5}
+								max={40}
+								step={0.5}
+								suffix="px"
+								onChange={(width) => changeBorder(pickedBorder, { width })}
+							/>
+
+							<SegmentedField
+								label="Border style"
+								value={picked.style}
+								options={LINE_STYLES}
+								onChange={(style) => changeBorder(pickedBorder, { style })}
+							/>
+
+							<SliderField
+								label="Border offset"
+								hint="How far out into the margin the border lies: 0 is along the pattern's edge."
+								value={Math.min(picked.offset, settings.margin)}
+								min={0}
+								max={Math.max(settings.margin, 1)}
+								step={1}
+								suffix="px"
+								disabled={settings.margin === 0}
+								onChange={(offset) => changeBorder(pickedBorder, { offset })}
+							/>
+						</>
+					)}
+				</Group>
 			)}
 
 			{after}

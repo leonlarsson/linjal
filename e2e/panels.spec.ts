@@ -9,6 +9,7 @@ import {
 	pickPatternKind,
 	read,
 	searchSettings,
+	showsAllPatternSettings,
 	test,
 } from "./editor";
 
@@ -234,6 +235,7 @@ test("a first visit gets the start page, and the save status follows the work", 
 test("Generate pattern shows what it would make on the artwork, adds it as a group, and makes it again", async ({
 	page,
 }) => {
+	await showsAllPatternSettings(page);
 	await openEditor(page);
 	const before = await read(page, (s) => s.doc.shapes.length);
 	const made = () => read(page, (s) => s.preview?.shapeCount ?? 0);
@@ -1084,6 +1086,7 @@ test("the editor's top bar folds as far as it must to fit any window, and unfold
 test("a pattern's colors come as sets to pick, it keeps a margin, resets, and is remembered", async ({
 	page,
 }) => {
+	await showsAllPatternSettings(page);
 	await openEditor(page);
 	await page.keyboard.press("Shift+G");
 	const dialog = page.getByRole("dialog", { name: "Generate pattern" });
@@ -1216,7 +1219,43 @@ test("the patterns page's Copy link and Export show they worked without changing
 	await expect(exporting).not.toHaveAttribute("data-done", "true", { timeout: 4000 });
 });
 
+test("the pattern settings start Simple, show every one under All, and remember which", async ({
+	page,
+}) => {
+	// Colors no set has, and a frame: both are kept when they aren't shown.
+	const link = Buffer.from(
+		JSON.stringify({
+			v: 1,
+			pattern: { kind: "peaks", colors: ["#112233", "#aa5533", "#ffeecc"], margin: 40 },
+			width: 800,
+			height: 600,
+		}),
+	).toString("base64url");
+	await page.goto(`/patterns#${link}`);
+	const side = page.locator("aside");
+	await expect(side.getByText("Layers", { exact: true }).last()).toBeVisible();
+	await expect(side.getByText("Color 1")).toHaveCount(0);
+	await expect(side.getByText("Margin", { exact: true })).toHaveCount(0);
+	await expect(side.getByRole("button", { name: "Your colors" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await expect(side.getByRole("img", { name: "The frame is set under All" })).toBeVisible();
+
+	await side.locator("button", { hasText: /^All/ }).click();
+	await expect(side.getByText("Color 1")).toBeVisible();
+	await expect(side.getByText("Margin", { exact: true })).toBeVisible();
+	await expect(side.getByRole("img", { name: "The frame is set under All" })).toHaveCount(0);
+
+	// A group folds away, and All is what the next visit shows.
+	await side.getByRole("button", { name: "Colors", exact: true }).click();
+	await expect(side.getByText("Color 1")).toHaveCount(0);
+	await page.reload();
+	await expect(side.getByText("Margin", { exact: true })).toBeVisible();
+});
+
 test("a pattern's colors are reordered by dragging their grips", async ({ page }) => {
+	await showsAllPatternSettings(page);
 	await page.goto("/patterns");
 	await page.getByRole("button", { name: "Rust Belt" }).click();
 	const colors = () =>
@@ -1637,6 +1676,7 @@ test("the Editor | Patterns switch goes between the two, back to the pattern las
 test("a pattern's colors take the shares dragged out on one strip, which follow their colors", async ({
 	page,
 }) => {
+	await showsAllPatternSettings(page);
 	// Chevrons, tiled, in red, grey and black, even.
 	const link = Buffer.from(
 		JSON.stringify({

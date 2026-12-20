@@ -15,6 +15,7 @@ import {
 	PATTERN_KINDS,
 	randomColors,
 	randomPattern,
+	simpleSettingsOf,
 	startingSettingsOf,
 	type TPatternOptions,
 	takesOutlines,
@@ -641,5 +642,22 @@ describe("the margin", () => {
 		const [margin] = frameOf({ marginPaint: { kind: "solid", color: "#ff0000" } });
 		const xs = margin.points.map((point) => point.x).filter((x) => x > BOX.minX);
 		expect(Math.min(...xs)).toBe(BOX.minX + 20 + 1);
+	});
+});
+
+describe("the Simple settings", () => {
+	it("are one amount each kind goes by, and its marks' shape where it has them", () => {
+		for (const kind of PATTERN_KINDS) {
+			const simple = simpleSettingsOf(kind);
+			expect(
+				simple.every((setting) => kind.uses.includes(setting)),
+				kind.id,
+			).toBe(true);
+			expect(
+				simple.filter((setting) => setting === "size" || setting === "count"),
+				kind.id,
+			).toHaveLength(1);
+			expect(simple.includes("markShape"), kind.id).toBe(kind.uses.includes("markShape"));
+		}
 	});
 });

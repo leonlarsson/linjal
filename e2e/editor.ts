@@ -1,6 +1,7 @@
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
 import type { IEditorState, useEditor } from "#/editor/store";
+import { APP_NAME } from "#/lib/app";
 
 /**
  * Shared helpers for the end-to-end tests. Each test gets a fresh browser context, so the app
@@ -37,6 +38,16 @@ export { expect };
  * Opens the editor at `path` and waits until the canvas is there, sized, and the store with it, with the start page put away and a template's link out of view
  * mode, unless `keepsFirstScreen` (then whichever screen the page opens on stays).
  */
+/**
+ * Shows every pattern setting (All, not Simple) in the page about to open, as a browser that last
+ * picked All would: for tests of the settings Simple leaves out.
+ */
+export const showsAllPatternSettings = (page: Page) =>
+	page.addInitScript(
+		(key) => localStorage.setItem(key, "all"),
+		`${APP_NAME.toLowerCase()}:pattern-settings`,
+	);
+
 export const openEditor = async (page: Page, path = "/", keepsFirstScreen = false) => {
 	await page.goto(path);
 	// A browser that has never been here gets the start page, with no document open. Most

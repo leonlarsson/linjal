@@ -137,6 +137,11 @@ export interface IPatternKind {
 	randomCounts?: [number, number];
 	/** Its size and count in its small picture where it's picked. */
 	picture: { size: number; count?: number };
+	/**
+	 * The one amount the Simple settings show (`simpleSettingsOf()`): its size, or how many there
+	 * are where that's what tells one from another. Left out, its size if it has one.
+	 */
+	simpleAmount?: "size" | "count";
 }
 
 const LAYER_VARIANTS: IPatternVariant[] = [
@@ -291,6 +296,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	},
 	{
 		id: "waves",
+		simpleAmount: "count",
 		name: "Waves",
 		family: "layers",
 		uses: ["count", "size", "height"],
@@ -304,6 +310,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	},
 	{
 		id: "peaks",
+		simpleAmount: "count",
 		name: "Peaks",
 		family: "layers",
 		uses: ["count", "size", "height"],
@@ -317,6 +324,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	},
 	{
 		id: "steps",
+		simpleAmount: "count",
 		name: "Steps",
 		family: "layers",
 		uses: ["count", "size", "height"],
@@ -393,6 +401,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	},
 	{
 		id: "wash",
+		simpleAmount: "count",
 		name: "Color wash",
 		family: "layers",
 		uses: ["count", "size"],
@@ -404,6 +413,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	},
 	{
 		id: "bubbles",
+		simpleAmount: "count",
 		name: "Bubbles",
 		family: "strewn",
 		uses: ["count", "size", "markShape"],
@@ -429,6 +439,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	},
 	{
 		id: "blobs",
+		simpleAmount: "count",
 		name: "Blobs",
 		family: "strewn",
 		uses: ["count", "size", "stray"],
@@ -440,6 +451,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	},
 	{
 		id: "confetti",
+		simpleAmount: "count",
 		name: "Confetti",
 		family: "strewn",
 		uses: ["count", "size", "stray", "markShape"],
@@ -454,6 +466,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	},
 	{
 		id: "contours",
+		simpleAmount: "count",
 		name: "Contours",
 		family: "lines",
 		uses: ["count", "size", "stray", "height", "cellGap"],
@@ -1865,3 +1878,12 @@ export const startingSettingsOf = (id: TPatternKind): Omit<TPatternOptions, "box
 	kind: id,
 	...ownScaleOf(id),
 });
+
+/**
+ * What the Simple settings show of a kind beside its style: one amount (`simpleAmount`) and its
+ * marks' shape. The rest is under All.
+ */
+export const simpleSettingsOf = (kind: IPatternKind): TPatternSetting[] => {
+	const amount = kind.simpleAmount ?? (kind.uses.includes("size") ? "size" : "count");
+	return kind.uses.includes("markShape") ? [amount, "markShape"] : [amount];
+};

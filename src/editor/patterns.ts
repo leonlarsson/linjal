@@ -56,6 +56,28 @@ const rememberSettings = (settings: TPatternSettings) => {
 	}
 };
 
+/** Whether the pattern settings show the few most use or every one: kept in this browser. */
+export type TPatternSettingsMode = "simple" | "all";
+
+const MODE_KEY = `${APP_NAME.toLowerCase()}:pattern-settings`;
+
+/** How the settings were last shown, Simple when nothing's kept (or storage is off). */
+export const readSettingsMode = (): TPatternSettingsMode => {
+	try {
+		return localStorage.getItem(MODE_KEY) === "all" ? "all" : "simple";
+	} catch {
+		return "simple";
+	}
+};
+
+export const rememberSettingsMode = (mode: TPatternSettingsMode) => {
+	try {
+		localStorage.setItem(MODE_KEY, mode);
+	} catch {
+		// Kept for this visit only, by whoever holds it.
+	}
+};
+
 /** What the dialog is asked to fill when it's next opened. */
 const asked = keepOnHotReload("pattern-asked", () => ({ target: "artboard" as TPatternTarget }));
 
