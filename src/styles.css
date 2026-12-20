@@ -63,7 +63,8 @@
 	--font-mono:
 		"JetBrains Mono Variable", ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
 
-	--app-row-height: 40px;
+	/* The height of every page's top bar and bottom line, the editor's and the patterns page's alike. */
+	--app-row-height: 36px;
 	--tool-rail-width: 44px;
 	--side-panel-width: 320px;
 

@@ -2,7 +2,7 @@
 	display: grid;
 	/* One column no wider than the window: a bar with more in it than fits deals with that itself. */
 	grid-template-columns: minmax(0, 1fr);
-	grid-template-rows: 36px auto minmax(0, 1fr) auto auto;
+	grid-template-rows: var(--app-row-height) auto minmax(0, 1fr) auto auto;
 	width: 100vw;
 	height: 100dvh;
 	overflow: hidden;
@@ -13,7 +13,7 @@
 .homeShell {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	grid-template-rows: 36px minmax(0, 1fr);
+	grid-template-rows: var(--app-row-height) minmax(0, 1fr);
 	width: 100vw;
 	height: 100dvh;
 	overflow: hidden;
@@ -24,7 +24,7 @@
 .viewShell {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	grid-template-rows: 36px auto minmax(0, 1fr) auto;
+	grid-template-rows: var(--app-row-height) auto minmax(0, 1fr) auto;
 	width: 100vw;
 	height: 100dvh;
 	overflow: hidden;
@@ -37,7 +37,7 @@
 	align-items: center;
 	gap: 8px;
 	min-width: 0;
-	min-height: 36px;
+	min-height: var(--app-row-height);
 	padding: 0 10px;
 	border-top: 1px solid var(--divider);
 	background: var(--panel-header);

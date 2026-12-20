@@ -93,8 +93,9 @@
 	align-items: center;
 	gap: 6px;
 	box-sizing: border-box;
+	/* As tall as the settings' header beside it, its border inside that height. */
 	min-height: var(--app-row-height);
-	padding: 6px 10px;
+	padding: 3px 10px;
 	border-bottom: 1px solid var(--divider);
 	background: var(--panel-header);
 }
