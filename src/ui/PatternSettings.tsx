@@ -15,6 +15,7 @@ import {
 	patternLineColor,
 	randomColors,
 	randomPattern,
+	settingsUnderAll,
 	simpleSettingsOf,
 	startingSettingsOf,
 	type TPatternColoring,
@@ -363,6 +364,8 @@ interface ISettingsShownProps {
 	onChange: (mode: TPatternSettingsMode) => void;
 	/** What's changed under All that Simple doesn't show, which marks All (`changedUnderAll()`). */
 	hiddenChanges?: string[];
+	/** How many settings All adds (`settingsUnderAll()`), said beside the switch under Simple. */
+	moreCount?: number;
 	/** Why there's nothing to choose between right now (a grid with no tile picked). */
 	disabledReason?: string;
 }
@@ -375,6 +378,7 @@ export const SettingsShown = ({
 	value,
 	onChange,
 	hiddenChanges = [],
+	moreCount,
 	disabledReason,
 }: ISettingsShownProps) => {
 	const strip = (
@@ -398,7 +402,13 @@ export const SettingsShown = ({
 	return (
 		<div className={styles.foot}>
 			<Tooltip label="Simple shows the settings most patterns need; All shows every one.">
-				<span className={styles.footLabel}>Settings</span>
+				<span className={styles.footLabel}>
+					{disabledReason || moreCount === undefined
+						? "Settings"
+						: value === "simple"
+							? `${moreCount} more settings under All`
+							: "Every setting shown"}
+				</span>
 			</Tooltip>
 
 			{disabledReason ? (
@@ -1035,7 +1045,12 @@ export const PatternSettings = ({
 
 			{after}
 
-			<SettingsShown value={mode} onChange={showMode} hiddenChanges={hiddenChanges} />
+			<SettingsShown
+				value={mode}
+				onChange={showMode}
+				hiddenChanges={hiddenChanges}
+				moreCount={settingsUnderAll(settings).length}
+			/>
 		</>
 	);
 };

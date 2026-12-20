@@ -16,6 +16,7 @@ import {
 	PATTERN_KINDS,
 	randomColors,
 	randomPattern,
+	settingsUnderAll,
 	simpleSettingsOf,
 	startingSettingsOf,
 	type TPatternOptions,
@@ -685,5 +686,10 @@ describe("what's changed under All", () => {
 		const other = thrown.gradientShape === "radial" ? "linear" : "radial";
 		expect(changedUnderAll({ ...thrown, gradientShape: other }, thrown)).toContain("Gradient");
 		expect(changedUnderAll({ ...thrown, margin: 30 }, thrown)).toContain("Margin");
+		// Whatever is marked is one of the settings All adds, and those are the kind's own.
+		expect(settingsUnderAll(triangles)).toEqual(
+			expect.arrayContaining(["Irregular", "Gradient", "Colors", "Margin"]),
+		);
+		expect(settingsUnderAll(startingSettingsOf("contours"))).not.toContain("Line width");
 	});
 });
