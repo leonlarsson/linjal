@@ -396,6 +396,7 @@ export const openStored = () => {
 			if (startsAtHome) {
 				editor().setHome(true);
 			}
+			hasOpened = true;
 			return startsAtHome;
 		});
 		return opening;
@@ -418,6 +419,13 @@ export const openStored = () => {
 };
 
 let opening: Promise<boolean> | null = null;
+let hasOpened = false;
+
+/**
+ * Whether the editor, mounting again in this visit, can show what's open at once: what's kept
+ * has been read, and no document waits to be opened on the way in.
+ */
+export const isOpenAlready = () => hasOpened && arrival.doc === null;
 
 const readStoredOnce = async () => {
 	readPreferences();

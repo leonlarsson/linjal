@@ -1,5 +1,5 @@
 import { useKeyHold } from "@tanstack/react-hotkeys";
-import { type PointerEvent as ReactPointerEvent, useEffect, useRef } from "react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { membersOf } from "#/doc/groups";
@@ -105,7 +105,9 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		isAfterPinch: false,
 	});
 
-	useEffect(() => {
+	// Set up before the page is first painted, and drawn then too, so the canvas never shows a
+	// frame with nothing on it (on the way back from the patterns page, say).
+	useLayoutEffect(() => {
 		const element = canvas.current;
 		const holder = frame.current;
 		const ctx = element?.getContext("2d");
@@ -211,7 +213,9 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					y: view.y + (height - before.height) / 2,
 				});
 			}
-			schedule();
+			// Drawn now, before the page is painted: setting its size has just cleared it.
+			cancelAnimationFrame(scheduled);
+			draw();
 		};
 		const observer = new ResizeObserver(resize);
 		observer.observe(holder);

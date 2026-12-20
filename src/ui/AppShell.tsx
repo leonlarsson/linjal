@@ -34,6 +34,7 @@ import { openPatternDialog, outlineForPattern } from "#/editor/patterns";
 import {
 	closeViewedDoc,
 	editViewedDoc,
+	isOpenAlready,
 	openStored,
 	saveDocAs,
 	saveDocToFile,
@@ -714,7 +715,9 @@ export const AppShell = () => {
 	// Whether the document to show is known. Until it is, nothing of the editor is drawn: the
 	// store begins with a starter in it, and showing that for a moment before the document
 	// that was open last would be showing the wrong thing.
-	const [isReady, setReady] = useState(false);
+	// Back from the patterns page, it's known already: shown in the first frame, not after an
+	// empty one.
+	const [isReady, setReady] = useState(isOpenAlready);
 	const isHome = useEditor((s) => s.isHome);
 	const isViewing = useEditor((s) => s.viewing !== null);
 	const isLinkArriving = useLinkArrival((s) => s.isFetching || s.failure !== null);

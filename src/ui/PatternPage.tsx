@@ -1,6 +1,6 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
@@ -330,15 +330,16 @@ const Preview = ({ picture, pickedTile, onPickTile }: IPreviewProps) => {
 	// The handlers below are read through this by listeners set up once.
 	const latest = useRef({ zoomAt, held, view });
 	latest.current = { zoomAt, held, view };
-	useEffect(() => {
+	// Measured before the page is first painted, so the picture is there from its first frame.
+	useLayoutEffect(() => {
 		const element = stage.current;
 		if (!element) {
 			return;
 		}
-		const observer = new ResizeObserver(() =>
-			setRoom({ width: element.clientWidth, height: element.clientHeight }),
-		);
+		const measure = () => setRoom({ width: element.clientWidth, height: element.clientHeight });
+		const observer = new ResizeObserver(measure);
 		observer.observe(element);
+		measure();
 		// As on the editor's canvas: the wheel zooms towards the pointer, two fingers pan, a pinch zooms.
 		const onWheel = (event: WheelEvent) => {
 			event.preventDefault();
@@ -387,7 +388,7 @@ const Preview = ({ picture, pickedTile, onPickTile }: IPreviewProps) => {
 		() => (isGrid ? null : buildDisplayList(docOfPicture(picture), 0)),
 		[picture, isGrid],
 	);
-	useEffect(() => {
+	useLayoutEffect(() => {
 		const shown = canvas.current;
 		const ctx = shown?.getContext("2d");
 		if (!shown || !ctx || room.width < 1 || room.height < 1) {

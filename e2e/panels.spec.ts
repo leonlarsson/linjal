@@ -1574,12 +1574,23 @@ test("the Editor | Patterns switch goes between the two, back to the pattern las
 	await page.waitForURL(/\/patterns#.+/);
 	expect(new URL(page.url()).hash).toBe(shown);
 	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
+	// And the editor, back again, is there from its first frame: never an empty screen first.
+	await page.evaluate(() => {
+		const w = window as { emptyFrames?: number };
+		w.emptyFrames = 0;
+		new MutationObserver(() => {
+			if (document.querySelector("[aria-busy='true']")) {
+				w.emptyFrames = (w.emptyFrames ?? 0) + 1;
+			}
+		}).observe(document.body, { childList: true, subtree: true });
+	});
 	await page
 		.getByRole("navigation", { name: "Pages" })
 		.getByRole("link", { name: "Editor" })
 		.click();
 	await page.waitForURL((url) => url.pathname === "/");
 	expect(await page.evaluate(() => (window as { stayed?: boolean }).stayed)).toBe(true);
+	expect(await page.evaluate(() => (window as { emptyFrames?: number }).emptyFrames)).toBe(0);
 });
 
 test("the patterns page opens on a new random pattern each visit, and a reload keeps it", async ({
@@ -1684,7 +1695,10 @@ test("Open in editor works after the editor was already visited in the same tab"
 }) => {
 	// The patterns page, over to the editor (the start page, nothing being open), and back.
 	await page.goto("/patterns");
-	await page.getByRole("link", { name: /editor/ }).click();
+	await page
+		.getByRole("navigation", { name: "Pages" })
+		.getByRole("link", { name: "Editor" })
+		.click();
 	await expect(page.locator("[data-home]")).toBeVisible();
 	await page.goBack();
 	await pickPatternKind(page, "Layers", "Rings");
