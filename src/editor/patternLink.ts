@@ -160,11 +160,15 @@ export const patternToLink = ({ settings, grid, width, height }: IPatternPicture
  * A link's settings as this version draws what it drew. Version 0 is a link with neither `v`
  * nor `colorShares`: one from before Chevrons changed (which came just before shares did), as
  * older copies of other apps still make them. Its Chevrons are the Classic style, which draws
- * them as they were. Each later version that changes a drawing adds a step here.
+ * them as they were, unless it names Up or Down, which came with the change. Each later version
+ * that changes a drawing adds a step here.
  */
 const olderToNow = (held: Record<string, unknown>, pattern: object): object => {
 	const isVersion0 = held.v === undefined && !("colorShares" in pattern);
-	if (isVersion0 && "kind" in pattern && pattern.kind === "chevrons") {
+	// Up and Down came with the change, so a link that names one was written for it.
+	const isNewStyle =
+		"variant" in pattern && ["up", "down", "classic"].includes(String(pattern.variant));
+	if (isVersion0 && !isNewStyle && "kind" in pattern && pattern.kind === "chevrons") {
 		return { ...pattern, variant: "classic" };
 	}
 	return pattern;

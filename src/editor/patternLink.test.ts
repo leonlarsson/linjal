@@ -124,6 +124,11 @@ describe("links from before Chevrons changed (version 0)", () => {
 		).toBe("down");
 	});
 
+	it("leave Up and Down as they are, which only the new Chevrons have", () => {
+		expect(opened({ pattern: { ...chevronsThen, variant: "down" } })?.variant).toBe("down");
+		expect(opened({ pattern: { ...chevronsThen, variant: "up" } })?.variant).toBe("up");
+	});
+
 	it("leave every other kind as it is", () => {
 		expect(opened({ pattern: { ...settingsThen, kind: "stripes" } })?.variant).toBe("");
 	});
