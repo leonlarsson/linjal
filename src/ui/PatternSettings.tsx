@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import type { TMarkShape } from "#/doc/patternParts";
+import { sharesOf, type TMarkShape } from "#/doc/patternParts";
 import {
 	drawsLines,
 	makePattern,
@@ -20,11 +20,13 @@ import {
 	type TPatternSetting,
 	takesOutlines,
 	variantOf,
+	whySharesDontApply,
 	withKind,
 } from "#/doc/patterns";
 import type { TPatternSettings } from "#/editor/patterns";
 import { renderToCanvas } from "#/render/drawCanvas";
 
+import { ColorShares } from "./ColorShares";
 import {
 	Button,
 	ColorField,
@@ -136,6 +138,13 @@ interface IColorGripProps {
  * place, so the colour being moved leaves its grip behind, and a drag keeps count of where
  * its colour has got to.
  */
+/**
+ * The shares after a change to the colours' list, made the same way (moved, removed), or left
+ * empty while they're all alike.
+ */
+const sharesFor = (shares: number[], count: number, change: (list: number[]) => number[]) =>
+	shares.length === 0 ? [] : change(Array.from({ length: count }, (_, i) => shares[i] ?? 1));
+
 const ColorGrip = ({ index, count, onMove }: IColorGripProps) => {
 	const grip = useRef<HTMLButtonElement>(null);
 	// A drag outlives the render it began in, so it reads the colours as they are now from here.
@@ -509,7 +518,7 @@ export const PatternSettings = ({
 								className={styles.set}
 								aria-label={set.name}
 								aria-pressed={set.colors.join() === settings.colors.join()}
-								onClick={() => change({ colors: set.colors })}
+								onClick={() => change({ colors: set.colors, colorShares: [] })}
 							>
 								{set.colors.map((color) => (
 									<span key={color} style={{ background: color }} />
@@ -523,7 +532,9 @@ export const PatternSettings = ({
 							type="button"
 							className={`${styles.set} ${styles.dice}`}
 							aria-label="Random colors"
-							onClick={() => change({ colors: randomColors(Math.floor(Math.random() * 1e9)) })}
+							onClick={() =>
+								change({ colors: randomColors(Math.floor(Math.random() * 1e9)), colorShares: [] })
+							}
 						>
 							<Icon name="dice" size={12} />
 						</button>
@@ -548,7 +559,14 @@ export const PatternSettings = ({
 								<ColorGrip
 									index={index}
 									count={settings.colors.length}
-									onMove={(from, to) => change({ colors: movedIn(settings.colors, from, to) })}
+									onMove={(from, to) =>
+										change({
+											colors: movedIn(settings.colors, from, to),
+											colorShares: sharesFor(settings.colorShares, settings.colors.length, (list) =>
+												movedIn(list, from, to),
+											),
+										})
+									}
 								/>
 
 								<IconButton
@@ -557,7 +575,12 @@ export const PatternSettings = ({
 									size="sm"
 									disabled={settings.colors.length <= 1}
 									onClick={() =>
-										change({ colors: settings.colors.filter((_, other) => other !== index) })
+										change({
+											colors: settings.colors.filter((_, other) => other !== index),
+											colorShares: sharesFor(settings.colorShares, settings.colors.length, (list) =>
+												list.filter((_, other) => other !== index),
+											),
+										})
 									}
 								/>
 							</>
@@ -583,6 +606,18 @@ export const PatternSettings = ({
 					Add color
 				</Button>
 			</Field>
+
+			<ColorShares
+				colors={settings.colors}
+				shares={sharesOf(settings)}
+				isEven={settings.colorShares.every((one) => one === settings.colorShares[0])}
+				disabledReason={whySharesDontApply(settings) ?? undefined}
+				// Kept so they average 1, which is what a colour added later takes.
+				onChange={(next) =>
+					change({ colorShares: next.map((one) => Math.round(one * next.length * 1000) / 1000) })
+				}
+				onEven={() => change({ colorShares: [] })}
+			/>
 
 			<SliderField
 				label="Margin"

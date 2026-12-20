@@ -747,6 +747,12 @@ export const PatternSchema = z.object({
 	cellGap: z.number().min(0).max(0.4).default(0),
 	/** Another seed is another throw of the same settings. */
 	seed: z.number().int().default(1),
+	/**
+	 * How much of the pattern each colour takes, by its place in `colors`: a gradient's stretch,
+	 * how often Mixed deals it, a band's width where bands take the colours in turn. Only how
+	 * they compare counts; a colour without one takes 1, so empty is all alike.
+	 */
+	colorShares: z.array(z.number().min(0).max(100)).max(12).default([]),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

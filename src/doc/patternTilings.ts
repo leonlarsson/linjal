@@ -3,11 +3,16 @@ import { degToRad, type IBounds, seededRandom, type TVec } from "#/lib/math";
 import {
 	areaOf,
 	atShareOf,
+	bandColorOf,
+	bandStartsOf,
 	cornersOf,
 	coverOfTurned,
 	cutBy,
 	joinedAtCorners,
+	MOST_CELLS,
 	middleOf,
+	rayTurnsOf,
+	sharesOf,
 	sizeFor,
 	type TPatternOptions,
 	tidyOutline,
@@ -248,23 +253,26 @@ export const herringboneIn = ({ box, size, angle }: TPatternOptions): IMesh => {
 };
 
 /** Zigzag bands, one under the next, each cut into the slanted pieces of its zigzag. */
-export const chevronsIn = ({ box, size, count, height, variant }: TPatternOptions): IMesh => {
+export const chevronsIn = (options: TPatternOptions): IMesh => {
+	const { box, size, count, height, variant } = options;
 	const band = sizeFor(box, size, 1);
 	// `count` chevrons across, each a rise and a fall, their points reaching as far as `height`
-	// says; Down turns them over, points below.
+	// says; Down turns them over, points below. Each band is as wide as its colour's share,
+	// band 0 at the top.
 	const width = box.maxX - box.minX;
 	const turns = Math.max(Math.round(count), 1) * 2;
 	const step = width / turns;
 	const rise = step * height * 2;
 	const raised = variant === "down" ? 0 : 1;
+	const startOf = bandStartsOf(sharesOf(options), band);
 	const lineAt = (k: number, i: number): TVec => [
 		box.minX + i * step,
-		box.minY + k * band - (i % 2 === raised ? rise : 0),
+		box.minY + startOf(k) - (i % 2 === raised ? rise : 0),
 	];
 	const cells: TVec[][] = [];
 	const bands: number[] = [];
-	const lowest = -Math.ceil(rise / band) - 1;
-	for (let k = lowest; box.minY + k * band < box.maxY + band; k++) {
+	// Every line reaches the top at its unraised points, so nothing shows above band 0.
+	for (let k = 0; box.minY + startOf(k) - rise < box.maxY && k < MOST_CELLS; k++) {
 		for (let i = 0; i < turns; i++) {
 			const piece = withinBox(
 				[lineAt(k, i), lineAt(k, i + 1), lineAt(k + 1, i + 1), lineAt(k + 1, i)],
@@ -272,13 +280,11 @@ export const chevronsIn = ({ box, size, count, height, variant }: TPatternOption
 			);
 			if (piece.length >= 3 && areaOf(piece) > 0.5) {
 				cells.push(piece);
-				bands.push(k - lowest);
+				bands.push(k);
 			}
 		}
 	}
-	// Counted from the band that shows first at the top, so the colours run down in their order.
-	const first = Math.min(...bands);
-	return { cells, tilesOf: (colorCount) => bands.map((k) => (k - first) % colorCount) };
+	return { cells, tilesOf: (colorCount) => bands.map((k) => bandColorOf(k, colorCount)) };
 };
 
 /**
@@ -488,9 +494,10 @@ const mergedOutlines = (groups: TVec[][][]): { outline: TVec[]; group: number }[
  * where a ray leaves the box and comes back).
  */
 export const twistedRaysIn = (
-	{ box, count, stray, seed, twist, center }: TPatternOptions,
+	options: TPatternOptions,
 	tileOf: (ray: number, rays: number) => number,
 ): { cells: TVec[][]; rays: number[] } => {
+	const { box, count, stray, seed, twist, center } = options;
 	const random = seededRandom(seed);
 	const rays = Math.min(Math.max(Math.round(count), 3), 360);
 	const middle = atShareOf(box, center);
@@ -498,11 +505,7 @@ export const twistedRaysIn = (
 		Math.max(
 			...cornersOf(box).map((corner) => Math.hypot(corner[0] - middle[0], corner[1] - middle[1])),
 		) * 1.01;
-	const step = (Math.PI * 2) / rays;
-	const turns = Array.from(
-		{ length: rays },
-		(_, i) => i * step + (random() - 0.5) * step * 0.8 * stray,
-	);
+	const turns = rayTurnsOf(rays, sharesOf(options), random, stray);
 	const pieces = 48;
 	const placeOf = (turn: number, share: number): TVec => {
 		const angle = turn + twist * Math.PI * 2 * share;

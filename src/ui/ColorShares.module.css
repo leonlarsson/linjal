@@ -1,0 +1,68 @@
+/* One strip split into the colours in order, each as wide as its share. */
+.strip {
+	position: relative;
+	display: flex;
+	height: 24px;
+	overflow: visible;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-sm);
+}
+
+.strip[data-disabled] {
+	opacity: 0.4;
+}
+
+.part {
+	display: flex;
+	flex-basis: 0;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	overflow: hidden;
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.part:first-child {
+	border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+.part:nth-last-child(1 of .part) {
+	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+/* The line between two colours: a hairline with room either side to take hold of. */
+.divider {
+	position: absolute;
+	top: -3px;
+	bottom: -3px;
+	width: 11px;
+	transform: translateX(-50%);
+	cursor: ew-resize;
+	touch-action: none;
+}
+
+.divider::after {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 4px;
+	width: 3px;
+	border: 1px solid var(--surface-sunken);
+	border-radius: var(--radius-sm);
+	background: var(--text);
+	content: "";
+}
+
+.divider:focus-visible {
+	outline: 0;
+}
+
+.divider:focus-visible::after {
+	background: var(--accent);
+}
+
+.strip[data-disabled] .divider {
+	cursor: default;
+}

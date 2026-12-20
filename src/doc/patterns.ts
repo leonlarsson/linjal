@@ -30,7 +30,9 @@ import {
 	outlinesParts,
 	outlinesShape,
 	rampOf,
+	rayTurnsOf,
 	regularOutline,
+	sharesOf,
 	sizeFor,
 	starOutline,
 	type TMarkShape,
@@ -549,6 +551,34 @@ export const drawsLines = (options: Pick<TPatternOptions, "kind" | "variant">) =
 	);
 };
 
+/** Kinds whose bands take the colours in turn, so a band is as wide as its colour's share. */
+const BANDED_KINDS: TPatternKind[] = ["chevrons", "stripes", "rays"];
+
+/**
+ * Why a pattern doesn't go by its colours' shares, or null when it does: a mesh's gradient
+ * (not the spiral, which runs there and back), its Mixed colours, or Tiled bands.
+ */
+export const whySharesDontApply = (
+	options: Pick<TPatternOptions, "kind" | "coloring" | "gradientShape" | "colors">,
+) => {
+	if (options.colors.length < 2) {
+		return "Shares need two colors or more.";
+	}
+	if (patternKindOf(options.kind).family !== "mesh") {
+		return "Shares apply to tilings.";
+	}
+	if (options.coloring === "facets") {
+		return "Facets shades one color by a light.";
+	}
+	if (options.coloring === "gradient" && options.gradientShape === "spiral") {
+		return "A spiral runs through the colors and back.";
+	}
+	if (options.coloring === "tiled" && !BANDED_KINDS.includes(options.kind)) {
+		return "Tiled colors this kind by its tiling; shares apply to Chevrons, Stripes and Rays.";
+	}
+	return null;
+};
+
 /** Whether a pattern's filled shapes can be outlined (a mesh's lines are its cell lines). */
 export const takesOutlines = (options: Pick<TPatternOptions, "kind" | "variant">) =>
 	patternKindOf(options.kind).family !== "mesh" && options.kind !== "wash" && !drawsLines(options);
@@ -574,6 +604,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	twist: 0,
 	cellGap: 0,
 	seed: 1,
+	colorShares: [],
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -692,6 +723,9 @@ export const randomPattern = (
 		// Marks that touch are the usual look; now and then there's room between them.
 		cellGap: kind.uses.includes("cellGap") && random() < 0.3 ? share(0.04, 0.25) : 0,
 		seed: between(1, 9999),
+		// Now and then one colour takes much more of it than the rest (thrown last, so every
+		// seed's other settings are as they were).
+		colorShares: random() < 0.25 ? colors.map(() => pick([1, 1, 1, 3, 5])) : [],
 	};
 };
 
@@ -703,8 +737,9 @@ export const patternLineColor = (options: Pick<TPatternOptions, "lineColor" | "c
 const CELL_VARIATION = 0.16;
 
 /**
- * The gradient a mesh's colours are laid by, as a fill: the colours at even stops, along
- * the angle, out from the middle, round it, or round and outward at once.
+ * The gradient a mesh's colours are laid by, as a fill: each colour's stop in the middle of its
+ * share of the way (even, unless shares say), along the angle, out from the middle, round it,
+ * or round and outward at once.
  */
 const gradientOf = (options: TPatternOptions): TPaint => {
 	const { box, colors, center } = options;
@@ -713,6 +748,20 @@ const gradientOf = (options: TPatternOptions): TPaint => {
 			offset: i / (all.length - 1),
 			color,
 		}));
+	const byShares = (list: string[]) => {
+		if (list.length === 1) {
+			return evenly(list);
+		}
+		const shares = sharesOf(options);
+		const middles = shares.map(
+			(share, i) => shares.slice(0, i).reduce((sum, one) => sum + one, 0) + share / 2,
+		);
+		const [first, last] = [middles[0], middles[middles.length - 1]];
+		return list.map((color, i) => ({
+			offset: last > first ? (middles[i] - first) / (last - first) : i / (list.length - 1),
+			color,
+		}));
+	};
 	const common = { span: "shape", perSurface: { variation: CELL_VARIATION } } as const;
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
@@ -726,7 +775,7 @@ const gradientOf = (options: TPatternOptions): TPaint => {
 		case "radial":
 			return {
 				kind: "radial",
-				stops: evenly(colors),
+				stops: byShares(colors),
 				gradientCenter: center,
 				gradientRadius: toCorners,
 				...common,
@@ -734,7 +783,7 @@ const gradientOf = (options: TPatternOptions): TPaint => {
 		case "conic":
 			return {
 				kind: "conic",
-				stops: evenly(colors),
+				stops: byShares(colors),
 				gradientCenter: center,
 				gradientAngle: options.angle,
 				gradientTurns: 0,
@@ -755,7 +804,7 @@ const gradientOf = (options: TPatternOptions): TPaint => {
 		default:
 			return {
 				kind: "linear",
-				stops: evenly(colors),
+				stops: byShares(colors),
 				// Stripes run along the angle, so their colours run across it.
 				gradientAngle: options.angle + (options.kind === "stripes" ? 90 : 0),
 				...common,
@@ -850,13 +899,22 @@ const meshShape = (name: string, mesh: IMesh, options: TPatternOptions): TShape 
 		});
 		return shape;
 	}
-	// Mixed: each cell is dealt one of the colours.
+	// Mixed: each cell is dealt one of the colours, each as often as its share says.
 	const random = seededRandom(options.seed * 7919 + 13);
+	const shares = sharesOf(options);
+	const dealt = () => {
+		let left = random();
+		const found = shares.findIndex((share) => {
+			left -= share;
+			return left < 0;
+		});
+		// Past the end only by rounding: the last colour that has a share.
+		return found >= 0
+			? found
+			: shares.length - 1 - [...shares].reverse().findIndex((one) => one > 0);
+	};
 	keys.forEach((key, i) => {
-		shape.surfaces[key] = {
-			kind: "solid",
-			color: shaded(colors[Math.floor(random() * colors.length)], i),
-		};
+		shape.surfaces[key] = { kind: "solid", color: shaded(colors[dealt()], i) };
 	});
 	return shape;
 };
@@ -1011,8 +1069,10 @@ const hexagonsIn = ({ box, size }: TPatternOptions): IMesh => {
 	};
 };
 
-const stripesIn = ({ box, size, stray, angle, seed }: TPatternOptions): IMesh => {
+const stripesIn = (options: TPatternOptions): IMesh => {
+	const { box, size, stray, angle, seed } = options;
 	const random = seededRandom(seed);
+	const shares = sharesOf(options);
 	const turn = degToRad(angle);
 	// Stripes run along the angle; they follow one another across it.
 	const across: TVec = [-Math.sin(turn), Math.cos(turn)];
@@ -1020,9 +1080,12 @@ const stripesIn = ({ box, size, stray, angle, seed }: TPatternOptions): IMesh =>
 	const [low, high] = [Math.min(...spans), Math.max(...spans)];
 	const width = Math.max(size, (high - low) / 600, 2);
 	const cells: TVec[][] = [];
+	const bands: number[] = [];
 	let from = low;
-	while (from < high - 1e-6) {
-		const to = Math.min(from + width * (1 + (random() - 0.5) * 1.6 * stray), high);
+	// Each stripe as wide as its colour's share of a turn through them all, give or take.
+	for (let band = 0; from < high - 1e-6; band++) {
+		const own = width * shares.length * shares[band % shares.length];
+		const to = Math.min(from + own * (1 + (random() - 0.5) * 1.6 * stray), high);
 		const strip = cutBy(
 			cutBy(cornersOf(box), [across[0] * to, across[1] * to], across),
 			[across[0] * from, across[1] * from],
@@ -1030,10 +1093,11 @@ const stripesIn = ({ box, size, stray, angle, seed }: TPatternOptions): IMesh =>
 		);
 		if (strip.length >= 3 && areaOf(strip) > 0.5) {
 			cells.push(strip);
+			bands.push(band);
 		}
 		from = to;
 	}
-	return { cells, tilesOf: (colorCount) => cells.map((_, i) => i % colorCount) };
+	return { cells, tilesOf: (colorCount) => bands.map((band) => band % colorCount) };
 };
 
 const raysIn = (options: TPatternOptions): IMesh => {
@@ -1045,11 +1109,7 @@ const raysIn = (options: TPatternOptions): IMesh => {
 	const random = seededRandom(seed);
 	const rays = Math.min(Math.max(Math.round(count), 3), 360);
 	const middle = atShareOf(box, center);
-	const step = TAU / rays;
-	const turns = Array.from(
-		{ length: rays },
-		(_, i) => i * step + (random() - 0.5) * step * 0.8 * stray,
-	);
+	const turns = rayTurnsOf(rays, sharesOf(options), random, stray);
 	const cells: TVec[][] = [];
 	const kept: number[] = [];
 	turns.forEach((from, i) => {

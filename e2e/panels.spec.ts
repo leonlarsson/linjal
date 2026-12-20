@@ -1596,6 +1596,58 @@ test("the Editor | Patterns switch goes between the two, back to the pattern las
 	expect(await page.evaluate(() => (window as { emptyFrames?: number }).emptyFrames)).toBe(0);
 });
 
+test("a pattern's colors take the shares dragged out on one strip, which follow their colors", async ({
+	page,
+}) => {
+	// Chevrons, tiled, in red, grey and black, even.
+	const link = Buffer.from(
+		JSON.stringify({
+			pattern: {
+				kind: "chevrons",
+				coloring: "tiled",
+				variant: "down",
+				count: 1,
+				size: 200,
+				colors: ["#d90a26", "#bfbdbb", "#1d1e21"],
+			},
+			width: 1200,
+			height: 800,
+		}),
+	).toString("base64url");
+	await page.goto(`/patterns#${link}`);
+	const sharesInAddress = () => {
+		const text = new URL(page.url()).hash.slice(1);
+		return JSON.parse(Buffer.from(text, "base64url").toString()).pattern.colorShares as number[];
+	};
+	const even = page.getByRole("button", { name: "Even shares" });
+	await expect(even).toBeDisabled();
+	// The line between red and grey, ten steps right: red takes what grey gives up.
+	const between = page.getByRole("slider", { name: "Between color 1 and color 2" });
+	await between.focus();
+	await page.keyboard.press("Shift+ArrowRight");
+	await expect(between).toHaveAttribute("aria-valuenow", "43");
+	await expect.poll(sharesInAddress).toEqual([1.3, 0.7, 1]);
+	// Moving red down a row takes its share with it.
+	const red = page.locator("[data-color-row]").first();
+	const grip = await red.getByRole("button", { name: "Drag to reorder color 1" }).boundingBox();
+	const second = await page.locator("[data-color-row]").nth(1).boundingBox();
+	await page.mouse.move((grip?.x ?? 0) + 5, (grip?.y ?? 0) + 5);
+	await page.mouse.down();
+	await page.mouse.move((grip?.x ?? 0) + 5, (second?.y ?? 0) + (second?.height ?? 0) / 2, {
+		steps: 4,
+	});
+	await page.mouse.up();
+	await expect.poll(sharesInAddress).toEqual([0.7, 1.3, 1]);
+	// Even shares puts them back alike; a kind tiled by its tiling doesn't go by them.
+	await even.click();
+	await expect.poll(sharesInAddress).toEqual([]);
+	await pickPatternKind(page, "Tilings", "Hexagons");
+	await expect(page.getByRole("slider", { name: "Between color 1 and color 2" })).toHaveAttribute(
+		"aria-disabled",
+		"true",
+	);
+});
+
 test("the patterns page opens on a new random pattern each visit, and a reload keeps it", async ({
 	page,
 }) => {

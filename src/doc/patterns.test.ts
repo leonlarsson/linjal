@@ -5,6 +5,7 @@ import { lightnessOf } from "#/lib/color";
 import { checkDoc } from "./check";
 import { buildDisplayList } from "./displayList";
 import { newDoc } from "./makers";
+import { areaOf, bandStartsOf, sharesOf } from "./patternParts";
 import {
 	DEFAULT_PATTERN,
 	drawsLines,
@@ -18,10 +19,12 @@ import {
 	type TPatternOptions,
 	takesOutlines,
 	variantOf,
+	whySharesDontApply,
 	withKind,
 	withPatternAdded,
 	withPatternRemade,
 } from "./patterns";
+import { chevronsIn } from "./patternTilings";
 import { repairDoc } from "./repair";
 import { PatternSchema } from "./schema";
 import { edgeIdsOfSurfaceKey, freshTopologyOf, topologyOf } from "./topology";
@@ -473,5 +476,87 @@ describe("changing kind", () => {
 		expect(arches.kind).toBe("arches");
 		expect(arches.colors).toEqual(DEFAULT_PATTERN.colors);
 		expect(arches.size).toBe(withKind({ ...DEFAULT_PATTERN, kind: "dots" }, "arches").size);
+	});
+});
+
+describe("colour shares", () => {
+	const surfaceColors = (patch: Partial<TPatternOptions>) => {
+		const { shapes } = makePattern(optionsFor(patch));
+		const mesh = shapes.find((shape) => Object.keys(shape.surfaces).length > 0);
+		return Object.values(mesh?.surfaces ?? {}).map((paint) =>
+			paint?.kind === "solid" ? paint.color : "",
+		);
+	};
+	const RED_GREY_BLACK = ["#ff0000", "#888888", "#000000"];
+
+	it("are alike unless set, add up to one, and a colour without one takes 1", () => {
+		expect(sharesOf({ colors: RED_GREY_BLACK, colorShares: [] })).toEqual([1 / 3, 1 / 3, 1 / 3]);
+		expect(sharesOf({ colors: RED_GREY_BLACK, colorShares: [2, 1] })).toEqual([0.5, 0.25, 0.25]);
+		expect(sharesOf({ colors: RED_GREY_BLACK, colorShares: [0, 0, 0] })).toEqual([
+			1 / 3,
+			1 / 3,
+			1 / 3,
+		]);
+	});
+
+	it("lay bands that take the colours in turn as wide as their shares, turn after turn", () => {
+		const startOf = bandStartsOf([0.5, 0.2, 0.3], 100);
+		expect([0, 1, 2, 3, 4, -1].map(startOf).map(Math.round)).toEqual([0, 150, 210, 300, 450, -90]);
+	});
+
+	it("make a chevron's band as tall as its colour's share, starting at the top", () => {
+		const areaOfColor = (colorShares: number[]) => {
+			const mesh = chevronsIn(
+				optionsFor({
+					kind: "chevrons",
+					variant: "down",
+					count: 2,
+					height: 0.3,
+					size: 40,
+					colors: RED_GREY_BLACK,
+					colorShares,
+				}),
+			);
+			const tiles = mesh.tilesOf?.(3) ?? [];
+			const areas = [0, 0, 0];
+			mesh.cells.forEach((cell, i) => {
+				areas[tiles[i]] += areaOf(cell);
+			});
+			const whole = areas[0] + areas[1] + areas[2];
+			return { first: tiles[0], red: areas[0] / whole };
+		};
+		expect(areaOfColor([]).first).toBe(0);
+		expect(areaOfColor([]).red).toBeCloseTo(1 / 3, 1);
+		// Red takes three fifths of each turn through the colours instead of a third.
+		expect(areaOfColor([3, 1, 1]).red).toBeCloseTo(0.6, 1);
+	});
+
+	it("deal Mixed colours as often as their shares say", () => {
+		const colors = surfaceColors({
+			kind: "squares",
+			coloring: "palette",
+			size: 8,
+			stray: 0,
+			colors: RED_GREY_BLACK,
+			colorShares: [8, 1, 1],
+		});
+		const red = colors.filter((one) => one === "#ff0000").length / colors.length;
+		expect(red).toBeGreaterThan(0.7);
+	});
+
+	it("say why a pattern doesn't go by them", () => {
+		const base = {
+			kind: "chevrons" as const,
+			gradientShape: "linear" as const,
+			colors: RED_GREY_BLACK,
+		};
+		expect(whySharesDontApply({ ...base, coloring: "tiled" })).toBeNull();
+		expect(whySharesDontApply({ ...base, coloring: "gradient" })).toBeNull();
+		expect(whySharesDontApply({ ...base, coloring: "facets" })).not.toBeNull();
+		expect(whySharesDontApply({ ...base, coloring: "tiled", kind: "hexagons" })).not.toBeNull();
+		expect(whySharesDontApply({ ...base, coloring: "gradient", kind: "waves" })).not.toBeNull();
+		expect(
+			whySharesDontApply({ ...base, coloring: "gradient", colors: ["#ffffff"] }),
+		).not.toBeNull();
 	});
 });

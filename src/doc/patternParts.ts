@@ -12,6 +12,52 @@ import type { TEdge, TGroup, TPattern, TPoint, TShape } from "./schema";
 
 export type TPatternOptions = TPattern;
 
+/** Each colour's share of a pattern, adding up to 1: alike unless `colorShares` says. */
+export const sharesOf = ({
+	colors,
+	colorShares,
+}: Pick<TPatternOptions, "colors" | "colorShares">) => {
+	const raw = colors.map((_, i) => Math.max(colorShares[i] ?? 1, 0));
+	const whole = raw.reduce((sum, one) => sum + one, 0);
+	return whole > 0 ? raw.map((one) => one / whole) : colors.map(() => 1 / colors.length);
+};
+
+/** Which colour band `k` takes, for bands that take the colours in turn (`k` may be below 0). */
+export const bandColorOf = (k: number, colorCount: number) =>
+	((k % colorCount) + colorCount) % colorCount;
+
+/**
+ * Where band `k` starts, for bands that take the colours in turn, each as wide as its colour's
+ * share: `width` on average, band 0 starting at 0.
+ */
+export const bandStartsOf = (shares: number[], width: number) => {
+	const turnWidth = width * shares.length;
+	const starts = shares.reduce(
+		(list, share) => [...list, (list.at(-1) ?? 0) + share * turnWidth],
+		[0],
+	);
+	return (k: number) => {
+		const turn = Math.floor(k / shares.length);
+		return turn * turnWidth + starts[k - turn * shares.length];
+	};
+};
+
+/**
+ * The angles `rays` rays round a middle start at, each as wide as its colour's share (ray `i`
+ * takes colour `i` in turn), all round once, each strayed by up to `stray` of its own width.
+ */
+export const rayTurnsOf = (rays: number, shares: number[], random: () => number, stray: number) => {
+	const widths = Array.from({ length: rays }, (_, i) => shares[i % shares.length]);
+	const whole = widths.reduce((sum, one) => sum + one, 0) || 1;
+	let at = 0;
+	return widths.map((width, i) => {
+		const start = at;
+		at += (width / whole) * TAU;
+		const room = Math.min(width, widths[(i + rays - 1) % rays]) / whole;
+		return start + (random() - 0.5) * room * TAU * 0.8 * stray;
+	});
+};
+
 /** The shapes of a pattern, the lowest first, and the group they're in. */
 export interface IPatternMade {
 	shapes: TShape[];
