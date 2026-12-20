@@ -398,50 +398,51 @@ export const PatternSettings = ({
 	}, [kind.family]);
 	return (
 		<>
-			<div className={pinsThrows ? `${styles.throws} ${styles.pinned}` : styles.throws}>
-				<Tooltip label="A whole new pattern: its kind, its colors and every setting">
-					<Button
-						size="sm"
-						icon="wand"
-						block
-						onClick={() => throwSettings(randomPattern(Math.floor(Math.random() * 1e9)))}
-					>
-						Randomize
-					</Button>
-				</Tooltip>
-
-				<Tooltip label="New colors, style and settings for this kind">
-					<Button
-						size="sm"
-						icon="palette"
-						block
-						onClick={() =>
-							throwSettings(randomPattern(Math.floor(Math.random() * 1e9), settings.kind))
-						}
-					>
-						Remix
-					</Button>
-				</Tooltip>
-
-				<IconButton
-					icon="dice"
-					label="Shuffle: another throw of the same settings"
-					size="sm"
-					onClick={() => change({ seed: settings.seed + 1 })}
-				/>
-
-				<IconButton
-					icon="reset"
-					label="Reset to the starting settings, keeping the kind"
-					size="sm"
-					onClick={() => throwSettings(startingSettingsOf(settings.kind))}
-				/>
-			</div>
-
 			{top}
 
 			<Group title="Pattern" isFolding={!isAll} action={modeSwitch}>
 				<Group title="Pattern" isFolding={isAll} action={modeSwitch}>
+					{/* Under the Pattern header, since they throw the pattern, never the image's size. */}
+					<div className={pinsThrows ? `${styles.throws} ${styles.pinned}` : styles.throws}>
+						<Tooltip label="A whole new pattern: its kind, its colors and every setting">
+							<Button
+								size="sm"
+								icon="wand"
+								block
+								onClick={() => throwSettings(randomPattern(Math.floor(Math.random() * 1e9)))}
+							>
+								Randomize
+							</Button>
+						</Tooltip>
+
+						<Tooltip label="New colors, style and settings for this kind">
+							<Button
+								size="sm"
+								icon="palette"
+								block
+								onClick={() =>
+									throwSettings(randomPattern(Math.floor(Math.random() * 1e9), settings.kind))
+								}
+							>
+								Remix
+							</Button>
+						</Tooltip>
+
+						<IconButton
+							icon="dice"
+							label="Shuffle: another throw of the same settings"
+							size="sm"
+							onClick={() => change({ seed: settings.seed + 1 })}
+						/>
+
+						<IconButton
+							icon="reset"
+							label="Reset to the starting settings, keeping the kind"
+							size="sm"
+							onClick={() => throwSettings(startingSettingsOf(settings.kind))}
+						/>
+					</div>
+
 					<fieldset className={styles.kinds} aria-label="Pattern">
 						<Tabs
 							value={shownFamily}

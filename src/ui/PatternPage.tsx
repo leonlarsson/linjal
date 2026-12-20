@@ -822,19 +822,19 @@ export const PatternPage = () => {
 							</>
 						) : grid.enabled ? (
 							<>
-								<Button
-									size="sm"
-									icon="dice"
-									block
-									onClick={() => changeGrid({ seed: grid.seed + 1 })}
-								>
-									Shuffle all
-								</Button>
-
 								{imageSection}
 
 								<div className={styles.section}>
 									<Section title="Grid" id="patterns.grid">
+										<Button
+											size="sm"
+											icon="dice"
+											block
+											onClick={() => changeGrid({ seed: grid.seed + 1 })}
+										>
+											Shuffle all
+										</Button>
+
 										<SegmentedField
 											label="Size is of"
 											hint="Whether the image size above is the whole grid's, with the patterns sharing it, or each pattern's, with the whole image as large as they add up to."

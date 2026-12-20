@@ -75,7 +75,7 @@
 	outline-offset: 1px;
 }
 
-/* The throws, in one row over the kinds: Randomize (a whole new pattern) takes the room,
+/* The throws, in one row at the top of the Pattern section, over the kinds: Randomize (a whole new pattern) takes the room,
    Shuffle (another throw of the same settings) is as wide as its name, Reset an icon. */
 .throws {
 	display: grid;
@@ -90,8 +90,8 @@
 		position: sticky;
 		top: -10px;
 		z-index: 1;
-		margin: -10px -10px 0;
-		padding: 10px;
+		margin: 0 -10px;
+		padding: 6px 10px;
 		border-bottom: 1px solid var(--border);
 		background: var(--surface);
 	}
