@@ -133,8 +133,8 @@ interface IColorGripProps {
 }
 
 /**
- * The handle that reorders a colour: dragged up or down a row at a time (measured from the
- * row it's in, so it fits any column), or moved with the arrow keys once it has the focus.
+ * The handle that reorders a colour: dragged to the row the pointer is over, or moved with
+ * the arrow keys once it has the focus.
  * The rows go by place, so the colour being moved leaves its grip behind: a drag keeps count
  * of where its colour has got to, and the keys take the focus along to its new row.
  */
@@ -185,20 +185,20 @@ const ColorGrip = ({ index, count, onMove }: IColorGripProps) => {
 			size="sm"
 			disabled={count <= 1}
 			onPointerDown={(event) => {
-				const row = grip.current?.closest("[data-color-row]") as HTMLElement | null;
-				if (!row || count <= 1) {
+				if (count <= 1) {
 					return;
 				}
 				event.preventDefault();
-				const gap = Number.parseFloat(getComputedStyle(row.parentElement ?? row).rowGap) || 0;
-				const step = row.offsetHeight + gap;
-				let startY = event.clientY;
 				let at = index;
+				// The colour goes to the row the pointer is over, as the rows are now.
 				const follow = (move: PointerEvent) => {
-					const steps = Math.trunc((move.clientY - startY) / step);
-					if (steps !== 0) {
-						at = moved(at, steps);
-						startY += steps * step;
+					const rows = rowsOf();
+					let over = rows.findIndex((row) => move.clientY < row.getBoundingClientRect().bottom);
+					if (over === -1) {
+						over = rows.length - 1;
+					}
+					if (over !== at) {
+						at = moved(at, over - at);
 					}
 				};
 				const stop = () => {

@@ -1154,24 +1154,24 @@ test("a pattern's colors are reordered by their grips, dragged or with the arrow
 		page
 			.locator("[data-color-row] input")
 			.evaluateAll((all) => all.map((one) => (one as HTMLInputElement).value));
-	expect(await colors()).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d"]);
-	// Two rows down by a drag, with the colour followed as the rows change under it.
-	const grip = page.getByRole("button", { name: "Drag to reorder color 1" });
-	const box = await grip.boundingBox();
-	if (!box) {
-		throw new Error("The grip isn't on the page");
+	await expect.poll(colors).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d"]);
+	// Dragged onto the third row, it goes there, the colours between moving up.
+	const grip = await page.getByRole("button", { name: "Drag to reorder color 1" }).boundingBox();
+	const third = await page.getByRole("button", { name: "Drag to reorder color 3" }).boundingBox();
+	if (!grip || !third) {
+		throw new Error("The grips aren't on the page");
 	}
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
 	await page.mouse.down();
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 70, { steps: 8 });
+	await page.mouse.move(third.x + third.width / 2, third.y + third.height / 2, { steps: 8 });
 	await page.mouse.up();
-	expect(await colors()).toEqual(["#db0608", "#f5c509", "#190612", "#2ae77d"]);
+	await expect.poll(colors).toEqual(["#db0608", "#f5c509", "#190612", "#2ae77d"]);
 	// And back up by the keys, the focus going along with it.
 	await page.getByRole("button", { name: "Drag to reorder color 3" }).focus();
 	await page.keyboard.press("ArrowUp");
 	await expect(page.getByRole("button", { name: "Drag to reorder color 2" })).toBeFocused();
 	await page.keyboard.press("ArrowUp");
-	expect(await colors()).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d"]);
+	await expect.poll(colors).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d"]);
 });
 
 test("the patterns page fills a picture with a grid of random patterns, in a column that keeps its width", async ({
