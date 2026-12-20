@@ -614,7 +614,9 @@ describe("the margin", () => {
 				borders: [{ color: "#ffffff", width: 4, style: "dashed", offset }],
 			})[0];
 		const leftOf = (offset: number) => Math.min(...border(offset).points.map((point) => point.x));
-		expect(leftOf(0)).toBe(BOX.minX + 20 + 2);
+		// A pixel out, over the hairline a mesh's cells have along its edge.
+		expect(leftOf(0)).toBe(BOX.minX + 20 - 1 + 2);
+		expect(leftOf(1)).toBe(BOX.minX + 20 - 1 + 2);
 		expect(leftOf(10)).toBe(BOX.minX + 10 + 2);
 		expect(leftOf(500)).toBe(BOX.minX + 2);
 		expect(border(0).fill).toBeNull();

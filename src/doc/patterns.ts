@@ -1704,8 +1704,10 @@ const frameShapes = (options: TPatternOptions, margin: number, box: TBox): TShap
 		}
 	}
 	for (const line of options.borders) {
-		// Just inside the pattern's edge at 0, out into the margin as far as it goes.
-		const out = Math.min(line.offset, margin) - line.width / 2;
+		// Just inside the pattern's edge at 0, out into the margin as far as it goes. Its outer
+		// side is never nearer the pattern than a pixel out (none where there's no margin), as the
+		// fill's hole is: the hairline under a mesh's cells reaches a little past its edge.
+		const out = Math.max(Math.min(line.offset, margin), Math.min(1, margin)) - line.width / 2;
 		const minX = box.minX - out;
 		const minY = box.minY - out;
 		const shape = rectShape(minX, minY, box.maxX + out - minX, box.maxY + out - minY, {
