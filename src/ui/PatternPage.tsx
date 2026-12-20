@@ -29,17 +29,17 @@ import { exportDoc } from "#/render/exports";
 import {
 	Button,
 	ColorField,
-	Field,
 	Hint,
 	Icon,
-	InlineNumber,
 	ResizeHandle,
+	Segmented,
 	SegmentedField,
 	SelectField,
 	SliderField,
 	Toaster,
 	Tooltip,
 	TooltipProvider,
+	VectorField,
 	ZoomControls,
 } from "./kit";
 import { PatternSettings } from "./PatternSettings";
@@ -508,6 +508,7 @@ export const PatternPage = () => {
 	const [picture, setPicture] = useState(startingPicture);
 	const [pngScale, setPngScale] = useState("1");
 	const [pickedTile, setPickedTile] = useState<number | null>(null);
+	const [keepsProportion, setKeepsProportion] = useState(false);
 	const [isCustom, setIsCustom] = useState(false);
 	const [sideWidth, setSideWidth] = useState(keptSideWidth);
 	const { settings, grid, width, height } = picture;
@@ -610,35 +611,28 @@ export const PatternPage = () => {
 							}}
 						/>
 
-						<Field label="Size" hint="The picture's width and height, in pixels.">
-							<div className={styles.size}>
-								<InlineNumber
-									label="W"
-									value={width}
-									min={16}
-									max={MOST_PICTURE_SIDE}
-									width="fill"
-									suffix="px"
-									onChange={(next) => {
-										setIsCustom(true);
-										setPicture({ ...picture, width: Math.round(next) });
-									}}
-								/>
-
-								<InlineNumber
-									label="H"
-									value={height}
-									min={16}
-									max={MOST_PICTURE_SIDE}
-									width="fill"
-									suffix="px"
-									onChange={(next) => {
-										setIsCustom(true);
-										setPicture({ ...picture, height: Math.round(next) });
-									}}
-								/>
-							</div>
-						</Field>
+						<VectorField
+							label="Size"
+							hint="The picture's width and height, in pixels."
+							labels={["W", "H"]}
+							value={[width, height]}
+							min={16}
+							max={MOST_PICTURE_SIDE}
+							suffix="px"
+							link={{
+								isLinked: keepsProportion,
+								onChange: setKeepsProportion,
+								label: keepsProportion ? "Unlink width and height" : "Link width and height",
+								about:
+									"Linked, changing one changes the other by as much, so the shape stays the same.",
+							}}
+							onChange={([nextWidth, nextHeight]) => {
+								setIsCustom(true);
+								const sideOf = (side: number) =>
+									Math.min(Math.max(Math.round(side), 16), MOST_PICTURE_SIDE);
+								setPicture({ ...picture, width: sideOf(nextWidth), height: sideOf(nextHeight) });
+							}}
+						/>
 
 						<SegmentedField
 							label="Shows"
@@ -691,6 +685,7 @@ export const PatternPage = () => {
 								</div>
 
 								<PatternSettings
+									pinsThrows
 									settings={tileSettings}
 									swatches={palette}
 									onChange={(next) => setTile(tile, next)}
@@ -767,6 +762,7 @@ export const PatternPage = () => {
 							</>
 						) : (
 							<PatternSettings
+								pinsThrows
 								settings={settings}
 								swatches={palette}
 								onChange={(next) => setPicture({ ...picture, settings: next })}
@@ -783,15 +779,19 @@ export const PatternPage = () => {
 
 						<span className={styles.spacer} />
 
-						<div className={styles.scale}>
-							<SegmentedField
-								label="PNG size"
-								hint={`Saves the PNG at ${whole.width * Number(usedScale)} × ${whole.height * Number(usedScale)} pixels.`}
-								value={usedScale}
-								options={pngScales}
-								onChange={setPngScale}
-							/>
-						</div>
+						{/* The PNG's scale, next to the button it's for, so it needs no label of its own. */}
+						<Tooltip
+							label={`PNG size: ${whole.width * Number(usedScale)} × ${whole.height * Number(usedScale)} px`}
+						>
+							<div className={styles.scale}>
+								<Segmented
+									label="PNG size"
+									value={usedScale}
+									options={pngScales}
+									onChange={setPngScale}
+								/>
+							</div>
+						</Tooltip>
 
 						<Button icon="download" disabled={!canSavePng} onClick={() => void save("png")}>
 							PNG

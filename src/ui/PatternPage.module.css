@@ -67,12 +67,6 @@
 	scrollbar-gutter: stable;
 }
 
-.size {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 6px;
-}
-
 .rule {
 	flex: none;
 	height: 1px;
@@ -87,13 +81,15 @@
 	min-height: 0;
 }
 
+/* Its buttons take a second row when the room is too narrow for one, never running off the edge. */
 .bar {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 6px;
 	box-sizing: border-box;
 	min-height: var(--app-row-height);
-	padding: 0 10px;
+	padding: 6px 10px;
 	border-bottom: 1px solid var(--divider);
 	background: var(--panel-header);
 }
@@ -103,8 +99,7 @@
 }
 
 .scale {
-	width: 220px;
-	margin-right: 6px;
+	width: 132px;
 }
 
 /* The room the picture is fitted into. */
@@ -204,10 +199,6 @@
 	.side {
 		border-top: 1px solid var(--divider);
 		border-right: 0;
-	}
-
-	.bar {
-		flex-wrap: wrap;
 	}
 
 	.scale {
