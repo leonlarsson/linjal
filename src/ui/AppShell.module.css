@@ -93,48 +93,7 @@
 	white-space: nowrap;
 }
 
-/* On a phone (the name is under the bar then): the app's name at the left, the buttons at the right. */
-@media (max-width: 600px) {
-	.viewShell .lead {
-		display: flex;
-		flex: 1 1 auto;
-		min-width: 0;
-	}
-
-	.viewShell .trail {
-		display: flex;
-		flex: none;
-	}
-}
-
 /* ------------------------------------------------------------ the top bar */
-
-.top {
-	position: relative;
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	min-width: 0;
-	padding: 0 10px;
-	border-bottom: 1px solid var(--divider);
-	background: var(--panel-header);
-}
-
-/* What's before the title and what's after it take the same width while there's room, which
-   puts the title in the middle of the window; in a narrower one each is as wide as what it
-   holds, and the title has what's left between them, cut short before it runs under either. */
-.lead,
-.trail {
-	display: flex;
-	flex: 1 1 0;
-	align-items: center;
-	gap: 6px;
-	min-width: max-content;
-}
-
-.trail {
-	justify-content: flex-end;
-}
 
 /* The document's name, in a field of its own that a click renames it in: set apart from the
    menus, so it reads as what's open and not as one more menu. */
@@ -368,11 +327,6 @@
 	.shell[data-no-side] .main {
 		grid-template-columns: auto minmax(0, 1fr);
 		grid-template-rows: minmax(0, 1fr);
-	}
-
-	.lead,
-	.trail {
-		display: contents;
 	}
 
 	/* The name sits in the row, after the menu, and gives way first. */

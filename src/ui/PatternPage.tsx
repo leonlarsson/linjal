@@ -43,7 +43,6 @@ import type { TVec } from "#/lib/math";
 import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
 import { exportDoc } from "#/render/exports";
 
-import { Brand } from "./Brand";
 import {
 	Button,
 	ColorField,
@@ -71,6 +70,7 @@ import {
 import { PageSwitch } from "./PageSwitch";
 import { PatternSettings, SettingsShown, Throws } from "./PatternSettings";
 import { SupportLink } from "./SupportLink";
+import { TopBar } from "./TopBar";
 import { useNarrowLayout } from "./useMediaQuery";
 
 import styles from "./PatternPage.module.css";
@@ -792,77 +792,93 @@ export const PatternPage = () => {
 	return (
 		<TooltipProvider>
 			<div className={styles.page} style={{ "--side-width": `${sideWidth}px` } as CSSProperties}>
-				<header className={styles.top}>
-					<Brand keepsName linksToEditor />
+				<TopBar
+					keepsName
+					linksToEditor
+					narrow="stacked"
+					className={styles.top}
+					lead={
+						<>
+							<h1 className={styles.title}>Patterns</h1>
 
-					<h1 className={styles.title}>Patterns</h1>
+							<PageSwitch current="patterns" />
 
-					<PageSwitch current="patterns" />
+							{/* On a phone the cup is at the right of the name's row. */}
+							{isNarrow && (
+								<span className={styles.cup}>
+									<SupportLink />
+								</span>
+							)}
+						</>
+					}
+					trail={
+						<div className={styles.actions}>
+							<Button icon="link" isDone={isDone("link")} onClick={() => void copyLink()}>
+								Copy link
+							</Button>
 
-					{isNarrow && <SupportLink />}
-
-					<div className={styles.actions}>
-						<Button icon="link" isDone={isDone("link")} onClick={() => void copyLink()}>
-							Copy link
-						</Button>
-
-						{linkedPicture &&
-							// On a phone, where the actions share a row, the arrow alone.
-							(isNarrow ? (
-								<IconButton
-									icon="undo"
-									label="Back to link"
-									about={BACK_TO_LINK_ABOUT}
-									disabled={isAsLinked}
-									onClick={() => goBackTo(linkedPicture)}
-								/>
-							) : (
-								<Tooltip label={BACK_TO_LINK_ABOUT}>
-									<Button icon="undo" disabled={isAsLinked} onClick={() => goBackTo(linkedPicture)}>
-										Back to link
-									</Button>
-								</Tooltip>
-							))}
-
-						{!isNarrow && <SupportLink />}
-
-						<Menu>
-							<MenuTrigger
-								button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking }}
-							>
-								Export
-							</MenuTrigger>
-
-							<MenuPopup align="end">
-								{PNG_SCALES.map((scale) => (
-									<MenuItem
-										key={scale}
-										label={scale === 1 ? "PNG" : `PNG at ${scale}×`}
-										description={
-											fits(scale)
-												? `${whole.width * scale} × ${whole.height * scale} px`
-												: "Larger than a browser can make"
-										}
-										disabled={!fits(scale)}
-										onClick={() => void save("png", scale)}
+							{linkedPicture &&
+								// On a phone, where the actions share a row, the arrow alone.
+								(isNarrow ? (
+									<IconButton
+										icon="undo"
+										label="Back to link"
+										about={BACK_TO_LINK_ABOUT}
+										disabled={isAsLinked}
+										onClick={() => goBackTo(linkedPicture)}
 									/>
+								) : (
+									<Tooltip label={BACK_TO_LINK_ABOUT}>
+										<Button
+											icon="undo"
+											disabled={isAsLinked}
+											onClick={() => goBackTo(linkedPicture)}
+										>
+											Back to link
+										</Button>
+									</Tooltip>
 								))}
 
-								<MenuSeparator />
+							{!isNarrow && <SupportLink />}
 
-								<MenuItem
-									label="SVG"
-									description="Lines and shapes, sharp at any size"
-									onClick={() => void save("svg")}
-								/>
-							</MenuPopup>
-						</Menu>
+							<Menu>
+								<MenuTrigger
+									button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking }}
+								>
+									Export
+								</MenuTrigger>
 
-						<Button variant="primary" icon="edit" onClick={openInEditor}>
-							Open in editor
-						</Button>
-					</div>
-				</header>
+								<MenuPopup align="end">
+									{PNG_SCALES.map((scale) => (
+										<MenuItem
+											key={scale}
+											label={scale === 1 ? "PNG" : `PNG at ${scale}×`}
+											description={
+												fits(scale)
+													? `${whole.width * scale} × ${whole.height * scale} px`
+													: "Larger than a browser can make"
+											}
+											disabled={!fits(scale)}
+											onClick={() => void save("png", scale)}
+										/>
+									))}
+
+									<MenuSeparator />
+
+									<MenuItem
+										label="SVG"
+										description="Lines and shapes, sharp at any size"
+										onClick={() => void save("svg")}
+									/>
+								</MenuPopup>
+							</Menu>
+
+							<Button variant="primary" icon="edit" onClick={openInEditor}>
+								Open in editor
+							</Button>
+						</div>
+					}
+				/>
 
 				<aside className={styles.side}>
 					<ResizeHandle

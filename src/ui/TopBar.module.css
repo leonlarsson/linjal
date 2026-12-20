@@ -1,0 +1,68 @@
+/* The bar across the top of every page. Its first row is the app's row height, border and
+   all, so the mark sits in the same place on every page. */
+.bar {
+	position: relative;
+	display: flex;
+	align-items: center;
+	column-gap: 6px;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: var(--app-row-height);
+	padding: 0 10px;
+	border-bottom: 1px solid var(--divider);
+	background: var(--panel-header);
+}
+
+/* What's before the middle and what's after it take the same width while there's room, which
+   puts the middle in the middle of the window; in a narrower one each is as wide as what it
+   holds, and the middle has what's left between them, cut short before it runs under either. */
+.lead,
+.trail {
+	display: flex;
+	flex: 1 1 0;
+	align-items: center;
+	gap: 6px;
+	min-width: max-content;
+	height: calc(var(--app-row-height) - 1px);
+}
+
+.trail {
+	justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+	/* One row: everything side by side, so the middle (a document's name) can give way. */
+	.bar:not([data-narrow="stacked"]) .lead,
+	.bar:not([data-narrow="stacked"]) .trail {
+		display: contents;
+	}
+
+	/* The trail on a row of its own under the lead, which keeps the first row's height. */
+	.bar[data-narrow="stacked"] {
+		flex-wrap: wrap;
+	}
+
+	.bar[data-narrow="stacked"] .lead {
+		flex-basis: 100%;
+	}
+
+	.bar[data-narrow="stacked"] .trail {
+		flex-basis: 100%;
+		height: auto;
+		padding-bottom: 6px;
+	}
+}
+
+/* A phone, for `ends`: the lead at the left and the trail at the right, the middle elsewhere. */
+@media (max-width: 600px) {
+	.bar[data-narrow="ends"] .lead {
+		display: flex;
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.bar[data-narrow="ends"] .trail {
+		display: flex;
+		flex: none;
+	}
+}

@@ -1,0 +1,63 @@
+import type { ReactNode, Ref } from "react";
+
+import { Brand } from "./Brand";
+
+import styles from "./TopBar.module.css";
+
+/**
+ * How the bar fits a narrow window (900px and under):
+ * - `inline`: everything in one row, the middle giving way first (the editor, the start page).
+ * - `ends`: as `inline`, and on a phone (600px and under) the lead at the left and the trail
+ *   at the right, with no middle (a link preview, whose name moves under the bar).
+ * - `stacked`: the trail on a row of its own under the lead (the patterns page's actions).
+ */
+export type TTopBarNarrow = "inline" | "ends" | "stacked";
+
+interface ITopBarProps {
+	ref?: Ref<HTMLElement>;
+	/** Keeps the app's name beside the mark in a narrow window. */
+	keepsName?: boolean;
+	/** Makes the mark and name the way to the editor, on a page other than the editor's. */
+	linksToEditor?: boolean;
+	/** After the mark and name: the page switch, the menus. */
+	lead?: ReactNode;
+	/** Between the two ends, in the middle of the window while there's room: a document's name. */
+	middle?: ReactNode;
+	/** At the right: the page's actions. */
+	trail?: ReactNode;
+	narrow?: TTopBarNarrow;
+	/** Only for where the page puts the bar (its grid column and order), never how it looks. */
+	className?: string;
+}
+
+/**
+ * The bar across the top of every page: the mark and the app's name, then what the page puts
+ * after it, in the middle and at the right. Every page uses this one, so the bar is the same
+ * height, and the mark in the same place, on each: its first row is `--app-row-height` tall.
+ */
+export const TopBar = ({
+	ref,
+	keepsName = false,
+	linksToEditor = false,
+	lead,
+	middle,
+	trail,
+	narrow = "inline",
+	className,
+}: ITopBarProps) => (
+	<header
+		ref={ref}
+		className={className ? `${styles.bar} ${className}` : styles.bar}
+		data-narrow={narrow}
+	>
+		<div className={styles.lead}>
+			<Brand keepsName={keepsName} linksToEditor={linksToEditor} />
+
+			{lead}
+		</div>
+
+		{middle}
+
+		<div className={styles.trail}>{trail}</div>
+	</header>
+);

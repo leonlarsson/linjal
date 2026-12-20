@@ -50,7 +50,6 @@ import { APP_NAME } from "#/lib/app";
 import { Viewport } from "#/render/Viewport";
 
 import { AppMenuBar } from "./AppMenuBar";
-import { Brand } from "./Brand";
 import { Commands } from "./Commands";
 import { EaseDialog } from "./EaseDialog";
 import { ExportDialog } from "./ExportDialog";
@@ -96,6 +95,7 @@ import { SupportLink } from "./SupportLink";
 import { TextDialog } from "./TextDialog";
 import { Timeline } from "./Timeline";
 import { ToolRail } from "./ToolRail";
+import { TopBar } from "./TopBar";
 import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
 
@@ -373,7 +373,7 @@ const SaveStatus = () => {
 	);
 };
 
-const TopBar = () => {
+const EditorBar = () => {
 	const name = useEditor((s) => s.doc.name);
 	const commit = useEditor((s) => s.commit);
 	const [isRenaming, setRenaming] = useState(false);
@@ -389,77 +389,80 @@ const TopBar = () => {
 	const folds = useFoldsToFit(bar, 2);
 	const isTight = isNarrow || folds >= 2;
 	return (
-		<header ref={bar} className={styles.top}>
-			<div className={styles.lead}>
-				<Brand />
+		<TopBar
+			ref={bar}
+			lead={
+				<>
+					{!isTight && <PageSwitch current="editor" />}
 
-				{!isTight && <PageSwitch current="editor" />}
+					<div className={styles.menus}>
+						<AppMenuBar isFolded={isNarrow || folds >= 1} />
+					</div>
+				</>
+			}
+			middle={
+				<span className={styles.docName}>
+					{isRenaming ? (
+						<span className={styles.docNameBox}>
+							<InlineText
+								label="Document name"
+								value={name}
+								startsFocused
+								onChange={(next) =>
+									commit(
+										(doc) => {
+											doc.name = next.trim() || doc.name;
+										},
+										{ coalesce: "document-name" },
+									)
+								}
+								onDone={() => setRenaming(false)}
+							/>
+						</span>
+					) : (
+						<Tooltip label="Rename document">
+							<button
+								type="button"
+								className={styles.docNameButton}
+								onClick={() => setRenaming(true)}
+							>
+								{name}
+							</button>
+						</Tooltip>
+					)}
+				</span>
+			}
+			trail={
+				<>
+					<SaveStatus />
 
-				<div className={styles.menus}>
-					<AppMenuBar isFolded={isNarrow || folds >= 1} />
-				</div>
-			</div>
+					<SupportLink isCompact={isTight} />
 
-			<span className={styles.docName}>
-				{isRenaming ? (
-					<span className={styles.docNameBox}>
-						<InlineText
-							label="Document name"
-							value={name}
-							startsFocused
-							onChange={(next) =>
-								commit(
-									(doc) => {
-										doc.name = next.trim() || doc.name;
-									},
-									{ coalesce: "document-name" },
-								)
-							}
-							onDone={() => setRenaming(false)}
-						/>
-					</span>
-				) : (
-					<Tooltip label="Rename document">
-						<button
-							type="button"
-							className={styles.docNameButton}
-							onClick={() => setRenaming(true)}
-						>
-							{name}
-						</button>
-					</Tooltip>
-				)}
-			</span>
+					<span className={styles.rule} />
 
-			<div className={styles.trail}>
-				<SaveStatus />
+					<IconButton
+						icon="search"
+						label="Search commands"
+						shortcut={formatForDisplay("Mod+K")}
+						onClick={() => setDialog("commands")}
+					/>
 
-				<SupportLink isCompact={isTight} />
+					<IconButton icon="undo" label="Undo" disabled={!canUndo} onClick={undo} />
 
-				<span className={styles.rule} />
+					<IconButton icon="redo" label="Redo" disabled={!canRedo} onClick={redo} />
 
-				<IconButton
-					icon="search"
-					label="Search commands"
-					shortcut={formatForDisplay("Mod+K")}
-					onClick={() => setDialog("commands")}
-				/>
+					<span className={styles.rule} />
 
-				<IconButton icon="undo" label="Undo" disabled={!canUndo} onClick={undo} />
-
-				<IconButton icon="redo" label="Redo" disabled={!canRedo} onClick={redo} />
-
-				<span className={styles.rule} />
-
-				{isTight ? (
-					<IconButton icon="download" label="Export" onClick={() => setDialog("export")} />
-				) : (
-					<Button variant="secondary" icon="download" onClick={() => setDialog("export")}>
-						Export
-					</Button>
-				)}
-			</div>
-		</header>
+					{isTight ? (
+						<IconButton icon="download" label="Export" onClick={() => setDialog("export")} />
+					) : (
+						<Button variant="secondary" icon="download" onClick={() => setDialog("export")}>
+							Export
+						</Button>
+					)}
+				</>
+			}
+		/>
 	);
 };
 
@@ -526,25 +529,23 @@ const HomeShell = () => {
 	return (
 		<TooltipProvider>
 			<div className={styles.homeShell}>
-				<header className={styles.top}>
-					<div className={styles.lead}>
-						<Brand keepsName />
+				<TopBar
+					keepsName
+					lead={<PageSwitch current="editor" />}
+					trail={
+						<>
+							{!isNarrow && <SupportLink isCompact />}
 
-						<PageSwitch current="editor" />
-					</div>
+							<Button variant="ghost" onClick={() => setDialog("guide")}>
+								Guide
+							</Button>
 
-					<div className={styles.trail}>
-						{!isNarrow && <SupportLink isCompact />}
-
-						<Button variant="ghost" onClick={() => setDialog("guide")}>
-							Guide
-						</Button>
-
-						<Button variant="ghost" onClick={() => setDialog("preferences")}>
-							Preferences
-						</Button>
-					</div>
-				</header>
+							<Button variant="ghost" onClick={() => setDialog("preferences")}>
+								Preferences
+							</Button>
+						</>
+					}
+				/>
 
 				<HomeScreen />
 			</div>
@@ -588,33 +589,32 @@ const ViewShell = () => {
 	return (
 		<TooltipProvider>
 			<div className={styles.viewShell}>
-				<header className={styles.top}>
-					<div className={styles.lead}>
-						<Brand keepsName />
-					</div>
+				<TopBar
+					keepsName
+					narrow="ends"
+					middle={!isSmall && <span className={styles.docName}>{name}</span>}
+					trail={
+						<>
+							<SupportLink isCompact />
 
-					{!isSmall && <span className={styles.docName}>{name}</span>}
-
-					<div className={styles.trail}>
-						<SupportLink isCompact />
-
-						<Button variant="ghost" onClick={() => void closeViewedDoc()}>
-							Close
-						</Button>
-
-						{isSmall ? (
-							<IconButton icon="download" label="Export…" onClick={() => setDialog("export")} />
-						) : (
-							<Button variant="secondary" icon="download" onClick={() => setDialog("export")}>
-								Export…
+							<Button variant="ghost" onClick={() => void closeViewedDoc()}>
+								Close
 							</Button>
-						)}
 
-						<Button variant="primary" icon="pen" onClick={edit}>
-							Edit a copy
-						</Button>
-					</div>
-				</header>
+							{isSmall ? (
+								<IconButton icon="download" label="Export…" onClick={() => setDialog("export")} />
+							) : (
+								<Button variant="secondary" icon="download" onClick={() => setDialog("export")}>
+									Export…
+								</Button>
+							)}
+
+							<Button variant="primary" icon="pen" onClick={edit}>
+								Edit a copy
+							</Button>
+						</>
+					}
+				/>
 
 				<p className={styles.viewNote}>
 					<Icon name="eye" size={14} />
@@ -813,7 +813,7 @@ export const AppShell = () => {
 				}
 				data-no-side={!hasSide || undefined}
 			>
-				<TopBar />
+				<EditorBar />
 
 				<OptionsBar />
 

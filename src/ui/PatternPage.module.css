@@ -18,18 +18,9 @@
 	background: var(--surface);
 }
 
-/* Built like the editor's top bar: the mark and name at the left, the page's actions at the right. */
+/* Where the shared top bar goes: across the whole page. */
 .top {
-	display: flex;
 	grid-column: 1 / -1;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 6px;
-	box-sizing: border-box;
-	min-height: var(--app-row-height);
-	padding: 3px 10px;
-	border-bottom: 1px solid var(--divider);
-	background: var(--panel-header);
 }
 
 /* The page's name for whoever reads it out; the switch beside the app's name shows it. */
@@ -175,8 +166,8 @@
 	}
 
 	/* The coffee cup at the right of the name's row. */
-	.top > nav {
-		margin-right: auto;
+	.cup {
+		margin-left: auto;
 	}
 
 	.main {
@@ -190,8 +181,7 @@
 
 	/* The actions on a row of their own under the name, Copy link at its left. */
 	.actions {
-		flex-basis: 100%;
-		padding-bottom: 3px;
+		flex: 1;
 	}
 
 	/* A little closer on a small phone, so the four of them fit one row. */
