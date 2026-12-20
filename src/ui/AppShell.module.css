@@ -136,13 +136,15 @@
 	justify-content: flex-end;
 }
 
+/* The document's name, in a field of its own that a click renames it in: set apart from the
+   menus, so it reads as what's open and not as one more menu. */
 .docName {
 	flex: 0 1 auto;
 	min-width: 0;
 	max-width: 28vw;
+	margin: 0 16px;
 	overflow: hidden;
 	color: var(--text);
-	font-weight: 500;
 	text-align: center;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -282,17 +284,25 @@
 
 .docNameButton {
 	all: unset;
+	box-sizing: border-box;
+	display: inline-block;
 	max-width: 100%;
+	height: 24px;
+	min-width: 120px;
 	overflow: hidden;
-	padding: 2px 6px;
+	padding: 0 12px;
+	border: 1px solid var(--border);
 	border-radius: var(--radius-sm);
+	background: var(--surface-sunken);
+	font-size: 12px;
+	line-height: 22px;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	cursor: text;
 }
 
 .docNameButton:hover {
-	background: color-mix(in srgb, var(--text) 6%, transparent);
+	border-color: var(--border-strong);
 }
 
 .docNameButton:focus-visible {
@@ -367,6 +377,7 @@
 	.docName {
 		flex: 1;
 		max-width: none;
+		margin: 0;
 		text-align: left;
 	}
 }
