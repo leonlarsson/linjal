@@ -201,6 +201,22 @@ const StartChapter = () => (
 				apart.
 			</p>
 		</Topic>
+
+		<Topic title="Sharing a link">
+			<p>
+				<b>File → Share a link…</b> puts a snapshot of the document on this site for an hour, a day,
+				a week or 30 days. Anyone with the link can open it until then, so share nothing private.
+				Later changes aren't in it: share again to send them. The same window lists the links this
+				browser shared, with <b>Stop sharing</b> to end one early.
+			</p>
+
+			<p>
+				A shared link, or a link to a template, opens to be looked at: the artwork plays across the
+				window, and you can drag to move it and scroll to zoom. Nothing is kept until you click{" "}
+				<b>Edit a copy</b>, which opens it in the editor as your own document. <b>Close</b> goes
+				back to what you had open.
+			</p>
+		</Topic>
 	</>
 );
 

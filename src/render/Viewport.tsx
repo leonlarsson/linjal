@@ -25,6 +25,12 @@ interface IViewportProps {
 	hasRulers: boolean;
 	/** Asked for where the pointer is, on a right click. */
 	onContextMenu: (at: { x: number; y: number }) => void;
+	/**
+	 * Looking, not editing (a template or a shared link, previewed): no tool is told of
+	 * the pointer and nothing is drawn over the artwork; a drag moves the view, the wheel zooms
+	 * it, and a press doesn't stop playback.
+	 */
+	isViewOnly?: boolean;
 }
 
 /** A canvas the size of the artboard, for showing it pixel for pixel. */
@@ -66,7 +72,9 @@ const TAP_REACH = 28;
  * The view of the document: one canvas that draws the artwork and the editor's marks over it,
  * and hands the pointer to the tool in hand.
  */
-export const Viewport = ({ hasRulers, onContextMenu }: IViewportProps) => {
+export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IViewportProps) => {
+	const viewing = useRef(isViewOnly);
+	viewing.current = isViewOnly;
 	const frame = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const showsRulers = useEditor((s) => s.preferences.showsRulers) && hasRulers;
@@ -156,19 +164,19 @@ export const Viewport = ({ hasRulers, onContextMenu }: IViewportProps) => {
 				}
 			} else {
 				drawDisplayList(ctx, list, [zoom * ratio, 0, 0, zoom * ratio, x * ratio, y * ratio], {
-					clipsToArtboard: state.preferences.cropsToArtboard,
+					clipsToArtboard: state.preferences.cropsToArtboard || viewing.current,
 				});
 			}
 			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 			const overlay = toolOverlay();
-			if (!state.isPlaying && state.preferences.showsExtras) {
+			if (!state.isPlaying && state.preferences.showsExtras && !viewing.current) {
 				drawOverlay(ctx, state, overlay);
 			}
 			const panning = gesture.current.pan !== null;
 			const guide = guideDrag() ?? hoveredGuide();
 			element.style.cursor = panning
 				? "grabbing"
-				: spaceHeld.current
+				: spaceHeld.current || viewing.current
 					? "grab"
 					: guide
 						? guide.axis === "vertical"
@@ -304,11 +312,16 @@ export const Viewport = ({ hasRulers, onContextMenu }: IViewportProps) => {
 					toolOf(state.tool).onCancel?.();
 				}
 				touched.pinch = { ...spanOf(touched.touches), view: state.view };
+				touched.pan = null;
 				return;
 			}
 			if (touched.touches.size > 2 || touched.isAfterPinch) {
 				return;
 			}
+		}
+		if (viewing.current) {
+			gesture.current.pan = { from: pointerOf(event).screen, view: state.view };
+			return;
 		}
 		// Something else may still hold the keyboard (a number box): typing a tool's key should work now.
 		if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
@@ -360,7 +373,11 @@ export const Viewport = ({ hasRulers, onContextMenu }: IViewportProps) => {
 		const now = gesture.current;
 		const pointer = pointerOf(event);
 		hoverGuide(
-			!now.isDown && !now.pan && state.tool === "select" && event.pointerType !== "touch"
+			!now.isDown &&
+				!now.pan &&
+				!viewing.current &&
+				state.tool === "select" &&
+				event.pointerType !== "touch"
 				? guideAt(pointer.doc)
 				: null,
 		);
@@ -384,7 +401,7 @@ export const Viewport = ({ hasRulers, onContextMenu }: IViewportProps) => {
 			if (now.isAfterPinch) {
 				return;
 			}
-			if (now.pending) {
+			if (now.pending && !viewing.current) {
 				const pressed = now.pending.pointer.screen;
 				if (Math.hypot(pointer.screen[0] - pressed[0], pointer.screen[1] - pressed[1]) < 6) {
 					return;
@@ -401,7 +418,9 @@ export const Viewport = ({ hasRulers, onContextMenu }: IViewportProps) => {
 			});
 			return;
 		}
-		toolOf(state.tool).onMove?.(pointer, now.isDown);
+		if (!viewing.current) {
+			toolOf(state.tool).onMove?.(pointer, now.isDown);
+		}
 	};
 
 	const onPointerUp = (event: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -414,7 +433,9 @@ export const Viewport = ({ hasRulers, onContextMenu }: IViewportProps) => {
 				return;
 			}
 			// A tap: the press and the lift, one after the other.
-			pressNow();
+			if (!viewing.current) {
+				pressNow();
+			}
 		}
 		if (now.pan) {
 			now.pan = null;

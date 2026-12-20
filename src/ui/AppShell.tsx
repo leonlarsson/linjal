@@ -1,4 +1,5 @@
-import { formatForDisplay } from "@tanstack/react-hotkeys";
+import { formatForDisplay, useHotkey } from "@tanstack/react-hotkeys";
+import { useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useState } from "react";
 
 import { useQuestion } from "#/editor/ask";
@@ -27,8 +28,11 @@ import {
 } from "#/editor/commands";
 import type { IFileHandle } from "#/editor/fileHandles";
 import { importFiles, importFromPaste } from "#/editor/importing";
+import { setLinkAddressLeaver, useLinkArrival } from "#/editor/linkArrival";
 import { openPatternDialog, outlineForPattern } from "#/editor/patterns";
 import {
+	closeViewedDoc,
+	editViewedDoc,
 	openPatternPage,
 	openStored,
 	saveDocAs,
@@ -70,6 +74,7 @@ import {
 	TooltipProvider,
 } from "./kit";
 import { LayersPanel } from "./LayersPanel";
+import { LinkScreen } from "./LinkScreen";
 import { NewDialog } from "./NewDialog";
 import { OffsetDialog } from "./OffsetDialog";
 import { OptionsBar } from "./OptionsBar";
@@ -83,7 +88,7 @@ import { StatusBar } from "./StatusBar";
 import { TextDialog } from "./TextDialog";
 import { Timeline } from "./Timeline";
 import { ToolRail } from "./ToolRail";
-import { useNarrowLayout } from "./useMediaQuery";
+import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
 
 import styles from "./AppShell.module.css";
 
@@ -549,6 +554,97 @@ const HomeShell = () => {
 	);
 };
 
+/** When a shared link stops working, in the viewer's own time. */
+const whenLinkEnds = (iso: string) =>
+	new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+/**
+ * A document from a link, open to be looked at (the store's `viewing`): the artwork alone across
+ * the window, playing, under a bar that says where it's from, with Close, Export… and Edit a
+ * copy. The canvas still zooms and moves, and nothing is kept until then; no menus, tools or panels, and none of the editor's shortcuts.
+ */
+const ViewShell = () => {
+	const viewing = useEditor((s) => s.viewing);
+	const name = useEditor((s) => s.doc.name);
+	const isPlaying = useEditor((s) => s.isPlaying);
+	const setPlaying = useEditor((s) => s.setPlaying);
+	const setDialog = useEditor((s) => s.setDialog);
+	// On a phone the bar keeps its buttons whole: the name moves to the line under it, which
+	// wraps, and Export is its icon.
+	const isSmall = useMediaQuery("(max-width: 600px)");
+	usePlayback();
+	useHotkey("Space", () => setPlaying(!useEditor.getState().isPlaying), {
+		meta: { name: "Play or pause" },
+	});
+	const edit = () => void editViewedDoc();
+	const where =
+		viewing?.from === "shared"
+			? `Shared by link: made by someone else, not by ${APP_NAME}.${viewing.expiresAt ? ` The link works until ${whenLinkEnds(viewing.expiresAt)}.` : ""}`
+			: `A template that comes with ${APP_NAME}.`;
+	return (
+		<TooltipProvider>
+			<div className={styles.viewShell}>
+				<header className={styles.top}>
+					<div className={styles.lead}>
+						<div className={styles.brand}>
+							<Mark />
+
+							<span className={styles.wordmark}>{APP_NAME}</span>
+						</div>
+					</div>
+
+					{!isSmall && <span className={styles.docName}>{name}</span>}
+
+					<div className={styles.trail}>
+						<IconButton
+							icon={isPlaying ? "pause" : "play"}
+							label={isPlaying ? "Pause" : "Play"}
+							shortcut="Space"
+							onClick={() => setPlaying(!isPlaying)}
+						/>
+
+						<Button variant="ghost" onClick={() => void closeViewedDoc()}>
+							Close
+						</Button>
+
+						{isSmall ? (
+							<IconButton icon="download" label="Export…" onClick={() => setDialog("export")} />
+						) : (
+							<Button variant="secondary" icon="download" onClick={() => setDialog("export")}>
+								Export…
+							</Button>
+						)}
+
+						<Button variant="primary" icon="pen" onClick={edit}>
+							Edit a copy
+						</Button>
+					</div>
+				</header>
+
+				<p className={styles.viewNote}>
+					<Icon name="eye" size={14} />
+
+					<span>
+						{isSmall && <strong className={styles.viewName}>{name}</strong>}
+
+						{`${where} Not kept in this browser until you edit a copy.`}
+					</span>
+				</p>
+
+				<main className={styles.canvas}>
+					<Viewport hasRulers={false} onContextMenu={() => {}} isViewOnly />
+				</main>
+			</div>
+
+			<ExportDialog />
+
+			<Question />
+
+			<Toaster />
+		</TooltipProvider>
+	);
+};
+
 /** The whole editor: bars, tools, the canvas, the panels and the timeline. */
 export const AppShell = () => {
 	const preferences = useEditor((s) => s.preferences);
@@ -561,6 +657,13 @@ export const AppShell = () => {
 	// that was open last would be showing the wrong thing.
 	const [isReady, setReady] = useState(false);
 	const isHome = useEditor((s) => s.isHome);
+	const isViewing = useEditor((s) => s.viewing !== null);
+	const isLinkArriving = useLinkArrival((s) => s.isFetching || s.failure !== null);
+	const navigate = useNavigate();
+	// Leaving a link's address for `/` is the router's to do, so it knows where it is.
+	useEffect(() => {
+		setLinkAddressLeaver(() => void navigate({ to: "/", replace: true }));
+	}, [navigate]);
 
 	useEffect(() => {
 		// Kept documents are read in a moment; nothing is saved until the open one is known.
@@ -589,6 +692,7 @@ export const AppShell = () => {
 			if (
 				!isTyping &&
 				!useEditor.getState().isHome &&
+				useEditor.getState().viewing === null &&
 				useEditor.getState().dialog === null &&
 				importFromPaste(event.clipboardData)
 			) {
@@ -608,11 +712,18 @@ export const AppShell = () => {
 	// On a narrow window the panels are in the sheet, not beside the canvas.
 	const hasSide = !isNarrow && (preferences.showsLayers || preferences.showsInspector);
 	if (!isReady) {
+		// A shared link's document on its way, or why it can't be opened.
+		if (isLinkArriving) {
+			return <LinkScreen />;
+		}
 		// The app's own background, for the few milliseconds the read takes.
 		return <div className={styles.shell} aria-busy="true" />;
 	}
 	if (isHome) {
 		return <HomeShell />;
+	}
+	if (isViewing) {
+		return <ViewShell />;
 	}
 	return (
 		<TooltipProvider>

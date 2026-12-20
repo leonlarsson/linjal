@@ -203,6 +203,13 @@ export interface IPreview {
 	shapeCount: number;
 }
 
+/** Where a document open to be looked at came from (`viewing` in the store). */
+export interface IViewing {
+	from: "template" | "shared";
+	/** When a shared link stops working (ISO), if known. */
+	expiresAt: string | null;
+}
+
 export type TDialog =
 	| "export"
 	| "new"
@@ -257,6 +264,12 @@ export interface IEditorState {
 	 */
 	isHome: boolean;
 	setHome: (isHome: boolean) => void;
+	/**
+	 * A document from a link (a template, or one shared by link) open to be looked at: the
+	 * artwork alone, playing, under a bar that offers to edit a copy. Not kept until then.
+	 */
+	viewing: IViewing | null;
+	setViewing: (viewing: IViewing | null) => void;
 	/** One line about what the tool in hand is doing, for the status bar. */
 	status: string | null;
 	/** The document as a file last had it (saved to one, opened from one, or started fresh). */
@@ -401,6 +414,8 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 		dialog: null,
 		isHome: false,
 		setHome: (isHome) => set({ isHome }),
+		viewing: null,
+		setViewing: (viewing) => set({ viewing }),
 		status: null,
 		preview: null,
 		patternGroupId: null,
@@ -509,6 +524,7 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 				soloIds: null,
 				fileName: null,
 				isHome: false,
+				viewing: null,
 			});
 			following.opened(doc);
 		},

@@ -1609,7 +1609,8 @@ test("Share a link makes a public link that opens the document, and Stop sharing
 	// Someone else opens it: the editor starts on that document, under an id of its own.
 	const other = await context.newPage();
 	await other.goto(new URL(url).pathname);
-	await other.waitForURL((address) => address.pathname === "/");
+	await expect(other.getByRole("button", { name: "Edit a copy" })).toBeVisible({ timeout: 20_000 });
+	expect(new URL(other.url()).pathname).toBe(new URL(url).pathname);
 	await expect
 		.poll(() =>
 			other.evaluate(
@@ -1633,10 +1634,77 @@ test("Share a link makes a public link that opens the document, and Stop sharing
 		),
 	).toBe(shapes);
 
+	// It opens to be looked at, saying whose it is; Edit a copy makes it one's own.
+	await expect(other.getByText("made by someone else")).toBeVisible();
+	await other.getByRole("button", { name: "Edit a copy" }).click();
+	await expect(other.getByRole("button", { name: "Edit a copy" })).toBeHidden();
+	await expect.poll(() => new URL(other.url()).pathname).toBe("/");
+	expect(await other.evaluate(() => localStorage.getItem("linjal:open"))).not.toBeNull();
+
 	// Stopped, the link says it's gone.
 	await dialog.getByRole("button", { name: "Stop sharing", exact: true }).click();
 	await expect(dialog.getByText("Shared from this browser")).toBeHidden();
 	const gone = await context.newPage();
 	await gone.goto(new URL(url).pathname);
 	await expect(gone.getByText("This link doesn't open")).toBeVisible({ timeout: 20_000 });
+	await gone.getByRole("button", { name: "Go to the editor" }).click();
+	await expect.poll(() => new URL(gone.url()).pathname).toBe("/");
+	await expect(gone.locator("canvas, [data-home]").first()).toBeVisible();
+});
+
+test("a template's link opens it to be looked at: playing, nothing kept, Close goes back", async ({
+	page,
+}) => {
+	await openEditor(page);
+	// Something of one's own open, to come back to.
+	await act(page, (s) =>
+		s.commit((doc) => {
+			doc.name = "Mine";
+		}),
+	);
+	await expect.poll(() => page.evaluate(() => localStorage.getItem("linjal:open"))).not.toBeNull();
+	const mine = await read(page, (s) => s.doc.id);
+	await openEditor(page, "/template/spectrum", true);
+	await expect(page.getByRole("button", { name: "Edit a copy" })).toBeVisible();
+	await expect(page.getByText("A template that comes with")).toBeVisible();
+	// No menus, tools or panels; the artwork plays.
+	await expect(page.getByRole("menuitem", { name: "File" })).toBeHidden();
+	await expect.poll(() => read(page, (s) => s.isPlaying)).toBe(true);
+	// A drag moves the view and doesn't stop it, and nothing changes in the document.
+	const before = await read(page, (s) => ({ view: s.view }));
+	const box = await page.locator("canvas").first().boundingBox();
+	const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+	const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 80, y + 30, { steps: 4 });
+	await page.mouse.up();
+	expect(await read(page, (s) => s.view.x)).toBeCloseTo(before.view.x + 80, 0);
+	expect(await read(page, (s) => s.isPlaying)).toBe(true);
+	expect(await read(page, (s) => s.past.length)).toBe(0);
+	// Space pauses.
+	await page.keyboard.press("Space");
+	expect(await read(page, (s) => s.isPlaying)).toBe(false);
+	// Close: back to what was open, and the template was never kept.
+	expect(new URL(page.url()).pathname).toBe("/template/spectrum");
+	// A reload keeps it: the address is the link.
+	await page.reload();
+	await expect(page.getByRole("button", { name: "Edit a copy" })).toBeVisible();
+	await page.getByRole("button", { name: "Close", exact: true }).click();
+	await expect.poll(() => read(page, (s) => s.doc.id)).toBe(mine);
+	await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+	expect(await read(page, (s) => s.viewing)).toBeNull();
+	await expect(page.getByRole("menuitem", { name: "File" })).toBeVisible();
+
+	// Again: a double click on the artwork does nothing; Edit a copy opens it in the editor, kept.
+	await openEditor(page, "/template/spectrum", true);
+	await expect(page.getByRole("button", { name: "Edit a copy" })).toBeVisible();
+	await page.mouse.dblclick(x, y);
+	expect(await read(page, (s) => s.viewing)).not.toBeNull();
+	await page.getByRole("button", { name: "Edit a copy" }).click();
+	await expect(page.getByRole("menuitem", { name: "File" })).toBeVisible();
+	await expect
+		.poll(() => page.evaluate(() => localStorage.getItem("linjal:open")))
+		.toBe(await read(page, (s) => s.doc.id));
+	expect(await read(page, (s) => s.doc.name)).toBe("Spectrum");
 });

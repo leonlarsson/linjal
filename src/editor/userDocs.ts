@@ -169,7 +169,7 @@ export const sharedFromHere = (id: string) =>
 
 /**
  * A shared document, from this site only, read as the editor reads any document and given an id
- * of its own, so opening someone's link never touches a document kept here under the same id. A
+ * of its own (with when its link expires, as the site says), so opening someone's link never touches a document kept here under the same id. A
  * link shared moments ago may not have reached this part of the world yet: it's asked again
  * every few seconds, `onWaiting` told each time, for up to a minute when this browser shared it,
  * else MOST_TRIES times, before giving up.
@@ -177,7 +177,7 @@ export const sharedFromHere = (id: string) =>
 export const fetchSharedDoc = async (
 	id: string,
 	onWaiting?: (secondsLeft: number) => void,
-): Promise<TDoc> => {
+): Promise<{ doc: TDoc; expiresAt: string | null }> => {
 	const started = Date.now();
 	const waitsTheMinute = sharedFromHere(id);
 	for (let tries = 1; ; tries++) {
@@ -197,7 +197,10 @@ export const fetchSharedDoc = async (
 			if (!doc) {
 				throw new ShareError("What the link holds isn't a document this app can read.");
 			}
-			return { ...doc, id: newId() };
+			return {
+				doc: { ...doc, id: newId() },
+				expiresAt: response.headers.get("X-Doc-Expires"),
+			};
 		}
 		const secondsLeft = secondsLeftToTry(tries, started, waitsTheMinute);
 		if (response.status !== 404 || secondsLeft === null) {

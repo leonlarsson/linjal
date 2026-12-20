@@ -1,4 +1,4 @@
-/* The page a shared link shows while its document is read, or why it can't be. */
+/* What a shared link shows while its document is read, or why it can't be opened. */
 .page {
 	display: flex;
 	flex-direction: column;

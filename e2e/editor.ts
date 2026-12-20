@@ -33,7 +33,10 @@ export const test = base.extend<{ pageErrors: string[] }>({
 
 export { expect };
 
-/** Open the editor and wait until the canvas is there, sized, and the store with it. */
+/**
+ * Opens the editor at `path` and waits until the canvas is there, sized, and the store with it, with the start page put away and a template's link out of view
+ * mode, unless `keepsFirstScreen` (then whichever screen the page opens on stays).
+ */
 export const openEditor = async (page: Page, path = "/", keepsFirstScreen = false) => {
 	await page.goto(path);
 	// A browser that has never been here gets the start page, with no document open. Most
@@ -45,6 +48,19 @@ export const openEditor = async (page: Page, path = "/", keepsFirstScreen = fals
 			return;
 		}
 		await page.evaluate(() => globalThis.__editorStore.getState().setHome(false));
+	}
+	// A template's link opens it to be looked at (a link preview): most tests want it in the editor,
+	// as it was before anything in it is changed (so not kept yet, as Edit a copy would).
+	if (
+		!keepsFirstScreen &&
+		(await page.evaluate(() => globalThis.__editorStore.getState().viewing))
+	) {
+		await page.evaluate(() => {
+			const state = globalThis.__editorStore.getState();
+			state.setPlaying(false);
+			state.setTime(0);
+			state.setViewing(null);
+		});
 	}
 	await page.locator("canvas").first().waitFor();
 	await page.waitForFunction(

@@ -16,7 +16,8 @@ import {
 	writeToHandle,
 } from "./fileHandles";
 import { clearStored, deleteStored, readAllStored, readStored, writeStored } from "./library";
-import { editor, type IPreferences, useEditor } from "./store";
+import { docOfLinkInAddress, leaveLinkAddress } from "./linkArrival";
+import { editor, type IPreferences, type IViewing, useEditor } from "./store";
 import { notify } from "./toasts";
 import { fitArtboard } from "./view";
 
@@ -233,12 +234,64 @@ export const openPatternPage = async () => {
 	window.location.assign("/patterns");
 };
 
-/** A document a link asked for, waiting for the editor to start. */
-const arrival: { doc: TDoc | null } = { doc: null };
+/** A document a link asked for, waiting for the editor to start, and whether it's to be looked at. */
+const arrival: { doc: TDoc | null; viewing: IViewing | null } = { doc: null, viewing: null };
 
-/** Has the editor open this document when it starts, instead of what was last worked on. */
-export const openOnArrival = (doc: TDoc) => {
+/**
+ * Has the editor open this document when it starts, instead of what was last worked on. With
+ * `viewing` (a template's or a shared link), it opens to be looked at: the artwork alone, kept
+ * nowhere until Edit a copy, and Close goes back to what was open before.
+ */
+export const openOnArrival = (doc: TDoc, viewing: IViewing | null = null) => {
 	arrival.doc = doc;
+	arrival.viewing = viewing;
+};
+
+/** The document kept here that was open before one came in to be looked at, to go back to. */
+const beforeViewing: { id: string | null } = { id: null };
+
+/** Opens what a link asked for: to be looked at, or straight into editing. */
+const openArrived = async (doc: TDoc, viewing: IViewing | null, isStarting: boolean) => {
+	beforeViewing.id = read(OPEN_KEY);
+	if (isStarting) {
+		// A link to a starter opens it without asking: whoever follows one wants what it shows.
+		fresh.doc = doc;
+		editor().openDoc(doc);
+		editor().setSaved({ docOnFile: doc });
+	} else {
+		await startDoc(doc, { isFresh: true });
+	}
+	if (viewing) {
+		editor().setViewing(viewing);
+		editor().setPlaying(true);
+	}
+};
+
+/** Edit a copy: the document looked at becomes one of this browser's own, kept from now on. */
+export const editViewedDoc = async () => {
+	if (!editor().viewing) {
+		return;
+	}
+	editor().setPlaying(false);
+	editor().setViewing(null);
+	editor().setTool("select");
+	fresh.doc = null;
+	beforeViewing.id = null;
+	leaveLinkAddress();
+	await saveNow();
+	fitArtboard();
+};
+
+/** Close: leaves the document looked at, keeping nothing, for what was open before or the start page. */
+export const closeViewedDoc = async () => {
+	const back = beforeViewing.id;
+	beforeViewing.id = null;
+	leaveLinkAddress();
+	if (back && (await readStored(back).catch(() => undefined))) {
+		await openKeptDoc(back);
+	} else {
+		await goHome();
+	}
 };
 
 const readPreferences = () => {
@@ -310,9 +363,11 @@ export const openStored = () => {
 	// Each waits for the one before, so none answers while a document is still being opened.
 	opening = opening.then(async () => {
 		const asked = arrival.doc;
+		const { viewing } = arrival;
 		arrival.doc = null;
+		arrival.viewing = null;
 		if (asked) {
-			await startDoc(asked, { isFresh: true });
+			await openArrived(asked, viewing, false);
 		}
 		return editor().isHome;
 	});
@@ -327,13 +382,19 @@ const readStoredOnce = async () => {
 	fresh.doc = editor().doc;
 	editor().setSaved({ docOnFile: editor().doc });
 	await moveOldDoc();
+	if (!arrival.doc) {
+		// The page's address is a link (a template's, a shared document's): that, to be looked at.
+		const linked = await docOfLinkInAddress();
+		if (linked) {
+			openOnArrival(linked.doc, linked.viewing);
+		}
+	}
 	const asked = arrival.doc;
+	const { viewing } = arrival;
 	arrival.doc = null;
+	arrival.viewing = null;
 	if (asked) {
-		// A link to a starter opens it without asking: whoever follows one wants what it shows.
-		fresh.doc = asked;
-		editor().openDoc(asked);
-		editor().setSaved({ docOnFile: asked });
+		await openArrived(asked, viewing, true);
 		return false;
 	}
 	const openId = read(OPEN_KEY);

@@ -20,6 +20,55 @@
 	background: var(--bg);
 }
 
+/* A document from a link, looked at: the bar, a line on where it's from, and the artwork. */
+.viewShell {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: 36px auto minmax(0, 1fr);
+	width: 100vw;
+	height: 100dvh;
+	overflow: hidden;
+	background: var(--bg);
+}
+
+.viewNote {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	margin: 0;
+	padding: 6px 10px;
+	border-bottom: 1px solid var(--divider);
+	background: var(--surface);
+	color: var(--text-muted);
+	font-size: 12px;
+}
+
+.viewNote > :global(svg) {
+	flex: none;
+}
+
+/* Said whole, on more lines when the window is narrow: it's what tells whose this is. */
+.viewNote > span {
+	min-width: 0;
+}
+
+/* On a phone the name is here instead of in the bar: on a line of its own, cut short if long. */
+.viewName {
+	display: block;
+	overflow: hidden;
+	color: var(--text);
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+	.viewShell .wordmark {
+		display: none;
+	}
+}
+
 /* ------------------------------------------------------------ the top bar */
 
 .top {
