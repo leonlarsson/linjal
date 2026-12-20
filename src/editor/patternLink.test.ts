@@ -102,3 +102,29 @@ describe("the agents' guide", () => {
 		expect(EXAMPLE_PATTERN.v).toBe(PATTERN_LINK_VERSION);
 	});
 });
+
+describe("links from before Chevrons changed (version 0)", () => {
+	// As links were written then, and as older copies of other apps still write them: every
+	// setting but `colorShares`, which came after, and no `v`.
+	const { colorShares: _left, ...settingsThen } = DEFAULT_PATTERN;
+	const linkOf = (held: object) =>
+		btoa(JSON.stringify(held)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+	const opened = (held: object) => patternFromLink(linkOf(held), FALLBACK)?.settings;
+	const chevronsThen = { ...settingsThen, kind: "chevrons", size: 60, variant: "" };
+
+	it("draw their Chevrons as they were, in the Classic style", () => {
+		expect(opened({ pattern: chevronsThen, width: 800, height: 600 })?.variant).toBe("classic");
+	});
+
+	it("leave links that say a version, or have shares, as they are", () => {
+		expect(opened({ v: 1, pattern: chevronsThen })?.variant).toBe("");
+		expect(opened({ pattern: { ...chevronsThen, colorShares: [] } })?.variant).toBe("");
+		expect(
+			opened({ pattern: { ...chevronsThen, variant: "down", colorShares: [] } })?.variant,
+		).toBe("down");
+	});
+
+	it("leave every other kind as it is", () => {
+		expect(opened({ pattern: { ...settingsThen, kind: "stripes" } })?.variant).toBe("");
+	});
+});

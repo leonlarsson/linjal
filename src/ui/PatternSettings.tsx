@@ -398,6 +398,8 @@ export const PatternSettings = ({
 					min={fewest}
 					max={most}
 					step={1}
+					// Classic chevrons turn as often as their size says.
+					disabled={settings.kind === "chevrons" && settings.variant === "classic"}
 					onChange={(count) => change({ count })}
 				/>
 			)}

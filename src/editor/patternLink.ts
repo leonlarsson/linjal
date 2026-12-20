@@ -156,6 +156,20 @@ export const patternToLink = ({ settings, grid, width, height }: IPatternPicture
 	return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 
+/**
+ * A link's settings as this version draws what it drew. Version 0 is a link with neither `v`
+ * nor `colorShares`: one from before Chevrons changed (which came just before shares did), as
+ * older copies of other apps still make them. Its Chevrons are the Classic style, which draws
+ * them as they were. Each later version that changes a drawing adds a step here.
+ */
+const olderToNow = (held: Record<string, unknown>, pattern: object): object => {
+	const isVersion0 = held.v === undefined && !("colorShares" in pattern);
+	if (isVersion0 && "kind" in pattern && pattern.kind === "chevrons") {
+		return { ...pattern, variant: "classic" };
+	}
+	return pattern;
+};
+
 /** The pattern a link holds, or null when it holds none that can be read. */
 export const patternFromLink = (
 	link: string,
@@ -169,7 +183,8 @@ export const patternFromLink = (
 		const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
 		const held = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
 		// A pattern has a height of its own (how far its layers rise), so it's kept apart from the picture's.
-		const pattern = typeof held.pattern === "object" && held.pattern ? held.pattern : null;
+		const pattern =
+			typeof held.pattern === "object" && held.pattern ? olderToNow(held, held.pattern) : null;
 		const settings = SettingsSchema.safeParse(pattern ? { ...DEFAULT_PATTERN, ...pattern } : null);
 		if (!settings.success) {
 			return null;
@@ -177,8 +192,6 @@ export const patternFromLink = (
 		const grid = GridSchema.safeParse(held.grid ?? {});
 		const width = sideOf(held.width, fallback.width);
 		const height = sideOf(held.height, fallback.height);
-		// An older link's settings are turned into this version's here (`held.v` says which it
-		// was made for), once there's an older version to turn.
 		return {
 			settings: settings.data,
 			grid: grid.success ? grid.data : DEFAULT_GRID,
