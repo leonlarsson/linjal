@@ -91,6 +91,12 @@
 	background: var(--surface);
 }
 
+/* Under something else (a picked tile's bar), it starts where that ends instead of pulling up
+   over the column's padding, which would cover it. */
+.head:not(:first-child) {
+	margin-top: 0;
+}
+
 /* One action alone (a grid's Randomize all) takes the whole row. */
 .head > :only-child {
 	grid-column: 1 / -1;
