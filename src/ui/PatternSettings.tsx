@@ -1,4 +1,3 @@
-import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
@@ -133,10 +132,9 @@ interface IColorGripProps {
 }
 
 /**
- * The handle that reorders a colour: dragged to the row the pointer is over, or moved with
- * the arrow keys once it has the focus.
- * The rows go by place, so the colour being moved leaves its grip behind: a drag keeps count
- * of where its colour has got to, and the keys take the focus along to its new row.
+ * The handle that reorders a colour: dragged to the row the pointer is over. The rows go by
+ * place, so the colour being moved leaves its grip behind, and a drag keeps count of where
+ * its colour has got to.
  */
 const ColorGrip = ({ index, count, onMove }: IColorGripProps) => {
 	const grip = useRef<HTMLButtonElement>(null);
@@ -155,31 +153,9 @@ const ColorGrip = ({ index, count, onMove }: IColorGripProps) => {
 		const list = grip.current?.closest("[data-color-row]")?.parentElement;
 		return list ? [...list.querySelectorAll<HTMLElement>(":scope > [data-color-row]")] : [];
 	};
-	const keyMove = (steps: number) => {
-		const to = moved(index, steps);
-		requestAnimationFrame(() =>
-			rowsOf()[to]?.querySelector<HTMLElement>("[data-color-grip]")?.focus(),
-		);
-	};
-	useHotkeys(
-		[
-			{
-				hotkey: "ArrowUp",
-				callback: () => keyMove(-1),
-				options: { meta: { name: "Move color up" } },
-			},
-			{
-				hotkey: "ArrowDown",
-				callback: () => keyMove(1),
-				options: { meta: { name: "Move color down" } },
-			},
-		],
-		{ target: grip },
-	);
 	return (
 		<IconButton
 			ref={grip}
-			data-color-grip
 			icon="grip"
 			label={`Drag to reorder color ${index + 1}`}
 			size="sm"

@@ -1145,9 +1145,7 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBe("hexagons");
 });
 
-test("a pattern's colors are reordered by their grips, dragged or with the arrow keys", async ({
-	page,
-}) => {
+test("a pattern's colors are reordered by dragging their grips", async ({ page }) => {
 	await page.goto("/patterns");
 	await page.getByRole("button", { name: "Rust Belt" }).click();
 	const colors = () =>
@@ -1155,6 +1153,8 @@ test("a pattern's colors are reordered by their grips, dragged or with the arrow
 			.locator("[data-color-row] input")
 			.evaluateAll((all) => all.map((one) => (one as HTMLInputElement).value));
 	await expect.poll(colors).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d"]);
+	// A kind with many settings puts the colours below the window: brought into view to drag.
+	await page.getByRole("button", { name: "Add color" }).scrollIntoViewIfNeeded();
 	// Dragged onto the third row, it goes there, the colours between moving up.
 	const grip = await page.getByRole("button", { name: "Drag to reorder color 1" }).boundingBox();
 	const third = await page.getByRole("button", { name: "Drag to reorder color 3" }).boundingBox();
@@ -1166,11 +1166,16 @@ test("a pattern's colors are reordered by their grips, dragged or with the arrow
 	await page.mouse.move(third.x + third.width / 2, third.y + third.height / 2, { steps: 8 });
 	await page.mouse.up();
 	await expect.poll(colors).toEqual(["#db0608", "#f5c509", "#190612", "#2ae77d"]);
-	// And back up by the keys, the focus going along with it.
-	await page.getByRole("button", { name: "Drag to reorder color 3" }).focus();
-	await page.keyboard.press("ArrowUp");
-	await expect(page.getByRole("button", { name: "Drag to reorder color 2" })).toBeFocused();
-	await page.keyboard.press("ArrowUp");
+	// And back by dragging it up onto the first row.
+	const from = await page.getByRole("button", { name: "Drag to reorder color 3" }).boundingBox();
+	const first = await page.getByRole("button", { name: "Drag to reorder color 1" }).boundingBox();
+	if (!from || !first) {
+		throw new Error("The grips aren't on the page");
+	}
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2, { steps: 8 });
+	await page.mouse.up();
 	await expect.poll(colors).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d"]);
 });
 
