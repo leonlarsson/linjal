@@ -4,6 +4,7 @@ import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import { sharesOf, type TMarkShape } from "#/doc/patternParts";
 import {
+	changedUnderAll,
 	drawsLines,
 	makePattern,
 	markShapeOf,
@@ -301,7 +302,7 @@ interface IPatternSettingsProps {
  */
 export const PatternSettings = ({
 	settings,
-	onChange: setSettings,
+	onChange,
 	swatches: palette,
 	pinsThrows = false,
 	before,
@@ -318,12 +319,29 @@ export const PatternSettings = ({
 	};
 	const simple = simpleSettingsOf(kind);
 	const shows = (setting: TPatternSetting) => uses(setting) && (isAll || simple.includes(setting));
-	// A frame draws whichever way the settings are shown, so Simple says where it's set.
-	const hasFrame = settings.margin > 0 || settings.borders.length > 0;
 	const isOwnColors = !PATTERN_COLOR_SETS.some(
 		(set) => set.colors.join() === settings.colors.join(),
 	);
+	// What the mark on All compares with: the settings as last thrown (Randomize, Remix, Reset) or
+	// handed in from elsewhere (a link, another tile), so it marks what's been changed under All
+	// since, not everything a throw set. Settings that aren't the ones last sent are from elsewhere.
+	const since = useRef(settings);
+	const sent = useRef(settings);
+	if (settings !== sent.current) {
+		since.current = settings;
+		sent.current = settings;
+	}
+	const setSettings = (next: TPatternSettings) => {
+		sent.current = next;
+		onChange(next);
+	};
+	const throwSettings = (next: TPatternSettings) => {
+		since.current = next;
+		setSettings(next);
+	};
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
+	// What's set under All draws whichever way the settings are shown, so Simple says it's there.
+	const hiddenChanges = changedUnderAll(settings, since.current);
 	const changeBorder = (index: number, patch: Partial<TPatternSettings["borders"][number]>) =>
 		change({
 			borders: settings.borders.map((one, other) => (other === index ? { ...one, ...patch } : one)),
@@ -362,7 +380,7 @@ export const PatternSettings = ({
 						size="sm"
 						icon="wand"
 						block
-						onClick={() => setSettings(randomPattern(Math.floor(Math.random() * 1e9)))}
+						onClick={() => throwSettings(randomPattern(Math.floor(Math.random() * 1e9)))}
 					>
 						Randomize
 					</Button>
@@ -374,7 +392,7 @@ export const PatternSettings = ({
 						icon="palette"
 						block
 						onClick={() =>
-							setSettings(randomPattern(Math.floor(Math.random() * 1e9), settings.kind))
+							throwSettings(randomPattern(Math.floor(Math.random() * 1e9), settings.kind))
 						}
 					>
 						Remix
@@ -392,7 +410,7 @@ export const PatternSettings = ({
 					icon="reset"
 					label="Reset to the starting settings, keeping the kind"
 					size="sm"
-					onClick={() => setSettings(startingSettingsOf(settings.kind))}
+					onClick={() => throwSettings(startingSettingsOf(settings.kind))}
 				/>
 			</div>
 
@@ -402,7 +420,11 @@ export const PatternSettings = ({
 				value={mode}
 				options={SETTINGS_MODES.map((one) =>
 					one.value === "all"
-						? { ...one, isMarked: !isAll && hasFrame, markLabel: "The frame is set under All" }
+						? {
+								...one,
+								isMarked: !isAll && hiddenChanges.length > 0,
+								markLabel: `Changed under All: ${hiddenChanges.join(", ")}`,
+							}
 						: one,
 				)}
 				onChange={showMode}
@@ -935,6 +957,17 @@ export const PatternSettings = ({
 			)}
 
 			{after}
+
+			{/* Under Simple, the way to the rest, where someone who's scrolled to the end looks. */}
+			{!isAll && (
+				<div className={styles.more}>
+					<span>Looking for more?</span>
+
+					<Button size="sm" variant="ghost" onClick={() => showMode("all")}>
+						Show all settings
+					</Button>
+				</div>
+			)}
 		</>
 	);
 };

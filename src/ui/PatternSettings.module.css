@@ -272,3 +272,15 @@
 .section {
 	margin: 0 -10px;
 }
+
+/* The foot of the Simple settings: a quiet line with the way to every setting. */
+.more {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding-top: 8px;
+	border-top: 1px solid var(--border);
+	font-size: 11px;
+	color: var(--text-muted);
+}

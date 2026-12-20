@@ -7,6 +7,7 @@ import { buildDisplayList } from "./displayList";
 import { newDoc } from "./makers";
 import { areaOf, bandStartsOf, sharesOf } from "./patternParts";
 import {
+	changedUnderAll,
 	DEFAULT_PATTERN,
 	drawsLines,
 	makePattern,
@@ -659,5 +660,30 @@ describe("the Simple settings", () => {
 			).toHaveLength(1);
 			expect(simple.includes("markShape"), kind.id).toBe(kind.uses.includes("markShape"));
 		}
+	});
+});
+
+describe("what's changed under All", () => {
+	it("is nothing where a kind starts, and names what's set that Simple leaves out", () => {
+		for (const kind of PATTERN_KINDS) {
+			expect(changedUnderAll(startingSettingsOf(kind.id)), kind.id).toEqual([]);
+		}
+		const triangles = startingSettingsOf("triangles");
+		expect(changedUnderAll({ ...triangles, gradientShape: "radial", size: 90 })).toEqual([
+			"Gradient",
+		]);
+		expect(changedUnderAll({ ...triangles, margin: 20, hasLines: true })).toEqual([
+			"Cell lines",
+			"Margin",
+		]);
+		// The line width is in Simple for kinds that draw lines, and nothing to see without lines.
+		expect(changedUnderAll({ ...startingSettingsOf("contours"), lineWidth: 4 })).toEqual([]);
+		expect(changedUnderAll({ ...triangles, lineWidth: 4 })).toEqual([]);
+		// Against settings as thrown: what they came with isn't marked, what's changed since is.
+		const thrown = randomPattern(7, "triangles");
+		expect(changedUnderAll(thrown, thrown)).toEqual(thrown.margin > 0 ? ["Margin"] : []);
+		const other = thrown.gradientShape === "radial" ? "linear" : "radial";
+		expect(changedUnderAll({ ...thrown, gradientShape: other }, thrown)).toContain("Gradient");
+		expect(changedUnderAll({ ...thrown, margin: 30 }, thrown)).toContain("Margin");
 	});
 });

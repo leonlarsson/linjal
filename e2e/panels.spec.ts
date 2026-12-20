@@ -1237,13 +1237,20 @@ test("the pattern settings start Simple, show every one under All, and remember 
 	await expect(side.getByText("Color 1")).toHaveCount(0);
 	await expect(side.getByText("Margin", { exact: true })).toHaveCount(0);
 	await expect(side.getByText("Your colors")).toBeVisible();
-	await expect(side.getByRole("img", { name: "The frame is set under All" })).toBeVisible();
+	await expect(side.getByRole("img", { name: "Changed under All: Margin" })).toBeVisible();
 
 	await side.locator("button", { hasText: /^All/ }).click();
 	await expect(side.getByText("Color 1")).toBeVisible();
 	await expect(side.getByText("Margin", { exact: true })).toBeVisible();
-	await expect(side.getByRole("img", { name: "The frame is set under All" })).toHaveCount(0);
+	await expect(side.getByRole("img", { name: /^Changed under All/ })).toHaveCount(0);
 	await expect(side.getByText("Your colors")).toHaveCount(0);
+
+	// What's changed under All is marked once back in Simple; a throw starts over from what it threw.
+	await side.getByRole("slider", { name: "Height" }).focus();
+	await page.keyboard.press("ArrowRight");
+	await side.locator("button", { hasText: /^Simple/ }).click();
+	await expect(side.getByRole("img", { name: "Changed under All: Height, Margin" })).toBeVisible();
+	await side.locator("button", { hasText: /^All/ }).click();
 
 	// A group folds away, and All is what the next visit shows.
 	await side.getByRole("button", { name: "Colors", exact: true }).click();

@@ -1887,3 +1887,47 @@ export const simpleSettingsOf = (kind: IPatternKind): TPatternSetting[] => {
 	const amount = kind.simpleAmount ?? (kind.uses.includes("size") ? "size" : "count");
 	return kind.uses.includes("markShape") ? [amount, "markShape"] : [amount];
 };
+
+/**
+ * What All's half of the settings switch is marked for, by the names the fields show: the
+ * settings the Simple settings leave out that differ from `since` (where the kind starts, unless
+ * given: the settings as last thrown or opened, so what Randomize throws isn't marked and what's
+ * changed after is), and a frame whenever there is one, since it's easy to miss. Only settings
+ * that change what this kind draws count.
+ */
+export const changedUnderAll = (
+	settings: Omit<TPatternOptions, "box">,
+	since: Omit<TPatternOptions, "box"> = startingSettingsOf(settings.kind),
+): string[] => {
+	const kind = patternKindOf(settings.kind);
+	const start = since.kind === settings.kind ? since : startingSettingsOf(settings.kind);
+	const simple = simpleSettingsOf(kind);
+	const hidden = (setting: TPatternSetting) =>
+		kind.uses.includes(setting) && !simple.includes(setting);
+	const isMesh = kind.family === "mesh";
+	const isDrawn = drawsLines(settings);
+	const isOutlined = takesOutlines(settings);
+	const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
+	const changed: [boolean, string][] = [
+		[hidden("stray") && settings.stray !== start.stray, kind.strayName ?? "Irregular"],
+		[hidden("height") && settings.height !== start.height, kind.heightName ?? "Height"],
+		[hidden("twist") && settings.twist !== start.twist, "Twist"],
+		[hidden("cellGap") && settings.cellGap !== start.cellGap, kind.gapName ?? "Gap"],
+		[hidden("shading") && settings.shadeStrength !== start.shadeStrength, "Shading"],
+		[(hidden("center") || isMesh) && !same(settings.center, start.center), "Center"],
+		[hidden("coloring") && settings.coloring !== start.coloring, "Coloring"],
+		[isMesh && settings.gradientShape !== start.gradientShape, "Gradient"],
+		[(hidden("angle") || isMesh) && settings.angle !== start.angle, "Angle"],
+		[isMesh && !same(settings.colorShares, start.colorShares), "Shares"],
+		[
+			(isMesh || isOutlined) && settings.hasLines !== start.hasLines,
+			isMesh ? "Cell lines" : "Outlines",
+		],
+		[!isDrawn && settings.hasLines && settings.lineWidth !== start.lineWidth, "Line width"],
+		[(isDrawn || settings.hasLines) && settings.lineStyle !== start.lineStyle, "Line style"],
+		[!isDrawn && settings.hasLines && settings.lineColor !== start.lineColor, "Line color"],
+		[settings.margin > 0, "Margin"],
+		[settings.borders.length > 0, "Borders"],
+	];
+	return changed.filter(([isChanged]) => isChanged).map(([, name]) => name);
+};
