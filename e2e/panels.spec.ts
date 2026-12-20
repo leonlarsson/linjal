@@ -1339,7 +1339,7 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await expect(page.getByRole("button", { name: "Back to random" })).toBeDisabled();
 	await pickPatternKind(page, "Layers", "Rings");
 	await expect(page.getByRole("button", { name: "Back to random" })).toBeEnabled();
-	await page.getByRole("button", { name: "Done" }).click();
+	await page.getByRole("button", { name: "Back", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Shuffle all" })).toBeVisible();
 	// The grid is in the link, and goes into the editor as a group to a tile.
 	const link = page.url();

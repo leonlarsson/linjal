@@ -814,8 +814,8 @@ export const PatternPage = () => {
 								<div className={styles.tile}>
 									<span className={styles.tileName}>Tile {tile + 1}</span>
 
-									<Button size="sm" onClick={() => setPickedTile(null)}>
-										Done
+									<Button size="sm" icon="chevronLeft" onClick={() => setPickedTile(null)}>
+										Back
 									</Button>
 								</div>
 
