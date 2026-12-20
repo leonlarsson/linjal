@@ -79,7 +79,7 @@
    Shuffle (another throw of the same settings) is as wide as its name, Reset an icon. */
 .throws {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto auto;
+	grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) auto auto;
 	gap: 6px;
 }
 

@@ -204,6 +204,10 @@ describe("patterns", () => {
 		}
 		expect(kinds.size).toBeGreaterThan(8);
 		expect(randomPattern(7)).toEqual(randomPattern(7));
+		// Remix keeps the kind and throws the rest as the seed would have anyway.
+		const remixed = randomPattern(7, "arches");
+		expect(remixed.kind).toBe("arches");
+		expect(remixed.colors).toEqual(randomPattern(7).colors);
 	});
 
 	it("lays a gradient across the cells in four ways", () => {

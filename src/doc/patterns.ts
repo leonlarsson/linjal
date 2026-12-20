@@ -614,7 +614,10 @@ export const randomColors = (seed: number): string[] => {
  * A whole pattern at random: its kind, its colours and every setting, each within what
  * tends to look good. The same seed is the same pattern.
  */
-export const randomPattern = (seed: number): Omit<TPatternOptions, "box"> => {
+export const randomPattern = (
+	seed: number,
+	keptKind?: TPatternKind,
+): Omit<TPatternOptions, "box"> => {
 	const random = seededRandom(seed * 2654435761 + 17);
 	const pick = <T>(from: readonly T[]) => from[Math.floor(random() * from.length)];
 	const between = (low: number, high: number) => Math.round(low + random() * (high - low));
@@ -622,8 +625,11 @@ export const randomPattern = (seed: number): Omit<TPatternOptions, "box"> => {
 		Math.round((low + random() * (high - low)) * 100) / 100;
 	// A family first, then a kind in it, so the many tilings don't crowd out the few kinds of
 	// lines and scattered shapes.
+	// With `keptKind`, everything else is thrown for that kind (Remix); the throw is made all the
+	// same, so a seed gives the same colours and settings either way.
 	const family = pick(PATTERN_FAMILIES);
-	const kind = pick(PATTERN_KINDS.filter((one) => one.family === family.id));
+	const thrown = pick(PATTERN_KINDS.filter((one) => one.family === family.id));
+	const kind = keptKind ? patternKindOf(keptKind) : thrown;
 	const set = pick(PATTERN_COLOR_SETS).colors;
 	// Sometimes the other way round, light first, and sometimes fewer of them.
 	const ordered = random() < 0.25 ? [...set].reverse() : set;

@@ -387,8 +387,9 @@ const DrawChapter = () => (
 				angle, out from the center, round it, or as a spiral; <b>Tiled</b> colors each cell by its
 				place in the tiling instead (checks, a cube's faces), so no two neighbors are alike.{" "}
 				<b>Randomize</b>, in the dialog, is a whole new pattern: its kind, its colors and every
-				setting. <b>File → Patterns page</b> is the same generator by itself, with a large picture
-				to save as PNG or SVG and a link that holds the pattern.
+				setting, and <b>Remix</b> throws new colors and settings for the same kind.{" "}
+				<b>File → Patterns page</b> is the same generator by itself, with a large picture to save as
+				PNG or SVG and a link that holds the pattern.
 			</p>
 		</Topic>
 

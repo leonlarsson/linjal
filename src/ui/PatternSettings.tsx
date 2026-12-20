@@ -123,7 +123,7 @@ interface IPatternSettingsProps {
 	/** Colours offered in the colour pickers. */
 	swatches: string[];
 	/**
-	 * Whether Randomize, Shuffle and Reset come first in a narrow window and stay at the top of
+	 * Whether Randomize, Remix, Shuffle and Reset come first in a narrow window and stay at the top of
 	 * the owner's scrolling column, which pads them by 10px.
 	 */
 	pinsThrows?: boolean;
@@ -134,8 +134,8 @@ interface IPatternSettingsProps {
 }
 
 /**
- * A pattern's settings as fields: one row of throws (Randomize, Shuffle, which keeps the kind,
- * and Reset), the kinds as pictures to pick from, then what the kind picked goes by. The dialog
+ * A pattern's settings as fields: one row of throws (Randomize, Remix and Shuffle, which keep
+ * the kind, and Reset), the kinds as pictures to pick from, then what the kind picked goes by. The dialog
  * in the editor and the pattern page are both this.
  */
 export const PatternSettings = ({
@@ -173,11 +173,25 @@ export const PatternSettings = ({
 					</Button>
 				</Tooltip>
 
-				<Tooltip label="Another throw of the same settings">
-					<Button size="sm" icon="dice" onClick={() => change({ seed: settings.seed + 1 })}>
-						Shuffle
+				<Tooltip label="New colors, style and settings for this kind">
+					<Button
+						size="sm"
+						icon="palette"
+						block
+						onClick={() =>
+							setSettings(randomPattern(Math.floor(Math.random() * 1e9), settings.kind))
+						}
+					>
+						Remix
 					</Button>
 				</Tooltip>
+
+				<IconButton
+					icon="dice"
+					label="Shuffle: another throw of the same settings"
+					size="sm"
+					onClick={() => change({ seed: settings.seed + 1 })}
+				/>
 
 				<IconButton
 					icon="reset"
