@@ -91,7 +91,7 @@
 	background: var(--surface);
 }
 
-/* One action alone (a grid's Shuffle all) takes the whole row. */
+/* One action alone (a grid's Randomize all) takes the whole row. */
 .head > :only-child {
 	grid-column: 1 / -1;
 }

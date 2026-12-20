@@ -1312,8 +1312,8 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	}
 	expect(widths.size).toBe(1);
 	await page.getByRole("button", { name: "Grid", exact: true }).click();
-	await page.getByRole("button", { name: "Shuffle all" }).click();
-	await expect(page.getByRole("button", { name: "Randomize" })).toHaveCount(0);
+	await page.getByRole("button", { name: "Randomize all" }).click();
+	await expect(page.getByRole("button", { name: "Randomize", exact: true })).toHaveCount(0);
 	// The size is the whole grid's, or each pattern's with the image as large as they add up to.
 	await expect(page.getByText("Each pattern is 460 × 339 px.")).toBeVisible();
 	await page.getByRole("button", { name: /\d+ × \d+$/ }).click();
@@ -1340,24 +1340,24 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await pickPatternKind(page, "Layers", "Rings");
 	await expect(page.getByRole("button", { name: "Back to random" })).toBeEnabled();
 	await page.getByRole("button", { name: "Back", exact: true }).click();
-	await expect(page.getByRole("button", { name: "Shuffle all" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Randomize all" })).toBeVisible();
 	// The grid is in the link, and goes into the editor as a group to a tile.
 	const link = page.url();
 	await page.goto("about:blank");
 	await page.goto(link);
-	await expect(page.getByRole("button", { name: "Shuffle all" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Randomize all" })).toBeVisible();
 	await page.getByRole("button", { name: "Open in editor" }).click();
 	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 12);
 	expect(await read(page, (s) => s.doc.groups[5].pattern?.kind)).toBe("rings");
 	// A tile can be taken alone: it becomes the one pattern, across the whole picture.
 	await page.goto(link);
-	await expect(page.getByRole("button", { name: "Shuffle all" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Randomize all" })).toBeVisible();
 	await page
 		.locator("canvas[data-picks]")
 		.click({ position: { x: picture.width * 0.4, y: picture.height * 0.5 } });
 	await page.getByRole("button", { name: "Use alone" }).click();
 	await expect(page.getByRole("button", { name: "Rings" })).toHaveAttribute("aria-pressed", "true");
-	await expect(page.getByRole("button", { name: "Shuffle all" })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Randomize all" })).toHaveCount(0);
 	await page.getByRole("button", { name: "Open in editor" }).click();
 	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 1);
 	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBe("rings");
@@ -1848,7 +1848,7 @@ test("the patterns page's picture zooms towards the pointer, drags, and fits aga
 	await page.mouse.down();
 	await page.mouse.move(box.x + 260, box.y + 240, { steps: 4 });
 	await page.mouse.up();
-	await expect(page.getByRole("button", { name: "Shuffle all" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Randomize all" })).toBeVisible();
 	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 	await expect(page.getByRole("button", { name: "Back to random" })).toBeVisible();
 });

@@ -286,7 +286,7 @@ interface IColumnHeadProps {
 
 /**
  * The column's header, pinned at its top as it scrolls: what throws the pattern (Randomize,
- * Remix, Shuffle and Reset; a grid's Shuffle all). Above the settings, not in any group of them,
+ * Remix, Shuffle and Reset; a grid's Randomize all). Above the settings, not in any group of them,
  * since it changes every one; the picture's size isn't in the column, so nothing above it can
  * look as if it's thrown too.
  */

@@ -858,14 +858,16 @@ export const PatternPage = () => {
 						) : grid.enabled ? (
 							<>
 								<ColumnHead>
-									<Button
-										size="sm"
-										icon="dice"
-										block
-										onClick={() => changeGrid({ seed: grid.seed + 1 })}
-									>
-										Shuffle all
-									</Button>
+									<Tooltip label="A whole new pattern in every tile: its kind, its colors and every setting">
+										<Button
+											size="sm"
+											icon="wand"
+											block
+											onClick={() => changeGrid({ seed: grid.seed + 1 })}
+										>
+											Randomize all
+										</Button>
+									</Tooltip>
 								</ColumnHead>
 
 								<div className={styles.section}>
