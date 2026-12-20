@@ -14,6 +14,7 @@ Planned work that has been discussed but not built yet, roughly in order within 
 - [ ] **A pass over the whole interface for density.** With this much on screen: what is shown by default and what is folded away, how sections of the inspector are ordered and remembered, spacing and alignment of fields, what every panel looks like when it's narrow, what the empty and the many-selected states say.
 - [ ] **Layers list at scale.** Drawing only the rows in view and keeping the selected shape's row in view are done. Still to do: show which rows have keyframes or effects without a row per track.
 - [ ] **Timeline at scale, next.** The timeline lists the selected shapes (all that move when nothing is selected, or by its switch), folds a shape's tracks under its row, and searches shapes and tracks. Still to do: drawing only the rows in view, as the layers list does.
+- [ ] **Show which settings belong to which (owner's note, 2026-12-20):** a paint field's own settings (stop color, stop position, angle, Fit to and the rest) sit in the column at the same level as everything else, so under Margin fill on the patterns page, or Fill in the inspector, there's no telling where the margin's settings end and the next ones start. Across the app: nest a field's own settings under it (indented, a rule down the side, or a box round them), or open them in a popover from the field. A change of its own, apart from any feature.
 
 ## Making something big by hand
 
