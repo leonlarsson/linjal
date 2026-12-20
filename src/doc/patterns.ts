@@ -556,25 +556,39 @@ const BANDED_KINDS: TPatternKind[] = ["chevrons", "stripes", "rays"];
 
 /**
  * Why a pattern doesn't go by its colours' shares, or null when it does: a mesh's gradient
- * (not the spiral, which runs there and back), its Mixed colours, or Tiled bands.
+ * (not the spiral, which runs there and back), its Mixed colours, or Tiled bands. `label` is
+ * a few words to show in place of the shares, `detail` the whole reason and what to do.
  */
 export const whySharesDontApply = (
 	options: Pick<TPatternOptions, "kind" | "coloring" | "gradientShape" | "colors">,
-) => {
+): { label: string; detail: string } | null => {
 	if (options.colors.length < 2) {
-		return "Shares need two colors or more.";
+		return { label: "Needs two colors", detail: "Add a color to give the colors shares." };
 	}
 	if (patternKindOf(options.kind).family !== "mesh") {
-		return "Shares apply to tilings.";
+		return {
+			label: "Tilings only",
+			detail: "Shares apply to tilings. This kind lays its colors in its own way.",
+		};
 	}
 	if (options.coloring === "facets") {
-		return "Facets shades one color by a light.";
+		return {
+			label: "Not with Facets",
+			detail: "Facets shades one color by a light. Choose Gradient, Mixed or Tiled to use shares.",
+		};
 	}
 	if (options.coloring === "gradient" && options.gradientShape === "spiral") {
-		return "A spiral runs through the colors and back.";
+		return {
+			label: "Not with Spiral",
+			detail: "A spiral runs through the colors and back. Choose another gradient to use shares.",
+		};
 	}
 	if (options.coloring === "tiled" && !BANDED_KINDS.includes(options.kind)) {
-		return "Tiled colors this kind by its tiling; shares apply to Chevrons, Stripes and Rays.";
+		return {
+			label: "Not with Tiled here",
+			detail:
+				"Tiled colors this kind by its tiling. Choose Gradient or Mixed, or use Chevrons, Stripes or Rays.",
+		};
 	}
 	return null;
 };

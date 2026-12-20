@@ -2,7 +2,7 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type PointerEvent as ReactPointerEvent, useRef } from "react";
 
 import { contrastOn } from "#/lib/color";
-import { Field, IconButton } from "#/ui/kit";
+import { Field, IconButton, Tooltip } from "#/ui/kit";
 
 import styles from "./ColorShares.module.css";
 
@@ -15,8 +15,8 @@ interface IColorSharesProps {
 	shares: number[];
 	/** Whether all are alike, so there's nothing to even out. */
 	isEven: boolean;
-	/** Why the pattern doesn't go by them, when it doesn't. */
-	disabledReason?: string;
+	/** Why the pattern doesn't go by them, when it doesn't: shown on the strip, in a few words and in full. */
+	whyNot: { label: string; detail: string } | null;
 	onChange: (shares: number[]) => void;
 	onEven: () => void;
 }
@@ -30,18 +30,15 @@ export const ColorShares = ({
 	colors,
 	shares,
 	isEven,
-	disabledReason,
+	whyNot,
 	onChange,
 	onEven,
 }: IColorSharesProps) => {
-	const isDisabled = disabledReason !== undefined;
+	const isDisabled = whyNot !== null;
 	return (
 		<Field
 			label="Shares"
-			hint={
-				disabledReason ??
-				"How much of the pattern each color takes. Drag the line between two colors to give one more of it."
-			}
+			hint="How much of the pattern each color takes. Drag the line between two colors to give one more of it."
 			disabled={isDisabled}
 			action={
 				<IconButton
@@ -53,29 +50,47 @@ export const ColorShares = ({
 				/>
 			}
 		>
-			<div className={styles.strip} data-disabled={isDisabled || undefined}>
-				{colors.map((color, index) => (
-					<span
-						// biome-ignore lint/suspicious/noArrayIndexKey: the colours are a list by place, as in the rows above
-						key={index}
-						className={styles.part}
-						style={{ flexGrow: shares[index], background: color, color: contrastOn(color) }}
-					>
-						{shares[index] >= 0.1 ? `${Math.round(shares[index] * 100)}%` : ""}
-					</span>
-				))}
+			{whyNot ? (
+				// Greyed: the colours faint, and why, so it never just looks broken.
+				<Tooltip label={whyNot.detail}>
+					<div className={styles.strip} data-disabled data-why-not>
+						{colors.map((color, index) => (
+							<span
+								// biome-ignore lint/suspicious/noArrayIndexKey: the colours are a list by place, as in the rows above
+								key={index}
+								className={styles.part}
+								style={{ flexGrow: shares[index], background: color }}
+							/>
+						))}
 
-				{colors.slice(0, -1).map((_, index) => (
-					<Divider
-						// biome-ignore lint/suspicious/noArrayIndexKey: one between each two colours, by place
-						key={index}
-						index={index}
-						shares={shares}
-						isDisabled={isDisabled}
-						onChange={onChange}
-					/>
-				))}
-			</div>
+						<span className={styles.whyNot}>{whyNot.label}</span>
+					</div>
+				</Tooltip>
+			) : (
+				<div className={styles.strip}>
+					{colors.map((color, index) => (
+						<span
+							// biome-ignore lint/suspicious/noArrayIndexKey: the colours are a list by place, as in the rows above
+							key={index}
+							className={styles.part}
+							style={{ flexGrow: shares[index], background: color, color: contrastOn(color) }}
+						>
+							{shares[index] >= 0.1 ? `${Math.round(shares[index] * 100)}%` : ""}
+						</span>
+					))}
+
+					{colors.slice(0, -1).map((_, index) => (
+						<Divider
+							// biome-ignore lint/suspicious/noArrayIndexKey: one between each two colours, by place
+							key={index}
+							index={index}
+							shares={shares}
+							isDisabled={isDisabled}
+							onChange={onChange}
+						/>
+					))}
+				</div>
+			)}
 		</Field>
 	);
 };

@@ -650,7 +650,7 @@ export const PatternSettings = ({
 				colors={settings.colors}
 				shares={sharesOf(settings)}
 				isEven={settings.colorShares.every((one) => one === settings.colorShares[0])}
-				disabledReason={whySharesDontApply(settings) ?? undefined}
+				whyNot={whySharesDontApply(settings)}
 				// Kept so they average 1, which is what a colour added later takes.
 				onChange={(next) =>
 					change({ colorShares: next.map((one) => Math.round(one * next.length * 1000) / 1000) })

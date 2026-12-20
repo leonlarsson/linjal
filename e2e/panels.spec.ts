@@ -1655,14 +1655,13 @@ test("a pattern's colors take the shares dragged out on one strip, which follow 
 	});
 	await page.mouse.up();
 	await expect.poll(keptShares).toEqual([0.7, 1.3, 1]);
-	// Even shares puts them back alike; a kind tiled by its tiling doesn't go by them.
+	// Even shares puts them back alike.
 	await even.click();
 	await expect.poll(keptShares).toEqual([]);
+	// A kind tiled by its tiling doesn't go by them, and the strip says so.
 	await pickPatternKind(page, "Tilings", "Hexagons");
-	await expect(page.getByRole("slider", { name: "Between color 1 and color 2" })).toHaveAttribute(
-		"aria-disabled",
-		"true",
-	);
+	await expect(page.getByRole("slider", { name: "Between color 1 and color 2" })).toHaveCount(0);
+	await expect(page.locator("[data-why-not]")).toHaveText("Not with Tiled here");
 });
 
 test("the patterns page keeps its address clean: the pattern is kept here, Copy link makes the link, and a shared one is taken in", async ({

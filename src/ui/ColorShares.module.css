@@ -8,10 +8,6 @@
 	border-radius: var(--radius-sm);
 }
 
-.strip[data-disabled] {
-	opacity: 0.4;
-}
-
 .part {
 	display: flex;
 	flex-basis: 0;
@@ -30,6 +26,24 @@
 
 .part:nth-last-child(1 of .part) {
 	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+/* Greyed, with why written across it. */
+.strip[data-disabled] > .part {
+	opacity: 0.25;
+}
+
+.whyNot {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: 11px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 /* The line between two colours: a hairline with room either side to take hold of. */
@@ -61,8 +75,4 @@
 
 .divider:focus-visible::after {
 	background: var(--accent);
-}
-
-.strip[data-disabled] .divider {
-	cursor: default;
 }
