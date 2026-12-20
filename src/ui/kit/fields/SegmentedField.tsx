@@ -16,6 +16,13 @@ interface ISegmentOption<TValue extends string> {
 	disabled?: boolean;
 	/** Why it's disabled, as a tooltip on it. */
 	disabledReason?: string;
+	/**
+	 * Bold, with a dot after the label, while another option is pressed: what's chosen lies
+	 * under this one (the family of the kind picked, while another family is shown). Not by
+	 * colour, so it reads without it. `markLabel` says what, for screen readers.
+	 */
+	isMarked?: boolean;
+	markLabel?: string;
 }
 
 interface ISegmentedFieldProps<TValue extends string> {
@@ -49,6 +56,15 @@ export const Segmented = <TValue extends string>({
 	onChange,
 	disabled,
 }: ISegmentedProps<TValue>) => {
+	const labelOf = (option: ISegmentOption<TValue>) => (
+		<span className={styles.segmentLabel} data-marked={option.isMarked || undefined}>
+			{option.label}
+
+			{option.isMarked && (
+				<span className={styles.segmentMark} role="img" aria-label={option.markLabel ?? "Chosen"} />
+			)}
+		</span>
+	);
 	return (
 		<ToggleGroup<TValue>
 			className={styles.segments}
@@ -81,7 +97,7 @@ export const Segmented = <TValue extends string>({
 					<Tooltip key={option.value} label={option.disabledReason}>
 						<span className={styles.segmentRefused}>
 							<Toggle<TValue> className={styles.segment} value={option.value} disabled>
-								<span className={styles.segmentLabel}>{option.label}</span>
+								{labelOf(option)}
 							</Toggle>
 						</span>
 					</Tooltip>
@@ -92,7 +108,7 @@ export const Segmented = <TValue extends string>({
 						value={option.value}
 						disabled={option.disabled}
 					>
-						<span className={styles.segmentLabel}>{option.label}</span>
+						{labelOf(option)}
 					</Toggle>
 				),
 			)}

@@ -17,10 +17,6 @@
 }
 
 /* A quiet label over each group of kinds, like a field's. */
-.familyName {
-	color: var(--text-muted);
-	font-size: 11px;
-}
 
 .familyKinds {
 	display: grid;

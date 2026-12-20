@@ -1,6 +1,16 @@
 import type { Locator } from "@playwright/test";
 
-import { act, expect, onCanvas, openEditor, openTab, read, searchSettings, test } from "./editor";
+import {
+	act,
+	expect,
+	onCanvas,
+	openEditor,
+	openTab,
+	pickPatternKind,
+	read,
+	searchSettings,
+	test,
+} from "./editor";
 
 test("nothing in the side panel runs past its edge, at any width", async ({ page }) => {
 	await openEditor(page, "/template/neon-street");
@@ -214,7 +224,7 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 	await expect.poll(made).toBe(1);
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before);
 	// The kinds are pictures to pick from: layers are several shapes.
-	await page.getByRole("button", { name: "Peaks" }).click();
+	await pickPatternKind(page, "Layers", "Peaks");
 	await expect(page.getByRole("button", { name: "Peaks" })).toHaveAttribute("aria-pressed", "true");
 	// A new kind starts from its own size and count, so it's several layers of its own.
 	await expect.poll(made).toBeGreaterThan(2);
@@ -239,7 +249,7 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 	// Change pattern opens the dialog on its settings, and Update replaces what's in the group.
 	await page.getByRole("button", { name: "Change pattern…" }).click();
 	await expect(page.getByRole("button", { name: "Peaks" })).toHaveAttribute("aria-pressed", "true");
-	await page.getByRole("button", { name: "Squares" }).click();
+	await pickPatternKind(page, "Tilings", "Squares");
 	await expect.poll(made).toBe(1);
 	// A mesh's lines have a width and a style of their own.
 	await page.getByRole("switch", { name: "Cell lines" }).click();
@@ -1090,7 +1100,7 @@ test("Surprise me on the first screen starts an artboard with a random pattern o
 	// It's selected, so asking for a pattern now changes this one: no second one on top.
 	await page.keyboard.press("Shift+G");
 	const dialog = page.getByRole("dialog", { name: "Change pattern" });
-	await dialog.getByRole("button", { name: "Hexagons" }).click();
+	await pickPatternKind(dialog, "Tilings", "Hexagons");
 	await dialog.getByRole("button", { name: "Update" }).click();
 	expect(await read(page, (s) => s.doc.groups.length)).toBe(1);
 	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBe("hexagons");
@@ -1106,7 +1116,7 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 }) => {
 	await page.goto("/patterns");
 	await expect(page.getByRole("heading", { name: "Patterns" })).toBeVisible();
-	await page.getByRole("button", { name: "Hexagons" }).click();
+	await pickPatternKind(page, "Tilings", "Hexagons");
 	await page.getByRole("button", { name: "Deep sea" }).click();
 	await page.getByRole("combobox", { name: "Image" }).click();
 	await page.getByRole("option", { name: "Square · 1080 × 1080" }).click();
@@ -1165,7 +1175,7 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await page.mouse.click(picture.x + picture.width * 0.4, picture.y + picture.height * 0.5);
 	await expect(page.getByText("Tile 6", { exact: true })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Back to random" })).toBeDisabled();
-	await page.getByRole("button", { name: "Rings" }).click();
+	await pickPatternKind(page, "Layers", "Rings");
 	await expect(page.getByRole("button", { name: "Back to random" })).toBeEnabled();
 	await page.getByRole("button", { name: "Done" }).click();
 	await expect(page.getByRole("button", { name: "Shuffle all" })).toBeVisible();
@@ -1550,7 +1560,7 @@ test("Open in editor works after the editor was already visited in the same tab"
 	await page.getByRole("link", { name: /editor/ }).click();
 	await expect(page.locator("[data-home]")).toBeVisible();
 	await page.goBack();
-	await page.getByRole("button", { name: "Rings" }).click();
+	await pickPatternKind(page, "Layers", "Rings");
 	await page.getByRole("button", { name: "Open in editor" }).click();
 	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.name === "Rings");
 	await expect(page.locator("[data-home]")).toHaveCount(0);

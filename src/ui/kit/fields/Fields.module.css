@@ -573,6 +573,22 @@
 	white-space: nowrap;
 }
 
+/* What's chosen lies under this option: its name bold, and a dot after it. */
+.segmentLabel[data-marked] {
+	font-weight: 600;
+	color: var(--text);
+}
+
+.segmentMark {
+	display: inline-block;
+	width: 4px;
+	height: 4px;
+	margin-left: 4px;
+	vertical-align: 2px;
+	border-radius: var(--radius-pill);
+	background: currentColor;
+}
+
 .segment:hover:not([data-disabled]) {
 	background: color-mix(in srgb, var(--text) 6%, transparent);
 	color: var(--text);

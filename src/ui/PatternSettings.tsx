@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
@@ -31,6 +31,7 @@ import {
 	Field,
 	Icon,
 	IconButton,
+	Segmented,
 	SegmentedField,
 	SelectField,
 	SliderField,
@@ -152,6 +153,12 @@ export const PatternSettings = ({
 	const isDrawn = drawsLines(settings);
 	const isOutlined = takesOutlines(settings);
 	const [fewest, most] = kind.countRange ?? [1, 16];
+	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
+	// from elsewhere (Reset, Randomize, a link), or another picked to look through.
+	const [shownFamily, setShownFamily] = useState(kind.family);
+	useEffect(() => {
+		setShownFamily(kind.family);
+	}, [kind.family]);
 	return (
 		<>
 			<div className={pinsThrows ? `${styles.throws} ${styles.pinned}` : styles.throws}>
@@ -181,27 +188,35 @@ export const PatternSettings = ({
 			</div>
 
 			<fieldset className={styles.kinds} aria-label="Pattern">
-				{PATTERN_FAMILIES.map((family) => (
-					<div key={family.id} className={styles.family}>
-						<span className={styles.familyName}>{family.name}</span>
+				<Segmented
+					label="Family"
+					value={shownFamily}
+					options={PATTERN_FAMILIES.map((one) => ({
+						value: one.id,
+						label: one.name,
+						isMarked: one.id === kind.family && one.id !== shownFamily,
+						markLabel: `${kind.name} is in ${one.name}`,
+					}))}
+					onChange={setShownFamily}
+				/>
 
-						<div className={styles.familyKinds}>
-							{PATTERN_KINDS.filter((one) => one.family === family.id).map((one) => (
-								<button
-									key={one.id}
-									type="button"
-									className={styles.kind}
-									aria-pressed={one.id === settings.kind}
-									onClick={() => setSettings(withKind(settings, one.id))}
-								>
-									<KindPicture kind={one.id} settings={settings} />
+				<div className={styles.family}>
+					<div className={styles.familyKinds}>
+						{PATTERN_KINDS.filter((one) => one.family === shownFamily).map((one) => (
+							<button
+								key={one.id}
+								type="button"
+								className={styles.kind}
+								aria-pressed={one.id === settings.kind}
+								onClick={() => setSettings(withKind(settings, one.id))}
+							>
+								<KindPicture kind={one.id} settings={settings} />
 
-									<span className={styles.name}>{one.name}</span>
-								</button>
-							))}
-						</div>
+								<span className={styles.name}>{one.name}</span>
+							</button>
+						))}
 					</div>
-				))}
+				</div>
 			</fieldset>
 
 			{before}

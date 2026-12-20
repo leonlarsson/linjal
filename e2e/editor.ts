@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
 import type { IEditorState, useEditor } from "#/editor/store";
 
@@ -118,4 +118,20 @@ export const searchSettings = async (page: Page, text: string) => {
 		await page.getByRole("button", { name: "Search settings" }).click();
 	}
 	await box.fill(text);
+};
+
+/**
+ * Picks a pattern kind by its picture, in the patterns page or the pattern dialog (`within`):
+ * the kinds show one family at a time, so its family's tab is opened first.
+ */
+export const pickPatternKind = async (
+	within: Page | Locator,
+	family: "Tilings" | "Layers" | "Scattered" | "Lines",
+	kind: string,
+) => {
+	await within
+		.getByRole("group", { name: "Family" })
+		.getByRole("button", { name: new RegExp(`^${family}`) })
+		.click();
+	await within.getByRole("button", { name: kind, exact: true }).click();
 };
