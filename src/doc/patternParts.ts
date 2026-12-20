@@ -354,23 +354,35 @@ export const simplified = (spots: TVec[], tolerance: number): TVec[] => {
 export const backOf = ([x, y]: TVec): TVec => [x === 0 ? 0 : -x, y === 0 ? 0 : -y];
 
 /**
- * Points and edges of a smooth line through places, each handle a sixth of the way between
- * its point's neighbours. A closed line comes back round to its first point.
+ * Points and edges of a smooth line through places. Each point's handles lie along the line
+ * from its neighbour before to its neighbour after, each a third of its own edge long, so a
+ * short edge beside a long one gets a short handle and never overshoots into a hook. A
+ * closed line comes back round to its first point.
  */
 export const smoothLineParts = (spots: TVec[], isClosed: boolean) => {
 	const points = spots.map((at) => makePoint(at));
 	const count = spots.length;
-	const lean = (at: number): TVec => {
+	const lengthOf = (a: TVec, b: TVec) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+	const along = (at: number): TVec => {
 		const before = isClosed ? spots[(at + count - 1) % count] : spots[Math.max(at - 1, 0)];
 		const after = isClosed ? spots[(at + 1) % count] : spots[Math.min(at + 1, count - 1)];
-		return [(after[0] - before[0]) / 6, (after[1] - before[1]) / 6];
+		const length = lengthOf(before, after) || 1;
+		return [(after[0] - before[0]) / length, (after[1] - before[1]) / length];
 	};
 	const edges: TEdge[] = [];
 	const sides = isClosed ? count : count - 1;
 	for (let i = 0; i < sides; i++) {
 		const next = (i + 1) % count;
-		const [out, into] = [lean(i), lean(next)];
-		edges.push(makeEdge(points[i].id, points[next].id, out, backOf(into)));
+		const reach = lengthOf(spots[i], spots[next]) / 3;
+		const [out, into] = [along(i), along(next)];
+		edges.push(
+			makeEdge(
+				points[i].id,
+				points[next].id,
+				[out[0] * reach, out[1] * reach],
+				backOf([into[0] * reach, into[1] * reach]),
+			),
+		);
 	}
 	return { points, edges };
 };
