@@ -1634,8 +1634,10 @@ test("Share a link makes a public link that opens the document, and Stop sharing
 		),
 	).toBe(shapes);
 
-	// It opens to be looked at, saying whose it is; Edit a copy makes it one's own.
+	// It opens to be looked at, saying whose it is; Edit a copy makes it one's own. It's the first
+	// starter, which moves, so it has a scrub bar.
 	await expect(other.getByText("made by someone else")).toBeVisible();
+	await expect(other.getByRole("slider", { name: "Time" })).toBeVisible();
 	await other.getByRole("button", { name: "Edit a copy" }).click();
 	await expect(other.getByRole("button", { name: "Edit a copy" })).toBeHidden();
 	await expect.poll(() => new URL(other.url()).pathname).toBe("/");
@@ -1682,9 +1684,15 @@ test("a template's link opens it to be looked at: playing, nothing kept, Close g
 	expect(await read(page, (s) => s.view.x)).toBeCloseTo(before.view.x + 80, 0);
 	expect(await read(page, (s) => s.isPlaying)).toBe(true);
 	expect(await read(page, (s) => s.past.length)).toBe(0);
-	// Space pauses.
+	// Fit puts the whole artboard back in view.
+	await page.getByRole("button", { name: "Fit", exact: true }).click();
+	expect(await read(page, (s) => s.view.x)).toBeCloseTo(before.view.x, 0);
+	// Space pauses, and the scrub bar moves the time.
 	await page.keyboard.press("Space");
 	expect(await read(page, (s) => s.isPlaying)).toBe(false);
+	await page.getByRole("slider", { name: "Time" }).focus();
+	await page.keyboard.press("End");
+	expect(await read(page, (s) => s.time)).toBeGreaterThan(1);
 	// Close: back to what was open, and the template was never kept.
 	expect(new URL(page.url()).pathname).toBe("/template/spectrum");
 	// A reload keeps it: the address is the link.
@@ -1707,4 +1715,30 @@ test("a template's link opens it to be looked at: playing, nothing kept, Close g
 		.poll(() => page.evaluate(() => localStorage.getItem("linjal:open")))
 		.toBe(await read(page, (s) => s.doc.id));
 	expect(await read(page, (s) => s.doc.name)).toBe("Spectrum");
+});
+
+test("a still drawing's preview has no play button or scrub bar", async ({ page }) => {
+	await openEditor(page);
+	// A document with nothing that moves, shared and opened by its link.
+	const link = await page.evaluate(async () => {
+		const { doc } = globalThis.__editorStore.getState();
+		const still = {
+			...doc,
+			shapes: doc.shapes.map((shape) => ({ ...shape, effects: [], follow: null })),
+			groups: doc.groups.map((group) => ({ ...group, effects: [], follow: null })),
+			animation: { ...doc.animation, tracks: [] },
+		};
+		const response = await fetch("/api/user-docs?expiresIn=3600", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(still),
+		});
+		return ((await response.json()) as { url: string }).url;
+	});
+	await page.goto(new URL(link).pathname);
+	await expect(page.getByRole("button", { name: "Edit a copy" })).toBeVisible({ timeout: 20_000 });
+	await expect(page.getByRole("button", { name: "Fit", exact: true })).toBeVisible();
+	await expect(page.getByRole("slider", { name: "Time" })).toBeHidden();
+	await expect(page.getByRole("button", { name: /^(Play|Pause)$/ })).toBeHidden();
+	expect(await read(page, (s) => s.isPlaying)).toBe(false);
 });

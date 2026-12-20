@@ -108,3 +108,34 @@ export const SliderField = ({
 		</BaseNumberField.Root>
 	);
 };
+
+interface IPlainSliderProps {
+	/** What it sets, for screen readers: it shows no label of its own. */
+	label: string;
+	value: number;
+	onChange: (value: number) => void;
+	min: number;
+	max: number;
+	step: number;
+}
+
+/** A slider alone, without a label or a number box: a scrub bar, say. */
+export const PlainSlider = ({ label, value, onChange, min, max, step }: IPlainSliderProps) => (
+	<Slider.Root
+		className={styles.slider}
+		thumbAlignment="edge"
+		value={clamp(value, min, max)}
+		min={min}
+		max={max}
+		step={step}
+		onValueChange={(next) => onChange(next)}
+	>
+		<Slider.Control className={styles.sliderControl}>
+			<Slider.Track className={styles.sliderTrack}>
+				<Slider.Indicator className={styles.sliderIndicator} />
+
+				<Slider.Thumb className={styles.sliderThumb} aria-label={label} />
+			</Slider.Track>
+		</Slider.Control>
+	</Slider.Root>
+);

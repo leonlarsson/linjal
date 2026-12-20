@@ -19,6 +19,7 @@ export {
 	InlineText,
 	NumberField,
 	PickField,
+	PlainSlider,
 	SearchField,
 	Segmented,
 	SegmentedField,
@@ -54,3 +55,4 @@ export { type ISettingsPage, SettingsDialog } from "./SettingsDialog";
 export { TabPanel, Tabs } from "./Tabs";
 export { Toaster } from "./Toaster";
 export { Tooltip, TooltipProvider } from "./Tooltip";
+export { ZoomControls } from "./ZoomControls";

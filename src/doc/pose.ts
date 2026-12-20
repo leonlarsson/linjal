@@ -216,3 +216,15 @@ export const poseShape = (
 };
 
 const NO_INHERITED: TEffect[] = [];
+
+/**
+ * Whether anything in the document moves over its loop: a track with more than one keyframe,
+ * an effect that's on, something riding a line, or stamps that flow. A still drawing has no
+ * playback to offer (the link preview shows no play button or scrub bar for one).
+ */
+export const docMoves = (doc: TDoc) =>
+	doc.animation.tracks.some((track) => track.keys.length > 1) ||
+	[...doc.shapes, ...doc.groups].some(
+		(owner) => owner.follow !== null || owner.effects.some((effect) => effect.enabled),
+	) ||
+	doc.shapes.some((shape) => shape.stamps.enabled && shape.stamps.flowLaps !== 0);

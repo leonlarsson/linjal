@@ -32,13 +32,7 @@ import {
 	Field,
 	Hint,
 	Icon,
-	IconButton,
 	InlineNumber,
-	Menu,
-	MenuItem,
-	MenuPopup,
-	MenuSeparator,
-	MenuTrigger,
 	ResizeHandle,
 	SegmentedField,
 	SelectField,
@@ -46,6 +40,7 @@ import {
 	Toaster,
 	Tooltip,
 	TooltipProvider,
+	ZoomControls,
 } from "./kit";
 import { PatternSettings } from "./PatternSettings";
 
@@ -488,31 +483,16 @@ const Preview = ({ picture, pickedTile, onPickTile }: IPreviewProps) => {
 
 				<span className={styles.spacer} />
 
-				<Button variant="ghost" disabled={isFitted} onClick={() => setView(FITTED)}>
-					Fit
-				</Button>
-
-				<IconButton icon="minus" label="Zoom out" onClick={() => zoomTo(zoom / ZOOM_STEP)} />
-
-				<Menu>
-					<MenuTrigger label="Zoom">
-						<span className={styles.percent}>{Math.round(zoom * 100)}%</span>
-					</MenuTrigger>
-
-					<MenuPopup side="top" align="end">
-						{ZOOMS.map((level) => (
-							<MenuItem key={level} label={`${level * 100}%`} onClick={() => zoomTo(level)} />
-						))}
-
-						<MenuSeparator />
-
-						<MenuItem label="Fit picture" icon="fit" onClick={() => setView(FITTED)} />
-
-						<MenuItem label="Actual size" onClick={() => zoomTo(1)} />
-					</MenuPopup>
-				</Menu>
-
-				<IconButton icon="plus" label="Zoom in" onClick={() => zoomTo(zoom * ZOOM_STEP)} />
+				<ZoomControls
+					zoom={zoom}
+					levels={ZOOMS}
+					onZoomTo={zoomTo}
+					onZoomIn={() => zoomTo(zoom * ZOOM_STEP)}
+					onZoomOut={() => zoomTo(zoom / ZOOM_STEP)}
+					onFit={() => setView(FITTED)}
+					isFitted={isFitted}
+					fitLabel="Fit picture"
+				/>
 			</div>
 		</div>
 	);

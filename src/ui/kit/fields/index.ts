@@ -18,7 +18,7 @@ export { PickField } from "./PickField";
 export { SearchField } from "./SearchField";
 export { Segmented, SegmentedField } from "./SegmentedField";
 export { SelectField } from "./SelectField";
-export { SliderField } from "./SliderField";
+export { PlainSlider, SliderField } from "./SliderField";
 export { Switch } from "./Switch";
 export { SwitchField } from "./SwitchField";
 export { TextAreaField } from "./TextAreaField";

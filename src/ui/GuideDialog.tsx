@@ -212,9 +212,10 @@ const StartChapter = () => (
 
 			<p>
 				A shared link, or a link to a template, opens to be looked at: the artwork plays across the
-				window, and you can drag to move it and scroll to zoom. Nothing is kept until you click{" "}
-				<b>Edit a copy</b>, which opens it in the editor as your own document. <b>Close</b> goes
-				back to what you had open.
+				window, with a bar under it to pause and scrub through the animation, and you can drag to
+				move it, scroll to zoom, or Fit it back. Nothing is kept until you click <b>Edit a copy</b>,
+				which opens it in the editor as your own document. <b>Close</b> goes back to what you had
+				open.
 			</p>
 		</Topic>
 	</>

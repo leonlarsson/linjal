@@ -1,7 +1,8 @@
-import { formatForDisplay, useHotkey } from "@tanstack/react-hotkeys";
+import { formatForDisplay, useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
+import { docMoves } from "#/doc/pose";
 import { useQuestion } from "#/editor/ask";
 import {
 	arrange,
@@ -43,6 +44,7 @@ import { NO_SELECTION, PANEL_SIZES, useEditor } from "#/editor/store";
 import { setOverlay } from "#/editor/toolOverlay";
 import { usePlayback } from "#/editor/usePlayback";
 import { useShortcuts } from "#/editor/useShortcuts";
+import { fitArtboard, zoomAt, zoomIn, zoomOut, zoomToActualSize } from "#/editor/view";
 import { APP_NAME } from "#/lib/app";
 import { Viewport } from "#/render/Viewport";
 
@@ -67,11 +69,13 @@ import {
 	MenuPopup,
 	MenuSeparator,
 	MenuTrigger,
+	PlainSlider,
 	ResizeHandle,
 	SubMenu,
 	Toaster,
 	Tooltip,
 	TooltipProvider,
+	ZoomControls,
 } from "./kit";
 import { LayersPanel } from "./LayersPanel";
 import { LinkScreen } from "./LinkScreen";
@@ -573,16 +577,14 @@ const whenLinkEnds = (iso: string) =>
 const ViewShell = () => {
 	const viewing = useEditor((s) => s.viewing);
 	const name = useEditor((s) => s.doc.name);
-	const isPlaying = useEditor((s) => s.isPlaying);
-	const setPlaying = useEditor((s) => s.setPlaying);
+	const doc = useEditor((s) => s.doc);
+	// Asked again only when the document changes, not on every frame that plays.
+	const moves = useMemo(() => docMoves(doc), [doc]);
 	const setDialog = useEditor((s) => s.setDialog);
 	// On a phone the bar keeps its buttons whole: the name moves to the line under it, which
 	// wraps, and Export is its icon.
 	const isSmall = useMediaQuery("(max-width: 600px)");
 	usePlayback();
-	useHotkey("Space", () => setPlaying(!useEditor.getState().isPlaying), {
-		meta: { name: "Play or pause" },
-	});
 	const edit = () => void editViewedDoc();
 	const where =
 		viewing?.from === "shared"
@@ -603,13 +605,6 @@ const ViewShell = () => {
 					{!isSmall && <span className={styles.docName}>{name}</span>}
 
 					<div className={styles.trail}>
-						<IconButton
-							icon={isPlaying ? "pause" : "play"}
-							label={isPlaying ? "Pause" : "Play"}
-							shortcut="Space"
-							onClick={() => setPlaying(!isPlaying)}
-						/>
-
 						<Button variant="ghost" onClick={() => void closeViewedDoc()}>
 							Close
 						</Button>
@@ -641,6 +636,8 @@ const ViewShell = () => {
 				<main className={styles.canvas}>
 					<Viewport hasRulers={false} onContextMenu={() => {}} isViewOnly />
 				</main>
+
+				<ViewFoot moves={moves} />
 			</div>
 
 			<ExportDialog />
@@ -649,6 +646,78 @@ const ViewShell = () => {
 
 			<Toaster />
 		</TooltipProvider>
+	);
+};
+
+const PREVIEW_ZOOMS = [0.25, 0.5, 1, 2, 4, 8];
+
+/**
+ * Under a previewed document: play and a scrub bar with the time, when anything in it moves
+ * (a still drawing has nothing to play), and the zoom controls, with their keys.
+ */
+const ViewFoot = ({ moves }: { moves: boolean }) => {
+	const isPlaying = useEditor((s) => s.isPlaying);
+	const setPlaying = useEditor((s) => s.setPlaying);
+	const time = useEditor((s) => s.time);
+	const setTime = useEditor((s) => s.setTime);
+	const duration = useEditor((s) => s.doc.animation.duration);
+	const zoom = useEditor((s) => s.view.zoom);
+	const zoomTo = (level: number) => {
+		const { view, viewportSize } = useEditor.getState();
+		zoomAt([viewportSize.width / 2, viewportSize.height / 2], level / view.zoom);
+	};
+	useHotkeys([
+		{
+			hotkey: "Space",
+			callback: () => setPlaying(!useEditor.getState().isPlaying),
+			options: { enabled: moves, meta: { name: "Play or pause" } },
+		},
+		{ hotkey: "Mod+0", callback: fitArtboard, options: { meta: { name: "Fit artboard" } } },
+		{ hotkey: "Mod+1", callback: zoomToActualSize, options: { meta: { name: "Actual size" } } },
+		{ hotkey: "Mod+=", callback: zoomIn, options: { meta: { name: "Zoom in" } } },
+		{ hotkey: "Mod+-", callback: zoomOut, options: { meta: { name: "Zoom out" } } },
+	]);
+	return (
+		<footer className={styles.viewFoot}>
+			{moves && (
+				<>
+					<IconButton
+						icon={isPlaying ? "pause" : "play"}
+						label={isPlaying ? "Pause" : "Play"}
+						shortcut="Space"
+						onClick={() => setPlaying(!isPlaying)}
+					/>
+
+					<span className={styles.viewScrub}>
+						<PlainSlider
+							label="Time"
+							value={time}
+							min={0}
+							max={duration}
+							step={0.01}
+							onChange={(next) => {
+								setPlaying(false);
+								setTime(next);
+							}}
+						/>
+					</span>
+
+					<span className={styles.viewTime}>{`${time.toFixed(1)} / ${duration.toFixed(1)} s`}</span>
+				</>
+			)}
+
+			<span className={styles.spacer} />
+
+			<ZoomControls
+				zoom={zoom}
+				levels={PREVIEW_ZOOMS}
+				onZoomTo={zoomTo}
+				onZoomIn={zoomIn}
+				onZoomOut={zoomOut}
+				onFit={fitArtboard}
+				fitLabel="Fit artboard"
+			/>
+		</footer>
 	);
 };
 

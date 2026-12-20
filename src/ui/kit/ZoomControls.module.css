@@ -1,0 +1,13 @@
+.zoom {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 2px;
+}
+
+.percent {
+	display: inline-block;
+	min-width: 4ch;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}

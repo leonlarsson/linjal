@@ -162,13 +162,6 @@
 }
 
 /* Wide enough for four figures, so the buttons beside it don't move as it changes. */
-.percent {
-	display: inline-block;
-	min-width: 4ch;
-	font-variant-numeric: tabular-nums;
-	text-align: right;
-}
-
 /* The tile being changed: outlined, and let through to the picture under it. */
 .picked {
 	position: absolute;

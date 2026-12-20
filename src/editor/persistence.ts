@@ -1,5 +1,6 @@
 import { newId } from "#/doc/ids";
 import { newDoc } from "#/doc/makers";
+import { docMoves } from "#/doc/pose";
 import { repairDoc } from "#/doc/repair";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
@@ -263,7 +264,8 @@ const openArrived = async (doc: TDoc, viewing: IViewing | null, isStarting: bool
 	}
 	if (viewing) {
 		editor().setViewing(viewing);
-		editor().setPlaying(true);
+		// It plays from the start, when anything in it moves.
+		editor().setPlaying(docMoves(doc));
 	}
 };
 
