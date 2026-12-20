@@ -93,9 +93,21 @@
 	white-space: nowrap;
 }
 
-@media (max-width: 900px) {
+/* On a phone (the name is under the bar then): the app's name at the left, the buttons at the right. */
+@media (max-width: 600px) {
+	.viewShell .lead {
+		display: flex;
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.viewShell .trail {
+		display: flex;
+		flex: none;
+	}
+
 	.viewShell .wordmark {
-		display: none;
+		display: inline;
 	}
 }
 
