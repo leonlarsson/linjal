@@ -115,6 +115,10 @@ src/
 - An AI model can draw a document from the site alone: point it at [linjal.app/llms.txt](https://linjal.app/llms.txt), which leads to the guide, the format as JSON Schema, an address that checks a document, and one that turns it into a link.
 - [TODO.md](TODO.md) lists planned work.
 
+## Contributing
+
+Ideas and bugs are welcome as [issues](https://github.com/leonlarsson/linjal/issues). Small fixes are welcome as pull requests; see [CONTRIBUTING.md](CONTRIBUTING.md) first, including if you work with an AI agent.
+
 ## License
 
 **What you make is yours.** Pictures, patterns, animations and documents you make with Linjal belong to you. Use them for anything, commercial work included, with no credit needed. Using the app at [linjal.app](https://linjal.app) is free for anyone, for any purpose.
