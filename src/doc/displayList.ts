@@ -222,14 +222,28 @@ const DEFAULT_REACH = 200;
  * How far a light's cone is drawn, on the page: its own reach, else the farthest that
  * anything it lights lets it reach.
  */
-export const lightReachOf = (doc: TDoc, shape: TShape) => {
-	if (shape.light.reach !== null) {
-		return shape.light.reach;
+export const lightReachOf = (doc: TDoc, shape: TShape) =>
+	shape.light.reach ?? litReachesOf(doc.shapes).get(shape.id) ?? DEFAULT_REACH;
+
+/** By each light's id, the farthest that anything it lights lets it reach. */
+const litReaches = new WeakMap<TShape[], Map<string, number>>();
+
+const litReachesOf = (shapes: TShape[]) => {
+	const known = litReaches.get(shapes);
+	if (known) {
+		return known;
 	}
-	const reaches = doc.shapes
-		.filter((other) => other.facets.lightIds.includes(shape.id))
-		.map((other) => other.facets.lightReach);
-	return reaches.length > 0 ? Math.max(...reaches) : DEFAULT_REACH;
+	const reaches = new Map<string, number>();
+	for (const other of shapes) {
+		for (const id of other.facets.lightIds) {
+			reaches.set(
+				id,
+				Math.max(reaches.get(id) ?? Number.NEGATIVE_INFINITY, other.facets.lightReach),
+			);
+		}
+	}
+	litReaches.set(shapes, reaches);
+	return reaches;
 };
 
 /** A light's colour: its fill when that's one colour, else its line's; null when it has neither. */
@@ -1813,7 +1827,7 @@ export const buildDisplayList = (doc: TDoc, time: number): IDisplayList => {
 		const layers = posed.layers.length > 0 ? posed.layers : undefined;
 		const clips = posed.masks.length > 0 ? posed.masks.map(maskPathOf) : undefined;
 		// A spotlight's beam in the air lies just under it, and fades with it.
-		const beam = beamItemsOf(posed, lightReachOf(doc, shape));
+		const beam = shape.light.cone.enabled ? beamItemsOf(posed, lightReachOf(doc, shape)) : [];
 		if (beam.length > 0) {
 			groups.push({
 				shapeId: `${shape.id}:beam`,

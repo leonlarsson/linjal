@@ -3,6 +3,7 @@ import {
 	type PointerEvent as ReactPointerEvent,
 	type RefObject,
 	useEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -527,45 +528,61 @@ export const Timeline = () => {
 	}, []);
 	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
 	const matches = (text: string) => words.every((word) => text.toLowerCase().includes(word));
+	// Each owner's tracks that have keyframes, and what's selected, looked up once: a document
+	// can have hundreds of shapes, and this runs on every edit.
+	const keyedTracks = useMemo(() => {
+		const byOwner = new Map<string, TTrack[]>();
+		for (const track of tracks) {
+			if (track.keys.length > 0) {
+				byOwner.set(track.shapeId, [...(byOwner.get(track.shapeId) ?? []), track]);
+			}
+		}
+		return byOwner;
+	}, [tracks]);
+	const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
+	const hasKeys = (id: string) => keyedTracks.has(id);
 
 	// The selected shapes; with nothing selected, or asked for all, every shape that moves.
 	const onlySelected = !showsAll && selectedIds.length > 0;
 	// A group with keyframes of its own (its opacity) has a row too, like a shape: it stands
 	// for the group in the list, named for it, and a click on its name selects what's in it.
 	const groups = useEditor((s) => s.doc.groups);
-	const groupRows = groups
-		.filter((group) => tracks.some((track) => track.shapeId === group.id && track.keys.length > 0))
-		.map((group) => {
-			const memberIds = shapes
-				.filter((shape) =>
-					pathOfGroup({ groups }, shape.groupId).some((one) => one.id === group.id),
-				)
-				.map((shape) => shape.id);
-			return { id: group.id, name: group.name, effects: group.effects, memberIds };
-		});
+	const keyedGroups = groups.filter((group) => hasKeys(group.id));
+	// Each keyed group's shapes, however deep, from one walk up from every shape.
+	const membersByGroup = new Map<string, string[]>(keyedGroups.map((group) => [group.id, []]));
+	if (keyedGroups.length > 0) {
+		for (const shape of shapes) {
+			for (const group of pathOfGroup({ groups }, shape.groupId)) {
+				membersByGroup.get(group.id)?.push(shape.id);
+			}
+		}
+	}
+	const groupRows = keyedGroups.map((group) => ({
+		id: group.id,
+		name: group.name,
+		effects: group.effects,
+		memberIds: membersByGroup.get(group.id) ?? [],
+	}));
 	// The document's own keyframes (its background) have a row too, shown with nothing selected:
 	// a click on its name lets go of everything, which is where the document's settings are.
-	const documentRows = tracks.some(
-		(track) => track.shapeId === DOCUMENT_ID && track.keys.length > 0,
-	)
+	const documentRows = hasKeys(DOCUMENT_ID)
 		? [{ id: DOCUMENT_ID, name: "Document", effects: [], memberIds: [] as string[] }]
 		: [];
 	const listed = [
 		...documentRows.filter(() => !onlySelected).map((row) => ({ ...row, isSelected: false })),
 		...groupRows
-			.filter((group) => !onlySelected || group.memberIds.some((id) => selectedIds.includes(id)))
+			.filter((group) => !onlySelected || group.memberIds.some((id) => selected.has(id)))
 			.map((group) => ({
 				...group,
-				isSelected:
-					group.memberIds.length > 0 && group.memberIds.every((id) => selectedIds.includes(id)),
+				isSelected: group.memberIds.length > 0 && group.memberIds.every((id) => selected.has(id)),
 			})),
 		...shapes
 			.filter((shape) =>
 				onlySelected
-					? selectedIds.includes(shape.id)
-					: selectedIds.includes(shape.id) ||
+					? selected.has(shape.id)
+					: selected.has(shape.id) ||
 						shape.effects.some((effect) => effect.enabled) ||
-						tracks.some((track) => track.shapeId === shape.id && track.keys.length > 0),
+						hasKeys(shape.id),
 			)
 			.reverse()
 			.map((shape) => ({
@@ -573,10 +590,10 @@ export const Timeline = () => {
 				name: shape.name,
 				effects: shape.effects,
 				memberIds: [shape.id],
-				isSelected: selectedIds.includes(shape.id),
+				isSelected: selected.has(shape.id),
 			})),
 	].map((shape) => {
-		const own = tracks.filter((track) => track.shapeId === shape.id && track.keys.length > 0);
+		const own = keyedTracks.get(shape.id) ?? [];
 		const all = rowsOf(own, shape);
 		// A search keeps a shape by its name (with all its rows) or by the rows that match.
 		const rowsShown =
@@ -611,9 +628,8 @@ export const Timeline = () => {
 	const hiddenCount = onlySelected
 		? shapes.filter(
 				(shape) =>
-					!selectedIds.includes(shape.id) &&
-					(shape.effects.some((effect) => effect.enabled) ||
-						tracks.some((track) => track.shapeId === shape.id && track.keys.length > 0)),
+					!selected.has(shape.id) &&
+					(shape.effects.some((effect) => effect.enabled) || hasKeys(shape.id)),
 			).length
 		: 0;
 	// Select all, after a press in here, takes the keyframes listed (see `timelineInHand.ts`).
