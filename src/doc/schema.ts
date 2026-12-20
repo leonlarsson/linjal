@@ -753,6 +753,11 @@ export const PatternSchema = z.object({
 	 * they compare counts; a colour without one takes 1, so empty is all alike.
 	 */
 	colorShares: z.array(z.number().min(0).max(100)).max(12).default([]),
+	/**
+	 * How strongly a tiling with faces of its own (Cubes) draws them lighter and darker than the
+	 * colours dealt: 1 as it's made, 0 the colours exactly, 2 twice as strong.
+	 */
+	shadeStrength: z.number().min(0).max(3).default(1),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

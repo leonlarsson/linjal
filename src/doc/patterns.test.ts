@@ -560,3 +560,29 @@ describe("colour shares", () => {
 		).not.toBeNull();
 	});
 });
+
+describe("cube shading", () => {
+	const colorsOf = (shadeStrength: number) => {
+		const { shapes } = makePattern(
+			optionsFor({
+				kind: "cubes",
+				coloring: "palette",
+				colors: ["#202020", "#b01a33"],
+				shadeStrength,
+			}),
+		);
+		const mesh = shapes.find((shape) => Object.keys(shape.surfaces).length > 0);
+		return new Set(
+			Object.values(mesh?.surfaces ?? {}).map((paint) =>
+				paint?.kind === "solid" ? paint.color : "",
+			),
+		);
+	};
+
+	it("draws faces lighter and darker by default, and in the colors exactly at 0", () => {
+		expect([...colorsOf(1)].some((color) => color !== "#202020" && color !== "#b01a33")).toBe(true);
+		for (const color of colorsOf(0)) {
+			expect(["#202020", "#b01a33"]).toContain(color);
+		}
+	});
+});

@@ -80,6 +80,7 @@ export type TPatternSetting =
 	| "center"
 	| "twist"
 	| "cellGap"
+	| "shading"
 	| "markShape";
 
 /**
@@ -193,9 +194,8 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		id: "cubes",
 		name: "Cubes",
 		family: "mesh",
-		uses: ["size", "coloring"],
-		sizeHint:
-			"How wide a cube is. Its top is drawn lighter and one side darker, whatever its colors.",
+		uses: ["size", "coloring", "shading"],
+		sizeHint: "How wide a cube is.",
 		randomSizes: [30, 110],
 		picture: { size: 24 },
 	},
@@ -619,6 +619,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	cellGap: 0,
 	seed: 1,
 	colorShares: [],
+	shadeStrength: 1,
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -740,6 +741,7 @@ export const randomPattern = (
 		// Now and then one colour takes much more of it than the rest (thrown last, so every
 		// seed's other settings are as they were).
 		colorShares: random() < 0.25 ? colors.map(() => pick([1, 1, 1, 3, 5])) : [],
+		shadeStrength: 1,
 	};
 };
 
@@ -889,8 +891,11 @@ const meshShape = (name: string, mesh: IMesh, options: TPatternOptions): TShape 
 		shape.facets = FacetsSchema.parse({ enabled: true, lightAngle: -60, contrast: 0.5 });
 		return shape;
 	}
-	const shaded = (color: string, cell: number) =>
-		mesh.shades && mesh.shades[cell] !== 0 ? shade(color, mesh.shades[cell]) : color;
+	// How much lighter or darker a cell is drawn, by its tiling's shades and the strength chosen.
+	const shaded = (color: string, cell: number) => {
+		const amount = (mesh.shades?.[cell] ?? 0) * options.shadeStrength;
+		return amount === 0 ? color : shade(color, amount);
+	};
 	if (coloring === "gradient") {
 		// The shape's own fill, flat on each surface: it stays a gradient to change afterwards.
 		shape.fill = gradientOf(options);

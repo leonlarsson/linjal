@@ -110,6 +110,7 @@ const drawKindPicture = (
 		center: [0.5, 0.5],
 		twist: 0,
 		cellGap: 0,
+		shadeStrength: 1,
 		hasLines: patternKindOf(kind).family === "mesh" && hasLines,
 		seed: 3,
 		// The picture is a quarter of an artboard's size: its lines are kept thin.
@@ -453,6 +454,19 @@ export const PatternSettings = ({
 					step={1}
 					suffix="%"
 					onChange={(value) => change({ cellGap: value / 100 })}
+				/>
+			)}
+
+			{uses("shading") && (
+				<SliderField
+					label="Shading"
+					hint="How much lighter each cube's top and darker its side are drawn than their colors: at 0% they're your colors exactly."
+					value={Math.round(settings.shadeStrength * 100)}
+					min={0}
+					max={300}
+					step={5}
+					suffix="%"
+					onChange={(value) => change({ shadeStrength: value / 100 })}
 				/>
 			)}
 
