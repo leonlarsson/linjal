@@ -8,6 +8,8 @@ declare module "cloudflare:workers" {
 	export const env: {
 		/** Documents shared by link; missing where a deployment lacks the binding. */
 		USER_DOCS?: import("#/server/userDocs").IUserDocStore;
+		/** Patterns shared by short link (`/p/<id>`); missing where a deployment lacks the binding. */
+		USER_PATTERNS?: import("#/server/userDocs").IUserDocStore;
 		/** At most so many shares a minute from one sender; not in every deployment. */
 		USER_DOC_UPLOADS?: IRateLimit;
 		/** At most so many checks a minute from one sender (POST /api/check). */

@@ -17,7 +17,11 @@
   },
 
   // Documents people share by link: one snapshot per key, deleted by KV when it expires.
-  "kv_namespaces": [{ "binding": "USER_DOCS", "id": "c8bdd084252e42afad0789909aed7b2c" }],
+  // Patterns shared by short link (/p/<id>) are kept apart, in USER_PATTERNS, some for good.
+  "kv_namespaces": [
+    { "binding": "USER_DOCS", "id": "c8bdd084252e42afad0789909aed7b2c" },
+    { "binding": "USER_PATTERNS", "id": "88e463a0e5a24fd596a2a8b391e2c7b0" }
+  ],
 
   // At most 10 shared documents a minute from one sender (an IPv4 address, or an IPv6 /64), so the
   // store can't be flooded; and 30 checks a minute of POST /api/check, which keeps nothing but
@@ -34,7 +38,10 @@
     "vars": {
       "SHARING_DISABLED": "false"
     },
-    "kv_namespaces": [{ "binding": "USER_DOCS", "id": "c8bdd084252e42afad0789909aed7b2c" }],
+    "kv_namespaces": [
+      { "binding": "USER_DOCS", "id": "c8bdd084252e42afad0789909aed7b2c" },
+      { "binding": "USER_PATTERNS", "id": "88e463a0e5a24fd596a2a8b391e2c7b0" }
+    ],
     "ratelimits": [
       { "name": "USER_DOC_UPLOADS", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } },
       { "name": "DOC_CHECKS", "namespace_id": "2004", "simple": { "limit": 30, "period": 60 } }
