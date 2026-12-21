@@ -10,7 +10,7 @@ import type { TShareKind } from "#/lib/shares";
  * What's kept at most, as stored (JSON without spaces, or a pattern's link). A document: the
  * largest starter is under 3 MB, so any of them can be shared after changes; KV holds up to 25 MiB
  * a value. A pattern's link is a few hundred bytes, a grid's of twelve by twelve tiles each with
- * its own settings tens of kilobytes; one kept for good must stay small.
+ * its own settings tens of kilobytes; one kept permanently must stay small.
  */
 export const MOST_SHARED_BYTES: Record<TShareKind, number> = {
 	document: 5_000_000,

@@ -3,7 +3,7 @@ import { DEFAULT_PATTERN, PATTERN_KINDS } from "#/doc/patterns";
 import { repairDoc } from "#/doc/repair";
 import { DEFAULT_GRID, patternFromLink, patternToLink } from "#/editor/patternLink";
 import { safeJson } from "#/lib/safeJson";
-import { FOREVER, isShareId, SHARE_KINDS, type TShareKind } from "#/lib/shares";
+import { isShareId, PERMANENT, SHARE_KINDS, type TShareKind } from "#/lib/shares";
 
 import { bytesOf, MOST_SHARED_BYTES, sizeInWords } from "./shareLimits";
 import { fitMetadata } from "./sharingControls";
@@ -33,7 +33,7 @@ export interface IShareStore {
 	delete: (key: string) => Promise<void>;
 }
 
-/** Kept with each share: its name, when it goes (null: kept for good), and the hash of the key that deletes it. */
+/** Kept with each share: its name, when it goes (null: kept permanently), and the hash of the key that deletes it. */
 export interface IShareMeta {
 	title: string;
 	createdAt: string;
@@ -140,7 +140,7 @@ const KEPT: Record<TShareKind, (text: string) => IKept> = {
 	pattern: keptPattern,
 };
 
-/** What sharing gives: where it is, until when (null: for good), and the key that deletes it (shown once). */
+/** What sharing gives: where it is, until when (null: permanent), and the key that deletes it (shown once). */
 export interface IShared {
 	id: string;
 	/** Where it opens: /d/<id> in the editor, /p/<id> on the patterns page. */
@@ -154,10 +154,10 @@ export interface IShared {
 /** The expiries offered for a kind, in words, for a refusal. */
 const expiriesInWords = (kind: TShareKind) =>
 	SHARE_KINDS[kind].expiries
-		.map((each) => (each.seconds === FOREVER ? "0 (for good)" : String(each.seconds)))
+		.map((each) => (each.seconds === PERMANENT ? "0 (permanent)" : String(each.seconds)))
 		.join(", ");
 
-/** Keep what was sent as text, as a share of `kind`, for `expiresIn` seconds (0: for good, where offered). */
+/** Keep what was sent as text, as a share of `kind`, for `expiresIn` seconds (0: permanent, where offered). */
 export const share = async (
 	store: IShareStore,
 	kind: TShareKind,
@@ -184,10 +184,10 @@ export const share = async (
 	}
 	const id = randomKey(info.idBytes);
 	const deleteKey = randomKey(32);
-	const isForGood = expiresIn === FOREVER;
-	const expiresAt = isForGood ? null : new Date(now.getTime() + expiresIn * 1000).toISOString();
+	const isPermanent = expiresIn === PERMANENT;
+	const expiresAt = isPermanent ? null : new Date(now.getTime() + expiresIn * 1000).toISOString();
 	await store.put(id, kept.text, {
-		...(isForGood ? {} : { expirationTtl: expiresIn }),
+		...(isPermanent ? {} : { expirationTtl: expiresIn }),
 		metadata: fitMetadata(
 			{
 				title: kept.title,

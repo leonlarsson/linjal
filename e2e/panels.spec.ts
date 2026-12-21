@@ -2118,14 +2118,14 @@ test("a pattern's short link opens the same pattern, and a document's old /p/ li
 			() => Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
 		);
 	const before = await keptLink();
-	// Copy link's arrow offers the short link, made in the dialog, kept for good unless picked.
+	// Copy link's arrow offers the short link, made in the dialog, permanent unless another is picked.
 	await page.getByRole("button", { name: "More ways to share" }).click();
 	await page.getByRole("menuitem", { name: /Create short link/ }).click();
-	await expect(page.getByRole("combobox", { name: "Keep it for" })).toHaveText(/For good/);
+	await expect(page.getByRole("combobox", { name: "Keep it for" })).toHaveText(/Permanent/);
 	await page.getByRole("button", { name: "Create short link" }).click();
 	const url = await page.locator("[data-shared-link]").textContent();
 	expect(url).toMatch(/\/p\/[A-Za-z0-9_-]{12}$/);
-	await expect(page.getByText("Public for good.", { exact: false })).toBeVisible();
+	await expect(page.getByText("Public permanently.", { exact: false })).toBeVisible();
 	// Another browser opens it on the same pattern, and keeps it as its own.
 	const other = await browser.newContext();
 	const visitor = await other.newPage();
@@ -2142,7 +2142,7 @@ test("a pattern's short link opens the same pattern, and a document's old /p/ li
 		.toBe(before);
 	await other.close();
 	// The link is listed in this browser, and stops with its key.
-	await expect(page.getByText(/^For good ·/)).toBeVisible();
+	await expect(page.getByText(/^Permanent ·/)).toBeVisible();
 	await page
 		.getByRole("button", { name: /^Stop sharing/ })
 		.first()

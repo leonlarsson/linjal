@@ -113,7 +113,7 @@ const patternBody = (picture = { ...PICTURE, settings: randomPattern(7) }) =>
 	JSON.stringify({ link: patternToLink(picture) });
 
 describe("patterns shared by short link", () => {
-	it("keep a pattern's link under a short id, for good or for as long as asked", async () => {
+	it("keep a pattern's link under a short id, permanently or for as long as asked", async () => {
 		const { store, kept } = memoryStore();
 		const forGood = await share(store, "pattern", patternBody(), 0, ORIGIN);
 		expect(isShareId("pattern", forGood.id)).toBe(true);

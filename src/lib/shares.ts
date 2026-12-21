@@ -8,14 +8,14 @@
 
 export type TShareKind = "document" | "pattern";
 
-/** How long a share is kept, as offered: seconds (0 is for good) and words. */
+/** How long a share is kept, as offered: seconds (0 is permanent) and words. */
 export interface IShareExpiry {
 	seconds: number;
 	label: string;
 }
 
-/** Kept for good: no expiry. Offered for patterns only, which are small. */
-export const FOREVER = 0;
+/** Permanent: no expiry. Offered for patterns only, which are small. */
+export const PERMANENT = 0;
 
 const TIMED: IShareExpiry[] = [
 	{ seconds: 3600, label: "1 hour" },
@@ -55,9 +55,9 @@ export const SHARE_KINDS: Record<TShareKind, IShareKindInfo> = {
 		address: "p",
 		api: "/api/user-patterns",
 		idBytes: 9,
-		expiries: [...TIMED, { seconds: FOREVER, label: "For good" }],
-		defaultSeconds: FOREVER,
-		programSeconds: FOREVER,
+		expiries: [...TIMED, { seconds: PERMANENT, label: "Permanent" }],
+		defaultSeconds: PERMANENT,
+		programSeconds: PERMANENT,
 	},
 };
 
@@ -68,5 +68,5 @@ export const idLengthOf = (kind: TShareKind) => Math.ceil((SHARE_KINDS[kind].idB
 export const isShareId = (kind: TShareKind, id: string) =>
 	new RegExp(`^[A-Za-z0-9_-]{${idLengthOf(kind)}}$`).test(id);
 
-/** The header a share's expiry is sent in when it's read, absent when it's kept for good. */
+/** The header a share's expiry is sent in when it's read, absent when it's kept permanently. */
 export const EXPIRES_HEADER = "X-Share-Expires";

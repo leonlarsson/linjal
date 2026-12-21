@@ -23,7 +23,7 @@ export interface ISharedLink {
 	title: string;
 	url: string;
 	jsonUrl: string;
-	/** Null: kept for good. */
+	/** Null: kept permanently. */
 	expiresAt: string | null;
 	deleteKey: string;
 }
@@ -116,7 +116,7 @@ export const patternShare = (picture: IPatternPicture, title: string): IShareReq
 	title,
 });
 
-/** Share something: a public snapshot for `seconds` (0: for good), listed in this browser with its key. */
+/** Share something: a public snapshot for `seconds` (0: permanent), listed in this browser with its key. */
 export const shareIt = async (
 	kind: TShareKind,
 	{ body, title }: IShareRequest,
@@ -189,7 +189,7 @@ export const sharedFromHere = (id: string) =>
 	useSharedLinks.getState().links.some((link) => link.id === id);
 
 /**
- * A share's text, from this site only, with when its link expires (null: kept for good). A link
+ * A share's text, from this site only, with when its link expires (null: kept permanently). A link
  * shared moments ago may not have reached this part of the world yet: it's asked again every few
  * seconds, `onWaiting` told each time, for up to a minute when this browser shared it, else
  * MOST_TRIES times, before giving up.

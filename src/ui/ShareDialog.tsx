@@ -17,11 +17,11 @@ import { Button, Dialog, Hint, IconButton, SelectField, useDone } from "./kit";
 
 import styles from "./ShareDialog.module.css";
 
-/** When a link expires, in the viewer's own time: "until …", or "for good". */
-const howLong = (iso: string | null) =>
+/** When a link expires, in the viewer's own time, or null when it's permanent. */
+const whenItGoes = (iso: string | null) =>
 	iso === null
-		? "for good"
-		: `until ${new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
+		? null
+		: new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 /** What the dialog says, by what it shares. */
 const WORDS: Record<
@@ -193,7 +193,9 @@ export const ShareDialog = ({ kind, open, onClose, name, request }: IShareDialog
 						</Button>
 					</div>
 
-					<p className={styles.note}>{`Public ${howLong(made.expiresAt)}. ${words.after}`}</p>
+					<p
+						className={styles.note}
+					>{`${whenItGoes(made.expiresAt) === null ? "Public permanently" : `Public until ${whenItGoes(made.expiresAt)}`}. ${words.after}`}</p>
 				</div>
 			) : (
 				<div className={styles.group}>
@@ -236,7 +238,7 @@ export const ShareDialog = ({ kind, open, onClose, name, request }: IShareDialog
 
 									<span
 										className={styles.rowMeta}
-									>{`${howLong(link.expiresAt).replace(/^./, (first) => first.toUpperCase())} · ${link.url}`}</span>
+									>{`${whenItGoes(link.expiresAt) === null ? "Permanent" : `Until ${whenItGoes(link.expiresAt)}`} · ${link.url}`}</span>
 								</span>
 
 								<IconButton

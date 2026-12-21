@@ -861,7 +861,7 @@ export const PatternPage = ({ sharedId }: IPatternPageProps) => {
 									<MenuItem
 										label="Create short link…"
 										icon="link"
-										description="Kept on this site, for a while or for good"
+										description="Kept on this site, for a while or permanently"
 										onClick={() => setIsSharing(true)}
 									/>
 								}
