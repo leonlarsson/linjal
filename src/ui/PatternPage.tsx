@@ -323,9 +323,11 @@ interface IPreviewProps {
 	controls: ReactNode;
 	/** Play and the playhead, after them, for a pattern that moves. */
 	player?: ReactNode;
+	/** It moves: the picture at each frame of its loop, made in turn and kept (`usePatternList()`). */
+	loop?: IPatternPicture[];
 }
 
-const Preview = ({ picture, pickedTile, onPickTile, controls, player }: IPreviewProps) => {
+const Preview = ({ picture, pickedTile, onPickTile, controls, player, loop }: IPreviewProps) => {
 	const stage = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const drawnTiles = useRef(new Map<number, IDrawnTile>());
@@ -431,7 +433,7 @@ const Preview = ({ picture, pickedTile, onPickTile, controls, player }: IPreview
 	]);
 	const isGrid = picture.grid.enabled;
 	// One pattern is drawn from its shapes each time, so it's sharp however close.
-	const list = usePatternList(picture);
+	const list = usePatternList(picture, loop);
 	useLayoutEffect(() => {
 		const shown = canvas.current;
 		const ctx = shown?.getContext("2d");
@@ -628,6 +630,9 @@ const nameOfPicture = (picture: IPatternPicture) =>
  * Export, a menu of PNG at one, two or four times the size and SVG, on the patterns page and on
  * a shared pattern's view alike. It turns while the picture is made and ticks once it's saved.
  */
+/** The frames a second a pattern plays at on the page, each kept once made. */
+const PLAYED_FRAME_RATE = 30;
+
 /** The longest side a GIF of a pattern is made at: larger, it's slow to make and huge. */
 const GIF_SIDE = 960;
 
@@ -663,7 +668,9 @@ const usePatternPlayback = (picture: IPatternPicture, startsPlaying = false) => 
 		const startedAt = performance.now() - playhead * 1000;
 		const step = (now: number) => {
 			const into = (now - startedAt) / 1000;
-			setTime(((into % motion.duration) + motion.duration) % motion.duration);
+			const looped = ((into % motion.duration) + motion.duration) % motion.duration;
+			// On whole frames, so each loop shows the same ones, drawn from what's kept after the first.
+			setTime(Math.round(looped * PLAYED_FRAME_RATE) / PLAYED_FRAME_RATE);
 			frame = requestAnimationFrame(step);
 		};
 		let frame = requestAnimationFrame(step);
@@ -673,10 +680,25 @@ const usePatternPlayback = (picture: IPatternPicture, startsPlaying = false) => 
 		() => (moves ? settingsAt(settings, motion, playhead) : settings),
 		[moves, settings, motion, playhead],
 	);
+	// As it is at the playhead, with no keyframes left to pose it again.
+	const posedAt = (at: IPatternPicture["settings"]) => ({
+		...picture,
+		settings: at,
+		motion: undefined,
+	});
 	const shownPicture = useMemo(
-		// As it is at the playhead, with no keyframes left to pose it again.
-		() => (moves ? { ...picture, settings: shownSettings, motion: undefined } : picture),
+		() => (moves ? posedAt(shownSettings) : picture),
 		[picture, moves, shownSettings],
+	);
+	// The picture at each frame the loop plays, which are made in turn and kept.
+	const loop = useMemo(
+		() =>
+			moves
+				? Array.from({ length: Math.round(motion.duration * PLAYED_FRAME_RATE) }, (_, frame) =>
+						posedAt(settingsAt(settings, motion, frame / PLAYED_FRAME_RATE)),
+					)
+				: undefined,
+		[picture, moves],
 	);
 	const player = moves && (
 		<PlayBar
@@ -697,6 +719,7 @@ const usePatternPlayback = (picture: IPatternPicture, startsPlaying = false) => 
 		shownSettings,
 		shownPicture,
 		player,
+		loop,
 	};
 };
 
@@ -882,7 +905,7 @@ const SharedPatternShown = ({
 }: ISharedPatternShownProps) => {
 	const name = nameOfPicture(picture);
 	const whole = wholeSizeOf(picture);
-	const { playhead, shownPicture, player } = usePatternPlayback(picture, true);
+	const { playhead, shownPicture, player, loop } = usePatternPlayback(picture, true);
 	return (
 		<TooltipProvider>
 			<div className={styles.viewPage}>
@@ -919,6 +942,7 @@ const SharedPatternShown = ({
 						onPickTile={() => {}}
 						controls={<span className={styles.viewSize}>{`${whole.width} × ${whole.height}`}</span>}
 						player={player}
+						loop={loop}
 					/>
 				</main>
 			</div>
@@ -955,7 +979,7 @@ const OwnPatternPage = () => {
 		setPicture({ ...picture, grid: { ...grid, ...patch } });
 	// How one pattern moves, and where the playhead is: the settings column and the picture show
 	// the settings as they are there.
-	const { motion, playhead, setTime, setPlaying, shownSettings, shownPicture, player } =
+	const { motion, playhead, setTime, setPlaying, shownSettings, shownPicture, player, loop } =
 		usePatternPlayback(picture);
 	const patternMoves: IPatternMoves = {
 		motion,
@@ -1372,6 +1396,7 @@ const OwnPatternPage = () => {
 						onPickTile={setPickedTile}
 						controls={pictureControls}
 						player={player}
+						loop={loop}
 					/>
 				</main>
 			</div>
