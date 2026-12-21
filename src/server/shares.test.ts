@@ -6,6 +6,7 @@ import { STARTERS } from "#/doc/starters";
 import { DEFAULT_GRID, patternFromLink, patternToLink } from "#/editor/patternLink";
 import { isShareId } from "#/lib/shares";
 
+import { shareItemHandlers } from "./shareRoutes";
 import {
 	deleteShare,
 	type IShareMeta,
@@ -162,5 +163,29 @@ describe("a new share's id", () => {
 		expect(asked).toHaveLength(2);
 		expect(shared.id).toBe(asked[1]);
 		expect(kept.has(asked[0])).toBe(false);
+	});
+});
+
+describe("reading and deleting a share by its address", () => {
+	const handlers = (store: IShareStore) => shareItemHandlers("pattern", () => ({ store }));
+
+	it("answers 400 for an id that can't be one, and 404 for one that's gone", async () => {
+		const { store } = memoryStore();
+		const { GET, DELETE } = handlers(store);
+		const bad = await GET({ params: { id: "not-an-id" } });
+		expect(bad.status).toBe(400);
+		expect((await bad.json()).error).toMatch(/12 base64url characters/);
+		expect((await GET({ params: { id: "AAAAAAAAAAAA" } })).status).toBe(404);
+		const request = new Request("https://linjal.app/api/user-patterns/x", { method: "DELETE" });
+		expect((await DELETE({ params: { id: "x" }, request })).status).toBe(400);
+	});
+
+	it("reads one that's there as its long link", async () => {
+		const { store } = memoryStore();
+		const shared = await share(store, "pattern", patternBody(), 3600, ORIGIN);
+		const found = await handlers(store).GET({ params: { id: shared.id } });
+		expect(found.status).toBe(200);
+		expect(found.headers.get("X-Share-Expires")).toBe(shared.expiresAt);
+		expect(await found.text()).toMatch(/^[\w-]+$/);
 	});
 });

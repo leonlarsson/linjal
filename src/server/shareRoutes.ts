@@ -1,4 +1,11 @@
-import { EXPIRES_HEADER, idLengthOf, PERMANENT, SHARE_KINDS, type TShareKind } from "#/lib/shares";
+import {
+	EXPIRES_HEADER,
+	idLengthOf,
+	isShareId,
+	PERMANENT,
+	SHARE_KINDS,
+	type TShareKind,
+} from "#/lib/shares";
 import { textUpTo } from "#/lib/textUpTo";
 
 import { rateLimitKeyOf } from "./rateLimitKey";
@@ -135,10 +142,26 @@ export const shareItemHandlers = (kind: TShareKind, bindingsOf: () => IShareBind
 			{ status: 503, headers: READ_HEADERS },
 		);
 	};
+	// An id that can't be one is said apart from one that's gone, so an app can say "not a link"
+	// rather than "expired". (One that's gone can't be told from one that never was: KV keeps
+	// nothing of a share once it expires or is deleted.)
+	const notAnId = (id: string) =>
+		isShareId(kind, id)
+			? null
+			: Response.json(
+					{
+						error: `That isn't a ${info.noun} link's id: ids are ${idLengthOf(kind)} base64url characters, what follows /${info.address}/.`,
+					},
+					{ status: 400, headers: { ...READ_HEADERS, "Cache-Control": "no-store" } },
+				);
 	const read = async ({ params }: { params: { id: string } }) => {
 		const { store } = bindingsOf();
 		if (!store) {
 			return notSetUp();
+		}
+		const refused = notAnId(params.id);
+		if (refused) {
+			return refused;
 		}
 		const found = await readShare(store, kind, params.id);
 		if (!found) {
@@ -164,6 +187,10 @@ export const shareItemHandlers = (kind: TShareKind, bindingsOf: () => IShareBind
 		const { store } = bindingsOf();
 		if (!store) {
 			return notSetUp();
+		}
+		const refused = notAnId(params.id);
+		if (refused) {
+			return refused;
 		}
 		const key = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
 		const result = await deleteShare(store, kind, params.id, key);
