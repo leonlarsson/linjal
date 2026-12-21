@@ -5,7 +5,7 @@ import { newDoc } from "#/doc/makers";
 import { sharesOf, type TMarkShape } from "#/doc/patternParts";
 import {
 	changedUnderAll,
-	drawsLines,
+	drawsOwnLines,
 	makePattern,
 	markShapeOf,
 	PATTERN_COLOR_SETS,
@@ -23,6 +23,7 @@ import {
 	type TPatternSetting,
 	takesOutlines,
 	variantOf,
+	whyLeftOut,
 	whySharesDontApply,
 	withKind,
 } from "#/doc/patterns";
@@ -567,7 +568,11 @@ export const PatternSettings = ({
 		setPickedBorder(settings.borders.length);
 	};
 	const isMesh = kind.family === "mesh";
-	const isDrawn = drawsLines(settings);
+	// Lines it draws of its own (a contour map's too), which its line width and style shape
+	// whether or not it's outlined.
+	const isDrawn = drawsOwnLines(settings);
+	// A field its style doesn't draw by is greyed, saying why instead of what it does.
+	const leftOut = (setting: TPatternSetting) => whyLeftOut(settings, setting);
 	const isOutlined = takesOutlines(settings);
 	const [fewest, most] = kind.countRange ?? [1, 16];
 	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
@@ -656,13 +661,12 @@ export const PatternSettings = ({
 				{shows("count") && (
 					<SliderField
 						label={kind.countName ?? "Count"}
-						hint={kind.countHint}
+						hint={leftOut("count") ?? kind.countHint}
 						value={settings.count}
 						min={fewest}
 						max={most}
 						step={1}
-						// Classic chevrons turn as often as their size says.
-						disabled={settings.kind === "chevrons" && settings.variant === "classic"}
+						disabled={!!leftOut("count")}
 						onChange={(count) => change({ count })}
 					/>
 				)}
@@ -679,7 +683,12 @@ export const PatternSettings = ({
 				{shows("stray") && (
 					<SliderField
 						label={kind.strayName ?? "Irregular"}
-						hint={kind.strayHint ?? "How far from even it strays: 0% is a strict grid."}
+						hint={
+							leftOut("stray") ??
+							kind.strayHint ??
+							"How far from even it strays: 0% is a strict grid."
+						}
+						disabled={!!leftOut("stray")}
 						value={Math.round(settings.stray * 100)}
 						min={0}
 						max={100}
@@ -788,7 +797,8 @@ export const PatternSettings = ({
 				{isAll && (uses("angle") || (isMesh && settings.coloring === "gradient")) && (
 					<SliderField
 						label="Angle"
-						hint="Which way the pattern and its colors run."
+						hint={leftOut("angle") ?? "Which way the pattern and its colors run."}
+						disabled={!!leftOut("angle")}
 						value={settings.angle}
 						min={-180}
 						max={180}

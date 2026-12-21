@@ -114,6 +114,11 @@ export interface IPatternVariant {
 	 * never thrown by `randomPattern()`, which would change what its seeds throw.
 	 */
 	isForOldLinks?: boolean;
+	/**
+	 * Settings of its kind this style doesn't draw by, each with why in a few words: they show
+	 * greyed with that as their tooltip (`whyLeftOut()`).
+	 */
+	leavesOut?: Partial<Record<TPatternSetting, string>>;
 }
 
 export interface IPatternKind {
@@ -257,7 +262,12 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "down", label: "Down" },
 			// Chevrons as they were first: the zigzag turns as often as the band's size says, so
 			// `count` doesn't apply.
-			{ value: "classic", label: "Classic", isForOldLinks: true },
+			{
+				value: "classic",
+				label: "Classic",
+				isForOldLinks: true,
+				leavesOut: { count: "Classic chevrons turn as often as their size says." },
+			},
 		],
 		randomSizes: [20, 80],
 		randomCounts: [4, 16],
@@ -364,7 +374,11 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		sizeHint: "How wide the stripes are, around this.",
 		strayHint: "How much a tartan's stripes differ in width.",
 		variants: [
-			{ value: "gingham", label: "Gingham" },
+			{
+				value: "gingham",
+				label: "Gingham",
+				leavesOut: { stray: "Gingham's stripes are all even. Tartan varies them." },
+			},
 			{ value: "tartan", label: "Tartan" },
 		],
 		randomSizes: [16, 70],
@@ -507,7 +521,11 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		variants: [
 			{ value: "arcs", label: "Arcs" },
 			{ value: "lines", label: "Lines" },
-			{ value: "triangles", label: "Halves" },
+			{
+				value: "triangles",
+				label: "Halves",
+				leavesOut: { angle: "Only Arcs and Lines use it: the way their colors run." },
+			},
 		],
 		randomSizes: [20, 70],
 		picture: { size: 14 },
@@ -571,6 +589,26 @@ export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">
 };
 
 /** Whether a pattern is drawn in lines (its width and style matter, its colors draw them). */
+/** Why a style doesn't draw by a setting of its kind, or null when it does. */
+export const whyLeftOut = (
+	options: Pick<TPatternOptions, "kind" | "variant">,
+	setting: TPatternSetting,
+): string | null => {
+	const variant = variantOf(options);
+	return (
+		patternKindOf(options.kind).variants?.find((one) => one.value === variant)?.leavesOut?.[
+			setting
+		] ?? null
+	);
+};
+
+/**
+ * Whether its line width and style shape lines it draws of its own, outlines or not: the kinds
+ * that are lines alone, and a contour map, whose bands have their contours drawn over them.
+ */
+export const drawsOwnLines = (options: Pick<TPatternOptions, "kind" | "variant">) =>
+	drawsLines(options) || (options.kind === "contours" && variantOf(options) === "map");
+
 export const drawsLines = (options: Pick<TPatternOptions, "kind" | "variant">) => {
 	const variant = variantOf(options);
 	return (
@@ -1976,9 +2014,11 @@ const underAll = (
 	const start = since.kind === settings.kind ? since : startingSettingsOf(settings.kind);
 	const simple = simpleSettingsOf(kind);
 	const hidden = (setting: TPatternSetting) =>
-		kind.uses.includes(setting) && !simple.includes(setting);
+		kind.uses.includes(setting) &&
+		!simple.includes(setting) &&
+		whyLeftOut(settings, setting) === null;
 	const isMesh = kind.family === "mesh";
-	const isDrawn = drawsLines(settings);
+	const isDrawn = drawsOwnLines(settings);
 	const isOutlined = takesOutlines(settings);
 	const takesLines = isMesh || isOutlined;
 	const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);

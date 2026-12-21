@@ -11,6 +11,7 @@ import {
 	changedUnderAll,
 	DEFAULT_PATTERN,
 	drawsLines,
+	drawsOwnLines,
 	makePattern,
 	markShapeOf,
 	PATTERN_COLOR_SETS,
@@ -23,6 +24,7 @@ import {
 	type TPatternOptions,
 	takesOutlines,
 	variantOf,
+	whyLeftOut,
 	whySharesDontApply,
 	withKind,
 	withPatternAdded,
@@ -152,6 +154,28 @@ describe("patterns", () => {
 		// Made again, the mask stays.
 		const remade = withPatternRemade(added, group.id, optionsFor({ kind: "hexagons" }));
 		expect(remade.shapes.map((shape) => shape.name)).toEqual(["Squares", "Outline", "Hexagons"]);
+	});
+
+	it("says which settings a style leaves out, and which kinds' line settings shape their own lines", () => {
+		// Gingham's stripes are even, so Irregular is greyed with why, and isn't counted under All.
+		const gingham = optionsFor({ kind: "plaid", variant: "gingham" });
+		expect(whyLeftOut(gingham, "stray")).toMatch(/even/);
+		expect(whyLeftOut({ ...gingham, variant: "tartan" }, "stray")).toBeNull();
+		expect(settingsUnderAll(gingham)).not.toContain("Irregular");
+		expect(settingsUnderAll({ ...gingham, variant: "tartan" })).toContain("Irregular");
+		expect(
+			whyLeftOut(optionsFor({ kind: "truchet", variant: "triangles" }), "angle"),
+		).not.toBeNull();
+		// A contour map draws its contours by its line width and style, outlined or not.
+		expect(drawsOwnLines(optionsFor({ kind: "contours", variant: "map" }))).toBe(true);
+		expect(drawsOwnLines(optionsFor({ kind: "contours", variant: "bands" }))).toBe(false);
+		const map = (patch: Partial<TPatternOptions>) =>
+			JSON.stringify(
+				makePattern(optionsFor({ kind: "contours", variant: "map", ...patch })).shapes.map(
+					(shape) => shape.stroke,
+				),
+			);
+		expect(map({ lineWidth: 4 })).not.toBe(map({}));
 	});
 
 	it("clips to its margin when asked, in a clipped group of its own, the frame outside it", () => {
