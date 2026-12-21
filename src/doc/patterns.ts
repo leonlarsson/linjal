@@ -63,7 +63,7 @@ import {
 	type TShape,
 } from "./schema";
 import { filledShapeFromPathData } from "./svgPath";
-import { surfaceKeyOf } from "./topology";
+import { edgeIdsOfSurfaceKey, freshTopologyOf, surfaceKeyOf } from "./topology";
 
 /**
  * Patterns made from settings: a tiling of cells, bands stacked back to front, shapes strewn
@@ -1136,6 +1136,37 @@ const middleOfCell = (cell: TVec[]): TVec => [
 ];
 
 /**
+ * The surfaces a mesh's shape really has, each with the cell it's part of: the one it shares the
+ * most sides with, for its share of that cell's sides.
+ */
+const cellsOfSurfaces = (
+	shape: TShape,
+	edgesOfCells: string[][],
+): { key: string; cell: number }[] => {
+	const cellsOfEdge = new Map<string, number[]>();
+	edgesOfCells.forEach((ids, cell) => {
+		for (const id of new Set(ids)) {
+			cellsOfEdge.set(id, [...(cellsOfEdge.get(id) ?? []), cell]);
+		}
+	});
+	return freshTopologyOf(shape).surfaces.flatMap(({ key }) => {
+		const shared = new Map<number, number>();
+		const sides = edgeIdsOfSurfaceKey(key);
+		for (const id of sides) {
+			for (const cell of cellsOfEdge.get(id) ?? []) {
+				shared.set(cell, (shared.get(cell) ?? 0) + 1);
+			}
+		}
+		// Two cells can both have every side of a sliver between them: the smaller one is it.
+		const [best] = [...shared].sort(
+			([a, sharesA], [b, sharesB]) =>
+				sharesB - sharesA || edgesOfCells[a].length - edgesOfCells[b].length,
+		);
+		return best ? [{ key, cell: best[0] }] : [];
+	});
+};
+
+/**
  * One shape from a mesh's cells, each cell a surface: coloured by facets, by a gradient fill
  * that's flat on each surface, by colours dealt at random, or by each cell's place in the
  * tiling. A mesh with shades has them drawn into each cell's own fill.
@@ -1146,7 +1177,7 @@ const meshShape = (name: string, mesh: IMesh, options: TPatternOptions): TShape 
 	// ids and Facets strays each surface by its name: thrown ids shaded the same pattern anew
 	// each time it was made (a link opened twice, a slider stepped back and forth). The seed is
 	// in them so another throw strays its cells otherwise too.
-	const { points, edges, edgesOfCells } = outlinesParts(
+	const { points, edges, edgesOfCells, touchesItself } = outlinesParts(
 		mesh.cells,
 		numberedIds(`${options.seed.toString(36)}_`),
 	);
@@ -1158,11 +1189,24 @@ const meshShape = (name: string, mesh: IMesh, options: TPatternOptions): TShape 
 		fill: { kind: "solid", color: colors[0] },
 		stroke: hasLines ? lineStrokeOf(options) : NO_STROKE,
 	} as Partial<TShape>);
-	const keys = edgesOfCells.map((ids) => surfaceKeyOf(ids));
 	if (coloring === "facets") {
 		shape.facets = FacetsSchema.parse({ enabled: true, lightAngle: -60, contrast: 0.5 });
 		return shape;
 	}
+	// A cell's surface is named by its edges. Where an outline touches itself that name can be of
+	// no surface, and the cell would be left the shape's own fill (a ray of Vortex, for a frame).
+	const surfaces = touchesItself
+		? cellsOfSurfaces(shape, edgesOfCells)
+		: edgesOfCells.map((ids, cell) => ({ key: surfaceKeyOf(ids), cell }));
+	const colorCells = (colorOf: (cell: number) => string | null) => {
+		const cellColors = mesh.cells.map((_, cell) => colorOf(cell));
+		for (const { key, cell } of surfaces) {
+			const color = cellColors[cell];
+			if (color) {
+				shape.surfaces[key] = { kind: "solid", color };
+			}
+		}
+	};
 	// How much lighter or darker a cell is drawn, by its tiling's shades and the strength chosen.
 	const shaded = (color: string, cell: number) => {
 		const amount = (mesh.shades?.[cell] ?? 0) * options.shadeStrength;
@@ -1173,21 +1217,18 @@ const meshShape = (name: string, mesh: IMesh, options: TPatternOptions): TShape 
 		shape.fill = gradientOf(options);
 		if (mesh.shades) {
 			const fill = shape.fill as TGradientPaint;
-			mesh.cells.forEach((cell, i) => {
-				if (mesh.shades?.[i]) {
-					const color = colorOfGradientAt(fill, box, middleOfCell(cell));
-					shape.surfaces[keys[i]] = { kind: "solid", color: shaded(color, i) };
-				}
-			});
+			colorCells((cell) =>
+				mesh.shades?.[cell]
+					? shaded(colorOfGradientAt(fill, box, middleOfCell(mesh.cells[cell])), cell)
+					: null,
+			);
 		}
 		return shape;
 	}
 	if (coloring === "tiled") {
 		const tiles =
 			mesh.tilesOf?.(colors.length) ?? neighbourlyTiles(edgesOfCells, colors.length, options.seed);
-		keys.forEach((key, i) => {
-			shape.surfaces[key] = { kind: "solid", color: colors[tiles[i] % colors.length] };
-		});
+		colorCells((cell) => colors[tiles[cell] % colors.length]);
 		return shape;
 	}
 	// Mixed: each cell is dealt one of the colours, each as often as its share says.
@@ -1204,9 +1245,7 @@ const meshShape = (name: string, mesh: IMesh, options: TPatternOptions): TShape 
 			? found
 			: shares.length - 1 - [...shares].reverse().findIndex((one) => one > 0);
 	};
-	keys.forEach((key, i) => {
-		shape.surfaces[key] = { kind: "solid", color: shaded(colors[dealt()], i) };
-	});
+	colorCells((cell) => shaded(colors[dealt()], cell));
 	return shape;
 };
 

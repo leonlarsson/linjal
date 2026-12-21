@@ -469,8 +469,10 @@ export const numberedIds = (prefix: string) => {
 /**
  * One shape from outlines given as corners: corners that coincide (or all but) become one
  * point and sides that coincide one edge, so neighbours share them. With `edgesOfCells`, the
- * edges each outline went round, in its order. With `idOf`, the points and edges take their ids
- * from it rather than new random ones (`numberedIds()`).
+ * edges each outline went round, in its order, and `touchesItself` when one comes back to a point
+ * it has been at (a spike of corners that all but coincide, a pinch), so what it encloses may be
+ * bounded by other edges than those. With `idOf`, the points and edges take their ids from it
+ * rather than new random ones (`numberedIds()`).
  */
 export const outlinesParts = (outlines: TVec[][], idOf?: () => string) => {
 	const points = new Map<number, TPoint>();
@@ -498,6 +500,7 @@ export const outlinesParts = (outlines: TVec[][], idOf?: () => string) => {
 		points.set(keyOf(gx, gy), made);
 		return made;
 	};
+	let touchesItself = false;
 	const edgesOfCells = outlines.map((outline) => {
 		const corners = outline.map(pointAt);
 		const ids: string[] = [];
@@ -517,9 +520,13 @@ export const outlinesParts = (outlines: TVec[][], idOf?: () => string) => {
 			}
 			ids.push(edge.id);
 		});
+		// Round once, an outline has as many points as sides.
+		if (new Set(corners).size !== ids.length) {
+			touchesItself = true;
+		}
 		return ids;
 	});
-	return { points: [...points.values()], edges: [...edges.values()], edgesOfCells };
+	return { points: [...points.values()], edges: [...edges.values()], edgesOfCells, touchesItself };
 };
 
 /** A closed shape of straight sides, or of several outlines at once. */

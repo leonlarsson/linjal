@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { settingsAt } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN, makePattern } from "#/doc/patterns";
+import { freshTopologyOf } from "#/doc/topology";
 
 import { PATTERN_EXAMPLES } from "./patternExamples";
 import { DEFAULT_GRID, patternFromLink, patternToLink } from "./patternLink";
@@ -56,6 +57,23 @@ describe("the moving pattern examples", () => {
 			const time = share * motion.duration;
 			const namesAt = (at: number) => shapesAt(at).map((shape) => shape.name);
 			expect(namesAt(time + 1 / 30)).toEqual(namesAt(time));
+		}
+	});
+
+	// A ray's outline can touch itself where it meets the box's edge, for a frame: found by looking
+	// at every one, these are where a ray lost its color, or would by leaving the touch out.
+	it("vortex keeps every ray's color, on the frames where one touches itself at the edge", () => {
+		const vortex = PATTERN_EXAMPLES.find((one) => one.id === "vortex");
+		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
+		for (const frame of [156, 189, 196, 224, 256, 284, 291, 324]) {
+			const settings = vortex && settingsAt(vortex.settings, vortex.motion, frame / 30);
+			const [mesh] = makePattern({ ...DEFAULT_PATTERN, ...settings, box }).shapes;
+			const surfaces = freshTopologyOf(mesh).surfaces;
+			expect(surfaces.length).toBeGreaterThan(30);
+			expect(
+				surfaces.filter(({ key }) => !mesh.surfaces[key]).length,
+				`rays without a color on frame ${frame}`,
+			).toBe(0);
 		}
 	});
 });
