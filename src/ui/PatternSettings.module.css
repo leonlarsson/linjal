@@ -75,6 +75,70 @@
 	outline-offset: 1px;
 }
 
+/* How it moves: a tile per preset, an icon over its name, chosen as a kind is. */
+.motionLabel {
+	color: var(--text-muted);
+	font-size: 11px;
+}
+
+.motions {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px 6px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.motion {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+	color: var(--text-muted);
+	font-size: 11px;
+	text-align: center;
+	cursor: pointer;
+}
+
+.motionIcon {
+	display: grid;
+	place-items: center;
+	height: 32px;
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	outline: 1px solid var(--border-strong);
+	outline-offset: -1px;
+}
+
+.motion:hover .motionIcon {
+	outline-color: var(--text-muted);
+}
+
+.motion[aria-pressed="true"] {
+	color: var(--text);
+	font-weight: 600;
+}
+
+.motion[aria-pressed="true"] .motionIcon,
+.motion:focus-visible .motionIcon {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+/* Greyed with why in its tooltip: there, but not for this pattern. */
+.motion[aria-disabled="true"] {
+	color: var(--text-faint);
+	cursor: not-allowed;
+}
+
+.motion[aria-disabled="true"] .motionIcon {
+	outline-color: var(--border);
+}
+
 /* The column's header, pinned at its top: the throws in one row. Randomize (a whole new
    pattern) and Remix take the room, Shuffle and Reset are icons. Pulled out over the column's
    padding (`--column-pad`, the owner's), so it runs edge to edge and sits flush when pinned. */

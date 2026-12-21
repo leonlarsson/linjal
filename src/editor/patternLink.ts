@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { newDoc } from "#/doc/makers";
+import { STILL, type TPatternMotion, tracksOfMotion } from "#/doc/patternMotion";
 import {
 	DEFAULT_PATTERN,
 	drawsLines,
@@ -9,7 +10,7 @@ import {
 	randomPattern,
 	type TPatternOptions,
 } from "#/doc/patterns";
-import { BackgroundSchema, ColorSchema, PatternSchema } from "#/doc/schema";
+import { AnimationSchema, BackgroundSchema, ColorSchema, PatternSchema } from "#/doc/schema";
 
 import type { TPatternSettings } from "./patterns";
 
@@ -53,6 +54,8 @@ export interface IPatternPicture {
 	grid: TPatternGrid;
 	width: number;
 	height: number;
+	/** How one pattern moves; none (or `STILL`) when it doesn't. A grid doesn't move yet. */
+	motion?: TPatternMotion;
 }
 
 /** The size a pattern's settings are meant for: a tile smaller than this gets them smaller. */
@@ -159,7 +162,16 @@ export const docOfPicture = (picture: IPatternPicture) => {
 	}
 	const name = PATTERN_KINDS.find((kind) => kind.id === settings.kind)?.name ?? "Pattern";
 	const made = makePattern({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
-	return newDoc({ name, width, height, ...made });
+	const motion = picture.motion ?? STILL;
+	// A pattern that moves is a document whose pattern group's settings have keyframes.
+	const animation = motion.tracks.length
+		? {
+				...AnimationSchema.parse({}),
+				duration: motion.duration,
+				tracks: tracksOfMotion(motion, made.groups[0].id),
+			}
+		: undefined;
+	return newDoc({ name, width, height, ...made, ...(animation && { animation }) });
 };
 
 /** The largest side a pattern's picture can have. */

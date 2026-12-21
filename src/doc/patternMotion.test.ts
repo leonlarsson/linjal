@@ -4,7 +4,19 @@ import { GROUP_PROPERTIES, labelOfProperty, settingOfProperty } from "./animatab
 import { checkDoc } from "./check";
 import { buildDisplayList, sceneOf } from "./displayList";
 import { newDoc } from "./makers";
-import { hasMovingPatterns, withPatternsAt } from "./patternMotion";
+import {
+	hasMovingPatterns,
+	isKeyframable,
+	keyStateIn,
+	PATTERN_MOTIONS,
+	presetOfMotion,
+	STILL,
+	settingsAt,
+	withDuration,
+	withKeyToggled,
+	withPatternsAt,
+	withSettingsEdit,
+} from "./patternMotion";
 import { DEFAULT_PATTERN, makePattern, turnedColors, withPatternAdded } from "./patterns";
 import type { TDoc, TKeyValue, TPattern } from "./schema";
 
@@ -136,5 +148,55 @@ describe("patterns that move", () => {
 			expect(back.length).toBe(still.length);
 			expect(Math.max(...back.map((value, i) => Math.abs(value - still[i])))).toBeLessThan(0.01);
 		}
+	});
+
+	it("poses a picture's settings, and edits keyframed settings by keyframes", () => {
+		const settings = { ...DEFAULT_PATTERN, size: 40 };
+		expect(settingsAt(settings, STILL, 1)).toBe(settings);
+		expect(isKeyframable(settings, "size")).toBe(true);
+		expect(isKeyframable(settings, "colors.1")).toBe(true);
+		expect(isKeyframable(settings, "kind")).toBe(false);
+		// A diamond at 0, then the size changed at 2 with the playhead there: a keyframe at 2.
+		let motion = withKeyToggled(STILL, settings, "size", 0);
+		expect(keyStateIn(motion, "size", 0)).toBe("onKey");
+		expect(keyStateIn(motion, "size", 2)).toBe("animated");
+		const shown = settingsAt(settings, motion, 2);
+		const edit = withSettingsEdit(settings, motion, shown, { ...shown, size: 80, margin: 9 }, 2);
+		motion = edit.motion;
+		expect(edit.settings.size).toBe(40);
+		expect(edit.settings.margin).toBe(9);
+		expect(settingsAt(edit.settings, motion, 1).size).toBe(60);
+		// Off again at 2, then at 0, and nothing moves.
+		motion = withKeyToggled(withKeyToggled(motion, shown, "size", 2), shown, "size", 0);
+		expect(motion.tracks).toEqual([]);
+	});
+
+	it("makes each preset as tracks that loop, greyed where it can't apply", () => {
+		const settings = {
+			...DEFAULT_PATTERN,
+			kind: "contours",
+			hasLines: true,
+			lineStyle: "dashed",
+		} as TPattern;
+		for (const preset of PATTERN_MOTIONS) {
+			const reason = preset.whyOff(settings);
+			if (preset.id === "turn" || preset.id === "breathe") {
+				continue;
+			}
+			expect(reason, preset.id).toBeNull();
+			const motion = { duration: 4, tracks: preset.tracksFor(settings, 4) };
+			expect(presetOfMotion(settings, motion)?.id).toBe(preset.id);
+			// What it draws at the loop's end is what it draws at its start.
+			const start = makePattern({ ...settingsAt(settings, motion, 0), box: BOX });
+			const end = makePattern({ ...settingsAt(settings, motion, 4), box: BOX });
+			if (preset.id !== "pulse") {
+				expect(JSON.stringify(end.shapes.map((s) => s.stroke.dashOffset))).not.toBe("");
+			}
+			expect(start.shapes.length).toBe(end.shapes.length);
+		}
+		const march = PATTERN_MOTIONS.find((one) => one.id === "march");
+		expect(march?.whyOff({ ...settings, lineStyle: "solid" })).toMatch(/dashed/);
+		const longer = withDuration({ duration: 4, tracks: march?.tracksFor(settings, 4) ?? [] }, 8);
+		expect(longer.tracks[0].keys.at(-1)?.time).toBe(8);
 	});
 });

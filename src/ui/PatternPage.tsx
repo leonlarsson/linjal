@@ -12,6 +12,7 @@ import {
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
+import { STILL, settingsAt, withSettingsEdit } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import {
 	DEFAULT_GRID,
@@ -73,7 +74,8 @@ import {
 } from "./kit";
 import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
-import { PatternSettings, SettingsShown, Throws } from "./PatternSettings";
+import { type IPatternMoves, PatternSettings, SettingsShown, Throws } from "./PatternSettings";
+import { PlayBar } from "./PlayBar";
 import { ShareDialog } from "./ShareDialog";
 import { SupportLink } from "./SupportLink";
 import { TopBar } from "./TopBar";
@@ -319,9 +321,11 @@ interface IPreviewProps {
 	onPickTile: (index: number | null) => void;
 	/** What's said and set about the picture itself, at the left of the line under it. */
 	controls: ReactNode;
+	/** Play and the playhead, after them, for a pattern that moves. */
+	player?: ReactNode;
 }
 
-const Preview = ({ picture, pickedTile, onPickTile, controls }: IPreviewProps) => {
+const Preview = ({ picture, pickedTile, onPickTile, controls, player }: IPreviewProps) => {
 	const stage = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const drawnTiles = useRef(new Map<number, IDrawnTile>());
@@ -577,7 +581,13 @@ const Preview = ({ picture, pickedTile, onPickTile, controls }: IPreviewProps) =
 			</div>
 
 			<BottomBar
-				start={controls}
+				start={
+					<>
+						{controls}
+
+						{player}
+					</>
+				}
 				end={
 					<ZoomControls
 						zoom={zoom}
@@ -807,6 +817,52 @@ const OwnPatternPage = () => {
 	const { settings, grid, width, height } = picture;
 	const changeGrid = (patch: Partial<typeof grid>) =>
 		setPicture({ ...picture, grid: { ...grid, ...patch } });
+	// How one pattern moves, and where the playhead is: the settings column and the picture show
+	// the settings as they are there. A grid doesn't move yet.
+	const motion = picture.motion ?? STILL;
+	const moves = !grid.enabled && motion.tracks.length > 0;
+	const [time, setTime] = useState(0);
+	const [isPlaying, setPlaying] = useState(false);
+	const playhead = moves ? Math.min(time, motion.duration) : 0;
+	useEffect(() => {
+		if (!isPlaying || !moves) {
+			return;
+		}
+		const startedAt = performance.now() - playhead * 1000;
+		const step = (now: number) => {
+			const into = (now - startedAt) / 1000;
+			setTime(((into % motion.duration) + motion.duration) % motion.duration);
+			frame = requestAnimationFrame(step);
+		};
+		let frame = requestAnimationFrame(step);
+		return () => cancelAnimationFrame(frame);
+	}, [isPlaying, moves, motion.duration]);
+	const shownSettings = useMemo(
+		() => (moves ? settingsAt(settings, motion, playhead) : settings),
+		[moves, settings, motion, playhead],
+	);
+	const shownPicture = useMemo(
+		// As it is at the playhead, with no keyframes left to pose it again.
+		() => (moves ? { ...picture, settings: shownSettings, motion: undefined } : picture),
+		[picture, moves, shownSettings],
+	);
+	const patternMoves: IPatternMoves = {
+		motion,
+		base: settings,
+		time: playhead,
+		onChange: (next) => {
+			setPicture({ ...picture, motion: next });
+			// A pattern that starts moving plays, so the choice shows at once; one that stops, stops.
+			if (next.tracks.length > 0 && motion.tracks.length === 0) {
+				setTime(0);
+				setPlaying(true);
+			}
+			if (next.tracks.length === 0) {
+				setPlaying(false);
+				setTime(0);
+			}
+		},
+	};
 	const resizeSide = (next: number) => {
 		setSideWidth(next);
 		try {
@@ -1184,9 +1240,15 @@ const OwnPatternPage = () => {
 							</>
 						) : (
 							<PatternSettings
-								settings={settings}
+								settings={shownSettings}
 								swatches={palette}
-								onChange={(next) => setPicture({ ...picture, settings: next })}
+								moves={patternMoves}
+								onChange={(next) =>
+									setPicture({
+										...picture,
+										...withSettingsEdit(settings, motion, shownSettings, next, playhead),
+									})
+								}
 							/>
 						)}
 					</div>
@@ -1194,10 +1256,21 @@ const OwnPatternPage = () => {
 
 				<main className={styles.main}>
 					<Preview
-						picture={picture}
+						picture={shownPicture}
 						pickedTile={tile}
 						onPickTile={setPickedTile}
 						controls={pictureControls}
+						player={
+							moves && (
+								<PlayBar
+									isPlaying={isPlaying}
+									onPlayingChange={setPlaying}
+									time={playhead}
+									duration={motion.duration}
+									onScrub={setTime}
+								/>
+							)
+						}
 					/>
 				</main>
 			</div>

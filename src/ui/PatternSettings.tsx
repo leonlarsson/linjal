@@ -2,6 +2,15 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
+import {
+	isKeyframable,
+	keyStateIn,
+	PATTERN_MOTIONS,
+	presetOfMotion,
+	type TPatternMotion,
+	withDuration,
+	withKeyToggled,
+} from "#/doc/patternMotion";
 import { sharesOf, type TMarkShape } from "#/doc/patternParts";
 import {
 	changedUnderAll,
@@ -42,10 +51,12 @@ import { renderToCanvas } from "#/render/drawCanvas";
 
 import { BottomBar } from "./BottomBar";
 import { ColorShares } from "./ColorShares";
+import { KeyToggle } from "./KeyButton";
 import {
 	Button,
 	ColorField,
 	Field,
+	Hint,
 	Icon,
 	IconButton,
 	Popover,
@@ -56,6 +67,7 @@ import {
 	SliderField,
 	SwitchField,
 	Tabs,
+	type TIconName,
 	Tooltip,
 	VectorField,
 } from "./kit";
@@ -531,6 +543,159 @@ export const SettingsShown = ({
 	);
 };
 
+/** Each preset's picture: an icon that says what it does. */
+const MOTION_ICONS: Record<string, TIconName> = {
+	march: "dashes",
+	cycle: "palette",
+	breathe: "maximize",
+	turn: "rotateCw",
+	drift: "waves",
+	pulse: "zap",
+};
+
+/** How long a loop can be, in seconds. */
+const LOOP_RANGE = { min: 1, max: 20 };
+
+interface IMotionSettingsProps {
+	moves: IPatternMoves;
+	/** As they are at the playhead. */
+	settings: TPatternSettings;
+	isAll: boolean;
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (patch: Partial<TPatternSettings>) => void;
+}
+
+/**
+ * How a pattern moves: Still or a preset, a click each (each greyed with why where it can't
+ * move this pattern), and under All the loop's length and the settings made for motion, which
+ * the presets keyframe and any diamond can too.
+ */
+const MotionSettings = ({ moves, settings, isAll, keyOf, onChange }: IMotionSettingsProps) => {
+	const { motion, base } = moves;
+	const preset = presetOfMotion(base, motion);
+	const isStill = motion.tracks.length === 0;
+	const reasonOf = (id: string) =>
+		PATTERN_MOTIONS.find((one) => one.id === id)?.whyOff(settings) ?? null;
+	const tiles = [
+		{ id: "still", name: "Still", hint: "Doesn't move.", icon: "pause" as TIconName, off: null },
+		...PATTERN_MOTIONS.map((one) => ({
+			id: one.id,
+			name: one.name,
+			hint: one.hint,
+			icon: MOTION_ICONS[one.id],
+			off: one.whyOff(base),
+		})),
+	];
+	const pick = (id: string) => {
+		const chosen = PATTERN_MOTIONS.find((one) => one.id === id);
+		moves.onChange({
+			duration: motion.duration,
+			tracks: chosen ? chosen.tracksFor(base, motion.duration) : [],
+		});
+	};
+	return (
+		<>
+			{!isAll && <span className={styles.motionLabel}>Motion</span>}
+
+			<fieldset className={styles.motions} aria-label="Motion">
+				{tiles.map((tile) => {
+					const isPicked = tile.id === "still" ? isStill : preset?.id === tile.id;
+					return (
+						<Tooltip key={tile.id} label={tile.off ?? tile.hint}>
+							<button
+								type="button"
+								className={styles.motion}
+								aria-pressed={isPicked}
+								aria-disabled={tile.off ? true : undefined}
+								onClick={() => {
+									if (!tile.off) {
+										pick(tile.id);
+									}
+								}}
+							>
+								<span className={styles.motionIcon}>
+									<Icon name={tile.icon} size={16} />
+								</span>
+
+								<span className={styles.name}>{tile.name}</span>
+							</button>
+						</Tooltip>
+					);
+				})}
+			</fieldset>
+
+			{!isStill && !preset && <Hint>Moved by your own keyframes. A preset takes their place.</Hint>}
+
+			{isAll && (
+				<SliderField
+					label="Loop length"
+					hint="How long it takes to move once round and come back to the start."
+					value={motion.duration}
+					min={LOOP_RANGE.min}
+					max={LOOP_RANGE.max}
+					step={0.5}
+					suffix="s"
+					onChange={(duration) => moves.onChange(withDuration(motion, duration))}
+				/>
+			)}
+
+			{isAll && (
+				<SliderField
+					label="Dash offset"
+					hint={
+						reasonOf("march") ??
+						"Where along the lines the dashes start, in dashes: 100% is one dash and gap on."
+					}
+					value={Math.round(settings.lineDashOffset * 100)}
+					min={-200}
+					max={200}
+					step={1}
+					suffix="%"
+					disabled={!!reasonOf("march")}
+					action={keyOf("lineDashOffset", "dash offset")}
+					onChange={(value) => onChange({ lineDashOffset: value / 100 })}
+				/>
+			)}
+
+			{isAll && (
+				<SliderField
+					label="Color offset"
+					hint={
+						reasonOf("cycle") ??
+						"How far the colors have turned into each other: 100% is all the way round."
+					}
+					value={Math.round(settings.colorOffset * 100)}
+					min={-200}
+					max={200}
+					step={1}
+					suffix="%"
+					disabled={!!reasonOf("cycle")}
+					action={keyOf("colorOffset", "color offset")}
+					onChange={(value) => onChange({ colorOffset: value / 100 })}
+				/>
+			)}
+
+			{isAll && (
+				<SliderField
+					label="Drift"
+					hint={
+						reasonOf("drift") ??
+						"How far the land under the lines has shifted: at 100% it's back where it started."
+					}
+					value={Math.round(settings.fieldShift * 100)}
+					min={-200}
+					max={200}
+					step={1}
+					suffix="%"
+					disabled={!!reasonOf("drift")}
+					action={keyOf("fieldShift", "drift")}
+					onChange={(value) => onChange({ fieldShift: value / 100 })}
+				/>
+			)}
+		</>
+	);
+};
+
 interface IPatternSettingsProps {
 	settings: TPatternSettings;
 	onChange: (settings: TPatternSettings) => void;
@@ -540,6 +705,19 @@ interface IPatternSettingsProps {
 	before?: ReactNode;
 	/** And at the end. */
 	after?: ReactNode;
+	/** How the pattern moves, where it can (the patterns page): a Motion group and diamonds. */
+	moves?: IPatternMoves;
+}
+
+/**
+ * A pattern's motion as its settings show it: the motion, the settings without it (`settings`
+ * is then as they are at the playhead), the playhead, and where a changed motion goes.
+ */
+export interface IPatternMoves {
+	motion: TPatternMotion;
+	base: TPatternSettings;
+	time: number;
+	onChange: (motion: TPatternMotion) => void;
 }
 
 /**
@@ -553,6 +731,7 @@ export const PatternSettings = ({
 	swatches: palette,
 	before,
 	after,
+	moves,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
@@ -630,6 +809,15 @@ export const PatternSettings = ({
 			? `Turn on ${lineSwitch.label} first.`
 			: null;
 	const [fewest, most] = kind.countRange ?? [1, 16];
+	// Under All, where it can move, a number setting has a diamond that keyframes it.
+	const keyOf = (path: string, name: string) =>
+		moves && isAll && isKeyframable(settings, path) ? (
+			<KeyToggle
+				state={keyStateIn(moves.motion, path, moves.time)}
+				name={name}
+				onToggle={() => moves.onChange(withKeyToggled(moves.motion, settings, path, moves.time))}
+			/>
+		) : undefined;
 	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
 	// from elsewhere (Reset, Randomize, a link), or another picked to look through.
 	const [shownFamily, setShownFamily] = useState(kind.family);
@@ -706,6 +894,7 @@ export const PatternSettings = ({
 				{shows("size") && (
 					<SliderField
 						label="Size"
+						action={keyOf("size", "size")}
 						hint={kind.sizeHint ?? "How large a cell is."}
 						value={settings.size}
 						min={6}
@@ -719,6 +908,7 @@ export const PatternSettings = ({
 				{shows("count") && (
 					<SliderField
 						label={kind.countName ?? "Count"}
+						action={keyOf("count", "count")}
 						hint={leftOut("count") ?? kind.countHint}
 						value={settings.count}
 						min={fewest}
@@ -741,6 +931,7 @@ export const PatternSettings = ({
 				{shows("stray") && (
 					<SliderField
 						label={kind.strayName ?? "Irregular"}
+						action={keyOf("stray", "irregular")}
 						hint={
 							leftOut("stray") ??
 							kind.strayHint ??
@@ -759,6 +950,7 @@ export const PatternSettings = ({
 				{shows("height") && (
 					<SliderField
 						label={kind.heightName ?? "Height"}
+						action={keyOf("height", "height")}
 						hint={kind.heightHint ?? "How much each layer rises and falls."}
 						value={Math.round(settings.height * 100)}
 						min={0}
@@ -772,6 +964,7 @@ export const PatternSettings = ({
 				{shows("twist") && (
 					<SliderField
 						label="Twist"
+						action={keyOf("twist", "twist")}
 						hint="How far the rays curl on their way out to the corners: a whole turn is 360°, and below 0° they curl the other way."
 						value={Math.round(settings.twist * 360)}
 						min={-720}
@@ -785,6 +978,7 @@ export const PatternSettings = ({
 				{shows("cellGap") && (
 					<SliderField
 						label={kind.gapName ?? "Gap"}
+						action={keyOf("cellGap", "gap")}
 						hint={
 							kind.gapHint ??
 							"The room between neighbouring arches, as a share of a cell: at 0% they touch."
@@ -801,6 +995,7 @@ export const PatternSettings = ({
 				{shows("shading") && (
 					<SliderField
 						label="Shading"
+						action={keyOf("shadeStrength", "shading")}
 						hint="How much lighter each cube's top and darker its side are drawn than their colors: at 0% they're your colors exactly."
 						value={Math.round(settings.shadeStrength * 100)}
 						min={0}
@@ -855,6 +1050,7 @@ export const PatternSettings = ({
 				{isAll && (uses("angle") || (isMesh && settings.coloring === "gradient")) && (
 					<SliderField
 						label="Angle"
+						action={keyOf("angle", "angle")}
 						hint={leftOut("angle") ?? "Which way the pattern and its colors run."}
 						disabled={!!leftOut("angle")}
 						value={settings.angle}
@@ -1027,6 +1223,7 @@ export const PatternSettings = ({
 
 					<SliderField
 						label="Line width"
+						action={keyOf("lineWidth", "line width")}
 						hint={linesOff ?? "How wide its lines are."}
 						value={settings.lineWidth}
 						min={0.5}
@@ -1051,6 +1248,7 @@ export const PatternSettings = ({
 					{isAll && (
 						<SliderField
 							label="Gap"
+							action={keyOf("lineGapScale", "line gap")}
 							hint={
 								linesOff ??
 								(settings.lineStyle === "solid"
@@ -1070,6 +1268,7 @@ export const PatternSettings = ({
 					{isAll && (
 						<SliderField
 							label="Dash length"
+							action={keyOf("lineDashScale", "dash length")}
 							hint={
 								linesOff ??
 								(settings.lineStyle === "dashed"
@@ -1135,6 +1334,7 @@ export const PatternSettings = ({
 					{isAll && (
 						<SliderField
 							label="Line opacity"
+							action={keyOf("lineOpacity", "line opacity")}
 							hint={colorOff ?? "How see-through its lines are, whatever their color."}
 							value={Math.round(settings.lineOpacity * 100)}
 							min={0}
@@ -1164,10 +1364,23 @@ export const PatternSettings = ({
 				</Group>
 			)}
 
+			{moves && (
+				<Group title="Motion" isFolding={isAll}>
+					<MotionSettings
+						moves={moves}
+						settings={settings}
+						isAll={isAll}
+						keyOf={keyOf}
+						onChange={change}
+					/>
+				</Group>
+			)}
+
 			{isAll && (
 				<Group title="Frame" isFolding>
 					<SliderField
 						label="Margin"
+						action={keyOf("margin", "margin")}
 						hint="How far inside what it fills the pattern stops."
 						value={settings.margin}
 						min={0}

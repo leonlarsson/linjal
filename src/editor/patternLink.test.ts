@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { checkDoc } from "#/doc/check";
+import { PATTERN_MOTIONS } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
 import { EXAMPLE_PATTERN } from "#/lib/agentGuide";
 
@@ -155,5 +157,25 @@ describe("a grid's throws", () => {
 			const before = tileSettingsOf(grid, index);
 			expect(tileSettingsOf(shuffled, index)).toEqual({ ...before, seed: before.seed + 1 });
 		}
+	});
+});
+
+describe("a pattern that moves", () => {
+	it("is a document whose pattern group's settings have keyframes, which checks clean", () => {
+		const settings = {
+			...DEFAULT_PATTERN,
+			kind: "contours" as const,
+			hasLines: true,
+			lineStyle: "dashed" as const,
+		};
+		const march = PATTERN_MOTIONS.find((one) => one.id === "march");
+		const motion = { duration: 3, tracks: march?.tracksFor(settings, 3) ?? [] };
+		const doc = docOfPicture({ settings, grid: DEFAULT_GRID, width: 400, height: 300, motion });
+		expect(doc.animation.duration).toBe(3);
+		expect(doc.animation.tracks.map((track) => track.property)).toEqual(["pattern.lineDashOffset"]);
+		expect(doc.animation.tracks[0].shapeId).toBe(doc.groups[0].id);
+		const report = checkDoc(doc);
+		expect(report.errors).toEqual([]);
+		expect(report.warnings).toEqual([]);
 	});
 });
