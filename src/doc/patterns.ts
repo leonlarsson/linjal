@@ -711,6 +711,44 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 
 /** What the switch that turns its lines on is called, or null where there's none to turn on. */
 /**
+ * What a pattern's setting is called, by its path in the settings (`size`, `colors.2`,
+ * `lineOpacity`): the name its field shows, by the kind's own names where it has them.
+ * The timeline names a pattern's keyframed settings by it, so they read as the fields do.
+ */
+export const patternSettingName = (
+	options: Pick<TPatternOptions, "kind">,
+	path: string,
+): string => {
+	const kind = patternKindOf(options.kind);
+	const [first, second] = path.split(".");
+	if (first === "colors") {
+		return `Color ${Number(second) + 1}`;
+	}
+	const names: Record<string, string> = {
+		size: "Size",
+		count: kind.countName ?? "Count",
+		stray: kind.strayName ?? "Irregular",
+		height: kind.heightName ?? "Height",
+		twist: "Twist",
+		cellGap: kind.gapName ?? "Gap",
+		shadeStrength: "Shading",
+		center: "Center",
+		angle: "Angle",
+		lineWidth: "Line width",
+		lineColor: "Line color",
+		lineOpacity: "Line opacity",
+		lineGapScale: "Line gap",
+		lineDashScale: "Dash length",
+		heavyLineEvery: "Heavier every",
+		margin: "Margin",
+		marginPaint: "Margin fill",
+	};
+	return (
+		names[first] ?? first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
+	);
+};
+
+/**
  * Why a pattern's lines can't be put to one side of their edges, or null when they can: only
  * outlines and contour bands' lines run along one shape's edge.
  */
