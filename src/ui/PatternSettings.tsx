@@ -27,6 +27,7 @@ import {
 	type TPatternSetting,
 	variantOf,
 	whyLeftOut,
+	whyLinePositionIsOff,
 	whySharesDontApply,
 	withKind,
 } from "#/doc/patterns";
@@ -197,6 +198,12 @@ const autoLineColorOf = (settings: TPatternSettings, lines: TPatternLines) => {
 	}
 	return lines === "contours" ? mixColors(last, "#000000", 0.32) : patternLineColor(settings);
 };
+
+const LINE_POSITIONS: { value: TPatternSettings["linePosition"]; label: string }[] = [
+	{ value: "center", label: "Center" },
+	{ value: "inside", label: "Inside" },
+	{ value: "outside", label: "Outside" },
+];
 
 const LINE_ENDS: { value: TPatternSettings["lineEnds"]; label: string }[] = [
 	{ value: "auto", label: "Auto" },
@@ -1092,6 +1099,23 @@ export const PatternSettings = ({
 							options={LINE_ENDS}
 							disabled={!!linesOff || settings.lineStyle === "dotted"}
 							onChange={(lineEnds) => change({ lineEnds })}
+						/>
+					)}
+
+					{isAll && (
+						<SegmentedField
+							label="Line position"
+							hint={
+								whyLinePositionIsOff(settings) ??
+								linesOff ??
+								(lines === "contours"
+									? "Where each contour line lies on its edge: centered, uphill (Inside) or downhill (Outside)."
+									: "Where each outline lies on its shape's edge: centered, inside it or outside it.")
+							}
+							value={settings.linePosition}
+							options={LINE_POSITIONS}
+							disabled={!!whyLinePositionIsOff(settings) || !!linesOff}
+							onChange={(linePosition) => change({ linePosition })}
 						/>
 					)}
 

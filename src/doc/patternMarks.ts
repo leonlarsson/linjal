@@ -22,7 +22,7 @@ import {
 	type TPatternOptions,
 	withinBox,
 } from "./patternParts";
-import type { TEdge, TPaint, TPoint, TShape, TStroke } from "./schema";
+import type { TEdge, TGroup, TPaint, TPoint, TShape, TStroke } from "./schema";
 import { surfaceKeyOf } from "./topology";
 
 /**
@@ -138,6 +138,45 @@ export const patternStrokeOf = (
 		widthProfile,
 		...dashes,
 	};
+};
+
+/** What a line set to one side of its edge is drawn as: shapes under the area, over it, and groups. */
+export interface IPlacedLine {
+	under: TShape[];
+	over: TShape[];
+	groups: TGroup[];
+}
+
+/**
+ * A line that runs along the edge of `area`, put where `position` says: centred on the edge as
+ * it's given; outside, twice as wide and under the area, which covers its inner half; inside,
+ * twice as wide over the area, in a clipped group whose mask is the area, so only its inner
+ * half shows. Its dashes keep their lengths. Every kind's lines are placed by this one.
+ */
+export const placedLine = (
+	area: TShape,
+	line: TShape,
+	position: TPatternOptions["linePosition"],
+): IPlacedLine => {
+	if (position === "center") {
+		return { under: [], over: [line], groups: [] };
+	}
+	const wide = { ...line, stroke: { ...line.stroke, width: line.stroke.width * 2 } };
+	if (position === "outside") {
+		return { under: [wide], over: [], groups: [] };
+	}
+	const group = makeGroup(`${line.name} inside`, { parentId: line.groupId, isClipped: true });
+	const mask: TShape = {
+		...area,
+		id: `${line.id}-edge`,
+		name: "Line edge",
+		groupId: group.id,
+		fill: null,
+		stroke: { ...area.stroke, enabled: false },
+		glow: { ...area.glow, enabled: false },
+		effects: [],
+	};
+	return { under: [], over: [mask, { ...wide, groupId: group.id }], groups: [group] };
 };
 
 /** A shape of lines only: nothing filled, drawn by a stroke. */
@@ -448,6 +487,7 @@ export const contoursIn = (options: TPatternOptions): IPatternMade => {
 	const shapes: TShape[] = [backdropOf(options, group.id)];
 	// A map's contour lines go over all its bands, so none is covered by the band above.
 	const mapLines: TShape[] = [];
+	const placedGroups: TGroup[] = [];
 	const marks = markColorsOf(colors);
 	// Every so many contours, one is drawn heavier, as a map's index contours are.
 	const every = options.heavyLineEvery;
@@ -514,17 +554,17 @@ export const contoursIn = (options: TPatternOptions): IPatternMade => {
 			}
 		});
 		const color = rampOf(colors, (level + 1) / levels);
-		shapes.push(
-			newShape({
-				name: `Height ${level + 1}`,
-				groupId: group.id,
-				...gathered(parts),
-				origin: middleOf(box),
-				fill: { kind: "solid", color },
-				surfaces,
-				stroke: NO_STROKE,
-			} as Partial<TShape>),
-		);
+		const band = newShape({
+			name: `Height ${level + 1}`,
+			groupId: group.id,
+			...gathered(parts),
+			origin: middleOf(box),
+			fill: { kind: "solid", color },
+			surfaces,
+			stroke: NO_STROKE,
+		} as Partial<TShape>);
+		const bandAt = shapes.length;
+		shapes.push(band);
 		if (hasContourLines) {
 			// The same lines again, a darker shade of the band; not along the box's edge,
 			// where the band is closed round.
@@ -535,24 +575,32 @@ export const contoursIn = (options: TPatternOptions): IPatternMade => {
 				edge.isHidden = Boolean(a && b && isOnEdge(a) && isOnEdge(b));
 			}
 			const isIndex = widthOf(level) !== options.lineWidth;
-			mapLines.push(
-				linesShape(
-					`Contour ${level + 1}`,
-					group.id,
-					outline,
-					patternStrokeOf(
-						{ ...options, lineWidth: widthOf(level) },
-						ownLinePaint(
-							{ lineColor: contourLineColor },
-							{ kind: "solid", color: mixColors(color, "#000000", isIndex ? 0.5 : 0.32) },
-						),
+			const line = linesShape(
+				`Contour ${level + 1}`,
+				group.id,
+				outline,
+				patternStrokeOf(
+					{ ...options, lineWidth: widthOf(level) },
+					ownLinePaint(
+						{ lineColor: contourLineColor },
+						{ kind: "solid", color: mixColors(color, "#000000", isIndex ? 0.5 : 0.32) },
 					),
-					options,
 				),
+				options,
 			);
+			// Centred, they all go over every band; to a side, each goes by its own band, uphill
+			// (inside) or downhill (outside). An old Map keeps its lines centred.
+			if (variant !== "bands" || options.linePosition === "center") {
+				mapLines.push(line);
+			} else {
+				const placed = placedLine(band, line, options.linePosition);
+				shapes.splice(bandAt, 0, ...placed.under);
+				shapes.push(...placed.over);
+				placedGroups.push(...placed.groups);
+			}
 		}
 	}
-	return { shapes: [...shapes, ...mapLines], groups: [group] };
+	return { shapes: [...shapes, ...mapLines], groups: [group, ...placedGroups] };
 };
 
 /** A quarter of an ellipse round a middle, from one angle to the next a quarter turn on. */

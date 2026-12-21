@@ -11,6 +11,7 @@ import {
 	flowIn,
 	ownLinePaint,
 	patternStrokeOf,
+	placedLine,
 	plaidIn,
 	scalesIn,
 	truchetIn,
@@ -709,6 +710,26 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 };
 
 /** What the switch that turns its lines on is called, or null where there's none to turn on. */
+/**
+ * Why a pattern's lines can't be put to one side of their edges, or null when they can: only
+ * outlines and contour bands' lines run along one shape's edge.
+ */
+export const whyLinePositionIsOff = (
+	options: Pick<TPatternOptions, "kind" | "variant">,
+): string | null => {
+	const lines = linesOf(options);
+	if (lines === "outlines" || (lines === "contours" && variantOf(options) === "bands")) {
+		return null;
+	}
+	return {
+		cells: "Cell lines are shared by two cells, so they stay on the edge.",
+		pattern: "These lines are the pattern itself, so they have no inside or outside.",
+		none: "This kind has no lines.",
+		outlines: null,
+		contours: "Only Bands' contour lines have an uphill and a downhill side.",
+	}[lines];
+};
+
 export const lineSwitchNameOf = (lines: TPatternLines) =>
 	(({ cells: "Cell lines", outlines: "Outlines", contours: "Contour lines" }) as const)[
 		lines as "cells"
@@ -755,6 +776,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	lineEnds: "auto",
 	lineGapScale: 1,
 	lineDashScale: 1,
+	linePosition: "center",
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -888,6 +910,7 @@ export const randomPattern = (
 		lineEnds: "auto",
 		lineGapScale: 1,
 		lineDashScale: 1,
+		linePosition: "center",
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -1883,8 +1906,17 @@ const clippedToMargin = (
 	top: TGroup,
 	shapes: TShape[],
 ): { shapes: TShape[]; groups: TGroup[] } => {
+	// A shape already in a group of the pattern's own (a line clipped to its shape) stays there.
+	const nested = new Set(
+		shapes.map((shape) => shape.groupId).filter((id): id is string => !!id && id !== top.id),
+	);
 	if (!options.clipsToMargin || margin <= 0) {
-		return { shapes: shapes.map((shape) => ({ ...shape, groupId: top.id })), groups: [] };
+		return {
+			shapes: shapes.map((shape) =>
+				nested.has(shape.groupId ?? "") ? shape : { ...shape, groupId: top.id },
+			),
+			groups: [],
+		};
 	}
 	const inner = makeGroup("Inside margin", { parentId: top.id, isClipped: true });
 	const mask = rectShape(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY, {
@@ -1897,7 +1929,9 @@ const clippedToMargin = (
 		stroke: { ...mask.stroke, enabled: false },
 	};
 	return {
-		shapes: [hidden, ...shapes].map((shape) => ({ ...shape, groupId: inner.id })),
+		shapes: [hidden, ...shapes].map((shape) =>
+			nested.has(shape.groupId ?? "") ? shape : { ...shape, groupId: inner.id },
+		),
 		groups: [inner],
 	};
 };
@@ -1937,25 +1971,50 @@ export const makePattern = (options: TPatternOptions): IPatternMade => {
 		};
 	}
 	const made = (OTHERS[kind.id] ?? layersIn)(within);
-	// Filled shapes outlined, when asked: everything but what they lie on.
+	// Filled shapes outlined, when asked: everything but what they lie on. Centred, the outline
+	// is the shape's own stroke; to a side, it's a line of its own, placed by `placedLine()`.
+	const placedGroups: TGroup[] = [];
+	const isOutlined = (shape: TShape) => shape.name !== "Backdrop" && shape.fill !== null;
 	const shapes =
 		options.hasLines && takesOutlines(within)
-			? made.shapes.map((shape) =>
-					shape.name === "Backdrop" || shape.fill === null
-						? shape
-						: { ...shape, stroke: lineStrokeOf(within) },
-				)
+			? made.shapes.flatMap((shape) => {
+					if (!isOutlined(shape)) {
+						return [shape];
+					}
+					if (within.linePosition === "center") {
+						return [{ ...shape, stroke: lineStrokeOf(within) }];
+					}
+					const line: TShape = {
+						...shape,
+						id: `${shape.id}-line`,
+						name: `${shape.name} outline`,
+						fill: null,
+						surfaces: {},
+						stroke: lineStrokeOf(within),
+						glow: { ...shape.glow, enabled: false },
+					};
+					const placed = placedLine(shape, line, within.linePosition);
+					placedGroups.push(...placed.groups);
+					return [...placed.under, shape, ...placed.over];
+				})
 			: made.shapes;
 	// The frame goes in the group the pattern's shapes are in, over them.
-	const groups = made.groups.map((group) => ({ ...group, name: kind.name, pattern: options }));
+	const groups = [
+		...made.groups.map((group) => ({ ...group, name: kind.name, pattern: options })),
+		...placedGroups,
+	];
 	const groupId = shapes.find((shape) => shape.groupId)?.groupId ?? null;
 	const frame = frameShapes(options, margin, box);
 	const inGroup = (shape: TShape) => ({ ...shape, groupId });
 	const top = groups.find((group) => group.id === groupId);
 	const own = top ? clippedToMargin(options, margin, box, top, shapes) : { shapes, groups: [] };
+	// Groups of the pattern's own go inside the margin's clip, when there's one.
+	const [inner] = own.groups;
+	const inside = (group: TGroup) =>
+		inner && top && group.parentId === top.id ? { ...group, parentId: inner.id } : group;
 	return {
 		shapes: [...own.shapes, ...frame.map(inGroup)],
-		groups: [...groups, ...own.groups],
+		groups: [...groups.map(inside), ...own.groups],
 	};
 };
 
@@ -2141,6 +2200,11 @@ const underAll = (
 				settings.lineStyle === "dashed" &&
 				settings.lineDashScale !== start.lineDashScale,
 			"Dash length",
+		],
+		[
+			!whyLinePositionIsOff(settings),
+			areOn && settings.linePosition !== start.linePosition,
+			"Line position",
 		],
 		[
 			hidden("heavyLines"),

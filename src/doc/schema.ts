@@ -824,6 +824,11 @@ export const PatternSchema = z.object({
 	lineGapScale: z.number().min(0.25).max(4).default(1),
 	/** How long its dashes are, as a share of the style's own (which grows with the width). */
 	lineDashScale: z.number().min(0.25).max(4).default(1),
+	/**
+	 * Where its lines lie on the edge they follow: centred on it, or all to its inside or its
+	 * outside (for contour lines, uphill or downhill). Only outlines and contour lines have a side.
+	 */
+	linePosition: z.enum(["center", "inside", "outside"]).default("center"),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

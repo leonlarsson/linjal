@@ -27,6 +27,7 @@ import {
 	takesOutlines,
 	variantOf,
 	whyLeftOut,
+	whyLinePositionIsOff,
 	whySharesDontApply,
 	withKind,
 	withPatternAdded,
@@ -257,6 +258,68 @@ describe("patterns", () => {
 		});
 		expect(strokeOf({ lineStyle: "dotted", lineGapScale: 2 }).dashGap).toBe(10);
 		expect(strokeOf({ lineGapScale: 2 })).toMatchObject({ dashLength: 0, dashGap: 0 });
+	});
+
+	it("puts outlines and contour lines inside or outside their edges, by one helper", () => {
+		const contours = (linePosition: TPatternOptions["linePosition"]) =>
+			makePattern(
+				optionsFor({
+					kind: "contours",
+					variant: "bands",
+					hasLines: true,
+					count: 6,
+					lineWidth: 3,
+					heavyLineEvery: 0,
+					linePosition,
+				}),
+			);
+		const center = contours("center");
+		expect(center.groups).toHaveLength(1);
+		// Inside: each line twice as wide, in a clipped group whose mask is its band's outline.
+		const inside = contours("inside");
+		const clips = inside.groups.filter((group) => group.isClipped);
+		expect(clips.length).toBeGreaterThan(0);
+		for (const clip of clips) {
+			const [mask, line] = inside.shapes.filter((shape) => shape.groupId === clip.id);
+			expect(mask.fill).toBeNull();
+			expect(mask.stroke.enabled).toBe(false);
+			expect(line.stroke.width).toBe(6);
+		}
+		// Outside: each line twice as wide, just under its band, which covers its inner half.
+		const outside = contours("outside");
+		expect(outside.groups).toHaveLength(1);
+		const at = outside.shapes.findIndex((shape) => shape.name.startsWith("Contour"));
+		expect(outside.shapes[at].stroke.width).toBe(6);
+		expect(outside.shapes[at + 1].name).toMatch(/^Height/);
+		// Outlines: the shape keeps its fill with no stroke, and the outline is a line of its own,
+		// inside the margin's clip when the pattern is cut off there.
+		const bubbles = makePattern(
+			optionsFor({
+				kind: "bubbles",
+				hasLines: true,
+				linePosition: "inside",
+				margin: 20,
+				clipsToMargin: true,
+			}),
+		);
+		const margin = bubbles.groups.find((group) => group.name === "Inside margin");
+		const lineClips = bubbles.groups.filter((group) => group.isClipped && group !== margin);
+		expect(lineClips.length).toBeGreaterThan(0);
+		expect(lineClips.every((group) => group.parentId === margin?.id)).toBe(true);
+		// Made again with another position, a pattern in a document keeps no stale groups.
+		const added = withPatternAdded(
+			newDoc(),
+			optionsFor({ kind: "bubbles", hasLines: true, linePosition: "inside" }),
+			false,
+		);
+		const top = added.groups.find((group) => group.pattern)?.id as string;
+		const remade = withPatternRemade(added, top, optionsFor({ kind: "bubbles", hasLines: true }));
+		expect(remade.groups.filter((group) => group.isClipped)).toHaveLength(0);
+		expect(checkDoc({ ...newDoc(), ...remade }).warnings).toEqual([]);
+		// Where lines have no side, the setting says why.
+		expect(whyLinePositionIsOff({ kind: "squares", variant: "" })).toMatch(/shared by two cells/);
+		expect(whyLinePositionIsOff({ kind: "truchet", variant: "lines" })).toMatch(/pattern itself/);
+		expect(whyLinePositionIsOff({ kind: "bubbles", variant: "" })).toBeNull();
 	});
 
 	it("clips to its margin when asked, in a clipped group of its own, the frame outside it", () => {
