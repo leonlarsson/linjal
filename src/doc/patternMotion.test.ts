@@ -232,16 +232,18 @@ describe("patterns that move", () => {
 		expect(turn?.hintOf?.(cubes)).toMatch(/colors/);
 	});
 
-	it("turn no pattern it would leave as it is, and turn every one it changes", () => {
-		const turn = PATTERN_MOTIONS.find((one) => one.id === "turn");
-		const changes: Partial<TPattern>[] = [
-			{},
-			{ colors: ["#000000", "#ffffff"] },
-			{ lineColor: "#00ff00" },
-			{ coloring: "palette" },
-			{ gradientShape: "radial" },
-		];
-		for (const kind of PATTERN_KINDS) {
+	// A test to a kind, since drawing them all takes a slow machine longer than one test may.
+	it.each(PATTERN_KINDS.map((kind) => [kind.name, kind] as const))(
+		"turn %s only where it changes something",
+		(_, kind) => {
+			const turn = PATTERN_MOTIONS.find((one) => one.id === "turn");
+			const changes: Partial<TPattern>[] = [
+				{},
+				{ colors: ["#000000", "#ffffff"] },
+				{ lineColor: "#00ff00" },
+				{ coloring: "palette" },
+				{ gradientShape: "radial" },
+			];
 			for (const variant of kind.variants?.map((one) => one.value) ?? [undefined]) {
 				for (const change of changes) {
 					const start = startingSettingsOf(kind.id);
@@ -270,8 +272,8 @@ describe("patterns that move", () => {
 					).toBe(drawnAt(0) !== drawnAt(37));
 				}
 			}
-		}
-	});
+		},
+	);
 
 	it("stack: several presets at once, each with its own speed and amount, read back from their keyframes", () => {
 		const settings = {
