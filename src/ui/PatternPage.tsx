@@ -130,7 +130,8 @@ const LAYOUTS = [
 ];
 
 /** The settings column's width, which is dragged at its edge and kept in this browser. */
-const SIDE_WIDTHS = { min: 300, max: 560, start: 340 };
+// The column keeps its scrollbar's room on both sides, which these allow for.
+const SIDE_WIDTHS = { min: 312, max: 572, start: 352 };
 const SIDE_WIDTH_KEY = `${APP_NAME.toLowerCase()}:patternsPanelWidth`;
 
 const keptSideWidth = () => {
