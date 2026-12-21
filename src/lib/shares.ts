@@ -7,7 +7,7 @@
  */
 
 import { APP_NAME } from "./app";
-import { pageHead } from "./head";
+import { PATTERNS_PREVIEW_IMAGE, pageHead } from "./head";
 
 export type TShareKind = "document" | "pattern";
 
@@ -75,7 +75,10 @@ export const isShareId = (kind: TShareKind, id: string) =>
 export const EXPIRES_HEADER = "X-Share-Expires";
 
 /** What a link preview says of each kind, whatever its name. */
-const LINK_WORDS: Record<TShareKind, { what: string; description: string }> = {
+const LINK_WORDS: Record<
+	TShareKind,
+	{ what: string; description: string; image?: { path: string; alt: string } }
+> = {
 	document: {
 		what: "document",
 		description:
@@ -83,6 +86,8 @@ const LINK_WORDS: Record<TShareKind, { what: string; description: string }> = {
 	},
 	pattern: {
 		what: "pattern",
+		// The patterns page's card, not the editor's: it opens on the patterns page.
+		image: PATTERNS_PREVIEW_IMAGE,
 		description:
 			"A pattern shared by link, made with the pattern generator. Open it to look at it and export it as PNG or SVG, or edit a copy.",
 	},
@@ -98,6 +103,7 @@ export const sharedLinkHead = (kind: TShareKind, id: string) => {
 	const head = pageHead({
 		wholeTitle: `A ${words.what} shared on ${APP_NAME}`,
 		description: words.description,
+		image: words.image,
 		path: `/${SHARE_KINDS[kind].address}/${id}`,
 	});
 	return { ...head, meta: [...head.meta, { name: "robots", content: "noindex, nofollow" }] };

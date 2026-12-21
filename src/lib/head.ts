@@ -3,6 +3,12 @@ import { APP_NAME, APP_URL } from "./app";
 /** Between a page's name and the app's in its title: a spaced dash, not a dot. */
 const TITLE_SEPARATOR = " — ";
 
+/** The patterns page's own preview picture, which a pattern's share link shows too. */
+export const PATTERNS_PREVIEW_IMAGE = {
+	path: "/og-patterns.png",
+	alt: "Linjal Patterns. A free background and wallpaper generator",
+};
+
 interface IPageHead {
 	/** The page's own name, given before the app's, or nothing for the app's first page. */
 	title?: string;
