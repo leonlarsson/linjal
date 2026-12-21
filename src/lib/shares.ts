@@ -30,6 +30,12 @@ const TIMED: IShareExpiry[] = [
 export interface IShareKindInfo {
 	/** The thing shared, in words: "document", "pattern". */
 	noun: string;
+	/**
+	 * Whether its link preview may say its name: only where the server gives the name (a
+	 * pattern's is its kind's), never a name someone typed (a document's), which could be
+	 * anything and would read as the site's own words. The page itself still shows it.
+	 */
+	namesItsPreview: boolean;
 	/** Where a share opens: `/<address>/<id>`. */
 	address: "d" | "p";
 	/** Where a share is posted, read and deleted. */
@@ -46,6 +52,7 @@ export interface IShareKindInfo {
 export const SHARE_KINDS: Record<TShareKind, IShareKindInfo> = {
 	document: {
 		noun: "document",
+		namesItsPreview: false,
 		address: "d",
 		api: "/api/user-docs",
 		idBytes: 16,
@@ -55,6 +62,7 @@ export const SHARE_KINDS: Record<TShareKind, IShareKindInfo> = {
 	},
 	pattern: {
 		noun: "pattern",
+		namesItsPreview: true,
 		address: "p",
 		api: "/api/user-patterns",
 		idBytes: 9,
@@ -90,14 +98,15 @@ const LINK_WORDS: Record<TShareKind, { what: string; description: string }> = {
 
 /**
  * A share link's page head: "Peaks — a pattern shared on Linjal", its own name first (`title` from
- * the share's metadata, read on the server so a link preview has it; "A pattern shared on Linjal"
- * when it isn't found), what it is, and never indexed.
+ * the share's metadata, read on the server so a link preview has it) where its kind's names are
+ * the server's, else "A drawing shared on Linjal"; what it is; never indexed.
  */
 export const sharedLinkHead = (kind: TShareKind, id: string, title: string | null) => {
 	const words = LINK_WORDS[kind];
+	const name = SHARE_KINDS[kind].namesItsPreview ? title : null;
 	const shared = `${words.what} shared on ${APP_NAME}`;
 	const head = pageHead({
-		wholeTitle: title ? `${title.slice(0, 80)}${TITLE_SEPARATOR}a ${shared}` : `A ${shared}`,
+		wholeTitle: name ? `${name.slice(0, 80)}${TITLE_SEPARATOR}a ${shared}` : `A ${shared}`,
 		description: words.description,
 		path: `/${SHARE_KINDS[kind].address}/${id}`,
 	});
