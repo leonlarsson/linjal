@@ -71,7 +71,6 @@ import {
 	MenuPopup,
 	MenuSeparator,
 	MenuTrigger,
-	PlainSlider,
 	ResizeHandle,
 	SubMenu,
 	Toaster,
@@ -87,6 +86,7 @@ import { OptionsBar } from "./OptionsBar";
 import { PageSwitch } from "./PageSwitch";
 import { PasteSvgDialog } from "./PasteSvgDialog";
 import { PatternDialog } from "./PatternDialog";
+import { PlayBar } from "./PlayBar";
 import { PreferencesDialog } from "./PreferencesDialog";
 import { RepeatDialog } from "./RepeatDialog";
 import { ScatterDialog } from "./ScatterDialog";
@@ -652,11 +652,6 @@ const ViewFoot = ({ moves }: { moves: boolean }) => {
 		zoomAt([viewportSize.width / 2, viewportSize.height / 2], level / view.zoom);
 	};
 	useHotkeys([
-		{
-			hotkey: "Space",
-			callback: () => setPlaying(!useEditor.getState().isPlaying),
-			options: { enabled: moves, meta: { name: "Play or pause" } },
-		},
 		{ hotkey: "Mod+0", callback: fitArtboard, options: { meta: { name: "Fit artboard" } } },
 		{ hotkey: "Mod+1", callback: zoomToActualSize, options: { meta: { name: "Actual size" } } },
 		{ hotkey: "Mod+=", callback: zoomIn, options: { meta: { name: "Zoom in" } } },
@@ -666,32 +661,13 @@ const ViewFoot = ({ moves }: { moves: boolean }) => {
 		<BottomBar
 			start={
 				moves && (
-					<>
-						<IconButton
-							icon={isPlaying ? "pause" : "play"}
-							label={isPlaying ? "Pause" : "Play"}
-							shortcut="Space"
-							onClick={() => setPlaying(!isPlaying)}
-						/>
-
-						<span className={styles.viewScrub}>
-							<PlainSlider
-								label="Time"
-								value={time}
-								min={0}
-								max={duration}
-								step={0.01}
-								onChange={(next) => {
-									setPlaying(false);
-									setTime(next);
-								}}
-							/>
-						</span>
-
-						<span
-							className={styles.viewTime}
-						>{`${time.toFixed(1)} / ${duration.toFixed(1)} s`}</span>
-					</>
+					<PlayBar
+						isPlaying={isPlaying}
+						onPlayingChange={setPlaying}
+						time={time}
+						duration={duration}
+						onScrub={setTime}
+					/>
 				)
 			}
 			end={
