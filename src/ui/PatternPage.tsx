@@ -43,7 +43,7 @@ import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
 import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
-import { exportDoc } from "#/render/exports";
+import { EXPORT_FORMATS, exportDoc, fileExtensionOf, type TExportFormat } from "#/render/exports";
 import { usePatternList } from "#/render/usePatternList";
 
 import { BottomBar } from "./BottomBar";
@@ -628,19 +628,109 @@ const nameOfPicture = (picture: IPatternPicture) =>
  * Export, a menu of PNG at one, two or four times the size and SVG, on the patterns page and on
  * a shared pattern's view alike. It turns while the picture is made and ticks once it's saved.
  */
-const ExportMenu = ({ picture }: { picture: IPatternPicture }) => {
+/** The longest side a GIF of a pattern is made at: larger, it's slow to make and huge. */
+const GIF_SIDE = 960;
+
+/** The formats a pattern that moves is exported in, each as its whole loop. */
+const MOVING_FORMATS: { format: "gif" | "video" | "animatedSvg"; label: string; about: string }[] =
+	[
+		{ format: "gif", label: "GIF", about: "The loop as an animated image" },
+		{ format: "video", label: "Video", about: "The loop as MP4 or WebM, at 30 fps" },
+		{
+			format: "animatedSvg",
+			label: "Animated SVG",
+			about: "The loop as vectors, played in a browser",
+		},
+	];
+
+/**
+ * A pattern picture that may move, played: where the playhead is, whether it plays, the
+ * settings and the picture as they are there (each the very one given while it's still), and
+ * the play bar for under it. The patterns page and a short link's view both play by it. A grid
+ * doesn't move yet.
+ */
+const usePatternPlayback = (picture: IPatternPicture, startsPlaying = false) => {
+	const { settings, grid } = picture;
+	const motion = picture.motion ?? STILL;
+	const moves = !grid.enabled && motion.tracks.length > 0;
+	const [time, setTime] = useState(0);
+	const [isPlaying, setPlaying] = useState(startsPlaying);
+	const playhead = moves ? Math.min(time, motion.duration) : 0;
+	useEffect(() => {
+		if (!isPlaying || !moves) {
+			return;
+		}
+		const startedAt = performance.now() - playhead * 1000;
+		const step = (now: number) => {
+			const into = (now - startedAt) / 1000;
+			setTime(((into % motion.duration) + motion.duration) % motion.duration);
+			frame = requestAnimationFrame(step);
+		};
+		let frame = requestAnimationFrame(step);
+		return () => cancelAnimationFrame(frame);
+	}, [isPlaying, moves, motion.duration]);
+	const shownSettings = useMemo(
+		() => (moves ? settingsAt(settings, motion, playhead) : settings),
+		[moves, settings, motion, playhead],
+	);
+	const shownPicture = useMemo(
+		// As it is at the playhead, with no keyframes left to pose it again.
+		() => (moves ? { ...picture, settings: shownSettings, motion: undefined } : picture),
+		[picture, moves, shownSettings],
+	);
+	const player = moves && (
+		<PlayBar
+			isPlaying={isPlaying}
+			onPlayingChange={setPlaying}
+			time={playhead}
+			duration={motion.duration}
+			onScrub={setTime}
+		/>
+	);
+	return {
+		motion,
+		moves,
+		playhead,
+		setTime,
+		isPlaying,
+		setPlaying,
+		shownSettings,
+		shownPicture,
+		player,
+	};
+};
+
+interface IExportMenuProps {
+	picture: IPatternPicture;
+	/** The moment a still is of, for a pattern that moves: the playhead. */
+	time?: number;
+}
+
+const ExportMenu = ({ picture, time = 0 }: IExportMenuProps) => {
 	const { isDone, markDone } = useDone();
 	const [isMaking, setIsMaking] = useState(false);
 	const whole = wholeSizeOf(picture);
-	const save = async (format: "png" | "svg", scale = 1) => {
+	const moves = !picture.grid.enabled && (picture.motion?.tracks.length ?? 0) > 0;
+	const save = async (format: TExportFormat, scale = 1) => {
 		setIsMaking(true);
 		try {
 			const doc = docOfPicture(picture);
-			const blob = await exportDoc(doc, { format, scale, time: 0 });
-			downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
+			const blob = await exportDoc(doc, {
+				format,
+				scale,
+				time,
+				framesPerSecond: format === "gif" ? 25 : format === "video" ? 30 : undefined,
+			});
+			const kind = EXPORT_FORMATS.find((one) => one.id === format);
+			const extension = kind ? fileExtensionOf(kind, blob) : format;
+			downloadBlob(blob, `${fileNameOf(doc.name)}.${extension}`);
 			markDone("export");
 		} catch {
-			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
+			notify(
+				`Couldn't make the ${format === "animatedSvg" ? "animated SVG" : format.toUpperCase()}`,
+				"Try a smaller size.",
+				"error",
+			);
 		}
 		setIsMaking(false);
 	};
@@ -672,6 +762,24 @@ const ExportMenu = ({ picture }: { picture: IPatternPicture }) => {
 					description="Lines and shapes, sharp at any size"
 					onClick={() => void save("svg")}
 				/>
+
+				<MenuSeparator />
+
+				{/* Greyed while it's still: Motion, in the settings, makes it move. */}
+				{MOVING_FORMATS.map(({ format, label, about }) => (
+					<MenuItem
+						key={format}
+						label={label}
+						description={moves ? about : "Pick a motion first"}
+						disabled={!moves}
+						onClick={() =>
+							void save(
+								format,
+								format === "gif" ? Math.min(1, GIF_SIDE / Math.max(whole.width, whole.height)) : 1,
+							)
+						}
+					/>
+				))}
 			</MenuPopup>
 		</Menu>
 	);
@@ -745,9 +853,36 @@ const SharedPatternView = ({ id }: { id: string }) => {
 			/>
 		);
 	}
+	return (
+		<SharedPatternShown
+			picture={picture}
+			expiresAt={expiresAt}
+			isSmall={isSmall}
+			onClose={close}
+			onEdit={() => void navigate({ to: "/patterns", hash: patternToLink(picture) })}
+		/>
+	);
+};
+
+interface ISharedPatternShownProps {
+	picture: IPatternPicture;
+	expiresAt: string | null;
+	isSmall: boolean;
+	onClose: () => void;
+	onEdit: () => void;
+}
+
+/** A short link's pattern once it's read: playing at once, if it moves. */
+const SharedPatternShown = ({
+	picture,
+	expiresAt,
+	isSmall,
+	onClose: close,
+	onEdit: edit,
+}: ISharedPatternShownProps) => {
 	const name = nameOfPicture(picture);
 	const whole = wholeSizeOf(picture);
-	const edit = () => void navigate({ to: "/patterns", hash: patternToLink(picture) });
+	const { playhead, shownPicture, player } = usePatternPlayback(picture, true);
 	return (
 		<TooltipProvider>
 			<div className={styles.viewPage}>
@@ -764,7 +899,7 @@ const SharedPatternView = ({ id }: { id: string }) => {
 								Close
 							</Button>
 
-							<ExportMenu picture={picture} />
+							<ExportMenu picture={picture} time={playhead} />
 
 							<Button variant="primary" icon="pen" onClick={edit}>
 								Edit a copy
@@ -779,10 +914,11 @@ const SharedPatternView = ({ id }: { id: string }) => {
 
 				<main className={styles.viewMain}>
 					<Preview
-						picture={picture}
+						picture={shownPicture}
 						pickedTile={null}
 						onPickTile={() => {}}
 						controls={<span className={styles.viewSize}>{`${whole.width} × ${whole.height}`}</span>}
+						player={player}
 					/>
 				</main>
 			</div>
@@ -818,34 +954,9 @@ const OwnPatternPage = () => {
 	const changeGrid = (patch: Partial<typeof grid>) =>
 		setPicture({ ...picture, grid: { ...grid, ...patch } });
 	// How one pattern moves, and where the playhead is: the settings column and the picture show
-	// the settings as they are there. A grid doesn't move yet.
-	const motion = picture.motion ?? STILL;
-	const moves = !grid.enabled && motion.tracks.length > 0;
-	const [time, setTime] = useState(0);
-	const [isPlaying, setPlaying] = useState(false);
-	const playhead = moves ? Math.min(time, motion.duration) : 0;
-	useEffect(() => {
-		if (!isPlaying || !moves) {
-			return;
-		}
-		const startedAt = performance.now() - playhead * 1000;
-		const step = (now: number) => {
-			const into = (now - startedAt) / 1000;
-			setTime(((into % motion.duration) + motion.duration) % motion.duration);
-			frame = requestAnimationFrame(step);
-		};
-		let frame = requestAnimationFrame(step);
-		return () => cancelAnimationFrame(frame);
-	}, [isPlaying, moves, motion.duration]);
-	const shownSettings = useMemo(
-		() => (moves ? settingsAt(settings, motion, playhead) : settings),
-		[moves, settings, motion, playhead],
-	);
-	const shownPicture = useMemo(
-		// As it is at the playhead, with no keyframes left to pose it again.
-		() => (moves ? { ...picture, settings: shownSettings, motion: undefined } : picture),
-		[picture, moves, shownSettings],
-	);
+	// the settings as they are there.
+	const { motion, playhead, setTime, setPlaying, shownSettings, shownPicture, player } =
+		usePatternPlayback(picture);
 	const patternMoves: IPatternMoves = {
 		motion,
 		base: settings,
@@ -1086,7 +1197,7 @@ const OwnPatternPage = () => {
 
 							{!isNarrow && <SupportLink />}
 
-							<ExportMenu picture={picture} />
+							<ExportMenu picture={picture} time={playhead} />
 
 							<Button variant="primary" icon="edit" onClick={openInEditor}>
 								Open in editor
@@ -1260,17 +1371,7 @@ const OwnPatternPage = () => {
 						pickedTile={tile}
 						onPickTile={setPickedTile}
 						controls={pictureControls}
-						player={
-							moves && (
-								<PlayBar
-									isPlaying={isPlaying}
-									onPlayingChange={setPlaying}
-									time={playhead}
-									duration={motion.duration}
-									onScrub={setTime}
-								/>
-							)
-						}
+						player={player}
 					/>
 				</main>
 			</div>

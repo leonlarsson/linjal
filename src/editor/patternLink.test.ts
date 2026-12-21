@@ -179,3 +179,23 @@ describe("a pattern that moves", () => {
 		expect(report.warnings).toEqual([]);
 	});
 });
+
+describe("a moving pattern's link", () => {
+	it("carries its motion, and a still one's link is as it always was", () => {
+		const settings = { ...DEFAULT_PATTERN, kind: "bubbles" as const };
+		const cycle = PATTERN_MOTIONS.find((one) => one.id === "cycle");
+		const motion = { duration: 6, tracks: cycle?.tracksFor(settings, 6) ?? [] };
+		const picture = { ...FALLBACK, settings, motion };
+		expect(patternFromLink(patternToLink(picture), FALLBACK)?.motion).toEqual(motion);
+		const still = { ...FALLBACK, settings };
+		expect(patternToLink({ ...still, motion: { duration: 4, tracks: [] } })).toBe(
+			patternToLink(still),
+		);
+		expect(patternFromLink(patternToLink(still), FALLBACK)?.motion).toBeUndefined();
+		// A motion that can't be read is left out, and the pattern still opens.
+		const held = JSON.parse(atob(patternToLink(still).replace(/-/g, "+").replace(/_/g, "/")));
+		const broken = btoa(JSON.stringify({ ...held, motion: { tracks: "no" } }));
+		expect(patternFromLink(broken, FALLBACK)?.motion).toBeUndefined();
+		expect(patternFromLink(broken, FALLBACK)?.settings.kind).toBe("bubbles");
+	});
+});

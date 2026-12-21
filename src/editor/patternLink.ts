@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 import { newDoc } from "#/doc/makers";
-import { STILL, type TPatternMotion, tracksOfMotion } from "#/doc/patternMotion";
+import {
+	PatternMotionSchema,
+	STILL,
+	type TPatternMotion,
+	tracksOfMotion,
+} from "#/doc/patternMotion";
 import {
 	DEFAULT_PATTERN,
 	drawsLines,
@@ -186,9 +191,11 @@ const sideOf = (value: unknown, fallback: number) =>
  * A pattern as the end of a link (what follows the `#`), so a pattern can be sent to someone:
  * its settings and size as JSON, in the letters a link can hold.
  */
-export const patternToLink = ({ settings, grid, width, height }: IPatternPicture) => {
+export const patternToLink = ({ settings, grid, width, height, motion }: IPatternPicture) => {
+	// A pattern that doesn't move says nothing of motion, so its link is as it always was.
+	const moving = motion && motion.tracks.length > 0 ? { motion } : {};
 	const bytes = new TextEncoder().encode(
-		JSON.stringify({ v: PATTERN_LINK_VERSION, pattern: settings, grid, width, height }),
+		JSON.stringify({ v: PATTERN_LINK_VERSION, pattern: settings, grid, width, height, ...moving }),
 	);
 	const text = btoa(String.fromCharCode(...bytes));
 	return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -282,11 +289,15 @@ export const patternFromLink = (
 		);
 		const width = sideOf(held.width, fallback.width);
 		const height = sideOf(held.height, fallback.height);
+		// Motion came after version 2 without changing what anything draws, so it needs no version:
+		// a link without it, or with one that can't be read, is still.
+		const motion = PatternMotionSchema.safeParse(held.motion);
 		return {
 			settings: settings.data,
 			grid: grid.success ? grid.data : DEFAULT_GRID,
 			width,
 			height,
+			...(motion.success && motion.data.tracks.length > 0 && { motion: motion.data }),
 		};
 	} catch {
 		return null;
