@@ -12,6 +12,7 @@ Asked to **draw something** (make a document, a template, an example) rather tha
 
 - `src/doc/schema.ts`: the document, which is the single source of truth. Everything drawn, exported or animated comes from it.
 - `src/doc/topology.ts`: how surfaces are found between lines (a planar graph's faces), and how their fills survive edits.
+- `PERFORMANCE.md`: what makes drawing slow, what's kept between frames, and the rules that keep it fast. Read it before changing the canvas, the display list or anything that runs per shape per frame.
 - `src/doc/displayList.ts`: the one place a document becomes things to draw. The canvas (`render/drawCanvas.ts`) and SVG (`doc/svg.ts`) both draw that list, so the editor, PNG, GIF and SVG always agree.
 
 ## Commands (pnpm)
@@ -21,6 +22,7 @@ Asked to **draw something** (make a document, a template, an example) rather tha
 | `pnpm dev` | Dev server on http://localhost:3100 |
 | `pnpm test` | Vitest unit tests (`src/**/*.test.ts`) |
 | `pnpm e2e` | Playwright end-to-end tests (`e2e/*.spec.ts`) against the dev server |
+| `pnpm bench` | The performance bench (`e2e/bench/`): what frames of panning, zooming, selecting, playing and editing cost, and a slider dragged on the patterns page; see `PERFORMANCE.md` |
 | `pnpm typecheck` | Generate routes + `tsc --noEmit` |
 | `pnpm check` / `pnpm check:fix` | Biome lint + format + JSX spacing check (`scripts/jsx-spacing.mjs`); `:fix` repairs what it can |
 | `pnpm build` | Production build |
