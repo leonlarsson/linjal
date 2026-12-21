@@ -654,7 +654,8 @@ const usePatternPlayback = (picture: IPatternPicture, startsPlaying = false) => 
 		}
 		const startedAt = performance.now() - playhead * 1000;
 		const step = (now: number) => {
-			const into = (now - startedAt) / 1000;
+			// A frame's time can be a moment before playing began, which would wrap to the loop's end.
+			const into = Math.max(now - startedAt, 0) / 1000;
 			const looped = ((into % motion.duration) + motion.duration) % motion.duration;
 			// On whole frames, so each loop shows the same ones, drawn from what's kept after the first.
 			setTime(Math.round(looped * PLAYED_FRAME_RATE) / PLAYED_FRAME_RATE);
