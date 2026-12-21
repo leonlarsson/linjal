@@ -1,4 +1,4 @@
-import { EXPIRES_HEADER, PERMANENT, SHARE_KINDS, type TShareKind } from "#/lib/shares";
+import { EXPIRES_HEADER, idLengthOf, PERMANENT, SHARE_KINDS, type TShareKind } from "#/lib/shares";
 import { textUpTo } from "#/lib/textUpTo";
 
 import { rateLimitKeyOf } from "./rateLimitKey";
@@ -56,6 +56,7 @@ const howToOf = (kind: TShareKind) => {
 		about: `Shares a ${info.noun} by link: ${sent}. It's kept for ?expiresIn seconds and anyone with the link can open it until then. The answer has its url (opens it in the app), its jsonUrl (what's kept), when it expires, and a deleteKey to DELETE it early.${kind === "document" ? " It's checked first, as POST /api/check does: a document that doesn't open is refused with 400 and its problems." : ""}`,
 		expiresIn: `One of ${expiries} seconds (${info.expiries.map((each) => each.label.toLowerCase()).join(", ")})${info.expiries.some((each) => each.seconds === PERMANENT) ? "; 0 keeps it permanently" : ""}; ${info.programSeconds} when left out.`,
 		limit: `At most ${MOST_SENT_BYTES[kind].toLocaleString("en")} bytes sent, and ${sizeInWords(MOST_SHARED_BYTES[kind])} as kept, and a few shares a minute.`,
+		read: `GET ${info.api}/<id> reads one back (the ${idLengthOf(kind)} base64url characters after /${info.address}/): ${kind === "document" ? "the document as JSON" : "what follows /patterns# in its long link, as plain text"}, with an ${EXPIRES_HEADER} header unless it's permanent. 404 when it's gone (expired or deleted alike) or was shared under a minute ago elsewhere; 400 when the id can't be one. This address and its answer stay as they are.`,
 		public: "Anyone with the link can open what's shared here. Share nothing private.",
 	};
 };
