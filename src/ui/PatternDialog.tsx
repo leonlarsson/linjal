@@ -4,9 +4,9 @@ import { DEFAULT_PATTERN } from "#/doc/patterns";
 import {
 	applyPattern,
 	askedPatternTarget,
-	lastPatternSettings,
 	outlineForPattern,
 	patternPreview,
+	startingPatternSettings,
 	type TPatternSettings,
 	type TPatternTarget,
 } from "#/editor/patterns";
@@ -36,7 +36,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 			const { box: _box, ...own } = kept;
 			return { ...DEFAULT_PATTERN, ...own };
 		}
-		return lastPatternSettings();
+		return startingPatternSettings();
 	});
 	const [wanted, setTarget] = useState<TPatternTarget>(askedPatternTarget);
 	const [isBehind, setIsBehind] = useState(false);

@@ -5,7 +5,7 @@ import { newDoc } from "#/doc/makers";
 import type { TDoc } from "#/doc/schema";
 import { type IStarter, STARTERS } from "#/doc/starters";
 import { pickFilesToImport } from "#/editor/importing";
-import { addRandomPattern, openPatternDialog } from "#/editor/patterns";
+import { openPatternDialog, randomPatternSettings } from "#/editor/patterns";
 import {
 	deleteKeptDoc,
 	duplicateKeptDoc,
@@ -361,10 +361,11 @@ export const StartOptions = ({
 							type="button"
 							className={styles.size}
 							onClick={() => {
-								// On a blank artboard of the size picked, with the generator open on it.
+								// On a blank artboard of the size picked, with the generator open on a
+								// pattern at random: Randomize throws another, Add keeps it.
 								void startDoc(newDoc({ name: "Pattern", width: size.width, height: size.height }), {
 									isFresh: true,
-									then: () => openPatternDialog(),
+									then: () => openPatternDialog("artboard", randomPatternSettings()),
 								});
 							}}
 						>
@@ -372,26 +373,7 @@ export const StartOptions = ({
 								<Icon name="wand" size={14} />
 							</span>
 
-							<span className={styles.sizeName}>Generate pattern…</span>
-						</button>
-
-						<button
-							type="button"
-							className={styles.size}
-							onClick={() => {
-								// The same artboard with a whole pattern at random already on it.
-								close();
-								void startDoc(newDoc({ name: "Pattern", width: size.width, height: size.height }), {
-									isFresh: true,
-									then: addRandomPattern,
-								});
-							}}
-						>
-							<span className={styles.sizeGlyph}>
-								<Icon name="dice" size={14} />
-							</span>
-
-							<span className={styles.sizeName}>Surprise me</span>
+							<span className={styles.sizeName}>Pattern…</span>
 						</button>
 
 						<button

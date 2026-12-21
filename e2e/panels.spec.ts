@@ -1023,9 +1023,9 @@ test("the properties panel is four tabs, and remembers the one that's open", asy
 test("Generate pattern is on the first screen, the tool rail, a key and the right-click menu", async ({
 	page,
 }) => {
-	// The first screen starts a blank artboard with the generator open on it.
+	// The first screen's Pattern… starts a blank artboard with the generator open on it.
 	await openEditor(page, "/", true);
-	await page.getByRole("button", { name: "Generate pattern…" }).click();
+	await page.getByRole("button", { name: "Pattern…", exact: true }).click();
 	await expect(page.getByRole("dialog", { name: "Generate pattern" })).toBeVisible();
 	expect(await read(page, (s) => s.doc.name)).toBe("Pattern");
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(0);
@@ -1122,11 +1122,16 @@ test("a pattern's colors come as sets to pick, it keeps a margin, resets, and is
 	await dialog.getByRole("button", { name: "Cancel" }).click();
 });
 
-test("Surprise me on the first screen starts an artboard with a random pattern on it", async ({
+test("Pattern… on the first screen opens the generator on a random pattern, on a new artboard", async ({
 	page,
 }) => {
 	await openEditor(page, "/", true);
-	await page.getByRole("button", { name: "Surprise me" }).click();
+	// One way in: Surprise me was the same thing without the dialog.
+	await expect(page.getByRole("button", { name: "Surprise me" })).toHaveCount(0);
+	await page.getByRole("button", { name: "Pattern…", exact: true }).click();
+	const opened = page.getByRole("dialog", { name: "Generate pattern" });
+	await expect(opened).toBeVisible();
+	await opened.getByRole("button", { name: "Add", exact: true }).click();
 	await expect.poll(() => read(page, (s) => s.doc.groups.length)).toBe(1);
 	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBeTruthy();
 	await expect(page.getByRole("dialog")).toBeHidden();

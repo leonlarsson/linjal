@@ -79,7 +79,10 @@ export const rememberSettingsMode = (mode: TPatternSettingsMode) => {
 };
 
 /** What the dialog is asked to fill when it's next opened. */
-const asked = keepOnHotReload("pattern-asked", () => ({ target: "artboard" as TPatternTarget }));
+const asked = keepOnHotReload("pattern-asked", () => ({
+	target: "artboard" as TPatternTarget,
+	startsFrom: null as TPatternSettings | null,
+}));
 
 /** The pattern's group when what's selected is one whole pattern or part of one, else null. */
 const selectedPatternId = (): string | null => {
@@ -91,19 +94,32 @@ const selectedPatternId = (): string | null => {
 };
 
 /**
- * Opens the dialog on a new pattern, to fill the artboard unless told otherwise. With a
- * pattern selected it opens on that one instead, to change it: asking for a pattern while
- * holding one means that one, not a second laid over it.
+ * Opens the dialog on a new pattern, to fill the artboard unless told otherwise, starting from
+ * the settings last used there unless given others (`startsFrom`: the start page's Pattern…
+ * opens it on a random one). With a pattern selected it opens on that one instead, to change
+ * it: asking for a pattern while holding one means that one, not a second laid over it.
  */
-export const openPatternDialog = (target: TPatternTarget = "artboard") => {
+export const openPatternDialog = (
+	target: TPatternTarget = "artboard",
+	startsFrom: TPatternSettings | null = null,
+) => {
 	const groupId = target === "artboard" ? selectedPatternId() : null;
 	if (groupId) {
 		useEditor.setState({ patternGroupId: groupId, dialog: "pattern" });
 		return;
 	}
 	asked.target = target;
+	asked.startsFrom = startsFrom;
 	editor().setDialog("pattern");
 };
+
+/** The settings a new pattern's dialog starts from: those it was asked to, or the last used. */
+export const startingPatternSettings = (): TPatternSettings =>
+	asked.startsFrom ?? lastPatternSettings();
+
+/** A whole pattern at random, for the dialog to open on (the start page's Pattern…). */
+export const randomPatternSettings = (): TPatternSettings =>
+	randomPattern(Math.floor(Math.random() * 1e9));
 
 /** What the dialog was opened to fill. */
 export const askedPatternTarget = (): TPatternTarget => asked.target;
@@ -186,16 +202,4 @@ export const shufflePattern = (groupId: string) => {
 			{ target: "artboard", isBehind: false, groupId },
 		);
 	}
-};
-
-/** A whole pattern at random across the artboard, made at once: no dialog. */
-export const addRandomPattern = () => {
-	// The dialog goes on starting from what was last chosen there, not from this throw.
-	const chosen = last.settings;
-	applyPattern(randomPattern(Math.floor(Math.random() * 1e9)), {
-		target: "artboard",
-		isBehind: true,
-		groupId: null,
-	});
-	rememberSettings(chosen);
 };
