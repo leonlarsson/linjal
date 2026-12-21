@@ -664,6 +664,14 @@ const FINGERPRINTS: Record<string, string> = {
 	"dither.inverts true": "2fd2b0ae04bafa18",
 	"dither.glowStrength 2.1": "793199dc14b31bfe",
 	"dither.glowReach 84": "331fe46f5e61720d",
+	"heatmap trails placed of 2": "e7d45ec269b7e08a",
+	"heatmap trails placed of 5": "ba0488c8c776da29",
+	"heatmap arcs placed of 2": "6079caec26bcdcc8",
+	"heatmap arcs placed of 5": "5409e369b62aabd2",
+	"heatmap orbits placed of 2": "bf1ec83f79b927cd",
+	"heatmap orbits placed of 5": "6f0636285d0f8065",
+	"heatmap streets placed of 2": "d5c2e01820b33315",
+	"heatmap streets placed of 5": "7cca40b911f5879f",
 	"grid seed 1": "c6de1a3ce5c1e8b5",
 	"grid seed 7": "8b45f5319f143777",
 	"grid seed 99": "7cbacf2382e89a27",
@@ -745,6 +753,11 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 	dither: { ...DEFAULT_PATTERN.dither, glowStrength: 1 },
 });
 
+const PLACED = [
+	{ id: "p1", x: 0.3, y: 0.4, pull: 0.8 },
+	{ id: "p2", x: 0.7, y: 0.6, pull: 0.4 },
+];
+
 /** A value of a kind's own number setting well away from where it starts. */
 const ownFarOf = ({ min, max, step, by = 1 }: IOwnNumber) =>
 	(min + Math.round(((max - min) * 0.7) / step) * step) / by;
@@ -813,6 +826,17 @@ const PICTURES: [string, IPatternPicture][] = [
 				one(`${setting.path} ${value}`, { ...base, ...ownPatch(base, setting.path, value) }),
 			);
 		}),
+	),
+	// Hotspots placed by hand, among thrown ones and alone.
+	...["trails", "arcs", "orbits", "streets"].flatMap((variant) =>
+		[2, 5].map((count) =>
+			one(`heatmap ${variant} placed of ${count}`, {
+				...withSomeOfAll("heatmap"),
+				variant,
+				count,
+				heat: { ...withSomeOfAll("heatmap").heat, points: PLACED },
+			}),
+		),
 	),
 	...[1, 7, 99].map((seed): [string, IPatternPicture] => [
 		`grid seed ${seed}`,
@@ -1262,6 +1286,15 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting dither.glowReach at 0.15": "cc3b7fd8d02ddac2",
 	"setting dither.glowReach at 0.4": "8e5a7c77e3f17475",
 	"setting dither.glowReach at 0.85": "cc3b7fd8d02ddac2",
+	"setting heat.points x at 0.15": "1d593a3807d5552e",
+	"setting heat.points x at 0.4": "5ddcfef8fd26397a",
+	"setting heat.points x at 0.85": "1d593a3807d5552e",
+	"setting heat.points y at 0.15": "17d6dab9847c844b",
+	"setting heat.points y at 0.4": "3c0db23b8f3d543d",
+	"setting heat.points y at 0.85": "17d6dab9847c844b",
+	"setting heat.points pull at 0.15": "2bcb39b906cd07ee",
+	"setting heat.points pull at 0.4": "fc39bea9a8741508",
+	"setting heat.points pull at 0.85": "2bcb39b906cd07ee",
 	"example dust at 0.15": "be3c53204f4bce2b",
 	"example dust at 0.4": "47bb27f064fcc25a",
 	"example dust at 0.85": "0ccb9d5184e6a55b",
@@ -1446,6 +1479,16 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			];
 		}),
 	),
+	...["x", "y", "pull"].map((part): (typeof MOVING)[number] => [
+		`setting heat.points ${part}`,
+		{
+			pattern: {
+				...withSomeOfAll("heatmap"),
+				heat: { ...withSomeOfAll("heatmap").heat, points: PLACED },
+			},
+			motion: outAndBack({ [`heat.points.p1.${part}`]: [0.3, 0.9] }),
+		},
+	]),
 	...PATTERN_EXAMPLES.map(({ id, settings, motion }): (typeof MOVING)[number] => [
 		`example ${id}`,
 		{ pattern: settings, motion },

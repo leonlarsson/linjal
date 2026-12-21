@@ -330,6 +330,11 @@ export const withSettingsEdit = <T extends Omit<TPatternOptions, "box">>(
 	let moved = motion;
 	let base = next;
 	for (const { property } of motion.tracks) {
+		// What it moved is gone (a hotspot taken away), and its keyframes with it.
+		if (!isKeyframable(next, property)) {
+			moved = { ...moved, tracks: moved.tracks.filter((one) => one.property !== property) };
+			continue;
+		}
 		const value = settingValue(next, property);
 		if (value === null) {
 			continue;

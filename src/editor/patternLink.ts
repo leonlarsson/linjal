@@ -15,6 +15,7 @@ import {
 	PATTERN_KINDS,
 	randomPattern,
 	type TPatternOptions,
+	withHotspotsOf,
 } from "#/doc/patterns";
 import { AnimationSchema, BackgroundSchema, ColorSchema, PatternSchema } from "#/doc/schema";
 
@@ -93,7 +94,7 @@ const withEveryTile = (
 /** Remix all: new colors, style and settings for every tile, each keeping its kind, from a seed. */
 export const remixedGrid = (grid: TPatternGrid, seed: number): TPatternGrid =>
 	withEveryTile(grid, (tile, index) => ({
-		...randomPattern(seed * 1009 + index, tile.kind),
+		...withHotspotsOf(tile, randomPattern(seed * 1009 + index, tile.kind)),
 		margin: 0,
 	}));
 

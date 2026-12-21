@@ -771,6 +771,22 @@ export const HeatSchema = z.object({
 	pulseCount: z.number().int().min(1).max(12).default(2),
 	/** How much specks shrink and grow in turn as `flowShift` goes, from 0 to 1. */
 	twinkle: z.number().min(0).max(1).default(0.3),
+	/**
+	 * Hotspots put where they're wanted, as shares of the way across and down the box. They're
+	 * the first of the pattern's `count`, so with as many here as that, none is thrown.
+	 */
+	points: z
+		.array(
+			z.object({
+				id: z.string(),
+				x: z.number().min(0).max(1).default(0.5),
+				y: z.number().min(0).max(1).default(0.5),
+				/** How strongly it draws the paths to it, from 0 (not at all) to 1. */
+				pull: z.number().min(0).max(1).default(0.7),
+			}),
+		)
+		.max(24)
+		.default([]),
 });
 
 /** What only a Dither goes by: how its picture is lit, and how that's broken into specks. */

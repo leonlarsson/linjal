@@ -71,12 +71,14 @@ const withinSides = (a: TVec, b: TVec, box: TPatternOptions["box"]): [TVec, TVec
 /** A number from about -1 to 1, most often near 0. */
 const near = (random: () => number) => (random() + random() + random()) / 1.5 - 1;
 
-const hotspotsOf = ({ box, count, height, center, seed }: TPatternOptions) => {
+const hotspotsOf = ({ box, count, height, center, seed, heat }: TPatternOptions) => {
 	const random = seededRandom(seed * 6151 + 5);
 	const [cx, cy] = atShareOf(box, center);
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
 	const spots: { at: TVec; weight: number }[] = [];
-	const wanted = clamp(Math.round(count), 1, 24);
+	// The placed ones are the first of the count. One is thrown even so: where a path would go
+	// that no placed hotspot draws.
+	const wanted = clamp(Math.round(count) - heat.points.length, 1, 24);
 	for (let i = 0; i < wanted; i++) {
 		// The place farthest from the hotspots so far, of a few thrown: they keep apart, and one
 		// more hotspot leaves the others where they were.
@@ -101,6 +103,63 @@ const hotspotsOf = ({ box, count, height, center, seed }: TPatternOptions) => {
 	}));
 };
 
+/** How much of a pull of 1 there is beside a thrown hotspot's weight, which is mostly under 1. */
+const PULL_WEIGHT = 3;
+/** The share of paths on their way over from one hotspot to another as a pull changes. */
+const CHANGING_OVER = 0.03;
+
+/**
+ * What the hotspots someone placed do to the paths: which end at them, and how those passing by
+ * bend towards them. Both go smoothly with a hotspot's place and pull, so either can be keyframed.
+ */
+const placedOf = ({ box, count, heat }: TPatternOptions, thrownWeight: number) => {
+	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
+	const reach = Math.max(width, tall) * 0.24;
+	const spots = heat.points.map(({ x, y, pull }) => ({
+		at: [box.minX + x * width, box.minY + y * tall] as TVec,
+		pull,
+	}));
+	const leavesNone = spots.length >= Math.round(count);
+	const weights = spots.map(({ pull }) => pull * PULL_WEIGHT + (leavesNone ? 1e-6 : 0));
+	const whole = weights.reduce((sum, one) => sum + one, leavesNone ? 0 : thrownWeight);
+	let sum = 0;
+	const edges = weights.map((weight) => {
+		sum += weight;
+		return sum / whole;
+	});
+	/** How much a path that drew `share` ends at each of them, from 0 to 1; what's left, elsewhere. */
+	const drawnTo = (share: number) => {
+		const isPast = (edge: number) => {
+			if (edge <= 0) {
+				return 0;
+			}
+			const t = clamp((edge - share) / CHANGING_OVER + 0.5, 0, 1);
+			return t * t * (3 - 2 * t);
+		};
+		return edges.map((edge, i) => {
+			const isLast = leavesNone && i === edges.length - 1;
+			return (isLast ? 1 : isPast(edge)) - (i > 0 ? isPast(edges[i - 1]) : 0);
+		});
+	};
+	/** A path's end: its own, moved to the hotspots it's drawn to. */
+	const endOf = (own: TVec, drawn: number[]): TVec =>
+		spots.reduce<TVec>(
+			(at, spot, i) => [
+				at[0] + (spot.at[0] - own[0]) * drawn[i],
+				at[1] + (spot.at[1] - own[1]) * drawn[i],
+			],
+			own,
+		);
+	/** A place on a path, drawn towards the hotspots near it. */
+	const bent = (at: TVec): TVec =>
+		spots.reduce<TVec>(([x, y], spot) => {
+			const [dx, dy] = [spot.at[0] - x, spot.at[1] - y];
+			const much = spot.pull * 0.6 * Math.exp(-(dx * dx + dy * dy) / (reach * reach));
+			return [x + dx * much, y + dy * much];
+		}, at);
+	return { spots, drawnTo, endOf, bent };
+};
+
 /** The paths, each as places close along it. */
 const trailsOf = (options: TPatternOptions): ITrail[] => {
 	const { box, size, stray, variant, seed, heat } = options;
@@ -108,6 +167,7 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 	const longest = Math.max(width, tall);
 	const hotspots = hotspotsOf(options);
 	const whole = hotspots.reduce((sum, one) => sum + one.weight, 0);
+	const placed = placedOf(options, whole);
 	const pick = (share: number) => {
 		let left = share * whole;
 		return Math.max(
@@ -128,18 +188,28 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 	};
 	const paths = Math.round(heat.pathCount);
 	const steps = clamp(Math.floor(MOST_STRETCHES / Math.max(paths, 1)), 32, 130);
-	return Array.from({ length: paths }, (_, path): ITrail => {
+	const trails = Array.from({ length: paths }, (_, path): ITrail => {
 		const random = seededRandom(seed * 7717 + path * 131 + 1);
 		const from = pick(random());
 		const [r1, r2, r3] = [random(), random(), random()];
 		const strays = random() < heat.strayShare;
-		const start = hotspots[from].at;
 		const other =
 			hotspots.length > 1
 				? (from + 1 + Math.floor(r1 * (hotspots.length - 1))) % hotspots.length
 				: from;
 		const open: TVec = [box.minX + r2 * width, box.minY + r3 * tall];
-		const end = strays || other === from ? open : hotspots[other].at;
+		let start = hotspots[from].at;
+		let end = strays || other === from ? open : hotspots[other].at;
+		if (placed.spots.length > 0) {
+			// Their own numbers, so the paths no placed hotspot draws stay as they were.
+			const draws = seededRandom(seed * 3571 + path * 197 + 3);
+			const [first, last] = [placed.drawnTo(draws()), placed.drawnTo(draws())];
+			// From a hotspot and back to the same one, it sets out for open ground instead.
+			const back = first.reduce((sum, much, i) => sum + much * last[i], 0);
+			start = placed.endOf(start, first);
+			const to = strays ? open : placed.endOf(end, last);
+			end = [lerp(to[0], open[0], back), lerp(to[1], open[1], back)];
+		}
 		const jitter = (): TVec => [near(random) * size * 0.8, near(random) * size * 0.8];
 		const [j1, j2] = [jitter(), jitter()];
 		const a: TVec = [start[0] + j1[0], start[1] + j1[1]];
@@ -259,6 +329,10 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 		}
 		return { spots, phase };
 	});
+	// Streets keep to their grid, so only where they lead is drawn.
+	return placed.spots.length === 0 || variant === "streets"
+		? trails
+		: trails.map(({ spots, phase }) => ({ spots: spots.map(placed.bent), phase }));
 };
 
 interface IHeat {

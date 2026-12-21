@@ -1355,6 +1355,15 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 	await pickPatternKind(page, "Lines", "Heat map");
 	await page.getByText("Hexes", { exact: true }).click();
 	await expect.poll(settings).toMatchObject({ kind: "heatmap", heat: { ground: "hexagons" } });
+	// A hotspot placed by hand starts in the middle, and its place is set under it.
+	await page.getByRole("button", { name: "Add hotspot" }).click();
+	await page.getByRole("slider", { name: "Across" }).focus();
+	await page.keyboard.press("ArrowRight");
+	await expect
+		.poll(settings)
+		.toMatchObject({ heat: { points: [{ id: "p1", x: 0.51, y: 0.5, pull: 0.7 }] } });
+	await page.getByRole("button", { name: "Remove hotspot 1" }).click();
+	await expect.poll(settings).toMatchObject({ heat: { points: [] } });
 	// Its own settings say why when they do nothing, and are there only for it.
 	await page.getByText("None", { exact: true }).click();
 	await expect(page.getByRole("slider", { name: "Cell size" })).toBeDisabled();

@@ -832,7 +832,7 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
  * The timeline names a pattern's keyframed settings by it, so they read as the fields do.
  */
 export const patternSettingName = (
-	options: Pick<TPatternOptions, "kind">,
+	options: Pick<TPatternOptions, "kind"> & Partial<Pick<TPatternOptions, "heat">>,
 	path: string,
 ): string => {
 	const kind = patternKindOf(options.kind);
@@ -864,6 +864,11 @@ export const patternSettingName = (
 		fieldShiftReach: "Drift reach",
 		flowShift: "Flow",
 	};
+	if (first === "heat" && second === "points") {
+		const [, , id, part] = path.split(".");
+		const place = (options.heat?.points.findIndex((point) => point.id === id) ?? 0) + 1;
+		return `Hotspot ${place} ${{ x: "across", y: "down", pull: "pull" }[part] ?? part}`;
+	}
 	return (
 		ownSettingName(path) ??
 		names[first] ??
@@ -1118,6 +1123,16 @@ const withOwnLook = (
 		heat: lightnessOf(thrown.colors[0]) > 0.62 ? { ...thrown.heat, glowStrength: 0 } : thrown.heat,
 	};
 };
+
+/** Settings with the hotspots placed in others, and no fewer hotspots than that. */
+export const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T =>
+	from.heat.points.length === 0
+		? to
+		: {
+				...to,
+				count: Math.max(to.count, from.heat.points.length),
+				heat: { ...to.heat, points: from.heat.points },
+			};
 
 /** The colour of a mesh's lines: the one chosen, or a darker shade of the first colour. */
 export const patternLineColor = (options: Pick<TPatternOptions, "lineColor" | "colors">) =>
@@ -2489,6 +2504,11 @@ const underAll = (
 				ownValueOf(settings, one.path) !== ownValueOf(start, one.path),
 				one.name,
 			]),
+		[
+			settings.kind === "heatmap",
+			!same(settings.heat.points, start.heat.points),
+			"Placed hotspots",
+		],
 		[true, settings.margin > 0, "Margin"],
 		[true, settings.borders.length > 0, "Borders"],
 	];

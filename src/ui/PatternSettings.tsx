@@ -53,6 +53,7 @@ import {
 	whyLinePositionIsOff,
 	whyNoAngle,
 	whySharesDontApply,
+	withHotspotsOf,
 	withKind,
 } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
@@ -519,6 +520,150 @@ const OwnField = ({ setting, settings, action, onChange }: IOwnFieldProps) => {
 			suffix={suffix}
 			onChange={(next) => change(Math.round((next / by) * 1e6) / 1e6)}
 		/>
+	);
+};
+
+interface IPickRowProps {
+	name: string;
+	/** A small drawing of it. */
+	sample: ReactNode;
+	text: string;
+	isPicked: boolean;
+	onPick: () => void;
+	onRemove: () => void;
+}
+
+/** One of several (a border, a placed hotspot) in a list: a click shows its settings under it. */
+const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowProps) => (
+	<div className={styles.pickRow} data-picked={isPicked || undefined}>
+		<button
+			type="button"
+			className={styles.pickButton}
+			aria-pressed={isPicked}
+			aria-label={name}
+			onClick={onPick}
+		>
+			{sample}
+
+			<span className={styles.pickText}>{text}</span>
+		</button>
+
+		<IconButton icon="trash" label={`Remove ${name.toLowerCase()}`} size="sm" onClick={onRemove} />
+	</div>
+);
+
+type THotspot = TPatternSettings["heat"]["points"][number];
+
+/** The most hotspots that can be placed: as many as a heat map has. */
+const MOST_HOTSPOTS = 24;
+
+/** Where hotspots go as they're added: the middle, then round it, so none lands on another. */
+const newHotspot = (points: THotspot[]): THotspot => {
+	const taken = new Set(points.map((point) => point.id));
+	let next = 1;
+	while (taken.has(`p${next}`)) {
+		next++;
+	}
+	// Each turned on from the last by the golden angle, and a little further out.
+	const turn = points.length * 2.4;
+	const out = points.length === 0 ? 0 : 0.3 + 0.15 * (points.length / MOST_HOTSPOTS);
+	const at = (share: number) => Math.round((0.5 + share * out) * 100) / 100;
+	return { id: `p${next}`, x: at(Math.cos(turn)), y: at(Math.sin(turn)), pull: 0.7 };
+};
+
+const HOTSPOT_FIELDS = [
+	{ key: "x", label: "Across", hint: "How far across the picture it is: 50% is the middle." },
+	{ key: "y", label: "Down", hint: "How far down the picture it is: 50% is the middle." },
+	{
+		key: "pull",
+		label: "Pull",
+		hint: "How strongly it draws the paths: more of them end there, and those passing bend towards it.",
+	},
+] as const;
+
+interface IHotspotsProps {
+	points: THotspot[];
+	/** How many hotspots the pattern has in all. */
+	count: number;
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (points: THotspot[]) => void;
+}
+
+/** The hotspots put where they're wanted, as a list, and the settings of the one picked. */
+const Hotspots = ({ points, count, keyOf, onChange }: IHotspotsProps) => {
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = points.find((point) => point.id === pickedId) ?? points.at(-1);
+	const percent = (share: number) => Math.round(share * 100);
+	const thrown = Math.max(Math.round(count) - points.length, 0);
+	return (
+		<>
+			<Field
+				label="Placed"
+				hint={`Hotspots put exactly where you want them. They count among Hotspots above: ${thrown} of those ${thrown === 1 ? "is" : "are"} placed at random now.`}
+			>
+				<div className={styles.pickList}>
+					{points.map((point, place) => (
+						<PickRow
+							key={point.id}
+							name={`Hotspot ${place + 1}`}
+							sample={
+								<span className={styles.hotspotChip}>
+									<span
+										className={styles.hotspotDot}
+										style={{
+											left: `${10 + point.x * 80}%`,
+											top: `${15 + point.y * 70}%`,
+										}}
+									/>
+								</span>
+							}
+							text={`${percent(point.x)}%, ${percent(point.y)}% · pull ${percent(point.pull)}%`}
+							isPicked={point === picked}
+							onPick={() => setPickedId(point.id)}
+							onRemove={() => onChange(points.filter((other) => other !== point))}
+						/>
+					))}
+
+					<Button
+						size="sm"
+						icon="plus"
+						block
+						disabled={points.length >= MOST_HOTSPOTS}
+						disabledReason={`${MOST_HOTSPOTS} hotspots at most`}
+						onClick={() => {
+							const added = newHotspot(points);
+							onChange([...points, added]);
+							setPickedId(added.id);
+						}}
+					>
+						Add hotspot
+					</Button>
+				</div>
+			</Field>
+
+			{picked &&
+				HOTSPOT_FIELDS.map(({ key, label, hint }) => (
+					<SliderField
+						key={key}
+						label={label}
+						hint={hint}
+						action={keyOf(
+							`heat.points.${picked.id}.${key}`,
+							`hotspot ${points.indexOf(picked) + 1} ${label.toLowerCase()}`,
+						)}
+						value={percent(picked[key])}
+						min={0}
+						max={100}
+						step={1}
+						suffix="%"
+						onChange={(next) =>
+							onChange(
+								points.map((point) => (point === picked ? { ...point, [key]: next / 100 } : point)),
+							)
+						}
+					/>
+				))}
+		</>
 	);
 };
 
@@ -1258,7 +1403,11 @@ export const PatternSettings = ({
 			<Throws
 				onRandomize={() => throwSettings(randomPattern(Math.floor(Math.random() * 1e9)))}
 				onRemix={() =>
-					throwSettings(randomPattern(Math.floor(Math.random() * 1e9), settings.kind), true)
+					throwSettings(
+						// Hotspots someone placed are theirs to keep.
+						withHotspotsOf(settings, randomPattern(Math.floor(Math.random() * 1e9), settings.kind)),
+						true,
+					)
 				}
 				onShuffle={() => change({ seed: settings.seed + 1 })}
 				onReset={() => throwSettings(startingSettingsOf(settings.kind))}
@@ -1664,6 +1813,22 @@ export const PatternSettings = ({
 						)}
 					</Group>
 
+					{isAll && kind.id === "heatmap" && (
+						<Group
+							title="Hotspots"
+							foldId="heat-hotspots"
+							isFolding
+							keywords="center points coordinates attractors weight focus place"
+						>
+							<Hotspots
+								points={settings.heat.points}
+								count={settings.count}
+								keyOf={keyOf}
+								onChange={(points) => change({ heat: { ...settings.heat, points } })}
+							/>
+						</Group>
+					)}
+
 					{isAll &&
 						ownGroupsOf(kind.id).map((group) => (
 							<Group
@@ -1878,21 +2043,12 @@ export const PatternSettings = ({
 								label="Borders"
 								hint="Lines round the pattern, from its edge out into the margin: one, or several for a frame."
 							>
-								<div className={styles.borders}>
+								<div className={styles.pickList}>
 									{bordersByOffset.map(({ border, index }, place) => (
-										<div
+										<PickRow
 											key={index}
-											className={styles.borderRow}
-											data-picked={index === pickedBorder || undefined}
-											data-grip-row
-										>
-											<button
-												type="button"
-												className={styles.borderPick}
-												aria-pressed={index === pickedBorder}
-												aria-label={`Border ${place + 1}`}
-												onClick={() => setPickedBorder(index)}
-											>
+											name={`Border ${place + 1}`}
+											sample={
 												<span className={styles.borderChip}>
 													<span
 														className={styles.borderSample}
@@ -1901,24 +2057,15 @@ export const PatternSettings = ({
 														}}
 													/>
 												</span>
-
-												<span className={styles.borderText}>
-													{`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
-												</span>
-											</button>
-
-											<IconButton
-												icon="trash"
-												label={`Remove border ${place + 1}`}
-												size="sm"
-												onClick={() => {
-													change({
-														borders: settings.borders.filter((_, other) => other !== index),
-													});
-													setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
-												}}
-											/>
-										</div>
+											}
+											text={`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
+											isPicked={index === pickedBorder}
+											onPick={() => setPickedBorder(index)}
+											onRemove={() => {
+												change({ borders: settings.borders.filter((_, other) => other !== index) });
+												setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
+											}}
+										/>
 									))}
 
 									<Button

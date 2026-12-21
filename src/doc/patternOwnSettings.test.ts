@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "./check";
 import { newDoc } from "./makers";
-import { isKeyframable, PATTERN_MOTIONS } from "./patternMotion";
+import {
+	isKeyframable,
+	PATTERN_MOTIONS,
+	type TPatternMotion,
+	withSettingsEdit,
+} from "./patternMotion";
 import {
 	OWN_KEYS,
 	ownGroupsOf,
@@ -20,6 +25,7 @@ import {
 	settingsUnderAll,
 	startingSettingsOf,
 	type TPatternOptions,
+	withHotspotsOf,
 } from "./patterns";
 import { PatternSchema } from "./schema";
 
@@ -56,7 +62,10 @@ describe("the settings only one kind goes by", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.keys(startingSettingsOf("heatmap")[key]).map((name) => `${key}.${name}`),
-		).sort();
+		)
+			// A list with fields of its own (`Hotspots` in `ui/PatternSettings.tsx`).
+			.filter((path) => path !== "heat.points")
+			.sort();
 		expect(listed).toEqual(held);
 		for (const kind of KINDS) {
 			const start = startingSettingsOf(kind);
@@ -122,6 +131,92 @@ describe("the settings only one kind goes by", () => {
 		expect(half.heat.speckSize).toBe(start.heat.speckSize / 2);
 		expect(half.heat.glowReach).toBe(start.heat.glowReach / 2);
 		expect(half.heat.pathCount).toBe(start.heat.pathCount);
+	});
+});
+
+describe("hotspots placed by hand", () => {
+	const start: TSettings = { ...startingSettingsOf("heatmap"), size: 10, count: 4 };
+	const placed = (...points: [number, number, number][]): TSettings => ({
+		...start,
+		heat: {
+			...start.heat,
+			strayShare: 0,
+			speckCount: 0,
+			pathCount: 60,
+			points: points.map(([x, y, pull], i) => ({ id: `p${i + 1}`, x, y, pull })),
+		},
+	});
+	/** Every point of the paths, in order. */
+	const pathsOf = (settings: TSettings) =>
+		makePattern({ ...settings, box: BOX }).shapes.flatMap((shape) => shape.points);
+	/** The share of the paths' points near a place. */
+	const shareNear = (settings: TSettings, x: number, y: number) => {
+		const points = pathsOf(settings);
+		const near = points.filter((p) => Math.hypot(p.x - x * 480, p.y - y * 300) < 45);
+		return near.length / points.length;
+	};
+
+	it("draw more of the paths to them the stronger they pull", () => {
+		for (const { value: variant } of patternKindOf("heatmap").variants ?? []) {
+			const shares = [0, 0.3, 1].map((pull) =>
+				shareNear({ ...placed([0.85, 0.15, pull]), variant }, 0.85, 0.15),
+			);
+			expect(shares[1], variant).toBeGreaterThan(shares[0]);
+			expect(shares[2], variant).toBeGreaterThan(shares[1]);
+		}
+	});
+
+	it("are the only ones when there are as many as the count, wherever Spread puts the rest", () => {
+		const two = { ...placed([0.2, 0.5, 1], [0.8, 0.5, 1]), count: 2, stray: 0 };
+		expect(shareNear(two, 0.2, 0.5) + shareNear(two, 0.8, 0.5)).toBeGreaterThan(0.4);
+		const placesOf = (settings: TSettings) =>
+			pathsOf(settings).map(({ x, y }) => [Math.round(x * 100), Math.round(y * 100)]);
+		expect(placesOf({ ...two, height: 0.9 })).toEqual(placesOf(two));
+		// Nothing pulling at all still draws.
+		const none = { ...placed([0.2, 0.5, 0], [0.8, 0.5, 0]), count: 2 };
+		expect(pathsOf(none).every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))).toBe(true);
+	});
+
+	it("glide as they're moved or pull harder: no path jumps", () => {
+		for (const at of [
+			(t: number) => placed([0.3 + t * 0.4, 0.5, 0.7]),
+			(t: number) => placed([0.5, 0.5, t]),
+		]) {
+			// How far the hot part of the picture moves from step to step.
+			const middle = (t: number) => {
+				const points = pathsOf({ ...at(t), heat: { ...at(t).heat, ground: "none" } });
+				return [
+					points.reduce((sum, p) => sum + p.x, 0) / points.length,
+					points.reduce((sum, p) => sum + p.y, 0) / points.length,
+				];
+			};
+			for (let t = 0.2; t < 0.8; t += 0.05) {
+				const [a, b] = [middle(t), middle(t + 0.002)];
+				expect(Math.hypot(a[0] - b[0], a[1] - b[1]), `at ${t}`).toBeLessThan(1);
+			}
+		}
+	});
+
+	it("take keyframes, named by their place, which go when they do", () => {
+		const settings = placed([0.5, 0.5, 0.7], [0.2, 0.2, 0.7]);
+		const path = "heat.points.p2.x";
+		expect(isKeyframable(settings, path)).toBe(true);
+		expect(patternSettingName(settings, path)).toBe("Hotspot 2 across");
+		const motion = {
+			duration: 4,
+			tracks: [
+				{ property: path, keys: [{ id: "a", time: 0, value: 0.2, ease: "linear" as const }] },
+			],
+		} as TPatternMotion;
+		const without = { ...settings, heat: { ...settings.heat, points: [settings.heat.points[0]] } };
+		expect(withSettingsEdit(settings, motion, settings, without, 0).motion.tracks).toEqual([]);
+	});
+
+	it("are kept by Remix", () => {
+		const settings = placed([0.5, 0.5, 0.7], [0.2, 0.2, 0.7], [0.8, 0.2, 0.7]);
+		const remixed = withHotspotsOf(settings, { ...randomPattern(3, "heatmap"), count: 1 });
+		expect(remixed.heat.points).toEqual(settings.heat.points);
+		expect(remixed.count).toBe(3);
 	});
 });
 
