@@ -13,7 +13,7 @@ import { useEditor } from "#/editor/store";
 import { notify } from "#/editor/toasts";
 import { SHARE_KINDS, type TShareKind } from "#/lib/shares";
 
-import { Button, Dialog, Hint, IconButton, SelectField, useDone } from "./kit";
+import { Button, Dialog, Hint, IconButton, Section, SelectField, useDone } from "./kit";
 
 import styles from "./ShareDialog.module.css";
 
@@ -33,6 +33,8 @@ const WORDS: Record<
 		after: string;
 		create: string;
 		whilePaused: string;
+		noun: string;
+		ownHeading: string;
 	}
 > = {
 	document: {
@@ -49,6 +51,8 @@ const WORDS: Record<
 			"It's a snapshot: later changes aren't in it, so share again to send them. A new link can take up to a minute to open everywhere.",
 		create: "Create link",
 		whilePaused: "Save still works for sending a document as a file.",
+		noun: "document",
+		ownHeading: "This document's links",
 	},
 	pattern: {
 		title: "Share this pattern",
@@ -63,6 +67,8 @@ const WORDS: Record<
 			"It's a snapshot: later changes aren't in it, so make another to send them. A new link can take up to a minute to open everywhere.",
 		create: "Create link",
 		whilePaused: "Copy link still works: its long link needs no servers.",
+		noun: "pattern",
+		ownHeading: "This pattern's links",
 	},
 };
 
@@ -84,9 +90,41 @@ interface IShareDialogProps {
 	onClose: () => void;
 	/** What's shared is called, for the dialog's description. */
 	name: string;
+	/** What it's of (`ISharedLink.of`): its links are shown, the others folded away. */
+	of: string;
 	/** What to send, asked for when the link is made, so it's what's shown then. */
 	request: () => IShareRequest;
 }
+
+interface ILinkRowProps {
+	link: ISharedLink;
+	/** The line under its name: when it was made, until when, its address. */
+	meta: string;
+	isDone: boolean;
+	onCopy: () => void;
+	onStop: () => void;
+}
+
+/** One of this browser's links, with Copy and Stop sharing. */
+const LinkRow = ({ link, meta, isDone, onCopy, onStop }: ILinkRowProps) => (
+	<li className={styles.row}>
+		<span className={styles.rowText}>
+			<span className={styles.rowTitle}>{link.title}</span>
+
+			<span className={styles.rowMeta}>{meta}</span>
+		</span>
+
+		<IconButton
+			size="sm"
+			icon="copy"
+			label={`Copy the link to “${link.title}”`}
+			isDone={isDone}
+			onClick={onCopy}
+		/>
+
+		<IconButton size="sm" icon="trash" label={`Stop sharing “${link.title}”`} onClick={onStop} />
+	</li>
+);
 
 /**
  * Sharing by link, for whatever is shared (`lib/shares.ts`): a public snapshot on the site's
@@ -95,13 +133,16 @@ interface IShareDialogProps {
  * sharing. The editor's File → Share a link… (`DocumentShareDialog`) and the patterns page's
  * Create short link… are both this.
  */
-export const ShareDialog = ({ kind, open, onClose, name, request }: IShareDialogProps) => {
+export const ShareDialog = ({ kind, open, onClose, name, of, request }: IShareDialogProps) => {
 	const words = WORDS[kind];
 	const { expiries, defaultSeconds } = SHARE_KINDS[kind];
 	const allLinks = useSharedLinks((s) => s.links);
 	const links = allLinks.filter((link) => link.kind === kind);
 	const [seconds, setSeconds] = useState<number>(defaultSeconds);
 	const [made, setMade] = useState<ISharedLink | null>(null);
+	// What's open's own links (the one just made is shown above them), and the rest, folded away.
+	const ownLinks = links.filter((link) => link.of === of && link.id !== made?.id);
+	const otherLinks = links.filter((link) => link.of !== of);
 	// Each copy button shows a tick once its link is on the clipboard, by the link's id.
 	const { isDone, markDone } = useDone();
 	const copy = async (link: ISharedLink) => {
@@ -236,39 +277,49 @@ export const ShareDialog = ({ kind, open, onClose, name, request }: IShareDialog
 				</div>
 			)}
 
-			{links.length > 0 && (
+			{ownLinks.length > 0 && (
 				<div className={styles.group}>
-					<h3 className={styles.heading}>Shared from this browser</h3>
+					<h3 className={styles.heading}>{words.ownHeading}</h3>
 
 					<ul className={styles.list}>
-						{links.map((link) => (
-							<li key={link.id} className={styles.row}>
-								<span className={styles.rowText}>
-									<span className={styles.rowTitle}>{link.title}</span>
-
-									<span
-										className={styles.rowMeta}
-									>{`${whenItGoes(link.expiresAt) === null ? "Permanent" : `Until ${whenItGoes(link.expiresAt)}`} · ${link.url}`}</span>
-								</span>
-
-								<IconButton
-									size="sm"
-									icon="copy"
-									label={`Copy the link to “${link.title}”`}
-									isDone={isDone(link.id)}
-									onClick={() => void copy(link)}
-								/>
-
-								<IconButton
-									size="sm"
-									icon="trash"
-									label={`Stop sharing “${link.title}”`}
-									onClick={() => void stop(link)}
-								/>
-							</li>
+						{ownLinks.map((link) => (
+							<LinkRow
+								key={link.id}
+								link={link}
+								meta={[
+									link.sharedAt ? `Made ${whenItGoes(link.sharedAt)}` : null,
+									link.expiresAt === null ? "permanent" : `until ${whenItGoes(link.expiresAt)}`,
+								]
+									.filter(Boolean)
+									.join(", ")}
+								isDone={isDone(link.id)}
+								onCopy={() => void copy(link)}
+								onStop={() => void stop(link)}
+							/>
 						))}
 					</ul>
 				</div>
+			)}
+
+			{otherLinks.length > 0 && (
+				<Section
+					id={`share-others-${kind}`}
+					title={`Other ${words.noun} links (${otherLinks.length})`}
+					defaultOpen={false}
+				>
+					<ul className={styles.list}>
+						{otherLinks.map((link) => (
+							<LinkRow
+								key={link.id}
+								link={link}
+								meta={`${whenItGoes(link.expiresAt) === null ? "Permanent" : `Until ${whenItGoes(link.expiresAt)}`} · ${link.url}`}
+								isDone={isDone(link.id)}
+								onCopy={() => void copy(link)}
+								onStop={() => void stop(link)}
+							/>
+						))}
+					</ul>
+				</Section>
 			)}
 		</Dialog>
 	);
@@ -278,6 +329,7 @@ export const ShareDialog = ({ kind, open, onClose, name, request }: IShareDialog
 export const DocumentShareDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "share");
 	const name = useEditor((s) => s.doc.name);
+	const docId = useEditor((s) => s.doc.id);
 	const setDialog = useEditor((s) => s.setDialog);
 	return (
 		<ShareDialog
@@ -285,6 +337,7 @@ export const DocumentShareDialog = () => {
 			open={isOpen}
 			onClose={() => setDialog(null)}
 			name={name}
+			of={docId}
 			request={() => documentShare(useEditor.getState().doc)}
 		/>
 	);

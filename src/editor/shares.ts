@@ -26,6 +26,13 @@ export interface ISharedLink {
 	/** Null: kept permanently. */
 	expiresAt: string | null;
 	deleteKey: string;
+	/**
+	 * What it's a link of, so the share dialog can show what's open's own links: a document's id,
+	 * or a pattern's fingerprint (`patternSourceOf()`). Links kept before this say nothing.
+	 */
+	of?: string;
+	/** When this browser shared it. Links kept before this say nothing. */
+	sharedAt?: string;
 }
 
 /** Under the app's name, so Delete everything empties it too. */
@@ -98,28 +105,51 @@ const errorOf = async (response: Response) => {
 
 const OFFLINE = "The site couldn't be reached: are you offline?";
 
-/** What a kind sends to be shared, and the name it's listed under in this browser. */
+/** What a kind sends to be shared, the name it's listed under in this browser, and what it's of. */
 export interface IShareRequest {
 	body: string;
 	title: string;
+	of: string;
 }
 
-/** A document to share: itself, as JSON. */
+/**
+ * A short fingerprint of a text (53 bits of a fast string hash, in base 36): enough to tell this
+ * browser's own patterns apart, never a secret or a check.
+ */
+const fingerprintOf = (text: string) => {
+	let h1 = 0xdeadbeef;
+	let h2 = 0x41c6ce57;
+	for (let i = 0; i < text.length; i++) {
+		const code = text.charCodeAt(i);
+		h1 = Math.imul(h1 ^ code, 2654435761);
+		h2 = Math.imul(h2 ^ code, 1597334677);
+	}
+	h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+	h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+	return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+};
+
+/** What a pattern's links are of: the pattern exactly, settings and size, as its link has it. */
+export const patternSourceOf = (picture: IPatternPicture) => fingerprintOf(patternToLink(picture));
+
+/** A document to share: itself, as JSON; its links are of its id, whatever it's changed into. */
 export const documentShare = (doc: TDoc): IShareRequest => ({
 	body: JSON.stringify(doc),
 	title: doc.name,
+	of: doc.id,
 });
 
 /** A pattern to share: the end of its long link, which the site keeps as it is. */
 export const patternShare = (picture: IPatternPicture, title: string): IShareRequest => ({
 	body: JSON.stringify({ link: patternToLink(picture) }),
 	title,
+	of: patternSourceOf(picture),
 });
 
 /** Share something: a public snapshot for `seconds` (0: permanent), listed in this browser with its key. */
 export const shareIt = async (
 	kind: TShareKind,
-	{ body, title }: IShareRequest,
+	{ body, title, of }: IShareRequest,
 	seconds: number,
 ): Promise<ISharedLink> => {
 	let response: Response;
@@ -136,7 +166,7 @@ export const shareIt = async (
 		throw new ShareError(await errorOf(response), { isPaused: response.status === 503 });
 	}
 	const shared = (await response.json()) as Omit<ISharedLink, "title" | "kind">;
-	const link: ISharedLink = { ...shared, kind, title };
+	const link: ISharedLink = { ...shared, kind, title, of, sharedAt: new Date().toISOString() };
 	saveLinks([link, ...stillShared(useSharedLinks.getState().links)]);
 	return link;
 };

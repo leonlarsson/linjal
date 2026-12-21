@@ -1967,7 +1967,6 @@ test("Share a link makes a public link that opens the document, and Stop sharing
 	const link = dialog.locator("[data-shared-link]");
 	await expect(link).toBeVisible();
 	const url = (await link.textContent()) ?? "";
-	await expect(dialog.getByText("Shared from this browser")).toBeVisible();
 	await dialog.getByRole("button", { name: "Copy link", exact: true }).click();
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
 
@@ -2008,9 +2007,13 @@ test("Share a link makes a public link that opens the document, and Stop sharing
 	await expect.poll(() => new URL(other.url()).pathname).toBe("/");
 	expect(await other.evaluate(() => localStorage.getItem("linjal:open"))).not.toBeNull();
 
-	// Stopped, the link says it's gone.
-	await dialog.getByRole("button", { name: "Stop sharing", exact: true }).click();
-	await expect(dialog.getByText("Shared from this browser")).toBeHidden();
+	// Opened again, the dialog lists it as this document's; stopped, it's gone from there.
+	await dialog.getByRole("button", { name: "Close" }).last().click();
+	await page.getByRole("menuitem", { name: "File" }).click();
+	await page.getByRole("menuitem", { name: "Share a link…" }).click();
+	await expect(dialog.getByText("This document's links")).toBeVisible();
+	await dialog.getByRole("button", { name: /^Stop sharing/ }).click();
+	await expect(dialog.getByText("This document's links")).toBeHidden();
 	const gone = await context.newPage();
 	await gone.goto(new URL(url).pathname);
 	await expect(gone.getByText("This link doesn't open")).toBeVisible({ timeout: 20_000 });
@@ -2152,13 +2155,22 @@ test("a pattern's short link opens the same pattern, and a document's old /p/ li
 	await expect.poll(visitorsLink).toBe(before);
 	await expect(visitor.getByRole("button", { name: "Back to link" })).toBeDisabled();
 	await other.close();
-	// The link is listed in this browser, and stops with its key.
-	await expect(page.getByText(/^Permanent ·/)).toBeVisible();
-	await page
-		.getByRole("button", { name: /^Stop sharing/ })
-		.first()
-		.click();
-	await expect(page.locator("[data-shared-link]")).toHaveCount(0);
+	// Reopened on the same pattern, the dialog lists it as this pattern's; changed, the link is
+	// folded under the others. It stops with its key.
+	await page.getByRole("button", { name: "Close" }).last().click();
+	const openDialog = async () => {
+		await page.getByRole("button", { name: "More ways to share" }).click();
+		await page.getByRole("menuitem", { name: /Create short link/ }).click();
+	};
+	await openDialog();
+	await expect(page.getByText("This pattern's links")).toBeVisible();
+	await page.getByRole("button", { name: "Close" }).last().click();
+	await page.getByRole("button", { name: "Randomize", exact: true }).click();
+	await openDialog();
+	await expect(page.getByText("This pattern's links")).toBeHidden();
+	await page.getByRole("button", { name: /Other pattern links \(1\)/ }).click();
+	await page.getByRole("button", { name: /^Stop sharing/ }).click();
+	await expect(page.getByRole("button", { name: /Other pattern links/ })).toHaveCount(0);
 	// A document's link from when they were shared at /p/ (a longer id) opens at /d/.
 	const documentId = "A".repeat(22);
 	await page.goto(`/p/${documentId}`);

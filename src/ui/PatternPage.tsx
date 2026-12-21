@@ -36,7 +36,7 @@ import {
 	rememberPatternPage,
 } from "#/editor/persistence";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
-import { fetchSharedPattern, patternShare, ShareError } from "#/editor/shares";
+import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
 import { notify } from "#/editor/toasts";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
@@ -1207,6 +1207,7 @@ const OwnPatternPage = () => {
 				open={isSharing}
 				onClose={() => setIsSharing(false)}
 				name={shareName}
+				of={patternSourceOf(picture)}
 				request={() => patternShare(picture, shareName)}
 			/>
 
