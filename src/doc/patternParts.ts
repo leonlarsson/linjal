@@ -439,10 +439,12 @@ export const smoothLineParts = (spots: TVec[], isClosed: boolean) => {
  * edges each outline went round, in its order.
  */
 export const outlinesParts = (outlines: TVec[][]) => {
-	const points = new Map<string, TPoint>();
+	const points = new Map<number, TPoint>();
 	const edges = new Map<string, TEdge>();
 	const STEP = 100;
-	const keyOf = (x: number, y: number) => `${x},${y}`;
+	// A square of the grid as one number (exact for any page within ±80 000 px), which is
+	// quicker to look up than words.
+	const keyOf = (x: number, y: number) => (x + 2 ** 23) * 2 ** 25 + (y + 2 ** 23);
 	// A corner is the point already made within a hundredth of it, in its own square of the
 	// grid or the next, so two worked out a little differently are still one.
 	const pointAt = (at: TVec) => {

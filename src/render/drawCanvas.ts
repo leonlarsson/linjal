@@ -52,7 +52,12 @@ const trace = (ctx: TContext, path: TPath) => {
 	}
 };
 
-/** Grain tiles drawn once per look, the most recent kept (a slider drag makes many looks). */
+/**
+ * Grain tiles drawn once per look, the most recent kept: enough for a picture with many
+ * looks (stripes each a step stronger), so a frame never draws one again; a slider drag makes
+ * many more, and the oldest go. A tile is 256 KB.
+ */
+const GRAIN_TILES_KEPT = 64;
 const grainTiles = keepOnHotReload("grainTiles", () => new Map<string, HTMLCanvasElement>());
 
 const grainTileOf = (look: IGrainLook) => {
@@ -72,7 +77,7 @@ const grainTileOf = (look: IGrainLook) => {
 		?.putImageData(new ImageData(grainPixels(look), GRAIN_TILE, GRAIN_TILE), 0, 0);
 	grainTiles.set(key, canvas);
 	for (const old of grainTiles.keys()) {
-		if (grainTiles.size <= 12) {
+		if (grainTiles.size <= GRAIN_TILES_KEPT) {
 			break;
 		}
 		grainTiles.delete(old);
@@ -127,15 +132,14 @@ const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 		return;
 	}
 	const matrix = multiply(view, item.matrix);
-	ctx.save();
 	ctx.setTransform(...matrix);
 	trace(ctx, item.path);
 	ctx.strokeStyle = styleOf(ctx, item.fill.paint);
 	ctx.lineWidth = SEAM_WIDTH / (scaleOf(matrix) || 1);
+	ctx.lineCap = "butt";
 	ctx.lineJoin = "round";
 	ctx.setLineDash([]);
 	ctx.stroke();
-	ctx.restore();
 };
 
 /**
@@ -145,6 +149,9 @@ const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
  * is then a blend of the two, where it lies, and one between two of a colour isn't seen.
  */
 const drawItems = (ctx: TContext, items: IDrawItem[], view: TMatrix) => {
+	// One save round them all: each item sets all it draws with, so only one with a clip
+	// needs its own (a pattern's thousands of cells would otherwise save and restore each).
+	ctx.save();
 	for (let at = 0; at < items.length; ) {
 		let end = at;
 		while (end < items.length && hasSeam(items[end])) {
@@ -154,15 +161,20 @@ const drawItems = (ctx: TContext, items: IDrawItem[], view: TMatrix) => {
 			drawSeam(ctx, item, view);
 		}
 		for (const item of items.slice(at, Math.max(end, at + 1))) {
-			drawItem(ctx, item, view);
+			drawItem(ctx, item, view, true);
 		}
 		at = Math.max(end, at + 1);
 	}
+	ctx.restore();
 };
 
-const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
+/** Draws one item; `isSaved` when the caller saved the context round it and items like it. */
+const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix, isSaved = false) => {
 	const matrix = multiply(view, item.matrix);
-	ctx.save();
+	const savesOwn = !isSaved || item.clip !== undefined;
+	if (savesOwn) {
+		ctx.save();
+	}
 	ctx.setTransform(...matrix);
 	if (item.clip) {
 		trace(ctx, item.clip);
@@ -184,18 +196,29 @@ const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 		ctx.lineDashOffset = dashOffset;
 		ctx.stroke();
 	}
-	ctx.restore();
+	if (savesOwn) {
+		ctx.restore();
+	}
 };
 
-interface IRect {
+export interface IRect {
 	x: number;
 	y: number;
 	width: number;
 	height: number;
 }
 
-/** The part of the canvas a group can touch, glow included: only that much is blurred and blended. */
-const reachOf = (group: IDrawGroup, view: TMatrix, width: number, height: number): IRect | null => {
+/**
+ * The part of the canvas a group can touch, glow included: only that much is blurred and
+ * blended. Unclamped (`isWhole`), all of what it reaches, on the canvas or off it.
+ */
+const reachOf = (
+	group: IDrawGroup,
+	view: TMatrix,
+	width: number,
+	height: number,
+	isWhole = false,
+): IRect | null => {
 	let minX = Number.POSITIVE_INFINITY;
 	let minY = Number.POSITIVE_INFINITY;
 	let maxX = Number.NEGATIVE_INFINITY;
@@ -226,6 +249,13 @@ const reachOf = (group: IDrawGroup, view: TMatrix, width: number, height: number
 		}
 	}
 	const glow = group.glow ? group.glow.radius * 2 * viewScale + 2 : 0;
+	if (isWhole) {
+		const x = Math.floor(minX - glow);
+		const y = Math.floor(minY - glow);
+		const right = Math.ceil(maxX + glow);
+		const bottom = Math.ceil(maxY + glow);
+		return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : null;
+	}
 	const x = Math.max(Math.floor(minX - glow), 0);
 	const y = Math.max(Math.floor(minY - glow), 0);
 	const right = Math.min(Math.ceil(maxX + glow), width);
@@ -303,10 +333,369 @@ const drawGroup = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
 	ctx.restore();
 };
 
+/** How a group's glow is drawn: its blur made on a canvas `shrink` times smaller. */
+const glowShrinkOf = (blur: number) => (blur >= 12 ? 4 : blur >= 5 ? 2 : 1);
+
+/**
+ * Draws a group's items onto `layer` (the part `rect` of the canvas, its corner at the layer's
+ * corner), and its glow, blurred, onto a canvas from `blurredOf` a `shrink`th the size: the
+ * pieces `stampLayers()` puts on the canvas.
+ */
+const makeLayers = (
+	group: IDrawGroup,
+	view: TMatrix,
+	rect: IRect,
+	layer: ILayer,
+	tintedOf: (width: number, height: number) => ILayer | null,
+	blurredOf: (width: number, height: number) => ILayer | null,
+): { blurred: HTMLCanvasElement | null; shrink: number } => {
+	const ontoLayer = multiply([1, 0, 0, 1, -rect.x, -rect.y], view);
+	layer.ctx.setTransform(1, 0, 0, 1, 0, 0);
+	layer.ctx.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
+	drawItems(layer.ctx, group.items, ontoLayer);
+	if (!group.glow) {
+		return { blurred: null, shrink: 1 };
+	}
+	let source = layer.canvas;
+	const tinted = group.glow.color ? tintedOf(rect.width, rect.height) : null;
+	if (tinted && group.glow.color) {
+		// The group's silhouette in the glow's colour.
+		tinted.ctx.setTransform(1, 0, 0, 1, 0, 0);
+		tinted.ctx.globalCompositeOperation = "source-over";
+		tinted.ctx.clearRect(0, 0, rect.width, rect.height);
+		tinted.ctx.drawImage(
+			layer.canvas,
+			0,
+			0,
+			rect.width,
+			rect.height,
+			0,
+			0,
+			rect.width,
+			rect.height,
+		);
+		tinted.ctx.globalCompositeOperation = "source-in";
+		tinted.ctx.fillStyle = group.glow.color;
+		tinted.ctx.fillRect(0, 0, rect.width, rect.height);
+		tinted.ctx.globalCompositeOperation = "source-over";
+		source = tinted.canvas;
+	}
+	const blur = (group.glow.radius / 2) * scaleOf(view);
+	// A wide blur is soft enough to be made at a half or a quarter of the size, which costs
+	// a quarter or a sixteenth as much, and it's made on a canvas no larger than the group.
+	const shrink = glowShrinkOf(blur);
+	const smallWidth = Math.ceil(rect.width / shrink);
+	const smallHeight = Math.ceil(rect.height / shrink);
+	const blurred = blurredOf(smallWidth, smallHeight);
+	if (!blurred) {
+		return { blurred: null, shrink };
+	}
+	const small = blurred.ctx;
+	small.save();
+	small.setTransform(1, 0, 0, 1, 0, 0);
+	small.beginPath();
+	small.rect(0, 0, smallWidth, smallHeight);
+	small.clip();
+	small.clearRect(0, 0, smallWidth, smallHeight);
+	small.filter = `blur(${(blur / shrink).toFixed(2)}px)`;
+	small.drawImage(
+		source,
+		0,
+		0,
+		rect.width,
+		rect.height,
+		0,
+		0,
+		rect.width / shrink,
+		rect.height / shrink,
+	);
+	small.filter = "none";
+	small.restore();
+	return { blurred: blurred.canvas, shrink };
+};
+
+/** Puts a group's pieces from `makeLayers()` on the canvas at `at`: its glow, then itself. */
+const stampLayers = (
+	ctx: TContext,
+	group: IDrawGroup,
+	at: IRect,
+	layer: HTMLCanvasElement,
+	blurred: HTMLCanvasElement | null,
+	shrink: number,
+	viewScale: number,
+) => {
+	ctx.save();
+	ctx.setTransform(1, 0, 0, 1, 0, 0);
+	ctx.globalCompositeOperation = BLEND_OPERATION[group.blend];
+	if (group.glow && blurred) {
+		ctx.imageSmoothingEnabled = true;
+		for (let left = group.glow.strength * group.opacity; left > 0.01; left -= 1) {
+			ctx.globalAlpha = Math.min(left, 1);
+			ctx.drawImage(
+				blurred,
+				0,
+				0,
+				at.width / shrink,
+				at.height / shrink,
+				at.x,
+				at.y,
+				at.width,
+				at.height,
+			);
+		}
+	} else if (group.glow) {
+		// Browsers without canvas filters get the glow as a shadow of the whole group.
+		ctx.shadowColor = group.glow.color ?? "#ffffff";
+		ctx.shadowBlur = group.glow.radius * viewScale;
+		ctx.globalAlpha = Math.min(group.glow.strength * group.opacity, 1);
+		ctx.drawImage(layer, 0, 0, at.width, at.height, at.x, at.y, at.width, at.height);
+		ctx.shadowColor = "transparent";
+		ctx.shadowBlur = 0;
+	}
+	ctx.globalAlpha = group.opacity;
+	ctx.drawImage(layer, 0, 0, at.width, at.height, at.x, at.y, at.width, at.height);
+	ctx.restore();
+};
+
+/**
+ * A group's pieces kept from an earlier frame (`drawDisplayList()`'s `keptLayers`): made for
+ * the whole of it, at one scale and the same place within a pixel, so a later frame that
+ * shows the same group (the same object: a kept display list) at the same zoom, only moved,
+ * puts them on the canvas again instead of drawing, tinting and blurring it anew.
+ */
+interface IKeptLayer {
+	view: TMatrix;
+	rect: IRect;
+	layer: ILayer;
+	blurred: ILayer | null;
+	shrink: number;
+	pixels: number;
+}
+
+/**
+ * What the canvas a caller keeps groups' pieces for has kept, by what each group draws (its
+ * `lookOf()`), the least recently used first, and how many pixels that is. A frame that draws
+ * the same as the last keeps what it draws; otherwise a group is kept once it has looked the
+ * same at the same zoom two frames running (`seen` by the last), so what moves every frame,
+ * or anything while the view zooms, isn't.
+ */
+export interface ILayerKeep {
+	byLook: Map<string, IKeptLayer>;
+	pixels: number;
+	/** What each look was drawn with in the last frame and in this one. */
+	seen: Map<string, TMatrix>;
+	seenNow: Map<string, TMatrix>;
+	isRepeat: boolean;
+}
+
+export const newLayerKeep = (): ILayerKeep => ({
+	byLook: new Map(),
+	pixels: 0,
+	seen: new Map(),
+	seenNow: new Map(),
+	isRepeat: false,
+});
+
+/** Starts a frame of the canvas `keep` is for: `isRepeat` when it draws what the last one did. */
+export const nextLayerFrame = (keep: ILayerKeep, isRepeat: boolean) => {
+	keep.seen = keep.seenNow;
+	keep.seenNow = new Map();
+	keep.isRepeat = isRepeat;
+};
+
+/** Hashes a value's numbers and words into `state` (two 32-bit FNV-1a hashes run apart). */
+const numberBits = new Float64Array(1);
+const numberWords = new Uint32Array(numberBits.buffer);
+
+const hashInto = (state: Uint32Array, value: unknown) => {
+	const mix = (word: number) => {
+		state[0] = Math.imul(state[0] ^ word, 16777619);
+		state[1] = Math.imul(state[1] ^ word, 2246822519) ^ (state[1] >>> 15);
+	};
+	if (typeof value === "number") {
+		numberBits[0] = value;
+		mix(numberWords[0]);
+		mix(numberWords[1]);
+	} else if (typeof value === "string") {
+		mix(value.length + 0x9e37);
+		for (let at = 0; at < value.length; at++) {
+			mix(value.charCodeAt(at));
+		}
+	} else if (Array.isArray(value)) {
+		mix(value.length + 0x51ed);
+		for (const one of value) {
+			hashInto(state, one);
+		}
+	} else if (value && typeof value === "object") {
+		for (const [key, one] of Object.entries(value)) {
+			if (one !== undefined) {
+				hashInto(state, key);
+				hashInto(state, one);
+			}
+		}
+	} else {
+		mix(value === true ? 1 : value === false ? 2 : 3);
+	}
+};
+
+/** By group, what it draws onto its pieces: the same for two groups that make the same pieces. */
+const looks = new WeakMap<IDrawGroup, string>();
+
+const lookOf = (group: IDrawGroup) => {
+	const known = looks.get(group);
+	if (known) {
+		return known;
+	}
+	const state = new Uint32Array([2166136261, 3335557567]);
+	hashInto(state, group.items);
+	hashInto(state, group.glow ? [group.glow.color, group.glow.radius] : null);
+	const look = `${state[0].toString(36)}.${state[1].toString(36)}.${group.items.length}`;
+	looks.set(group, look);
+	return look;
+};
+
+/** At most this many pixels kept in all, and none for a group past a share of it. */
+const KEPT_PIXELS = 48_000_000;
+const KEPT_PIXELS_EACH = 8_000_000;
+
+let keeping: ILayerKeep | null = null;
+
+const canvasOf = (width: number, height: number): ILayer | null => {
+	const canvas = document.createElement("canvas");
+	canvas.width = Math.max(width, 1);
+	canvas.height = Math.max(height, 1);
+	const ctx = canvas.getContext("2d");
+	return ctx ? { canvas, ctx } : null;
+};
+
+export const isSameZoom = (one: TMatrix, other: TMatrix) =>
+	one[0] === other[0] &&
+	one[1] === other[1] &&
+	one[2] === other[2] &&
+	one[3] === other[3] &&
+	// The same place within a pixel, so what's kept lands on the same pixels it was made for.
+	Math.abs(one[4] - Math.floor(one[4]) - (other[4] - Math.floor(other[4]))) < 1e-6 &&
+	Math.abs(one[5] - Math.floor(one[5]) - (other[5] - Math.floor(other[5]))) < 1e-6;
+
+const letGo = (kept: IKeptLayer) => {
+	kept.layer.canvas.width = 0;
+	kept.layer.canvas.height = 0;
+	if (kept.blurred) {
+		kept.blurred.canvas.width = 0;
+		kept.blurred.canvas.height = 0;
+	}
+};
+
+/** Draws a group by its kept pieces, made now if they aren't kept; false when it can't be kept. */
+const drawKept = (ctx: TContext, keep: ILayerKeep, group: IDrawGroup, view: TMatrix): boolean => {
+	if (!supportsFilter(ctx)) {
+		return false;
+	}
+	const look = lookOf(group);
+	let kept = keep.byLook.get(look);
+	if (kept && !isSameZoom(kept.view, view)) {
+		keep.pixels -= kept.pixels;
+		letGo(kept);
+		keep.byLook.delete(look);
+		kept = undefined;
+	}
+	if (kept) {
+		// The most recently used last.
+		keep.byLook.delete(look);
+		keep.byLook.set(look, kept);
+	} else {
+		keep.seenNow.set(look, view);
+		// Seen at another zoom (zooming), it would be made only to be thrown away.
+		const seenWith = keep.seen.get(look);
+		if (!keep.isRepeat && !(seenWith && isSameZoom(seenWith, view))) {
+			return false;
+		}
+		const whole = reachOf(group, view, ctx.canvas.width, ctx.canvas.height, true);
+		if (!whole || whole.width * whole.height > KEPT_PIXELS_EACH) {
+			return false;
+		}
+		const layer = canvasOf(layerSizeFor(whole.width), layerSizeFor(whole.height));
+		if (!layer) {
+			return false;
+		}
+		let blurred: ILayer | null = null;
+		let tinted: ILayer | null = null;
+		const made = makeLayers(
+			group,
+			view,
+			whole,
+			layer,
+			(width, height) => {
+				tinted = layerOf(1, width, height);
+				return tinted;
+			},
+			(width, height) => {
+				blurred = canvasOf(layerSizeFor(width), layerSizeFor(height));
+				return blurred;
+			},
+		);
+		const blurredLayer = blurred as ILayer | null;
+		const pixels =
+			layer.canvas.width * layer.canvas.height +
+			(blurredLayer ? blurredLayer.canvas.width * blurredLayer.canvas.height : 0);
+		kept = { view, rect: whole, layer, blurred: blurredLayer, shrink: made.shrink, pixels };
+		keep.byLook.set(look, kept);
+		keep.pixels += pixels;
+		// The least recently used let go once there's too much kept.
+		for (const [oldLook, old] of keep.byLook) {
+			if (keep.pixels <= KEPT_PIXELS || oldLook === look) {
+				break;
+			}
+			letGo(old);
+			keep.byLook.delete(oldLook);
+			keep.pixels -= old.pixels;
+		}
+	}
+	const at = {
+		x: kept.rect.x + Math.floor(view[4]) - Math.floor(kept.view[4]),
+		y: kept.rect.y + Math.floor(view[5]) - Math.floor(kept.view[5]),
+		width: kept.rect.width,
+		height: kept.rect.height,
+	};
+	// Off the canvas altogether: nothing to put there.
+	if (
+		at.x >= ctx.canvas.width ||
+		at.y >= ctx.canvas.height ||
+		at.x + at.width <= 0 ||
+		at.y + at.height <= 0
+	) {
+		return true;
+	}
+	stampLayers(
+		ctx,
+		group,
+		at,
+		kept.layer.canvas,
+		kept.blurred?.canvas ?? null,
+		kept.shrink,
+		scaleOf(view),
+	);
+	return true;
+};
+
 const drawUnmasked = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
 	const needsLayer = group.glow !== null || group.opacity < 1 || group.blend !== "normal";
 	if (!needsLayer) {
 		drawItems(ctx, group.items, view);
+		return;
+	}
+	// One fill and nothing else fades and blends straight onto the canvas as it would from a
+	// spare one: only overlapping parts (a stroke over its fill, seams) need drawing together.
+	const [only] = group.items;
+	if (!group.glow && group.items.length === 1 && only.fill && !only.fill.hasSeam && !only.stroke) {
+		ctx.save();
+		ctx.globalAlpha = group.opacity;
+		ctx.globalCompositeOperation = BLEND_OPERATION[group.blend];
+		drawItem(ctx, only, view);
+		ctx.restore();
+		return;
+	}
+	if (keeping && drawKept(ctx, keeping, group, view)) {
 		return;
 	}
 	const { width, height } = ctx.canvas;
@@ -317,97 +706,15 @@ const drawUnmasked = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
 	}
 	// The group by itself on a spare canvas, so it fades, blends and glows as one thing. The
 	// canvas holds only the part the group reaches, with that part's corner at its own corner.
-	const ontoLayer = multiply([1, 0, 0, 1, -rect.x, -rect.y], view);
-	layer.ctx.setTransform(1, 0, 0, 1, 0, 0);
-	layer.ctx.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
-	drawItems(layer.ctx, group.items, ontoLayer);
-	const stamp = (source: HTMLCanvasElement) =>
-		ctx.drawImage(source, 0, 0, rect.width, rect.height, rect.x, rect.y, rect.width, rect.height);
-	ctx.save();
-	ctx.setTransform(1, 0, 0, 1, 0, 0);
-	ctx.globalCompositeOperation = BLEND_OPERATION[group.blend];
-	if (group.glow) {
-		let source = layer.canvas;
-		const tinted = group.glow.color ? layerOf(1, rect.width, rect.height) : null;
-		if (tinted && group.glow.color) {
-			// The group's silhouette in the glow's colour.
-			tinted.ctx.setTransform(1, 0, 0, 1, 0, 0);
-			tinted.ctx.globalCompositeOperation = "source-over";
-			tinted.ctx.clearRect(0, 0, rect.width, rect.height);
-			tinted.ctx.drawImage(
-				layer.canvas,
-				0,
-				0,
-				rect.width,
-				rect.height,
-				0,
-				0,
-				rect.width,
-				rect.height,
-			);
-			tinted.ctx.globalCompositeOperation = "source-in";
-			tinted.ctx.fillStyle = group.glow.color;
-			tinted.ctx.fillRect(0, 0, rect.width, rect.height);
-			tinted.ctx.globalCompositeOperation = "source-over";
-			source = tinted.canvas;
-		}
-		const blur = (group.glow.radius / 2) * scaleOf(view);
-		// A wide blur is soft enough to be made at a half or a quarter of the size, which costs
-		// a quarter or a sixteenth as much, and it's made on a canvas no larger than the group.
-		const shrink = blur >= 12 ? 4 : blur >= 5 ? 2 : 1;
-		const smallWidth = Math.ceil(rect.width / shrink);
-		const smallHeight = Math.ceil(rect.height / shrink);
-		const blurred = supportsFilter(ctx) ? layerOf(2, smallWidth, smallHeight) : null;
-		if (blurred) {
-			const small = blurred.ctx;
-			small.save();
-			small.setTransform(1, 0, 0, 1, 0, 0);
-			small.beginPath();
-			small.rect(0, 0, smallWidth, smallHeight);
-			small.clip();
-			small.clearRect(0, 0, smallWidth, smallHeight);
-			small.filter = `blur(${(blur / shrink).toFixed(2)}px)`;
-			small.drawImage(
-				source,
-				0,
-				0,
-				rect.width,
-				rect.height,
-				0,
-				0,
-				rect.width / shrink,
-				rect.height / shrink,
-			);
-			small.filter = "none";
-			small.restore();
-			ctx.imageSmoothingEnabled = true;
-			for (let left = group.glow.strength * group.opacity; left > 0.01; left -= 1) {
-				ctx.globalAlpha = Math.min(left, 1);
-				ctx.drawImage(
-					blurred.canvas,
-					0,
-					0,
-					rect.width / shrink,
-					rect.height / shrink,
-					rect.x,
-					rect.y,
-					rect.width,
-					rect.height,
-				);
-			}
-		} else {
-			// Browsers without canvas filters get the glow as a shadow of the whole group.
-			ctx.shadowColor = group.glow.color ?? "#ffffff";
-			ctx.shadowBlur = blur * 2;
-			ctx.globalAlpha = Math.min(group.glow.strength * group.opacity, 1);
-			stamp(source);
-			ctx.shadowColor = "transparent";
-			ctx.shadowBlur = 0;
-		}
-	}
-	ctx.globalAlpha = group.opacity;
-	stamp(layer.canvas);
-	ctx.restore();
+	const made = makeLayers(
+		group,
+		view,
+		rect,
+		layer,
+		(w, h) => layerOf(1, w, h),
+		(w, h) => (supportsFilter(ctx) ? layerOf(2, w, h) : null),
+	);
+	stampLayers(ctx, group, rect, layer.canvas, made.blurred, made.shrink, scaleOf(view));
 };
 
 /**
@@ -509,6 +816,13 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 interface IDrawOptions {
 	/** Nothing is drawn outside the artboard: what exports want, and the editor doesn't. */
 	clipsToArtboard: boolean;
+	/**
+	 * Where a canvas drawn again and again (the editor's) keeps groups' pieces between frames:
+	 * a group that glows, fades or blends is then put back from them while what it draws and
+	 * the zoom stay the same, as when the view moves or something else is edited or plays.
+	 * Exports draw once and keep nothing.
+	 */
+	keptLayers?: ILayerKeep;
 }
 
 /** Draws the list with `view` taking document space to the canvas's pixels. */
@@ -526,8 +840,52 @@ export const drawDisplayList = (
 		ctx.clip();
 	}
 	drawItems(ctx, list.backdrop, view);
-	drawRun(ctx, list.groups, view, 0);
+	keeping = options.keptLayers ?? null;
+	try {
+		drawRun(ctx, list.groups, view, 0);
+	} finally {
+		keeping = null;
+	}
 	ctx.restore();
+};
+
+/**
+ * The part of a canvas, in its pixels, that drawing `list` with `view` touches, glows
+ * included, on the canvas or off it (within the artboard, if it's clipped to it).
+ */
+export const reachOfList = (
+	list: IDisplayList,
+	view: TMatrix,
+	clipsToArtboard: boolean,
+): IRect | null => {
+	let minX = Number.POSITIVE_INFINITY;
+	let minY = Number.POSITIVE_INFINITY;
+	let maxX = Number.NEGATIVE_INFINITY;
+	let maxY = Number.NEGATIVE_INFINITY;
+	const add = (rect: IRect | null) => {
+		if (rect) {
+			minX = Math.min(minX, rect.x);
+			minY = Math.min(minY, rect.y);
+			maxX = Math.max(maxX, rect.x + rect.width);
+			maxY = Math.max(maxY, rect.y + rect.height);
+		}
+	};
+	const backdrop = { items: list.backdrop, glow: null } as unknown as IDrawGroup;
+	add(reachOf(backdrop, view, 0, 0, true));
+	for (const group of list.groups) {
+		add(reachOf(group, view, 0, 0, true));
+	}
+	if (clipsToArtboard) {
+		const [left, top] = applyMatrix(view, [0, 0]);
+		const [right, bottom] = applyMatrix(view, [list.width, list.height]);
+		minX = Math.max(minX, Math.floor(left));
+		minY = Math.max(minY, Math.floor(top));
+		maxX = Math.min(maxX, Math.ceil(right));
+		maxY = Math.min(maxY, Math.ceil(bottom));
+	}
+	return maxX > minX && maxY > minY
+		? { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
+		: null;
 };
 
 /** A canvas of `width` × `height` pixels with the list drawn to fill it. */

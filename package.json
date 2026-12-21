@@ -15,6 +15,7 @@
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"e2e": "playwright test",
+		"bench": "playwright test -c e2e/bench",
 		"format": "biome format --write",
 		"check": "biome check && node scripts/jsx-spacing.mjs",
 		"check:fix": "biome check --write && node scripts/jsx-spacing.mjs --fix && biome format --write src",

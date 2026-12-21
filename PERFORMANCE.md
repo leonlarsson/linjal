@@ -1,0 +1,100 @@
+# Performance
+
+What makes the editor and the patterns page slow, what was done about it, and the rules that keep them fast.
+
+**The one rule:** a frame should cost what changed, never what's in the document. Moving the view changes nothing in the artwork, so it should cost almost nothing; editing one shape should cost that shape; anything that runs once per shape per frame, or searches every shape for every shape, will show on a big document.
+
+## Measuring
+
+`pnpm bench` (`e2e/bench/`, its own Playwright config, never part of `pnpm e2e`) drives the editor's store once an animation frame and reads what each frame cost from the browser (Chrome DevTools Protocol's `Performance.getMetrics`): main-thread busy time (script, style, layout, paint and waits on the GPU), script time and frames per second.
+
+```sh
+pnpm bench                                                            # the starters, headless
+BENCH_TEMPLATES=neon-street BENCH_DOCS=/tmp/stress.json pnpm bench -g editor
+BENCH_PROFILE=1 BENCH_TEMPLATES=mona-lisa pnpm bench -g editor        # with a CPU profile of each run
+BENCH_KINDS=hexagons,scales pnpm bench -g patterns
+```
+
+- **Runs (editor):** `pan` (the view moved 4 px a frame), `zoom` (1% a frame, in and out), `select` (another shape selected each frame), `play` (playback) and `edit` (the first shape moved 1 px a frame through `commit()`, as a drag does), 120 frames each, on starters (`BENCH_TEMPLATES`) and document files (`BENCH_DOCS`).
+- **Runs (patterns page):** Size dragged quickly over a fine pattern: 20 steps 16 ms apart, at size 10 on a 1920 × 1080 picture. It says how long the steps took to go through (320 ms at best), when the last one was drawn, and the longest frame meanwhile.
+- **A big document:** `pnpm doc:build e2e/bench/stressDoc.ts /tmp/stress.json` makes 3,000 polygons with outlines, a tenth glowing, some blended.
+- **`BENCH_PROFILE=1`:** a CPU profile of each run, by function: its own time and its time with what it calls. Native canvas calls show by name (`drawImage`, `setTransform`); `(program)` is the browser's own work the profiler can't place.
+- **The graphics card:** headless Chromium draws in software. `BENCH_GPU=1` opens a real window with ANGLE on the card. On WSL that needs Mesa's D3D12 driver: `BENCH_GPU=1 MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12 LD_LIBRARY_PATH=$HOME/.cache/pw-libs/usr/lib/x86_64-linux-gnu:/usr/lib/wsl/lib pnpm bench` (check `WEBGL_debug_renderer_info` names the card, not llvmpipe). Software and card gave nearly the same numbers before this work, which said the cost was on the main thread, not in rasterising.
+- The dev server runs React's development build, which is several times slower than a build: compare runs with each other (before and after a change), not with a budget.
+- **Pixels:** a change to how the canvas draws is checked by drawing the same scene (same view, same playhead, set through the store) with the old code and the new and comparing the canvases pixel by pixel in the page (`getImageData`). Expect differences of a level or two where the GPU dithers gradients and blurs (that depends on where on the canvas they're drawn); anything more is a bug. Compare two runs of the old code first: a starter that throws itself at random (Mona Lisa's mesh) differs from itself.
+
+## Results
+
+Chrome on the graphics card (an RTX 4080 through WSL), React's development build, 1440 × 900. Milliseconds of main-thread time per frame; under 16.7 is 60 fps.
+
+| | Before | After |
+|---|---|---|
+| Neon Street, pan | 28.6 | 0.7 |
+| Neon Street, play | 31.9 | 23.8 |
+| Neon Street, edit | 48.0 | 30.4 |
+| Solar System, pan | 18.1 | 0.7 |
+| Solar System, edit | 41.4 | 28.6 |
+| Mona Lisa, pan | 40.9 | 0.6 |
+| Mona Lisa, edit | 56.5 | 48.3 |
+| Spotlights, pan | 35.5 | 0.9 |
+| Spotlights, edit | 56.7 | 44.2 |
+| Kaleidoscope, edit | 20.3 | 13.3 |
+| A striped poster with grain (179 shapes, 39 grain fills), pan | 84.9 | 0.5 |
+| The same, select | 87.2 | 5.1 |
+| The same, edit | 91.2 | 36.8 |
+| 3,000 shapes, 300 glowing, pan | 135.9 | 0.6 |
+| 3,000 shapes, zoom | 137.4 | 42.3 |
+| 3,000 shapes, select | 141.8 | 6.2 |
+| 3,000 shapes, edit | 406.5 | 42.7 |
+
+The patterns page, Size dragged over a fine pattern (when the last step was drawn, and the longest frame):
+
+| | Before | After |
+|---|---|---|
+| Hexagons | 3,396 ms, 188 ms | 1,163 ms, 84 ms |
+| Scales | 4,044 ms, 222 ms | 627 ms, 43 ms |
+| Arches | 2,229 ms, 133 ms | 537 ms, 44 ms |
+| Bricks | 2,524 ms, 182 ms | 708 ms, 73 ms |
+
+Mona Lisa and Spotlights play about as before: their glows really do change every frame (the scan, the turning lamps), so there's nothing to keep.
+
+## Findings, and what was done
+
+### Per frame: the canvas
+
+1. **The display list was built again every frame,** even when only the view moved (3.6 ms on Neon Street). *Now:* the Viewport keeps it while the document, the preview and the playhead are the same objects, and the faint copy for working inside a group with it.
+2. **The whole artwork was drawn again for every pan, hover and selection.** *Now:* once the zoom has rested for a frame, the artwork is kept as one picture of the window and as much again each way (`keptArt` in `render/Viewport.tsx`), put back with one `drawImage` while only the view moves, and made again when the artwork or the zoom changes, or a pan goes past what it holds. It's placed by whole pixels at the same place within a pixel, so it lands on exactly the pixels a fresh drawing would.
+3. **Every glowing, fading or blending group was drawn, tinted and blurred on a spare canvas every frame.** *Now:* its pieces are kept (`ILayerKeep`), found by a hash of what it draws (`lookOf()`: its items and glow), not by the group object, which is new each frame. So a still glow is put back while something else is edited or plays. A group is kept only once it has looked the same at the same zoom two frames running, so what moves every frame, or anything while zooming, isn't made only to be thrown away (zooming made a canvas per glow per frame until this rule: 101 → 42 ms on the stress document).
+4. **A group of one plain fill went through a spare canvas** to fade or blend. *Now:* it's drawn straight onto the canvas with its opacity and blend mode: only overlapping parts (a stroke over its fill, seams) need drawing together.
+5. **Grain tiles were made again every frame** on a picture with more than 12 grain looks (the striped poster has 39, each a step stronger): 256 × 256 pixels worked out in script each time. *Now:* 64 are kept.
+6. **Every item saved and restored the canvas.** A pattern's thousands of cells each did `save`, `setTransform`, `restore`. *Now:* a run of items saves once, and only an item with a clip saves its own.
+
+### Per frame: building
+
+7. **`lightReachOf()` searched every shape for every shape,** for every shape, even ones that aren't lights (4.8 ms a frame on Neon Street). *Now:* the reaches are worked out once per shapes array (a `WeakMap`), and only for spotlights.
+8. **`pathOfGroup()` searched the groups list at every step.** *Now:* groups are found by id through an index kept per frozen groups array.
+
+### Per change: the interface
+
+9. **The timeline scanned every track for every shape,** several times per render, on every edit (5 ms a frame on Neon Street). *Now:* tracks are indexed by owner once per tracks array, the selection is a `Set`, and a group's members come from one walk.
+
+### The patterns page
+
+10. **The picture was made on the main thread inside React's render,** about 150 ms for a fine pattern, so a dragged slider waited for every value. `useDeferredValue` didn't help: one render is one unbroken piece of work. *Now:* after the first, one pattern's picture (its shapes and its display list) is made in a Web Worker (`render/patternWorker.ts`, `usePatternList()`): the slider moves at once, and the picture is made for the latest value whenever the one before is done. `doc/` has no DOM, so the worker runs the same code.
+11. **Corners were matched by string keys,** up to nine per corner (`outlinesParts()`), and contours found each edge's points with `find`. *Now:* number keys and a map. The pattern fingerprints are unchanged.
+
+## Found, not fixed
+
+- **A pattern's facet shading is thrown anew each time it's made:** each surface strays by a hash of its key, and a pattern's keys are made of random ids. The same settings give slightly different shades, and a dragged slider makes them shimmer (TODO.md).
+- **Mona Lisa throws its mesh at random each time it's made,** so the template differs from one visit to the next.
+- **What's left is mostly the browser drawing:** blurs, `drawImage` of glow layers, and paths with many points. Spotlights and Mona Lisa play at about 25 fps on a fast card because their glows change every frame.
+- **`newShape()` runs every shape through the schema** (Zod), a fifth of making a pattern of many shapes.
+
+## Rules
+
+- Don't search every shape (or group, or track) for every shape. Index once per array: documents in the store are frozen and replaced, never changed in place, so a `WeakMap` keyed by the array is always right (`lightReachOf()`, `pathOfGroup()`, the timeline's `keyedTracks`). A draft inside `commit()` isn't frozen: search it.
+- Keep what didn't change, keyed by what it's made from, and check it's used only where it gives the same pixels: the same zoom, the same place within a pixel. Exports keep nothing.
+- Don't keep what changes every frame: keep a thing once it has looked the same twice. A cache that misses every frame costs more than none.
+- Measure the old code and the new on the same machine in the same session, and compare pixels before and after any change to drawing.
+- Heavy work that the interface waits on goes to a worker when it's pure (`doc/` is), with the first result made at once so nothing shows empty.
+- A new kind of thing drawn per surface or per cell is measured on a fine pattern (`pnpm bench -g patterns`) and on the stress document.

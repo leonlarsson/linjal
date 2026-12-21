@@ -36,6 +36,8 @@ import { surfaceKeyOf } from "./topology";
  * made one, and edges between the same points the same way made one, so marks that touch
  * share their sides instead of lying on top of each other.
  */
+const handleKeyOf = (handle: TEdge["handleA"]) => (handle ? `${handle[0]},${handle[1]}` : "-");
+
 const gathered = (parts: { points: TPoint[]; edges: TEdge[] }[], joinsShared = false) => {
 	const byPlace = new Map<string, TPoint>();
 	const same = new Map<string, string>();
@@ -57,7 +59,7 @@ const gathered = (parts: { points: TPoint[]; edges: TEdge[] }[], joinsShared = f
 		const isStraight = !edge.handleA && !edge.handleB;
 		const key = isStraight
 			? [a, b].sort().join("+")
-			: `${a}+${b}+${JSON.stringify([edge.handleA, edge.handleB])}`;
+			: `${a}+${b}+${handleKeyOf(edge.handleA)}+${handleKeyOf(edge.handleB)}`;
 		if (a !== b && edges.has(key) && isStraight && joinsShared) {
 			shared.add(key);
 		} else if (a !== b && !edges.has(key)) {
@@ -432,10 +434,11 @@ export const contoursIn = (options: TPatternOptions): IPatternMade => {
 		const partsOf = () =>
 			lines.map(({ spots, isClosed }) => {
 				const made = smoothLineParts(spots, isClosed);
+				const byId = new Map(made.points.map((point) => [point.id, point]));
 				// Along the box's edge a line stays straight, so nothing bulges past it.
 				for (const edge of made.edges) {
-					const a = made.points.find((point) => point.id === edge.a) as TPoint;
-					const b = made.points.find((point) => point.id === edge.b) as TPoint;
+					const a = byId.get(edge.a) as TPoint;
+					const b = byId.get(edge.b) as TPoint;
 					if (isOnEdge([a.x, a.y])) {
 						edge.handleA = null;
 					}

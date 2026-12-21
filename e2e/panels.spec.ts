@@ -300,6 +300,8 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 test("a generated gradient stays a fill to change: conic, a spiral, flat on each surface", async ({
 	page,
 }) => {
+	// Gradient is under All: Simple, where the dialog starts, leaves it out.
+	await showsAllPatternSettings(page);
 	await openEditor(page);
 	await act(page, (s) => s.setDialog("pattern"));
 	await page.getByRole("combobox", { name: "Gradient" }).click();

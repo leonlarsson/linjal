@@ -14,16 +14,34 @@ import type { TDoc, TEffect, TGroup, TShape, TTrack } from "./schema";
 
 type TGrouped = Pick<TDoc, "groups">;
 
+/**
+ * The groups by id. A document as the store holds it is frozen, so its list is indexed once
+ * and kept for as long as it's that list; one still being changed (a draft) is searched.
+ */
+const groupIndexes = new WeakMap<TGroup[], Map<string, TGroup>>();
+
+const groupById = (groups: TGroup[], id: string): TGroup | undefined => {
+	if (!Object.isFrozen(groups)) {
+		return groups.find((group) => group.id === id);
+	}
+	let index = groupIndexes.get(groups);
+	if (!index) {
+		index = new Map(groups.map((group) => [group.id, group]));
+		groupIndexes.set(groups, index);
+	}
+	return index.get(id);
+};
+
 /** The group a shape is in, if the document still has it. */
 export const groupOf = (doc: TGrouped, shape: Pick<TShape, "groupId">) =>
-	shape.groupId ? doc.groups.find((group) => group.id === shape.groupId) : undefined;
+	shape.groupId ? groupById(doc.groups, shape.groupId) : undefined;
 
 /** The groups a group is in and itself, the outermost first. Empty for no group. */
 export const pathOfGroup = (doc: TGrouped, groupId: string | null): TGroup[] => {
 	const path: TGroup[] = [];
 	let id = groupId;
 	while (id !== null && path.length <= doc.groups.length) {
-		const group = doc.groups.find((candidate) => candidate.id === id);
+		const group = groupById(doc.groups, id);
 		if (!group) {
 			break;
 		}
