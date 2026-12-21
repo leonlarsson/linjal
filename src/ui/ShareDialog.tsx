@@ -130,8 +130,8 @@ const LinkRow = ({ link, meta, isDone, onCopy, onStop }: ILinkRowProps) => (
  * Sharing by link, for whatever is shared (`lib/shares.ts`): a public snapshot on the site's
  * servers, for as long as picked, made only when asked, saying plainly that anyone with the link
  * can open it until then. Lists the links of this kind this browser shared, each with Stop
- * sharing. The editor's File → Share a link… (`DocumentShareDialog`) and the patterns page's
- * Create short link… are both this.
+ * sharing. The editor's File → Share this document… (`DocumentShareDialog`) and the patterns
+ * page's Share this pattern… are both this.
  */
 export const ShareDialog = ({ kind, open, onClose, name, of, request }: IShareDialogProps) => {
 	const words = WORDS[kind];
@@ -325,7 +325,7 @@ export const ShareDialog = ({ kind, open, onClose, name, of, request }: IShareDi
 	);
 };
 
-/** File → Share a link…: the open document, shared by link. */
+/** File → Share this document…: the open document, shared by link. */
 export const DocumentShareDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "share");
 	const name = useEditor((s) => s.doc.name);

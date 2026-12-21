@@ -28,7 +28,7 @@ const flip = (name: string, key: keyof IPreferences): ICommand => ({
 
 const withoutKeys = (): ICommand[] => [
 	{ name: "Export", group: "File", run: () => editor().setDialog("export") },
-	{ name: "Share a link", group: "File", run: () => editor().setDialog("share") },
+	{ name: "Share this document", group: "File", run: () => editor().setDialog("share") },
 	{ name: "New…", group: "File", run: () => editor().setDialog("new") },
 	{ name: "Import…", group: "File", run: pickFilesToImport },
 	{ name: "Paste SVG code…", group: "File", run: () => editor().setDialog("pasteSvg") },

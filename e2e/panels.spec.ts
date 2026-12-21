@@ -1951,7 +1951,7 @@ test("the site tells a program how to draw: an index, the guide, the format, a c
 	expect((await request.post("/api/check", { data: "not json" })).status()).toBe(400);
 });
 
-test("Share a link makes a public link that opens the document, and Stop sharing ends it", async ({
+test("Share this document makes a public link that opens the document, and Stop sharing ends it", async ({
 	page,
 	context,
 }) => {
@@ -1960,7 +1960,7 @@ test("Share a link makes a public link that opens the document, and Stop sharing
 	const name = await read(page, (s) => s.doc.name);
 	const shapes = await read(page, (s) => s.doc.shapes.length);
 	await page.getByRole("menuitem", { name: "File" }).click();
-	await page.getByRole("menuitem", { name: "Share a link…" }).click();
+	await page.getByRole("menuitem", { name: "Share this document…" }).click();
 	const dialog = page.getByRole("dialog");
 	await expect(dialog.getByText("anyone with the link")).toBeVisible();
 	await dialog.getByRole("button", { name: "Create link", exact: true }).click();
@@ -2010,7 +2010,7 @@ test("Share a link makes a public link that opens the document, and Stop sharing
 	// Opened again, the dialog lists it as this document's; stopped, it's gone from there.
 	await dialog.getByRole("button", { name: "Close" }).last().click();
 	await page.getByRole("menuitem", { name: "File" }).click();
-	await page.getByRole("menuitem", { name: "Share a link…" }).click();
+	await page.getByRole("menuitem", { name: "Share this document…" }).click();
 	await expect(dialog.getByText("This document's links")).toBeVisible();
 	await dialog.getByRole("button", { name: /^Stop sharing/ }).click();
 	await expect(dialog.getByText("This document's links")).toBeHidden();
@@ -2126,7 +2126,7 @@ test("a pattern's short link opens the same pattern, and a document's old /p/ li
 	const before = await keptLink();
 	// Copy link's arrow offers the short link, made in the dialog, permanent unless another is picked.
 	await page.getByRole("button", { name: "More ways to share" }).click();
-	await page.getByRole("menuitem", { name: /Create short link/ }).click();
+	await page.getByRole("menuitem", { name: /Share this pattern/ }).click();
 	await expect(page.getByRole("combobox", { name: "Keep it", exact: true })).toHaveText(
 		/Permanent/,
 	);
@@ -2160,7 +2160,7 @@ test("a pattern's short link opens the same pattern, and a document's old /p/ li
 	await page.getByRole("button", { name: "Close" }).last().click();
 	const openDialog = async () => {
 		await page.getByRole("button", { name: "More ways to share" }).click();
-		await page.getByRole("menuitem", { name: /Create short link/ }).click();
+		await page.getByRole("menuitem", { name: /Share this pattern/ }).click();
 	};
 	await openDialog();
 	await expect(page.getByText("This pattern's links")).toBeVisible();

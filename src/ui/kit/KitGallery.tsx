@@ -448,7 +448,7 @@ const MenusBlock = () => {
 					icon="link"
 					onClick={() => said("Copy link")}
 					moreLabel="More ways to share"
-					menu={<MenuItem label="Create short link…" onClick={() => said("Create short link")} />}
+					menu={<MenuItem label="Share this pattern…" onClick={() => said("Share this pattern")} />}
 				>
 					Copy link
 				</SplitButton>

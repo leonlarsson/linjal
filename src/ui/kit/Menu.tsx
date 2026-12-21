@@ -118,7 +118,7 @@ interface ISplitButtonProps {
 /**
  * A button with more choices beside it: a click on its main part does the quick, usual thing
  * (Copy link), and the arrow at its end, a part of its own parted by a line, opens a menu of
- * the rest (Create short link…). Looks like the kit's secondary `Button`.
+ * the rest (Share this pattern…). Looks like the kit's secondary `Button`.
  */
 export const SplitButton = ({
 	children,

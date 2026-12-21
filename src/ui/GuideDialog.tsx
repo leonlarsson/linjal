@@ -204,10 +204,10 @@ const StartChapter = () => (
 
 		<Topic title="Sharing a link">
 			<p>
-				<b>File → Share a link…</b> puts a snapshot of the document on this site for an hour, a day,
-				a week or 30 days. Anyone with the link can open it until then, so share nothing private.
-				Later changes aren't in it: share again to send them. The same window lists the links this
-				browser shared, with <b>Stop sharing</b> to end one early.
+				<b>File → Share this document…</b> puts a snapshot of the document on this site for an hour,
+				a day, a week or 30 days. Anyone with the link can open it until then, so share nothing
+				private. Later changes aren't in it: share again to send them. The same window lists the
+				links this browser shared, with <b>Stop sharing</b> to end one early.
 			</p>
 
 			<p>

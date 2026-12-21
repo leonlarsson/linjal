@@ -10,7 +10,7 @@ import { fitMetadata } from "./sharingControls";
 
 /**
  * What's shared by link, kept in Cloudflare KV: documents and patterns (`lib/shares.ts`), each
- * kind in a namespace of its own. Nothing is kept unless someone asks (Share a link…, Create
+ * kind in a namespace of its own. Nothing is kept unless someone asks (Share this document…, Share this
  * short link…, or a program posting one), and what's kept is public to anyone with its link
  * until it expires. Each share is a snapshot under a new random key, never overwritten, so KV's
  * eventual consistency can only mean "not there yet" (for up to a minute elsewhere in the world),
