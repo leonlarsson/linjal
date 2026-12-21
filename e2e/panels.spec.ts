@@ -1274,6 +1274,23 @@ test("the pattern settings start Simple, show every one under All, and remember 
 	await expect(side.getByText("Margin", { exact: true })).toBeVisible();
 });
 
+test("a greyed setting says why on its control as well as its name", async ({ page }) => {
+	const link = Buffer.from(
+		JSON.stringify({
+			v: 2,
+			pattern: { kind: "truchet", variant: "lines", lineStyle: "dotted" },
+			width: 800,
+			height: 600,
+		}),
+	).toString("base64url");
+	await page.goto(`/patterns#${link}`);
+	const side = page.locator("aside");
+	await side.locator("button", { hasText: /^All/ }).click();
+	// Dash length is greyed for dots: pointing at its slider, not only its name, says why.
+	await side.getByRole("slider", { name: "Dash length" }).hover({ force: true });
+	await expect(page.getByText("Only dashed lines have dashes. Choose Dashed.")).toBeVisible();
+});
+
 test("a pattern's colors are reordered by dragging their grips", async ({ page }) => {
 	await showsAllPatternSettings(page);
 	await page.goto("/patterns");

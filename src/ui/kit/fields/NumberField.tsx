@@ -62,6 +62,7 @@ export const NumberField = ({
 			<FieldLayout
 				action={action}
 				hint={hint}
+				disabled={disabled}
 				labelCell={
 					<BaseNumberField.ScrubArea className={styles.labelCell} data-scrubs="">
 						<label htmlFor={id} className={styles.label}>

@@ -50,6 +50,7 @@ export const Field = ({
 			<FieldLayout
 				action={action}
 				hint={hint}
+				disabled={disabled}
 				labelCell={
 					<div className={styles.labelCell}>
 						<label className={styles.label} htmlFor={htmlFor} id={labelId}>
