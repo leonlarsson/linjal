@@ -53,6 +53,7 @@ import {
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
+import { SeedField } from "./SeedField";
 
 import styles from "./PatternSettings.module.css";
 
@@ -604,6 +605,12 @@ export const PatternSettings = ({
 						onChange={(count) => change({ count })}
 					/>
 				)}
+
+				<SeedField
+					hint="Which throw of these settings this is. Type a word or a number: the same one always gives the same pattern, so it can be told to someone. Shuffle steps it."
+					value={settings.seed}
+					onChange={(seed) => change({ seed })}
+				/>
 
 				{shows("stray") && (
 					<SliderField

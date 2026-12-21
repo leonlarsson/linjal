@@ -10,6 +10,8 @@ interface ITextFieldProps {
 	value: string;
 	/** Called on Enter or when the box loses focus, not per keystroke. */
 	onChange: (value: string) => void;
+	/** Turns what was typed into the value, or null when it can't be one (the box goes back). */
+	parse?: (text: string) => string | null;
 	placeholder?: string;
 	disabled?: boolean;
 	action?: ReactNode;
@@ -21,6 +23,7 @@ export const TextField = ({
 	label,
 	value,
 	onChange,
+	parse,
 	placeholder,
 	disabled,
 	action,
@@ -34,6 +37,7 @@ export const TextField = ({
 					id={id}
 					value={value}
 					onCommit={onChange}
+					parse={parse}
 					placeholder={placeholder}
 					disabled={disabled}
 				/>

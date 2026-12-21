@@ -1786,6 +1786,31 @@ test("the patterns page keeps its address clean: the pattern is kept here, Copy 
 		.toMatchObject({ kind: "chevrons", seed: 77, colors: ["#d90a26", "#1d1e21"] });
 });
 
+test("a pattern's seed is typed as a word or a number, and Shuffle steps it", async ({ page }) => {
+	await page.goto(
+		`/patterns#${Buffer.from(JSON.stringify({ pattern: { kind: "triangles", seed: 5 } })).toString("base64url")}`,
+	);
+	await onCleanPatternsPage(page);
+	const seed = page.getByLabel("Seed", { exact: true });
+	await expect(seed).toHaveValue("5");
+	// A word is a seed of its own, the same every time, and stays on show.
+	await seed.fill("linjal");
+	await seed.press("Enter");
+	await expect.poll(async () => (await keptPattern(page)).pattern?.seed).toBe(1031979643);
+	await expect(seed).toHaveValue("linjal");
+	// Shuffle steps it, and the number shows.
+	await page.getByRole("button", { name: /^Shuffle/ }).click();
+	await expect(seed).toHaveValue("1031979644");
+	// A number is that number; nothing typed puts it back.
+	await seed.fill("42");
+	await seed.press("Enter");
+	await expect.poll(async () => (await keptPattern(page)).pattern?.seed).toBe(42);
+	await seed.fill("  ");
+	await seed.press("Enter");
+	await expect(seed).toHaveValue("42");
+	await page.screenshot({ path: process.env.SEED_SHOT ?? "test-results/seed.png" });
+});
+
 test("the patterns page's picture zooms towards the pointer, drags, and fits again", async ({
 	page,
 }) => {
