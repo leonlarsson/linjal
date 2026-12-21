@@ -35,6 +35,7 @@ import {
 	MenuRadioItem,
 	MenuSeparator,
 	MenuTrigger,
+	SplitButton,
 	SubMenu,
 } from "./Menu";
 import { MenuBar, MenuBarMenu } from "./MenuBar";
@@ -442,6 +443,15 @@ const MenusBlock = () => {
 						/>
 					</MenuPopup>
 				</Menu>
+
+				<SplitButton
+					icon="link"
+					onClick={() => said("Copy link")}
+					moreLabel="More ways to share"
+					menu={<MenuItem label="Create short link…" onClick={() => said("Create short link")} />}
+				>
+					Copy link
+				</SplitButton>
 
 				<Menu>
 					<MenuTrigger button={{ icon: "download" }}>Export</MenuTrigger>

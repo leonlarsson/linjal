@@ -62,6 +62,7 @@ import {
 	SegmentedField,
 	SelectField,
 	SliderField,
+	SplitButton,
 	Toaster,
 	Tooltip,
 	TooltipProvider,
@@ -811,9 +812,23 @@ export const PatternPage = () => {
 					}
 					trail={
 						<div className={styles.actions}>
-							<Button icon="link" isDone={isDone("link")} onClick={() => void copyLink()}>
+							<SplitButton
+								icon="link"
+								isDone={isDone("link")}
+								onClick={() => void copyLink()}
+								moreLabel="More ways to share"
+								menu={
+									<MenuItem
+										label="Create short link…"
+										icon="link"
+										description="Not ready yet"
+										disabled
+										onClick={() => {}}
+									/>
+								}
+							>
 								Copy link
-							</Button>
+							</SplitButton>
 
 							{linkedPicture &&
 								// On a phone, where the actions share a row, the arrow alone.
