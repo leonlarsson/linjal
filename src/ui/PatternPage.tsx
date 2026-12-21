@@ -13,6 +13,7 @@ import {
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import { withSettingsEdit } from "#/doc/patternMotion";
+import { MOST_HOTSPOTS, newHotspot, withHotspotAt, withoutHotspot } from "#/doc/patternOwnSettings";
 import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
 import {
@@ -49,6 +50,7 @@ import { usePatternList } from "#/render/usePatternList";
 
 import { BottomBar } from "./BottomBar";
 import { ExportDocDialog } from "./ExportDialog";
+import { HotspotHandles, type IHotspotPlacing, PlacingBar, shareInPicture } from "./HotspotHandles";
 import {
 	Button,
 	ColorField,
@@ -328,9 +330,19 @@ interface IPreviewProps {
 	player?: ReactNode;
 	/** It moves: the picture at each frame of its loop, made in turn and kept (`usePatternList()`). */
 	loop?: IPatternPicture[];
+	/** Hotspots are placed on it: a click adds one, and each has a handle. */
+	placing?: IHotspotPlacing;
 }
 
-const Preview = ({ picture, pickedTile, onPickTile, controls, player, loop }: IPreviewProps) => {
+const Preview = ({
+	picture,
+	pickedTile,
+	onPickTile,
+	controls,
+	player,
+	loop,
+	placing,
+}: IPreviewProps) => {
 	const stage = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const drawnTiles = useRef(new Map<number, IDrawnTile>());
@@ -469,12 +481,15 @@ const Preview = ({ picture, pickedTile, onPickTile, controls, player, loop }: IP
 	const isFitted = view.zoom === null && view.x === 0 && view.y === 0;
 	return (
 		<div className={styles.preview}>
+			{placing && <PlacingBar placing={placing} />}
+
 			<div ref={stage} className={styles.stage}>
 				<canvas
 					ref={canvas}
 					className={styles.picture}
 					aria-label={isGrid ? "The patterns: click one to change it" : "The pattern"}
 					data-picks={isGrid || undefined}
+					data-places={placing ? true : undefined}
 					onPointerDown={(event) => {
 						event.currentTarget.setPointerCapture(event.pointerId);
 						if (event.pointerType === "touch") {
@@ -547,12 +562,19 @@ const Preview = ({ picture, pickedTile, onPickTile, controls, player, loop }: IP
 						}
 						const wasDrag = drag.current?.moved;
 						drag.current = null;
-						if (wasDrag || !isGrid) {
+						if (wasDrag || (!isGrid && !placing)) {
 							return;
 						}
 						const bounds = event.currentTarget.getBoundingClientRect();
 						const x = (event.clientX - bounds.left - left) / zoom;
 						const y = (event.clientY - bounds.top - top) / zoom;
+						if (placing) {
+							const at = shareInPicture(placing.settings, whole, [x, y]);
+							if (at) {
+								placing.onAdd(...at);
+							}
+							return;
+						}
 						const index = tiles.findIndex(
 							({ box }) => x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY,
 						);
@@ -581,6 +603,10 @@ const Preview = ({ picture, pickedTile, onPickTile, controls, player, loop }: IP
 								height: `${((picked.maxY - picked.minY) / whole.height) * 100}%`,
 							}}
 						/>
+					)}
+
+					{placing && (
+						<HotspotHandles placing={placing} width={whole.width} height={whole.height} />
 					)}
 				</div>
 			</div>
@@ -920,6 +946,43 @@ const OwnPatternPage = () => {
 			}
 		},
 	};
+	const changeSettings = (next: TPatternSettings) =>
+		setPicture({
+			...picture,
+			...withSettingsEdit(settings, motion, shownSettings, next, playhead),
+		});
+	// Hotspots placed on the picture itself, a heat map's; it ends with the heat map.
+	const hasHotspots = !grid.enabled && settings.kind === "heatmap";
+	const [placesHotspots, setPlacesHotspots] = useState(false);
+	const [pickedHotspot, setPickedHotspot] = useState<string | null>(null);
+	useEffect(() => {
+		if (!hasHotspots) {
+			setPlacesHotspots(false);
+		}
+	}, [hasHotspots]);
+	const { heat } = shownSettings;
+	const placing: IHotspotPlacing | undefined =
+		placesHotspots && hasHotspots
+			? {
+					settings: shownSettings,
+					pickedId: pickedHotspot,
+					onPick: setPickedHotspot,
+					onAdd: (x, y) => {
+						if (heat.points.length < MOST_HOTSPOTS) {
+							const added = newHotspot(heat.points, { x, y });
+							changeSettings({
+								...shownSettings,
+								heat: { ...heat, points: [...heat.points, added] },
+							});
+							setPickedHotspot(added.id);
+						}
+					},
+					onMove: (id, x, y) =>
+						changeSettings({ ...shownSettings, heat: withHotspotAt(heat, id, x, y) }),
+					onRemove: (id) => changeSettings({ ...shownSettings, heat: withoutHotspot(heat, id) }),
+					onDone: () => setPlacesHotspots(false),
+				}
+			: undefined;
 	const resizeSide = (next: number) => {
 		setSideWidth(next);
 		try {
@@ -1302,12 +1365,13 @@ const OwnPatternPage = () => {
 								settings={shownSettings}
 								swatches={palette}
 								moves={patternMoves}
-								onChange={(next) =>
-									setPicture({
-										...picture,
-										...withSettingsEdit(settings, motion, shownSettings, next, playhead),
-									})
-								}
+								hotspotPlaces={{
+									isOn: !!placing,
+									onToggle: setPlacesHotspots,
+									pickedId: pickedHotspot,
+									onPick: setPickedHotspot,
+								}}
+								onChange={changeSettings}
 							/>
 						)}
 					</div>
@@ -1321,6 +1385,7 @@ const OwnPatternPage = () => {
 						controls={pictureControls}
 						player={player}
 						loop={loop}
+						placing={placing}
 					/>
 				</main>
 			</div>

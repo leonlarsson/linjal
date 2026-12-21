@@ -447,6 +447,52 @@ export const HOTSPOT_SETTINGS: TOwnSetting<THotspot>[] = [
 const noPulses = ({ pulseStrength }: TConnection) =>
 	pulseStrength === 0 ? "Turn up Pulses first." : null;
 
+/** The most hotspots that can be placed, as many as a heat map has. */
+export const MOST_HOTSPOTS = 24;
+
+/** The first name of its kind that nothing in a list has: `p1`, `p2`. Short, since links carry it. */
+export const freeIdIn = (items: { id: string }[], letter: string) => {
+	const taken = new Set(items.map((one) => one.id));
+	let next = 1;
+	while (taken.has(`${letter}${next}`)) {
+		next++;
+	}
+	return `${letter}${next}`;
+};
+
+/** A hotspot's place as it's kept: a share of the picture to a tenth of a percent. */
+const keptShare = (share: number) => Math.round(share * 1000) / 1000;
+
+/**
+ * Another placed hotspot: where it's put, or, put nowhere, in the middle and then round it, so
+ * none lands on another.
+ */
+export const newHotspot = (points: THotspot[], at?: { x: number; y: number }): THotspot => {
+	// Each turned on from the last by the golden angle, and a little further out.
+	const turn = points.length * 2.4;
+	const out = points.length === 0 ? 0 : 0.3 + 0.15 * (points.length / MOST_HOTSPOTS);
+	const round = (share: number) => Math.round((0.5 + share * out) * 100) / 100;
+	const { x, y } = at ?? { x: round(Math.cos(turn)), y: round(Math.sin(turn)) };
+	return { id: freeIdIn(points, "p"), x: keptShare(x), y: keptShare(y), pull: 0.7 };
+};
+
+/** A heat map with one of its placed hotspots moved. */
+export const withHotspotAt = (heat: TPattern["heat"], id: string, x: number, y: number) => ({
+	...heat,
+	points: heat.points.map((point) =>
+		point.id === id ? { ...point, x: keptShare(x), y: keptShare(y) } : point,
+	),
+});
+
+/** A heat map without one of its placed hotspots, and without the lines that went to it alone. */
+export const withoutHotspot = (heat: TPattern["heat"], id: string): TPattern["heat"] => ({
+	...heat,
+	points: heat.points.filter((point) => point.id !== id),
+	connections: heat.connections
+		.map((one) => ({ ...one, pointIds: one.pointIds.filter((other) => other !== id) }))
+		.filter((one) => one.pointIds.length > 1),
+});
+
 /** The settings of each line drawn between two of them (`heat.connections`), but for its ends. */
 export const CONNECTION_SETTINGS: TOwnSetting<TConnection>[] = [
 	{

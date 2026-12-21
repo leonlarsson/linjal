@@ -75,16 +75,17 @@
 }
 
 /* The room the picture is fitted into. */
-/* The picture's room and the line under it. */
+/* The picture's room and the line under it, and over it what a click does in a mode of its own. */
 .preview {
-	display: grid;
-	grid-template-rows: minmax(0, 1fr) auto;
+	display: flex;
+	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
 }
 
 .stage {
 	position: relative;
+	flex: 1;
 	min-width: 0;
 	min-height: 0;
 	overflow: hidden;
@@ -101,6 +102,11 @@
 
 .picture:active {
 	cursor: grabbing;
+}
+
+/* A click puts something where it lands. */
+.picture[data-places] {
+	cursor: crosshair;
 }
 
 /* The picture's own box, over the canvas: its outline, and what's placed in it. */

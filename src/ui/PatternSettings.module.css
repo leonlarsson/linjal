@@ -311,6 +311,16 @@
 	min-width: 0;
 }
 
+.pickActions {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.pickRow + .pickActions {
+	margin-top: 4px;
+}
+
 .pickRow {
 	display: flex;
 	align-items: center;

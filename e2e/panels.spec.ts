@@ -1395,6 +1395,62 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 		.toEqual(["dither"]);
 });
 
+test("hotspots are placed, moved and removed on the picture itself", async ({ page }) => {
+	const picture = { v: 3, pattern: { kind: "heatmap", margin: 60 }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const places = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { heat?: { points?: { x: number; y: number }[] } };
+		};
+		const points = pattern.heat?.points ?? [];
+		return points.map(({ x, y }) => [Math.round(x * 100), Math.round(y * 100)]);
+	};
+	await page.getByText("All", { exact: true }).last().click();
+	const canvas = page.getByLabel("The pattern", { exact: true });
+	// Out of the mode, a click on the picture adds nothing.
+	await canvas.click();
+	await page.getByRole("button", { name: "Place on picture" }).click();
+	await expect(page.getByText("Click the picture to add a hotspot")).toBeVisible();
+	const middle = async () => {
+		const box = await canvas.boundingBox();
+		return [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	};
+	const [x, y] = await middle();
+	await page.mouse.click(x, y);
+	await expect.poll(places).toEqual([[50, 50]]);
+	await page.mouse.click(x + 120, y + 40);
+	await expect.poll(async () => (await places()).length).toBe(2);
+	// A handle is dragged to where it's wanted, as far as the margin; the last one placed is picked.
+	const first = page.getByRole("button", { name: "Hotspot 1 on the picture" });
+	const second = page.getByRole("button", { name: "Hotspot 2 on the picture" });
+	await expect(second).toHaveAttribute("aria-pressed", "true");
+	await first.hover();
+	await page.mouse.down();
+	await page.mouse.move(x - 60, y, { steps: 3 });
+	await page.mouse.move(x - 2000, y, { steps: 3 });
+	await page.mouse.up();
+	await expect.poll(async () => (await places())[0]).toEqual([0, 50]);
+	await expect(first).toHaveAttribute("aria-pressed", "true");
+	// Picked on the picture, it's picked in the list, whose fields move its handle.
+	await expect(page.getByRole("button", { name: "Hotspot 1", exact: true })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await page.keyboard.press("Delete");
+	await expect(second).toHaveCount(0);
+	await expect.poll(async () => (await places()).length).toBe(1);
+	// A drag past every handle still moves the picture, and places nothing.
+	await page.mouse.move(x - 100, y - 60);
+	await page.mouse.down();
+	await page.mouse.move(x - 40, y - 60, { steps: 3 });
+	await page.mouse.up();
+	await page.keyboard.press("Escape");
+	await expect(first).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Place on picture" })).toBeVisible();
+	expect(await places()).toHaveLength(1);
+});
+
 test("what plays behind the export dialog waits while it's open, then plays on", async ({
 	page,
 }) => {

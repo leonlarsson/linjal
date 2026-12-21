@@ -2223,15 +2223,23 @@ export const turnedColors = (
 	return keepsBackdrop ? [colors[0], ...turned] : turned;
 };
 
-/** The shapes of a pattern, the lowest first, and the group they're in. */
-export const makePattern = (options: TPatternOptions): IPatternMade => {
-	// The margin comes off the box all round, and never takes more than leaves something to fill.
-	const { minX, minY, maxX, maxY } = options.box;
-	const margin = Math.min(options.margin, (maxX - minX) / 2 - 1, (maxY - minY) / 2 - 1);
+/**
+ * The box a pattern is made for: its own with the margin off it all round, which never takes more
+ * than leaves something to fill, and the margin as that left it.
+ */
+export const boxInsideMargin = (whole: TBox, wanted: number) => {
+	const { minX, minY, maxX, maxY } = whole;
+	const margin = Math.min(wanted, (maxX - minX) / 2 - 1, (maxY - minY) / 2 - 1);
 	const box =
 		margin > 0
 			? { minX: minX + margin, minY: minY + margin, maxX: maxX - margin, maxY: maxY - margin }
-			: options.box;
+			: whole;
+	return { box, margin };
+};
+
+/** The shapes of a pattern, the lowest first, and the group they're in. */
+export const makePattern = (options: TPatternOptions): IPatternMade => {
+	const { box, margin } = boxInsideMargin(options.box, options.margin);
 	if (!(box.maxX - box.minX > 1) || !(box.maxY - box.minY > 1) || options.colors.length === 0) {
 		return { shapes: [], groups: [] };
 	}

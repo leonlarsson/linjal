@@ -20,7 +20,10 @@ import {
 } from "#/doc/patternMotion";
 import {
 	CONNECTION_SETTINGS,
+	freeIdIn,
 	HOTSPOT_SETTINGS,
+	MOST_HOTSPOTS,
+	newHotspot,
 	ownGroupsOf,
 	ownPatch,
 	ownPathIn,
@@ -29,6 +32,7 @@ import {
 	type THotspot,
 	type TOwnSetting,
 	withOwnScaled,
+	withoutHotspot,
 } from "#/doc/patternOwnSettings";
 import { sharesOf, type TMarkShape } from "#/doc/patternParts";
 import {
@@ -567,28 +571,8 @@ const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowPro
 	</div>
 );
 
-/** The most hotspots that can be placed, as many as a heat map has, and lines between them. */
-const MOST_HOTSPOTS = 24;
+/** The most lines there can be between hotspots, as many as a heat map has. */
 const MOST_CONNECTIONS = 48;
-
-/** The first name of its kind that nothing in a list has: `p1`, `p2`. Short, since links carry it. */
-const freeIdIn = (items: { id: string }[], letter: string) => {
-	const taken = new Set(items.map((one) => one.id));
-	let next = 1;
-	while (taken.has(`${letter}${next}`)) {
-		next++;
-	}
-	return `${letter}${next}`;
-};
-
-/** Where hotspots go as they're added: the middle, then round it, so none lands on another. */
-const newHotspot = (points: THotspot[]): THotspot => {
-	// Each turned on from the last by the golden angle, and a little further out.
-	const turn = points.length * 2.4;
-	const out = points.length === 0 ? 0 : 0.3 + 0.15 * (points.length / MOST_HOTSPOTS);
-	const at = (share: number) => Math.round((0.5 + share * out) * 100) / 100;
-	return { id: freeIdIn(points, "p"), x: at(Math.cos(turn)), y: at(Math.sin(turn)), pull: 0.7 };
-};
 
 /**
  * A new line between two hotspots: like the last one, from where that ended to the next hotspot
@@ -659,10 +643,18 @@ interface IHeatListProps {
 
 const inPercent = (share: number) => Math.round(share * 100);
 
+interface IHotspotsProps extends IHeatListProps {
+	count: number;
+	places?: IHotspotPlaces;
+}
+
 /** The hotspots put where they're wanted, as a list, and the settings of the one picked. */
-const Hotspots = ({ heat, count, keyOf, onChange }: IHeatListProps & { count: number }) => {
-	const { points, connections } = heat;
-	const [pickedId, setPickedId] = useState<string | null>(null);
+const Hotspots = ({ heat, count, places, keyOf, onChange }: IHotspotsProps) => {
+	const { points } = heat;
+	// The one picked is the picture's too, where they're placed on it.
+	const [ownPickedId, setOwnPickedId] = useState<string | null>(null);
+	const pickedId = places ? places.pickedId : ownPickedId;
+	const setPickedId = places ? places.onPick : setOwnPickedId;
 	const picked = points.find((point) => point.id === pickedId) ?? points.at(-1);
 	const thrown = Math.max(Math.round(count) - points.length, 0);
 	return (
@@ -690,36 +682,37 @@ const Hotspots = ({ heat, count, keyOf, onChange }: IHeatListProps & { count: nu
 							text={`${place + 1}: ${inPercent(point.x)}%, ${inPercent(point.y)}% · pull ${inPercent(point.pull)}%`}
 							isPicked={point === picked}
 							onPick={() => setPickedId(point.id)}
-							onRemove={() =>
-								onChange({
-									...heat,
-									points: points.filter((other) => other !== point),
-									// The lines to it go with it.
-									connections: connections
-										.map((one) => ({
-											...one,
-											pointIds: one.pointIds.filter((id) => id !== point.id),
-										}))
-										.filter((one) => one.pointIds.length > 1),
-								})
-							}
+							onRemove={() => onChange(withoutHotspot(heat, point.id))}
 						/>
 					))}
 
-					<Button
-						size="sm"
-						icon="plus"
-						block
-						disabled={points.length >= MOST_HOTSPOTS}
-						disabledReason={`${MOST_HOTSPOTS} hotspots at most`}
-						onClick={() => {
-							const added = newHotspot(points);
-							onChange({ ...heat, points: [...points, added] });
-							setPickedId(added.id);
-						}}
-					>
-						Add hotspot
-					</Button>
+					<div className={styles.pickActions}>
+						<Button
+							size="sm"
+							icon="plus"
+							block
+							disabled={points.length >= MOST_HOTSPOTS}
+							disabledReason={`${MOST_HOTSPOTS} hotspots at most`}
+							onClick={() => {
+								const added = newHotspot(points);
+								onChange({ ...heat, points: [...points, added] });
+								setPickedId(added.id);
+							}}
+						>
+							Add hotspot
+						</Button>
+
+						<Button
+							size="sm"
+							icon={places?.isOn ? "check" : "target"}
+							block
+							disabled={!places}
+							disabledReason="Works on the patterns page, for one pattern"
+							onClick={() => places?.onToggle(!places.isOn)}
+						>
+							{places?.isOn ? "Done placing" : "Place on picture"}
+						</Button>
+					</div>
 				</div>
 			</Field>
 
@@ -1436,6 +1429,16 @@ interface IPatternSettingsProps {
 	after?: ReactNode;
 	/** How the pattern moves, where it can (the patterns page): a Motion group and diamonds. */
 	moves?: IPatternMoves;
+	/** Hotspots can be placed on the picture itself (the patterns page). */
+	hotspotPlaces?: IHotspotPlaces;
+}
+
+/** Placing hotspots on the picture: whether that's on, and which one is picked here and there. */
+export interface IHotspotPlaces {
+	isOn: boolean;
+	onToggle: (isOn: boolean) => void;
+	pickedId: string | null;
+	onPick: (id: string) => void;
 }
 
 /**
@@ -1467,6 +1470,7 @@ export const PatternSettings = ({
 	before,
 	after,
 	moves,
+	hotspotPlaces,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
@@ -1501,7 +1505,10 @@ export const PatternSettings = ({
 	const since = useRef(settings);
 	const sent = useRef(settings);
 	if (settings !== sent.current) {
-		since.current = settings;
+		// But for hotspots placed on the picture, which are changes like any made here.
+		if (!hotspotPlaces?.isOn) {
+			since.current = settings;
+		}
 		sent.current = settings;
 	}
 	const setSettings = (next: TPatternSettings) => {
@@ -2009,6 +2016,7 @@ export const PatternSettings = ({
 							<Hotspots
 								heat={settings.heat}
 								count={settings.count}
+								places={hotspotPlaces}
 								keyOf={keyOf}
 								onChange={(heat) => change({ heat })}
 							/>

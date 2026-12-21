@@ -10,6 +10,7 @@ import {
 } from "./patternMotion";
 import {
 	CONNECTION_SETTINGS,
+	newHotspot,
 	OWN_KEYS,
 	ownGroupsOf,
 	ownPatch,
@@ -19,6 +20,7 @@ import {
 	type TConnection,
 	type TOwnSetting,
 	withOwnScaled,
+	withoutHotspot,
 } from "./patternOwnSettings";
 import {
 	makePattern,
@@ -423,6 +425,32 @@ describe("heat maps and dithers", () => {
 			expect(half, value).toBeLessThan(light);
 			expect(Math.abs(half / whole - 0.5), value).toBeLessThan(0.13);
 		}
+	});
+});
+
+describe("placed hotspots", () => {
+	const heat = HeatSchema.parse({
+		points: [{ id: "p1" }, { id: "p2" }, { id: "p3" }],
+		connections: [
+			{ id: "c1", pointIds: ["p1", "p2"] },
+			{ id: "c2", pointIds: ["p1", "p2", "p3"] },
+		],
+	});
+
+	it("take the lines that go nowhere without them along, and leave the rest", () => {
+		const left = withoutHotspot(heat, "p2");
+		expect(left.points.map((one) => one.id)).toEqual(["p1", "p3"]);
+		expect(left.connections).toMatchObject([{ id: "c2", pointIds: ["p1", "p3"] }]);
+	});
+
+	it("are added where they're put, else apart from the others, under a name nothing has", () => {
+		expect(newHotspot(heat.points, { x: 0.12345, y: 1 })).toMatchObject({
+			id: "p4",
+			x: 0.123,
+			y: 1,
+		});
+		const { points } = withoutHotspot(heat, "p2");
+		expect(newHotspot(points).id).toBe("p2");
 	});
 });
 
