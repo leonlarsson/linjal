@@ -1926,6 +1926,8 @@ const underAll = (
 		[hidden("coloring"), settings.coloring !== start.coloring, "Coloring"],
 		[isMesh, settings.gradientShape !== start.gradientShape, "Gradient"],
 		[hidden("angle") || isMesh, settings.angle !== start.angle, "Angle"],
+		// Shuffle steps it, so it's never marked; a right-click on Shuffle types it too.
+		[true, false, "Seed"],
 		// The colours one by one; Simple shows them as a set, or as Your colors.
 		[true, false, "Colors"],
 		[isMesh, !same(settings.colorShares, start.colorShares), "Shares"],

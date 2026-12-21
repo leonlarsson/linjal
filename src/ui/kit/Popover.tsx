@@ -1,11 +1,16 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 
 import styles from "./Popover.module.css";
 
 interface IPopoverProps {
 	/** The element that opens it. It must accept a ref and props: a Button, an IconButton, a `<button>`. */
-	trigger: ReactElement;
+	trigger?: ReactElement;
+	/**
+	 * Without a trigger: the element it's placed against, opened from outside (`open`), as by a
+	 * right-click on a button whose click does something else.
+	 */
+	anchor?: RefObject<Element | null>;
 	/** What the panel holds. */
 	children: ReactNode;
 	side?: "top" | "bottom" | "left" | "right";
@@ -23,6 +28,7 @@ interface IPopoverProps {
  */
 export const Popover = ({
 	trigger,
+	anchor,
 	children,
 	side = "bottom",
 	align = "start",
@@ -32,11 +38,12 @@ export const Popover = ({
 }: IPopoverProps) => {
 	return (
 		<BasePopover.Root open={open} onOpenChange={onOpenChange && ((next) => onOpenChange(next))}>
-			<BasePopover.Trigger render={trigger} />
+			{trigger && <BasePopover.Trigger render={trigger} />}
 
 			<BasePopover.Portal>
 				<BasePopover.Positioner
 					className={styles.positioner}
+					anchor={anchor}
 					side={side}
 					align={align}
 					sideOffset={6}

@@ -42,6 +42,7 @@ import {
 	Field,
 	Icon,
 	IconButton,
+	Popover,
 	Section,
 	Segmented,
 	SegmentedField,
@@ -53,7 +54,7 @@ import {
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
-import { SeedField } from "./SeedField";
+import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
 
 import styles from "./PatternSettings.module.css";
 
@@ -305,7 +306,73 @@ interface IThrowsProps {
 	onShuffle: () => void;
 	/** Left out where there's no starting point to go back to (a grid). */
 	onReset?: () => void;
+	/** The seed Shuffle steps, typed in a popup a right-click on Shuffle opens (one pattern's). */
+	seed?: ISeedProps;
 }
+
+/** A seed to type, as the Seed field takes it. */
+interface ISeedProps {
+	value: number;
+	onChange: (seed: number) => void;
+	word: ISeedWord;
+}
+
+/** What the Seed field says, wherever it shows. */
+const SEED_HINT =
+	"Which throw of these settings this is. Type a word or a number: the same one always gives the same pattern, so it can be told to someone. Shuffle steps it.";
+
+/**
+ * Shuffle, which steps the seed; with a seed to type, a right-click on it (a long press where
+ * that's what a right-click is) opens the Seed field in a popup, a quicker way to a seed than
+ * showing All.
+ */
+const ShuffleButton = ({
+	isForAll,
+	onShuffle,
+	seed,
+}: {
+	isForAll: boolean;
+	onShuffle: () => void;
+	seed?: ISeedProps;
+}) => {
+	const anchor = useRef<HTMLButtonElement>(null);
+	const [isTyping, setIsTyping] = useState(false);
+	const label = isForAll
+		? "Shuffle all: another throw of every tile's settings"
+		: `Shuffle: another throw of the same settings${seed ? ". Right-click to type a seed" : ""}`;
+	return (
+		<>
+			<IconButton
+				ref={anchor}
+				icon="dice"
+				label={label}
+				size="sm"
+				onClick={onShuffle}
+				onContextMenu={
+					seed &&
+					((event) => {
+						event.preventDefault();
+						setIsTyping(true);
+					})
+				}
+			/>
+
+			{seed && (
+				<Popover
+					anchor={anchor}
+					open={isTyping}
+					onOpenChange={setIsTyping}
+					label="Seed"
+					align="end"
+				>
+					<div className={styles.seedPopup}>
+						<SeedField hint={SEED_HINT} {...seed} />
+					</div>
+				</Popover>
+			)}
+		</>
+	);
+};
 
 /**
  * The throws, in the column's header: Randomize (a new kind too), Remix (the same kind),
@@ -317,6 +384,7 @@ export const Throws = ({
 	onRemix,
 	onShuffle,
 	onReset,
+	seed,
 }: IThrowsProps) => (
 	<ColumnHead>
 		<Tooltip
@@ -339,16 +407,7 @@ export const Throws = ({
 			</Button>
 		</Tooltip>
 
-		<IconButton
-			icon="dice"
-			label={
-				isForAll
-					? "Shuffle all: another throw of every tile's settings"
-					: "Shuffle: another throw of the same settings"
-			}
-			size="sm"
-			onClick={onShuffle}
-		/>
+		<ShuffleButton isForAll={isForAll} onShuffle={onShuffle} seed={seed} />
 
 		{onReset && (
 			<IconButton
@@ -456,6 +515,7 @@ export const PatternSettings = ({
 	// Simple shows the kind's style and the few settings `simpleSettingsOf()` names; All, every one.
 	const [mode, setMode] = useState(readSettingsMode);
 	const isAll = mode === "all";
+	const seedWord = useSeedWord();
 	const showMode = (next: TPatternSettingsMode) => {
 		setMode(next);
 		rememberSettingsMode(next);
@@ -523,6 +583,7 @@ export const PatternSettings = ({
 				onRemix={() => throwSettings(randomPattern(Math.floor(Math.random() * 1e9), settings.kind))}
 				onShuffle={() => change({ seed: settings.seed + 1 })}
 				onReset={() => throwSettings(startingSettingsOf(settings.kind))}
+				seed={{ value: settings.seed, onChange: (seed) => change({ seed }), word: seedWord }}
 			/>
 
 			<Group title="Pattern" isFolding={isAll}>
@@ -606,11 +667,14 @@ export const PatternSettings = ({
 					/>
 				)}
 
-				<SeedField
-					hint="Which throw of these settings this is. Type a word or a number: the same one always gives the same pattern, so it can be told to someone. Shuffle steps it."
-					value={settings.seed}
-					onChange={(seed) => change({ seed })}
-				/>
+				{isAll && (
+					<SeedField
+						hint={SEED_HINT}
+						value={settings.seed}
+						onChange={(seed) => change({ seed })}
+						word={seedWord}
+					/>
+				)}
 
 				{shows("stray") && (
 					<SliderField

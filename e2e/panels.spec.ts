@@ -1786,29 +1786,42 @@ test("the patterns page keeps its address clean: the pattern is kept here, Copy 
 		.toMatchObject({ kind: "chevrons", seed: 77, colors: ["#d90a26", "#1d1e21"] });
 });
 
-test("a pattern's seed is typed as a word or a number, and Shuffle steps it", async ({ page }) => {
+test("a pattern's seed is typed as a word or a number, from a right-click on Shuffle or under All", async ({
+	page,
+}) => {
 	await page.goto(
 		`/patterns#${Buffer.from(JSON.stringify({ pattern: { kind: "triangles", seed: 5 } })).toString("base64url")}`,
 	);
 	await onCleanPatternsPage(page);
-	const seed = page.getByLabel("Seed", { exact: true });
-	await expect(seed).toHaveValue("5");
+	const shuffle = page.getByRole("button", { name: /^Shuffle:/ });
+	// Simple leaves Seed out: a right-click on Shuffle opens it in a popup.
+	await expect(page.getByLabel("Seed", { exact: true })).toHaveCount(0);
+	await shuffle.click({ button: "right" });
+	const popup = page.getByRole("dialog", { name: "Seed" });
+	const typed = popup.getByLabel("Seed", { exact: true });
+	await expect(typed).toHaveValue("5");
 	// A word is a seed of its own, the same every time, and stays on show.
-	await seed.fill("linjal");
-	await seed.press("Enter");
+	await typed.fill("linjal");
+	await typed.press("Enter");
 	await expect.poll(async () => (await keptPattern(page)).pattern?.seed).toBe(1031979643);
-	await expect(seed).toHaveValue("linjal");
-	// Shuffle steps it, and the number shows.
-	await page.getByRole("button", { name: /^Shuffle/ }).click();
-	await expect(seed).toHaveValue("1031979644");
-	// A number is that number; nothing typed puts it back.
-	await seed.fill("42");
-	await seed.press("Enter");
-	await expect.poll(async () => (await keptPattern(page)).pattern?.seed).toBe(42);
-	await seed.fill("  ");
-	await seed.press("Enter");
-	await expect(seed).toHaveValue("42");
+	await expect(typed).toHaveValue("linjal");
 	await page.screenshot({ path: process.env.SEED_SHOT ?? "test-results/seed.png" });
+	await page.keyboard.press("Escape");
+	await expect(popup).toHaveCount(0);
+	// Under All it's a field of its own, showing the word typed in the popup.
+	await page.locator("aside").locator("button", { hasText: /^All/ }).click();
+	const field = page.getByLabel("Seed", { exact: true });
+	await expect(field).toHaveValue("linjal");
+	// Shuffle steps it, and the number shows.
+	await shuffle.click();
+	await expect(field).toHaveValue("1031979644");
+	// A number is that number; nothing typed puts it back.
+	await field.fill("42");
+	await field.press("Enter");
+	await expect.poll(async () => (await keptPattern(page)).pattern?.seed).toBe(42);
+	await field.fill("  ");
+	await field.press("Enter");
+	await expect(field).toHaveValue("42");
 });
 
 test("the patterns page's picture zooms towards the pointer, drags, and fits again", async ({

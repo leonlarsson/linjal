@@ -314,3 +314,8 @@
 	font-size: 11px;
 	color: var(--text-muted);
 }
+
+/* The Seed field in the popup a right-click on Shuffle opens: wide enough for a word. */
+.seedPopup {
+	width: 240px;
+}
