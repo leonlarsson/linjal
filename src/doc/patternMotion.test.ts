@@ -9,11 +9,13 @@ import {
 	hasOwnKeys,
 	isKeyframable,
 	keyStateIn,
+	motionAfterThrow,
 	PATTERN_MOTIONS,
 	presetsOn,
 	STILL,
 	settingsAt,
 	startingTune,
+	type TPatternMotion,
 	withDuration,
 	withKeyClicked,
 	withKeyToggled,
@@ -295,5 +297,47 @@ describe("stopping a setting", () => {
 		const fewer = withKeyClicked(settings, three, settingsAt(settings, three, 2), "size", 2);
 		expect(fewer.motion.tracks[0].keys).toHaveLength(2);
 		expect(fewer.settings).toBe(settings);
+	});
+});
+
+describe("a throw keeps the presets", () => {
+	const before = {
+		...DEFAULT_PATTERN,
+		kind: "contours" as const,
+		size: 60,
+		lineStyle: "dashed" as const,
+	};
+	const presetOf = (id: string) =>
+		PATTERN_MOTIONS.find((one) => one.id === id) ?? PATTERN_MOTIONS[0];
+	const own = (property: string, from: number, to: number) => ({
+		property,
+		keys: [
+			{ id: `${property}-a`, time: 0, value: from, ease: "linear" as const },
+			{ id: `${property}-b`, time: 2, value: to, ease: "linear" as const },
+		],
+	});
+	// March and Breathe on, and keyframes of one's own on the count and the line width.
+	const motion = [presetOf("march"), presetOf("breathe")].reduce<TPatternMotion>(
+		(next, preset) =>
+			withPreset(next, before, preset, { ...startingTune(preset, before), speed: 2 }),
+		{ duration: 4, tracks: [own("count", 8, 20), own("lineWidth", 1, 3)] },
+	);
+
+	it("drops one's own keyframes on Randomize, keeping each preset that can move the new pattern", () => {
+		const after = { ...before, kind: "stripes" as const, size: 30 };
+		const kept = motionAfterThrow(motion, before, after, false);
+		// Stripes have no dashed lines to march; Breathe is made again round the new size.
+		expect([...presetsOn(after, kept).keys()]).toEqual(["breathe"]);
+		expect(presetsOn(after, kept).get("breathe")?.speed).toBe(2);
+		expect(hasOwnKeys(after, kept)).toBe(false);
+	});
+
+	it("keeps one's own keyframes on Remix only where it left the setting as it was", () => {
+		const after = { ...before, count: 12 };
+		const kept = motionAfterThrow(motion, before, after, true);
+		expect(kept.tracks.map((track) => track.property).sort()).toEqual(
+			["lineDashOffset", "lineWidth", "size"].sort(),
+		);
+		expect([...presetsOn(after, kept).keys()].sort()).toEqual(["breathe", "march"]);
 	});
 });

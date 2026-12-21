@@ -9,6 +9,7 @@ import {
 	isKeyframable,
 	keyStateIn,
 	MOST_PRESET_SPEED,
+	motionAfterThrow,
 	PATTERN_MOTIONS,
 	presetsOn,
 	startingTune,
@@ -958,8 +959,15 @@ export const PatternSettings = ({
 		sent.current = next;
 		onChange(next);
 	};
-	const throwSettings = (next: TPatternSettings) => {
+	// A throw is new settings, never keyframes at the playhead: the presets carry over, made again
+	// for them, and of one's own keyframes Remix (`keepsOwn`) keeps those it didn't change.
+	const throwSettings = (next: TPatternSettings, keepsOwn = false) => {
 		since.current = next;
+		if (moves && moves.motion.tracks.length > 0) {
+			sent.current = next;
+			moves.onChange(motionAfterThrow(moves.motion, moves.base, next, keepsOwn), next);
+			return;
+		}
 		setSettings(next);
 	};
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
@@ -1031,7 +1039,9 @@ export const PatternSettings = ({
 		<>
 			<Throws
 				onRandomize={() => throwSettings(randomPattern(Math.floor(Math.random() * 1e9)))}
-				onRemix={() => throwSettings(randomPattern(Math.floor(Math.random() * 1e9), settings.kind))}
+				onRemix={() =>
+					throwSettings(randomPattern(Math.floor(Math.random() * 1e9), settings.kind), true)
+				}
 				onShuffle={() => change({ seed: settings.seed + 1 })}
 				onReset={() => throwSettings(startingSettingsOf(settings.kind))}
 				seed={{ value: settings.seed, onChange: (seed) => change({ seed }), word: seedWord }}

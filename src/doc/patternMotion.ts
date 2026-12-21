@@ -664,3 +664,36 @@ export const withPreset = (
 		tracks: tune ? [...others, preset.trackFor(settings, motion.duration, tune)] : others,
 	};
 };
+
+/**
+ * The motion a throw of new settings keeps (Randomize, Remix, Reset): each preset that was on,
+ * made again for the new settings where it can move them, at the speed and amount it had; and of
+ * the keyframes of one's own, with `keepsOwn` those of settings the throw left as they were (the
+ * rest would pull the new pattern back towards the old), and none without.
+ */
+export const motionAfterThrow = (
+	motion: TPatternMotion,
+	before: TSettings,
+	after: TSettings,
+	keepsOwn: boolean,
+): TPatternMotion => {
+	const on = presetsOn(before, motion);
+	const presetProperties = new Set(
+		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => preset.property),
+	);
+	const isKept = (property: string) =>
+		JSON.stringify(settingValue(before, property)) ===
+		JSON.stringify(settingValue(after, property));
+	const own = keepsOwn
+		? motion.tracks.filter(
+				(track) => !presetProperties.has(track.property) && isKept(track.property),
+			)
+		: [];
+	return PATTERN_MOTIONS.reduce(
+		(next, preset) => {
+			const tune = on.get(preset.id);
+			return tune && !preset.whyOff(after) ? withPreset(next, after, preset, tune) : next;
+		},
+		{ ...motion, tracks: own },
+	);
+};

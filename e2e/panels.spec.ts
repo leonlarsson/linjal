@@ -1335,6 +1335,24 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await expect(examples).toHaveCount(0);
 });
 
+test("Randomize drops a moving pattern's own keyframes and keeps its presets", async ({ page }) => {
+	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	const motion = page.getByRole("button", { name: /^Motion/ });
+	await motion.click();
+	// Vortex: its own keyframes on the twist, and Cycle colors.
+	await page
+		.getByRole("group", { name: "Examples" })
+		.getByRole("button", { name: "Vortex" })
+		.click();
+	await motion.click();
+	await expect(motion).toHaveText("MotionCycle colors, Keyframes");
+	// Thrown again, the keyframes would pull the new pattern back: they go, and Cycle colors stays
+	// wherever the new pattern has colors to turn through (a random one may have too few).
+	await page.getByRole("button", { name: "Randomize" }).click();
+	await expect(motion).toHaveText(/^Motion(Cycle colors|Still)$/);
+});
+
 test("Change pattern on a moving pattern shows it at the playhead, keyframes what's changed there, and keeps the rest", async ({
 	page,
 }) => {
