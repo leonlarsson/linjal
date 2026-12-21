@@ -6,6 +6,8 @@
  * browser (`editor/shares.ts`, `ui/ShareDialog.tsx`); this is what they agree on. No React, no DOM.
  */
 
+import { pageHead } from "./head";
+
 export type TShareKind = "document" | "pattern";
 
 /** How long a share is kept, as offered: seconds (0 is permanent) and words. */
@@ -70,3 +72,31 @@ export const isShareId = (kind: TShareKind, id: string) =>
 
 /** The header a share's expiry is sent in when it's read, absent when it's kept permanently. */
 export const EXPIRES_HEADER = "X-Share-Expires";
+
+/** What a link preview says of each kind, whatever its name. */
+const LINK_WORDS: Record<TShareKind, { unnamed: string; description: string }> = {
+	document: {
+		unnamed: "Shared document",
+		description:
+			"A drawing shared by link, made in the editor for line, spline and dot art. Open it to look at it, play it and export it, or edit a copy.",
+	},
+	pattern: {
+		unnamed: "Shared pattern",
+		description:
+			"A pattern shared by link, made with the pattern generator. Open it to look at it and export it as PNG or SVG, or edit a copy.",
+	},
+};
+
+/**
+ * A share link's page head: its own name (`title` from the share's metadata, read on the server
+ * so a link preview has it) or the kind's when it isn't found, what it is, and never indexed.
+ */
+export const sharedLinkHead = (kind: TShareKind, id: string, title: string | null) => {
+	const words = LINK_WORDS[kind];
+	const head = pageHead({
+		title: title ? title.slice(0, 80) : words.unnamed,
+		description: words.description,
+		path: `/${SHARE_KINDS[kind].address}/${id}`,
+	});
+	return { ...head, meta: [...head.meta, { name: "robots", content: "noindex, nofollow" }] };
+};
