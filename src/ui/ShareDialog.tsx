@@ -39,34 +39,33 @@ const WORDS: Record<
 > = {
 	document: {
 		title: "Share this document",
-		description: (name) => `A link that opens “${name}” for anyone who has it, until it expires.`,
+		description: (name) => `Create a link to “${name}”.`,
 		before: (
 			<>
-				The document is kept on this site's servers, and <strong>anyone with the link</strong> can
-				open it and make a copy, until it expires. Links can't be guessed, but they can be passed
-				on: share nothing private.
+				<strong>Anyone with the link</strong> can view the document and make their own copy until
+				the link expires. Don't share anything private.
 			</>
 		),
 		after:
-			"It's a snapshot: later changes aren't in it, so share again to send them. A new link can take up to a minute to open everywhere.",
+			"It shows the document as it is now, so create a new link to share later changes. New links can take a minute to work everywhere.",
 		create: "Create link",
-		whilePaused: "Save still works for sending a document as a file.",
+		whilePaused: "You can still send it as a file with Save.",
 		noun: "document",
 		ownHeading: "This document's links",
 	},
 	pattern: {
 		title: "Share this pattern",
-		description: () => "A short link that opens this pattern for anyone who has it.",
+		description: () => "Create a short link to this pattern.",
 		before: (
 			<>
-				The pattern is kept on this site's servers, and <strong>anyone with the link</strong> can
-				open it, for as long as picked. Copy link's long link needs no servers and never expires.
+				<strong>Anyone with the link</strong> can view the pattern and make their own copy. Copy
+				link still gives you a long link that never expires.
 			</>
 		),
 		after:
-			"It's a snapshot: later changes aren't in it, so make another to send them. A new link can take up to a minute to open everywhere.",
+			"It shows the pattern as it is now, so create a new link to share later changes. New links can take a minute to work everywhere.",
 		create: "Create link",
-		whilePaused: "Copy link still works: its long link needs no servers.",
+		whilePaused: "Copy link still works.",
 		noun: "pattern",
 		ownHeading: "This pattern's links",
 	},
@@ -200,7 +199,7 @@ export const ShareDialog = ({ kind, open, onClose, name, of, request }: IShareDi
 			if (made?.id === link.id) {
 				setMade(null);
 			}
-			notify("Stopped sharing", `“${link.title}”: the link stops working within a minute.`);
+			notify("Stopped sharing", `The link to “${link.title}” stops working within a minute.`);
 		} catch (error) {
 			notify(
 				"It couldn't be stopped",
@@ -257,7 +256,7 @@ export const ShareDialog = ({ kind, open, onClose, name, of, request }: IShareDi
 
 					<p
 						className={styles.note}
-					>{`${whenItGoes(made.expiresAt) === null ? "Public permanently" : `Public until ${whenItGoes(made.expiresAt)}`}. ${words.after}`}</p>
+					>{`${whenItGoes(made.expiresAt) === null ? "Anyone with the link can open it, and it never expires." : `Anyone with the link can open it until ${whenItGoes(made.expiresAt)}.`} ${words.after}`}</p>
 				</div>
 			) : (
 				<div className={styles.group}>

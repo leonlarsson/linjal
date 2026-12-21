@@ -2135,7 +2135,7 @@ test("a pattern's short link opens the same pattern, and a document's old /p/ li
 	expect(url).toMatch(/\/p\/[A-Za-z0-9_-]{12}$/);
 	// Made and copied in one go.
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
-	await expect(page.getByText("Public permanently.", { exact: false })).toBeVisible();
+	await expect(page.getByText("it never expires.", { exact: false })).toBeVisible();
 	// Another browser opens it to look at, keeping nothing, then edits a copy of it.
 	const other = await browser.newContext();
 	const visitor = await other.newPage();

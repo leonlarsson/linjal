@@ -998,7 +998,7 @@ const OwnPatternPage = () => {
 									<MenuItem
 										label="Share this pattern…"
 										icon="link"
-										description="Kept on this site, for a while or permanently"
+										description="A short link anyone can open"
 										onClick={() => setIsSharing(true)}
 									/>
 								}
