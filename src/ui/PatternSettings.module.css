@@ -158,12 +158,18 @@
 	top: calc(-1 * var(--column-pad, 10px));
 	z-index: 1;
 	display: grid;
-	grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) auto auto;
+	/* Randomize and Remix share what's left, and each icon after them (Shuffle, Reset, the search)
+	   is a column of its own as wide as it is. */
+	grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr);
+	grid-auto-columns: auto;
+	grid-auto-flow: column;
 	gap: 6px;
 	margin: calc(-1 * var(--column-pad, 10px)) calc(-1 * var(--column-pad, 10px)) 0;
 	padding: var(--column-pad, 10px);
 	border-bottom: 1px solid var(--border);
 	background: var(--surface);
+	/* Randomize asks how wide the row is, to say Random when it's narrow. */
+	container-type: inline-size;
 }
 
 /* Under something else (a picked tile's bar), it starts where that ends instead of pulling up
@@ -419,6 +425,11 @@
 	border-bottom: 0;
 }
 
+/* A group a search finds nothing in goes with its section, so it leaves no gap behind. */
+.section:has(> [data-filtering]):not(:has([data-filter-match])) {
+	display: none;
+}
+
 /* Straight after a section, whose own hairline is already there. */
 .section + .more {
 	border-top: 0;
@@ -427,4 +438,52 @@
 /* The Seed field in the popup a right-click on Shuffle opens: wide enough for a word. */
 .seedPopup {
 	width: 240px;
+}
+
+/* What the search looks through: no box of its own, so the column lays its settings out as ever. */
+.found {
+	display: contents;
+}
+
+/* Said only when the search finds nothing at all. */
+.nothingFound {
+	display: none;
+	margin: 0;
+	font-size: 11px;
+	color: var(--text-muted);
+}
+
+.found:has([data-filtering]):not(:has([data-filter-match])) .nothingFound {
+	display: block;
+}
+
+/* Searching, the box takes the whole row. */
+.head[data-searching] {
+	grid-template-columns: 1fr;
+}
+
+/* Randomize says Random where the row has no room for the whole word: measured, the row's
+   content needs 272px for Randomize (102), Remix (74), three icons (24 each) and their gaps. */
+.short {
+	display: none;
+}
+
+@container (max-width: 271px) {
+	.long {
+		display: none;
+	}
+
+	.short {
+		display: inline;
+	}
+}
+
+/* A block of the settings that isn't a field (the kinds, the presets, the examples): no box of its
+   own, gone while a search doesn't find it. */
+.searchable {
+	display: contents;
+}
+
+.searchable[hidden] {
+	display: none;
 }

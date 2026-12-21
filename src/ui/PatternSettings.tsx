@@ -69,7 +69,10 @@ import {
 	Hint,
 	Icon,
 	IconButton,
+	matchesFilter,
+	PanelFilter,
 	Popover,
+	SearchField,
 	Section,
 	Segmented,
 	SegmentedField,
@@ -79,6 +82,7 @@ import {
 	Tabs,
 	type TIconName,
 	Tooltip,
+	useFieldFilter,
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
@@ -380,6 +384,33 @@ const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 	);
 };
 
+const familyNameOf = (family: string) =>
+	PATTERN_FAMILIES.find((one) => one.id === family)?.name ?? "";
+
+/** What a search finds the kinds by: the word, and every kind's name and family. */
+const KIND_WORDS = [
+	"Kind",
+	...PATTERN_FAMILIES.map((one) => one.name),
+	...PATTERN_KINDS.map((one) => one.name),
+].join(" ");
+
+/** What a search finds the presets by, and the examples. */
+const PRESET_WORDS = ["Motion presets Still", ...PATTERN_MOTIONS.map((one) => one.name)].join(" ");
+const EXAMPLE_WORDS = ["Examples", ...PATTERN_EXAMPLES.map((one) => one.name)].join(" ");
+
+interface ISearchableProps {
+	/** What a search finds it by: its name and the names of what's in it. */
+	words: string;
+	children: ReactNode;
+}
+
+/** A block of the settings that isn't a field (the kinds, the presets), which a search finds by `words`. */
+const Searchable = ({ words, children }: ISearchableProps) => (
+	<div className={styles.searchable} {...useFieldFilter(words)}>
+		{children}
+	</div>
+);
+
 interface IGroupProps {
 	title: string;
 	/** Under All: a section that folds, remembered in this browser. Under Simple: its fields alone. */
@@ -447,6 +478,14 @@ interface IThrowsProps {
 	onReset?: () => void;
 	/** The seed Shuffle steps, typed in a popup a right-click on Shuffle opens (one pattern's). */
 	seed?: ISeedProps;
+	/** A search over every setting, its magnifier at the end of the row (one pattern's). */
+	search?: ISettingsSearch;
+}
+
+/** What's typed into the settings' search, and where it goes. */
+interface ISettingsSearch {
+	query: string;
+	onQuery: (query: string) => void;
 }
 
 /** A seed to type, as the Seed field takes it. */
@@ -524,40 +563,91 @@ export const Throws = ({
 	onShuffle,
 	onReset,
 	seed,
-}: IThrowsProps) => (
-	<ColumnHead>
-		<Tooltip
-			label={`${isForAll ? "A whole new pattern in every tile" : "A whole new pattern"}: its kind, its colors and every setting`}
-		>
-			<Button size="sm" icon="wand" block onClick={onRandomize}>
-				{isForAll ? "Randomize all" : "Randomize"}
-			</Button>
-		</Tooltip>
+	search,
+}: IThrowsProps) => {
+	const [isSearching, setSearching] = useState(false);
+	const box = useRef<HTMLInputElement>(null);
+	// The box takes the keyboard as soon as it's drawn in the row's place.
+	useEffect(() => {
+		if (isSearching) {
+			box.current?.focus();
+		}
+	}, [isSearching]);
+	// Searching, the box takes the row; left empty, it gives the row back to the throws.
+	if (search && (isSearching || search.query !== "")) {
+		return (
+			<div
+				className={styles.head}
+				data-searching=""
+				onBlur={() => {
+					if (search.query === "") {
+						setSearching(false);
+					}
+				}}
+			>
+				<SearchField
+					label="Search settings"
+					placeholder="Search every setting"
+					value={search.query}
+					inputRef={box}
+					onChange={search.onQuery}
+				/>
+			</div>
+		);
+	}
+	return (
+		<ColumnHead>
+			<Tooltip
+				label={`${isForAll ? "A whole new pattern in every tile" : "A whole new pattern"}: its kind, its colors and every setting`}
+			>
+				<Button size="sm" icon="wand" block onClick={onRandomize}>
+					{isForAll ? (
+						"Randomize all"
+					) : (
+						<>
+							{/* Short where the row has no room for the whole word. */}
+							<span className={styles.long}>Randomize</span>
 
-		<Tooltip
-			label={
-				isForAll
-					? "New colors, style and settings for every tile, each keeping its kind"
-					: "New colors, style and settings for this kind"
-			}
-		>
-			<Button size="sm" icon="palette" block onClick={onRemix}>
-				{isForAll ? "Remix all" : "Remix"}
-			</Button>
-		</Tooltip>
+							<span className={styles.short}>Random</span>
+						</>
+					)}
+				</Button>
+			</Tooltip>
 
-		<ShuffleButton isForAll={isForAll} onShuffle={onShuffle} seed={seed} />
+			<Tooltip
+				label={
+					isForAll
+						? "New colors, style and settings for every tile, each keeping its kind"
+						: "New colors, style and settings for this kind"
+				}
+			>
+				<Button size="sm" icon="palette" block onClick={onRemix}>
+					{isForAll ? "Remix all" : "Remix"}
+				</Button>
+			</Tooltip>
 
-		{onReset && (
-			<IconButton
-				icon="reset"
-				label="Reset to the starting settings, keeping the kind"
-				size="sm"
-				onClick={onReset}
-			/>
-		)}
-	</ColumnHead>
-);
+			<ShuffleButton isForAll={isForAll} onShuffle={onShuffle} seed={seed} />
+
+			{onReset && (
+				<IconButton
+					icon="reset"
+					label="Reset to the starting settings, keeping the kind"
+					size="sm"
+					onClick={onReset}
+				/>
+			)}
+
+			{search && (
+				<IconButton
+					icon="search"
+					label="Search every setting"
+					size="sm"
+					onClick={() => setSearching(true)}
+				/>
+			)}
+		</ColumnHead>
+	);
+};
 
 interface ISettingsShownProps {
 	value: TPatternSettingsMode;
@@ -700,88 +790,92 @@ const MotionSettings = ({
 		moves.onChange(withPreset(motion, base, preset, tune));
 	return (
 		<>
-			{/* Still stops everything; the rest are switches, so several can move it at once. */}
-			<fieldset className={styles.motions} aria-label="Motion">
-				<Tooltip label="Doesn't move.">
-					<button
-						type="button"
-						className={styles.motion}
-						aria-pressed={isStill}
-						onClick={() => moves.onChange({ ...motion, tracks: [] })}
-					>
-						<span className={styles.motionIcon}>
-							<Icon name="pause" size={16} />
-						</span>
-
-						<span className={styles.name}>Still</span>
-					</button>
-				</Tooltip>
-
-				{PATTERN_MOTIONS.map((preset) => {
-					const off = preset.whyOff(base);
-					const isOn = on.has(preset.id);
-					return (
-						<Tooltip key={preset.id} label={off ?? preset.hint}>
-							<button
-								type="button"
-								className={styles.motion}
-								aria-pressed={isOn}
-								aria-disabled={off ? true : undefined}
-								onClick={() => {
-									if (!off) {
-										setPreset(preset, isOn ? null : startingTune(preset, base));
-									}
-								}}
-							>
-								<span className={styles.motionIcon}>
-									<Icon name={MOTION_ICONS[preset.id]} size={16} />
-								</span>
-
-								<span className={styles.name}>{preset.name}</span>
-							</button>
-						</Tooltip>
-					);
-				})}
-			</fieldset>
-
-			{hasOwnKeys(base, motion) && (
-				<Hint>Moved by your own keyframes too. A preset takes the place of its setting's.</Hint>
-			)}
-
-			{/* Whole moving patterns to start from: a click puts one in hand, to change from there. */}
-			<fieldset className={styles.examples} aria-label="Examples">
-				<span className={styles.motionLabel}>Examples</span>
-
-				<Hint>A click replaces the whole pattern: its kind, colors, settings and motion.</Hint>
-
-				<div className={styles.familyKinds}>
-					{PATTERN_EXAMPLES.map((example) => (
-						<Tooltip
-							key={example.id}
-							label={`Replaces your pattern and its motion with ${example.name}.`}
+			<Searchable words={PRESET_WORDS}>
+				{/* Still stops everything; the rest are switches, so several can move it at once. */}
+				<fieldset className={styles.motions} aria-label="Motion">
+					<Tooltip label="Doesn't move.">
+						<button
+							type="button"
+							className={styles.motion}
+							aria-pressed={isStill}
+							onClick={() => moves.onChange({ ...motion, tracks: [] })}
 						>
-							<button
-								type="button"
-								className={styles.kind}
-								aria-pressed={isExampleInHand(example, base, motion)}
-								onClick={() =>
-									moves.onChange(
-										moves.loopLengthOff
-											? withDuration(example.motion, motion.duration)
-											: example.motion,
-										example.settings,
-										true,
-									)
-								}
-							>
-								<ExamplePicture example={example} />
+							<span className={styles.motionIcon}>
+								<Icon name="pause" size={16} />
+							</span>
 
-								<span className={styles.name}>{example.name}</span>
-							</button>
-						</Tooltip>
-					))}
-				</div>
-			</fieldset>
+							<span className={styles.name}>Still</span>
+						</button>
+					</Tooltip>
+
+					{PATTERN_MOTIONS.map((preset) => {
+						const off = preset.whyOff(base);
+						const isOn = on.has(preset.id);
+						return (
+							<Tooltip key={preset.id} label={off ?? preset.hint}>
+								<button
+									type="button"
+									className={styles.motion}
+									aria-pressed={isOn}
+									aria-disabled={off ? true : undefined}
+									onClick={() => {
+										if (!off) {
+											setPreset(preset, isOn ? null : startingTune(preset, base));
+										}
+									}}
+								>
+									<span className={styles.motionIcon}>
+										<Icon name={MOTION_ICONS[preset.id]} size={16} />
+									</span>
+
+									<span className={styles.name}>{preset.name}</span>
+								</button>
+							</Tooltip>
+						);
+					})}
+				</fieldset>
+
+				{hasOwnKeys(base, motion) && (
+					<Hint>Moved by your own keyframes too. A preset takes the place of its setting's.</Hint>
+				)}
+			</Searchable>
+
+			<Searchable words={EXAMPLE_WORDS}>
+				{/* Whole moving patterns to start from: a click puts one in hand, to change from there. */}
+				<fieldset className={styles.examples} aria-label="Examples">
+					<span className={styles.motionLabel}>Examples</span>
+
+					<Hint>A click replaces the whole pattern: its kind, colors, settings and motion.</Hint>
+
+					<div className={styles.familyKinds}>
+						{PATTERN_EXAMPLES.map((example) => (
+							<Tooltip
+								key={example.id}
+								label={`Replaces your pattern and its motion with ${example.name}.`}
+							>
+								<button
+									type="button"
+									className={styles.kind}
+									aria-pressed={isExampleInHand(example, base, motion)}
+									onClick={() =>
+										moves.onChange(
+											moves.loopLengthOff
+												? withDuration(example.motion, motion.duration)
+												: example.motion,
+											example.settings,
+											true,
+										)
+									}
+								>
+									<ExamplePicture example={example} />
+
+									<span className={styles.name}>{example.name}</span>
+								</button>
+							</Tooltip>
+						))}
+					</div>
+				</fieldset>
+			</Searchable>
 
 			{/* Each preset that's on, its speed and how far it goes. */}
 			{isAnimate &&
@@ -953,9 +1047,19 @@ export const PatternSettings = ({
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
 	// Simple shows the kind's style and the few settings `simpleSettingsOf()` names; All, every one.
 	const [mode, setMode] = useState(readSettingsMode);
+	// Searched, every setting is looked through whichever are shown, Simple's or not.
+	const [query, setQuery] = useState("");
+	const isSearched = query.trim() !== "";
 	// Animate is All with what moves it; only where something can move.
-	const isAll = mode !== "simple";
-	const isAnimate = mode === "animate" && !!moves;
+	const isAll = isSearched || mode !== "simple";
+	const isAnimate = (isSearched || mode === "animate") && !!moves;
+	// Searched by a kind's name (or its family's), the kinds found, from every family.
+	const foundKinds = isSearched
+		? PATTERN_KINDS.filter((one) =>
+				matchesFilter(`${one.name} ${familyNameOf(one.family)}`, query.trim().toLowerCase()),
+			)
+		: [];
+	const foundKindsShown = foundKinds.length > 0 ? foundKinds : null;
 	const seedWord = useSeedWord();
 	const showMode = (next: TPatternSettingsMode) => {
 		setMode(next);
@@ -1065,699 +1169,722 @@ export const PatternSettings = ({
 				onShuffle={() => change({ seed: settings.seed + 1 })}
 				onReset={() => throwSettings(startingSettingsOf(settings.kind))}
 				seed={{ value: settings.seed, onChange: (seed) => change({ seed }), word: seedWord }}
+				search={{ query, onQuery: setQuery }}
 			/>
 
-			<Group title="Pattern" isFolding={isAll}>
-				<fieldset className={styles.kinds} aria-label="Pattern">
-					<Tabs
-						value={shownFamily}
-						tabs={PATTERN_FAMILIES.map((one) => ({
-							value: one.id,
-							label: one.name,
-							isMarked: one.id === kind.family && one.id !== shownFamily,
-							markLabel: `${kind.name} is in ${one.name}`,
-						}))}
-						onChange={setShownFamily}
-					/>
+			<div className={styles.found}>
+				<PanelFilter query={query}>
+					<Group title="Pattern" isFolding={isAll}>
+						<Searchable words={KIND_WORDS}>
+							<fieldset className={styles.kinds} aria-label="Pattern">
+								{!foundKindsShown && (
+									<Tabs
+										value={shownFamily}
+										tabs={PATTERN_FAMILIES.map((one) => ({
+											value: one.id,
+											label: one.name,
+											isMarked: one.id === kind.family && one.id !== shownFamily,
+											markLabel: `${kind.name} is in ${one.name}`,
+										}))}
+										onChange={setShownFamily}
+									/>
+								)}
 
-					<div className={styles.family}>
-						<div className={styles.familyKinds}>
-							{PATTERN_KINDS.filter((one) => one.family === shownFamily).map((one) => (
-								<button
-									key={one.id}
-									type="button"
-									className={styles.kind}
-									aria-pressed={one.id === settings.kind}
-									onClick={() => setSettings(withKind(settings, one.id))}
-								>
-									{/* At rest: posed at the playhead, a moving angle or colour would redraw
+								<div className={styles.family}>
+									<div className={styles.familyKinds}>
+										{(
+											foundKindsShown ?? PATTERN_KINDS.filter((one) => one.family === shownFamily)
+										).map((one) => (
+											<button
+												key={one.id}
+												type="button"
+												className={styles.kind}
+												aria-pressed={one.id === settings.kind}
+												onClick={() => setSettings(withKind(settings, one.id))}
+											>
+												{/* At rest: posed at the playhead, a moving angle or colour would redraw
 									    every picture each frame, and the queue would never reach the last. */}
-									<KindPicture kind={one.id} settings={moves?.base ?? settings} />
+												<KindPicture kind={one.id} settings={moves?.base ?? settings} />
 
-									<span className={styles.name}>{one.name}</span>
-								</button>
-							))}
-						</div>
-					</div>
-				</fieldset>
-
-				{before}
-
-				{kind.variants && (
-					<SegmentedField
-						label="Style"
-						hint={`The ways ${kind.name} can be drawn.`}
-						value={variantOf(settings)}
-						// A style kept for old links shows only while it's the one in use.
-						options={kind.variants.filter(
-							(one) => !one.isForOldLinks || one.value === variantOf(settings),
-						)}
-						onChange={(variant) => change({ variant })}
-					/>
-				)}
-
-				{uses("markShape") && kind.markShapes && (
-					<SelectField
-						label="Shape"
-						hint="The outline each one takes."
-						value={markShapeOf(settings)}
-						options={kind.markShapes.map((value) => ({ value, label: MARK_SHAPE_NAMES[value] }))}
-						onChange={(markShape) => change({ markShape })}
-					/>
-				)}
-
-				{shows("size") && (
-					<SliderField
-						label="Size"
-						action={keyOf("size", "size")}
-						hint={kind.sizeHint ?? "How large a cell is."}
-						value={settings.size}
-						min={6}
-						max={300}
-						step={1}
-						suffix="px"
-						onChange={(size) => change({ size })}
-					/>
-				)}
-
-				{shows("count") && (
-					<SliderField
-						label={kind.countName ?? "Count"}
-						action={keyOf("count", "count")}
-						hint={leftOut("count") ?? kind.countHint}
-						value={settings.count}
-						min={fewest}
-						max={most}
-						step={1}
-						disabled={!!leftOut("count")}
-						onChange={(count) => change({ count })}
-					/>
-				)}
-
-				{isAll && (
-					<SeedField
-						hint={SEED_HINT}
-						value={settings.seed}
-						onChange={(seed) => change({ seed })}
-						word={seedWord}
-					/>
-				)}
-
-				{shows("stray") && (
-					<SliderField
-						label={kind.strayName ?? "Irregular"}
-						action={keyOf("stray", "irregular")}
-						hint={
-							leftOut("stray") ??
-							kind.strayHint ??
-							"How far from even it strays: 0% is a strict grid."
-						}
-						disabled={!!leftOut("stray")}
-						value={Math.round(settings.stray * 100)}
-						min={0}
-						max={100}
-						step={1}
-						suffix="%"
-						onChange={(value) => change({ stray: value / 100 })}
-					/>
-				)}
-
-				{shows("height") && (
-					<SliderField
-						label={kind.heightName ?? "Height"}
-						action={keyOf("height", "height")}
-						hint={kind.heightHint ?? "How much each layer rises and falls."}
-						value={Math.round(settings.height * 100)}
-						min={0}
-						max={100}
-						step={1}
-						suffix="%"
-						onChange={(value) => change({ height: value / 100 })}
-					/>
-				)}
-
-				{shows("twist") && (
-					<SliderField
-						label="Twist"
-						action={keyOf("twist", "twist")}
-						hint="How far the rays curl on their way out to the corners: a whole turn is 360°, and below 0° they curl the other way."
-						value={Math.round(settings.twist * 360)}
-						min={-720}
-						max={720}
-						step={5}
-						suffix="°"
-						onChange={(value) => change({ twist: value / 360 })}
-					/>
-				)}
-
-				{shows("cellGap") && (
-					<SliderField
-						label={kind.gapName ?? "Gap"}
-						action={keyOf("cellGap", "gap")}
-						hint={
-							kind.gapHint ??
-							"The room between neighbouring arches, as a share of a cell: at 0% they touch."
-						}
-						value={Math.round(settings.cellGap * 100)}
-						min={0}
-						max={40}
-						step={1}
-						suffix="%"
-						onChange={(value) => change({ cellGap: value / 100 })}
-					/>
-				)}
-
-				{shows("shading") && (
-					<SliderField
-						label="Shading"
-						action={keyOf("shadeStrength", "shading")}
-						hint="How much lighter each cube's top and darker its side are drawn than their colors: at 0% they're your colors exactly."
-						value={Math.round(settings.shadeStrength * 100)}
-						min={0}
-						max={300}
-						step={5}
-						suffix="%"
-						onChange={(value) => change({ shadeStrength: value / 100 })}
-					/>
-				)}
-
-				{isAll &&
-					(uses("center") ||
-						(isMesh &&
-							settings.coloring === "gradient" &&
-							settings.gradientShape !== "linear")) && (
-						<VectorField
-							label="Center"
-							hint="Where the middle is, across and down: 50% is the middle of the picture. Rays, rings and round gradients all start there."
-							value={[Math.round(settings.center[0] * 100), Math.round(settings.center[1] * 100)]}
-							labels={["X", "Y"]}
-							min={0}
-							max={100}
-							step={1}
-							suffix="%"
-							onChange={([x, y]) => change({ center: [x / 100, y / 100] })}
-						/>
-					)}
-			</Group>
-
-			<Group title="Colors" isFolding={isAll}>
-				{shows("coloring") && (
-					<SelectField
-						label="Coloring"
-						hint="Gradient lays the colors across the cells. Mixed deals each cell one of them. Tiled colors each cell by its place in the tiling, so no neighbours are alike. Facets shades the first color by a light, which a shape can be."
-						value={settings.coloring}
-						options={COLORINGS}
-						onChange={(coloring) => change({ coloring })}
-					/>
-				)}
-
-				{isAll && isMesh && (
-					<SelectField
-						label="Gradient"
-						hint="How the colors are laid across the cells: along the angle, out from the middle, round the middle, or round and outward at once."
-						value={settings.gradientShape}
-						options={GRADIENT_SHAPES}
-						disabled={settings.coloring !== "gradient"}
-						onChange={(gradientShape) => change({ gradientShape })}
-					/>
-				)}
-
-				{isAll && (uses("angle") || (isMesh && settings.coloring === "gradient")) && (
-					<SliderField
-						label="Angle"
-						action={keyOf("angle", "angle")}
-						hint={leftOut("angle") ?? "Which way the pattern and its colors run."}
-						disabled={!!leftOut("angle")}
-						value={settings.angle}
-						min={-180}
-						max={180}
-						step={1}
-						suffix="°"
-						onChange={(angle) => change({ angle })}
-					/>
-				)}
-
-				<Field label="Color set" hint="Swaps all the colors for a set that goes together.">
-					<div className={styles.setsColumn}>
-						<div className={styles.sets}>
-							{PATTERN_COLOR_SETS.map((set) => (
-								<Tooltip key={set.name} label={set.name}>
-									<button
-										type="button"
-										className={styles.set}
-										aria-label={set.name}
-										aria-pressed={set.colors.join() === settings.colors.join()}
-										onClick={() => change({ colors: set.colors, colorShares: [] })}
-									>
-										{set.colors.map((color) => (
-											<span key={color} style={{ background: color }} />
+												<span className={styles.name}>{one.name}</span>
+											</button>
 										))}
-									</button>
-								</Tooltip>
-							))}
+									</div>
+								</div>
+							</fieldset>
+						</Searchable>
 
-							<Tooltip label="Random colors">
-								<button
-									type="button"
-									className={`${styles.set} ${styles.dice}`}
-									aria-label="Random colors"
-									onClick={() =>
-										change({
-											colors: randomColors(Math.floor(Math.random() * 1e9)),
-											colorShares: [],
-										})
-									}
-								>
-									<Icon name="dice" size={12} />
-								</button>
-							</Tooltip>
-						</div>
+						{before}
 
-						{/* Under Simple, colors no set has (a link's, or changed under All) are named here,
-					    since no chip is pressed and the colors' own rows are under All. */}
-						{!isAll && isOwnColors && (
-							<div className={styles.ownColors}>
-								<span className={styles.ownSwatches}>
-									{settings.colors.map((color, index) => (
-										// biome-ignore lint/suspicious/noArrayIndexKey: two of the colours can be alike
-										<span key={index} style={{ background: color }} />
-									))}
-								</span>
-
-								<span className={styles.ownName}>Your colors</span>
-
-								<Button size="sm" variant="ghost" onClick={() => showMode("all")}>
-									Edit
-								</Button>
-							</div>
+						{kind.variants && (
+							<SegmentedField
+								label="Style"
+								hint={`The ways ${kind.name} can be drawn.`}
+								value={variantOf(settings)}
+								// A style kept for old links shows only while it's the one in use.
+								options={kind.variants.filter(
+									(one) => !one.isForOldLinks || one.value === variantOf(settings),
+								)}
+								onChange={(variant) => change({ variant })}
+							/>
 						)}
-					</div>
-				</Field>
 
-				{isAll && (
-					<>
-						{settings.colors.map((color, index) => (
-							// biome-ignore lint/suspicious/noArrayIndexKey: the colours are a list by place, with nothing else to tell two apart
-							<div key={index} className={styles.colorRow} data-grip-row>
-								<ColorField
-									label={`Color ${index + 1}`}
+						{uses("markShape") && kind.markShapes && (
+							<SelectField
+								label="Shape"
+								hint="The outline each one takes."
+								value={markShapeOf(settings)}
+								options={kind.markShapes.map((value) => ({
+									value,
+									label: MARK_SHAPE_NAMES[value],
+								}))}
+								onChange={(markShape) => change({ markShape })}
+							/>
+						)}
+
+						{shows("size") && (
+							<SliderField
+								label="Size"
+								action={keyOf("size", "size")}
+								hint={kind.sizeHint ?? "How large a cell is."}
+								value={settings.size}
+								min={6}
+								max={300}
+								step={1}
+								suffix="px"
+								onChange={(size) => change({ size })}
+							/>
+						)}
+
+						{shows("count") && (
+							<SliderField
+								label={kind.countName ?? "Count"}
+								action={keyOf("count", "count")}
+								hint={leftOut("count") ?? kind.countHint}
+								value={settings.count}
+								min={fewest}
+								max={most}
+								step={1}
+								disabled={!!leftOut("count")}
+								onChange={(count) => change({ count })}
+							/>
+						)}
+
+						{isAll && (
+							<SeedField
+								hint={SEED_HINT}
+								value={settings.seed}
+								onChange={(seed) => change({ seed })}
+								word={seedWord}
+							/>
+						)}
+
+						{shows("stray") && (
+							<SliderField
+								label={kind.strayName ?? "Irregular"}
+								action={keyOf("stray", "irregular")}
+								hint={
+									leftOut("stray") ??
+									kind.strayHint ??
+									"How far from even it strays: 0% is a strict grid."
+								}
+								disabled={!!leftOut("stray")}
+								value={Math.round(settings.stray * 100)}
+								min={0}
+								max={100}
+								step={1}
+								suffix="%"
+								onChange={(value) => change({ stray: value / 100 })}
+							/>
+						)}
+
+						{shows("height") && (
+							<SliderField
+								label={kind.heightName ?? "Height"}
+								action={keyOf("height", "height")}
+								hint={kind.heightHint ?? "How much each layer rises and falls."}
+								value={Math.round(settings.height * 100)}
+								min={0}
+								max={100}
+								step={1}
+								suffix="%"
+								onChange={(value) => change({ height: value / 100 })}
+							/>
+						)}
+
+						{shows("twist") && (
+							<SliderField
+								label="Twist"
+								action={keyOf("twist", "twist")}
+								hint="How far the rays curl on their way out to the corners: a whole turn is 360°, and below 0° they curl the other way."
+								value={Math.round(settings.twist * 360)}
+								min={-720}
+								max={720}
+								step={5}
+								suffix="°"
+								onChange={(value) => change({ twist: value / 360 })}
+							/>
+						)}
+
+						{shows("cellGap") && (
+							<SliderField
+								label={kind.gapName ?? "Gap"}
+								action={keyOf("cellGap", "gap")}
+								hint={
+									kind.gapHint ??
+									"The room between neighbouring arches, as a share of a cell: at 0% they touch."
+								}
+								value={Math.round(settings.cellGap * 100)}
+								min={0}
+								max={40}
+								step={1}
+								suffix="%"
+								onChange={(value) => change({ cellGap: value / 100 })}
+							/>
+						)}
+
+						{shows("shading") && (
+							<SliderField
+								label="Shading"
+								action={keyOf("shadeStrength", "shading")}
+								hint="How much lighter each cube's top and darker its side are drawn than their colors: at 0% they're your colors exactly."
+								value={Math.round(settings.shadeStrength * 100)}
+								min={0}
+								max={300}
+								step={5}
+								suffix="%"
+								onChange={(value) => change({ shadeStrength: value / 100 })}
+							/>
+						)}
+
+						{isAll &&
+							(uses("center") ||
+								(isMesh &&
+									settings.coloring === "gradient" &&
+									settings.gradientShape !== "linear")) && (
+								<VectorField
+									label="Center"
+									hint="Where the middle is, across and down: 50% is the middle of the picture. Rays, rings and round gradients all start there."
+									value={[
+										Math.round(settings.center[0] * 100),
+										Math.round(settings.center[1] * 100),
+									]}
+									labels={["X", "Y"]}
+									min={0}
+									max={100}
+									step={1}
+									suffix="%"
+									onChange={([x, y]) => change({ center: [x / 100, y / 100] })}
+								/>
+							)}
+					</Group>
+
+					<Group title="Colors" isFolding={isAll}>
+						{shows("coloring") && (
+							<SelectField
+								label="Coloring"
+								hint="Gradient lays the colors across the cells. Mixed deals each cell one of them. Tiled colors each cell by its place in the tiling, so no neighbours are alike. Facets shades the first color by a light, which a shape can be."
+								value={settings.coloring}
+								options={COLORINGS}
+								onChange={(coloring) => change({ coloring })}
+							/>
+						)}
+
+						{isAll && isMesh && (
+							<SelectField
+								label="Gradient"
+								hint="How the colors are laid across the cells: along the angle, out from the middle, round the middle, or round and outward at once."
+								value={settings.gradientShape}
+								options={GRADIENT_SHAPES}
+								disabled={settings.coloring !== "gradient"}
+								onChange={(gradientShape) => change({ gradientShape })}
+							/>
+						)}
+
+						{isAll && (uses("angle") || (isMesh && settings.coloring === "gradient")) && (
+							<SliderField
+								label="Angle"
+								action={keyOf("angle", "angle")}
+								hint={leftOut("angle") ?? "Which way the pattern and its colors run."}
+								disabled={!!leftOut("angle")}
+								value={settings.angle}
+								min={-180}
+								max={180}
+								step={1}
+								suffix="°"
+								onChange={(angle) => change({ angle })}
+							/>
+						)}
+
+						<Field label="Color set" hint="Swaps all the colors for a set that goes together.">
+							<div className={styles.setsColumn}>
+								<div className={styles.sets}>
+									{PATTERN_COLOR_SETS.map((set) => (
+										<Tooltip key={set.name} label={set.name}>
+											<button
+												type="button"
+												className={styles.set}
+												aria-label={set.name}
+												aria-pressed={set.colors.join() === settings.colors.join()}
+												onClick={() => change({ colors: set.colors, colorShares: [] })}
+											>
+												{set.colors.map((color) => (
+													<span key={color} style={{ background: color }} />
+												))}
+											</button>
+										</Tooltip>
+									))}
+
+									<Tooltip label="Random colors">
+										<button
+											type="button"
+											className={`${styles.set} ${styles.dice}`}
+											aria-label="Random colors"
+											onClick={() =>
+												change({
+													colors: randomColors(Math.floor(Math.random() * 1e9)),
+													colorShares: [],
+												})
+											}
+										>
+											<Icon name="dice" size={12} />
+										</button>
+									</Tooltip>
+								</div>
+
+								{/* Under Simple, colors no set has (a link's, or changed under All) are named here,
+					    since no chip is pressed and the colors' own rows are under All. */}
+								{!isAll && isOwnColors && (
+									<div className={styles.ownColors}>
+										<span className={styles.ownSwatches}>
+											{settings.colors.map((color, index) => (
+												// biome-ignore lint/suspicious/noArrayIndexKey: two of the colours can be alike
+												<span key={index} style={{ background: color }} />
+											))}
+										</span>
+
+										<span className={styles.ownName}>Your colors</span>
+
+										<Button size="sm" variant="ghost" onClick={() => showMode("all")}>
+											Edit
+										</Button>
+									</div>
+								)}
+							</div>
+						</Field>
+
+						{isAll && (
+							<>
+								{settings.colors.map((color, index) => (
+									// biome-ignore lint/suspicious/noArrayIndexKey: the colours are a list by place, with nothing else to tell two apart
+									<div key={index} className={styles.colorRow} data-grip-row>
+										<ColorField
+											label={`Color ${index + 1}`}
+											hint={
+												index === 0
+													? "The background, behind everything but a tiling's cells. The rest are used in order."
+													: undefined
+											}
+											value={color}
+											swatches={palette}
+											action={
+												<>
+													<RowGrip
+														index={index}
+														count={settings.colors.length}
+														itemName="color"
+														onMove={(from, to) =>
+															change({
+																colors: movedIn(settings.colors, from, to),
+																colorShares: sharesFor(
+																	settings.colorShares,
+																	settings.colors.length,
+																	(list) => movedIn(list, from, to),
+																),
+															})
+														}
+													/>
+
+													<IconButton
+														icon="trash"
+														label={`Remove color ${index + 1}`}
+														size="sm"
+														disabled={settings.colors.length <= 1}
+														onClick={() =>
+															change({
+																colors: settings.colors.filter((_, other) => other !== index),
+																colorShares: sharesFor(
+																	settings.colorShares,
+																	settings.colors.length,
+																	(list) => list.filter((_, other) => other !== index),
+																),
+															})
+														}
+													/>
+												</>
+											}
+											onChange={(next) =>
+												change({
+													colors: settings.colors.map((old, other) =>
+														other === index ? next : old,
+													),
+												})
+											}
+										/>
+									</div>
+								))}
+
+								<Field label="">
+									<Button
+										size="sm"
+										icon="plus"
+										disabled={settings.colors.length >= MOST_COLORS}
+										onClick={() =>
+											change({ colors: [...settings.colors, settings.colors.at(-1) ?? "#ffffff"] })
+										}
+									>
+										Add color
+									</Button>
+								</Field>
+
+								{isMesh && (
+									<ColorShares
+										colors={settings.colors}
+										shares={sharesOf(settings)}
+										isEven={settings.colorShares.every((one) => one === settings.colorShares[0])}
+										whyNot={whySharesDontApply(settings)}
+										// Kept so they average 1, which is what a colour added later takes.
+										onChange={(next) =>
+											change({
+												colorShares: next.map((one) => Math.round(one * next.length * 1000) / 1000),
+											})
+										}
+										onEven={() => change({ colorShares: [] })}
+									/>
+								)}
+							</>
+						)}
+					</Group>
+
+					{(isAll ? lines !== "none" : isDrawn) && (
+						<Group title="Lines" isFolding={isAll}>
+							{isAll && lineSwitch && (
+								<SwitchField
+									label={lineSwitch.label}
+									hint={lineSwitch.hint}
+									checked={settings.hasLines}
+									onChange={(hasLines) => change({ hasLines })}
+								/>
+							)}
+
+							<SliderField
+								label="Line width"
+								action={keyOf("lineWidth", "line width")}
+								hint={linesOff ?? "How wide its lines are."}
+								value={settings.lineWidth}
+								min={0.5}
+								max={lines === "cells" || lines === "outlines" ? 12 : 24}
+								step={0.5}
+								suffix="px"
+								disabled={!!linesOff}
+								onChange={(lineWidth) => change({ lineWidth })}
+							/>
+
+							{isAll && (
+								<SegmentedField
+									label="Line style"
+									hint={linesOff ?? "Drawn through, in dashes or in dots."}
+									value={settings.lineStyle}
+									options={LINE_STYLES}
+									disabled={!!linesOff}
+									onChange={(lineStyle) => change({ lineStyle })}
+								/>
+							)}
+
+							{isAll && (
+								<SliderField
+									label="Gap"
+									action={keyOf("lineGapScale", "line gap")}
 									hint={
-										index === 0
-											? "The background, behind everything but a tiling's cells. The rest are used in order."
-											: undefined
+										linesOff ??
+										(settings.lineStyle === "solid"
+											? "Solid lines have no gaps. Choose Dashed or Dotted."
+											: "How far apart the dashes or dots are: 100% as the style spaces them, growing with the width.")
 									}
-									value={color}
+									value={Math.round(settings.lineGapScale * 100)}
+									min={25}
+									max={400}
+									step={5}
+									suffix="%"
+									disabled={!!linesOff || settings.lineStyle === "solid"}
+									onChange={(value) => change({ lineGapScale: value / 100 })}
+								/>
+							)}
+
+							{isAll && (
+								<SliderField
+									label="Dash length"
+									action={keyOf("lineDashScale", "dash length")}
+									hint={
+										linesOff ??
+										(settings.lineStyle === "dashed"
+											? "How long each dash is: 100% as the style draws it, growing with the width."
+											: "Only dashed lines have dashes. Choose Dashed.")
+									}
+									value={Math.round(settings.lineDashScale * 100)}
+									min={25}
+									max={400}
+									step={5}
+									suffix="%"
+									disabled={!!linesOff || settings.lineStyle !== "dashed"}
+									onChange={(value) => change({ lineDashScale: value / 100 })}
+								/>
+							)}
+
+							{isAll && (
+								<SegmentedField
+									label="Line ends"
+									hint={
+										linesOff ??
+										(settings.lineStyle === "dotted"
+											? "Dots are always round. Choose Solid or Dashed to change how lines end."
+											: "How its lines and dashes end: Auto as each style draws them.")
+									}
+									value={settings.lineEnds}
+									options={LINE_ENDS}
+									disabled={!!linesOff || settings.lineStyle === "dotted"}
+									onChange={(lineEnds) => change({ lineEnds })}
+								/>
+							)}
+
+							{isAll && (
+								<SegmentedField
+									label="Line position"
+									hint={
+										whyLinePositionIsOff(settings) ??
+										linesOff ??
+										(lines === "contours"
+											? "Where each contour line lies on its edge: centered, uphill (Inside) or downhill (Outside)."
+											: "Where each outline lies on its shape's edge: centered, inside it or outside it.")
+									}
+									value={settings.linePosition}
+									options={LINE_POSITIONS}
+									disabled={!!whyLinePositionIsOff(settings) || !!linesOff}
+									onChange={(linePosition) => change({ linePosition })}
+								/>
+							)}
+
+							{isAll && (
+								<ColorField
+									label="Line color"
+									hint={colorOff ?? `${AUTO_LINE_COLOR[lines]} Pick one to draw them all in it.`}
+									value={settings.lineColor ?? autoLineColorOf(settings, lines)}
+									isAuto={settings.lineColor === null}
+									onAuto={() => change({ lineColor: null })}
 									swatches={palette}
-									action={
-										<>
-											<RowGrip
-												index={index}
-												count={settings.colors.length}
-												itemName="color"
-												onMove={(from, to) =>
-													change({
-														colors: movedIn(settings.colors, from, to),
-														colorShares: sharesFor(
-															settings.colorShares,
-															settings.colors.length,
-															(list) => movedIn(list, from, to),
-														),
-													})
-												}
-											/>
+									disabled={!!colorOff}
+									onChange={(lineColor) => change({ lineColor })}
+								/>
+							)}
+
+							{isAll && (
+								<SliderField
+									label="Line opacity"
+									action={keyOf("lineOpacity", "line opacity")}
+									hint={colorOff ?? "How see-through its lines are, whatever their color."}
+									value={Math.round(settings.lineOpacity * 100)}
+									min={0}
+									max={100}
+									step={1}
+									suffix="%"
+									disabled={!!colorOff}
+									onChange={(value) => change({ lineOpacity: value / 100 })}
+								/>
+							)}
+
+							{isAll && uses("heavyLines") && (
+								<SliderField
+									label="Heavier every"
+									hint={
+										linesOff ??
+										"Every how many lines one is drawn heavier, as a map's index contours are. 0 is never."
+									}
+									value={settings.heavyLineEvery}
+									min={0}
+									max={10}
+									step={1}
+									disabled={!!linesOff}
+									onChange={(heavyLineEvery) => change({ heavyLineEvery })}
+								/>
+							)}
+						</Group>
+					)}
+
+					{isAll && (
+						<Group title="Frame" isFolding>
+							<SliderField
+								label="Margin"
+								action={keyOf("margin", "margin")}
+								hint="How far inside what it fills the pattern stops."
+								value={settings.margin}
+								min={0}
+								max={200}
+								step={1}
+								suffix="px"
+								onChange={(margin) => change({ margin })}
+							/>
+
+							{/* What cuts it off at the margin and fills it is only there once there's one. */}
+							{settings.margin > 0 && (
+								<SwitchField
+									label="Clip to margin"
+									hint="Cuts the pattern off where the margin starts, so nothing of it reaches into the margin."
+									checked={settings.clipsToMargin}
+									onChange={(clipsToMargin) => change({ clipsToMargin })}
+								/>
+							)}
+
+							{settings.margin > 0 && (
+								<PaintField
+									label="Margin fill"
+									value={settings.marginPaint}
+									isOneSurface
+									fallbackColor={settings.colors[0]}
+									swatches={palette}
+									onChange={(marginPaint) => change({ marginPaint })}
+								/>
+							)}
+
+							<Field
+								label="Borders"
+								hint="Lines round the pattern, from its edge out into the margin: one, or several for a frame."
+							>
+								<div className={styles.borders}>
+									{bordersByOffset.map(({ border, index }, place) => (
+										<div
+											key={index}
+											className={styles.borderRow}
+											data-picked={index === pickedBorder || undefined}
+											data-grip-row
+										>
+											<button
+												type="button"
+												className={styles.borderPick}
+												aria-pressed={index === pickedBorder}
+												aria-label={`Border ${place + 1}`}
+												onClick={() => setPickedBorder(index)}
+											>
+												<span className={styles.borderChip}>
+													<span
+														className={styles.borderSample}
+														style={{
+															borderTop: `${Math.min(Math.max(border.width, 1), 6)}px ${border.style} ${border.color}`,
+														}}
+													/>
+												</span>
+
+												<span className={styles.borderText}>
+													{`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
+												</span>
+											</button>
 
 											<IconButton
 												icon="trash"
-												label={`Remove color ${index + 1}`}
+												label={`Remove border ${place + 1}`}
 												size="sm"
-												disabled={settings.colors.length <= 1}
-												onClick={() =>
+												onClick={() => {
 													change({
-														colors: settings.colors.filter((_, other) => other !== index),
-														colorShares: sharesFor(
-															settings.colorShares,
-															settings.colors.length,
-															(list) => list.filter((_, other) => other !== index),
-														),
-													})
-												}
-											/>
-										</>
-									}
-									onChange={(next) =>
-										change({
-											colors: settings.colors.map((old, other) => (other === index ? next : old)),
-										})
-									}
-								/>
-							</div>
-						))}
-
-						<Field label="">
-							<Button
-								size="sm"
-								icon="plus"
-								disabled={settings.colors.length >= MOST_COLORS}
-								onClick={() =>
-									change({ colors: [...settings.colors, settings.colors.at(-1) ?? "#ffffff"] })
-								}
-							>
-								Add color
-							</Button>
-						</Field>
-
-						{isMesh && (
-							<ColorShares
-								colors={settings.colors}
-								shares={sharesOf(settings)}
-								isEven={settings.colorShares.every((one) => one === settings.colorShares[0])}
-								whyNot={whySharesDontApply(settings)}
-								// Kept so they average 1, which is what a colour added later takes.
-								onChange={(next) =>
-									change({
-										colorShares: next.map((one) => Math.round(one * next.length * 1000) / 1000),
-									})
-								}
-								onEven={() => change({ colorShares: [] })}
-							/>
-						)}
-					</>
-				)}
-			</Group>
-
-			{(isAll ? lines !== "none" : isDrawn) && (
-				<Group title="Lines" isFolding={isAll}>
-					{isAll && lineSwitch && (
-						<SwitchField
-							label={lineSwitch.label}
-							hint={lineSwitch.hint}
-							checked={settings.hasLines}
-							onChange={(hasLines) => change({ hasLines })}
-						/>
-					)}
-
-					<SliderField
-						label="Line width"
-						action={keyOf("lineWidth", "line width")}
-						hint={linesOff ?? "How wide its lines are."}
-						value={settings.lineWidth}
-						min={0.5}
-						max={lines === "cells" || lines === "outlines" ? 12 : 24}
-						step={0.5}
-						suffix="px"
-						disabled={!!linesOff}
-						onChange={(lineWidth) => change({ lineWidth })}
-					/>
-
-					{isAll && (
-						<SegmentedField
-							label="Line style"
-							hint={linesOff ?? "Drawn through, in dashes or in dots."}
-							value={settings.lineStyle}
-							options={LINE_STYLES}
-							disabled={!!linesOff}
-							onChange={(lineStyle) => change({ lineStyle })}
-						/>
-					)}
-
-					{isAll && (
-						<SliderField
-							label="Gap"
-							action={keyOf("lineGapScale", "line gap")}
-							hint={
-								linesOff ??
-								(settings.lineStyle === "solid"
-									? "Solid lines have no gaps. Choose Dashed or Dotted."
-									: "How far apart the dashes or dots are: 100% as the style spaces them, growing with the width.")
-							}
-							value={Math.round(settings.lineGapScale * 100)}
-							min={25}
-							max={400}
-							step={5}
-							suffix="%"
-							disabled={!!linesOff || settings.lineStyle === "solid"}
-							onChange={(value) => change({ lineGapScale: value / 100 })}
-						/>
-					)}
-
-					{isAll && (
-						<SliderField
-							label="Dash length"
-							action={keyOf("lineDashScale", "dash length")}
-							hint={
-								linesOff ??
-								(settings.lineStyle === "dashed"
-									? "How long each dash is: 100% as the style draws it, growing with the width."
-									: "Only dashed lines have dashes. Choose Dashed.")
-							}
-							value={Math.round(settings.lineDashScale * 100)}
-							min={25}
-							max={400}
-							step={5}
-							suffix="%"
-							disabled={!!linesOff || settings.lineStyle !== "dashed"}
-							onChange={(value) => change({ lineDashScale: value / 100 })}
-						/>
-					)}
-
-					{isAll && (
-						<SegmentedField
-							label="Line ends"
-							hint={
-								linesOff ??
-								(settings.lineStyle === "dotted"
-									? "Dots are always round. Choose Solid or Dashed to change how lines end."
-									: "How its lines and dashes end: Auto as each style draws them.")
-							}
-							value={settings.lineEnds}
-							options={LINE_ENDS}
-							disabled={!!linesOff || settings.lineStyle === "dotted"}
-							onChange={(lineEnds) => change({ lineEnds })}
-						/>
-					)}
-
-					{isAll && (
-						<SegmentedField
-							label="Line position"
-							hint={
-								whyLinePositionIsOff(settings) ??
-								linesOff ??
-								(lines === "contours"
-									? "Where each contour line lies on its edge: centered, uphill (Inside) or downhill (Outside)."
-									: "Where each outline lies on its shape's edge: centered, inside it or outside it.")
-							}
-							value={settings.linePosition}
-							options={LINE_POSITIONS}
-							disabled={!!whyLinePositionIsOff(settings) || !!linesOff}
-							onChange={(linePosition) => change({ linePosition })}
-						/>
-					)}
-
-					{isAll && (
-						<ColorField
-							label="Line color"
-							hint={colorOff ?? `${AUTO_LINE_COLOR[lines]} Pick one to draw them all in it.`}
-							value={settings.lineColor ?? autoLineColorOf(settings, lines)}
-							isAuto={settings.lineColor === null}
-							onAuto={() => change({ lineColor: null })}
-							swatches={palette}
-							disabled={!!colorOff}
-							onChange={(lineColor) => change({ lineColor })}
-						/>
-					)}
-
-					{isAll && (
-						<SliderField
-							label="Line opacity"
-							action={keyOf("lineOpacity", "line opacity")}
-							hint={colorOff ?? "How see-through its lines are, whatever their color."}
-							value={Math.round(settings.lineOpacity * 100)}
-							min={0}
-							max={100}
-							step={1}
-							suffix="%"
-							disabled={!!colorOff}
-							onChange={(value) => change({ lineOpacity: value / 100 })}
-						/>
-					)}
-
-					{isAll && uses("heavyLines") && (
-						<SliderField
-							label="Heavier every"
-							hint={
-								linesOff ??
-								"Every how many lines one is drawn heavier, as a map's index contours are. 0 is never."
-							}
-							value={settings.heavyLineEvery}
-							min={0}
-							max={10}
-							step={1}
-							disabled={!!linesOff}
-							onChange={(heavyLineEvery) => change({ heavyLineEvery })}
-						/>
-					)}
-				</Group>
-			)}
-
-			{isAll && (
-				<Group title="Frame" isFolding>
-					<SliderField
-						label="Margin"
-						action={keyOf("margin", "margin")}
-						hint="How far inside what it fills the pattern stops."
-						value={settings.margin}
-						min={0}
-						max={200}
-						step={1}
-						suffix="px"
-						onChange={(margin) => change({ margin })}
-					/>
-
-					{/* What cuts it off at the margin and fills it is only there once there's one. */}
-					{settings.margin > 0 && (
-						<SwitchField
-							label="Clip to margin"
-							hint="Cuts the pattern off where the margin starts, so nothing of it reaches into the margin."
-							checked={settings.clipsToMargin}
-							onChange={(clipsToMargin) => change({ clipsToMargin })}
-						/>
-					)}
-
-					{settings.margin > 0 && (
-						<PaintField
-							label="Margin fill"
-							value={settings.marginPaint}
-							isOneSurface
-							fallbackColor={settings.colors[0]}
-							swatches={palette}
-							onChange={(marginPaint) => change({ marginPaint })}
-						/>
-					)}
-
-					<Field
-						label="Borders"
-						hint="Lines round the pattern, from its edge out into the margin: one, or several for a frame."
-					>
-						<div className={styles.borders}>
-							{bordersByOffset.map(({ border, index }, place) => (
-								<div
-									key={index}
-									className={styles.borderRow}
-									data-picked={index === pickedBorder || undefined}
-									data-grip-row
-								>
-									<button
-										type="button"
-										className={styles.borderPick}
-										aria-pressed={index === pickedBorder}
-										aria-label={`Border ${place + 1}`}
-										onClick={() => setPickedBorder(index)}
-									>
-										<span className={styles.borderChip}>
-											<span
-												className={styles.borderSample}
-												style={{
-													borderTop: `${Math.min(Math.max(border.width, 1), 6)}px ${border.style} ${border.color}`,
+														borders: settings.borders.filter((_, other) => other !== index),
+													});
+													setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
 												}}
 											/>
-										</span>
+										</div>
+									))}
 
-										<span className={styles.borderText}>
-											{`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
-										</span>
-									</button>
-
-									<IconButton
-										icon="trash"
-										label={`Remove border ${place + 1}`}
+									<Button
 										size="sm"
-										onClick={() => {
-											change({ borders: settings.borders.filter((_, other) => other !== index) });
-											setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
-										}}
-									/>
+										icon="plus"
+										block
+										disabled={settings.borders.length >= MOST_BORDERS}
+										disabledReason={`${MOST_BORDERS} borders at most`}
+										onClick={addBorder}
+									>
+										Add border
+									</Button>
 								</div>
-							))}
+							</Field>
 
-							<Button
-								size="sm"
-								icon="plus"
-								block
-								disabled={settings.borders.length >= MOST_BORDERS}
-								disabledReason={`${MOST_BORDERS} borders at most`}
-								onClick={addBorder}
-							>
-								Add border
-							</Button>
-						</div>
-					</Field>
+							{picked && (
+								<>
+									<ColorField
+										label="Border color"
+										value={picked.color}
+										swatches={palette}
+										onChange={(color) => changeBorder(pickedBorder, { color })}
+									/>
 
-					{picked && (
-						<>
-							<ColorField
-								label="Border color"
-								value={picked.color}
-								swatches={palette}
-								onChange={(color) => changeBorder(pickedBorder, { color })}
-							/>
+									<SliderField
+										label="Border width"
+										value={picked.width}
+										min={0.5}
+										max={40}
+										step={0.5}
+										suffix="px"
+										onChange={(width) => changeBorder(pickedBorder, { width })}
+									/>
 
-							<SliderField
-								label="Border width"
-								value={picked.width}
-								min={0.5}
-								max={40}
-								step={0.5}
-								suffix="px"
-								onChange={(width) => changeBorder(pickedBorder, { width })}
-							/>
+									<SegmentedField
+										label="Border style"
+										value={picked.style}
+										options={LINE_STYLES}
+										onChange={(style) => changeBorder(pickedBorder, { style })}
+									/>
 
-							<SegmentedField
-								label="Border style"
-								value={picked.style}
-								options={LINE_STYLES}
-								onChange={(style) => changeBorder(pickedBorder, { style })}
-							/>
-
-							<SliderField
-								label="Border offset"
-								hint="How far out into the margin the border lies: 0 is along the pattern's edge."
-								value={Math.min(picked.offset, settings.margin)}
-								min={0}
-								max={Math.max(settings.margin, 1)}
-								step={1}
-								suffix="px"
-								disabled={settings.margin === 0}
-								onChange={(offset) => changeBorder(pickedBorder, { offset })}
-							/>
-						</>
+									<SliderField
+										label="Border offset"
+										hint="How far out into the margin the border lies: 0 is along the pattern's edge."
+										value={Math.min(picked.offset, settings.margin)}
+										min={0}
+										max={Math.max(settings.margin, 1)}
+										step={1}
+										suffix="px"
+										disabled={settings.margin === 0}
+										onChange={(offset) => changeBorder(pickedBorder, { offset })}
+									/>
+								</>
+							)}
+						</Group>
 					)}
-				</Group>
-			)}
 
-			{/*
-			 * Folding in every mode; under Simple its own fold, folded at first, so Simple stays short
-			 * until motion is wanted, and saying what moves it while it's folded.
-			 */}
-			{moves && (
-				<Group
-					title="Motion"
-					isFolding
-					foldId={isAll ? "motion" : "simple.motion"}
-					isOpenAtFirst={isAll}
-					summary={motionSummaryOf(moves)}
-				>
-					<MotionSettings
-						moves={moves}
-						settings={settings}
-						isAnimate={isAnimate}
-						keyOf={keyOf}
-						onChange={change}
-						onShowAnimate={() => showMode("animate")}
-					/>
-				</Group>
-			)}
+					{/*
+					 * Folding in every mode; under Simple its own fold, folded at first, so Simple stays short
+					 * until motion is wanted, and saying what moves it while it's folded.
+					 */}
+					{moves && (
+						<Group
+							title="Motion"
+							isFolding
+							foldId={isAll ? "motion" : "simple.motion"}
+							isOpenAtFirst={isAll}
+							summary={motionSummaryOf(moves)}
+						>
+							<MotionSettings
+								moves={moves}
+								settings={settings}
+								isAnimate={isAnimate}
+								keyOf={keyOf}
+								onChange={change}
+								onShowAnimate={() => showMode("animate")}
+							/>
+						</Group>
+					)}
 
-			{after}
+					{after}
+				</PanelFilter>
+
+				<p className={styles.nothingFound}>No matching settings.</p>
+			</div>
 
 			{/* Under Simple, the way to the rest where the fields end, as well as in the footer. */}
 			{!isAll && (

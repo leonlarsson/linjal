@@ -1497,6 +1497,31 @@ test("a greyed setting says why on its control as well as its name", async ({ pa
 	await expect(page.getByText("Only dashed lines have dashes. Choose Dashed.")).toBeVisible();
 });
 
+test("the pattern settings' search finds any setting, even one Simple leaves out, and kinds by name", async ({
+	page,
+}) => {
+	const picture = { v: 2, pattern: { kind: "contours", seed: 5 }, width: 480, height: 300 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await expect(page.getByText("Looking for more?")).toBeVisible();
+	await expect(page.getByRole("slider", { name: "Dash length" })).toHaveCount(0);
+	// The magnifier swaps the throws for the box, which takes the keyboard at once.
+	await page.getByRole("button", { name: "Search every setting" }).click();
+	await page.keyboard.type("dash");
+	await expect(page.getByRole("slider", { name: "Dash length" })).toBeVisible();
+	await expect(page.getByRole("slider", { name: "Levels" })).toBeHidden();
+	// A kind in another family, by its name.
+	const box = page.getByRole("textbox", { name: "Search settings" });
+	await box.fill("hexagon");
+	await expect(page.getByRole("button", { name: "Hexagons" })).toBeVisible();
+	await box.fill("zzzz");
+	await expect(page.getByText("No matching settings.")).toBeVisible();
+	// Escape empties it, again gives the row back, and Simple is as it was.
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("button", { name: "Randomize" })).toBeVisible();
+	await expect(page.getByText("Looking for more?")).toBeVisible();
+});
+
 test("a pattern's colors are reordered by dragging their grips", async ({ page }) => {
 	await showsAllPatternSettings(page);
 	await page.goto("/patterns");
