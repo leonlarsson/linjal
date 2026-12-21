@@ -1569,28 +1569,6 @@ export const PatternSettings = ({
 				</Group>
 			)}
 
-			{/*
-			 * Folding in every mode; under Simple its own fold, folded at first, so Simple stays short
-			 * until motion is wanted, and saying what moves it while it's folded.
-			 */}
-			{moves && (
-				<Group
-					title="Motion"
-					isFolding
-					foldId={isAll ? "motion" : "simple.motion"}
-					isOpenAtFirst={isAll}
-					summary={motionSummaryOf(moves)}
-				>
-					<MotionSettings
-						moves={moves}
-						settings={settings}
-						isAnimate={isAnimate}
-						keyOf={keyOf}
-						onChange={change}
-					/>
-				</Group>
-			)}
-
 			{isAll && (
 				<Group title="Frame" isFolding>
 					<SliderField
@@ -1723,6 +1701,28 @@ export const PatternSettings = ({
 							/>
 						</>
 					)}
+				</Group>
+			)}
+
+			{/*
+			 * Folding in every mode; under Simple its own fold, folded at first, so Simple stays short
+			 * until motion is wanted, and saying what moves it while it's folded.
+			 */}
+			{moves && (
+				<Group
+					title="Motion"
+					isFolding
+					foldId={isAll ? "motion" : "simple.motion"}
+					isOpenAtFirst={isAll}
+					summary={motionSummaryOf(moves)}
+				>
+					<MotionSettings
+						moves={moves}
+						settings={settings}
+						isAnimate={isAnimate}
+						keyOf={keyOf}
+						onChange={change}
+					/>
 				</Group>
 			)}
 
