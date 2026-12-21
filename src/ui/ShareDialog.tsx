@@ -36,7 +36,7 @@ const WORDS: Record<
 	}
 > = {
 	document: {
-		title: "Share a link",
+		title: "Share this document",
 		description: (name) => `A link that opens “${name}” for anyone who has it, until it expires.`,
 		before: (
 			<>
@@ -47,11 +47,11 @@ const WORDS: Record<
 		),
 		after:
 			"It's a snapshot: later changes aren't in it, so share again to send them. A new link can take up to a minute to open everywhere.",
-		create: "Create a public link",
+		create: "Create link",
 		whilePaused: "Save still works for sending a document as a file.",
 	},
 	pattern: {
-		title: "Create short link",
+		title: "Share this pattern",
 		description: () => "A short link that opens this pattern for anyone who has it.",
 		before: (
 			<>
@@ -61,7 +61,7 @@ const WORDS: Record<
 		),
 		after:
 			"It's a snapshot: later changes aren't in it, so make another to send them. A new link can take up to a minute to open everywhere.",
-		create: "Create short link",
+		create: "Create link",
 		whilePaused: "Copy link still works: its long link needs no servers.",
 	},
 };

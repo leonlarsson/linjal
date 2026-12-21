@@ -1963,7 +1963,7 @@ test("Share a link makes a public link that opens the document, and Stop sharing
 	await page.getByRole("menuitem", { name: "Share a link…" }).click();
 	const dialog = page.getByRole("dialog");
 	await expect(dialog.getByText("anyone with the link")).toBeVisible();
-	await dialog.getByRole("button", { name: "Create a public link" }).click();
+	await dialog.getByRole("button", { name: "Create link", exact: true }).click();
 	const link = dialog.locator("[data-shared-link]");
 	await expect(link).toBeVisible();
 	const url = (await link.textContent()) ?? "";
@@ -2127,7 +2127,7 @@ test("a pattern's short link opens the same pattern, and a document's old /p/ li
 	await expect(page.getByRole("combobox", { name: "Keep it", exact: true })).toHaveText(
 		/Permanent/,
 	);
-	await page.getByRole("button", { name: "Create short link" }).click();
+	await page.getByRole("button", { name: "Create link", exact: true }).click();
 	const url = await page.locator("[data-shared-link]").textContent();
 	expect(url).toMatch(/\/p\/[A-Za-z0-9_-]{12}$/);
 	// Made and copied in one go.
