@@ -418,7 +418,7 @@ export const contourLines = (grid: IContourGrid, level: number) => {
 };
 
 /** Whether a place is inside an outline of corners. */
-const isInsideOutline = (outline: TVec[], [x, y]: TVec) => {
+export const isInsideOutline = (outline: TVec[], [x, y]: TVec) => {
 	let inside = false;
 	for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
 		const [xi, yi] = outline[i];

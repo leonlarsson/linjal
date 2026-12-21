@@ -9,11 +9,13 @@ import {
 	withSettingsEdit,
 } from "./patternMotion";
 import {
+	CONNECTION_SETTINGS,
 	OWN_KEYS,
 	ownGroupsOf,
 	ownPatch,
 	ownSettingsOf,
 	ownValueOf,
+	type TConnection,
 	type TOwnSetting,
 	withOwnScaled,
 } from "./patternOwnSettings";
@@ -27,7 +29,7 @@ import {
 	type TPatternOptions,
 	withHotspotsOf,
 } from "./patterns";
-import { PatternSchema } from "./schema";
+import { HeatSchema, PatternSchema } from "./schema";
 
 const KINDS = ["heatmap", "dither"] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
@@ -63,8 +65,8 @@ describe("the settings only one kind goes by", () => {
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.keys(startingSettingsOf("heatmap")[key]).map((name) => `${key}.${name}`),
 		)
-			// A list with fields of its own (`Hotspots` in `ui/PatternSettings.tsx`).
-			.filter((path) => path !== "heat.points")
+			// Lists, whose items have settings of their own.
+			.filter((path) => !["heat.points", "heat.connections"].includes(path))
 			.sort();
 		expect(listed).toEqual(held);
 		for (const kind of KINDS) {
@@ -220,6 +222,106 @@ describe("hotspots placed by hand", () => {
 	});
 });
 
+describe("lines drawn between placed hotspots", () => {
+	const POINTS = [
+		{ id: "p1", x: 0.2, y: 0.5, pull: 0.5 },
+		{ id: "p2", x: 0.8, y: 0.5, pull: 0.5 },
+		{ id: "p3", x: 0.5, y: 0.1, pull: 0.5 },
+	];
+	const start = startingSettingsOf("heatmap");
+	/** A heat map of these connections alone. */
+	const joined = (...connections: Partial<TConnection>[]): TSettings => ({
+		...start,
+		size: 10,
+		heat: HeatSchema.parse({
+			pathCount: 0,
+			speckCount: 0,
+			ground: "none",
+			points: POINTS,
+			connections: connections.map((one, i) => ({
+				id: `c${i + 1}`,
+				fromId: "p1",
+				toId: "p2",
+				...one,
+			})),
+		}),
+	});
+	const pointsOf = (settings: TSettings) =>
+		makePattern({ ...settings, box: BOX })
+			.shapes.filter((shape) => shape.name === "Paths")
+			.flatMap((shape) => shape.points);
+
+	it("go from the one to the other, straight or bent to either side", () => {
+		const one = { pathCount: 1, fan: 0 };
+		const straight = pointsOf(joined({ ...one, route: "straight" }));
+		expect(straight[0]).toMatchObject({ x: 96, y: 150 });
+		expect(straight.at(-1)?.x).toBeCloseTo(384);
+		expect(straight.every((p) => Math.abs(p.y - 150) < 1e-6)).toBe(true);
+		for (const route of ["curved", "wavy", "wandering"] as const) {
+			const [there, back] = [0.5, -0.5].map((bend) => pointsOf(joined({ ...one, route, bend })));
+			expect(there.at(-1)?.y, route).toBeCloseTo(150);
+			expect(Math.max(...there.map((p) => Math.abs(p.y - 150))), route).toBeGreaterThan(5);
+			there.forEach((p, i) => {
+				expect(p.y - 150 + (back[i].y - 150), route).toBeCloseTo(0);
+			});
+		}
+	});
+
+	it("are left out when a hotspot is gone or both ends are one", () => {
+		expect(pointsOf(joined({ toId: "gone" }, { toId: "p1" }))).toEqual([]);
+	});
+
+	it("change by each of their settings, or say why not", () => {
+		for (const route of ["straight", "wavy"] as const) {
+			for (const pulseStrength of [0, 0.6]) {
+				const base = joined({ route, pulseStrength });
+				const flowing = { ...base, flowShift: 0.3 };
+				const [connection] = base.heat.connections;
+				for (const one of CONNECTION_SETTINGS) {
+					const now = connection[one.path as keyof TConnection];
+					const value =
+						one.type === "switch"
+							? !now
+							: one.type === "choice"
+								? one.options.find((option) => option.value !== now)?.value
+								: (one.max - one.step) / (one.by ?? 1);
+					const changed = {
+						...flowing,
+						heat: { ...base.heat, connections: [{ ...connection, [one.path]: value }] },
+					} as TSettings;
+					const name = `${route} ${pulseStrength} ${one.path}`;
+					expect(PatternSchema.safeParse({ ...changed, box: BOX }).success, name).toBe(true);
+					expect(drawn(changed) !== drawn(flowing), name).toBe(!one.whyOff?.(connection));
+				}
+			}
+		}
+	});
+
+	it("loop with Flow whichever way and however fast they pulse, swinging or not", () => {
+		const settings = joined(
+			{ pulseSpeed: -3, sway: 0.8 },
+			{ toId: "p3", pulseSpeed: 2, sway: 0.4, isInStep: true },
+		);
+		const at = (flowShift: number) =>
+			drawn({ ...settings, flowShift }).replace(/\d+\.\d+/g, (n) => Number(n).toFixed(3));
+		expect(at(1)).toBe(at(0));
+		expect(at(0.4)).not.toBe(at(0));
+		const flow = PATTERN_MOTIONS.find((one) => one.id === "flow");
+		expect(flow?.whyOff(settings)).toBeNull();
+		expect(flow?.whyOff(joined({ pulseSpeed: 0 }))).not.toBeNull();
+	});
+
+	it("are never too many to draw, and named by their place", () => {
+		const all = Array.from({ length: 48 }, () => ({ pathCount: 100 }));
+		expect(pointsOf(joined(...all)).length).toBeLessThan(40_000);
+		const settings = joined({}, { toId: "p3" });
+		expect(patternSettingName(settings, "heat.connections.c2.bend")).toBe("Connection 2 bend");
+		expect(isKeyframable(settings, "heat.connections.c2.bend")).toBe(true);
+		// A speed between whole ones would jump where the loop starts over.
+		expect(isKeyframable(settings, "heat.connections.c2.pulseSpeed")).toBe(false);
+	});
+});
+
 describe("heat maps and dithers", () => {
 	it("thrown at random open as they are, inside the box, and never too heavy", () => {
 		for (const kind of KINDS) {
@@ -298,5 +400,34 @@ describe("heat maps and dithers", () => {
 			expect(half, value).toBeLessThan(light);
 			expect(Math.abs(half / whole - 0.5), value).toBeLessThan(0.13);
 		}
+	});
+});
+
+describe("a heat map's ground", () => {
+	it("stays empty where it's cool inside a ring of heat", () => {
+		const start = startingSettingsOf("heatmap");
+		const corners = [
+			[0.25, 0.25],
+			[0.75, 0.25],
+			[0.75, 0.75],
+			[0.25, 0.75],
+		];
+		const { shapes } = makePattern({
+			...start,
+			heat: HeatSchema.parse({
+				pathCount: 0,
+				speckCount: 0,
+				points: corners.map(([x, y], i) => ({ id: `p${i}`, x, y })),
+				connections: corners.map((_, i) => ({
+					id: `c${i}`,
+					fromId: `p${i}`,
+					toId: `p${(i + 1) % 4}`,
+					route: "straight",
+				})),
+			}),
+			box: BOX,
+		});
+		const [lowest] = shapes.filter((shape) => shape.name.startsWith("Ground"));
+		expect(Object.values(lowest.surfaces)).toEqual([null]);
 	});
 });

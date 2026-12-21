@@ -9,16 +9,16 @@ import type { TPattern } from "./schema";
 
 type TSettings = Omit<TPattern, "box">;
 
-interface IOwnSetting {
-	/** Where it is in the settings: `heat.reach`. */
+interface IOwnSetting<T = TSettings> {
+	/** Where it is in the settings: `heat.reach`; in one of a list, in that one: `pull`. */
 	path: string;
 	name: string;
 	hint: string;
 	/** Why it changes nothing just now, or null when it does. */
-	whyOff?: (settings: TSettings) => string | null;
+	whyOff?: (settings: T) => string | null;
 }
 
-export interface IOwnNumber extends IOwnSetting {
+export interface IOwnNumber<T = TSettings> extends IOwnSetting<T> {
 	type: "number";
 	/** The range its slider has, as the field shows it (`by` times the setting). */
 	min: number;
@@ -35,20 +35,20 @@ export interface IOwnNumber extends IOwnSetting {
 	isInPx?: boolean;
 }
 
-export interface IOwnChoice extends IOwnSetting {
+export interface IOwnChoice<T = TSettings> extends IOwnSetting<T> {
 	type: "choice";
 	options: { value: string; label: string }[];
 	/** What a random pattern picks from; one that's there twice comes twice as often. */
 	thrown: string[];
 }
 
-export interface IOwnSwitch extends IOwnSetting {
+export interface IOwnSwitch<T = TSettings> extends IOwnSetting<T> {
 	type: "switch";
 	/** How often a random pattern has it on, from 0 to 1. */
 	thrown: number;
 }
 
-export type TOwnSetting = IOwnNumber | IOwnChoice | IOwnSwitch;
+export type TOwnSetting<T = TSettings> = IOwnNumber<T> | IOwnChoice<T> | IOwnSwitch<T>;
 
 export interface IOwnGroup {
 	/** Names its fold, among every kind's. */
@@ -60,14 +60,14 @@ export interface IOwnGroup {
 }
 
 /** A share, shown in percent. */
-const percent = (
+const percent = <T = TSettings>(
 	path: string,
 	name: string,
 	hint: string,
 	more: Partial<
-		Pick<IOwnNumber, "min" | "max" | "step" | "thrown" | "thrownOften" | "whyOff">
+		Pick<IOwnNumber<T>, "min" | "max" | "step" | "thrown" | "thrownOften" | "whyOff">
 	> = {},
-): IOwnNumber => ({
+): IOwnNumber<T> => ({
 	type: "number",
 	path,
 	name,
@@ -81,6 +81,9 @@ const percent = (
 });
 
 const noPaths = ({ heat }: TSettings) => (heat.pathCount === 0 ? "There are no paths." : null);
+/** Why what shapes every path does nothing: there are none, nor any connection. */
+const noLines = (settings: TSettings) =>
+	settings.heat.connections.length > 0 ? null : noPaths(settings);
 const noGlow = (strength: number) => (strength === 0 ? "Turn up Glow first." : null);
 const noGround = ({ heat }: TSettings) =>
 	heat.ground === "none" ? "Choose a Ground first." : null;
@@ -136,7 +139,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				"heat.swell",
 				"Swell",
 				"How much wider paths are where they're hottest: at 100% they're twice as wide.",
-				{ max: 600, step: 5, thrown: [0, 220], whyOff: noPaths },
+				{ max: 600, step: 5, thrown: [0, 220], whyOff: noLines },
 			),
 			percent(
 				"heat.pulseStrength",
@@ -153,7 +156,8 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				max: 12,
 				step: 1,
 				thrown: [1, 4],
-				whyOff: ({ heat }) => (heat.pulseStrength === 0 ? "Turn up Pulses first." : null),
+				whyOff: (settings) =>
+					settings.heat.pulseStrength === 0 ? "Turn up Pulses first." : noPaths(settings),
 			},
 		],
 	},
@@ -421,6 +425,112 @@ const DITHER_GROUPS: IOwnGroup[] = [
 		],
 	},
 ];
+
+export type THotspot = TPattern["heat"]["points"][number];
+export type TConnection = TPattern["heat"]["connections"][number];
+
+/** The settings of each hotspot placed by hand (`heat.points`). */
+export const HOTSPOT_SETTINGS: TOwnSetting<THotspot>[] = [
+	percent("x", "Across", "How far across the picture it is: 50% is the middle."),
+	percent("y", "Down", "How far down the picture it is: 50% is the middle."),
+	percent(
+		"pull",
+		"Pull",
+		"How strongly it draws the paths: more of them end there, and those passing bend towards it.",
+	),
+];
+
+const noPulses = ({ pulseStrength }: TConnection) =>
+	pulseStrength === 0 ? "Turn up Pulses first." : null;
+
+/** The settings of each line drawn between two of them (`heat.connections`), but for its ends. */
+export const CONNECTION_SETTINGS: TOwnSetting<TConnection>[] = [
+	{
+		type: "choice",
+		path: "route",
+		name: "Route",
+		hint: "How it gets there: straight, in one curve, in waves, or wandering like the paths.",
+		options: [
+			{ value: "straight", label: "Straight" },
+			{ value: "curved", label: "Curved" },
+			{ value: "wavy", label: "Wavy" },
+			{ value: "wandering", label: "Wander" },
+		],
+		thrown: [],
+	},
+	percent("bend", "Bend", "How far it goes off the straight way. Below 0, to the other side.", {
+		min: -100,
+		whyOff: ({ route }) => (route === "straight" ? "A straight one has no bend." : null),
+	}),
+	{
+		type: "number",
+		path: "waveCount",
+		name: "Waves",
+		hint: "How many waves it has on its way.",
+		min: 0.5,
+		max: 20,
+		step: 0.5,
+		whyOff: ({ route }) => (route === "wavy" ? null : "Only a Wavy one has waves."),
+	},
+	{
+		type: "number",
+		path: "pathCount",
+		name: "Strands",
+		hint: "How many paths run along it.",
+		min: 1,
+		max: 100,
+		step: 1,
+	},
+	percent("fan", "Fan", "How far apart its strands run midway: at 0% they're one line.", {}),
+	percent(
+		"pulseStrength",
+		"Pulses",
+		"How strongly heat runs along it in pulses. The Flow motion sends them on their way.",
+	),
+	{
+		type: "number",
+		path: "pulseCount",
+		name: "Pulse count",
+		hint: "How many pulses each strand has on it at once.",
+		min: 1,
+		max: 12,
+		step: 1,
+		whyOff: noPulses,
+	},
+	{
+		type: "number",
+		path: "pulseSpeed",
+		name: "Pulse speed",
+		hint: "How fast its pulses run as Flow plays. Below 0 they run back, and at 0 they hold still.",
+		min: -8,
+		max: 8,
+		step: 1,
+		whyOff: noPulses,
+	},
+	{
+		type: "switch",
+		path: "isInStep",
+		name: "In step",
+		hint: "Its strands pulse together, instead of each in its own time.",
+		thrown: 0,
+		whyOff: noPulses,
+	},
+	percent("sway", "Sway", "How far it swings from side to side as Flow plays."),
+];
+
+/** What a setting of one in a list of a heat map's own is called: `heat.points.p2.x`. */
+export const ownItemName = (heat: TPattern["heat"], path: string): string | null => {
+	const [, list, id, key] = path.split(".");
+	if (list !== "points" && list !== "connections") {
+		return null;
+	}
+	const items: { id: string }[] = heat[list];
+	const settings: { path: string; name: string }[] =
+		list === "points" ? HOTSPOT_SETTINGS : CONNECTION_SETTINGS;
+	const name = settings.find((one) => one.path === key)?.name ?? key;
+	const place = items.findIndex((one) => one.id === id) + 1;
+	return `${list === "points" ? "Hotspot" : "Connection"} ${place} ${name.toLowerCase()}`;
+};
 
 const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	heatmap: HEAT_GROUPS,

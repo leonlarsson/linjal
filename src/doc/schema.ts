@@ -787,6 +787,38 @@ export const HeatSchema = z.object({
 		)
 		.max(24)
 		.default([]),
+	/**
+	 * Lines drawn from one of `points` to another, over and above the paths, each a bundle of its
+	 * own. One whose hotspot is gone, or that goes nowhere, isn't drawn.
+	 */
+	connections: z
+		.array(
+			z.object({
+				id: z.string(),
+				fromId: z.string(),
+				toId: z.string(),
+				route: z.enum(["straight", "curved", "wavy", "wandering"]).default("curved"),
+				/** How far it bends off the straight way, and to which side: -1 to 1. */
+				bend: z.number().min(-1).max(1).default(0.35),
+				/** How many waves a wavy one has. */
+				waveCount: z.number().min(0.5).max(20).default(3),
+				/** How many paths run along it. */
+				pathCount: z.number().int().min(1).max(100).default(14),
+				/** How far apart they run midway, from 0 (one line) to 1. */
+				fan: z.number().min(0).max(1).default(0.2),
+				/** How strongly heat runs along it in pulses. */
+				pulseStrength: z.number().min(0).max(1).default(0.6),
+				pulseCount: z.number().int().min(1).max(12).default(2),
+				/** How many places its pulses move on for each turn of `flowShift`; below 0, they run back. */
+				pulseSpeed: z.number().int().min(-8).max(8).default(1),
+				/** Whether its paths pulse together, instead of each in its own time. */
+				isInStep: z.boolean().default(false),
+				/** How far it swings from side to side as `flowShift` goes, from 0 to 1. */
+				sway: z.number().min(0).max(1).default(0),
+			}),
+		)
+		.max(48)
+		.default([]),
 });
 
 /** What only a Dither goes by: how its picture is lit, and how that's broken into specks. */

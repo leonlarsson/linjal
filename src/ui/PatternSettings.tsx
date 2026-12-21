@@ -19,15 +19,20 @@ import {
 	withPreset,
 } from "#/doc/patternMotion";
 import {
+	CONNECTION_SETTINGS,
+	HOTSPOT_SETTINGS,
 	ownGroupsOf,
 	ownPatch,
 	ownValueOf,
+	type TConnection,
+	type THotspot,
 	type TOwnSetting,
 	withOwnScaled,
 } from "#/doc/patternOwnSettings";
 import { sharesOf, type TMarkShape } from "#/doc/patternParts";
 import {
 	changedUnderAll,
+	DEFAULT_PATTERN,
 	drawsOwnLines,
 	lineSwitchNameOf,
 	linesAreOn,
@@ -56,7 +61,7 @@ import {
 	withHotspotsOf,
 	withKind,
 } from "#/doc/patterns";
-import type { TDoc } from "#/doc/schema";
+import { HeatSchema, type TDoc } from "#/doc/schema";
 import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
 import {
 	readSettingsMode,
@@ -157,7 +162,16 @@ const drawKindPicture = (
 	const { picture } = patternKindOf(kind);
 	// Each kind as it first is: its own first variant and marks, round the middle.
 	const made = makePattern({
-		...withOwnScaled({ ...settings, kind }, OWN_IN_PICTURE),
+		...withOwnScaled(
+			{
+				...settings,
+				kind,
+				// Its glow as it's set, since light can't shine on paper.
+				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
+				dither: DEFAULT_PATTERN.dither,
+			},
+			OWN_IN_PICTURE,
+		),
 		size: picture.size,
 		stray: 0.5,
 		height: 0.5,
@@ -481,20 +495,20 @@ const ChoiceField = (props: IChoiceFieldProps) =>
 	props.options.length > MOST_SEGMENTS ? <SelectField {...props} /> : <SegmentedField {...props} />;
 
 interface IOwnFieldProps {
-	setting: TOwnSetting;
-	settings: TPatternSettings;
+	setting: Omit<TOwnSetting<never>, "whyOff">;
+	value: unknown;
+	/** Why it changes nothing just now, or null when it does. */
+	off: string | null;
 	action?: ReactNode;
-	onChange: (patch: Partial<TPatternSettings>) => void;
+	onChange: (value: unknown) => void;
 }
 
 /** The field of a setting only one kind goes by, made from its entry in the list of them. */
-const OwnField = ({ setting, settings, action, onChange }: IOwnFieldProps) => {
-	const off = setting.whyOff?.(settings) ?? null;
-	const value = ownValueOf(settings, setting.path);
+const OwnField = ({ setting: one, value, off, action, onChange }: IOwnFieldProps) => {
+	const setting = one as TOwnSetting<never>;
 	const common = { label: setting.name, hint: off ?? setting.hint, disabled: !!off };
-	const change = (next: unknown) => onChange(ownPatch(settings, setting.path, next));
 	if (setting.type === "switch") {
-		return <SwitchField {...common} checked={value as boolean} onChange={change} />;
+		return <SwitchField {...common} checked={value as boolean} onChange={onChange} />;
 	}
 	if (setting.type === "choice") {
 		return (
@@ -502,7 +516,7 @@ const OwnField = ({ setting, settings, action, onChange }: IOwnFieldProps) => {
 				{...common}
 				value={value as string}
 				options={setting.options}
-				onChange={change}
+				onChange={onChange}
 			/>
 		);
 	}
@@ -518,7 +532,7 @@ const OwnField = ({ setting, settings, action, onChange }: IOwnFieldProps) => {
 			max={max}
 			step={step}
 			suffix={suffix}
-			onChange={(next) => change(Math.round((next / by) * 1e6) / 1e6)}
+			onChange={(next) => onChange(Math.round((next / by) * 1e6) / 1e6)}
 		/>
 	);
 };
@@ -552,48 +566,101 @@ const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowPro
 	</div>
 );
 
-type THotspot = TPatternSettings["heat"]["points"][number];
-
-/** The most hotspots that can be placed: as many as a heat map has. */
+/** The most hotspots that can be placed, as many as a heat map has, and lines between them. */
 const MOST_HOTSPOTS = 24;
+const MOST_CONNECTIONS = 48;
+
+/** The first name of its kind that nothing in a list has: `p1`, `p2`. Short, since links carry it. */
+const freeIdIn = (items: { id: string }[], letter: string) => {
+	const taken = new Set(items.map((one) => one.id));
+	let next = 1;
+	while (taken.has(`${letter}${next}`)) {
+		next++;
+	}
+	return `${letter}${next}`;
+};
 
 /** Where hotspots go as they're added: the middle, then round it, so none lands on another. */
 const newHotspot = (points: THotspot[]): THotspot => {
-	const taken = new Set(points.map((point) => point.id));
-	let next = 1;
-	while (taken.has(`p${next}`)) {
-		next++;
-	}
 	// Each turned on from the last by the golden angle, and a little further out.
 	const turn = points.length * 2.4;
 	const out = points.length === 0 ? 0 : 0.3 + 0.15 * (points.length / MOST_HOTSPOTS);
 	const at = (share: number) => Math.round((0.5 + share * out) * 100) / 100;
-	return { id: `p${next}`, x: at(Math.cos(turn)), y: at(Math.sin(turn)), pull: 0.7 };
+	return { id: freeIdIn(points, "p"), x: at(Math.cos(turn)), y: at(Math.sin(turn)), pull: 0.7 };
 };
 
-const HOTSPOT_FIELDS = [
-	{ key: "x", label: "Across", hint: "How far across the picture it is: 50% is the middle." },
-	{ key: "y", label: "Down", hint: "How far down the picture it is: 50% is the middle." },
-	{
-		key: "pull",
-		label: "Pull",
-		hint: "How strongly it draws the paths: more of them end there, and those passing bend towards it.",
-	},
-] as const;
+/**
+ * A new line between two hotspots: like the last one, from where that ended to the next hotspot
+ * it isn't joined to yet, so adding them one after another strings the hotspots together.
+ */
+const newConnection = (points: THotspot[], connections: TConnection[]): TConnection => {
+	const isJoined = (a: string, b: string) =>
+		connections.some(
+			({ fromId, toId }) => (fromId === a && toId === b) || (fromId === b && toId === a),
+		);
+	const last = connections.at(-1);
+	const from = Math.max(
+		points.findIndex((point) => point.id === last?.toId),
+		0,
+	);
+	const inTurn = (start: number) => points.map((_, i) => points[(start + i) % points.length].id);
+	const pair = inTurn(from)
+		.flatMap((a, i) => inTurn(from + i + 1).map((b) => [a, b]))
+		.find(([a, b]) => a !== b && !isJoined(a, b)) ?? [points[0].id, points[1].id];
+	const { connections: made } = HeatSchema.parse({
+		connections: [{ ...last, id: freeIdIn(connections, "c"), fromId: pair[0], toId: pair[1] }],
+	});
+	return made[0];
+};
 
-interface IHotspotsProps {
-	points: THotspot[];
-	/** How many hotspots the pattern has in all. */
-	count: number;
+interface IItemFieldsProps<T extends { id: string }> {
+	/** What's called Hotspot 2 in its fields' tooltips. */
+	name: string;
+	/** Where its list is in the settings: `heat.points`. */
+	path: string;
+	item: T;
+	settings: TOwnSetting<T>[];
 	keyOf: (path: string, name: string) => ReactNode;
-	onChange: (points: THotspot[]) => void;
+	onChange: (item: T) => void;
 }
 
+/** The fields of the one picked in a list, from the list of its settings. */
+const ItemFields = <T extends { id: string }>({
+	name,
+	path,
+	item,
+	settings,
+	keyOf,
+	onChange,
+}: IItemFieldsProps<T>) =>
+	settings.map((one) => (
+		<OwnField
+			key={one.path}
+			setting={one}
+			value={item[one.path as keyof T]}
+			off={one.whyOff?.(item) ?? null}
+			action={keyOf(`${path}.${item.id}.${one.path}`, `${name} ${one.name.toLowerCase()}`)}
+			onChange={(value) => onChange({ ...item, [one.path]: value })}
+		/>
+	));
+
+/** An item of a list with another in its place. */
+const withItem = <T extends { id: string }>(items: T[], item: T) =>
+	items.map((one) => (one.id === item.id ? item : one));
+
+interface IHeatListProps {
+	heat: TPatternSettings["heat"];
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (heat: TPatternSettings["heat"]) => void;
+}
+
+const inPercent = (share: number) => Math.round(share * 100);
+
 /** The hotspots put where they're wanted, as a list, and the settings of the one picked. */
-const Hotspots = ({ points, count, keyOf, onChange }: IHotspotsProps) => {
+const Hotspots = ({ heat, count, keyOf, onChange }: IHeatListProps & { count: number }) => {
+	const { points, connections } = heat;
 	const [pickedId, setPickedId] = useState<string | null>(null);
 	const picked = points.find((point) => point.id === pickedId) ?? points.at(-1);
-	const percent = (share: number) => Math.round(share * 100);
 	const thrown = Math.max(Math.round(count) - points.length, 0);
 	return (
 		<>
@@ -617,10 +684,19 @@ const Hotspots = ({ points, count, keyOf, onChange }: IHotspotsProps) => {
 									/>
 								</span>
 							}
-							text={`${percent(point.x)}%, ${percent(point.y)}% · pull ${percent(point.pull)}%`}
+							text={`${place + 1}: ${inPercent(point.x)}%, ${inPercent(point.y)}% · pull ${inPercent(point.pull)}%`}
 							isPicked={point === picked}
 							onPick={() => setPickedId(point.id)}
-							onRemove={() => onChange(points.filter((other) => other !== point))}
+							onRemove={() =>
+								onChange({
+									...heat,
+									points: points.filter((other) => other !== point),
+									// The lines to it go with it.
+									connections: connections.filter(
+										({ fromId, toId }) => fromId !== point.id && toId !== point.id,
+									),
+								})
+							}
 						/>
 					))}
 
@@ -632,7 +708,7 @@ const Hotspots = ({ points, count, keyOf, onChange }: IHotspotsProps) => {
 						disabledReason={`${MOST_HOTSPOTS} hotspots at most`}
 						onClick={() => {
 							const added = newHotspot(points);
-							onChange([...points, added]);
+							onChange({ ...heat, points: [...points, added] });
 							setPickedId(added.id);
 						}}
 					>
@@ -641,28 +717,143 @@ const Hotspots = ({ points, count, keyOf, onChange }: IHotspotsProps) => {
 				</div>
 			</Field>
 
-			{picked &&
-				HOTSPOT_FIELDS.map(({ key, label, hint }) => (
-					<SliderField
-						key={key}
-						label={label}
-						hint={hint}
-						action={keyOf(
-							`heat.points.${picked.id}.${key}`,
-							`hotspot ${points.indexOf(picked) + 1} ${label.toLowerCase()}`,
-						)}
-						value={percent(picked[key])}
-						min={0}
-						max={100}
-						step={1}
-						suffix="%"
-						onChange={(next) =>
-							onChange(
-								points.map((point) => (point === picked ? { ...point, [key]: next / 100 } : point)),
-							)
+			{picked && (
+				<ItemFields
+					name={`hotspot ${points.indexOf(picked) + 1}`}
+					path="heat.points"
+					item={picked}
+					settings={HOTSPOT_SETTINGS}
+					keyOf={keyOf}
+					onChange={(point) => onChange({ ...heat, points: withItem(points, point) })}
+				/>
+			)}
+		</>
+	);
+};
+
+/** The lines drawn from one placed hotspot to another, and the settings of the one picked. */
+const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
+	const { points, connections } = heat;
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = connections.find((one) => one.id === pickedId) ?? connections.at(-1);
+	const change = (next: TConnection) =>
+		onChange({ ...heat, connections: withItem(connections, next) });
+	const placeOf = (id: string) => points.findIndex((point) => point.id === id) + 1;
+	const ends = points.map((point, place) => ({
+		value: point.id,
+		label: `Hotspot ${place + 1} (${inPercent(point.x)}%, ${inPercent(point.y)}%)`,
+	}));
+	const routeNameOf = (route: string) => {
+		const [setting] = CONNECTION_SETTINGS;
+		return setting.type === "choice"
+			? setting.options.find((option) => option.value === route)?.label.toLowerCase()
+			: route;
+	};
+	return (
+		<>
+			<Field
+				label="Between"
+				hint="Lines you draw from one placed hotspot to another, on top of the paths. Set Paths to 0 to have these alone."
+			>
+				<div className={styles.pickList}>
+					{connections.map((one, place) => {
+						const [from, to] = [one.fromId, one.toId].map((id) =>
+							points.find((point) => point.id === id),
+						);
+						return (
+							<PickRow
+								key={one.id}
+								name={`Connection ${place + 1}`}
+								sample={
+									<span className={styles.hotspotChip}>
+										{from && to && (
+											<svg
+												className={styles.connectionSample}
+												viewBox="0 0 28 16"
+												aria-hidden="true"
+											>
+												<line
+													x1={3 + from.x * 22}
+													y1={2.5 + from.y * 11}
+													x2={3 + to.x * 22}
+													y2={2.5 + to.y * 11}
+												/>
+											</svg>
+										)}
+									</span>
+								}
+								text={`${placeOf(one.fromId)} to ${placeOf(one.toId)} · ${routeNameOf(one.route)}`}
+								isPicked={one === picked}
+								onPick={() => setPickedId(one.id)}
+								onRemove={() =>
+									onChange({ ...heat, connections: connections.filter((other) => other !== one) })
+								}
+							/>
+						);
+					})}
+
+					<Button
+						size="sm"
+						icon="plus"
+						block
+						disabled={points.length < 2 || connections.length >= MOST_CONNECTIONS}
+						disabledReason={
+							points.length < 2
+								? "Add two hotspots first"
+								: `${MOST_CONNECTIONS} connections at most`
+						}
+						onClick={() => {
+							const added = newConnection(points, connections);
+							onChange({ ...heat, connections: [...connections, added] });
+							setPickedId(added.id);
+						}}
+					>
+						Add connection
+					</Button>
+				</div>
+			</Field>
+
+			{picked && (
+				<>
+					<SelectField
+						label="From"
+						hint="Where it starts, and its pulses with it."
+						value={picked.fromId}
+						options={ends}
+						// Its other end picked, it turns round.
+						onChange={(fromId) =>
+							change({
+								...picked,
+								fromId,
+								toId: fromId === picked.toId ? picked.fromId : picked.toId,
+							})
 						}
 					/>
-				))}
+
+					<SelectField
+						label="To"
+						hint="Where it ends."
+						value={picked.toId}
+						options={ends}
+						onChange={(toId) =>
+							change({
+								...picked,
+								toId,
+								fromId: toId === picked.fromId ? picked.toId : picked.fromId,
+							})
+						}
+					/>
+
+					<ItemFields
+						name={`connection ${connections.indexOf(picked) + 1}`}
+						path="heat.connections"
+						item={picked}
+						settings={CONNECTION_SETTINGS}
+						keyOf={keyOf}
+						onChange={change}
+					/>
+				</>
+			)}
 		</>
 	);
 };
@@ -1821,10 +2012,25 @@ export const PatternSettings = ({
 							keywords="center points coordinates attractors weight focus place"
 						>
 							<Hotspots
-								points={settings.heat.points}
+								heat={settings.heat}
 								count={settings.count}
 								keyOf={keyOf}
-								onChange={(points) => change({ heat: { ...settings.heat, points } })}
+								onChange={(heat) => change({ heat })}
+							/>
+						</Group>
+					)}
+
+					{isAll && kind.id === "heatmap" && (
+						<Group
+							title="Connections"
+							foldId="heat-connections"
+							isFolding
+							keywords="lines between points join link straight curved routes"
+						>
+							<Connections
+								heat={settings.heat}
+								keyOf={keyOf}
+								onChange={(heat) => change({ heat })}
 							/>
 						</Group>
 					)}
@@ -1842,9 +2048,10 @@ export const PatternSettings = ({
 									<OwnField
 										key={one.path}
 										setting={one}
-										settings={settings}
+										value={ownValueOf(settings, one.path)}
+										off={one.whyOff?.(settings) ?? null}
 										action={keyOf(one.path, one.name.toLowerCase())}
-										onChange={change}
+										onChange={(value) => change(ownPatch(settings, one.path, value))}
 									/>
 								))}
 							</Group>

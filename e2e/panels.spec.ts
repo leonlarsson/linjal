@@ -1362,6 +1362,16 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 	await expect
 		.poll(settings)
 		.toMatchObject({ heat: { points: [{ id: "p1", x: 0.51, y: 0.5, pull: 0.7 }] } });
+	// Two of them can be joined, and a line goes with its hotspot.
+	await expect(page.getByRole("button", { name: "Add connection" })).toBeDisabled();
+	await page.getByRole("button", { name: "Add hotspot" }).click();
+	await page.getByRole("button", { name: "Add connection" }).click();
+	await page.getByText("Wavy", { exact: true }).click();
+	await expect
+		.poll(settings)
+		.toMatchObject({ heat: { connections: [{ fromId: "p1", toId: "p2", route: "wavy" }] } });
+	await page.getByRole("button", { name: "Remove hotspot 1" }).click();
+	await expect.poll(settings).toMatchObject({ heat: { points: [{ id: "p2" }], connections: [] } });
 	await page.getByRole("button", { name: "Remove hotspot 1" }).click();
 	await expect.poll(settings).toMatchObject({ heat: { points: [] } });
 	// Its own settings say why when they do nothing, and are there only for it.

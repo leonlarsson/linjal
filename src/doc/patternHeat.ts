@@ -2,7 +2,7 @@ import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { makeGroup, newShape } from "./makers";
-import { contourLines, ownLinePaint } from "./patternMarks";
+import { contourLines, isInsideOutline, ownLinePaint } from "./patternMarks";
 import {
 	atShareOf,
 	backdropOf,
@@ -19,6 +19,7 @@ import {
 	withinBox,
 } from "./patternParts";
 import type { TEdge, TPoint, TShape } from "./schema";
+import { surfaceKeyOf } from "./topology";
 
 /**
  * A heat map: many paths between a few hotspots, each part of them coloured by how much else
@@ -39,6 +40,8 @@ interface ITrail {
 	spots: TVec[];
 	/** How far along a path the first pulse is, so paths don't pulse as one. */
 	phase: number;
+	/** How it pulses, when it's not as the paths are. */
+	pulse?: { strength: number; count: number; speed: number };
 }
 
 /** The part of a line inside the box, or null when none is: lines end at its very edge. */
@@ -335,6 +338,90 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 		: trails.map(({ spots, phase }) => ({ spots: spots.map(placed.bent), phase }));
 };
 
+/** The most paths all the connections have together, and how many pieces each is drawn in. */
+const MOST_CONNECTED = 500;
+const CONNECTION_STEPS = [28, 72];
+
+/** The lines drawn from one placed hotspot to another, each a bundle of paths. */
+const connectionsOf = ({
+	box,
+	size,
+	seed,
+	heat,
+	fieldShift,
+	fieldShiftReach,
+	flowShift,
+}: TPatternOptions): ITrail[] => {
+	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
+	const longest = Math.max(width, tall);
+	const drift = fieldShift - Math.round(fieldShift);
+	const field = noiseField(seed + 67, longest / 2.5, 0, drift, fieldShiftReach);
+	// Three readings side by side level out its finest bumps, which would show as corners.
+	const apart = longest * 0.022;
+	const land = (x: number, y: number) =>
+		(field(x - apart, y - apart) + field(x, y) + field(x + apart, y + apart)) / 3;
+	const placeOf = (id: string): TVec | null => {
+		const point = heat.points.find((one) => one.id === id);
+		return point ? [box.minX + point.x * width, box.minY + point.y * tall] : null;
+	};
+	const wanted = heat.connections.reduce((sum, one) => sum + one.pathCount, 0);
+	const kept = Math.min(1, MOST_CONNECTED / Math.max(wanted, 1));
+	const steps = clamp(
+		Math.floor(MOST_STRETCHES / Math.max(wanted * kept, 1)),
+		CONNECTION_STEPS[0],
+		CONNECTION_STEPS[1],
+	);
+	return heat.connections.flatMap((one, place): ITrail[] => {
+		const [a, b] = [placeOf(one.fromId), placeOf(one.toId)];
+		const long = a && b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0;
+		if (!a || !b || long < 1) {
+			return [];
+		}
+		const across: TVec = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long];
+		// Each swings in its own time, all where they are at rest at a whole turn.
+		const rest = place * 0.37;
+		const swing =
+			one.sway * long * 0.22 * (Math.sin(TAU * (flowShift + rest)) - Math.sin(TAU * rest));
+		const pulse = { strength: one.pulseStrength, count: one.pulseCount, speed: one.pulseSpeed };
+		const waves = one.waveCount * TAU;
+		const [ax, ay] = [a[0] - box.minX, a[1] - box.minY];
+		return Array.from({ length: Math.max(Math.round(one.pathCount * kept), 1) }, (_, path) => {
+			const random = seededRandom(seed * 5227 + place * 911 + path * 53 + 7);
+			const [phase, side] = [random(), near(random)];
+			// Paths that keep to one line start and end at one spot.
+			const loose = size * 0.7 * Math.min(one.fan * 4, 1);
+			const ends = [near(random), near(random), near(random), near(random)].map((r) => r * loose);
+			const own = side * one.fan * long * 0.3;
+			const offAt = (t: number, x: number, y: number) => {
+				const arch = Math.sin(Math.PI * t);
+				const bent =
+					one.route === "curved"
+						? one.bend * long * 2 * t * (1 - t)
+						: one.route === "wavy"
+							? one.bend * long * 0.3 * Math.sin(waves * t) * arch ** 0.35
+							: one.route === "wandering"
+								? (land(x + longest * (place * 3.7 + side * one.fan * 0.2), y) - 0.5) *
+									one.bend *
+									long *
+									2.2 *
+									arch ** 1.3
+								: 0;
+				return bent + swing * arch + own * arch ** 0.8;
+			};
+			const spots = Array.from({ length: steps + 1 }, (_, i): TVec => {
+				const t = i / steps;
+				const [x, y] = [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+				const off = offAt(t, ax + (b[0] - a[0]) * t, ay + (b[1] - a[1]) * t);
+				return [
+					x + across[0] * off + lerp(ends[0], ends[2], t),
+					y + across[1] * off + lerp(ends[1], ends[3], t),
+				];
+			});
+			return { spots, phase: one.isInStep ? 0 : phase, pulse };
+		});
+	});
+};
+
 interface IHeat {
 	/** How hot a place is, from 0 to 1. */
 	at: (x: number, y: number) => number;
@@ -444,11 +531,17 @@ const groundOf = (
 			colorAt((step - 0.5) / steps),
 			groundStrength * Math.min((step / steps) ** 0.95 * 1.25, 1),
 		);
-	const shapeOf = (step: number, parts: { points: TPoint[]; edges: TEdge[] }) =>
+	const shapeOf = (
+		step: number,
+		parts: { points: TPoint[]; edges: TEdge[] },
+		surfaces: Record<string, null> = {},
+	) =>
 		newShape({
 			name: `Ground ${step}`,
 			groupId,
-			...parts,
+			points: parts.points,
+			edges: parts.edges,
+			surfaces,
 			origin: middleOf(box),
 			fill: { kind: "solid", color: colorOf(step) },
 			stroke: NO_STROKE,
@@ -472,7 +565,18 @@ const groundOf = (
 		return Array.from({ length: steps }, (_, i) => i + 1).flatMap((level) => {
 			const lines = contourLines({ columns, rows, values, at }, (level - 0.7) / steps);
 			const outlines = lines.filter((line) => line.isClosed).map((line) => line.spots);
-			return outlines.length > 0 ? [shapeOf(level, outlinesParts(outlines, numberedIds("g")))] : [];
+			if (outlines.length === 0) {
+				return [];
+			}
+			const parts = outlinesParts(outlines, numberedIds("g"));
+			// Inside an even number of rings it's cooler again: a hollow, kept empty.
+			const hollows = outlines.flatMap((outline, i) => {
+				const around = outlines.filter(
+					(other, j) => j !== i && isInsideOutline(other, outline[0]),
+				).length;
+				return around % 2 === 1 ? [[surfaceKeyOf(parts.edgesOfCells[i]), null] as const] : [];
+			});
+			return [shapeOf(level, parts, Object.fromEntries(hollows))];
 		});
 	}
 	const across = Math.max(options.heat.groundSize, Math.sqrt((width * tall) / 3000), 4);
@@ -556,7 +660,7 @@ const gatherer = (prefix: string) => {
 export const heatmapIn = (options: TPatternOptions): IPatternMade => {
 	const { box, colors, heat, flowShift, lineWidth, lineStyle } = options;
 	const group = makeGroup("Heat map");
-	const trails = trailsOf(options);
+	const trails = [...trailsOf(options), ...connectionsOf(options)];
 	const field = heatOf(options, trails);
 	const marks = markColorsOf(colors);
 	// The coolest is halfway to the backdrop, so paths come out of the dark.
@@ -589,17 +693,19 @@ export const heatmapIn = (options: TPatternOptions): IPatternMade => {
 	const [dash, gap] =
 		lineStyle === "dotted" ? [dashed, gapped * wider] : [dashed * wider, gapped * wider];
 	const swellOf = (share: number) => 1 + heat.swell * share ** 1.5;
-	for (const { spots, phase } of trails) {
+	const ownPulse = { strength: heat.pulseStrength, count: Math.round(heat.pulseCount), speed: 1 };
+	for (const { spots, phase, pulse = ownPulse } of trails) {
 		const heats = spots.map(([x, y], i) => {
 			const base = field.at(x, y);
-			if (heat.pulseStrength === 0) {
+			if (pulse.strength === 0) {
 				return base;
 			}
-			const along = (i / (spots.length - 1)) * Math.round(heat.pulseCount);
+			const share = i / (spots.length - 1);
+			const along = (pulse.speed < 0 ? 1 - share : share) * Math.round(pulse.count);
 			// A comet: brightest at its head, its tail trailing off behind.
-			const behind = (((phase - along + flowShift) % 1) + 1) % 1;
-			const pulse = Math.exp(-behind * 7) * Math.min((1 - behind) * 12, 1);
-			return clamp(base * (1 - heat.pulseStrength * 0.75) + pulse * heat.pulseStrength, 0, 1);
+			const behind = (((phase - along + flowShift * Math.abs(pulse.speed)) % 1) + 1) % 1;
+			const beat = Math.exp(-behind * 7) * Math.min((1 - behind) * 12, 1);
+			return clamp(base * (1 - pulse.strength * 0.75) + beat * pulse.strength, 0, 1);
 		});
 		const stepOf = (i: number) => Math.round(((heats[i - 1] + heats[i]) / 2) * (PATH_STEPS - 1));
 		const line = (from: string, to: string, step: number) => {

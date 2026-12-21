@@ -244,9 +244,12 @@ describe("patterns that move", () => {
 		for (const kind of PATTERN_KINDS) {
 			for (const variant of kind.variants?.map((one) => one.value) ?? [undefined]) {
 				for (const change of changes) {
+					const start = startingSettingsOf(kind.id);
 					const settings = {
-						...startingSettingsOf(kind.id),
+						...start,
 						...(variant ? { variant } : {}),
+						// Enough of a heat map to tell by, and quick to draw.
+						heat: { ...start.heat, pathCount: 12, speckCount: 40 },
 						...change,
 					} as TPattern;
 					const drawnAt = (angle: number) =>

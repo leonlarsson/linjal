@@ -18,7 +18,13 @@ import {
 	scalesIn,
 	truchetIn,
 } from "./patternMarks";
-import { ownSettingName, ownSettingsOf, ownValueOf, withOwnThrown } from "./patternOwnSettings";
+import {
+	ownItemName,
+	ownSettingName,
+	ownSettingsOf,
+	ownValueOf,
+	withOwnThrown,
+} from "./patternOwnSettings";
 import {
 	areaOf,
 	atShareOf,
@@ -864,12 +870,8 @@ export const patternSettingName = (
 		fieldShiftReach: "Drift reach",
 		flowShift: "Flow",
 	};
-	if (first === "heat" && second === "points") {
-		const [, , id, part] = path.split(".");
-		const place = (options.heat?.points.findIndex((point) => point.id === id) ?? 0) + 1;
-		return `Hotspot ${place} ${{ x: "across", y: "down", pull: "pull" }[part] ?? part}`;
-	}
 	return (
+		(options.heat && first === "heat" ? ownItemName(options.heat, path) : null) ??
 		ownSettingName(path) ??
 		names[first] ??
 		first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
@@ -1124,14 +1126,14 @@ const withOwnLook = (
 	};
 };
 
-/** Settings with the hotspots placed in others, and no fewer hotspots than that. */
+/** Settings with the hotspots placed in others and what connects them, and no fewer hotspots than that. */
 export const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T =>
 	from.heat.points.length === 0
 		? to
 		: {
 				...to,
 				count: Math.max(to.count, from.heat.points.length),
-				heat: { ...to.heat, points: from.heat.points },
+				heat: { ...to.heat, points: from.heat.points, connections: from.heat.connections },
 			};
 
 /** The colour of a mesh's lines: the one chosen, or a darker shade of the first colour. */
@@ -2508,6 +2510,11 @@ const underAll = (
 			settings.kind === "heatmap",
 			!same(settings.heat.points, start.heat.points),
 			"Placed hotspots",
+		],
+		[
+			settings.kind === "heatmap",
+			!same(settings.heat.connections, start.heat.connections),
+			"Connections",
 		],
 		[true, settings.margin > 0, "Margin"],
 		[true, settings.borders.length > 0, "Borders"],

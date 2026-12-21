@@ -492,6 +492,12 @@ const whyNoDrift = (settings: TSettings) => {
 	if (!DRIFTING.includes(settings.kind)) {
 		return "Only Contours, Flow, Heat map and Dither drift.";
 	}
+	if (
+		settings.kind === "heatmap" &&
+		settings.heat.connections.some((one) => one.route === "wandering" && one.bend !== 0)
+	) {
+		return null;
+	}
 	if (settings.kind === "heatmap" && settings.variant === "streets") {
 		return "Streets stay on their grid.";
 	}
@@ -512,8 +518,10 @@ const whyNoDrift = (settings: TSettings) => {
 /** Why Flow moves nothing in these settings, or null when it does. */
 const whyNoFlow = (settings: TSettings) => {
 	if (settings.kind === "heatmap") {
-		const { pulseStrength, pathCount, twinkle, speckCount } = settings.heat;
-		return (pulseStrength > 0 && pathCount > 0) || (twinkle > 0 && speckCount > 0)
+		const { pulseStrength, pathCount, twinkle, speckCount, connections } = settings.heat;
+		return (pulseStrength > 0 && pathCount > 0) ||
+			(twinkle > 0 && speckCount > 0) ||
+			connections.some((one) => one.sway > 0 || (one.pulseStrength > 0 && one.pulseSpeed !== 0))
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
