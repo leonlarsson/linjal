@@ -2117,6 +2117,7 @@ test("a pattern's short link opens the same pattern, and a document's old /p/ li
 		page.evaluate(
 			() => Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
 		);
+	await expect.poll(keptLink).not.toBe("");
 	const before = await keptLink();
 	// Copy link's arrow offers the short link, made in the dialog, permanent unless another is picked.
 	await page.getByRole("button", { name: "More ways to share" }).click();
@@ -2128,20 +2129,24 @@ test("a pattern's short link opens the same pattern, and a document's old /p/ li
 	const url = await page.locator("[data-shared-link]").textContent();
 	expect(url).toMatch(/\/p\/[A-Za-z0-9_-]{12}$/);
 	await expect(page.getByText("Public permanently.", { exact: false })).toBeVisible();
-	// Another browser opens it on the same pattern, and keeps it as its own.
+	// Another browser opens it to look at, keeping nothing, then edits a copy of it.
 	const other = await browser.newContext();
 	const visitor = await other.newPage();
+	const visitorsLink = () =>
+		visitor.evaluate(
+			() => Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
+		);
 	await visitor.goto(new URL(url ?? "").pathname);
-	await expect
-		.poll(
-			() =>
-				visitor.evaluate(
-					() =>
-						Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
-				),
-			{ timeout: 20_000 },
-		)
-		.toBe(before);
+	await expect(visitor.getByRole("button", { name: "Edit a copy" })).toBeVisible({
+		timeout: 20_000,
+	});
+	await expect(visitor.getByText(/Shared by link/)).toBeVisible();
+	await expect(visitor.getByRole("button", { name: "Randomize" })).toHaveCount(0);
+	expect(await visitorsLink()).toBe("");
+	await visitor.getByRole("button", { name: "Edit a copy" }).click();
+	await expect(visitor).toHaveURL(/\/patterns$/);
+	await expect.poll(visitorsLink).toBe(before);
+	await expect(visitor.getByRole("button", { name: "Back to link" })).toBeDisabled();
 	await other.close();
 	// The link is listed in this browser, and stops with its key.
 	await expect(page.getByText(/^Permanent ·/)).toBeVisible();

@@ -45,38 +45,6 @@
 	font-variant-numeric: tabular-nums;
 }
 
-.viewNote {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-width: 0;
-	margin: 0;
-	padding: 6px 10px;
-	border-bottom: 1px solid var(--divider);
-	background: var(--surface);
-	color: var(--text-muted);
-	font-size: 12px;
-}
-
-.viewNote > :global(svg) {
-	flex: none;
-}
-
-/* Said whole, on more lines when the window is narrow: it's what tells whose this is. */
-.viewNote > span {
-	min-width: 0;
-}
-
-/* On a phone the name is here instead of in the bar: on a line of its own, cut short if long. */
-.viewName {
-	display: block;
-	overflow: hidden;
-	color: var(--text);
-	font-weight: 500;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
 /* ------------------------------------------------------------ the top bar */
 
 /* The document's name, in a field of its own that a click renames it in: set apart from the

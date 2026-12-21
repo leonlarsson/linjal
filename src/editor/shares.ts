@@ -248,11 +248,11 @@ export const fetchSharedPattern = async (
 	id: string,
 	fallback: IPatternPicture,
 	onWaiting?: (secondsLeft: number) => void,
-): Promise<IPatternPicture> => {
-	const { text } = await fetchShared("pattern", id, onWaiting);
+): Promise<{ picture: IPatternPicture; expiresAt: string | null }> => {
+	const { text, expiresAt } = await fetchShared("pattern", id, onWaiting);
 	const picture = patternFromLink(text, fallback);
 	if (!picture) {
 		throw new ShareError("What the link holds isn't a pattern this app can read.");
 	}
-	return picture;
+	return { picture, expiresAt };
 };
