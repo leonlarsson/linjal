@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useId } from "react";
 
+import { IconButton } from "../Button";
 import { Popover } from "../Popover";
 
 import { ColorPicker } from "./ColorPicker";
@@ -19,6 +20,13 @@ interface IColorFieldProps {
 	action?: ReactNode;
 	disabled?: boolean;
 	hint?: ReactNode;
+	/**
+	 * Whether no colour is chosen, so something else decides it (Auto): the box says Auto and
+	 * the swatch shows `value` as an example of it. A colour picked or typed chooses one.
+	 */
+	isAuto?: boolean;
+	/** Goes back to Auto: a button beside the field while a colour is chosen. */
+	onAuto?: () => void;
 }
 
 /**
@@ -34,10 +42,37 @@ export const ColorField = ({
 	action,
 	disabled,
 	hint,
+	isAuto,
+	onAuto,
 }: IColorFieldProps) => {
 	const id = useId();
+	const toAuto = onAuto && !isAuto && (
+		<IconButton
+			icon="rotateCcw"
+			label="Back to Auto"
+			size="sm"
+			disabled={disabled}
+			onClick={onAuto}
+		/>
+	);
 	return (
-		<Field label={label} htmlFor={id} action={action} hint={hint} disabled={disabled}>
+		<Field
+			label={label}
+			htmlFor={id}
+			action={
+				action && toAuto ? (
+					<>
+						{toAuto}
+
+						{action}
+					</>
+				) : (
+					(action ?? toAuto)
+				)
+			}
+			hint={hint}
+			disabled={disabled}
+		>
 			<div className={styles.well} data-disabled={disabled || undefined}>
 				<Popover
 					label={label}
@@ -58,7 +93,8 @@ export const ColorField = ({
 
 				<DraftInput
 					id={id}
-					value={value}
+					value={isAuto ? "" : value}
+					placeholder={isAuto ? "Auto" : undefined}
 					onCommit={onChange}
 					parse={readHex}
 					disabled={disabled}

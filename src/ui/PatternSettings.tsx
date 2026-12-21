@@ -6,6 +6,9 @@ import { sharesOf, type TMarkShape } from "#/doc/patternParts";
 import {
 	changedUnderAll,
 	drawsOwnLines,
+	lineSwitchNameOf,
+	linesAreOn,
+	linesOf,
 	makePattern,
 	markShapeOf,
 	PATTERN_COLOR_SETS,
@@ -20,8 +23,8 @@ import {
 	startingSettingsOf,
 	type TPatternColoring,
 	type TPatternKind,
+	type TPatternLines,
 	type TPatternSetting,
-	takesOutlines,
 	variantOf,
 	whyLeftOut,
 	whySharesDontApply,
@@ -33,6 +36,7 @@ import {
 	type TPatternSettings,
 	type TPatternSettingsMode,
 } from "#/editor/patterns";
+import { mixColors } from "#/lib/color";
 import { renderToCanvas } from "#/render/drawCanvas";
 
 import { BottomBar } from "./BottomBar";
@@ -168,6 +172,31 @@ const GRADIENT_SHAPES: { value: TPatternSettings["gradientShape"]; label: string
 	{ value: "conic", label: "Conic" },
 	{ value: "spiral", label: "Spiral" },
 ];
+
+/** What the switch that turns a kind's lines on does, by what they are (`linesOf()`). */
+const LINE_SWITCH_HINTS: Partial<Record<TPatternLines, string>> = {
+	cells: "Draws the lines between the cells.",
+	outlines: "Draws a line round each shape.",
+	contours: "Draws the contour lines over the bands.",
+};
+
+/** What Line color is when none is chosen, by what the lines are. */
+const AUTO_LINE_COLOR: Record<TPatternLines, string> = {
+	cells: "Auto is a darker shade of the first color.",
+	outlines: "Auto is a darker shade of the first color.",
+	contours: "Auto is a darker shade of each band.",
+	pattern: "Auto takes the colors.",
+	none: "",
+};
+
+/** An example of the Auto line color to show in its swatch. */
+const autoLineColorOf = (settings: TPatternSettings, lines: TPatternLines) => {
+	const last = settings.colors.at(-1) ?? settings.colors[0];
+	if (lines === "pattern") {
+		return last;
+	}
+	return lines === "contours" ? mixColors(last, "#000000", 0.32) : patternLineColor(settings);
+};
 
 const LINE_STYLES: { value: TPatternSettings["lineStyle"]; label: string }[] = [
 	{ value: "solid", label: "Solid" },
@@ -573,7 +602,19 @@ export const PatternSettings = ({
 	const isDrawn = drawsOwnLines(settings);
 	// A field its style doesn't draw by is greyed, saying why instead of what it does.
 	const leftOut = (setting: TPatternSetting) => whyLeftOut(settings, setting);
-	const isOutlined = takesOutlines(settings);
+	// Every kind's lines follow one model (`linesOf()`): what its switch is called, and why a
+	// line setting is greyed when they're off.
+	const lines = linesOf(settings);
+	const switchName = lineSwitchNameOf(lines);
+	const lineSwitch = switchName && { label: switchName, hint: LINE_SWITCH_HINTS[lines] };
+	const linesOff =
+		isDrawn || settings.hasLines || !lineSwitch ? null : `Turn on ${lineSwitch.label} first.`;
+	// An old Map's Line color was its outlines' alone, so it waits for them like the rest.
+	const colorOff = linesAreOn(settings)
+		? null
+		: lineSwitch
+			? `Turn on ${lineSwitch.label} first.`
+			: null;
 	const [fewest, most] = kind.countRange ?? [1, 16];
 	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
 	// from elsewhere (Reset, Randomize, a link), or another picked to look through.
@@ -630,7 +671,10 @@ export const PatternSettings = ({
 						label="Style"
 						hint={`The ways ${kind.name} can be drawn.`}
 						value={variantOf(settings)}
-						options={kind.variants}
+						// A style kept for old links shows only while it's the one in use.
+						options={kind.variants.filter(
+							(one) => !one.isForOldLinks || one.value === variantOf(settings),
+						)}
 						onChange={(variant) => change({ variant })}
 					/>
 				)}
@@ -956,49 +1000,49 @@ export const PatternSettings = ({
 				)}
 			</Group>
 
-			{(isAll ? isMesh || isOutlined || isDrawn : isDrawn) && (
+			{(isAll ? lines !== "none" : isDrawn) && (
 				<Group title="Lines" isFolding={isAll}>
-					{isAll && (isMesh || isOutlined) && (
+					{isAll && lineSwitch && (
 						<SwitchField
-							label={isMesh ? "Cell lines" : "Outlines"}
-							hint={
-								isMesh ? "Draws the lines between the cells." : "Draws a line round each shape."
-							}
+							label={lineSwitch.label}
+							hint={lineSwitch.hint}
 							checked={settings.hasLines}
 							onChange={(hasLines) => change({ hasLines })}
 						/>
 					)}
 
-					{(isMesh || isOutlined || isDrawn) && (
-						<SliderField
-							label="Line width"
-							value={settings.lineWidth}
-							min={0.5}
-							max={isDrawn ? 24 : 12}
-							step={0.5}
-							suffix="px"
-							disabled={!isDrawn && !settings.hasLines}
-							onChange={(lineWidth) => change({ lineWidth })}
-						/>
-					)}
+					<SliderField
+						label="Line width"
+						hint={linesOff ?? "How wide its lines are."}
+						value={settings.lineWidth}
+						min={0.5}
+						max={lines === "cells" || lines === "outlines" ? 12 : 24}
+						step={0.5}
+						suffix="px"
+						disabled={!!linesOff}
+						onChange={(lineWidth) => change({ lineWidth })}
+					/>
 
-					{isAll && (isMesh || isOutlined || isDrawn) && (
+					{isAll && (
 						<SegmentedField
 							label="Line style"
+							hint={linesOff ?? "Drawn through, in dashes or in dots."}
 							value={settings.lineStyle}
 							options={LINE_STYLES}
-							disabled={!isDrawn && !settings.hasLines}
+							disabled={!!linesOff}
 							onChange={(lineStyle) => change({ lineStyle })}
 						/>
 					)}
 
-					{isAll && (isMesh || isOutlined) && (
+					{isAll && (
 						<ColorField
 							label="Line color"
-							hint="A darker shade of the first color until one is chosen here."
-							value={patternLineColor(settings)}
+							hint={colorOff ?? `${AUTO_LINE_COLOR[lines]} Pick one to draw them all in it.`}
+							value={settings.lineColor ?? autoLineColorOf(settings, lines)}
+							isAuto={settings.lineColor === null}
+							onAuto={() => change({ lineColor: null })}
 							swatches={palette}
-							disabled={!settings.hasLines}
+							disabled={!!colorOff}
 							onChange={(lineColor) => change({ lineColor })}
 						/>
 					)}

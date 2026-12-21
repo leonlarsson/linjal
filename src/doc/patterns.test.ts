@@ -12,6 +12,8 @@ import {
 	DEFAULT_PATTERN,
 	drawsLines,
 	drawsOwnLines,
+	lineSwitchNameOf,
+	linesOf,
 	makePattern,
 	markShapeOf,
 	PATTERN_COLOR_SETS,
@@ -176,6 +178,35 @@ describe("patterns", () => {
 				),
 			);
 		expect(map({ lineWidth: 4 })).not.toBe(map({}));
+	});
+
+	it("gives every kind's lines one model, and throws old-link styles only as they were thrown", () => {
+		expect(linesOf(optionsFor({ kind: "squares" }))).toBe("cells");
+		expect(linesOf(optionsFor({ kind: "bubbles" }))).toBe("outlines");
+		expect(linesOf(optionsFor({ kind: "contours", variant: "bands" }))).toBe("contours");
+		expect(linesOf(optionsFor({ kind: "contours", variant: "lines" }))).toBe("pattern");
+		expect(linesOf(optionsFor({ kind: "contours", variant: "map" }))).toBe("outlines");
+		expect(linesOf(optionsFor({ kind: "wash" }))).toBe("none");
+		expect(lineSwitchNameOf("contours")).toBe("Contour lines");
+		expect(lineSwitchNameOf("pattern")).toBeNull();
+		// Bands' contour lines take a Line color, and are a darker shade of each band without one.
+		const strokes = (patch: Partial<TPatternOptions>) =>
+			makePattern(optionsFor({ kind: "contours", variant: "bands", count: 6, ...patch }))
+				.shapes.filter((shape) => shape.stroke.enabled)
+				.map((shape) => (shape.stroke.paint.kind === "solid" ? shape.stroke.paint.color : ""));
+		expect(strokes({})).toEqual([]);
+		expect(new Set(strokes({ hasLines: true })).size).toBeGreaterThan(1);
+		expect(new Set(strokes({ hasLines: true, lineColor: "#ff0000" }))).toEqual(
+			new Set(["#ff0000"]),
+		);
+		// A random pattern throws Map and Outlined only where they drew before: Map as Bands with its
+		// lines, and either kept for old links only when its lines were on.
+		for (let seed = 1; seed < 4000; seed++) {
+			const thrown = randomPattern(seed);
+			if (thrown.kind === "contours" && ["map", "outlined"].includes(thrown.variant)) {
+				expect(thrown.hasLines, `seed ${seed}`).toBe(true);
+			}
+		}
 	});
 
 	it("clips to its margin when asked, in a clipped group of its own, the frame outside it", () => {

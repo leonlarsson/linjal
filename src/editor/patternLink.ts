@@ -3,6 +3,7 @@ import { z } from "zod";
 import { newDoc } from "#/doc/makers";
 import {
 	DEFAULT_PATTERN,
+	drawsLines,
 	makePattern,
 	PATTERN_KINDS,
 	randomPattern,
@@ -23,7 +24,7 @@ const SettingsSchema = PatternSchema.omit({ box: true });
  * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
  * into ones that draw what it drew, so no link out there changes.
  */
-export const PATTERN_LINK_VERSION = 1;
+export const PATTERN_LINK_VERSION = 2;
 
 /**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
@@ -181,23 +182,54 @@ export const patternToLink = ({ settings, grid, width, height }: IPatternPicture
 	return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 
+/** The version a link was made for: what it says, or 1 (0 when it has no shares either). */
+const versionOf = (held: Record<string, unknown>, pattern: object) =>
+	typeof held.v === "number" ? held.v : "colorShares" in pattern ? 1 : 0;
+
 /**
- * A link's settings as this version draws what it drew. Version 0 is a link with neither `v`
- * nor `colorShares`: one from before Chevrons changed (which came just before shares did), as
+ * Version 0 to 1: a link from before Chevrons changed (which came just before shares did), as
  * older copies of other apps still make them. Its Chevrons are the Classic style, which draws
- * them as they were, unless it names Up or Down, which came with the change. Each later version
- * that changes a drawing adds a step here.
+ * them as they were, unless it names Up or Down, which came with the change.
  */
-const olderToNow = (held: Record<string, unknown>, pattern: object): object => {
-	const isVersion0 = held.v === undefined && !("colorShares" in pattern);
-	// Up and Down came with the change, so a link that names one was written for it.
-	const isNewStyle =
-		"variant" in pattern && ["up", "down", "classic"].includes(String(pattern.variant));
-	if (isVersion0 && !isNewStyle && "kind" in pattern && pattern.kind === "chevrons") {
-		return { ...pattern, variant: "classic" };
+const version0To1 = (pattern: Record<string, unknown>): Record<string, unknown> => {
+	const isNewStyle = ["up", "down", "classic"].includes(String(pattern.variant));
+	return pattern.kind === "chevrons" && !isNewStyle ? { ...pattern, variant: "classic" } : pattern;
+};
+
+/**
+ * Version 1 to 2, when every kind's lines came to follow one model (`linesOf()`):
+ * - Contours' Map is Bands with its contour lines on. A Map that also had Outlines, and Bands
+ *   with Outlines (a line round each band), keep the styles kept for them, Map and Outlined.
+ * - Line color now colours the lines of kinds drawn in lines, which took their colours from the
+ *   colors alone; an older link's goes, so they keep those.
+ */
+const version1To2 = (pattern: Record<string, unknown>): Record<string, unknown> => {
+	const { kind, variant, hasLines } = { ...DEFAULT_PATTERN, ...pattern };
+	if (kind === "contours" && variant === "map" && !hasLines) {
+		return { ...pattern, variant: "bands", hasLines: true, lineColor: null };
+	}
+	if (kind === "contours" && variant === "bands" && hasLines) {
+		return { ...pattern, variant: "outlined" };
+	}
+	if (drawsLines({ kind, variant })) {
+		return { ...pattern, lineColor: null };
 	}
 	return pattern;
 };
+
+/** Each step from a version to the next that changed what the same settings draw, in order. */
+const STEPS = [version0To1, version1To2];
+
+/**
+ * A link's settings as this version draws what they drew in the version it was made for: each
+ * step from that version on, in turn. A change that makes the same settings draw something else
+ * raises `PATTERN_LINK_VERSION` and adds its step here.
+ */
+const olderToNow = (version: number, pattern: object): object =>
+	STEPS.slice(Math.max(version, 0)).reduce(
+		(settings, step) => step(settings),
+		pattern as Record<string, unknown>,
+	);
 
 /** The pattern a link holds, or null when it holds none that can be read. */
 export const patternFromLink = (
@@ -212,13 +244,30 @@ export const patternFromLink = (
 		const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
 		const held = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
 		// A pattern has a height of its own (how far its layers rise), so it's kept apart from the picture's.
+		const version =
+			typeof held.pattern === "object" && held.pattern ? versionOf(held, held.pattern) : 0;
 		const pattern =
-			typeof held.pattern === "object" && held.pattern ? olderToNow(held, held.pattern) : null;
+			typeof held.pattern === "object" && held.pattern ? olderToNow(version, held.pattern) : null;
 		const settings = SettingsSchema.safeParse(pattern ? { ...DEFAULT_PATTERN, ...pattern } : null);
 		if (!settings.success) {
 			return null;
 		}
-		const grid = GridSchema.safeParse(held.grid ?? {});
+		// A grid's own tiles are settings too, made for the same version; grids came after version
+		// 0, whose step their tiles were never given, so they take the steps from version 1 on.
+		const heldGrid = held.grid as { ownTiles?: Record<string, object> } | undefined;
+		const grid = GridSchema.safeParse(
+			heldGrid && typeof heldGrid === "object" && heldGrid.ownTiles
+				? {
+						...heldGrid,
+						ownTiles: Object.fromEntries(
+							Object.entries(heldGrid.ownTiles).map(([at, tile]) => [
+								at,
+								typeof tile === "object" && tile ? olderToNow(Math.max(version, 1), tile) : tile,
+							]),
+						),
+					}
+				: (held.grid ?? {}),
+		);
 		const width = sideOf(held.width, fallback.width);
 		const height = sideOf(held.height, fallback.height);
 		return {
