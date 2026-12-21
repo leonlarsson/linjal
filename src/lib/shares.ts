@@ -77,9 +77,9 @@ export const EXPIRES_HEADER = "X-Share-Expires";
 /** What a link preview says of each kind, whatever its name. */
 const LINK_WORDS: Record<TShareKind, { what: string; description: string }> = {
 	document: {
-		what: "drawing",
+		what: "document",
 		description:
-			"A drawing shared by link, made in the editor for line, spline and dot art. Open it to look at it, play it and export it, or edit a copy.",
+			"A document shared by link, made in the editor for line, spline and dot art. Open it to look at it and export it, or edit a copy.",
 	},
 	pattern: {
 		what: "pattern",
