@@ -799,6 +799,12 @@ export const PatternSchema = z.object({
 		)
 		.max(6)
 		.default([]),
+	/**
+	 * Whether the pattern is cut off at the margin's inner edge, by a clipping mask, so nothing
+	 * of it (a line's half along the edge, a mark that crosses it) reaches into the margin. Last,
+	 * as every setting added later is, so a link's settings keep their order whatever made them.
+	 */
+	clipsToMargin: z.boolean().default(false),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

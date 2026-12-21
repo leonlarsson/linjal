@@ -1008,7 +1008,16 @@ export const PatternSettings = ({
 						onChange={(margin) => change({ margin })}
 					/>
 
-					{/* What fills the margin is only there once there's a margin. */}
+					{/* What cuts it off at the margin and fills it is only there once there's one. */}
+					{settings.margin > 0 && (
+						<SwitchField
+							label="Clip to margin"
+							hint="Cuts the pattern off where the margin starts, so nothing of it reaches into the margin."
+							checked={settings.clipsToMargin}
+							onChange={(clipsToMargin) => change({ clipsToMargin })}
+						/>
+					)}
+
 					{settings.margin > 0 && (
 						<PaintField
 							label="Margin fill"

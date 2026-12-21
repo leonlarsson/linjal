@@ -4,6 +4,7 @@ import { lightnessOf } from "#/lib/color";
 
 import { checkDoc } from "./check";
 import { buildDisplayList } from "./displayList";
+import { membersOf } from "./groups";
 import { newDoc } from "./makers";
 import { areaOf, bandStartsOf, sharesOf } from "./patternParts";
 import {
@@ -151,6 +152,42 @@ describe("patterns", () => {
 		// Made again, the mask stays.
 		const remade = withPatternRemade(added, group.id, optionsFor({ kind: "hexagons" }));
 		expect(remade.shapes.map((shape) => shape.name)).toEqual(["Squares", "Outline", "Hexagons"]);
+	});
+
+	it("clips to its margin when asked, in a clipped group of its own, the frame outside it", () => {
+		for (const kind of ["contours", "squares"] as const) {
+			const options = optionsFor({
+				kind,
+				margin: 20,
+				clipsToMargin: true,
+				borders: [{ color: "#ffffff", width: 2, style: "solid", offset: 10 }],
+			});
+			const made = makePattern(options);
+			const doc = newDoc({ width: 400, height: 240, ...made });
+			expect(checkDoc(doc).warnings).toEqual([]);
+			const [top, inner] = made.groups;
+			expect(top.pattern).not.toBeNull();
+			expect(inner).toMatchObject({ parentId: top.id, isClipped: true, pattern: null });
+			// Its mask is the box inside the margin, drawn as nothing itself.
+			const [edge] = membersOf(doc, inner.id);
+			expect(edge.fill).toBeNull();
+			expect(edge.stroke.enabled).toBe(false);
+			expect(edge.points.map((point) => [point.x, point.y])).toContainEqual([20, 20]);
+			expect(edge.points.map((point) => [point.x, point.y])).toContainEqual([380, 220]);
+			// The border stays in the outer group, in the margin.
+			expect(made.shapes.at(-1)).toMatchObject({ name: "Border", groupId: top.id });
+			// Made again, there's still one clipped group inside, and no other left behind.
+			const remade = withPatternRemade(doc, top.id, { ...options, seed: 7 });
+			const inside = remade.groups.filter((group) => group.parentId === top.id);
+			expect(inside).toHaveLength(1);
+			expect(remade.groups).toHaveLength(2);
+			expect(
+				remade.shapes.filter((shape) => shape.groupId === inside[0].id).length,
+			).toBeGreaterThan(1);
+			// Off, or with no margin, nothing is clipped.
+			expect(makePattern({ ...options, clipsToMargin: false }).groups).toHaveLength(1);
+			expect(makePattern({ ...options, margin: 0 }).groups).toHaveLength(1);
+		}
 	});
 
 	it("draws a mesh's lines by their own width, color and style", () => {

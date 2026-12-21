@@ -52,7 +52,14 @@ import {
 	quiltIn,
 	twistedRaysIn,
 } from "./patternTilings";
-import { FacetsSchema, type TDoc, type TPaint, type TPattern, type TShape } from "./schema";
+import {
+	FacetsSchema,
+	type TDoc,
+	type TGroup,
+	type TPaint,
+	type TPattern,
+	type TShape,
+} from "./schema";
 import { filledShapeFromPathData } from "./svgPath";
 import { surfaceKeyOf } from "./topology";
 
@@ -645,6 +652,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	shadeStrength: 1,
 	marginPaint: null,
 	borders: [],
+	clipsToMargin: false,
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -770,6 +778,7 @@ export const randomPattern = (
 		shadeStrength: 1,
 		marginPaint: null,
 		borders: [],
+		clipsToMargin: false,
 	};
 };
 
@@ -1748,6 +1757,37 @@ const frameShapes = (options: TPatternOptions, margin: number, box: TBox): TShap
 	return shapes;
 };
 
+/**
+ * A pattern's own shapes put in the group that holds it, or, when it's cut off at the margin,
+ * in a clipped group inside that one whose mask is the box inside the margin; the frame stays
+ * outside it, in the margin.
+ */
+const clippedToMargin = (
+	options: TPatternOptions,
+	margin: number,
+	box: TBox,
+	top: TGroup,
+	shapes: TShape[],
+): { shapes: TShape[]; groups: TGroup[] } => {
+	if (!options.clipsToMargin || margin <= 0) {
+		return { shapes: shapes.map((shape) => ({ ...shape, groupId: top.id })), groups: [] };
+	}
+	const inner = makeGroup("Inside margin", { parentId: top.id, isClipped: true });
+	const mask = rectShape(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY, {
+		name: "Margin edge",
+	});
+	const hidden = {
+		...mask,
+		id: `${inner.id}-edge`,
+		fill: null,
+		stroke: { ...mask.stroke, enabled: false },
+	};
+	return {
+		shapes: [hidden, ...shapes].map((shape) => ({ ...shape, groupId: inner.id })),
+		groups: [inner],
+	};
+};
+
 /** The shapes of a pattern, the lowest first, and the group they're in. */
 export const makePattern = (options: TPatternOptions): IPatternMade => {
 	// The margin comes off the box all round, and never takes more than leaves something to fill.
@@ -1774,9 +1814,12 @@ export const makePattern = (options: TPatternOptions): IPatternMade => {
 		const group = makeGroup(kind.name, { pattern: options });
 		const frame = frameShapes(options, margin, box);
 		const inGroup = (shape: TShape) => ({ ...shape, groupId: group.id });
+		const own = clippedToMargin(options, margin, box, group, [
+			meshShape(kind.name, cells(within), within),
+		]);
 		return {
-			shapes: [inGroup(meshShape(kind.name, cells(within), within)), ...frame.map(inGroup)],
-			groups: [group],
+			shapes: [...own.shapes, ...frame.map(inGroup)],
+			groups: [group, ...own.groups],
 		};
 	}
 	const made = (OTHERS[kind.id] ?? layersIn)(within);
@@ -1790,12 +1833,15 @@ export const makePattern = (options: TPatternOptions): IPatternMade => {
 				)
 			: made.shapes;
 	// The frame goes in the group the pattern's shapes are in, over them.
+	const groups = made.groups.map((group) => ({ ...group, name: kind.name, pattern: options }));
 	const groupId = shapes.find((shape) => shape.groupId)?.groupId ?? null;
 	const frame = frameShapes(options, margin, box);
 	const inGroup = (shape: TShape) => ({ ...shape, groupId });
+	const top = groups.find((group) => group.id === groupId);
+	const own = top ? clippedToMargin(options, margin, box, top, shapes) : { shapes, groups: [] };
 	return {
-		shapes: [...shapes, ...frame.map(inGroup)],
-		groups: made.groups.map((group) => ({ ...group, name: kind.name, pattern: options })),
+		shapes: [...own.shapes, ...frame.map(inGroup)],
+		groups: [...groups, ...own.groups],
 	};
 };
 
@@ -1837,7 +1883,7 @@ export const withPatternAdded = (
 	const added = [...mask, ...made.shapes];
 	return {
 		shapes: isBehind ? [...added, ...doc.shapes] : [...doc.shapes, ...added],
-		groups: [...doc.groups, { ...group, isClipped: mask.length > 0 }],
+		groups: [...doc.groups, { ...group, isClipped: mask.length > 0 }, ...made.groups.slice(1)],
 		addedIds: added.map((shape) => shape.id),
 	};
 };
@@ -1859,6 +1905,18 @@ export const withPatternRemade = (
 	}
 	const members = membersOf(doc, groupId);
 	const mask = group.isClipped ? members.slice(0, 1) : [];
+	// The groups inside it (the one that cuts it off at the margin) are made again too.
+	const [madeTop, ...madeInner] = made.groups;
+	const innerIds = new Set<string>();
+	for (let grew = true; grew; ) {
+		grew = false;
+		for (const one of doc.groups) {
+			if (!innerIds.has(one.id) && (one.parentId === groupId || innerIds.has(one.parentId ?? ""))) {
+				innerIds.add(one.id);
+				grew = true;
+			}
+		}
+	}
 	const old = members.slice(mask.length);
 	const gone = new Set(old.map((shape) => shape.id));
 	const fresh = made.shapes.map((shape, i) => {
@@ -1867,16 +1925,24 @@ export const withPatternRemade = (
 			before && shape.facets.enabled && before.facets.enabled
 				? { ...shape.facets, lightIds: before.facets.lightIds, lightTint: before.facets.lightTint }
 				: shape.facets;
-		return { ...shape, id: before?.id ?? shape.id, groupId, facets: lit };
+		const ownGroupId = shape.groupId === madeTop.id ? groupId : shape.groupId;
+		return { ...shape, id: before?.id ?? shape.id, groupId: ownGroupId, facets: lit };
 	});
 	const at = doc.shapes.findIndex((shape) => gone.has(shape.id));
 	const rest = doc.shapes.filter((shape) => !gone.has(shape.id));
 	const place = at < 0 ? rest.length : at;
 	return {
 		shapes: [...rest.slice(0, place), ...fresh, ...rest.slice(place)],
-		groups: doc.groups.map((one) =>
-			one.id === groupId ? { ...one, name: made.groups[0].name, pattern: options } : one,
-		),
+		groups: [
+			...doc.groups
+				.filter((one) => !innerIds.has(one.id))
+				.map((one) =>
+					one.id === groupId ? { ...one, name: madeTop.name, pattern: options } : one,
+				),
+			...madeInner.map((one) =>
+				one.parentId === madeTop.id ? { ...one, parentId: groupId } : one,
+			),
+		],
 	};
 };
 
