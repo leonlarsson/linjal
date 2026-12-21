@@ -20,9 +20,11 @@ export const usePatternPlayback = (picture: IPatternPicture, startsPlaying = fal
 	const moves = !grid.enabled && motion.tracks.length > 0;
 	const [time, setTime] = useState(0);
 	const [isPlaying, setPlaying] = useState(startsPlaying);
+	// Waits where it is, still playing once let go: while the export dialog is open over it.
+	const [isHeld, setHeld] = useState(false);
 	const playhead = moves ? Math.min(time, motion.duration) : 0;
 	useEffect(() => {
-		if (!isPlaying || !moves) {
+		if (!isPlaying || !moves || isHeld) {
 			return;
 		}
 		const startedAt = performance.now() - playhead * 1000;
@@ -36,7 +38,7 @@ export const usePatternPlayback = (picture: IPatternPicture, startsPlaying = fal
 		};
 		let frame = requestAnimationFrame(step);
 		return () => cancelAnimationFrame(frame);
-	}, [isPlaying, moves, motion.duration]);
+	}, [isPlaying, moves, isHeld, motion.duration]);
 	const shownSettings = useMemo(
 		() => (moves ? settingsAt(settings, motion, playhead) : settings),
 		[moves, settings, motion, playhead],
@@ -78,6 +80,7 @@ export const usePatternPlayback = (picture: IPatternPicture, startsPlaying = fal
 		setTime,
 		isPlaying,
 		setPlaying,
+		setHeld,
 		shownSettings,
 		shownPicture,
 		player,

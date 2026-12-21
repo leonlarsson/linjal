@@ -190,7 +190,6 @@
 	bottom: calc(-1 * var(--column-pad, 10px));
 	z-index: 1;
 	margin: auto calc(-1 * var(--column-pad, 10px)) calc(-1 * var(--column-pad, 10px));
-	padding: 0 var(--column-pad, 10px);
 }
 
 /* How many more settings All has, said as a value is: what there is to find. */
@@ -302,16 +301,26 @@
 	min-width: 0;
 }
 
-/* The borders, a row each: a sample of its line and how wide and how far out it is. The one
-   picked is filled, and its settings show under the list. */
-.borders {
+/* A list of things a pattern has several of (borders, placed hotspots), a row each: a sample
+   and a few words. The one picked is filled, and its settings show under the list. */
+.pickList {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
 	min-width: 0;
 }
 
-.borderRow {
+.pickActions {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.pickRow + .pickActions {
+	margin-top: 4px;
+}
+
+.pickRow {
 	display: flex;
 	align-items: center;
 	gap: 4px;
@@ -319,16 +328,16 @@
 	border-radius: var(--radius-sm);
 }
 
-.borderRow[data-picked] {
+.pickRow[data-picked] {
 	background: var(--selected);
 }
 
-.borderRow:last-of-type {
+.pickRow:last-of-type {
 	margin-bottom: 4px;
 }
 
 /* A row's own control, like a layer's row: not a kit button. */
-.borderPick {
+.pickButton {
 	all: unset;
 	box-sizing: border-box;
 	display: flex;
@@ -342,11 +351,11 @@
 	cursor: pointer;
 }
 
-.borderPick:hover {
+.pickButton:hover {
 	background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 
-.borderPick:focus-visible {
+.pickButton:focus-visible {
 	outline: 1px solid var(--accent);
 }
 
@@ -366,7 +375,35 @@
 	height: 0;
 }
 
-.borderText {
+/* Where a hotspot is, as a dot on a small picture. */
+.hotspotChip {
+	position: relative;
+	flex: 0 0 28px;
+	height: 16px;
+	border-radius: var(--radius-sm);
+	background: var(--control-on);
+}
+
+.hotspotDot {
+	position: absolute;
+	width: 4px;
+	height: 4px;
+	margin: -2px 0 0 -2px;
+	border-radius: 50%;
+	background: var(--text);
+}
+
+.connectionSample {
+	display: block;
+	width: 100%;
+	height: 100%;
+	fill: none;
+	stroke: var(--text);
+	stroke-width: 1.5;
+	stroke-linecap: round;
+}
+
+.pickText {
 	overflow: hidden;
 	color: var(--text);
 	font-size: 12px;
@@ -374,7 +411,7 @@
 	white-space: nowrap;
 }
 
-.borderPick[aria-pressed="false"] .borderText {
+.pickButton[aria-pressed="false"] .pickText {
 	color: var(--text-muted);
 }
 

@@ -330,6 +330,11 @@ export const withSettingsEdit = <T extends Omit<TPatternOptions, "box">>(
 	let moved = motion;
 	let base = next;
 	for (const { property } of motion.tracks) {
+		// What it moved is gone (a hotspot taken away), and its keyframes with it.
+		if (!isKeyframable(next, property)) {
+			moved = { ...moved, tracks: moved.tracks.filter((one) => one.property !== property) };
+			continue;
+		}
 		const value = settingValue(next, property);
 		if (value === null) {
 			continue;
@@ -480,7 +485,53 @@ const outAndBackOf = (track: TPatternTrack, duration: number) => {
 const usesOf = (settings: TSettings) => patternKindOf(settings.kind).uses;
 
 /** The kinds whose lines and land come from the noise that Drift moves. */
-const DRIFTING = ["contours", "flow"];
+const DRIFTING = ["contours", "flow", "heatmap", "dither"];
+
+/** Why Drift moves nothing in these settings, or null when it does. */
+const whyNoDrift = (settings: TSettings) => {
+	if (!DRIFTING.includes(settings.kind)) {
+		return "Only Contours, Flow, Heat map and Dither drift.";
+	}
+	if (
+		settings.kind === "heatmap" &&
+		settings.heat.connections.some((one) => one.route === "wandering" && one.bend !== 0)
+	) {
+		return null;
+	}
+	if (settings.kind === "heatmap" && settings.variant === "streets") {
+		return "Streets stay on their grid.";
+	}
+	const needsRoughness =
+		settings.kind === "heatmap"
+			? settings.stray === 0
+			: settings.kind === "dither" &&
+				settings.stray === 0 &&
+				["balls", "ripples", "sweep"].includes(settings.variant);
+	if (needsRoughness) {
+		return `Turn up ${patternKindOf(settings.kind).strayName} first.`;
+	}
+	return settings.kind === "dither" && ["spiral", "waves"].includes(settings.variant)
+		? "This style flows instead: use Flow."
+		: null;
+};
+
+/** Why Flow moves nothing in these settings, or null when it does. */
+const whyNoFlow = (settings: TSettings) => {
+	if (settings.kind === "heatmap") {
+		const { pulseStrength, pathCount, specks, connections } = settings.heat;
+		return (pulseStrength > 0 && pathCount > 0) ||
+			specks.some((one) => one.twinkle > 0 && one.count > 0) ||
+			connections.some((one) => one.sway > 0 || (one.pulseStrength > 0 && one.pulseSpeed !== 0))
+			? null
+			: "Turn up Pulses or Twinkle first.";
+	}
+	if (settings.kind !== "dither") {
+		return "Only Heat map and Dither flow.";
+	}
+	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
+		? "This style drifts instead: use Drift."
+		: null;
+};
 
 /** A preset that goes on through whole steps of a setting, as often as its speed says. */
 const going = (
@@ -592,8 +643,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			name: "Drift",
 			hint: "The land under the lines shifts and comes back.",
 			property: "fieldShift",
-			whyOff: (settings) =>
-				DRIFTING.includes(settings.kind) ? null : "Only Contours and Flow drift.",
+			whyOff: whyNoDrift,
 			amount: {
 				label: "Drift reach",
 				hint: "How far the land moves from where it was: a gentle sway, or remade as it goes.",
@@ -607,6 +657,20 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					write: (amount) => ({ fieldShiftReach: amount / 100 }),
 				},
 			},
+		},
+		1,
+	),
+	going(
+		{
+			id: "flow",
+			name: "Flow",
+			hint: "What runs through the pattern sets off.",
+			hintOf: ({ kind }) =>
+				kind === "heatmap"
+					? "Heat runs along the paths in pulses, and the specks twinkle."
+					: "Its ripples, stripes or light travel on.",
+			property: "flowShift",
+			whyOff: whyNoFlow,
 		},
 		1,
 	),

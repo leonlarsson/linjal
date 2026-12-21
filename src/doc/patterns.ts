@@ -1,9 +1,11 @@
-import { hsvToRgb, mixColors, shade, toHex } from "#/lib/color";
+import { hsvToRgb, lightnessOf, mixColors, shade, toHex } from "#/lib/color";
 import { degToRad, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
+import { ditherIn } from "./patternDither";
+import { heatmapIn } from "./patternHeat";
 import {
 	archesIn,
 	confettiIn,
@@ -16,6 +18,13 @@ import {
 	scalesIn,
 	truchetIn,
 } from "./patternMarks";
+import {
+	ownItemName,
+	ownSettingName,
+	ownSettingsOf,
+	ownValueOf,
+	withOwnThrown,
+} from "./patternOwnSettings";
 import {
 	areaOf,
 	atShareOf,
@@ -55,7 +64,9 @@ import {
 	twistedRaysIn,
 } from "./patternTilings";
 import {
+	DitherSchema,
 	FacetsSchema,
+	HeatSchema,
 	type TDoc,
 	type TGroup,
 	type TPaint,
@@ -136,6 +147,10 @@ export interface IPatternVariant {
 }
 
 export interface IPatternKind {
+	/** The link version it came with, when not there from the start: older grids never throw it. */
+	addedIn?: number;
+	/** What its marks' Shape is called here, when it isn't Shape. */
+	markName?: string;
 	id: TPatternKind;
 	name: string;
 	family: TPatternFamily;
@@ -568,6 +583,71 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		randomSizes: [10, 36],
 		picture: { size: 8 },
 	},
+	{
+		id: "heatmap",
+		name: "Heat map",
+		family: "lines",
+		uses: ["count", "size", "stray", "height", "center", "markShape"],
+		addedIn: 3,
+		markName: "Speck shape",
+		countName: "Hotspots",
+		countRange: [1, 24],
+		sizeHint: "How large each hotspot is.",
+		strayName: "Wander",
+		strayHint: "How far the paths stray from the straight way between two hotspots.",
+		heightName: "Spread",
+		heightHint:
+			"How far apart the hotspots lie: all in the middle at 0%, out to the edges at 100%.",
+		variants: [
+			{ value: "trails", label: "Trails" },
+			{ value: "arcs", label: "Arcs" },
+			{ value: "orbits", label: "Orbits" },
+			{ value: "streets", label: "Streets" },
+		],
+		markShapes: ["circle", "square", "strip"],
+		randomSizes: [16, 70],
+		randomCounts: [3, 9],
+		simpleAmount: "count",
+		picture: { size: 5, count: 4 },
+	},
+	{
+		id: "dither",
+		name: "Dither",
+		family: "strewn",
+		uses: ["size", "count", "stray", "angle", "center", "cellGap", "markShape"],
+		addedIn: 3,
+		markName: "Speck shape",
+		sizeHint: "How large a speck is.",
+		countHint: "How many orbs, balls, ripples or stripes there are.",
+		strayName: "Detail",
+		strayHint: "How rough it is: smooth at 0%, broken up at 100%.",
+		gapHint: "The room between specks, as a share of one: at 0% they touch.",
+		variants: [
+			{
+				value: "clouds",
+				label: "Clouds",
+				leavesOut: { count: "Only styles made of parts have a number of them." },
+			},
+			{ value: "orbs", label: "Orbs" },
+			{ value: "balls", label: "Balls" },
+			{ value: "ripples", label: "Ripples" },
+			{ value: "spiral", label: "Spiral" },
+			{ value: "marble", label: "Marble" },
+			{
+				value: "ridges",
+				label: "Ridges",
+				leavesOut: { count: "Only styles made of parts have a number of them." },
+			},
+			{ value: "waves", label: "Waves" },
+			{ value: "sweep", label: "Sweep" },
+		],
+		markShapes: ["square", "circle", "diamond", "cross", "ring"],
+		countName: "Parts",
+		countRange: [1, 24],
+		randomSizes: [6, 16],
+		randomCounts: [2, 7],
+		picture: { size: 3, count: 3 },
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count">;
@@ -677,6 +757,7 @@ export const drawsLines = (options: Pick<TPatternOptions, "kind" | "variant">) =
 	const variant = variantOf(options);
 	return (
 		options.kind === "flow" ||
+		options.kind === "heatmap" ||
 		(options.kind === "truchet" && variant !== "triangles") ||
 		(options.kind === "contours" && variant === "lines") ||
 		(patternKindOf(options.kind).variants === LAYER_VARIANTS && variant === "lines")
@@ -741,7 +822,7 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	if (patternKindOf(options.kind).family === "mesh") {
 		return "cells";
 	}
-	if (options.kind === "wash") {
+	if (options.kind === "wash" || options.kind === "dither") {
 		return "none";
 	}
 	if (drawsLines(options)) {
@@ -757,7 +838,7 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
  * The timeline names a pattern's keyframed settings by it, so they read as the fields do.
  */
 export const patternSettingName = (
-	options: Pick<TPatternOptions, "kind">,
+	options: Pick<TPatternOptions, "kind"> & Partial<Pick<TPatternOptions, "heat">>,
 	path: string,
 ): string => {
 	const kind = patternKindOf(options.kind);
@@ -787,9 +868,13 @@ export const patternSettingName = (
 		colorOffset: "Color offset",
 		fieldShift: "Drift",
 		fieldShiftReach: "Drift reach",
+		flowShift: "Flow",
 	};
 	return (
-		names[first] ?? first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
+		(options.heat && first === "heat" ? ownItemName(options.heat, path) : null) ??
+		ownSettingName(path) ??
+		names[first] ??
+		first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
 	);
 };
 
@@ -864,6 +949,9 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	colorOffset: 0,
 	fieldShift: 0,
 	fieldShiftReach: 0.25,
+	flowShift: 0,
+	heat: HeatSchema.parse({}),
+	dither: DitherSchema.parse({}),
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -911,11 +999,13 @@ export const randomColors = (seed: number): string[] => {
 
 /**
  * A whole pattern at random: its kind, its colours and every setting, each within what
- * tends to look good. The same seed is the same pattern.
+ * tends to look good. The same seed is the same pattern among the kinds there were in the link
+ * version `kindsAsOf` (every kind, unless given).
  */
 export const randomPattern = (
 	seed: number,
 	keptKind?: TPatternKind,
+	kindsAsOf = Number.POSITIVE_INFINITY,
 ): Omit<TPatternOptions, "box"> => {
 	const random = seededRandom(seed * 2654435761 + 17);
 	const pick = <T>(from: readonly T[]) => from[Math.floor(random() * from.length)];
@@ -927,7 +1017,9 @@ export const randomPattern = (
 	// With `keptKind`, everything else is thrown for that kind (Remix); the throw is made all the
 	// same, so a seed gives the same colours and settings either way.
 	const family = pick(PATTERN_FAMILIES);
-	const thrown = pick(PATTERN_KINDS.filter((one) => one.family === family.id));
+	const thrown = pick(
+		PATTERN_KINDS.filter((one) => one.family === family.id && (one.addedIn ?? 0) <= kindsAsOf),
+	);
 	const kind = keptKind ? patternKindOf(keptKind) : thrown;
 	const set = pick(PATTERN_COLOR_SETS).colors;
 	// Sometimes the other way round, light first, and sometimes fewer of them.
@@ -950,7 +1042,7 @@ export const randomPattern = (
 		kind.family === "mesh"
 			? random() < 0.35
 			: ["outlines", "contours"].includes(linesOf({ kind: kind.id, variant })) && random() < 0.12;
-	return {
+	const settings: Omit<TPatternOptions, "box"> = {
 		kind: kind.id,
 		size,
 		stray: share(0, 1),
@@ -1002,13 +1094,47 @@ export const randomPattern = (
 		colorOffset: 0,
 		fieldShift: 0,
 		fieldShiftReach: 0.25,
+		flowShift: 0,
+		heat: HeatSchema.parse({}),
+		dither: DitherSchema.parse({}),
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
 				: {}
 			: picked?.thrownAs),
 	};
+	return ownSettingsOf(kind.id).length > 0 ? withOwnLook(settings, random) : settings;
 };
+
+/** A random pattern with its kind's own settings thrown too, and what goes with them. */
+const withOwnLook = (
+	settings: Omit<TPatternOptions, "box">,
+	random: () => number,
+): Omit<TPatternOptions, "box"> => {
+	const thrown = withOwnThrown(settings, random);
+	if (thrown.kind !== "heatmap") {
+		return thrown;
+	}
+	return {
+		...thrown,
+		// Fine lines and hotspots far apart: thick ones close together would only be a blot.
+		lineWidth: 0.5 + Math.floor(random() * 4) * 0.5,
+		height: 0.5 + Math.round(random() * 50) / 100,
+		center: [0.5, 0.5],
+		// Light can't shine on paper.
+		heat: lightnessOf(thrown.colors[0]) > 0.62 ? { ...thrown.heat, glowStrength: 0 } : thrown.heat,
+	};
+};
+
+/** Settings with the hotspots placed in others and what connects them, and no fewer hotspots than that. */
+export const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T =>
+	from.heat.points.length === 0
+		? to
+		: {
+				...to,
+				count: Math.max(to.count, from.heat.points.length),
+				heat: { ...to.heat, points: from.heat.points, connections: from.heat.connections },
+			};
 
 /** The colour of a mesh's lines: the one chosen, or a darker shade of the first colour. */
 export const patternLineColor = (options: Pick<TPatternOptions, "lineColor" | "colors">) =>
@@ -1982,6 +2108,8 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPatternOptions) => IPatter
 	confetti: confettiIn,
 	truchet: truchetIn,
 	flow: flowIn,
+	heatmap: heatmapIn,
+	dither: ditherIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -2095,15 +2223,23 @@ export const turnedColors = (
 	return keepsBackdrop ? [colors[0], ...turned] : turned;
 };
 
-/** The shapes of a pattern, the lowest first, and the group they're in. */
-export const makePattern = (options: TPatternOptions): IPatternMade => {
-	// The margin comes off the box all round, and never takes more than leaves something to fill.
-	const { minX, minY, maxX, maxY } = options.box;
-	const margin = Math.min(options.margin, (maxX - minX) / 2 - 1, (maxY - minY) / 2 - 1);
+/**
+ * The box a pattern is made for: its own with the margin off it all round, which never takes more
+ * than leaves something to fill, and the margin as that left it.
+ */
+export const boxInsideMargin = (whole: TBox, wanted: number) => {
+	const { minX, minY, maxX, maxY } = whole;
+	const margin = Math.min(wanted, (maxX - minX) / 2 - 1, (maxY - minY) / 2 - 1);
 	const box =
 		margin > 0
 			? { minX: minX + margin, minY: minY + margin, maxX: maxX - margin, maxY: maxY - margin }
-			: options.box;
+			: whole;
+	return { box, margin };
+};
+
+/** The shapes of a pattern, the lowest first, and the group they're in. */
+export const makePattern = (options: TPatternOptions): IPatternMade => {
+	const { box, margin } = boxInsideMargin(options.box, options.margin);
 	if (!(box.maxX - box.minX > 1) || !(box.maxY - box.minY > 1) || options.colors.length === 0) {
 		return { shapes: [], groups: [] };
 	}
@@ -2370,6 +2506,23 @@ const underAll = (
 			hidden("heavyLines"),
 			(isDrawn || areOn) && settings.heavyLineEvery !== start.heavyLineEvery,
 			"Heavier every",
+		],
+		...ownSettingsOf(settings.kind)
+			.filter((one) => !one.whyOff?.(settings))
+			.map((one): [boolean, boolean, string] => [
+				true,
+				ownValueOf(settings, one.path) !== ownValueOf(start, one.path),
+				one.name,
+			]),
+		[
+			settings.kind === "heatmap",
+			!same(settings.heat.points, start.heat.points),
+			"Placed hotspots",
+		],
+		[
+			settings.kind === "heatmap",
+			!same(settings.heat.connections, start.heat.connections),
+			"Connections",
 		],
 		[true, settings.margin > 0, "Margin"],
 		[true, settings.borders.length > 0, "Borders"],

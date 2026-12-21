@@ -4,11 +4,15 @@ import { DEFAULT_PATTERN } from "#/doc/patterns";
 import circuit from "../../examples/patterns/circuit.json";
 import dust from "../../examples/patterns/dust.json";
 import ember from "../../examples/patterns/ember.json";
+import planets from "../../examples/patterns/planets.json";
 import portal from "../../examples/patterns/portal.json";
 import prism from "../../examples/patterns/prism.json";
+import ripples from "../../examples/patterns/ripples.json";
 import silk from "../../examples/patterns/silk.json";
+import spiral from "../../examples/patterns/spiral.json";
 import swell from "../../examples/patterns/swell.json";
 import vortex from "../../examples/patterns/vortex.json";
+import wildfire from "../../examples/patterns/wildfire.json";
 
 import { DEFAULT_GRID, pictureOfHeld } from "./patternLink";
 import type { TPatternSettings } from "./patterns";
@@ -46,4 +50,8 @@ export const PATTERN_EXAMPLES: IPatternExample[] = [
 	exampleOf("swell", "Swell", swell),
 	exampleOf("ember", "Ember", ember),
 	exampleOf("silk", "Silk", silk),
+	exampleOf("wildfire", "Wildfire", wildfire),
+	exampleOf("planets", "Planets", planets),
+	exampleOf("ripples", "Ripples", ripples),
+	exampleOf("spiral", "Spiral", spiral),
 ];

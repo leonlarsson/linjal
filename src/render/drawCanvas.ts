@@ -1,7 +1,7 @@
 import type { IDisplayList, IDrawGroup, IDrawItem } from "#/doc/displayList";
 import { GRAIN_TILE, grainPixels, type IGrainLook } from "#/doc/grain";
 import type { TResolvedPaint } from "#/doc/paint";
-import type { TPath } from "#/doc/path";
+import type { TMarkOutline, TPath } from "#/doc/path";
 import type { TBlend } from "#/doc/schema";
 import { parseColor } from "#/lib/color";
 import { keepOnHotReload } from "#/lib/hot";
@@ -36,6 +36,36 @@ const BLEND_OPERATION: Record<TBlend, GlobalCompositeOperation> = {
 const KEPT_PATH_PIECES = 256;
 const keptPaths = new WeakMap<TPath, Path2D>();
 
+/** Marks alike ("D") onto a path or the canvas, each its own outline. */
+const traceMarks = (
+	onto: Path2D | TContext,
+	outline: TMarkOutline,
+	size: number,
+	spots: Float64Array,
+) => {
+	const r = size / 2;
+	for (let i = 0; i < spots.length; i += 2) {
+		const [x, y] = [spots[i], spots[i + 1]];
+		if (outline === "square") {
+			onto.rect(x - r, y - r, size, size);
+		} else if (outline === "circle") {
+			onto.moveTo(x + r, y);
+			onto.arc(x, y, r, 0, TAU);
+		} else if (outline === "diamond") {
+			onto.moveTo(x, y - r);
+			onto.lineTo(x + r, y);
+			onto.lineTo(x, y + r);
+			onto.lineTo(x - r, y);
+			onto.closePath();
+		} else {
+			onto.moveTo(x - r, y);
+			onto.lineTo(x + r, y);
+			onto.moveTo(x, y - r);
+			onto.lineTo(x, y + r);
+		}
+	}
+};
+
 const tracePath2D = (path: TPath) => {
 	const shape = new Path2D();
 	for (const segment of path) {
@@ -56,6 +86,9 @@ const tracePath2D = (path: TPath) => {
 				shape.moveTo(segment[1] + segment[3], segment[2]);
 				shape.arc(segment[1], segment[2], segment[3], 0, TAU);
 				break;
+			case "D":
+				traceMarks(shape, segment[1], segment[2], segment[3]);
+				break;
 		}
 	}
 	return shape;
@@ -63,7 +96,8 @@ const tracePath2D = (path: TPath) => {
 
 /** The path as a kept `Path2D` when it's large and the canvas has them, else null (trace it). */
 const keptPathOf = (path: TPath): Path2D | null => {
-	if (path.length < KEPT_PATH_PIECES || typeof Path2D === "undefined") {
+	const pieces = path[0]?.[0] === "D" ? path[0][3].length : path.length;
+	if (pieces < KEPT_PATH_PIECES || typeof Path2D === "undefined") {
 		return null;
 	}
 	let shape = keptPaths.get(path);
@@ -93,6 +127,9 @@ const trace = (ctx: TContext, path: TPath) => {
 			case "O":
 				ctx.moveTo(segment[1] + segment[3], segment[2]);
 				ctx.arc(segment[1], segment[2], segment[3], 0, TAU);
+				break;
+			case "D":
+				traceMarks(ctx, segment[1], segment[2], segment[3]);
 				break;
 		}
 	}
@@ -303,6 +340,12 @@ const reachOf = (
 				include(segment[5], segment[6]);
 			} else if (segment[0] === "O") {
 				include(segment[1], segment[2], segment[3]);
+			} else if (segment[0] === "D") {
+				const [, outline, size, spots] = segment;
+				const radius = (size / 2) * (outline === "square" ? Math.SQRT2 : 1);
+				for (let i = 0; i < spots.length; i += 2) {
+					include(spots[i], spots[i + 1], radius);
+				}
 			}
 		}
 	}
@@ -578,6 +621,11 @@ const hashInto = (state: Uint32Array, value: unknown) => {
 		mix(value.length + 0x9e37);
 		for (let at = 0; at < value.length; at++) {
 			mix(value.charCodeAt(at));
+		}
+	} else if (value instanceof Float64Array) {
+		mix(value.length + 0x3c6e);
+		for (const word of new Uint32Array(value.buffer, value.byteOffset, value.length * 2)) {
+			mix(word);
 		}
 	} else if (Array.isArray(value)) {
 		mix(value.length + 0x51ed);

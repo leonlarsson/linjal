@@ -18,9 +18,26 @@ import {
 	withKeyClicked,
 	withPreset,
 } from "#/doc/patternMotion";
+import {
+	CONNECTION_SETTINGS,
+	freeIdIn,
+	HOTSPOT_SETTINGS,
+	MOST_HOTSPOTS,
+	newHotspot,
+	ownGroupsOf,
+	ownPatch,
+	ownPathIn,
+	ownValueOf,
+	type TConnection,
+	type THotspot,
+	type TOwnSetting,
+	withOwnScaled,
+	withoutHotspot,
+} from "#/doc/patternOwnSettings";
 import { sharesOf, type TMarkShape } from "#/doc/patternParts";
 import {
 	changedUnderAll,
+	DEFAULT_PATTERN,
 	drawsOwnLines,
 	lineSwitchNameOf,
 	linesAreOn,
@@ -46,9 +63,10 @@ import {
 	whyLinePositionIsOff,
 	whyNoAngle,
 	whySharesDontApply,
+	withHotspotsOf,
 	withKind,
 } from "#/doc/patterns";
-import type { TDoc } from "#/doc/schema";
+import { HeatSchema, type TDoc } from "#/doc/schema";
 import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
 import {
 	readSettingsMode,
@@ -136,6 +154,9 @@ const KindPicture = ({ kind, settings }: { kind: TPatternKind; settings: TPatter
 	return <canvas ref={canvas} className={styles.picture} />;
 };
 
+/** How large a kind's own sizes (its specks, its glow) are in its picture, beside the pattern's. */
+const OWN_IN_PICTURE = 0.35;
+
 /** Draws a kind's picture into a canvas, as the kind first is, in the settings' colours. */
 const drawKindPicture = (
 	shown: HTMLCanvasElement,
@@ -146,8 +167,16 @@ const drawKindPicture = (
 	const { picture } = patternKindOf(kind);
 	// Each kind as it first is: its own first variant and marks, round the middle.
 	const made = makePattern({
-		...settings,
-		kind,
+		...withOwnScaled(
+			{
+				...settings,
+				kind,
+				// Its glow as it's set, since light can't shine on paper.
+				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
+				dither: DEFAULT_PATTERN.dither,
+			},
+			OWN_IN_PICTURE,
+		),
 		size: picture.size,
 		stray: 0.5,
 		height: 0.5,
@@ -245,6 +274,7 @@ const MARK_SHAPE_NAMES: Record<TMarkShape, string> = {
 	star: "Star",
 	cross: "Cross",
 	strip: "Strip",
+	ring: "Ring",
 	mixed: "Mixed",
 };
 
@@ -452,6 +482,369 @@ const Group = ({
 	) : (
 		<>{children}</>
 	);
+
+/** A field with more choices than this has them in a list, since they'd be cut short side by side. */
+const MOST_SEGMENTS = 5;
+
+interface IChoiceFieldProps {
+	label: string;
+	hint: string;
+	value: string;
+	options: { value: string; label: string }[];
+	disabled?: boolean;
+	onChange: (value: string) => void;
+}
+
+/** A choice of a few: side by side while they fit, else a list. */
+const ChoiceField = (props: IChoiceFieldProps) =>
+	props.options.length > MOST_SEGMENTS ? <SelectField {...props} /> : <SegmentedField {...props} />;
+
+interface IOwnFieldProps {
+	setting: Omit<TOwnSetting<never>, "whyOff">;
+	value: unknown;
+	/** Why it changes nothing just now, or null when it does. */
+	off: string | null;
+	action?: ReactNode;
+	onChange: (value: unknown) => void;
+}
+
+/** The field of a setting only one kind goes by, made from its entry in the list of them. */
+const OwnField = ({ setting: one, value, off, action, onChange }: IOwnFieldProps) => {
+	const setting = one as TOwnSetting<never>;
+	const common = { label: setting.name, hint: off ?? setting.hint, disabled: !!off };
+	if (setting.type === "switch") {
+		return <SwitchField {...common} checked={value as boolean} onChange={onChange} />;
+	}
+	if (setting.type === "choice") {
+		return (
+			<ChoiceField
+				{...common}
+				value={value as string}
+				options={setting.options}
+				onChange={onChange}
+			/>
+		);
+	}
+	const { min, max, step, suffix, by = 1 } = setting;
+	// Without the odd digits a share times a hundred leaves.
+	const shown = Math.round((value as number) * by * 100) / 100;
+	return (
+		<SliderField
+			{...common}
+			action={action}
+			value={shown}
+			min={min}
+			max={max}
+			step={step}
+			suffix={suffix}
+			onChange={(next) => onChange(Math.round((next / by) * 1e6) / 1e6)}
+		/>
+	);
+};
+
+interface IPickRowProps {
+	name: string;
+	/** A small drawing of it. */
+	sample: ReactNode;
+	text: string;
+	isPicked: boolean;
+	onPick: () => void;
+	onRemove: () => void;
+}
+
+/** One of several (a border, a placed hotspot) in a list: a click shows its settings under it. */
+const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowProps) => (
+	<div className={styles.pickRow} data-picked={isPicked || undefined}>
+		<button
+			type="button"
+			className={styles.pickButton}
+			aria-pressed={isPicked}
+			aria-label={name}
+			onClick={onPick}
+		>
+			{sample}
+
+			<span className={styles.pickText}>{text}</span>
+		</button>
+
+		<IconButton icon="trash" label={`Remove ${name.toLowerCase()}`} size="sm" onClick={onRemove} />
+	</div>
+);
+
+/** The most lines there can be between hotspots, as many as a heat map has. */
+const MOST_CONNECTIONS = 48;
+
+/**
+ * A new line between two hotspots: like the last one, from where that ended to the next hotspot
+ * it isn't joined to yet, so adding them one after another strings the hotspots together.
+ */
+const newConnection = (points: THotspot[], connections: TConnection[]): TConnection => {
+	const isJoined = (a: string, b: string) =>
+		connections.some(({ pointIds }) =>
+			pointIds.some(
+				(id, i) => i > 0 && [id, pointIds[i - 1]].sort().join() === [a, b].sort().join(),
+			),
+		);
+	const last = connections.at(-1);
+	const from = Math.max(
+		points.findIndex((point) => point.id === last?.pointIds.at(-1)),
+		0,
+	);
+	const inTurn = (start: number) => points.map((_, i) => points[(start + i) % points.length].id);
+	const pair = inTurn(from)
+		.flatMap((a, i) => inTurn(from + i + 1).map((b) => [a, b]))
+		.find(([a, b]) => a !== b && !isJoined(a, b)) ?? [points[0].id, points[1].id];
+	const { connections: made } = HeatSchema.parse({
+		connections: [{ ...last, id: freeIdIn(connections, "c"), pointIds: pair }],
+	});
+	return made[0];
+};
+
+interface IItemFieldsProps<T extends { id: string }> {
+	/** What's called Hotspot 2 in its fields' tooltips. */
+	name: string;
+	/** Where its list is in the settings: `heat.points`. */
+	path: string;
+	item: T;
+	settings: TOwnSetting<T>[];
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (item: T) => void;
+}
+
+/** The fields of the one picked in a list, from the list of its settings. */
+const ItemFields = <T extends { id: string }>({
+	name,
+	path,
+	item,
+	settings,
+	keyOf,
+	onChange,
+}: IItemFieldsProps<T>) =>
+	settings.map((one) => (
+		<OwnField
+			key={one.path}
+			setting={one}
+			value={item[one.path as keyof T]}
+			off={one.whyOff?.(item) ?? null}
+			action={keyOf(`${path}.${item.id}.${one.path}`, `${name} ${one.name.toLowerCase()}`)}
+			onChange={(value) => onChange({ ...item, [one.path]: value })}
+		/>
+	));
+
+/** An item of a list with another in its place. */
+const withItem = <T extends { id: string }>(items: T[], item: T) =>
+	items.map((one) => (one.id === item.id ? item : one));
+
+interface IHeatListProps {
+	heat: TPatternSettings["heat"];
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (heat: TPatternSettings["heat"]) => void;
+}
+
+const inPercent = (share: number) => Math.round(share * 100);
+
+interface IHotspotsProps extends IHeatListProps {
+	count: number;
+	places?: IHotspotPlaces;
+}
+
+/** The hotspots put where they're wanted, as a list, and the settings of the one picked. */
+const Hotspots = ({ heat, count, places, keyOf, onChange }: IHotspotsProps) => {
+	const { points } = heat;
+	// The one picked is the picture's too, where they're placed on it.
+	const [ownPickedId, setOwnPickedId] = useState<string | null>(null);
+	const pickedId = places ? places.pickedId : ownPickedId;
+	const setPickedId = places ? places.onPick : setOwnPickedId;
+	const picked = points.find((point) => point.id === pickedId) ?? points.at(-1);
+	const thrown = Math.max(Math.round(count) - points.length, 0);
+	return (
+		<>
+			<Field
+				label="Placed"
+				hint={`Hotspots put exactly where you want them. They count among Hotspots above: ${thrown} of those ${thrown === 1 ? "is" : "are"} placed at random now.`}
+			>
+				<div className={styles.pickList}>
+					{points.map((point, place) => (
+						<PickRow
+							key={point.id}
+							name={`Hotspot ${place + 1}`}
+							sample={
+								<span className={styles.hotspotChip}>
+									<span
+										className={styles.hotspotDot}
+										style={{
+											left: `${10 + point.x * 80}%`,
+											top: `${15 + point.y * 70}%`,
+										}}
+									/>
+								</span>
+							}
+							text={`${place + 1}: ${inPercent(point.x)}%, ${inPercent(point.y)}% · pull ${inPercent(point.pull)}%`}
+							isPicked={point === picked}
+							onPick={() => setPickedId(point.id)}
+							onRemove={() => onChange(withoutHotspot(heat, point.id))}
+						/>
+					))}
+
+					<div className={styles.pickActions}>
+						<Button
+							size="sm"
+							icon="plus"
+							block
+							disabled={points.length >= MOST_HOTSPOTS}
+							disabledReason={`${MOST_HOTSPOTS} hotspots at most`}
+							onClick={() => {
+								const added = newHotspot(points);
+								onChange({ ...heat, points: [...points, added] });
+								setPickedId(added.id);
+							}}
+						>
+							Add hotspot
+						</Button>
+
+						<Button
+							size="sm"
+							icon={places?.isOn ? "check" : "target"}
+							block
+							disabled={!places}
+							disabledReason="Works on the patterns page, for one pattern"
+							onClick={() => places?.onToggle(!places.isOn)}
+						>
+							{places?.isOn ? "Done placing" : "Place on picture"}
+						</Button>
+					</div>
+				</div>
+			</Field>
+
+			{picked && (
+				<ItemFields
+					name={`hotspot ${points.indexOf(picked) + 1}`}
+					path="heat.points"
+					item={picked}
+					settings={HOTSPOT_SETTINGS}
+					keyOf={keyOf}
+					onChange={(point) => onChange({ ...heat, points: withItem(points, point) })}
+				/>
+			)}
+		</>
+	);
+};
+
+/** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
+const withEnd = (pointIds: string[], end: number, id: string) =>
+	pointIds.map((one, i) => (i === end ? id : one === id ? pointIds[end] : one));
+
+/** The lines drawn from one placed hotspot to another, and the settings of the one picked. */
+const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
+	const { points, connections } = heat;
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = connections.find((one) => one.id === pickedId) ?? connections.at(-1);
+	const change = (next: TConnection) =>
+		onChange({ ...heat, connections: withItem(connections, next) });
+	const placeOf = (id: string) => points.findIndex((point) => point.id === id) + 1;
+	const ends = points.map((point, place) => ({
+		value: point.id,
+		label: `Hotspot ${place + 1} (${inPercent(point.x)}%, ${inPercent(point.y)}%)`,
+	}));
+	const routeNameOf = (route: string) => {
+		const [setting] = CONNECTION_SETTINGS;
+		return setting.type === "choice"
+			? setting.options.find((option) => option.value === route)?.label.toLowerCase()
+			: route;
+	};
+	return (
+		<>
+			<Field
+				label="Between"
+				hint="Lines you draw from one placed hotspot to another, on top of the paths. Set Paths to 0 to have these alone."
+			>
+				<div className={styles.pickList}>
+					{connections.map((one, place) => {
+						const stops = points.length > 0 ? one.pointIds.map(placeOf) : [];
+						return (
+							<PickRow
+								key={one.id}
+								name={`Connection ${place + 1}`}
+								sample={
+									<span className={styles.hotspotChip}>
+										<svg className={styles.connectionSample} viewBox="0 0 28 16" aria-hidden="true">
+											<polyline
+												points={stops
+													.filter((stop) => stop > 0)
+													.map((stop) => points[stop - 1])
+													.map(({ x, y }) => `${3 + x * 22},${2.5 + y * 11}`)
+													.join(" ")}
+											/>
+										</svg>
+									</span>
+								}
+								text={`${stops.join(" to ")} · ${routeNameOf(one.route)}`}
+								isPicked={one === picked}
+								onPick={() => setPickedId(one.id)}
+								onRemove={() =>
+									onChange({ ...heat, connections: connections.filter((other) => other !== one) })
+								}
+							/>
+						);
+					})}
+
+					<Button
+						size="sm"
+						icon="plus"
+						block
+						disabled={points.length < 2 || connections.length >= MOST_CONNECTIONS}
+						disabledReason={
+							points.length < 2
+								? "Add two hotspots first"
+								: `${MOST_CONNECTIONS} connections at most`
+						}
+						onClick={() => {
+							const added = newConnection(points, connections);
+							onChange({ ...heat, connections: [...connections, added] });
+							setPickedId(added.id);
+						}}
+					>
+						Add connection
+					</Button>
+				</div>
+			</Field>
+
+			{picked && (
+				<>
+					<SelectField
+						label="From"
+						hint="Where it starts, and its pulses with it."
+						value={picked.pointIds[0]}
+						options={ends}
+						onChange={(id) => change({ ...picked, pointIds: withEnd(picked.pointIds, 0, id) })}
+					/>
+
+					<SelectField
+						label="To"
+						hint="Where it ends."
+						value={picked.pointIds.at(-1) ?? ""}
+						options={ends}
+						onChange={(id) =>
+							change({
+								...picked,
+								pointIds: withEnd(picked.pointIds, picked.pointIds.length - 1, id),
+							})
+						}
+					/>
+
+					<ItemFields
+						name={`connection ${connections.indexOf(picked) + 1}`}
+						path="heat.connections"
+						item={picked}
+						settings={CONNECTION_SETTINGS}
+						keyOf={keyOf}
+						onChange={change}
+					/>
+				</>
+			)}
+		</>
+	);
+};
 
 const SETTINGS_MODES: { value: TPatternSettingsMode; label: string }[] = [
 	{ value: "simple", label: "Simple" },
@@ -736,6 +1129,7 @@ const MOTION_ICONS: Record<string, TIconName> = {
 	breathe: "maximize",
 	turn: "rotateCw",
 	drift: "waves",
+	flow: "wind",
 	pulse: "zap",
 };
 
@@ -979,7 +1373,7 @@ const MotionSettings = ({
 					label="Drift"
 					hint={
 						reasonOf("drift") ??
-						"How far the land under the lines has shifted: at 100% it's back where it started."
+						"How far the land it's drawn from has shifted: at 100% it's back where it started."
 					}
 					value={Math.round(settings.fieldShift * 100)}
 					min={-200}
@@ -989,6 +1383,24 @@ const MotionSettings = ({
 					disabled={!!reasonOf("drift")}
 					action={keyOf("fieldShift", "drift")}
 					onChange={(value) => onChange({ fieldShift: value / 100 })}
+				/>
+			)}
+
+			{isAnimate && (
+				<SliderField
+					label="Flow"
+					hint={
+						reasonOf("flow") ??
+						"How far what runs through the pattern has gone: at 100% it's back where it started."
+					}
+					value={Math.round(settings.flowShift * 100)}
+					min={-200}
+					max={200}
+					step={1}
+					suffix="%"
+					disabled={!!reasonOf("flow")}
+					action={keyOf("flowShift", "flow")}
+					onChange={(value) => onChange({ flowShift: value / 100 })}
 				/>
 			)}
 
@@ -1017,6 +1429,16 @@ interface IPatternSettingsProps {
 	after?: ReactNode;
 	/** How the pattern moves, where it can (the patterns page): a Motion group and diamonds. */
 	moves?: IPatternMoves;
+	/** Hotspots can be placed on the picture itself (the patterns page). */
+	hotspotPlaces?: IHotspotPlaces;
+}
+
+/** Placing hotspots on the picture: whether that's on, and which one is picked here and there. */
+export interface IHotspotPlaces {
+	isOn: boolean;
+	onToggle: (isOn: boolean) => void;
+	pickedId: string | null;
+	onPick: (id: string) => void;
 }
 
 /**
@@ -1048,6 +1470,7 @@ export const PatternSettings = ({
 	before,
 	after,
 	moves,
+	hotspotPlaces,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
@@ -1082,7 +1505,10 @@ export const PatternSettings = ({
 	const since = useRef(settings);
 	const sent = useRef(settings);
 	if (settings !== sent.current) {
-		since.current = settings;
+		// But for hotspots placed on the picture, which are changes like any made here.
+		if (!hotspotPlaces?.isOn) {
+			since.current = settings;
+		}
 		sent.current = settings;
 	}
 	const setSettings = (next: TPatternSettings) => {
@@ -1170,7 +1596,11 @@ export const PatternSettings = ({
 			<Throws
 				onRandomize={() => throwSettings(randomPattern(Math.floor(Math.random() * 1e9)))}
 				onRemix={() =>
-					throwSettings(randomPattern(Math.floor(Math.random() * 1e9), settings.kind), true)
+					throwSettings(
+						// Hotspots someone placed are theirs to keep.
+						withHotspotsOf(settings, randomPattern(Math.floor(Math.random() * 1e9), settings.kind)),
+						true,
+					)
 				}
 				onShuffle={() => change({ seed: settings.seed + 1 })}
 				onReset={() => throwSettings(startingSettingsOf(settings.kind))}
@@ -1223,7 +1653,7 @@ export const PatternSettings = ({
 						{before}
 
 						{kind.variants && (
-							<SegmentedField
+							<ChoiceField
 								label="Style"
 								hint={`The ways ${kind.name} can be drawn.`}
 								value={variantOf(settings)}
@@ -1237,7 +1667,7 @@ export const PatternSettings = ({
 
 						{uses("markShape") && kind.markShapes && (
 							<SelectField
-								label="Shape"
+								label={kind.markName ?? "Shape"}
 								hint="The outline each one takes."
 								value={markShapeOf(settings)}
 								options={kind.markShapes.map((value) => ({
@@ -1576,6 +2006,60 @@ export const PatternSettings = ({
 						)}
 					</Group>
 
+					{isAll && kind.id === "heatmap" && (
+						<Group
+							title="Hotspots"
+							foldId="heat-hotspots"
+							isFolding
+							keywords="center points coordinates attractors weight focus place"
+						>
+							<Hotspots
+								heat={settings.heat}
+								count={settings.count}
+								places={hotspotPlaces}
+								keyOf={keyOf}
+								onChange={(heat) => change({ heat })}
+							/>
+						</Group>
+					)}
+
+					{isAll && kind.id === "heatmap" && (
+						<Group
+							title="Connections"
+							foldId="heat-connections"
+							isFolding
+							keywords="lines between points join link straight curved routes"
+						>
+							<Connections
+								heat={settings.heat}
+								keyOf={keyOf}
+								onChange={(heat) => change({ heat })}
+							/>
+						</Group>
+					)}
+
+					{isAll &&
+						ownGroupsOf(kind.id).map((group) => (
+							<Group
+								key={group.id}
+								title={group.title}
+								foldId={group.id}
+								isFolding
+								keywords={group.keywords}
+							>
+								{group.settings.map((one) => (
+									<OwnField
+										key={one.path}
+										setting={one}
+										value={ownValueOf(settings, one.path)}
+										off={one.whyOff?.(settings) ?? null}
+										action={keyOf(ownPathIn(settings, one.path), one.name.toLowerCase())}
+										onChange={(value) => change(ownPatch(settings, one.path, value))}
+									/>
+								))}
+							</Group>
+						))}
+
 					{(isAll ? lines !== "none" : isDrawn) && (
 						<Group title="Lines" isFolding={isAll} keywords="stroke outline dashes">
 							{isAll && lineSwitch && (
@@ -1769,21 +2253,12 @@ export const PatternSettings = ({
 								label="Borders"
 								hint="Lines round the pattern, from its edge out into the margin: one, or several for a frame."
 							>
-								<div className={styles.borders}>
+								<div className={styles.pickList}>
 									{bordersByOffset.map(({ border, index }, place) => (
-										<div
+										<PickRow
 											key={index}
-											className={styles.borderRow}
-											data-picked={index === pickedBorder || undefined}
-											data-grip-row
-										>
-											<button
-												type="button"
-												className={styles.borderPick}
-												aria-pressed={index === pickedBorder}
-												aria-label={`Border ${place + 1}`}
-												onClick={() => setPickedBorder(index)}
-											>
+											name={`Border ${place + 1}`}
+											sample={
 												<span className={styles.borderChip}>
 													<span
 														className={styles.borderSample}
@@ -1792,24 +2267,15 @@ export const PatternSettings = ({
 														}}
 													/>
 												</span>
-
-												<span className={styles.borderText}>
-													{`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
-												</span>
-											</button>
-
-											<IconButton
-												icon="trash"
-												label={`Remove border ${place + 1}`}
-												size="sm"
-												onClick={() => {
-													change({
-														borders: settings.borders.filter((_, other) => other !== index),
-													});
-													setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
-												}}
-											/>
-										</div>
+											}
+											text={`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
+											isPicked={index === pickedBorder}
+											onPick={() => setPickedBorder(index)}
+											onRemove={() => {
+												change({ borders: settings.borders.filter((_, other) => other !== index) });
+												setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
+											}}
+										/>
 									))}
 
 									<Button

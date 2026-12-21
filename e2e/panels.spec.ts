@@ -1343,6 +1343,201 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await expect(examples).toHaveCount(0);
 });
 
+test("Heat map and Dither are picked, changed by settings of their own, move, and open in the editor", async ({
+	page,
+}) => {
+	const picture = { v: 3, pattern: { kind: "waves", hasLines: false }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const settings = async () => (await keptPattern(page)).pattern;
+	await page.getByText("All", { exact: true }).last().click();
+
+	await pickPatternKind(page, "Lines", "Heat map");
+	await page.getByText("Hexes", { exact: true }).click();
+	await expect
+		.poll(settings)
+		.toMatchObject({ kind: "heatmap", heat: { grounds: [{ style: "hexagons" }] } });
+	// A hotspot placed by hand starts in the middle, and its place is set under it.
+	await page.getByRole("button", { name: "Add hotspot" }).click();
+	await page.getByRole("slider", { name: "Across" }).focus();
+	await page.keyboard.press("ArrowRight");
+	await expect
+		.poll(settings)
+		.toMatchObject({ heat: { points: [{ id: "p1", x: 0.51, y: 0.5, pull: 0.7 }] } });
+	// Two of them can be joined, and a line goes with its hotspot.
+	await expect(page.getByRole("button", { name: "Add connection" })).toBeDisabled();
+	await page.getByRole("button", { name: "Add hotspot" }).click();
+	await page.getByRole("button", { name: "Add connection" }).click();
+	await page.getByText("Wavy", { exact: true }).click();
+	await expect
+		.poll(settings)
+		.toMatchObject({ heat: { connections: [{ pointIds: ["p1", "p2"], route: "wavy" }] } });
+	await page.getByRole("button", { name: "Remove hotspot 1" }).click();
+	await expect.poll(settings).toMatchObject({ heat: { points: [{ id: "p2" }], connections: [] } });
+	await page.getByRole("button", { name: "Remove hotspot 1" }).click();
+	await expect.poll(settings).toMatchObject({ heat: { points: [] } });
+	// Its own settings say why when they do nothing, and are there only for it.
+	await page.getByText("None", { exact: true }).click();
+	await expect(page.getByRole("slider", { name: "Cell size" })).toBeDisabled();
+	await page.getByRole("button", { name: "Flow", exact: true }).last().click();
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+
+	await pickPatternKind(page, "Scattered", "Dither");
+	await expect(page.getByRole("slider", { name: "Cell size" })).toHaveCount(0);
+	await page.getByRole("slider", { name: "Brightness" }).focus();
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(settings).toMatchObject({ kind: "dither", dither: { brightness: 0.01 } });
+
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await page.waitForURL((url) => url.pathname === "/");
+	await expect
+		.poll(() => read(page, (state) => state.doc.groups.map((group) => group.pattern?.kind)))
+		.toEqual(["dither"]);
+});
+
+test("the line under a moving pattern's picture fits, its play bar on a row of its own where it's narrow", async ({
+	page,
+}) => {
+	const keys = [0, 1].map((value) => ({ id: `k${value}`, time: value * 4, value, ease: "linear" }));
+	const picture = {
+		v: 3,
+		pattern: { kind: "rings" },
+		motion: { duration: 4, tracks: [{ property: "colorOffset", keys }] },
+		width: 1920,
+		height: 1080,
+	};
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	const line = page.locator("main footer");
+	for (const [width, isNarrow] of [
+		[1440, false],
+		[980, true],
+		[390, true],
+		[340, true],
+	] as const) {
+		await page.setViewportSize({ width, height: 800 });
+		const boxOf = async (name: string) => {
+			const box = await line.getByRole("button", { name }).boundingBox();
+			return { x: 0, y: 0, width: 0, height: 0, ...box };
+		};
+		const shows = line.getByRole("radiogroup", { name: "Shows" }).or(line.getByLabel("Shows"));
+		await expect(shows.first()).toBeVisible();
+		await expect
+			.poll(async () => (await boxOf("Pause")).y < (await boxOf("1920")).y - 20)
+			.toBe(isNarrow);
+		const switched = { x: 0, y: 0, width: 0, height: 0, ...(await shows.first().boundingBox()) };
+		const play = await boxOf("Pause");
+		const isApart =
+			play.x >= switched.x + switched.width ||
+			play.y + play.height <= switched.y ||
+			play.y >= switched.y + switched.height;
+		expect(isApart).toBe(true);
+	}
+	// It works there: a tap on Grid, which was under the play button, makes a grid.
+	await line.getByText("Grid", { exact: true }).click();
+	await expect(line.getByRole("button", { name: "Pause" })).toHaveCount(0);
+});
+
+test("hotspots are placed, moved and removed on the picture itself", async ({ page }) => {
+	const picture = { v: 3, pattern: { kind: "heatmap", margin: 60 }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const places = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { heat?: { points?: { x: number; y: number }[] } };
+		};
+		const points = pattern.heat?.points ?? [];
+		return points.map(({ x, y }) => [Math.round(x * 100), Math.round(y * 100)]);
+	};
+	await page.getByText("All", { exact: true }).last().click();
+	const canvas = page.getByLabel("The pattern", { exact: true });
+	// Out of the mode, a click on the picture adds nothing.
+	await canvas.click();
+	await page.getByRole("button", { name: "Place on picture" }).click();
+	await expect(page.getByText("Click the picture to add a hotspot")).toBeVisible();
+	const middle = async () => {
+		const box = await canvas.boundingBox();
+		return [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	};
+	const [x, y] = await middle();
+	await page.mouse.click(x, y);
+	await expect.poll(places).toEqual([[50, 50]]);
+	await page.mouse.click(x + 120, y + 40);
+	await expect.poll(async () => (await places()).length).toBe(2);
+	// A handle is dragged to where it's wanted, as far as the margin; the last one placed is picked.
+	const first = page.getByRole("button", { name: "Hotspot 1 on the picture" });
+	const second = page.getByRole("button", { name: "Hotspot 2 on the picture" });
+	await expect(second).toHaveAttribute("aria-pressed", "true");
+	await first.hover();
+	await page.mouse.down();
+	await page.mouse.move(x - 60, y, { steps: 3 });
+	await page.mouse.move(x - 2000, y, { steps: 3 });
+	await page.mouse.up();
+	await expect.poll(async () => (await places())[0]).toEqual([0, 50]);
+	await expect(first).toHaveAttribute("aria-pressed", "true");
+	// Picked on the picture, it's picked in the list, whose fields move its handle.
+	await expect(page.getByRole("button", { name: "Hotspot 1", exact: true })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await page.keyboard.press("Delete");
+	await expect(second).toHaveCount(0);
+	await expect.poll(async () => (await places()).length).toBe(1);
+	// A drag past every handle still moves the picture, and places nothing.
+	await page.mouse.move(x - 100, y - 60);
+	await page.mouse.down();
+	await page.mouse.move(x - 40, y - 60, { steps: 3 });
+	await page.mouse.up();
+	await page.keyboard.press("Escape");
+	await expect(first).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Place on picture" })).toBeVisible();
+	expect(await places()).toHaveLength(1);
+});
+
+test("what plays behind the export dialog waits while it's open, then plays on", async ({
+	page,
+}) => {
+	const picture = {
+		v: 3,
+		pattern: { kind: "rings", seed: 5 },
+		motion: {
+			duration: 20,
+			tracks: [
+				{
+					property: "colorOffset",
+					keys: [
+						{ id: "a", time: 0, value: 0, ease: "linear" },
+						{ id: "b", time: 20, value: 1, ease: "linear" },
+					],
+				},
+			],
+		},
+		width: 480,
+		height: 300,
+	};
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	const clock = page.getByText(/^[\d.]+ \/ 20\.0 s$/);
+	const running = await clock.textContent();
+	await expect(clock).not.toHaveText(running ?? "");
+	await page.getByRole("button", { name: "Export" }).click();
+	await page.getByRole("menuitem", { name: /animation/ }).click();
+	await expect(page.getByRole("dialog")).toBeVisible();
+	const held = await clock.textContent();
+	await page.waitForTimeout(500);
+	await expect(clock).toHaveText(held ?? "");
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	await expect(clock).not.toHaveText(held ?? "");
+
+	// The editor's the same.
+	await openEditor(page, "/template/neon-street");
+	await act(page, (s) => s.setPlaying(true));
+	await act(page, (s) => s.setDialog("export"));
+	await expect.poll(() => read(page, (s) => s.isPlaying)).toBe(false);
+	await page.keyboard.press("Escape");
+	await expect.poll(() => read(page, (s) => s.isPlaying)).toBe(true);
+});
+
 test("Randomize drops a moving pattern's own keyframes and keeps its presets", async ({ page }) => {
 	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);

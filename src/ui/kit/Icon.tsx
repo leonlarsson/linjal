@@ -115,6 +115,7 @@ import {
 	Upload,
 	WandSparkles,
 	WavesHorizontal,
+	Wind,
 	X,
 	Zap,
 } from "lucide-react";
@@ -242,6 +243,7 @@ const ICONS = {
 	sun: Sun,
 	zap: Zap,
 	waves: WavesHorizontal,
+	wind: Wind,
 	wand: WandSparkles,
 	dice: Dices,
 	palette: Palette,

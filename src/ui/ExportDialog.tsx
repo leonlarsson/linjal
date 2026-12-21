@@ -37,6 +37,8 @@ interface IPreviewProps {
 	doc: TDoc;
 	/** Plays the loop; else shows the frame at `time`. */
 	isAnimated: boolean;
+	/** Stays on the frame it's at: while exporting, every frame it drew would slow that down. */
+	isHeld: boolean;
 	time: number;
 	/** How many frames a second the loop plays at. */
 	framesPerSecond: number;
@@ -46,14 +48,14 @@ interface IPreviewProps {
 }
 
 /** What will be exported, small: the frame, or the loop playing. */
-const Preview = ({ doc, isAnimated, time, framesPerSecond, start, end }: IPreviewProps) => {
+const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, start, end }: IPreviewProps) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const scale = Math.min(PREVIEW_SIZE / doc.width, PREVIEW_SIZE / doc.height);
 	const width = Math.max(Math.round(doc.width * scale), 1);
 	const height = Math.max(Math.round(doc.height * scale), 1);
 	useEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
-		if (!ctx) {
+		if (!ctx || isHeld) {
 			return;
 		}
 		const ratio = window.devicePixelRatio || 1;
@@ -76,7 +78,7 @@ const Preview = ({ doc, isAnimated, time, framesPerSecond, start, end }: IPrevie
 		};
 		request = requestAnimationFrame(tick);
 		return () => cancelAnimationFrame(request);
-	}, [doc, isAnimated, time, scale, framesPerSecond, start, end]);
+	}, [doc, isAnimated, isHeld, time, scale, framesPerSecond, start, end]);
 	const ratio = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
 	return (
 		<div className={styles.preview} data-see-through={doc.background.isTransparent || undefined}>
@@ -221,6 +223,7 @@ export const ExportDocDialog = ({
 						<Preview
 							doc={doc}
 							isAnimated={format.isAnimated}
+							isHeld={isBusy}
 							time={time}
 							framesPerSecond={rate}
 							start={span.start}
@@ -353,6 +356,15 @@ export const ExportDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "export");
 	const setDialog = useEditor((s) => s.setDialog);
 	const doc = useEditor((s) => s.doc);
+	// What plays behind the dialog waits until it's closed, so it takes nothing from an export.
+	useEffect(() => {
+		if (!isOpen || !useEditor.getState().isPlaying) {
+			return;
+		}
+		const { setPlaying } = useEditor.getState();
+		setPlaying(false);
+		return () => setPlaying(true);
+	}, [isOpen]);
 	// Mounted only while open, so its choices start fresh and the preview costs nothing otherwise.
 	return isOpen ? (
 		<ExportDocDialog doc={doc} time={useEditor.getState().time} onClose={() => setDialog(null)} />

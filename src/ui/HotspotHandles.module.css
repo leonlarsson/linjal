@@ -1,0 +1,69 @@
+/* What a click does while hotspots are placed, along the top of the picture's room. */
+.bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	min-width: 0;
+	padding: 6px 10px;
+	border-bottom: 1px solid var(--divider);
+	background: var(--surface);
+}
+
+.bar > button {
+	flex: none;
+}
+
+.words {
+	min-width: 0;
+	color: var(--text-muted);
+	font-size: 12px;
+}
+
+/* What's inside the picture's margin, which hotspots' places are shares of. */
+.handles {
+	position: absolute;
+}
+
+/* A hotspot on the picture, its number in it as in the list: not a kit button. */
+.handle {
+	all: unset;
+	position: absolute;
+	box-sizing: border-box;
+	width: 20px;
+	height: 20px;
+	margin: -10px 0 0 -10px;
+	border: 1px solid var(--border-strong);
+	border-radius: 50%;
+	background: var(--surface);
+	color: var(--text);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+	text-align: center;
+	cursor: move;
+	pointer-events: auto;
+	touch-action: none;
+	user-select: none;
+}
+
+/* Larger than it looks, for a finger. */
+.handle::after {
+	position: absolute;
+	inset: -6px;
+	border-radius: 50%;
+	content: "";
+}
+
+/* The one whose settings show: on top, and filled. */
+.handle[aria-pressed="true"] {
+	z-index: 1;
+	border-color: var(--accent-contrast);
+	background: var(--accent);
+	color: var(--accent-contrast);
+}
+
+.handle:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}

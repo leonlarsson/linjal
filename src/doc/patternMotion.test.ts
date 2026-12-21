@@ -193,7 +193,7 @@ describe("patterns that move", () => {
 		} as TPattern;
 		for (const preset of PATTERN_MOTIONS) {
 			const reason = preset.whyOff(settings);
-			if (preset.id === "turn" || preset.id === "breathe") {
+			if (["turn", "breathe", "flow"].includes(preset.id)) {
 				continue;
 			}
 			expect(reason, preset.id).toBeNull();
@@ -244,9 +244,16 @@ describe("patterns that move", () => {
 		for (const kind of PATTERN_KINDS) {
 			for (const variant of kind.variants?.map((one) => one.value) ?? [undefined]) {
 				for (const change of changes) {
+					const start = startingSettingsOf(kind.id);
 					const settings = {
-						...startingSettingsOf(kind.id),
+						...start,
 						...(variant ? { variant } : {}),
+						// Enough of a heat map to tell by, and quick to draw.
+						heat: {
+							...start.heat,
+							pathCount: 12,
+							specks: [{ ...start.heat.specks[0], count: 40 }],
+						},
 						...change,
 					} as TPattern;
 					const drawnAt = (angle: number) =>

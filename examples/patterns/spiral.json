@@ -1,0 +1,47 @@
+{
+	"v": 3,
+	"pattern": {
+		"kind": "dither",
+		"seed": 4,
+		"size": 7,
+		"colors": [
+			"#08040f",
+			"#5b1a8c",
+			"#ff3d81",
+			"#ffc53d"
+		],
+		"dither": {
+			"method": "bayer8",
+			"glowStrength": 1.2,
+			"glowReach": 16,
+			"contrast": 1,
+			"shrink": 0.6
+		},
+		"variant": "spiral",
+		"count": 4
+	},
+	"motion": {
+		"duration": 6,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift1",
+						"time": 6,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}
