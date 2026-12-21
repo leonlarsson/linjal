@@ -629,7 +629,11 @@ const MotionSettings = ({ moves, settings, isAll, keyOf, onChange }: IMotionSett
 			{isAll && (
 				<SliderField
 					label="Loop length"
-					hint="How long it takes to move once round and come back to the start."
+					hint={
+						moves.loopLengthOff ??
+						"How long it takes to move once round and come back to the start."
+					}
+					disabled={!!moves.loopLengthOff}
 					value={motion.duration}
 					min={LOOP_RANGE.min}
 					max={LOOP_RANGE.max}
@@ -718,6 +722,8 @@ export interface IPatternMoves {
 	base: TPatternSettings;
 	time: number;
 	onChange: (motion: TPatternMotion) => void;
+	/** Why the loop's length isn't set here (the editor's is the document's), when it isn't. */
+	loopLengthOff?: string;
 }
 
 /**

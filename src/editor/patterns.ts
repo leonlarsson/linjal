@@ -1,3 +1,4 @@
+import { type TPatternMotion, withMotionOf } from "#/doc/patternMotion";
 import {
 	DEFAULT_PATTERN,
 	makePattern,
@@ -6,7 +7,7 @@ import {
 	withPatternAdded,
 	withPatternRemade,
 } from "#/doc/patterns";
-import { PatternSchema, type TShape } from "#/doc/schema";
+import { PatternSchema, type TDoc, type TShape } from "#/doc/schema";
 import { freshTopologyOf } from "#/doc/topology";
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
@@ -155,36 +156,60 @@ const optionsAt = (settings: TPatternSettings, place: IPatternPlace): TPatternOp
 };
 
 /** What the canvas shows while the dialog is open: the document as Add or Update would leave it. */
-export const patternPreview = (settings: TPatternSettings, place: IPatternPlace): IPreview => {
+export const patternPreview = (
+	settings: TPatternSettings,
+	place: IPatternPlace,
+	motion?: TPatternMotion,
+): IPreview => {
 	const options = optionsAt(settings, place);
 	const outline = place.target === "outline" ? outlineForPattern() : null;
-	const { groupId } = place;
 	return {
-		apply: (doc) =>
-			groupId
-				? withPatternRemade(doc, groupId, options)
-				: withPatternAdded(doc, options, place.isBehind, outline),
+		apply: (doc) => made(doc, options, place, outline, motion),
 		shapeCount: makePattern(options).shapes.length,
 	};
 };
 
+/**
+ * The document's shapes and groups with the pattern made (a new one, or its group again), and,
+ * given a motion, its animation with the pattern's settings keyframed by it.
+ */
+const made = (
+	doc: TDoc,
+	options: TPatternOptions,
+	place: IPatternPlace,
+	outline: TShape | null,
+	motion?: TPatternMotion,
+): Pick<TDoc, "shapes" | "groups"> & Partial<Pick<TDoc, "animation">> => {
+	const next = place.groupId
+		? withPatternRemade(doc, place.groupId, options)
+		: withPatternAdded(doc, options, place.isBehind, outline);
+	const groupId = place.groupId ?? next.groups.at(-1)?.id;
+	return motion && groupId ? { ...next, animation: withMotionOf(doc, groupId, motion) } : next;
+};
+
 /** Makes a pattern part of the document, or makes its group again, in one step, and selects it. */
-export const applyPattern = (settings: TPatternSettings, place: IPatternPlace) => {
+export const applyPattern = (
+	settings: TPatternSettings,
+	place: IPatternPlace,
+	/** How its settings are keyframed, in place of how they were; left out, they stay as they are. */
+	motion?: TPatternMotion,
+) => {
 	const state = editor();
 	const options = optionsAt(settings, place);
 	const outline = place.target === "outline" ? outlineForPattern() : null;
 	rememberSettings(settings);
 	let groupId = place.groupId;
 	state.commit((doc) => {
-		const next = groupId
-			? withPatternRemade(doc, groupId, options)
-			: withPatternAdded(doc, options, place.isBehind, outline);
+		const next = made(doc as TDoc, options, place, outline, motion);
 		groupId ??= next.groups.at(-1)?.id ?? null;
 		doc.shapes = next.shapes;
 		doc.groups = next.groups;
+		if (next.animation) {
+			doc.animation = next.animation;
+		}
 	});
-	const made = editor().doc.shapes.filter((shape) => shape.groupId === groupId);
-	state.select({ ...NO_SELECTION, shapeIds: made.map((shape) => shape.id) });
+	const inside = editor().doc.shapes.filter((shape) => shape.groupId === groupId);
+	state.select({ ...NO_SELECTION, shapeIds: inside.map((shape) => shape.id) });
 };
 
 /** Opens the dialog on a pattern's group, to change its settings. */

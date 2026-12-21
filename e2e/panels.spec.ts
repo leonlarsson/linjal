@@ -1249,6 +1249,60 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	expect((await download).suggestedFilename()).toMatch(/\.gif$/);
 });
 
+test("Change pattern on a moving pattern shows it at the playhead, keyframes what's changed there, and keeps the rest", async ({
+	page,
+}) => {
+	test.setTimeout(60_000);
+	await showsAllPatternSettings(page);
+	// Hexagons whose size breathes from 50 at the start to 80 at the end of the loop.
+	const keys = [
+		{ id: "a", time: 0, value: 50, ease: "linear" },
+		{ id: "b", time: 4, value: 80, ease: "linear" },
+	];
+	const picture = {
+		v: 2,
+		pattern: { kind: "hexagons", seed: 3, size: 50 },
+		width: 480,
+		height: 300,
+		motion: { duration: 4, tracks: [{ property: "size", keys }] },
+	};
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await expect.poll(() => read(page, (s) => s.doc.animation.tracks.length)).toBe(1);
+	// Half way through, the dialog shows the size as it is there, with a diamond that says so.
+	await act(page, (s) => {
+		const group = s.doc.groups.find((one) => one.pattern);
+		s.setTime(2);
+		s.select({
+			...s.selection,
+			shapeIds: s.doc.shapes.filter((one) => one.groupId === group?.id).map((one) => one.id),
+		});
+	});
+	// The pattern's own shape, selected with its group, adds no empty row of its own.
+	await expect(page.getByText("Size", { exact: true }).last()).toBeVisible();
+	await page.getByRole("button", { name: "Change pattern…" }).click();
+	const size = page.getByRole("dialog").getByRole("slider", { name: "Size" });
+	await expect(size).toHaveAttribute("aria-valuenow", "65");
+	await expect(page.getByRole("button", { name: "Add size keyframe" })).toBeVisible();
+	// The Loop length is the timeline's here, so it's greyed with why.
+	await expect(
+		page.getByRole("dialog").getByRole("slider", { name: "Loop length" }),
+	).toBeDisabled();
+	// Changed there, it's a keyframe at the playhead, and Update writes it to the document.
+	await size.focus();
+	await page.keyboard.press("ArrowRight");
+	await page.getByRole("button", { name: "Update" }).click();
+	const track = await read(page, (s) =>
+		s.doc.animation.tracks.find((one) => one.property === "pattern.size"),
+	);
+	expect(track?.keys.map((key) => [key.time, key.value])).toEqual([
+		[0, 50],
+		[2, 66],
+		[4, 80],
+	]);
+	expect(await read(page, (s) => s.doc.groups.find((one) => one.pattern)?.pattern?.size)).toBe(50);
+});
+
 test("the patterns page's Copy link and Export show they worked without changing size", async ({
 	page,
 	context,

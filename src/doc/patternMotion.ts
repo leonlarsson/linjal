@@ -143,6 +143,40 @@ export const tracksOfMotion = (motion: TPatternMotion, groupId: string): TTrack[
 		keys: track.keys,
 	}));
 
+/** A pattern group's keyframed settings in a document, as a picture's motion over its loop. */
+export const motionOfGroup = (doc: Pick<TDoc, "animation">, groupId: string): TPatternMotion => ({
+	duration: doc.animation.duration,
+	tracks: doc.animation.tracks
+		.filter(
+			(track) =>
+				track.shapeId === groupId && isPatternTrack(track.property) && track.keys.length > 0,
+		)
+		.map((track) => ({ property: track.property.slice(PATTERN_PATH.length), keys: track.keys })),
+});
+
+/**
+ * A document's animation with a pattern group's settings keyframed as `motion` says, in place
+ * of the keyframes they had; the very animation it had when neither has any.
+ */
+export const withMotionOf = (
+	doc: Pick<TDoc, "animation">,
+	groupId: string,
+	motion: TPatternMotion,
+): TDoc["animation"] => {
+	const isOwn = (track: TTrack) => track.shapeId === groupId && isPatternTrack(track.property);
+	const others = doc.animation.tracks.filter((track) => !isOwn(track));
+	if (others.length === doc.animation.tracks.length && motion.tracks.length === 0) {
+		return doc.animation;
+	}
+	return {
+		...doc.animation,
+		tracks: [
+			...others,
+			...tracksOfMotion(motion, groupId).map((track) => ({ ...track, id: newId() })),
+		],
+	};
+};
+
 /** The pattern's settings as they are at `time`: the very settings given when nothing moves. */
 export const settingsAt = <T extends Omit<TPatternOptions, "box">>(
 	settings: T,
