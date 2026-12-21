@@ -428,6 +428,21 @@ describe("heat maps and dithers", () => {
 	});
 });
 
+describe("a dither", () => {
+	it("covers its whole box, whatever size its specks are", () => {
+		const start = startingSettingsOf("dither");
+		for (const size of [6, 11, 15, 23, 40]) {
+			const dither = { ...start.dither, brightness: 1, swell: 0 };
+			const { shapes } = makePattern({ ...start, size, cellGap: 0, dither, box: BOX });
+			const specks = shapes.filter((shape) => shape.dots.enabled);
+			const reach = (specks[0].dots.size ?? 0) / 2;
+			const ys = specks.flatMap((shape) => shape.points.map((point) => point.y));
+			expect(Math.min(...ys) - reach).toBeLessThanOrEqual(BOX.minY);
+			expect(Math.max(...ys) + reach).toBeGreaterThanOrEqual(BOX.maxY);
+		}
+	});
+});
+
 describe("placed hotspots", () => {
 	const heat = HeatSchema.parse({
 		points: [{ id: "p1" }, { id: "p2" }, { id: "p3" }],
@@ -441,6 +456,31 @@ describe("placed hotspots", () => {
 		const left = withoutHotspot(heat, "p2");
 		expect(left.points.map((one) => one.id)).toEqual(["p1", "p3"]);
 		expect(left.connections).toMatchObject([{ id: "c2", pointIds: ["p1", "p3"] }]);
+	});
+
+	it("keep their heat where they are, however close another is", () => {
+		const start = startingSettingsOf("heatmap");
+		const middle = (x: number) => {
+			const points = [
+				{ id: "p1", x: 0.35, y: 0.5, pull: 0.8 },
+				{ id: "p2", x, y: 0.5, pull: 1 },
+			];
+			const { shapes } = makePattern({
+				...start,
+				count: 2,
+				heat: { ...start.heat, points, strayShare: 0, grounds: [], specks: [] },
+				box: BOX,
+			});
+			// Where paths begin and end: the ends of what's drawn round the first of them.
+			const at = [BOX.minX + 0.35 * (BOX.maxX - BOX.minX), (BOX.minY + BOX.maxY) / 2];
+			const wide = (BOX.maxX - BOX.minX) * 0.08;
+			const round = shapes
+				.flatMap((shape) => shape.points)
+				.filter((point) => Math.hypot(point.x - at[0], point.y - at[1]) < wide);
+			return round.reduce((sum, point) => sum + point.x - at[0], 0) / round.length;
+		};
+		// Paths setting out for the other lean that way a little; drawn over to it, it was 4.5%.
+		expect(Math.abs(middle(0.55))).toBeLessThan((BOX.maxX - BOX.minX) * 0.025);
 	});
 
 	it("are added where they're put, else apart from the others, under a name nothing has", () => {

@@ -153,13 +153,33 @@ const placedOf = ({ box, count, heat }: TPatternOptions, thrownWeight: number) =
 			],
 			own,
 		);
-	/** A place on a path, drawn towards the hotspots near it. */
-	const bent = (at: TVec): TVec =>
-		spots.reduce<TVec>(([x, y], spot) => {
-			const [dx, dy] = [spot.at[0] - x, spot.at[1] - y];
-			const much = spot.pull * 0.6 * Math.exp(-(dx * dx + dy * dy) / (reach * reach));
-			return [x + dx * much, y + dy * much];
-		}, at);
+	/** How much a place so far from a hotspot is its own: all of it there, a little a way off. */
+	const nearnessOf = (dx: number, dy: number, within: number) =>
+		Math.exp(-(dx * dx + dy * dy) / (within * within));
+	/**
+	 * A place on a path, drawn towards the hotspots near it. What's at one hotspot is left to it,
+	 * so two close together each keep their heat where they are.
+	 */
+	const bent = (at: TVec): TVec => {
+		const near = spots.map((spot) => {
+			const [dx, dy] = [spot.at[0] - at[0], spot.at[1] - at[1]];
+			const holds = clamp(spot.pull / 0.15, 0, 1) * nearnessOf(dx, dy, reach * 0.45);
+			return { dx, dy, holds, draws: spot.pull * 0.6 * nearnessOf(dx, dy, reach) };
+		});
+		let [x, y, whole] = [0, 0, 0];
+		near.forEach(({ dx, dy, draws }, i) => {
+			const much = near.reduce(
+				(left, { holds }, j) => (i === j ? left : left * (1 - holds)),
+				draws,
+			);
+			x += dx * much;
+			y += dy * much;
+			whole += much;
+		});
+		// Several on one side never draw it past them.
+		const fits = Math.max(whole / 0.75, 1);
+		return [at[0] + x / fits, at[1] + y / fits];
+	};
 	return { spots, drawnTo, endOf, bent };
 };
 

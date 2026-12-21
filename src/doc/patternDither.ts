@@ -232,11 +232,11 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 	const group = makeGroup("Dither");
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
 	const wanted = Math.max(options.size, Math.sqrt((width * tall) / MOST_SPECKS), 1);
-	// Whole specks across and down, square ones: the box's sides cut what's left over evenly.
+	// Whole specks across and down, square but for the hair that rows are apart to fill the box.
 	const columns = Math.max(Math.round(width / wanted), 1);
 	const cell = width / columns;
 	const rows = Math.max(Math.round(tall / cell), 1);
-	const top = box.minY + (tall - rows * cell) / 2;
+	const rowTall = tall / rows;
 	const [cx, cy] = atShareOf(box, options.center);
 	const side = Math.min(width, tall) * dither.scale;
 	const turn = degToRad(options.angle - 45);
@@ -256,7 +256,7 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 	}
 	const toneAt = (column: number, row: number) => {
 		const px = box.minX + (column + 0.5 + pushes[row]) * cell;
-		const py = top + (row + 0.5) * cell;
+		const py = box.minY + (row + 0.5) * rowTall;
 		let [x, y] = [(px - cx) / side, (py - cy) / side];
 		if (dither.warp > 0) {
 			const [a, b] = [bent(x * 260 + 900, y * 260 + 900), bent(x * 260 + 4000, y * 260 + 2000)];
@@ -307,7 +307,7 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 				byLook[(level - 1) * fades + fade].push({
 					id: idOf(),
 					x: box.minX + (column + 0.5) * cell,
-					y: top + (row + 0.5) * cell,
+					y: box.minY + (row + 0.5) * rowTall,
 					isDot: false,
 					cornerRadius: null,
 				});
@@ -337,7 +337,7 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 					placement: "everyPoint",
 					shape,
 					// Specks that touch lap a hair, so nothing shows between two colors.
-					size: Math.max(cell * (1 - options.cellGap) * grown + overlap, 0.5),
+					size: Math.max(Math.max(cell, rowTall) * (1 - options.cellGap) * grown + overlap, 0.5),
 					color: marks[level],
 				},
 				glow: {
