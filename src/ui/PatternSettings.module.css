@@ -430,8 +430,9 @@
 	display: none;
 }
 
-/* Straight after a section, whose own hairline is already there. */
-.section + .more {
+/* Straight after a section, whose own hairline is already there: the last of the settings the
+   search looks through (before the line it says nothing was found on). */
+.found:has(> .section + .nothingFound) + .more {
 	border-top: 0;
 }
 

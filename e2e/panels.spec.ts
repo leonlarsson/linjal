@@ -1503,6 +1503,11 @@ test("the pattern settings' search finds any setting, even one Simple leaves out
 	const picture = { v: 2, pattern: { kind: "contours", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await expect(page.getByText("Looking for more?")).toBeVisible();
+	// Straight under Motion's own hairline, its line isn't drawn twice.
+	await expect(page.getByText("Looking for more?").locator("..")).toHaveCSS(
+		"border-top-width",
+		"0px",
+	);
 	await expect(page.getByRole("slider", { name: "Dash length" })).toHaveCount(0);
 	// The magnifier swaps the throws for the box, which takes the keyboard at once.
 	await page.getByRole("button", { name: "Search every setting" }).click();
