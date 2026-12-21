@@ -12,7 +12,7 @@ import {
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { STILL, settingsAt, withSettingsEdit } from "#/doc/patternMotion";
+import { keyTimesOf, STILL, settingsAt, withSettingsEdit } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
 import {
@@ -695,6 +695,7 @@ const usePatternPlayback = (picture: IPatternPicture, startsPlaying = false) => 
 			time={playhead}
 			duration={motion.duration}
 			onScrub={setTime}
+			keyTimes={keyTimesOf(motion)}
 		/>
 	);
 	return {

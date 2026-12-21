@@ -143,6 +143,12 @@ export const tracksOfMotion = (motion: TPatternMotion, groupId: string): TTrack[
 		keys: track.keys,
 	}));
 
+/** Every time a keyframe of the motion is at, once each, in order. */
+export const keyTimesOf = (motion: TPatternMotion): number[] =>
+	[...new Set(motion.tracks.flatMap((track) => track.keys.map((key) => key.time)))].sort(
+		(a, b) => a - b,
+	);
+
 /** A pattern group's keyframed settings in a document, as a picture's motion over its loop. */
 export const motionOfGroup = (doc: Pick<TDoc, "animation">, groupId: string): TPatternMotion => ({
 	duration: doc.animation.duration,

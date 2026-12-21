@@ -292,6 +292,22 @@
 	background: var(--text-muted);
 }
 
+/*
+ * A marked value: a small amber diamond on the track, where the thumb's middle would be (the
+ * thumb keeps inside the track's ends, so the marks do too). Its shape says keyframe, not only
+ * its colour.
+ */
+.sliderMark {
+	position: absolute;
+	top: 50%;
+	left: calc(5px + (100% - 10px) * var(--at));
+	width: 6px;
+	height: 6px;
+	background: var(--amber);
+	transform: translate(-50%, -50%) rotate(45deg);
+	pointer-events: none;
+}
+
 .sliderThumb {
 	width: 10px;
 	height: 10px;

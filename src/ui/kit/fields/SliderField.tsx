@@ -118,10 +118,20 @@ interface IPlainSliderProps {
 	min: number;
 	max: number;
 	step: number;
+	/** Values marked along the track with a small diamond (a scrub bar's keyframes). */
+	marks?: number[];
 }
 
 /** A slider alone, without a label or a number box: a scrub bar, say. */
-export const PlainSlider = ({ label, value, onChange, min, max, step }: IPlainSliderProps) => (
+export const PlainSlider = ({
+	label,
+	value,
+	onChange,
+	min,
+	max,
+	step,
+	marks = [],
+}: IPlainSliderProps) => (
 	<Slider.Root
 		className={styles.slider}
 		thumbAlignment="edge"
@@ -134,6 +144,15 @@ export const PlainSlider = ({ label, value, onChange, min, max, step }: IPlainSl
 		<Slider.Control className={styles.sliderControl}>
 			<Slider.Track className={styles.sliderTrack}>
 				<Slider.Indicator className={styles.sliderIndicator} />
+
+				{marks.map((mark) => (
+					<span
+						key={mark}
+						className={styles.sliderMark}
+						style={{ "--at": (clamp(mark, min, max) - min) / (max - min || 1) } as CSSProperties}
+						aria-hidden
+					/>
+				))}
 
 				<Slider.Thumb className={styles.sliderThumb} aria-label={label} />
 			</Slider.Track>

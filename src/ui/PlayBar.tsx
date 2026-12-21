@@ -13,6 +13,8 @@ interface IPlayBarProps {
 	onScrub: (time: number) => void;
 	/** Whether Space plays and pauses. */
 	hasShortcut?: boolean;
+	/** The times of its keyframes, marked along the scrub bar. */
+	keyTimes?: number[];
 }
 
 /**
@@ -26,6 +28,7 @@ export const PlayBar = ({
 	duration,
 	onScrub,
 	hasShortcut = true,
+	keyTimes,
 }: IPlayBarProps) => {
 	useHotkeys([
 		{
@@ -50,6 +53,7 @@ export const PlayBar = ({
 					min={0}
 					max={duration}
 					step={0.01}
+					marks={keyTimes}
 					onChange={(next) => {
 						onPlayingChange(false);
 						onScrub(next);
