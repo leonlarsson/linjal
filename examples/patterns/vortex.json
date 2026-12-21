@@ -1,0 +1,70 @@
+{
+	"v": 2,
+	"pattern": {
+		"kind": "rays",
+		"seed": 9,
+		"count": 30,
+		"stray": 0.1,
+		"twist": 0.3,
+		"center": [
+			0.5,
+			0.5
+		],
+		"coloring": "tiled",
+		"colors": [
+			"#070404",
+			"#150707",
+			"#2a0a0a",
+			"#5e0f12",
+			"#b3161d",
+			"#ff4a36"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "twist",
+				"keys": [
+					{
+						"id": "twist0",
+						"time": 0,
+						"value": 0.3,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "twist1",
+						"time": 8,
+						"value": 0.8,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "twist2",
+						"time": 16,
+						"value": 0.3,
+						"ease": "easeInOut"
+					}
+				]
+			},
+			{
+				"property": "colorOffset",
+				"keys": [
+					{
+						"id": "colorOffset0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "colorOffset1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

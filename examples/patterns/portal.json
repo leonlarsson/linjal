@@ -1,0 +1,50 @@
+{
+	"v": 2,
+	"pattern": {
+		"kind": "rings",
+		"seed": 3,
+		"count": 22,
+		"stray": 0.08,
+		"center": [
+			0.5,
+			0.55
+		],
+		"markShape": "circle",
+		"colors": [
+			"#0a0314",
+			"#3b0a5e",
+			"#8e1d7d",
+			"#e0396a",
+			"#ff8a4c",
+			"#ffd27a",
+			"#ff8a4c",
+			"#e0396a",
+			"#8e1d7d",
+			"#3b0a5e"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "colorOffset",
+				"keys": [
+					{
+						"id": "colorOffset0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "colorOffset1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

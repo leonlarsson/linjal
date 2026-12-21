@@ -1,0 +1,49 @@
+{
+	"v": 2,
+	"pattern": {
+		"kind": "contours",
+		"variant": "bands",
+		"seed": 44,
+		"size": 180,
+		"count": 12,
+		"height": 0.45,
+		"hasLines": true,
+		"lineWidth": 1.2,
+		"lineColor": "#ffcc80",
+		"lineOpacity": 0.3,
+		"heavyLineEvery": 0,
+		"colors": [
+			"#0d0503",
+			"#2a0d06",
+			"#5c1a0b",
+			"#a3320f",
+			"#e2661c",
+			"#ffb347"
+		],
+		"fieldShiftReach": 0.12
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 30,
+		"tracks": [
+			{
+				"property": "fieldShift",
+				"keys": [
+					{
+						"id": "fieldShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "fieldShift1",
+						"time": 30,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

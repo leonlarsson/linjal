@@ -1,0 +1,74 @@
+{
+	"v": 2,
+	"pattern": {
+		"kind": "waves",
+		"seed": 5,
+		"count": 14,
+		"size": 60,
+		"height": 0.35,
+		"hasLines": true,
+		"lineWidth": 1.5,
+		"lineColor": "#f1f5f9",
+		"lineOpacity": 0.35,
+		"colors": [
+			"#020b16",
+			"#06264a",
+			"#0c4a7a",
+			"#2f86b8",
+			"#a9dcf0"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "height",
+				"keys": [
+					{
+						"id": "height0",
+						"time": 0,
+						"value": 0.35,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "height1",
+						"time": 7,
+						"value": 0.7,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "height2",
+						"time": 14,
+						"value": 0.35,
+						"ease": "easeInOut"
+					}
+				]
+			},
+			{
+				"property": "colorOffset",
+				"keys": [
+					{
+						"id": "colorOffset0",
+						"time": 0,
+						"value": 0,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "colorOffset1",
+						"time": 7,
+						"value": 0.25,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "colorOffset2",
+						"time": 14,
+						"value": 0,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}

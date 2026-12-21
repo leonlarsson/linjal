@@ -1,0 +1,54 @@
+{
+	"v": 2,
+	"pattern": {
+		"kind": "cubes",
+		"seed": 4,
+		"size": 64,
+		"coloring": "gradient",
+		"gradientShape": "linear",
+		"angle": 0,
+		"center": [
+			0.5,
+			0.5
+		],
+		"shadeStrength": 1.2,
+		"hasLines": true,
+		"lineWidth": 1,
+		"lineColor": "#0b0d1a",
+		"colors": [
+			"#0b0d1a",
+			"#1f2a66",
+			"#4f5fe8",
+			"#9fe7ff",
+			"#f6f2ff",
+			"#9fe7ff",
+			"#4f5fe8",
+			"#1f2a66",
+			"#0b0d1a"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "angle",
+				"keys": [
+					{
+						"id": "angle0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "angle1",
+						"time": 20,
+						"value": 360,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

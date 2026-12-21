@@ -1,0 +1,67 @@
+{
+	"v": 2,
+	"pattern": {
+		"kind": "flow",
+		"variant": "tapered",
+		"seed": 7,
+		"size": 40,
+		"stray": 0.38,
+		"angle": -18,
+		"lineWidth": 8,
+		"colors": [
+			"#080605",
+			"#2a1b12",
+			"#6e4527",
+			"#c98b4b",
+			"#f4dcb4"
+		],
+		"fieldShiftReach": 0.1
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "fieldShift",
+				"keys": [
+					{
+						"id": "fieldShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "fieldShift1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "colorOffset",
+				"keys": [
+					{
+						"id": "colorOffset0",
+						"time": 0,
+						"value": 0,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "colorOffset1",
+						"time": 12,
+						"value": 0.18,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "colorOffset2",
+						"time": 24,
+						"value": 0,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}
