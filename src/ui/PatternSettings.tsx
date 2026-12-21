@@ -1042,6 +1042,44 @@ export const PatternSettings = ({
 					)}
 
 					{isAll && (
+						<SliderField
+							label="Gap"
+							hint={
+								linesOff ??
+								(settings.lineStyle === "solid"
+									? "Solid lines have no gaps. Choose Dashed or Dotted."
+									: "How far apart the dashes or dots are: 100% as the style spaces them, growing with the width.")
+							}
+							value={Math.round(settings.lineGapScale * 100)}
+							min={25}
+							max={400}
+							step={5}
+							suffix="%"
+							disabled={!!linesOff || settings.lineStyle === "solid"}
+							onChange={(value) => change({ lineGapScale: value / 100 })}
+						/>
+					)}
+
+					{isAll && (
+						<SliderField
+							label="Dash length"
+							hint={
+								linesOff ??
+								(settings.lineStyle === "dashed"
+									? "How long each dash is: 100% as the style draws it, growing with the width."
+									: "Only dashed lines have dashes. Choose Dashed.")
+							}
+							value={Math.round(settings.lineDashScale * 100)}
+							min={25}
+							max={400}
+							step={5}
+							suffix="%"
+							disabled={!!linesOff || settings.lineStyle !== "dashed"}
+							onChange={(value) => change({ lineDashScale: value / 100 })}
+						/>
+					)}
+
+					{isAll && (
 						<SegmentedField
 							label="Line ends"
 							hint={

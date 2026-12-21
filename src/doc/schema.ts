@@ -817,6 +817,13 @@ export const PatternSchema = z.object({
 	 * dots stay round whatever this says, since a dot is a round end.
 	 */
 	lineEnds: z.enum(["auto", "round", "square", "flat"]).default("auto"),
+	/**
+	 * How far apart its dashes or dots are, as a share of the style's own spacing (which grows
+	 * with the line's width): 1 as the style draws it. Solid lines have none.
+	 */
+	lineGapScale: z.number().min(0.25).max(4).default(1),
+	/** How long its dashes are, as a share of the style's own (which grows with the width). */
+	lineDashScale: z.number().min(0.25).max(4).default(1),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

@@ -246,6 +246,19 @@ describe("patterns", () => {
 		expect(capOf({ lineStyle: "dotted", lineEnds: "flat" })).toBe("round");
 	});
 
+	it("spaces dashes and dots by Gap and Dash length, which grow with the width", () => {
+		const strokeOf = (patch: Partial<TPatternOptions>) =>
+			makePattern(optionsFor({ kind: "squares", hasLines: true, lineWidth: 2, ...patch })).shapes[0]
+				.stroke;
+		expect(strokeOf({ lineStyle: "dashed" })).toMatchObject({ dashLength: 8, dashGap: 6 });
+		expect(strokeOf({ lineStyle: "dashed", lineGapScale: 2, lineDashScale: 0.5 })).toMatchObject({
+			dashLength: 4,
+			dashGap: 12,
+		});
+		expect(strokeOf({ lineStyle: "dotted", lineGapScale: 2 }).dashGap).toBe(10);
+		expect(strokeOf({ lineGapScale: 2 })).toMatchObject({ dashLength: 0, dashGap: 0 });
+	});
+
 	it("clips to its margin when asked, in a clipped group of its own, the frame outside it", () => {
 		for (const kind of ["contours", "squares"] as const) {
 			const options = optionsFor({

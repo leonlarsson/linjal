@@ -753,6 +753,8 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	lineOpacity: 1,
 	heavyLineEvery: 5,
 	lineEnds: "auto",
+	lineGapScale: 1,
+	lineDashScale: 1,
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -884,6 +886,8 @@ export const randomPattern = (
 		lineOpacity: 1,
 		heavyLineEvery: 5,
 		lineEnds: "auto",
+		lineGapScale: 1,
+		lineDashScale: 1,
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -2124,6 +2128,20 @@ const underAll = (
 		[lines !== "none", areOn && settings.lineColor !== start.lineColor, "Line color"],
 		[lines !== "none", areOn && settings.lineOpacity !== start.lineOpacity, "Line opacity"],
 		[lines !== "none", (isDrawn || areOn) && settings.lineEnds !== start.lineEnds, "Line ends"],
+		[
+			lines !== "none",
+			(isDrawn || areOn) &&
+				settings.lineStyle !== "solid" &&
+				settings.lineGapScale !== start.lineGapScale,
+			"Gap",
+		],
+		[
+			lines !== "none",
+			(isDrawn || areOn) &&
+				settings.lineStyle === "dashed" &&
+				settings.lineDashScale !== start.lineDashScale,
+			"Dash length",
+		],
 		[
 			hidden("heavyLines"),
 			(isDrawn || areOn) && settings.heavyLineEvery !== start.heavyLineEvery,

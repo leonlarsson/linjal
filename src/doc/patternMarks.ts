@@ -108,16 +108,19 @@ const fadedPaint = (paint: TStroke["paint"], opacity: number): TStroke["paint"] 
 /** A line of the pattern's own line width, style and opacity, in a paint. */
 export const patternStrokeOf = (
 	options: Pick<TPatternOptions, "lineWidth" | "lineStyle"> &
-		Partial<Pick<TPatternOptions, "lineOpacity" | "lineEnds">>,
+		Partial<Pick<TPatternOptions, "lineOpacity" | "lineEnds" | "lineGapScale" | "lineDashScale">>,
 	paint: TStroke["paint"],
 	widthProfile: TStroke["widthProfile"] = [],
 ): TStroke => {
 	const width = options.lineWidth;
+	// Each style's own spacing, grown with the width, then by the pattern's gap and dash length.
+	const gap = options.lineGapScale ?? 1;
+	const length = options.lineDashScale ?? 1;
 	const dashes = {
 		solid: { cap: "round", dashLength: 0, dashGap: 0 },
-		dashed: { cap: "butt", dashLength: width * 4, dashGap: width * 3 },
+		dashed: { cap: "butt", dashLength: width * 4 * length, dashGap: width * 3 * gap },
 		// A dash too short to see, with round ends: a row of dots.
-		dotted: { cap: "round", dashLength: 0.01, dashGap: width * 2.5 },
+		dotted: { cap: "round", dashLength: 0.01, dashGap: width * 2.5 * gap },
 	}[options.lineStyle] as Pick<TStroke, "cap" | "dashLength" | "dashGap">;
 	// Ends chosen apply to lines and dashes; a dot is a round end, so dots keep it.
 	const ends = options.lineEnds ?? "auto";
