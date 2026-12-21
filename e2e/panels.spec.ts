@@ -1379,7 +1379,7 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 test("each page says what it is to search engines and link previews", async ({ page, request }) => {
 	// The server's own answer, which is all a crawler reads.
 	const html = await (await request.get("/patterns")).text();
-	expect(html).toContain("<title>Pattern generator · Linjal</title>");
+	expect(html).toContain("<title>Pattern generator — Linjal</title>");
 	expect(html).toContain('<link rel="canonical" href="https://linjal.app/patterns"/>');
 	expect(html).toContain(
 		'<meta property="og:image" content="https://linjal.app/og-patterns.png"/>',
@@ -1951,7 +1951,7 @@ test("the site tells a program how to draw: an index, the guide, the format, a c
 	expect((await request.post("/api/check", { data: "not json" })).status()).toBe(400);
 });
 
-test("Share a link makes a public link that opens the document, and Stop sharing ends it", async ({
+test("Share this document makes a public link that opens the document, and Stop sharing ends it", async ({
 	page,
 	context,
 }) => {
@@ -1960,14 +1960,13 @@ test("Share a link makes a public link that opens the document, and Stop sharing
 	const name = await read(page, (s) => s.doc.name);
 	const shapes = await read(page, (s) => s.doc.shapes.length);
 	await page.getByRole("menuitem", { name: "File" }).click();
-	await page.getByRole("menuitem", { name: "Share a link…" }).click();
+	await page.getByRole("menuitem", { name: "Share this document…" }).click();
 	const dialog = page.getByRole("dialog");
 	await expect(dialog.getByText("anyone with the link")).toBeVisible();
-	await dialog.getByRole("button", { name: "Create a public link" }).click();
+	await dialog.getByRole("button", { name: "Create link", exact: true }).click();
 	const link = dialog.locator("[data-shared-link]");
 	await expect(link).toBeVisible();
 	const url = (await link.textContent()) ?? "";
-	await expect(dialog.getByText("Shared from this browser")).toBeVisible();
 	await dialog.getByRole("button", { name: "Copy link", exact: true }).click();
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
 
@@ -2008,9 +2007,13 @@ test("Share a link makes a public link that opens the document, and Stop sharing
 	await expect.poll(() => new URL(other.url()).pathname).toBe("/");
 	expect(await other.evaluate(() => localStorage.getItem("linjal:open"))).not.toBeNull();
 
-	// Stopped, the link says it's gone.
-	await dialog.getByRole("button", { name: "Stop sharing", exact: true }).click();
-	await expect(dialog.getByText("Shared from this browser")).toBeHidden();
+	// Opened again, the dialog lists it as this document's; stopped, it's gone from there.
+	await dialog.getByRole("button", { name: "Close" }).last().click();
+	await page.getByRole("menuitem", { name: "File" }).click();
+	await page.getByRole("menuitem", { name: "Share this document…" }).click();
+	await expect(dialog.getByText("This document's links")).toBeVisible();
+	await dialog.getByRole("button", { name: /^Stop sharing/ }).click();
+	await expect(dialog.getByText("This document's links")).toBeHidden();
 	const gone = await context.newPage();
 	await gone.goto(new URL(url).pathname);
 	await expect(gone.getByText("This link doesn't open")).toBeVisible({ timeout: 20_000 });
@@ -2106,4 +2109,66 @@ test("a still drawing's preview has no play button or scrub bar", async ({ page 
 	await expect(page.getByRole("slider", { name: "Time" })).toBeHidden();
 	await expect(page.getByRole("button", { name: /^(Play|Pause)$/ })).toBeHidden();
 	expect(await read(page, (s) => s.isPlaying)).toBe(false);
+});
+
+test("a pattern's short link opens it to look at, listed in the share dialog and stopped there", async ({
+	page,
+	context,
+	browser,
+}) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await page.goto("/patterns");
+	const keptLink = () =>
+		page.evaluate(
+			() => Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
+		);
+	await expect.poll(keptLink).not.toBe("");
+	const before = await keptLink();
+	// Copy link's arrow offers the short link, made in the dialog, permanent unless another is picked.
+	await page.getByRole("button", { name: "More ways to share" }).click();
+	await page.getByRole("menuitem", { name: /Share this pattern/ }).click();
+	await expect(page.getByRole("combobox", { name: "Keep it", exact: true })).toHaveText(
+		/Permanent/,
+	);
+	await page.getByRole("button", { name: "Create link", exact: true }).click();
+	const url = await page.locator("[data-shared-link]").textContent();
+	expect(url).toMatch(/\/p\/[A-Za-z0-9_-]{12}$/);
+	// Made and copied in one go.
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+	await expect(page.getByText("it never expires.", { exact: false })).toBeVisible();
+	// Another browser opens it to look at, keeping nothing, then edits a copy of it.
+	const other = await browser.newContext();
+	const visitor = await other.newPage();
+	const visitorsLink = () =>
+		visitor.evaluate(
+			() => Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
+		);
+	await visitor.goto(new URL(url ?? "").pathname);
+	await expect(visitor.getByRole("button", { name: "Edit a copy" })).toBeVisible({
+		timeout: 20_000,
+	});
+	await expect(visitor.getByText(/Shared by link/)).toBeVisible();
+	await expect(visitor.getByRole("button", { name: "Randomize" })).toHaveCount(0);
+	expect(await visitorsLink()).toBe("");
+	await visitor.getByRole("button", { name: "Edit a copy" }).click();
+	await expect(visitor).toHaveURL(/\/patterns$/);
+	await expect.poll(visitorsLink).toBe(before);
+	await expect(visitor.getByRole("button", { name: "Back to link" })).toBeDisabled();
+	await other.close();
+	// Reopened on the same pattern, the dialog lists it as this pattern's; changed, the link is
+	// folded under the others. It stops with its key.
+	await page.getByRole("button", { name: "Close" }).last().click();
+	const openDialog = async () => {
+		await page.getByRole("button", { name: "More ways to share" }).click();
+		await page.getByRole("menuitem", { name: /Share this pattern/ }).click();
+	};
+	await openDialog();
+	await expect(page.getByText("This pattern's links")).toBeVisible();
+	await page.getByRole("button", { name: "Close" }).last().click();
+	await page.getByRole("button", { name: "Randomize", exact: true }).click();
+	await openDialog();
+	await expect(page.getByText("This pattern's links")).toBeHidden();
+	await page.getByRole("button", { name: /Other pattern links \(1\)/ }).click();
+	await page.getByRole("button", { name: /^Stop sharing/ }).click();
+	await expect(page.getByRole("button", { name: /Other pattern links/ })).toHaveCount(0);
 });

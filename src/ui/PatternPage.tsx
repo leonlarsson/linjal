@@ -12,7 +12,7 @@ import {
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { makePattern, randomPattern } from "#/doc/patterns";
+import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
@@ -36,6 +36,7 @@ import {
 	rememberPatternPage,
 } from "#/editor/persistence";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
+import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
 import { notify } from "#/editor/toasts";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
@@ -62,6 +63,7 @@ import {
 	SegmentedField,
 	SelectField,
 	SliderField,
+	SplitButton,
 	Toaster,
 	Tooltip,
 	TooltipProvider,
@@ -69,11 +71,14 @@ import {
 	VectorField,
 	ZoomControls,
 } from "./kit";
+import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
 import { PatternSettings, SettingsShown, Throws } from "./PatternSettings";
+import { ShareDialog } from "./ShareDialog";
 import { SupportLink } from "./SupportLink";
 import { TopBar } from "./TopBar";
-import { useNarrowLayout } from "./useMediaQuery";
+import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
+import { sharedByLinkWords, ViewNote } from "./ViewNote";
 
 import styles from "./PatternPage.module.css";
 
@@ -598,12 +603,201 @@ const Preview = ({ picture, pickedTile, onPickTile, controls }: IPreviewProps) =
 /** The grid's own settings, which its Reset puts back; its tiles' patterns are left as they are. */
 const GRID_LAYOUT = ["columns", "rows", "gap", "backgroundColor"] as const;
 
-export const PatternPage = () => {
+/** A canvas only goes so large: the PNG sizes past that are greyed in the Export menu. */
+const fitsInPng = (whole: { width: number; height: number }, scale: number) =>
+	Math.max(whole.width, whole.height) * scale <= MOST_PNG_SIDE &&
+	whole.width * whole.height * scale ** 2 <= MOST_PNG_PIXELS;
+
+/** What a picture is called where it's listed or shown: the kind of pattern, or a grid. */
+const nameOfPicture = (picture: IPatternPicture) =>
+	picture.grid.enabled
+		? "Grid"
+		: (PATTERN_KINDS.find((each) => each.id === picture.settings.kind)?.name ?? "Pattern");
+
+/**
+ * Export, a menu of PNG at one, two or four times the size and SVG, on the patterns page and on
+ * a shared pattern's view alike. It turns while the picture is made and ticks once it's saved.
+ */
+const ExportMenu = ({ picture }: { picture: IPatternPicture }) => {
+	const { isDone, markDone } = useDone();
+	const [isMaking, setIsMaking] = useState(false);
+	const whole = wholeSizeOf(picture);
+	const save = async (format: "png" | "svg", scale = 1) => {
+		setIsMaking(true);
+		try {
+			const doc = docOfPicture(picture);
+			const blob = await exportDoc(doc, { format, scale, time: 0 });
+			downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
+			markDone("export");
+		} catch {
+			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
+		}
+		setIsMaking(false);
+	};
+	return (
+		<Menu>
+			<MenuTrigger button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking }}>
+				Export
+			</MenuTrigger>
+
+			<MenuPopup align="end">
+				{PNG_SCALES.map((scale) => (
+					<MenuItem
+						key={scale}
+						label={scale === 1 ? "PNG" : `PNG at ${scale}×`}
+						description={
+							fitsInPng(whole, scale)
+								? `${whole.width * scale} × ${whole.height * scale} px`
+								: "Larger than a browser can make"
+						}
+						disabled={!fitsInPng(whole, scale)}
+						onClick={() => void save("png", scale)}
+					/>
+				))}
+
+				<MenuSeparator />
+
+				<MenuItem
+					label="SVG"
+					description="Lines and shapes, sharp at any size"
+					onClick={() => void save("svg")}
+				/>
+			</MenuPopup>
+		</Menu>
+	);
+};
+
+/** Where a shared pattern's link stands while it's read. */
+interface ISharedArrival {
+	picture: IPatternPicture | null;
+	expiresAt: string | null;
+	secondsLeft: number | null;
+	failure: string | null;
+}
+
+/**
+ * A short link's pattern (`/p/<id>`), open to be looked at as a shared document is: the picture
+ * alone under a bar with its name, a line on where it's from, and Close, Export and Edit a copy.
+ * Nothing is kept in this browser until Edit a copy, which opens the patterns page on it as a long
+ * link would (so Back to link brings it back); Close goes to the page as it was.
+ */
+const SharedPatternView = ({ id }: { id: string }) => {
+	const navigate = useNavigate();
+	const isSmall = useMediaQuery("(max-width: 600px)");
+	const [arrival, setArrival] = useState<ISharedArrival>({
+		picture: null,
+		expiresAt: null,
+		secondsLeft: null,
+		failure: null,
+	});
+	useEffect(() => {
+		let isCurrent = true;
+		const fallback = {
+			settings: DEFAULT_PATTERN,
+			grid: DEFAULT_GRID,
+			width: SIZES[0].width,
+			height: SIZES[0].height,
+		};
+		fetchSharedPattern(id, fallback, (secondsLeft) => {
+			if (isCurrent) {
+				setArrival((was) => ({ ...was, secondsLeft }));
+			}
+		})
+			.then(({ picture, expiresAt }) => {
+				if (isCurrent) {
+					setArrival({ picture, expiresAt, secondsLeft: null, failure: null });
+				}
+			})
+			.catch((error) => {
+				if (isCurrent) {
+					setArrival({
+						picture: null,
+						expiresAt: null,
+						secondsLeft: null,
+						failure: error instanceof ShareError ? error.message : "Try again in a moment.",
+					});
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	}, [id]);
+	const close = () => void navigate({ to: "/patterns" });
+	const { picture, expiresAt, secondsLeft, failure } = arrival;
+	if (!picture) {
+		return (
+			<LinkScreen
+				noun="pattern"
+				secondsLeft={secondsLeft}
+				failure={failure}
+				goOnLabel="Go to patterns"
+				onGoOn={close}
+			/>
+		);
+	}
+	const name = nameOfPicture(picture);
+	const whole = wholeSizeOf(picture);
+	const edit = () => void navigate({ to: "/patterns", hash: patternToLink(picture) });
+	return (
+		<TooltipProvider>
+			<div className={styles.viewPage}>
+				<TopBar
+					keepsName
+					linksToEditor
+					narrow="ends"
+					middle={!isSmall && <span className={styles.viewName}>{name}</span>}
+					trail={
+						<>
+							<SupportLink isCompact={isSmall} />
+
+							<Button variant="ghost" onClick={close}>
+								Close
+							</Button>
+
+							<ExportMenu picture={picture} />
+
+							<Button variant="primary" icon="pen" onClick={edit}>
+								Edit a copy
+							</Button>
+						</>
+					}
+				/>
+
+				<ViewNote name={isSmall ? name : undefined}>
+					{`${sharedByLinkWords(expiresAt)} Not kept in this browser until you edit a copy.`}
+				</ViewNote>
+
+				<main className={styles.viewMain}>
+					<Preview
+						picture={picture}
+						pickedTile={null}
+						onPickTile={() => {}}
+						controls={<span className={styles.viewSize}>{`${whole.width} × ${whole.height}`}</span>}
+					/>
+				</main>
+			</div>
+
+			<Toaster />
+		</TooltipProvider>
+	);
+};
+
+interface IPatternPageProps {
+	/** A short link's id (`/p/<id>`): the page opens on the pattern it holds once it's read. */
+	sharedId?: string;
+}
+
+export const PatternPage = ({ sharedId }: IPatternPageProps) =>
+	sharedId ? <SharedPatternView id={sharedId} /> : <OwnPatternPage />;
+
+/** The generator: the settings beside the picture, kept in this browser as it changes. */
+const OwnPatternPage = () => {
 	const navigate = useNavigate();
 	const [opening] = useState(openingOf);
 	const [picture, setPicture] = useState(opening.picture);
 	// The pattern as a link opened in this visit had it, so changes can be taken back to it.
 	const [linkedPicture, setLinkedPicture] = useState(opening.fromLink);
+	const [isSharing, setIsSharing] = useState(false);
 	const [pickedTile, setPickedTile] = useState<number | null>(null);
 	const [keepsProportion, setKeepsProportion] = useState(false);
 	// On a phone the actions fill a row of their own, so the coffee link is beside the name.
@@ -663,29 +857,11 @@ export const PatternPage = () => {
 	const tileSize = firstTile
 		? `${Math.round(firstTile.box.maxX - firstTile.box.minX)} × ${Math.round(firstTile.box.maxY - firstTile.box.minY)}`
 		: "";
-	// A canvas only goes so large: the PNG sizes past that are greyed in the Export menu.
-	const fits = (scale: number) =>
-		Math.max(whole.width, whole.height) * scale <= MOST_PNG_SIDE &&
-		whole.width * whole.height * scale ** 2 <= MOST_PNG_PIXELS;
-	const canSavePng = fits(1);
+	const canSavePng = fitsInPng(whole, 1);
 	const colorsShown = tileSettings?.colors ?? settings.colors;
 	const palette = useMemo(() => [...new Set(colorsShown)], [colorsShown]);
-	// The bar's buttons leave nothing else to see, so each shows a tick once it's done, and
-	// Export turns while the picture is made.
+	// Copy link leaves nothing else to see, so it shows a tick once it's done.
 	const { isDone, markDone } = useDone();
-	const [isMaking, setIsMaking] = useState(false);
-	const save = async (format: "png" | "svg", scale = 1) => {
-		setIsMaking(true);
-		try {
-			const doc = docOfPicture(picture);
-			const blob = await exportDoc(doc, { format, scale, time: 0 });
-			downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
-			markDone("export");
-		} catch {
-			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
-		}
-		setIsMaking(false);
-	};
 	const copyLink = async () => {
 		try {
 			await navigator.clipboard.writeText(
@@ -697,6 +873,8 @@ export const PatternPage = () => {
 			notify("Couldn't copy the link", "This browser didn't allow it.", "error");
 		}
 	};
+	// What a short link is listed as in this browser: the kind of pattern, or a grid.
+	const shareName = nameOfPicture(picture);
 	const isAsLinked =
 		linkedPicture !== null && patternToLink(linkedPicture) === patternToLink(picture);
 	const goBackTo = (linked: IPatternPicture) => {
@@ -811,9 +989,22 @@ export const PatternPage = () => {
 					}
 					trail={
 						<div className={styles.actions}>
-							<Button icon="link" isDone={isDone("link")} onClick={() => void copyLink()}>
+							<SplitButton
+								icon="link"
+								isDone={isDone("link")}
+								onClick={() => void copyLink()}
+								moreLabel="More ways to share"
+								menu={
+									<MenuItem
+										label="Share this pattern…"
+										icon="link"
+										description="A short link anyone can open"
+										onClick={() => setIsSharing(true)}
+									/>
+								}
+							>
 								Copy link
-							</Button>
+							</SplitButton>
 
 							{linkedPicture &&
 								// On a phone, where the actions share a row, the arrow alone.
@@ -839,37 +1030,7 @@ export const PatternPage = () => {
 
 							{!isNarrow && <SupportLink />}
 
-							<Menu>
-								<MenuTrigger
-									button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking }}
-								>
-									Export
-								</MenuTrigger>
-
-								<MenuPopup align="end">
-									{PNG_SCALES.map((scale) => (
-										<MenuItem
-											key={scale}
-											label={scale === 1 ? "PNG" : `PNG at ${scale}×`}
-											description={
-												fits(scale)
-													? `${whole.width * scale} × ${whole.height * scale} px`
-													: "Larger than a browser can make"
-											}
-											disabled={!fits(scale)}
-											onClick={() => void save("png", scale)}
-										/>
-									))}
-
-									<MenuSeparator />
-
-									<MenuItem
-										label="SVG"
-										description="Lines and shapes, sharp at any size"
-										onClick={() => void save("svg")}
-									/>
-								</MenuPopup>
-							</Menu>
+							<ExportMenu picture={picture} />
 
 							<Button variant="primary" icon="edit" onClick={openInEditor}>
 								Open in editor
@@ -1040,6 +1201,15 @@ export const PatternPage = () => {
 					/>
 				</main>
 			</div>
+
+			<ShareDialog
+				kind="pattern"
+				open={isSharing}
+				onClose={() => setIsSharing(false)}
+				name={shareName}
+				of={patternSourceOf(picture)}
+				request={() => patternShare(picture, shareName)}
+			/>
 
 			<Toaster />
 		</TooltipProvider>

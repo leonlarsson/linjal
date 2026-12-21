@@ -44,6 +44,7 @@ export {
 	MenuRadioItem,
 	MenuSeparator,
 	MenuTrigger,
+	SplitButton,
 	SubMenu,
 } from "./Menu";
 export { MenuBar, MenuBarMenu } from "./MenuBar";

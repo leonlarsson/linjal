@@ -49,6 +49,49 @@
 	color: var(--text-faint);
 }
 
+/*
+ * A split button: the main part and the arrow share one outline, the arrow's own edge parting
+ * them, so it reads as one button with a second part.
+ */
+.split {
+	display: inline-flex;
+	flex: none;
+}
+
+.split > :first-child {
+	border-top-right-radius: 0;
+	border-bottom-right-radius: 0;
+}
+
+.splitMore {
+	all: unset;
+	box-sizing: border-box;
+	cursor: pointer;
+	display: inline-grid;
+	place-items: center;
+	width: 24px;
+	height: 28px;
+	margin-left: -1px;
+	border: 1px solid var(--border-strong);
+	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+	color: var(--text-muted);
+	transition:
+		background 100ms ease,
+		color 100ms ease;
+}
+
+.splitMore:hover,
+.splitMore[data-popup-open] {
+	border-color: var(--text-faint);
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+	color: var(--text);
+}
+
+.splitMore:focus-visible {
+	outline: 1px solid var(--accent);
+	outline-offset: 1px;
+}
+
 /* After a button's label, a hair apart, on its line. */
 .chevron[data-in-button] {
 	display: inline-grid;

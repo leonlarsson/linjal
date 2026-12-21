@@ -6,10 +6,14 @@ declare module "cloudflare:workers" {
 		limit: (options: { key: string }) => Promise<{ success: boolean }>;
 	}
 	export const env: {
-		/** Documents shared by link; missing where a deployment lacks the binding. */
-		USER_DOCS?: import("#/server/userDocs").IUserDocStore;
+		/** Documents shared by link (`/d/<id>`); missing where a deployment lacks the binding. */
+		USER_DOCS?: import("#/server/shares").IShareStore;
+		/** Patterns shared by short link (`/p/<id>`); missing where a deployment lacks the binding. */
+		USER_PATTERNS?: import("#/server/shares").IShareStore;
 		/** At most so many shares a minute from one sender; not in every deployment. */
 		USER_DOC_UPLOADS?: IRateLimit;
+		/** At most so many pattern shares a minute from one sender; not in every deployment. */
+		USER_PATTERN_UPLOADS?: IRateLimit;
 		/** At most so many checks a minute from one sender (POST /api/check). */
 		DOC_CHECKS?: IRateLimit;
 		/** A var: "true" pauses sharing (POST answers 503); "false" or missing, not. */

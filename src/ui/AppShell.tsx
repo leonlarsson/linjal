@@ -80,7 +80,7 @@ import {
 	ZoomControls,
 } from "./kit";
 import { LayersPanel } from "./LayersPanel";
-import { LinkScreen } from "./LinkScreen";
+import { DocumentLinkScreen } from "./LinkScreen";
 import { NewDialog } from "./NewDialog";
 import { OffsetDialog } from "./OffsetDialog";
 import { OptionsBar } from "./OptionsBar";
@@ -90,7 +90,7 @@ import { PatternDialog } from "./PatternDialog";
 import { PreferencesDialog } from "./PreferencesDialog";
 import { RepeatDialog } from "./RepeatDialog";
 import { ScatterDialog } from "./ScatterDialog";
-import { ShareDialog } from "./ShareDialog";
+import { DocumentShareDialog } from "./ShareDialog";
 import { StatusBar } from "./StatusBar";
 import { SupportLink } from "./SupportLink";
 import { TextDialog } from "./TextDialog";
@@ -99,6 +99,7 @@ import { ToolRail } from "./ToolRail";
 import { TopBar } from "./TopBar";
 import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
+import { sharedByLinkWords, ViewNote } from "./ViewNote";
 
 import styles from "./AppShell.module.css";
 
@@ -562,10 +563,6 @@ const HomeShell = () => {
 	);
 };
 
-/** When a shared link stops working, in the viewer's own time. */
-const whenLinkEnds = (iso: string) =>
-	new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-
 /**
  * A document from a link, open to be looked at (the store's `viewing`): the artwork alone across
  * the window, playing, under a bar that says where it's from, with Close, Export… and Edit a
@@ -585,7 +582,7 @@ const ViewShell = () => {
 	const edit = () => void editViewedDoc();
 	const where =
 		viewing?.from === "shared"
-			? `Shared by link: made by someone else, not by ${APP_NAME}.${viewing.expiresAt ? ` The link works until ${whenLinkEnds(viewing.expiresAt)}.` : ""}`
+			? sharedByLinkWords(viewing.expiresAt)
 			: `A template that comes with ${APP_NAME}.`;
 	return (
 		<TooltipProvider>
@@ -617,15 +614,9 @@ const ViewShell = () => {
 					}
 				/>
 
-				<p className={styles.viewNote}>
-					<Icon name="eye" size={14} />
-
-					<span>
-						{isSmall && <strong className={styles.viewName}>{name}</strong>}
-
-						{`${where} Not kept in this browser until you edit a copy.`}
-					</span>
-				</p>
+				<ViewNote name={isSmall ? name : undefined}>
+					{`${where} Not kept in this browser until you edit a copy.`}
+				</ViewNote>
 
 				<main className={styles.canvas}>
 					<Viewport hasRulers={false} onContextMenu={() => {}} isViewOnly />
@@ -791,7 +782,7 @@ export const AppShell = () => {
 	if (!isReady) {
 		// A shared link's document on its way, or why it can't be opened.
 		if (isLinkArriving) {
-			return <LinkScreen />;
+			return <DocumentLinkScreen />;
 		}
 		// The app's own background, for the few milliseconds the read takes.
 		return <div className={styles.shell} aria-busy="true" />;
@@ -941,7 +932,7 @@ export const AppShell = () => {
 
 			<ExportDialog />
 
-			<ShareDialog />
+			<DocumentShareDialog />
 
 			<NewDialog />
 

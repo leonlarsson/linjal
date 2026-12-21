@@ -102,6 +102,52 @@ export const MenuTrigger = ({
 	return tooltip ? <Tooltip label={tooltip}>{trigger}</Tooltip> : trigger;
 };
 
+interface ISplitButtonProps {
+	/** The main part's label: what a click on it does. */
+	children: ReactNode;
+	icon: TIconName;
+	onClick: () => void;
+	/** The arrow's accessible name and tooltip: what more its menu offers. */
+	moreLabel: string;
+	/** The menu's items (MenuItem and the rest), shown under the arrow. */
+	menu: ReactNode;
+	isDone?: boolean;
+	isBusy?: boolean;
+}
+
+/**
+ * A button with more choices beside it: a click on its main part does the quick, usual thing
+ * (Copy link), and the arrow at its end, a part of its own parted by a line, opens a menu of
+ * the rest (Share this pattern…). Looks like the kit's secondary `Button`.
+ */
+export const SplitButton = ({
+	children,
+	icon,
+	onClick,
+	moreLabel,
+	menu,
+	isDone,
+	isBusy,
+}: ISplitButtonProps) => {
+	return (
+		<div className={styles.split}>
+			<Button icon={icon} isDone={isDone} isBusy={isBusy} onClick={onClick}>
+				{children}
+			</Button>
+
+			<BaseMenu.Root>
+				<Tooltip label={moreLabel}>
+					<BaseMenu.Trigger className={styles.splitMore} aria-label={moreLabel}>
+						<Icon name="chevronDown" size={12} />
+					</BaseMenu.Trigger>
+				</Tooltip>
+
+				<MenuPopup align="end">{menu}</MenuPopup>
+			</BaseMenu.Root>
+		</div>
+	);
+};
+
 interface IMenuPopupProps {
 	/** MenuItem, MenuCheckboxItem, MenuRadioGroup, SubMenu, MenuSeparator and MenuGroupLabel. */
 	children: ReactNode;
