@@ -5,7 +5,7 @@ import { checkDoc } from "./check";
 import { buildDisplayList, sceneOf } from "./displayList";
 import { newDoc } from "./makers";
 import { hasMovingPatterns, withPatternsAt } from "./patternMotion";
-import { DEFAULT_PATTERN, withPatternAdded } from "./patterns";
+import { DEFAULT_PATTERN, makePattern, turnedColors, withPatternAdded } from "./patterns";
 import type { TDoc, TKeyValue, TPattern } from "./schema";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 300 };
@@ -91,5 +91,50 @@ describe("patterns that move", () => {
 		const report = checkDoc(moving);
 		expect(report.errors ?? []).toEqual([]);
 		expect(report.warnings.filter((warning) => /track/i.test(warning))).toEqual([]);
+	});
+
+	it("marches dashes by whole dashes and gaps, so 1 looks as 0 does", () => {
+		const strokeOf = (lineDashOffset: number) =>
+			makePattern({
+				...DEFAULT_PATTERN,
+				box: BOX,
+				kind: "squares",
+				hasLines: true,
+				lineStyle: "dashed",
+				lineWidth: 2,
+				lineDashOffset,
+			} as TPattern).shapes.find((shape) => shape.stroke.enabled)?.stroke;
+		expect(strokeOf(0)?.dashOffset).toBe(0);
+		// A dash of 8 and a gap of 6: half a step on is 7 back along the line.
+		expect(strokeOf(0.5)?.dashOffset).toBe(-7);
+		expect(strokeOf(1)?.dashOffset).toBe(-14);
+	});
+
+	it("turns the colours smoothly through each other, keeping a backdrop's own", () => {
+		const colors = ["#000000", "#ff0000", "#00ff00", "#0000ff"];
+		const turned = (kind: string, colorOffset: number) =>
+			turnedColors({ kind, colors, colorOffset } as TPattern);
+		expect(turned("bubbles", 0)).toBe(colors);
+		// A third of a turn through three colours: each has become the next.
+		expect(turned("bubbles", 1 / 3)).toEqual(["#000000", "#00ff00", "#0000ff", "#ff0000"]);
+		expect(turned("bubbles", 1)).toEqual(colors);
+		// A tiling has no backdrop: all four turn.
+		expect(turned("squares", 1 / 4)).toEqual(["#ff0000", "#00ff00", "#0000ff", "#000000"]);
+		// Half-way between two, a colour is a blend of both.
+		expect(turned("bubbles", 1 / 6)[1]).not.toBe("#ff0000");
+	});
+
+	it("drifts the land of contours and flow, and brings it back after a whole turn", () => {
+		const pointsOf = (kind: string, fieldShift: number) =>
+			makePattern({ ...DEFAULT_PATTERN, box: BOX, kind, seed: 7, fieldShift } as TPattern)
+				.shapes.flatMap((shape) => shape.points.map((point) => [point.x, point.y]))
+				.flat();
+		for (const kind of ["contours", "flow"]) {
+			const still = pointsOf(kind, 0);
+			expect(pointsOf(kind, 0.25)).not.toEqual(still);
+			const back = pointsOf(kind, 1);
+			expect(back.length).toBe(still.length);
+			expect(Math.max(...back.map((value, i) => Math.abs(value - still[i])))).toBeLessThan(0.01);
+		}
 	});
 });

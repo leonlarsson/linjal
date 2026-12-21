@@ -742,6 +742,9 @@ export const patternSettingName = (
 		heavyLineEvery: "Heavier every",
 		margin: "Margin",
 		marginPaint: "Margin fill",
+		lineDashOffset: "Dash offset",
+		colorOffset: "Color offset",
+		fieldShift: "Drift",
 	};
 	return (
 		names[first] ?? first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
@@ -815,6 +818,9 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	lineGapScale: 1,
 	lineDashScale: 1,
 	linePosition: "center",
+	lineDashOffset: 0,
+	colorOffset: 0,
+	fieldShift: 0,
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -949,6 +955,9 @@ export const randomPattern = (
 		lineGapScale: 1,
 		lineDashScale: 1,
 		linePosition: "center",
+		lineDashOffset: 0,
+		colorOffset: 0,
+		fieldShift: 0,
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -1974,6 +1983,30 @@ const clippedToMargin = (
 	};
 };
 
+/**
+ * A pattern's colours turned by `colorOffset`, each part of the way to the next one's: a whole
+ * turn through them is 1, and each blends into its neighbour on the way, so cycling is smooth.
+ * A tiling's every colour turns; elsewhere the first, the backdrop, stays as it is.
+ */
+export const turnedColors = (
+	options: Pick<TPatternOptions, "kind" | "colors" | "colorOffset">,
+): string[] => {
+	const { colors, colorOffset } = options;
+	const keepsBackdrop = patternKindOf(options.kind).family !== "mesh";
+	const turning = keepsBackdrop ? colors.slice(1) : colors;
+	if (colorOffset === 0 || turning.length < 2) {
+		return colors;
+	}
+	const count = turning.length;
+	const steps = (((colorOffset % 1) + 1) % 1) * count;
+	const whole = Math.floor(steps);
+	const part = steps - whole;
+	const turned = turning.map((_, i) =>
+		mixColors(turning[(i + whole) % count], turning[(i + whole + 1) % count], part),
+	);
+	return keepsBackdrop ? [colors[0], ...turned] : turned;
+};
+
 /** The shapes of a pattern, the lowest first, and the group they're in. */
 export const makePattern = (options: TPatternOptions): IPatternMade => {
 	// The margin comes off the box all round, and never takes more than leaves something to fill.
@@ -1993,6 +2026,7 @@ export const makePattern = (options: TPatternOptions): IPatternMade => {
 		box,
 		variant: variantOf(options),
 		markShape: markShapeOf(options),
+		colors: turnedColors(options),
 	};
 	const kind = patternKindOf(options.kind);
 	const cells = MESHES[kind.id];

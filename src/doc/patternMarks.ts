@@ -108,7 +108,12 @@ const fadedPaint = (paint: TStroke["paint"], opacity: number): TStroke["paint"] 
 /** A line of the pattern's own line width, style and opacity, in a paint. */
 export const patternStrokeOf = (
 	options: Pick<TPatternOptions, "lineWidth" | "lineStyle"> &
-		Partial<Pick<TPatternOptions, "lineOpacity" | "lineEnds" | "lineGapScale" | "lineDashScale">>,
+		Partial<
+			Pick<
+				TPatternOptions,
+				"lineOpacity" | "lineEnds" | "lineGapScale" | "lineDashScale" | "lineDashOffset"
+			>
+		>,
 	paint: TStroke["paint"],
 	widthProfile: TStroke["widthProfile"] = [],
 ): TStroke => {
@@ -132,7 +137,10 @@ export const patternStrokeOf = (
 		paint: fadedPaint(paint, options.lineOpacity ?? 1),
 		width,
 		join: "round",
-		dashOffset: 0,
+		// Marching: a whole dash and gap on per 1, along the way the line runs.
+		dashOffset: options.lineDashOffset
+			? -options.lineDashOffset * (dashes.dashLength + dashes.dashGap)
+			: 0,
 		trimStart: 0,
 		trimEnd: 1,
 		widthProfile,
@@ -436,7 +444,7 @@ export const contoursIn = (options: TPatternOptions): IPatternMade => {
 	const levels = Math.min(Math.max(Math.round(options.count), 1), 40);
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
-	const field = noiseField(options.seed, Math.max(size, 4) * 4, stray);
+	const field = noiseField(options.seed, Math.max(size, 4) * 4, stray, options.fieldShift);
 	const step = Math.max(Math.min(size / 5, 12), Math.sqrt((width * height) / 16000), 1.5);
 	const isBands = variant !== "lines";
 	// Bands draws its contour lines when they're on; an old link's Map always did.
@@ -954,7 +962,7 @@ export const flowIn = (options: TPatternOptions): IPatternMade => {
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
 	const apart = Math.max(size, Math.sqrt((width * height) / 1800), 4);
-	const field = noiseField(options.seed + 11, apart * 7, 0.3);
+	const field = noiseField(options.seed + 11, apart * 7, 0.3, options.fieldShift);
 	const base = degToRad(angle);
 	const swirl = TAU * (0.15 + stray * 1.6);
 	const turnAt = (x: number, y: number) => base + (field(x, y) - 0.5) * swirl;

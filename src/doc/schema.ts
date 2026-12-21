@@ -834,6 +834,21 @@ export const PatternSchema = z.object({
 	 * outside (for contour lines, uphill or downhill). Only outlines and contour lines have a side.
 	 */
 	linePosition: z.enum(["center", "inside", "outside"]).default("center"),
+	/**
+	 * Made for motion, each still at 0. Where along its lines the dashes start, in dashes and
+	 * gaps (1 is one whole dash and gap on, so 0 to 1 marches them once and loops).
+	 */
+	lineDashOffset: z.number().min(-100).max(100).default(0),
+	/**
+	 * How far its colours have turned, in whole turns through them (each takes the next one's
+	 * place at 1 / their count): 0 to 1 cycles them once and loops. A backdrop keeps its colour.
+	 */
+	colorOffset: z.number().min(-100).max(100).default(0),
+	/**
+	 * How far the noise under contours and flow has drifted round its loop, in turns: each of its
+	 * layers goes round a little circle at its own pace, so the land changes and comes back at 1.
+	 */
+	fieldShift: z.number().min(-100).max(100).default(0),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 
