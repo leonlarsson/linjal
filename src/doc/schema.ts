@@ -849,6 +849,11 @@ export const PatternSchema = z.object({
 	 * layers goes round a little circle at its own pace, so the land changes and comes back at 1.
 	 */
 	fieldShift: z.number().min(-100).max(100).default(0),
+	/**
+	 * How far each layer of that noise goes from where it was as it drifts, in its own grid's
+	 * cells: small is a gentle sway, large the land remade. Nothing drifts while `fieldShift` is 0.
+	 */
+	fieldShiftReach: z.number().min(0.02).max(2).default(0.25),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

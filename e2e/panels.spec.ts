@@ -1242,6 +1242,19 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	await page.reload();
 	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("button", { name: /dash offset keyframe/ })).toBeVisible();
+	// Presets stack: Cycle colors joins March, and each has its speed under All.
+	await page.getByRole("button", { name: "Cycle colors" }).click();
+	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("button", { name: "Cycle colors" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await expect(page.getByRole("slider", { name: "March speed" })).toBeVisible();
+	await expect(page.getByRole("slider", { name: "Cycle colors speed" })).toBeVisible();
+	// Off again, March stays.
+	await page.getByRole("button", { name: "Cycle colors" }).click();
+	await expect(page.getByRole("slider", { name: "Cycle colors speed" })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
 	// Its loop is exported through the export dialog, which opens on GIF.
 	await page.getByRole("button", { name: "Export", exact: true }).click();
 	await page.getByRole("menuitem", { name: /^Export animation/ }).click();

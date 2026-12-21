@@ -6,15 +6,18 @@ import { buildDisplayList, sceneOf } from "./displayList";
 import { newDoc } from "./makers";
 import {
 	hasMovingPatterns,
+	hasOwnKeys,
 	isKeyframable,
 	keyStateIn,
 	PATTERN_MOTIONS,
-	presetOfMotion,
+	presetsOn,
 	STILL,
 	settingsAt,
+	startingTune,
 	withDuration,
 	withKeyToggled,
 	withPatternsAt,
+	withPreset,
 	withSettingsEdit,
 } from "./patternMotion";
 import { DEFAULT_PATTERN, makePattern, turnedColors, withPatternAdded } from "./patterns";
@@ -184,8 +187,9 @@ describe("patterns that move", () => {
 				continue;
 			}
 			expect(reason, preset.id).toBeNull();
-			const motion = { duration: 4, tracks: preset.tracksFor(settings, 4) };
-			expect(presetOfMotion(settings, motion)?.id).toBe(preset.id);
+			const tune = startingTune(preset, settings);
+			const motion = withPreset({ duration: 4, tracks: [] }, settings, preset, tune);
+			expect([...presetsOn(settings, motion)]).toEqual([[preset.id, tune]]);
 			// What it draws at the loop's end is what it draws at its start.
 			const start = makePattern({ ...settingsAt(settings, motion, 0), box: BOX });
 			const end = makePattern({ ...settingsAt(settings, motion, 4), box: BOX });
@@ -196,7 +200,53 @@ describe("patterns that move", () => {
 		}
 		const march = PATTERN_MOTIONS.find((one) => one.id === "march");
 		expect(march?.whyOff({ ...settings, lineStyle: "solid" })).toMatch(/dashed/);
-		const longer = withDuration({ duration: 4, tracks: march?.tracksFor(settings, 4) ?? [] }, 8);
+		if (!march) {
+			throw new Error("No March");
+		}
+		const longer = withDuration(withPreset(STILL, settings, march, { speed: 1, amount: 0 }), 8);
 		expect(longer.tracks[0].keys.at(-1)?.time).toBe(8);
+		// A longer loop keeps it the same preset, still on.
+		expect(presetsOn(settings, longer).get("march")).toEqual({ speed: 1, amount: 0 });
+	});
+
+	it("stack: several presets at once, each with its own speed and amount, read back from their keyframes", () => {
+		const settings = {
+			...DEFAULT_PATTERN,
+			kind: "contours",
+			hasLines: true,
+			lineStyle: "dashed",
+			lineWidth: 2,
+		} as TPattern;
+		const byId = (id: string) => {
+			const found = PATTERN_MOTIONS.find((one) => one.id === id);
+			if (!found) {
+				throw new Error(id);
+			}
+			return found;
+		};
+		let motion = withPreset(STILL, settings, byId("march"), { speed: 3, amount: 0 });
+		motion = withPreset(motion, settings, byId("cycle"), { speed: 1, amount: 0 });
+		motion = withPreset(motion, settings, byId("pulse"), { speed: 2, amount: 2 });
+		const on = presetsOn(settings, motion);
+		expect(on.get("march")).toEqual({ speed: 3, amount: 0 });
+		expect(on.get("cycle")?.speed).toBe(1);
+		expect(on.get("pulse")).toEqual({ speed: 2, amount: 2 });
+		expect(hasOwnKeys(settings, motion)).toBe(false);
+		// Out and back twice: five keyframes, the middle one back at the start.
+		const pulse = motion.tracks.find((track) => track.property === "lineWidth");
+		expect(pulse?.keys.map((key) => key.value)).toEqual([2, 4, 2, 4, 2]);
+		// Off again, the others stay.
+		motion = withPreset(motion, settings, byId("march"), null);
+		expect([...presetsOn(settings, motion).keys()].sort()).toEqual(["cycle", "pulse"]);
+		// A keyframe of someone's own isn't a preset's.
+		const own = { ...motion, tracks: [...motion.tracks, { property: "size", keys: [] }] };
+		expect(hasOwnKeys(settings, own)).toBe(true);
+		// Drift's reach is a setting of the pattern, read as its amount.
+		expect(
+			presetsOn(
+				{ ...settings, fieldShiftReach: 0.4 },
+				withPreset(STILL, settings, byId("drift"), { speed: 1, amount: 40 }),
+			).get("drift"),
+		).toEqual({ speed: 1, amount: 40 });
 	});
 });

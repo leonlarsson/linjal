@@ -1,15 +1,21 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import {
+	hasOwnKeys,
+	type IPatternMotionPreset,
+	type IPresetTune,
 	isKeyframable,
 	keyStateIn,
+	MOST_PRESET_SPEED,
 	PATTERN_MOTIONS,
-	presetOfMotion,
+	presetsOn,
+	startingTune,
 	type TPatternMotion,
 	withDuration,
 	withKeyToggled,
+	withPreset,
 } from "#/doc/patternMotion";
 import { sharesOf, type TMarkShape } from "#/doc/patternParts";
 import {
@@ -572,59 +578,101 @@ interface IMotionSettingsProps {
  */
 const MotionSettings = ({ moves, settings, isAll, keyOf, onChange }: IMotionSettingsProps) => {
 	const { motion, base } = moves;
-	const preset = presetOfMotion(base, motion);
+	const on = presetsOn(base, motion);
 	const isStill = motion.tracks.length === 0;
 	const reasonOf = (id: string) =>
 		PATTERN_MOTIONS.find((one) => one.id === id)?.whyOff(settings) ?? null;
-	const tiles = [
-		{ id: "still", name: "Still", hint: "Doesn't move.", icon: "pause" as TIconName, off: null },
-		...PATTERN_MOTIONS.map((one) => ({
-			id: one.id,
-			name: one.name,
-			hint: one.hint,
-			icon: MOTION_ICONS[one.id],
-			off: one.whyOff(base),
-		})),
-	];
-	const pick = (id: string) => {
-		const chosen = PATTERN_MOTIONS.find((one) => one.id === id);
-		moves.onChange({
-			duration: motion.duration,
-			tracks: chosen ? chosen.tracksFor(base, motion.duration) : [],
-		});
-	};
+	const setPreset = (preset: IPatternMotionPreset, tune: IPresetTune | null) =>
+		moves.onChange(withPreset(motion, base, preset, tune));
 	return (
 		<>
 			{!isAll && <span className={styles.motionLabel}>Motion</span>}
 
+			{/* Still stops everything; the rest are switches, so several can move it at once. */}
 			<fieldset className={styles.motions} aria-label="Motion">
-				{tiles.map((tile) => {
-					const isPicked = tile.id === "still" ? isStill : preset?.id === tile.id;
+				<Tooltip label="Doesn't move.">
+					<button
+						type="button"
+						className={styles.motion}
+						aria-pressed={isStill}
+						onClick={() => moves.onChange({ ...motion, tracks: [] })}
+					>
+						<span className={styles.motionIcon}>
+							<Icon name="pause" size={16} />
+						</span>
+
+						<span className={styles.name}>Still</span>
+					</button>
+				</Tooltip>
+
+				{PATTERN_MOTIONS.map((preset) => {
+					const off = preset.whyOff(base);
+					const isOn = on.has(preset.id);
 					return (
-						<Tooltip key={tile.id} label={tile.off ?? tile.hint}>
+						<Tooltip key={preset.id} label={off ?? preset.hint}>
 							<button
 								type="button"
 								className={styles.motion}
-								aria-pressed={isPicked}
-								aria-disabled={tile.off ? true : undefined}
+								aria-pressed={isOn}
+								aria-disabled={off ? true : undefined}
 								onClick={() => {
-									if (!tile.off) {
-										pick(tile.id);
+									if (!off) {
+										setPreset(preset, isOn ? null : startingTune(preset, base));
 									}
 								}}
 							>
 								<span className={styles.motionIcon}>
-									<Icon name={tile.icon} size={16} />
+									<Icon name={MOTION_ICONS[preset.id]} size={16} />
 								</span>
 
-								<span className={styles.name}>{tile.name}</span>
+								<span className={styles.name}>{preset.name}</span>
 							</button>
 						</Tooltip>
 					);
 				})}
 			</fieldset>
 
-			{!isStill && !preset && <Hint>Moved by your own keyframes. A preset takes their place.</Hint>}
+			{hasOwnKeys(base, motion) && (
+				<Hint>Moved by your own keyframes too. A preset takes the place of its setting's.</Hint>
+			)}
+
+			{/* Each preset that's on, its speed and how far it goes. */}
+			{isAll &&
+				PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => {
+					const tune = on.get(preset.id) ?? startingTune(preset, base);
+					const { amount } = preset;
+					return (
+						<Fragment key={preset.id}>
+							<SliderField
+								label={`${preset.name} speed`}
+								hint="How many times it goes round in one loop."
+								value={tune.speed}
+								min={1}
+								max={MOST_PRESET_SPEED}
+								step={1}
+								suffix="×"
+								onChange={(speed) => setPreset(preset, { ...tune, speed })}
+							/>
+
+							{amount && (
+								<SliderField
+									label={amount.label}
+									hint={amount.hint}
+									value={amount.setting ? amount.setting.read(settings) : tune.amount}
+									min={amount.min}
+									max={amount.max}
+									step={amount.step}
+									suffix={amount.suffix}
+									onChange={(value) =>
+										amount.setting
+											? onChange(amount.setting.write(value))
+											: setPreset(preset, { ...tune, amount: value })
+									}
+								/>
+							)}
+						</Fragment>
+					);
+				})}
 
 			{isAll && (
 				<SliderField

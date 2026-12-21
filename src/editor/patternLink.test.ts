@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "#/doc/check";
-import { PATTERN_MOTIONS } from "#/doc/patternMotion";
+import { PATTERN_MOTIONS, startingTune } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
 import { EXAMPLE_PATTERN } from "#/lib/agentGuide";
 
@@ -169,7 +169,10 @@ describe("a pattern that moves", () => {
 			lineStyle: "dashed" as const,
 		};
 		const march = PATTERN_MOTIONS.find((one) => one.id === "march");
-		const motion = { duration: 3, tracks: march?.tracksFor(settings, 3) ?? [] };
+		const motion = {
+			duration: 3,
+			tracks: march ? [march.trackFor(settings, 3, startingTune(march, settings))] : [],
+		};
 		const doc = docOfPicture({ settings, grid: DEFAULT_GRID, width: 400, height: 300, motion });
 		expect(doc.animation.duration).toBe(3);
 		expect(doc.animation.tracks.map((track) => track.property)).toEqual(["pattern.lineDashOffset"]);
@@ -184,7 +187,10 @@ describe("a moving pattern's link", () => {
 	it("carries its motion, and a still one's link is as it always was", () => {
 		const settings = { ...DEFAULT_PATTERN, kind: "bubbles" as const };
 		const cycle = PATTERN_MOTIONS.find((one) => one.id === "cycle");
-		const motion = { duration: 6, tracks: cycle?.tracksFor(settings, 6) ?? [] };
+		const motion = {
+			duration: 6,
+			tracks: cycle ? [cycle.trackFor(settings, 6, startingTune(cycle, settings))] : [],
+		};
 		const picture = { ...FALLBACK, settings, motion };
 		expect(patternFromLink(patternToLink(picture), FALLBACK)?.motion).toEqual(motion);
 		const still = { ...FALLBACK, settings };

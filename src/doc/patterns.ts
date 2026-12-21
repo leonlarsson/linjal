@@ -745,6 +745,7 @@ export const patternSettingName = (
 		lineDashOffset: "Dash offset",
 		colorOffset: "Color offset",
 		fieldShift: "Drift",
+		fieldShiftReach: "Drift reach",
 	};
 	return (
 		names[first] ?? first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
@@ -821,6 +822,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	lineDashOffset: 0,
 	colorOffset: 0,
 	fieldShift: 0,
+	fieldShiftReach: 0.25,
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -958,6 +960,7 @@ export const randomPattern = (
 		lineDashOffset: 0,
 		colorOffset: 0,
 		fieldShift: 0,
+		fieldShiftReach: 0.25,
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }

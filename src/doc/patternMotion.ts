@@ -313,120 +313,314 @@ export const withDuration = (motion: TPatternMotion, duration: number): TPattern
 	};
 };
 
-/** One of the ways a pattern moves that's a click away: tracks made for its settings. */
+/** How a preset is set: how many times it goes round in a loop, and how far. */
+export interface IPresetTune {
+	speed: number;
+	amount: number;
+}
+
+/** The most times a preset goes round in one loop. */
+export const MOST_PRESET_SPEED = 8;
+
+type TSettings = Omit<TPatternOptions, "box">;
+
+/** A preset's Amount: how far it goes, as the field shows it. */
+export interface IPresetAmount {
+	label: string;
+	hint: string;
+	min: number;
+	max: number;
+	step: number;
+	suffix: string;
+	start: number;
+	/**
+	 * The setting it is, when it's one of the pattern's own (Drift's reach), as the field shows
+	 * it from the setting and back; left out, it's in the preset's keyframes.
+	 */
+	setting?: {
+		read: (settings: TSettings) => number;
+		write: (amount: number) => Partial<TSettings>;
+	};
+}
+
+/**
+ * One of the ways a pattern moves that's a click away. Each moves one setting, so any of them
+ * can be on at once, each with its own speed and amount: its tracks are made from those, and
+ * read back from them (`tuneOf()`), so nothing but the keyframes is kept.
+ */
 export interface IPatternMotionPreset {
 	id: string;
 	name: string;
 	/** What it does, in a sentence. */
 	hint: string;
+	/** The setting it moves. */
+	property: string;
 	/** Why it can't move these settings, or null when it can. */
-	whyOff: (settings: Omit<TPatternOptions, "box">) => string | null;
-	/** Its tracks over a loop of `duration`. */
-	tracksFor: (settings: Omit<TPatternOptions, "box">, duration: number) => TPatternMotion["tracks"];
+	whyOff: (settings: TSettings) => string | null;
+	amount?: IPresetAmount;
+	/** Its track over a loop of `duration`. */
+	trackFor: (settings: TSettings, duration: number, tune: IPresetTune) => TPatternTrack;
+	/** How it's set, if `track` is its own, else null (keyframes of someone's own). */
+	tuneOf: (track: TPatternTrack, settings: TSettings, duration: number) => IPresetTune | null;
 }
 
-/** A track from one value to another over the loop, at an even pace, so it loops on. */
-const evenly = (property: string, from: number, to: number, duration: number) => ({
+type TPatternTrack = TPatternMotion["tracks"][number];
+
+const isNear = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+
+/** From one value on by `laps` whole steps of `unit` over the loop, at an even pace, so it loops. */
+const evenly = (property: string, from: number, by: number, duration: number) => ({
 	property,
 	keys: [
 		{ id: `${property}-0`, time: 0, value: from, ease: "linear" as const },
-		{ id: `${property}-1`, time: duration, value: to, ease: "linear" as const },
+		{ id: `${property}-1`, time: duration, value: from + by, ease: "linear" as const },
 	],
 });
 
-/** A track out to a value and back, eased at both ends, so it loops on. */
-const outAndBack = (property: string, from: number, to: number, duration: number) => ({
+/** How many whole steps of `unit` an even track goes on by, or null when it isn't one. */
+const lapsOf = (track: TPatternTrack, duration: number, unit: number) => {
+	const [first, last, ...rest] = track.keys;
+	if (
+		!first ||
+		!last ||
+		rest.length > 0 ||
+		first.time !== 0 ||
+		!isNear(last.time, duration) ||
+		first.ease !== "linear"
+	) {
+		return null;
+	}
+	const laps = (last.value as number) / unit - (first.value as number) / unit;
+	return isNear(laps, Math.round(laps)) && Math.round(laps) >= 1 ? Math.round(laps) : null;
+};
+
+/** Out to a value and back `times` times over the loop, eased at each end, so it loops. */
+const outAndBack = (
+	property: string,
+	from: number,
+	to: number,
+	duration: number,
+	times: number,
+) => ({
 	property,
-	keys: [
-		{ id: `${property}-0`, time: 0, value: from, ease: "easeInOut" as const },
-		{ id: `${property}-1`, time: duration / 2, value: to, ease: "easeInOut" as const },
-		{ id: `${property}-2`, time: duration, value: from, ease: "easeInOut" as const },
-	],
+	keys: Array.from({ length: times * 2 + 1 }, (_, index) => ({
+		id: `${property}-${index}`,
+		time: (duration * index) / (times * 2),
+		value: index % 2 === 0 ? from : to,
+		ease: "easeInOut" as const,
+	})),
 });
 
-const usesOf = (settings: Omit<TPatternOptions, "box">) => patternKindOf(settings.kind).uses;
+/** How many times a track goes out and back, and its two values, or null when it doesn't. */
+const outAndBackOf = (track: TPatternTrack, duration: number) => {
+	const count = track.keys.length;
+	const times = (count - 1) / 2;
+	if (count < 3 || !Number.isInteger(times)) {
+		return null;
+	}
+	const [from, to] = [track.keys[0].value, track.keys[1].value];
+	const fits = track.keys.every(
+		(key, index) =>
+			key.ease === "easeInOut" &&
+			isNear(key.time, (duration * index) / (count - 1)) &&
+			key.value === (index % 2 === 0 ? from : to),
+	);
+	return fits && typeof from === "number" && typeof to === "number" ? { times, from, to } : null;
+};
+
+const usesOf = (settings: TSettings) => patternKindOf(settings.kind).uses;
 
 /** The kinds whose lines and land come from the noise that Drift moves. */
 const DRIFTING = ["contours", "flow"];
 
+/** A preset that goes on through whole steps of a setting, as often as its speed says. */
+const going = (
+	preset: Omit<IPatternMotionPreset, "trackFor" | "tuneOf">,
+	unit: number,
+): IPatternMotionPreset => ({
+	...preset,
+	trackFor: (settings, duration, tune) =>
+		evenly(
+			preset.property,
+			settings[preset.property as keyof TSettings] as number,
+			unit * tune.speed,
+			duration,
+		),
+	tuneOf: (track, settings, duration) => {
+		const speed = lapsOf(track, duration, unit);
+		const amount = preset.amount?.setting?.read(settings) ?? 0;
+		return speed === null ? null : { speed, amount };
+	},
+});
+
+/** A preset that takes a setting out and back, by an amount `peakOf()` turns into its far value. */
+const swaying = (
+	preset: Omit<IPatternMotionPreset, "trackFor" | "tuneOf"> & { amount: IPresetAmount },
+	peakOf: (from: number, amount: number) => number,
+	amountOf: (from: number, to: number) => number,
+): IPatternMotionPreset => ({
+	...preset,
+	trackFor: (settings, duration, tune) => {
+		const from = settings[preset.property as keyof TSettings] as number;
+		return outAndBack(preset.property, from, peakOf(from, tune.amount), duration, tune.speed);
+	},
+	tuneOf: (track, _settings, duration) => {
+		const read = outAndBackOf(track, duration);
+		return read && read.from > 0
+			? { speed: read.times, amount: amountOf(read.from, read.to) }
+			: null;
+	},
+});
+
+const roundTo = (value: number, step: number) => Math.round(value / step) * step;
+
 export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
-	{
-		id: "march",
-		name: "March",
-		hint: "Dashes and dots run along the lines.",
-		whyOff: (settings) =>
-			!linesAreOn(settings)
-				? "Needs lines: turn them on under Lines."
-				: settings.lineStyle === "solid"
-					? "Needs dashed or dotted lines."
+	going(
+		{
+			id: "march",
+			name: "March",
+			hint: "Dashes and dots run along the lines.",
+			property: "lineDashOffset",
+			whyOff: (settings) =>
+				!linesAreOn(settings)
+					? "Needs lines: turn them on under Lines."
+					: settings.lineStyle === "solid"
+						? "Needs dashed or dotted lines."
+						: null,
+		},
+		1,
+	),
+	going(
+		{
+			id: "cycle",
+			name: "Cycle colors",
+			hint: "Each color turns into the next, round and round.",
+			property: "colorOffset",
+			whyOff: (settings) =>
+				turnedColors({ ...settings, colorOffset: 0.5 }) === settings.colors
+					? "Needs more colors to turn through."
 					: null,
-		tracksFor: (settings, duration) => [
-			evenly("lineDashOffset", settings.lineDashOffset, settings.lineDashOffset + 1, duration),
-		],
-	},
-	{
-		id: "cycle",
-		name: "Cycle colors",
-		hint: "Each color turns into the next, round and round.",
-		whyOff: (settings) =>
-			turnedColors({ ...settings, colorOffset: 0.5 }) === settings.colors
-				? "Needs more colors to turn through."
-				: null,
-		tracksFor: (settings, duration) => [
-			evenly("colorOffset", settings.colorOffset, settings.colorOffset + 1, duration),
-		],
-	},
-	{
-		id: "breathe",
-		name: "Breathe",
-		hint: "Grows a little and comes back.",
-		whyOff: (settings) => (usesOf(settings).includes("size") ? null : "This kind has no size."),
-		tracksFor: (settings, duration) => [
-			outAndBack("size", settings.size, Math.round(settings.size * 1.25 * 10) / 10, duration),
-		],
-	},
-	{
-		id: "turn",
-		name: "Turn",
-		hint: "Turns all the way round.",
-		whyOff: (settings) =>
-			!usesOf(settings).includes("angle")
-				? "This kind has no angle."
-				: whyLeftOut(settings, "angle"),
-		tracksFor: (settings, duration) => [
-			evenly("angle", settings.angle, settings.angle + 360, duration),
-		],
-	},
-	{
-		id: "drift",
-		name: "Drift",
-		hint: "The land under the lines shifts and comes back.",
-		whyOff: (settings) =>
-			DRIFTING.includes(settings.kind) ? null : "Only Contours and Flow drift.",
-		tracksFor: (settings, duration) => [
-			evenly("fieldShift", settings.fieldShift, settings.fieldShift + 1, duration),
-		],
-	},
-	{
-		id: "pulse",
-		name: "Pulse lines",
-		hint: "Lines swell and thin again.",
-		whyOff: (settings) => (linesAreOn(settings) ? null : "Needs lines: turn them on under Lines."),
-		tracksFor: (settings, duration) => [
-			outAndBack("lineWidth", settings.lineWidth, Math.min(settings.lineWidth * 2.5, 40), duration),
-		],
-	},
+		},
+		1,
+	),
+	swaying(
+		{
+			id: "breathe",
+			name: "Breathe",
+			hint: "Grows a little and comes back.",
+			property: "size",
+			whyOff: (settings) => (usesOf(settings).includes("size") ? null : "This kind has no size."),
+			amount: {
+				label: "Grows by",
+				hint: "How much larger it grows before it comes back.",
+				min: 2,
+				max: 100,
+				step: 1,
+				suffix: "%",
+				start: 10,
+			},
+		},
+		(from, amount) => roundTo(from * (1 + amount / 100), 0.1),
+		(from, to) => Math.round((to / from - 1) * 100),
+	),
+	going(
+		{
+			id: "turn",
+			name: "Turn",
+			hint: "Turns all the way round.",
+			property: "angle",
+			whyOff: (settings) =>
+				!usesOf(settings).includes("angle")
+					? "This kind has no angle."
+					: whyLeftOut(settings, "angle"),
+		},
+		360,
+	),
+	going(
+		{
+			id: "drift",
+			name: "Drift",
+			hint: "The land under the lines shifts and comes back.",
+			property: "fieldShift",
+			whyOff: (settings) =>
+				DRIFTING.includes(settings.kind) ? null : "Only Contours and Flow drift.",
+			amount: {
+				label: "Drift reach",
+				hint: "How far the land moves from where it was: a gentle sway, or remade as it goes.",
+				min: 2,
+				max: 200,
+				step: 1,
+				suffix: "%",
+				start: 25,
+				setting: {
+					read: (settings) => Math.round(settings.fieldShiftReach * 100),
+					write: (amount) => ({ fieldShiftReach: amount / 100 }),
+				},
+			},
+		},
+		1,
+	),
+	swaying(
+		{
+			id: "pulse",
+			name: "Pulse lines",
+			hint: "Lines swell and thin again.",
+			property: "lineWidth",
+			whyOff: (settings) =>
+				linesAreOn(settings) ? null : "Needs lines: turn them on under Lines.",
+			amount: {
+				label: "Swells to",
+				hint: "How many times as wide the lines grow before they thin again.",
+				min: 1.1,
+				max: 4,
+				step: 0.1,
+				suffix: "×",
+				start: 1.5,
+			},
+		},
+		(from, amount) => Math.min(roundTo(from * amount, 0.1), 40),
+		(from, to) => Math.round((to / from) * 10) / 10,
+	),
 ];
 
-/** The preset the motion is, if it's exactly one for these settings, else null (still or own). */
-export const presetOfMotion = (settings: Omit<TPatternOptions, "box">, motion: TPatternMotion) => {
-	if (motion.tracks.length === 0) {
-		return null;
+/** A preset's speed and amount when it's first switched on. */
+export const startingTune = (preset: IPatternMotionPreset, settings: TSettings): IPresetTune => ({
+	speed: 1,
+	amount: preset.amount?.setting?.read(settings) ?? preset.amount?.start ?? 0,
+});
+
+/** The presets that are on in the motion, each with how it's set, by their ids. */
+export const presetsOn = (settings: TSettings, motion: TPatternMotion) => {
+	const on = new Map<string, IPresetTune>();
+	for (const preset of PATTERN_MOTIONS) {
+		const track = motion.tracks.find((one) => one.property === preset.property);
+		const tune = track && preset.tuneOf(track, settings, motion.duration);
+		if (tune) {
+			on.set(preset.id, tune);
+		}
 	}
-	const made = JSON.stringify(motion.tracks);
-	return (
-		PATTERN_MOTIONS.find(
-			(preset) => JSON.stringify(preset.tracksFor(settings, motion.duration)) === made,
-		) ?? null
+	return on;
+};
+
+/** Whether the motion has keyframes no preset made (someone's own, which a preset replaces). */
+export const hasOwnKeys = (settings: TSettings, motion: TPatternMotion) => {
+	const on = presetsOn(settings, motion);
+	const presetProperties = new Set(
+		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => preset.property),
 	);
+	return motion.tracks.some((track) => !presetProperties.has(track.property));
+};
+
+/** The motion with a preset switched on as `tune` sets it (in place of any track of its setting), or off. */
+export const withPreset = (
+	motion: TPatternMotion,
+	settings: TSettings,
+	preset: IPatternMotionPreset,
+	tune: IPresetTune | null,
+): TPatternMotion => {
+	const others = motion.tracks.filter((track) => track.property !== preset.property);
+	return {
+		...motion,
+		tracks: tune ? [...others, preset.trackFor(settings, motion.duration, tune)] : others,
+	};
 };

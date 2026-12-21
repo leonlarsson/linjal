@@ -335,10 +335,14 @@ export const joined = (spots: TVec[]): TVec[][] => {
  */
 /** How fast each octave of a drifting noise goes round, in whole turns per turn of the drift. */
 const DRIFT_PACES = [1, -1, 2, -3];
-/** How far each octave drifts from where it was, in its own grid's cells. */
-const DRIFT_RADIUS = 0.6;
-
-export const noiseField = (seed: number, scale: number, roughness: number, shift = 0) => {
+export const noiseField = (
+	seed: number,
+	scale: number,
+	roughness: number,
+	shift = 0,
+	/** How far each octave drifts from where it was, in its own grid's cells. */
+	reach = 0.25,
+) => {
 	const random = seededRandom(seed * 92821 + 3);
 	const SIDE = 256;
 	const values = Array.from({ length: SIDE * SIDE }, () => random());
@@ -367,8 +371,8 @@ export const noiseField = (seed: number, scale: number, roughness: number, shift
 		const angle = TAU * shift * DRIFT_PACES[octave] + octave * 1.9;
 		const start = octave * 1.9;
 		return [
-			DRIFT_RADIUS * (Math.cos(angle) - Math.cos(start)),
-			DRIFT_RADIUS * (Math.sin(angle) - Math.sin(start)),
+			reach * (Math.cos(angle) - Math.cos(start)),
+			reach * (Math.sin(angle) - Math.sin(start)),
 		];
 	});
 	// Each octave is moved a little so their grids don't line up.
