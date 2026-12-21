@@ -128,6 +128,15 @@ export const ShareDialog = ({ kind, open, onClose, name, request }: IShareDialog
 			const link = await shareIt(kind, request(), seconds);
 			if (asking.current === ask) {
 				setMade(link);
+				// On the clipboard at once, so there's nothing more to do. A browser that only lets a
+				// click copy (the share took a moment) says no quietly: Copy link is right there.
+				try {
+					await navigator.clipboard.writeText(link.url);
+					markDone(link.id);
+					notify("Link created and copied", link.url);
+				} catch {
+					// Left to Copy link.
+				}
 			}
 		} catch (error) {
 			if (error instanceof ShareError && error.isPaused) {

@@ -2110,8 +2110,10 @@ test("a still drawing's preview has no play button or scrub bar", async ({ page 
 
 test("a pattern's short link opens the same pattern, and a document's old /p/ link goes on to /d/", async ({
 	page,
+	context,
 	browser,
 }) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	await page.goto("/patterns");
 	const keptLink = () =>
 		page.evaluate(
@@ -2128,6 +2130,8 @@ test("a pattern's short link opens the same pattern, and a document's old /p/ li
 	await page.getByRole("button", { name: "Create short link" }).click();
 	const url = await page.locator("[data-shared-link]").textContent();
 	expect(url).toMatch(/\/p\/[A-Za-z0-9_-]{12}$/);
+	// Made and copied in one go.
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
 	await expect(page.getByText("Public permanently.", { exact: false })).toBeVisible();
 	// Another browser opens it to look at, keeping nothing, then edits a copy of it.
 	const other = await browser.newContext();
