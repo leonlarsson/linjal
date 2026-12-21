@@ -1029,7 +1029,8 @@ test("Generate pattern is on the first screen, the tool rail, a key and the righ
 	await expect(page.getByRole("dialog", { name: "Generate pattern" })).toBeVisible();
 	expect(await read(page, (s) => s.doc.name)).toBe("Pattern");
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(0);
-	await expect.poll(() => read(page, (s) => s.preview?.shapeCount ?? 0)).toBe(1);
+	// Shown on the artwork before it's added: a random pattern, one shape or several layers.
+	await expect.poll(() => read(page, (s) => s.preview?.shapeCount ?? 0)).toBeGreaterThan(0);
 	await page.getByRole("button", { name: "Cancel" }).click();
 	// The rail's button and its key open it too.
 	await page
