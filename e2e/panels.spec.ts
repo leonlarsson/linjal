@@ -1237,12 +1237,16 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	const link = await page.evaluate(() => navigator.clipboard.readText());
 	const held = JSON.parse(Buffer.from(link.split("#")[1], "base64url").toString());
 	expect(held.motion.tracks[0].property).toBe("lineDashOffset");
-	// A reload keeps it moving; under All, the dash offset shows its keyframes.
-	await showsAllPatternSettings(page);
+	// A reload keeps it moving; under Animate, the dash offset shows its keyframes.
+	await showsAllPatternSettings(page, "animate");
 	await page.reload();
 	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("button", { name: /dash offset keyframe/ })).toBeVisible();
-	// Presets stack: Cycle colors joins March, and each has its speed under All.
+	// Under All, none of that: the presets alone.
+	await page.getByText("All", { exact: true }).last().click();
+	await expect(page.getByRole("button", { name: /dash offset keyframe/ })).toHaveCount(0);
+	await page.getByText("Animate", { exact: true }).last().click();
+	// Presets stack: Cycle colors joins March, and each has its speed under Animate.
 	await page.getByRole("button", { name: "Cycle colors" }).click();
 	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("button", { name: "Cycle colors" })).toHaveAttribute(
@@ -1274,7 +1278,7 @@ test("Change pattern on a moving pattern shows it at the playhead, keyframes wha
 	page,
 }) => {
 	test.setTimeout(60_000);
-	await showsAllPatternSettings(page);
+	await showsAllPatternSettings(page, "animate");
 	// Hexagons whose size breathes from 50 at the start to 80 at the end of the loop.
 	const keys = [
 		{ id: "a", time: 0, value: 50, ease: "linear" },

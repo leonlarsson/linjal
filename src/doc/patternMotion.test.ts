@@ -15,6 +15,7 @@ import {
 	settingsAt,
 	startingTune,
 	withDuration,
+	withKeyClicked,
 	withKeyToggled,
 	withPatternsAt,
 	withPreset,
@@ -248,5 +249,29 @@ describe("patterns that move", () => {
 				withPreset(STILL, settings, byId("drift"), { speed: 1, amount: 40 }),
 			).get("drift"),
 		).toEqual({ speed: 1, amount: 40 });
+	});
+});
+
+describe("stopping a setting", () => {
+	it("a diamond that leaves one keyframe stops the setting there, holding that keyframe's value", () => {
+		const settings = { ...DEFAULT_PATTERN, size: 40 };
+		const keys = [
+			{ id: "a", time: 0, value: 50, ease: "linear" as const },
+			{ id: "b", time: 2, value: 80, ease: "linear" as const },
+		];
+		const motion = { duration: 4, tracks: [{ property: "size", keys }] };
+		// The keyframe at 2 s taken away leaves the one at 0: the size stops at 50.
+		const shown = settingsAt(settings, motion, 2);
+		const clicked = withKeyClicked(settings, motion, shown, "size", 2);
+		expect(clicked.motion.tracks).toEqual([]);
+		expect(clicked.settings.size).toBe(50);
+		// With more left, it's a keyframe taken away and nothing else.
+		const three = {
+			...motion,
+			tracks: [{ property: "size", keys: [...keys, { ...keys[0], id: "c", time: 4 }] }],
+		};
+		const fewer = withKeyClicked(settings, three, settingsAt(settings, three, 2), "size", 2);
+		expect(fewer.motion.tracks[0].keys).toHaveLength(2);
+		expect(fewer.settings).toBe(settings);
 	});
 });

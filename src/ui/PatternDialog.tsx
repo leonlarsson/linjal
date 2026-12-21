@@ -94,7 +94,12 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 						motion: loop,
 						base: settings,
 						time,
-						onChange: setMotion,
+						onChange: (next, base) => {
+							setMotion(next);
+							if (base) {
+								setSettings(base);
+							}
+						},
 						loopLengthOff: "In the editor, the timeline's Length is the loop's.",
 					}}
 					swatches={palette}

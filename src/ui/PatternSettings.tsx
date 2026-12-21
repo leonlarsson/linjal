@@ -14,7 +14,7 @@ import {
 	startingTune,
 	type TPatternMotion,
 	withDuration,
-	withKeyToggled,
+	withKeyClicked,
 	withPreset,
 } from "#/doc/patternMotion";
 import { sharesOf, type TMarkShape } from "#/doc/patternParts";
@@ -344,6 +344,7 @@ const Group = ({ title, isFolding, children }: IGroupProps) =>
 const SETTINGS_MODES: { value: TPatternSettingsMode; label: string }[] = [
 	{ value: "simple", label: "Simple" },
 	{ value: "all", label: "All" },
+	{ value: "animate", label: "Animate" },
 ];
 
 interface IColumnHeadProps {
@@ -491,10 +492,13 @@ interface ISettingsShownProps {
 	moreCount?: number;
 	/** Why there's nothing to choose between right now (a grid with no tile picked). */
 	disabledReason?: string;
+	/** Why Animate can't be picked here (nothing moves), when it can't. */
+	animateOff?: string;
 }
 
 /**
- * The column's footer, pinned at its bottom: which settings the column lists, Simple or All.
+ * The column's footer, pinned at its bottom: which settings the column lists, Simple, All or
+ * Animate.
  * It's the column's own choice, so it's in the column's frame, in reach however long All is.
  */
 export const SettingsShown = ({
@@ -503,6 +507,7 @@ export const SettingsShown = ({
 	hiddenChanges = [],
 	moreCount,
 	disabledReason,
+	animateOff,
 }: ISettingsShownProps) => {
 	const strip = (
 		<Segmented
@@ -517,7 +522,9 @@ export const SettingsShown = ({
 							isMarked: value === "simple" && hiddenChanges.length > 0,
 							markLabel: `Changed under All: ${hiddenChanges.join(", ")}`,
 						}
-					: one,
+					: one.value === "animate"
+						? { ...one, disabled: !!animateOff, disabledReason: animateOff }
+						: one,
 			)}
 			onChange={onChange}
 		/>
@@ -526,13 +533,15 @@ export const SettingsShown = ({
 		<BottomBar
 			className={styles.foot}
 			start={
-				<Tooltip label="Simple shows the settings most patterns need; All shows every one.">
+				<Tooltip label="Simple shows the settings most patterns need, All every one, and Animate every one with what moves it: speeds, the loop's length and keyframes.">
 					<span className={styles.footLabel}>
 						{disabledReason || moreCount === undefined
 							? "Settings"
 							: value === "simple"
 								? `${moreCount} more settings under All`
-								: "Every setting shown"}
+								: value === "animate"
+									? "Every setting, and what moves it"
+									: "Every setting shown"}
 					</span>
 				</Tooltip>
 			}
@@ -567,6 +576,8 @@ interface IMotionSettingsProps {
 	/** As they are at the playhead. */
 	settings: TPatternSettings;
 	isAll: boolean;
+	/** Whether each preset's speed and amount, the loop's length and the motion settings show. */
+	isAnimate: boolean;
 	keyOf: (path: string, name: string) => ReactNode;
 	onChange: (patch: Partial<TPatternSettings>) => void;
 }
@@ -576,7 +587,14 @@ interface IMotionSettingsProps {
  * move this pattern), and under All the loop's length and the settings made for motion, which
  * the presets keyframe and any diamond can too.
  */
-const MotionSettings = ({ moves, settings, isAll, keyOf, onChange }: IMotionSettingsProps) => {
+const MotionSettings = ({
+	moves,
+	settings,
+	isAll,
+	isAnimate,
+	keyOf,
+	onChange,
+}: IMotionSettingsProps) => {
 	const { motion, base } = moves;
 	const on = presetsOn(base, motion);
 	const isStill = motion.tracks.length === 0;
@@ -637,7 +655,7 @@ const MotionSettings = ({ moves, settings, isAll, keyOf, onChange }: IMotionSett
 			)}
 
 			{/* Each preset that's on, its speed and how far it goes. */}
-			{isAll &&
+			{isAnimate &&
 				PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => {
 					const tune = on.get(preset.id) ?? startingTune(preset, base);
 					const { amount } = preset;
@@ -674,7 +692,7 @@ const MotionSettings = ({ moves, settings, isAll, keyOf, onChange }: IMotionSett
 					);
 				})}
 
-			{isAll && (
+			{isAnimate && (
 				<SliderField
 					label="Loop length"
 					hint={
@@ -691,7 +709,7 @@ const MotionSettings = ({ moves, settings, isAll, keyOf, onChange }: IMotionSett
 				/>
 			)}
 
-			{isAll && (
+			{isAnimate && (
 				<SliderField
 					label="Dash offset"
 					hint={
@@ -709,7 +727,7 @@ const MotionSettings = ({ moves, settings, isAll, keyOf, onChange }: IMotionSett
 				/>
 			)}
 
-			{isAll && (
+			{isAnimate && (
 				<SliderField
 					label="Color offset"
 					hint={
@@ -727,7 +745,7 @@ const MotionSettings = ({ moves, settings, isAll, keyOf, onChange }: IMotionSett
 				/>
 			)}
 
-			{isAll && (
+			{isAnimate && (
 				<SliderField
 					label="Drift"
 					hint={
@@ -769,7 +787,8 @@ export interface IPatternMoves {
 	motion: TPatternMotion;
 	base: TPatternSettings;
 	time: number;
-	onChange: (motion: TPatternMotion) => void;
+	/** A new motion, and the settings too when they change with it (a setting that stops moving). */
+	onChange: (motion: TPatternMotion, settings?: TPatternSettings) => void;
 	/** Why the loop's length isn't set here (the editor's is the document's), when it isn't. */
 	loopLengthOff?: string;
 }
@@ -791,7 +810,9 @@ export const PatternSettings = ({
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
 	// Simple shows the kind's style and the few settings `simpleSettingsOf()` names; All, every one.
 	const [mode, setMode] = useState(readSettingsMode);
-	const isAll = mode === "all";
+	// Animate is All with what moves it; only where something can move.
+	const isAll = mode !== "simple";
+	const isAnimate = mode === "animate" && !!moves;
 	const seedWord = useSeedWord();
 	const showMode = (next: TPatternSettingsMode) => {
 		setMode(next);
@@ -863,13 +884,19 @@ export const PatternSettings = ({
 			? `Turn on ${lineSwitch.label} first.`
 			: null;
 	const [fewest, most] = kind.countRange ?? [1, 16];
-	// Under All, where it can move, a number setting has a diamond that keyframes it.
+	// Under Animate, a number setting has a diamond that keyframes it.
 	const keyOf = (path: string, name: string) =>
-		moves && isAll && isKeyframable(settings, path) ? (
+		moves && isAnimate && isKeyframable(settings, path) ? (
 			<KeyToggle
 				state={keyStateIn(moves.motion, path, moves.time)}
 				name={name}
-				onToggle={() => moves.onChange(withKeyToggled(moves.motion, settings, path, moves.time))}
+				onToggle={() => {
+					const clicked = withKeyClicked(moves.base, moves.motion, settings, path, moves.time);
+					moves.onChange(
+						clicked.motion,
+						clicked.settings === moves.base ? undefined : clicked.settings,
+					);
+				}}
 			/>
 		) : undefined;
 	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
@@ -1424,6 +1451,7 @@ export const PatternSettings = ({
 						moves={moves}
 						settings={settings}
 						isAll={isAll}
+						isAnimate={isAnimate}
 						keyOf={keyOf}
 						onChange={change}
 					/>
@@ -1583,6 +1611,7 @@ export const PatternSettings = ({
 				onChange={showMode}
 				hiddenChanges={hiddenChanges}
 				moreCount={moreCount}
+				animateOff={moves ? undefined : "Only one pattern moves, not a grid's tiles yet."}
 			/>
 		</>
 	);

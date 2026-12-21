@@ -57,15 +57,20 @@ const rememberSettings = (settings: TPatternSettings) => {
 	}
 };
 
-/** Whether the pattern settings show the few most use or every one: kept in this browser. */
-export type TPatternSettingsMode = "simple" | "all";
+/**
+ * Whether the pattern settings show the few most use, every one, or every one with what moves
+ * it (each preset's speed and amount, the loop's length, the motion settings and a keyframe
+ * diamond on each number): kept in this browser.
+ */
+export type TPatternSettingsMode = "simple" | "all" | "animate";
 
 const MODE_KEY = `${APP_NAME.toLowerCase()}:pattern-settings`;
 
 /** How the settings were last shown, Simple when nothing's kept (or storage is off). */
 export const readSettingsMode = (): TPatternSettingsMode => {
 	try {
-		return localStorage.getItem(MODE_KEY) === "all" ? "all" : "simple";
+		const kept = localStorage.getItem(MODE_KEY);
+		return kept === "all" || kept === "animate" ? kept : "simple";
 	} catch {
 		return "simple";
 	}

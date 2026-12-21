@@ -269,6 +269,46 @@ export const withKeyToggled = (
 };
 
 /**
+ * The settings with a setting stopped from moving, holding `value` (its keyframes' last),
+ * and the motion without its track: what's left when a diamond takes away the last keyframe
+ * but one, since a single keyframe moves nothing but still holds the setting.
+ */
+export const withTrackStopped = <T extends Omit<TPatternOptions, "box">>(
+	settings: T,
+	motion: TPatternMotion,
+	path: string,
+): { settings: T; motion: TPatternMotion } => {
+	const track = motion.tracks.find((one) => one.property === path);
+	const held = track?.keys[0]?.value;
+	const own = structuredClone(settings) as T;
+	if (held !== undefined) {
+		writePath({ id: "", parentId: null, pattern: own }, `${PATTERN_PATH}${path}`, held);
+	}
+	return {
+		settings: own,
+		motion: { ...motion, tracks: motion.tracks.filter((one) => one !== track) },
+	};
+};
+
+/**
+ * A diamond's click, as `withKeyToggled()`, and when that leaves its setting one keyframe, the
+ * setting stops moving instead (`withTrackStopped()`), keeping that keyframe's value.
+ */
+export const withKeyClicked = <T extends Omit<TPatternOptions, "box">>(
+	settings: T,
+	motion: TPatternMotion,
+	shown: object,
+	path: string,
+	time: number,
+): { settings: T; motion: TPatternMotion } => {
+	const toggled = withKeyToggled(motion, shown, path, time);
+	const left = toggled.tracks.find((one) => one.property === path);
+	return left?.keys.length === 1
+		? withTrackStopped(settings, toggled, path)
+		: { settings, motion: toggled };
+};
+
+/**
  * An edit of the settings as they're shown at `time`: a setting with keyframes changes by a
  * keyframe there, as a keyframed field does in the editor; the rest change the settings
  * themselves. Returns both, each the very one given when it's unchanged.
