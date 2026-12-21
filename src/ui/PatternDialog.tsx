@@ -75,6 +75,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 			}}
 			title={isChanging ? "Change pattern" : "Generate pattern"}
 			showsArtwork
+			isColumn
 			closeLabel="Cancel"
 			confirm={{
 				label: isChanging ? "Update" : "Add",
