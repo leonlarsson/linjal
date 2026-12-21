@@ -342,7 +342,7 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 const MOST_CONNECTED = 500;
 const CONNECTION_STEPS = [28, 72];
 
-/** The lines drawn from one placed hotspot to another, each a bundle of paths. */
+/** The lines drawn from one placed hotspot on to the next, each a bundle of paths. */
 const connectionsOf = ({
 	box,
 	size,
@@ -372,27 +372,33 @@ const connectionsOf = ({
 		CONNECTION_STEPS[1],
 	);
 	return heat.connections.flatMap((one, place): ITrail[] => {
-		const [a, b] = [placeOf(one.fromId), placeOf(one.toId)];
-		const long = a && b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0;
-		if (!a || !b || long < 1) {
+		const stops = one.pointIds.flatMap((id) => {
+			const at = placeOf(id);
+			return at ? [at] : [];
+		});
+		// From each hotspot it goes through to the next, all but those in the same place.
+		const legs = stops.slice(1).flatMap((b, leg) => {
+			const a = stops[leg];
+			const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+			const across: TVec = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long];
+			return long < 1 ? [] : [{ a, b, long, across, leg }];
+		});
+		if (legs.length === 0) {
 			return [];
 		}
-		const across: TVec = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long];
 		// Each swings in its own time, all where they are at rest at a whole turn.
 		const rest = place * 0.37;
-		const swing =
-			one.sway * long * 0.22 * (Math.sin(TAU * (flowShift + rest)) - Math.sin(TAU * rest));
+		const swing = one.sway * 0.22 * (Math.sin(TAU * (flowShift + rest)) - Math.sin(TAU * rest));
 		const pulse = { strength: one.pulseStrength, count: one.pulseCount, speed: one.pulseSpeed };
 		const waves = one.waveCount * TAU;
-		const [ax, ay] = [a[0] - box.minX, a[1] - box.minY];
+		const pieces = Math.max(Math.round(steps / legs.length), 12);
 		return Array.from({ length: Math.max(Math.round(one.pathCount * kept), 1) }, (_, path) => {
 			const random = seededRandom(seed * 5227 + place * 911 + path * 53 + 7);
 			const [phase, side] = [random(), near(random)];
 			// Paths that keep to one line start and end at one spot.
 			const loose = size * 0.7 * Math.min(one.fan * 4, 1);
-			const ends = [near(random), near(random), near(random), near(random)].map((r) => r * loose);
-			const own = side * one.fan * long * 0.3;
-			const offAt = (t: number, x: number, y: number) => {
+			const ends = stops.map((): TVec => [near(random) * loose, near(random) * loose]);
+			const offAt = (t: number, long: number, x: number, y: number) => {
 				const arch = Math.sin(Math.PI * t);
 				const bent =
 					one.route === "curved"
@@ -406,17 +412,20 @@ const connectionsOf = ({
 									2.2 *
 									arch ** 1.3
 								: 0;
-				return bent + swing * arch + own * arch ** 0.8;
+				return bent + swing * long * arch + side * one.fan * long * 0.3 * arch ** 0.8;
 			};
-			const spots = Array.from({ length: steps + 1 }, (_, i): TVec => {
-				const t = i / steps;
-				const [x, y] = [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
-				const off = offAt(t, ax + (b[0] - a[0]) * t, ay + (b[1] - a[1]) * t);
-				return [
-					x + across[0] * off + lerp(ends[0], ends[2], t),
-					y + across[1] * off + lerp(ends[1], ends[3], t),
-				];
-			});
+			const spots = legs.flatMap(({ a, b, long, across, leg }, nth) =>
+				Array.from({ length: pieces + 1 }, (_, i): TVec => {
+					const t = i / pieces;
+					const [x, y] = [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+					const off = offAt(t, long, x - box.minX, y - box.minY);
+					const [from, to] = [ends[leg], ends[leg + 1]];
+					return [
+						x + across[0] * off + lerp(from[0], to[0], t),
+						y + across[1] * off + lerp(from[1], to[1], t),
+					];
+				}).slice(nth === 0 ? 0 : 1),
+			);
 			return { spots, phase: one.isInStep ? 0 : phase, pulse };
 		});
 	});
@@ -514,22 +523,22 @@ const spreadOut = (values: Float64Array, columns: number, rows: number, reach: n
 /** What lies under the paths: their heat in bands, squares or hexagons, each step a shape. */
 const groundOf = (
 	options: TPatternOptions,
+	ground: TPatternOptions["heat"]["grounds"][number],
 	heat: IHeat,
 	colorAt: (share: number) => string,
 	groupId: string,
 ): TShape[] => {
 	const { box, colors } = options;
-	const { ground, groundStrength, groundSteps } = options.heat;
-	if (ground === "none" || groundStrength === 0) {
+	if (ground.style === "none" || ground.strength === 0) {
 		return [];
 	}
-	const steps = Math.round(groundSteps);
+	const steps = Math.round(ground.steps);
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
 	const colorOf = (step: number) =>
 		mixColors(
 			colors[0],
 			colorAt((step - 0.5) / steps),
-			groundStrength * Math.min((step / steps) ** 0.95 * 1.25, 1),
+			ground.strength * Math.min((step / steps) ** 0.95 * 1.25, 1),
 		);
 	const shapeOf = (
 		step: number,
@@ -546,7 +555,7 @@ const groundOf = (
 			fill: { kind: "solid", color: colorOf(step) },
 			stroke: NO_STROKE,
 		} as Partial<TShape>);
-	if (ground === "bands") {
+	if (ground.style === "bands") {
 		const step = Math.max(width, tall) / 110;
 		const columns = Math.ceil(width / step) + 2;
 		const rows = Math.ceil(tall / step) + 2;
@@ -579,7 +588,7 @@ const groundOf = (
 			return [shapeOf(level, parts, Object.fromEntries(hollows))];
 		});
 	}
-	const across = Math.max(options.heat.groundSize, Math.sqrt((width * tall) / 3000), 4);
+	const across = Math.max(ground.cellSize, Math.sqrt((width * tall) / 3000), 4);
 	const byStep = Array.from({ length: steps + 1 }, () => [] as TVec[][]);
 	const add = (outline: TVec[], x: number, y: number) => {
 		const step = Math.min(Math.ceil(heat.at(x, y) * steps - 0.3), steps);
@@ -587,8 +596,8 @@ const groundOf = (
 			byStep[step].push(outline);
 		}
 	};
-	const room = across * (1 - options.heat.groundGap);
-	if (ground === "squares") {
+	const room = across * (1 - ground.cellGap);
+	if (ground.style === "squares") {
 		const [columns, rows] = [
 			Math.max(Math.round(width / across), 1),
 			Math.max(Math.round(tall / across), 1),
@@ -748,41 +757,44 @@ export const heatmapIn = (options: TPatternOptions): IPatternMade => {
 		}
 	}
 
-	const specks = gatherer("s");
 	const places = trails.flatMap(({ spots }) => spots);
-	const spread = heat.speckSpread * Math.min(box.maxX - box.minX, box.maxY - box.minY) * 0.45;
-	for (let speck = 0; speck < Math.round(heat.speckCount) && places.length > 0; speck++) {
-		const random = seededRandom(options.seed * 9973 + speck * 17 + 3);
-		const from = places[Math.floor(random() * places.length)];
-		// Most lie close by, a few far off.
-		const [turn, far] = [random() * TAU, random() ** 2.2 * spread];
-		const at: TVec = [from[0] + Math.cos(turn) * far, from[1] + Math.sin(turn) * far];
-		const varies = 1 + near(random) * heat.speckVariation;
-		const pace = 1 + Math.floor(random() * 3);
-		const flicker = 0.5 + 0.5 * Math.cos(TAU * (flowShift * pace + random()));
-		if (!isInside(at)) {
-			continue;
+	const speckParts = heat.specks.map((lot, place) => {
+		const specks = gatherer("s");
+		const spread = lot.spread * Math.min(box.maxX - box.minX, box.maxY - box.minY) * 0.45;
+		for (let speck = 0; speck < Math.round(lot.count) && places.length > 0; speck++) {
+			const random = seededRandom(options.seed * 9973 + place * 7349 + speck * 17 + 3);
+			const from = places[Math.floor(random() * places.length)];
+			// Most lie close by, a few far off.
+			const [turn, far] = [random() * TAU, random() ** 2.2 * spread];
+			const at: TVec = [from[0] + Math.cos(turn) * far, from[1] + Math.sin(turn) * far];
+			const varies = 1 + near(random) * lot.variation;
+			const pace = 1 + Math.floor(random() * 3);
+			const flicker = 0.5 + 0.5 * Math.cos(TAU * (flowShift * pace + random()));
+			if (!isInside(at)) {
+				continue;
+			}
+			const share = clamp(field.at(...at) * 0.9 + near(random) * 0.12, 0, 1);
+			const shown = lot.size * varies * (1 - lot.twinkle * flicker) * (0.7 + share * 0.6);
+			const isStreak = options.markShape === "strip";
+			// A streak is as much thinner as it's longer, so it weighs what a dot does.
+			const width = Math.round(shown * (isStreak ? 0.5 : 1) * 4) / 4;
+			if (width <= 0) {
+				continue;
+			}
+			const step = Math.round(share * (SPECK_STEPS - 1));
+			// A streak lies along the way out from its path; a dot is a line too short to see.
+			const long = isStreak ? shown * 2.5 : 0.01;
+			const end: TVec = [at[0] + Math.cos(turn) * long, at[1] + Math.sin(turn) * long];
+			specks.join(
+				specks.pointAt(at),
+				specks.pointAt(end),
+				step,
+				colorAt(step / (SPECK_STEPS - 1)),
+				width,
+			);
 		}
-		const share = clamp(field.at(...at) * 0.9 + near(random) * 0.12, 0, 1);
-		const shown = heat.speckSize * varies * (1 - heat.twinkle * flicker) * (0.7 + share * 0.6);
-		const isStreak = options.markShape === "strip";
-		// A streak is as much thinner as it's longer, so it weighs what a dot does.
-		const width = Math.round(shown * (isStreak ? 0.5 : 1) * 4) / 4;
-		if (width <= 0) {
-			continue;
-		}
-		const step = Math.round(share * (SPECK_STEPS - 1));
-		// A streak lies along the way out from its path; a dot is a line too short to see.
-		const long = isStreak ? shown * 2.5 : 0.01;
-		const end: TVec = [at[0] + Math.cos(turn) * long, at[1] + Math.sin(turn) * long];
-		specks.join(
-			specks.pointAt(at),
-			specks.pointAt(end),
-			step,
-			colorAt(step / (SPECK_STEPS - 1)),
-			width,
-		);
-	}
+		return specks.parts();
+	});
 
 	const glow = {
 		enabled: heat.glowStrength > 0 && heat.glowReach > 0,
@@ -832,13 +844,9 @@ export const heatmapIn = (options: TPatternOptions): IPatternMade => {
 	return {
 		shapes: [
 			backdropOf(options, group.id),
-			...groundOf(options, field, colorAt, group.id),
-			...linesOf(
-				"Specks",
-				specks.parts(),
-				options.markShape === "square" ? "square" : "round",
-				1,
-				null,
+			...heat.grounds.flatMap((one) => groundOf(options, one, field, colorAt, group.id)),
+			...speckParts.flatMap((parts) =>
+				linesOf("Specks", parts, options.markShape === "square" ? "square" : "round", 1, null),
 			),
 			...linesOf(
 				"Paths",

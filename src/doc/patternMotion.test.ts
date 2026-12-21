@@ -249,7 +249,11 @@ describe("patterns that move", () => {
 						...start,
 						...(variant ? { variant } : {}),
 						// Enough of a heat map to tell by, and quick to draw.
-						heat: { ...start.heat, pathCount: 12, speckCount: 40 },
+						heat: {
+							...start.heat,
+							pathCount: 12,
+							specks: [{ ...start.heat.specks[0], count: 40 }],
+						},
 						...change,
 					} as TPattern;
 					const drawnAt = (angle: number) =>

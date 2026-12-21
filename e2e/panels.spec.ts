@@ -1354,7 +1354,9 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 
 	await pickPatternKind(page, "Lines", "Heat map");
 	await page.getByText("Hexes", { exact: true }).click();
-	await expect.poll(settings).toMatchObject({ kind: "heatmap", heat: { ground: "hexagons" } });
+	await expect
+		.poll(settings)
+		.toMatchObject({ kind: "heatmap", heat: { grounds: [{ style: "hexagons" }] } });
 	// A hotspot placed by hand starts in the middle, and its place is set under it.
 	await page.getByRole("button", { name: "Add hotspot" }).click();
 	await page.getByRole("slider", { name: "Across" }).focus();
@@ -1369,7 +1371,7 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 	await page.getByText("Wavy", { exact: true }).click();
 	await expect
 		.poll(settings)
-		.toMatchObject({ heat: { connections: [{ fromId: "p1", toId: "p2", route: "wavy" }] } });
+		.toMatchObject({ heat: { connections: [{ pointIds: ["p1", "p2"], route: "wavy" }] } });
 	await page.getByRole("button", { name: "Remove hotspot 1" }).click();
 	await expect.poll(settings).toMatchObject({ heat: { points: [{ id: "p2" }], connections: [] } });
 	await page.getByRole("button", { name: "Remove hotspot 1" }).click();

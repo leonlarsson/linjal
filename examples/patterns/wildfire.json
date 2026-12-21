@@ -22,8 +22,13 @@
 			"bundling": 0.7,
 			"pulseStrength": 0.75,
 			"pulseCount": 2,
-			"twinkle": 0.7,
-			"speckCount": 1200
+			"specks": [
+				{
+					"id": "s1",
+					"count": 1200,
+					"twinkle": 0.7
+				}
+			]
 		}
 	},
 	"width": 1920,

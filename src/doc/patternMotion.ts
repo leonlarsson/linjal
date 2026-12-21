@@ -518,9 +518,9 @@ const whyNoDrift = (settings: TSettings) => {
 /** Why Flow moves nothing in these settings, or null when it does. */
 const whyNoFlow = (settings: TSettings) => {
 	if (settings.kind === "heatmap") {
-		const { pulseStrength, pathCount, twinkle, speckCount, connections } = settings.heat;
+		const { pulseStrength, pathCount, specks, connections } = settings.heat;
 		return (pulseStrength > 0 && pathCount > 0) ||
-			(twinkle > 0 && speckCount > 0) ||
+			specks.some((one) => one.twinkle > 0 && one.count > 0) ||
 			connections.some((one) => one.sway > 0 || (one.pulseStrength > 0 && one.pulseSpeed !== 0))
 			? null
 			: "Turn up Pulses or Twinkle first.";

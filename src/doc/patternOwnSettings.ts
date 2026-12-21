@@ -1,4 +1,4 @@
-import type { TPattern } from "./schema";
+import { HeatGroundSchema, HeatSpecksSchema, type TPattern } from "./schema";
 
 /**
  * The settings only one kind of pattern goes by, as a list: what each is called, what it does,
@@ -10,7 +10,10 @@ import type { TPattern } from "./schema";
 type TSettings = Omit<TPattern, "box">;
 
 interface IOwnSetting<T = TSettings> {
-	/** Where it is in the settings: `heat.reach`; in one of a list, in that one: `pull`. */
+	/**
+	 * Where it is in the settings: `heat.reach`, or `heat.grounds.*.steps` for the first of a list
+	 * the fields show one of (`ownPathIn()`); in one of a list shown whole, in that one: `pull`.
+	 */
 	path: string;
 	name: string;
 	hint: string;
@@ -86,12 +89,13 @@ const noLines = (settings: TSettings) =>
 	settings.heat.connections.length > 0 ? null : noPaths(settings);
 const noGlow = (strength: number) => (strength === 0 ? "Turn up Glow first." : null);
 const noGround = ({ heat }: TSettings) =>
-	heat.ground === "none" ? "Choose a Ground first." : null;
+	(heat.grounds[0]?.style ?? "none") === "none" ? "Choose a Ground first." : null;
 const noCells = ({ heat }: TSettings) =>
-	heat.ground === "squares" || heat.ground === "hexagons"
+	["squares", "hexagons"].includes(heat.grounds[0]?.style)
 		? null
 		: "Only a ground of Squares or Hexagons has cells.";
-const noSpecks = ({ heat }: TSettings) => (heat.speckCount === 0 ? "There are no specks." : null);
+const noSpecks = ({ heat }: TSettings) =>
+	(heat.specks[0]?.count ?? 0) === 0 ? "There are no specks." : null;
 
 /** The styles of Heat map each of whose paths goes from one hotspot to another. */
 const goesBetween = ({ variant }: TSettings) =>
@@ -211,7 +215,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 		settings: [
 			{
 				type: "choice",
-				path: "heat.ground",
+				path: "heat.grounds.*.style",
 				name: "Ground",
 				hint: "What lies under the paths: their heat in smooth bands, in squares or in hexagons.",
 				options: [
@@ -222,13 +226,13 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				],
 				thrown: ["bands", "bands", "bands", "squares", "hexagons", "none"],
 			},
-			percent("heat.groundStrength", "Ground tint", "How strongly the ground is colored.", {
+			percent("heat.grounds.*.strength", "Ground tint", "How strongly the ground is colored.", {
 				thrown: [25, 85],
 				whyOff: noGround,
 			}),
 			{
 				type: "number",
-				path: "heat.groundSteps",
+				path: "heat.grounds.*.steps",
 				name: "Ground steps",
 				hint: "How many steps of heat the ground shows: few read as a map, many as one soft glow.",
 				min: 2,
@@ -239,7 +243,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 			},
 			{
 				type: "number",
-				path: "heat.groundSize",
+				path: "heat.grounds.*.cellSize",
 				name: "Cell size",
 				hint: "How far apart the ground's squares or hexagons are.",
 				min: 4,
@@ -251,7 +255,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				whyOff: noCells,
 			},
 			percent(
-				"heat.groundGap",
+				"heat.grounds.*.cellGap",
 				"Cell gap",
 				"The room between the ground's squares or hexagons, as a share of one.",
 				{ max: 90, thrown: [0, 30], whyOff: noCells },
@@ -265,7 +269,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 		settings: [
 			{
 				type: "number",
-				path: "heat.speckCount",
+				path: "heat.specks.*.count",
 				name: "Specks",
 				hint: "How many specks lie round the paths.",
 				min: 0,
@@ -275,7 +279,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 			},
 			{
 				type: "number",
-				path: "heat.speckSize",
+				path: "heat.specks.*.size",
 				name: "Speck size",
 				hint: "How large a speck is.",
 				min: 0.5,
@@ -286,18 +290,18 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				isInPx: true,
 				whyOff: noSpecks,
 			},
-			percent("heat.speckVariation", "Speck variation", "How much specks differ in size.", {
+			percent("heat.specks.*.variation", "Speck variation", "How much specks differ in size.", {
 				thrown: [20, 100],
 				whyOff: noSpecks,
 			}),
 			percent(
-				"heat.speckSpread",
+				"heat.specks.*.spread",
 				"Speck spread",
 				"How far from the paths specks lie: most stay close, a few go all the way.",
 				{ thrown: [5, 80], whyOff: noSpecks },
 			),
 			percent(
-				"heat.twinkle",
+				"heat.specks.*.twinkle",
 				"Twinkle",
 				"How much specks shrink and grow in turn. The Flow motion sets them going.",
 				{ thrown: [0, 80], whyOff: noSpecks },
@@ -547,23 +551,51 @@ export const ownSettingsOf = (kind: TPattern["kind"]): TOwnSetting[] =>
 const ALL = Object.values(OWN_GROUPS).flatMap((groups) => groups.flatMap((one) => one.settings));
 
 /** What a setting of one kind's own is called, by its path. */
-export const ownSettingName = (path: string) => ALL.find((one) => one.path === path)?.name;
+export const ownSettingName = (path: string) => {
+	const parts = path.split(".");
+	const listed = parts.length === 4 ? [parts[0], parts[1], "*", parts[3]].join(".") : path;
+	return ALL.find((one) => one.path === listed)?.name;
+};
 
 /** The names kinds' own settings are kept under. */
 export const OWN_KEYS = ["heat", "dither"] as const;
 
-const partsOf = (path: string) => path.split(".") as [(typeof OWN_KEYS)[number], string];
-
-/** A kind's own setting, by its path. */
-export const ownValueOf = (settings: TSettings, path: string): unknown => {
-	const [group, name] = partsOf(path);
-	return (settings[group] as Record<string, unknown>)[name];
+/** What the first of a list is like while the list is empty: there, but drawing nothing. */
+const WHEN_EMPTY: Record<string, { id: string }> = {
+	grounds: { ...HeatGroundSchema.parse({ id: "g1", style: "none" }) },
+	specks: { ...HeatSpecksSchema.parse({ id: "s1", count: 0 }) },
 };
 
-/** The change that gives one of a kind's own settings a value. */
+/** Where one of a kind's own settings is: its group, and which list of it, if it's in one. */
+const placeOf = (settings: TSettings, path: string) => {
+	const [group, name, , key] = path.split(".") as [
+		(typeof OWN_KEYS)[number],
+		string,
+		string?,
+		string?,
+	];
+	const held = (settings[group] as Record<string, unknown>)[name];
+	const list = key && Array.isArray(held) ? (held as { id: string }[]) : null;
+	return { group, name, key, held, list, first: list && (list[0] ?? WHEN_EMPTY[name]) };
+};
+
+/** A listed setting's path as keyframes have it, the first of its list by its id. */
+export const ownPathIn = (settings: TSettings, path: string) => {
+	const { group, name, key, first } = placeOf(settings, path);
+	return first ? `${group}.${name}.${first.id}.${key}` : path;
+};
+
+/** A kind's own setting, by its listed path. */
+export const ownValueOf = (settings: TSettings, path: string): unknown => {
+	const { held, key, first } = placeOf(settings, path);
+	return first ? (first as Record<string, unknown>)[key as string] : held;
+};
+
+/** The change that gives one of a kind's own settings a value, by its listed path. */
 export const ownPatch = (settings: TSettings, path: string, value: unknown): Partial<TSettings> => {
-	const [group, name] = partsOf(path);
-	return { [group]: { ...settings[group], [name]: value } };
+	const { group, name, key, list, first } = placeOf(settings, path);
+	const next = list && first ? [{ ...first, [key as string]: value }, ...list.slice(1)] : value;
+	return { [group]: { ...settings[group], [name]: next } };
 };
 
 /** The settings with everything a kind's own list measures in px `by` times as large. */

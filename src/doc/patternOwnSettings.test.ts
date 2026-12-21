@@ -13,6 +13,7 @@ import {
 	OWN_KEYS,
 	ownGroupsOf,
 	ownPatch,
+	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
 	type TConnection,
@@ -63,7 +64,13 @@ describe("the settings only one kind goes by", () => {
 	it("are all listed, each within what a pattern can hold", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
-			Object.keys(startingSettingsOf("heatmap")[key]).map((name) => `${key}.${name}`),
+			Object.entries(startingSettingsOf("heatmap")[key]).flatMap(([name, value]) =>
+				["grounds", "specks"].includes(name)
+					? Object.keys((value as object[])[0])
+							.filter((part) => part !== "id")
+							.map((part) => `${key}.${name}.*.${part}`)
+					: [`${key}.${name}`],
+			),
 		)
 			// Lists, whose items have settings of their own.
 			.filter((path) => !["heat.points", "heat.connections"].includes(path))
@@ -82,8 +89,10 @@ describe("the settings only one kind goes by", () => {
 					const settings = { ...start, ...ownPatch(start, one.path, value), box: BOX };
 					expect(PatternSchema.safeParse(settings).success, `${one.path} ${value}`).toBe(true);
 				}
-				expect(isKeyframable(start, one.path), one.path).toBe(one.type === "number");
-				expect(patternSettingName(start, one.path)).toBe(one.name);
+				expect(isKeyframable(start, ownPathIn(start, one.path)), one.path).toBe(
+					one.type === "number",
+				);
+				expect(patternSettingName(start, ownPathIn(start, one.path))).toBe(one.name);
 			}
 		}
 	});
@@ -94,7 +103,12 @@ describe("the settings only one kind goes by", () => {
 			const start = startingSettingsOf(kind);
 			const full: TSettings = {
 				...start,
-				heat: { ...start.heat, ground: "hexagons", speckCount: 200, pathCount: 30 },
+				heat: {
+					...start.heat,
+					grounds: [{ ...start.heat.grounds[0], style: "hexagons" }],
+					specks: [{ ...start.heat.specks[0], count: 200 }],
+					pathCount: 30,
+				},
 				dither: { ...start.dither, glowStrength: 1 },
 				size: 12,
 			};
@@ -108,7 +122,7 @@ describe("the settings only one kind goes by", () => {
 			const bare: TSettings = {
 				...full,
 				variant: kind === "heatmap" ? "orbits" : "",
-				heat: { ...full.heat, ground: "none", speckCount: 0, pulseStrength: 0, glowStrength: 0 },
+				heat: { ...full.heat, grounds: [], specks: [], pulseStrength: 0, glowStrength: 0 },
 				dither: { ...full.dither, glowStrength: 0 },
 			};
 			const off = ownSettingsOf(kind).filter((one) => one.whyOff?.(bare));
@@ -130,7 +144,7 @@ describe("the settings only one kind goes by", () => {
 	it("scale what's measured in px, and nothing else", () => {
 		const start = startingSettingsOf("heatmap");
 		const half = withOwnScaled(start, 0.5);
-		expect(half.heat.speckSize).toBe(start.heat.speckSize / 2);
+		expect(half.heat.specks[0].size).toBe(start.heat.specks[0].size / 2);
 		expect(half.heat.glowReach).toBe(start.heat.glowReach / 2);
 		expect(half.heat.pathCount).toBe(start.heat.pathCount);
 	});
@@ -143,7 +157,7 @@ describe("hotspots placed by hand", () => {
 		heat: {
 			...start.heat,
 			strayShare: 0,
-			speckCount: 0,
+			specks: [],
 			pathCount: 60,
 			points: points.map(([x, y, pull], i) => ({ id: `p${i + 1}`, x, y, pull })),
 		},
@@ -186,7 +200,7 @@ describe("hotspots placed by hand", () => {
 		]) {
 			// How far the hot part of the picture moves from step to step.
 			const middle = (t: number) => {
-				const points = pathsOf({ ...at(t), heat: { ...at(t).heat, ground: "none" } });
+				const points = pathsOf({ ...at(t), heat: { ...at(t).heat, grounds: [] } });
 				return [
 					points.reduce((sum, p) => sum + p.x, 0) / points.length,
 					points.reduce((sum, p) => sum + p.y, 0) / points.length,
@@ -235,13 +249,12 @@ describe("lines drawn between placed hotspots", () => {
 		size: 10,
 		heat: HeatSchema.parse({
 			pathCount: 0,
-			speckCount: 0,
-			ground: "none",
+			specks: [],
+			grounds: [],
 			points: POINTS,
 			connections: connections.map((one, i) => ({
 				id: `c${i + 1}`,
-				fromId: "p1",
-				toId: "p2",
+				pointIds: ["p1", "p2"],
 				...one,
 			})),
 		}),
@@ -267,8 +280,18 @@ describe("lines drawn between placed hotspots", () => {
 		}
 	});
 
+	it("go through as many hotspots as they name, passing over one that's gone", () => {
+		const one = { pathCount: 1, fan: 0, route: "straight" as const };
+		const through = pointsOf(joined({ ...one, pointIds: ["p1", "p3", "gone", "p2"] }));
+		expect(through[0]).toMatchObject({ x: 96, y: 150 });
+		expect(through.some((p) => Math.hypot(p.x - 240, p.y - 30) < 0.01)).toBe(true);
+		expect(through.at(-1)?.x).toBeCloseTo(384);
+	});
+
 	it("are left out when a hotspot is gone or both ends are one", () => {
-		expect(pointsOf(joined({ toId: "gone" }, { toId: "p1" }))).toEqual([]);
+		expect(
+			pointsOf(joined({ pointIds: ["p1", "gone"] }, { pointIds: ["p1", "p1"] }, { pointIds: [] })),
+		).toEqual([]);
 	});
 
 	it("change by each of their settings, or say why not", () => {
@@ -300,7 +323,7 @@ describe("lines drawn between placed hotspots", () => {
 	it("loop with Flow whichever way and however fast they pulse, swinging or not", () => {
 		const settings = joined(
 			{ pulseSpeed: -3, sway: 0.8 },
-			{ toId: "p3", pulseSpeed: 2, sway: 0.4, isInStep: true },
+			{ pointIds: ["p1", "p3"], pulseSpeed: 2, sway: 0.4, isInStep: true },
 		);
 		const at = (flowShift: number) =>
 			drawn({ ...settings, flowShift }).replace(/\d+\.\d+/g, (n) => Number(n).toFixed(3));
@@ -314,7 +337,7 @@ describe("lines drawn between placed hotspots", () => {
 	it("are never too many to draw, and named by their place", () => {
 		const all = Array.from({ length: 48 }, () => ({ pathCount: 100 }));
 		expect(pointsOf(joined(...all)).length).toBeLessThan(40_000);
-		const settings = joined({}, { toId: "p3" });
+		const settings = joined({}, { pointIds: ["p1", "p3"] });
 		expect(patternSettingName(settings, "heat.connections.c2.bend")).toBe("Connection 2 bend");
 		expect(isKeyframable(settings, "heat.connections.c2.bend")).toBe(true);
 		// A speed between whole ones would jump where the loop starts over.
@@ -403,6 +426,43 @@ describe("heat maps and dithers", () => {
 	});
 });
 
+describe("a heat map's grounds and specks", () => {
+	const start = startingSettingsOf("heatmap");
+	const shapesOf = (heat: Partial<TSettings["heat"]>) =>
+		makePattern({ ...start, heat: { ...start.heat, pathCount: 30, ...heat }, box: BOX }).shapes;
+
+	it("are drawn one over another, as many as there are, or none", () => {
+		const [ground] = start.heat.grounds;
+		const [lot] = start.heat.specks;
+		const named = (shapes: ReturnType<typeof shapesOf>, name: string) =>
+			shapes.filter((shape) => shape.name.startsWith(name)).length;
+		const one = shapesOf({ specks: [lot] });
+		const two = shapesOf({
+			grounds: [ground, { ...ground, id: "g2", style: "hexagons", steps: 4 }],
+			specks: [lot, { ...lot, id: "s2", count: 50, size: 12 }],
+		});
+		expect(named(two, "Ground")).toBeGreaterThan(named(one, "Ground"));
+		expect(named(two, "Specks")).toBe(2);
+		const none = shapesOf({ grounds: [], specks: [] });
+		expect(named(none, "Ground") + named(none, "Specks")).toBe(0);
+	});
+
+	it("have fields that work the first of each, and make one where there's none", () => {
+		const bare: TSettings = { ...start, heat: { ...start.heat, grounds: [], specks: [] } };
+		expect(ownValueOf(bare, "heat.grounds.*.style")).toBe("none");
+		expect(ownValueOf(bare, "heat.specks.*.count")).toBe(0);
+		const made = { ...bare, ...ownPatch(bare, "heat.grounds.*.style", "squares") };
+		expect(made.heat.grounds).toMatchObject([{ id: "g1", style: "squares" }]);
+		const second = { ...start.heat.grounds[0], id: "other" };
+		const two: TSettings = {
+			...start,
+			heat: { ...start.heat, grounds: [...start.heat.grounds, second] },
+		};
+		const changed = { ...two, ...ownPatch(two, "heat.grounds.*.steps", 5) };
+		expect(changed.heat.grounds.map((one) => one.steps)).toEqual([5, 16]);
+	});
+});
+
 describe("a heat map's ground", () => {
 	it("stays empty where it's cool inside a ring of heat", () => {
 		const start = startingSettingsOf("heatmap");
@@ -416,12 +476,11 @@ describe("a heat map's ground", () => {
 			...start,
 			heat: HeatSchema.parse({
 				pathCount: 0,
-				speckCount: 0,
+				specks: [],
 				points: corners.map(([x, y], i) => ({ id: `p${i}`, x, y })),
 				connections: corners.map((_, i) => ({
 					id: `c${i}`,
-					fromId: `p${i}`,
-					toId: `p${(i + 1) % 4}`,
+					pointIds: [`p${i}`, `p${(i + 1) % 4}`],
 					route: "straight",
 				})),
 			}),

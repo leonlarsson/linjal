@@ -23,6 +23,7 @@ import {
 	HOTSPOT_SETTINGS,
 	ownGroupsOf,
 	ownPatch,
+	ownPathIn,
 	ownValueOf,
 	type TConnection,
 	type THotspot,
@@ -595,12 +596,14 @@ const newHotspot = (points: THotspot[]): THotspot => {
  */
 const newConnection = (points: THotspot[], connections: TConnection[]): TConnection => {
 	const isJoined = (a: string, b: string) =>
-		connections.some(
-			({ fromId, toId }) => (fromId === a && toId === b) || (fromId === b && toId === a),
+		connections.some(({ pointIds }) =>
+			pointIds.some(
+				(id, i) => i > 0 && [id, pointIds[i - 1]].sort().join() === [a, b].sort().join(),
+			),
 		);
 	const last = connections.at(-1);
 	const from = Math.max(
-		points.findIndex((point) => point.id === last?.toId),
+		points.findIndex((point) => point.id === last?.pointIds.at(-1)),
 		0,
 	);
 	const inTurn = (start: number) => points.map((_, i) => points[(start + i) % points.length].id);
@@ -608,7 +611,7 @@ const newConnection = (points: THotspot[], connections: TConnection[]): TConnect
 		.flatMap((a, i) => inTurn(from + i + 1).map((b) => [a, b]))
 		.find(([a, b]) => a !== b && !isJoined(a, b)) ?? [points[0].id, points[1].id];
 	const { connections: made } = HeatSchema.parse({
-		connections: [{ ...last, id: freeIdIn(connections, "c"), fromId: pair[0], toId: pair[1] }],
+		connections: [{ ...last, id: freeIdIn(connections, "c"), pointIds: pair }],
 	});
 	return made[0];
 };
@@ -692,9 +695,12 @@ const Hotspots = ({ heat, count, keyOf, onChange }: IHeatListProps & { count: nu
 									...heat,
 									points: points.filter((other) => other !== point),
 									// The lines to it go with it.
-									connections: connections.filter(
-										({ fromId, toId }) => fromId !== point.id && toId !== point.id,
-									),
+									connections: connections
+										.map((one) => ({
+											...one,
+											pointIds: one.pointIds.filter((id) => id !== point.id),
+										}))
+										.filter((one) => one.pointIds.length > 1),
 								})
 							}
 						/>
@@ -731,6 +737,10 @@ const Hotspots = ({ heat, count, keyOf, onChange }: IHeatListProps & { count: nu
 	);
 };
 
+/** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
+const withEnd = (pointIds: string[], end: number, id: string) =>
+	pointIds.map((one, i) => (i === end ? id : one === id ? pointIds[end] : one));
+
 /** The lines drawn from one placed hotspot to another, and the settings of the one picked. */
 const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 	const { points, connections } = heat;
@@ -757,32 +767,25 @@ const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 			>
 				<div className={styles.pickList}>
 					{connections.map((one, place) => {
-						const [from, to] = [one.fromId, one.toId].map((id) =>
-							points.find((point) => point.id === id),
-						);
+						const stops = points.length > 0 ? one.pointIds.map(placeOf) : [];
 						return (
 							<PickRow
 								key={one.id}
 								name={`Connection ${place + 1}`}
 								sample={
 									<span className={styles.hotspotChip}>
-										{from && to && (
-											<svg
-												className={styles.connectionSample}
-												viewBox="0 0 28 16"
-												aria-hidden="true"
-											>
-												<line
-													x1={3 + from.x * 22}
-													y1={2.5 + from.y * 11}
-													x2={3 + to.x * 22}
-													y2={2.5 + to.y * 11}
-												/>
-											</svg>
-										)}
+										<svg className={styles.connectionSample} viewBox="0 0 28 16" aria-hidden="true">
+											<polyline
+												points={stops
+													.filter((stop) => stop > 0)
+													.map((stop) => points[stop - 1])
+													.map(({ x, y }) => `${3 + x * 22},${2.5 + y * 11}`)
+													.join(" ")}
+											/>
+										</svg>
 									</span>
 								}
-								text={`${placeOf(one.fromId)} to ${placeOf(one.toId)} · ${routeNameOf(one.route)}`}
+								text={`${stops.join(" to ")} · ${routeNameOf(one.route)}`}
 								isPicked={one === picked}
 								onPick={() => setPickedId(one.id)}
 								onRemove={() =>
@@ -818,28 +821,20 @@ const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 					<SelectField
 						label="From"
 						hint="Where it starts, and its pulses with it."
-						value={picked.fromId}
+						value={picked.pointIds[0]}
 						options={ends}
-						// Its other end picked, it turns round.
-						onChange={(fromId) =>
-							change({
-								...picked,
-								fromId,
-								toId: fromId === picked.toId ? picked.fromId : picked.toId,
-							})
-						}
+						onChange={(id) => change({ ...picked, pointIds: withEnd(picked.pointIds, 0, id) })}
 					/>
 
 					<SelectField
 						label="To"
 						hint="Where it ends."
-						value={picked.toId}
+						value={picked.pointIds.at(-1) ?? ""}
 						options={ends}
-						onChange={(toId) =>
+						onChange={(id) =>
 							change({
 								...picked,
-								toId,
-								fromId: toId === picked.fromId ? picked.toId : picked.fromId,
+								pointIds: withEnd(picked.pointIds, picked.pointIds.length - 1, id),
 							})
 						}
 					/>
@@ -2050,7 +2045,7 @@ export const PatternSettings = ({
 										setting={one}
 										value={ownValueOf(settings, one.path)}
 										off={one.whyOff?.(settings) ?? null}
-										action={keyOf(one.path, one.name.toLowerCase())}
+										action={keyOf(ownPathIn(settings, one.path), one.name.toLowerCase())}
 										onChange={(value) => change(ownPatch(settings, one.path, value))}
 									/>
 								))}
