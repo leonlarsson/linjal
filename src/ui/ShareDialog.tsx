@@ -1,24 +1,70 @@
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
-import { useEditor } from "#/editor/store";
-import { notify } from "#/editor/toasts";
 import {
+	documentShare,
 	type ISharedLink,
-	SHARE_DEFAULT_SECONDS,
-	SHARE_EXPIRIES,
+	type IShareRequest,
 	ShareError,
-	shareDoc,
+	shareIt,
 	stopSharing,
 	useSharedLinks,
-} from "#/editor/userDocs";
+} from "#/editor/shares";
+import { useEditor } from "#/editor/store";
+import { notify } from "#/editor/toasts";
+import { SHARE_KINDS, type TShareKind } from "#/lib/shares";
 
 import { Button, Dialog, Hint, IconButton, SelectField, useDone } from "./kit";
 
 import styles from "./ShareDialog.module.css";
 
-/** When a link expires, in the viewer's own time. */
-const whenItGoes = (iso: string) =>
-	new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+/** When a link expires, in the viewer's own time: "until …", or "for good". */
+const howLong = (iso: string | null) =>
+	iso === null
+		? "for good"
+		: `until ${new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
+
+/** What the dialog says, by what it shares. */
+const WORDS: Record<
+	TShareKind,
+	{
+		title: string;
+		description: (name: string) => string;
+		before: ReactNode;
+		after: string;
+		create: string;
+		whilePaused: string;
+	}
+> = {
+	document: {
+		title: "Share a link",
+		description: (name) => `A link that opens “${name}” for anyone who has it, until it expires.`,
+		before: (
+			<>
+				The document is kept on this site's servers, and <strong>anyone with the link</strong> can
+				open it and make a copy, until it expires. Links can't be guessed, but they can be passed
+				on: share nothing private.
+			</>
+		),
+		after:
+			"It's a snapshot: later changes aren't in it, so share again to send them. A new link can take up to a minute to open everywhere.",
+		create: "Create a public link",
+		whilePaused: "Save still works for sending a document as a file.",
+	},
+	pattern: {
+		title: "Create short link",
+		description: () => "A short link that opens this pattern for anyone who has it.",
+		before: (
+			<>
+				The pattern is kept on this site's servers, and <strong>anyone with the link</strong> can
+				open it, for as long as picked. Copy link's long link needs no servers and never expires.
+			</>
+		),
+		after:
+			"It's a snapshot: later changes aren't in it, so make another to send them. A new link can take up to a minute to open everywhere.",
+		create: "Create short link",
+		whilePaused: "Copy link still works: its long link needs no servers.",
+	},
+};
 
 /** Puts a link on the clipboard, saying so; whether it got there. */
 const copyLink = async (link: ISharedLink) => {
@@ -32,17 +78,29 @@ const copyLink = async (link: ISharedLink) => {
 	}
 };
 
+interface IShareDialogProps {
+	kind: TShareKind;
+	open: boolean;
+	onClose: () => void;
+	/** What's shared is called, for the dialog's description. */
+	name: string;
+	/** What to send, asked for when the link is made, so it's what's shown then. */
+	request: () => IShareRequest;
+}
+
 /**
- * File → Share a link…: a public snapshot of the document on the site's servers, for as long as
- * picked, made only when asked (Create a public link), saying plainly that anyone with the link
- * can open it until then. Lists the links this browser shared, each with Stop sharing.
+ * Sharing by link, for whatever is shared (`lib/shares.ts`): a public snapshot on the site's
+ * servers, for as long as picked, made only when asked, saying plainly that anyone with the link
+ * can open it until then. Lists the links of this kind this browser shared, each with Stop
+ * sharing. The editor's File → Share a link… (`DocumentShareDialog`) and the patterns page's
+ * Create short link… are both this.
  */
-export const ShareDialog = () => {
-	const isOpen = useEditor((s) => s.dialog === "share");
-	const name = useEditor((s) => s.doc.name);
-	const setDialog = useEditor((s) => s.setDialog);
-	const links = useSharedLinks((s) => s.links);
-	const [seconds, setSeconds] = useState<number>(SHARE_DEFAULT_SECONDS);
+export const ShareDialog = ({ kind, open, onClose, name, request }: IShareDialogProps) => {
+	const words = WORDS[kind];
+	const { expiries, defaultSeconds } = SHARE_KINDS[kind];
+	const allLinks = useSharedLinks((s) => s.links);
+	const links = allLinks.filter((link) => link.kind === kind);
+	const [seconds, setSeconds] = useState<number>(defaultSeconds);
 	const [made, setMade] = useState<ISharedLink | null>(null);
 	// Each copy button shows a tick once its link is on the clipboard, by the link's id.
 	const { isDone, markDone } = useDone();
@@ -58,7 +116,7 @@ export const ShareDialog = () => {
 	const asking = useRef(0);
 	const close = () => {
 		asking.current += 1;
-		setDialog(null);
+		onClose();
 		setMade(null);
 		setPaused(null);
 	};
@@ -67,7 +125,7 @@ export const ShareDialog = () => {
 		const ask = asking.current;
 		setIsSharing(true);
 		try {
-			const link = await shareDoc(useEditor.getState().doc, seconds);
+			const link = await shareIt(kind, request(), seconds);
 			if (asking.current === ask) {
 				setMade(link);
 			}
@@ -104,14 +162,14 @@ export const ShareDialog = () => {
 
 	return (
 		<Dialog
-			open={isOpen}
+			open={open}
 			onOpenChange={(next) => {
 				if (!next) {
 					close();
 				}
 			}}
-			title="Share a link"
-			description={`A link that opens “${name}” for anyone who has it, until it expires.`}
+			title={words.title}
+			description={words.description(name)}
 			closeLabel="Close"
 		>
 			{made ? (
@@ -135,31 +193,23 @@ export const ShareDialog = () => {
 						</Button>
 					</div>
 
-					<p className={styles.note}>
-						{`Public until ${whenItGoes(made.expiresAt)}. It's a snapshot: later changes aren't in it, so share again to send them. A new link can take up to a minute to open everywhere.`}
-					</p>
+					<p className={styles.note}>{`Public ${howLong(made.expiresAt)}. ${words.after}`}</p>
 				</div>
 			) : (
 				<div className={styles.group}>
-					<p className={styles.note}>
-						The document is kept on this site's servers, and <strong>anyone with the link</strong>{" "}
-						can open it and make a copy, until it expires. Links can't be guessed, but they can be
-						passed on: share nothing private.
-					</p>
+					<p className={styles.note}>{words.before}</p>
 
 					<SelectField
 						label="Keep it for"
 						value={String(seconds)}
-						options={SHARE_EXPIRIES.map((each) => ({
+						options={expiries.map((each) => ({
 							value: String(each.seconds),
 							label: each.label,
 						}))}
 						onChange={(value) => setSeconds(Number(value))}
 					/>
 
-					{paused && (
-						<Hint tone="warning">{`${paused} Save still works for sending a document as a file.`}</Hint>
-					)}
+					{paused && <Hint tone="warning">{`${paused} ${words.whilePaused}`}</Hint>}
 
 					<div className={styles.actions}>
 						<Button
@@ -168,7 +218,7 @@ export const ShareDialog = () => {
 							disabled={isSharing || paused !== null}
 							onClick={() => void share()}
 						>
-							{isSharing ? "Creating…" : "Create a public link"}
+							{isSharing ? "Creating…" : words.create}
 						</Button>
 					</div>
 				</div>
@@ -186,7 +236,7 @@ export const ShareDialog = () => {
 
 									<span
 										className={styles.rowMeta}
-									>{`Until ${whenItGoes(link.expiresAt)} · ${link.url}`}</span>
+									>{`${howLong(link.expiresAt).replace(/^./, (first) => first.toUpperCase())} · ${link.url}`}</span>
 								</span>
 
 								<IconButton
@@ -209,5 +259,21 @@ export const ShareDialog = () => {
 				</div>
 			)}
 		</Dialog>
+	);
+};
+
+/** File → Share a link…: the open document, shared by link. */
+export const DocumentShareDialog = () => {
+	const isOpen = useEditor((s) => s.dialog === "share");
+	const name = useEditor((s) => s.doc.name);
+	const setDialog = useEditor((s) => s.setDialog);
+	return (
+		<ShareDialog
+			kind="document"
+			open={isOpen}
+			onClose={() => setDialog(null)}
+			name={name}
+			request={() => documentShare(useEditor.getState().doc)}
+		/>
 	);
 };

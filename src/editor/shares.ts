@@ -5,32 +5,26 @@ import { repairDoc } from "#/doc/repair";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
+import { EXPIRES_HEADER, SHARE_KINDS, type TShareKind } from "#/lib/shares";
+
+import { type IPatternPicture, patternFromLink, patternToLink } from "./patternLink";
 
 /**
- * Documents shared by link, in the browser: sharing one (a public snapshot on the site's
- * servers, kept until it expires), the links this browser shared with the keys that stop them,
- * and reading a shared document back, waiting out the minute a new link can take to reach
- * everywhere.
+ * What's shared by link, in the browser, for every kind (`lib/shares.ts`: documents and
+ * patterns): sharing one (a public snapshot on the site's servers, kept until it expires or for
+ * good), the links this browser shared with the keys that stop them, and reading a share back,
+ * waiting out the minute a new link can take to reach everywhere.
  */
-
-/** How long a shared document can be kept, as offered: seconds and words. */
-export const SHARE_EXPIRIES = [
-	{ seconds: 3600, label: "1 hour" },
-	{ seconds: 86_400, label: "1 day" },
-	{ seconds: 604_800, label: "7 days" },
-	{ seconds: 2_592_000, label: "30 days" },
-] as const;
-
-/** Shares default to a week. */
-export const SHARE_DEFAULT_SECONDS = 604_800;
 
 /** A link this browser shared, with the key that stops it. */
 export interface ISharedLink {
+	kind: TShareKind;
 	id: string;
 	title: string;
 	url: string;
 	jsonUrl: string;
-	expiresAt: string;
+	/** Null: kept for good. */
+	expiresAt: string | null;
 	deleteKey: string;
 }
 
@@ -38,12 +32,17 @@ export interface ISharedLink {
 const KEY = `${APP_NAME.toLowerCase()}:shared-links`;
 
 const stillShared = (links: readonly ISharedLink[]) =>
-	links.filter((link) => Date.parse(link.expiresAt) > Date.now());
+	links.filter((link) => link.expiresAt === null || Date.parse(link.expiresAt) > Date.now());
 
+/** Links kept before patterns could be shared are all documents', and say no kind. */
 const loadLinks = (): ISharedLink[] => {
 	try {
 		const stored = JSON.parse(localStorage.getItem(KEY) ?? "[]") as unknown;
-		return Array.isArray(stored) ? stillShared(stored as ISharedLink[]) : [];
+		return Array.isArray(stored)
+			? stillShared(
+					(stored as ISharedLink[]).map((link) => ({ ...link, kind: link.kind ?? "document" })),
+				)
+			: [];
 	} catch {
 		return [];
 	}
@@ -65,7 +64,7 @@ export const useSharedLinks = keepOnHotReload("sharedLinks", () =>
 	})),
 );
 
-/** Why sharing or reading a shared document didn't work, in words. */
+/** Why sharing or reading a share didn't work, in words. */
 export class ShareError extends Error {
 	/**
 	 * The site isn't taking shares now (it answered 503: sharing is paused by its owner, or isn't
@@ -99,14 +98,36 @@ const errorOf = async (response: Response) => {
 
 const OFFLINE = "The site couldn't be reached: are you offline?";
 
-/** Share a document: a public snapshot for `seconds`, listed in this browser with its key. */
-export const shareDoc = async (doc: TDoc, seconds: number): Promise<ISharedLink> => {
+/** What a kind sends to be shared, and the name it's listed under in this browser. */
+export interface IShareRequest {
+	body: string;
+	title: string;
+}
+
+/** A document to share: itself, as JSON. */
+export const documentShare = (doc: TDoc): IShareRequest => ({
+	body: JSON.stringify(doc),
+	title: doc.name,
+});
+
+/** A pattern to share: the end of its long link, which the site keeps as it is. */
+export const patternShare = (picture: IPatternPicture, title: string): IShareRequest => ({
+	body: JSON.stringify({ link: patternToLink(picture) }),
+	title,
+});
+
+/** Share something: a public snapshot for `seconds` (0: for good), listed in this browser with its key. */
+export const shareIt = async (
+	kind: TShareKind,
+	{ body, title }: IShareRequest,
+	seconds: number,
+): Promise<ISharedLink> => {
 	let response: Response;
 	try {
-		response = await fetch(`/api/user-docs?expiresIn=${seconds}`, {
+		response = await fetch(`${SHARE_KINDS[kind].api}?expiresIn=${seconds}`, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(doc),
+			body,
 		});
 	} catch {
 		throw new ShareError(OFFLINE);
@@ -114,15 +135,15 @@ export const shareDoc = async (doc: TDoc, seconds: number): Promise<ISharedLink>
 	if (!response.ok) {
 		throw new ShareError(await errorOf(response), { isPaused: response.status === 503 });
 	}
-	const shared = (await response.json()) as Omit<ISharedLink, "title">;
-	const link: ISharedLink = { ...shared, title: doc.name };
+	const shared = (await response.json()) as Omit<ISharedLink, "title" | "kind">;
+	const link: ISharedLink = { ...shared, kind, title };
 	saveLinks([link, ...stillShared(useSharedLinks.getState().links)]);
 	return link;
 };
 
 /** Stop sharing a link early: deleted with its key (gone everywhere within a minute). */
 export const stopSharing = async (link: ISharedLink) => {
-	const response = await fetch(`/api/user-docs/${link.id}`, {
+	const response = await fetch(`${SHARE_KINDS[link.kind].api}/${link.id}`, {
 		method: "DELETE",
 		headers: { Authorization: `Bearer ${link.deleteKey}` },
 	}).catch(() => null);
@@ -163,44 +184,34 @@ export const secondsLeftToTry = (
 	return secondsLeft > 0 ? secondsLeft : null;
 };
 
-/** Whether this browser shared the document with this id (so its link may just be arriving). */
+/** Whether this browser shared what has this id (so its link may just be arriving). */
 export const sharedFromHere = (id: string) =>
 	useSharedLinks.getState().links.some((link) => link.id === id);
 
 /**
- * A shared document, from this site only, read as the editor reads any document and given an id
- * of its own (with when its link expires, as the site says), so opening someone's link never touches a document kept here under the same id. A
- * link shared moments ago may not have reached this part of the world yet: it's asked again
- * every few seconds, `onWaiting` told each time, for up to a minute when this browser shared it,
- * else MOST_TRIES times, before giving up.
+ * A share's text, from this site only, with when its link expires (null: kept for good). A link
+ * shared moments ago may not have reached this part of the world yet: it's asked again every few
+ * seconds, `onWaiting` told each time, for up to a minute when this browser shared it, else
+ * MOST_TRIES times, before giving up.
  */
-export const fetchSharedDoc = async (
+const fetchShared = async (
+	kind: TShareKind,
 	id: string,
 	onWaiting?: (secondsLeft: number) => void,
-): Promise<{ doc: TDoc; expiresAt: string | null }> => {
+): Promise<{ text: string; expiresAt: string | null }> => {
 	const started = Date.now();
 	const waitsTheMinute = sharedFromHere(id);
 	for (let tries = 1; ; tries++) {
 		let response: Response;
 		try {
-			response = await fetch(`/api/user-docs/${id}`, { cache: "no-store" });
+			response = await fetch(`${SHARE_KINDS[kind].api}/${encodeURIComponent(id)}`, {
+				cache: "no-store",
+			});
 		} catch {
 			throw new ShareError(OFFLINE);
 		}
 		if (response.ok) {
-			let doc: TDoc | null = null;
-			try {
-				doc = repairDoc(await response.json());
-			} catch {
-				// Read below as unreadable.
-			}
-			if (!doc) {
-				throw new ShareError("What the link holds isn't a document this app can read.");
-			}
-			return {
-				doc: { ...doc, id: newId() },
-				expiresAt: response.headers.get("X-Doc-Expires"),
-			};
+			return { text: await response.text(), expiresAt: response.headers.get(EXPIRES_HEADER) };
 		}
 		const secondsLeft = secondsLeftToTry(tries, started, waitsTheMinute);
 		if (response.status !== 404 || secondsLeft === null) {
@@ -209,4 +220,39 @@ export const fetchSharedDoc = async (
 		onWaiting?.(secondsLeft);
 		await new Promise((resolve) => setTimeout(resolve, TRY_AGAIN_MS));
 	}
+};
+
+/**
+ * A shared document, read as the editor reads any document and given an id of its own, so
+ * opening someone's link never touches a document kept here under the same id.
+ */
+export const fetchSharedDoc = async (
+	id: string,
+	onWaiting?: (secondsLeft: number) => void,
+): Promise<{ doc: TDoc; expiresAt: string | null }> => {
+	const { text, expiresAt } = await fetchShared("document", id, onWaiting);
+	let doc: TDoc | null = null;
+	try {
+		doc = repairDoc(JSON.parse(text));
+	} catch {
+		// Read below as unreadable.
+	}
+	if (!doc) {
+		throw new ShareError("What the link holds isn't a document this app can read.");
+	}
+	return { doc: { ...doc, id: newId() }, expiresAt };
+};
+
+/** A shared pattern, read as a long link is (`patternFromLink()`), sized as `fallback` where it says nothing. */
+export const fetchSharedPattern = async (
+	id: string,
+	fallback: IPatternPicture,
+	onWaiting?: (secondsLeft: number) => void,
+): Promise<IPatternPicture> => {
+	const { text } = await fetchShared("pattern", id, onWaiting);
+	const picture = patternFromLink(text, fallback);
+	if (!picture) {
+		throw new ShareError("What the link holds isn't a pattern this app can read.");
+	}
+	return picture;
 };

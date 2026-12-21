@@ -2107,3 +2107,49 @@ test("a still drawing's preview has no play button or scrub bar", async ({ page 
 	await expect(page.getByRole("button", { name: /^(Play|Pause)$/ })).toBeHidden();
 	expect(await read(page, (s) => s.isPlaying)).toBe(false);
 });
+
+test("a pattern's short link opens the same pattern, and a document's old /p/ link goes on to /d/", async ({
+	page,
+	browser,
+}) => {
+	await page.goto("/patterns");
+	const keptLink = () =>
+		page.evaluate(
+			() => Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
+		);
+	const before = await keptLink();
+	// Copy link's arrow offers the short link, made in the dialog, kept for good unless picked.
+	await page.getByRole("button", { name: "More ways to share" }).click();
+	await page.getByRole("menuitem", { name: /Create short link/ }).click();
+	await expect(page.getByRole("combobox", { name: "Keep it for" })).toHaveText(/For good/);
+	await page.getByRole("button", { name: "Create short link" }).click();
+	const url = await page.locator("[data-shared-link]").textContent();
+	expect(url).toMatch(/\/p\/[A-Za-z0-9_-]{12}$/);
+	await expect(page.getByText("Public for good.", { exact: false })).toBeVisible();
+	// Another browser opens it on the same pattern, and keeps it as its own.
+	const other = await browser.newContext();
+	const visitor = await other.newPage();
+	await visitor.goto(new URL(url ?? "").pathname);
+	await expect
+		.poll(
+			() =>
+				visitor.evaluate(
+					() =>
+						Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
+				),
+			{ timeout: 20_000 },
+		)
+		.toBe(before);
+	await other.close();
+	// The link is listed in this browser, and stops with its key.
+	await expect(page.getByText(/^For good ·/)).toBeVisible();
+	await page
+		.getByRole("button", { name: /^Stop sharing/ })
+		.first()
+		.click();
+	await expect(page.locator("[data-shared-link]")).toHaveCount(0);
+	// A document's link from when they were shared at /p/ (a longer id) opens at /d/.
+	const documentId = "A".repeat(22);
+	await page.goto(`/p/${documentId}`);
+	await expect(page).toHaveURL(new RegExp(`/d/${documentId}$`));
+});

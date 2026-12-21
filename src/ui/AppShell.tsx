@@ -90,7 +90,7 @@ import { PatternDialog } from "./PatternDialog";
 import { PreferencesDialog } from "./PreferencesDialog";
 import { RepeatDialog } from "./RepeatDialog";
 import { ScatterDialog } from "./ScatterDialog";
-import { ShareDialog } from "./ShareDialog";
+import { DocumentShareDialog } from "./ShareDialog";
 import { StatusBar } from "./StatusBar";
 import { SupportLink } from "./SupportLink";
 import { TextDialog } from "./TextDialog";
@@ -941,7 +941,7 @@ export const AppShell = () => {
 
 			<ExportDialog />
 
-			<ShareDialog />
+			<DocumentShareDialog />
 
 			<NewDialog />
 

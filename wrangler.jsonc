@@ -23,11 +23,12 @@
     { "binding": "USER_PATTERNS", "id": "88e463a0e5a24fd596a2a8b391e2c7b0" }
   ],
 
-  // At most 10 shared documents a minute from one sender (an IPv4 address, or an IPv6 /64), so the
-  // store can't be flooded; and 30 checks a minute of POST /api/check, which keeps nothing but
+  // At most 10 shared documents and 20 shared patterns a minute from one sender (an IPv4 address,
+  // or an IPv6 /64), so the stores can't be flooded; and 30 checks a minute of POST /api/check, which keeps nothing but
   // costs time to answer.
   "ratelimits": [
     { "name": "USER_DOC_UPLOADS", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "USER_PATTERN_UPLOADS", "namespace_id": "2005", "simple": { "limit": 20, "period": 60 } },
     { "name": "DOC_CHECKS", "namespace_id": "2003", "simple": { "limit": 30, "period": 60 } }
   ],
 
@@ -44,6 +45,7 @@
     ],
     "ratelimits": [
       { "name": "USER_DOC_UPLOADS", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } },
+      { "name": "USER_PATTERN_UPLOADS", "namespace_id": "2006", "simple": { "limit": 20, "period": 60 } },
       { "name": "DOC_CHECKS", "namespace_id": "2004", "simple": { "limit": 30, "period": 60 } }
     ]
   }

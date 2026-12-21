@@ -12,7 +12,7 @@ import {
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { makePattern, randomPattern } from "#/doc/patterns";
+import { makePattern, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
@@ -36,6 +36,7 @@ import {
 	rememberPatternPage,
 } from "#/editor/persistence";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
+import { fetchSharedPattern, patternShare, ShareError } from "#/editor/shares";
 import { notify } from "#/editor/toasts";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
@@ -72,6 +73,7 @@ import {
 } from "./kit";
 import { PageSwitch } from "./PageSwitch";
 import { PatternSettings, SettingsShown, Throws } from "./PatternSettings";
+import { ShareDialog } from "./ShareDialog";
 import { SupportLink } from "./SupportLink";
 import { TopBar } from "./TopBar";
 import { useNarrowLayout } from "./useMediaQuery";
@@ -599,12 +601,18 @@ const Preview = ({ picture, pickedTile, onPickTile, controls }: IPreviewProps) =
 /** The grid's own settings, which its Reset puts back; its tiles' patterns are left as they are. */
 const GRID_LAYOUT = ["columns", "rows", "gap", "backgroundColor"] as const;
 
-export const PatternPage = () => {
+interface IPatternPageProps {
+	/** A short link's id (`/p/<id>`): the page opens on the pattern it holds once it's read. */
+	sharedId?: string;
+}
+
+export const PatternPage = ({ sharedId }: IPatternPageProps) => {
 	const navigate = useNavigate();
 	const [opening] = useState(openingOf);
 	const [picture, setPicture] = useState(opening.picture);
 	// The pattern as a link opened in this visit had it, so changes can be taken back to it.
 	const [linkedPicture, setLinkedPicture] = useState(opening.fromLink);
+	const [isSharing, setIsSharing] = useState(false);
 	const [pickedTile, setPickedTile] = useState<number | null>(null);
 	const [keepsProportion, setKeepsProportion] = useState(false);
 	// On a phone the actions fill a row of their own, so the coffee link is beside the name.
@@ -631,6 +639,34 @@ export const PatternPage = () => {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		}
 	}, [picture]);
+	// A short link's pattern, read from the site: shown, kept as this browser's, and kept for Back
+	// to link, as a long link's is. The address stays the short link, so a reload opens it again.
+	useEffect(() => {
+		if (!sharedId) {
+			return;
+		}
+		let isCurrent = true;
+		fetchSharedPattern(sharedId, opening.picture)
+			.then((shared) => {
+				if (isCurrent) {
+					setPickedTile(null);
+					setPicture(shared);
+					setLinkedPicture(shared);
+				}
+			})
+			.catch((error) => {
+				if (isCurrent) {
+					notify(
+						"This link couldn't be opened",
+						error instanceof ShareError ? error.message : "Try again in a moment.",
+						"error",
+					);
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	}, [sharedId, opening]);
 	// The editor is a click away: what it opens on is read in the meantime.
 	useEffect(() => {
 		readKeptSoon();
@@ -698,6 +734,10 @@ export const PatternPage = () => {
 			notify("Couldn't copy the link", "This browser didn't allow it.", "error");
 		}
 	};
+	// What a short link is listed as in this browser: the kind of pattern, or a grid.
+	const shareName = grid.enabled
+		? "Grid"
+		: (PATTERN_KINDS.find((each) => each.id === settings.kind)?.name ?? "Pattern");
 	const isAsLinked =
 		linkedPicture !== null && patternToLink(linkedPicture) === patternToLink(picture);
 	const goBackTo = (linked: IPatternPicture) => {
@@ -821,9 +861,8 @@ export const PatternPage = () => {
 									<MenuItem
 										label="Create short link…"
 										icon="link"
-										description="Not ready yet"
-										disabled
-										onClick={() => {}}
+										description="Kept on this site, for a while or for good"
+										onClick={() => setIsSharing(true)}
 									/>
 								}
 							>
@@ -1055,6 +1094,14 @@ export const PatternPage = () => {
 					/>
 				</main>
 			</div>
+
+			<ShareDialog
+				kind="pattern"
+				open={isSharing}
+				onClose={() => setIsSharing(false)}
+				name={shareName}
+				request={() => patternShare(picture, shareName)}
+			/>
 
 			<Toaster />
 		</TooltipProvider>

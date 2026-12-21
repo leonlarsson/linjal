@@ -4,12 +4,12 @@ import type { TDoc } from "#/doc/schema";
 import { STARTERS } from "#/doc/starters";
 import { keepOnHotReload } from "#/lib/hot";
 
+import { fetchSharedDoc, ShareError } from "./shares";
 import type { IViewing } from "./store";
-import { fetchSharedDoc, ShareError } from "./userDocs";
 
 /**
  * Links the editor opens from its own address: a template's (`/template/<id>`) and a shared
- * document's (`/p/<id>`). The editor's route is around them and `/` alike, so the address stays
+ * document's (`/d/<id>`). The editor's route is around them and `/` alike, so the address stays
  * the link while it's looked at, and goes back to `/` (`leaveLinkAddress()`) once it's edited,
  * closed, or couldn't be opened, without the editor starting over.
  */
@@ -21,7 +21,7 @@ interface ILinkAsked {
 
 /** The link the page's address holds, if it holds one. */
 export const linkInAddress = (): ILinkAsked | null => {
-	const match = /^\/(template|p)\/([^/]+)\/?$/.exec(window.location.pathname);
+	const match = /^\/(template|d)\/([^/]+)\/?$/.exec(window.location.pathname);
 	if (!match) {
 		return null;
 	}

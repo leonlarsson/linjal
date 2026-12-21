@@ -10,6 +10,7 @@ export const AGENT_PATHS = {
 	check: "/api/check",
 	starters: "/api/starters",
 	share: "/api/user-docs",
+	sharePattern: "/api/user-patterns",
 } as const;
 
 const JSON_HEADERS = {
@@ -77,7 +78,7 @@ The patterns page makes one picture from a pattern's settings, at any size, and 
 
 1. Write the picture as JSON: \`{ "v": ${EXAMPLE_PATTERN.v}, "pattern": { ... }, "width": 1920, "height": 1080 }\`. \`v\` is the version of the generator the settings are written for; give it, so that when the generator changes later, the link still draws what it drew. \`pattern\` takes the settings a pattern group carries in the document (\`pattern\` on a group in ${origin}${AGENT_PATHS.schema}; leave out \`box\`), and what each kind does and which settings it reads is in the guide, under "A patterned backdrop needs no hand-written loops". Anything left out takes its default. \`width\` and \`height\` are in pixels, 16 to 8192.
 2. Encode it as base64url (UTF-8 bytes, \`+\` as \`-\`, \`/\` as \`_\`, no \`=\` padding) and put it after \`${origin}/patterns#\`.
-3. Give the person that link. Opening it shows the pattern, which their browser then keeps.
+3. Give the person that link. Opening it shows the pattern, which their browser then keeps. For a short link instead, POST \`{ "link": "<what follows /patterns#>" }\` to ${origin}${AGENT_PATHS.sharePattern} (\`?expiresIn=0\` keeps it for good, the default; or 3600, 86400, 604800, 2592000 seconds) and give them the \`url\` in the answer, a \`/p/<id>\` address that opens the same pattern; it's public to anyone with the link.
 
 For example, one large V of red over a thinner grey stripe and black:
 
