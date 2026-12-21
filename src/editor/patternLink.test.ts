@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { checkDoc } from "#/doc/check";
+import { PATTERN_MOTIONS, startingTune } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
 import { EXAMPLE_PATTERN } from "#/lib/agentGuide";
 
@@ -155,5 +157,51 @@ describe("a grid's throws", () => {
 			const before = tileSettingsOf(grid, index);
 			expect(tileSettingsOf(shuffled, index)).toEqual({ ...before, seed: before.seed + 1 });
 		}
+	});
+});
+
+describe("a pattern that moves", () => {
+	it("is a document whose pattern group's settings have keyframes, which checks clean", () => {
+		const settings = {
+			...DEFAULT_PATTERN,
+			kind: "contours" as const,
+			hasLines: true,
+			lineStyle: "dashed" as const,
+		};
+		const march = PATTERN_MOTIONS.find((one) => one.id === "march");
+		const motion = {
+			duration: 3,
+			tracks: march ? [march.trackFor(settings, 3, startingTune(march, settings))] : [],
+		};
+		const doc = docOfPicture({ settings, grid: DEFAULT_GRID, width: 400, height: 300, motion });
+		expect(doc.animation.duration).toBe(3);
+		expect(doc.animation.tracks.map((track) => track.property)).toEqual(["pattern.lineDashOffset"]);
+		expect(doc.animation.tracks[0].shapeId).toBe(doc.groups[0].id);
+		const report = checkDoc(doc);
+		expect(report.errors).toEqual([]);
+		expect(report.warnings).toEqual([]);
+	});
+});
+
+describe("a moving pattern's link", () => {
+	it("carries its motion, and a still one's link is as it always was", () => {
+		const settings = { ...DEFAULT_PATTERN, kind: "bubbles" as const };
+		const cycle = PATTERN_MOTIONS.find((one) => one.id === "cycle");
+		const motion = {
+			duration: 6,
+			tracks: cycle ? [cycle.trackFor(settings, 6, startingTune(cycle, settings))] : [],
+		};
+		const picture = { ...FALLBACK, settings, motion };
+		expect(patternFromLink(patternToLink(picture), FALLBACK)?.motion).toEqual(motion);
+		const still = { ...FALLBACK, settings };
+		expect(patternToLink({ ...still, motion: { duration: 4, tracks: [] } })).toBe(
+			patternToLink(still),
+		);
+		expect(patternFromLink(patternToLink(still), FALLBACK)?.motion).toBeUndefined();
+		// A motion that can't be read is left out, and the pattern still opens.
+		const held = JSON.parse(atob(patternToLink(still).replace(/-/g, "+").replace(/_/g, "/")));
+		const broken = btoa(JSON.stringify({ ...held, motion: { tracks: "no" } }));
+		expect(patternFromLink(broken, FALLBACK)?.motion).toBeUndefined();
+		expect(patternFromLink(broken, FALLBACK)?.settings.kind).toBe("bubbles");
 	});
 });

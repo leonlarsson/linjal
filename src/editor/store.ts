@@ -198,7 +198,7 @@ export const DEFAULT_PREFERENCES: IPreferences = {
 
 export interface IPreview {
 	/** The shapes and groups to draw in place of the document's own. */
-	apply: (doc: TDoc) => Pick<TDoc, "shapes" | "groups">;
+	apply: (doc: TDoc) => Pick<TDoc, "shapes" | "groups"> & Partial<Pick<TDoc, "animation">>;
 	/** How many shapes it would make. */
 	shapeCount: number;
 }

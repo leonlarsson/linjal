@@ -40,13 +40,14 @@ export { expect };
  */
 /**
  * Shows every pattern setting (All, not Simple) in the page about to open, as a browser that last
- * picked All would: for tests of the settings Simple leaves out.
+ * picked All would: for tests of the settings Simple leaves out. With "animate", every setting
+ * and what moves it (speeds, the loop's length, keyframe diamonds).
  */
-export const showsAllPatternSettings = (page: Page) =>
-	page.addInitScript(
-		(key) => localStorage.setItem(key, "all"),
+export const showsAllPatternSettings = (page: Page, mode: "all" | "animate" = "all") =>
+	page.addInitScript(([key, kept]) => localStorage.setItem(key, kept), [
 		`${APP_NAME.toLowerCase()}:pattern-settings`,
-	);
+		mode,
+	] as const);
 
 export const openEditor = async (page: Page, path = "/", keepsFirstScreen = false) => {
 	await page.goto(path);

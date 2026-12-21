@@ -625,6 +625,47 @@ export const whyLeftOut = (
 };
 
 /**
+ * Whether a pattern's angle only turns its colors, its shapes staying where they are: a tiling
+ * not laid along one, whose gradient it is, and Truchet, whose lines hold their colors as one.
+ */
+export const isAngleOfColors = ({ kind }: Pick<TPatternOptions, "kind">) =>
+	kind === "truchet" ||
+	(patternKindOf(kind).family === "mesh" && !patternKindOf(kind).uses.includes("angle"));
+
+/** Why a pattern's angle changes nothing it draws, or null when it does. */
+export const whyNoAngle = (
+	options: Pick<
+		TPatternOptions,
+		"kind" | "variant" | "coloring" | "gradientShape" | "colors" | "lineColor"
+	>,
+): string | null => {
+	if (!isAngleOfColors(options)) {
+		return patternKindOf(options.kind).uses.includes("angle")
+			? whyLeftOut(options, "angle")
+			: "This kind has no angle.";
+	}
+	if (options.kind === "truchet") {
+		const leftOut = whyLeftOut(options, "angle");
+		if (leftOut) {
+			return leftOut;
+		}
+		if (options.lineColor) {
+			return "It turns the lines' colors, and Line color makes them all one.";
+		}
+		return markColorsOf(options.colors).length < 2
+			? "It turns the lines' colors, and they have only one: add a color."
+			: null;
+	}
+	if (options.coloring !== "gradient") {
+		return "Only its gradient has an angle: set Coloring to Gradient.";
+	}
+	if (options.colors.length < 2) {
+		return "It turns the colors, and there's only one: add a color.";
+	}
+	return options.gradientShape === "radial" ? "A radial gradient looks the same turned." : null;
+};
+
+/**
  * Whether its line width and style shape lines it draws of its own, outlines or not: the kinds
  * that are lines alone, and a contour map, whose bands have their contours drawn over them.
  */
@@ -711,6 +752,48 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 
 /** What the switch that turns its lines on is called, or null where there's none to turn on. */
 /**
+ * What a pattern's setting is called, by its path in the settings (`size`, `colors.2`,
+ * `lineOpacity`): the name its field shows, by the kind's own names where it has them.
+ * The timeline names a pattern's keyframed settings by it, so they read as the fields do.
+ */
+export const patternSettingName = (
+	options: Pick<TPatternOptions, "kind">,
+	path: string,
+): string => {
+	const kind = patternKindOf(options.kind);
+	const [first, second] = path.split(".");
+	if (first === "colors") {
+		return `Color ${Number(second) + 1}`;
+	}
+	const names: Record<string, string> = {
+		size: "Size",
+		count: kind.countName ?? "Count",
+		stray: kind.strayName ?? "Irregular",
+		height: kind.heightName ?? "Height",
+		twist: "Twist",
+		cellGap: kind.gapName ?? "Gap",
+		shadeStrength: "Shading",
+		center: "Center",
+		angle: "Angle",
+		lineWidth: "Line width",
+		lineColor: "Line color",
+		lineOpacity: "Line opacity",
+		lineGapScale: "Line gap",
+		lineDashScale: "Dash length",
+		heavyLineEvery: "Heavier every",
+		margin: "Margin",
+		marginPaint: "Margin fill",
+		lineDashOffset: "Dash offset",
+		colorOffset: "Color offset",
+		fieldShift: "Drift",
+		fieldShiftReach: "Drift reach",
+	};
+	return (
+		names[first] ?? first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
+	);
+};
+
+/**
  * Why a pattern's lines can't be put to one side of their edges, or null when they can: only
  * outlines and contour bands' lines run along one shape's edge.
  */
@@ -777,6 +860,10 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	lineGapScale: 1,
 	lineDashScale: 1,
 	linePosition: "center",
+	lineDashOffset: 0,
+	colorOffset: 0,
+	fieldShift: 0,
+	fieldShiftReach: 0.25,
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -911,6 +998,10 @@ export const randomPattern = (
 		lineGapScale: 1,
 		lineDashScale: 1,
 		linePosition: "center",
+		lineDashOffset: 0,
+		colorOffset: 0,
+		fieldShift: 0,
+		fieldShiftReach: 0.25,
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -1936,6 +2027,30 @@ const clippedToMargin = (
 	};
 };
 
+/**
+ * A pattern's colours turned by `colorOffset`, each part of the way to the next one's: a whole
+ * turn through them is 1, and each blends into its neighbour on the way, so cycling is smooth.
+ * A tiling's every colour turns; elsewhere the first, the backdrop, stays as it is.
+ */
+export const turnedColors = (
+	options: Pick<TPatternOptions, "kind" | "colors" | "colorOffset">,
+): string[] => {
+	const { colors, colorOffset } = options;
+	const keepsBackdrop = patternKindOf(options.kind).family !== "mesh";
+	const turning = keepsBackdrop ? colors.slice(1) : colors;
+	if (colorOffset === 0 || turning.length < 2) {
+		return colors;
+	}
+	const count = turning.length;
+	const steps = (((colorOffset % 1) + 1) % 1) * count;
+	const whole = Math.floor(steps);
+	const part = steps - whole;
+	const turned = turning.map((_, i) =>
+		mixColors(turning[(i + whole) % count], turning[(i + whole + 1) % count], part),
+	);
+	return keepsBackdrop ? [colors[0], ...turned] : turned;
+};
+
 /** The shapes of a pattern, the lowest first, and the group they're in. */
 export const makePattern = (options: TPatternOptions): IPatternMade => {
 	// The margin comes off the box all round, and never takes more than leaves something to fill.
@@ -1955,6 +2070,7 @@ export const makePattern = (options: TPatternOptions): IPatternMade => {
 		box,
 		variant: variantOf(options),
 		markShape: markShapeOf(options),
+		colors: turnedColors(options),
 	};
 	const kind = patternKindOf(options.kind);
 	const cells = MESHES[kind.id];

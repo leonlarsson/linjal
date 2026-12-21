@@ -333,7 +333,16 @@ export const joined = (spots: TVec[]): TVec[][] => {
  * A smooth field of noise from a seed: about 0 to 1 anywhere, with hills `scale` apart, and
  * finer bumps on them as `roughness` goes from 0 to 1.
  */
-export const noiseField = (seed: number, scale: number, roughness: number) => {
+/** How fast each octave of a drifting noise goes round, in whole turns per turn of the drift. */
+const DRIFT_PACES = [1, -1, 2, -3];
+export const noiseField = (
+	seed: number,
+	scale: number,
+	roughness: number,
+	shift = 0,
+	/** How far each octave drifts from where it was, in its own grid's cells. */
+	reach = 0.25,
+) => {
 	const random = seededRandom(seed * 92821 + 3);
 	const SIDE = 256;
 	const values = Array.from({ length: SIDE * SIDE }, () => random());
@@ -353,12 +362,26 @@ export const noiseField = (seed: number, scale: number, roughness: number) => {
 	for (let octave = 0; octave < octaves; octave++) {
 		whole += gain ** octave;
 	}
+	// Drifting, each octave goes round a circle of its own at a whole pace (some the other way),
+	// so the land changes as they part and is as it was after a whole turn; none at 0.
+	const drift = Array.from({ length: octaves }, (_, octave) => {
+		if (shift === 0) {
+			return [0, 0];
+		}
+		const angle = TAU * shift * DRIFT_PACES[octave] + octave * 1.9;
+		const start = octave * 1.9;
+		return [
+			reach * (Math.cos(angle) - Math.cos(start)),
+			reach * (Math.sin(angle) - Math.sin(start)),
+		];
+	});
 	// Each octave is moved a little so their grids don't line up.
 	return (x: number, y: number) => {
 		let sum = 0;
 		for (let octave = 0; octave < octaves; octave++) {
 			const fine = 2 ** octave / Math.max(scale, 1);
-			sum += once(x * fine + octave * 31.7, y * fine - octave * 17.3) * gain ** octave;
+			const [dx, dy] = drift[octave];
+			sum += once(x * fine + octave * 31.7 + dx, y * fine - octave * 17.3 + dy) * gain ** octave;
 		}
 		return sum / whole;
 	};

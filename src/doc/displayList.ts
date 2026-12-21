@@ -54,6 +54,7 @@ import {
 	tint,
 } from "./paint";
 import { polygonPath, rectPath, type TPath, transformPath } from "./path";
+import { withPatternsAt } from "./patternMotion";
 import { poseBackground, poseGroup, poseShape, tracksOfShape } from "./pose";
 import type {
 	TBackground,
@@ -393,7 +394,9 @@ export const symmetryMatrices = (shape: Pick<TShape, "symmetry" | "origin">): TM
 let lastScene: IScene | null = null;
 
 /** Every shape of the document at `time`. The last answer is remembered. */
-export const sceneOf = (doc: TDoc, time: number): IScene => {
+export const sceneOf = (given: TDoc, time: number): IScene => {
+	// Patterns that move are made as they are at this time first (the same document when none do).
+	const doc = withPatternsAt(given, time);
 	if (lastScene && lastScene.doc === doc && lastScene.time === time) {
 		return lastScene;
 	}
@@ -1771,7 +1774,8 @@ export const stampsOf = (scene: IScene, posed: IPosedShape): IStamped | null => 
 };
 
 /** Everything to draw for the document at `time`, bottom first. */
-export const buildDisplayList = (doc: TDoc, time: number): IDisplayList => {
+export const buildDisplayList = (given: TDoc, time: number): IDisplayList => {
+	const doc = withPatternsAt(given, time);
 	const scene = sceneOf(doc, time);
 	const groups: IDrawGroup[] = [];
 	// A shape's own items, made once even when stamps draw it again elsewhere.

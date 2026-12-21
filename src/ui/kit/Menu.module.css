@@ -276,3 +276,18 @@
 	margin: 4px 2px;
 	background: var(--border);
 }
+
+/*
+ * A greyed item can still be pointed at, for the tooltip that says why, but it doesn't light up
+ * as if it could be picked: a faint tint, its text staying grey and readable.
+ */
+.item[data-disabled][data-highlighted] {
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+	color: var(--text-faint);
+}
+
+.item[data-disabled][data-highlighted] .lead,
+.item[data-disabled][data-highlighted] .description,
+.item[data-disabled][data-highlighted] .shortcut {
+	color: var(--text-faint);
+}

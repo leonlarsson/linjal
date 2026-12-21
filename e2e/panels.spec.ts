@@ -1207,6 +1207,220 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBe("hexagons");
 });
 
+test("a pattern moves on the patterns page: a preset plays, greyed where it can't, kept in its link and exported", async ({
+	page,
+	context,
+}) => {
+	test.setTimeout(90_000);
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	const picture = {
+		v: 2,
+		pattern: { kind: "contours", variant: "bands", hasLines: true, lineStyle: "dashed", seed: 5 },
+		width: 480,
+		height: 300,
+	};
+	const hash = Buffer.from(JSON.stringify(picture)).toString("base64url");
+	await page.goto(`/patterns#${hash}`);
+	// Under Simple, Motion is a section folded at first, saying what moves it.
+	const motion = page.getByRole("button", { name: /^Motion/ });
+	await expect(motion).toHaveText("MotionStill");
+	await expect(page.getByRole("button", { name: "Still", exact: true })).toHaveCount(0);
+	await motion.click();
+	// Still until a motion is picked: no play bar, and the moving exports greyed.
+	await expect(page.getByRole("button", { name: "Still", exact: true })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await expect(page.getByRole("slider", { name: "Time" })).toHaveCount(0);
+	// Contours has no angle, so Turn says why instead.
+	const turn = page.getByRole("button", { name: "Turn" });
+	await expect(turn).toHaveAttribute("aria-disabled", "true");
+	await turn.hover();
+	await expect(page.getByText("This kind has no angle.")).toBeVisible();
+	// March plays at once, and its link carries it.
+	await page.getByRole("button", { name: "March" }).click();
+	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	await page.getByRole("button", { name: "Copy link" }).click();
+	const link = await page.evaluate(() => navigator.clipboard.readText());
+	const held = JSON.parse(Buffer.from(link.split("#")[1], "base64url").toString());
+	expect(held.motion.tracks[0].property).toBe("lineDashOffset");
+	// A reload keeps it moving; under Animate, the dash offset shows its keyframes.
+	await showsAllPatternSettings(page, "animate");
+	await page.reload();
+	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("button", { name: /dash offset keyframe/ })).toBeVisible();
+	// Under All, none of that: the presets alone.
+	await page.getByText("All", { exact: true }).last().click();
+	await expect(page.getByRole("button", { name: /dash offset keyframe/ })).toHaveCount(0);
+	await page.getByText("Animate", { exact: true }).last().click();
+	// Presets stack: Cycle colors joins March, and each has its speed under Animate.
+	await page.getByRole("button", { name: "Cycle colors" }).click();
+	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("button", { name: "Cycle colors" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await expect(page.getByRole("slider", { name: "March speed" })).toBeVisible();
+	await expect(page.getByRole("slider", { name: "Cycle colors speed" })).toBeVisible();
+	// Off again, March stays.
+	await page.getByRole("button", { name: "Cycle colors" }).click();
+	await expect(page.getByRole("slider", { name: "Cycle colors speed" })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
+	// Its loop is exported through the export dialog, which opens on GIF.
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	await page.getByRole("menuitem", { name: /^Export animation/ }).click();
+	const download = page.waitForEvent("download", { timeout: 60_000 });
+	await page.getByRole("button", { name: "Export GIF" }).click();
+	expect((await download).suggestedFilename()).toMatch(/\.gif$/);
+	// Still, it's greyed, saying why.
+	await page.getByRole("button", { name: "Still", exact: true }).click();
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	await expect(page.getByRole("menuitem", { name: /^Export animation/ })).toHaveAttribute(
+		"aria-disabled",
+		"true",
+	);
+});
+
+test("a moving example is put in hand with one click on the patterns page, to change from there", async ({
+	page,
+	context,
+}) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.getByRole("button", { name: /^Motion/ }).click();
+	const examples = page.getByRole("group", { name: "Examples" });
+	const prism = examples.getByRole("button", { name: "Prism" });
+	await expect(prism).toHaveAttribute("aria-pressed", "false");
+	// One click: the example's pattern and motion, playing at once, and its link carries both.
+	await prism.click();
+	await expect(prism).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	// Its angle turns as it plays, and every kind's picture still gets drawn (a canvas not yet
+	// drawn is the browser's 300 wide).
+	await expect
+		.poll(() =>
+			page
+				.getByRole("group", { name: "Pattern" })
+				.locator("canvas")
+				.evaluateAll((all) => all.filter((one) => (one as HTMLCanvasElement).width === 300).length),
+		)
+		.toBe(0);
+	await page.getByRole("button", { name: "Copy link" }).click();
+	const link = await page.evaluate(() => navigator.clipboard.readText());
+	const held = JSON.parse(Buffer.from(link.split("#")[1], "base64url").toString());
+	expect(held.pattern.kind).toBe("cubes");
+	expect(held.motion.tracks.map((track: { property: string }) => track.property)).toEqual([
+		"angle",
+	]);
+	// Turn is what moves it, and a click turns that off and on again.
+	const turn = page.getByRole("button", { name: "Turn", exact: true });
+	await expect(turn).toHaveAttribute("aria-pressed", "true");
+	await expect(turn).not.toHaveAttribute("aria-disabled", "true");
+	await turn.click();
+	await expect(turn).toHaveAttribute("aria-pressed", "false");
+	await turn.click();
+	await expect(turn).toHaveAttribute("aria-pressed", "true");
+	// Changed, it's the pattern's own: still moving, no longer the example as it came.
+	await page.getByRole("button", { name: "Shuffle" }).click();
+	await expect(prism).toHaveAttribute("aria-pressed", "false");
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	// Paused on a moving pattern, another example plays from its start.
+	await page.getByRole("button", { name: "Pause" }).click();
+	await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+	await examples.getByRole("button", { name: "Circuit" }).click();
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	// After a reload, which opens paused, too.
+	await page.reload();
+	await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+	await examples.getByRole("button", { name: "Ember" }).click();
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	// Folded, its header says what moves it; the fold is remembered.
+	await page.getByRole("button", { name: /^Motion/ }).click();
+	await expect(page.getByRole("button", { name: /^Motion/ })).toHaveText("MotionDrift");
+	await page.reload();
+	await expect(examples).toHaveCount(0);
+});
+
+test("Randomize drops a moving pattern's own keyframes and keeps its presets", async ({ page }) => {
+	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	const motion = page.getByRole("button", { name: /^Motion/ });
+	await motion.click();
+	// Vortex: its own keyframes on the twist, and Cycle colors.
+	await page
+		.getByRole("group", { name: "Examples" })
+		.getByRole("button", { name: "Vortex" })
+		.click();
+	await motion.click();
+	await expect(motion).toHaveText("MotionCycle colors, Keyframes");
+	// Its line at the end leads on to Animate, where the loop's length is.
+	await motion.click();
+	await page.getByRole("button", { name: "Show Animate" }).click();
+	await expect(page.getByRole("slider", { name: "Loop length" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Show Animate" })).toHaveCount(0);
+	// Thrown again, the keyframes would pull the new pattern back: they go, and Cycle colors stays
+	// wherever the new pattern has colors to turn through (a random one may have too few).
+	await page.getByRole("button", { name: "Randomize" }).click();
+	await motion.click();
+	await expect(motion).toHaveText(/^Motion(Cycle colors|Still)$/);
+});
+
+test("Change pattern on a moving pattern shows it at the playhead, keyframes what's changed there, and keeps the rest", async ({
+	page,
+}) => {
+	test.setTimeout(60_000);
+	await showsAllPatternSettings(page, "animate");
+	// Hexagons whose size breathes from 50 at the start to 80 at the end of the loop.
+	const keys = [
+		{ id: "a", time: 0, value: 50, ease: "linear" },
+		{ id: "b", time: 4, value: 80, ease: "linear" },
+	];
+	const picture = {
+		v: 2,
+		pattern: { kind: "hexagons", seed: 3, size: 50 },
+		width: 480,
+		height: 300,
+		motion: { duration: 4, tracks: [{ property: "size", keys }] },
+	};
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await expect.poll(() => read(page, (s) => s.doc.animation.tracks.length)).toBe(1);
+	// Half way through, the dialog shows the size as it is there, with a diamond that says so.
+	await act(page, (s) => {
+		const group = s.doc.groups.find((one) => one.pattern);
+		s.setTime(2);
+		s.select({
+			...s.selection,
+			shapeIds: s.doc.shapes.filter((one) => one.groupId === group?.id).map((one) => one.id),
+		});
+	});
+	// The pattern's own shape, selected with its group, adds no empty row of its own.
+	await expect(page.getByText("Size", { exact: true }).last()).toBeVisible();
+	await page.getByRole("button", { name: "Change pattern…" }).click();
+	const size = page.getByRole("dialog").getByRole("slider", { name: "Size" });
+	await expect(size).toHaveAttribute("aria-valuenow", "65");
+	await expect(page.getByRole("button", { name: "Add size keyframe" })).toBeVisible();
+	// The Loop length is the timeline's here, so it's greyed with why.
+	await expect(
+		page.getByRole("dialog").getByRole("slider", { name: "Loop length" }),
+	).toBeDisabled();
+	// Changed there, it's a keyframe at the playhead, and Update writes it to the document.
+	await size.focus();
+	await page.keyboard.press("ArrowRight");
+	await page.getByRole("button", { name: "Update" }).click();
+	const track = await read(page, (s) =>
+		s.doc.animation.tracks.find((one) => one.property === "pattern.size"),
+	);
+	expect(track?.keys.map((key) => [key.time, key.value])).toEqual([
+		[0, 50],
+		[2, 66],
+		[4, 80],
+	]);
+	expect(await read(page, (s) => s.doc.groups.find((one) => one.pattern)?.pattern?.size)).toBe(50);
+});
+
 test("the patterns page's Copy link and Export show they worked without changing size", async ({
 	page,
 	context,
@@ -1289,6 +1503,42 @@ test("a greyed setting says why on its control as well as its name", async ({ pa
 	// Dash length is greyed for dots: pointing at its slider, not only its name, says why.
 	await side.getByRole("slider", { name: "Dash length" }).hover({ force: true });
 	await expect(page.getByText("Only dashed lines have dashes. Choose Dashed.")).toBeVisible();
+});
+
+test("the pattern settings' search finds any setting, even one Simple leaves out, and kinds by name", async ({
+	page,
+}) => {
+	const picture = { v: 2, pattern: { kind: "contours", seed: 5 }, width: 480, height: 300 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await expect(page.getByText("Looking for more?")).toBeVisible();
+	// Straight under Motion's own hairline, its line isn't drawn twice.
+	await expect(page.getByText("Looking for more?").locator("..")).toHaveCSS(
+		"border-top-width",
+		"0px",
+	);
+	await expect(page.getByRole("slider", { name: "Dash length" })).toHaveCount(0);
+	// The magnifier swaps the throws for the box, which takes the keyboard at once.
+	await page.getByRole("button", { name: "Search every setting" }).click();
+	await page.keyboard.type("dash");
+	await expect(page.getByRole("slider", { name: "Dash length" })).toBeVisible();
+	await expect(page.getByRole("slider", { name: "Levels" })).toBeHidden();
+	// A kind in another family, by its name.
+	const box = page.getByRole("textbox", { name: "Search settings" });
+	await box.fill("hexagon");
+	await expect(page.getByRole("button", { name: "Hexagons" })).toBeVisible();
+	// A section by another word for it: the whole of it.
+	await box.fill("animate");
+	await expect(page.getByRole("button", { name: "Cycle colors" })).toBeVisible();
+	await expect(page.getByRole("slider", { name: "Loop length" })).toBeVisible();
+	await box.fill("colour");
+	await expect(page.getByText("Color set")).toBeVisible();
+	await box.fill("zzzz");
+	await expect(page.getByText("No matching settings.")).toBeVisible();
+	// Escape empties it, again gives the row back, and Simple is as it was.
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("button", { name: "Randomize" })).toBeVisible();
+	await expect(page.getByText("Looking for more?")).toBeVisible();
 });
 
 test("a pattern's colors are reordered by dragging their grips", async ({ page }) => {

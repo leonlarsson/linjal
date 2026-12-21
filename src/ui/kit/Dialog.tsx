@@ -29,6 +29,11 @@ interface IDialogProps {
 	 * opens at the side of the window instead of over the middle.
 	 */
 	showsArtwork?: boolean;
+	/**
+	 * Beside the artwork, a column of many settings, as wide as the patterns page's starts: the
+	 * pattern dialog, whose fields and pictures are cramped at the narrower width.
+	 */
+	isColumn?: boolean;
 }
 
 /**
@@ -46,6 +51,7 @@ export const Dialog = ({
 	confirm,
 	wide,
 	showsArtwork,
+	isColumn,
 }: IDialogProps) => {
 	const dragHandle = useDialogDrag();
 	// Focus starts on the panel itself: no control is ringed before the keyboard is used.
@@ -67,6 +73,7 @@ export const Dialog = ({
 					ref={popup}
 					className={styles.popup}
 					data-wide={wide || undefined}
+					data-column={(showsArtwork && isColumn) || undefined}
 					data-aside={showsArtwork || undefined}
 					initialFocus={popup}
 					finalFocus={(closeType) => closeType === "keyboard"}

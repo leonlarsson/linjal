@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { motionOfGroup, STILL, settingsAt, withSettingsEdit } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN } from "#/doc/patterns";
 import {
 	applyPattern,
@@ -10,7 +11,7 @@ import {
 	type TPatternSettings,
 	type TPatternTarget,
 } from "#/editor/patterns";
-import { useEditor } from "#/editor/store";
+import { editor, useEditor } from "#/editor/store";
 
 import { Dialog, SegmentedField, SwitchField } from "./kit";
 import { PatternSettings } from "./PatternSettings";
@@ -38,6 +39,15 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 		}
 		return startingPatternSettings();
 	});
+	// How its settings are keyframed: the group's own, changed here and written back on Update.
+	// The column shows the settings as they are at the playhead, as the inspector shows a shape.
+	const [motion, setMotion] = useState(() =>
+		kept && groupId ? motionOfGroup(editor().doc, groupId) : STILL,
+	);
+	const time = useEditor((s) => s.time);
+	const duration = useEditor((s) => s.doc.animation.duration);
+	const loop = { ...motion, duration };
+	const shown = useMemo(() => settingsAt(settings, loop, time), [settings, motion, duration, time]);
 	const [wanted, setTarget] = useState<TPatternTarget>(askedPatternTarget);
 	const [isBehind, setIsBehind] = useState(false);
 	const target =
@@ -51,10 +61,10 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 	// What it would make is drawn on the artwork as the settings change.
 	useEffect(() => {
 		setPreview(
-			patternPreview(settings, { target, isBehind, groupId: isChanging ? groupId : null }),
+			patternPreview(settings, { target, isBehind, groupId: isChanging ? groupId : null }, loop),
 		);
 		return () => setPreview(null);
-	}, [settings, target, isBehind, groupId, isChanging, setPreview]);
+	}, [settings, motion, duration, target, isBehind, groupId, isChanging, setPreview]);
 	return (
 		<Dialog
 			open
@@ -65,17 +75,34 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 			}}
 			title={isChanging ? "Change pattern" : "Generate pattern"}
 			showsArtwork
+			isColumn
 			closeLabel="Cancel"
 			confirm={{
 				label: isChanging ? "Update" : "Add",
-				onConfirm: () => applyPattern(settings, place),
+				onConfirm: () => applyPattern(settings, place, loop),
 			}}
 		>
 			{/* Its own column, so the dialog's body scrolls it instead of squeezing its fields. */}
 			<div className={styles.settings}>
 				<PatternSettings
-					settings={settings}
-					onChange={setSettings}
+					settings={shown}
+					onChange={(next) => {
+						const edit = withSettingsEdit(settings, loop, shown, next, time);
+						setSettings(edit.settings);
+						setMotion(edit.motion);
+					}}
+					moves={{
+						motion: loop,
+						base: settings,
+						time,
+						onChange: (next, base) => {
+							setMotion(next);
+							if (base) {
+								setSettings(base);
+							}
+						},
+						loopLengthOff: "In the editor, the timeline's Length is the loop's.",
+					}}
 					swatches={palette}
 					before={
 						<SegmentedField

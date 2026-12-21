@@ -31,20 +31,6 @@
 	background: var(--bg);
 }
 
-.viewScrub {
-	display: flex;
-	flex: 1 1 320px;
-	min-width: 60px;
-	max-width: 640px;
-}
-
-.viewTime {
-	flex: none;
-	color: var(--text-muted);
-	font-size: 11px;
-	font-variant-numeric: tabular-nums;
-}
-
 /* ------------------------------------------------------------ the top bar */
 
 /* The document's name, in a field of its own that a click renames it in: set apart from the

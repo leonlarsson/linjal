@@ -75,6 +75,81 @@
 	outline-offset: 1px;
 }
 
+/* Whole moving patterns to start from, under the presets, as the kinds are. */
+.examples {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+	margin: 4px 0 0;
+	padding: 0;
+	border: 0;
+}
+
+/* How it moves: a tile per preset, an icon over its name, chosen as a kind is. */
+.motionLabel {
+	color: var(--text-muted);
+	font-size: 11px;
+}
+
+.motions {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px 6px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.motion {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+	color: var(--text-muted);
+	font-size: 11px;
+	text-align: center;
+	cursor: pointer;
+}
+
+.motionIcon {
+	display: grid;
+	place-items: center;
+	height: 32px;
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	outline: 1px solid var(--border-strong);
+	outline-offset: -1px;
+}
+
+.motion:hover .motionIcon {
+	outline-color: var(--text-muted);
+}
+
+.motion[aria-pressed="true"] {
+	color: var(--text);
+	font-weight: 600;
+}
+
+.motion[aria-pressed="true"] .motionIcon,
+.motion:focus-visible .motionIcon {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+/* Greyed with why in its tooltip: there, but not for this pattern. */
+.motion[aria-disabled="true"] {
+	color: var(--text-faint);
+	cursor: not-allowed;
+}
+
+.motion[aria-disabled="true"] .motionIcon {
+	outline-color: var(--border);
+}
+
 /* The column's header, pinned at its top: the throws in one row. Randomize (a whole new
    pattern) and Remix take the room, Shuffle and Reset are icons. Pulled out over the column's
    padding (`--column-pad`, the owner's), so it runs edge to edge and sits flush when pinned. */
@@ -83,12 +158,18 @@
 	top: calc(-1 * var(--column-pad, 10px));
 	z-index: 1;
 	display: grid;
-	grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) auto auto;
+	/* Randomize and Remix share what's left, and each icon after them (Shuffle, Reset, the search)
+	   is a column of its own as wide as it is. */
+	grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr);
+	grid-auto-columns: auto;
+	grid-auto-flow: column;
 	gap: 6px;
 	margin: calc(-1 * var(--column-pad, 10px)) calc(-1 * var(--column-pad, 10px)) 0;
 	padding: var(--column-pad, 10px);
 	border-bottom: 1px solid var(--border);
 	background: var(--surface);
+	/* Randomize asks how wide the row is, to say Random when it's narrow. */
+	container-type: inline-size;
 }
 
 /* Under something else (a picked tile's bar), it starts where that ends instead of pulling up
@@ -303,19 +384,107 @@
 	margin: 0 calc(-1 * var(--column-pad, 10px));
 }
 
-/* Where the Simple settings end: a quiet line with the way to every setting. */
+/* Where the Simple settings end: a quiet line with the way to every setting. Its hairline runs
+   across the column, as every line between its parts does (the header's, a section's). */
 .more {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	padding-top: 8px;
+	margin: 0 calc(-1 * var(--column-pad, 10px));
+	padding: 8px var(--column-pad, 10px) 0;
 	border-top: 1px solid var(--border);
 	font-size: 11px;
 	color: var(--text-muted);
 }
 
+/* At the end of Motion under Simple and All, the way on to Animate: quiet, as `.more` is. */
+.motionMore {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 11px;
+	color: var(--text-muted);
+}
+
+/* Its words give way to the button, which keeps its whole name. */
+.motionMore > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.motionMore > button {
+	flex: none;
+}
+
+/* The last section before the footer: the footer's own top line is its line, so it isn't drawn twice. */
+.section:has(+ .foot) > * {
+	border-bottom: 0;
+}
+
+/* A group a search finds nothing in goes with its section, so it leaves no gap behind. */
+.section:has(> [data-filtering]):not(:has([data-filter-match])) {
+	display: none;
+}
+
+/* Straight after a section, whose own hairline is already there: the last of the settings the
+   search looks through (before the line it says nothing was found on). */
+.found:has(> .section + .nothingFound) + .more {
+	border-top: 0;
+}
+
 /* The Seed field in the popup a right-click on Shuffle opens: wide enough for a word. */
 .seedPopup {
 	width: 240px;
+}
+
+/* What the search looks through: no box of its own, so the column lays its settings out as ever. */
+.found {
+	display: contents;
+}
+
+/* Said only when the search finds nothing at all. */
+.nothingFound {
+	display: none;
+	margin: 0;
+	font-size: 11px;
+	color: var(--text-muted);
+}
+
+.found:has([data-filtering]):not(:has([data-filter-match])) .nothingFound {
+	display: block;
+}
+
+/* Searching, the box takes the whole row. */
+.head[data-searching] {
+	grid-template-columns: 1fr;
+}
+
+/* Randomize says Random where the row has no room for the whole word: measured, the row's
+   content needs 272px for Randomize (102), Remix (74), three icons (24 each) and their gaps. */
+.short {
+	display: none;
+}
+
+@container (max-width: 271px) {
+	.long {
+		display: none;
+	}
+
+	.short {
+		display: inline;
+	}
+}
+
+/* A block of the settings that isn't a field (the kinds, the presets, the examples): no box of its
+   own, gone while a search doesn't find it. */
+.searchable {
+	display: contents;
+}
+
+.searchable[hidden] {
+	display: none;
 }

@@ -3,6 +3,7 @@ import type { z } from "zod";
 import { clamp } from "#/lib/math";
 
 import { EFFECTS } from "./effects";
+import { patternSettingName } from "./patterns";
 import {
 	BackgroundSchema,
 	ColorSchema,
@@ -10,6 +11,7 @@ import {
 	GroupSchema,
 	type IDocOwner,
 	PaintSchema,
+	PatternColorSchema,
 	ShapeSchema,
 	StrokePaintSchema,
 	type TGroup,
@@ -59,7 +61,11 @@ const LEFT_OUT = [
 	"follow.lapCount",
 	"stamps.flowLaps",
 	"stamps.seed",
-	"pattern",
+	// A pattern's settings move it (`doc/patternMotion.ts`), all but which throw it is, the box
+	// it's made in, and its colours' shares, which are kept in step with its colours.
+	"pattern.seed",
+	"pattern.box",
+	"pattern.colorShares",
 ];
 
 /**
@@ -98,7 +104,7 @@ const settingOf = (schema: z.ZodType): ISetting | null => {
 	if (schema === PaintSchema || schema === StrokePaintSchema) {
 		return { type: "paint", isForStroke: schema === StrokePaintSchema };
 	}
-	if (schema === ColorSchema) {
+	if (schema === ColorSchema || schema === PatternColorSchema) {
 		return { type: "color" };
 	}
 	if (def.type === "number") {
@@ -136,9 +142,13 @@ const settingsUnder = (root: z.ZodType) => {
 				walk(field, path ? `${path}.${key}` : key);
 			}
 		} else if (def.type === "array" && def.element) {
-			// Only lists whose items have ids can be reached: an item is named by its id.
+			// A list's item is named by its id; a list of plain values (a pattern's colours), by
+			// its place.
 			const item = defOf(inner(def.element));
-			if (item.type === "object" && item.shape && "id" in item.shape) {
+			if (
+				(item.type === "object" && item.shape && "id" in item.shape) ||
+				settingOf(inner(def.element))
+			) {
 				walk(def.element, `${path}.*`);
 			}
 		}
@@ -182,10 +192,21 @@ const patternOf = (owner: unknown, segments: string[]) => {
 	return pattern.join(".");
 };
 
-/** One step along a path: a field of an object, or the item of a list with that id. */
+/** Where a step lands in a list: the item with that id, or, in a list of plain values, that place. */
+const placeIn = (list: unknown[], segment: string) => {
+	const byId = list.findIndex((item) => (item as { id?: string } | null)?.id === segment);
+	if (byId !== -1) {
+		return byId;
+	}
+	const place = /^\d+$/.test(segment) ? Number(segment) : -1;
+	return place < list.length && typeof list[place] !== "object" ? place : -1;
+};
+
+/** One step along a path: a field of an object, or the item of a list with that id (or at that place). */
 const stepInto = (at: unknown, segment: string): unknown => {
 	if (Array.isArray(at)) {
-		return at.find((item: { id?: string }) => item?.id === segment);
+		const place = placeIn(at, segment);
+		return place === -1 ? undefined : at[place];
 	}
 	if (typeof at === "object" && at !== null) {
 		return (at as Record<string, unknown>)[segment];
@@ -260,9 +281,7 @@ export const writePath = (owner: unknown, property: string, value: TKeyValue, ow
 	let at = owner as Record<string, unknown> | unknown[];
 	for (const [i, segment] of segments.entries()) {
 		const isLast = i === segments.length - 1;
-		const key = Array.isArray(at)
-			? at.findIndex((item) => (item as { id?: string })?.id === segment)
-			: segment;
+		const key = Array.isArray(at) ? placeIn(at, segment) : segment;
 		const holder = at as Record<string | number, unknown>;
 		if (key === -1) {
 			return;
@@ -405,6 +424,10 @@ export const labelOfProperty = (property: string, owner?: unknown) => {
 	}
 	if (surfaceOfProperty(property) !== null) {
 		return "Surface fill";
+	}
+	const pattern = (owner as Partial<TGroup> | undefined)?.pattern;
+	if (pattern && property.startsWith("pattern.")) {
+		return patternSettingName(pattern, property.slice("pattern.".length));
 	}
 	return LABELS[property] ?? pathLabel(owner, property);
 };

@@ -51,8 +51,9 @@
 	min-height: 0;
 	padding: 10px;
 	overflow-y: auto;
-	/* The scrollbar's room is always kept, so the fields don't shift when a kind has more of them. */
-	scrollbar-gutter: stable;
+	/* The scrollbar's room is always kept, so the fields don't shift when a kind has more of them,
+	   and on both sides, so the lines across the column stop as far from each edge. */
+	scrollbar-gutter: stable both-edges;
 }
 
 /* The column scrolls instead of squeezing: no control is shorter for a kind with more fields. */

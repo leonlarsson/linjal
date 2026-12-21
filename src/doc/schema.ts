@@ -12,6 +12,11 @@ export const VecSchema = z.tuple([z.number(), z.number()]);
 
 /** "#rrggbb", or "#rrggbbaa" for a see-through colour. */
 export const ColorSchema = z.string().regex(/^#([0-9a-f]{6}|[0-9a-f]{8})$/i);
+/**
+ * A pattern's colour: any text, as links have always taken it (other apps write "#fff"), but
+ * known as a colour, so its keyframes blend as colours do (`doc/animatable.ts`).
+ */
+export const PatternColorSchema = z.string();
 
 export const GradientStopSchema = z.object({
 	/** Where along the gradient, from 0 (its start) to 1 (its end). */
@@ -741,11 +746,11 @@ export const PatternSchema = z.object({
 	/** How wide those lines are. */
 	lineWidth: z.number().min(0.1).max(40).default(1),
 	/** Their color, or null for a darker shade of the first color. */
-	lineColor: z.string().nullable().default(null),
+	lineColor: PatternColorSchema.nullable().default(null),
 	/** Drawn through, in dashes or in dots. */
 	lineStyle: z.enum(["solid", "dashed", "dotted"]).default("solid"),
 	/** One or more: the first is the base, the rest what it grades to or is dealt from. */
-	colors: z.array(z.string()).min(1).default(["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"]),
+	colors: z.array(PatternColorSchema).min(1).default(["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"]),
 	/** How far inside its box it stops, all round. */
 	margin: z.number().min(0).default(0),
 	/**
@@ -829,6 +834,26 @@ export const PatternSchema = z.object({
 	 * outside (for contour lines, uphill or downhill). Only outlines and contour lines have a side.
 	 */
 	linePosition: z.enum(["center", "inside", "outside"]).default("center"),
+	/**
+	 * Made for motion, each still at 0. Where along its lines the dashes start, in dashes and
+	 * gaps (1 is one whole dash and gap on, so 0 to 1 marches them once and loops).
+	 */
+	lineDashOffset: z.number().min(-100).max(100).default(0),
+	/**
+	 * How far its colours have turned, in whole turns through them (each takes the next one's
+	 * place at 1 / their count): 0 to 1 cycles them once and loops. A backdrop keeps its colour.
+	 */
+	colorOffset: z.number().min(-100).max(100).default(0),
+	/**
+	 * How far the noise under contours and flow has drifted round its loop, in turns: each of its
+	 * layers goes round a little circle at its own pace, so the land changes and comes back at 1.
+	 */
+	fieldShift: z.number().min(-100).max(100).default(0),
+	/**
+	 * How far each layer of that noise goes from where it was as it drifts, in its own grid's
+	 * cells: small is a gentle sway, large the land remade. Nothing drifts while `fieldShift` is 0.
+	 */
+	fieldShiftReach: z.number().min(0.02).max(2).default(0.25),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

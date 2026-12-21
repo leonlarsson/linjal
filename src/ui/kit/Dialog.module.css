@@ -51,6 +51,11 @@
 	transform: translate(var(--drag-x, 0px), var(--drag-y, 0px));
 }
 
+/* A column of many settings beside the artwork (the pattern dialog). */
+.popup[data-aside][data-column] {
+	width: 372px;
+}
+
 .popup[data-wide] {
 	width: 760px;
 }

@@ -2,6 +2,12 @@ import { z } from "zod";
 
 import { newDoc } from "#/doc/makers";
 import {
+	PatternMotionSchema,
+	STILL,
+	type TPatternMotion,
+	tracksOfMotion,
+} from "#/doc/patternMotion";
+import {
 	DEFAULT_PATTERN,
 	drawsLines,
 	makePattern,
@@ -9,7 +15,7 @@ import {
 	randomPattern,
 	type TPatternOptions,
 } from "#/doc/patterns";
-import { BackgroundSchema, ColorSchema, PatternSchema } from "#/doc/schema";
+import { AnimationSchema, BackgroundSchema, ColorSchema, PatternSchema } from "#/doc/schema";
 
 import type { TPatternSettings } from "./patterns";
 
@@ -53,6 +59,8 @@ export interface IPatternPicture {
 	grid: TPatternGrid;
 	width: number;
 	height: number;
+	/** How one pattern moves; none (or `STILL`) when it doesn't. A grid doesn't move yet. */
+	motion?: TPatternMotion;
 }
 
 /** The size a pattern's settings are meant for: a tile smaller than this gets them smaller. */
@@ -159,7 +167,16 @@ export const docOfPicture = (picture: IPatternPicture) => {
 	}
 	const name = PATTERN_KINDS.find((kind) => kind.id === settings.kind)?.name ?? "Pattern";
 	const made = makePattern({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
-	return newDoc({ name, width, height, ...made });
+	const motion = picture.motion ?? STILL;
+	// A pattern that moves is a document whose pattern group's settings have keyframes.
+	const animation = motion.tracks.length
+		? {
+				...AnimationSchema.parse({}),
+				duration: motion.duration,
+				tracks: tracksOfMotion(motion, made.groups[0].id),
+			}
+		: undefined;
+	return newDoc({ name, width, height, ...made, ...(animation && { animation }) });
 };
 
 /** The largest side a pattern's picture can have. */
@@ -174,9 +191,11 @@ const sideOf = (value: unknown, fallback: number) =>
  * A pattern as the end of a link (what follows the `#`), so a pattern can be sent to someone:
  * its settings and size as JSON, in the letters a link can hold.
  */
-export const patternToLink = ({ settings, grid, width, height }: IPatternPicture) => {
+export const patternToLink = ({ settings, grid, width, height, motion }: IPatternPicture) => {
+	// A pattern that doesn't move says nothing of motion, so its link is as it always was.
+	const moving = motion && motion.tracks.length > 0 ? { motion } : {};
 	const bytes = new TextEncoder().encode(
-		JSON.stringify({ v: PATTERN_LINK_VERSION, pattern: settings, grid, width, height }),
+		JSON.stringify({ v: PATTERN_LINK_VERSION, pattern: settings, grid, width, height, ...moving }),
 	);
 	const text = btoa(String.fromCharCode(...bytes));
 	return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -242,7 +261,25 @@ export const patternFromLink = (
 			return null;
 		}
 		const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
-		const held = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+		return pictureOfHeld(JSON.parse(new TextDecoder().decode(bytes)), fallback);
+	} catch {
+		return null;
+	}
+};
+
+/**
+ * The picture a link's JSON holds (what follows `/patterns#`, decoded), brought up to this
+ * version; nothing when it holds no pattern.
+ */
+export const pictureOfHeld = (
+	parsed: unknown,
+	fallback: IPatternPicture,
+): IPatternPicture | null => {
+	try {
+		if (typeof parsed !== "object" || !parsed) {
+			return null;
+		}
+		const held = parsed as Record<string, unknown>;
 		// A pattern has a height of its own (how far its layers rise), so it's kept apart from the picture's.
 		const version =
 			typeof held.pattern === "object" && held.pattern ? versionOf(held, held.pattern) : 0;
@@ -270,11 +307,15 @@ export const patternFromLink = (
 		);
 		const width = sideOf(held.width, fallback.width);
 		const height = sideOf(held.height, fallback.height);
+		// Motion came after version 2 without changing what anything draws, so it needs no version:
+		// a link without it, or with one that can't be read, is still.
+		const motion = PatternMotionSchema.safeParse(held.motion);
 		return {
 			settings: settings.data,
 			grid: grid.success ? grid.data : DEFAULT_GRID,
 			width,
 			height,
+			...(motion.success && motion.data.tracks.length > 0 && { motion: motion.data }),
 		};
 	} catch {
 		return null;

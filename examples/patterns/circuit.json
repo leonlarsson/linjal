@@ -1,0 +1,45 @@
+{
+	"v": 2,
+	"pattern": {
+		"kind": "truchet",
+		"variant": "lines",
+		"seed": 21,
+		"size": 56,
+		"stray": 0.5,
+		"angle": 0,
+		"lineWidth": 3,
+		"lineStyle": "dashed",
+		"lineDashScale": 2,
+		"lineEnds": "round",
+		"colors": [
+			"#04110f",
+			"#0f5c55",
+			"#19d3b0",
+			"#b9fff0"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 8,
+		"tracks": [
+			{
+				"property": "lineDashOffset",
+				"keys": [
+					{
+						"id": "lineDashOffset0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "lineDashOffset1",
+						"time": 8,
+						"value": 4,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
