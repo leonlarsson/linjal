@@ -46,7 +46,7 @@ src/
   editor/     Zustand store (history/undo, selection, view), commands, tools, hit testing, snapping, keyframe writing (animate.ts, change.ts), persistence, importing (SVGs, PDFs), shortcuts, toasts, questions (ask.ts)
   render/     the canvas: draws the display list, the editor's overlay (handles, guides), the Viewport component, exports (PNG, GIF, video, SVG, sprite sheet)
   ui/         DOM UI: the kit in `ui/kit/` (Button, fields, Menu, Dialog, Tooltip, ColorPicker, toasts) and the app's own panels (AppShell, AppMenuBar, OptionsBar, ToolRail, LayersPanel, Inspector, Timeline, StatusBar, the dialogs, the guide)
-  routes/     TanStack Start file routes (_editor = the editor, ssr: false, around its own address `_editor.index` and the links it opens, `_editor.template.$id` and `_editor.p.$id`; patterns = the pattern generator as a page of its own, with mönster, its name in Swedish, a redirect to it; kit = dev-only UI kit page; llms.txt, guide.md, schema.json and api/ = what a program that writes documents reads, answered by the server)
+  routes/     TanStack Start file routes (_editor = the editor, ssr: false, around its own address `_editor.index` and the links it opens, `_editor.template.$id` and `_editor.d.$id`; p.$id = a pattern's short link, its view; patterns = the pattern generator as a page of its own, with mönster, its name in Swedish, a redirect to it; kit = dev-only UI kit page; llms.txt, guide.md, schema.json and api/ = what a program that writes documents reads, answered by the server)
   styles.css  design tokens + base styles
 scripts/      repo tooling (jsx-spacing check, bake-lettering)
 e2e/          end-to-end tests (Playwright) and their shared helpers (editor.ts)
