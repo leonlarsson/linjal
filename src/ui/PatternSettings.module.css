@@ -414,6 +414,11 @@
 	flex: none;
 }
 
+/* The last section before the footer: the footer's own top line is its line, so it isn't drawn twice. */
+.section:has(+ .foot) > * {
+	border-bottom: 0;
+}
+
 /* Straight after a section, whose own hairline is already there. */
 .section + .more {
 	border-top: 0;
