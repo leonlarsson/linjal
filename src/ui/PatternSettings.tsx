@@ -319,7 +319,7 @@ interface ISeedProps {
 
 /** What the Seed field says, wherever it shows. */
 const SEED_HINT =
-	"Which throw of these settings this is. Type a word or a number: the same one always gives the same pattern, so it can be told to someone. Shuffle steps it.";
+	"Any word or number. The same one always gives the same pattern, so you can share it or come back to it.";
 
 /**
  * Shuffle, which steps the seed; with a seed to type, a right-click on it (a long press where

@@ -12,6 +12,8 @@ interface ITextFieldProps {
 	onChange: (value: string) => void;
 	/** Turns what was typed into the value, or null when it can't be one (the box goes back). */
 	parse?: (text: string) => string | null;
+	/** Called at every keystroke, for what's cheap to show as it's typed (Enter still commits). */
+	onType?: (text: string) => void;
 	placeholder?: string;
 	disabled?: boolean;
 	action?: ReactNode;
@@ -24,6 +26,7 @@ export const TextField = ({
 	value,
 	onChange,
 	parse,
+	onType,
 	placeholder,
 	disabled,
 	action,
@@ -38,6 +41,7 @@ export const TextField = ({
 					value={value}
 					onCommit={onChange}
 					parse={parse}
+					onType={onType}
 					placeholder={placeholder}
 					disabled={disabled}
 				/>

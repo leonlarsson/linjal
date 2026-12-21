@@ -1800,9 +1800,10 @@ test("a pattern's seed is typed as a word or a number, from a right-click on Shu
 	const popup = page.getByRole("dialog", { name: "Seed" });
 	const typed = popup.getByLabel("Seed", { exact: true });
 	await expect(typed).toHaveValue("5");
-	// A word is a seed of its own, the same every time, and stays on show.
-	await typed.fill("linjal");
-	await typed.press("Enter");
+	// A word is a seed of its own, the same every time, and stays on show; the pattern follows
+	// as it's typed, before Enter.
+	await typed.clear();
+	await typed.pressSequentially("linjal");
 	await expect.poll(async () => (await keptPattern(page)).pattern?.seed).toBe(1031979643);
 	await expect(typed).toHaveValue("linjal");
 	await page.screenshot({ path: process.env.SEED_SHOT ?? "test-results/seed.png" });

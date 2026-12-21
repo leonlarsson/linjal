@@ -23,6 +23,8 @@ interface IDraftInputProps {
 	startsFocused?: boolean;
 	/** Called when the box is left, whether or not anything changed. */
 	onDone?: () => void;
+	/** Called with the text at every keystroke, for what's cheap to show as it's typed. */
+	onType?: (text: string) => void;
 }
 
 /**
@@ -42,6 +44,7 @@ export const DraftInput = ({
 	maxLength,
 	startsFocused,
 	onDone,
+	onType,
 }: IDraftInputProps) => {
 	const input = useRef<HTMLInputElement>(null);
 	// The text being typed, with the value it started from: a new value from outside replaces it.
@@ -84,7 +87,10 @@ export const DraftInput = ({
 				aria-label={ariaLabel}
 				autoComplete="off"
 				spellCheck={false}
-				onChange={(event) => setDraft({ text: event.target.value, from: value })}
+				onChange={(event) => {
+					setDraft({ text: event.target.value, from: value });
+					onType?.(event.target.value);
+				}}
 				// biome-ignore lint/a11y/noAutofocus: a rename box is opened by the person who then types in it
 				autoFocus={startsFocused}
 				onFocus={(event) => {
