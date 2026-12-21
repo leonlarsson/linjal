@@ -1287,7 +1287,7 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	context,
 }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-	const picture = { v: 2, pattern: { kind: "squares", seed: 5 }, width: 480, height: 300 };
+	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await page.getByRole("button", { name: /^Motion/ }).click();
 	const examples = page.getByRole("group", { name: "Examples" });
@@ -1297,6 +1297,16 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await prism.click();
 	await expect(prism).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	// Its angle turns as it plays, and every kind's picture still gets drawn (a canvas not yet
+	// drawn is the browser's 300 wide).
+	await expect
+		.poll(() =>
+			page
+				.getByRole("group", { name: "Pattern" })
+				.locator("canvas")
+				.evaluateAll((all) => all.filter((one) => (one as HTMLCanvasElement).width === 300).length),
+		)
+		.toBe(0);
 	await page.getByRole("button", { name: "Copy link" }).click();
 	const link = await page.evaluate(() => navigator.clipboard.readText());
 	const held = JSON.parse(Buffer.from(link.split("#")[1], "base64url").toString());

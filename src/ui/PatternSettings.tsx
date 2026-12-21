@@ -1060,7 +1060,9 @@ export const PatternSettings = ({
 									aria-pressed={one.id === settings.kind}
 									onClick={() => setSettings(withKind(settings, one.id))}
 								>
-									<KindPicture kind={one.id} settings={settings} />
+									{/* At rest: posed at the playhead, a moving angle or colour would redraw
+									    every picture each frame, and the queue would never reach the last. */}
+									<KindPicture kind={one.id} settings={moves?.base ?? settings} />
 
 									<span className={styles.name}>{one.name}</span>
 								</button>
