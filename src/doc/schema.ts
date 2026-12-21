@@ -805,6 +805,13 @@ export const PatternSchema = z.object({
 	 * as every setting added later is, so a link's settings keep their order whatever made them.
 	 */
 	clipsToMargin: z.boolean().default(false),
+	/** How see-through its lines are, over whatever colour they take: 1 solid, 0 gone. */
+	lineOpacity: z.number().min(0).max(1).default(1),
+	/**
+	 * Every how many contours one is drawn heavier, as a map's index contours are; 0 is never.
+	 * Only where there are at least that many.
+	 */
+	heavyLineEvery: z.number().int().min(0).max(10).default(5),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

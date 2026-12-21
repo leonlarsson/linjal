@@ -209,6 +209,32 @@ describe("patterns", () => {
 		}
 	});
 
+	it("fades every kind's lines by Line opacity, and draws every so many contours heavier", () => {
+		const strokesOf = (patch: Partial<TPatternOptions>) =>
+			makePattern(optionsFor(patch)).shapes.filter((shape) => shape.stroke.enabled);
+		const [cell] = strokesOf({
+			kind: "squares",
+			hasLines: true,
+			lineColor: "#ff0000",
+			lineOpacity: 0.5,
+		});
+		expect(cell.stroke.paint).toMatchObject({ kind: "solid", color: "#ff000080" });
+		// A gradient's stops fade alike.
+		const [arcs] = strokesOf({ kind: "truchet", lineOpacity: 0.5 });
+		if (arcs.stroke.paint.kind !== "solid") {
+			expect(arcs.stroke.paint.stops.every((stop) => stop.color.length === 9)).toBe(true);
+		}
+		const widths = (heavyLineEvery: number) =>
+			strokesOf({ kind: "contours", count: 12, lineWidth: 2, heavyLineEvery }).map(
+				(shape) => shape.stroke.width,
+			);
+		expect(widths(5).filter((width) => width > 2).length).toBeGreaterThan(0);
+		expect(widths(0).every((width) => width === 2)).toBe(true);
+		expect(widths(3).filter((width) => width > 2).length).toBeGreaterThan(
+			widths(5).filter((width) => width > 2).length,
+		);
+	});
+
 	it("clips to its margin when asked, in a clipped group of its own, the frame outside it", () => {
 		for (const kind of ["contours", "squares"] as const) {
 			const options = optionsFor({

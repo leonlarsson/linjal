@@ -91,7 +91,8 @@ export type TPatternSetting =
 	| "twist"
 	| "cellGap"
 	| "shading"
-	| "markShape";
+	| "markShape"
+	| "heavyLines";
 
 /**
  * How a kind is made, which also groups the kinds where they're picked: a tiling is one shape
@@ -503,7 +504,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		simpleAmount: "count",
 		name: "Contours",
 		family: "lines",
-		uses: ["count", "size", "stray", "height", "cellGap"],
+		uses: ["count", "size", "stray", "height", "cellGap", "heavyLines"],
 		sizeHint: "How far apart the hills are.",
 		gapName: "Spacing",
 		gapHint: "How much open, flat ground lies between the hills, with no lines on it.",
@@ -749,6 +750,8 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	marginPaint: null,
 	borders: [],
 	clipsToMargin: false,
+	lineOpacity: 1,
+	heavyLineEvery: 5,
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -877,6 +880,8 @@ export const randomPattern = (
 		marginPaint: null,
 		borders: [],
 		clipsToMargin: false,
+		lineOpacity: 1,
+		heavyLineEvery: 5,
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -2115,6 +2120,12 @@ const underAll = (
 			"Line style",
 		],
 		[lines !== "none", areOn && settings.lineColor !== start.lineColor, "Line color"],
+		[lines !== "none", areOn && settings.lineOpacity !== start.lineOpacity, "Line opacity"],
+		[
+			hidden("heavyLines"),
+			(isDrawn || areOn) && settings.heavyLineEvery !== start.heavyLineEvery,
+			"Heavier every",
+		],
 		[true, settings.margin > 0, "Margin"],
 		[true, settings.borders.length > 0, "Borders"],
 	];

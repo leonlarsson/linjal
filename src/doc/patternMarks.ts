@@ -1,4 +1,4 @@
-import { mixColors } from "#/lib/color";
+import { mixColors, parseColor, toHex } from "#/lib/color";
 import { degToRad, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { makeEdge, makeGroup, makePoint, newShape } from "./makers";
@@ -91,9 +91,24 @@ export const ownLinePaint = (
 	auto: TStroke["paint"],
 ): TStroke["paint"] => (options.lineColor ? { kind: "solid", color: options.lineColor } : auto);
 
-/** A line of the pattern's own line width and style, in a paint. */
+/** A paint made more see-through by `opacity`, every colour in it alike. */
+const fadedPaint = (paint: TStroke["paint"], opacity: number): TStroke["paint"] => {
+	if (opacity >= 1) {
+		return paint;
+	}
+	const faded = (color: string) => {
+		const rgba = parseColor(color);
+		return toHex({ ...rgba, a: rgba.a * Math.max(opacity, 0) });
+	};
+	return paint.kind === "solid"
+		? { ...paint, color: faded(paint.color) }
+		: { ...paint, stops: paint.stops.map((stop) => ({ ...stop, color: faded(stop.color) })) };
+};
+
+/** A line of the pattern's own line width, style and opacity, in a paint. */
 export const patternStrokeOf = (
-	options: Pick<TPatternOptions, "lineWidth" | "lineStyle">,
+	options: Pick<TPatternOptions, "lineWidth" | "lineStyle"> &
+		Partial<Pick<TPatternOptions, "lineOpacity">>,
 	paint: TStroke["paint"],
 	widthProfile: TStroke["widthProfile"] = [],
 ): TStroke => {
@@ -106,7 +121,7 @@ export const patternStrokeOf = (
 	}[options.lineStyle] as Pick<TStroke, "cap" | "dashLength" | "dashGap">;
 	return {
 		enabled: true,
-		paint,
+		paint: fadedPaint(paint, options.lineOpacity ?? 1),
 		width,
 		join: "round",
 		dashOffset: 0,
@@ -360,9 +375,6 @@ const isInsideOutline = (outline: TVec[], [x, y]: TVec) => {
 	return inside;
 };
 
-/** Every so many contours, one is drawn heavier, as a map's index contours are. */
-const INDEX_EVERY = 5;
-
 /**
  * A map's contours over hills made of noise: the contour lines alone, every fifth heavier;
  * or the land at each height a band of its own colour, the highest the last, with its contour
@@ -429,8 +441,10 @@ export const contoursIn = (options: TPatternOptions): IPatternMade => {
 	// A map's contour lines go over all its bands, so none is covered by the band above.
 	const mapLines: TShape[] = [];
 	const marks = markColorsOf(colors);
+	// Every so many contours, one is drawn heavier, as a map's index contours are.
+	const every = options.heavyLineEvery;
 	const widthOf = (level: number) =>
-		(level + 1) % INDEX_EVERY === 0 && levels >= INDEX_EVERY
+		every > 0 && (level + 1) % every === 0 && levels >= every
 			? options.lineWidth * 2.2
 			: options.lineWidth;
 	for (let level = 0; level < levels; level++) {

@@ -1046,6 +1046,36 @@ export const PatternSettings = ({
 							onChange={(lineColor) => change({ lineColor })}
 						/>
 					)}
+
+					{isAll && (
+						<SliderField
+							label="Line opacity"
+							hint={colorOff ?? "How see-through its lines are, whatever their color."}
+							value={Math.round(settings.lineOpacity * 100)}
+							min={0}
+							max={100}
+							step={1}
+							suffix="%"
+							disabled={!!colorOff}
+							onChange={(value) => change({ lineOpacity: value / 100 })}
+						/>
+					)}
+
+					{isAll && uses("heavyLines") && (
+						<SliderField
+							label="Heavier every"
+							hint={
+								linesOff ??
+								"Every how many lines one is drawn heavier, as a map's index contours are. 0 is never."
+							}
+							value={settings.heavyLineEvery}
+							min={0}
+							max={10}
+							step={1}
+							disabled={!!linesOff}
+							onChange={(heavyLineEvery) => change({ heavyLineEvery })}
+						/>
+					)}
 				</Group>
 			)}
 
