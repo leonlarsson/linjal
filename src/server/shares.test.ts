@@ -147,3 +147,20 @@ describe("patterns shared by short link", () => {
 		expect(await readShare(store, "pattern", document.id)).toBeNull();
 	});
 });
+
+describe("a new share's id", () => {
+	it("is never one a share already has: a taken one is passed over", async () => {
+		const { store, kept } = memoryStore();
+		const asked: string[] = [];
+		const read = store.getWithMetadata;
+		// The first id tried is taken.
+		store.getWithMetadata = async (key, type) => {
+			asked.push(key);
+			return asked.length === 1 ? { value: "someone else's", metadata: null } : read(key, type);
+		};
+		const shared = await share(store, "pattern", patternBody(), 0, ORIGIN);
+		expect(asked).toHaveLength(2);
+		expect(shared.id).toBe(asked[1]);
+		expect(kept.has(asked[0])).toBe(false);
+	});
+});

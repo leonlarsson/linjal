@@ -157,6 +157,24 @@ const expiriesInWords = (kind: TShareKind) =>
 		.map((each) => (each.seconds === PERMANENT ? "0 (permanent)" : String(each.seconds)))
 		.join(", ");
 
+/** How many new ids are tried before giving up: one taken is already all but impossible. */
+const ID_TRIES = 3;
+
+/**
+ * A new random id that no share has, so a new share never overwrites another's. With 72 random
+ * bits or more a clash is all but impossible, and KV answers "not there" for up to a minute after
+ * another place in the world writes one; the check costs one read and closes the rest.
+ */
+const unusedId = async (store: IShareStore, bytes: number) => {
+	for (let tries = 0; tries < ID_TRIES; tries++) {
+		const id = randomKey(bytes);
+		if ((await store.getWithMetadata(id, "text")).value === null) {
+			return id;
+		}
+	}
+	throw new Error(`No unused share id after ${ID_TRIES} tries`);
+};
+
 /** Keep what was sent as text, as a share of `kind`, for `expiresIn` seconds (0: permanent, where offered). */
 export const share = async (
 	store: IShareStore,
@@ -182,7 +200,7 @@ export const share = async (
 				: `The pattern is ${sizeInWords(bytes)}: at most ${sizeInWords(most)} can be shared. Its long link still works.`,
 		);
 	}
-	const id = randomKey(info.idBytes);
+	const id = await unusedId(store, info.idBytes);
 	const deleteKey = randomKey(32);
 	const isPermanent = expiresIn === PERMANENT;
 	const expiresAt = isPermanent ? null : new Date(now.getTime() + expiresIn * 1000).toISOString();
