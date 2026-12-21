@@ -2,8 +2,11 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "#/doc/displayList";
+import { isKeyframable, settingsAt } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
+import { PaintSchema, type TEase } from "#/doc/schema";
 
+import { PATTERN_EXAMPLES } from "./patternExamples";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
@@ -839,6 +842,359 @@ const openedVersion1 = (pattern: object, isTile: boolean) => {
 	return picture;
 };
 
+/** What moving links draw at a few moments of their loop, by their recipe in `MOVING`. */
+const MOVING_FINGERPRINTS: Record<string, string> = {
+	"setting size at 0.15": "8aa169bd98dc58d2",
+	"setting size at 0.4": "550a344efe858ade",
+	"setting size at 0.85": "8aa169bd98dc58d2",
+	"setting stray at 0.15": "07157db865d0f9c7",
+	"setting stray at 0.4": "95693a820747b6ea",
+	"setting stray at 0.85": "07157db865d0f9c7",
+	"setting count at 0.15": "609ae6fb409378b4",
+	"setting count at 0.4": "ea1afed35aa4701e",
+	"setting count at 0.85": "609ae6fb409378b4",
+	"setting height at 0.15": "1aa9f06069ab0dcd",
+	"setting height at 0.4": "dabb5578cef9fbf7",
+	"setting height at 0.85": "1aa9f06069ab0dcd",
+	"setting angle at 0.15": "26174af44c9a699b",
+	"setting angle at 0.4": "2640265ed1ed92ef",
+	"setting angle at 0.85": "26174af44c9a699b",
+	"setting twist at 0.15": "2d56225770a91ed0",
+	"setting twist at 0.4": "6c417a96dcc242ed",
+	"setting twist at 0.85": "2d56225770a91ed0",
+	"setting cellGap at 0.15": "ad96ffb3d6a9d0c3",
+	"setting cellGap at 0.4": "bf020e4535d31014",
+	"setting cellGap at 0.85": "ad96ffb3d6a9d0c3",
+	"setting shadeStrength at 0.15": "d24608eaee854ac5",
+	"setting shadeStrength at 0.4": "f2085946b73a9c76",
+	"setting shadeStrength at 0.85": "d24608eaee854ac5",
+	"setting center at 0.15": "eecc029ebc4a14e3",
+	"setting center at 0.4": "4edf0f33ab72f160",
+	"setting center at 0.85": "eecc029ebc4a14e3",
+	"setting margin at 0.15": "91e807d1ecda612a",
+	"setting margin at 0.4": "952c91a7a53c0fd2",
+	"setting margin at 0.85": "91e807d1ecda612a",
+	"setting marginPaint at 0.15": "618195b73b4eaa02",
+	"setting marginPaint at 0.4": "a469b558394d001d",
+	"setting marginPaint at 0.85": "618195b73b4eaa02",
+	"setting lineWidth at 0.15": "f9cbc51d464a5f48",
+	"setting lineWidth at 0.4": "3ae5813b09ee0bd0",
+	"setting lineWidth at 0.85": "f9cbc51d464a5f48",
+	"setting lineColor at 0.15": "cbe52d40bff3b993",
+	"setting lineColor at 0.4": "faec8a7d0e7a3b53",
+	"setting lineColor at 0.85": "cbe52d40bff3b993",
+	"setting lineOpacity at 0.15": "4d8222bfd2e0f04f",
+	"setting lineOpacity at 0.4": "0c86ed66ae6087cc",
+	"setting lineOpacity at 0.85": "4d8222bfd2e0f04f",
+	"setting lineGapScale at 0.15": "c12a030c5da406b3",
+	"setting lineGapScale at 0.4": "844f00e525e07594",
+	"setting lineGapScale at 0.85": "c12a030c5da406b3",
+	"setting lineDashScale at 0.15": "c4e16a6344d6320b",
+	"setting lineDashScale at 0.4": "057694e63f8833ad",
+	"setting lineDashScale at 0.85": "c4e16a6344d6320b",
+	"setting lineDashOffset at 0.15": "9f2979546c2e5aae",
+	"setting lineDashOffset at 0.4": "4d563ab50e481ad1",
+	"setting lineDashOffset at 0.85": "9f2979546c2e5aae",
+	"setting heavyLineEvery at 0.15": "a12352ce1f458cca",
+	"setting heavyLineEvery at 0.4": "d7300db43a7cfb54",
+	"setting heavyLineEvery at 0.85": "a12352ce1f458cca",
+	"setting colorOffset at 0.15": "37d5d90522aec9f4",
+	"setting colorOffset at 0.4": "5e823db6957dfb64",
+	"setting colorOffset at 0.85": "37d5d90522aec9f4",
+	"setting fieldShift at 0.15": "30d9d599674dfb0e",
+	"setting fieldShift at 0.4": "f0d03897d8c0742e",
+	"setting fieldShift at 0.85": "30d9d599674dfb0e",
+	"setting fieldShiftReach at 0.15": "7f5977ae7b69cae9",
+	"setting fieldShiftReach at 0.4": "695c93f94a64c8cf",
+	"setting fieldShiftReach at 0.85": "7f5977ae7b69cae9",
+	"setting colors at 0.15": "b33b4a56c9159471",
+	"setting colors at 0.4": "4b74ad8748403c43",
+	"setting colors at 0.85": "b33b4a56c9159471",
+	"ease linear at 0.15": "7440cd31ae3f6bd8",
+	"ease linear at 0.4": "7e7badc102377ceb",
+	"ease linear at 0.85": "7440cd31ae3f6bd8",
+	"ease easeIn at 0.15": "2524475ebbfb5c07",
+	"ease easeIn at 0.4": "02b6ffb63f12552f",
+	"ease easeIn at 0.85": "fa55e9e55cfd0505",
+	"ease easeOut at 0.15": "fa55e9e55cfd0505",
+	"ease easeOut at 0.4": "84a368bbcd37ec88",
+	"ease easeOut at 0.85": "2524475ebbfb5c07",
+	"ease easeInOut at 0.15": "c01f916c99710fe0",
+	"ease easeInOut at 0.4": "0452f4d12950a32d",
+	"ease easeInOut at 0.85": "c01f916c99710fe0",
+	"ease backOut at 0.15": "2c4cf0a796ac5dda",
+	"ease backOut at 0.4": "0665e0358b5a95c0",
+	"ease backOut at 0.85": "bd8ed05f8a465485",
+	"ease elasticOut at 0.15": "c854d161d58af46b",
+	"ease elasticOut at 0.4": "73855bfefb39104c",
+	"ease elasticOut at 0.85": "13267598ff75b0af",
+	"ease bounceOut at 0.15": "f1dfd4bb40deb31b",
+	"ease bounceOut at 0.4": "677aceb899488147",
+	"ease bounceOut at 0.85": "71da864d0a1a1107",
+	"ease hold at 0.15": "6c3de49d39b2c717",
+	"ease hold at 0.4": "6c3de49d39b2c717",
+	"ease hold at 0.85": "f7f57b707fb26b79",
+	"ease custom at 0.15": "05ab17c5e11b283b",
+	"ease custom at 0.4": "0dc4a89b2f6a9435",
+	"ease custom at 0.85": "34b256bf790074d2",
+	"kind triangles at 0.15": "3784969647799009",
+	"kind triangles at 0.4": "80717e8f8553ac67",
+	"kind triangles at 0.85": "3784969647799009",
+	"kind shards at 0.15": "c6e455fc5ce0a63a",
+	"kind shards at 0.4": "f3c21d8863ad81e7",
+	"kind shards at 0.85": "c6e455fc5ce0a63a",
+	"kind splinters at 0.15": "0aadbfd82d1c8fdd",
+	"kind splinters at 0.4": "4660a5405149267c",
+	"kind splinters at 0.85": "0aadbfd82d1c8fdd",
+	"kind cells at 0.15": "f3753c4f8f2dff0c",
+	"kind cells at 0.4": "40f32744f64fee49",
+	"kind cells at 0.85": "f3753c4f8f2dff0c",
+	"kind squares at 0.15": "813b7b0f41f76408",
+	"kind squares at 0.4": "7a67ef16a9369b90",
+	"kind squares at 0.85": "813b7b0f41f76408",
+	"kind hexagons at 0.15": "58ce0abf19177f1c",
+	"kind hexagons at 0.4": "07f652677908743a",
+	"kind hexagons at 0.85": "58ce0abf19177f1c",
+	"kind cubes at 0.15": "4a29a79bbe6435f3",
+	"kind cubes at 0.4": "da56da183660384e",
+	"kind cubes at 0.85": "4a29a79bbe6435f3",
+	"kind bricks at 0.15": "874f49a4f66b57b1",
+	"kind bricks at 0.4": "517d2912800684d7",
+	"kind bricks at 0.85": "874f49a4f66b57b1",
+	"kind herringbone at 0.15": "5ddb71aa496dbef8",
+	"kind herringbone at 0.4": "4f53a5bbd68316b5",
+	"kind herringbone at 0.85": "5ddb71aa496dbef8",
+	"kind chevrons at 0.15": "cb7b0fa2f391ec48",
+	"kind chevrons at 0.4": "6dbe18aa166c5008",
+	"kind chevrons at 0.85": "cb7b0fa2f391ec48",
+	"kind quilt at 0.15": "8215057a409f8cec",
+	"kind quilt at 0.4": "3c94deeb40755e56",
+	"kind quilt at 0.85": "8215057a409f8cec",
+	"kind penrose at 0.15": "ac48c580eec3d60c",
+	"kind penrose at 0.4": "a0630a2defa7fd84",
+	"kind penrose at 0.85": "ac48c580eec3d60c",
+	"kind stripes at 0.15": "09f8b184c0f19881",
+	"kind stripes at 0.4": "bc4731a4a5cb72e4",
+	"kind stripes at 0.85": "09f8b184c0f19881",
+	"kind rays at 0.15": "898f04eac9cb2d2b",
+	"kind rays at 0.4": "cb6d816154356ab7",
+	"kind rays at 0.85": "898f04eac9cb2d2b",
+	"kind waves at 0.15": "01a05b3b8640979d",
+	"kind waves at 0.4": "644820105e19d6b3",
+	"kind waves at 0.85": "01a05b3b8640979d",
+	"kind peaks at 0.15": "1cebf4cdd1f64707",
+	"kind peaks at 0.4": "d63805ea9c941dea",
+	"kind peaks at 0.85": "1cebf4cdd1f64707",
+	"kind steps at 0.15": "83cf050553ae6d53",
+	"kind steps at 0.4": "78ec26bd7a6f7041",
+	"kind steps at 0.85": "83cf050553ae6d53",
+	"kind rings at 0.15": "3eb12ae2cfe65d6e",
+	"kind rings at 0.4": "4d4b836f2c2c40c6",
+	"kind rings at 0.85": "3eb12ae2cfe65d6e",
+	"kind plaid at 0.15": "163dfc34bd31be4a",
+	"kind plaid at 0.4": "ed46df5a5a66b822",
+	"kind plaid at 0.85": "163dfc34bd31be4a",
+	"kind scales at 0.15": "aa2d6cd8bed8daa6",
+	"kind scales at 0.4": "4f30d468b380c757",
+	"kind scales at 0.85": "aa2d6cd8bed8daa6",
+	"kind arches at 0.15": "d1dd1a038f7e0264",
+	"kind arches at 0.4": "8cd33edcc49a805f",
+	"kind arches at 0.85": "d1dd1a038f7e0264",
+	"kind wash at 0.15": "2105396272aa44f8",
+	"kind wash at 0.4": "20498a9d9c2c0c2b",
+	"kind wash at 0.85": "2105396272aa44f8",
+	"kind bubbles at 0.15": "c83fd870de997a30",
+	"kind bubbles at 0.4": "eb7bd44ee162d46c",
+	"kind bubbles at 0.85": "c83fd870de997a30",
+	"kind dots at 0.15": "10994ca035ea4420",
+	"kind dots at 0.4": "20001c21dc2d6757",
+	"kind dots at 0.85": "10994ca035ea4420",
+	"kind blobs at 0.15": "7628c476e58fbcaa",
+	"kind blobs at 0.4": "2041d8fd41384a2b",
+	"kind blobs at 0.85": "7628c476e58fbcaa",
+	"kind confetti at 0.15": "1b594118b3490667",
+	"kind confetti at 0.4": "fc68bc98183c5b9d",
+	"kind confetti at 0.85": "1b594118b3490667",
+	"kind contours at 0.15": "d37b9095271d6fde",
+	"kind contours at 0.4": "0ef0b020b8ba7968",
+	"kind contours at 0.85": "d37b9095271d6fde",
+	"kind truchet at 0.15": "b53ab55bf6664a04",
+	"kind truchet at 0.4": "6d370a635c11733e",
+	"kind truchet at 0.85": "b53ab55bf6664a04",
+	"kind flow at 0.15": "ffc1e10550ea143a",
+	"kind flow at 0.4": "1d94d55cb4062359",
+	"kind flow at 0.85": "ffc1e10550ea143a",
+	"example dust at 0.15": "be3c53204f4bce2b",
+	"example dust at 0.4": "47bb27f064fcc25a",
+	"example dust at 0.85": "0ccb9d5184e6a55b",
+	"example prism at 0.15": "e68714c504b854ee",
+	"example prism at 0.4": "1d6eedabe5a337db",
+	"example prism at 0.85": "b6df990f3165e3ec",
+	"example portal at 0.15": "13e5629ddd88d019",
+	"example portal at 0.4": "541d977108447dcd",
+	"example portal at 0.85": "8f314e00bace3609",
+	"example vortex at 0.15": "7d5201a31e9f2b8e",
+	"example vortex at 0.4": "44bd95de25038c96",
+	"example vortex at 0.85": "deac9209a61ab7b0",
+	"example circuit at 0.15": "89b4dc45ad923d33",
+	"example circuit at 0.4": "0142295f841e18e4",
+	"example circuit at 0.85": "e2da1c41fe7b7bd7",
+	"example swell at 0.15": "73d82da941f3d3c7",
+	"example swell at 0.4": "69513b79cf5421d3",
+	"example swell at 0.85": "73d82da941f3d3c7",
+	"example ember at 0.15": "a33dffc914ca8895",
+	"example ember at 0.4": "d9a6b7a961dd7040",
+	"example ember at 0.85": "2efa0ab43b96858a",
+	"example silk at 0.15": "40de09fa9345e7bb",
+	"example silk at 0.4": "6e2171179fe2dd52",
+	"example silk at 0.85": "d65f6a08a1d73191",
+};
+
+/** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
+const MOMENTS = [0.15, 0.4, 0.85];
+
+/** A link's tracks: each setting from one value to another and back, by an ease. */
+const outAndBack = (
+	moves: Record<string, [unknown, unknown]>,
+	ease: TEase = "easeInOut",
+	extra: object = {},
+) => ({
+	duration: 4,
+	tracks: Object.entries(moves).map(([property, [from, to]]) => ({
+		property,
+		keys: [from, to, from].map((value, i) => ({
+			id: `${property}${i}`,
+			time: i * 2,
+			value,
+			ease,
+			...extra,
+		})),
+	})),
+});
+
+const EASES: TEase[] = [
+	"linear",
+	"easeIn",
+	"easeOut",
+	"easeInOut",
+	"backOut",
+	"elasticOut",
+	"bounceOut",
+	"hold",
+];
+
+const SOLID_RED = PaintSchema.parse({ kind: "solid", color: "#ff0000" });
+
+const DASHED = { hasLines: true, lineStyle: "dashed", lineWidth: 3 } as const;
+
+/**
+ * Moving links as they're out there: the keyframes written out, never made by a preset, since a
+ * link holds those and not the preset's name (a preset can change; what it once wrote can't).
+ * Every setting that takes keyframes, every ease, and every kind with what the presets move.
+ */
+const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][] = [
+	...(
+		[
+			["size", "hexagons", { size: [40, 70] }],
+			["stray", "triangles", { stray: [0.1, 0.8] }],
+			["count", "waves", { count: [4, 9] }],
+			["height", "peaks", { height: [0.2, 0.7] }],
+			["angle", "stripes", { angle: [0, 160] }],
+			["twist", "rays", { twist: [0, 1] }],
+			["cellGap", "arches", { cellGap: [0, 0.3] }],
+			["shadeStrength", "cubes", { shadeStrength: [0.4, 1.6] }],
+			[
+				"center",
+				"rays",
+				{
+					center: [
+						[0.3, 0.6],
+						[0.7, 0.4],
+					],
+				},
+			],
+			["margin", "squares", { margin: [0, 40] }],
+			[
+				"marginPaint",
+				"squares",
+				{
+					margin: [30, 40],
+					marginPaint: [SOLID_RED, { kind: "solid", color: "#0000ff" }],
+				},
+			],
+			["lineWidth", "contours", { lineWidth: [1, 6] }],
+			["lineColor", "hexagons", { lineColor: ["#ff0000", "#0000ff"] }],
+			["lineOpacity", "hexagons", { lineOpacity: [0.2, 1] }],
+			["lineGapScale", "truchet", { lineGapScale: [1, 3] }],
+			["lineDashScale", "truchet", { lineDashScale: [1, 3] }],
+			["lineDashOffset", "truchet", { lineDashOffset: [0, 2.5] }],
+			["heavyLineEvery", "contours", { heavyLineEvery: [2, 6] }],
+			["colorOffset", "waves", { colorOffset: [0, 0.7] }],
+			["fieldShift", "flow", { fieldShift: [0, 0.6] }],
+			["fieldShiftReach", "contours", { fieldShift: [0.2, 0.7], fieldShiftReach: [0.1, 0.9] }],
+			[
+				"colors",
+				"waves",
+				{ "colors.0": ["#000000", "#ff8800"], "colors.2": ["#00ff88", "#220044"] },
+			],
+		] as [string, TPatternSettings["kind"], Parameters<typeof outAndBack>[0]][]
+	).map(([name, kind, moves]): (typeof MOVING)[number] => [
+		`setting ${name}`,
+		{
+			pattern: {
+				kind,
+				...DASHED,
+				...(name === "lineColor" && { lineColor: "#ff0000" }),
+				...(name === "marginPaint" && { marginPaint: SOLID_RED }),
+			},
+			motion: outAndBack(moves),
+		},
+	]),
+	// A line's width follows its ease exactly, where a size is fitted to whole columns and rows.
+	...EASES.map((ease): (typeof MOVING)[number] => [
+		`ease ${ease}`,
+		{ pattern: { kind: "squares", ...DASHED }, motion: outAndBack({ lineWidth: [2, 12] }, ease) },
+	]),
+	[
+		"ease custom",
+		{
+			pattern: { kind: "squares", ...DASHED },
+			motion: outAndBack({ lineWidth: [2, 12] }, "custom", { easeCurve: [0.8, 0.1, 0.3, 1.2] }),
+		},
+	],
+	...PATTERN_KINDS.map(({ id, picture }): (typeof MOVING)[number] => [
+		`kind ${id}`,
+		{
+			pattern: { kind: id, ...DASHED, size: picture.size * 2, count: picture.count ?? 4 },
+			motion: outAndBack({
+				size: [picture.size * 2, picture.size * 2.5],
+				angle: [0, 200],
+				lineWidth: [2, 5],
+				lineDashOffset: [0, 3],
+				colorOffset: [0, 0.6],
+				fieldShift: [0, 0.8],
+			}),
+		},
+	]),
+	...PATTERN_EXAMPLES.map(({ id, settings, motion }): (typeof MOVING)[number] => [
+		`example ${id}`,
+		{ pattern: settings, motion },
+	]),
+];
+
+/** A moving link opened as the page opens it, and its picture at a share of its loop. */
+const movingAt = (held: (typeof MOVING)[number][1], share: number): IPatternPicture => {
+	const link = Buffer.from(
+		JSON.stringify({ v: FINGERPRINTS_VERSION, ...held, width: 480, height: 360 }),
+	).toString("base64url");
+	const picture = patternFromLink(link, one("", {})[1]);
+	if (!picture?.motion) {
+		throw new Error("the link didn't open moving");
+	}
+	const { motion, ...still } = picture;
+	return { ...still, settings: settingsAt(picture.settings, motion, share * motion.duration) };
+};
+
 describe("what links draw", () => {
 	it("is taken again the same way each time", () => {
 		const [, picture] = PICTURES[0];
@@ -889,5 +1245,43 @@ describe("what links draw", () => {
 				`${name} draws something else now, so links that hold it change: undo that, or raise PATTERN_LINK_VERSION and turn older links' settings into ones that draw as before (see the comment at the top of this file)`,
 			).toBe(FINGERPRINTS[name]);
 		}
+	});
+
+	it("moves as it did, at moments through each moving link's loop", { timeout: 60_000 }, () => {
+		const now: Record<string, string> = {};
+		for (const [name, held] of MOVING) {
+			for (const share of MOMENTS) {
+				now[`${name} at ${share}`] = fingerprintOf(movingAt(held, share));
+			}
+			expect(
+				new Set(MOMENTS.map((share) => now[`${name} at ${share}`])).size,
+				`${name} doesn't move, so this would see no change to it`,
+			).toBeGreaterThan(1);
+		}
+		if (process.env.FINGERPRINTS) {
+			console.log(JSON.stringify(now, null, "\t"));
+		}
+		for (const [name, fingerprint] of Object.entries(now)) {
+			expect(
+				fingerprint,
+				`${name}: moving links that hold this move or draw otherwise now. Undo that, or raise PATTERN_LINK_VERSION and turn older links into ones that move as before (see the comment at the top of this file)`,
+			).toBe(MOVING_FINGERPRINTS[name]);
+		}
+	});
+
+	it("has a moving link for every setting that takes keyframes", () => {
+		const moved = new Set(
+			MOVING.flatMap(([, { motion }]) =>
+				(motion as { tracks: { property: string }[] }).tracks.map(
+					(track) => track.property.split(".")[0],
+				),
+			),
+		);
+		const settings = { ...DEFAULT_PATTERN, lineColor: "#ff0000" };
+		const movable = Object.keys(settings).filter((key) =>
+			[key, `${key}.0`].some((path) => isKeyframable(settings, path)),
+		);
+		expect(movable.length).toBeGreaterThan(10);
+		expect(movable.filter((key) => !moved.has(key))).toEqual([]);
 	});
 });
