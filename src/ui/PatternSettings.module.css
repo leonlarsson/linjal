@@ -190,7 +190,6 @@
 	bottom: calc(-1 * var(--column-pad, 10px));
 	z-index: 1;
 	margin: auto calc(-1 * var(--column-pad, 10px)) calc(-1 * var(--column-pad, 10px));
-	padding: 0 var(--column-pad, 10px);
 }
 
 /* How many more settings All has, said as a value is: what there is to find. */

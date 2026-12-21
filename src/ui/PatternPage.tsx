@@ -612,13 +612,8 @@ const Preview = ({
 			</div>
 
 			<BottomBar
-				start={
-					<>
-						{controls}
-
-						{player}
-					</>
-				}
+				start={controls}
+				middle={player}
 				end={
 					<ZoomControls
 						zoom={zoom}

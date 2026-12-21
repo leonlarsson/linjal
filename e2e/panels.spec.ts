@@ -1395,6 +1395,48 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 		.toEqual(["dither"]);
 });
 
+test("the line under a moving pattern's picture fits, its play bar on a row of its own where it's narrow", async ({
+	page,
+}) => {
+	const keys = [0, 1].map((value) => ({ id: `k${value}`, time: value * 4, value, ease: "linear" }));
+	const picture = {
+		v: 3,
+		pattern: { kind: "rings" },
+		motion: { duration: 4, tracks: [{ property: "colorOffset", keys }] },
+		width: 1920,
+		height: 1080,
+	};
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	const line = page.locator("main footer");
+	for (const [width, isNarrow] of [
+		[1440, false],
+		[980, true],
+		[390, true],
+		[340, true],
+	] as const) {
+		await page.setViewportSize({ width, height: 800 });
+		const boxOf = async (name: string) => {
+			const box = await line.getByRole("button", { name }).boundingBox();
+			return { x: 0, y: 0, width: 0, height: 0, ...box };
+		};
+		const shows = line.getByRole("radiogroup", { name: "Shows" }).or(line.getByLabel("Shows"));
+		await expect(shows.first()).toBeVisible();
+		await expect
+			.poll(async () => (await boxOf("Pause")).y < (await boxOf("1920")).y - 20)
+			.toBe(isNarrow);
+		const switched = { x: 0, y: 0, width: 0, height: 0, ...(await shows.first().boundingBox()) };
+		const play = await boxOf("Pause");
+		const isApart =
+			play.x >= switched.x + switched.width ||
+			play.y + play.height <= switched.y ||
+			play.y >= switched.y + switched.height;
+		expect(isApart).toBe(true);
+	}
+	// It works there: a tap on Grid, which was under the play button, makes a grid.
+	await line.getByText("Grid", { exact: true }).click();
+	await expect(line.getByRole("button", { name: "Pause" })).toHaveCount(0);
+});
+
 test("hotspots are placed, moved and removed on the picture itself", async ({ page }) => {
 	const picture = { v: 3, pattern: { kind: "heatmap", margin: 60 }, width: 960, height: 540 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
