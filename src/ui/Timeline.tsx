@@ -562,6 +562,8 @@ export const Timeline = () => {
 		name: group.name,
 		effects: group.effects,
 		memberIds: membersByGroup.get(group.id) ?? [],
+		// A pattern's tracks are named as its fields are, by its settings.
+		pattern: group.pattern,
 	}));
 	// The document's own keyframes (its background) have a row too, shown with nothing selected:
 	// a click on its name lets go of everything, which is where the document's settings are.
