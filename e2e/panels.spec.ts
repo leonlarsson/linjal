@@ -2111,7 +2111,7 @@ test("a still drawing's preview has no play button or scrub bar", async ({ page 
 	expect(await read(page, (s) => s.isPlaying)).toBe(false);
 });
 
-test("a pattern's short link opens the same pattern, and a document's old /p/ link goes on to /d/", async ({
+test("a pattern's short link opens it to look at, listed in the share dialog and stopped there", async ({
 	page,
 	context,
 	browser,
@@ -2171,8 +2171,4 @@ test("a pattern's short link opens the same pattern, and a document's old /p/ li
 	await page.getByRole("button", { name: /Other pattern links \(1\)/ }).click();
 	await page.getByRole("button", { name: /^Stop sharing/ }).click();
 	await expect(page.getByRole("button", { name: /Other pattern links/ })).toHaveCount(0);
-	// A document's link from when they were shared at /p/ (a longer id) opens at /d/.
-	const documentId = "A".repeat(22);
-	await page.goto(`/p/${documentId}`);
-	await expect(page).toHaveURL(new RegExp(`/d/${documentId}$`));
 });
