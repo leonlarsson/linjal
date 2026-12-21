@@ -1000,6 +1000,9 @@ export const PatternSettings = ({
 	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
 	// from elsewhere (Reset, Randomize, a link), or another picked to look through.
 	const [shownFamily, setShownFamily] = useState(kind.family);
+	// Under Simple a still pattern's motion is one line asking, until it's asked for.
+	const [isMotionOpen, setMotionOpen] = useState(false);
+	const isMotionAsked = !!moves && !isAll && !isMotionOpen && moves.motion.tracks.length === 0;
 	useEffect(() => {
 		setShownFamily(kind.family);
 	}, [kind.family]);
@@ -1543,7 +1546,17 @@ export const PatternSettings = ({
 				</Group>
 			)}
 
-			{moves && (
+			{isMotionAsked && (
+				<div className={styles.motionAsk}>
+					<span>Want it to move?</span>
+
+					<Button size="sm" variant="ghost" onClick={() => setMotionOpen(true)}>
+						Show motion
+					</Button>
+				</div>
+			)}
+
+			{moves && !isMotionAsked && (
 				<Group title="Motion" isFolding={isAll}>
 					<MotionSettings
 						moves={moves}

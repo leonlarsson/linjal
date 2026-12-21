@@ -1221,6 +1221,9 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	};
 	const hash = Buffer.from(JSON.stringify(picture)).toString("base64url");
 	await page.goto(`/patterns#${hash}`);
+	// Under Simple a still pattern's motion is one line asking, which opens it.
+	await expect(page.getByRole("button", { name: "Still" })).toHaveCount(0);
+	await page.getByRole("button", { name: "Show motion" }).click();
 	// Still until a motion is picked: no play bar, and the moving exports greyed.
 	await expect(page.getByRole("button", { name: "Still" })).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("slider", { name: "Time" })).toHaveCount(0);
@@ -1281,6 +1284,7 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	const picture = { v: 2, pattern: { kind: "squares", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.getByRole("button", { name: "Show motion" }).click();
 	const examples = page.getByRole("group", { name: "Examples" });
 	const prism = examples.getByRole("button", { name: "Prism" });
 	await expect(prism).toHaveAttribute("aria-pressed", "false");
