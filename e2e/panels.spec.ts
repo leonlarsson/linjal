@@ -2121,7 +2121,9 @@ test("a pattern's short link opens the same pattern, and a document's old /p/ li
 	// Copy link's arrow offers the short link, made in the dialog, permanent unless another is picked.
 	await page.getByRole("button", { name: "More ways to share" }).click();
 	await page.getByRole("menuitem", { name: /Create short link/ }).click();
-	await expect(page.getByRole("combobox", { name: "Keep it for" })).toHaveText(/Permanent/);
+	await expect(page.getByRole("combobox", { name: "Keep it", exact: true })).toHaveText(
+		/Permanent/,
+	);
 	await page.getByRole("button", { name: "Create short link" }).click();
 	const url = await page.locator("[data-shared-link]").textContent();
 	expect(url).toMatch(/\/p\/[A-Za-z0-9_-]{12}$/);

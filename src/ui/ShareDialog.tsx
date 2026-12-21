@@ -202,7 +202,7 @@ export const ShareDialog = ({ kind, open, onClose, name, request }: IShareDialog
 					<p className={styles.note}>{words.before}</p>
 
 					<SelectField
-						label="Keep it for"
+						label="Keep it"
 						value={String(seconds)}
 						options={expiries.map((each) => ({
 							value: String(each.seconds),
