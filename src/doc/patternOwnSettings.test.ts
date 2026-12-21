@@ -99,41 +99,39 @@ describe("the settings only one kind goes by", () => {
 		}
 	});
 
-	it("each change what's drawn, or say why they don't", () => {
-		for (const kind of KINDS) {
-			// Something for every setting to work on.
-			const start = startingSettingsOf(kind);
-			const full: TSettings = {
-				...start,
-				heat: {
-					...start.heat,
-					grounds: [{ ...start.heat.grounds[0], style: "hexagons" }],
-					specks: [{ ...start.heat.specks[0], count: 200 }],
-					pathCount: 30,
-				},
-				dither: { ...start.dither, glowStrength: 1 },
-				size: 12,
-			};
-			const now = drawn(full);
-			for (const one of ownSettingsOf(kind)) {
-				expect(one.whyOff?.(full) ?? null, one.path).toBeNull();
-				const changed = { ...full, ...ownPatch(full, one.path, otherValue(full, one)) };
-				expect(drawn(changed) !== now, one.path).toBe(true);
-			}
-			// Greyed, a setting truly does nothing.
-			const bare: TSettings = {
-				...full,
-				variant: kind === "heatmap" ? "orbits" : "",
-				heat: { ...full.heat, grounds: [], specks: [], pulseStrength: 0, glowStrength: 0 },
-				dither: { ...full.dither, glowStrength: 0 },
-			};
-			const off = ownSettingsOf(kind).filter((one) => one.whyOff?.(bare));
-			expect(off.length).toBeGreaterThan(0);
-			for (const one of off) {
-				const changed = { ...bare, ...ownPatch(bare, one.path, otherValue(bare, one)) };
-				const lit = (settings: TSettings) => drawn(settings).replace(/"radius":[\d.]+/g, "");
-				expect(lit(changed) === lit(bare), `${one.path} is greyed but does something`).toBe(true);
-			}
+	it.each(KINDS)("each change what's drawn, or say why they don't: %s", (kind) => {
+		// Something for every setting to work on.
+		const start = startingSettingsOf(kind);
+		const full: TSettings = {
+			...start,
+			heat: {
+				...start.heat,
+				grounds: [{ ...start.heat.grounds[0], style: "hexagons" }],
+				specks: [{ ...start.heat.specks[0], count: 200 }],
+				pathCount: 30,
+			},
+			dither: { ...start.dither, glowStrength: 1 },
+			size: 12,
+		};
+		const now = drawn(full);
+		for (const one of ownSettingsOf(kind)) {
+			expect(one.whyOff?.(full) ?? null, one.path).toBeNull();
+			const changed = { ...full, ...ownPatch(full, one.path, otherValue(full, one)) };
+			expect(drawn(changed) !== now, one.path).toBe(true);
+		}
+		// Greyed, a setting truly does nothing.
+		const bare: TSettings = {
+			...full,
+			variant: kind === "heatmap" ? "orbits" : "",
+			heat: { ...full.heat, grounds: [], specks: [], pulseStrength: 0, glowStrength: 0 },
+			dither: { ...full.dither, glowStrength: 0 },
+		};
+		const off = ownSettingsOf(kind).filter((one) => one.whyOff?.(bare));
+		expect(off.length).toBeGreaterThan(0);
+		for (const one of off) {
+			const changed = { ...bare, ...ownPatch(bare, one.path, otherValue(bare, one)) };
+			const lit = (settings: TSettings) => drawn(settings).replace(/"radius":[\d.]+/g, "");
+			expect(lit(changed) === lit(bare), `${one.path} is greyed but does something`).toBe(true);
 		}
 	});
 
@@ -348,8 +346,9 @@ describe("lines drawn between placed hotspots", () => {
 });
 
 describe("heat maps and dithers", () => {
-	it("thrown at random open as they are, inside the box, and never too heavy", () => {
-		for (const kind of KINDS) {
+	it.each(KINDS)(
+		"thrown at random open as they are, inside the box, and never too heavy: %s",
+		(kind) => {
 			for (let seed = 1; seed <= 24; seed++) {
 				const settings = randomPattern(seed, kind);
 				expect(randomPattern(seed, kind)).toEqual(settings);
@@ -367,8 +366,8 @@ describe("heat maps and dithers", () => {
 					expect(checkDoc(JSON.parse(JSON.stringify(doc))).opens).toBe(true);
 				}
 			}
-		}
-	});
+		},
+	);
 
 	it("draw the same wherever the pattern is", () => {
 		for (const kind of KINDS) {
@@ -384,23 +383,22 @@ describe("heat maps and dithers", () => {
 		}
 	});
 
-	it("loop: each motion that isn't greyed moves every style, and is back at a whole turn", () => {
-		const motions = PATTERN_MOTIONS.filter((one) => ["drift", "flow"].includes(one.id));
-		expect(motions).toHaveLength(2);
-		for (const kind of KINDS) {
-			for (const variant of variantsOf(kind)) {
-				const settings: TSettings = { ...startingSettingsOf(kind), variant, size: 14 };
-				const still = drawn(settings);
-				for (const preset of motions) {
-					const at = (turn: number) => drawn({ ...settings, [preset.property]: turn });
-					const name = `${kind} ${variant} ${preset.id}`;
-					expect(at(0.3) !== still, name).toBe(preset.whyOff(settings) === null);
-					const rounded = (text: string) => text.replace(/\d+\.\d+/g, (n) => Number(n).toFixed(3));
-					expect(rounded(at(1)) === rounded(still), `${name} loops`).toBe(true);
-				}
+	it.each(KINDS.flatMap((kind) => variantsOf(kind).map((variant) => [kind, variant] as const)))(
+		"loop: each motion that isn't greyed moves %s %s, and is back at a whole turn",
+		(kind, variant) => {
+			const motions = PATTERN_MOTIONS.filter((one) => ["drift", "flow"].includes(one.id));
+			expect(motions).toHaveLength(2);
+			const settings: TSettings = { ...startingSettingsOf(kind), variant, size: 14 };
+			const still = drawn(settings);
+			for (const preset of motions) {
+				const at = (turn: number) => drawn({ ...settings, [preset.property]: turn });
+				const name = `${kind} ${variant} ${preset.id}`;
+				expect(at(0.3) !== still, name).toBe(preset.whyOff(settings) === null);
+				const rounded = (text: string) => text.replace(/\d+\.\d+/g, (n) => Number(n).toFixed(3));
+				expect(rounded(at(1)) === rounded(still), `${name} loops`).toBe(true);
 			}
-		}
-	});
+		},
+	);
 
 	it("put more specks where a dither is lighter, whatever its method", () => {
 		const start = startingSettingsOf("dither");
