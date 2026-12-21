@@ -180,6 +180,18 @@ export const ShareDialog = ({ kind, open, onClose, name, request }: IShareDialog
 			title={words.title}
 			description={words.description(name)}
 			closeLabel="Close"
+			// Making the link is the dialog's main action, in the footer beside Close; once it's
+			// made, the link and its Copy link are in the body, and the footer is Close alone.
+			confirm={
+				made
+					? undefined
+					: {
+							label: isSharing ? "Creating…" : words.create,
+							onConfirm: () => void share(),
+							disabled: isSharing || paused !== null,
+							keepOpen: true,
+						}
+			}
 		>
 			{made ? (
 				<div className={styles.group}>
@@ -221,17 +233,6 @@ export const ShareDialog = ({ kind, open, onClose, name, request }: IShareDialog
 					/>
 
 					{paused && <Hint tone="warning">{`${paused} ${words.whilePaused}`}</Hint>}
-
-					<div className={styles.actions}>
-						<Button
-							variant="primary"
-							icon="link"
-							disabled={isSharing || paused !== null}
-							onClick={() => void share()}
-						>
-							{isSharing ? "Creating…" : words.create}
-						</Button>
-					</div>
 				</div>
 			)}
 
