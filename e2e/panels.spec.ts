@@ -1041,6 +1041,9 @@ test("Generate pattern is on the first screen, the tool rail, a key and the righ
 	await page.getByRole("button", { name: "Cancel" }).click();
 	await page.keyboard.press("Shift+G");
 	await expect(page.getByRole("dialog", { name: "Generate pattern" })).toBeVisible();
+	// With nothing selected, Box and Inside are greyed and say why.
+	await page.getByRole("dialog").getByText("Box", { exact: true }).hover({ force: true });
+	await expect(page.getByText("Select something on the canvas first.")).toBeVisible();
 	await page.getByRole("button", { name: "Cancel" }).click();
 	// A right click offers to fill the selected shape, and the dialog opens set to go inside it.
 	await page.keyboard.press("r");

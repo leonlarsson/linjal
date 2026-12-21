@@ -86,13 +86,18 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 									: "The whole artboard, the box around what's selected, or the inside of the one selected shape, which then masks it."
 							}
 							value={target}
-							disabled={isChanging}
-							options={TARGETS.map((one) => ({
-								...one,
-								disabled:
-									(one.value === "selection" && !hasSelection) ||
-									(one.value === "outline" && !hasOutline),
-							}))}
+							options={TARGETS.map((one) => {
+								// Each greyed place says why in its tooltip.
+								const disabledReason =
+									isChanging && one.value !== target
+										? "A pattern keeps the place it was made for. Generate a new one to fill another."
+										: one.value === "selection" && !hasSelection
+											? "Select something on the canvas first."
+											: one.value === "outline" && !hasOutline
+												? "Select one closed shape on the canvas first."
+												: undefined;
+								return { ...one, disabled: !!disabledReason, disabledReason };
+							})}
 							onChange={setTarget}
 						/>
 					}
