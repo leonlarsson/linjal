@@ -742,27 +742,33 @@ const MotionSettings = ({ moves, settings, isAnimate, keyOf, onChange }: IMotion
 			<fieldset className={styles.examples} aria-label="Examples">
 				<span className={styles.motionLabel}>Examples</span>
 
+				<Hint>A click replaces the whole pattern: its kind, colors, settings and motion.</Hint>
+
 				<div className={styles.familyKinds}>
 					{PATTERN_EXAMPLES.map((example) => (
-						<button
+						<Tooltip
 							key={example.id}
-							type="button"
-							className={styles.kind}
-							aria-pressed={isExampleInHand(example, base, motion)}
-							onClick={() =>
-								moves.onChange(
-									moves.loopLengthOff
-										? withDuration(example.motion, motion.duration)
-										: example.motion,
-									example.settings,
-									true,
-								)
-							}
+							label={`Replaces your pattern and its motion with ${example.name}.`}
 						>
-							<ExamplePicture example={example} />
+							<button
+								type="button"
+								className={styles.kind}
+								aria-pressed={isExampleInHand(example, base, motion)}
+								onClick={() =>
+									moves.onChange(
+										moves.loopLengthOff
+											? withDuration(example.motion, motion.duration)
+											: example.motion,
+										example.settings,
+										true,
+									)
+								}
+							>
+								<ExamplePicture example={example} />
 
-							<span className={styles.name}>{example.name}</span>
-						</button>
+								<span className={styles.name}>{example.name}</span>
+							</button>
+						</Tooltip>
 					))}
 				</div>
 			</fieldset>
