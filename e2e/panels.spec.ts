@@ -1892,7 +1892,13 @@ test("the start page puts the pattern generator forward, and a pattern there ope
 	await expect(feature.getByRole("button", { name: "Open pattern generator" })).toBeVisible();
 	const tiles = feature.getByRole("button", { name: /^Open this .+ pattern$/ });
 	await expect(tiles).toHaveCount(6);
-	// Other patterns on asking.
+	// The last one moves.
+	const moving = feature.getByRole("button", { name: "Open this moving Vortex pattern" });
+	const drawn = () =>
+		moving.locator("canvas").evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
+	const before = await drawn();
+	await expect.poll(async () => (await drawn()) !== before).toBe(true);
+	// Other patterns on asking, another moving one among them.
 	const first = await tiles.first().getAttribute("aria-label");
 	await feature.getByRole("button", { name: "Show other patterns" }).click();
 	await expect(tiles).toHaveCount(6);
@@ -1904,6 +1910,25 @@ test("the start page puts the pattern generator forward, and a pattern there ope
 	await onCleanPatternsPage(page);
 	await expect(page.getByRole("heading", { name: "Patterns" })).toBeAttached();
 	expect(kind.length).toBeGreaterThan(0);
+	// The moving one opens there playing.
+	await openEditor(page, "/", true);
+	await moving.click();
+	await onCleanPatternsPage(page);
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+});
+
+test("the start page's moving pattern holds still where the system asks for less motion", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await openEditor(page, "/", true);
+	const canvas = page
+		.getByRole("button", { name: "Open this moving Vortex pattern" })
+		.locator("canvas");
+	const drawn = () => canvas.evaluate((one) => (one as HTMLCanvasElement).toDataURL());
+	const before = await drawn();
+	await page.waitForTimeout(600);
+	expect(await drawn()).toBe(before);
 });
 
 test("the patterns page's top bar runs across it like the editor's, first on a phone, its name the way back", async ({

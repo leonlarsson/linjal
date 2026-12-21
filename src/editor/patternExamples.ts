@@ -6,6 +6,7 @@ import dust from "../../examples/patterns/dust.json";
 import ember from "../../examples/patterns/ember.json";
 import portal from "../../examples/patterns/portal.json";
 import prism from "../../examples/patterns/prism.json";
+import silk from "../../examples/patterns/silk.json";
 import swell from "../../examples/patterns/swell.json";
 import vortex from "../../examples/patterns/vortex.json";
 
@@ -44,4 +45,5 @@ export const PATTERN_EXAMPLES: IPatternExample[] = [
 	exampleOf("circuit", "Circuit", circuit),
 	exampleOf("swell", "Swell", swell),
 	exampleOf("ember", "Ember", ember),
+	exampleOf("silk", "Silk", silk),
 ];

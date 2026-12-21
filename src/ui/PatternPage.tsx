@@ -12,7 +12,7 @@ import {
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { keyTimesOf, STILL, settingsAt, withSettingsEdit } from "#/doc/patternMotion";
+import { withSettingsEdit } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
 import {
@@ -77,11 +77,11 @@ import {
 import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
 import { type IPatternMoves, PatternSettings, SettingsShown, Throws } from "./PatternSettings";
-import { PlayBar } from "./PlayBar";
 import { ShareDialog } from "./ShareDialog";
 import { SupportLink } from "./SupportLink";
 import { TopBar } from "./TopBar";
 import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
+import { usePatternPlayback } from "./usePatternPlayback";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
 
 import styles from "./PatternPage.module.css";
@@ -629,96 +629,16 @@ const nameOfPicture = (picture: IPatternPicture) =>
 		? "Grid"
 		: (PATTERN_KINDS.find((each) => each.id === picture.settings.kind)?.name ?? "Pattern");
 
-/**
- * Export, a menu of PNG at one, two or four times the size and SVG, on the patterns page and on
- * a shared pattern's view alike. It turns while the picture is made and ticks once it's saved.
- */
-/** The frames a second a pattern plays at on the page, each kept once made. */
-const PLAYED_FRAME_RATE = 30;
-
-/**
- * A pattern picture that may move, played: where the playhead is, whether it plays, the
- * settings and the picture as they are there (each the very one given while it's still), and
- * the play bar for under it. The patterns page and a short link's view both play by it. A grid
- * doesn't move yet.
- */
-const usePatternPlayback = (picture: IPatternPicture, startsPlaying = false) => {
-	const { settings, grid } = picture;
-	const motion = picture.motion ?? STILL;
-	const moves = !grid.enabled && motion.tracks.length > 0;
-	const [time, setTime] = useState(0);
-	const [isPlaying, setPlaying] = useState(startsPlaying);
-	const playhead = moves ? Math.min(time, motion.duration) : 0;
-	useEffect(() => {
-		if (!isPlaying || !moves) {
-			return;
-		}
-		const startedAt = performance.now() - playhead * 1000;
-		const step = (now: number) => {
-			// A frame's time can be a moment before playing began, which would wrap to the loop's end.
-			const into = Math.max(now - startedAt, 0) / 1000;
-			const looped = ((into % motion.duration) + motion.duration) % motion.duration;
-			// On whole frames, so each loop shows the same ones, drawn from what's kept after the first.
-			setTime(Math.round(looped * PLAYED_FRAME_RATE) / PLAYED_FRAME_RATE);
-			frame = requestAnimationFrame(step);
-		};
-		let frame = requestAnimationFrame(step);
-		return () => cancelAnimationFrame(frame);
-	}, [isPlaying, moves, motion.duration]);
-	const shownSettings = useMemo(
-		() => (moves ? settingsAt(settings, motion, playhead) : settings),
-		[moves, settings, motion, playhead],
-	);
-	// As it is at the playhead, with no keyframes left to pose it again.
-	const posedAt = (at: IPatternPicture["settings"]) => ({
-		...picture,
-		settings: at,
-		motion: undefined,
-	});
-	const shownPicture = useMemo(
-		() => (moves ? posedAt(shownSettings) : picture),
-		[picture, moves, shownSettings],
-	);
-	// The picture at each frame the loop plays, which are made in turn and kept.
-	const loop = useMemo(
-		() =>
-			moves
-				? Array.from({ length: Math.round(motion.duration * PLAYED_FRAME_RATE) }, (_, frame) =>
-						posedAt(settingsAt(settings, motion, frame / PLAYED_FRAME_RATE)),
-					)
-				: undefined,
-		[picture, moves],
-	);
-	const player = moves && (
-		<PlayBar
-			isPlaying={isPlaying}
-			onPlayingChange={setPlaying}
-			time={playhead}
-			duration={motion.duration}
-			onScrub={setTime}
-			keyTimes={keyTimesOf(motion)}
-		/>
-	);
-	return {
-		motion,
-		moves,
-		playhead,
-		setTime,
-		isPlaying,
-		setPlaying,
-		shownSettings,
-		shownPicture,
-		player,
-		loop,
-	};
-};
-
 interface IExportMenuProps {
 	picture: IPatternPicture;
 	/** The moment a still is of, for a pattern that moves: the playhead. */
 	time?: number;
 }
 
+/**
+ * Export, a menu of PNG at one, two or four times the size and SVG, on the patterns page and on
+ * a shared pattern's view alike. It turns while the picture is made and ticks once it's saved.
+ */
 const ExportMenu = ({ picture, time = 0 }: IExportMenuProps) => {
 	const { isDone, markDone } = useDone();
 	const [isMaking, setIsMaking] = useState(false);
@@ -962,9 +882,9 @@ const OwnPatternPage = () => {
 	const changeGrid = (patch: Partial<typeof grid>) =>
 		setPicture({ ...picture, grid: { ...grid, ...patch } });
 	// How one pattern moves, and where the playhead is: the settings column and the picture show
-	// the settings as they are there.
+	// the settings as they are there. One that a link brought plays at once, as a short link's does.
 	const { motion, playhead, setTime, setPlaying, shownSettings, shownPicture, player, loop } =
-		usePatternPlayback(picture);
+		usePatternPlayback(picture, !!opening.fromLink?.motion);
 	const patternMoves: IPatternMoves = {
 		motion,
 		base: settings,
@@ -1011,6 +931,8 @@ const OwnPatternPage = () => {
 			if (shared) {
 				setPicture(shared);
 				setLinkedPicture(shared);
+				setTime(0);
+				setPlaying(!!shared.motion);
 			}
 		};
 		window.addEventListener("hashchange", arrive);

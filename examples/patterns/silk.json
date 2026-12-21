@@ -1,0 +1,72 @@
+{
+	"v": 2,
+	"pattern": {
+		"kind": "flow",
+		"size": 14,
+		"stray": 0.9,
+		"count": 4,
+		"height": 0.7,
+		"angle": 90,
+		"coloring": "facets",
+		"gradientShape": "linear",
+		"hasLines": false,
+		"lineWidth": 2,
+		"lineColor": null,
+		"lineStyle": "solid",
+		"colors": [
+			"#141518",
+			"#b01a33",
+			"#d21f3c",
+			"#e5e6e8"
+		],
+		"margin": 0,
+		"variant": "even",
+		"markShape": "mixed",
+		"center": [
+			0.5,
+			0.5
+		],
+		"twist": 0,
+		"cellGap": 0,
+		"seed": 9958,
+		"colorShares": [],
+		"shadeStrength": 1,
+		"marginPaint": null,
+		"borders": [],
+		"clipsToMargin": false,
+		"lineOpacity": 1,
+		"heavyLineEvery": 5,
+		"lineEnds": "auto",
+		"lineGapScale": 1,
+		"lineDashScale": 1,
+		"linePosition": "center",
+		"lineDashOffset": 0,
+		"colorOffset": 0,
+		"fieldShift": 0,
+		"fieldShiftReach": 0.25
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 4,
+		"tracks": [
+			{
+				"property": "fieldShift",
+				"keys": [
+					{
+						"id": "fieldShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "fieldShift-1",
+						"time": 4,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
