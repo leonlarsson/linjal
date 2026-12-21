@@ -255,7 +255,7 @@ export const StampsSection = ({ target }: { target: ILookTarget }) => {
 
 				<NumberField
 					label="Seed"
-					hint="Picks another throw of the random variations."
+					hint="Any number. Another one varies the stamps another way."
 					value={stamps.seed}
 					min={0}
 					max={1_000_000}

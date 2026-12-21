@@ -338,8 +338,8 @@ const ShuffleButton = ({
 	const anchor = useRef<HTMLButtonElement>(null);
 	const [isTyping, setIsTyping] = useState(false);
 	const label = isForAll
-		? "Shuffle all: another throw of every tile's settings"
-		: `Shuffle: another throw of the same settings${seed ? ". Right-click to type a seed" : ""}`;
+		? "Shuffle all: the same settings, arranged anew in every tile"
+		: `Shuffle: the same settings, arranged anew${seed ? ". Right-click to type a seed" : ""}`;
 	return (
 		<>
 			<IconButton
