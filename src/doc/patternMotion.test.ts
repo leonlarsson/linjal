@@ -212,6 +212,17 @@ describe("patterns that move", () => {
 		expect(presetsOn(settings, longer).get("march")).toEqual({ speed: 1, amount: 0 });
 	});
 
+	it("turn whatever the angle turns: a tiling's gradient too, but not its mixed or radial colors", () => {
+		const turn = PATTERN_MOTIONS.find((one) => one.id === "turn");
+		const cubes = { ...DEFAULT_PATTERN, kind: "cubes", coloring: "gradient" } as TPattern;
+		for (const gradientShape of ["linear", "conic", "spiral"] as const) {
+			expect(turn?.whyOff({ ...cubes, gradientShape }), gradientShape).toBeNull();
+		}
+		expect(turn?.whyOff({ ...cubes, gradientShape: "radial" })).toMatch(/radial/);
+		expect(turn?.whyOff({ ...cubes, coloring: "palette" })).toMatch(/Coloring/);
+		expect(turn?.whyOff({ ...cubes, kind: "contours" })).toMatch(/no angle/);
+	});
+
 	it("stack: several presets at once, each with its own speed and amount, read back from their keyframes", () => {
 		const settings = {
 			...DEFAULT_PATTERN,

@@ -821,9 +821,10 @@ const MotionSettings = ({
 									type="button"
 									className={styles.motion}
 									aria-pressed={isOn}
-									aria-disabled={off ? true : undefined}
+									// One that's on can always be turned off, whatever became of the settings.
+									aria-disabled={off && !isOn ? true : undefined}
 									onClick={() => {
-										if (!off) {
+										if (isOn || !off) {
 											setPreset(preset, isOn ? null : startingTune(preset, base));
 										}
 									}}

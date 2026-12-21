@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { readPath, settingOfProperty, writePath } from "./animatable";
 import { newId } from "./ids";
-import { linesAreOn, patternKindOf, turnedColors, whyLeftOut, withPatternRemade } from "./patterns";
+import { linesAreOn, patternKindOf, turnedColors, whyNoAngle, withPatternRemade } from "./patterns";
 import { poseGroup, tracksOfShape } from "./pose";
 import {
 	KeyframeSchema,
@@ -569,10 +569,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			name: "Turn",
 			hint: "Turns all the way round.",
 			property: "angle",
-			whyOff: (settings) =>
-				!usesOf(settings).includes("angle")
-					? "This kind has no angle."
-					: whyLeftOut(settings, "angle"),
+			whyOff: whyNoAngle,
 		},
 		360,
 	),

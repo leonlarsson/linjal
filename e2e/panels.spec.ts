@@ -1314,6 +1314,14 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	expect(held.motion.tracks.map((track: { property: string }) => track.property)).toEqual([
 		"angle",
 	]);
+	// Turn is what moves it, and a click turns that off and on again.
+	const turn = page.getByRole("button", { name: "Turn", exact: true });
+	await expect(turn).toHaveAttribute("aria-pressed", "true");
+	await expect(turn).not.toHaveAttribute("aria-disabled", "true");
+	await turn.click();
+	await expect(turn).toHaveAttribute("aria-pressed", "false");
+	await turn.click();
+	await expect(turn).toHaveAttribute("aria-pressed", "true");
 	// Changed, it's the pattern's own: still moving, no longer the example as it came.
 	await page.getByRole("button", { name: "Shuffle" }).click();
 	await expect(prism).toHaveAttribute("aria-pressed", "false");

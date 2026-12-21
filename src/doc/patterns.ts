@@ -625,6 +625,26 @@ export const whyLeftOut = (
 };
 
 /**
+ * Why a pattern's angle changes nothing, or null when it does: a kind that isn't laid along one
+ * still has its colors' gradient to turn, unless that runs out from the middle.
+ */
+export const whyNoAngle = (
+	options: Pick<TPatternOptions, "kind" | "variant" | "coloring" | "gradientShape">,
+): string | null => {
+	const kind = patternKindOf(options.kind);
+	if (kind.uses.includes("angle")) {
+		return whyLeftOut(options, "angle");
+	}
+	if (kind.family !== "mesh") {
+		return "This kind has no angle.";
+	}
+	if (options.coloring !== "gradient") {
+		return "Only its gradient has an angle: set Coloring to Gradient.";
+	}
+	return options.gradientShape === "radial" ? "A radial gradient looks the same turned." : null;
+};
+
+/**
  * Whether its line width and style shape lines it draws of its own, outlines or not: the kinds
  * that are lines alone, and a contour map, whose bands have their contours drawn over them.
  */
