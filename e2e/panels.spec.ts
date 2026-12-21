@@ -1242,11 +1242,19 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	await page.reload();
 	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("button", { name: /dash offset keyframe/ })).toBeVisible();
-	// It exports as a GIF.
-	await page.getByRole("button", { name: "Export" }).click();
+	// Its loop is exported through the export dialog, which opens on GIF.
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	await page.getByRole("menuitem", { name: /^Export animation/ }).click();
 	const download = page.waitForEvent("download", { timeout: 60_000 });
-	await page.getByRole("menuitem", { name: /^GIF/ }).click();
+	await page.getByRole("button", { name: "Export GIF" }).click();
 	expect((await download).suggestedFilename()).toMatch(/\.gif$/);
+	// Still, it's greyed, saying why.
+	await page.getByRole("button", { name: "Still" }).click();
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	await expect(page.getByRole("menuitem", { name: /^Export animation/ })).toHaveAttribute(
+		"aria-disabled",
+		"true",
+	);
 });
 
 test("Change pattern on a moving pattern shows it at the playhead, keyframes what's changed there, and keeps the rest", async ({

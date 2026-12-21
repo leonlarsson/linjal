@@ -92,16 +92,34 @@ const Preview = ({ doc, isAnimated, time, framesPerSecond, start, end }: IPrevie
 
 const SPEEDS = ["0.25", "0.5", "0.75", "1", "1.5", "2", "4"];
 
-const ExportForm = ({ onClose }: { onClose: () => void }) => {
-	const whole = useEditor((s) => s.doc);
+interface IExportDocDialogProps {
+	doc: TDoc;
+	/** Where the playhead is, which a still export starts on. */
+	time: number;
+	/** The format it opens on. */
+	startsAs?: TExportFormat;
+	onClose: () => void;
+}
+
+/**
+ * The export dialog for any document: the editor's (File → Export) and a pattern's on the
+ * patterns page (Export animation…), so both pick the format, frame rate, size, speed and part
+ * of the loop the same way.
+ */
+export const ExportDocDialog = ({
+	doc: whole,
+	time: playhead,
+	startsAs = "png",
+	onClose,
+}: IExportDocDialogProps) => {
 	const documentRate = whole.animation.framesPerSecond;
 	const lastFrame = Math.max(Math.round(whole.animation.duration * documentRate) - 1, 0);
 	// The frame a still export shows: the playhead's until another is picked here.
 	const [frame, setFrame] = useState(() =>
-		Math.min(Math.round(useEditor.getState().time * documentRate), lastFrame),
+		Math.min(Math.round(playhead * documentRate), lastFrame),
 	);
 	const time = frame / documentRate;
-	const [formatId, setFormatId] = useState<TExportFormat>("png");
+	const [formatId, setFormatId] = useState<TExportFormat>(startsAs);
 	const [scaleText, setScaleText] = useState<TScale>(whole.width <= 128 ? "8" : "1");
 	// The rate picked for each format; a format not picked for yet starts on its own best.
 	const [pickedRates, setPickedRates] = useState<Partial<Record<TExportFormat, number>>>({});
@@ -334,6 +352,9 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
 export const ExportDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "export");
 	const setDialog = useEditor((s) => s.setDialog);
+	const doc = useEditor((s) => s.doc);
 	// Mounted only while open, so its choices start fresh and the preview costs nothing otherwise.
-	return isOpen ? <ExportForm onClose={() => setDialog(null)} /> : null;
+	return isOpen ? (
+		<ExportDocDialog doc={doc} time={useEditor.getState().time} onClose={() => setDialog(null)} />
+	) : null;
 };

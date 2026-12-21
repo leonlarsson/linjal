@@ -14,6 +14,7 @@ import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import { STILL, settingsAt, withSettingsEdit } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
+import type { TDoc } from "#/doc/schema";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
@@ -43,10 +44,11 @@ import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
 import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
-import { EXPORT_FORMATS, exportDoc, fileExtensionOf, type TExportFormat } from "#/render/exports";
+import { exportDoc } from "#/render/exports";
 import { usePatternList } from "#/render/usePatternList";
 
 import { BottomBar } from "./BottomBar";
+import { ExportDocDialog } from "./ExportDialog";
 import {
 	Button,
 	ColorField,
@@ -633,21 +635,6 @@ const nameOfPicture = (picture: IPatternPicture) =>
 /** The frames a second a pattern plays at on the page, each kept once made. */
 const PLAYED_FRAME_RATE = 30;
 
-/** The longest side a GIF of a pattern is made at: larger, it's slow to make and huge. */
-const GIF_SIDE = 960;
-
-/** The formats a pattern that moves is exported in, each as its whole loop. */
-const MOVING_FORMATS: { format: "gif" | "video" | "animatedSvg"; label: string; about: string }[] =
-	[
-		{ format: "gif", label: "GIF", about: "The loop as an animated image" },
-		{ format: "video", label: "Video", about: "The loop as MP4 or WebM, at 30 fps" },
-		{
-			format: "animatedSvg",
-			label: "Animated SVG",
-			about: "The loop as vectors, played in a browser",
-		},
-	];
-
 /**
  * A pattern picture that may move, played: where the playhead is, whether it plays, the
  * settings and the picture as they are there (each the very one given while it's still), and
@@ -734,77 +721,71 @@ const ExportMenu = ({ picture, time = 0 }: IExportMenuProps) => {
 	const [isMaking, setIsMaking] = useState(false);
 	const whole = wholeSizeOf(picture);
 	const moves = !picture.grid.enabled && (picture.motion?.tracks.length ?? 0) > 0;
-	const save = async (format: TExportFormat, scale = 1) => {
+	// A moving pattern's loop is exported through the editor's own dialog, made for it.
+	const [animated, setAnimated] = useState<TDoc | null>(null);
+	const save = async (format: "png" | "svg", scale = 1) => {
 		setIsMaking(true);
 		try {
 			const doc = docOfPicture(picture);
-			const blob = await exportDoc(doc, {
-				format,
-				scale,
-				time,
-				framesPerSecond: format === "gif" ? 25 : format === "video" ? 30 : undefined,
-			});
-			const kind = EXPORT_FORMATS.find((one) => one.id === format);
-			const extension = kind ? fileExtensionOf(kind, blob) : format;
-			downloadBlob(blob, `${fileNameOf(doc.name)}.${extension}`);
+			const blob = await exportDoc(doc, { format, scale, time });
+			downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
 			markDone("export");
 		} catch {
-			notify(
-				`Couldn't make the ${format === "animatedSvg" ? "animated SVG" : format.toUpperCase()}`,
-				"Try a smaller size.",
-				"error",
-			);
+			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
 		}
 		setIsMaking(false);
 	};
 	return (
-		<Menu>
-			<MenuTrigger button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking }}>
-				Export
-			</MenuTrigger>
+		<>
+			<Menu>
+				<MenuTrigger button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking }}>
+					Export
+				</MenuTrigger>
 
-			<MenuPopup align="end">
-				{PNG_SCALES.map((scale) => (
+				<MenuPopup align="end">
+					{PNG_SCALES.map((scale) => (
+						<MenuItem
+							key={scale}
+							label={scale === 1 ? "PNG" : `PNG at ${scale}×`}
+							description={
+								fitsInPng(whole, scale)
+									? `${whole.width * scale} × ${whole.height * scale} px`
+									: "Larger than a browser can make"
+							}
+							disabled={!fitsInPng(whole, scale)}
+							onClick={() => void save("png", scale)}
+						/>
+					))}
+
+					<MenuSeparator />
+
 					<MenuItem
-						key={scale}
-						label={scale === 1 ? "PNG" : `PNG at ${scale}×`}
-						description={
-							fitsInPng(whole, scale)
-								? `${whole.width * scale} × ${whole.height * scale} px`
-								: "Larger than a browser can make"
-						}
-						disabled={!fitsInPng(whole, scale)}
-						onClick={() => void save("png", scale)}
+						label="SVG"
+						description="Lines and shapes, sharp at any size"
+						onClick={() => void save("svg")}
 					/>
-				))}
 
-				<MenuSeparator />
+					<MenuSeparator />
 
-				<MenuItem
-					label="SVG"
-					description="Lines and shapes, sharp at any size"
-					onClick={() => void save("svg")}
-				/>
-
-				<MenuSeparator />
-
-				{/* Greyed while it's still: Motion, in the settings, makes it move. */}
-				{MOVING_FORMATS.map(({ format, label, about }) => (
+					{/* Greyed while it's still: Motion, in the settings, makes it move. */}
 					<MenuItem
-						key={format}
-						label={label}
-						description={moves ? about : "Pick a motion first"}
+						label="Export animation…"
+						description={moves ? "GIF, video or animated SVG of the loop" : "Pick a motion first"}
 						disabled={!moves}
-						onClick={() =>
-							void save(
-								format,
-								format === "gif" ? Math.min(1, GIF_SIDE / Math.max(whole.width, whole.height)) : 1,
-							)
-						}
+						onClick={() => setAnimated(docOfPicture(picture))}
 					/>
-				))}
-			</MenuPopup>
-		</Menu>
+				</MenuPopup>
+			</Menu>
+
+			{animated && (
+				<ExportDocDialog
+					doc={animated}
+					time={time}
+					startsAs="gif"
+					onClose={() => setAnimated(null)}
+				/>
+			)}
+		</>
 	);
 };
 
