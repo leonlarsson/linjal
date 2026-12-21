@@ -655,6 +655,8 @@ interface IMotionSettingsProps {
 	isAnimate: boolean;
 	keyOf: (path: string, name: string) => ReactNode;
 	onChange: (patch: Partial<TPatternSettings>) => void;
+	/** Shows Animate, where the rest of what moves it is: from Simple and All. */
+	onShowAnimate: () => void;
 }
 
 /** What moves a pattern, in a few words: its presets' names, or its own keyframes, or Still. */
@@ -681,7 +683,14 @@ const isExampleInHand = (
  * move this pattern), and under All the loop's length and the settings made for motion, which
  * the presets keyframe and any diamond can too.
  */
-const MotionSettings = ({ moves, settings, isAnimate, keyOf, onChange }: IMotionSettingsProps) => {
+const MotionSettings = ({
+	moves,
+	settings,
+	isAnimate,
+	keyOf,
+	onChange,
+	onShowAnimate,
+}: IMotionSettingsProps) => {
 	const { motion, base } = moves;
 	const on = presetsOn(base, motion);
 	const isStill = motion.tracks.length === 0;
@@ -881,6 +890,17 @@ const MotionSettings = ({ moves, settings, isAnimate, keyOf, onChange }: IMotion
 					action={keyOf("fieldShift", "drift")}
 					onChange={(value) => onChange({ fieldShift: value / 100 })}
 				/>
+			)}
+
+			{/* The way on to the rest, where the presets and examples end: as Simple's own last line. */}
+			{!isAnimate && (
+				<div className={styles.motionMore}>
+					<span>Want more than presets?</span>
+
+					<Button size="sm" variant="ghost" onClick={onShowAnimate}>
+						Show Animate
+					</Button>
+				</div>
 			)}
 		</>
 	);
@@ -1732,6 +1752,7 @@ export const PatternSettings = ({
 						isAnimate={isAnimate}
 						keyOf={keyOf}
 						onChange={change}
+						onShowAnimate={() => showMode("animate")}
 					/>
 				</Group>
 			)}

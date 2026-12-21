@@ -392,6 +392,28 @@
 	color: var(--text-muted);
 }
 
+/* At the end of Motion under Simple and All, the way on to Animate: quiet, as `.more` is. */
+.motionMore {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 11px;
+	color: var(--text-muted);
+}
+
+/* Its words give way to the button, which keeps its whole name. */
+.motionMore > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.motionMore > button {
+	flex: none;
+}
+
 /* Straight after a section, whose own hairline is already there. */
 .section + .more {
 	border-top: 0;

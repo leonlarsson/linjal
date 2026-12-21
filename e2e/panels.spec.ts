@@ -1347,9 +1347,15 @@ test("Randomize drops a moving pattern's own keyframes and keeps its presets", a
 		.click();
 	await motion.click();
 	await expect(motion).toHaveText("MotionCycle colors, Keyframes");
+	// Its line at the end leads on to Animate, where the loop's length is.
+	await motion.click();
+	await page.getByRole("button", { name: "Show Animate" }).click();
+	await expect(page.getByRole("slider", { name: "Loop length" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Show Animate" })).toHaveCount(0);
 	// Thrown again, the keyframes would pull the new pattern back: they go, and Cycle colors stays
 	// wherever the new pattern has colors to turn through (a random one may have too few).
 	await page.getByRole("button", { name: "Randomize" }).click();
+	await motion.click();
 	await expect(motion).toHaveText(/^Motion(Cycle colors|Still)$/);
 });
 
