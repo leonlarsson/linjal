@@ -1207,6 +1207,48 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBe("hexagons");
 });
 
+test("a pattern moves on the patterns page: a preset plays, greyed where it can't, kept in its link and exported", async ({
+	page,
+	context,
+}) => {
+	test.setTimeout(90_000);
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	const picture = {
+		v: 2,
+		pattern: { kind: "contours", variant: "bands", hasLines: true, lineStyle: "dashed", seed: 5 },
+		width: 480,
+		height: 300,
+	};
+	const hash = Buffer.from(JSON.stringify(picture)).toString("base64url");
+	await page.goto(`/patterns#${hash}`);
+	// Still until a motion is picked: no play bar, and the moving exports greyed.
+	await expect(page.getByRole("button", { name: "Still" })).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("slider", { name: "Time" })).toHaveCount(0);
+	// Contours has no angle, so Turn says why instead.
+	const turn = page.getByRole("button", { name: "Turn" });
+	await expect(turn).toHaveAttribute("aria-disabled", "true");
+	await turn.hover();
+	await expect(page.getByText("This kind has no angle.")).toBeVisible();
+	// March plays at once, and its link carries it.
+	await page.getByRole("button", { name: "March" }).click();
+	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	await page.getByRole("button", { name: "Copy link" }).click();
+	const link = await page.evaluate(() => navigator.clipboard.readText());
+	const held = JSON.parse(Buffer.from(link.split("#")[1], "base64url").toString());
+	expect(held.motion.tracks[0].property).toBe("lineDashOffset");
+	// A reload keeps it moving; under All, the dash offset shows its keyframes.
+	await showsAllPatternSettings(page);
+	await page.reload();
+	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("button", { name: /dash offset keyframe/ })).toBeVisible();
+	// It exports as a GIF.
+	await page.getByRole("button", { name: "Export" }).click();
+	const download = page.waitForEvent("download", { timeout: 60_000 });
+	await page.getByRole("menuitem", { name: /^GIF/ }).click();
+	expect((await download).suggestedFilename()).toMatch(/\.gif$/);
+});
+
 test("the patterns page's Copy link and Export show they worked without changing size", async ({
 	page,
 	context,
