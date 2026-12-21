@@ -633,13 +633,15 @@ interface IExportMenuProps {
 	picture: IPatternPicture;
 	/** The moment a still is of, for a pattern that moves: the playhead. */
 	time?: number;
+	/** Holds the picture's playing while the dialog is open, so it takes nothing from an export. */
+	onHold: (isHeld: boolean) => void;
 }
 
 /**
  * Export, a menu of PNG at one, two or four times the size and SVG, on the patterns page and on
  * a shared pattern's view alike. It turns while the picture is made and ticks once it's saved.
  */
-const ExportMenu = ({ picture, time = 0 }: IExportMenuProps) => {
+const ExportMenu = ({ picture, time = 0, onHold }: IExportMenuProps) => {
 	const { isDone, markDone } = useDone();
 	const [isMaking, setIsMaking] = useState(false);
 	const whole = wholeSizeOf(picture);
@@ -695,7 +697,10 @@ const ExportMenu = ({ picture, time = 0 }: IExportMenuProps) => {
 						label="Export animation…"
 						description={moves ? "GIF, video or animated SVG of the loop" : "Pick a motion first"}
 						disabled={!moves}
-						onClick={() => setAnimated(docOfPicture(picture))}
+						onClick={() => {
+							onHold(true);
+							setAnimated(docOfPicture(picture));
+						}}
 					/>
 				</MenuPopup>
 			</Menu>
@@ -705,7 +710,10 @@ const ExportMenu = ({ picture, time = 0 }: IExportMenuProps) => {
 					doc={animated}
 					time={time}
 					startsAs="gif"
-					onClose={() => setAnimated(null)}
+					onClose={() => {
+						onHold(false);
+						setAnimated(null);
+					}}
 				/>
 			)}
 		</>
@@ -809,7 +817,7 @@ const SharedPatternShown = ({
 }: ISharedPatternShownProps) => {
 	const name = nameOfPicture(picture);
 	const whole = wholeSizeOf(picture);
-	const { playhead, shownPicture, player, loop } = usePatternPlayback(picture, true);
+	const { playhead, setHeld, shownPicture, player, loop } = usePatternPlayback(picture, true);
 	return (
 		<TooltipProvider>
 			<div className={styles.viewPage}>
@@ -826,7 +834,7 @@ const SharedPatternShown = ({
 								Close
 							</Button>
 
-							<ExportMenu picture={picture} time={playhead} />
+							<ExportMenu picture={picture} time={playhead} onHold={setHeld} />
 
 							<Button variant="primary" icon="pen" onClick={edit}>
 								Edit a copy
@@ -883,8 +891,17 @@ const OwnPatternPage = () => {
 		setPicture({ ...picture, grid: { ...grid, ...patch } });
 	// How one pattern moves, and where the playhead is: the settings column and the picture show
 	// the settings as they are there. One that a link brought plays at once, as a short link's does.
-	const { motion, playhead, setTime, setPlaying, shownSettings, shownPicture, player, loop } =
-		usePatternPlayback(picture, !!opening.fromLink?.motion);
+	const {
+		motion,
+		playhead,
+		setTime,
+		setPlaying,
+		setHeld,
+		shownSettings,
+		shownPicture,
+		player,
+		loop,
+	} = usePatternPlayback(picture, !!opening.fromLink?.motion);
 	const patternMoves: IPatternMoves = {
 		motion,
 		base: settings,
@@ -1128,7 +1145,7 @@ const OwnPatternPage = () => {
 
 							{!isNarrow && <SupportLink />}
 
-							<ExportMenu picture={picture} time={playhead} />
+							<ExportMenu picture={picture} time={playhead} onHold={setHeld} />
 
 							<Button variant="primary" icon="edit" onClick={openInEditor}>
 								Open in editor

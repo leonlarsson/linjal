@@ -1393,6 +1393,51 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 		.toEqual(["dither"]);
 });
 
+test("what plays behind the export dialog waits while it's open, then plays on", async ({
+	page,
+}) => {
+	const picture = {
+		v: 3,
+		pattern: { kind: "rings", seed: 5 },
+		motion: {
+			duration: 20,
+			tracks: [
+				{
+					property: "colorOffset",
+					keys: [
+						{ id: "a", time: 0, value: 0, ease: "linear" },
+						{ id: "b", time: 20, value: 1, ease: "linear" },
+					],
+				},
+			],
+		},
+		width: 480,
+		height: 300,
+	};
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	const clock = page.getByText(/^[\d.]+ \/ 20\.0 s$/);
+	const running = await clock.textContent();
+	await expect(clock).not.toHaveText(running ?? "");
+	await page.getByRole("button", { name: "Export" }).click();
+	await page.getByRole("menuitem", { name: /animation/ }).click();
+	await expect(page.getByRole("dialog")).toBeVisible();
+	const held = await clock.textContent();
+	await page.waitForTimeout(500);
+	await expect(clock).toHaveText(held ?? "");
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	await expect(clock).not.toHaveText(held ?? "");
+
+	// The editor's the same.
+	await openEditor(page, "/template/neon-street");
+	await act(page, (s) => s.setPlaying(true));
+	await act(page, (s) => s.setDialog("export"));
+	await expect.poll(() => read(page, (s) => s.isPlaying)).toBe(false);
+	await page.keyboard.press("Escape");
+	await expect.poll(() => read(page, (s) => s.isPlaying)).toBe(true);
+});
+
 test("Randomize drops a moving pattern's own keyframes and keeps its presets", async ({ page }) => {
 	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
