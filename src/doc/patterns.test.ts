@@ -11,6 +11,9 @@ import {
 	changedUnderAll,
 	DEFAULT_PATTERN,
 	drawsLines,
+	drawsOwnLines,
+	lineSwitchNameOf,
+	linesOf,
 	makePattern,
 	markShapeOf,
 	PATTERN_COLOR_SETS,
@@ -23,6 +26,7 @@ import {
 	type TPatternOptions,
 	takesOutlines,
 	variantOf,
+	whyLeftOut,
 	whySharesDontApply,
 	withKind,
 	withPatternAdded,
@@ -152,6 +156,57 @@ describe("patterns", () => {
 		// Made again, the mask stays.
 		const remade = withPatternRemade(added, group.id, optionsFor({ kind: "hexagons" }));
 		expect(remade.shapes.map((shape) => shape.name)).toEqual(["Squares", "Outline", "Hexagons"]);
+	});
+
+	it("says which settings a style leaves out, and which kinds' line settings shape their own lines", () => {
+		// Gingham's stripes are even, so Irregular is greyed with why, and isn't counted under All.
+		const gingham = optionsFor({ kind: "plaid", variant: "gingham" });
+		expect(whyLeftOut(gingham, "stray")).toMatch(/even/);
+		expect(whyLeftOut({ ...gingham, variant: "tartan" }, "stray")).toBeNull();
+		expect(settingsUnderAll(gingham)).not.toContain("Irregular");
+		expect(settingsUnderAll({ ...gingham, variant: "tartan" })).toContain("Irregular");
+		expect(
+			whyLeftOut(optionsFor({ kind: "truchet", variant: "triangles" }), "angle"),
+		).not.toBeNull();
+		// A contour map draws its contours by its line width and style, outlined or not.
+		expect(drawsOwnLines(optionsFor({ kind: "contours", variant: "map" }))).toBe(true);
+		expect(drawsOwnLines(optionsFor({ kind: "contours", variant: "bands" }))).toBe(false);
+		const map = (patch: Partial<TPatternOptions>) =>
+			JSON.stringify(
+				makePattern(optionsFor({ kind: "contours", variant: "map", ...patch })).shapes.map(
+					(shape) => shape.stroke,
+				),
+			);
+		expect(map({ lineWidth: 4 })).not.toBe(map({}));
+	});
+
+	it("gives every kind's lines one model, and throws old-link styles only as they were thrown", () => {
+		expect(linesOf(optionsFor({ kind: "squares" }))).toBe("cells");
+		expect(linesOf(optionsFor({ kind: "bubbles" }))).toBe("outlines");
+		expect(linesOf(optionsFor({ kind: "contours", variant: "bands" }))).toBe("contours");
+		expect(linesOf(optionsFor({ kind: "contours", variant: "lines" }))).toBe("pattern");
+		expect(linesOf(optionsFor({ kind: "contours", variant: "map" }))).toBe("outlines");
+		expect(linesOf(optionsFor({ kind: "wash" }))).toBe("none");
+		expect(lineSwitchNameOf("contours")).toBe("Contour lines");
+		expect(lineSwitchNameOf("pattern")).toBeNull();
+		// Bands' contour lines take a Line color, and are a darker shade of each band without one.
+		const strokes = (patch: Partial<TPatternOptions>) =>
+			makePattern(optionsFor({ kind: "contours", variant: "bands", count: 6, ...patch }))
+				.shapes.filter((shape) => shape.stroke.enabled)
+				.map((shape) => (shape.stroke.paint.kind === "solid" ? shape.stroke.paint.color : ""));
+		expect(strokes({})).toEqual([]);
+		expect(new Set(strokes({ hasLines: true })).size).toBeGreaterThan(1);
+		expect(new Set(strokes({ hasLines: true, lineColor: "#ff0000" }))).toEqual(
+			new Set(["#ff0000"]),
+		);
+		// A random pattern throws Map and Outlined only where they drew before: Map as Bands with its
+		// lines, and either kept for old links only when its lines were on.
+		for (let seed = 1; seed < 4000; seed++) {
+			const thrown = randomPattern(seed);
+			if (thrown.kind === "contours" && ["map", "outlined"].includes(thrown.variant)) {
+				expect(thrown.hasLines, `seed ${seed}`).toBe(true);
+			}
+		}
 	});
 
 	it("clips to its margin when asked, in a clipped group of its own, the frame outside it", () => {

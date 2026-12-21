@@ -9,6 +9,7 @@ import {
 	confettiIn,
 	contoursIn,
 	flowIn,
+	ownLinePaint,
 	patternStrokeOf,
 	plaidIn,
 	scalesIn,
@@ -114,6 +115,22 @@ export interface IPatternVariant {
 	 * never thrown by `randomPattern()`, which would change what its seeds throw.
 	 */
 	isForOldLinks?: boolean;
+	/**
+	 * Settings of its kind this style doesn't draw by, each with why in a few words: they show
+	 * greyed with that as their tooltip (`whyLeftOut()`).
+	 */
+	leavesOut?: Partial<Record<TPatternSetting, string>>;
+	/**
+	 * For a style kept for old links that a random pattern used to throw: what it's thrown as
+	 * now, so `randomPattern()` draws its numbers as before and every seed keeps its pattern.
+	 */
+	thrownAs?: Partial<Omit<TPatternOptions, "box">>;
+	/**
+	 * The style kept for old links that a random throw of this one with its lines on is, since
+	 * that's what such a throw drew before its lines meant something else (and `thrownAs` isn't
+	 * applied then): so every seed, and every grid's tiles, keep their pattern.
+	 */
+	thrownOutlinedAs?: string;
 }
 
 export interface IPatternKind {
@@ -257,7 +274,12 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "down", label: "Down" },
 			// Chevrons as they were first: the zigzag turns as often as the band's size says, so
 			// `count` doesn't apply.
-			{ value: "classic", label: "Classic", isForOldLinks: true },
+			{
+				value: "classic",
+				label: "Classic",
+				isForOldLinks: true,
+				leavesOut: { count: "Classic chevrons turn as often as their size says." },
+			},
 		],
 		randomSizes: [20, 80],
 		randomCounts: [4, 16],
@@ -364,7 +386,11 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		sizeHint: "How wide the stripes are, around this.",
 		strayHint: "How much a tartan's stripes differ in width.",
 		variants: [
-			{ value: "gingham", label: "Gingham" },
+			{
+				value: "gingham",
+				label: "Gingham",
+				leavesOut: { stray: "Gingham's stripes are all even. Tartan varies them." },
+			},
 			{ value: "tartan", label: "Tartan" },
 		],
 		randomSizes: [16, 70],
@@ -490,8 +516,17 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		strayHint: "How rough the hills are: smooth at 0%.",
 		variants: [
 			{ value: "lines", label: "Lines" },
-			{ value: "bands", label: "Bands" },
-			{ value: "map", label: "Map" },
+			{ value: "bands", label: "Bands", thrownOutlinedAs: "outlined" },
+			// Bands with their contour lines is Bands with Contour lines on. These two draw as
+			// links from before that did: Map with Outlines (its lines, and a line round each
+			// band), and Bands with Outlines (a line round each band, in Line color).
+			{
+				value: "map",
+				label: "Map",
+				isForOldLinks: true,
+				thrownAs: { variant: "bands", hasLines: true },
+			},
+			{ value: "outlined", label: "Outlined", isForOldLinks: true },
 		],
 		randomSizes: [40, 160],
 		randomCounts: [8, 24],
@@ -507,7 +542,11 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		variants: [
 			{ value: "arcs", label: "Arcs" },
 			{ value: "lines", label: "Lines" },
-			{ value: "triangles", label: "Halves" },
+			{
+				value: "triangles",
+				label: "Halves",
+				leavesOut: { angle: "Only Arcs and Lines use it: the way their colors run." },
+			},
 		],
 		randomSizes: [20, 70],
 		picture: { size: 14 },
@@ -570,6 +609,26 @@ export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">
 		: (markShapes?.[0] ?? "circle");
 };
 
+/** Why a style doesn't draw by a setting of its kind, or null when it does. */
+export const whyLeftOut = (
+	options: Pick<TPatternOptions, "kind" | "variant">,
+	setting: TPatternSetting,
+): string | null => {
+	const variant = variantOf(options);
+	return (
+		patternKindOf(options.kind).variants?.find((one) => one.value === variant)?.leavesOut?.[
+			setting
+		] ?? null
+	);
+};
+
+/**
+ * Whether its line width and style shape lines it draws of its own, outlines or not: the kinds
+ * that are lines alone, and a contour map, whose bands have their contours drawn over them.
+ */
+export const drawsOwnLines = (options: Pick<TPatternOptions, "kind" | "variant">) =>
+	drawsLines(options) || (options.kind === "contours" && variantOf(options) === "map");
+
 /** Whether a pattern is drawn in lines (its width and style matter, its colors draw them). */
 export const drawsLines = (options: Pick<TPatternOptions, "kind" | "variant">) => {
 	const variant = variantOf(options);
@@ -623,9 +682,46 @@ export const whySharesDontApply = (
 	return null;
 };
 
+/**
+ * What a pattern's lines are, the one model every kind's line settings follow: Line width, Line
+ * style and Line color shape them, and the switch (`hasLines`) turns them on, except where
+ * they're the pattern itself.
+ * - `cells`: a tiling's lines between its cells.
+ * - `outlines`: a line round each filled shape.
+ * - `contours`: contour bands' contour lines, drawn over the bands.
+ * - `pattern`: lines are all it is (Truchet's arcs, Flow), always drawn.
+ * - `none`: nothing to draw a line along (a colour wash).
+ */
+export type TPatternLines = "cells" | "outlines" | "contours" | "pattern" | "none";
+
+export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPatternLines => {
+	if (patternKindOf(options.kind).family === "mesh") {
+		return "cells";
+	}
+	if (options.kind === "wash") {
+		return "none";
+	}
+	if (drawsLines(options)) {
+		return "pattern";
+	}
+	return options.kind === "contours" && variantOf(options) === "bands" ? "contours" : "outlines";
+};
+
+/** What the switch that turns its lines on is called, or null where there's none to turn on. */
+export const lineSwitchNameOf = (lines: TPatternLines) =>
+	(({ cells: "Cell lines", outlines: "Outlines", contours: "Contour lines" }) as const)[
+		lines as "cells"
+	] ?? null;
+
+/** Whether its lines are drawn: always where they're the pattern, else when switched on. */
+export const linesAreOn = (options: Pick<TPatternOptions, "kind" | "variant" | "hasLines">) => {
+	const lines = linesOf(options);
+	return lines === "pattern" || (lines !== "none" && options.hasLines);
+};
+
 /** Whether a pattern's filled shapes can be outlined (a mesh's lines are its cell lines). */
 export const takesOutlines = (options: Pick<TPatternOptions, "kind" | "variant">) =>
-	patternKindOf(options.kind).family !== "mesh" && options.kind !== "wash" && !drawsLines(options);
+	linesOf(options) === "outlines";
 
 export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	kind: "triangles",
@@ -724,8 +820,10 @@ export const randomPattern = (
 	// Fewer is one gone after the first, so the base stays; a set of three or less stays whole.
 	const colors =
 		random() < 0.25 && ordered.length > 3 ? ordered.filter((_, index) => index !== 1) : ordered;
-	const variants = kind.variants?.filter((one) => !one.isForOldLinks);
-	const variant = variants ? pick(variants).value : "";
+	// A style kept for old links that was thrown before is thrown as what it is now.
+	const variants = kind.variants?.filter((one) => !one.isForOldLinks || one.thrownAs);
+	const picked = variants ? pick(variants) : undefined;
+	const variant = picked?.value ?? "";
 	const isLines = drawsLines({ kind: kind.id, variant });
 	// Bands drawn as lines alone want many more of them.
 	const [fewest, most] =
@@ -736,7 +834,7 @@ export const randomPattern = (
 	const hasLines =
 		kind.family === "mesh"
 			? random() < 0.35
-			: takesOutlines({ kind: kind.id, variant }) && random() < 0.12;
+			: ["outlines", "contours"].includes(linesOf({ kind: kind.id, variant })) && random() < 0.12;
 	return {
 		kind: kind.id,
 		size,
@@ -779,6 +877,11 @@ export const randomPattern = (
 		marginPaint: null,
 		borders: [],
 		clipsToMargin: false,
+		...(hasLines
+			? picked?.thrownOutlinedAs
+				? { variant: picked.thrownOutlinedAs }
+				: {}
+			: picked?.thrownAs),
 	};
 };
 
@@ -1438,7 +1541,7 @@ const layersIn = (options: TPatternOptions): IPatternMade => {
 				edges,
 				origin: middleOf(box),
 				fill: null,
-				stroke: patternStrokeOf(options, { kind: "solid", color }),
+				stroke: patternStrokeOf(options, ownLinePaint(options, { kind: "solid", color })),
 			} as Partial<TShape>);
 		}
 		return newShape({
@@ -1976,11 +2079,14 @@ const underAll = (
 	const start = since.kind === settings.kind ? since : startingSettingsOf(settings.kind);
 	const simple = simpleSettingsOf(kind);
 	const hidden = (setting: TPatternSetting) =>
-		kind.uses.includes(setting) && !simple.includes(setting);
+		kind.uses.includes(setting) &&
+		!simple.includes(setting) &&
+		whyLeftOut(settings, setting) === null;
 	const isMesh = kind.family === "mesh";
-	const isDrawn = drawsLines(settings);
-	const isOutlined = takesOutlines(settings);
-	const takesLines = isMesh || isOutlined;
+	const isDrawn = drawsOwnLines(settings);
+	const lines = linesOf(settings);
+	const switchName = lineSwitchNameOf(lines);
+	const areOn = linesAreOn(settings);
 	const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
 	const all: [boolean, boolean, string][] = [
 		[hidden("stray"), settings.stray !== start.stray, kind.strayName ?? "Irregular"],
@@ -1997,18 +2103,18 @@ const underAll = (
 		// The colours one by one; Simple shows them as a set, or as Your colors.
 		[true, false, "Colors"],
 		[isMesh, !same(settings.colorShares, start.colorShares), "Shares"],
-		[takesLines, settings.hasLines !== start.hasLines, isMesh ? "Cell lines" : "Outlines"],
+		[switchName !== null, settings.hasLines !== start.hasLines, switchName ?? "Lines"],
 		[
-			takesLines && !isDrawn,
+			switchName !== null && !isDrawn,
 			settings.hasLines && settings.lineWidth !== start.lineWidth,
 			"Line width",
 		],
 		[
-			takesLines || isDrawn,
+			lines !== "none",
 			(isDrawn || settings.hasLines) && settings.lineStyle !== start.lineStyle,
 			"Line style",
 		],
-		[takesLines, settings.hasLines && settings.lineColor !== start.lineColor, "Line color"],
+		[lines !== "none", areOn && settings.lineColor !== start.lineColor, "Line color"],
 		[true, settings.margin > 0, "Margin"],
 		[true, settings.borders.length > 0, "Borders"],
 	];

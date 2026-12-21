@@ -9,6 +9,7 @@ import {
 	docOfPicture,
 	type IPatternPicture,
 	PATTERN_LINK_VERSION,
+	patternFromLink,
 } from "./patternLink";
 import type { TPatternSettings } from "./patterns";
 
@@ -519,6 +520,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"contours lines gradient": "0a8d91a85adeb7ae",
 	"contours bands gradient": "d7f91299ccea0d42",
 	"contours map gradient": "7633f7866485df93",
+	"contours outlined gradient": "d7f91299ccea0d42",
 	"contours marks mixed": "0a8d91a85adeb7ae",
 	"contours gradient linear": "0a8d91a85adeb7ae",
 	"contours gradient radial": "0a8d91a85adeb7ae",
@@ -571,7 +573,7 @@ const FINGERPRINTS: Record<string, string> = {
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 1;
+const FINGERPRINTS_VERSION = 2;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -698,6 +700,145 @@ const PICTURES: [string, IPatternPicture][] = [
 	]),
 ];
 
+/**
+ * Links made for version 1, as they drew then (fingerprints taken with that version's code), for
+ * what version 2 changed: Contours' Map and Outlines, and Line color on kinds drawn in lines. Each
+ * alone and as a grid's own tile. They must draw the same however the generator changes.
+ */
+const VERSION_1_COLORS = ["#18062a", "#0c33aa", "#49ecec", "#a5f8ba"];
+const VERSION_1_BASE = {
+	colorShares: [],
+	colors: VERSION_1_COLORS,
+	size: 60,
+	count: 9,
+	seed: 5,
+	lineWidth: 3,
+};
+const VERSION_1_LINKS: [string, object, string, string][] = [
+	[
+		"mapPlain",
+		{ ...VERSION_1_BASE, kind: "contours", variant: "map" },
+		"f6461f93b5275791",
+		"6bc6af11c4cbd67b",
+	],
+	[
+		"mapPlainColor",
+		{ ...VERSION_1_BASE, kind: "contours", variant: "map", lineColor: "#ff0000" },
+		"f6461f93b5275791",
+		"6bc6af11c4cbd67b",
+	],
+	[
+		"mapOutlined",
+		{
+			...VERSION_1_BASE,
+			kind: "contours",
+			variant: "map",
+			hasLines: true,
+			lineColor: "#ff0000",
+			lineStyle: "dotted",
+		},
+		"ab3929202655e612",
+		"d9f79c9da9710a73",
+	],
+	[
+		"bandsOutlined",
+		{ ...VERSION_1_BASE, kind: "contours", variant: "bands", hasLines: true },
+		"d11e5726759de2af",
+		"0730ed5ef99b2fc8",
+	],
+	[
+		"bandsOutlinedColor",
+		{ ...VERSION_1_BASE, kind: "contours", variant: "bands", hasLines: true, lineColor: "#00ff00" },
+		"e63f0c76b85cee57",
+		"0a92d999861cc105",
+	],
+	[
+		"bandsPlain",
+		{ ...VERSION_1_BASE, kind: "contours", variant: "bands", lineColor: "#00ff00" },
+		"66e67ad5161e9edc",
+		"d749b9863a983e5f",
+	],
+	[
+		"linesColor",
+		{ ...VERSION_1_BASE, kind: "contours", variant: "lines", lineColor: "#ff0000" },
+		"a82ea1be5513bf21",
+		"bb6072f2efa61a9b",
+	],
+	[
+		"linesDefault",
+		{ ...VERSION_1_BASE, kind: "contours", lineColor: "#ff0000" },
+		"a82ea1be5513bf21",
+		"bb6072f2efa61a9b",
+	],
+	[
+		"truchetColor",
+		{ ...VERSION_1_BASE, kind: "truchet", variant: "arcs", lineColor: "#ff0000" },
+		"93c1ba2e04560bfa",
+		"ad0c631e53eb05f6",
+	],
+	[
+		"truchetHalvesColor",
+		{
+			...VERSION_1_BASE,
+			kind: "truchet",
+			variant: "triangles",
+			hasLines: true,
+			lineColor: "#ff0000",
+		},
+		"ff9b775312a25a49",
+		"df11aadb2af5076f",
+	],
+	[
+		"flowColor",
+		{ ...VERSION_1_BASE, kind: "flow", variant: "tapered", lineColor: "#ff0000" },
+		"cfbf6f6c84899886",
+		"ffbc080823f0a9d4",
+	],
+	[
+		"wavesLinesColor",
+		{ ...VERSION_1_BASE, kind: "waves", variant: "lines", lineColor: "#ff0000" },
+		"7c1d2e018a361d8a",
+		"2d3672a8d5e999de",
+	],
+	[
+		"wavesBandsOutlined",
+		{ ...VERSION_1_BASE, kind: "waves", variant: "bands", hasLines: true, lineColor: "#ff0000" },
+		"62aea92facef6bb5",
+		"a9e4b5566f7f3f5b",
+	],
+	[
+		"squaresLines",
+		{ ...VERSION_1_BASE, kind: "squares", hasLines: true, lineColor: "#ff0000" },
+		"02c0cd9d19245857",
+		"f76b253d8eb9b754",
+	],
+];
+
+/** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
+const openedVersion1 = (pattern: object, isTile: boolean) => {
+	const held = isTile
+		? {
+				v: 1,
+				pattern: { kind: "squares" },
+				grid: { enabled: true, columns: 2, rows: 1, ownTiles: { 0: pattern } },
+			}
+		: { v: 1, pattern };
+	const link = Buffer.from(JSON.stringify({ ...held, width: 400, height: 300 })).toString(
+		"base64url",
+	);
+	const fallback: IPatternPicture = {
+		settings: DEFAULT_PATTERN,
+		grid: DEFAULT_GRID,
+		width: 400,
+		height: 300,
+	};
+	const picture = patternFromLink(link, fallback);
+	if (!picture) {
+		throw new Error("the link didn't open");
+	}
+	return picture;
+};
+
 describe("what links draw", () => {
 	it("is taken again the same way each time", () => {
 		const [, picture] = PICTURES[0];
@@ -721,6 +862,13 @@ describe("what links draw", () => {
 		// Another throw strays otherwise.
 		picture.settings = { ...picture.settings, seed: 4243 };
 		expect(colorsOf()).not.toEqual(first);
+	});
+
+	it("from version 1 draw as they did, alone and as a grid's tiles", () => {
+		for (const [name, pattern, alone, asTile] of VERSION_1_LINKS) {
+			expect(fingerprintOf(openedVersion1(pattern, false)), name).toBe(alone);
+			expect(fingerprintOf(openedVersion1(pattern, true)), `${name} as a tile`).toBe(asTile);
+		}
 	});
 
 	// Hundreds of pictures: a few seconds here, longer on a slower machine.

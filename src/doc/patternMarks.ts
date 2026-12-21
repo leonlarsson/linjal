@@ -82,6 +82,15 @@ const strokePaintOf = (colors: string[], angle: number): TStroke["paint"] =>
 				span: "shape",
 			};
 
+/**
+ * The paint of lines a pattern draws of its own: its Line color when one is chosen, else the
+ * kind's own colours for them (Auto).
+ */
+export const ownLinePaint = (
+	options: Pick<TPatternOptions, "lineColor">,
+	auto: TStroke["paint"],
+): TStroke["paint"] => (options.lineColor ? { kind: "solid", color: options.lineColor } : auto);
+
 /** A line of the pattern's own line width and style, in a paint. */
 export const patternStrokeOf = (
 	options: Pick<TPatternOptions, "lineWidth" | "lineStyle">,
@@ -356,9 +365,11 @@ const INDEX_EVERY = 5;
 
 /**
  * A map's contours over hills made of noise: the contour lines alone, every fifth heavier;
- * the land at each height a band of its own colour, the highest the last; or a map, its
- * bands tinted by height with their contours drawn over them. `height` is the relief:
- * rolling hills when low, steep peaks over wide valleys when high.
+ * or the land at each height a band of its own colour, the highest the last, with its contour
+ * lines drawn over the bands when they're on (`hasLines`), each a darker shade of its band
+ * unless a Line color is chosen. `height` is the relief: rolling hills when low, steep peaks
+ * over wide valleys when high. Map (its contour lines always, its Line color for the outlines
+ * round each band) and Outlined (no contour lines) draw as links from before Bands had them.
  */
 export const contoursIn = (options: TPatternOptions): IPatternMade => {
 	const { box, size, stray, colors, variant } = options;
@@ -369,7 +380,10 @@ export const contoursIn = (options: TPatternOptions): IPatternMade => {
 	const field = noiseField(options.seed, Math.max(size, 4) * 4, stray);
 	const step = Math.max(Math.min(size / 5, 12), Math.sqrt((width * height) / 16000), 1.5);
 	const isBands = variant !== "lines";
-	const isMap = variant === "map";
+	// Bands draws its contour lines when they're on; an old link's Map always did.
+	const hasContourLines = (variant === "bands" && options.hasLines) || variant === "map";
+	// An old Map's Line color was for the outlines round its bands, not for its contour lines.
+	const contourLineColor = variant === "bands" ? options.lineColor : null;
 	const relief = 0.6 + options.height * 1.6;
 	// Spacing leaves that share of the lowest land flat, with no lines on it, so the hills
 	// stand apart over open ground.
@@ -457,10 +471,10 @@ export const contoursIn = (options: TPatternOptions): IPatternMade => {
 					gathered(parts),
 					patternStrokeOf(
 						{ ...options, lineWidth: widthOf(level) },
-						{
+						ownLinePaint(options, {
 							kind: "solid",
 							color: rampOf(marks, levels === 1 ? 1 : level / (levels - 1)),
-						},
+						}),
 					),
 					options,
 				),
@@ -489,7 +503,7 @@ export const contoursIn = (options: TPatternOptions): IPatternMade => {
 				stroke: NO_STROKE,
 			} as Partial<TShape>),
 		);
-		if (isMap) {
+		if (hasContourLines) {
 			// The same lines again, a darker shade of the band; not along the box's edge,
 			// where the band is closed round.
 			const outline = gathered(partsOf());
@@ -506,10 +520,10 @@ export const contoursIn = (options: TPatternOptions): IPatternMade => {
 					outline,
 					patternStrokeOf(
 						{ ...options, lineWidth: widthOf(level) },
-						{
-							kind: "solid",
-							color: mixColors(color, "#000000", isIndex ? 0.5 : 0.32),
-						},
+						ownLinePaint(
+							{ lineColor: contourLineColor },
+							{ kind: "solid", color: mixColors(color, "#000000", isIndex ? 0.5 : 0.32) },
+						),
 					),
 					options,
 				),
@@ -852,7 +866,7 @@ export const truchetIn = (options: TPatternOptions): IPatternMade => {
 			"Truchet",
 			group.id,
 			{ points: [...points.values()], edges },
-			patternStrokeOf(options, strokePaintOf(marks, angle)),
+			patternStrokeOf(options, ownLinePaint(options, strokePaintOf(marks, angle))),
 			options,
 		),
 	);
@@ -974,7 +988,11 @@ export const flowIn = (options: TPatternOptions): IPatternMade => {
 					`Flow ${which + 1}`,
 					group.id,
 					gathered(parts),
-					patternStrokeOf(options, { kind: "solid", color: marks[which] }, taper),
+					patternStrokeOf(
+						options,
+						ownLinePaint(options, { kind: "solid", color: marks[which] }),
+						taper,
+					),
 					options,
 				),
 			);
