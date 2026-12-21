@@ -901,6 +901,13 @@ const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: number) => {
 			include(segment[5], segment[6]);
 		} else if (segment[0] === "O") {
 			include(segment[1], segment[2], segment[3]);
+		} else if (segment[0] === "D") {
+			const [, outline, size, spots] = segment;
+			// A square's corners are farther out than its sides, however it's turned.
+			const radius = (size / 2) * (outline === "square" ? Math.SQRT2 : 1);
+			for (let i = 0; i < spots.length; i += 2) {
+				include(spots[i], spots[i + 1], radius);
+			}
 		}
 	}
 	return [minX - pad, minY - pad, maxX + pad, maxY + pad];
@@ -1147,26 +1154,6 @@ const trimChains = (chains: IChain[], start: number, end: number): IChain[] => {
 		}
 	});
 	return trimmed;
-};
-
-const markerPath = (shape: TShape["dots"]["shape"], x: number, y: number, size: number): TPath => {
-	const r = size / 2;
-	switch (shape) {
-		case "circle":
-		case "ring":
-			return [["O", x, y, r]];
-		case "square":
-			return rectPath(x - r, y - r, size, size);
-		case "diamond":
-			return [["M", x, y - r], ["L", x + r, y], ["L", x, y + r], ["L", x - r, y], ["Z"]];
-		case "cross":
-			return [
-				["M", x - r, y],
-				["L", x + r, y],
-				["M", x, y - r],
-				["L", x, y + r],
-			];
-	}
 };
 
 const unionOf = (polygons: TVec[][]) => boundsOf(polygons.flat());
@@ -1542,17 +1529,19 @@ const itemsOfShape = (
 			degree.set(edge.a, (degree.get(edge.a) ?? 0) + 1);
 			degree.set(edge.b, (degree.get(edge.b) ?? 0) + 1);
 		}
-		const path: TPath = [];
+		const spots: number[] = [];
 		for (const point of shape.points) {
 			const shows =
 				dots.placement === "everyPoint" ||
 				(dots.placement === "markedPoints" && point.isDot) ||
 				(dots.placement === "lineEnds" && (degree.get(point.id) ?? 0) <= 1);
 			if (shows && !isOutside([[point.x, point.y]], dots.size)) {
-				path.push(...markerPath(dots.shape, point.x, point.y, dots.size));
+				spots.push(point.x, point.y);
 			}
 		}
-		if (path.length > 0) {
+		if (spots.length > 0) {
+			const outline = dots.shape === "ring" ? "circle" : dots.shape;
+			const path: TPath = [["D", outline, dots.size, Float64Array.from(spots)]];
 			const paint: TResolvedPaint = {
 				kind: "solid",
 				color: tint(dots.color ?? mainColorOf(stroke.paint), hue),
@@ -1572,7 +1561,7 @@ const itemsOfShape = (
 								dashOffset: 0,
 							},
 						}
-					: { path, matrix: IDENTITY, fill: { paint, hasSeam: false } },
+					: { path, matrix: IDENTITY, fill: { paint, hasSeam: false, isNonzero: true } },
 			);
 		}
 	}
