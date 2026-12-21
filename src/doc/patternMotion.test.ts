@@ -23,7 +23,14 @@ import {
 	withPreset,
 	withSettingsEdit,
 } from "./patternMotion";
-import { DEFAULT_PATTERN, makePattern, turnedColors, withPatternAdded } from "./patterns";
+import {
+	DEFAULT_PATTERN,
+	makePattern,
+	PATTERN_KINDS,
+	startingSettingsOf,
+	turnedColors,
+	withPatternAdded,
+} from "./patterns";
 import type { TDoc, TKeyValue, TPattern } from "./schema";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 300 };
@@ -221,6 +228,42 @@ describe("patterns that move", () => {
 		expect(turn?.whyOff({ ...cubes, gradientShape: "radial" })).toMatch(/radial/);
 		expect(turn?.whyOff({ ...cubes, coloring: "palette" })).toMatch(/Coloring/);
 		expect(turn?.whyOff({ ...cubes, kind: "contours" })).toMatch(/no angle/);
+		expect(turn?.whyOff({ ...cubes, colors: ["#ff0000"] })).toMatch(/only one/);
+		expect(turn?.hintOf?.(cubes)).toMatch(/colors/);
+	});
+
+	it("turn no pattern it would leave as it is, and turn every one it changes", () => {
+		const turn = PATTERN_MOTIONS.find((one) => one.id === "turn");
+		const changes: Partial<TPattern>[] = [
+			{},
+			{ colors: ["#000000", "#ffffff"] },
+			{ lineColor: "#00ff00" },
+			{ coloring: "palette" },
+			{ gradientShape: "radial" },
+		];
+		for (const kind of PATTERN_KINDS) {
+			for (const variant of kind.variants?.map((one) => one.value) ?? [undefined]) {
+				for (const change of changes) {
+					const settings = {
+						...startingSettingsOf(kind.id),
+						...(variant ? { variant } : {}),
+						...change,
+					} as TPattern;
+					const drawnAt = (angle: number) =>
+						JSON.stringify(
+							makePattern({ ...settings, angle, box: BOX }).shapes.map((shape) => [
+								shape.points.map((point) => [point.x, point.y]),
+								shape.stroke.paint,
+								shape.fill,
+							]),
+						);
+					expect(
+						turn?.whyOff(settings) === null,
+						`${kind.id} ${variant ?? ""} ${JSON.stringify(change)}`,
+					).toBe(drawnAt(0) !== drawnAt(37));
+				}
+			}
+		}
 	});
 
 	it("stack: several presets at once, each with its own speed and amount, read back from their keyframes", () => {

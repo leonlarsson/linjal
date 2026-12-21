@@ -44,6 +44,7 @@ import {
 	variantOf,
 	whyLeftOut,
 	whyLinePositionIsOff,
+	whyNoAngle,
 	whySharesDontApply,
 	withKind,
 } from "#/doc/patterns";
@@ -816,7 +817,7 @@ const MotionSettings = ({
 						const off = preset.whyOff(base);
 						const isOn = on.has(preset.id);
 						return (
-							<Tooltip key={preset.id} label={off ?? preset.hint}>
+							<Tooltip key={preset.id} label={off ?? preset.hintOf?.(base) ?? preset.hint}>
 								<button
 									type="button"
 									className={styles.motion}
@@ -1414,8 +1415,8 @@ export const PatternSettings = ({
 							<SliderField
 								label="Angle"
 								action={keyOf("angle", "angle")}
-								hint={leftOut("angle") ?? "Which way the pattern and its colors run."}
-								disabled={!!leftOut("angle")}
+								hint={whyNoAngle(settings) ?? "Which way the pattern and its colors run."}
+								disabled={!!whyNoAngle(settings)}
 								value={settings.angle}
 								min={-180}
 								max={180}

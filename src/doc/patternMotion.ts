@@ -2,7 +2,14 @@ import { z } from "zod";
 
 import { readPath, settingOfProperty, writePath } from "./animatable";
 import { newId } from "./ids";
-import { linesAreOn, patternKindOf, turnedColors, whyNoAngle, withPatternRemade } from "./patterns";
+import {
+	isAngleOfColors,
+	linesAreOn,
+	patternKindOf,
+	turnedColors,
+	whyNoAngle,
+	withPatternRemade,
+} from "./patterns";
 import { poseGroup, tracksOfShape } from "./pose";
 import {
 	KeyframeSchema,
@@ -393,6 +400,8 @@ export interface IPatternMotionPreset {
 	name: string;
 	/** What it does, in a sentence. */
 	hint: string;
+	/** What it does to these settings, where that differs from kind to kind. */
+	hintOf?: (settings: TSettings) => string;
 	/** The setting it moves. */
 	property: string;
 	/** Why it can't move these settings, or null when it can. */
@@ -568,6 +577,10 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			id: "turn",
 			name: "Turn",
 			hint: "Turns all the way round.",
+			hintOf: (settings) =>
+				isAngleOfColors(settings)
+					? "Turns the way its colors run all the way round. The shapes stay where they are."
+					: "Turns the pattern's angle all the way round.",
 			property: "angle",
 			whyOff: whyNoAngle,
 		},

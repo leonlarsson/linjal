@@ -625,21 +625,42 @@ export const whyLeftOut = (
 };
 
 /**
- * Why a pattern's angle changes nothing, or null when it does: a kind that isn't laid along one
- * still has its colors' gradient to turn, unless that runs out from the middle.
+ * Whether a pattern's angle only turns its colors, its shapes staying where they are: a tiling
+ * not laid along one, whose gradient it is, and Truchet, whose lines hold their colors as one.
  */
+export const isAngleOfColors = ({ kind }: Pick<TPatternOptions, "kind">) =>
+	kind === "truchet" ||
+	(patternKindOf(kind).family === "mesh" && !patternKindOf(kind).uses.includes("angle"));
+
+/** Why a pattern's angle changes nothing it draws, or null when it does. */
 export const whyNoAngle = (
-	options: Pick<TPatternOptions, "kind" | "variant" | "coloring" | "gradientShape">,
+	options: Pick<
+		TPatternOptions,
+		"kind" | "variant" | "coloring" | "gradientShape" | "colors" | "lineColor"
+	>,
 ): string | null => {
-	const kind = patternKindOf(options.kind);
-	if (kind.uses.includes("angle")) {
-		return whyLeftOut(options, "angle");
+	if (!isAngleOfColors(options)) {
+		return patternKindOf(options.kind).uses.includes("angle")
+			? whyLeftOut(options, "angle")
+			: "This kind has no angle.";
 	}
-	if (kind.family !== "mesh") {
-		return "This kind has no angle.";
+	if (options.kind === "truchet") {
+		const leftOut = whyLeftOut(options, "angle");
+		if (leftOut) {
+			return leftOut;
+		}
+		if (options.lineColor) {
+			return "It turns the lines' colors, and Line color makes them all one.";
+		}
+		return markColorsOf(options.colors).length < 2
+			? "It turns the lines' colors, and they have only one: add a color."
+			: null;
 	}
 	if (options.coloring !== "gradient") {
 		return "Only its gradient has an angle: set Coloring to Gradient.";
+	}
+	if (options.colors.length < 2) {
+		return "It turns the colors, and there's only one: add a color.";
 	}
 	return options.gradientShape === "radial" ? "A radial gradient looks the same turned." : null;
 };
