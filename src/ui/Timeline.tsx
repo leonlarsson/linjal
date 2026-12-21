@@ -570,6 +570,14 @@ export const Timeline = () => {
 	const documentRows = hasKeys(DOCUMENT_ID)
 		? [{ id: DOCUMENT_ID, name: "Document", effects: [], memberIds: [] as string[] }]
 		: [];
+	// The shapes in each group that has a row and is selected whole.
+	const wholeMembers = new Set(
+		groupRows
+			.filter(
+				(group) => group.memberIds.length > 0 && group.memberIds.every((id) => selected.has(id)),
+			)
+			.flatMap((group) => group.memberIds),
+	);
 	const listed = [
 		...documentRows.filter(() => !onlySelected).map((row) => ({ ...row, isSelected: false })),
 		...groupRows
@@ -579,13 +587,15 @@ export const Timeline = () => {
 				isSelected: group.memberIds.length > 0 && group.memberIds.every((id) => selected.has(id)),
 			})),
 		...shapes
-			.filter((shape) =>
-				onlySelected
-					? selected.has(shape.id)
-					: selected.has(shape.id) ||
-						shape.effects.some((effect) => effect.enabled) ||
-						hasKeys(shape.id),
-			)
+			.filter((shape) => {
+				const moves = shape.effects.some((effect) => effect.enabled) || hasKeys(shape.id);
+				// Selected as part of a group selected whole, which has its own row, a shape that
+				// doesn't move adds an empty row (a pattern's shape, after Change pattern).
+				const isInWhole = wholeMembers.has(shape.id);
+				return onlySelected
+					? selected.has(shape.id) && (moves || !isInWhole)
+					: (selected.has(shape.id) && !isInWhole) || moves;
+			})
 			.reverse()
 			.map((shape) => ({
 				id: shape.id,
