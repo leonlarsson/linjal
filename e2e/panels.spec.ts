@@ -1379,7 +1379,7 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 test("each page says what it is to search engines and link previews", async ({ page, request }) => {
 	// The server's own answer, which is all a crawler reads.
 	const html = await (await request.get("/patterns")).text();
-	expect(html).toContain("<title>Pattern generator · Linjal</title>");
+	expect(html).toContain("<title>Pattern generator — Linjal</title>");
 	expect(html).toContain('<link rel="canonical" href="https://linjal.app/patterns"/>');
 	expect(html).toContain(
 		'<meta property="og:image" content="https://linjal.app/og-patterns.png"/>',
