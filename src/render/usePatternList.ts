@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
@@ -20,7 +20,8 @@ const workerOf = (): Worker | null => {
  * first is made at once, so the picture is there from the first frame; after that each is made
  * by a worker, so a slider dragged over a fine pattern keeps moving while the picture follows,
  * made for the latest settings whenever the one before is done (those passed on the way are
- * left out). Without workers, each is made at once.
+ * left out). Without workers, each is made at once, and so is the first after a grid, which
+ * would otherwise go on showing the grid's tiles until the worker is done.
  */
 export const usePatternList = (picture: IPatternPicture): IDisplayList | null => {
 	const isGrid = picture.grid.enabled;
@@ -31,6 +32,11 @@ export const usePatternList = (picture: IPatternPicture): IDisplayList | null =>
 	const latest = useRef<{ id: number; picture: IPatternPicture } | null>(null);
 	const shown = useRef<number>(0);
 	const nextId = useRef(1);
+	/** One pattern's list made at once, when there's none yet: the first after a grid. */
+	const madeNow = useMemo(
+		() => (!isGrid && list === null ? listNow(picture) : null),
+		[isGrid, list, picture],
+	);
 
 	useEffect(() => {
 		const made = workerOf();
@@ -73,6 +79,12 @@ export const usePatternList = (picture: IPatternPicture): IDisplayList | null =>
 			setList(null);
 			return;
 		}
+		if (madeNow) {
+			shown.current = id;
+			latest.current = null;
+			setList(madeNow);
+			return;
+		}
 		latest.current = { id, picture };
 		const made = worker.current;
 		if (!made) {
@@ -84,5 +96,5 @@ export const usePatternList = (picture: IPatternPicture): IDisplayList | null =>
 		}
 	}, [picture, isGrid]);
 
-	return isGrid ? null : list;
+	return isGrid ? null : (list ?? madeNow);
 };
