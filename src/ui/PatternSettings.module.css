@@ -390,16 +390,6 @@
 	color: var(--text-muted);
 }
 
-/* Under Simple, a still pattern's way to its motion: a quiet line, as the one where Simple ends. */
-.motionAsk {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	font-size: 11px;
-	color: var(--text-muted);
-}
-
 /* The Seed field in the popup a right-click on Shuffle opens: wide enough for a word. */
 .seedPopup {
 	width: 240px;

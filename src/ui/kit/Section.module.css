@@ -59,6 +59,20 @@
 	white-space: nowrap;
 }
 
+/* What's inside, while folded: quiet, and the first thing to go when the panel is narrow. */
+.summary {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: 11px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.trigger[data-panel-open] .summary {
+	display: none;
+}
+
 .action {
 	flex: none;
 	display: flex;

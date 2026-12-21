@@ -1221,11 +1221,16 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	};
 	const hash = Buffer.from(JSON.stringify(picture)).toString("base64url");
 	await page.goto(`/patterns#${hash}`);
-	// Under Simple a still pattern's motion is one line asking, which opens it.
-	await expect(page.getByRole("button", { name: "Still" })).toHaveCount(0);
-	await page.getByRole("button", { name: "Show motion" }).click();
+	// Under Simple, Motion is a section folded at first, saying what moves it.
+	const motion = page.getByRole("button", { name: /^Motion/ });
+	await expect(motion).toHaveText("MotionStill");
+	await expect(page.getByRole("button", { name: "Still", exact: true })).toHaveCount(0);
+	await motion.click();
 	// Still until a motion is picked: no play bar, and the moving exports greyed.
-	await expect(page.getByRole("button", { name: "Still" })).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("button", { name: "Still", exact: true })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
 	await expect(page.getByRole("slider", { name: "Time" })).toHaveCount(0);
 	// Contours has no angle, so Turn says why instead.
 	const turn = page.getByRole("button", { name: "Turn" });
@@ -1269,7 +1274,7 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	await page.getByRole("button", { name: "Export GIF" }).click();
 	expect((await download).suggestedFilename()).toMatch(/\.gif$/);
 	// Still, it's greyed, saying why.
-	await page.getByRole("button", { name: "Still" }).click();
+	await page.getByRole("button", { name: "Still", exact: true }).click();
 	await page.getByRole("button", { name: "Export", exact: true }).click();
 	await expect(page.getByRole("menuitem", { name: /^Export animation/ })).toHaveAttribute(
 		"aria-disabled",
@@ -1284,7 +1289,7 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	const picture = { v: 2, pattern: { kind: "squares", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
-	await page.getByRole("button", { name: "Show motion" }).click();
+	await page.getByRole("button", { name: /^Motion/ }).click();
 	const examples = page.getByRole("group", { name: "Examples" });
 	const prism = examples.getByRole("button", { name: "Prism" });
 	await expect(prism).toHaveAttribute("aria-pressed", "false");
@@ -1313,6 +1318,11 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
 	await examples.getByRole("button", { name: "Ember" }).click();
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	// Folded, its header says what moves it; the fold is remembered.
+	await page.getByRole("button", { name: /^Motion/ }).click();
+	await expect(page.getByRole("button", { name: /^Motion/ })).toHaveText("MotionDrift");
+	await page.reload();
+	await expect(examples).toHaveCount(0);
 });
 
 test("Change pattern on a moving pattern shows it at the playhead, keyframes what's changed there, and keeps the rest", async ({

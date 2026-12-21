@@ -383,14 +383,32 @@ interface IGroupProps {
 	title: string;
 	/** Under All: a section that folds, remembered in this browser. Under Simple: its fields alone. */
 	isFolding: boolean;
+	/** Where its fold is remembered, when not by its title alone; `patterns.<id>`. */
+	foldId?: string;
+	/** Open until it's first folded. */
+	isOpenAtFirst?: boolean;
+	/** What's inside, said after the title while it's folded. */
+	summary?: string;
 	children: ReactNode;
 }
 
 /** A group of the settings: a section that folds under All, just its fields under Simple. */
-const Group = ({ title, isFolding, children }: IGroupProps) =>
+const Group = ({
+	title,
+	isFolding,
+	foldId = title.toLowerCase(),
+	isOpenAtFirst = true,
+	summary,
+	children,
+}: IGroupProps) =>
 	isFolding ? (
 		<div className={styles.section}>
-			<Section title={title} id={`patterns.${title.toLowerCase()}`}>
+			<Section
+				title={title}
+				id={`patterns.${foldId}`}
+				defaultOpen={isOpenAtFirst}
+				summary={summary}
+			>
 				{children}
 			</Section>
 		</div>
@@ -632,12 +650,21 @@ interface IMotionSettingsProps {
 	moves: IPatternMoves;
 	/** As they are at the playhead. */
 	settings: TPatternSettings;
-	isAll: boolean;
 	/** Whether each preset's speed and amount, the loop's length and the motion settings show. */
 	isAnimate: boolean;
 	keyOf: (path: string, name: string) => ReactNode;
 	onChange: (patch: Partial<TPatternSettings>) => void;
 }
+
+/** What moves a pattern, in a few words: its presets' names, or its own keyframes, or Still. */
+const motionSummaryOf = ({ motion, base }: IPatternMoves) => {
+	if (motion.tracks.length === 0) {
+		return "Still";
+	}
+	const on = presetsOn(base, motion);
+	const names = PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((one) => one.name);
+	return (hasOwnKeys(base, motion) ? [...names, "Keyframes"] : names).join(", ");
+};
 
 /** Whether the pattern in hand is the example as it came, its loop's length aside. */
 const isExampleInHand = (
@@ -653,14 +680,7 @@ const isExampleInHand = (
  * move this pattern), and under All the loop's length and the settings made for motion, which
  * the presets keyframe and any diamond can too.
  */
-const MotionSettings = ({
-	moves,
-	settings,
-	isAll,
-	isAnimate,
-	keyOf,
-	onChange,
-}: IMotionSettingsProps) => {
+const MotionSettings = ({ moves, settings, isAnimate, keyOf, onChange }: IMotionSettingsProps) => {
 	const { motion, base } = moves;
 	const on = presetsOn(base, motion);
 	const isStill = motion.tracks.length === 0;
@@ -670,8 +690,6 @@ const MotionSettings = ({
 		moves.onChange(withPreset(motion, base, preset, tune));
 	return (
 		<>
-			{!isAll && <span className={styles.motionLabel}>Motion</span>}
-
 			{/* Still stops everything; the rest are switches, so several can move it at once. */}
 			<fieldset className={styles.motions} aria-label="Motion">
 				<Tooltip label="Doesn't move.">
@@ -1000,9 +1018,6 @@ export const PatternSettings = ({
 	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
 	// from elsewhere (Reset, Randomize, a link), or another picked to look through.
 	const [shownFamily, setShownFamily] = useState(kind.family);
-	// Under Simple a still pattern's motion is one line asking, until it's asked for.
-	const [isMotionOpen, setMotionOpen] = useState(false);
-	const isMotionAsked = !!moves && !isAll && !isMotionOpen && moves.motion.tracks.length === 0;
 	useEffect(() => {
 		setShownFamily(kind.family);
 	}, [kind.family]);
@@ -1546,22 +1561,21 @@ export const PatternSettings = ({
 				</Group>
 			)}
 
-			{isMotionAsked && (
-				<div className={styles.motionAsk}>
-					<span>Want it to move?</span>
-
-					<Button size="sm" variant="ghost" onClick={() => setMotionOpen(true)}>
-						Show motion
-					</Button>
-				</div>
-			)}
-
-			{moves && !isMotionAsked && (
-				<Group title="Motion" isFolding={isAll}>
+			{/*
+			 * Folding in every mode; under Simple its own fold, folded at first, so Simple stays short
+			 * until motion is wanted, and saying what moves it while it's folded.
+			 */}
+			{moves && (
+				<Group
+					title="Motion"
+					isFolding
+					foldId={isAll ? "motion" : "simple.motion"}
+					isOpenAtFirst={isAll}
+					summary={motionSummaryOf(moves)}
+				>
 					<MotionSettings
 						moves={moves}
 						settings={settings}
-						isAll={isAll}
 						isAnimate={isAnimate}
 						keyOf={keyOf}
 						onChange={change}

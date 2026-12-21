@@ -64,6 +64,8 @@ interface ISectionProps {
 	 * is greyed and the reason is its tooltip.
 	 */
 	toggle?: { checked: boolean; onChange: (checked: boolean) => void; disabledReason?: string };
+	/** A few quiet words after the title saying what's inside, shown while it's folded. */
+	summary?: string;
 }
 
 /**
@@ -78,6 +80,7 @@ export const Section = ({
 	id,
 	isHeaderOnly: isEmpty = false,
 	toggle,
+	summary,
 }: ISectionProps) => {
 	const isHeaderOnly = toggle ? !toggle.checked : isEmpty;
 	const switchId = useId();
@@ -147,6 +150,8 @@ export const Section = ({
 						</span>
 
 						<h3 className={styles.title}>{title}</h3>
+
+						{summary && <span className={styles.summary}>{summary}</span>}
 					</Collapsible.Trigger>
 				)}
 
