@@ -14,8 +14,8 @@
 			"method": "bayer8",
 			"glowStrength": 1.2,
 			"glowReach": 16,
-			"swell": 0.6,
-			"contrast": 1
+			"contrast": 1,
+			"shrink": 0.6
 		},
 		"variant": "spiral",
 		"count": 4

@@ -730,9 +730,20 @@ export const PATTERN_MARK_SHAPES = [
 	"ring",
 ] as const;
 
+/**
+ * What one of a pattern's several (a hotspot, a ground) is called in its list: short, and with no
+ * dot, since a keyframe's path goes through it (`heat.points.p1.x`).
+ */
+const ItemIdSchema = z.string().regex(/^[\w-]{1,24}$/);
+
+/** Each of a list has a name of its own, or a keyframe or a connection couldn't tell which. */
+const hasOwnIds = (items: { id: string }[]) =>
+	new Set(items.map((one) => one.id)).size === items.length;
+const OWN_IDS = "Each needs an id of its own";
+
 /** One thing that lies under a heat map's paths: their heat in bands, squares or hexagons. */
 export const HeatGroundSchema = z.object({
-	id: z.string(),
+	id: ItemIdSchema,
 	style: z.enum(["none", "bands", "squares", "hexagons"]).default("bands"),
 	/** How strongly it's coloured, from 0 to 1. */
 	strength: z.number().min(0).max(1).default(0.55),
@@ -746,7 +757,7 @@ export const HeatGroundSchema = z.object({
 
 /** One lot of specks strewn round a heat map's paths. */
 export const HeatSpecksSchema = z.object({
-	id: z.string(),
+	id: ItemIdSchema,
 	count: z.number().int().min(0).max(4000).default(900),
 	size: z.number().min(0.5).max(40).default(4),
 	/** How much they differ in size, from 0 to 1. */
@@ -781,11 +792,13 @@ export const HeatSchema = z.object({
 	grounds: z
 		.array(HeatGroundSchema)
 		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
 		.default(() => [HeatGroundSchema.parse({ id: "g1" })]),
 	/** The specks strewn round the paths, the first lowest: the fields work the first. */
 	specks: z
 		.array(HeatSpecksSchema)
 		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
 		.default(() => [HeatSpecksSchema.parse({ id: "s1" })]),
 	/** How strongly heat runs along the paths in pulses (`flowShift` moves them), from 0 to 1. */
 	pulseStrength: z.number().min(0).max(1).default(0.35),
@@ -797,7 +810,7 @@ export const HeatSchema = z.object({
 	points: z
 		.array(
 			z.object({
-				id: z.string(),
+				id: ItemIdSchema,
 				x: z.number().min(0).max(1).default(0.5),
 				y: z.number().min(0).max(1).default(0.5),
 				/** How strongly it draws the paths to it, from 0 (not at all) to 1. */
@@ -805,6 +818,7 @@ export const HeatSchema = z.object({
 			}),
 		)
 		.max(24)
+		.refine(hasOwnIds, OWN_IDS)
 		.default([]),
 	/**
 	 * Lines drawn from one of `points` to another, over and above the paths, each a bundle of its
@@ -813,7 +827,7 @@ export const HeatSchema = z.object({
 	connections: z
 		.array(
 			z.object({
-				id: z.string(),
+				id: ItemIdSchema,
 				/** The hotspots it goes through, from its start to its end. */
 				pointIds: z.array(z.string()).max(24),
 				route: z.enum(["straight", "curved", "wavy", "wandering"]).default("curved"),
@@ -837,6 +851,7 @@ export const HeatSchema = z.object({
 			}),
 		)
 		.max(48)
+		.refine(hasOwnIds, OWN_IDS)
 		.default([]),
 });
 
@@ -858,7 +873,7 @@ export const DitherSchema = z.object({
 	/** How much it fades out towards the edges, from 0 to 1. */
 	edgeFade: z.number().min(0).max(1).default(0),
 	/** How much smaller specks are where the picture is dark, from 0 to 1. */
-	swell: z.number().min(0).max(1).default(0),
+	shrink: z.number().min(0).max(1).default(0),
 	/** How far rows are pushed sideways out of step, from 0 to 1. */
 	glitch: z.number().min(0).max(1).default(0),
 	glowStrength: z.number().min(0).max(3).default(0),

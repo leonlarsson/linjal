@@ -12,7 +12,7 @@
 		"dither": {
 			"method": "bayer4",
 			"contrast": 1,
-			"swell": 0.8
+			"shrink": 0.8
 		},
 		"variant": "ripples",
 		"markShape": "circle",

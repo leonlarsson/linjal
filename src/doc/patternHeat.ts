@@ -1,5 +1,6 @@
 import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
+import { seedOfText } from "#/lib/seedText";
 
 import { makeGroup, newShape } from "./makers";
 import { contourLines, isInsideOutline, ownLinePaint } from "./patternMarks";
@@ -358,6 +359,15 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 		: trails.map(({ spots, phase }) => ({ spots: spots.map(placed.bent), phase }));
 };
 
+/**
+ * Which throw one of a list has: its own by its id, so taking another away or putting them in
+ * another order leaves it as it was. The ids the panel gives (`c1`, `c2`) count from 0.
+ */
+const throwOfId = (id: string) => {
+	const counted = /^[a-z]([1-9]\d{0,2})$/.exec(id);
+	return counted ? Number(counted[1]) - 1 : (seedOfText(id, 997) ?? 0) + 1000;
+};
+
 /** The most paths all the connections have together, and how many pieces each is drawn in. */
 const MOST_CONNECTED = 500;
 const CONNECTION_STEPS = [28, 72];
@@ -391,7 +401,8 @@ const connectionsOf = ({
 		CONNECTION_STEPS[0],
 		CONNECTION_STEPS[1],
 	);
-	return heat.connections.flatMap((one, place): ITrail[] => {
+	return heat.connections.flatMap((one): ITrail[] => {
+		const place = throwOfId(one.id);
 		const stops = one.pointIds.flatMap((id) => {
 			const at = placeOf(id);
 			return at ? [at] : [];
@@ -778,7 +789,8 @@ export const heatmapIn = (options: TPatternOptions): IPatternMade => {
 	}
 
 	const places = trails.flatMap(({ spots }) => spots);
-	const speckParts = heat.specks.map((lot, place) => {
+	const speckParts = heat.specks.map((lot) => {
+		const place = throwOfId(lot.id);
 		const specks = gatherer("s");
 		const spread = lot.spread * Math.min(box.maxX - box.minX, box.maxY - box.minY) * 0.45;
 		for (let speck = 0; speck < Math.round(lot.count) && places.length > 0; speck++) {

@@ -1,3 +1,6 @@
+import { seededRandom } from "#/lib/math";
+import { MOST_SEED, seedOfText } from "#/lib/seedText";
+
 import { HeatGroundSchema, HeatSpecksSchema, type TPattern } from "./schema";
 
 /**
@@ -352,7 +355,7 @@ const DITHER_GROUPS: IOwnGroup[] = [
 				"How much of each step between two colors is broken into specks: 0% gives flat bands.",
 				{ thrown: [75, 100] },
 			),
-			percent("dither.swell", "Shrink", "How much smaller specks are where the picture is dark.", {
+			percent("dither.shrink", "Shrink", "How much smaller specks are where the picture is dark.", {
 				thrown: [30, 80],
 				thrownOften: 0.3,
 			}),
@@ -644,27 +647,32 @@ export const ownPatch = (settings: TSettings, path: string, value: unknown): Par
 	return { [group]: { ...settings[group], [name]: next } };
 };
 
-/** The settings with everything a kind's own list measures in px `by` times as large. */
+/**
+ * The settings with everything a kind's own list measures in px `by` times as large, in every
+ * item of a list, whether or not the fields show it.
+ */
 export const withOwnScaled = <T extends TSettings>(settings: T, by: number): T =>
-	ownSettingsOf(settings.kind).reduce(
-		(next, one) =>
-			one.type === "number" && one.isInPx
-				? {
-						...next,
-						...ownPatch(
-							next,
-							one.path,
-							Math.min(Math.max((ownValueOf(next, one.path) as number) * by, one.min), one.max),
-						),
-					}
-				: next,
-		settings,
-	);
-
-/** A kind's own settings thrown at random, over those given. */
-export const withOwnThrown = <T extends TSettings>(settings: T, random: () => number): T =>
 	ownSettingsOf(settings.kind).reduce((next, one) => {
-		const share = random();
+		if (one.type !== "number" || !one.isInPx) {
+			return next;
+		}
+		const scaled = (value: unknown) => Math.min(Math.max((value as number) * by, one.min), one.max);
+		const { group, name, key, list } = placeOf(next, one.path);
+		const patch =
+			list && key
+				? list.map((item) => ({ ...item, [key]: scaled((item as Record<string, unknown>)[key]) }))
+				: scaled(ownValueOf(next, one.path));
+		return { ...next, [group]: { ...next[group], [name]: patch } };
+	}, settings);
+
+/**
+ * A kind's own settings thrown at random, over those given. Each has a throw of its own, by its
+ * path, so a setting added later changes nothing about what a seed gives the others.
+ */
+export const withOwnThrown = <T extends TSettings>(settings: T, random: () => number): T => {
+	const throwOf = Math.floor(random() * MOST_SEED);
+	return ownSettingsOf(settings.kind).reduce((next, one) => {
+		const share = seededRandom(throwOf ^ (seedOfText(one.path) ?? 0))();
 		if (one.type === "number") {
 			const often = one.thrownOften ?? 1;
 			if (!one.thrown || share >= often) {
@@ -681,3 +689,4 @@ export const withOwnThrown = <T extends TSettings>(settings: T, random: () => nu
 				: one.thrown[Math.floor(share * one.thrown.length)];
 		return { ...next, ...ownPatch(next, one.path, value) };
 	}, settings);
+};

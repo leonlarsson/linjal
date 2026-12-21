@@ -432,7 +432,7 @@ describe("a dither", () => {
 	it("covers its whole box, whatever size its specks are", () => {
 		const start = startingSettingsOf("dither");
 		for (const size of [6, 11, 15, 23, 40]) {
-			const dither = { ...start.dither, brightness: 1, swell: 0 };
+			const dither = { ...start.dither, brightness: 1, shrink: 0 };
 			const { shapes } = makePattern({ ...start, size, cellGap: 0, dither, box: BOX });
 			const specks = shapes.filter((shape) => shape.dots.enabled);
 			const reach = (specks[0].dots.size ?? 0) / 2;
@@ -440,6 +440,57 @@ describe("a dither", () => {
 			expect(Math.min(...ys) - reach).toBeLessThanOrEqual(BOX.minY);
 			expect(Math.max(...ys) + reach).toBeGreaterThanOrEqual(BOX.maxY);
 		}
+	});
+});
+
+describe("a list in a pattern", () => {
+	const start = startingSettingsOf("heatmap");
+	const drawnWith = (heat: Partial<TSettings["heat"]>) =>
+		makePattern({ ...start, heat: { ...start.heat, pathCount: 0, grounds: [], ...heat }, box: BOX })
+			.shapes;
+	const placesIn = (shapes: ReturnType<typeof drawnWith>) =>
+		new Set(
+			shapes.flatMap((shape) => shape.points.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`)),
+		);
+
+	it("draws the rest as they were when one is taken away", () => {
+		const { points, connections } = HeatSchema.parse({
+			points: [
+				{ id: "p1", x: 0.1, y: 0.2 },
+				{ id: "p2", x: 0.9, y: 0.3 },
+				{ id: "p3", x: 0.2, y: 0.9 },
+				{ id: "p4", x: 0.8, y: 0.8 },
+			],
+			connections: [
+				{ id: "c1", pointIds: ["p1", "p2"], pathCount: 5 },
+				{ id: "c2", pointIds: ["p3", "p4"], pathCount: 5, route: "wandering", sway: 0.5 },
+			],
+		});
+		const both = placesIn(drawnWith({ points, connections, specks: [] }));
+		const second = placesIn(drawnWith({ points, connections: [connections[1]], specks: [] }));
+		expect(second.size).toBeGreaterThan(50);
+		expect([...second].filter((place) => !both.has(place))).toEqual([]);
+	});
+
+	it("takes ids that a keyframe's path can go through, each its own", () => {
+		const opens = (points: object[]) => HeatSchema.safeParse({ points }).success;
+		expect(opens([{ id: "p1" }, { id: "left-eye_2" }])).toBe(true);
+		expect(opens([{ id: "p1" }, { id: "p1" }])).toBe(false);
+		expect(opens([{ id: "a.b" }])).toBe(false);
+		expect(opens([{ id: "" }])).toBe(false);
+	});
+
+	it("is taken smaller whole for a grid's tile, not only what the fields show", () => {
+		const [lot] = start.heat.specks;
+		const [ground] = start.heat.grounds;
+		const heat = {
+			...start.heat,
+			specks: [lot, { ...lot, id: "s2", size: 10 }],
+			grounds: [ground, { ...ground, id: "g2", cellSize: 60 }],
+		};
+		const half = withOwnScaled({ ...start, heat }, 0.5).heat;
+		expect(half.specks.map((one) => one.size)).toEqual([lot.size / 2, 5]);
+		expect(half.grounds.map((one) => one.cellSize)).toEqual([ground.cellSize / 2, 30]);
 	});
 });
 

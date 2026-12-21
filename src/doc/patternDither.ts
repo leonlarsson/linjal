@@ -278,7 +278,7 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 	const spread = SPREADS[dither.method];
 	const threshold = spread ? null : thresholdOf(dither.method, seed);
 	const errors = spread ? new Float64Array(columns * (rows + 2)) : null;
-	const fades = dither.swell > 0 ? 5 : 1;
+	const fades = dither.shrink > 0 ? 5 : 1;
 	const byLook = Array.from({ length: levels * fades }, () => [] as TPoint[]);
 	const idOf = numberedIds("d");
 	for (let row = 0; row < rows; row++) {
@@ -315,14 +315,14 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 		}
 	}
 	const shape = DOT_SHAPES.find((one) => one === options.markShape) ?? "square";
-	const isTight = shape === "square" && options.cellGap === 0 && dither.swell === 0;
+	const isTight = shape === "square" && options.cellGap === 0 && dither.shrink === 0;
 	const overlap = isTight ? Math.min(cell * 0.06, 0.4) : 0;
 	const shapes = byLook.flatMap((points, look) => {
 		if (points.length === 0) {
 			return [];
 		}
 		const [level, fade] = [Math.floor(look / fades), look % fades];
-		const grown = fades > 1 ? lerp(1, 0.3 + (0.7 * fade) / (fades - 1), dither.swell) : 1;
+		const grown = fades > 1 ? lerp(1, 0.3 + (0.7 * fade) / (fades - 1), dither.shrink) : 1;
 		return [
 			newShape({
 				name: `Specks ${look + 1}`,
