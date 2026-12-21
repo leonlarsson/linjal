@@ -300,7 +300,7 @@
 /* A group under All: the kit's section, out to the column's edges as the inspector's are, so
    its header and hairline run across and its own gutter lines the fields up again. */
 .section {
-	margin: 0 -10px;
+	margin: 0 calc(-1 * var(--column-pad, 10px));
 }
 
 /* Where the Simple settings end: a quiet line with the way to every setting. */

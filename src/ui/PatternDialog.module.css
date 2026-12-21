@@ -1,6 +1,10 @@
 /* The settings as one column that keeps its whole height, so the dialog's body scrolls it
    rather than making any field shorter. */
 .settings {
+	/* The dialog's body keeps 3px inside its scrolling edge (for focus rings): the pinned header
+	   and footer pull out over that, not over the patterns page's 10px, or they'd stick out past
+	   the edge and scroll the column sideways. */
+	--column-pad: 3px;
 	display: flex;
 	flex-direction: column;
 	flex-shrink: 0;
