@@ -1,7 +1,7 @@
 import { APP_NAME, APP_URL } from "./app";
 
 /** Between a page's name and the app's in its title: a spaced dash, not a dot. */
-export const TITLE_SEPARATOR = " — ";
+const TITLE_SEPARATOR = " — ";
 
 interface IPageHead {
 	/** The page's own name, given before the app's, or nothing for the app's first page. */

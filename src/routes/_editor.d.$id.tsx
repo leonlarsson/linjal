@@ -8,7 +8,6 @@ import { sharedLinkHead } from "#/lib/shares";
 // sharer's, not the site's. Documents were shared at /p/<id> for a while; those go on to here
 // (`routes/p.$id.tsx`).
 export const Route = createFileRoute("/_editor/d/$id")({
-	// Its link preview never names it: a document's name is whatever the sharer typed, and would
-	// read as the site's own words. The preview says what it is; the page shows its name.
-	head: ({ params }) => sharedLinkHead("document", params.id, null),
+	// Its link preview says what it is, never its name (`sharedLinkHead()`); the page shows it.
+	head: ({ params }) => sharedLinkHead("document", params.id),
 });
