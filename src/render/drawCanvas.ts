@@ -28,6 +28,52 @@ const BLEND_OPERATION: Record<TBlend, GlobalCompositeOperation> = {
 	overlay: "overlay",
 };
 
+/**
+ * Paths of at least this many pieces are traced once into a `Path2D` and kept with the path, so a
+ * frame that draws the same display list again (a pan, a zoom) hands the canvas one object
+ * instead of every point anew: a tapered pattern's outlines are a hundred thousand points.
+ */
+const KEPT_PATH_PIECES = 256;
+const keptPaths = new WeakMap<TPath, Path2D>();
+
+const tracePath2D = (path: TPath) => {
+	const shape = new Path2D();
+	for (const segment of path) {
+		switch (segment[0]) {
+			case "M":
+				shape.moveTo(segment[1], segment[2]);
+				break;
+			case "L":
+				shape.lineTo(segment[1], segment[2]);
+				break;
+			case "C":
+				shape.bezierCurveTo(segment[1], segment[2], segment[3], segment[4], segment[5], segment[6]);
+				break;
+			case "Z":
+				shape.closePath();
+				break;
+			case "O":
+				shape.moveTo(segment[1] + segment[3], segment[2]);
+				shape.arc(segment[1], segment[2], segment[3], 0, TAU);
+				break;
+		}
+	}
+	return shape;
+};
+
+/** The path as a kept `Path2D` when it's large and the canvas has them, else null (trace it). */
+const keptPathOf = (path: TPath): Path2D | null => {
+	if (path.length < KEPT_PATH_PIECES || typeof Path2D === "undefined") {
+		return null;
+	}
+	let shape = keptPaths.get(path);
+	if (!shape) {
+		shape = tracePath2D(path);
+		keptPaths.set(path, shape);
+	}
+	return shape;
+};
+
 const trace = (ctx: TContext, path: TPath) => {
 	ctx.beginPath();
 	for (const segment of path) {
@@ -180,11 +226,19 @@ const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix, isSaved = false
 		trace(ctx, item.clip);
 		ctx.clip("evenodd");
 	}
-	trace(ctx, item.path);
+	const kept = keptPathOf(item.path);
+	if (!kept) {
+		trace(ctx, item.path);
+	}
 	if (item.fill) {
 		const style = styleOf(ctx, item.fill.paint);
 		ctx.fillStyle = style;
-		ctx.fill(item.fill.isNonzero ? "nonzero" : "evenodd");
+		const rule = item.fill.isNonzero ? "nonzero" : "evenodd";
+		if (kept) {
+			ctx.fill(kept, rule);
+		} else {
+			ctx.fill(rule);
+		}
 	}
 	if (item.stroke) {
 		const { paint, width, cap, join, dash, dashOffset } = item.stroke;
@@ -194,7 +248,11 @@ const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix, isSaved = false
 		ctx.lineJoin = join;
 		ctx.setLineDash(dash ?? []);
 		ctx.lineDashOffset = dashOffset;
-		ctx.stroke();
+		if (kept) {
+			ctx.stroke(kept);
+		} else {
+			ctx.stroke();
+		}
 	}
 	if (savesOwn) {
 		ctx.restore();

@@ -69,6 +69,8 @@ Mona Lisa and Spotlights play about as before: their glows really do change ever
 5. **Grain tiles were made again every frame** on a picture with more than 12 grain looks (the striped poster has 39, each a step stronger): 256 × 256 pixels worked out in script each time. *Now:* 64 are kept.
 6. **Every item saved and restored the canvas.** A pattern's thousands of cells each did `save`, `setTransform`, `restore`. *Now:* a run of items saves once, and only an item with a clip saves its own.
 
+7. **A path of many points was handed to the canvas point by point every frame.** A tapered Flow pattern's outlines are a hundred thousand points, and panning it on the patterns page hitched at about 260 ms a frame. *Now:* a path of at least `KEPT_PATH_PIECES` pieces is traced once into a `Path2D`, kept with the path (`keptPathOf()`, a `WeakMap`), and filled or stroked from that while the display list is kept: a steady 60 fps. The editor's bench is unchanged, since a list built anew each frame (playback) traces each large path once either way.
+
 ### Per frame: building
 
 7. **`lightReachOf()` searched every shape for every shape,** for every shape, even ones that aren't lights (4.8 ms a frame on Neon Street). *Now:* the reaches are worked out once per shapes array (a `WeakMap`), and only for spotlights.
