@@ -1274,6 +1274,33 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	);
 });
 
+test("a moving example is put in hand with one click on the patterns page, to change from there", async ({
+	page,
+	context,
+}) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	const picture = { v: 2, pattern: { kind: "squares", seed: 5 }, width: 480, height: 300 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	const examples = page.getByRole("group", { name: "Examples" });
+	const prism = examples.getByRole("button", { name: "Prism" });
+	await expect(prism).toHaveAttribute("aria-pressed", "false");
+	// One click: the example's pattern and motion, playing at once, and its link carries both.
+	await prism.click();
+	await expect(prism).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	await page.getByRole("button", { name: "Copy link" }).click();
+	const link = await page.evaluate(() => navigator.clipboard.readText());
+	const held = JSON.parse(Buffer.from(link.split("#")[1], "base64url").toString());
+	expect(held.pattern.kind).toBe("cubes");
+	expect(held.motion.tracks.map((track: { property: string }) => track.property)).toEqual([
+		"angle",
+	]);
+	// Changed, it's the pattern's own: still moving, no longer the example as it came.
+	await page.getByRole("button", { name: "Shuffle" }).click();
+	await expect(prism).toHaveAttribute("aria-pressed", "false");
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+});
+
 test("Change pattern on a moving pattern shows it at the playhead, keyframes what's changed there, and keeps the rest", async ({
 	page,
 }) => {

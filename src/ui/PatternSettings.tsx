@@ -46,6 +46,8 @@ import {
 	whySharesDontApply,
 	withKind,
 } from "#/doc/patterns";
+import type { TDoc } from "#/doc/schema";
+import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
 import {
 	readSettingsMode,
 	rememberSettingsMode,
@@ -53,6 +55,7 @@ import {
 	type TPatternSettingsMode,
 } from "#/editor/patterns";
 import { mixColors } from "#/lib/color";
+import { keepOnHotReload } from "#/lib/hot";
 import { renderToCanvas } from "#/render/drawCanvas";
 
 import { BottomBar } from "./BottomBar";
@@ -159,11 +162,65 @@ const drawKindPicture = (
 		lineWidth: Math.min(settings.lineWidth, 1),
 		box: { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height },
 	});
-	const doc = newDoc({ width: PICTURE.width, height: PICTURE.height, ...made });
-	const drawn = renderToCanvas(buildDisplayList(doc, 0), PICTURE.scale);
+	showPicture(
+		shown,
+		newDoc({ width: PICTURE.width, height: PICTURE.height, ...made }),
+		PICTURE.scale,
+	);
+};
+
+/** Draws a document's first frame into a picture's canvas, at `scale`. */
+const showPicture = (shown: HTMLCanvasElement, doc: TDoc, scale: number) => {
+	const drawn = renderToCanvas(buildDisplayList(doc, 0), scale);
 	shown.width = drawn.width;
 	shown.height = drawn.height;
 	shown.getContext("2d")?.drawImage(drawn, 0, 0);
+};
+
+/**
+ * An example is made at a size near the one it was made for, so its line widths and sizes look
+ * as they do full size, and drawn down to a picture's.
+ */
+const EXAMPLE_BOX = { width: 960, height: 600 };
+
+/** Examples' pictures already drawn this visit: they never change, so each is drawn once. */
+const drawnExamples = keepOnHotReload(
+	"patternExamplePictures",
+	() => new Map<string, HTMLCanvasElement>(),
+);
+
+/** A moving example as a small picture of its first frame. */
+const ExamplePicture = ({ example }: { example: IPatternExample }) => {
+	const canvas = useRef<HTMLCanvasElement>(null);
+	useEffect(() => {
+		const shown = canvas.current;
+		if (!shown) {
+			return;
+		}
+		const draw = () => {
+			const box = { minX: 0, minY: 0, maxX: EXAMPLE_BOX.width, maxY: EXAMPLE_BOX.height };
+			const made = makePattern({ ...example.settings, box });
+			showPicture(
+				shown,
+				newDoc({ ...EXAMPLE_BOX, ...made }),
+				(PICTURE.width * PICTURE.scale) / EXAMPLE_BOX.width,
+			);
+			const kept = document.createElement("canvas");
+			kept.width = shown.width;
+			kept.height = shown.height;
+			kept.getContext("2d")?.drawImage(shown, 0, 0);
+			drawnExamples.set(example.id, kept);
+		};
+		const known = drawnExamples.get(example.id);
+		if (known) {
+			shown.width = known.width;
+			shown.height = known.height;
+			shown.getContext("2d")?.drawImage(known, 0, 0);
+			return;
+		}
+		return drawPictureSoon(shown, draw);
+	}, [example]);
+	return <canvas ref={canvas} className={styles.picture} />;
 };
 
 const COLORINGS: { value: TPatternColoring; label: string }[] = [
@@ -582,6 +639,15 @@ interface IMotionSettingsProps {
 	onChange: (patch: Partial<TPatternSettings>) => void;
 }
 
+/** Whether the pattern in hand is the example as it came, its loop's length aside. */
+const isExampleInHand = (
+	example: IPatternExample,
+	settings: TPatternSettings,
+	motion: TPatternMotion,
+) =>
+	JSON.stringify(settings) === JSON.stringify(example.settings) &&
+	JSON.stringify(withDuration(motion, example.motion.duration)) === JSON.stringify(example.motion);
+
 /**
  * How a pattern moves: Still or a preset, a click each (each greyed with why where it can't
  * move this pattern), and under All the loop's length and the settings made for motion, which
@@ -653,6 +719,34 @@ const MotionSettings = ({
 			{hasOwnKeys(base, motion) && (
 				<Hint>Moved by your own keyframes too. A preset takes the place of its setting's.</Hint>
 			)}
+
+			{/* Whole moving patterns to start from: a click puts one in hand, to change from there. */}
+			<fieldset className={styles.examples} aria-label="Examples">
+				<span className={styles.motionLabel}>Examples</span>
+
+				<div className={styles.familyKinds}>
+					{PATTERN_EXAMPLES.map((example) => (
+						<button
+							key={example.id}
+							type="button"
+							className={styles.kind}
+							aria-pressed={isExampleInHand(example, base, motion)}
+							onClick={() =>
+								moves.onChange(
+									moves.loopLengthOff
+										? withDuration(example.motion, motion.duration)
+										: example.motion,
+									example.settings,
+								)
+							}
+						>
+							<ExamplePicture example={example} />
+
+							<span className={styles.name}>{example.name}</span>
+						</button>
+					))}
+				</div>
+			</fieldset>
 
 			{/* Each preset that's on, its speed and how far it goes. */}
 			{isAnimate &&

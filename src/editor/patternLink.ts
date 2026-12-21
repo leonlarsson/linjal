@@ -261,7 +261,25 @@ export const patternFromLink = (
 			return null;
 		}
 		const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
-		const held = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+		return pictureOfHeld(JSON.parse(new TextDecoder().decode(bytes)), fallback);
+	} catch {
+		return null;
+	}
+};
+
+/**
+ * The picture a link's JSON holds (what follows `/patterns#`, decoded), brought up to this
+ * version; nothing when it holds no pattern.
+ */
+export const pictureOfHeld = (
+	parsed: unknown,
+	fallback: IPatternPicture,
+): IPatternPicture | null => {
+	try {
+		if (typeof parsed !== "object" || !parsed) {
+			return null;
+		}
+		const held = parsed as Record<string, unknown>;
 		// A pattern has a height of its own (how far its layers rise), so it's kept apart from the picture's.
 		const version =
 			typeof held.pattern === "object" && held.pattern ? versionOf(held, held.pattern) : 0;

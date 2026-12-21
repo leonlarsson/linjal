@@ -75,6 +75,17 @@
 	outline-offset: 1px;
 }
 
+/* Whole moving patterns to start from, under the presets, as the kinds are. */
+.examples {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+	margin: 4px 0 0;
+	padding: 0;
+	border: 0;
+}
+
 /* How it moves: a tile per preset, an icon over its name, chosen as a kind is. */
 .motionLabel {
 	color: var(--text-muted);

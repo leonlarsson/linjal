@@ -1,0 +1,47 @@
+import { STILL, type TPatternMotion } from "#/doc/patternMotion";
+import { DEFAULT_PATTERN } from "#/doc/patterns";
+
+import circuit from "../../examples/patterns/circuit.json";
+import dust from "../../examples/patterns/dust.json";
+import ember from "../../examples/patterns/ember.json";
+import portal from "../../examples/patterns/portal.json";
+import prism from "../../examples/patterns/prism.json";
+import swell from "../../examples/patterns/swell.json";
+import vortex from "../../examples/patterns/vortex.json";
+
+import { DEFAULT_GRID, pictureOfHeld } from "./patternLink";
+import type { TPatternSettings } from "./patterns";
+
+/** A moving pattern to start from: one click on the patterns page puts it in hand to change. */
+export interface IPatternExample {
+	id: string;
+	name: string;
+	settings: TPatternSettings;
+	motion: TPatternMotion;
+}
+
+const FALLBACK = { settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, width: 1920, height: 1080 };
+
+const exampleOf = (id: string, name: string, held: unknown): IPatternExample => {
+	const picture = pictureOfHeld(held, FALLBACK);
+	return {
+		id,
+		name,
+		settings: picture?.settings ?? DEFAULT_PATTERN,
+		motion: picture?.motion ?? STILL,
+	};
+};
+
+/**
+ * The moving examples in `examples/patterns/`, in the order its README lists them. Each file is
+ * a link's JSON, read as a link is, so an example made for an older version still draws as made.
+ */
+export const PATTERN_EXAMPLES: IPatternExample[] = [
+	exampleOf("dust", "Dust", dust),
+	exampleOf("prism", "Prism", prism),
+	exampleOf("portal", "Portal", portal),
+	exampleOf("vortex", "Vortex", vortex),
+	exampleOf("circuit", "Circuit", circuit),
+	exampleOf("swell", "Swell", swell),
+	exampleOf("ember", "Ember", ember),
+];

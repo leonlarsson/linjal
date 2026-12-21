@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { settingsAt } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN, makePattern } from "#/doc/patterns";
 
+import { PATTERN_EXAMPLES } from "./patternExamples";
 import { DEFAULT_GRID, patternFromLink, patternToLink } from "./patternLink";
 
 const FOLDER = "examples/patterns";
@@ -23,6 +24,10 @@ const pictureOf = (name: string) => {
 const BOX = { minX: 0, minY: 0, maxX: 640, maxY: 360 };
 
 describe("the moving pattern examples", () => {
+	it("are all offered on the patterns page", () => {
+		expect(PATTERN_EXAMPLES.map((one) => one.id).sort()).toEqual([...NAMES].sort());
+	});
+
 	it.each(NAMES)("%s opens as a moving pattern and is in the list with its link", (name) => {
 		const { link, picture } = pictureOf(name);
 		expect(picture?.motion).toBeTruthy();
@@ -35,13 +40,13 @@ describe("the moving pattern examples", () => {
 	});
 
 	it.each(NAMES)("%s loops without a jump, and nothing drops out frame to frame", (name) => {
-		const { picture } = pictureOf(name);
-		const motion = picture?.motion;
-		if (!picture || !motion) {
+		const example = PATTERN_EXAMPLES.find((one) => one.id === name);
+		if (!example || example.motion.tracks.length === 0) {
 			throw new Error(`${name} doesn't move`);
 		}
+		const { settings, motion } = example;
 		const shapesAt = (time: number) =>
-			makePattern({ ...settingsAt(picture.settings, motion, time), box: BOX }).shapes;
+			makePattern({ ...settingsAt(settings, motion, time), box: BOX }).shapes;
 		const pointsOf = (time: number) =>
 			JSON.stringify(
 				shapesAt(time).map((shape) => shape.points.map((p) => [Math.round(p.x), Math.round(p.y)])),
