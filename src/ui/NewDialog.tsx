@@ -390,7 +390,7 @@ export const StartOptions = ({
 								<Icon name="upload" size={14} />
 							</span>
 
-							<span className={styles.sizeName}>Import SVG, PDF or image…</span>
+							<span className={styles.sizeName}>Import SVG or PDF…</span>
 						</button>
 
 						<button
