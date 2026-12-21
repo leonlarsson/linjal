@@ -18,7 +18,20 @@ import { renameEdgeInSurfaces } from "./topology";
  * place, so call them inside the store's `commit()` (on an Immer draft).
  */
 
-type TNetwork = Pick<TShape, "points" | "edges" | "surfaces">;
+type TNetwork = Pick<TShape, "points" | "edges" | "surfaces"> & Partial<Pick<TShape, "crossing">>;
+
+/** At this point another edge took the place of one, for a shape whose edges cross (`doc/topology.ts`). */
+const renameEdgeAround = (
+	{ crossing }: TNetwork,
+	pointId: string,
+	edgeId: string,
+	becomes: string,
+) => {
+	const around = crossing?.around[pointId];
+	if (around?.includes(edgeId)) {
+		around[around.indexOf(edgeId)] = becomes;
+	}
+};
 
 export const pointOf = (shape: Pick<TShape, "points">, id: string) =>
 	shape.points.find((point) => point.id === id);
@@ -109,6 +122,7 @@ export const splitEdge = (shape: TNetwork, edgeId: string, t: number) => {
 	}
 	shape.edges.push(rest);
 	renameEdgeInSurfaces(shape.surfaces, edgeId, [edgeId, rest.id]);
+	renameEdgeAround(shape, rest.b, edgeId, rest.id);
 	return { pointId, restEdgeId: rest.id };
 };
 
@@ -179,6 +193,7 @@ export const dissolvePoint = (shape: TNetwork, pointId: string) => {
 	shape.edges.push(joined);
 	shape.points = shape.points.filter((point) => point.id !== pointId);
 	renameEdgeInSurfaces(shape.surfaces, second.id, [first.id]);
+	renameEdgeAround(shape, end, second.id, first.id);
 	return true;
 };
 

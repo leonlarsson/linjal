@@ -46,7 +46,13 @@ import { repeatKeys, reverseKeys, spanOfKeys } from "#/doc/retimeKeys";
 import type { TDoc, TEase, TEaseCurve, TPaint, TShape, TTrack } from "#/doc/schema";
 import { offsetOfShape, outlineOfShapeStroke } from "#/doc/stroker";
 import { displayListToSvg } from "#/doc/svg";
-import { edgeIdsOfSurfaceKey, freshTopologyOf, paintOfSurface, topologyOf } from "#/doc/topology";
+import {
+	addCrossingOf,
+	edgeIdsOfSurfaceKey,
+	freshTopologyOf,
+	paintOfSurface,
+	topologyOf,
+} from "#/doc/topology";
 import { applyMatrix, centerOf, clamp, isEmptyBounds, scaleOf, type TVec } from "#/lib/math";
 
 import { ownerOf, removeKeyAt, SAME_TIME, setKey, valueAt, writeAnimated } from "./animate";
@@ -680,6 +686,7 @@ export const joinShapes = () => {
 					b: pointIds.get(edge.b) ?? edge.b,
 				})),
 			);
+			addCrossingOf(into, copy, pointIds, edgeIds);
 			for (const [key, paint] of Object.entries(copy.surfaces)) {
 				const renamed = edgeIdsOfSurfaceKey(key)
 					.map((id) => edgeIds.get(id) ?? id)
@@ -745,6 +752,7 @@ export const combineSelection = (kind: TBooleanKind) => {
 		into.text = null;
 		into.points = result.points;
 		into.edges = result.edges;
+		delete into.crossing;
 		into.cornerRadius = 0;
 		into.fill = paint;
 		// Holes are kept empty under the fill.
@@ -819,6 +827,7 @@ export const partsOfShape = (
 const takeOutline = (shape: TShape, outline: ICombined, paint: TPaint | null) => {
 	shape.points = outline.points;
 	shape.edges = outline.edges;
+	delete shape.crossing;
 	shape.cornerRadius = 0;
 	shape.text = null;
 	shape.fill = paint;

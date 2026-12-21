@@ -46,7 +46,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"triangles shares tiled": "174e26f1ca97e012",
 	"triangles shares facets": "1bc60b98b6e36fcb",
 	"triangles ends low": "0f415365273665f4",
-	"triangles ends high": "44902db0101b7da7",
+	"triangles ends high": "2ea42e56e6907b65",
 	"shards seed 1": "2f36b3e30902f42d",
 	"shards seed 4242": "26b9aa200a438f71",
 	"shards - gradient": "2f36b3e30902f42d",

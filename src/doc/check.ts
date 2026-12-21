@@ -73,6 +73,7 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 		}
 	}
 	const sound = {
+		crossing: shape.crossing,
 		points: shape.points,
 		edges: shape.edges.filter(
 			(edge) => pointIds.has(edge.a) && pointIds.has(edge.b) && edge.a !== edge.b,

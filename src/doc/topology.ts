@@ -14,8 +14,9 @@ import {
 	type TCurve,
 } from "./bezier";
 import { cornersOf, type ICorners } from "./corners";
+import { hasCrossings } from "./crossings";
 import type { TPath } from "./path";
-import type { TEdge, TPoint, TShape } from "./schema";
+import type { TCrossing, TDoc, TEdge, TPoint, TShape } from "./schema";
 
 /**
  * Surfaces: the areas that a shape's edges close off. A shape is a planar graph (points joined
@@ -26,7 +27,14 @@ import type { TEdge, TPoint, TShape } from "./schema";
  *
  * Edges that cross without a point where they meet aren't seen as meeting: drawing tools add
  * that point (`connectWithLine`), so in practice lines that look joined are.
+ *
+ * A point moved across an edge is another matter: the edges then lie another way round their
+ * points, and walks by how they lie would join some surfaces and lose others. So the shape keeps
+ * how they lay before (`crossing`, by `keepSurfaces()`), and walks go by that until none cross.
  */
+
+/** What a shape's surfaces are worked out from. */
+type TWalked = Pick<TShape, "points" | "edges"> & Partial<Pick<TShape, "crossing">>;
 
 /** One edge, walked in one direction. */
 export interface IHalfEdge {
@@ -63,7 +71,10 @@ export const paintOfSurface = (shape: Pick<TShape, "surfaces" | "fill">, key: st
 
 const EMPTY: ITopology = { surfaces: [] };
 
-const cache = new WeakMap<TEdge[], { points: TPoint[]; topology: ITopology }>();
+const cache = new WeakMap<
+	TEdge[],
+	{ points: TPoint[]; crossing: TCrossing | undefined; topology: ITopology }
+>();
 
 interface IOutgoing extends IHalfEdge {
 	angle: number;
@@ -132,7 +143,53 @@ const boxOfPolygon = (polygon: TVec[]) => {
 	return box;
 };
 
-const findTopology = (points: TPoint[], edges: TEdge[]): ITopology => {
+/** The edges at a point as they lay before edges crossed; one that's new since lies where it is. */
+const asTheyLay = (lying: IOutgoing[], kept: string[]): IOutgoing[] => {
+	const order = kept.flatMap((id) => lying.find((one) => one.edgeId === id) ?? []);
+	if (order.length === 0) {
+		return lying;
+	}
+	lying.forEach((one, i) => {
+		if (!order.includes(one)) {
+			// After the one before it, going round; the first is after the last.
+			const before = lying[(i - 1 + lying.length) % lying.length];
+			order.splice(order.indexOf(before) + 1, 0, one);
+		}
+	});
+	return order;
+};
+
+interface IWalk {
+	walk: IHalfEdge[];
+	polygon: TVec[];
+	area: number;
+	piece: string;
+}
+
+/**
+ * Which walks go round the outside of their piece while edges cross. How a walk turns says
+ * nothing then, so it's the one with the most steps of the way round as it was, or, for a piece
+ * with none of those left, the one that turns the outside's way the most.
+ */
+const outsidesOf = (walks: IWalk[], outside: string[]): Set<IWalk> => {
+	const steps = new Set(outside);
+	const best = new Map<string, { one: IWalk; shared: number }>();
+	for (const one of walks) {
+		const shared = one.walk.filter((half) => steps.has(halfEdgeKey(half))).length;
+		const known = best.get(one.piece);
+		if (!known || shared > known.shared || (shared === known.shared && one.area < known.one.area)) {
+			best.set(one.piece, { one, shared });
+		}
+	}
+	return new Set([...best.values()].map(({ one }) => one));
+};
+
+interface IFound extends ITopology {
+	/** How the edges lie, to keep when a move makes some cross (`keepSurfaces()`). */
+	lying: () => TCrossing;
+}
+
+const findTopology = ({ points, edges, crossing }: TWalked): IFound => {
 	const pointById = new Map(points.map((point) => [point.id, point]));
 	const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
 	const outgoing = new Map<string, IOutgoing[]>();
@@ -180,10 +237,14 @@ const findTopology = (points: TPoint[], edges: TEdge[]): ITopology => {
 		parent.set(pieceOf(edge.a), pieceOf(edge.b));
 	}
 	if (outgoing.size === 0) {
-		return EMPTY;
+		return { ...EMPTY, lying: () => ({ around: {}, outside: [] }) };
 	}
-	for (const list of outgoing.values()) {
+	for (const [id, list] of outgoing) {
 		list.sort((a, b) => a.angle - b.angle || a.edgeId.localeCompare(b.edgeId));
+		const kept = crossing?.around[id];
+		if (kept) {
+			outgoing.set(id, asTheyLay(list, kept));
+		}
 	}
 
 	const next = (half: IHalfEdge): IHalfEdge => {
@@ -193,8 +254,7 @@ const findTopology = (points: TPoint[], edges: TEdge[]): ITopology => {
 	};
 
 	const visited = new Set<string>();
-	const inner: { walk: IHalfEdge[]; polygon: TVec[]; area: number; piece: string }[] = [];
-	const outer: { walk: IHalfEdge[]; polygon: TVec[]; piece: string }[] = [];
+	const walks: IWalk[] = [];
 	for (const list of outgoing.values()) {
 		for (const start of list) {
 			if (visited.has(halfEdgeKey(start))) {
@@ -212,15 +272,16 @@ const findTopology = (points: TPoint[], edges: TEdge[]): ITopology => {
 				}
 			}
 			const polygon = polygonOf(walk, pointById, edgeById);
-			const area = signedArea(polygon);
-			const piece = pieceOf(start.from);
-			if (area > 1e-6) {
-				inner.push({ walk, polygon, area, piece });
-			} else if (area < -1e-6) {
-				outer.push({ walk, polygon, piece });
-			}
+			walks.push({ walk, polygon, area: signedArea(polygon), piece: pieceOf(start.from) });
 		}
 	}
+	const outsides = crossing && outsidesOf(walks, crossing.outside);
+	const inner = outsides
+		? walks.filter((one) => !outsides.has(one)).map((one) => ({ ...one, area: Math.abs(one.area) }))
+		: walks.filter((one) => one.area > 1e-6);
+	const outer = outsides
+		? [...outsides].filter((one) => Math.abs(one.area) > 1e-6)
+		: walks.filter((one) => one.area < -1e-6);
 
 	const surfaces: ISurface[] = inner.map(({ walk }) => ({
 		key: surfaceKeyOf(walk.map((half) => half.edgeId)),
@@ -252,28 +313,209 @@ const findTopology = (points: TPoint[], edges: TEdge[]): ITopology => {
 			surfaces[around].holes.push(walk);
 		}
 	}
-	return { surfaces };
+	const lying = (): TCrossing => ({
+		around: Object.fromEntries(
+			[...outgoing]
+				// Two edges at a point can only lie one way round it.
+				.filter(([, list]) => list.length > 2)
+				.map(([id, list]) => [id, list.map((one) => one.edgeId)]),
+		),
+		outside: outer.flatMap(({ walk }) => walk.map(halfEdgeKey)),
+	});
+	return { surfaces, lying };
 };
 
 /**
  * A shape's surfaces, worked out now. Use this inside `commit()`: a draft is changed in place,
  * so what `topologyOf` remembers about it would be out of date after the first change.
  */
-export const freshTopologyOf = (shape: Pick<TShape, "points" | "edges">): ITopology =>
-	findTopology(shape.points, shape.edges);
+export const freshTopologyOf = (shape: TWalked): ITopology => ({
+	surfaces: findTopology(shape).surfaces,
+});
 
 /**
  * A shape's surfaces. Remembered per shape, so asking again costs nothing until it changes.
  * Only for shapes out of the store (which never change in place); see `freshTopologyOf`.
  */
-export const topologyOf = (shape: Pick<TShape, "points" | "edges">): ITopology => {
+export const topologyOf = (shape: TWalked): ITopology => {
 	const known = cache.get(shape.edges);
-	if (known && known.points === shape.points) {
+	if (known && known.points === shape.points && known.crossing === shape.crossing) {
 		return known.topology;
 	}
-	const topology = findTopology(shape.points, shape.edges);
-	cache.set(shape.edges, { points: shape.points, topology });
+	const { surfaces } = findTopology(shape);
+	const topology = { surfaces };
+	cache.set(shape.edges, { points: shape.points, crossing: shape.crossing, topology });
 	return topology;
+};
+
+/**
+ * How a mesh's edges lie by its cells (each its edges in their order round it), for one whose
+ * cells lie over each other in places; undefined when none does. They all go round the same
+ * way, so one that turns the other way is folded over its neighbours.
+ */
+export const crossingOfCells = (
+	edges: TEdge[],
+	cells: TVec[][],
+	edgesOfCells: string[][],
+): TCrossing | undefined => {
+	const areas = cells.map(signedArea);
+	const turnsBack = areas.filter((area) => area < 0).length;
+	if (turnsBack === 0 || turnsBack === areas.length) {
+		return undefined;
+	}
+	// The way most of them turn is the way round a surface.
+	const isBackwards = turnsBack > areas.length / 2;
+	const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
+	/** At each point, the edge a cell comes in by, by the one it leaves by: that's the next one round. */
+	const nextAround = new Map<string, Map<string, string>>();
+	const steps = new Set<string>();
+	for (const cell of edgesOfCells) {
+		const round = isBackwards ? [...cell].reverse() : cell;
+		round.forEach((id, i) => {
+			const edge = edgeById.get(id);
+			const after = edgeById.get(round[(i + 1) % round.length]);
+			if (!edge || !after) {
+				return;
+			}
+			const to = edge.b === after.a || edge.b === after.b ? edge.b : edge.a;
+			steps.add(halfEdgeKey({ edgeId: id, from: to === edge.a ? edge.b : edge.a, to }));
+			const around = nextAround.get(to) ?? new Map<string, string>();
+			around.set(after.id, id);
+			nextAround.set(to, around);
+		});
+	}
+	const around: Record<string, string[]> = {};
+	for (const [pointId, next] of nextAround) {
+		// At the mesh's rim the first is the one no cell comes to from another.
+		const comesAfter = new Set(next.values());
+		const order: string[] = [];
+		for (const start of [...[...next.keys()].filter((id) => !comesAfter.has(id)), ...next.keys()]) {
+			for (let at: string | undefined = start; at && !order.includes(at); at = next.get(at)) {
+				order.push(at);
+			}
+		}
+		if (order.length > 2) {
+			around[pointId] = order;
+		}
+	}
+	// A side only one cell goes along has the outside on its other side.
+	const outside = edges.flatMap(({ id, a, b }) =>
+		[`${id}>${a}`, `${id}>${b}`].filter(
+			(step, i) => !steps.has(step) && steps.has(`${id}>${i === 0 ? b : a}`),
+		),
+	);
+	return { around, outside };
+};
+
+const keysOf = ({ surfaces }: ITopology) =>
+	surfaces
+		.map((surface) => surface.key)
+		.sort()
+		.join(" ");
+
+/** Whether two shapes have the same edges between the same points, wherever those are. */
+const hasSameEdges = (one: TWalked, other: TWalked) =>
+	one.edges === other.edges ||
+	(one.edges.length === other.edges.length &&
+		one.edges.every((edge, i) => {
+			const { id, a, b } = other.edges[i];
+			return edge.id === id && edge.a === a && edge.b === b;
+		}));
+
+/**
+ * What a changed shape keeps as its `crossing`: when points were moved so that edges cross and
+ * surfaces would be lost for it, how the edges lay before; what it kept already, while they
+ * still cross; and nothing once they don't, as how they lie says it all again.
+ */
+const crossingAfter = (
+	before: TWalked,
+	after: TWalked,
+	surfacesOf = topologyOf,
+): TCrossing | undefined => {
+	if (before.points === after.points && before.edges === after.edges) {
+		return after.crossing;
+	}
+	const kept = before.crossing ?? after.crossing;
+	if (!kept) {
+		if (!hasSameEdges(before, after)) {
+			return undefined;
+		}
+		// Before first: it's remembered from being drawn, and then what's found now is, to be drawn.
+		const was = keysOf(topologyOf(before));
+		if (keysOf(surfacesOf({ points: after.points, edges: after.edges })) === was) {
+			return undefined;
+		}
+	}
+	return hasCrossings(after.points, after.edges)
+		? (after.crossing ?? kept ?? findTopology(before).lying())
+		: undefined;
+};
+
+/**
+ * After a change, whatever made it: shapes whose edges now cross, or no longer do, with what
+ * their surfaces are worked out from (`crossing`) as it has to be. Every commit goes through
+ * this, so no surface is lost to a point moved across an edge.
+ */
+export const keepSurfaces = (before: TDoc, next: TDoc): TDoc => {
+	if (before.shapes === next.shapes) {
+		return next;
+	}
+	const was = new Map(before.shapes.map((shape) => [shape.id, shape]));
+	let changed = false;
+	const shapes = next.shapes.map((shape) => {
+		const old = was.get(shape.id);
+		if (!old || old === shape || shape.text) {
+			return shape;
+		}
+		const crossing = crossingAfter(old, shape);
+		if (crossing === shape.crossing) {
+			return shape;
+		}
+		changed = true;
+		const { crossing: _, ...rest } = shape;
+		return crossing ? { ...rest, crossing } : rest;
+	});
+	return changed ? { ...next, shapes } : next;
+};
+
+/**
+ * Adds to a shape what a copy of `from`'s edges keeps of how they lay, when they cross: the ids
+ * its points and edges have in the shape, and whether it's mirrored, which turns every order round.
+ */
+export const addCrossingOf = (
+	shape: Pick<TShape, "crossing">,
+	from: TWalked,
+	pointIds: Map<string, string>,
+	edgeIds: Map<string, string>,
+	isMirrored = false,
+) => {
+	if (!from.crossing) {
+		return;
+	}
+	const { around, outside } = from.crossing;
+	const steps = new Set(outside);
+	const added: TCrossing = { around: {}, outside: [] };
+	for (const [pointId, order] of Object.entries(around)) {
+		const ids = order.flatMap((id) => edgeIds.get(id) ?? []);
+		added.around[pointIds.get(pointId) ?? pointId] = isMirrored ? ids.reverse() : ids;
+	}
+	for (const { id, a, b } of from.edges) {
+		const edgeId = edgeIds.get(id);
+		for (const [to, back] of [
+			[a, b],
+			[b, a],
+		]) {
+			if (edgeId && steps.has(`${id}>${to}`)) {
+				const end = isMirrored ? back : to;
+				added.outside.push(`${edgeId}>${pointIds.get(end) ?? end}`);
+			}
+		}
+	}
+	shape.crossing = {
+		// A point the copy shares keeps the order it had; what the copy brings there lies as it is.
+		around: { ...added.around, ...shape.crossing?.around },
+		outside: [...(shape.crossing?.outside ?? []), ...added.outside],
+	};
 };
 
 /** Looking points and edges up by id, for walking surfaces. */
@@ -347,9 +589,11 @@ export const polygonsOfSurface = (surface: ISurface, index: IShapeIndex): TVec[]
 ];
 
 /** The surface under a point, the smallest first when they nest. */
-export const surfaceAt = (shape: Pick<TShape, "points" | "edges">, p: TVec): ISurface | null => {
+export const surfaceAt = (shape: TWalked, p: TVec): ISurface | null => {
 	const index = indexShape(shape);
-	for (const surface of topologyOf(shape).surfaces) {
+	const { surfaces } = topologyOf(shape);
+	// Surfaces only lie over each other where edges cross: the one on top is the last drawn.
+	for (const surface of shape.crossing ? [...surfaces].reverse() : surfaces) {
 		if (isInsidePolygons(polygonsOfSurface(surface, index), p)) {
 			return surface;
 		}
@@ -363,9 +607,16 @@ export const surfaceAt = (shape: Pick<TShape, "points" | "edges">, p: TVec): ISu
  * forgets the fills of surfaces that are gone. `after` is changed in place.
  */
 export const carryOverSurfaces = (
-	before: Pick<TShape, "points" | "edges" | "surfaces">,
-	after: Pick<TShape, "points" | "edges" | "surfaces">,
+	before: TWalked & Pick<TShape, "surfaces">,
+	after: TWalked & Pick<TShape, "surfaces">,
 ) => {
+	// Changed in place, so nothing about it is remembered.
+	const crossing = crossingAfter(before, after, freshTopologyOf);
+	if (crossing) {
+		after.crossing = crossing;
+	} else {
+		delete after.crossing;
+	}
 	const now = freshTopologyOf(after);
 	const keys = new Set(now.surfaces.map((surface) => surface.key));
 	const hadFills = Object.keys(before.surfaces).length > 0;

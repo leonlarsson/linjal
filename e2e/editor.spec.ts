@@ -2055,3 +2055,68 @@ test("a number box is dragged to change its number, and a click on it types", as
 	expect(scale[0]).toBeCloseTo(1.1, 5);
 	expect(scale[1]).toBeCloseTo(1.1, 5);
 });
+
+test("no surface goes missing when a point is dragged across the shape's other sides", async ({
+	page,
+}) => {
+	await openEditor(page);
+	const gem = await read(page, (s) => {
+		const shape = s.doc.shapes.find((one) => one.name === "Gem");
+		return shape && { id: shape.id, points: shape.points, edges: shape.edges, at: shape.transform };
+	});
+	if (!gem) {
+		throw new Error("No Gem in the first starter");
+	}
+	await act(
+		page,
+		(s, id) => {
+			s.setPlaying(false);
+			s.setTime(0);
+			s.select({ shapeIds: [id], editingId: id });
+			s.setTool("edit");
+		},
+		gem.id,
+	);
+	// The status bar says how many it has.
+	const surfaces = async () =>
+		(await page.getByText(/\d+ surfaces/).textContent())?.match(/\d+ surfaces/)?.[0];
+	const before = await surfaces();
+	// The point most sides meet at, taken far out over the others.
+	const joined = (id: string) => gem.edges.filter((edge) => edge.a === id || edge.b === id).length;
+	const [point] = [...gem.points].sort((a, b) => joined(b.id) - joined(a.id));
+	const from = await onCanvas(page, [point.x + gem.at.x, point.y + gem.at.y]);
+	await page.mouse.move(from.x, from.y);
+	await page.mouse.down();
+	await page.mouse.move(from.x + 90, from.y + 60, { steps: 5 });
+	await page.mouse.move(from.x + 230, from.y + 130, { steps: 8 });
+	await page.mouse.up();
+	const moved = await read(page, (s) => {
+		const shape = s.doc.shapes.find((one) => one.name === "Gem");
+		return { points: shape?.points, isCrossed: !!shape?.crossing };
+	});
+	expect(moved.points).not.toEqual(gem.points);
+	expect(moved.isCrossed).toBe(true);
+	expect(await surfaces()).toBe(before);
+	// Joined to another shape, its surfaces come along.
+	await act(
+		page,
+		(s, id) => {
+			const ring = s.doc.shapes.find((one) => one.name === "Ring");
+			s.select({ shapeIds: ring ? [ring.id, id] : [], editingId: null });
+		},
+		gem.id,
+	);
+	await page.keyboard.press("Control+j");
+	await page.waitForFunction(() =>
+		globalThis.__editorStore.getState().doc.shapes.every((one) => one.name !== "Gem"),
+	);
+	expect(await read(page, (s) => s.doc.shapes.filter((one) => one.crossing).length)).toBe(1);
+	await page.keyboard.press("Control+z");
+	// Both undone, it's as it was, with nothing kept.
+	await page.keyboard.press("Control+z");
+	const undone = await read(page, (s) => {
+		const shape = s.doc.shapes.find((one) => one.name === "Gem");
+		return { points: shape?.points, isCrossed: !!shape?.crossing };
+	});
+	expect(undone).toEqual({ points: gem.points, isCrossed: false });
+});

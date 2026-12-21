@@ -36,6 +36,8 @@ export interface IMesh {
 	 * top catches the light, one side is in shade.
 	 */
 	shades?: number[];
+	/** Its cells all go round the same way, and irregular enough, one can fold over the next. */
+	canFold?: boolean;
 }
 
 const mod = (value: number, by: number) => ((value % by) + by) % by;

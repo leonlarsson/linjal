@@ -57,6 +57,7 @@ const LEFT_OUT = [
 	"points",
 	"edges",
 	"surfaces",
+	"crossing",
 	"effects.*.cycleCount",
 	"follow.lapCount",
 	"stamps.flowLaps",

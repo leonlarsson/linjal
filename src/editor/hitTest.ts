@@ -107,7 +107,9 @@ export const hitInShape = (
 		return { kind: "edge", shapeId, edgeId: bestEdge.id, t: bestEdge.t };
 	}
 	if (options.surfaces !== "none") {
-		for (const surface of posed.topology.surfaces) {
+		const { surfaces } = posed.topology;
+		// Where edges cross, surfaces lie over each other: the one on top is the last drawn.
+		for (const surface of posed.base.crossing ? [...surfaces].reverse() : surfaces) {
 			if (options.surfaces === "filled" && !paintOfSurface(shape, surface.key)) {
 				continue;
 			}

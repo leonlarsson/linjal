@@ -15,7 +15,7 @@ import { facetColorsOf } from "./facets";
 import { newId } from "./ids";
 import { addEdge, addPoint, splitEdge } from "./network";
 import type { TEdge, TFacets, TShape } from "./schema";
-import { freshTopologyOf, indexShape, polygonsOfSurface } from "./topology";
+import { addCrossingOf, freshTopologyOf, indexShape, polygonsOfSurface } from "./topology";
 
 /**
  * Things done to a whole shape. Like `network.ts`, these change the shape they're given in
@@ -118,10 +118,12 @@ export const applySymmetry = (shape: TShape, copies: TMatrix[]) => {
 	const reach = Math.max(box.maxX - box.minX, box.maxY - box.minY, 1) * 1e-4;
 	const edgeKey = (edge: TEdge) =>
 		`${[edge.a, edge.b].sort().join(">")}:${JSON.stringify(edge.a < edge.b ? [edge.handleA, edge.handleB] : [edge.handleB, edge.handleA])}`;
-	const known = new Set(edges.map(edgeKey));
+	const known = new Map(edges.map((edge) => [edgeKey(edge), edge.id]));
+	const original = { points: shape.points, edges: shape.edges, crossing: shape.crossing };
 	for (const copy of copies.slice(1)) {
 		// A point that lands on one already there is that point: the two halves share it.
 		const idOf = new Map<string, string>();
+		const edgeIdOf = new Map<string, string>();
 		for (const point of shape.points) {
 			const at = applyMatrix(copy, [point.x, point.y]);
 			const same = points.find((other) => distance([other.x, other.y], at) <= reach);
@@ -148,11 +150,14 @@ export const applySymmetry = (shape: TShape, copies: TMatrix[]) => {
 				handleB: edge.handleB && applyToDirection(copy, edge.handleB),
 			};
 			// An edge along the line lands on itself: once is enough.
-			if (!known.has(edgeKey(made))) {
-				known.add(edgeKey(made));
+			const same = known.get(edgeKey(made));
+			edgeIdOf.set(edge.id, same ?? made.id);
+			if (!same) {
+				known.set(edgeKey(made), made.id);
 				edges.push(made);
 			}
 		}
+		addCrossingOf(shape, original, idOf, edgeIdOf, copy[0] * copy[3] - copy[1] * copy[2] < 0);
 	}
 	shape.points = points;
 	shape.edges = edges;

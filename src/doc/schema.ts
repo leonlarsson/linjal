@@ -551,6 +551,18 @@ export const TextSchema = z.object({
 });
 export type TText = z.output<typeof TextSchema>;
 
+/**
+ * How a shape's edges lay before some were moved across each other, kept for as long as they
+ * cross: once they do, how they lie no longer says what surfaces they close (`doc/topology.ts`).
+ */
+export const CrossingSchema = z.object({
+	/** The edges at each point where three or more meet, by the point's id, in their order round it. */
+	around: z.record(z.string(), z.array(z.string())).default({}),
+	/** The way round the outside, as steps along edges: `<edge id>><id of the point it goes to>`. */
+	outside: z.array(z.string()).default([]),
+});
+export type TCrossing = z.output<typeof CrossingSchema>;
+
 export const ShapeSchema = z.object({
 	id: z.string(),
 	name: z.string().default("Shape"),
@@ -565,6 +577,8 @@ export const ShapeSchema = z.object({
 	 * a surface empty whatever the shape's fill is: the hole of a letter, a cut-out.
 	 */
 	surfaces: z.record(z.string(), PaintSchema.nullable()).default({}),
+	/** Only while its edges cross: what its surfaces are worked out from then. */
+	crossing: CrossingSchema.optional(),
 	/** What fills the surfaces that have no fill of their own; null leaves them empty. */
 	fill: PaintSchema.nullable().default(null),
 	/** The words this shape spells, when it's text: its points are then drawn from them (`TextSchema`). */

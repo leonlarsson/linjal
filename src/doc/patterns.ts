@@ -63,7 +63,7 @@ import {
 	type TShape,
 } from "./schema";
 import { filledShapeFromPathData } from "./svgPath";
-import { edgeIdsOfSurfaceKey, freshTopologyOf, surfaceKeyOf } from "./topology";
+import { crossingOfCells, edgeIdsOfSurfaceKey, freshTopologyOf, surfaceKeyOf } from "./topology";
 
 /**
  * Patterns made from settings: a tiling of cells, bands stacked back to front, shapes strewn
@@ -1181,6 +1181,7 @@ const meshShape = (name: string, mesh: IMesh, options: TPatternOptions): TShape 
 		mesh.cells,
 		numberedIds(`${options.seed.toString(36)}_`),
 	);
+	const crossing = mesh.canFold ? crossingOfCells(edges, mesh.cells, edgesOfCells) : undefined;
 	const shape = newShape({
 		name,
 		points,
@@ -1188,6 +1189,8 @@ const meshShape = (name: string, mesh: IMesh, options: TPatternOptions): TShape 
 		origin: middleOf(box),
 		fill: { kind: "solid", color: colors[0] },
 		stroke: hasLines ? lineStrokeOf(options) : NO_STROKE,
+		// A very irregular mesh can fold a cell over the next: both are still drawn.
+		...(crossing && { crossing }),
 	} as Partial<TShape>);
 	if (coloring === "facets") {
 		shape.facets = FacetsSchema.parse({ enabled: true, lightAngle: -60, contrast: 0.5 });
@@ -1195,9 +1198,10 @@ const meshShape = (name: string, mesh: IMesh, options: TPatternOptions): TShape 
 	}
 	// A cell's surface is named by its edges. Where an outline touches itself that name can be of
 	// no surface, and the cell would be left the shape's own fill (a ray of Vortex, for a frame).
-	const surfaces = touchesItself
-		? cellsOfSurfaces(shape, edgesOfCells)
-		: edgesOfCells.map((ids, cell) => ({ key: surfaceKeyOf(ids), cell }));
+	const surfaces =
+		touchesItself && !crossing
+			? cellsOfSurfaces(shape, edgesOfCells)
+			: edgesOfCells.map((ids, cell) => ({ key: surfaceKeyOf(ids), cell }));
 	const colorCells = (colorOf: (cell: number) => string | null) => {
 		const cellColors = mesh.cells.map((_, cell) => colorOf(cell));
 		for (const { key, cell } of surfaces) {
@@ -1326,6 +1330,7 @@ const trianglesIn = ({ box, size, stray, seed }: TPatternOptions): IMesh => {
 		cells,
 		tilesOf: (colorCount) =>
 			colorCount === 2 ? pointsDown.map((isDown) => (isDown ? 1 : 0)) : null,
+		canFold: true,
 	};
 };
 

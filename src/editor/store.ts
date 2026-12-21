@@ -8,7 +8,7 @@ import { DEFAULT_BRUSH, type IBrush } from "#/doc/makers";
 import { numberDrawnNames } from "#/doc/names";
 import type { TDoc, TEase, TShape } from "#/doc/schema";
 import { STARTERS } from "#/doc/starters";
-import { freshTopologyOf } from "#/doc/topology";
+import { freshTopologyOf, keepSurfaces } from "#/doc/topology";
 import { keepOnHotReload } from "#/lib/hot";
 import { clamp } from "#/lib/math";
 
@@ -465,6 +465,7 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 			if (next === doc) {
 				return;
 			}
+			next = keepSurfaces(doc, next);
 			next = withSurfaceTracksFollowing(doc, next);
 			// Linked copies take what was changed in one of them.
 			next = syncLinked(doc, next);
