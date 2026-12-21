@@ -1396,6 +1396,12 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"example planets at 0.15": "f392bb00dfa0aaee",
 	"example planets at 0.4": "9e37aa86e473cd1a",
 	"example planets at 0.85": "874235f69d456446",
+	"example ripples at 0.15": "98805f42925a5e61",
+	"example ripples at 0.4": "20e798897ab8569d",
+	"example ripples at 0.85": "e429178eaabae8a1",
+	"example spiral at 0.15": "cb0bbf449c08216b",
+	"example spiral at 0.4": "ca017a4ab0373037",
+	"example spiral at 0.85": "dda0457cb69f9389",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */

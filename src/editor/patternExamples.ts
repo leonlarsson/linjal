@@ -7,7 +7,9 @@ import ember from "../../examples/patterns/ember.json";
 import planets from "../../examples/patterns/planets.json";
 import portal from "../../examples/patterns/portal.json";
 import prism from "../../examples/patterns/prism.json";
+import ripples from "../../examples/patterns/ripples.json";
 import silk from "../../examples/patterns/silk.json";
+import spiral from "../../examples/patterns/spiral.json";
 import swell from "../../examples/patterns/swell.json";
 import vortex from "../../examples/patterns/vortex.json";
 import wildfire from "../../examples/patterns/wildfire.json";
@@ -50,4 +52,6 @@ export const PATTERN_EXAMPLES: IPatternExample[] = [
 	exampleOf("silk", "Silk", silk),
 	exampleOf("wildfire", "Wildfire", wildfire),
 	exampleOf("planets", "Planets", planets),
+	exampleOf("ripples", "Ripples", ripples),
+	exampleOf("spiral", "Spiral", spiral),
 ];
