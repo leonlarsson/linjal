@@ -968,10 +968,11 @@ const OwnPatternPage = () => {
 		motion,
 		base: settings,
 		time: playhead,
-		onChange: (next, base) => {
+		onChange: (next, base, startsOver) => {
 			setPicture({ ...picture, motion: next, settings: base ?? picture.settings });
-			// A pattern that starts moving plays, so the choice shows at once; one that stops, stops.
-			if (next.tracks.length > 0 && motion.tracks.length === 0) {
+			// A pattern that starts moving plays, so the choice shows at once, as does an example
+			// put in hand, from its start; one that stops, stops.
+			if (next.tracks.length > 0 && (motion.tracks.length === 0 || startsOver)) {
 				setTime(0);
 				setPlaying(true);
 			}

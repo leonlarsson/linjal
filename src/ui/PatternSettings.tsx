@@ -737,6 +737,7 @@ const MotionSettings = ({
 										? withDuration(example.motion, motion.duration)
 										: example.motion,
 									example.settings,
+									true,
 								)
 							}
 						>
@@ -881,8 +882,11 @@ export interface IPatternMoves {
 	motion: TPatternMotion;
 	base: TPatternSettings;
 	time: number;
-	/** A new motion, and the settings too when they change with it (a setting that stops moving). */
-	onChange: (motion: TPatternMotion, settings?: TPatternSettings) => void;
+	/**
+	 * A new motion, and the settings too when they change with it (a setting that stops moving);
+	 * `startsOver` when it's a whole new pattern to watch (an example), played from its start.
+	 */
+	onChange: (motion: TPatternMotion, settings?: TPatternSettings, startsOver?: boolean) => void;
 	/** Why the loop's length isn't set here (the editor's is the document's), when it isn't. */
 	loopLengthOff?: string;
 }

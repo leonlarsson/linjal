@@ -1299,6 +1299,16 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await page.getByRole("button", { name: "Shuffle" }).click();
 	await expect(prism).toHaveAttribute("aria-pressed", "false");
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	// Paused on a moving pattern, another example plays from its start.
+	await page.getByRole("button", { name: "Pause" }).click();
+	await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+	await examples.getByRole("button", { name: "Circuit" }).click();
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	// After a reload, which opens paused, too.
+	await page.reload();
+	await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+	await examples.getByRole("button", { name: "Ember" }).click();
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 });
 
 test("Change pattern on a moving pattern shows it at the playhead, keyframes what's changed there, and keeps the rest", async ({
