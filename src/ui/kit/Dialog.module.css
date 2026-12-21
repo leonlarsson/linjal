@@ -34,9 +34,7 @@
 	/* Clips the title bar's band to the rounded corners. */
 	overflow: hidden;
 	transform: translate(calc(-50% + var(--drag-x, 0px)), calc(-50% + var(--drag-y, 0px)));
-	transition:
-		transform 120ms ease-out,
-		opacity 120ms ease-out;
+	transition: opacity 120ms ease-out;
 }
 
 /* Its settings are previewed on the artwork: nothing dims, and it stands at the canvas's corner. */
@@ -62,16 +60,12 @@
 	width: 360px;
 }
 
+/* It fades in and out where it stands, never scaled: a browser draws a scaled layer as a picture
+   of itself, soft until it's drawn again, and a heavy dialog (the pattern generator's pictures)
+   stayed blurred and doubled for a while as it opened. */
 .popup[data-starting-style],
 .popup[data-ending-style] {
 	opacity: 0;
-	transform: translate(calc(-50% + var(--drag-x, 0px)), calc(-50% + var(--drag-y, 0px))) scale(0.98);
-}
-
-/* Beside the artwork it isn't centred, so it fades in where it stands rather than sliding from the middle. */
-.popup[data-aside][data-starting-style],
-.popup[data-aside][data-ending-style] {
-	transform: translate(var(--drag-x, 0px), var(--drag-y, 0px)) scale(0.98);
 }
 
 /* Moved by its title bar (useDialogDrag): no easing while it follows the pointer. */
