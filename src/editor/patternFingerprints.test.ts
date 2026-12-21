@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
+import { buildDisplayList } from "#/doc/displayList";
 import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 
 import {
@@ -701,6 +702,25 @@ describe("what links draw", () => {
 	it("is taken again the same way each time", () => {
 		const [, picture] = PICTURES[0];
 		expect(fingerprintOf(picture)).toBe(fingerprintOf(picture));
+	});
+
+	// The fingerprints can't see this: they take ids by order, and Facets strays a surface by its
+	// name, made of its edges' ids, when it's drawn.
+	it("shades a Facets pattern the same each time it's made", () => {
+		const picture: IPatternPicture = {
+			settings: { ...DEFAULT_PATTERN, kind: "triangles", coloring: "facets", seed: 4242 },
+			grid: DEFAULT_GRID,
+			width: 800,
+			height: 600,
+		};
+		const colorsOf = () =>
+			JSON.stringify(buildDisplayList(docOfPicture(picture), 0)).match(/#[0-9a-f]{6}/g);
+		const first = colorsOf();
+		expect(new Set(first).size, "its surfaces stray from each other").toBeGreaterThan(10);
+		expect(colorsOf()).toEqual(first);
+		// Another throw strays otherwise.
+		picture.settings = { ...picture.settings, seed: 4243 };
+		expect(colorsOf()).not.toEqual(first);
 	});
 
 	// Hundreds of pictures: a few seconds here, longer on a slower machine.

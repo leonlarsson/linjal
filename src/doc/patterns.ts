@@ -27,6 +27,7 @@ import {
 	markOutline,
 	middleOf,
 	NO_STROKE,
+	numberedIds,
 	outlinesParts,
 	outlinesShape,
 	rampOf,
@@ -904,7 +905,14 @@ const middleOfCell = (cell: TVec[]): TVec => [
  */
 const meshShape = (name: string, mesh: IMesh, options: TPatternOptions): TShape => {
 	const { box, colors, coloring, hasLines } = options;
-	const { points, edges, edgesOfCells } = outlinesParts(mesh.cells);
+	// Ids the same every time these settings are made, since a surface is named by its edges'
+	// ids and Facets strays each surface by its name: thrown ids shaded the same pattern anew
+	// each time it was made (a link opened twice, a slider stepped back and forth). The seed is
+	// in them so another throw strays its cells otherwise too.
+	const { points, edges, edgesOfCells } = outlinesParts(
+		mesh.cells,
+		numberedIds(`${options.seed.toString(36)}_`),
+	);
 	const shape = newShape({
 		name,
 		points,

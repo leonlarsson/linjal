@@ -434,11 +434,22 @@ export const smoothLineParts = (spots: TVec[], isClosed: boolean) => {
 };
 
 /**
+ * Ids numbered in the order they're asked for, after `prefix`: the same every time for what's
+ * made the same way, where `newId()` throws new ones. Point and edge ids only have to be unique
+ * within their shape (a duplicate keeps them), and they're shorter than thrown ones.
+ */
+export const numberedIds = (prefix: string) => {
+	let count = 0;
+	return () => `${prefix}${(count++).toString(36)}`;
+};
+
+/**
  * One shape from outlines given as corners: corners that coincide (or all but) become one
  * point and sides that coincide one edge, so neighbours share them. With `edgesOfCells`, the
- * edges each outline went round, in its order.
+ * edges each outline went round, in its order. With `idOf`, the points and edges take their ids
+ * from it rather than new random ones (`numberedIds()`).
  */
-export const outlinesParts = (outlines: TVec[][]) => {
+export const outlinesParts = (outlines: TVec[][], idOf?: () => string) => {
 	const points = new Map<number, TPoint>();
 	const edges = new Map<string, TEdge>();
 	const STEP = 100;
@@ -458,6 +469,9 @@ export const outlinesParts = (outlines: TVec[][]) => {
 			}
 		}
 		const made = makePoint(at);
+		if (idOf) {
+			made.id = idOf();
+		}
 		points.set(keyOf(gx, gy), made);
 		return made;
 	};
@@ -473,6 +487,9 @@ export const outlinesParts = (outlines: TVec[][]) => {
 			let edge = edges.get(key);
 			if (!edge) {
 				edge = makeEdge(a.id, b.id);
+				if (idOf) {
+					edge.id = idOf();
+				}
 				edges.set(key, edge);
 			}
 			ids.push(edge.id);
