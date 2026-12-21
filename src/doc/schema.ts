@@ -812,6 +812,11 @@ export const PatternSchema = z.object({
 	 * Only where there are at least that many.
 	 */
 	heavyLineEvery: z.number().int().min(0).max(10).default(5),
+	/**
+	 * How its lines end, and its dashes: `auto` as each style draws them (round, a dash flat);
+	 * dots stay round whatever this says, since a dot is a round end.
+	 */
+	lineEnds: z.enum(["auto", "round", "square", "flat"]).default("auto"),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

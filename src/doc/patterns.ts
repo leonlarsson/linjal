@@ -752,6 +752,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	clipsToMargin: false,
 	lineOpacity: 1,
 	heavyLineEvery: 5,
+	lineEnds: "auto",
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -882,6 +883,7 @@ export const randomPattern = (
 		clipsToMargin: false,
 		lineOpacity: 1,
 		heavyLineEvery: 5,
+		lineEnds: "auto",
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -2121,6 +2123,7 @@ const underAll = (
 		],
 		[lines !== "none", areOn && settings.lineColor !== start.lineColor, "Line color"],
 		[lines !== "none", areOn && settings.lineOpacity !== start.lineOpacity, "Line opacity"],
+		[lines !== "none", (isDrawn || areOn) && settings.lineEnds !== start.lineEnds, "Line ends"],
 		[
 			hidden("heavyLines"),
 			(isDrawn || areOn) && settings.heavyLineEvery !== start.heavyLineEvery,

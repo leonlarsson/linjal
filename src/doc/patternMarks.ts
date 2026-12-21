@@ -108,7 +108,7 @@ const fadedPaint = (paint: TStroke["paint"], opacity: number): TStroke["paint"] 
 /** A line of the pattern's own line width, style and opacity, in a paint. */
 export const patternStrokeOf = (
 	options: Pick<TPatternOptions, "lineWidth" | "lineStyle"> &
-		Partial<Pick<TPatternOptions, "lineOpacity">>,
+		Partial<Pick<TPatternOptions, "lineOpacity" | "lineEnds">>,
 	paint: TStroke["paint"],
 	widthProfile: TStroke["widthProfile"] = [],
 ): TStroke => {
@@ -119,6 +119,11 @@ export const patternStrokeOf = (
 		// A dash too short to see, with round ends: a row of dots.
 		dotted: { cap: "round", dashLength: 0.01, dashGap: width * 2.5 },
 	}[options.lineStyle] as Pick<TStroke, "cap" | "dashLength" | "dashGap">;
+	// Ends chosen apply to lines and dashes; a dot is a round end, so dots keep it.
+	const ends = options.lineEnds ?? "auto";
+	if (ends !== "auto" && options.lineStyle !== "dotted") {
+		dashes.cap = ends === "flat" ? "butt" : ends;
+	}
 	return {
 		enabled: true,
 		paint: fadedPaint(paint, options.lineOpacity ?? 1),

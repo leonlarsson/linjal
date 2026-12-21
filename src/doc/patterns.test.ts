@@ -235,6 +235,17 @@ describe("patterns", () => {
 		);
 	});
 
+	it("ends lines and dashes as asked, and keeps dots round", () => {
+		const capOf = (patch: Partial<TPatternOptions>) =>
+			makePattern(optionsFor({ kind: "squares", hasLines: true, ...patch })).shapes[0].stroke.cap;
+		expect(capOf({})).toBe("round");
+		expect(capOf({ lineStyle: "dashed" })).toBe("butt");
+		expect(capOf({ lineEnds: "square" })).toBe("square");
+		expect(capOf({ lineStyle: "dashed", lineEnds: "round" })).toBe("round");
+		expect(capOf({ lineEnds: "flat" })).toBe("butt");
+		expect(capOf({ lineStyle: "dotted", lineEnds: "flat" })).toBe("round");
+	});
+
 	it("clips to its margin when asked, in a clipped group of its own, the frame outside it", () => {
 		for (const kind of ["contours", "squares"] as const) {
 			const options = optionsFor({

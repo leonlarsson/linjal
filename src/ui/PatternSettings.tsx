@@ -198,6 +198,13 @@ const autoLineColorOf = (settings: TPatternSettings, lines: TPatternLines) => {
 	return lines === "contours" ? mixColors(last, "#000000", 0.32) : patternLineColor(settings);
 };
 
+const LINE_ENDS: { value: TPatternSettings["lineEnds"]; label: string }[] = [
+	{ value: "auto", label: "Auto" },
+	{ value: "round", label: "Round" },
+	{ value: "square", label: "Square" },
+	{ value: "flat", label: "Flat" },
+];
+
 const LINE_STYLES: { value: TPatternSettings["lineStyle"]; label: string }[] = [
 	{ value: "solid", label: "Solid" },
 	{ value: "dashed", label: "Dashed" },
@@ -1031,6 +1038,22 @@ export const PatternSettings = ({
 							options={LINE_STYLES}
 							disabled={!!linesOff}
 							onChange={(lineStyle) => change({ lineStyle })}
+						/>
+					)}
+
+					{isAll && (
+						<SegmentedField
+							label="Line ends"
+							hint={
+								linesOff ??
+								(settings.lineStyle === "dotted"
+									? "Dots are always round. Choose Solid or Dashed to change how lines end."
+									: "How its lines and dashes end: Auto as each style draws them.")
+							}
+							value={settings.lineEnds}
+							options={LINE_ENDS}
+							disabled={!!linesOff || settings.lineStyle === "dotted"}
+							onChange={(lineEnds) => change({ lineEnds })}
 						/>
 					)}
 
