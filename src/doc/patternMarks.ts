@@ -968,16 +968,19 @@ export const flowIn = (options: TPatternOptions): IPatternMade => {
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
 	const apart = Math.max(size, Math.sqrt((width * height) / 1800), 4);
-	const field = noiseField(
-		options.seed + 11,
-		apart * 7,
-		0.3,
-		options.fieldShift,
-		options.fieldShiftReach,
-	);
+	// The lines are laid out on the land at rest, and a drifting one only bends them (below), so
+	// as it moves no line drops out, comes back or takes another's color, and at a whole turn
+	// it's the very picture at rest again.
+	const turnIn = (field: (x: number, y: number) => number) => (x: number, y: number) =>
+		base + (field(x, y) - 0.5) * swirl;
 	const base = degToRad(angle);
 	const swirl = TAU * (0.15 + stray * 1.6);
-	const turnAt = (x: number, y: number) => base + (field(x, y) - 0.5) * swirl;
+	const turnAt = turnIn(noiseField(options.seed + 11, apart * 7, 0.3));
+	const drift = options.fieldShift - Math.round(options.fieldShift);
+	const driftedTurnAt =
+		drift === 0
+			? null
+			: turnIn(noiseField(options.seed + 11, apart * 7, 0.3, drift, options.fieldShiftReach));
 	const step = apart * 0.3;
 	// Where every line's points are, in squares of `apart`, so nearness is asked of a few.
 	const taken = new Map<string, { at: TVec; line: number }[]>();
@@ -998,21 +1001,21 @@ export const flowIn = (options: TPatternOptions): IPatternMade => {
 	const isInside = ([x, y]: TVec) =>
 		x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY;
 	const most = Math.ceil((Math.max(width, height) * 2) / step);
+	// Half a step to see which way, then the whole step that way.
+	const stepFrom = (at: TVec, way: 1 | -1, turnOf: (x: number, y: number) => number): TVec => {
+		const turn = turnOf(...at);
+		const half: TVec = [
+			at[0] + Math.cos(turn) * step * 0.5 * way,
+			at[1] + Math.sin(turn) * step * 0.5 * way,
+		];
+		const turnThere = turnOf(...half);
+		return [at[0] + Math.cos(turnThere) * step * way, at[1] + Math.sin(turnThere) * step * way];
+	};
 	const trace = (from: TVec, line: number, way: 1 | -1) => {
 		const spots: TVec[] = [];
 		let at = from;
 		for (let i = 0; i < most; i++) {
-			// Half a step to see which way, then the whole step that way.
-			const turn = turnAt(...at);
-			const half: TVec = [
-				at[0] + Math.cos(turn) * step * 0.5 * way,
-				at[1] + Math.sin(turn) * step * 0.5 * way,
-			];
-			const turnThere = turnAt(...half);
-			const next: TVec = [
-				at[0] + Math.cos(turnThere) * step * way,
-				at[1] + Math.sin(turnThere) * step * way,
-			];
+			const next = stepFrom(at, way, turnAt);
 			if (!isInside(next) || !isClear(next, line, apart * 0.5)) {
 				break;
 			}
@@ -1029,6 +1032,8 @@ export const flowIn = (options: TPatternOptions): IPatternMade => {
 		return spots;
 	};
 	const lines: TVec[][] = [];
+	// Where each line starts, and how many steps it takes back and on from there.
+	const laid: { start: TVec; back: number; on: number }[] = [];
 	// Starts on a shuffled grid, each only where no line passes near.
 	const starts: TVec[] = [];
 	for (let y = box.minY + apart / 2; y < box.maxY; y += apart) {
@@ -1045,11 +1050,14 @@ export const flowIn = (options: TPatternOptions): IPatternMade => {
 			continue;
 		}
 		const line = lines.length;
-		const spots = [...trace(start, line, -1).reverse(), start, ...trace(start, line, 1)];
+		const back = trace(start, line, -1);
+		const on = trace(start, line, 1);
+		const spots = [...back.reverse(), start, ...on];
 		if (spots.length < 5) {
 			continue;
 		}
 		lines.push(spots);
+		laid.push({ start, back: back.length, on: on.length });
 		for (const at of spots) {
 			const key = cellOf(...at);
 			taken.set(key, [...(taken.get(key) ?? []), { at, line }]);
@@ -1057,10 +1065,40 @@ export const flowIn = (options: TPatternOptions): IPatternMade => {
 	}
 	const marks = markColorsOf(colors);
 	const byColor = marks.map(() => [] as { points: TPoint[]; edges: TEdge[] }[]);
-	for (const spots of lines) {
-		byColor[Math.floor(random() * marks.length)].push(
-			smoothLineParts(simplified(spots, step * 0.08), false),
-		);
+	// Drifting, each line is traced again from where it starts, as many steps each way, through
+	// the moved land, stopping only at the box's edge.
+	const retrace = (
+		from: TVec,
+		count: number,
+		way: 1 | -1,
+		turnOf: (x: number, y: number) => number,
+	) => {
+		const spots: TVec[] = [];
+		let at = from;
+		for (let i = 0; i < count; i++) {
+			const next = stepFrom(at, way, turnOf);
+			if (!isInside(next)) {
+				break;
+			}
+			spots.push(next);
+			at = next;
+		}
+		return spots;
+	};
+	const shown = driftedTurnAt
+		? laid.map(({ start, back, on }) => [
+				...retrace(start, back, -1, driftedTurnAt).reverse(),
+				start,
+				...retrace(start, on, 1, driftedTurnAt),
+			])
+		: lines;
+	for (const spots of shown) {
+		// Each line takes its color in turn even when drifting has left it too short to draw, so
+		// the others keep theirs.
+		const which = Math.floor(random() * marks.length);
+		if (spots.length > 1) {
+			byColor[which].push(smoothLineParts(simplified(spots, step * 0.08), false));
+		}
 	}
 	const taper: TStroke["widthProfile"] =
 		variant === "tapered"

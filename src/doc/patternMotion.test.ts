@@ -252,6 +252,28 @@ describe("patterns that move", () => {
 	});
 });
 
+describe("Flow drifting", () => {
+	it("bends the lines laid out at rest: none drops out or changes color, and a whole turn is the picture at rest", () => {
+		const settings = {
+			...DEFAULT_PATTERN,
+			kind: "flow",
+			seed: 7,
+			size: 20,
+			colors: ["#000000", "#111111", "#222222", "#333333"],
+			box: { minX: 0, minY: 0, maxX: 600, maxY: 400 },
+		} as TPattern;
+		const at = (fieldShift: number) => makePattern({ ...settings, fieldShift }).shapes;
+		const pointsOf = (shapes: ReturnType<typeof at>) =>
+			JSON.stringify(shapes.map((shape) => shape.points.map((point) => [point.x, point.y])));
+		expect(pointsOf(at(1))).toBe(pointsOf(at(0)));
+		// Each color keeps its shape a moment on, its lines moved.
+		const rest = at(0);
+		const moved = at(0.01);
+		expect(moved.map((shape) => shape.name)).toEqual(rest.map((shape) => shape.name));
+		expect(pointsOf(moved)).not.toBe(pointsOf(rest));
+	});
+});
+
 describe("stopping a setting", () => {
 	it("a diamond that leaves one keyframe stops the setting there, holding that keyframe's value", () => {
 		const settings = { ...DEFAULT_PATTERN, size: 40 };
