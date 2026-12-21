@@ -50,9 +50,9 @@
 	gap: 8px;
 	min-height: 0;
 	padding: 10px;
+	/* No room kept for the scrollbar, as in the inspector: kept, it was a lane every line across
+	   the column stopped short of on the right. */
 	overflow-y: auto;
-	/* The scrollbar's room is always kept, so the fields don't shift when a kind has more of them. */
-	scrollbar-gutter: stable;
 }
 
 /* The column scrolls instead of squeezing: no control is shorter for a kind with more fields. */
