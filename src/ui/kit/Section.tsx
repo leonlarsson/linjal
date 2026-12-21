@@ -66,6 +66,11 @@ interface ISectionProps {
 	toggle?: { checked: boolean; onChange: (checked: boolean) => void; disabledReason?: string };
 	/** A few quiet words after the title saying what's inside, shown while it's folded. */
 	summary?: string;
+	/**
+	 * Other words its panel's search finds it by, as it does by its title (whole, every field in
+	 * it): what someone might look for it as ("animate" for Motion, "colour" for Colors).
+	 */
+	keywords?: string;
 }
 
 /**
@@ -81,6 +86,7 @@ export const Section = ({
 	isHeaderOnly: isEmpty = false,
 	toggle,
 	summary,
+	keywords,
 }: ISectionProps) => {
 	const isHeaderOnly = toggle ? !toggle.checked : isEmpty;
 	const switchId = useId();
@@ -104,7 +110,7 @@ export const Section = ({
 	}
 	// While its panel is searched, a section is open whatever its fold, and the fold is left alone.
 	const query = usePanelFilter();
-	const isTitleFound = query !== "" && matchesFilter(title, query);
+	const isTitleFound = query !== "" && matchesFilter(`${title} ${keywords ?? ""}`, query);
 	return (
 		<Collapsible.Root
 			render={<section />}

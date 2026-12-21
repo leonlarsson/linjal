@@ -421,6 +421,8 @@ interface IGroupProps {
 	isOpenAtFirst?: boolean;
 	/** What's inside, said after the title while it's folded. */
 	summary?: string;
+	/** Other words the search finds it by, whole (the kit `Section`'s). */
+	keywords?: string;
 	children: ReactNode;
 }
 
@@ -431,6 +433,7 @@ const Group = ({
 	foldId = title.toLowerCase(),
 	isOpenAtFirst = true,
 	summary,
+	keywords,
 	children,
 }: IGroupProps) =>
 	isFolding ? (
@@ -440,6 +443,7 @@ const Group = ({
 				id={`patterns.${foldId}`}
 				defaultOpen={isOpenAtFirst}
 				summary={summary}
+				keywords={keywords}
 			>
 				{children}
 			</Section>
@@ -1174,7 +1178,7 @@ export const PatternSettings = ({
 
 			<div className={styles.found}>
 				<PanelFilter query={query}>
-					<Group title="Pattern" isFolding={isAll}>
+					<Group title="Pattern" isFolding={isAll} keywords="kind type shape tiling">
 						<Searchable words={KIND_WORDS}>
 							<fieldset className={styles.kinds} aria-label="Pattern">
 								{!foundKindsShown && (
@@ -1379,7 +1383,11 @@ export const PatternSettings = ({
 							)}
 					</Group>
 
-					<Group title="Colors" isFolding={isAll}>
+					<Group
+						title="Colors"
+						isFolding={isAll}
+						keywords="colour colours palette gradient shading"
+					>
 						{shows("coloring") && (
 							<SelectField
 								label="Coloring"
@@ -1567,7 +1575,7 @@ export const PatternSettings = ({
 					</Group>
 
 					{(isAll ? lines !== "none" : isDrawn) && (
-						<Group title="Lines" isFolding={isAll}>
+						<Group title="Lines" isFolding={isAll} keywords="stroke outline dashes">
 							{isAll && lineSwitch && (
 								<SwitchField
 									label={lineSwitch.label}
@@ -1721,7 +1729,7 @@ export const PatternSettings = ({
 					)}
 
 					{isAll && (
-						<Group title="Frame" isFolding>
+						<Group title="Frame" isFolding keywords="border margin edge">
 							<SliderField
 								label="Margin"
 								action={keyOf("margin", "margin")}
@@ -1864,6 +1872,7 @@ export const PatternSettings = ({
 					{moves && (
 						<Group
 							title="Motion"
+							keywords="animate animation animated move moving play loop keyframes speed"
 							isFolding
 							foldId={isAll ? "motion" : "simple.motion"}
 							isOpenAtFirst={isAll}

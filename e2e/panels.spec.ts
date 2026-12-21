@@ -1513,6 +1513,12 @@ test("the pattern settings' search finds any setting, even one Simple leaves out
 	const box = page.getByRole("textbox", { name: "Search settings" });
 	await box.fill("hexagon");
 	await expect(page.getByRole("button", { name: "Hexagons" })).toBeVisible();
+	// A section by another word for it: the whole of it.
+	await box.fill("animate");
+	await expect(page.getByRole("button", { name: "Cycle colors" })).toBeVisible();
+	await expect(page.getByRole("slider", { name: "Loop length" })).toBeVisible();
+	await box.fill("colour");
+	await expect(page.getByText("Color set")).toBeVisible();
 	await box.fill("zzzz");
 	await expect(page.getByText("No matching settings.")).toBeVisible();
 	// Escape empties it, again gives the row back, and Simple is as it was.
