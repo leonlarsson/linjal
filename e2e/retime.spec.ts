@@ -167,8 +167,12 @@ test("selected keyframes repeat to the loop's end, and stretch with Alt", async 
 	await page.mouse.move(startX, y);
 	await page.mouse.down();
 	await page.mouse.move(middleX, y, { steps: 6 });
+	// While it's dragged, the readout says where that keyframe is going, then the playhead again.
+	await expect(page.getByText("Keyframe", { exact: true })).toBeVisible();
+	await expect(page.getByText("1.50 s")).toBeVisible();
 	await page.mouse.up();
 	await page.keyboard.up("Alt");
+	await expect(page.getByText("Keyframe", { exact: true })).toHaveCount(0);
 	expect(await timesOf()).toEqual([0, 0.5, 1, 1.5]);
 
 	// Reverse keeps the times.

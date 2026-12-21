@@ -53,8 +53,19 @@
 	text-align: right;
 }
 
+/* "Keyframe" before the readout while one is dragged: amber, as keyframes are, and said in words. */
+.readoutKey {
+	color: var(--amber);
+	font-size: 11px;
+}
+
 .readoutTotal {
 	color: var(--text-muted);
+}
+
+/* The word takes the total's room, so the bar doesn't move while a keyframe is dragged. */
+.readout[data-key] .readoutTotal {
+	display: none;
 }
 
 .readoutSeconds {

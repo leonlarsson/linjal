@@ -6,6 +6,7 @@ import {
 	useMemo,
 	useRef,
 	useState,
+	useSyncExternalStore,
 } from "react";
 
 import { labelOfProperty, pointOfProperty } from "#/doc/animatable";
@@ -28,6 +29,7 @@ import {
 } from "#/editor/commands";
 import { NO_SELECTION, useEditor } from "#/editor/store";
 import { setListedKeyIds, setTimelineInHand } from "#/editor/timelineInHand";
+import { keepOnHotReload } from "#/lib/hot";
 import { clamp } from "#/lib/math";
 
 import {
@@ -158,6 +160,7 @@ const KeyMark = ({ mark, ruler }: IKeyMarkProps) => {
 				const stretches = event.altKey;
 				const width = Math.max((ruler.current?.clientWidth ?? 0) - LANE_PADDING * 2, 1);
 				let hasMoved = false;
+				const draggedId = mark.keyIds[0];
 				// The diamond under the pointer is redrawn as its keyframes move, so the drag
 				// listens on the window rather than on the diamond.
 				const onMove = (move: PointerEvent) => {
@@ -169,7 +172,9 @@ const KeyMark = ({ mark, ruler }: IKeyMarkProps) => {
 					const frames = Math.round((dx / width) * duration * framesPerSecond);
 					if (stretches) {
 						// With Alt the others stretch with it, about the far end of what's selected.
-						moveKeys(stretchedTimes(startTimes, mark.time, frames / framesPerSecond));
+						const stretched = stretchedTimes(startTimes, mark.time, frames / framesPerSecond);
+						moveKeys(stretched);
+						showDraggedKey(stretched[draggedId] ?? null);
 						return;
 					}
 					const times: Record<string, number> = {};
@@ -177,10 +182,12 @@ const KeyMark = ({ mark, ruler }: IKeyMarkProps) => {
 						times[id] = time + frames / framesPerSecond;
 					}
 					moveKeys(times);
+					showDraggedKey(times[draggedId] ?? null);
 				};
 				const onUp = () => {
 					window.removeEventListener("pointermove", onMove);
 					window.removeEventListener("pointerup", onUp);
+					showDraggedKey(null);
 					if (hasMoved) {
 						settleKeys();
 					} else {
@@ -242,6 +249,28 @@ const Ruler = () => {
 	);
 };
 
+/** The time of the keyframe being dragged in the timeline, which the readout shows, or null. */
+const draggedKey = keepOnHotReload("timeline-dragged-key", () => ({
+	time: null as number | null,
+	listeners: new Set<() => void>(),
+}));
+
+const showDraggedKey = (time: number | null) => {
+	if (draggedKey.time !== time) {
+		draggedKey.time = time;
+		for (const listener of draggedKey.listeners) {
+			listener();
+		}
+	}
+};
+
+const watchDraggedKey = (listener: () => void) => {
+	draggedKey.listeners.add(listener);
+	return () => {
+		draggedKey.listeners.delete(listener);
+	};
+};
+
 const Playhead = () => {
 	const time = useEditor((s) => s.time);
 	const duration = useEditor((s) => s.doc.animation.duration);
@@ -249,12 +278,21 @@ const Playhead = () => {
 };
 
 const Readout = () => {
-	const time = useEditor((s) => s.time);
+	const playhead = useEditor((s) => s.time);
 	const duration = useEditor((s) => s.doc.animation.duration);
 	const framesPerSecond = useEditor((s) => s.doc.animation.framesPerSecond);
 	const frameCount = Math.max(Math.round(duration * framesPerSecond), 1);
+	// While a keyframe is dragged, where it's going, in place of the playhead.
+	const dragged = useSyncExternalStore(
+		watchDraggedKey,
+		() => draggedKey.time,
+		() => null,
+	);
+	const time = clamp(dragged ?? playhead, 0, duration);
 	return (
-		<span className={styles.readout}>
+		<span className={styles.readout} data-key={dragged !== null || undefined}>
+			{dragged !== null && <span className={styles.readoutKey}>Keyframe</span>}
+
 			<span className={styles.readoutFrame}>{Math.floor(time * framesPerSecond + 1e-6)}</span>
 
 			<span className={styles.readoutTotal}>/ {frameCount}</span>
