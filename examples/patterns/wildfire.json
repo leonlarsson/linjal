@@ -1,0 +1,70 @@
+{
+	"v": 3,
+	"pattern": {
+		"kind": "heatmap",
+		"variant": "trails",
+		"seed": 7,
+		"size": 30,
+		"count": 6,
+		"stray": 0.55,
+		"height": 0.85,
+		"lineWidth": 1,
+		"colors": [
+			"#0a0306",
+			"#7a0f1a",
+			"#ff4a1c",
+			"#ffb347",
+			"#fff3d6"
+		],
+		"fieldShiftReach": 0.08,
+		"heat": {
+			"pathCount": 140,
+			"bundling": 0.7,
+			"pulseStrength": 0.75,
+			"pulseCount": 2,
+			"twinkle": 0.7,
+			"speckCount": 1200
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift1",
+						"time": 16,
+						"value": 2,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "fieldShift",
+				"keys": [
+					{
+						"id": "fieldShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "fieldShift1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

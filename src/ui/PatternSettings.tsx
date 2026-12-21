@@ -18,6 +18,13 @@ import {
 	withKeyClicked,
 	withPreset,
 } from "#/doc/patternMotion";
+import {
+	ownGroupsOf,
+	ownPatch,
+	ownValueOf,
+	type TOwnSetting,
+	withOwnScaled,
+} from "#/doc/patternOwnSettings";
 import { sharesOf, type TMarkShape } from "#/doc/patternParts";
 import {
 	changedUnderAll,
@@ -136,6 +143,9 @@ const KindPicture = ({ kind, settings }: { kind: TPatternKind; settings: TPatter
 	return <canvas ref={canvas} className={styles.picture} />;
 };
 
+/** How large a kind's own sizes (its specks, its glow) are in its picture, beside the pattern's. */
+const OWN_IN_PICTURE = 0.35;
+
 /** Draws a kind's picture into a canvas, as the kind first is, in the settings' colours. */
 const drawKindPicture = (
 	shown: HTMLCanvasElement,
@@ -146,8 +156,7 @@ const drawKindPicture = (
 	const { picture } = patternKindOf(kind);
 	// Each kind as it first is: its own first variant and marks, round the middle.
 	const made = makePattern({
-		...settings,
-		kind,
+		...withOwnScaled({ ...settings, kind }, OWN_IN_PICTURE),
 		size: picture.size,
 		stray: 0.5,
 		height: 0.5,
@@ -245,6 +254,7 @@ const MARK_SHAPE_NAMES: Record<TMarkShape, string> = {
 	star: "Star",
 	cross: "Cross",
 	strip: "Strip",
+	ring: "Ring",
 	mixed: "Mixed",
 };
 
@@ -452,6 +462,65 @@ const Group = ({
 	) : (
 		<>{children}</>
 	);
+
+/** A field with more choices than this has them in a list, since they'd be cut short side by side. */
+const MOST_SEGMENTS = 5;
+
+interface IChoiceFieldProps {
+	label: string;
+	hint: string;
+	value: string;
+	options: { value: string; label: string }[];
+	disabled?: boolean;
+	onChange: (value: string) => void;
+}
+
+/** A choice of a few: side by side while they fit, else a list. */
+const ChoiceField = (props: IChoiceFieldProps) =>
+	props.options.length > MOST_SEGMENTS ? <SelectField {...props} /> : <SegmentedField {...props} />;
+
+interface IOwnFieldProps {
+	setting: TOwnSetting;
+	settings: TPatternSettings;
+	action?: ReactNode;
+	onChange: (patch: Partial<TPatternSettings>) => void;
+}
+
+/** The field of a setting only one kind goes by, made from its entry in the list of them. */
+const OwnField = ({ setting, settings, action, onChange }: IOwnFieldProps) => {
+	const off = setting.whyOff?.(settings) ?? null;
+	const value = ownValueOf(settings, setting.path);
+	const common = { label: setting.name, hint: off ?? setting.hint, disabled: !!off };
+	const change = (next: unknown) => onChange(ownPatch(settings, setting.path, next));
+	if (setting.type === "switch") {
+		return <SwitchField {...common} checked={value as boolean} onChange={change} />;
+	}
+	if (setting.type === "choice") {
+		return (
+			<ChoiceField
+				{...common}
+				value={value as string}
+				options={setting.options}
+				onChange={change}
+			/>
+		);
+	}
+	const { min, max, step, suffix, by = 1 } = setting;
+	// Without the odd digits a share times a hundred leaves.
+	const shown = Math.round((value as number) * by * 100) / 100;
+	return (
+		<SliderField
+			{...common}
+			action={action}
+			value={shown}
+			min={min}
+			max={max}
+			step={step}
+			suffix={suffix}
+			onChange={(next) => change(Math.round((next / by) * 1e6) / 1e6)}
+		/>
+	);
+};
 
 const SETTINGS_MODES: { value: TPatternSettingsMode; label: string }[] = [
 	{ value: "simple", label: "Simple" },
@@ -736,6 +805,7 @@ const MOTION_ICONS: Record<string, TIconName> = {
 	breathe: "maximize",
 	turn: "rotateCw",
 	drift: "waves",
+	flow: "wind",
 	pulse: "zap",
 };
 
@@ -979,7 +1049,7 @@ const MotionSettings = ({
 					label="Drift"
 					hint={
 						reasonOf("drift") ??
-						"How far the land under the lines has shifted: at 100% it's back where it started."
+						"How far the land it's drawn from has shifted: at 100% it's back where it started."
 					}
 					value={Math.round(settings.fieldShift * 100)}
 					min={-200}
@@ -989,6 +1059,24 @@ const MotionSettings = ({
 					disabled={!!reasonOf("drift")}
 					action={keyOf("fieldShift", "drift")}
 					onChange={(value) => onChange({ fieldShift: value / 100 })}
+				/>
+			)}
+
+			{isAnimate && (
+				<SliderField
+					label="Flow"
+					hint={
+						reasonOf("flow") ??
+						"How far what runs through the pattern has gone: at 100% it's back where it started."
+					}
+					value={Math.round(settings.flowShift * 100)}
+					min={-200}
+					max={200}
+					step={1}
+					suffix="%"
+					disabled={!!reasonOf("flow")}
+					action={keyOf("flowShift", "flow")}
+					onChange={(value) => onChange({ flowShift: value / 100 })}
 				/>
 			)}
 
@@ -1223,7 +1311,7 @@ export const PatternSettings = ({
 						{before}
 
 						{kind.variants && (
-							<SegmentedField
+							<ChoiceField
 								label="Style"
 								hint={`The ways ${kind.name} can be drawn.`}
 								value={variantOf(settings)}
@@ -1237,7 +1325,7 @@ export const PatternSettings = ({
 
 						{uses("markShape") && kind.markShapes && (
 							<SelectField
-								label="Shape"
+								label={kind.markName ?? "Shape"}
 								hint="The outline each one takes."
 								value={markShapeOf(settings)}
 								options={kind.markShapes.map((value) => ({
@@ -1575,6 +1663,27 @@ export const PatternSettings = ({
 							</>
 						)}
 					</Group>
+
+					{isAll &&
+						ownGroupsOf(kind.id).map((group) => (
+							<Group
+								key={group.id}
+								title={group.title}
+								foldId={group.id}
+								isFolding
+								keywords={group.keywords}
+							>
+								{group.settings.map((one) => (
+									<OwnField
+										key={one.path}
+										setting={one}
+										settings={settings}
+										action={keyOf(one.path, one.name.toLowerCase())}
+										onChange={change}
+									/>
+								))}
+							</Group>
+						))}
 
 					{(isAll ? lines !== "none" : isDrawn) && (
 						<Group title="Lines" isFolding={isAll} keywords="stroke outline dashes">

@@ -1,0 +1,495 @@
+import type { TPattern } from "./schema";
+
+/**
+ * The settings only one kind of pattern goes by, as a list: what each is called, what it does,
+ * its range and what a random throw gives it. The fields (`ui/PatternSettings.tsx`), a random
+ * pattern, the count of what Simple leaves out and the timeline's names are all made from it, so
+ * a setting added here is in every one of them.
+ */
+
+type TSettings = Omit<TPattern, "box">;
+
+interface IOwnSetting {
+	/** Where it is in the settings: `heat.reach`. */
+	path: string;
+	name: string;
+	hint: string;
+	/** Why it changes nothing just now, or null when it does. */
+	whyOff?: (settings: TSettings) => string | null;
+}
+
+export interface IOwnNumber extends IOwnSetting {
+	type: "number";
+	/** The range its slider has, as the field shows it (`by` times the setting). */
+	min: number;
+	max: number;
+	step: number;
+	suffix?: string;
+	/** How many times the setting the field shows: 100 for a share shown in percent. */
+	by?: number;
+	/** What a random pattern has it between, as the field shows it; left out, it stays as it starts. */
+	thrown?: [number, number];
+	/** How often a random pattern throws it at all, from 0 to 1; the rest of the time it stays as it starts. */
+	thrownOften?: number;
+	/** Measured in px, so a smaller tile or picture takes it smaller. */
+	isInPx?: boolean;
+}
+
+export interface IOwnChoice extends IOwnSetting {
+	type: "choice";
+	options: { value: string; label: string }[];
+	/** What a random pattern picks from; one that's there twice comes twice as often. */
+	thrown: string[];
+}
+
+export interface IOwnSwitch extends IOwnSetting {
+	type: "switch";
+	/** How often a random pattern has it on, from 0 to 1. */
+	thrown: number;
+}
+
+export type TOwnSetting = IOwnNumber | IOwnChoice | IOwnSwitch;
+
+export interface IOwnGroup {
+	/** Names its fold, among every kind's. */
+	id: string;
+	title: string;
+	/** Other words a search finds it by. */
+	keywords: string;
+	settings: TOwnSetting[];
+}
+
+/** A share, shown in percent. */
+const percent = (
+	path: string,
+	name: string,
+	hint: string,
+	more: Partial<
+		Pick<IOwnNumber, "min" | "max" | "step" | "thrown" | "thrownOften" | "whyOff">
+	> = {},
+): IOwnNumber => ({
+	type: "number",
+	path,
+	name,
+	hint,
+	min: 0,
+	max: 100,
+	step: 1,
+	suffix: "%",
+	by: 100,
+	...more,
+});
+
+const noPaths = ({ heat }: TSettings) => (heat.pathCount === 0 ? "There are no paths." : null);
+const noGlow = (strength: number) => (strength === 0 ? "Turn up Glow first." : null);
+const noGround = ({ heat }: TSettings) =>
+	heat.ground === "none" ? "Choose a Ground first." : null;
+const noCells = ({ heat }: TSettings) =>
+	heat.ground === "squares" || heat.ground === "hexagons"
+		? null
+		: "Only a ground of Squares or Hexagons has cells.";
+const noSpecks = ({ heat }: TSettings) => (heat.speckCount === 0 ? "There are no specks." : null);
+
+/** The styles of Heat map each of whose paths goes from one hotspot to another. */
+const goesBetween = ({ variant }: TSettings) =>
+	variant === "orbits" ? "Orbits go round a hotspot, never from one to another." : null;
+
+const HEAT_GROUPS: IOwnGroup[] = [
+	{
+		id: "heat-paths",
+		title: "Paths",
+		keywords: "traces trails routes",
+		settings: [
+			{
+				type: "number",
+				path: "heat.pathCount",
+				name: "Paths",
+				hint: "How many paths there are.",
+				min: 0,
+				max: 400,
+				step: 1,
+				thrown: [50, 200],
+			},
+			percent(
+				"heat.bundling",
+				"Bundling",
+				"How much paths going the same way keep together: at 100% they run as one road.",
+				{ thrown: [30, 95], whyOff: noPaths },
+			),
+			percent(
+				"heat.linger",
+				"Lingering",
+				"How long paths mill about their hotspot before they set out.",
+				{
+					thrown: [0, 70],
+					whyOff: (settings) =>
+						["", "trails"].includes(settings.variant) ? noPaths(settings) : "Only Trails linger.",
+				},
+			),
+			percent(
+				"heat.strayShare",
+				"Strays",
+				"How many paths leave for open ground instead of another hotspot.",
+				{ thrown: [0, 45], whyOff: (settings) => goesBetween(settings) ?? noPaths(settings) },
+			),
+			percent(
+				"heat.swell",
+				"Swell",
+				"How much wider paths are where they're hottest: at 100% they're twice as wide.",
+				{ max: 600, step: 5, thrown: [0, 220], whyOff: noPaths },
+			),
+			percent(
+				"heat.pulseStrength",
+				"Pulses",
+				"How strongly heat runs along the paths in pulses. The Flow motion sends them on their way.",
+				{ thrown: [0, 70], whyOff: noPaths },
+			),
+			{
+				type: "number",
+				path: "heat.pulseCount",
+				name: "Pulses per path",
+				hint: "How many pulses each path has on it at once.",
+				min: 1,
+				max: 12,
+				step: 1,
+				thrown: [1, 4],
+				whyOff: ({ heat }) => (heat.pulseStrength === 0 ? "Turn up Pulses first." : null),
+			},
+		],
+	},
+	{
+		id: "heat",
+		title: "Heat",
+		keywords: "glow exposure contrast ramp",
+		settings: [
+			percent(
+				"heat.reach",
+				"Heat spread",
+				"How far heat spreads from a path, as a share of the picture: small keeps every path its own, large melts them together.",
+				{ min: 0.2, max: 30, step: 0.1, thrown: [1.5, 6] },
+			),
+			percent(
+				"heat.exposure",
+				"Exposure",
+				"How hot it all is: at 100% the most travelled places just reach the last color.",
+				{ max: 400, step: 5, thrown: [80, 150] },
+			),
+			percent(
+				"heat.contrast",
+				"Contrast",
+				"How much of the colors goes to the hottest places alone: low warms everything, high keeps the rest cool.",
+				{ min: 20, max: 400, step: 5, thrown: [50, 120] },
+			),
+			percent("heat.glowStrength", "Glow", "How strongly the paths glow.", {
+				max: 300,
+				step: 5,
+				thrown: [40, 200],
+			}),
+			{
+				type: "number",
+				path: "heat.glowReach",
+				name: "Glow reach",
+				hint: "How far the glow spreads.",
+				min: 0,
+				max: 120,
+				step: 1,
+				suffix: "px",
+				thrown: [6, 30],
+				isInPx: true,
+				whyOff: ({ heat }) => noGlow(heat.glowStrength),
+			},
+		],
+	},
+	{
+		id: "heat-ground",
+		title: "Ground",
+		keywords: "map bands hexagons squares cells",
+		settings: [
+			{
+				type: "choice",
+				path: "heat.ground",
+				name: "Ground",
+				hint: "What lies under the paths: their heat in smooth bands, in squares or in hexagons.",
+				options: [
+					{ value: "none", label: "None" },
+					{ value: "bands", label: "Bands" },
+					{ value: "squares", label: "Squares" },
+					{ value: "hexagons", label: "Hexes" },
+				],
+				thrown: ["bands", "bands", "bands", "squares", "hexagons", "none"],
+			},
+			percent("heat.groundStrength", "Ground tint", "How strongly the ground is colored.", {
+				thrown: [25, 85],
+				whyOff: noGround,
+			}),
+			{
+				type: "number",
+				path: "heat.groundSteps",
+				name: "Ground steps",
+				hint: "How many steps of heat the ground shows: few read as a map, many as one soft glow.",
+				min: 2,
+				max: 24,
+				step: 1,
+				thrown: [5, 24],
+				whyOff: noGround,
+			},
+			{
+				type: "number",
+				path: "heat.groundSize",
+				name: "Cell size",
+				hint: "How far apart the ground's squares or hexagons are.",
+				min: 4,
+				max: 200,
+				step: 1,
+				suffix: "px",
+				thrown: [16, 60],
+				isInPx: true,
+				whyOff: noCells,
+			},
+			percent(
+				"heat.groundGap",
+				"Cell gap",
+				"The room between the ground's squares or hexagons, as a share of one.",
+				{ max: 90, thrown: [0, 30], whyOff: noCells },
+			),
+		],
+	},
+	{
+		id: "heat-specks",
+		title: "Specks",
+		keywords: "dots particles dust twinkle",
+		settings: [
+			{
+				type: "number",
+				path: "heat.speckCount",
+				name: "Specks",
+				hint: "How many specks lie round the paths.",
+				min: 0,
+				max: 4000,
+				step: 10,
+				thrown: [0, 1600],
+			},
+			{
+				type: "number",
+				path: "heat.speckSize",
+				name: "Speck size",
+				hint: "How large a speck is.",
+				min: 0.5,
+				max: 40,
+				step: 0.5,
+				suffix: "px",
+				thrown: [2, 6],
+				isInPx: true,
+				whyOff: noSpecks,
+			},
+			percent("heat.speckVariation", "Speck variation", "How much specks differ in size.", {
+				thrown: [20, 100],
+				whyOff: noSpecks,
+			}),
+			percent(
+				"heat.speckSpread",
+				"Speck spread",
+				"How far from the paths specks lie: most stay close, a few go all the way.",
+				{ thrown: [5, 80], whyOff: noSpecks },
+			),
+			percent(
+				"heat.twinkle",
+				"Twinkle",
+				"How much specks shrink and grow in turn. The Flow motion sets them going.",
+				{ thrown: [0, 80], whyOff: noSpecks },
+			),
+		],
+	},
+];
+
+const DITHER_GROUPS: IOwnGroup[] = [
+	{
+		id: "dither",
+		title: "Dither",
+		keywords: "bayer matrix halftone threshold pixel error diffusion",
+		settings: [
+			{
+				type: "choice",
+				path: "dither.method",
+				name: "Method",
+				hint: "Which specks go on first as the picture gets lighter: an ordered grid, a printer's dots or lines, pens crossing, noise, or each speck passing on what it was off by.",
+				options: [
+					{ value: "bayer2", label: "Ordered 2 × 2" },
+					{ value: "bayer4", label: "Ordered 4 × 4" },
+					{ value: "bayer8", label: "Ordered 8 × 8" },
+					{ value: "dots", label: "Halftone dots" },
+					{ value: "lines", label: "Scan lines" },
+					{ value: "crosshatch", label: "Crosshatch" },
+					{ value: "noise", label: "Noise" },
+					{ value: "smooth", label: "Diffused, smooth" },
+					{ value: "crisp", label: "Diffused, crisp" },
+				],
+				thrown: [
+					"bayer4",
+					"bayer4",
+					"bayer8",
+					"bayer8",
+					"bayer2",
+					"dots",
+					"lines",
+					"crosshatch",
+					"noise",
+					"smooth",
+					"crisp",
+				],
+			},
+			percent(
+				"dither.strength",
+				"Dithering",
+				"How much of each step between two colors is broken into specks: 0% gives flat bands.",
+				{ thrown: [75, 100] },
+			),
+			percent("dither.swell", "Shrink", "How much smaller specks are where the picture is dark.", {
+				thrown: [30, 80],
+				thrownOften: 0.3,
+			}),
+			percent("dither.glitch", "Glitch", "How far rows are pushed sideways out of step.", {
+				thrown: [5, 45],
+				thrownOften: 0.12,
+			}),
+		],
+	},
+	{
+		id: "dither-picture",
+		title: "Picture",
+		keywords: "threshold brightness contrast warp invert vignette scale",
+		settings: [
+			percent("dither.scale", "Scale", "How large what's drawn is.", {
+				min: 10,
+				max: 500,
+				step: 5,
+				thrown: [60, 170],
+			}),
+			percent(
+				"dither.brightness",
+				"Brightness",
+				"How light it all is: up fills it with specks, down empties it.",
+				{ min: -100, thrown: [-8, 15] },
+			),
+			percent(
+				"dither.contrast",
+				"Contrast",
+				"How far apart its lights and darks are: low is all in between, high is nearly flat shapes.",
+				{ max: 500, step: 5, thrown: [80, 160] },
+			),
+			percent("dither.warp", "Warp", "How far it's pulled out of shape.", {
+				thrown: [15, 70],
+				thrownOften: 0.4,
+			}),
+			percent("dither.edgeFade", "Edge fade", "How much it fades out towards the edges.", {
+				thrown: [20, 80],
+				thrownOften: 0.35,
+			}),
+			{
+				type: "switch",
+				path: "dither.inverts",
+				name: "Invert",
+				hint: "Swaps its lights and darks.",
+				thrown: 0.15,
+			},
+		],
+	},
+	{
+		id: "dither-glow",
+		title: "Glow",
+		keywords: "light bloom",
+		settings: [
+			percent("dither.glowStrength", "Glow", "How strongly the specks of the later colors glow.", {
+				max: 300,
+				step: 5,
+				thrown: [30, 120],
+				thrownOften: 0.35,
+			}),
+			{
+				type: "number",
+				path: "dither.glowReach",
+				name: "Glow reach",
+				hint: "How far the glow spreads.",
+				min: 0,
+				max: 120,
+				step: 1,
+				suffix: "px",
+				thrown: [6, 26],
+				isInPx: true,
+				whyOff: ({ dither }) => noGlow(dither.glowStrength),
+			},
+		],
+	},
+];
+
+const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
+	heatmap: HEAT_GROUPS,
+	dither: DITHER_GROUPS,
+};
+
+/** The groups of settings only this kind goes by, in the order they're shown. */
+export const ownGroupsOf = (kind: TPattern["kind"]): IOwnGroup[] => OWN_GROUPS[kind] ?? [];
+
+/** The settings only this kind goes by, in one list. */
+export const ownSettingsOf = (kind: TPattern["kind"]): TOwnSetting[] =>
+	ownGroupsOf(kind).flatMap((group) => group.settings);
+
+const ALL = Object.values(OWN_GROUPS).flatMap((groups) => groups.flatMap((one) => one.settings));
+
+/** What a setting of one kind's own is called, by its path. */
+export const ownSettingName = (path: string) => ALL.find((one) => one.path === path)?.name;
+
+/** The names kinds' own settings are kept under. */
+export const OWN_KEYS = ["heat", "dither"] as const;
+
+const partsOf = (path: string) => path.split(".") as [(typeof OWN_KEYS)[number], string];
+
+/** A kind's own setting, by its path. */
+export const ownValueOf = (settings: TSettings, path: string): unknown => {
+	const [group, name] = partsOf(path);
+	return (settings[group] as Record<string, unknown>)[name];
+};
+
+/** The change that gives one of a kind's own settings a value. */
+export const ownPatch = (settings: TSettings, path: string, value: unknown): Partial<TSettings> => {
+	const [group, name] = partsOf(path);
+	return { [group]: { ...settings[group], [name]: value } };
+};
+
+/** The settings with everything a kind's own list measures in px `by` times as large. */
+export const withOwnScaled = <T extends TSettings>(settings: T, by: number): T =>
+	ownSettingsOf(settings.kind).reduce(
+		(next, one) =>
+			one.type === "number" && one.isInPx
+				? {
+						...next,
+						...ownPatch(
+							next,
+							one.path,
+							Math.min(Math.max((ownValueOf(next, one.path) as number) * by, one.min), one.max),
+						),
+					}
+				: next,
+		settings,
+	);
+
+/** A kind's own settings thrown at random, over those given. */
+export const withOwnThrown = <T extends TSettings>(settings: T, random: () => number): T =>
+	ownSettingsOf(settings.kind).reduce((next, one) => {
+		const share = random();
+		if (one.type === "number") {
+			const often = one.thrownOften ?? 1;
+			if (!one.thrown || share >= often) {
+				return next;
+			}
+			const [low, high] = one.thrown;
+			const shown = Math.round((low + (share / often) * (high - low)) / one.step) * one.step;
+			const value = Math.round((shown / (one.by ?? 1)) * 1e6) / 1e6;
+			return { ...next, ...ownPatch(next, one.path, value) };
+		}
+		const value =
+			one.type === "switch"
+				? share < one.thrown
+				: one.thrown[Math.floor(share * one.thrown.length)];
+		return { ...next, ...ownPatch(next, one.path, value) };
+	}, settings);

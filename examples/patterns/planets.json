@@ -1,0 +1,46 @@
+{
+	"v": 3,
+	"pattern": {
+		"kind": "dither",
+		"variant": "balls",
+		"seed": 5,
+		"size": 8,
+		"count": 5,
+		"stray": 0.3,
+		"colors": [
+			"#05060f",
+			"#2b1a8f",
+			"#c02bd6",
+			"#ff7a5c",
+			"#ffe9b0"
+		],
+		"dither": {
+			"method": "bayer4",
+			"contrast": 1.1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

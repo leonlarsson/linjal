@@ -1,9 +1,11 @@
-import { hsvToRgb, mixColors, shade, toHex } from "#/lib/color";
+import { hsvToRgb, lightnessOf, mixColors, shade, toHex } from "#/lib/color";
 import { degToRad, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
+import { ditherIn } from "./patternDither";
+import { heatmapIn } from "./patternHeat";
 import {
 	archesIn,
 	confettiIn,
@@ -16,6 +18,7 @@ import {
 	scalesIn,
 	truchetIn,
 } from "./patternMarks";
+import { ownSettingName, ownSettingsOf, ownValueOf, withOwnThrown } from "./patternOwnSettings";
 import {
 	areaOf,
 	atShareOf,
@@ -55,7 +58,9 @@ import {
 	twistedRaysIn,
 } from "./patternTilings";
 import {
+	DitherSchema,
 	FacetsSchema,
+	HeatSchema,
 	type TDoc,
 	type TGroup,
 	type TPaint,
@@ -136,6 +141,10 @@ export interface IPatternVariant {
 }
 
 export interface IPatternKind {
+	/** The link version it came with, when not there from the start: older grids never throw it. */
+	addedIn?: number;
+	/** What its marks' Shape is called here, when it isn't Shape. */
+	markName?: string;
 	id: TPatternKind;
 	name: string;
 	family: TPatternFamily;
@@ -568,6 +577,71 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		randomSizes: [10, 36],
 		picture: { size: 8 },
 	},
+	{
+		id: "heatmap",
+		name: "Heat map",
+		family: "lines",
+		uses: ["count", "size", "stray", "height", "center", "markShape"],
+		addedIn: 3,
+		markName: "Speck shape",
+		countName: "Hotspots",
+		countRange: [1, 24],
+		sizeHint: "How large each hotspot is.",
+		strayName: "Wander",
+		strayHint: "How far the paths stray from the straight way between two hotspots.",
+		heightName: "Spread",
+		heightHint:
+			"How far apart the hotspots lie: all in the middle at 0%, out to the edges at 100%.",
+		variants: [
+			{ value: "trails", label: "Trails" },
+			{ value: "arcs", label: "Arcs" },
+			{ value: "orbits", label: "Orbits" },
+			{ value: "streets", label: "Streets" },
+		],
+		markShapes: ["circle", "square", "strip"],
+		randomSizes: [16, 70],
+		randomCounts: [3, 9],
+		simpleAmount: "count",
+		picture: { size: 5, count: 4 },
+	},
+	{
+		id: "dither",
+		name: "Dither",
+		family: "strewn",
+		uses: ["size", "count", "stray", "angle", "center", "cellGap", "markShape"],
+		addedIn: 3,
+		markName: "Speck shape",
+		sizeHint: "How large a speck is.",
+		countHint: "How many orbs, balls, ripples or stripes there are.",
+		strayName: "Detail",
+		strayHint: "How rough it is: smooth at 0%, broken up at 100%.",
+		gapHint: "The room between specks, as a share of one: at 0% they touch.",
+		variants: [
+			{
+				value: "clouds",
+				label: "Clouds",
+				leavesOut: { count: "Only styles made of parts have a number of them." },
+			},
+			{ value: "orbs", label: "Orbs" },
+			{ value: "balls", label: "Balls" },
+			{ value: "ripples", label: "Ripples" },
+			{ value: "spiral", label: "Spiral" },
+			{ value: "marble", label: "Marble" },
+			{
+				value: "ridges",
+				label: "Ridges",
+				leavesOut: { count: "Only styles made of parts have a number of them." },
+			},
+			{ value: "waves", label: "Waves" },
+			{ value: "sweep", label: "Sweep" },
+		],
+		markShapes: ["square", "circle", "diamond", "cross", "ring"],
+		countName: "Parts",
+		countRange: [1, 24],
+		randomSizes: [6, 16],
+		randomCounts: [2, 7],
+		picture: { size: 3, count: 3 },
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count">;
@@ -677,6 +751,7 @@ export const drawsLines = (options: Pick<TPatternOptions, "kind" | "variant">) =
 	const variant = variantOf(options);
 	return (
 		options.kind === "flow" ||
+		options.kind === "heatmap" ||
 		(options.kind === "truchet" && variant !== "triangles") ||
 		(options.kind === "contours" && variant === "lines") ||
 		(patternKindOf(options.kind).variants === LAYER_VARIANTS && variant === "lines")
@@ -741,7 +816,7 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	if (patternKindOf(options.kind).family === "mesh") {
 		return "cells";
 	}
-	if (options.kind === "wash") {
+	if (options.kind === "wash" || options.kind === "dither") {
 		return "none";
 	}
 	if (drawsLines(options)) {
@@ -787,9 +862,12 @@ export const patternSettingName = (
 		colorOffset: "Color offset",
 		fieldShift: "Drift",
 		fieldShiftReach: "Drift reach",
+		flowShift: "Flow",
 	};
 	return (
-		names[first] ?? first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
+		ownSettingName(path) ??
+		names[first] ??
+		first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
 	);
 };
 
@@ -864,6 +942,9 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	colorOffset: 0,
 	fieldShift: 0,
 	fieldShiftReach: 0.25,
+	flowShift: 0,
+	heat: HeatSchema.parse({}),
+	dither: DitherSchema.parse({}),
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -911,11 +992,13 @@ export const randomColors = (seed: number): string[] => {
 
 /**
  * A whole pattern at random: its kind, its colours and every setting, each within what
- * tends to look good. The same seed is the same pattern.
+ * tends to look good. The same seed is the same pattern among the kinds there were in the link
+ * version `kindsAsOf` (every kind, unless given).
  */
 export const randomPattern = (
 	seed: number,
 	keptKind?: TPatternKind,
+	kindsAsOf = Number.POSITIVE_INFINITY,
 ): Omit<TPatternOptions, "box"> => {
 	const random = seededRandom(seed * 2654435761 + 17);
 	const pick = <T>(from: readonly T[]) => from[Math.floor(random() * from.length)];
@@ -927,7 +1010,9 @@ export const randomPattern = (
 	// With `keptKind`, everything else is thrown for that kind (Remix); the throw is made all the
 	// same, so a seed gives the same colours and settings either way.
 	const family = pick(PATTERN_FAMILIES);
-	const thrown = pick(PATTERN_KINDS.filter((one) => one.family === family.id));
+	const thrown = pick(
+		PATTERN_KINDS.filter((one) => one.family === family.id && (one.addedIn ?? 0) <= kindsAsOf),
+	);
 	const kind = keptKind ? patternKindOf(keptKind) : thrown;
 	const set = pick(PATTERN_COLOR_SETS).colors;
 	// Sometimes the other way round, light first, and sometimes fewer of them.
@@ -950,7 +1035,7 @@ export const randomPattern = (
 		kind.family === "mesh"
 			? random() < 0.35
 			: ["outlines", "contours"].includes(linesOf({ kind: kind.id, variant })) && random() < 0.12;
-	return {
+	const settings: Omit<TPatternOptions, "box"> = {
 		kind: kind.id,
 		size,
 		stray: share(0, 1),
@@ -1002,11 +1087,35 @@ export const randomPattern = (
 		colorOffset: 0,
 		fieldShift: 0,
 		fieldShiftReach: 0.25,
+		flowShift: 0,
+		heat: HeatSchema.parse({}),
+		dither: DitherSchema.parse({}),
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
 				: {}
 			: picked?.thrownAs),
+	};
+	return ownSettingsOf(kind.id).length > 0 ? withOwnLook(settings, random) : settings;
+};
+
+/** A random pattern with its kind's own settings thrown too, and what goes with them. */
+const withOwnLook = (
+	settings: Omit<TPatternOptions, "box">,
+	random: () => number,
+): Omit<TPatternOptions, "box"> => {
+	const thrown = withOwnThrown(settings, random);
+	if (thrown.kind !== "heatmap") {
+		return thrown;
+	}
+	return {
+		...thrown,
+		// Fine lines and hotspots far apart: thick ones close together would only be a blot.
+		lineWidth: 0.5 + Math.floor(random() * 4) * 0.5,
+		height: 0.5 + Math.round(random() * 50) / 100,
+		center: [0.5, 0.5],
+		// Light can't shine on paper.
+		heat: lightnessOf(thrown.colors[0]) > 0.62 ? { ...thrown.heat, glowStrength: 0 } : thrown.heat,
 	};
 };
 
@@ -1982,6 +2091,8 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPatternOptions) => IPatter
 	confetti: confettiIn,
 	truchet: truchetIn,
 	flow: flowIn,
+	heatmap: heatmapIn,
+	dither: ditherIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -2371,6 +2482,13 @@ const underAll = (
 			(isDrawn || areOn) && settings.heavyLineEvery !== start.heavyLineEvery,
 			"Heavier every",
 		],
+		...ownSettingsOf(settings.kind)
+			.filter((one) => !one.whyOff?.(settings))
+			.map((one): [boolean, boolean, string] => [
+				true,
+				ownValueOf(settings, one.path) !== ownValueOf(start, one.path),
+				one.name,
+			]),
 		[true, settings.margin > 0, "Margin"],
 		[true, settings.borders.length > 0, "Borders"],
 	];

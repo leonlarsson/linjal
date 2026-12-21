@@ -1343,6 +1343,37 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await expect(examples).toHaveCount(0);
 });
 
+test("Heat map and Dither are picked, changed by settings of their own, move, and open in the editor", async ({
+	page,
+}) => {
+	const picture = { v: 3, pattern: { kind: "waves", hasLines: false }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const settings = async () => (await keptPattern(page)).pattern;
+	await page.getByText("All", { exact: true }).last().click();
+
+	await pickPatternKind(page, "Lines", "Heat map");
+	await page.getByText("Hexes", { exact: true }).click();
+	await expect.poll(settings).toMatchObject({ kind: "heatmap", heat: { ground: "hexagons" } });
+	// Its own settings say why when they do nothing, and are there only for it.
+	await page.getByText("None", { exact: true }).click();
+	await expect(page.getByRole("slider", { name: "Cell size" })).toBeDisabled();
+	await page.getByRole("button", { name: "Flow", exact: true }).last().click();
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+
+	await pickPatternKind(page, "Scattered", "Dither");
+	await expect(page.getByRole("slider", { name: "Cell size" })).toHaveCount(0);
+	await page.getByRole("slider", { name: "Brightness" }).focus();
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(settings).toMatchObject({ kind: "dither", dither: { brightness: 0.01 } });
+
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await page.waitForURL((url) => url.pathname === "/");
+	await expect
+		.poll(() => read(page, (state) => state.doc.groups.map((group) => group.pattern?.kind)))
+		.toEqual(["dither"]);
+});
+
 test("Randomize drops a moving pattern's own keyframes and keeps its presets", async ({ page }) => {
 	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);

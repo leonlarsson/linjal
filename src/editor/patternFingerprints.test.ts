@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { isKeyframable, settingsAt } from "#/doc/patternMotion";
+import {
+	type IOwnNumber,
+	OWN_KEYS,
+	ownPatch,
+	ownSettingsOf,
+	ownValueOf,
+} from "#/doc/patternOwnSettings";
 import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import { PaintSchema, type TEase } from "#/doc/schema";
 
@@ -13,6 +20,7 @@ import {
 	type IPatternPicture,
 	PATTERN_LINK_VERSION,
 	patternFromLink,
+	patternToLink,
 } from "./patternLink";
 import type { TPatternSettings } from "./patterns";
 
@@ -566,17 +574,107 @@ const FINGERPRINTS: Record<string, string> = {
 	"flow shares gradient": "fa42505e2b5ad79b",
 	"flow ends low": "afe05dafdcf54512",
 	"flow ends high": "9872850a053c3000",
-	"grid seed 1": "66acb78f74877561",
-	"grid seed 7": "356323bffebc4bb8",
-	"grid seed 99": "60e2f27087d815be",
+	"heatmap seed 1": "b2c056c970790b1b",
+	"heatmap seed 4242": "fa1de8771397a95c",
+	"heatmap trails gradient": "b2c056c970790b1b",
+	"heatmap arcs gradient": "c9f553420ae27b50",
+	"heatmap orbits gradient": "ff4319c8c8ab0dc7",
+	"heatmap streets gradient": "2dd5f748c2a4add8",
+	"heatmap marks circle": "b2c056c970790b1b",
+	"heatmap marks square": "50456155193bc5de",
+	"heatmap marks strip": "3ab38b1d1a35d1ca",
+	"heatmap gradient linear": "b2c056c970790b1b",
+	"heatmap gradient radial": "b2c056c970790b1b",
+	"heatmap gradient conic": "b2c056c970790b1b",
+	"heatmap gradient spiral": "b2c056c970790b1b",
+	"heatmap lines solid": "a336d336a9e01ee1",
+	"heatmap lines dashed": "c530b1b7815037d0",
+	"heatmap lines dotted": "6c1e0621a40a1785",
+	"heatmap shares gradient": "b2c056c970790b1b",
+	"heatmap ends low": "fa8ae92febc0c285",
+	"heatmap ends high": "dfbd5e11e23ed8af",
+	"dither seed 1": "1df07a253de3f680",
+	"dither seed 4242": "6b447a3265cb94a6",
+	"dither clouds gradient": "1df07a253de3f680",
+	"dither orbs gradient": "0b9ea0f43246b336",
+	"dither balls gradient": "8584f81f424cb3c0",
+	"dither ripples gradient": "0dcd53d15f55d6af",
+	"dither spiral gradient": "ba9d545f350fbdfb",
+	"dither marble gradient": "dc2befc2d2b49bc0",
+	"dither ridges gradient": "1721b3e840049046",
+	"dither waves gradient": "01d64a73392d7091",
+	"dither sweep gradient": "3c4773564cbde53a",
+	"dither marks square": "1df07a253de3f680",
+	"dither marks circle": "66d4feeb39c1aedc",
+	"dither marks diamond": "725e82d8c776e64b",
+	"dither marks cross": "1421bd90274ff12b",
+	"dither marks ring": "6fdd9ca3c9a502fc",
+	"dither gradient linear": "c37d5df1c08b74ea",
+	"dither gradient radial": "c37d5df1c08b74ea",
+	"dither gradient conic": "c37d5df1c08b74ea",
+	"dither gradient spiral": "c37d5df1c08b74ea",
+	"dither lines solid": "1df07a253de3f680",
+	"dither lines dashed": "1df07a253de3f680",
+	"dither lines dotted": "1df07a253de3f680",
+	"dither shares gradient": "1df07a253de3f680",
+	"dither ends low": "4dfb8c49f32b4e71",
+	"dither ends high": "c84eb348eddbdffd",
+	"heat.pathCount 280": "c52fe35af46b4e25",
+	"heat.bundling 0.7": "2893eb0a34e85ce7",
+	"heat.linger 0.7": "3a460528e39f0682",
+	"heat.strayShare 0.7": "4244594d606a6cf9",
+	"heat.swell 4.2": "064f5c77ffe90f8b",
+	"heat.pulseStrength 0.7": "ea391e1f5a0ffeb6",
+	"heat.pulseCount 9": "b2452671a87ad030",
+	"heat.reach 0.21100000000000002": "ccbd296d25b5c134",
+	"heat.exposure 2.8": "2028e99c849d6be9",
+	"heat.contrast 2.85": "862c3543447d8ddd",
+	"heat.glowStrength 2.1": "45030bc514741c77",
+	"heat.glowReach 84": "2eb50f8e5b960b60",
+	"heat.ground none": "005f9c1a71f24c34",
+	"heat.ground bands": "911b28ab087b856d",
+	"heat.ground squares": "23511ceeabcd3e32",
+	"heat.ground hexagons": "4aad2ad1b13be85b",
+	"heat.groundStrength 0.7": "a7cd1e2cfae195ac",
+	"heat.groundSteps 17": "b1b60bfe974e5970",
+	"heat.groundSize 141": "6681b23c2a87757c",
+	"heat.groundGap 0.63": "025a46e8f5feceb9",
+	"heat.speckCount 2800": "810d717668806e4a",
+	"heat.speckSize 28": "3b437b97b1a46923",
+	"heat.speckVariation 0.7": "df7485060d3b3dfc",
+	"heat.speckSpread 0.7": "ae9e113444fe5428",
+	"heat.twinkle 0.7": "1cdb12cea38658f0",
+	"dither.method bayer2": "735135aa0a4fded2",
+	"dither.method bayer4": "373b350e1e7ab6d7",
+	"dither.method bayer8": "cf06251f5823adab",
+	"dither.method dots": "d78942e0eacd77d1",
+	"dither.method lines": "91ac0dc4056d0440",
+	"dither.method crosshatch": "79e4b6b7f371877c",
+	"dither.method noise": "39d315af6b3360d7",
+	"dither.method smooth": "17b53147feb59d91",
+	"dither.method crisp": "b1c870ca3d94cae7",
+	"dither.strength 0.7": "f5ab6dbb81a111b9",
+	"dither.swell 0.7": "bed2775d0996fc7c",
+	"dither.glitch 0.7": "9c076222d1327561",
+	"dither.scale 3.55": "e6d869dc81082869",
+	"dither.brightness 0.4": "d4213a407b791772",
+	"dither.contrast 3.5": "b68c53bfe8539f64",
+	"dither.warp 0.7": "d3e788a8dcedfbed",
+	"dither.edgeFade 0.7": "13d411e490bc7221",
+	"dither.inverts true": "2fd2b0ae04bafa18",
+	"dither.glowStrength 2.1": "793199dc14b31bfe",
+	"dither.glowReach 84": "331fe46f5e61720d",
+	"grid seed 1": "c6de1a3ce5c1e8b5",
+	"grid seed 7": "8b45f5319f143777",
+	"grid seed 99": "7cbacf2382e89a27",
 	"random seed 3": "48d40c917b9048c3",
-	"random seed 1234": "8782b8b71f4045c3",
-	"random seed 777": "fbed1625be67c9de",
+	"random seed 1234": "6e5938aba2d66835",
+	"random seed 777": "60e4f835a093a39a",
 	"random seed 31337": "d33d0dae72f769a1",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 2;
+const FINGERPRINTS_VERSION = 3;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -638,6 +736,19 @@ const one = (name: string, patch: Partial<TPatternSettings>): [string, IPatternP
 	},
 ];
 
+/** A kind's settings with something for each of its own to work on. */
+const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
+	...DEFAULT_PATTERN,
+	kind,
+	size: 16,
+	heat: { ...DEFAULT_PATTERN.heat, pathCount: 40, speckCount: 200, ground: "hexagons" },
+	dither: { ...DEFAULT_PATTERN.dither, glowStrength: 1 },
+});
+
+/** A value of a kind's own number setting well away from where it starts. */
+const ownFarOf = ({ min, max, step, by = 1 }: IOwnNumber) =>
+	(min + Math.round(((max - min) * 0.7) / step) * step) / by;
+
 /**
  * Every kind with each of its variants, mark shapes and colorings, each gradient shape, its
  * lines in each style, uneven shares, and its settings at their ends: whatever a link can say.
@@ -688,6 +799,21 @@ const PICTURES: [string, IPatternPicture][] = [
 			}),
 		];
 	}),
+	// Every setting only one kind goes by, each at another value than it starts at.
+	...PATTERN_KINDS.flatMap(({ id }) =>
+		ownSettingsOf(id).flatMap((setting) => {
+			const base = withSomeOfAll(id);
+			const values =
+				setting.type === "number"
+					? [ownFarOf(setting)]
+					: setting.type === "choice"
+						? setting.options.map((option) => option.value)
+						: [true];
+			return values.map((value) =>
+				one(`${setting.path} ${value}`, { ...base, ...ownPatch(base, setting.path, value) }),
+			);
+		}),
+	),
 	...[1, 7, 99].map((seed): [string, IPatternPicture] => [
 		`grid seed ${seed}`,
 		{
@@ -815,6 +941,13 @@ const VERSION_1_LINKS: [string, object, string, string][] = [
 		"02c0cd9d19245857",
 		"f76b253d8eb9b754",
 	],
+];
+
+/** Grids of version 2 links by their seeds, as they drew then: before Heat map and Dither. */
+const VERSION_2_GRIDS: [number, string][] = [
+	[1, "66acb78f74877561"],
+	[7, "356323bffebc4bb8"],
+	[99, "60e2f27087d815be"],
 ];
 
 /** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
@@ -1024,6 +1157,111 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"kind flow at 0.15": "ffc1e10550ea143a",
 	"kind flow at 0.4": "1d94d55cb4062359",
 	"kind flow at 0.85": "ffc1e10550ea143a",
+	"kind heatmap at 0.15": "dd031e9ac3385be5",
+	"kind heatmap at 0.4": "2451d3e6cc65629d",
+	"kind heatmap at 0.85": "dd031e9ac3385be5",
+	"kind dither at 0.15": "3e9cd16a32d6e82f",
+	"kind dither at 0.4": "42c55dbeee76acb3",
+	"kind dither at 0.85": "3e9cd16a32d6e82f",
+	"setting flowShift at 0.15": "325833445c6a7750",
+	"setting flowShift at 0.4": "5674921ff2251a1b",
+	"setting flowShift at 0.85": "325833445c6a7750",
+	"setting flowShift dither at 0.15": "ebc848d15bfa7bb1",
+	"setting flowShift dither at 0.4": "9ad6fa555710be1c",
+	"setting flowShift dither at 0.85": "ebc848d15bfa7bb1",
+	"setting heat.pathCount at 0.15": "56a2514670256966",
+	"setting heat.pathCount at 0.4": "f9687cfa2df6a76b",
+	"setting heat.pathCount at 0.85": "56a2514670256966",
+	"setting heat.bundling at 0.15": "62f28c47ab1e6a58",
+	"setting heat.bundling at 0.4": "0fd46247097bfc08",
+	"setting heat.bundling at 0.85": "62f28c47ab1e6a58",
+	"setting heat.linger at 0.15": "d4245872cc403926",
+	"setting heat.linger at 0.4": "1df950c6c4e0ba5a",
+	"setting heat.linger at 0.85": "d4245872cc403926",
+	"setting heat.strayShare at 0.15": "51a477422117159b",
+	"setting heat.strayShare at 0.4": "4244594d606a6cf9",
+	"setting heat.strayShare at 0.85": "51a477422117159b",
+	"setting heat.swell at 0.15": "ffb9a85462cbf5c4",
+	"setting heat.swell at 0.4": "c87f325b83189266",
+	"setting heat.swell at 0.85": "ffb9a85462cbf5c4",
+	"setting heat.pulseStrength at 0.15": "45887eec38fdefa5",
+	"setting heat.pulseStrength at 0.4": "1aa8ebe9e5f4fe17",
+	"setting heat.pulseStrength at 0.85": "45887eec38fdefa5",
+	"setting heat.pulseCount at 0.15": "4eb97f8f6453dc8e",
+	"setting heat.pulseCount at 0.4": "b2452671a87ad030",
+	"setting heat.pulseCount at 0.85": "4eb97f8f6453dc8e",
+	"setting heat.reach at 0.15": "c8d01b46e72ef962",
+	"setting heat.reach at 0.4": "223b74fc9d7aea64",
+	"setting heat.reach at 0.85": "c8d01b46e72ef962",
+	"setting heat.exposure at 0.15": "a04238e4968b42ad",
+	"setting heat.exposure at 0.4": "cca8a9ae6c897b7d",
+	"setting heat.exposure at 0.85": "a04238e4968b42ad",
+	"setting heat.contrast at 0.15": "b8552bc1abf68c1d",
+	"setting heat.contrast at 0.4": "02ea5900e160cc73",
+	"setting heat.contrast at 0.85": "b8552bc1abf68c1d",
+	"setting heat.glowStrength at 0.15": "9742d9a2dcea6bf4",
+	"setting heat.glowStrength at 0.4": "ee0c4175a884eb35",
+	"setting heat.glowStrength at 0.85": "9742d9a2dcea6bf4",
+	"setting heat.glowReach at 0.15": "2ad6c03546bbc0cd",
+	"setting heat.glowReach at 0.4": "f6f0bb7264d28fc0",
+	"setting heat.glowReach at 0.85": "2ad6c03546bbc0cd",
+	"setting heat.groundStrength at 0.15": "b2673e5b125ecd0d",
+	"setting heat.groundStrength at 0.4": "23ed78c712d74c23",
+	"setting heat.groundStrength at 0.85": "b2673e5b125ecd0d",
+	"setting heat.groundSteps at 0.15": "4aad2ad1b13be85b",
+	"setting heat.groundSteps at 0.4": "b1b60bfe974e5970",
+	"setting heat.groundSteps at 0.85": "4aad2ad1b13be85b",
+	"setting heat.groundSize at 0.15": "1d5dde72561c3651",
+	"setting heat.groundSize at 0.4": "204e505fbe3d4507",
+	"setting heat.groundSize at 0.85": "1d5dde72561c3651",
+	"setting heat.groundGap at 0.15": "6ed985432c07fe00",
+	"setting heat.groundGap at 0.4": "8fbd9699c0776e1f",
+	"setting heat.groundGap at 0.85": "6ed985432c07fe00",
+	"setting heat.speckCount at 0.15": "443c350be88670e3",
+	"setting heat.speckCount at 0.4": "e52651db65935192",
+	"setting heat.speckCount at 0.85": "443c350be88670e3",
+	"setting heat.speckSize at 0.15": "de031840fc611fab",
+	"setting heat.speckSize at 0.4": "685c922e6dcb5465",
+	"setting heat.speckSize at 0.85": "de031840fc611fab",
+	"setting heat.speckVariation at 0.15": "4397c5a596139543",
+	"setting heat.speckVariation at 0.4": "5bfc10aacc548b20",
+	"setting heat.speckVariation at 0.85": "4397c5a596139543",
+	"setting heat.speckSpread at 0.15": "35c8fc08f40bae78",
+	"setting heat.speckSpread at 0.4": "e903b78c8136a766",
+	"setting heat.speckSpread at 0.85": "35c8fc08f40bae78",
+	"setting heat.twinkle at 0.15": "2f9844bb8f4381bd",
+	"setting heat.twinkle at 0.4": "73d7cc4ace9f869d",
+	"setting heat.twinkle at 0.85": "2f9844bb8f4381bd",
+	"setting dither.strength at 0.15": "c33768437275c92b",
+	"setting dither.strength at 0.4": "f5ab6dbb81a111b9",
+	"setting dither.strength at 0.85": "c33768437275c92b",
+	"setting dither.swell at 0.15": "0ea5a3ab01875c1e",
+	"setting dither.swell at 0.4": "f1baf9b16ccdfd42",
+	"setting dither.swell at 0.85": "0ea5a3ab01875c1e",
+	"setting dither.glitch at 0.15": "373b350e1e7ab6d7",
+	"setting dither.glitch at 0.4": "8fe7e9546baef6b1",
+	"setting dither.glitch at 0.85": "373b350e1e7ab6d7",
+	"setting dither.scale at 0.15": "e15df78c5fd0675e",
+	"setting dither.scale at 0.4": "a3bf2f6e9245b608",
+	"setting dither.scale at 0.85": "e15df78c5fd0675e",
+	"setting dither.brightness at 0.15": "67233319cada9bfd",
+	"setting dither.brightness at 0.4": "ce7d7b88d72525bb",
+	"setting dither.brightness at 0.85": "67233319cada9bfd",
+	"setting dither.contrast at 0.15": "0eb6941a3838b54f",
+	"setting dither.contrast at 0.4": "066141a667ac0d2f",
+	"setting dither.contrast at 0.85": "0eb6941a3838b54f",
+	"setting dither.warp at 0.15": "104854cc2830a17c",
+	"setting dither.warp at 0.4": "56bc4117141b3729",
+	"setting dither.warp at 0.85": "104854cc2830a17c",
+	"setting dither.edgeFade at 0.15": "1e1553cb8d680624",
+	"setting dither.edgeFade at 0.4": "015af7f6d9c06434",
+	"setting dither.edgeFade at 0.85": "1e1553cb8d680624",
+	"setting dither.glowStrength at 0.15": "fc003f94cf3b6e4c",
+	"setting dither.glowStrength at 0.4": "91d549fd22910145",
+	"setting dither.glowStrength at 0.85": "fc003f94cf3b6e4c",
+	"setting dither.glowReach at 0.15": "cc3b7fd8d02ddac2",
+	"setting dither.glowReach at 0.4": "8e5a7c77e3f17475",
+	"setting dither.glowReach at 0.85": "cc3b7fd8d02ddac2",
 	"example dust at 0.15": "be3c53204f4bce2b",
 	"example dust at 0.4": "47bb27f064fcc25a",
 	"example dust at 0.85": "0ccb9d5184e6a55b",
@@ -1048,6 +1286,12 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"example silk at 0.15": "40de09fa9345e7bb",
 	"example silk at 0.4": "6e2171179fe2dd52",
 	"example silk at 0.85": "d65f6a08a1d73191",
+	"example wildfire at 0.15": "7b08eb853d35c405",
+	"example wildfire at 0.4": "a3dc69905fffb778",
+	"example wildfire at 0.85": "6af86d25f62eefa7",
+	"example planets at 0.15": "f392bb00dfa0aaee",
+	"example planets at 0.4": "9e37aa86e473cd1a",
+	"example planets at 0.85": "874235f69d456446",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -1176,6 +1420,32 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			}),
 		},
 	]),
+	[
+		"setting flowShift",
+		{ pattern: { kind: "heatmap" }, motion: outAndBack({ flowShift: [0, 0.7] }) },
+	],
+	[
+		"setting flowShift dither",
+		{
+			pattern: { kind: "dither", variant: "ripples" },
+			motion: outAndBack({ flowShift: [0, 0.7] }),
+		},
+	],
+	...PATTERN_KINDS.flatMap(({ id }) =>
+		ownSettingsOf(id).flatMap((setting): (typeof MOVING)[number][] => {
+			if (setting.type !== "number") {
+				return [];
+			}
+			const pattern = withSomeOfAll(id);
+			const from = ownValueOf(pattern, setting.path);
+			return [
+				[
+					`setting ${setting.path}`,
+					{ pattern, motion: outAndBack({ [setting.path]: [from, ownFarOf(setting)] }) },
+				],
+			];
+		}),
+	),
 	...PATTERN_EXAMPLES.map(({ id, settings, motion }): (typeof MOVING)[number] => [
 		`example ${id}`,
 		{ pattern: settings, motion },
@@ -1227,6 +1497,28 @@ describe("what links draw", () => {
 		}
 	});
 
+	it("from version 2 keep what their grids throw, from the kinds there were then", () => {
+		for (const [seed, fingerprint] of VERSION_2_GRIDS) {
+			const link = Buffer.from(
+				JSON.stringify({
+					v: 2,
+					pattern: { kind: "squares" },
+					grid: { enabled: true, seed },
+					width: 800,
+					height: 600,
+				}),
+			).toString("base64url");
+			const opened = patternFromLink(link, one("", {})[1]);
+			if (!opened) {
+				throw new Error("the link didn't open");
+			}
+			expect(fingerprintOf(opened), `seed ${seed}`).toBe(fingerprint);
+			// Copied again, a link of this version, it's still the same grid.
+			const again = patternFromLink(patternToLink(opened), one("", {})[1]);
+			expect(again && fingerprintOf(again), `seed ${seed} copied`).toBe(fingerprint);
+		}
+	});
+
 	// Hundreds of pictures: a few seconds here, longer on a slower machine.
 	it("stays as it was for this version of the generator", { timeout: 60_000 }, () => {
 		const now = Object.fromEntries(
@@ -1272,15 +1564,19 @@ describe("what links draw", () => {
 	it("has a moving link for every setting that takes keyframes", () => {
 		const moved = new Set(
 			MOVING.flatMap(([, { motion }]) =>
-				(motion as { tracks: { property: string }[] }).tracks.map(
-					(track) => track.property.split(".")[0],
+				(motion as { tracks: { property: string }[] }).tracks.map((track) =>
+					track.property.startsWith("colors.") ? "colors" : track.property,
 				),
 			),
 		);
 		const settings = { ...DEFAULT_PATTERN, lineColor: "#ff0000" };
-		const movable = Object.keys(settings).filter((key) =>
-			[key, `${key}.0`].some((path) => isKeyframable(settings, path)),
-		);
+		const movable = Object.entries(settings)
+			.flatMap(([key, value]) =>
+				(OWN_KEYS as readonly string[]).includes(key)
+					? Object.keys(value as object).map((name) => `${key}.${name}`)
+					: [key],
+			)
+			.filter((key) => [key, `${key}.0`].some((path) => isKeyframable(settings, path)));
 		expect(movable.length).toBeGreaterThan(10);
 		expect(movable.filter((key) => !moved.has(key))).toEqual([]);
 	});

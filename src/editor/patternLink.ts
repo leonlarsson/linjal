@@ -7,6 +7,7 @@ import {
 	type TPatternMotion,
 	tracksOfMotion,
 } from "#/doc/patternMotion";
+import { OWN_KEYS, withOwnScaled } from "#/doc/patternOwnSettings";
 import {
 	DEFAULT_PATTERN,
 	drawsLines,
@@ -30,7 +31,7 @@ const SettingsSchema = PatternSchema.omit({ box: true });
  * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
  * into ones that draw what it drew, so no link out there changes.
  */
-export const PATTERN_LINK_VERSION = 2;
+export const PATTERN_LINK_VERSION = 3;
 
 /**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
@@ -45,6 +46,8 @@ export const GridSchema = z.object({
 	backgroundColor: ColorSchema.default("#0b0b10"),
 	/** The picture's size is each tile's, and the whole picture is as large as they add up to. */
 	sizesEachTile: z.boolean().default(false),
+	/** The link version whose kinds its throws are of, so a grid keeps its patterns as kinds are added. */
+	kindsAsOf: z.number().int().default(PATTERN_LINK_VERSION),
 	/** The tiles given a pattern of their own instead of a random one, by their place in the grid. */
 	ownTiles: z.record(z.string(), SettingsSchema).default({}),
 });
@@ -68,7 +71,10 @@ const FULL_SIDE = 720;
 
 /** A tile's pattern as it would fill a whole picture: its own when it has one, else the grid's throw. */
 export const tileSettingsOf = (grid: TPatternGrid, index: number): TPatternSettings =>
-	grid.ownTiles[index] ?? { ...randomPattern(grid.seed * 1009 + index), margin: 0 };
+	grid.ownTiles[index] ?? {
+		...randomPattern(grid.seed * 1009 + index, undefined, grid.kindsAsOf),
+		margin: 0,
+	};
 
 /** A grid with every tile's pattern made again from what it is now, each kept as the tile's own. */
 const withEveryTile = (
@@ -123,7 +129,7 @@ export const gridTilesOf = (picture: IPatternPicture): TPatternOptions[] => {
 		const minY = gap + Math.floor(index / columns) * (tileHeight + gap);
 		const settings = tileSettingsOf(grid, index);
 		made.push({
-			...settings,
+			...withOwnScaled(settings, scale),
 			size: Math.max(settings.size * scale, 6),
 			margin: settings.margin * scale,
 			box: { minX, minY, maxX: minX + tileWidth, maxY: minY + tileHeight },
@@ -143,7 +149,7 @@ export const tileAloneOf = (picture: IPatternPicture, index: number): TPatternSe
 		picture.height / (tile.maxY - tile.minY),
 	);
 	return {
-		...settings,
+		...withOwnScaled(settings, growth),
 		size: Math.round(settings.size * growth),
 		lineWidth: Math.round(settings.lineWidth * growth * 2) / 2,
 		margin: Math.round(settings.margin * growth),
@@ -188,14 +194,37 @@ const sideOf = (value: unknown, fallback: number) =>
 		: fallback;
 
 /**
+ * The settings without the groups only other kinds go by, where nothing in them was changed, so
+ * a link is no longer for the kinds it isn't of.
+ */
+const withoutUnused = (settings: TPatternSettings): Partial<TPatternSettings> =>
+	Object.fromEntries(
+		Object.entries(settings).filter(
+			([key, value]) =>
+				!(OWN_KEYS as readonly string[]).includes(key) ||
+				JSON.stringify(value) !== JSON.stringify(DEFAULT_PATTERN[key as (typeof OWN_KEYS)[number]]),
+		),
+	);
+
+/**
  * A pattern as the end of a link (what follows the `#`), so a pattern can be sent to someone:
  * its settings and size as JSON, in the letters a link can hold.
  */
 export const patternToLink = ({ settings, grid, width, height, motion }: IPatternPicture) => {
 	// A pattern that doesn't move says nothing of motion, so its link is as it always was.
 	const moving = motion && motion.tracks.length > 0 ? { motion } : {};
+	const ownTiles = Object.fromEntries(
+		Object.entries(grid.ownTiles).map(([at, tile]) => [at, withoutUnused(tile)]),
+	);
 	const bytes = new TextEncoder().encode(
-		JSON.stringify({ v: PATTERN_LINK_VERSION, pattern: settings, grid, width, height, ...moving }),
+		JSON.stringify({
+			v: PATTERN_LINK_VERSION,
+			pattern: withoutUnused(settings),
+			grid: { ...grid, ownTiles },
+			width,
+			height,
+			...moving,
+		}),
 	);
 	const text = btoa(String.fromCharCode(...bytes));
 	return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -236,8 +265,14 @@ const version1To2 = (pattern: Record<string, unknown>): Record<string, unknown> 
 	return pattern;
 };
 
+/** Version 2 to 3 added Heat map and Dither: settings draw as they did, only what's thrown changed. */
+const version2To3 = (pattern: Record<string, unknown>) => pattern;
+
 /** Each step from a version to the next that changed what the same settings draw, in order. */
-const STEPS = [version0To1, version1To2];
+const STEPS = [version0To1, version1To2, version2To3];
+
+/** The last version whose links don't say which kinds their grid throws: every one there was. */
+const LAST_WITHOUT_KINDS = 2;
 
 /**
  * A link's settings as this version draws what they drew in the version it was made for: each
@@ -293,11 +328,12 @@ export const pictureOfHeld = (
 		// 0, whose step their tiles were never given, so they take the steps from version 1 on.
 		const heldGrid = held.grid as { ownTiles?: Record<string, object> } | undefined;
 		const grid = GridSchema.safeParse(
-			heldGrid && typeof heldGrid === "object" && heldGrid.ownTiles
+			heldGrid && typeof heldGrid === "object"
 				? {
+						...(version <= LAST_WITHOUT_KINDS && { kindsAsOf: LAST_WITHOUT_KINDS }),
 						...heldGrid,
 						ownTiles: Object.fromEntries(
-							Object.entries(heldGrid.ownTiles).map(([at, tile]) => [
+							Object.entries(heldGrid.ownTiles ?? {}).map(([at, tile]) => [
 								at,
 								typeof tile === "object" && tile ? olderToNow(Math.max(version, 1), tile) : tile,
 							]),

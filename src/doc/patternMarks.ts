@@ -285,7 +285,7 @@ export const plaidIn = (options: TPatternOptions): IPatternMade => {
 };
 
 /** The places where a field crosses a level, worked out over a grid of samples. */
-interface IContourGrid {
+export interface IContourGrid {
 	columns: number;
 	rows: number;
 	/** Each sample's value, by row then column, `columns + 1` to a row. */
@@ -297,7 +297,7 @@ interface IContourGrid {
  * Lines where a grid of samples crosses a level, joined end to end: closed loops, or lines
  * that run off the grid's sides. Where four corners disagree two ways, the middle decides.
  */
-const contourLines = (grid: IContourGrid, level: number) => {
+export const contourLines = (grid: IContourGrid, level: number) => {
 	const { columns, rows, values } = grid;
 	const valueAt = (c: number, r: number) => values[r * (columns + 1) + c];
 	// A crossing is named by the grid side it's on, so the two cells beside it find the same one.
