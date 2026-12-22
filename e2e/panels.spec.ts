@@ -3086,3 +3086,82 @@ test("a pattern's line settings fold away while its lines are off, and its gradi
 	await page.getByRole("textbox", { name: "Search settings" }).fill("line width");
 	await expect(page.getByRole("slider", { name: "Line width" })).toBeVisible();
 });
+
+test("the inspector's searches find settings under the one they belong to, by their old names too", async ({
+	page,
+}) => {
+	await openEditor(page, "/template/lit-gem");
+	await act(page, (state) => {
+		state.commit((doc) => {
+			const [gem, lamp] = doc.shapes;
+			gem.stroke.enabled = true;
+			gem.stroke.dashLength = 12;
+			gem.stroke.widthProfile = [
+				[0, 0.2],
+				[1, 1],
+			];
+			gem.facets.lightIds = [lamp.id];
+			lamp.light.cone.enabled = true;
+			doc.background.pattern = "dots";
+		});
+	});
+	const finds = async (index: number | null, query: string, owner: string, field: string) => {
+		await act(
+			page,
+			(state, [at, words]) => {
+				state.select({ shapeIds: at === null ? [] : [state.doc.shapes[at].id] });
+				state.setInspectorQuery(words);
+			},
+			[index, query] as [number | null, string],
+		);
+		const group = page.getByRole("group", { name: owner, exact: true });
+		await expect(group.getByText(field, { exact: true }).last()).toBeVisible();
+		await expect(group.getByText(owner, { exact: true }).first()).toBeVisible();
+	};
+	await finds(0, "profile shape", "Profile", "Profile shape");
+	await finds(0, "gap dash", "Dash length", "Dash gap");
+	await finds(1, "cone width", "Cone", "Width");
+	await finds(null, "pattern color", "Pattern", "Pattern color");
+	await act(page, (state) => {
+		state.select({ shapeIds: [state.doc.shapes[0].id] });
+		state.setInspectorQuery("light color");
+	});
+	await expect(
+		page
+			.getByRole("group", { name: "Lights", exact: true })
+			.getByRole("slider", { name: "Light color" }),
+	).toBeVisible();
+});
+
+test("a glow's color is Auto until one is picked, in one undo step, and can go back", async ({
+	page,
+}) => {
+	await openEditor(page, "/template/lit-gem");
+	await act(page, (state) => {
+		state.commit((doc) => {
+			doc.shapes[0].glow.enabled = true;
+			doc.shapes[0].glow.color = null;
+		});
+		state.select({ shapeIds: [state.doc.shapes[0].id] });
+		state.setPreferences({ inspectorTab: "style" });
+	});
+	const color = () => read(page, (state) => state.doc.shapes[0].glow.color);
+	const field = page.getByRole("textbox", { name: "Glow color", exact: true });
+	await expect(field).toHaveAttribute("placeholder", "Auto");
+	await field.fill("#ff0000");
+	await field.press("Enter");
+	expect(await color()).toBe("#ff0000");
+	await page.getByRole("button", { name: "Undo" }).click();
+	expect(await color()).toBeNull();
+	await page.getByRole("button", { name: "Redo" }).click();
+	// Keyframed, Auto takes its keyframes with it, or they'd put a color back.
+	await page.getByRole("button", { name: "Animate glow color", exact: true }).click();
+	await page.getByRole("button", { name: "Back to Auto" }).click();
+	expect(await color()).toBeNull();
+	expect(
+		await read(page, (state) =>
+			state.doc.animation.tracks.some((track) => track.property === "glow.color"),
+		),
+	).toBe(false);
+	await expect(field).toHaveAttribute("placeholder", "Auto");
+});
