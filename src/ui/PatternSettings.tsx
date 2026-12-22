@@ -12,6 +12,7 @@ import {
 	motionAfterThrow,
 	PATTERN_MOTIONS,
 	presetsOn,
+	STILL,
 	startingTune,
 	type TPatternMotion,
 	withDuration,
@@ -27,6 +28,7 @@ import {
 	ownGroupsOf,
 	ownPatch,
 	ownPathIn,
+	ownSettingsOf,
 	ownValueOf,
 	type TConnection,
 	type THotspot,
@@ -39,6 +41,7 @@ import {
 	changedUnderAll,
 	DEFAULT_PATTERN,
 	drawsOwnLines,
+	type IColorSet,
 	lineSwitchNameOf,
 	linesAreOn,
 	linesOf,
@@ -174,6 +177,7 @@ const drawKindPicture = (
 				// Its glow as it's set, since light can't shine on paper.
 				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
 				dither: DEFAULT_PATTERN.dither,
+				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -288,6 +292,7 @@ const GRADIENT_SHAPES: { value: TPatternSettings["gradientShape"]; label: string
 /** What the switch that turns a kind's lines on does, by what they are (`linesOf()`). */
 const LINE_SWITCH_HINTS: Partial<Record<TPatternLines, string>> = {
 	cells: "Draws the lines between the cells.",
+	plates: "Draws a line round each plate.",
 	outlines: "Draws a line round each shape.",
 	contours: "Draws the contour lines over the bands.",
 };
@@ -295,6 +300,7 @@ const LINE_SWITCH_HINTS: Partial<Record<TPatternLines, string>> = {
 /** What Line color is when none is chosen, by what the lines are. */
 const AUTO_LINE_COLOR: Record<TPatternLines, string> = {
 	cells: "Auto is a darker shade of the first color.",
+	plates: "Auto is the color that reads best on the first.",
 	outlines: "Auto is a darker shade of the first color.",
 	contours: "Auto is a darker shade of each band.",
 	pattern: "Auto takes the colors.",
@@ -483,8 +489,12 @@ const Group = ({
 		<>{children}</>
 	);
 
-/** A field with more choices than this has them in a list, since they'd be cut short side by side. */
+/**
+ * A field with more choices than this, or more letters in them, has them in a list, since they'd be
+ * cut short side by side.
+ */
 const MOST_SEGMENTS = 5;
+const MOST_SEGMENT_LETTERS = 25;
 
 interface IChoiceFieldProps {
 	label: string;
@@ -497,7 +507,13 @@ interface IChoiceFieldProps {
 
 /** A choice of a few: side by side while they fit, else a list. */
 const ChoiceField = (props: IChoiceFieldProps) =>
-	props.options.length > MOST_SEGMENTS ? <SelectField {...props} /> : <SegmentedField {...props} />;
+	props.options.length > MOST_SEGMENTS ||
+	(props.options.length === MOST_SEGMENTS &&
+		props.options.reduce((sum, one) => sum + one.label.length, 0) > MOST_SEGMENT_LETTERS) ? (
+		<SelectField {...props} />
+	) : (
+		<SegmentedField {...props} />
+	);
 
 interface IOwnFieldProps {
 	setting: Omit<TOwnSetting<never>, "whyOff">;
@@ -1167,6 +1183,29 @@ const isExampleInHand = (
 	JSON.stringify(settings) === JSON.stringify(example.settings) &&
 	JSON.stringify(withDuration(motion, example.motion.duration)) === JSON.stringify(example.motion);
 
+interface IColorSetChipProps {
+	set: IColorSet;
+	isInUse: boolean;
+	onPick: () => void;
+}
+
+/** A set of colors to take whole, as a strip of them. */
+const ColorSetChip = ({ set, isInUse, onPick }: IColorSetChipProps) => (
+	<Tooltip label={set.name}>
+		<button
+			type="button"
+			className={styles.set}
+			aria-label={set.name}
+			aria-pressed={isInUse}
+			onClick={onPick}
+		>
+			{set.colors.map((color) => (
+				<span key={color} style={{ background: color }} />
+			))}
+		</button>
+	</Tooltip>
+);
+
 /**
  * How a pattern moves: Still or a preset, a click each (each greyed with why where it can't
  * move this pattern), and under All the loop's length and the settings made for motion, which
@@ -1185,8 +1224,14 @@ const MotionSettings = ({
 	const isStill = motion.tracks.length === 0;
 	const reasonOf = (id: string) =>
 		PATTERN_MOTIONS.find((one) => one.id === id)?.whyOff(settings) ?? null;
-	const setPreset = (preset: IPatternMotionPreset, tune: IPresetTune | null) =>
-		moves.onChange(withPreset(motion, base, preset, tune));
+	const setPreset = (preset: IPatternMotionPreset, tune: IPresetTune | null) => {
+		// The first to be switched on gives the loop the length it needs, unless one was picked.
+		const isLengthOpen = isStill && !moves.loopLengthOff && motion.duration === STILL.duration;
+		const length = isLengthOpen ? preset.lengthFor?.(base) : null;
+		moves.onChange(
+			withPreset(length ? { ...motion, duration: length } : motion, base, preset, tune),
+		);
+	};
 	return (
 		<>
 			<Searchable words={PRESET_WORDS}>
@@ -1496,9 +1541,8 @@ export const PatternSettings = ({
 	};
 	const simple = simpleSettingsOf(kind);
 	const shows = (setting: TPatternSetting) => uses(setting) && (isAll || simple.includes(setting));
-	const isOwnColors = !PATTERN_COLOR_SETS.some(
-		(set) => set.colors.join() === settings.colors.join(),
-	);
+	const isSetInUse = ({ colors }: IColorSet) => colors.join() === settings.colors.join();
+	const isOwnColors = ![...(kind.colorSets ?? []), ...PATTERN_COLOR_SETS].some(isSetInUse);
 	// What the mark on All compares with: the settings as last thrown (Randomize, Remix, Reset) or
 	// handed in from elsewhere (a link, another tile), so it marks what's been changed under All
 	// since, not everything a throw set. Settings that aren't the ones last sent are from elsewhere.
@@ -1692,6 +1736,19 @@ export const PatternSettings = ({
 							/>
 						)}
 
+						{!isAll &&
+							ownSettingsOf(kind.id)
+								.filter((one) => kind.simpleOwn?.includes(one.path))
+								.map((one) => (
+									<OwnField
+										key={one.path}
+										setting={one}
+										value={ownValueOf(settings, one.path)}
+										off={one.whyOff?.(settings) ?? null}
+										onChange={(value) => change(ownPatch(settings, one.path, value))}
+									/>
+								))}
+
 						{shows("count") && (
 							<SliderField
 								label={kind.countName ?? "Count"}
@@ -1858,21 +1915,34 @@ export const PatternSettings = ({
 
 						<Field label="Color set" hint="Swaps all the colors for a set that goes together.">
 							<div className={styles.setsColumn}>
+								{/* The colors this kind was made for come first, and what any kind takes after. */}
+								{kind.colorSets && (
+									<>
+										<span className={styles.motionLabel}>Made for {kind.name}</span>
+
+										<fieldset className={styles.sets} aria-label={`Made for ${kind.name}`}>
+											{kind.colorSets.map((set) => (
+												<ColorSetChip
+													key={set.name}
+													set={set}
+													isInUse={isSetInUse(set)}
+													onPick={() => change({ colors: set.colors, colorShares: [] })}
+												/>
+											))}
+										</fieldset>
+
+										<span className={styles.motionLabel}>For any pattern</span>
+									</>
+								)}
+
 								<div className={styles.sets}>
 									{PATTERN_COLOR_SETS.map((set) => (
-										<Tooltip key={set.name} label={set.name}>
-											<button
-												type="button"
-												className={styles.set}
-												aria-label={set.name}
-												aria-pressed={set.colors.join() === settings.colors.join()}
-												onClick={() => change({ colors: set.colors, colorShares: [] })}
-											>
-												{set.colors.map((color) => (
-													<span key={color} style={{ background: color }} />
-												))}
-											</button>
-										</Tooltip>
+										<ColorSetChip
+											key={set.name}
+											set={set}
+											isInUse={isSetInUse(set)}
+											onPick={() => change({ colors: set.colors, colorShares: [] })}
+										/>
 									))}
 
 									<Tooltip label="Random colors">

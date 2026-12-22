@@ -1,5 +1,6 @@
 import { mixColors } from "#/lib/color";
 import { type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
+import { seedOfText } from "#/lib/seedText";
 
 import { makeEdge, makePoint, newShape, rectShape } from "./makers";
 import type { TEdge, TGroup, TPattern, TPoint, TShape } from "./schema";
@@ -21,6 +22,15 @@ export const sharesOf = ({
 	const raw = colors.map((_, i) => Math.max(colorShares[i] ?? 1, 0));
 	const whole = raw.reduce((sum, one) => sum + one, 0);
 	return whole > 0 ? raw.map((one) => one / whole) : colors.map(() => 1 / colors.length);
+};
+
+/**
+ * Which throw one of a list has: its own by its id, so taking another away or putting them in
+ * another order leaves it as it was. The ids the panel gives (`c1`, `c2`) count from 0.
+ */
+export const throwOfId = (id: string) => {
+	const counted = /^[a-z]([1-9]\d{0,2})$/.exec(id);
+	return counted ? Number(counted[1]) - 1 : (seedOfText(id, 997) ?? 0) + 1000;
 };
 
 /** Which colour band `k` takes, for bands that take the colours in turn (`k` may be below 0). */

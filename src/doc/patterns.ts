@@ -18,6 +18,7 @@ import {
 	scalesIn,
 	truchetIn,
 } from "./patternMarks";
+import { nuIndustrialIn } from "./patternNuIndustrial";
 import {
 	ownItemName,
 	ownSettingName,
@@ -67,6 +68,7 @@ import {
 	DitherSchema,
 	FacetsSchema,
 	HeatSchema,
+	NuIndustrialSchema,
 	type TDoc,
 	type TGroup,
 	type TPaint,
@@ -146,6 +148,14 @@ export interface IPatternVariant {
 	thrownOutlinedAs?: string;
 }
 
+/** Colours that go together, by a name. */
+export interface IColorSet {
+	name: string;
+	colors: string[];
+	/** The link version it came with, when not there from the start: older grids never throw it. */
+	addedIn?: number;
+}
+
 export interface IPatternKind {
 	/** The link version it came with, when not there from the start: older grids never throw it. */
 	addedIn?: number;
@@ -184,6 +194,15 @@ export interface IPatternKind {
 	 * are where that's what tells one from another. Left out, its size if it has one.
 	 */
 	simpleAmount?: "size" | "count";
+	/** The settings of its own that Simple shows too, by their paths. */
+	simpleOwn?: string[];
+	/**
+	 * Colors made for it, the first its ground: the panel offers them before the sets any kind
+	 * takes, Reset starts from the first, and a random one is thrown in them oftener than not.
+	 */
+	colorSets?: IColorSet[];
+	/** Its colors turn (`colorOffset`) in a way of its own, the backdrop with them, not by blending. */
+	turnsOwnColors?: boolean;
 }
 
 const LAYER_VARIANTS: IPatternVariant[] = [
@@ -648,6 +667,54 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		randomCounts: [2, 7],
 		picture: { size: 3, count: 3 },
 	},
+	{
+		id: "nuIndustrial",
+		name: "Nu Industrial",
+		family: "strewn",
+		uses: ["size", "stray", "cellGap"],
+		addedIn: 4,
+		sizeHint: "How large a cell of its grid is, which everything on it is measured by.",
+		strayName: "Variety",
+		strayHint: "How much plates and marks differ in size: all one cell at 0%.",
+		gapHint: "The room between plates, as a share of a cell.",
+		variants: [
+			{
+				value: "sheet",
+				label: "Sheet",
+				leavesOut: { cellGap: "Only Panels and Icons have a gap." },
+			},
+			{
+				value: "poster",
+				label: "Poster",
+				leavesOut: {
+					stray: "A Poster is composed, not dealt in cells.",
+					cellGap: "Only Panels and Icons have a gap.",
+				},
+			},
+			{ value: "panels", label: "Panels" },
+			{ value: "icons", label: "Icons", leavesOut: { stray: "Icons are all one size." } },
+			{
+				value: "tape",
+				label: "Tape",
+				leavesOut: { cellGap: "Only Panels and Icons have a gap." },
+			},
+		],
+		randomSizes: [70, 150],
+		picture: { size: 17 },
+		simpleOwn: ["nuIndustrial.fullness"],
+		turnsOwnColors: true,
+		// Flat, loud and clean: the ground, what's read on it, then what's spent sparingly.
+		colorSets: [
+			{ name: "Caution", colors: ["#ffd60a", "#0d0d0c", "#f7f7f3"] },
+			{ name: "Clean Room", colors: ["#eceeea", "#0d0e11", "#2437ff", "#c6f432"] },
+			{ name: "Hazmat", colors: ["#c6f432", "#0b0c0e", "#f1f3ee", "#2437ff", "#ff4a1c"] },
+			{ name: "Signal", colors: ["#ff4a1c", "#0b0c0e", "#f1f3ee"] },
+			{ name: "Blueprint", colors: ["#2437ff", "#f1f3ee", "#0b0c0e", "#c6f432"] },
+			{ name: "Coolant", colors: ["#00d5c8", "#061a1f", "#f4f7f5", "#ff5a36"] },
+			{ name: "Night Shift", colors: ["#0d0d0c", "#f7f7f3", "#ffd60a"] },
+			{ name: "Sterile", colors: ["#f7f7f3", "#0d0d0c"] },
+		],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count">;
@@ -816,9 +883,13 @@ export const whySharesDontApply = (
  * - `pattern`: lines are all it is (Truchet's arcs, Flow), always drawn.
  * - `none`: nothing to draw a line along (a colour wash).
  */
-export type TPatternLines = "cells" | "outlines" | "contours" | "pattern" | "none";
+export type TPatternLines = "cells" | "plates" | "outlines" | "contours" | "pattern" | "none";
 
 export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPatternLines => {
+	// Round its plates alone, not round everything printed on them.
+	if (options.kind === "nuIndustrial") {
+		return "plates";
+	}
 	if (patternKindOf(options.kind).family === "mesh") {
 		return "cells";
 	}
@@ -891,6 +962,7 @@ export const whyLinePositionIsOff = (
 	}
 	return {
 		cells: "Cell lines are shared by two cells, so they stay on the edge.",
+		plates: "Plates lie side by side, so their lines stay on the edge.",
 		pattern: "These lines are the pattern itself, so they have no inside or outside.",
 		none: "This kind has no lines.",
 		outlines: null,
@@ -899,9 +971,14 @@ export const whyLinePositionIsOff = (
 };
 
 export const lineSwitchNameOf = (lines: TPatternLines) =>
-	(({ cells: "Cell lines", outlines: "Outlines", contours: "Contour lines" }) as const)[
-		lines as "cells"
-	] ?? null;
+	(
+		({
+			cells: "Cell lines",
+			plates: "Plate lines",
+			outlines: "Outlines",
+			contours: "Contour lines",
+		}) as const
+	)[lines as "cells"] ?? null;
 
 /** Whether its lines are drawn: always where they're the pattern, else when switched on. */
 export const linesAreOn = (options: Pick<TPatternOptions, "kind" | "variant" | "hasLines">) => {
@@ -952,10 +1029,11 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	flowShift: 0,
 	heat: HeatSchema.parse({}),
 	dither: DitherSchema.parse({}),
+	nuIndustrial: NuIndustrialSchema.parse({}),
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
-export const PATTERN_COLOR_SETS: { name: string; colors: string[] }[] = [
+export const PATTERN_COLOR_SETS: IColorSet[] = [
 	{ name: "Dusk", colors: ["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"] },
 	{ name: "Deep sea", colors: ["#04162e", "#0b4f8a", "#19b3c4", "#b8f5e0"] },
 	{ name: "Ember", colors: ["#1f0a0a", "#8a1c1c", "#f25c1f", "#ffd36b"] },
@@ -1021,7 +1099,7 @@ export const randomPattern = (
 		PATTERN_KINDS.filter((one) => one.family === family.id && (one.addedIn ?? 0) <= kindsAsOf),
 	);
 	const kind = keptKind ? patternKindOf(keptKind) : thrown;
-	const set = pick(PATTERN_COLOR_SETS).colors;
+	const set = pick(PATTERN_COLOR_SETS.filter((one) => (one.addedIn ?? 0) <= kindsAsOf)).colors;
 	// Sometimes the other way round, light first, and sometimes fewer of them.
 	const ordered = random() < 0.25 ? [...set].reverse() : set;
 	// Fewer is one gone after the first, so the base stays; a set of three or less stays whole.
@@ -1097,6 +1175,7 @@ export const randomPattern = (
 		flowShift: 0,
 		heat: HeatSchema.parse({}),
 		dither: DitherSchema.parse({}),
+		nuIndustrial: NuIndustrialSchema.parse({}),
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -1106,12 +1185,54 @@ export const randomPattern = (
 	return ownSettingsOf(kind.id).length > 0 ? withOwnLook(settings, random) : settings;
 };
 
+/** The styles it's thrown in: the calm ones oftener. */
+const NU_INDUSTRIAL_STYLES = [
+	"poster",
+	"poster",
+	"poster",
+	"sheet",
+	"sheet",
+	"sheet",
+	"panels",
+	"icons",
+	"tape",
+];
+
 /** A random pattern with its kind's own settings thrown too, and what goes with them. */
 const withOwnLook = (
 	settings: Omit<TPatternOptions, "box">,
 	random: () => number,
 ): Omit<TPatternOptions, "box"> => {
 	const thrown = withOwnThrown(settings, random);
+	if (thrown.kind === "nuIndustrial") {
+		// Its own colors suit it best, on any of them: the ground is the loudest thing.
+		const sets = patternKindOf(thrown.kind).colorSets ?? PATTERN_COLOR_SETS;
+		const [isOwn, dealt, ground, few, style] = [random(), random(), random(), random(), random()];
+		const { colors } = sets[Math.floor(dealt * sets.length)];
+		const first = Math.floor(ground * colors.length);
+		const own = [colors[first], ...colors.filter((_, index) => index !== first)];
+		const all = isOwn < 0.8 ? own : thrown.colors;
+		// Three are enough more often than not: the ground, what's read on it, and one more.
+		const ink = all
+			.slice(1)
+			.reduce((best, color) =>
+				Math.abs(lightnessOf(color) - lightnessOf(all[0])) >
+				Math.abs(lightnessOf(best) - lightnessOf(all[0]))
+					? color
+					: best,
+			);
+		const others = all.slice(1).filter((color) => color !== ink);
+		return {
+			...thrown,
+			variant: NU_INDUSTRIAL_STYLES[Math.floor(style * NU_INDUSTRIAL_STYLES.length)],
+			colors:
+				few < 0.65 && others.length > 1
+					? [all[0], ink, others[Math.floor((few / 0.65) * others.length)]]
+					: all,
+			// Plates sit edge to edge, or a hair apart.
+			cellGap: random() < 0.7 ? 0 : 0.04,
+		};
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -2115,6 +2236,7 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPatternOptions) => IPatter
 	flow: flowIn,
 	heatmap: heatmapIn,
 	dither: ditherIn,
+	nuIndustrial: nuIndustrialIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -2204,18 +2326,26 @@ const clippedToMargin = (
 	};
 };
 
+/** Whether there are colours enough for `colorOffset` to turn through; most kinds' backdrops don't. */
+export const canTurnColors = ({ kind, colors }: Pick<TPatternOptions, "kind" | "colors">) => {
+	const { family, turnsOwnColors } = patternKindOf(kind);
+	return colors.length - (family === "mesh" || turnsOwnColors ? 0 : 1) > 1;
+};
+
 /**
  * A pattern's colours turned by `colorOffset`, each part of the way to the next one's: a whole
  * turn through them is 1, and each blends into its neighbour on the way, so cycling is smooth.
- * A tiling's every colour turns; elsewhere the first, the backdrop, stays as it is.
+ * A tiling's every colour turns; elsewhere the first, the backdrop, stays as it is. A kind that
+ * turns its own (`turnsOwnColors`) is given them as they are.
  */
 export const turnedColors = (
 	options: Pick<TPatternOptions, "kind" | "colors" | "colorOffset">,
 ): string[] => {
 	const { colors, colorOffset } = options;
-	const keepsBackdrop = patternKindOf(options.kind).family !== "mesh";
+	const { family, turnsOwnColors } = patternKindOf(options.kind);
+	const keepsBackdrop = family !== "mesh";
 	const turning = keepsBackdrop ? colors.slice(1) : colors;
-	if (colorOffset === 0 || turning.length < 2) {
+	if (colorOffset === 0 || turnsOwnColors || !canTurnColors(options)) {
 		return colors;
 	}
 	const count = turning.length;
@@ -2301,7 +2431,10 @@ export const makePattern = (options: TPatternOptions): IPatternMade => {
 			: made.shapes;
 	// The frame goes in the group the pattern's shapes are in, over them.
 	const groups = [
-		...made.groups.map((group) => ({ ...group, name: kind.name, pattern: options })),
+		// The settings are the outermost group's; a group inside it is only part of what's drawn.
+		...made.groups.map((group) =>
+			group.parentId === null ? { ...group, name: kind.name, pattern: options } : group,
+		),
 		...placedGroups,
 	];
 	const groupId = shapes.find((shape) => shape.groupId)?.groupId ?? null;
@@ -2425,11 +2558,12 @@ export const startingSettingsOf = (id: TPatternKind): Omit<TPatternOptions, "box
 	...DEFAULT_PATTERN,
 	kind: id,
 	...ownScaleOf(id),
+	colors: patternKindOf(id).colorSets?.[0].colors ?? DEFAULT_PATTERN.colors,
 });
 
 /**
  * What the Simple settings show of a kind beside its style: one amount (`simpleAmount`) and its
- * marks' shape. The rest is under All.
+ * marks' shape, with any of its own it names (`simpleOwn`). The rest is under All.
  */
 export const simpleSettingsOf = (kind: IPatternKind): TPatternSetting[] => {
 	const amount = kind.simpleAmount ?? (kind.uses.includes("size") ? "size" : "count");
@@ -2513,7 +2647,7 @@ const underAll = (
 			"Heavier every",
 		],
 		...ownSettingsOf(settings.kind)
-			.filter((one) => !one.whyOff?.(settings))
+			.filter((one) => !one.whyOff?.(settings) && !kind.simpleOwn?.includes(one.path))
 			.map((one): [boolean, boolean, string] => [
 				true,
 				ownValueOf(settings, one.path) !== ownValueOf(start, one.path),

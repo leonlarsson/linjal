@@ -48,10 +48,12 @@ describe("a pattern in a link", () => {
 	it("makes a grid of random patterns, one to a tile, each inside its tile", () => {
 		const grid = { ...DEFAULT_GRID, enabled: true, columns: 5, rows: 4, gap: 20 };
 		const doc = docOfPicture({ settings: DEFAULT_PATTERN, grid, width: 1000, height: 800 });
-		expect(doc.groups).toHaveLength(20);
-		expect(new Set(doc.groups.map((group) => group.id)).size).toBe(20);
+		// A pattern may have groups of its own inside it.
+		const tiles = doc.groups.filter((group) => group.parentId === null);
+		expect(tiles).toHaveLength(20);
+		expect(new Set(doc.groups.map((group) => group.id)).size).toBe(doc.groups.length);
 		expect(new Set(doc.shapes.map((shape) => shape.id)).size).toBe(doc.shapes.length);
-		for (const group of doc.groups) {
+		for (const group of tiles) {
 			const box = group.pattern?.box;
 			expect(box && box.minX >= 20 && box.maxX <= 980 && box.minY >= 20 && box.maxY <= 780).toBe(
 				true,

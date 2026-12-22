@@ -1,0 +1,56 @@
+{
+	"v": 4,
+	"pattern": {
+		"kind": "nuIndustrial",
+		"variant": "sheet",
+		"seed": 14,
+		"size": 160,
+		"colors": [
+			"#c6f432",
+			"#0b0c0e",
+			"#f1f3ee"
+		],
+		"nuIndustrial": {
+			"fullness": 0.18,
+			"accentShare": 0.2,
+			"heroes": [
+				{
+					"id": "h1",
+					"subject": "dial",
+					"take": 14,
+					"x": 0.66,
+					"size": 0.78
+				}
+			],
+			"grids": [
+				{
+					"id": "g1"
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift0",
+						"time": 0.0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift1",
+						"time": 20.0,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -5,6 +5,7 @@ import {
 	curveOfEdge,
 	flattenCurve,
 	isInsidePolygons,
+	isOnPolygon,
 	isStraightCurve,
 	isStraightEdge,
 	pointInsidePolygons,
@@ -292,8 +293,16 @@ const findTopology = ({ points, edges, crossing }: TWalked): IFound => {
 	// Each surface's box is asked first: a shape of many loose pieces (a pattern's dots) would
 	// otherwise test every piece against every other's whole outline.
 	const boxes = outer.length > 0 ? inner.map(({ polygon }) => boxOfPolygon(polygon)) : [];
-	for (const { walk, polygon, piece } of outer) {
+	for (const { walk, polygon, piece, area } of outer) {
 		const spot = polygon[0];
+		/** Whether it lies in a surface's outline; one that only touches it is beside it. */
+		const isIn = (one: (typeof inner)[number]) => {
+			if (!isOnPolygon(one.polygon, spot)) {
+				return isInsidePolygons([one.polygon], spot);
+			}
+			const middle = Math.abs(area) < one.area ? pointInsidePolygons([polygon]) : null;
+			return middle !== null && isInsidePolygons([one.polygon], middle);
+		};
 		let around = -1;
 		for (let i = 0; i < inner.length; i++) {
 			const box = boxes[i];
@@ -304,7 +313,7 @@ const findTopology = ({ points, edges, crossing }: TWalked): IFound => {
 				spot[1] >= box.minY &&
 				spot[1] <= box.maxY &&
 				(around < 0 || inner[i].area < inner[around].area) &&
-				isInsidePolygons([inner[i].polygon], spot)
+				isIn(inner[i])
 			) {
 				around = i;
 			}

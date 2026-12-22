@@ -1,0 +1,44 @@
+{
+	"v": 4,
+	"pattern": {
+		"kind": "nuIndustrial",
+		"variant": "tape",
+		"seed": 40,
+		"size": 150,
+		"stray": 0.6,
+		"colors": [
+			"#0d0d0c",
+			"#ffd60a",
+			"#f7f7f3"
+		],
+		"nuIndustrial": {
+			"fullness": 0.45,
+			"accentShare": 0.35,
+			"markKinds": 6
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 40,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift0",
+						"time": 0.0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift1",
+						"time": 40.0,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

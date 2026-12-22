@@ -34,7 +34,7 @@ import {
 } from "./patterns";
 import { HeatSchema, PatternSchema } from "./schema";
 
-const KINDS = ["heatmap", "dither"] as const;
+const KINDS = ["heatmap", "dither", "nuIndustrial"] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -67,7 +67,7 @@ describe("the settings only one kind goes by", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.entries(startingSettingsOf("heatmap")[key]).flatMap(([name, value]) =>
-				["grounds", "specks"].includes(name)
+				["grounds", "specks", "heroes", "grids"].includes(name)
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")
 							.map((part) => `${key}.${name}.*.${part}`)
@@ -99,41 +99,84 @@ describe("the settings only one kind goes by", () => {
 		}
 	});
 
-	it.each(KINDS)("each change what's drawn, or say why they don't: %s", (kind) => {
-		// Something for every setting to work on.
-		const start = startingSettingsOf(kind);
-		const full: TSettings = {
-			...start,
-			heat: {
-				...start.heat,
-				grounds: [{ ...start.heat.grounds[0], style: "hexagons" }],
-				specks: [{ ...start.heat.specks[0], count: 200 }],
-				pathCount: 30,
-			},
-			dither: { ...start.dither, glowStrength: 1 },
-			size: 12,
-		};
-		const now = drawn(full);
-		for (const one of ownSettingsOf(kind)) {
-			expect(one.whyOff?.(full) ?? null, one.path).toBeNull();
-			const changed = { ...full, ...ownPatch(full, one.path, otherValue(full, one)) };
-			expect(drawn(changed) !== now, one.path).toBe(true);
-		}
-		// Greyed, a setting truly does nothing.
-		const bare: TSettings = {
-			...full,
-			variant: kind === "heatmap" ? "orbits" : "",
-			heat: { ...full.heat, grounds: [], specks: [], pulseStrength: 0, glowStrength: 0 },
-			dither: { ...full.dither, glowStrength: 0 },
-		};
-		const off = ownSettingsOf(kind).filter((one) => one.whyOff?.(bare));
-		expect(off.length).toBeGreaterThan(0);
-		for (const one of off) {
-			const changed = { ...bare, ...ownPatch(bare, one.path, otherValue(bare, one)) };
-			const lit = (settings: TSettings) => drawn(settings).replace(/"radius":[\d.]+/g, "");
-			expect(lit(changed) === lit(bare), `${one.path} is greyed but does something`).toBe(true);
-		}
-	});
+	// Nu Industrial's settings go by its style more than the others' do, so each is tried in every one.
+	it.each(
+		variantsOf("nuIndustrial").flatMap((variant) =>
+			[0, 1, 2, 3].map((state) => [variant, state] as const),
+		),
+	)(
+		"change Nu Industrial as %s in state %i, or say why they don't",
+		{ timeout: 30_000 },
+		(variant, index) => {
+			const start = startingSettingsOf("nuIndustrial");
+			const [hero] = start.nuIndustrial.heroes;
+			const [grid] = start.nuIndustrial.grids;
+			const plain: TSettings = { ...start, variant, size: 50, stray: 0.7, cellGap: 0.1 };
+			const states: Partial<TSettings["nuIndustrial"]>[] = [
+				{ fullness: 0.8, accentShare: 0.6, markKinds: 6, iconSet: "parts", cornerStyle: "cut" },
+				{ fullness: 0.8, accentShare: 0.6, heroes: [{ ...hero, subject: "ribs" }] },
+				{ accentShare: 0, iconShare: 0, heroes: [], grids: [] },
+				{ iconShare: 0, heroes: [], grids: [{ ...grid, style: "lines" }] },
+			];
+			const bad: string[] = [];
+			const base = { ...plain, nuIndustrial: { ...start.nuIndustrial, ...states[index] } };
+			const now = drawn(base);
+			for (const one of ownSettingsOf("nuIndustrial")) {
+				// A share can be too close to what it was to tell in one throw, so its ends are tried too.
+				const values =
+					one.type === "number"
+						? [one.min / (one.by ?? 1), otherValue(base, one), one.max / (one.by ?? 1)]
+						: [otherValue(base, one)];
+				const changes = values.some(
+					(value) => drawn({ ...base, ...ownPatch(base, one.path, value) }) !== now,
+				);
+				const whyOff = one.whyOff?.(base) ?? null;
+				if (changes === (whyOff !== null)) {
+					bad.push(`${one.path}: ${whyOff}`);
+				}
+			}
+			expect(bad).toEqual([]);
+		},
+	);
+
+	it.each(["heatmap", "dither"] as const)(
+		"each change what's drawn, or say why they don't: %s",
+		(kind) => {
+			// Something for every setting to work on.
+			const start = startingSettingsOf(kind);
+			const full: TSettings = {
+				...start,
+				heat: {
+					...start.heat,
+					grounds: [{ ...start.heat.grounds[0], style: "hexagons" }],
+					specks: [{ ...start.heat.specks[0], count: 200 }],
+					pathCount: 30,
+				},
+				dither: { ...start.dither, glowStrength: 1 },
+				size: 12,
+			};
+			const now = drawn(full);
+			for (const one of ownSettingsOf(kind)) {
+				expect(one.whyOff?.(full) ?? null, one.path).toBeNull();
+				const changed = { ...full, ...ownPatch(full, one.path, otherValue(full, one)) };
+				expect(drawn(changed) !== now, one.path).toBe(true);
+			}
+			// Greyed, a setting truly does nothing.
+			const bare: TSettings = {
+				...full,
+				variant: kind === "heatmap" ? "orbits" : "",
+				heat: { ...full.heat, grounds: [], specks: [], pulseStrength: 0, glowStrength: 0 },
+				dither: { ...full.dither, glowStrength: 0 },
+			};
+			const off = ownSettingsOf(kind).filter((one) => one.whyOff?.(bare));
+			expect(off.length).toBeGreaterThan(0);
+			for (const one of off) {
+				const changed = { ...bare, ...ownPatch(bare, one.path, otherValue(bare, one)) };
+				const lit = (settings: TSettings) => drawn(settings).replace(/"radius":[\d.]+/g, "");
+				expect(lit(changed) === lit(bare), `${one.path} is greyed but does something`).toBe(true);
+			}
+		},
+	);
 
 	it("are counted under All, and none show on another kind", () => {
 		expect(settingsUnderAll(startingSettingsOf("heatmap"))).toContain("Bundling");
@@ -345,9 +388,10 @@ describe("lines drawn between placed hotspots", () => {
 	});
 });
 
-describe("heat maps and dithers", () => {
+describe("the kinds with settings of their own", () => {
 	it.each(KINDS)(
 		"thrown at random open as they are, inside the box, and never too heavy: %s",
+		{ timeout: 30_000 },
 		(kind) => {
 			for (let seed = 1; seed <= 24; seed++) {
 				const settings = randomPattern(seed, kind);
@@ -356,8 +400,13 @@ describe("heat maps and dithers", () => {
 				const made = makePattern({ ...settings, box: BOX });
 				const points = made.shapes.flatMap((shape) => shape.points);
 				expect(points.length, `${kind} ${seed}`).toBeLessThan(80_000);
+				// What a mask cuts off isn't seen past the box.
+				const clipped = new Set(made.groups.filter((one) => one.isClipped).map((one) => one.id));
+				const seen = made.shapes
+					.filter((shape) => !clipped.has(shape.groupId ?? ""))
+					.flatMap((shape) => shape.points);
 				// A streak at the edge can end just past it.
-				const past = points.filter(
+				const past = seen.filter(
 					({ x, y }) => x < -20 || y < -20 || x > BOX.maxX + 20 || y > BOX.maxY + 20,
 				);
 				expect(past, `${kind} ${seed}`).toEqual([]);
@@ -385,6 +434,7 @@ describe("heat maps and dithers", () => {
 
 	it.each(KINDS.flatMap((kind) => variantsOf(kind).map((variant) => [kind, variant] as const)))(
 		"loop: each motion that isn't greyed moves %s %s, and is back at a whole turn",
+		{ timeout: 30_000 },
 		(kind, variant) => {
 			const motions = PATTERN_MOTIONS.filter((one) => ["drift", "flow"].includes(one.id));
 			expect(motions).toHaveLength(2);

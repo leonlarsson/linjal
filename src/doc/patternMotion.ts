@@ -3,10 +3,10 @@ import { z } from "zod";
 import { readPath, settingOfProperty, writePath } from "./animatable";
 import { newId } from "./ids";
 import {
+	canTurnColors,
 	isAngleOfColors,
 	linesAreOn,
 	patternKindOf,
-	turnedColors,
 	whyNoAngle,
 	withPatternRemade,
 } from "./patterns";
@@ -409,6 +409,8 @@ export interface IPatternMotionPreset {
 	hintOf?: (settings: TSettings) => string;
 	/** The setting it moves. */
 	property: string;
+	/** How long a loop it needs in these settings to go at a pleasant pace, where the usual is too short. */
+	lengthFor?: (settings: TSettings) => number | null;
 	/** Why it can't move these settings, or null when it can. */
 	whyOff: (settings: TSettings) => string | null;
 	amount?: IPresetAmount;
@@ -525,8 +527,11 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
+	if (settings.kind === "nuIndustrial") {
+		return null;
+	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map and Dither flow.";
+		return "Only Heat map, Dither and Nu Industrial flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -595,11 +600,14 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			id: "cycle",
 			name: "Cycle colors",
 			hint: "Each color turns into the next, round and round.",
+			hintOf: ({ kind }) =>
+				patternKindOf(kind).turnsOwnColors
+					? "A wipe across gives everything the next color, the background too."
+					: "Each color turns into the next, round and round.",
 			property: "colorOffset",
-			whyOff: (settings) =>
-				turnedColors({ ...settings, colorOffset: 0.5 }) === settings.colors
-					? "Needs more colors to turn through."
-					: null,
+			lengthFor: ({ kind, colors }) =>
+				patternKindOf(kind).turnsOwnColors ? colors.length * 3 : null,
+			whyOff: (settings) => (canTurnColors(settings) ? null : "Needs more colors to turn through."),
 		},
 		1,
 	),
@@ -609,7 +617,12 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			name: "Breathe",
 			hint: "Grows a little and comes back.",
 			property: "size",
-			whyOff: (settings) => (usesOf(settings).includes("size") ? null : "This kind has no size."),
+			whyOff: (settings) =>
+				!usesOf(settings).includes("size")
+					? "This kind has no size."
+					: settings.kind === "nuIndustrial" && settings.variant !== "poster"
+						? "Its cells always fill the picture evenly, so they can't grow a little."
+						: null,
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -668,8 +681,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			hintOf: ({ kind }) =>
 				kind === "heatmap"
 					? "Heat runs along the paths in pulses, and the specks twinkle."
-					: "Its ripples, stripes or light travel on.",
+					: kind === "nuIndustrial"
+						? "Dials turn, levels rise and fall, hatching marches, and tapes run past."
+						: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
+			// A tape runs past whole in a loop, all its length.
+			lengthFor: ({ kind, variant }) =>
+				kind === "nuIndustrial" ? (variant === "tape" ? 30 : 12) : null,
 			whyOff: whyNoFlow,
 		},
 		1,

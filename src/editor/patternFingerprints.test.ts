@@ -17,7 +17,7 @@ import {
 	randomPattern,
 	type TPatternOptions,
 } from "#/doc/patterns";
-import { HeatSchema, PaintSchema, type TEase } from "#/doc/schema";
+import { HeatSchema, NuIndustrialSchema, PaintSchema, type TEase } from "#/doc/schema";
 
 import { PATTERN_EXAMPLES } from "./patternExamples";
 import {
@@ -682,17 +682,104 @@ const FINGERPRINTS: Record<string, string> = {
 	"heatmap connection curved": "2bc77f20c37d621f",
 	"heatmap connection wavy": "5756636c8752b571",
 	"heatmap connection wandering": "d708cbfa8a57bcc6",
-	"grid seed 1": "54e289e464b48cd4",
-	"grid seed 7": "24c4f3485f89b5c4",
-	"grid seed 99": "9b7b2e042ef78ab5",
+	"grid seed 1": "a0076cf7cc9430de",
+	"grid seed 7": "b3e029a50b91d699",
+	"grid seed 99": "1934bd6f070845ea",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "6e5938aba2d66835",
 	"random seed 777": "60e4f835a093a39a",
 	"random seed 31337": "d33d0dae72f769a1",
+	"nuIndustrial seed 1": "790e67483c8183db",
+	"nuIndustrial seed 4242": "25eee526202d287b",
+	"nuIndustrial sheet gradient": "790e67483c8183db",
+	"nuIndustrial poster gradient": "d6b793cc69dada7e",
+	"nuIndustrial panels gradient": "19ee28dbc4348192",
+	"nuIndustrial icons gradient": "4e5d79e68e1d7e1e",
+	"nuIndustrial tape gradient": "85fc5928418c00e1",
+	"nuIndustrial marks mixed": "790e67483c8183db",
+	"nuIndustrial gradient linear": "790e67483c8183db",
+	"nuIndustrial gradient radial": "790e67483c8183db",
+	"nuIndustrial gradient conic": "790e67483c8183db",
+	"nuIndustrial gradient spiral": "790e67483c8183db",
+	"nuIndustrial lines solid": "cf6faf14cbff9c0b",
+	"nuIndustrial lines dashed": "bd1252f7d0ab4edb",
+	"nuIndustrial lines dotted": "0bc2d8269e28ae9f",
+	"nuIndustrial shares gradient": "790e67483c8183db",
+	"nuIndustrial ends low": "a77964cc632701fa",
+	"nuIndustrial ends high": "1fb8ccea2458414f",
+	"nuIndustrial.fullness 0.7": "589efd9a96573274",
+	"nuIndustrial.markKinds 9": "30317ee23c614cc9",
+	"nuIndustrial.accentShare 0.7": "1f7289b4a6dd1bcb",
+	"nuIndustrial.composition auto": "deeef94bdb3f515f",
+	"nuIndustrial.composition corner": "553f4cc70cf5b673",
+	"nuIndustrial.composition band": "467a1663d92ff30f",
+	"nuIndustrial.composition crop": "6359c65ef367c748",
+	"nuIndustrial.composition split": "deeef94bdb3f515f",
+	"nuIndustrial.composition row": "b2b573b60ec3b091",
+	"nuIndustrial.composition block": "d51365d1f9c35903",
+	"nuIndustrial.composition middle": "4a530888156e5ef9",
+	"nuIndustrial.composition stripe": "b12ac10caf7a797c",
+	"nuIndustrial.finePrint 0.7": "f054b047ff891da8",
+	"nuIndustrial.cornerStyle square": "a777dbfc8f5dc8bb",
+	"nuIndustrial.cornerStyle cut": "05c4ea95959ab152",
+	"nuIndustrial.cornerStyle round": "1a8047339a03c5e4",
+	"nuIndustrial.cornerSize 0.35": "f8c06d3aa6011ee5",
+	"nuIndustrial.iconShare 0.7": "81a7a7aca1f4ae8e",
+	"nuIndustrial.codeShare 0.7": "656ea8980b1216db",
+	"nuIndustrial.gaugeShare 0.7": "f0145cbb34bb8c19",
+	"nuIndustrial.textureShare 0.7": "eacf0dbdff7dcc6b",
+	"nuIndustrial.letteringShare 0.7": "a4eaca3b0aa67d5f",
+	"nuIndustrial.iconSet all": "05c4ea95959ab152",
+	"nuIndustrial.iconSet parts": "4f40f5b321375d81",
+	"nuIndustrial.iconSet marks": "6eff212ee03d2031",
+	"nuIndustrial.iconSet signs": "3d63830e9f58aeec",
+	"nuIndustrial.iconStyle mixed": "a2496f66303f50a8",
+	"nuIndustrial.iconStyle solid": "05c4ea95959ab152",
+	"nuIndustrial.iconStyle plate": "7014e0b9f487e1fe",
+	"nuIndustrial.iconStyle outline": "1b40ff128c8d1286",
+	"nuIndustrial.heroes.*.subject none": "024806bea1025e67",
+	"nuIndustrial.heroes.*.subject icon": "406aba6df66e5a2c",
+	"nuIndustrial.heroes.*.subject number": "7511f04eaf342e7d",
+	"nuIndustrial.heroes.*.subject dial": "469f9bec750b0685",
+	"nuIndustrial.heroes.*.subject ribs": "4871011feedfe067",
+	"nuIndustrial.heroes.*.subject burst": "78b6e81bee29e8b8",
+	"nuIndustrial.heroes.*.take 700": "60b28eba74515e0a",
+	"nuIndustrial.heroes.*.size 1.43": "ba62977aa363f548",
+	"nuIndustrial.heroes.*.x 0.7": "3aec3413d4eb219d",
+	"nuIndustrial.heroes.*.y 0.7": "f99073eec8f2a687",
+	"nuIndustrial.heroes.*.turn 144": "20455cc6d54368b5",
+	"nuIndustrial.heroes.*.grooveDepth 0.7": "509333bc2a9014cb",
+	"nuIndustrial.heroes.*.hasCallouts true": "4871011feedfe067",
+	"nuIndustrial.grids.*.style none": "2101f0e980b3c3ec",
+	"nuIndustrial.grids.*.style crosses": "05c4ea95959ab152",
+	"nuIndustrial.grids.*.style squares": "26642fbb299611a5",
+	"nuIndustrial.grids.*.style corners": "73ccefd8d624c1ee",
+	"nuIndustrial.grids.*.style lines": "80d2ea4ba4ccb773",
+	"nuIndustrial.grids.*.step 9": "a332e7c72fd8d0e2",
+	"nuIndustrial.grids.*.size 0.7": "60ff9e70da6d03ec",
+	"nuIndustrial.grids.*.strength 0.7": "cda38aea28237224",
+	"nuIndustrial sheet full 2": "4fc9927f3338f147",
+	"nuIndustrial sheet full 77": "8f46b27cdaa52a58",
+	"nuIndustrial poster full 2": "f9afaf010c8bb2bc",
+	"nuIndustrial poster full 77": "df88aaee86b1fc27",
+	"nuIndustrial panels full 2": "32504cfe4aef9976",
+	"nuIndustrial panels full 77": "5b41191f3c5ed836",
+	"nuIndustrial icons full 2": "b91a9c627c17dfa3",
+	"nuIndustrial icons full 77": "3e8a3f6760d021d5",
+	"nuIndustrial tape full 2": "2cefc7c3ddb5d572",
+	"nuIndustrial tape full 77": "6733abaee2310e15",
+	"nuIndustrial poster corner": "6ff9e8546260a908",
+	"nuIndustrial poster band": "bd79705365fd2eed",
+	"nuIndustrial poster crop": "f0486e2583797961",
+	"nuIndustrial poster split": "7137aca6143a732f",
+	"nuIndustrial poster row": "46f0ea9e85a21e7e",
+	"nuIndustrial poster block": "b585bd7235497fa5",
+	"nuIndustrial poster middle": "6cfb15a68fa83dba",
+	"nuIndustrial poster stripe": "489cf2926176f227",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 3;
+const FINGERPRINTS_VERSION = 4;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -770,7 +857,27 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 		grounds: [{ ...DEFAULT_PATTERN.heat.grounds[0], style: "hexagons" }],
 	},
 	dither: { ...DEFAULT_PATTERN.dither, glowStrength: 1 },
+	...(kind === "nuIndustrial" && {
+		size: 70,
+		nuIndustrial: {
+			...DEFAULT_PATTERN.nuIndustrial,
+			fullness: 0.3,
+			accentShare: 0.3,
+			markKinds: 8,
+			cornerStyle: "cut" as const,
+			heroes: [{ ...DEFAULT_PATTERN.nuIndustrial.heroes[0], subject: "ribs" as const }],
+		},
+	}),
 });
+
+/** Those settings in a style that goes by the setting at a path. */
+const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSettings => {
+	const settings = withSomeOfAll(kind);
+	if (kind !== "nuIndustrial" || path.includes(".heroes.")) {
+		return settings;
+	}
+	return { ...settings, variant: path === "nuIndustrial.composition" ? "poster" : "panels" };
+};
 
 const PLACED = [
 	{ id: "p1", x: 0.3, y: 0.4, pull: 0.8 },
@@ -850,7 +957,7 @@ const PICTURES: [string, IPatternPicture][] = [
 	// Every setting only one kind goes by, each at another value than it starts at.
 	...PATTERN_KINDS.flatMap(({ id }) =>
 		ownSettingsOf(id).flatMap((setting) => {
-			const base = withSomeOfAll(id);
+			const base = withSomeFor(id, setting.path);
 			const values =
 				setting.type === "number"
 					? [ownFarOf(setting)]
@@ -875,6 +982,23 @@ const PICTURES: [string, IPatternPicture][] = [
 	),
 	...CONNECTIONS.map(([name, heat]) =>
 		one(`heatmap connection ${name}`, { ...withSomeOfAll("heatmap"), heat }),
+	),
+	// Each style of Nu Industrial with other sheets, and each way a poster is composed.
+	...["sheet", "poster", "panels", "icons", "tape"].flatMap((variant) =>
+		[2, 77].map((seed) =>
+			one(`nuIndustrial ${variant} full ${seed}`, {
+				...withSomeOfAll("nuIndustrial"),
+				variant,
+				seed,
+			}),
+		),
+	),
+	...["corner", "band", "crop", "split", "row", "block", "middle", "stripe"].map((composition) =>
+		one(`nuIndustrial poster ${composition}`, {
+			...withSomeOfAll("nuIndustrial"),
+			variant: "poster",
+			nuIndustrial: NuIndustrialSchema.parse({ composition, fullness: 1 }),
+		}),
 	),
 	...[1, 7, 99].map((seed): [string, IPatternPicture] => [
 		`grid seed ${seed}`,
@@ -1011,6 +1135,13 @@ const VERSION_2_GRIDS: [number, string][] = [
 	[1, "66acb78f74877561"],
 	[7, "04a33284b496d2a7"],
 	[99, "8f19f2e6ccf684d6"],
+];
+
+/** Grids of version 3 links, as they drew then: before Nu Industrial. */
+const VERSION_3_GRIDS: [number, string][] = [
+	[1, "54e289e464b48cd4"],
+	[7, "24c4f3485f89b5c4"],
+	[99, "9b7b2e042ef78ab5"],
 ];
 
 /** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
@@ -1403,6 +1534,93 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"example spiral at 0.15": "cb0bbf449c08216b",
 	"example spiral at 0.4": "ca017a4ab0373037",
 	"example spiral at 0.85": "dda0457cb69f9389",
+	"kind nuIndustrial at 0.15": "e2d5111a527847ee",
+	"kind nuIndustrial at 0.4": "325ac81a1438e27b",
+	"kind nuIndustrial at 0.85": "e2d5111a527847ee",
+	"setting flowShift nuIndustrial sheet at 0.15": "40edf1edc18b739c",
+	"setting flowShift nuIndustrial sheet at 0.4": "92d3871a07a5c8a8",
+	"setting flowShift nuIndustrial sheet at 0.85": "40edf1edc18b739c",
+	"setting flowShift nuIndustrial poster at 0.15": "070a27648c647535",
+	"setting flowShift nuIndustrial poster at 0.4": "c3f8149c5bdad759",
+	"setting flowShift nuIndustrial poster at 0.85": "070a27648c647535",
+	"setting flowShift nuIndustrial panels at 0.15": "a06e8eefeb6ecf02",
+	"setting flowShift nuIndustrial panels at 0.4": "4f03750bdf4cf608",
+	"setting flowShift nuIndustrial panels at 0.85": "a06e8eefeb6ecf02",
+	"setting flowShift nuIndustrial icons at 0.15": "dbb88b3fe06e0257",
+	"setting flowShift nuIndustrial icons at 0.4": "63910ff4395603f8",
+	"setting flowShift nuIndustrial icons at 0.85": "dbb88b3fe06e0257",
+	"setting flowShift nuIndustrial tape at 0.15": "4882f896d99da0f4",
+	"setting flowShift nuIndustrial tape at 0.4": "7e00d8095928962c",
+	"setting flowShift nuIndustrial tape at 0.85": "4882f896d99da0f4",
+	"setting nuIndustrial.fullness at 0.15": "05c4ea95959ab152",
+	"setting nuIndustrial.fullness at 0.4": "589efd9a96573274",
+	"setting nuIndustrial.fullness at 0.85": "05c4ea95959ab152",
+	"setting nuIndustrial.markKinds at 0.15": "05c4ea95959ab152",
+	"setting nuIndustrial.markKinds at 0.4": "30317ee23c614cc9",
+	"setting nuIndustrial.markKinds at 0.85": "05c4ea95959ab152",
+	"setting nuIndustrial.accentShare at 0.15": "05c4ea95959ab152",
+	"setting nuIndustrial.accentShare at 0.4": "89d8dff84cd7ae64",
+	"setting nuIndustrial.accentShare at 0.85": "05c4ea95959ab152",
+	"setting nuIndustrial.finePrint at 0.15": "fb06ca3eabf49583",
+	"setting nuIndustrial.finePrint at 0.4": "f054b047ff891da8",
+	"setting nuIndustrial.finePrint at 0.85": "fb06ca3eabf49583",
+	"setting nuIndustrial.cornerSize at 0.15": "0b8222c538438f75",
+	"setting nuIndustrial.cornerSize at 0.4": "1eb4a1eb6d3ab2ca",
+	"setting nuIndustrial.cornerSize at 0.85": "0b8222c538438f75",
+	"setting nuIndustrial.iconShare at 0.15": "05c4ea95959ab152",
+	"setting nuIndustrial.iconShare at 0.4": "81a7a7aca1f4ae8e",
+	"setting nuIndustrial.iconShare at 0.85": "05c4ea95959ab152",
+	"setting nuIndustrial.codeShare at 0.15": "3663a0c5f5c157db",
+	"setting nuIndustrial.codeShare at 0.4": "656ea8980b1216db",
+	"setting nuIndustrial.codeShare at 0.85": "3663a0c5f5c157db",
+	"setting nuIndustrial.gaugeShare at 0.15": "b7ef3411f293ee80",
+	"setting nuIndustrial.gaugeShare at 0.4": "f0145cbb34bb8c19",
+	"setting nuIndustrial.gaugeShare at 0.85": "b7ef3411f293ee80",
+	"setting nuIndustrial.textureShare at 0.15": "05c4ea95959ab152",
+	"setting nuIndustrial.textureShare at 0.4": "eacf0dbdff7dcc6b",
+	"setting nuIndustrial.textureShare at 0.85": "05c4ea95959ab152",
+	"setting nuIndustrial.letteringShare at 0.15": "05c4ea95959ab152",
+	"setting nuIndustrial.letteringShare at 0.4": "a4eaca3b0aa67d5f",
+	"setting nuIndustrial.letteringShare at 0.85": "05c4ea95959ab152",
+	"setting nuIndustrial.heroes.*.take at 0.15": "cd9700b3ce84477b",
+	"setting nuIndustrial.heroes.*.take at 0.4": "26ef89503740b27e",
+	"setting nuIndustrial.heroes.*.take at 0.85": "cd9700b3ce84477b",
+	"setting nuIndustrial.heroes.*.size at 0.15": "c8eaca6b8413c818",
+	"setting nuIndustrial.heroes.*.size at 0.4": "7d88c313820634ab",
+	"setting nuIndustrial.heroes.*.size at 0.85": "c8eaca6b8413c818",
+	"setting nuIndustrial.heroes.*.x at 0.15": "c6ef1176cef0749d",
+	"setting nuIndustrial.heroes.*.x at 0.4": "0312b7da4abd95d0",
+	"setting nuIndustrial.heroes.*.x at 0.85": "c6ef1176cef0749d",
+	"setting nuIndustrial.heroes.*.y at 0.15": "ebd2db39d2826047",
+	"setting nuIndustrial.heroes.*.y at 0.4": "509ab29b23245b18",
+	"setting nuIndustrial.heroes.*.y at 0.85": "ebd2db39d2826047",
+	"setting nuIndustrial.heroes.*.turn at 0.15": "083e1fe2a35cc867",
+	"setting nuIndustrial.heroes.*.turn at 0.4": "26e2115297502cfb",
+	"setting nuIndustrial.heroes.*.turn at 0.85": "083e1fe2a35cc867",
+	"setting nuIndustrial.heroes.*.grooveDepth at 0.15": "5d8146caf1003d61",
+	"setting nuIndustrial.heroes.*.grooveDepth at 0.4": "a4f6fe7ab92b9615",
+	"setting nuIndustrial.heroes.*.grooveDepth at 0.85": "5d8146caf1003d61",
+	"setting nuIndustrial.grids.*.step at 0.15": "0c38fe5e45489aea",
+	"setting nuIndustrial.grids.*.step at 0.4": "a332e7c72fd8d0e2",
+	"setting nuIndustrial.grids.*.step at 0.85": "0c38fe5e45489aea",
+	"setting nuIndustrial.grids.*.size at 0.15": "3ff5adfc773ee48e",
+	"setting nuIndustrial.grids.*.size at 0.4": "709990db001f5f1a",
+	"setting nuIndustrial.grids.*.size at 0.85": "3ff5adfc773ee48e",
+	"setting nuIndustrial.grids.*.strength at 0.15": "301417446e70c720",
+	"setting nuIndustrial.grids.*.strength at 0.4": "c6b2000fd9412c8f",
+	"setting nuIndustrial.grids.*.strength at 0.85": "301417446e70c720",
+	"example dial at 0.15": "81bb3ec5c64e23ef",
+	"example dial at 0.4": "862637c3ae413620",
+	"example dial at 0.85": "4e53ef40cb8be13d",
+	"example conveyor at 0.15": "51918bd0694bf3f4",
+	"example conveyor at 0.4": "4bec2595cbfaea9c",
+	"example conveyor at 0.85": "c6e4ba48b12e05e6",
+	"example rotor at 0.15": "a63544315754db14",
+	"example rotor at 0.4": "f93988a17d50533b",
+	"example rotor at 0.85": "eb6974fa6aa8406f",
+	"setting colorOffset nuIndustrial at 0.15": "758523bf1988086d",
+	"setting colorOffset nuIndustrial at 0.4": "524a31c3321448e9",
+	"setting colorOffset nuIndustrial at 0.85": "758523bf1988086d",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -1542,12 +1760,23 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			motion: outAndBack({ flowShift: [0, 0.7] }),
 		},
 	],
+	...["sheet", "poster", "panels", "icons", "tape"].map((variant): (typeof MOVING)[number] => [
+		`setting flowShift nuIndustrial ${variant}`,
+		{
+			pattern: { ...withSomeOfAll("nuIndustrial"), variant },
+			motion: outAndBack({ flowShift: [0, 0.7] }),
+		},
+	]),
+	[
+		"setting colorOffset nuIndustrial",
+		{ pattern: withSomeOfAll("nuIndustrial"), motion: outAndBack({ colorOffset: [0, 0.7] }) },
+	],
 	...PATTERN_KINDS.flatMap(({ id }) =>
 		ownSettingsOf(id).flatMap((setting): (typeof MOVING)[number][] => {
 			if (setting.type !== "number") {
 				return [];
 			}
-			const pattern = withSomeOfAll(id);
+			const pattern = withSomeFor(id, setting.path);
 			const from = ownValueOf(pattern, setting.path);
 			return [
 				[
@@ -1643,12 +1872,16 @@ describe("what links draw", () => {
 		}
 	});
 
-	it("from version 2 keep what their grids throw, from the kinds there were then", () => {
-		for (const [seed, fingerprint] of VERSION_2_GRIDS) {
+	it.each([
+		[2, VERSION_2_GRIDS],
+		[3, VERSION_3_GRIDS],
+	])("from version %i keep what their grids throw, from the kinds there were then", (v, grids) => {
+		for (const [seed, fingerprint] of grids) {
 			const link = Buffer.from(
 				JSON.stringify({
-					v: 2,
+					v,
 					pattern: { kind: "squares" },
+					// A grid that doesn't say which version's kinds it throws throws its own version's.
 					grid: { enabled: true, seed },
 					width: 800,
 					height: 600,
