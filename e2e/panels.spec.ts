@@ -3431,3 +3431,23 @@ test("the editor's shortcuts stand down behind a dialog, and undoing works besid
 		page.getByRole("dialog").getByText("Duplicate", { exact: true }).first(),
 	).toBeVisible();
 });
+
+test("Ctrl+Z works in the editor with a slider just dragged", async ({ page }) => {
+	await openEditor(page);
+	await act(page, (s) =>
+		s.select({ ...s.selection, shapeIds: [s.doc.shapes[1]?.id].filter((id) => id !== undefined) }),
+	);
+	await page.getByRole("tab", { name: "Style" }).click();
+	const box = await page.locator("input[type=range]").first().locator("xpath=..").boundingBox();
+	if (!box) {
+		throw new Error("no slider");
+	}
+	const steps = await read(page, (s) => s.past.length);
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width / 2 + 25, box.y + box.height / 2, { steps: 4 });
+	await page.mouse.up();
+	expect(await read(page, (s) => s.past.length)).toBe(steps + 1);
+	await page.keyboard.press("Control+z");
+	expect(await read(page, (s) => s.past.length)).toBe(steps);
+});

@@ -46,6 +46,7 @@ import { duplicateLinked } from "./links";
 import { openDocFromFile, saveDocAs, saveDocToFile } from "./persistence";
 import { editor, type TToolId } from "./store";
 import { TOOLS, toolOf } from "./tools";
+import { unlessTyping } from "./typing";
 import {
 	fitArtboard,
 	spaceGesture,
@@ -556,20 +557,25 @@ export const shortcutCommands = (): ICommand[] => {
  * people in Help → Keyboard shortcuts (`ui/KeysDialog.tsx`), which reads the same registrations.
  *
  * Every one leaves text fields alone (`ignoreInputs`), so Ctrl+C, Ctrl+A and Backspace do
- * what they always do while typing. While a dialog is open they stand down, or Delete would
+ * what they always do while typing; a slider just dragged isn't typed in, so Ctrl's keys work
+ * there (`unlessTyping()`). While a dialog is open they stand down, or Delete would
  * delete what's selected behind it and Tab couldn't move through it; beside one that shows its
  * settings on the artwork, undoing and zooming still work.
  */
 export const useShortcuts = (dialog: "over" | "beside" | null) => {
 	useHotkeys(
-		shortcuts().map(({ hotkey, callback, options, worksBesideDialog }) => ({
-			hotkey,
-			callback,
-			options: {
-				...options,
-				enabled: dialog === null || (dialog === "beside" && worksBesideDialog === true),
-			},
-		})),
+		shortcuts().map(({ hotkey, callback, options, worksBesideDialog }) => {
+			const typed = String(hotkey).startsWith("Mod+") ? unlessTyping(callback) : null;
+			return {
+				hotkey,
+				callback: typed?.callback ?? callback,
+				options: {
+					...options,
+					...typed?.options,
+					enabled: dialog === null || (dialog === "beside" && worksBesideDialog === true),
+				},
+			};
+		}),
 		{ ignoreInputs: true },
 	);
 
