@@ -12,6 +12,7 @@ import {
 	motionAfterThrow,
 	PATTERN_MOTIONS,
 	presetsOn,
+	STILL,
 	startingTune,
 	type TPatternMotion,
 	withDuration,
@@ -1199,8 +1200,14 @@ const MotionSettings = ({
 	const isStill = motion.tracks.length === 0;
 	const reasonOf = (id: string) =>
 		PATTERN_MOTIONS.find((one) => one.id === id)?.whyOff(settings) ?? null;
-	const setPreset = (preset: IPatternMotionPreset, tune: IPresetTune | null) =>
-		moves.onChange(withPreset(motion, base, preset, tune));
+	const setPreset = (preset: IPatternMotionPreset, tune: IPresetTune | null) => {
+		// The first to be switched on gives the loop the length it needs, unless one was picked.
+		const isLengthOpen = isStill && !moves.loopLengthOff && motion.duration === STILL.duration;
+		const length = isLengthOpen ? preset.lengthFor?.(base) : null;
+		moves.onChange(
+			withPreset(length ? { ...motion, duration: length } : motion, base, preset, tune),
+		);
+	};
 	return (
 		<>
 			<Searchable words={PRESET_WORDS}>

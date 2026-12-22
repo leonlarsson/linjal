@@ -50,8 +50,12 @@ interface IRect {
 	height: number;
 }
 
-/** What lies on what: plates, what's printed on them, what's printed on that. */
-type TLevel = 0 | 1 | 2 | 3 | 4;
+/**
+ * What lies on what: fields and tapes, the marks everything lines up with, plates on those, then
+ * what's printed on them and what's printed on that. Of one level, what comes first by colour
+ * lies lowest, so what can lie on something of another colour needs a level of its own.
+ */
+type TLevel = 0 | 0.25 | 0.5 | 1 | 2 | 3 | 4;
 
 /** Gathers what's drawn, by level and colour, and makes the shapes of it. */
 const makeSheet = () => {
@@ -128,7 +132,7 @@ const makeSheet = () => {
 					level: Number(level),
 					order: 0,
 					shape: newShape({
-						name: Number(level) === 0 ? "Plates" : "Marks",
+						name: Number(level) === 0 || Number(level) === 0.5 ? "Plates" : "Marks",
 						groupId,
 						points,
 						edges,
@@ -237,6 +241,15 @@ const inksOn = (ground: string, colors: string[]) => {
 	);
 	const accents = others.filter((color) => color !== ink && contrastOf(color, ground) > 1.7);
 	return { ink, accents: accents.length > 0 ? accents : [ink] };
+};
+
+/**
+ * One of a list by a share of the way through it, or the next after it that fits. Something that
+ * stops fitting then changes only what had it, where dealing from those that fit changes them all.
+ */
+const dealtOf = <T>(list: readonly T[], share: number, fits: (one: T) => boolean) => {
+	const first = Math.min(Math.floor(share * list.length), list.length - 1);
+	return list.map((_, i) => list[(first + i) % list.length]).find(fits);
 };
 
 /** The ink for what lies across several grounds: the colour whose worst contrast with them is best. */
@@ -383,11 +396,21 @@ const slantedIn = (rect: IRect, from: number, to: number): TVec[] => {
 	return cut(cut(corners, x, true), x + width, false);
 };
 
-/** Slanted stripes across a box, `share` of each step filled; they run on a whole step a loop. */
-const hatchLoops = (rect: IRect, step: number, share: number, flow: number): ILoop[] => {
+/**
+ * Slanted stripes across a box, `share` of each step filled. They run on by as many whole steps
+ * a loop as come nearest to `pace`, so fine ones go as fast as coarse ones.
+ */
+const hatchLoops = (
+	rect: IRect,
+	step: number,
+	share: number,
+	flow: number,
+	pace: number,
+): ILoop[] => {
 	const loops: ILoop[] = [];
+	const on = (flow * Math.max(Math.round(pace / step), 1)) % 1;
 	for (let at = -step; at < rect.width + rect.height + step; at += step) {
-		const from = rect.x + at + flow * step;
+		const from = rect.x + at + on * step;
 		const outline = slantedIn(rect, from, from + step * share);
 		if (outline.length > 2) {
 			loops.push(loopOf(outline));
@@ -687,7 +710,7 @@ const levels: TMark = (pen, rect) => {
 
 const hatch: TMark = ({ sheet, random, level, ink, accent, unit, flow }, rect) => {
 	const step = unit * pick(random, [0.5, 0.5, 0.8, 2]);
-	sheet.fill(level, random() < 0.3 ? accent : ink, hatchLoops(rect, step, 0.5, flow));
+	sheet.fill(level, random() < 0.3 ? accent : ink, hatchLoops(rect, step, 0.5, flow, unit * 8));
 };
 
 const checker: TMark = ({ sheet, random, level, ink, unit }, rect) => {
@@ -1139,7 +1162,12 @@ const drawHeroes = (
 		const [x, y] = [box.minX + width * hero.x, box.minY + height * hero.y];
 		const grounds = groundsOf(roomOfHero(hero, box), groundAt);
 		const { ink } = inkAcross(grounds, options.colors);
-		const pen = { ...penOn(random, groundAt(x, y), 3), ink };
+		const own = penOn(random, groundAt(x, y), 3);
+		// Its accent is another colour than its ink, where there's one that reads on every ground.
+		const others = options.colors.filter(
+			(color) => color !== ink && inkAcross(grounds, [color]).worst > 1.7,
+		);
+		const pen = { ...own, ink, accent: own.accent === ink ? (others[0] ?? ink) : own.accent };
 		const { sheet, level, accent, ground, flow, unit } = pen;
 		const turn = (hero.turn / 360) * TAU;
 		/** Loops drawn round 0, 0 at its size, put where it is. */
@@ -1225,11 +1253,11 @@ const drawHeroes = (
 				const step = TAU / count;
 				const [inner, deep] = [0.24 + random() * 0.2, 0.25 + random() * 0.3];
 				const isHot = pick(random, [6, 9, 12]);
-				for (const color of [ink, accent]) {
+				for (const isLit of [false, true]) {
 					put(
-						color,
+						isLit ? accent : ink,
 						Array.from({ length: count }, (_, i) => i)
-							.filter((i) => (i % isHot === 0) === (color === accent))
+							.filter((i) => (i % isHot === 0) === isLit)
 							.map((i) => {
 								const wave = Math.cos(TAU * ((i / count) * waves - flow));
 								return bandLoop(
@@ -1292,6 +1320,7 @@ const drawGrids = (
 	sheet: TSheet,
 	groundAt: (x: number, y: number) => string,
 	colors: string[],
+	level: TLevel,
 ) => {
 	const { cell, columns, rows } = grid;
 	// The marks along the edges are cut there: nothing here is behind a mask.
@@ -1305,7 +1334,12 @@ const drawGrids = (
 		const thin = Math.max(cell * 0.012, 0.75);
 		for (let row = 0; row <= rows; row += step) {
 			for (let column = 0; column <= columns; column += step) {
-				const { x, y } = grid.rectOf({ column, row, wide: 1, tall: 1 });
+				const {
+					x,
+					y,
+					width: cellWidth,
+					height: cellHeight,
+				} = grid.rectOf({ column, row, wide: 1, tall: 1 });
 				const ground = groundAt(
 					clamp(x, box.minX + 1, box.maxX - 1),
 					clamp(y, box.minY + 1, box.maxY - 1),
@@ -1314,7 +1348,7 @@ const drawGrids = (
 				if (style === "squares") {
 					const side = cell * size * 0.5;
 					const [left, top] = [across(x - side / 2), down(y - side / 2)];
-					sheet.fill(1, color, [
+					sheet.fill(level, color, [
 						boxLoop(left, top, across(x + side / 2) - left, down(y + side / 2) - top),
 					]);
 				} else if (style === "corners") {
@@ -1327,7 +1361,7 @@ const drawGrids = (
 					const [a, b] = [x + cell * 0.06, y + cell * 0.06];
 					const [c, d] = [x + width - cell * 0.06, y + height - cell * 0.06];
 					if (row < rows && column < columns) {
-						sheet.line(1, color, thin, [
+						sheet.line(level, color, thin, [
 							[
 								[a, b + reach],
 								[a, b],
@@ -1342,8 +1376,11 @@ const drawGrids = (
 					}
 				} else {
 					const [wide, tall] =
-						style === "lines" ? [cell * step * 0.5, cell * step * 0.5] : [reach, reach];
-					sheet.line(1, color, thin, [
+						style === "lines"
+							? // Each a hair past halfway to the next, so there's no gap between them.
+								[(cellWidth * step) / 2 + thin, (cellHeight * step) / 2 + thin]
+							: [reach, reach];
+					sheet.line(level, color, thin, [
 						[
 							[across(x - wide), y],
 							[across(x + wide), y],
@@ -1397,7 +1434,7 @@ const layPoster = (
 	{ box, colors, nuIndustrial, seed, size }: TPatternOptions,
 	sheet: TSheet,
 	flow: number,
-	layPlate: (place: IRect, color: string, random: () => number) => void,
+	layPlate: (place: IRect, color: string, random: () => number, level?: TLevel) => void,
 	groundAt: (x: number, y: number) => string,
 ) => {
 	const random = seededRandom(seed * 8191 + 77);
@@ -1412,13 +1449,13 @@ const layPoster = (
 	const [ground, ...rest] = colors;
 	const { ink: main } = inksOn(ground, colors);
 	// The field's colour: one that something can be read on beside the ground.
-	const fields = rest.filter((color) => inkAcross([ground, color], colors).worst > 1.6);
-	const field = pick(random, fields.length > 0 ? fields : [main]);
+	const field =
+		dealtOf(rest, random(), (color) => inkAcross([ground, color], colors).worst > 1.6) ?? main;
 	/** The field's colour is only spent where there's a field, else it's left for the touch. */
 	let hasField = false;
-	const lay = (place: IRect, own: () => number) => {
+	const lay = (place: IRect, own?: () => number) => {
 		hasField = true;
-		layPlate(place, field, own);
+		layPlate(place, field, own ?? (() => 1), own ? undefined : 0);
 	};
 	const hasIcons = nuIndustrial.iconShare > 0;
 	const hasText = nuIndustrial.letteringShare > 0;
@@ -1499,7 +1536,7 @@ const layPoster = (
 			const place = isSide
 				? { x: box.minX, y: box.minY, width: deep, height }
 				: { x: box.minX, y: box.maxY - deep, width, height: deep };
-			lay(place, () => 1);
+			lay(place);
 			const inner = inset(place, edge * 0.55);
 			const text = random() < 0.6 ? word : number;
 			if (isSide) {
@@ -1545,7 +1582,7 @@ const layPoster = (
 			const place = isPortrait
 				? { x: box.minX, y: box.minY + height * (1 - share), width, height: height * share }
 				: { x: box.minX + width * (1 - share), y: box.minY, width: width * share, height };
-			lay(place, () => 1);
+			lay(place);
 			const side = Math.min(place.width, place.height) * 0.42;
 			icon(place.x + (place.width - side) / 2, place.y + (place.height - side) / 2, side);
 			const y = isPortrait ? top : bottom - middling - small * 2.7;
@@ -1602,10 +1639,10 @@ const layPoster = (
 				sheet.fill(
 					2,
 					field === ground ? main : field,
-					hatchLoops({ x: box.minX, y, width, height: deep }, deep * 1.2, 0.5, flow),
+					hatchLoops({ x: box.minX, y, width, height: deep }, deep * 1.2, 0.5, flow, base),
 				);
 			} else {
-				lay({ x: box.minX, y, width, height: deep }, () => 1);
+				lay({ x: box.minX, y, width, height: deep });
 			}
 			const side = base * 0.75;
 			icon(left, y - side - base * 0.2, side);
@@ -1632,6 +1669,7 @@ const layPoster = (
 					base * 0.07,
 					0.5,
 					flow,
+					base * 0.5,
 				),
 			),
 		(x, y) =>
@@ -1666,7 +1704,7 @@ const layTapes = (
 	options: TPatternOptions,
 	{ columns, rows, rectOf, cell }: TGrid,
 	penOn: (random: () => number, ground: string, level: TLevel) => IPen,
-	lay: (place: IRect, color: string, random: () => number) => void,
+	lay: (place: IRect, color: string, random: () => number, level?: TLevel) => void,
 	thrown: () => number,
 ) => {
 	const { box, colors, nuIndustrial, stray } = options;
@@ -1683,12 +1721,11 @@ const layTapes = (
 		const way = row % 2 === 0 ? 1 : -1;
 		const isPlain = random() >= nuIndustrial.accentShare * 1.4 || rest.length === 0;
 		const tape = isPlain ? ground : rest[Math.floor(random() * rest.length)];
+		// On whole px, so no hairline of the ground shows between one tape and the next.
+		const [top, bottom] = [Math.round(row * height), Math.round((row + tall) * height)];
+		const [y, deep] = [box.minY + top, bottom - top];
 		if (tape !== ground) {
-			lay(
-				{ x: box.minX, y: box.minY + row * height, width: width * columns, height: tall * height },
-				tape,
-				() => 1,
-			);
+			lay({ x: box.minX, y, width: width * columns, height: deep }, tape, () => 1, 0);
 		}
 		for (let at = 0; at < round; ) {
 			const own = seededRandom(throwOf + at * 131 + 7);
@@ -1699,9 +1736,9 @@ const layTapes = (
 			const start = moved > columns ? moved - round : moved;
 			const place = {
 				x: box.minX + start * width,
-				y: box.minY + row * height,
+				y,
 				width: wide * width,
-				height: tall * height,
+				height: deep,
 			};
 			at += wide;
 			const others = colors.filter((color) => color !== tape);
@@ -1718,11 +1755,15 @@ const layTapes = (
 	}
 };
 
-export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
+/** The sheet in one set of colors: its shapes, in a group. */
+const sheetIn = (options: TPatternOptions): IPatternMade => {
 	const { box, colors, nuIndustrial, seed, stray, variant, cellGap } = options;
 	const group = makeGroup("Nu Industrial");
 	const sheet = makeSheet();
 	const grid = gridOf(options);
+	// Kept apart from the rest, so a large mark that moves hides what it comes to lie over and
+	// moves nothing else.
+	const underHeroes = gridOf(options);
 	const { columns, rows, cell, rectOf } = grid;
 	const unit = cell / 8;
 	const flow = ((options.flowShift % 1) + 1) % 1;
@@ -1736,7 +1777,7 @@ export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
 			level,
 			ground: on,
 			ink,
-			accent: pick(random, accents),
+			accent: dealtOf(colors, random(), (color) => accents.includes(color)) ?? ink,
 			flow,
 			nuIndustrial,
 		};
@@ -1756,15 +1797,15 @@ export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
 		return ground;
 	};
 	const outlines: ILoop[] = [];
-	const lay = (place: IRect, color: string, random: () => number) => {
+	const lay = (place: IRect, color: string, random: () => number, level: TLevel = 0.5) => {
 		plates.push({ rect: place, color });
-		const plate = plateLoop(place, nuIndustrial, cell, [
-			random() < 0.3,
-			random() < 0.6,
-			random() < 0.3,
-			random() < 0.6,
-		]);
-		sheet.fill(0, color, [plate]);
+		const cuts = [random() < 0.3, random() < 0.6, random() < 0.3, random() < 0.6];
+		// A field or a tape runs on past the edge, so only what lies on them has corners to take off.
+		const plate =
+			level === 0
+				? boxLoop(place.x, place.y, place.width, place.height)
+				: plateLoop(place, nuIndustrial, cell, cuts);
+		sheet.fill(level, color, [plate]);
 		outlines.push(plate);
 	};
 	const thrown = seededRandom(seed * 2654435 + 5);
@@ -1815,15 +1856,15 @@ export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
 				.map((hero) => roomOfHero(hero, box))
 				.filter((room) => doOverlap(room, field))
 				.map((room) => groundsOf(room, groundAt));
-			const fitting = rest.filter((color) =>
-				under.every((grounds) => inkAcross([...grounds, color], colors).worst > 1.8),
+			const color = dealtOf(rest, dealt, (one) =>
+				under.every((grounds) => inkAcross([...grounds, one], colors).worst > 1.8),
 			);
-			if (fitting.length > 0) {
-				lay(field, fitting[Math.floor(dealt * fitting.length)], () => 1);
+			if (color) {
+				lay(field, color, () => 1, 0);
 			}
 		});
-		drawGrids(options, grid, sheet, groundAt, colors);
-		drawHeroes(options, grid, penOn, groundAt);
+		drawGrids(options, grid, sheet, groundAt, colors, 0.25);
+		drawHeroes(options, underHeroes, penOn, groundAt);
 	}
 	if (variant === "poster") {
 		layPoster(options, sheet, flow, lay, groundAt);
@@ -1832,6 +1873,8 @@ export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
 		layTapes(options, grid, penOn, lay, thrown);
 	}
 
+	// How many of a sheet's places are filled: more where they're larger and so fewer.
+	const filled = 1 - (1 - nuIndustrial.fullness * 0.7) ** (1 + Math.min(stray * 1.1, 1) * 1.2);
 	const isGridded = variant !== "tape" && variant !== "poster";
 	for (let row = 0; row < rows && isGridded; row++) {
 		for (let column = 0; column < columns; column++) {
@@ -1848,10 +1891,12 @@ export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
 				continue;
 			}
 			if (variant === "sheet") {
-				if (isThere >= nuIndustrial.fullness * 0.7) {
+				// Its room is taken whether or not anything's in it, so filling the sheet up only
+				// ever adds to it.
+				grid.take(place);
+				if (isThere >= filled || !underHeroes.isFree(place)) {
 					continue;
 				}
-				grid.take(place);
 				const whole = rectOf(place);
 				let on = groundAt(whole.x + 1, whole.y + 1);
 				let room = inset(whole, unit * 0.8);
@@ -1890,7 +1935,7 @@ export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
 		}
 	}
 	if (variant === "panels" || variant === "icons") {
-		drawGrids(options, grid, sheet, groundAt, colors);
+		drawGrids(options, grid, sheet, groundAt, colors, 1);
 	}
 	const backdrop = backdropOf(options, group.id);
 	/** What's on the sheet, in a group, with a line round each plate when that's asked for. */
@@ -1909,8 +1954,7 @@ export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
 			stroke: patternStrokeOf(options, { kind: "solid", color: options.lineColor ?? ink }),
 		}));
 		// Over the plates and under what's printed on them.
-		const over = shapes.findIndex(({ name }) => name !== "Plates");
-		const at = over < 0 ? shapes.length : over;
+		const at = shapes.map(({ name }) => name).lastIndexOf("Plates") + 1;
 		return [...shapes.slice(0, at), ...lines, ...shapes.slice(at)];
 	};
 	// Only these reach past the box: a mark drawn large, and tapes, which run in from outside it.
@@ -1931,5 +1975,69 @@ export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
 	return {
 		shapes: [backdrop, edge, ...drawnIn(inside.id)],
 		groups: [group, inside],
+	};
+};
+
+/**
+ * How far `colorOffset` has the colors: how many places on they are, and how much of the box the
+ * next place on has been wiped across, from 0 to 1. Each is held a while before the next comes.
+ */
+const wipeOf = ({ colors, colorOffset }: TPatternOptions) => {
+	if (colors.length < 2) {
+		return { turned: 0, share: 0 };
+	}
+	const steps = (((colorOffset % 1) + 1) % 1) * colors.length;
+	const turned = Math.floor(steps);
+	const share = clamp((steps - turned - 0.2) / 0.6, 0, 1);
+	// All the way across, there's nothing left of the one before to draw.
+	return share > 0.999
+		? { turned: turned + 1, share: 0 }
+		: { turned, share: share * share * (3 - 2 * share) };
+};
+
+/**
+ * The colors turn by a wipe, never by blending: this kind is flat colors that must be read on
+ * each other, and halfway between two of them everything is one gray. So each place on, the ground
+ * too, is the whole sheet drawn in those colors, its inks picked for them, and the next one is
+ * drawn over it as far across as it has come.
+ */
+export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
+	const { box, colors } = options;
+	const { turned, share } = wipeOf(options);
+	const sheetTurned = (by: number) => {
+		const first = by % colors.length;
+		return sheetIn({ ...options, colors: [...colors.slice(first), ...colors.slice(0, first)] });
+	};
+	const under = sheetTurned(turned);
+	const [group] = under.groups;
+	if (share === 0) {
+		return under;
+	}
+	const over = sheetTurned(turned + 1);
+	const [top, ...inner] = over.groups;
+	const wiped = makeGroup("Next colors", { parentId: group.id, isClipped: true });
+	const isTall = box.maxY - box.minY > box.maxX - box.minX;
+	const reached = isTall
+		? { ...box, maxY: lerp(box.minY, box.maxY, share) }
+		: { ...box, maxX: lerp(box.minX, box.maxX, share) };
+	const edge = {
+		...backdropOf({ ...options, box: reached }, wiped.id),
+		id: `${wiped.id}-edge`,
+		name: "Edge",
+		fill: null,
+	};
+	return {
+		shapes: [
+			...under.shapes,
+			edge,
+			...over.shapes.map((shape) =>
+				shape.groupId === top.id ? { ...shape, groupId: wiped.id } : shape,
+			),
+		],
+		groups: [
+			...under.groups,
+			wiped,
+			...inner.map((one) => (one.parentId === top.id ? { ...one, parentId: wiped.id } : one)),
+		],
 	};
 };

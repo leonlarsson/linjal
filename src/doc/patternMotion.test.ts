@@ -210,6 +210,16 @@ describe("patterns that move", () => {
 		}
 		const march = PATTERN_MOTIONS.find((one) => one.id === "march");
 		expect(march?.whyOff({ ...settings, lineStyle: "solid" })).toMatch(/dashed/);
+		// Cells that always fill the picture can only jump from one count to the next.
+		const breathe = PATTERN_MOTIONS.find((one) => one.id === "breathe");
+		const industrial = startingSettingsOf("nuIndustrial");
+		expect(breathe?.whyOff({ ...industrial, variant: "panels" })).toMatch(/fill the picture/);
+		expect(breathe?.whyOff({ ...industrial, variant: "poster" })).toBeNull();
+		// Its colors all turn, so two are enough, where a backdrop that stays needs a third.
+		const cycle = PATTERN_MOTIONS.find((one) => one.id === "cycle");
+		const colors = ["#ffffff", "#000000"];
+		expect(cycle?.whyOff({ ...industrial, colors })).toBeNull();
+		expect(cycle?.whyOff({ ...industrial, colors, kind: "bubbles" })).toMatch(/more colors/);
 		if (!march) {
 			throw new Error("No March");
 		}

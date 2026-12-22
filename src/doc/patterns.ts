@@ -188,6 +188,8 @@ export interface IPatternKind {
 	simpleAmount?: "size" | "count";
 	/** The settings of its own that Simple shows too, by their paths. */
 	simpleOwn?: string[];
+	/** Its colors turn (`colorOffset`) in a way of its own, the backdrop with them, not by blending. */
+	turnsOwnColors?: boolean;
 }
 
 const LAYER_VARIANTS: IPatternVariant[] = [
@@ -687,6 +689,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		randomSizes: [70, 150],
 		picture: { size: 17 },
 		simpleOwn: ["nuIndustrial.fullness"],
+		turnsOwnColors: true,
 	},
 ];
 
@@ -2310,18 +2313,26 @@ const clippedToMargin = (
 	};
 };
 
+/** Whether there are colours enough for `colorOffset` to turn through; most kinds' backdrops don't. */
+export const canTurnColors = ({ kind, colors }: Pick<TPatternOptions, "kind" | "colors">) => {
+	const { family, turnsOwnColors } = patternKindOf(kind);
+	return colors.length - (family === "mesh" || turnsOwnColors ? 0 : 1) > 1;
+};
+
 /**
  * A pattern's colours turned by `colorOffset`, each part of the way to the next one's: a whole
  * turn through them is 1, and each blends into its neighbour on the way, so cycling is smooth.
- * A tiling's every colour turns; elsewhere the first, the backdrop, stays as it is.
+ * A tiling's every colour turns; elsewhere the first, the backdrop, stays as it is. A kind that
+ * turns its own (`turnsOwnColors`) is given them as they are.
  */
 export const turnedColors = (
 	options: Pick<TPatternOptions, "kind" | "colors" | "colorOffset">,
 ): string[] => {
 	const { colors, colorOffset } = options;
-	const keepsBackdrop = patternKindOf(options.kind).family !== "mesh";
+	const { family, turnsOwnColors } = patternKindOf(options.kind);
+	const keepsBackdrop = family !== "mesh";
 	const turning = keepsBackdrop ? colors.slice(1) : colors;
-	if (colorOffset === 0 || turning.length < 2) {
+	if (colorOffset === 0 || turnsOwnColors || !canTurnColors(options)) {
 		return colors;
 	}
 	const count = turning.length;

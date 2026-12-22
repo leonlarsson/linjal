@@ -30,18 +30,29 @@ Don't stop at the first version that works. Don't ask permission for every step 
 2. **Judge it as pictures.** Write a throwaway probe outside the repo (a Vitest file in the scratchpad that calls `makePattern()`, `buildDisplayList()` and `displayListToSvg()`), rasterise with Playwright, and tile a contact sheet: every style, several seeds, several color sets. Then look at one full size. Repeat until it's good. This is most of the work.
 3. **Settings:** a group under the kind's own name in `PatternSchema` (`schema.ts`), and one list in `patternOwnSettings.ts`. Fields, search, random throws, the count under All, and timeline names all come from that list.
 4. **Wire it in** (the checklist below).
-5. **Motion:** frames at 0, 0.13, 0.5 and 0.999 of a loop side by side.
+5. **Motion, as its own pass** (*A pass on motion* below). A quick look at Flow isn't one: that's how a kind once went out with colors that turned to mud and plates that blinked.
 6. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper.
 7. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, Open in editor.
 8. **Tests, then fingerprints last,** once nothing about the drawing will change.
 9. Examples, docs, `pnpm check && pnpm typecheck && pnpm test`, the pattern end-to-end tests. Then ask before committing.
+
+## A pass on motion
+
+Do it once the stills are good, and again after any change to how things are laid out.
+
+1. **Film every preset that isn't greyed, on every style,** with two or three color sets (a two-color one among them): 24 frames over a loop, twelve of them on one strip. Do the same for each large mark or composition, and with two presets on at once.
+2. **Film keyframes too:** each number setting from low to high. A slider dragged is the same thing, so what jumps here jumps there.
+3. **Measure, don't only look.** The share of pixels that change from one frame to the next, its median and its most. A median of 0 with a large most is a jump. Even numbers are smooth.
+4. **Then small steps:** 24 frames over a tenth of a loop. Things that blink for one frame show only here. Zoom in on whatever changes color or goes.
+5. **Work out the pace** in px a second on the page's usual 4 s loop, for the finest thing and the largest.
+6. **Watch it play on the page,** switched on by its buttons, and compare frames a second with and without what you added.
 
 ## Everything a kind touches
 
 - `src/doc/schema.ts`: the id in `PATTERN_KIND_IDS`, its settings' schema, the group in `PatternSchema` (`.prefault({})`).
 - `src/doc/patterns.ts`: `PATTERN_KINDS` (name, family, `uses`, variants with `leavesOut`, `addedIn`, `randomSizes`, `picture`, `simpleAmount`, `simpleOwn`); `MESHES` or `OTHERS`; `linesOf()`; `DEFAULT_PATTERN` and `randomPattern()` (its group's defaults); `withOwnLook()` for a random look of its own.
 - `src/doc/patternOwnSettings.ts`: the groups, `OWN_KEYS`, `OWN_GROUPS`, and `WHEN_EMPTY` for each list.
-- `src/doc/patternMotion.ts`: which presets move it (`whyOff`, and the hints that name kinds).
+- `src/doc/patternMotion.ts`: which presets move it (`whyOff`, and the hints that name kinds, `hintOf`), and how long a loop each needs (`lengthFor`).
 - `src/ui/PatternSettings.tsx`: `drawKindPicture()` puts its group back to the defaults for the thumbnail; anything that isn't a plain field.
 - `src/editor/patternLink.ts`: `PATTERN_LINK_VERSION` and a step in `STEPS`. `src/lib/agentGuide.ts`: `EXAMPLE_PATTERN.v`.
 - `src/ui/PatternsFeature.tsx`: `FIRST_SEEDS` throw other patterns after a new kind or color set. Look, and pick new ones.
@@ -65,7 +76,11 @@ Links are public and other apps make them, so what's in the data now stays.
 **Drawing**
 - **Never sort by a random comparison.** Each browser gives another order (issue #8). Shuffle from the seed.
 - **Every area edges enclose is a surface,** and takes the shape's fill: gaps between cells of one color fill in (issue #7). Set those surfaces to `null`.
-- Loops in one shape must not cross or touch, or the surfaces come out as something else.
+- Loops in one shape must not cross, or the surfaces come out as something else. Loops that touch along a side are fine since `findTopology()` asks which side of the line each lies on. Before that, rounding decided whether a plate was a hole in the one beside it, in about 1 of 20 drawings of plates, and as tapes ran past the plates blinked. A fault like that belongs fixed in the shared code, with its cause, not nudged away in the kind.
+- **What can lie on something of another color needs a level of its own** (field, plate, what's printed on it). Gathered by color alone, what's on top hangs on which color came first, and plates vanish under their own tape.
+- An ink and an accent picked apart can come out the same color. Never tell parts of a drawing apart by comparing their colors: say which part it is. Half a fan went missing that way.
+- Fields and bands that run off the edge take no corner style. Rounded, they show the ground in the picture's corners.
+- Bands side by side at fractions of a px show a hairline of the ground between them. Put their edges on whole px.
 - Things at the box's edge: strips left bare, marks cut in half, grid marks that stick out. Nothing clips a pattern in the editor unless you make a clipped group.
 - A mark across two grounds vanishes on one of them. Ask what's under it before choosing its ink, or don't put it there.
 - Two layers of the same color under one another hide the upper. Many thin lines side by side blend to a haze. Very fine lines can look broken in a thumbnail and be fine at full size: zoom in before you judge.
@@ -75,6 +90,8 @@ Links are public and other apps make them, so what's in the data now stays.
 
 **Settings**
 - Every setting must change the picture or say why not (`whyOff`), in every style. Test both ways, for every style: it finds a dozen mistakes the first time.
+- An amount only adds as it goes up, and moving one thing moves nothing else. Take a place whether or not it's filled, and keep what a large mark covers apart from the grid the rest is laid out on. Test it: every point at 30% is still there at 60%.
+- Deal from the whole list and go on to the next that fits (`dealtOf()`), rather than from a list of those that fit: when one stops fitting, only what had it changes.
 - Labels cut short in a row of choices: look at the panel at its default width.
 - Color is never the only signal: pair it with a word, an icon or a shape.
 
@@ -83,18 +100,27 @@ Links are public and other apps make them, so what's in the data now stays.
 - Each thing goes round a whole number of times. Check that 1 equals 0 to a thousandth of a px, for several seeds and every style.
 - No blinking, no lines that die and respawn, no colors that flicker. Let things grow from nothing and shrink to nothing.
 - Flow on, and nothing moves, is a bug. Every style needs something that always moves.
+- **Cycle colors blends each color into the next.** In a kind that has to be read (text, icons, plates), halfway through everything is one gray, the marks are gone and the inks flip. Say `turnsOwnColors` and turn them another way: Nu Industrial wipes the whole picture over in the next colors, the ground too, each ink picked again for its ground. Then every frame is a good still.
+- A color picked by contrast flips when the colors move. Pick from colors that are the set's own, never from ones halfway.
+- **A size that decides how many cells fit can't grow a little:** nothing, nothing, then all of it jumps. Gray Breathe with the reason, or draw it so it can grow.
+- Pace: a tape's whole length in 4 s was 660 px a second, and hatching that went one step a loop looked still. Give the preset a `lengthFor`, and let fine things take as many whole steps as match the pace of coarse ones.
+- Whole turns are sums of fractions: `(1 / 3) * 3` can come out just under 1. Whatever is all but done counts as done.
+- Moving frames cost what they draw. Where a change draws two pictures over each other, draw the lower only while it shows.
 
 **Tests and checks**
 - A test over all kinds, styles or settings goes past CI's 5 seconds. Split it with `it.each`, or give it a `timeout`.
 - Every setting that takes keyframes needs a `MOVING` recipe where it visibly moves. One whose style ignores it "doesn't move": choose the style for the setting.
 - A changed fingerprint of another kind means you broke public links. Only throws (grids, random seeds) may change with a new kind.
+- For each fault found, a test that failed before the fix. "Looks right now" is how it comes back.
+- Fingerprints of many moving links take a minute. Run them beside the other tests, not after them.
+- When stills change, so do the pictures in the pull request, the thumbnails and the seeds picked by hand. Look at them all again.
 - Judge pictures made by the code as it is now: a contact sheet from before the last edit has fooled us.
 - Screenshots of the page: wait for the canvas, open the link the page would, and take the phone's too.
 
 ## Done when
 
 - The default, the thumbnail and nearly every random throw are good, at the calm end and the full end.
-- It loops in every style, and something moves in each.
+- It loops in every style, something moves in each, and every preset is good on every style or greyed with a reason.
 - Older links and grids draw exactly what they drew.
 - The guide a program reads (`docs/drawing-documents.md`) says how to make a good one, with what you learned.
 - Nothing names what inspired it, and no commit or pull request says an AI made it.

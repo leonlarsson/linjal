@@ -9,6 +9,7 @@ import {
 	type TPatternOptions,
 	withPatternRemade,
 } from "./patterns";
+import { topologyOf } from "./topology";
 
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
 const STYLES = (patternKindOf("nuIndustrial").variants ?? []).map((one) => one.value);
@@ -57,6 +58,126 @@ describe("Nu Industrial", () => {
 			});
 			expect(moves, variant).toBe(true);
 		}
+	});
+
+	/** The colours anything is drawn in. */
+	const colorsIn = (settings: TSettings) => {
+		const paints = makePattern({ ...settings, box: BOX }).shapes.flatMap(
+			({ fill, stroke, dots }) => [
+				fill,
+				stroke.enabled ? stroke.paint : null,
+				dots.enabled ? { kind: "solid" as const, color: dots.color } : null,
+			],
+		);
+		return [
+			...new Set(
+				paints.flatMap((paint) => (paint?.kind === "solid" && paint.color ? [paint.color] : [])),
+			),
+		];
+	};
+
+	it("turns its colors by a wipe, never through one between two of them", () => {
+		const colors = ["#0b0b0b", "#ffd60a", "#f7f7f2"];
+		for (const variant of STYLES) {
+			const settings = settingsOf({ variant, colors, seed: 4, size: 70 });
+			// The marks everything lines up with are a tint of what they lie on, so they're left out.
+			settings.nuIndustrial = { ...settings.nuIndustrial, grids: [] };
+			for (let step = 0; step <= 24; step++) {
+				const used = colorsIn({ ...settings, colorOffset: step / 24 });
+				expect(
+					used.filter((color) => !colors.includes(color)),
+					`${variant} at ${step}`,
+				).toEqual([]);
+			}
+			expect(drawn({ ...settings, colorOffset: 1 }), variant).toBe(drawn(settings));
+			// A third of the way round, the next color is the ground.
+			const [backdrop] = makePattern({ ...settings, box: BOX, colorOffset: 1 / 3 }).shapes;
+			expect(backdrop.fill, variant).toMatchObject({ color: colors[1] });
+		}
+	});
+
+	it("wipes on without a jump: nothing is drawn over but what has been reached", () => {
+		const reachedAt = (colorOffset: number) => {
+			const { shapes, groups } = makePattern({ ...settingsOf({ colorOffset }), box: BOX });
+			const next = groups.find(({ name }) => name === "Next colors");
+			const edge = shapes.find(({ name, groupId }) => name === "Edge" && groupId === next?.id);
+			return edge ? Math.max(...edge.points.map(({ x }) => x)) : 0;
+		};
+		const { length } = settingsOf().colors;
+		const reached = Array.from({ length: 48 }, (_, i) => reachedAt((0.21 + i * 0.0123) / length));
+		for (const [i, at] of reached.entries()) {
+			const step = at - (reached[i - 1] ?? 0);
+			expect(step).toBeGreaterThanOrEqual(0);
+			expect(step).toBeLessThan((BOX.maxX - BOX.minX) * 0.05);
+		}
+	});
+
+	it("never takes a plate for a hole in the one beside it, wherever Flow has them", () => {
+		for (const variant of STYLES) {
+			for (let seed = 1; seed <= 6; seed++) {
+				for (const flowShift of [0, 0.013, 0.027, 0.31, 0.77]) {
+					const settings = settingsOf({ variant, seed, flowShift, stray: 0.5 });
+					const { shapes } = makePattern({ ...settings, box: BOX });
+					const plates = shapes.filter(({ name }) => name === "Plates");
+					const holes = plates.flatMap((shape) =>
+						topologyOf(shape).surfaces.flatMap((one) => one.holes),
+					);
+					expect(holes.length, `${variant} ${seed} at ${flowShift}`).toBe(0);
+				}
+			}
+		}
+	});
+
+	/** Every place anything has a point, as text. */
+	const placesIn = (settings: TSettings) =>
+		new Set(
+			makePattern({ ...settings, box: BOX }).shapes.flatMap(({ points }) =>
+				points.map(({ x, y }) => `${x.toFixed(3)} ${y.toFixed(3)}`),
+			),
+		);
+
+	it("only adds to a sheet as it's filled up, and only hides what a large mark comes over", () => {
+		for (let seed = 1; seed <= 8; seed++) {
+			const settings = settingsOf({ variant: "sheet", seed, size: 60, stray: 0.6 });
+			const at = (patch: Partial<TSettings["nuIndustrial"]>) =>
+				placesIn({
+					...settings,
+					nuIndustrial: { ...settings.nuIndustrial, accentShare: 0.2, ...patch },
+				});
+			const [some, more] = [at({ fullness: 0.3 }), at({ fullness: 0.6 })];
+			expect(
+				[...some].filter((place) => !more.has(place)),
+				`seed ${seed}`,
+			).toEqual([]);
+			const [hero] = settings.nuIndustrial.heroes;
+			const bare = at({ fullness: 0.6, heroes: [] });
+			const small = { ...hero, size: 0.2, hasCallouts: false };
+			const beside = at({ fullness: 0.6, heroes: [{ ...small, x: 0.2 }] });
+			// Whatever was right of it is still there.
+			const gone = [...bare].filter(
+				(place) => !beside.has(place) && Number(place.split(" ")[0]) > BOX.maxX * 0.7,
+			);
+			expect(gone, `seed ${seed}`).toEqual([]);
+		}
+	});
+
+	it("draws all of a fan's blades where its ink and its accent would be one color", () => {
+		const settings = settingsOf({ colors: ["#ffd60a", "#0b0b0b"] });
+		const [hero] = settings.nuIndustrial.heroes;
+		const { shapes } = makePattern({
+			...settings,
+			box: BOX,
+			nuIndustrial: {
+				...settings.nuIndustrial,
+				fullness: 0,
+				grids: [],
+				heroes: [{ ...hero, subject: "burst", hasCallouts: false }],
+			},
+		});
+		const surfaces = shapes
+			.filter(({ name }) => name === "Marks")
+			.flatMap((shape) => topologyOf(shape).surfaces);
+		expect(surfaces.length).toBeGreaterThanOrEqual(36);
 	});
 
 	it("is one pattern in the document, whatever groups are inside it", () => {
