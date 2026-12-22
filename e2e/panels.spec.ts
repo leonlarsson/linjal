@@ -868,6 +868,92 @@ test("a duplicated group keeps its own keyframes", async ({ page }) => {
 	await expect.poll(earths).toEqual([original, original, original]);
 });
 
+test("keyframes are pasted back onto the document or a group, and from one group onto another", async ({
+	page,
+}) => {
+	await openEditor(page);
+	const selectShape = (id: string) =>
+		act(page, (s, one) => s.select({ ...s.selection, shapeIds: [one as string] }), id);
+	// Two groups of one shape each, and a keyframe on the first, on its shape and on the background.
+	const [firstId, secondId] = await read(page, (s) => s.doc.shapes.map((shape) => shape.id));
+	await act(
+		page,
+		(s, ids: string[]) =>
+			s.openDoc({
+				...s.doc,
+				shapes: s.doc.shapes
+					.filter((shape) => ids.includes(shape.id))
+					.map((shape) => ({ ...shape, effects: [] })),
+				animation: { ...s.doc.animation, tracks: [] },
+			}),
+		[firstId, secondId],
+	);
+	for (const id of [firstId, secondId]) {
+		await selectShape(id);
+		await page.keyboard.press("Control+g");
+	}
+	const groupOf = (at: number) =>
+		read(page, (s) => s.doc.shapes.map((shape) => shape.groupId)).then((ids) => ids[at]);
+	const [group, otherGroup] = [await groupOf(0), await groupOf(1)];
+	await act(
+		page,
+		(s, [groupId, shapeId]: (string | null)[]) =>
+			s.commit((draft) => {
+				const key = (id: string, value: number) => [
+					{ id, time: 0, value, ease: "linear" as const },
+				];
+				draft.animation.tracks = [
+					{ id: "a", shapeId: groupId ?? "", property: "opacity", keys: key("ka", 0.5) },
+					{ id: "b", shapeId: shapeId ?? "", property: "stroke.width", keys: key("kb", 7) },
+					{ id: "c", shapeId: "document", property: "background.patternSize", keys: key("kc", 9) },
+				];
+			}),
+		[group, firstId],
+	);
+	const copyKey = async (id: string, time: number) => {
+		await act(page, (s, key) => s.setSelectedKeyIds([key as string]), id);
+		await page.keyboard.press("Control+c");
+		await act(page, (s, at) => s.setTime(at as number), time);
+	};
+	const keysOf = () =>
+		read(page, (s) =>
+			s.doc.animation.tracks.map((track) => [
+				track.shapeId,
+				track.property,
+				...track.keys.map((key) => key.value),
+			]),
+		);
+	const doc = ["document", "background.patternSize", 9, 9];
+
+	// The document's go back to the document, whatever is selected.
+	await selectShape(secondId);
+	await copyKey("kc", 1);
+	await page.keyboard.press("Control+v");
+	await expect.poll(keysOf).toContainEqual(doc);
+	expect((await keysOf()).length).toBe(3);
+
+	// A group's go back to it, and a shape's to the shape, with the group they're in selected.
+	await selectShape(firstId);
+	await copyKey("ka", 1);
+	await page.keyboard.press("Control+v");
+	await expect.poll(keysOf).toContainEqual([group, "opacity", 0.5, 0.5]);
+	await copyKey("kb", 1);
+	await page.keyboard.press("Control+v");
+	await expect
+		.poll(keysOf)
+		.toEqual([[group, "opacity", 0.5, 0.5], [firstId, "stroke.width", 7, 7], doc]);
+
+	// Onto another group, those it has a setting for: an opacity, but not a stroke's width.
+	await selectShape(secondId);
+	await copyKey("kb", 1);
+	await page.keyboard.press("Control+v");
+	await expect(page.getByText("Nothing pasted")).toBeVisible();
+	await copyKey("ka", 1);
+	await page.keyboard.press("Control+v");
+	await expect.poll(keysOf).toContainEqual([otherGroup, "opacity", 0.5]);
+	expect((await keysOf()).length).toBe(4);
+});
+
 test("drawn shapes are told apart by number, and one name names several", async ({ page }) => {
 	await openEditor(page);
 	await act(page, (s) =>
