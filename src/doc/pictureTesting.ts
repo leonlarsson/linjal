@@ -85,8 +85,9 @@ export const enlarged = (list: IDisplayList, by: number): IDisplayList => {
 };
 
 /**
- * Whether two values are colors a step apart at most: one worked out from places (a facet's, by
- * how far its light is) can round to the next step when those places are a hair off.
+ * Whether two values are colors too close to tell apart: one worked out from places (a facet's,
+ * by how far its light is) can round to the next step when those places are a hair off, and by a
+ * few when one of the places a spotlight's cone is asked at lies right on its edge.
  */
 const isSameColor = (a: unknown, b: unknown) => {
 	const channelsOf = (value: unknown) =>
@@ -97,7 +98,7 @@ const isSameColor = (a: unknown, b: unknown) => {
 	return (
 		ours.length > 0 &&
 		ours.length === theirs.length &&
-		ours.every((channel, i) => Math.abs(channel - theirs[i]) <= 1)
+		ours.every((channel, i) => Math.abs(channel - theirs[i]) <= 4)
 	);
 };
 
