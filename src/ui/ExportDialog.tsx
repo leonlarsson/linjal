@@ -43,6 +43,7 @@ import {
 	Tabs,
 	useDone,
 } from "./kit";
+import { SupportLink } from "./SupportLink";
 
 import styles from "./ExportDialog.module.css";
 
@@ -286,6 +287,7 @@ export const ExportDocDialog = ({
 				disabled: isBusy || isUnavailable,
 				keepOpen: true,
 			}}
+			aside={<SupportLink isQuiet />}
 			alternative={{
 				label: "Copy as PNG",
 				icon: "copy",

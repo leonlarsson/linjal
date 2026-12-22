@@ -200,6 +200,32 @@ test("the export dialog takes a number of loops or a length, and always makes wh
 	await expect(loops).toBeEnabled();
 });
 
+test("Buy me a coffee is a quiet link in the export dialog, and cuts nothing short on a phone", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	const link = dialog.getByRole("link", { name: "Buy me a coffee" });
+	await expect(link).toHaveAttribute("href", /buymeacoffee\.com/);
+	await expect(link).toHaveAttribute("target", "_blank");
+	await dialog.getByRole("tab", { name: "Animated SVG" }).click();
+	for (const width of [1280, 390, 320]) {
+		await page.setViewportSize({ width, height: 800 });
+		await expect(link).toBeVisible();
+		for (const name of ["Cancel", "Copy as PNG", "Export Animated SVG"]) {
+			const isCut = await dialog
+				.getByRole("button", { name })
+				.evaluate((button) =>
+					[button, ...button.querySelectorAll("*")].some(
+						(part) => part.scrollWidth > part.clientWidth + 1 && part.clientWidth > 0,
+					),
+				);
+			expect(isCut, `${name} at ${width} px`).toBe(false);
+		}
+	}
+});
+
 test("a video is smaller at a lower quality, and as long", async ({ page }) => {
 	await openEditor(page);
 	await act(page, (s) => s.setDialog("export"));

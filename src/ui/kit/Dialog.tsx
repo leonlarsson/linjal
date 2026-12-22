@@ -36,6 +36,8 @@ interface IDialogProps {
 		isDone?: boolean;
 		isBusy?: boolean;
 	};
+	/** At the other end of the footer from the buttons: something quiet that isn't an action of the dialog. */
+	aside?: ReactNode;
 	/** Room for two columns, e.g. settings on the left and a preview on the right. */
 	wide?: boolean;
 	/**
@@ -64,6 +66,7 @@ export const Dialog = ({
 	closeLabel,
 	confirm,
 	alternative,
+	aside,
 	wide,
 	showsArtwork,
 	isColumn,
@@ -106,6 +109,8 @@ export const Dialog = ({
 					<div className={styles.body}>{children}</div>
 
 					<div className={styles.actions}>
+						{aside && <div className={styles.footerAside}>{aside}</div>}
+
 						<Button onClick={() => onOpenChange(false)}>
 							{closeLabel ?? (confirm ? "Cancel" : "Done")}
 						</Button>

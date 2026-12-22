@@ -33,3 +33,17 @@
 	width: 28px;
 	padding: 0;
 }
+
+/* Beside what someone came to do (an export), where one more box would compete with it. */
+.link[data-quiet] {
+	border-color: transparent;
+	background: transparent;
+}
+
+.link[data-quiet]:not([data-compact]) {
+	padding: 0;
+}
+
+.link[data-quiet]:hover {
+	text-decoration: underline;
+}

@@ -1430,6 +1430,10 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 		"aria-disabled",
 		"true",
 	);
+	// The menu's last item is the maker's own: a real link, in a tab of its own.
+	const coffee = page.getByRole("menuitem", { name: "Buy me a coffee" });
+	await expect(coffee).toHaveAttribute("href", /buymeacoffee\.com/);
+	await expect(coffee).toHaveAttribute("target", "_blank");
 });
 
 test("a moving example is put in hand with one click on the patterns page, to change from there", async ({

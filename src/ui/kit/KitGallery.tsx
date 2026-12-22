@@ -31,6 +31,7 @@ import {
 	MenuCheckboxItem,
 	MenuGroupLabel,
 	MenuItem,
+	MenuLinkItem,
 	MenuPopup,
 	MenuRadioGroup,
 	MenuRadioItem,
@@ -442,6 +443,10 @@ const MenusBlock = () => {
 							shortcut="Ctrl+Shift+["
 							onClick={() => said("Send to back")}
 						/>
+
+						<MenuSeparator />
+
+						<MenuLinkItem label="A link out" icon="coffee" href="/kit" tone="brand" />
 					</MenuPopup>
 				</Menu>
 

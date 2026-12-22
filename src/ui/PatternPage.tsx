@@ -81,7 +81,7 @@ import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
 import { type IPatternMoves, PatternSettings, SettingsShown, Throws } from "./PatternSettings";
 import { ShareDialog } from "./ShareDialog";
-import { SupportLink } from "./SupportLink";
+import { SupportLink, SupportMenuItem } from "./SupportLink";
 import { TopBar } from "./TopBar";
 import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
 import { usePatternPlayback } from "./usePatternPlayback";
@@ -745,6 +745,10 @@ const ExportMenu = ({ picture, time = 0, onHold }: IExportMenuProps) => {
 							setAnimated(docOfPicture(picture));
 						}}
 					/>
+
+					<MenuSeparator />
+
+					<SupportMenuItem />
 				</MenuPopup>
 			</Menu>
 

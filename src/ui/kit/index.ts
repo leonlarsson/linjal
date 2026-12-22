@@ -42,6 +42,7 @@ export {
 	MenuCheckboxItem,
 	MenuGroupLabel,
 	MenuItem,
+	MenuLinkItem,
 	MenuPopup,
 	MenuRadioGroup,
 	MenuRadioItem,
