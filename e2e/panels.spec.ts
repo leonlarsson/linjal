@@ -3451,3 +3451,39 @@ test("Ctrl+Z works in the editor with a slider just dragged", async ({ page }) =
 	await page.keyboard.press("Control+z");
 	expect(await read(page, (s) => s.past.length)).toBe(steps);
 });
+
+test("Fill has a button to fill the shape with a pattern, greyed with its reason", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) =>
+		s.openDoc({ ...s.doc, shapes: [], groups: [], animation: { ...s.doc.animation, tracks: [] } }),
+	);
+	await page
+		.getByRole("button", { name: /Rectangle/ })
+		.first()
+		.click();
+	const from = await onCanvas(page, [100, 100]);
+	const to = await onCanvas(page, [300, 250]);
+	await page.mouse.move(from.x, from.y);
+	await page.mouse.down();
+	await page.mouse.move(to.x, to.y, { steps: 3 });
+	await page.mouse.up();
+	await page.getByRole("tab", { name: "Style" }).click();
+	const button = page.getByRole("button", { name: "Fill with pattern…" });
+	await button.click();
+	const dialog = page.getByRole("dialog");
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole("button", { name: /^(Add|Generate)/ }).click();
+	// Made inside the rectangle, by its outline.
+	await expect
+		.poll(() => read(page, (s) => s.doc.groups.some((group) => group.pattern && group.isClipped)))
+		.toBe(true);
+	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
+	await act(page, (s) =>
+		s.select({ ...s.selection, shapeIds: s.doc.shapes.slice(0, 2).map((shape) => shape.id) }),
+	);
+	await expect(button).toBeDisabled();
+	await button.hover({ force: true });
+	await expect(page.getByText("Select one shape first")).toBeVisible();
+});

@@ -65,7 +65,12 @@ import {
 	ridersOf,
 } from "#/editor/follow";
 import { selectLinked, unlinkSelection } from "#/editor/links";
-import { editPattern, shufflePattern } from "#/editor/patterns";
+import {
+	editPattern,
+	openPatternDialog,
+	shufflePattern,
+	useWhyNoPatternInside,
+} from "#/editor/patterns";
 import {
 	editedShape,
 	type IPreferences,
@@ -144,6 +149,24 @@ const Actions = ({ children }: { children: ReactNode }) => (
 		<div className={styles.actions}>{children}</div>
 	</Field>
 );
+
+/** Fill's other way: a pattern clipped to the shape, as the right-click menu has it. */
+const PatternInside = () => {
+	const whyNot = useWhyNoPatternInside();
+	return (
+		<Actions>
+			<Button
+				size="sm"
+				icon="wand"
+				disabled={whyNot !== null}
+				disabledReason={whyNot ?? undefined}
+				onClick={() => openPatternDialog("outline")}
+			>
+				Fill with pattern…
+			</Button>
+		</Actions>
+	);
+};
 
 const BLENDS: { value: TBlend; label: string }[] = [
 	{ value: "normal", label: "Normal" },
@@ -2249,7 +2272,7 @@ export const Inspector = () => {
 
 						<StampsSection target={target} />
 
-						<FillSection target={target} />
+						<FillSection target={target} after={<PatternInside />} />
 
 						<FacetsSection {...props} />
 

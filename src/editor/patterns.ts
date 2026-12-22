@@ -11,7 +11,7 @@ import {
 	withPatternRemade,
 } from "#/doc/patterns";
 import { PatternSchema, type TDoc, type TShape } from "#/doc/schema";
-import { freshTopologyOf } from "#/doc/topology";
+import { topologyOf } from "#/doc/topology";
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 import type { IBounds } from "#/lib/math";
@@ -172,14 +172,33 @@ export const randomPatternSettings = (): TPatternSettings =>
 /** What the dialog was opened to fill. */
 export const askedPatternTarget = (): TPatternTarget => asked.target;
 
+/** Why a pattern can't go inside what's selected, in a few words, or null when it can. */
+export const whyNoPatternInside = (shapes: TShape[], shapeIds: string[]): string | null => {
+	if (shapeIds.length !== 1) {
+		return "Select one shape first";
+	}
+	const shape = shapes.find((one) => one.id === shapeIds[0]);
+	if (shape?.text) {
+		return "Not for text";
+	}
+	return shape && topologyOf(shape).surfaces.length > 0
+		? null
+		: "Only a closed shape can hold a pattern";
+};
+
+/** `whyNoPatternInside()` for what's selected now, kept up to date. */
+export const useWhyNoPatternInside = () => {
+	const shapes = useEditor((s) => s.doc.shapes);
+	const shapeIds = useEditor((s) => s.selection.shapeIds);
+	return useMemo(() => whyNoPatternInside(shapes, shapeIds), [shapes, shapeIds]);
+};
+
 /** The one selected shape, when it encloses something a pattern could go inside. */
 export const outlineForPattern = (): TShape | null => {
 	const { doc, selection } = editor();
-	if (selection.shapeIds.length !== 1) {
-		return null;
-	}
-	const shape = doc.shapes.find((one) => one.id === selection.shapeIds[0]);
-	return shape && !shape.text && freshTopologyOf(shape).surfaces.length > 0 ? shape : null;
+	return whyNoPatternInside(doc.shapes, selection.shapeIds) === null
+		? (doc.shapes.find((one) => one.id === selection.shapeIds[0]) ?? null)
+		: null;
 };
 
 export const patternBox = (target: TPatternTarget): IBounds => {
