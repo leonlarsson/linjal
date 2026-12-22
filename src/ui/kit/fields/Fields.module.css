@@ -608,6 +608,10 @@
 		color 100ms ease;
 }
 
+.segments[data-whole-labels] .segment {
+	min-width: max-content;
+}
+
 .segmentLabel {
 	max-width: 100%;
 	overflow: hidden;

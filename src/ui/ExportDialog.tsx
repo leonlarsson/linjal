@@ -14,6 +14,7 @@ import {
 	loopsFor,
 	mostLoopsOf,
 	partOf,
+	type TPlayback,
 	type TWantedLoops,
 } from "#/render/exportLoops";
 import {
@@ -41,9 +42,9 @@ import {
 	Dialog,
 	Hint,
 	NumbersField,
+	SegmentedField,
 	SelectField,
 	SliderField,
-	SwitchField,
 	TabPanel,
 	Tabs,
 	useDone,
@@ -100,8 +101,10 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, span }: IPrev
 		const tick = () => {
 			// Frame by frame, as the export will be.
 			const count = frameCountOf(doc, framesPerSecond, span);
-			const frame = Math.floor(((performance.now() - started) / 1000) * framesPerSecond) % count;
-			draw(timeOfFrame(span, frame, count));
+			// What plays once stops on its last frame for a while, and is then shown again.
+			const held = span.playback === "once" ? Math.round(framesPerSecond * HELD_SECONDS) : 0;
+			const played = Math.floor(((performance.now() - started) / 1000) * framesPerSecond);
+			draw(timeOfFrame(span, Math.min(played % (count + held), count - 1), count));
 			request = requestAnimationFrame(tick);
 		};
 		request = requestAnimationFrame(tick);
@@ -124,6 +127,16 @@ const FRAME_RATE_HINTS: Partial<Record<TExportFormat, string>> = {
 	animatedSvg: "Every frame is drawn in the file, so fewer frames make it smaller.",
 	spriteSheet: "Uses the document's frame rate.",
 };
+
+/** What a file does at the end of its part. */
+const PLAYBACKS: { value: TPlayback; label: string }[] = [
+	{ value: "loop", label: "Loop" },
+	{ value: "backAndForth", label: "Back and forth" },
+	{ value: "once", label: "Once" },
+];
+
+/** How long the preview stays on the last frame of what plays once, in seconds. */
+const HELD_SECONDS = 1.2;
 
 /** What the Length field says for each format that moves; a format that can't repeat is greyed. */
 const LENGTH_HINTS: Partial<Record<TExportFormat, string>> = {
@@ -180,8 +193,7 @@ export const ExportDocDialog = ({
 		end: duration,
 		last: "end",
 	});
-	const [isBackAndForth, setIsBackAndForth] = useState(false);
-	const range = { ...partOf(wantedPart, duration), isBackAndForth };
+	const [pickedPlayback, setPickedPlayback] = useState<TPlayback>();
 	// How long the file is, as whole loops: a number of them, or a length to come nearest to.
 	const [wantedLoops, setWantedLoops] = useState<TWantedLoops>({ loops: 1 });
 	const [progress, setProgress] = useState<number | null>(null);
@@ -191,6 +203,14 @@ export const ExportDocDialog = ({
 	const { isDone, markDone } = useDone();
 	const [isCopying, setIsCopying] = useState(false);
 	const format = EXPORT_FORMATS.find((candidate) => candidate.id === formatId) ?? EXPORT_FORMATS[0];
+	// An animation that doesn't end where it starts wasn't made to loop: it plays once, unless
+	// something else is picked.
+	const closes = useMemo(
+		() => !format.isAnimated || closesOnItself(whole, spanOf(whole)),
+		[whole, format.isAnimated],
+	);
+	const playback = pickedPlayback ?? (closes ? "loop" : "once");
+	const range = { ...partOf(wantedPart, duration), playback };
 	const scale = Number.parseFloat(scaleText);
 	const speed = Number.parseFloat(speedText);
 	// Kept from one drawing of this form to the next: the preview starts over whenever its
@@ -202,22 +222,19 @@ export const ExportDocDialog = ({
 	// The same part in the slowed or sped-up loop.
 	const [from, to] = [range.start / speed, range.end / speed];
 	const span = useMemo(
-		() => spanOf(doc, { start: from, end: to, isBackAndForth }),
-		[doc, from, to, isBackAndForth],
+		() => spanOf(doc, { start: from, end: to, playback }),
+		[doc, from, to, playback],
 	);
 	const frameCount = frameCountOf(doc, rate, span);
 	const loopSeconds = secondsOf(span);
-	const loops = format.canRepeat ? loopsFor(wantedLoops, loopSeconds) : 1;
+	const playsOnce = playback === "once";
+	const loops = format.canRepeat && !playsOnce ? loopsFor(wantedLoops, loopSeconds) : 1;
 	const mostLoops = mostLoopsOf(loopSeconds);
 	// A GIF and an animated SVG start over by themselves, however few loops they hold.
 	const repeatsByItself = format.id === "gif" || format.id === "animatedSvg";
-	const repeats = loops > 1 || repeatsByItself;
+	const repeats = !playsOnce && (loops > 1 || repeatsByItself);
 	const jumps = useMemo(() => repeats && !closesOnItself(doc, span), [doc, repeats, span]);
 	const isPart = range.start > 0 || range.end < duration;
-	const wholeCloses = useMemo(
-		() => jumps && isPart && closesOnItself(doc, spanOf(doc)),
-		[doc, jumps, isPart],
-	);
 	const isUnavailable = format.id === "video" && !canExportVideo();
 	const width = Math.max(Math.round(doc.width * scale), 1);
 	const height = Math.max(Math.round(doc.height * scale), 1);
@@ -237,10 +254,11 @@ export const ExportDocDialog = ({
 	}
 	if (format.isAnimated && format.id !== "spriteSheet") {
 		facts.push(
-			`${frameCount * loops} frames at ${rateLabel(rate)} fps, ${shownSeconds(loopSeconds * loops)} s${repeatsByItself ? ", repeats forever" : ""}`,
+			`${frameCount * loops} frames at ${rateLabel(rate)} fps, ${shownSeconds(loopSeconds * loops)} s${repeatsByItself ? (playsOnce ? ", plays once" : ", repeats forever") : ""}`,
 		);
 		// A length that no number of whole loops comes to says so, rather than changing without a word.
-		const wanted = format.canRepeat && "seconds" in wantedLoops ? wantedLoops.seconds : null;
+		const wanted =
+			format.canRepeat && !playsOnce && "seconds" in wantedLoops ? wantedLoops.seconds : null;
 		const isOff = wanted !== null && Math.abs(wanted - loopSeconds * loops) > 0.05;
 		if (loops > 1 || isOff) {
 			facts.push(
@@ -447,19 +465,25 @@ export const ExportDocDialog = ({
 								)}
 
 								{format.isAnimated && (
-									<SwitchField
-										label="Back and forth"
-										checked={isBackAndForth}
-										onChange={setIsBackAndForth}
-										hint="Plays the part forward and then backward, so it always ends where it starts. The file is twice as long."
+									<SegmentedField
+										label="Playback"
+										value={playback}
+										options={PLAYBACKS}
+										keepsLabelsWhole
+										onChange={setPickedPlayback}
+										hint="Loop starts over at the end. Back and forth plays forward and then backward, so it always ends where it starts, and takes twice as long. Once stops on the last frame."
 									/>
 								)}
 
 								{format.isAnimated && (
 									<NumbersField
 										label="Length"
-										disabled={!format.canRepeat}
-										hint={LENGTH_HINTS[format.id]}
+										disabled={!format.canRepeat || playsOnce}
+										hint={
+											format.canRepeat && playsOnce
+												? "It plays once. Set Playback to Loop or Back and forth to repeat it."
+												: LENGTH_HINTS[format.id]
+										}
 										numbers={[
 											{
 												word: "Loops",
@@ -490,11 +514,15 @@ export const ExportDocDialog = ({
 										tone="warning"
 										actions={
 											<>
-												<Button size="sm" onClick={() => setIsBackAndForth(true)}>
+												<Button size="sm" onClick={() => setPickedPlayback("backAndForth")}>
 													Play back and forth
 												</Button>
 
-												{wholeCloses && (
+												<Button size="sm" onClick={() => setPickedPlayback("once")}>
+													Play once
+												</Button>
+
+												{isPart && closes && (
 													<Button
 														size="sm"
 														onClick={() => setWantedPart({ start: 0, end: duration, last: "end" })}
@@ -507,6 +535,10 @@ export const ExportDocDialog = ({
 									>
 										The end doesn't match the start, so it jumps each time it repeats.
 									</Hint>
+								)}
+
+								{playsOnce && !pickedPlayback && (
+									<Hint>The animation doesn't end where it starts, so it's set to play once.</Hint>
 								)}
 
 								{isTooLarge && (

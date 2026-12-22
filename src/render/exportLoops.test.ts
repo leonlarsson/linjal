@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { loopsFor, MOST_REPEATED_SECONDS, mostLoopsOf, partOf, shareOfFrame } from "./exportLoops";
+import {
+	framesFor,
+	lastingFramesOf,
+	loopsFor,
+	MOST_REPEATED_SECONDS,
+	mostLoopsOf,
+	partOf,
+	shareOfFrame,
+	type TPlayback,
+} from "./exportLoops";
 
 describe("how many loops an export holds", () => {
 	it("gives the number asked for, whole and at least one", () => {
@@ -57,16 +66,24 @@ describe("the part of a loop to export", () => {
 	});
 });
 
-describe("where a frame is in its part", () => {
-	const all = (count: number, isBackAndForth: boolean) =>
-		Array.from({ length: count }, (_, frame) => shareOfFrame(frame, count, isBackAndForth));
+describe("where the frames of a part are", () => {
+	const all = (steps: number, playback: TPlayback) => {
+		const count = framesFor(steps, playback);
+		return Array.from({ length: count }, (_, frame) => shareOfFrame(frame, count, playback));
+	};
 
-	it("runs forward, and stops a frame short of the end, which is the start again", () => {
-		expect(all(4, false)).toEqual([0, 0.25, 0.5, 0.75]);
+	it("runs forward in a loop, and stops a frame short of the end, which is the start again", () => {
+		expect(all(4, "loop")).toEqual([0, 0.25, 0.5, 0.75]);
 	});
 
 	it("runs to the end and home again back and forth, with each end once", () => {
-		expect(all(8, true)).toEqual([0, 0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25]);
-		expect(all(2, true)).toEqual([0, 1]);
+		expect(all(4, "backAndForth")).toEqual([0, 0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25]);
+		expect(all(1, "backAndForth")).toEqual([0, 1]);
+	});
+
+	it("runs to the very end when it plays once, at the same pace", () => {
+		expect(all(4, "once")).toEqual([0, 0.25, 0.5, 0.75, 1]);
+		expect(lastingFramesOf(5, "once")).toBe(4);
+		expect(all(1, "once")).toEqual([0, 1]);
 	});
 });
