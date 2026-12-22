@@ -47,7 +47,7 @@ import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
 import { copyAsPng } from "#/render/copyPng";
 import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
-import { canExportVideo, exportDoc, fitsInCanvas } from "#/render/exports";
+import { exportDoc, fitsInCanvas } from "#/render/exports";
 import { usePatternList } from "#/render/usePatternList";
 
 import { BottomBar } from "./BottomBar";
@@ -644,10 +644,6 @@ const GRID_LAYOUT = ["columns", "rows", "gap", "backgroundColor"] as const;
 const fitsInPng = (whole: { width: number; height: number }, scale: number) =>
 	fitsInCanvas(whole.width * scale, whole.height * scale);
 
-/** A long or large loop is far smaller, and sooner made, as a video than as a GIF. */
-const isHeavyAsGif = ({ width, height, animation }: TDoc) =>
-	animation.duration > 6 || width * height > 1_000_000;
-
 /** What a picture is called where it's listed or shown: the kind of pattern, or a grid. */
 const nameOfPicture = (picture: IPatternPicture) =>
 	picture.grid.enabled
@@ -759,7 +755,7 @@ const ExportMenu = ({ picture, time = 0, onHold }: IExportMenuProps) => {
 				<ExportDocDialog
 					doc={animated}
 					time={time}
-					startsAs={isHeavyAsGif(animated) && canExportVideo() ? "video" : "gif"}
+					wantsAnimation
 					onClose={() => {
 						onHold(false);
 						setAnimated(null);

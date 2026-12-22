@@ -9,6 +9,7 @@ import { downloadBlob, fileNameOf } from "#/lib/download";
 import { sizeInWords } from "#/lib/size";
 import { copyAsPng } from "#/render/copyPng";
 import { renderToCanvas } from "#/render/drawCanvas";
+import { rememberExportFormat, startingFormatOf } from "#/render/exportFormat";
 import {
 	type IWantedPart,
 	loopsFor,
@@ -179,8 +180,8 @@ interface IExportDocDialogProps {
 	doc: TDoc;
 	/** Where the playhead is, which a still export starts on. */
 	time: number;
-	/** The format it opens on. */
-	startsAs?: TExportFormat;
+	/** It was asked for as an animation, so it opens on a format that moves. */
+	wantsAnimation?: boolean;
 	onClose: () => void;
 }
 
@@ -192,7 +193,7 @@ interface IExportDocDialogProps {
 export const ExportDocDialog = ({
 	doc: whole,
 	time: playhead,
-	startsAs = "png",
+	wantsAnimation = false,
 	onClose,
 }: IExportDocDialogProps) => {
 	const documentRate = whole.animation.framesPerSecond;
@@ -202,7 +203,9 @@ export const ExportDocDialog = ({
 		Math.min(Math.round(playhead * documentRate), lastFrame),
 	);
 	const time = frame / documentRate;
-	const [formatId, setFormatId] = useState<TExportFormat>(startsAs);
+	const [formatId, setFormatId] = useState<TExportFormat>(() =>
+		startingFormatOf(whole, wantsAnimation),
+	);
 	const [scaleText, setScaleText] = useState<TScale>(whole.width <= 128 ? "8" : "1");
 	// The rate picked for each format; a format not picked for yet starts on its own best.
 	const [pickedRates, setPickedRates] = useState<Partial<Record<TExportFormat, number>>>({});
@@ -328,6 +331,7 @@ export const ExportDocDialog = ({
 			});
 			const name = `${fileNameOf(doc.name)}${format.id === "spriteSheet" ? "-sheet" : ""}.${fileExtensionOf(format, blob)}`;
 			downloadBlob(blob, name);
+			rememberExportFormat(whole, format.id);
 			notify(`Exported ${name}`, sizeInWords(blob.size), "success");
 			onClose();
 		} catch {
