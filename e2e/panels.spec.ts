@@ -155,6 +155,61 @@ test("the inspector is searched by section and by setting", async ({ page }) => 
 	await expect(inspector.getByText("Position", { exact: true })).toBeVisible();
 });
 
+test("a layer's row says whether it has keyframes or effects, and a folded group's says it for what's inside", async ({
+	page,
+}) => {
+	await openEditor(page);
+	// Two shapes: one with a keyframe, one with an effect.
+	const ids = await read(page, (s) => s.doc.shapes.slice(0, 2).map((shape) => shape.id));
+	await act(
+		page,
+		(s, [first, second]: string[]) =>
+			s.openDoc({
+				...s.doc,
+				shapes: s.doc.shapes
+					.filter((shape) => shape.id === first || shape.id === second)
+					.map((shape) => ({
+						...shape,
+						name: shape.id === first ? "Keyed" : "Looped",
+						effects:
+							shape.id === first
+								? []
+								: s.doc.shapes
+										.flatMap((one) => one.effects)
+										.slice(0, 1)
+										.map((one) => ({ ...one, enabled: true })),
+					})),
+				animation: {
+					...s.doc.animation,
+					tracks: [
+						{
+							id: "t",
+							shapeId: first,
+							property: "opacity",
+							keys: [{ id: "k", time: 0, value: 1, ease: "linear" }],
+						},
+					],
+				},
+			}),
+		ids,
+	);
+	const rows = page.locator("[data-layer-row]");
+	const markOf = (name: string) => rows.filter({ hasText: name }).getByRole("img");
+	await expect(markOf("Keyed")).toHaveAccessibleName("Keyframes");
+	await expect(markOf("Looped")).toHaveAccessibleName("Effects");
+	// Grouped, the group itself has neither; folded, its row speaks for both.
+	await page.keyboard.press("Control+a");
+	await page.keyboard.press("Control+g");
+	const group = page.locator("[data-group-row]");
+	const groupId = await read(page, (s) => s.doc.groups[0].id);
+	await act(page, (s, id) => s.setGroupUnfolded(id as string, true), groupId);
+	await expect(rows).toHaveCount(3);
+	await expect(group.getByRole("img")).toHaveCount(0);
+	await act(page, (s, id) => s.setGroupUnfolded(id as string, false), groupId);
+	await expect(rows).toHaveCount(1);
+	await expect(group.getByRole("img")).toHaveAccessibleName("Keyframes and effects in this group");
+});
+
 test("the command palette runs commands and finds layers", async ({ page }) => {
 	await openEditor(page, "/template/neon-street");
 	const box = page.getByRole("combobox");

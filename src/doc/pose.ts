@@ -85,10 +85,22 @@ const NO_TRACKS: TTrack[] = [];
 export const trackOf = (doc: Pick<TDoc, "animation">, shapeId: string, property: string) =>
 	tracksOfShape(doc, shapeId).find((track) => track.property === property);
 
-/** Whether anything about the shape changes over time. */
-export const isShapeAnimated = (doc: Pick<TDoc, "animation">, shape: TShape) =>
-	tracksOfShape(doc, shape.id).some((track) => track.keys.length > 0) ||
-	shape.effects.some((effect) => effect.enabled);
+/** How something moves: what the marks on its row in the layers list say. */
+export interface IMotionKinds {
+	hasKeyframes: boolean;
+	hasEffects: boolean;
+}
+
+/** Whether keyframes move any of some shapes and groups, and whether effects that are on do. */
+export const motionKindsOf = (
+	doc: Pick<TDoc, "animation">,
+	owners: Pick<TShape, "id" | "effects">[],
+): IMotionKinds => ({
+	hasKeyframes: owners.some((owner) =>
+		tracksOfShape(doc, owner.id).some((track) => track.keys.length > 0),
+	),
+	hasEffects: owners.some((owner) => owner.effects.some((effect) => effect.enabled)),
+});
 
 /**
  * The group as it is at `time`. A group is keyframed like a shape, by the same paths, in tracks
@@ -154,14 +166,14 @@ export const poseBackground = (
 };
 
 /** Whether the document moves at all. */
-export const isDocAnimated = (doc: TDoc) =>
-	tracksOfShape(doc, DOCUMENT_ID).some((track) => track.keys.length > 0) ||
-	doc.shapes.some((shape) => isShapeAnimated(doc, shape)) ||
-	doc.groups.some(
-		(group) =>
-			group.effects.some((effect) => effect.enabled) ||
-			tracksOfShape(doc, group.id).some((track) => track.keys.length > 0),
-	);
+export const isDocAnimated = (doc: TDoc) => {
+	const { hasKeyframes, hasEffects } = motionKindsOf(doc, [
+		{ id: DOCUMENT_ID, effects: [] },
+		...doc.shapes,
+		...doc.groups,
+	]);
+	return hasKeyframes || hasEffects;
+};
 
 /**
  * The shape as it is at `time`: its keyframed properties set, then its effects applied. The

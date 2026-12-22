@@ -67,6 +67,11 @@ const StartChapter = () => (
 			</p>
 
 			<p>
+				A diamond at the end of a layer's row says it has keyframes, and a wand that effects are on.
+				A folded group's row shows them for everything inside it.
+			</p>
+
+			<p>
 				<b>Object → Make clipping mask</b> <Kbd>Ctrl+Alt+M</Kbd> groups the selected shapes and
 				makes the bottom one a mask: the others show only inside it. The mask keeps its own fill and
 				stroke, and can be moved and animated like any shape. <b>Release clipping mask</b> shows
