@@ -4,8 +4,9 @@ import { type CSSProperties, type ReactNode, useId } from "react";
 
 import { clamp } from "#/lib/math";
 
-import { useFieldFilter } from "../PanelFilter";
+import { useFieldFilter, useFieldName } from "../PanelFilter";
 
+import { FieldLabel } from "./FieldLabel";
 import { FieldLayout } from "./FieldLayout";
 import { NUMBER_FORMAT, NUMBER_LOCALE, NumberBox, ScrubCursor } from "./NumberBox";
 
@@ -40,6 +41,7 @@ export const SliderField = ({
 }: ISliderFieldProps) => {
 	const id = useId();
 	const filter = useFieldFilter(label);
+	const name = useFieldName(label);
 	return (
 		<BaseNumberField.Root
 			id={id}
@@ -64,9 +66,7 @@ export const SliderField = ({
 				disabled={disabled}
 				labelCell={
 					<BaseNumberField.ScrubArea className={styles.labelCell} data-scrubs="">
-						<label htmlFor={id} className={styles.label}>
-							{label}
-						</label>
+						<FieldLabel label={label} htmlFor={id} />
 
 						<ScrubCursor />
 					</BaseNumberField.ScrubArea>
@@ -92,7 +92,7 @@ export const SliderField = ({
 							<Slider.Track className={styles.sliderTrack}>
 								<Slider.Indicator className={styles.sliderIndicator} />
 
-								<Slider.Thumb className={styles.sliderThumb} aria-label={label} />
+								<Slider.Thumb className={styles.sliderThumb} aria-label={name} />
 							</Slider.Track>
 						</Slider.Control>
 					</Slider.Root>

@@ -1,5 +1,5 @@
 import { Collapsible } from "@base-ui/react/collapsible";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactElement, type ReactNode, useId, useState } from "react";
 
 import { APP_NAME } from "#/lib/app";
 
@@ -61,9 +61,14 @@ interface ISectionProps {
 	 */
 	/**
 	 * The feature's own switch. With `disabledReason` it can't be switched on yet: the switch
-	 * is greyed and the reason is its tooltip.
+	 * is greyed and the reason is its tooltip; a `hint` says what it does, in a tooltip too.
 	 */
-	toggle?: { checked: boolean; onChange: (checked: boolean) => void; disabledReason?: string };
+	toggle?: {
+		checked: boolean;
+		onChange: (checked: boolean) => void;
+		disabledReason?: string;
+		hint?: string;
+	};
 	/** A few quiet words after the title saying what's inside, shown while it's folded. */
 	summary?: string;
 	/**
@@ -72,6 +77,16 @@ interface ISectionProps {
 	 */
 	keywords?: string;
 }
+
+/** What's hovered to read a hint, or as it is without one. */
+const withHint = (hint: string | undefined, children: ReactElement) =>
+	hint ? (
+		<Tooltip label={hint} side="left">
+			{children}
+		</Tooltip>
+	) : (
+		children
+	);
 
 /**
  * A panel section that folds: a header (chevron, title, action) over its fields, with a
@@ -139,16 +154,19 @@ export const Section = ({
 						</span>
 					</Tooltip>
 				) : toggle ? (
-					<label className={styles.toggle} htmlFor={switchId}>
-						<Switch
-							id={switchId}
-							label={title}
-							checked={toggle.checked}
-							onChange={toggle.onChange}
-						/>
+					withHint(
+						toggle.hint,
+						<label className={styles.toggle} htmlFor={switchId}>
+							<Switch
+								id={switchId}
+								label={title}
+								checked={toggle.checked}
+								onChange={toggle.onChange}
+							/>
 
-						<h3 className={styles.title}>{title}</h3>
-					</label>
+							<h3 className={styles.title}>{title}</h3>
+						</label>,
+					)
 				) : (
 					<Collapsible.Trigger className={styles.trigger}>
 						<span className={styles.chevron}>

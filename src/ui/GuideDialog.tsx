@@ -514,7 +514,7 @@ const LookChapter = () => (
 				part of the line between its start and end values. Keyframe the trim to make a line draw
 				itself. A single edge can have its own color and width: edit the points, then click the
 				edge. <b>Profile</b> changes the width along each line: pick a taper, a lens or a wedge, or
-				shape your own in <b>Profile shape</b> by dragging its handles (click to add one,
+				shape your own in the <b>Shape</b> under it by dragging its handles (click to add one,
 				double-click to remove it).
 			</p>
 		</Topic>

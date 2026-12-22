@@ -8,6 +8,7 @@ import {
 	IconButton,
 	More,
 	NumberField,
+	OwnedFields,
 	PickField,
 	Section,
 	SegmentedField,
@@ -99,48 +100,54 @@ export const StampsSection = ({ target }: { target: ILookTarget }) => {
 				}
 			/>
 
-			<SegmentedField
-				label="Spread"
-				hint="A distance apart, or a number of them along each line."
-				value={stamps.spread}
-				disabled={!isReady}
-				options={[
-					{ value: "bySpacing", label: "Spacing" },
-					{ value: "byCount", label: "Count" },
-				]}
-				onChange={(spread) =>
-					change((draft) => {
-						draft.spread = spread;
-					}, "spread")
+			<OwnedFields
+				name="Spread"
+				keywords="spacing count"
+				owner={
+					<SegmentedField
+						label="Spread"
+						hint="A distance apart, or a number of them along each line."
+						value={stamps.spread}
+						disabled={!isReady}
+						options={[
+							{ value: "bySpacing", label: "Spacing" },
+							{ value: "byCount", label: "Count" },
+						]}
+						onChange={(spread) =>
+							change((draft) => {
+								draft.spread = spread;
+							}, "spread")
+						}
+					/>
 				}
-			/>
-
-			{stamps.spread === "bySpacing" ? (
-				<NumberField
-					label="Spacing"
-					hint="From one to the next along the line, rounded round a closed line so they meet evenly."
-					value={stamps.spacing}
-					min={1}
-					max={10000}
-					step={1}
-					suffix="px"
-					disabled={!isReady}
-					action={keyButton(target, "stamps.spacing", "stamp spacing")}
-					onChange={(spacing) => target.set("stamps.spacing", spacing)}
-				/>
-			) : (
-				<NumberField
-					label="Count"
-					hint="How many along each line, with one at each end of an open line."
-					value={stamps.count}
-					min={1}
-					max={500}
-					step={1}
-					disabled={!isReady}
-					action={keyButton(target, "stamps.count", "stamp count")}
-					onChange={(count) => target.set("stamps.count", Math.round(count))}
-				/>
-			)}
+			>
+				{stamps.spread === "bySpacing" ? (
+					<NumberField
+						label="Spacing"
+						hint="From one to the next along the line, rounded round a closed line so they meet evenly."
+						value={stamps.spacing}
+						min={1}
+						max={10000}
+						step={1}
+						suffix="px"
+						disabled={!isReady}
+						action={keyButton(target, "stamps.spacing", "stamp spacing")}
+						onChange={(spacing) => target.set("stamps.spacing", spacing)}
+					/>
+				) : (
+					<NumberField
+						label="Count"
+						hint="How many along each line, with one at each end of an open line."
+						value={stamps.count}
+						min={1}
+						max={500}
+						step={1}
+						disabled={!isReady}
+						action={keyButton(target, "stamps.count", "stamp count")}
+						onChange={(count) => target.set("stamps.count", Math.round(count))}
+					/>
+				)}
+			</OwnedFields>
 
 			<SliderField
 				label="Size"

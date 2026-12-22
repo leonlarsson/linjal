@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { useFieldFilter } from "../PanelFilter";
 
+import { FieldLabel } from "./FieldLabel";
 import { FieldLayout } from "./FieldLayout";
 
 import styles from "./Fields.module.css";
@@ -53,9 +54,7 @@ export const Field = ({
 				disabled={disabled}
 				labelCell={
 					<div className={styles.labelCell}>
-						<label className={styles.label} htmlFor={htmlFor} id={labelId}>
-							{label}
-						</label>
+						<FieldLabel label={label} htmlFor={htmlFor} id={labelId} />
 					</div>
 				}
 			>

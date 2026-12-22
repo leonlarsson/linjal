@@ -1612,6 +1612,17 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 	await expect
 		.poll(settings)
 		.toMatchObject({ heat: { points: [{ id: "p1", x: 0.51, y: 0.5, pull: 0.7 }] } });
+	await expect(
+		page
+			.getByRole("group", { name: "Hotspot 1", exact: true })
+			.getByRole("slider", { name: "Across" }),
+	).toBeVisible();
+	// The ground's own settings are the ground's, by its name and each one's own.
+	await expect(
+		page
+			.getByRole("group", { name: "Ground", exact: true })
+			.getByRole("slider", { name: "Ground tint", exact: true }),
+	).toBeVisible();
 	// Two of them can be joined, and a line goes with its hotspot.
 	await expect(page.getByRole("button", { name: "Add connection" })).toBeDisabled();
 	await page.getByRole("button", { name: "Add hotspot" }).click();
@@ -3121,6 +3132,230 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 	await page.getByRole("button", { name: /Other pattern links \(1\)/ }).click();
 	await page.getByRole("button", { name: /^Stop sharing/ }).click();
 	await expect(page.getByRole("button", { name: /Other pattern links/ })).toHaveCount(0);
+});
+
+test("a setting's own settings are grouped under it, and found by its name", async ({ page }) => {
+	await page.goto("/patterns");
+	await page.getByRole("group", { name: "Settings shown" }).getByText("All").click();
+	await page.getByRole("textbox", { name: "Margin", exact: true }).fill("60");
+	await page.keyboard.press("Enter");
+	await page.getByRole("combobox", { name: "Margin fill" }).click();
+	await page.getByRole("option", { name: "Linear gradient" }).click();
+	const fill = page.getByRole("group", { name: "Margin fill", exact: true });
+	await expect(fill.getByRole("textbox", { name: "Angle", exact: true })).toBeVisible();
+	await expect(fill.getByRole("textbox", { name: "Stop color", exact: true })).toBeVisible();
+	// The controls stay on the panel's one column; only the labels are set in.
+	const leftOf = async (one: ReturnType<typeof page.locator>) =>
+		Math.round((await one.boundingBox())?.x ?? 0);
+	expect(await leftOf(fill.getByRole("button", { name: "Pick stop color" }))).toBe(
+		(await leftOf(fill.getByRole("combobox", { name: "Margin fill" }))) + 3,
+	);
+	// The first stop's color is at the other end once the gradient is reversed.
+	const position = fill.getByRole("textbox", { name: "Stop position", exact: true });
+	const before = Number(await position.inputValue());
+	await fill.getByRole("button", { name: "Reverse", exact: true }).click();
+	await expect(position).toHaveValue(String(100 - before));
+	// The picked border's fields are under its own row.
+	await page.getByRole("button", { name: "Add border" }).click();
+	await page.getByRole("button", { name: "Add border" }).click();
+	const first = page.getByRole("group", { name: "Border 1", exact: true });
+	const second = page.getByRole("group", { name: "Border 2", exact: true });
+	await expect(second.getByRole("textbox", { name: "Border width", exact: true })).toBeVisible();
+	await expect(first.getByRole("textbox")).toHaveCount(0);
+	await first.getByRole("button", { name: "Border 1", exact: true }).click();
+	await expect(first.getByRole("textbox", { name: "Border width", exact: true })).toBeVisible();
+	await expect(second.getByRole("textbox")).toHaveCount(0);
+	// Searched, a field is shown with the row it belongs to, and found by that row's name as well.
+	await page.getByRole("button", { name: "Search every setting" }).click();
+	const search = page.getByRole("textbox", { name: "Search settings" });
+	await search.fill("position");
+	await expect(position).toBeVisible();
+	await expect(fill.getByRole("combobox", { name: "Margin fill" })).toBeVisible();
+	await expect(fill.getByRole("textbox", { name: "Angle", exact: true })).toBeHidden();
+	await search.fill("border width");
+	await expect(first.getByRole("textbox", { name: "Border width", exact: true })).toBeVisible();
+	await expect(first.getByRole("button", { name: "Border 1", exact: true })).toBeVisible();
+	await expect(first.getByRole("textbox", { name: "Border color", exact: true })).toBeHidden();
+	await expect(fill).toBeHidden();
+	await search.fill("margin fill");
+	await expect(fill.getByRole("textbox", { name: "Angle", exact: true })).toBeVisible();
+	// The words can be of any level, in any order.
+	const stopColor = fill.getByRole("textbox", { name: "Stop color", exact: true });
+	for (const words of ["margin fill stop color", "stop color", "color stop"]) {
+		await search.fill(words);
+		await expect(stopColor).toBeVisible();
+		await expect(position).toBeHidden();
+		await expect(first).toBeHidden();
+	}
+	await search.fill("margin fill angle");
+	await expect(fill.getByRole("textbox", { name: "Angle", exact: true })).toBeVisible();
+	await expect(stopColor).toBeHidden();
+	// Color alone finds each with its owner's row.
+	await search.fill("color");
+	await expect(stopColor).toBeVisible();
+	await expect(fill.getByRole("combobox", { name: "Margin fill" })).toBeVisible();
+	await expect(first.getByRole("textbox", { name: "Border color", exact: true })).toBeVisible();
+	await expect(first.getByRole("button", { name: "Border 1", exact: true })).toBeVisible();
+	await expect(second).toBeHidden();
+	// A setting that's only there once its owner is on is found by the owner, the way to it.
+	await search.fill("frame");
+	await fill.getByRole("combobox", { name: "Margin fill" }).click();
+	await page.getByRole("option", { name: "None" }).click();
+	await search.fill("margin fill color");
+	await expect(fill.getByRole("combobox", { name: "Margin fill" })).toBeVisible();
+	await search.fill("frame");
+	await first.getByRole("button", { name: "Remove border 1" }).click();
+	await first.getByRole("button", { name: "Remove border 1" }).click();
+	await search.fill("border color");
+	await expect(page.getByRole("button", { name: "Add border" })).toBeVisible();
+});
+
+test("the inspector's search finds a background's color with its row, on or off", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (state) => {
+		const { doc, commit, select, setPreferences, setInspectorQuery } = state;
+		const id = doc.shapes[0].id;
+		commit((draft) => {
+			draft.shapes[0].isLocked = false;
+			draft.shapes[0].fill = {
+				kind: "dots",
+				color: "#ffffff",
+				backgroundColor: "#07080b",
+				dotSpacing: 8,
+				dotSizeShare: 0.7,
+				dotSizeShareAtEnd: 0.1,
+				fadeAngle: 90,
+				gridAngle: 45,
+				span: "surface",
+			};
+		});
+		select({ shapeIds: [id] });
+		setPreferences({ inspectorTab: "style" });
+		setInspectorQuery("background color");
+	});
+	const group = page.getByRole("group", { name: "Background", exact: true });
+	const color = group.getByRole("textbox", { name: "Background color", exact: true });
+	const background = group.getByRole("switch", { name: "Background", exact: true });
+	await expect(color).toBeVisible();
+	await expect(background).toBeVisible();
+	await expect(page.getByRole("textbox", { name: "Dot color" })).toBeHidden();
+	await background.click();
+	await expect(color).toHaveCount(0);
+	await expect(background).toBeVisible();
+});
+
+test("a pattern's line settings fold away while its lines are off, and its gradient's are under Coloring", async ({
+	page,
+}) => {
+	const picture = {
+		v: 4,
+		pattern: { kind: "hexagons", coloring: "gradient", gradientShape: "radial", hasLines: false },
+		width: 960,
+		height: 540,
+	};
+	await showsAllPatternSettings(page);
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	const lines = page.getByRole("switch", { name: "Cell lines" });
+	await expect(lines).not.toBeChecked();
+	const dashLength = page
+		.getByRole("group", { name: "Line style", exact: true })
+		.getByRole("slider", { name: "Dash length" });
+	await expect(dashLength).toBeHidden();
+	await lines.click();
+	await expect(dashLength).toBeVisible();
+	await expect(dashLength).toBeDisabled();
+	const coloring = page.getByRole("group", { name: "Coloring", exact: true });
+	await expect(coloring.getByRole("textbox", { name: "Center X" })).toBeVisible();
+	await coloring.getByRole("combobox", { name: "Gradient" }).click();
+	await page.getByRole("option", { name: "Linear" }).click();
+	await expect(coloring.getByRole("textbox", { name: "Center X" })).toHaveCount(0);
+	await expect(coloring.getByRole("slider", { name: "Angle" })).toBeEnabled();
+	// Off, a search still finds them.
+	await lines.click();
+	await page.getByRole("button", { name: "Search every setting" }).click();
+	await page.getByRole("textbox", { name: "Search settings" }).fill("line width");
+	await expect(page.getByRole("slider", { name: "Line width" })).toBeVisible();
+});
+
+test("the inspector's searches find settings under the one they belong to, by their old names too", async ({
+	page,
+}) => {
+	await openEditor(page, "/template/lit-gem");
+	await act(page, (state) => {
+		state.commit((doc) => {
+			const [gem, lamp] = doc.shapes;
+			gem.stroke.enabled = true;
+			gem.stroke.dashLength = 12;
+			gem.stroke.widthProfile = [
+				[0, 0.2],
+				[1, 1],
+			];
+			gem.facets.lightIds = [lamp.id];
+			lamp.light.cone.enabled = true;
+			doc.background.pattern = "dots";
+		});
+	});
+	const finds = async (index: number | null, query: string, owner: string, field: string) => {
+		await act(
+			page,
+			(state, [at, words]) => {
+				state.select({ shapeIds: at === null ? [] : [state.doc.shapes[at].id] });
+				state.setInspectorQuery(words);
+			},
+			[index, query] as [number | null, string],
+		);
+		const group = page.getByRole("group", { name: owner, exact: true });
+		await expect(group.getByText(field, { exact: true }).last()).toBeVisible();
+		await expect(group.getByText(owner, { exact: true }).first()).toBeVisible();
+	};
+	await finds(0, "profile shape", "Profile", "Profile shape");
+	await finds(0, "gap dash", "Dash length", "Dash gap");
+	await finds(1, "cone width", "Cone", "Width");
+	await finds(null, "pattern color", "Pattern", "Pattern color");
+	await act(page, (state) => {
+		state.select({ shapeIds: [state.doc.shapes[0].id] });
+		state.setInspectorQuery("light color");
+	});
+	await expect(
+		page
+			.getByRole("group", { name: "Lights", exact: true })
+			.getByRole("slider", { name: "Light color" }),
+	).toBeVisible();
+});
+
+test("a glow's color is Auto until one is picked, in one undo step, and can go back", async ({
+	page,
+}) => {
+	await openEditor(page, "/template/lit-gem");
+	await act(page, (state) => {
+		state.commit((doc) => {
+			doc.shapes[0].glow.enabled = true;
+			doc.shapes[0].glow.color = null;
+		});
+		state.select({ shapeIds: [state.doc.shapes[0].id] });
+		state.setPreferences({ inspectorTab: "style" });
+	});
+	const color = () => read(page, (state) => state.doc.shapes[0].glow.color);
+	const field = page.getByRole("textbox", { name: "Glow color", exact: true });
+	await expect(field).toHaveAttribute("placeholder", "Auto");
+	await field.fill("#ff0000");
+	await field.press("Enter");
+	expect(await color()).toBe("#ff0000");
+	await page.getByRole("button", { name: "Undo" }).click();
+	expect(await color()).toBeNull();
+	await page.getByRole("button", { name: "Redo" }).click();
+	// Keyframed, Auto takes its keyframes with it, or they'd put a color back.
+	await page.getByRole("button", { name: "Animate glow color", exact: true }).click();
+	await page.getByRole("button", { name: "Back to Auto" }).click();
+	expect(await color()).toBeNull();
+	expect(
+		await read(page, (state) =>
+			state.doc.animation.tracks.some((track) => track.property === "glow.color"),
+		),
+	).toBe(false);
+	await expect(field).toHaveAttribute("placeholder", "Auto");
 });
 
 test("the words beside a switch in the options bar work it too", async ({ page }) => {

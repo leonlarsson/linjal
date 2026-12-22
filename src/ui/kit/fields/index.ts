@@ -16,6 +16,7 @@ export { Hint } from "./Hint";
 export { InlineNumber, InlineText } from "./Inline";
 export { LabeledSwitch } from "./LabeledSwitch";
 export { NumberField } from "./NumberField";
+export { OwnedFields } from "./OwnedFields";
 export { PickField } from "./PickField";
 export { SearchField } from "./SearchField";
 export { Segmented, SegmentedField } from "./SegmentedField";

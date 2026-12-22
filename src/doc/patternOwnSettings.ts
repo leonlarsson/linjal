@@ -27,6 +27,10 @@ interface IOwnSetting<T = TSettings> {
 	path: string;
 	name: string;
 	hint: string;
+	/** The setting this one is a setting of (a ground's tint), by its path: it's shown under it. */
+	ownerPath?: string;
+	/** What it's called there, where its whole name would repeat its owner's: "Tint" of Ground tint. */
+	label?: string;
 	/** Why it changes nothing just now, or null when it does. */
 	whyOff?: (settings: T) => string | null;
 }
@@ -78,7 +82,10 @@ const percent = <T = TSettings>(
 	name: string,
 	hint: string,
 	more: Partial<
-		Pick<IOwnNumber<T>, "min" | "max" | "step" | "thrown" | "thrownOften" | "whyOff">
+		Pick<
+			IOwnNumber<T>,
+			"min" | "max" | "step" | "thrown" | "thrownOften" | "whyOff" | "ownerPath" | "label"
+		>
 	> = {},
 ): IOwnNumber<T> => ({
 	type: "number",
@@ -239,11 +246,15 @@ const HEAT_GROUPS: IOwnGroup[] = [
 			percent("heat.grounds.*.strength", "Ground tint", "How strongly the ground is colored.", {
 				thrown: [25, 85],
 				whyOff: noGround,
+				ownerPath: "heat.grounds.*.style",
+				label: "Tint",
 			}),
 			{
 				type: "number",
 				path: "heat.grounds.*.steps",
 				name: "Ground steps",
+				ownerPath: "heat.grounds.*.style",
+				label: "Steps",
 				hint: "How many steps of heat the ground shows: few read as a map, many as one soft glow.",
 				min: 2,
 				max: 24,
@@ -256,6 +267,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				path: "heat.grounds.*.cellSize",
 				name: "Cell size",
 				hint: "How far apart the ground's squares or hexagons are.",
+				ownerPath: "heat.grounds.*.style",
 				min: 4,
 				max: 200,
 				step: 1,
@@ -268,7 +280,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				"heat.grounds.*.cellGap",
 				"Cell gap",
 				"The room between the ground's squares or hexagons, as a share of one.",
-				{ max: 90, thrown: [0, 30], whyOff: noCells },
+				{ max: 90, thrown: [0, 30], whyOff: noCells, ownerPath: "heat.grounds.*.style" },
 			),
 		],
 	},

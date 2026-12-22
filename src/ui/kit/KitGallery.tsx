@@ -16,6 +16,7 @@ import {
 	LabeledSwitch,
 	NumberField,
 	NumbersField,
+	OwnedFields,
 	PickField,
 	SegmentedField,
 	SelectField,
@@ -658,6 +659,7 @@ const InspectorBlock = () => {
 	const [join, setJoin] = useState<TJoin>("round");
 	const [picked, setPicked] = useState<string | null>("orbit-3");
 	const [dashLength, setDashLength] = useState(0);
+	const [dashGap, setDashGap] = useState(4);
 	const [paintKind, setPaintKind] = useState<TPaintKind>("solid");
 	const [fillColor, setFillColor] = useState("#ff4d3d80");
 	const [anchor, setAnchor] = useState<[number, number]>([0.5, 0.5]);
@@ -809,6 +811,14 @@ const InspectorBlock = () => {
 									]}
 								/>
 
+								<PickField
+									label="Path"
+									hint="A dropdown for a long list: type to narrow it by name."
+									value={picked}
+									onChange={setPicked}
+									options={PICK_OPTIONS}
+								/>
+
 								<SelectField
 									label="Join"
 									value={join}
@@ -821,23 +831,31 @@ const InspectorBlock = () => {
 									]}
 								/>
 
-								<PickField
-									label="Path"
-									hint="A dropdown for a long list: type to narrow it by name."
-									value={picked}
-									onChange={setPicked}
-									options={PICK_OPTIONS}
-								/>
-
-								<NumberField
-									label="Dash length"
-									value={dashLength}
-									onChange={setDashLength}
-									min={0}
-									suffix="px"
-									disabled={!strokeEnabled}
-									hint="0 draws a solid line."
-								/>
+								{/* A setting with settings of its own: they sit under it, a step in, along a rail. */}
+								<OwnedFields
+									name="Dash length"
+									namePrefix="Dash"
+									owner={
+										<NumberField
+											label="Dash length"
+											value={dashLength}
+											onChange={setDashLength}
+											min={0}
+											suffix="px"
+											disabled={!strokeEnabled}
+											hint="0 draws a solid line."
+										/>
+									}
+								>
+									<NumberField
+										label="Gap"
+										value={dashGap}
+										onChange={setDashGap}
+										min={0}
+										suffix="px"
+										disabled={!strokeEnabled}
+									/>
+								</OwnedFields>
 							</Section>
 
 							<Section title="Surface" icon="surface" id="kit.surface">

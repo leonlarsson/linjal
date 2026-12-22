@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode, useId } from "react";
 
 import { IconButton } from "../Button";
+import { useFieldName } from "../PanelFilter";
 import { Popover } from "../Popover";
 
 import { ColorPicker } from "./ColorPicker";
@@ -46,6 +47,7 @@ export const ColorField = ({
 	onAuto,
 }: IColorFieldProps) => {
 	const id = useId();
+	const name = useFieldName(label);
 	const toAuto = onAuto && !isAuto && (
 		<IconButton
 			icon="rotateCcw"
@@ -75,7 +77,7 @@ export const ColorField = ({
 		>
 			<div className={styles.well} data-disabled={disabled || undefined}>
 				<Popover
-					label={label}
+					label={name}
 					side="bottom"
 					align="start"
 					trigger={
@@ -83,7 +85,7 @@ export const ColorField = ({
 							type="button"
 							className={styles.colorChip}
 							style={{ "--swatch-color": value } as CSSProperties}
-							aria-label={`Pick ${label.toLowerCase()}`}
+							aria-label={`Pick ${name.toLowerCase()}`}
 							disabled={disabled}
 						/>
 					}

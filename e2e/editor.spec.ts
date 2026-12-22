@@ -1544,7 +1544,7 @@ test("any number or color of a shape takes keyframes: a dash length, an effect's
 	await openTab(page, "Style");
 	await page.getByRole("button", { name: "Animate dash length", exact: true }).click();
 	await act(page, (s) => s.setTime(1));
-	const dash = page.getByLabel("Dash length", { exact: true }).first();
+	const dash = page.getByRole("textbox", { name: "Dash length", exact: true });
 	await dash.fill("24");
 	await dash.press("Enter");
 	await expect(

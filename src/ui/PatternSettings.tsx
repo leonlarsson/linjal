@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
@@ -88,10 +88,12 @@ import {
 	Button,
 	ColorField,
 	Field,
+	FieldRow,
 	Hint,
 	Icon,
 	IconButton,
 	matchesFilter,
+	OwnedFields,
 	PanelFilter,
 	Popover,
 	SearchField,
@@ -105,6 +107,7 @@ import {
 	type TIconName,
 	Tooltip,
 	useFieldFilter,
+	usePanelFilter,
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
@@ -456,6 +459,8 @@ interface IGroupProps {
 	foldId?: string;
 	/** Open until it's first folded. */
 	isOpenAtFirst?: boolean;
+	/** The switch of what the whole group is about, in its header (the kit `Section`'s). */
+	toggle?: ComponentProps<typeof Section>["toggle"];
 	/** What's inside, said after the title while it's folded. */
 	summary?: string;
 	/** Other words the search finds it by, whole (the kit `Section`'s). */
@@ -469,6 +474,7 @@ const Group = ({
 	isFolding,
 	foldId = title.toLowerCase(),
 	isOpenAtFirst = true,
+	toggle,
 	summary,
 	keywords,
 	children,
@@ -479,6 +485,7 @@ const Group = ({
 				title={title}
 				id={`patterns.${foldId}`}
 				defaultOpen={isOpenAtFirst}
+				toggle={toggle}
 				summary={summary}
 				keywords={keywords}
 			>
@@ -527,7 +534,11 @@ interface IOwnFieldProps {
 /** The field of a setting only one kind goes by, made from its entry in the list of them. */
 const OwnField = ({ setting: one, value, off, action, onChange }: IOwnFieldProps) => {
 	const setting = one as TOwnSetting<never>;
-	const common = { label: setting.name, hint: off ?? setting.hint, disabled: !!off };
+	const common = {
+		label: setting.label ?? setting.name,
+		hint: off ?? setting.hint,
+		disabled: !!off,
+	};
 	if (setting.type === "switch") {
 		return <SwitchField {...common} checked={value as boolean} onChange={onChange} />;
 	}
@@ -586,6 +597,57 @@ const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowPro
 		<IconButton icon="trash" label={`Remove ${name.toLowerCase()}`} size="sm" onClick={onRemove} />
 	</div>
 );
+
+interface IPickListProps {
+	/** What the list is of, where its section holds more than the list. */
+	label?: string;
+	hint?: string;
+	/** Other words a search finds it by: its items' settings, while it has no items to find. */
+	keywords?: string;
+	/** The button that adds one: at the right of the label, or a row above a list without one. */
+	add: ReactNode;
+	/** The panel stays where it's scrolled to while another is picked elsewhere, on the picture. */
+	holdsStill?: boolean;
+	/** A row each, with the settings of the one picked under it: `OwnedFields` owned by a `PickRow`. */
+	children: ReactNode;
+}
+
+/** Several of a thing as a list as wide as the column: its name and Add, then a row each. */
+const PickList = ({
+	label = "",
+	hint,
+	keywords = "",
+	add,
+	holdsStill,
+	children,
+}: IPickListProps) => {
+	const query = usePanelFilter();
+	const isFound = query !== "" && matchesFilter(`${label} ${keywords}`, query);
+	return (
+		<div
+			className={styles.pickSection}
+			data-filtering={query !== "" || undefined}
+			data-holds-still={holdsStill || undefined}
+		>
+			{/* Found by its name, it's shown whole; by one of its fields, with that field. */}
+			<PanelFilter query={isFound ? "" : query}>
+				<div data-filter-match={isFound || undefined}>
+					<PanelFilter query="">
+						{label === "" ? (
+							<FieldRow>{add}</FieldRow>
+						) : (
+							<Field label={label} hint={hint}>
+								<div className={styles.pickAdd}>{add}</div>
+							</Field>
+						)}
+					</PanelFilter>
+				</div>
+
+				{children}
+			</PanelFilter>
+		</div>
+	);
+};
 
 /** The most lines there can be between hotspots, as many as a heat map has. */
 const MOST_CONNECTIONS = 48;
@@ -673,16 +735,56 @@ const Hotspots = ({ heat, count, places, keyOf, onChange }: IHotspotsProps) => {
 	const setPickedId = places ? places.onPick : setOwnPickedId;
 	const picked = points.find((point) => point.id === pickedId) ?? points.at(-1);
 	const thrown = Math.max(Math.round(count) - points.length, 0);
+	const isFull = points.length >= MOST_HOTSPOTS;
+	const addButton = (
+		<Button
+			size="sm"
+			icon="plus"
+			disabled={isFull}
+			disabledReason={`${MOST_HOTSPOTS} hotspots at most`}
+			onClick={() => {
+				const added = newHotspot(points);
+				onChange({ ...heat, points: [...points, added] });
+				setPickedId(added.id);
+			}}
+		>
+			Add hotspot
+		</Button>
+	);
 	return (
-		<>
-			<Field
-				label="Placed"
-				hint={`Hotspots put exactly where you want them. They count among Hotspots above: ${thrown} of those ${thrown === 1 ? "is" : "are"} placed at random now.`}
-			>
-				<div className={styles.pickList}>
-					{points.map((point, place) => (
+		<PickList
+			keywords={points.length === 0 ? "across down pull" : ""}
+			holdsStill={places?.isOn}
+			add={
+				<>
+					{isFull ? (
+						addButton
+					) : (
+						<Tooltip
+							label={`Puts a hotspot exactly where you want it. It counts among Hotspots above: ${thrown} of those ${thrown === 1 ? "is" : "are"} placed at random now.`}
+						>
+							{addButton}
+						</Tooltip>
+					)}
+
+					<Button
+						size="sm"
+						icon={places?.isOn ? "check" : "target"}
+						disabled={!places}
+						disabledReason="Works on the patterns page, for one pattern"
+						onClick={() => places?.onToggle(!places.isOn)}
+					>
+						{places?.isOn ? "Done placing" : "Place on picture"}
+					</Button>
+				</>
+			}
+		>
+			{points.map((point, place) => (
+				<OwnedFields
+					key={point.id}
+					name={`Hotspot ${place + 1}`}
+					owner={
 						<PickRow
-							key={point.id}
 							name={`Hotspot ${place + 1}`}
 							sample={
 								<span className={styles.hotspotChip}>
@@ -700,49 +802,21 @@ const Hotspots = ({ heat, count, places, keyOf, onChange }: IHotspotsProps) => {
 							onPick={() => setPickedId(point.id)}
 							onRemove={() => onChange(withoutHotspot(heat, point.id))}
 						/>
-					))}
-
-					<div className={styles.pickActions}>
-						<Button
-							size="sm"
-							icon="plus"
-							block
-							disabled={points.length >= MOST_HOTSPOTS}
-							disabledReason={`${MOST_HOTSPOTS} hotspots at most`}
-							onClick={() => {
-								const added = newHotspot(points);
-								onChange({ ...heat, points: [...points, added] });
-								setPickedId(added.id);
-							}}
-						>
-							Add hotspot
-						</Button>
-
-						<Button
-							size="sm"
-							icon={places?.isOn ? "check" : "target"}
-							block
-							disabled={!places}
-							disabledReason="Works on the patterns page, for one pattern"
-							onClick={() => places?.onToggle(!places.isOn)}
-						>
-							{places?.isOn ? "Done placing" : "Place on picture"}
-						</Button>
-					</div>
-				</div>
-			</Field>
-
-			{picked && (
-				<ItemFields
-					name={`hotspot ${points.indexOf(picked) + 1}`}
-					path="heat.points"
-					item={picked}
-					settings={HOTSPOT_SETTINGS}
-					keyOf={keyOf}
-					onChange={(point) => onChange({ ...heat, points: withItem(points, point) })}
-				/>
-			)}
-		</>
+					}
+				>
+					{point === picked && (
+						<ItemFields
+							name={`hotspot ${points.indexOf(picked) + 1}`}
+							path="heat.points"
+							item={picked}
+							settings={HOTSPOT_SETTINGS}
+							keyOf={keyOf}
+							onChange={(point) => onChange({ ...heat, points: withItem(points, point) })}
+						/>
+					)}
+				</OwnedFields>
+			))}
+		</PickList>
 	);
 };
 
@@ -768,18 +842,44 @@ const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 			? setting.options.find((option) => option.value === route)?.label.toLowerCase()
 			: route;
 	};
+	const addButton = (
+		<Button
+			size="sm"
+			icon="plus"
+			disabled={points.length < 2 || connections.length >= MOST_CONNECTIONS}
+			disabledReason={
+				points.length < 2 ? "Add two hotspots first" : `${MOST_CONNECTIONS} connections at most`
+			}
+			onClick={() => {
+				const added = newConnection(points, connections);
+				onChange({ ...heat, connections: [...connections, added] });
+				setPickedId(added.id);
+			}}
+		>
+			Add connection
+		</Button>
+	);
 	return (
-		<>
-			<Field
-				label="Between"
-				hint="Lines you draw from one placed hotspot to another, on top of the paths. Set Paths to 0 to have these alone."
-			>
-				<div className={styles.pickList}>
-					{connections.map((one, place) => {
-						const stops = points.length > 0 ? one.pointIds.map(placeOf) : [];
-						return (
+		<PickList
+			keywords={connections.length === 0 ? "from to route" : ""}
+			add={
+				points.length < 2 ? (
+					addButton
+				) : (
+					<Tooltip label="Draws a line from one placed hotspot to another, on top of the paths. Set Paths to 0 to have these alone.">
+						{addButton}
+					</Tooltip>
+				)
+			}
+		>
+			{connections.map((one, place) => {
+				const stops = points.length > 0 ? one.pointIds.map(placeOf) : [];
+				return (
+					<OwnedFields
+						key={one.id}
+						name={`Connection ${place + 1}`}
+						owner={
 							<PickRow
-								key={one.id}
 								name={`Connection ${place + 1}`}
 								sample={
 									<span className={styles.hotspotChip}>
@@ -801,64 +901,47 @@ const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 									onChange({ ...heat, connections: connections.filter((other) => other !== one) })
 								}
 							/>
-						);
-					})}
-
-					<Button
-						size="sm"
-						icon="plus"
-						block
-						disabled={points.length < 2 || connections.length >= MOST_CONNECTIONS}
-						disabledReason={
-							points.length < 2
-								? "Add two hotspots first"
-								: `${MOST_CONNECTIONS} connections at most`
 						}
-						onClick={() => {
-							const added = newConnection(points, connections);
-							onChange({ ...heat, connections: [...connections, added] });
-							setPickedId(added.id);
-						}}
 					>
-						Add connection
-					</Button>
-				</div>
-			</Field>
+						{one === picked && (
+							<>
+								<SelectField
+									label="From"
+									hint="Where it starts, and its pulses with it."
+									value={picked.pointIds[0]}
+									options={ends}
+									onChange={(id) =>
+										change({ ...picked, pointIds: withEnd(picked.pointIds, 0, id) })
+									}
+								/>
 
-			{picked && (
-				<>
-					<SelectField
-						label="From"
-						hint="Where it starts, and its pulses with it."
-						value={picked.pointIds[0]}
-						options={ends}
-						onChange={(id) => change({ ...picked, pointIds: withEnd(picked.pointIds, 0, id) })}
-					/>
+								<SelectField
+									label="To"
+									hint="Where it ends."
+									value={picked.pointIds.at(-1) ?? ""}
+									options={ends}
+									onChange={(id) =>
+										change({
+											...picked,
+											pointIds: withEnd(picked.pointIds, picked.pointIds.length - 1, id),
+										})
+									}
+								/>
 
-					<SelectField
-						label="To"
-						hint="Where it ends."
-						value={picked.pointIds.at(-1) ?? ""}
-						options={ends}
-						onChange={(id) =>
-							change({
-								...picked,
-								pointIds: withEnd(picked.pointIds, picked.pointIds.length - 1, id),
-							})
-						}
-					/>
-
-					<ItemFields
-						name={`connection ${connections.indexOf(picked) + 1}`}
-						path="heat.connections"
-						item={picked}
-						settings={CONNECTION_SETTINGS}
-						keyOf={keyOf}
-						onChange={change}
-					/>
-				</>
-			)}
-		</>
+								<ItemFields
+									name={`connection ${connections.indexOf(picked) + 1}`}
+									path="heat.connections"
+									item={picked}
+									settings={CONNECTION_SETTINGS}
+									keyOf={keyOf}
+									onChange={change}
+								/>
+							</>
+						)}
+					</OwnedFields>
+				);
+			})}
+		</PickList>
 	);
 };
 
@@ -1605,6 +1688,14 @@ export const PatternSettings = ({
 	const lines = linesOf(settings);
 	const switchName = lineSwitchNameOf(lines);
 	const lineSwitch = switchName && { label: switchName, hint: LINE_SWITCH_HINTS[lines] };
+	const linesToggle =
+		lineSwitch && !isDrawn
+			? {
+					checked: settings.hasLines,
+					onChange: (hasLines: boolean) => change({ hasLines }),
+					hint: lineSwitch.hint,
+				}
+			: undefined;
 	const linesOff =
 		isDrawn || settings.hasLines || !lineSwitch ? null : `Turn on ${lineSwitch.label} first.`;
 	// An old Map's Line color was its outlines' alone, so it waits for them like the rest.
@@ -1629,6 +1720,44 @@ export const PatternSettings = ({
 				}}
 			/>
 		) : undefined;
+	// Two settings that are the pattern's own on some kinds and only its coloring's on others.
+	const centerField = (
+		<VectorField
+			label="Center"
+			hint="Where the middle is, across and down: 50% is the middle of the picture. Rays, rings and round gradients all start there."
+			value={[Math.round(settings.center[0] * 100), Math.round(settings.center[1] * 100)]}
+			labels={["X", "Y"]}
+			min={0}
+			max={100}
+			step={1}
+			suffix="%"
+			onChange={([x, y]) => change({ center: [x / 100, y / 100] })}
+		/>
+	);
+	const angleField = (
+		<SliderField
+			label="Angle"
+			action={keyOf("angle", "angle")}
+			hint={whyNoAngle(settings) ?? "Which way the pattern and its colors run."}
+			disabled={!!whyNoAngle(settings)}
+			value={settings.angle}
+			min={-180}
+			max={180}
+			step={1}
+			suffix="°"
+			onChange={(angle) => change({ angle })}
+		/>
+	);
+	const ownField = (one: TOwnSetting) => (
+		<OwnField
+			key={one.path}
+			setting={one}
+			value={ownValueOf(settings, one.path)}
+			off={one.whyOff?.(settings) ?? null}
+			action={keyOf(ownPathIn(settings, one.path), one.name.toLowerCase())}
+			onChange={(value) => change(ownPatch(settings, one.path, value))}
+		/>
+	);
 	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
 	// from elsewhere (Reset, Randomize, a link), or another picked to look through.
 	const [shownFamily, setShownFamily] = useState(kind.family);
@@ -1850,26 +1979,7 @@ export const PatternSettings = ({
 							/>
 						)}
 
-						{isAll &&
-							(uses("center") ||
-								(isMesh &&
-									settings.coloring === "gradient" &&
-									settings.gradientShape !== "linear")) && (
-								<VectorField
-									label="Center"
-									hint="Where the middle is, across and down: 50% is the middle of the picture. Rays, rings and round gradients all start there."
-									value={[
-										Math.round(settings.center[0] * 100),
-										Math.round(settings.center[1] * 100),
-									]}
-									labels={["X", "Y"]}
-									min={0}
-									max={100}
-									step={1}
-									suffix="%"
-									onChange={([x, y]) => change({ center: [x / 100, y / 100] })}
-								/>
-							)}
+						{isAll && uses("center") && centerField}
 					</Group>
 
 					<Group
@@ -1878,40 +1988,45 @@ export const PatternSettings = ({
 						keywords="colour colours palette gradient shading"
 					>
 						{shows("coloring") && (
-							<SelectField
-								label="Coloring"
-								hint="Gradient lays the colors across the cells. Mixed deals each cell one of them. Tiled colors each cell by its place in the tiling, so no neighbours are alike. Facets shades the first color by a light, which a shape can be."
-								value={settings.coloring}
-								options={COLORINGS}
-								onChange={(coloring) => change({ coloring })}
-							/>
+							<OwnedFields
+								name="Coloring"
+								owner={
+									<SelectField
+										label="Coloring"
+										hint="Gradient lays the colors across the cells. Mixed deals each cell one of them. Tiled colors each cell by its place in the tiling, so no neighbours are alike. Facets shades the first color by a light, which a shape can be."
+										value={settings.coloring}
+										options={COLORINGS}
+										onChange={(coloring) => change({ coloring })}
+									/>
+								}
+							>
+								{isAll && isMesh && (
+									<SelectField
+										label="Gradient"
+										hint="How the colors are laid across the cells: along the angle, out from the middle, round the middle, or round and outward at once."
+										value={settings.gradientShape}
+										options={GRADIENT_SHAPES}
+										disabled={settings.coloring !== "gradient"}
+										onChange={(gradientShape) => change({ gradientShape })}
+									/>
+								)}
+
+								{isAll &&
+									isMesh &&
+									!uses("angle") &&
+									settings.coloring === "gradient" &&
+									angleField}
+
+								{isAll &&
+									isMesh &&
+									!uses("center") &&
+									settings.coloring === "gradient" &&
+									settings.gradientShape !== "linear" &&
+									centerField}
+							</OwnedFields>
 						)}
 
-						{isAll && isMesh && (
-							<SelectField
-								label="Gradient"
-								hint="How the colors are laid across the cells: along the angle, out from the middle, round the middle, or round and outward at once."
-								value={settings.gradientShape}
-								options={GRADIENT_SHAPES}
-								disabled={settings.coloring !== "gradient"}
-								onChange={(gradientShape) => change({ gradientShape })}
-							/>
-						)}
-
-						{isAll && (uses("angle") || (isMesh && settings.coloring === "gradient")) && (
-							<SliderField
-								label="Angle"
-								action={keyOf("angle", "angle")}
-								hint={whyNoAngle(settings) ?? "Which way the pattern and its colors run."}
-								disabled={!!whyNoAngle(settings)}
-								value={settings.angle}
-								min={-180}
-								max={180}
-								step={1}
-								suffix="°"
-								onChange={(angle) => change({ angle })}
-							/>
-						)}
+						{isAll && uses("angle") && angleField}
 
 						<Field label="Color set" hint="Swaps all the colors for a set that goes together.">
 							<div className={styles.setsColumn}>
@@ -2117,22 +2232,36 @@ export const PatternSettings = ({
 								isFolding
 								keywords={group.keywords}
 							>
-								{group.settings.map((one) => (
-									<OwnField
-										key={one.path}
-										setting={one}
-										value={ownValueOf(settings, one.path)}
-										off={one.whyOff?.(settings) ?? null}
-										action={keyOf(ownPathIn(settings, one.path), one.name.toLowerCase())}
-										onChange={(value) => change(ownPatch(settings, one.path, value))}
-									/>
-								))}
+								{group.settings
+									.filter((one) => !one.ownerPath)
+									.map((one) => {
+										const owned = group.settings.filter(({ ownerPath }) => ownerPath === one.path);
+										return owned.length === 0 ? (
+											ownField(one)
+										) : (
+											<OwnedFields
+												key={one.path}
+												name={one.name}
+												namePrefix={one.name}
+												owner={ownField(one)}
+											>
+												{owned.map(ownField)}
+											</OwnedFields>
+										);
+									})}
 							</Group>
 						))}
 
 					{(isAll ? lines !== "none" : isDrawn) && (
-						<Group title="Lines" isFolding={isAll} keywords="stroke outline dashes">
-							{isAll && lineSwitch && (
+						<Group
+							title={linesToggle ? lineSwitch.label : "Lines"}
+							foldId="lines"
+							isFolding={isAll}
+							toggle={linesToggle}
+							keywords="lines stroke outline dashes"
+						>
+							{/* Lines of its own are drawn whether or not it's on: a setting among theirs. */}
+							{isAll && lineSwitch && !linesToggle && (
 								<SwitchField
 									label={lineSwitch.label}
 									hint={lineSwitch.hint}
@@ -2155,54 +2284,55 @@ export const PatternSettings = ({
 							/>
 
 							{isAll && (
-								<SegmentedField
-									label="Line style"
-									hint={linesOff ?? "Drawn through, in dashes or in dots."}
-									value={settings.lineStyle}
-									options={LINE_STYLES}
-									disabled={!!linesOff}
-									onChange={(lineStyle) => change({ lineStyle })}
-								/>
-							)}
-
-							{isAll && (
-								<SliderField
-									label="Gap"
-									action={keyOf("lineGapScale", "line gap")}
-									hint={
-										linesOff ??
-										(settings.lineStyle === "solid"
-											? "Solid lines have no gaps. Choose Dashed or Dotted."
-											: "How far apart the dashes or dots are: 100% as the style spaces them, growing with the width.")
+								<OwnedFields
+									name="Line style"
+									owner={
+										<SegmentedField
+											label="Line style"
+											hint={linesOff ?? "Drawn through, in dashes or in dots."}
+											value={settings.lineStyle}
+											options={LINE_STYLES}
+											disabled={!!linesOff}
+											onChange={(lineStyle) => change({ lineStyle })}
+										/>
 									}
-									value={Math.round(settings.lineGapScale * 100)}
-									min={25}
-									max={400}
-									step={5}
-									suffix="%"
-									disabled={!!linesOff || settings.lineStyle === "solid"}
-									onChange={(value) => change({ lineGapScale: value / 100 })}
-								/>
-							)}
+								>
+									<SliderField
+										label="Gap"
+										action={keyOf("lineGapScale", "line gap")}
+										hint={
+											linesOff ??
+											(settings.lineStyle === "solid"
+												? "Solid lines have no gaps. Choose Dashed or Dotted."
+												: "How far apart the dashes or dots are: 100% as the style spaces them, growing with the width.")
+										}
+										value={Math.round(settings.lineGapScale * 100)}
+										min={25}
+										max={400}
+										step={5}
+										suffix="%"
+										disabled={!!linesOff || settings.lineStyle === "solid"}
+										onChange={(value) => change({ lineGapScale: value / 100 })}
+									/>
 
-							{isAll && (
-								<SliderField
-									label="Dash length"
-									action={keyOf("lineDashScale", "dash length")}
-									hint={
-										linesOff ??
-										(settings.lineStyle === "dashed"
-											? "How long each dash is: 100% as the style draws it, growing with the width."
-											: "Only dashed lines have dashes. Choose Dashed.")
-									}
-									value={Math.round(settings.lineDashScale * 100)}
-									min={25}
-									max={400}
-									step={5}
-									suffix="%"
-									disabled={!!linesOff || settings.lineStyle !== "dashed"}
-									onChange={(value) => change({ lineDashScale: value / 100 })}
-								/>
+									<SliderField
+										label="Dash length"
+										action={keyOf("lineDashScale", "dash length")}
+										hint={
+											linesOff ??
+											(settings.lineStyle === "dashed"
+												? "How long each dash is: 100% as the style draws it, growing with the width."
+												: "Only dashed lines have dashes. Choose Dashed.")
+										}
+										value={Math.round(settings.lineDashScale * 100)}
+										min={25}
+										max={400}
+										step={5}
+										suffix="%"
+										disabled={!!linesOff || settings.lineStyle !== "dashed"}
+										onChange={(value) => change({ lineDashScale: value / 100 })}
+									/>
+								</OwnedFields>
 							)}
 
 							{isAll && (
@@ -2319,87 +2449,94 @@ export const PatternSettings = ({
 								/>
 							)}
 
-							<Field
+							<PickList
 								label="Borders"
+								keywords={settings.borders.length === 0 ? "color width style offset" : ""}
 								hint="Lines round the pattern, from its edge out into the margin: one, or several for a frame."
-							>
-								<div className={styles.pickList}>
-									{bordersByOffset.map(({ border, index }, place) => (
-										<PickRow
-											key={index}
-											name={`Border ${place + 1}`}
-											sample={
-												<span className={styles.borderChip}>
-													<span
-														className={styles.borderSample}
-														style={{
-															borderTop: `${Math.min(Math.max(border.width, 1), 6)}px ${border.style} ${border.color}`,
-														}}
-													/>
-												</span>
-											}
-											text={`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
-											isPicked={index === pickedBorder}
-											onPick={() => setPickedBorder(index)}
-											onRemove={() => {
-												change({ borders: settings.borders.filter((_, other) => other !== index) });
-												setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
-											}}
-										/>
-									))}
-
+								add={
 									<Button
 										size="sm"
 										icon="plus"
-										block
 										disabled={settings.borders.length >= MOST_BORDERS}
 										disabledReason={`${MOST_BORDERS} borders at most`}
 										onClick={addBorder}
 									>
 										Add border
 									</Button>
-								</div>
-							</Field>
+								}
+							>
+								{bordersByOffset.map(({ border, index }, place) => (
+									<OwnedFields
+										key={index}
+										name={`Border ${place + 1}`}
+										namePrefix="Border"
+										owner={
+											<PickRow
+												name={`Border ${place + 1}`}
+												sample={
+													<span className={styles.borderChip}>
+														<span
+															className={styles.borderSample}
+															style={{
+																borderTop: `${Math.min(Math.max(border.width, 1), 6)}px ${border.style} ${border.color}`,
+															}}
+														/>
+													</span>
+												}
+												text={`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
+												isPicked={border === picked}
+												onPick={() => setPickedBorder(index)}
+												onRemove={() => {
+													change({
+														borders: settings.borders.filter((_, other) => other !== index),
+													});
+													setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
+												}}
+											/>
+										}
+									>
+										{border === picked && (
+											<>
+												<ColorField
+													label="Color"
+													value={picked.color}
+													swatches={palette}
+													onChange={(color) => changeBorder(pickedBorder, { color })}
+												/>
 
-							{picked && (
-								<>
-									<ColorField
-										label="Border color"
-										value={picked.color}
-										swatches={palette}
-										onChange={(color) => changeBorder(pickedBorder, { color })}
-									/>
+												<SliderField
+													label="Width"
+													value={picked.width}
+													min={0.5}
+													max={40}
+													step={0.5}
+													suffix="px"
+													onChange={(width) => changeBorder(pickedBorder, { width })}
+												/>
 
-									<SliderField
-										label="Border width"
-										value={picked.width}
-										min={0.5}
-										max={40}
-										step={0.5}
-										suffix="px"
-										onChange={(width) => changeBorder(pickedBorder, { width })}
-									/>
+												<SegmentedField
+													label="Style"
+													value={picked.style}
+													options={LINE_STYLES}
+													onChange={(style) => changeBorder(pickedBorder, { style })}
+												/>
 
-									<SegmentedField
-										label="Border style"
-										value={picked.style}
-										options={LINE_STYLES}
-										onChange={(style) => changeBorder(pickedBorder, { style })}
-									/>
-
-									<SliderField
-										label="Border offset"
-										hint="How far out into the margin the border lies: 0 is along the pattern's edge."
-										value={Math.min(picked.offset, settings.margin)}
-										min={0}
-										max={Math.max(settings.margin, 1)}
-										step={1}
-										suffix="px"
-										disabled={settings.margin === 0}
-										onChange={(offset) => changeBorder(pickedBorder, { offset })}
-									/>
-								</>
-							)}
+												<SliderField
+													label="Offset"
+													hint="How far out into the margin the border lies: 0 is along the pattern's edge."
+													value={Math.min(picked.offset, settings.margin)}
+													min={0}
+													max={Math.max(settings.margin, 1)}
+													step={1}
+													suffix="px"
+													disabled={settings.margin === 0}
+													onChange={(offset) => changeBorder(pickedBorder, { offset })}
+												/>
+											</>
+										)}
+									</OwnedFields>
+								))}
+							</PickList>
 						</Group>
 					)}
 

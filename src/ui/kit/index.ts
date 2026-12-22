@@ -22,6 +22,7 @@ export {
 	LabeledSwitch,
 	NumberField,
 	NumbersField,
+	OwnedFields,
 	PickField,
 	PlainSlider,
 	SearchField,

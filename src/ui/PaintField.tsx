@@ -6,10 +6,9 @@ import { withAlpha } from "#/lib/color";
 
 import { GradientStops } from "./GradientStops";
 import {
-	Button,
 	ColorField,
-	Field,
 	NumberField,
+	OwnedFields,
 	SegmentedField,
 	SelectField,
 	SliderField,
@@ -120,6 +119,8 @@ interface IPaintFieldProps {
 	 * nothing there, so they're left out.
 	 */
 	isOneSurface?: boolean;
+	/** Its section is about this paint and nothing else, so its settings aren't set in under it. */
+	isSectionsOwn?: boolean;
 }
 
 /** Picks what something is painted with: a colour, a gradient, a pattern, or nothing. */
@@ -133,6 +134,7 @@ export const PaintField = ({
 	action,
 	disabled,
 	isOneSurface = false,
+	isSectionsOwn = false,
 }: IPaintFieldProps) => {
 	const choices = isForStroke
 		? CHOICES.filter((choice) => ["solid", "linear", "radial"].includes(choice.value))
@@ -149,19 +151,20 @@ export const PaintField = ({
 			onChange={(span) => onChange({ ...value, span })}
 		/>
 	);
-	return (
+	const kindField = (
+		<SelectField
+			label={label}
+			value={(value?.kind ?? "none") as TChoice}
+			options={choices}
+			disabled={disabled}
+			action={action}
+			onChange={(kind) =>
+				onChange(kind === "none" ? null : paintOfKind(kind, value, fallbackColor))
+			}
+		/>
+	);
+	const fields = (
 		<>
-			<SelectField
-				label={label}
-				value={(value?.kind ?? "none") as TChoice}
-				options={choices}
-				disabled={disabled}
-				action={action}
-				onChange={(kind) =>
-					onChange(kind === "none" ? null : paintOfKind(kind, value, fallbackColor))
-				}
-			/>
-
 			{value?.kind === "solid" && (
 				<ColorField
 					label="Color"
@@ -194,21 +197,6 @@ export const PaintField = ({
 						// An angle typed here lays it across the whole box again, whatever line was dragged on the canvas.
 						onChange={(gradientAngle) => onChange({ ...value, gradientAngle, gradientLine: null })}
 					/>
-
-					<Field label="">
-						<Button
-							size="sm"
-							icon="flipH"
-							onClick={() =>
-								onChange({
-									...value,
-									stops: value.stops.map((stop) => ({ ...stop, offset: 1 - stop.offset })),
-								})
-							}
-						>
-							Reverse
-						</Button>
-					</Field>
 				</>
 			)}
 
@@ -232,21 +220,6 @@ export const PaintField = ({
 						checked={value.runsFromHoles}
 						onChange={(runsFromHoles) => onChange({ ...value, runsFromHoles })}
 					/>
-
-					<Field label="">
-						<Button
-							size="sm"
-							icon="flipH"
-							onClick={() =>
-								onChange({
-									...value,
-									stops: value.stops.map((stop) => ({ ...stop, offset: 1 - stop.offset })),
-								})
-							}
-						>
-							Reverse
-						</Button>
-					</Field>
 				</>
 			)}
 
@@ -345,21 +318,28 @@ export const PaintField = ({
 						onChange={(color) => onChange({ ...value, color })}
 					/>
 
-					<SwitchField
-						label="Background"
-						checked={value.backgroundColor !== null}
-						onChange={(on) => onChange({ ...value, backgroundColor: on ? "#07080b" : null })}
-					/>
-
-					{value.backgroundColor !== null && (
-						<ColorField
-							label="Background color"
-							action={action}
-							value={value.backgroundColor}
-							swatches={swatches}
-							onChange={(backgroundColor) => onChange({ ...value, backgroundColor })}
-						/>
-					)}
+					<OwnedFields
+						name="Background"
+						keywords="color"
+						namePrefix="Background"
+						owner={
+							<SwitchField
+								label="Background"
+								checked={value.backgroundColor !== null}
+								onChange={(on) => onChange({ ...value, backgroundColor: on ? "#07080b" : null })}
+							/>
+						}
+					>
+						{value.backgroundColor !== null && (
+							<ColorField
+								label="Color"
+								action={action}
+								value={value.backgroundColor}
+								swatches={swatches}
+								onChange={(backgroundColor) => onChange({ ...value, backgroundColor })}
+							/>
+						)}
+					</OwnedFields>
 				</>
 			)}
 
@@ -376,7 +356,8 @@ export const PaintField = ({
 					/>
 
 					<SliderField
-						label="Largest dots"
+						label="Largest"
+						hint="How large the largest dots are, as a share of the spacing."
 						action={action}
 						value={Math.round(value.dotSizeShare * 100)}
 						min={2}
@@ -387,7 +368,8 @@ export const PaintField = ({
 					/>
 
 					<SliderField
-						label="Smallest dots"
+						label="Smallest"
+						hint="How large the smallest dots are, as a share of the spacing."
 						action={action}
 						value={Math.round(value.dotSizeShareAtEnd * 100)}
 						min={0}
@@ -398,7 +380,8 @@ export const PaintField = ({
 					/>
 
 					<SliderField
-						label="Shrink direction"
+						label="Direction"
+						hint="Which way the dots shrink, from the largest to the smallest."
 						action={action}
 						value={value.fadeAngle}
 						min={-180}
@@ -525,5 +508,16 @@ export const PaintField = ({
 				/>
 			)}
 		</>
+	);
+	return isSectionsOwn ? (
+		<>
+			{kindField}
+
+			{fields}
+		</>
+	) : (
+		<OwnedFields name={label} keywords="color gradient" owner={kindField}>
+			{fields}
+		</OwnedFields>
 	);
 };

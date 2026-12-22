@@ -1,3 +1,4 @@
+import { mainColorOf } from "#/doc/paint";
 import type { TDots, TGlow, TKeyValue, TPaint, TStamps, TStroke } from "#/doc/schema";
 import { profileIdOf, type TWidthStop, WIDTH_PROFILES } from "#/doc/widthProfile";
 import { useEditor } from "#/editor/store";
@@ -6,11 +7,11 @@ import { KeyButton } from "./KeyButton";
 import {
 	ColorField,
 	More,
+	OwnedFields,
 	Section,
 	SegmentedField,
 	SelectField,
 	SliderField,
-	SwitchField,
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
@@ -133,88 +134,102 @@ export const StrokeSection = ({ target }: ILookSectionProps) => {
 				onChange={(width) => target.set("stroke.width", width)}
 			/>
 
-			<SelectField
-				label="Profile"
-				hint="How the width changes along each line, from its start to its end."
-				disabled={!stroke.enabled}
-				value={profileIdOf(stroke.widthProfile)}
-				options={[
-					...WIDTH_PROFILES.map((profile) => ({ value: profile.id, label: profile.label })),
-					{ value: "custom", label: "Custom" },
-				]}
-				onChange={(id) => {
-					const picked = WIDTH_PROFILES.find((profile) => profile.id === id);
-					if (id === "custom") {
-						// Starts from one width, with its two ends to drag.
-						if (stroke.widthProfile.length === 0) {
-							target.change((look) => {
-								look.stroke.widthProfile = [
-									[0, 1],
-									[1, 1],
-								];
-							}, "stroke-profile-preset");
-						}
-					} else if (picked) {
-						target.change((look) => {
-							look.stroke.widthProfile = picked.stops.map((stop): TWidthStop => [...stop]);
-						}, "stroke-profile-preset");
-					}
-				}}
-			/>
-
-			{stroke.widthProfile.length > 0 && (
-				<WidthProfileField
-					label="Profile shape"
-					hint="Drag a handle to move a stop or change the width there. Click the shape to add a stop, double-click a handle to remove it."
-					disabled={!stroke.enabled}
-					value={stroke.widthProfile}
-					onGrab={() => useEditor.getState().endCoalescing()}
-					onChange={(stops) =>
-						target.change((look) => {
-							look.stroke.widthProfile = stops;
-						}, "stroke-profile")
-					}
-				/>
-			)}
-
-			<SliderField
-				label="Dash length"
-				disabled={!stroke.enabled}
-				value={stroke.dashLength}
-				min={0}
-				max={80}
-				step={0.5}
-				hint={stroke.dashLength === 0 ? "0 draws a solid line." : undefined}
-				action={keyButton(target, "stroke.dashLength", "dash length")}
-				onChange={(dashLength) => target.set("stroke.dashLength", dashLength)}
-			/>
-
-			{stroke.dashLength > 0 && (
-				<>
-					<SliderField
-						label="Dash gap"
+			<OwnedFields
+				name="Profile"
+				namePrefix="Profile"
+				keywords="shape"
+				owner={
+					<SelectField
+						label="Profile"
+						hint="How the width changes along each line, from its start to its end."
 						disabled={!stroke.enabled}
-						value={stroke.dashGap}
+						value={profileIdOf(stroke.widthProfile)}
+						options={[
+							...WIDTH_PROFILES.map((profile) => ({ value: profile.id, label: profile.label })),
+							{ value: "custom", label: "Custom" },
+						]}
+						onChange={(id) => {
+							const picked = WIDTH_PROFILES.find((profile) => profile.id === id);
+							if (id === "custom") {
+								// Starts from one width, with its two ends to drag.
+								if (stroke.widthProfile.length === 0) {
+									target.change((look) => {
+										look.stroke.widthProfile = [
+											[0, 1],
+											[1, 1],
+										];
+									}, "stroke-profile-preset");
+								}
+							} else if (picked) {
+								target.change((look) => {
+									look.stroke.widthProfile = picked.stops.map((stop): TWidthStop => [...stop]);
+								}, "stroke-profile-preset");
+							}
+						}}
+					/>
+				}
+			>
+				{stroke.widthProfile.length > 0 && (
+					<WidthProfileField
+						label="Shape"
+						hint="Drag a handle to move a stop or change the width there. Click the shape to add a stop, double-click a handle to remove it."
+						disabled={!stroke.enabled}
+						value={stroke.widthProfile}
+						onGrab={() => useEditor.getState().endCoalescing()}
+						onChange={(stops) =>
+							target.change((look) => {
+								look.stroke.widthProfile = stops;
+							}, "stroke-profile")
+						}
+					/>
+				)}
+			</OwnedFields>
+
+			<OwnedFields
+				name="Dash length"
+				namePrefix="Dash"
+				keywords="gap offset"
+				owner={
+					<SliderField
+						label="Dash length"
+						disabled={!stroke.enabled}
+						value={stroke.dashLength}
 						min={0}
 						max={80}
 						step={0.5}
-						hint={stroke.dashGap === 0 ? "0 matches the dash length." : undefined}
-						action={keyButton(target, "stroke.dashGap", "dash gap")}
-						onChange={(dashGap) => target.set("stroke.dashGap", dashGap)}
+						hint={stroke.dashLength === 0 ? "0 draws a solid line." : undefined}
+						action={keyButton(target, "stroke.dashLength", "dash length")}
+						onChange={(dashLength) => target.set("stroke.dashLength", dashLength)}
 					/>
+				}
+			>
+				{stroke.dashLength > 0 && (
+					<>
+						<SliderField
+							label="Gap"
+							disabled={!stroke.enabled}
+							value={stroke.dashGap}
+							min={0}
+							max={80}
+							step={0.5}
+							hint={stroke.dashGap === 0 ? "0 matches the dash length." : undefined}
+							action={keyButton(target, "stroke.dashGap", "dash gap")}
+							onChange={(dashGap) => target.set("stroke.dashGap", dashGap)}
+						/>
 
-					<SliderField
-						label="Dash offset"
-						disabled={!stroke.enabled}
-						value={stroke.dashOffset}
-						min={-200}
-						max={200}
-						step={0.5}
-						action={keyButton(target, "stroke.dashOffset", "dash offset")}
-						onChange={(dashOffset) => target.set("stroke.dashOffset", dashOffset)}
-					/>
-				</>
-			)}
+						<SliderField
+							label="Offset"
+							disabled={!stroke.enabled}
+							value={stroke.dashOffset}
+							min={-200}
+							max={200}
+							step={0.5}
+							action={keyButton(target, "stroke.dashOffset", "dash offset")}
+							onChange={(dashOffset) => target.set("stroke.dashOffset", dashOffset)}
+						/>
+					</>
+				)}
+			</OwnedFields>
 
 			<TrimField
 				target={target}
@@ -265,6 +280,7 @@ export const FillSection = ({ target }: ILookSectionProps) => {
 		<Section title="Fill" icon="surface" id={`${target.idPrefix}-fill`}>
 			<PaintField
 				label="Paint"
+				isSectionsOwn
 				value={fill}
 				swatches={target.swatches}
 				action={fill ? keyButton(target, "fill", "fill") : undefined}
@@ -322,28 +338,23 @@ export const GlowSection = ({ target }: ILookSectionProps) => {
 				onChange={(value) => target.set("glow.strength", value / 100)}
 			/>
 
-			<SwitchField
-				label="Use shape colors"
-				checked={glow.color === null}
-				disabled={!glow.enabled}
-				hint={glow.color === null ? "Each part glows in its own color." : undefined}
-				onChange={(own) =>
+			<ColorField
+				label="Glow color"
+				hint="Auto glows each part in its own color. Pick one to use it instead."
+				value={glow.color ?? mainColorOf(target.look.stroke.paint)}
+				isAuto={glow.color === null}
+				onAuto={() => {
 					target.change((look) => {
-						look.glow.color = own ? null : "#2ff0b4";
-					}, "glow-own")
-				}
+						look.glow.color = null;
+					}, "glow-own");
+					// Its keyframes would put a color back.
+					target.clearAnimatable("glow.color", "look-glow-own");
+				}}
+				swatches={target.swatches}
+				disabled={!glow.enabled}
+				action={glow.color === null ? undefined : keyButton(target, "glow.color", "glow color")}
+				onChange={(color) => target.set("glow.color", color)}
 			/>
-
-			{glow.color !== null && (
-				<ColorField
-					label="Glow color"
-					value={glow.color}
-					swatches={target.swatches}
-					disabled={!glow.enabled}
-					action={keyButton(target, "glow.color", "glow color")}
-					onChange={(color) => target.set("glow.color", color)}
-				/>
-			)}
 		</Section>
 	);
 };
@@ -408,27 +419,23 @@ export const DotsSection = ({ target }: ILookSectionProps) => {
 				onChange={(size) => target.set("dots.size", size)}
 			/>
 
-			<SwitchField
-				label="Use stroke color"
-				checked={dots.color === null}
-				disabled={!dots.enabled}
-				onChange={(own) =>
+			<ColorField
+				label="Dot color"
+				hint="Auto takes the color of the stroke. Pick one to use it instead."
+				value={dots.color ?? mainColorOf(target.look.stroke.paint)}
+				isAuto={dots.color === null}
+				onAuto={() => {
 					target.change((look) => {
-						look.dots.color = own ? null : "#ffffff";
-					}, "dots-own")
-				}
+						look.dots.color = null;
+					}, "dots-own");
+					// Its keyframes would put a color back.
+					target.clearAnimatable("dots.color", "look-dots-own");
+				}}
+				swatches={target.swatches}
+				disabled={!dots.enabled}
+				action={dots.color === null ? undefined : keyButton(target, "dots.color", "dot color")}
+				onChange={(color) => target.set("dots.color", color)}
 			/>
-
-			{dots.color !== null && (
-				<ColorField
-					label="Dot color"
-					value={dots.color}
-					swatches={target.swatches}
-					disabled={!dots.enabled}
-					action={keyButton(target, "dots.color", "dot color")}
-					onChange={(color) => target.set("dots.color", color)}
-				/>
-			)}
 		</Section>
 	);
 };
