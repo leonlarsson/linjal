@@ -18,7 +18,7 @@ import {
 } from "#/lib/math";
 
 import { pointOnCurve, type TCurve } from "./bezier";
-import type { IDrawGroup, IDrawItem } from "./displayList";
+import { type IDrawGroup, type IDrawItem, MITER_LIMIT } from "./displayList";
 import type { TPath } from "./path";
 
 /**
@@ -29,9 +29,6 @@ import type { TPath } from "./path";
 
 /** How far a glow shows past what glows, in radii: its blur has faded to under a shade there. */
 const GLOW_REACH = 1.5;
-
-/** Sharper corners than this are cut off instead of pointed, as a canvas has it. */
-const MITER_LIMIT = 10;
 
 /** In how many places a curve's sides are looked at, besides where it turns back. */
 const CURVE_LOOKS = 16;
