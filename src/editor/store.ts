@@ -219,6 +219,7 @@ export type TDialog =
 	| "commands"
 	| "pasteSvg"
 	| "offset"
+	| "guidePosition"
 	| "scatter"
 	| "pattern"
 	| "repeat"
@@ -337,6 +338,8 @@ export interface IEditorState {
 	setPreview: (preview: IPreview | null) => void;
 	/** The pattern group the Generate pattern dialog is changing, or null when it makes a new one. */
 	patternGroupId: string | null;
+	/** The guide whose position is being typed (the `guidePosition` dialog). */
+	typedGuideId: string | null;
 }
 
 /**
@@ -419,6 +422,7 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 		status: null,
 		preview: null,
 		patternGroupId: null,
+		typedGuideId: null,
 		setPreview: (preview) => set({ preview }),
 		unfoldedGroupIds: [],
 		enteredGroupId: null,

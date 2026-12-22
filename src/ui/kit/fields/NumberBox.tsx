@@ -90,10 +90,12 @@ interface INumberBoxProps {
 	prefix?: ReactNode;
 	/** Dragging the box itself changes the number, as its label does; a click still types. */
 	drag?: INumberDrag;
+	/** The box has the keyboard as it appears. */
+	startsFocused?: boolean;
 }
 
 /** The number box itself: a sunken well. Must sit inside a number field's root. */
-export const NumberBox = ({ ariaLabel, suffix, prefix, drag }: INumberBoxProps) => {
+export const NumberBox = ({ ariaLabel, suffix, prefix, drag, startsFocused }: INumberBoxProps) => {
 	return (
 		<BaseNumberField.Group className={styles.well} data-number-box="">
 			{prefix}
@@ -104,6 +106,7 @@ export const NumberBox = ({ ariaLabel, suffix, prefix, drag }: INumberBoxProps) 
 				aria-label={ariaLabel}
 				data-drags={drag ? "" : undefined}
 				onPointerDown={drag ? dragOnBox(drag) : undefined}
+				autoFocus={startsFocused}
 				// Typing replaces the number, as in any editor's number box.
 				onFocus={(event) => event.currentTarget.select()}
 			/>

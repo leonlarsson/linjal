@@ -404,9 +404,9 @@ const DrawChapter = () => (
 				The <b>rulers</b> along the top and left of the canvas measure in pixels from the artboard's
 				corner. Drag down out of the top one, or right out of the left one, to make a <b>guide</b>:
 				a line that points and shapes snap to as you draw and drag. With the Select tool, drag a
-				guide to move it, and drag it off the canvas to remove it. Guides are kept with the document
-				and never show in an export. The View menu hides the rulers or the guides, locks the guides
-				and clears them.
+				guide to move it, double-click it to type its exact position, and drag it off the canvas to
+				remove it. Guides are kept with the document and never show in an export. The View menu
+				hides the rulers or the guides, locks the guides and clears them.
 			</p>
 
 			<p>

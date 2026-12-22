@@ -2070,6 +2070,22 @@ test("a guide is dragged out of a ruler, snapped to, moved, and removed off the 
 	await act(page, (s) => s.undo());
 	expect(await guides()).toEqual(["vertical 100"]);
 
+	// A double click types its position: the guide follows, Enter closes, and it's one undo step.
+	const steps = await read(page, (s) => s.past.length);
+	// Long enough after the last press there not to count as one more click of it.
+	await page.waitForTimeout(400);
+	await page.mouse.dblclick(...at(101, 40));
+	const position = page.getByRole("dialog", { name: "Guide position" }).getByLabel("From left");
+	await expect(position).toBeFocused();
+	expect(await guides()).toEqual(["vertical 100"]);
+	await page.keyboard.type("72.5");
+	await page.keyboard.press("Enter");
+	await expect(position).toHaveCount(0);
+	expect(await guides()).toEqual(["vertical 72.5"]);
+	expect(await read(page, (s) => s.past.length)).toBe(steps + 1);
+	await act(page, (s) => s.undo());
+	expect(await guides()).toEqual(["vertical 100"]);
+
 	// Locked, a press on it leaves it alone.
 	await act(page, (s) => s.setPreferences({ locksGuides: true }));
 	await page.mouse.move(...at(100, 40));

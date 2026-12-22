@@ -21,6 +21,8 @@ interface INumberFieldProps {
 	action?: ReactNode;
 	disabled?: boolean;
 	hint?: ReactNode;
+	/** Ready to type in as it appears: the one field of a dialog opened to type it. */
+	startsFocused?: boolean;
 }
 
 /**
@@ -38,6 +40,7 @@ export const NumberField = ({
 	action,
 	disabled,
 	hint,
+	startsFocused,
 }: INumberFieldProps) => {
 	const id = useId();
 	const filter = useFieldFilter(label);
@@ -73,7 +76,11 @@ export const NumberField = ({
 					</BaseNumberField.ScrubArea>
 				}
 			>
-				<NumberBox suffix={suffix} drag={{ value, onChange, step, min, max }} />
+				<NumberBox
+					suffix={suffix}
+					drag={{ value, onChange, step, min, max }}
+					startsFocused={startsFocused}
+				/>
 			</FieldLayout>
 		</BaseNumberField.Root>
 	);

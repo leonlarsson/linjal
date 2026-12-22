@@ -111,7 +111,7 @@ Outline view (Alt+O), Solo (Alt+S), hiding and locking by key (the selection, ev
 ## Canvas
 
 - [ ] **Resize the artboard, properly (owner's question, 2026-12-19):** the artboard's width and height can be changed in the Document tab, which is a canvas size anchored at the top left: the artwork stays where it is. Missing: choosing which side or corner the artboard grows from (a nine-point anchor), an image size that scales the artwork with it (points, stroke widths, glow, text, patterns, keyframed positions), fitting the artboard to the artwork or the selection, and dragging the artboard's edges on the canvas.
-- [ ] **Guides, further (2026-12-19):** rulers and guides are in (drag out of a ruler, snap while drawing and moving). Missing: a double click on a guide to type its exact position; resizing and rotating with the Select tool don't snap to guides, only moving does.
+- [ ] **Guides, further (2026-12-19):** rulers and guides are in (drag out of a ruler, snap while drawing and moving). So is a double click on a guide to type its exact position. Missing: resizing and rotating with the Select tool don't snap to guides, only moving does.
 - [x] **Keyframes of the document, further (2026-12-19):** the background's colors, cell size and line width take keyframes, in a timeline row named Document, and they copy and paste there. A group's keyframes paste too, back onto it or onto another group.
 - [x] **A text released from its path drops its Path offset keyframes**, which had nothing left to move.
 - [ ] **Crop to the artboard** is in (View menu, options bar). Consider dimming what's off the artboard instead of removing it, as a third state.
