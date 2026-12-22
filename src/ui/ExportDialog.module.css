@@ -39,6 +39,18 @@
 	min-width: 0;
 }
 
+/* Held as they are while the file is made. */
+.settings {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+.settings[inert] {
+	opacity: 0.5;
+}
+
 /* At the foot of the column, level with the preview's bottom edge. */
 .facts {
 	margin: 0;
@@ -62,6 +74,11 @@
 
 .progress[data-busy] {
 	visibility: visible;
+}
+
+/* What the settings come to, read out as it changes. Empty it takes no room, not even a gap. */
+.notes:empty {
+	margin-top: -8px;
 }
 
 .progressBar {

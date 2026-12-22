@@ -220,6 +220,34 @@ describe("animated SVG", () => {
 		expect(many.length).toBeLessThan(one.length * 3);
 		expect(many.match(/<use /g)).toHaveLength(24 * (frame.groups.length + frame.backdrop.length));
 	});
+
+	it("always shows a frame: each stays until the next is up, whatever the frame rate", () => {
+		const frame = buildDisplayList(newDoc(), 0);
+		for (const [count, duration] of [
+			[72, 3],
+			[75, 2.5],
+			[78, 1.3],
+			[719, 12],
+			[2, 0.1],
+			[1, 2],
+		]) {
+			const svg = framesToAnimatedSvg(
+				Array.from({ length: count }, () => frame),
+				duration,
+			);
+			const starts = [...svg.matchAll(/animation-delay:([\d.e-]+)s/g)].map((found) =>
+				Number(found[1]),
+			);
+			const shown = (Number(/\}([\d.]+)%\{visibility:hidden/.exec(svg)?.[1]) / 100) * duration;
+			expect(starts).toHaveLength(count);
+			starts.forEach((start, i) => {
+				const next = starts[i + 1] ?? duration;
+				expect(start + shown).toBeGreaterThanOrEqual(next - 1e-9);
+				// Not for so long that the one before is seen under it.
+				expect(start + shown - next).toBeLessThan(0.0001);
+			});
+		}
+	});
 });
 
 describe("smoothing a point", () => {

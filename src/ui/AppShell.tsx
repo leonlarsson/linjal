@@ -30,7 +30,7 @@ import {
 import type { IFileHandle } from "#/editor/fileHandles";
 import { importFiles, importFromPaste } from "#/editor/importing";
 import { setLinkAddressLeaver, useLinkArrival } from "#/editor/linkArrival";
-import { openPatternDialog, outlineForPattern } from "#/editor/patterns";
+import { openPatternDialog, outlineForPattern, usePatternCommandName } from "#/editor/patterns";
 import {
 	closeViewedDoc,
 	editViewedDoc,
@@ -63,6 +63,7 @@ import {
 	Button,
 	ConfirmDialog,
 	ContextMenu,
+	dialogInFront,
 	Icon,
 	IconButton,
 	InlineText,
@@ -77,6 +78,7 @@ import {
 	Toaster,
 	Tooltip,
 	TooltipProvider,
+	useDialogInFront,
 	ZoomControls,
 } from "./kit";
 import { LayersPanel } from "./LayersPanel";
@@ -121,6 +123,7 @@ const CanvasMenu = ({
 	const none = count === 0;
 	// Read when the menu opens: the pointer is on the menu after that.
 	const under = at ? shapesUnderPointer() : [];
+	const patternCommand = usePatternCommandName();
 	const canFillWithPattern = at !== null && outlineForPattern() !== null;
 	return (
 		<ContextMenu at={at} onClose={onClose}>
@@ -243,7 +246,7 @@ const CanvasMenu = ({
 					<MenuSeparator />
 
 					<MenuItem
-						label="Generate pattern…"
+						label={patternCommand}
 						shortcut={formatForDisplay("Shift+G")}
 						onClick={() => openPatternDialog()}
 					/>
@@ -519,7 +522,7 @@ const PanelSheet = () => {
 
 /** The editor's shortcuts and playback, there only while a document shows. */
 const EditorKeys = () => {
-	useShortcuts();
+	useShortcuts(useDialogInFront());
 	usePlayback();
 	return null;
 };
@@ -738,7 +741,7 @@ export const AppShell = () => {
 				!isTyping &&
 				!useEditor.getState().isHome &&
 				useEditor.getState().viewing === null &&
-				useEditor.getState().dialog === null &&
+				dialogInFront() === null &&
 				importFromPaste(event.clipboardData)
 			) {
 				takePaste();

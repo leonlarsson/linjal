@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { mainColorOf } from "#/doc/paint";
-import { openPatternDialog } from "#/editor/patterns";
+import { openPatternDialog, usePatternCommandName } from "#/editor/patterns";
 import { type TToolId, useEditor } from "#/editor/store";
 import { TOOL_RAIL, toolOf } from "#/editor/tools";
 
@@ -99,6 +99,7 @@ export const ToolRail = () => {
 		observer.observe(element);
 		return () => observer.disconnect();
 	}, []);
+	const patternCommand = usePatternCommandName();
 	let dividerCount = 0;
 	return (
 		<nav
@@ -133,7 +134,7 @@ export const ToolRail = () => {
 
 			<IconButton
 				icon="wand"
-				label="Generate pattern…"
+				label={patternCommand}
 				shortcut="Shift+G"
 				tooltipSide="right"
 				onClick={() => openPatternDialog()}

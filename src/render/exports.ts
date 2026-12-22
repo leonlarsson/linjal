@@ -7,7 +7,13 @@ import type { TDoc } from "#/doc/schema";
 import { displayListToSvg, startAnimatedSvg } from "#/doc/svg";
 
 import { renderToCanvas } from "./drawCanvas";
-import { mostLoopsOf } from "./exportLoops";
+import {
+	framesFor,
+	lastingFramesOf,
+	mostLoopsOf,
+	shareOfFrame,
+	type TPlayback,
+} from "./exportLoops";
 
 /**
  * Pictures and animations out of a document. Every one of them draws the same display list
@@ -19,6 +25,8 @@ export type TExportFormat = "png" | "svg" | "gif" | "video" | "animatedSvg" | "s
 export interface IExportFormat {
 	id: TExportFormat;
 	label: string;
+	/** Its name inside a sentence: "Export animated SVG". */
+	noun: string;
 	description: string;
 	extension: string;
 	isAnimated: boolean;
@@ -32,6 +40,7 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 	{
 		id: "png",
 		label: "PNG",
+		noun: "PNG",
 		description: "The frame at the playhead as an image.",
 		extension: "png",
 		isAnimated: false,
@@ -41,6 +50,7 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 	{
 		id: "svg",
 		label: "SVG",
+		noun: "SVG",
 		description: "The frame at the playhead as vectors. Scales to any size.",
 		extension: "svg",
 		isAnimated: false,
@@ -50,6 +60,7 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 	{
 		id: "gif",
 		label: "GIF",
+		noun: "GIF",
 		description: "The whole loop as an animated image.",
 		extension: "gif",
 		isAnimated: true,
@@ -59,6 +70,7 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 	{
 		id: "video",
 		label: "Video",
+		noun: "video",
 		description: "The whole loop as MP4 or WebM, up to 60 fps.",
 		extension: "mp4",
 		isAnimated: true,
@@ -68,6 +80,7 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 	{
 		id: "animatedSvg",
 		label: "Animated SVG",
+		noun: "animated SVG",
 		description: "The whole loop as vectors that play in a browser. Long loops make large files.",
 		extension: "svg",
 		isAnimated: true,
@@ -77,6 +90,7 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 	{
 		id: "spriteSheet",
 		label: "Sprite sheet",
+		noun: "sprite sheet",
 		description: "Every frame of the loop in one PNG, for game engines.",
 		extension: "png",
 		isAnimated: true,
@@ -85,11 +99,26 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 	},
 ];
 
+/** How closely a video keeps to what's drawn, best first: closer makes a larger file. */
+export const VIDEO_QUALITIES = [
+	{ id: "best", label: "Best", level: "very-high" },
+	{ id: "high", label: "High", level: "high" },
+	{ id: "medium", label: "Medium", level: "medium" },
+	{ id: "low", label: "Low", level: "low" },
+] as const;
+export type TVideoQuality = (typeof VIDEO_QUALITIES)[number]["id"];
+
 /** A stretch of the loop, in seconds. */
 export interface ISpan {
 	start: number;
 	end: number;
+	/** What the file does at the end of it; it loops if left out. */
+	playback?: TPlayback;
 }
+
+/** How long a span plays, in seconds. */
+export const secondsOf = ({ start, end, playback }: ISpan) =>
+	(end - start) * (playback === "backAndForth" ? 2 : 1);
 
 /** A span kept inside the loop and never shorter than a hundredth of a second; the whole loop without one. */
 export const spanOf = (doc: TDoc, span?: ISpan): ISpan => {
@@ -98,7 +127,8 @@ export const spanOf = (doc: TDoc, span?: ISpan): ISpan => {
 		return { start: 0, end: duration };
 	}
 	const start = Math.min(Math.max(span.start, 0), Math.max(duration - 0.01, 0));
-	return { start, end: Math.min(Math.max(span.end, start + 0.01), duration) };
+	const end = Math.min(Math.max(span.end, start + 0.01), duration);
+	return { start, end, playback: span.playback };
 };
 
 export interface IExportOptions {
@@ -115,26 +145,36 @@ export interface IExportOptions {
 	range?: ISpan;
 	/** How many times over the file holds its loop, for the formats that can repeat; once if left out. */
 	loops?: number;
+	/** How closely a video keeps to what's drawn; the best if left out. */
+	quality?: TVideoQuality;
 	onProgress?: (share: number) => void;
+	/** Stops the export where it is: `exportDoc()` then throws, and nothing is made. */
+	signal?: AbortSignal;
 }
 
 /** A GIF times its frames in hundredths of a second, so these are the only rates it can hold. */
 const GIF_FRAME_RATES = [10, 12.5, 20, 25, 100 / 3, 50];
 const VIDEO_FRAME_RATES = [24, 30, 60];
+/** From few enough to keep a file small. */
+const SVG_FRAME_RATES = [12, 15, 24, 30, 60];
 
 /** The frame rates a format can be made at. Empty for the formats that use the document's own. */
 export const frameRatesOf = (format: TExportFormat, doc: TDoc): number[] => {
 	if (format === "gif") {
 		return GIF_FRAME_RATES;
 	}
-	if (format === "video") {
+	if (format === "video" || format === "animatedSvg") {
 		const own = doc.animation.framesPerSecond;
-		return [...new Set([...VIDEO_FRAME_RATES, own])].sort((a, b) => a - b);
+		const rates = format === "video" ? VIDEO_FRAME_RATES : SVG_FRAME_RATES;
+		return [...new Set([...rates, own])].sort((a, b) => a - b);
 	}
 	return [];
 };
 
-/** The rate a format starts on: the nearest to the document's for a GIF, the smoothest for video. */
+/**
+ * The rate a format starts on: the nearest to the document's for a GIF, the smoothest for video,
+ * the document's own for the rest.
+ */
 export const defaultFrameRateOf = (format: TExportFormat, doc: TDoc) => {
 	const own = doc.animation.framesPerSecond;
 	if (format === "gif") {
@@ -150,11 +190,11 @@ export const frameCountOf = (
 	doc: TDoc,
 	framesPerSecond = doc.animation.framesPerSecond,
 	span = spanOf(doc),
-) => Math.max(Math.round((span.end - span.start) * framesPerSecond), 1);
+) => framesFor(Math.max(Math.round((span.end - span.start) * framesPerSecond), 1), span.playback);
 
 /** Frames are spread evenly over the span, so a whole loop closes on itself whatever the rate. */
-const timeOfFrame = (span: ISpan, frame: number, count: number) =>
-	span.start + (frame / count) * (span.end - span.start);
+export const timeOfFrame = (span: ISpan, frame: number, count: number) =>
+	span.start + shareOfFrame(frame, count, span.playback) * (span.end - span.start);
 
 /** The longest side, in px, of the pictures compared to see whether a loop closes. */
 const SEAM_SIZE = 160;
@@ -168,6 +208,9 @@ const LEAST_JUMP = 0.0007;
  * pulse that beats twice), and what's out of sight or faded out doesn't matter.
  */
 export const closesOnItself = (doc: TDoc, span: ISpan) => {
+	if (span.playback === "backAndForth") {
+		return true;
+	}
 	const scale = Math.min(SEAM_SIZE / Math.max(doc.width, doc.height), 1);
 	const [first, last] = [span.start, span.end].map((time) => {
 		const canvas = renderToCanvas(buildDisplayList(doc, time), scale);
@@ -195,8 +238,14 @@ export const canExportVideo = () => typeof VideoEncoder !== "undefined";
 export const fileExtensionOf = (format: IExportFormat, blob: Blob) =>
 	blob.type === "video/webm" ? "webm" : format.extension;
 
-/** Lets the page breathe between frames, so the progress bar moves and the tab doesn't freeze. */
-const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+/**
+ * Lets the page breathe between frames, so the progress bar moves, the tab doesn't freeze and
+ * Cancel can be pressed: an export that was stopped goes no further than this.
+ */
+const breathe = async (signal?: AbortSignal) => {
+	await new Promise<void>((resolve) => setTimeout(resolve, 0));
+	signal?.throwIfAborted();
+};
 
 /** The largest picture a browser's canvas reliably makes: its longer side, and its pixels in all. */
 const MOST_CANVAS_SIDE = 16384;
@@ -223,7 +272,7 @@ const GIF_END = 0x3b;
 const exportGif = async (
 	doc: TDoc,
 	span: ISpan,
-	{ scale, onProgress, framesPerSecond, loops = 1 }: IExportOptions,
+	{ scale, onProgress, framesPerSecond, loops = 1, signal }: IExportOptions,
 ) => {
 	// Each frame stays up a whole number of hundredths of a second.
 	const hundredths = Math.max(
@@ -255,7 +304,7 @@ const exportGif = async (
 			to += 4;
 		}
 		onProgress?.((frame + 1) / count / 2);
-		await breathe();
+		await breathe(signal);
 	}
 	const palette = quantize(sample, 256, { format, oneBitAlpha: seeThrough });
 	const clearIndex = seeThrough ? palette.findIndex((color) => color[3] === 0) : -1;
@@ -264,7 +313,8 @@ const exportGif = async (
 		gif.writeFrame(applyPalette(pixels.data, palette, format), width, height, {
 			palette: isFirst ? palette : undefined,
 			delay: hundredths * 10,
-			repeat: 0,
+			// Over and over, unless it plays once.
+			repeat: span.playback === "once" ? -1 : 0,
 			transparent: clearIndex >= 0,
 			transparentIndex: Math.max(clearIndex, 0),
 			// A see-through frame must be wiped before the next, or frames pile up.
@@ -279,7 +329,7 @@ const exportGif = async (
 		}
 		write(pixels, false);
 		onProgress?.(0.5 + (frame + 1) / count / 2);
-		await breathe();
+		await breathe(signal);
 	}
 	const loopEndsAt = gif.bytesView().length;
 	if (loops > 1) {
@@ -312,7 +362,7 @@ interface IPacket {
 const exportVideo = async (
 	doc: TDoc,
 	span: ISpan,
-	{ scale, onProgress, framesPerSecond, loops = 1 }: IExportOptions,
+	{ scale, onProgress, framesPerSecond, loops = 1, quality = "best", signal }: IExportOptions,
 ) => {
 	if (!canExportVideo()) {
 		throw new Error("no video encoder");
@@ -324,9 +374,10 @@ const exportVideo = async (
 		getFirstEncodableVideoCodec,
 		Mp4OutputFormat,
 		Output,
-		QUALITY_VERY_HIGH,
+		Quality,
 		WebMOutputFormat,
 	} = await import("mediabunny");
+	const { level } = VIDEO_QUALITIES.find((each) => each.id === quality) ?? VIDEO_QUALITIES[0];
 	const rate = framesPerSecond ?? defaultFrameRateOf("video", doc);
 	const count = frameCountOf(doc, rate, span);
 	// Encoders want even sizes.
@@ -354,7 +405,7 @@ const exportVideo = async (
 		const packets: IPacket[] = [];
 		const source = new CanvasSource(canvas, {
 			codec,
-			quality: QUALITY_VERY_HIGH,
+			quality: new Quality(level),
 			onEncodedPacket: (packet, meta) => {
 				if (loops > 1) {
 					packets.push({ packet, meta });
@@ -363,16 +414,22 @@ const exportVideo = async (
 		});
 		output.addVideoTrack(source, { frameRate: rate });
 		await output.start();
-		const frameLength = (span.end - span.start) / count;
-		for (let frame = 0; frame < count; frame++) {
-			const list = buildDisplayList(doc, timeOfFrame(span, frame, count));
-			// Film has no see-through: the background's colour is under everything.
-			ctx.fillStyle = doc.background.color.slice(0, 7);
-			ctx.fillRect(0, 0, width, height);
-			ctx.drawImage(renderToCanvas(list, scale), 0, 0, width, height);
-			await source.add(frame * frameLength, frameLength);
-			onProgress?.((frame + 1) / count);
-			await breathe();
+		const frameLength = secondsOf(span) / lastingFramesOf(count, span.playback);
+		try {
+			for (let frame = 0; frame < count; frame++) {
+				const list = buildDisplayList(doc, timeOfFrame(span, frame, count));
+				// Film has no see-through: the background's colour is under everything.
+				ctx.fillStyle = doc.background.color.slice(0, 7);
+				ctx.fillRect(0, 0, width, height);
+				ctx.drawImage(renderToCanvas(list, scale), 0, 0, width, height);
+				await source.add(frame * frameLength, frameLength);
+				onProgress?.((frame + 1) / count);
+				await breathe(signal);
+			}
+		} catch (error) {
+			// The encoder is let go of, whether it was stopped or failed.
+			await output.cancel();
+			throw error;
 		}
 		await output.finalize();
 		const whole = loops > 1 ? new BufferTarget() : target;
@@ -388,7 +445,7 @@ const exportVideo = async (
 					const timestamp = packet.timestamp + (loop * count) / rate;
 					await repeated.add(packet.clone({ timestamp }), loop === 0 ? meta : undefined);
 				}
-				await breathe();
+				await breathe(signal);
 			}
 			await longer.finalize();
 		}
@@ -403,14 +460,17 @@ const exportVideo = async (
 const exportAnimatedSvg = async (
 	doc: TDoc,
 	span: ISpan,
-	{ framesPerSecond, onProgress }: IExportOptions,
+	{ framesPerSecond, onProgress, signal }: IExportOptions,
 ) => {
 	const count = frameCountOf(doc, framesPerSecond, span);
-	const svg = startAnimatedSvg(count, span.end - span.start, { title: doc.name });
+	const svg = startAnimatedSvg(count, secondsOf(span), {
+		title: doc.name,
+		playsOnce: span.playback === "once",
+	});
 	for (let frame = 0; frame < count; frame++) {
 		svg.add(buildDisplayList(doc, timeOfFrame(span, frame, count)));
 		onProgress?.((frame + 1) / count);
-		await breathe();
+		await breathe(signal);
 	}
 	return new Blob([svg.finish()], { type: "image/svg+xml" });
 };
@@ -422,7 +482,11 @@ export const sheetLayoutOf = (doc: TDoc, span = spanOf(doc)) => {
 	return { count, columns, rows: Math.ceil(count / columns) };
 };
 
-const exportSpriteSheet = async (doc: TDoc, span: ISpan, { scale, onProgress }: IExportOptions) => {
+const exportSpriteSheet = async (
+	doc: TDoc,
+	span: ISpan,
+	{ scale, onProgress, signal }: IExportOptions,
+) => {
 	const { count, columns, rows } = sheetLayoutOf(doc, span);
 	const cellWidth = Math.max(Math.round(doc.width * scale), 1);
 	const cellHeight = Math.max(Math.round(doc.height * scale), 1);
@@ -437,7 +501,7 @@ const exportSpriteSheet = async (doc: TDoc, span: ISpan, { scale, onProgress }: 
 		const cell = renderToCanvas(buildDisplayList(doc, timeOfFrame(span, frame, count)), scale);
 		ctx.drawImage(cell, (frame % columns) * cellWidth, Math.floor(frame / columns) * cellHeight);
 		onProgress?.((frame + 1) / count);
-		await breathe();
+		await breathe(signal);
 	}
 	return canvasToBlob(sheet);
 };
@@ -451,10 +515,15 @@ export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<B
 	// The part to export is picked in the document's own seconds: slowed down, it's that much later.
 	const span = spanOf(
 		doc,
-		options.range && { start: options.range.start / speed, end: options.range.end / speed },
+		options.range && {
+			...options.range,
+			start: options.range.start / speed,
+			end: options.range.end / speed,
+		},
 	);
-	const seconds = span.end - span.start;
-	const loops = Math.min(Math.max(Math.round(options.loops ?? 1), 1), mostLoopsOf(seconds));
+	const seconds = secondsOf(span);
+	const wanted = span.playback === "once" ? 1 : Math.round(options.loops ?? 1);
+	const loops = Math.min(Math.max(wanted, 1), mostLoopsOf(seconds));
 	switch (options.format) {
 		case "png":
 			return canvasToBlob(renderToCanvas(buildDisplayList(doc, options.time), options.scale));

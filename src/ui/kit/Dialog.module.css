@@ -143,6 +143,23 @@
 	border-top: 1px solid var(--border);
 }
 
+.footerAside {
+	display: flex;
+	align-items: center;
+	margin-right: auto;
+}
+
+/* On a phone the footer takes the rows it needs, so no button's name is cut short. */
+@media (max-width: 600px) {
+	.actions {
+		flex-wrap: wrap;
+	}
+
+	.footerAside {
+		flex-basis: 100%;
+	}
+}
+
 /* Under a dialog opened from it (a question), a dialog is dimmed like the page behind. */
 .popup[data-nested-dialog-open]::after {
 	content: "";

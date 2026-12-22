@@ -162,6 +162,17 @@
 	color: var(--accent-contrast);
 }
 
+/* The maker's own (a link out): the mark's green, and never a control of the editor. */
+.item[data-tone="brand"] {
+	color: var(--brand);
+	text-decoration: none;
+}
+
+.item[data-tone="brand"][data-highlighted] {
+	background: var(--accent);
+	color: var(--accent-contrast);
+}
+
 .item[data-disabled] {
 	color: var(--text-faint);
 }
@@ -178,7 +189,7 @@
 
 .item[data-highlighted] .lead,
 .item[data-popup-open] .lead,
-.item[data-tone="danger"] .lead {
+.item[data-tone] .lead {
 	color: inherit;
 }
 

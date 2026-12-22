@@ -4,6 +4,7 @@ import { type ReactNode, useRef } from "react";
 import { Button } from "./Button";
 import { releaseFocusAfterClosing } from "./focus";
 import type { TIconName } from "./Icon";
+import { useCountsAsOpen } from "./openDialogs";
 import { useDialogDrag } from "./useDialogDrag";
 
 import styles from "./Dialog.module.css";
@@ -36,6 +37,8 @@ interface IDialogProps {
 		isDone?: boolean;
 		isBusy?: boolean;
 	};
+	/** At the other end of the footer from the buttons: something quiet that isn't an action of the dialog. */
+	aside?: ReactNode;
 	/** Room for two columns, e.g. settings on the left and a preview on the right. */
 	wide?: boolean;
 	/**
@@ -64,11 +67,13 @@ export const Dialog = ({
 	closeLabel,
 	confirm,
 	alternative,
+	aside,
 	wide,
 	showsArtwork,
 	isColumn,
 }: IDialogProps) => {
 	const dragHandle = useDialogDrag();
+	useCountsAsOpen(open, showsArtwork ? "beside" : "over");
 	// Focus starts on the panel itself: no control is ringed before the keyboard is used.
 	const popup = useRef<HTMLDivElement>(null);
 	return (
@@ -106,6 +111,8 @@ export const Dialog = ({
 					<div className={styles.body}>{children}</div>
 
 					<div className={styles.actions}>
+						{aside && <div className={styles.footerAside}>{aside}</div>}
+
 						<Button onClick={() => onOpenChange(false)}>
 							{closeLabel ?? (confirm ? "Cancel" : "Done")}
 						</Button>

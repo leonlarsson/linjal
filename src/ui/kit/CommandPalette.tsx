@@ -5,6 +5,7 @@ import { Fragment, useRef, useState } from "react";
 import { releaseFocusAfterClosing } from "./focus";
 import { Icon, type TIconName } from "./Icon";
 import { Kbd } from "./Kbd";
+import { useCountsAsOpen } from "./openDialogs";
 
 import styles from "./CommandPalette.module.css";
 
@@ -53,6 +54,7 @@ export const CommandPalette = ({
 	showsGroups = false,
 }: ICommandPaletteProps) => {
 	const input = useRef<HTMLInputElement>(null);
+	useCountsAsOpen(open);
 	// Which item Enter runs, kept with the query it was moved to under: a new query starts at the top.
 	const [active, setActive] = useState({ query, index: 0 });
 	const index = active.query === query ? Math.min(active.index, items.length - 1) : 0;

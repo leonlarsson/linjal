@@ -10,7 +10,7 @@ import {
 	unitOf,
 } from "#/doc/groups";
 import { moveOrigin } from "#/doc/operations";
-import type { TShape } from "#/doc/schema";
+import type { TDoc, TShape } from "#/doc/schema";
 import {
 	angleOf,
 	applyMatrix,
@@ -30,11 +30,11 @@ import { changeAnimated } from "../change";
 import { copiesWithTracks, exitGroup, selectUnderPointer } from "../commands";
 import { isRiding, releaseFollow, slideRidersTo } from "../follow";
 import { gizmoOf, HANDLE_CURSORS, type TGizmoHandle } from "../gizmo";
-import { snapDragToGuides } from "../guides";
+import { type IFollowingSide, snapDragToGuides, snapResizeToGuides } from "../guides";
 import { drawnBoundsOf } from "../hitTest";
 import { coneHandlesOf } from "../lightCone";
 import { reachScale } from "../pointer";
-import { editor, enteredGroupOf, NO_SELECTION, shapeById } from "../store";
+import { editor, enteredGroupOf, type IEditorState, NO_SELECTION, shapeById } from "../store";
 import { changeText } from "../text";
 import { boxWidthAt, textBoxHandleOf } from "../textBoxHandle";
 import { clearOverlay, setOverlay, toolOverlay } from "../toolOverlay";
@@ -176,6 +176,67 @@ const startsOf = (shapeIds: string[]) => {
 		});
 	}
 	return starts;
+};
+
+/** Makes what's being resized so many times as wide and as tall as it was, around the anchor. */
+const resizeStarts = (doc: TDoc, starts: Map<string, IStart>, anchor: TVec, [fx, fy]: TVec) => {
+	for (const [id, start] of starts) {
+		// A shape lying on its side is stretched along its own other axis.
+		const onItsSide = Math.abs(Math.sin(degToRad(start.rotation))) > Math.SQRT1_2;
+		writeAnimated(doc, id, "transform.scaleX", start.scaleX * (onItsSide ? fy : fx));
+		writeAnimated(doc, id, "transform.scaleY", start.scaleY * (onItsSide ? fx : fy));
+		const shape = doc.shapes.find((candidate) => candidate.id === id);
+		if (!shape) {
+			continue;
+		}
+		const origin: TVec = [
+			anchor[0] + (start.originOnPage[0] - anchor[0]) * fx,
+			anchor[1] + (start.originOnPage[1] - anchor[1]) * fy,
+		];
+		writeAnimated(doc, id, "transform.x", origin[0] - shape.origin[0]);
+		writeAnimated(doc, id, "transform.y", origin[1] - shape.origin[1]);
+	}
+};
+
+/**
+ * The sides of the selection's box that follow the pointer while it's resized, for guides to pull:
+ * one for a side's handle, two for a corner's. Where a side comes is read off the box as it would
+ * be, so it's right for shapes at an angle and in groups that move them too.
+ */
+const followingSides = (
+	state: IEditorState,
+	{ handle, starts, from }: Extract<TDrag, { kind: "resize" }>,
+	{ anchor, factors, isHeld }: { anchor: TVec; factors: TVec; isHeld: boolean },
+): IFollowingSide[] => {
+	const boxAt = (at: TVec) => {
+		const doc = produce(state.doc, (draft) => resizeStarts(draft, starts, anchor, at));
+		return gizmoOf({ ...state, doc })?.bounds;
+	};
+	const sideOf = (index: 0 | 1): IFollowingSide[] => {
+		const span = from[index] - anchor[index];
+		const isAcross = index === 0;
+		if (!(isAcross ? /[ew]/ : /[ns]/).test(handle) || Math.abs(span) < 1e-6) {
+			return [];
+		}
+		const main = Math.abs(factors[index]) || 1;
+		return [
+			{
+				axis: isAcross ? "vertical" : "horizontal",
+				along: isHeld ? [factors[0] / main, factors[1] / main] : isAcross ? [1, 0] : [0, 1],
+				span: isHeld ? span * Math.sign(factors[index] || 1) : span,
+				at: (now) => {
+					const box = boxAt(now);
+					// Dragged past its other side, it's the other side of the box that follows.
+					const isFar = span > 0 === now[index] >= 0;
+					if (!box) {
+						return Number.NaN;
+					}
+					return isAcross ? (isFar ? box.maxX : box.minX) : isFar ? box.maxY : box.minY;
+				},
+			},
+		];
+	};
+	return [...sideOf(0), ...sideOf(1)];
 };
 
 const OPPOSITE: Record<TGizmoHandle, TGizmoHandle> = {
@@ -761,27 +822,13 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 				fx = handle.length === 2 ? Math.sign(fx || 1) * both : both;
 				fy = handle.length === 2 ? Math.sign(fy || 1) * both : both;
 			}
-			state.commit(
-				(doc) => {
-					for (const [id, start] of starts) {
-						// A shape lying on its side is stretched along its own other axis.
-						const onItsSide = Math.abs(Math.sin(degToRad(start.rotation))) > Math.SQRT1_2;
-						writeAnimated(doc, id, "transform.scaleX", start.scaleX * (onItsSide ? fy : fx));
-						writeAnimated(doc, id, "transform.scaleY", start.scaleY * (onItsSide ? fx : fy));
-						const shape = doc.shapes.find((candidate) => candidate.id === id);
-						if (!shape) {
-							continue;
-						}
-						const origin: TVec = [
-							anchor[0] + (start.originOnPage[0] - anchor[0]) * fx,
-							anchor[1] + (start.originOnPage[1] - anchor[1]) * fy,
-						];
-						writeAnimated(doc, id, "transform.x", origin[0] - shape.origin[0]);
-						writeAnimated(doc, id, "transform.y", origin[1] - shape.origin[1]);
-					}
-				},
-				{ coalesce: drag.key },
-			);
+			if (!pointer.mod) {
+				[fx, fy] = snapResizeToGuides(
+					[fx, fy],
+					followingSides(state, drag, { anchor, factors: [fx, fy], isHeld: pointer.shift }),
+				);
+			}
+			state.commit((doc) => resizeStarts(doc, starts, anchor, [fx, fy]), { coalesce: drag.key });
 			state.setStatus(`Resize  ${(fx * 100).toFixed(0)}% × ${(fy * 100).toFixed(0)}%`);
 			break;
 		}

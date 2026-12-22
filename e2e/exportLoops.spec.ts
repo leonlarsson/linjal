@@ -1,6 +1,8 @@
+import { readFile, stat } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 
 import type { TDoc } from "#/doc/schema";
+import type { TPlayback } from "#/render/exportLoops";
 
 import { act, expect, openEditor, test } from "./editor";
 
@@ -35,8 +37,15 @@ const makeLoop = (page: Page, closes = true) =>
 	);
 
 /** A GIF of the open document, read back: how long each frame shows, and its color in the middle. */
-const gifOf = (page: Page, options: { loops?: number; isTransparent?: boolean }) =>
-	page.evaluate(async ({ loops, isTransparent = false }) => {
+const gifOf = (
+	page: Page,
+	options: {
+		loops?: number;
+		isTransparent?: boolean;
+		range?: { start: number; end: number; playback?: TPlayback };
+	},
+) =>
+	page.evaluate(async ({ loops, isTransparent = false, range }) => {
 		const { exportDoc } = await import("/src/render/exports.ts" as string);
 		const { doc: open } = globalThis.__editorStore.getState();
 		const doc = { ...open, background: { ...open.background, isTransparent } };
@@ -46,6 +55,7 @@ const gifOf = (page: Page, options: { loops?: number; isTransparent?: boolean })
 			time: 0,
 			framesPerSecond: 10,
 			loops,
+			range,
 		});
 		const decoder = new ImageDecoder({ data: await blob.arrayBuffer(), type: "image/gif" });
 		await decoder.tracks.ready;
@@ -199,6 +209,108 @@ test("the export dialog takes a number of loops or a length, and always makes wh
 	await expect(loops).toBeEnabled();
 });
 
+test("Support Linjal is a quiet link in the export dialog, and cuts nothing short on a phone", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	const link = dialog.getByRole("link", { name: "Support Linjal" });
+	await expect(link).toHaveAttribute("href", /buymeacoffee\.com/);
+	await expect(link).toHaveAttribute("target", "_blank");
+	// What it comes to and where it leads are said before it's pressed.
+	await link.hover();
+	await expect(page.getByText("Buy the developer a coffee")).toBeVisible();
+	await expect(page.getByText("On buymeacoffee.com")).toBeVisible();
+	await dialog.getByRole("tab", { name: "Animated SVG" }).click();
+	for (const width of [1280, 390, 320]) {
+		await page.setViewportSize({ width, height: 800 });
+		await expect(link).toBeVisible();
+		for (const name of ["Cancel", "Copy as PNG", "Export animated SVG"]) {
+			const isCut = await dialog
+				.getByRole("button", { name })
+				.evaluate((button) =>
+					[button, ...button.querySelectorAll("*")].some(
+						(part) => part.scrollWidth > part.clientWidth + 1 && part.clientWidth > 0,
+					),
+				);
+			expect(isCut, `${name} at ${width} px`).toBe(false);
+		}
+	}
+});
+
+test("a video is smaller at a lower quality, and as long", async ({ page }) => {
+	await openEditor(page);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	const quality = dialog.getByRole("combobox", { name: "Quality" });
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	await expect(quality).toHaveCount(0);
+	await dialog.getByRole("tab", { name: "Video" }).click();
+	await expect(quality).toHaveText("Best");
+	await dialog.getByRole("textbox", { name: "To", exact: true }).fill("0.5");
+	const sizeAt = async (name: string) => {
+		if ((await dialog.count()) === 0) {
+			await act(page, (s) => s.setDialog("export"));
+			await dialog.getByRole("tab", { name: "Video" }).click();
+			await dialog.getByRole("textbox", { name: "To", exact: true }).fill("0.5");
+		}
+		await quality.click();
+		await page.getByRole("option", { name }).click();
+		await expect(dialog.getByText("30 frames at 60 fps, 0.5 s")).toBeVisible();
+		const download = page.waitForEvent("download");
+		await dialog.getByRole("button", { name: "Export video" }).click();
+		const { size } = await stat(await (await download).path());
+		await expect(dialog).toHaveCount(0);
+		return size;
+	};
+	const best = await sizeAt("Best");
+	const low = await sizeAt("Low");
+	expect(low).toBeGreaterThan(0);
+	expect(low).toBeLessThan(best * 0.6);
+});
+
+test("an animated SVG is made at the frame rate picked for it, and never shows nothing", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await makeLoop(page);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "Animated SVG" }).click();
+	// It starts on the document's own rate.
+	await expect(dialog.getByText("20 frames at 10 fps, 2 s, repeats forever")).toBeVisible();
+	await dialog.getByRole("combobox", { name: "Frame rate" }).click();
+	await page.getByRole("option", { name: "60 fps" }).click();
+	await expect(dialog.getByText("120 frames at 60 fps, 2 s, repeats forever")).toBeVisible();
+	const download = page.waitForEvent("download");
+	await dialog.getByRole("button", { name: "Export animated SVG" }).click();
+	const svg = await readFile(await (await download).path(), "utf8");
+	const shown = await page.evaluate((text) => {
+		const holder = document.createElement("div");
+		holder.innerHTML = text;
+		document.body.append(holder);
+		const frames = [...holder.querySelectorAll(".f")];
+		const animations = holder.getAnimations({ subtree: true });
+		for (const animation of animations) {
+			animation.pause();
+		}
+		// The second time round, when every frame has begun.
+		let blankCount = 0;
+		for (let time = 2000; time < 4000; time += 1.7) {
+			for (const animation of animations) {
+				animation.currentTime = time;
+			}
+			if (!frames.some((frame) => getComputedStyle(frame).visibility === "visible")) {
+				blankCount++;
+			}
+		}
+		holder.remove();
+		return { frameCount: frames.length, blankCount };
+	}, svg);
+	expect(shown).toEqual({ frameCount: 120, blankCount: 0 });
+});
+
 test("a loop is said to jump only when its ends look different", async ({ page }) => {
 	await openEditor(page);
 	const starters = await page.evaluate(async () => {
@@ -221,6 +333,39 @@ test("a loop is said to jump only when its ends look different", async ({ page }
 	// Half of Spectrum is a loop of its own.
 	expect(half("spectrum")).toBe(true);
 });
+
+for (const format of ["GIF", "Video", "Animated SVG", "Sprite sheet"]) {
+	test(`Cancel stops an export of a ${format.toLowerCase()}, and leaves its settings`, async ({
+		page,
+	}) => {
+		await openEditor(page);
+		// Long enough that it can't be done before Cancel is pressed.
+		await act(page, (s) => {
+			s.openDoc({ ...s.doc, animation: { ...s.doc.animation, duration: 30 } });
+			s.setDialog("export");
+		});
+		const dialog = page.getByRole("dialog", { name: "Export" });
+		await dialog.getByRole("tab", { name: format }).click();
+		await dialog.getByRole("combobox", { name: "Speed" }).click();
+		await page.getByRole("option", { name: "2×" }).click();
+		let isSaved = false;
+		page.on("download", () => {
+			isSaved = true;
+		});
+		await dialog.getByRole("button", { name: /^Export / }).click();
+		await expect(dialog.getByRole("button", { name: /^Exporting… \d+%$/ })).toBeVisible();
+		// Nothing can be changed under it meanwhile.
+		await expect(dialog.getByRole("tab", { name: "PNG" })).toBeDisabled();
+		await dialog.getByRole("button", { name: "Cancel" }).click();
+		await expect(dialog.getByRole("button", { name: /^Export (?!…)/ })).toBeEnabled();
+		await expect(dialog.getByRole("combobox", { name: "Speed" })).toHaveText("2×");
+		await expect(page.getByText("Export failed")).toHaveCount(0);
+		expect(isSaved).toBe(false);
+		// Pressed again it closes the dialog, as ever.
+		await dialog.getByRole("button", { name: "Cancel" }).click();
+		await expect(dialog).toHaveCount(0);
+	});
+}
 
 test("an end of the part put past the other, and a length between two loops, say what they come to", async ({
 	page,
@@ -273,4 +418,197 @@ test("the export dialog guesses at no size, and the real one is said once the fi
 	await dialog.getByRole("button", { name: "Export PNG" }).click();
 	await download;
 	await expect(page.getByText(/^[\d.]+ (kB|MB)$/)).toBeVisible();
+});
+
+test("a part played back and forth comes home the way it went, in every format", async ({
+	page,
+}) => {
+	await openEditor(page);
+	// Red to blue in its first second, and it stays blue: played as it is, it never comes home.
+	await makeLoop(page, false);
+	const range = { start: 0, end: 1, playback: "backAndForth" as const };
+	const gif = await gifOf(page, { range });
+	// Out and home: each end shows once, and the rest twice, in the other order.
+	expect(gif.frames).toHaveLength(20);
+	expect(gif.seconds).toBe(2);
+	expect(gif.frames.slice(11)).toEqual(gif.frames.slice(1, 10).reverse());
+	expect(gif.frames[10]).not.toBe(gif.frames[0]);
+	const others = await page.evaluate(async (range) => {
+		const { exportDoc, sheetLayoutOf, spanOf } = await import("/src/render/exports.ts" as string);
+		const { doc } = globalThis.__editorStore.getState();
+		const options = { scale: 1, time: 0, framesPerSecond: 10, range };
+		const svg: Blob = await exportDoc(doc, { ...options, format: "animatedSvg" });
+		const video = document.createElement("video");
+		video.src = URL.createObjectURL(
+			await exportDoc(doc, { ...options, format: "video", framesPerSecond: 30, loops: 3 }),
+		);
+		await new Promise((resolve) => video.addEventListener("loadedmetadata", resolve));
+		const text = await svg.text();
+		return {
+			svgFrames: text.split('class="f"').length - 1,
+			svgSeconds: /animation:f ([\d.]+)s/.exec(text)?.[1],
+			videoSeconds: video.duration,
+			perSecond: doc.animation.framesPerSecond,
+			sheetFrames: sheetLayoutOf(doc, spanOf(doc, range)).count,
+		};
+	}, range);
+	expect(others.svgFrames).toBe(20);
+	expect(others.svgSeconds).toBe("2");
+	expect(others.videoSeconds).toBeCloseTo(6, 1);
+	expect(others.sheetFrames).toBe(2 * others.perSecond);
+});
+
+test("a part that jumps is closed from its warning, by going back and forth or by the whole loop", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	const jumps = dialog.getByText(/it jumps each time it repeats/);
+	const to = dialog.getByRole("textbox", { name: "To", exact: true });
+	const playback = (name: string) =>
+		dialog.getByRole("group", { name: "Playback" }).getByRole("button", { name, exact: true });
+	await to.fill("1.3");
+	await page.keyboard.press("Enter");
+	await expect(jumps).toBeVisible();
+	await dialog.getByRole("button", { name: "Play back and forth" }).click();
+	await expect(jumps).toHaveCount(0);
+	await expect(playback("Back and forth")).toHaveAttribute("aria-pressed", "true");
+	await expect(to).toHaveValue("1.3");
+	await expect(dialog.getByText("66 frames at 25 fps, 2.6 s, repeats forever")).toBeVisible();
+	await playback("Loop").click();
+	await expect(jumps).toBeVisible();
+	// By the keyboard too, which goes on from the setting the button changed.
+	await dialog.getByRole("button", { name: "Play once" }).focus();
+	await page.keyboard.press("Enter");
+	await expect(jumps).toHaveCount(0);
+	await expect(playback("Once")).toBeFocused();
+	await expect(playback("Once")).toHaveAttribute("aria-pressed", "true");
+	await expect(dialog.getByText("34 frames at 25 fps, 1.3 s, plays once")).toBeVisible();
+	await expect(dialog.getByRole("textbox", { name: "Loops" })).toBeDisabled();
+	await playback("Loop").click();
+	await dialog.getByRole("button", { name: "Use whole loop" }).click();
+	await expect(jumps).toHaveCount(0);
+	await expect(to).toHaveValue("3");
+	await expect(playback("Loop")).toHaveAttribute("aria-pressed", "true");
+	// The button that was pressed is gone, and the keyboard still works.
+	await page.keyboard.press("Escape");
+	await expect(dialog).toHaveCount(0);
+});
+
+test("an animation that doesn't end where it starts plays once, and stops on its very end", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await makeLoop(page, false);
+	const gif = await gifOf(page, { range: { start: 0, end: 1, playback: "once" }, loops: 3 });
+	// One more frame than a loop has: the last is the end itself, pure blue.
+	expect(gif.frames).toHaveLength(11);
+	expect(gif.repeats).toBe(false);
+	const [red, , blue] = gif.frames[10].split(",").map(Number);
+	expect(red).toBeLessThan(10);
+	expect(blue).toBeGreaterThan(245);
+
+	// The dialog sees that by itself, and says so in place of a warning.
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	const said = dialog.getByText(/so it's set to play once/);
+	const jumps = dialog.getByText(/it jumps each time it repeats/);
+	await expect(dialog.getByRole("group", { name: "Playback" })).toHaveCount(0);
+	await dialog.getByRole("tab", { name: "Animated SVG" }).click();
+	await expect(said).toBeVisible();
+	await expect(jumps).toHaveCount(0);
+	await dialog.getByRole("combobox", { name: "Frame rate" }).click();
+	await page.getByRole("option", { name: "15 fps" }).click();
+	await expect(dialog.getByText("31 frames at 15 fps, 2 s, plays once")).toBeVisible();
+	const download = page.waitForEvent("download");
+	await dialog.getByRole("button", { name: "Export animated SVG" }).click();
+	const svg = await readFile(await (await download).path(), "utf8");
+	// Which frames show at a moment, by the browser's own clock for the file's animations.
+	const shown = await page.evaluate((text) => {
+		const holder = document.createElement("div");
+		holder.innerHTML = text;
+		document.body.append(holder);
+		const frames = [...holder.querySelectorAll<SVGGElement>(".f")];
+		const at = (seconds: number) => {
+			for (const animation of holder.getAnimations({ subtree: true })) {
+				animation.pause();
+				animation.currentTime = seconds * 1000;
+			}
+			return frames.flatMap((frame, i) =>
+				getComputedStyle(frame).visibility === "visible" ? [i] : [],
+			);
+		};
+		const result = [0.01, 1.01, 1.97, 2.01, 9].map(at);
+		holder.remove();
+		return result;
+	}, svg);
+	expect(shown).toEqual([[0], [15], [29], [30], [30]]);
+
+	// Asked to loop, it's warned about as any other.
+	await act(page, (s) => s.setDialog("export"));
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	await dialog.getByRole("button", { name: "Loop", exact: true }).click();
+	await expect(jumps).toBeVisible();
+	await expect(said).toHaveCount(0);
+	await expect(dialog.getByRole("button", { name: "Use whole loop" })).toHaveCount(0);
+});
+
+test("a part that loops is set to loop, and a sprite sheet says what it holds", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await makeLoop(page, false);
+	// Red, blue, red, blue: the whole ends blue, its first two thirds end as they start.
+	await act(page, (s) =>
+		s.commit((doc) => {
+			doc.animation.duration = 3;
+			doc.animation.tracks[0].keys = ["#ff0000", "#0000ff", "#ff0000", "#0000ff"].map(
+				(value, time) => ({ id: `k${time}`, time, value, ease: "linear" }),
+			) as never;
+		}),
+	);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	const pressed = dialog
+		.getByRole("group", { name: "Playback" })
+		.getByRole("button", { pressed: true });
+	await dialog.getByRole("tab", { name: "Sprite sheet" }).click();
+	await expect(pressed).toHaveText("Once");
+	await expect(dialog.getByRole("status")).toHaveText(
+		"The animation doesn't end where it starts, so the sheet includes its last frame.",
+	);
+	await expect(dialog.getByText(/^31 frames .* ends on the last$/)).toBeVisible();
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	const to = dialog.getByRole("textbox", { name: "To", exact: true });
+	await to.fill("2");
+	await to.press("Enter");
+	await expect(pressed).toHaveText("Loop");
+	await expect(dialog.getByRole("status")).toHaveText("");
+	await to.fill("2.5");
+	await to.press("Enter");
+	await expect(pressed).toHaveText("Once");
+});
+
+test("each way to play says what it does in the format picked, and a greyed number has no drag cursor", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await makeLoop(page);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	const once = dialog.getByRole("button", { name: "Once", exact: true });
+	const loops = dialog.getByRole("textbox", { name: "Loops" });
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	await expect(loops).toHaveCSS("cursor", "ew-resize");
+	await dialog.getByRole("button", { name: "Loop", exact: true }).hover();
+	await expect(page.getByText(/^Starts over at the end.*even when Loops is 1\.$/)).toBeVisible();
+	await once.click();
+	await expect(loops).toBeDisabled();
+	await expect(loops).toHaveCSS("cursor", "default");
+	await expect(dialog.getByText("Loops", { exact: true })).toHaveCSS("cursor", "default");
+	await dialog.getByRole("tab", { name: "Video" }).click();
+	await once.hover();
+	await expect(page.getByText(/Nearly the same as Loop with 1 loop\.$/)).toBeVisible();
 });

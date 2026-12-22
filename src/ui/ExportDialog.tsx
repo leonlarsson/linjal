@@ -14,6 +14,7 @@ import {
 	loopsFor,
 	mostLoopsOf,
 	partOf,
+	type TPlayback,
 	type TWantedLoops,
 } from "#/render/exportLoops";
 import {
@@ -26,21 +27,29 @@ import {
 	fitsInCanvas,
 	frameCountOf,
 	frameRatesOf,
+	type ISpan,
+	secondsOf,
 	sheetLayoutOf,
 	spanOf,
 	type TExportFormat,
+	type TVideoQuality,
+	timeOfFrame,
+	VIDEO_QUALITIES,
 } from "#/render/exports";
 
 import {
+	Button,
 	Dialog,
 	Hint,
 	NumbersField,
+	SegmentedField,
 	SelectField,
 	SliderField,
 	TabPanel,
 	Tabs,
 	useDone,
 } from "./kit";
+import { SupportLink } from "./SupportLink";
 
 import styles from "./ExportDialog.module.css";
 
@@ -63,12 +72,11 @@ interface IPreviewProps {
 	/** How many frames a second the loop plays at. */
 	framesPerSecond: number;
 	/** The part of the loop that plays, in the document's seconds. */
-	start: number;
-	end: number;
+	span: ISpan;
 }
 
 /** What will be exported, small: the frame, or the loop playing. */
-const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, start, end }: IPreviewProps) => {
+const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, span }: IPreviewProps) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const scale = Math.min(PREVIEW_SIZE / doc.width, PREVIEW_SIZE / doc.height);
 	const width = Math.max(Math.round(doc.width * scale), 1);
@@ -91,14 +99,17 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, start, end }:
 		const started = performance.now();
 		let request = 0;
 		const tick = () => {
-			const elapsed = ((performance.now() - started) / 1000) % Math.max(end - start, 0.01);
 			// Frame by frame, as the export will be.
-			draw(start + Math.floor(elapsed * framesPerSecond) / framesPerSecond);
+			const count = frameCountOf(doc, framesPerSecond, span);
+			// What plays once stops on its last frame for a while, and is then shown again.
+			const held = span.playback === "once" ? Math.round(framesPerSecond * HELD_SECONDS) : 0;
+			const played = Math.floor(((performance.now() - started) / 1000) * framesPerSecond);
+			draw(timeOfFrame(span, Math.min(played % (count + held), count - 1), count));
 			request = requestAnimationFrame(tick);
 		};
 		request = requestAnimationFrame(tick);
 		return () => cancelAnimationFrame(request);
-	}, [doc, isAnimated, isHeld, time, scale, framesPerSecond, start, end]);
+	}, [doc, isAnimated, isHeld, time, scale, framesPerSecond, span]);
 	const ratio = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
 	return (
 		<div className={styles.preview} data-see-through={doc.background.isTransparent || undefined}>
@@ -111,6 +122,44 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, start, end }:
 		</div>
 	);
 };
+
+const FRAME_RATE_HINTS: Partial<Record<TExportFormat, string>> = {
+	animatedSvg: "Every frame is drawn in the file, so fewer frames make it smaller.",
+	spriteSheet: "Uses the document's frame rate.",
+};
+
+/** What a file does at the end of its part. */
+const PLAYBACKS: { value: TPlayback; label: string }[] = [
+	{ value: "loop", label: "Loop" },
+	{ value: "backAndForth", label: "Back and forth" },
+	{ value: "once", label: "Once" },
+];
+
+/** What each choice does to a file that plays by itself: a GIF, an animated SVG. */
+const PLAYBACK_ABOUT: Record<TPlayback, string> = {
+	loop: "Starts over at the end, for as long as it's shown, even when Loops is 1.",
+	backAndForth:
+		"Plays to the end and back to the start, then starts over. It never jumps, and takes twice as long.",
+	once: "Plays through one time and stops on the last frame.",
+};
+
+/** The same for the formats that don't decide themselves whether they start over. */
+const PLAYBACK_ABOUT_IN: Partial<Record<TExportFormat, Record<TPlayback, string>>> = {
+	video: {
+		loop: "Plays as many times as Loops says. Then the player or site decides whether it starts over.",
+		backAndForth:
+			"Plays to the end and back to the start, as many times as Loops says. It never jumps, and takes twice as long.",
+		once: "Plays through one time and ends on the last frame. Nearly the same as Loop with 1 loop.",
+	},
+	spriteSheet: {
+		loop: "Leaves out the very last frame, since it's the first one again.",
+		backAndForth: "Holds the frames to the end and those of the way back.",
+		once: "Holds the very last frame too, for an animation that stops there.",
+	},
+};
+
+/** How long the preview stays on the last frame of what plays once, in seconds. */
+const HELD_SECONDS = 1.2;
 
 /** What the Length field says for each format that moves; a format that can't repeat is greyed. */
 const LENGTH_HINTS: Partial<Record<TExportFormat, string>> = {
@@ -157,6 +206,7 @@ export const ExportDocDialog = ({
 	const [scaleText, setScaleText] = useState<TScale>(whole.width <= 128 ? "8" : "1");
 	// The rate picked for each format; a format not picked for yet starts on its own best.
 	const [pickedRates, setPickedRates] = useState<Partial<Record<TExportFormat, number>>>({});
+	const [quality, setQuality] = useState<TVideoQuality>("best");
 	// How fast an animated export plays: slower makes the file longer.
 	const [speedText, setSpeedText] = useState("1");
 	// The part of the loop an animated export holds, in the document's own seconds.
@@ -166,13 +216,30 @@ export const ExportDocDialog = ({
 		end: duration,
 		last: "end",
 	});
-	const range = partOf(wantedPart, duration);
+	const [pickedPlayback, setPickedPlayback] = useState<TPlayback>();
 	// How long the file is, as whole loops: a number of them, or a length to come nearest to.
 	const [wantedLoops, setWantedLoops] = useState<TWantedLoops>({ loops: 1 });
 	const [progress, setProgress] = useState<number | null>(null);
+	const settings = useRef<HTMLDivElement>(null);
+	const stopper = useRef<AbortController | null>(null);
+	// Taken off the page while it exports, it goes no further.
+	useEffect(() => () => stopper.current?.abort(), []);
 	const { isDone, markDone } = useDone();
 	const [isCopying, setIsCopying] = useState(false);
 	const format = EXPORT_FORMATS.find((candidate) => candidate.id === formatId) ?? EXPORT_FORMATS[0];
+	// An animation that doesn't end where it starts wasn't made to loop: it plays once, unless
+	// the part taken of it does loop, or something else is picked.
+	const closes = useMemo(
+		() => !format.isAnimated || closesOnItself(whole, spanOf(whole)),
+		[whole, format.isAnimated],
+	);
+	const { start, end } = partOf(wantedPart, duration);
+	const partCloses = useMemo(
+		() => closes || closesOnItself(whole, spanOf(whole, { start, end })),
+		[closes, whole, start, end],
+	);
+	const playback = pickedPlayback ?? (partCloses ? "loop" : "once");
+	const range = { start, end, playback };
 	const scale = Number.parseFloat(scaleText);
 	const speed = Number.parseFloat(speedText);
 	// Kept from one drawing of this form to the next: the preview starts over whenever its
@@ -182,18 +249,21 @@ export const ExportDocDialog = ({
 	const rates = frameRatesOf(format.id, doc);
 	const rate = pickedRates[format.id] ?? defaultFrameRateOf(format.id, doc);
 	// The same part in the slowed or sped-up loop.
-	const span = spanOf(doc, { start: range.start / speed, end: range.end / speed });
+	const [from, to] = [range.start / speed, range.end / speed];
+	const span = useMemo(
+		() => spanOf(doc, { start: from, end: to, playback }),
+		[doc, from, to, playback],
+	);
 	const frameCount = frameCountOf(doc, rate, span);
-	const loopSeconds = span.end - span.start;
-	const loops = format.canRepeat ? loopsFor(wantedLoops, loopSeconds) : 1;
+	const loopSeconds = secondsOf(span);
+	const playsOnce = playback === "once";
+	const loops = format.canRepeat && !playsOnce ? loopsFor(wantedLoops, loopSeconds) : 1;
 	const mostLoops = mostLoopsOf(loopSeconds);
 	// A GIF and an animated SVG start over by themselves, however few loops they hold.
 	const repeatsByItself = format.id === "gif" || format.id === "animatedSvg";
-	const repeats = loops > 1 || repeatsByItself;
-	const jumps = useMemo(
-		() => repeats && !closesOnItself(doc, { start: span.start, end: span.end }),
-		[doc, repeats, span.start, span.end],
-	);
+	const repeats = !playsOnce && (loops > 1 || repeatsByItself);
+	const jumps = useMemo(() => repeats && !closesOnItself(doc, span), [doc, repeats, span]);
+	const isPart = range.start > 0 || range.end < duration;
 	const isUnavailable = format.id === "video" && !canExportVideo();
 	const width = Math.max(Math.round(doc.width * scale), 1);
 	const height = Math.max(Math.round(doc.height * scale), 1);
@@ -204,7 +274,7 @@ export const ExportDocDialog = ({
 	if (format.id === "spriteSheet") {
 		facts.push(
 			`${width * sheet.columns} × ${height * sheet.rows} px`,
-			`${sheet.count} frames at ${width} × ${height} px, ${sheet.columns} per row`,
+			`${sheet.count} frames at ${width} × ${height} px, ${sheet.columns} per row${playsOnce ? ", ends on the last" : ""}`,
 		);
 	} else if (format.hasScale) {
 		facts.push(`${width} × ${height} px`);
@@ -213,10 +283,11 @@ export const ExportDocDialog = ({
 	}
 	if (format.isAnimated && format.id !== "spriteSheet") {
 		facts.push(
-			`${frameCount * loops} frames at ${rateLabel(rate)} fps, ${shownSeconds(loopSeconds * loops)} s${repeatsByItself ? ", repeats forever" : ""}`,
+			`${frameCount * loops} frames at ${rateLabel(rate)} fps, ${shownSeconds(loopSeconds * loops)} s${repeatsByItself ? (playsOnce ? ", plays once" : ", repeats forever") : ""}`,
 		);
 		// A length that no number of whole loops comes to says so, rather than changing without a word.
-		const wanted = format.canRepeat && "seconds" in wantedLoops ? wantedLoops.seconds : null;
+		const wanted =
+			format.canRepeat && !playsOnce && "seconds" in wantedLoops ? wantedLoops.seconds : null;
 		const isOff = wanted !== null && Math.abs(wanted - loopSeconds * loops) > 0.05;
 		if (loops > 1 || isOff) {
 			facts.push(
@@ -230,7 +301,17 @@ export const ExportDocDialog = ({
 			? fitsInCanvas(width * sheet.columns, height * sheet.rows)
 			: fitsInCanvas(width, height));
 
+	// The buttons under a warning go with it, so before one does, the keyboard is put on the
+	// setting it changes.
+	const focusPlayback = (value: TPlayback) =>
+		settings.current
+			?.querySelectorAll<HTMLElement>("[role=group] [aria-pressed]")
+			[PLAYBACKS.findIndex((each) => each.value === value)]?.focus({ preventScroll: true });
+
 	const run = async () => {
+		const controller = new AbortController();
+		const { signal } = controller;
+		stopper.current = controller;
 		setProgress(0);
 		try {
 			const blob = await exportDoc(whole, {
@@ -240,14 +321,20 @@ export const ExportDocDialog = ({
 				speed,
 				range,
 				loops,
+				quality,
 				framesPerSecond: rates.length > 0 ? rate : undefined,
 				onProgress: setProgress,
+				signal,
 			});
 			const name = `${fileNameOf(doc.name)}${format.id === "spriteSheet" ? "-sheet" : ""}.${fileExtensionOf(format, blob)}`;
 			downloadBlob(blob, name);
 			notify(`Exported ${name}`, sizeInWords(blob.size), "success");
 			onClose();
 		} catch {
+			if (signal.aborted) {
+				setProgress(null);
+				return;
+			}
 			notify("Export failed", "Try a smaller scale or a shorter loop.", "error");
 		}
 		setProgress(null);
@@ -267,21 +354,34 @@ export const ExportDocDialog = ({
 			wide
 			title="Export"
 			onOpenChange={(open) => {
-				if (!open && !isBusy) {
+				if (open) {
+					return;
+				}
+				// Cancel and Esc stop an export first, and leave its settings to be changed.
+				if (isBusy) {
+					stopper.current?.abort();
+				} else {
 					onClose();
 				}
 			}}
 			confirm={{
-				label: isBusy ? "Exporting…" : `Export ${format.label}`,
+				label: isBusy
+					? `Exporting… ${Math.floor((progress ?? 0) * 100)}%`
+					: `Export ${format.noun}`,
 				onConfirm: run,
 				disabled: isBusy || isUnavailable,
 				keepOpen: true,
 			}}
+			aside={<SupportLink isQuiet />}
 			alternative={{
 				label: "Copy as PNG",
 				icon: "copy",
 				onClick: () => void copy(),
-				disabledReason: format.id === "png" ? undefined : "Only a PNG can be copied",
+				disabledReason: isBusy
+					? "An export is running"
+					: format.isAnimated
+						? "Only a still picture can be copied"
+						: undefined,
 				isDone: isDone(),
 				isBusy: isCopying,
 			}}
@@ -292,6 +392,8 @@ export const ExportDocDialog = ({
 				tabs={EXPORT_FORMATS.map((candidate) => ({
 					value: candidate.id,
 					label: candidate.label,
+					disabled: isBusy && candidate.id !== formatId,
+					hint: "An export is running",
 				}))}
 			>
 				<TabPanel value={formatId}>
@@ -302,147 +404,229 @@ export const ExportDocDialog = ({
 							isHeld={isBusy}
 							time={time}
 							framesPerSecond={rate}
-							start={span.start}
-							end={span.end}
+							span={span}
 						/>
 
 						<div className={styles.fields}>
-							<SelectField
-								label="Scale"
-								value={scaleText}
-								disabled={!format.hasScale}
-								options={SCALES.map((value) => ({ value, label: `${value}×` }))}
-								onChange={setScaleText}
-								hint={format.hasScale ? undefined : "Vector formats scale to any size."}
-							/>
-
-							{!format.isAnimated && (
-								<SliderField
-									label="Frame"
-									value={frame}
-									min={0}
-									max={lastFrame}
-									step={1}
-									disabled={lastFrame === 0}
-									onChange={(value) => setFrame(Math.round(value))}
-								/>
-							)}
-
-							{format.isAnimated && (
+							<div ref={settings} className={styles.settings} inert={isBusy}>
 								<SelectField
-									label="Frame rate"
-									value={String(rate)}
-									disabled={rates.length === 0}
-									options={(rates.length > 0 ? rates : [rate]).map((value) => ({
-										value: String(value),
-										label: `${rateLabel(value)} fps`,
-									}))}
-									onChange={(value) =>
-										setPickedRates({ ...pickedRates, [format.id]: Number.parseFloat(value) })
-									}
-									hint={rates.length > 0 ? undefined : "Uses the document's frame rate."}
+									label="Scale"
+									value={scaleText}
+									disabled={!format.hasScale}
+									options={SCALES.map((value) => ({ value, label: `${value}×` }))}
+									onChange={setScaleText}
+									hint={format.hasScale ? undefined : "Vector formats scale to any size."}
 								/>
-							)}
 
-							{format.isAnimated && (
-								<SelectField
-									label="Speed"
-									value={speedText}
-									options={SPEEDS.map((value) => ({
-										value,
-										label: value === "1" ? "1× (as made)" : `${value}×`,
-									}))}
-									onChange={setSpeedText}
-									hint="How fast the loop plays in the file. Slower makes it longer; the document isn't changed."
-								/>
-							)}
+								{!format.isAnimated && (
+									<SliderField
+										label="Frame"
+										value={frame}
+										min={0}
+										max={lastFrame}
+										step={1}
+										disabled={lastFrame === 0}
+										onChange={(value) => setFrame(Math.round(value))}
+									/>
+								)}
 
-							{format.isAnimated && (
-								<NumbersField
-									label="Part"
-									hint="Which part of the loop the file holds, in the document's own seconds. Only the whole loop is sure to end where it starts."
-									numbers={[
-										{
-											word: "From",
-											name: "From",
-											value: range.start,
-											min: 0,
-											max: duration,
-											step: 0.1,
-											suffix: "s",
-											settles: true,
-											onChange: (start) => setWantedPart({ ...wantedPart, start, last: "start" }),
-										},
-										{
-											word: "To",
-											name: "To",
-											value: range.end,
-											min: 0,
-											max: duration,
-											step: 0.1,
-											suffix: "s",
-											settles: true,
-											onChange: (end) => setWantedPart({ ...wantedPart, end, last: "end" }),
-										},
-									]}
-								/>
-							)}
+								{format.isAnimated && (
+									<SelectField
+										label="Frame rate"
+										value={String(rate)}
+										disabled={rates.length === 0}
+										options={(rates.length > 0 ? rates : [rate]).map((value) => ({
+											value: String(value),
+											label: `${rateLabel(value)} fps`,
+										}))}
+										onChange={(value) =>
+											setPickedRates({ ...pickedRates, [format.id]: Number.parseFloat(value) })
+										}
+										hint={FRAME_RATE_HINTS[format.id]}
+									/>
+								)}
 
-							{format.isAnimated && (
-								<NumbersField
-									label="Length"
-									disabled={!format.canRepeat}
-									hint={LENGTH_HINTS[format.id]}
-									numbers={[
-										{
-											word: "Loops",
-											name: "Loops",
-											value: loops,
-											min: 1,
-											max: mostLoops,
-											step: 1,
-											settles: true,
-											onChange: (value) => setWantedLoops({ loops: value }),
-										},
-										{
-											word: "Total",
-											name: "Total length",
-											value: shownSeconds(loopSeconds * loops),
-											min: 0,
-											step: loopSeconds,
-											suffix: "s",
-											settles: true,
-											onChange: (value) => setWantedLoops({ seconds: value }),
-										},
-									]}
-								/>
-							)}
+								{format.id === "video" && (
+									<SelectField
+										label="Quality"
+										value={quality}
+										options={VIDEO_QUALITIES.map(({ id, label }) => ({ value: id, label }))}
+										onChange={setQuality}
+										hint="Each step down makes the file about half as large. Fine lines, grain and soft glows lose detail first."
+									/>
+								)}
 
-							{jumps && (
-								<Hint tone="warning">
-									The end doesn't match the start, so it jumps each time it repeats.
-								</Hint>
-							)}
+								{format.isAnimated && (
+									<SelectField
+										label="Speed"
+										value={speedText}
+										options={SPEEDS.map((value) => ({
+											value,
+											label: value === "1" ? "1× (as made)" : `${value}×`,
+										}))}
+										onChange={setSpeedText}
+										hint="How fast the loop plays in the file. Slower makes it longer; the document isn't changed."
+									/>
+								)}
 
-							{isTooLarge && (
-								<Hint tone="warning">
-									This may be larger than the browser can make. Pick a smaller scale if it fails.
-								</Hint>
-							)}
+								{format.isAnimated && (
+									<NumbersField
+										label="Part"
+										hint="Which part of the loop the file holds, in the document's own seconds. Only the whole loop is sure to end where it starts."
+										numbers={[
+											{
+												word: "From",
+												name: "From",
+												value: range.start,
+												min: 0,
+												max: duration,
+												step: 0.1,
+												suffix: "s",
+												settles: true,
+												onChange: (start) => setWantedPart({ ...wantedPart, start, last: "start" }),
+											},
+											{
+												word: "To",
+												name: "To",
+												value: range.end,
+												min: 0,
+												max: duration,
+												step: 0.1,
+												suffix: "s",
+												settles: true,
+												onChange: (end) => setWantedPart({ ...wantedPart, end, last: "end" }),
+											},
+										]}
+									/>
+								)}
 
-							{isUnavailable && <Hint>This browser can't export video. Use GIF instead.</Hint>}
+								{format.isAnimated && (
+									<SegmentedField
+										label="Playback"
+										value={playback}
+										options={PLAYBACKS.map((each) => ({
+											...each,
+											about: (PLAYBACK_ABOUT_IN[format.id] ?? PLAYBACK_ABOUT)[each.value],
+										}))}
+										keepsLabelsWhole
+										onChange={setPickedPlayback}
+										hint={
+											format.id === "spriteSheet"
+												? "Which frames the sheet holds."
+												: "What happens at the end of the part."
+										}
+									/>
+								)}
 
-							{format.id === "video" && !isUnavailable && (
-								<Hint>
-									Exports as MP4, or WebM where the browser can't make MP4.
-									{doc.background.isTransparent &&
-										" Video can't be transparent, so the background color is filled in."}
-								</Hint>
-							)}
+								{format.isAnimated && (
+									<NumbersField
+										label="Length"
+										disabled={!format.canRepeat || playsOnce}
+										hint={
+											playsOnce && format.id !== "spriteSheet"
+												? "It plays once. Set Playback to Loop or Back and forth to repeat it."
+												: LENGTH_HINTS[format.id]
+										}
+										numbers={[
+											{
+												word: "Loops",
+												name: "Loops",
+												value: loops,
+												min: 1,
+												max: mostLoops,
+												step: 1,
+												settles: true,
+												onChange: (value) => setWantedLoops({ loops: value }),
+											},
+											{
+												word: "Total",
+												name: "Total length",
+												value: shownSeconds(loopSeconds * loops),
+												min: 0,
+												step: loopSeconds,
+												suffix: "s",
+												settles: true,
+												onChange: (value) => setWantedLoops({ seconds: value }),
+											},
+										]}
+									/>
+								)}
 
-							{doc.background.isTransparent && format.id === "gif" && (
-								<Hint>GIF transparency has hard edges, so glows are cut off where they fade.</Hint>
-							)}
+								<div role="status" className={styles.notes}>
+									{jumps && (
+										<Hint
+											tone="warning"
+											actions={
+												<>
+													<Button
+														size="sm"
+														onClick={() => {
+															focusPlayback("backAndForth");
+															setPickedPlayback("backAndForth");
+														}}
+													>
+														Play back and forth
+													</Button>
+
+													<Button
+														size="sm"
+														onClick={() => {
+															focusPlayback("once");
+															setPickedPlayback("once");
+														}}
+													>
+														Play once
+													</Button>
+
+													{isPart && closes && (
+														<Button
+															size="sm"
+															onClick={() => {
+																focusPlayback(playback);
+																setWantedPart({ start: 0, end: duration, last: "end" });
+															}}
+														>
+															Use whole loop
+														</Button>
+													)}
+												</>
+											}
+										>
+											The end doesn't match the start, so it jumps each time it repeats.
+										</Hint>
+									)}
+
+									{playsOnce && !pickedPlayback && (
+										<Hint>
+											{format.id === "spriteSheet"
+												? "The animation doesn't end where it starts, so the sheet includes its last frame."
+												: "The animation doesn't end where it starts, so it's set to play once."}
+										</Hint>
+									)}
+								</div>
+
+								{isTooLarge && (
+									<Hint tone="warning">
+										This may be larger than the browser can make. Pick a smaller scale if it fails.
+									</Hint>
+								)}
+
+								{isUnavailable && <Hint>This browser can't export video. Use GIF instead.</Hint>}
+
+								{format.id === "video" && !isUnavailable && (
+									<Hint>
+										Exports as MP4, or WebM where the browser can't make MP4.
+										{doc.background.isTransparent &&
+											" Video can't be transparent, so the background color is filled in."}
+									</Hint>
+								)}
+
+								{doc.background.isTransparent && format.id === "gif" && (
+									<Hint>
+										GIF transparency has hard edges, so glows are cut off where they fade.
+									</Hint>
+								)}
+							</div>
 
 							<div
 								className={styles.progress}

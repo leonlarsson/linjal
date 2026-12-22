@@ -23,6 +23,33 @@ export const loopsFor = (wanted: TWantedLoops, loopSeconds: number) => {
 	return Math.min(Math.max(Math.round(loops), 1), mostLoopsOf(loopSeconds));
 };
 
+/**
+ * What a file does when it comes to the end of its part: starts over (`loop`), runs home again
+ * the way it came and then starts over (`backAndForth`), or stops there (`once`).
+ */
+export type TPlayback = "loop" | "backAndForth" | "once";
+
+/** How many frames a part takes, from how many steps long it is. */
+export const framesFor = (steps: number, playback: TPlayback = "loop") =>
+	({ loop: steps, backAndForth: steps * 2, once: steps + 1 })[playback];
+
+/** How many frames' time a part lasts: a last frame to stop on takes none of its own. */
+export const lastingFramesOf = (count: number, playback: TPlayback = "loop") =>
+	playback === "once" ? Math.max(count - 1, 1) : count;
+
+/**
+ * How far into its part a frame is, from 0 to 1. A loop stops a frame short of the end, which is
+ * its start again. Back and forth, the first half of the frames run to the end and the rest run
+ * home, each end shown once: whatever the part, the frame after the last is the first. Played
+ * once, the last frame is the very end, so what it stops on is how the animation ends.
+ */
+export const shareOfFrame = (frame: number, count: number, playback: TPlayback = "loop") => {
+	if (playback === "backAndForth") {
+		return 1 - Math.abs(1 - (2 * frame) / count);
+	}
+	return frame / lastingFramesOf(count, playback);
+};
+
 /** The part of the loop asked for, and which of its ends was set last. */
 export interface IWantedPart {
 	start: number;

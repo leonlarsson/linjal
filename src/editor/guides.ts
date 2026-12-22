@@ -253,3 +253,84 @@ export const snapMoveToGuides = (
 /** `snapMoveToGuides` with the document's guides, as the preferences have them. */
 export const snapDragToGuides = (box: IBounds, move: TVec) =>
 	snapMoveToGuides(box, move, editor().doc.guides, guideSnapReach());
+
+/** A side of what's being resized that follows the pointer. */
+export interface IFollowingSide {
+	axis: TGuide["axis"];
+	/** How the sizes across and down change for it: one of them, or both where they're held together. */
+	along: TVec;
+	/** Where it is when what's resized is this many times as wide and as tall. */
+	at: (factors: TVec) => number;
+	/** Roughly how far it moves for a step of 1 along `along`. */
+	span: number;
+}
+
+/** How near a side must come to its guide to count as on it, in px of the page. */
+const ON_GUIDE = 0.001;
+
+/**
+ * The steps `along` to take so that a side lands on a position, or null when it can't be brought
+ * there. A shape at an angle doesn't grow by as much as its handle is dragged, so where its side
+ * comes is asked for and the step corrected; an upright one is there at the first try.
+ */
+const stepOnto = (side: IFollowingSide, from: TVec, position: number) => {
+	const factorsAt = (step: number): TVec => [
+		from[0] + side.along[0] * step,
+		from[1] + side.along[1] * step,
+	];
+	let before = { step: 0, off: side.at(from) - position };
+	let step = -before.off / side.span;
+	for (let tries = 0; tries < 8 && Number.isFinite(step); tries++) {
+		const off = side.at(factorsAt(step)) - position;
+		if (Math.abs(off) <= ON_GUIDE) {
+			return factorsAt(step);
+		}
+		const slope = (off - before.off) / (step - before.step);
+		before = { step, off };
+		step -= off / slope;
+	}
+	return null;
+};
+
+/**
+ * How many times as wide and as tall to make something being resized, changed so that the sides
+ * that follow the pointer land on guides in reach. Two sides held together (Shift) go by the one
+ * nearest its guide.
+ */
+export const snapSizeToGuides = (
+	factors: TVec,
+	sides: IFollowingSide[],
+	guides: TGuide[],
+	reach: number,
+): TVec => {
+	if (reach <= 0) {
+		return factors;
+	}
+	const pulled = sides
+		.flatMap((side) => {
+			if (!guides.some((guide) => guide.axis === side.axis)) {
+				return [];
+			}
+			const at = side.at(factors);
+			const pull = pullOf(guides, side.axis, [at], reach);
+			return pull === null ? [] : [{ side, pull, position: at + pull }];
+		})
+		.sort((a, b) => Math.abs(a.pull) - Math.abs(b.pull));
+	const areHeldTogether = sides.some((side) => side.along[0] !== 0 && side.along[1] !== 0);
+	const taken = areHeldTogether ? pulled.slice(0, 1) : pulled;
+	let snapped = factors;
+	// Making a shape at an angle taller widens it too, so the two sides take turns until both are there.
+	for (let round = 0; round < 6; round++) {
+		for (const { side, position } of taken) {
+			snapped = stepOnto(side, snapped, position) ?? snapped;
+		}
+		if (taken.every(({ side, position }) => Math.abs(side.at(snapped) - position) <= ON_GUIDE)) {
+			break;
+		}
+	}
+	return snapped;
+};
+
+/** `snapSizeToGuides` with the document's guides, as the preferences have them. */
+export const snapResizeToGuides = (factors: TVec, sides: IFollowingSide[]) =>
+	snapSizeToGuides(factors, sides, editor().doc.guides, guideSnapReach());

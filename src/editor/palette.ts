@@ -108,7 +108,7 @@ export const paletteCommands = (
 				return false;
 			}
 			names.add(command.name);
-			return matches(`${command.name} ${command.group}`, words);
+			return matches(`${command.name} ${command.alsoCalled ?? ""} ${command.group}`, words);
 		})
 		.map((command) => ({ ...command, id: `command:${command.name}` }));
 	if (words.length > 0) {
