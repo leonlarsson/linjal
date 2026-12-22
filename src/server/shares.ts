@@ -4,8 +4,9 @@ import { repairDoc } from "#/doc/repair";
 import { DEFAULT_GRID, patternFromLink, patternToLink } from "#/editor/patternLink";
 import { safeJson } from "#/lib/safeJson";
 import { isShareId, PERMANENT, SHARE_KINDS, type TShareKind } from "#/lib/shares";
+import { sizeInWords } from "#/lib/size";
 
-import { bytesOf, MOST_SHARED_BYTES, sizeInWords } from "./shareLimits";
+import { bytesOf, MOST_SHARED_BYTES } from "./shareLimits";
 import { fitMetadata } from "./sharingControls";
 
 /**

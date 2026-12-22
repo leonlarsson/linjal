@@ -6,10 +6,11 @@ import {
 	SHARE_KINDS,
 	type TShareKind,
 } from "#/lib/shares";
+import { sizeInWords } from "#/lib/size";
 import { textUpTo } from "#/lib/textUpTo";
 
 import { rateLimitKeyOf } from "./rateLimitKey";
-import { MOST_SENT_BYTES, MOST_SHARED_BYTES, sizeInWords } from "./shareLimits";
+import { MOST_SENT_BYTES, MOST_SHARED_BYTES } from "./shareLimits";
 import { deleteShare, type IShareStore, readShare, ShareRefused, share } from "./shares";
 import { isSharingDisabled, SHARING_PAUSED } from "./sharingControls";
 

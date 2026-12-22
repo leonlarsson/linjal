@@ -288,46 +288,64 @@ export const displayListToSvg = (list: IDisplayList, options: ISvgOptions = {}) 
 /**
  * An animation as one SVG that plays by itself, in a browser or an `<img>`: every frame is
  * drawn once and CSS shows them one at a time. It plays exactly what the editor shows,
- * whatever moves, at the cost of a file that grows with the number of frames.
+ * whatever moves, at the cost of a file that grows with the number of frames. The frames are
+ * handed in one at a time, so a page can do other things between them.
  */
+export const startAnimatedSvg = (count: number, duration: number, options: ISvgOptions = {}) => {
+	const definitions = new Definitions("d");
+	let first: IDisplayList | null = null;
+	// Each frame as its parts, in drawing order: the backdrop's, then one per shape.
+	const parts: string[][] = [];
+	// A part that looks the same in several frames (a shape that isn't moving) is written
+	// once and referred to, which is most of what keeps a long loop's file small.
+	const uses = new Map<string, number>();
+	const add = (frame: IDisplayList) => {
+		first ??= frame;
+		const drawn = [
+			...frame.backdrop.map((item) => itemToSvg(item, definitions)),
+			...partsOf(frame.groups, frame, definitions),
+		];
+		for (const part of drawn) {
+			uses.set(part, (uses.get(part) ?? 0) + 1);
+		}
+		parts.push(drawn);
+	};
+	const finish = () => {
+		if (!first) {
+			return "";
+		}
+		const shared = new Definitions("s");
+		const body = parts
+			.map((frame, i) => {
+				const inside = frame
+					.map((part) =>
+						(uses.get(part) ?? 0) > 1 && part.length > 40
+							? `<use href="#${shared.add("g", "", part)}"/>`
+							: part,
+					)
+					.join("");
+				return `<g class="f" style="animation-delay:${n((i * duration) / count)}s">${inside}</g>`;
+			})
+			.join("");
+		definitions.written.push(...shared.written);
+		const style = [
+			`.f{visibility:hidden;animation:f ${n(duration)}s step-end infinite}`,
+			`@keyframes f{0%{visibility:visible}${n(100 / count)}%{visibility:hidden}}`,
+		].join("");
+		return wrap(first, definitions, body, options, style);
+	};
+	return { add, finish };
+};
+
+/** `startAnimatedSvg()` with every frame at once. */
 export const framesToAnimatedSvg = (
 	frames: IDisplayList[],
 	duration: number,
 	options: ISvgOptions = {},
 ) => {
-	const definitions = new Definitions("d");
-	const count = frames.length;
-	if (count === 0) {
-		return "";
+	const svg = startAnimatedSvg(frames.length, duration, options);
+	for (const frame of frames) {
+		svg.add(frame);
 	}
-	// Each frame as its parts, in drawing order: the backdrop's, then one per shape.
-	const parts = frames.map((frame) => [
-		...frame.backdrop.map((item) => itemToSvg(item, definitions)),
-		...partsOf(frame.groups, frame, definitions),
-	]);
-	// A part that looks the same in several frames (a shape that isn't moving) is written
-	// once and referred to, which is most of what keeps a long loop's file small.
-	const uses = new Map<string, number>();
-	for (const part of parts.flat()) {
-		uses.set(part, (uses.get(part) ?? 0) + 1);
-	}
-	const shared = new Definitions("s");
-	const body = parts
-		.map((frame, i) => {
-			const inside = frame
-				.map((part) =>
-					(uses.get(part) ?? 0) > 1 && part.length > 40
-						? `<use href="#${shared.add("g", "", part)}"/>`
-						: part,
-				)
-				.join("");
-			return `<g class="f" style="animation-delay:${n((i * duration) / count)}s">${inside}</g>`;
-		})
-		.join("");
-	definitions.written.push(...shared.written);
-	const style = [
-		`.f{visibility:hidden;animation:f ${n(duration)}s step-end infinite}`,
-		`@keyframes f{0%{visibility:visible}${n(100 / count)}%{visibility:hidden}}`,
-	].join("");
-	return wrap(frames[0], definitions, body, options, style);
+	return svg.finish();
 };

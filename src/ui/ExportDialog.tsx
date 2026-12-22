@@ -6,6 +6,7 @@ import type { TDoc } from "#/doc/schema";
 import { useEditor } from "#/editor/store";
 import { notify } from "#/editor/toasts";
 import { downloadBlob, fileNameOf } from "#/lib/download";
+import { roughSizeInWords, sizeInWords } from "#/lib/size";
 import { copyAsPng } from "#/render/copyPng";
 import { renderToCanvas } from "#/render/drawCanvas";
 import { loopsFor, mostLoopsOf, type TWantedLoops } from "#/render/exportLoops";
@@ -16,11 +17,15 @@ import {
 	EXPORT_FORMATS,
 	exportDoc,
 	fileExtensionOf,
+	fitsInCanvas,
 	frameCountOf,
 	frameRatesOf,
+	guessSize,
+	type ISpan,
 	sheetLayoutOf,
 	spanOf,
 	type TExportFormat,
+	type TSizeGuess,
 } from "#/render/exports";
 
 import {
@@ -104,6 +109,9 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, start, end }:
 	);
 };
 
+/** A file past this is heavy to send or put on a page. */
+const LARGE_BYTES = 25_000_000;
+
 /** What the Loops field says for each format that moves; a format that can't repeat is greyed. */
 const LOOPS_HINTS: Partial<Record<TExportFormat, string>> = {
 	gif: "How many times the file holds the loop. A GIF already repeats by itself, so this is for a site or app that turns it into a video. The file grows with every loop.",
@@ -116,6 +124,38 @@ const LOOPS_HINTS: Partial<Record<TExportFormat, string>> = {
 const shownSeconds = (seconds: number) => Math.round(seconds * 100) / 100;
 
 const SPEEDS = ["0.25", "0.5", "0.75", "1", "1.5", "2", "4"];
+
+/**
+ * Guesses how large a file of this part of the document comes to, once the settings have rested a
+ * moment; null until it's known, and for the formats it isn't said for. While another part is
+ * measured, the last guess stands.
+ */
+const useSizeGuess = (
+	format: TExportFormat,
+	doc: TDoc,
+	{ start, end }: ISpan,
+	isHeld: boolean,
+): TSizeGuess | null => {
+	const [known, setKnown] = useState<{ format: TExportFormat; guess: TSizeGuess | null }>();
+	useEffect(() => {
+		if (isHeld) {
+			return;
+		}
+		let isStale = false;
+		const timer = setTimeout(async () => {
+			// What can't be measured is left unsaid: the export itself says what went wrong.
+			const guess = await guessSize(format, doc, { start, end }).catch(() => null);
+			if (!isStale) {
+				setKnown({ format, guess });
+			}
+		}, 250);
+		return () => {
+			isStale = true;
+			clearTimeout(timer);
+		};
+	}, [format, doc, start, end, isHeld]);
+	return known?.format === format ? known.guess : null;
+};
 
 interface IExportDocDialogProps {
 	doc: TDoc;
@@ -181,6 +221,9 @@ export const ExportDocDialog = ({
 	const height = Math.max(Math.round(doc.height * scale), 1);
 	const sheet = sheetLayoutOf(doc, span);
 	const isBusy = progress !== null;
+	const guess = useSizeGuess(format.id, whole, range, isBusy);
+	const bytes = guess?.({ area: width * height, frameCount: frameCount * loops }) ?? 0;
+	const aboutBytes = bytes > 0 ? `, about ${roughSizeInWords(bytes)}` : "";
 
 	const facts: string[] = [];
 	if (format.id === "spriteSheet") {
@@ -189,9 +232,9 @@ export const ExportDocDialog = ({
 			`${sheet.count} frames at ${width} × ${height} px, ${sheet.columns} per row`,
 		);
 	} else if (format.hasScale) {
-		facts.push(`${width} × ${height} px`);
+		facts.push(`${width} × ${height} px${aboutBytes}`);
 	} else {
-		facts.push(`${doc.width} × ${doc.height}, scales to any size`);
+		facts.push(`${doc.width} × ${doc.height}, scales to any size${aboutBytes}`);
 	}
 	if (format.isAnimated && format.id !== "spriteSheet") {
 		facts.push(
@@ -201,11 +244,11 @@ export const ExportDocDialog = ({
 			facts.push(`${loops} loops of ${shownSeconds(loopSeconds)} s`);
 		}
 	}
-	const isHeavy =
+	const isTooLarge =
 		format.hasScale &&
-		format.isAnimated &&
-		format.id !== "video" &&
-		width * height * frameCount * loops > 60_000_000;
+		!(format.id === "spriteSheet"
+			? fitsInCanvas(width * sheet.columns, height * sheet.rows)
+			: fitsInCanvas(width, height));
 
 	const run = async () => {
 		setProgress(0);
@@ -222,11 +265,7 @@ export const ExportDocDialog = ({
 			});
 			const name = `${fileNameOf(doc.name)}${format.id === "spriteSheet" ? "-sheet" : ""}.${fileExtensionOf(format, blob)}`;
 			downloadBlob(blob, name);
-			notify(
-				`Exported ${name}`,
-				`${(blob.size / 1024).toFixed(blob.size < 102_400 ? 1 : 0)} KB`,
-				"success",
-			);
+			notify(`Exported ${name}`, sizeInWords(blob.size), "success");
 			onClose();
 		} catch {
 			notify("Export failed", "Try a smaller scale or a shorter loop.", "error");
@@ -270,7 +309,10 @@ export const ExportDocDialog = ({
 			<Tabs
 				value={formatId}
 				onChange={setFormatId}
-				tabs={EXPORT_FORMATS.map((candidate) => ({ value: candidate.id, label: candidate.label }))}
+				tabs={EXPORT_FORMATS.map((candidate) => ({
+					value: candidate.id,
+					label: candidate.label,
+				}))}
 			>
 				<TabPanel value={formatId}>
 					<div className={styles.layout}>
@@ -396,7 +438,19 @@ export const ExportDocDialog = ({
 								<Hint>The end doesn't match the start, so it jumps each time it repeats.</Hint>
 							)}
 
-							{isHeavy && <Hint>Large export. This may take a while and make a big file.</Hint>}
+							{bytes > LARGE_BYTES && (
+								<Hint tone="warning">
+									{format.id === "gif"
+										? "That's a large file. A lower frame rate, a smaller scale or a video makes it smaller."
+										: "That's a large file. A shorter part of the loop or a video makes it smaller."}
+								</Hint>
+							)}
+
+							{isTooLarge && (
+								<Hint tone="warning">
+									This may be larger than the browser can make. Pick a smaller scale if it fails.
+								</Hint>
+							)}
 
 							{isUnavailable && <Hint>This browser can't export video. Use GIF instead.</Hint>}
 

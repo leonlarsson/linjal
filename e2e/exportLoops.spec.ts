@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 
 import type { TDoc } from "#/doc/schema";
@@ -220,4 +221,49 @@ test("a loop is said to jump only when its ends look different", async ({ page }
 	expect(half("light-show")).toBe(false);
 	// Half of Spectrum is a loop of its own.
 	expect(half("spectrum")).toBe(true);
+});
+
+test("a GIF's size is said before it's made, and an ordinary one isn't called large", async ({
+	page,
+}) => {
+	await openEditor(page);
+	// A second or so at full HD, which used to be warned about by its pixels alone.
+	await act(page, (s) => {
+		s.openDoc({ ...s.doc, width: 1920, height: 1080 });
+		s.setDialog("export");
+	});
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	await dialog.getByRole("textbox", { name: "To", exact: true }).fill("1.3");
+	const size = dialog.getByText(/^1920 × 1080 px, about/);
+	await expect(size).toBeVisible();
+	await expect(dialog.getByText(/large/i)).toHaveCount(0);
+	const said = /about ([\d.]+) (kB|MB)/.exec((await size.textContent()) ?? "");
+	const saidBytes = Number(said?.[1]) * (said?.[2] === "MB" ? 1_000_000 : 1000);
+	const download = page.waitForEvent("download");
+	await dialog.getByRole("button", { name: "Export GIF" }).click();
+	const { size: bytes } = await stat(await (await download).path());
+	expect(saidBytes / bytes).toBeGreaterThan(0.5);
+	expect(saidBytes / bytes).toBeLessThan(2);
+	// Many times over it's large, and says what helps.
+	await act(page, (s) => s.setDialog("export"));
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	await dialog.getByRole("textbox", { name: "Loops" }).fill("60");
+	await expect(dialog.getByText(/That's a large file/)).toBeVisible();
+});
+
+test("an animated SVG's size is said before it's made", async ({ page }) => {
+	await openEditor(page);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "Animated SVG" }).click();
+	const size = dialog.getByText(/scales to any size, about/);
+	await expect(size).toBeVisible();
+	const said = /about ([\d.]+) (kB|MB)/.exec((await size.textContent()) ?? "");
+	const saidBytes = Number(said?.[1]) * (said?.[2] === "MB" ? 1_000_000 : 1000);
+	const download = page.waitForEvent("download");
+	await dialog.getByRole("button", { name: "Export Animated SVG" }).click();
+	const { size: bytes } = await stat(await (await download).path());
+	expect(saidBytes / bytes).toBeGreaterThan(0.5);
+	expect(saidBytes / bytes).toBeLessThan(2);
 });

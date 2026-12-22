@@ -4,7 +4,7 @@ import type { EncodedPacket } from "mediabunny";
 import { buildDisplayList } from "#/doc/displayList";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
-import { displayListToSvg, framesToAnimatedSvg } from "#/doc/svg";
+import { displayListToSvg, startAnimatedSvg } from "#/doc/svg";
 
 import { renderToCanvas } from "./drawCanvas";
 import { mostLoopsOf } from "./exportLoops";
@@ -197,6 +197,14 @@ export const fileExtensionOf = (format: IExportFormat, blob: Blob) =>
 
 /** Lets the page breathe between frames, so the progress bar moves and the tab doesn't freeze. */
 const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** The largest picture a browser's canvas reliably makes: its longer side, and its pixels in all. */
+const MOST_CANVAS_SIDE = 16384;
+const MOST_CANVAS_PIXELS = 120_000_000;
+
+/** Whether a browser reliably makes a picture of this size. */
+export const fitsInCanvas = (width: number, height: number) =>
+	Math.max(width, height) <= MOST_CANVAS_SIDE && width * height <= MOST_CANVAS_PIXELS;
 
 const canvasToBlob = (canvas: HTMLCanvasElement) =>
 	new Promise<Blob>((resolve, reject) => {
@@ -392,6 +400,60 @@ const exportVideo = async (
 	throw new Error("no video codec");
 };
 
+const exportAnimatedSvg = async (
+	doc: TDoc,
+	span: ISpan,
+	{ framesPerSecond, onProgress }: IExportOptions,
+) => {
+	const count = frameCountOf(doc, framesPerSecond, span);
+	const svg = startAnimatedSvg(count, span.end - span.start, { title: doc.name });
+	for (let frame = 0; frame < count; frame++) {
+		svg.add(buildDisplayList(doc, timeOfFrame(span, frame, count)));
+		onProgress?.((frame + 1) / count);
+		await breathe();
+	}
+	return new Blob([svg.finish()], { type: "image/svg+xml" });
+};
+
+/** How many px a frame is drawn at to see how heavy a GIF of it is, and how many frames. */
+const SAMPLE_AREA = 150_000;
+const SAMPLED_FRAMES = 3;
+
+/** About how many bytes a file of so many frames comes to, each of so many px. */
+export type TSizeGuess = (file: { area: number; frameCount: number }) => number;
+
+/**
+ * How heavy this artwork is in a format, from a few of its frames made as that format makes them:
+ * flat colors take a tenth of what soft ones do, so it can only be known by trying. Null for the
+ * formats it isn't said for.
+ */
+export const guessSize = async (
+	format: TExportFormat,
+	doc: TDoc,
+	range: ISpan,
+): Promise<TSizeGuess | null> => {
+	const span = spanOf(doc, range);
+	const framesPerSecond = SAMPLED_FRAMES / (span.end - span.start);
+	const options = { format, time: 0, framesPerSecond };
+	if (format === "gif") {
+		const scale = Math.sqrt(SAMPLE_AREA / (doc.width * doc.height));
+		const { size } = await exportGif(doc, span, { ...options, scale });
+		const perFrame = size / frameCountOf(doc, framesPerSecond, span);
+		// Twice the area takes less than twice the bytes, as the same colors run on for longer.
+		return ({ area, frameCount }) => perFrame * (area / SAMPLE_AREA) ** 0.7 * frameCount;
+	}
+	if (format === "animatedSvg") {
+		// What doesn't change is in the file once, and the rest once a frame: two files of
+		// different lengths tell how much is which.
+		const one = await exportAnimatedSvg(doc, span, { ...options, scale: 1, framesPerSecond: 0 });
+		const few = await exportAnimatedSvg(doc, span, { ...options, scale: 1 });
+		const more = frameCountOf(doc, framesPerSecond, span) - 1;
+		const perFrame = more > 0 ? Math.max((few.size - one.size) / more, 0) : 0;
+		return ({ frameCount }) => one.size + perFrame * (frameCount - 1);
+	}
+	return null;
+};
+
 /** How a sprite sheet is laid out: frames left to right, top to bottom. */
 export const sheetLayoutOf = (doc: TDoc, span = spanOf(doc)) => {
 	const count = frameCountOf(doc, undefined, span);
@@ -442,16 +504,8 @@ export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<B
 					type: "image/svg+xml",
 				},
 			);
-		case "animatedSvg": {
-			const count = frameCountOf(doc, undefined, span);
-			const frames = [];
-			for (let frame = 0; frame < count; frame++) {
-				frames.push(buildDisplayList(doc, timeOfFrame(span, frame, count)));
-			}
-			return new Blob([framesToAnimatedSvg(frames, span.end - span.start, { title: doc.name })], {
-				type: "image/svg+xml",
-			});
-		}
+		case "animatedSvg":
+			return exportAnimatedSvg(doc, span, options);
 		case "gif":
 			return exportGif(doc, span, { ...options, loops });
 		case "video":
