@@ -145,3 +145,42 @@ describe("a pattern's folded cells", () => {
 		expect(folded).toBeGreaterThan(0);
 	});
 });
+
+describe("pieces of one shape that touch", () => {
+	/** A square of its own points and edges. */
+	const square = (id: string, x: number, y: number, side: number) => {
+		const corners: TVec[] = [
+			[x, y],
+			[x + side, y],
+			[x + side, y + side],
+			[x, y + side],
+		];
+		return outlinesParts([corners], numberedIds(id));
+	};
+	const holesOf = (...pieces: ReturnType<typeof square>[]) =>
+		freshTopologyOf(
+			newShape({
+				points: pieces.flatMap((piece) => piece.points),
+				edges: pieces.flatMap((piece) => piece.edges),
+			}),
+		).surfaces.map((surface) => surface.holes.length);
+
+	it("lie beside each other, whichever side they touch on", () => {
+		const middle = square("m", 100.1, 100.1, 100.3);
+		for (const [x, y] of [
+			[200.4, 130],
+			[60.1, 130],
+			[130, 200.4],
+			[130, 60.1],
+		]) {
+			expect(holesOf(middle, square("s", x, y, 40)), `${x} ${y}`).toEqual([0, 0]);
+			expect(holesOf(square("s", x, y, 40), middle), `${x} ${y}`).toEqual([0, 0]);
+		}
+	});
+
+	it("are a hole when one lies inside the other, touching it or not", () => {
+		const outer = square("o", 0, 0, 100);
+		expect(holesOf(outer, square("i", 0, 30, 40))).toEqual([1, 0]);
+		expect(holesOf(outer, square("i", 30, 30, 40))).toEqual([1, 0]);
+	});
+});

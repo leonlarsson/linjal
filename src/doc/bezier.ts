@@ -204,6 +204,17 @@ export const isInsidePolygons = (polygons: TVec[][], p: TVec) => {
 	return inside;
 };
 
+/** Whether a point lies on an outline itself, where asking if it's inside goes by rounding. */
+export const isOnPolygon = (polygon: TVec[], [x, y]: TVec) =>
+	polygon.some(([bx, by], i) => {
+		const [ax, ay] = polygon[(i + polygon.length - 1) % polygon.length];
+		const [dx, dy] = [bx - ax, by - ay];
+		const long = dx * dx + dy * dy;
+		const share = long > 0 ? ((x - ax) * dx + (y - ay) * dy) / long : 0;
+		const at = Math.min(Math.max(share, 0), 1);
+		return Math.abs(ax + dx * at - x) < 1e-6 && Math.abs(ay + dy * at - y) < 1e-6;
+	});
+
 /** A point well inside the outlines (holes respected), or null when they enclose nothing. */
 export const pointInsidePolygons = (polygons: TVec[][]): TVec | null => {
 	let minY = Number.POSITIVE_INFINITY;
