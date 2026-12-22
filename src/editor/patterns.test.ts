@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { membersOf } from "#/doc/groups";
-import { newDoc, polylineShape } from "#/doc/makers";
+import { newDoc, polylineShape, rectShape } from "#/doc/makers";
 import { DEFAULT_PATTERN, type TPatternOptions, withPatternAdded } from "#/doc/patterns";
 
-import { patternCommandName, patternOfSelection } from "./patterns";
+import { patternCommandName, patternOfSelection, whyNoPatternInside } from "./patterns";
 
 /** A line, and a pattern over it. */
 const withPattern = (settings: Partial<TPatternOptions>) => {
@@ -27,6 +27,25 @@ const withPattern = (settings: Partial<TPatternOptions>) => {
 	}
 	return { doc, line, pattern };
 };
+
+describe("whether a pattern can go inside what's selected", () => {
+	it("takes one closed shape, and says why not otherwise", () => {
+		const closed = rectShape(0, 0, 50, 50);
+		const open = polylineShape(
+			[
+				[0, 0],
+				[50, 0],
+				[50, 50],
+			],
+			false,
+		);
+		const shapes = [closed, open];
+		expect(whyNoPatternInside(shapes, [closed.id])).toBeNull();
+		expect(whyNoPatternInside(shapes, [open.id])).toMatch(/closed/);
+		expect(whyNoPatternInside(shapes, [])).toMatch(/only one/);
+		expect(whyNoPatternInside(shapes, [closed.id, open.id])).toMatch(/only one/);
+	});
+});
 
 describe("which pattern is selected", () => {
 	it("is the one all of what's selected is in, whole or in part", () => {

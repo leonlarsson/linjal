@@ -1,4 +1,4 @@
-import type { IDisplayList, IDrawGroup, IDrawItem } from "#/doc/displayList";
+import { type IDisplayList, type IDrawGroup, type IDrawItem, MITER_LIMIT } from "#/doc/displayList";
 import { GRAIN_TILE, grainPixels, type IGrainLook } from "#/doc/grain";
 import type { TResolvedPaint } from "#/doc/paint";
 import type { TMarkOutline, TPath } from "#/doc/path";
@@ -283,6 +283,7 @@ const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix, isSaved = false
 		ctx.lineWidth = width;
 		ctx.lineCap = cap;
 		ctx.lineJoin = join;
+		ctx.miterLimit = MITER_LIMIT;
 		ctx.setLineDash(dash ?? []);
 		ctx.lineDashOffset = dashOffset;
 		if (kept) {

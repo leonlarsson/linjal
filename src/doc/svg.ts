@@ -1,7 +1,7 @@
 import { splitAlpha } from "#/lib/color";
 import { isIdentity, round, type TMatrix } from "#/lib/math";
 
-import type { IDisplayList, IDrawGroup, IDrawItem } from "./displayList";
+import { type IDisplayList, type IDrawGroup, type IDrawItem, MITER_LIMIT } from "./displayList";
 import { GRAIN_TILE, grainDataUrl } from "./grain";
 import { conicWedges, type TResolvedPaint } from "./paint";
 import { pathToSvg } from "./path";
@@ -149,6 +149,9 @@ const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
 			`stroke-linecap="${cap}"`,
 			`stroke-linejoin="${join}"`,
 		);
+		if (join === "miter") {
+			attributes.push(`stroke-miterlimit="${MITER_LIMIT}"`);
+		}
 		if (dash) {
 			attributes.push(`stroke-dasharray="${n(dash[0])} ${n(dash[1])}"`);
 			if (dashOffset !== 0) {

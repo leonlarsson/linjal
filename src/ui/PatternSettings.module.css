@@ -524,6 +524,24 @@
 	}
 }
 
+/* Undo and Redo beside the throws (a phone) are two icons more, 60px with their gaps; on the
+   smallest phones the throws then lose their icons too. */
+@container (max-width: 331px) {
+	.head[data-with-undo] .long {
+		display: none;
+	}
+
+	.head[data-with-undo] .short {
+		display: inline;
+	}
+}
+
+@container (max-width: 306px) {
+	.head[data-with-undo] > button[data-block] > svg {
+		display: none;
+	}
+}
+
 /* A block of the settings that isn't a field (the kinds, the presets, the examples): no box of its
    own, gone while a search doesn't find it. */
 .searchable {

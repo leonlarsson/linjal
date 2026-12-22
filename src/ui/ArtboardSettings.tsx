@@ -7,6 +7,7 @@ import {
 	setScalesArtwork,
 } from "#/editor/artboard";
 import { useEditor } from "#/editor/store";
+import { fitArtboardIfLost } from "#/editor/view";
 
 import {
 	AnchorField,
@@ -99,6 +100,9 @@ export const ArtboardFields = () => {
 					const size = PRESETS.find((candidate) => candidate.label === label);
 					if (size) {
 						setArtboardSize({ width: size.width, height: size.height }, false);
+						// Picked from a list, it can be many times what it was, or a fraction. (One that's typed or dragged
+						// goes through sizes on its way, and the view would jump about under it.)
+						fitArtboardIfLost();
 					}
 				}}
 			/>

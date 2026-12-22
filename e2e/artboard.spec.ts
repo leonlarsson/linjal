@@ -259,3 +259,35 @@ test("a resized document exports the same picture, pixel by pixel", async ({ pag
 	expect(results.filter((one) => !one.isSameSize)).toEqual([]);
 	expect(results.filter((one) => one.off > 0.0005 || one.mean > 0.5)).toEqual([]);
 });
+
+test("a large size picked for the artboard is all in view, a tiny one is brought close, and one that fits leaves the zoom", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
+	const pick = async (name: string) => {
+		await page.getByRole("combobox", { name: "Preset" }).click();
+		await page.getByRole("option", { name, exact: true }).click();
+	};
+	const look = () =>
+		read(page, ({ view, doc, viewportSize }) => ({
+			zoom: view.zoom,
+			isAllInView:
+				view.x >= 0 &&
+				view.y >= 0 &&
+				view.x + doc.width * view.zoom <= viewportSize.width &&
+				view.y + doc.height * view.zoom <= viewportSize.height,
+		}));
+	const before = await look();
+	expect(before.isAllInView).toBe(true);
+	await pick("256 × 256");
+	expect((await look()).zoom).toBe(before.zoom);
+	await pick("1080 × 1920");
+	const after = await look();
+	expect(after.isAllInView).toBe(true);
+	expect(after.zoom).toBeLessThan(before.zoom);
+	// From there a small one would be a speck, so it's brought closer.
+	await pick("64 × 64");
+	expect((await look()).isAllInView).toBe(true);
+	expect((await look()).zoom).toBeGreaterThan(1);
+});

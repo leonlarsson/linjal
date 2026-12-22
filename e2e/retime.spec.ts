@@ -47,6 +47,7 @@ test("an animated export plays slower or faster without changing the document", 
 	expect(await read(page, (s) => s.doc.animation.duration)).toBe(3);
 	// A still has no speed to set.
 	await page.getByRole("button", { name: "Export" }).first().click();
+	await page.getByRole("tab", { name: "PNG" }).click();
 	await expect(page.getByRole("combobox", { name: "Speed" })).toHaveCount(0);
 });
 

@@ -1,5 +1,17 @@
 import { hsvToRgb, lightnessOf, mixColors, shade, toHex } from "#/lib/color";
-import { degToRad, seededRandom, TAU, type TVec } from "#/lib/math";
+import {
+	applyMatrix,
+	applyToDirection,
+	around,
+	degToRad,
+	multiply,
+	rotation,
+	scaling,
+	seededRandom,
+	TAU,
+	type TVec,
+	translation,
+} from "#/lib/math";
 
 import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
@@ -74,6 +86,7 @@ import {
 	type TPaint,
 	type TPattern,
 	type TShape,
+	type TTransform,
 } from "./schema";
 import { filledShapeFromPathData } from "./svgPath";
 import { crossingOfCells, edgeIdsOfSurfaceKey, freshTopologyOf, surfaceKeyOf } from "./topology";
@@ -2495,9 +2508,97 @@ export const withPatternAdded = (
 	};
 };
 
+/** How a pattern has been moved, turned and resized since it was made, all its shapes as one. */
+interface ICarried {
+	turn: Pick<TTransform, "rotation" | "scaleX" | "scaleY">;
+	/** What's added to a place once it's turned and resized around the page's corner. */
+	by: TVec;
+}
+
+/** In how many of a shape's points it's asked how far the shape is from where it was made. */
+const PLACES_ASKED = 9;
+/** How near those answers must be to each other, in px, for the shape to have moved as it was. */
+const SAME_PLACE = 0.5;
+
+const matrixOfTurn = ({ rotation: degrees, scaleX, scaleY }: ICarried["turn"]) =>
+	multiply(rotation(degToRad(degrees)), scaling(scaleX, scaleY));
+
+/** How one shape was moved from as it was made; null when its points say it was changed otherwise. */
+const carriedShape = (shape: TShape, made: TShape): ICarried | null => {
+	const count = made.points.length;
+	if (count === 0 || shape.points.length !== count) {
+		return null;
+	}
+	const { x, y, rotation: degrees, scaleX, scaleY } = shape.transform;
+	const turn = { rotation: degrees, scaleX, scaleY };
+	const matrix = matrixOfTurn(turn);
+	const onPage = multiply(translation(x, y), around(shape.origin, matrix));
+	const moves = Array.from({ length: Math.min(PLACES_ASKED, count) }, (_, i): TVec => {
+		const at = Math.floor((i * count) / Math.min(PLACES_ASKED, count));
+		const now = applyMatrix(onPage, [shape.points[at].x, shape.points[at].y]);
+		const then = applyToDirection(matrix, [made.points[at].x, made.points[at].y]);
+		return [now[0] - then[0], now[1] - then[1]];
+	});
+	const middle = (axis: 0 | 1) =>
+		moves.map((move) => move[axis]).sort((a, b) => a - b)[moves.length >> 1];
+	const by: TVec = [middle(0), middle(1)];
+	const alike = moves.filter(
+		(move) => Math.max(Math.abs(move[0] - by[0]), Math.abs(move[1] - by[1])) <= SAME_PLACE,
+	);
+	return alike.length * 2 > moves.length ? { turn, by } : null;
+};
+
+/** Patterns as their settings make them, kept while the settings are the same. */
+const asMade = new WeakMap<TPatternOptions, TShape[]>();
+
+/**
+ * How a pattern in a document has been moved from where its settings put it, as most of its shapes
+ * have; null when it's where it was made. It's read off its points and not its transforms alone,
+ * since resizing the artboard moves the settings' box along with the shapes.
+ */
+const carriedOf = (pattern: TPatternOptions | null, shapes: TShape[]): ICarried | null => {
+	if (!pattern) {
+		return null;
+	}
+	let made = asMade.get(pattern);
+	if (!made) {
+		made = makePattern(pattern).shapes;
+		asMade.set(pattern, made);
+	}
+	const found = new Map<string, { carried: ICarried; times: number }>();
+	for (const [i, shape] of shapes.entries()) {
+		const carried = made[i] ? carriedShape(shape, made[i]) : null;
+		if (carried) {
+			const { turn, by } = carried;
+			const key = [turn.rotation, turn.scaleX, turn.scaleY, by[0], by[1]]
+				.map((value) => value.toFixed(2))
+				.join();
+			const same = found.get(key);
+			found.set(key, { carried, times: (same?.times ?? 0) + 1 });
+		}
+	}
+	const [most] = [...found.values()].sort((a, b) => b.times - a.times);
+	if (!most) {
+		return null;
+	}
+	const { turn, by } = most.carried;
+	const isWhereMade =
+		Math.max(Math.abs(by[0]), Math.abs(by[1])) < 0.01 &&
+		turn.rotation === 0 &&
+		turn.scaleX === 1 &&
+		turn.scaleY === 1;
+	return isWhereMade ? null : most.carried;
+};
+
+/** The transform that carries a shape just made to where the pattern has been moved. */
+const transformCarried = ({ turn, by }: ICarried, origin: TVec): TTransform => {
+	const at = applyToDirection(matrixOfTurn(turn), origin);
+	return { x: at[0] + by[0] - origin[0], y: at[1] + by[1] - origin[1], ...turn };
+};
+
 /**
  * A document with a pattern's group made again from other settings: everything in it but a
- * clipped group's mask is replaced, where it was. A mesh keeps its shape's id and its
+ * clipped group's mask is replaced, where it was, moved, turned and resized as it was. A mesh keeps its shape's id and its
  * facets' lights, so what lights it and what's keyframed on it carry over.
  */
 export const withPatternRemade = (
@@ -2526,6 +2627,7 @@ export const withPatternRemade = (
 	}
 	const old = members.slice(mask.length);
 	const gone = new Set(old.map((shape) => shape.id));
+	const carried = carriedOf(group.pattern, old);
 	const fresh = made.shapes.map((shape, i) => {
 		const before = old.length === made.shapes.length ? old[i] : undefined;
 		const lit =
@@ -2533,7 +2635,13 @@ export const withPatternRemade = (
 				? { ...shape.facets, lightIds: before.facets.lightIds, lightTint: before.facets.lightTint }
 				: shape.facets;
 		const ownGroupId = shape.groupId === madeTop.id ? groupId : shape.groupId;
-		return { ...shape, id: before?.id ?? shape.id, groupId: ownGroupId, facets: lit };
+		return {
+			...shape,
+			id: before?.id ?? shape.id,
+			groupId: ownGroupId,
+			facets: lit,
+			transform: carried ? transformCarried(carried, shape.origin) : shape.transform,
+		};
 	});
 	const at = doc.shapes.findIndex((shape) => gone.has(shape.id));
 	const rest = doc.shapes.filter((shape) => !gone.has(shape.id));

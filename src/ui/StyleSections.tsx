@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { mainColorOf } from "#/doc/paint";
 import type { TDots, TGlow, TKeyValue, TPaint, TStamps, TStroke } from "#/doc/schema";
 import { profileIdOf, type TWidthStop, WIDTH_PROFILES } from "#/doc/widthProfile";
@@ -274,7 +276,12 @@ export const StrokeSection = ({ target }: ILookSectionProps) => {
 	);
 };
 
-export const FillSection = ({ target }: ILookSectionProps) => {
+interface IFillSectionProps extends ILookSectionProps {
+	/** What a shape can be filled with besides a paint, under it. */
+	after?: ReactNode;
+}
+
+export const FillSection = ({ target, after }: IFillSectionProps) => {
 	const { fill } = target.look;
 	return (
 		<Section title="Fill" icon="surface" id={`${target.idPrefix}-fill`}>
@@ -296,6 +303,8 @@ export const FillSection = ({ target }: ILookSectionProps) => {
 					target.clearAnimatable("fill", "look-fill-paint");
 				}}
 			/>
+
+			{after}
 		</Section>
 	);
 };

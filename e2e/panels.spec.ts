@@ -3473,6 +3473,18 @@ test("About is a splash with the version and where to write, the same on every p
 	await page.getByRole("button", { name: "About Linjal" }).click();
 	await expect(dialog.getByRole("button", { name: "Open pattern generator" })).toHaveCount(0);
 	await page.keyboard.press("Escape");
+	// The page's undo doesn't work behind it, and does once it's closed.
+	await page.getByRole("button", { name: "Randomize" }).click();
+	const undo = page.getByRole("button", { name: /^Undo/ });
+	await expect(undo).toBeEnabled();
+	await page.getByRole("button", { name: "About Linjal" }).click();
+	await expect(dialog).toBeVisible();
+	await page.keyboard.press("Control+z");
+	await page.keyboard.press("Escape");
+	await expect(dialog).toHaveCount(0);
+	await expect(undo).toBeEnabled();
+	await page.keyboard.press("Control+z");
+	await expect(undo).toBeDisabled();
 	// On a phone it's whole on the screen, its picture above the words.
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/patterns");
@@ -3486,4 +3498,80 @@ test("About is a splash with the version and where to write, the same on every p
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await expect(dialog.locator("video")).toHaveCount(0);
 	await expect(dialog.getByRole("img", { name: /mark/ })).toBeVisible();
+});
+
+test("Ctrl+Z works in the editor with a slider just dragged", async ({ page }) => {
+	await openEditor(page);
+	await act(page, (s) =>
+		s.select({ ...s.selection, shapeIds: [s.doc.shapes[1]?.id].filter((id) => id !== undefined) }),
+	);
+	await page.getByRole("tab", { name: "Style" }).click();
+	const box = await page.locator("input[type=range]").first().locator("xpath=..").boundingBox();
+	if (!box) {
+		throw new Error("no slider");
+	}
+	const steps = await read(page, (s) => s.past.length);
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width / 2 + 25, box.y + box.height / 2, { steps: 4 });
+	await page.mouse.up();
+	expect(await read(page, (s) => s.past.length)).toBe(steps + 1);
+	await page.keyboard.press("Control+z");
+	expect(await read(page, (s) => s.past.length)).toBe(steps);
+	// And Space plays.
+	await page.keyboard.press("Space");
+	await expect.poll(() => read(page, (s) => s.isPlaying)).toBe(true);
+	await page.keyboard.press("Space");
+	await expect.poll(() => read(page, (s) => s.isPlaying)).toBe(false);
+});
+
+test("Space on a focused button or switch works that, and doesn't play", async ({ page }) => {
+	await openEditor(page);
+	const isPlaying = () => read(page, (s) => s.isPlaying);
+	const autoSelect = page.getByRole("switch", { name: "Auto-select" });
+	await expect(autoSelect).toBeChecked();
+	await autoSelect.focus();
+	await page.keyboard.press("Space");
+	await expect(autoSelect).not.toBeChecked();
+	expect(await isPlaying()).toBe(false);
+	await page.getByRole("button", { name: "Export" }).first().focus();
+	await page.keyboard.press("Space");
+	await expect(page.getByRole("dialog", { name: "Export" })).toBeVisible();
+	expect(await isPlaying()).toBe(false);
+});
+
+test("Fill has a button to fill the shape with a pattern, greyed with its reason", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) =>
+		s.openDoc({ ...s.doc, shapes: [], groups: [], animation: { ...s.doc.animation, tracks: [] } }),
+	);
+	await page
+		.getByRole("button", { name: /Rectangle/ })
+		.first()
+		.click();
+	const from = await onCanvas(page, [100, 100]);
+	const to = await onCanvas(page, [300, 250]);
+	await page.mouse.move(from.x, from.y);
+	await page.mouse.down();
+	await page.mouse.move(to.x, to.y, { steps: 3 });
+	await page.mouse.up();
+	await page.getByRole("tab", { name: "Style" }).click();
+	const button = page.getByRole("button", { name: "Fill with pattern…" });
+	await button.click();
+	const dialog = page.getByRole("dialog");
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole("button", { name: /^(Add|Generate)/ }).click();
+	// Made inside the rectangle, by its outline.
+	await expect
+		.poll(() => read(page, (s) => s.doc.groups.some((group) => group.pattern && group.isClipped)))
+		.toBe(true);
+	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
+	await act(page, (s) =>
+		s.select({ ...s.selection, shapeIds: s.doc.shapes.slice(0, 2).map((shape) => shape.id) }),
+	);
+	await expect(button).toBeDisabled();
+	await button.hover({ force: true });
+	await expect(page.getByText("Select only one shape")).toBeVisible();
 });

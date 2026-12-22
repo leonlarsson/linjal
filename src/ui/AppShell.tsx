@@ -101,6 +101,7 @@ import { TextDialog } from "./TextDialog";
 import { Timeline } from "./Timeline";
 import { ToolRail } from "./ToolRail";
 import { TopBar } from "./TopBar";
+import { UndoButtons } from "./UndoButtons";
 import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useNarrowLayout, useTinyLayout } from "./useMediaQuery";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
@@ -454,9 +455,7 @@ const EditorBar = () => {
 						onClick={() => setDialog("commands")}
 					/>
 
-					<IconButton icon="undo" label="Undo" disabled={!canUndo} onClick={undo} />
-
-					<IconButton icon="redo" label="Redo" disabled={!canRedo} onClick={redo} />
+					<UndoButtons canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} />
 
 					<span className={styles.rule} />
 
