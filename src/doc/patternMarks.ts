@@ -20,6 +20,7 @@ import {
 	simplified,
 	smoothLineParts,
 	type TPatternOptions,
+	withGapsEmpty,
 	withinBox,
 } from "./patternParts";
 import type { TEdge, TGroup, TPaint, TPoint, TShape, TStroke } from "./schema";
@@ -929,18 +930,17 @@ export const truchetIn = (options: TPatternOptions): IPatternMade => {
 	if (variant === "triangles") {
 		halves.forEach((outlines, which) => {
 			if (outlines.length > 0) {
-				const { points: corners, edges: sides } = outlinesParts(outlines);
-				shapes.push(
-					newShape({
-						name: `Truchet ${which + 1}`,
-						groupId: group.id,
-						points: corners,
-						edges: sides,
-						origin: middleOf(box),
-						fill: { kind: "solid", color: marks[which] },
-						stroke: NO_STROKE,
-					} as Partial<TShape>),
-				);
+				const { points: corners, edges: sides, edgesOfCells } = outlinesParts(outlines);
+				const shape = newShape({
+					name: `Truchet ${which + 1}`,
+					groupId: group.id,
+					points: corners,
+					edges: sides,
+					origin: middleOf(box),
+					fill: { kind: "solid", color: marks[which] },
+					stroke: NO_STROKE,
+				} as Partial<TShape>);
+				shapes.push(withGapsEmpty(shape, edgesOfCells));
 			}
 		});
 		return { shapes, groups: [group] };

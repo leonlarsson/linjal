@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { lightnessOf } from "#/lib/color";
 
@@ -35,8 +35,15 @@ import {
 } from "./patterns";
 import { chevronsIn } from "./patternTilings";
 import { repairDoc } from "./repair";
-import { PatternSchema } from "./schema";
-import { edgeIdsOfSurfaceKey, freshTopologyOf, topologyOf } from "./topology";
+import { PatternSchema, type TShape } from "./schema";
+import {
+	edgeIdsOfSurfaceKey,
+	freshTopologyOf,
+	indexShape,
+	paintOfSurface,
+	polygonsOfSurface,
+	topologyOf,
+} from "./topology";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 240 };
 const optionsFor = (patch: Partial<TPatternOptions>): TPatternOptions => ({
@@ -896,5 +903,109 @@ describe("what's changed under All", () => {
 			expect.arrayContaining(["Irregular", "Gradient", "Colors", "Margin"]),
 		);
 		expect(settingsUnderAll(startingSettingsOf("contours"))).not.toContain("Line width");
+	});
+});
+
+describe("gaps between a pattern's cells", () => {
+	/** How much of the page a shape fills: its surfaces that aren't kept empty. */
+	const filledAreaOf = (shape: TShape) => {
+		const index = indexShape(shape);
+		return topologyOf(shape)
+			.surfaces.filter(({ key }) => paintOfSurface(shape, key))
+			.reduce((sum, surface) => sum + Math.abs(areaOf(polygonsOfSurface(surface, index)[0])), 0);
+	};
+
+	it("are kept empty by Truchet's Halves, whatever its colors and turns", () => {
+		for (const colors of [
+			["#000000", "#ff0000"],
+			["#000000", "#ff0000", "#00ff00"],
+		]) {
+			for (const stray of [0, 0.7, 1]) {
+				const options = optionsFor({
+					kind: "truchet",
+					variant: "triangles",
+					size: 40,
+					stray,
+					colors,
+				});
+				const { shapes } = makePattern(options);
+				const { box } = options;
+				const filled = shapes
+					.filter((shape) => shape.name.startsWith("Truchet"))
+					.reduce((sum, shape) => sum + filledAreaOf(shape), 0);
+				// Every tile is half filled, so the whole pattern is.
+				const half = ((box.maxX - box.minX) * (box.maxY - box.minY)) / 2;
+				expect(filled / half, `${colors.length} colors, stray ${stray}`).toBeCloseTo(1, 5);
+			}
+		}
+	});
+
+	it("are kept empty by a heat map's squares and hexagons that touch", () => {
+		const settings = startingSettingsOf("heatmap");
+		// A page large enough for cells of one step to close round others.
+		const box = { minX: 0, minY: 0, maxX: 1200, maxY: 700 };
+		for (const style of ["squares", "hexagons"] as const) {
+			let gaps = 0;
+			for (let seed = 1; seed <= 4; seed++) {
+				const { shapes } = makePattern(
+					optionsFor({
+						...settings,
+						box,
+						seed,
+						count: 10,
+						heat: {
+							...settings.heat,
+							grounds: [{ ...settings.heat.grounds[0], style, cellGap: 0 }],
+						},
+					}),
+				);
+				const grounds = shapes.filter((shape) => shape.name.startsWith("Ground"));
+				gaps += grounds.flatMap((shape) => Object.values(shape.surfaces)).length;
+				// Cells don't overlap, so all the steps together fill no more than the box.
+				const filled = grounds.reduce((sum, shape) => sum + filledAreaOf(shape), 0);
+				expect(filled, `${style}, seed ${seed}`).toBeLessThanOrEqual(
+					(box.maxX - box.minX) * (box.maxY - box.minY) * 1.00001,
+				);
+			}
+			expect(gaps, `${style} have gaps to keep empty`).toBeGreaterThan(0);
+		}
+	});
+});
+
+describe("every browser", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	// Sorting by a comparison that isn't the same each time it's asked comes out by how the
+	// engine happens to sort, which changes between browsers and their versions.
+	it("draws the same pattern, however its engine sorts", () => {
+		const drawn = () =>
+			PATTERN_KINDS.map(({ id }) => {
+				const { shapes } = makePattern(optionsFor({ ...randomPattern(31, id), size: 40 }));
+				return [id, shapes.map(({ points, fill }) => [points.map(({ x, y }) => [x, y]), fill])];
+			});
+		const asIs = drawn();
+		vi.spyOn(Array.prototype, "sort").mockImplementation(function (
+			this: unknown[],
+			compare = (a: unknown, b: unknown) => (String(a) < String(b) ? -1 : Number(a !== b)),
+		) {
+			// An insertion sort: as good a stable sort as the engine's, asking in another order.
+			for (let i = 1; i < this.length; i++) {
+				const item = this[i];
+				let at = i;
+				while (at > 0 && compare(this[at - 1], item) > 0) {
+					this[at] = this[at - 1];
+					at--;
+				}
+				this[at] = item;
+			}
+			return this;
+		});
+		const otherwise = drawn();
+		vi.restoreAllMocks();
+		for (const [i, [id, shapes]] of asIs.entries()) {
+			expect(otherwise[i][1], `${id}`).toEqual(shapes);
+		}
 	});
 });

@@ -17,6 +17,7 @@ import {
 	rampOf,
 	regularOutline,
 	type TPatternOptions,
+	withGapsEmpty,
 	withinBox,
 } from "./patternParts";
 import type { TEdge, TPoint, TShape } from "./schema";
@@ -666,9 +667,13 @@ const groundOf = (
 			}
 		}
 	}
-	return byStep.flatMap((outlines, step) =>
-		outlines.length > 0 ? [shapeOf(step, outlinesParts(outlines, numberedIds("g")))] : [],
-	);
+	return byStep.flatMap((outlines, step) => {
+		if (outlines.length === 0) {
+			return [];
+		}
+		const parts = outlinesParts(outlines, numberedIds("g"));
+		return [withGapsEmpty(shapeOf(step, parts), parts.edgesOfCells)];
+	});
 };
 
 /** Points and lines gathered for one shape, each line with its own colour and width. */

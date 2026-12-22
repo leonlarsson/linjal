@@ -1734,7 +1734,12 @@ const splintersIn = (options: TPatternOptions): TVec[][] => {
 	};
 	const taken = new Set<number>();
 	const splinters: TVec[][] = [];
-	const order = shards.map((_, index) => index).sort(() => random() - 0.5);
+	// Fisher-Yates: sorting by a random comparison comes out differently from browser to browser.
+	const order = shards.map((_, index) => index);
+	for (let i = order.length - 1; i > 0; i--) {
+		const j = Math.floor(random() * (i + 1));
+		[order[i], order[j]] = [order[j], order[i]];
+	}
 	for (const first of order) {
 		if (taken.has(first)) {
 			continue;
