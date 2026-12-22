@@ -286,6 +286,12 @@ export const displayListToSvg = (list: IDisplayList, options: ISvgOptions = {}) 
 };
 
 /**
+ * How long a frame stays after the next one is up, in seconds. The next is drawn over it, so it
+ * isn't seen; without it, rounding could leave a moment with no frame at all, which is a flash.
+ */
+const FRAME_OVERLAP = 0.00002;
+
+/**
  * An animation as one SVG that plays by itself, in a browser or an `<img>`: every frame is
  * drawn once and CSS shows them one at a time. It plays exactly what the editor shows,
  * whatever moves, at the cost of a file that grows with the number of frames. The frames are
@@ -324,13 +330,14 @@ export const startAnimatedSvg = (count: number, duration: number, options: ISvgO
 							: part,
 					)
 					.join("");
-				return `<g class="f" style="animation-delay:${n((i * duration) / count)}s">${inside}</g>`;
+				return `<g class="f" style="animation-delay:${round((i * duration) / count, 5)}s">${inside}</g>`;
 			})
 			.join("");
 		definitions.written.push(...shared.written);
+		const shown = Math.min(100 / count + (FRAME_OVERLAP / duration) * 100, 100);
 		const style = [
-			`.f{visibility:hidden;animation:f ${n(duration)}s step-end infinite}`,
-			`@keyframes f{0%{visibility:visible}${n(100 / count)}%{visibility:hidden}}`,
+			`.f{visibility:hidden;animation:f ${round(duration, 5)}s step-end infinite}`,
+			`@keyframes f{0%{visibility:visible}${round(shown, 6)}%{visibility:hidden}}`,
 		].join("");
 		return wrap(first, definitions, body, options, style);
 	};
