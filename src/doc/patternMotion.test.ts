@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { applyMatrix, degToRad, multiply, rotation, scaling, translation } from "#/lib/math";
+
 import { GROUP_PROPERTIES, labelOfProperty, settingOfProperty } from "./animatable";
+import { withArtboard } from "./artboard";
 import { checkDoc } from "./check";
-import { buildDisplayList, sceneOf } from "./displayList";
+import { buildDisplayList, matrixOfShape, sceneOf } from "./displayList";
 import { newDoc } from "./makers";
 import {
 	hasMovingPatterns,
@@ -30,6 +33,7 @@ import {
 	startingSettingsOf,
 	turnedColors,
 	withPatternAdded,
+	withPatternRemade,
 } from "./patterns";
 import type { TDoc, TKeyValue, TPattern } from "./schema";
 
@@ -66,6 +70,68 @@ const keyed = (doc: TDoc, groupId: string, property: string, values: TKeyValue[]
 });
 
 describe("patterns that move", () => {
+	it("draws a pattern where it's been moved, turned and resized to, whatever its settings do", () => {
+		for (const kind of ["squares", "bubbles", "waves", "contours", "heatmap"] as const) {
+			const { doc, groupId } = docWith({ kind, margin: 12, borders: [] });
+			const moved = keyed(doc, groupId, "pattern.size", [40, 90]);
+			const still = keyed(doc, groupId, "pattern.size", [40, 90]);
+			// As the Select tool leaves a pattern turned and resized around a place on the page.
+			const matrix = multiply(
+				translation(60, -25),
+				multiply(rotation(degToRad(30)), scaling(1.5, 0.5)),
+			);
+			moved.shapes = moved.shapes.map((shape) => {
+				const at = applyMatrix(matrix, shape.origin);
+				return {
+					...shape,
+					transform: {
+						x: at[0] - shape.origin[0],
+						y: at[1] - shape.origin[1],
+						rotation: 30,
+						scaleX: 1.5,
+						scaleY: 0.5,
+					},
+				};
+			});
+			for (const time of [0, 0.7, 2]) {
+				const [was, is] = [still, moved].map((one) => withPatternsAt(one, time).shapes);
+				expect(is).toHaveLength(was.length);
+				for (const [i, shape] of is.entries()) {
+					const point = shape.points[0];
+					const before = applyMatrix(matrix, [was[i].points[0].x, was[i].points[0].y]);
+					const now = applyMatrix(matrixOfShape(shape), [point.x, point.y]);
+					expect(Math.hypot(now[0] - before[0], now[1] - before[1]), kind).toBeLessThan(0.01);
+				}
+			}
+		}
+	});
+
+	it("stays where it was moved when its settings are changed, once and again", () => {
+		const { doc, groupId } = docWith({ kind: "squares" });
+		const shapes = doc.shapes.map((shape) => ({
+			...shape,
+			transform: { ...shape.transform, x: 70, y: 20 },
+		}));
+		const pattern = doc.groups[0].pattern as TPattern;
+		const once = withPatternRemade({ ...doc, shapes }, groupId, { ...pattern, size: 90 });
+		const twice = withPatternRemade(once, groupId, { ...pattern, size: 33 });
+		for (const one of [once, twice]) {
+			expect(one.shapes[0].transform).toMatchObject({ x: 70, y: 20, rotation: 0, scaleX: 1 });
+		}
+	});
+
+	it("isn't moved twice by an artboard whose corner moved, which moves the pattern's box too", () => {
+		const { doc, groupId } = docWith({ box: { minX: 50, minY: 50, maxX: 200, maxY: 150 } });
+		const next = withArtboard(doc, { minX: -40, minY: -30, maxX: 600, maxY: 500 }).doc;
+		const pattern = next.groups[0].pattern as TPattern;
+		const [shape] = withPatternRemade(next, groupId, { ...pattern, size: 25 }).shapes;
+		const [wanted] = makePattern({ ...pattern, size: 25 }).shapes;
+		expect(applyMatrix(matrixOfShape(shape), [shape.points[0].x, shape.points[0].y])).toEqual([
+			wanted.points[0].x,
+			wanted.points[0].y,
+		]);
+	});
+
 	it("keyframes a pattern's settings by their paths, colours by their place", () => {
 		const { doc, groupId } = docWith({});
 		const group = doc.groups.find((one) => one.id === groupId);
