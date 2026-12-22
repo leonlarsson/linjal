@@ -1,7 +1,13 @@
 import { searchTextOf } from "#/doc/search";
 import { STARTERS } from "#/doc/starters";
 
-import { applySymmetries, repeatSelectedKeys, reverseSelectedKeys, selectSame } from "./commands";
+import {
+	applySymmetries,
+	repeatSelectedKeys,
+	reverseSelectedKeys,
+	selectGroup,
+	selectSame,
+} from "./commands";
 import { clearGuides } from "./guides";
 import { pickFilesToImport } from "./importing";
 import { selectLinked, unlinkSelection } from "./links";
@@ -82,7 +88,7 @@ const matches = (text: string, words: string[]) => {
 /** How many layers a search lists at most: enough to find one, not the whole document. */
 const LAYER_LIMIT = 40;
 
-/** What the palette offers for what's typed: commands first, then the layers of that name. */
+/** What the palette offers for what's typed: commands first, then the groups and layers of that name. */
 export const paletteCommands = (query: string): (ICommand & { id: string })[] => {
 	const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 	const names = new Set<string>();
@@ -104,16 +110,27 @@ export const paletteCommands = (query: string): (ICommand & { id: string })[] =>
 	if (words.length === 0) {
 		return commands;
 	}
-	const layers = editor()
-		.doc.shapes.filter((shape) => matches(searchTextOf(shape), words))
-		.reverse()
-		.slice(0, LAYER_LIMIT)
-		.map((shape) => ({
-			id: `layer:${shape.id}`,
-			name: shape.name,
-			group: "Layer",
-			run: () => editor().select({ ...NO_SELECTION, shapeIds: [shape.id] }),
-		}));
+	const { doc } = editor();
+	// The groups come before the shapes: one stands for everything in it.
+	const layers: (ICommand & { id: string })[] = [
+		...doc.groups
+			.filter((group) => matches(group.name, words))
+			.map((group) => ({
+				id: `group:${group.id}`,
+				name: group.name,
+				group: "Group",
+				run: () => selectGroup(group.id),
+			})),
+		...doc.shapes
+			.filter((shape) => matches(searchTextOf(shape), words))
+			.reverse()
+			.map((shape) => ({
+				id: `layer:${shape.id}`,
+				name: shape.name,
+				group: "Layer",
+				run: () => editor().select({ ...NO_SELECTION, shapeIds: [shape.id] }),
+			})),
+	].slice(0, LAYER_LIMIT);
 	// The settings: the inspector's own search, from every tab, finds them by name.
 	const typed = query.trim();
 	const settings: ICommand & { id: string } = {

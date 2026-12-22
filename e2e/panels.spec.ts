@@ -242,6 +242,15 @@ test("the command palette runs commands and finds layers", async ({ page }) => {
 	const inspector = page.locator("aside");
 	await expect(inspector.getByPlaceholder("Search settings")).toHaveValue("trim");
 	await expect(inspector.getByText("Trim", { exact: true }).first()).toBeVisible();
+
+	// A group is found by its name too, and picked whole.
+	await page.keyboard.press("Control+k");
+	await box.fill("near street");
+	const option = page.getByRole("option", { name: "Near street" });
+	await expect(option.first()).toContainText("Group");
+	await page.keyboard.press("Enter");
+	await expect.poll(() => read(page, (s) => s.selection.shapeIds.length)).toBeGreaterThan(10);
+	await expect(page.locator("[data-group-row][data-selected]")).toContainText("Near street");
 });
 
 test("a first visit gets the start page, and the save status follows the work", async ({

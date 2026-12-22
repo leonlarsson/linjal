@@ -51,11 +51,12 @@ const StartChapter = () => (
 
 		<Topic title="Search and groups">
 			<p>
-				<Kbd>Ctrl+K</Kbd> searches commands, view options, templates and layers. Type a few letters
-				and press <Kbd>Enter</Kbd>; <b>Find in settings</b> there opens the inspector's search with
-				what you typed. The layers list and the inspector each have their own search box.{" "}
-				<b>Search layers</b> (<Kbd>Ctrl+F</Kbd>) filters the layers by name. <b>Search settings</b>,
-				the magnifier beside the selection's name, searches every tab of the inspector at once.
+				<Kbd>Ctrl+K</Kbd> searches commands, view options, templates, layers and groups. Type a few
+				letters and press <Kbd>Enter</Kbd>; <b>Find in settings</b> there opens the inspector's
+				search with what you typed. The layers list and the inspector each have their own search
+				box. <b>Search layers</b> (<Kbd>Ctrl+F</Kbd>) filters the layers by name.{" "}
+				<b>Search settings</b>, the magnifier beside the selection's name, searches every tab of the
+				inspector at once.
 			</p>
 
 			<p>
