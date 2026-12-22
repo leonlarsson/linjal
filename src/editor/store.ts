@@ -61,6 +61,7 @@ export type TToolId =
 	| "bucket"
 	| "gradient"
 	| "eyedropper"
+	| "artboard"
 	| "hand"
 	| "zoom";
 
@@ -105,6 +106,12 @@ export interface IToolOptions {
 	/** What the bucket's light does when it shades facets. */
 	facetLightAngle: number;
 	facetContrast: number;
+	/** Where the artboard holds still when its size is changed: [0, 0] its top left, [1, 1] its bottom right. */
+	artboardAnchor: [number, number];
+	/** The artwork is made larger or smaller with the artboard. */
+	artboardScalesArtwork: boolean;
+	/** The artboard's width and height change together, keeping their proportion. */
+	artboardKeepsProportion: boolean;
 }
 
 export interface IPreferences {
@@ -236,7 +243,39 @@ const HISTORY_LIMIT = 200;
 interface ICommitOptions {
 	/** Commits in a row with the same key become one undo step (a drag, a slider, typing). */
 	coalesce?: string;
+	/**
+	 * Where the document's corner now lies, when the edit moves everything in it (the artboard
+	 * grew to the left): see `cornerOf()`. The view moves along, so what's drawn stays put.
+	 */
+	corner?: [number, number];
 }
+
+/**
+ * Where a document's top left corner lies from where it was as the document was opened. An edit
+ * that moves the corner moves everything's coordinates, and the view follows by the difference,
+ * on undo and redo too. It's about looking at the document, so it's kept beside it, not in it.
+ */
+const corners = keepOnHotReload("doc-corners", () => new WeakMap<TDoc, [number, number]>());
+
+export const cornerOf = (doc: TDoc): [number, number] => corners.get(doc) ?? [0, 0];
+
+const setCorner = (doc: TDoc, corner: [number, number]) => {
+	if (corner[0] !== 0 || corner[1] !== 0) {
+		corners.set(doc, corner);
+	}
+};
+
+/** The view that shows `next` where `before` was. */
+const viewFollowing = (view: IView, before: TDoc, next: TDoc): IView => {
+	const [from, to] = [cornerOf(before), cornerOf(next)];
+	return from[0] === to[0] && from[1] === to[1]
+		? view
+		: {
+				...view,
+				x: view.x + (to[0] - from[0]) * view.zoom,
+				y: view.y + (to[1] - from[1]) * view.zoom,
+			};
+};
 
 export interface IEditorState {
 	doc: TDoc;
@@ -412,6 +451,9 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 			dotSpacing: 16,
 			facetLightAngle: -120,
 			facetContrast: 0.4,
+			artboardAnchor: [0.5, 0.5],
+			artboardScalesArtwork: false,
+			artboardKeepsProportion: false,
 		},
 		preferences: DEFAULT_PREFERENCES,
 		dialog: null,
@@ -433,7 +475,7 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 		setSaved: (saved) => set(saved),
 
 		commit: (recipe, options) => {
-			const { doc, past, coalesceKey, selection } = get();
+			const { doc, past, coalesceKey, selection, view } = get();
 			const inside = enteredGroupOf(get());
 			const before = inside === null ? null : new Set(doc.shapes.map((shape) => shape.id));
 			let next = produce(doc, (draft) => {
@@ -474,6 +516,7 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 			// Linked copies take what was changed in one of them.
 			next = syncLinked(doc, next);
 			next = following.follow(doc, next);
+			setCorner(next, options?.corner ?? cornerOf(doc));
 			const continues = options?.coalesce !== undefined && options.coalesce === coalesceKey;
 			set({
 				doc: next,
@@ -481,11 +524,12 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 				future: [],
 				coalesceKey: options?.coalesce ?? null,
 				selection: selectionIn(next, selection),
+				view: viewFollowing(view, doc, next),
 			});
 		},
 		endCoalescing: () => set({ coalesceKey: null }),
 		undo: () => {
-			const { doc, past, future, selection } = get();
+			const { doc, past, future, selection, view } = get();
 			const previous = past[past.length - 1];
 			if (!previous) {
 				return;
@@ -496,11 +540,12 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 				future: [doc, ...future],
 				coalesceKey: null,
 				selection: selectionIn(previous, selection),
+				view: viewFollowing(view, doc, previous),
 				selectedKeyIds: [],
 			});
 		},
 		redo: () => {
-			const { doc, past, future, selection } = get();
+			const { doc, past, future, selection, view } = get();
 			const [next, ...rest] = future;
 			if (!next) {
 				return;
@@ -511,10 +556,16 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 				future: rest,
 				coalesceKey: null,
 				selection: selectionIn(next, selection),
+				view: viewFollowing(view, doc, next),
 				selectedKeyIds: [],
 			});
 		},
-		amendDoc: (recipe) => set({ doc: produce(get().doc, recipe) }),
+		amendDoc: (recipe) => {
+			const { doc } = get();
+			const next = produce(doc, recipe);
+			setCorner(next, cornerOf(doc));
+			set({ doc: next });
+		},
 
 		openDoc: (doc) => {
 			set({

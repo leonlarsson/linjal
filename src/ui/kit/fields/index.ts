@@ -5,6 +5,7 @@
  * labels can be dragged left and right to scrub the value.
  */
 
+export { AnchorField, AnchorPad } from "./AnchorField";
 export { ColorField } from "./ColorField";
 export { ColorPicker } from "./ColorPicker";
 export { ColorSwatch } from "./ColorSwatch";

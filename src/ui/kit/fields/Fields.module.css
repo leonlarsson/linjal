@@ -649,6 +649,62 @@
 	padding: 0 8px;
 }
 
+/* ---------------------------------------------------------------- anchor */
+
+/* A box with its nine places marked where they lie in it. */
+.anchorPad {
+	box-sizing: border-box;
+	display: grid;
+	flex: none;
+	grid-template-columns: repeat(3, 18px);
+	grid-auto-rows: 18px;
+	width: max-content;
+	padding: 1px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: var(--surface-sunken);
+}
+
+.anchor {
+	all: unset;
+	box-sizing: border-box;
+	cursor: pointer;
+	display: grid;
+	place-items: center;
+	border-radius: calc(var(--radius-sm) - 1px);
+}
+
+.anchorDot {
+	width: 4px;
+	height: 4px;
+	background: var(--text-faint);
+}
+
+.anchor:hover:not([data-disabled]) {
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+/* The one that holds still: larger and lit, on a pressed ground. */
+.anchor[data-checked],
+.anchor[data-checked]:hover:not([data-disabled]) {
+	background: var(--control-on);
+}
+
+.anchor[data-checked] > .anchorDot {
+	width: 8px;
+	height: 8px;
+	background: var(--text);
+}
+
+.anchor:focus-visible {
+	outline: 1px solid var(--accent);
+	outline-offset: 0;
+}
+
+.anchor[data-disabled] {
+	cursor: default;
+}
+
 /* ---------------------------------------------------------------- colour */
 
 .swatch {

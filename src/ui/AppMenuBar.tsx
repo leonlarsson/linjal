@@ -1,6 +1,7 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 
 import { pathOfGroup } from "#/doc/groups";
+import { fitArtboardToArtwork, fitArtboardToSelection } from "#/editor/artboard";
 import {
 	align,
 	applySymmetries,
@@ -361,6 +362,18 @@ const ObjectMenu = () => {
 					disabled={count < 3}
 					onClick={() => distribute("vertical")}
 				/>
+			</SubMenu>
+
+			<SubMenu label="Artboard">
+				<MenuItem
+					label="Edit artboard"
+					shortcut={keys("Shift+O")}
+					onClick={() => useEditor.getState().setTool("artboard")}
+				/>
+
+				<MenuItem label="Resize to artwork" onClick={fitArtboardToArtwork} />
+
+				<MenuItem label="Resize to selection" disabled={none} onClick={fitArtboardToSelection} />
 			</SubMenu>
 
 			<MenuSeparator />

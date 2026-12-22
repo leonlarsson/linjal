@@ -27,6 +27,7 @@ import { enteredGroupOf, type TToolId, useEditor } from "#/editor/store";
 import { toolOf } from "#/editor/tools";
 import { editText } from "#/editor/tools/text";
 
+import { ArtboardOptions } from "./ArtboardSettings";
 import {
 	Button,
 	ColorWell,
@@ -546,6 +547,8 @@ const ToolSettings = ({ tool }: { tool: TToolId }) => {
 					</Button>
 				</>
 			);
+		case "artboard":
+			return <ArtboardOptions />;
 		case "gradient":
 			return <GradientSettings />;
 		default:

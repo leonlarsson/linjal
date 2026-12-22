@@ -15,6 +15,8 @@ interface IEffectInfo {
 	description: string;
 	/** What Amount measures for this effect, with its usual range. */
 	amount: { label: string; min: number; max: number; step: number; value: number; suffix?: string };
+	/** Amount is a distance in px, which grows with a drawing that's scaled. */
+	isAmountInPx?: boolean;
 	hasAngle?: boolean;
 	hasWaveLength?: boolean;
 }
@@ -49,6 +51,7 @@ export const EFFECTS: IEffectInfo[] = [
 		label: "Float",
 		description: "Moves back and forth along a direction.",
 		amount: { label: "Distance", min: 0, max: 400, step: 1, value: 8 },
+		isAmountInPx: true,
 		hasAngle: true,
 	},
 	{
@@ -56,12 +59,14 @@ export const EFFECTS: IEffectInfo[] = [
 		label: "Wiggle",
 		description: "Moves each point randomly.",
 		amount: { label: "Distance", min: 0, max: 100, step: 0.5, value: 2 },
+		isAmountInPx: true,
 	},
 	{
 		kind: "wave",
 		label: "Wave",
 		description: "Sends a wave through the points.",
 		amount: { label: "Height", min: 0, max: 200, step: 0.5, value: 6 },
+		isAmountInPx: true,
 		hasAngle: true,
 		hasWaveLength: true,
 	},

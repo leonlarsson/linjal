@@ -1,0 +1,37 @@
+.actions {
+	display: flex;
+	gap: 6px;
+	min-width: 0;
+}
+
+.actions > * {
+	flex: 1 1 0;
+}
+
+.size {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 2px;
+}
+
+.toggle {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+
+.anchor {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 250px;
+}
+
+.about {
+	margin: 0;
+	color: var(--text-muted);
+}

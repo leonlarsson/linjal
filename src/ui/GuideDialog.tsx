@@ -399,6 +399,27 @@ const DrawChapter = () => (
 			</p>
 		</Topic>
 
+		<Topic title="Resizing the artboard">
+			<p>
+				Take the <b>Artboard</b> tool <Kbd>Shift+O</Kbd> and drag an edge or a corner. Hold{" "}
+				<Kbd>Shift</Kbd> to keep the proportion, <Kbd>Alt</Kbd> to resize from the center and{" "}
+				<Kbd>Ctrl</Kbd> to stop it snapping. Drag inside the artboard to move it over the artwork.
+			</p>
+
+			<p>
+				For an exact size, type it in the bar under the menus, or in the inspector's <b>Artboard</b>{" "}
+				section with nothing selected. The artwork stays as it is, and <b>Anchor</b> says which part
+				of it stays in place. Turn on <b>Scale artwork</b> to make the artwork larger or smaller
+				with the artboard. A generated pattern that fills the artboard fills the new size either
+				way.
+			</p>
+
+			<p>
+				<b>Object → Artboard → Resize to artwork</b> fits the artboard around everything that's
+				drawn, through the whole animation, and <b>Resize to selection</b> around what's selected.
+			</p>
+		</Topic>
+
 		<Topic title="Snapping">
 			<p>
 				In the bar under the menus, the magnet button snaps to points and lines. The grid button

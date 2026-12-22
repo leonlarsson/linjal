@@ -3,6 +3,7 @@ import { keepOnHotReload } from "#/lib/hot";
 import { NO_SELECTION, type TToolId, useEditor } from "../store";
 import { notify } from "../toasts";
 
+import { artboardTool } from "./artboard";
 import { dotTool } from "./dot";
 import { editTool } from "./edit";
 import { gradientTool } from "./gradient";
@@ -35,6 +36,7 @@ export const TOOL_RAIL: (ITool | null)[] = [
 	gradientTool,
 	eyedropperTool,
 	null,
+	artboardTool,
 	handTool,
 	zoomTool,
 ];

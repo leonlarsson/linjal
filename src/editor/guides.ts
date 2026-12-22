@@ -186,8 +186,8 @@ export const clearGuides = () => {
 	}
 };
 
-/** Whether guides are snapped to right now, and how near in the page's own px. */
-const snapReach = () => {
+/** How near a guide something must come to snap to it, in the page's own px: 0 while none is snapped to. */
+export const guideSnapReach = () => {
 	const { preferences, view } = editor();
 	return preferences.showsGuides && preferences.showsExtras && preferences.snapsToGuides
 		? (SNAP_REACH * reachScale()) / view.zoom
@@ -226,7 +226,8 @@ export const snapToGuides = (at: TVec, guides: TGuide[], reach: number) => {
 };
 
 /** `snapToGuides` with the document's guides, as the preferences have them. */
-export const snapPointToGuides = (at: TVec) => snapToGuides(at, editor().doc.guides, snapReach());
+export const snapPointToGuides = (at: TVec) =>
+	snapToGuides(at, editor().doc.guides, guideSnapReach());
 
 /**
  * A move of a box changed so that one of its sides or its middle lands on a guide in reach:
@@ -251,4 +252,4 @@ export const snapMoveToGuides = (
 
 /** `snapMoveToGuides` with the document's guides, as the preferences have them. */
 export const snapDragToGuides = (box: IBounds, move: TVec) =>
-	snapMoveToGuides(box, move, editor().doc.guides, snapReach());
+	snapMoveToGuides(box, move, editor().doc.guides, guideSnapReach());
