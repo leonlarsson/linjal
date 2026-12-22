@@ -301,7 +301,7 @@ export const ExportDocDialog = ({
 			confirm={{
 				label: isBusy
 					? `Exporting… ${Math.floor((progress ?? 0) * 100)}%`
-					: `Export ${format.label}`,
+					: `Export ${format.noun}`,
 				onConfirm: run,
 				disabled: isBusy || isUnavailable,
 				keepOpen: true,
@@ -313,9 +313,9 @@ export const ExportDocDialog = ({
 				onClick: () => void copy(),
 				disabledReason: isBusy
 					? "An export is running"
-					: format.id === "png"
-						? undefined
-						: "Only a PNG can be copied",
+					: format.isAnimated
+						? "Only a still picture can be copied"
+						: undefined,
 				isDone: isDone(),
 				isBusy: isCopying,
 			}}

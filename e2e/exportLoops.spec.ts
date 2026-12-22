@@ -213,7 +213,7 @@ test("Buy me a coffee is a quiet link in the export dialog, and cuts nothing sho
 	for (const width of [1280, 390, 320]) {
 		await page.setViewportSize({ width, height: 800 });
 		await expect(link).toBeVisible();
-		for (const name of ["Cancel", "Copy as PNG", "Export Animated SVG"]) {
+		for (const name of ["Cancel", "Copy as PNG", "Export animated SVG"]) {
 			const isCut = await dialog
 				.getByRole("button", { name })
 				.evaluate((button) =>
@@ -246,7 +246,7 @@ test("a video is smaller at a lower quality, and as long", async ({ page }) => {
 		await page.getByRole("option", { name }).click();
 		await expect(dialog.getByText("30 frames at 60 fps, 0.5 s")).toBeVisible();
 		const download = page.waitForEvent("download");
-		await dialog.getByRole("button", { name: "Export Video" }).click();
+		await dialog.getByRole("button", { name: "Export video" }).click();
 		const { size } = await stat(await (await download).path());
 		await expect(dialog).toHaveCount(0);
 		return size;
@@ -271,7 +271,7 @@ test("an animated SVG is made at the frame rate picked for it, and never shows n
 	await page.getByRole("option", { name: "60 fps" }).click();
 	await expect(dialog.getByText("120 frames at 60 fps, 2 s, repeats forever")).toBeVisible();
 	const download = page.waitForEvent("download");
-	await dialog.getByRole("button", { name: "Export Animated SVG" }).click();
+	await dialog.getByRole("button", { name: "Export animated SVG" }).click();
 	const svg = await readFile(await (await download).path(), "utf8");
 	const shown = await page.evaluate((text) => {
 		const holder = document.createElement("div");
