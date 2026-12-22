@@ -15,14 +15,13 @@ const MARK_SPAN = 13;
 /** How much of the picture's shorter side the mark spans. */
 const SHARE = 0.66;
 
-/** Short, as every second of it is more to download. */
-const LOOP_SECONDS = 8;
+/** The moment it's drawn at, as a share of the way its paths and pulses go round: the clearest. */
+const MOMENT = 0.6;
 
 /**
  * The app's mark as a heat map: a hotspot at each of its points and paths of light between them,
- * at any size and shape of picture. It's a pattern like any made on the patterns page, moving by
- * the settings that move those. The About window shows it ready-made: after a change here, run
- * `node scripts/bake-mark.mjs`.
+ * at any size and shape of picture. It's a pattern like any made on the patterns page. The About
+ * window shows it ready-made: after a change here, run `node scripts/bake-mark.mjs`.
  */
 export const markPicture = (width: number, height: number): IPatternPicture => {
 	const scale = (Math.min(width, height) * SHARE) / MARK_SPAN;
@@ -36,16 +35,9 @@ export const markPicture = (width: number, height: number): IPatternPicture => {
 		id: `from-${point.id}`,
 		pointIds: [point.id, points[(index + 1) % points.length].id],
 		route: "straight",
-		pathCount: 30,
+		pathCount: 44,
 		fan: 0.45,
 	}));
-	const turning = (property: string, turns: number) => ({
-		property,
-		keys: [
-			{ id: `${property}-start`, time: 0, value: 0, ease: "linear" as const },
-			{ id: `${property}-end`, time: LOOP_SECONDS, value: turns, ease: "linear" as const },
-		],
-	});
 	return {
 		settings: PatternSchema.omit({ box: true }).parse({
 			kind: "heatmap",
@@ -57,12 +49,14 @@ export const markPicture = (width: number, height: number): IPatternPicture => {
 			height: 0.85,
 			lineWidth: 1,
 			colors: [APP_CHROME_COLOR, "#0a4a3c", "#12a37c", APP_BRAND_COLOR, "#eafff8"],
+			fieldShift: MOMENT,
 			fieldShiftReach: 0.04,
+			flowShift: MOMENT,
 			heat: {
-				pathCount: 60,
+				pathCount: 140,
 				bundling: 0.7,
 				pulseStrength: 0.75,
-				specks: [{ id: "s1", count: 500, twinkle: 0.7 }],
+				specks: [{ id: "s1", count: 1200, twinkle: 0.7 }],
 				points,
 				connections,
 			},
@@ -70,9 +64,5 @@ export const markPicture = (width: number, height: number): IPatternPicture => {
 		grid: DEFAULT_GRID,
 		width,
 		height,
-		motion: {
-			duration: LOOP_SECONDS,
-			tracks: [turning("flowShift", 1), turning("fieldShift", 1)],
-		},
 	};
 };

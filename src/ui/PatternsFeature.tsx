@@ -9,10 +9,11 @@ import {
 	type IPatternPicture,
 	patternToLink,
 } from "#/editor/patternLink";
-import { renderToCanvas } from "#/render/drawCanvas";
+import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
+import { usePatternList } from "#/render/usePatternList";
 
 import { Button, IconButton } from "./kit";
-import { MovingPattern } from "./MovingPattern";
+import { usePatternPlayback } from "./usePatternPlayback";
 
 import styles from "./PatternsFeature.module.css";
 
@@ -87,6 +88,7 @@ const PatternTile = ({ seed }: { seed: number }) => {
 
 /** A moving example as a tile, playing, unless the system asks for less motion. */
 const MovingTile = ({ example }: { example: IPatternExample }) => {
+	const canvas = useRef<HTMLCanvasElement>(null);
 	const picture = useMemo(
 		() => ({
 			settings: example.settings,
@@ -96,12 +98,25 @@ const MovingTile = ({ example }: { example: IPatternExample }) => {
 		}),
 		[example],
 	);
+	const [playsAtOnce] = useState(
+		() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+	);
+	const { shownPicture, loop } = usePatternPlayback(picture, playsAtOnce);
+	const list = usePatternList(shownPicture, loop);
+	useEffect(() => {
+		const ctx = canvas.current?.getContext("2d");
+		if (ctx && list) {
+			const scale = (TILE.width * TILE.scale) / OPENED.width;
+			drawDisplayList(ctx, list, [scale, 0, 0, scale, 0, 0], { clipsToArtboard: true });
+		}
+	}, [list]);
 	return (
 		<Tile label={`Open this moving ${example.name} pattern`} name={example.name} picture={picture}>
-			<MovingPattern
-				picture={picture}
-				drawnWidth={TILE.width * TILE.scale}
+			<canvas
+				ref={canvas}
 				className={styles.picture}
+				width={TILE.width * TILE.scale}
+				height={TILE.height * TILE.scale}
 			/>
 		</Tile>
 	);

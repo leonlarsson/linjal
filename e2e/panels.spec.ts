@@ -3446,12 +3446,9 @@ test("About is a splash with the version and where to write, the same on every p
 		expect(new URL(problem ?? "").searchParams.get("body")).toMatch(/Version: .+/);
 		await expect(dialog.getByRole("link", { name: "Request a feature" })).toBeVisible();
 		await expect(dialog.getByRole("link", { name: "Support Linjal" })).toBeVisible();
-		// The still is there, and the loop plays over it; nothing of it is drawn live.
 		await expect
 			.poll(() => dialog.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth))
-			.toBeGreaterThan(1000);
-		await expect(dialog.locator("video[data-playing]")).toBeVisible();
-		await expect(dialog.locator("canvas")).toHaveCount(0);
+			.toBeGreaterThan(1900);
 		await page.keyboard.press("Escape");
 		await expect(dialog).toHaveCount(0);
 	};
@@ -3494,10 +3491,6 @@ test("About is a splash with the version and where to write, the same on every p
 	expect((box?.x ?? -1) >= 0 && (box?.y ?? -1) >= 0).toBe(true);
 	expect((box?.y ?? 0) + (box?.height ?? 999)).toBeLessThanOrEqual(844);
 	expect(picture?.width ?? 0).toBeGreaterThan(350);
-	// With less motion asked for, the still is all there is.
-	await page.emulateMedia({ reducedMotion: "reduce" });
-	await expect(dialog.locator("video")).toHaveCount(0);
-	await expect(dialog.getByRole("img", { name: /mark/ })).toBeVisible();
 });
 
 test("Ctrl+Z works in the editor with a slider just dragged", async ({ page }) => {

@@ -26,6 +26,5 @@ describe("the mark as a pattern", () => {
 			grid: DEFAULT_GRID,
 		});
 		expect(read?.settings).toEqual(picture.settings);
-		expect(read?.motion?.tracks).toHaveLength(2);
 	});
 });
