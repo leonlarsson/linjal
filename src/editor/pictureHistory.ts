@@ -1,8 +1,10 @@
-import type { IPatternPicture } from "./patternLink";
+import { keepOnHotReload } from "#/lib/hot";
+
+import { type IPatternPicture, patternToLink } from "./patternLink";
 
 /**
  * Undo and redo of the patterns page: the pictures it has shown, whole, since one is a small plain
- * object. Kept for the visit only. Where the picture is looked at from (the zoom, the tile picked,
+ * object. The editor's pattern dialog has one too, while it's open. Where the picture is looked at from (the zoom, the tile picked,
  * the playhead) isn't in it.
  */
 export interface IPictureHistory {
@@ -67,6 +69,11 @@ export const withPicture = (
 		step?.press === press &&
 		(isDown || isInField) &&
 		changed.some((name) => step.changed.includes(name));
+	const before = history.past.at(-1);
+	if (goesOn && before && changedBetween(before, picture).length === 0) {
+		// Back where it began (a field's own Ctrl+Z, a slider put back): there's no step to undo.
+		return { past: history.past.slice(0, -1), picture, future: [], step: null };
+	}
 	return {
 		past: goesOn ? history.past : [...history.past, history.picture].slice(-MOST_STEPS),
 		picture,
@@ -95,3 +102,17 @@ export const redone = (history: IPictureHistory): IPictureHistory => {
 		? { past: [...history.past, history.picture], picture: next, future: later, step: null }
 		: history;
 };
+
+/** The patterns page's, kept until the page is loaded again: the editor is a click away and back. */
+export const pageHistory = keepOnHotReload("patternPageHistory", () => ({
+	history: null as IPictureHistory | null,
+}));
+
+/** The steps kept from before, when they led to this picture; else a new history. */
+export const historyFor = (
+	picture: IPatternPicture,
+	{ history }: typeof pageHistory,
+): IPictureHistory =>
+	history && patternToLink(history.picture) === patternToLink(picture)
+		? history
+		: startHistory(picture);

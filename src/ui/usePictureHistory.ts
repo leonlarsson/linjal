@@ -1,11 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { IPatternPicture } from "#/editor/patternLink";
-import { redone, startHistory, undone, withPicture } from "#/editor/pictureHistory";
+import {
+	historyFor,
+	type pageHistory,
+	redone,
+	startHistory,
+	undone,
+	withPicture,
+} from "#/editor/pictureHistory";
 
-/** The patterns page's picture, with the steps it took to get there to undo and redo. */
-export const usePictureHistory = (opening: IPatternPicture) => {
-	const [history, setHistory] = useState(() => startHistory(opening));
+/**
+ * A pattern being made (the patterns page's picture, the dialog's settings), with the steps it
+ * took to get there to undo and redo. Given somewhere to keep them, they're there next time.
+ */
+export const usePictureHistory = (opening: IPatternPicture, kept?: typeof pageHistory) => {
+	const [history, setHistory] = useState(() =>
+		kept ? historyFor(opening, kept) : startHistory(opening),
+	);
+	useEffect(() => {
+		if (kept) {
+			kept.history = history;
+		}
+	}, [history, kept]);
 	// Whose hands a change is in. Heard on the window: down before any field hears of it, and up
 	// after, so what a field does as it's let go is still part of the drag.
 	const pointer = useRef({ press: 0, isDown: false });

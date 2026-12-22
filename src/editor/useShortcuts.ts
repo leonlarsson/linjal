@@ -42,6 +42,7 @@ import {
 	unlockAll,
 	weldSelection,
 } from "./commands";
+import { redoInHand, undoInHand } from "./dialogUndo";
 import { duplicateLinked } from "./links";
 import { openDocFromFile, saveDocAs, saveDocToFile } from "./persistence";
 import { editor, type TToolId } from "./store";
@@ -84,19 +85,19 @@ const shortcuts = (): IShortcut[] => [
 	})),
 	{
 		hotkey: "Mod+Z",
-		callback: () => editor().undo(),
+		callback: undoInHand,
 		options: { meta: { name: "Undo", group: "Edit" } },
 		worksBesideDialog: true,
 	},
 	{
 		hotkey: "Mod+Shift+Z",
-		callback: () => editor().redo(),
+		callback: redoInHand,
 		options: { meta: { name: "Redo", group: "Edit" } },
 		worksBesideDialog: true,
 	},
 	{
 		hotkey: "Mod+Y",
-		callback: () => editor().redo(),
+		callback: redoInHand,
 		options: { meta: { name: "Redo", group: "Edit" } },
 		worksBesideDialog: true,
 	},

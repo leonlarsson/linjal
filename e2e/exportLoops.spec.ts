@@ -515,6 +515,7 @@ test("an animation that doesn't end where it starts plays once, and stops on its
 	const dialog = page.getByRole("dialog", { name: "Export" });
 	const said = dialog.getByText(/so it's set to play once/);
 	const jumps = dialog.getByText(/it jumps each time it repeats/);
+	await dialog.getByRole("tab", { name: "PNG" }).click();
 	await expect(dialog.getByRole("group", { name: "Playback" })).toHaveCount(0);
 	await dialog.getByRole("tab", { name: "Animated SVG" }).click();
 	await expect(said).toBeVisible();

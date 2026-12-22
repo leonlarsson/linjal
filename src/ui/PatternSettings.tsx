@@ -978,7 +978,7 @@ interface IThrowsProps {
 	onShuffle: () => void;
 	/** Left out where there's no starting point to go back to (a grid). */
 	onReset?: () => void;
-	/** Undo and Redo, where the page has no other room for them (a phone). */
+	/** Undo and Redo, where there's no bar for them (the dialog, or the page on a phone). */
 	undo?: IUndoButtonsProps;
 	/** The seed Shuffle steps, typed in a popup a right-click on Shuffle opens (one pattern's). */
 	seed?: ISeedProps;
@@ -1569,7 +1569,7 @@ interface IPatternSettingsProps {
 	moves?: IPatternMoves;
 	/** Hotspots can be placed on the picture itself (the patterns page). */
 	hotspotPlaces?: IHotspotPlaces;
-	/** Undo and Redo beside the throws, where the page has no other room for them. */
+	/** Undo and Redo beside the throws, where there's no bar for them. */
 	undo?: IUndoButtonsProps;
 }
 

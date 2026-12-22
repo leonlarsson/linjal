@@ -5,6 +5,7 @@ import { DEFAULT_PATTERN } from "#/doc/patterns";
 import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";
 import {
 	changedBetween,
+	historyFor,
 	type IHand,
 	type IPictureHistory,
 	MOST_STEPS,
@@ -110,6 +111,24 @@ describe("undo on the patterns page", () => {
 			]),
 		);
 		expect(many.past).toHaveLength(MOST_STEPS);
+	});
+
+	it("drops a step that ends where it began", () => {
+		// Typed, then taken back with the field's own Ctrl+Z.
+		const back = changedBy(
+			[{ seed: 7 }, click(1)],
+			[{ size: 55 }, typing(2)],
+			[{ size: START.settings.size }, typing(2)],
+		);
+		expect(back.past).toEqual([START]);
+		expect(undone(back).picture).toBe(START);
+	});
+
+	it("is picked up again on the picture it led to, and on no other", () => {
+		const history = changedBy([{ seed: 7 }, click(1)]);
+		expect(historyFor({ ...history.picture }, { history })).toBe(history);
+		expect(historyFor(START, { history }).past).toEqual([]);
+		expect(historyFor(START, { history: null }).picture).toBe(START);
 	});
 
 	it("does nothing with nothing to undo or redo", () => {

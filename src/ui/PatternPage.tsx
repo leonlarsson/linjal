@@ -38,6 +38,7 @@ import {
 	readKeptSoon,
 	rememberPatternPage,
 } from "#/editor/persistence";
+import { pageHistory } from "#/editor/pictureHistory";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
 import { notify } from "#/editor/toasts";
@@ -924,6 +925,7 @@ const OwnPatternPage = () => {
 	const [opening] = useState(openingOf);
 	const { picture, setPicture, undoneTo, redoneTo, undo, redo } = usePictureHistory(
 		opening.picture,
+		pageHistory,
 	);
 	// The pattern as a link opened in this visit had it, so changes can be taken back to it.
 	const [linkedPicture, setLinkedPicture] = useState(opening.fromLink);
