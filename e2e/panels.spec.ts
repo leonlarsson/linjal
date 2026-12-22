@@ -935,7 +935,10 @@ test("a duplicated group keeps its own keyframes", async ({ page }) => {
 
 test("keyframes are pasted back onto the document or a group, and from one group onto another", async ({
 	page,
+	context,
 }) => {
+	// Else Copy can't write to the clipboard, and what another test left there is pasted instead.
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	await openEditor(page);
 	const selectShape = (id: string) =>
 		act(page, (s, one) => s.select({ ...s.selection, shapeIds: [one as string] }), id);
@@ -2552,7 +2555,7 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 			expect(box?.height).toBe(36);
 		}
 	}
-	await bar.getByRole("link", { name: "Linjal" }).click();
+	await bar.getByRole("link", { name: "Linjal", exact: true }).click();
 	await page.waitForURL((url) => url.pathname === "/");
 });
 
