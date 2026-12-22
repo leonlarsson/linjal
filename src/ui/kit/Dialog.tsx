@@ -4,6 +4,7 @@ import { type ReactNode, useRef } from "react";
 import { Button } from "./Button";
 import { releaseFocusAfterClosing } from "./focus";
 import type { TIconName } from "./Icon";
+import { useCountsAsOpen } from "./openDialogs";
 import { useDialogDrag } from "./useDialogDrag";
 
 import styles from "./Dialog.module.css";
@@ -72,6 +73,7 @@ export const Dialog = ({
 	isColumn,
 }: IDialogProps) => {
 	const dragHandle = useDialogDrag();
+	useCountsAsOpen(open, showsArtwork ? "beside" : "over");
 	// Focus starts on the panel itself: no control is ringed before the keyboard is used.
 	const popup = useRef<HTMLDivElement>(null);
 	return (

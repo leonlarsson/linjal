@@ -63,6 +63,7 @@ import {
 	Button,
 	ConfirmDialog,
 	ContextMenu,
+	dialogInFront,
 	Icon,
 	IconButton,
 	InlineText,
@@ -77,6 +78,7 @@ import {
 	Toaster,
 	Tooltip,
 	TooltipProvider,
+	useDialogInFront,
 	ZoomControls,
 } from "./kit";
 import { LayersPanel } from "./LayersPanel";
@@ -520,7 +522,7 @@ const PanelSheet = () => {
 
 /** The editor's shortcuts and playback, there only while a document shows. */
 const EditorKeys = () => {
-	useShortcuts();
+	useShortcuts(useDialogInFront());
 	usePlayback();
 	return null;
 };
@@ -739,7 +741,7 @@ export const AppShell = () => {
 				!isTyping &&
 				!useEditor.getState().isHome &&
 				useEditor.getState().viewing === null &&
-				useEditor.getState().dialog === null &&
+				dialogInFront() === null &&
 				importFromPaste(event.clipboardData)
 			) {
 				takePaste();

@@ -53,6 +53,7 @@ export {
 	SubMenu,
 } from "./Menu";
 export { MenuBar, MenuBarMenu } from "./MenuBar";
+export { dialogInFront, useDialogInFront } from "./openDialogs";
 export { matchesFilter, PanelFilter, useFieldFilter, usePanelFilter } from "./PanelFilter";
 export { Popover } from "./Popover";
 export { ResizeHandle } from "./ResizeHandle";

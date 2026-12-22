@@ -3140,3 +3140,56 @@ test("the words beside a switch in the options bar work it too", async ({ page }
 	await page.getByText("Scale artwork", { exact: true }).first().hover();
 	await expect(page.getByText(/^The artwork gets larger or smaller/)).toBeVisible();
 });
+
+test("the editor's shortcuts stand down behind a dialog, and undoing works beside one", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) => s.select({ shapeIds: [s.doc.shapes[0].id] }));
+	const state = () =>
+		read(page, (s) => ({
+			count: s.doc.shapes.length,
+			tool: s.tool,
+			editing: s.selection.editingId,
+			selected: s.selection.shapeIds.length,
+		}));
+	const before = await state();
+
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	// Tab moves through it, all the way to its main action.
+	const main = dialog.getByRole("button", { name: "Export GIF" });
+	for (let i = 0; i < 25 && !(await main.evaluate((el) => el === document.activeElement)); i++) {
+		await page.keyboard.press("Tab");
+	}
+	await expect(main).toBeFocused();
+	for (const key of ["Delete", "Control+d", "p", "Control+a"]) {
+		await page.keyboard.press(key);
+	}
+	expect(await state()).toEqual(before);
+	// The Escape that closes it doesn't let go of what's selected as well.
+	await page.keyboard.press("Escape");
+	await expect(dialog).toHaveCount(0);
+	expect(await state()).toEqual(before);
+	await page.keyboard.press("Control+d");
+	await expect.poll(async () => (await state()).count).toBe(before.count + 1);
+
+	// Beside a dialog that shows its settings on the artwork, only undoing and zooming work.
+	await act(page, (s) => s.setDialog("repeat"));
+	const beside = page.getByRole("dialog");
+	await beside.getByRole("button", { name: "Cancel" }).focus();
+	await page.keyboard.press("Delete");
+	expect((await state()).count).toBe(before.count + 1);
+	await page.keyboard.press("Control+z");
+	await expect.poll(async () => (await state()).count).toBe(before.count);
+	await page.keyboard.press("Escape");
+	await expect(beside).toHaveCount(0);
+
+	// They're still listed while the list itself is what's open.
+	await act(page, (s) => s.setDialog("keys"));
+	await expect(page.getByRole("dialog").getByText("Toggle point editing")).toBeVisible();
+	await expect(
+		page.getByRole("dialog").getByText("Duplicate", { exact: true }).first(),
+	).toBeVisible();
+});
