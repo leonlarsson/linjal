@@ -304,23 +304,32 @@
 	min-width: 0;
 }
 
-/* A list of things a pattern has several of (borders, placed hotspots), a row each: a sample
-   and a few words. The one picked is filled, and its settings show under the list. */
-.pickList {
+/* A list of things a pattern has several of (borders, placed hotspots) across the whole column: its
+   name and Add on a row, then a row each, a sample and a few words. The one picked is filled, and
+   its settings show under its row. */
+.pickSection {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
 	min-width: 0;
 }
 
-.pickActions {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
+.pickSection[data-filtering]:not(:has([data-filter-match])) {
+	display: none;
 }
 
-.pickRow + .pickActions {
-	margin-top: 4px;
+/* Picked on the picture, the settings go from one row to another: the browser would scroll the panel
+   to keep what's under them in place. */
+.pickSection[data-holds-still] {
+	overflow-anchor: none;
+}
+
+.pickSection > :first-child {
+	margin-bottom: 2px;
+}
+
+.pickAdd {
+	justify-self: end;
 }
 
 .pickRow {
@@ -333,10 +342,6 @@
 
 .pickRow[data-picked] {
 	background: var(--selected);
-}
-
-.pickRow:last-of-type {
-	margin-bottom: 4px;
 }
 
 /* A row's own control, like a layer's row: not a kit button. */

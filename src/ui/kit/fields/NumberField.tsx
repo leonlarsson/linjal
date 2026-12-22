@@ -3,6 +3,7 @@ import { type ReactNode, useId } from "react";
 
 import { useFieldFilter } from "../PanelFilter";
 
+import { FieldLabel } from "./FieldLabel";
 import { FieldLayout } from "./FieldLayout";
 import { NUMBER_FORMAT, NUMBER_LOCALE, NumberBox, ScrubCursor } from "./NumberBox";
 
@@ -74,9 +75,7 @@ export const NumberField = ({
 				disabled={disabled}
 				labelCell={
 					<BaseNumberField.ScrubArea className={styles.labelCell} data-scrubs="">
-						<label htmlFor={id} className={styles.label}>
-							{label}
-						</label>
+						<FieldLabel label={label} htmlFor={id} />
 
 						<ScrubCursor />
 					</BaseNumberField.ScrubArea>

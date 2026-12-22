@@ -107,6 +107,7 @@ import {
 	InlineText,
 	More,
 	NumberField,
+	OwnedFields,
 	PanelFilter,
 	PickField,
 	SearchField,
@@ -268,72 +269,74 @@ const DocumentSections = ({ doc }: { doc: TDoc }) => {
 					onChange={(color) => changeAnimated(DOCUMENT, "background.color", color)}
 				/>
 
-				<SelectField
-					label="Pattern"
-					value={background.pattern}
-					disabled={background.isTransparent}
-					options={[
-						{ value: "none", label: "None" },
-						{ value: "grid", label: "Grid" },
-						{ value: "dots", label: "Dots" },
-						{ value: "hexagons", label: "Hexagons" },
-						{ value: "triangles", label: "Triangles" },
-					]}
-					onChange={(pattern) =>
-						commit((draft) => {
-							draft.background.pattern = pattern;
-						})
+				<OwnedFields
+					name="Pattern"
+					namePrefix="Pattern"
+					owner={
+						<SelectField
+							label="Pattern"
+							value={background.pattern}
+							disabled={background.isTransparent}
+							options={[
+								{ value: "none", label: "None" },
+								{ value: "grid", label: "Grid" },
+								{ value: "dots", label: "Dots" },
+								{ value: "hexagons", label: "Hexagons" },
+								{ value: "triangles", label: "Triangles" },
+							]}
+							onChange={(pattern) =>
+								commit((draft) => {
+									draft.background.pattern = pattern;
+								})
+							}
+						/>
 					}
-				/>
+				>
+					<ColorField
+						label="Color"
+						disabled={background.pattern === "none" || background.isTransparent}
+						value={background.patternColor}
+						swatches={doc.palette}
+						action={
+							<KeyButton
+								shapeIds={DOCUMENT}
+								property="background.patternColor"
+								name="pattern color"
+							/>
+						}
+						onChange={(color) => changeAnimated(DOCUMENT, "background.patternColor", color)}
+					/>
 
-				{
-					<>
-						<ColorField
-							label="Pattern color"
-							disabled={background.pattern === "none" || background.isTransparent}
-							value={background.patternColor}
-							swatches={doc.palette}
-							action={
-								<KeyButton
-									shapeIds={DOCUMENT}
-									property="background.patternColor"
-									name="pattern color"
-								/>
-							}
-							onChange={(color) => changeAnimated(DOCUMENT, "background.patternColor", color)}
-						/>
+					<SliderField
+						label="Cell size"
+						disabled={background.pattern === "none" || background.isTransparent}
+						value={background.patternSize}
+						min={4}
+						max={128}
+						step={1}
+						action={
+							<KeyButton shapeIds={DOCUMENT} property="background.patternSize" name="cell size" />
+						}
+						onChange={(size) => changeAnimated(DOCUMENT, "background.patternSize", size)}
+					/>
 
-						<SliderField
-							label="Cell size"
-							disabled={background.pattern === "none" || background.isTransparent}
-							value={background.patternSize}
-							min={4}
-							max={128}
-							step={1}
-							action={
-								<KeyButton shapeIds={DOCUMENT} property="background.patternSize" name="cell size" />
-							}
-							onChange={(size) => changeAnimated(DOCUMENT, "background.patternSize", size)}
-						/>
-
-						<SliderField
-							label={background.pattern === "dots" ? "Dot radius" : "Line width"}
-							disabled={background.pattern === "none" || background.isTransparent}
-							value={background.patternLineWidth}
-							min={0.25}
-							max={8}
-							step={0.25}
-							action={
-								<KeyButton
-									shapeIds={DOCUMENT}
-									property="background.patternLineWidth"
-									name={background.pattern === "dots" ? "dot radius" : "line width"}
-								/>
-							}
-							onChange={(width) => changeAnimated(DOCUMENT, "background.patternLineWidth", width)}
-						/>
-					</>
-				}
+					<SliderField
+						label={background.pattern === "dots" ? "Dot radius" : "Line width"}
+						disabled={background.pattern === "none" || background.isTransparent}
+						value={background.patternLineWidth}
+						min={0.25}
+						max={8}
+						step={0.25}
+						action={
+							<KeyButton
+								shapeIds={DOCUMENT}
+								property="background.patternLineWidth"
+								name={background.pattern === "dots" ? "dot radius" : "line width"}
+							/>
+						}
+						onChange={(width) => changeAnimated(DOCUMENT, "background.patternLineWidth", width)}
+					/>
+				</OwnedFields>
 			</Section>
 
 			<PaletteSection palette={doc.palette} />
@@ -1318,40 +1321,46 @@ const LightSection = ({ shown, shapeIds, doc }: IShapeSectionsProps) => {
 				</Field>
 			))}
 
-			<SelectField
-				label="Shines from"
-				hint="Where the light leaves the shape: all of it (its lines and everything they enclose), its lines alone, the middle of its box, or one of its points."
-				value={light.source}
-				options={LIGHT_SOURCES}
-				onChange={(source) =>
-					changeShapes(shapeIds, (draft) => {
-						draft.light.source = source as TLightSource;
-						if (
-							source === "point" &&
-							!draft.points.some((point) => point.id === draft.light.pointId)
-						) {
-							draft.light.pointId = draft.points[0]?.id ?? null;
+			<OwnedFields
+				name="Shines from"
+				keywords="point"
+				owner={
+					<SelectField
+						label="Shines from"
+						hint="Where the light leaves the shape: all of it (its lines and everything they enclose), its lines alone, the middle of its box, or one of its points."
+						value={light.source}
+						options={LIGHT_SOURCES}
+						onChange={(source) =>
+							changeShapes(shapeIds, (draft) => {
+								draft.light.source = source as TLightSource;
+								if (
+									source === "point" &&
+									!draft.points.some((point) => point.id === draft.light.pointId)
+								) {
+									draft.light.pointId = draft.points[0]?.id ?? null;
+								}
+							})
 						}
-					})
+					/>
 				}
-			/>
-
-			{light.source === "point" && (
-				<SelectField
-					label="Point"
-					hint="The point of the shape its light leaves from."
-					value={light.pointId ?? ""}
-					options={shown.points.map((point, i) => ({
-						value: point.id,
-						label: `Point ${i + 1} (${Math.round(point.x)}, ${Math.round(point.y)})`,
-					}))}
-					onChange={(pointId) =>
-						changeShapes(shapeIds, (draft) => {
-							draft.light.pointId = pointId;
-						})
-					}
-				/>
-			)}
+			>
+				{light.source === "point" && (
+					<SelectField
+						label="Point"
+						hint="The point of the shape its light leaves from."
+						value={light.pointId ?? ""}
+						options={shown.points.map((point, i) => ({
+							value: point.id,
+							label: `Point ${i + 1} (${Math.round(point.x)}, ${Math.round(point.y)})`,
+						}))}
+						onChange={(pointId) =>
+							changeShapes(shapeIds, (draft) => {
+								draft.light.pointId = pointId;
+							})
+						}
+					/>
+				)}
+			</OwnedFields>
 
 			<SliderField
 				label="Strength"
@@ -1365,96 +1374,113 @@ const LightSection = ({ shown, shapeIds, doc }: IShapeSectionsProps) => {
 				onChange={(value) => changeAnimated(shapeIds, "light.strength", value / 100)}
 			/>
 
-			<SwitchField
-				label="Own reach"
-				hint="Gives this light a reach of its own. Off, it reaches as far as each shape it lights says in its Facets section."
-				checked={light.reach !== null}
-				onChange={(isOwn) =>
-					changeShapes(shapeIds, (draft) => {
-						draft.light.reach = isOwn ? lightReachOf(useEditor.getState().doc, draft) : null;
-					})
-				}
-			/>
-
-			{light.reach !== null && (
-				<SliderField
-					label="Reach"
-					hint="How far this light reaches, on the page."
-					value={Math.round(light.reach)}
-					min={1}
-					max={2000}
-					step={1}
-					action={<KeyButton shapeIds={shapeIds} property="light.reach" name="own reach" />}
-					onChange={(reach) => changeAnimated(shapeIds, "light.reach", reach)}
-				/>
-			)}
-
-			<SwitchField
-				label="Cone"
-				hint="Makes it a spotlight: it shines only within a cone, which turns with the shape and is drawn on the canvas while the light is selected."
-				checked={light.cone.enabled}
-				onChange={(enabled) =>
-					changeShapes(shapeIds, (draft) => {
-						draft.light.cone.enabled = enabled;
-					})
-				}
-			/>
-
-			{light.cone.enabled && (
-				<>
-					<SliderField
-						label="Direction"
-						hint="Which way the cone points, on top of the shape's own rotation: 0° is to the right, 90° down."
-						value={Math.round(light.cone.angle)}
-						min={-180}
-						max={180}
-						step={1}
-						suffix="°"
-						action={
-							<KeyButton shapeIds={shapeIds} property="light.cone.angle" name="cone direction" />
+			<OwnedFields
+				name="Own reach"
+				owner={
+					<SwitchField
+						label="Own reach"
+						hint="Gives this light a reach of its own. Off, it reaches as far as each shape it lights says in its Facets section."
+						checked={light.reach !== null}
+						onChange={(isOwn) =>
+							changeShapes(shapeIds, (draft) => {
+								draft.light.reach = isOwn ? lightReachOf(useEditor.getState().doc, draft) : null;
+							})
 						}
-						onChange={(angle) => changeAnimated(shapeIds, "light.cone.angle", angle)}
 					/>
-
+				}
+			>
+				{light.reach !== null && (
 					<SliderField
-						label="Width"
-						hint="How wide the cone opens, from one edge to the other."
-						value={Math.round(light.cone.width)}
+						label="Reach"
+						hint="How far this light reaches, on the page."
+						value={Math.round(light.reach)}
 						min={1}
-						max={360}
+						max={2000}
 						step={1}
-						suffix="°"
-						action={<KeyButton shapeIds={shapeIds} property="light.cone.width" name="cone width" />}
-						onChange={(width) => changeAnimated(shapeIds, "light.cone.width", width)}
+						action={<KeyButton shapeIds={shapeIds} property="light.reach" name="own reach" />}
+						onChange={(reach) => changeAnimated(shapeIds, "light.reach", reach)}
 					/>
+				)}
+			</OwnedFields>
 
-					<SliderField
-						label="Soft edge"
-						hint="How much of the cone, from its edge inwards, the light fades out over: 0% is a hard edge."
-						value={Math.round(light.cone.softness * 100)}
-						min={0}
-						max={100}
-						step={1}
-						suffix="%"
-						action={
-							<KeyButton shapeIds={shapeIds} property="light.cone.softness" name="cone soft edge" />
+			<OwnedFields
+				name="Cone"
+				keywords="direction width soft edge beam"
+				owner={
+					<SwitchField
+						label="Cone"
+						hint="Makes it a spotlight: it shines only within a cone, which turns with the shape and is drawn on the canvas while the light is selected."
+						checked={light.cone.enabled}
+						onChange={(enabled) =>
+							changeShapes(shapeIds, (draft) => {
+								draft.light.cone.enabled = enabled;
+							})
 						}
-						onChange={(value) => changeAnimated(shapeIds, "light.cone.softness", value / 100)}
 					/>
+				}
+			>
+				{light.cone.enabled && (
+					<>
+						<SliderField
+							label="Direction"
+							hint="Which way the cone points, on top of the shape's own rotation: 0° is to the right, 90° down."
+							value={Math.round(light.cone.angle)}
+							min={-180}
+							max={180}
+							step={1}
+							suffix="°"
+							action={
+								<KeyButton shapeIds={shapeIds} property="light.cone.angle" name="cone direction" />
+							}
+							onChange={(angle) => changeAnimated(shapeIds, "light.cone.angle", angle)}
+						/>
 
-					<SliderField
-						label="Beam"
-						hint="How much the beam itself shows in the air, in the light's color, as far as the light reaches: none at 0%."
-						value={Math.round(light.cone.beam * 100)}
-						min={0}
-						max={100}
-						step={1}
-						suffix="%"
-						action={<KeyButton shapeIds={shapeIds} property="light.cone.beam" name="cone beam" />}
-						onChange={(value) => changeAnimated(shapeIds, "light.cone.beam", value / 100)}
-					/>
-				</>
-			)}
+						<SliderField
+							label="Width"
+							hint="How wide the cone opens, from one edge to the other."
+							value={Math.round(light.cone.width)}
+							min={1}
+							max={360}
+							step={1}
+							suffix="°"
+							action={
+								<KeyButton shapeIds={shapeIds} property="light.cone.width" name="cone width" />
+							}
+							onChange={(width) => changeAnimated(shapeIds, "light.cone.width", width)}
+						/>
+
+						<SliderField
+							label="Soft edge"
+							hint="How much of the cone, from its edge inwards, the light fades out over: 0% is a hard edge."
+							value={Math.round(light.cone.softness * 100)}
+							min={0}
+							max={100}
+							step={1}
+							suffix="%"
+							action={
+								<KeyButton
+									shapeIds={shapeIds}
+									property="light.cone.softness"
+									name="cone soft edge"
+								/>
+							}
+							onChange={(value) => changeAnimated(shapeIds, "light.cone.softness", value / 100)}
+						/>
+
+						<SliderField
+							label="Beam"
+							hint="How much the beam itself shows in the air, in the light's color, as far as the light reaches: none at 0%."
+							value={Math.round(light.cone.beam * 100)}
+							min={0}
+							max={100}
+							step={1}
+							suffix="%"
+							action={<KeyButton shapeIds={shapeIds} property="light.cone.beam" name="cone beam" />}
+							onChange={(value) => changeAnimated(shapeIds, "light.cone.beam", value / 100)}
+						/>
+					</>
+				)}
+			</OwnedFields>
 		</Section>
 	);
 };
@@ -1494,62 +1520,90 @@ const FacetsSection = ({ shown, shapeIds, doc }: IShapeSectionsProps) => {
 				<Hint tone="warning">Facets shade a plain color. Set the fill to a color first.</Hint>
 			) : null}
 
-			{lights.map((light) => (
-				<Field
-					key={light.id}
-					label="Light"
-					hint="A shape that is a light here: surfaces are lighter the nearer they are to it, wherever it's moved, keyframed or sent along a path. Its own Light settings say where it shines from and how strongly."
-					action={
-						<IconButton
-							size="sm"
-							icon="trash"
-							label={`Remove light ${light.name}`}
-							onClick={() => setLights((ids) => ids.filter((id) => id !== light.id))}
+			<OwnedFields
+				name="Lights"
+				keywords="reach color"
+				owner={
+					<>
+						{lights.map((light) => (
+							<Field
+								key={light.id}
+								label="Light"
+								hint="A shape that is a light here: surfaces are lighter the nearer they are to it, wherever it's moved, keyframed or sent along a path. Its own Light settings say where it shines from and how strongly."
+								action={
+									<IconButton
+										size="sm"
+										icon="trash"
+										label={`Remove light ${light.name}`}
+										onClick={() => setLights((ids) => ids.filter((id) => id !== light.id))}
+									/>
+								}
+							>
+								<ShapeLink shape={light} />
+							</Field>
+						))}
+
+						<PickField
+							label={lights.length > 0 ? "Add light" : "Light"}
+							hint="Makes another shape a light: surfaces are lighter the nearer they are to it, wherever it's moved, keyframed or sent along a path. Several lights add up. With none, the shape is lit from an angle."
+							value={null}
+							placeholder={lights.length > 0 ? "Choose a shape" : "None"}
+							options={others}
+							onChange={addLight}
+							onHighlight={(id) => setOverlay({ pointedIds: id ? [id] : [] })}
+							action={
+								<IconButton
+									size="sm"
+									icon="target"
+									label="Pick on canvas"
+									about="Then click the shape that is the light."
+									onClick={() =>
+										pickShape(
+											"Click the shape that is the light · Esc: cancel",
+											(id) => shapeIds.includes(id) || !doc.shapes.some((shape) => shape.id === id),
+											addLight,
+										)
+									}
+								/>
+							}
 						/>
-					}
-				>
-					<ShapeLink shape={light} />
-				</Field>
-			))}
-
-			<PickField
-				label={lights.length > 0 ? "Add light" : "Light"}
-				hint="Makes another shape a light: surfaces are lighter the nearer they are to it, wherever it's moved, keyframed or sent along a path. Several lights add up. With none, the shape is lit from an angle."
-				value={null}
-				placeholder={lights.length > 0 ? "Choose a shape" : "None"}
-				options={others}
-				onChange={addLight}
-				onHighlight={(id) => setOverlay({ pointedIds: id ? [id] : [] })}
-				action={
-					<IconButton
-						size="sm"
-						icon="target"
-						label="Pick on canvas"
-						about="Then click the shape that is the light."
-						onClick={() =>
-							pickShape(
-								"Click the shape that is the light · Esc: cancel",
-								(id) => shapeIds.includes(id) || !doc.shapes.some((shape) => shape.id === id),
-								addLight,
-							)
-						}
-					/>
+					</>
 				}
-			/>
+			>
+				{lights.length > 0 && (
+					<>
+						<NumberField
+							label="Reach"
+							hint="How far each light reaches: a surface that far from it gets none of it."
+							value={Math.round(facets.lightReach)}
+							min={1}
+							max={10000}
+							step={10}
+							suffix="px"
+							action={
+								<KeyButton shapeIds={shapeIds} property="facets.lightReach" name="light reach" />
+							}
+							onChange={(reach) => changeAnimated(shapeIds, "facets.lightReach", reach)}
+						/>
 
-			{lights.length > 0 ? (
-				<NumberField
-					label="Reach"
-					hint="How far each light reaches: a surface that far from it gets none of it."
-					value={Math.round(facets.lightReach)}
-					min={1}
-					max={10000}
-					step={10}
-					suffix="px"
-					action={<KeyButton shapeIds={shapeIds} property="facets.lightReach" name="light reach" />}
-					onChange={(reach) => changeAnimated(shapeIds, "facets.lightReach", reach)}
-				/>
-			) : (
+						<SliderField
+							label="Light color"
+							hint="How much of each light's own color shows on what it lights: its fill's color, or its stroke's."
+							value={Math.round(facets.lightTint * 100)}
+							min={0}
+							max={100}
+							step={1}
+							suffix="%"
+							action={
+								<KeyButton shapeIds={shapeIds} property="facets.lightTint" name="light color" />
+							}
+							onChange={(value) => changeAnimated(shapeIds, "facets.lightTint", value / 100)}
+						/>
+					</>
+				)}
+			</OwnedFields>
+
+			{lights.length === 0 && (
 				<SliderField
 					label="Light angle"
 					hint="Where the light comes from: surfaces on that side of the shape are lighter, those on the far side darker."
@@ -1560,20 +1614,6 @@ const FacetsSection = ({ shown, shapeIds, doc }: IShapeSectionsProps) => {
 					suffix="°"
 					action={<KeyButton shapeIds={shapeIds} property="facets.lightAngle" name="light angle" />}
 					onChange={(angle) => changeAnimated(shapeIds, "facets.lightAngle", angle)}
-				/>
-			)}
-
-			{lights.length > 0 && (
-				<SliderField
-					label="Light color"
-					hint="How much of each light's own color shows on what it lights: its fill's color, or its stroke's."
-					value={Math.round(facets.lightTint * 100)}
-					min={0}
-					max={100}
-					step={1}
-					suffix="%"
-					action={<KeyButton shapeIds={shapeIds} property="facets.lightTint" name="light color" />}
-					onChange={(value) => changeAnimated(shapeIds, "facets.lightTint", value / 100)}
 				/>
 			)}
 
