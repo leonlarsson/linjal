@@ -49,6 +49,7 @@ import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
 import { canExportVideo, exportDoc, fitsInCanvas } from "#/render/exports";
 import { usePatternList } from "#/render/usePatternList";
 
+import { AboutDialog } from "./AboutDialog";
 import { BottomBar } from "./BottomBar";
 import { ExportDocDialog } from "./ExportDialog";
 import { HotspotHandles, type IHotspotPlacing, PlacingBar, shareInPicture } from "./HotspotHandles";
@@ -83,7 +84,7 @@ import { type IPatternMoves, PatternSettings, SettingsShown, Throws } from "./Pa
 import { ShareDialog } from "./ShareDialog";
 import { SupportLink, SupportMenuItem } from "./SupportLink";
 import { TopBar } from "./TopBar";
-import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
+import { useMediaQuery, useNarrowLayout, useTinyLayout } from "./useMediaQuery";
 import { usePatternPlayback } from "./usePatternPlayback";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
 
@@ -926,11 +927,16 @@ const OwnPatternPage = () => {
 	// The pattern as a link opened in this visit had it, so changes can be taken back to it.
 	const [linkedPicture, setLinkedPicture] = useState(opening.fromLink);
 	const [isSharing, setIsSharing] = useState(false);
+	const isTiny = useTinyLayout();
+	const [isAboutOpen, setIsAboutOpen] = useState(false);
 	const [pickedTile, setPickedTile] = useState<number | null>(null);
 	const [keepsProportion, setKeepsProportion] = useState(false);
 	// On a phone the actions fill a row of their own, so the coffee link is beside the name.
 	const isNarrow = useNarrowLayout();
 	const [isCustom, setIsCustom] = useState(false);
+	const about = (
+		<IconButton icon="info" label={`About ${APP_NAME}`} onClick={() => setIsAboutOpen(true)} />
+	);
 	const [sideWidth, setSideWidth] = useState(keptSideWidth);
 	const { settings, grid, width, height } = picture;
 	const changeGrid = (patch: Partial<typeof grid>) =>
@@ -1180,13 +1186,17 @@ const OwnPatternPage = () => {
 							{/* On a phone the cup is at the right of the name's row. */}
 							{isNarrow && (
 								<span className={styles.cup}>
-									<SupportLink />
+									{about}
+
+									<SupportLink isCompact={isTiny} />
 								</span>
 							)}
 						</>
 					}
 					trail={
 						<div className={styles.actions}>
+							{!isNarrow && about}
+
 							<SplitButton
 								icon="link"
 								isDone={isDone("link")}
@@ -1409,6 +1419,8 @@ const OwnPatternPage = () => {
 					/>
 				</main>
 			</div>
+
+			<AboutDialog open={isAboutOpen} onOpenChange={setIsAboutOpen} />
 
 			<ShareDialog
 				kind="pattern"

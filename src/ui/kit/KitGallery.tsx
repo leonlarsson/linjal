@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 
 import { notify } from "#/editor/toasts";
 
-import { Button, IconButton, IconButtonGroup } from "./Button";
+import { Button, IconButton, IconButtonGroup, LinkButton } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog } from "./Dialog";
 import {
@@ -165,6 +165,8 @@ const ButtonsBlock = () => {
 			</Row>
 
 			<Row caption="Done and busy">
+				<LinkButton href="/kit">A link out</LinkButton>
+
 				<Button icon="link" isDone={isDone("link")} onClick={() => markDone("link")}>
 					Copy link
 				</Button>

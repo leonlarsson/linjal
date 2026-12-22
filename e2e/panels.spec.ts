@@ -3431,3 +3431,62 @@ test("the editor's shortcuts stand down behind a dialog, and undoing works besid
 		page.getByRole("dialog").getByText("Duplicate", { exact: true }).first(),
 	).toBeVisible();
 });
+
+test("About is a splash with the version and where to write, the same on every page", async ({
+	page,
+}) => {
+	const dialog = page.getByRole("dialog", { name: "About Linjal" });
+	const looksRight = async () => {
+		await expect(dialog.getByRole("img", { name: /mark/ })).toBeVisible();
+		await expect(dialog.getByText(/^Version \w+ \d+, \d{4} \([0-9a-f]{7}\)$/)).toBeVisible();
+		const problem = await dialog
+			.getByRole("link", { name: "Report a problem" })
+			.getAttribute("href");
+		expect(new URL(problem ?? "").pathname).toBe("/leonlarsson/linjal/issues/new");
+		expect(new URL(problem ?? "").searchParams.get("body")).toMatch(/Version: .+/);
+		await expect(dialog.getByRole("link", { name: "Request a feature" })).toBeVisible();
+		await expect(dialog.getByRole("link", { name: "Support Linjal" })).toBeVisible();
+		// The picture is drawn: something in it is as bright as the mark's green.
+		await expect
+			.poll(() =>
+				dialog.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+					const { data } = canvas
+						.getContext("2d")
+						?.getImageData(0, 0, canvas.width, canvas.height) ?? {
+						data: [],
+					};
+					return data.some((value, index) => index % 4 === 1 && value > 230);
+				}),
+			)
+			.toBe(true);
+		await page.keyboard.press("Escape");
+		await expect(dialog).toHaveCount(0);
+	};
+	await page.goto("/");
+	await page.getByRole("button", { name: "About", exact: true }).click();
+	await looksRight();
+	await page.goto("/patterns");
+	await page.getByRole("button", { name: "About Linjal" }).click();
+	await looksRight();
+	await openEditor(page);
+	await page.getByRole("menuitem", { name: "Help" }).click();
+	await page.getByRole("menuitem", { name: "About Linjal" }).click();
+	await looksRight();
+	// The pattern generator is a click away, and About isn't left open behind.
+	await act(page, (s) => s.setDialog("about"));
+	await dialog.getByRole("button", { name: "Open pattern generator" }).click();
+	await expect(page).toHaveURL(/\/patterns$/);
+	await expect(dialog).toHaveCount(0);
+	await page.getByRole("button", { name: "About Linjal" }).click();
+	await expect(dialog.getByRole("button", { name: "Open pattern generator" })).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	// On a phone it's whole on the screen, its picture above the words.
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/patterns");
+	await page.getByRole("button", { name: "About Linjal" }).click();
+	const box = await dialog.boundingBox();
+	const picture = await dialog.locator("canvas").boundingBox();
+	expect((box?.x ?? -1) >= 0 && (box?.y ?? -1) >= 0).toBe(true);
+	expect((box?.y ?? 0) + (box?.height ?? 999)).toBeLessThanOrEqual(844);
+	expect(picture?.width ?? 0).toBeGreaterThan(350);
+});

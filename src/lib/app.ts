@@ -8,6 +8,15 @@ export const APP_TAGLINE =
 /** Where someone who likes it can support it, by buying its maker a coffee. */
 export const APP_SUPPORT_URL = "https://buymeacoffee.com/mozzy";
 
+/** Its maker on X. */
+export const APP_SOCIAL_URL = "https://x.com/mozzyfx";
+
+/** Who makes it, as the license and the About screen say it. */
+export const APP_MAKER = "Leon San José Larsson";
+
+/** Its source, and where problems and wishes go (its issues). Without a slash at the end. */
+export const APP_REPO_URL = "https://github.com/leonlarsson/linjal";
+
 /** Where it lives, without a slash at the end. Links in previews and for search engines start here. */
 export const APP_URL = "https://linjal.app";
 

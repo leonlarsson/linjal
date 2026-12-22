@@ -18,3 +18,6 @@ export const useMediaQuery = (query: string) =>
  * `max-width: 900px` rules in the stylesheets.
  */
 export const useNarrowLayout = () => useMediaQuery("(max-width: 900px)");
+
+/** The smallest phones, where a bar that fits on other phones has to say one thing less. */
+export const useTinyLayout = () => useMediaQuery("(max-width: 374px)");

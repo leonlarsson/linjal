@@ -84,6 +84,7 @@ import {
 	textAndLineOf,
 } from "#/editor/text";
 import { fitArtboard, zoomIn, zoomOut, zoomToActualSize, zoomToSelection } from "#/editor/view";
+import { APP_NAME } from "#/lib/app";
 
 import { MenuBar, MenuBarMenu, MenuCheckboxItem, MenuItem, MenuSeparator, SubMenu } from "./kit";
 
@@ -856,6 +857,10 @@ const HelpMenu = () => {
 			<MenuItem label="Guide" shortcut="F1" onClick={() => setDialog("guide")} />
 
 			<MenuItem label="Keyboard shortcuts" shortcut="?" onClick={() => setDialog("keys")} />
+
+			<MenuSeparator />
+
+			<MenuItem label={`About ${APP_NAME}`} onClick={() => setDialog("about")} />
 		</MenuBarMenu>
 	);
 };
