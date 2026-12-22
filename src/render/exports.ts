@@ -127,6 +127,8 @@ export interface IExportOptions {
 	/** How closely a video keeps to what's drawn; the best if left out. */
 	quality?: TVideoQuality;
 	onProgress?: (share: number) => void;
+	/** Stops the export where it is: `exportDoc()` then throws, and nothing is made. */
+	signal?: AbortSignal;
 }
 
 /** A GIF times its frames in hundredths of a second, so these are the only rates it can hold. */
@@ -212,8 +214,14 @@ export const canExportVideo = () => typeof VideoEncoder !== "undefined";
 export const fileExtensionOf = (format: IExportFormat, blob: Blob) =>
 	blob.type === "video/webm" ? "webm" : format.extension;
 
-/** Lets the page breathe between frames, so the progress bar moves and the tab doesn't freeze. */
-const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+/**
+ * Lets the page breathe between frames, so the progress bar moves, the tab doesn't freeze and
+ * Cancel can be pressed: an export that was stopped goes no further than this.
+ */
+const breathe = async (signal?: AbortSignal) => {
+	await new Promise<void>((resolve) => setTimeout(resolve, 0));
+	signal?.throwIfAborted();
+};
 
 /** The largest picture a browser's canvas reliably makes: its longer side, and its pixels in all. */
 const MOST_CANVAS_SIDE = 16384;
@@ -240,7 +248,7 @@ const GIF_END = 0x3b;
 const exportGif = async (
 	doc: TDoc,
 	span: ISpan,
-	{ scale, onProgress, framesPerSecond, loops = 1 }: IExportOptions,
+	{ scale, onProgress, framesPerSecond, loops = 1, signal }: IExportOptions,
 ) => {
 	// Each frame stays up a whole number of hundredths of a second.
 	const hundredths = Math.max(
@@ -272,7 +280,7 @@ const exportGif = async (
 			to += 4;
 		}
 		onProgress?.((frame + 1) / count / 2);
-		await breathe();
+		await breathe(signal);
 	}
 	const palette = quantize(sample, 256, { format, oneBitAlpha: seeThrough });
 	const clearIndex = seeThrough ? palette.findIndex((color) => color[3] === 0) : -1;
@@ -296,7 +304,7 @@ const exportGif = async (
 		}
 		write(pixels, false);
 		onProgress?.(0.5 + (frame + 1) / count / 2);
-		await breathe();
+		await breathe(signal);
 	}
 	const loopEndsAt = gif.bytesView().length;
 	if (loops > 1) {
@@ -329,7 +337,7 @@ interface IPacket {
 const exportVideo = async (
 	doc: TDoc,
 	span: ISpan,
-	{ scale, onProgress, framesPerSecond, loops = 1, quality = "best" }: IExportOptions,
+	{ scale, onProgress, framesPerSecond, loops = 1, quality = "best", signal }: IExportOptions,
 ) => {
 	if (!canExportVideo()) {
 		throw new Error("no video encoder");
@@ -382,15 +390,21 @@ const exportVideo = async (
 		output.addVideoTrack(source, { frameRate: rate });
 		await output.start();
 		const frameLength = (span.end - span.start) / count;
-		for (let frame = 0; frame < count; frame++) {
-			const list = buildDisplayList(doc, timeOfFrame(span, frame, count));
-			// Film has no see-through: the background's colour is under everything.
-			ctx.fillStyle = doc.background.color.slice(0, 7);
-			ctx.fillRect(0, 0, width, height);
-			ctx.drawImage(renderToCanvas(list, scale), 0, 0, width, height);
-			await source.add(frame * frameLength, frameLength);
-			onProgress?.((frame + 1) / count);
-			await breathe();
+		try {
+			for (let frame = 0; frame < count; frame++) {
+				const list = buildDisplayList(doc, timeOfFrame(span, frame, count));
+				// Film has no see-through: the background's colour is under everything.
+				ctx.fillStyle = doc.background.color.slice(0, 7);
+				ctx.fillRect(0, 0, width, height);
+				ctx.drawImage(renderToCanvas(list, scale), 0, 0, width, height);
+				await source.add(frame * frameLength, frameLength);
+				onProgress?.((frame + 1) / count);
+				await breathe(signal);
+			}
+		} catch (error) {
+			// The encoder is let go of, whether it was stopped or failed.
+			await output.cancel();
+			throw error;
 		}
 		await output.finalize();
 		const whole = loops > 1 ? new BufferTarget() : target;
@@ -406,7 +420,7 @@ const exportVideo = async (
 					const timestamp = packet.timestamp + (loop * count) / rate;
 					await repeated.add(packet.clone({ timestamp }), loop === 0 ? meta : undefined);
 				}
-				await breathe();
+				await breathe(signal);
 			}
 			await longer.finalize();
 		}
@@ -421,14 +435,14 @@ const exportVideo = async (
 const exportAnimatedSvg = async (
 	doc: TDoc,
 	span: ISpan,
-	{ framesPerSecond, onProgress }: IExportOptions,
+	{ framesPerSecond, onProgress, signal }: IExportOptions,
 ) => {
 	const count = frameCountOf(doc, framesPerSecond, span);
 	const svg = startAnimatedSvg(count, span.end - span.start, { title: doc.name });
 	for (let frame = 0; frame < count; frame++) {
 		svg.add(buildDisplayList(doc, timeOfFrame(span, frame, count)));
 		onProgress?.((frame + 1) / count);
-		await breathe();
+		await breathe(signal);
 	}
 	return new Blob([svg.finish()], { type: "image/svg+xml" });
 };
@@ -440,7 +454,11 @@ export const sheetLayoutOf = (doc: TDoc, span = spanOf(doc)) => {
 	return { count, columns, rows: Math.ceil(count / columns) };
 };
 
-const exportSpriteSheet = async (doc: TDoc, span: ISpan, { scale, onProgress }: IExportOptions) => {
+const exportSpriteSheet = async (
+	doc: TDoc,
+	span: ISpan,
+	{ scale, onProgress, signal }: IExportOptions,
+) => {
 	const { count, columns, rows } = sheetLayoutOf(doc, span);
 	const cellWidth = Math.max(Math.round(doc.width * scale), 1);
 	const cellHeight = Math.max(Math.round(doc.height * scale), 1);
@@ -455,7 +473,7 @@ const exportSpriteSheet = async (doc: TDoc, span: ISpan, { scale, onProgress }: 
 		const cell = renderToCanvas(buildDisplayList(doc, timeOfFrame(span, frame, count)), scale);
 		ctx.drawImage(cell, (frame % columns) * cellWidth, Math.floor(frame / columns) * cellHeight);
 		onProgress?.((frame + 1) / count);
-		await breathe();
+		await breathe(signal);
 	}
 	return canvasToBlob(sheet);
 };

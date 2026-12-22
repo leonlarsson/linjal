@@ -321,6 +321,39 @@ test("a loop is said to jump only when its ends look different", async ({ page }
 	expect(half("spectrum")).toBe(true);
 });
 
+for (const format of ["GIF", "Video", "Animated SVG", "Sprite sheet"]) {
+	test(`Cancel stops an export of a ${format.toLowerCase()}, and leaves its settings`, async ({
+		page,
+	}) => {
+		await openEditor(page);
+		// Long enough that it can't be done before Cancel is pressed.
+		await act(page, (s) => {
+			s.openDoc({ ...s.doc, animation: { ...s.doc.animation, duration: 30 } });
+			s.setDialog("export");
+		});
+		const dialog = page.getByRole("dialog", { name: "Export" });
+		await dialog.getByRole("tab", { name: format }).click();
+		await dialog.getByRole("combobox", { name: "Speed" }).click();
+		await page.getByRole("option", { name: "2×" }).click();
+		let isSaved = false;
+		page.on("download", () => {
+			isSaved = true;
+		});
+		await dialog.getByRole("button", { name: /^Export / }).click();
+		await expect(dialog.getByRole("button", { name: /^Exporting… \d+%$/ })).toBeVisible();
+		// Nothing can be changed under it meanwhile.
+		await expect(dialog.getByRole("tab", { name: "PNG" })).toBeDisabled();
+		await dialog.getByRole("button", { name: "Cancel" }).click();
+		await expect(dialog.getByRole("button", { name: /^Export (?!…)/ })).toBeEnabled();
+		await expect(dialog.getByRole("combobox", { name: "Speed" })).toHaveText("2×");
+		await expect(page.getByText("Export failed")).toHaveCount(0);
+		expect(isSaved).toBe(false);
+		// Pressed again it closes the dialog, as ever.
+		await dialog.getByRole("button", { name: "Cancel" }).click();
+		await expect(dialog).toHaveCount(0);
+	});
+}
+
 test("an end of the part put past the other, and a length between two loops, say what they come to", async ({
 	page,
 }) => {

@@ -179,6 +179,9 @@ export const ExportDocDialog = ({
 	// How long the file is, as whole loops: a number of them, or a length to come nearest to.
 	const [wantedLoops, setWantedLoops] = useState<TWantedLoops>({ loops: 1 });
 	const [progress, setProgress] = useState<number | null>(null);
+	const stopper = useRef<AbortController | null>(null);
+	// Taken off the page while it exports, it goes no further.
+	useEffect(() => () => stopper.current?.abort(), []);
 	const { isDone, markDone } = useDone();
 	const [isCopying, setIsCopying] = useState(false);
 	const format = EXPORT_FORMATS.find((candidate) => candidate.id === formatId) ?? EXPORT_FORMATS[0];
@@ -240,6 +243,9 @@ export const ExportDocDialog = ({
 			: fitsInCanvas(width, height));
 
 	const run = async () => {
+		const controller = new AbortController();
+		const { signal } = controller;
+		stopper.current = controller;
 		setProgress(0);
 		try {
 			const blob = await exportDoc(whole, {
@@ -252,12 +258,17 @@ export const ExportDocDialog = ({
 				quality,
 				framesPerSecond: rates.length > 0 ? rate : undefined,
 				onProgress: setProgress,
+				signal,
 			});
 			const name = `${fileNameOf(doc.name)}${format.id === "spriteSheet" ? "-sheet" : ""}.${fileExtensionOf(format, blob)}`;
 			downloadBlob(blob, name);
 			notify(`Exported ${name}`, sizeInWords(blob.size), "success");
 			onClose();
 		} catch {
+			if (signal.aborted) {
+				setProgress(null);
+				return;
+			}
 			notify("Export failed", "Try a smaller scale or a shorter loop.", "error");
 		}
 		setProgress(null);
@@ -277,12 +288,20 @@ export const ExportDocDialog = ({
 			wide
 			title="Export"
 			onOpenChange={(open) => {
-				if (!open && !isBusy) {
+				if (open) {
+					return;
+				}
+				// Cancel and Esc stop an export first, and leave its settings to be changed.
+				if (isBusy) {
+					stopper.current?.abort();
+				} else {
 					onClose();
 				}
 			}}
 			confirm={{
-				label: isBusy ? "Exporting…" : `Export ${format.label}`,
+				label: isBusy
+					? `Exporting… ${Math.floor((progress ?? 0) * 100)}%`
+					: `Export ${format.label}`,
 				onConfirm: run,
 				disabled: isBusy || isUnavailable,
 				keepOpen: true,
@@ -292,7 +311,11 @@ export const ExportDocDialog = ({
 				label: "Copy as PNG",
 				icon: "copy",
 				onClick: () => void copy(),
-				disabledReason: format.id === "png" ? undefined : "Only a PNG can be copied",
+				disabledReason: isBusy
+					? "An export is running"
+					: format.id === "png"
+						? undefined
+						: "Only a PNG can be copied",
 				isDone: isDone(),
 				isBusy: isCopying,
 			}}
@@ -303,6 +326,8 @@ export const ExportDocDialog = ({
 				tabs={EXPORT_FORMATS.map((candidate) => ({
 					value: candidate.id,
 					label: candidate.label,
+					disabled: isBusy && candidate.id !== formatId,
+					hint: "An export is running",
 				}))}
 			>
 				<TabPanel value={formatId}>
@@ -318,152 +343,156 @@ export const ExportDocDialog = ({
 						/>
 
 						<div className={styles.fields}>
-							<SelectField
-								label="Scale"
-								value={scaleText}
-								disabled={!format.hasScale}
-								options={SCALES.map((value) => ({ value, label: `${value}×` }))}
-								onChange={setScaleText}
-								hint={format.hasScale ? undefined : "Vector formats scale to any size."}
-							/>
-
-							{!format.isAnimated && (
-								<SliderField
-									label="Frame"
-									value={frame}
-									min={0}
-									max={lastFrame}
-									step={1}
-									disabled={lastFrame === 0}
-									onChange={(value) => setFrame(Math.round(value))}
-								/>
-							)}
-
-							{format.isAnimated && (
+							<div className={styles.settings} inert={isBusy}>
 								<SelectField
-									label="Frame rate"
-									value={String(rate)}
-									disabled={rates.length === 0}
-									options={(rates.length > 0 ? rates : [rate]).map((value) => ({
-										value: String(value),
-										label: `${rateLabel(value)} fps`,
-									}))}
-									onChange={(value) =>
-										setPickedRates({ ...pickedRates, [format.id]: Number.parseFloat(value) })
-									}
-									hint={FRAME_RATE_HINTS[format.id]}
+									label="Scale"
+									value={scaleText}
+									disabled={!format.hasScale}
+									options={SCALES.map((value) => ({ value, label: `${value}×` }))}
+									onChange={setScaleText}
+									hint={format.hasScale ? undefined : "Vector formats scale to any size."}
 								/>
-							)}
 
-							{format.id === "video" && (
-								<SelectField
-									label="Quality"
-									value={quality}
-									options={VIDEO_QUALITIES.map(({ id, label }) => ({ value: id, label }))}
-									onChange={setQuality}
-									hint="Each step down makes the file about half as large. Fine lines, grain and soft glows lose detail first."
-								/>
-							)}
+								{!format.isAnimated && (
+									<SliderField
+										label="Frame"
+										value={frame}
+										min={0}
+										max={lastFrame}
+										step={1}
+										disabled={lastFrame === 0}
+										onChange={(value) => setFrame(Math.round(value))}
+									/>
+								)}
 
-							{format.isAnimated && (
-								<SelectField
-									label="Speed"
-									value={speedText}
-									options={SPEEDS.map((value) => ({
-										value,
-										label: value === "1" ? "1× (as made)" : `${value}×`,
-									}))}
-									onChange={setSpeedText}
-									hint="How fast the loop plays in the file. Slower makes it longer; the document isn't changed."
-								/>
-							)}
+								{format.isAnimated && (
+									<SelectField
+										label="Frame rate"
+										value={String(rate)}
+										disabled={rates.length === 0}
+										options={(rates.length > 0 ? rates : [rate]).map((value) => ({
+											value: String(value),
+											label: `${rateLabel(value)} fps`,
+										}))}
+										onChange={(value) =>
+											setPickedRates({ ...pickedRates, [format.id]: Number.parseFloat(value) })
+										}
+										hint={FRAME_RATE_HINTS[format.id]}
+									/>
+								)}
 
-							{format.isAnimated && (
-								<NumbersField
-									label="Part"
-									hint="Which part of the loop the file holds, in the document's own seconds. Only the whole loop is sure to end where it starts."
-									numbers={[
-										{
-											word: "From",
-											name: "From",
-											value: range.start,
-											min: 0,
-											max: duration,
-											step: 0.1,
-											suffix: "s",
-											settles: true,
-											onChange: (start) => setWantedPart({ ...wantedPart, start, last: "start" }),
-										},
-										{
-											word: "To",
-											name: "To",
-											value: range.end,
-											min: 0,
-											max: duration,
-											step: 0.1,
-											suffix: "s",
-											settles: true,
-											onChange: (end) => setWantedPart({ ...wantedPart, end, last: "end" }),
-										},
-									]}
-								/>
-							)}
+								{format.id === "video" && (
+									<SelectField
+										label="Quality"
+										value={quality}
+										options={VIDEO_QUALITIES.map(({ id, label }) => ({ value: id, label }))}
+										onChange={setQuality}
+										hint="Each step down makes the file about half as large. Fine lines, grain and soft glows lose detail first."
+									/>
+								)}
 
-							{format.isAnimated && (
-								<NumbersField
-									label="Length"
-									disabled={!format.canRepeat}
-									hint={LENGTH_HINTS[format.id]}
-									numbers={[
-										{
-											word: "Loops",
-											name: "Loops",
-											value: loops,
-											min: 1,
-											max: mostLoops,
-											step: 1,
-											settles: true,
-											onChange: (value) => setWantedLoops({ loops: value }),
-										},
-										{
-											word: "Total",
-											name: "Total length",
-											value: shownSeconds(loopSeconds * loops),
-											min: 0,
-											step: loopSeconds,
-											suffix: "s",
-											settles: true,
-											onChange: (value) => setWantedLoops({ seconds: value }),
-										},
-									]}
-								/>
-							)}
+								{format.isAnimated && (
+									<SelectField
+										label="Speed"
+										value={speedText}
+										options={SPEEDS.map((value) => ({
+											value,
+											label: value === "1" ? "1× (as made)" : `${value}×`,
+										}))}
+										onChange={setSpeedText}
+										hint="How fast the loop plays in the file. Slower makes it longer; the document isn't changed."
+									/>
+								)}
 
-							{jumps && (
-								<Hint tone="warning">
-									The end doesn't match the start, so it jumps each time it repeats.
-								</Hint>
-							)}
+								{format.isAnimated && (
+									<NumbersField
+										label="Part"
+										hint="Which part of the loop the file holds, in the document's own seconds. Only the whole loop is sure to end where it starts."
+										numbers={[
+											{
+												word: "From",
+												name: "From",
+												value: range.start,
+												min: 0,
+												max: duration,
+												step: 0.1,
+												suffix: "s",
+												settles: true,
+												onChange: (start) => setWantedPart({ ...wantedPart, start, last: "start" }),
+											},
+											{
+												word: "To",
+												name: "To",
+												value: range.end,
+												min: 0,
+												max: duration,
+												step: 0.1,
+												suffix: "s",
+												settles: true,
+												onChange: (end) => setWantedPart({ ...wantedPart, end, last: "end" }),
+											},
+										]}
+									/>
+								)}
 
-							{isTooLarge && (
-								<Hint tone="warning">
-									This may be larger than the browser can make. Pick a smaller scale if it fails.
-								</Hint>
-							)}
+								{format.isAnimated && (
+									<NumbersField
+										label="Length"
+										disabled={!format.canRepeat}
+										hint={LENGTH_HINTS[format.id]}
+										numbers={[
+											{
+												word: "Loops",
+												name: "Loops",
+												value: loops,
+												min: 1,
+												max: mostLoops,
+												step: 1,
+												settles: true,
+												onChange: (value) => setWantedLoops({ loops: value }),
+											},
+											{
+												word: "Total",
+												name: "Total length",
+												value: shownSeconds(loopSeconds * loops),
+												min: 0,
+												step: loopSeconds,
+												suffix: "s",
+												settles: true,
+												onChange: (value) => setWantedLoops({ seconds: value }),
+											},
+										]}
+									/>
+								)}
 
-							{isUnavailable && <Hint>This browser can't export video. Use GIF instead.</Hint>}
+								{jumps && (
+									<Hint tone="warning">
+										The end doesn't match the start, so it jumps each time it repeats.
+									</Hint>
+								)}
 
-							{format.id === "video" && !isUnavailable && (
-								<Hint>
-									Exports as MP4, or WebM where the browser can't make MP4.
-									{doc.background.isTransparent &&
-										" Video can't be transparent, so the background color is filled in."}
-								</Hint>
-							)}
+								{isTooLarge && (
+									<Hint tone="warning">
+										This may be larger than the browser can make. Pick a smaller scale if it fails.
+									</Hint>
+								)}
 
-							{doc.background.isTransparent && format.id === "gif" && (
-								<Hint>GIF transparency has hard edges, so glows are cut off where they fade.</Hint>
-							)}
+								{isUnavailable && <Hint>This browser can't export video. Use GIF instead.</Hint>}
+
+								{format.id === "video" && !isUnavailable && (
+									<Hint>
+										Exports as MP4, or WebM where the browser can't make MP4.
+										{doc.background.isTransparent &&
+											" Video can't be transparent, so the background color is filled in."}
+									</Hint>
+								)}
+
+								{doc.background.isTransparent && format.id === "gif" && (
+									<Hint>
+										GIF transparency has hard edges, so glows are cut off where they fade.
+									</Hint>
+								)}
+							</div>
 
 							<div
 								className={styles.progress}
