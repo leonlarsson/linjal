@@ -458,6 +458,112 @@ test("a part played back and forth comes home the way it went, in every format",
 	expect(others.sheetFrames).toBe(2 * others.perSecond);
 });
 
+test("a large GIF shows the color of a flash too short to be among the frames it keeps", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await makeLoop(page);
+	const { frames, shares, drawn } = await page.evaluate(async () => {
+		const { exportDoc } = await import("/src/render/exports.ts" as string);
+		const { framesToHold } = await import("/src/render/gifFrames.ts" as string);
+		const { doc: open } = globalThis.__editorStore.getState();
+		const [width, height] = [1920, 1080];
+		// Which of the 40 frames are kept at full size: the flash is in one that isn't.
+		const kept: Set<number> = framesToHold(40, width * height * 4);
+		const flashAt = [...Array(40).keys()].find((frame) => frame > 10 && !kept.has(frame)) ?? -1;
+		const color = (id: string, time: number, value: string) => ({ id, time, value, ease: "hold" });
+		const doc = {
+			...open,
+			width,
+			height,
+			animation: {
+				...open.animation,
+				tracks: [
+					{
+						...open.animation.tracks[0],
+						keys: [
+							color("a", 0, "#102030"),
+							color("b", (flashAt - 0.5) / 20, "#ff2a00"),
+							color("c", (flashAt + 0.5) / 20, "#102030"),
+						],
+					},
+				],
+			},
+		};
+		const shares: number[] = [];
+		const blob: Blob = await exportDoc(doc, {
+			format: "gif",
+			scale: 1,
+			time: 0,
+			framesPerSecond: 20,
+			onProgress: (share: number) => shares.push(share),
+		});
+		const decoder = new ImageDecoder({ data: await blob.arrayBuffer(), type: "image/gif" });
+		await decoder.tracks.ready;
+		const ctx = new OffscreenCanvas(1, 1).getContext("2d") as OffscreenCanvasRenderingContext2D;
+		const frames: number[][] = [];
+		for (const frameIndex of [flashAt - 1, flashAt, flashAt + 1]) {
+			const { image } = await decoder.decode({ frameIndex });
+			ctx.drawImage(image, 0, 0);
+			frames.push([...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3));
+			image.close();
+		}
+		return { frames, shares, drawn: kept.size };
+	});
+	expect(drawn).toBe(16);
+	const near = (color: number[], wanted: number[]) =>
+		Math.max(...color.map((part, i) => Math.abs(part - wanted[i])));
+	expect(near(frames[0], [16, 32, 48])).toBeLessThan(9);
+	expect(near(frames[1], [255, 42, 0])).toBeLessThan(9);
+	expect(near(frames[2], [16, 32, 48])).toBeLessThan(9);
+	// The bar only goes forward, and ends full.
+	expect(shares).toEqual([...shares].sort((a, b) => a - b));
+	expect(shares.at(-1)).toBe(1);
+});
+
+test("a GIF played back and forth draws no frame of the way home, and Cancel stops one early", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await makeLoop(page);
+	const { sizes, stoppedAfter } = await page.evaluate(async () => {
+		const { exportDoc } = await import("/src/render/exports.ts" as string);
+		const { doc } = globalThis.__editorStore.getState();
+		const options = { format: "gif", scale: 1, time: 0, framesPerSecond: 10 };
+		const read = CanvasRenderingContext2D.prototype.getImageData;
+		const sizes: number[] = [];
+		for (const playback of ["loop", "backAndForth"]) {
+			let drawn = 0;
+			CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+				drawn++;
+				return read.apply(this, args);
+			};
+			await exportDoc(doc, { ...options, range: { start: 0, end: 1, playback }, loops: 3 });
+			sizes.push(drawn);
+		}
+		CanvasRenderingContext2D.prototype.getImageData = read;
+		const stop = new AbortController();
+		let steps = 0;
+		const stoppedAfter: number = await exportDoc(doc, {
+			...options,
+			signal: stop.signal,
+			onProgress: () => {
+				steps++;
+				if (steps === 3) {
+					stop.abort();
+				}
+			},
+		}).then(
+			() => -1,
+			() => steps,
+		);
+		return { sizes, stoppedAfter };
+	});
+	// Ten frames of a second, and back and forth the eleventh too, where it turns.
+	expect(sizes).toEqual([10, 11]);
+	expect(stoppedAfter).toBe(3);
+});
+
 test("a part that jumps is closed from its warning, by going back and forth or by the whole loop", async ({
 	page,
 }) => {
