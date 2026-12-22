@@ -23,6 +23,11 @@ interface INumberFieldProps {
 	hint?: ReactNode;
 	/** Ready to type in as it appears: the one field of a dialog opened to type it. */
 	startsFocused?: boolean;
+	/**
+	 * For an owner that makes another number of what's typed (the nearest of those it takes):
+	 * Enter leaves the box, which then shows that number.
+	 */
+	settles?: boolean;
 }
 
 /**
@@ -41,6 +46,7 @@ export const NumberField = ({
 	disabled,
 	hint,
 	startsFocused,
+	settles,
 }: INumberFieldProps) => {
 	const id = useId();
 	const filter = useFieldFilter(label);
@@ -80,6 +86,7 @@ export const NumberField = ({
 					suffix={suffix}
 					drag={{ value, onChange, step, min, max }}
 					startsFocused={startsFocused}
+					settles={settles}
 				/>
 			</FieldLayout>
 		</BaseNumberField.Root>

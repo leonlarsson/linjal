@@ -8,8 +8,10 @@ import { notify } from "#/editor/toasts";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { copyAsPng } from "#/render/copyPng";
 import { renderToCanvas } from "#/render/drawCanvas";
+import { loopsFor, mostLoopsOf, type TWantedLoops } from "#/render/exportLoops";
 import {
 	canExportVideo,
+	closesOnItself,
 	defaultFrameRateOf,
 	EXPORT_FORMATS,
 	exportDoc,
@@ -102,6 +104,17 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, start, end }:
 	);
 };
 
+/** What the Loops field says for each format that moves; a format that can't repeat is greyed. */
+const LOOPS_HINTS: Partial<Record<TExportFormat, string>> = {
+	gif: "How many times the file holds the loop. A GIF already repeats by itself, so this is for a site or app that turns it into a video. The file grows with every loop.",
+	video: "How many times the loop plays in the video.",
+	animatedSvg: "An animated SVG already repeats by itself, for as long as it's shown.",
+	spriteSheet: "A sprite sheet holds each frame once, and the game engine repeats them.",
+};
+
+/** Seconds as they're shown, to a hundredth. */
+const shownSeconds = (seconds: number) => Math.round(seconds * 100) / 100;
+
 const SPEEDS = ["0.25", "0.5", "0.75", "1", "1.5", "2", "4"];
 
 interface IExportDocDialogProps {
@@ -139,6 +152,8 @@ export const ExportDocDialog = ({
 	const [speedText, setSpeedText] = useState("1");
 	// The part of the loop an animated export holds, in the document's own seconds.
 	const [range, setRange] = useState({ start: 0, end: whole.animation.duration });
+	// How long the file is, as whole loops: a number of them, or a length to come nearest to.
+	const [wantedLoops, setWantedLoops] = useState<TWantedLoops>({ loops: 1 });
 	const [progress, setProgress] = useState<number | null>(null);
 	const { isDone, markDone } = useDone();
 	const [isCopying, setIsCopying] = useState(false);
@@ -154,6 +169,13 @@ export const ExportDocDialog = ({
 	// The same part in the slowed or sped-up loop.
 	const span = spanOf(doc, { start: range.start / speed, end: range.end / speed });
 	const frameCount = frameCountOf(doc, rate, span);
+	const loopSeconds = span.end - span.start;
+	const loops = format.canRepeat ? loopsFor(wantedLoops, loopSeconds) : 1;
+	const mostLoops = mostLoopsOf(loopSeconds);
+	const jumps = useMemo(
+		() => loops > 1 && !closesOnItself(doc, { start: span.start, end: span.end }),
+		[doc, loops > 1, span.start, span.end],
+	);
 	const isUnavailable = format.id === "video" && !canExportVideo();
 	const width = Math.max(Math.round(doc.width * scale), 1);
 	const height = Math.max(Math.round(doc.height * scale), 1);
@@ -173,14 +195,17 @@ export const ExportDocDialog = ({
 	}
 	if (format.isAnimated && format.id !== "spriteSheet") {
 		facts.push(
-			`${frameCount} frames at ${rateLabel(rate)} fps, ${Math.round((span.end - span.start) * 100) / 100} s`,
+			`${frameCount * loops} frames at ${rateLabel(rate)} fps, ${shownSeconds(loopSeconds * loops)} s`,
 		);
+		if (loops > 1) {
+			facts.push(`${loops} loops of ${shownSeconds(loopSeconds)} s`);
+		}
 	}
 	const isHeavy =
 		format.hasScale &&
 		format.isAnimated &&
 		format.id !== "video" &&
-		width * height * frameCount > 60_000_000;
+		width * height * frameCount * loops > 60_000_000;
 
 	const run = async () => {
 		setProgress(0);
@@ -191,6 +216,7 @@ export const ExportDocDialog = ({
 				time,
 				speed,
 				range,
+				loops,
 				framesPerSecond: rates.length > 0 ? rate : undefined,
 				onProgress: setProgress,
 			});
@@ -335,13 +361,48 @@ export const ExportDocDialog = ({
 								/>
 							)}
 
+							{format.isAnimated && (
+								<NumberField
+									label="Loops"
+									value={loops}
+									min={1}
+									max={mostLoops}
+									settles
+									disabled={!format.canRepeat}
+									onChange={(value) => setWantedLoops({ loops: value })}
+									hint={LOOPS_HINTS[format.id]}
+								/>
+							)}
+
+							{format.isAnimated && (
+								<NumberField
+									label="Total length"
+									value={shownSeconds(loopSeconds * loops)}
+									min={0}
+									step={loopSeconds}
+									suffix="s"
+									settles
+									disabled={!format.canRepeat}
+									onChange={(value) => setWantedLoops({ seconds: value })}
+									hint={
+										format.canRepeat
+											? "How long the file plays. Type a length, and it's taken to the nearest whole number of loops, so the end meets the start."
+											: LOOPS_HINTS[format.id]
+									}
+								/>
+							)}
+
+							{jumps && (
+								<Hint>The end doesn't match the start, so it jumps each time it repeats.</Hint>
+							)}
+
 							{isHeavy && <Hint>Large export. This may take a while and make a big file.</Hint>}
 
 							{isUnavailable && <Hint>This browser can't export video. Use GIF instead.</Hint>}
 
 							{format.id === "video" && !isUnavailable && (
 								<Hint>
-									Exports one loop as MP4, or WebM where the browser can't make MP4.
+									Exports as MP4, or WebM where the browser can't make MP4.
 									{doc.background.isTransparent &&
 										" Video can't be transparent, so the background color is filled in."}
 								</Hint>

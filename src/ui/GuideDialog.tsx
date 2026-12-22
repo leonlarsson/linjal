@@ -807,6 +807,12 @@ const ExportChapter = () => (
 			</p>
 
 			<p>
+				<b>Loops</b> plays the loop several times in one GIF or video. Or type a <b>Total length</b>
+				, such as 15 seconds, and it goes to the nearest whole number of loops, so the end meets the
+				start. Extra loops take almost no time to make.
+			</p>
+
+			<p>
 				Only what is on the artboard is exported. <b>View → Crop to artboard</b> shows the canvas
 				the same way.
 			</p>

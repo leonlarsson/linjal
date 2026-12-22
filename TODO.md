@@ -119,10 +119,10 @@ Outline view (Alt+O), Solo (Alt+S), hiding and locking by key (the selection, ev
 
 ## Exports
 
-- [ ] **Video** is in (MP4 where the browser can make it, WebM elsewhere). Still to do: a quality choice, how many times the loop repeats, and checking the result in a browser that makes MP4.
+- [ ] **Video** is in (MP4 where the browser can make it, WebM elsewhere). Still to do: a quality choice, and checking the result in a browser that makes MP4.
 - [ ] **Animated SVG at a chosen frame rate**, as GIF and video have.
 - [x] **Copy as PNG (owner's idea, 2026-12-20; built 2026-12-22):** a still goes to the clipboard as a PNG, to paste straight into a chat or another app: in the editor (the artboard at the playhead, in the command palette; not as an icon beside Export, which could mean copying anything, nor in the File menu), in the export dialog (the frame and scale picked there) and on the patterns page and a shared pattern's view (in the Export menu). Still open: a key of its own (Ctrl+Shift+C is the browser's); copying only what's selected.
-- [ ] **Exports longer than one loop (owner's idea, 2026-12-20):** Spectrum is a 4-second loop, and a video, GIF or animated SVG of it can't be longer than those 4 seconds today: From and To stay inside the loop. Let an export run the loop several times. Not by letting To go past the loop's end, since 5 seconds of a 4-second loop ends mid-way; the length should come in whole loops (2 loops = 8 seconds), or as a duration that's rounded to whole loops and says so. Work out where it goes in the export dialog beside From, To and Speed, and what it means with a From and To that cover only part of the loop. Not for now.
+- [x] **Exports longer than one loop (owner's idea, 2026-12-20; built 2026-12-22):** a video or GIF holds its loop as many times as asked, by Loops or by Total length in the export dialog, which goes to the nearest whole loops and stays when the speed or the part changes. A part that doesn't close is said to jump, by comparing its first and last picture. Greyed for an animated SVG (it repeats by itself) and a sprite sheet. Still open: playing a part that doesn't close back and forth, so it does.
 
 ## Checked only in headless Chromium so far
 

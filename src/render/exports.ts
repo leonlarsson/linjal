@@ -1,4 +1,5 @@
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
+import type { EncodedPacket } from "mediabunny";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { retimeDoc } from "#/doc/retime";
@@ -6,6 +7,7 @@ import type { TDoc } from "#/doc/schema";
 import { displayListToSvg, framesToAnimatedSvg } from "#/doc/svg";
 
 import { renderToCanvas } from "./drawCanvas";
+import { mostLoopsOf } from "./exportLoops";
 
 /**
  * Pictures and animations out of a document. Every one of them draws the same display list
@@ -22,6 +24,8 @@ export interface IExportFormat {
 	isAnimated: boolean;
 	/** Vector formats have no pixels to scale. */
 	hasScale: boolean;
+	/** The file can hold its loop several times over, for a longer one. */
+	canRepeat: boolean;
 }
 
 export const EXPORT_FORMATS: IExportFormat[] = [
@@ -32,6 +36,7 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 		extension: "png",
 		isAnimated: false,
 		hasScale: true,
+		canRepeat: false,
 	},
 	{
 		id: "svg",
@@ -40,6 +45,7 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 		extension: "svg",
 		isAnimated: false,
 		hasScale: false,
+		canRepeat: false,
 	},
 	{
 		id: "gif",
@@ -48,6 +54,7 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 		extension: "gif",
 		isAnimated: true,
 		hasScale: true,
+		canRepeat: true,
 	},
 	{
 		id: "video",
@@ -56,6 +63,7 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 		extension: "mp4",
 		isAnimated: true,
 		hasScale: true,
+		canRepeat: true,
 	},
 	{
 		id: "animatedSvg",
@@ -64,6 +72,7 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 		extension: "svg",
 		isAnimated: true,
 		hasScale: false,
+		canRepeat: false,
 	},
 	{
 		id: "spriteSheet",
@@ -72,6 +81,7 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 		extension: "png",
 		isAnimated: true,
 		hasScale: true,
+		canRepeat: false,
 	},
 ];
 
@@ -103,6 +113,8 @@ export interface IExportOptions {
 	speed?: number;
 	/** The part of the loop to export, in the document's own seconds; the whole loop if left out. */
 	range?: ISpan;
+	/** How many times over the file holds its loop, for the formats that can repeat; once if left out. */
+	loops?: number;
 	onProgress?: (share: number) => void;
 }
 
@@ -144,6 +156,38 @@ export const frameCountOf = (
 const timeOfFrame = (span: ISpan, frame: number, count: number) =>
 	span.start + (frame / count) * (span.end - span.start);
 
+/** The longest side, in px, of the pictures compared to see whether a loop closes. */
+const SEAM_SIZE = 160;
+
+/** How much a picture changes, as a share of all it could, before it reads as a jump. */
+const LEAST_JUMP = 0.0007;
+
+/**
+ * Whether what's drawn at a span's end is what's drawn at its start, so that it can repeat with
+ * no jump. The pictures are compared, not the settings: a part of a loop may close by itself (a
+ * pulse that beats twice), and what's out of sight or faded out doesn't matter.
+ */
+export const closesOnItself = (doc: TDoc, span: ISpan) => {
+	const scale = Math.min(SEAM_SIZE / Math.max(doc.width, doc.height), 1);
+	const [first, last] = [span.start, span.end].map((time) => {
+		const canvas = renderToCanvas(buildDisplayList(doc, time), scale);
+		return canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
+	});
+	if (!first || !last) {
+		return true;
+	}
+	// By how much each place changes as well as how many do: a dot that hops from one side to the
+	// other counts, a petal's outline a shade off or a window's light changing color doesn't.
+	let change = 0;
+	for (let i = 0; i < first.length; i += 4) {
+		const most = Math.max(
+			...[0, 1, 2, 3].map((channel) => Math.abs(first[i + channel] - last[i + channel])),
+		);
+		change += (most / 255) ** 2;
+	}
+	return change / (first.length / 4) < LEAST_JUMP;
+};
+
 /** Whether this browser can make video at all. */
 export const canExportVideo = () => typeof VideoEncoder !== "undefined";
 
@@ -165,10 +209,13 @@ const pixelsOf = (doc: TDoc, span: ISpan, frame: number, count: number, scale: n
 	return ctx?.getImageData(0, 0, canvas.width, canvas.height) ?? null;
 };
 
+/** The byte a GIF ends with. */
+const GIF_END = 0x3b;
+
 const exportGif = async (
 	doc: TDoc,
 	span: ISpan,
-	{ scale, onProgress, framesPerSecond }: IExportOptions,
+	{ scale, onProgress, framesPerSecond, loops = 1 }: IExportOptions,
 ) => {
 	// Each frame stays up a whole number of hundredths of a second.
 	const hundredths = Math.max(
@@ -205,27 +252,50 @@ const exportGif = async (
 	const palette = quantize(sample, 256, { format, oneBitAlpha: seeThrough });
 	const clearIndex = seeThrough ? palette.findIndex((color) => color[3] === 0) : -1;
 	const gif = GIFEncoder();
-	const delay = hundredths * 10;
-	for (let frame = 0; frame < count; frame++) {
-		const pixels = pixelsOf(doc, span, frame, count, scale);
-		if (!pixels) {
-			continue;
-		}
+	const write = (pixels: ImageData, isFirst: boolean) =>
 		gif.writeFrame(applyPalette(pixels.data, palette, format), width, height, {
-			palette: frame === 0 ? palette : undefined,
-			delay,
+			palette: isFirst ? palette : undefined,
+			delay: hundredths * 10,
 			repeat: 0,
 			transparent: clearIndex >= 0,
 			transparentIndex: Math.max(clearIndex, 0),
 			// A see-through frame must be wiped before the next, or frames pile up.
 			dispose: clearIndex >= 0 ? 2 : 0,
 		});
+	write(first, true);
+	const secondFrameAt = gif.bytesView().length;
+	for (let frame = 1; frame < count; frame++) {
+		const pixels = pixelsOf(doc, span, frame, count, scale);
+		if (!pixels) {
+			continue;
+		}
+		write(pixels, false);
 		onProgress?.(0.5 + (frame + 1) / count / 2);
 		await breathe();
 	}
-	gif.finish();
-	return new Blob([gif.bytes().slice()], { type: "image/gif" });
+	const loopEndsAt = gif.bytesView().length;
+	if (loops > 1) {
+		// The first frame once more, without what a GIF opens with. With the bytes of the others,
+		// that's a whole loop, put in as many times as asked: none of it is drawn again.
+		write(first, false);
+	}
+	const bytes = gif.bytes().slice();
+	const again = [bytes.subarray(loopEndsAt), bytes.subarray(secondFrameAt, loopEndsAt)];
+	return new Blob(
+		[
+			bytes.subarray(0, loopEndsAt),
+			...Array.from({ length: loops - 1 }, () => again).flat(),
+			new Uint8Array([GIF_END]),
+		],
+		{ type: "image/gif" },
+	);
 };
+
+/** A frame of a film as the encoder gave it, with what it said about it. */
+interface IPacket {
+	packet: EncodedPacket;
+	meta: EncodedVideoChunkMetadata | undefined;
+}
 
 /**
  * The loop as a film. The browser's own encoder makes it: MP4 where it can (it plays anywhere),
@@ -234,7 +304,7 @@ const exportGif = async (
 const exportVideo = async (
 	doc: TDoc,
 	span: ISpan,
-	{ scale, onProgress, framesPerSecond }: IExportOptions,
+	{ scale, onProgress, framesPerSecond, loops = 1 }: IExportOptions,
 ) => {
 	if (!canExportVideo()) {
 		throw new Error("no video encoder");
@@ -242,6 +312,7 @@ const exportVideo = async (
 	const {
 		BufferTarget,
 		CanvasSource,
+		EncodedVideoPacketSource,
 		getFirstEncodableVideoCodec,
 		Mp4OutputFormat,
 		Output,
@@ -271,7 +342,17 @@ const exportVideo = async (
 		}
 		const target = new BufferTarget();
 		const output = new Output({ format, target });
-		const source = new CanvasSource(canvas, { codec, quality: QUALITY_VERY_HIGH });
+		// Each frame as it's encoded, to be put in again for every loop after the first.
+		const packets: IPacket[] = [];
+		const source = new CanvasSource(canvas, {
+			codec,
+			quality: QUALITY_VERY_HIGH,
+			onEncodedPacket: (packet, meta) => {
+				if (loops > 1) {
+					packets.push({ packet, meta });
+				}
+			},
+		});
 		output.addVideoTrack(source, { frameRate: rate });
 		await output.start();
 		const frameLength = (span.end - span.start) / count;
@@ -286,10 +367,27 @@ const exportVideo = async (
 			await breathe();
 		}
 		await output.finalize();
-		if (!target.buffer) {
+		const whole = loops > 1 ? new BufferTarget() : target;
+		if (loops > 1) {
+			// The loop starts on a frame that needs none before it, as every film does, so it can
+			// follow itself: the frames are only given later times, not drawn or encoded again.
+			const longer = new Output({ format, target: whole });
+			const repeated = new EncodedVideoPacketSource(codec);
+			longer.addVideoTrack(repeated, { frameRate: rate });
+			await longer.start();
+			for (let loop = 0; loop < loops; loop++) {
+				for (const { packet, meta } of packets) {
+					const timestamp = packet.timestamp + (loop * count) / rate;
+					await repeated.add(packet.clone({ timestamp }), loop === 0 ? meta : undefined);
+				}
+				await breathe();
+			}
+			await longer.finalize();
+		}
+		if (!whole.buffer) {
 			throw new Error("no video");
 		}
-		return new Blob([target.buffer], { type: format.mimeType.split(";")[0] });
+		return new Blob([whole.buffer], { type: format.mimeType.split(";")[0] });
 	}
 	throw new Error("no video codec");
 };
@@ -332,6 +430,8 @@ export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<B
 		doc,
 		options.range && { start: options.range.start / speed, end: options.range.end / speed },
 	);
+	const seconds = span.end - span.start;
+	const loops = Math.min(Math.max(Math.round(options.loops ?? 1), 1), mostLoopsOf(seconds));
 	switch (options.format) {
 		case "png":
 			return canvasToBlob(renderToCanvas(buildDisplayList(doc, options.time), options.scale));
@@ -353,9 +453,9 @@ export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<B
 			});
 		}
 		case "gif":
-			return exportGif(doc, span, options);
+			return exportGif(doc, span, { ...options, loops });
 		case "video":
-			return exportVideo(doc, span, options);
+			return exportVideo(doc, span, { ...options, loops });
 		case "spriteSheet":
 			return exportSpriteSheet(doc, span, options);
 	}

@@ -16,6 +16,8 @@ declare module "gifenc" {
 		writeFrame(index: Uint8Array, width: number, height: number, options?: IFrameOptions): void;
 		finish(): void;
 		bytes(): Uint8Array;
+		/** What's written so far, without copying it. */
+		bytesView(): Uint8Array;
 	}
 
 	export function GIFEncoder(options?: { auto?: boolean; initialCapacity?: number }): IEncoder;

@@ -1,0 +1,223 @@
+import type { Page } from "@playwright/test";
+
+import type { TDoc } from "#/doc/schema";
+
+import { act, expect, openEditor, test } from "./editor";
+
+/** A two-second loop on a small artboard, whose background goes red, blue and back to red. */
+const makeLoop = (page: Page, closes = true) =>
+	act(
+		page,
+		(s, isClosed) =>
+			s.commit((doc) => {
+				doc.shapes = [];
+				doc.groups = [];
+				doc.width = 64;
+				doc.height = 48;
+				doc.background.color = "#ff0000";
+				doc.background.pattern = "none";
+				doc.animation.duration = 2;
+				doc.animation.framesPerSecond = 10;
+				doc.animation.tracks = [
+					{
+						id: "color",
+						shapeId: "document",
+						property: "background.color",
+						keys: [
+							{ id: "a", time: 0, value: "#ff0000", ease: "linear" },
+							{ id: "b", time: 1, value: "#0000ff", ease: "linear" },
+							{ id: "c", time: 2, value: isClosed ? "#ff0000" : "#0000ff", ease: "linear" },
+						],
+					},
+				];
+			}),
+		closes,
+	);
+
+/** A GIF of the open document, read back: how long each frame shows, and its color in the middle. */
+const gifOf = (page: Page, options: { loops?: number; isTransparent?: boolean }) =>
+	page.evaluate(async ({ loops, isTransparent = false }) => {
+		const { exportDoc } = await import("/src/render/exports.ts" as string);
+		const { doc: open } = globalThis.__editorStore.getState();
+		const doc = { ...open, background: { ...open.background, isTransparent } };
+		const blob: Blob = await exportDoc(doc, {
+			format: "gif",
+			scale: 1,
+			time: 0,
+			framesPerSecond: 10,
+			loops,
+		});
+		const decoder = new ImageDecoder({ data: await blob.arrayBuffer(), type: "image/gif" });
+		await decoder.tracks.ready;
+		await decoder.completed;
+		const track = decoder.tracks.selectedTrack as ImageTrack;
+		const canvas = new OffscreenCanvas(64, 48);
+		const ctx = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
+		const frames: string[] = [];
+		let seconds = 0;
+		for (let frameIndex = 0; frameIndex < track.frameCount; frameIndex++) {
+			const { image } = await decoder.decode({ frameIndex });
+			seconds += (image.duration ?? 0) / 1_000_000;
+			ctx.clearRect(0, 0, 64, 48);
+			ctx.drawImage(image, 0, 0);
+			frames.push([...ctx.getImageData(32, 24, 1, 1).data].join());
+			image.close();
+		}
+		return {
+			frames,
+			seconds: Math.round(seconds * 1000) / 1000,
+			repeats: track.repetitionCount === Number.POSITIVE_INFINITY,
+			size: blob.size,
+		};
+	}, options);
+
+test("a GIF holds its loop as many times as asked, each the same as the first", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await makeLoop(page);
+	const once = await gifOf(page, {});
+	expect(once.frames).toHaveLength(20);
+	expect(once.seconds).toBe(2);
+	expect(new Set(once.frames).size).toBeGreaterThan(5);
+	const thrice = await gifOf(page, { loops: 3 });
+	expect(thrice.frames).toEqual([...once.frames, ...once.frames, ...once.frames]);
+	expect(thrice.seconds).toBe(6);
+	// It still repeats by itself after that.
+	expect(thrice.repeats).toBe(true);
+	const seeThrough = await gifOf(page, { loops: 2, isTransparent: true });
+	expect(seeThrough.frames).toHaveLength(40);
+	expect(new Set(seeThrough.frames)).toEqual(new Set(["0,0,0,0"]));
+});
+
+test("a video holds its loop as many times as asked, each frame in its place", async ({ page }) => {
+	await openEditor(page);
+	await makeLoop(page);
+	const videoOf = (loops: number, end: number) =>
+		page.evaluate(
+			async ([loops, end]) => {
+				const { exportDoc } = await import("/src/render/exports.ts" as string);
+				const { doc } = globalThis.__editorStore.getState();
+				const blob: Blob = await exportDoc(doc, {
+					format: "video",
+					scale: 1,
+					time: 0,
+					framesPerSecond: 30,
+					range: { start: 0, end },
+					loops,
+				});
+				// The copy the app uses, as its own code names it: a second one complains.
+				const code = await (await fetch("/src/render/exports.ts")).text();
+				const library = /import\("([^"]*mediabunny[^"]*)"\)/.exec(code)?.[1] ?? "";
+				const { ALL_FORMATS, BlobSource, CanvasSink, Input } = await import(library);
+				const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(blob) });
+				const track = await input.getPrimaryVideoTrack();
+				const frames: { at: number; color: number[] }[] = [];
+				for await (const { canvas, timestamp } of new CanvasSink(track).canvases()) {
+					const ctx = canvas.getContext("2d");
+					const [r, , b] = ctx.getImageData(32, 24, 1, 1).data;
+					frames.push({ at: timestamp, color: [r, b] });
+				}
+				return { frames, seconds: await input.computeDuration() };
+			},
+			[loops, end],
+		);
+	const once = await videoOf(1, 2);
+	expect(once.frames).toHaveLength(60);
+	const thrice = await videoOf(3, 2);
+	expect(thrice.frames).toHaveLength(180);
+	expect(thrice.seconds).toBeCloseTo(6, 1);
+	thrice.frames.forEach(({ at, color }, index) => {
+		expect(at).toBeCloseTo(index / 30, 2);
+		expect(color).toEqual(once.frames[index % 60].color);
+	});
+	// A part whose frames don't come out even keeps them all, in order.
+	const uneven = await videoOf(7, 1.517);
+	expect(uneven.frames).toHaveLength(7 * 46);
+	uneven.frames.forEach(({ at }, index) => {
+		expect(at).toBeCloseTo(index / 30, 2);
+	});
+});
+
+test("the export dialog takes a number of loops or a length, and always makes whole loops", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await makeLoop(page);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "Video" }).click();
+	const loops = dialog.getByRole("textbox", { name: "Loops" });
+	const length = dialog.getByRole("textbox", { name: "Total length" });
+	await expect(loops).toHaveValue("1");
+	await expect(length).toHaveValue("2");
+
+	// Typed, a length goes to the nearest whole loops, and the box says what it came to.
+	await length.fill("15");
+	await length.press("Enter");
+	await expect(loops).toHaveValue("8");
+	await expect(length).toHaveValue("16");
+	await expect(dialog.getByText("960 frames at 60 fps, 16 s")).toBeVisible();
+	await expect(dialog.getByText("8 loops of 2 s")).toBeVisible();
+	// Again, to the same whole loops: the box doesn't keep what was typed.
+	await length.fill("15.4");
+	await length.blur();
+	await expect(length).toHaveValue("16");
+
+	// A length stays as the loop gets slower, with as many loops as it takes.
+	await dialog.getByRole("combobox", { name: "Speed" }).click();
+	await page.getByRole("option", { name: "0.5×" }).click();
+	await expect(loops).toHaveValue("4");
+	await expect(length).toHaveValue("16");
+
+	// A number of loops stays that number.
+	await loops.fill("3");
+	await loops.press("Enter");
+	await expect(length).toHaveValue("12");
+	await dialog.getByRole("combobox", { name: "Speed" }).click();
+	await page.getByRole("option", { name: "1× (as made)" }).click();
+	await expect(loops).toHaveValue("3");
+	await expect(length).toHaveValue("6");
+
+	// The loop closes, so there's nothing to say; half of it ends on another picture.
+	const jump = dialog.getByText(
+		"The end doesn't match the start, so it jumps each time it repeats.",
+	);
+	await expect(jump).toHaveCount(0);
+	await dialog.getByRole("textbox", { name: "To", exact: true }).fill("1");
+	await dialog.getByRole("textbox", { name: "To", exact: true }).press("Enter");
+	await expect(jump).toBeVisible();
+	await loops.fill("1");
+	await loops.press("Enter");
+	await expect(jump).toHaveCount(0);
+
+	// What repeats by itself holds one loop, and says so.
+	await dialog.getByRole("tab", { name: "Animated SVG" }).click();
+	await expect(loops).toBeDisabled();
+	await expect(length).toBeDisabled();
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	await expect(loops).toBeEnabled();
+});
+
+test("a loop is said to jump only when its ends look different", async ({ page }) => {
+	await openEditor(page);
+	const starters = await page.evaluate(async () => {
+		const { closesOnItself } = await import("/src/render/exports.ts" as string);
+		const { STARTERS } = await import("/src/doc/starters/index.ts" as string);
+		return (STARTERS as { id: string; create: () => TDoc }[]).map(({ id, create }) => {
+			const doc = create();
+			const { duration } = doc.animation;
+			return {
+				id,
+				whole: closesOnItself(doc, { start: 0, end: duration }) as boolean,
+				half: closesOnItself(doc, { start: 0, end: duration / 2 }) as boolean,
+			};
+		});
+	});
+	// Every starter loops without a jump.
+	expect(starters.filter((each) => !each.whole)).toEqual([]);
+	const half = (id: string) => starters.find((each) => each.id === id)?.half;
+	expect(half("light-show")).toBe(false);
+	// Half of Spectrum is a loop of its own.
+	expect(half("spectrum")).toBe(true);
+});

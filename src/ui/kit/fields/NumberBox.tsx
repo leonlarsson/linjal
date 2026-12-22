@@ -92,24 +92,49 @@ interface INumberBoxProps {
 	drag?: INumberDrag;
 	/** The box has the keyboard as it appears. */
 	startsFocused?: boolean;
+	/** Enter leaves the box, so it shows what its owner made of the number typed. */
+	settles?: boolean;
 }
 
 /** The number box itself: a sunken well. Must sit inside a number field's root. */
-export const NumberBox = ({ ariaLabel, suffix, prefix, drag, startsFocused }: INumberBoxProps) => {
+export const NumberBox = ({
+	ariaLabel,
+	suffix,
+	prefix,
+	drag,
+	startsFocused,
+	settles,
+}: INumberBoxProps) => {
+	const input = (
+		<BaseNumberField.Input
+			className={styles.wellInput}
+			data-number=""
+			aria-label={ariaLabel}
+			data-drags={drag ? "" : undefined}
+			onPointerDown={drag ? dragOnBox(drag) : undefined}
+			autoFocus={startsFocused}
+			// Typing replaces the number, as in any editor's number box.
+			onFocus={(event) => event.currentTarget.select()}
+		/>
+	);
 	return (
 		<BaseNumberField.Group className={styles.well} data-number-box="">
 			{prefix}
 
-			<BaseNumberField.Input
-				className={styles.wellInput}
-				data-number=""
-				aria-label={ariaLabel}
-				data-drags={drag ? "" : undefined}
-				onPointerDown={drag ? dragOnBox(drag) : undefined}
-				autoFocus={startsFocused}
-				// Typing replaces the number, as in any editor's number box.
-				onFocus={(event) => event.currentTarget.select()}
-			/>
+			{settles ? (
+				<form
+					className={styles.draftForm}
+					onSubmit={(event) => {
+						event.preventDefault();
+						event.stopPropagation();
+						event.currentTarget.querySelector("input")?.blur();
+					}}
+				>
+					{input}
+				</form>
+			) : (
+				input
+			)}
 
 			{suffix && (
 				<span className={styles.suffix} data-tight={suffix === "°" || undefined}>
