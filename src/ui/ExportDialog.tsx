@@ -9,7 +9,13 @@ import { downloadBlob, fileNameOf } from "#/lib/download";
 import { roughSizeInWords, sizeInWords } from "#/lib/size";
 import { copyAsPng } from "#/render/copyPng";
 import { renderToCanvas } from "#/render/drawCanvas";
-import { loopsFor, mostLoopsOf, type TWantedLoops } from "#/render/exportLoops";
+import {
+	type IWantedPart,
+	loopsFor,
+	mostLoopsOf,
+	partOf,
+	type TWantedLoops,
+} from "#/render/exportLoops";
 import {
 	canExportVideo,
 	closesOnItself,
@@ -31,7 +37,7 @@ import {
 import {
 	Dialog,
 	Hint,
-	NumberField,
+	NumbersField,
 	SelectField,
 	SliderField,
 	TabPanel,
@@ -112,10 +118,11 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, start, end }:
 /** A file past this is heavy to send or put on a page. */
 const LARGE_BYTES = 25_000_000;
 
-/** What the Loops field says for each format that moves; a format that can't repeat is greyed. */
-const LOOPS_HINTS: Partial<Record<TExportFormat, string>> = {
-	gif: "How many times the file holds the loop. A GIF already repeats by itself, so this is for a site or app that turns it into a video. The file grows with every loop.",
-	video: "How many times the loop plays in the video.",
+/** What the Length field says for each format that moves; a format that can't repeat is greyed. */
+const LENGTH_HINTS: Partial<Record<TExportFormat, string>> = {
+	gif: "How many times the file holds the loop, or how long it lasts in all, taken to the nearest whole loop. A GIF already repeats by itself, so this is for a site or app that turns it into a video. The file grows with every loop.",
+	video:
+		"How many times the loop plays, or how long the video lasts in all, taken to the nearest whole loop so its end meets its start.",
 	animatedSvg: "An animated SVG already repeats by itself, for as long as it's shown.",
 	spriteSheet: "A sprite sheet holds each frame once, and the game engine repeats them.",
 };
@@ -191,7 +198,13 @@ export const ExportDocDialog = ({
 	// How fast an animated export plays: slower makes the file longer.
 	const [speedText, setSpeedText] = useState("1");
 	// The part of the loop an animated export holds, in the document's own seconds.
-	const [range, setRange] = useState({ start: 0, end: whole.animation.duration });
+	const { duration } = whole.animation;
+	const [wantedPart, setWantedPart] = useState<IWantedPart>({
+		start: 0,
+		end: duration,
+		last: "end",
+	});
+	const range = partOf(wantedPart, duration);
 	// How long the file is, as whole loops: a number of them, or a length to come nearest to.
 	const [wantedLoops, setWantedLoops] = useState<TWantedLoops>({ loops: 1 });
 	const [progress, setProgress] = useState<number | null>(null);
@@ -212,9 +225,12 @@ export const ExportDocDialog = ({
 	const loopSeconds = span.end - span.start;
 	const loops = format.canRepeat ? loopsFor(wantedLoops, loopSeconds) : 1;
 	const mostLoops = mostLoopsOf(loopSeconds);
+	// A GIF and an animated SVG start over by themselves, however few loops they hold.
+	const repeatsByItself = format.id === "gif" || format.id === "animatedSvg";
+	const repeats = loops > 1 || repeatsByItself;
 	const jumps = useMemo(
-		() => loops > 1 && !closesOnItself(doc, { start: span.start, end: span.end }),
-		[doc, loops > 1, span.start, span.end],
+		() => repeats && !closesOnItself(doc, { start: span.start, end: span.end }),
+		[doc, repeats, span.start, span.end],
 	);
 	const isUnavailable = format.id === "video" && !canExportVideo();
 	const width = Math.max(Math.round(doc.width * scale), 1);
@@ -238,10 +254,15 @@ export const ExportDocDialog = ({
 	}
 	if (format.isAnimated && format.id !== "spriteSheet") {
 		facts.push(
-			`${frameCount * loops} frames at ${rateLabel(rate)} fps, ${shownSeconds(loopSeconds * loops)} s`,
+			`${frameCount * loops} frames at ${rateLabel(rate)} fps, ${shownSeconds(loopSeconds * loops)} s${repeatsByItself ? ", repeats forever" : ""}`,
 		);
-		if (loops > 1) {
-			facts.push(`${loops} loops of ${shownSeconds(loopSeconds)} s`);
+		// A length that no number of whole loops comes to says so, rather than changing without a word.
+		const wanted = format.canRepeat && "seconds" in wantedLoops ? wantedLoops.seconds : null;
+		const isOff = wanted !== null && Math.abs(wanted - loopSeconds * loops) > 0.05;
+		if (loops > 1 || isOff) {
+			facts.push(
+				`${loops} ${loops === 1 ? "loop" : "loops"} of ${shownSeconds(loopSeconds)} s${isOff ? `, the nearest to ${shownSeconds(wanted)} s` : ""}`,
+			);
 		}
 	}
 	const isTooLarge =
@@ -378,64 +399,70 @@ export const ExportDocDialog = ({
 							)}
 
 							{format.isAnimated && (
-								<NumberField
-									label="From"
-									value={range.start}
-									min={0}
-									max={Math.max(range.end - 0.1, 0)}
-									step={0.1}
-									suffix="s"
-									onChange={(value) => setRange({ ...range, start: value })}
-									hint="Where in the loop the file starts, in the document's own seconds."
+								<NumbersField
+									label="Part"
+									hint="Which part of the loop the file holds, in the document's own seconds. Only the whole loop is sure to end where it starts."
+									numbers={[
+										{
+											word: "From",
+											name: "From",
+											value: range.start,
+											min: 0,
+											max: duration,
+											step: 0.1,
+											suffix: "s",
+											settles: true,
+											onChange: (start) => setWantedPart({ ...wantedPart, start, last: "start" }),
+										},
+										{
+											word: "To",
+											name: "To",
+											value: range.end,
+											min: 0,
+											max: duration,
+											step: 0.1,
+											suffix: "s",
+											settles: true,
+											onChange: (end) => setWantedPart({ ...wantedPart, end, last: "end" }),
+										},
+									]}
 								/>
 							)}
 
 							{format.isAnimated && (
-								<NumberField
-									label="To"
-									value={range.end}
-									min={Math.min(range.start + 0.1, whole.animation.duration)}
-									max={whole.animation.duration}
-									step={0.1}
-									suffix="s"
-									onChange={(value) => setRange({ ...range, end: value })}
-									hint="Where in the loop the file ends. A part of the loop doesn't close on itself the way the whole loop does."
-								/>
-							)}
-
-							{format.isAnimated && (
-								<NumberField
-									label="Loops"
-									value={loops}
-									min={1}
-									max={mostLoops}
-									settles
+								<NumbersField
+									label="Length"
 									disabled={!format.canRepeat}
-									onChange={(value) => setWantedLoops({ loops: value })}
-									hint={LOOPS_HINTS[format.id]}
-								/>
-							)}
-
-							{format.isAnimated && (
-								<NumberField
-									label="Total length"
-									value={shownSeconds(loopSeconds * loops)}
-									min={0}
-									step={loopSeconds}
-									suffix="s"
-									settles
-									disabled={!format.canRepeat}
-									onChange={(value) => setWantedLoops({ seconds: value })}
-									hint={
-										format.canRepeat
-											? "How long the file plays. Type a length, and it's taken to the nearest whole number of loops, so the end meets the start."
-											: LOOPS_HINTS[format.id]
-									}
+									hint={LENGTH_HINTS[format.id]}
+									numbers={[
+										{
+											word: "Loops",
+											name: "Loops",
+											value: loops,
+											min: 1,
+											max: mostLoops,
+											step: 1,
+											settles: true,
+											onChange: (value) => setWantedLoops({ loops: value }),
+										},
+										{
+											word: "Total",
+											name: "Total length",
+											value: shownSeconds(loopSeconds * loops),
+											min: 0,
+											step: loopSeconds,
+											suffix: "s",
+											settles: true,
+											onChange: (value) => setWantedLoops({ seconds: value }),
+										},
+									]}
 								/>
 							)}
 
 							{jumps && (
-								<Hint>The end doesn't match the start, so it jumps each time it repeats.</Hint>
+								<Hint tone="warning">
+									The end doesn't match the start, so it jumps each time it repeats.
+								</Hint>
 							)}
 
 							{bytes > LARGE_BYTES && (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { loopsFor, MOST_REPEATED_SECONDS, mostLoopsOf } from "./exportLoops";
+import { loopsFor, MOST_REPEATED_SECONDS, mostLoopsOf, partOf } from "./exportLoops";
 
 describe("how many loops an export holds", () => {
 	it("gives the number asked for, whole and at least one", () => {
@@ -32,5 +32,27 @@ describe("how many loops an export holds", () => {
 		expect(mostLoopsOf(900)).toBe(1);
 		// A tenth of a second isn't exact in binary: none is lost to that.
 		expect(mostLoopsOf(0.1)).toBe(6000);
+	});
+});
+
+describe("the part of a loop to export", () => {
+	it("is what was asked for, inside the loop", () => {
+		expect(partOf({ start: 0, end: 3, last: "end" }, 3)).toEqual({ start: 0, end: 3 });
+		expect(partOf({ start: 0.5, end: 1.3, last: "start" }, 3)).toEqual({ start: 0.5, end: 1.3 });
+		expect(partOf({ start: 1, end: 9, last: "end" }, 3)).toEqual({ start: 1, end: 3 });
+	});
+
+	it("lets go of the other end when one is put past it, and takes it back after", () => {
+		// To was 1.3; From past it runs to the loop's end.
+		expect(partOf({ start: 2, end: 1.3, last: "start" }, 3)).toEqual({ start: 2, end: 3 });
+		// From was 2; To before it starts from the beginning. Typed on to 2.5, From is back.
+		expect(partOf({ start: 2, end: 1, last: "end" }, 3)).toEqual({ start: 0, end: 1 });
+		expect(partOf({ start: 2, end: 2.5, last: "end" }, 3)).toEqual({ start: 2, end: 2.5 });
+	});
+
+	it("is never nothing, however short the loop", () => {
+		expect(partOf({ start: 3, end: 3, last: "start" }, 3)).toEqual({ start: 2.9, end: 3 });
+		expect(partOf({ start: 0, end: 0, last: "end" }, 3)).toEqual({ start: 0, end: 0.1 });
+		expect(partOf({ start: 0, end: 0, last: "end" }, 0.05)).toEqual({ start: 0, end: 0.05 });
 	});
 });

@@ -252,6 +252,38 @@ test("a GIF's size is said before it's made, and an ordinary one isn't called la
 	await expect(dialog.getByText(/That's a large file/)).toBeVisible();
 });
 
+test("an end of the part put past the other, and a length between two loops, say what they come to", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	const box = (name: string) => dialog.getByRole("textbox", { name, exact: true });
+	const jumps = dialog.getByText(/it jumps each time it repeats/);
+	await expect(jumps).toHaveCount(0);
+	await box("To").fill("1.3");
+	await page.keyboard.press("Enter");
+	// A GIF repeats by itself, so a part of the loop jumps even once.
+	await expect(jumps).toBeVisible();
+	await box("From").fill("2");
+	await page.keyboard.press("Enter");
+	await expect(box("To")).toHaveValue("3");
+	await expect(box("From")).toHaveValue("2");
+	await box("From").fill("0");
+	await page.keyboard.press("Enter");
+	await box("To").fill("3");
+	await page.keyboard.press("Enter");
+	await expect(jumps).toHaveCount(0);
+	await box("Total length").fill("10");
+	await page.keyboard.press("Enter");
+	await expect(box("Total length")).toHaveValue("9");
+	await expect(dialog.getByText("3 loops of 3 s, the nearest to 10 s")).toBeVisible();
+	await box("Loops").fill("2");
+	await page.keyboard.press("Enter");
+	await expect(dialog.getByText("2 loops of 3 s", { exact: true })).toBeVisible();
+});
+
 test("an animated SVG's size is said before it's made", async ({ page }) => {
 	await openEditor(page);
 	await act(page, (s) => s.setDialog("export"));

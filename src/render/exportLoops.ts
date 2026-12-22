@@ -22,3 +22,27 @@ export const loopsFor = (wanted: TWantedLoops, loopSeconds: number) => {
 	const loops = "loops" in wanted ? wanted.loops : wanted.seconds / loopSeconds;
 	return Math.min(Math.max(Math.round(loops), 1), mostLoopsOf(loopSeconds));
 };
+
+/** The part of the loop asked for, and which of its ends was set last. */
+export interface IWantedPart {
+	start: number;
+	end: number;
+	last: "start" | "end";
+}
+
+/** The shortest part of a loop there is, in seconds. */
+const SHORTEST_PART = 0.1;
+
+/**
+ * The part of a loop to export. The end set last stands: one put past the other lets go of that
+ * other one, which goes back to its end of the loop, rather than being held to a sliver beside it.
+ */
+export const partOf = ({ start, end, last }: IWantedPart, duration: number) => {
+	const shortest = Math.min(SHORTEST_PART, duration);
+	if (last === "start") {
+		const from = Math.min(Math.max(start, 0), duration - shortest);
+		return { start: from, end: end - from < shortest - 1e-9 ? duration : Math.min(end, duration) };
+	}
+	const to = Math.min(Math.max(end, shortest), duration);
+	return { start: to - start < shortest - 1e-9 ? 0 : Math.max(start, 0), end: to };
+};

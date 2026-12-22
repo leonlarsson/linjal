@@ -24,4 +24,4 @@ export { Switch } from "./Switch";
 export { SwitchField } from "./SwitchField";
 export { TextAreaField } from "./TextAreaField";
 export { TextField } from "./TextField";
-export { VectorField } from "./VectorField";
+export { NumbersField, VectorField } from "./VectorField";

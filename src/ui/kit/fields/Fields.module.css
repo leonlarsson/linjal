@@ -372,6 +372,13 @@
 	user-select: none;
 }
 
+/* A word in the letter's place ("From"): as wide as it is. */
+.axisLetter[data-word] {
+	width: auto;
+	padding: 0 4px 0 8px;
+	font-size: 11px;
+}
+
 .axisLetter:hover {
 	color: var(--text);
 }

@@ -21,6 +21,8 @@ interface IAxisProps {
 	suffix?: string;
 	disabled?: boolean;
 	id?: string;
+	/** Enter leaves the box, so it shows what its owner made of the number typed. */
+	settles?: boolean;
 }
 
 /** One number of the pair: its letter scrubs, the box takes typed values. */
@@ -35,6 +37,7 @@ const Axis = ({
 	suffix,
 	disabled,
 	id,
+	settles,
 }: IAxisProps) => {
 	return (
 		<BaseNumberField.Root
@@ -57,8 +60,12 @@ const Axis = ({
 				ariaLabel={name}
 				suffix={suffix}
 				drag={{ value, onChange, step, min, max }}
+				settles={settles}
 				prefix={
-					<BaseNumberField.ScrubArea className={styles.axisLetter}>
+					<BaseNumberField.ScrubArea
+						className={styles.axisLetter}
+						data-word={letter.length > 1 || undefined}
+					>
 						<span aria-hidden="true">{letter}</span>
 
 						<ScrubCursor />
@@ -163,6 +170,37 @@ export const VectorField = ({
 					suffix={suffix}
 					disabled={disabled}
 				/>
+			</div>
+		</Field>
+	);
+};
+
+interface INumbersFieldProps {
+	label: string;
+	/** The numbers in the row, each named by a word in its box. */
+	numbers: (Omit<IAxisProps, "letter" | "id" | "disabled"> & { word: string })[];
+	disabled?: boolean;
+	hint?: ReactNode;
+}
+
+/**
+ * Numbers on one row that aren't two of the same: the ends of a stretch, or one length told two
+ * ways. Each goes by its own rules, and is found by its own name.
+ */
+export const NumbersField = ({ label, numbers, disabled, hint }: INumbersFieldProps) => {
+	const id = useId();
+	return (
+		<Field label={label} htmlFor={id} hint={hint} disabled={disabled}>
+			<div className={styles.vector}>
+				{numbers.map(({ word, ...number }, index) => (
+					<Axis
+						key={word}
+						{...number}
+						id={index === 0 ? id : undefined}
+						letter={word}
+						disabled={disabled}
+					/>
+				))}
 			</div>
 		</Field>
 	);

@@ -20,6 +20,7 @@ export {
 	InlineNumber,
 	InlineText,
 	NumberField,
+	NumbersField,
 	PickField,
 	PlainSlider,
 	SearchField,
