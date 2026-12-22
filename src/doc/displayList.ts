@@ -87,6 +87,13 @@ import { profiledOutline } from "./widthProfile";
  * list, so the editor, PNG, GIF and SVG can't disagree.
  */
 
+/**
+ * Corners sharper than this are cut off flat instead of pointed: how long the point may be, in
+ * widths of the line. Said outright everywhere it's drawn, since a canvas and an SVG each have
+ * another of their own.
+ */
+export const MITER_LIMIT = 10;
+
 export interface IDrawItem {
 	path: TPath;
 	/** From the path's own space to the document's. */
