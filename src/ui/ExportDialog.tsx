@@ -6,6 +6,7 @@ import type { TDoc } from "#/doc/schema";
 import { useEditor } from "#/editor/store";
 import { notify } from "#/editor/toasts";
 import { downloadBlob, fileNameOf } from "#/lib/download";
+import { copyAsPng } from "#/render/copyPng";
 import { renderToCanvas } from "#/render/drawCanvas";
 import {
 	canExportVideo,
@@ -20,7 +21,16 @@ import {
 	type TExportFormat,
 } from "#/render/exports";
 
-import { Dialog, Hint, NumberField, SelectField, SliderField, TabPanel, Tabs } from "./kit";
+import {
+	Dialog,
+	Hint,
+	NumberField,
+	SelectField,
+	SliderField,
+	TabPanel,
+	Tabs,
+	useDone,
+} from "./kit";
 
 import styles from "./ExportDialog.module.css";
 
@@ -130,6 +140,8 @@ export const ExportDocDialog = ({
 	// The part of the loop an animated export holds, in the document's own seconds.
 	const [range, setRange] = useState({ start: 0, end: whole.animation.duration });
 	const [progress, setProgress] = useState<number | null>(null);
+	const { isDone, markDone } = useDone();
+	const [isCopying, setIsCopying] = useState(false);
 	const format = EXPORT_FORMATS.find((candidate) => candidate.id === formatId) ?? EXPORT_FORMATS[0];
 	const scale = Number.parseFloat(scaleText);
 	const speed = Number.parseFloat(speedText);
@@ -196,6 +208,14 @@ export const ExportDocDialog = ({
 		setProgress(null);
 	};
 
+	const copy = async () => {
+		setIsCopying(true);
+		if (await copyAsPng(whole, { time, scale })) {
+			markDone();
+		}
+		setIsCopying(false);
+	};
+
 	return (
 		<Dialog
 			open
@@ -211,6 +231,14 @@ export const ExportDocDialog = ({
 				onConfirm: run,
 				disabled: isBusy || isUnavailable,
 				keepOpen: true,
+			}}
+			alternative={{
+				label: "Copy as PNG",
+				icon: "copy",
+				onClick: () => void copy(),
+				disabledReason: format.id === "png" ? undefined : "Only a PNG can be copied",
+				isDone: isDone(),
+				isBusy: isCopying,
 			}}
 		>
 			<Tabs

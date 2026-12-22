@@ -779,6 +779,11 @@ const ExportChapter = () => (
 				</li>
 
 				<li>
+					<b>Copy as PNG</b>, in the dialog, puts the picture on the clipboard instead, to paste
+					into a chat or another app.
+				</li>
+
+				<li>
 					<b>GIF</b> exports the whole loop. It plays anywhere, but files are large. Up to 50 fps.
 				</li>
 

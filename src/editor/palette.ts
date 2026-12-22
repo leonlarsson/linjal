@@ -91,11 +91,18 @@ const matches = (text: string, words: string[]) => {
 /** How many layers a search lists at most: enough to find one, not the whole document. */
 const LAYER_LIMIT = 40;
 
-/** What the palette offers for what's typed: commands first, then the groups and layers of that name. */
-export const paletteCommands = (query: string): (ICommand & { id: string })[] => {
+/**
+ * What the palette offers for what's typed: commands first, then the groups and layers of that
+ * name. `drawing` holds the commands that draw, which the interface hands in: nothing here
+ * reaches up to `render/`.
+ */
+export const paletteCommands = (
+	query: string,
+	drawing: ICommand[] = [],
+): (ICommand & { id: string })[] => {
 	const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 	const names = new Set<string>();
-	const commands = [...shortcutCommands(), ...withoutKeys()]
+	const commands = [...shortcutCommands(), ...withoutKeys(), ...drawing]
 		.filter((command) => {
 			if (names.has(command.name)) {
 				return false;
