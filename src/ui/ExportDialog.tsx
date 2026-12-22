@@ -112,6 +112,11 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, start, end }:
 	);
 };
 
+const FRAME_RATE_HINTS: Partial<Record<TExportFormat, string>> = {
+	animatedSvg: "Every frame is drawn in the file, so fewer frames make it smaller.",
+	spriteSheet: "Uses the document's frame rate.",
+};
+
 /** What the Length field says for each format that moves; a format that can't repeat is greyed. */
 const LENGTH_HINTS: Partial<Record<TExportFormat, string>> = {
 	gif: "How many times the file holds the loop, or how long it lasts in all, taken to the nearest whole loop. A GIF already repeats by itself, so this is for a site or app that turns it into a video. The file grows with every loop.",
@@ -340,7 +345,7 @@ export const ExportDocDialog = ({
 									onChange={(value) =>
 										setPickedRates({ ...pickedRates, [format.id]: Number.parseFloat(value) })
 									}
-									hint={rates.length > 0 ? undefined : "Uses the document's frame rate."}
+									hint={FRAME_RATE_HINTS[format.id]}
 								/>
 							)}
 

@@ -794,6 +794,7 @@ const ExportChapter = () => (
 
 				<li>
 					<b>Animated SVG</b> exports the whole loop as vectors that play on their own in a browser.
+					A lower frame rate makes the file smaller.
 				</li>
 
 				<li>
@@ -803,7 +804,8 @@ const ExportChapter = () => (
 
 			<p>
 				<b>Scale</b> multiplies the artboard size for pixel formats. A 64 × 64 sprite at 8× is 512 ×
-				512. <b>Frame rate</b> sets the fps of a GIF or video, independent of the document's FPS.
+				512. <b>Frame rate</b> sets the fps of a GIF, video or animated SVG, independent of the
+				document's FPS.
 			</p>
 
 			<p>

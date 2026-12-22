@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 
 import type { TDoc } from "#/doc/schema";
@@ -197,6 +198,47 @@ test("the export dialog takes a number of loops or a length, and always makes wh
 	await expect(length).toBeDisabled();
 	await dialog.getByRole("tab", { name: "GIF" }).click();
 	await expect(loops).toBeEnabled();
+});
+
+test("an animated SVG is made at the frame rate picked for it, and never shows nothing", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await makeLoop(page);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "Animated SVG" }).click();
+	// It starts on the document's own rate.
+	await expect(dialog.getByText("20 frames at 10 fps, 2 s, repeats forever")).toBeVisible();
+	await dialog.getByRole("combobox", { name: "Frame rate" }).click();
+	await page.getByRole("option", { name: "60 fps" }).click();
+	await expect(dialog.getByText("120 frames at 60 fps, 2 s, repeats forever")).toBeVisible();
+	const download = page.waitForEvent("download");
+	await dialog.getByRole("button", { name: "Export Animated SVG" }).click();
+	const svg = await readFile(await (await download).path(), "utf8");
+	const shown = await page.evaluate((text) => {
+		const holder = document.createElement("div");
+		holder.innerHTML = text;
+		document.body.append(holder);
+		const frames = [...holder.querySelectorAll(".f")];
+		const animations = holder.getAnimations({ subtree: true });
+		for (const animation of animations) {
+			animation.pause();
+		}
+		// The second time round, when every frame has begun.
+		let blankCount = 0;
+		for (let time = 2000; time < 4000; time += 1.7) {
+			for (const animation of animations) {
+				animation.currentTime = time;
+			}
+			if (!frames.some((frame) => getComputedStyle(frame).visibility === "visible")) {
+				blankCount++;
+			}
+		}
+		holder.remove();
+		return { frameCount: frames.length, blankCount };
+	}, svg);
+	expect(shown).toEqual({ frameCount: 120, blankCount: 0 });
 });
 
 test("a loop is said to jump only when its ends look different", async ({ page }) => {

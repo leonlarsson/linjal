@@ -121,20 +121,26 @@ export interface IExportOptions {
 /** A GIF times its frames in hundredths of a second, so these are the only rates it can hold. */
 const GIF_FRAME_RATES = [10, 12.5, 20, 25, 100 / 3, 50];
 const VIDEO_FRAME_RATES = [24, 30, 60];
+/** From few enough to keep a file small. */
+const SVG_FRAME_RATES = [12, 15, 24, 30, 60];
 
 /** The frame rates a format can be made at. Empty for the formats that use the document's own. */
 export const frameRatesOf = (format: TExportFormat, doc: TDoc): number[] => {
 	if (format === "gif") {
 		return GIF_FRAME_RATES;
 	}
-	if (format === "video") {
+	if (format === "video" || format === "animatedSvg") {
 		const own = doc.animation.framesPerSecond;
-		return [...new Set([...VIDEO_FRAME_RATES, own])].sort((a, b) => a - b);
+		const rates = format === "video" ? VIDEO_FRAME_RATES : SVG_FRAME_RATES;
+		return [...new Set([...rates, own])].sort((a, b) => a - b);
 	}
 	return [];
 };
 
-/** The rate a format starts on: the nearest to the document's for a GIF, the smoothest for video. */
+/**
+ * The rate a format starts on: the nearest to the document's for a GIF, the smoothest for video,
+ * the document's own for the rest.
+ */
 export const defaultFrameRateOf = (format: TExportFormat, doc: TDoc) => {
 	const own = doc.animation.framesPerSecond;
 	if (format === "gif") {
