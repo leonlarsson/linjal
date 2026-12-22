@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
@@ -459,6 +459,8 @@ interface IGroupProps {
 	foldId?: string;
 	/** Open until it's first folded. */
 	isOpenAtFirst?: boolean;
+	/** The switch of what the whole group is about, in its header (the kit `Section`'s). */
+	toggle?: ComponentProps<typeof Section>["toggle"];
 	/** What's inside, said after the title while it's folded. */
 	summary?: string;
 	/** Other words the search finds it by, whole (the kit `Section`'s). */
@@ -472,6 +474,7 @@ const Group = ({
 	isFolding,
 	foldId = title.toLowerCase(),
 	isOpenAtFirst = true,
+	toggle,
 	summary,
 	keywords,
 	children,
@@ -482,6 +485,7 @@ const Group = ({
 				title={title}
 				id={`patterns.${foldId}`}
 				defaultOpen={isOpenAtFirst}
+				toggle={toggle}
 				summary={summary}
 				keywords={keywords}
 			>
@@ -1684,6 +1688,14 @@ export const PatternSettings = ({
 	const lines = linesOf(settings);
 	const switchName = lineSwitchNameOf(lines);
 	const lineSwitch = switchName && { label: switchName, hint: LINE_SWITCH_HINTS[lines] };
+	const linesToggle =
+		lineSwitch && !isDrawn
+			? {
+					checked: settings.hasLines,
+					onChange: (hasLines: boolean) => change({ hasLines }),
+					hint: lineSwitch.hint,
+				}
+			: undefined;
 	const linesOff =
 		isDrawn || settings.hasLines || !lineSwitch ? null : `Turn on ${lineSwitch.label} first.`;
 	// An old Map's Line color was its outlines' alone, so it waits for them like the rest.
@@ -1708,6 +1720,34 @@ export const PatternSettings = ({
 				}}
 			/>
 		) : undefined;
+	// Two settings that are the pattern's own on some kinds and only its coloring's on others.
+	const centerField = (
+		<VectorField
+			label="Center"
+			hint="Where the middle is, across and down: 50% is the middle of the picture. Rays, rings and round gradients all start there."
+			value={[Math.round(settings.center[0] * 100), Math.round(settings.center[1] * 100)]}
+			labels={["X", "Y"]}
+			min={0}
+			max={100}
+			step={1}
+			suffix="%"
+			onChange={([x, y]) => change({ center: [x / 100, y / 100] })}
+		/>
+	);
+	const angleField = (
+		<SliderField
+			label="Angle"
+			action={keyOf("angle", "angle")}
+			hint={whyNoAngle(settings) ?? "Which way the pattern and its colors run."}
+			disabled={!!whyNoAngle(settings)}
+			value={settings.angle}
+			min={-180}
+			max={180}
+			step={1}
+			suffix="°"
+			onChange={(angle) => change({ angle })}
+		/>
+	);
 	const ownField = (one: TOwnSetting) => (
 		<OwnField
 			key={one.path}
@@ -1939,26 +1979,7 @@ export const PatternSettings = ({
 							/>
 						)}
 
-						{isAll &&
-							(uses("center") ||
-								(isMesh &&
-									settings.coloring === "gradient" &&
-									settings.gradientShape !== "linear")) && (
-								<VectorField
-									label="Center"
-									hint="Where the middle is, across and down: 50% is the middle of the picture. Rays, rings and round gradients all start there."
-									value={[
-										Math.round(settings.center[0] * 100),
-										Math.round(settings.center[1] * 100),
-									]}
-									labels={["X", "Y"]}
-									min={0}
-									max={100}
-									step={1}
-									suffix="%"
-									onChange={([x, y]) => change({ center: [x / 100, y / 100] })}
-								/>
-							)}
+						{isAll && uses("center") && centerField}
 					</Group>
 
 					<Group
@@ -1967,40 +1988,45 @@ export const PatternSettings = ({
 						keywords="colour colours palette gradient shading"
 					>
 						{shows("coloring") && (
-							<SelectField
-								label="Coloring"
-								hint="Gradient lays the colors across the cells. Mixed deals each cell one of them. Tiled colors each cell by its place in the tiling, so no neighbours are alike. Facets shades the first color by a light, which a shape can be."
-								value={settings.coloring}
-								options={COLORINGS}
-								onChange={(coloring) => change({ coloring })}
-							/>
+							<OwnedFields
+								name="Coloring"
+								owner={
+									<SelectField
+										label="Coloring"
+										hint="Gradient lays the colors across the cells. Mixed deals each cell one of them. Tiled colors each cell by its place in the tiling, so no neighbours are alike. Facets shades the first color by a light, which a shape can be."
+										value={settings.coloring}
+										options={COLORINGS}
+										onChange={(coloring) => change({ coloring })}
+									/>
+								}
+							>
+								{isAll && isMesh && (
+									<SelectField
+										label="Gradient"
+										hint="How the colors are laid across the cells: along the angle, out from the middle, round the middle, or round and outward at once."
+										value={settings.gradientShape}
+										options={GRADIENT_SHAPES}
+										disabled={settings.coloring !== "gradient"}
+										onChange={(gradientShape) => change({ gradientShape })}
+									/>
+								)}
+
+								{isAll &&
+									isMesh &&
+									!uses("angle") &&
+									settings.coloring === "gradient" &&
+									angleField}
+
+								{isAll &&
+									isMesh &&
+									!uses("center") &&
+									settings.coloring === "gradient" &&
+									settings.gradientShape !== "linear" &&
+									centerField}
+							</OwnedFields>
 						)}
 
-						{isAll && isMesh && (
-							<SelectField
-								label="Gradient"
-								hint="How the colors are laid across the cells: along the angle, out from the middle, round the middle, or round and outward at once."
-								value={settings.gradientShape}
-								options={GRADIENT_SHAPES}
-								disabled={settings.coloring !== "gradient"}
-								onChange={(gradientShape) => change({ gradientShape })}
-							/>
-						)}
-
-						{isAll && (uses("angle") || (isMesh && settings.coloring === "gradient")) && (
-							<SliderField
-								label="Angle"
-								action={keyOf("angle", "angle")}
-								hint={whyNoAngle(settings) ?? "Which way the pattern and its colors run."}
-								disabled={!!whyNoAngle(settings)}
-								value={settings.angle}
-								min={-180}
-								max={180}
-								step={1}
-								suffix="°"
-								onChange={(angle) => change({ angle })}
-							/>
-						)}
+						{isAll && uses("angle") && angleField}
 
 						<Field label="Color set" hint="Swaps all the colors for a set that goes together.">
 							<div className={styles.setsColumn}>
@@ -2227,8 +2253,15 @@ export const PatternSettings = ({
 						))}
 
 					{(isAll ? lines !== "none" : isDrawn) && (
-						<Group title="Lines" isFolding={isAll} keywords="stroke outline dashes">
-							{isAll && lineSwitch && (
+						<Group
+							title={linesToggle ? lineSwitch.label : "Lines"}
+							foldId="lines"
+							isFolding={isAll}
+							toggle={linesToggle}
+							keywords="lines stroke outline dashes"
+						>
+							{/* Lines of its own are drawn whether or not it's on: a setting among theirs. */}
+							{isAll && lineSwitch && !linesToggle && (
 								<SwitchField
 									label={lineSwitch.label}
 									hint={lineSwitch.hint}
@@ -2251,54 +2284,55 @@ export const PatternSettings = ({
 							/>
 
 							{isAll && (
-								<SegmentedField
-									label="Line style"
-									hint={linesOff ?? "Drawn through, in dashes or in dots."}
-									value={settings.lineStyle}
-									options={LINE_STYLES}
-									disabled={!!linesOff}
-									onChange={(lineStyle) => change({ lineStyle })}
-								/>
-							)}
-
-							{isAll && (
-								<SliderField
-									label="Gap"
-									action={keyOf("lineGapScale", "line gap")}
-									hint={
-										linesOff ??
-										(settings.lineStyle === "solid"
-											? "Solid lines have no gaps. Choose Dashed or Dotted."
-											: "How far apart the dashes or dots are: 100% as the style spaces them, growing with the width.")
+								<OwnedFields
+									name="Line style"
+									owner={
+										<SegmentedField
+											label="Line style"
+											hint={linesOff ?? "Drawn through, in dashes or in dots."}
+											value={settings.lineStyle}
+											options={LINE_STYLES}
+											disabled={!!linesOff}
+											onChange={(lineStyle) => change({ lineStyle })}
+										/>
 									}
-									value={Math.round(settings.lineGapScale * 100)}
-									min={25}
-									max={400}
-									step={5}
-									suffix="%"
-									disabled={!!linesOff || settings.lineStyle === "solid"}
-									onChange={(value) => change({ lineGapScale: value / 100 })}
-								/>
-							)}
+								>
+									<SliderField
+										label="Gap"
+										action={keyOf("lineGapScale", "line gap")}
+										hint={
+											linesOff ??
+											(settings.lineStyle === "solid"
+												? "Solid lines have no gaps. Choose Dashed or Dotted."
+												: "How far apart the dashes or dots are: 100% as the style spaces them, growing with the width.")
+										}
+										value={Math.round(settings.lineGapScale * 100)}
+										min={25}
+										max={400}
+										step={5}
+										suffix="%"
+										disabled={!!linesOff || settings.lineStyle === "solid"}
+										onChange={(value) => change({ lineGapScale: value / 100 })}
+									/>
 
-							{isAll && (
-								<SliderField
-									label="Dash length"
-									action={keyOf("lineDashScale", "dash length")}
-									hint={
-										linesOff ??
-										(settings.lineStyle === "dashed"
-											? "How long each dash is: 100% as the style draws it, growing with the width."
-											: "Only dashed lines have dashes. Choose Dashed.")
-									}
-									value={Math.round(settings.lineDashScale * 100)}
-									min={25}
-									max={400}
-									step={5}
-									suffix="%"
-									disabled={!!linesOff || settings.lineStyle !== "dashed"}
-									onChange={(value) => change({ lineDashScale: value / 100 })}
-								/>
+									<SliderField
+										label="Dash length"
+										action={keyOf("lineDashScale", "dash length")}
+										hint={
+											linesOff ??
+											(settings.lineStyle === "dashed"
+												? "How long each dash is: 100% as the style draws it, growing with the width."
+												: "Only dashed lines have dashes. Choose Dashed.")
+										}
+										value={Math.round(settings.lineDashScale * 100)}
+										min={25}
+										max={400}
+										step={5}
+										suffix="%"
+										disabled={!!linesOff || settings.lineStyle !== "dashed"}
+										onChange={(value) => change({ lineDashScale: value / 100 })}
+									/>
+								</OwnedFields>
 							)}
 
 							{isAll && (

@@ -3053,3 +3053,36 @@ test("the inspector's search finds a background's color with its row, on or off"
 	await expect(color).toHaveCount(0);
 	await expect(background).toBeVisible();
 });
+
+test("a pattern's line settings fold away while its lines are off, and its gradient's are under Coloring", async ({
+	page,
+}) => {
+	const picture = {
+		v: 4,
+		pattern: { kind: "hexagons", coloring: "gradient", gradientShape: "radial", hasLines: false },
+		width: 960,
+		height: 540,
+	};
+	await showsAllPatternSettings(page);
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	const lines = page.getByRole("switch", { name: "Cell lines" });
+	await expect(lines).not.toBeChecked();
+	const dashLength = page
+		.getByRole("group", { name: "Line style", exact: true })
+		.getByRole("slider", { name: "Dash length" });
+	await expect(dashLength).toBeHidden();
+	await lines.click();
+	await expect(dashLength).toBeVisible();
+	await expect(dashLength).toBeDisabled();
+	const coloring = page.getByRole("group", { name: "Coloring", exact: true });
+	await expect(coloring.getByRole("textbox", { name: "Center X" })).toBeVisible();
+	await coloring.getByRole("combobox", { name: "Gradient" }).click();
+	await page.getByRole("option", { name: "Linear" }).click();
+	await expect(coloring.getByRole("textbox", { name: "Center X" })).toHaveCount(0);
+	await expect(coloring.getByRole("slider", { name: "Angle" })).toBeEnabled();
+	// Off, a search still finds them.
+	await lines.click();
+	await page.getByRole("button", { name: "Search every setting" }).click();
+	await page.getByRole("textbox", { name: "Search settings" }).fill("line width");
+	await expect(page.getByRole("slider", { name: "Line width" })).toBeVisible();
+});
