@@ -1514,6 +1514,17 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 	await expect
 		.poll(settings)
 		.toMatchObject({ heat: { points: [{ id: "p1", x: 0.51, y: 0.5, pull: 0.7 }] } });
+	await expect(
+		page
+			.getByRole("group", { name: "Hotspot 1", exact: true })
+			.getByRole("slider", { name: "Across" }),
+	).toBeVisible();
+	// The ground's own settings are the ground's, by its name and each one's own.
+	await expect(
+		page
+			.getByRole("group", { name: "Ground", exact: true })
+			.getByRole("slider", { name: "Ground tint", exact: true }),
+	).toBeVisible();
 	// Two of them can be joined, and a line goes with its hotspot.
 	await expect(page.getByRole("button", { name: "Add connection" })).toBeDisabled();
 	await page.getByRole("button", { name: "Add hotspot" }).click();

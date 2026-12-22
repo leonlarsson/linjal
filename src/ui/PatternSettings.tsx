@@ -88,6 +88,7 @@ import {
 	Button,
 	ColorField,
 	Field,
+	FieldRow,
 	Hint,
 	Icon,
 	IconButton,
@@ -529,7 +530,11 @@ interface IOwnFieldProps {
 /** The field of a setting only one kind goes by, made from its entry in the list of them. */
 const OwnField = ({ setting: one, value, off, action, onChange }: IOwnFieldProps) => {
 	const setting = one as TOwnSetting<never>;
-	const common = { label: setting.name, hint: off ?? setting.hint, disabled: !!off };
+	const common = {
+		label: setting.label ?? setting.name,
+		hint: off ?? setting.hint,
+		disabled: !!off,
+	};
 	if (setting.type === "switch") {
 		return <SwitchField {...common} checked={value as boolean} onChange={onChange} />;
 	}
@@ -590,29 +595,47 @@ const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowPro
 );
 
 interface IPickListProps {
-	label: string;
-	hint: string;
+	/** What the list is of, where its section holds more than the list. */
+	label?: string;
+	hint?: string;
 	/** Other words a search finds it by: its items' settings, while it has no items to find. */
 	keywords?: string;
-	/** The button that adds one, at the right of the label. */
+	/** The button that adds one: at the right of the label, or a row above a list without one. */
 	add: ReactNode;
+	/** The panel stays where it's scrolled to while another is picked elsewhere, on the picture. */
+	holdsStill?: boolean;
 	/** A row each, with the settings of the one picked under it: `OwnedFields` owned by a `PickRow`. */
 	children: ReactNode;
 }
 
 /** Several of a thing as a list as wide as the column: its name and Add, then a row each. */
-const PickList = ({ label, hint, keywords = "", add, children }: IPickListProps) => {
+const PickList = ({
+	label = "",
+	hint,
+	keywords = "",
+	add,
+	holdsStill,
+	children,
+}: IPickListProps) => {
 	const query = usePanelFilter();
 	const isFound = query !== "" && matchesFilter(`${label} ${keywords}`, query);
 	return (
-		<div className={styles.pickSection} data-filtering={query !== "" || undefined}>
+		<div
+			className={styles.pickSection}
+			data-filtering={query !== "" || undefined}
+			data-holds-still={holdsStill || undefined}
+		>
 			{/* Found by its name, it's shown whole; by one of its fields, with that field. */}
 			<PanelFilter query={isFound ? "" : query}>
 				<div data-filter-match={isFound || undefined}>
 					<PanelFilter query="">
-						<Field label={label} hint={hint}>
-							<div className={styles.pickAdd}>{add}</div>
-						</Field>
+						{label === "" ? (
+							<FieldRow>{add}</FieldRow>
+						) : (
+							<Field label={label} hint={hint}>
+								<div className={styles.pickAdd}>{add}</div>
+							</Field>
+						)}
 					</PanelFilter>
 				</div>
 
@@ -708,16 +731,56 @@ const Hotspots = ({ heat, count, places, keyOf, onChange }: IHotspotsProps) => {
 	const setPickedId = places ? places.onPick : setOwnPickedId;
 	const picked = points.find((point) => point.id === pickedId) ?? points.at(-1);
 	const thrown = Math.max(Math.round(count) - points.length, 0);
+	const isFull = points.length >= MOST_HOTSPOTS;
+	const addButton = (
+		<Button
+			size="sm"
+			icon="plus"
+			disabled={isFull}
+			disabledReason={`${MOST_HOTSPOTS} hotspots at most`}
+			onClick={() => {
+				const added = newHotspot(points);
+				onChange({ ...heat, points: [...points, added] });
+				setPickedId(added.id);
+			}}
+		>
+			Add hotspot
+		</Button>
+	);
 	return (
-		<>
-			<Field
-				label="Placed"
-				hint={`Hotspots put exactly where you want them. They count among Hotspots above: ${thrown} of those ${thrown === 1 ? "is" : "are"} placed at random now.`}
-			>
-				<div className={styles.pickList}>
-					{points.map((point, place) => (
+		<PickList
+			keywords={points.length === 0 ? "across down pull" : ""}
+			holdsStill={places?.isOn}
+			add={
+				<>
+					{isFull ? (
+						addButton
+					) : (
+						<Tooltip
+							label={`Puts a hotspot exactly where you want it. It counts among Hotspots above: ${thrown} of those ${thrown === 1 ? "is" : "are"} placed at random now.`}
+						>
+							{addButton}
+						</Tooltip>
+					)}
+
+					<Button
+						size="sm"
+						icon={places?.isOn ? "check" : "target"}
+						disabled={!places}
+						disabledReason="Works on the patterns page, for one pattern"
+						onClick={() => places?.onToggle(!places.isOn)}
+					>
+						{places?.isOn ? "Done placing" : "Place on picture"}
+					</Button>
+				</>
+			}
+		>
+			{points.map((point, place) => (
+				<OwnedFields
+					key={point.id}
+					name={`Hotspot ${place + 1}`}
+					owner={
 						<PickRow
-							key={point.id}
 							name={`Hotspot ${place + 1}`}
 							sample={
 								<span className={styles.hotspotChip}>
@@ -735,49 +798,21 @@ const Hotspots = ({ heat, count, places, keyOf, onChange }: IHotspotsProps) => {
 							onPick={() => setPickedId(point.id)}
 							onRemove={() => onChange(withoutHotspot(heat, point.id))}
 						/>
-					))}
-
-					<div className={styles.pickActions}>
-						<Button
-							size="sm"
-							icon="plus"
-							block
-							disabled={points.length >= MOST_HOTSPOTS}
-							disabledReason={`${MOST_HOTSPOTS} hotspots at most`}
-							onClick={() => {
-								const added = newHotspot(points);
-								onChange({ ...heat, points: [...points, added] });
-								setPickedId(added.id);
-							}}
-						>
-							Add hotspot
-						</Button>
-
-						<Button
-							size="sm"
-							icon={places?.isOn ? "check" : "target"}
-							block
-							disabled={!places}
-							disabledReason="Works on the patterns page, for one pattern"
-							onClick={() => places?.onToggle(!places.isOn)}
-						>
-							{places?.isOn ? "Done placing" : "Place on picture"}
-						</Button>
-					</div>
-				</div>
-			</Field>
-
-			{picked && (
-				<ItemFields
-					name={`hotspot ${points.indexOf(picked) + 1}`}
-					path="heat.points"
-					item={picked}
-					settings={HOTSPOT_SETTINGS}
-					keyOf={keyOf}
-					onChange={(point) => onChange({ ...heat, points: withItem(points, point) })}
-				/>
-			)}
-		</>
+					}
+				>
+					{point === picked && (
+						<ItemFields
+							name={`hotspot ${points.indexOf(picked) + 1}`}
+							path="heat.points"
+							item={picked}
+							settings={HOTSPOT_SETTINGS}
+							keyOf={keyOf}
+							onChange={(point) => onChange({ ...heat, points: withItem(points, point) })}
+						/>
+					)}
+				</OwnedFields>
+			))}
+		</PickList>
 	);
 };
 
@@ -803,18 +838,44 @@ const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 			? setting.options.find((option) => option.value === route)?.label.toLowerCase()
 			: route;
 	};
+	const addButton = (
+		<Button
+			size="sm"
+			icon="plus"
+			disabled={points.length < 2 || connections.length >= MOST_CONNECTIONS}
+			disabledReason={
+				points.length < 2 ? "Add two hotspots first" : `${MOST_CONNECTIONS} connections at most`
+			}
+			onClick={() => {
+				const added = newConnection(points, connections);
+				onChange({ ...heat, connections: [...connections, added] });
+				setPickedId(added.id);
+			}}
+		>
+			Add connection
+		</Button>
+	);
 	return (
-		<>
-			<Field
-				label="Between"
-				hint="Lines you draw from one placed hotspot to another, on top of the paths. Set Paths to 0 to have these alone."
-			>
-				<div className={styles.pickList}>
-					{connections.map((one, place) => {
-						const stops = points.length > 0 ? one.pointIds.map(placeOf) : [];
-						return (
+		<PickList
+			keywords={connections.length === 0 ? "from to route" : ""}
+			add={
+				points.length < 2 ? (
+					addButton
+				) : (
+					<Tooltip label="Draws a line from one placed hotspot to another, on top of the paths. Set Paths to 0 to have these alone.">
+						{addButton}
+					</Tooltip>
+				)
+			}
+		>
+			{connections.map((one, place) => {
+				const stops = points.length > 0 ? one.pointIds.map(placeOf) : [];
+				return (
+					<OwnedFields
+						key={one.id}
+						name={`Connection ${place + 1}`}
+						owner={
 							<PickRow
-								key={one.id}
 								name={`Connection ${place + 1}`}
 								sample={
 									<span className={styles.hotspotChip}>
@@ -836,64 +897,47 @@ const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 									onChange({ ...heat, connections: connections.filter((other) => other !== one) })
 								}
 							/>
-						);
-					})}
-
-					<Button
-						size="sm"
-						icon="plus"
-						block
-						disabled={points.length < 2 || connections.length >= MOST_CONNECTIONS}
-						disabledReason={
-							points.length < 2
-								? "Add two hotspots first"
-								: `${MOST_CONNECTIONS} connections at most`
 						}
-						onClick={() => {
-							const added = newConnection(points, connections);
-							onChange({ ...heat, connections: [...connections, added] });
-							setPickedId(added.id);
-						}}
 					>
-						Add connection
-					</Button>
-				</div>
-			</Field>
+						{one === picked && (
+							<>
+								<SelectField
+									label="From"
+									hint="Where it starts, and its pulses with it."
+									value={picked.pointIds[0]}
+									options={ends}
+									onChange={(id) =>
+										change({ ...picked, pointIds: withEnd(picked.pointIds, 0, id) })
+									}
+								/>
 
-			{picked && (
-				<>
-					<SelectField
-						label="From"
-						hint="Where it starts, and its pulses with it."
-						value={picked.pointIds[0]}
-						options={ends}
-						onChange={(id) => change({ ...picked, pointIds: withEnd(picked.pointIds, 0, id) })}
-					/>
+								<SelectField
+									label="To"
+									hint="Where it ends."
+									value={picked.pointIds.at(-1) ?? ""}
+									options={ends}
+									onChange={(id) =>
+										change({
+											...picked,
+											pointIds: withEnd(picked.pointIds, picked.pointIds.length - 1, id),
+										})
+									}
+								/>
 
-					<SelectField
-						label="To"
-						hint="Where it ends."
-						value={picked.pointIds.at(-1) ?? ""}
-						options={ends}
-						onChange={(id) =>
-							change({
-								...picked,
-								pointIds: withEnd(picked.pointIds, picked.pointIds.length - 1, id),
-							})
-						}
-					/>
-
-					<ItemFields
-						name={`connection ${connections.indexOf(picked) + 1}`}
-						path="heat.connections"
-						item={picked}
-						settings={CONNECTION_SETTINGS}
-						keyOf={keyOf}
-						onChange={change}
-					/>
-				</>
-			)}
-		</>
+								<ItemFields
+									name={`connection ${connections.indexOf(picked) + 1}`}
+									path="heat.connections"
+									item={picked}
+									settings={CONNECTION_SETTINGS}
+									keyOf={keyOf}
+									onChange={change}
+								/>
+							</>
+						)}
+					</OwnedFields>
+				);
+			})}
+		</PickList>
 	);
 };
 
@@ -1664,6 +1708,16 @@ export const PatternSettings = ({
 				}}
 			/>
 		) : undefined;
+	const ownField = (one: TOwnSetting) => (
+		<OwnField
+			key={one.path}
+			setting={one}
+			value={ownValueOf(settings, one.path)}
+			off={one.whyOff?.(settings) ?? null}
+			action={keyOf(ownPathIn(settings, one.path), one.name.toLowerCase())}
+			onChange={(value) => change(ownPatch(settings, one.path, value))}
+		/>
+	);
 	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
 	// from elsewhere (Reset, Randomize, a link), or another picked to look through.
 	const [shownFamily, setShownFamily] = useState(kind.family);
@@ -2152,16 +2206,23 @@ export const PatternSettings = ({
 								isFolding
 								keywords={group.keywords}
 							>
-								{group.settings.map((one) => (
-									<OwnField
-										key={one.path}
-										setting={one}
-										value={ownValueOf(settings, one.path)}
-										off={one.whyOff?.(settings) ?? null}
-										action={keyOf(ownPathIn(settings, one.path), one.name.toLowerCase())}
-										onChange={(value) => change(ownPatch(settings, one.path, value))}
-									/>
-								))}
+								{group.settings
+									.filter((one) => !one.ownerPath)
+									.map((one) => {
+										const owned = group.settings.filter(({ ownerPath }) => ownerPath === one.path);
+										return owned.length === 0 ? (
+											ownField(one)
+										) : (
+											<OwnedFields
+												key={one.path}
+												name={one.name}
+												namePrefix={one.name}
+												owner={ownField(one)}
+											>
+												{owned.map(ownField)}
+											</OwnedFields>
+										);
+									})}
 							</Group>
 						))}
 
