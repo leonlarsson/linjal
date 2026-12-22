@@ -1,9 +1,11 @@
 /** The product's name. Never hard-code it elsewhere: derive variants from this. */
 export const APP_NAME = "Linjal";
 
-/** One line about what it is, for the link preview's picture and its description. */
-export const APP_TAGLINE =
-	"A free editor for drawing and animating SVG and vector art, in the browser";
+/** One line about what it is, inside the app. */
+export const APP_TAGLINE = "A free editor for drawing and animating SVG and vector art";
+
+/** The same where it's read before the app is open (a link preview, an index), which says where it runs. */
+export const APP_TAGLINE_OUTSIDE = `${APP_TAGLINE}, in the browser`;
 
 /** Where someone who likes it can support it, by buying its maker a coffee. */
 export const APP_SUPPORT_URL = "https://buymeacoffee.com/mozzy";

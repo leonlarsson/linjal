@@ -1,6 +1,6 @@
 import guide from "../../docs/drawing-documents.md?raw";
 
-import { APP_NAME, APP_TAGLINE } from "./app";
+import { APP_NAME, APP_TAGLINE_OUTSIDE } from "./app";
 
 /** Where a program that writes documents finds what it needs, each under the site's address. */
 export const AGENT_PATHS = {
@@ -61,7 +61,7 @@ export const EXAMPLE_PATTERN = {
 export const agentIndex = (origin: string, starterIds: string[]) =>
 	`# ${APP_NAME}
 
-> ${APP_TAGLINE}
+> ${APP_TAGLINE_OUTSIDE}
 
 ${APP_NAME} is a vector editor in the browser. A drawing is one JSON document: shapes made of points and edges, fills for the surfaces they close, effects and keyframes. A document you write opens in the editor with File → Open, by dropping the file on the canvas, or from the start page.
 

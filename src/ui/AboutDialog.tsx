@@ -59,8 +59,8 @@ export const AboutDialog = ({ open, onOpenChange, onOpenPatterns }: IAboutDialog
 				<h2 className={styles.featureName}>Pattern generator</h2>
 
 				<p>
-					An infinite art machine for wallpapers and backgrounds, still or moving. Randomize until
-					you like one.
+					An infinite art machine for wallpapers and other vector art, still or moving. No AI, just
+					math.
 				</p>
 
 				{onOpenPatterns && <Button onClick={onOpenPatterns}>Open pattern generator</Button>}

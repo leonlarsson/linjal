@@ -10,7 +10,7 @@ import {
 	APP_DESCRIPTION,
 	APP_KEYWORDS,
 	APP_NAME,
-	APP_TAGLINE,
+	APP_TAGLINE_OUTSIDE,
 	APP_URL,
 } from "#/lib/app";
 
@@ -39,7 +39,7 @@ export const Route = createRootRoute({
 			{ property: "og:image", content: `${APP_URL}/og.png` },
 			{ property: "og:image:width", content: "1200" },
 			{ property: "og:image:height", content: "630" },
-			{ property: "og:image:alt", content: `${APP_NAME}. ${APP_TAGLINE}` },
+			{ property: "og:image:alt", content: `${APP_NAME}. ${APP_TAGLINE_OUTSIDE}` },
 			{ name: "twitter:card", content: "summary_large_image" },
 			{ name: "twitter:image", content: `${APP_URL}/og.png` },
 			{
