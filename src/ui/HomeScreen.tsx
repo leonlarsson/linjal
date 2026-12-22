@@ -25,9 +25,11 @@ export const HomeScreen = () => {
 						<p className={styles.tagline}>{APP_TAGLINE}</p>
 					</div>
 
-					{/* The maker's own corner: free, no ads, and where to say thanks. */}
+					{/* The maker's own corner: free, no ads, who makes it, and where to support it. */}
 					<div className={styles.thanks}>
-						<p className={styles.thanksLine}>{`${APP_NAME} is free and has no ads.`}</p>
+						<p
+							className={styles.thanksLine}
+						>{`${APP_NAME} is free, has no ads, and is made by one developer.`}</p>
 
 						<SupportLink />
 					</div>

@@ -208,15 +208,19 @@ test("the export dialog takes a number of loops or a length, and always makes wh
 	await expect(loops).toBeEnabled();
 });
 
-test("Buy me a coffee is a quiet link in the export dialog, and cuts nothing short on a phone", async ({
+test("Support Linjal is a quiet link in the export dialog, and cuts nothing short on a phone", async ({
 	page,
 }) => {
 	await openEditor(page);
 	await act(page, (s) => s.setDialog("export"));
 	const dialog = page.getByRole("dialog", { name: "Export" });
-	const link = dialog.getByRole("link", { name: "Buy me a coffee" });
+	const link = dialog.getByRole("link", { name: "Support Linjal" });
 	await expect(link).toHaveAttribute("href", /buymeacoffee\.com/);
 	await expect(link).toHaveAttribute("target", "_blank");
+	// What it comes to and where it leads are said before it's pressed.
+	await link.hover();
+	await expect(page.getByText("Buy the developer a coffee")).toBeVisible();
+	await expect(page.getByText("On buymeacoffee.com")).toBeVisible();
 	await dialog.getByRole("tab", { name: "Animated SVG" }).click();
 	for (const width of [1280, 390, 320]) {
 		await page.setViewportSize({ width, height: 800 });

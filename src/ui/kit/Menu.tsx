@@ -241,6 +241,8 @@ export const MenuItem = ({
 
 interface IMenuLinkItemProps {
 	label: string;
+	/** A second line that explains it. */
+	description?: string;
 	icon?: TIconName;
 	href: string;
 	/** "brand" for the maker's own things. */
@@ -248,7 +250,7 @@ interface IMenuLinkItemProps {
 }
 
 /** An item that's a real link, to a page elsewhere: it opens in a tab of its own. */
-export const MenuLinkItem = ({ label, icon, href, tone }: IMenuLinkItemProps) => {
+export const MenuLinkItem = ({ label, description, icon, href, tone }: IMenuLinkItemProps) => {
 	return (
 		<BaseMenu.LinkItem
 			className={styles.item}
@@ -260,7 +262,11 @@ export const MenuLinkItem = ({ label, icon, href, tone }: IMenuLinkItemProps) =>
 		>
 			<Lead icon={icon} />
 
-			<span className={styles.text}>{label}</span>
+			<span className={styles.text}>
+				{label}
+
+				{description && <span className={styles.description}>{description}</span>}
+			</span>
 		</BaseMenu.LinkItem>
 	);
 };

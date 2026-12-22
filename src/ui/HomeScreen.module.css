@@ -32,7 +32,7 @@
 	gap: 6px;
 }
 
-/* Buy me a coffee, at the right of the name, with why it's asked; under it on a phone. */
+/* The support link, at the right of the name, with why it's asked; under it on a phone. */
 .thanks {
 	display: flex;
 	align-items: center;

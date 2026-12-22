@@ -1,4 +1,4 @@
-import { APP_SUPPORT_URL } from "#/lib/app";
+import { APP_NAME, APP_SUPPORT_URL } from "#/lib/app";
 
 import { Icon, MenuLinkItem, Tooltip } from "./kit";
 
@@ -11,32 +11,48 @@ interface ISupportLinkProps {
 	isQuiet?: boolean;
 }
 
-const LABEL = "Buy me a coffee";
+/**
+ * It names the app and nobody: on a shared picture "me" or "the creator" would be whoever drew
+ * it. What it comes to (a coffee) and where it leads are said in the tooltip.
+ */
+const LABEL = `Support ${APP_NAME}`;
+const ABOUT = "Buy the developer a coffee";
+const WHERE = `On ${new URL(APP_SUPPORT_URL).hostname}`;
 
 /**
- * Buy me a coffee: a link to the maker's page, in a new tab. In every top bar, so it's always
+ * Support the app: a link to the maker's page, in a new tab. In every top bar, so it's always
  * in reach, and drawn in the mark's green, so it reads as the maker's and not as a tool.
  */
 export const SupportLink = ({ isCompact = false, isQuiet = false }: ISupportLinkProps) => {
-	const link = (
-		<a
-			className={styles.link}
-			data-compact={isCompact || undefined}
-			data-quiet={isQuiet || undefined}
-			href={APP_SUPPORT_URL}
-			target="_blank"
-			rel="noopener noreferrer"
-			aria-label={isCompact ? LABEL : undefined}
+	return (
+		<Tooltip
+			label={isCompact ? LABEL : ABOUT}
+			about={isCompact ? `${ABOUT}, ${WHERE.toLowerCase()}` : WHERE}
 		>
-			<Icon name="coffee" size={14} />
+			<a
+				className={styles.link}
+				data-compact={isCompact || undefined}
+				data-quiet={isQuiet || undefined}
+				href={APP_SUPPORT_URL}
+				target="_blank"
+				rel="noopener noreferrer"
+				aria-label={isCompact ? LABEL : undefined}
+			>
+				<Icon name="coffee" size={14} />
 
-			{!isCompact && <span>{LABEL}</span>}
-		</a>
+				{!isCompact && <span>{LABEL}</span>}
+			</a>
+		</Tooltip>
 	);
-	return isCompact ? <Tooltip label={LABEL}>{link}</Tooltip> : link;
 };
 
 /** The same link as the last item of a menu that has just given someone something. */
 export const SupportMenuItem = () => (
-	<MenuLinkItem label={LABEL} icon="coffee" href={APP_SUPPORT_URL} tone="brand" />
+	<MenuLinkItem
+		label={LABEL}
+		description={ABOUT}
+		icon="coffee"
+		href={APP_SUPPORT_URL}
+		tone="brand"
+	/>
 );

@@ -261,8 +261,8 @@ test("a first visit gets the start page, and the save status follows the work", 
 	const screen = page.locator("[data-home]");
 	await expect(screen).toContainText("Templates");
 	await expect(page.getByRole("menubar")).toHaveCount(0);
-	// Buy me a coffee, whole, beside the page's name.
-	await expect(screen.getByRole("link", { name: "Buy me a coffee" })).toHaveAttribute(
+	// The support link, whole, beside the page's name.
+	await expect(screen.getByRole("link", { name: "Support Linjal" })).toHaveAttribute(
 		"href",
 		/buymeacoffee\.com/,
 	);
@@ -1509,9 +1509,9 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 		"true",
 	);
 	// The menu's last item is the maker's own: a real link, in a tab of its own.
-	const coffee = page.getByRole("menuitem", { name: "Buy me a coffee" });
-	await expect(coffee).toHaveAttribute("href", /buymeacoffee\.com/);
-	await expect(coffee).toHaveAttribute("target", "_blank");
+	const support = page.getByRole("menuitem", { name: /^Support Linjal/ });
+	await expect(support).toHaveAttribute("href", /buymeacoffee\.com/);
+	await expect(support).toHaveAttribute("target", "_blank");
 });
 
 test("a large moving pattern is exported as a video unless another format is picked", async ({
