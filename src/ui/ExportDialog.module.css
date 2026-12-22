@@ -76,6 +76,11 @@
 	visibility: visible;
 }
 
+/* What the settings come to, read out as it changes. Empty it takes no room, not even a gap. */
+.notes:empty {
+	margin-top: -8px;
+}
+
 .progressBar {
 	height: 100%;
 	background: var(--accent);

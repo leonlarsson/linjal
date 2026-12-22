@@ -479,8 +479,11 @@ test("a part that jumps is closed from its warning, by going back and forth or b
 	await expect(dialog.getByText("66 frames at 25 fps, 2.6 s, repeats forever")).toBeVisible();
 	await playback("Loop").click();
 	await expect(jumps).toBeVisible();
-	await dialog.getByRole("button", { name: "Play once" }).click();
+	// By the keyboard too, which goes on from the setting the button changed.
+	await dialog.getByRole("button", { name: "Play once" }).focus();
+	await page.keyboard.press("Enter");
 	await expect(jumps).toHaveCount(0);
+	await expect(playback("Once")).toBeFocused();
 	await expect(playback("Once")).toHaveAttribute("aria-pressed", "true");
 	await expect(dialog.getByText("34 frames at 25 fps, 1.3 s, plays once")).toBeVisible();
 	await expect(dialog.getByRole("textbox", { name: "Loops" })).toBeDisabled();
@@ -550,4 +553,40 @@ test("an animation that doesn't end where it starts plays once, and stops on its
 	await expect(jumps).toBeVisible();
 	await expect(said).toHaveCount(0);
 	await expect(dialog.getByRole("button", { name: "Use whole loop" })).toHaveCount(0);
+});
+
+test("a part that loops is set to loop, and a sprite sheet says what it holds", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await makeLoop(page, false);
+	// Red, blue, red, blue: the whole ends blue, its first two thirds end as they start.
+	await act(page, (s) =>
+		s.commit((doc) => {
+			doc.animation.duration = 3;
+			doc.animation.tracks[0].keys = ["#ff0000", "#0000ff", "#ff0000", "#0000ff"].map(
+				(value, time) => ({ id: `k${time}`, time, value, ease: "linear" }),
+			) as never;
+		}),
+	);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	const pressed = dialog
+		.getByRole("group", { name: "Playback" })
+		.getByRole("button", { pressed: true });
+	await dialog.getByRole("tab", { name: "Sprite sheet" }).click();
+	await expect(pressed).toHaveText("Once");
+	await expect(dialog.getByRole("status")).toHaveText(
+		"The animation doesn't end where it starts, so the sheet includes its last frame.",
+	);
+	await expect(dialog.getByText(/^31 frames .* ends on the last$/)).toBeVisible();
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	const to = dialog.getByRole("textbox", { name: "To", exact: true });
+	await to.fill("2");
+	await to.press("Enter");
+	await expect(pressed).toHaveText("Loop");
+	await expect(dialog.getByRole("status")).toHaveText("");
+	await to.fill("2.5");
+	await to.press("Enter");
+	await expect(pressed).toHaveText("Once");
 });

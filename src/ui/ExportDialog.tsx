@@ -135,6 +135,14 @@ const PLAYBACKS: { value: TPlayback; label: string }[] = [
 	{ value: "once", label: "Once" },
 ];
 
+const PLAYBACK_HINT =
+	"Loop starts over at the end. Back and forth plays forward and then backward, so it always ends where it starts, and takes twice as long. Once stops on the last frame.";
+const PLAYBACK_HINTS: Partial<Record<TExportFormat, string>> = {
+	video: `${PLAYBACK_HINT} Whether the video then starts over is up to what plays it.`,
+	spriteSheet:
+		"Which frames the sheet holds. Loop leaves out the very last, which is the first again. Back and forth adds the way back. Once includes the last.",
+};
+
 /** How long the preview stays on the last frame of what plays once, in seconds. */
 const HELD_SECONDS = 1.2;
 
@@ -197,6 +205,7 @@ export const ExportDocDialog = ({
 	// How long the file is, as whole loops: a number of them, or a length to come nearest to.
 	const [wantedLoops, setWantedLoops] = useState<TWantedLoops>({ loops: 1 });
 	const [progress, setProgress] = useState<number | null>(null);
+	const settings = useRef<HTMLDivElement>(null);
 	const stopper = useRef<AbortController | null>(null);
 	// Taken off the page while it exports, it goes no further.
 	useEffect(() => () => stopper.current?.abort(), []);
@@ -204,13 +213,18 @@ export const ExportDocDialog = ({
 	const [isCopying, setIsCopying] = useState(false);
 	const format = EXPORT_FORMATS.find((candidate) => candidate.id === formatId) ?? EXPORT_FORMATS[0];
 	// An animation that doesn't end where it starts wasn't made to loop: it plays once, unless
-	// something else is picked.
+	// the part taken of it does loop, or something else is picked.
 	const closes = useMemo(
 		() => !format.isAnimated || closesOnItself(whole, spanOf(whole)),
 		[whole, format.isAnimated],
 	);
-	const playback = pickedPlayback ?? (closes ? "loop" : "once");
-	const range = { ...partOf(wantedPart, duration), playback };
+	const { start, end } = partOf(wantedPart, duration);
+	const partCloses = useMemo(
+		() => closes || closesOnItself(whole, spanOf(whole, { start, end })),
+		[closes, whole, start, end],
+	);
+	const playback = pickedPlayback ?? (partCloses ? "loop" : "once");
+	const range = { start, end, playback };
 	const scale = Number.parseFloat(scaleText);
 	const speed = Number.parseFloat(speedText);
 	// Kept from one drawing of this form to the next: the preview starts over whenever its
@@ -245,7 +259,7 @@ export const ExportDocDialog = ({
 	if (format.id === "spriteSheet") {
 		facts.push(
 			`${width * sheet.columns} × ${height * sheet.rows} px`,
-			`${sheet.count} frames at ${width} × ${height} px, ${sheet.columns} per row`,
+			`${sheet.count} frames at ${width} × ${height} px, ${sheet.columns} per row${playsOnce ? ", ends on the last" : ""}`,
 		);
 	} else if (format.hasScale) {
 		facts.push(`${width} × ${height} px`);
@@ -271,6 +285,13 @@ export const ExportDocDialog = ({
 		!(format.id === "spriteSheet"
 			? fitsInCanvas(width * sheet.columns, height * sheet.rows)
 			: fitsInCanvas(width, height));
+
+	// The buttons under a warning go with it, so before one does, the keyboard is put on the
+	// setting it changes.
+	const focusPlayback = (value: TPlayback) =>
+		settings.current
+			?.querySelectorAll<HTMLElement>("[role=group] [aria-pressed]")
+			[PLAYBACKS.findIndex((each) => each.value === value)]?.focus({ preventScroll: true });
 
 	const run = async () => {
 		const controller = new AbortController();
@@ -372,7 +393,7 @@ export const ExportDocDialog = ({
 						/>
 
 						<div className={styles.fields}>
-							<div className={styles.settings} inert={isBusy}>
+							<div ref={settings} className={styles.settings} inert={isBusy}>
 								<SelectField
 									label="Scale"
 									value={scaleText}
@@ -471,7 +492,7 @@ export const ExportDocDialog = ({
 										options={PLAYBACKS}
 										keepsLabelsWhole
 										onChange={setPickedPlayback}
-										hint="Loop starts over at the end. Back and forth plays forward and then backward, so it always ends where it starts, and takes twice as long. Once stops on the last frame."
+										hint={PLAYBACK_HINTS[format.id] ?? PLAYBACK_HINT}
 									/>
 								)}
 
@@ -480,7 +501,7 @@ export const ExportDocDialog = ({
 										label="Length"
 										disabled={!format.canRepeat || playsOnce}
 										hint={
-											format.canRepeat && playsOnce
+											playsOnce && format.id !== "spriteSheet"
 												? "It plays once. Set Playback to Loop or Back and forth to repeat it."
 												: LENGTH_HINTS[format.id]
 										}
@@ -509,37 +530,58 @@ export const ExportDocDialog = ({
 									/>
 								)}
 
-								{jumps && (
-									<Hint
-										tone="warning"
-										actions={
-											<>
-												<Button size="sm" onClick={() => setPickedPlayback("backAndForth")}>
-													Play back and forth
-												</Button>
-
-												<Button size="sm" onClick={() => setPickedPlayback("once")}>
-													Play once
-												</Button>
-
-												{isPart && closes && (
+								<div role="status" className={styles.notes}>
+									{jumps && (
+										<Hint
+											tone="warning"
+											actions={
+												<>
 													<Button
 														size="sm"
-														onClick={() => setWantedPart({ start: 0, end: duration, last: "end" })}
+														onClick={() => {
+															focusPlayback("backAndForth");
+															setPickedPlayback("backAndForth");
+														}}
 													>
-														Use whole loop
+														Play back and forth
 													</Button>
-												)}
-											</>
-										}
-									>
-										The end doesn't match the start, so it jumps each time it repeats.
-									</Hint>
-								)}
 
-								{playsOnce && !pickedPlayback && (
-									<Hint>The animation doesn't end where it starts, so it's set to play once.</Hint>
-								)}
+													<Button
+														size="sm"
+														onClick={() => {
+															focusPlayback("once");
+															setPickedPlayback("once");
+														}}
+													>
+														Play once
+													</Button>
+
+													{isPart && closes && (
+														<Button
+															size="sm"
+															onClick={() => {
+																focusPlayback(playback);
+																setWantedPart({ start: 0, end: duration, last: "end" });
+															}}
+														>
+															Use whole loop
+														</Button>
+													)}
+												</>
+											}
+										>
+											The end doesn't match the start, so it jumps each time it repeats.
+										</Hint>
+									)}
+
+									{playsOnce && !pickedPlayback && (
+										<Hint>
+											{format.id === "spriteSheet"
+												? "The animation doesn't end where it starts, so the sheet includes its last frame."
+												: "The animation doesn't end where it starts, so it's set to play once."}
+										</Hint>
+									)}
+								</div>
 
 								{isTooLarge && (
 									<Hint tone="warning">
