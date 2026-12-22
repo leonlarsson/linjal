@@ -55,6 +55,7 @@ import { Commands } from "./Commands";
 import { EaseDialog } from "./EaseDialog";
 import { ExportDialog } from "./ExportDialog";
 import { GuideDialog } from "./GuideDialog";
+import { GuidePositionDialog } from "./GuidePositionDialog";
 import { HomeScreen } from "./HomeScreen";
 import { Inspector } from "./Inspector";
 import { KeysDialog } from "./KeysDialog";
@@ -923,6 +924,8 @@ export const AppShell = () => {
 			<PasteSvgDialog />
 
 			<OffsetDialog />
+
+			<GuidePositionDialog />
 
 			<ScatterDialog />
 

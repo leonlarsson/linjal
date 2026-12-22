@@ -113,8 +113,24 @@ test("a text's Put on path button waits for a click on a line", async ({ page })
 			return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
 		});
 	const onLine = await middleOfText();
+	// Keyframes of its place along the line go with the line; its others stay.
+	await act(page, (s) =>
+		s.commit((doc) => {
+			const shapeId = doc.shapes.find((shape) => shape.text)?.id ?? "";
+			const keys = (value: number) => [
+				{ id: `k${value}`, time: 0, value, ease: "linear" as const },
+			];
+			doc.animation.tracks.push(
+				{ id: "along", shapeId, property: "text.onPath.offset", keys: keys(0) },
+				{ id: "faded", shapeId, property: "opacity", keys: keys(1) },
+			);
+		}),
+	);
 	const steps = await read(page, (s) => s.past.length);
 	await page.getByRole("button", { name: "Release from path" }).click();
+	expect(await read(page, (s) => s.doc.animation.tracks.map((track) => track.property))).toEqual([
+		"opacity",
+	]);
 	expect((await textOf(page))?.lineId).toBeNull();
 	// Released, the words stay where they were, in one undo step.
 	const released = await middleOfText();

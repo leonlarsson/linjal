@@ -19,6 +19,7 @@ const GROUP_ICONS: Record<string, TIconName> = {
 	File: "file",
 	Help: "info",
 	Template: "file",
+	Group: "folder",
 	Layer: "layers",
 	Setting: "search",
 };

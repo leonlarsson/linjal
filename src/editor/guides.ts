@@ -3,7 +3,7 @@ import type { TGuide } from "#/doc/schema";
 import { type IBounds, snapTo, type TVec } from "#/lib/math";
 
 import { reachScale } from "./pointer";
-import { editor, toDoc } from "./store";
+import { editor, toDoc, useEditor } from "./store";
 import { requestRedraw } from "./toolOverlay";
 
 /**
@@ -17,6 +17,9 @@ const GRAB_REACH = 4;
 
 /** How near something must come to a guide to snap onto it, in screen px. */
 const SNAP_REACH = 7;
+
+/** How far a press must move before it drags a guide, in screen px: a click leaves it where it is. */
+const DRAG_AFTER = 3;
 
 interface IGuideDrag {
 	/** The guide being moved, or null while a new one is dragged out of a ruler. */
@@ -92,7 +95,9 @@ export const startGuideDrag = (
 	const existing =
 		"id" in target ? editor().doc.guides.find((guide) => guide.id === target.id) : null;
 	const axis = existing?.axis ?? ("axis" in target ? target.axis : "horizontal");
+	let isMoved = !existing;
 	const place = (at: { clientX: number; clientY: number; shiftKey: boolean }) => {
+		isMoved ||= Math.hypot(at.clientX - event.clientX, at.clientY - event.clientY) >= DRAG_AFTER;
 		const box = canvas.getBoundingClientRect();
 		const { view, preferences, setStatus } = editor();
 		const [x, y] = toDoc(view, [at.clientX - box.left, at.clientY - box.top]);
@@ -100,7 +105,12 @@ export const startGuideDrag = (
 		held.drag = {
 			id: existing?.id ?? null,
 			axis,
-			position: at.shiftKey ? snapTo(raw, preferences.gridSize) : Math.round(raw),
+			position:
+				existing && !isMoved
+					? existing.position
+					: at.shiftKey
+						? snapTo(raw, preferences.gridSize)
+						: Math.round(raw),
 			isOnCanvas:
 				at.clientX >= box.left &&
 				at.clientX <= box.right &&
@@ -109,7 +119,7 @@ export const startGuideDrag = (
 		};
 		setStatus(
 			held.drag.isOnCanvas
-				? `Guide at ${held.drag.position} px · Shift: on the grid · Drag off the canvas to remove`
+				? `Guide at ${held.drag.position} px · Double-click: type its position · Shift: on the grid · Drag off the canvas to remove`
 				: "Let go to remove the guide",
 		);
 		requestRedraw();
@@ -150,6 +160,22 @@ export const startGuideDrag = (
 	window.addEventListener("pointercancel", cancel);
 	place(event);
 };
+
+/** Opens the dialog that types where a guide is. */
+export const typeGuidePosition = (guideId: string) =>
+	useEditor.setState({ dialog: "guidePosition", typedGuideId: guideId });
+
+/** Puts a guide at an exact position. What's typed in one visit is one undo step. */
+export const setGuidePosition = (guideId: string, position: number) =>
+	editor().commit(
+		(doc) => {
+			const guide = doc.guides.find((one) => one.id === guideId);
+			if (guide) {
+				guide.position = position;
+			}
+		},
+		{ coalesce: `guide-${guideId}` },
+	);
 
 /** Removes every guide, as one undo step. */
 export const clearGuides = () => {

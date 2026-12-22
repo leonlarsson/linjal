@@ -4,7 +4,14 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, use
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { membersOf } from "#/doc/groups";
 import type { TDoc } from "#/doc/schema";
-import { guideAt, guideDrag, hoveredGuide, hoverGuide, startGuideDrag } from "#/editor/guides";
+import {
+	guideAt,
+	guideDrag,
+	hoveredGuide,
+	hoverGuide,
+	startGuideDrag,
+	typeGuidePosition,
+} from "#/editor/guides";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { pointerOnCanvas } from "#/editor/pointer";
 import { shownDocOf, withPreview } from "#/editor/shown";
@@ -485,16 +492,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		}
 		const now = gesture.current;
 		const pointer = pointerOf(event);
-		// A guide under the Select tool is taken hold of before anything under it.
-		const guide =
-			!isTouch && event.button === 0 && !spaceHeld.current && state.tool === "select"
-				? guideAt(pointer.doc)
-				: null;
-		if (guide) {
-			event.currentTarget.releasePointerCapture(event.pointerId);
-			startGuideDrag({ id: guide.id }, event.currentTarget, event);
-			return;
-		}
 		if (event.button === 1 || spaceHeld.current) {
 			now.pan = { from: pointer.screen, view: state.view };
 			spaceGesture.hasPanned = true;
@@ -509,6 +506,20 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 				(isTouch ? TAP_REACH : 5);
 		const count = isRepeat && last ? last.count + 1 : 1;
 		now.lastDown = { time: event.timeStamp, at: pointer.screen, count };
+		// A guide under the Select tool is taken hold of before anything under it; a double click
+		// on it types where it is.
+		const guide =
+			!isTouch && event.button === 0 && state.tool === "select" ? guideAt(pointer.doc) : null;
+		if (guide) {
+			event.currentTarget.releasePointerCapture(event.pointerId);
+			if (count === 2) {
+				// Once let go: the press itself still takes the keyboard from what opens during it.
+				window.addEventListener("pointerup", () => typeGuidePosition(guide.id), { once: true });
+			} else {
+				startGuideDrag({ id: guide.id }, event.currentTarget, event);
+			}
+			return;
+		}
 		if (isTouch) {
 			// Held back a moment: a second finger landing makes it a pinch, not a press.
 			now.pending = {

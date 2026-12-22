@@ -155,6 +155,61 @@ test("the inspector is searched by section and by setting", async ({ page }) => 
 	await expect(inspector.getByText("Position", { exact: true })).toBeVisible();
 });
 
+test("a layer's row says whether it has keyframes or effects, and a folded group's says it for what's inside", async ({
+	page,
+}) => {
+	await openEditor(page);
+	// Two shapes: one with a keyframe, one with an effect.
+	const ids = await read(page, (s) => s.doc.shapes.slice(0, 2).map((shape) => shape.id));
+	await act(
+		page,
+		(s, [first, second]: string[]) =>
+			s.openDoc({
+				...s.doc,
+				shapes: s.doc.shapes
+					.filter((shape) => shape.id === first || shape.id === second)
+					.map((shape) => ({
+						...shape,
+						name: shape.id === first ? "Keyed" : "Looped",
+						effects:
+							shape.id === first
+								? []
+								: s.doc.shapes
+										.flatMap((one) => one.effects)
+										.slice(0, 1)
+										.map((one) => ({ ...one, enabled: true })),
+					})),
+				animation: {
+					...s.doc.animation,
+					tracks: [
+						{
+							id: "t",
+							shapeId: first,
+							property: "opacity",
+							keys: [{ id: "k", time: 0, value: 1, ease: "linear" }],
+						},
+					],
+				},
+			}),
+		ids,
+	);
+	const rows = page.locator("[data-layer-row]");
+	const markOf = (name: string) => rows.filter({ hasText: name }).getByRole("img");
+	await expect(markOf("Keyed")).toHaveAccessibleName("Keyframes");
+	await expect(markOf("Looped")).toHaveAccessibleName("Effects");
+	// Grouped, the group itself has neither; folded, its row speaks for both.
+	await page.keyboard.press("Control+a");
+	await page.keyboard.press("Control+g");
+	const group = page.locator("[data-group-row]");
+	const groupId = await read(page, (s) => s.doc.groups[0].id);
+	await act(page, (s, id) => s.setGroupUnfolded(id as string, true), groupId);
+	await expect(rows).toHaveCount(3);
+	await expect(group.getByRole("img")).toHaveCount(0);
+	await act(page, (s, id) => s.setGroupUnfolded(id as string, false), groupId);
+	await expect(rows).toHaveCount(1);
+	await expect(group.getByRole("img")).toHaveAccessibleName("Keyframes and effects in this group");
+});
+
 test("the command palette runs commands and finds layers", async ({ page }) => {
 	await openEditor(page, "/template/neon-street");
 	const box = page.getByRole("combobox");
@@ -187,6 +242,15 @@ test("the command palette runs commands and finds layers", async ({ page }) => {
 	const inspector = page.locator("aside");
 	await expect(inspector.getByPlaceholder("Search settings")).toHaveValue("trim");
 	await expect(inspector.getByText("Trim", { exact: true }).first()).toBeVisible();
+
+	// A group is found by its name too, and picked whole.
+	await page.keyboard.press("Control+k");
+	await box.fill("near street");
+	const option = page.getByRole("option", { name: "Near street" });
+	await expect(option.first()).toContainText("Group");
+	await page.keyboard.press("Enter");
+	await expect.poll(() => read(page, (s) => s.selection.shapeIds.length)).toBeGreaterThan(10);
+	await expect(page.locator("[data-group-row][data-selected]")).toContainText("Near street");
 });
 
 test("a first visit gets the start page, and the save status follows the work", async ({
@@ -866,6 +930,92 @@ test("a duplicated group keeps its own keyframes", async ({ page }) => {
 	await page.keyboard.press("Control+v");
 	// Pasting waits a moment for the system's clipboard first.
 	await expect.poll(earths).toEqual([original, original, original]);
+});
+
+test("keyframes are pasted back onto the document or a group, and from one group onto another", async ({
+	page,
+}) => {
+	await openEditor(page);
+	const selectShape = (id: string) =>
+		act(page, (s, one) => s.select({ ...s.selection, shapeIds: [one as string] }), id);
+	// Two groups of one shape each, and a keyframe on the first, on its shape and on the background.
+	const [firstId, secondId] = await read(page, (s) => s.doc.shapes.map((shape) => shape.id));
+	await act(
+		page,
+		(s, ids: string[]) =>
+			s.openDoc({
+				...s.doc,
+				shapes: s.doc.shapes
+					.filter((shape) => ids.includes(shape.id))
+					.map((shape) => ({ ...shape, effects: [] })),
+				animation: { ...s.doc.animation, tracks: [] },
+			}),
+		[firstId, secondId],
+	);
+	for (const id of [firstId, secondId]) {
+		await selectShape(id);
+		await page.keyboard.press("Control+g");
+	}
+	const groupOf = (at: number) =>
+		read(page, (s) => s.doc.shapes.map((shape) => shape.groupId)).then((ids) => ids[at]);
+	const [group, otherGroup] = [await groupOf(0), await groupOf(1)];
+	await act(
+		page,
+		(s, [groupId, shapeId]: (string | null)[]) =>
+			s.commit((draft) => {
+				const key = (id: string, value: number) => [
+					{ id, time: 0, value, ease: "linear" as const },
+				];
+				draft.animation.tracks = [
+					{ id: "a", shapeId: groupId ?? "", property: "opacity", keys: key("ka", 0.5) },
+					{ id: "b", shapeId: shapeId ?? "", property: "stroke.width", keys: key("kb", 7) },
+					{ id: "c", shapeId: "document", property: "background.patternSize", keys: key("kc", 9) },
+				];
+			}),
+		[group, firstId],
+	);
+	const copyKey = async (id: string, time: number) => {
+		await act(page, (s, key) => s.setSelectedKeyIds([key as string]), id);
+		await page.keyboard.press("Control+c");
+		await act(page, (s, at) => s.setTime(at as number), time);
+	};
+	const keysOf = () =>
+		read(page, (s) =>
+			s.doc.animation.tracks.map((track) => [
+				track.shapeId,
+				track.property,
+				...track.keys.map((key) => key.value),
+			]),
+		);
+	const doc = ["document", "background.patternSize", 9, 9];
+
+	// The document's go back to the document, whatever is selected.
+	await selectShape(secondId);
+	await copyKey("kc", 1);
+	await page.keyboard.press("Control+v");
+	await expect.poll(keysOf).toContainEqual(doc);
+	expect((await keysOf()).length).toBe(3);
+
+	// A group's go back to it, and a shape's to the shape, with the group they're in selected.
+	await selectShape(firstId);
+	await copyKey("ka", 1);
+	await page.keyboard.press("Control+v");
+	await expect.poll(keysOf).toContainEqual([group, "opacity", 0.5, 0.5]);
+	await copyKey("kb", 1);
+	await page.keyboard.press("Control+v");
+	await expect
+		.poll(keysOf)
+		.toEqual([[group, "opacity", 0.5, 0.5], [firstId, "stroke.width", 7, 7], doc]);
+
+	// Onto another group, those it has a setting for: an opacity, but not a stroke's width.
+	await selectShape(secondId);
+	await copyKey("kb", 1);
+	await page.keyboard.press("Control+v");
+	await expect(page.getByText("Nothing pasted")).toBeVisible();
+	await copyKey("ka", 1);
+	await page.keyboard.press("Control+v");
+	await expect.poll(keysOf).toContainEqual([otherGroup, "opacity", 0.5]);
+	expect((await keysOf()).length).toBe(4);
 });
 
 test("drawn shapes are told apart by number, and one name names several", async ({ page }) => {
@@ -1981,6 +2131,22 @@ test("a guide is dragged out of a ruler, snapped to, moved, and removed off the 
 	await page.mouse.move(...at(60, 40), { steps: 4 });
 	await page.mouse.up();
 	expect(await guides()).toEqual(["vertical 60"]);
+	await act(page, (s) => s.undo());
+	expect(await guides()).toEqual(["vertical 100"]);
+
+	// A double click types its position: the guide follows, Enter closes, and it's one undo step.
+	const steps = await read(page, (s) => s.past.length);
+	// Long enough after the last press there not to count as one more click of it.
+	await page.waitForTimeout(400);
+	await page.mouse.dblclick(...at(101, 40));
+	const position = page.getByRole("dialog", { name: "Guide position" }).getByLabel("From left");
+	await expect(position).toBeFocused();
+	expect(await guides()).toEqual(["vertical 100"]);
+	await page.keyboard.type("72.5");
+	await page.keyboard.press("Enter");
+	await expect(position).toHaveCount(0);
+	expect(await guides()).toEqual(["vertical 72.5"]);
+	expect(await read(page, (s) => s.past.length)).toBe(steps + 1);
 	await act(page, (s) => s.undo());
 	expect(await guides()).toEqual(["vertical 100"]);
 

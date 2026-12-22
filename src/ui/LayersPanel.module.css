@@ -194,13 +194,15 @@
 }
 
 /* Last in the row, under the header's last button, whether or not lock and hide show. */
-.animated {
-	display: grid;
+.motion {
+	display: flex;
 	flex: none;
 	order: 2;
-	place-items: center;
+	gap: 2px;
+	align-items: center;
+	justify-content: center;
 	width: 20px;
-	color: var(--text-faint);
+	color: var(--text-muted);
 }
 
 /* ------------------------------------------------------------ groups */

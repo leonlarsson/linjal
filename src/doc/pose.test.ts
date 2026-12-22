@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { newDoc, rectShape } from "./makers";
-import { docMoves } from "./pose";
+import { docMoves, motionKindsOf } from "./pose";
 import { STARTERS } from "./starters";
 
 describe("docMoves", () => {
@@ -22,5 +22,28 @@ describe("docMoves", () => {
 		expect(docMoves(newDoc({ shapes: [shape] }))).toBe(false);
 		shape.effects[0].enabled = true;
 		expect(docMoves(newDoc({ shapes: [shape] }))).toBe(true);
+	});
+});
+
+describe("motionKindsOf", () => {
+	it("tells keyframes from effects, and passes over those that do nothing", () => {
+		const [still, keyed, looped] = [0, 1, 2].map(() => rectShape(0, 0, 10, 10));
+		const spin = { id: "e", kind: "spin", amount: 1, cycleCount: 1, phase: 0, angle: 90 };
+		looped.effects = [{ ...spin, enabled: true }] as typeof looped.effects;
+		still.effects = [{ ...spin, enabled: false }] as typeof still.effects;
+		const doc = newDoc({ shapes: [still, keyed, looped] });
+		doc.animation.tracks = [
+			{ id: "a", shapeId: still.id, property: "opacity", keys: [] },
+			{
+				id: "b",
+				shapeId: keyed.id,
+				property: "opacity",
+				keys: [{ id: "k", time: 0, value: 1, ease: "linear" }],
+			},
+		] as typeof doc.animation.tracks;
+		expect(motionKindsOf(doc, [still])).toEqual({ hasKeyframes: false, hasEffects: false });
+		expect(motionKindsOf(doc, [keyed])).toEqual({ hasKeyframes: true, hasEffects: false });
+		expect(motionKindsOf(doc, [looped])).toEqual({ hasKeyframes: false, hasEffects: true });
+		expect(motionKindsOf(doc, doc.shapes)).toEqual({ hasKeyframes: true, hasEffects: true });
 	});
 });

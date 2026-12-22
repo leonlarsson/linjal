@@ -1,9 +1,9 @@
 import { formatForDisplay, useHotkey } from "@tanstack/react-hotkeys";
 import { useEffect, useRef, useState } from "react";
 
-import { membersOf, pathOfGroup } from "#/doc/groups";
+import { groupIdsUnder, membersOf, pathOfGroup } from "#/doc/groups";
 import { mainColorOf } from "#/doc/paint";
-import { isShapeAnimated } from "#/doc/pose";
+import { type IMotionKinds, motionKindsOf } from "#/doc/pose";
 import type { TGroup, TShape } from "#/doc/schema";
 import { searchTextOf } from "#/doc/search";
 import {
@@ -25,7 +25,7 @@ import { enteredGroupOf, NO_SELECTION, useEditor } from "#/editor/store";
 import { setOverlay } from "#/editor/toolOverlay";
 import { zoomToSelection } from "#/editor/view";
 
-import { Icon, IconButton, InlineText, SearchField } from "./kit";
+import { Icon, IconButton, InlineText, SearchField, Tooltip } from "./kit";
 
 import styles from "./LayersPanel.module.css";
 
@@ -41,7 +41,8 @@ interface ILayerRowProps {
 	isLinked: boolean;
 	isSelected: boolean;
 	isEditing: boolean;
-	isAnimated: boolean;
+	/** Whether keyframes move it, and whether effects do. */
+	motion: IMotionKinds;
 	isRenaming: boolean;
 	onRename: (isRenaming: boolean) => void;
 	/** Where a dragged row would land: above or below this one. */
@@ -65,6 +66,8 @@ interface IGroupRowProps {
 	top: number;
 	depth: number;
 	isUnfolded: boolean;
+	/** Whether keyframes or effects move it or, while it's folded, anything in it. */
+	motion: IMotionKinds;
 	/** Every one of its shapes is selected. */
 	isSelected: boolean;
 	/** Some are. */
@@ -75,6 +78,32 @@ interface IGroupRowProps {
 	onDragOver: (side: "above" | "below" | null) => void;
 }
 
+/**
+ * Marks at the end of a row: a diamond where there are keyframes, and the inspector's sign for
+ * effects where some are on. The place is kept when there are none, so the lock and the eye
+ * stay in one column down the list.
+ */
+const MotionMarks = ({ motion, holder }: { motion: IMotionKinds; holder?: string }) => {
+	if (!motion.hasKeyframes && !motion.hasEffects) {
+		return <span className={styles.motion} aria-hidden="true" />;
+	}
+	const kinds = !motion.hasEffects
+		? "Keyframes"
+		: motion.hasKeyframes
+			? "Keyframes and effects"
+			: "Effects";
+	const label = holder ? `${kinds} ${holder}` : kinds;
+	return (
+		<Tooltip label={label}>
+			<span className={styles.motion} role="img" aria-label={label}>
+				{motion.hasKeyframes && <Icon name="keyframeFilled" size={8} />}
+
+				{motion.hasEffects && <Icon name="wand" size={10} />}
+			</span>
+		</Tooltip>
+	);
+};
+
 /** A group's own row: fold it, pick it, name it, hide or lock everything in it. */
 const GroupRow = ({
 	group,
@@ -82,6 +111,7 @@ const GroupRow = ({
 	top,
 	depth,
 	isUnfolded,
+	motion,
 	isSelected,
 	isPartlySelected,
 	isRenaming,
@@ -171,7 +201,7 @@ const GroupRow = ({
 
 			<span className={styles.count}>{members.length}</span>
 
-			<span className={styles.animated} aria-hidden="true" />
+			<MotionMarks motion={motion} holder={isUnfolded ? undefined : "in this group"} />
 
 			<span className={styles.switches} data-set={areLocked || areHidden || undefined}>
 				<IconButton
@@ -204,7 +234,7 @@ const LayerRow = ({
 	isLinked,
 	isSelected,
 	isEditing,
-	isAnimated,
+	motion,
 	isRenaming,
 	onRename,
 	dropSide,
@@ -310,14 +340,7 @@ const LayerRow = ({
 				</span>
 			)}
 
-			{isAnimated ? (
-				<span className={styles.animated} role="img" aria-label="Animated">
-					<Icon name="keyframeFilled" size={8} />
-				</span>
-			) : (
-				// The mark's place is kept, so the lock and the eye stay in one column down the list.
-				<span className={styles.animated} aria-hidden="true" />
-			)}
+			<MotionMarks motion={motion} />
 
 			<span className={styles.switches} data-set={shape.isLocked || shape.isHidden || undefined}>
 				<IconButton
@@ -662,6 +685,11 @@ export const LayersPanel = () => {
 							const top = (from + at) * ROW_HEIGHT;
 							if (row.kind === "group") {
 								const picked = row.members.filter((shape) => selection.shapeIds.includes(shape.id));
+								// Folded, it speaks for all that's in it, whose rows aren't there to say so.
+								const under = row.isUnfolded ? null : groupIdsUnder({ groups }, row.group.id);
+								const movers = under
+									? [...groups.filter((group) => under.has(group.id)), ...row.members]
+									: [row.group];
 								return (
 									<GroupRow
 										key={row.group.id}
@@ -670,6 +698,7 @@ export const LayersPanel = () => {
 										top={top}
 										depth={row.depth}
 										isUnfolded={row.isUnfolded}
+										motion={motionKindsOf({ animation }, movers)}
 										isSelected={picked.length === row.members.length}
 										isPartlySelected={picked.length > 0}
 										isRenaming={renamingId === row.group.id}
@@ -690,7 +719,7 @@ export const LayersPanel = () => {
 									isLinked={row.isLinked}
 									isSelected={selection.shapeIds.includes(shape.id)}
 									isEditing={selection.editingId === shape.id}
-									isAnimated={isShapeAnimated({ animation }, shape)}
+									motion={motionKindsOf({ animation }, [shape])}
 									isRenaming={renamingId === shape.id}
 									onRename={(isRenaming) => setRenamingId(isRenaming ? shape.id : null)}
 									dropSide={drop?.id === shape.id ? drop.side : null}

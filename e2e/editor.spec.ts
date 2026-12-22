@@ -202,6 +202,10 @@ test("a link to a template opens it, and a wrong one opens the editor as usual",
 	expect(await read(page, (s) => s.doc.name)).toBe("Neon Street");
 	await page.getByRole("button", { name: "Edit a copy" }).click();
 	await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+	// Kept before its key is taken away, or the autosave puts the key back as the page goes.
+	await expect
+		.poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.endsWith(":open"))))
+		.toBe(true);
 	await page.evaluate(() => localStorage.clear());
 	await openEditor(page, "/template/no-such-thing");
 	expect(new URL(page.url()).pathname).toBe("/");
@@ -1333,6 +1337,10 @@ test("text wraps in a box, follows a line, and keeps its font across a reload", 
 	await page.waitForTimeout(800);
 	await page.reload();
 	await page.waitForFunction(() => "__editorStore" in globalThis);
+	// The document it had comes back a moment after the editor does.
+	await expect
+		.poll(() => read(page, (s) => s.doc.shapes.map((shape) => shape.text?.fontId ?? null)))
+		.toEqual(["anton", null]);
 	await page.keyboard.press("Escape");
 	await act(page, (s) =>
 		s.select({

@@ -51,11 +51,12 @@ const StartChapter = () => (
 
 		<Topic title="Search and groups">
 			<p>
-				<Kbd>Ctrl+K</Kbd> searches commands, view options, templates and layers. Type a few letters
-				and press <Kbd>Enter</Kbd>; <b>Find in settings</b> there opens the inspector's search with
-				what you typed. The layers list and the inspector each have their own search box.{" "}
-				<b>Search layers</b> (<Kbd>Ctrl+F</Kbd>) filters the layers by name. <b>Search settings</b>,
-				the magnifier beside the selection's name, searches every tab of the inspector at once.
+				<Kbd>Ctrl+K</Kbd> searches commands, view options, templates, layers and groups. Type a few
+				letters and press <Kbd>Enter</Kbd>; <b>Find in settings</b> there opens the inspector's
+				search with what you typed. The layers list and the inspector each have their own search
+				box. <b>Search layers</b> (<Kbd>Ctrl+F</Kbd>) filters the layers by name.{" "}
+				<b>Search settings</b>, the magnifier beside the selection's name, searches every tab of the
+				inspector at once.
 			</p>
 
 			<p>
@@ -64,6 +65,11 @@ const StartChapter = () => (
 				on the canvas to select the whole group. Hold <Kbd>Ctrl</Kbd> and click to select a single
 				shape. <Kbd>Ctrl+Shift+G</Kbd> ungroups. Groups can hold other groups: group a selection
 				that includes a whole group, or drag a row onto an open group in the layers list.
+			</p>
+
+			<p>
+				A diamond at the end of a layer's row says it has keyframes, and a wand that effects are on.
+				A folded group's row shows them for everything inside it.
 			</p>
 
 			<p>
@@ -404,9 +410,9 @@ const DrawChapter = () => (
 				The <b>rulers</b> along the top and left of the canvas measure in pixels from the artboard's
 				corner. Drag down out of the top one, or right out of the left one, to make a <b>guide</b>:
 				a line that points and shapes snap to as you draw and drag. With the Select tool, drag a
-				guide to move it, and drag it off the canvas to remove it. Guides are kept with the document
-				and never show in an export. The View menu hides the rulers or the guides, locks the guides
-				and clears them.
+				guide to move it, double-click it to type its exact position, and drag it off the canvas to
+				remove it. Guides are kept with the document and never show in an export. The View menu
+				hides the rulers or the guides, locks the guides and clears them.
 			</p>
 
 			<p>
