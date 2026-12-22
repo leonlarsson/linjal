@@ -415,45 +415,6 @@ const exportAnimatedSvg = async (
 	return new Blob([svg.finish()], { type: "image/svg+xml" });
 };
 
-/** How many px a frame is drawn at to see how heavy a GIF of it is, and how many frames. */
-const SAMPLE_AREA = 150_000;
-const SAMPLED_FRAMES = 3;
-
-/** About how many bytes a file of so many frames comes to, each of so many px. */
-export type TSizeGuess = (file: { area: number; frameCount: number }) => number;
-
-/**
- * How heavy this artwork is in a format, from a few of its frames made as that format makes them:
- * flat colors take a tenth of what soft ones do, so it can only be known by trying. Null for the
- * formats it isn't said for.
- */
-export const guessSize = async (
-	format: TExportFormat,
-	doc: TDoc,
-	range: ISpan,
-): Promise<TSizeGuess | null> => {
-	const span = spanOf(doc, range);
-	const framesPerSecond = SAMPLED_FRAMES / (span.end - span.start);
-	const options = { format, time: 0, framesPerSecond };
-	if (format === "gif") {
-		const scale = Math.sqrt(SAMPLE_AREA / (doc.width * doc.height));
-		const { size } = await exportGif(doc, span, { ...options, scale });
-		const perFrame = size / frameCountOf(doc, framesPerSecond, span);
-		// Twice the area takes less than twice the bytes, as the same colors run on for longer.
-		return ({ area, frameCount }) => perFrame * (area / SAMPLE_AREA) ** 0.7 * frameCount;
-	}
-	if (format === "animatedSvg") {
-		// What doesn't change is in the file once, and the rest once a frame: two files of
-		// different lengths tell how much is which.
-		const one = await exportAnimatedSvg(doc, span, { ...options, scale: 1, framesPerSecond: 0 });
-		const few = await exportAnimatedSvg(doc, span, { ...options, scale: 1 });
-		const more = frameCountOf(doc, framesPerSecond, span) - 1;
-		const perFrame = more > 0 ? Math.max((few.size - one.size) / more, 0) : 0;
-		return ({ frameCount }) => one.size + perFrame * (frameCount - 1);
-	}
-	return null;
-};
-
 /** How a sprite sheet is laid out: frames left to right, top to bottom. */
 export const sheetLayoutOf = (doc: TDoc, span = spanOf(doc)) => {
 	const count = frameCountOf(doc, undefined, span);
