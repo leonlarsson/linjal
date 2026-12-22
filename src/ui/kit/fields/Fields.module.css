@@ -225,7 +225,7 @@
 }
 
 /* A number box not being typed in is dragged to change its number; a click types. */
-.wellInput[data-drags]:not(:focus) {
+.wellInput[data-drags]:not(:focus, :disabled) {
 	cursor: ew-resize;
 }
 
@@ -387,6 +387,10 @@
 	color: var(--text-muted);
 	cursor: ew-resize;
 	user-select: none;
+}
+
+.axisLetter[data-disabled] {
+	cursor: default;
 }
 
 /* A word in the letter's place ("From"): as wide as it is. */

@@ -590,3 +590,25 @@ test("a part that loops is set to loop, and a sprite sheet says what it holds", 
 	await to.press("Enter");
 	await expect(pressed).toHaveText("Once");
 });
+
+test("each way to play says what it does in the format picked, and a greyed number has no drag cursor", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await makeLoop(page);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	const once = dialog.getByRole("button", { name: "Once", exact: true });
+	const loops = dialog.getByRole("textbox", { name: "Loops" });
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	await expect(loops).toHaveCSS("cursor", "ew-resize");
+	await dialog.getByRole("button", { name: "Loop", exact: true }).hover();
+	await expect(page.getByText(/^Starts over at the end.*even when Loops is 1\.$/)).toBeVisible();
+	await once.click();
+	await expect(loops).toBeDisabled();
+	await expect(loops).toHaveCSS("cursor", "default");
+	await expect(dialog.getByText("Loops", { exact: true })).toHaveCSS("cursor", "default");
+	await dialog.getByRole("tab", { name: "Video" }).click();
+	await once.hover();
+	await expect(page.getByText(/Nearly the same as Loop with 1 loop\.$/)).toBeVisible();
+});

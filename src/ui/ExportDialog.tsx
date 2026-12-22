@@ -135,12 +135,27 @@ const PLAYBACKS: { value: TPlayback; label: string }[] = [
 	{ value: "once", label: "Once" },
 ];
 
-const PLAYBACK_HINT =
-	"Loop starts over at the end. Back and forth plays forward and then backward, so it always ends where it starts, and takes twice as long. Once stops on the last frame.";
-const PLAYBACK_HINTS: Partial<Record<TExportFormat, string>> = {
-	video: `${PLAYBACK_HINT} Whether the video then starts over is up to what plays it.`,
-	spriteSheet:
-		"Which frames the sheet holds. Loop leaves out the very last, which is the first again. Back and forth adds the way back. Once includes the last.",
+/** What each choice does to a file that plays by itself: a GIF, an animated SVG. */
+const PLAYBACK_ABOUT: Record<TPlayback, string> = {
+	loop: "Starts over at the end, for as long as it's shown, even when Loops is 1.",
+	backAndForth:
+		"Plays to the end and back to the start, then starts over. It never jumps, and takes twice as long.",
+	once: "Plays through one time and stops on the last frame.",
+};
+
+/** The same for the formats that don't decide themselves whether they start over. */
+const PLAYBACK_ABOUT_IN: Partial<Record<TExportFormat, Record<TPlayback, string>>> = {
+	video: {
+		loop: "Plays as many times as Loops says. Then the player or site decides whether it starts over.",
+		backAndForth:
+			"Plays to the end and back to the start, as many times as Loops says. It never jumps, and takes twice as long.",
+		once: "Plays through one time and ends on the last frame. Nearly the same as Loop with 1 loop.",
+	},
+	spriteSheet: {
+		loop: "Leaves out the very last frame, since it's the first one again.",
+		backAndForth: "Holds the frames to the end and those of the way back.",
+		once: "Holds the very last frame too, for an animation that stops there.",
+	},
 };
 
 /** How long the preview stays on the last frame of what plays once, in seconds. */
@@ -489,10 +504,17 @@ export const ExportDocDialog = ({
 									<SegmentedField
 										label="Playback"
 										value={playback}
-										options={PLAYBACKS}
+										options={PLAYBACKS.map((each) => ({
+											...each,
+											about: (PLAYBACK_ABOUT_IN[format.id] ?? PLAYBACK_ABOUT)[each.value],
+										}))}
 										keepsLabelsWhole
 										onChange={setPickedPlayback}
-										hint={PLAYBACK_HINTS[format.id] ?? PLAYBACK_HINT}
+										hint={
+											format.id === "spriteSheet"
+												? "Which frames the sheet holds."
+												: "What happens at the end of the part."
+										}
 									/>
 								)}
 

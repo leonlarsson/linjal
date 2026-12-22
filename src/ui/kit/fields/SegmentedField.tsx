@@ -16,6 +16,8 @@ interface ISegmentOption<TValue extends string> {
 	disabled?: boolean;
 	/** Why it's disabled, as a tooltip on it. */
 	disabledReason?: string;
+	/** What choosing it does, as a tooltip on it, where its label can't say it all. */
+	about?: string;
 	/**
 	 * Bold, with a dot after the label, while another option is pressed: what's chosen lies
 	 * under this one (the family of the kind picked, while another family is shown). Not by
@@ -113,6 +115,16 @@ export const Segmented = <TValue extends string>({
 								{labelOf(option)}
 							</Toggle>
 						</span>
+					</Tooltip>
+				) : option.about ? (
+					<Tooltip key={option.value} label={option.label} about={option.about}>
+						<Toggle<TValue>
+							className={styles.segment}
+							value={option.value}
+							disabled={option.disabled}
+						>
+							{labelOf(option)}
+						</Toggle>
 					</Tooltip>
 				) : (
 					<Toggle<TValue>
