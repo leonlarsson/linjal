@@ -553,7 +553,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"truchet seed 4242": "f10168131c4d14ee",
 	"truchet arcs gradient": "0cb8b56e89983529",
 	"truchet lines gradient": "00115552350a9f4f",
-	"truchet triangles gradient": "d74f14608c65ff81",
+	"truchet triangles gradient": "5797ec48adb6a9f3",
 	"truchet marks mixed": "0cb8b56e89983529",
 	"truchet gradient linear": "75cb6a88825997d0",
 	"truchet gradient radial": "75cb6a88825997d0",
@@ -683,7 +683,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"heatmap connection wavy": "5756636c8752b571",
 	"heatmap connection wandering": "d708cbfa8a57bcc6",
 	"grid seed 1": "54e289e464b48cd4",
-	"grid seed 7": "8b45f5319f143777",
+	"grid seed 7": "24c4f3485f89b5c4",
 	"grid seed 99": "fe6d166ffbc34a07",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "6e5938aba2d66835",
@@ -967,6 +967,7 @@ const VERSION_1_LINKS: [string, object, string, string][] = [
 		"93c1ba2e04560bfa",
 		"ad0c631e53eb05f6",
 	],
+	// Taken again when Halves stopped filling the gaps between its triangles, a fix every link got.
 	[
 		"truchetHalvesColor",
 		{
@@ -976,8 +977,8 @@ const VERSION_1_LINKS: [string, object, string, string][] = [
 			hasLines: true,
 			lineColor: "#ff0000",
 		},
-		"ff9b775312a25a49",
-		"df11aadb2af5076f",
+		"7a2d2040116a78f6",
+		"62d75fd7b51d2292",
 	],
 	[
 		"flowColor",
@@ -1008,7 +1009,7 @@ const VERSION_1_LINKS: [string, object, string, string][] = [
 /** Grids of version 2 links by their seeds, as they drew then: before Heat map and Dither. */
 const VERSION_2_GRIDS: [number, string][] = [
 	[1, "66acb78f74877561"],
-	[7, "356323bffebc4bb8"],
+	[7, "04a33284b496d2a7"],
 	[99, "60e2f27087d815be"],
 ];
 

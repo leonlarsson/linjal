@@ -3,6 +3,7 @@ import { type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { makeEdge, makePoint, newShape, rectShape } from "./makers";
 import type { TEdge, TGroup, TPattern, TPoint, TShape } from "./schema";
+import { surfaceKeyOf, topologyOf } from "./topology";
 
 /**
  * What the pattern generator's kinds are built from: outlines cut by lines and boxes, points
@@ -527,6 +528,19 @@ export const outlinesParts = (outlines: TVec[][], idOf?: () => string) => {
 		return ids;
 	});
 	return { points: [...points.values()], edges: [...edges.values()], edgesOfCells, touchesItself };
+};
+
+/**
+ * A shape made by `outlinesParts()` with only its outlines filled. Where outlines lie all round
+ * a gap, the gap is a surface too and would take the shape's fill: it's kept empty.
+ */
+export const withGapsEmpty = (shape: TShape, edgesOfCells: string[][]): TShape => {
+	const own = new Set(edgesOfCells.map(surfaceKeyOf));
+	const gaps = topologyOf(shape).surfaces.filter(({ key }) => !own.has(key));
+	return {
+		...shape,
+		surfaces: { ...shape.surfaces, ...Object.fromEntries(gaps.map(({ key }) => [key, null])) },
+	};
 };
 
 /** A closed shape of straight sides, or of several outlines at once. */
