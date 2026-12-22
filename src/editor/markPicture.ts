@@ -15,13 +15,14 @@ const MARK_SPAN = 13;
 /** How much of the picture's shorter side the mark spans. */
 const SHARE = 0.66;
 
-/** Short, and the counts below low: every frame of the loop is made and kept while it shows. */
+/** Short, as every second of it is more to download. */
 const LOOP_SECONDS = 8;
 
 /**
  * The app's mark as a heat map: a hotspot at each of its points and paths of light between them,
  * at any size and shape of picture. It's a pattern like any made on the patterns page, moving by
- * the settings that move those.
+ * the settings that move those. The About window shows it ready-made: after a change here, run
+ * `node scripts/bake-mark.mjs`.
  */
 export const markPicture = (width: number, height: number): IPatternPicture => {
 	const scale = (Math.min(width, height) * SHARE) / MARK_SPAN;

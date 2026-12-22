@@ -3446,19 +3446,12 @@ test("About is a splash with the version and where to write, the same on every p
 		expect(new URL(problem ?? "").searchParams.get("body")).toMatch(/Version: .+/);
 		await expect(dialog.getByRole("link", { name: "Request a feature" })).toBeVisible();
 		await expect(dialog.getByRole("link", { name: "Support Linjal" })).toBeVisible();
-		// The picture is drawn: something in it is as bright as the mark's green.
+		// The still is there, and the loop plays over it; nothing of it is drawn live.
 		await expect
-			.poll(() =>
-				dialog.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
-					const { data } = canvas
-						.getContext("2d")
-						?.getImageData(0, 0, canvas.width, canvas.height) ?? {
-						data: [],
-					};
-					return data.some((value, index) => index % 4 === 1 && value > 230);
-				}),
-			)
-			.toBe(true);
+			.poll(() => dialog.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth))
+			.toBeGreaterThan(1000);
+		await expect(dialog.locator("video[data-playing]")).toBeVisible();
+		await expect(dialog.locator("canvas")).toHaveCount(0);
 		await page.keyboard.press("Escape");
 		await expect(dialog).toHaveCount(0);
 	};
@@ -3485,8 +3478,12 @@ test("About is a splash with the version and where to write, the same on every p
 	await page.goto("/patterns");
 	await page.getByRole("button", { name: "About Linjal" }).click();
 	const box = await dialog.boundingBox();
-	const picture = await dialog.locator("canvas").boundingBox();
+	const picture = await dialog.locator("img").boundingBox();
 	expect((box?.x ?? -1) >= 0 && (box?.y ?? -1) >= 0).toBe(true);
 	expect((box?.y ?? 0) + (box?.height ?? 999)).toBeLessThanOrEqual(844);
 	expect(picture?.width ?? 0).toBeGreaterThan(350);
+	// With less motion asked for, the still is all there is.
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await expect(dialog.locator("video")).toHaveCount(0);
+	await expect(dialog.getByRole("img", { name: /mark/ })).toBeVisible();
 });

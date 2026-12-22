@@ -1,9 +1,16 @@
+/* The still, with the loop exactly over it. */
 .splash {
-	display: block;
+	position: absolute;
+	inset: 0;
 	width: 100%;
 	height: 100%;
-	/* Drawn for the room, near enough: a sliver at the edges goes rather than the mark stretching. */
+	/* One picture for both places: its sides are cut off beside the words, its top and bottom above
+	   them, and the mark is whole in either. */
 	object-fit: cover;
+}
+
+video.splash:not([data-playing]) {
+	visibility: hidden;
 }
 
 .words {

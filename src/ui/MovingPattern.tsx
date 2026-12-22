@@ -12,12 +12,10 @@ interface IMovingPatternProps {
 	/** How wide it's drawn, in the canvas's own px: finer than it's shown, for sharp screens. */
 	drawnWidth: number;
 	className?: string;
-	/** What it shows, where nothing beside it says so. */
-	label?: string;
 }
 
 /** A moving pattern as a picture, playing by itself, or still where the system asks for less motion. */
-export const MovingPattern = ({ picture, drawnWidth, className, label }: IMovingPatternProps) => {
+export const MovingPattern = ({ picture, drawnWidth, className }: IMovingPatternProps) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const [playsAtOnce] = useState(
 		() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -37,8 +35,6 @@ export const MovingPattern = ({ picture, drawnWidth, className, label }: IMoving
 			className={className}
 			width={drawnWidth}
 			height={Math.round(picture.height * scale)}
-			role={label ? "img" : undefined}
-			aria-label={label}
 		/>
 	);
 };

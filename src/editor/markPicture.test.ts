@@ -6,7 +6,7 @@ import { DEFAULT_GRID, patternFromLink, patternToLink } from "./patternLink";
 describe("the mark as a pattern", () => {
 	it("keeps its shape in a picture of any proportion", () => {
 		for (const [width, height] of [
-			[640, 832],
+			[1040, 832],
 			[640, 360],
 		]) {
 			const { points, connections } = markPicture(width, height).settings.heat;
@@ -20,7 +20,7 @@ describe("the mark as a pattern", () => {
 	});
 
 	it("is a pattern like any other: a link holds it", () => {
-		const picture = markPicture(640, 832);
+		const picture = markPicture(1040, 832);
 		const read = patternFromLink(patternToLink(picture), {
 			...markPicture(100, 100),
 			grid: DEFAULT_GRID,
