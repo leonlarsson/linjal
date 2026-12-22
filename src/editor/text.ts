@@ -375,6 +375,9 @@ export const placeText = async (
 	return shape.id;
 };
 
+/** The property that keyframes where a text starts on its line. */
+export const PATH_OFFSET = "text.onPath.offset";
+
 /** Which change of a text is the latest asked for, so an earlier one still waiting for its font gives way. */
 const asked = new Map<string, number>();
 
@@ -416,9 +419,12 @@ const setText = (shapeId: string, text: TText, font: Font) => {
 				// Around its new middle, without the words moving on the page.
 				moveOrigin(shape, middleOf(layout));
 			}
-			// Keyframes of points are of an outline that's gone.
+			// Keyframes of points are of an outline that's gone, and off its line there's nothing
+			// left for those of the text's place along it to move.
 			doc.animation.tracks = doc.animation.tracks.filter(
-				(track) => !(track.shapeId === shapeId && isOutlineProperty(track.property)),
+				(track) =>
+					track.shapeId !== shapeId ||
+					!(isOutlineProperty(track.property) || (!text.onPath && track.property === PATH_OFFSET)),
 			);
 		},
 		{ coalesce: `text-${shapeId}` },
@@ -448,9 +454,6 @@ export const changeText = (shapeId: string, changes: Partial<TText>) => {
 		}
 	});
 };
-
-/** The property that keyframes where a text starts on its line. */
-export const PATH_OFFSET = "text.onPath.offset";
 
 /**
  * Moves a text along its line. With keyframes it's a keyframe at the playhead, and the display
