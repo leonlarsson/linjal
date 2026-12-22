@@ -133,6 +133,16 @@ export const searchSettings = async (page: Page, text: string) => {
 };
 
 /**
+ * A pattern kind's picture, in the patterns page or the pattern dialog (`within`). It's looked for
+ * among the kinds alone: a style of the pattern in hand can have the same name (Arches has a style
+ * called Rings), and the page opens on a random one.
+ */
+export const patternKind = (within: Page | Locator, kind: string) =>
+	within
+		.getByRole("group", { name: "Pattern", exact: true })
+		.getByRole("button", { name: kind, exact: true });
+
+/**
  * Picks a pattern kind by its picture, in the patterns page or the pattern dialog (`within`):
  * the kinds show one family at a time, so its family's tab is opened first.
  */
@@ -142,5 +152,5 @@ export const pickPatternKind = async (
 	kind: string,
 ) => {
 	await within.getByRole("tab", { name: new RegExp(`^${family}`) }).click();
-	await within.getByRole("button", { name: kind, exact: true }).click();
+	await patternKind(within, kind).click();
 };

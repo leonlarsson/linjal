@@ -6,6 +6,7 @@ import {
 	onCanvas,
 	openEditor,
 	openTab,
+	patternKind,
 	pickPatternKind,
 	read,
 	searchSettings,
@@ -2147,7 +2148,7 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 		.locator("canvas[data-picks]")
 		.click({ position: { x: picture.width * 0.4, y: picture.height * 0.5 } });
 	await page.getByRole("button", { name: "Use alone" }).click();
-	await expect(page.getByRole("button", { name: "Rings" })).toHaveAttribute("aria-pressed", "true");
+	await expect(patternKind(page, "Rings")).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("button", { name: "Randomize all" })).toHaveCount(0);
 	await page.getByRole("button", { name: "Open in editor" }).click();
 	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 1);
@@ -2690,10 +2691,7 @@ test("the patterns page keeps its address clean: the pattern is kept here, Copy 
 	await page.goto("about:blank");
 	await page.goto(`/patterns#${shared}`);
 	await onCleanPatternsPage(page);
-	await expect(page.getByRole("button", { name: "Chevrons", exact: true })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-	);
+	await expect(patternKind(page, "Chevrons")).toHaveAttribute("aria-pressed", "true");
 	await expect
 		.poll(async () => (await keptPattern(page)).pattern)
 		.toMatchObject({ kind: "chevrons", seed: 77, colors: ["#d90a26", "#1d1e21"] });
@@ -2874,10 +2872,7 @@ test("the site tells a program how to link to a pattern, and its example opens t
 	expect(link).not.toBe("");
 	await page.goto(new URL(link).pathname + new URL(link).hash);
 	await onCleanPatternsPage(page);
-	await expect(page.getByRole("button", { name: "Chevrons", exact: true })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-	);
+	await expect(patternKind(page, "Chevrons")).toHaveAttribute("aria-pressed", "true");
 	await expect(page.locator("[data-why-not]")).toHaveCount(0);
 	await expect
 		.poll(async () => (await keptPattern(page)).pattern)
