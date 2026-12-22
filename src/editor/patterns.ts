@@ -175,7 +175,7 @@ export const askedPatternTarget = (): TPatternTarget => asked.target;
 /** Why a pattern can't go inside what's selected, in a few words, or null when it can. */
 export const whyNoPatternInside = (shapes: TShape[], shapeIds: string[]): string | null => {
 	if (shapeIds.length !== 1) {
-		return "Select one shape first";
+		return "Select only one shape";
 	}
 	const shape = shapes.find((one) => one.id === shapeIds[0]);
 	if (shape?.text) {

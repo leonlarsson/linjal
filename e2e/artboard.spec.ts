@@ -260,7 +260,7 @@ test("a resized document exports the same picture, pixel by pixel", async ({ pag
 	expect(results.filter((one) => one.off > 0.0005 || one.mean > 0.5)).toEqual([]);
 });
 
-test("a large size picked for the artboard is all in view, and one that fits leaves the zoom", async ({
+test("a large size picked for the artboard is all in view, a tiny one is brought close, and one that fits leaves the zoom", async ({
 	page,
 }) => {
 	await openEditor(page);
@@ -278,13 +278,16 @@ test("a large size picked for the artboard is all in view, and one that fits lea
 				view.x + doc.width * view.zoom <= viewportSize.width &&
 				view.y + doc.height * view.zoom <= viewportSize.height,
 		}));
-	await pick("256 × 256");
 	const before = await look();
 	expect(before.isAllInView).toBe(true);
-	await pick("128 × 128");
+	await pick("256 × 256");
 	expect((await look()).zoom).toBe(before.zoom);
 	await pick("1080 × 1920");
 	const after = await look();
 	expect(after.isAllInView).toBe(true);
 	expect(after.zoom).toBeLessThan(before.zoom);
+	// From there a small one would be a speck, so it's brought closer.
+	await pick("64 × 64");
+	expect((await look()).isAllInView).toBe(true);
+	expect((await look()).zoom).toBeGreaterThan(1);
 });

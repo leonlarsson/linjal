@@ -153,17 +153,25 @@ const Actions = ({ children }: { children: ReactNode }) => (
 /** Fill's other way: a pattern clipped to the shape, as the right-click menu has it. */
 const PatternInside = () => {
 	const whyNot = useWhyNoPatternInside();
+	const button = (
+		<Button
+			size="sm"
+			icon="wand"
+			disabled={whyNot !== null}
+			disabledReason={whyNot ?? undefined}
+			onClick={() => openPatternDialog("outline")}
+		>
+			Fill with pattern…
+		</Button>
+	);
 	return (
 		<Actions>
-			<Button
-				size="sm"
-				icon="wand"
-				disabled={whyNot !== null}
-				disabledReason={whyNot ?? undefined}
-				onClick={() => openPatternDialog("outline")}
-			>
-				Fill with pattern…
-			</Button>
+			{/* It lies on the shape rather than being its paint, so it says so. */}
+			{whyNot === null ? (
+				<Tooltip label="Adds a pattern cut to this shape, as a group of its own">{button}</Tooltip>
+			) : (
+				button
+			)}
 		</Actions>
 	);
 };

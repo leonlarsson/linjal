@@ -42,8 +42,8 @@ describe("whether a pattern can go inside what's selected", () => {
 		const shapes = [closed, open];
 		expect(whyNoPatternInside(shapes, [closed.id])).toBeNull();
 		expect(whyNoPatternInside(shapes, [open.id])).toMatch(/closed/);
-		expect(whyNoPatternInside(shapes, [])).toMatch(/one shape/);
-		expect(whyNoPatternInside(shapes, [closed.id, open.id])).toMatch(/one shape/);
+		expect(whyNoPatternInside(shapes, [])).toMatch(/only one/);
+		expect(whyNoPatternInside(shapes, [closed.id, open.id])).toMatch(/only one/);
 	});
 });
 

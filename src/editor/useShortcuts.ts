@@ -47,7 +47,7 @@ import { duplicateLinked } from "./links";
 import { openDocFromFile, saveDocAs, saveDocToFile } from "./persistence";
 import { editor, type TToolId } from "./store";
 import { TOOLS, toolOf } from "./tools";
-import { unlessTyping } from "./typing";
+import { onSlider, unlessTyping } from "./typing";
 import {
 	fitArtboard,
 	spaceGesture,
@@ -580,30 +580,47 @@ export const useShortcuts = (dialog: "over" | "beside" | null) => {
 		{ ignoreInputs: true },
 	);
 
-	// Space is held to pan, so it plays and pauses on a tap: let go without having dragged.
+	// Space is held to pan, so it plays and pauses on a tap: let go without having dragged. Left to
+	// itself it gives way to whatever Space works (a button, a switch, a tab) and to every input; a
+	// slider is an input too but has no use for it, so there it's asked for by itself.
+	const pressSpace = () => {
+		spaceGesture.downAt = performance.now();
+		spaceGesture.hasPanned = false;
+	};
+	const releaseSpace = () => {
+		if (!spaceGesture.hasPanned && performance.now() - spaceGesture.downAt < 400) {
+			togglePlaying();
+		}
+	};
 	useHotkeys(
 		[
 			{
 				hotkey: "Space",
-				callback: () => {
-					spaceGesture.downAt = performance.now();
-					spaceGesture.hasPanned = false;
-				},
+				callback: pressSpace,
 				options: {
 					requireReset: true,
 					meta: { name: "Play or pause", group: "Animation" },
 				},
 			},
-			{
-				hotkey: "Space",
-				callback: () => {
-					if (!spaceGesture.hasPanned && performance.now() - spaceGesture.downAt < 400) {
-						togglePlaying();
-					}
-				},
-				options: { eventType: "keyup" },
-			},
+			{ hotkey: "Space", callback: releaseSpace, options: { eventType: "keyup" } },
 		],
 		{ ignoreInputs: true, enabled: dialog === null },
+	);
+	const spaceDown = onSlider(pressSpace);
+	const spaceUp = onSlider(releaseSpace);
+	useHotkeys(
+		[
+			{
+				hotkey: "Space",
+				callback: spaceDown.callback,
+				options: { ...spaceDown.options, requireReset: true },
+			},
+			{
+				hotkey: "Space",
+				callback: spaceUp.callback,
+				options: { ...spaceUp.options, eventType: "keyup" },
+			},
+		],
+		{ enabled: dialog === null, conflictBehavior: "allow" },
 	);
 };

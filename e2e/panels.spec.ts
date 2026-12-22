@@ -3450,6 +3450,26 @@ test("Ctrl+Z works in the editor with a slider just dragged", async ({ page }) =
 	expect(await read(page, (s) => s.past.length)).toBe(steps + 1);
 	await page.keyboard.press("Control+z");
 	expect(await read(page, (s) => s.past.length)).toBe(steps);
+	// And Space plays.
+	await page.keyboard.press("Space");
+	await expect.poll(() => read(page, (s) => s.isPlaying)).toBe(true);
+	await page.keyboard.press("Space");
+	await expect.poll(() => read(page, (s) => s.isPlaying)).toBe(false);
+});
+
+test("Space on a focused button or switch works that, and doesn't play", async ({ page }) => {
+	await openEditor(page);
+	const isPlaying = () => read(page, (s) => s.isPlaying);
+	const autoSelect = page.getByRole("switch", { name: "Auto-select" });
+	await expect(autoSelect).toBeChecked();
+	await autoSelect.focus();
+	await page.keyboard.press("Space");
+	await expect(autoSelect).not.toBeChecked();
+	expect(await isPlaying()).toBe(false);
+	await page.getByRole("button", { name: "Export" }).first().focus();
+	await page.keyboard.press("Space");
+	await expect(page.getByRole("dialog", { name: "Export" })).toBeVisible();
+	expect(await isPlaying()).toBe(false);
 });
 
 test("Fill has a button to fill the shape with a pattern, greyed with its reason", async ({
@@ -3485,5 +3505,5 @@ test("Fill has a button to fill the shape with a pattern, greyed with its reason
 	);
 	await expect(button).toBeDisabled();
 	await button.hover({ force: true });
-	await expect(page.getByText("Select one shape first")).toBeVisible();
+	await expect(page.getByText("Select only one shape")).toBeVisible();
 });

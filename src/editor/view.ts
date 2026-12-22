@@ -46,15 +46,25 @@ export const fitArtboard = () => {
 	});
 };
 
-/** Shows the whole artboard when some of it is off the canvas, and leaves the view alone if not. */
-export const fitArtboardIfCut = () => {
+/** Less of the canvas than this, along the side it's longest on, is too small to work on. */
+const SMALLEST_SHARE = 0.25;
+
+/**
+ * Shows the whole artboard when some of it is off the canvas, or when it's only a speck there,
+ * and leaves the view alone if not.
+ */
+export const fitArtboardIfLost = () => {
 	const { doc, view, viewportSize } = editor();
 	const isCut =
 		view.x < 0 ||
 		view.y < 0 ||
 		view.x + doc.width * view.zoom > viewportSize.width ||
 		view.y + doc.height * view.zoom > viewportSize.height;
-	if (isCut) {
+	const share = Math.max(
+		(doc.width * view.zoom) / viewportSize.width,
+		(doc.height * view.zoom) / viewportSize.height,
+	);
+	if (isCut || share < SMALLEST_SHARE) {
 		fitArtboard();
 	}
 };
