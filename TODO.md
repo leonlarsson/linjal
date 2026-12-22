@@ -119,7 +119,7 @@ Outline view (Alt+O), Solo (Alt+S), hiding and locking by key (the selection, ev
 
 ## Exports
 
-- [ ] **Video** is in (MP4 where the browser can make it, WebM elsewhere). Still to do: a quality choice, and checking the result in a browser that makes MP4.
+- [ ] **Video** is in (MP4 where the browser can make it, WebM elsewhere). A quality choice too (Best to Low, each about half the size of the one before). Still to do: checking the result in a browser that makes MP4.
 - [x] **Animated SVG at a chosen frame rate** (built 2026-12-22), as GIF and video have: 12 to 60 fps, or the document's own, which it starts on.
 - [x] **Copy as PNG (owner's idea, 2026-12-20; built 2026-12-22):** a still goes to the clipboard as a PNG, to paste straight into a chat or another app: in the editor (the artboard at the playhead, in the command palette; not as an icon beside Export, which could mean copying anything, nor in the File menu), in the export dialog (the frame and scale picked there) and on the patterns page and a shared pattern's view (in the Export menu). Still open: a key of its own (Ctrl+Shift+C is the browser's); copying only what's selected.
 - [x] **Exports longer than one loop (owner's idea, 2026-12-20; built 2026-12-22):** a video or GIF holds its loop as many times as asked, by Loops or by Total length in the export dialog, which goes to the nearest whole loops and stays when the speed or the part changes. A part that doesn't close is said to jump, by comparing its first and last picture. Greyed for an animated SVG (it repeats by itself) and a sprite sheet. Still open: playing a part that doesn't close back and forth, so it does.

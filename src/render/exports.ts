@@ -85,6 +85,15 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 	},
 ];
 
+/** How closely a video keeps to what's drawn, best first: closer makes a larger file. */
+export const VIDEO_QUALITIES = [
+	{ id: "best", label: "Best", level: "very-high" },
+	{ id: "high", label: "High", level: "high" },
+	{ id: "medium", label: "Medium", level: "medium" },
+	{ id: "low", label: "Low", level: "low" },
+] as const;
+export type TVideoQuality = (typeof VIDEO_QUALITIES)[number]["id"];
+
 /** A stretch of the loop, in seconds. */
 export interface ISpan {
 	start: number;
@@ -115,6 +124,8 @@ export interface IExportOptions {
 	range?: ISpan;
 	/** How many times over the file holds its loop, for the formats that can repeat; once if left out. */
 	loops?: number;
+	/** How closely a video keeps to what's drawn; the best if left out. */
+	quality?: TVideoQuality;
 	onProgress?: (share: number) => void;
 }
 
@@ -318,7 +329,7 @@ interface IPacket {
 const exportVideo = async (
 	doc: TDoc,
 	span: ISpan,
-	{ scale, onProgress, framesPerSecond, loops = 1 }: IExportOptions,
+	{ scale, onProgress, framesPerSecond, loops = 1, quality = "best" }: IExportOptions,
 ) => {
 	if (!canExportVideo()) {
 		throw new Error("no video encoder");
@@ -330,9 +341,10 @@ const exportVideo = async (
 		getFirstEncodableVideoCodec,
 		Mp4OutputFormat,
 		Output,
-		QUALITY_VERY_HIGH,
+		Quality,
 		WebMOutputFormat,
 	} = await import("mediabunny");
+	const { level } = VIDEO_QUALITIES.find((each) => each.id === quality) ?? VIDEO_QUALITIES[0];
 	const rate = framesPerSecond ?? defaultFrameRateOf("video", doc);
 	const count = frameCountOf(doc, rate, span);
 	// Encoders want even sizes.
@@ -360,7 +372,7 @@ const exportVideo = async (
 		const packets: IPacket[] = [];
 		const source = new CanvasSource(canvas, {
 			codec,
-			quality: QUALITY_VERY_HIGH,
+			quality: new Quality(level),
 			onEncodedPacket: (packet, meta) => {
 				if (loops > 1) {
 					packets.push({ packet, meta });

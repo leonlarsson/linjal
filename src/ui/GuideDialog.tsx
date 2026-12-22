@@ -789,7 +789,7 @@ const ExportChapter = () => (
 
 				<li>
 					<b>Video</b> exports the whole loop, up to 60 fps. The smoothest option, and much smaller
-					than a GIF.
+					than a GIF. Each step down in <b>Quality</b> makes it about half as large.
 				</li>
 
 				<li>

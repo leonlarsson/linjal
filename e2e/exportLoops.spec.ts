@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 
 import type { TDoc } from "#/doc/schema";
@@ -198,6 +198,37 @@ test("the export dialog takes a number of loops or a length, and always makes wh
 	await expect(length).toBeDisabled();
 	await dialog.getByRole("tab", { name: "GIF" }).click();
 	await expect(loops).toBeEnabled();
+});
+
+test("a video is smaller at a lower quality, and as long", async ({ page }) => {
+	await openEditor(page);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	const quality = dialog.getByRole("combobox", { name: "Quality" });
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	await expect(quality).toHaveCount(0);
+	await dialog.getByRole("tab", { name: "Video" }).click();
+	await expect(quality).toHaveText("Best");
+	await dialog.getByRole("textbox", { name: "To", exact: true }).fill("0.5");
+	const sizeAt = async (name: string) => {
+		if ((await dialog.count()) === 0) {
+			await act(page, (s) => s.setDialog("export"));
+			await dialog.getByRole("tab", { name: "Video" }).click();
+			await dialog.getByRole("textbox", { name: "To", exact: true }).fill("0.5");
+		}
+		await quality.click();
+		await page.getByRole("option", { name }).click();
+		await expect(dialog.getByText("30 frames at 60 fps, 0.5 s")).toBeVisible();
+		const download = page.waitForEvent("download");
+		await dialog.getByRole("button", { name: "Export Video" }).click();
+		const { size } = await stat(await (await download).path());
+		await expect(dialog).toHaveCount(0);
+		return size;
+	};
+	const best = await sizeAt("Best");
+	const low = await sizeAt("Low");
+	expect(low).toBeGreaterThan(0);
+	expect(low).toBeLessThan(best * 0.6);
 });
 
 test("an animated SVG is made at the frame rate picked for it, and never shows nothing", async ({

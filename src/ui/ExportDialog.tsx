@@ -29,6 +29,8 @@ import {
 	sheetLayoutOf,
 	spanOf,
 	type TExportFormat,
+	type TVideoQuality,
+	VIDEO_QUALITIES,
 } from "#/render/exports";
 
 import {
@@ -162,6 +164,7 @@ export const ExportDocDialog = ({
 	const [scaleText, setScaleText] = useState<TScale>(whole.width <= 128 ? "8" : "1");
 	// The rate picked for each format; a format not picked for yet starts on its own best.
 	const [pickedRates, setPickedRates] = useState<Partial<Record<TExportFormat, number>>>({});
+	const [quality, setQuality] = useState<TVideoQuality>("best");
 	// How fast an animated export plays: slower makes the file longer.
 	const [speedText, setSpeedText] = useState("1");
 	// The part of the loop an animated export holds, in the document's own seconds.
@@ -245,6 +248,7 @@ export const ExportDocDialog = ({
 				speed,
 				range,
 				loops,
+				quality,
 				framesPerSecond: rates.length > 0 ? rate : undefined,
 				onProgress: setProgress,
 			});
@@ -346,6 +350,16 @@ export const ExportDocDialog = ({
 										setPickedRates({ ...pickedRates, [format.id]: Number.parseFloat(value) })
 									}
 									hint={FRAME_RATE_HINTS[format.id]}
+								/>
+							)}
+
+							{format.id === "video" && (
+								<SelectField
+									label="Quality"
+									value={quality}
+									options={VIDEO_QUALITIES.map(({ id, label }) => ({ value: id, label }))}
+									onChange={setQuality}
+									hint="Each step down makes the file about half as large. Fine lines, grain and soft glows lose detail first."
 								/>
 							)}
 
