@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { loopsFor, MOST_REPEATED_SECONDS, mostLoopsOf, partOf } from "./exportLoops";
+import { loopsFor, MOST_REPEATED_SECONDS, mostLoopsOf, partOf, shareOfFrame } from "./exportLoops";
 
 describe("how many loops an export holds", () => {
 	it("gives the number asked for, whole and at least one", () => {
@@ -54,5 +54,19 @@ describe("the part of a loop to export", () => {
 		expect(partOf({ start: 3, end: 3, last: "start" }, 3)).toEqual({ start: 2.9, end: 3 });
 		expect(partOf({ start: 0, end: 0, last: "end" }, 3)).toEqual({ start: 0, end: 0.1 });
 		expect(partOf({ start: 0, end: 0, last: "end" }, 0.05)).toEqual({ start: 0, end: 0.05 });
+	});
+});
+
+describe("where a frame is in its part", () => {
+	const all = (count: number, isBackAndForth: boolean) =>
+		Array.from({ length: count }, (_, frame) => shareOfFrame(frame, count, isBackAndForth));
+
+	it("runs forward, and stops a frame short of the end, which is the start again", () => {
+		expect(all(4, false)).toEqual([0, 0.25, 0.5, 0.75]);
+	});
+
+	it("runs to the end and home again back and forth, with each end once", () => {
+		expect(all(8, true)).toEqual([0, 0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25]);
+		expect(all(2, true)).toEqual([0, 1]);
 	});
 });

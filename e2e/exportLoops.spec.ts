@@ -36,8 +36,15 @@ const makeLoop = (page: Page, closes = true) =>
 	);
 
 /** A GIF of the open document, read back: how long each frame shows, and its color in the middle. */
-const gifOf = (page: Page, options: { loops?: number; isTransparent?: boolean }) =>
-	page.evaluate(async ({ loops, isTransparent = false }) => {
+const gifOf = (
+	page: Page,
+	options: {
+		loops?: number;
+		isTransparent?: boolean;
+		range?: { start: number; end: number; isBackAndForth?: boolean };
+	},
+) =>
+	page.evaluate(async ({ loops, isTransparent = false, range }) => {
 		const { exportDoc } = await import("/src/render/exports.ts" as string);
 		const { doc: open } = globalThis.__editorStore.getState();
 		const doc = { ...open, background: { ...open.background, isTransparent } };
@@ -47,6 +54,7 @@ const gifOf = (page: Page, options: { loops?: number; isTransparent?: boolean })
 			time: 0,
 			framesPerSecond: 10,
 			loops,
+			range,
 		});
 		const decoder = new ImageDecoder({ data: await blob.arrayBuffer(), type: "image/gif" });
 		await decoder.tracks.ready;
@@ -405,4 +413,71 @@ test("the export dialog guesses at no size, and the real one is said once the fi
 	await dialog.getByRole("button", { name: "Export PNG" }).click();
 	await download;
 	await expect(page.getByText(/^[\d.]+ (kB|MB)$/)).toBeVisible();
+});
+
+test("a part played back and forth comes home the way it went, in every format", async ({
+	page,
+}) => {
+	await openEditor(page);
+	// Red to blue in its first second, and it stays blue: played as it is, it never comes home.
+	await makeLoop(page, false);
+	const range = { start: 0, end: 1, isBackAndForth: true };
+	const gif = await gifOf(page, { range });
+	// Out and home: each end shows once, and the rest twice, in the other order.
+	expect(gif.frames).toHaveLength(20);
+	expect(gif.seconds).toBe(2);
+	expect(gif.frames.slice(11)).toEqual(gif.frames.slice(1, 10).reverse());
+	expect(gif.frames[10]).not.toBe(gif.frames[0]);
+	const others = await page.evaluate(async (range) => {
+		const { exportDoc, sheetLayoutOf, spanOf } = await import("/src/render/exports.ts" as string);
+		const { doc } = globalThis.__editorStore.getState();
+		const options = { scale: 1, time: 0, framesPerSecond: 10, range };
+		const svg: Blob = await exportDoc(doc, { ...options, format: "animatedSvg" });
+		const video = document.createElement("video");
+		video.src = URL.createObjectURL(
+			await exportDoc(doc, { ...options, format: "video", framesPerSecond: 30, loops: 3 }),
+		);
+		await new Promise((resolve) => video.addEventListener("loadedmetadata", resolve));
+		const text = await svg.text();
+		return {
+			svgFrames: text.split('class="f"').length - 1,
+			svgSeconds: /animation:f ([\d.]+)s/.exec(text)?.[1],
+			videoSeconds: video.duration,
+			perSecond: doc.animation.framesPerSecond,
+			sheetFrames: sheetLayoutOf(doc, spanOf(doc, range)).count,
+		};
+	}, range);
+	expect(others.svgFrames).toBe(20);
+	expect(others.svgSeconds).toBe("2");
+	expect(others.videoSeconds).toBeCloseTo(6, 1);
+	expect(others.sheetFrames).toBe(2 * others.perSecond);
+});
+
+test("a part that jumps is closed from its warning, by going back and forth or by the whole loop", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	const jumps = dialog.getByText(/it jumps each time it repeats/);
+	const to = dialog.getByRole("textbox", { name: "To", exact: true });
+	const backAndForth = dialog.getByRole("switch", { name: "Back and forth" });
+	await to.fill("1.3");
+	await page.keyboard.press("Enter");
+	await expect(jumps).toBeVisible();
+	await dialog.getByRole("button", { name: "Play back and forth" }).click();
+	await expect(jumps).toHaveCount(0);
+	await expect(backAndForth).toBeChecked();
+	await expect(to).toHaveValue("1.3");
+	await expect(dialog.getByText("66 frames at 25 fps, 2.6 s, repeats forever")).toBeVisible();
+	await backAndForth.click();
+	await expect(jumps).toBeVisible();
+	await dialog.getByRole("button", { name: "Use whole loop" }).click();
+	await expect(jumps).toHaveCount(0);
+	await expect(to).toHaveValue("3");
+	await expect(backAndForth).not.toBeChecked();
+	// The button that was pressed is gone, and the keyboard still works.
+	await page.keyboard.press("Escape");
+	await expect(dialog).toHaveCount(0);
 });

@@ -136,6 +136,23 @@
 	margin-top: 2px;
 }
 
+/* What it says can be settled right there: the buttons start where its words do. */
+.hintWithActions {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.hintActions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.hintActions[data-tone="warning"] {
+	padding-left: 17px;
+}
+
 /* Under a field's row, a hint starts where the control does. */
 .field > .hint {
 	padding-left: calc(var(--label-width) + var(--row-gap));

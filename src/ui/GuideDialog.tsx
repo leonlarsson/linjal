@@ -810,10 +810,11 @@ const ExportChapter = () => (
 			</p>
 
 			<p>
-				<b>Part</b> takes only some of the loop. <b>Length</b> plays it several times in one GIF or
-				video: set how many <b>Loops</b>, or type a <b>Total</b> such as 15 seconds. It goes to the
-				nearest whole number of loops, so the end meets the start. Extra loops take almost no time
-				to make.
+				<b>Part</b> takes only some of the loop. The end of a part seldom matches its start, so it
+				jumps when it repeats: turn on <b>Back and forth</b> to play it forward and then backward.
+				<b>Length</b> plays it several times in one GIF or video: set how many <b>Loops</b>, or type
+				a <b>Total</b> such as 15 seconds. It goes to the nearest whole number of loops, so the end
+				meets the start. Extra loops take almost no time to make.
 			</p>
 
 			<p>

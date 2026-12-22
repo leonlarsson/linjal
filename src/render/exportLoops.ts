@@ -23,6 +23,14 @@ export const loopsFor = (wanted: TWantedLoops, loopSeconds: number) => {
 	return Math.min(Math.max(Math.round(loops), 1), mostLoopsOf(loopSeconds));
 };
 
+/**
+ * How far into its part a frame is, from 0 to 1. Back and forth, the first half of the frames run
+ * to the end and the rest run home again, each end shown once: whatever the part, the frame after
+ * the last is the first.
+ */
+export const shareOfFrame = (frame: number, count: number, isBackAndForth = false) =>
+	isBackAndForth ? 1 - Math.abs(1 - (2 * frame) / count) : frame / count;
+
 /** The part of the loop asked for, and which of its ends was set last. */
 export interface IWantedPart {
 	start: number;

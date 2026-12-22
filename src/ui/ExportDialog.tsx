@@ -26,19 +26,24 @@ import {
 	fitsInCanvas,
 	frameCountOf,
 	frameRatesOf,
+	type ISpan,
+	secondsOf,
 	sheetLayoutOf,
 	spanOf,
 	type TExportFormat,
 	type TVideoQuality,
+	timeOfFrame,
 	VIDEO_QUALITIES,
 } from "#/render/exports";
 
 import {
+	Button,
 	Dialog,
 	Hint,
 	NumbersField,
 	SelectField,
 	SliderField,
+	SwitchField,
 	TabPanel,
 	Tabs,
 	useDone,
@@ -66,12 +71,11 @@ interface IPreviewProps {
 	/** How many frames a second the loop plays at. */
 	framesPerSecond: number;
 	/** The part of the loop that plays, in the document's seconds. */
-	start: number;
-	end: number;
+	span: ISpan;
 }
 
 /** What will be exported, small: the frame, or the loop playing. */
-const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, start, end }: IPreviewProps) => {
+const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, span }: IPreviewProps) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const scale = Math.min(PREVIEW_SIZE / doc.width, PREVIEW_SIZE / doc.height);
 	const width = Math.max(Math.round(doc.width * scale), 1);
@@ -94,14 +98,15 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, start, end }:
 		const started = performance.now();
 		let request = 0;
 		const tick = () => {
-			const elapsed = ((performance.now() - started) / 1000) % Math.max(end - start, 0.01);
 			// Frame by frame, as the export will be.
-			draw(start + Math.floor(elapsed * framesPerSecond) / framesPerSecond);
+			const count = frameCountOf(doc, framesPerSecond, span);
+			const frame = Math.floor(((performance.now() - started) / 1000) * framesPerSecond) % count;
+			draw(timeOfFrame(span, frame, count));
 			request = requestAnimationFrame(tick);
 		};
 		request = requestAnimationFrame(tick);
 		return () => cancelAnimationFrame(request);
-	}, [doc, isAnimated, isHeld, time, scale, framesPerSecond, start, end]);
+	}, [doc, isAnimated, isHeld, time, scale, framesPerSecond, span]);
 	const ratio = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
 	return (
 		<div className={styles.preview} data-see-through={doc.background.isTransparent || undefined}>
@@ -175,7 +180,8 @@ export const ExportDocDialog = ({
 		end: duration,
 		last: "end",
 	});
-	const range = partOf(wantedPart, duration);
+	const [isBackAndForth, setIsBackAndForth] = useState(false);
+	const range = { ...partOf(wantedPart, duration), isBackAndForth };
 	// How long the file is, as whole loops: a number of them, or a length to come nearest to.
 	const [wantedLoops, setWantedLoops] = useState<TWantedLoops>({ loops: 1 });
 	const [progress, setProgress] = useState<number | null>(null);
@@ -194,17 +200,23 @@ export const ExportDocDialog = ({
 	const rates = frameRatesOf(format.id, doc);
 	const rate = pickedRates[format.id] ?? defaultFrameRateOf(format.id, doc);
 	// The same part in the slowed or sped-up loop.
-	const span = spanOf(doc, { start: range.start / speed, end: range.end / speed });
+	const [from, to] = [range.start / speed, range.end / speed];
+	const span = useMemo(
+		() => spanOf(doc, { start: from, end: to, isBackAndForth }),
+		[doc, from, to, isBackAndForth],
+	);
 	const frameCount = frameCountOf(doc, rate, span);
-	const loopSeconds = span.end - span.start;
+	const loopSeconds = secondsOf(span);
 	const loops = format.canRepeat ? loopsFor(wantedLoops, loopSeconds) : 1;
 	const mostLoops = mostLoopsOf(loopSeconds);
 	// A GIF and an animated SVG start over by themselves, however few loops they hold.
 	const repeatsByItself = format.id === "gif" || format.id === "animatedSvg";
 	const repeats = loops > 1 || repeatsByItself;
-	const jumps = useMemo(
-		() => repeats && !closesOnItself(doc, { start: span.start, end: span.end }),
-		[doc, repeats, span.start, span.end],
+	const jumps = useMemo(() => repeats && !closesOnItself(doc, span), [doc, repeats, span]);
+	const isPart = range.start > 0 || range.end < duration;
+	const wholeCloses = useMemo(
+		() => jumps && isPart && closesOnItself(doc, spanOf(doc)),
+		[doc, jumps, isPart],
 	);
 	const isUnavailable = format.id === "video" && !canExportVideo();
 	const width = Math.max(Math.round(doc.width * scale), 1);
@@ -338,8 +350,7 @@ export const ExportDocDialog = ({
 							isHeld={isBusy}
 							time={time}
 							framesPerSecond={rate}
-							start={span.start}
-							end={span.end}
+							span={span}
 						/>
 
 						<div className={styles.fields}>
@@ -436,6 +447,15 @@ export const ExportDocDialog = ({
 								)}
 
 								{format.isAnimated && (
+									<SwitchField
+										label="Back and forth"
+										checked={isBackAndForth}
+										onChange={setIsBackAndForth}
+										hint="Plays the part forward and then backward, so it always ends where it starts. The file is twice as long."
+									/>
+								)}
+
+								{format.isAnimated && (
 									<NumbersField
 										label="Length"
 										disabled={!format.canRepeat}
@@ -466,7 +486,25 @@ export const ExportDocDialog = ({
 								)}
 
 								{jumps && (
-									<Hint tone="warning">
+									<Hint
+										tone="warning"
+										actions={
+											<>
+												<Button size="sm" onClick={() => setIsBackAndForth(true)}>
+													Play back and forth
+												</Button>
+
+												{wholeCloses && (
+													<Button
+														size="sm"
+														onClick={() => setWantedPart({ start: 0, end: duration, last: "end" })}
+													>
+														Use whole loop
+													</Button>
+												)}
+											</>
+										}
+									>
 										The end doesn't match the start, so it jumps each time it repeats.
 									</Hint>
 								)}

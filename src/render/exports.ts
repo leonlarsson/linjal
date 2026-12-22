@@ -7,7 +7,7 @@ import type { TDoc } from "#/doc/schema";
 import { displayListToSvg, startAnimatedSvg } from "#/doc/svg";
 
 import { renderToCanvas } from "./drawCanvas";
-import { mostLoopsOf } from "./exportLoops";
+import { mostLoopsOf, shareOfFrame } from "./exportLoops";
 
 /**
  * Pictures and animations out of a document. Every one of them draws the same display list
@@ -106,7 +106,13 @@ export type TVideoQuality = (typeof VIDEO_QUALITIES)[number]["id"];
 export interface ISpan {
 	start: number;
 	end: number;
+	/** Plays to its end and then backward to its start, so it closes on itself, twice as long. */
+	isBackAndForth?: boolean;
 }
+
+/** How long a span plays, in seconds. */
+export const secondsOf = ({ start, end, isBackAndForth }: ISpan) =>
+	(end - start) * (isBackAndForth ? 2 : 1);
 
 /** A span kept inside the loop and never shorter than a hundredth of a second; the whole loop without one. */
 export const spanOf = (doc: TDoc, span?: ISpan): ISpan => {
@@ -115,7 +121,8 @@ export const spanOf = (doc: TDoc, span?: ISpan): ISpan => {
 		return { start: 0, end: duration };
 	}
 	const start = Math.min(Math.max(span.start, 0), Math.max(duration - 0.01, 0));
-	return { start, end: Math.min(Math.max(span.end, start + 0.01), duration) };
+	const end = Math.min(Math.max(span.end, start + 0.01), duration);
+	return { start, end, isBackAndForth: span.isBackAndForth };
 };
 
 export interface IExportOptions {
@@ -177,11 +184,14 @@ export const frameCountOf = (
 	doc: TDoc,
 	framesPerSecond = doc.animation.framesPerSecond,
 	span = spanOf(doc),
-) => Math.max(Math.round((span.end - span.start) * framesPerSecond), 1);
+) => {
+	const oneWay = Math.max(Math.round((span.end - span.start) * framesPerSecond), 1);
+	return span.isBackAndForth ? oneWay * 2 : oneWay;
+};
 
 /** Frames are spread evenly over the span, so a whole loop closes on itself whatever the rate. */
-const timeOfFrame = (span: ISpan, frame: number, count: number) =>
-	span.start + (frame / count) * (span.end - span.start);
+export const timeOfFrame = (span: ISpan, frame: number, count: number) =>
+	span.start + shareOfFrame(frame, count, span.isBackAndForth) * (span.end - span.start);
 
 /** The longest side, in px, of the pictures compared to see whether a loop closes. */
 const SEAM_SIZE = 160;
@@ -195,6 +205,9 @@ const LEAST_JUMP = 0.0007;
  * pulse that beats twice), and what's out of sight or faded out doesn't matter.
  */
 export const closesOnItself = (doc: TDoc, span: ISpan) => {
+	if (span.isBackAndForth) {
+		return true;
+	}
 	const scale = Math.min(SEAM_SIZE / Math.max(doc.width, doc.height), 1);
 	const [first, last] = [span.start, span.end].map((time) => {
 		const canvas = renderToCanvas(buildDisplayList(doc, time), scale);
@@ -397,7 +410,7 @@ const exportVideo = async (
 		});
 		output.addVideoTrack(source, { frameRate: rate });
 		await output.start();
-		const frameLength = (span.end - span.start) / count;
+		const frameLength = secondsOf(span) / count;
 		try {
 			for (let frame = 0; frame < count; frame++) {
 				const list = buildDisplayList(doc, timeOfFrame(span, frame, count));
@@ -446,7 +459,7 @@ const exportAnimatedSvg = async (
 	{ framesPerSecond, onProgress, signal }: IExportOptions,
 ) => {
 	const count = frameCountOf(doc, framesPerSecond, span);
-	const svg = startAnimatedSvg(count, span.end - span.start, { title: doc.name });
+	const svg = startAnimatedSvg(count, secondsOf(span), { title: doc.name });
 	for (let frame = 0; frame < count; frame++) {
 		svg.add(buildDisplayList(doc, timeOfFrame(span, frame, count)));
 		onProgress?.((frame + 1) / count);
@@ -495,9 +508,13 @@ export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<B
 	// The part to export is picked in the document's own seconds: slowed down, it's that much later.
 	const span = spanOf(
 		doc,
-		options.range && { start: options.range.start / speed, end: options.range.end / speed },
+		options.range && {
+			...options.range,
+			start: options.range.start / speed,
+			end: options.range.end / speed,
+		},
 	);
-	const seconds = span.end - span.start;
+	const seconds = secondsOf(span);
 	const loops = Math.min(Math.max(Math.round(options.loops ?? 1), 1), mostLoopsOf(seconds));
 	switch (options.format) {
 		case "png":
