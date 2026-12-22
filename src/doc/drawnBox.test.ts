@@ -6,6 +6,7 @@ import { buildDisplayList } from "./displayList";
 import { drawnBoxOf } from "./drawnBox";
 import { ellipseShape, makeGroup, newDoc, polylineShape, rectShape } from "./makers";
 import type { TShape } from "./schema";
+import { displayListToSvg } from "./svg";
 
 const boxOf = (...shapes: TShape[]) => {
 	const list = buildDisplayList(newDoc({ shapes }), 0);
@@ -29,6 +30,21 @@ const filled = (shape: TShape): TShape => ({
 });
 
 describe("the box around what's drawn", () => {
+	it("holds the point of a sharp corner, which an SVG is told to draw as the canvas does", () => {
+		const sharp: TVec[] = [
+			[80, 170],
+			[100, 60],
+			[120, 170],
+		];
+		const pointed = line(sharp, { join: "miter", cap: "butt", width: 12 });
+		// Half the width over the sine of half the angle: 33 px above the corner.
+		expect(boxOf(pointed)[1]).toBeCloseTo(60 - (6 * Math.hypot(20, 110)) / 20, 1);
+		const svg = (shape: TShape) =>
+			displayListToSvg(buildDisplayList(newDoc({ shapes: [shape] }), 0));
+		expect(svg(pointed)).toContain('stroke-linejoin="miter" stroke-miterlimit="10"');
+		expect(svg(line(sharp, { join: "round" }))).not.toContain("miterlimit");
+	});
+
 	it("ends a line as its caps do", () => {
 		const spots: TVec[] = [
 			[50, 50],

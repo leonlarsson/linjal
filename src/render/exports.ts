@@ -14,6 +14,7 @@ import {
 	shareOfFrame,
 	type TPlayback,
 } from "./exportLoops";
+import { differentFramesOf, framesToHold, gatherColors } from "./gifFrames";
 
 /**
  * Pictures and animations out of a document. Every one of them draws the same display list
@@ -238,12 +239,28 @@ export const canExportVideo = () => typeof VideoEncoder !== "undefined";
 export const fileExtensionOf = (format: IExportFormat, blob: Blob) =>
 	blob.type === "video/webm" ? "webm" : format.extension;
 
+/** How long an export works before the page gets a turn, in ms: less than a frame of the screen. */
+const TURN = 10;
+let lastTurn = 0;
+
 /**
  * Lets the page breathe between frames, so the progress bar moves, the tab doesn't freeze and
- * Cancel can be pressed: an export that was stopped goes no further than this.
+ * Cancel can be pressed: an export that was stopped goes no further than this. Small frames share
+ * a turn. It waits for a message and not a timer, which a browser holds back for 4 ms each time,
+ * and for a second in a tab that isn't in front.
  */
 const breathe = async (signal?: AbortSignal) => {
-	await new Promise<void>((resolve) => setTimeout(resolve, 0));
+	if (performance.now() - lastTurn > TURN) {
+		await new Promise<void>((resolve) => {
+			const { port1, port2 } = new MessageChannel();
+			port1.onmessage = () => {
+				port1.close();
+				resolve();
+			};
+			port2.postMessage(null);
+		});
+		lastTurn = performance.now();
+	}
 	signal?.throwIfAborted();
 };
 
@@ -266,6 +283,9 @@ const pixelsOf = (doc: TDoc, span: ISpan, frame: number, count: number, scale: n
 	return ctx?.getImageData(0, 0, canvas.width, canvas.height) ?? null;
 };
 
+/** How large the copies are that a large GIF's colors are looked for in, of the frame itself. */
+const COPY_SCALE = 0.25;
+
 /** The byte a GIF ends with. */
 const GIF_END = 0x3b;
 
@@ -282,31 +302,48 @@ const exportGif = async (
 	const count = frameCountOf(doc, 100 / hundredths, span);
 	const seeThrough = doc.background.isTransparent;
 	const format = seeThrough ? "rgba4444" : "rgb565";
-	// One palette for the whole loop, from a sample of every frame: a palette per frame makes
-	// still areas shimmer.
+	const different = differentFramesOf(count, span.playback === "backAndForth");
 	const first = pixelsOf(doc, span, 0, count, scale);
 	if (!first) {
 		throw new Error("no canvas");
 	}
 	const { width, height } = first;
-	const perFrame = Math.max(Math.floor(400_000 / count), 2_000);
-	const stride = Math.max(Math.floor((width * height) / perFrame), 1);
-	const sampleSize = Math.ceil((width * height) / stride);
-	const sample = new Uint8ClampedArray(sampleSize * count * 4);
-	for (let frame = 0; frame < count; frame++) {
+	const toHold = framesToHold(different, width * height * 4);
+	const perFrame = Math.max(Math.floor(400_000 / toHold.size), 2_000);
+	const everySoMany = (pixels: ImageData) =>
+		Math.max(Math.floor((pixels.width * pixels.height) / perFrame), 1);
+	const held = new Map<number, ImageData>();
+	// How far along it is: a frame drawn counts as one, a small copy or a frame written as less.
+	const LESS = 0.3;
+	const work = different * (1 + LESS) + (different - toHold.size) * LESS;
+	let done = 0;
+	const step = (by: number) => {
+		done += by;
+		onProgress?.(Math.min(done / work, 1));
+	};
+	// One palette for the whole loop, from a sample of every frame: a palette per frame makes
+	// still areas shimmer.
+	const colors = gatherColors();
+	for (const frame of toHold) {
 		const pixels = frame === 0 ? first : pixelsOf(doc, span, frame, count, scale);
-		if (!pixels) {
-			continue;
+		if (pixels) {
+			held.set(frame, pixels);
+			colors.addFrame(pixels.data, everySoMany(pixels));
 		}
-		let to = frame * sampleSize * 4;
-		for (let i = 0; i < width * height; i += stride) {
-			sample.set(pixels.data.subarray(i * 4, i * 4 + 4), to);
-			to += 4;
-		}
-		onProgress?.((frame + 1) / count / 2);
+		step(1);
 		await breathe(signal);
 	}
-	const palette = quantize(sample, 256, { format, oneBitAlpha: seeThrough });
+	for (let frame = 0; frame < different; frame++) {
+		if (!toHold.has(frame)) {
+			const copy = pixelsOf(doc, span, frame, count, scale * COPY_SCALE);
+			if (copy) {
+				colors.addCopy(copy.data, everySoMany(copy));
+			}
+			step(LESS);
+			await breathe(signal);
+		}
+	}
+	const palette = quantize(colors.pixels(), 256, { format, oneBitAlpha: seeThrough });
 	const clearIndex = seeThrough ? palette.findIndex((color) => color[3] === 0) : -1;
 	const gif = GIFEncoder();
 	const write = (pixels: ImageData, isFirst: boolean) =>
@@ -321,27 +358,37 @@ const exportGif = async (
 			dispose: clearIndex >= 0 ? 2 : 0,
 		});
 	write(first, true);
-	const secondFrameAt = gif.bytesView().length;
-	for (let frame = 1; frame < count; frame++) {
-		const pixels = pixelsOf(doc, span, frame, count, scale);
-		if (!pixels) {
-			continue;
+	step(LESS);
+	// Where each frame ends in the file: every one is a whole picture, so its bytes can be put in
+	// again wherever the same picture comes round.
+	const ends = [gif.bytesView().length];
+	for (let frame = 1; frame < different; frame++) {
+		const pixels = held.get(frame) ?? pixelsOf(doc, span, frame, count, scale);
+		held.delete(frame);
+		if (pixels) {
+			write(pixels, false);
 		}
-		write(pixels, false);
-		onProgress?.(0.5 + (frame + 1) / count / 2);
+		ends.push(gif.bytesView().length);
+		step(toHold.has(frame) ? LESS : 1 + LESS);
 		await breathe(signal);
 	}
-	const loopEndsAt = gif.bytesView().length;
+	onProgress?.(1);
 	if (loops > 1) {
-		// The first frame once more, without what a GIF opens with. With the bytes of the others,
-		// that's a whole loop, put in as many times as asked: none of it is drawn again.
+		// The first frame once more, without what a GIF opens with, to start the loops after it.
 		write(first, false);
 	}
 	const bytes = gif.bytes().slice();
-	const again = [bytes.subarray(loopEndsAt), bytes.subarray(secondFrameAt, loopEndsAt)];
+	const out = bytes.subarray(ends[0], ends[different - 1]);
+	// Back and forth, the way home: the frames between the two ends, the last first.
+	const home = Array.from({ length: count - different }, (_, i) =>
+		bytes.subarray(ends[different - 3 - i], ends[different - 2 - i]),
+	);
+	const again = [bytes.subarray(ends[different - 1]), out, ...home];
 	return new Blob(
 		[
-			bytes.subarray(0, loopEndsAt),
+			bytes.subarray(0, ends[0]),
+			out,
+			...home,
 			...Array.from({ length: loops - 1 }, () => again).flat(),
 			new Uint8Array([GIF_END]),
 		],
