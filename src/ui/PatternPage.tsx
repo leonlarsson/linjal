@@ -12,7 +12,7 @@ import {
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { withSettingsEdit } from "#/doc/patternMotion";
+import { type TPatternMotion, withSettingsEdit } from "#/doc/patternMotion";
 import { MOST_HOTSPOTS, newHotspot, withHotspotAt, withoutHotspot } from "#/doc/patternOwnSettings";
 import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
@@ -41,6 +41,7 @@ import {
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
 import { notify } from "#/editor/toasts";
+import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
@@ -73,6 +74,7 @@ import {
 	Toaster,
 	Tooltip,
 	TooltipProvider,
+	useDialogInFront,
 	useDone,
 	VectorField,
 	ZoomControls,
@@ -83,8 +85,10 @@ import { type IPatternMoves, PatternSettings, SettingsShown, Throws } from "./Pa
 import { ShareDialog } from "./ShareDialog";
 import { SupportLink, SupportMenuItem } from "./SupportLink";
 import { TopBar } from "./TopBar";
+import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
 import { usePatternPlayback } from "./usePatternPlayback";
+import { usePictureHistory } from "./usePictureHistory";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
 
 import styles from "./PatternPage.module.css";
@@ -922,7 +926,9 @@ export const PatternPage = ({ sharedId }: IPatternPageProps) =>
 const OwnPatternPage = () => {
 	const navigate = useNavigate();
 	const [opening] = useState(openingOf);
-	const [picture, setPicture] = useState(opening.picture);
+	const { picture, setPicture, undoneTo, redoneTo, undo, redo } = usePictureHistory(
+		opening.picture,
+	);
 	// The pattern as a link opened in this visit had it, so changes can be taken back to it.
 	const [linkedPicture, setLinkedPicture] = useState(opening.fromLink);
 	const [isSharing, setIsSharing] = useState(false);
@@ -948,24 +954,56 @@ const OwnPatternPage = () => {
 		player,
 		loop,
 	} = usePatternPlayback(picture, !!opening.fromLink?.motion);
+	// A pattern that starts moving plays, so the choice shows at once, as does an example put in
+	// hand, from its start; one that stops, stops.
+	const followMotion = (next: TPatternMotion | undefined, startsOver = false) => {
+		const moves = !!next && next.tracks.length > 0;
+		if (moves && (motion.tracks.length === 0 || startsOver)) {
+			setTime(0);
+			setPlaying(true);
+		}
+		if (!moves) {
+			setPlaying(false);
+			setTime(0);
+		}
+	};
 	const patternMoves: IPatternMoves = {
 		motion,
 		base: settings,
 		time: playhead,
 		onChange: (next, base, startsOver) => {
 			setPicture({ ...picture, motion: next, settings: base ?? picture.settings });
-			// A pattern that starts moving plays, so the choice shows at once, as does an example
-			// put in hand, from its start; one that stops, stops.
-			if (next.tracks.length > 0 && (motion.tracks.length === 0 || startsOver)) {
-				setTime(0);
-				setPlaying(true);
-			}
-			if (next.tracks.length === 0) {
-				setPlaying(false);
-				setTime(0);
-			}
+			followMotion(next, startsOver);
 		},
 	};
+	// What's undone or redone is a picture as it was, named by its own size again.
+	const step = (to: IPatternPicture | undefined, take: () => void) => {
+		if (to) {
+			take();
+			followMotion(to.motion);
+			setIsCustom(false);
+		}
+	};
+	const undoButtons: IUndoButtonsProps = {
+		canUndo: !!undoneTo,
+		canRedo: !!redoneTo,
+		onUndo: () => step(undoneTo, undo),
+		onRedo: () => step(redoneTo, redo),
+	};
+	const undoKey = unlessTyping(undoButtons.onUndo);
+	const redoKey = unlessTyping(undoButtons.onRedo);
+	useHotkeys(
+		[
+			{ hotkey: "Mod+Z", ...undoKey, options: { ...undoKey.options, meta: { name: "Undo" } } },
+			{
+				hotkey: "Mod+Shift+Z",
+				...redoKey,
+				options: { ...redoKey.options, meta: { name: "Redo" } },
+			},
+			{ hotkey: "Mod+Y", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
+		],
+		{ enabled: useDialogInFront() === null },
+	);
 	const changeSettings = (next: TPatternSettings) =>
 		setPicture({
 			...picture,
@@ -1187,6 +1225,9 @@ const OwnPatternPage = () => {
 					}
 					trail={
 						<div className={styles.actions}>
+							{/* On a phone, where the actions fill their row, they're beside the throws. */}
+							{!isNarrow && <UndoButtons {...undoButtons} />}
+
 							<SplitButton
 								icon="link"
 								isDone={isDone("link")}
@@ -1292,6 +1333,7 @@ const OwnPatternPage = () => {
 								<PatternSettings
 									settings={tileSettings}
 									swatches={palette}
+									undo={isNarrow ? undoButtons : undefined}
 									onChange={(next) => setTile(tile, next)}
 								/>
 							</>
@@ -1299,6 +1341,7 @@ const OwnPatternPage = () => {
 							<>
 								<Throws
 									isForAll
+									undo={isNarrow ? undoButtons : undefined}
 									onRandomize={() => changeGrid({ seed: grid.seed + 1, ownTiles: {} })}
 									onRemix={() => changeGrid(remixedGrid(grid, Math.floor(Math.random() * 1e9)))}
 									onShuffle={() => changeGrid(shuffledGrid(grid))}
@@ -1385,6 +1428,7 @@ const OwnPatternPage = () => {
 								settings={shownSettings}
 								swatches={palette}
 								moves={patternMoves}
+								undo={isNarrow ? undoButtons : undefined}
 								hotspotPlaces={{
 									isOn: !!placing,
 									onToggle: setPlacesHotspots,
