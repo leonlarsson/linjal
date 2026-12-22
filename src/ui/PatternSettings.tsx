@@ -92,6 +92,7 @@ import {
 	Icon,
 	IconButton,
 	matchesFilter,
+	OwnedFields,
 	PanelFilter,
 	Popover,
 	SearchField,
@@ -105,6 +106,7 @@ import {
 	type TIconName,
 	Tooltip,
 	useFieldFilter,
+	usePanelFilter,
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
@@ -586,6 +588,39 @@ const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowPro
 		<IconButton icon="trash" label={`Remove ${name.toLowerCase()}`} size="sm" onClick={onRemove} />
 	</div>
 );
+
+interface IPickListProps {
+	label: string;
+	hint: string;
+	/** Other words a search finds it by: its items' settings, while it has no items to find. */
+	keywords?: string;
+	/** The button that adds one, at the right of the label. */
+	add: ReactNode;
+	/** A row each, with the settings of the one picked under it: `OwnedFields` owned by a `PickRow`. */
+	children: ReactNode;
+}
+
+/** Several of a thing as a list as wide as the column: its name and Add, then a row each. */
+const PickList = ({ label, hint, keywords = "", add, children }: IPickListProps) => {
+	const query = usePanelFilter();
+	const isFound = query !== "" && matchesFilter(`${label} ${keywords}`, query);
+	return (
+		<div className={styles.pickSection} data-filtering={query !== "" || undefined}>
+			{/* Found by its name, it's shown whole; by one of its fields, with that field. */}
+			<PanelFilter query={isFound ? "" : query}>
+				<div data-filter-match={isFound || undefined}>
+					<PanelFilter query="">
+						<Field label={label} hint={hint}>
+							<div className={styles.pickAdd}>{add}</div>
+						</Field>
+					</PanelFilter>
+				</div>
+
+				{children}
+			</PanelFilter>
+		</div>
+	);
+};
 
 /** The most lines there can be between hotspots, as many as a heat map has. */
 const MOST_CONNECTIONS = 48;
@@ -2319,87 +2354,94 @@ export const PatternSettings = ({
 								/>
 							)}
 
-							<Field
+							<PickList
 								label="Borders"
+								keywords={settings.borders.length === 0 ? "color width style offset" : ""}
 								hint="Lines round the pattern, from its edge out into the margin: one, or several for a frame."
-							>
-								<div className={styles.pickList}>
-									{bordersByOffset.map(({ border, index }, place) => (
-										<PickRow
-											key={index}
-											name={`Border ${place + 1}`}
-											sample={
-												<span className={styles.borderChip}>
-													<span
-														className={styles.borderSample}
-														style={{
-															borderTop: `${Math.min(Math.max(border.width, 1), 6)}px ${border.style} ${border.color}`,
-														}}
-													/>
-												</span>
-											}
-											text={`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
-											isPicked={index === pickedBorder}
-											onPick={() => setPickedBorder(index)}
-											onRemove={() => {
-												change({ borders: settings.borders.filter((_, other) => other !== index) });
-												setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
-											}}
-										/>
-									))}
-
+								add={
 									<Button
 										size="sm"
 										icon="plus"
-										block
 										disabled={settings.borders.length >= MOST_BORDERS}
 										disabledReason={`${MOST_BORDERS} borders at most`}
 										onClick={addBorder}
 									>
 										Add border
 									</Button>
-								</div>
-							</Field>
+								}
+							>
+								{bordersByOffset.map(({ border, index }, place) => (
+									<OwnedFields
+										key={index}
+										name={`Border ${place + 1}`}
+										namePrefix="Border"
+										owner={
+											<PickRow
+												name={`Border ${place + 1}`}
+												sample={
+													<span className={styles.borderChip}>
+														<span
+															className={styles.borderSample}
+															style={{
+																borderTop: `${Math.min(Math.max(border.width, 1), 6)}px ${border.style} ${border.color}`,
+															}}
+														/>
+													</span>
+												}
+												text={`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
+												isPicked={border === picked}
+												onPick={() => setPickedBorder(index)}
+												onRemove={() => {
+													change({
+														borders: settings.borders.filter((_, other) => other !== index),
+													});
+													setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
+												}}
+											/>
+										}
+									>
+										{border === picked && (
+											<>
+												<ColorField
+													label="Color"
+													value={picked.color}
+													swatches={palette}
+													onChange={(color) => changeBorder(pickedBorder, { color })}
+												/>
 
-							{picked && (
-								<>
-									<ColorField
-										label="Border color"
-										value={picked.color}
-										swatches={palette}
-										onChange={(color) => changeBorder(pickedBorder, { color })}
-									/>
+												<SliderField
+													label="Width"
+													value={picked.width}
+													min={0.5}
+													max={40}
+													step={0.5}
+													suffix="px"
+													onChange={(width) => changeBorder(pickedBorder, { width })}
+												/>
 
-									<SliderField
-										label="Border width"
-										value={picked.width}
-										min={0.5}
-										max={40}
-										step={0.5}
-										suffix="px"
-										onChange={(width) => changeBorder(pickedBorder, { width })}
-									/>
+												<SegmentedField
+													label="Style"
+													value={picked.style}
+													options={LINE_STYLES}
+													onChange={(style) => changeBorder(pickedBorder, { style })}
+												/>
 
-									<SegmentedField
-										label="Border style"
-										value={picked.style}
-										options={LINE_STYLES}
-										onChange={(style) => changeBorder(pickedBorder, { style })}
-									/>
-
-									<SliderField
-										label="Border offset"
-										hint="How far out into the margin the border lies: 0 is along the pattern's edge."
-										value={Math.min(picked.offset, settings.margin)}
-										min={0}
-										max={Math.max(settings.margin, 1)}
-										step={1}
-										suffix="px"
-										disabled={settings.margin === 0}
-										onChange={(offset) => changeBorder(pickedBorder, { offset })}
-									/>
-								</>
-							)}
+												<SliderField
+													label="Offset"
+													hint="How far out into the margin the border lies: 0 is along the pattern's edge."
+													value={Math.min(picked.offset, settings.margin)}
+													min={0}
+													max={Math.max(settings.margin, 1)}
+													step={1}
+													suffix="px"
+													disabled={settings.margin === 0}
+													onChange={(offset) => changeBorder(pickedBorder, { offset })}
+												/>
+											</>
+										)}
+									</OwnedFields>
+								))}
+							</PickList>
 						</Group>
 					)}
 

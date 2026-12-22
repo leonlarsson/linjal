@@ -2930,3 +2930,115 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 	await page.getByRole("button", { name: /^Stop sharing/ }).click();
 	await expect(page.getByRole("button", { name: /Other pattern links/ })).toHaveCount(0);
 });
+
+test("a setting's own settings are grouped under it, and found by its name", async ({ page }) => {
+	await page.goto("/patterns");
+	await page.getByRole("group", { name: "Settings shown" }).getByText("All").click();
+	await page.getByRole("textbox", { name: "Margin", exact: true }).fill("60");
+	await page.keyboard.press("Enter");
+	await page.getByRole("combobox", { name: "Margin fill" }).click();
+	await page.getByRole("option", { name: "Linear gradient" }).click();
+	const fill = page.getByRole("group", { name: "Margin fill", exact: true });
+	await expect(fill.getByRole("textbox", { name: "Angle", exact: true })).toBeVisible();
+	await expect(fill.getByRole("textbox", { name: "Stop color", exact: true })).toBeVisible();
+	// The controls stay on the panel's one column; only the labels are set in.
+	const leftOf = async (one: ReturnType<typeof page.locator>) =>
+		Math.round((await one.boundingBox())?.x ?? 0);
+	expect(await leftOf(fill.getByRole("button", { name: "Pick stop color" }))).toBe(
+		(await leftOf(fill.getByRole("combobox", { name: "Margin fill" }))) + 3,
+	);
+	// The first stop's color is at the other end once the gradient is reversed.
+	const position = fill.getByRole("textbox", { name: "Stop position", exact: true });
+	const before = Number(await position.inputValue());
+	await fill.getByRole("button", { name: "Reverse", exact: true }).click();
+	await expect(position).toHaveValue(String(100 - before));
+	// The picked border's fields are under its own row.
+	await page.getByRole("button", { name: "Add border" }).click();
+	await page.getByRole("button", { name: "Add border" }).click();
+	const first = page.getByRole("group", { name: "Border 1", exact: true });
+	const second = page.getByRole("group", { name: "Border 2", exact: true });
+	await expect(second.getByRole("textbox", { name: "Border width", exact: true })).toBeVisible();
+	await expect(first.getByRole("textbox")).toHaveCount(0);
+	await first.getByRole("button", { name: "Border 1", exact: true }).click();
+	await expect(first.getByRole("textbox", { name: "Border width", exact: true })).toBeVisible();
+	await expect(second.getByRole("textbox")).toHaveCount(0);
+	// Searched, a field is shown with the row it belongs to, and found by that row's name as well.
+	await page.getByRole("button", { name: "Search every setting" }).click();
+	const search = page.getByRole("textbox", { name: "Search settings" });
+	await search.fill("position");
+	await expect(position).toBeVisible();
+	await expect(fill.getByRole("combobox", { name: "Margin fill" })).toBeVisible();
+	await expect(fill.getByRole("textbox", { name: "Angle", exact: true })).toBeHidden();
+	await search.fill("border width");
+	await expect(first.getByRole("textbox", { name: "Border width", exact: true })).toBeVisible();
+	await expect(first.getByRole("button", { name: "Border 1", exact: true })).toBeVisible();
+	await expect(first.getByRole("textbox", { name: "Border color", exact: true })).toBeHidden();
+	await expect(fill).toBeHidden();
+	await search.fill("margin fill");
+	await expect(fill.getByRole("textbox", { name: "Angle", exact: true })).toBeVisible();
+	// The words can be of any level, in any order.
+	const stopColor = fill.getByRole("textbox", { name: "Stop color", exact: true });
+	for (const words of ["margin fill stop color", "stop color", "color stop"]) {
+		await search.fill(words);
+		await expect(stopColor).toBeVisible();
+		await expect(position).toBeHidden();
+		await expect(first).toBeHidden();
+	}
+	await search.fill("margin fill angle");
+	await expect(fill.getByRole("textbox", { name: "Angle", exact: true })).toBeVisible();
+	await expect(stopColor).toBeHidden();
+	// Color alone finds each with its owner's row.
+	await search.fill("color");
+	await expect(stopColor).toBeVisible();
+	await expect(fill.getByRole("combobox", { name: "Margin fill" })).toBeVisible();
+	await expect(first.getByRole("textbox", { name: "Border color", exact: true })).toBeVisible();
+	await expect(first.getByRole("button", { name: "Border 1", exact: true })).toBeVisible();
+	await expect(second).toBeHidden();
+	// A setting that's only there once its owner is on is found by the owner, the way to it.
+	await search.fill("frame");
+	await fill.getByRole("combobox", { name: "Margin fill" }).click();
+	await page.getByRole("option", { name: "None" }).click();
+	await search.fill("margin fill color");
+	await expect(fill.getByRole("combobox", { name: "Margin fill" })).toBeVisible();
+	await search.fill("frame");
+	await first.getByRole("button", { name: "Remove border 1" }).click();
+	await first.getByRole("button", { name: "Remove border 1" }).click();
+	await search.fill("border color");
+	await expect(page.getByRole("button", { name: "Add border" })).toBeVisible();
+});
+
+test("the inspector's search finds a background's color with its row, on or off", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (state) => {
+		const { doc, commit, select, setPreferences, setInspectorQuery } = state;
+		const id = doc.shapes[0].id;
+		commit((draft) => {
+			draft.shapes[0].isLocked = false;
+			draft.shapes[0].fill = {
+				kind: "dots",
+				color: "#ffffff",
+				backgroundColor: "#07080b",
+				dotSpacing: 8,
+				dotSizeShare: 0.7,
+				dotSizeShareAtEnd: 0.1,
+				fadeAngle: 90,
+				gridAngle: 45,
+				span: "surface",
+			};
+		});
+		select({ shapeIds: [id] });
+		setPreferences({ inspectorTab: "style" });
+		setInspectorQuery("background color");
+	});
+	const group = page.getByRole("group", { name: "Background", exact: true });
+	const color = group.getByRole("textbox", { name: "Background color", exact: true });
+	const background = group.getByRole("switch", { name: "Background", exact: true });
+	await expect(color).toBeVisible();
+	await expect(background).toBeVisible();
+	await expect(page.getByRole("textbox", { name: "Dot color" })).toBeHidden();
+	await background.click();
+	await expect(color).toHaveCount(0);
+	await expect(background).toBeVisible();
+});

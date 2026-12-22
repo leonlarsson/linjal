@@ -313,13 +313,53 @@
 	min-width: 0;
 }
 
+/* The same as a list across the whole column: its name and Add on a row, then the things. */
+.pickSection {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.pickSection[data-filtering]:not(:has([data-filter-match])) {
+	display: none;
+}
+
+.pickSection > :first-child {
+	margin-bottom: 2px;
+}
+
+.pickAdd {
+	justify-self: end;
+}
+
 .pickActions {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
 }
 
-.pickRow + .pickActions {
+.pickRow + /* The same as a list across the whole column: its name and Add on a row, then the things. */
+.pickSection {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.pickSection[data-filtering]:not(:has([data-filter-match])) {
+	display: none;
+}
+
+.pickSection > :first-child {
+	margin-bottom: 2px;
+}
+
+.pickAdd {
+	justify-self: end;
+}
+
+.pickActions {
 	margin-top: 4px;
 }
 

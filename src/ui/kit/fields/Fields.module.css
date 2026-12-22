@@ -27,9 +27,12 @@
 	flex: none;
 	display: flex;
 	align-items: center;
+	box-sizing: border-box;
 	width: var(--label-width);
 	min-width: 0;
 	height: var(--row-height);
+	/* A setting of a setting starts a step in; its control stays where every control is. */
+	padding-left: var(--owned-indent, 0);
 }
 
 .label {
@@ -55,6 +58,16 @@
 
 .labelCell:where([data-scrubbing]) .label {
 	color: var(--text);
+}
+
+/* Read out but not seen. */
+.unseen {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 .scrubCursor {
@@ -154,6 +167,64 @@
 	min-width: 0;
 }
 
+/* ----------------------------------------------------------- OwnedFields */
+
+.ownedGroup {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+/*
+ * The settings of the row above: labels a step in (`--owned-indent`, which anything without a
+ * label takes as its left margin) and a hairline down their side. The 4px under them, beside the
+ * column's own gap, part them from what comes next.
+ */
+.owned {
+	--owned-indent: 10px;
+	--owned-rail: 2px;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+	margin-bottom: 4px;
+}
+
+.owned::before {
+	content: "";
+	position: absolute;
+	top: -2px;
+	bottom: 3px;
+	left: var(--owned-rail);
+	width: 1px;
+	background: var(--border-strong);
+	pointer-events: none;
+}
+
+.owned .owned {
+	--owned-indent: 20px;
+	--owned-rail: 12px;
+	margin-bottom: 0;
+}
+
+.ownedGroup:last-child > .owned {
+	margin-bottom: 0;
+}
+
+.owned > .hint,
+.owned > .fieldRow {
+	margin-left: var(--owned-indent);
+}
+
+/* Nothing in it, or nothing of it is what's searched for. */
+.owned:empty,
+.owned[data-filtering]:not(:has([data-filter-match])),
+.ownedGroup[data-filtering]:not(:has([data-filter-match])) {
+	display: none;
+}
+
 /* ------------------------------------------------------------------ well */
 
 /* The sunken box that inputs sit in: a text box, a number box, a colour's hex code. */
@@ -250,6 +321,15 @@
 
 	.suffix {
 		display: none;
+	}
+
+	.owned {
+		--owned-indent: 8px;
+	}
+
+	.owned .owned {
+		--owned-indent: 16px;
+		--owned-rail: 10px;
 	}
 }
 

@@ -1,12 +1,20 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 
+import { reverseStops } from "#/doc/gradientStops";
 import { paintToCss } from "#/doc/paint";
 import type { TGradientStop } from "#/doc/schema";
 import { useEditor } from "#/editor/store";
 import { mixColors } from "#/lib/color";
 
 import { GradientEditor } from "./GradientEditor";
-import { ColorField, ColorSwatch, IconButton, SliderField, useFieldFilter } from "./kit";
+import {
+	ColorField,
+	ColorSwatch,
+	IconButton,
+	OwnedFields,
+	SliderField,
+	useFieldFilter,
+} from "./kit";
 
 import styles from "./GradientStops.module.css";
 
@@ -186,134 +194,158 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 	const filter = useFieldFilter("Gradient stops");
 	return (
 		<>
-			<div className={styles.stops} hidden={filter.hidden} data-gradient-stops="">
-				<div
-					ref={strip}
-					className={styles.strip}
-					style={{
-						background: paintToCss({
-							kind: "linear",
-							gradientAngle: 0,
-							span: "surface",
-							stops: stops.map((one) => ({ ...one, offset: shareOf(one.offset) })),
-						}),
-					}}
-					onPointerDown={pickNearest}
-					onDoubleClick={() => setEditorOpen(true)}
+			<OwnedFields
+				name={`Stop ${rank + 1} of ${stops.length}`}
+				namePrefix="Stop"
+				owner={
+					<div className={styles.stops} hidden={filter.hidden} data-gradient-stops="">
+						<div
+							ref={strip}
+							className={styles.strip}
+							style={{
+								background: paintToCss({
+									kind: "linear",
+									gradientAngle: 0,
+									span: "surface",
+									stops: stops.map((one) => ({ ...one, offset: shareOf(one.offset) })),
+								}),
+							}}
+							onPointerDown={pickNearest}
+							onDoubleClick={() => setEditorOpen(true)}
+						/>
+
+						<div ref={track} className={styles.thumbs}>
+							{visible.map(({ one, i, share }) => (
+								<span
+									key={i}
+									className={styles.thumb}
+									data-picked={i === index || undefined}
+									style={{ left: `${share * 100}%` }}
+									data-stop={i}
+									onPointerDown={(event) => pressThumb(i, event)}
+									onPointerMove={(event) => moveThumb(i, event)}
+									onPointerUp={releaseThumb}
+									onPointerCancel={releaseThumb}
+								>
+									{crowded.has(i) && i !== index ? (
+										<span className={styles.tick} style={{ background: one.color }} />
+									) : (
+										<ColorSwatch
+											color={one.color}
+											size={14}
+											isSelected={i === index}
+											label={`Stop ${order.indexOf(i) + 1} at ${Math.round(one.offset * 1000) / 10}%`}
+											onClick={() => setPicked(i)}
+										/>
+									)}
+								</span>
+							))}
+						</div>
+
+						<IconButton
+							icon="maximize"
+							label="Edit gradient"
+							about="Opens the gradient editor: a wide strip to zoom into, and every stop in a list. A double click on the strip opens it too."
+							size="sm"
+							onClick={() => setEditorOpen(true)}
+						/>
+
+						<IconButton icon="plus" label="Add stop" size="sm" onClick={addInWidestGap} />
+
+						<IconButton
+							icon="trash"
+							label="Remove stop"
+							size="sm"
+							disabled={stops.length <= 2}
+							onClick={() => {
+								// The stop before it along the strip is picked next (after the first, the one after).
+								const neighbour = order[rank > 0 ? rank - 1 : 1];
+								onChange(stops.filter((_, i) => i !== index));
+								setPicked(neighbour > index ? neighbour - 1 : neighbour);
+							}}
+						/>
+
+						<div className={styles.navigator}>
+							<IconButton
+								icon="chevronLeft"
+								label="Previous stop"
+								size="sm"
+								disabled={rank <= 0}
+								onClick={() => setPicked(order[rank - 1])}
+							/>
+
+							<span className={styles.count}>
+								Stop {rank + 1} of {stops.length}
+							</span>
+
+							<IconButton
+								icon="chevronRight"
+								label="Next stop"
+								size="sm"
+								disabled={rank >= order.length - 1}
+								onClick={() => setPicked(order[rank + 1])}
+							/>
+
+							<IconButton
+								icon="flipH"
+								label="Reverse"
+								about="Turns the gradient end for end."
+								size="sm"
+								onClick={() => onChange(reverseStops(stops))}
+							/>
+
+							<span className={styles.gap} />
+
+							<IconButton
+								icon="minus"
+								label="Zoom out"
+								about="Shows more of the strip. Ctrl and the wheel over it zoom too."
+								size="sm"
+								disabled={zoom <= 1}
+								onClick={() => {
+									const next = Math.max(zoom / 2, 1);
+									setZoom(next);
+									showAt(start + span / 2, next);
+								}}
+							/>
+
+							<span className={styles.count}>
+								{zoom < 10 ? zoom.toFixed(1).replace(/\.0$/, "") : Math.round(zoom)}×
+							</span>
+
+							<IconButton
+								icon="plus"
+								label="Zoom in"
+								about="Spreads the stops around the picked one apart. Ctrl and the wheel over the strip zoom too."
+								size="sm"
+								disabled={zoom >= MAX_ZOOM}
+								onClick={() => {
+									const next = Math.min(zoom * 2, MAX_ZOOM);
+									setZoom(next);
+									showAt(pickedOffset, next);
+								}}
+							/>
+						</div>
+					</div>
+				}
+			>
+				<ColorField
+					label="Color"
+					value={stop.color}
+					swatches={swatches}
+					onChange={(color) => setStop({ color })}
 				/>
 
-				<div ref={track} className={styles.thumbs}>
-					{visible.map(({ one, i, share }) => (
-						<span
-							key={i}
-							className={styles.thumb}
-							data-picked={i === index || undefined}
-							style={{ left: `${share * 100}%` }}
-							data-stop={i}
-							onPointerDown={(event) => pressThumb(i, event)}
-							onPointerMove={(event) => moveThumb(i, event)}
-							onPointerUp={releaseThumb}
-							onPointerCancel={releaseThumb}
-						>
-							{crowded.has(i) && i !== index ? (
-								<span className={styles.tick} style={{ background: one.color }} />
-							) : (
-								<ColorSwatch
-									color={one.color}
-									size={14}
-									isSelected={i === index}
-									label={`Stop ${order.indexOf(i) + 1} at ${Math.round(one.offset * 1000) / 10}%`}
-									onClick={() => setPicked(i)}
-								/>
-							)}
-						</span>
-					))}
-				</div>
-
-				<IconButton
-					icon="maximize"
-					label="Edit gradient"
-					about="Opens the gradient editor: a wide strip to zoom into, and every stop in a list. A double click on the strip opens it too."
-					size="sm"
-					onClick={() => setEditorOpen(true)}
+				<SliderField
+					label="Position"
+					value={Math.round(stop.offset * 1000) / 10}
+					min={0}
+					max={100}
+					step={0.1}
+					suffix="%"
+					onChange={(value) => setStop({ offset: clamp(value / 100, 0, 1) })}
 				/>
-
-				<IconButton icon="plus" label="Add stop" size="sm" onClick={addInWidestGap} />
-
-				<IconButton
-					icon="trash"
-					label="Remove stop"
-					size="sm"
-					disabled={stops.length <= 2}
-					onClick={() => {
-						// The stop before it along the strip is picked next (after the first, the one after).
-						const neighbour = order[rank > 0 ? rank - 1 : 1];
-						onChange(stops.filter((_, i) => i !== index));
-						setPicked(neighbour > index ? neighbour - 1 : neighbour);
-					}}
-				/>
-
-				<div className={styles.navigator}>
-					<IconButton
-						icon="chevronLeft"
-						label="Previous stop"
-						size="sm"
-						disabled={rank <= 0}
-						onClick={() => setPicked(order[rank - 1])}
-					/>
-
-					<span className={styles.count}>
-						Stop {rank + 1} of {stops.length}
-					</span>
-
-					<IconButton
-						icon="chevronRight"
-						label="Next stop"
-						size="sm"
-						disabled={rank >= order.length - 1}
-						onClick={() => setPicked(order[rank + 1])}
-					/>
-
-					<span className={styles.gap} />
-
-					<IconButton
-						icon="minus"
-						label="Zoom out"
-						about="Shows more of the strip. Ctrl and the wheel over it zoom too."
-						size="sm"
-						disabled={zoom <= 1}
-						onClick={() => {
-							const next = Math.max(zoom / 2, 1);
-							setZoom(next);
-							showAt(start + span / 2, next);
-						}}
-					/>
-
-					<span className={styles.count}>
-						{zoom < 10 ? zoom.toFixed(1).replace(/\.0$/, "") : Math.round(zoom)}×
-					</span>
-
-					<IconButton
-						icon="plus"
-						label="Zoom in"
-						about="Spreads the stops around the picked one apart. Ctrl and the wheel over the strip zoom too."
-						size="sm"
-						disabled={zoom >= MAX_ZOOM}
-						onClick={() => {
-							const next = Math.min(zoom * 2, MAX_ZOOM);
-							setZoom(next);
-							showAt(pickedOffset, next);
-						}}
-					/>
-				</div>
-			</div>
-
-			<ColorField
-				label="Stop color"
-				value={stop.color}
-				swatches={swatches}
-				onChange={(color) => setStop({ color })}
-			/>
+			</OwnedFields>
 
 			<GradientEditor
 				open={isEditorOpen}
@@ -321,16 +353,6 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 				stops={stops}
 				onChange={onChange}
 				swatches={swatches}
-			/>
-
-			<SliderField
-				label="Stop position"
-				value={Math.round(stop.offset * 1000) / 10}
-				min={0}
-				max={100}
-				step={0.1}
-				suffix="%"
-				onChange={(value) => setStop({ offset: clamp(value / 100, 0, 1) })}
 			/>
 		</>
 	);

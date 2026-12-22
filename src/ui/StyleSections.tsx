@@ -265,6 +265,7 @@ export const FillSection = ({ target }: ILookSectionProps) => {
 		<Section title="Fill" icon="surface" id={`${target.idPrefix}-fill`}>
 			<PaintField
 				label="Paint"
+				isSectionsOwn
 				value={fill}
 				swatches={target.swatches}
 				action={fill ? keyButton(target, "fill", "fill") : undefined}

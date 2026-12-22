@@ -21,6 +21,7 @@ export {
 	InlineText,
 	NumberField,
 	NumbersField,
+	OwnedFields,
 	PickField,
 	PlainSlider,
 	SearchField,
