@@ -175,7 +175,7 @@ const drawKindPicture = (
 				// Its glow as it's set, since light can't shine on paper.
 				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
 				dither: DEFAULT_PATTERN.dither,
-				decals: DEFAULT_PATTERN.decals,
+				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
 			},
 			OWN_IN_PICTURE,
 		),

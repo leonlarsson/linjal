@@ -1,7 +1,7 @@
 {
 	"v": 4,
 	"pattern": {
-		"kind": "decals",
+		"kind": "nuIndustrial",
 		"variant": "sheet",
 		"seed": 14,
 		"size": 160,
@@ -10,7 +10,7 @@
 			"#0b0c0e",
 			"#f1f3ee"
 		],
-		"decals": {
+		"nuIndustrial": {
 			"fullness": 0.18,
 			"accentShare": 0.2,
 			"heroes": [

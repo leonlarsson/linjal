@@ -269,7 +269,7 @@ const version1To2 = (pattern: Record<string, unknown>): Record<string, unknown> 
 /** Version 2 to 3 added Heat map and Dither: settings draw as they did, only what's thrown changed. */
 const version2To3 = (pattern: Record<string, unknown>) => pattern;
 
-/** Version 3 to 4 added Decals and four color sets: again, only what's thrown changed. */
+/** Version 3 to 4 added Nu Industrial and four color sets: again, only what's thrown changed. */
 const version3To4 = (pattern: Record<string, unknown>) => pattern;
 
 /** Each step from a version to the next that changed what the same settings draw, in order. */

@@ -4,7 +4,6 @@ import { degToRad, seededRandom, TAU, type TVec } from "#/lib/math";
 import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
-import { decalsIn } from "./patternDecals";
 import { ditherIn } from "./patternDither";
 import { heatmapIn } from "./patternHeat";
 import {
@@ -19,6 +18,7 @@ import {
 	scalesIn,
 	truchetIn,
 } from "./patternMarks";
+import { nuIndustrialIn } from "./patternNuIndustrial";
 import {
 	ownItemName,
 	ownSettingName,
@@ -65,10 +65,10 @@ import {
 	twistedRaysIn,
 } from "./patternTilings";
 import {
-	DecalsSchema,
 	DitherSchema,
 	FacetsSchema,
 	HeatSchema,
+	NuIndustrialSchema,
 	type TDoc,
 	type TGroup,
 	type TPaint,
@@ -653,8 +653,8 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		picture: { size: 3, count: 3 },
 	},
 	{
-		id: "decals",
-		name: "Decals",
+		id: "nuIndustrial",
+		name: "Nu Industrial",
 		family: "strewn",
 		uses: ["size", "stray", "cellGap"],
 		addedIn: 4,
@@ -686,7 +686,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		],
 		randomSizes: [70, 150],
 		picture: { size: 17 },
-		simpleOwn: ["decals.fullness"],
+		simpleOwn: ["nuIndustrial.fullness"],
 	},
 ];
 
@@ -860,7 +860,7 @@ export type TPatternLines = "cells" | "plates" | "outlines" | "contours" | "patt
 
 export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPatternLines => {
 	// Round its plates alone, not round everything printed on them.
-	if (options.kind === "decals") {
+	if (options.kind === "nuIndustrial") {
 		return "plates";
 	}
 	if (patternKindOf(options.kind).family === "mesh") {
@@ -1002,7 +1002,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	flowShift: 0,
 	heat: HeatSchema.parse({}),
 	dither: DitherSchema.parse({}),
-	decals: DecalsSchema.parse({}),
+	nuIndustrial: NuIndustrialSchema.parse({}),
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -1157,7 +1157,7 @@ export const randomPattern = (
 		flowShift: 0,
 		heat: HeatSchema.parse({}),
 		dither: DitherSchema.parse({}),
-		decals: DecalsSchema.parse({}),
+		nuIndustrial: NuIndustrialSchema.parse({}),
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -1167,10 +1167,10 @@ export const randomPattern = (
 	return ownSettingsOf(kind.id).length > 0 ? withOwnLook(settings, random) : settings;
 };
 
-/** The color sets Decals is thrown in most. */
-const DECAL_SETS = ["Hazmat", "Clean Room", "Caution", "Coolant"];
+/** The color sets Nu Industrial is thrown in most. */
+const NU_INDUSTRIAL_SETS = ["Hazmat", "Clean Room", "Caution", "Coolant"];
 /** The styles it's thrown in: the calm ones oftener. */
-const DECAL_STYLES = [
+const NU_INDUSTRIAL_STYLES = [
 	"poster",
 	"poster",
 	"poster",
@@ -1188,9 +1188,9 @@ const withOwnLook = (
 	random: () => number,
 ): Omit<TPatternOptions, "box"> => {
 	const thrown = withOwnThrown(settings, random);
-	if (thrown.kind === "decals") {
+	if (thrown.kind === "nuIndustrial") {
 		// Flat, loud and clean suits it best, on any of the colors: the ground is the loudest thing.
-		const sets = PATTERN_COLOR_SETS.filter(({ name }) => DECAL_SETS.includes(name));
+		const sets = PATTERN_COLOR_SETS.filter(({ name }) => NU_INDUSTRIAL_SETS.includes(name));
 		const [isOwn, dealt, ground, few, style] = [random(), random(), random(), random(), random()];
 		const { colors } = sets[Math.floor(dealt * sets.length)];
 		const first = Math.floor(ground * colors.length);
@@ -1208,7 +1208,7 @@ const withOwnLook = (
 		const others = all.slice(1).filter((color) => color !== ink);
 		return {
 			...thrown,
-			variant: DECAL_STYLES[Math.floor(style * DECAL_STYLES.length)],
+			variant: NU_INDUSTRIAL_STYLES[Math.floor(style * NU_INDUSTRIAL_STYLES.length)],
 			colors:
 				few < 0.65 && others.length > 1
 					? [all[0], ink, others[Math.floor((few / 0.65) * others.length)]]
@@ -2220,7 +2220,7 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPatternOptions) => IPatter
 	flow: flowIn,
 	heatmap: heatmapIn,
 	dither: ditherIn,
-	decals: decalsIn,
+	nuIndustrial: nuIndustrialIn,
 };
 
 type TBox = TPatternOptions["box"];

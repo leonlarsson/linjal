@@ -1,7 +1,7 @@
 {
 	"v": 4,
 	"pattern": {
-		"kind": "decals",
+		"kind": "nuIndustrial",
 		"variant": "poster",
 		"seed": 1,
 		"size": 160,
@@ -10,7 +10,7 @@
 			"#0d0d0c",
 			"#f7f7f3"
 		],
-		"decals": {
+		"nuIndustrial": {
 			"composition": "crop",
 			"iconSet": "parts",
 			"fullness": 0.2

@@ -1,7 +1,7 @@
 {
 	"v": 4,
 	"pattern": {
-		"kind": "decals",
+		"kind": "nuIndustrial",
 		"variant": "tape",
 		"seed": 40,
 		"size": 150,
@@ -11,7 +11,7 @@
 			"#ffd60a",
 			"#f7f7f3"
 		],
-		"decals": {
+		"nuIndustrial": {
 			"fullness": 0.45,
 			"accentShare": 0.35,
 			"markKinds": 6

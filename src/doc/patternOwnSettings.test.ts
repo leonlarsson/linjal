@@ -34,7 +34,7 @@ import {
 } from "./patterns";
 import { HeatSchema, PatternSchema } from "./schema";
 
-const KINDS = ["heatmap", "dither", "decals"] as const;
+const KINDS = ["heatmap", "dither", "nuIndustrial"] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -99,29 +99,29 @@ describe("the settings only one kind goes by", () => {
 		}
 	});
 
-	// Decals' settings go by its style more than the others' do, so each is tried in every one.
+	// Nu Industrial's settings go by its style more than the others' do, so each is tried in every one.
 	it.each(
-		variantsOf("decals").flatMap((variant) =>
+		variantsOf("nuIndustrial").flatMap((variant) =>
 			[0, 1, 2, 3].map((state) => [variant, state] as const),
 		),
 	)(
-		"change Decals as %s in state %i, or say why they don't",
+		"change Nu Industrial as %s in state %i, or say why they don't",
 		{ timeout: 30_000 },
 		(variant, index) => {
-			const start = startingSettingsOf("decals");
-			const [hero] = start.decals.heroes;
-			const [grid] = start.decals.grids;
+			const start = startingSettingsOf("nuIndustrial");
+			const [hero] = start.nuIndustrial.heroes;
+			const [grid] = start.nuIndustrial.grids;
 			const plain: TSettings = { ...start, variant, size: 50, stray: 0.7, cellGap: 0.1 };
-			const states: Partial<TSettings["decals"]>[] = [
+			const states: Partial<TSettings["nuIndustrial"]>[] = [
 				{ fullness: 0.8, accentShare: 0.6, markKinds: 6, iconSet: "parts", cornerStyle: "cut" },
 				{ fullness: 0.8, accentShare: 0.6, heroes: [{ ...hero, subject: "ribs" }] },
 				{ accentShare: 0, iconShare: 0, heroes: [], grids: [] },
 				{ iconShare: 0, heroes: [], grids: [{ ...grid, style: "lines" }] },
 			];
 			const bad: string[] = [];
-			const base = { ...plain, decals: { ...start.decals, ...states[index] } };
+			const base = { ...plain, nuIndustrial: { ...start.nuIndustrial, ...states[index] } };
 			const now = drawn(base);
-			for (const one of ownSettingsOf("decals")) {
+			for (const one of ownSettingsOf("nuIndustrial")) {
 				// A share can be too close to what it was to tell in one throw, so its ends are tried too.
 				const values =
 					one.type === "number"

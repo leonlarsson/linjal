@@ -32,9 +32,9 @@ import type { TDotShape, TEdge, TPoint, TShape } from "./schema";
 import { surfaceKeyOf } from "./topology";
 
 /**
- * Decals: the marks a machine is covered in. Icons, codes, gauges, hatching, lettering and small
- * print, all on one grid, in flat colours. Everything is drawn from the seed: no icon or code is
- * anyone's, and no words are but the few a machine would say.
+ * Nu Industrial: the marks a machine is covered in. Icons, codes, gauges, hatching, lettering
+ * and small print, all on one grid, in flat colours. Everything is drawn from the seed: no icon
+ * or code is anyone's, and no words are but the few a machine would say.
  *
  * What's drawn is gathered by how high it lies and its colour (`makeSheet()`), so a sheet of
  * hundreds of marks is a dozen or two of shapes.
@@ -260,7 +260,7 @@ interface IPen {
 	accent: string;
 	/** How far round the loop its motion is, from 0 to under 1; at 0 it's still. */
 	flow: number;
-	decals: TPatternOptions["decals"];
+	nuIndustrial: TPatternOptions["nuIndustrial"];
 }
 
 const pick = <T>(random: () => number, list: readonly T[]) =>
@@ -405,19 +405,19 @@ const squareIn = ({ x, y, width, height }: IRect, share = 1) => {
 
 /** An icon in the middle of its room, in the sheet's style. */
 const iconMark: TMark = (pen, rect) => {
-	const { sheet, random, level, ink, accent, decals, flow, unit } = pen;
+	const { sheet, random, level, ink, accent, nuIndustrial, flow, unit } = pen;
 	const { x, y, half } = squareIn(rect);
-	const loops = iconOf(Math.floor(random() * 1e6), flow, decals.iconSet);
+	const loops = iconOf(Math.floor(random() * 1e6), flow, nuIndustrial.iconSet);
 	const [style, isAccent] = [random(), random() < 0.3];
 	const color = isAccent ? accent : ink;
 	const wanted =
-		decals.iconStyle === "mixed"
+		nuIndustrial.iconStyle === "mixed"
 			? style < 0.62
 				? "solid"
 				: style < 0.88
 					? "plate"
 					: "outline"
-			: decals.iconStyle;
+			: nuIndustrial.iconStyle;
 	if (wanted === "plate") {
 		const plate =
 			style < 0.75
@@ -878,25 +878,29 @@ const MARKS: IMarkKind[] = [
 	{ id: "arrows", sort: "lettering", mark: arrows, shortest: 1.4, longest: 99 },
 ];
 
-const shareOf = (decals: TPatternOptions["decals"], sort: TSort) =>
+const shareOf = (nuIndustrial: TPatternOptions["nuIndustrial"], sort: TSort) =>
 	({
-		icon: decals.iconShare,
-		code: decals.codeShare,
-		gauge: decals.gaugeShare,
-		texture: decals.textureShare,
-		lettering: decals.letteringShare,
+		icon: nuIndustrial.iconShare,
+		code: nuIndustrial.codeShare,
+		gauge: nuIndustrial.gaugeShare,
+		texture: nuIndustrial.textureShare,
+		lettering: nuIndustrial.letteringShare,
 	})[sort];
 
 /**
  * Marks in the order they'd be dealt: each draws a time to wait, shorter the larger its sort's
  * share, so a share turned up only ever brings its own sort forward and the rest keep their order.
  */
-const inTurn = (random: () => number, decals: TPatternOptions["decals"], marks: IMarkKind[]) =>
+const inTurn = (
+	random: () => number,
+	nuIndustrial: TPatternOptions["nuIndustrial"],
+	marks: IMarkKind[],
+) =>
 	marks
 		.map((one) => {
 			const wait = -Math.log(1 - random());
 			// Icons are one mark where the other sorts have three or four.
-			const share = shareOf(decals, one.sort) * (one.sort === "icon" ? 3 : 1);
+			const share = shareOf(nuIndustrial, one.sort) * (one.sort === "icon" ? 3 : 1);
 			return { one, wait: share > 0 ? wait / share : Number.POSITIVE_INFINITY };
 		})
 		.filter(({ wait }) => Number.isFinite(wait))
@@ -908,18 +912,18 @@ const inTurn = (random: () => number, decals: TPatternOptions["decals"], marks: 
  * their shares one at a time, so a sort turned up is sure to be there. The seed says which marks
  * of a sort come first, and which sort of two alike.
  */
-const marksOf = ({ seed, decals }: TPatternOptions) => {
+const marksOf = ({ seed, nuIndustrial }: TPatternOptions) => {
 	const random = seededRandom(seed * 3571 + 19);
 	const waiting = MARKS.map((one) => ({ one, at: random() }))
 		.sort((a, b) => a.at - b.at)
 		.map(({ one }) => one);
 	const taken: IMarkKind[] = [];
-	while (taken.length < decals.markKinds) {
+	while (taken.length < nuIndustrial.markKinds) {
 		let next = -1;
 		let most = 0;
 		for (const [i, one] of waiting.entries()) {
 			const already = taken.filter(({ sort }) => sort === one.sort).length;
-			const claim = shareOf(decals, one.sort) / (already + 1);
+			const claim = shareOf(nuIndustrial, one.sort) / (already + 1);
 			if (claim > most) {
 				[next, most] = [i, claim];
 			}
@@ -934,11 +938,11 @@ const marksOf = ({ seed, decals }: TPatternOptions) => {
 
 /** Draws one of the sheet's marks in its room, or in as much of that as suits it. */
 const drawMark = (pen: IPen, rect: IRect, marks: IMarkKind[]) => {
-	const { random, decals } = pen;
+	const { random, nuIndustrial } = pen;
 	const isTall = rect.height > rect.width;
 	const [long, across] = isTall ? [rect.height, rect.width] : [rect.width, rect.height];
 	const lasting = long / across;
-	const turns = inTurn(random, decals, marks);
+	const turns = inTurn(random, nuIndustrial, marks);
 	const chosen =
 		turns.find((one) => lasting >= one.shortest * 0.98 && lasting <= one.longest) ??
 		turns.find((one) => lasting > one.longest) ??
@@ -1015,7 +1019,7 @@ type TGrid = ReturnType<typeof gridOf>;
 
 const plateLoop = (
 	{ x, y, width, height }: IRect,
-	{ cornerStyle, cornerSize }: TPatternOptions["decals"],
+	{ cornerStyle, cornerSize }: TPatternOptions["nuIndustrial"],
 	cell: number,
 	which: boolean[],
 ) => {
@@ -1101,7 +1105,7 @@ const drawCallouts = (pen: IPen, rect: IRect, box: TPatternOptions["box"]) => {
 
 /** The square a mark drawn large fills. */
 const roomOfHero = (
-	{ x, y, size }: TPatternOptions["decals"]["heroes"][number],
+	{ x, y, size }: TPatternOptions["nuIndustrial"]["heroes"][number],
 	box: TPatternOptions["box"],
 ): IRect => {
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
@@ -1121,10 +1125,10 @@ const drawHeroes = (
 	penOn: (random: () => number, ground: string, level: TLevel) => IPen,
 	groundAt: (x: number, y: number) => string,
 ) => {
-	const { box, decals, seed } = options;
+	const { box, nuIndustrial, seed } = options;
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const one = grid.rectOf({ column: 0, row: 0, wide: 1, tall: 1 });
-	for (const hero of decals.heroes) {
+	for (const hero of nuIndustrial.heroes) {
 		const { subject, size } = hero;
 		if (subject === "none") {
 			continue;
@@ -1242,7 +1246,7 @@ const drawHeroes = (
 				break;
 			}
 			default:
-				put(ink, iconOf(Math.floor(random() * 1e6), flow, decals.iconSet));
+				put(ink, iconOf(Math.floor(random() * 1e6), flow, nuIndustrial.iconSet));
 		}
 		const rect = { x: x - across, y: y - down, width: across * 2, height: down * 2 };
 		// Only where it's all on one ground: the cuts are drawn in it, and would show on another.
@@ -1283,7 +1287,7 @@ const drawHeroes = (
 
 /** The grids of marks everything lines up with. */
 const drawGrids = (
-	{ decals, box }: TPatternOptions,
+	{ nuIndustrial, box }: TPatternOptions,
 	grid: TGrid,
 	sheet: TSheet,
 	groundAt: (x: number, y: number) => string,
@@ -1293,7 +1297,7 @@ const drawGrids = (
 	// The marks along the edges are cut there: nothing here is behind a mask.
 	const across = (x: number) => clamp(x, box.minX, box.maxX);
 	const down = (y: number) => clamp(y, box.minY, box.maxY);
-	for (const { style, step, size, strength } of decals.grids) {
+	for (const { style, step, size, strength } of nuIndustrial.grids) {
 		if (style === "none" || strength === 0) {
 			continue;
 		}
@@ -1381,7 +1385,7 @@ const COMPOSITIONS = [
 ] as const;
 
 /** Where a poster's few things are: as asked for, or as its seed has it. */
-export const compositionOf = ({ composition }: TPatternOptions["decals"], seed: number) =>
+export const compositionOf = ({ composition }: TPatternOptions["nuIndustrial"], seed: number) =>
 	composition === "auto" ? pick(seededRandom(seed * 6007 + 41), COMPOSITIONS) : composition;
 
 /**
@@ -1390,7 +1394,7 @@ export const compositionOf = ({ composition }: TPatternOptions["decals"], seed: 
  * one touch of a third colour.
  */
 const layPoster = (
-	{ box, colors, decals, seed, size }: TPatternOptions,
+	{ box, colors, nuIndustrial, seed, size }: TPatternOptions,
 	sheet: TSheet,
 	flow: number,
 	layPlate: (place: IRect, color: string, random: () => number) => void,
@@ -1404,7 +1408,7 @@ const layPoster = (
 	const edge = Math.max(short * 0.065, base * 0.35);
 	const [left, top] = [box.minX + edge, box.minY + edge];
 	const [right, bottom] = [box.maxX - edge, box.maxY - edge];
-	const composition = compositionOf(decals, seed);
+	const composition = compositionOf(nuIndustrial, seed);
 	const [ground, ...rest] = colors;
 	const { ink: main } = inksOn(ground, colors);
 	// The field's colour: one that something can be read on beside the ground.
@@ -1416,8 +1420,8 @@ const layPoster = (
 		hasField = true;
 		layPlate(place, field, own);
 	};
-	const hasIcons = decals.iconShare > 0;
-	const hasText = decals.letteringShare > 0;
+	const hasIcons = nuIndustrial.iconShare > 0;
+	const hasText = nuIndustrial.letteringShare > 0;
 	const penAt = (x: number, y: number, own = random): IPen => {
 		const on = groundAt(x, y);
 		const { ink, accents } = inksOn(on, colors);
@@ -1430,7 +1434,7 @@ const layPoster = (
 			ink,
 			accent: accents[0],
 			flow,
-			decals,
+			nuIndustrial,
 		};
 	};
 	const word = pick(random, WORDS);
@@ -1443,7 +1447,7 @@ const layPoster = (
 			sheet.fill(
 				2,
 				color ?? pen.ink,
-				placed(iconOf(seedOf, flow, decals.iconSet), {
+				placed(iconOf(seedOf, flow, nuIndustrial.iconSet), {
 					x: x + side / 2,
 					y: y + side / 2,
 					scale: side / 2,
@@ -1645,7 +1649,7 @@ const layPoster = (
 				height: base * 0.35,
 			}),
 	];
-	const count = 1 + Math.round(decals.fullness * 1.4 * (extras.length - 1));
+	const count = 1 + Math.round(nuIndustrial.fullness * 1.4 * (extras.length - 1));
 	// Against the right margin, or the left where something large runs off the right.
 	const isLeft = composition === "crop";
 	// The longest is left out where it would run into something else down there.
@@ -1665,7 +1669,7 @@ const layTapes = (
 	lay: (place: IRect, color: string, random: () => number) => void,
 	thrown: () => number,
 ) => {
-	const { box, colors, decals, stray } = options;
+	const { box, colors, nuIndustrial, stray } = options;
 	const [ground, ...rest] = colors;
 	const { width, height } = rectOf({ column: 0, row: 0, wide: 1, tall: 1 });
 	const LONGEST = 6;
@@ -1677,7 +1681,7 @@ const layTapes = (
 		// Once round is as long as the box and the longest print, so none is seen twice.
 		const round = columns + LONGEST;
 		const way = row % 2 === 0 ? 1 : -1;
-		const isPlain = random() >= decals.accentShare * 1.4 || rest.length === 0;
+		const isPlain = random() >= nuIndustrial.accentShare * 1.4 || rest.length === 0;
 		const tape = isPlain ? ground : rest[Math.floor(random() * rest.length)];
 		if (tape !== ground) {
 			lay(
@@ -1701,12 +1705,12 @@ const layTapes = (
 			};
 			at += wide;
 			const others = colors.filter((color) => color !== tape);
-			const isOnPlate = isPlate < decals.accentShare && others.length > 0;
+			const isOnPlate = isPlate < nuIndustrial.accentShare && others.length > 0;
 			const on = isOnPlate ? others[Math.floor(dealt * others.length)] : tape;
 			if (isOnPlate) {
 				lay(place, on, own);
 			}
-			if (isThere < 0.35 + decals.fullness * 0.65) {
+			if (isThere < 0.35 + nuIndustrial.fullness * 0.65) {
 				drawMark(isOnPlate ? penOn(own, on, 2) : pen, inset(place, cell / 8), marks);
 			}
 		}
@@ -1714,9 +1718,9 @@ const layTapes = (
 	}
 };
 
-export const decalsIn = (options: TPatternOptions): IPatternMade => {
-	const { box, colors, decals, seed, stray, variant, cellGap } = options;
-	const group = makeGroup("Decals");
+export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
+	const { box, colors, nuIndustrial, seed, stray, variant, cellGap } = options;
+	const group = makeGroup("Nu Industrial");
 	const sheet = makeSheet();
 	const grid = gridOf(options);
 	const { columns, rows, cell, rectOf } = grid;
@@ -1734,7 +1738,7 @@ export const decalsIn = (options: TPatternOptions): IPatternMade => {
 			ink,
 			accent: pick(random, accents),
 			flow,
-			decals,
+			nuIndustrial,
 		};
 	};
 	/** A cell's own numbers, so a change to one leaves the others as they were. */
@@ -1754,7 +1758,7 @@ export const decalsIn = (options: TPatternOptions): IPatternMade => {
 	const outlines: ILoop[] = [];
 	const lay = (place: IRect, color: string, random: () => number) => {
 		plates.push({ rect: place, color });
-		const plate = plateLoop(place, decals, cell, [
+		const plate = plateLoop(place, nuIndustrial, cell, [
 			random() < 0.3,
 			random() < 0.6,
 			random() < 0.3,
@@ -1788,7 +1792,10 @@ export const decalsIn = (options: TPatternOptions): IPatternMade => {
 
 	if (variant === "sheet") {
 		// A field or two of another colour, whole columns or rows of it at an edge.
-		const fields = [thrown() < decals.accentShare * 1.6, thrown() < decals.accentShare * 0.8];
+		const fields = [
+			thrown() < nuIndustrial.accentShare * 1.6,
+			thrown() < nuIndustrial.accentShare * 0.8,
+		];
 		fields.forEach((isThere, i) => {
 			const [share, side, dealt] = [thrown(), Math.floor(thrown() * 4), thrown()];
 			if (!isThere || rest.length === 0) {
@@ -1803,7 +1810,7 @@ export const decalsIn = (options: TPatternOptions): IPatternMade => {
 					: { column: at, row: 0, wide: deep, tall: rows },
 			);
 			// Under a large mark, only a colour that leaves one to draw it in on every ground.
-			const under = decals.heroes
+			const under = nuIndustrial.heroes
 				.filter(({ subject }) => subject !== "none")
 				.map((hero) => roomOfHero(hero, box))
 				.filter((room) => doOverlap(room, field))
@@ -1841,14 +1848,14 @@ export const decalsIn = (options: TPatternOptions): IPatternMade => {
 				continue;
 			}
 			if (variant === "sheet") {
-				if (isThere >= decals.fullness * 0.7) {
+				if (isThere >= nuIndustrial.fullness * 0.7) {
 					continue;
 				}
 				grid.take(place);
 				const whole = rectOf(place);
 				let on = groundAt(whole.x + 1, whole.y + 1);
 				let room = inset(whole, unit * 0.8);
-				if (isPlate < decals.accentShare * 0.6 && rest.length > 0) {
+				if (isPlate < nuIndustrial.accentShare * 0.6 && rest.length > 0) {
 					const others = colors.filter((color) => color !== on);
 					on = others[Math.floor(dealt * others.length)] ?? on;
 					lay(whole, on, random);
@@ -1860,7 +1867,7 @@ export const decalsIn = (options: TPatternOptions): IPatternMade => {
 			grid.take(place);
 			const whole = inset(rectOf(place), gap / 2);
 			const color =
-				isPlate < decals.accentShare && rest.length > 0
+				isPlate < nuIndustrial.accentShare && rest.length > 0
 					? rest[Math.floor(dealt * rest.length)]
 					: ground;
 			if (color !== ground || gap > 0 || options.hasLines) {
@@ -1872,10 +1879,10 @@ export const decalsIn = (options: TPatternOptions): IPatternMade => {
 				iconMark(pen, room);
 				continue;
 			}
-			if (isThere >= 0.35 + decals.fullness * 0.65) {
+			if (isThere >= 0.35 + nuIndustrial.fullness * 0.65) {
 				continue;
 			}
-			if (isPrinted < decals.finePrint) {
+			if (isPrinted < nuIndustrial.finePrint) {
 				printSmall(pen, room);
 				room = { ...room, y: room.y + unit * 1.1, height: room.height - unit * 1.1 };
 			}
@@ -1910,7 +1917,7 @@ export const decalsIn = (options: TPatternOptions): IPatternMade => {
 	const reachesOut =
 		variant === "tape" ||
 		variant === "poster" ||
-		(variant === "sheet" && decals.heroes.some(({ subject }) => subject !== "none"));
+		(variant === "sheet" && nuIndustrial.heroes.some(({ subject }) => subject !== "none"));
 	if (!reachesOut) {
 		return { shapes: [backdrop, ...drawnIn(group.id)], groups: [group] };
 	}

@@ -714,7 +714,7 @@ export const PATTERN_KIND_IDS = [
 	"flow",
 	"heatmap",
 	"dither",
-	"decals",
+	"nuIndustrial",
 ] as const;
 
 /** The outline a pattern's marks take: dots, bubbles, confetti, a ring. */
@@ -856,8 +856,8 @@ export const HeatSchema = z.object({
 		.default([]),
 });
 
-/** A mark drawn large on a sheet of Decals. */
-export const DecalHeroSchema = z.object({
+/** A mark drawn large on a sheet of Nu Industrial. */
+export const NuIndustrialHeroSchema = z.object({
 	id: ItemIdSchema,
 	/** What it is: an icon, a code in large letters, an instrument's dial, a ribbed plate or a fan. */
 	subject: z.enum(["icon", "number", "dial", "ribs", "burst", "none"]).default("icon"),
@@ -876,8 +876,8 @@ export const DecalHeroSchema = z.object({
 	hasCallouts: z.boolean().default(true),
 });
 
-/** Marks at even steps across a sheet of Decals, which everything on it lines up with. */
-export const DecalGridSchema = z.object({
+/** Marks at even steps across a sheet of Nu Industrial, which everything on it lines up with. */
+export const NuIndustrialGridSchema = z.object({
 	id: ItemIdSchema,
 	style: z.enum(["squares", "crosses", "corners", "lines", "none"]).default("crosses"),
 	/** How many cells lie from one mark to the next. */
@@ -888,8 +888,8 @@ export const DecalGridSchema = z.object({
 	strength: z.number().min(0).max(1).default(0.5),
 });
 
-/** What only Decals goes by: what's printed on the sheet, how much of it, and how it's cut. */
-export const DecalsSchema = z.object({
+/** What only Nu Industrial goes by: what's printed on the sheet, how much of it, and how it's cut. */
+export const NuIndustrialSchema = z.object({
 	/** How much of the sheet has something on it, from 0 to 1. */
 	fullness: z.number().min(0).max(1).default(0.15),
 	/** How much of it takes the later colors as its ground, from 0 to 1. */
@@ -917,16 +917,16 @@ export const DecalsSchema = z.object({
 	cornerSize: z.number().min(0).max(0.5).default(0.18),
 	/** The marks drawn large, the first lowest: the fields work the first. */
 	heroes: z
-		.array(DecalHeroSchema)
+		.array(NuIndustrialHeroSchema)
 		.max(6)
 		.refine(hasOwnIds, OWN_IDS)
-		.default(() => [DecalHeroSchema.parse({ id: "h1" })]),
+		.default(() => [NuIndustrialHeroSchema.parse({ id: "h1" })]),
 	/** The grids of marks, the first lowest: the fields work the first. */
 	grids: z
-		.array(DecalGridSchema)
+		.array(NuIndustrialGridSchema)
 		.max(6)
 		.refine(hasOwnIds, OWN_IDS)
-		.default(() => [DecalGridSchema.parse({ id: "g1" })]),
+		.default(() => [NuIndustrialGridSchema.parse({ id: "g1" })]),
 });
 
 /** What only a Dither goes by: how its picture is lit, and how that's broken into specks. */
@@ -1104,8 +1104,8 @@ export const PatternSchema = z.object({
 	/** The settings only one kind goes by, each kept under that kind's name. */
 	heat: HeatSchema.prefault({}),
 	dither: DitherSchema.prefault({}),
-	/** What only Decals goes by; every other kind leaves it alone. */
-	decals: DecalsSchema.prefault({}),
+	/** What only Nu Industrial goes by; every other kind leaves it alone. */
+	nuIndustrial: NuIndustrialSchema.prefault({}),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

@@ -11,12 +11,12 @@ import {
 } from "./patterns";
 
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
-const STYLES = (patternKindOf("decals").variants ?? []).map((one) => one.value);
+const STYLES = (patternKindOf("nuIndustrial").variants ?? []).map((one) => one.value);
 
 type TSettings = Omit<TPatternOptions, "box">;
 
 const settingsOf = (patch: Partial<TSettings> = {}): TSettings => ({
-	...startingSettingsOf("decals"),
+	...startingSettingsOf("nuIndustrial"),
 	...patch,
 });
 
@@ -32,14 +32,17 @@ const drawn = (settings: TSettings) =>
 		(_, value) => (typeof value === "number" ? Math.round(value * 1000) / 1000 + 0 : value),
 	);
 
-describe("Decals", () => {
+describe("Nu Industrial", () => {
 	it.each(STYLES)(
 		"comes back to where it started after a whole turn of Flow: %s",
 		{ timeout: 30_000 },
 		(variant) => {
 			for (const seed of [1, 5, 12]) {
 				const settings = settingsOf({ variant, seed, size: 70 });
-				const full = { ...settings, decals: { ...settings.decals, fullness: 0.6, markKinds: 12 } };
+				const full = {
+					...settings,
+					nuIndustrial: { ...settings.nuIndustrial, fullness: 0.6, markKinds: 12 },
+				};
 				expect(drawn({ ...full, flowShift: 1 })).toBe(drawn(full));
 				expect(drawn({ ...full, flowShift: -2 })).toBe(drawn(full));
 			}
@@ -80,12 +83,12 @@ describe("Decals", () => {
 
 	it("changes only the large mark with its Take", () => {
 		const settings = settingsOf({ seed: 4 });
-		const [hero] = settings.decals.heroes;
+		const [hero] = settings.nuIndustrial.heroes;
 		const taken = (take: number) =>
 			makePattern({
 				...settings,
-				decals: {
-					...settings.decals,
+				nuIndustrial: {
+					...settings.nuIndustrial,
 					heroes: [{ ...hero, take, grooveDepth: 0, hasCallouts: false }],
 				},
 				box: BOX,

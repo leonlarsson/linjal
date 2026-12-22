@@ -5,14 +5,14 @@ description: Add a new kind of pattern to the pattern generator (or a new style,
 
 # Adding a kind of pattern
 
-Read *Patterns*, *Decals* and *The patterns page* in `AGENTS.md` first, *Links are versioned* above all. This is what they don't say: how the work goes, and what went wrong the last times.
+Read *Patterns*, *Nu Industrial* and *The patterns page* in `AGENTS.md` first, *Links are versioned* above all. This is what they don't say: how the work goes, and what went wrong the last times.
 
 ## The bar
 
 The owner asks for a lot, on purpose:
 
 - **Beautiful from the first look.** Not a demo of an algorithm: something a person would set as their wallpaper. If the default isn't lovely, nothing else matters.
-- **Nearly endless combinations, and control of basically everything.** Heat map, Dither and Decals have 20 to 30 settings of their own each. Think what someone will want to turn, then build it.
+- **Nearly endless combinations, and control of basically everything.** Heat map, Dither and Nu Industrial have 20 to 30 settings of their own each. Think what someone will want to turn, then build it.
 - **Taste.** Few colors, one large thing, room to breathe. Always ask: can this be calm? A kind needs a setting that goes from nearly empty to full, and its calm end must look composed rather than broken. "Random stuff going on" is a complaint.
 - **Motion that's part of it,** slow and seamless. Lots, but not too much.
 - **Shared, simple, smart.** Extend what's there. Nothing a second kind could use is written for one.
@@ -22,7 +22,7 @@ Don't stop at the first version that works. Don't ask permission for every step 
 ## Inspiration
 
 - Take a design language (hatching, registration marks, flat loud color), never someone's composition, glyphs or logo. Draw everything from recipes of our own.
-- **Never name what inspired it** (a game, a studio, an artist, a reference picture) in code, comments, docs, commits, pull requests or the to-do. The kind gets a plain name that says what it is: Heat map, Dither, Decals.
+- **Never name what inspired it** (a game, a studio, an artist, a reference picture) in code, comments, docs, commits, pull requests or the to-do. The kind gets a name of its own, that people would use for the look or what's drawn: Heat map, Dither, Nu Industrial. Settle it with the owner before links are out, since the id is in every one.
 
 ## Order of work
 

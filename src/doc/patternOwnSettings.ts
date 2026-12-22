@@ -1,12 +1,12 @@
 import { seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
-import { compositionOf } from "./patternDecals";
+import { compositionOf } from "./patternNuIndustrial";
 import {
-	DecalGridSchema,
-	DecalHeroSchema,
 	HeatGroundSchema,
 	HeatSpecksSchema,
+	NuIndustrialGridSchema,
+	NuIndustrialHeroSchema,
 	type TPattern,
 } from "./schema";
 
@@ -447,19 +447,21 @@ const noDealtMarks = ({ variant }: TSettings) => {
 	}
 	return variant === "icons" ? "The Icons style has icons alone." : null;
 };
-const noIcons = ({ variant, decals }: TSettings) => {
-	const hasHero = isSheet({ variant } as TSettings) && decals.heroes[0]?.subject === "icon";
-	return variant === "icons" || hasHero || decals.iconShare > 0 ? null : "Turn up Icons first.";
+const noIcons = ({ variant, nuIndustrial }: TSettings) => {
+	const hasHero = isSheet({ variant } as TSettings) && nuIndustrial.heroes[0]?.subject === "icon";
+	return variant === "icons" || hasHero || nuIndustrial.iconShare > 0
+		? null
+		: "Turn up Icons first.";
 };
-const noCorners = ({ variant, decals, seed, cellGap, hasLines }: TSettings) => {
+const noCorners = ({ variant, nuIndustrial, seed, cellGap, hasLines }: TSettings) => {
 	if (variant === "poster") {
-		return compositionOf(decals, seed) === "block"
+		return compositionOf(nuIndustrial, seed) === "block"
 			? null
 			: "Only a Poster's Block has a plate with corners.";
 	}
 	// Plates of the sheet's own color show by the room between them, or by their lines.
 	const showsAll = ["panels", "icons"].includes(variant) && (cellGap > 0 || hasLines);
-	return decals.accentShare === 0 && !showsAll
+	return nuIndustrial.accentShare === 0 && !showsAll
 		? "There are no plates: turn up Accents first."
 		: null;
 };
@@ -467,27 +469,27 @@ const noHero = (settings: TSettings) => {
 	if (!isSheet(settings)) {
 		return "Only the Sheet style has a large mark.";
 	}
-	return (settings.decals.heroes[0]?.subject ?? "none") === "none"
+	return (settings.nuIndustrial.heroes[0]?.subject ?? "none") === "none"
 		? "Choose its Subject first."
 		: null;
 };
-const noDecalGrid = (settings: TSettings) => {
+const noGridMarks = (settings: TSettings) => {
 	if (settings.variant === "tape" || settings.variant === "poster") {
 		return "Only Sheet, Panels and Icons have a grid.";
 	}
-	return (settings.decals.grids[0]?.style ?? "none") === "none"
+	return (settings.nuIndustrial.grids[0]?.style ?? "none") === "none"
 		? "Choose a Grid style first."
 		: null;
 };
 
-const DECAL_GROUPS: IOwnGroup[] = [
+const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 	{
-		id: "decals",
+		id: "nuIndustrial",
 		title: "Layout",
 		keywords: "density empty space accent plates corners print",
 		settings: [
 			percent(
-				"decals.fullness",
+				"nuIndustrial.fullness",
 				"Fullness",
 				"How much of it has something printed on it: low leaves it nearly empty.",
 				{
@@ -498,7 +500,7 @@ const DECAL_GROUPS: IOwnGroup[] = [
 			),
 			{
 				type: "number",
-				path: "decals.markKinds",
+				path: "nuIndustrial.markKinds",
 				name: "Different marks",
 				hint: "How many different marks there are: a few that come again are calm, many are busy.",
 				min: 1,
@@ -508,7 +510,7 @@ const DECAL_GROUPS: IOwnGroup[] = [
 				whyOff: noDealtMarks,
 			},
 			percent(
-				"decals.accentShare",
+				"nuIndustrial.accentShare",
 				"Accents",
 				"How much of it is plates and fields in the other colors.",
 				{
@@ -519,7 +521,7 @@ const DECAL_GROUPS: IOwnGroup[] = [
 			),
 			{
 				type: "choice",
-				path: "decals.composition",
+				path: "nuIndustrial.composition",
 				name: "Composition",
 				hint: "Where a poster's few things are. Auto leaves it to the seed.",
 				options: [
@@ -538,7 +540,7 @@ const DECAL_GROUPS: IOwnGroup[] = [
 					variant === "poster" ? null : "Only the Poster style has a composition.",
 			},
 			percent(
-				"decals.finePrint",
+				"nuIndustrial.finePrint",
 				"Small print",
 				"How many plates have a code and a number along their top.",
 				{
@@ -549,7 +551,7 @@ const DECAL_GROUPS: IOwnGroup[] = [
 			),
 			{
 				type: "choice",
-				path: "decals.cornerStyle",
+				path: "nuIndustrial.cornerStyle",
 				name: "Corners",
 				hint: "How the plates' corners are made.",
 				options: [
@@ -561,14 +563,14 @@ const DECAL_GROUPS: IOwnGroup[] = [
 				whyOff: noCorners,
 			},
 			percent(
-				"decals.cornerSize",
+				"nuIndustrial.cornerSize",
 				"Corner size",
 				"How much of a corner is taken off, as a share of a cell.",
 				{
 					max: 50,
 					thrown: [10, 35],
 					whyOff: (settings) =>
-						settings.decals.cornerStyle === "square"
+						settings.nuIndustrial.cornerStyle === "square"
 							? "Square corners have no size."
 							: noCorners(settings),
 				},
@@ -576,12 +578,12 @@ const DECAL_GROUPS: IOwnGroup[] = [
 		],
 	},
 	{
-		id: "decals-marks",
+		id: "nu-industrial-marks",
 		title: "Marks",
 		keywords: "icons barcode codes gauges dials hatch texture letters numbers",
 		settings: [
 			percent(
-				"decals.iconShare",
+				"nuIndustrial.iconShare",
 				"Icons",
 				"How often a mark is an icon, against the others. A Poster has them unless it's 0%.",
 				{
@@ -591,25 +593,25 @@ const DECAL_GROUPS: IOwnGroup[] = [
 				},
 			),
 			percent(
-				"decals.codeShare",
+				"nuIndustrial.codeShare",
 				"Codes",
 				"How often a mark is a barcode, a block of squares or a column of numbers.",
 				{ thrown: [0, 70], whyOff: noDealtMarks },
 			),
 			percent(
-				"decals.gaugeShare",
+				"nuIndustrial.gaugeShare",
 				"Gauges",
 				"How often a mark is a ruler, a dial or a set of levels.",
 				{ thrown: [0, 70], whyOff: noDealtMarks },
 			),
 			percent(
-				"decals.textureShare",
+				"nuIndustrial.textureShare",
 				"Textures",
 				"How often a mark is hatching, checks, specks or grooves.",
 				{ thrown: [0, 70], whyOff: noDealtMarks },
 			),
 			percent(
-				"decals.letteringShare",
+				"nuIndustrial.letteringShare",
 				"Lettering",
 				"How often a mark is a code or a word in large letters, or arrows. A Poster has text unless it's 0%.",
 				{
@@ -620,7 +622,7 @@ const DECAL_GROUPS: IOwnGroup[] = [
 			),
 			{
 				type: "choice",
-				path: "decals.iconSet",
+				path: "nuIndustrial.iconSet",
 				name: "Icon set",
 				hint: "Which icons there are: machine parts, marks that stand for nothing, signs, or all of them.",
 				options: [
@@ -634,7 +636,7 @@ const DECAL_GROUPS: IOwnGroup[] = [
 			},
 			{
 				type: "choice",
-				path: "decals.iconStyle",
+				path: "nuIndustrial.iconStyle",
 				name: "Icon style",
 				hint: "Icons solid, cut out of a plate, in outline, or some of each. A large mark is always solid.",
 				options: [
@@ -644,23 +646,23 @@ const DECAL_GROUPS: IOwnGroup[] = [
 					{ value: "outline", label: "Outline" },
 				],
 				thrown: ["mixed", "solid", "solid", "solid", "plate", "outline"],
-				whyOff: ({ variant, decals }) => {
+				whyOff: ({ variant, nuIndustrial }) => {
 					if (variant === "poster") {
 						return "A Poster's icons are solid.";
 					}
-					return variant === "icons" || decals.iconShare > 0 ? null : "Turn up Icons first.";
+					return variant === "icons" || nuIndustrial.iconShare > 0 ? null : "Turn up Icons first.";
 				},
 			},
 		],
 	},
 	{
-		id: "decals-hero",
+		id: "nu-industrial-hero",
 		title: "Large mark",
 		keywords: "hero big icon number dial ribs burst callouts grooves",
 		settings: [
 			{
 				type: "choice",
-				path: "decals.heroes.*.subject",
+				path: "nuIndustrial.heroes.*.subject",
 				name: "Subject",
 				hint: "What's drawn large on the sheet.",
 				options: [
@@ -676,7 +678,7 @@ const DECAL_GROUPS: IOwnGroup[] = [
 			},
 			{
 				type: "number",
-				path: "decals.heroes.*.take",
+				path: "nuIndustrial.heroes.*.take",
 				name: "Take",
 				hint: "Which one it is: every number is another, and the rest of the sheet stays as it is.",
 				min: 1,
@@ -685,22 +687,22 @@ const DECAL_GROUPS: IOwnGroup[] = [
 				whyOff: noHero,
 			},
 			percent(
-				"decals.heroes.*.size",
+				"nuIndustrial.heroes.*.size",
 				"Mark size",
 				"How large it is, as a share of the picture's shorter side. Past 100% it runs off the edges.",
 				{ min: 10, max: 200, thrown: [50, 115], whyOff: noHero },
 			),
-			percent("decals.heroes.*.x", "Across", "How far across the picture it is.", {
+			percent("nuIndustrial.heroes.*.x", "Across", "How far across the picture it is.", {
 				thrown: [28, 72],
 				whyOff: noHero,
 			}),
-			percent("decals.heroes.*.y", "Down", "How far down the picture it is.", {
+			percent("nuIndustrial.heroes.*.y", "Down", "How far down the picture it is.", {
 				thrown: [42, 58],
 				whyOff: noHero,
 			}),
 			{
 				type: "number",
-				path: "decals.heroes.*.turn",
+				path: "nuIndustrial.heroes.*.turn",
 				name: "Turn",
 				hint: "How far it's turned.",
 				min: -360,
@@ -710,14 +712,14 @@ const DECAL_GROUPS: IOwnGroup[] = [
 				whyOff: noHero,
 			},
 			percent(
-				"decals.heroes.*.grooveDepth",
+				"nuIndustrial.heroes.*.grooveDepth",
 				"Grooves",
 				"How deep the lines are that cut across it, deeper towards its foot. Only where it lies on one color.",
 				{ thrown: [40, 95], thrownOften: 0.4, whyOff: noHero },
 			),
 			{
 				type: "switch",
-				path: "decals.heroes.*.hasCallouts",
+				path: "nuIndustrial.heroes.*.hasCallouts",
 				name: "Callouts",
 				hint: "Corners, a scale and labels round it, as on a drawing of a part.",
 				thrown: 0.75,
@@ -726,13 +728,13 @@ const DECAL_GROUPS: IOwnGroup[] = [
 		],
 	},
 	{
-		id: "decals-grid",
+		id: "nu-industrial-grid",
 		title: "Grid marks",
 		keywords: "registration crosses squares corners lines",
 		settings: [
 			{
 				type: "choice",
-				path: "decals.grids.*.style",
+				path: "nuIndustrial.grids.*.style",
 				name: "Grid style",
 				hint: "The small marks at even steps that everything lines up with.",
 				options: [
@@ -744,31 +746,33 @@ const DECAL_GROUPS: IOwnGroup[] = [
 				],
 				thrown: ["crosses", "crosses", "squares", "corners", "lines", "none"],
 				whyOff: (settings) =>
-					["tape", "poster"].includes(settings.variant) ? noDecalGrid(settings) : null,
+					["tape", "poster"].includes(settings.variant) ? noGridMarks(settings) : null,
 			},
 			{
 				type: "number",
-				path: "decals.grids.*.step",
+				path: "nuIndustrial.grids.*.step",
 				name: "Every",
 				hint: "How many cells lie from one grid mark to the next.",
 				min: 1,
 				max: 12,
 				step: 1,
 				thrown: [1, 4],
-				whyOff: noDecalGrid,
+				whyOff: noGridMarks,
 			},
-			percent("decals.grids.*.size", "Grid mark size", "How large a grid mark is.", {
+			percent("nuIndustrial.grids.*.size", "Grid mark size", "How large a grid mark is.", {
 				min: 1,
 				thrown: [6, 24],
 				whyOff: (settings) =>
-					noDecalGrid(settings) ??
-					(settings.decals.grids[0]?.style === "lines" ? "Lines run all the way across." : null),
+					noGridMarks(settings) ??
+					(settings.nuIndustrial.grids[0]?.style === "lines"
+						? "Lines run all the way across."
+						: null),
 			}),
 			percent(
-				"decals.grids.*.strength",
+				"nuIndustrial.grids.*.strength",
 				"Grid strength",
 				"How strongly the grid marks stand out from what they lie on.",
-				{ thrown: [25, 80], whyOff: noDecalGrid },
+				{ thrown: [25, 80], whyOff: noGridMarks },
 			),
 		],
 	},
@@ -929,7 +933,7 @@ export const ownItemName = (heat: TPattern["heat"], path: string): string | null
 const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	heatmap: HEAT_GROUPS,
 	dither: DITHER_GROUPS,
-	decals: DECAL_GROUPS,
+	nuIndustrial: NU_INDUSTRIAL_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -949,14 +953,14 @@ export const ownSettingName = (path: string) => {
 };
 
 /** The names kinds' own settings are kept under. */
-export const OWN_KEYS = ["heat", "dither", "decals"] as const;
+export const OWN_KEYS = ["heat", "dither", "nuIndustrial"] as const;
 
 /** What the first of a list is like while the list is empty: there, but drawing nothing. */
 const WHEN_EMPTY: Record<string, { id: string }> = {
 	grounds: { ...HeatGroundSchema.parse({ id: "g1", style: "none" }) },
 	specks: { ...HeatSpecksSchema.parse({ id: "s1", count: 0 }) },
-	heroes: { ...DecalHeroSchema.parse({ id: "h1", subject: "none" }) },
-	grids: { ...DecalGridSchema.parse({ id: "g1", style: "none" }) },
+	heroes: { ...NuIndustrialHeroSchema.parse({ id: "h1", subject: "none" }) },
+	grids: { ...NuIndustrialGridSchema.parse({ id: "g1", style: "none" }) },
 };
 
 /** Where one of a kind's own settings is: its group, and which list of it, if it's in one. */

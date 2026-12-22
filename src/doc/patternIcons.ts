@@ -4,7 +4,7 @@ import { LETTERING } from "./starters/lettering";
 import { parsePathData } from "./svgPath";
 
 /**
- * Icons made from a seed, for the Decals pattern: machine parts, signs and marks, each a family
+ * Icons made from a seed, for the Nu Industrial pattern: machine parts, signs and marks, each a family
  * drawn from its own numbers, so there are as many as there are seeds and none is anyone's.
  * They're loops in a square from -1 to 1, cut apart like a stencil's: loops of one icon never
  * cross, which is what lets a whole sheet of them be one shape.
