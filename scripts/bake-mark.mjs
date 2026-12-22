@@ -21,7 +21,7 @@ const ffmpeg = process.env.FFMPEG ?? "ffmpeg";
 /** One picture for both places: its sides are cut off beside the words, its top and bottom above them. */
 const WIDTH = 1040;
 const HEIGHT = 832;
-const FRAME_RATE = 30;
+const FRAME_RATE = 60;
 /** Frames are drawn on a few pages at once, each taking its turn. */
 const PAGES = 3;
 
