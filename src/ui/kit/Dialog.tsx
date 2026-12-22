@@ -3,6 +3,7 @@ import { type ReactNode, useRef } from "react";
 
 import { Button } from "./Button";
 import { releaseFocusAfterClosing } from "./focus";
+import type { TIconName } from "./Icon";
 import { useDialogDrag } from "./useDialogDrag";
 
 import styles from "./Dialog.module.css";
@@ -22,6 +23,19 @@ interface IDialogProps {
 	 * `keepOpen` (an action whose result shows in the dialog).
 	 */
 	confirm?: { label: string; onConfirm: () => void; disabled?: boolean; keepOpen?: boolean };
+	/**
+	 * Another way to finish, beside the main action, e.g. Copy as PNG beside Export. It leaves
+	 * the dialog open.
+	 */
+	alternative?: {
+		label: string;
+		icon?: TIconName;
+		onClick: () => void;
+		/** Greyed, saying why. */
+		disabledReason?: string;
+		isDone?: boolean;
+		isBusy?: boolean;
+	};
 	/** Room for two columns, e.g. settings on the left and a preview on the right. */
 	wide?: boolean;
 	/**
@@ -49,6 +63,7 @@ export const Dialog = ({
 	children,
 	closeLabel,
 	confirm,
+	alternative,
 	wide,
 	showsArtwork,
 	isColumn,
@@ -94,6 +109,19 @@ export const Dialog = ({
 						<Button onClick={() => onOpenChange(false)}>
 							{closeLabel ?? (confirm ? "Cancel" : "Done")}
 						</Button>
+
+						{alternative && (
+							<Button
+								icon={alternative.icon}
+								disabled={alternative.disabledReason !== undefined}
+								disabledReason={alternative.disabledReason}
+								isDone={alternative.isDone}
+								isBusy={alternative.isBusy}
+								onClick={alternative.onClick}
+							>
+								{alternative.label}
+							</Button>
+						)}
 
 						{confirm && (
 							<Button

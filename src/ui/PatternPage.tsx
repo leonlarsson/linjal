@@ -44,6 +44,7 @@ import { notify } from "#/editor/toasts";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
+import { copyAsPng } from "#/render/copyPng";
 import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
 import { exportDoc } from "#/render/exports";
 import { usePatternList } from "#/render/usePatternList";
@@ -659,8 +660,9 @@ interface IExportMenuProps {
 }
 
 /**
- * Export, a menu of PNG at one, two or four times the size and SVG, on the patterns page and on
- * a shared pattern's view alike. It turns while the picture is made and ticks once it's saved.
+ * Export, a menu of PNG at one, two or four times the size, SVG and Copy as PNG, on the patterns
+ * page and on a shared pattern's view alike. It turns while the picture is made and ticks once
+ * it's saved or copied.
  */
 const ExportMenu = ({ picture, time = 0, onHold }: IExportMenuProps) => {
 	const { isDone, markDone } = useDone();
@@ -678,6 +680,13 @@ const ExportMenu = ({ picture, time = 0, onHold }: IExportMenuProps) => {
 			markDone("export");
 		} catch {
 			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
+		}
+		setIsMaking(false);
+	};
+	const copy = async () => {
+		setIsMaking(true);
+		if (await copyAsPng(docOfPicture(picture), { time })) {
+			markDone("export");
 		}
 		setIsMaking(false);
 	};
@@ -709,6 +718,19 @@ const ExportMenu = ({ picture, time = 0, onHold }: IExportMenuProps) => {
 						label="SVG"
 						description="Lines and shapes, sharp at any size"
 						onClick={() => void save("svg")}
+					/>
+
+					<MenuSeparator />
+
+					<MenuItem
+						label="Copy as PNG"
+						description={
+							fitsInPng(whole, 1)
+								? "To paste into a chat or another app"
+								: "Larger than a browser can make"
+						}
+						disabled={!fitsInPng(whole, 1)}
+						onClick={() => void copy()}
 					/>
 
 					<MenuSeparator />

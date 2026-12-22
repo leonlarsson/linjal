@@ -4,6 +4,8 @@ import { useState } from "react";
 import { paletteCommands } from "#/editor/palette";
 import { useEditor } from "#/editor/store";
 import { TOOLS } from "#/editor/tools";
+import type { ICommand } from "#/editor/useShortcuts";
+import { copyArtboardAsPng } from "#/render/copyPng";
 
 import { CommandPalette, type TIconName } from "./kit";
 
@@ -30,9 +32,14 @@ const TOOL_ICONS = new Map(TOOLS.map((tool) => [`${tool.name} tool`, tool.id as 
 /** The order groups are listed in while nothing is typed. */
 const GROUP_ORDER = Object.keys(GROUP_ICONS);
 
+/** What draws the document, which `editor/palette.ts` can't list itself. */
+const DRAWING_COMMANDS: ICommand[] = [
+	{ name: "Copy as PNG", group: "File", run: () => void copyArtboardAsPng() },
+];
+
 const CommandsForm = ({ onClose }: { onClose: () => void }) => {
 	const [query, setQuery] = useState("");
-	const found = paletteCommands(query);
+	const found = paletteCommands(query, DRAWING_COMMANDS);
 	// Nothing typed: everything, a group at a time. Typed: best match first, groups mixed.
 	const isBrowsing = query.trim() === "";
 	const commands = isBrowsing
