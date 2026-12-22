@@ -1303,6 +1303,49 @@ test("Pattern… on the first screen opens the generator on a random pattern, on
 	await expect(page.getByRole("dialog", { name: "Generate pattern" })).toBeVisible();
 });
 
+test("a new pattern clipped to its margin is selected whole, and takes the motion picked for it", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) =>
+		s.openDoc({
+			...s.doc,
+			shapes: [],
+			groups: [],
+			animation: { ...s.doc.animation, tracks: [] },
+		}),
+	);
+	await page.evaluate(async () => {
+		const patterns = await import("/src/editor/patterns.ts" as string);
+		const { DEFAULT_PATTERN } = await import("/src/doc/patterns.ts" as string);
+		patterns.applyPattern(
+			{ ...DEFAULT_PATTERN, kind: "bubbles", margin: 30, clipsToMargin: true },
+			{ target: "artboard", isBehind: false, groupId: null },
+			{
+				duration: 3,
+				tracks: [
+					{
+						property: "colorOffset",
+						keys: [
+							{ id: "a", time: 0, value: 0, ease: "linear", easeCurve: null },
+							{ id: "b", time: 3, value: 1, ease: "linear", easeCurve: null },
+						],
+					},
+				],
+			},
+		);
+	});
+	const made = await read(page, (s) => ({
+		isWhole: s.doc.shapes.every((shape) => s.selection.shapeIds.includes(shape.id)),
+		patternId: s.doc.groups.find((group) => group.pattern)?.id,
+		groupCount: s.doc.groups.length,
+		movedIds: s.doc.animation.tracks.map((track) => track.shapeId),
+	}));
+	expect(made.groupCount).toBe(2);
+	expect(made.isWhole).toBe(true);
+	expect(made.movedIds).toEqual([made.patternId]);
+});
+
 test("the patterns page makes a pattern, keeps it in its link, saves it and opens it in the editor", async ({
 	page,
 	context,

@@ -1,3 +1,4 @@
+import { membersOf } from "#/doc/groups";
 import { type TPatternMotion, withMotionOf } from "#/doc/patternMotion";
 import {
 	DEFAULT_PATTERN,
@@ -174,6 +175,10 @@ export const patternPreview = (
 	};
 };
 
+/** The group a new pattern was given: the first one that's new, as those inside it come after it. */
+const addedGroupId = (before: Pick<TDoc, "groups">, after: Pick<TDoc, "groups">) =>
+	after.groups[before.groups.length]?.id ?? null;
+
 /**
  * The document's shapes and groups with the pattern made (a new one, or its group again), and,
  * given a motion, its animation with the pattern's settings keyframed by it.
@@ -188,7 +193,7 @@ const made = (
 	const next = place.groupId
 		? withPatternRemade(doc, place.groupId, options)
 		: withPatternAdded(doc, options, place.isBehind, outline);
-	const groupId = place.groupId ?? next.groups.at(-1)?.id;
+	const groupId = place.groupId ?? addedGroupId(doc, next);
 	return motion && groupId ? { ...next, animation: withMotionOf(doc, groupId, motion) } : next;
 };
 
@@ -206,14 +211,15 @@ export const applyPattern = (
 	let groupId = place.groupId;
 	state.commit((doc) => {
 		const next = made(doc as TDoc, options, place, outline, motion);
-		groupId ??= next.groups.at(-1)?.id ?? null;
+		groupId ??= addedGroupId(doc, next);
 		doc.shapes = next.shapes;
 		doc.groups = next.groups;
 		if (next.animation) {
 			doc.animation = next.animation;
 		}
 	});
-	const inside = editor().doc.shapes.filter((shape) => shape.groupId === groupId);
+	// All of it, the shapes in groups of its own too, so the pattern is selected as one.
+	const inside = groupId ? membersOf(editor().doc, groupId) : [];
 	state.select({ ...NO_SELECTION, shapeIds: inside.map((shape) => shape.id) });
 };
 
