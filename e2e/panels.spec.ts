@@ -2170,6 +2170,100 @@ test("the Snap to grid button shows the grid while it's on and hides it when it'
 	expect(await grid()).toEqual([false, false]);
 });
 
+test("resizing lands the side that's dragged on a guide, at an angle and with Shift too", async ({
+	page,
+}) => {
+	await openEditor(page);
+	const setUp = (rotation: number) =>
+		act(
+			page,
+			(s, turn) => {
+				const gem = s.doc.shapes.find((shape) => shape.name === "Gem");
+				if (!gem) {
+					throw new Error("The gem isn't there.");
+				}
+				s.openDoc({
+					...s.doc,
+					shapes: [
+						{
+							...gem,
+							effects: [],
+							transform: { ...gem.transform, x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: turn },
+						},
+					],
+					animation: { ...s.doc.animation, tracks: [] },
+					guides: [
+						{ id: "across", axis: "vertical", position: 430 },
+						{ id: "down", axis: "horizontal", position: 440 },
+					],
+				});
+				s.select({ ...s.selection, shapeIds: [gem.id] });
+			},
+			rotation,
+		);
+	const box = () =>
+		page.evaluate(async () => {
+			const { gizmoOf } = await import("/src/editor/gizmo.ts" as string);
+			const { bounds } = gizmoOf(globalThis.__editorStore.getState());
+			return bounds as { minX: number; minY: number; maxX: number; maxY: number };
+		});
+	/** Drags the corner at the bottom right to a place, with a key held or none. */
+	const dragCorner = async (to: [number, number], key?: "Shift" | "Control" | "Alt") => {
+		const { maxX, maxY } = await box();
+		const from = await onCanvas(page, [maxX, maxY]);
+		const end = await onCanvas(page, to);
+		await page.mouse.move(from.x, from.y);
+		await page.mouse.down();
+		if (key) {
+			await page.keyboard.down(key);
+		}
+		await page.mouse.move(end.x, end.y, { steps: 5 });
+		await page.mouse.up();
+		if (key) {
+			await page.keyboard.up(key);
+		}
+		return box();
+	};
+
+	await setUp(0);
+	const before = await box();
+	const upright = await dragCorner([426, 437]);
+	expect(upright.maxX).toBeCloseTo(430, 2);
+	expect(upright.maxY).toBeCloseTo(440, 2);
+	// The far corner stays where it was.
+	expect(upright.minX).toBeCloseTo(before.minX, 2);
+	expect(upright.minY).toBeCloseTo(before.minY, 2);
+
+	// Ctrl leaves it where the pointer is.
+	await setUp(0);
+	expect((await dragCorner([426, 437], "Control")).maxX).toBeCloseTo(426, 0);
+
+	// Shift keeps the proportion: one side lands, and the shape isn't pulled out of shape.
+	await setUp(0);
+	const held = await dragCorner([427, 300], "Shift");
+	expect(held.maxX).toBeCloseTo(430, 2);
+	expect((held.maxX - held.minX) / (held.maxY - held.minY)).toBeCloseTo(
+		(before.maxX - before.minX) / (before.maxY - before.minY),
+		3,
+	);
+
+	// Alt, from the center: the side lands, and the center stays.
+	await setUp(0);
+	const centered = await dragCorner([427, 380], "Alt");
+	expect(centered.maxX).toBeCloseTo(430, 2);
+	expect((centered.minX + centered.maxX) / 2).toBeCloseTo((before.minX + before.maxX) / 2, 2);
+
+	// At an angle a side doesn't come where the pointer is, and lands all the same.
+	await setUp(30);
+	const turned = await box();
+	let landed = turned;
+	for (let to = 0; to < 60 && Math.abs(landed.maxX - 430) > 0.01; to += 6) {
+		await setUp(30);
+		landed = await dragCorner([400 + to, turned.maxY + 1]);
+	}
+	expect(landed.maxX).toBeCloseTo(430, 1);
+});
+
 test("a guide is dragged out of a ruler, snapped to, moved, and removed off the canvas", async ({
 	page,
 }) => {
