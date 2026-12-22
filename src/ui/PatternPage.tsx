@@ -46,7 +46,7 @@ import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
 import { copyAsPng } from "#/render/copyPng";
 import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
-import { exportDoc } from "#/render/exports";
+import { canExportVideo, exportDoc, fitsInCanvas } from "#/render/exports";
 import { usePatternList } from "#/render/usePatternList";
 
 import { BottomBar } from "./BottomBar";
@@ -122,10 +122,6 @@ const SIZE_OWNERS = [
 	{ value: "whole", label: "Whole grid" },
 	{ value: "each", label: "Each pattern" },
 ];
-
-/** The largest PNG a browser's canvas reliably makes: its longer side, and its pixels in all. */
-const MOST_PNG_SIDE = 16384;
-const MOST_PNG_PIXELS = 120_000_000;
 
 const LAYOUTS = [
 	{ value: "one", label: "One" },
@@ -642,8 +638,11 @@ const GRID_LAYOUT = ["columns", "rows", "gap", "backgroundColor"] as const;
 
 /** A canvas only goes so large: the PNG sizes past that are greyed in the Export menu. */
 const fitsInPng = (whole: { width: number; height: number }, scale: number) =>
-	Math.max(whole.width, whole.height) * scale <= MOST_PNG_SIDE &&
-	whole.width * whole.height * scale ** 2 <= MOST_PNG_PIXELS;
+	fitsInCanvas(whole.width * scale, whole.height * scale);
+
+/** A long or large loop is far smaller, and sooner made, as a video than as a GIF. */
+const isHeavyAsGif = ({ width, height, animation }: TDoc) =>
+	animation.duration > 6 || width * height > 1_000_000;
 
 /** What a picture is called where it's listed or shown: the kind of pattern, or a grid. */
 const nameOfPicture = (picture: IPatternPicture) =>
@@ -756,7 +755,7 @@ const ExportMenu = ({ picture, time = 0, onHold }: IExportMenuProps) => {
 				<ExportDocDialog
 					doc={animated}
 					time={time}
-					startsAs="gif"
+					startsAs={isHeavyAsGif(animated) && canExportVideo() ? "video" : "gif"}
 					onClose={() => {
 						onHold(false);
 						setAnimated(null);

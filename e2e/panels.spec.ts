@@ -1495,7 +1495,7 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	await page.getByRole("button", { name: "Cycle colors" }).click();
 	await expect(page.getByRole("slider", { name: "Cycle colors speed" })).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
-	// Its loop is exported through the export dialog, which opens on GIF.
+	// Its loop is exported through the export dialog, which opens on GIF for a picture this small.
 	await page.getByRole("button", { name: "Export", exact: true }).click();
 	await page.getByRole("menuitem", { name: /^Export animation/ }).click();
 	const download = page.waitForEvent("download", { timeout: 60_000 });
@@ -1512,6 +1512,19 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	const coffee = page.getByRole("menuitem", { name: "Buy me a coffee" });
 	await expect(coffee).toHaveAttribute("href", /buymeacoffee\.com/);
 	await expect(coffee).toHaveAttribute("target", "_blank");
+});
+
+test("a large moving pattern is exported as a video unless another format is picked", async ({
+	page,
+}) => {
+	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 1920, height: 1080 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.getByRole("button", { name: /^Motion/ }).click();
+	await page.getByRole("button", { name: "Cycle colors" }).click();
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	await page.getByRole("menuitem", { name: /^Export animation/ }).click();
+	await expect(page.getByRole("button", { name: "Export video" })).toBeVisible();
+	await expect(page.getByRole("tab", { name: "GIF" })).toBeEnabled();
 });
 
 test("a moving example is put in hand with one click on the patterns page, to change from there", async ({
