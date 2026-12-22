@@ -34,7 +34,7 @@ import {
 	IconButton,
 	IconButtonGroup,
 	InlineNumber,
-	Switch,
+	LabeledSwitch,
 	Tooltip,
 } from "./kit";
 
@@ -60,7 +60,7 @@ const GradientSettings = () => {
 	};
 	return (
 		<>
-			<Toggle
+			<LabeledSwitch
 				label="Radial"
 				checked={gradient?.kind === "radial"}
 				disabled={!gradient}
@@ -77,7 +77,7 @@ const GradientSettings = () => {
 				}}
 			/>
 
-			<span className={styles.toggle}>
+			<span className={styles.named}>
 				<ColorWell
 					label="Stop color"
 					color={gradient?.stops[index]?.color ?? null}
@@ -117,25 +117,6 @@ const GradientSettings = () => {
 	);
 };
 
-/** A switch with its words beside it, for a bar. */
-const Toggle = ({
-	label,
-	checked,
-	onChange,
-	disabled,
-}: {
-	label: string;
-	checked: boolean;
-	onChange: (checked: boolean) => void;
-	disabled?: boolean;
-}) => (
-	<span className={styles.toggle}>
-		<Switch label={label} checked={checked} disabled={disabled} onChange={onChange} />
-
-		<span>{label}</span>
-	</span>
-);
-
 const SelectOptions = () => {
 	const count = useEditor((s) => s.selection.shapeIds.length);
 	const shapes = useEditor((s) => s.doc.shapes);
@@ -156,7 +137,7 @@ const SelectOptions = () => {
 				about="A press on the canvas selects what's under it. Off, it moves what's already selected wherever it lands, and Ctrl selects for one press."
 			>
 				<span>
-					<Toggle
+					<LabeledSwitch
 						label="Auto-select"
 						checked={selectsOnClick}
 						onChange={(checked) => setPreferences({ selectsOnClick: checked })}
@@ -454,7 +435,7 @@ const ToolSettings = ({ tool }: { tool: TToolId }) => {
 						onChange={(count) => set({ polygonCornerCount: Math.round(count) })}
 					/>
 
-					<Toggle
+					<LabeledSwitch
 						label="Spokes"
 						checked={options.hasSpokes}
 						onChange={(hasSpokes) => set({ hasSpokes })}
@@ -483,7 +464,7 @@ const ToolSettings = ({ tool }: { tool: TToolId }) => {
 						onChange={(value) => set({ starInnerRadiusShare: value / 100 })}
 					/>
 
-					<Toggle
+					<LabeledSwitch
 						label="Spokes"
 						checked={options.hasSpokes}
 						onChange={(hasSpokes) => set({ hasSpokes })}
@@ -511,7 +492,7 @@ const ToolSettings = ({ tool }: { tool: TToolId }) => {
 						onChange={(count) => set({ gridRowCount: Math.round(count) })}
 					/>
 
-					<Toggle
+					<LabeledSwitch
 						label="Diagonals"
 						checked={options.gridHasDiagonals}
 						onChange={(gridHasDiagonals) => set({ gridHasDiagonals })}

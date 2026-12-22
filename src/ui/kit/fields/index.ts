@@ -14,6 +14,7 @@ export { Field } from "./Field";
 export { FieldRow } from "./FieldRow";
 export { Hint } from "./Hint";
 export { InlineNumber, InlineText } from "./Inline";
+export { LabeledSwitch } from "./LabeledSwitch";
 export { NumberField } from "./NumberField";
 export { OwnedFields } from "./OwnedFields";
 export { PickField } from "./PickField";

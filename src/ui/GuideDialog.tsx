@@ -388,14 +388,15 @@ const DrawChapter = () => (
 				the settings change, and <b>Add</b> makes it ordinary shapes in a group. <b>Fills</b> is the
 				artboard, the box around the selection, or the inside of the one selected shape. A mesh is
 				one shape with a surface for each cell, so its <b>Facets</b> can be lit by other shapes. The
-				group keeps its settings: select it, and the panel's <b>Pattern</b> section changes them or
-				throws it again with <b>Shuffle</b>. A gradient is laid across a tiling's cells along the
-				angle, out from the center, round it, or as a spiral; <b>Tiled</b> colors each cell by its
-				place in the tiling instead (checks, a cube's faces), so no two neighbors are alike.{" "}
-				<b>Randomize</b>, in the dialog, is a whole new pattern: its kind, its colors and every
-				setting, and <b>Remix</b> throws new colors and settings for the same kind. <b>Patterns</b>,
-				beside the app's name at the top (or <b>File → Patterns page</b>), is the same generator by
-				itself, with a large picture to save as PNG or SVG and a link that holds the pattern.
+				group keeps its settings: select it, and the same command is <b>Change pattern</b>, as is
+				the panel's <b>Pattern</b> section, which also throws it again with <b>Shuffle</b>. A
+				gradient is laid across a tiling's cells along the angle, out from the center, round it, or
+				as a spiral; <b>Tiled</b> colors each cell by its place in the tiling instead (checks, a
+				cube's faces), so no two neighbors are alike. <b>Randomize</b>, in the dialog, is a whole
+				new pattern: its kind, its colors and every setting, and <b>Remix</b> throws new colors and
+				settings for the same kind. <b>Patterns</b>, beside the app's name at the top (or{" "}
+				<b>File → Patterns page</b>), is the same generator by itself, with a large picture to save
+				as PNG or SVG and a link that holds the pattern.
 			</p>
 		</Topic>
 
@@ -789,11 +790,12 @@ const ExportChapter = () => (
 
 				<li>
 					<b>Video</b> exports the whole loop, up to 60 fps. The smoothest option, and much smaller
-					than a GIF.
+					than a GIF. Each step down in <b>Quality</b> makes it about half as large.
 				</li>
 
 				<li>
 					<b>Animated SVG</b> exports the whole loop as vectors that play on their own in a browser.
+					A lower frame rate makes the file smaller.
 				</li>
 
 				<li>
@@ -803,14 +805,17 @@ const ExportChapter = () => (
 
 			<p>
 				<b>Scale</b> multiplies the artboard size for pixel formats. A 64 × 64 sprite at 8× is 512 ×
-				512. <b>Frame rate</b> sets the fps of a GIF or video, independent of the document's FPS.
+				512. <b>Frame rate</b> sets the fps of a GIF, video or animated SVG, independent of the
+				document's FPS.
 			</p>
 
 			<p>
-				<b>Part</b> takes only some of the loop. <b>Length</b> plays it several times in one GIF or
-				video: set how many <b>Loops</b>, or type a <b>Total</b> such as 15 seconds. It goes to the
-				nearest whole number of loops, so the end meets the start. Extra loops take almost no time
-				to make.
+				<b>Part</b> takes only some of the loop. The end of a part seldom matches its start, so it
+				jumps when it repeats: set <b>Playback</b> to <b>Back and forth</b>, or to <b>Once</b> to
+				stop at the end.
+				<b>Length</b> plays it several times in one GIF or video: set how many <b>Loops</b>, or type
+				a <b>Total</b> such as 15 seconds. It goes to the nearest whole number of loops, so the end
+				meets the start. Extra loops take almost no time to make.
 			</p>
 
 			<p>

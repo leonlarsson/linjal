@@ -5,7 +5,7 @@ export const APP_NAME = "Linjal";
 export const APP_TAGLINE =
 	"A free editor for drawing and animating SVG and vector art, in the browser";
 
-/** Where someone who likes it can buy its maker a coffee. */
+/** Where someone who likes it can support it, by buying its maker a coffee. */
 export const APP_SUPPORT_URL = "https://buymeacoffee.com/mozzy";
 
 /** Where it lives, without a slash at the end. Links in previews and for search engines start here. */

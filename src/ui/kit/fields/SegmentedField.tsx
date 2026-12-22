@@ -16,6 +16,8 @@ interface ISegmentOption<TValue extends string> {
 	disabled?: boolean;
 	/** Why it's disabled, as a tooltip on it. */
 	disabledReason?: string;
+	/** What choosing it does, as a tooltip on it, where its label can't say it all. */
+	about?: string;
 	/**
 	 * Bold, with a dot after the label, while another option is pressed: what's chosen lies
 	 * under this one (the family of the kind picked, while another family is shown). Not by
@@ -33,6 +35,8 @@ interface ISegmentedFieldProps<TValue extends string> {
 	options: ISegmentOption<TValue>[];
 	onChange: (value: TValue) => void;
 	disabled?: boolean;
+	/** A long label takes room from the short ones where it would be cut; else all are as wide. */
+	keepsLabelsWhole?: boolean;
 	action?: ReactNode;
 	hint?: ReactNode;
 }
@@ -45,6 +49,8 @@ interface ISegmentedProps<TValue extends string> {
 	options: ISegmentOption<TValue>[];
 	onChange: (value: TValue) => void;
 	disabled?: boolean;
+	/** A long label takes room from the short ones where it would be cut; else all are as wide. */
+	keepsLabelsWhole?: boolean;
 	/**
 	 * `sm`: a row's own height (20px), each option as wide as its label: for a header, where it
 	 * mustn't read as one of the fields under it.
@@ -61,6 +67,7 @@ export const Segmented = <TValue extends string>({
 	onChange,
 	disabled,
 	size,
+	keepsLabelsWhole,
 }: ISegmentedProps<TValue>) => {
 	const labelOf = (option: ISegmentOption<TValue>) => (
 		<span className={styles.segmentLabel} data-marked={option.isMarked || undefined}>
@@ -75,6 +82,7 @@ export const Segmented = <TValue extends string>({
 		<ToggleGroup<TValue>
 			className={styles.segments}
 			data-size={size}
+			data-whole-labels={keepsLabelsWhole || undefined}
 			aria-label={label}
 			aria-labelledby={labelledBy}
 			value={[value]}
@@ -108,6 +116,16 @@ export const Segmented = <TValue extends string>({
 							</Toggle>
 						</span>
 					</Tooltip>
+				) : option.about ? (
+					<Tooltip key={option.value} label={option.label} about={option.about}>
+						<Toggle<TValue>
+							className={styles.segment}
+							value={option.value}
+							disabled={option.disabled}
+						>
+							{labelOf(option)}
+						</Toggle>
+					</Tooltip>
 				) : (
 					<Toggle<TValue>
 						key={option.value}
@@ -132,6 +150,7 @@ export const SegmentedField = <TValue extends string>({
 	disabled,
 	action,
 	hint,
+	keepsLabelsWhole,
 }: ISegmentedFieldProps<TValue>) => {
 	const labelId = useId();
 	return (
@@ -141,6 +160,7 @@ export const SegmentedField = <TValue extends string>({
 				value={value}
 				options={options}
 				disabled={disabled}
+				keepsLabelsWhole={keepsLabelsWhole}
 				onChange={onChange}
 			/>
 		</Field>

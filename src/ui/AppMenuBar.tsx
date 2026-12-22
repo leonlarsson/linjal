@@ -67,7 +67,7 @@ import {
 import { clearGuides } from "#/editor/guides";
 import { pickFilesToImport } from "#/editor/importing";
 import { duplicateLinked, selectLinked, unlinkSelection } from "#/editor/links";
-import { openPatternDialog } from "#/editor/patterns";
+import { openPatternDialog, usePatternCommandName } from "#/editor/patterns";
 import {
 	goHome,
 	openDocFromFile,
@@ -257,6 +257,7 @@ const SelectMenu = () => {
 };
 
 const ObjectMenu = () => {
+	const patternCommand = usePatternCommandName();
 	const doc = useEditor((s) => s.doc);
 	const setDialog = useEditor((s) => s.setDialog);
 	const selection = useEditor((s) => s.selection);
@@ -460,7 +461,7 @@ const ObjectMenu = () => {
 			/>
 
 			<MenuItem
-				label="Generate pattern…"
+				label={patternCommand}
 				shortcut={formatForDisplay("Shift+G")}
 				onClick={() => openPatternDialog()}
 			/>

@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { Button } from "./Button";
 import { releaseFocusAfterClosing } from "./focus";
+import { useCountsAsOpen } from "./openDialogs";
 import { useDialogDrag } from "./useDialogDrag";
 
 import styles from "./Dialog.module.css";
@@ -43,6 +44,7 @@ export const ConfirmDialog = ({
 	confirmDelaySeconds = 0,
 }: IConfirmDialogProps) => {
 	const dragHandle = useDialogDrag();
+	useCountsAsOpen(open);
 	const [secondsLeft, setSecondsLeft] = useState(confirmDelaySeconds);
 	// The count starts over each time a question is asked: the title tells one from the next.
 	useEffect(() => {

@@ -1,6 +1,6 @@
 import { type Hotkey, useHotkeys } from "@tanstack/react-hotkeys";
 
-import { openPatternDialog } from "#/editor/patterns";
+import { openPatternDialog, patternCommandName } from "#/editor/patterns";
 
 import {
 	arrange,
@@ -65,6 +65,10 @@ interface IShortcut {
 	hotkey: Hotkey;
 	callback: () => void;
 	options: { preventDefault?: boolean; meta: { name: string; group: string } };
+	/** Its name for what's selected now, where that differs: what the palette lists it as. */
+	nameNow?: () => string;
+	/** Still works beside a dialog that shows its settings on the artwork, as undoing and zooming do. */
+	worksBesideDialog?: boolean;
 }
 
 /** Every shortcut that is a command: a key, what it does, and its name and group for people. */
@@ -81,16 +85,19 @@ const shortcuts = (): IShortcut[] => [
 		hotkey: "Mod+Z",
 		callback: () => editor().undo(),
 		options: { meta: { name: "Undo", group: "Edit" } },
+		worksBesideDialog: true,
 	},
 	{
 		hotkey: "Mod+Shift+Z",
 		callback: () => editor().redo(),
 		options: { meta: { name: "Redo", group: "Edit" } },
+		worksBesideDialog: true,
 	},
 	{
 		hotkey: "Mod+Y",
 		callback: () => editor().redo(),
 		options: { meta: { name: "Redo", group: "Edit" } },
+		worksBesideDialog: true,
 	},
 	{
 		hotkey: "Mod+C",
@@ -294,6 +301,7 @@ const shortcuts = (): IShortcut[] => [
 		hotkey: "Shift+G",
 		callback: () => openPatternDialog(),
 		options: { meta: { name: "Generate pattern…", group: "Arrange" } },
+		nameNow: () => patternCommandName(editor().doc, editor().selection.shapeIds),
 	},
 	{
 		hotkey: "Mod+Alt+O",
@@ -407,26 +415,31 @@ const shortcuts = (): IShortcut[] => [
 		hotkey: "Mod+0",
 		callback: fitArtboard,
 		options: { meta: { name: "Fit artboard", group: "View" } },
+		worksBesideDialog: true,
 	},
 	{
 		hotkey: "Mod+1",
 		callback: zoomToActualSize,
 		options: { meta: { name: "Actual size", group: "View" } },
+		worksBesideDialog: true,
 	},
 	{
 		hotkey: "Shift+2",
 		callback: zoomToSelection,
 		options: { meta: { name: "Zoom to selection", group: "View" } },
+		worksBesideDialog: true,
 	},
 	{
 		hotkey: "Mod+=",
 		callback: zoomIn,
 		options: { meta: { name: "Zoom in", group: "View" } },
+		worksBesideDialog: true,
 	},
 	{
 		hotkey: "Mod+-",
 		callback: zoomOut,
 		options: { meta: { name: "Zoom out", group: "View" } },
+		worksBesideDialog: true,
 	},
 	{
 		hotkey: "Mod+'",
@@ -516,6 +529,8 @@ export interface ICommand {
 	/** The key that does the same, if it has one. */
 	hotkey?: string;
 	run: () => void;
+	/** Another name a search finds it by. */
+	alsoCalled?: string;
 }
 
 /** The shortcuts as commands, for the command palette: one of each name, with its first key. */
@@ -524,7 +539,13 @@ export const shortcutCommands = (): ICommand[] => {
 	for (const shortcut of shortcuts()) {
 		const { name, group } = shortcut.options.meta;
 		if (!commands.has(name)) {
-			commands.set(name, { name, group, hotkey: String(shortcut.hotkey), run: shortcut.callback });
+			commands.set(name, {
+				name: shortcut.nameNow?.() ?? name,
+				alsoCalled: name,
+				group,
+				hotkey: String(shortcut.hotkey),
+				run: shortcut.callback,
+			});
 		}
 	}
 	return [...commands.values()];
@@ -535,10 +556,22 @@ export const shortcutCommands = (): ICommand[] => {
  * people in Help → Keyboard shortcuts (`ui/KeysDialog.tsx`), which reads the same registrations.
  *
  * Every one leaves text fields alone (`ignoreInputs`), so Ctrl+C, Ctrl+A and Backspace do
- * what they always do while typing.
+ * what they always do while typing. While a dialog is open they stand down, or Delete would
+ * delete what's selected behind it and Tab couldn't move through it; beside one that shows its
+ * settings on the artwork, undoing and zooming still work.
  */
-export const useShortcuts = () => {
-	useHotkeys(shortcuts(), { ignoreInputs: true });
+export const useShortcuts = (dialog: "over" | "beside" | null) => {
+	useHotkeys(
+		shortcuts().map(({ hotkey, callback, options, worksBesideDialog }) => ({
+			hotkey,
+			callback,
+			options: {
+				...options,
+				enabled: dialog === null || (dialog === "beside" && worksBesideDialog === true),
+			},
+		})),
+		{ ignoreInputs: true },
+	);
 
 	// Space is held to pan, so it plays and pauses on a tap: let go without having dragged.
 	useHotkeys(
@@ -564,6 +597,6 @@ export const useShortcuts = () => {
 				options: { eventType: "keyup" },
 			},
 		],
-		{ ignoreInputs: true },
+		{ ignoreInputs: true, enabled: dialog === null },
 	);
 };

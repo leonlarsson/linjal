@@ -261,8 +261,8 @@ test("a first visit gets the start page, and the save status follows the work", 
 	const screen = page.locator("[data-home]");
 	await expect(screen).toContainText("Templates");
 	await expect(page.getByRole("menubar")).toHaveCount(0);
-	// Buy me a coffee, whole, beside the page's name.
-	await expect(screen.getByRole("link", { name: "Buy me a coffee" })).toHaveAttribute(
+	// The support link, whole, beside the page's name.
+	await expect(screen.getByRole("link", { name: "Support Linjal" })).toHaveAttribute(
 		"href",
 		/buymeacoffee\.com/,
 	);
@@ -332,7 +332,8 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 	await page.getByRole("button", { name: "Undo" }).click();
 	expect(await height()).toBe(first);
 	// Change pattern opens the dialog on its settings, and Update replaces what's in the group.
-	await page.getByRole("button", { name: "Change pattern…" }).click();
+	// (The panel's own button: the tool rail's says the same.)
+	await page.getByRole("button", { name: "Change pattern…" }).filter({ hasText: "Change" }).click();
 	await expect(page.getByRole("button", { name: "Peaks" })).toHaveAttribute("aria-pressed", "true");
 	await pickPatternKind(page, "Tilings", "Squares");
 	await expect.poll(made).toBe(1);
@@ -934,7 +935,10 @@ test("a duplicated group keeps its own keyframes", async ({ page }) => {
 
 test("keyframes are pasted back onto the document or a group, and from one group onto another", async ({
 	page,
+	context,
 }) => {
+	// Else Copy can't write to the clipboard, and what another test left there is pasted instead.
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	await openEditor(page);
 	const selectShape = (id: string) =>
 		act(page, (s, one) => s.select({ ...s.selection, shapeIds: [one as string] }), id);
@@ -1303,6 +1307,83 @@ test("Pattern… on the first screen opens the generator on a random pattern, on
 	await expect(page.getByRole("dialog", { name: "Generate pattern" })).toBeVisible();
 });
 
+test("a new pattern clipped to its margin is selected whole, and takes the motion picked for it", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) =>
+		s.openDoc({
+			...s.doc,
+			shapes: [],
+			groups: [],
+			animation: { ...s.doc.animation, tracks: [] },
+		}),
+	);
+	await page.evaluate(async () => {
+		const patterns = await import("/src/editor/patterns.ts" as string);
+		const { DEFAULT_PATTERN } = await import("/src/doc/patterns.ts" as string);
+		patterns.applyPattern(
+			{ ...DEFAULT_PATTERN, kind: "bubbles", margin: 30, clipsToMargin: true },
+			{ target: "artboard", isBehind: false, groupId: null },
+			{
+				duration: 3,
+				tracks: [
+					{
+						property: "colorOffset",
+						keys: [
+							{ id: "a", time: 0, value: 0, ease: "linear", easeCurve: null },
+							{ id: "b", time: 3, value: 1, ease: "linear", easeCurve: null },
+						],
+					},
+				],
+			},
+		);
+	});
+	const made = await read(page, (s) => ({
+		isWhole: s.doc.shapes.every((shape) => s.selection.shapeIds.includes(shape.id)),
+		patternId: s.doc.groups.find((group) => group.pattern)?.id,
+		groupCount: s.doc.groups.length,
+		movedIds: s.doc.animation.tracks.map((track) => track.shapeId),
+	}));
+	expect(made.groupCount).toBe(2);
+	expect(made.isWhole).toBe(true);
+	expect(made.movedIds).toEqual([made.patternId]);
+});
+
+test("with a pattern selected, everything that offers one says Change pattern", async ({
+	page,
+}) => {
+	await openEditor(page);
+	const rail = page.getByRole("navigation", { name: "Tools" });
+	await expect(rail.getByRole("button", { name: /Generate pattern/ })).toBeVisible();
+	await page.keyboard.press("Shift+G");
+	await page
+		.getByRole("dialog", { name: "Generate pattern" })
+		.getByRole("button", { name: "Add", exact: true })
+		.click();
+	await expect(rail.getByRole("button", { name: /Generate pattern/ })).toHaveCount(0);
+	await rail.getByRole("button", { name: /Change pattern/ }).click();
+	const dialog = page.getByRole("dialog", { name: "Change pattern" });
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole("button", { name: "Cancel" }).click();
+	await page.getByRole("menuitem", { name: "Object", exact: true }).click();
+	await expect(page.getByRole("menuitem", { name: "Change pattern…" })).toBeVisible();
+	await page.keyboard.press("Escape");
+	const at = await onCanvas(page, [256, 256]);
+	await page.mouse.click(at.x, at.y, { button: "right" });
+	await expect(page.getByRole("menuitem", { name: "Change pattern…" })).toBeVisible();
+	await page.keyboard.press("Escape");
+	// The palette finds it by either name.
+	await page.keyboard.press("ControlOrMeta+k");
+	await page.keyboard.type("generate pattern");
+	await page.getByRole("option", { name: /Change pattern/ }).click();
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole("button", { name: "Cancel" }).click();
+	// With something else selected it's a new one again.
+	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
+	await expect(rail.getByRole("button", { name: /Generate pattern/ })).toBeVisible();
+});
+
 test("the patterns page makes a pattern, keeps it in its link, saves it and opens it in the editor", async ({
 	page,
 	context,
@@ -1417,7 +1498,7 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	await page.getByRole("button", { name: "Cycle colors" }).click();
 	await expect(page.getByRole("slider", { name: "Cycle colors speed" })).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
-	// Its loop is exported through the export dialog, which opens on GIF.
+	// Its loop is exported through the export dialog, which opens on GIF for a picture this small.
 	await page.getByRole("button", { name: "Export", exact: true }).click();
 	await page.getByRole("menuitem", { name: /^Export animation/ }).click();
 	const download = page.waitForEvent("download", { timeout: 60_000 });
@@ -1430,6 +1511,23 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 		"aria-disabled",
 		"true",
 	);
+	// The menu's last item is the maker's own: a real link, in a tab of its own.
+	const support = page.getByRole("menuitem", { name: /^Support Linjal/ });
+	await expect(support).toHaveAttribute("href", /buymeacoffee\.com/);
+	await expect(support).toHaveAttribute("target", "_blank");
+});
+
+test("a large moving pattern is exported as a video unless another format is picked", async ({
+	page,
+}) => {
+	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 1920, height: 1080 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.getByRole("button", { name: /^Motion/ }).click();
+	await page.getByRole("button", { name: "Cycle colors" }).click();
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	await page.getByRole("menuitem", { name: /^Export animation/ }).click();
+	await expect(page.getByRole("button", { name: "Export video" })).toBeVisible();
+	await expect(page.getByRole("tab", { name: "GIF" })).toBeEnabled();
 });
 
 test("a moving example is put in hand with one click on the patterns page, to change from there", async ({
@@ -1802,7 +1900,7 @@ test("Change pattern on a moving pattern shows it at the playhead, keyframes wha
 	});
 	// The pattern's own shape, selected with its group, adds no empty row of its own.
 	await expect(page.getByText("Size", { exact: true }).last()).toBeVisible();
-	await page.getByRole("button", { name: "Change pattern…" }).click();
+	await page.getByRole("button", { name: "Change pattern…" }).filter({ hasText: "Change" }).click();
 	const size = page.getByRole("dialog").getByRole("slider", { name: "Size" });
 	await expect(size).toHaveAttribute("aria-valuenow", "65");
 	await expect(page.getByRole("button", { name: "Add size keyframe" })).toBeVisible();
@@ -2099,6 +2197,100 @@ test("the Snap to grid button shows the grid while it's on and hides it when it'
 	expect(await grid()).toEqual([false, false]);
 });
 
+test("resizing lands the side that's dragged on a guide, at an angle and with Shift too", async ({
+	page,
+}) => {
+	await openEditor(page);
+	const setUp = (rotation: number) =>
+		act(
+			page,
+			(s, turn) => {
+				const gem = s.doc.shapes.find((shape) => shape.name === "Gem");
+				if (!gem) {
+					throw new Error("The gem isn't there.");
+				}
+				s.openDoc({
+					...s.doc,
+					shapes: [
+						{
+							...gem,
+							effects: [],
+							transform: { ...gem.transform, x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: turn },
+						},
+					],
+					animation: { ...s.doc.animation, tracks: [] },
+					guides: [
+						{ id: "across", axis: "vertical", position: 430 },
+						{ id: "down", axis: "horizontal", position: 440 },
+					],
+				});
+				s.select({ ...s.selection, shapeIds: [gem.id] });
+			},
+			rotation,
+		);
+	const box = () =>
+		page.evaluate(async () => {
+			const { gizmoOf } = await import("/src/editor/gizmo.ts" as string);
+			const { bounds } = gizmoOf(globalThis.__editorStore.getState());
+			return bounds as { minX: number; minY: number; maxX: number; maxY: number };
+		});
+	/** Drags the corner at the bottom right to a place, with a key held or none. */
+	const dragCorner = async (to: [number, number], key?: "Shift" | "Control" | "Alt") => {
+		const { maxX, maxY } = await box();
+		const from = await onCanvas(page, [maxX, maxY]);
+		const end = await onCanvas(page, to);
+		await page.mouse.move(from.x, from.y);
+		await page.mouse.down();
+		if (key) {
+			await page.keyboard.down(key);
+		}
+		await page.mouse.move(end.x, end.y, { steps: 5 });
+		await page.mouse.up();
+		if (key) {
+			await page.keyboard.up(key);
+		}
+		return box();
+	};
+
+	await setUp(0);
+	const before = await box();
+	const upright = await dragCorner([426, 437]);
+	expect(upright.maxX).toBeCloseTo(430, 2);
+	expect(upright.maxY).toBeCloseTo(440, 2);
+	// The far corner stays where it was.
+	expect(upright.minX).toBeCloseTo(before.minX, 2);
+	expect(upright.minY).toBeCloseTo(before.minY, 2);
+
+	// Ctrl leaves it where the pointer is.
+	await setUp(0);
+	expect((await dragCorner([426, 437], "Control")).maxX).toBeCloseTo(426, 0);
+
+	// Shift keeps the proportion: one side lands, and the shape isn't pulled out of shape.
+	await setUp(0);
+	const held = await dragCorner([427, 300], "Shift");
+	expect(held.maxX).toBeCloseTo(430, 2);
+	expect((held.maxX - held.minX) / (held.maxY - held.minY)).toBeCloseTo(
+		(before.maxX - before.minX) / (before.maxY - before.minY),
+		3,
+	);
+
+	// Alt, from the center: the side lands, and the center stays.
+	await setUp(0);
+	const centered = await dragCorner([427, 380], "Alt");
+	expect(centered.maxX).toBeCloseTo(430, 2);
+	expect((centered.minX + centered.maxX) / 2).toBeCloseTo((before.minX + before.maxX) / 2, 2);
+
+	// At an angle a side doesn't come where the pointer is, and lands all the same.
+	await setUp(30);
+	const turned = await box();
+	let landed = turned;
+	for (let to = 0; to < 60 && Math.abs(landed.maxX - 430) > 0.01; to += 6) {
+		await setUp(30);
+		landed = await dragCorner([400 + to, turned.maxY + 1]);
+	}
+	expect(landed.maxX).toBeCloseTo(430, 1);
+});
+
 test("a guide is dragged out of a ruler, snapped to, moved, and removed off the canvas", async ({
 	page,
 }) => {
@@ -2374,7 +2566,7 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 			expect(box?.height).toBe(36);
 		}
 	}
-	await bar.getByRole("link", { name: "Linjal" }).click();
+	await bar.getByRole("link", { name: "Linjal", exact: true }).click();
 	await page.waitForURL((url) => url.pathname === "/");
 });
 
@@ -3164,4 +3356,78 @@ test("a glow's color is Auto until one is picked, in one undo step, and can go b
 		),
 	).toBe(false);
 	await expect(field).toHaveAttribute("placeholder", "Auto");
+});
+
+test("the words beside a switch in the options bar work it too", async ({ page }) => {
+	await openEditor(page);
+	const autoSelect = page.getByRole("switch", { name: "Auto-select" });
+	const wasOn = await read(page, (s) => s.preferences.selectsOnClick);
+	const words = page.getByText("Auto-select", { exact: true });
+	await words.click();
+	await expect(autoSelect).toBeChecked({ checked: !wasOn });
+	// At their edge as well, up against the switch.
+	await words.click({ position: { x: 1, y: 8 } });
+	await expect(autoSelect).toBeChecked({ checked: wasOn });
+
+	// The Artboard tool's, whose words also say what it does.
+	await act(page, (s) => s.setTool("artboard"));
+	const scales = page.getByRole("switch", { name: "Scale artwork" }).first();
+	await page.getByText("Scale artwork", { exact: true }).first().click();
+	await expect(scales).toBeChecked();
+	await page.mouse.move(600, 500);
+	await page.getByText("Scale artwork", { exact: true }).first().hover();
+	await expect(page.getByText(/^The artwork gets larger or smaller/)).toBeVisible();
+});
+
+test("the editor's shortcuts stand down behind a dialog, and undoing works beside one", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) => s.select({ shapeIds: [s.doc.shapes[0].id] }));
+	const state = () =>
+		read(page, (s) => ({
+			count: s.doc.shapes.length,
+			tool: s.tool,
+			editing: s.selection.editingId,
+			selected: s.selection.shapeIds.length,
+		}));
+	const before = await state();
+
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "GIF" }).click();
+	// Tab moves through it, all the way to its main action.
+	const main = dialog.getByRole("button", { name: "Export GIF" });
+	for (let i = 0; i < 25 && !(await main.evaluate((el) => el === document.activeElement)); i++) {
+		await page.keyboard.press("Tab");
+	}
+	await expect(main).toBeFocused();
+	for (const key of ["Delete", "Control+d", "p", "Control+a"]) {
+		await page.keyboard.press(key);
+	}
+	expect(await state()).toEqual(before);
+	// The Escape that closes it doesn't let go of what's selected as well.
+	await page.keyboard.press("Escape");
+	await expect(dialog).toHaveCount(0);
+	expect(await state()).toEqual(before);
+	await page.keyboard.press("Control+d");
+	await expect.poll(async () => (await state()).count).toBe(before.count + 1);
+
+	// Beside a dialog that shows its settings on the artwork, only undoing and zooming work.
+	await act(page, (s) => s.setDialog("repeat"));
+	const beside = page.getByRole("dialog");
+	await beside.getByRole("button", { name: "Cancel" }).focus();
+	await page.keyboard.press("Delete");
+	expect((await state()).count).toBe(before.count + 1);
+	await page.keyboard.press("Control+z");
+	await expect.poll(async () => (await state()).count).toBe(before.count);
+	await page.keyboard.press("Escape");
+	await expect(beside).toHaveCount(0);
+
+	// They're still listed while the list itself is what's open.
+	await act(page, (s) => s.setDialog("keys"));
+	await expect(page.getByRole("dialog").getByText("Toggle point editing")).toBeVisible();
+	await expect(
+		page.getByRole("dialog").getByText("Duplicate", { exact: true }).first(),
+	).toBeVisible();
 });

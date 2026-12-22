@@ -149,6 +149,23 @@
 	margin-top: 2px;
 }
 
+/* What it says can be settled right there: the buttons start where its words do. */
+.hintWithActions {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.hintActions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.hintActions[data-tone="warning"] {
+	padding-left: 17px;
+}
+
 /* Under a field's row, a hint starts where the control does. */
 .field > .hint {
 	padding-left: calc(var(--label-width) + var(--row-gap));
@@ -279,7 +296,7 @@
 }
 
 /* A number box not being typed in is dragged to change its number; a click types. */
-.wellInput[data-drags]:not(:focus) {
+.wellInput[data-drags]:not(:focus, :disabled) {
 	cursor: ew-resize;
 }
 
@@ -450,6 +467,10 @@
 	color: var(--text-muted);
 	cursor: ew-resize;
 	user-select: none;
+}
+
+.axisLetter[data-disabled] {
+	cursor: default;
 }
 
 /* A word in the letter's place ("From"): as wide as it is. */
@@ -639,6 +660,30 @@
 	border-color: var(--surface);
 }
 
+.labeledSwitch {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+
+/* The gap is the words' own, so there's nowhere between them and the switch that does nothing. */
+.labeledSwitch > label {
+	padding: 4px 0 4px 6px;
+	cursor: pointer;
+	user-select: none;
+}
+
+.labeledSwitch:hover:not([data-disabled]) > label {
+	color: var(--text);
+}
+
+.labeledSwitch[data-disabled] > label {
+	cursor: default;
+	color: var(--text-faint);
+}
+
 /* ------------------------------------------------------------- segmented */
 
 .segments {
@@ -669,6 +714,10 @@
 	transition:
 		background 100ms ease,
 		color 100ms ease;
+}
+
+.segments[data-whole-labels] .segment {
+	min-width: max-content;
 }
 
 .segmentLabel {
