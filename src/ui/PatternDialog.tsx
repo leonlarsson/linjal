@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import { motionOfGroup, STILL, settingsAt, withSettingsEdit } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN } from "#/doc/patterns";
+import { setDialogUndo } from "#/editor/dialogUndo";
+import { DEFAULT_GRID } from "#/editor/patternLink";
 import {
 	applyPattern,
 	askedPatternTarget,
@@ -15,6 +17,7 @@ import { editor, useEditor } from "#/editor/store";
 
 import { Dialog, SegmentedField, SwitchField } from "./kit";
 import { PatternSettings } from "./PatternSettings";
+import { usePictureHistory } from "./usePictureHistory";
 
 import styles from "./PatternDialog.module.css";
 
@@ -32,18 +35,34 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 	// Read as the selection changes, which is all that can change it while this is open.
 	const hasOutline = useEditor((s) => s.selection.shapeIds.length === 1) && !!outlineForPattern();
 	const setPreview = useEditor((s) => s.setPreview);
-	const [settings, setSettings] = useState<TPatternSettings>(() => {
+	const startsFrom = (): TPatternSettings => {
 		if (kept) {
 			const { box: _box, ...own } = kept;
 			return { ...DEFAULT_PATTERN, ...own };
 		}
 		return startingPatternSettings();
-	});
+	};
 	// How its settings are keyframed: the group's own, changed here and written back on Update.
 	// The column shows the settings as they are at the playhead, as the inspector shows a shape.
-	const [motion, setMotion] = useState(() =>
-		kept && groupId ? motionOfGroup(editor().doc, groupId) : STILL,
-	);
+	// Both are one picture, as on the patterns page, so they're undone and redone as there; its size
+	// and grid say nothing here.
+	const [opening] = useState(() => ({
+		settings: startsFrom(),
+		motion: {
+			...(kept && groupId ? motionOfGroup(editor().doc, groupId) : STILL),
+			duration: editor().doc.animation.duration,
+		},
+		grid: DEFAULT_GRID,
+		width: 1,
+		height: 1,
+	}));
+	const { picture, setPicture, undoneTo, redoneTo, undo, redo } = usePictureHistory(opening);
+	const { settings, motion = STILL } = picture;
+	// Ctrl+Z is for the pattern in hand while this is open, not for the drawing behind it.
+	useEffect(() => {
+		setDialogUndo({ undo, redo });
+		return () => setDialogUndo(null);
+	}, []);
 	const time = useEditor((s) => s.time);
 	const duration = useEditor((s) => s.doc.animation.duration);
 	const loop = { ...motion, duration };
@@ -88,22 +107,18 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 					settings={shown}
 					onChange={(next) => {
 						const edit = withSettingsEdit(settings, loop, shown, next, time);
-						setSettings(edit.settings);
-						setMotion(edit.motion);
+						setPicture({ ...picture, settings: edit.settings, motion: edit.motion });
 					}}
 					moves={{
 						motion: loop,
 						base: settings,
 						time,
-						onChange: (next, base) => {
-							setMotion(next);
-							if (base) {
-								setSettings(base);
-							}
-						},
+						onChange: (next, base) =>
+							setPicture({ ...picture, motion: next, settings: base ?? settings }),
 						loopLengthOff: "In the editor, the timeline's Length is the loop's.",
 					}}
 					swatches={palette}
+					undo={{ canUndo: !!undoneTo, canRedo: !!redoneTo, onUndo: undo, onRedo: redo }}
 					before={
 						<SegmentedField
 							label="Fills"

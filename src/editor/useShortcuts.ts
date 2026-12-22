@@ -42,10 +42,12 @@ import {
 	unlockAll,
 	weldSelection,
 } from "./commands";
+import { redoInHand, undoInHand } from "./dialogUndo";
 import { duplicateLinked } from "./links";
 import { openDocFromFile, saveDocAs, saveDocToFile } from "./persistence";
 import { editor, type TToolId } from "./store";
 import { TOOLS, toolOf } from "./tools";
+import { onSlider, unlessTyping } from "./typing";
 import {
 	fitArtboard,
 	spaceGesture,
@@ -83,19 +85,19 @@ const shortcuts = (): IShortcut[] => [
 	})),
 	{
 		hotkey: "Mod+Z",
-		callback: () => editor().undo(),
+		callback: undoInHand,
 		options: { meta: { name: "Undo", group: "Edit" } },
 		worksBesideDialog: true,
 	},
 	{
 		hotkey: "Mod+Shift+Z",
-		callback: () => editor().redo(),
+		callback: redoInHand,
 		options: { meta: { name: "Redo", group: "Edit" } },
 		worksBesideDialog: true,
 	},
 	{
 		hotkey: "Mod+Y",
-		callback: () => editor().redo(),
+		callback: redoInHand,
 		options: { meta: { name: "Redo", group: "Edit" } },
 		worksBesideDialog: true,
 	},
@@ -556,47 +558,69 @@ export const shortcutCommands = (): ICommand[] => {
  * people in Help → Keyboard shortcuts (`ui/KeysDialog.tsx`), which reads the same registrations.
  *
  * Every one leaves text fields alone (`ignoreInputs`), so Ctrl+C, Ctrl+A and Backspace do
- * what they always do while typing. While a dialog is open they stand down, or Delete would
+ * what they always do while typing; a slider just dragged isn't typed in, so Ctrl's keys work
+ * there (`unlessTyping()`). While a dialog is open they stand down, or Delete would
  * delete what's selected behind it and Tab couldn't move through it; beside one that shows its
  * settings on the artwork, undoing and zooming still work.
  */
 export const useShortcuts = (dialog: "over" | "beside" | null) => {
 	useHotkeys(
-		shortcuts().map(({ hotkey, callback, options, worksBesideDialog }) => ({
-			hotkey,
-			callback,
-			options: {
-				...options,
-				enabled: dialog === null || (dialog === "beside" && worksBesideDialog === true),
-			},
-		})),
+		shortcuts().map(({ hotkey, callback, options, worksBesideDialog }) => {
+			const typed = String(hotkey).startsWith("Mod+") ? unlessTyping(callback) : null;
+			return {
+				hotkey,
+				callback: typed?.callback ?? callback,
+				options: {
+					...options,
+					...typed?.options,
+					enabled: dialog === null || (dialog === "beside" && worksBesideDialog === true),
+				},
+			};
+		}),
 		{ ignoreInputs: true },
 	);
 
-	// Space is held to pan, so it plays and pauses on a tap: let go without having dragged.
+	// Space is held to pan, so it plays and pauses on a tap: let go without having dragged. Left to
+	// itself it gives way to whatever Space works (a button, a switch, a tab) and to every input; a
+	// slider is an input too but has no use for it, so there it's asked for by itself.
+	const pressSpace = () => {
+		spaceGesture.downAt = performance.now();
+		spaceGesture.hasPanned = false;
+	};
+	const releaseSpace = () => {
+		if (!spaceGesture.hasPanned && performance.now() - spaceGesture.downAt < 400) {
+			togglePlaying();
+		}
+	};
 	useHotkeys(
 		[
 			{
 				hotkey: "Space",
-				callback: () => {
-					spaceGesture.downAt = performance.now();
-					spaceGesture.hasPanned = false;
-				},
+				callback: pressSpace,
 				options: {
 					requireReset: true,
 					meta: { name: "Play or pause", group: "Animation" },
 				},
 			},
-			{
-				hotkey: "Space",
-				callback: () => {
-					if (!spaceGesture.hasPanned && performance.now() - spaceGesture.downAt < 400) {
-						togglePlaying();
-					}
-				},
-				options: { eventType: "keyup" },
-			},
+			{ hotkey: "Space", callback: releaseSpace, options: { eventType: "keyup" } },
 		],
 		{ ignoreInputs: true, enabled: dialog === null },
+	);
+	const spaceDown = onSlider(pressSpace);
+	const spaceUp = onSlider(releaseSpace);
+	useHotkeys(
+		[
+			{
+				hotkey: "Space",
+				callback: spaceDown.callback,
+				options: { ...spaceDown.options, requireReset: true },
+			},
+			{
+				hotkey: "Space",
+				callback: spaceUp.callback,
+				options: { ...spaceUp.options, eventType: "keyup" },
+			},
+		],
+		{ enabled: dialog === null, conflictBehavior: "allow" },
 	);
 };

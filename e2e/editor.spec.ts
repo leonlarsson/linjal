@@ -242,6 +242,7 @@ test("a still export shows the frame picked in the dialog", async ({ page }) => 
 	await openEditor(page);
 	await act(page, (s) => s.setDialog("export"));
 	const dialog = page.getByRole("dialog");
+	await dialog.getByRole("tab", { name: "PNG" }).click();
 	const frame = dialog.getByRole("textbox", { name: "Frame" });
 	await expect(frame).toHaveValue("0");
 	await frame.fill("12");

@@ -92,6 +92,7 @@ test("the export dialog copies the frame and scale picked in it, and only a PNG"
 		s.setDialog("export");
 	});
 	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "PNG" }).click();
 	await dialog.getByRole("combobox", { name: "Scale" }).click();
 	await page.getByRole("option", { name: "2×" }).click();
 	const button = dialog.getByRole("button", { name: "Copy as PNG" });
@@ -125,6 +126,7 @@ test("a browser that won't take the picture says so, and nothing ticks", async (
 		navigator.clipboard.write = () => Promise.reject(new Error("not allowed"));
 	});
 	await act(page, (s) => s.setDialog("export"));
+	await page.getByRole("dialog").getByRole("tab", { name: "PNG" }).click();
 	const button = page.getByRole("dialog").getByRole("button", { name: "Copy as PNG" });
 	await button.click();
 	await expect(page.getByText("Couldn't copy the picture").first()).toBeVisible();

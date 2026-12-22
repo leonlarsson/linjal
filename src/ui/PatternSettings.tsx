@@ -112,6 +112,7 @@ import {
 } from "./kit";
 import { PaintField } from "./PaintField";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
+import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 
 import styles from "./PatternSettings.module.css";
 
@@ -952,6 +953,8 @@ const SETTINGS_MODES: { value: TPatternSettingsMode; label: string }[] = [
 ];
 
 interface IColumnHeadProps {
+	/** Undo and Redo are in it as well, so the throws give up some of their width. */
+	hasUndo?: boolean;
 	children: ReactNode;
 }
 
@@ -961,8 +964,10 @@ interface IColumnHeadProps {
  * since it changes every one; the picture's size isn't in the column, so nothing above it can
  * look as if it's thrown too.
  */
-export const ColumnHead = ({ children }: IColumnHeadProps) => (
-	<div className={styles.head}>{children}</div>
+export const ColumnHead = ({ hasUndo = false, children }: IColumnHeadProps) => (
+	<div className={styles.head} data-with-undo={hasUndo ? "" : undefined}>
+		{children}
+	</div>
 );
 
 interface IThrowsProps {
@@ -973,6 +978,8 @@ interface IThrowsProps {
 	onShuffle: () => void;
 	/** Left out where there's no starting point to go back to (a grid). */
 	onReset?: () => void;
+	/** Undo and Redo, where there's no bar for them (the dialog, or the page on a phone). */
+	undo?: IUndoButtonsProps;
 	/** The seed Shuffle steps, typed in a popup a right-click on Shuffle opens (one pattern's). */
 	seed?: ISeedProps;
 	/** A search over every setting, its magnifier at the end of the row (one pattern's). */
@@ -1059,6 +1066,7 @@ export const Throws = ({
 	onRemix,
 	onShuffle,
 	onReset,
+	undo,
 	seed,
 	search,
 }: IThrowsProps) => {
@@ -1093,7 +1101,7 @@ export const Throws = ({
 		);
 	}
 	return (
-		<ColumnHead>
+		<ColumnHead hasUndo={!!undo}>
 			<Tooltip
 				label={`${isForAll ? "A whole new pattern in every tile" : "A whole new pattern"}: its kind, its colors and every setting`}
 			>
@@ -1133,6 +1141,8 @@ export const Throws = ({
 					onClick={onReset}
 				/>
 			)}
+
+			{undo && <UndoButtons {...undo} size="sm" />}
 
 			{search && (
 				<IconButton
@@ -1559,6 +1569,8 @@ interface IPatternSettingsProps {
 	moves?: IPatternMoves;
 	/** Hotspots can be placed on the picture itself (the patterns page). */
 	hotspotPlaces?: IHotspotPlaces;
+	/** Undo and Redo beside the throws, where there's no bar for them. */
+	undo?: IUndoButtonsProps;
 }
 
 /** Placing hotspots on the picture: whether that's on, and which one is picked here and there. */
@@ -1599,6 +1611,7 @@ export const PatternSettings = ({
 	after,
 	moves,
 	hotspotPlaces,
+	undo,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
@@ -1777,6 +1790,7 @@ export const PatternSettings = ({
 				}
 				onShuffle={() => change({ seed: settings.seed + 1 })}
 				onReset={() => throwSettings(startingSettingsOf(settings.kind))}
+				undo={undo}
 				seed={{ value: settings.seed, onChange: (seed) => change({ seed }), word: seedWord }}
 				search={{ query, onQuery: setQuery }}
 			/>

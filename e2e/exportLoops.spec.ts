@@ -621,6 +621,7 @@ test("an animation that doesn't end where it starts plays once, and stops on its
 	const dialog = page.getByRole("dialog", { name: "Export" });
 	const said = dialog.getByText(/so it's set to play once/);
 	const jumps = dialog.getByText(/it jumps each time it repeats/);
+	await dialog.getByRole("tab", { name: "PNG" }).click();
 	await expect(dialog.getByRole("group", { name: "Playback" })).toHaveCount(0);
 	await dialog.getByRole("tab", { name: "Animated SVG" }).click();
 	await expect(said).toBeVisible();
@@ -717,4 +718,41 @@ test("each way to play says what it does in the format picked, and a greyed numb
 	await dialog.getByRole("tab", { name: "Video" }).click();
 	await once.hover();
 	await expect(page.getByText(/Nearly the same as Loop with 1 loop\.$/)).toBeVisible();
+});
+
+test("the export dialog opens on the format last used, for a still drawing and a moving one apart", async ({
+	page,
+}) => {
+	await openEditor(page);
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	const open = () => act(page, (s) => s.setDialog("export"));
+	const tab = (name: string) => dialog.getByRole("tab", { name, exact: true });
+	// The first starter moves, so it opens on a format that does.
+	await open();
+	await expect(tab("GIF")).toHaveAttribute("aria-selected", "true");
+	// Looked at and not used, a format isn't kept.
+	await tab("Sprite sheet").click();
+	await page.keyboard.press("Escape");
+	await open();
+	await expect(tab("GIF")).toHaveAttribute("aria-selected", "true");
+	await tab("SVG").click();
+	await Promise.all([
+		page.waitForEvent("download"),
+		dialog.getByRole("button", { name: "Export SVG" }).click(),
+	]);
+	await expect(dialog).toHaveCount(0);
+	await open();
+	await expect(tab("SVG")).toHaveAttribute("aria-selected", "true");
+	await page.keyboard.press("Escape");
+	// One with nothing that moves has its own.
+	await act(page, (s) =>
+		s.openDoc({
+			...s.doc,
+			shapes: s.doc.shapes.slice(0, 1).map((shape) => ({ ...shape, effects: [], follow: null })),
+			groups: [],
+			animation: { ...s.doc.animation, tracks: [] },
+		}),
+	);
+	await open();
+	await expect(tab("PNG")).toHaveAttribute("aria-selected", "true");
 });
