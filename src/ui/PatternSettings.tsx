@@ -27,6 +27,7 @@ import {
 	ownGroupsOf,
 	ownPatch,
 	ownPathIn,
+	ownSettingsOf,
 	ownValueOf,
 	type TConnection,
 	type THotspot,
@@ -174,6 +175,7 @@ const drawKindPicture = (
 				// Its glow as it's set, since light can't shine on paper.
 				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
 				dither: DEFAULT_PATTERN.dither,
+				decals: DEFAULT_PATTERN.decals,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -288,6 +290,7 @@ const GRADIENT_SHAPES: { value: TPatternSettings["gradientShape"]; label: string
 /** What the switch that turns a kind's lines on does, by what they are (`linesOf()`). */
 const LINE_SWITCH_HINTS: Partial<Record<TPatternLines, string>> = {
 	cells: "Draws the lines between the cells.",
+	plates: "Draws a line round each plate.",
 	outlines: "Draws a line round each shape.",
 	contours: "Draws the contour lines over the bands.",
 };
@@ -295,6 +298,7 @@ const LINE_SWITCH_HINTS: Partial<Record<TPatternLines, string>> = {
 /** What Line color is when none is chosen, by what the lines are. */
 const AUTO_LINE_COLOR: Record<TPatternLines, string> = {
 	cells: "Auto is a darker shade of the first color.",
+	plates: "Auto is the color that reads best on the first.",
 	outlines: "Auto is a darker shade of the first color.",
 	contours: "Auto is a darker shade of each band.",
 	pattern: "Auto takes the colors.",
@@ -483,8 +487,12 @@ const Group = ({
 		<>{children}</>
 	);
 
-/** A field with more choices than this has them in a list, since they'd be cut short side by side. */
+/**
+ * A field with more choices than this, or more letters in them, has them in a list, since they'd be
+ * cut short side by side.
+ */
 const MOST_SEGMENTS = 5;
+const MOST_SEGMENT_LETTERS = 25;
 
 interface IChoiceFieldProps {
 	label: string;
@@ -497,7 +505,13 @@ interface IChoiceFieldProps {
 
 /** A choice of a few: side by side while they fit, else a list. */
 const ChoiceField = (props: IChoiceFieldProps) =>
-	props.options.length > MOST_SEGMENTS ? <SelectField {...props} /> : <SegmentedField {...props} />;
+	props.options.length > MOST_SEGMENTS ||
+	(props.options.length === MOST_SEGMENTS &&
+		props.options.reduce((sum, one) => sum + one.label.length, 0) > MOST_SEGMENT_LETTERS) ? (
+		<SelectField {...props} />
+	) : (
+		<SegmentedField {...props} />
+	);
 
 interface IOwnFieldProps {
 	setting: Omit<TOwnSetting<never>, "whyOff">;
@@ -1691,6 +1705,19 @@ export const PatternSettings = ({
 								onChange={(size) => change({ size })}
 							/>
 						)}
+
+						{!isAll &&
+							ownSettingsOf(kind.id)
+								.filter((one) => kind.simpleOwn?.includes(one.path))
+								.map((one) => (
+									<OwnField
+										key={one.path}
+										setting={one}
+										value={ownValueOf(settings, one.path)}
+										off={one.whyOff?.(settings) ?? null}
+										onChange={(value) => change(ownPatch(settings, one.path, value))}
+									/>
+								))}
 
 						{shows("count") && (
 							<SliderField

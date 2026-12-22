@@ -1,6 +1,5 @@
 import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
-import { seedOfText } from "#/lib/seedText";
 
 import { makeGroup, newShape } from "./makers";
 import { contourLines, isInsideOutline, ownLinePaint } from "./patternMarks";
@@ -17,6 +16,7 @@ import {
 	rampOf,
 	regularOutline,
 	type TPatternOptions,
+	throwOfId,
 	withGapsEmpty,
 	withinBox,
 } from "./patternParts";
@@ -358,15 +358,6 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 	return placed.spots.length === 0 || variant === "streets"
 		? trails
 		: trails.map(({ spots, phase }) => ({ spots: spots.map(placed.bent), phase }));
-};
-
-/**
- * Which throw one of a list has: its own by its id, so taking another away or putting them in
- * another order leaves it as it was. The ids the panel gives (`c1`, `c2`) count from 0.
- */
-const throwOfId = (id: string) => {
-	const counted = /^[a-z]([1-9]\d{0,2})$/.exec(id);
-	return counted ? Number(counted[1]) - 1 : (seedOfText(id, 997) ?? 0) + 1000;
 };
 
 /** The most paths all the connections have together, and how many pieces each is drawn in. */

@@ -17,7 +17,7 @@ import {
 	randomPattern,
 	type TPatternOptions,
 } from "#/doc/patterns";
-import { HeatSchema, PaintSchema, type TEase } from "#/doc/schema";
+import { DecalsSchema, HeatSchema, PaintSchema, type TEase } from "#/doc/schema";
 
 import { PATTERN_EXAMPLES } from "./patternExamples";
 import {
@@ -682,17 +682,104 @@ const FINGERPRINTS: Record<string, string> = {
 	"heatmap connection curved": "2bc77f20c37d621f",
 	"heatmap connection wavy": "5756636c8752b571",
 	"heatmap connection wandering": "d708cbfa8a57bcc6",
-	"grid seed 1": "54e289e464b48cd4",
-	"grid seed 7": "24c4f3485f89b5c4",
-	"grid seed 99": "9b7b2e042ef78ab5",
-	"random seed 3": "48d40c917b9048c3",
-	"random seed 1234": "6e5938aba2d66835",
+	"grid seed 1": "a24f6e0c8013a551",
+	"grid seed 7": "255f4f29b73462cc",
+	"grid seed 99": "da3e53e456be6d69",
+	"random seed 3": "559cbbfe9653f1c6",
+	"random seed 1234": "a64831663683019a",
 	"random seed 777": "60e4f835a093a39a",
-	"random seed 31337": "d33d0dae72f769a1",
+	"random seed 31337": "8dc2f89914e078f8",
+	"decals seed 1": "f6bf464af1e5d53b",
+	"decals seed 4242": "f6c64e6f73f47f2c",
+	"decals sheet gradient": "f6bf464af1e5d53b",
+	"decals poster gradient": "a9fadbbc8aafb846",
+	"decals panels gradient": "fbc434de66d66eee",
+	"decals icons gradient": "fded5f9c9759991a",
+	"decals tape gradient": "43c95a4dbfcff69b",
+	"decals marks mixed": "f6bf464af1e5d53b",
+	"decals gradient linear": "f6bf464af1e5d53b",
+	"decals gradient radial": "f6bf464af1e5d53b",
+	"decals gradient conic": "f6bf464af1e5d53b",
+	"decals gradient spiral": "f6bf464af1e5d53b",
+	"decals lines solid": "2b56d4af831d2dbf",
+	"decals lines dashed": "850489dd971a4814",
+	"decals lines dotted": "b82fc0ae0a03c6aa",
+	"decals shares gradient": "f6bf464af1e5d53b",
+	"decals ends low": "b2e96cb9dba41b18",
+	"decals ends high": "01230c5d52a69718",
+	"decals.fullness 0.7": "9d81d94e8a2a3bc2",
+	"decals.markKinds 9": "55482b7f82e63521",
+	"decals.accentShare 0.7": "362ec83f8faa317a",
+	"decals.composition auto": "fc5eec792556a9f5",
+	"decals.composition corner": "fd4d6afced984bc0",
+	"decals.composition band": "c903aca6c11dbd01",
+	"decals.composition crop": "fc9ce520624358d7",
+	"decals.composition split": "fc5eec792556a9f5",
+	"decals.composition row": "39b594bab9359ab1",
+	"decals.composition block": "30c33cf176a84267",
+	"decals.composition middle": "c95738fe8ad0d832",
+	"decals.composition stripe": "a6402ffa9c2ad8b2",
+	"decals.finePrint 0.7": "26c933d1d189d0b9",
+	"decals.cornerStyle square": "56ae4aba53c105af",
+	"decals.cornerStyle cut": "96c8e06bb755b58e",
+	"decals.cornerStyle round": "5044a6061e987127",
+	"decals.cornerSize 0.35": "3e4fee0b70be6759",
+	"decals.iconShare 0.7": "a30ee420cfb1979d",
+	"decals.codeShare 0.7": "8246e75e1594cc44",
+	"decals.gaugeShare 0.7": "249b004c8d3d3938",
+	"decals.textureShare 0.7": "c5df35192adbd995",
+	"decals.letteringShare 0.7": "12bd91f08efed2d3",
+	"decals.iconSet all": "96c8e06bb755b58e",
+	"decals.iconSet parts": "39903266e156203b",
+	"decals.iconSet marks": "34be36691d8afc8f",
+	"decals.iconSet signs": "ce689432686df1f8",
+	"decals.iconStyle mixed": "c2a8e6e0341c0af7",
+	"decals.iconStyle solid": "96c8e06bb755b58e",
+	"decals.iconStyle plate": "74524da2979b47e3",
+	"decals.iconStyle outline": "338a6ffdc65efd02",
+	"decals.heroes.*.subject none": "d2239545d87f9980",
+	"decals.heroes.*.subject icon": "e9e60d4101de32bf",
+	"decals.heroes.*.subject number": "a98335b6b8490ee1",
+	"decals.heroes.*.subject dial": "615e74b134f3e512",
+	"decals.heroes.*.subject ribs": "94ad010f24a5040b",
+	"decals.heroes.*.subject burst": "37ed744c42511d78",
+	"decals.heroes.*.take 700": "8c248caa73cd8e22",
+	"decals.heroes.*.size 1.43": "542a765dcfda5a8f",
+	"decals.heroes.*.x 0.7": "a28c0d980f00f4e0",
+	"decals.heroes.*.y 0.7": "056f1f2af64ceaaa",
+	"decals.heroes.*.turn 144": "6016a9117205a6df",
+	"decals.heroes.*.grooveDepth 0.7": "62763c4458bf8a82",
+	"decals.heroes.*.hasCallouts true": "94ad010f24a5040b",
+	"decals.grids.*.style none": "5399978752e604fa",
+	"decals.grids.*.style crosses": "96c8e06bb755b58e",
+	"decals.grids.*.style squares": "40a9c13961645737",
+	"decals.grids.*.style corners": "1ac1a4ac9376c110",
+	"decals.grids.*.style lines": "71ad49bb3ef956ca",
+	"decals.grids.*.step 9": "b5a3f0f8782c1772",
+	"decals.grids.*.size 0.7": "d1630bcef00967e7",
+	"decals.grids.*.strength 0.7": "c7f8cf3ebe53bd50",
+	"decals sheet full 2": "eba56966144e7772",
+	"decals sheet full 77": "26a2995ca6b1228d",
+	"decals poster full 2": "b755ee5484568eb8",
+	"decals poster full 77": "caf0073b0d2898a3",
+	"decals panels full 2": "36b4729e5a99d23f",
+	"decals panels full 77": "7704d0d0b196912b",
+	"decals icons full 2": "a49f66a73d81ebaf",
+	"decals icons full 77": "133a8f80dce80a5c",
+	"decals tape full 2": "6a3aed2a45a2e788",
+	"decals tape full 77": "105b97ee73e0cfa4",
+	"decals poster corner": "f16353741fdd7f20",
+	"decals poster band": "92266a7c3ebd758e",
+	"decals poster crop": "d44eedb1b25b377c",
+	"decals poster split": "6205361b6360abdf",
+	"decals poster row": "a020339bf8036fae",
+	"decals poster block": "376719747541ed01",
+	"decals poster middle": "03fb32eac3edbc83",
+	"decals poster stripe": "28743ce963efcfd5",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 3;
+const FINGERPRINTS_VERSION = 4;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -770,7 +857,27 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 		grounds: [{ ...DEFAULT_PATTERN.heat.grounds[0], style: "hexagons" }],
 	},
 	dither: { ...DEFAULT_PATTERN.dither, glowStrength: 1 },
+	...(kind === "decals" && {
+		size: 70,
+		decals: {
+			...DEFAULT_PATTERN.decals,
+			fullness: 0.3,
+			accentShare: 0.3,
+			markKinds: 8,
+			cornerStyle: "cut" as const,
+			heroes: [{ ...DEFAULT_PATTERN.decals.heroes[0], subject: "ribs" as const }],
+		},
+	}),
 });
+
+/** Those settings in a style that goes by the setting at a path. */
+const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSettings => {
+	const settings = withSomeOfAll(kind);
+	if (kind !== "decals" || path.includes(".heroes.")) {
+		return settings;
+	}
+	return { ...settings, variant: path === "decals.composition" ? "poster" : "panels" };
+};
 
 const PLACED = [
 	{ id: "p1", x: 0.3, y: 0.4, pull: 0.8 },
@@ -850,7 +957,7 @@ const PICTURES: [string, IPatternPicture][] = [
 	// Every setting only one kind goes by, each at another value than it starts at.
 	...PATTERN_KINDS.flatMap(({ id }) =>
 		ownSettingsOf(id).flatMap((setting) => {
-			const base = withSomeOfAll(id);
+			const base = withSomeFor(id, setting.path);
 			const values =
 				setting.type === "number"
 					? [ownFarOf(setting)]
@@ -875,6 +982,19 @@ const PICTURES: [string, IPatternPicture][] = [
 	),
 	...CONNECTIONS.map(([name, heat]) =>
 		one(`heatmap connection ${name}`, { ...withSomeOfAll("heatmap"), heat }),
+	),
+	// Each style of Decals with other sheets, and each way a poster is composed.
+	...["sheet", "poster", "panels", "icons", "tape"].flatMap((variant) =>
+		[2, 77].map((seed) =>
+			one(`decals ${variant} full ${seed}`, { ...withSomeOfAll("decals"), variant, seed }),
+		),
+	),
+	...["corner", "band", "crop", "split", "row", "block", "middle", "stripe"].map((composition) =>
+		one(`decals poster ${composition}`, {
+			...withSomeOfAll("decals"),
+			variant: "poster",
+			decals: DecalsSchema.parse({ composition, fullness: 1 }),
+		}),
 	),
 	...[1, 7, 99].map((seed): [string, IPatternPicture] => [
 		`grid seed ${seed}`,
@@ -1011,6 +1131,13 @@ const VERSION_2_GRIDS: [number, string][] = [
 	[1, "66acb78f74877561"],
 	[7, "04a33284b496d2a7"],
 	[99, "8f19f2e6ccf684d6"],
+];
+
+/** Grids of version 3 links, as they drew then: before Decals and the color sets it came with. */
+const VERSION_3_GRIDS: [number, string][] = [
+	[1, "54e289e464b48cd4"],
+	[7, "24c4f3485f89b5c4"],
+	[99, "9b7b2e042ef78ab5"],
 ];
 
 /** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
@@ -1403,6 +1530,90 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"example spiral at 0.15": "cb0bbf449c08216b",
 	"example spiral at 0.4": "ca017a4ab0373037",
 	"example spiral at 0.85": "dda0457cb69f9389",
+	"kind decals at 0.15": "f622b2b8046dc251",
+	"kind decals at 0.4": "90fe325aacb0ca8f",
+	"kind decals at 0.85": "f622b2b8046dc251",
+	"setting flowShift decals sheet at 0.15": "ecfaa810e69b582e",
+	"setting flowShift decals sheet at 0.4": "c4c65cb619e9fc5e",
+	"setting flowShift decals sheet at 0.85": "ecfaa810e69b582e",
+	"setting flowShift decals poster at 0.15": "7917b718d5131223",
+	"setting flowShift decals poster at 0.4": "585a91f6427e74c6",
+	"setting flowShift decals poster at 0.85": "7917b718d5131223",
+	"setting flowShift decals panels at 0.15": "2050fbad55b3c642",
+	"setting flowShift decals panels at 0.4": "457e353eba71caf1",
+	"setting flowShift decals panels at 0.85": "2050fbad55b3c642",
+	"setting flowShift decals icons at 0.15": "640f916cccab6860",
+	"setting flowShift decals icons at 0.4": "62086541495b3d2e",
+	"setting flowShift decals icons at 0.85": "640f916cccab6860",
+	"setting flowShift decals tape at 0.15": "9de660dddc923fde",
+	"setting flowShift decals tape at 0.4": "55384f5b1a39b180",
+	"setting flowShift decals tape at 0.85": "9de660dddc923fde",
+	"setting decals.fullness at 0.15": "96c8e06bb755b58e",
+	"setting decals.fullness at 0.4": "9d81d94e8a2a3bc2",
+	"setting decals.fullness at 0.85": "96c8e06bb755b58e",
+	"setting decals.markKinds at 0.15": "96c8e06bb755b58e",
+	"setting decals.markKinds at 0.4": "55482b7f82e63521",
+	"setting decals.markKinds at 0.85": "96c8e06bb755b58e",
+	"setting decals.accentShare at 0.15": "96c8e06bb755b58e",
+	"setting decals.accentShare at 0.4": "e7b5ac1137277436",
+	"setting decals.accentShare at 0.85": "96c8e06bb755b58e",
+	"setting decals.finePrint at 0.15": "e6e69ecb96fff060",
+	"setting decals.finePrint at 0.4": "26c933d1d189d0b9",
+	"setting decals.finePrint at 0.85": "e6e69ecb96fff060",
+	"setting decals.cornerSize at 0.15": "fd09afb37c16a7ec",
+	"setting decals.cornerSize at 0.4": "f9b15935740aee0b",
+	"setting decals.cornerSize at 0.85": "fd09afb37c16a7ec",
+	"setting decals.iconShare at 0.15": "96c8e06bb755b58e",
+	"setting decals.iconShare at 0.4": "a30ee420cfb1979d",
+	"setting decals.iconShare at 0.85": "96c8e06bb755b58e",
+	"setting decals.codeShare at 0.15": "dd28c11417e628f7",
+	"setting decals.codeShare at 0.4": "8246e75e1594cc44",
+	"setting decals.codeShare at 0.85": "dd28c11417e628f7",
+	"setting decals.gaugeShare at 0.15": "b8b3aceae41b0506",
+	"setting decals.gaugeShare at 0.4": "249b004c8d3d3938",
+	"setting decals.gaugeShare at 0.85": "b8b3aceae41b0506",
+	"setting decals.textureShare at 0.15": "96c8e06bb755b58e",
+	"setting decals.textureShare at 0.4": "c5df35192adbd995",
+	"setting decals.textureShare at 0.85": "96c8e06bb755b58e",
+	"setting decals.letteringShare at 0.15": "96c8e06bb755b58e",
+	"setting decals.letteringShare at 0.4": "12bd91f08efed2d3",
+	"setting decals.letteringShare at 0.85": "96c8e06bb755b58e",
+	"setting decals.heroes.*.take at 0.15": "2bf7f16cf15c6193",
+	"setting decals.heroes.*.take at 0.4": "67602ac0d6afe9d2",
+	"setting decals.heroes.*.take at 0.85": "2bf7f16cf15c6193",
+	"setting decals.heroes.*.size at 0.15": "8a6e6c72a561b674",
+	"setting decals.heroes.*.size at 0.4": "28f0ad83496a545e",
+	"setting decals.heroes.*.size at 0.85": "8a6e6c72a561b674",
+	"setting decals.heroes.*.x at 0.15": "a9b7801f434f4433",
+	"setting decals.heroes.*.x at 0.4": "410582f8a61a7f09",
+	"setting decals.heroes.*.x at 0.85": "a9b7801f434f4433",
+	"setting decals.heroes.*.y at 0.15": "04a429d979e9c84d",
+	"setting decals.heroes.*.y at 0.4": "005b2245bcd2eb7c",
+	"setting decals.heroes.*.y at 0.85": "04a429d979e9c84d",
+	"setting decals.heroes.*.turn at 0.15": "5606cdaca75e5841",
+	"setting decals.heroes.*.turn at 0.4": "15741be8af0d077d",
+	"setting decals.heroes.*.turn at 0.85": "5606cdaca75e5841",
+	"setting decals.heroes.*.grooveDepth at 0.15": "5b58e7cb0a4ebf4c",
+	"setting decals.heroes.*.grooveDepth at 0.4": "885c6e0e24b61aad",
+	"setting decals.heroes.*.grooveDepth at 0.85": "5b58e7cb0a4ebf4c",
+	"setting decals.grids.*.step at 0.15": "cf94af93f98d2e07",
+	"setting decals.grids.*.step at 0.4": "b5a3f0f8782c1772",
+	"setting decals.grids.*.step at 0.85": "cf94af93f98d2e07",
+	"setting decals.grids.*.size at 0.15": "80ce35fe3caf5bd6",
+	"setting decals.grids.*.size at 0.4": "39a522273deeb5ed",
+	"setting decals.grids.*.size at 0.85": "80ce35fe3caf5bd6",
+	"setting decals.grids.*.strength at 0.15": "14b14422e6f50ab9",
+	"setting decals.grids.*.strength at 0.4": "1bf57d08a5042162",
+	"setting decals.grids.*.strength at 0.85": "14b14422e6f50ab9",
+	"example dial at 0.15": "2df84a085f75d4ad",
+	"example dial at 0.4": "b2c7bf4ae059c052",
+	"example dial at 0.85": "15e6f95b51e7e3c6",
+	"example conveyor at 0.15": "6b67de1618b29ff7",
+	"example conveyor at 0.4": "5c951d30f9786565",
+	"example conveyor at 0.85": "dbce18213fe309c5",
+	"example rotor at 0.15": "396aee84afe3c399",
+	"example rotor at 0.4": "5d0a3b90942a4176",
+	"example rotor at 0.85": "35f52df5f9330587",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -1542,12 +1753,19 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			motion: outAndBack({ flowShift: [0, 0.7] }),
 		},
 	],
+	...["sheet", "poster", "panels", "icons", "tape"].map((variant): (typeof MOVING)[number] => [
+		`setting flowShift decals ${variant}`,
+		{
+			pattern: { ...withSomeOfAll("decals"), variant },
+			motion: outAndBack({ flowShift: [0, 0.7] }),
+		},
+	]),
 	...PATTERN_KINDS.flatMap(({ id }) =>
 		ownSettingsOf(id).flatMap((setting): (typeof MOVING)[number][] => {
 			if (setting.type !== "number") {
 				return [];
 			}
-			const pattern = withSomeOfAll(id);
+			const pattern = withSomeFor(id, setting.path);
 			const from = ownValueOf(pattern, setting.path);
 			return [
 				[
@@ -1643,12 +1861,16 @@ describe("what links draw", () => {
 		}
 	});
 
-	it("from version 2 keep what their grids throw, from the kinds there were then", () => {
-		for (const [seed, fingerprint] of VERSION_2_GRIDS) {
+	it.each([
+		[2, VERSION_2_GRIDS],
+		[3, VERSION_3_GRIDS],
+	])("from version %i keep what their grids throw, from the kinds there were then", (v, grids) => {
+		for (const [seed, fingerprint] of grids) {
 			const link = Buffer.from(
 				JSON.stringify({
-					v: 2,
+					v,
 					pattern: { kind: "squares" },
+					// A grid that doesn't say which version's kinds it throws throws its own version's.
 					grid: { enabled: true, seed },
 					width: 800,
 					height: 600,

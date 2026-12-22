@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes src/doc/starters/lettering.ts: the outlines of capital letters and digits from two of
+ * Writes src/doc/starters/lettering.ts: the outlines of capital letters and digits from three of
  * the app's fonts, as path data. Starters are plain data made without a browser, so they can't
  * load a font: signs in a starter are spelled with these.
  *
@@ -17,8 +17,9 @@ const require = createRequire(import.meta.url);
 const FONTS = {
 	poster: "@fontsource/anton/files/anton-latin-400-normal.woff",
 	grotesk: "@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff",
+	mono: "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff",
 };
-const CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&!-";
+const CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&!-./+";
 /** Letters are baked this tall (the em box), sitting on y = 0. */
 const SIZE = 100;
 

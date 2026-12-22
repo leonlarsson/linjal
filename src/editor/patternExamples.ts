@@ -2,12 +2,15 @@ import { STILL, type TPatternMotion } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN } from "#/doc/patterns";
 
 import circuit from "../../examples/patterns/circuit.json";
+import conveyor from "../../examples/patterns/conveyor.json";
+import dial from "../../examples/patterns/dial.json";
 import dust from "../../examples/patterns/dust.json";
 import ember from "../../examples/patterns/ember.json";
 import planets from "../../examples/patterns/planets.json";
 import portal from "../../examples/patterns/portal.json";
 import prism from "../../examples/patterns/prism.json";
 import ripples from "../../examples/patterns/ripples.json";
+import rotor from "../../examples/patterns/rotor.json";
 import silk from "../../examples/patterns/silk.json";
 import spiral from "../../examples/patterns/spiral.json";
 import swell from "../../examples/patterns/swell.json";
@@ -54,4 +57,7 @@ export const PATTERN_EXAMPLES: IPatternExample[] = [
 	exampleOf("planets", "Planets", planets),
 	exampleOf("ripples", "Ripples", ripples),
 	exampleOf("spiral", "Spiral", spiral),
+	exampleOf("dial", "Dial", dial),
+	exampleOf("conveyor", "Conveyor", conveyor),
+	exampleOf("rotor", "Rotor", rotor),
 ];

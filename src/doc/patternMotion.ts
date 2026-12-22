@@ -525,8 +525,11 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
+	if (settings.kind === "decals") {
+		return null;
+	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map and Dither flow.";
+		return "Only Heat map, Dither and Decals flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -668,7 +671,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			hintOf: ({ kind }) =>
 				kind === "heatmap"
 					? "Heat runs along the paths in pulses, and the specks twinkle."
-					: "Its ripples, stripes or light travel on.",
+					: kind === "decals"
+						? "Dials turn, levels rise and fall, hatching marches, and tapes run past."
+						: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			whyOff: whyNoFlow,
 		},

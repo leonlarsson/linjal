@@ -61,7 +61,13 @@ describe("patterns", () => {
 			// Nothing is dropped or moved on opening, and the checker has no complaint.
 			expect(repairDoc(JSON.parse(JSON.stringify(doc)))).toEqual(doc);
 			expect(checkDoc(doc).warnings).toEqual([]);
-			for (const shape of made.shapes) {
+			// What's clipped to a mask reaches past the box and isn't seen there: its mask counts.
+			const clipped = new Set(made.groups.filter((one) => one.isClipped).map((one) => one.id));
+			const isMask = (at: number) => made.shapes[at - 1]?.groupId !== made.shapes[at].groupId;
+			const seen = made.shapes.filter(
+				(shape, at) => !clipped.has(shape.groupId ?? "") || isMask(at),
+			);
+			for (const shape of seen) {
 				for (const point of shape.points) {
 					expect(point.x).toBeGreaterThanOrEqual(-0.001);
 					expect(point.x).toBeLessThanOrEqual(400.001);

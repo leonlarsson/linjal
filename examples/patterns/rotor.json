@@ -1,0 +1,43 @@
+{
+	"v": 4,
+	"pattern": {
+		"kind": "decals",
+		"variant": "poster",
+		"seed": 1,
+		"size": 160,
+		"colors": [
+			"#ffd60a",
+			"#0d0d0c",
+			"#f7f7f3"
+		],
+		"decals": {
+			"composition": "crop",
+			"iconSet": "parts",
+			"fullness": 0.2
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift0",
+						"time": 0.0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift1",
+						"time": 16.0,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

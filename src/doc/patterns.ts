@@ -4,6 +4,7 @@ import { degToRad, seededRandom, TAU, type TVec } from "#/lib/math";
 import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
+import { decalsIn } from "./patternDecals";
 import { ditherIn } from "./patternDither";
 import { heatmapIn } from "./patternHeat";
 import {
@@ -64,6 +65,7 @@ import {
 	twistedRaysIn,
 } from "./patternTilings";
 import {
+	DecalsSchema,
 	DitherSchema,
 	FacetsSchema,
 	HeatSchema,
@@ -184,6 +186,8 @@ export interface IPatternKind {
 	 * are where that's what tells one from another. Left out, its size if it has one.
 	 */
 	simpleAmount?: "size" | "count";
+	/** The settings of its own that Simple shows too, by their paths. */
+	simpleOwn?: string[];
 }
 
 const LAYER_VARIANTS: IPatternVariant[] = [
@@ -648,6 +652,42 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		randomCounts: [2, 7],
 		picture: { size: 3, count: 3 },
 	},
+	{
+		id: "decals",
+		name: "Decals",
+		family: "strewn",
+		uses: ["size", "stray", "cellGap"],
+		addedIn: 4,
+		sizeHint: "How large a cell of its grid is, which everything on it is measured by.",
+		strayName: "Variety",
+		strayHint: "How much plates and marks differ in size: all one cell at 0%.",
+		gapHint: "The room between plates, as a share of a cell.",
+		variants: [
+			{
+				value: "sheet",
+				label: "Sheet",
+				leavesOut: { cellGap: "Only Panels and Icons have a gap." },
+			},
+			{
+				value: "poster",
+				label: "Poster",
+				leavesOut: {
+					stray: "A Poster is composed, not dealt in cells.",
+					cellGap: "Only Panels and Icons have a gap.",
+				},
+			},
+			{ value: "panels", label: "Panels" },
+			{ value: "icons", label: "Icons", leavesOut: { stray: "Icons are all one size." } },
+			{
+				value: "tape",
+				label: "Tape",
+				leavesOut: { cellGap: "Only Panels and Icons have a gap." },
+			},
+		],
+		randomSizes: [70, 150],
+		picture: { size: 17 },
+		simpleOwn: ["decals.fullness"],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count">;
@@ -816,9 +856,13 @@ export const whySharesDontApply = (
  * - `pattern`: lines are all it is (Truchet's arcs, Flow), always drawn.
  * - `none`: nothing to draw a line along (a colour wash).
  */
-export type TPatternLines = "cells" | "outlines" | "contours" | "pattern" | "none";
+export type TPatternLines = "cells" | "plates" | "outlines" | "contours" | "pattern" | "none";
 
 export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPatternLines => {
+	// Round its plates alone, not round everything printed on them.
+	if (options.kind === "decals") {
+		return "plates";
+	}
 	if (patternKindOf(options.kind).family === "mesh") {
 		return "cells";
 	}
@@ -891,6 +935,7 @@ export const whyLinePositionIsOff = (
 	}
 	return {
 		cells: "Cell lines are shared by two cells, so they stay on the edge.",
+		plates: "Plates lie side by side, so their lines stay on the edge.",
 		pattern: "These lines are the pattern itself, so they have no inside or outside.",
 		none: "This kind has no lines.",
 		outlines: null,
@@ -899,9 +944,14 @@ export const whyLinePositionIsOff = (
 };
 
 export const lineSwitchNameOf = (lines: TPatternLines) =>
-	(({ cells: "Cell lines", outlines: "Outlines", contours: "Contour lines" }) as const)[
-		lines as "cells"
-	] ?? null;
+	(
+		({
+			cells: "Cell lines",
+			plates: "Plate lines",
+			outlines: "Outlines",
+			contours: "Contour lines",
+		}) as const
+	)[lines as "cells"] ?? null;
 
 /** Whether its lines are drawn: always where they're the pattern, else when switched on. */
 export const linesAreOn = (options: Pick<TPatternOptions, "kind" | "variant" | "hasLines">) => {
@@ -952,10 +1002,16 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	flowShift: 0,
 	heat: HeatSchema.parse({}),
 	dither: DitherSchema.parse({}),
+	decals: DecalsSchema.parse({}),
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
-export const PATTERN_COLOR_SETS: { name: string; colors: string[] }[] = [
+export const PATTERN_COLOR_SETS: {
+	name: string;
+	colors: string[];
+	/** The link version it came with, when not there from the start: older grids never throw it. */
+	addedIn?: number;
+}[] = [
 	{ name: "Dusk", colors: ["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"] },
 	{ name: "Deep sea", colors: ["#04162e", "#0b4f8a", "#19b3c4", "#b8f5e0"] },
 	{ name: "Ember", colors: ["#1f0a0a", "#8a1c1c", "#f25c1f", "#ffd36b"] },
@@ -973,6 +1029,10 @@ export const PATTERN_COLOR_SETS: { name: string; colors: string[] }[] = [
 	{ name: "Print", colors: ["#fbf6ec", "#ff6f91", "#3d5afe", "#ffd166"] },
 	{ name: "Rust Belt", colors: ["#190612", "#db0608", "#f5c509", "#2ae77d", "#10578a"] },
 	{ name: "Game Show", colors: ["#141518", "#b01a33", "#d21f3c", "#e5e6e8"] },
+	{ name: "Hazmat", colors: ["#0b0c0e", "#c6f432", "#2437ff", "#ff4a1c", "#f1f3ee"], addedIn: 4 },
+	{ name: "Clean Room", colors: ["#eceeea", "#0d0e11", "#2437ff", "#c6f432"], addedIn: 4 },
+	{ name: "Caution", colors: ["#0d0d0c", "#ffd60a", "#f7f7f3"], addedIn: 4 },
+	{ name: "Coolant", colors: ["#061a1f", "#00d5c8", "#f4f7f5", "#ff5a36"], addedIn: 4 },
 ];
 
 /**
@@ -1021,7 +1081,7 @@ export const randomPattern = (
 		PATTERN_KINDS.filter((one) => one.family === family.id && (one.addedIn ?? 0) <= kindsAsOf),
 	);
 	const kind = keptKind ? patternKindOf(keptKind) : thrown;
-	const set = pick(PATTERN_COLOR_SETS).colors;
+	const set = pick(PATTERN_COLOR_SETS.filter((one) => (one.addedIn ?? 0) <= kindsAsOf)).colors;
 	// Sometimes the other way round, light first, and sometimes fewer of them.
 	const ordered = random() < 0.25 ? [...set].reverse() : set;
 	// Fewer is one gone after the first, so the base stays; a set of three or less stays whole.
@@ -1097,6 +1157,7 @@ export const randomPattern = (
 		flowShift: 0,
 		heat: HeatSchema.parse({}),
 		dither: DitherSchema.parse({}),
+		decals: DecalsSchema.parse({}),
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -1106,12 +1167,56 @@ export const randomPattern = (
 	return ownSettingsOf(kind.id).length > 0 ? withOwnLook(settings, random) : settings;
 };
 
+/** The color sets Decals is thrown in most. */
+const DECAL_SETS = ["Hazmat", "Clean Room", "Caution", "Coolant"];
+/** The styles it's thrown in: the calm ones oftener. */
+const DECAL_STYLES = [
+	"poster",
+	"poster",
+	"poster",
+	"sheet",
+	"sheet",
+	"sheet",
+	"panels",
+	"icons",
+	"tape",
+];
+
 /** A random pattern with its kind's own settings thrown too, and what goes with them. */
 const withOwnLook = (
 	settings: Omit<TPatternOptions, "box">,
 	random: () => number,
 ): Omit<TPatternOptions, "box"> => {
 	const thrown = withOwnThrown(settings, random);
+	if (thrown.kind === "decals") {
+		// Flat, loud and clean suits it best, on any of the colors: the ground is the loudest thing.
+		const sets = PATTERN_COLOR_SETS.filter(({ name }) => DECAL_SETS.includes(name));
+		const [isOwn, dealt, ground, few, style] = [random(), random(), random(), random(), random()];
+		const { colors } = sets[Math.floor(dealt * sets.length)];
+		const first = Math.floor(ground * colors.length);
+		const own = [colors[first], ...colors.filter((_, index) => index !== first)];
+		const all = isOwn < 0.8 ? own : thrown.colors;
+		// Three are enough more often than not: the ground, what's read on it, and one more.
+		const ink = all
+			.slice(1)
+			.reduce((best, color) =>
+				Math.abs(lightnessOf(color) - lightnessOf(all[0])) >
+				Math.abs(lightnessOf(best) - lightnessOf(all[0]))
+					? color
+					: best,
+			);
+		const others = all.slice(1).filter((color) => color !== ink);
+		return {
+			...thrown,
+			variant: DECAL_STYLES[Math.floor(style * DECAL_STYLES.length)],
+			colors:
+				few < 0.65 && others.length > 1
+					? [all[0], ink, others[Math.floor((few / 0.65) * others.length)]]
+					: all,
+			// Plates sit edge to edge, or a hair apart.
+			cellGap: random() < 0.7 ? 0 : 0.04,
+		};
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -2115,6 +2220,7 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPatternOptions) => IPatter
 	flow: flowIn,
 	heatmap: heatmapIn,
 	dither: ditherIn,
+	decals: decalsIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -2301,7 +2407,10 @@ export const makePattern = (options: TPatternOptions): IPatternMade => {
 			: made.shapes;
 	// The frame goes in the group the pattern's shapes are in, over them.
 	const groups = [
-		...made.groups.map((group) => ({ ...group, name: kind.name, pattern: options })),
+		// The settings are the outermost group's; a group inside it is only part of what's drawn.
+		...made.groups.map((group) =>
+			group.parentId === null ? { ...group, name: kind.name, pattern: options } : group,
+		),
 		...placedGroups,
 	];
 	const groupId = shapes.find((shape) => shape.groupId)?.groupId ?? null;
@@ -2429,7 +2538,7 @@ export const startingSettingsOf = (id: TPatternKind): Omit<TPatternOptions, "box
 
 /**
  * What the Simple settings show of a kind beside its style: one amount (`simpleAmount`) and its
- * marks' shape. The rest is under All.
+ * marks' shape, with any of its own it names (`simpleOwn`). The rest is under All.
  */
 export const simpleSettingsOf = (kind: IPatternKind): TPatternSetting[] => {
 	const amount = kind.simpleAmount ?? (kind.uses.includes("size") ? "size" : "count");
@@ -2513,7 +2622,7 @@ const underAll = (
 			"Heavier every",
 		],
 		...ownSettingsOf(settings.kind)
-			.filter((one) => !one.whyOff?.(settings))
+			.filter((one) => !one.whyOff?.(settings) && !kind.simpleOwn?.includes(one.path))
 			.map((one): [boolean, boolean, string] => [
 				true,
 				ownValueOf(settings, one.path) !== ownValueOf(start, one.path),
