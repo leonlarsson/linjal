@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { lightnessOf } from "#/lib/color";
 
@@ -968,6 +968,44 @@ describe("gaps between a pattern's cells", () => {
 				);
 			}
 			expect(gaps, `${style} have gaps to keep empty`).toBeGreaterThan(0);
+		}
+	});
+});
+
+describe("every browser", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	// Sorting by a comparison that isn't the same each time it's asked comes out by how the
+	// engine happens to sort, which changes between browsers and their versions.
+	it("draws the same pattern, however its engine sorts", () => {
+		const drawn = () =>
+			PATTERN_KINDS.map(({ id }) => {
+				const { shapes } = makePattern(optionsFor({ ...randomPattern(31, id), size: 40 }));
+				return [id, shapes.map(({ points, fill }) => [points.map(({ x, y }) => [x, y]), fill])];
+			});
+		const asIs = drawn();
+		vi.spyOn(Array.prototype, "sort").mockImplementation(function (
+			this: unknown[],
+			compare = (a: unknown, b: unknown) => (String(a) < String(b) ? -1 : Number(a !== b)),
+		) {
+			// An insertion sort: as good a stable sort as the engine's, asking in another order.
+			for (let i = 1; i < this.length; i++) {
+				const item = this[i];
+				let at = i;
+				while (at > 0 && compare(this[at - 1], item) > 0) {
+					this[at] = this[at - 1];
+					at--;
+				}
+				this[at] = item;
+			}
+			return this;
+		});
+		const otherwise = drawn();
+		vi.restoreAllMocks();
+		for (const [i, [id, shapes]] of asIs.entries()) {
+			expect(otherwise[i][1], `${id}`).toEqual(shapes);
 		}
 	});
 });
