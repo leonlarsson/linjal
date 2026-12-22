@@ -576,6 +576,30 @@
 	border-color: var(--surface);
 }
 
+.labeledSwitch {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+
+/* The gap is the words' own, so there's nowhere between them and the switch that does nothing. */
+.labeledSwitch > label {
+	padding: 4px 0 4px 6px;
+	cursor: pointer;
+	user-select: none;
+}
+
+.labeledSwitch:hover:not([data-disabled]) > label {
+	color: var(--text);
+}
+
+.labeledSwitch[data-disabled] > label {
+	cursor: default;
+	color: var(--text-faint);
+}
+
 /* ------------------------------------------------------------- segmented */
 
 .segments {

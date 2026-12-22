@@ -19,6 +19,7 @@ export {
 	Hint,
 	InlineNumber,
 	InlineText,
+	LabeledSwitch,
 	NumberField,
 	NumbersField,
 	PickField,

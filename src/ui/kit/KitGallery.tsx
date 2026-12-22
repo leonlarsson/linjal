@@ -13,7 +13,9 @@ import {
 	Field,
 	FieldRow,
 	Hint,
+	LabeledSwitch,
 	NumberField,
+	NumbersField,
 	PickField,
 	SegmentedField,
 	SelectField,
@@ -528,6 +530,7 @@ const OverlaysBlock = () => {
 	const [fileName, setFileName] = useState("neon-fox");
 	const [scale, setScale] = useState(2);
 	const [popoverColor, setPopoverColor] = useState("#2ff0b4");
+	const [isOn, setIsOn] = useState(true);
 	return (
 		<Block title="Dialogs, popovers, toasts">
 			<Row caption="Dialog">
@@ -590,6 +593,19 @@ const OverlaysBlock = () => {
 					danger
 					onConfirm={() => notify("3 shapes deleted", undefined, "success")}
 				/>
+			</Row>
+
+			<Row caption="LabeledSwitch (bars)">
+				<LabeledSwitch label="Auto-select" checked={isOn} onChange={setIsOn} />
+
+				<LabeledSwitch
+					label="Scale artwork"
+					about="With a tooltip, on the words too."
+					checked={isOn}
+					onChange={setIsOn}
+				/>
+
+				<LabeledSwitch label="Disabled" checked={false} onChange={() => {}} disabled />
 			</Row>
 
 			<Row caption="Popover">
@@ -677,6 +693,28 @@ const InspectorBlock = () => {
 									onChange={setSize}
 									labels={["W", "H"]}
 									min={0}
+								/>
+
+								<NumbersField
+									label="Part"
+									numbers={[
+										{
+											word: "From",
+											name: "From",
+											value: size[0],
+											min: 0,
+											step: 1,
+											onChange: (from) => setSize([from, size[1]]),
+										},
+										{
+											word: "To",
+											name: "To",
+											value: size[1],
+											min: 0,
+											step: 1,
+											onChange: (to) => setSize([size[0], to]),
+										},
+									]}
 								/>
 
 								<AnchorField label="Anchor" value={anchor} onChange={setAnchor} />
@@ -855,7 +893,16 @@ const InspectorBlock = () => {
 									</Button>
 								</FieldRow>
 
-								<Hint tone="warning">This surface is open: close the loop to fill it.</Hint>
+								<Hint
+									tone="warning"
+									actions={
+										<Button size="sm" onClick={() => {}}>
+											Close loop
+										</Button>
+									}
+								>
+									This surface is open: close the loop to fill it.
+								</Hint>
 							</Section>
 
 							<Section

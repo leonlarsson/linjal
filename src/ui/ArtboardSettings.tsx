@@ -15,9 +15,9 @@ import {
 	Field,
 	IconButton,
 	InlineNumber,
+	LabeledSwitch,
 	Popover,
 	SelectField,
-	Switch,
 	SwitchField,
 	Tooltip,
 	VectorField,
@@ -193,17 +193,12 @@ export const ArtboardOptions = () => {
 				</div>
 			</Popover>
 
-			<Tooltip label="Scale artwork" about={SCALE_HINT}>
-				<span className={styles.toggle}>
-					<Switch
-						label="Scale artwork"
-						checked={options.artboardScalesArtwork}
-						onChange={setScalesArtwork}
-					/>
-
-					<span>Scale artwork</span>
-				</span>
-			</Tooltip>
+			<LabeledSwitch
+				label="Scale artwork"
+				about={SCALE_HINT}
+				checked={options.artboardScalesArtwork}
+				onChange={setScalesArtwork}
+			/>
 
 			<Tooltip label="Resize to artwork" about={TO_ARTWORK_HINT}>
 				<Button variant="ghost" onClick={fitArtboardToArtwork}>

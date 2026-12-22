@@ -3119,3 +3119,24 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 	await page.getByRole("button", { name: /^Stop sharing/ }).click();
 	await expect(page.getByRole("button", { name: /Other pattern links/ })).toHaveCount(0);
 });
+
+test("the words beside a switch in the options bar work it too", async ({ page }) => {
+	await openEditor(page);
+	const autoSelect = page.getByRole("switch", { name: "Auto-select" });
+	const wasOn = await read(page, (s) => s.preferences.selectsOnClick);
+	const words = page.getByText("Auto-select", { exact: true });
+	await words.click();
+	await expect(autoSelect).toBeChecked({ checked: !wasOn });
+	// At their edge as well, up against the switch.
+	await words.click({ position: { x: 1, y: 8 } });
+	await expect(autoSelect).toBeChecked({ checked: wasOn });
+
+	// The Artboard tool's, whose words also say what it does.
+	await act(page, (s) => s.setTool("artboard"));
+	const scales = page.getByRole("switch", { name: "Scale artwork" }).first();
+	await page.getByText("Scale artwork", { exact: true }).first().click();
+	await expect(scales).toBeChecked();
+	await page.mouse.move(600, 500);
+	await page.getByText("Scale artwork", { exact: true }).first().hover();
+	await expect(page.getByText(/^The artwork gets larger or smaller/)).toBeVisible();
+});

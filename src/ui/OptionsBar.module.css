@@ -33,7 +33,8 @@
 	gap: 4px;
 }
 
-.toggle {
+/* A control with its name beside it. */
+.named {
 	display: inline-flex;
 	flex: none;
 	align-items: center;
