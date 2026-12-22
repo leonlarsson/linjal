@@ -30,7 +30,7 @@ import {
 import type { IFileHandle } from "#/editor/fileHandles";
 import { importFiles, importFromPaste } from "#/editor/importing";
 import { setLinkAddressLeaver, useLinkArrival } from "#/editor/linkArrival";
-import { openPatternDialog, outlineForPattern } from "#/editor/patterns";
+import { openPatternDialog, outlineForPattern, usePatternCommandName } from "#/editor/patterns";
 import {
 	closeViewedDoc,
 	editViewedDoc,
@@ -121,6 +121,7 @@ const CanvasMenu = ({
 	const none = count === 0;
 	// Read when the menu opens: the pointer is on the menu after that.
 	const under = at ? shapesUnderPointer() : [];
+	const patternCommand = usePatternCommandName();
 	const canFillWithPattern = at !== null && outlineForPattern() !== null;
 	return (
 		<ContextMenu at={at} onClose={onClose}>
@@ -243,7 +244,7 @@ const CanvasMenu = ({
 					<MenuSeparator />
 
 					<MenuItem
-						label="Generate pattern…"
+						label={patternCommand}
 						shortcut={formatForDisplay("Shift+G")}
 						onClick={() => openPatternDialog()}
 					/>

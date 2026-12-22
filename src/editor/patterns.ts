@@ -1,4 +1,6 @@
-import { membersOf } from "#/doc/groups";
+import { useMemo } from "react";
+
+import { membersOf, pathOfGroup } from "#/doc/groups";
 import { type TPatternMotion, withMotionOf } from "#/doc/patternMotion";
 import {
 	DEFAULT_PATTERN,
@@ -91,13 +93,52 @@ const asked = keepOnHotReload("pattern-asked", () => ({
 	startsFrom: null as TPatternSettings | null,
 }));
 
-/** The pattern's group when what's selected is one whole pattern or part of one, else null. */
+/**
+ * The pattern's group when what's selected is one whole pattern or part of one, else null. A
+ * pattern can keep some of its shapes in groups of its own inside it (a clipped one, a line drawn
+ * to one side), so it's looked for among all the groups around each shape.
+ */
+export const patternOfSelection = (
+	doc: Pick<TDoc, "shapes" | "groups">,
+	shapeIds: string[],
+): string | null => {
+	if (shapeIds.length === 0 || !doc.groups.some((group) => group.pattern)) {
+		return null;
+	}
+	const ids = new Set(shapeIds);
+	const groupIds = new Set(
+		doc.shapes.filter((shape) => ids.has(shape.id)).map((shape) => shape.groupId),
+	);
+	const patternIds = new Set(
+		[...groupIds].map(
+			(id) =>
+				pathOfGroup(doc, id)
+					.reverse()
+					.find((group) => group.pattern)?.id ?? null,
+		),
+	);
+	const [only = null] = patternIds;
+	return patternIds.size === 1 ? only : null;
+};
+
 const selectedPatternId = (): string | null => {
 	const { doc, selection } = editor();
-	const selected = doc.shapes.filter((shape) => selection.shapeIds.includes(shape.id));
-	const groupId = selected[0]?.groupId ?? null;
-	const isOne = groupId !== null && selected.every((shape) => shape.groupId === groupId);
-	return isOne && doc.groups.find((group) => group.id === groupId)?.pattern ? groupId : null;
+	return patternOfSelection(doc, selection.shapeIds);
+};
+
+/** What `openPatternDialog()` does with these selected: every place that offers it says so. */
+export const patternCommandName = (doc: Pick<TDoc, "shapes" | "groups">, shapeIds: string[]) =>
+	patternOfSelection(doc, shapeIds) ? "Change pattern…" : "Generate pattern…";
+
+/** `patternCommandName()` for what's selected now, kept up to date. */
+export const usePatternCommandName = () => {
+	const shapes = useEditor((s) => s.doc.shapes);
+	const groups = useEditor((s) => s.doc.groups);
+	const shapeIds = useEditor((s) => s.selection.shapeIds);
+	return useMemo(
+		() => patternCommandName({ shapes, groups }, shapeIds),
+		[shapes, groups, shapeIds],
+	);
 };
 
 /**

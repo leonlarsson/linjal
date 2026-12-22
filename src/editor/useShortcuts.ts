@@ -1,6 +1,6 @@
 import { type Hotkey, useHotkeys } from "@tanstack/react-hotkeys";
 
-import { openPatternDialog } from "#/editor/patterns";
+import { openPatternDialog, patternCommandName } from "#/editor/patterns";
 
 import {
 	arrange,
@@ -65,6 +65,8 @@ interface IShortcut {
 	hotkey: Hotkey;
 	callback: () => void;
 	options: { preventDefault?: boolean; meta: { name: string; group: string } };
+	/** Its name for what's selected now, where that differs: what the palette lists it as. */
+	nameNow?: () => string;
 }
 
 /** Every shortcut that is a command: a key, what it does, and its name and group for people. */
@@ -294,6 +296,7 @@ const shortcuts = (): IShortcut[] => [
 		hotkey: "Shift+G",
 		callback: () => openPatternDialog(),
 		options: { meta: { name: "Generate pattern…", group: "Arrange" } },
+		nameNow: () => patternCommandName(editor().doc, editor().selection.shapeIds),
 	},
 	{
 		hotkey: "Mod+Alt+O",
@@ -516,6 +519,8 @@ export interface ICommand {
 	/** The key that does the same, if it has one. */
 	hotkey?: string;
 	run: () => void;
+	/** Another name a search finds it by. */
+	alsoCalled?: string;
 }
 
 /** The shortcuts as commands, for the command palette: one of each name, with its first key. */
@@ -524,7 +529,13 @@ export const shortcutCommands = (): ICommand[] => {
 	for (const shortcut of shortcuts()) {
 		const { name, group } = shortcut.options.meta;
 		if (!commands.has(name)) {
-			commands.set(name, { name, group, hotkey: String(shortcut.hotkey), run: shortcut.callback });
+			commands.set(name, {
+				name: shortcut.nameNow?.() ?? name,
+				alsoCalled: name,
+				group,
+				hotkey: String(shortcut.hotkey),
+				run: shortcut.callback,
+			});
 		}
 	}
 	return [...commands.values()];

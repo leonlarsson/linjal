@@ -332,7 +332,8 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 	await page.getByRole("button", { name: "Undo" }).click();
 	expect(await height()).toBe(first);
 	// Change pattern opens the dialog on its settings, and Update replaces what's in the group.
-	await page.getByRole("button", { name: "Change pattern…" }).click();
+	// (The panel's own button: the tool rail's says the same.)
+	await page.getByRole("button", { name: "Change pattern…" }).filter({ hasText: "Change" }).click();
 	await expect(page.getByRole("button", { name: "Peaks" })).toHaveAttribute("aria-pressed", "true");
 	await pickPatternKind(page, "Tilings", "Squares");
 	await expect.poll(made).toBe(1);
@@ -1346,6 +1347,40 @@ test("a new pattern clipped to its margin is selected whole, and takes the motio
 	expect(made.movedIds).toEqual([made.patternId]);
 });
 
+test("with a pattern selected, everything that offers one says Change pattern", async ({
+	page,
+}) => {
+	await openEditor(page);
+	const rail = page.getByRole("navigation", { name: "Tools" });
+	await expect(rail.getByRole("button", { name: /Generate pattern/ })).toBeVisible();
+	await page.keyboard.press("Shift+G");
+	await page
+		.getByRole("dialog", { name: "Generate pattern" })
+		.getByRole("button", { name: "Add", exact: true })
+		.click();
+	await expect(rail.getByRole("button", { name: /Generate pattern/ })).toHaveCount(0);
+	await rail.getByRole("button", { name: /Change pattern/ }).click();
+	const dialog = page.getByRole("dialog", { name: "Change pattern" });
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole("button", { name: "Cancel" }).click();
+	await page.getByRole("menuitem", { name: "Object", exact: true }).click();
+	await expect(page.getByRole("menuitem", { name: "Change pattern…" })).toBeVisible();
+	await page.keyboard.press("Escape");
+	const at = await onCanvas(page, [256, 256]);
+	await page.mouse.click(at.x, at.y, { button: "right" });
+	await expect(page.getByRole("menuitem", { name: "Change pattern…" })).toBeVisible();
+	await page.keyboard.press("Escape");
+	// The palette finds it by either name.
+	await page.keyboard.press("ControlOrMeta+k");
+	await page.keyboard.type("generate pattern");
+	await page.getByRole("option", { name: /Change pattern/ }).click();
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole("button", { name: "Cancel" }).click();
+	// With something else selected it's a new one again.
+	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
+	await expect(rail.getByRole("button", { name: /Generate pattern/ })).toBeVisible();
+});
+
 test("the patterns page makes a pattern, keeps it in its link, saves it and opens it in the editor", async ({
 	page,
 	context,
@@ -1838,7 +1873,7 @@ test("Change pattern on a moving pattern shows it at the playhead, keyframes wha
 	});
 	// The pattern's own shape, selected with its group, adds no empty row of its own.
 	await expect(page.getByText("Size", { exact: true }).last()).toBeVisible();
-	await page.getByRole("button", { name: "Change pattern…" }).click();
+	await page.getByRole("button", { name: "Change pattern…" }).filter({ hasText: "Change" }).click();
 	const size = page.getByRole("dialog").getByRole("slider", { name: "Size" });
 	await expect(size).toHaveAttribute("aria-valuenow", "65");
 	await expect(page.getByRole("button", { name: "Add size keyframe" })).toBeVisible();

@@ -388,14 +388,15 @@ const DrawChapter = () => (
 				the settings change, and <b>Add</b> makes it ordinary shapes in a group. <b>Fills</b> is the
 				artboard, the box around the selection, or the inside of the one selected shape. A mesh is
 				one shape with a surface for each cell, so its <b>Facets</b> can be lit by other shapes. The
-				group keeps its settings: select it, and the panel's <b>Pattern</b> section changes them or
-				throws it again with <b>Shuffle</b>. A gradient is laid across a tiling's cells along the
-				angle, out from the center, round it, or as a spiral; <b>Tiled</b> colors each cell by its
-				place in the tiling instead (checks, a cube's faces), so no two neighbors are alike.{" "}
-				<b>Randomize</b>, in the dialog, is a whole new pattern: its kind, its colors and every
-				setting, and <b>Remix</b> throws new colors and settings for the same kind. <b>Patterns</b>,
-				beside the app's name at the top (or <b>File → Patterns page</b>), is the same generator by
-				itself, with a large picture to save as PNG or SVG and a link that holds the pattern.
+				group keeps its settings: select it, and the same command is <b>Change pattern</b>, as is
+				the panel's <b>Pattern</b> section, which also throws it again with <b>Shuffle</b>. A
+				gradient is laid across a tiling's cells along the angle, out from the center, round it, or
+				as a spiral; <b>Tiled</b> colors each cell by its place in the tiling instead (checks, a
+				cube's faces), so no two neighbors are alike. <b>Randomize</b>, in the dialog, is a whole
+				new pattern: its kind, its colors and every setting, and <b>Remix</b> throws new colors and
+				settings for the same kind. <b>Patterns</b>, beside the app's name at the top (or{" "}
+				<b>File → Patterns page</b>), is the same generator by itself, with a large picture to save
+				as PNG or SVG and a link that holds the pattern.
 			</p>
 		</Topic>
 
