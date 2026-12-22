@@ -72,7 +72,8 @@ const Axis = ({
 interface IVectorFieldProps {
 	label: string;
 	value: [number, number];
-	onChange: (value: [number, number]) => void;
+	/** `changed` says which of the two the user changed, for a caller that works out the other itself. */
+	onChange: (value: [number, number], changed: 0 | 1) => void;
 	/** The letter inside each box. */
 	labels?: [string, string];
 	step?: number;
@@ -125,7 +126,7 @@ export const VectorField = ({
 					letter={labels[0]}
 					value={value[0]}
 					onChange={(next) =>
-						onChange([next, isLinked ? inProportion(value[1], value[0], next) : value[1]])
+						onChange([next, isLinked ? inProportion(value[1], value[0], next) : value[1]], 0)
 					}
 					step={step}
 					min={min}
@@ -154,7 +155,7 @@ export const VectorField = ({
 					letter={labels[1]}
 					value={value[1]}
 					onChange={(next) =>
-						onChange([isLinked ? inProportion(value[0], value[1], next) : value[0], next])
+						onChange([isLinked ? inProportion(value[0], value[1], next) : value[0], next], 1)
 					}
 					step={step}
 					min={min}

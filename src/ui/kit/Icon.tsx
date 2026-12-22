@@ -39,6 +39,7 @@ import {
 	File,
 	Film,
 	Folder,
+	Frame,
 	Fullscreen,
 	Grid3x3,
 	GripVertical,
@@ -139,6 +140,7 @@ const ICONS = {
 	bucket: PaintBucket,
 	gradient: Blend,
 	eyedropper: Pipette,
+	artboard: Frame,
 	hand: Hand,
 	zoom: Search,
 	// History and playback.

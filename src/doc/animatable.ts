@@ -19,6 +19,7 @@ import {
 	type TPaint,
 	type TShape,
 } from "./schema";
+import { defOf, innerOf } from "./schemaWalk";
 import { paintOfSurface } from "./topology";
 
 /**
@@ -83,25 +84,6 @@ const isUnder = (path: string, parent: string) => path === parent || path.starts
 const isLeftOut = (path: string) =>
 	LEFT_OUT.some((out) => isUnder(path, out)) && !KEPT_IN.some((kept) => isUnder(kept, path));
 
-interface ISchemaDef {
-	type: string;
-	innerType?: z.ZodType;
-	shape?: Record<string, z.ZodType>;
-	element?: z.ZodType;
-	items?: z.ZodType[];
-}
-
-const defOf = (schema: z.ZodType) => schema.def as unknown as ISchemaDef;
-
-/** The schema inside its defaults and its "or null". */
-const inner = (schema: z.ZodType): z.ZodType => {
-	let current = schema;
-	for (let next = defOf(current).innerType; next; next = defOf(current).innerType) {
-		current = next;
-	}
-	return current;
-};
-
 const settingOf = (schema: z.ZodType): ISetting | null => {
 	const def = defOf(schema);
 	if (schema === PaintSchema || schema === StrokePaintSchema) {
@@ -119,7 +101,7 @@ const settingOf = (schema: z.ZodType): ISetting | null => {
 		return { type: "number", min: within(minValue), max: within(maxValue), isWhole };
 	}
 	if (def.type === "tuple" && def.items?.length === 2) {
-		return def.items.every((item) => defOf(inner(item)).type === "number")
+		return def.items.every((item) => defOf(innerOf(item)).type === "number")
 			? { type: "position" }
 			: null;
 	}
@@ -133,7 +115,7 @@ const settingsUnder = (root: z.ZodType) => {
 		if (isLeftOut(path)) {
 			return;
 		}
-		const own = inner(schema);
+		const own = innerOf(schema);
 		const setting = settingOf(own);
 		if (setting) {
 			found.set(path, setting);
@@ -147,10 +129,10 @@ const settingsUnder = (root: z.ZodType) => {
 		} else if (def.type === "array" && def.element) {
 			// A list's item is named by its id; a list of plain values (a pattern's colours), by
 			// its place.
-			const item = defOf(inner(def.element));
+			const item = defOf(innerOf(def.element));
 			if (
 				(item.type === "object" && item.shape && "id" in item.shape) ||
-				settingOf(inner(def.element))
+				settingOf(innerOf(def.element))
 			) {
 				walk(def.element, `${path}.*`);
 			}
@@ -182,10 +164,10 @@ const DOC_SETTINGS = new Map(
  * A path's settings key: the same path with each list item's id as `*`. Null when the path
  * leads nowhere on this owner (no such effect, nothing followed).
  */
-const patternOf = (owner: unknown, segments: string[]) => {
+export const settingPathOf = (owner: unknown, property: string) => {
 	const pattern: string[] = [];
 	let at: unknown = owner;
-	for (const segment of segments) {
+	for (const segment of property.split(".")) {
 		if (at === undefined || at === null) {
 			return null;
 		}
@@ -223,7 +205,7 @@ const stepInto = (at: unknown, segment: string): unknown => {
  */
 export const settingOfProperty = (owner: unknown, property: string) =>
 	(isDocOwner(owner) ? DOC_SETTINGS : isGroup(owner) ? GROUP_SETTINGS : SHAPE_SETTINGS).get(
-		patternOf(owner, property.split(".")) ?? "",
+		settingPathOf(owner, property) ?? "",
 	);
 
 /** Every path that can be keyframed on a shape, lists as `effects.*.amount`: for documentation and checks. */

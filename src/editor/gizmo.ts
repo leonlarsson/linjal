@@ -18,7 +18,7 @@ export interface IGizmo {
 const TURN_GAP = 22;
 
 /** A side shorter than this on screen has no handle at its middle: only the corners, so the shape itself can still be grabbed. */
-const ROOM_FOR_MIDDLE = 44;
+export const ROOM_FOR_MIDDLE = 44;
 
 /** The frame around the selected shapes with its resize and turn handles; null with nothing selected or while editing points. */
 export const gizmoOf = (

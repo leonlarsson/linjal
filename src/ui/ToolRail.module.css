@@ -24,6 +24,15 @@
 	flex: 1;
 }
 
+/* Too short for all of it: the gaps close up, so the brush's colors stay in sight. */
+.rail[data-tight] {
+	gap: 0;
+}
+
+.rail[data-tight] > .divider {
+	margin: 1px 0;
+}
+
 /* The brush's two colours, overlapped: the line colour in front, the fill behind. */
 .brush {
 	position: relative;
@@ -69,7 +78,8 @@
  * the tools take a second one instead of scrolling out of sight.
  */
 @media (max-width: 900px) {
-	.rail {
+	.rail,
+	.rail[data-tight] {
 		display: grid;
 		grid-template-rows: repeat(var(--rail-rows), 30px);
 		grid-auto-flow: column;

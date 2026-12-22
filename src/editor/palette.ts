@@ -1,6 +1,7 @@
 import { searchTextOf } from "#/doc/search";
 import { STARTERS } from "#/doc/starters";
 
+import { fitArtboardToArtwork, fitArtboardToSelection } from "./artboard";
 import {
 	applySymmetries,
 	repeatSelectedKeys,
@@ -48,6 +49,8 @@ const withoutKeys = (): ICommand[] => [
 	{ name: "Unlink", group: "Arrange", run: unlinkSelection },
 	{ name: "Repeat…", group: "Arrange", run: () => editor().setDialog("repeat") },
 	{ name: "Scatter dots…", group: "Arrange", run: () => editor().setDialog("scatter") },
+	{ name: "Resize artboard to artwork", group: "Arrange", run: fitArtboardToArtwork },
+	{ name: "Resize artboard to selection", group: "Arrange", run: fitArtboardToSelection },
 	{ name: "Patterns page", group: "File", run: () => void openPatternPage() },
 	{ name: "Close", group: "File", run: () => void goHome() },
 	{ name: "Reverse keyframes", group: "Animation", run: reverseSelectedKeys },

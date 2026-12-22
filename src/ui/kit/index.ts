@@ -8,6 +8,8 @@ export { CommandPalette, type IPaletteItem } from "./CommandPalette";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { Dialog } from "./Dialog";
 export {
+	AnchorField,
+	AnchorPad,
 	ColorField,
 	ColorPicker,
 	ColorSwatch,

@@ -92,6 +92,7 @@ import { pickLine, pickShape } from "#/editor/tools/select";
 import { editShape } from "#/editor/tools/shared";
 import { pickLineForText } from "#/editor/tools/text";
 
+import { ArtboardFields } from "./ArtboardSettings";
 import { EffectsSection } from "./EffectsSection";
 import { FontField } from "./FontField";
 import { KeyButton } from "./KeyButton";
@@ -149,16 +150,6 @@ const BLENDS: { value: TBlend; label: string }[] = [
 	{ value: "screen", label: "Screen" },
 	{ value: "multiply", label: "Multiply" },
 	{ value: "overlay", label: "Overlay" },
-];
-
-const SIZES: { label: string; width: number; height: number }[] = [
-	{ label: "32", width: 32, height: 32 },
-	{ label: "64", width: 64, height: 64 },
-	{ label: "128", width: 128, height: 128 },
-	{ label: "256", width: 256, height: 256 },
-	{ label: "512", width: 512, height: 512 },
-	{ label: "1024", width: 1024, height: 1024 },
-	{ label: "1280 × 720", width: 1280, height: 720 },
 ];
 
 // ---------------------------------------------------------------- the document
@@ -247,47 +238,7 @@ const DocumentSections = ({ doc }: { doc: TDoc }) => {
 	return (
 		<>
 			<Section title="Artboard" icon="image" id="doc-artboard">
-				<VectorField
-					label="Size"
-					labels={["W", "H"]}
-					value={[doc.width, doc.height]}
-					min={1}
-					max={8192}
-					step={1}
-					onChange={([width, height]) =>
-						commit(
-							(draft) => {
-								draft.width = Math.max(Math.round(width), 1);
-								draft.height = Math.max(Math.round(height), 1);
-							},
-							{ coalesce: "doc-size" },
-						)
-					}
-				/>
-
-				<SelectField
-					label="Preset"
-					value={
-						SIZES.find((size) => size.width === doc.width && size.height === doc.height)?.label ??
-						"custom"
-					}
-					options={[
-						...SIZES.map((size) => ({
-							value: size.label,
-							label: size.label.includes("×") ? size.label : `${size.label} × ${size.label}`,
-						})),
-						{ value: "custom", label: "Custom", disabled: true },
-					]}
-					onChange={(label) => {
-						const size = SIZES.find((candidate) => candidate.label === label);
-						if (size) {
-							commit((draft) => {
-								draft.width = size.width;
-								draft.height = size.height;
-							});
-						}
-					}}
-				/>
+				<ArtboardFields />
 			</Section>
 
 			<Section title="Background" icon="layers" id="doc-background">

@@ -6,6 +6,7 @@ import { Button, IconButton, IconButtonGroup } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog } from "./Dialog";
 import {
+	AnchorField,
 	ColorField,
 	ColorPicker,
 	ColorSwatch,
@@ -638,6 +639,7 @@ const InspectorBlock = () => {
 	const [dashLength, setDashLength] = useState(0);
 	const [paintKind, setPaintKind] = useState<TPaintKind>("solid");
 	const [fillColor, setFillColor] = useState("#ff4d3d80");
+	const [anchor, setAnchor] = useState<[number, number]>([0.5, 0.5]);
 	const [glowEnabled, setGlowEnabled] = useState(true);
 	const [glowRadius, setGlowRadius] = useState(12);
 	const [align, setAlign] = useState<TAlign>("center");
@@ -671,6 +673,8 @@ const InspectorBlock = () => {
 									labels={["W", "H"]}
 									min={0}
 								/>
+
+								<AnchorField label="Anchor" value={anchor} onChange={setAnchor} />
 
 								<NumberField
 									label="Rotation"
