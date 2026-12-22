@@ -39,6 +39,11 @@ interface IDialogProps {
 	};
 	/** At the other end of the footer from the buttons: something quiet that isn't an action of the dialog. */
 	aside?: ReactNode;
+	/**
+	 * A picture that fills the dialog's right half to its edges, beside all the rest (above it on
+	 * a phone): a splash, for a screen that's there to be looked at.
+	 */
+	picture?: ReactNode;
 	/** Room for two columns, e.g. settings on the left and a preview on the right. */
 	wide?: boolean;
 	/**
@@ -68,6 +73,7 @@ export const Dialog = ({
 	confirm,
 	alternative,
 	aside,
+	picture,
 	wide,
 	showsArtwork,
 	isColumn,
@@ -93,11 +99,14 @@ export const Dialog = ({
 					ref={popup}
 					className={styles.popup}
 					data-wide={wide || undefined}
+					data-pictured={picture !== undefined || undefined}
 					data-column={(showsArtwork && isColumn) || undefined}
 					data-aside={showsArtwork || undefined}
 					initialFocus={popup}
 					finalFocus={(closeType) => closeType === "keyboard"}
 				>
+					{picture && <div className={styles.picture}>{picture}</div>}
+
 					<BaseDialog.Title className={styles.title} {...dragHandle}>
 						{title}
 					</BaseDialog.Title>

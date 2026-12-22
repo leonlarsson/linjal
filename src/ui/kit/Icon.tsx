@@ -11,6 +11,7 @@ import {
 	ArrowDown,
 	ArrowUp,
 	Blend,
+	BookOpen,
 	BringToFront,
 	CaretsFromAxisDashedHorizontal,
 	CaretsFromAxisDashedVertical,
@@ -256,6 +257,7 @@ const ICONS = {
 	settings: Settings,
 	keyboard: Keyboard,
 	info: Info,
+	book: BookOpen,
 	warning: TriangleExclamationPoint,
 	// The pointer shown while a number is dragged by its label.
 	scrub: MoveHorizontal,

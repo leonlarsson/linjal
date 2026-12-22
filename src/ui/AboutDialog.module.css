@@ -1,0 +1,89 @@
+.splash {
+	display: block;
+	width: 100%;
+	height: 100%;
+	/* One picture for both places: its sides are cut off beside the words, its top and bottom above
+	   them, and the mark is whole in either. */
+	object-fit: cover;
+}
+
+.words {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 10px;
+	padding-top: 12px;
+	line-height: 1.5;
+}
+
+.words p {
+	margin: 0;
+	/* Rows about as long as each other: no word or two left alone on the last. */
+	text-wrap: balance;
+}
+
+.words .name {
+	font-size: 34px;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+	line-height: 1.1;
+}
+
+.tagline {
+	font-size: 13px;
+}
+
+.quiet {
+	color: var(--text-muted);
+	font-size: 11px;
+}
+
+.link {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.link:hover {
+	color: var(--text);
+}
+
+.link:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.feature {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	margin-top: 6px;
+	padding-top: 14px;
+	border-top: 1px solid var(--border);
+}
+
+.featureName {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.feature > p {
+	margin-bottom: 4px;
+}
+
+/* Who made it and where to write stand at the bottom, as a splash's small print does. */
+.end {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-top: auto;
+	padding-top: 14px;
+}
+
+.links {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 6px;
+}

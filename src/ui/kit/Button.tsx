@@ -96,6 +96,28 @@ export const Button = ({
 	return button;
 };
 
+interface ILinkButtonProps {
+	children: ReactNode;
+	href: string;
+	icon?: TIconName;
+}
+
+/** A link to another site that looks like a button, opening in a tab of its own. */
+export const LinkButton = ({ children, href, icon }: ILinkButtonProps) => (
+	<a
+		className={styles.button}
+		data-variant="secondary"
+		data-size="md"
+		href={href}
+		target="_blank"
+		rel="noopener noreferrer"
+	>
+		{icon && <Icon name={icon} size={14} />}
+
+		<span className={styles.text}>{children}</span>
+	</a>
+);
+
 const ICON_SIZES = { sm: 14, md: 16, lg: 16 } as const;
 
 interface IIconButtonProps extends TPassedDownProps {

@@ -49,6 +49,7 @@ import { fitArtboard, zoomAt, zoomIn, zoomOut, zoomToActualSize } from "#/editor
 import { APP_NAME } from "#/lib/app";
 import { Viewport } from "#/render/Viewport";
 
+import { EditorAboutDialog } from "./AboutDialog";
 import { AppMenuBar } from "./AppMenuBar";
 import { BottomBar } from "./BottomBar";
 import { Commands } from "./Commands";
@@ -102,7 +103,7 @@ import { ToolRail } from "./ToolRail";
 import { TopBar } from "./TopBar";
 import { UndoButtons } from "./UndoButtons";
 import { useFoldsToFit } from "./useFoldsToFit";
-import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
+import { useMediaQuery, useNarrowLayout, useTinyLayout } from "./useMediaQuery";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
 
 import styles from "./AppShell.module.css";
@@ -531,6 +532,7 @@ const HomeShell = () => {
 	const setDialog = useEditor((s) => s.setDialog);
 	// The page itself has the whole button under its name, so a phone's bar keeps its room.
 	const isNarrow = useNarrowLayout();
+	const isTiny = useTinyLayout();
 	return (
 		<TooltipProvider>
 			<div className={styles.homeShell}>
@@ -541,13 +543,38 @@ const HomeShell = () => {
 						<>
 							{!isNarrow && <SupportLink isCompact />}
 
-							<Button variant="ghost" onClick={() => setDialog("guide")}>
-								Guide
-							</Button>
+							{/* A phone has room for one word: the rest are icons there. */}
+							{isNarrow ? (
+								<IconButton
+									icon="info"
+									label={`About ${APP_NAME}`}
+									onClick={() => setDialog("about")}
+								/>
+							) : (
+								<Button variant="ghost" onClick={() => setDialog("about")}>
+									About
+								</Button>
+							)}
 
-							<Button variant="ghost" onClick={() => setDialog("preferences")}>
-								Preferences
-							</Button>
+							{isTiny ? (
+								<IconButton icon="book" label="Guide" onClick={() => setDialog("guide")} />
+							) : (
+								<Button variant="ghost" onClick={() => setDialog("guide")}>
+									Guide
+								</Button>
+							)}
+
+							{isNarrow ? (
+								<IconButton
+									icon="settings"
+									label="Preferences"
+									onClick={() => setDialog("preferences")}
+								/>
+							) : (
+								<Button variant="ghost" onClick={() => setDialog("preferences")}>
+									Preferences
+								</Button>
+							)}
 						</>
 					}
 				/>
@@ -558,6 +585,8 @@ const HomeShell = () => {
 			<PreferencesDialog />
 
 			<GuideDialog />
+
+			<EditorAboutDialog />
 
 			<Question />
 
@@ -920,6 +949,8 @@ export const AppShell = () => {
 			<PreferencesDialog />
 
 			<GuideDialog />
+
+			<EditorAboutDialog />
 
 			<TextDialog />
 

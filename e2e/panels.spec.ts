@@ -6,6 +6,7 @@ import {
 	onCanvas,
 	openEditor,
 	openTab,
+	patternKind,
 	pickPatternKind,
 	read,
 	searchSettings,
@@ -2147,7 +2148,7 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 		.locator("canvas[data-picks]")
 		.click({ position: { x: picture.width * 0.4, y: picture.height * 0.5 } });
 	await page.getByRole("button", { name: "Use alone" }).click();
-	await expect(page.getByRole("button", { name: "Rings" })).toHaveAttribute("aria-pressed", "true");
+	await expect(patternKind(page, "Rings")).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("button", { name: "Randomize all" })).toHaveCount(0);
 	await page.getByRole("button", { name: "Open in editor" }).click();
 	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 1);
@@ -2690,10 +2691,7 @@ test("the patterns page keeps its address clean: the pattern is kept here, Copy 
 	await page.goto("about:blank");
 	await page.goto(`/patterns#${shared}`);
 	await onCleanPatternsPage(page);
-	await expect(page.getByRole("button", { name: "Chevrons", exact: true })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-	);
+	await expect(patternKind(page, "Chevrons")).toHaveAttribute("aria-pressed", "true");
 	await expect
 		.poll(async () => (await keptPattern(page)).pattern)
 		.toMatchObject({ kind: "chevrons", seed: 77, colors: ["#d90a26", "#1d1e21"] });
@@ -2874,10 +2872,7 @@ test("the site tells a program how to link to a pattern, and its example opens t
 	expect(link).not.toBe("");
 	await page.goto(new URL(link).pathname + new URL(link).hash);
 	await onCleanPatternsPage(page);
-	await expect(page.getByRole("button", { name: "Chevrons", exact: true })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-	);
+	await expect(patternKind(page, "Chevrons")).toHaveAttribute("aria-pressed", "true");
 	await expect(page.locator("[data-why-not]")).toHaveCount(0);
 	await expect
 		.poll(async () => (await keptPattern(page)).pattern)
@@ -3430,6 +3425,67 @@ test("the editor's shortcuts stand down behind a dialog, and undoing works besid
 	await expect(
 		page.getByRole("dialog").getByText("Duplicate", { exact: true }).first(),
 	).toBeVisible();
+});
+
+test("About is a splash with the version and where to write, the same on every page", async ({
+	page,
+}) => {
+	const dialog = page.getByRole("dialog", { name: "About Linjal" });
+	const looksRight = async () => {
+		await expect(dialog.getByRole("img", { name: /mark/ })).toBeVisible();
+		await expect(dialog.getByText(/^Version \w+ \d+, \d{4} \([0-9a-f]{7}\)$/)).toBeVisible();
+		const problem = await dialog
+			.getByRole("link", { name: "Report a problem" })
+			.getAttribute("href");
+		expect(new URL(problem ?? "").pathname).toBe("/leonlarsson/linjal/issues/new");
+		expect(new URL(problem ?? "").searchParams.get("body")).toMatch(/Version: .+/);
+		await expect(dialog.getByRole("link", { name: "Request a feature" })).toBeVisible();
+		await expect(dialog.getByRole("link", { name: "Support Linjal" })).toBeVisible();
+		await expect
+			.poll(() => dialog.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth))
+			.toBeGreaterThan(1900);
+		await page.keyboard.press("Escape");
+		await expect(dialog).toHaveCount(0);
+	};
+	await page.goto("/");
+	await page.getByRole("button", { name: "About", exact: true }).click();
+	await looksRight();
+	await page.goto("/patterns");
+	await page.getByRole("button", { name: "About Linjal" }).click();
+	await looksRight();
+	await openEditor(page);
+	await page.getByRole("menuitem", { name: "Help" }).click();
+	await page.getByRole("menuitem", { name: "About Linjal" }).click();
+	await looksRight();
+	// The pattern generator is a click away, and About isn't left open behind.
+	await act(page, (s) => s.setDialog("about"));
+	await dialog.getByRole("button", { name: "Open pattern generator" }).click();
+	await expect(page).toHaveURL(/\/patterns$/);
+	await expect(dialog).toHaveCount(0);
+	await page.getByRole("button", { name: "About Linjal" }).click();
+	await expect(dialog.getByRole("button", { name: "Open pattern generator" })).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	// The page's undo doesn't work behind it, and does once it's closed.
+	await page.getByRole("button", { name: "Randomize" }).click();
+	const undo = page.getByRole("button", { name: /^Undo/ });
+	await expect(undo).toBeEnabled();
+	await page.getByRole("button", { name: "About Linjal" }).click();
+	await expect(dialog).toBeVisible();
+	await page.keyboard.press("Control+z");
+	await page.keyboard.press("Escape");
+	await expect(dialog).toHaveCount(0);
+	await expect(undo).toBeEnabled();
+	await page.keyboard.press("Control+z");
+	await expect(undo).toBeDisabled();
+	// On a phone it's whole on the screen, its picture above the words.
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/patterns");
+	await page.getByRole("button", { name: "About Linjal" }).click();
+	const box = await dialog.boundingBox();
+	const picture = await dialog.locator("img").boundingBox();
+	expect((box?.x ?? -1) >= 0 && (box?.y ?? -1) >= 0).toBe(true);
+	expect((box?.y ?? 0) + (box?.height ?? 999)).toBeLessThanOrEqual(844);
+	expect(picture?.width ?? 0).toBeGreaterThan(350);
 });
 
 test("Ctrl+Z works in the editor with a slider just dragged", async ({ page }) => {

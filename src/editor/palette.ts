@@ -1,5 +1,6 @@
 import { searchTextOf } from "#/doc/search";
 import { STARTERS } from "#/doc/starters";
+import { APP_NAME } from "#/lib/app";
 
 import { fitArtboardToArtwork, fitArtboardToSelection } from "./artboard";
 import {
@@ -39,6 +40,7 @@ const withoutKeys = (): ICommand[] => [
 	{ name: "New…", group: "File", run: () => editor().setDialog("new") },
 	{ name: "Import…", group: "File", run: pickFilesToImport },
 	{ name: "Paste SVG code…", group: "File", run: () => editor().setDialog("pasteSvg") },
+	{ name: `About ${APP_NAME}`, group: "Help", run: () => editor().setDialog("about") },
 	{ name: "Guide", group: "Help", run: () => editor().setDialog("guide") },
 	{ name: "Convert to shapes", group: "Arrange", run: () => void convertTextToShapes() },
 	{ name: "Offset path…", group: "Arrange", run: () => editor().setDialog("offset") },

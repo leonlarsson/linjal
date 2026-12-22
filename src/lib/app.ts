@@ -1,12 +1,23 @@
 /** The product's name. Never hard-code it elsewhere: derive variants from this. */
 export const APP_NAME = "Linjal";
 
-/** One line about what it is, for the link preview's picture and its description. */
-export const APP_TAGLINE =
-	"A free editor for drawing and animating SVG and vector art, in the browser";
+/** One line about what it is, inside the app. */
+export const APP_TAGLINE = "A free editor for drawing and animating SVG and vector art";
+
+/** The same where it's read before the app is open (a link preview, an index), which says where it runs. */
+export const APP_TAGLINE_OUTSIDE = `${APP_TAGLINE}, in the browser`;
 
 /** Where someone who likes it can support it, by buying its maker a coffee. */
 export const APP_SUPPORT_URL = "https://buymeacoffee.com/mozzy";
+
+/** Its maker on X. */
+export const APP_SOCIAL_URL = "https://x.com/mozzyfx";
+
+/** Who makes it, as the license and the About screen say it. */
+export const APP_MAKER = "Leon San José Larsson";
+
+/** Its source, and where problems and wishes go (its issues). Without a slash at the end. */
+export const APP_REPO_URL = "https://github.com/leonlarsson/linjal";
 
 /** Where it lives, without a slash at the end. Links in previews and for search engines start here. */
 export const APP_URL = "https://linjal.app";

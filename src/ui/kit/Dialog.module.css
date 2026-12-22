@@ -60,6 +60,40 @@
 	width: 760px;
 }
 
+/* A splash: the picture has the right half to itself, from edge to edge, by the room the dialog
+   keeps at its right for it. */
+.popup[data-pictured] {
+	--picture-width: 400px;
+	width: 760px;
+	min-height: min(500px, 100dvh - 48px);
+	padding-right: calc(var(--picture-width) + 16px);
+}
+
+.picture {
+	position: absolute;
+	inset: 0 0 0 auto;
+	width: var(--picture-width);
+	overflow: hidden;
+}
+
+/* Too narrow for two halves: the picture is a band across the top. */
+@media (max-width: 760px) {
+	.popup[data-pictured] {
+		width: 420px;
+		min-height: 0;
+		padding-right: 16px;
+	}
+
+	.picture {
+		position: relative;
+		inset: auto;
+		flex: none;
+		width: auto;
+		height: min(230px, 32dvh);
+		margin: 0 -16px -12px;
+	}
+}
+
 /* A question: narrower, so its line or two of text doesn't run wide. */
 .popup[data-question] {
 	width: 360px;
@@ -117,6 +151,10 @@
 	padding: 3px 3px 5px;
 }
 
+.popup[data-pictured] .body {
+	flex: 1;
+}
+
 /* The footer: a band across the bottom that mirrors the title bar, so scrolling content ends at an edge. */
 /* A confirm button that counts down: both labels share one cell, the widest giving the width. */
 .counted {
@@ -157,6 +195,11 @@
 
 	.footerAside {
 		flex-basis: 100%;
+	}
+
+	/* A splash has one button, which fits beside it. */
+	.popup[data-pictured] .footerAside {
+		flex-basis: auto;
 	}
 }
 

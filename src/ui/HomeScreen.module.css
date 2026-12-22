@@ -56,6 +56,8 @@
 	margin: 0;
 	color: var(--text-muted);
 	font-size: 13px;
+	/* No word left alone on the last row. */
+	text-wrap: balance;
 }
 
 /* Under the size fields, where the dialog has its footer. */
