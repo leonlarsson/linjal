@@ -41,6 +41,7 @@ import {
 	changedUnderAll,
 	DEFAULT_PATTERN,
 	drawsOwnLines,
+	type IColorSet,
 	lineSwitchNameOf,
 	linesAreOn,
 	linesOf,
@@ -1182,6 +1183,29 @@ const isExampleInHand = (
 	JSON.stringify(settings) === JSON.stringify(example.settings) &&
 	JSON.stringify(withDuration(motion, example.motion.duration)) === JSON.stringify(example.motion);
 
+interface IColorSetChipProps {
+	set: IColorSet;
+	isInUse: boolean;
+	onPick: () => void;
+}
+
+/** A set of colors to take whole, as a strip of them. */
+const ColorSetChip = ({ set, isInUse, onPick }: IColorSetChipProps) => (
+	<Tooltip label={set.name}>
+		<button
+			type="button"
+			className={styles.set}
+			aria-label={set.name}
+			aria-pressed={isInUse}
+			onClick={onPick}
+		>
+			{set.colors.map((color) => (
+				<span key={color} style={{ background: color }} />
+			))}
+		</button>
+	</Tooltip>
+);
+
 /**
  * How a pattern moves: Still or a preset, a click each (each greyed with why where it can't
  * move this pattern), and under All the loop's length and the settings made for motion, which
@@ -1517,9 +1541,8 @@ export const PatternSettings = ({
 	};
 	const simple = simpleSettingsOf(kind);
 	const shows = (setting: TPatternSetting) => uses(setting) && (isAll || simple.includes(setting));
-	const isOwnColors = !PATTERN_COLOR_SETS.some(
-		(set) => set.colors.join() === settings.colors.join(),
-	);
+	const isSetInUse = ({ colors }: IColorSet) => colors.join() === settings.colors.join();
+	const isOwnColors = ![...(kind.colorSets ?? []), ...PATTERN_COLOR_SETS].some(isSetInUse);
 	// What the mark on All compares with: the settings as last thrown (Randomize, Remix, Reset) or
 	// handed in from elsewhere (a link, another tile), so it marks what's been changed under All
 	// since, not everything a throw set. Settings that aren't the ones last sent are from elsewhere.
@@ -1892,21 +1915,34 @@ export const PatternSettings = ({
 
 						<Field label="Color set" hint="Swaps all the colors for a set that goes together.">
 							<div className={styles.setsColumn}>
+								{/* The colors this kind was made for come first, and what any kind takes after. */}
+								{kind.colorSets && (
+									<>
+										<span className={styles.motionLabel}>Made for {kind.name}</span>
+
+										<fieldset className={styles.sets} aria-label={`Made for ${kind.name}`}>
+											{kind.colorSets.map((set) => (
+												<ColorSetChip
+													key={set.name}
+													set={set}
+													isInUse={isSetInUse(set)}
+													onPick={() => change({ colors: set.colors, colorShares: [] })}
+												/>
+											))}
+										</fieldset>
+
+										<span className={styles.motionLabel}>For any pattern</span>
+									</>
+								)}
+
 								<div className={styles.sets}>
 									{PATTERN_COLOR_SETS.map((set) => (
-										<Tooltip key={set.name} label={set.name}>
-											<button
-												type="button"
-												className={styles.set}
-												aria-label={set.name}
-												aria-pressed={set.colors.join() === settings.colors.join()}
-												onClick={() => change({ colors: set.colors, colorShares: [] })}
-											>
-												{set.colors.map((color) => (
-													<span key={color} style={{ background: color }} />
-												))}
-											</button>
-										</Tooltip>
+										<ColorSetChip
+											key={set.name}
+											set={set}
+											isInUse={isSetInUse(set)}
+											onPick={() => change({ colors: set.colors, colorShares: [] })}
+										/>
 									))}
 
 									<Tooltip label="Random colors">

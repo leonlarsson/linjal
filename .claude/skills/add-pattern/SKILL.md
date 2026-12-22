@@ -28,13 +28,14 @@ Don't stop at the first version that works. Don't ask permission for every step 
 
 1. **Generator first, as a pure function** in `src/doc/pattern<Name>.ts`: options in, `{ shapes, groups }` out (or an `IMesh`). No interface yet.
 2. **Judge it as pictures.** Write a throwaway probe outside the repo (a Vitest file in the scratchpad that calls `makePattern()`, `buildDisplayList()` and `displayListToSvg()`), rasterise with Playwright, and tile a contact sheet: every style, several seeds, several color sets. Then look at one full size. Repeat until it's good. This is most of the work.
-3. **Settings:** a group under the kind's own name in `PatternSchema` (`schema.ts`), and one list in `patternOwnSettings.ts`. Fields, search, random throws, the count under All, and timeline names all come from that list.
-4. **Wire it in** (the checklist below).
-5. **Motion, as its own pass** (*A pass on motion* below). A quick look at Flow isn't one: that's how a kind once went out with colors that turned to mud and plates that blinked.
-6. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper.
-7. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, Open in editor.
-8. **Tests, then fingerprints last,** once nothing about the drawing will change.
-9. Examples, docs, `pnpm check && pnpm typecheck && pnpm test`, the pattern end-to-end tests. Then ask before committing.
+3. **Colors it was made for,** if it has any: `colorSets` on its entry, the ground first. The panel offers them first, Reset starts from the first of them, and random throws favor them. Put them there rather than in `PATTERN_COLOR_SETS`, where they'd change what every other kind throws.
+4. **Settings:** a group under the kind's own name in `PatternSchema` (`schema.ts`), and one list in `patternOwnSettings.ts`. Fields, search, random throws, the count under All, and timeline names all come from that list.
+5. **Wire it in** (the checklist below).
+6. **Motion, as its own pass** (*A pass on motion* below). A quick look at Flow isn't one: that's how a kind once went out with colors that turned to mud and plates that blinked.
+7. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper.
+8. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, Open in editor.
+9. **Tests, then fingerprints last,** once nothing about the drawing will change.
+10. Examples, docs, `pnpm check && pnpm typecheck && pnpm test`, the pattern end-to-end tests. Then ask before committing.
 
 ## A pass on motion
 
@@ -50,7 +51,7 @@ Do it once the stills are good, and again after any change to how things are lai
 ## Everything a kind touches
 
 - `src/doc/schema.ts`: the id in `PATTERN_KIND_IDS`, its settings' schema, the group in `PatternSchema` (`.prefault({})`).
-- `src/doc/patterns.ts`: `PATTERN_KINDS` (name, family, `uses`, variants with `leavesOut`, `addedIn`, `randomSizes`, `picture`, `simpleAmount`, `simpleOwn`); `MESHES` or `OTHERS`; `linesOf()`; `DEFAULT_PATTERN` and `randomPattern()` (its group's defaults); `withOwnLook()` for a random look of its own.
+- `src/doc/patterns.ts`: `PATTERN_KINDS` (name, family, `uses`, variants with `leavesOut`, `addedIn`, `randomSizes`, `picture`, `simpleAmount`, `simpleOwn`, `colorSets`, `turnsOwnColors`); `MESHES` or `OTHERS`; `linesOf()`; `DEFAULT_PATTERN` and `randomPattern()` (its group's defaults); `withOwnLook()` for a random look of its own.
 - `src/doc/patternOwnSettings.ts`: the groups, `OWN_KEYS`, `OWN_GROUPS`, and `WHEN_EMPTY` for each list.
 - `src/doc/patternMotion.ts`: which presets move it (`whyOff`, and the hints that name kinds, `hintOf`), and how long a loop each needs (`lengthFor`).
 - `src/ui/PatternSettings.tsx`: `drawKindPicture()` puts its group back to the defaults for the thumbnail; anything that isn't a plain field.
@@ -113,6 +114,7 @@ Links are public and other apps make them, so what's in the data now stays.
 - A changed fingerprint of another kind means you broke public links. Only throws (grids, random seeds) may change with a new kind.
 - For each fault found, a test that failed before the fix. "Looks right now" is how it comes back.
 - Fingerprints of many moving links take a minute. Run them beside the other tests, not after them.
+- What's thrown reaches further than the kind: the grid the patterns page starts with is made of throws, and an end-to-end test samples its pixels. Run all the pattern end-to-end tests after changing colors or ranges.
 - When stills change, so do the pictures in the pull request, the thumbnails and the seeds picked by hand. Look at them all again.
 - Judge pictures made by the code as it is now: a contact sheet from before the last edit has fooled us.
 - Screenshots of the page: wait for the canvas, open the link the page would, and take the phone's too.

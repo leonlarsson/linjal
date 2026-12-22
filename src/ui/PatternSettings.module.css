@@ -211,6 +211,9 @@
 /* The colour sets to pick from: each a chip of its colours side by side, six to a row,
    the last a throw of the dice. */
 .sets {
+	margin: 0;
+	padding: 0;
+	border: 0;
 	display: grid;
 	grid-template-columns: repeat(6, minmax(0, 1fr));
 	gap: 4px;

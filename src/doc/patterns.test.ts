@@ -12,6 +12,7 @@ import {
 	DEFAULT_PATTERN,
 	drawsLines,
 	drawsOwnLines,
+	type IColorSet,
 	lineSwitchNameOf,
 	linesOf,
 	makePattern,
@@ -434,18 +435,22 @@ describe("patterns", () => {
 		expect(remixed.kind).toBe("arches");
 		expect(remixed.colors).toEqual(randomPattern(7).colors);
 		// Every set fits what a pattern takes, and a throw takes a whole set or all but one of it.
-		for (const set of PATTERN_COLOR_SETS) {
+		const own = PATTERN_KINDS.flatMap(({ colorSets = [] }) => colorSets);
+		const names = [...PATTERN_COLOR_SETS, ...own].map(({ name }) => name);
+		expect(new Set(names).size).toBe(names.length);
+		for (const set of [...PATTERN_COLOR_SETS, ...own]) {
 			expect(set.colors.length).toBeGreaterThanOrEqual(2);
 			expect(set.colors.length).toBeLessThanOrEqual(6);
 		}
 		for (let seed = 0; seed < 200; seed++) {
 			const { colors } = randomPattern(seed);
-			const set = PATTERN_COLOR_SETS.find(
-				(one) =>
-					one.colors.includes(colors[0]) && colors.every((color) => one.colors.includes(color)),
+			const has = (set: IColorSet) => colors.every((color) => set.colors.includes(color));
+			const isMostOf = (set: IColorSet) => has(set) && colors.length >= set.colors.length - 1;
+			// Of a kind's own sets, three colors can be enough.
+			const isEnoughOf = (set: IColorSet) => has(set) && colors.length >= 3;
+			expect(PATTERN_COLOR_SETS.some(isMostOf) || own.some(isMostOf) || own.some(isEnoughOf)).toBe(
+				true,
 			);
-			expect(set).toBeDefined();
-			expect(colors.length >= (set?.colors.length ?? 0) - 1).toBe(true);
 		}
 	});
 

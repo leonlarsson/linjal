@@ -5,6 +5,7 @@ import { ICON_FAMILIES, iconOf } from "./patternIcons";
 import {
 	makePattern,
 	patternKindOf,
+	randomPattern,
 	startingSettingsOf,
 	type TPatternOptions,
 	withPatternRemade,
@@ -178,6 +179,15 @@ describe("Nu Industrial", () => {
 			.filter(({ name }) => name === "Marks")
 			.flatMap((shape) => topologyOf(shape).surfaces);
 		expect(surfaces.length).toBeGreaterThanOrEqual(36);
+	});
+
+	it("starts from the first of its own color sets, and is thrown in them oftener than not", () => {
+		const sets = patternKindOf("nuIndustrial").colorSets ?? [];
+		expect(settingsOf().colors).toEqual(sets[0].colors);
+		const isOwn = (colors: string[]) =>
+			sets.some((set) => colors.every((color) => set.colors.includes(color)));
+		const thrown = Array.from({ length: 200 }, (_, seed) => randomPattern(seed, "nuIndustrial"));
+		expect(thrown.filter(({ colors }) => isOwn(colors)).length).toBeGreaterThan(130);
 	});
 
 	it("is one pattern in the document, whatever groups are inside it", () => {

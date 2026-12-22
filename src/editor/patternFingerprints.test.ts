@@ -682,13 +682,13 @@ const FINGERPRINTS: Record<string, string> = {
 	"heatmap connection curved": "2bc77f20c37d621f",
 	"heatmap connection wavy": "5756636c8752b571",
 	"heatmap connection wandering": "d708cbfa8a57bcc6",
-	"grid seed 1": "27f5f7fee61414db",
-	"grid seed 7": "255f4f29b73462cc",
-	"grid seed 99": "6a5a4e659240c6c6",
-	"random seed 3": "559cbbfe9653f1c6",
-	"random seed 1234": "a64831663683019a",
+	"grid seed 1": "a0076cf7cc9430de",
+	"grid seed 7": "b3e029a50b91d699",
+	"grid seed 99": "1934bd6f070845ea",
+	"random seed 3": "48d40c917b9048c3",
+	"random seed 1234": "6e5938aba2d66835",
 	"random seed 777": "60e4f835a093a39a",
-	"random seed 31337": "8dc2f89914e078f8",
+	"random seed 31337": "d33d0dae72f769a1",
 	"nuIndustrial seed 1": "790e67483c8183db",
 	"nuIndustrial seed 4242": "25eee526202d287b",
 	"nuIndustrial sheet gradient": "790e67483c8183db",
@@ -1137,7 +1137,7 @@ const VERSION_2_GRIDS: [number, string][] = [
 	[99, "8f19f2e6ccf684d6"],
 ];
 
-/** Grids of version 3 links, as they drew then: before Nu Industrial and the color sets it came with. */
+/** Grids of version 3 links, as they drew then: before Nu Industrial. */
 const VERSION_3_GRIDS: [number, string][] = [
 	[1, "54e289e464b48cd4"],
 	[7, "24c4f3485f89b5c4"],

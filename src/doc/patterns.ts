@@ -148,6 +148,14 @@ export interface IPatternVariant {
 	thrownOutlinedAs?: string;
 }
 
+/** Colours that go together, by a name. */
+export interface IColorSet {
+	name: string;
+	colors: string[];
+	/** The link version it came with, when not there from the start: older grids never throw it. */
+	addedIn?: number;
+}
+
 export interface IPatternKind {
 	/** The link version it came with, when not there from the start: older grids never throw it. */
 	addedIn?: number;
@@ -188,6 +196,11 @@ export interface IPatternKind {
 	simpleAmount?: "size" | "count";
 	/** The settings of its own that Simple shows too, by their paths. */
 	simpleOwn?: string[];
+	/**
+	 * Colors made for it, the first its ground: the panel offers them before the sets any kind
+	 * takes, Reset starts from the first, and a random one is thrown in them oftener than not.
+	 */
+	colorSets?: IColorSet[];
 	/** Its colors turn (`colorOffset`) in a way of its own, the backdrop with them, not by blending. */
 	turnsOwnColors?: boolean;
 }
@@ -690,6 +703,17 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		picture: { size: 17 },
 		simpleOwn: ["nuIndustrial.fullness"],
 		turnsOwnColors: true,
+		// Flat, loud and clean: the ground, what's read on it, then what's spent sparingly.
+		colorSets: [
+			{ name: "Caution", colors: ["#ffd60a", "#0d0d0c", "#f7f7f3"] },
+			{ name: "Clean Room", colors: ["#eceeea", "#0d0e11", "#2437ff", "#c6f432"] },
+			{ name: "Hazmat", colors: ["#c6f432", "#0b0c0e", "#f1f3ee", "#2437ff", "#ff4a1c"] },
+			{ name: "Signal", colors: ["#ff4a1c", "#0b0c0e", "#f1f3ee"] },
+			{ name: "Blueprint", colors: ["#2437ff", "#f1f3ee", "#0b0c0e", "#c6f432"] },
+			{ name: "Coolant", colors: ["#00d5c8", "#061a1f", "#f4f7f5", "#ff5a36"] },
+			{ name: "Night Shift", colors: ["#0d0d0c", "#f7f7f3", "#ffd60a"] },
+			{ name: "Sterile", colors: ["#f7f7f3", "#0d0d0c"] },
+		],
 	},
 ];
 
@@ -1009,12 +1033,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
-export const PATTERN_COLOR_SETS: {
-	name: string;
-	colors: string[];
-	/** The link version it came with, when not there from the start: older grids never throw it. */
-	addedIn?: number;
-}[] = [
+export const PATTERN_COLOR_SETS: IColorSet[] = [
 	{ name: "Dusk", colors: ["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"] },
 	{ name: "Deep sea", colors: ["#04162e", "#0b4f8a", "#19b3c4", "#b8f5e0"] },
 	{ name: "Ember", colors: ["#1f0a0a", "#8a1c1c", "#f25c1f", "#ffd36b"] },
@@ -1032,10 +1051,6 @@ export const PATTERN_COLOR_SETS: {
 	{ name: "Print", colors: ["#fbf6ec", "#ff6f91", "#3d5afe", "#ffd166"] },
 	{ name: "Rust Belt", colors: ["#190612", "#db0608", "#f5c509", "#2ae77d", "#10578a"] },
 	{ name: "Game Show", colors: ["#141518", "#b01a33", "#d21f3c", "#e5e6e8"] },
-	{ name: "Hazmat", colors: ["#0b0c0e", "#c6f432", "#2437ff", "#ff4a1c", "#f1f3ee"], addedIn: 4 },
-	{ name: "Clean Room", colors: ["#eceeea", "#0d0e11", "#2437ff", "#c6f432"], addedIn: 4 },
-	{ name: "Caution", colors: ["#0d0d0c", "#ffd60a", "#f7f7f3"], addedIn: 4 },
-	{ name: "Coolant", colors: ["#061a1f", "#00d5c8", "#f4f7f5", "#ff5a36"], addedIn: 4 },
 ];
 
 /**
@@ -1170,8 +1185,6 @@ export const randomPattern = (
 	return ownSettingsOf(kind.id).length > 0 ? withOwnLook(settings, random) : settings;
 };
 
-/** The color sets Nu Industrial is thrown in most. */
-const NU_INDUSTRIAL_SETS = ["Hazmat", "Clean Room", "Caution", "Coolant"];
 /** The styles it's thrown in: the calm ones oftener. */
 const NU_INDUSTRIAL_STYLES = [
 	"poster",
@@ -1192,8 +1205,8 @@ const withOwnLook = (
 ): Omit<TPatternOptions, "box"> => {
 	const thrown = withOwnThrown(settings, random);
 	if (thrown.kind === "nuIndustrial") {
-		// Flat, loud and clean suits it best, on any of the colors: the ground is the loudest thing.
-		const sets = PATTERN_COLOR_SETS.filter(({ name }) => NU_INDUSTRIAL_SETS.includes(name));
+		// Its own colors suit it best, on any of them: the ground is the loudest thing.
+		const sets = patternKindOf(thrown.kind).colorSets ?? PATTERN_COLOR_SETS;
 		const [isOwn, dealt, ground, few, style] = [random(), random(), random(), random(), random()];
 		const { colors } = sets[Math.floor(dealt * sets.length)];
 		const first = Math.floor(ground * colors.length);
@@ -2545,6 +2558,7 @@ export const startingSettingsOf = (id: TPatternKind): Omit<TPatternOptions, "box
 	...DEFAULT_PATTERN,
 	kind: id,
 	...ownScaleOf(id),
+	colors: patternKindOf(id).colorSets?.[0].colors ?? DEFAULT_PATTERN.colors,
 });
 
 /**

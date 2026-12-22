@@ -1410,6 +1410,15 @@ test("Nu Industrial is calmed by Fullness under Simple, has a style for each use
 		.poll(settings)
 		.toMatchObject({ kind: "nuIndustrial", nuIndustrial: { fullness: 0.16 } });
 
+	// The colors it was made for come before the sets any pattern takes.
+	const madeFor = page.getByRole("group", { name: "Made for Nu Industrial" });
+	await madeFor.getByRole("button", { name: "Hazmat" }).click();
+	await expect(madeFor.getByRole("button", { name: "Hazmat" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await expect.poll(settings).toMatchObject({ colors: expect.arrayContaining(["#c6f432"]) });
+
 	await page.getByText("All", { exact: true }).last().click();
 	// A sheet has a large mark to set; a poster has a composition instead.
 	await expect(page.getByRole("slider", { name: "Mark size", exact: true })).toBeEnabled();
@@ -2363,7 +2372,16 @@ test("a pattern's seed is typed as a word or a number, from a right-click on Shu
 test("the patterns page's picture zooms towards the pointer, drags, and fits again", async ({
 	page,
 }) => {
-	await page.goto("/patterns");
+	// A grid without fine bars (as the first one has): those differ by more once drawn finer.
+	const picture = {
+		v: 4,
+		pattern: { kind: "waves" },
+		grid: { seed: 3 },
+		width: 1920,
+		height: 1080,
+	};
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
 	const zoom = page.getByRole("button", { name: "Zoom", exact: true });
 	const fit = page.getByRole("button", { name: "Fit", exact: true });
 	await expect(fit).toBeDisabled();
