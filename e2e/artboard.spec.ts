@@ -259,3 +259,32 @@ test("a resized document exports the same picture, pixel by pixel", async ({ pag
 	expect(results.filter((one) => !one.isSameSize)).toEqual([]);
 	expect(results.filter((one) => one.off > 0.0005 || one.mean > 0.5)).toEqual([]);
 });
+
+test("a large size picked for the artboard is all in view, and one that fits leaves the zoom", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
+	const pick = async (name: string) => {
+		await page.getByRole("combobox", { name: "Preset" }).click();
+		await page.getByRole("option", { name, exact: true }).click();
+	};
+	const look = () =>
+		read(page, ({ view, doc, viewportSize }) => ({
+			zoom: view.zoom,
+			isAllInView:
+				view.x >= 0 &&
+				view.y >= 0 &&
+				view.x + doc.width * view.zoom <= viewportSize.width &&
+				view.y + doc.height * view.zoom <= viewportSize.height,
+		}));
+	await pick("256 × 256");
+	const before = await look();
+	expect(before.isAllInView).toBe(true);
+	await pick("128 × 128");
+	expect((await look()).zoom).toBe(before.zoom);
+	await pick("1080 × 1920");
+	const after = await look();
+	expect(after.isAllInView).toBe(true);
+	expect(after.zoom).toBeLessThan(before.zoom);
+});

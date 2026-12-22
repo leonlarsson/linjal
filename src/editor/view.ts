@@ -46,6 +46,19 @@ export const fitArtboard = () => {
 	});
 };
 
+/** Shows the whole artboard when some of it is off the canvas, and leaves the view alone if not. */
+export const fitArtboardIfCut = () => {
+	const { doc, view, viewportSize } = editor();
+	const isCut =
+		view.x < 0 ||
+		view.y < 0 ||
+		view.x + doc.width * view.zoom > viewportSize.width ||
+		view.y + doc.height * view.zoom > viewportSize.height;
+	if (isCut) {
+		fitArtboard();
+	}
+};
+
 /** The closest Zoom to selection goes: a dot isn't blown up to fill the canvas. */
 const CLOSEST_ON_SELECTION = 8;
 
