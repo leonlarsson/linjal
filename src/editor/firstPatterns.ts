@@ -1,0 +1,45 @@
+import { randomPattern, type TPatternKind } from "#/doc/patterns";
+
+import type { TPatternSettings } from "./patterns";
+
+/**
+ * What the patterns page can open with for someone who has no pattern there yet: throws that
+ * came out well across a desktop, picked by eye, each a kind and a seed. A throw from any seed
+ * is a dull one now and then, which is a poor first look.
+ */
+export const FIRST_PATTERNS: { kind: TPatternKind; seed: number }[] = [
+	{ kind: "waves", seed: 2 },
+	{ kind: "waves", seed: 12 },
+	{ kind: "peaks", seed: 7 },
+	{ kind: "steps", seed: 7 },
+	{ kind: "rings", seed: 10 },
+	{ kind: "scales", seed: 4 },
+	{ kind: "arches", seed: 2 },
+	{ kind: "splinters", seed: 4 },
+	{ kind: "splinters", seed: 7 },
+	{ kind: "triangles", seed: 10 },
+	{ kind: "hexagons", seed: 4 },
+	{ kind: "cells", seed: 6 },
+	{ kind: "cubes", seed: 6 },
+	{ kind: "quilt", seed: 7 },
+	{ kind: "rays", seed: 6 },
+	{ kind: "contours", seed: 4 },
+	{ kind: "contours", seed: 12 },
+	{ kind: "truchet", seed: 4 },
+	{ kind: "flow", seed: 12 },
+	{ kind: "heatmap", seed: 4 },
+	{ kind: "dither", seed: 7 },
+	{ kind: "nuIndustrial", seed: 2 },
+	{ kind: "nuIndustrial", seed: 6 },
+	{ kind: "nuIndustrial", seed: 10 },
+];
+
+/** The link version they were picked at: thrown from its kinds and colors, they stay as picked. */
+const PICKED_AS_OF = 4;
+
+export const firstPatternOf = ({ kind, seed }: (typeof FIRST_PATTERNS)[number]): TPatternSettings =>
+	randomPattern(seed, kind, PICKED_AS_OF);
+
+/** One of them, another from visit to visit. */
+export const firstPattern = () =>
+	firstPatternOf(FIRST_PATTERNS[Math.floor(Math.random() * FIRST_PATTERNS.length)]);

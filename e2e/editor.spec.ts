@@ -867,6 +867,40 @@ test("a grain fill draws seeded specks, the same in SVG, and a new seed gives ne
 	expect(second.filter((value, i) => value !== first[i]).length).toBeGreaterThan(second.length / 2);
 });
 
+test("a glow draws the same after a larger one as it does by itself", async ({ page }) => {
+	await openEditor(page);
+	const most = await page.evaluate(async () => {
+		const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
+		const { ellipseShape, newDoc } = await import("/src/doc/makers.ts" as string);
+		type TRender = (list: unknown, scale: number) => HTMLCanvasElement;
+		const pixelsOf = (render: TRender, radius: number) => {
+			const circle = ellipseShape(200.3, 200.3, radius, radius, {
+				fill: { kind: "solid", color: "#ffffff" },
+				stroke: { enabled: false },
+				glow: { enabled: true, radius: 14, color: "#ff0000", strength: 1 },
+			});
+			const doc = newDoc({ name: "Glow", width: 400, height: 400, shapes: [circle] });
+			const canvas = render(buildDisplayList(doc, 0), 1);
+			return [...(canvas.getContext("2d")?.getImageData(0, 0, 400, 400).data ?? [])];
+		};
+		// Each a copy of the module, whose spare canvases nothing else has drawn on.
+		const { renderToCanvas: alone } = await import("/src/render/drawCanvas.ts?alone" as string);
+		const { renderToCanvas: after } = await import("/src/render/drawCanvas.ts?after" as string);
+		// From the smallest up on one, and each after a larger one on the other: of sizes that
+		// divide by how much smaller the blur is made, and sizes that don't.
+		const sizes = [40, 40.5, 41, 41.5, 42];
+		const wanted = sizes.map((radius) => pixelsOf(alone, radius));
+		return sizes.map((radius, at) => {
+			pixelsOf(after, 71);
+			return pixelsOf(after, radius).reduce(
+				(largest, value, i) => Math.max(largest, Math.abs(value - wanted[at][i])),
+				0,
+			);
+		});
+	});
+	expect(most).toEqual([0, 0, 0, 0, 0]);
+});
+
 test("a gradient with many stops is zoomed into, stepped through and dragged in the panel", async ({
 	page,
 }) => {

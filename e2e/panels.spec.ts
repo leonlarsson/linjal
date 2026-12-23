@@ -2182,8 +2182,45 @@ test("each page says what it is to search engines and link previews", async ({ p
 		expect((await request.get(path)).ok(), path).toBe(true);
 	}
 
+	// A template's page is known by its own name and address; one that isn't there is the editor's.
+	const template = await (await request.get("/template/neon-street")).text();
+	expect(template).toContain("<title>Neon Street template — Linjal</title>");
+	expect(template).toContain(
+		'content="A rainy street at night with animated neon. A free template',
+	);
+	expect(template).toContain(
+		'<link rel="canonical" href="https://linjal.app/template/neon-street"/>',
+	);
+	const missing = await (await request.get("/template/nothing-here")).text();
+	expect(missing).toContain('<link rel="canonical" href="https://linjal.app"/>');
+
+	// A share link's page may be read, or X draws no preview of it, but it isn't to be indexed.
+	const robots = await (await request.get("/robots.txt")).text();
+	for (const path of ["/p/", "/d/"]) {
+		expect(robots).not.toContain(`Disallow: ${path}`);
+		const shared = await (await request.get(`${path}nothing-here`)).text();
+		expect(shared).toContain('<meta name="robots" content="noindex, nofollow"/>');
+		expect(shared).toMatch(
+			/<meta property="og:image" content="https:\/\/linjal\.app\/og[^"]*\.png"\/>/,
+		);
+	}
+
 	await page.goto("/");
 	await expect(page).toHaveTitle("Linjal: SVG editor and animator");
+});
+
+test("a page whose scripts don't run says what it is and where else to go", async ({ browser }) => {
+	const context = await browser.newContext({ javaScriptEnabled: false });
+	const page = await context.newPage();
+	await page.goto("/patterns");
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pattern generator — Linjal");
+	await expect(page.getByText(/^Make a background or wallpaper in seconds/)).toBeVisible();
+	await page.getByRole("link", { name: "Editor" }).click();
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+		"Linjal: SVG editor and animator",
+	);
+	await expect(page.getByText(/^A free SVG and vector art editor in the browser/)).toBeVisible();
+	await context.close();
 });
 
 test("the Snap to grid button shows the grid while it's on and hides it when it's off", async ({

@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "#/doc/check";
+import { buildDisplayList } from "#/doc/displayList";
 import { PATTERN_MOTIONS, startingTune } from "#/doc/patternMotion";
-import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
-import { EXAMPLE_PATTERN } from "#/lib/agentGuide";
+import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
+import { agentIndex, EXAMPLE_PATTERN } from "#/lib/agentGuide";
 
 import {
 	DEFAULT_GRID,
 	docOfPicture,
 	gridTilesOf,
+	MOST_PICTURE_SIDE,
 	PATTERN_LINK_VERSION,
 	patternFromLink,
 	patternToLink,
@@ -42,7 +44,18 @@ describe("a pattern in a link", () => {
 			FALLBACK,
 		);
 		expect(held?.settings).toEqual({ ...DEFAULT_PATTERN, kind: "waves" });
-		expect(held).toMatchObject({ width: 4096, height: 16 });
+		expect(held).toMatchObject({ width: MOST_PICTURE_SIDE, height: 16 });
+	});
+
+	it("opens at the size it asks for, up to 8K, and keeps its shape past that", () => {
+		const sizeOf = (width: number, height: number) => {
+			const { settings, grid } = FALLBACK;
+			const read = patternFromLink(patternToLink({ settings, grid, width, height }), FALLBACK);
+			return read && [read.width, read.height];
+		};
+		expect(sizeOf(7680, 4320)).toEqual([7680, 4320]);
+		expect(sizeOf(15360, 8640)).toEqual([8192, 4608]);
+		expect(sizeOf(4500, 9000)).toEqual([4096, 8192]);
 	});
 
 	it("makes a grid of random patterns, one to a tile, each inside its tile", () => {
@@ -93,6 +106,68 @@ describe("a pattern in a link", () => {
 	});
 });
 
+describe("colors in a link from elsewhere", () => {
+	const linkOf = (held: object) => Buffer.from(JSON.stringify(held)).toString("base64url");
+
+	it("are read as CSS writes them, for every kind", () => {
+		const looks = { size: 90, hasLines: true, seed: 3 };
+		for (const { id: kind } of PATTERN_KINDS) {
+			const written = { kind, ...looks, colors: ["#123", "red", "#fff", "rgb(0, 0, 255)"] };
+			const stored = { kind, ...looks, colors: ["#112233", "#ff0000", "#ffffff", "#0000ff"] };
+			const size = { v: PATTERN_LINK_VERSION, width: 320, height: 240 };
+			const read = patternFromLink(
+				linkOf({ ...size, pattern: { ...written, lineColor: "#0f0" } }),
+				FALLBACK,
+			);
+			expect(read, kind).toEqual(
+				patternFromLink(
+					linkOf({ ...size, pattern: { ...stored, lineColor: "#00ff00" } }),
+					FALLBACK,
+				),
+			);
+			expect(read && buildDisplayList(docOfPicture(read), 0).groups.length, kind).toBeGreaterThan(
+				0,
+			);
+		}
+	});
+
+	it("are read wherever a link has one", () => {
+		const read = patternFromLink(
+			linkOf({
+				v: PATTERN_LINK_VERSION,
+				pattern: {
+					kind: "waves",
+					margin: 20,
+					marginPaint: { kind: "solid", color: "#eee" },
+					borders: [{ color: "gold" }],
+				},
+				grid: {
+					backgroundColor: "white",
+					ownTiles: { 1: { kind: "rings", colors: ["#000", "#f00"] } },
+				},
+				motion: {
+					duration: 2,
+					tracks: [
+						{
+							property: "colors.0",
+							keys: [
+								{ id: "a", time: 0, value: "#000" },
+								{ id: "b", time: 1, value: "red" },
+							],
+						},
+					],
+				},
+			}),
+			FALLBACK,
+		);
+		expect(read?.settings.marginPaint).toEqual({ kind: "solid", color: "#eeeeee" });
+		expect(read?.settings.borders[0].color).toBe("#ffd700");
+		expect(read?.grid.backgroundColor).toBe("#ffffff");
+		expect(read?.grid.ownTiles[1].colors).toEqual(["#000000", "#ff0000"]);
+		expect(read?.motion?.tracks[0].keys.map((key) => key.value)).toEqual(["#000000", "#ff0000"]);
+	});
+});
+
 describe("a link's version", () => {
 	it("is written into every new link, which comes back as it went in", () => {
 		const picture = { ...FALLBACK, settings: { ...DEFAULT_PATTERN, kind: "chevrons" as const } };
@@ -107,6 +182,10 @@ describe("a link's version", () => {
 describe("the agents' guide", () => {
 	it("writes its example link for this version of the generator", () => {
 		expect(EXAMPLE_PATTERN.v).toBe(PATTERN_LINK_VERSION);
+	});
+
+	it("says how large a picture can be", () => {
+		expect(agentIndex("https://linjal.app", [])).toContain(`in pixels, 16 to ${MOST_PICTURE_SIDE}`);
 	});
 });
 
