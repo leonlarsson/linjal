@@ -92,7 +92,7 @@ interface ILook {
 const LOOKS: ((thrown: IThrow) => ILook)[] = [
 	// Broad ribbons, plain: few, and close in color.
 	({ between, share, pick }) => ({
-		sets: ["Linen", "Petticoat", "Graphite", "Lagoon", "Rattan", "Indigo", "Shot silk"],
+		sets: ["Linen", "Petticoat", "Graphite", "Lagoon", "Rattan", "Denim", "Shot silk"],
 		settings: { variant: "plain", size: between(70, 190), cellGap: share(0.02, 0.09) },
 		weave: {
 			warpOrder: pick(["turns", "mixed", "single"]),
@@ -132,7 +132,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 	({ between, pick, chance, share }) => {
 		const count = pick([2, 2, 2, 3, 4]);
 		return {
-			sets: ["Newsprint", "Newsprint", "Indigo", "Highland", "Petticoat", "Meadow"],
+			sets: ["Newsprint", "Newsprint", "Denim", "Highland", "Petticoat", "Meadow"],
 			settings: { variant: "twill", size: between(12, 34), cellGap: 0, stray: 0 },
 			weave: {
 				overCount: count,
@@ -148,7 +148,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 	},
 	// Checks: broad stripes both ways, their colors crossing.
 	({ between, share, pick }) => ({
-		sets: ["Newsprint", "Indigo", "Petticoat", "Lagoon", "Meadow", "Market day", "Linen"],
+		sets: ["Newsprint", "Denim", "Petticoat", "Lagoon", "Meadow", "Market day", "Linen"],
 		settings: { variant: pick(["plain", "twill"]), size: between(8, 20), cellGap: 0, stray: 0 },
 		weave: {
 			warpOrder: "turns",
@@ -163,7 +163,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 		{ length: 2 },
 		() =>
 			({ between, share, pick }: IThrow): ILook => ({
-				sets: ["Highland", "Highland", "Loom", "Market day", "Indigo", "Newsprint", "Lagoon"],
+				sets: ["Highland", "Highland", "Loom", "Market day", "Denim", "Newsprint", "Lagoon"],
 				settings: { variant: "twill", size: between(6, 16), cellGap: 0, stray: 0 },
 				weave: {
 					warpOrder: "tartan",
@@ -177,7 +177,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 	),
 	// Log cabin.
 	({ between, share, chance }) => ({
-		sets: ["Newsprint", "Indigo", "Rattan", "Petticoat", "Graphite", "Shot silk"],
+		sets: ["Newsprint", "Denim", "Rattan", "Petticoat", "Graphite", "Shot silk"],
 		settings: {
 			variant: "plain",
 			size: between(12, 38),
@@ -277,7 +277,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 	},
 	// Woven by hand: straw and splints, no two alike.
 	({ between, share, pick }) => ({
-		sets: ["Rattan", "Rattan", "Linen", "Meadow", "Indigo"],
+		sets: ["Rattan", "Rattan", "Linen", "Meadow", "Denim"],
 		settings: {
 			variant: pick(["plain", "twill", "twill", "herringbone"]),
 			size: between(26, 90),
@@ -305,7 +305,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 					"Rattan",
 					"Lagoon",
 					"Newsprint",
-					"Indigo",
+					"Denim",
 					"Meadow",
 					"Petticoat",
 				],
@@ -359,7 +359,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 		const isFade = chance(0.5);
 		return {
 			sets: isFade
-				? ["Loom", "Market day", "Indigo", "Highland", "Lagoon", "Newsprint"]
+				? ["Loom", "Market day", "Denim", "Highland", "Lagoon", "Newsprint"]
 				: ["Shot silk", "Shot silk", "Petticoat", "Lagoon", "Meadow"],
 			keepsSets: true,
 			settings: {
@@ -394,7 +394,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 	),
 	// Dyed along the strands: streaks of another color through one cloth.
 	({ between, share, pick }) => ({
-		sets: ["Indigo", "Highland", "Loom", "Lagoon", "Market day", "Shot silk"],
+		sets: ["Denim", "Highland", "Loom", "Lagoon", "Market day", "Shot silk"],
 		keepsSets: true,
 		keepsOrder: true,
 		settings: {

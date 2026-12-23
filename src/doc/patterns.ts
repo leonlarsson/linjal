@@ -936,7 +936,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		colorSets: [
 			{ name: "Loom", colors: ["#17222b", "#f2e4c8", "#1d7874", "#e9a23b", "#cf4a3c"] },
 			{ name: "Rattan", colors: ["#2b1a10", "#e6c58f", "#d3a05a", "#efd9ae"] },
-			{ name: "Indigo", colors: ["#0c1734", "#22408a", "#3f6bb5", "#f1ece0"] },
+			{ name: "Denim", colors: ["#0c1734", "#22408a", "#3f6bb5", "#f1ece0"] },
 			{ name: "Linen", colors: ["#b9a98d", "#f3ecdf", "#e2d5bd", "#d2c1a3"] },
 			{ name: "Highland", colors: ["#0d1714", "#17503a", "#12264f", "#b8232c", "#efc648"] },
 			{ name: "Petticoat", colors: ["#54172c", "#f8bcc5", "#ee7c81", "#fde9dc"] },
