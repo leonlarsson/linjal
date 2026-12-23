@@ -600,17 +600,3 @@ div.adds {
 	flex: 1.05 1 0;
 	gap: 6px;
 }
-
-/* More of them than fit beside another button: rows of their own over it. */
-.pickSection div:has(> .adds[data-many]) {
-	flex-wrap: wrap;
-}
-
-div.adds[data-many] {
-	flex: 1 0 100%;
-	flex-wrap: wrap;
-}
-
-div.adds[data-many] > button {
-	flex: 1 0 30%;
-}

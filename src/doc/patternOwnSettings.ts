@@ -71,6 +71,8 @@ interface IOwnSetting<T = TSettings> {
 	label?: string;
 	/** Why it changes nothing just now, or null when it does. */
 	whyOff?: (settings: T) => string | null;
+	/** Whether one in a list is of another sort, which doesn't have this at all: it isn't shown. */
+	isLeftOut?: (settings: T) => boolean;
 	/** Of one in a list Simple shows too: a finer thing, which only All shows. */
 	isUnderAll?: boolean;
 }
@@ -1815,9 +1817,9 @@ const OP_ART_GROUPS: IOwnGroup[] = [
 	},
 ];
 
-const onlyWaves = ({ kind }: TWarp) => (kind === "wave" ? null : "Only a wave has these.");
+const isNoWave = ({ kind }: TWarp) => kind !== "wave";
 
-/** The settings of each place Op art's figure is bent (`opArt.warps`). */
+/** The settings of each place Op art's figure is bent (`opArt.warps`), the ones reached for first. */
 export const WARP_SETTINGS: TOwnSetting<TWarp>[] = [
 	{
 		type: "choice",
@@ -1842,11 +1844,6 @@ export const WARP_SETTINGS: TOwnSetting<TWarp>[] = [
 		min: 5,
 		max: 300,
 	}),
-	percent(
-		"rim",
-		"Edge",
-		"How it ends: at 0% it runs out softly, at 100% at a clear edge, like a ball's.",
-	),
 	{
 		type: "number",
 		path: "angle",
@@ -1856,8 +1853,8 @@ export const WARP_SETTINGS: TOwnSetting<TWarp>[] = [
 		max: 180,
 		step: 1,
 		suffix: "°",
-		whyOff: ({ kind }) =>
-			kind === "roll" || kind === "wave" ? null : "It's round, so it's the same every way.",
+		// The others are round, the same every way.
+		isLeftOut: ({ kind }) => kind !== "roll" && kind !== "wave",
 	},
 	{
 		type: "number",
@@ -1867,17 +1864,40 @@ export const WARP_SETTINGS: TOwnSetting<TWarp>[] = [
 		min: 0.5,
 		max: 12,
 		step: 0.5,
-		whyOff: onlyWaves,
+		isLeftOut: isNoWave,
 	},
-	percent("waveShift", "Wave position", "How far the waves have run on: 100% is one whole wave.", {
-		min: -300,
-		max: 300,
-		whyOff: onlyWaves,
-	}),
+	{
+		...percent<TWarp>(
+			"waveShift",
+			"Wave position",
+			"How far the waves have run on: 100% is one whole wave.",
+			{ min: -300, max: 300 },
+		),
+		isLeftOut: isNoWave,
+		isUnderAll: true,
+	},
+	{
+		...percent<TWarp>(
+			"rim",
+			"Edge",
+			"How it ends: at 0% it runs out softly, at 100% at a clear edge, like a ball's.",
+		),
+		isUnderAll: true,
+	},
 	percent("accentStrength", "Accent", "How much of a color gathers in its middle."),
-	percent("tone", "Accent color", "Which color that is: at 0% the second one, at 100% the last.", {
-		whyOff: ({ accentStrength }) => (accentStrength > 0 ? null : "Turn up Accent first."),
-	}),
+	{
+		...percent<TWarp>(
+			"tone",
+			"Accent color",
+			"Which color that is: at 0% the second one, at 100% the last.",
+			{
+				ownerPath: "accentStrength",
+				label: "Color",
+				whyOff: ({ accentStrength }) => (accentStrength > 0 ? null : "Turn up Accent first."),
+			},
+		),
+		isUnderAll: true,
+	},
 	percent("x", "Across", "How far across the picture its middle is."),
 	percent("y", "Down", "How far down the picture its middle is."),
 ];
@@ -2012,7 +2032,7 @@ export interface IPlacedList {
 	items: IPlacedItem[];
 	most: number;
 	/** What can be added, the first of them unless another is asked for; one thing without it. */
-	adds?: { value: string; label: string }[];
+	adds?: { value: string; label: string; hint?: string }[];
 	/** The change that puts one more in, at a place if it's given one, and that one's id. */
 	withAdded: (
 		at?: { x: number; y: number },
@@ -2087,7 +2107,8 @@ const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
 	};
 };
 
-const placedWarpsOf = ({ opArt }: TSettings): IPlacedList => {
+const placedWarpsOf = (settings: TSettings): IPlacedList => {
+	const { opArt } = settings;
 	const { warps } = opArt;
 	const withThem = (next: TWarp[]) => ({ opArt: { ...opArt, warps: next } });
 	const withOne = (id: string, change: (one: TWarp) => TWarp) =>
@@ -2106,7 +2127,7 @@ const placedWarpsOf = ({ opArt }: TSettings): IPlacedList => {
 		most: MOST_WARPS,
 		adds: WARP_ADDS,
 		withAdded: (at, what) => {
-			const added = newWarp(warps, freeIdIn(warps, "w"), what, at && [at.x, at.y]);
+			const added = newWarp(settings, freeIdIn(warps, "w"), what, at && [at.x, at.y]);
 			return { patch: withThem([...warps, added]), id: added.id };
 		},
 		withMoved: (id, x, y) =>

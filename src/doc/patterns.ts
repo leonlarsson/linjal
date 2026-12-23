@@ -3352,6 +3352,20 @@ const underAll = (
 		],
 		...(
 			[
+				["rim", "Edge"],
+				["tone", "Accent color"],
+				["waveShift", "Wave position"],
+			] as const
+		).map(([key, name]): [boolean, boolean, string] => [
+			settings.kind === "opArt" && settings.opArt.warps.length > 0,
+			settings.opArt.warps.some((warp) => {
+				const before = start.opArt.warps.find(({ id }) => id === warp.id);
+				return before !== undefined && before[key] !== warp[key];
+			}),
+			name,
+		]),
+		...(
+			[
 				["warpStripes", "Warp stripes"],
 				["weftStripes", "Weft stripes"],
 				["areas", "Areas"],

@@ -197,3 +197,10 @@ export const nearnessTo = ({ kind, at, reach, along }: IBend, [x, y]: TVec) => {
 	const out = kind === "roll" ? Math.abs(dx * along[0] + dy * along[1]) : Math.hypot(dx, dy);
 	return clamp(1 - out, 0, 1);
 };
+
+/** How much of a bend's push there is at a place: all of it in its middle, none past its rim. */
+export const holdOf = ({ kind, at, reach, along, fall }: IBend, [x, y]: TVec) => {
+	const [dx, dy] = [(x - at[0]) / reach, (y - at[1]) / reach];
+	const off = kind === "roll" ? dx * along[0] + dy * along[1] : Math.hypot(dx, dy);
+	return Math.max(1 - off * off, 0) ** fall;
+};

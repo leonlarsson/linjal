@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { placedListsOf } from "./patternOwnSettings";
+import { placedListsOf, WARP_SETTINGS } from "./patternOwnSettings";
 import { MOST_CELLS } from "./patternParts";
 import {
 	makePattern,
@@ -121,6 +121,41 @@ describe("Op art", () => {
 		const thrown = randomPattern(5, "opArt");
 		expect(withOwnListsOf(mine, thrown).opArt.warps).toEqual(mine.opArt.warps);
 		expect(withOwnListsOf(START, thrown).opArt.warps).toEqual(thrown.opArt.warps);
+	});
+
+	it("still shows the figure inside many bulges on one spot", () => {
+		const warps = Array.from({ length: 12 }, (_, i) =>
+			OpArtWarpSchema.parse({ id: `w${i}`, x: 0.5, y: 0.5, size: 1, strength: 1 }),
+		);
+		const { shapes } = makePattern({ ...START, box: BOX, opArt: { ...START.opArt, warps } });
+		// Corners of squares near the middle of the bulge, which one square would otherwise fill.
+		const near = shapes
+			.flatMap(({ points }) => points)
+			.filter(({ x, y }) => Math.hypot(x - 480, y - 300) < 200);
+		expect(near.length).toBeGreaterThan(8);
+	});
+
+	it("puts one where the picture was clicked", () => {
+		const [list] = placedListsOf(START);
+		const { patch, id } = list.withAdded({ x: 0.123, y: 0.877 }, "twirl");
+		expect(patch.opArt?.warps.find((one) => one.id === id)).toMatchObject({
+			kind: "twirl",
+			x: 0.123,
+			y: 0.877,
+		});
+	});
+
+	it("leaves out only settings that change nothing for that kind of warp", () => {
+		const other: Record<string, number> = { angle: 70, waveCount: 7, waveShift: 0.4 };
+		for (const kind of ["bulge", "twirl", "roll", "wave"] as const) {
+			const warp = OpArtWarpSchema.parse({ id: "w", kind, x: 0.4, y: 0.5, strength: 0.6 });
+			const withWarp = (one: typeof warp) =>
+				drawn({ ...START, opArt: { ...START.opArt, warps: [one] } });
+			for (const { path, isLeftOut } of WARP_SETTINGS.filter((one) => one.path in other)) {
+				const isSame = withWarp({ ...warp, [path]: other[path] }) === withWarp(warp);
+				expect(isSame, `${kind} ${path}`).toBe(!!isLeftOut?.(warp));
+			}
+		}
 	});
 
 	it("draws with no warps at all, and with the most", () => {

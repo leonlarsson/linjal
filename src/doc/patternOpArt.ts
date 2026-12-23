@@ -22,7 +22,7 @@ import {
 	sizeFor,
 	type TPatternOptions,
 } from "./patternParts";
-import { bentPlace, type IBend, nearnessTo, sheetShown, wayOf } from "./patternWarps";
+import { bentPlace, holdOf, type IBend, nearnessTo, sheetShown, wayOf } from "./patternWarps";
 import { OpArtWarpSchema, type TPaint, type TShape } from "./schema";
 
 /**
@@ -37,10 +37,15 @@ export type TWarp = TPatternOptions["opArt"]["warps"][number];
 
 /** The most a warp swells, as a power of e, and how far a twirl turns, both at full strength. */
 const MOST_SWELL = 1.7;
-/** However strong, no swell goes past this. */
-const SWELL_LIMIT = 2.3;
+const MOST_TURN = TAU * 0.75;
 /** How far a wave swings at full strength, as a share of its length. */
 const MOST_SWING = 0.34;
+/** However many warps lie over each other, together they swell, turn and swing by no more. */
+const SWELL_LIMIT = 2.3;
+const TURN_LIMIT = 7;
+const SWING_LIMIT = 1.6;
+/** The largest a square or stripe may grow in a bulge, as a share of the bulge's reach. */
+const LARGEST_IN_BULGE = 0.8;
 
 type TWarpName = "Bulge" | "Pinch" | "Twirl" | "Roll" | "Fold" | "Wave";
 
@@ -61,26 +66,18 @@ const held = (value: number, limit: number) => limit * Math.tanh(value / limit);
 /** The pattern's warps as they bend the page, those too weak to see left out. */
 const bendsOf = ({ box, opArt, size }: TPatternOptions): { bend: IBend; warp: TWarp }[] => {
 	const shorter = Math.min(box.maxX - box.minX, box.maxY - box.minY);
-	return opArt.warps.flatMap((warp) => {
+	const asked = opArt.warps.flatMap((warp) => {
+		const { kind, rim } = warp;
 		const strength = warp.strength * opArt.overallStrength;
 		if (Math.abs(strength) < 1e-4) {
 			return [];
 		}
-		const { kind, rim } = warp;
-		const reach = (warp.size * shorter) / 2;
 		const swells = kind === "bulge" || kind === "roll";
-		// The finer the figure, the less it's pressed together: thinner than a px it would only flicker.
-		const finest = strength < 0 ? Math.log(size / 2.5) : Math.log(size) / 2;
-		const limit = clamp(finest, 0.4, SWELL_LIMIT);
 		const bend: IBend = {
 			kind,
 			at: atShareOf(box, [warp.x, warp.y]),
-			reach,
-			strength: swells
-				? held(strength * MOST_SWELL, limit)
-				: kind === "twirl"
-					? strength * TAU * 0.75
-					: (strength * MOST_SWING * reach * 2) / warp.waveCount,
+			reach: (warp.size * shorter) / 2,
+			strength: strength * (swells ? MOST_SWELL : kind === "twirl" ? MOST_TURN : 1),
 			// Pressed together at its rim a ball ends well; pulled apart there it would tear the eye.
 			fall: swells && strength > 0 ? lerp(2.6, 1, rim) : lerp(3, 1.6, rim),
 			along: wayOf(warp.angle),
@@ -88,6 +85,33 @@ const bendsOf = ({ box, opArt, size }: TPatternOptions): { bend: IBend; warp: TW
 			run: warp.waveShift,
 		};
 		return [{ bend, warp }];
+	});
+	return asked.map(({ bend, warp }) => {
+		const { kind, strength, reach } = bend;
+		const isSwell = kind === "bulge" || kind === "roll";
+		// What those like it do where it is, itself among them: it gives way so that all of them
+		// together stay within the limit, or a few on one spot would swallow the figure.
+		const there = asked.reduce((sum, { bend: other }) => {
+			const isAlike = isSwell
+				? other.kind === "bulge" || other.kind === "roll"
+				: other.kind === kind;
+			return isAlike ? sum + other.strength * holdOf(other, bend.at) : sum;
+		}, 0);
+		const total = Math.max(Math.abs(there), Math.abs(strength));
+		const limit = isSwell
+			? Math.min(
+					// The finer the figure, the less it's pressed together: thinner than a px it would only
+					// flicker. And no square grows as large as the bulge it's in, which would hide the bend.
+					Math.max(strength < 0 ? Math.log(size / 2.5) : Math.log(size) / 2, 0.4),
+					strength < 0 ? SWELL_LIMIT : Math.max(Math.log((reach * LARGEST_IN_BULGE) / size), 0.3),
+					SWELL_LIMIT,
+				)
+			: kind === "twirl"
+				? TURN_LIMIT
+				: SWING_LIMIT;
+		const kept = (strength * held(total, limit)) / total;
+		const swing = (MOST_SWING * reach * 2) / warp.waveCount;
+		return { bend: { ...bend, strength: kind === "wave" ? kept * swing : kept }, warp };
 	});
 };
 
@@ -167,7 +191,9 @@ const sideBetween = (sheet: ISheet, from: ISpot, to: ISpot, halvings = MOST_HALV
 	const onCurve = (axis: 0 | 1) =>
 		(from.at[axis] + to.at[axis]) / 2 + ((out[axis] + into[axis]) * 3) / 8;
 	const off = Math.hypot(onCurve(0) - middle.at[0], onCurve(1) - middle.at[1]);
-	return halvings === 0 || off < CLOSE_ENOUGH
+	// One that turns back on itself is cut whatever its middle says, which could be right by chance.
+	const turnsBack = out[0] * into[0] + out[1] * into[1] >= 0;
+	return halvings === 0 || (off < CLOSE_ENOUGH && !turnsBack)
 		? [{ to: to.at, handles: [out, into] }]
 		: [
 				...sideBetween(sheet, from, middle, halvings - 1),
@@ -638,33 +664,43 @@ const NEXT_PLACES: TVec[] = [
 
 /** What can be added to a figure, by what its button says. */
 export const WARP_ADDS = [
-	{ value: "bulge", label: "Bulge" },
-	{ value: "pinch", label: "Pinch" },
-	{ value: "twirl", label: "Twirl" },
-	{ value: "roll", label: "Roll" },
-	{ value: "wave", label: "Wave" },
+	{ value: "bulge", label: "Bulge", hint: "Swells like a ball." },
+	{ value: "pinch", label: "Pinch", hint: "Draws in to a point." },
+	{ value: "twirl", label: "Twirl", hint: "Winds round its middle." },
+	{ value: "roll", label: "Roll", hint: "Swells a strip across the picture." },
+	{ value: "wave", label: "Wave", hint: "Swings from side to side." },
 ];
 
 const hundredths = (value: number) => Math.round(value * 100) / 100;
 
 /** Another warp of a kind, at a place or where the others leave room for it. */
-export const newWarp = (warps: TWarp[], id: string, what = "bulge", at?: TVec): TWarp => {
+export const newWarp = (
+	{ variant, angle, opArt }: Pick<TPatternOptions, "variant" | "angle" | "opArt">,
+	id: string,
+	what = "bulge",
+	at?: TVec,
+): TWarp => {
+	const { warps } = opArt;
+	// Stripes show only what goes on across them.
+	const isStriped = variant === "stripes";
+	const turned = (by: number) => mod(angle + by + 180, 360) - 180;
 	const roomAt = ([x, y]: TVec) =>
 		Math.min(...warps.map((one) => Math.hypot(one.x - x, one.y - y)), 1);
 	const [x, y] =
 		at ?? NEXT_PLACES.reduce((best, place) => (roomAt(place) > roomAt(best) + 0.05 ? place : best));
-	const strongest = Math.max(0, ...warps.map((one) => one.accentStrength));
+	// Its middle takes a color as the others' do, and the first does.
+	const strongest = warps.length > 0 ? Math.max(...warps.map((one) => one.accentStrength)) : 1;
 	return OpArtWarpSchema.parse({
 		id,
-		x: hundredths(x),
-		y: hundredths(y),
+		x: rounded(x),
+		y: rounded(y),
 		isPlaced: true,
 		...{
 			bulge: { size: 0.8, strength: 0.7, accentStrength: strongest },
 			pinch: { kind: "bulge", size: 0.8, strength: -0.65, rim: 0.3 },
 			twirl: { kind: "twirl", size: 0.8, strength: 0.4 },
-			roll: { kind: "roll", size: 0.7, strength: 0.6 },
-			wave: { kind: "wave", size: 1.6, strength: 0.4, angle: 90 },
+			roll: { kind: "roll", size: 0.7, strength: 0.6, angle: turned(isStriped ? 90 : 20) },
+			wave: { kind: "wave", size: 1.6, strength: 0.4, angle: turned(isStriped ? 0 : 90) },
 		}[what],
 	});
 };

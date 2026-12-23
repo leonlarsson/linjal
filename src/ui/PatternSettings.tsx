@@ -141,6 +141,10 @@ import {
 	Hint,
 	Icon,
 	IconButton,
+	Menu,
+	MenuItem,
+	MenuPopup,
+	MenuTrigger,
 	matchesFilter,
 	OwnedFields,
 	PanelFilter,
@@ -772,11 +776,12 @@ const ItemFields = <T extends { id: string }>({
 	name,
 	path,
 	item,
-	settings,
+	settings: all,
 	whyOff,
 	keyOf,
 	onChange,
 }: IItemFieldsProps<T>) => {
+	const settings = all.filter((one) => !one.isLeftOut?.(item));
 	const fieldOf = (one: TOwnSetting<T>) => {
 		// A setting in a group of its own: `finish.gloss`.
 		const [first, second] = one.path.split(".");
@@ -859,33 +864,59 @@ interface IPlacingButtonsProps {
 const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => {
 	const isFull = list.items.length >= list.most;
 	const name = list.name.toLowerCase();
-	const adds = list.adds ?? [{ value: "", label: name }];
+	const { adds = [{ value: "", label: name, hint: undefined }] } = list;
+	const fullReason = `${list.most} ${list.names.toLowerCase()} at most`;
 	return (
 		<>
-			<div className={styles.adds} data-many={adds.length > 2 || undefined}>
-				{adds.map(({ value, label }) => {
-					const addButton = (
-						<Button
-							key={value}
-							size="sm"
-							icon="plus"
-							disabled={isFull}
-							disabledReason={`${list.most} ${list.names.toLowerCase()} at most`}
-							aria-label={`Add ${label.toLowerCase()}`}
-							onClick={() => onAdd(value || undefined)}
-						>
-							{list.adds ? label : `Add ${label}`}
-						</Button>
-					);
-					return isFull ? (
-						addButton
-					) : (
-						<Tooltip key={value} label={hint}>
-							{addButton}
-						</Tooltip>
-					);
-				})}
-			</div>
+			{adds.length > 2 && !isFull ? (
+				// More of them than fit side by side: one button, and the choice in its menu.
+				<Menu>
+					<MenuTrigger
+						button={{ icon: "plus", size: "sm" }}
+						tooltip={hint}
+					>{`Add ${name}`}</MenuTrigger>
+
+					<MenuPopup>
+						{adds.map((one) => (
+							<MenuItem
+								key={one.value}
+								label={one.label}
+								description={one.hint}
+								onClick={() => onAdd(one.value)}
+							/>
+						))}
+					</MenuPopup>
+				</Menu>
+			) : adds.length > 2 ? (
+				<Button size="sm" icon="plus" disabled disabledReason={fullReason}>
+					{`Add ${name}`}
+				</Button>
+			) : (
+				<div className={styles.adds}>
+					{adds.map(({ value, label }) => {
+						const addButton = (
+							<Button
+								key={value}
+								size="sm"
+								icon="plus"
+								disabled={isFull}
+								disabledReason={fullReason}
+								aria-label={`Add ${label.toLowerCase()}`}
+								onClick={() => onAdd(value || undefined)}
+							>
+								{list.adds ? label : `Add ${label}`}
+							</Button>
+						);
+						return isFull ? (
+							addButton
+						) : (
+							<Tooltip key={value} label={hint}>
+								{addButton}
+							</Tooltip>
+						);
+					})}
+				</div>
+			)}
 
 			<Button
 				size="sm"
@@ -1217,7 +1248,7 @@ const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
 								name={name.toLowerCase()}
 								path={path}
 								item={picked}
-								settings={itemSettings}
+								settings={itemSettings.filter((one) => !isFolded || !one.isUnderAll)}
 								whyOff={whyOff}
 								keyOf={keyOf}
 								onChange={(next) => onItemsChange(withItem(items, { ...next, isPlaced: true }))}
