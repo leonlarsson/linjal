@@ -52,9 +52,13 @@ interface IRepeatFieldsProps {
 
 /**
  * Whether a pattern is a tile that repeats, how its copies are laid, and the size and angle its
- * cells come out at, since a whole number of them has to go into the tile.
+ * cells come out at, since a whole number of them has to go into the tile. A kind that can't be
+ * one has none of this; a style that can't, in a kind that can, has it greyed.
  */
 export const RepeatFields = ({ settings, tile, onChange }: IRepeatFieldsProps) => {
+	if (whyNoRepeat({ kind: settings.kind })) {
+		return null;
+	}
 	const whyNot = whyNoRepeat({ kind: settings.kind, variant: variantOf(settings) });
 	const isOn = isRepeating({ ...settings, variant: variantOf(settings) });
 	const drawn = isOn && tile ? drawnAt(settings, tile) : "";

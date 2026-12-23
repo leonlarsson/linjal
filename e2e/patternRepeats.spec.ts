@@ -189,6 +189,7 @@ test("a pattern is made a tile, looked at with its copies and saved as one", asy
 	await expect.poll(async () => (await canvas.screenshot()).equals(without)).toBe(false);
 	await page.getByRole("button", { name: "Fill", exact: true }).click();
 	await expect(tiles).toHaveText("Tiles · Fill");
+	await expect(page.getByText("Images always export as one tile.")).toBeVisible();
 	await page.getByRole("button", { name: "One tile", exact: true }).click();
 	await expect(page.getByRole("switch", { name: "Tile edges" })).toBeDisabled();
 	await page.getByRole("button", { name: "3 × 3", exact: true }).click();
@@ -201,15 +202,12 @@ test("a pattern is made a tile, looked at with its copies and saved as one", asy
 	const straight = await saved(page, /^PNG of a straight tile/);
 	expect([straight.readUInt32BE(16), straight.readUInt32BE(20)]).toEqual([1024, 512]);
 
-	// A kind that can't says why, and is shown as it always was.
+	// A kind that can't has neither the switch nor the button, and is shown as it always was.
 	await page.getByRole("tab", { name: "Tilings" }).click();
 	await page.getByRole("button", { name: "Penrose" }).click();
 	const repeats = page.getByRole("switch", { name: "Repeats" });
-	await expect(repeats).toBeDisabled();
-	await expect(repeats).not.toBeChecked();
-	await expect(tiles).toBeDisabled();
-	await page.getByText("Repeats", { exact: true }).hover();
-	await expect(page.getByText("Penrose tiles never repeat.")).toBeVisible();
+	await expect(repeats).toHaveCount(0);
+	await expect(tiles).toHaveCount(0);
 	// It comes back with a kind that can.
 	await page.getByRole("button", { name: "Hexagons" }).click();
 	await expect(repeats).toBeChecked();
