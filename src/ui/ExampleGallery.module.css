@@ -21,7 +21,6 @@
 
 .motions {
 	flex: none;
-	width: 200px;
 }
 
 .search {
@@ -132,8 +131,7 @@
 	}
 
 	.motions {
-		flex: 1 1 150px;
-		width: auto;
+		flex: none;
 	}
 
 	.search {

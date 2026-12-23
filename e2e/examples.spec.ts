@@ -23,13 +23,13 @@ test("an example is picked from all of them by eye, and undo takes it back", asy
 	const gallery = await openExamples(page);
 	const tiles = gallery.locator("[data-example]");
 	const all = await tiles.count();
-	// Still and moving together, and either alone.
-	await gallery.getByRole("button", { name: "Moving", exact: true }).click();
+	// All of them are still pictures; those that can also move can be had alone.
+	const onlyMoving = gallery.getByRole("switch", { name: "Moving only" });
+	await onlyMoving.click();
 	await expect(tiles.first()).toHaveAttribute("data-moves", "true");
-	const moving = await tiles.count();
-	await gallery.getByRole("button", { name: "Still", exact: true }).click();
-	await expect(gallery.locator("[data-moves]")).toHaveCount(0);
-	expect(moving + (await tiles.count())).toBe(all);
+	await expect(gallery.locator("[data-example]:not([data-moves])")).toHaveCount(0);
+	await onlyMoving.click();
+	await expect(tiles).toHaveCount(all);
 	// By family, and searched by a color on top of that.
 	await gallery.getByRole("tab", { name: "Tilings" }).click();
 	await expect(gallery.getByRole("button", { name: /^Volt,/ })).toBeVisible();
@@ -108,7 +108,7 @@ test("one example plays at a time, while it's pointed at, unless less motion is 
 }) => {
 	await openPatterns(page);
 	const gallery = await openExamples(page);
-	await gallery.getByRole("button", { name: "Moving", exact: true }).click();
+	await gallery.getByRole("switch", { name: "Moving only" }).click();
 	const playing = gallery.locator("canvas");
 	await expect(playing).toHaveCount(0);
 	const shown = gallery.locator("[data-example]");

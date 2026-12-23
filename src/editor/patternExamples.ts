@@ -94,7 +94,7 @@ export const exampleOf = (id: string, file: IPatternExampleFile): IPatternExampl
 			entry.name,
 			styleName,
 			family.name,
-			seconds > 0 ? "moving" : "still",
+			seconds > 0 ? "still moving" : "still",
 			file.pattern?.repeats && "repeats",
 			toneWordOf(covering),
 			...colorWordsOf(colors),

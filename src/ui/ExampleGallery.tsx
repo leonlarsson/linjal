@@ -15,7 +15,7 @@ import { keepOnHotReload } from "#/lib/hot";
 import { arePicturesWaiting } from "#/render/usePatternPicture";
 
 import { ExamplePicture, saidOfExample } from "./ExamplePicture";
-import { Button, Dialog, Hint, matchesFilter, SearchField, Segmented, Tabs } from "./kit";
+import { Button, Dialog, Hint, LabeledSwitch, matchesFilter, SearchField, Tabs } from "./kit";
 import { heldWords, useHeld } from "./PatternHolds";
 import { useIsNear } from "./useIsNear";
 import { useMediaQuery } from "./useMediaQuery";
@@ -29,16 +29,16 @@ const REST_MS = 120;
 const SCROLL_REST_MS = 350;
 
 type TFamilyShown = TPatternFamily | "all";
-type TMotionShown = "all" | "still" | "moving";
 
 interface ILooking {
 	family: TFamilyShown;
-	motion: TMotionShown;
+	/** Only those that can play: each is a still picture too, so there's no asking for the others. */
+	isMovingOnly: boolean;
 	query: string;
 	scrollTop: number;
 }
 
-const FIRST_LOOK: ILooking = { family: "all", motion: "all", query: "", scrollTop: 0 };
+const FIRST_LOOK: ILooking = { family: "all", isMovingOnly: false, query: "", scrollTop: 0 };
 
 /** What was looked at last, for as long as the page is open: opened again to try the next, it's still there. */
 const kept = keepOnHotReload("example-gallery", () => ({ ...FIRST_LOOK }));
@@ -48,19 +48,13 @@ const FAMILY_TABS: { value: TFamilyShown; label: string }[] = [
 	...PATTERN_FAMILIES.map(({ id, name }) => ({ value: id, label: name })),
 ];
 
-const MOTIONS: { value: TMotionShown; label: string }[] = [
-	{ value: "all", label: "All" },
-	{ value: "still", label: "Still" },
-	{ value: "moving", label: "Moving" },
-];
-
 /** The examples a look at the gallery shows: all kinds mixed as on a wall, a family's or a search's by kind. */
-const shownIn = (examples: IPatternExample[], { family, motion, query }: ILooking) => {
+const shownIn = (examples: IPatternExample[], { family, isMovingOnly, query }: ILooking) => {
 	const wanted = query.trim().toLowerCase();
 	const found = examples.filter(
 		(one) =>
 			(family === "all" || one.family === family) &&
-			(motion === "all" || one.seconds > 0 === (motion === "moving")) &&
+			(!isMovingOnly || one.seconds > 0) &&
 			matchesFilter(one.words, wanted),
 	);
 	return family === "all" && wanted === "" ? mixedExamples(found) : found;
@@ -242,16 +236,17 @@ const Gallery = ({ examples, inHand, onPick }: IGalleryProps) => {
 				</div>
 
 				<div className={styles.motions}>
-					<Segmented
-						label="Still or moving"
-						value={looking.motion}
-						options={MOTIONS}
-						onChange={(motion) => look({ motion })}
+					<LabeledSwitch
+						label="Moving only"
+						about="Every example is a still picture until it's played. These have a motion to play."
+						checked={looking.isMovingOnly}
+						onChange={(isMovingOnly) => look({ isMovingOnly })}
 					/>
 				</div>
 
 				<div className={styles.search}>
 					<SearchField
+						isBoxed
 						label="Search the examples"
 						placeholder="Name, kind or color"
 						value={looking.query}
