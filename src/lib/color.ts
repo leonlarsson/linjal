@@ -100,7 +100,8 @@ const toLinear = (channel: number) => {
 const fromLinear = (c: number) =>
 	(c <= 0.0031308 ? c * 12.92 : 1.055 * Math.max(c, 0) ** (1 / 2.4) - 0.055) * 255;
 
-type TLab = [number, number, number];
+/** A colour in OKLab: how light it is (0 to 1), and how far it leans to red over green and to yellow over blue. */
+export type TLab = [number, number, number];
 
 const toOklab = ({ r, g, b }: IRgba): TLab => {
 	const lr = toLinear(r);
@@ -126,6 +127,45 @@ const fromOklab = ([L, A, B]: TLab, a: number): IRgba => {
 		b: clamp(fromLinear(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s), 0, 255),
 		a,
 	};
+};
+
+/** A colour in OKLab, its alpha left out. */
+export const labOf = (color: string): TLab => toOklab(parseColor(color));
+
+/** Whether a screen can show it: past that, its channels are cut off and its hue drifts. */
+const isShown = ([L, A, B]: TLab) => {
+	const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+	const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+	const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+	return [
+		4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+		-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+		-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+	].every((channel) => channel >= -0.00002 && channel <= 1.0002);
+};
+
+/** The strongest a hue (in radians, OKLab's) can be at a lightness and still be shown. */
+export const mostChromaAt = (L: number, hue: number) => {
+	const [cos, sin] = [Math.cos(hue), Math.sin(hue)];
+	let [low, high] = [0, 0.4];
+	for (let step = 0; step < 14; step++) {
+		const middle = (low + high) / 2;
+		if (isShown([L, cos * middle, sin * middle])) {
+			low = middle;
+		} else {
+			high = middle;
+		}
+	}
+	return low;
+};
+
+/** A colour from OKLab, no stronger than its lightness and hue can be shown. */
+export const colorOfLab = ([L, A, B]: TLab, alpha = 1) => {
+	const light = clamp(L, 0, 1);
+	const chroma = Math.hypot(A, B);
+	const most = chroma > 0 ? mostChromaAt(light, Math.atan2(B, A)) : 0;
+	const by = chroma > most ? most / chroma : 1;
+	return toHex(fromOklab([light, A * by, B * by], alpha));
 };
 
 /** Between two colours, evenly to the eye. `t` 0 is `from`, 1 is `to`. */

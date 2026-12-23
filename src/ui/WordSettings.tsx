@@ -35,6 +35,7 @@ import {
 	wordWith,
 } from "#/editor/wordLooks";
 
+import { ColorSets } from "./ColorSets";
 import { FontField } from "./FontField";
 import {
 	Button,
@@ -632,32 +633,13 @@ const WordFields = ({
 						label="Colors"
 						hint="The colors of the pattern behind. Auto keeps them quiet, so the words stand out."
 					>
-						<fieldset className={styles.sets} aria-label="Colors behind">
-							<button
-								type="button"
-								className={`${styles.set} ${styles.dice}`}
-								aria-pressed={wordGround.colors.length === 0}
-								onClick={() => onGround({ colors: [] })}
-							>
-								Auto
-							</button>
-
-							{PATTERN_COLOR_SETS.map((set) => (
-								<Tooltip key={set.name} label={set.name}>
-									<button
-										type="button"
-										className={styles.set}
-										aria-label={set.name}
-										aria-pressed={set.colors.join() === wordGround.colors.join()}
-										onClick={() => onGround({ colors: set.colors })}
-									>
-										{set.colors.map((color) => (
-											<span key={color} style={{ background: color }} />
-										))}
-									</button>
-								</Tooltip>
-							))}
-						</fieldset>
+						<ColorSets
+							sets={PATTERN_COLOR_SETS}
+							colors={wordGround.colors}
+							label="Colors behind"
+							onAuto={() => onGround({ colors: [] })}
+							onPick={(colors) => onGround({ colors })}
+						/>
 					</Field>
 				)}
 

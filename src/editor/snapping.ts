@@ -1,5 +1,6 @@
 import { curveOfEdge, nearestOnCurve } from "#/doc/bezier";
 import type { IPosedShape } from "#/doc/displayList";
+import { type ISymmetryFrame, type ISymmetrySpot, symmetrySpotNear } from "#/doc/symmetry";
 import { applyMatrix, distance, snapTo, type TVec } from "#/lib/math";
 
 import { snapPointToGuides } from "./guides";
@@ -14,6 +15,8 @@ export interface ISnap {
 	pointId?: string;
 	/** The edge snapped onto, and how far along it. */
 	edge?: { edgeId: string; t: number };
+	/** Where a line that repeats meets its copies: it's put exactly there, so they join. */
+	symmetry?: ISymmetrySpot;
 }
 
 interface ISnapOptions {
@@ -22,6 +25,8 @@ interface ISnapOptions {
 	/** Points that don't count: the ones being moved. */
 	exclude?: Set<string>;
 	toEdges?: boolean;
+	/** What's drawn repeats: snap to where it meets its copies, those of its `start` among them. */
+	symmetry?: { frame: ISymmetryFrame; start?: TVec | null } | null;
 	/** Holding the key that turns snapping off for a moment. */
 	isOff?: boolean;
 }
@@ -30,8 +35,8 @@ interface ISnapOptions {
 export const SNAP_REACH = 9;
 
 /**
- * Where a pointer position snaps to: a point of the shape first, then one of its edges, then
- * a guide, then the grid. Joining to what's already there is how lines come to enclose surfaces, so points
+ * Where a pointer position snaps to: a point of the shape first, then where it meets its own
+ * copies when it repeats, then one of its edges, then a guide, then the grid. Joining to what's already there is how lines come to enclose surfaces, so points
  * win over everything.
  */
 export const snap = (at: TVec, options: ISnapOptions = {}): ISnap => {
@@ -56,6 +61,15 @@ export const snap = (at: TVec, options: ISnapOptions = {}): ISnap => {
 		if (best) {
 			return { at: best.at, kind: "point", pointId: best.id };
 		}
+	}
+	if (options.symmetry && preferences.snapsToPoints) {
+		const { frame, start } = options.symmetry;
+		const spot = symmetrySpotNear(frame, at, reach, start);
+		if (spot) {
+			return { at: spot.at, kind: spot.kind === "mirror" ? "edge" : "point", symmetry: spot };
+		}
+	}
+	if (posed && preferences.snapsToPoints) {
 		if (options.toEdges) {
 			const local = applyMatrix(posed.inverse, at);
 			let bestEdge: { edgeId: string; t: number; at: TVec; distance: number } | null = null;

@@ -46,6 +46,7 @@ import { redoInHand, undoInHand } from "./dialogUndo";
 import { duplicateLinked } from "./links";
 import { openDocFromFile, saveDocAs, saveDocToFile } from "./persistence";
 import { editor, type TToolId } from "./store";
+import { SYMMETRY_KEY, toggleSymmetry } from "./symmetry";
 import { TOOLS, toolOf } from "./tools";
 import { onSlider, unlessTyping } from "./typing";
 import {
@@ -83,6 +84,11 @@ const shortcuts = (): IShortcut[] => [
 		},
 		options: { meta: { name: `${tool.name} tool`, group: "Tools" } },
 	})),
+	{
+		hotkey: SYMMETRY_KEY,
+		callback: toggleSymmetry,
+		options: { meta: { name: "Draw with symmetry", group: "Tools" } },
+	},
 	{
 		hotkey: "Mod+Z",
 		callback: undoInHand,

@@ -190,7 +190,7 @@ export const docOfPicture = (picture: IPatternPicture) => {
 	const { settings, grid } = picture;
 	const { width, height } = wholeSizeOf(picture);
 	if (grid.enabled) {
-		const tiles = gridTilesOf(picture).map(makePattern);
+		const tiles = gridTilesOf(picture).map((tile) => makePattern(tile));
 		return newDoc({
 			name: "Patterns",
 			width,
@@ -248,13 +248,13 @@ const sizeOf = (held: Record<string, unknown>, fallback: { width: number; height
 	};
 };
 
-/** What a link leaves out while nothing in it is changed: the groups only one kind goes by, and words. */
-const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "words", "wordGround"] as const;
-
 /**
- * The settings without the groups only other kinds go by, where nothing in them was changed, so
- * a link is no longer for the kinds it isn't of, or for the words a pattern doesn't have.
+ * Settings a link leaves out where they're as every pattern starts: the groups only other kinds
+ * go by, how it repeats, and the words on it, so the link of one without them is as it always was.
  */
+const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "repeats", "repeatLayout", "words", "wordGround"] as const;
+
+/** The settings without those, so a link is no longer for what it doesn't use. */
 const withoutUnused = (settings: TPatternSettings): Partial<TPatternSettings> =>
 	Object.fromEntries(
 		Object.entries(settings).filter(

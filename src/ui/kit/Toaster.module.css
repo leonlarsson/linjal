@@ -155,3 +155,9 @@
 .close:focus-visible {
 	outline: 1px solid var(--accent);
 }
+
+/* Something to do about it, under what it says. */
+.text > button {
+	align-self: flex-start;
+	margin-top: 4px;
+}

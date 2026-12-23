@@ -3,13 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import { motionOfGroup, STILL, settingsAt, withSettingsEdit } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN } from "#/doc/patterns";
 import { setDialogUndo } from "#/editor/dialogUndo";
-import { thrownWithWords } from "#/editor/names/throws";
 import { DEFAULT_GRID } from "#/editor/patternLink";
 import {
 	applyPattern,
 	askedPatternTarget,
+	boxOfPlace,
 	outlineForPattern,
-	patternBox,
 	patternPreview,
 	startingPatternSettings,
 	type TPatternSettings,
@@ -82,6 +81,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 	// Its words are drawn once their font is read; till then it can't be added without them.
 	const canDraw = useWordsRead([settings]);
 	const place = { target, isBehind, groupId: isChanging ? groupId : null };
+	const box = boxOfPlace(place);
 	// What it would make is drawn on the artwork as the settings change.
 	useEffect(() => {
 		setPreview(
@@ -111,6 +111,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 			<div className={styles.settings}>
 				<PatternSettings
 					settings={shown}
+					pictureSize={{ width: box.maxX - box.minX, height: box.maxY - box.minY }}
 					onChange={(next) => {
 						const edit = withSettingsEdit(settings, loop, shown, next, time);
 						setPicture({ ...picture, settings: edit.settings, motion: edit.motion });
@@ -124,14 +125,6 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 						loopLengthOff: "In the editor, the timeline's Length is the loop's.",
 					}}
 					swatches={palette}
-					randomWithWords={(worded, seed) => {
-						const box = kept?.box ?? patternBox(target);
-						return thrownWithWords(
-							worded,
-							{ width: box.maxX - box.minX, height: box.maxY - box.minY },
-							seed,
-						);
-					}}
 					undo={{ canUndo: !!undoneTo, canRedo: !!redoneTo, onUndo: undo, onRedo: redo }}
 					before={
 						<SegmentedField

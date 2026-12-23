@@ -4,6 +4,7 @@ import { boundsOf, centerOf, clamp, degToRad, type IBounds, mod, TAU, type TVec 
 import type { TCurve } from "./bezier";
 import { makeGroup, newShape, rectShape } from "./makers";
 import type { IPatternMade, TPatternOptions } from "./patternParts";
+import { type IWrap, waysToShown } from "./patternWrap";
 import {
 	type TEdge,
 	TextSchema,
@@ -515,6 +516,20 @@ export const boxOfWord = (word: TPatternWord, box: IBounds): IBounds | null => {
 	return placed ? boxOfText(placed) : null;
 };
 
+/** A placed text and its copies on a tile that repeats, wherever one reaches into what's shown. */
+const copiesOf = (placed: IPlacedText, reach: number, wrap: IWrap): IPlacedText[] => {
+	const [width, height] = sizeOfBox(boxOfText(placed));
+	const turn = degToRad(placed.rotation);
+	const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
+	const [across, down] = [(width * cos + height * sin) / 2, (height * cos + width * sin) / 2];
+	const [x, y] = placed.at;
+	const bounds = { minX: x - across, minY: y - down, maxX: x + across, maxY: y + down };
+	return waysToShown(wrap, bounds, reach).map(([dx, dy]) => ({
+		...placed,
+		at: [x + dx, y + dy],
+	}));
+};
+
 /** The characters of a word no font here has, each once. */
 export const missingLettersOf = (word: TPatternWord): string[] => [
 	...new Set(drawText(textOf(inOneLine(word), { ...word, lineHeight: 1 }, SET_AT))?.missing ?? []),
@@ -820,7 +835,7 @@ const linesRound = (
 		.map(({ shape }) => shape);
 };
 
-type TMaker = (options: TPatternOptions) => IPatternMade;
+type TMaker = (options: TPatternOptions, shown?: IBounds) => IPatternMade;
 
 /** A plain pattern's settings with nothing of its own round it or on it, to be part of one with words. */
 const asPart = (options: TPatternOptions, colors: string[], shares: number[] = []) => ({
@@ -848,7 +863,10 @@ const groundOf = (options: TPatternOptions, tones: IWordTones) => {
 			};
 		case "another": {
 			const { another } = wordGround;
-			const part = another ? asPart({ ...options, ...another }, colors) : asPart(options, colors);
+			const { repeats, repeatLayout } = options;
+			const part = another
+				? asPart({ ...options, ...another, repeats, repeatLayout }, colors)
+				: asPart(options, colors);
 			return { shown: shownBy(part, colors), options: part };
 		}
 		default:
@@ -859,10 +877,16 @@ const groundOf = (options: TPatternOptions, tones: IWordTones) => {
 /**
  * A pattern with words on it, in the box inside its margin: what's behind them, then for each word
  * a group of its outlines and its letters, which mask the pattern when that's what they're filled
- * with. Null while a font isn't read. `make` makes a plain pattern.
+ * with. Null while a font isn't read. `make` makes a plain pattern. On a tile that repeats
+ * (`wrap`), a word that reaches over an edge comes in again at the other.
  */
-export const withWordsMade = (options: TPatternOptions, make: TMaker): IPatternMade | null => {
+export const withWordsMade = (
+	options: TPatternOptions,
+	make: TMaker,
+	wrap?: IWrap,
+): IPatternMade | null => {
 	const { box, words } = options;
+	const shown = wrap?.shown ?? box;
 	const tones = wordTonesOf(options);
 	const top = makeGroup("Words", {});
 	const shapes: TShape[] = [];
@@ -875,16 +899,14 @@ export const withWordsMade = (options: TPatternOptions, make: TMaker): IPatternM
 		}
 	};
 	const ground = groundOf(options, tones);
-	const base = rectShape(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY, {
-		name: "Ground",
-	});
+	const base = rectShape(shown.minX, shown.minY, ...sizeOfBox(shown), { name: "Ground" });
 	shapes.push({
 		...noStroke(base),
 		fill: { kind: "solid", color: ground.shown[0] },
 		groupId: top.id,
 	});
 	if (ground.options) {
-		addPattern(make(ground.options), "Behind", top.id);
+		addPattern(make(ground.options, wrap?.shown), "Behind", top.id);
 	}
 	const shares = options.colorShares.slice(1);
 	const inLetters = asPart(options, tones.loud, tones.loud.length === shares.length ? shares : []);
@@ -895,8 +917,8 @@ export const withWordsMade = (options: TPatternOptions, make: TMaker): IPatternM
 		if (typed === "") {
 			continue;
 		}
-		const placed = placedTextsOf(word, box);
-		if (placed.length === 0) {
+		const inTile = placedTextsOf(word, box);
+		if (inTile.length === 0) {
 			isWaiting ||= drawText(textOf(inOneLine(word), { ...word, lineHeight: 1 }, SET_AT)) === null;
 			continue;
 		}
@@ -919,6 +941,10 @@ export const withWordsMade = (options: TPatternOptions, make: TMaker): IPatternM
 					width: ground.shown.length > 1 && outlines.length === 0 ? WIDE_EDGE : EDGE,
 				}))
 			: [];
+		const reach = [...edges, ...outlines].reduce((sum, { width }) => sum + width, 0);
+		const placed = wrap
+			? inTile.flatMap((one) => copiesOf(one, reach * one.text.size, wrap))
+			: inTile;
 		const group = makeGroup(name, { parentId: top.id });
 		groups.push(group);
 		const lines = placed.flatMap((one) => linesRound(one, edges, outlines, box, word));
@@ -933,15 +959,17 @@ export const withWordsMade = (options: TPatternOptions, make: TMaker): IPatternM
 			});
 			continue;
 		}
-		const clip = makeGroup("In the letters", { parentId: group.id, isClipped: true });
-		groups.push(clip);
-		shapes.push({
-			...textShape(placed[0], name, word.id),
-			// Out of sight under the pattern. A mask with no fill would let its letters' holes through.
-			fill: { kind: "solid", color: tones.loud[0] },
-			groupId: clip.id,
-		});
-		addPattern(make(inLetters), "Pattern", clip.id);
+		for (const one of placed) {
+			const clip = makeGroup("In the letters", { parentId: group.id, isClipped: true });
+			groups.push(clip);
+			shapes.push({
+				...textShape(one, name, word.id),
+				// Out of sight under the pattern. A mask with no fill would let its letters' holes through.
+				fill: { kind: "solid", color: tones.loud[0] },
+				groupId: clip.id,
+			});
+			addPattern(make(inLetters, wrap?.shown), "Pattern", clip.id);
+		}
 	}
 	return isWaiting ? null : { shapes, groups };
 };

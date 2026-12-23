@@ -1,134 +1,155 @@
 import { addEdge, addPoint } from "#/doc/network";
-import { distance, type TVec } from "#/lib/math";
+import type { TShape } from "#/doc/schema";
+import { applyMatrix, distance, type TVec } from "#/lib/math";
 
-import { snap } from "../snapping";
+import { type ISnap, snap } from "../snapping";
 import { editor } from "../store";
+import {
+	addRepeated,
+	finishRepeated,
+	type ISymmetryInHand,
+	intoFrame,
+	networkThrough,
+	repeatedShape,
+	symmetryInHand,
+} from "../symmetry";
 import { clearOverlay, setOverlay } from "../toolOverlay";
 
-import { drawingShape, editShape, posedNow, settleOrigin, toLocal } from "./shared";
+import {
+	drawFreehand,
+	drawStraight,
+	handlesOf,
+	type IJoinedSpots,
+	type IStretch,
+	joinedSpots,
+	networkAlong,
+	newStretch,
+	roundHandlesOf,
+	settledLineOf,
+	thinnedLineOf,
+	trailOf,
+} from "./freehand";
+import { drawingShape, editShape, lookOfBrush, posedNow, settleOrigin, toLocal } from "./shared";
 import type { IPointer, ITool } from "./types";
 
-/**
- * A stretch of what's drawn: freehand, or with Shift a straight run from its first spot to its
- * second, along one of eight directions (`axis`, null until the pointer has gone far enough to
- * tell which).
- */
-interface IStretch {
-	spots: TVec[];
-	isStraight: boolean;
-	axis: TVec | null;
+/** What a line that repeats is drawn with, from the press on. */
+interface IRepeating extends ISymmetryInHand {
+	/** The shape it'll be, with nothing in it yet. */
+	blank: TShape;
+	/** Where it began: on something it joins, if there was anything near. */
+	start: ISnap;
+	/** From the pointer to where the line began, taken back little by little as it goes. */
+	pull: TVec;
+	gone: number;
 }
 
-let stretches: IStretch[] | null = null;
+let line: { stretches: IStretch[]; repeating: IRepeating | null } | null = null;
 
-/** How far the pointer goes, in screen px, before a straight run takes its direction. */
-const AXIS_AFTER = 6;
-/** How far off a straight run's line, in screen px, the pointer goes to turn a corner. */
-const TURN_AFTER = 14;
+/** How close to where it began a line ends to be shut, in screen px. */
+const SHUT_WITHIN = 12;
+/** How far a line goes, for each px it was pulled to begin on something, till it's under the pointer again. */
+const PULL_OVER = 5;
 
-const trailOf = (drawn: IStretch[]): TVec[] => drawn.flatMap((stretch) => stretch.spots);
-
-/** The nearest of the eight directions to where `by` points. */
-const axisOf = (by: TVec): TVec => {
-	const angle = Math.round(Math.atan2(by[1], by[0]) / (Math.PI / 4)) * (Math.PI / 4);
-	return [Math.cos(angle), Math.sin(angle)];
+/** How far a spot may lie off the line before it's kept, in document units. */
+const toleranceNow = () => {
+	const { toolOptions, view } = editor();
+	return (0.8 + toolOptions.pencilSmoothing * 5) / view.zoom;
 };
 
-/**
- * Takes a straight run to the pointer: along its direction as far as the pointer has gone, and
- * round a corner into a new run once the pointer leaves its line.
- */
-const drawStraight = (drawn: IStretch[], to: TVec, zoom: number) => {
-	let run = drawn[drawn.length - 1];
-	if (!run.isStraight) {
-		const from = run.spots[run.spots.length - 1];
-		run = { spots: [from, from], isStraight: true, axis: null };
-		drawn.push(run);
-	}
-	const [from] = run.spots;
-	const by: TVec = [to[0] - from[0], to[1] - from[1]];
-	if (!run.axis) {
-		if (Math.hypot(by[0], by[1]) * zoom < AXIS_AFTER) {
-			return;
-		}
-		run.axis = axisOf(by);
-	}
-	const along = Math.max(by[0] * run.axis[0] + by[1] * run.axis[1], 0);
-	const off = Math.abs(by[0] * run.axis[1] - by[1] * run.axis[0]);
-	const end: TVec = [from[0] + run.axis[0] * along, from[1] + run.axis[1] * along];
-	run.spots = [from, end];
-	if (off * zoom > TURN_AFTER && along * zoom > AXIS_AFTER) {
-		drawn.push({
-			spots: [end, end],
-			isStraight: true,
-			axis: axisOf([to[0] - end[0], to[1] - end[1]]),
-		});
-		drawStraight(drawn, to, zoom);
-	}
+const isShut = (spots: TVec[]) =>
+	spots.length > 3 &&
+	distance(spots[0], spots[spots.length - 1]) * editor().view.zoom < SHUT_WITHIN;
+
+/** Where an end of a line that repeats lands: on a point or a copy near it, else where it is. */
+const endSnapOf = (at: TVec, { frame, into }: ISymmetryInHand, isOff: boolean, start?: TVec) => {
+	const found = snap(at, { shape: into, symmetry: { frame, start }, isOff });
+	return found.pointId || found.symmetry ? found : { at, kind: null };
 };
 
-/** Fewer points for the same line: drops those within `tolerance` of the line through their neighbours (Ramer–Douglas–Peucker). */
-export const simplifyLine = (points: TVec[], tolerance: number): TVec[] => {
-	if (points.length <= 2) {
-		return points;
+/** How the shape being edited looks, for a line that goes into it. */
+const lookOfShape = ({ stroke, stamps, glow, opacity, blend, hueShift }: TShape) => ({
+	stroke,
+	stamps,
+	glow,
+	opacity,
+	blend,
+	hueShift,
+});
+
+const isSeen = ({ fill, stroke, stamps }: TShape) =>
+	fill !== null || stamps.enabled || (stroke.enabled && stroke.width > 0);
+
+/** The line as a shape that repeats, as it'll be kept. */
+const shapeAlong = (joined: IJoinedSpots, { blank, frame }: IRepeating): TShape => ({
+	...blank,
+	...networkThrough(
+		networkAlong(joined, editor().toolOptions.pencilSmoothing, blank.fill !== null),
+		intoFrame(frame),
+	),
+});
+
+const showLine = (pointer: IPointer) => {
+	if (!line) {
+		return;
 	}
-	const first = points[0];
-	const last = points[points.length - 1];
-	const span = distance(first, last);
-	let farthest = 0;
-	let worst = 0;
-	for (let i = 1; i < points.length - 1; i++) {
-		const [x, y] = points[i];
-		const away =
-			span < 1e-9
-				? distance(points[i], first)
-				: Math.abs(
-						(last[1] - first[1]) * x -
-							(last[0] - first[0]) * y +
-							last[0] * first[1] -
-							last[1] * first[0],
-					) / span;
-		if (away > worst) {
-			worst = away;
-			farthest = i;
-		}
+	const { stretches, repeating } = line;
+	if (!repeating) {
+		setOverlay({ trail: trailOf(stretches) });
+		return;
 	}
-	if (worst <= tolerance) {
-		return [first, last];
+	const spots = settledLineOf(stretches, toleranceNow());
+	if (spots.spots.length < 2) {
+		return;
 	}
-	return [
-		...simplifyLine(points.slice(0, farthest + 1), tolerance).slice(0, -1),
-		...simplifyLine(points.slice(farthest), tolerance),
-	];
+	const [first] = spots.spots;
+	const end = endSnapOf(spots.spots[spots.spots.length - 1], repeating, pointer.mod, first);
+	const isJoined = isShut(spots.spots) || end.kind !== null;
+	setOverlay({
+		...(isSeen(repeating.blank)
+			? {
+					drawnShape: shapeAlong(
+						joinedSpots(spots, false, repeating.start.symmetry ?? null),
+						repeating,
+					),
+				}
+			: // Nothing of it would show: its path does instead.
+				{ trail: spots.spots, copies: repeating.frame.copies.slice(1) }),
+		// Where it joins something if it's let go now.
+		snap: isJoined
+			? { at: isShut(spots.spots) ? first : end.at, kind: end.kind === "edge" ? "edge" : "point" }
+			: null,
+	});
 };
 
-const onUp = () => {
-	const drawn = stretches;
-	stretches = null;
+const onUp = (pointer: IPointer) => {
+	const drawn = line;
+	line = null;
 	clearOverlay();
 	const state = editor();
-	if (!drawn || trailOf(drawn).length < 2) {
+	if (!drawn || trailOf(drawn.stretches).length < 2) {
 		return;
 	}
 	const smoothing = state.toolOptions.pencilSmoothing;
-	// Freehand stretches are thinned; a straight run is its two ends, which stay corners.
-	const spots: TVec[] = [];
-	const isCorner: boolean[] = [];
-	for (const stretch of drawn) {
-		const kept = stretch.isStraight
-			? stretch.spots
-			: simplifyLine(stretch.spots, (0.8 + smoothing * 5) / state.view.zoom);
-		for (const spot of kept) {
-			const last = spots[spots.length - 1];
-			if (last && distance(last, spot) < 1e-6) {
-				isCorner[spots.length - 1] ||= stretch.isStraight;
-				continue;
-			}
-			spots.push(spot);
-			isCorner.push(stretch.isStraight);
-		}
-	}
+	const { stretches, repeating } = drawn;
+	const thinned = (repeating ? settledLineOf : thinnedLineOf)(stretches, toleranceNow());
+	const { spots } = thinned;
 	if (spots.length < 2) {
+		return;
+	}
+	const isLoop = isShut(spots);
+	const end =
+		repeating && !isLoop
+			? endSnapOf(spots[spots.length - 1], repeating, pointer.mod, spots[0])
+			: null;
+	const joined = joinedSpots(
+		thinned,
+		isLoop,
+		repeating?.start.symmetry ?? null,
+		end?.symmetry ?? null,
+	);
+	if (repeating && !repeating.into) {
+		addRepeated(shapeAlong(joined, repeating));
+		finishRepeated();
 		return;
 	}
 	const shapeId = drawingShape("Sketch");
@@ -137,58 +158,32 @@ const onUp = () => {
 		return;
 	}
 	// The ends join what's already there, and each other: a loop drawn shut is a surface.
-	const startSnap = snap(spots[0], { shape: posed });
-	const endSnap = snap(spots[spots.length - 1], { shape: posed });
-	const isLoop =
-		spots.length > 3 && distance(spots[0], spots[spots.length - 1]) * state.view.zoom < 12;
-	const local = spots.map((spot) => toLocal(posed, spot));
+	const startId = snap(spots[0], { shape: posed }).pointId;
+	const endId = isLoop ? undefined : snap(spots[spots.length - 1], { shape: posed }).pointId;
+	const into = (spot: TVec | null) => spot && applyMatrix(posed.inverse, spot);
+	const local: IJoinedSpots = {
+		...joined,
+		spots: joined.spots.map((spot) => toLocal(posed, spot)),
+		before: into(joined.before),
+		after: into(joined.after),
+	};
 	const made: string[] = [];
 	editShape(
 		shapeId,
 		(shape) => {
-			const ids = local.map((spot, i) => {
-				if (i === 0 && startSnap.pointId) {
-					return startSnap.pointId;
-				}
-				if (i === local.length - 1) {
-					if (isLoop) {
-						return "";
-					}
-					if (endSnap.pointId) {
-						return endSnap.pointId;
-					}
-				}
-				return addPoint(shape, spot);
+			const ids: string[] = [];
+			local.spots.forEach((spot, i) => {
+				const isLast = i === local.spots.length - 1;
+				const known = i === 0 ? startId : isLast ? (isLoop ? ids[0] : endId) : undefined;
+				ids.push(known ?? addPoint(shape, spot));
 			});
-			if (isLoop) {
-				ids[ids.length - 1] = ids[0];
-				local[local.length - 1] = local[0];
-			}
-			// Handles along the line through each point's neighbours make the corners flow.
-			const count = local.length;
-			const tangentAt = (i: number): TVec | null => {
-				if (smoothing <= 0 || isCorner[i]) {
-					return null;
-				}
-				const before = local[i - 1] ?? (isLoop ? local[count - 2] : null);
-				const after = local[i + 1] ?? (isLoop ? local[1] : null);
-				if (!before || !after) {
-					return null;
-				}
-				const reach = 0.1 + smoothing * 0.14;
-				return [(after[0] - before[0]) * reach, (after[1] - before[1]) * reach];
-			};
-			for (let i = 1; i < count; i++) {
-				const leaving = tangentAt(i - 1);
-				const arriving = tangentAt(i);
-				const id = addEdge(shape, ids[i - 1], ids[i], {
-					handleA: leaving,
-					handleB: arriving ? [-arriving[0], -arriving[1]] : null,
-				});
+			const handles = (repeating ? roundHandlesOf : handlesOf)(local, smoothing);
+			handles.forEach(([handleA, handleB], i) => {
+				const id = addEdge(shape, ids[i], ids[i + 1], { handleA, handleB });
 				if (id) {
 					made.push(id);
 				}
-			}
+			});
 			settleOrigin(shape);
 		},
 		{ changesSurfaces: true },
@@ -203,35 +198,61 @@ export const pencilTool: ITool = {
 	hint: "Drag: draw freehand · Shift: straight lines, turning corners · Start or end on a point: join it · End where you started: close a surface",
 	cursor: "crosshair",
 	onDown: (pointer: IPointer) => {
-		stretches = [{ spots: [pointer.doc], isStraight: false, axis: null }];
-		setOverlay({ trail: trailOf(stretches) });
+		const repeats = symmetryInHand();
+		if (!repeats) {
+			line = { stretches: [newStretch(pointer.doc)], repeating: null };
+			showLine(pointer);
+			return;
+		}
+		const start = endSnapOf(pointer.doc, repeats, pointer.mod);
+		line = {
+			stretches: [newStretch(start.at)],
+			repeating: {
+				...repeats,
+				blank: repeatedShape(repeats.frame, {
+					name: "Sketch",
+					...(repeats.into ? lookOfShape(repeats.into.shape) : lookOfBrush()),
+				}),
+				start,
+				pull: [start.at[0] - pointer.doc[0], start.at[1] - pointer.doc[1]],
+				gone: 0,
+			},
+		};
 	},
 	onMove: (pointer, isDown) => {
-		if (!isDown || !stretches) {
+		if (!isDown || !line) {
+			const repeats = isDown ? null : symmetryInHand();
+			if (repeats) {
+				// Where a line begun here would join its copies.
+				const { at, kind } = endSnapOf(pointer.doc, repeats, pointer.mod);
+				setOverlay({ snap: kind ? { at, kind } : null });
+			}
 			return;
 		}
 		const { zoom } = editor().view;
+		const { stretches, repeating } = line;
 		if (pointer.shift) {
 			drawStraight(stretches, pointer.doc, zoom);
-			setOverlay({ trail: trailOf(stretches) });
+			showLine(pointer);
 			return;
 		}
-		let current = stretches[stretches.length - 1];
-		const last = current.spots[current.spots.length - 1];
-		if (distance(last, pointer.doc) * zoom >= 2) {
-			// Shift let go: freehand again, on from where the straight run ended.
-			if (current.isStraight) {
-				current = { spots: [last], isStraight: false, axis: null };
-				stretches.push(current);
-			}
-			current.spots = [...current.spots, pointer.doc];
-			setOverlay({ trail: trailOf(stretches) });
+		let to = pointer.doc;
+		if (repeating) {
+			const { pull } = repeating;
+			const over = Math.hypot(pull[0], pull[1]) * PULL_OVER;
+			const [from] = stretches[0].spots;
+			repeating.gone = Math.max(repeating.gone, distance(from, to));
+			const share = over > 0 ? Math.max(1 - repeating.gone / over, 0) : 0;
+			to = [to[0] + pull[0] * share, to[1] + pull[1] * share];
+		}
+		if (drawFreehand(stretches, to, zoom)) {
+			showLine(pointer);
 		}
 	},
 	onUp,
 	onCancel: () => {
-		const had = stretches !== null;
-		stretches = null;
+		const had = line !== null;
+		line = null;
 		clearOverlay();
 		return had;
 	},

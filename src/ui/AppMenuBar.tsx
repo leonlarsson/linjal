@@ -78,6 +78,7 @@ import {
 } from "#/editor/persistence";
 import { canExpandStamps, expandStamps, stampAlongLine, stampPairOf } from "#/editor/stamps";
 import { enteredGroupOf, selectedShapes, useEditor } from "#/editor/store";
+import { canRepeat, SYMMETRY_KEY, toggleSymmetry } from "#/editor/symmetry";
 import {
 	convertTextToShapes,
 	putTextOnPath,
@@ -274,6 +275,7 @@ const ObjectMenu = () => {
 	const areLocked = count > 0 && shapes.every((shape) => shape.isLocked);
 	const inside = useEditor((s) => enteredGroupOf(s));
 	const toEnter = groupToEnter({ doc, selection, enteredGroupId: inside });
+	const drawsWithSymmetry = useEditor((s) => s.toolOptions.symmetry.enabled && canRepeat(s.tool));
 	return (
 		<MenuBarMenu label="Object">
 			<MenuItem label="Group" shortcut={keys("Mod+G")} disabled={none} onClick={groupSelection} />
@@ -457,6 +459,13 @@ const ObjectMenu = () => {
 			<MenuItem label="Offset path…" disabled={none} onClick={() => setDialog("offset")} />
 
 			<MenuItem label="Repeat…" disabled={none} onClick={() => setDialog("repeat")} />
+
+			<MenuCheckboxItem
+				label="Draw with symmetry"
+				shortcut={formatForDisplay(SYMMETRY_KEY)}
+				checked={drawsWithSymmetry}
+				onCheckedChange={toggleSymmetry}
+			/>
 
 			<MenuItem
 				label="Unlink"

@@ -262,7 +262,7 @@ export const throwFor = (key: string, word: string, { width, height }: ISize) =>
 };
 
 /**
- * Randomize, for a pattern with words on it: a whole new picture for the same words. The first is
+ * A tile of a grid with words on it: a whole picture of its own for the same words. The first is
  * thrown as a word's own picture is; those after it keep their place and take its font.
  */
 export const thrownWithWords = (from: TPatternSettings, size: ISize, seed: number) => {

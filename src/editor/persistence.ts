@@ -284,16 +284,26 @@ export const openOnPatternPage = (link: string) => openPage("/patterns", link);
 export const openNamePage = () => openPage("/name");
 
 /** A document a link asked for, waiting for the editor to start, and whether it's to be looked at. */
-const arrival: { doc: TDoc | null; viewing: IViewing | null } = { doc: null, viewing: null };
+const arrival: { doc: TDoc | null; viewing: IViewing | null; options: IStartOptions } = {
+	doc: null,
+	viewing: null,
+	options: {},
+};
 
 /**
  * Has the editor open this document when it starts, instead of what was last worked on. With
  * `viewing` (a template's or a shared link), it opens to be looked at: the artwork alone, kept
- * nowhere until Edit a copy, and Close goes back to what was open before.
+ * nowhere until Edit a copy, and Close goes back to what was open before. It's kept once it's
+ * changed, or from the start where it's someone's own work already (`isFresh` off).
  */
-export const openOnArrival = (doc: TDoc, viewing: IViewing | null = null) => {
+export const openOnArrival = (
+	doc: TDoc,
+	viewing: IViewing | null = null,
+	options: IStartOptions = { isFresh: true },
+) => {
 	arrival.doc = doc;
 	arrival.viewing = viewing;
+	arrival.options = options;
 };
 
 /** The document kept here that was open before one came in to be looked at, to go back to. */
@@ -301,14 +311,19 @@ const beforeViewing: { id: string | null } = { id: null };
 
 /** Opens what a link asked for: to be looked at, or straight into editing. */
 const openArrived = async (doc: TDoc, viewing: IViewing | null, isStarting: boolean) => {
+	const { options } = arrival;
 	beforeViewing.id = read(OPEN_KEY);
 	if (isStarting) {
 		// A link to a starter opens it without asking: whoever follows one wants what it shows.
-		fresh.doc = doc;
+		fresh.doc = options.isFresh ? doc : null;
 		editor().openDoc(doc);
 		editor().setSaved({ docOnFile: doc });
+		if (!options.isFresh) {
+			await saveNow();
+		}
+		options.then?.();
 	} else {
-		await startDoc(doc, { isFresh: true });
+		await startDoc(doc, options);
 	}
 	if (viewing) {
 		editor().setViewing(viewing);
