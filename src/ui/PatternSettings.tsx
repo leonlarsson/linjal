@@ -3,6 +3,7 @@ import { type ComponentProps, Fragment, type ReactNode, useEffect, useRef, useSt
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import { thrownFrom } from "#/doc/patternHolds";
+import { motifOf } from "#/doc/patternMotifs";
 import {
 	hasOwnKeys,
 	type IPatternMotionPreset,
@@ -22,15 +23,22 @@ import {
 } from "#/doc/patternMotion";
 import {
 	CONNECTION_SETTINGS,
+	dealtAsChosen,
 	freeIdIn,
 	HOTSPOT_SETTINGS,
 	MOST_HOTSPOTS,
+	MOST_MOTIFS,
+	MOTIF_OPTIONS,
+	MOTIF_SETTINGS,
 	newHotspot,
+	newMotif,
 	ownGroupsOf,
 	ownPatch,
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	SASHIKO_MOTIFS_GROUP,
+	type TChosenMotif,
 	type TConnection,
 	type THotspot,
 	type TOwnSetting,
@@ -65,7 +73,9 @@ import {
 	variantOf,
 	whyLeftOut,
 	whyLinePositionIsOff,
+	whyLineStyleIsOff,
 	whyNoAngle,
+	whyNoStyle,
 	whySharesDontApply,
 	withKind,
 } from "#/doc/patterns";
@@ -176,7 +186,7 @@ const drawKindPicture = (
 	settings: TPatternSettings,
 ) => {
 	const { hasLines } = settings;
-	const { picture } = patternKindOf(kind);
+	const { picture, startsWith } = patternKindOf(kind);
 	// Each kind as it first is: its own first variant and marks, round the middle.
 	const made = makePattern({
 		...withOwnScaled(
@@ -187,6 +197,7 @@ const drawKindPicture = (
 				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
 				dither: DEFAULT_PATTERN.dither,
 				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
+				sashiko: DEFAULT_PATTERN.sashiko,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -208,7 +219,8 @@ const drawKindPicture = (
 		hasLines: patternKindOf(kind).family === "mesh" && hasLines,
 		seed: 3,
 		// The picture is a quarter of an artboard's size: its lines are kept thin.
-		lineWidth: Math.min(settings.lineWidth, 1),
+		lineWidth: picture.lineWidth ?? Math.min(settings.lineWidth, 1),
+		angle: startsWith?.angle ?? settings.angle,
 		box: { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height },
 	});
 	showPicture(
@@ -935,6 +947,146 @@ const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 					</OwnedFields>
 				);
 			})}
+		</PickList>
+	);
+};
+
+/** How large a motif is in its row's picture, in px. */
+const SAMPLE_SIZE = 20;
+
+/** Motifs' lines round their middle, each worked out once: a list of them is redrawn as a slider moves. */
+const samplePaths = new Map<TChosenMotif["motif"], string>();
+
+const samplePathOf = (id: TChosenMotif["motif"]) => {
+	const known = samplePaths.get(id);
+	if (known !== undefined) {
+		return known;
+	}
+	const { repeat, lines } = motifOf(id, 1);
+	const [u, v] = repeat;
+	const steps = [-3, -2, -1, 0, 1, 2, 3];
+	const path = steps
+		.flatMap((i) => steps.map((j) => [u[0] * i + v[0] * j, u[1] * i + v[1] * j]))
+		.flatMap(([x, y]) => lines.map(({ spots }) => spots.map((at) => [at[0] + x, at[1] + y])))
+		// Only what the picture shows of it, whichever way it's turned.
+		.filter((spots) => spots.some(([x, y]) => Math.hypot(x, y) < 1.4))
+		.map(
+			(spots) =>
+				`M${spots.map((at) => at.map((one) => (one * SAMPLE_SIZE).toFixed(1)).join(" ")).join("L")}`,
+		)
+		.join("");
+	samplePaths.set(id, path);
+	return path;
+};
+
+/** A chosen motif as its row shows it: in lines instead of stitches, turned as it's sewn. */
+const MotifSample = ({ motif, turn }: Pick<TChosenMotif, "motif" | "turn">) => (
+	<span className={styles.hotspotChip}>
+		<svg className={styles.motifSample} viewBox="-14 -8 28 16" aria-hidden="true">
+			<path d={samplePathOf(motif)} transform={`rotate(${turn})`} />
+		</svg>
+	</span>
+);
+
+interface IMotifsProps {
+	settings: TPatternSettings;
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (motifs: TChosenMotif[]) => void;
+}
+
+/** The motifs chosen for the pieces of a patchwork, as a list, and the settings of the one picked. */
+const Motifs = ({ settings, keyOf, onChange }: IMotifsProps) => {
+	const { motifs } = settings.sashiko;
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = motifs.find((one) => one.id === pickedId) ?? motifs.at(-1);
+	const all = motifs.reduce((sum, one) => sum + one.share, 0);
+	const nameOf = (id: string) => MOTIF_OPTIONS.find((one) => one.value === id)?.label ?? id;
+	const textOf = ({ motif, share, scale }: TChosenMotif) =>
+		[
+			nameOf(motif),
+			share === 0 ? "never" : `${Math.round((share / all) * 100)}% of pieces`,
+			scale === 1 ? "" : `size ${inPercent(scale)}%`,
+		]
+			.filter(Boolean)
+			.join(" · ");
+	const isFull = motifs.length >= MOST_MOTIFS;
+	const addButton = (
+		<Button
+			size="sm"
+			icon="plus"
+			disabled={isFull}
+			disabledReason={`${MOST_MOTIFS} motifs at most`}
+			onClick={() => {
+				const added = newMotif(settings);
+				onChange([...motifs, added]);
+				setPickedId(added.id);
+			}}
+		>
+			Add motif
+		</Button>
+	);
+	return (
+		<PickList
+			keywords={motifs.length === 0 ? "motif share size turn" : ""}
+			add={
+				<>
+					{isFull ? (
+						addButton
+					) : (
+						<Tooltip label="Sews the pieces with the motifs you choose, in place of the style's own and those dealt beside it.">
+							{addButton}
+						</Tooltip>
+					)}
+
+					{motifs.length > 0 ? (
+						<Button size="sm" icon="reset" onClick={() => onChange([])}>
+							Back to dealt
+						</Button>
+					) : (
+						<Tooltip label="Lists the motifs it's dealt now, to take some out or change them. The pieces are dealt out anew.">
+							<Button
+								size="sm"
+								icon="dice"
+								onClick={() => {
+									const dealt = dealtAsChosen(settings);
+									onChange(dealt);
+									setPickedId(dealt[0].id);
+								}}
+							>
+								List dealt
+							</Button>
+						</Tooltip>
+					)}
+				</>
+			}
+		>
+			{motifs.map((one, place) => (
+				<OwnedFields
+					key={one.id}
+					name={`Motif ${place + 1}`}
+					owner={
+						<PickRow
+							name={`Motif ${place + 1}`}
+							sample={<MotifSample motif={one.motif} turn={settings.angle + one.turn} />}
+							text={textOf(one)}
+							isPicked={one === picked}
+							onPick={() => setPickedId(one.id)}
+							onRemove={() => onChange(motifs.filter((other) => other !== one))}
+						/>
+					}
+				>
+					{one === picked && (
+						<ItemFields
+							name={`motif ${place + 1}`}
+							path="sashiko.motifs"
+							item={picked}
+							settings={MOTIF_SETTINGS}
+							keyOf={keyOf}
+							onChange={(next) => onChange(withItem(motifs, next))}
+						/>
+					)}
+				</OwnedFields>
+			))}
 		</PickList>
 	);
 };
@@ -1726,6 +1878,7 @@ export const PatternSettings = ({
 			: undefined;
 	const linesOff =
 		isDrawn || settings.hasLines || !lineSwitch ? null : `Turn on ${lineSwitch.label} first.`;
+	const styleOff = whyLineStyleIsOff(settings);
 	// An old Map's Line color was its outlines' alone, so it waits for them like the rest.
 	const colorOff = linesAreOn(settings)
 		? null
@@ -1861,7 +2014,8 @@ export const PatternSettings = ({
 						{kind.variants && (
 							<ChoiceField
 								label="Style"
-								hint={`The ways ${kind.name} can be drawn.`}
+								hint={whyNoStyle(settings) ?? `The ways ${kind.name} can be drawn.`}
+								disabled={!!whyNoStyle(settings)}
 								value={variantOf(settings)}
 								// A style kept for old links shows only while it's the one in use.
 								options={kind.variants.filter(
@@ -2279,6 +2433,14 @@ export const PatternSettings = ({
 											</OwnedFields>
 										);
 									})}
+
+								{group.id === SASHIKO_MOTIFS_GROUP && (
+									<Motifs
+										settings={settings}
+										keyOf={keyOf}
+										onChange={(motifs) => change({ sashiko: { ...settings.sashiko, motifs } })}
+									/>
+								)}
 							</Group>
 						))}
 
@@ -2319,10 +2481,10 @@ export const PatternSettings = ({
 									owner={
 										<SegmentedField
 											label="Line style"
-											hint={linesOff ?? "Drawn through, in dashes or in dots."}
+											hint={linesOff ?? styleOff ?? "Drawn through, in dashes or in dots."}
 											value={settings.lineStyle}
 											options={LINE_STYLES}
-											disabled={!!linesOff}
+											disabled={!!linesOff || !!styleOff}
 											onChange={(lineStyle) => change({ lineStyle })}
 										/>
 									}
@@ -2332,6 +2494,7 @@ export const PatternSettings = ({
 										action={keyOf("lineGapScale", "line gap")}
 										hint={
 											linesOff ??
+											styleOff ??
 											(settings.lineStyle === "solid"
 												? "Solid lines have no gaps. Choose Dashed or Dotted."
 												: "How far apart the dashes or dots are: 100% as the style spaces them, growing with the width.")
@@ -2341,7 +2504,7 @@ export const PatternSettings = ({
 										max={400}
 										step={5}
 										suffix="%"
-										disabled={!!linesOff || settings.lineStyle === "solid"}
+										disabled={!!linesOff || !!styleOff || settings.lineStyle === "solid"}
 										onChange={(value) => change({ lineGapScale: value / 100 })}
 									/>
 
@@ -2350,6 +2513,7 @@ export const PatternSettings = ({
 										action={keyOf("lineDashScale", "dash length")}
 										hint={
 											linesOff ??
+											styleOff ??
 											(settings.lineStyle === "dashed"
 												? "How long each dash is: 100% as the style draws it, growing with the width."
 												: "Only dashed lines have dashes. Choose Dashed.")
@@ -2359,7 +2523,7 @@ export const PatternSettings = ({
 										max={400}
 										step={5}
 										suffix="%"
-										disabled={!!linesOff || settings.lineStyle !== "dashed"}
+										disabled={!!linesOff || !!styleOff || settings.lineStyle !== "dashed"}
 										onChange={(value) => change({ lineDashScale: value / 100 })}
 									/>
 								</OwnedFields>

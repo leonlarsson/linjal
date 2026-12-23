@@ -16,7 +16,7 @@ import {
 	PATTERN_KINDS,
 	randomPattern,
 	type TPatternOptions,
-	withHotspotsOf,
+	withOwnListsOf,
 } from "#/doc/patterns";
 import { AnimationSchema, BackgroundSchema, ColorSchema, PatternSchema } from "#/doc/schema";
 import { storedColorOf } from "#/lib/cssColor";
@@ -34,7 +34,7 @@ const SettingsSchema = PatternSchema.omit({ box: true });
  * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
  * into ones that draw what it drew, so no link out there changes.
  */
-export const PATTERN_LINK_VERSION = 4;
+export const PATTERN_LINK_VERSION = 5;
 
 /**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
@@ -96,7 +96,7 @@ const withEveryTile = (
 /** Remix all: new colors, style and settings for every tile, each keeping its kind, from a seed. */
 export const remixedGrid = (grid: TPatternGrid, seed: number): TPatternGrid =>
 	withEveryTile(grid, (tile, index) => ({
-		...withHotspotsOf(tile, randomPattern(seed * 1009 + index, tile.kind)),
+		...withOwnListsOf(tile, randomPattern(seed * 1009 + index, tile.kind)),
 		margin: 0,
 	}));
 
@@ -286,8 +286,11 @@ const version2To3 = (pattern: Record<string, unknown>) => pattern;
 /** Version 3 to 4 added Nu Industrial: again, only what's thrown changed. */
 const version3To4 = (pattern: Record<string, unknown>) => pattern;
 
+/** Version 4 to 5 added more kinds: again, only what's thrown changed. */
+const version4To5 = (pattern: Record<string, unknown>) => pattern;
+
 /** Each step from a version to the next that changed what the same settings draw, in order. */
-const STEPS = [version0To1, version1To2, version2To3, version3To4];
+const STEPS = [version0To1, version1To2, version2To3, version3To4, version4To5];
 
 /**
  * The last version whose links never say which kinds their grid throws: every one there was. A

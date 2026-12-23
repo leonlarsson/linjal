@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { NOTHING_HELD, PATTERN_HOLDS, seedMatters, thrownFrom, withFrameOf } from "./patternHolds";
-import { newHotspot } from "./patternOwnSettings";
+import {
+	NOTHING_HELD,
+	OWN_COLOR_SETTINGS,
+	PATTERN_HOLDS,
+	seedMatters,
+	thrownFrom,
+	withFrameOf,
+} from "./patternHolds";
+import { newHotspot, ownPatch, ownValueOf } from "./patternOwnSettings";
 import {
 	DEFAULT_PATTERN,
 	makePattern,
@@ -57,8 +64,13 @@ describe.each(KINDS)("%s held", (id: TPatternKind) => {
 	it("keeps its layout through a remix, which then changes the look alone", () => {
 		for (const seed of throws) {
 			const thrown = thrownFrom(from, seed, { ...NOTHING_HELD, layout: true }, true);
+			// How a kind deals its own colors is the look too, and thrown with it.
+			const dealt = OWN_COLOR_SETTINGS.reduce(
+				(next, path) => ({ ...next, ...ownPatch(next, path, ownValueOf(from, path)) }),
+				thrown,
+			);
 			expect({ ...from, seed: 0 }).toEqual({
-				...thrown,
+				...dealt,
 				seed: 0,
 				variant: from.variant,
 				markShape: from.markShape,
@@ -121,6 +133,48 @@ describe("throws with holds", () => {
 		const placed = { ...heat, heat: { ...heat.heat, points: [point] } };
 		expect(thrownFrom(placed, 9, NOTHING_HELD, true).heat.points).toEqual([point]);
 		expect(thrownFrom(placed, 9, { ...NOTHING_HELD, kind: true }).heat.points).toEqual([point]);
+	});
+
+	it("keep motifs someone chose, as Remix does, and leave them behind with the kind", () => {
+		const cloth = randomPattern(2, "sashiko");
+		const motifs = [{ id: "m1", motif: "waves" as const, share: 0.5, scale: 1.5, turn: 0 }];
+		const chosen = { ...cloth, sashiko: { ...cloth.sashiko, motifs } };
+		expect(thrownFrom(chosen, 9, NOTHING_HELD, true).sashiko.motifs).toEqual(motifs);
+		expect(thrownFrom(chosen, 9, { ...NOTHING_HELD, kind: true }).sashiko.motifs).toEqual(motifs);
+		for (const seed of [1, 2, 3]) {
+			const other = thrownFrom(chosen, seed, { ...NOTHING_HELD, layout: true });
+			expect(other.sashiko).toEqual(
+				other.kind === "sashiko" ? chosen.sashiko : randomPattern(seed).sashiko,
+			);
+		}
+	});
+
+	it("keep how a kind deals its own colors with the colors, and not with the layout", () => {
+		const cloth = randomPattern(2, "sashiko");
+		const { threadColoring, accentShare, shadeVariation } = {
+			threadColoring: "line" as const,
+			accentShare: 0.77,
+			shadeVariation: 0.03,
+		};
+		const sewn = {
+			...cloth,
+			sashiko: { ...cloth.sashiko, threadColoring, accentShare, shadeVariation },
+		};
+		for (const seed of [1, 2, 3]) {
+			const own = randomPattern(seed, "sashiko").sashiko;
+			expect(thrownFrom(sewn, seed, { ...NOTHING_HELD, colors: true }, true).sashiko).toEqual({
+				...own,
+				threadColoring,
+				accentShare,
+				shadeVariation,
+			});
+			expect(thrownFrom(sewn, seed, { ...NOTHING_HELD, layout: true }, true).sashiko).toEqual({
+				...sewn.sashiko,
+				threadColoring: own.threadColoring,
+				accentShare: own.accentShare,
+				shadeVariation: own.shadeVariation,
+			});
+		}
 	});
 
 	it("put out a glow thrown for a dark ground when the held colors are on paper", () => {
