@@ -296,7 +296,7 @@ const LAST_WITHOUT_KINDS = 2;
  * step from that version on, in turn. A change that makes the same settings draw something else
  * raises `PATTERN_LINK_VERSION` and adds its step here.
  */
-const olderToNow = (version: number, pattern: object): object =>
+export const olderToNow = (version: number, pattern: object): object =>
 	STEPS.slice(Math.max(version, 0)).reduce(
 		(settings, step) => step(settings),
 		pattern as Record<string, unknown>,

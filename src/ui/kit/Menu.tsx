@@ -48,9 +48,10 @@ interface IMenuTriggerProps {
 	disabled?: boolean;
 	/**
 	 * Looks like the kit's secondary `Button`, its icon first: for a bar's action whose choices are
-	 * in a menu (Export). Its icon ticks and turns as a Button's does (`isDone`, `isBusy`).
+	 * in a menu (Export). Its icon ticks and turns as a Button's does (`isDone`, `isBusy`), and it's
+	 * the place's main action with `isPrimary`.
 	 */
-	button?: { icon: TIconName; isDone?: boolean; isBusy?: boolean };
+	button?: { icon: TIconName; isDone?: boolean; isBusy?: boolean; isPrimary?: boolean };
 }
 
 export const MenuTrigger = ({
@@ -69,7 +70,12 @@ export const MenuTrigger = ({
 				aria-label={label}
 				disabled={disabled}
 				render={
-					<Button icon={button.icon} isDone={button.isDone} isBusy={button.isBusy}>
+					<Button
+						variant={button.isPrimary ? "primary" : "secondary"}
+						icon={button.icon}
+						isDone={button.isDone}
+						isBusy={button.isBusy}
+					>
 						{children}
 
 						{chevron && (

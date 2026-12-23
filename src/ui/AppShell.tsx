@@ -38,7 +38,7 @@ import {
 	openStored,
 	saveDocAs,
 	saveDocToFile,
-	setPatternPageGoer,
+	setPageGoer,
 	startAutosave,
 } from "#/editor/persistence";
 import { NO_SELECTION, PANEL_SIZES, useEditor } from "#/editor/store";
@@ -738,7 +738,7 @@ export const AppShell = () => {
 	// So is going to the patterns page, which then isn't loaded again.
 	useEffect(() => {
 		setLinkAddressLeaver(() => void navigate({ to: "/", replace: true }));
-		setPatternPageGoer(() => void navigate({ to: "/patterns" }));
+		setPageGoer((page) => void navigate({ to: page }));
 	}, [navigate]);
 
 	useEffect(() => {

@@ -42,6 +42,8 @@ export const WithoutScripts = () => {
 
 					<a href="/patterns">Pattern generator</a>
 
+					<a href="/name">Names</a>
+
 					<a href={APP_REPO_URL}>Source code</a>
 				</nav>
 			</main>

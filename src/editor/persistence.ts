@@ -251,27 +251,34 @@ export const lastPatternLink = () => {
 	}
 };
 
+/** The pages the editor can be left for. */
+type TOtherPage = "/patterns" | "/name";
+
 /**
- * How the patterns page is gone to: the router's own navigation, handed over by the editor, so
+ * How another page is gone to: the router's own navigation, handed over by the editor, so
  * the page isn't loaded again; before that, the browser's.
  */
-const patternPage: { go: () => void } = {
-	go: () => window.location.assign("/patterns"),
+const otherPage: { go: (page: TOtherPage) => void } = {
+	go: (page) => window.location.assign(page),
 };
 
-export const setPatternPageGoer = (go: () => void) => {
-	patternPage.go = go;
+export const setPageGoer = (go: (page: TOtherPage) => void) => {
+	otherPage.go = go;
 };
 
 /**
- * Leaves the editor for the pattern page, once what's open is kept: the page is another
- * route, and coming back finds the document as it was left. The page shows the pattern it
- * showed last.
+ * Leaves the editor for another page, once what's open is kept: the page is another route, and
+ * coming back finds the document as it was left.
  */
-export const openPatternPage = async () => {
+const openPage = async (page: TOtherPage) => {
 	await saveNow();
-	patternPage.go();
+	otherPage.go(page);
 };
+
+/** The patterns page, on the pattern it showed last. */
+export const openPatternPage = () => openPage("/patterns");
+
+export const openNamePage = () => openPage("/name");
 
 /** A document a link asked for, waiting for the editor to start, and whether it's to be looked at. */
 const arrival: { doc: TDoc | null; viewing: IViewing | null } = { doc: null, viewing: null };

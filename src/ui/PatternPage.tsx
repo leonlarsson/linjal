@@ -89,7 +89,7 @@ import { ShareDialog } from "./ShareDialog";
 import { SupportLink, SupportMenuItem } from "./SupportLink";
 import { TopBar } from "./TopBar";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
-import { useMediaQuery, useNarrowLayout, useTinyLayout } from "./useMediaQuery";
+import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
 import { usePatternPlayback } from "./usePatternPlayback";
 import { usePictureHistory } from "./usePictureHistory";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
@@ -933,7 +933,8 @@ const OwnPatternPage = () => {
 	// The pattern as a link opened in this visit had it, so changes can be taken back to it.
 	const [linkedPicture, setLinkedPicture] = useState(opening.fromLink);
 	const [isSharing, setIsSharing] = useState(false);
-	const isTiny = useTinyLayout();
+	// Beside the switch there's only room for the cup on a phone.
+	const isPhone = useMediaQuery("(max-width: 420px)");
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 	const [pickedTile, setPickedTile] = useState<number | null>(null);
 	const [keepsProportion, setKeepsProportion] = useState(false);
@@ -1226,7 +1227,7 @@ const OwnPatternPage = () => {
 								<span className={styles.cup}>
 									{about}
 
-									<SupportLink isCompact={isTiny} />
+									<SupportLink isCompact={isPhone} />
 								</span>
 							)}
 						</>

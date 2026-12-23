@@ -1,4 +1,4 @@
-import { mixColors, parseColor } from "#/lib/color";
+import { contrastOf, mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { makeGroup, newShape } from "./makers";
@@ -216,19 +216,6 @@ const doOverlap = (one: IRect, other: IRect) =>
 	other.x < one.x + one.width &&
 	one.y < other.y + other.height &&
 	other.y < one.y + one.height;
-
-/** How light a colour looks, for telling whether one can be read on another. */
-const lightOf = (color: string) => {
-	const { r, g, b } = parseColor(color);
-	const linear = (value: number) =>
-		value / 255 <= 0.04 ? value / 3294 : ((value / 255 + 0.055) / 1.055) ** 2.4;
-	return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-};
-
-const contrastOf = (one: string, other: string) => {
-	const [a, b] = [lightOf(one) + 0.05, lightOf(other) + 0.05];
-	return Math.max(a, b) / Math.min(a, b);
-};
 
 /** The colour that reads best on another, and the others that can be read on it at all. */
 const inksOn = (ground: string, colors: string[]) => {

@@ -91,6 +91,10 @@ is ${origin}/patterns#${patternLinkOf(EXAMPLE_PATTERN)}
 
 A grid of random patterns instead of one: add \`"grid": { "enabled": true, "columns": 4, "rows": 3, "gap": 16, "seed": 1 }\`.
 
+## To make a picture of a name
+
+The names page makes a moving picture of any word, always the same one for the same word, to save as a wallpaper, a post or a video. Give the person a link with the word after the \`#\`, percent-encoded: ${origin}/name#Anna, or ${origin}/name#Mary%20Jane. Nothing is sent anywhere, and there's nothing else to set. Each word has more pictures, as fixed as the first: \`/name#Anna/2\` is its second. How the word is in it can be asked for too, with \`filled\` (the pattern fills the letters), \`clear\` (it lies round them) or \`repeated\` (the word makes the pattern): \`/name#Anna/clear\`, \`/name#Anna/2/repeated\`. A word is at most 40 characters, and letters are Latin, Greek or Cyrillic; a word in another alphabet gets its pattern without the letters.
+
 ## Worked examples
 
 Each built-in template as a document: ${origin}${AGENT_PATHS.starters}/<id>, where <id> is one of ${starterIds.join(", ")}. Start with prism, which is small.
