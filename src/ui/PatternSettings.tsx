@@ -949,10 +949,10 @@ const Orbs = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsProps)
 	const whyOff = (path: string) =>
 		path === "tone"
 			? oneColor(settings)
-			: path === "separation" && picked === orbs[0]
+			: (path === "separation" || path === "fillOpacity") && picked === orbs[0]
 				? orbs.length > 1
 					? "It's the farthest, so there's nothing behind it. Drag it up the list to bring it nearer."
-					: "There's nothing behind it to stand out from."
+					: "There's no other sun or moon behind it."
 				: null;
 	return (
 		<PickList

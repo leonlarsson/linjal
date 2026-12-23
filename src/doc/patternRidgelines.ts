@@ -552,6 +552,8 @@ interface IOrb {
 interface IHole {
 	at: TVec;
 	radius: number;
+	/** How much of the orb is still seen in it: none at 0. */
+	shows: number;
 }
 
 /** The orbs behind the land and the air round each, the farthest first. */
@@ -571,9 +573,31 @@ const orbsOf = (options: TPatternOptions): TShape[] => {
 	return orbs.flatMap((one, i) => {
 		const holes = orbs.slice(i + 1).flatMap((nearer) => holeOf(options, one, nearer));
 		const shown = { ...one, color: mixColors(one.color, colors[0], shades[i]) };
-		return [...haloOf(one), orbOf(options, shown, holes)];
+		return [...haloOf(one), ...layersOf(options, shown, holes)];
 	});
 };
+
+/**
+ * An orb behind others that are partly seen through: once for each strength it shows at, faintest
+ * first, each without the holes it shows less in. A fainter one goes on under the stronger, so
+ * there's no seam between them, and where two holes meet it shows as in the one that hides more.
+ */
+const layersOf = (options: TPatternOptions, orb: IOrb, holes: IHole[]): TShape[] => {
+	const partly = holes.map(({ shows }) => shows).filter((shows) => shows > 0 && shows < 1);
+	const strengths = [...new Set(partly)].sort((a, b) => a - b);
+	return [...strengths, 1].map((strength, i, all) =>
+		orbOf(
+			options,
+			orb,
+			holes.filter(({ shows }) => shows < strength),
+			{ until: strength, from: all[i - 1] ?? 0 },
+		),
+	);
+};
+
+/** How strong a layer is that brings what's under it, seen at `from`, up to `until`. */
+const layerStrength = ({ until, from }: { until: number; from: number }, alpha = 1) =>
+	alpha * from >= 1 ? 1 : 1 - (1 - alpha * until) / (1 - alpha * from);
 
 /** How far into each other two of them are, in px: below 0 they're that far apart. */
 const overlapOf = (one: IOrb, other: IOrb) =>
@@ -594,13 +618,15 @@ const shadesOf = (orbs: IOrb[]): number[] => {
 	for (let i = orbs.length - 2; i >= 0; i--) {
 		const one = orbs[i];
 		const before = orbs.flatMap((nearer, k) => {
-			const covers = nearer.orb.style === "full" || nearer.orb.style === "fading";
+			const { style, separation, fillOpacity } = nearer.orb;
+			// A ring or lines stand on what's behind them only as far as it's seen through them.
+			const stands = style === "full" || style === "fading" ? 1 : 1 - fillOpacity;
 			const overlap = overlapOf(one, nearer) / Math.min(one.radius, nearer.radius);
-			if (k <= i || !covers || overlap <= 0) {
+			if (k <= i || stands === 0 || overlap <= 0) {
 				return [];
 			}
-			const weight = alikeness(one.color, nearer.color) * smoothly(0, 0.2, overlap);
-			return [{ shade: shades[k], weight, separation: nearer.orb.separation }];
+			const weight = alikeness(one.color, nearer.color) * smoothly(0, 0.2, overlap) * stands;
+			return [{ shade: shades[k], weight, separation }];
 		});
 		before.sort((a, b) => a.shade - b.shade);
 		shades[i] = before.reduce((shade, { shade: taken, weight, separation }) => {
@@ -625,7 +651,8 @@ const UNDER_EDGE = { full: 0.4, fading: 1.2 };
  * edge is none, a gap as well. What's filled hides what's filled behind it by itself.
  */
 const holeOf = ({ box, lineWidth }: TPatternOptions, behind: IOrb, nearer: IOrb): IHole[] => {
-	const { style, separation } = nearer.orb;
+	const { style, separation, fillOpacity } = nearer.orb;
+	const shows = style === "full" ? 0 : 1 - fillOpacity;
 	const isBehindLined = behind.orb.style === "ring" || behind.orb.style === "lines";
 	if (style === "full" && !isBehindLined) {
 		return [];
@@ -637,9 +664,9 @@ const holeOf = ({ box, lineWidth }: TPatternOptions, behind: IOrb, nearer: IOrb)
 		style === "ring" || style === "lines"
 			? gap * separation * 2
 			: -Math.min(UNDER_EDGE[style], nearer.radius * 0.04);
-	return overlapOf(behind, nearer) + out <= 0
+	return overlapOf(behind, nearer) + out <= 0 || shows === 1
 		? []
-		: [{ at: nearer.at, radius: nearer.radius + out }];
+		: [{ at: nearer.at, radius: nearer.radius + out, shows }];
 };
 
 /** The air round an orb, lit by it. */
@@ -667,13 +694,18 @@ const haloOf = ({ orb, at, radius, color, place }: IOrb): TShape[] =>
 			]
 		: [];
 
-/** An orb in its style, without what nearer ones hide of it. */
+/** An orb in its style, without what nearer ones hide of it, as one of its layers. */
 const orbOf = (
 	{ lineWidth }: TPatternOptions,
 	{ orb, at, radius, color, place }: IOrb,
 	holes: IHole[],
+	layer: { until: number; from: number },
 ): TShape => {
-	const paint = { kind: "solid", color } as const;
+	const isWhole = layer.until === 1 && layer.from === 0;
+	const paint = {
+		kind: "solid",
+		color: isWhole ? color : withAlpha(color, layerStrength(layer)),
+	} as const;
 	const isLined = orb.style === "ring" || orb.style === "lines";
 	const outline = {
 		full: () => diskOf(at, radius, holes),
@@ -684,7 +716,7 @@ const orbOf = (
 	const drawn = outline[orb.style]();
 	const isSeen = drawn.edges.length > 0;
 	return newShape({
-		name: `Sun or moon ${place}`,
+		name: `Sun or moon ${place}${layer.until < 1 ? " seen through" : ""}`,
 		origin: at,
 		// One that's all behind nearer ones is kept whole and hidden, so none comes and goes in the
 		// list as they move.
@@ -693,7 +725,7 @@ const orbOf = (
 		fill: isLined
 			? null
 			: orb.style === "fading"
-				? fadingAway(color, { at, radius, angle: orb.angle }, drawn)
+				? fadingAway(color, { at, radius, angle: orb.angle, layer }, drawn)
 				: paint,
 		stroke: isLined
 			? patternStrokeOf({ lineWidth: lineWidth * 1.4, lineStyle: "solid" }, paint)
@@ -715,7 +747,12 @@ const turnOf = (degrees: number): TVec => {
  */
 const fadingAway = (
 	color: string,
-	{ at, radius, angle }: { at: TVec; radius: number; angle: number },
+	{
+		at,
+		radius,
+		angle,
+		layer,
+	}: { at: TVec; radius: number; angle: number; layer: { until: number; from: number } },
 	{ points, edges }: Pick<TShape, "points" | "edges">,
 ): TPaint => {
 	const placeOf = new Map(points.map(({ id, x, y }): [string, TVec] => [id, [x, y]]));
@@ -746,16 +783,23 @@ const fadingAway = (
 		}),
 		span: "shape",
 		perSurface: null,
-		stops: [
-			{ offset: 0.1, color },
-			{ offset: 1, color: withAlpha(color, 0) },
-		],
+		stops:
+			layer.from === 0
+				? [
+						{ offset: 0.1, color: withAlpha(color, layer.until) },
+						{ offset: 1, color: withAlpha(color, 0) },
+					]
+				: // Over a fainter layer that fades too, its strength bends on the way down.
+					Array.from({ length: 13 }, (_, i) => ({
+						offset: 0.1 + (0.9 * i) / 12,
+						color: withAlpha(color, layerStrength(layer, 1 - i / 12)),
+					})),
 	};
 };
 
 /** A filled circle with its holes cut out, which is empty when they leave nothing of it. */
 const diskOf = (at: TVec, radius: number, holes: IHole[]): TOutline => {
-	const circle = (one: IHole) => ({
+	const circle = (one: Omit<IHole, "shows">) => ({
 		...circlesOf([one]),
 		surfaces: {},
 		fill: { kind: "solid", color: "#000000" } as const,

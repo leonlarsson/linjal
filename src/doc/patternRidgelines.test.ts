@@ -477,6 +477,34 @@ describe("a sky with several", () => {
 		},
 	);
 
+	it.each(["fading", "ring", "lines"] as const)(
+		"shows what's behind it through one drawn %s, as much as its fill leaves",
+		(style) => {
+			/** How strong the color of the one behind is in the middle of the nearer one. */
+			const seenAt = (fillOpacity: number) => {
+				const behind = skyIn({ ...large, tone: 0 }, { ...small, style, fillOpacity }).slice(0, -1);
+				const hidden = behind
+					.filter((shape) => covers(shape, 480, 135))
+					.reduce((left, shape) => left * (1 - parseColor(colorOf(shape)).a), 1);
+				// Beside it nothing changes, however many times it's drawn.
+				const beside = behind.filter((shape) => covers(shape, 480, 60));
+				expect(beside.some((shape) => parseColor(colorOf(shape)).a === 1)).toBe(true);
+				return 1 - hidden;
+			};
+			expect(seenAt(1)).toBe(0);
+			expect(seenAt(0)).toBe(1);
+			for (const fill of [0.8, 0.5, 0.1]) {
+				expect(seenAt(fill)).toBeCloseTo(1 - fill, 2);
+			}
+		},
+	);
+
+	it("keeps lines of one color with the sun seen through them from being lost on it", () => {
+		const lined = { ...small, style: "lines", fillOpacity: 0 } as const;
+		expect(colorOf(skyIn(large, lined)[0])).not.toBe(colorOf(skyIn(large)[0]));
+		expect(colorOf(skyIn(large, { ...lined, separation: 0 })[0])).toBe(colorOf(skyIn(large)[0]));
+	});
+
 	it("turns its lines and the way it fades, right round without a jump", () => {
 		const cover = { ...small, x: 0.45, y: 0.3, size: 0.2 };
 		for (const angle of [30, 90, -135, 180]) {
@@ -570,7 +598,12 @@ describe("a sky with several", () => {
 			// There's something behind it, or it would have nothing to stand out from.
 			const over = (orb: Partial<TOrb>) => withLand({ ...land, ...withOrbs({ size: 0.4 }, orb) });
 			const before = drawn(over(base));
-			const value = setting.type === "number" ? setting.max / (setting.by ?? 1) : "ring";
+			const fromStart = start.ridgelines.orbs[0][path as "size"];
+			const [least, most] =
+				setting.type === "number"
+					? [setting.min, setting.max].map((end) => end / (setting.by ?? 1))
+					: ["ring", "ring"];
+			const value = most === fromStart ? least : most;
 			expect(drawn(over({ ...base, [path]: value }))).not.toBe(before);
 		},
 	);
@@ -649,6 +682,11 @@ describe("adding a sun or moon", () => {
 
 describe("a random land", () => {
 	const thrown = Array.from({ length: 80 }, (_, seed) => randomPattern(seed + 1, "ridgelines"));
+
+	it("leaves every sun and moon solid: seeing through one is for whoever wants it", () => {
+		const orbs = thrown.flatMap(({ ridgelines }) => ridgelines.orbs);
+		expect(new Set(orbs.map(({ fillOpacity }) => fillOpacity))).toEqual(new Set([1]));
+	});
 
 	it("comes in every style, filled and in lines, with a sun and without", () => {
 		expect(new Set(thrown.map((one) => one.variant)).size).toBe(STYLES.length);

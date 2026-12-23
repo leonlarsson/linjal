@@ -274,6 +274,7 @@ export const NOT_LENGTHS = {
 		"pattern.ridgelines.orbs.*.x",
 		"pattern.ridgelines.orbs.*.y",
 		"pattern.ridgelines.orbs.*.tone",
+		"pattern.ridgelines.orbs.*.fillOpacity",
 		"pattern.ridgelines.orbs.*.separation",
 		"pattern.ridgelines.orbs.*.shine",
 		"pattern.ridgelines.orbs.*.halo",

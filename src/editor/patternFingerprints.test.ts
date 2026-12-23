@@ -934,6 +934,8 @@ const FINGERPRINTS: Record<string, string> = {
 	"ridgelines sky, lines and a fade turned, behind another": "0a6090d41122e483",
 	"ridgelines.orbs separation 0.7": "47e6f9570ed72e90",
 	"ridgelines sky, a row of one color, and lines set clear of what's behind": "45df1aa100d7cdba",
+	"ridgelines.orbs fillOpacity 0.7": "d70aad3c599635fc",
+	"ridgelines sky, seen through a fade, a ring and lines, each its own fill": "2e3007a2797e47ef",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
@@ -1130,9 +1132,9 @@ const underOrbs = (...orbs: object[]): TPatternSettings => {
 	};
 };
 
-/** One that shows a setting of its own: only lines and a fade are any different turned. */
+/** One that shows a setting of its own: only lines and a fade are any different turned or filled. */
 const orbShowing = (path: string, value?: unknown) => ({
-	...(path === "angle" && { style: "lines" }),
+	...((path === "angle" || path === "fillOpacity") && { style: "lines" }),
 	...(value !== undefined && { [path]: value }),
 });
 
@@ -1172,6 +1174,16 @@ const SKIES: [string, object[]][] = [
 			{ size: 0.3, x: 0.45, separation: 0.8 },
 			{ size: 0.3, x: 0.6, separation: 0 },
 			{ size: 0.2, x: 0.7, style: "lines", separation: 1 },
+		],
+	],
+	[
+		"seen through a fade, a ring and lines, each its own fill",
+		[
+			{ size: 0.4, x: 0.35, style: "fading" },
+			{ size: 0.4, x: 0.4 },
+			{ size: 0.3, x: 0.45, style: "ring", fillOpacity: 0.7 },
+			{ size: 0.3, x: 0.5, style: "lines", fillOpacity: 0.3 },
+			{ size: 0.3, x: 0.6, style: "fading", fillOpacity: 0 },
 		],
 	],
 	[
@@ -1271,9 +1283,9 @@ const PICTURES: [string, IPatternPicture][] = [
 		).map((value) =>
 			one(
 				`ridgelines.orbs ${setting.path} ${value}`,
-				// Separation is from one behind it.
+				// Separation is from one behind it, and what's hidden is behind it too.
 				underOrbs(
-					...(setting.path === "separation" ? [{ size: 0.4 }] : []),
+					...(["separation", "fillOpacity"].includes(setting.path) ? [{ size: 0.4 }] : []),
 					orbShowing(setting.path, value),
 				),
 			),
@@ -2209,6 +2221,9 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting ridgelines.orbs separation at 0.15": "424a9ba3a915ba44",
 	"setting ridgelines.orbs separation at 0.4": "396fefcd28f421ca",
 	"setting ridgelines.orbs separation at 0.85": "424a9ba3a915ba44",
+	"setting ridgelines.orbs fillOpacity at 0.15": "05e571bf1206d25b",
+	"setting ridgelines.orbs fillOpacity at 0.4": "beb43d49b082837b",
+	"setting ridgelines.orbs fillOpacity at 0.85": "05e571bf1206d25b",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */

@@ -1654,6 +1654,17 @@ export const ORB_SETTINGS: TOwnSetting<TOrb>[] = [
 				? `Drawn ${style === "full" ? "full" : "as a ring"}, it's the same all round. Choose Fade or Lines to turn it.`
 				: null,
 	},
+	percent(
+		"fillOpacity",
+		"Fill",
+		"How much it hides of the suns and moons behind it. At 100% it's solid, and at 0% they show through.",
+		{
+			whyOff: ({ style }) =>
+				style === "full"
+					? "Drawn full, it's solid. Choose Fade, Ring or Lines to see through it."
+					: null,
+		},
+	),
 	percent("size", "Size", "How wide it is, as a share of the picture's shorter side.", {
 		min: 2,
 		max: 150,
