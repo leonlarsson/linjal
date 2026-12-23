@@ -79,8 +79,6 @@ export const SliderField = ({
 				>
 					<Slider.Root
 						className={styles.slider}
-						// The thumb stops at the track's ends instead of overhanging them by half its width.
-						thumbAlignment="edge"
 						disabled={disabled}
 						value={clamp(value, min, max)}
 						min={min}
@@ -144,7 +142,6 @@ export const BetweenField = ({ from, to, value, onChange, disabled, hint }: IBet
 				<div className={styles.sliderRow}>
 					<Slider.Root
 						className={styles.slider}
-						thumbAlignment="edge"
 						disabled={disabled}
 						value={percent}
 						min={0}
@@ -197,7 +194,6 @@ export const PlainSlider = ({
 }: IPlainSliderProps) => (
 	<Slider.Root
 		className={styles.slider}
-		thumbAlignment="edge"
 		value={clamp(value, min, max)}
 		min={min}
 		max={max}
