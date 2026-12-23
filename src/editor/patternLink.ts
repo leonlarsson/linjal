@@ -230,9 +230,15 @@ const sizeOf = (held: Record<string, unknown>, fallback: { width: number; height
  */
 const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "repeats", "repeatLayout"] as const;
 
+/** A weave's settings but for its other finishes while it has none, so its link is as it always was. */
+const withoutNoFinishes = (weave: TPatternSettings["weave"]): object => {
+	const { finishes, ...rest } = weave;
+	return JSON.stringify(finishes) === JSON.stringify(DEFAULT_PATTERN.weave.finishes) ? rest : weave;
+};
+
 /** The settings without those, so a link is no longer for what it doesn't use. */
-const withoutUnused = (settings: TPatternSettings): Partial<TPatternSettings> =>
-	Object.fromEntries(
+const withoutUnused = (settings: TPatternSettings): object => {
+	const used = Object.fromEntries(
 		Object.entries(settings).filter(
 			([key, value]) =>
 				!(LEFT_OUT_UNCHANGED as readonly string[]).includes(key) ||
@@ -242,6 +248,8 @@ const withoutUnused = (settings: TPatternSettings): Partial<TPatternSettings> =>
 					JSON.stringify(DEFAULT_PATTERN[key as (typeof LEFT_OUT_UNCHANGED)[number]]),
 		),
 	);
+	return used.weave ? { ...used, weave: withoutNoFinishes(settings.weave) } : used;
+};
 
 /**
  * A pattern as the end of a link (what follows the `#`), so a pattern can be sent to someone:

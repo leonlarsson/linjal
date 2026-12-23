@@ -1,6 +1,13 @@
 import { clamp, degToRad, dot, type IBounds, mod, rotate, type TVec } from "#/lib/math";
 
-import { cornersOf, markColorsOf, middleOf, rampOf, type TPatternOptions } from "./patternParts";
+import {
+	cornersOf,
+	markColorsOf,
+	middleOf,
+	rampOf,
+	type TPatternOptions,
+	throwOfId,
+} from "./patternParts";
 import { wovenWith } from "./patternWeaveAreas";
 import { draftOf, floatsOf, type IFloat } from "./patternWeaveDrafts";
 import {
@@ -42,7 +49,7 @@ export interface IStrand {
 	finish: TFinish | null;
 }
 
-export type TFinish = Pick<TWeave, "roundness" | "gloss" | "fiberCount">;
+export type TFinish = Pick<TWeave, "roundness" | "gloss" | "fiberCount" | "endRoundness">;
 
 /** A float in px along its strand from the middle, and those as long as it at even steps after it. */
 export interface IRun extends IFloat {
@@ -212,12 +219,37 @@ const pitchOf = ({ box, size, weave }: TPatternOptions, widths = 1) => {
 	return Math.max(size, Math.sqrt(area / weave.weftScale / widths / MOST_CROSSINGS), 2);
 };
 
-const finishOf = (stripe: TWeaveStripe | undefined): TFinish | null => {
-	if (!stripe?.finish.enabled) {
-		return null;
+/**
+ * How a strand is spun, and how wide it is in its place: as its stripe says where that has a
+ * finish of its own, else as the last of the weave's `finishes` it's one of, else as the rest.
+ */
+const spunAs = (
+	{ weave, seed, stray }: TPatternOptions,
+	{ sort, layIndex, index }: { sort: number; layIndex: number; index: number },
+	stripe: TWeaveStripe | undefined,
+): { finish: TFinish | null; widthShare: number } => {
+	const wovenBy = (by: number) => handWidth(by, seed, layIndex, index);
+	if (stripe?.finish.enabled) {
+		const { enabled, ...finish } = stripe.finish;
+		// Its ends are the weave's.
+		const { endRoundness } = weave;
+		return { finish: { ...finish, endRoundness }, widthShare: wovenBy(stray) };
 	}
-	const { enabled, ...finish } = stripe.finish;
-	return finish;
+	const other = weave.finishes
+		.filter(
+			({ id, share, strands }) =>
+				(strands === "both" || strands === (sort === 0 ? "warp" : "weft")) &&
+				ofStrand(seed, SALT.finish + (throwOfId(id) * 16 + layIndex) * 100, index) < share,
+		)
+		.at(-1);
+	if (!other) {
+		return { finish: null, widthShare: wovenBy(stray) };
+	}
+	const { roundness, gloss, fiberCount, endRoundness } = other;
+	return {
+		finish: { roundness, gloss, fiberCount, endRoundness },
+		widthShare: other.widthShare * wovenBy(other.stray),
+	};
 };
 
 /** The strands of a lay from one side of the picture to the other, `spacing` apart, the middle one's index 0. */
@@ -346,7 +378,7 @@ const gathered = (floats: IFloat[]): IRun[] => {
 
 /** The warp and the weft of a cloth, by its draft and those of the areas woven another way. */
 const clothOf = (options: TPatternOptions): IPass[] => {
-	const { box, angle, variant, weave, seed, stray, cellGap } = options;
+	const { box, angle, variant, weave, seed, cellGap } = options;
 	const setts = [settFor(weave, 0), settFor(weave, 1)];
 	const pitch = pitchOf(
 		options,
@@ -468,7 +500,9 @@ const clothOf = (options: TPatternOptions): IPass[] => {
 				? strandsAcross(acrossReach, own.spacing, (index) => ({ index, ...own.placeOf(index) }))
 				: placesAcross(acrossReach, own)
 			).map(({ index, at, room, gap, whole }): IStrand => {
-				const width = whole * handWidth(stray, seed, n, index);
+				const place = { sort: n, layIndex: n, index };
+				const { finish, widthShare } = spunAs(options, place, own.sett?.stripeOf(index));
+				const width = whole * widthShare;
 				// A narrower one lies a little to one side of its place.
 				const aside = (ofStrand(seed, SALT.place + n, index) - 0.5) * (whole - width) * 0.8;
 				return {
@@ -478,7 +512,7 @@ const clothOf = (options: TPatternOptions): IPass[] => {
 					width: width + (width === whole ? clamp(0.7 - gap, 0, 0.7) : 0),
 					...coloringOf(index, own.spacing),
 					floats: isEven ? drafted[mod(index, count)] : followed(n, index, at, room, alongReach),
-					finish: finishOf(own.sett?.stripeOf(index)),
+					finish,
 				};
 			}),
 		};
@@ -524,7 +558,7 @@ interface IOpenLay {
 
 /** Strands that leave holes between them, each lay with the ones that go over it. */
 const openLaysOf = (options: TPatternOptions, plan: IOpenLay[], sorts: number, width: number) => {
-	const { box, angle, weave, seed, stray, cellGap } = options;
+	const { box, angle, weave, cellGap } = options;
 	const pitch = pitchOf(options);
 	const placed = plan.map((one) => ({ ...one, ...layAt(box, angle + one.turn) }));
 	return placed.map((one, n): ILay => {
@@ -559,17 +593,19 @@ const openLaysOf = (options: TPatternOptions, plan: IOpenLay[], sorts: number, w
 					const lean = Math.abs(dot(other.along, one.along) / slant);
 					return { at: at(rest), half: width / 2 / Math.abs(slant) + (width / 2) * lean };
 				});
+				const place = { sort: one.sort, layIndex: n, index };
+				const { finish, widthShare } = spunAs(options, place, sett?.stripeOf(index));
 				return {
 					index,
 					offset,
-					width: width * handWidth(stray, seed, n, index),
+					width: width * widthShare,
 					...coloringOf(index, one.spacing),
 					floats: floatsBetween(
 						covers.map((cover) => ({ ...cover, at: mod(cover.at, period) })),
 						period,
 						weave.tucksUnder ? 0 : pitch * cellGap * 0.5,
 					).map((float) => ({ ...float, period, count: Number.POSITIVE_INFINITY })),
-					finish: finishOf(sett?.stripeOf(index)),
+					finish,
 				};
 			}),
 		};

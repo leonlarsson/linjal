@@ -1017,6 +1017,16 @@ const FINGERPRINTS: Record<string, string> = {
 	"weave.roundness 0.7": "ee65c1d8df1f027c",
 	"weave.gloss 0.7": "6718e7488e635fd3",
 	"weave.fiberCount 11": "f27c805d4f880f1f",
+	"weave.finishes.*.share 0.7": "d739b020e292a8fd",
+	"weave.finishes.*.strands both": "607b2ebbc0734226",
+	"weave.finishes.*.strands warp": "37aa5ad82a508771",
+	"weave.finishes.*.strands weft": "b718343e30451370",
+	"weave.finishes.*.widthShare 0.73": "249d619ae9e1203d",
+	"weave.finishes.*.stray 0.7": "48cdefe72cceebe1",
+	"weave.finishes.*.endRoundness 0.7": "a67c2b624468985d",
+	"weave.finishes.*.roundness 0.7": "ae7f716707e745dc",
+	"weave.finishes.*.gloss 0.7": "726df37e435bbd4c",
+	"weave.finishes.*.fiberCount 11": "74bc64e8182d8717",
 	"weave.streaks.*.share 0.7": "0296f3e128e8915b",
 	"weave.streaks.*.colorFrom next": "9fae78ebbaff576c",
 	"weave.streaks.*.colorFrom last": "6ce3deae85658a0e",
@@ -1043,6 +1053,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"weave own turned": "ab0c2f16e4856055",
 	"weave herringbone in stripes and areas": "de8750946a5fe62c",
 	"weave cane in stripes and areas": "586aa776665a86e3",
+	"weave twill in two finishes": "90193617fb571cdd",
+	"weave cane in two finishes": "8c46b125e13a5265",
+	"weave hexagonal in two finishes": "46d11cb238ef60ca",
 	"weave single split": "37b1016cac7a7792",
 	"weave turns split": "a3d992d77488b31b",
 	"weave tartan split": "bf0b26b4a4612161",
@@ -1198,7 +1211,9 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 	if (kind === "weave") {
 		const turns = path === "weave.turnEvery";
 		// A streak's speed shows only once Flow has played a little.
-		return { ...settings, variant: turns ? "herringbone" : "twill", flowShift: 0.1 };
+		const finishes = settings.weave.finishes.map((one) => ({ ...one, share: 0.6 }));
+		const weave = path.includes(".finishes.") ? { ...settings.weave, finishes } : settings.weave;
+		return { ...settings, weave, variant: turns ? "herringbone" : "twill", flowShift: 0.1 };
 	}
 	if (kind !== "nuIndustrial" || path.includes(".heroes.")) {
 		return settings;
@@ -1591,6 +1606,18 @@ const PICTURES: [string, IPatternPicture][] = [
 			variant,
 			angle: 20,
 			weave: WOVEN,
+		}),
+	),
+	...["twill", "cane", "hexagonal"].map((variant) =>
+		one(`weave ${variant} in two finishes`, {
+			...withSomeOfAll("weave"),
+			variant,
+			weave: WeaveSchema.parse({
+				finishes: [
+					{ id: "f1", fiberCount: 4, stray: 0.6 },
+					{ id: "f2", strands: "both", share: 0.2, endRoundness: 1, widthShare: 0.6 },
+				],
+			}),
 		}),
 	),
 	...["single", "turns", "tartan", "cabin", "mixed", "fade", "blend"].map((order) =>
@@ -2573,6 +2600,27 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting weave.fiberCount at 0.15": "b6aa8a5bcb1fd349",
 	"setting weave.fiberCount at 0.4": "f27c805d4f880f1f",
 	"setting weave.fiberCount at 0.85": "b6aa8a5bcb1fd349",
+	"setting weave.finishes.*.share at 0.15": "f2fca266db4fe3cd",
+	"setting weave.finishes.*.share at 0.4": "d739b020e292a8fd",
+	"setting weave.finishes.*.share at 0.85": "f2fca266db4fe3cd",
+	"setting weave.finishes.*.widthShare at 0.15": "9e0eb1350b677511",
+	"setting weave.finishes.*.widthShare at 0.4": "3f704e5a94cad94a",
+	"setting weave.finishes.*.widthShare at 0.85": "9e0eb1350b677511",
+	"setting weave.finishes.*.stray at 0.15": "79f90fc63e65737f",
+	"setting weave.finishes.*.stray at 0.4": "2c205bd498606001",
+	"setting weave.finishes.*.stray at 0.85": "79f90fc63e65737f",
+	"setting weave.finishes.*.endRoundness at 0.15": "744be822106be545",
+	"setting weave.finishes.*.endRoundness at 0.4": "5eddb65c3e0479a0",
+	"setting weave.finishes.*.endRoundness at 0.85": "744be822106be545",
+	"setting weave.finishes.*.roundness at 0.15": "aabbec8491b76eb9",
+	"setting weave.finishes.*.roundness at 0.4": "e397f5c8dd00efb8",
+	"setting weave.finishes.*.roundness at 0.85": "aabbec8491b76eb9",
+	"setting weave.finishes.*.gloss at 0.15": "7d5e4ed15d6187bb",
+	"setting weave.finishes.*.gloss at 0.4": "81cd2920ca84c08f",
+	"setting weave.finishes.*.gloss at 0.85": "7d5e4ed15d6187bb",
+	"setting weave.finishes.*.fiberCount at 0.15": "b3905cb9d7abbaf9",
+	"setting weave.finishes.*.fiberCount at 0.4": "74bc64e8182d8717",
+	"setting weave.finishes.*.fiberCount at 0.85": "b3905cb9d7abbaf9",
 	"setting weave.streaks.*.share at 0.15": "4f1a71f579b3d0a7",
 	"setting weave.streaks.*.share at 0.4": "0296f3e128e8915b",
 	"setting weave.streaks.*.share at 0.85": "4f1a71f579b3d0a7",
