@@ -981,6 +981,7 @@ const OwnPatternPage = () => {
 			setPicture({ ...picture, motion: next, settings: base ?? picture.settings });
 			followMotion(next, startsOver);
 		},
+		onHold: setHeld,
 	};
 	// What's undone or redone is a picture as it was, named by its own size again.
 	const step = (to: IPatternPicture | undefined, take: () => void) => {

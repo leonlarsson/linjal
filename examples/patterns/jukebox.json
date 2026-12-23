@@ -1,0 +1,23 @@
+{
+	"name": "Jukebox",
+	"note": "Quarter circles turned at random on black, in four colors that all differ from their neighbors in lightness too.",
+	"v": 4,
+	"pattern": {
+		"kind": "arches",
+		"variant": "corners",
+		"seed": 12,
+		"count": 5,
+		"size": 160,
+		"stray": 1,
+		"cellGap": 0.05,
+		"colors": [
+			"#141414",
+			"#f7efe1",
+			"#ff5a36",
+			"#3a86ff",
+			"#ffc53d"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

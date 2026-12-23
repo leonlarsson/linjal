@@ -1,4 +1,6 @@
 {
+	"name": "Planets",
+	"note": "Dithered balls in five colors, the light going once round them (`flowShift` 0 to 1).",
 	"v": 3,
 	"pattern": {
 		"kind": "dither",

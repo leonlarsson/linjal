@@ -1,0 +1,26 @@
+{
+	"name": "Afterglow",
+	"note": "A radial gradient of five colors with its middle off to one side, light to near black, so the triangles read as a low sun rather than as a mesh.",
+	"v": 4,
+	"pattern": {
+		"kind": "triangles",
+		"seed": 12,
+		"size": 120,
+		"stray": 0.75,
+		"coloring": "gradient",
+		"gradientShape": "radial",
+		"center": [
+			0.72,
+			0.25
+		],
+		"colors": [
+			"#ffe9c7",
+			"#ff9a5a",
+			"#d1345b",
+			"#4a1450",
+			"#14082a"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

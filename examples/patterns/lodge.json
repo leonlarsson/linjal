@@ -1,0 +1,20 @@
+{
+	"name": "Lodge",
+	"note": "Two greens, a red with thin lines and a cream one that lightens where the bands cross.",
+	"v": 4,
+	"pattern": {
+		"kind": "plaid",
+		"variant": "tartan",
+		"seed": 9,
+		"size": 46,
+		"stray": 0.9,
+		"colors": [
+			"#0f2a22",
+			"#1f5a43",
+			"#c0392b",
+			"#f2d492"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

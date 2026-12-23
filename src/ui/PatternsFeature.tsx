@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { PATTERN_KINDS, randomPattern } from "#/doc/patterns";
-import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
+import { type IPatternExample, MOVING_EXAMPLES } from "#/editor/patternExamples";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
@@ -27,7 +27,7 @@ const TILE = { width: 320, height: 180, scale: 2 };
 const FIRST_SEEDS = [16, 22, 5, 35, 37];
 
 /** The moving example after them, picked for how plainly it moves at a tile's size. */
-const FIRST_EXAMPLE = PATTERN_EXAMPLES.find((one) => one.id === "vortex") ?? PATTERN_EXAMPLES[0];
+const FIRST_EXAMPLE = MOVING_EXAMPLES.find((one) => one.id === "vortex") ?? MOVING_EXAMPLES[0];
 
 const pictureOf = (seed: number): IPatternPicture => ({
 	settings: randomPattern(seed),
@@ -132,7 +132,7 @@ export const PatternsFeature = () => {
 	const [example, setExample] = useState(FIRST_EXAMPLE);
 	const showOthers = () => {
 		setSeeds(seeds.map(() => Math.floor(Math.random() * 1_000_000) + FIRST_SEEDS.length));
-		const others = PATTERN_EXAMPLES.filter((one) => one !== example);
+		const others = MOVING_EXAMPLES.filter((one) => one !== example);
 		setExample(others[Math.floor(Math.random() * others.length)]);
 	};
 	return (

@@ -1,4 +1,6 @@
 {
+	"name": "Portal",
+	"note": "Colours cycle outward (`colorOffset` 0 to 1). The colours go out and back (violet to gold to violet), so the turn has no seam.",
 	"v": 2,
 	"pattern": {
 		"kind": "rings",

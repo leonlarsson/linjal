@@ -1,0 +1,23 @@
+{
+	"name": "Dock",
+	"note": "Two figures far too large, run off the edge, on one flat color, with a line of small print.",
+	"v": 4,
+	"pattern": {
+		"kind": "nuIndustrial",
+		"variant": "poster",
+		"seed": 7,
+		"size": 150,
+		"colors": [
+			"#ff4a1c",
+			"#0b0c0e",
+			"#f1f3ee"
+		],
+		"nuIndustrial": {
+			"composition": "crop",
+			"iconSet": "marks",
+			"fullness": 0.2
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}
