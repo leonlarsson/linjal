@@ -250,7 +250,7 @@
 	}
 }
 
-@container bottom-bar (max-width: 540px) {
+@container bottom-bar (max-width: 410px) {
 	.controls[data-has-tiles] button:has(.sizeNumbers) {
 		gap: 0;
 	}

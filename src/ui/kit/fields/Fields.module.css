@@ -1135,6 +1135,20 @@
 	background: transparent;
 }
 
+/* In a dialog, where there's no panel's edge to say what it is. */
+.well[data-search][data-boxed] {
+	border-color: var(--border);
+	background: var(--surface-sunken);
+}
+
+.well[data-search][data-boxed]:hover {
+	border-color: var(--border-strong);
+}
+
+.well[data-search][data-boxed]:focus-within {
+	border-color: var(--accent);
+}
+
 .searchIcon {
 	display: grid;
 	flex: none;

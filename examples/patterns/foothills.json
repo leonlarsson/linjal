@@ -1,0 +1,22 @@
+{
+	"name": "Foothills",
+	"note": "Six peaks from a pale sky to near black: each darker than the one behind it is what makes the distance.",
+	"v": 4,
+	"pattern": {
+		"kind": "peaks",
+		"seed": 9,
+		"count": 6,
+		"size": 200,
+		"height": 0.8,
+		"colors": [
+			"#fde2c8",
+			"#e8b7a4",
+			"#b98299",
+			"#735a86",
+			"#33335f",
+			"#12142e"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

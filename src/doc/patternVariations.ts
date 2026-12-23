@@ -200,6 +200,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		const styles = (kind.variants ?? []).filter(
 			(one) =>
 				!one.isForOldLinks &&
+				!one.isMadeByHand &&
 				// With motifs chosen by hand, a style changes nothing.
 				!whyNoStyle(settings) &&
 				one.value !== (now || kind.variants?.[0].value) &&

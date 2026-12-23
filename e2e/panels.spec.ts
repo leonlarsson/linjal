@@ -7,6 +7,7 @@ import {
 	openEditor,
 	openTab,
 	patternKind,
+	pickExample,
 	pickPatternKind,
 	read,
 	searchSettings,
@@ -1541,12 +1542,12 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await page.getByRole("button", { name: /^Motion/ }).click();
+	// One click: the example's pattern and motion, still until it's played, and its link carries both.
+	await pickExample(page, "Prism");
 	const examples = page.getByRole("group", { name: "Examples" });
 	const prism = examples.getByRole("button", { name: "Prism" });
-	await expect(prism).toHaveAttribute("aria-pressed", "false");
-	// One click: the example's pattern and motion, playing at once, and its link carries both.
-	await prism.click();
 	await expect(prism).toHaveAttribute("aria-pressed", "true");
+	await page.getByRole("button", { name: "Play", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 	// Its angle turns as it plays, and every kind's picture still gets drawn (a canvas not yet
 	// drawn is the browser's 300 wide).
@@ -1577,21 +1578,17 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await page.getByRole("button", { name: "Shuffle" }).click();
 	await expect(prism).toHaveAttribute("aria-pressed", "false");
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
-	// Paused on a moving pattern, another example plays from its start.
-	await page.getByRole("button", { name: "Pause" }).click();
-	await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
-	await examples.getByRole("button", { name: "Circuit" }).click();
-	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
-	// After a reload, which opens paused, too.
-	await page.reload();
-	await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
-	await examples.getByRole("button", { name: "Ember" }).click();
-	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	// While one plays, another example is still too, until it's played.
+	await pickExample(page, "Circuit");
+	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+	await pickExample(page, "Ember");
+	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
 	// Folded, its header says what moves it; the fold is remembered.
 	await page.getByRole("button", { name: /^Motion/ }).click();
 	await expect(page.getByRole("button", { name: /^Motion/ })).toHaveText("MotionDrift");
 	await page.reload();
-	await expect(examples).toHaveCount(0);
+	await expect(examples).toBeVisible();
+	await expect(page.getByRole("group", { name: "Motion" })).toHaveCount(0);
 });
 
 test("Heat map and Dither are picked, changed by settings of their own, move, and open in the editor", async ({
@@ -1845,6 +1842,86 @@ test("Ridgelines has suns and a filling under Simple, a land for each style, is 
 	expect(land.moves).toEqual(["pattern.flowShift"]);
 });
 
+test("Weave is drawn crossing by crossing, by the pointer and the keyboard, takes its colors in order, moves, and opens in the editor", async ({
+	page,
+}) => {
+	const picture = {
+		v: 7,
+		pattern: { kind: "waves", colors: ["#101010", "#ff0000", "#00ff00"], hasLines: false },
+		width: 960,
+		height: 540,
+	};
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const settings = async () => (await keptPattern(page)).pattern;
+	await pickPatternKind(page, "Layers", "Weave");
+	await expect.poll(settings).toMatchObject({ kind: "weave", angle: 0 });
+	await page
+		.getByRole("group", { name: "Made for Weave" })
+		.getByRole("button", { name: "Rattan" })
+		.click();
+
+	// A draft of one's own shows its crossings under Simple, going on from where it is.
+	await page.getByRole("combobox", { name: "Style", exact: true }).click();
+	await page.getByRole("option", { name: "Own draft" }).click();
+	const crossings = page.getByRole("group", { name: "Crossings" }).getByRole("button");
+	await expect(crossings).toHaveCount(16);
+	const drawn = async () => {
+		const weave = (await settings())?.weave as { ownDraft?: string[] } | undefined;
+		return weave?.ownDraft?.join(" ");
+	};
+	await expect(crossings.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await crossings.nth(1).click();
+	await expect(crossings.nth(1)).toHaveAttribute("aria-pressed", "false");
+	await expect.poll(drawn).toBe("1000 0110 0011 1001");
+	// A drag turns every crossing it goes over the way the first one went.
+	const from = await crossings.nth(4).boundingBox();
+	const to = await crossings.nth(7).boundingBox();
+	if (!from || !to) {
+		throw new Error("No crossings");
+	}
+	await page.mouse.move(from.x + 5, from.y + 5);
+	await page.mouse.down();
+	await page.mouse.move(to.x + 5, to.y + 5, { steps: 10 });
+	await page.mouse.up();
+	await expect.poll(drawn).toBe("1000 1111 0011 1001");
+	await expect(page.getByText(/never goes under/)).toBeVisible();
+	await page.keyboard.press("ArrowLeft");
+	await page.keyboard.press("Space");
+	await expect.poll(drawn).toBe("1000 1101 0011 1001");
+	await expect(page.getByText(/never goes under/)).toBeHidden();
+	// One of the drafts it comes with, then what the strands' colors do.
+	await page.getByRole("combobox", { name: "Draft" }).click();
+	await page.getByRole("option", { name: "Rosepath" }).click();
+	await expect(crossings).not.toHaveCount(16);
+	// Custom goes back to the one drawn by hand.
+	await page.getByRole("combobox", { name: "Draft" }).click();
+	await page.getByRole("option", { name: "Custom" }).click();
+	await expect.poll(drawn).toBe("1000 1101 0011 1001");
+
+	await page.getByText("All", { exact: true }).last().click();
+	await page.getByRole("combobox", { name: "Warp colors" }).click();
+	await page.getByRole("option", { name: "Tartan" }).click();
+	await expect.poll(settings).toMatchObject({ variant: "own", weave: { warpOrder: "tartan" } });
+	// Cane has a structure of its own, so there's nothing to draw.
+	await page.getByRole("combobox", { name: "Style", exact: true }).click();
+	await page.getByRole("option", { name: "Cane", exact: true }).click();
+	await expect(crossings.first()).toBeDisabled();
+	await expect(page.getByRole("slider", { name: "Weft width" })).toBeDisabled();
+	await page.getByRole("button", { name: "Flow", exact: true }).last().click();
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await page.waitForURL((url) => url.pathname === "/");
+	await expect
+		.poll(() =>
+			read(page, (state) =>
+				state.doc.groups.flatMap((group) => (group.pattern ? [group.pattern.kind] : [])),
+			),
+		)
+		.toEqual(["weave"]);
+});
+
 test("the line under a moving pattern's picture fits, its play bar on a row of its own where it's narrow", async ({
 	page,
 }) => {
@@ -1970,10 +2047,7 @@ test("suns and moons are added, put in front of each other, placed on the pictur
 		await expect(page.getByRole("slider", { name: "Line width" })).toBeHidden();
 	}
 	await search.fill("");
-	// Left empty, the search gives its row back to the throws, which moves everything under it.
-	await search.blur();
-	await expect(page.getByRole("button", { name: "Randomize" })).toBeVisible();
-
+	// Left empty, the search gives its row back to the throws, and a click that leaves it still lands.
 	await page.getByRole("button", { name: "Add sun or moon" }).click();
 	await expect.poll(order).toEqual(["o1", "o2"]);
 	const rowOf = (place: number) =>
@@ -2140,10 +2214,7 @@ test("Randomize drops a moving pattern's own keyframes and keeps its presets", a
 	const motion = page.getByRole("button", { name: /^Motion/ });
 	await motion.click();
 	// Vortex: its own keyframes on the twist, and Cycle colors.
-	await page
-		.getByRole("group", { name: "Examples" })
-		.getByRole("button", { name: "Vortex" })
-		.click();
+	await pickExample(page, "Vortex");
 	await motion.click();
 	await expect(motion).toHaveText("MotionCycle colors, Keyframes");
 	// Its line at the end leads on to Animate, where the loop's length is.

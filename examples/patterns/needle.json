@@ -1,4 +1,6 @@
 {
+	"name": "Needle",
+	"note": "One motif that draws itself: with `unpickedShare` at 1 every stitch is out before the first goes in again. The lines marked on the cloth (`chalkStrength`) stay to show where they'll go.",
 	"v": 5,
 	"pattern": {
 		"kind": "sashiko",

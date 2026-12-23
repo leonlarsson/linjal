@@ -1,0 +1,30 @@
+{
+	"name": "Lido",
+	"note": "The floor of a pool: uneven squares in cream and three blues with a thin white line between. It repeats without a seam (`repeats`), as does the wall it could cover.",
+	"v": 4,
+	"pattern": {
+		"repeats": true,
+		"repeatLayout": "straight",
+		"kind": "squares",
+		"seed": 5,
+		"size": 120,
+		"coloring": "palette",
+		"colors": [
+			"#f4ede1",
+			"#1e4e79",
+			"#5b93b8",
+			"#c7dbe6"
+		],
+		"colorShares": [
+			3,
+			1,
+			1,
+			1
+		],
+		"hasLines": true,
+		"lineWidth": 6,
+		"lineColor": "#ffffff"
+	},
+	"width": 1920,
+	"height": 1080
+}

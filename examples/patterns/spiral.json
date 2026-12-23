@@ -1,4 +1,6 @@
 {
+	"name": "Spiral",
+	"note": "Four glowing arms from violet through pink to gold, turning until each is where the next was (`flowShift` 0 to 1).",
 	"v": 3,
 	"pattern": {
 		"kind": "dither",

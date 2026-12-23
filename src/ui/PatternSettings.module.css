@@ -75,23 +75,13 @@
 	outline-offset: 1px;
 }
 
-/* Whole moving patterns to start from, under the presets, as the kinds are. */
-.examples {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	min-width: 0;
-	margin: 4px 0 0;
-	padding: 0;
-	border: 0;
-}
-
-/* How it moves: a tile per preset, an icon over its name, chosen as a kind is. */
+/* A quiet name over a group of tiles or chips. */
 .motionLabel {
 	color: var(--text-muted);
 	font-size: 11px;
 }
 
+/* How it moves: a tile per preset, an icon over its name, chosen as a kind is. */
 .motions {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -407,6 +397,36 @@
 	height: 100%;
 }
 
+/* A stripe's color as its row shows it, as many bars of it as there's room to say. */
+.stripeChip {
+	display: flex;
+	flex: 0 0 28px;
+	gap: 1px;
+	align-items: stretch;
+	justify-content: center;
+	height: 16px;
+	padding: 2px;
+	border-radius: var(--radius-sm);
+	background: var(--control-on);
+}
+
+.stripeChip > span {
+	flex: 0 1 var(--bar-width);
+	min-width: 1px;
+}
+
+.stripeColors {
+	display: flex;
+	gap: 4px;
+}
+
+.areaSample {
+	display: block;
+	width: 100%;
+	height: 100%;
+	fill: var(--text);
+}
+
 .pickText {
 	overflow: hidden;
 	color: var(--text);
@@ -559,7 +579,7 @@
 	}
 }
 
-/* A block of the settings that isn't a field (the kinds, the presets, the examples): no box of its
+/* A block of the settings that isn't a field (the kinds, the presets): no box of its
    own, gone while a search doesn't find it. */
 .searchable {
 	display: contents;

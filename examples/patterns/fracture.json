@@ -1,0 +1,28 @@
+{
+	"name": "Fracture",
+	"note": "Large splinters in three close lilacs, broken by a dark one and a warm one with small shares.",
+	"v": 4,
+	"pattern": {
+		"kind": "splinters",
+		"seed": 31,
+		"size": 260,
+		"stray": 0.9,
+		"coloring": "palette",
+		"colors": [
+			"#efe3f5",
+			"#d9c2ea",
+			"#b79bd8",
+			"#3b1f5c",
+			"#ff8a5c"
+		],
+		"colorShares": [
+			3,
+			3,
+			2,
+			1,
+			0.5
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

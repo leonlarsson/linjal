@@ -1,4 +1,6 @@
 {
+	"name": "Canyon",
+	"note": "A flight down a winding valley, once over all its land (`flowShift` 0 to 1). The cross lines are what give it speed, and the winding brings the walls past left and right; the sun holds still, so there's something to fly at.",
 	"v": 6,
 	"pattern": {
 		"kind": "ridgelines",

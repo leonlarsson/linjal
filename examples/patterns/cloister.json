@@ -1,0 +1,23 @@
+{
+	"name": "Cloister",
+	"note": "Tall arches apart from each other, two colors in turn on a dark green ground.",
+	"v": 4,
+	"pattern": {
+		"kind": "arches",
+		"variant": "rainbows",
+		"seed": 2,
+		"count": 3,
+		"size": 240,
+		"stray": 0,
+		"cellGap": 0.08,
+		"height": 0.95,
+		"colors": [
+			"#20342e",
+			"#e6d3a8",
+			"#b7553a",
+			"#e6d3a8"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

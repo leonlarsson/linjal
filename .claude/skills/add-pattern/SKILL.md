@@ -64,7 +64,7 @@ Do it once the stills are good, and again after any change to how things are lai
 - `src/editor/patternLink.ts`: `PATTERN_LINK_VERSION` and a step in `STEPS`. `src/lib/agentGuide.ts`: `EXAMPLE_PATTERN.v`.
 - `src/ui/PatternsFeature.tsx`: `FIRST_SEEDS` throw other patterns after a new kind or color set. Look, and pick new ones.
 - `src/editor/patternFingerprints.test.ts`, `patternOwnSettings.test.ts`, a test file of its own, `e2e/panels.spec.ts`.
-- `examples/patterns/` (file, README with link, `patternExamples.ts`).
+- `examples/patterns/`: a file for each example, `{ "name", "note", "v", "pattern", "width": 1920, "height": 1080, "motion" }`: what follows `/patterns#` in its link (`v` the version your kind came with, `motion` only for one that moves), with its name and a sentence on what makes it work in front. Its file name is its name in lower case. Then `pnpm examples`, which checks it and writes the README's list: nothing is added to that by hand, nor to `patternExamples.ts`, and it needs no fingerprint pin. The row under the kinds and the gallery find it by themselves. A new kind gets one to four, still and moving; what they have to be is in `AGENTS.md`, *Pattern examples*.
 - `docs/drawing-documents.md`, `AGENTS.md`, `README.md` (the number of kinds), `TODO.md`.
 
 ## Data that lasts
@@ -80,6 +80,7 @@ Links are public and other apps make them, so what's in the data now stays.
   - What everything else makes room for (a motif stops inside the hem) asks all of the items, not the first. So does every limit on how much is drawn: a full list is where a kind gets slow, so time one.
   - Keep a list that's thrown apart from one that's made by hand. The panel works the first item of the first sort, through `heat.specks.*` paths; the second sort is shown whole, a `PickRow` each, starts empty, and Remix leaves it alone (`withOwnListsOf()`).
 - **A list that takes over from other settings** greys them and says so (`whyNoStyle()`), and has a way in and a way back: start it from what's drawn now, and empty it again. An item that takes part by its share draws against the others for each place, so taking it away changes only the places it had.
+- **What there's always exactly one of stays out of the list.** A weave's own structure lies under everything, so it's the kind's own settings, and the list holds what lies over it, empty to begin with. Both take the same settings, written once in the schema and once in the settings list. A list that needs a slower way of drawing takes it only once it holds something, so everything without one is the same drawing.
 - All this is free until the kind is merged and never again after: from then on its links are out there, and another shape of the same data takes a new link version and a translation.
 - A setting's name ends in `color` only when it holds a color. A link's are read as CSS colors by their names, so a choice called that would be read as one.
 - What's thrown for an item goes by its id (`throwOfId()`), never its place. What's thrown for a setting goes by its path. So adding one later changes no seed.
@@ -95,6 +96,7 @@ Links are public and other apps make them, so what's in the data now stays.
 ## What has gone wrong
 
 **Drawing**
+- **Nothing with an id, and nothing random, is made at the top of a module.** `newShape()` there works in the dev server and in the build, but the Workers runtime makes nothing random while code loads, so every page answers with a 500. Make it when it's first asked for (`plainShapeOf()` in `patternWeave.ts`). `src/doc/loadsOnServer.test.ts` loads the server's code that way.
 - **Never sort by a random comparison.** Each browser gives another order (issue #8). Shuffle from the seed.
 - **Every area edges enclose is a surface,** and takes the shape's fill: gaps between cells of one color fill in (issue #7). Set those surfaces to `null`.
 - Loops in one shape must not cross, or the surfaces come out as something else. Loops that touch along a side are fine since `findTopology()` asks which side of the line each lies on. Before that, rounding decided whether a plate was a hole in the one beside it, in about 1 of 20 drawings of plates, and as tapes ran past the plates blinked. A fault like that belongs fixed in the shared code, with its cause, not nudged away in the kind.
@@ -146,6 +148,7 @@ Links are public and other apps make them, so what's in the data now stays.
 
 ## Done when
 
+- The built site answers: `pnpm build`, then `pnpm exec vite preview`, and `/` and `/patterns` both give a 200.
 - The default, the thumbnail and nearly every random throw are good, at the calm end and the full end.
 - It loops in every style, something moves in each, and every preset is good on every style or greyed with a reason.
 - Older links and grids draw exactly what they drew.

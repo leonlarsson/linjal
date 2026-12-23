@@ -1,5 +1,6 @@
 import {
 	type ComponentProps,
+	type CSSProperties,
 	createContext,
 	Fragment,
 	type ReactNode,
@@ -36,15 +37,19 @@ import {
 } from "#/doc/patternMotion";
 import { type TWarp, warpNameOf } from "#/doc/patternOpArt";
 import {
+	AREA_SETTINGS,
 	CONNECTION_SETTINGS,
 	dealtAsChosen,
 	freeIdIn,
 	HOTSPOT_SETTINGS,
 	type IPlacedList,
 	LANDFORM_SETTINGS,
+	MOST_AREAS,
 	MOST_MOTIFS,
+	MOST_STRIPES,
 	MOTIF_OPTIONS,
 	MOTIF_SETTINGS,
+	newArea,
 	newMotif,
 	ORB_SETTINGS,
 	oneColor,
@@ -56,12 +61,15 @@ import {
 	pickedIn,
 	placedListsOf,
 	SASHIKO_MOTIFS_GROUP,
+	STRIPE_SETTINGS,
 	type TChosenMotif,
 	type TConnection,
 	type THotspot,
 	type TOrb,
 	type TOwnSetting,
 	WARP_SETTINGS,
+	WEAVE_AREAS_GROUP,
+	WEAVE_STRIPES_GROUP,
 	withOwnScaled,
 } from "#/doc/patternOwnSettings";
 import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
@@ -99,9 +107,17 @@ import {
 	withKind,
 	withVariant,
 } from "#/doc/patterns";
+import type { TWeaveArea } from "#/doc/patternWeaveAreas";
+import { hasDraft } from "#/doc/patternWeaveDrafts";
+import {
+	dealtStripes,
+	newStripe,
+	type TWeaveStripe,
+	withStripeColors,
+} from "#/doc/patternWeaveStripes";
 import { HeatSchema, type TDoc } from "#/doc/schema";
 import { holdNothing } from "#/editor/patternChoices";
-import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
+import type { IPatternExample } from "#/editor/patternExamples";
 import {
 	readSettingsMode,
 	rememberSettingsMode,
@@ -109,7 +125,6 @@ import {
 	type TPatternSettingsMode,
 } from "#/editor/patterns";
 import { mixColors } from "#/lib/color";
-import { keepOnHotReload } from "#/lib/hot";
 import { renderToCanvas } from "#/render/drawCanvas";
 
 import { BottomBar } from "./BottomBar";
@@ -119,6 +134,7 @@ import { KeyToggle } from "./KeyButton";
 import {
 	Button,
 	ColorField,
+	ColorSwatch,
 	Field,
 	FieldRow,
 	FoldedFieldsContext,
@@ -144,11 +160,13 @@ import {
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
+import { PatternExamples } from "./PatternExamples";
 import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
+import { WeaveDraft } from "./WeaveDraft";
 
 import styles from "./PatternSettings.module.css";
 
@@ -220,6 +238,7 @@ const drawKindPicture = (
 				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
 				sashiko: DEFAULT_PATTERN.sashiko,
 				ridgelines: DEFAULT_PATTERN.ridgelines,
+				weave: DEFAULT_PATTERN.weave,
 				opArt: DEFAULT_PATTERN.opArt,
 			},
 			OWN_IN_PICTURE,
@@ -261,52 +280,6 @@ const showPicture = (shown: HTMLCanvasElement, doc: TDoc, scale: number) => {
 	shown.getContext("2d")?.drawImage(drawn, 0, 0);
 };
 
-/**
- * An example is made at a size near the one it was made for, so its line widths and sizes look
- * as they do full size, and drawn down to a picture's.
- */
-const EXAMPLE_BOX = { width: 960, height: 600 };
-
-/** Examples' pictures already drawn this visit: they never change, so each is drawn once. */
-const drawnExamples = keepOnHotReload(
-	"patternExamplePictures",
-	() => new Map<string, HTMLCanvasElement>(),
-);
-
-/** A moving example as a small picture of its first frame. */
-const ExamplePicture = ({ example }: { example: IPatternExample }) => {
-	const canvas = useRef<HTMLCanvasElement>(null);
-	useEffect(() => {
-		const shown = canvas.current;
-		if (!shown) {
-			return;
-		}
-		const draw = () => {
-			const box = { minX: 0, minY: 0, maxX: EXAMPLE_BOX.width, maxY: EXAMPLE_BOX.height };
-			const made = makePattern({ ...example.settings, box });
-			showPicture(
-				shown,
-				newDoc({ ...EXAMPLE_BOX, ...made }),
-				(PICTURE.width * PICTURE.scale) / EXAMPLE_BOX.width,
-			);
-			const kept = document.createElement("canvas");
-			kept.width = shown.width;
-			kept.height = shown.height;
-			kept.getContext("2d")?.drawImage(shown, 0, 0);
-			drawnExamples.set(example.id, kept);
-		};
-		const known = drawnExamples.get(example.id);
-		if (known) {
-			shown.width = known.width;
-			shown.height = known.height;
-			shown.getContext("2d")?.drawImage(known, 0, 0);
-			return;
-		}
-		return drawPictureSoon(shown, draw);
-	}, [example]);
-	return <canvas ref={canvas} className={styles.picture} />;
-};
-
 const COLORINGS: { value: TPatternColoring; label: string }[] = [
 	{ value: "gradient", label: "Gradient" },
 	{ value: "palette", label: "Mixed" },
@@ -326,6 +299,7 @@ const LINE_SWITCH_HINTS: Partial<Record<TPatternLines, string>> = {
 	cells: "Draws the lines between the cells.",
 	plates: "Draws a line round each plate.",
 	outlines: "Draws a line round each shape.",
+	strands: "Draws a line along both edges of each strand.",
 	contours: "Draws the contour lines over the bands.",
 };
 
@@ -334,6 +308,7 @@ const AUTO_LINE_COLOR: Record<TPatternLines, string> = {
 	cells: "Auto is a darker shade of the first color.",
 	plates: "Auto is the color that reads best on the first.",
 	outlines: "Auto is a darker shade of the first color.",
+	strands: "Auto is a darker shade of the first color.",
 	contours: "Auto is a darker shade of each band.",
 	pattern: "Auto takes the colors.",
 	none: "",
@@ -503,9 +478,8 @@ const KIND_WORDS = [
 	...PATTERN_KINDS.map((one) => one.name),
 ].join(" ");
 
-/** What a search finds the presets by, and the examples. */
+/** What a search finds the presets by. */
 const PRESET_WORDS = ["Motion presets Still", ...PATTERN_MOTIONS.map((one) => one.name)].join(" ");
-const EXAMPLE_WORDS = ["Examples", ...PATTERN_EXAMPLES.map((one) => one.name)].join(" ");
 
 interface ISearchableProps {
 	/** What a search finds it by: its name and the names of what's in it. */
@@ -802,17 +776,37 @@ const ItemFields = <T extends { id: string }>({
 	whyOff,
 	keyOf,
 	onChange,
-}: IItemFieldsProps<T>) =>
-	settings.map((one) => (
-		<OwnField
-			key={one.path}
-			setting={one}
-			value={item[one.path as keyof T]}
-			off={one.whyOff?.(item) ?? whyOff?.(one.path) ?? null}
-			action={keyOf(`${path}.${item.id}.${one.path}`, `${name} ${one.name.toLowerCase()}`)}
-			onChange={(value) => onChange({ ...item, [one.path]: value })}
-		/>
-	));
+}: IItemFieldsProps<T>) => {
+	const fieldOf = (one: TOwnSetting<T>) => {
+		// A setting in a group of its own: `finish.gloss`.
+		const [first, second] = one.path.split(".");
+		const held = item[first as keyof T];
+		return (
+			<OwnField
+				key={one.path}
+				setting={one}
+				value={second ? (held as Record<string, unknown>)[second] : held}
+				off={one.whyOff?.(item) ?? whyOff?.(one.path) ?? null}
+				action={keyOf(`${path}.${item.id}.${one.path}`, `${name} ${one.name.toLowerCase()}`)}
+				onChange={(value) =>
+					onChange({ ...item, [first]: second ? { ...held, [second]: value } : value })
+				}
+			/>
+		);
+	};
+	return settings
+		.filter((one) => !one.ownerPath)
+		.map((one) => {
+			const owned = settings.filter(({ ownerPath }) => ownerPath === one.path);
+			return owned.length === 0 ? (
+				fieldOf(one)
+			) : (
+				<OwnedFields key={one.path} name={one.name} owner={fieldOf(one)}>
+					{owned.map(fieldOf)}
+				</OwnedFields>
+			);
+		});
+};
 
 /** An item of a list with another in its place. */
 const withItem = <T extends { id: string }>(items: T[], item: T) =>
@@ -1570,6 +1564,298 @@ const Motifs = ({ settings, keyOf, onChange }: IMotifsProps) => {
 	);
 };
 
+/** Whether a setting is the mirror switch of the stripes that run one way. */
+const isMirrorOf = (path: string, way: "warp" | "weft") =>
+	path === (way === "warp" ? "weave.mirrorsWarpStripes" : "weave.mirrorsWeftStripes");
+
+interface IWeaveStripesProps {
+	/** The strands that run down, or those that run across. */
+	way: "warp" | "weft";
+	settings: TPatternSettings;
+	keyOf: (path: string, name: string) => ReactNode;
+	/** The switch that has them run back again. */
+	mirror: ReactNode;
+	onChange: (weave: Partial<TPatternSettings["weave"]>) => void;
+}
+
+/** The stripes a weave's strands lie in, in order, and the settings of the one picked. */
+const WeaveStripes = ({ way, settings, keyOf, mirror, onChange }: IWeaveStripesProps) => {
+	const { colors, weave } = settings;
+	const name = way === "warp" ? "Warp" : "Weft";
+	const key = way === "warp" ? "warpStripes" : "weftStripes";
+	const stripes = weave[key];
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = stripes.find((one) => one.id === pickedId) ?? stripes.at(-1);
+	const isFull = stripes.length >= MOST_STRIPES;
+	const put = (next: TWeaveStripe[]) => onChange({ [key]: next });
+	// As the number is drawn: one past the last starts over, after the background.
+	const colorNumberOf = ({ colorNumber }: TWeaveStripe) =>
+		colorNumber === 1 || colors.length === 1 ? 1 : 2 + ((colorNumber - 2) % (colors.length - 1));
+	const textOf = (one: TWeaveStripe) =>
+		[
+			`${one.strandCount} ${one.strandCount === 1 ? "strand" : "strands"}`,
+			`color ${colorNumberOf(one)}`,
+			one.widthScale === 1 ? "" : `width ${inPercent(one.widthScale)}%`,
+			one.finish.enabled ? "own finish" : "",
+		]
+			.filter(Boolean)
+			.join(" · ");
+	const fields = STRIPE_SETTINGS.filter((one) => one.path !== "colorNumber").map((one) =>
+		one.path === "widthScale" && !hasDraft(settings.variant)
+			? { ...one, whyOff: () => "Cane and Hexagonal have strands of one width." }
+			: one,
+	);
+	const dealt = stripes.length > 0 ? "" : dealtStripes(settings, way === "warp" ? 0 : 1);
+	const isWarps =
+		way === "weft" &&
+		stripes.length === 0 &&
+		weave.warpStripes.length > 0 &&
+		weave.weftOrder === "same" &&
+		!weave.splitsColors;
+	return (
+		<PickList
+			label={name}
+			hint={
+				way === "warp"
+					? "The strands that run down as stripes, over and over from the middle, in place of what Warp colors deals: write your own tartan."
+					: isWarps
+						? "The strands that run across. They take the warp's stripes until they have some of their own."
+						: "The strands that run across as stripes, over and over from the middle, in place of what Weft colors deals."
+			}
+			keywords={stripes.length === 0 ? "stripe strands color width finish" : ""}
+			add={
+				<>
+					{stripes.length > 0 ? (
+						<Button size="sm" icon="reset" onClick={() => put([])}>
+							Back to dealt
+						</Button>
+					) : (
+						<Button
+							size="sm"
+							icon="dice"
+							disabled={typeof dealt === "string"}
+							disabledReason={typeof dealt === "string" ? dealt : undefined}
+							onClick={() => {
+								if (typeof dealt !== "string") {
+									onChange({
+										[key]: dealt.stripes,
+										[way === "warp" ? "mirrorsWarpStripes" : "mirrorsWeftStripes"]:
+											dealt.isMirrored,
+									});
+									setPickedId(dealt.stripes[0].id);
+								}
+							}}
+						>
+							List dealt
+						</Button>
+					)}
+
+					<IconButton
+						size="sm"
+						icon="plus"
+						label={isFull ? `${MOST_STRIPES} stripes at most` : `Add ${way} stripe`}
+						disabled={isFull}
+						onClick={() => {
+							const added = newStripe(stripes, freeIdIn(stripes, "t"), colors.length);
+							put([...stripes, added]);
+							setPickedId(added.id);
+						}}
+					/>
+				</>
+			}
+		>
+			{stripes.map((one, place) => (
+				<div key={one.id} data-grip-row>
+					<OwnedFields
+						name={`${name} stripe ${place + 1}`}
+						owner={
+							<PickRow
+								name={`${name} stripe ${place + 1}`}
+								sample={
+									<span
+										className={styles.stripeChip}
+										style={{ "--bar-width": `${one.widthScale * 4}px` } as CSSProperties}
+									>
+										{Array.from({ length: Math.min(one.strandCount, 6) }, (_, n) => (
+											<span
+												// biome-ignore lint/suspicious/noArrayIndexKey: the bars are all alike
+												key={n}
+												style={{ background: colors[colorNumberOf(one) - 1] }}
+											/>
+										))}
+									</span>
+								}
+								text={textOf(one)}
+								isPicked={one === picked}
+								grip={
+									<RowGrip
+										index={place}
+										count={stripes.length}
+										itemName={`${way} stripe`}
+										onMove={(from, to) => put(movedIn(stripes, from, to))}
+									/>
+								}
+								onPick={() => setPickedId(one.id)}
+								onRemove={() => put(stripes.filter((other) => other !== one))}
+							/>
+						}
+					>
+						{one === picked && (
+							<>
+								<Field label="Color" hint={STRIPE_SETTINGS[0].hint}>
+									<div className={styles.stripeColors}>
+										{colors.map((color, index) => (
+											<ColorSwatch
+												// biome-ignore lint/suspicious/noArrayIndexKey: two of the colours can be alike
+												key={index}
+												color={color}
+												label={index === 0 ? "Color 1, the background" : `Color ${index + 1}`}
+												isSelected={colorNumberOf(picked) === index + 1}
+												onClick={() =>
+													put(withItem(stripes, { ...picked, colorNumber: index + 1 }))
+												}
+											/>
+										))}
+									</div>
+								</Field>
+
+								<ItemFields
+									name={`${way} stripe ${place + 1}`}
+									path={`weave.${key}`}
+									item={picked}
+									settings={fields}
+									keyOf={keyOf}
+									onChange={(next) => put(withItem(stripes, next))}
+								/>
+							</>
+						)}
+					</OwnedFields>
+				</div>
+			))}
+
+			{stripes.length > 0 && mirror}
+		</PickList>
+	);
+};
+
+/** Each shape an area comes in, as its row shows it: 28 by 16. */
+const AREA_SAMPLES: Record<TWeaveArea["shape"], string> = {
+	border: "M0 0H28V16H0ZM4 4V12H24V4Z",
+	down: "M4 0H8V16H4ZM12 0H16V16H12ZM20 0H24V16H20Z",
+	across: "M0 2H28V6H0ZM0 10H28V14H0Z",
+	squares: "M4 2H8V6H4ZM12 2H16V6H12ZM20 2H24V6H20ZM4 10H8V14H4ZM12 10H16V14H12ZM20 10H24V14H20Z",
+	checks: "M0 0H7V8H0ZM14 0H21V8H14ZM7 8H14V16H7ZM21 8H28V16H21Z",
+	diamonds: "M7 2L13 8L7 14L1 8ZM21 2L27 8L21 14L15 8Z",
+};
+
+interface IWeaveAreasProps {
+	settings: TPatternSettings;
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (areas: TWeaveArea[]) => void;
+}
+
+/** The areas of a weave woven another way than the rest, the last on top, and the settings of the one picked. */
+const WeaveAreas = ({ settings, keyOf, onChange }: IWeaveAreasProps) => {
+	const { areas } = settings.weave;
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = areas.find((one) => one.id === pickedId) ?? areas.at(-1);
+	const isWoven = hasDraft(settings.variant);
+	const whyNot = "Cane and Hexagonal have one structure all over: pick another style.";
+	const nameOf = (path: string, value: string) => {
+		const setting = AREA_SETTINGS.find((one) => one.path === path);
+		return setting?.type === "choice"
+			? (setting.options.find((option) => option.value === value)?.label ?? value)
+			: value;
+	};
+	const fields = isWoven
+		? AREA_SETTINGS
+		: AREA_SETTINGS.map((one) => ({ ...one, whyOff: () => whyNot }));
+	const isFull = areas.length >= MOST_AREAS;
+	const addButton = (
+		<Button
+			size="sm"
+			icon="plus"
+			disabled={isFull || !isWoven}
+			disabledReason={isWoven ? `${MOST_AREAS} areas at most` : whyNot}
+			onClick={() => {
+				const added = newArea(settings);
+				onChange([...areas, added]);
+				setPickedId(added.id);
+			}}
+		>
+			Add area
+		</Button>
+	);
+	return (
+		<PickList
+			keywords={areas.length === 0 ? "shape width spacing offset style" : ""}
+			add={
+				isFull || !isWoven ? (
+					addButton
+				) : (
+					<Tooltip label="Weaves a part of the cloth another way: a border round it, bands, checks or diamonds.">
+						{addButton}
+					</Tooltip>
+				)
+			}
+		>
+			{areas.map((one, place) => (
+				<div key={one.id} data-grip-row>
+					<OwnedFields
+						name={`Area ${place + 1}`}
+						owner={
+							<PickRow
+								name={`Area ${place + 1}`}
+								sample={
+									<span className={styles.hotspotChip}>
+										<svg className={styles.areaSample} viewBox="0 0 28 16" aria-hidden="true">
+											<path d={AREA_SAMPLES[one.shape]} fillRule="evenodd" />
+										</svg>
+									</span>
+								}
+								text={`${nameOf("shape", one.shape)} · ${nameOf("style", one.style)} · ${one.strandCount} wide`}
+								isPicked={one === picked}
+								grip={
+									<RowGrip
+										index={place}
+										count={areas.length}
+										itemName="area"
+										onMove={(from, to) => onChange(movedIn(areas, from, to))}
+									/>
+								}
+								onPick={() => setPickedId(one.id)}
+								onRemove={() => onChange(areas.filter((other) => other !== one))}
+							/>
+						}
+					>
+						{one === picked && (
+							<>
+								<ItemFields
+									name={`area ${place + 1}`}
+									path="weave.areas"
+									item={picked}
+									settings={fields}
+									keyOf={keyOf}
+									onChange={(next) => onChange(withItem(areas, next))}
+								/>
+
+								<WeaveDraft
+									key={one.id}
+									style={{ id: picked.style, name: nameOf("style", picked.style) }}
+									settings={picked}
+									disabledReason={isWoven ? undefined : whyNot}
+									onChange={(ownDraft) =>
+										onChange(withItem(areas, { ...picked, style: "own", ownDraft }))
+									}
+								/>
+							</>
+						)}
+					</OwnedFields>
+				</div>
+			))}
+		</PickList>
+	);
+};
 /** A seed for a throw of everything. */
 const newThrow = () => Math.floor(Math.random() * 1e9);
 
@@ -1716,7 +2002,10 @@ export const Throws = ({
 			box.current?.focus();
 		}
 	}, [isSearching]);
-	// Searching, the box takes the row; left empty, it gives the row back to the throws.
+	const holds = <HoldButtons settings={isForAll ? undefined : settings} />;
+	// Searching, the box takes the row; left empty, it gives the row back to the throws. The holds
+	// stay under both: were the header to grow as the box is left, what's pressed under it would move
+	// away before the press is let go, and the click be lost.
 	if (search && (isSearching || search.query !== "")) {
 		return (
 			<div
@@ -1734,11 +2023,13 @@ export const Throws = ({
 					inputRef={box}
 					onChange={search.onQuery}
 				/>
+
+				{holds}
 			</div>
 		);
 	}
 	return (
-		<ColumnHead hasUndo={!!undo} under={<HoldButtons settings={isForAll ? undefined : settings} />}>
+		<ColumnHead hasUndo={!!undo} under={holds}>
 			<Tooltip
 				label={
 					kept
@@ -1914,15 +2205,6 @@ const motionSummaryOf = ({ motion, base }: IPatternMoves) => {
 	return (hasOwnKeys(base, motion) ? [...names, "Keyframes"] : names).join(", ");
 };
 
-/** Whether the pattern in hand is the example as it came, its loop's length aside. */
-const isExampleInHand = (
-	example: IPatternExample,
-	settings: TPatternSettings,
-	motion: TPatternMotion,
-) =>
-	JSON.stringify(settings) === JSON.stringify(example.settings) &&
-	JSON.stringify(withDuration(motion, example.motion.duration)) === JSON.stringify(example.motion);
-
 /**
  * How a pattern moves: Still or a preset, a click each (each greyed with why where it can't
  * move this pattern), and under All the loop's length and the settings made for motion, which
@@ -2000,43 +2282,6 @@ const MotionSettings = ({
 				{hasOwnKeys(base, motion) && (
 					<Hint>Moved by your own keyframes too. A preset takes the place of its setting's.</Hint>
 				)}
-			</Searchable>
-
-			<Searchable words={EXAMPLE_WORDS}>
-				{/* Whole moving patterns to start from: a click puts one in hand, to change from there. */}
-				<fieldset className={styles.examples} aria-label="Examples">
-					<span className={styles.motionLabel}>Examples</span>
-
-					<Hint>A click replaces the whole pattern: its kind, colors, settings and motion.</Hint>
-
-					<div className={styles.familyKinds}>
-						{PATTERN_EXAMPLES.map((example) => (
-							<Tooltip
-								key={example.id}
-								label={`Replaces your pattern and its motion with ${example.name}.`}
-							>
-								<button
-									type="button"
-									className={styles.kind}
-									aria-pressed={isExampleInHand(example, base, motion)}
-									onClick={() =>
-										moves.onChange(
-											moves.loopLengthOff
-												? withDuration(example.motion, motion.duration)
-												: example.motion,
-											example.settings,
-											true,
-										)
-									}
-								>
-									<ExamplePicture example={example} />
-
-									<span className={styles.name}>{example.name}</span>
-								</button>
-							</Tooltip>
-						))}
-					</div>
-				</fieldset>
 			</Searchable>
 
 			{/* Each preset that's on, its speed and how far it goes. */}
@@ -2166,7 +2411,7 @@ const MotionSettings = ({
 				/>
 			)}
 
-			{/* The way on to the rest, where the presets and examples end: as Simple's own last line. */}
+			{/* The way on to the rest, where the presets end: as Simple's own last line. */}
 			{!isAnimate && (
 				<div className={styles.motionMore}>
 					<span>Want more than presets?</span>
@@ -2223,11 +2468,13 @@ export interface IPatternMoves {
 	time: number;
 	/**
 	 * A new motion, and the settings too when they change with it (a setting that stops moving);
-	 * `startsOver` when it's a whole new pattern to watch (an example), played from its start.
+	 * `startsOver` when it's a whole new pattern to watch (an example), which waits at its start to be played.
 	 */
 	onChange: (motion: TPatternMotion, settings?: TPatternSettings, startsOver?: boolean) => void;
 	/** Why the loop's length isn't set here (the editor's is the document's), when it isn't. */
 	loopLengthOff?: string;
+	/** Holds what plays while something covers it (the gallery of examples). */
+	onHold?: (isHeld: boolean) => void;
 }
 
 /**
@@ -2299,6 +2546,19 @@ export const PatternSettings = ({
 			return;
 		}
 		setSettings(next);
+	};
+	// An example is a whole pattern, its motion too where one can move. In the editor its keyframes
+	// are fitted to the document's loop.
+	const pickExample = (example: IPatternExample) => {
+		if (!moves) {
+			throwSettings(example.settings);
+			return;
+		}
+		moves.onChange(
+			moves.loopLengthOff ? withDuration(example.motion, moves.motion.duration) : example.motion,
+			example.settings,
+			true,
+		);
 	};
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
 	const shuffle = () => {
@@ -2450,6 +2710,20 @@ export const PatternSettings = ({
 			)
 		);
 	};
+	// A weave's own structure, drawn crossing by crossing.
+	const draftFields = kind.id === "weave" && (
+		<WeaveDraft
+			style={{
+				id: variantOf(settings),
+				name: kind.variants?.find(({ value }) => value === variantOf(settings))?.label ?? "",
+			}}
+			settings={settings.weave}
+			disabledReason={
+				hasDraft(settings.variant) ? undefined : "Cane and Hexagonal have a structure of their own."
+			}
+			onChange={(ownDraft) => change({ variant: "own", weave: { ...settings.weave, ownDraft } })}
+		/>
+	);
 	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
 	// from elsewhere (Reset, Randomize, a link), or another picked to look through.
 	const [shownFamily, setShownFamily] = useState(kind.family);
@@ -2534,6 +2808,13 @@ export const PatternSettings = ({
 
 						<HeldNote of="kind" />
 
+						<PatternExamples
+							settings={moves?.base ?? settings}
+							motion={moves?.motion}
+							onPick={pickExample}
+							onHold={moves?.onHold}
+						/>
+
 						{before}
 
 						{kind.variants && (
@@ -2549,6 +2830,8 @@ export const PatternSettings = ({
 								onChange={(variant) => change(withVariant(settings, variant))}
 							/>
 						)}
+
+						{!isAll && kind.id === "weave" && variantOf(settings) === "own" && draftFields}
 
 						{uses("markShape") && kind.markShapes && (
 							<SelectField
@@ -2834,6 +3117,13 @@ export const PatternSettings = ({
 																	settings.colors.length,
 																	(list) => movedIn(list, from, to),
 																),
+																weave: withStripeColors(settings.weave, (number) =>
+																	number > settings.colors.length
+																		? number
+																		: movedIn([...settings.colors.keys()], from, to).indexOf(
+																				number - 1,
+																			) + 1,
+																),
 															})
 														}
 													/>
@@ -2850,6 +3140,12 @@ export const PatternSettings = ({
 																	settings.colorShares,
 																	settings.colors.length,
 																	(list) => list.filter((_, other) => other !== index),
+																),
+																weave: withStripeColors(settings.weave, (number) =>
+																	number > index + 1 ||
+																	(number === index + 1 && number === settings.colors.length)
+																		? Math.max(number - 1, 1)
+																		: number,
 																),
 															})
 														}
@@ -2962,8 +3258,32 @@ export const PatternSettings = ({
 								isFolding
 								keywords={group.keywords}
 							>
+								{group.id === "weave-structure" && draftFields}
+
+								{group.id === WEAVE_STRIPES_GROUP &&
+									(["warp", "weft"] as const).map((way) => (
+										<WeaveStripes
+											key={way}
+											way={way}
+											settings={settings}
+											keyOf={keyOf}
+											mirror={group.settings
+												.filter((one) => isMirrorOf(one.path, way))
+												.map(ownField)}
+											onChange={(weave) => change({ weave: { ...settings.weave, ...weave } })}
+										/>
+									))}
+
+								{group.id === WEAVE_AREAS_GROUP && (
+									<WeaveAreas
+										settings={settings}
+										keyOf={keyOf}
+										onChange={(areas) => change({ weave: { ...settings.weave, areas } })}
+									/>
+								)}
+
 								{group.settings
-									.filter((one) => !one.ownerPath)
+									.filter((one) => !one.ownerPath && group.id !== WEAVE_STRIPES_GROUP)
 									.map((one) => {
 										const owned = group.settings.filter(({ ownerPath }) => ownerPath === one.path);
 										return owned.length === 0 ? (

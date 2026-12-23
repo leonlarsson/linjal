@@ -1,0 +1,25 @@
+{
+	"name": "Agate",
+	"note": "Marble in four earth colors, its error passed on smoothly so the veins stay fine.",
+	"v": 4,
+	"pattern": {
+		"kind": "dither",
+		"variant": "marble",
+		"seed": 5,
+		"size": 8,
+		"count": 4,
+		"stray": 0.6,
+		"markShape": "square",
+		"colors": [
+			"#f3eee6",
+			"#d9c7b2",
+			"#7a5c58",
+			"#1f1a24"
+		],
+		"dither": {
+			"method": "smooth"
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

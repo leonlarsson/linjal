@@ -50,6 +50,11 @@ export const OWN_COLOR_SETTINGS = [
 	"ridgelines.colorsBy",
 	"ridgelines.peakLine",
 	"ridgelines.peakBands",
+	"weave.warpOrder",
+	"weave.warpRun",
+	"weave.weftOrder",
+	"weave.weftRun",
+	"weave.splitsColors",
 	"opArt.inksBy",
 ];
 const FRAME_SETTINGS = ["margin", "marginPaint", "borders", "clipsToMargin"] as const;
@@ -65,6 +70,12 @@ const withOwnColorsOf = (from: TSettings, to: TSettings): TSettings =>
 				return value === undefined ? next : { ...next, ...ownPatch(next, path, value) };
 			}, to)
 		: to;
+
+/** Settings with the draft someone drew in another, which goes with its style. */
+const withOwnDraftOf = (from: TSettings, to: TSettings): TSettings => ({
+	...to,
+	weave: { ...to.weave, ownDraft: from.weave.ownDraft },
+});
 
 /** Settings with another pattern's frame: its margin, what fills that, and its borders. */
 export const withFrameOf = (from: TSettings, to: TSettings): TSettings => ({
@@ -87,9 +98,11 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 	const kept = { ...from, ...picked(to, KIND_SETTINGS), ...picked(to, COLOR_SETTINGS) };
 	const next = { ...kept, seed: to.seed };
 	if (from.kind === to.kind) {
-		return withOwnColorsOf(to, next);
+		// Whether a weft takes its warp's stripes is the stripes' own to say, and they stay.
+		const isListed = from.weave.warpStripes.length > 0;
+		return withOwnColorsOf(isListed ? from : to, withOwnDraftOf(to, next));
 	}
-	const { heat, dither, nuIndustrial, sashiko, ridgelines, opArt } = to;
+	const { heat, dither, nuIndustrial, sashiko, ridgelines, weave, opArt } = to;
 	return {
 		...next,
 		heat,
@@ -97,6 +110,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		nuIndustrial,
 		sashiko,
 		ridgelines,
+		weave,
 		opArt,
 		size: samePlaceIn(
 			from.size,
@@ -148,7 +162,7 @@ const colorsOf = (from: TSettings, to: TSettings) => {
 export const withHeld = (from: TSettings, thrown: TSettings, held: THeld): TSettings => {
 	let next = thrown;
 	if (held.kind) {
-		next = { ...next, ...picked(from, KIND_SETTINGS) };
+		next = withOwnDraftOf(from, { ...next, ...picked(from, KIND_SETTINGS) });
 	}
 	if (held.colors) {
 		next = withGlowFor(thrown, withOwnColorsOf(from, { ...next, ...colorsOf(from, next) }));

@@ -1,4 +1,6 @@
 {
+	"name": "Mending",
+	"note": "A mended cloth in nine patches and four mends, its stitches taken out and sewn in again one after another by `flowShift` 0 to 1, with a third of it bare at a time (`unpickedShare`).",
 	"v": 5,
 	"pattern": {
 		"kind": "sashiko",
