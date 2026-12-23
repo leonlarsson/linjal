@@ -495,10 +495,12 @@ const makeLayers = (
 	const small = blurred.ctx;
 	small.save();
 	small.setTransform(1, 0, 0, 1, 0, 0);
+	// A pixel past the edge too: where the size doesn't divide by `shrink`, stretching the glow
+	// back reads that far, and an earlier, larger glow would show there as a thin line.
+	small.clearRect(0, 0, smallWidth + 1, smallHeight + 1);
 	small.beginPath();
 	small.rect(0, 0, smallWidth, smallHeight);
 	small.clip();
-	small.clearRect(0, 0, smallWidth, smallHeight);
 	small.filter = `blur(${(blur / shrink).toFixed(2)}px)`;
 	small.drawImage(
 		source,
