@@ -1274,13 +1274,14 @@ const OwnPatternPage = ({ pageKind }: { pageKind: TPatternKind | null }) => {
 	}, [picture]);
 	useKindAddress({
 		pageKind,
-		kindInHand: kindOfPicture(picture),
+		picture,
 		onArrive: (kind) => {
 			const own = openingOfKind(kind, picture);
 			pageHistory.untouched = own;
 			arriveAt(own);
 			followMotion(undefined);
 			setView("one");
+			return own;
 		},
 	});
 	// The editor is a click away: what it opens on is read in the meantime.

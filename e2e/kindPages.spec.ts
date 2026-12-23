@@ -1,15 +1,12 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "./editor";
+import { expect, patternKind, test } from "./editor";
 
 /** The kind in hand, as its picture in the column says. */
 const kindInHand = (page: Page) =>
-	page.getByRole("group", { name: "Pattern" }).locator("[aria-pressed=true]");
+	page.getByRole("group", { name: "Pattern" }).locator("[aria-current=true]");
 
-const kindOf = (page: Page, name: string) =>
-	page.getByRole("group", { name: "Pattern" }).getByRole("button", { name, exact: true });
-
-const undo = (page: Page) => page.getByRole("button", { name: "Undo" });
+const undo = (page: Page) => page.getByRole("button", { name: "Undo", exact: true });
 
 const linkTo = (kind: string, more: object = {}) =>
 	Buffer.from(
@@ -75,21 +72,23 @@ test("a kind's page opens on that kind, and what was in hand is an undo away", a
 	expect(await keptKind(page)).toBe("triangles");
 	await undo(page).click();
 	await expect(kindInHand(page)).toHaveText("Triangles");
-	await isAt(page, "/patterns/triangles");
-	await page.getByRole("button", { name: "Redo" }).click();
-	await isAt(page, "/patterns/weave");
+	await isAt(page, "/patterns");
+	await page.getByRole("button", { name: "Redo", exact: true }).click();
+	await expect(kindInHand(page)).toHaveText("Weave");
+	await isAt(page, "/patterns");
 });
 
-test("a kind's page is named by the kind in hand, and loads again on what was made there", async ({
+test("a kind's address is let go at the first change, and what was made is kept", async ({
 	page,
 }) => {
 	await page.goto("/");
-	await page.goto("/patterns/triangles");
-	await expect(kindInHand(page)).toHaveText("Triangles");
-	await kindOf(page, "Hexagons").click();
+	await page.goto("/patterns/hexagons");
+	await expect(kindInHand(page)).toHaveText("Hexagons");
 	await isAt(page, "/patterns/hexagons");
 	await expect(page).toHaveTitle(/^Hexagon pattern generator/);
 	await page.getByRole("button", { name: /^Shuffle/ }).click();
+	await isAt(page, "/patterns");
+	await expect(page).toHaveTitle(/^Pattern generator/);
 	await expect.poll(() => keptKind(page)).toBe("hexagons");
 	await page.reload();
 	await expect(kindInHand(page)).toHaveText("Hexagons");
@@ -97,30 +96,40 @@ test("a kind's page is named by the kind in hand, and loads again on what was ma
 	await expect(
 		page.getByRole("group", { name: "Examples" }).locator("[aria-pressed=true]"),
 	).toHaveCount(0);
-	// Two picked in a row, faster than the address follows.
-	await kindOf(page, "Cells").click();
-	await kindOf(page, "Shards").click();
-	await isAt(page, "/patterns/shards");
-	await expect(kindInHand(page)).toHaveText("Shards");
-	// A grid is of no kind.
-	await page.getByText("Grid", { exact: true }).click();
-	await isAt(page, "/patterns");
-	// Back leaves for where one came from, however many kinds were tried.
+	// Back leaves for where one came from.
 	await page.goBack();
 	await isAt(page, "/");
+});
+
+test("a kind's picture is a link to its page, and a plain click puts it in hand", async ({
+	page,
+	context,
+}) => {
+	await page.goto(`/patterns#${linkTo("triangles")}`);
+	const hexagons = patternKind(page, "Hexagons");
+	await expect(hexagons).toHaveAttribute("href", "/patterns/hexagons");
+	const [tab] = await Promise.all([
+		context.waitForEvent("page"),
+		hexagons.click({ modifiers: ["ControlOrMeta"] }),
+	]);
+	await isAt(tab, "/patterns/hexagons");
+	await expect(kindInHand(page)).toHaveText("Triangles");
+	await hexagons.click();
+	await expect(kindInHand(page)).toHaveText("Hexagons");
+	await isAt(page, "/patterns");
 });
 
 test("the generator's own address stays as it is, whatever kind is picked", async ({ page }) => {
 	await page.goto(`/patterns#${linkTo("triangles")}`);
 	await isAt(page, "/patterns");
-	await kindOf(page, "Hexagons").click();
+	await patternKind(page, "Hexagons").click();
 	await expect(kindInHand(page)).toHaveText("Hexagons");
 	await isAt(page, "/patterns");
 });
 
 test("a link's pattern shows on a kind's page too, whichever kind it is", async ({ page }) => {
 	await page.goto(`/patterns/weave#${linkTo("squares")}`);
-	await isAt(page, "/patterns/squares");
+	await isAt(page, "/patterns");
 	await expect(kindInHand(page)).toHaveText("Squares");
 	await expect(page.getByRole("button", { name: "Back to link" })).toBeVisible();
 });

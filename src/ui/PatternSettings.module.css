@@ -60,12 +60,12 @@
 }
 
 /* The chosen one: a thicker outline and louder name, so it isn't told by colour alone. */
-.kind[aria-pressed="true"] {
+.kind[aria-current="true"] {
 	color: var(--text);
 	font-weight: 600;
 }
 
-.kind[aria-pressed="true"] .picture {
+.kind[aria-current="true"] .picture {
 	outline: 2px solid var(--accent);
 	outline-offset: 1px;
 }

@@ -13,7 +13,7 @@ const rowOf = (page: Page) => page.getByRole("group", { name: "Examples" });
 
 /** The kind in hand on the patterns page, as its picture says. */
 const kindInHand = (page: Page) =>
-	page.getByRole("group", { name: "Pattern" }).locator("[aria-pressed=true]");
+	page.getByRole("group", { name: "Pattern" }).locator("[aria-current=true]");
 
 test("an example is picked from all of them by eye, and undo takes it back", async ({ page }) => {
 	await openPatterns(page);

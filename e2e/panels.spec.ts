@@ -312,7 +312,7 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before);
 	// The kinds are pictures to pick from: layers are several shapes.
 	await pickPatternKind(page, "Layers", "Peaks");
-	await expect(page.getByRole("button", { name: "Peaks" })).toHaveAttribute("aria-pressed", "true");
+	await expect(patternKind(page, "Peaks")).toHaveAttribute("aria-current", "true");
 	// A new kind starts from its own size and count, so it's several layers of its own.
 	await expect.poll(made).toBeGreaterThan(2);
 	const layers = await made();
@@ -336,7 +336,7 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 	// Change pattern opens the dialog on its settings, and Update replaces what's in the group.
 	// (The panel's own button: the tool rail's says the same.)
 	await page.getByRole("button", { name: "Change pattern…" }).filter({ hasText: "Change" }).click();
-	await expect(page.getByRole("button", { name: "Peaks" })).toHaveAttribute("aria-pressed", "true");
+	await expect(patternKind(page, "Peaks")).toHaveAttribute("aria-current", "true");
 	await pickPatternKind(page, "Tilings", "Squares");
 	await expect.poll(made).toBe(1);
 	// A mesh's lines have a width and a style of their own.
@@ -1411,10 +1411,7 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	await pickPatternKind(page, "Tilings", "Squares");
 	await page.goto("about:blank");
 	await page.goto(link);
-	await expect(page.getByRole("button", { name: "Hexagons" })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-	);
+	await expect(patternKind(page, "Hexagons")).toHaveAttribute("aria-current", "true");
 	await expect(page.getByRole("button", { name: "Deep sea" })).toHaveAttribute(
 		"aria-pressed",
 		"true",
@@ -1424,10 +1421,7 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	await expect(backToLink).toBeDisabled();
 	await pickPatternKind(page, "Tilings", "Squares");
 	await backToLink.click();
-	await expect(page.getByRole("button", { name: "Hexagons" })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-	);
+	await expect(patternKind(page, "Hexagons")).toHaveAttribute("aria-current", "true");
 	await expect(backToLink).toBeDisabled();
 	// It saves as a picture of the size chosen.
 	const download = page.waitForEvent("download");
@@ -2387,7 +2381,7 @@ test("the pattern settings' search finds any setting, even one Simple leaves out
 	// A kind in another family, by its name.
 	const box = page.getByRole("textbox", { name: "Search settings" });
 	await box.fill("hexagon");
-	await expect(page.getByRole("button", { name: "Hexagons" })).toBeVisible();
+	await expect(patternKind(page, "Hexagons")).toBeVisible();
 	// A section by another word for it: the whole of it.
 	await box.fill("animate");
 	await expect(page.getByRole("button", { name: "Cycle colors" })).toBeVisible();
@@ -2514,7 +2508,7 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 		.locator("canvas[data-picks]")
 		.click({ position: { x: picture.width * 0.4, y: picture.height * 0.5 } });
 	await page.getByRole("button", { name: "Use alone" }).click();
-	await expect(patternKind(page, "Rings")).toHaveAttribute("aria-pressed", "true");
+	await expect(patternKind(page, "Rings")).toHaveAttribute("aria-current", "true");
 	await expect(page.getByRole("button", { name: "Randomize all" })).toHaveCount(0);
 	await page.getByRole("button", { name: "Open in editor" }).click();
 	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 1);
@@ -3094,7 +3088,7 @@ test("the patterns page keeps its address clean: the pattern is kept here, Copy 
 	await page.goto("about:blank");
 	await page.goto(`/patterns#${shared}`);
 	await onCleanPatternsPage(page);
-	await expect(patternKind(page, "Chevrons")).toHaveAttribute("aria-pressed", "true");
+	await expect(patternKind(page, "Chevrons")).toHaveAttribute("aria-current", "true");
 	await expect
 		.poll(async () => (await keptPattern(page)).pattern)
 		.toMatchObject({ kind: "chevrons", seed: 77, colors: ["#d90a26", "#1d1e21"] });
@@ -3275,7 +3269,7 @@ test("the site tells a program how to link to a pattern, and its example opens t
 	expect(link).not.toBe("");
 	await page.goto(new URL(link).pathname + new URL(link).hash);
 	await onCleanPatternsPage(page);
-	await expect(patternKind(page, "Chevrons")).toHaveAttribute("aria-pressed", "true");
+	await expect(patternKind(page, "Chevrons")).toHaveAttribute("aria-current", "true");
 	await expect(page.locator("[data-why-not]")).toHaveCount(0);
 	await expect
 		.poll(async () => (await keptPattern(page)).pattern)

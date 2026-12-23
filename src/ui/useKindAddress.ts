@@ -1,52 +1,39 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 
-import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import type { TPatternKind } from "#/doc/patterns";
+import { kindOfPicture } from "#/editor/kindOpening";
+import type { IPatternPicture } from "#/editor/patternLink";
 
 interface IKindAddress {
 	/** The kind the address names, or null at `/patterns`. */
 	pageKind: TPatternKind | null;
-	/** The kind of the pattern in hand, or null for a grid. */
-	kindInHand: TPatternKind | null;
-	/** The address was changed to another kind's from outside: by Back, or a link. */
-	onArrive: (kind: TPatternKind) => void;
+	/** The pattern in hand. */
+	picture: IPatternPicture;
+	/** The address became another kind's, by Back or a link: puts that kind in hand, and gives it. */
+	onArrive: (kind: TPatternKind) => IPatternPicture;
 }
 
 /**
- * On a kind's page the address names the kind in hand: picked, thrown or undone to another, it's
- * that one's page, and with a grid the generator's own. So an address copied or loaded again is of
- * what's seen. It takes the place of the one before, so the browser's Back leaves the page. At
- * `/patterns` it stays as it is, whatever's in hand.
+ * A kind's address is a way in: it's kept for as long as the pattern is the one the page opened
+ * with, so it can be loaded again or kept as a bookmark, and at the first change it's `/patterns`,
+ * since what's in hand is then someone's own (Copy link shares that). It takes the place of the
+ * kind's, so the browser's Back leaves the page.
  */
-export const useKindAddress = ({ pageKind, kindInHand, onArrive }: IKindAddress) => {
+export const useKindAddress = ({ pageKind, picture, onArrive }: IKindAddress) => {
 	const navigate = useNavigate();
 	const seen = useRef(pageKind);
-	/** The addresses gone to from here that aren't there yet: going takes a moment. */
-	const going = useRef<(TPatternKind | null)[]>([]);
+	const openedWith = useRef(picture);
 	useEffect(() => {
 		if (pageKind !== seen.current) {
 			seen.current = pageKind;
-			const ours = going.current.indexOf(pageKind);
-			going.current = ours === -1 ? [] : going.current.slice(ours + 1);
-			if (ours === -1) {
-				if (pageKind && pageKind !== kindInHand) {
-					onArrive(pageKind);
-				}
-				return;
+			if (pageKind) {
+				openedWith.current = kindOfPicture(picture) === pageKind ? picture : onArrive(pageKind);
 			}
-		}
-		const [headedFor = pageKind] = going.current.slice(-1);
-		if (pageKind === null || kindInHand === headedFor) {
 			return;
 		}
-		going.current.push(kindInHand);
-		void (kindInHand
-			? navigate({
-					to: "/patterns/$kind",
-					params: { kind: PATTERN_KIND_PAGES[kindInHand].slug },
-					replace: true,
-				})
-			: navigate({ to: "/patterns", replace: true }));
-	}, [pageKind, kindInHand]);
+		if (pageKind && (picture !== openedWith.current || kindOfPicture(picture) !== pageKind)) {
+			void navigate({ to: "/patterns", replace: true });
+		}
+	}, [pageKind, picture]);
 };

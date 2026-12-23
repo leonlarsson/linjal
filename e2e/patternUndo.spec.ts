@@ -13,14 +13,14 @@ const kept = (page: Page) =>
 const openOnSquares = async (page: Page) => {
 	const picture = { v: 4, pattern: { kind: "squares", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
-	await expect(page.getByRole("button", { name: "Squares", exact: true })).toHaveAttribute(
-		"aria-pressed",
+	await expect(page.getByRole("link", { name: "Squares", exact: true })).toHaveAttribute(
+		"aria-current",
 		"true",
 	);
 };
 
-const undo = (page: Page) => page.getByRole("button", { name: "Undo" });
-const redo = (page: Page) => page.getByRole("button", { name: "Redo" });
+const undo = (page: Page) => page.getByRole("button", { name: "Undo", exact: true });
+const redo = (page: Page) => page.getByRole("button", { name: "Redo", exact: true });
 
 test("the patterns page undoes and redoes throws, drags and typing, a step each", async ({
 	page,
@@ -48,7 +48,7 @@ test("the patterns page undoes and redoes throws, drags and typing, a step each"
 	// A kind with a Size to drag; the drag is one step however far it goes, and Ctrl+Z takes it
 	// back with the slider still holding the keyboard.
 	await page.getByRole("tab", { name: "Tilings" }).click();
-	await page.getByRole("button", { name: "Squares", exact: true }).click();
+	await page.getByRole("link", { name: "Squares", exact: true }).click();
 	const before = await kept(page);
 	const slider = page.getByRole("slider", { name: "Size" });
 	const box = await slider.locator("xpath=..").boundingBox();
@@ -103,7 +103,7 @@ test("on a phone Undo and Redo are beside the throws, and nothing in the bars is
 		await page.getByRole("button", { name: /^Random(ize)?$/ }).click();
 		await expect(undo(page)).toBeEnabled();
 		for (const name of ["Undo", "Redo", "Search every setting"]) {
-			const box = await page.getByRole("button", { name }).boundingBox();
+			const box = await page.getByRole("button", { name, exact: true }).boundingBox();
 			expect(box && box.x >= 0 && box.x + box.width <= width, `${name} at ${width}`).toBe(true);
 		}
 		await undo(page).click();
@@ -148,8 +148,8 @@ test("in the editor's pattern dialog Ctrl+Z is for the pattern, not the drawing 
 	await page.keyboard.press("Control+z");
 	expect(await read(page, (s) => s.past.length)).toBe(steps);
 	await dialog.getByRole("button", { name: "Randomize" }).click();
-	await expect(dialog.getByRole("button", { name: "Undo" })).toBeEnabled();
-	await dialog.getByRole("button", { name: "Undo" }).click();
+	await expect(dialog.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
+	await dialog.getByRole("button", { name: "Undo", exact: true }).click();
 	await expect.poll(value).toBe(at);
 	// Closed, the drawing's undo is the editor's again.
 	await dialog.getByRole("button", { name: "Cancel" }).click();

@@ -70,6 +70,7 @@ import {
 	WEAVE_STRIPES_GROUP,
 	withOwnScaled,
 } from "#/doc/patternOwnSettings";
+import { addressOfKind } from "#/doc/patternPages";
 import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
@@ -2691,19 +2692,28 @@ export const PatternSettings = ({
 										{(
 											foundKindsShown ?? PATTERN_KINDS.filter((one) => one.family === shownFamily)
 										).map((one) => (
-											<button
+											// A link to the kind's own page, so the browser's menu copies its address and
+											// opens it in a tab; a plain click puts the kind in hand here.
+											<a
 												key={one.id}
-												type="button"
+												href={addressOfKind(one.id)}
+												draggable={false}
 												className={styles.kind}
-												aria-pressed={one.id === settings.kind}
-												onClick={() => setSettings(withKind(settings, one.id))}
+												aria-current={one.id === settings.kind ? "true" : undefined}
+												onClick={(event) => {
+													if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+														return;
+													}
+													event.preventDefault();
+													setSettings(withKind(settings, one.id));
+												}}
 											>
 												{/* At rest: posed at the playhead, a moving angle or colour would redraw
 									    every picture each frame, and the queue would never reach the last. */}
 												<KindPicture kind={one.id} settings={moves?.base ?? settings} />
 
 												<span className={styles.name}>{one.name}</span>
-											</button>
+											</a>
 										))}
 									</div>
 								</div>

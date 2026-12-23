@@ -140,7 +140,7 @@ export const searchSettings = async (page: Page, text: string) => {
 export const patternKind = (within: Page | Locator, kind: string) =>
 	within
 		.getByRole("group", { name: "Pattern", exact: true })
-		.getByRole("button", { name: kind, exact: true });
+		.getByRole("link", { name: kind, exact: true });
 
 /** Opens the gallery of every example, from the patterns page or the pattern dialog, and gives it. */
 export const openExamples = async (page: Page) => {
