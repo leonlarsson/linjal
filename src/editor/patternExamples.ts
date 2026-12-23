@@ -7,8 +7,11 @@ import conveyor from "../../examples/patterns/conveyor.json";
 import dial from "../../examples/patterns/dial.json";
 import dust from "../../examples/patterns/dust.json";
 import ember from "../../examples/patterns/ember.json";
+import goldwork from "../../examples/patterns/goldwork.json";
 import highlands from "../../examples/patterns/highlands.json";
+import mending from "../../examples/patterns/mending.json";
 import moonrise from "../../examples/patterns/moonrise.json";
+import needle from "../../examples/patterns/needle.json";
 import planets from "../../examples/patterns/planets.json";
 import portal from "../../examples/patterns/portal.json";
 import prism from "../../examples/patterns/prism.json";
@@ -64,6 +67,9 @@ export const PATTERN_EXAMPLES: IPatternExample[] = [
 	exampleOf("dial", "Dial", dial),
 	exampleOf("conveyor", "Conveyor", conveyor),
 	exampleOf("rotor", "Rotor", rotor),
+	exampleOf("mending", "Mending", mending),
+	exampleOf("needle", "Needle", needle),
+	exampleOf("goldwork", "Goldwork", goldwork),
 	exampleOf("canyon", "Canyon", canyon),
 	exampleOf("moonrise", "Moonrise", moonrise),
 	exampleOf("highlands", "Highlands", highlands),

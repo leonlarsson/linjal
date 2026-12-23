@@ -1,0 +1,44 @@
+{
+	"v": 5,
+	"pattern": {
+		"kind": "sashiko",
+		"variant": "nested",
+		"seed": 2,
+		"size": 170,
+		"angle": 0,
+		"lineWidth": 3.5,
+		"colors": [
+			"#17161a",
+			"#d9a441",
+			"#f1e6cf"
+		],
+		"sashiko": {
+			"strandCount": 2,
+			"threadColoring": "line"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 8,
+		"tracks": [
+			{
+				"property": "lineDashOffset",
+				"keys": [
+					{
+						"id": "lineDashOffset0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "lineDashOffset1",
+						"time": 8,
+						"value": 2,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

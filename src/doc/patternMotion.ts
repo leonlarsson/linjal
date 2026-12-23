@@ -8,6 +8,7 @@ import {
 	isAngleOfColors,
 	linesAreOn,
 	patternKindOf,
+	whyLineStyleIsOff,
 	whyNoAngle,
 	withPatternRemade,
 } from "./patterns";
@@ -540,11 +541,11 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
-	if (settings.kind === "nuIndustrial" || settings.kind === "ridgelines") {
+	if (["nuIndustrial", "sashiko", "ridgelines"].includes(settings.kind)) {
 		return null;
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial and Ridgelines flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko and Ridgelines flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -598,11 +599,15 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			id: "march",
 			name: "March",
 			hint: "Dashes and dots run along the lines.",
+			hintOf: ({ kind }) =>
+				kind === "sashiko"
+					? "Every stitch runs on along its line, into the next one's place."
+					: "Dashes and dots run along the lines.",
 			property: "lineDashOffset",
 			whyOff: (settings) =>
 				!linesAreOn(settings)
 					? "Needs lines: turn them on under Lines."
-					: settings.lineStyle === "solid"
+					: settings.lineStyle === "solid" && !whyLineStyleIsOff(settings)
 						? "Needs dashed or dotted lines."
 						: null,
 		},
@@ -614,9 +619,11 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			name: "Cycle colors",
 			hint: "Each color turns into the next, round and round.",
 			hintOf: ({ kind }) =>
-				patternKindOf(kind).turnsOwnColors
-					? "A wipe across gives everything the next color, the background too."
-					: "Each color turns into the next, round and round.",
+				kind === "sashiko"
+					? "Thread by thread, each stitch is sewn again in the next color. The cloth stays."
+					: patternKindOf(kind).turnsOwnColors
+						? "A wipe across gives everything the next color, the background too."
+						: "Each color turns into the next, round and round.",
 			property: "colorOffset",
 			lengthFor: ({ kind, colors }) =>
 				patternKindOf(kind).turnsOwnColors ? colors.length * 3 : null,
@@ -696,19 +703,23 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "Heat runs along the paths in pulses, and the specks twinkle."
 					: kind === "nuIndustrial"
 						? "Dials turn, levels rise and fall, hatching marches, and tapes run past."
-						: kind === "ridgelines"
-							? "Flies on over the land: lines come up at the horizon and pass in front."
-							: "Its ripples, stripes or light travel on.",
+						: kind === "sashiko"
+							? "The stitches are taken out one after another across the cloth, and sewn in again."
+							: kind === "ridgelines"
+								? "Flies on over the land: lines come up at the horizon and pass in front."
+								: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: ({ kind, variant }) =>
-				kind === "ridgelines"
-					? 16
-					: kind === "nuIndustrial"
-						? variant === "tape"
-							? 30
-							: 12
-						: null,
+				kind === "nuIndustrial"
+					? variant === "tape"
+						? 30
+						: 12
+					: kind === "sashiko"
+						? 12
+						: kind === "ridgelines"
+							? 16
+							: null,
 			whyOff: whyNoFlow,
 		},
 		1,
