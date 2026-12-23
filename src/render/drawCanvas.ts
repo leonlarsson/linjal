@@ -827,17 +827,17 @@ const drawUnmasked = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
 };
 
 /**
- * Spare canvases for groups drawn as one, by how deep the group is: kept apart from the shapes'
- * own, so a group's canvas is never let go while its shapes are still being drawn on it.
+ * Spare canvases for groups drawn as one, by how deep the group is, and for what's cut out by a
+ * mask: kept apart from the shapes' own, so a group's canvas is never let go while its shapes are
+ * still being drawn on it.
  */
 const groupLayers = new Map<string, ILayer>();
 
-const groupLayerOf = (depth: number, width: number, height: number): ILayer | null => {
+const groupLayerOf = (use: string, width: number, height: number): ILayer | null => {
 	const fittingWidth = layerSizeFor(width);
 	const fittingHeight = layerSizeFor(height);
-	// One canvas per depth: a larger group than the last gets a larger one.
-	const key = String(depth);
-	let layer = groupLayers.get(key);
+	// One canvas per use: a larger group than the last gets a larger one.
+	let layer = groupLayers.get(use);
 	if (!layer || layer.canvas.width < fittingWidth || layer.canvas.height < fittingHeight) {
 		const canvas = document.createElement("canvas");
 		canvas.width = Math.max(fittingWidth, layer?.canvas.width ?? 0);
@@ -851,9 +851,94 @@ const groupLayerOf = (depth: number, width: number, height: number): ILayer | nu
 			layer.canvas.height = 0;
 		}
 		layer = { canvas, ctx };
-		groupLayers.set(key, layer);
+		groupLayers.set(use, layer);
 	}
 	return layer;
+};
+
+/** Whether two groups show inside the very same masks, and lie over what's under them plainly. */
+const isMaskedAlike = (one: IDrawGroup, other: IDrawGroup) =>
+	!!one.clips &&
+	one.clips.length === other.clips?.length &&
+	one.clips.every((clip, index) => clip === other.clips?.[index]) &&
+	one.blend === "normal" &&
+	other.blend === "normal";
+
+/** The part of the canvas a mask lets anything show on. */
+const reachOfMask = (clip: TPath, view: TMatrix, width: number, height: number) =>
+	reachOf(
+		{
+			shapeId: "",
+			opacity: 1,
+			blend: "normal",
+			glow: null,
+			items: [{ path: clip, matrix: [1, 0, 0, 1, 0, 0] }],
+		},
+		view,
+		width,
+		height,
+	);
+
+/**
+ * Draws neighbours that share their masks together on a spare canvas, and cuts them out of it
+ * once. Each cut out by itself, their edges would lie over each other: a pixel half inside the
+ * mask, covered by half a dozen times, comes out nearly whole, so the edge is jagged and has the
+ * colors under the top one in it. False where there's no canvas to do it on.
+ */
+const drawMaskedTogether = (
+	ctx: TContext,
+	together: IDrawGroup[],
+	clips: TPath[],
+	view: TMatrix,
+	depth: number,
+): boolean => {
+	const { width, height } = ctx.canvas;
+	let [left, top, right, bottom] = [0, 0, width, height];
+	for (const clip of clips) {
+		const reach = reachOfMask(clip, view, width, height);
+		left = Math.max(left, reach?.x ?? width);
+		top = Math.max(top, reach?.y ?? height);
+		right = Math.min(right, reach ? reach.x + reach.width : 0);
+		bottom = Math.min(bottom, reach ? reach.y + reach.height : 0);
+	}
+	if (right <= left || bottom <= top) {
+		return true;
+	}
+	const spare = groupLayerOf(`masked-${depth}`, right - left, bottom - top);
+	if (!spare) {
+		return false;
+	}
+	const ontoSpare = multiply([1, 0, 0, 1, -left, -top], view);
+	const on = spare.ctx;
+	on.setTransform(1, 0, 0, 1, 0, 0);
+	on.clearRect(0, 0, spare.canvas.width, spare.canvas.height);
+	for (const group of together) {
+		drawUnmasked(on, group, ontoSpare);
+	}
+	on.save();
+	on.setTransform(...ontoSpare);
+	on.globalCompositeOperation = "destination-in";
+	on.fillStyle = "#000000";
+	for (const clip of clips) {
+		trace(on, clip);
+		on.fill("evenodd");
+	}
+	on.restore();
+	ctx.save();
+	ctx.setTransform(1, 0, 0, 1, 0, 0);
+	ctx.drawImage(
+		spare.canvas,
+		0,
+		0,
+		right - left,
+		bottom - top,
+		left,
+		top,
+		right - left,
+		bottom - top,
+	);
+	ctx.restore();
+	return true;
 };
 
 /**
@@ -866,8 +951,25 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 	while (at < groups.length) {
 		const layer = groups[at].layers?.[depth];
 		if (!layer) {
-			drawGroup(ctx, groups[at], view);
-			at += 1;
+			const first = groups[at];
+			let last = at + 1;
+			while (
+				last < groups.length &&
+				!groups[last].layers?.[depth] &&
+				isMaskedAlike(first, groups[last])
+			) {
+				last += 1;
+			}
+			const alike = groups.slice(at, last);
+			const isStacked = alike.length > 1 || (first.blend === "normal" && first.items.length > 1);
+			const isDrawn =
+				first.clips && isStacked && drawMaskedTogether(ctx, alike, first.clips, view, depth);
+			if (!isDrawn) {
+				for (const group of alike) {
+					drawGroup(ctx, group, view);
+				}
+			}
+			at = last;
 			continue;
 		}
 		let end = at + 1;
@@ -896,7 +998,7 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 		if (right <= left || bottom <= top) {
 			continue;
 		}
-		const spare = groupLayerOf(depth, right - left, bottom - top);
+		const spare = groupLayerOf(String(depth), right - left, bottom - top);
 		if (!spare) {
 			continue;
 		}
