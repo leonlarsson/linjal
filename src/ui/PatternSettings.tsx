@@ -39,12 +39,19 @@ import type { TWarp } from "#/doc/patternOpArt";
 import { warpNameOf, withPlacesDealt } from "#/doc/patternOpArtLook";
 import {
 	AREA_SETTINGS,
+	COMPANION_SETTINGS,
 	CONNECTION_SETTINGS,
+	companionListOf,
+	companionNameOf,
 	dealtAsChosen,
 	freeIdIn,
 	HOTSPOT_SETTINGS,
+	type IItemList,
+	type IOwnGroup,
 	type IPlacedList,
 	LANDFORM_SETTINGS,
+	lineShapeNameOf,
+	lineShapeSettingsOf,
 	MOST_AREAS,
 	MOST_MOTIFS,
 	MOST_STRIPES,
@@ -66,6 +73,8 @@ import {
 	type TChosenMotif,
 	type TConnection,
 	type THotspot,
+	type TLineCompanion,
+	type TLineShape,
 	type TOrb,
 	type TOwnSetting,
 	TUNNEL_SETTINGS,
@@ -104,6 +113,7 @@ import {
 	whyLinePositionIsOff,
 	whyLineStyleIsOff,
 	whyNoAngle,
+	whyNoLineWidth,
 	whyNoStyle,
 	whySharesDontApply,
 	withKind,
@@ -245,6 +255,7 @@ const drawKindPicture = (
 				sashiko: DEFAULT_PATTERN.sashiko,
 				ridgelines: DEFAULT_PATTERN.ridgelines,
 				weave: DEFAULT_PATTERN.weave,
+				oneLine: DEFAULT_PATTERN.oneLine,
 				opArt: DEFAULT_PATTERN.opArt,
 			},
 			OWN_IN_PICTURE,
@@ -269,6 +280,7 @@ const drawKindPicture = (
 		// The picture is a quarter of an artboard's size: its lines are kept thin.
 		lineWidth: picture.lineWidth ?? Math.min(settings.lineWidth, 1),
 		angle: startsWith?.angle ?? settings.angle,
+		lineStyle: startsWith?.lineStyle ?? settings.lineStyle,
 		box: { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height },
 	});
 	showPicture(
@@ -576,12 +588,14 @@ interface IOwnFieldProps {
 	value: unknown;
 	/** Why it changes nothing just now, or null when it does. */
 	off: string | null;
+	/** The choices there are just now, where that isn't all of them. */
+	options?: { value: string; label: string }[];
 	action?: ReactNode;
 	onChange: (value: unknown) => void;
 }
 
 /** The field of a setting only one kind goes by, made from its entry in the list of them. */
-const OwnField = ({ setting: one, value, off, action, onChange }: IOwnFieldProps) => {
+const OwnField = ({ setting: one, value, off, options, action, onChange }: IOwnFieldProps) => {
 	const setting = one as TOwnSetting<never>;
 	const common = {
 		label: setting.label ?? setting.name,
@@ -596,7 +610,7 @@ const OwnField = ({ setting: one, value, off, action, onChange }: IOwnFieldProps
 			<ChoiceField
 				{...common}
 				value={value as string}
-				options={setting.options}
+				options={options ?? setting.options}
 				onChange={onChange}
 			/>
 		);
@@ -854,7 +868,8 @@ const placesOfList = (
 	};
 
 interface IPlacingButtonsProps {
-	list: IPlacedList;
+	/** One with a place for each has the button that puts them on the picture. */
+	list: IItemList | IPlacedList;
 	/** What adding one does, as the button's tooltip. */
 	hint: string;
 	/** Placing them on the picture itself, where there's a picture to place them on. */
@@ -920,16 +935,18 @@ const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => 
 				</div>
 			)}
 
-			<Button
-				size="sm"
-				icon={places?.isOn ? "check" : "target"}
-				disabled={!places}
-				disabledReason="Works on the patterns page, for one pattern"
-				aria-label={`${places?.isOn ? "Done placing" : "Place on picture"}, ${list.names.toLowerCase()}`}
-				onClick={() => places?.onToggle(!places.isOn)}
-			>
-				{places?.isOn ? "Done placing" : "Place on picture"}
-			</Button>
+			{"withMoved" in list && (
+				<Button
+					size="sm"
+					icon={places?.isOn ? "check" : "target"}
+					disabled={!places}
+					disabledReason="Works on the patterns page, for one pattern"
+					aria-label={`${places?.isOn ? "Done placing" : "Place on picture"}, ${list.names.toLowerCase()}`}
+					onClick={() => places?.onToggle(!places.isOn)}
+				>
+					{places?.isOn ? "Done placing" : "Place on picture"}
+				</Button>
+			)}
 		</>
 	);
 };
@@ -1175,7 +1192,8 @@ const LandformSample = ({ form, colors }: { form: TLandform; colors: string[] })
 };
 
 interface IPlacedRowsProps<T extends { id: string; isPlaced: boolean }>
-	extends Pick<IOrbsProps, "list" | "places" | "isFolded" | "keyOf" | "onChange"> {
+	extends Pick<IOrbsProps, "places" | "isFolded" | "keyOf" | "onChange"> {
+	list: IItemList;
 	items: T[];
 	/** Where they are in the settings: `ridgelines.landforms`. */
 	path: string;
@@ -1281,6 +1299,85 @@ const Landforms = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** What each shape in a line looks like, small. */
+const LINE_SHAPE_PATHS: Record<TLineShape["shape"], string> = {
+	heart: "M14 14L8.6 8.4A3.2 3.2 0 0 1 14 4.6A3.2 3.2 0 0 1 19.4 8.4Z",
+	star: "M14 1.5L15.6 6H20.4L16.5 8.8L18 13.4L14 10.6L10 13.4L11.5 8.8L7.6 6H12.4Z",
+	ball: "M20 8A6 6 0 1 1 8 8A6 6 0 1 1 20 8M10.5 7A4 4 0 0 1 13.5 4.4",
+	disc: "M20 8A6 6 0 1 1 8 8A6 6 0 1 1 20 8",
+	ring: "M20 8A6 6 0 1 1 8 8A6 6 0 1 1 20 8M16.8 8A2.8 2.8 0 1 1 11.2 8A2.8 2.8 0 1 1 16.8 8",
+	moon: "M17 2.6A6 6 0 1 0 19.6 10.4A5 5 0 0 1 17 2.6",
+	band: "M0 5H28M0 11H28",
+	hills: "M0 10C4 10 5 4 9.5 4S15 10 18 10S23 6 28 6",
+};
+
+/** The lines beside a line, small: the first one's middle, sides, shadow, or its way ahead. */
+const COMPANION_PATHS: Record<TLineCompanion["style"], string> = {
+	inline: "M0 3H28M0 8H28M0 13H28",
+	casing: "M0 2H28M0 5H28M0 11H28M0 14H28",
+	shadow: "M0 4H28M0 9H28M4 13H28",
+	track: "M0 8H14M17 8H19M22 8H24M27 8H28",
+};
+
+interface ILineSampleProps {
+	path: string;
+	colors: string[];
+}
+
+const LineSample = ({ path, colors }: ILineSampleProps) => (
+	<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+		<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+			<path d={path} fill="none" stroke={markColorsOf(colors)[0]} strokeLinejoin="round" />
+		</svg>
+	</span>
+);
+
+/** The shapes in a line, as a list, and the settings of the one picked. */
+const LineShapes = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, oneLine } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={oneLine.focuses}
+			path="oneLine.focuses"
+			itemSettings={lineShapeSettingsOf(settings)}
+			hint="Draws a shape with the line, which never breaks: it runs finer and thicker there."
+			nameOf={lineShapeNameOf}
+			textOf={({ shape, size }) =>
+				shape === "hills"
+					? "all over"
+					: `${inPercent(size)}% ${shape === "band" ? "wide" : "large"}`
+			}
+			sampleOf={({ shape }) => <LineSample path={LINE_SHAPE_PATHS[shape]} colors={colors} />}
+			onItemsChange={(focuses) => rest.onChange({ oneLine: { ...oneLine, focuses } })}
+		/>
+	);
+};
+
+/** The lines beside One line's, as a list, and the settings of the one picked. */
+const LinesBeside = ({
+	settings,
+	...rest
+}: Pick<IOrbsProps, "settings" | "keyOf" | "onChange">) => {
+	const { colors, oneLine } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			list={companionListOf(settings)}
+			items={oneLine.companions}
+			path="oneLine.companions"
+			itemSettings={COMPANION_SETTINGS}
+			hint="Another line that keeps to this one all the way. A casing with an inline in it looks like a road."
+			nameOf={companionNameOf}
+			textOf={({ width, strength }) =>
+				`${inPercent(width)}% wide${strength < 1 ? `, ${inPercent(strength)}% strong` : ""}`
+			}
+			sampleOf={({ style }) => <LineSample path={COMPANION_PATHS[style]} colors={colors} />}
+			onItemsChange={(companions) => rest.onChange({ oneLine: { ...oneLine, companions } })}
+		/>
+	);
+};
+
 /** What each kind of warp does to straight lines, small. */
 const WARP_LINES = {
 	Bulge: "M0 2H28M0 6C8 6 9 4 14 4S20 6 28 6M0 10C8 10 9 12 14 12S20 10 28 10M0 14H28",
@@ -1358,7 +1455,13 @@ const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
 };
 
 /** The lists of things placed on the picture that every kind with them shows alike. */
-const PLACED_LISTS = { landforms: Landforms, orbs: Orbs, tunnels: Tunnels, warps: Warps };
+const PLACED_LISTS = {
+	landforms: Landforms,
+	orbs: Orbs,
+	shapes: LineShapes,
+	tunnels: Tunnels,
+	warps: Warps,
+};
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
 const withEnd = (pointIds: string[], end: number, id: string) =>
@@ -2238,6 +2341,7 @@ const MOTION_ICONS: Record<string, TIconName> = {
 	turn: "rotateCw",
 	drift: "waves",
 	flow: "wind",
+	draw: "pencil",
 	pulse: "zap",
 };
 
@@ -2673,6 +2777,9 @@ export const PatternSettings = ({
 	const isDrawn = drawsOwnLines(settings);
 	// A field its style doesn't draw by is greyed, saying why instead of what it does.
 	const leftOut = (setting: TPatternSetting) => whyLeftOut(settings, setting);
+	const isLeftOut = (setting: TPatternSetting) => !!kind.leavesOutUnused && !!leftOut(setting);
+	/** Whether a line setting shows: always, but on a kind that leaves out what has nothing to do. */
+	const showsLine = (off: string | boolean | null | undefined) => !kind.leavesOutUnused || !off;
 	// Every kind's lines follow one model (`linesOf()`): what its switch is called, and why a
 	// line setting is greyed when they're off.
 	const lines = linesOf(settings);
@@ -2688,6 +2795,7 @@ export const PatternSettings = ({
 			: undefined;
 	const linesOff =
 		isDrawn || settings.hasLines || !lineSwitch ? null : `Turn on ${lineSwitch.label} first.`;
+	const noLineWidth = whyNoLineWidth(settings);
 	const styleOff = whyLineStyleIsOff(settings);
 	// An old Map's Line color was its outlines' alone, so it waits for them like the rest.
 	const colorOff = linesAreOn(settings)
@@ -2729,11 +2837,17 @@ export const PatternSettings = ({
 			onChange={([x, y]) => change({ center: [x / 100, y / 100] })}
 		/>
 	);
+	const isPenned = kind.id === "oneLine" && settings.oneLine.nib > 0;
 	const angleField = (
 		<SliderField
 			label="Angle"
 			action={keyOf("angle", "angle")}
-			hint={whyNoAngle(settings) ?? "Which way the pattern and its colors run."}
+			hint={
+				whyNoAngle(settings) ??
+				(isPenned
+					? "Which way the pen is held: along it the line is thinnest. Colors that go across the picture turn with it."
+					: "Which way the pattern and its colors run.")
+			}
 			disabled={!!whyNoAngle(settings)}
 			value={settings.angle}
 			min={-180}
@@ -2743,16 +2857,39 @@ export const PatternSettings = ({
 			onChange={(angle) => change({ angle })}
 		/>
 	);
+	const isOwnShown = (one: TOwnSetting) =>
+		!one.isLeftOut?.(settings) && (!one.isForMotion || isAnimate);
 	const ownField = (one: TOwnSetting) => (
 		<OwnField
 			key={one.path}
 			setting={one}
 			value={ownValueOf(settings, one.path)}
 			off={one.whyOff?.(settings) ?? null}
+			options={
+				one.type === "choice" && one.isOptionLeftOut
+					? one.options.filter(
+							({ value }) =>
+								!one.isOptionLeftOut?.(settings, value) || value === ownValueOf(settings, one.path),
+						)
+					: undefined
+			}
 			action={keyOf(ownPathIn(settings, one.path), one.name.toLowerCase())}
 			onChange={(value) => change(ownPatch(settings, one.path, value))}
 		/>
 	);
+	/** The setting an angle is shown under, for a kind that leaves out what has nothing to do. */
+	const anglesOwner =
+		!kind.leavesOutUnused || whyNoAngle(settings)
+			? null
+			: isPenned
+				? "oneLine.nib"
+				: "oneLine.coloring";
+	/** What's on in a group, said while it's folded. */
+	const whatIsOnIn = (group: IOwnGroup) =>
+		group.settings
+			.filter((one) => !one.ownerPath && isOwnShown(one) && ownValueOf(settings, one.path) !== 0)
+			.map(({ name }) => name)
+			.join(", ") || "None";
 	const placedLists = placedListsOf(settings);
 	const listOf = (id: IPlacedList["id"]) => placedLists.find((one) => one.id === id);
 	const placedHotspots = listOf("hotspots");
@@ -2927,18 +3064,10 @@ export const PatternSettings = ({
 
 						{!isAll &&
 							ownSettingsOf(kind.id)
-								.filter((one) => kind.simpleOwn?.includes(one.path))
-								.map((one) => (
-									<OwnField
-										key={one.path}
-										setting={one}
-										value={ownValueOf(settings, one.path)}
-										off={one.whyOff?.(settings) ?? null}
-										onChange={(value) => change(ownPatch(settings, one.path, value))}
-									/>
-								))}
+								.filter((one) => kind.simpleOwn?.includes(one.path) && isOwnShown(one))
+								.map(ownField)}
 
-						{shows("count") && (
+						{shows("count") && !isLeftOut("count") && (
 							<SliderField
 								label={kind.countName ?? "Count"}
 								action={keyOf("count", "count")}
@@ -2956,6 +3085,8 @@ export const PatternSettings = ({
 
 						{!isAll && placedListIn("orbs", true)}
 
+						{!isAll && placedListIn("shapes", true)}
+
 						{!isAll && placedListIn("tunnels", true)}
 
 						{!isAll && placedListIn("warps", true)}
@@ -2969,7 +3100,7 @@ export const PatternSettings = ({
 							/>
 						)}
 
-						{shows("stray") && (
+						{shows("stray") && !isLeftOut("stray") && (
 							<SliderField
 								label={kind.strayName ?? "Irregular"}
 								action={keyOf("stray", "irregular")}
@@ -3106,7 +3237,7 @@ export const PatternSettings = ({
 							</OwnedFields>
 						)}
 
-						{isAll && uses("angle") && angleField}
+						{isAll && uses("angle") && !kind.leavesOutUnused && angleField}
 
 						<Field label="Color set" hint="Swaps all the colors for a set that goes together.">
 							<div className={styles.setsColumn}>
@@ -3303,6 +3434,17 @@ export const PatternSettings = ({
 						</Group>
 					)}
 
+					{isAll && kind.id === "oneLine" && (
+						<Group
+							title="Shapes in the line"
+							foldId="one-line-shapes"
+							isFolding
+							keywords="heart star ball disc ring moon band hills focus density finer picture pull lens place"
+						>
+							{placedListIn("shapes")}
+						</Group>
+					)}
+
 					{isAll && listOf("tunnels") && (
 						<Group
 							title={listOf("tunnels")?.names ?? ""}
@@ -3332,6 +3474,8 @@ export const PatternSettings = ({
 								title={group.title}
 								foldId={group.id}
 								isFolding
+								isOpenAtFirst={!group.isFoldedAtFirst}
+								summary={group.isFoldedAtFirst ? whatIsOnIn(group) : undefined}
 								keywords={group.keywords}
 							>
 								{group.id === "weave-structure" && draftFields}
@@ -3359,10 +3503,15 @@ export const PatternSettings = ({
 								)}
 
 								{group.settings
-									.filter((one) => !one.ownerPath && group.id !== WEAVE_STRIPES_GROUP)
+									.filter(
+										(one) => !one.ownerPath && isOwnShown(one) && group.id !== WEAVE_STRIPES_GROUP,
+									)
 									.map((one) => {
-										const owned = group.settings.filter(({ ownerPath }) => ownerPath === one.path);
-										return owned.length === 0 ? (
+										const owned = group.settings.filter(
+											(other) => other.ownerPath === one.path && isOwnShown(other),
+										);
+										const hasAngle = one.path === anglesOwner;
+										return owned.length === 0 && !hasAngle ? (
 											ownField(one)
 										) : (
 											<OwnedFields
@@ -3372,6 +3521,8 @@ export const PatternSettings = ({
 												owner={ownField(one)}
 											>
 												{owned.map(ownField)}
+
+												{hasAngle && angleField}
 											</OwnedFields>
 										);
 									})}
@@ -3386,6 +3537,19 @@ export const PatternSettings = ({
 							</Group>
 						))}
 
+					{isAll && kind.id === "oneLine" && (
+						<Group
+							title="Lines beside it"
+							foldId="one-line-beside"
+							isFolding
+							isOpenAtFirst={false}
+							summary={settings.oneLine.companions.map(companionNameOf).join(", ") || "None"}
+							keywords="second line inline casing shadow track road tube outline"
+						>
+							<LinesBeside settings={settings} keyOf={keyOf} onChange={change} />
+						</Group>
+					)}
+
 					{isAll && kind.id === "ridgelines" && (
 						<Group
 							title={listOf("orbs")?.names ?? ""}
@@ -3397,7 +3561,7 @@ export const PatternSettings = ({
 						</Group>
 					)}
 
-					{(isAll ? lines !== "none" : isDrawn) && (
+					{(isAll ? lines !== "none" : isDrawn && !noLineWidth) && (
 						<Group
 							title={linesToggle ? lineSwitch.label : "Lines"}
 							foldId="lines"
@@ -3415,18 +3579,20 @@ export const PatternSettings = ({
 								/>
 							)}
 
-							<SliderField
-								label="Line width"
-								action={keyOf("lineWidth", "line width")}
-								hint={linesOff ?? "How wide its lines are."}
-								value={settings.lineWidth}
-								min={0.5}
-								max={lines === "cells" || lines === "outlines" ? 12 : 24}
-								step={0.5}
-								suffix="px"
-								disabled={!!linesOff}
-								onChange={(lineWidth) => change({ lineWidth })}
-							/>
+							{showsLine(noLineWidth) && (
+								<SliderField
+									label="Line width"
+									action={keyOf("lineWidth", "line width")}
+									hint={linesOff ?? noLineWidth ?? "How wide its lines are."}
+									value={settings.lineWidth}
+									min={0.5}
+									max={lines === "cells" || lines === "outlines" ? 12 : 24}
+									step={0.5}
+									suffix="px"
+									disabled={!!(linesOff ?? noLineWidth)}
+									onChange={(lineWidth) => change({ lineWidth })}
+								/>
+							)}
 
 							{isAll && (
 								<OwnedFields
@@ -3442,47 +3608,51 @@ export const PatternSettings = ({
 										/>
 									}
 								>
-									<SliderField
-										label="Gap"
-										action={keyOf("lineGapScale", "line gap")}
-										hint={
-											linesOff ??
-											styleOff ??
-											(settings.lineStyle === "solid"
-												? "Solid lines have no gaps. Choose Dashed or Dotted."
-												: "How far apart the dashes or dots are: 100% as the style spaces them, growing with the width.")
-										}
-										value={Math.round(settings.lineGapScale * 100)}
-										min={25}
-										max={400}
-										step={5}
-										suffix="%"
-										disabled={!!linesOff || !!styleOff || settings.lineStyle === "solid"}
-										onChange={(value) => change({ lineGapScale: value / 100 })}
-									/>
+									{showsLine(settings.lineStyle === "solid") && (
+										<SliderField
+											label="Gap"
+											action={keyOf("lineGapScale", "line gap")}
+											hint={
+												linesOff ??
+												styleOff ??
+												(settings.lineStyle === "solid"
+													? "Solid lines have no gaps. Choose Dashed or Dotted."
+													: "How far apart the dashes or dots are: 100% as the style spaces them, growing with the width.")
+											}
+											value={Math.round(settings.lineGapScale * 100)}
+											min={25}
+											max={400}
+											step={5}
+											suffix="%"
+											disabled={!!linesOff || !!styleOff || settings.lineStyle === "solid"}
+											onChange={(value) => change({ lineGapScale: value / 100 })}
+										/>
+									)}
 
-									<SliderField
-										label="Dash length"
-										action={keyOf("lineDashScale", "dash length")}
-										hint={
-											linesOff ??
-											styleOff ??
-											(settings.lineStyle === "dashed"
-												? "How long each dash is: 100% as the style draws it, growing with the width."
-												: "Only dashed lines have dashes. Choose Dashed.")
-										}
-										value={Math.round(settings.lineDashScale * 100)}
-										min={25}
-										max={400}
-										step={5}
-										suffix="%"
-										disabled={!!linesOff || !!styleOff || settings.lineStyle !== "dashed"}
-										onChange={(value) => change({ lineDashScale: value / 100 })}
-									/>
+									{showsLine(settings.lineStyle !== "dashed") && (
+										<SliderField
+											label="Dash length"
+											action={keyOf("lineDashScale", "dash length")}
+											hint={
+												linesOff ??
+												styleOff ??
+												(settings.lineStyle === "dashed"
+													? "How long each dash is: 100% as the style draws it, growing with the width."
+													: "Only dashed lines have dashes. Choose Dashed.")
+											}
+											value={Math.round(settings.lineDashScale * 100)}
+											min={25}
+											max={400}
+											step={5}
+											suffix="%"
+											disabled={!!linesOff || !!styleOff || settings.lineStyle !== "dashed"}
+											onChange={(value) => change({ lineDashScale: value / 100 })}
+										/>
+									)}
 								</OwnedFields>
 							)}
 
-							{isAll && (
+							{isAll && showsLine(settings.lineStyle === "dotted") && (
 								<SegmentedField
 									label="Line ends"
 									hint={
@@ -3498,7 +3668,7 @@ export const PatternSettings = ({
 								/>
 							)}
 
-							{isAll && (
+							{isAll && showsLine(whyLinePositionIsOff(settings)) && (
 								<SegmentedField
 									label="Line position"
 									hint={

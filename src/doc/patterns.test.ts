@@ -697,6 +697,20 @@ describe("changing kind", () => {
 		expect(withKind(dots, "dots")).toBe(dots);
 	});
 
+	it.each(["dotted", "dashed"] as const)(
+		"starts a One line whole, whatever was %s before it, and leaves one that says so",
+		(lineStyle) => {
+			const before = { ...DEFAULT_PATTERN, kind: "waves" as const, lineStyle };
+			const line = withKind(before, "oneLine");
+			expect(line.lineStyle).toBe("solid");
+			expect(withKind(before, "flow").lineStyle).toBe(lineStyle);
+			// Chosen on it, it stays while it's one, and goes on to the next kind as any choice does.
+			const chosen = { ...line, lineStyle };
+			expect(withKind(chosen, "oneLine")).toBe(chosen);
+			expect(withKind(chosen, "flow").lineStyle).toBe(lineStyle);
+		},
+	);
+
 	it("resets to the starting settings without leaving the kind", () => {
 		const arches = startingSettingsOf("arches");
 		expect(arches.kind).toBe("arches");

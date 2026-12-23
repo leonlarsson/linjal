@@ -1,7 +1,7 @@
 {
 	"name": "Duet",
 	"note": "Two bulges that overlap, each with a color of its own in its middle, so where they press together reads as one skin.",
-	"v": 8,
+	"v": 9,
 	"pattern": {
 		"kind": "opArt",
 		"variant": "checks",

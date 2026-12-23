@@ -1,7 +1,7 @@
 {
 	"name": "Drapes",
 	"note": "Plain black on white: two rolls make the folds, and one wide wave laid over both makes the cloth hang.",
-	"v": 8,
+	"v": 9,
 	"pattern": {
 		"kind": "opArt",
 		"variant": "stripes",

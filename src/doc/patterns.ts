@@ -36,6 +36,9 @@ import {
 	withOwnEnds,
 } from "./patternMarks";
 import { nuIndustrialIn } from "./patternNuIndustrial";
+import { oneLineIn } from "./patternOneLine";
+import { MOST_SQUARES } from "./patternOneLineCourse";
+import { ONE_LINE_COLORS, withOneLineLook } from "./patternOneLineLooks";
 import { opArtIn } from "./patternOpArt";
 import { opArtLook, withOpArtStyle } from "./patternOpArtLook";
 import {
@@ -118,6 +121,7 @@ import {
 	FacetsSchema,
 	HeatSchema,
 	NuIndustrialSchema,
+	OneLineSchema,
 	OpArtSchema,
 	RidgelinesOrbSchema,
 	RidgelinesSchema,
@@ -216,7 +220,7 @@ export interface IColorSet {
 }
 
 /** The settings a kind can start with a value of its own for (`startsWith`). */
-type TStartingSetting = "angle" | "stray" | "cellGap" | "lineWidth";
+type TStartingSetting = "size" | "angle" | "stray" | "cellGap" | "lineWidth" | "lineStyle";
 
 export interface IPatternKind {
 	/** The link version it came with, when not there from the start: older grids never throw it. */
@@ -258,6 +262,8 @@ export interface IPatternKind {
 	simpleAmount?: "size" | "count";
 	/** The settings of its own that Simple shows too, by their paths. */
 	simpleOwn?: string[];
+	/** Its panel leaves out what does nothing just now, where others show it greyed. */
+	leavesOutUnused?: boolean;
 	/**
 	 * Colors made for it, the first its ground: the panel offers them before the sets any kind
 	 * takes, Reset starts from the first, and a random one is thrown in them oftener than not.
@@ -304,6 +310,8 @@ const MESH_USES: TPatternSetting[] = ["size", "stray", "coloring"];
 /** Why Massif and Crater have no height of their own. */
 const NO_LAND_HEIGHT =
 	"This land is a plain: each peak and valley on it has a height of its own, in their list.";
+/** Why a One line in any other style has no number of keys. */
+const ONLY_KEYS = "Only the Keys style is made of keys.";
 
 export const PATTERN_KINDS: IPatternKind[] = [
 	{
@@ -605,7 +613,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		name: "Op art",
 		family: "layers",
 		uses: ["size", "angle"],
-		addedIn: 8,
+		addedIn: 9,
 		sizeHint:
 			"How large a square, a dot or a cube is, or how wide a stripe, where nothing bends it. In a tunnel, halfway out.",
 		variants: [
@@ -983,6 +991,42 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Meadow", colors: ["#1d3325", "#7fa650", "#d9d57a", "#f4efd9"] },
 		],
 	},
+	{
+		id: "oneLine",
+		name: "One line",
+		family: "lines",
+		uses: ["size", "stray", "count", "angle"],
+		addedIn: 8,
+		sizeHint: "How far apart the line runs from itself.",
+		strayName: "Twistiness",
+		strayHint: "How far the line strays from an even way: straight runs when low, turns when high.",
+		countName: "Keys",
+		countHint: "How many keys lie side by side: at 1 the line winds in and out once.",
+		countRange: [1, 24],
+		variants: [
+			{ value: "folded", label: "Folded", leavesOut: { count: ONLY_KEYS } },
+			{ value: "wander", label: "Wander", leavesOut: { count: ONLY_KEYS } },
+			{ value: "switchback", label: "Switchback", leavesOut: { count: ONLY_KEYS } },
+			{ value: "keys", label: "Keys" },
+			{
+				value: "spiral",
+				label: "Spiral",
+				leavesOut: { count: ONLY_KEYS, stray: "A spiral winds straight in." },
+			},
+		],
+		randomSizes: [16, 60],
+		randomCounts: [2, 9],
+		cellsPerSquare: MOST_CELLS / MOST_SQUARES,
+		picture: { size: 8, count: 3 },
+		// Whole and coarse enough to be followed from end to end: dots carried over from another kind
+		// would be a field of dots, with nothing to say that they're one line.
+		startsWith: { size: 64, lineStyle: "solid" },
+		simpleOwn: ["oneLine.thickness", "oneLine.endDots.*.size", "oneLine.coloring"],
+		leavesOutUnused: true,
+		turnsOwnColors: true,
+		keepsBackdrop: true,
+		colorSets: ONE_LINE_COLORS,
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -1073,25 +1117,40 @@ export const whyLeftOut = (
 
 /**
  * Whether a pattern's angle only turns its colors, its shapes staying where they are: a tiling
- * not laid along one, whose gradient it is, and Truchet, whose lines hold their colors as one.
+ * not laid along one, whose gradient it is, and Truchet and One line, whose lines hold theirs as one.
  */
-export const isAngleOfColors = ({ kind }: Pick<TPatternOptions, "kind">) =>
+export const isAngleOfColors = ({ kind, oneLine }: Pick<TPatternOptions, "kind" | "oneLine">) =>
 	kind === "truchet" ||
+	// One line's angle is its broad pen's too.
+	(kind === "oneLine" && oneLine.nib === 0) ||
 	(patternKindOf(kind).family === "mesh" && !patternKindOf(kind).uses.includes("angle"));
+
+/**
+ * Why Line width changes nothing on a kind drawn in lines, or null when it does: One line's is a
+ * share of the room it has, so it never touches itself however fine or coarse it runs.
+ */
+export const whyNoLineWidth = ({ kind }: Pick<TPatternOptions, "kind">): string | null =>
+	kind === "oneLine" ? "One line's width is its Thickness, under The line." : null;
 
 /** Why a pattern's angle changes nothing it draws, or null when it does. */
 export const whyNoAngle = (
 	options: Pick<
 		TPatternOptions,
-		"kind" | "variant" | "coloring" | "gradientShape" | "colors" | "lineColor"
+		"kind" | "variant" | "coloring" | "gradientShape" | "colors" | "lineColor" | "oneLine"
 	>,
 ): string | null => {
+	if (options.kind === "oneLine" && options.oneLine.nib > 0) {
+		return null;
+	}
+	if (options.kind === "oneLine" && options.oneLine.coloring !== "place") {
+		return "Needs a Broad pen: turn it up under All, in Sway and swell.";
+	}
 	if (!isAngleOfColors(options)) {
 		return patternKindOf(options.kind).uses.includes("angle")
 			? whyLeftOut(options, "angle")
 			: "This kind has no angle.";
 	}
-	if (options.kind === "truchet") {
+	if (options.kind === "truchet" || options.kind === "oneLine") {
 		const leftOut = whyLeftOut(options, "angle");
 		if (leftOut) {
 			return leftOut;
@@ -1127,6 +1186,7 @@ export const drawsLines = (options: Pick<TPatternOptions, "kind" | "variant">) =
 		options.kind === "heatmap" ||
 		options.kind === "sashiko" ||
 		options.kind === "ridgelines" ||
+		options.kind === "oneLine" ||
 		(options.kind === "truchet" && variant !== "triangles") ||
 		(options.kind === "contours" && variant === "lines") ||
 		(patternKindOf(options.kind).variants === LAYER_VARIANTS && variant === "lines")
@@ -1256,7 +1316,7 @@ export const patternSettingName = (
 	};
 	return (
 		ownItemName(options, path) ??
-		ownSettingName(path) ??
+		ownSettingName(path, options) ??
 		names[first] ??
 		first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
 	);
@@ -1352,6 +1412,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	sashiko: SashikoSchema.parse({}),
 	ridgelines: RidgelinesSchema.parse({}),
 	weave: WeaveSchema.parse({}),
+	oneLine: OneLineSchema.parse({}),
 	opArt: OpArtSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
@@ -1533,6 +1594,7 @@ export const randomPattern = (
 		sashiko: SashikoSchema.parse({}),
 		ridgelines: RidgelinesSchema.parse({}),
 		weave: WeaveSchema.parse({}),
+		oneLine: OneLineSchema.parse({}),
 		opArt: OpArtSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
@@ -1564,6 +1626,10 @@ const withOwnLook = (
 	random: () => number,
 ): Omit<TPatternOptions, "box"> => {
 	const thrown = withOwnThrown(settings, random);
+	if (thrown.kind === "oneLine") {
+		// A look sets all there is to it: how far its settings are thrown is for the moods to go by.
+		return withOneLineLook(settings, random);
+	}
 	if (thrown.kind === "nuIndustrial") {
 		// Its own colors suit it best, on any of them: the ground is the loudest thing.
 		const sets = patternKindOf(thrown.kind).colorSets ?? PATTERN_COLOR_SETS;
@@ -1630,7 +1696,7 @@ const withOwnLook = (
 };
 
 /** Settings with the hotspots placed in others and what connects them, and no fewer hotspots than that. */
-export const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T =>
+const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T =>
 	from.heat.points.length === 0
 		? to
 		: {
@@ -1643,14 +1709,16 @@ export const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
  * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
  * hotspots with what connects them, chosen motifs, a weave's stripes and areas, a land's peaks and
  * valleys, and its suns and moons, once one of them was placed or changed, and its lights from
- * beside it and the colors of its peaks where there are several (one is a setting like the rest). Op art's
- * warps and lights go by the same.
+ * beside it and the colors of its peaks where there are several (one is a setting like the rest);
+ * the shapes in a line and the lines beside it, once someone put one there; and Op art's warps,
+ * tunnels and lights by the same.
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
 	const { motifs } = from.sashiko;
 	const { landforms, orbs, lights, peakBands } = from.ridgelines;
 	const { warpStripes, weftStripes, areas } = from.weave;
+	const { focuses, companions } = from.oneLine;
 	const kept = {
 		...(warpStripes.length > 0 && {
 			warpStripes,
@@ -1677,6 +1745,11 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(peakBands.length > 1 && { peakBands }),
 		},
 		weave: { ...next.weave, ...kept },
+		oneLine: {
+			...next.oneLine,
+			...(focuses.some((one) => one.isPlaced) && { focuses }),
+			...(companions.some((one) => one.isPlaced) && { companions }),
+		},
 		opArt: {
 			...next.opArt,
 			...(opArt.warps.some((one) => one.isPlaced) && { warps: opArt.warps }),
@@ -2793,6 +2866,7 @@ const OTHERS: Partial<
 	sashiko: sashikoIn,
 	ridgelines: ridgelinesIn,
 	weave: weaveIn,
+	oneLine: oneLineIn,
 	opArt: opArtIn,
 };
 
@@ -3289,7 +3363,11 @@ const underAll = (
 		[hidden("center") || isMesh, !same(settings.center, start.center), "Center"],
 		[hidden("coloring"), settings.coloring !== start.coloring, "Coloring"],
 		[isMesh, settings.gradientShape !== start.gradientShape, "Gradient"],
-		[hidden("angle") || isMesh, settings.angle !== start.angle, "Angle"],
+		[
+			(hidden("angle") && !(settings.kind === "oneLine" && whyNoAngle(settings))) || isMesh,
+			settings.angle !== start.angle,
+			"Angle",
+		],
 		// Shuffle steps it, so it's never marked; a right-click on Shuffle types it too.
 		[true, false, "Seed"],
 		// The colours one by one; Simple shows them as a set, or as Your colors.
@@ -3334,7 +3412,13 @@ const underAll = (
 			"Heavier every",
 		],
 		...ownSettingsOf(settings.kind)
-			.filter((one) => !one.whyOff?.(settings) && !kind.simpleOwn?.includes(one.path))
+			.filter(
+				(one) =>
+					!one.whyOff?.(settings) &&
+					!one.isLeftOut?.(settings) &&
+					!one.isForMotion &&
+					!kind.simpleOwn?.includes(one.path),
+			)
 			.map((one): [boolean, boolean, string] => [
 				true,
 				ownValueOf(settings, one.path) !== ownValueOf(start, one.path),
@@ -3387,6 +3471,11 @@ const underAll = (
 			!same(settings.weave[list], start.weave[list]),
 			name,
 		]),
+		[
+			settings.kind === "oneLine",
+			!same(settings.oneLine.companions, start.oneLine.companions),
+			"Lines beside it",
+		],
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],
 		[!isRepeating(settings), settings.borders.length > 0, "Borders"],

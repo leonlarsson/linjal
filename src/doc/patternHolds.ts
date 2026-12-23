@@ -56,6 +56,8 @@ export const OWN_COLOR_SETTINGS = [
 	"weave.weftOrder",
 	"weave.weftRun",
 	"weave.splitsColors",
+	"oneLine.coloring",
+	"oneLine.colorRuns",
 	"opArt.inksBy",
 ];
 const FRAME_SETTINGS = ["margin", "marginPaint", "borders", "clipsToMargin"] as const;
@@ -63,14 +65,18 @@ const FRAME_SETTINGS = ["margin", "marginPaint", "borders", "clipsToMargin"] as 
 const picked = <TKey extends keyof TSettings>(from: TSettings, keys: readonly TKey[]) =>
 	Object.fromEntries(keys.map((key) => [key, from[key]])) as Pick<TSettings, TKey>;
 
+/** Whether a One line's colors go by a shape another hasn't, on which they'd all be one. */
+const missesShapeOf = (from: TSettings, to: TSettings) =>
+	from.oneLine.coloring === "focus" && to.oneLine.focuses.length === 0;
+
 /** Settings with how another pattern of the kind deals its colors, where that's the kind's own to say. */
 const withOwnColorsOf = (from: TSettings, to: TSettings): TSettings =>
-	from.kind === to.kind
-		? OWN_COLOR_SETTINGS.reduce<TSettings>((next, path) => {
+	from.kind !== to.kind || missesShapeOf(from, to)
+		? to
+		: OWN_COLOR_SETTINGS.reduce<TSettings>((next, path) => {
 				const value = ownValueOf(from, path);
 				return value === undefined ? next : { ...next, ...ownPatch(next, path, value) };
-			}, to)
-		: to;
+			}, to);
 
 /** Settings with the draft someone drew in another, which goes with its style. */
 const withOwnDraftOf = (from: TSettings, to: TSettings): TSettings => ({
@@ -103,7 +109,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		const isListed = from.weave.warpStripes.length > 0;
 		return withOwnColorsOf(isListed ? from : to, withOwnDraftOf(to, next));
 	}
-	const { heat, dither, nuIndustrial, sashiko, ridgelines, weave, opArt } = to;
+	const { heat, dither, nuIndustrial, sashiko, ridgelines, weave, oneLine, opArt } = to;
 	return {
 		...next,
 		heat,
@@ -112,6 +118,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		sashiko,
 		ridgelines,
 		weave,
+		oneLine,
 		opArt,
 		size: samePlaceIn(
 			from.size,
@@ -129,7 +136,9 @@ const withGlowFor = (from: TSettings, to: TSettings): TSettings => {
 	if (!isLight || wasLight) {
 		return to;
 	}
-	const { heat, ridgelines } = to;
+	const { heat, ridgelines, oneLine } = to;
+	// Of One line's glows the first is the one that's thrown.
+	const [glow, ...added] = oneLine.glows;
 	return {
 		...to,
 		heat: { ...heat, glowStrength: 0 },
@@ -139,6 +148,7 @@ const withGlowFor = (from: TSettings, to: TSettings): TSettings => {
 			// One someone placed has the halo they gave it.
 			orbs: ridgelines.orbs.map((orb) => (orb.isPlaced ? orb : { ...orb, halo: 0 })),
 		},
+		oneLine: glow ? { ...oneLine, glows: [{ ...glow, strength: 0 }, ...added] } : oneLine,
 	};
 };
 
