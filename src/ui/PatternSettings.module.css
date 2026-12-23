@@ -92,15 +92,6 @@
 	font-size: 11px;
 }
 
-/* The moods' name under Simple, as loud as a section's title, or it reads as one more field. */
-.moodLabel {
-	align-self: flex-start;
-	margin-top: 6px;
-	color: var(--text);
-	font-size: 12px;
-	font-weight: 600;
-}
-
 .motions {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));

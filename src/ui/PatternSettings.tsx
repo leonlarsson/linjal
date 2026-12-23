@@ -1949,6 +1949,24 @@ export const PatternSettings = ({
 	useEffect(() => {
 		setShownFamily(kind.family);
 	}, [kind.family]);
+	// Folded at first under Simple, beside Motion: neither is needed to get a pattern.
+	const moodGroup = (
+		<Group
+			title="Mood"
+			keywords="feel feeling look"
+			isFolding
+			foldId={isAll ? "mood" : "simple.mood"}
+			isOpenAtFirst={isAll}
+			summary={isAll ? undefined : "Calm or busy, dark or light"}
+		>
+			<PatternMoods
+				settings={base}
+				motion={moves?.motion}
+				picture={pictureSize}
+				onChange={moveMood}
+			/>
+		</Group>
+	);
 	return (
 		<>
 			<Throws
@@ -2173,24 +2191,7 @@ export const PatternSettings = ({
 						<RepeatFields settings={settings} tile={pictureSize} onChange={change} />
 					</Group>
 
-					<Group title="Mood" isFolding={isAll} keywords="feel feeling look">
-						{/* Under Simple nothing else says what these are: the words are about the look, not a setting. */}
-						{!isAll && (
-							<Tooltip
-								label="Changes the look of the pattern, several settings at once"
-								side="left"
-							>
-								<span className={styles.moodLabel}>Mood</span>
-							</Tooltip>
-						)}
-
-						<PatternMoods
-							settings={base}
-							motion={moves?.motion}
-							picture={pictureSize}
-							onChange={moveMood}
-						/>
-					</Group>
+					{isAll && moodGroup}
 
 					<Group
 						title="Colors"
@@ -2747,6 +2748,8 @@ export const PatternSettings = ({
 							</PickList>
 						</Group>
 					)}
+
+					{!isAll && moodGroup}
 
 					{/*
 					 * Folding in every mode; under Simple its own fold, folded at first, so Simple stays short
