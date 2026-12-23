@@ -678,6 +678,7 @@ const ViewFoot = ({ moves }: { moves: boolean }) => {
 	const time = useEditor((s) => s.time);
 	const setTime = useEditor((s) => s.setTime);
 	const duration = useEditor((s) => s.doc.animation.duration);
+	const frameRate = useEditor((s) => s.doc.animation.framesPerSecond);
 	const zoom = useEditor((s) => s.view.zoom);
 	const zoomTo = (level: number) => {
 		const { view, viewportSize } = useEditor.getState();
@@ -699,6 +700,7 @@ const ViewFoot = ({ moves }: { moves: boolean }) => {
 						time={time}
 						duration={duration}
 						onScrub={setTime}
+						frameRate={frameRate}
 					/>
 				)
 			}
