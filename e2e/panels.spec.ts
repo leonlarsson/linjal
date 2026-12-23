@@ -1938,8 +1938,8 @@ test("One line keeps to its room by Thickness, draws a shape, is drawn and taken
 	await page.getByRole("slider", { name: "Thickness" }).focus();
 	await page.keyboard.press("ArrowRight");
 	await expect.poll(settings).toMatchObject({ kind: "oneLine", oneLine: { thickness: 0.51 } });
-	await page.getByRole("combobox", { name: "Shape", exact: true }).click();
-	await page.getByRole("option", { name: "Heart" }).click();
+	await page.getByRole("button", { name: "Add shape" }).click();
+	await page.getByRole("menuitem", { name: "Heart" }).click();
 	await expect.poll(settings).toMatchObject({ oneLine: { focuses: [{ shape: "heart" }] } });
 
 	const madeFor = page.getByRole("group", { name: "Made for One line" });
@@ -1948,9 +1948,10 @@ test("One line keeps to its room by Thickness, draws a shape, is drawn and taken
 	await expect(first).toHaveAttribute("aria-pressed", "true");
 
 	await page.getByText("All", { exact: true }).last().click();
-	// Its own thickness takes Line width's place, and what does nothing yet says so by being greyed.
-	await expect(page.getByRole("slider", { name: "Line width", exact: true })).toBeDisabled();
-	await expect(page.getByRole("slider", { name: "Keys", exact: true })).toBeDisabled();
+	// Its own thickness takes Line width's place, and what does nothing yet is left out.
+	await expect(page.getByRole("slider", { name: "Thickness", exact: true })).toBeVisible();
+	await expect(page.getByRole("slider", { name: "Line width", exact: true })).toHaveCount(0);
+	await expect(page.getByRole("slider", { name: "Keys", exact: true })).toHaveCount(0);
 	await page.getByRole("combobox", { name: "Style", exact: true }).click();
 	await page.getByRole("option", { name: "Keys" }).click();
 	await expect(page.getByRole("slider", { name: "Keys", exact: true })).toBeEnabled();
@@ -2198,6 +2199,54 @@ test("peaks and valleys are added, placed on the picture and given their heights
 	// None is special: the first goes as any does.
 	await page.getByRole("button", { name: "Remove peak 1" }).click();
 	await expect.poll(async () => (await landforms()).map((one) => one.id)).toEqual(["p2"]);
+});
+
+test("shapes are placed in One line by a click, sized and dragged there, and Remix keeps them", async ({
+	page,
+}) => {
+	const picture = { v: 8, pattern: { kind: "oneLine" }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const shapes = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: {
+				oneLine?: { focuses?: { id: string; shape: string; x: number; y: number; size: number }[] };
+			};
+		};
+		return pattern.oneLine?.focuses ?? [];
+	};
+	// Under Simple too, which is where most people meet it.
+	await page.getByRole("button", { name: "Place on picture, shapes" }).click();
+	await expect(page.getByText("Click the picture to add a heart")).toBeVisible();
+	await page.getByRole("button", { name: "Star", exact: true }).click();
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	await page.mouse.click(x + 120, y + 20);
+	await expect.poll(shapes).toMatchObject([{ id: "f1", shape: "star" }]);
+	const [{ size }] = await shapes();
+	// The diamond is its size, above it as it's low in the picture.
+	const tip = page.getByRole("button", { name: "Size of star 1" });
+	const from = await tip.boundingBox();
+	await tip.hover();
+	await page.mouse.down();
+	await page.mouse.move((from?.x ?? 0) + 8, (from?.y ?? 0) + 60, { steps: 5 });
+	await page.mouse.up();
+	await expect.poll(async () => (await shapes())[0].size).toBeLessThan(size - 0.05);
+	const placed = page.getByRole("button", { name: "Star 1 on the picture" });
+	await placed.hover();
+	await page.mouse.down();
+	await page.mouse.move(x, y, { steps: 4 });
+	await page.mouse.up();
+	await expect.poll(async () => (await shapes())[0]).toMatchObject({ x: 0.5, y: 0.5 });
+	await page.mouse.click(x - 200, y - 60);
+	await expect.poll(async () => (await shapes()).length).toBe(2);
+	const kept = await shapes();
+	await page.keyboard.press("Escape");
+	await expect(placed).toHaveCount(0);
+	await page.getByRole("button", { name: "Remix", exact: true }).click();
+	await expect.poll(shapes).toEqual(kept);
+	await page.getByRole("button", { name: "Remove shape 2" }).click();
+	await expect.poll(async () => (await shapes()).length).toBe(1);
 });
 
 test("what plays behind the export dialog waits while it's open, then plays on", async ({

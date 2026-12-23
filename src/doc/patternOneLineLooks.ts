@@ -1,6 +1,7 @@
 import { lightnessOf } from "#/lib/color";
 
 import type { TPatternOptions } from "./patternParts";
+import { OneLineCompanionSchema, OneLineFocusSchema } from "./schema";
 
 /**
  * What a random One line looks like. Its settings thrown each by itself would fight one another
@@ -52,6 +53,10 @@ const isDark = ([ground]: string[]) => lightnessOf(ground) < 0.35;
 const hasRun = (colors: string[]) => colors.length > 3;
 const EVERY_STYLE = ["folded", "wander", "switchback", "keys", "spiral"] as const;
 
+/** What a thrown shape and a thrown line beside it start from. */
+const FOCUS = OneLineFocusSchema.parse({ id: "f1" });
+const COMPANION = OneLineCompanionSchema.parse({ id: "c1" });
+
 /** Colors from one end to the other, or in bands. */
 const run: TLook = ({ settings, between, pick, colorsOf }) => {
 	const colors = colorsOf(hasRun);
@@ -71,8 +76,7 @@ const run: TLook = ({ settings, between, pick, colorsOf }) => {
 };
 
 /** A shape drawn by nothing but how fine the line runs. */
-const shape: TLook = ({ settings, between, pick, colorsOf }) => {
-	const [focus] = settings.oneLine.focuses;
+const shape: TLook = ({ between, pick, colorsOf }) => {
 	const isInk = between(0, 1) < 0.4;
 	const form = pick(
 		isInk
@@ -90,7 +94,8 @@ const shape: TLook = ({ settings, between, pick, colorsOf }) => {
 			evenWidth: isInk ? 1 : 0,
 			focuses: [
 				{
-					...focus,
+					...FOCUS,
+					swell: 0,
 					shape: form,
 					detail: 2,
 					size: form === "hills" ? between(0.5, 0.9) : between(0.72, 0.94),
@@ -102,8 +107,7 @@ const shape: TLook = ({ settings, between, pick, colorsOf }) => {
 };
 
 /** Even rows that bulge or draw together: the eye sees a form where there's only a line. */
-const lens: TLook = ({ settings, between, pick, colorsOf }) => {
-	const [focus] = settings.oneLine.focuses;
+const lens: TLook = ({ between, pick, colorsOf }) => {
 	return {
 		size: Math.round(between(18, 32)),
 		variant: pick(["switchback", "switchback", "keys", "spiral"] as const),
@@ -117,7 +121,8 @@ const lens: TLook = ({ settings, between, pick, colorsOf }) => {
 			zigzag: 0,
 			focuses: [
 				{
-					...focus,
+					...FOCUS,
+					swell: 0,
 					shape: "disc",
 					detail: 0,
 					pull: pick([-1, 1]) * between(0.4, 0.8),
@@ -150,8 +155,7 @@ const pulses: TLook = ({ settings, between, pick, colorsOf }) => ({
 });
 
 /** A second line that keeps it company. */
-const paired: TLook = ({ settings, between, pick, colorsOf }) => {
-	const [companion] = settings.oneLine.companions;
+const paired: TLook = ({ between, pick, colorsOf }) => {
 	const style = pick(["inline", "inline", "casing", "shadow"] as const);
 	return {
 		size: Math.round(between(34, 72)),
@@ -163,7 +167,7 @@ const paired: TLook = ({ settings, between, pick, colorsOf }) => {
 			colorRuns: pick([1, 2, 4]),
 			companions: [
 				{
-					...companion,
+					...COMPANION,
 					style,
 					width: style === "inline" ? between(0.14, 0.4) : between(0.4, 0.7),
 					strength: style === "casing" ? 0.35 : 1,
@@ -174,8 +178,7 @@ const paired: TLook = ({ settings, between, pick, colorsOf }) => {
 };
 
 /** A ball as an engraver cuts one, in a line that thickens where it's dark. */
-const engraved: TLook = ({ settings, between, pick, colorsOf }) => {
-	const [focus] = settings.oneLine.focuses;
+const engraved: TLook = ({ between, pick, colorsOf }) => {
 	return {
 		size: Math.round(between(13, 18)),
 		variant: pick(["spiral", "switchback"] as const),
@@ -185,7 +188,7 @@ const engraved: TLook = ({ settings, between, pick, colorsOf }) => {
 			thickness: between(0.2, 0.3),
 			roundness: 1,
 			focuses: [
-				{ ...focus, shape: "ball", detail: 0, swell: between(0.8, 1), size: between(0.72, 0.92) },
+				{ ...FOCUS, shape: "ball", detail: 0, swell: between(0.8, 1), size: between(0.72, 0.92) },
 			],
 		},
 	};
@@ -266,9 +269,10 @@ export const withOneLineLook = <T extends TSettings>(settings: T, random: () => 
 		lineStyle: "solid",
 		center: [0.5, 0.5],
 		...rest,
-		// Its ends are left plain: a dot at each says it's one line, which a look has no need of.
+		// To the edge and its ends left plain: the bare edge and the dots are for the one it starts as.
 		oneLine: {
 			...settings.oneLine,
+			inset: 0,
 			endDots: settings.oneLine.endDots.map((dot) => ({ ...dot, size: 0 })),
 			...oneLine,
 		},

@@ -147,9 +147,10 @@ const lookOf = (options: TPatternOptions, line: IOneLine) => {
 	const marks = lineColor ? [lineColor] : markColorsOf(colors);
 	const count = marks.length;
 	const ground = colors[0];
-	const focuses = oneLine.focuses
-		.filter(({ shape }) => shape !== "none")
-		.map((focus) => ({ focus, amountAt: amountIn(focus, box, options.seed, ground) }));
+	const focuses = oneLine.focuses.map((focus) => ({
+		focus,
+		amountAt: amountIn(focus, options.box, options.seed, ground),
+	}));
 	const swelling = focuses.filter(({ focus }) => focus.swell !== 0);
 	const pulses = oneLine.pulses.filter(({ strength }) => strength > 0);
 	const hasPulses = pulses.length > 0;
@@ -208,9 +209,11 @@ const lookOf = (options: TPatternOptions, line: IOneLine) => {
 		return color;
 	};
 	const base = line.square;
+	/** Where its squares are far from square, the line is thinner, or it all but fills the narrow way. */
+	const oblong = Math.min(line.roomShare / 0.8, 1);
 	/** The width without what runs along it: where companions and dots take theirs from. */
 	const plainWidth = (room: number) =>
-		thickness * room ** (1 - evenWidth) * (base * line.finest) ** evenWidth;
+		oblong * thickness * room ** (1 - evenWidth) * (base * line.finest) ** evenWidth;
 	const at: TLookAt = (share, place, room, way) => {
 		let round = 0;
 		if (count > 1) {
@@ -258,7 +261,7 @@ const lookOf = (options: TPatternOptions, line: IOneLine) => {
 		return {
 			color: colorAt(step % (around * COLOR_STEPS), pulseStep),
 			pulse: pulseStep,
-			width: Math.max(Math.min(wide, room * FULLEST), 0.1),
+			width: Math.max(Math.min(wide, room * line.roomShare * FULLEST), 0.1),
 		};
 	};
 	/** How far along the line its look stays the same, near enough: how finely it's asked for. */
@@ -632,12 +635,13 @@ export const oneLineIn = (options: TPatternOptions): IPatternMade => {
 	};
 
 	const finest = line.square * line.finest;
+	const narrowest = finest * line.roomShare;
 	const { stretches, isDotted } = dashesIn(
 		options,
 		[from, to],
 		line,
-		look.plainWidth(finest),
-		finest,
+		Math.min(look.plainWidth(finest), narrowest * FULLEST),
+		narrowest,
 	);
 	// Dashes are flat and lines round unless something else is asked for; a dot is always round.
 	const cap: TCap =
@@ -683,7 +687,7 @@ export const oneLineIn = (options: TPatternOptions): IPatternMade => {
 
 	const mark = options.lineColor ?? markColorsOf(colors)[0];
 	const companionOf = ({ style, width, strength }: TCompanion): TShape[] => {
-		if (style === "none" || strength === 0) {
+		if (strength === 0) {
 			return [];
 		}
 		const { name, colorOf } = COMPANIONS[style];

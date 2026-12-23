@@ -9,11 +9,8 @@ import {
 	withFrameOf,
 } from "./patternHolds";
 import {
-	itemsOf,
-	itemsPatch,
+	companionListOf,
 	newHotspot,
-	newItemFor,
-	OWN_LISTS,
 	ownPatch,
 	ownValueOf,
 	placedListsOf,
@@ -27,7 +24,7 @@ import {
 	type TPatternKind,
 } from "./patterns";
 import { draftOf, hasDraft, showsHookedCross } from "./patternWeaveDrafts";
-import { WeaveSchema } from "./schema";
+import { OneLineFocusSchema, WeaveSchema } from "./schema";
 
 const EVERYTHING_HELD = { kind: true, colors: true, layout: true };
 const KINDS = PATTERN_KINDS.map(({ id }) => id);
@@ -156,30 +153,33 @@ describe("throws with holds", () => {
 		expect(thrownFrom(placed, 9, { ...NOTHING_HELD, kind: true }).heat.points).toEqual([point]);
 	});
 
-	it("keep what someone added to One line, and throw the first of each list as ever", () => {
-		let line = randomPattern(2, "oneLine");
-		const lists = OWN_LISTS.filter(({ path }) => path.startsWith("oneLine."));
-		for (const list of lists) {
-			const [first] = itemsOf(line, list);
-			const added = newItemFor(line, list);
-			line = { ...line, ...itemsPatch(line, list, [{ ...first, id: "own" }, added]) };
-		}
-		const thrown = randomPattern(9, "oneLine");
-		for (const list of lists) {
-			const [, added] = itemsOf(line, list);
+	it("keep a shape or a line someone put in One line, as Remix does, and make thrown ones anew", () => {
+		const start = randomPattern(2, "oneLine");
+		const plain = { ...start, oneLine: { ...start.oneLine, focuses: [], companions: [] } };
+		const [list] = placedListsOf(plain);
+		const { patch, id } = list.withAdded({ x: 0.2, y: 0.7 }, "star");
+		const shaped = { ...plain, ...patch };
+		const placed = { ...shaped, ...companionListOf(shaped).withAdded(undefined, "shadow").patch };
+		expect(id).toBe("f1");
+		expect(placed.oneLine.focuses).toMatchObject([{ shape: "star", x: 0.2, y: 0.7 }]);
+		for (const seed of [3, 9]) {
 			for (const [held, keepsKind] of [
 				[NOTHING_HELD, true],
 				[{ ...NOTHING_HELD, kind: true }, false],
 				[{ ...NOTHING_HELD, colors: true }, true],
 			] as const) {
-				const [first, ...rest] = itemsOf(thrownFrom(line, 9, held, keepsKind), list);
-				expect(rest).toEqual([added]);
-				expect(first.id).toBe("own");
+				const { focuses, companions } = thrownFrom(placed, seed, held, keepsKind).oneLine;
+				expect(focuses).toEqual(placed.oneLine.focuses);
+				expect(companions).toEqual(placed.oneLine.companions);
 			}
-			const [first] = itemsOf(thrownFrom(line, 9, NOTHING_HELD, true), list);
-			expect(first).toEqual({ ...itemsOf(thrown, list)[0], id: "own" });
+			// One a throw put there is its look's, which the next throw makes anew.
+			const thrown = {
+				...plain,
+				oneLine: { ...plain.oneLine, focuses: [OneLineFocusSchema.parse({ id: "f1", x: 0.2 })] },
+			};
+			const [next] = thrownFrom(thrown, seed, NOTHING_HELD, true).oneLine.focuses;
+			expect(next?.x).not.toBe(0.2);
 		}
-		expect(thrownFrom(line, 4, NOTHING_HELD).kind).not.toBe("oneLine");
 	});
 
 	it("hold how One line's colors lie on it with its colors, but never by a shape it hasn't", () => {
@@ -197,7 +197,7 @@ describe("throws with holds", () => {
 				thrownFrom(byShape, seed, held, true),
 				thrownFrom(bands, seed, { ...NOTHING_HELD, layout: true }, true),
 			]) {
-				const hasShape = thrown.oneLine.focuses.some(({ shape }) => shape !== "none");
+				const hasShape = thrown.oneLine.focuses.length > 0;
 				expect(thrown.oneLine.coloring === "focus" && !hasShape).toBe(false);
 			}
 		}

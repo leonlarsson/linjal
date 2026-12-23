@@ -9,19 +9,36 @@ import { newDoc } from "./makers";
 import { drawnPartOf } from "./patternOneLine";
 import { amountIn } from "./patternOneLineCourse";
 import {
+	COMPANION_SETTINGS,
+	companionListOf,
+	lineShapeSettingsOf,
+	ownPatch,
+	ownSettingsOf,
+	ownValueOf,
+	placedListsOf,
+	type TOwnSetting,
+} from "./patternOwnSettings";
+import {
 	makePattern,
 	patternKindOf,
 	randomPattern,
 	startingSettingsOf,
 	type TPatternOptions,
 } from "./patterns";
-import { OneLineSchema, type TShape } from "./schema";
+import {
+	MOST_SHAPES,
+	OneLineCompanionSchema,
+	OneLineFocusSchema,
+	OneLineSchema,
+	PatternSchema,
+	type TShape,
+} from "./schema";
 import { displayListToSvg } from "./svg";
 
 const START = startingSettingsOf("oneLine");
 const STYLES = (patternKindOf("oneLine").variants ?? []).map(({ value }) => value);
-const [FOCUS] = START.oneLine.focuses;
-const [COMPANION] = START.oneLine.companions;
+const FOCUS = OneLineFocusSchema.parse({ id: "f1" });
+const COMPANION = OneLineCompanionSchema.parse({ id: "c1" });
 const [PULSE] = START.oneLine.pulses;
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -102,8 +119,13 @@ const placesOn = (shape: TShape, step: number) => {
 	return { places, length: along, isClosed: line.isClosed };
 };
 
+/** How much further it is round a turn than straight across it: a half circle, and a hair. */
+const ROUND_A_TURN = (Math.PI / 2) * 1.04;
+/** The same round the sharpest corner of a line that isn't rounded, where coarse runs into fine. */
+const ROUND_A_CORNER = 3;
+
 /** The least room there is between two parts of the line further along it than one of its turns. */
-const leastGap = (shape: TShape, size: number) => {
+const leastGap = (shape: TShape, size: number, further = ROUND_A_TURN) => {
 	const { places, length, isClosed } = placesOn(shape, size / 5);
 	const cells = new Map<string, number[]>();
 	const cellOf = (v: number) => Math.floor(v / size);
@@ -123,7 +145,7 @@ const leastGap = (shape: TShape, size: number) => {
 					const far = Math.hypot(one.at[0] - other.at[0], one.at[1] - other.at[1]);
 					// Half round a turn from each other, two places are as far apart as it's wide: only
 					// what's further along the line than that has come back beside it.
-					if (j > i && between > far * (Math.PI / 2) * 1.04) {
+					if (j > i && between > far * further) {
 						least = Math.min(least, far - (one.width + other.width) / 2);
 					}
 				}
@@ -202,6 +224,13 @@ describe("One line", () => {
 				[
 					"pushed out",
 					{ thickness: 0.9, focuses: [{ ...FOCUS, shape: "disc", detail: 0, pull: -1 }] },
+				],
+				[
+					"pushed out, all of one thickness",
+					{
+						thickness: 0.95,
+						focuses: [{ ...FOCUS, shape: "disc", detail: 0, pull: -1, swell: 0 }],
+					},
 				],
 				["finer", { thickness: 0.95, focuses: [{ ...FOCUS, shape: "star", detail: 2 }] }],
 				[
@@ -476,6 +505,273 @@ describe("One line", () => {
 			if ([...oneLine.glows, ...oneLine.pulses].some(({ strength }) => strength > 0)) {
 				expect(ground, `${seed}`).toBeLessThan(0.4);
 			}
+		}
+	});
+
+	it("has its shapes placed, moved, sized and taken away by hand, wherever they are", () => {
+		const size = { width: 1600, height: 900 };
+		const withPatch = (settings: TSettings, patch: Partial<TSettings>) => ({
+			...settings,
+			...patch,
+		});
+		let settings: TSettings = START;
+		// There's none to begin with.
+		expect(placedListsOf(settings)[0].items).toEqual([]);
+		for (const [i, [x, y]] of [
+			[0, 0],
+			[1, 1],
+			[0.5, 0.5],
+			[0.5, 0.5],
+		].entries()) {
+			const { patch, id } = placedListsOf(settings)[0].withAdded({ x, y }, "star");
+			settings = withPatch(settings, patch);
+			expect(id).toBe(`f${i + 1}`);
+			expect(placedListsOf(settings)[0].items[i]).toMatchObject({ x, y, name: "Star" });
+		}
+		expect(walked(lineOf(madeWith(settings, settings.oneLine)))).not.toBeNull();
+		// Its other handle is as far from its middle as it reaches, whichever side it's shown on.
+		const list = placedListsOf(settings)[0];
+		for (const [id, tip] of [
+			["f1", 0.4],
+			["f2", 0.4],
+		] as const) {
+			const sized = placedListsOf(withPatch(settings, list.withTip?.(id, size, tip) ?? {}))[0];
+			expect(sized.items.find((one) => one.id === id)?.tipIn?.(size)).toBeCloseTo(tip, 1);
+		}
+		const moved = withPatch(settings, list.withMoved("f3", 0.25, 0.75));
+		expect(moved.oneLine.focuses[2]).toMatchObject({ x: 0.25, y: 0.75, isPlaced: true });
+		// Hills are all over the picture: there's no place to take them by, but they have their number.
+		const [first, ...rest] = settings.oneLine.focuses;
+		const hilly = {
+			...settings,
+			oneLine: { ...settings.oneLine, focuses: [{ ...first, shape: "hills" as const }, ...rest] },
+		};
+		expect(placedListsOf(hilly)[0].items.map((one) => !!one.isEverywhere)).toEqual([
+			...[true, false, false, false],
+		]);
+		// With all of them gone it's a plain line again, and the next one is the first.
+		for (const { id } of list.items) {
+			settings = withPatch(settings, placedListsOf(settings)[0].without(id));
+		}
+		expect(settings.oneLine.focuses).toEqual([]);
+		expect(placedListsOf(settings)[0].withAdded().id).toBe("f1");
+	});
+});
+
+/* ------------------------------ every setting, everywhere ------------------------------ */
+
+const { oneLine: PLAIN } = START;
+
+const withShapes = (settings: TSettings, ...shapes: string[]): TSettings => {
+	const { oneLine, ...rest } = shapes.reduce<TSettings>(
+		(next, shape) => ({ ...next, ...placedListsOf(next)[0].withAdded(undefined, shape).patch }),
+		settings,
+	);
+	// Not at their finest, which takes eight times as long and says no more.
+	const focuses = oneLine.focuses.map((one) => ({ ...one, detail: Math.min(one.detail, 2) }));
+	return { ...rest, oneLine: { ...oneLine, focuses } };
+};
+const withLines = (settings: TSettings, ...styles: string[]) =>
+	styles.reduce<TSettings>(
+		(next, style) => ({ ...next, ...companionListOf(next).withAdded(undefined, style).patch }),
+		settings,
+	);
+
+/** As it starts, but as fine as a small picture takes: what's added to it goes by that. */
+const FINE: TSettings = { ...START, size: 30 };
+
+const STATES: Record<string, TSettings> = {
+	"as it starts": FINE,
+	"with everything on": withLines(
+		withShapes(
+			{
+				...FINE,
+				oneLine: {
+					...PLAIN,
+					nib: 0.4,
+					drawnShare: 0.8,
+					sways: [{ ...PLAIN.sways[0], strength: 0.3 }],
+					swells: [{ ...PLAIN.swells[0], strength: 0.4 }],
+					pulses: [{ ...PLAIN.pulses[0], strength: 0.6 }],
+					glows: [{ ...PLAIN.glows[0], strength: 0.5 }],
+				},
+			},
+			"heart",
+		),
+		"inline",
+		"casing",
+		"shadow",
+		"track",
+	),
+	"with its colors by a shape": withShapes(
+		{ ...FINE, oneLine: { ...PLAIN, coloring: "focus" } },
+		"band",
+		"moon",
+	),
+	"in one color, with nothing in its lists": {
+		...FINE,
+		colors: FINE.colors.slice(0, 2),
+		oneLine: {
+			...PLAIN,
+			...{ pulses: [], sways: [], swells: [], glows: [], endDots: [] },
+		},
+	},
+	"dashed, its colors across the picture": {
+		...FINE,
+		lineStyle: "dashed",
+		oneLine: { ...PLAIN, coloring: "place" },
+	},
+};
+
+/** Small, since each of them draws hundreds. */
+const SMALL = boxOf(300, 200);
+
+/** What settings draw, as one text: the same for two that draw alike, to a thousandth of a px. */
+const lookOf = (shapes: TShape[]) =>
+	JSON.stringify(shapes, (key, value) => {
+		if (["id", "groupId", "a", "b"].includes(key)) {
+			return undefined;
+		}
+		return typeof value === "number" ? Math.round(value * 1000) : value;
+	});
+
+/** What's wrong with the line as settings draw it, or null: it's one, and never touches itself. */
+const faultOf = (settings: TSettings, shapes: TShape[]): string | null => {
+	const line = lineOf(shapes);
+	const numbers = line.points.flatMap(({ x, y, widthShare = 1 }) => [x, y, widthShare]);
+	if (![line.stroke.width, ...numbers].every(Number.isFinite)) {
+		return "not a number";
+	}
+	if (line.points.some(({ x, y }) => x < 0 || y < 0 || x > SMALL.maxX || y > SMALL.maxY)) {
+		return "outside the picture";
+	}
+	if (settings.lineStyle !== "solid") {
+		return null;
+	}
+	if (!walked(line)) {
+		return "not one line";
+	}
+	const further = settings.oneLine.roundness < 0.3 ? ROUND_A_CORNER : ROUND_A_TURN;
+	return leastGap(line, settings.size, further) > 0 ? null : "touches itself";
+};
+
+/** The values a setting's field can give it: both ends, and some between. */
+const valuesOf = <T>(one: TOwnSetting<T>, now: unknown): unknown[] => {
+	if (one.type === "switch") {
+		return [!now];
+	}
+	if (one.type === "choice") {
+		return one.options.map(({ value }) => value);
+	}
+	const { min, max, step, by = 1 } = one;
+	return [0, 0.35, 0.5, 0.8, 1].map(
+		(share) => (min + Math.round((share * (max - min)) / step) * step) / by,
+	);
+};
+
+describe("every setting of One line", () => {
+	it.each(STYLES.flatMap((variant) => Object.keys(STATES).map((state) => [variant, state])))(
+		"changes %s %s, or isn't shown, and never breaks it",
+		{ timeout: 60_000 },
+		(variant, state) => {
+			const base: TSettings = { ...STATES[state], variant };
+			const drawn = (settings: TSettings) => makePattern({ ...settings, box: SMALL }).shapes;
+			const now = lookOf(drawn(base));
+			const bad: string[] = [];
+			const check = (name: string, isLeftOut: boolean, all: TSettings[]) => {
+				// Its ends first, which are looked at closer: where it goes wrong if it does.
+				const ends = [all[0], all[all.length - 1]].map((next) => ({ next, shapes: drawn(next) }));
+				const changes =
+					ends.some(({ shapes }) => lookOf(shapes) !== now) ||
+					all.slice(1, -1).some((next) => lookOf(drawn(next)) !== now);
+				if (changes === isLeftOut) {
+					bad.push(`${name}: ${isLeftOut ? "left out, but does something" : "does nothing"}`);
+				}
+				for (const { next, shapes } of isLeftOut ? [] : ends) {
+					const fault = faultOf(next, shapes);
+					if (fault) {
+						bad.push(`${name}: ${fault}`);
+					}
+				}
+			};
+			for (const one of ownSettingsOf("oneLine")) {
+				// Pulses go at their speed only as Flow plays.
+				if (!one.path.endsWith(".speed")) {
+					check(
+						one.path,
+						!!one.isLeftOut?.(base),
+						valuesOf(one, ownValueOf(base, one.path)).map((value) => ({
+							...base,
+							...ownPatch(base, one.path, value),
+						})),
+					);
+				}
+			}
+			const { focuses, companions } = base.oneLine;
+			for (const item of focuses) {
+				for (const one of lineShapeSettingsOf(base)) {
+					check(
+						`${item.shape} ${one.path}`,
+						!!one.isLeftOut?.(item),
+						valuesOf(one, null).map((value) => ({
+							...base,
+							oneLine: {
+								...base.oneLine,
+								focuses: focuses.map((other) =>
+									other === item ? { ...item, [one.path]: value } : other,
+								),
+							},
+						})),
+					);
+				}
+			}
+			for (const item of companions) {
+				for (const one of COMPANION_SETTINGS) {
+					check(
+						`${item.style} ${one.path}`,
+						!!one.isLeftOut?.(item),
+						valuesOf(one, null).map((value) => ({
+							...base,
+							oneLine: {
+								...base.oneLine,
+								companions: companions.map((other) =>
+									other === item ? { ...item, [one.path]: value } : other,
+								),
+							},
+						})),
+					);
+				}
+			}
+			expect(bad.join("\n")).toBe("");
+		},
+	);
+
+	it.each(STYLES)("holds with none, one, two and the most of each list in %s", (variant) => {
+		const spots = [
+			[0, 0],
+			[1, 1],
+			[0.5, 0.5],
+			[0.55, 0.5],
+			[1, 0],
+			[0, 1],
+		];
+		const kinds = ["heart", "star", "ball", "moon", "band", "hills"];
+		for (const count of [0, 1, 2, MOST_SHAPES]) {
+			let settings: TSettings = { ...START, variant, size: 40 };
+			for (let i = 0; i < count; i++) {
+				const [x, y] = spots[i];
+				const [list] = placedListsOf(settings);
+				settings = { ...settings, ...list.withAdded({ x, y }, kinds[i]).patch };
+			}
+			settings = withLines(settings, ...["casing", "inline", "shadow", "track"].slice(0, count));
+			const [shapes, lines] = [placedListsOf(settings)[0], companionListOf(settings)];
+			expect([shapes.items.length, lines.items.length]).toEqual([count, Math.min(count, 4)]);
+			expect(PatternSchema.safeParse({ ...settings, box: BOX }).success).toBe(true);
+			expect(
+				faultOf(settings, makePattern({ ...settings, box: SMALL }).shapes),
+				`${count}`,
+			).toBeNull();
+			expect(new Set(shapes.items.map(({ id }) => id)).size).toBe(count);
 		}
 	});
 });

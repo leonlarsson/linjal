@@ -40,15 +40,12 @@ import { oneLineIn } from "./patternOneLine";
 import { MOST_SQUARES } from "./patternOneLineCourse";
 import { ONE_LINE_COLORS, withOneLineLook } from "./patternOneLineLooks";
 import {
-	itemsOf,
 	MOTIF_OPTIONS,
-	OWN_LISTS,
 	ownItemName,
 	ownSettingName,
 	ownSettingsOf,
 	ownValueOf,
 	type TPatternMood,
-	withAddedItemsOf,
 	withOwnThrown,
 } from "./patternOwnSettings";
 import {
@@ -262,6 +259,8 @@ export interface IPatternKind {
 	simpleAmount?: "size" | "count";
 	/** The settings of its own that Simple shows too, by their paths. */
 	simpleOwn?: string[];
+	/** Its panel leaves out what does nothing just now, where others show it greyed. */
+	leavesOutUnused?: boolean;
 	/**
 	 * Colors made for it, the first its ground: the panel offers them before the sets any kind
 	 * takes, Reset starts from the first, and a random one is thrown in them oftener than not.
@@ -987,7 +986,8 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		// Whole and coarse enough to be followed from end to end: dots carried over from another kind
 		// would be a field of dots, with nothing to say that they're one line.
 		startsWith: { size: 64, lineStyle: "solid" },
-		simpleOwn: ["oneLine.thickness", "oneLine.focuses.*.shape"],
+		simpleOwn: ["oneLine.thickness", "oneLine.endDots.*.size", "oneLine.coloring"],
+		leavesOutUnused: true,
 		turnsOwnColors: true,
 		keepsBackdrop: true,
 		colorSets: ONE_LINE_COLORS,
@@ -1104,7 +1104,7 @@ export const whyNoAngle = (
 		return null;
 	}
 	if (options.kind === "oneLine" && options.oneLine.coloring !== "place") {
-		return "Turn up Broad pen first, or set Runs to Place.";
+		return "Needs a Broad pen: turn it up under All, in Sway and swell.";
 	}
 	if (!isAngleOfColors(options)) {
 		return patternKindOf(options.kind).uses.includes("angle")
@@ -1666,13 +1666,14 @@ const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T):
  * hotspots with what connects them, chosen motifs, a weave's stripes and areas, a land's peaks and
  * valleys, and its suns and moons, once one of them was placed or changed, and its lights from
  * beside it and the colors of its peaks where there are several (one is a setting like the rest);
- * and all that was added to a line's lists after the first, which is thrown.
+ * and the shapes in a line and the lines beside it, once someone put one there.
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
 	const { motifs } = from.sashiko;
 	const { landforms, orbs, lights, peakBands } = from.ridgelines;
 	const { warpStripes, weftStripes, areas } = from.weave;
+	const { focuses, companions } = from.oneLine;
 	const kept = {
 		...(warpStripes.length > 0 && {
 			warpStripes,
@@ -1687,7 +1688,7 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		}),
 		...(areas.length > 0 && { areas }),
 	};
-	return withAddedItemsOf(from, {
+	return {
 		...next,
 		sashiko: { ...next.sashiko, ...(motifs.length > 0 && { motifs }) },
 		ridgelines: {
@@ -1698,7 +1699,12 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(peakBands.length > 1 && { peakBands }),
 		},
 		weave: { ...next.weave, ...kept },
-	});
+		oneLine: {
+			...next.oneLine,
+			...(focuses.some((one) => one.isPlaced) && { focuses }),
+			...(companions.some((one) => one.isPlaced) && { companions }),
+		},
+	};
 };
 
 /** The colour of a mesh's lines: the one chosen, or a darker shade of the first colour. */
@@ -3353,7 +3359,13 @@ const underAll = (
 			"Heavier every",
 		],
 		...ownSettingsOf(settings.kind)
-			.filter((one) => !one.whyOff?.(settings) && !kind.simpleOwn?.includes(one.path))
+			.filter(
+				(one) =>
+					!one.whyOff?.(settings) &&
+					!one.isLeftOut?.(settings) &&
+					!one.isForMotion &&
+					!kind.simpleOwn?.includes(one.path),
+			)
 			.map((one): [boolean, boolean, string] => [
 				true,
 				ownValueOf(settings, one.path) !== ownValueOf(start, one.path),
@@ -3390,13 +3402,11 @@ const underAll = (
 			!same(settings.weave[list], start.weave[list]),
 			name,
 		]),
-		...OWN_LISTS.filter(({ path }) => path.startsWith(`${settings.kind}.`)).map(
-			(list): [boolean, boolean, string] => [
-				itemsOf(settings, list).length > 1,
-				true,
-				`More of ${list.name}`,
-			],
-		),
+		[
+			settings.kind === "oneLine",
+			!same(settings.oneLine.companions, start.oneLine.companions),
+			"Lines beside it",
+		],
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],
 		[!isRepeating(settings), settings.borders.length > 0, "Borders"],

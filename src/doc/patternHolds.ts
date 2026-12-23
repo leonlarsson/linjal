@@ -65,7 +65,7 @@ const picked = <TKey extends keyof TSettings>(from: TSettings, keys: readonly TK
 
 /** Whether a One line's colors go by a shape another hasn't, on which they'd all be one. */
 const missesShapeOf = (from: TSettings, to: TSettings) =>
-	from.oneLine.coloring === "focus" && to.oneLine.focuses.every(({ shape }) => shape === "none");
+	from.oneLine.coloring === "focus" && to.oneLine.focuses.length === 0;
 
 /** Settings with how another pattern of the kind deals its colors, where that's the kind's own to say. */
 const withOwnColorsOf = (from: TSettings, to: TSettings): TSettings =>

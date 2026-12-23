@@ -1447,13 +1447,16 @@ export const WeaveSchema = z.object({
 		.default(() => [WeaveFinishSchema.parse({ id: "f1", share: 0 })]),
 });
 
+/** The most shapes one line can hold. */
+export const MOST_SHAPES = 6;
+
 /** A shape in the picture of One line, inside which the line runs finer, thicker or closer. */
 export const OneLineFocusSchema = z.object({
 	id: ItemIdSchema,
 	/** What it looks like: a lit ball, a flat outline, a band right across, or soft hills all over. */
 	shape: z
-		.enum(["none", "ball", "disc", "ring", "moon", "heart", "star", "band", "hills"])
-		.default("none"),
+		.enum(["heart", "star", "ball", "disc", "ring", "moon", "band", "hills"])
+		.default("heart"),
 	/** Where its middle is, as shares of the way across and down. */
 	x: z.number().min(0).max(1).default(0.5),
 	y: z.number().min(0).max(1).default(0.5),
@@ -1464,22 +1467,29 @@ export const OneLineFocusSchema = z.object({
 	/** How gently it ends, from a sharp edge at 0 to none at 1. */
 	softness: z.number().min(0).max(1).default(0),
 	/** How many times over the line is made twice as fine inside it. */
-	detail: z.number().int().min(0).max(3).default(1),
+	detail: z.number().int().min(0).max(3).default(2),
 	/** How far it draws the lines in towards its middle, or below 0 pushes them apart: -1 to 1. */
 	pull: z.number().min(-1).max(1).default(0),
-	/** How much thicker the line is inside it, or below 0 thinner: -1 to 1. */
-	swell: z.number().min(-1).max(1).default(0),
+	/** How much thicker the line is inside it, or below 0 thinner: -1 to 1. Thicker, its outline shows. */
+	swell: z.number().min(-1).max(1).default(0.8),
+	/** Whether someone put it where it is: a throw then leaves it alone. */
+	isPlaced: z.boolean().default(false),
 });
 
-/** A second line that goes with the one of One line, all the way. */
+/** The most lines beside the one of One line. */
+export const MOST_COMPANIONS = 4;
+
+/** A line that goes with the one of One line, all the way. */
 export const OneLineCompanionSchema = z.object({
 	id: ItemIdSchema,
 	/** Down the middle of it, round it, under it to one side, or under where it has yet to be drawn. */
-	style: z.enum(["none", "inline", "casing", "shadow", "track"]).default("none"),
+	style: z.enum(["inline", "casing", "shadow", "track"]).default("inline"),
 	/** How wide, as a share of the line (a casing: of the room round it). */
 	width: z.number().min(0.02).max(1).default(0.25),
 	/** How strongly it shows, from 0 to 1. */
 	strength: z.number().min(0).max(1).default(1),
+	/** Whether someone put it there: a throw then leaves it alone. */
+	isPlaced: z.boolean().default(false),
 });
 
 /** Lights that run along One line, evenly spaced (`flowShift` moves them). */
@@ -1537,7 +1547,7 @@ export const OneLineSchema = z.object({
 	/** How far every other row is shifted, so what ran straight down zigzags, from 0 to 1. */
 	zigzag: z.number().min(0).max(1).default(0),
 	/** How much bare ground is left all round, as a share of the shorter side. */
-	inset: z.number().min(0).max(0.4).default(0),
+	inset: z.number().min(0).max(0.4).default(0.02),
 	/** How much it keeps one width where it runs finer, which then looks darker: 0 to 1. */
 	evenWidth: z.number().min(0).max(1).default(0),
 	/** How much thinner it is where it runs the way the angle points, as from a broad pen: 0 to 1. */
@@ -1583,18 +1593,14 @@ export const OneLineSchema = z.object({
 		.max(4)
 		.refine(hasOwnIds, OWN_IDS)
 		.default(() => [OneLineEndDotSchema.parse({ id: "d1" })]),
-	/** The shapes the line answers to: the fields work the first. */
-	focuses: z
-		.array(OneLineFocusSchema)
-		.max(6)
-		.refine(hasOwnIds, OWN_IDS)
-		.default(() => [OneLineFocusSchema.parse({ id: "f1" })]),
-	/** The lines that go with it, the first lowest: the fields work the first. */
+	/** The shapes the line answers to. */
+	focuses: z.array(OneLineFocusSchema).max(MOST_SHAPES).refine(hasOwnIds, OWN_IDS).default([]),
+	/** The lines that go with it, the first lowest. */
 	companions: z
 		.array(OneLineCompanionSchema)
-		.max(4)
+		.max(MOST_COMPANIONS)
 		.refine(hasOwnIds, OWN_IDS)
-		.default(() => [OneLineCompanionSchema.parse({ id: "c1" })]),
+		.default([]),
 });
 
 /**

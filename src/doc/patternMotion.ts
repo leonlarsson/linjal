@@ -512,7 +512,7 @@ const whyNoDrift = (settings: TSettings) => {
 	}
 	if (settings.kind === "oneLine") {
 		return settings.oneLine.sways.every(({ strength }) => strength === 0)
-			? "Turn up Sway first."
+			? "Needs Sway: turn it up under All, in Sway and swell."
 			: null;
 	}
 	if (
@@ -556,7 +556,7 @@ const whyNoFlow = (settings: TSettings) => {
 		return pulses.some(({ strength, speed }) => strength > 0 && speed !== 0) ||
 			swells.some(({ strength }) => strength > 0)
 			? null
-			: "Turn up Pulses or Swell first.";
+			: "Needs Pulses or Swell: turn one up under All, in Color along it or Sway and swell.";
 	}
 	if (settings.kind === "weave") {
 		const { shines, streaks } = settings.weave;

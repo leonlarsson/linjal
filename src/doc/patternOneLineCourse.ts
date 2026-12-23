@@ -36,7 +36,7 @@ export type TFocus = TOneLine["focuses"][number];
 /** The most squares the line comes by, however fine it's asked for: past it, it's slow to make. */
 export const MOST_SQUARES = 5200;
 /** The most with what's finer in places, which a deep focus could otherwise make sixty times as many. */
-const MOST_STOPS = 8000;
+const MOST_STOPS = 12000;
 
 /* ------------------------------- the shapes in the picture ------------------------------- */
 
@@ -51,7 +51,10 @@ const outsideOf = (shape: TFocus["shape"], x: number, y: number): number => {
 		case "band":
 			return Math.abs(y) - 0.5;
 		case "heart": {
-			const [px, py] = [Math.abs(x) * 0.62, 0.56 - y * 0.62];
+			const px = Math.abs(x) * 0.62;
+			// Its cleft goes deep: drawn by a line and not an edge, a shallow one is lost.
+			const cleft = 0.13 * Math.max(1 - px / 0.26, 0) ** 2;
+			const py = 0.56 - y * 0.62 + cleft * clamp(0.5 - y, 0, 1);
 			if (py + px > 1) {
 				return (Math.hypot(px - 0.25, py - 0.75) - Math.SQRT2 / 4) / 0.62;
 			}
@@ -96,9 +99,6 @@ export const amountIn = (focus: TFocus, box: IBounds, seed: number, ground: stri
 		const [dx, dy] = [(x - middle[0]) / reach, (y - middle[1]) / reach];
 		return [dx * cos - dy * sin, dx * sin + dy * cos];
 	};
-	if (focus.shape === "none") {
-		return () => 0;
-	}
 	if (focus.shape === "hills") {
 		const land = noiseField(seed + 211 + throwOfId(focus.id) * 1013, reach * 1.1, 0);
 		const edge = 0.02 + focus.softness * 0.3;
@@ -324,7 +324,7 @@ const carriedBy = (
 	pulls: TFocus[],
 ): ((x: number, y: number) => ICarried) | null => {
 	const sways = options.oneLine.sways.filter(({ strength }) => strength > 0);
-	const pulling = pulls.filter(({ pull, shape }) => pull !== 0 && shape !== "none");
+	const pulling = pulls.filter(({ pull }) => pull !== 0);
 	if (pulling.length === 0 && sways.length === 0) {
 		return null;
 	}
@@ -491,6 +491,8 @@ export interface IOneLine {
 	isClosed: boolean;
 	/** A square's side in the coarse grid, in px. */
 	square: number;
+	/** How much of the room its pieces say is there both ways, where it's a square's and not measured. */
+	roomShare: number;
 	/** How much smaller than that the smallest it comes by is, as a share. */
 	finest: number;
 	/** How many squares the line comes by. */
@@ -538,16 +540,18 @@ export const wayOf = (options: TPatternOptions) => {
 	);
 	const [w, h] = [width / columns, height / rows];
 	const finer = oneLine.focuses
-		.filter(({ shape, detail }) => shape !== "none" && detail > 0)
+		.filter(({ detail }) => detail > 0)
 		.map((focus) => ({
 			detail: focus.detail,
-			amountAt: amountIn(focus, box, seed, options.colors[0]),
+			// Its place is one in the whole picture, so a bare edge round the line doesn't move it.
+			amountAt: amountIn(focus, options.box, seed, options.colors[0]),
 		}));
 	const depth = Math.max(0, ...finer.map(({ detail }) => detail));
 	/** How fine it should be at most in a square and `around` it, asked at a few places each way. */
-	const isFiner = ({ x, y, size: side }: IStop, level: number) => {
+	const finerBy = (shapes: typeof finer) => (stop: IStop, level: number) => {
+		const { x, y, size: side } = stop;
 		const asks = (reach: number, places: number, wanted: number) =>
-			finer.some(({ detail, amountAt }) => {
+			shapes.some(({ detail, amountAt }) => {
 				for (let i = 0; i < places * places && wanted <= detail; i++) {
 					const [sx, sy] = [
 						x + ((i % places) / (places - 1) - 0.5) * reach * side,
@@ -562,13 +566,20 @@ export const wayOf = (options: TPatternOptions) => {
 		// A square beside one that's made finer twice over is made finer once, so it goes by steps.
 		return asks(0.86, 3, level) || asks(2.6, 5, level + 1);
 	};
-	let fine = route;
+	// Where that comes to more than it can hold, the shapes added last give way, so one put there
+	// first looks the same whatever is added after it.
+	let [fine, held] = [route, finer];
 	for (let deep = 1; deep <= depth; deep++) {
-		const next = refinedRoute(route, deep, isFiner, seed);
-		if (next.stops.length > MOST_STOPS) {
-			break;
+		for (let whole = held.length; whole >= 0; whole--) {
+			const shapes = held.map((one, i) =>
+				i < whole ? one : { ...one, detail: Math.min(one.detail, deep - 1) },
+			);
+			const next = refinedRoute(route, deep, finerBy(shapes), seed);
+			if (next.stops.length <= MOST_STOPS || whole === 0) {
+				[fine, held] = [next.stops.length <= MOST_STOPS ? next : fine, shapes];
+				break;
+			}
 		}
-		fine = next;
 	}
 	return { route: fine, columns, rows, box };
 };
@@ -646,9 +657,13 @@ const measureRooms = (
 		const [across, down] = wayAt(piece, t);
 		const [nx, ny] = [-down, across];
 		const own = piece.from + t * piece.length;
+		// The end of the line is round, so what lies ahead of it is as near as what's beside it.
+		const isEnd = !isClosed && (own < 1e-6 || own > length - 1e-6);
 		/** How wide a circle that touches the line here and goes through a place is. */
-		const through = (dx: number, dy: number) =>
-			(dx * dx + dy * dy) / Math.max(Math.abs(dx * nx + dy * ny), 1e-9);
+		const through = (dx: number, dy: number) => {
+			const far = dx * dx + dy * dy;
+			return isEnd ? Math.sqrt(far) : far / Math.max(Math.abs(dx * nx + dy * ny), 1e-9);
+		};
 		const edge = 2 * Math.min(x - box.minX, box.maxX - x, y - box.minY, box.maxY - y);
 		let least = Math.min(most, Math.max(edge, 0));
 		let nearest = -1;
@@ -813,7 +828,8 @@ export const lineOf = (options: TPatternOptions): IOneLine => {
 			add(bend, part / parts, (part + 1) / parts);
 		}
 	}
-	if (carry || finest < 1) {
+	const isMeasured = carry !== null || finest < 1;
+	if (isMeasured) {
 		measureRooms(pieces, box, { length, isClosed: route.isClosed, isBent: carry !== null });
 	}
 	return {
@@ -821,6 +837,7 @@ export const lineOf = (options: TPatternOptions): IOneLine => {
 		length,
 		isClosed: route.isClosed,
 		square: side,
+		roomShare: isMeasured ? 1 : Math.min(w * fit, h) / side,
 		finest,
 		squares: route.stops.length,
 	};
