@@ -142,6 +142,19 @@ export const patternKind = (within: Page | Locator, kind: string) =>
 		.getByRole("group", { name: "Pattern", exact: true })
 		.getByRole("button", { name: kind, exact: true });
 
+/** Opens the gallery of every example, from the patterns page or the pattern dialog, and gives it. */
+export const openExamples = async (page: Page) => {
+	await page.getByRole("button", { name: /^Show all \d+$/ }).click();
+	return page.getByRole("dialog", { name: "Examples" });
+};
+
+/** Puts an example in hand by its name, from the gallery, which then closes. */
+export const pickExample = async (page: Page, name: string) => {
+	const gallery = await openExamples(page);
+	await gallery.getByRole("button", { name: new RegExp(`^${name},`) }).click();
+	await expect(gallery).toHaveCount(0);
+};
+
 /**
  * Picks a pattern kind by its picture, in the patterns page or the pattern dialog (`within`):
  * the kinds show one family at a time, so its family's tab is opened first.

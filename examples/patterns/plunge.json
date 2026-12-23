@@ -1,0 +1,30 @@
+{
+	"name": "Plunge",
+	"note": "One chevron the width of the picture, from cream to navy, the navy a little wider.",
+	"v": 4,
+	"pattern": {
+		"kind": "chevrons",
+		"variant": "down",
+		"seed": 1,
+		"count": 1,
+		"size": 100,
+		"height": 0.6,
+		"coloring": "tiled",
+		"colors": [
+			"#f4f1de",
+			"#8fd6d2",
+			"#2f97b7",
+			"#1d4e89",
+			"#0b2545"
+		],
+		"colorShares": [
+			0.6,
+			1,
+			1,
+			1,
+			1.4
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

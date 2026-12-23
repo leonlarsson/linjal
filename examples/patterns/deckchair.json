@@ -1,0 +1,29 @@
+{
+	"name": "Deckchair",
+	"note": "Upright stripes whose widths are their colors' shares, cream the widest.",
+	"v": 4,
+	"pattern": {
+		"kind": "stripes",
+		"seed": 2,
+		"size": 60,
+		"stray": 0,
+		"angle": 90,
+		"coloring": "tiled",
+		"colors": [
+			"#f6eddc",
+			"#ef6f5e",
+			"#2a3f73",
+			"#7cc0b4",
+			"#f4c95d"
+		],
+		"colorShares": [
+			4,
+			1,
+			2,
+			0.6,
+			1.4
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

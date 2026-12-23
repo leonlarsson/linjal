@@ -1,0 +1,21 @@
+{
+	"name": "Riad",
+	"note": "Two colors, one to each of the tiling's two rhombs, with a cream line: the stars come out by themselves.",
+	"v": 4,
+	"pattern": {
+		"kind": "penrose",
+		"seed": 1,
+		"size": 84,
+		"coloring": "tiled",
+		"angle": 0,
+		"colors": [
+			"#0f4c5c",
+			"#e8c07d"
+		],
+		"hasLines": true,
+		"lineWidth": 3,
+		"lineColor": "#fbf3e4"
+	},
+	"width": 1920,
+	"height": 1080
+}

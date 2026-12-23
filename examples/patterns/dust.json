@@ -1,4 +1,6 @@
 {
+	"name": "Dust",
+	"note": "The land drifts (`fieldShift` 0 to 1) and the colours swell a little and back (`colorOffset`). Thick lines and few colours: thin flow lines blend into a haze.",
 	"v": 2,
 	"pattern": {
 		"kind": "flow",

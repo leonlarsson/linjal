@@ -75,23 +75,13 @@
 	outline-offset: 1px;
 }
 
-/* Whole moving patterns to start from, under the presets, as the kinds are. */
-.examples {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	min-width: 0;
-	margin: 4px 0 0;
-	padding: 0;
-	border: 0;
-}
-
-/* How it moves: a tile per preset, an icon over its name, chosen as a kind is. */
+/* A quiet name over a group of tiles or chips. */
 .motionLabel {
 	color: var(--text-muted);
 	font-size: 11px;
 }
 
+/* How it moves: a tile per preset, an icon over its name, chosen as a kind is. */
 .motions {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -589,7 +579,7 @@
 	}
 }
 
-/* A block of the settings that isn't a field (the kinds, the presets, the examples): no box of its
+/* A block of the settings that isn't a field (the kinds, the presets): no box of its
    own, gone while a search doesn't find it. */
 .searchable {
 	display: contents;

@@ -1,0 +1,20 @@
+{
+	"name": "Opal",
+	"note": "Pale colors only, on cream: a wash with one dark color in it turns muddy where they meet.",
+	"v": 4,
+	"pattern": {
+		"kind": "wash",
+		"seed": 27,
+		"count": 6,
+		"size": 200,
+		"colors": [
+			"#fdf3e7",
+			"#a8c6ff",
+			"#ffc2d9",
+			"#c9b6ff",
+			"#bff0e0"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

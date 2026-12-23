@@ -299,16 +299,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 		{ length: 2 },
 		() =>
 			({ between, share, pick }: IThrow): ILook => ({
-				sets: [
-					"Rattan",
-					"Rattan",
-					"Rattan",
-					"Lagoon",
-					"Newsprint",
-					"Denim",
-					"Meadow",
-					"Petticoat",
-				],
+				sets: ["Rattan", "Rattan", "Rattan", "Lagoon", "Newsprint", "Denim", "Meadow", "Petticoat"],
 				settings: { variant: "cane", size: between(12, 44), cellGap: share(0, 0.2), stray: 0 },
 				weave: {
 					warpOrder: "single",

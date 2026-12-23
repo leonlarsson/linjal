@@ -1,4 +1,6 @@
 {
+	"name": "Fireflies",
+	"note": "Amber runs along a few strands of graphite cloth, over and under the rest (`flowShift` 0 to 1). A fifth of the picture lit at most: with streaks on every strand it's only noise.",
 	"v": 7,
 	"pattern": {
 		"kind": "weave",

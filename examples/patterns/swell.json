@@ -1,4 +1,6 @@
 {
+	"name": "Swell",
+	"note": "The waves rise and settle (`height` 0.35 to 0.7 and back) and the light shifts a little (`colorOffset`).",
 	"v": 2,
 	"pattern": {
 		"kind": "waves",

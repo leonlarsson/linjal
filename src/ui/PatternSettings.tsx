@@ -115,7 +115,7 @@ import {
 } from "#/doc/patternWeaveStripes";
 import { HeatSchema, type TDoc } from "#/doc/schema";
 import { holdNothing } from "#/editor/patternChoices";
-import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
+import type { IPatternExample } from "#/editor/patternExamples";
 import {
 	readSettingsMode,
 	rememberSettingsMode,
@@ -123,7 +123,6 @@ import {
 	type TPatternSettingsMode,
 } from "#/editor/patterns";
 import { mixColors } from "#/lib/color";
-import { keepOnHotReload } from "#/lib/hot";
 import { renderToCanvas } from "#/render/drawCanvas";
 
 import { BottomBar } from "./BottomBar";
@@ -159,6 +158,7 @@ import {
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
+import { PatternExamples } from "./PatternExamples";
 import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
@@ -275,52 +275,6 @@ const showPicture = (shown: HTMLCanvasElement, doc: TDoc, scale: number) => {
 	shown.width = drawn.width;
 	shown.height = drawn.height;
 	shown.getContext("2d")?.drawImage(drawn, 0, 0);
-};
-
-/**
- * An example is made at a size near the one it was made for, so its line widths and sizes look
- * as they do full size, and drawn down to a picture's.
- */
-const EXAMPLE_BOX = { width: 960, height: 600 };
-
-/** Examples' pictures already drawn this visit: they never change, so each is drawn once. */
-const drawnExamples = keepOnHotReload(
-	"patternExamplePictures",
-	() => new Map<string, HTMLCanvasElement>(),
-);
-
-/** A moving example as a small picture of its first frame. */
-const ExamplePicture = ({ example }: { example: IPatternExample }) => {
-	const canvas = useRef<HTMLCanvasElement>(null);
-	useEffect(() => {
-		const shown = canvas.current;
-		if (!shown) {
-			return;
-		}
-		const draw = () => {
-			const box = { minX: 0, minY: 0, maxX: EXAMPLE_BOX.width, maxY: EXAMPLE_BOX.height };
-			const made = makePattern({ ...example.settings, box });
-			showPicture(
-				shown,
-				newDoc({ ...EXAMPLE_BOX, ...made }),
-				(PICTURE.width * PICTURE.scale) / EXAMPLE_BOX.width,
-			);
-			const kept = document.createElement("canvas");
-			kept.width = shown.width;
-			kept.height = shown.height;
-			kept.getContext("2d")?.drawImage(shown, 0, 0);
-			drawnExamples.set(example.id, kept);
-		};
-		const known = drawnExamples.get(example.id);
-		if (known) {
-			shown.width = known.width;
-			shown.height = known.height;
-			shown.getContext("2d")?.drawImage(known, 0, 0);
-			return;
-		}
-		return drawPictureSoon(shown, draw);
-	}, [example]);
-	return <canvas ref={canvas} className={styles.picture} />;
 };
 
 const COLORINGS: { value: TPatternColoring; label: string }[] = [
@@ -521,9 +475,8 @@ const KIND_WORDS = [
 	...PATTERN_KINDS.map((one) => one.name),
 ].join(" ");
 
-/** What a search finds the presets by, and the examples. */
+/** What a search finds the presets by. */
 const PRESET_WORDS = ["Motion presets Still", ...PATTERN_MOTIONS.map((one) => one.name)].join(" ");
-const EXAMPLE_WORDS = ["Examples", ...PATTERN_EXAMPLES.map((one) => one.name)].join(" ");
 
 interface ISearchableProps {
 	/** What a search finds it by: its name and the names of what's in it. */
@@ -1953,7 +1906,10 @@ export const Throws = ({
 			box.current?.focus();
 		}
 	}, [isSearching]);
-	// Searching, the box takes the row; left empty, it gives the row back to the throws.
+	const holds = <HoldButtons settings={isForAll ? undefined : settings} />;
+	// Searching, the box takes the row; left empty, it gives the row back to the throws. The holds
+	// stay under both: were the header to grow as the box is left, what's pressed under it would move
+	// away before the press is let go, and the click be lost.
 	if (search && (isSearching || search.query !== "")) {
 		return (
 			<div
@@ -1971,11 +1927,13 @@ export const Throws = ({
 					inputRef={box}
 					onChange={search.onQuery}
 				/>
+
+				{holds}
 			</div>
 		);
 	}
 	return (
-		<ColumnHead hasUndo={!!undo} under={<HoldButtons settings={isForAll ? undefined : settings} />}>
+		<ColumnHead hasUndo={!!undo} under={holds}>
 			<Tooltip
 				label={
 					kept
@@ -2151,15 +2109,6 @@ const motionSummaryOf = ({ motion, base }: IPatternMoves) => {
 	return (hasOwnKeys(base, motion) ? [...names, "Keyframes"] : names).join(", ");
 };
 
-/** Whether the pattern in hand is the example as it came, its loop's length aside. */
-const isExampleInHand = (
-	example: IPatternExample,
-	settings: TPatternSettings,
-	motion: TPatternMotion,
-) =>
-	JSON.stringify(settings) === JSON.stringify(example.settings) &&
-	JSON.stringify(withDuration(motion, example.motion.duration)) === JSON.stringify(example.motion);
-
 /**
  * How a pattern moves: Still or a preset, a click each (each greyed with why where it can't
  * move this pattern), and under All the loop's length and the settings made for motion, which
@@ -2237,43 +2186,6 @@ const MotionSettings = ({
 				{hasOwnKeys(base, motion) && (
 					<Hint>Moved by your own keyframes too. A preset takes the place of its setting's.</Hint>
 				)}
-			</Searchable>
-
-			<Searchable words={EXAMPLE_WORDS}>
-				{/* Whole moving patterns to start from: a click puts one in hand, to change from there. */}
-				<fieldset className={styles.examples} aria-label="Examples">
-					<span className={styles.motionLabel}>Examples</span>
-
-					<Hint>A click replaces the whole pattern: its kind, colors, settings and motion.</Hint>
-
-					<div className={styles.familyKinds}>
-						{PATTERN_EXAMPLES.map((example) => (
-							<Tooltip
-								key={example.id}
-								label={`Replaces your pattern and its motion with ${example.name}.`}
-							>
-								<button
-									type="button"
-									className={styles.kind}
-									aria-pressed={isExampleInHand(example, base, motion)}
-									onClick={() =>
-										moves.onChange(
-											moves.loopLengthOff
-												? withDuration(example.motion, motion.duration)
-												: example.motion,
-											example.settings,
-											true,
-										)
-									}
-								>
-									<ExamplePicture example={example} />
-
-									<span className={styles.name}>{example.name}</span>
-								</button>
-							</Tooltip>
-						))}
-					</div>
-				</fieldset>
 			</Searchable>
 
 			{/* Each preset that's on, its speed and how far it goes. */}
@@ -2403,7 +2315,7 @@ const MotionSettings = ({
 				/>
 			)}
 
-			{/* The way on to the rest, where the presets and examples end: as Simple's own last line. */}
+			{/* The way on to the rest, where the presets end: as Simple's own last line. */}
 			{!isAnimate && (
 				<div className={styles.motionMore}>
 					<span>Want more than presets?</span>
@@ -2460,11 +2372,13 @@ export interface IPatternMoves {
 	time: number;
 	/**
 	 * A new motion, and the settings too when they change with it (a setting that stops moving);
-	 * `startsOver` when it's a whole new pattern to watch (an example), played from its start.
+	 * `startsOver` when it's a whole new pattern to watch (an example), which waits at its start to be played.
 	 */
 	onChange: (motion: TPatternMotion, settings?: TPatternSettings, startsOver?: boolean) => void;
 	/** Why the loop's length isn't set here (the editor's is the document's), when it isn't. */
 	loopLengthOff?: string;
+	/** Holds what plays while something covers it (the gallery of examples). */
+	onHold?: (isHeld: boolean) => void;
 }
 
 /**
@@ -2536,6 +2450,19 @@ export const PatternSettings = ({
 			return;
 		}
 		setSettings(next);
+	};
+	// An example is a whole pattern, its motion too where one can move. In the editor its keyframes
+	// are fitted to the document's loop.
+	const pickExample = (example: IPatternExample) => {
+		if (!moves) {
+			throwSettings(example.settings);
+			return;
+		}
+		moves.onChange(
+			moves.loopLengthOff ? withDuration(example.motion, moves.motion.duration) : example.motion,
+			example.settings,
+			true,
+		);
 	};
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
 	const shuffle = () => {
@@ -2784,6 +2711,13 @@ export const PatternSettings = ({
 						</Searchable>
 
 						<HeldNote of="kind" />
+
+						<PatternExamples
+							settings={moves?.base ?? settings}
+							motion={moves?.motion}
+							onPick={pickExample}
+							onHold={moves?.onHold}
+						/>
 
 						{before}
 

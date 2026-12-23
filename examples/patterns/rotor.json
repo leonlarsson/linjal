@@ -1,4 +1,6 @@
 {
+	"name": "Rotor",
+	"note": "One icon far too large, run off the edge, turning by `flowShift`, a line of small print and one small square. Nearly nothing is there, so the turning is the whole picture.",
 	"v": 4,
 	"pattern": {
 		"kind": "nuIndustrial",
@@ -26,13 +28,13 @@
 				"keys": [
 					{
 						"id": "flowShift0",
-						"time": 0.0,
+						"time": 0,
 						"value": 0,
 						"ease": "linear"
 					},
 					{
 						"id": "flowShift1",
-						"time": 16.0,
+						"time": 16,
 						"value": 1,
 						"ease": "linear"
 					}

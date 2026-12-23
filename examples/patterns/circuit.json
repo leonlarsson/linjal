@@ -1,4 +1,6 @@
 {
+	"name": "Circuit",
+	"note": "The dashes march along the traces (`lineDashOffset` 0 to 4: four dashes per loop, still a whole number).",
 	"v": 2,
 	"pattern": {
 		"kind": "truchet",

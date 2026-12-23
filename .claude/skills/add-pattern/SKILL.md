@@ -64,7 +64,7 @@ Do it once the stills are good, and again after any change to how things are lai
 - `src/editor/patternLink.ts`: `PATTERN_LINK_VERSION` and a step in `STEPS`. `src/lib/agentGuide.ts`: `EXAMPLE_PATTERN.v`.
 - `src/ui/PatternsFeature.tsx`: `FIRST_SEEDS` throw other patterns after a new kind or color set. Look, and pick new ones.
 - `src/editor/patternFingerprints.test.ts`, `patternOwnSettings.test.ts`, a test file of its own, `e2e/panels.spec.ts`.
-- `examples/patterns/` (file, README with link, `patternExamples.ts`).
+- `examples/patterns/`: a file for each example, `{ "name", "note", "v", "pattern", "width": 1920, "height": 1080, "motion" }`: what follows `/patterns#` in its link (`v` the version your kind came with, `motion` only for one that moves), with its name and a sentence on what makes it work in front. Its file name is its name in lower case. Then `pnpm examples`, which checks it and writes the README's list: nothing is added to that by hand, nor to `patternExamples.ts`, and it needs no fingerprint pin. The row under the kinds and the gallery find it by themselves. A new kind gets one to four, still and moving; what they have to be is in `AGENTS.md`, *Pattern examples*.
 - `docs/drawing-documents.md`, `AGENTS.md`, `README.md` (the number of kinds), `TODO.md`.
 
 ## Data that lasts

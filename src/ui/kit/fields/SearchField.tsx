@@ -16,6 +16,8 @@ interface ISearchFieldProps {
 	note?: string;
 	/** To focus the box from outside, e.g. from a shortcut. */
 	inputRef?: RefObject<HTMLInputElement | null>;
+	/** In a dialog: a box like any other field's, where a panel has it as a strip of its own. */
+	isBoxed?: boolean;
 }
 
 /** A box that filters a list or a panel as you type. Escape, or its cross, empties it. */
@@ -26,6 +28,7 @@ export const SearchField = ({
 	placeholder,
 	note,
 	inputRef,
+	isBoxed,
 }: ISearchFieldProps) => {
 	const own = useRef<HTMLInputElement>(null);
 	const input = inputRef ?? own;
@@ -41,7 +44,7 @@ export const SearchField = ({
 		{ target: input, ignoreInputs: false },
 	);
 	return (
-		<div className={styles.well} data-search="">
+		<div className={styles.well} data-search="" data-boxed={isBoxed || undefined}>
 			<span className={styles.searchIcon}>
 				<Icon name="search" size={12} />
 			</span>

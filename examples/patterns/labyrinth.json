@@ -1,0 +1,20 @@
+{
+	"name": "Labyrinth",
+	"note": "Straight lines in two colors only. Thick enough to be walls, not thread.",
+	"v": 4,
+	"pattern": {
+		"kind": "truchet",
+		"variant": "lines",
+		"seed": 9,
+		"size": 54,
+		"stray": 1,
+		"lineWidth": 8,
+		"angle": 0,
+		"colors": [
+			"#111114",
+			"#f4f0e6"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

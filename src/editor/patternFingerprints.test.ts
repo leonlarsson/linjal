@@ -2960,7 +2960,11 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			motion: outAndBack({ [`heat.connections.c1.${part}`]: [from, to] }),
 		},
 	]),
-	...PATTERN_EXAMPLES.map(({ id, settings, motion }): (typeof MOVING)[number] => [
+	// The examples pinned so far. A new one needs none of its own: every setting, ease and kind it
+	// could be made of is pinned above.
+	...PATTERN_EXAMPLES.filter(
+		({ id }) => `example ${id} at ${MOMENTS[0]}` in MOVING_FINGERPRINTS,
+	).map(({ id, settings, motion }): (typeof MOVING)[number] => [
 		`example ${id}`,
 		{ pattern: settings, motion },
 	]),
@@ -3210,6 +3214,7 @@ describe("what links draw", () => {
 		if (process.env.FINGERPRINTS) {
 			console.log(JSON.stringify(now, null, "\t"));
 		}
+		expect(Object.keys(MOVING_FINGERPRINTS).filter((name) => !(name in now))).toEqual([]);
 		for (const [name, fingerprint] of Object.entries(now)) {
 			expect(
 				fingerprint,

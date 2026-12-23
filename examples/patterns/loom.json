@@ -1,4 +1,6 @@
 {
+	"name": "Loom",
+	"note": "Every strand takes its next color from one end to the other, those beside each other from opposite ends, as if it were being woven in (`colorOffset` 0 to 1). Every color stays one of the set's own: blended, they'd all pass through gray.",
 	"v": 7,
 	"pattern": {
 		"kind": "weave",

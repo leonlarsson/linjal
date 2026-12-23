@@ -1,0 +1,23 @@
+{
+	"name": "Whirl",
+	"note": "Two colors, forty rays and half a turn of twist. More rays shimmer in the middle.",
+	"v": 4,
+	"pattern": {
+		"kind": "rays",
+		"seed": 5,
+		"count": 40,
+		"stray": 0,
+		"twist": 0.5,
+		"center": [
+			0.5,
+			0.5
+		],
+		"coloring": "tiled",
+		"colors": [
+			"#fdf6e3",
+			"#1b1b1e"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

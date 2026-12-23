@@ -1,4 +1,6 @@
 {
+	"name": "Transit",
+	"note": "The land holds still and the sky moves. A sun comes up behind the mountains, crosses in front of a large planet and goes down, and its light (`slopeLight`) goes over the slopes with it, so every one is lit from where the sun is. Its place, halo and light have keyframes of their own (`ridgelines.orbs.o3.x`, `.y`, `.halo`, `.slopeLight`); it goes back to its start behind the land, with its light down to nothing, so nobody sees the loop begin again.",
 	"v": 6,
 	"pattern": {
 		"kind": "ridgelines",

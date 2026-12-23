@@ -24,7 +24,8 @@
 		"lint:jsx": "node scripts/jsx-spacing.mjs",
 		"doc:build": "node scripts/build-doc.mjs",
 		"doc:check": "node scripts/check-doc.mjs",
-		"doc:render": "node scripts/render-doc.mjs"
+		"doc:render": "node scripts/render-doc.mjs",
+		"examples": "vitest run src/editor/patternExamples.test.ts -u"
 	},
 	"dependencies": {
 		"@base-ui/react": "^1.9.0",

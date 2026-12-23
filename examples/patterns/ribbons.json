@@ -1,4 +1,6 @@
 {
+	"name": "Ribbons",
+	"note": "Light goes over broad ribbons, a little earlier on those that run the other way, as it does on silk (`flowShift` 0 to 1). Colors close to each other let the light be what moves.",
 	"v": 7,
 	"pattern": {
 		"kind": "weave",

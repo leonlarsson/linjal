@@ -1,0 +1,19 @@
+{
+	"name": "Blocks",
+	"note": "Tiled with three flat colors and no shading (`shadeStrength` 0), so each side of a cube is one color and the pattern flips as you look.",
+	"v": 4,
+	"pattern": {
+		"kind": "cubes",
+		"seed": 19,
+		"size": 150,
+		"coloring": "tiled",
+		"shadeStrength": 0,
+		"colors": [
+			"#ffd9c9",
+			"#20504a",
+			"#ef8f7a"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

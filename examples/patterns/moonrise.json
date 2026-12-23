@@ -1,4 +1,6 @@
 {
+	"name": "Moonrise",
+	"note": "Islands come up at the horizon and pass on a flat sea, under a moon whose light lies on the water. Slower than Canyon: with so much flat sea the islands are all that says how fast it goes.",
 	"v": 6,
 	"pattern": {
 		"kind": "ridgelines",
