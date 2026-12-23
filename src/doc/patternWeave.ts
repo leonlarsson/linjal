@@ -286,8 +286,17 @@ const partsOfLines = (
 	return { points, edges };
 };
 
-/** Everything about a shape that's the same for all of a weave's: read through the schema once, since there can be hundreds. */
-const PLAIN_SHAPE = newShape({ fill: null });
+let plainShape: TShape | null = null;
+
+/**
+ * Everything about a shape that's the same for all of a weave's: read through the schema once,
+ * since there can be hundreds. Made when first asked for: a server in the Workers runtime may make
+ * no id while its code loads, and answers every page with an error if it tries.
+ */
+const plainShapeOf = () => {
+	plainShape ??= newShape({ fill: null });
+	return plainShape;
+};
 
 const lineShape = (
 	name: string,
@@ -295,13 +304,13 @@ const lineShape = (
 	at: IPlace,
 	stroke: Partial<TStroke>,
 ): TShape => ({
-	...PLAIN_SHAPE,
+	...plainShapeOf(),
 	id: newId(),
 	name,
 	groupId: at.groupId,
 	...parts,
 	origin: at.middle,
-	stroke: { ...PLAIN_SHAPE.stroke, enabled: true, join: "round", ...stroke },
+	stroke: { ...plainShapeOf().stroke, enabled: true, join: "round", ...stroke },
 });
 
 /** What a strand's lines are painted with, for the box they take up: null for each line's own color. */
