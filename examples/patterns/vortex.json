@@ -1,4 +1,6 @@
 {
+	"name": "Vortex",
+	"note": "The spiral tightens and loosens (`twist` 0.3 to 0.8 and back) while the colours turn (`colorOffset`). Past about 0.8 a twist shows the rays straight pieces.",
 	"v": 2,
 	"pattern": {
 		"kind": "rays",

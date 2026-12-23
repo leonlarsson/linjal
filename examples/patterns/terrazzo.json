@@ -1,0 +1,31 @@
+{
+	"name": "Terrazzo",
+	"note": "Cells with a wide pale line between them read as stones set in plaster; the dark green has the smallest share.",
+	"v": 4,
+	"pattern": {
+		"kind": "cells",
+		"seed": 4,
+		"size": 60,
+		"stray": 1,
+		"coloring": "palette",
+		"colors": [
+			"#f6f1e7",
+			"#efe6d4",
+			"#e7d9bf",
+			"#b9c7b1",
+			"#3f5b4b"
+		],
+		"colorShares": [
+			3,
+			3,
+			2,
+			1,
+			0.5
+		],
+		"hasLines": true,
+		"lineWidth": 10,
+		"lineColor": "#fffdf8"
+	},
+	"width": 1920,
+	"height": 1080
+}

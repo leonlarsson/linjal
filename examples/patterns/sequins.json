@@ -1,0 +1,21 @@
+{
+	"name": "Sequins",
+	"note": "Diamonds that grow across the picture from nothing, dull to gold, each size a little off.",
+	"v": 4,
+	"pattern": {
+		"kind": "dots",
+		"seed": 6,
+		"size": 46,
+		"stray": 1,
+		"height": 0.7,
+		"angle": -60,
+		"markShape": "diamond",
+		"colors": [
+			"#0d1f1c",
+			"#f5e6b8",
+			"#d9a441"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

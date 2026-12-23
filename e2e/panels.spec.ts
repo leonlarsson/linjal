@@ -7,6 +7,7 @@ import {
 	openEditor,
 	openTab,
 	patternKind,
+	pickExample,
 	pickPatternKind,
 	read,
 	searchSettings,
@@ -1541,12 +1542,12 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await page.getByRole("button", { name: /^Motion/ }).click();
+	// One click: the example's pattern and motion, still until it's played, and its link carries both.
+	await pickExample(page, "Prism");
 	const examples = page.getByRole("group", { name: "Examples" });
 	const prism = examples.getByRole("button", { name: "Prism" });
-	await expect(prism).toHaveAttribute("aria-pressed", "false");
-	// One click: the example's pattern and motion, playing at once, and its link carries both.
-	await prism.click();
 	await expect(prism).toHaveAttribute("aria-pressed", "true");
+	await page.getByRole("button", { name: "Play", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 	// Its angle turns as it plays, and every kind's picture still gets drawn (a canvas not yet
 	// drawn is the browser's 300 wide).
@@ -1577,21 +1578,17 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await page.getByRole("button", { name: "Shuffle" }).click();
 	await expect(prism).toHaveAttribute("aria-pressed", "false");
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
-	// Paused on a moving pattern, another example plays from its start.
-	await page.getByRole("button", { name: "Pause" }).click();
-	await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
-	await examples.getByRole("button", { name: "Circuit" }).click();
-	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
-	// After a reload, which opens paused, too.
-	await page.reload();
-	await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
-	await examples.getByRole("button", { name: "Ember" }).click();
-	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	// While one plays, another example is still too, until it's played.
+	await pickExample(page, "Circuit");
+	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+	await pickExample(page, "Ember");
+	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
 	// Folded, its header says what moves it; the fold is remembered.
 	await page.getByRole("button", { name: /^Motion/ }).click();
 	await expect(page.getByRole("button", { name: /^Motion/ })).toHaveText("MotionDrift");
 	await page.reload();
-	await expect(examples).toHaveCount(0);
+	await expect(examples).toBeVisible();
+	await expect(page.getByRole("group", { name: "Motion" })).toHaveCount(0);
 });
 
 test("Heat map and Dither are picked, changed by settings of their own, move, and open in the editor", async ({
@@ -2137,10 +2134,7 @@ test("Randomize drops a moving pattern's own keyframes and keeps its presets", a
 	const motion = page.getByRole("button", { name: /^Motion/ });
 	await motion.click();
 	// Vortex: its own keyframes on the twist, and Cycle colors.
-	await page
-		.getByRole("group", { name: "Examples" })
-		.getByRole("button", { name: "Vortex" })
-		.click();
+	await pickExample(page, "Vortex");
 	await motion.click();
 	await expect(motion).toHaveText("MotionCycle colors, Keyframes");
 	// Its line at the end leads on to Animate, where the loop's length is.

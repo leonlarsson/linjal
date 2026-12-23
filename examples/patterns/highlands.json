@@ -1,4 +1,6 @@
 {
+	"name": "Highlands",
+	"note": "Filled land lit from one side, white where it's high. Neighboring lines are much alike (`likeness` 0.85), or the light would flicker from strip to strip as they pass.",
 	"v": 6,
 	"pattern": {
 		"kind": "ridgelines",

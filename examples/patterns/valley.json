@@ -1,0 +1,21 @@
+{
+	"name": "Valley",
+	"note": "Five misty greens, light to dark, on tall slow waves: the haze is only that each is a little darker than the one behind it.",
+	"v": 4,
+	"pattern": {
+		"kind": "waves",
+		"seed": 28,
+		"count": 5,
+		"size": 220,
+		"height": 0.6,
+		"colors": [
+			"#eef4ed",
+			"#cfe0cf",
+			"#8dab9b",
+			"#3f6b63",
+			"#173a3b"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

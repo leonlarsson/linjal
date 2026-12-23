@@ -1,0 +1,29 @@
+{
+	"name": "Charcoal",
+	"note": "Orbits round one middle with no glow, no ground and no specks: only the lines, in grays on paper.",
+	"v": 4,
+	"pattern": {
+		"kind": "heatmap",
+		"variant": "orbits",
+		"seed": 2,
+		"count": 1,
+		"size": 260,
+		"stray": 0.35,
+		"height": 0,
+		"lineWidth": 1,
+		"colors": [
+			"#f7f2e7",
+			"#d8cfc0",
+			"#7d7263",
+			"#201d1a"
+		],
+		"heat": {
+			"pathCount": 200,
+			"glowStrength": 0,
+			"grounds": [],
+			"specks": []
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

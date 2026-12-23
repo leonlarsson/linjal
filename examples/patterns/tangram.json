@@ -1,0 +1,26 @@
+{
+	"name": "Tangram",
+	"note": "Cream listed twice, one black and a yellow with a small share: mostly quiet, so the shapes the triangles make are what's seen.",
+	"v": 4,
+	"pattern": {
+		"kind": "quilt",
+		"seed": 6,
+		"size": 180,
+		"stray": 0.6,
+		"coloring": "palette",
+		"colors": [
+			"#f1e9da",
+			"#f1e9da",
+			"#1c1c20",
+			"#e4b429"
+		],
+		"colorShares": [
+			2,
+			2,
+			2,
+			0.4
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

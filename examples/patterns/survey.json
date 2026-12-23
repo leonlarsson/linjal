@@ -1,0 +1,23 @@
+{
+	"name": "Survey",
+	"note": "Contour lines alone on paper, every fifth one heavier, as on a walker's map.",
+	"v": 4,
+	"pattern": {
+		"kind": "contours",
+		"variant": "lines",
+		"seed": 17,
+		"count": 24,
+		"size": 260,
+		"stray": 0.25,
+		"height": 0.5,
+		"lineWidth": 2,
+		"heavyLineEvery": 5,
+		"colors": [
+			"#f3ecdc",
+			"#a0622e",
+			"#5a3a22"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

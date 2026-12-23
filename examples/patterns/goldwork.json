@@ -1,4 +1,6 @@
 {
+	"name": "Goldwork",
+	"note": "Double gold thread on black, every stitch running on along its line into the next one's place (`lineDashOffset` 0 to 2).",
 	"v": 5,
 	"pattern": {
 		"kind": "sashiko",

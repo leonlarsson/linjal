@@ -1,0 +1,23 @@
+{
+	"name": "Archipelago",
+	"note": "Two colors, an even mesh and a strong contrast: solid land, solid sea, and a shore of dots between.",
+	"v": 4,
+	"pattern": {
+		"kind": "dither",
+		"variant": "clouds",
+		"seed": 11,
+		"size": 8,
+		"stray": 0.5,
+		"markShape": "square",
+		"colors": [
+			"#f4efe2",
+			"#1f2f6b"
+		],
+		"dither": {
+			"method": "bayer4",
+			"contrast": 1.6
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

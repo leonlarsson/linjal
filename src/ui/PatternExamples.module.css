@@ -1,0 +1,105 @@
+/* A block of the settings, gone while a search doesn't find it. */
+.searchable {
+	display: contents;
+}
+
+.searchable[hidden] {
+	display: none;
+}
+
+/* A band of its own, from edge to edge of the column: examples are something to start from, not a
+   setting, and between two lines they don't read as one more field. */
+.examples {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+	margin: 4px calc(-1 * var(--column-pad, 10px));
+	padding: 8px var(--column-pad, 10px);
+	border: 0;
+	border-top: 1px solid var(--border);
+	border-bottom: 1px solid var(--border);
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.head > button {
+	flex: none;
+	margin-left: auto;
+}
+
+/* As a section's title and its summary are. */
+.title {
+	flex: none;
+	margin: 0;
+	color: var(--text);
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.none {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: 11px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* As the kinds' pictures above it: four across. */
+.row {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px 6px;
+	min-width: 0;
+}
+
+.tile {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+	color: var(--text-muted);
+	font-size: 11px;
+	text-align: center;
+	cursor: pointer;
+}
+
+.picture {
+	border-radius: var(--radius-sm);
+	outline: 1px solid var(--border-strong);
+	outline-offset: -1px;
+}
+
+.name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tile:hover {
+	color: var(--text);
+}
+
+.tile:hover .picture {
+	outline: 2px solid var(--text-muted);
+	outline-offset: 1px;
+}
+
+/* The one in hand, as the kind in hand is: a thicker outline and a louder name. */
+.tile[aria-pressed="true"] {
+	color: var(--text);
+	font-weight: 600;
+}
+
+.tile[aria-pressed="true"] .picture,
+.tile:focus-visible .picture {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}

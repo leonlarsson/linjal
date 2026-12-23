@@ -1,4 +1,6 @@
 {
+	"name": "Wildfire",
+	"note": "Pulses of heat run between six hotspots, twice round a loop, while the land under the paths drifts a little (`flowShift` 0 to 2, `fieldShift` 0 to 1, `fieldShiftReach` 0.08).",
 	"v": 3,
 	"pattern": {
 		"kind": "heatmap",

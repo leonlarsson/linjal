@@ -1,0 +1,22 @@
+{
+	"name": "Kelp",
+	"note": "Thick tapered lines from deep green to nearly white, which look lit from above.",
+	"v": 4,
+	"pattern": {
+		"kind": "flow",
+		"variant": "tapered",
+		"seed": 11,
+		"size": 30,
+		"stray": 0.5,
+		"angle": 0,
+		"lineWidth": 11,
+		"colors": [
+			"#02161a",
+			"#0b5a56",
+			"#2fae8a",
+			"#e6ffe0"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}
