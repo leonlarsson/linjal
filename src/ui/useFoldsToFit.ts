@@ -1,5 +1,16 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
+/** How much wider than its room a bar is: past its edge, or into the margin inside it. */
+const overBy = (element: HTMLElement) => {
+	const edge =
+		element.getBoundingClientRect().right -
+		Number.parseFloat(getComputedStyle(element).paddingRight || "0");
+	const ends = [...element.children].map((child) => child.getBoundingClientRect().right);
+	return Math.ceil(
+		Math.max(element.scrollWidth - element.clientWidth, ...ends.map((end) => end - edge)),
+	);
+};
+
 /**
  * How far a bar has to fold to fit its width: 0 when everything fits, up to `most`. It's measured,
  * never guessed from the window's width, so the bar fits whatever it holds: while it's wider than
@@ -23,9 +34,10 @@ export const useFoldsToFit = (
 		if (!element) {
 			return;
 		}
-		const isOver = element.scrollWidth > element.clientWidth + 1;
+		const over = overBy(element);
+		const isOver = over > 1;
 		if (isOver && step < most) {
-			needs.current[step] = element.scrollWidth;
+			needs.current[step] = element.clientWidth + over;
 			setStep(step + 1);
 		} else if (!isOver && step > 0 && element.clientWidth >= (needs.current[step - 1] ?? 0)) {
 			setStep(step - 1);
