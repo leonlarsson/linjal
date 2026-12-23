@@ -222,6 +222,41 @@ describe("Weave", () => {
 		},
 	);
 
+	it.each(STYLES)(
+		"spins some strands another way than the rest, each finish by itself: %s",
+		(variant) => {
+			const { finishes } = WeaveSchema.parse({
+				finishes: [
+					{ id: "f1", strands: "weft", gloss: 0.1, widthShare: 0.5 },
+					{ id: "f2", strands: "both", share: 0.3, gloss: 0.9 },
+				],
+			});
+			const glossOf = (list: typeof finishes) =>
+				passesOf({ ...settingsOf({ variant, size: 40 }, { finishes: list }), box: BOX }).flatMap(
+					({ lay }) => lay.strands.map(({ finish }) => ({ sort: lay.sort, gloss: finish?.gloss })),
+				);
+			const both = glossOf(finishes);
+			const second = glossOf(finishes.slice(1));
+			expect(new Set(both.map((one) => one.gloss))).toEqual(new Set([undefined, 0.1, 0.9]));
+			for (const [i, { sort, gloss }] of both.entries()) {
+				// The last lies over the ones before, on the strands it's on without them.
+				const under = sort === 0 ? undefined : 0.1;
+				expect(gloss).toBe(second[i].gloss ?? under);
+			}
+			// A stripe with a finish of its own keeps it.
+			const { warpStripes } = WeaveSchema.parse({
+				warpStripes: [{ id: "t1", finish: { enabled: true, gloss: 0.4 } }],
+			});
+			const own = { finishes, warpStripes, splitsColors: true };
+			const [warp] = passesOf({ ...settingsOf({ variant, size: 40 }, own), box: BOX });
+			const { lay } =
+				passesOf({ ...settingsOf({ variant, size: 40 }, own), box: BOX }).find(
+					(one) => one.lay.sort === 0,
+				) ?? warp;
+			expect(new Set(lay.strands.map((one) => one.finish?.gloss))).toEqual(new Set([0.4]));
+		},
+	);
+
 	it("turns its colors a strand at a time, never through one between two of them", () => {
 		const settings = settingsOf(
 			{ colors: ["#000000", "#ff0000", "#00ff00", "#0000ff"], size: 40 },

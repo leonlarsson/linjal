@@ -1049,8 +1049,7 @@ const strandsDrawn = (options: TPatternOptions, colored: IColoredLay, at: IPlace
 /** A lay as those of its strands that are spun alike, with the settings that draw them: mostly all of it. */
 const byFinish = (options: TPatternOptions, colored: IColoredLay) => {
 	const { strands } = colored.lay;
-	const kindOf = ({ finish }: IStrand) =>
-		finish ? [finish.roundness, finish.gloss, finish.fiberCount].join() : "";
+	const kindOf = ({ finish }: IStrand) => (finish ? Object.values(finish).join() : "");
 	const kinds = strands.map(kindOf);
 	return [...new Set(kinds)].map((kind) => {
 		const isOfIt = (_: unknown, i: number) => kinds[i] === kind;

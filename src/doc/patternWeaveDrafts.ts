@@ -41,7 +41,12 @@ export const showsUnder = ({
 	stray,
 	weave,
 }: Pick<TPattern, "cellGap" | "stray" | "weave">) =>
-	cellGap > 0 || stray > 0 || weave.endRoundness > 0;
+	cellGap > 0 ||
+	stray > 0 ||
+	weave.endRoundness > 0 ||
+	weave.finishes.some(
+		(one) => one.share > 0 && (one.endRoundness > 0 || one.widthShare < 1 || one.stray > 0),
+	);
 
 /** A stretch of a strand on top of the ones it crosses: where it starts, and how many it goes over. */
 export interface IFloat {

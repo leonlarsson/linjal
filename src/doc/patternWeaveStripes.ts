@@ -27,6 +27,7 @@ export const SALT = {
 	streak: 31,
 	streakAt: 51,
 	fiber: 71,
+	finish: 91,
 };
 
 /* Dealt. */
