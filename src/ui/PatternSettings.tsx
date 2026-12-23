@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { newDoc } from "#/doc/makers";
 import { thrownFrom, withWordsOf } from "#/doc/patternHolds";
@@ -126,6 +127,7 @@ import {
 	drawPictureSoon,
 	Group,
 	PICTURE,
+	PickFoldContext,
 	PickList,
 	PickRow,
 	Searchable,
@@ -331,6 +333,19 @@ interface IRowGripProps {
 	onMove: (from: number, to: number) => void;
 }
 
+/** Changes what's shown while `held` stays where it is on screen, as far as its column can scroll. */
+const holdingStill = (held: Element | null, change: () => void) => {
+	const before = held?.getBoundingClientRect().top ?? 0;
+	flushSync(change);
+	let scroller = held?.parentElement;
+	while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) {
+		scroller = scroller.parentElement;
+	}
+	if (held && scroller) {
+		scroller.scrollTop += held.getBoundingClientRect().top - before;
+	}
+};
+
 /**
  * The handle that reorders a row of a list (the colours): dragged to the row the
  * pointer is over, among its siblings marked `data-grip-row`. The rows go by place, so the item
@@ -345,6 +360,8 @@ const sharesFor = (shares: number[], count: number, change: (list: number[]) => 
 
 const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 	const grip = useRef<HTMLButtonElement>(null);
+	const [isHeld, setIsHeld] = useState(false);
+	const fold = useContext(PickFoldContext);
 	// A drag outlives the render it began in, so it reads the colours as they are now from here.
 	const latest = useRef({ count, onMove });
 	latest.current = { count, onMove };
@@ -367,16 +384,28 @@ const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 			label={`Drag to reorder ${itemName} ${index + 1}`}
 			size="sm"
 			disabled={count <= 1}
+			data-held={isHeld || undefined}
 			onPointerDown={(event) => {
 				if (count <= 1) {
 					return;
 				}
 				event.preventDefault();
 				let at = index;
+				const hold = (isHolding: boolean) =>
+					holdingStill(grip.current, () => {
+						setIsHeld(isHolding);
+						fold?.setIsDragging(isHolding);
+					});
+				const topOf = () => grip.current?.getBoundingClientRect().top ?? 0;
+				const before = topOf();
+				hold(true);
+				// A column that can't scroll far enough leaves the row somewhere else than the pointer.
+				const shift = topOf() - before;
 				// The colour goes to the row the pointer is over, as the rows are now.
 				const follow = (move: PointerEvent) => {
 					const rows = rowsOf();
-					let over = rows.findIndex((row) => move.clientY < row.getBoundingClientRect().bottom);
+					const y = move.clientY + shift;
+					let over = rows.findIndex((row) => y < row.getBoundingClientRect().bottom);
 					if (over === -1) {
 						over = rows.length - 1;
 					}
@@ -388,6 +417,7 @@ const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 					window.removeEventListener("pointermove", follow);
 					window.removeEventListener("pointerup", stop);
 					window.removeEventListener("pointercancel", stop);
+					hold(false);
 				};
 				window.addEventListener("pointermove", follow);
 				window.addEventListener("pointerup", stop);
@@ -1763,6 +1793,24 @@ export const PatternSettings = ({
 	useEffect(() => {
 		setShownFamily(kind.family);
 	}, [kind.family]);
+	// Folded at first under Simple, beside Motion: neither is needed to get a pattern.
+	const moodGroup = (
+		<Group
+			title="Mood"
+			keywords="feel feeling look"
+			isFolding
+			foldId={isAll ? "mood" : "simple.mood"}
+			isOpenAtFirst={isAll}
+			summary={isAll ? undefined : "Calm or busy, dark or light"}
+		>
+			<PatternMoods
+				settings={base}
+				motion={moves?.motion}
+				picture={pictureSize}
+				onChange={moveMood}
+			/>
+		</Group>
+	);
 	return (
 		<>
 			<Throws
@@ -2000,14 +2048,7 @@ export const PatternSettings = ({
 						<RepeatFields settings={settings} tile={pictureSize} onChange={change} />
 					</Group>
 
-					<Group title="Mood" isFolding={isAll} keywords="feel feeling look">
-						<PatternMoods
-							settings={base}
-							motion={moves?.motion}
-							picture={pictureSize}
-							onChange={moveMood}
-						/>
-					</Group>
+					{isAll && moodGroup}
 
 					<Group
 						title="Colors"
@@ -2564,6 +2605,8 @@ export const PatternSettings = ({
 							</PickList>
 						</Group>
 					)}
+
+					{!isAll && moodGroup}
 
 					{/*
 					 * Folding in every mode; under Simple its own fold, folded at first, so Simple stays short

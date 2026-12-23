@@ -1,4 +1,11 @@
-import type { ComponentProps, ReactNode } from "react";
+import {
+	type ComponentProps,
+	createContext,
+	type ReactNode,
+	useContext,
+	useEffect,
+	useState,
+} from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
 import type { TDoc } from "#/doc/schema";
@@ -7,6 +14,8 @@ import { renderToCanvas } from "#/render/drawCanvas";
 import {
 	Field,
 	FieldRow,
+	FoldedFieldsContext,
+	Icon,
 	IconButton,
 	matchesFilter,
 	PanelFilter,
@@ -144,6 +153,16 @@ export const ChoiceField = (props: IChoiceFieldProps) =>
 		<SegmentedField {...props} />
 	);
 
+/** Whether a list's rows show their settings, which its rows and their grips change. */
+interface IPickFold {
+	isFolded: boolean;
+	setIsFolded: (isFolded: boolean) => void;
+	/** While a row is dragged, the settings are out of the way whether folded or not. */
+	setIsDragging: (isDragging: boolean) => void;
+}
+
+export const PickFoldContext = createContext<IPickFold | null>(null);
+
 interface IPickRowProps {
 	name: string;
 	/** A small drawing of it. */
@@ -154,24 +173,49 @@ interface IPickRowProps {
 	onRemove: () => void;
 }
 
-/** One of several (a border, a placed hotspot) in a list: a click shows its settings under it. */
-export const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowProps) => (
-	<div className={styles.pickRow} data-picked={isPicked || undefined}>
-		<button
-			type="button"
-			className={styles.pickButton}
-			aria-pressed={isPicked}
-			aria-label={name}
-			onClick={onPick}
-		>
-			{sample}
+/**
+ * One of several (a border, a placed hotspot) in a list: a click shows its settings under it, and
+ * another folds them away.
+ */
+export const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowProps) => {
+	const fold = useContext(PickFoldContext);
+	const setIsFolded = fold?.setIsFolded;
+	// One picked elsewhere (on the picture, or just added) opens too.
+	useEffect(() => {
+		if (isPicked) {
+			setIsFolded?.(false);
+		}
+	}, [isPicked, setIsFolded]);
+	return (
+		<div className={styles.pickRow} data-picked={isPicked || undefined}>
+			<button
+				type="button"
+				className={styles.pickButton}
+				aria-pressed={isPicked}
+				aria-expanded={fold ? isPicked && !fold.isFolded : undefined}
+				aria-label={name}
+				onClick={() => (isPicked ? setIsFolded?.(!fold?.isFolded) : onPick())}
+			>
+				{fold && (
+					<span className={styles.pickChevron}>
+						<Icon name="chevronRight" size={12} />
+					</span>
+				)}
 
-			<span className={styles.pickText}>{text}</span>
-		</button>
+				{sample}
 
-		<IconButton icon="trash" label={`Remove ${name.toLowerCase()}`} size="sm" onClick={onRemove} />
-	</div>
-);
+				<span className={styles.pickText}>{text}</span>
+			</button>
+
+			<IconButton
+				icon="trash"
+				label={`Remove ${name.toLowerCase()}`}
+				size="sm"
+				onClick={onRemove}
+			/>
+		</div>
+	);
+};
 
 interface IPickListProps {
 	/** What the list is of, where its section holds more than the list. */
@@ -181,6 +225,8 @@ interface IPickListProps {
 	keywords?: string;
 	/** The button that adds one: at the right of the label, or a row above a list without one. */
 	add: ReactNode;
+	/** Whether a row's settings are under it, folded by another click; else they're outside the list. */
+	opensRows?: boolean;
 	/** The panel stays where it's scrolled to while another is picked elsewhere, on the picture. */
 	holdsStill?: boolean;
 	/** A row each, with the settings of the one picked under it: `OwnedFields` owned by a `PickRow`. */
@@ -193,11 +239,14 @@ export const PickList = ({
 	hint,
 	keywords = "",
 	add,
+	opensRows = true,
 	holdsStill,
 	children,
 }: IPickListProps) => {
 	const query = usePanelFilter();
 	const isFound = query !== "" && matchesFilter(`${label} ${keywords}`, query);
+	const [isFolded, setIsFolded] = useState(false);
+	const [isDragging, setIsDragging] = useState(false);
 	return (
 		<div
 			className={styles.pickSection}
@@ -218,7 +267,13 @@ export const PickList = ({
 					</PanelFilter>
 				</div>
 
-				{children}
+				<PickFoldContext.Provider
+					value={opensRows ? { isFolded, setIsFolded, setIsDragging } : null}
+				>
+					<FoldedFieldsContext.Provider value={isFolded || isDragging}>
+						{children}
+					</FoldedFieldsContext.Provider>
+				</PickFoldContext.Provider>
 			</PanelFilter>
 		</div>
 	);

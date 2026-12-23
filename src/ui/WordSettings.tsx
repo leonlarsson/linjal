@@ -254,7 +254,7 @@ export const WordSettings = ({
 			keywords="words text name letters type font typography lettering title caption"
 		>
 			{words.length > 1 && (
-				<PickList add={null}>
+				<PickList add={null} opensRows={false}>
 					{words.map((word, place) => (
 						<PickRow
 							key={word.id}

@@ -311,6 +311,28 @@
 	background: var(--selected);
 }
 
+/* The one being dragged to another place, while the settings of all are out of the way. */
+.pickRow:has([data-held]) {
+	outline: 1px solid var(--accent);
+	outline-offset: -1px;
+}
+
+.pickChevron {
+	display: grid;
+	flex: none;
+	margin: 0 -4px 0 -2px;
+	color: var(--text-muted);
+	transition: rotate 100ms ease;
+}
+
+.pickButton[aria-expanded="true"] .pickChevron {
+	rotate: 90deg;
+}
+
+.pickButton:hover .pickChevron {
+	color: var(--text);
+}
+
 /* A row's own control, like a layer's row: not a kit button. */
 .pickButton {
 	all: unset;
