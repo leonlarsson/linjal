@@ -7,6 +7,7 @@ import {
 	seedMatters,
 	thrownFrom,
 	withFrameOf,
+	withHeld,
 } from "./patternHolds";
 import { newHotspot, ownPatch, ownValueOf } from "./patternOwnSettings";
 import {
@@ -17,6 +18,7 @@ import {
 	randomPattern,
 	type TPatternKind,
 } from "./patterns";
+import { PatternWordSchema, WordGroundSchema } from "./schema";
 
 const EVERYTHING_HELD = { kind: true, colors: true, layout: true };
 const KINDS = PATTERN_KINDS.map(({ id }) => id);
@@ -203,5 +205,42 @@ describe("throws with holds", () => {
 		};
 		expect(seedMatters(strict)).toBe(false);
 		expect(seedMatters({ ...strict, kind: "cells", stray: 0.8 })).toBe(true);
+	});
+});
+
+describe("the words on a pattern", () => {
+	const words = [PatternWordSchema.parse({ id: "w1", text: "Anna", layout: "rows", size: 0.7 })];
+	const wordGround = WordGroundSchema.parse({ kind: "color", color: "#102030" });
+	const from = { ...randomPattern(6, "stripes"), words, wordGround };
+	const { kind, colors, layout } = EVERYTHING_HELD;
+
+	it.each([
+		["nothing held", NOTHING_HELD],
+		["its kind held", { ...NOTHING_HELD, kind }],
+		["its colors held", { ...NOTHING_HELD, colors }],
+		["its layout held", { ...NOTHING_HELD, layout }],
+		["everything held", EVERYTHING_HELD],
+	])("stay through a throw with %s, and so does what's behind them", (_, held) => {
+		for (const seed of [1, 2, 3, 4, 5, 6]) {
+			for (const thrown of [
+				thrownFrom(from, seed, held),
+				thrownFrom(from, seed, held, true),
+				withHeld(from, randomPattern(seed), held),
+			]) {
+				expect(thrown.words).toEqual(words);
+				expect(thrown.wordGround).toEqual(wordGround);
+			}
+		}
+	});
+
+	it("stay beside the motifs someone chose, through every throw that keeps the kind", () => {
+		const cloth = { ...randomPattern(2, "sashiko"), words, wordGround };
+		const motifs = [{ id: "m1", motif: "waves" as const, share: 0.5, scale: 1.5, turn: 0 }];
+		const chosen = { ...cloth, sashiko: { ...cloth.sashiko, motifs } };
+		for (const held of [NOTHING_HELD, { ...NOTHING_HELD, colors: true, layout: true }]) {
+			const thrown = thrownFrom(chosen, 9, held, true);
+			expect(thrown.sashiko.motifs).toEqual(motifs);
+			expect([thrown.words, thrown.wordGround]).toEqual([words, wordGround]);
+		}
 	});
 });

@@ -13,7 +13,7 @@ import {
 import { clearGuides } from "./guides";
 import { pickFilesToImport } from "./importing";
 import { selectLinked, unlinkSelection } from "./links";
-import { goHome, openPatternPage, startDoc } from "./persistence";
+import { goHome, openNamePage, openPatternPage, startDoc } from "./persistence";
 import { expandStamps, stampAlongLine } from "./stamps";
 import { editor, type IPreferences, NO_SELECTION } from "./store";
 import { convertTextToShapes, putTextOnPath, releaseTextFromPath } from "./text";
@@ -54,6 +54,7 @@ const withoutKeys = (): ICommand[] => [
 	{ name: "Resize artboard to artwork", group: "Arrange", run: fitArtboardToArtwork },
 	{ name: "Resize artboard to selection", group: "Arrange", run: fitArtboardToSelection },
 	{ name: "Patterns page", group: "File", run: () => void openPatternPage() },
+	{ name: "Names page", group: "File", run: () => void openNamePage() },
 	{ name: "Close", group: "File", run: () => void goHome() },
 	{ name: "Reverse keyframes", group: "Animation", run: reverseSelectedKeys },
 	{ name: "Repeat keyframes to loop end", group: "Animation", run: repeatSelectedKeys },

@@ -9,6 +9,12 @@ export const PATTERNS_PREVIEW_IMAGE = {
 	alt: "Linjal Patterns. A free background and wallpaper generator",
 };
 
+/** The names page's own preview picture: the same for every word, since a link's word stays with it. */
+export const NAMES_PREVIEW_IMAGE = {
+	path: "/og-name.png",
+	alt: "Linjal Names. Turn a name or any word into art",
+};
+
 interface IPageHead {
 	/** The page's own name, given before the app's, or nothing for the app's first page. */
 	title?: string;

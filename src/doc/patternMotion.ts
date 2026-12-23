@@ -12,6 +12,7 @@ import {
 	whyNoAngle,
 	withPatternRemade,
 } from "./patterns";
+import { drawnTextOf, goesOn } from "./patternWords";
 import { poseGroup, tracksOfShape } from "./pose";
 import {
 	KeyframeSchema,
@@ -420,6 +421,8 @@ export interface IPatternMotionPreset {
 	hintOf?: (settings: TSettings) => string;
 	/** The setting it moves. */
 	property: string;
+	/** That setting in these settings, where it's of something in a list (a word). */
+	propertyIn?: (settings: TSettings) => string;
 	/** How long a loop it needs in these settings to go at a pleasant pace, where the usual is too short. */
 	lengthFor?: (settings: TSettings) => number | null;
 	/** Why it can't move these settings, or null when it can. */
@@ -549,6 +552,16 @@ const whyNoFlow = (settings: TSettings) => {
 		: null;
 };
 
+/** The setting a preset moves in these settings. */
+const propertyOf = (
+	preset: Pick<IPatternMotionPreset, "property" | "propertyIn">,
+	settings: TSettings,
+) => preset.propertyIn?.(settings) ?? preset.property;
+
+/** The first word that goes over and over, which is the one that runs. */
+const runningWord = ({ words }: TSettings) =>
+	words.find((word) => drawnTextOf(word) !== "" && goesOn(word));
+
 /** A preset that goes on through whole steps of a setting, as often as its speed says. */
 const going = (
 	preset: Omit<IPatternMotionPreset, "trackFor" | "tuneOf">,
@@ -557,8 +570,8 @@ const going = (
 	...preset,
 	trackFor: (settings, duration, tune) =>
 		evenly(
-			preset.property,
-			settings[preset.property as keyof TSettings] as number,
+			propertyOf(preset, settings),
+			settingValue(settings, propertyOf(preset, settings)) as number,
 			unit * tune.speed,
 			duration,
 		),
@@ -732,6 +745,20 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		(from, amount) => Math.min(roundTo(from * amount, 0.1), 40),
 		(from, to) => Math.round((to / from) * 10) / 10,
 	),
+	going(
+		{
+			id: "run",
+			name: "Run",
+			hint: "Rows and rings of a word go round, and its repeated outlines travel out.",
+			property: "words.w1.shift",
+			propertyIn: (settings) => `words.${runningWord(settings)?.id ?? "w1"}.shift`,
+			whyOff: (settings) =>
+				runningWord(settings)
+					? null
+					: "Needs a word that repeats: pick Rows, Rings or Echo under Word.",
+		},
+		1,
+	),
 ];
 
 /** A preset's speed and amount when it's first switched on. */
@@ -744,7 +771,7 @@ export const startingTune = (preset: IPatternMotionPreset, settings: TSettings):
 export const presetsOn = (settings: TSettings, motion: TPatternMotion) => {
 	const on = new Map<string, IPresetTune>();
 	for (const preset of PATTERN_MOTIONS) {
-		const track = motion.tracks.find((one) => one.property === preset.property);
+		const track = motion.tracks.find((one) => one.property === propertyOf(preset, settings));
 		const tune = track && preset.tuneOf(track, settings, motion.duration);
 		if (tune) {
 			on.set(preset.id, tune);
@@ -757,7 +784,9 @@ export const presetsOn = (settings: TSettings, motion: TPatternMotion) => {
 export const hasOwnKeys = (settings: TSettings, motion: TPatternMotion) => {
 	const on = presetsOn(settings, motion);
 	const presetProperties = new Set(
-		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => preset.property),
+		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) =>
+			propertyOf(preset, settings),
+		),
 	);
 	return motion.tracks.some((track) => !presetProperties.has(track.property));
 };
@@ -769,7 +798,7 @@ export const withPreset = (
 	preset: IPatternMotionPreset,
 	tune: IPresetTune | null,
 ): TPatternMotion => {
-	const others = motion.tracks.filter((track) => track.property !== preset.property);
+	const others = motion.tracks.filter((track) => track.property !== propertyOf(preset, settings));
 	return {
 		...motion,
 		tracks: tune ? [...others, preset.trackFor(settings, motion.duration, tune)] : others,
@@ -815,7 +844,9 @@ export const motionAfterThrow = (
 ): TPatternMotion => {
 	const on = presetsOn(before, motion);
 	const presetProperties = new Set(
-		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => preset.property),
+		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) =>
+			propertyOf(preset, before),
+		),
 	);
 	const isKept = (property: string) =>
 		JSON.stringify(settingValue(before, property)) ===

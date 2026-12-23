@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import { membersOf, pathOfGroup } from "#/doc/groups";
-import { type TPatternMotion, withMotionOf } from "#/doc/patternMotion";
+import { motionOfGroup, type TPatternMotion, withMotionOf } from "#/doc/patternMotion";
 import {
 	DEFAULT_PATTERN,
 	makePattern,
@@ -17,7 +17,12 @@ import { keepOnHotReload } from "#/lib/hot";
 import type { IBounds } from "#/lib/math";
 
 import { gizmoOf } from "./gizmo";
+import { DEFAULT_GRID, patternToLink } from "./patternLink";
+import { openOnPatternPage } from "./persistence";
 import { editor, type IPreview, NO_SELECTION, useEditor } from "./store";
+import { notify } from "./toasts";
+import { readWords } from "./wordLetters";
+import { withoutWords } from "./wordLooks";
 
 /**
  * What a pattern fills: the artboard, the box around what's selected, or the inside of the
@@ -54,7 +59,8 @@ export const lastPatternSettings = (): TPatternSettings => ({
 const rememberSettings = (settings: TPatternSettings) => {
 	last.settings = settings;
 	try {
-		localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+		// What's written on it isn't kept: a name is no business of the next visit's.
+		localStorage.setItem(SETTINGS_KEY, JSON.stringify(withoutWords(settings)));
 	} catch {
 		// A browser that keeps nothing still remembers them for this visit.
 	}
@@ -178,9 +184,6 @@ export const whyNoPatternInside = (shapes: TShape[], shapeIds: string[]): string
 		return "Select only one shape";
 	}
 	const shape = shapes.find((one) => one.id === shapeIds[0]);
-	if (shape?.text) {
-		return "Not for text";
-	}
 	return shape && topologyOf(shape).surfaces.length > 0
 		? null
 		: "Only a closed shape can hold a pattern";
@@ -292,11 +295,34 @@ export const editPattern = (groupId: string) => {
 	useEditor.setState({ patternGroupId: groupId, dialog: "pattern" });
 };
 
+/** A pattern as it is here, taken to the patterns page; the document keeps its own. */
+export const openPatternOnPage = (groupId: string) => {
+	const { doc } = editor();
+	const pattern = doc.groups.find((group) => group.id === groupId)?.pattern;
+	if (pattern) {
+		const { box, ...settings } = pattern;
+		const link = patternToLink({
+			settings,
+			grid: DEFAULT_GRID,
+			width: Math.max(Math.round(box.maxX - box.minX), 1),
+			height: Math.max(Math.round(box.maxY - box.minY), 1),
+			motion: { ...motionOfGroup(doc, groupId), duration: doc.animation.duration },
+		});
+		void openOnPatternPage(link);
+	}
+};
+
 /** Another throw of a pattern's own settings. */
-export const shufflePattern = (groupId: string) => {
+export const shufflePattern = async (groupId: string) => {
 	const pattern = editor().doc.groups.find((group) => group.id === groupId)?.pattern;
 	if (pattern) {
 		const { box: _box, ...settings } = pattern;
+		try {
+			await readWords([settings]);
+		} catch {
+			notify("Couldn't get the letters", "Check your connection and try again.", "error");
+			return;
+		}
 		applyPattern(
 			{ ...settings, seed: settings.seed + 1 },
 			{ target: "artboard", isBehind: false, groupId },

@@ -27,6 +27,7 @@ import {
 	type TPatternOptions,
 } from "./patternParts";
 import type { IMesh } from "./patternTilings";
+import { drawnTextOf, goesOn } from "./patternWords";
 import {
 	copiesShown,
 	fittedGrid,
@@ -228,16 +229,36 @@ const TILINGS: Partial<Record<TKind, ITiling>> = {
 /** Styles kept for old links whose lines run round what they fill, along the box's edge too. */
 const OLD_CONTOURS = ["map", "outlined"];
 
-type TKindAndStyle = Pick<TPatternOptions, "kind"> & Partial<Pick<TPatternOptions, "variant">>;
+type TKindAndStyle = Pick<TPatternOptions, "kind"> &
+	Partial<Pick<TPatternOptions, "variant" | "words" | "wordGround">>;
 
-/** Why a pattern can't be a tile that repeats, or null when it can. Without a style, why its kind can't. */
-export const whyNoRepeat = ({ kind, variant }: TKindAndStyle): string | null => {
+/** Why the words on a pattern keep it from being a tile that repeats, or null when they don't. */
+const whyNoRepeatWithWords = ({ words = [], wordGround }: TKindAndStyle): string | null => {
+	const typed = words.filter((word) => drawnTextOf(word) !== "");
+	if (typed.some(({ layout }) => layout !== "once")) {
+		return "A word in rows or rings can't repeat yet. One laid out once can.";
+	}
+	if (typed.some(goesOn)) {
+		return "Outlines that repeat reach past the tile. Turn off Repeat outlines.";
+	}
+	const behind = wordGround?.kind === "another" && typed.length > 0 && wordGround.another;
+	return behind && whyNoRepeat(behind) ? "The pattern behind the word can't repeat." : null;
+};
+
+/**
+ * Why a pattern can't be a tile that repeats, or null when it can: its kind, its style or the
+ * words on it. Of its kind alone, why that can't.
+ */
+export const whyNoRepeat = (options: TKindAndStyle): string | null => {
+	const { kind, variant } = options;
 	if (kind === "contours" && variant && OLD_CONTOURS.includes(variant)) {
 		return "This older style can't repeat. Pick Lines or Bands.";
 	}
 	return (
 		NEVER_REPEATS[kind] ??
-		(TILINGS[kind] || WRAPPED.includes(kind) ? null : "This kind can't repeat yet.")
+		(TILINGS[kind] || WRAPPED.includes(kind)
+			? whyNoRepeatWithWords(options)
+			: "This kind can't repeat yet.")
 	);
 };
 

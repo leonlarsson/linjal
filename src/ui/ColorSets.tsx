@@ -11,13 +11,26 @@ interface IColorSetsProps {
 	onPick: (colors: string[]) => void;
 	/** Names them as a group of their own, where there's more than one. */
 	label?: string;
+	/** Starts with Auto, pressed while there are no colors: they're worked out then. */
+	onAuto?: () => void;
 	/** Ends on a throw of the dice: colors made up on the spot that go together. */
 	hasRandom?: boolean;
 }
 
 /** Color sets to take whole, each a chip of its colors side by side, six to a row. */
-export const ColorSets = ({ sets, colors, onPick, label, hasRandom }: IColorSetsProps) => (
+export const ColorSets = ({ sets, colors, onPick, label, onAuto, hasRandom }: IColorSetsProps) => (
 	<fieldset className={styles.sets} aria-label={label}>
+		{onAuto && (
+			<button
+				type="button"
+				className={`${styles.set} ${styles.word}`}
+				aria-pressed={colors.length === 0}
+				onClick={onAuto}
+			>
+				Auto
+			</button>
+		)}
+
 		{sets.map((set) => (
 			<Tooltip key={set.name} label={set.name}>
 				<button

@@ -14,6 +14,7 @@ import { Route as GuideDotmdRouteImport } from './routes/guide[.]md'
 import { Route as KitRouteImport } from './routes/kit'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as MChar246nsterRouteImport } from './routes/mönster'
+import { Route as NameRouteImport } from './routes/name'
 import { Route as PatternsRouteImport } from './routes/patterns'
 import { Route as SchemaDotjsonRouteImport } from './routes/schema[.]json'
 import { Route as EditorIndexRouteImport } from './routes/_editor.index'
@@ -50,6 +51,11 @@ const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
 const MChar246nsterRoute = MChar246nsterRouteImport.update({
   id: '/mönster',
   path: '/mönster',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NameRoute = NameRouteImport.update({
+  id: '/name',
+  path: '/name',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PatternsRoute = PatternsRouteImport.update({
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mönster': typeof MChar246nsterRoute
+  '/name': typeof NameRoute
   '/patterns': typeof PatternsRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/api/check': typeof ApiCheckRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByTo {
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mönster': typeof MChar246nsterRoute
+  '/name': typeof NameRoute
   '/patterns': typeof PatternsRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/api/check': typeof ApiCheckRoute
@@ -163,6 +171,7 @@ export interface FileRoutesById {
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mönster': typeof MChar246nsterRoute
+  '/name': typeof NameRoute
   '/patterns': typeof PatternsRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/api/check': typeof ApiCheckRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/kit'
     | '/llms.txt'
     | '/mönster'
+    | '/name'
     | '/patterns'
     | '/schema.json'
     | '/api/check'
@@ -203,6 +213,7 @@ export interface FileRouteTypes {
     | '/kit'
     | '/llms.txt'
     | '/mönster'
+    | '/name'
     | '/patterns'
     | '/schema.json'
     | '/api/check'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/kit'
     | '/llms.txt'
     | '/mönster'
+    | '/name'
     | '/patterns'
     | '/schema.json'
     | '/api/check'
@@ -244,6 +256,7 @@ export interface RootRouteChildren {
   KitRoute: typeof KitRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   MChar246nsterRoute: typeof MChar246nsterRoute
+  NameRoute: typeof NameRoute
   PatternsRoute: typeof PatternsRoute
   SchemaDotjsonRoute: typeof SchemaDotjsonRoute
   ApiCheckRoute: typeof ApiCheckRoute
@@ -290,6 +303,13 @@ declare module '@tanstack/react-router' {
       path: '/mönster'
       fullPath: '/mönster'
       preLoaderRoute: typeof MChar246nsterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/name': {
+      id: '/name'
+      path: '/name'
+      fullPath: '/name'
+      preLoaderRoute: typeof NameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/patterns': {
@@ -419,6 +439,7 @@ const rootRouteChildren: RootRouteChildren = {
   KitRoute: KitRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   MChar246nsterRoute: MChar246nsterRoute,
+  NameRoute: NameRoute,
   PatternsRoute: PatternsRoute,
   SchemaDotjsonRoute: SchemaDotjsonRoute,
   ApiCheckRoute: ApiCheckRoute,

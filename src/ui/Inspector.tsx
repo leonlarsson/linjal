@@ -64,10 +64,12 @@ import {
 	releaseFollow,
 	ridersOf,
 } from "#/editor/follow";
+import { loadFont } from "#/editor/fonts";
 import { selectLinked, unlinkSelection } from "#/editor/links";
 import {
 	editPattern,
 	openPatternDialog,
+	openPatternOnPage,
 	shufflePattern,
 	useWhyNoPatternInside,
 } from "#/editor/patterns";
@@ -81,9 +83,8 @@ import {
 	useEditor,
 } from "#/editor/store";
 import {
-	changeText,
+	changeTexts,
 	convertTextToShapes,
-	loadFont,
 	PATH_OFFSET,
 	putTextOnPath,
 	releaseTextFromPath,
@@ -763,8 +764,19 @@ const CarriedTextSection = ({ texts }: { texts: TShape[] }) => (
 	</Section>
 );
 
-/** `shape` is the text as the document holds it, `shown` as its keyframes have it at the playhead. */
-const TextSection = ({ shape, shown }: { shape: TShape; shown: TShape }) => {
+/**
+ * `shape` is the text as the document holds it, `shown` as its keyframes have it at the playhead.
+ * With several texts selected it shows the first's, and what's changed is changed for them all.
+ */
+const TextSection = ({
+	shape,
+	shown,
+	shapeIds,
+}: {
+	shape: TShape;
+	shown: TShape;
+	shapeIds: string[];
+}) => {
 	const text = shape.text;
 	const lineId = text?.onPath?.lineId ?? null;
 	const line = useEditor((s) =>
@@ -774,13 +786,14 @@ const TextSection = ({ shape, shown }: { shape: TShape; shown: TShape }) => {
 	// At hand before the first key is pressed, so typing changes the document in step.
 	useEffect(() => {
 		if (fontId) {
-			void loadFont(fontId).catch(() => undefined);
+			void loadFont(fontId, "").catch(() => undefined);
 		}
 	}, [fontId]);
 	if (!text) {
 		return null;
 	}
-	const change = (changes: Partial<TText>) => changeText(shape.id, changes);
+	const isOne = shapeIds.length === 1;
+	const change = (changes: Partial<TText>) => changeTexts(shapeIds, changes);
 	return (
 		<Section title="Text" id="shape-text">
 			<TextAreaField
@@ -829,7 +842,7 @@ const TextSection = ({ shape, shown }: { shape: TShape; shown: TShape }) => {
 				onChange={(align) => change({ align })}
 			/>
 
-			{text.onPath && (
+			{isOne && text.onPath && (
 				<Field
 					label="Path"
 					hint="The line this text is set along. Moving or reshaping it moves the text."
@@ -839,17 +852,19 @@ const TextSection = ({ shape, shown }: { shape: TShape; shown: TShape }) => {
 			)}
 
 			{text.onPath ? (
-				<SliderField
-					label="Path offset"
-					hint="Moves the text along its line. Keyframe it to send the text along the line."
-					value={Math.round((shown.text?.onPath?.offset ?? text.onPath.offset) * 100)}
-					min={-100}
-					max={100}
-					step={1}
-					suffix="%"
-					action={<KeyButton shapeIds={[shape.id]} property={PATH_OFFSET} name="path offset" />}
-					onChange={(value) => setPathOffset(shape.id, value / 100)}
-				/>
+				isOne && (
+					<SliderField
+						label="Path offset"
+						hint="Moves the text along its line. Keyframe it to send the text along the line."
+						value={Math.round((shown.text?.onPath?.offset ?? text.onPath.offset) * 100)}
+						min={-100}
+						max={100}
+						step={1}
+						suffix="%"
+						action={<KeyButton shapeIds={[shape.id]} property={PATH_OFFSET} name="path offset" />}
+						onChange={(value) => setPathOffset(shape.id, value / 100)}
+					/>
+				)
 			) : (
 				<>
 					<SwitchField
@@ -877,12 +892,16 @@ const TextSection = ({ shape, shown }: { shape: TShape; shown: TShape }) => {
 					<Button size="sm" onClick={releaseTextFromPath}>
 						Release from path
 					</Button>
-				) : (
+				) : isOne ? (
 					<Tooltip label="Then click a line: the text is set along it and follows it.">
 						<Button size="sm" onClick={() => pickLineForText(shape.id)}>
 							Put on path
 						</Button>
 					</Tooltip>
+				) : (
+					<Button size="sm" disabled disabledReason="Select one text">
+						Put on path
+					</Button>
 				)}
 
 				<Tooltip label="Makes each letter a plain shape with points to edit. The words can't be retyped after.">
@@ -963,8 +982,12 @@ const PatternSection = ({ group }: { group: TGroup }) => (
 					Change pattern…
 				</Button>
 
-				<Button size="sm" icon="dice" block onClick={() => shufflePattern(group.id)}>
+				<Button size="sm" icon="dice" block onClick={() => void shufflePattern(group.id)}>
 					Shuffle
+				</Button>
+
+				<Button size="sm" icon="grid" block onClick={() => openPatternOnPage(group.id)}>
+					Open on patterns page
 				</Button>
 			</div>
 		</Field>
@@ -2247,7 +2270,9 @@ export const Inspector = () => {
 					<SelectionSection shape={editing} shown={shown} selection={selection} doc={doc} />
 				)}
 
-				{first.text && shapes.length === 1 && <TextSection shape={first} shown={shown} />}
+				{first.text && (group ? shapes.length === 1 : shapes.every((shape) => shape.text)) && (
+					<TextSection shape={first} shown={shown} shapeIds={shapes.map((shape) => shape.id)} />
+				)}
 
 				{!editing && textAndLineOf(shapes) && <TextAndLineSection />}
 

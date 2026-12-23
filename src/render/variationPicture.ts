@@ -1,6 +1,7 @@
 import { buildDisplayList } from "#/doc/displayList";
 import { type IPictureLook, LOOK_WIDTH, lookOfPixels } from "#/doc/pictureLook";
-import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
+import { docOfPicture, type IPatternPicture, settingsIn } from "#/editor/patternLink";
+import { readWords } from "#/editor/wordLetters";
 
 import { renderToCanvas } from "./drawCanvas";
 
@@ -18,6 +19,8 @@ export const drawVariation = async (
 	picture: IPatternPicture,
 	width: number,
 ): Promise<IVariationPicture> => {
+	// Without their font the words are left out, as they are in the pattern in hand.
+	await readWords(settingsIn(picture)).catch(() => {});
 	const list = buildDisplayList(docOfPicture(picture), 0);
 	const read = renderToCanvas(list, LOOK_WIDTH / list.width);
 	const pixels = read.getContext("2d")?.getImageData(0, 0, read.width, read.height).data;

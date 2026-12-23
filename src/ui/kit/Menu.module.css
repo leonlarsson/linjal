@@ -99,6 +99,11 @@
 	vertical-align: -2px;
 }
 
+/* Faint, it wouldn't show on the main action's color. */
+[data-variant="primary"] .chevron[data-in-button] {
+	color: inherit;
+}
+
 .positioner {
 	outline: 0;
 	z-index: var(--z-popup);

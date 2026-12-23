@@ -1,17 +1,11 @@
-import type { Font } from "opentype.js";
 import { useEffect, useRef, useState } from "react";
 
 import { mainColorOf } from "#/doc/paint";
 import type { TText } from "#/doc/schema";
+import { DEFAULT_FONT_ID, fontFilesFor, type ITextFont, loadFont } from "#/editor/fonts";
 import { shapeById, useEditor } from "#/editor/store";
-import {
-	changeText,
-	DEFAULT_FONT_ID,
-	type ITextLayout,
-	layoutText,
-	loadFont,
-	placeText,
-} from "#/editor/text";
+import { changeText, placeText } from "#/editor/text";
+import { type ITextLayout, layoutText } from "#/editor/textLayout";
 import { textLineId, textTargetId } from "#/editor/tools/text";
 
 import { FontField } from "./FontField";
@@ -94,16 +88,23 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 	const [lineHeight, setLineHeight] = useState(was?.lineHeight ?? 1.15);
 	const [align, setAlign] = useState<TText["align"]>(was?.align ?? "center");
 	const [ownColor, setOwnColor] = useState<string | null>(null);
-	const [loaded, setLoaded] = useState<{ id: string; font: Font } | null>(null);
+	const [loaded, setLoaded] = useState<{
+		id: string;
+		files: string;
+		font: ITextFont;
+	} | null>(null);
 
 	const color = ownColor ?? mainColorOf(brush.fill ?? brush.stroke.paint);
 
+	// Typing a letter from another alphabet asks for the file that has it; until it's here, the
+	// others go on showing.
+	const files = fontFilesFor(fontId, content).join(" ");
 	useEffect(() => {
 		let isCurrent = true;
-		loadFont(fontId).then(
+		loadFont(fontId, content).then(
 			(font) => {
 				if (isCurrent) {
-					setLoaded({ id: fontId, font });
+					setLoaded({ id: fontId, files, font });
 				}
 			},
 			() => undefined,
@@ -111,7 +112,7 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 		return () => {
 			isCurrent = false;
 		};
-	}, [fontId]);
+	}, [files]);
 
 	const font = loaded?.id === fontId ? loaded.font : null;
 	const text: TText = {
@@ -135,7 +136,7 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 				onPath: text.onPath,
 			})
 		: null;
-	const missing = layout ? [...new Set(layout.missing)] : [];
+	const missing = layout && loaded?.files === files ? [...new Set(layout.missing)] : [];
 
 	return (
 		<Dialog

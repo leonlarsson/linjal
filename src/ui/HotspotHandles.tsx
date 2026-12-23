@@ -26,23 +26,27 @@ export interface IHotspotPlacing {
 const DRAG_START = 3;
 
 interface IPlacingBarProps {
-	placing: IHotspotPlacing;
+	/** What a click or a drag on the picture does now. */
+	words: string;
+	onDone: () => void;
 }
 
-/** What a click does while hotspots are placed, over the picture, and the way out. */
-export const PlacingBar = ({ placing }: IPlacingBarProps) => (
+/** What the pointer does while something is placed on the picture, over it, and the way out. */
+export const PlacingBar = ({ words, onDone }: IPlacingBarProps) => (
 	<div className={styles.bar}>
-		<span className={styles.words}>
-			{placing.settings.heat.points.length < MOST_HOTSPOTS
-				? "Click the picture to add a hotspot. Drag one to move it."
-				: `That's ${MOST_HOTSPOTS} hotspots, the most there can be. Drag one to move it.`}
-		</span>
+		<span className={styles.words}>{words}</span>
 
-		<Button size="sm" icon="check" onClick={placing.onDone}>
+		<Button size="sm" icon="check" onClick={onDone}>
 			Done
 		</Button>
 	</div>
 );
+
+/** What placing hotspots says of itself. */
+export const placingWordsOf = ({ settings }: IHotspotPlacing) =>
+	settings.heat.points.length < MOST_HOTSPOTS
+		? "Click the picture to add a hotspot. Drag one to move it."
+		: `That's ${MOST_HOTSPOTS} hotspots, the most there can be. Drag one to move it.`;
 
 interface IHotspotHandlesProps {
 	placing: IHotspotPlacing;

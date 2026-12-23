@@ -14,7 +14,8 @@ import {
 /**
  * Holds: what a throw leaves alone. A pattern's settings are three things and its seed: what it is
  * (its kind, that kind's style and the marks' shape), its colors, and its layout, which is the
- * rest: how large, how many, how even, its lines and its frame.
+ * rest: how large, how many, how even, its lines and its frame. The words on it are in none of
+ * them: a throw never touches those.
  */
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -59,6 +60,16 @@ const withOwnColorsOf = (from: TSettings, to: TSettings): TSettings =>
 export const withFrameOf = (from: TSettings, to: TSettings): TSettings => ({
 	...to,
 	...picked(from, FRAME_SETTINGS),
+});
+
+/**
+ * Settings with the words of others: those are someone's own, with what they chose to have behind
+ * them, so nothing that's thrown changes them or drops them.
+ */
+export const withWordsOf = <T extends TSettings>(from: TSettings, to: T): T => ({
+	...to,
+	words: from.words,
+	wordGround: from.wordGround,
 });
 
 /** An amount at the same place in another range as in its own, by even times. */
@@ -120,7 +131,7 @@ const colorsOf = (from: TSettings, to: TSettings) => {
 			};
 };
 
-/** Settings thrown over others, with what's held as it was. */
+/** Settings thrown over others, with what's held as it was, and the words whatever is. */
 export const withHeld = (from: TSettings, thrown: TSettings, held: THeld): TSettings => {
 	let next = thrown;
 	if (held.kind) {
@@ -132,7 +143,7 @@ export const withHeld = (from: TSettings, thrown: TSettings, held: THeld): TSett
 	if (held.layout) {
 		next = withLayoutOf(from, next);
 	}
-	return next;
+	return withWordsOf(from, next);
 };
 
 /**
@@ -170,6 +181,8 @@ export const thrownFrom = <T extends TSettings>(
 const drawnSmall = (settings: TSettings) => {
 	const { shapes } = makePattern({
 		...settings,
+		// The same whatever the seed, and slow to make.
+		words: [],
 		count: Math.min(settings.count, 60),
 		box: { minX: 0, minY: 0, maxX: 480, maxY: 270 },
 	});

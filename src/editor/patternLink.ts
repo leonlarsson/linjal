@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { LARGEST_SIDE } from "#/doc/artboard";
 import { newDoc } from "#/doc/makers";
+import { withWordsOf } from "#/doc/patternHolds";
 import {
 	PatternMotionSchema,
 	STILL,
@@ -21,7 +22,9 @@ import {
 import { AnimationSchema, BackgroundSchema, ColorSchema, PatternSchema } from "#/doc/schema";
 import { storedColorOf } from "#/lib/cssColor";
 
+import { thrownWithWords } from "./names/throws";
 import type { TPatternSettings } from "./patterns";
+import { hasTypedWords } from "./wordLooks";
 
 /** The most tiles a grid has along a side. */
 export const MOST_GRID_SIDE = 12;
@@ -72,37 +75,59 @@ export interface IPatternPicture {
 /** The size a pattern's settings are meant for: a tile smaller than this gets them smaller. */
 const FULL_SIDE = 720;
 
-/** A tile's pattern as it would fill a whole picture: its own when it has one, else the grid's throw. */
-export const tileSettingsOf = (grid: TPatternGrid, index: number): TPatternSettings =>
-	grid.ownTiles[index] ?? {
-		...randomPattern(grid.seed * 1009 + index, undefined, grid.kindsAsOf),
-		margin: 0,
-	};
+/** The size a tile's throw of words is made for, as every tile's pattern is made for a full side. */
+const WORD_TILE = { width: 1280, height: FULL_SIDE };
+
+/**
+ * A tile's pattern as it would fill a whole picture: its own when it has one, else the grid's
+ * throw. Given a pattern with words on it (the picture's own), each throw has those words.
+ */
+export const tileSettingsOf = (
+	grid: TPatternGrid,
+	index: number,
+	worded?: TPatternSettings,
+): TPatternSettings => {
+	const own = grid.ownTiles[index];
+	if (own) {
+		return own;
+	}
+	const seed = grid.seed * 1009 + index;
+	const thrown =
+		worded && hasTypedWords(worded)
+			? withThrowAsNow(thrownWithWords(worded, WORD_TILE, seed))
+			: randomPattern(seed, undefined, grid.kindsAsOf);
+	return { ...thrown, margin: 0 };
+};
 
 /** A grid with every tile's pattern made again from what it is now, each kept as the tile's own. */
 const withEveryTile = (
 	grid: TPatternGrid,
+	worded: TPatternSettings | undefined,
 	remake: (tile: TPatternSettings, index: number) => TPatternSettings,
 ): TPatternGrid => ({
 	...grid,
 	ownTiles: Object.fromEntries(
 		Array.from({ length: grid.columns * grid.rows }, (_, index) => [
 			String(index),
-			remake(tileSettingsOf(grid, index), index),
+			remake(tileSettingsOf(grid, index, worded), index),
 		]),
 	),
 });
 
 /** Remix all: new colors, style and settings for every tile, each keeping its kind, from a seed. */
-export const remixedGrid = (grid: TPatternGrid, seed: number): TPatternGrid =>
-	withEveryTile(grid, (tile, index) => ({
-		...withOwnListsOf(tile, randomPattern(seed * 1009 + index, tile.kind)),
+export const remixedGrid = (
+	grid: TPatternGrid,
+	seed: number,
+	worded?: TPatternSettings,
+): TPatternGrid =>
+	withEveryTile(grid, worded, (tile, index) => ({
+		...withWordsOf(tile, withOwnListsOf(tile, randomPattern(seed * 1009 + index, tile.kind))),
 		margin: 0,
 	}));
 
 /** Shuffle all: another throw of every tile's settings, as Shuffle is of one pattern's. */
-export const shuffledGrid = (grid: TPatternGrid): TPatternGrid =>
-	withEveryTile(grid, (tile) => ({ ...tile, seed: tile.seed + 1 }));
+export const shuffledGrid = (grid: TPatternGrid, worded?: TPatternSettings): TPatternGrid =>
+	withEveryTile(grid, worded, (tile) => ({ ...tile, seed: tile.seed + 1 }));
 
 /**
  * How large the whole picture is: the size it's given, or, for a grid whose size is each
@@ -130,7 +155,7 @@ export const gridTilesOf = (picture: IPatternPicture): TPatternOptions[] => {
 	for (let index = 0; index < columns * rows; index++) {
 		const minX = gap + (index % columns) * (tileWidth + gap);
 		const minY = gap + Math.floor(index / columns) * (tileHeight + gap);
-		const settings = tileSettingsOf(grid, index);
+		const settings = tileSettingsOf(grid, index, picture.settings);
 		made.push({
 			...withOwnScaled(settings, scale),
 			size: Math.max(settings.size * scale, 6),
@@ -188,6 +213,24 @@ export const docOfPicture = (picture: IPatternPicture) => {
 	return newDoc({ name, width, height, ...made, ...(animation && { animation }) });
 };
 
+/**
+ * Every settings a picture draws words from: one pattern's, or the grid's word and each tile's,
+ * since every throw picks a font of its own.
+ */
+export const settingsIn = ({ settings, grid }: IPatternPicture): TPatternSettings[] => {
+	if (!grid.enabled) {
+		return [settings];
+	}
+	return hasTypedWords(settings)
+		? [
+				settings,
+				...Array.from({ length: grid.columns * grid.rows }, (_, index) =>
+					tileSettingsOf(grid, index, settings),
+				),
+			]
+		: Object.values(grid.ownTiles);
+};
+
 /** The largest side a pattern's picture can have: an artboard's, since it opens in the editor as one. */
 export const MOST_PICTURE_SIDE = LARGEST_SIDE;
 
@@ -206,9 +249,9 @@ const sizeOf = (held: Record<string, unknown>, fallback: { width: number; height
 
 /**
  * Settings a link leaves out where they're as every pattern starts: the groups only other kinds
- * go by, and how it repeats, so the link of one that doesn't is as it always was.
+ * go by, how it repeats, and the words on it, so the link of one without them is as it always was.
  */
-const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "repeats", "repeatLayout"] as const;
+const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "repeats", "repeatLayout", "words", "wordGround"] as const;
 
 /** The settings without those, so a link is no longer for what it doesn't use. */
 const withoutUnused = (settings: TPatternSettings): Partial<TPatternSettings> =>
@@ -303,7 +346,7 @@ const LAST_WITHOUT_KINDS = 2;
  * step from that version on, in turn. A change that makes the same settings draw something else
  * raises `PATTERN_LINK_VERSION` and adds its step here.
  */
-const olderToNow = (version: number, pattern: object): object =>
+export const olderToNow = (version: number, pattern: object): object =>
 	STEPS.slice(Math.max(version, 0)).reduce(
 		(settings, step) => step(settings),
 		pattern as Record<string, unknown>,
@@ -327,6 +370,13 @@ const withStoredColors = (held: unknown, name = ""): unknown => {
 			)
 		: held;
 };
+
+/** The version of the generator that words' throws (`names/throws.ts`) were written for; it never moves. */
+export const WORD_THROWS_AS_OF = 4;
+
+/** Settings thrown for a word, as this version draws what they drew when the throws were written. */
+export const withThrowAsNow = (thrown: TPatternSettings) =>
+	olderToNow(WORD_THROWS_AS_OF, thrown) as TPatternSettings;
 
 /** The pattern a link holds, or null when it holds none that can be read. */
 export const patternFromLink = (

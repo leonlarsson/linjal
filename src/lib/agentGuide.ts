@@ -92,6 +92,10 @@ is ${origin}/patterns#${patternLinkOf(EXAMPLE_PATTERN)}
 
 A grid of random patterns instead of one: add \`"grid": { "enabled": true, "columns": 4, "rows": 3, "gap": 16, "seed": 1 }\`.
 
+## To make a picture of a name
+
+The names page makes a picture of any word, always the same one for the same word, to change as any pattern and save as a wallpaper, a post or a video. Give the person a link with the word after the \`#\`, percent-encoded: ${origin}/name#Anna, or ${origin}/name#Mary%20Jane. Nothing is sent anywhere. To choose the pattern yourself, put the word in a pattern's settings instead, as \`words\`: \`"words": [{ "id": "w1", "text": "Anna", "fontId": "anton", "layout": "once", "fill": "pattern", "outlines": [{ "id": "o1", "width": 0.03 }] }]\`. \`layout\` is \`once\`, \`rows\` or \`rings\`, \`fill\` is \`pattern\` or \`color\`, \`size\`, \`x\` and \`y\` are shares of the picture, and \`"wordGround": { "kind": "quiet" }\` is what's behind it (\`quiet\`, \`color\`, \`pattern\` or \`another\`). On the names page a word is at most 40 characters, and letters are Latin, Greek or Cyrillic; a word in another alphabet gets its pattern without the letters.
+
 ## Worked examples
 
 Each built-in template as a document: ${origin}${AGENT_PATHS.starters}/<id>, where <id> is one of ${starterIds.join(", ")}. Start with prism, which is small.

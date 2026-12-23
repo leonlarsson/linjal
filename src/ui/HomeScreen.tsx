@@ -3,6 +3,7 @@ import { useState } from "react";
 import { APP_NAME, APP_TAGLINE } from "#/lib/app";
 
 import { Button } from "./kit";
+import { NamesFeature } from "./NamesFeature";
 import { FIRST_SIZE, StartOptions, startBlank } from "./NewDialog";
 import { PatternsFeature } from "./PatternsFeature";
 import { SupportLink } from "./SupportLink";
@@ -36,6 +37,8 @@ export const HomeScreen = () => {
 				</header>
 
 				<PatternsFeature />
+
+				<NamesFeature />
 
 				<StartOptions
 					size={size}

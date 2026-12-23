@@ -15,6 +15,8 @@ interface ITextFieldProps {
 	/** Called at every keystroke, for what's cheap to show as it's typed (Enter still commits). */
 	onType?: (text: string) => void;
 	placeholder?: string;
+	/** Takes the keyboard as soon as it shows, with its text selected. */
+	startsFocused?: boolean;
 	disabled?: boolean;
 	action?: ReactNode;
 	hint?: ReactNode;
@@ -28,6 +30,7 @@ export const TextField = ({
 	parse,
 	onType,
 	placeholder,
+	startsFocused,
 	disabled,
 	action,
 	hint,
@@ -43,6 +46,7 @@ export const TextField = ({
 					parse={parse}
 					onType={onType}
 					placeholder={placeholder}
+					startsFocused={startsFocused}
 					disabled={disabled}
 				/>
 			</div>

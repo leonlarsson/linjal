@@ -37,7 +37,7 @@ export const useTilesLook = (picture: IPatternPicture) => {
 	const isTile = !grid.enabled && isRepeating({ ...settings, variant });
 	const whyNot = grid.enabled
 		? "A grid of patterns doesn't repeat"
-		: (whyNoRepeat({ kind: settings.kind, variant }) ?? "Turn on Repeats first");
+		: (whyNoRepeat({ ...settings, variant }) ?? "Turn on Repeats first");
 	const look: ITilesLook | undefined = isTile
 		? { shown, layout: settings.repeatLayout, showsEdges }
 		: undefined;

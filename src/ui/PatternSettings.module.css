@@ -25,6 +25,17 @@
 	min-width: 0;
 }
 
+/* A word's looks as pictures, as the kinds are. */
+.looks {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px 6px;
+	min-width: 0;
+	margin: 4px 0;
+	padding: 0;
+	border: 0;
+}
+
 /* A picture with its name under it. The dialog's own tile, not a kit button. */
 .kind {
 	all: unset;
@@ -377,6 +388,14 @@
 	margin: -2px 0 0 -2px;
 	border-radius: 50%;
 	background: var(--text);
+}
+
+/* Which word a row is of, by its place among them. */
+.wordPlace {
+	flex: 0 0 16px;
+	color: var(--text-muted);
+	font-size: 11px;
+	text-align: center;
 }
 
 .connectionSample {

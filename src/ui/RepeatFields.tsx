@@ -59,7 +59,7 @@ export const RepeatFields = ({ settings, tile, onChange }: IRepeatFieldsProps) =
 	if (whyNoRepeat({ kind: settings.kind })) {
 		return null;
 	}
-	const whyNot = whyNoRepeat({ kind: settings.kind, variant: variantOf(settings) });
+	const whyNot = whyNoRepeat({ ...settings, variant: variantOf(settings) });
 	const isOn = isRepeating({ ...settings, variant: variantOf(settings) });
 	const drawn = isOn && tile ? drawnAt(settings, tile) : "";
 	return (

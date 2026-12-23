@@ -1,18 +1,8 @@
-import {
-	type ComponentProps,
-	createContext,
-	Fragment,
-	type ReactNode,
-	useContext,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import { Fragment, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
-import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { thrownFrom } from "#/doc/patternHolds";
+import { thrownFrom, withWordsOf } from "#/doc/patternHolds";
 import { motifOf } from "#/doc/patternMotifs";
 import {
 	hasOwnKeys,
@@ -89,7 +79,7 @@ import {
 	whySharesDontApply,
 	withKind,
 } from "#/doc/patterns";
-import { HeatSchema, type TDoc } from "#/doc/schema";
+import { HeatSchema } from "#/doc/schema";
 import { holdNothing } from "#/editor/patternChoices";
 import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
 import {
@@ -100,7 +90,6 @@ import {
 } from "#/editor/patterns";
 import { mixColors } from "#/lib/color";
 import { keepOnHotReload } from "#/lib/hot";
-import { renderToCanvas } from "#/render/drawCanvas";
 
 import { BottomBar } from "./BottomBar";
 import { ColorSets } from "./ColorSets";
@@ -110,8 +99,6 @@ import {
 	Button,
 	ColorField,
 	Field,
-	FieldRow,
-	FoldedFieldsContext,
 	Hint,
 	Icon,
 	IconButton,
@@ -120,7 +107,6 @@ import {
 	PanelFilter,
 	Popover,
 	SearchField,
-	Section,
 	Segmented,
 	SegmentedField,
 	SelectField,
@@ -129,8 +115,6 @@ import {
 	Tabs,
 	type TIconName,
 	Tooltip,
-	useFieldFilter,
-	usePanelFilter,
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
@@ -138,40 +122,21 @@ import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
+import {
+	ChoiceField,
+	drawPictureSoon,
+	Group,
+	PICTURE,
+	PickFoldContext,
+	PickList,
+	PickRow,
+	Searchable,
+	showPicture,
+} from "./settingsParts";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
+import { type IWordPlaces, WordSettings } from "./WordSettings";
 
 import styles from "./PatternSettings.module.css";
-
-/** A kind's picture: its size on the page, and how many times finer it's drawn. */
-const PICTURE = { width: 128, height: 80, scale: 2 };
-
-/**
- * Pictures waiting to be drawn, one a frame, so a change that redraws them all (new colours,
- * Randomize) shows the pattern itself first and doesn't hold the page up.
- */
-const pictureQueue = { draws: new Map<HTMLCanvasElement, () => void>(), frame: 0 };
-
-const drawNextPicture = () => {
-	pictureQueue.frame = 0;
-	const [first] = pictureQueue.draws;
-	if (!first) {
-		return;
-	}
-	pictureQueue.draws.delete(first[0]);
-	first[1]();
-	pictureQueue.frame = requestAnimationFrame(drawNextPicture);
-};
-
-/** Draws a picture soon, in its turn; asked again before then, only the latest is drawn. */
-const drawPictureSoon = (canvas: HTMLCanvasElement, draw: () => void) => {
-	pictureQueue.draws.set(canvas, draw);
-	if (pictureQueue.frame === 0) {
-		pictureQueue.frame = requestAnimationFrame(drawNextPicture);
-	}
-	return () => {
-		pictureQueue.draws.delete(canvas);
-	};
-};
 
 /** A kind of pattern as a small picture, in the colours and coloring chosen. */
 const KindPicture = ({ kind, settings }: { kind: TPatternKind; settings: TPatternSettings }) => {
@@ -227,6 +192,7 @@ const drawKindPicture = (
 		margin: 0,
 		marginPaint: null,
 		borders: [],
+		words: [],
 		hasLines: patternKindOf(kind).family === "mesh" && hasLines,
 		seed: 3,
 		// The picture is a quarter of an artboard's size: its lines are kept thin.
@@ -239,14 +205,6 @@ const drawKindPicture = (
 		newDoc({ width: PICTURE.width, height: PICTURE.height, ...made }),
 		PICTURE.scale,
 	);
-};
-
-/** Draws a document's first frame into a picture's canvas, at `scale`. */
-const showPicture = (shown: HTMLCanvasElement, doc: TDoc, scale: number) => {
-	const drawn = renderToCanvas(buildDisplayList(doc, 0), scale);
-	shown.width = drawn.width;
-	shown.height = drawn.height;
-	shown.getContext("2d")?.drawImage(drawn, 0, 0);
 };
 
 /**
@@ -375,16 +333,6 @@ interface IRowGripProps {
 	onMove: (from: number, to: number) => void;
 }
 
-/** Whether a list's rows show their settings, which its rows and their grips change. */
-interface IPickFold {
-	isFolded: boolean;
-	setIsFolded: (isFolded: boolean) => void;
-	/** While a row is dragged, the settings are out of the way whether folded or not. */
-	setIsDragging: (isDragging: boolean) => void;
-}
-
-const PickFoldContext = createContext<IPickFold | null>(null);
-
 /** Changes what's shown while `held` stays where it is on screen, as far as its column can scroll. */
 const holdingStill = (held: Element | null, change: () => void) => {
 	const before = held?.getBoundingClientRect().top ?? 0;
@@ -493,90 +441,6 @@ const KIND_WORDS = [
 const PRESET_WORDS = ["Motion presets Still", ...PATTERN_MOTIONS.map((one) => one.name)].join(" ");
 const EXAMPLE_WORDS = ["Examples", ...PATTERN_EXAMPLES.map((one) => one.name)].join(" ");
 
-interface ISearchableProps {
-	/** What a search finds it by: its name and the names of what's in it. */
-	words: string;
-	children: ReactNode;
-}
-
-/** A block of the settings that isn't a field (the kinds, the presets), which a search finds by `words`. */
-const Searchable = ({ words, children }: ISearchableProps) => (
-	<div className={styles.searchable} {...useFieldFilter(words)}>
-		{children}
-	</div>
-);
-
-interface IGroupProps {
-	title: string;
-	/** Under All: a section that folds, remembered in this browser. Under Simple: its fields alone. */
-	isFolding: boolean;
-	/** Where its fold is remembered, when not by its title alone; `patterns.<id>`. */
-	foldId?: string;
-	/** Open until it's first folded. */
-	isOpenAtFirst?: boolean;
-	/** The switch of what the whole group is about, in its header (the kit `Section`'s). */
-	toggle?: ComponentProps<typeof Section>["toggle"];
-	/** What's inside, said after the title while it's folded. */
-	summary?: string;
-	/** Other words the search finds it by, whole (the kit `Section`'s). */
-	keywords?: string;
-	children: ReactNode;
-}
-
-/** A group of the settings: a section that folds under All, just its fields under Simple. */
-const Group = ({
-	title,
-	isFolding,
-	foldId = title.toLowerCase(),
-	isOpenAtFirst = true,
-	toggle,
-	summary,
-	keywords,
-	children,
-}: IGroupProps) =>
-	isFolding ? (
-		<div className={styles.section}>
-			<Section
-				title={title}
-				id={`patterns.${foldId}`}
-				defaultOpen={isOpenAtFirst}
-				toggle={toggle}
-				summary={summary}
-				keywords={keywords}
-			>
-				{children}
-			</Section>
-		</div>
-	) : (
-		<>{children}</>
-	);
-
-/**
- * A field with more choices than this, or more letters in them, has them in a list, since they'd be
- * cut short side by side.
- */
-const MOST_SEGMENTS = 5;
-const MOST_SEGMENT_LETTERS = 25;
-
-interface IChoiceFieldProps {
-	label: string;
-	hint: string;
-	value: string;
-	options: { value: string; label: string }[];
-	disabled?: boolean;
-	onChange: (value: string) => void;
-}
-
-/** A choice of a few: side by side while they fit, else a list. */
-const ChoiceField = (props: IChoiceFieldProps) =>
-	props.options.length > MOST_SEGMENTS ||
-	(props.options.length === MOST_SEGMENTS &&
-		props.options.reduce((sum, one) => sum + one.label.length, 0) > MOST_SEGMENT_LETTERS) ? (
-		<SelectField {...props} />
-	) : (
-		<SegmentedField {...props} />
-	);
-
 interface IOwnFieldProps {
 	setting: Omit<TOwnSetting<never>, "whyOff">;
 	value: unknown;
@@ -621,115 +485,6 @@ const OwnField = ({ setting: one, value, off, action, onChange }: IOwnFieldProps
 			suffix={suffix}
 			onChange={(next) => onChange(Math.round((next / by) * 1e6) / 1e6)}
 		/>
-	);
-};
-
-interface IPickRowProps {
-	name: string;
-	/** A small drawing of it. */
-	sample: ReactNode;
-	text: string;
-	isPicked: boolean;
-	onPick: () => void;
-	onRemove: () => void;
-}
-
-/**
- * One of several (a border, a placed hotspot) in a list: a click shows its settings under it, and
- * another folds them away.
- */
-const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowProps) => {
-	const fold = useContext(PickFoldContext);
-	const setIsFolded = fold?.setIsFolded;
-	// One picked elsewhere (on the picture, or just added) opens too.
-	useEffect(() => {
-		if (isPicked) {
-			setIsFolded?.(false);
-		}
-	}, [isPicked, setIsFolded]);
-	return (
-		<div className={styles.pickRow} data-picked={isPicked || undefined}>
-			<button
-				type="button"
-				className={styles.pickButton}
-				aria-pressed={isPicked}
-				aria-expanded={isPicked && !fold?.isFolded}
-				aria-label={name}
-				onClick={() => (isPicked ? setIsFolded?.(!fold?.isFolded) : onPick())}
-			>
-				<span className={styles.pickChevron}>
-					<Icon name="chevronRight" size={12} />
-				</span>
-
-				{sample}
-
-				<span className={styles.pickText}>{text}</span>
-			</button>
-
-			<IconButton
-				icon="trash"
-				label={`Remove ${name.toLowerCase()}`}
-				size="sm"
-				onClick={onRemove}
-			/>
-		</div>
-	);
-};
-
-interface IPickListProps {
-	/** What the list is of, where its section holds more than the list. */
-	label?: string;
-	hint?: string;
-	/** Other words a search finds it by: its items' settings, while it has no items to find. */
-	keywords?: string;
-	/** The button that adds one: at the right of the label, or a row above a list without one. */
-	add: ReactNode;
-	/** The panel stays where it's scrolled to while another is picked elsewhere, on the picture. */
-	holdsStill?: boolean;
-	/** A row each, with the settings of the one picked under it: `OwnedFields` owned by a `PickRow`. */
-	children: ReactNode;
-}
-
-/** Several of a thing as a list as wide as the column: its name and Add, then a row each. */
-const PickList = ({
-	label = "",
-	hint,
-	keywords = "",
-	add,
-	holdsStill,
-	children,
-}: IPickListProps) => {
-	const query = usePanelFilter();
-	const isFound = query !== "" && matchesFilter(`${label} ${keywords}`, query);
-	const [isFolded, setIsFolded] = useState(false);
-	const [isDragging, setIsDragging] = useState(false);
-	return (
-		<div
-			className={styles.pickSection}
-			data-filtering={query !== "" || undefined}
-			data-holds-still={holdsStill || undefined}
-		>
-			{/* Found by its name, it's shown whole; by one of its fields, with that field. */}
-			<PanelFilter query={isFound ? "" : query}>
-				<div data-filter-match={isFound || undefined}>
-					<PanelFilter query="">
-						{label === "" ? (
-							<FieldRow>{add}</FieldRow>
-						) : (
-							<Field label={label} hint={hint}>
-								<div className={styles.pickAdd}>{add}</div>
-							</Field>
-						)}
-					</PanelFilter>
-				</div>
-
-				<PickFoldContext.Provider value={{ isFolded, setIsFolded, setIsDragging }}>
-					<FoldedFieldsContext.Provider value={isFolded || isDragging}>
-						{children}
-					</FoldedFieldsContext.Provider>
-				</PickFoldContext.Provider>
-			</PanelFilter>
-		</div>
 	);
 };
 
@@ -1486,6 +1241,7 @@ const MOTION_ICONS: Record<string, TIconName> = {
 	drift: "waves",
 	flow: "wind",
 	pulse: "zap",
+	run: "repeat",
 };
 
 /** How long a loop can be, in seconds. */
@@ -1513,13 +1269,17 @@ const motionSummaryOf = ({ motion, base }: IPatternMoves) => {
 	return (hasOwnKeys(base, motion) ? [...names, "Keyframes"] : names).join(", ");
 };
 
-/** Whether the pattern in hand is the example as it came, its loop's length aside. */
+/** An example's settings, with the words of the pattern it replaces, if that has any. */
+const exampleFor = ({ settings }: IPatternExample, inHand: TPatternSettings): TPatternSettings =>
+	inHand.words.length > 0 ? withWordsOf(inHand, settings) : settings;
+
+/** Whether the pattern in hand is the example as it came, its loop's length and the words aside. */
 const isExampleInHand = (
 	example: IPatternExample,
 	settings: TPatternSettings,
 	motion: TPatternMotion,
 ) =>
-	JSON.stringify(settings) === JSON.stringify(example.settings) &&
+	JSON.stringify(settings) === JSON.stringify(exampleFor(example, settings)) &&
 	JSON.stringify(withDuration(motion, example.motion.duration)) === JSON.stringify(example.motion);
 
 /**
@@ -1623,7 +1383,7 @@ const MotionSettings = ({
 											moves.loopLengthOff
 												? withDuration(example.motion, motion.duration)
 												: example.motion,
-											example.settings,
+											exampleFor(example, base),
 											true,
 										)
 									}
@@ -1792,12 +1552,15 @@ interface IPatternSettingsProps {
 	moves?: IPatternMoves;
 	/** Hotspots can be placed on the picture itself (the patterns page). */
 	hotspotPlaces?: IHotspotPlaces;
+	/** Words can be moved about on the picture itself (the patterns page). */
+	wordPlaces?: IWordPlaces;
+	/** Opens with the keyboard in the Word field, its word ready to be typed over (the names page). */
+	startsTyping?: boolean;
+	/** The word is what it was opened for (the names page), so its section is open there. */
+	isWordFirst?: boolean;
 	/** Undo and Redo beside the throws, where there's no bar for them. */
 	undo?: IUndoButtonsProps;
-	/**
-	 * The size of the picture it fills, or the box: of its tile, when it
-	 * repeats.
-	 */
+	/** The size of the picture it fills, or the box: of its tile, when it repeats. */
 	pictureSize?: { width: number; height: number };
 }
 
@@ -1839,6 +1602,9 @@ export const PatternSettings = ({
 	after,
 	moves,
 	hotspotPlaces,
+	wordPlaces,
+	startsTyping,
+	isWordFirst,
 	undo,
 	pictureSize,
 }: IPatternSettingsProps) => {
@@ -1874,8 +1640,8 @@ export const PatternSettings = ({
 	const since = useRef(settings);
 	const sent = useRef(settings);
 	if (settings !== sent.current) {
-		// But for hotspots placed on the picture, which are changes like any made here.
-		if (!hotspotPlaces?.isOn) {
+		// But for hotspots and words placed on the picture, which are changes like any made here.
+		if (!hotspotPlaces?.isOn && !wordPlaces?.isOn) {
 			since.current = settings;
 		}
 		sent.current = settings;
@@ -2054,7 +1820,8 @@ export const PatternSettings = ({
 				onShuffle={() => change({ seed: settings.seed + 1 })}
 				onReset={() => {
 					holdNothing();
-					throwSettings(startingSettingsOf(settings.kind));
+					// The words on it stay, as they do in every throw.
+					throwSettings(withWordsOf(base, startingSettingsOf(settings.kind)));
 				}}
 				undo={undo}
 				seed={{ value: settings.seed, onChange: (seed) => change({ seed }), word: seedWord }}
@@ -2063,6 +1830,18 @@ export const PatternSettings = ({
 
 			<div className={styles.found}>
 				<PanelFilter query={query}>
+					<WordSettings
+						settings={settings}
+						atRest={moves?.base ?? settings}
+						isAll={isAll}
+						keyOf={keyOf}
+						swatches={palette}
+						places={wordPlaces}
+						startsTyping={startsTyping}
+						isWordFirst={isWordFirst}
+						onChange={change}
+					/>
+
 					<Group title="Pattern" isFolding={isAll} keywords="kind type shape tiling">
 						<Searchable words={KIND_WORDS}>
 							<fieldset className={styles.kinds} aria-label="Pattern">

@@ -47,3 +47,16 @@
 .dice:hover {
 	color: var(--text);
 }
+
+/* Auto: the same chip with its word in it. */
+.word {
+	align-items: center;
+	justify-content: center;
+	color: var(--text-muted);
+	font-size: 11px;
+}
+
+.word:hover,
+.word[aria-pressed="true"] {
+	color: var(--text);
+}

@@ -251,27 +251,37 @@ export const lastPatternLink = () => {
 	}
 };
 
+/** The pages the editor can be left for. */
+type TOtherPage = "/patterns" | "/name";
+
 /**
- * How the patterns page is gone to: the router's own navigation, handed over by the editor, so
+ * How another page is gone to: the router's own navigation, handed over by the editor, so
  * the page isn't loaded again; before that, the browser's.
  */
-const patternPage: { go: () => void } = {
-	go: () => window.location.assign("/patterns"),
+const otherPage: { go: (page: TOtherPage, hash?: string) => void } = {
+	go: (page, hash) => window.location.assign(hash ? `${page}#${hash}` : page),
 };
 
-export const setPatternPageGoer = (go: () => void) => {
-	patternPage.go = go;
+export const setPageGoer = (go: (page: TOtherPage, hash?: string) => void) => {
+	otherPage.go = go;
 };
 
 /**
- * Leaves the editor for the pattern page, once what's open is kept: the page is another
- * route, and coming back finds the document as it was left. The page shows the pattern it
- * showed last.
+ * Leaves the editor for another page, once what's open is kept: the page is another route, and
+ * coming back finds the document as it was left.
  */
-export const openPatternPage = async () => {
+const openPage = async (page: TOtherPage, hash?: string) => {
 	await saveNow();
-	patternPage.go();
+	otherPage.go(page, hash);
 };
+
+/** The patterns page, on the pattern it showed last. */
+export const openPatternPage = () => openPage("/patterns");
+
+/** The patterns page on a pattern of this document's, given as its link. */
+export const openOnPatternPage = (link: string) => openPage("/patterns", link);
+
+export const openNamePage = () => openPage("/name");
 
 /** A document a link asked for, waiting for the editor to start, and whether it's to be looked at. */
 const arrival: { doc: TDoc | null; viewing: IViewing | null; options: IStartOptions } = {

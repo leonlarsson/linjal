@@ -71,6 +71,7 @@ import { openPatternDialog, usePatternCommandName } from "#/editor/patterns";
 import {
 	goHome,
 	openDocFromFile,
+	openNamePage,
 	openPatternPage,
 	saveDocAs,
 	saveDocToFile,
@@ -105,6 +106,8 @@ const FileMenu = () => {
 			<MenuItem label="Paste SVG code…" onClick={() => setDialog("pasteSvg")} />
 
 			<MenuItem label="Patterns page" onClick={() => void openPatternPage()} />
+
+			<MenuItem label="Names page" onClick={() => void openNamePage()} />
 
 			<MenuItem label="Close" onClick={() => void goHome()} />
 

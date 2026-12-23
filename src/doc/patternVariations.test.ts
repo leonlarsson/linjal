@@ -13,6 +13,7 @@ import {
 } from "./patterns";
 import { NEAR_COUNT, pickVariations, VARIATION_COUNT, variationAt } from "./patternVariations";
 import { type IPictureLook, lookDistance, lookOfPixels } from "./pictureLook";
+import { PatternWordSchema, WordGroundSchema } from "./schema";
 
 type TSettings = Omit<TPatternOptions, "box">;
 
@@ -258,6 +259,22 @@ it("a tile that repeats has six that repeat, laid as it is", async () => {
 				expect(isRepeating(one.settings), `${kind}: ${one.change}`).toBe(true);
 				expect(one.settings.repeatLayout).toBe("brick");
 				expect(/Spiral/.test(one.change) && whyNoRoundGradient(one.settings)).toBeFalsy();
+			}
+		}
+	}
+});
+
+it("keeps the words on a pattern, and what's behind them, in every one of the six", () => {
+	const words = [PatternWordSchema.parse({ id: "w1", text: "Anna" })];
+	const wordGround = WordGroundSchema.parse({ kind: "color" });
+	for (const kind of ["stripes", "heatmap", "contours"] as const) {
+		const settings = { ...randomPattern(12, kind), words, wordGround };
+		for (const seed of [1, 2, 3]) {
+			for (let place = 0; place < VARIATION_COUNT; place++) {
+				for (let attempt = 0; attempt < 7; attempt++) {
+					const { settings: made } = variationAt(settings, { seed }, place, attempt);
+					expect([made.words, made.wordGround]).toEqual([words, wordGround]);
+				}
 			}
 		}
 	}

@@ -551,6 +551,8 @@ export const TextSchema = z.object({
 		})
 		.nullable()
 		.default(null),
+	/** The word of its pattern group this is, by its id there (`PatternWordSchema`), if it's one. */
+	wordId: z.string().optional(),
 });
 export type TText = z.output<typeof TextSchema>;
 
@@ -1108,11 +1110,8 @@ export const SashikoSchema = z.object({
 	unpickedShare: z.number().min(0.05).max(1).default(0.35),
 });
 
-/**
- * The settings a generated pattern was made from, kept on its group so it can be made again
- * with other settings or another throw.
- */
-export const PatternSchema = z.object({
+/** What a pattern goes by but for the words on it: a whole pattern, and one that lies behind words. */
+const PlainPatternSchema = z.object({
 	kind: z.enum(PATTERN_KIND_IDS).default("triangles"),
 	/** What it fills, on the page. */
 	box: z.object({ minX: z.number(), minY: z.number(), maxX: z.number(), maxY: z.number() }),
@@ -1271,6 +1270,86 @@ export const PatternSchema = z.object({
 	 * down, `brick` with every other row half a tile along.
 	 */
 	repeatLayout: z.enum(["straight", "halfDrop", "brick"]).default("straight"),
+});
+
+/** A line round a word's letters: the first lies against them, each after it round the one before. */
+export const WordOutlineSchema = z.object({
+	id: ItemIdSchema,
+	/** Null is Auto: the word's ground and the pattern's colors in turn. */
+	color: PatternColorSchema.nullable().default(null),
+	/** How wide it is, as a share of the letters' size. */
+	width: z.number().min(0.002).max(0.5).default(0.05),
+});
+export type TWordOutline = z.output<typeof WordOutlineSchema>;
+
+/** Words a pattern is in, or lies behind: real text, sized and placed by shares of the pattern's box. */
+export const PatternWordSchema = z.object({
+	id: ItemIdSchema,
+	/** As it's typed, with any line breaks of its own. */
+	text: z.string().max(400).default(""),
+	fontId: z.enum(FONT_IDS).default("anton").catch("anton"),
+	/** Drawn in capitals, however it's typed. */
+	isCapitals: z.boolean().default(true),
+	/** Added between letters, as a share of their size. */
+	letterSpacing: z.number().min(-0.2).max(2).default(0.02),
+	/** How far apart its lines are: 1 as near as they go without touching. */
+	lineSpacing: z.number().min(0.5).max(4).default(1),
+	/** How many lines it's broken into; 0 is as many as make it largest. */
+	lineCount: z.number().int().min(0).max(8).default(0),
+	align: z.enum(["left", "center", "right"]).default("center"),
+	/** How large it is: at 1 it goes from side to side, or as high as looks well if that's less. */
+	size: z.number().min(0.05).max(3).default(0.84),
+	/** How many times as tall it may be drawn, where the box has room above and below it. */
+	stretch: z.number().min(1).max(4).default(1),
+	/** Where its middle is, as shares of the box. */
+	x: z.number().min(-0.5).max(1.5).default(0.5),
+	y: z.number().min(-0.5).max(1.5).default(0.5),
+	rotation: z.number().min(-360).max(360).default(0),
+	/** Once, or over and over: in rows from edge to edge, or in rings round its middle. */
+	layout: z.enum(["once", "rows", "rings"]).default("once"),
+	/** What's in its letters: the pattern, or a color. */
+	fill: z.enum(["pattern", "color"]).default("pattern"),
+	/** That color; null is Auto, the one of the pattern's that reads best. */
+	color: PatternColorSchema.nullable().default(null),
+	/** From the letters out. */
+	outlines: z.array(WordOutlineSchema).max(8).refine(hasOwnIds, OWN_IDS).default([]),
+	/** The outlines go on over and over until they've covered the box. */
+	outlinesRepeat: z.boolean().default(false),
+	/** Puts a line round the letters wherever they'd be hard to tell from what's behind them. */
+	keepsReadable: z.boolean().default(true),
+	/**
+	 * How far what's repeated has gone, in turns: rows and rings by a word, outlines out by a run
+	 * of them. Made for motion: it looks the same at each whole turn.
+	 */
+	shift: z.number().min(-100).max(100).default(0),
+});
+export type TPatternWord = z.output<typeof PatternWordSchema>;
+
+/** What lies behind a pattern's words. */
+export const WordGroundSchema = z.object({
+	/**
+	 * The same pattern in quiet tones, one color, the pattern itself as it is without words, or
+	 * another pattern.
+	 */
+	kind: z.enum(["quiet", "color", "pattern", "another"]).default("quiet"),
+	/** The color it's of, or toned from; null is Auto: the pattern's first, as far from its others as words need. */
+	color: PatternColorSchema.nullable().default(null),
+	/** The colors of a pattern behind them; empty is Auto, tones of that color. */
+	colors: z.array(PatternColorSchema).max(12).default([]),
+	/** Another pattern's settings, kept while another kind of ground is chosen. */
+	another: PlainPatternSchema.omit({ box: true }).nullable().default(null),
+});
+export type TWordGround = z.output<typeof WordGroundSchema>;
+
+/**
+ * The settings a generated pattern was made from, kept on its group so it can be made again
+ * with other settings or another throw.
+ */
+export const PatternSchema = PlainPatternSchema.extend({
+	/** Words on it, the first lowest; none, and it's the pattern alone. */
+	words: z.array(PatternWordSchema).max(8).refine(hasOwnIds, OWN_IDS).default([]),
+	/** What's behind them. It says nothing while there are none. */
+	wordGround: WordGroundSchema.prefault({}),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

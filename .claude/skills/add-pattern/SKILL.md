@@ -63,6 +63,7 @@ Do it once the stills are good, and again after any change to how things are lai
 - `src/editor/patternLink.ts`: `PATTERN_LINK_VERSION` and a step in `STEPS`. `src/lib/agentGuide.ts`: `EXAMPLE_PATTERN.v`.
 - `src/ui/PatternsFeature.tsx`: `FIRST_SEEDS` throw other patterns after a new kind or color set. Look, and pick new ones.
 - `src/editor/patternFingerprints.test.ts`, `patternOwnSettings.test.ts`, a test file of its own, `e2e/panels.spec.ts`.
+- Words lie on every kind (`doc/patternWords.ts`): look at the new one under each look of the Word section, still and moving. The pattern shows inside letters and, quieted to a few tones of one color (`wordTonesOf()`), behind them, so it has to hold up in both. Its numbers go inside `alsoBehindWords()` in `scaleDoc.ts`, since another pattern can be behind a word, and its own group is left out of `printOf()` in `editor/names/own.test.ts` once that has checked it's at its defaults: what a bare word draws never changes.
 - `examples/patterns/` (file, README with link, `patternExamples.ts`).
 - `docs/drawing-documents.md`, `AGENTS.md`, `README.md` (the number of kinds), `TODO.md`.
 

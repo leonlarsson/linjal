@@ -74,6 +74,8 @@ export const rayTurnsOf = (rays: number, shares: number[], random: () => number,
 export interface IPatternMade {
 	shapes: TShape[];
 	groups: TGroup[];
+	/** Its words are left out: the font they're set in isn't read yet. */
+	lacksWords?: boolean;
 	/**
 	 * On a tile that repeats, how long some shapes' lines are before they're the same again, by
 	 * the shape's id: a whole number of dashes goes into that.

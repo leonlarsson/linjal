@@ -71,6 +71,8 @@ Mona Lisa and Spotlights play about as before: their glows really do change ever
 
 7. **A path of many points was handed to the canvas point by point every frame.** A tapered Flow pattern's outlines are a hundred thousand points, and panning it on the patterns page hitched at about 260 ms a frame. *Now:* a path of at least `KEPT_PATH_PIECES` pieces is traced once into a `Path2D`, kept with the path (`keptPathOf()`, a `WeakMap`), and filled or stroked from that while the display list is kept: a steady 60 fps. The editor's bench is unchanged, since a list built anew each frame (playback) traces each large path once either way.
 
+13. **Shapes in one clipping mask are drawn on a spare canvas together and cut out once** (`drawMaskedTogether()`), for the edge's sake: each cut out by itself left it jagged. It costs a canvas the size of the mask's box a frame, about as much as setting the clip for each did: Kaleidoscope 43 → 52 ms in software, Solar System (58 masked groups) 153 → 141 ms. Artwork without masks is drawn as before, to the pixel.
+
 ### Per frame: building
 
 7. **`lightReachOf()` searched every shape for every shape,** for every shape, even ones that aren't lights (4.8 ms a frame on Neon Street). *Now:* the reaches are worked out once per shapes array (a `WeakMap`), and only for spotlights.

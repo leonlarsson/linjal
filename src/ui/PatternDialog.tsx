@@ -15,6 +15,7 @@ import {
 	type TPatternTarget,
 } from "#/editor/patterns";
 import { editor, useEditor } from "#/editor/store";
+import { useWordsRead } from "#/editor/useWordsRead";
 
 import { Dialog, SegmentedField, SwitchField } from "./kit";
 import { PatternSettings } from "./PatternSettings";
@@ -77,6 +78,8 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 				? "artboard"
 				: wanted;
 	const isChanging = !!kept && !!groupId;
+	// Its words are drawn once their font is read; till then it can't be added without them.
+	const canDraw = useWordsRead([settings]);
 	const place = { target, isBehind, groupId: isChanging ? groupId : null };
 	const box = boxOfPlace(place);
 	// What it would make is drawn on the artwork as the settings change.
@@ -85,7 +88,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 			patternPreview(settings, { target, isBehind, groupId: isChanging ? groupId : null }, loop),
 		);
 		return () => setPreview(null);
-	}, [settings, motion, duration, target, isBehind, groupId, isChanging, setPreview]);
+	}, [settings, motion, duration, target, isBehind, groupId, isChanging, setPreview, canDraw]);
 	return (
 		<Dialog
 			open
@@ -100,6 +103,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 			closeLabel="Cancel"
 			confirm={{
 				label: isChanging ? "Update" : "Add",
+				disabled: !canDraw,
 				onConfirm: () => applyPattern(settings, place, loop),
 			}}
 		>

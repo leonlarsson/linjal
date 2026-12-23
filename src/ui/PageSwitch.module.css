@@ -1,4 +1,4 @@
-/* Two halves in a sunken strip, as the kit's Segmented is drawn: the page this is filled, as a pressed segment is. */
+/* Parts in a sunken strip, as the kit's Segmented is drawn: the page this is filled, as a pressed segment is. */
 .switch {
 	box-sizing: border-box;
 	display: flex;
@@ -44,5 +44,12 @@ a.page:focus-visible {
 @media (max-width: 900px) {
 	.switch[data-hides-narrow] {
 		display: none;
+	}
+}
+
+/* The smallest phones: closer together, so what's at the bar's other end stays on it. */
+@media (max-width: 340px) {
+	.page {
+		padding: 0 3px;
 	}
 }
