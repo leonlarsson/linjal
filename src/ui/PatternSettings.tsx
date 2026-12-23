@@ -2174,6 +2174,16 @@ export const PatternSettings = ({
 					</Group>
 
 					<Group title="Mood" isFolding={isAll} keywords="feel feeling look">
+						{/* Under Simple nothing else says what these are: the words are about the look, not a setting. */}
+						{!isAll && (
+							<Tooltip
+								label="Changes the look of the pattern, several settings at once"
+								side="left"
+							>
+								<span className={styles.moodLabel}>Mood</span>
+							</Tooltip>
+						)}
+
 						<PatternMoods
 							settings={base}
 							motion={moves?.motion}
