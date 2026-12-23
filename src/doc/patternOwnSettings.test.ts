@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "./check";
 import { newDoc } from "./makers";
+import { motifOf, type TMotifId } from "./patternMotifs";
 import {
 	isKeyframable,
 	PATTERN_MOTIONS,
@@ -34,7 +35,7 @@ import {
 } from "./patterns";
 import { HeatSchema, PatternSchema } from "./schema";
 
-const KINDS = ["heatmap", "dither", "nuIndustrial"] as const;
+const KINDS = ["heatmap", "dither", "nuIndustrial", "sashiko"] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -139,6 +140,49 @@ describe("the settings only one kind goes by", () => {
 		},
 	);
 
+	// Sashiko's go by how many pieces of cloth there are, and whether a motif's lines are one stitch each.
+	it.each(
+		["hemp", "persimmon"].flatMap((variant) =>
+			(["cloth", "mended", "pieced", "flowing"] as const).map((state) => [variant, state] as const),
+		),
+	)("change Sashiko as %s, %s, or say why they don't", { timeout: 30_000 }, (variant, state) => {
+		const start = startingSettingsOf("sashiko");
+		const own: Record<typeof state, Partial<TSettings["sashiko"]>> = {
+			cloth: {},
+			mended: { mendCount: 3 },
+			pieced: { patchCount: 6, seamStyle: "whip", threadColoring: "one" },
+			flowing: { hemCount: 2, chalkStrength: 0.5 },
+		};
+		const base: TSettings = {
+			...start,
+			variant,
+			size: 110,
+			colors: state === "cloth" ? start.colors : ["#22355c", "#f3ead7", "#c9553c", "#9db6cf"],
+			flowShift: state === "flowing" ? 0.4 : 0,
+			sashiko: { ...start.sashiko, ...own[state] },
+		};
+		const now = drawn(base);
+		const bad: string[] = [];
+		for (const one of ownSettingsOf("sashiko")) {
+			const values =
+				one.type === "number"
+					? [one.min / (one.by ?? 1), otherValue(base, one), one.max / (one.by ?? 1)]
+					: one.type === "choice"
+						? one.options.map((option) => option.value)
+						: [otherValue(base, one)];
+			const changes = values.some(
+				(value) => drawn({ ...base, ...ownPatch(base, one.path, value) }) !== now,
+			);
+			const whyOff = one.whyOff?.(base) ?? null;
+			// This one is what Flow goes by, so at rest there's nothing for it to do.
+			const isAtRest = one.path === "sashiko.unpickedShare" && base.flowShift === 0;
+			if (changes === (whyOff !== null || isAtRest)) {
+				bad.push(`${one.path}: ${whyOff}`);
+			}
+		}
+		expect(bad).toEqual([]);
+	});
+
 	it.each(["heatmap", "dither"] as const)(
 		"each change what's drawn, or say why they don't: %s",
 		(kind) => {
@@ -177,6 +221,15 @@ describe("the settings only one kind goes by", () => {
 			}
 		},
 	);
+
+	it("say of every Sashiko style whether its stitches have a length of their own", () => {
+		const length = ownSettingsOf("sashiko").find((one) => one.path === "sashiko.stitchLength");
+		for (const variant of variantsOf("sashiko")) {
+			const settings = { ...startingSettingsOf("sashiko"), variant };
+			const { isOneStitch = false } = motifOf(variant as TMotifId, 1);
+			expect(length?.whyOff?.(settings) != null, variant).toBe(isOneStitch);
+		}
+	});
 
 	it("are counted under All, and none show on another kind", () => {
 		expect(settingsUnderAll(startingSettingsOf("heatmap"))).toContain("Bundling");

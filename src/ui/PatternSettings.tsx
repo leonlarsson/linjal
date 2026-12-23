@@ -64,6 +64,7 @@ import {
 	variantOf,
 	whyLeftOut,
 	whyLinePositionIsOff,
+	whyLineStyleIsOff,
 	whyNoAngle,
 	whySharesDontApply,
 	withHotspotsOf,
@@ -171,7 +172,7 @@ const drawKindPicture = (
 	settings: TPatternSettings,
 ) => {
 	const { hasLines } = settings;
-	const { picture } = patternKindOf(kind);
+	const { picture, startsWith } = patternKindOf(kind);
 	// Each kind as it first is: its own first variant and marks, round the middle.
 	const made = makePattern({
 		...withOwnScaled(
@@ -182,6 +183,7 @@ const drawKindPicture = (
 				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
 				dither: DEFAULT_PATTERN.dither,
 				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
+				sashiko: DEFAULT_PATTERN.sashiko,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -202,7 +204,8 @@ const drawKindPicture = (
 		hasLines: patternKindOf(kind).family === "mesh" && hasLines,
 		seed: 3,
 		// The picture is a quarter of an artboard's size: its lines are kept thin.
-		lineWidth: Math.min(settings.lineWidth, 1),
+		lineWidth: picture.lineWidth ?? Math.min(settings.lineWidth, 1),
+		angle: startsWith?.angle ?? settings.angle,
 		box: { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height },
 	});
 	showPicture(
@@ -1711,6 +1714,7 @@ export const PatternSettings = ({
 			: undefined;
 	const linesOff =
 		isDrawn || settings.hasLines || !lineSwitch ? null : `Turn on ${lineSwitch.label} first.`;
+	const styleOff = whyLineStyleIsOff(settings);
 	// An old Map's Line color was its outlines' alone, so it waits for them like the rest.
 	const colorOff = linesAreOn(settings)
 		? null
@@ -2303,10 +2307,10 @@ export const PatternSettings = ({
 									owner={
 										<SegmentedField
 											label="Line style"
-											hint={linesOff ?? "Drawn through, in dashes or in dots."}
+											hint={linesOff ?? styleOff ?? "Drawn through, in dashes or in dots."}
 											value={settings.lineStyle}
 											options={LINE_STYLES}
-											disabled={!!linesOff}
+											disabled={!!linesOff || !!styleOff}
 											onChange={(lineStyle) => change({ lineStyle })}
 										/>
 									}
@@ -2316,6 +2320,7 @@ export const PatternSettings = ({
 										action={keyOf("lineGapScale", "line gap")}
 										hint={
 											linesOff ??
+											styleOff ??
 											(settings.lineStyle === "solid"
 												? "Solid lines have no gaps. Choose Dashed or Dotted."
 												: "How far apart the dashes or dots are: 100% as the style spaces them, growing with the width.")
@@ -2325,7 +2330,7 @@ export const PatternSettings = ({
 										max={400}
 										step={5}
 										suffix="%"
-										disabled={!!linesOff || settings.lineStyle === "solid"}
+										disabled={!!linesOff || !!styleOff || settings.lineStyle === "solid"}
 										onChange={(value) => change({ lineGapScale: value / 100 })}
 									/>
 
@@ -2334,6 +2339,7 @@ export const PatternSettings = ({
 										action={keyOf("lineDashScale", "dash length")}
 										hint={
 											linesOff ??
+											styleOff ??
 											(settings.lineStyle === "dashed"
 												? "How long each dash is: 100% as the style draws it, growing with the width."
 												: "Only dashed lines have dashes. Choose Dashed.")
@@ -2343,7 +2349,7 @@ export const PatternSettings = ({
 										max={400}
 										step={5}
 										suffix="%"
-										disabled={!!linesOff || settings.lineStyle !== "dashed"}
+										disabled={!!linesOff || !!styleOff || settings.lineStyle !== "dashed"}
 										onChange={(value) => change({ lineDashScale: value / 100 })}
 									/>
 								</OwnedFields>

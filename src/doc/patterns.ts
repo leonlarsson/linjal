@@ -16,6 +16,7 @@ import {
 import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
+import { threadsOn } from "./patternCloth";
 import { ditherIn } from "./patternDither";
 import { heatmapIn } from "./patternHeat";
 import {
@@ -65,6 +66,7 @@ import {
 	tidyOutline,
 	withinBox,
 } from "./patternParts";
+import { sashikoIn } from "./patternSashiko";
 import {
 	bricksIn,
 	cellsIn,
@@ -81,6 +83,7 @@ import {
 	FacetsSchema,
 	HeatSchema,
 	NuIndustrialSchema,
+	SashikoSchema,
 	type TDoc,
 	type TGroup,
 	type TPaint,
@@ -200,8 +203,8 @@ export interface IPatternKind {
 	/** The sizes and counts a random pattern of this kind is thrown between. */
 	randomSizes: [number, number];
 	randomCounts?: [number, number];
-	/** Its size and count in its small picture where it's picked. */
-	picture: { size: number; count?: number };
+	/** Its size and count in its small picture where it's picked, and how wide its lines may be there. */
+	picture: { size: number; count?: number; lineWidth?: number };
 	/**
 	 * The one amount the Simple settings show (`simpleSettingsOf()`): its size, or how many there
 	 * are where that's what tells one from another. Left out, its size if it has one.
@@ -214,8 +217,12 @@ export interface IPatternKind {
 	 * takes, Reset starts from the first, and a random one is thrown in them oftener than not.
 	 */
 	colorSets?: IColorSet[];
+	/** What it starts with where what any kind starts with doesn't suit it. */
+	startsWith?: Partial<Pick<TPatternOptions, "angle" | "lineWidth">>;
 	/** Its colors turn (`colorOffset`) in a way of its own, the backdrop with them, not by blending. */
 	turnsOwnColors?: boolean;
+	/** Why Line style, Gap and Dash length do nothing here, where its lines are broken in a way of its own. */
+	whyNoLineStyle?: string;
 }
 
 const LAYER_VARIANTS: IPatternVariant[] = [
@@ -728,19 +735,66 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Sterile", colors: ["#f7f7f3", "#0d0d0c"] },
 		],
 	},
+	{
+		id: "sashiko",
+		name: "Sashiko",
+		family: "lines",
+		uses: ["size", "angle"],
+		addedIn: 5,
+		sizeHint: "How large the motif is.",
+		variants: [
+			{ value: "hemp", label: "Hemp leaf" },
+			{ value: "circles", label: "Linked circles" },
+			{ value: "waves", label: "Waves" },
+			{ value: "tortoiseshell", label: "Tortoiseshell" },
+			{ value: "nested", label: "Nested hexagons" },
+			{ value: "feathers", label: "Arrow feathers" },
+			{ value: "persimmon", label: "Persimmon" },
+			{ value: "steps", label: "Steps" },
+			{ value: "mountains", label: "Mountains" },
+			{ value: "net", label: "Fishing net" },
+			{ value: "squares", label: "Linked squares" },
+			{ value: "crosses", label: "Crosses" },
+			{ value: "fence", label: "Cypress fence" },
+			{ value: "rice", label: "Rice stitch" },
+		],
+		randomSizes: [90, 180],
+		picture: { size: 46, lineWidth: 1.7 },
+		// Upright, in thread that shows.
+		startsWith: { angle: 0, lineWidth: 3.5 },
+		simpleOwn: ["sashiko.patchCount"],
+		turnsOwnColors: true,
+		whyNoLineStyle: "Sashiko is always in stitches: use Stitch length and Stitch gap.",
+		// The cloth first, then the threads.
+		colorSets: [
+			{ name: "Indigo", colors: ["#1d2d52", "#f5eddd"] },
+			{ name: "Mended", colors: ["#22355c", "#f3ead7", "#9db6cf", "#c9553c"] },
+			{ name: "Red Thread", colors: ["#e8dcc6", "#b2352a", "#2f3f63"] },
+			{ name: "Night Gold", colors: ["#17171b", "#d9a648", "#f2e7d0"] },
+			{ name: "Washed", colors: ["#b4c7d6", "#1f3a63", "#ffffff"] },
+			{ name: "Madder", colors: ["#8a2f2b", "#f7e9d5", "#e8b765"] },
+			{ name: "Moss", colors: ["#2f4038", "#efe6cf", "#cda24a"] },
+			{ name: "Charcoal", colors: ["#2c2d31", "#ebe5da", "#8fa3ad", "#d98a5b"] },
+		],
+	},
 ];
 
-type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count">;
+type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
+	Partial<Pick<TPatternOptions, "angle" | "lineWidth">>;
 
 /** A kind's entry; an unknown id is the first. */
 export const patternKindOf = (id: TPatternKind) =>
 	PATTERN_KINDS.find((kind) => kind.id === id) ?? PATTERN_KINDS[0];
 
-/** A kind's own size and count: the middle of the ranges it's thrown between, which look good and make quickly. */
+/** A kind's own size and count: the middle of the ranges it's thrown between, which look good and make quickly. What else it starts with comes along. */
 const ownScaleOf = (id: TPatternKind) => {
 	const kind = patternKindOf(id);
 	const middleOf = ([low, high]: [number, number]) => Math.round((low + high) / 2);
-	return { size: middleOf(kind.randomSizes), count: middleOf(kind.randomCounts ?? [3, 8]) };
+	return {
+		size: middleOf(kind.randomSizes),
+		count: middleOf(kind.randomCounts ?? [3, 8]),
+		...kind.startsWith,
+	};
 };
 
 /**
@@ -752,7 +806,11 @@ export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatte
 	if (settings.kind === id) {
 		return settings;
 	}
-	return { ...settings, kind: id, ...ownScaleOf(id) };
+	// What the kind before started with for its own sake goes with it, unless it was changed.
+	const left = Object.entries(patternKindOf(settings.kind).startsWith ?? {})
+		.filter(([key, value]) => settings[key as "angle" | "lineWidth"] === value)
+		.map(([key]) => [key, DEFAULT_PATTERN[key as "angle" | "lineWidth"]]);
+	return { ...settings, ...Object.fromEntries(left), kind: id, ...ownScaleOf(id) };
 };
 
 /** The variant a pattern takes: the one asked for when its kind has it, else the kind's first. */
@@ -838,6 +896,7 @@ export const drawsLines = (options: Pick<TPatternOptions, "kind" | "variant">) =
 	return (
 		options.kind === "flow" ||
 		options.kind === "heatmap" ||
+		options.kind === "sashiko" ||
 		(options.kind === "truchet" && variant !== "triangles") ||
 		(options.kind === "contours" && variant === "lines") ||
 		(patternKindOf(options.kind).variants === LAYER_VARIANTS && variant === "lines")
@@ -962,6 +1021,10 @@ export const patternSettingName = (
 	);
 };
 
+/** Why a pattern's lines take no style (solid, dashed or dotted), or null when they do. */
+export const whyLineStyleIsOff = ({ kind }: Pick<TPatternOptions, "kind">): string | null =>
+	patternKindOf(kind).whyNoLineStyle ?? null;
+
 /**
  * Why a pattern's lines can't be put to one side of their edges, or null when they can: only
  * outlines and contour bands' lines run along one shape's edge.
@@ -1043,6 +1106,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	heat: HeatSchema.parse({}),
 	dither: DitherSchema.parse({}),
 	nuIndustrial: NuIndustrialSchema.parse({}),
+	sashiko: SashikoSchema.parse({}),
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -1189,6 +1253,7 @@ export const randomPattern = (
 		heat: HeatSchema.parse({}),
 		dither: DitherSchema.parse({}),
 		nuIndustrial: NuIndustrialSchema.parse({}),
+		sashiko: SashikoSchema.parse({}),
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -1244,6 +1309,19 @@ const withOwnLook = (
 					: all,
 			// Plates sit edge to edge, or a hair apart.
 			cellGap: random() < 0.7 ? 0 : 0.04,
+		};
+	}
+	if (thrown.kind === "sashiko") {
+		const sets = patternKindOf(thrown.kind).colorSets ?? PATTERN_COLOR_SETS;
+		const [isOwn, dealt, isUpright, turn, thickness] = Array.from({ length: 5 }, random);
+		return {
+			...thrown,
+			colors: isOwn < 0.8 ? sets[Math.floor(dealt * sets.length)].colors : thrown.colors,
+			// Sewn along the cloth's own threads as a rule, or halfway across them.
+			angle: isUpright < 0.88 ? 0 : [45, 90, -45, 30][Math.floor(turn * 4)],
+			lineStyle: "solid",
+			// As thick as goes with how large the motif is.
+			lineWidth: Math.max(Math.round(thrown.size * (0.022 + thickness * 0.016) * 2) / 2, 2),
 		};
 	}
 	if (thrown.kind !== "heatmap") {
@@ -2250,6 +2328,7 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPatternOptions) => IPatter
 	heatmap: heatmapIn,
 	dither: ditherIn,
 	nuIndustrial: nuIndustrialIn,
+	sashiko: sashikoIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -2342,6 +2421,10 @@ const clippedToMargin = (
 /** Whether there are colours enough for `colorOffset` to turn through; most kinds' backdrops don't. */
 export const canTurnColors = ({ kind, colors }: Pick<TPatternOptions, "kind" | "colors">) => {
 	const { family, turnsOwnColors } = patternKindOf(kind);
+	if (kind === "sashiko") {
+		// Its cloth stays as it is, and only what reads on it is thread.
+		return threadsOn(colors, 0).length > 1;
+	}
 	return colors.length - (family === "mesh" || turnsOwnColors ? 0 : 1) > 1;
 };
 
@@ -2700,6 +2783,7 @@ const underAll = (
 	const lines = linesOf(settings);
 	const switchName = lineSwitchNameOf(lines);
 	const areOn = linesAreOn(settings);
+	const isStyled = lines !== "none" && !whyLineStyleIsOff(settings);
 	const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
 	const all: [boolean, boolean, string][] = [
 		[hidden("stray"), settings.stray !== start.stray, kind.strayName ?? "Irregular"],
@@ -2723,7 +2807,7 @@ const underAll = (
 			"Line width",
 		],
 		[
-			lines !== "none",
+			isStyled,
 			(isDrawn || settings.hasLines) && settings.lineStyle !== start.lineStyle,
 			"Line style",
 		],
@@ -2731,14 +2815,14 @@ const underAll = (
 		[lines !== "none", areOn && settings.lineOpacity !== start.lineOpacity, "Line opacity"],
 		[lines !== "none", (isDrawn || areOn) && settings.lineEnds !== start.lineEnds, "Line ends"],
 		[
-			lines !== "none",
+			isStyled,
 			(isDrawn || areOn) &&
 				settings.lineStyle !== "solid" &&
 				settings.lineGapScale !== start.lineGapScale,
 			"Gap",
 		],
 		[
-			lines !== "none",
+			isStyled,
 			(isDrawn || areOn) &&
 				settings.lineStyle === "dashed" &&
 				settings.lineDashScale !== start.lineDashScale,

@@ -1,6 +1,7 @@
 import { seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
+import { threadsOn } from "./patternCloth";
 import { compositionOf } from "./patternNuIndustrial";
 import {
 	HeatGroundSchema,
@@ -790,6 +791,260 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 	},
 ];
 
+/** Whether Sashiko is of more than one piece of cloth. */
+const isPieced = ({ sashiko }: TSettings) => sashiko.patchCount > 1 || sashiko.mendCount > 0;
+const noPieces = (settings: TSettings) =>
+	isPieced(settings) ? null : "There's only one piece of cloth: turn up Patches or Mends first.";
+const noMends = ({ sashiko }: TSettings) =>
+	sashiko.mendCount === 0 ? "Turn up Mends first." : null;
+/** The styles whose motif has every line one stitch long. */
+const ONE_STITCH = ["persimmon", "steps", "rice"];
+
+const SASHIKO_GROUPS: IOwnGroup[] = [
+	{
+		id: "sashiko",
+		title: "Stitches",
+		keywords: "sewing thread running stitch embroidery hand tension guide",
+		settings: [
+			percent(
+				"sashiko.stitchLength",
+				"Stitch length",
+				"How long a stitch is, as a share of the motif's size. Each line takes a whole number of them.",
+				{
+					min: 4,
+					max: 40,
+					thrown: [8, 15],
+					whyOff: (settings) =>
+						ONE_STITCH.includes(settings.variant) &&
+						!isPieced(settings) &&
+						settings.sashiko.hemCount === 0
+							? "Every line of this motif is one stitch: use Size."
+							: null,
+				},
+			),
+			percent(
+				"sashiko.stitchGap",
+				"Stitch gap",
+				"The room between stitches, against their length.",
+				{
+					min: 15,
+					max: 200,
+					thrown: [35, 80],
+				},
+			),
+			percent(
+				"sashiko.meetingGap",
+				"Open centers",
+				"How much room the threads leave where lines meet: at 100% they just don't touch.",
+				{ max: 300, step: 5 },
+			),
+			{
+				type: "number",
+				path: "sashiko.strandCount",
+				name: "Threads",
+				hint: "How many threads lie side by side in each stitch.",
+				min: 1,
+				max: 3,
+				step: 1,
+				thrown: [2, 2],
+				thrownOften: 0.15,
+			},
+			percent(
+				"sashiko.lengthVariation",
+				"Uneven length",
+				"How much the stitches differ in length, as they do by hand.",
+				{ thrown: [10, 50] },
+			),
+			percent("sashiko.wobble", "Wobble", "How far stitches stray from their line.", {
+				thrown: [5, 45],
+			}),
+			percent(
+				"sashiko.slack",
+				"Slack",
+				"How loosely the thread lies: 0% is pulled straight, more lets each stitch bow.",
+				{ thrown: [0, 40] },
+			),
+			percent(
+				"sashiko.relief",
+				"Relief",
+				"How much the thread stands up from the cloth: its shadow, its twist, and the shade along seams.",
+				{ thrown: [35, 80] },
+			),
+			{
+				type: "choice",
+				path: "sashiko.threadColoring",
+				name: "Thread colors",
+				hint: "What decides a thread's color, among those that show on its cloth.",
+				options: [
+					{ value: "one", label: "One for all" },
+					{ value: "patch", label: "By patch" },
+					{ value: "motif", label: "By motif" },
+					{ value: "line", label: "By line" },
+					{ value: "blend", label: "Blended across" },
+				],
+				thrown: ["patch", "patch", "motif", "line", "blend", "one"],
+				whyOff: (settings) => {
+					if (settings.lineColor) {
+						return "Line color sews it all in one color.";
+					}
+					const cloths = isPieced(settings) && settings.sashiko.accentShare > 0;
+					const all = cloths ? [...settings.colors.keys()] : [0];
+					return all.some((cloth) => threadsOn(settings.colors, cloth).length > 1)
+						? null
+						: "Needs a second thread color that shows on the cloth: add a color.";
+				},
+			},
+			{
+				type: "number",
+				path: "sashiko.hemCount",
+				name: "Hem rows",
+				hint: "How many rows of stitches run round the edge of the cloth, the motif stopping at them.",
+				min: 0,
+				max: 4,
+				step: 1,
+				thrown: [1, 3],
+				thrownOften: 0.2,
+			},
+			percent(
+				"sashiko.chalkStrength",
+				"Marked lines",
+				"How strongly the lines drawn on the cloth to sew along show, as a guide to follow.",
+				{ thrown: [30, 80], thrownOften: 0.1 },
+			),
+			percent(
+				"sashiko.unpickedShare",
+				"Unpicked",
+				"How much of it is without stitches at once as Flow plays: at 100% it's all taken out, then sewn again.",
+				{ min: 5 },
+			),
+		],
+	},
+	{
+		id: "sashiko-patches",
+		title: "Patchwork",
+		keywords: "patches boro mending quilt pieces seams hems fray",
+		settings: [
+			{
+				type: "number",
+				path: "sashiko.patchCount",
+				name: "Patches",
+				hint: "How many pieces of cloth it's pieced from, each with a motif of its own. 1 is one cloth.",
+				min: 1,
+				max: 60,
+				step: 1,
+				thrown: [4, 28],
+				thrownOften: 0.6,
+			},
+			percent(
+				"sashiko.patchVariation",
+				"Varied sizes",
+				"How much the patches differ in size: 0% cuts every one in half.",
+				{
+					thrown: [15, 100],
+					whyOff: ({ sashiko }) => (sashiko.patchCount === 1 ? "Turn up Patches first." : null),
+				},
+			),
+			{
+				type: "number",
+				path: "sashiko.motifCount",
+				name: "Motifs",
+				hint: "How many different motifs there are, the style's own first.",
+				min: 1,
+				max: 14,
+				step: 1,
+				thrown: [3, 14],
+				whyOff: noPieces,
+			},
+			percent(
+				"sashiko.turnedShare",
+				"Turned motifs",
+				"How many pieces have their motif turned a quarter.",
+				{ thrown: [15, 50], thrownOften: 0.35, whyOff: noPieces },
+			),
+			percent(
+				"sashiko.crookedness",
+				"Crooked cuts",
+				"How far from straight the pieces are cut and laid.",
+				{ thrown: [0, 70], whyOff: noPieces },
+			),
+			{
+				type: "choice",
+				path: "sashiko.seamStyle",
+				name: "Seam stitch",
+				hint: "How the edges of the cloth are sewn down.",
+				options: [
+					{ value: "running", label: "Running" },
+					{ value: "whip", label: "Whip" },
+					{ value: "cross", label: "Cross" },
+					{ value: "none", label: "None" },
+				],
+				thrown: ["running", "running", "running", "whip", "cross"],
+				whyOff: noPieces,
+			},
+			{
+				type: "number",
+				path: "sashiko.mendCount",
+				name: "Mends",
+				hint: "How many smaller pieces are sewn on over the rest, as over a worn place.",
+				min: 0,
+				max: 30,
+				step: 1,
+				thrown: [1, 9],
+				thrownOften: 0.4,
+			},
+			percent(
+				"sashiko.mendSize",
+				"Mend size",
+				"How large the mends are, against the picture's shorter side.",
+				{ min: 5, max: 60, thrown: [16, 36], ownerPath: "sashiko.mendCount", whyOff: noMends },
+			),
+			percent(
+				"sashiko.frayLength",
+				"Frayed edges",
+				"How far the loose threads at the mends' raw edges reach.",
+				{ thrown: [0, 90], ownerPath: "sashiko.mendCount", whyOff: noMends },
+			),
+		],
+	},
+	{
+		id: "sashiko-cloth",
+		title: "Cloth",
+		keywords: "fabric indigo linen weave worn faded stripes dye",
+		settings: [
+			percent(
+				"sashiko.shadeVariation",
+				"Shades",
+				"How much the pieces differ in shade, some faded and some deep.",
+				{ thrown: [20, 100], whyOff: noPieces },
+			),
+			percent(
+				"sashiko.accentShare",
+				"Other colors",
+				"How many pieces are cut from cloth in the later colors.",
+				{
+					thrown: [0, 45],
+					whyOff: (settings) =>
+						noPieces(settings) ??
+						(settings.colors.length < 2 ? "Needs a second color: add one." : null),
+				},
+			),
+			percent("sashiko.stripedShare", "Striped cloth", "How many pieces have woven stripes.", {
+				thrown: [0, 40],
+				whyOff: noPieces,
+			}),
+			percent("sashiko.weaveStrength", "Weave", "How much of the cloth's own threads shows.", {
+				thrown: [15, 70],
+			}),
+			percent(
+				"sashiko.fadeStrength",
+				"Fade",
+				"How worn the cloth is: paler in one place, deeper far from it.",
+				{ thrown: [10, 70] },
+			),
+		],
+	},
+];
+
 export type THotspot = TPattern["heat"]["points"][number];
 export type TConnection = TPattern["heat"]["connections"][number];
 
@@ -946,6 +1201,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	heatmap: HEAT_GROUPS,
 	dither: DITHER_GROUPS,
 	nuIndustrial: NU_INDUSTRIAL_GROUPS,
+	sashiko: SASHIKO_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -965,7 +1221,7 @@ export const ownSettingName = (path: string) => {
 };
 
 /** The names kinds' own settings are kept under. */
-export const OWN_KEYS = ["heat", "dither", "nuIndustrial"] as const;
+export const OWN_KEYS = ["heat", "dither", "nuIndustrial", "sashiko"] as const;
 
 /** What the first of a list is like while the list is empty: there, but drawing nothing. */
 const WHEN_EMPTY: Record<string, { id: string }> = {
