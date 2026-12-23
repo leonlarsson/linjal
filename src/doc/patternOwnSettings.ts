@@ -5,6 +5,7 @@ import { MOST_SEED, seedOfText } from "#/lib/seedText";
 import { dealtMotifs, listedMotifs, threadsOn } from "./patternCloth";
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
 import { compositionOf } from "./patternNuIndustrial";
+import { alikeness, markColorsOf, rampOf } from "./patternParts";
 import {
 	HeatGroundSchema,
 	HeatSpecksSchema,
@@ -44,6 +45,8 @@ interface IOwnSetting<T = TSettings> {
 	label?: string;
 	/** Why it changes nothing just now, or null when it does. */
 	whyOff?: (settings: T) => string | null;
+	/** Of one in a list Simple shows too: a finer thing, which only All shows. */
+	isUnderAll?: boolean;
 }
 
 /** A word for a whole pattern that a slider moves it towards (`doc/patternMoods.ts`). */
@@ -1658,6 +1661,14 @@ export const ORB_SETTINGS: TOwnSetting<TOrb>[] = [
 	percent("x", "Across", "How far across the picture it is: 50% is the middle."),
 	percent("y", "Down", "How far down the picture it is."),
 	percent("tone", "Color", "Which color it has: at 0% the second one, at 100% the last."),
+	{
+		...percent<TOrb>(
+			"separation",
+			"Separation",
+			"How clearly it stands out from what's behind it: one of its color there takes on a little of the sky's, and a ring or lines leave a gap round them. At 0% suns of one color melt into one.",
+		),
+		isUnderAll: true,
+	},
 	percent("halo", "Halo", "How strongly the air round it is lit."),
 	percent(
 		"shine",
@@ -1695,6 +1706,7 @@ export const newOrb = (
 	const wanted = largest.size < 0.2 ? 0.34 : NEXT_SIZES[(orbs.length - 1) % NEXT_SIZES.length];
 	// The colors there are to draw with, the clearest on the ground first, and the least used of them.
 	const last = Math.max(colors.length - 2, 1);
+	const marks = markColorsOf(colors);
 	const tones = colors
 		.slice(1)
 		.map((color, i) => ({
@@ -1705,10 +1717,6 @@ export const newOrb = (
 		.sort((a, b) => b.clear - a.clear);
 	const usedBy = (tone: number) =>
 		orbs.filter((orb) => Math.abs(orb.tone - tone) < 0.5 / last).length;
-	const [{ tone }] = [...tones, { tone: 1, clear: 0 }].reduce(
-		([best], one) => [usedBy(one.tone) < usedBy(best.tone) ? one : best],
-		[tones[0] ?? { tone: 1, clear: 0 }],
-	);
 	/** The best place in the sky for one of this size, and how much room there is round it. */
 	const placeFor = (size: number) => {
 		// As in a square picture, which has the least room there can be.
@@ -1737,6 +1745,19 @@ export const newOrb = (
 	const best = places.find(({ room }) => room > 0.02) ?? places[places.length - 1];
 	const size = at ? wanted : best.size;
 	const { x, y } = at ?? best;
+	// Easy to tell from those it's put before, if there's a color that is.
+	const overlapped = orbs.filter((orb) => Math.hypot(orb.x - x, orb.y - y) < (orb.size + size) / 2);
+	const lostOn = (tone: number) =>
+		overlapped.reduce(
+			(sum, orb) => sum + alikeness(rampOf(marks, orb.tone), rampOf(marks, tone)),
+			0,
+		);
+	const worse = (one: number, other: number) =>
+		lostOn(one) - lostOn(other) || usedBy(one) - usedBy(other);
+	const tone = tones.reduce(
+		(chosen, one) => (worse(one.tone, chosen) < 0 ? one.tone : chosen),
+		tones[0]?.tone ?? 1,
+	);
 	return {
 		...made,
 		size,

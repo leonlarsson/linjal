@@ -948,6 +948,8 @@ export const RidgelinesOrbSchema = z.object({
 	y: z.number().min(0).max(1).default(0.3),
 	/** Which color it takes, from the second at 0 to the last at 1. */
 	tone: z.number().min(0).max(1).default(1),
+	/** How clearly it stands out from what's behind it: at 0 two of one color melt into one. */
+	separation: z.number().min(0).max(1).default(0.5),
 	/** How strongly the air round it is lit, from 0 to 1. */
 	halo: z.number().min(0).max(1).default(0),
 	/** How much of its light falls on the lines in front of it, from 0 to 1. */

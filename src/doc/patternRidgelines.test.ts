@@ -16,6 +16,7 @@ import {
 	placedListOf,
 	type TOrb,
 } from "./patternOwnSettings";
+import { alikeness, markColorsOf, rampOf } from "./patternParts";
 import {
 	makePattern,
 	patternKindOf,
@@ -404,18 +405,56 @@ describe("a sky with several", () => {
 	const large = { size: 0.5, x: 0.5, y: 0.25, tone: 1 };
 	const small = { size: 0.1, x: 0.5, y: 0.25, tone: 1 };
 
-	it("shows a moon in front of a planet of its own color, with a gap round it", () => {
+	const colorOf = ({ fill }: TShape) => (fill?.kind === "solid" ? fill.color : "");
+
+	it("sets a planet's color off from that of a moon in front of it, with no line between", () => {
+		const [alone] = skyIn(large);
 		const [planet, moon] = skyIn(large, small);
-		const [x, y] = [0.5 * 960, 0.25 * 540];
-		const radius = 0.05 * 540;
-		expect(covers(moon, x, y)).toBe(true);
-		expect(covers(planet, x, y)).toBe(false);
-		expect(covers(planet, x + radius + 0.8, y)).toBe(false);
-		expect(covers(moon, x + radius + 0.8, y)).toBe(false);
-		expect(covers(planet, x + radius * 1.5, y)).toBe(true);
-		// Of another color, it shows by itself: nothing is cut.
-		const [whole] = skyIn({ ...large, tone: 0 }, small);
-		expect(covers(whole, x, y)).toBe(true);
+		expect(colorOf(moon)).toBe(colorOf(alone));
+		expect(colorOf(planet)).not.toBe(colorOf(alone));
+		// It's nearer the ground's color, by more the more separation is asked for.
+		const distance = (settings: Partial<TOrb>) =>
+			lightnessOf(colorOf(moon)) - lightnessOf(colorOf(skyIn(large, { ...small, ...settings })[0]));
+		expect(distance({ separation: 1 })).toBeGreaterThan(distance({}));
+		expect(distance({ separation: 0 })).toBe(0);
+		// The planet goes on under the moon, so there's nothing between them for the sky to show in.
+		expect(covers(planet, 0.5 * 960 + 0.05 * 540, 0.25 * 540)).toBe(true);
+		// Of another color it's seen by itself, and clear of it there's nothing to set off.
+		expect(colorOf(skyIn({ ...large, tone: 0 }, small)[0])).toBe(
+			colorOf(skyIn({ ...large, tone: 0 })[0]),
+		);
+		expect(colorOf(skyIn({ ...large, x: 0.2 }, { ...small, x: 0.8 })[0])).toBe(colorOf(alone));
+	});
+
+	it("tells a long row of one color apart, none of them lost in the sky", () => {
+		const row = Array.from({ length: MOST_ORBS }, (_, i) => ({
+			...small,
+			size: 0.22,
+			x: 0.08 + i * 0.075,
+		}));
+		const colors = skyIn(...row).map(colorOf);
+		const [ground, whole] = [lightnessOf(start.colors[0]), lightnessOf(colors[MOST_ORBS - 1])];
+		for (const [i, color] of colors.entries()) {
+			const shown = (lightnessOf(color) - ground) / (whole - ground);
+			expect(shown).toBeGreaterThan(0.5);
+			if (i > 0) {
+				expect(Math.abs(lightnessOf(color) - lightnessOf(colors[i - 1]))).toBeGreaterThan(0.05);
+			}
+		}
+		// With none, all of them are one color, as one shape would be.
+		const melted = skyIn(...row.map((orb) => ({ ...orb, separation: 0 })));
+		expect(new Set(melted.map(colorOf)).size).toBe(1);
+	});
+
+	it("changes a shade little by little as one moves in front of another", () => {
+		const at = (x: number) =>
+			lightnessOf(colorOf(skyIn({ ...large, size: 0.3, x: 0.6 }, { ...small, size: 0.3, x })[0]));
+		let before = at(0.3);
+		for (let x = 0.3; x <= 0.6; x += 0.006) {
+			const now = at(x);
+			expect(Math.abs(now - before)).toBeLessThan(0.09);
+			before = now;
+		}
 	});
 
 	it.each(["full", "fading", "ring", "lines"] as const)(
@@ -426,11 +465,13 @@ describe("a sky with several", () => {
 				{ ...large, style: "lines", size: 0.3 },
 				{ ...small, style, size: 0.2 },
 			);
+			// Only as far in under its edge as keeps the sky from showing there.
+			const under = style === "fading" ? 1.3 : 0.5;
 			const radius = 0.1 * 540;
 			for (const shape of [ring, lines]) {
 				expect(shape.isHidden).toBe(false);
 				for (const [x, y] of placesAlong(shape)) {
-					expect(Math.hypot(x - 480, y - 135)).toBeGreaterThan(radius - 0.5);
+					expect(Math.hypot(x - 480, y - 135)).toBeGreaterThan(radius - under);
 				}
 			}
 		},
@@ -477,13 +518,14 @@ describe("a sky with several", () => {
 	});
 
 	it("keeps one that's all behind another in the list, hidden", () => {
-		const [behind] = skyIn({ ...small, tone: 1 }, large);
+		const [behind] = skyIn(small, { ...large, style: "fading" });
 		expect(behind.isHidden).toBe(true);
 		expect(behind.points.length).toBeGreaterThan(0);
 	});
 
 	it("names the holes in one the same each time it's made, so they stay holes", () => {
-		const orbs = withOrbs(large, { ...small, x: 0.45 }, { ...small, x: 0.55 });
+		const moon = { ...small, style: "fading" as const };
+		const orbs = withOrbs(large, { ...moon, x: 0.45 }, { ...moon, x: 0.55 });
 		const planetOf = () =>
 			shapesOf(withLand(orbs)).find((shape) => shape.name === "Sun or moon 1")?.surfaces ?? {};
 		expect(Object.keys(planetOf())).toHaveLength(2);
@@ -525,11 +567,11 @@ describe("a sky with several", () => {
 				shine: 0.4,
 			};
 			const land = { landFill: "flat" as const };
-			const before = drawn(withLand({ ...land, ...withOrbs(base) }));
+			// There's something behind it, or it would have nothing to stand out from.
+			const over = (orb: Partial<TOrb>) => withLand({ ...land, ...withOrbs({ size: 0.4 }, orb) });
+			const before = drawn(over(base));
 			const value = setting.type === "number" ? setting.max / (setting.by ?? 1) : "ring";
-			expect(drawn(withLand({ ...land, ...withOrbs({ ...base, [path]: value }) }))).not.toBe(
-				before,
-			);
+			expect(drawn(over({ ...base, [path]: value }))).not.toBe(before);
 		},
 	);
 });
@@ -560,6 +602,26 @@ describe("adding a sun or moon", () => {
 		}
 		const sizes = settings.ridgelines.orbs.map((orb) => orb.size);
 		expect(new Set(sizes).size).toBeGreaterThan(2);
+	});
+
+	it("gives one put before others a color that's told from theirs", () => {
+		for (const [colors, tones] of [
+			[
+				["#0a1a1f", "#7fd0b0", "#f2f6d8"],
+				[0, 1],
+			],
+			[
+				["#1c1226", "#6b3a6e", "#f0715c", "#ffd39a"],
+				[0.5, 1],
+			],
+		] as [string[], number[]][]) {
+			for (const tone of tones) {
+				const under = withLand(withOrbs({ size: 0.5, x: 0.5, y: 0.25, tone }), { colors });
+				const marks = markColorsOf(colors);
+				const added = newOrb(under, { x: 0.52, y: 0.2 });
+				expect(alikeness(rampOf(marks, added.tone), rampOf(marks, tone))).toBeLessThan(0.2);
+			}
+		}
 	});
 
 	it("puts one where it's asked for, and moves and removes it by its id", () => {

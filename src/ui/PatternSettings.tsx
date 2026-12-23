@@ -941,6 +941,19 @@ const Orbs = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsProps)
 		place,
 	}));
 	nearestFirst.reverse();
+	/** Which end of the list it is, said on both, since its order is what's in front of what. */
+	const endOf = (place: number) =>
+		orbs.length < 2 || (place > 0 && place < orbs.length - 1)
+			? ""
+			: ` · ${place === 0 ? "farthest" : "nearest"}`;
+	const whyOff = (path: string) =>
+		path === "tone"
+			? oneColor(settings)
+			: path === "separation" && picked === orbs[0]
+				? orbs.length > 1
+					? "It's the farthest, so there's nothing behind it. Drag it up the list to bring it nearer."
+					: "There's nothing behind it to stand out from."
+				: null;
 	return (
 		<PickList
 			keywords={orbs.length === 0 ? ORB_SETTINGS.map((one) => one.name).join(" ") : ""}
@@ -966,7 +979,7 @@ const Orbs = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsProps)
 							<PickRow
 								name={name}
 								sample={<OrbSample orb={orb} colors={colors} />}
-								text={`${place + 1}: ${ORB_STYLE_NAMES[orb.style]} · ${inPercent(orb.size)}% wide`}
+								text={`${place + 1}: ${ORB_STYLE_NAMES[orb.style]} · ${inPercent(orb.size)}% wide${endOf(place)}`}
 								isPicked={orb === picked}
 								grip={
 									orbs.length > 1 && (
@@ -991,8 +1004,8 @@ const Orbs = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsProps)
 								name={name.toLowerCase()}
 								path="ridgelines.orbs"
 								item={picked}
-								settings={ORB_SETTINGS}
-								whyOff={(path) => (path === "tone" ? oneColor(settings) : null)}
+								settings={ORB_SETTINGS.filter((one) => !isFolded || !one.isUnderAll)}
+								whyOff={whyOff}
 								keyOf={keyOf}
 								onChange={(next) => change(withItem(orbs, { ...next, isPlaced: true }))}
 							/>

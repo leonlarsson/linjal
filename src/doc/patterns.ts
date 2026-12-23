@@ -112,6 +112,7 @@ import {
 	FacetsSchema,
 	HeatSchema,
 	NuIndustrialSchema,
+	RidgelinesOrbSchema,
 	RidgelinesSchema,
 	SashikoSchema,
 	type TDoc,
@@ -3097,6 +3098,9 @@ export const simpleSettingsOf = (kind: IPatternKind): TPatternSetting[] => {
 	return kind.uses.includes("markShape") ? [amount, "markShape"] : [amount];
 };
 
+/** What a sun or moon has until it's changed, which no throw does. */
+const DEFAULT_SEPARATION = RidgelinesOrbSchema.shape.separation.parse(undefined);
+
 /**
  * The settings the Simple settings leave out for these settings' kind, by the names the fields
  * show, each with whether it differs from `since` (where the kind starts, unless given: the
@@ -3195,6 +3199,11 @@ const underAll = (
 			settings.kind === "sashiko",
 			!same(settings.sashiko.motifs, start.sashiko.motifs),
 			"Chosen motifs",
+		],
+		[
+			settings.kind === "ridgelines" && settings.ridgelines.orbs.length > 1,
+			settings.ridgelines.orbs.some(({ separation }) => separation !== DEFAULT_SEPARATION),
+			"Separation",
 		],
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],

@@ -7,6 +7,7 @@ import { makeGroup, newShape, rectShape } from "./makers";
 import { patternStrokeOf } from "./patternMarks";
 import { newOrb } from "./patternOwnSettings";
 import {
+	alikeness,
 	backdropOf,
 	circlesOf,
 	type IPatternMade,
@@ -566,30 +567,79 @@ const orbsOf = (options: TPatternOptions): TShape[] => {
 			place: i + 1,
 		}),
 	);
+	const shades = shadesOf(orbs);
 	return orbs.flatMap((one, i) => {
 		const holes = orbs.slice(i + 1).flatMap((nearer) => holeOf(options, one, nearer));
-		return [...haloOf(one), orbOf(options, one, holes)];
+		const shown = { ...one, color: mixColors(one.color, colors[0], shades[i]) };
+		return [...haloOf(one), orbOf(options, shown, holes)];
 	});
 };
 
+/** How far into each other two of them are, in px: below 0 they're that far apart. */
+const overlapOf = (one: IOrb, other: IOrb) =>
+	one.radius + other.radius - Math.hypot(one.at[0] - other.at[0], one.at[1] - other.at[1]);
+
+/** How much of the sky's color the farther of two of one color takes on at the most. */
+const MOST_SHADE = 0.36;
+
 /**
- * What a nearer orb takes out of one behind it: all it covers, and a hair more round it where the
- * two are of about one color, or its edge couldn't be seen. One that's filled in another color
- * hides what's behind it by itself.
+ * How far towards the sky's color each of them goes, as things do that are far off, so a nearer
+ * one of its color is seen in front of it with no line round it. It's one step off the shades of
+ * those it stands behind, up or down, not a step past them all: or a row of them, each behind the
+ * next, would fade to nothing. It goes by how far they're into each other, so nothing jumps when
+ * two that move meet.
  */
-const holeOf = (options: TPatternOptions, behind: IOrb, nearer: IOrb): IHole[] => {
-	const { box, lineWidth } = options;
-	const [a, b] = [rgbOf(behind.color), rgbOf(nearer.color)];
-	const alike = 1 - smoothly(50, 70, Math.max(...a.map((value, i) => Math.abs(value - b[i]))));
+const shadesOf = (orbs: IOrb[]): number[] => {
+	const shades = orbs.map(() => 0);
+	for (let i = orbs.length - 2; i >= 0; i--) {
+		const one = orbs[i];
+		const before = orbs.flatMap((nearer, k) => {
+			const covers = nearer.orb.style === "full" || nearer.orb.style === "fading";
+			const overlap = overlapOf(one, nearer) / Math.min(one.radius, nearer.radius);
+			if (k <= i || !covers || overlap <= 0) {
+				return [];
+			}
+			const weight = alikeness(one.color, nearer.color) * smoothly(0, 0.2, overlap);
+			return [{ shade: shades[k], weight, separation: nearer.orb.separation }];
+		});
+		before.sort((a, b) => a.shade - b.shade);
+		shades[i] = before.reduce((shade, { shade: taken, weight, separation }) => {
+			const step = separation * MOST_SHADE;
+			const isTooLike = 1 - smoothly(step * 0.5, step * 0.9 + 1e-6, Math.abs(shade - taken));
+			// With next to no separation it takes the nearer one's very shade, and they melt together.
+			const pull = Math.max(isTooLike, 1 - smoothly(0, 0.2, separation)) * weight;
+			return lerp(shade, Math.min(taken + step, 0.8), pull);
+		}, 0);
+	}
+	return shades;
+};
+
+/**
+ * How far in under a nearer one's edge what it hides still goes, in px, so no sky shows between:
+ * farther under one that fades, whose edge lets the most through where it's drawn small.
+ */
+const UNDER_EDGE = { full: 0.4, fading: 1.2 };
+
+/**
+ * What a nearer orb takes out of one behind it: all it covers, and round a ring or lines, whose
+ * edge is none, a gap as well. What's filled hides what's filled behind it by itself.
+ */
+const holeOf = ({ box, lineWidth }: TPatternOptions, behind: IOrb, nearer: IOrb): IHole[] => {
+	const { style, separation } = nearer.orb;
+	const isBehindLined = behind.orb.style === "ring" || behind.orb.style === "lines";
+	if (style === "full" && !isBehindLined) {
+		return [];
+	}
 	const shorter = Math.min(box.maxX - box.minX, box.maxY - box.minY);
-	const hair = Math.min(nearer.radius * 0.12, shorter * 0.007) * alike;
-	const isSolid = nearer.orb.style === "full";
-	const gap = isSolid ? hair : Math.max(hair, Math.min(lineWidth * 1.4, nearer.radius * 0.12));
-	const radius = nearer.radius + gap;
-	const apart = Math.hypot(nearer.at[0] - behind.at[0], nearer.at[1] - behind.at[1]);
-	return (isSolid && gap < 0.3) || apart >= radius + behind.radius
+	const hair = shorter * 0.007 * alikeness(behind.color, nearer.color);
+	const gap = Math.min(Math.max(hair, lineWidth * 1.4), nearer.radius * 0.12);
+	const out =
+		style === "ring" || style === "lines"
+			? gap * separation * 2
+			: -Math.min(UNDER_EDGE[style], nearer.radius * 0.04);
+	return overlapOf(behind, nearer) + out <= 0
 		? []
-		: [{ at: nearer.at, radius }];
+		: [{ at: nearer.at, radius: nearer.radius + out }];
 };
 
 /** The air round an orb, lit by it. */
