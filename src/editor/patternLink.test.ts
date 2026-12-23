@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "#/doc/check";
+import { buildDisplayList } from "#/doc/displayList";
 import { PATTERN_MOTIONS, startingTune } from "#/doc/patternMotion";
-import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
+import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import { EXAMPLE_PATTERN } from "#/lib/agentGuide";
 
 import {
@@ -90,6 +91,68 @@ describe("a pattern in a link", () => {
 		expect(docOfPicture(each).width).toBe(1240);
 		// One pattern alone is the size given, whatever the grid says.
 		expect(wholeSizeOf({ ...each, grid: { ...each.grid, enabled: false } }).width).toBe(400);
+	});
+});
+
+describe("colors in a link from elsewhere", () => {
+	const linkOf = (held: object) => Buffer.from(JSON.stringify(held)).toString("base64url");
+
+	it("are read as CSS writes them, for every kind", () => {
+		const looks = { size: 90, hasLines: true, seed: 3 };
+		for (const { id: kind } of PATTERN_KINDS) {
+			const written = { kind, ...looks, colors: ["#123", "red", "#fff", "rgb(0, 0, 255)"] };
+			const stored = { kind, ...looks, colors: ["#112233", "#ff0000", "#ffffff", "#0000ff"] };
+			const size = { v: PATTERN_LINK_VERSION, width: 320, height: 240 };
+			const read = patternFromLink(
+				linkOf({ ...size, pattern: { ...written, lineColor: "#0f0" } }),
+				FALLBACK,
+			);
+			expect(read, kind).toEqual(
+				patternFromLink(
+					linkOf({ ...size, pattern: { ...stored, lineColor: "#00ff00" } }),
+					FALLBACK,
+				),
+			);
+			expect(read && buildDisplayList(docOfPicture(read), 0).groups.length, kind).toBeGreaterThan(
+				0,
+			);
+		}
+	});
+
+	it("are read wherever a link has one", () => {
+		const read = patternFromLink(
+			linkOf({
+				v: PATTERN_LINK_VERSION,
+				pattern: {
+					kind: "waves",
+					margin: 20,
+					marginPaint: { kind: "solid", color: "#eee" },
+					borders: [{ color: "gold" }],
+				},
+				grid: {
+					backgroundColor: "white",
+					ownTiles: { 1: { kind: "rings", colors: ["#000", "#f00"] } },
+				},
+				motion: {
+					duration: 2,
+					tracks: [
+						{
+							property: "colors.0",
+							keys: [
+								{ id: "a", time: 0, value: "#000" },
+								{ id: "b", time: 1, value: "red" },
+							],
+						},
+					],
+				},
+			}),
+			FALLBACK,
+		);
+		expect(read?.settings.marginPaint).toEqual({ kind: "solid", color: "#eeeeee" });
+		expect(read?.settings.borders[0].color).toBe("#ffd700");
+		expect(read?.grid.backgroundColor).toBe("#ffffff");
+		expect(read?.grid.ownTiles[1].colors).toEqual(["#000000", "#ff0000"]);
+		expect(read?.motion?.tracks[0].keys.map((key) => key.value)).toEqual(["#000000", "#ff0000"]);
 	});
 });
 

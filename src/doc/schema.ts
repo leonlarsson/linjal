@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { storedColorOf } from "#/lib/cssColor";
+
 /**
  * The document: everything that is drawn, exported or animated. It's plain JSON, checked by
  * these schemas, and the single source of truth: the editor's own state (what's selected, the
@@ -13,10 +15,11 @@ export const VecSchema = z.tuple([z.number(), z.number()]);
 /** "#rrggbb", or "#rrggbbaa" for a see-through colour. */
 export const ColorSchema = z.string().regex(/^#([0-9a-f]{6}|[0-9a-f]{8})$/i);
 /**
- * A pattern's colour: any text, as links have always taken it (other apps write "#fff"), but
- * known as a colour, so its keyframes blend as colours do (`doc/animatable.ts`).
+ * A pattern's colour: any text, as links have always taken it (other apps write "#fff" or a
+ * name), made hex, since what a pattern blends its colours by reads nothing else. Its keyframes
+ * blend as colours do (`doc/animatable.ts`).
  */
-export const PatternColorSchema = z.string();
+export const PatternColorSchema = z.string().overwrite(storedColorOf);
 
 export const GradientStopSchema = z.object({
 	/** Where along the gradient, from 0 (its start) to 1 (its end). */

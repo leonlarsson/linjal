@@ -18,6 +18,7 @@ import {
 	withHotspotsOf,
 } from "#/doc/patterns";
 import { AnimationSchema, BackgroundSchema, ColorSchema, PatternSchema } from "#/doc/schema";
+import { storedColorOf } from "#/lib/cssColor";
 
 import type { TPatternSettings } from "./patterns";
 
@@ -292,6 +293,25 @@ const olderToNow = (version: number, pattern: object): object =>
 		pattern as Record<string, unknown>,
 	);
 
+/**
+ * What a link holds with every color in it as the app stores one: other apps write "#fff" or a
+ * name, which a border, the margin's paint, a grid's background and a keyframe don't take.
+ */
+const withStoredColors = (held: unknown, name = ""): unknown => {
+	if (typeof held === "string") {
+		// A keyframe's `value` is text only when it's a color.
+		return /colors?$|^value$/i.test(name) ? storedColorOf(held) : held;
+	}
+	if (Array.isArray(held)) {
+		return held.map((one) => withStoredColors(one, name));
+	}
+	return typeof held === "object" && held
+		? Object.fromEntries(
+				Object.entries(held).map(([key, one]) => [key, withStoredColors(one, key)]),
+			)
+		: held;
+};
+
 /** The pattern a link holds, or null when it holds none that can be read. */
 export const patternFromLink = (
 	link: string,
@@ -321,7 +341,7 @@ export const pictureOfHeld = (
 		if (typeof parsed !== "object" || !parsed) {
 			return null;
 		}
-		const held = parsed as Record<string, unknown>;
+		const held = withStoredColors(parsed) as Record<string, unknown>;
 		// A pattern has a height of its own (how far its layers rise), so it's kept apart from the picture's.
 		const version =
 			typeof held.pattern === "object" && held.pattern ? versionOf(held, held.pattern) : 0;
