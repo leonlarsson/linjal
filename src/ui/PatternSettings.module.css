@@ -411,6 +411,13 @@
 	stroke-linecap: round;
 }
 
+/* An orb as it's drawn, on the pattern's own ground. */
+.orbSample {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
 .pickText {
 	overflow: hidden;
 	color: var(--text);

@@ -1,9 +1,11 @@
 import { lightnessOf, mixColors, parseColor, toHex, withAlpha } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
+import { combineShapes } from "./boolean";
 import { newId } from "./ids";
 import { makeGroup, newShape, rectShape } from "./makers";
 import { patternStrokeOf } from "./patternMarks";
+import { newOrb } from "./patternOwnSettings";
 import {
 	backdropOf,
 	circlesOf,
@@ -15,7 +17,16 @@ import {
 	rampOf,
 	type TPatternOptions,
 } from "./patternParts";
-import type { TEdge, TGradientStop, TPaint, TPoint, TShape, TStroke } from "./schema";
+import {
+	RidgelinesSchema,
+	type TEdge,
+	type TGradientStop,
+	type TPaint,
+	type TPoint,
+	type TShape,
+	type TStroke,
+} from "./schema";
+import { edgeIdsOfSurfaceKey, freshTopologyOf, surfaceKeyOf } from "./topology";
 
 /**
  * Ridgelines: a land seen from the side, drawn in level lines one in front of the other, each
@@ -28,6 +39,7 @@ import type { TEdge, TGradientStop, TPaint, TPoint, TShape, TStroke } from "./sc
  */
 
 type TSettings = TPatternOptions["ridgelines"];
+type TOrb = TSettings["orbs"][number];
 
 /** How many lines are drawn at most. */
 const MOST_LINES = 120;
@@ -129,7 +141,7 @@ interface IPlaces {
 }
 
 export const ridgelinesIn = (options: TPatternOptions): IPatternMade => {
-	const { box, ridgelines: land } = options;
+	const { box } = options;
 	const group = makeGroup("Ridgelines");
 	const inside = makeGroup("Land", { parentId: group.id, isClipped: true });
 	const { lines, places } = landOf(options);
@@ -138,10 +150,7 @@ export const ridgelinesIn = (options: TPatternOptions): IPatternMade => {
 		fill: null,
 		stroke: { ...NO_STROKE },
 	} as Partial<TShape>);
-	const drawn = [
-		...land.discs.flatMap((disc) => discOf(options, disc)),
-		...drawnLand(options, lines, places),
-	];
+	const drawn = [...orbsOf(options), ...drawnLand(options, lines, places)];
 	return {
 		shapes: [
 			skyOf(options, group.id),
@@ -518,97 +527,291 @@ const skyOf = (options: TPatternOptions, groupId: string): TShape => {
 	};
 };
 
-/** How far the lit air round a sun reaches, in times the sun's own reach. */
+/** How far the lit air round an orb reaches, in times the orb's own reach. */
 const HALO_REACH = 3.4;
 
-/** A sun or a moon behind the land, and the air round it. */
-const discOf = (options: TPatternOptions, disc: TSettings["discs"][number]): TShape[] => {
-	const { box, colors, lineWidth } = options;
-	if (disc.style === "none") {
-		return [];
-	}
+/** A sun, a moon or a planet as it's drawn: where it is, and what's nearer and may hide it. */
+interface IOrb {
+	orb: TOrb;
+	at: TVec;
+	radius: number;
+	color: string;
+	/** Its number in the list, the farthest 1. */
+	place: number;
+}
+
+/** A round hole in an orb, where a nearer one stands. */
+interface IHole {
+	at: TVec;
+	radius: number;
+}
+
+/** The orbs behind the land and the air round each, the farthest first. */
+const orbsOf = (options: TPatternOptions): TShape[] => {
+	const { box, colors, ridgelines: land } = options;
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
-	const radius = (disc.size * Math.min(width, height)) / 2;
-	const at: TVec = [box.minX + disc.x * width, box.minY + disc.y * height];
-	const color = rampOf(markColorsOf(colors), disc.tone);
-	const paint = { kind: "solid", color } as const;
-	const shapeOf = (rest: Partial<TShape>) =>
-		newShape({
-			name: "Sun",
-			origin: at,
-			...circlesOf([{ at, radius }]),
-			fill: null,
-			stroke: NO_STROKE,
-			...rest,
-		} as Partial<TShape>);
-	const halo: TShape[] =
-		disc.halo > 0
-			? [
-					shapeOf({
-						name: "Halo",
-						...circlesOf([{ at, radius: radius * HALO_REACH }]),
-						fill: {
-							kind: "radial",
-							gradientCenter: [0.5, 0.5],
-							gradientRadius: 0.5,
-							span: "shape",
-							perSurface: null,
-							// Quick to fade at first, then slowly to nothing, as light does in haze.
-							stops: Array.from({ length: 9 }, (_, i) => ({
-								offset: i / 8,
-								color: withAlpha(color, disc.halo * 0.62 * (1 - i / 8) ** 2.2),
-							})),
-						},
-					}),
-				]
-			: [];
-	const lined = { lineWidth: lineWidth * 1.4, lineStyle: "solid" } as const;
-	switch (disc.style) {
-		case "lines":
-			return [
-				...halo,
-				shapeOf({ ...chordsOf(at, radius, lineWidth), stroke: patternStrokeOf(lined, paint) }),
-			];
-		case "ring":
-			return [...halo, shapeOf({ stroke: patternStrokeOf(lined, paint) })];
-		case "fading":
-			return [
-				...halo,
-				shapeOf({
-					fill: {
-						kind: "linear",
-						gradientAngle: 90,
-						span: "shape",
-						perSurface: null,
-						stops: [
-							{ offset: 0.1, color },
-							{ offset: 1, color: withAlpha(color, 0) },
-						],
-					},
-				}),
-			];
-		default:
-			return [...halo, shapeOf({ fill: paint })];
-	}
+	const orbs = land.orbs.map(
+		(orb, i): IOrb => ({
+			orb,
+			at: [box.minX + orb.x * width, box.minY + orb.y * height],
+			radius: (orb.size * Math.min(width, height)) / 2,
+			color: rampOf(markColorsOf(colors), orb.tone),
+			place: i + 1,
+		}),
+	);
+	return orbs.flatMap((one, i) => {
+		const holes = orbs.slice(i + 1).flatMap((nearer) => holeOf(options, one, nearer));
+		return [...haloOf(one), orbOf(options, one, holes)];
+	});
 };
 
-/** Level lines across a circle, evenly down it. */
-const chordsOf = (at: TVec, radius: number, lineWidth: number) => {
+/**
+ * What a nearer orb takes out of one behind it: all it covers, and a hair more round it where the
+ * two are of about one color, or its edge couldn't be seen. One that's filled in another color
+ * hides what's behind it by itself.
+ */
+const holeOf = (options: TPatternOptions, behind: IOrb, nearer: IOrb): IHole[] => {
+	const { box, lineWidth } = options;
+	const [a, b] = [rgbOf(behind.color), rgbOf(nearer.color)];
+	const alike = 1 - smoothly(50, 70, Math.max(...a.map((value, i) => Math.abs(value - b[i]))));
+	const shorter = Math.min(box.maxX - box.minX, box.maxY - box.minY);
+	const hair = Math.min(nearer.radius * 0.12, shorter * 0.007) * alike;
+	const isSolid = nearer.orb.style === "full";
+	const gap = isSolid ? hair : Math.max(hair, Math.min(lineWidth * 1.4, nearer.radius * 0.12));
+	const radius = nearer.radius + gap;
+	const apart = Math.hypot(nearer.at[0] - behind.at[0], nearer.at[1] - behind.at[1]);
+	return (isSolid && gap < 0.3) || apart >= radius + behind.radius
+		? []
+		: [{ at: nearer.at, radius }];
+};
+
+/** The air round an orb, lit by it. */
+const haloOf = ({ orb, at, radius, color, place }: IOrb): TShape[] =>
+	orb.halo > 0
+		? [
+				newShape({
+					name: `Halo ${place}`,
+					origin: at,
+					...circlesOf([{ at, radius: radius * HALO_REACH }]),
+					stroke: NO_STROKE,
+					fill: {
+						kind: "radial",
+						gradientCenter: [0.5, 0.5],
+						gradientRadius: 0.5,
+						span: "shape",
+						perSurface: null,
+						// Quick to fade at first, then slowly to nothing, as light does in haze.
+						stops: Array.from({ length: 9 }, (_, i) => ({
+							offset: i / 8,
+							color: withAlpha(color, orb.halo * 0.62 * (1 - i / 8) ** 2.2),
+						})),
+					},
+				} as Partial<TShape>),
+			]
+		: [];
+
+/** An orb in its style, without what nearer ones hide of it. */
+const orbOf = (
+	{ lineWidth }: TPatternOptions,
+	{ orb, at, radius, color, place }: IOrb,
+	holes: IHole[],
+): TShape => {
+	const paint = { kind: "solid", color } as const;
+	const isLined = orb.style === "ring" || orb.style === "lines";
+	const outline = {
+		full: () => diskOf(at, radius, holes),
+		fading: () => diskOf(at, radius, holes),
+		ring: () => ringOf(at, radius, holes),
+		lines: () => chordsOf(at, radius, lineWidth, holes),
+	};
+	const drawn = outline[orb.style]();
+	const isSeen = drawn.edges.length > 0;
+	return newShape({
+		name: `Sun or moon ${place}`,
+		origin: at,
+		// One that's all behind nearer ones is kept whole and hidden, so none comes and goes in the
+		// list as they move.
+		...(isSeen ? drawn : circlesOf([{ at, radius }])),
+		isHidden: !isSeen,
+		fill: isLined ? null : orb.style === "fading" ? fadingDown(color, at[1], radius, drawn) : paint,
+		stroke: isLined
+			? patternStrokeOf({ lineWidth: lineWidth * 1.4, lineStyle: "solid" }, paint)
+			: NO_STROKE,
+	} as Partial<TShape>);
+};
+
+type TOutline = Pick<TShape, "points" | "edges" | "surfaces">;
+
+/** A color fading to nothing from an orb's top to its bottom, however much of it nearer ones hide. */
+const fadingDown = (
+	color: string,
+	middle: number,
+	radius: number,
+	{ points, edges }: Pick<TShape, "points" | "edges">,
+): TPaint => {
+	// The box the paint is laid across, as the display list has it.
+	const yOf = new Map(points.map(({ id, y }) => [id, y]));
+	const ys = edges.flatMap(({ a, b, handleA, handleB }) => {
+		const [from, to] = [yOf.get(a) ?? 0, yOf.get(b) ?? 0];
+		return [from, to, from + (handleA?.[1] ?? 0) / 1.5, to + (handleB?.[1] ?? 0) / 1.5];
+	});
+	const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+	const shareOf = (y: number) => (y - top) / (bottom - top || 1);
+	const isWhole =
+		Math.abs(top - middle + radius) < 0.01 && Math.abs(bottom - middle - radius) < 0.01;
+	return {
+		kind: "linear",
+		gradientAngle: 90,
+		...(!isWhole && {
+			gradientLine: [
+				[0, shareOf(middle - radius)],
+				[0, shareOf(middle + radius)],
+			],
+		}),
+		span: "shape",
+		perSurface: null,
+		stops: [
+			{ offset: 0.1, color },
+			{ offset: 1, color: withAlpha(color, 0) },
+		],
+	};
+};
+
+/** A filled circle with its holes cut out, which is empty when they leave nothing of it. */
+const diskOf = (at: TVec, radius: number, holes: IHole[]): TOutline => {
+	const circle = (one: IHole) => ({
+		...circlesOf([one]),
+		surfaces: {},
+		fill: { kind: "solid", color: "#000000" } as const,
+	});
+	if (holes.length === 0) {
+		return { ...circlesOf([{ at, radius }]), surfaces: {} };
+	}
+	const cut = combineShapes([circle({ at, radius }), ...holes.map(circle)], "subtract");
+	if (!cut) {
+		return { points: [], edges: [], surfaces: {} };
+	}
+	// Numbered, so a hole's name is the same each time the same settings are made.
+	const idOf = numberedIds("o");
+	const ids = new Map([...cut.points, ...cut.edges].map(({ id }) => [id, idOf()]));
+	const numbered = (id: string) => ids.get(id) ?? id;
+	const points = cut.points.map((point) => ({ ...point, id: numbered(point.id) }));
+	const edges = cut.edges.map((edge) => ({
+		...edge,
+		id: numbered(edge.id),
+		a: numbered(edge.a),
+		b: numbered(edge.b),
+	}));
+	const filled = new Set(
+		cut.filledKeys.map((key) => surfaceKeyOf(edgeIdsOfSurfaceKey(key).map(numbered))),
+	);
+	const surfaces = freshTopologyOf({ points, edges }).surfaces;
+	return {
+		points,
+		edges,
+		surfaces: Object.fromEntries(
+			surfaces.filter(({ key }) => !filled.has(key)).map(({ key }) => [key, null]),
+		),
+	};
+};
+
+/** The parts of a way from 0 to `whole` that none of these stretches of it takes. */
+const leftOf = (whole: number, taken: [number, number][]): [number, number][] => {
+	const left: [number, number][] = [];
+	let from = 0;
+	for (const [start, end] of [...taken].sort((a, b) => a[0] - b[0])) {
+		if (start > from) {
+			left.push([from, Math.min(start, whole)]);
+		}
+		from = Math.max(from, end);
+	}
+	if (from < whole) {
+		left.push([from, whole]);
+	}
+	return left.filter(([start, end]) => end - start > 1e-6);
+};
+
+/** A circle's line, but where the holes are. */
+const ringOf = (at: TVec, radius: number, holes: IHole[]): TOutline => {
+	const taken = holes.flatMap((hole): [number, number][] => {
+		const [dx, dy] = [hole.at[0] - at[0], hole.at[1] - at[1]];
+		const apart = Math.hypot(dx, dy);
+		if (apart + hole.radius <= radius) {
+			// It's inside, and doesn't reach the line.
+			return [];
+		}
+		if (apart + radius <= hole.radius) {
+			return [[0, TAU]];
+		}
+		const wide = Math.acos(
+			clamp((radius ** 2 + apart ** 2 - hole.radius ** 2) / (2 * radius * apart), -1, 1),
+		);
+		const start = mod(Math.atan2(dy, dx) - wide, TAU);
+		const end = start + wide * 2;
+		return end > TAU
+			? [
+					[start, TAU],
+					[0, end - TAU],
+				]
+			: [[start, end]];
+	});
+	const arcs = leftOf(TAU, taken);
+	if (arcs.length === 1 && arcs[0][0] === 0 && arcs[0][1] === TAU) {
+		return { ...circlesOf([{ at, radius }]), surfaces: {} };
+	}
+	const idOf = numberedIds("o");
+	const points: TPoint[] = [];
+	const edges: TEdge[] = [];
+	for (const [from, to] of arcs) {
+		// No more than a quarter of the circle to a curve.
+		const many = Math.max(Math.ceil((to - from) / (TAU / 4) - 1e-9), 1);
+		const reach = (4 / 3) * Math.tan((to - from) / many / 4) * radius;
+		const spots = Array.from({ length: many + 1 }, (_, i) => {
+			const angle = lerp(from, to, i / many);
+			const point = pointOf(
+				idOf(),
+				at[0] + Math.cos(angle) * radius,
+				at[1] + Math.sin(angle) * radius,
+			);
+			points.push(point);
+			return { point, along: [-Math.sin(angle) * reach, Math.cos(angle) * reach] };
+		});
+		for (let i = 0; i < many; i++) {
+			const [a, b] = [spots[i], spots[i + 1]];
+			edges.push(
+				edgeOf(idOf(), a.point.id, b.point.id, {
+					handleA: [rounded(a.along[0]), rounded(a.along[1])],
+					handleB: [rounded(-b.along[0]), rounded(-b.along[1])],
+				}),
+			);
+		}
+	}
+	return { points, edges, surfaces: {} };
+};
+
+/** Level lines across a circle, evenly down it, cut off where the holes are. */
+const chordsOf = (at: TVec, radius: number, lineWidth: number, holes: IHole[]): TOutline => {
 	const idOf = numberedIds("d");
 	const many = clamp(Math.round((radius * 2) / Math.max(lineWidth * 3.6, radius / 13)), 3, 60);
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
 	for (let i = 0; i < many; i++) {
 		const down = ((i + 0.5) / many) * 2 - 1;
+		const y = at[1] + down * radius;
 		const reach = Math.sqrt(1 - down * down) * radius;
-		const [a, b] = [idOf(), idOf()];
-		points.push(
-			pointOf(a, at[0] - reach, at[1] + down * radius),
-			pointOf(b, at[0] + reach, at[1] + down * radius),
-		);
-		edges.push(edgeOf(idOf(), a, b));
+		const left = at[0] - reach;
+		const taken = holes.flatMap((hole): [number, number][] => {
+			const off = Math.abs(hole.at[1] - y);
+			const half = Math.sqrt(Math.max(hole.radius ** 2 - off ** 2, 0));
+			return half > 0 ? [[hole.at[0] - half - left, hole.at[0] + half - left]] : [];
+		});
+		for (const [from, to] of leftOf(reach * 2, taken)) {
+			const [a, b] = [idOf(), idOf()];
+			points.push(pointOf(a, left + from, y), pointOf(b, left + to, y));
+			edges.push(edgeOf(idOf(), a, b));
+		}
 	}
-	return { points, edges };
+	return { points, edges, surfaces: {} };
 };
 
 const pointOf = (id: string, x: number, y: number): TPoint => ({
@@ -700,33 +903,63 @@ const looksOf = (options: TPatternOptions, { xs, step, finest }: IPlaces): ILook
 		return mixed(mixed(color, ground, 0.45), mixed(color, lit, 0.4), smoothly(40, 110, off));
 	};
 
-	const shining = land.discs.filter((disc) => disc.style !== "none" && disc.shine > 0);
+	const [left, width] = [box.minX, box.maxX - box.minX];
+	const orbs = land.orbs.map((orb) => ({ ...orb, at: left + orb.x * width, color: all(orb.tone) }));
+	const shining = orbs.filter((orb) => orb.shine > 0);
+	// What lights the slopes: from which way at a place (the right above 0) and how strongly, and
+	// what color its light has.
+	const lights = [
+		...land.lights
+			.filter(({ strength }) => strength !== 0)
+			.map(({ strength, tint, tone }) => ({
+				fromAt: (_x: number) => strength,
+				color: tint > 0 ? mixed(lit, all(tone), tint) : lit,
+			})),
+		...orbs
+			.filter(({ slopeLight }) => slopeLight > 0)
+			.map(({ slopeLight, at, color }) => ({
+				// Right under an orb neither side faces it.
+				fromAt: (x: number) => slopeLight * clamp((at - x) / (shorter * 0.3), -1, 1),
+				// Light can't shine on paper: there it's the paper that shows.
+				color: isDark ? mixed(color, lit, 0.35) : lit,
+			})),
+	];
+	const slopeAt = (line: ILine, at: number) => {
+		// The land's own slope, over a little way: a line's trembling isn't lit.
+		const i = Math.round(at);
+		const [before, after] = [Math.max(i - reach, 0), Math.min(i + reach, xs.length - 1)];
+		const climb = (line.heights[after] - line.heights[before]) * line.rise;
+		return climb / ((after - before) * step);
+	};
 	const litAt = (line: ILine, at: number, height: number, color: TRgb): TRgb => {
 		let seen = color;
-		if (land.sideLight !== 0) {
-			// The land's own slope, over a little way: a line's trembling isn't lit.
-			const i = Math.round(at);
-			const [before, after] = [Math.max(i - reach, 0), Math.min(i + reach, xs.length - 1)];
-			const climb = (line.heights[after] - line.heights[before]) * line.rise;
-			const slope = climb / ((after - before) * step);
-			const towards = clamp(-slope * Math.sign(land.sideLight) * 1.1, -1, 1);
-			const by = Math.abs(land.sideLight);
-			seen =
-				towards > 0
-					? mixed(seen, lit, towards * by * 0.75)
-					: mixed(seen, isDark ? ground : last, -towards * by * 0.8);
+		const x = xs[0] + at * step;
+		if (lights.length > 0) {
+			const slope = slopeAt(line, at);
+			// What one light leaves in shade is lit as far as another reaches it.
+			let shade = 0;
+			for (const light of lights) {
+				const from = light.fromAt(x);
+				const towards = clamp(-slope * Math.sign(from) * 1.1, -1, 1) * Math.abs(from);
+				shade -= towards;
+				if (towards > 0) {
+					seen = mixed(seen, light.color, towards * 0.75);
+				}
+			}
+			if (shade > 0) {
+				seen = mixed(seen, isDark ? ground : last, Math.min(shade, 1) * 0.8);
+			}
 		}
-		for (const disc of shining) {
-			const middle = box.minX + disc.x * (box.maxX - box.minX);
-			const wide = disc.size * shorter * 0.5 * (0.35 + line.along * 0.9);
-			const near = Math.exp(-(((xs[0] + at * step - middle) / wide) ** 2) * 1.6);
+		for (const orb of shining) {
+			const wide = orb.size * shorter * 0.5 * (0.35 + line.along * 0.9);
+			const near = Math.exp(-(((x - orb.at) / wide) ** 2) * 1.6);
 			const flat = 1 - clamp(height * 2.2, 0, 0.85);
-			seen = mixed(seen, all(disc.tone), near * flat * disc.shine);
+			seen = mixed(seen, orb.color, near * flat * orb.shine);
 		}
 		return seen;
 	};
 	const isEven = land.colorsBy === "line" || land.colorsBy === "one";
-	const isLit = land.sideLight !== 0 || shining.length > 0;
+	const isLit = lights.length > 0 || shining.length > 0;
 	return {
 		airAt,
 		landAt: (line, height) => hazed(line, bareLandAt(line, height)),
@@ -1202,7 +1435,7 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 	}
 	const shapes: TShape[] = isFilled ? lines.map((_, i) => areaOf(i, false)) : [];
 	const seen = land.hiddenLines === "shown" ? null : seenOf(lines, places, nets, box);
-	const hasBehind = hasSkyLight(options) || land.discs.some((disc) => disc.style !== "none");
+	const hasBehind = hasSkyLight(options) || land.orbs.length > 0;
 	if (seen && !isFilled && hasBehind) {
 		shapes.push(silhouetteOf(seen.skyline, places, box.maxY, shapeOf, colors[0]));
 	}
@@ -1262,7 +1495,7 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 	return shapes;
 };
 
-/** All of the land as one shape in the ground's color, to hide a sun behind it. */
+/** All of the land as one shape in the ground's color, to hide what's in the sky behind it. */
 const silhouetteOf = (
 	skyline: Float64Array,
 	{ xs }: IPlaces,
@@ -1294,6 +1527,89 @@ const LOOKS: TLook[] = [
 	...Array<TLook>(2).fill("planet"),
 	...Array<TLook>(3).fill("flight"),
 ];
+
+interface IThrows {
+	share: (low: number, high: number) => number;
+	often: (chance: number) => boolean;
+	pick: <TItem>(items: readonly TItem[]) => TItem;
+}
+
+/** Two or three orbs for a random land that has one: its own, and what goes well with it. */
+const skyOfSeveral = (
+	{ colors, ridgelines }: Pick<TThrown, "colors" | "ridgelines">,
+	{ share, often, pick }: IThrows,
+	isDark: boolean,
+): TOrb[] => {
+	const [own] = ridgelines.orbs;
+	const { roomAbove } = ridgelines;
+	const marks = markColorsOf(colors);
+	// The colors that stand out from the ground, the clearest first.
+	const clearOf = (color: string) => Math.abs(lightnessOf(color) - lightnessOf(colors[0]));
+	const tones = marks
+		.map((color, i) => ({ tone: i / Math.max(marks.length - 1, 1), clear: clearOf(color) }))
+		.sort((a, b) => b.clear - a.clear)
+		.filter(({ clear }, i) => i === 0 || clear > 0.3)
+		.map(({ tone }) => Math.round(tone * 100) / 100);
+	const [first, second = first] = tones;
+	const side = often(0.5) ? 1 : -1;
+	const middle = (out: number) => Math.round((0.5 + side * out) * 100) / 100;
+	const down = (y: number) => Math.round(y * 100) / 100;
+	const another = (orbs: TOrb[], changed: Partial<TOrb>): TOrb[] => [
+		...orbs,
+		{ ...own, id: `o${orbs.length + 1}`, ...changed },
+	];
+	// Land that ends in the picture has nothing to hide the lower half of a planet beside it.
+	const isFramed = ridgelines.roomBeside > 0;
+	switch (isFramed ? "row" : pick(["planet", "planet", "pair", "pair", "row"])) {
+		case "planet": {
+			// A large planet rising behind the land, and a small moon in front of its edge or beside it.
+			const size = share(0.55, 0.85);
+			const planet = {
+				...own,
+				style: pick(["full", "full", "fading", "lines"] as const),
+				size,
+				x: middle(share(0.12, 0.26)),
+				y: down(roomAbove - size * share(0.12, 0.26)),
+				tone: second,
+				halo: isDark ? share(0, 0.35) : 0,
+				shine: own.shine * 0.6,
+			};
+			const moon = share(0.09, 0.15);
+			const isInFront = often(0.55);
+			const orbs = another([planet], {
+				style: "full",
+				size: moon,
+				x: isInFront ? planet.x : middle(-share(0.14, 0.28)),
+				y: down(
+					Math.max(
+						isInFront ? planet.y - size * share(0.22, 0.3) : roomAbove * share(0.3, 0.55),
+						moon * 0.8,
+					),
+				),
+				tone: first,
+			});
+			return orbs;
+		}
+		case "pair": {
+			// Two suns side by side, the lower one the smaller.
+			const size = share(0.2, 0.3);
+			const large = { ...own, size, x: middle(share(0.08, 0.16)), y: own.y, tone: first };
+			const small = size * share(0.5, 0.72);
+			return another([{ ...large, y: down(Math.max(roomAbove - share(0.1, 0.2), size * 0.6)) }], {
+				size: Math.round(small * 100) / 100,
+				x: middle(-share(0.16, 0.24)),
+				y: down(Math.max(roomAbove - share(0.04, 0.12), small * 0.7)),
+				tone: second,
+			});
+		}
+		default:
+			// Three, each where there's room for it.
+			return [0, 1].reduce(
+				(orbs) => [...orbs, newOrb({ colors, ridgelines: { ...ridgelines, orbs } })],
+				[own],
+			);
+	}
+};
 
 /** A random land's settings, composed: `thrown` is what each setting got by itself. */
 export const ridgelinesLook = <T extends TThrown>(
@@ -1330,8 +1646,12 @@ export const ridgelinesLook = <T extends TThrown>(
 	);
 	const hasMiddle = variant === "massif" || variant === "crater";
 	const land = { ...thrown.ridgelines, spread: share(0.25, 0.65), likeness: share(0.35, 0.65) };
-	const [disc] = land.discs;
-	const sun = (chance: number, styles: (typeof disc)["style"][], shine: number) => {
+	const [orb] = RidgelinesSchema.parse({}).orbs;
+	const [light] = land.lights;
+	const litFromBeside = (strength: number) => {
+		land.lights = [{ ...light, strength }];
+	};
+	const sun = (chance: number, styles: TOrb["style"][], shine: number) => {
 		const [has, style] = [often(chance), pick(styles)];
 		const size = share(0.18, 0.42);
 		// Over the horizon, or setting behind it.
@@ -1340,11 +1660,9 @@ export const ridgelinesLook = <T extends TThrown>(
 		const tone = often(0.75) ? 1 : 0.5;
 		// Light can't shine on paper.
 		const halo = isDark && often(0.6) ? share(0.3, 0.9) : 0;
-		land.discs = [
-			has
-				? { ...disc, style, size, x, y: Math.round(y * 100) / 100, tone, shine, halo }
-				: { ...disc, style: "none" },
-		];
+		land.orbs = has
+			? [{ ...orb, style, size, x, y: Math.round(y * 100) / 100, tone, shine, halo }]
+			: [];
 	};
 	const seen: Partial<TThrown> = { lineStyle: "solid" };
 	switch (look) {
@@ -1357,7 +1675,7 @@ export const ridgelinesLook = <T extends TThrown>(
 			land.roomAbove = share(0.32, 0.42);
 			land.roomBelow = share(0.1, 0.2);
 			land.depth = share(0, 0.4);
-			land.sideLight = often(0.25) ? either(share(0.4, 0.8)) : 0;
+			litFromBeside(often(0.25) ? either(share(0.4, 0.8)) : 0);
 			land.colorsBy = pick(["line", "line", "height", "peaks"]);
 			sun(0.15, ["full", "ring", "lines"], 0);
 			break;
@@ -1389,7 +1707,7 @@ export const ridgelinesLook = <T extends TThrown>(
 			land.landFill = "flat";
 			land.likeness = share(0.72, 0.9);
 			land.colorsBy = pick(["line", "height", "height", "peaks"]);
-			land.sideLight = either(share(0.6, 1));
+			litFromBeside(either(share(0.6, 1)));
 			land.roomBeside = 0;
 			land.roomAbove = share(0.32, 0.46);
 			land.roomBelow = share(-0.2, -0.08);
@@ -1412,7 +1730,7 @@ export const ridgelinesLook = <T extends TThrown>(
 			land.horizonCurve = isPlanet ? share(0.4, 1) : 0;
 			land.winding = isFlight ? share(0.2, 0.6) : 0;
 			land.crossLineCount = isFlight && often(0.5) ? whole(14, 34) : 0;
-			land.sideLight = often(0.35) ? either(share(0.5, 0.9)) : 0;
+			litFromBeside(often(0.35) ? either(share(0.5, 0.9)) : 0);
 			land.colorsBy = pick(["line", "line", "line", "height", "peaks"]);
 			sun(
 				isPlanet ? 0.5 : 0.65,
@@ -1429,13 +1747,25 @@ export const ridgelinesLook = <T extends TThrown>(
 		// Broken lines need to be wide, or they all but go.
 		seen.lineStyle = pick(["dashed", "dotted"]);
 	}
+	const center: TPatternOptions["center"] = hasMiddle
+		? [share(0.38, 0.62), share(0.45, 0.6)]
+		: [0.5, share(0, 1)];
+	// Now and then there's more than one up, thrown last so that nothing else is thrown otherwise.
+	if (land.orbs.length > 0 && often(0.2)) {
+		land.orbs = skyOfSeveral({ colors, ridgelines: land }, { share, often, pick }, isDark);
+		// Its light falls on the land from where each of them is.
+		if (land.landFill !== "mist" && isDark && often(0.6)) {
+			litFromBeside(0);
+			land.orbs = land.orbs.map((one) => ({ ...one, slopeLight: share(0.4, 0.8) }));
+		}
+	}
 	return {
 		...thrown,
 		...seen,
 		colors,
 		colorShares: [],
 		variant,
-		center: hasMiddle ? [share(0.38, 0.62), share(0.45, 0.6)] : [0.5, share(0, 1)],
+		center,
 		ridgelines: land,
 	};
 };

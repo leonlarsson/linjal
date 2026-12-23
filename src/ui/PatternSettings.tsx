@@ -1,4 +1,12 @@
-import { type ComponentProps, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+	type ComponentProps,
+	Fragment,
+	type ReactNode,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
@@ -23,20 +31,23 @@ import {
 	CONNECTION_SETTINGS,
 	freeIdIn,
 	HOTSPOT_SETTINGS,
-	MOST_HOTSPOTS,
-	newHotspot,
+	type IPlacedList,
+	ORB_SETTINGS,
+	oneColor,
 	ownGroupsOf,
 	ownPatch,
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	pickedIn,
+	placedListOf,
 	type TConnection,
 	type THotspot,
+	type TOrb,
 	type TOwnSetting,
 	withOwnScaled,
-	withoutHotspot,
 } from "#/doc/patternOwnSettings";
-import { sharesOf, type TMarkShape } from "#/doc/patternParts";
+import { markColorsOf, rampOf, sharesOf, type TMarkShape } from "#/doc/patternParts";
 import {
 	changedUnderAll,
 	DEFAULT_PATTERN,
@@ -356,6 +367,8 @@ interface IRowGripProps {
 	count: number;
 	/** What a row holds, for the grip's name: "color", "border". */
 	itemName: string;
+	/** The number a row's item goes by, where that isn't its place in the rows. */
+	itemNumber?: number;
 	/** Puts the item at `index` at another place. */
 	onMove: (from: number, to: number) => void;
 }
@@ -372,7 +385,7 @@ interface IRowGripProps {
 const sharesFor = (shares: number[], count: number, change: (list: number[]) => number[]) =>
 	shares.length === 0 ? [] : change(Array.from({ length: count }, (_, i) => shares[i] ?? 1));
 
-const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
+const RowGrip = ({ index, count, itemName, itemNumber = index + 1, onMove }: IRowGripProps) => {
 	const grip = useRef<HTMLButtonElement>(null);
 	// A drag outlives the render it began in, so it reads the colours as they are now from here.
 	const latest = useRef({ count, onMove });
@@ -393,7 +406,7 @@ const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 		<IconButton
 			ref={grip}
 			icon="grip"
-			label={`Drag to reorder ${itemName} ${index + 1}`}
+			label={`Drag to reorder ${itemName} ${itemNumber}`}
 			size="sm"
 			disabled={count <= 1}
 			onPointerDown={(event) => {
@@ -577,12 +590,14 @@ interface IPickRowProps {
 	sample: ReactNode;
 	text: string;
 	isPicked: boolean;
+	/** The handle that reorders it, where the order means something. */
+	grip?: ReactNode;
 	onPick: () => void;
 	onRemove: () => void;
 }
 
 /** One of several (a border, a placed hotspot) in a list: a click shows its settings under it. */
-const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowProps) => (
+const PickRow = ({ name, sample, text, isPicked, grip, onPick, onRemove }: IPickRowProps) => (
 	<div className={styles.pickRow} data-picked={isPicked || undefined}>
 		<button
 			type="button"
@@ -595,6 +610,8 @@ const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowPro
 
 			<span className={styles.pickText}>{text}</span>
 		</button>
+
+		{grip}
 
 		<IconButton icon="trash" label={`Remove ${name.toLowerCase()}`} size="sm" onClick={onRemove} />
 	</div>
@@ -687,6 +704,8 @@ interface IItemFieldsProps<T extends { id: string }> {
 	path: string;
 	item: T;
 	settings: TOwnSetting<T>[];
+	/** Why one of them changes nothing because of the rest of the pattern, by its path. */
+	whyOff?: (path: string) => string | null;
 	keyOf: (path: string, name: string) => ReactNode;
 	onChange: (item: T) => void;
 }
@@ -697,6 +716,7 @@ const ItemFields = <T extends { id: string }>({
 	path,
 	item,
 	settings,
+	whyOff,
 	keyOf,
 	onChange,
 }: IItemFieldsProps<T>) =>
@@ -705,7 +725,7 @@ const ItemFields = <T extends { id: string }>({
 			key={one.path}
 			setting={one}
 			value={item[one.path as keyof T]}
-			off={one.whyOff?.(item) ?? null}
+			off={one.whyOff?.(item) ?? whyOff?.(one.path) ?? null}
 			action={keyOf(`${path}.${item.id}.${one.path}`, `${name} ${one.name.toLowerCase()}`)}
 			onChange={(value) => onChange({ ...item, [one.path]: value })}
 		/>
@@ -721,64 +741,94 @@ interface IHeatListProps {
 	onChange: (heat: TPatternSettings["heat"]) => void;
 }
 
+/** What each way of drawing an orb is called, as its Style field says it. */
+const ORB_STYLE_NAMES = Object.fromEntries(
+	ORB_SETTINGS.flatMap((one) =>
+		one.type === "choice" ? one.options.map(({ value, label }) => [value, label]) : [],
+	),
+);
+
 const inPercent = (share: number) => Math.round(share * 100);
 
-interface IHotspotsProps extends IHeatListProps {
-	count: number;
-	places?: IHotspotPlaces;
+interface IPlacingButtonsProps {
+	list: IPlacedList;
+	/** What adding one does, as the button's tooltip. */
+	hint: string;
+	/** Placing them on the picture itself, where there's a picture to place them on. */
+	places?: IPicturePlaces;
+	onAdd: () => void;
 }
 
-/** The hotspots put where they're wanted, as a list, and the settings of the one picked. */
-const Hotspots = ({ heat, count, places, keyOf, onChange }: IHotspotsProps) => {
-	const { points } = heat;
-	// The one picked is the picture's too, where they're placed on it.
-	const [ownPickedId, setOwnPickedId] = useState<string | null>(null);
-	const pickedId = places ? places.pickedId : ownPickedId;
-	const setPickedId = places ? places.onPick : setOwnPickedId;
-	const picked = points.find((point) => point.id === pickedId) ?? points.at(-1);
-	const thrown = Math.max(Math.round(count) - points.length, 0);
-	const isFull = points.length >= MOST_HOTSPOTS;
+/** The buttons of a list of things placed on the picture: one more, and placing them there by hand. */
+const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => {
+	const isFull = list.items.length >= list.most;
+	const name = list.name.toLowerCase();
 	const addButton = (
 		<Button
 			size="sm"
 			icon="plus"
 			disabled={isFull}
-			disabledReason={`${MOST_HOTSPOTS} hotspots at most`}
-			onClick={() => {
-				const added = newHotspot(points);
-				onChange({ ...heat, points: [...points, added] });
-				setPickedId(added.id);
-			}}
+			disabledReason={`${list.most} ${list.names.toLowerCase()} at most`}
+			onClick={onAdd}
 		>
-			Add hotspot
+			Add {name}
 		</Button>
 	);
+	return (
+		<>
+			{isFull ? addButton : <Tooltip label={hint}>{addButton}</Tooltip>}
+
+			<Button
+				size="sm"
+				icon={places?.isOn ? "check" : "target"}
+				disabled={!places}
+				disabledReason="Works on the patterns page, for one pattern"
+				onClick={() => places?.onToggle(!places.isOn)}
+			>
+				{places?.isOn ? "Done placing" : "Place on picture"}
+			</Button>
+		</>
+	);
+};
+
+/** Which one of such a list is picked: the picture's too, where they're placed on it. */
+const usePickedPlace = (places?: IPicturePlaces) => {
+	const [ownPickedId, setOwnPickedId] = useState<string | null>(null);
+	return places
+		? { pickedId: places.pickedId, setPickedId: places.onPick }
+		: { pickedId: ownPickedId, setPickedId: setOwnPickedId };
+};
+
+interface IPlacedListProps {
+	settings: TPatternSettings;
+	list: IPlacedList;
+	places?: IPicturePlaces;
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (patch: Partial<TPatternSettings>) => void;
+}
+
+/** The hotspots put where they're wanted, as a list, and the settings of the one picked. */
+const Hotspots = ({ settings, list, places, keyOf, onChange }: IPlacedListProps) => {
+	const { heat, count } = settings;
+	const { points } = heat;
+	const { pickedId, setPickedId } = usePickedPlace(places);
+	const picked = pickedIn(points, pickedId);
+	const thrown = Math.max(Math.round(count) - points.length, 0);
 	return (
 		<PickList
 			keywords={points.length === 0 ? "across down pull" : ""}
 			holdsStill={places?.isOn}
 			add={
-				<>
-					{isFull ? (
-						addButton
-					) : (
-						<Tooltip
-							label={`Puts a hotspot exactly where you want it. It counts among Hotspots above: ${thrown} of those ${thrown === 1 ? "is" : "are"} placed at random now.`}
-						>
-							{addButton}
-						</Tooltip>
-					)}
-
-					<Button
-						size="sm"
-						icon={places?.isOn ? "check" : "target"}
-						disabled={!places}
-						disabledReason="Works on the patterns page, for one pattern"
-						onClick={() => places?.onToggle(!places.isOn)}
-					>
-						{places?.isOn ? "Done placing" : "Place on picture"}
-					</Button>
-				</>
+				<PlacingButtons
+					list={list}
+					hint={`Puts a hotspot exactly where you want it. It counts among Hotspots above: ${thrown} of those ${thrown === 1 ? "is" : "are"} placed at random now.`}
+					places={places}
+					onAdd={() => {
+						const { patch, id } = list.withAdded();
+						onChange(patch);
+						setPickedId(id);
+					}}
+				/>
 			}
 		>
 			{points.map((point, place) => (
@@ -802,7 +852,7 @@ const Hotspots = ({ heat, count, places, keyOf, onChange }: IHotspotsProps) => {
 							text={`${place + 1}: ${inPercent(point.x)}%, ${inPercent(point.y)}% · pull ${inPercent(point.pull)}%`}
 							isPicked={point === picked}
 							onPick={() => setPickedId(point.id)}
-							onRemove={() => onChange(withoutHotspot(heat, point.id))}
+							onRemove={() => onChange(list.without(point.id))}
 						/>
 					}
 				>
@@ -813,10 +863,133 @@ const Hotspots = ({ heat, count, places, keyOf, onChange }: IHotspotsProps) => {
 							item={picked}
 							settings={HOTSPOT_SETTINGS}
 							keyOf={keyOf}
-							onChange={(point) => onChange({ ...heat, points: withItem(points, point) })}
+							onChange={(point) => onChange({ heat: { ...heat, points: withItem(points, point) } })}
 						/>
 					)}
 				</OwnedFields>
+			))}
+		</PickList>
+	);
+};
+
+/** How an orb looks, small: its style and color, on the pattern's ground. */
+const OrbSample = ({ orb, colors }: { orb: TOrb; colors: string[] }) => {
+	const id = useId();
+	const color = rampOf(markColorsOf(colors), orb.tone);
+	const radius = 3 + Math.min(orb.size, 0.8) * 5;
+	const isFilled = orb.style === "full" || orb.style === "fading";
+	return (
+		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+				<defs>
+					<linearGradient id={`${id}-fade`} x1="0" y1="0" x2="0" y2="1">
+						<stop offset="0.1" stopColor={color} />
+
+						<stop offset="1" stopColor={color} stopOpacity="0" />
+					</linearGradient>
+
+					<clipPath id={`${id}-round`}>
+						<circle cx="14" cy="8" r={radius} />
+					</clipPath>
+				</defs>
+
+				{orb.style === "lines" ? (
+					<path
+						d="M0 2h28M0 4h28M0 6h28M0 8h28M0 10h28M0 12h28M0 14h28"
+						clipPath={`url(#${id}-round)`}
+						stroke={color}
+					/>
+				) : (
+					<circle
+						cx="14"
+						cy="8"
+						r={radius}
+						fill={orb.style === "fading" ? `url(#${id}-fade)` : isFilled ? color : "none"}
+						stroke={isFilled ? "none" : color}
+					/>
+				)}
+			</svg>
+		</span>
+	);
+};
+
+interface IOrbsProps extends IPlacedListProps {
+	/** No orb's settings show until one is picked, which keeps the list short. */
+	isFolded?: boolean;
+}
+
+/** The suns, moons and planets behind a land, the nearest first, and the settings of the one picked. */
+const Orbs = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsProps) => {
+	const { colors, ridgelines } = settings;
+	const { orbs } = ridgelines;
+	const { pickedId, setPickedId } = usePickedPlace(places);
+	const last = pickedIn(orbs, pickedId);
+	const picked = isFolded && !places?.isOn && last?.id !== pickedId ? undefined : last;
+	const change = (next: TOrb[]) => onChange({ ridgelines: { ...ridgelines, orbs: next } });
+	const nearestFirst = orbs.map((orb, place) => ({
+		orb,
+		name: `${list.name} ${place + 1}`,
+		place,
+	}));
+	nearestFirst.reverse();
+	return (
+		<PickList
+			keywords={orbs.length === 0 ? ORB_SETTINGS.map((one) => one.name).join(" ") : ""}
+			holdsStill={places?.isOn}
+			add={
+				<PlacingButtons
+					list={list}
+					hint="Puts one more in the sky, where there's room for it: a sun, a moon or a planet. Each stands in front of those under it in the list."
+					places={places}
+					onAdd={() => {
+						const { patch, id } = list.withAdded();
+						onChange(patch);
+						setPickedId(id);
+					}}
+				/>
+			}
+		>
+			{nearestFirst.map(({ orb, name, place }, index) => (
+				<div key={orb.id} data-grip-row>
+					<OwnedFields
+						name={name}
+						owner={
+							<PickRow
+								name={name}
+								sample={<OrbSample orb={orb} colors={colors} />}
+								text={`${place + 1}: ${ORB_STYLE_NAMES[orb.style]} · ${inPercent(orb.size)}% wide`}
+								isPicked={orb === picked}
+								grip={
+									orbs.length > 1 && (
+										<RowGrip
+											index={index}
+											count={orbs.length}
+											itemName={list.name.toLowerCase()}
+											itemNumber={place + 1}
+											onMove={(from, to) =>
+												change(movedIn(orbs, orbs.length - 1 - from, orbs.length - 1 - to))
+											}
+										/>
+									)
+								}
+								onPick={() => setPickedId(orb.id)}
+								onRemove={() => onChange(list.without(orb.id))}
+							/>
+						}
+					>
+						{orb === picked && (
+							<ItemFields
+								name={name.toLowerCase()}
+								path="ridgelines.orbs"
+								item={picked}
+								settings={ORB_SETTINGS}
+								whyOff={(path) => (path === "tone" ? oneColor(settings) : null)}
+								keyOf={keyOf}
+								onChange={(next) => change(withItem(orbs, next))}
+							/>
+						)}
+					</OwnedFields>
+				</div>
 			))}
 		</PickList>
 	);
@@ -1568,14 +1741,14 @@ interface IPatternSettingsProps {
 	after?: ReactNode;
 	/** How the pattern moves, where it can (the patterns page): a Motion group and diamonds. */
 	moves?: IPatternMoves;
-	/** Hotspots can be placed on the picture itself (the patterns page). */
-	hotspotPlaces?: IHotspotPlaces;
+	/** Hotspots and orbs can be placed on the picture itself (the patterns page). */
+	places?: IPicturePlaces;
 	/** Undo and Redo beside the throws, where there's no bar for them. */
 	undo?: IUndoButtonsProps;
 }
 
-/** Placing hotspots on the picture: whether that's on, and which one is picked here and there. */
-export interface IHotspotPlaces {
+/** Placing hotspots or orbs on the picture: whether that's on, and which one is picked here and there. */
+export interface IPicturePlaces {
 	isOn: boolean;
 	onToggle: (isOn: boolean) => void;
 	pickedId: string | null;
@@ -1611,7 +1784,7 @@ export const PatternSettings = ({
 	before,
 	after,
 	moves,
-	hotspotPlaces,
+	places,
 	undo,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
@@ -1646,8 +1819,8 @@ export const PatternSettings = ({
 	const since = useRef(settings);
 	const sent = useRef(settings);
 	if (settings !== sent.current) {
-		// But for hotspots placed on the picture, which are changes like any made here.
-		if (!hotspotPlaces?.isOn) {
+		// But for what's placed on the picture, which are changes like any made here.
+		if (!places?.isOn) {
 			since.current = settings;
 		}
 		sent.current = settings;
@@ -1772,6 +1945,20 @@ export const PatternSettings = ({
 			onChange={(value) => change(ownPatch(settings, one.path, value))}
 		/>
 	);
+	const placedList = placedListOf(settings);
+	/** The list of what's in a land's sky, where there's a land. */
+	const orbsIn = (isFolded = false) =>
+		kind.id === "ridgelines" &&
+		placedList && (
+			<Orbs
+				isFolded={isFolded}
+				settings={settings}
+				list={placedList}
+				places={places}
+				keyOf={keyOf}
+				onChange={change}
+			/>
+		);
 	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
 	// from elsewhere (Reset, Randomize, a link), or another picked to look through.
 	const [shownFamily, setShownFamily] = useState(kind.family);
@@ -1906,6 +2093,8 @@ export const PatternSettings = ({
 								onChange={(count) => change({ count })}
 							/>
 						)}
+
+						{!isAll && orbsIn(true)}
 
 						{isAll && (
 							<SeedField
@@ -2206,7 +2395,7 @@ export const PatternSettings = ({
 						)}
 					</Group>
 
-					{isAll && kind.id === "heatmap" && (
+					{isAll && kind.id === "heatmap" && placedList && (
 						<Group
 							title="Hotspots"
 							foldId="heat-hotspots"
@@ -2214,11 +2403,11 @@ export const PatternSettings = ({
 							keywords="center points coordinates attractors weight focus place"
 						>
 							<Hotspots
-								heat={settings.heat}
-								count={settings.count}
-								places={hotspotPlaces}
+								settings={settings}
+								list={placedList}
+								places={places}
 								keyOf={keyOf}
-								onChange={(heat) => change({ heat })}
+								onChange={change}
 							/>
 						</Group>
 					)}
@@ -2266,6 +2455,17 @@ export const PatternSettings = ({
 									})}
 							</Group>
 						))}
+
+					{isAll && kind.id === "ridgelines" && (
+						<Group
+							title={placedList?.names ?? ""}
+							foldId="ridgelines-orbs"
+							isFolding
+							keywords="sun moon planet orb disk disc circle sky eclipse reflection water place"
+						>
+							{orbsIn()}
+						</Group>
+					)}
 
 					{(isAll ? lines !== "none" : isDrawn) && (
 						<Group

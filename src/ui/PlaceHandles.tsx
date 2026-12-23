@@ -1,21 +1,21 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type PointerEvent, useRef } from "react";
 
-import { MOST_HOTSPOTS } from "#/doc/patternOwnSettings";
+import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
 import { boxInsideMargin } from "#/doc/patterns";
-import type { TPatternSettings } from "#/editor/patterns";
 import type { TVec } from "#/lib/math";
 
 import { Button } from "./kit";
 
-import styles from "./HotspotHandles.module.css";
+import styles from "./PlaceHandles.module.css";
 
-/** Hotspots placed by clicking the picture, while the mode for it is on. */
-export interface IHotspotPlacing {
-	settings: TPatternSettings;
+/** A pattern's hotspots or orbs placed by clicking the picture, while the mode for it is on. */
+export interface IPlacingOnPicture {
+	list: IPlacedList;
+	/** The pattern's margin: a place is a share of what's inside it. */
+	margin: number;
 	pickedId: string | null;
 	onPick: (id: string) => void;
-	/** Where in the picture a hotspot goes, as shares of what's inside its margin. */
 	onAdd: (x: number, y: number) => void;
 	onMove: (id: string, x: number, y: number) => void;
 	onRemove: (id: string) => void;
@@ -26,26 +26,29 @@ export interface IHotspotPlacing {
 const DRAG_START = 3;
 
 interface IPlacingBarProps {
-	placing: IHotspotPlacing;
+	placing: IPlacingOnPicture;
 }
 
-/** What a click does while hotspots are placed, over the picture, and the way out. */
-export const PlacingBar = ({ placing }: IPlacingBarProps) => (
-	<div className={styles.bar}>
-		<span className={styles.words}>
-			{placing.settings.heat.points.length < MOST_HOTSPOTS
-				? "Click the picture to add a hotspot. Drag one to move it."
-				: `That's ${MOST_HOTSPOTS} hotspots, the most there can be. Drag one to move it.`}
-		</span>
+/** What a click does while things are placed, over the picture, and the way out. */
+export const PlacingBar = ({ placing: { list, onDone } }: IPlacingBarProps) => {
+	const name = list.name.toLowerCase();
+	return (
+		<div className={styles.bar}>
+			<span className={styles.words}>
+				{list.items.length < list.most
+					? `Click the picture to add a ${name}. Drag one to move it.`
+					: `That's ${list.most} ${list.names.toLowerCase()}, the most there can be. Drag one to move it.`}
+			</span>
 
-		<Button size="sm" icon="check" onClick={placing.onDone}>
-			Done
-		</Button>
-	</div>
-);
+			<Button size="sm" icon="check" onClick={onDone}>
+				Done
+			</Button>
+		</div>
+	);
+};
 
-interface IHotspotHandlesProps {
-	placing: IHotspotPlacing;
+interface IPlaceHandlesProps {
+	placing: IPlacingOnPicture;
 	/** The whole picture's size, which its margin is measured in. */
 	width: number;
 	height: number;
@@ -53,7 +56,7 @@ interface IHotspotHandlesProps {
 
 /** Where a place in the picture is, as shares of what's inside its margin; null outside that. */
 export const shareInPicture = (
-	{ margin }: Pick<TPatternSettings, "margin">,
+	margin: number,
 	size: { width: number; height: number },
 	[x, y]: TVec,
 ): TVec | null => {
@@ -68,13 +71,12 @@ export const shareInPicture = (
 	return share.every((one) => one >= 0 && one <= 1) ? share : null;
 };
 
-/** A handle on each placed hotspot, numbered as its list is, laid over the picture. */
-export const HotspotHandles = ({ placing, width, height }: IHotspotHandlesProps) => {
-	const { settings, onPick, onMove } = placing;
-	const { points } = settings.heat;
+/** A handle on each thing placed, numbered as its list is, laid over the picture. */
+export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => {
+	const { list, margin, onPick, onMove } = placing;
 	// As in the list: the one picked there, else the last.
-	const picked = points.find((point) => point.id === placing.pickedId) ?? points.at(-1);
-	const { box } = boxInsideMargin({ minX: 0, minY: 0, maxX: width, maxY: height }, settings.margin);
+	const picked = pickedIn(list.items, placing.pickedId);
+	const { box } = boxInsideMargin({ minX: 0, minY: 0, maxX: width, maxY: height }, margin);
 	const drag = useRef<{ from: TVec; at: TVec; moved: boolean } | null>(null);
 	useHotkeys([
 		{ hotkey: "Escape", callback: placing.onDone, options: { meta: { name: "Done placing" } } },
@@ -85,7 +87,7 @@ export const HotspotHandles = ({ placing, width, height }: IHotspotHandlesProps)
 					placing.onRemove(picked.id);
 				}
 			},
-			options: { enabled: !!picked, meta: { name: "Remove hotspot" } },
+			options: { enabled: !!picked, meta: { name: `Remove ${list.name.toLowerCase()}` } },
 		})),
 	]);
 	const move = (event: PointerEvent<HTMLButtonElement>, id: string) => {
@@ -115,25 +117,25 @@ export const HotspotHandles = ({ placing, width, height }: IHotspotHandlesProps)
 				height: `${((box.maxY - box.minY) / height) * 100}%`,
 			}}
 		>
-			{points.map((point, place) => (
+			{list.items.map((item, place) => (
 				<button
-					key={point.id}
+					key={item.id}
 					type="button"
 					className={styles.handle}
-					style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
-					aria-label={`Hotspot ${place + 1} on the picture`}
-					aria-pressed={point === picked}
-					onClick={() => onPick(point.id)}
+					style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%` }}
+					aria-label={`${list.name} ${place + 1} on the picture`}
+					aria-pressed={item === picked}
+					onClick={() => onPick(item.id)}
 					onPointerDown={(event) => {
 						event.currentTarget.setPointerCapture(event.pointerId);
 						drag.current = {
 							from: [event.clientX, event.clientY],
-							at: [point.x, point.y],
+							at: [item.x, item.y],
 							moved: false,
 						};
-						onPick(point.id);
+						onPick(item.id);
 					}}
-					onPointerMove={(event) => move(event, point.id)}
+					onPointerMove={(event) => move(event, item.id)}
 					onPointerUp={drop}
 					onPointerCancel={drop}
 				>

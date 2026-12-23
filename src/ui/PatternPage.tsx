@@ -13,7 +13,7 @@ import {
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import { type TPatternMotion, withSettingsEdit } from "#/doc/patternMotion";
-import { MOST_HOTSPOTS, newHotspot, withHotspotAt, withoutHotspot } from "#/doc/patternOwnSettings";
+import { placedListOf } from "#/doc/patternOwnSettings";
 import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
 import { firstPattern } from "#/editor/firstPatterns";
@@ -55,7 +55,6 @@ import { usePatternList } from "#/render/usePatternList";
 import { AboutDialog } from "./AboutDialog";
 import { BottomBar } from "./BottomBar";
 import { ExportDocDialog } from "./ExportDialog";
-import { HotspotHandles, type IHotspotPlacing, PlacingBar, shareInPicture } from "./HotspotHandles";
 import {
 	Button,
 	ColorField,
@@ -85,6 +84,7 @@ import {
 import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
 import { type IPatternMoves, PatternSettings, SettingsShown, Throws } from "./PatternSettings";
+import { type IPlacingOnPicture, PlaceHandles, PlacingBar, shareInPicture } from "./PlaceHandles";
 import { ShareDialog } from "./ShareDialog";
 import { SupportLink, SupportMenuItem } from "./SupportLink";
 import { TopBar } from "./TopBar";
@@ -335,8 +335,8 @@ interface IPreviewProps {
 	player?: ReactNode;
 	/** It moves: the picture at each frame of its loop, made in turn and kept (`usePatternList()`). */
 	loop?: IPatternPicture[];
-	/** Hotspots are placed on it: a click adds one, and each has a handle. */
-	placing?: IHotspotPlacing;
+	/** Hotspots or orbs are placed on it: a click adds one, and each has a handle. */
+	placing?: IPlacingOnPicture;
 }
 
 const Preview = ({
@@ -574,7 +574,7 @@ const Preview = ({
 						const x = (event.clientX - bounds.left - left) / zoom;
 						const y = (event.clientY - bounds.top - top) / zoom;
 						if (placing) {
-							const at = shareInPicture(placing.settings, whole, [x, y]);
+							const at = shareInPicture(placing.margin, whole, [x, y]);
 							if (at) {
 								placing.onAdd(...at);
 							}
@@ -610,9 +610,7 @@ const Preview = ({
 						/>
 					)}
 
-					{placing && (
-						<HotspotHandles placing={placing} width={whole.width} height={whole.height} />
-					)}
+					{placing && <PlaceHandles placing={placing} width={whole.width} height={whole.height} />}
 				</div>
 			</div>
 
@@ -1015,36 +1013,31 @@ const OwnPatternPage = () => {
 			...picture,
 			...withSettingsEdit(settings, motion, shownSettings, next, playhead),
 		});
-	// Hotspots placed on the picture itself, a heat map's; it ends with the heat map.
-	const hasHotspots = !grid.enabled && settings.kind === "heatmap";
-	const [placesHotspots, setPlacesHotspots] = useState(false);
-	const [pickedHotspot, setPickedHotspot] = useState<string | null>(null);
+	// Hotspots or orbs placed on the picture itself; it ends when another kind is picked.
+	const placedList = grid.enabled ? null : placedListOf(shownSettings);
+	const [placesOnPicture, setPlacesOnPicture] = useState(false);
+	const [pickedPlaceId, setPickedPlaceId] = useState<string | null>(null);
 	useEffect(() => {
-		if (!hasHotspots) {
-			setPlacesHotspots(false);
-		}
-	}, [hasHotspots]);
-	const { heat } = shownSettings;
-	const placing: IHotspotPlacing | undefined =
-		placesHotspots && hasHotspots
+		setPlacesOnPicture(false);
+	}, [grid.enabled, settings.kind]);
+	const placing: IPlacingOnPicture | undefined =
+		placesOnPicture && placedList
 			? {
-					settings: shownSettings,
-					pickedId: pickedHotspot,
-					onPick: setPickedHotspot,
+					list: placedList,
+					margin: shownSettings.margin,
+					pickedId: pickedPlaceId,
+					onPick: setPickedPlaceId,
 					onAdd: (x, y) => {
-						if (heat.points.length < MOST_HOTSPOTS) {
-							const added = newHotspot(heat.points, { x, y });
-							changeSettings({
-								...shownSettings,
-								heat: { ...heat, points: [...heat.points, added] },
-							});
-							setPickedHotspot(added.id);
+						if (placedList.items.length < placedList.most) {
+							const { patch, id } = placedList.withAdded({ x, y });
+							changeSettings({ ...shownSettings, ...patch });
+							setPickedPlaceId(id);
 						}
 					},
 					onMove: (id, x, y) =>
-						changeSettings({ ...shownSettings, heat: withHotspotAt(heat, id, x, y) }),
-					onRemove: (id) => changeSettings({ ...shownSettings, heat: withoutHotspot(heat, id) }),
-					onDone: () => setPlacesHotspots(false),
+						changeSettings({ ...shownSettings, ...placedList.withMoved(id, x, y) }),
+					onRemove: (id) => changeSettings({ ...shownSettings, ...placedList.without(id) }),
+					onDone: () => setPlacesOnPicture(false),
 				}
 			: undefined;
 	const resizeSide = (next: number) => {
@@ -1439,11 +1432,11 @@ const OwnPatternPage = () => {
 								swatches={palette}
 								moves={patternMoves}
 								undo={isNarrow ? undoButtons : undefined}
-								hotspotPlaces={{
+								places={{
 									isOn: !!placing,
-									onToggle: setPlacesHotspots,
-									pickedId: pickedHotspot,
-									onPick: setPickedHotspot,
+									onToggle: setPlacesOnPicture,
+									pickedId: pickedPlaceId,
+									onPick: setPickedPlaceId,
 								}}
 								onChange={changeSettings}
 							/>

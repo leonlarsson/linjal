@@ -18,9 +18,9 @@
 		"ridgelines": {
 			"depth": 0.7,
 			"roomAbove": 0.4,
-			"discs": [
+			"orbs": [
 				{
-					"id": "d1",
+					"id": "o1",
 					"size": 0.24,
 					"x": 0.3,
 					"y": 0.2,

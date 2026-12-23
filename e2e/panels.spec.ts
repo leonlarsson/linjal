@@ -1705,7 +1705,7 @@ test("Nu Industrial is calmed by Fullness under Simple, has a style for each use
 		.toEqual(["nuIndustrial"]);
 });
 
-test("Ridgelines has a sun and a filling under Simple, a land for each style, is flown over, and opens in the editor", async ({
+test("Ridgelines has suns and a filling under Simple, a land for each style, is flown over, and opens in the editor", async ({
 	page,
 }) => {
 	const picture = { v: 5, pattern: { kind: "waves", hasLines: false }, width: 960, height: 540 };
@@ -1721,21 +1721,24 @@ test("Ridgelines has a sun and a filling under Simple, a land for each style, is
 	await page.getByRole("combobox", { name: "Style", exact: true }).click();
 	await page.getByRole("option", { name: "Valley", exact: true }).click();
 	await pick("Land fill", "Mist");
-	await pick("Sun style", "Ring");
+	// No sun's settings show until one is picked, which keeps Simple short.
+	await expect(page.getByRole("slider", { name: "Halo", exact: true })).toHaveCount(0);
+	await page.getByRole("button", { name: "Sun or moon 1", exact: true }).click();
+	await page
+		.getByRole("group", { name: "Sun or moon 1", exact: true })
+		.getByRole("button", { name: "Ring", exact: true })
+		.click();
 	await expect.poll(settings).toMatchObject({
 		kind: "ridgelines",
 		variant: "valley",
-		ridgelines: { landFill: "mist", discs: [{ id: "d1", style: "ring" }] },
+		ridgelines: { landFill: "mist", orbs: [{ id: "o1", style: "ring" }] },
 	});
 	const madeFor = page.getByRole("group", { name: "Made for Ridgelines" });
 	await madeFor.getByRole("button", { name: "Fjord" }).click();
 	await expect.poll(settings).toMatchObject({ colors: expect.arrayContaining(["#1e6b6a"]) });
 
 	await page.getByText("All", { exact: true }).last().click();
-	// What a sun has to set says there's none to set it for; the peaks' line, that nothing goes by it.
-	await expect(page.getByRole("slider", { name: "Halo", exact: true })).toBeEnabled();
-	await pick("Sun style", "None");
-	await expect(page.getByRole("slider", { name: "Halo", exact: true })).toBeDisabled();
+	// The peaks' line says that nothing goes by it.
 	await expect(page.getByRole("slider", { name: "Color by peaks from" })).toBeDisabled();
 	await pick("Color by", "Peaks");
 	await expect(page.getByRole("slider", { name: "Color by peaks from" })).toBeEnabled();
@@ -1870,6 +1873,77 @@ test("hotspots are placed, moved and removed on the picture itself", async ({ pa
 	await expect(first).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "Place on picture" })).toBeVisible();
 	expect(await places()).toHaveLength(1);
+});
+
+test("suns and moons are added, put in front of each other, placed on the picture and removed", async ({
+	page,
+}) => {
+	const picture = {
+		v: 5,
+		pattern: { kind: "ridgelines", ridgelines: { orbs: [{ id: "o1", size: 0.5 }] } },
+		width: 960,
+		height: 540,
+	};
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const orbs = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { ridgelines?: { orbs?: { id: string; x: number; y: number }[] } };
+		};
+		return pattern.ridgelines?.orbs ?? [];
+	};
+	const order = async () => (await orbs()).map((orb) => orb.id);
+	// Someone who looks for a planet finds them, and all three words lead there.
+	await page.getByRole("button", { name: "Search every setting" }).click();
+	const search = page.getByRole("textbox", { name: "Search settings" });
+	for (const word of ["planet", "moon", "sun"]) {
+		await search.fill(word);
+		await expect(page.getByRole("button", { name: "Add sun or moon" })).toBeVisible();
+		await expect(page.getByRole("slider", { name: "Line width" })).toBeHidden();
+	}
+	await search.fill("");
+
+	await page.getByRole("button", { name: "Add sun or moon" }).click();
+	await expect.poll(order).toEqual(["o1", "o2"]);
+	const rowOf = (place: number) =>
+		page.getByRole("button", { name: `Sun or moon ${place}`, exact: true });
+	await expect(rowOf(2)).toHaveAttribute("aria-pressed", "true");
+	// The nearest is at the top; carried to the bottom, it's behind the other.
+	const grip = page.getByRole("button", { name: "Drag to reorder sun or moon 2" });
+	const [from, to] = [await grip.boundingBox(), await rowOf(1).boundingBox()];
+	if (!from || !to) {
+		throw new Error("the rows aren't there");
+	}
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(from.x + 4, to.y + to.height / 2, { steps: 6 });
+	await page.mouse.up();
+	await expect.poll(order).toEqual(["o2", "o1"]);
+
+	await page.getByRole("button", { name: "Place on picture" }).click();
+	await expect(page.getByText("Click the picture to add a sun or moon")).toBeVisible();
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	await page.mouse.click(x + 40, y);
+	await expect.poll(async () => (await orbs()).length).toBe(3);
+	const placed = page.getByRole("button", { name: "Sun or moon 3 on the picture" });
+	await placed.hover();
+	await page.mouse.down();
+	await page.mouse.move(x, y, { steps: 4 });
+	await page.mouse.up();
+	await expect.poll(async () => (await orbs())[2]).toMatchObject({ x: 0.5, y: 0.5 });
+	await page.keyboard.press("Delete");
+	await expect(placed).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	await expect.poll(order).toEqual(["o2", "o1"]);
+	// A bare sky is an empty list, and the first one added stands on the horizon again.
+	await page.getByRole("button", { name: "Remove sun or moon 2" }).click();
+	await page.getByRole("button", { name: "Remove sun or moon 1" }).click();
+	await expect
+		.poll(async () => (await keptPattern(page)).pattern)
+		.toMatchObject({ ridgelines: { orbs: [] } });
+	await page.getByRole("button", { name: "Add sun or moon" }).click();
+	await expect(rowOf(1)).toHaveAttribute("aria-pressed", "true");
 });
 
 test("what plays behind the export dialog waits while it's open, then plays on", async ({

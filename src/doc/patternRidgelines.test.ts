@@ -2,19 +2,31 @@ import { describe, expect, it } from "vitest";
 
 import { lightnessOf } from "#/lib/color";
 
-import { type IOwnNumber, ownPatch, ownSettingsOf, ownValueOf } from "./patternOwnSettings";
+import { isInsidePolygons } from "./bezier";
+import { isKeyframable } from "./patternMotion";
+import {
+	type IOwnNumber,
+	newOrb,
+	ORB_SETTINGS,
+	ownPatch,
+	ownSettingsOf,
+	ownValueOf,
+	placedListOf,
+	type TOrb,
+} from "./patternOwnSettings";
 import {
 	makePattern,
 	patternKindOf,
+	patternSettingName,
 	randomPattern,
 	startingSettingsOf,
 	type TPatternOptions,
 } from "./patterns";
-import { type RidgelinesDiscSchema, RidgelinesSchema, type TShape } from "./schema";
+import { MOST_ORBS, RidgelinesSchema, type TShape } from "./schema";
+import { indexShape, polygonsOfSurface, topologyOf } from "./topology";
 
 type TSettings = Omit<TPatternOptions, "box">;
 type TLand = TPatternOptions["ridgelines"];
-type TDisc = ReturnType<typeof RidgelinesDiscSchema.parse>;
 
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
 const STYLES = (patternKindOf("ridgelines").variants ?? []).map((one) => one.value);
@@ -30,9 +42,11 @@ const withLand = (land: Partial<TLand>, more: Partial<TSettings> = {}): TSetting
 	...more,
 	ridgelines: { ...start.ridgelines, ...land },
 });
-const withDisc = (disc: Partial<TDisc>): Partial<TLand> => ({
-	discs: [{ ...start.ridgelines.discs[0], ...disc }],
+/** A sky holding these, each the first one but for what's said of it. */
+const withOrbs = (...orbs: Partial<TOrb>[]): Partial<TLand> => ({
+	orbs: orbs.map((orb, i) => ({ ...start.ridgelines.orbs[0], id: `o${i + 1}`, ...orb })),
 });
+const NO_ORBS = withOrbs();
 const shapesOf = (settings: TSettings, box = BOX) => makePattern({ ...settings, box }).shapes;
 const linesOf = (shapes: TShape[]) => shapes.filter((shape) => shape.name.startsWith("Line "));
 
@@ -171,7 +185,7 @@ describe("a land in lines", () => {
 		expect(linesOf(cut).every((line) => line.fill === null)).toBe(true);
 		expect(cut.some((shape) => shape.name === "Ground")).toBe(true);
 		// With nothing behind the land there's nothing to hide: lines alone, as a plotter draws.
-		const alone = shapesOf(withLand({ hiddenLines: "cut", ...withDisc({ style: "none" }) }));
+		const alone = shapesOf(withLand({ hiddenLines: "cut", ...NO_ORBS }));
 		expect(alone.some((shape) => shape.name === "Ground")).toBe(false);
 	});
 
@@ -179,7 +193,7 @@ describe("a land in lines", () => {
 		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
 		const pointsIn = (settings: TSettings) =>
 			shapesOf(settings, box).reduce((sum, shape) => sum + shape.points.length, 0);
-		const flat = withLand({ tremble: 0, ...withDisc({ style: "none" }) }, { height: 0, count: 10 });
+		const flat = withLand({ tremble: 0, ...NO_ORBS }, { height: 0, count: 10 });
 		expect(pointsIn(flat)).toBeLessThan(10 * 18 + 10);
 		expect(pointsIn({ ...startingSettingsOf("ridgelines") })).toBeLessThan(12_000);
 		const finest = withLand(
@@ -288,7 +302,7 @@ describe("what a land's own settings do", () => {
 					landFill: "mist",
 					colorsBy: "height",
 					roomBeside: 0.1,
-					...withDisc({ style: "none" }),
+					...NO_ORBS,
 				}),
 			],
 			[
@@ -331,25 +345,21 @@ describe("what a land's own settings do", () => {
 		},
 	);
 
-	it("draws every sun there is, each behind the land", () => {
-		const [disc] = start.ridgelines.discs;
-		const discs = [
-			{ ...disc, halo: 0.5 },
-			{ ...disc, id: "d2", style: "ring" as const, x: 0.2 },
-			{ ...disc, id: "d3", style: "lines" as const, x: 0.8 },
-		];
-		const names = shapesOf(withLand({ discs })).map((shape) => shape.name);
-		expect(names.filter((name) => name === "Sun")).toHaveLength(3);
-		expect(names.filter((name) => name === "Halo")).toHaveLength(1);
-		expect(names.lastIndexOf("Sun")).toBeLessThan(names.indexOf("Line 1"));
-		expect(shapesOf(withLand({ discs: [] })).some((shape) => shape.name === "Sun")).toBe(false);
+	it("draws every sun and moon there is, the first the farthest and all behind the land", () => {
+		const orbs = withOrbs({ halo: 0.5 }, { style: "ring", x: 0.2 }, { style: "lines", x: 0.8 });
+		const names = shapesOf(withLand(orbs)).map((shape) => shape.name);
+		const inSky = names.filter((name) => /^(Sun or moon|Halo) /.test(name));
+		expect(inSky).toEqual(["Halo 1", "Sun or moon 1", "Sun or moon 2", "Sun or moon 3"]);
+		expect(names.indexOf("Sun or moon 3")).toBeLessThan(names.indexOf("Line 1"));
+		const without = shapesOf(withLand(NO_ORBS)).map((shape) => shape.name);
+		expect(without.some((name) => name.startsWith("Sun or moon"))).toBe(false);
 	});
 
 	it("begins the peaks' color at one height, with no blend", () => {
 		const lines = linesOf(
 			shapesOf(
 				withLand(
-					{ colorsBy: "peaks", peakLine: 0.35, ...withDisc({ style: "none" }) },
+					{ colorsBy: "peaks", peakLine: 0.35, ...NO_ORBS },
 					{ variant: "range", height: 0.8 },
 				),
 			),
@@ -379,19 +389,181 @@ describe("what a land's own settings do", () => {
 	});
 });
 
+describe("a sky with several", () => {
+	const skyIn = (...orbs: Partial<TOrb>[]) =>
+		shapesOf(withLand(withOrbs(...orbs))).filter((shape) => shape.name.startsWith("Sun or moon"));
+	/** Whether a shape covers a place, its surfaces left empty counted as holes. */
+	const covers = (shape: TShape, x: number, y: number) =>
+		topologyOf(shape).surfaces.some(
+			(surface) =>
+				shape.surfaces[surface.key] !== null &&
+				isInsidePolygons(polygonsOfSurface(surface, indexShape(shape)), [x, y]),
+		);
+	const large = { size: 0.5, x: 0.5, y: 0.25, tone: 1 };
+	const small = { size: 0.1, x: 0.5, y: 0.25, tone: 1 };
+
+	it("shows a moon in front of a planet of its own color, with a gap round it", () => {
+		const [planet, moon] = skyIn(large, small);
+		const [x, y] = [0.5 * 960, 0.25 * 540];
+		const radius = 0.05 * 540;
+		expect(covers(moon, x, y)).toBe(true);
+		expect(covers(planet, x, y)).toBe(false);
+		expect(covers(planet, x + radius + 0.8, y)).toBe(false);
+		expect(covers(moon, x + radius + 0.8, y)).toBe(false);
+		expect(covers(planet, x + radius * 1.5, y)).toBe(true);
+		// Of another color, it shows by itself: nothing is cut.
+		const [whole] = skyIn({ ...large, tone: 0 }, small);
+		expect(covers(whole, x, y)).toBe(true);
+	});
+
+	it.each(["full", "fading", "ring", "lines"] as const)(
+		"never shows one behind through a nearer one drawn %s",
+		(style) => {
+			const [ring, lines] = skyIn(
+				{ ...large, style: "ring", size: 0.4, x: 0.6 },
+				{ ...large, style: "lines", size: 0.3 },
+				{ ...small, style, size: 0.2 },
+			);
+			const radius = 0.1 * 540;
+			for (const shape of [ring, lines]) {
+				expect(shape.isHidden).toBe(false);
+				for (const [x, y] of placesAlong(shape)) {
+					expect(Math.hypot(x - 480, y - 135)).toBeGreaterThan(radius - 0.5);
+				}
+			}
+		},
+	);
+
+	it("keeps one that's all behind another in the list, hidden", () => {
+		const [behind] = skyIn({ ...small, tone: 1 }, large);
+		expect(behind.isHidden).toBe(true);
+		expect(behind.points.length).toBeGreaterThan(0);
+	});
+
+	it("names the holes in one the same each time it's made, so they stay holes", () => {
+		const orbs = withOrbs(large, { ...small, x: 0.45 }, { ...small, x: 0.55 });
+		const planetOf = () =>
+			shapesOf(withLand(orbs)).find((shape) => shape.name === "Sun or moon 1")?.surfaces ?? {};
+		expect(Object.keys(planetOf())).toHaveLength(2);
+		expect(planetOf()).toEqual(planetOf());
+	});
+
+	it("lights the slopes from where each of them is, and by each side light", () => {
+		const filled = { landFill: "flat" as const, likeness: 0.9 };
+		const landOf = (land: Partial<TLand>) =>
+			JSON.stringify(
+				linesOf(shapesOf(withLand({ ...filled, ...NO_ORBS, ...land }))).map(({ fill }) => fill),
+			);
+		const left = landOf(withOrbs({ x: 0.1, slopeLight: 0.8 }));
+		const right = landOf(withOrbs({ x: 0.9, slopeLight: 0.8 }));
+		const both = landOf(withOrbs({ x: 0.1, slopeLight: 0.8 }, { x: 0.9, slopeLight: 0.8 }));
+		expect(new Set([landOf({}), left, right, both]).size).toBe(4);
+		const light = start.ridgelines.lights[0];
+		const one = landOf({ lights: [{ ...light, strength: -0.6 }] });
+		const two = landOf({
+			lights: [
+				{ ...light, strength: -0.6 },
+				{ ...light, id: "l2", strength: 0.6, tint: 1 },
+			],
+		});
+		expect(two).not.toBe(one);
+	});
+
+	it.each(ORB_SETTINGS.map((one) => [one.path, one] as const))(
+		"is changed by every setting of one of them: %s",
+		(path, setting) => {
+			const base = {
+				...large,
+				size: 0.3,
+				x: 0.4,
+				tone: 0.5,
+				halo: 0.3,
+				slopeLight: 0.4,
+				shine: 0.4,
+			};
+			const land = { landFill: "flat" as const };
+			const before = drawn(withLand({ ...land, ...withOrbs(base) }));
+			const value = setting.type === "number" ? setting.max / (setting.by ?? 1) : "ring";
+			expect(drawn(withLand({ ...land, ...withOrbs({ ...base, [path]: value }) }))).not.toBe(
+				before,
+			);
+		},
+	);
+});
+
+describe("adding a sun or moon", () => {
+	it("lists every setting one has", () => {
+		const held = Object.keys(start.ridgelines.orbs[0]).filter((key) => key !== "id");
+		expect(ORB_SETTINGS.map((one) => one.path).sort()).toEqual(held.sort());
+	});
+
+	it("puts the first on the horizon, and others clear of those there and of the edge", () => {
+		let settings = withLand(NO_ORBS);
+		for (let i = 0; i < 5; i++) {
+			const orb = newOrb(settings);
+			const { orbs } = settings.ridgelines;
+			const [across, down] = [orb.x * 960, orb.y * 540];
+			const radius = (orb.size / 2) * 540;
+			expect(across - radius).toBeGreaterThan(0);
+			expect(across + radius).toBeLessThan(960);
+			expect(down - radius).toBeGreaterThan(0);
+			for (const other of orbs) {
+				const apart = Math.hypot(across - other.x * 960, down - other.y * 540);
+				expect(apart, `${orb.id} and ${other.id}`).toBeGreaterThan(radius + (other.size / 2) * 540);
+			}
+			settings = withLand({ orbs: [...orbs, orb] });
+		}
+		const sizes = settings.ridgelines.orbs.map((orb) => orb.size);
+		expect(new Set(sizes).size).toBeGreaterThan(2);
+	});
+
+	it("puts one where it's asked for, and moves and removes it by its id", () => {
+		const settings = withLand(withOrbs({}, { x: 0.2 }));
+		const list = placedListOf(settings);
+		const { patch, id } = list?.withAdded({ x: 0.7, y: 0.2 }) ?? { patch: {}, id: "" };
+		expect(id).toBe("o3");
+		expect(patch.ridgelines?.orbs[2]).toMatchObject({ x: 0.7, y: 0.2 });
+		expect(list?.withMoved("o2", 0.4, 0.3).ridgelines?.orbs[1]).toMatchObject({ x: 0.4, y: 0.3 });
+		expect(list?.without("o1").ridgelines?.orbs.map((orb) => orb.id)).toEqual(["o2"]);
+		expect(placedListOf(startingSettingsOf("waves"))).toBeNull();
+		const full = Array.from({ length: MOST_ORBS }, (_, i) => ({ id: `o${i + 1}` }));
+		expect(RidgelinesSchema.safeParse({ orbs: full }).success).toBe(true);
+		expect(RidgelinesSchema.safeParse({ orbs: [...full, { id: "o99" }] }).success).toBe(false);
+	});
+
+	it("names its settings by its place, and lets them take keyframes", () => {
+		const settings = withLand(withOrbs({}, { x: 0.2 }));
+		expect(patternSettingName(settings, "ridgelines.orbs.o2.slopeLight")).toBe(
+			"Sun or moon 2 slope light",
+		);
+		expect(isKeyframable(settings, "ridgelines.orbs.o2.x")).toBe(true);
+	});
+});
+
 describe("a random land", () => {
 	const thrown = Array.from({ length: 80 }, (_, seed) => randomPattern(seed + 1, "ridgelines"));
 
 	it("comes in every style, filled and in lines, with a sun and without", () => {
 		expect(new Set(thrown.map((one) => one.variant)).size).toBe(STYLES.length);
 		expect(new Set(thrown.map((one) => one.ridgelines.landFill)).size).toBe(3);
-		expect(new Set(thrown.map((one) => one.ridgelines.discs[0].style)).size).toBeGreaterThan(3);
+		expect(new Set(thrown.map((one) => one.ridgelines.orbs[0]?.style)).size).toBeGreaterThan(3);
+	});
+
+	it("has more than one sun or moon now and then, each clear of the ground it's on", () => {
+		const several = Array.from({ length: 300 }, (_, seed) =>
+			randomPattern(seed + 1, "ridgelines"),
+		).filter((one) => one.ridgelines.orbs.length > 1);
+		expect(several.length).toBeGreaterThan(9);
+		expect(several.length).toBeLessThan(60);
+		for (const { ridgelines } of several) {
+			expect(new Set(ridgelines.orbs.map((orb) => orb.id)).size).toBe(ridgelines.orbs.length);
+		}
 	});
 
 	it("holds what a land can hold, and glows on dark grounds only", () => {
 		for (const { ridgelines, colors } of thrown) {
 			expect(RidgelinesSchema.parse(ridgelines)).toEqual(ridgelines);
-			if (ridgelines.glowStrength > 0 || ridgelines.discs[0].halo > 0) {
+			if (ridgelines.glowStrength > 0 || ridgelines.orbs.some((orb) => orb.halo > 0)) {
 				expect(lightnessOf(colors[0])).toBeLessThan(0.45);
 			}
 		}

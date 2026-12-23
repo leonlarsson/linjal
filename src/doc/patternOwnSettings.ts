@@ -1,3 +1,4 @@
+import { lightnessOf } from "#/lib/color";
 import { seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
@@ -5,9 +6,11 @@ import { compositionOf } from "./patternNuIndustrial";
 import {
 	HeatGroundSchema,
 	HeatSpecksSchema,
+	MOST_ORBS,
 	NuIndustrialGridSchema,
 	NuIndustrialHeroSchema,
-	RidgelinesDiscSchema,
+	RidgelinesLightSchema,
+	RidgelinesOrbSchema,
 	type TPattern,
 } from "./schema";
 
@@ -791,16 +794,16 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 	},
 ];
 
-const discOf = ({ ridgelines }: TSettings) => ridgelines.discs[0];
-const noDisc = (settings: TSettings) =>
-	(discOf(settings)?.style ?? "none") === "none" ? "Choose a Sun style first." : null;
 /** Why what picks among the colors does nothing: only one is drawn with. */
-const oneColor = ({ colors }: TSettings) =>
+export const oneColor = ({ colors }: Pick<TSettings, "colors">) =>
 	colors.length < 3 ? "There's only one color to draw with. Add another." : null;
 const noLandColors = (settings: TSettings) =>
 	settings.lineColor !== null && settings.ridgelines.landFill === "none"
 		? "Line color is one color. Set it back to Auto first."
 		: oneColor(settings);
+
+const noSideLight = ({ ridgelines }: TSettings) =>
+	ridgelines.lights[0]?.strength ? null : "Turn up Side light first.";
 
 const RIDGELINES_GROUPS: IOwnGroup[] = [
 	{
@@ -916,10 +919,28 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 				},
 			),
 			percent(
-				"ridgelines.sideLight",
+				"ridgelines.lights.*.strength",
 				"Side light",
 				"How strongly the slopes are lit from the right, the other side in shade. Below 0, from the left.",
 				{ min: -100 },
+			),
+			percent(
+				"ridgelines.lights.*.tint",
+				"Side light tint",
+				"How much of a color the light has: at 0% it's all but white.",
+				{ ownerPath: "ridgelines.lights.*.strength", label: "Tint", whyOff: noSideLight },
+			),
+			percent(
+				"ridgelines.lights.*.tone",
+				"Side light color",
+				"Which color that is: at 0% the second one, at 100% the last.",
+				{
+					ownerPath: "ridgelines.lights.*.strength",
+					label: "Tint color",
+					whyOff: (settings) =>
+						noSideLight(settings) ??
+						(settings.ridgelines.lights[0]?.tint ? oneColor(settings) : "Turn up Tint first."),
+				},
 			),
 			percent("ridgelines.haze", "Haze", "How much the far lines fade into the background."),
 			percent(
@@ -996,54 +1017,6 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 				label: "Reach",
 				whyOff: ({ ridgelines }) => noGlow(ridgelines.glowStrength),
 			},
-		],
-	},
-	{
-		id: "ridgelines-sun",
-		title: "Sun",
-		keywords: "moon disc circle planet reflection water",
-		settings: [
-			{
-				type: "choice",
-				path: "ridgelines.discs.*.style",
-				name: "Sun style",
-				hint: "A sun or a moon behind the land: whole, fading out downward, as a ring, or drawn in lines.",
-				options: [
-					{ value: "none", label: "None" },
-					{ value: "full", label: "Full" },
-					{ value: "fading", label: "Fade" },
-					{ value: "ring", label: "Ring" },
-					{ value: "lines", label: "Lines" },
-				],
-				thrown: ["none"],
-			},
-			percent(
-				"ridgelines.discs.*.size",
-				"Sun size",
-				"How wide it is, as a share of the picture's shorter side.",
-				{ min: 2, max: 150, whyOff: noDisc },
-			),
-			percent("ridgelines.discs.*.x", "Sun across", "How far across the picture it is.", {
-				whyOff: noDisc,
-			}),
-			percent("ridgelines.discs.*.y", "Sun down", "How far down the picture it is.", {
-				whyOff: noDisc,
-			}),
-			percent(
-				"ridgelines.discs.*.tone",
-				"Sun color",
-				"Which color it has: at 0% the second one, at 100% the last.",
-				{ whyOff: (settings) => noDisc(settings) ?? oneColor(settings) },
-			),
-			percent("ridgelines.discs.*.halo", "Halo", "How strongly the air round it is lit.", {
-				whyOff: noDisc,
-			}),
-			percent(
-				"ridgelines.discs.*.shine",
-				"Reflection",
-				"How much of its light lies on the lines in front of it, as on water.",
-				{ whyOff: noDisc },
-			),
 		],
 	},
 ];
@@ -1186,18 +1159,200 @@ export const CONNECTION_SETTINGS: TOwnSetting<TConnection>[] = [
 	percent("sway", "Sway", "How far it swings from side to side as Flow plays."),
 ];
 
-/** What a setting of one in a list of a heat map's own is called: `heat.points.p2.x`. */
-export const ownItemName = (heat: TPattern["heat"], path: string): string | null => {
-	const [, list, id, key] = path.split(".");
-	if (list !== "points" && list !== "connections") {
+export type TOrb = TPattern["ridgelines"]["orbs"][number];
+
+/** The settings of each sun, moon or planet behind Ridgelines (`ridgelines.orbs`). */
+export const ORB_SETTINGS: TOwnSetting<TOrb>[] = [
+	{
+		type: "choice",
+		path: "style",
+		name: "Style",
+		hint: "How it's drawn: whole, fading out downward, as a ring, or in lines like the land.",
+		options: [
+			{ value: "full", label: "Full" },
+			{ value: "fading", label: "Fade" },
+			{ value: "ring", label: "Ring" },
+			{ value: "lines", label: "Lines" },
+		],
+		thrown: [],
+	},
+	percent("size", "Size", "How wide it is, as a share of the picture's shorter side.", {
+		min: 2,
+		max: 150,
+	}),
+	percent("x", "Across", "How far across the picture it is: 50% is the middle."),
+	percent("y", "Down", "How far down the picture it is."),
+	percent("tone", "Color", "Which color it has: at 0% the second one, at 100% the last."),
+	percent("halo", "Halo", "How strongly the air round it is lit."),
+	percent(
+		"shine",
+		"Reflection",
+		"How much of its light lies on the lines in front of it, as on water.",
+	),
+	percent(
+		"slopeLight",
+		"Slope light",
+		"How strongly it lights the slopes that face it, those that face away in shade.",
+	),
+];
+
+/** Another orb's size beside those there: a smaller one and a larger one in turn, none like the last. */
+const NEXT_SIZES = [0.13, 0.08, 0.18, 0.05, 0.1];
+/** How finely the sky is searched for a place for it. */
+const PLACES_ASKED = 24;
+
+/**
+ * Another orb: where it's put, or, put nowhere, where the sky has most room for it, clear of the
+ * others, the land and the picture's edge. It's another size and another color than those there.
+ */
+export const newOrb = (
+	{ colors, ridgelines }: Pick<TSettings, "colors" | "ridgelines">,
+	at?: { x: number; y: number },
+): TOrb => {
+	const { orbs, roomAbove } = ridgelines;
+	const made = RidgelinesOrbSchema.parse({ id: freeIdIn(orbs, "o") });
+	if (orbs.length === 0) {
+		// The first stands on the horizon, a little of it behind the land.
+		const y = Math.max(roomAbove - 0.14, 0.12);
+		return { ...made, x: keptShare(at?.x ?? 0.5), y: keptShare(at?.y ?? y) };
+	}
+	const largest = orbs.reduce((best, orb) => (orb.size > best.size ? orb : best));
+	const wanted = largest.size < 0.2 ? 0.34 : NEXT_SIZES[(orbs.length - 1) % NEXT_SIZES.length];
+	// The colors there are to draw with, the clearest on the ground first, and the least used of them.
+	const last = Math.max(colors.length - 2, 1);
+	const tones = colors
+		.slice(1)
+		.map((color, i) => ({
+			tone: Math.round((i / last) * 100) / 100,
+			clear: Math.abs(lightnessOf(color) - lightnessOf(colors[0])),
+		}))
+		.filter(({ clear }) => clear > 0.3)
+		.sort((a, b) => b.clear - a.clear);
+	const usedBy = (tone: number) =>
+		orbs.filter((orb) => Math.abs(orb.tone - tone) < 0.5 / last).length;
+	const [{ tone }] = [...tones, { tone: 1, clear: 0 }].reduce(
+		([best], one) => [usedBy(one.tone) < usedBy(best.tone) ? one : best],
+		[tones[0] ?? { tone: 1, clear: 0 }],
+	);
+	/** The best place in the sky for one of this size, and how much room there is round it. */
+	const placeFor = (size: number) => {
+		// As in a square picture, which has the least room there can be.
+		const roomAt = (x: number, y: number) =>
+			Math.min(
+				// The land's peaks stand up into the lower part of the sky.
+				(Math.max(roomAbove, 0.16) * 0.8 - y) * 1.2,
+				(y - size / 2) * 1.6,
+				(x - size / 2) * 1.2,
+				(1 - x - size / 2) * 1.2,
+				...orbs.map((orb) => Math.hypot(orb.x - x, orb.y - y) - (orb.size + size) / 2),
+			);
+		let best = { size, x: 0.5, y: size, room: Number.NEGATIVE_INFINITY };
+		for (let i = 1; i < PLACES_ASKED; i++) {
+			for (let k = 1; k < PLACES_ASKED; k++) {
+				const [x, y] = [i / PLACES_ASKED, (k / PLACES_ASKED) * Math.max(roomAbove, 0.2)];
+				// Past what a sky needs, more room is no better: near the others they read as one sky.
+				const room = Math.min(roomAt(x, y), 0.09) - Math.hypot(largest.x - x, largest.y - y) * 0.02;
+				best = room > best.room ? { size, x, y, room } : best;
+			}
+		}
+		return best;
+	};
+	// In a full sky, a smaller one.
+	const places = [1, 0.7, 0.5].map((by) => placeFor(Math.round(wanted * by * 100) / 100));
+	const best = places.find(({ room }) => room > 0.02) ?? places[places.length - 1];
+	const size = at ? wanted : best.size;
+	const { x, y } = at ?? best;
+	return {
+		...made,
+		size,
+		tone,
+		x: keptShare(x),
+		y: keptShare(y),
+		halo: Math.round(largest.halo * 70) / 100,
+		shine: Math.round(largest.shine * 60) / 100,
+		slopeLight: Math.round(largest.slopeLight * 50) / 100,
+	};
+};
+
+/** Things of a pattern that each have a place on the picture, where they can be put by hand. */
+export interface IPlacedList {
+	/** What one of them is called, and several. */
+	name: string;
+	names: string;
+	items: { id: string; x: number; y: number }[];
+	most: number;
+	/** The change that puts one more in, at a place if it's given one, and that one's id. */
+	withAdded: (at?: { x: number; y: number }) => { patch: Partial<TSettings>; id: string };
+	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
+	without: (id: string) => Partial<TSettings>;
+}
+
+/** What of a pattern can be placed on the picture, or null: a heat map's hotspots, a land's orbs. */
+export const placedListOf = (settings: TSettings): IPlacedList | null => {
+	const { heat, ridgelines } = settings;
+	const withOrbs = (orbs: TOrb[]) => ({ ridgelines: { ...ridgelines, orbs } });
+	switch (settings.kind) {
+		case "heatmap":
+			return {
+				name: "Hotspot",
+				names: "Hotspots",
+				items: heat.points,
+				most: MOST_HOTSPOTS,
+				withAdded: (at) => {
+					const added = newHotspot(heat.points, at);
+					return { patch: { heat: { ...heat, points: [...heat.points, added] } }, id: added.id };
+				},
+				withMoved: (id, x, y) => ({ heat: withHotspotAt(heat, id, x, y) }),
+				without: (id) => ({ heat: withoutHotspot(heat, id) }),
+			};
+		case "ridgelines":
+			return {
+				name: "Sun or moon",
+				names: "Suns and moons",
+				items: ridgelines.orbs,
+				most: MOST_ORBS,
+				withAdded: (at) => {
+					const added = newOrb(settings, at);
+					return { patch: withOrbs([...ridgelines.orbs, added]), id: added.id };
+				},
+				withMoved: (id, x, y) =>
+					withOrbs(
+						ridgelines.orbs.map((orb) =>
+							orb.id === id ? { ...orb, x: keptShare(x), y: keptShare(y) } : orb,
+						),
+					),
+				without: (id) => withOrbs(ridgelines.orbs.filter((orb) => orb.id !== id)),
+			};
+		default:
+			return null;
+	}
+};
+
+/** The one picked in such a list, or the one added last while none is. */
+export const pickedIn = <T extends { id: string }>(items: T[], id: string | null) =>
+	items.find((one) => one.id === id) ?? items.at(-1);
+
+/** A list of a kind's own that's shown whole: what one of it is called, and its settings. */
+const ITEM_LISTS: Record<string, { name: string; settings: { path: string; name: string }[] }> = {
+	"heat.points": { name: "Hotspot", settings: HOTSPOT_SETTINGS },
+	"heat.connections": { name: "Connection", settings: CONNECTION_SETTINGS },
+	"ridgelines.orbs": { name: "Sun or moon", settings: ORB_SETTINGS },
+};
+
+/** What a setting of one in such a list is called: `heat.points.p2.x` is Hotspot 2 across. */
+export const ownItemName = (
+	settings: Partial<Pick<TSettings, "heat" | "ridgelines">>,
+	path: string,
+): string | null => {
+	const [group, list, id, key] = path.split(".");
+	const listed = ITEM_LISTS[`${group}.${list}`];
+	const held = settings[group as "heat" | "ridgelines"] as Record<string, unknown> | undefined;
+	if (!listed || !held) {
 		return null;
 	}
-	const items: { id: string }[] = heat[list];
-	const settings: { path: string; name: string }[] =
-		list === "points" ? HOTSPOT_SETTINGS : CONNECTION_SETTINGS;
-	const name = settings.find((one) => one.path === key)?.name ?? key;
-	const place = items.findIndex((one) => one.id === id) + 1;
-	return `${list === "points" ? "Hotspot" : "Connection"} ${place} ${name.toLowerCase()}`;
+	const name = listed.settings.find((one) => one.path === key)?.name ?? key;
+	const place = (held[list] as { id: string }[]).findIndex((one) => one.id === id) + 1;
+	return `${listed.name} ${place} ${name.toLowerCase()}`;
 };
 
 const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
@@ -1232,7 +1387,7 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	specks: { ...HeatSpecksSchema.parse({ id: "s1", count: 0 }) },
 	heroes: { ...NuIndustrialHeroSchema.parse({ id: "h1", subject: "none" }) },
 	grids: { ...NuIndustrialGridSchema.parse({ id: "g1", style: "none" }) },
-	discs: { ...RidgelinesDiscSchema.parse({ id: "d1", style: "none" }) },
+	lights: { ...RidgelinesLightSchema.parse({ id: "l1" }) },
 };
 
 /** Where one of a kind's own settings is: its group, and which list of it, if it's in one. */

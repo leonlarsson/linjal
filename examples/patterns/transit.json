@@ -1,0 +1,215 @@
+{
+	"v": 5,
+	"pattern": {
+		"kind": "ridgelines",
+		"variant": "range",
+		"seed": 11,
+		"count": 76,
+		"size": 300,
+		"stray": 0.45,
+		"height": 0.5,
+		"lineWidth": 0.5,
+		"lineOpacity": 0.5,
+		"colors": [
+			"#0b0a1a",
+			"#3d2a63",
+			"#a3476f",
+			"#f08a5d",
+			"#ffe3b0"
+		],
+		"ridgelines": {
+			"landFill": "flat",
+			"likeness": 0.86,
+			"depth": 0.6,
+			"roomAbove": 0.46,
+			"roomBelow": -0.15,
+			"skyLight": 0.2,
+			"haze": 0.25,
+			"orbs": [
+				{
+					"id": "o1",
+					"size": 0.62,
+					"x": 0.6,
+					"y": 0.33,
+					"tone": 0.36,
+					"shine": 0
+				},
+				{
+					"id": "o2",
+					"size": 0.09,
+					"x": 0.13,
+					"y": 0.13,
+					"tone": 0.7,
+					"shine": 0
+				},
+				{
+					"id": "o3",
+					"size": 0.15,
+					"x": 0.08,
+					"y": 0.62,
+					"halo": 0,
+					"shine": 0,
+					"slopeLight": 0
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "ridgelines.orbs.o3.x",
+				"keys": [
+					{
+						"id": "x0",
+						"time": 0,
+						"value": 0.08,
+						"ease": "linear"
+					},
+					{
+						"id": "x1",
+						"time": 14.4,
+						"value": 0.92,
+						"ease": "linear"
+					},
+					{
+						"id": "x2",
+						"time": 16,
+						"value": 0.08,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "ridgelines.orbs.o3.y",
+				"keys": [
+					{
+						"id": "y0",
+						"time": 0,
+						"value": 0.62,
+						"ease": "easeOut"
+					},
+					{
+						"id": "y1",
+						"time": 7.2,
+						"value": 0.17,
+						"ease": "easeIn"
+					},
+					{
+						"id": "y2",
+						"time": 14.4,
+						"value": 0.62,
+						"ease": "linear"
+					},
+					{
+						"id": "y3",
+						"time": 16,
+						"value": 0.62,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "ridgelines.orbs.o3.halo",
+				"keys": [
+					{
+						"id": "halo0",
+						"time": 0,
+						"value": 0,
+						"ease": "easeOut"
+					},
+					{
+						"id": "halo1",
+						"time": 3,
+						"value": 0.9,
+						"ease": "linear"
+					},
+					{
+						"id": "halo2",
+						"time": 11.4,
+						"value": 0.9,
+						"ease": "easeIn"
+					},
+					{
+						"id": "halo3",
+						"time": 14.4,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "halo4",
+						"time": 16,
+						"value": 0,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "ridgelines.orbs.o3.slopeLight",
+				"keys": [
+					{
+						"id": "slopeLight0",
+						"time": 0,
+						"value": 0,
+						"ease": "easeOut"
+					},
+					{
+						"id": "slopeLight1",
+						"time": 3.4,
+						"value": 0.95,
+						"ease": "linear"
+					},
+					{
+						"id": "slopeLight2",
+						"time": 11,
+						"value": 0.95,
+						"ease": "easeIn"
+					},
+					{
+						"id": "slopeLight3",
+						"time": 14.4,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "slopeLight4",
+						"time": 16,
+						"value": 0,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "ridgelines.skyLight",
+				"keys": [
+					{
+						"id": "skyLight0",
+						"time": 0,
+						"value": 0.2,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "skyLight1",
+						"time": 7.2,
+						"value": 0.55,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "skyLight2",
+						"time": 14.4,
+						"value": 0.2,
+						"ease": "linear"
+					},
+					{
+						"id": "skyLight3",
+						"time": 16,
+						"value": 0.2,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

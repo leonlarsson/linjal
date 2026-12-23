@@ -682,7 +682,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Ultramarine", colors: ["#1f2bff", "#8f9bff", "#ffffff"] },
 			{ name: "Arcade", colors: ["#07060f", "#5b2bff", "#ff2d9b", "#ffd84a"] },
 		],
-		simpleOwn: ["ridgelines.landFill", "ridgelines.discs.*.style"],
+		simpleOwn: ["ridgelines.landFill"],
 	},
 	{
 		id: "dither",
@@ -965,7 +965,7 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
  * The timeline names a pattern's keyframed settings by it, so they read as the fields do.
  */
 export const patternSettingName = (
-	options: Pick<TPatternOptions, "kind"> & Partial<Pick<TPatternOptions, "heat">>,
+	options: Pick<TPatternOptions, "kind"> & Partial<Pick<TPatternOptions, "heat" | "ridgelines">>,
 	path: string,
 ): string => {
 	const kind = patternKindOf(options.kind);
@@ -998,7 +998,7 @@ export const patternSettingName = (
 		flowShift: "Flow",
 	};
 	return (
-		(options.heat && first === "heat" ? ownItemName(options.heat, path) : null) ??
+		ownItemName(options, path) ??
 		ownSettingName(path) ??
 		names[first] ??
 		first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())

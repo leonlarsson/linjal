@@ -933,11 +933,11 @@ export const NuIndustrialSchema = z.object({
 		.default(() => [NuIndustrialGridSchema.parse({ id: "g1" })]),
 });
 
-/** A sun or a moon behind the land of Ridgelines. */
-export const RidgelinesDiscSchema = z.object({
+/** A sun, a moon or a planet behind the land of Ridgelines. */
+export const RidgelinesOrbSchema = z.object({
 	id: ItemIdSchema,
 	/** How it's drawn: filled, fading out downward, as a ring, or in level lines like the land. */
-	style: z.enum(["none", "full", "fading", "ring", "lines"]).default("full"),
+	style: z.enum(["full", "fading", "ring", "lines"]).default("full"),
 	/** How wide, as a share of the shorter side. */
 	size: z.number().min(0.02).max(1.5).default(0.36),
 	/** Where its middle is, as shares of the way across and down. */
@@ -945,11 +945,27 @@ export const RidgelinesDiscSchema = z.object({
 	y: z.number().min(0).max(1).default(0.3),
 	/** Which color it takes, from the second at 0 to the last at 1. */
 	tone: z.number().min(0).max(1).default(1),
-	/** How much of its light falls on the lines in front of it, from 0 to 1. */
-	shine: z.number().min(0).max(1).default(0.5),
 	/** How strongly the air round it is lit, from 0 to 1. */
 	halo: z.number().min(0).max(1).default(0),
+	/** How much of its light falls on the lines in front of it, from 0 to 1. */
+	shine: z.number().min(0).max(1).default(0.5),
+	/** How strongly it lights the slopes that face it, and leaves the others in shade. */
+	slopeLight: z.number().min(0).max(1).default(0),
 });
+
+/** A light on the land of Ridgelines from beside the picture. */
+export const RidgelinesLightSchema = z.object({
+	id: ItemIdSchema,
+	/** How strongly the slopes are lit: from the left below 0, from the right above it. */
+	strength: z.number().min(-1).max(1).default(0),
+	/** How much of a color its light has: at 0 it's as good as white. */
+	tint: z.number().min(0).max(1).default(0),
+	/** Which color that is, from the second at 0 to the last at 1. */
+	tone: z.number().min(0).max(1).default(1),
+});
+
+/** The most orbs a land can have behind it. */
+export const MOST_ORBS = 12;
 
 /** What only Ridgelines go by: how the land lies, how it's seen, and what it's drawn with. */
 export const RidgelinesSchema = z.object({
@@ -985,8 +1001,12 @@ export const RidgelinesSchema = z.object({
 	peakLine: z.number().min(0.05).max(1).default(0.6),
 	/** How much the far lines fade into the ground. */
 	haze: z.number().min(0).max(1).default(0),
-	/** How strongly the slopes are lit from one side: the left below 0, the right above it. */
-	sideLight: z.number().min(-1).max(1).default(0),
+	/** The lights from beside the picture: the fields work the first. */
+	lights: z
+		.array(RidgelinesLightSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [RidgelinesLightSchema.parse({ id: "l1" })]),
 	/** What fills the land under each line: the ground's own color, the line's, or that in mist. */
 	landFill: z.enum(["none", "flat", "mist"]).default("none"),
 	/** How much the sky lights up towards the horizon. */
@@ -994,12 +1014,12 @@ export const RidgelinesSchema = z.object({
 	glowStrength: z.number().min(0).max(3).default(0),
 	/** How far the glow spreads, in px. */
 	glowReach: z.number().min(0).max(120).default(16),
-	/** The suns and moons behind it, the first lowest: the fields work the first. */
-	discs: z
-		.array(RidgelinesDiscSchema)
-		.max(6)
+	/** The suns, moons and planets behind it, the first farthest away: each hides those before it. */
+	orbs: z
+		.array(RidgelinesOrbSchema)
+		.max(MOST_ORBS)
 		.refine(hasOwnIds, OWN_IDS)
-		.default(() => [RidgelinesDiscSchema.parse({ id: "d1" })]),
+		.default(() => [RidgelinesOrbSchema.parse({ id: "o1" })]),
 });
 
 /** What only a Dither goes by: how its picture is lit, and how that's broken into specks. */

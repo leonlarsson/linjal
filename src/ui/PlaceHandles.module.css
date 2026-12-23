@@ -1,4 +1,4 @@
-/* What a click does while hotspots are placed, along the top of the picture's room. */
+/* What a click does while things are placed, along the top of the picture's room. */
 .bar {
 	display: flex;
 	align-items: center;
@@ -20,12 +20,12 @@
 	font-size: 12px;
 }
 
-/* What's inside the picture's margin, which hotspots' places are shares of. */
+/* What's inside the picture's margin, which their places are shares of. */
 .handles {
 	position: absolute;
 }
 
-/* A hotspot on the picture, its number in it as in the list: not a kit button. */
+/* One of them on the picture, its number in it as in the list: not a kit button. */
 .handle {
 	all: unset;
 	position: absolute;

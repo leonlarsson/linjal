@@ -21,9 +21,9 @@
 			"depth": 0.85,
 			"winding": 0.45,
 			"roomAbove": 0.42,
-			"discs": [
+			"orbs": [
 				{
-					"id": "d1",
+					"id": "o1",
 					"style": "lines",
 					"size": 0.4,
 					"y": 0.28,

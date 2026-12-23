@@ -17,6 +17,7 @@ import rotor from "../../examples/patterns/rotor.json";
 import silk from "../../examples/patterns/silk.json";
 import spiral from "../../examples/patterns/spiral.json";
 import swell from "../../examples/patterns/swell.json";
+import transit from "../../examples/patterns/transit.json";
 import vortex from "../../examples/patterns/vortex.json";
 import wildfire from "../../examples/patterns/wildfire.json";
 
@@ -66,4 +67,5 @@ export const PATTERN_EXAMPLES: IPatternExample[] = [
 	exampleOf("canyon", "Canyon", canyon),
 	exampleOf("moonrise", "Moonrise", moonrise),
 	exampleOf("highlands", "Highlands", highlands),
+	exampleOf("transit", "Transit", transit),
 ];

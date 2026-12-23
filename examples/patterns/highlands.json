@@ -17,15 +17,20 @@
 		],
 		"ridgelines": {
 			"landFill": "flat",
-			"sideLight": 0.8,
+			"lights": [
+				{
+					"id": "l1",
+					"strength": 0.8
+				}
+			],
 			"likeness": 0.85,
 			"colorsBy": "peaks",
 			"peakLine": 0.55,
 			"depth": 0.6,
 			"roomBelow": -0.15,
-			"discs": [
+			"orbs": [
 				{
-					"id": "d1",
+					"id": "o1",
 					"size": 0.22,
 					"x": 0.3,
 					"y": 0.2,
