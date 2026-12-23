@@ -146,7 +146,7 @@ test("a kind with no examples says so, and a grid's tile takes one without its m
 	page,
 }) => {
 	await openPatterns(page, "bricks");
-	await expect(rowOf(page)).toContainText("No examples of Bricks yet.");
+	await expect(rowOf(page)).toContainText("None of Bricks yet");
 	await openPatterns(page, "waves");
 	await page.getByText("Grid", { exact: true }).click();
 	// The picture's middle is the gap between two tiles; a little up and to the left is a tile.

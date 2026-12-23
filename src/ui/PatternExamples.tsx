@@ -13,7 +13,7 @@ import type { TPatternSettings } from "#/editor/patterns";
 
 import { ExampleGallery } from "./ExampleGallery";
 import { ExamplePicture, saidOfExample } from "./ExamplePicture";
-import { Button, Hint, matchesFilter, useFieldFilter, usePanelFilter } from "./kit";
+import { Button, matchesFilter, useFieldFilter, usePanelFilter } from "./kit";
 import { useIsNear } from "./useIsNear";
 
 import styles from "./PatternExamples.module.css";
@@ -60,7 +60,8 @@ interface IPatternExamplesProps {
 
 /**
  * Examples beside the kinds: a row of the kind in hand's own, never more than four, and the way
- * to the gallery of them all. Searched, it's those found instead.
+ * to the gallery of them all. Searched, it's those found instead. It's no setting, so it's a band of
+ * its own between lines, titled as a section is.
  */
 export const PatternExamples = ({ settings, motion, onPick, onHold }: IPatternExamplesProps) => {
 	const [isOpen, setIsOpen] = useState(false);
@@ -86,14 +87,16 @@ export const PatternExamples = ({ settings, motion, onPick, onHold }: IPatternEx
 		<div className={styles.searchable} {...useFieldFilter(WORDS)}>
 			<fieldset className={styles.examples} aria-label="Examples">
 				<div className={styles.head}>
-					<span className={styles.label}>Examples</span>
+					<h3 className={styles.title}>Examples</h3>
+
+					{shown.length === 0 && <span className={styles.none}>None of {kind.name} yet</span>}
 
 					<Button size="sm" icon="grid" onClick={() => setIsOpen(true)}>
 						Show all {PATTERN_EXAMPLES.length}
 					</Button>
 				</div>
 
-				{shown.length > 0 ? (
+				{shown.length > 0 && (
 					<div className={styles.row}>
 						{shown.map((example) => (
 							<RowTile
@@ -104,8 +107,6 @@ export const PatternExamples = ({ settings, motion, onPick, onHold }: IPatternEx
 							/>
 						))}
 					</div>
-				) : (
-					<Hint>No examples of {kind.name} yet.</Hint>
 				)}
 			</fieldset>
 

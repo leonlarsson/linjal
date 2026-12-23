@@ -7,26 +7,47 @@
 	display: none;
 }
 
+/* A band of its own, from edge to edge of the column: examples are something to start from, not a
+   setting, and between two lines they don't read as one more field. */
 .examples {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 8px;
 	min-width: 0;
-	margin: 0;
-	padding: 0;
+	margin: 4px calc(-1 * var(--column-pad, 10px));
+	padding: 8px var(--column-pad, 10px);
 	border: 0;
+	border-top: 1px solid var(--border);
+	border-bottom: 1px solid var(--border);
 }
 
 .head {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 6px;
+	gap: 8px;
 }
 
-.label {
+.head > button {
+	flex: none;
+	margin-left: auto;
+}
+
+/* As a section's title and its summary are. */
+.title {
+	flex: none;
+	margin: 0;
+	color: var(--text);
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.none {
+	min-width: 0;
+	overflow: hidden;
 	color: var(--text-muted);
 	font-size: 11px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 /* As the kinds' pictures above it: four across. */
