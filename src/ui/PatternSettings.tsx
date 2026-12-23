@@ -268,6 +268,7 @@ const drawKindPicture = (
 		// The picture is a quarter of an artboard's size: its lines are kept thin.
 		lineWidth: picture.lineWidth ?? Math.min(settings.lineWidth, 1),
 		angle: startsWith?.angle ?? settings.angle,
+		lineStyle: startsWith?.lineStyle ?? settings.lineStyle,
 		box: { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height },
 	});
 	showPicture(

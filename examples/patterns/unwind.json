@@ -17,6 +17,7 @@
 		],
 		"oneLine": {
 			"thickness": 0.5,
+			"endDots": [],
 			"companions": [
 				{
 					"id": "c1",

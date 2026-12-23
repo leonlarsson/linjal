@@ -75,24 +75,42 @@ export const drawnPartOf = ({ drawnShare, drawShift }: TOneLine): TStretch => {
 		: [0, drawnShare * Math.max(turn * 2 - 1, A_HAIR)];
 };
 
-/** The parts of a stretch its dashes cover. */
+/**
+ * How much of the bare room beside the line the gaps along it are at most, unless Gap asks for more:
+ * what's nearest to a dash or a dot is then always the next one along the line, and it's followed.
+ */
+const DASH_GAP_SHARE = 0.45;
+/** Dots have no direction of their own to lead on by, so they lie closer. */
+const DOT_GAP_SHARE = 0.18;
+
+/** The most dashes or dots there are: more than the longest line needs. */
+const MOST_DASHES = 20_000;
+
+/** The parts of a stretch its dashes cover, where the line runs finest `width` wide in its `room`. */
 const dashesIn = (
 	options: TPatternOptions,
 	[from, to]: TStretch,
 	line: IOneLine,
 	width: number,
+	room: number,
 ): { stretches: TStretch[]; isDotted: boolean } => {
-	const { lineStyle, lineDashScale, lineGapScale, lineDashOffset } = options;
+	const { lineStyle, lineEnds, lineDashScale, lineGapScale, lineDashOffset } = options;
 	if (lineStyle === "solid") {
 		return { stretches: [[from, to]], isDotted: false };
 	}
 	const isDotted = lineStyle === "dotted";
+	const beside = Math.max(room - width, 0) * (isDotted ? DOT_GAP_SHARE : DASH_GAP_SHARE);
+	// Round and square ends reach half the line's width into the gap from either side.
+	const ends = isDotted || lineEnds === "round" || lineEnds === "square" ? width : 0;
 	const dash = isDotted ? 0 : width * 4 * lineDashScale;
-	const gap = isDotted ? width * 2.5 * lineGapScale : width * 3 * lineGapScale;
+	const gap = isDotted
+		? (width + Math.min(width * 1.5, beside)) * lineGapScale
+		: Math.min(width * 3, beside) * lineGapScale + ends;
 	// A whole number of them, so a line that comes back round has no odd one where it began.
-	const count = clamp(Math.round(line.length / (dash + gap)), 1, 6000);
+	const count = clamp(Math.round(line.length / (dash + gap)), 1, MOST_DASHES);
 	const step = line.length / count;
-	const long = isDotted ? 0.01 : (step * dash) / (dash + gap);
+	// What's left over by fitting them goes to the dashes, so the gaps stay as wide as they should be.
+	const long = isDotted ? 0.01 : Math.max(step - gap, (step * dash) / (dash + gap) / 2);
 	const start = mod(lineDashOffset, 1) * step;
 	const stretches: TStretch[] = [];
 	for (let i = -1; i <= count; i++) {
@@ -613,11 +631,13 @@ export const oneLineIn = (options: TPatternOptions): IPatternMade => {
 		return [shape, ...ends];
 	};
 
+	const finest = line.square * line.finest;
 	const { stretches, isDotted } = dashesIn(
 		options,
 		[from, to],
 		line,
-		look.plainWidth(line.square * line.finest),
+		look.plainWidth(finest),
+		finest,
 	);
 	// Dashes are flat and lines round unless something else is asked for; a dot is always round.
 	const cap: TCap =

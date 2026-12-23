@@ -220,7 +220,10 @@ describe("One line", () => {
 
 	it("is one stroke from end to end where it has one color and one width, as a plotter wants it", () => {
 		for (const variant of STYLES) {
-			const shapes = madeWith({ variant, colors: ["#ffffff", "#000000"] }, { roundness: 0.5 });
+			const shapes = madeWith(
+				{ variant, colors: ["#ffffff", "#000000"] },
+				{ roundness: 0.5, endDots: [] },
+			);
 			expect(shapes.map(({ name }) => name)).toEqual(["Backdrop", "Line"]);
 			const svg = displayListToSvg(buildDisplayList(newDoc({ ...BOX, shapes }), 0));
 			const strokes = [...svg.matchAll(/<path[^>]*stroke-width[^>]*>/g)].map(([path]) => path);
@@ -268,6 +271,38 @@ describe("One line", () => {
 			}
 		}
 	});
+
+	it.each(["dotted", "dashed"] as const)(
+		"reads as one line when it's %s: what's nearest is the next along it, not the row beside it",
+		(lineStyle) => {
+			for (const lineEnds of ["auto", "round", "square"] as const) {
+				for (const size of [8, 20, 38, 90]) {
+					for (const thickness of [0.05, 0.2, 0.5, 0.8, 0.95]) {
+						const name = `${lineEnds} ${size} ${thickness}`;
+						const { points, edges, stroke } = lineOf(
+							madeWith({ variant: "folded", size, lineStyle, lineEnds }, { thickness }),
+						);
+						const at = new Map(points.map((point) => [point.id, point]));
+						const reached = new Set(edges.map(({ b }) => b));
+						const left = new Set(edges.map(({ a }) => a));
+						// Each dash or dot from where it begins to where it ends, in order along the line.
+						const starts = points.filter(({ id }) => left.has(id) && !reached.has(id));
+						const ends = points.filter(({ id }) => reached.has(id) && !left.has(id));
+						expect(starts.length, name).toBeGreaterThan(3);
+						expect(ends.length, name).toBe(starts.length);
+						const reach = stroke.cap === "butt" ? 0 : stroke.width;
+						// The bare room between it and the row beside it.
+						const beside = stroke.width / thickness - stroke.width;
+						for (let i = 1; i < starts.length; i++) {
+							const [from, to] = [at.get(ends[i - 1].id), at.get(starts[i].id)];
+							const gap = Math.hypot((to?.x ?? 0) - (from?.x ?? 0), (to?.y ?? 0) - (from?.y ?? 0));
+							expect(gap - reach, name).toBeLessThan(beside * 0.55 + 0.02);
+						}
+					}
+				}
+			}
+		},
+	);
 
 	it("comes back to where it started as each of its motions goes round once", () => {
 		const settings = { variant: "folded", size: 40, lineStyle: "dashed" as const };

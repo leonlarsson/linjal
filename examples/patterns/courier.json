@@ -17,6 +17,7 @@
 		],
 		"oneLine": {
 			"thickness": 0.34,
+			"endDots": [],
 			"pulses": [
 				{
 					"id": "p1",

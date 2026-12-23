@@ -1523,7 +1523,7 @@ export const OneLineEndDotSchema = z.object({
 	id: ItemIdSchema,
 	at: z.enum(["both", "start", "end"]).default("both"),
 	/** How large, as a share of the room the line has there: 0 is none. */
-	size: z.number().min(0).max(1).default(0),
+	size: z.number().min(0).max(1).default(1),
 });
 
 /** What only One line goes by: how its line is drawn, what bends it and what runs along it. */

@@ -266,6 +266,11 @@ export const withOneLineLook = <T extends TSettings>(settings: T, random: () => 
 		lineStyle: "solid",
 		center: [0.5, 0.5],
 		...rest,
-		oneLine: { ...settings.oneLine, ...oneLine },
+		// Its ends are left plain: a dot at each says it's one line, which a look has no need of.
+		oneLine: {
+			...settings.oneLine,
+			endDots: settings.oneLine.endDots.map((dot) => ({ ...dot, size: 0 })),
+			...oneLine,
+		},
 	};
 };

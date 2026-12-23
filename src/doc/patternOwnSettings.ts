@@ -3479,7 +3479,7 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	sways: { ...OneLineSwaySchema.parse({ id: "s1" }) },
 	swells: { ...OneLineSwellSchema.parse({ id: "s1" }) },
 	glows: { ...OneLineGlowSchema.parse({ id: "g1" }) },
-	endDots: { ...OneLineEndDotSchema.parse({ id: "d1" }) },
+	endDots: { ...OneLineEndDotSchema.parse({ id: "d1", size: 0 }) },
 };
 
 /** Where one of a kind's own settings is: its group, and which list of it, if it's in one. */

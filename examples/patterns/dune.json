@@ -18,6 +18,7 @@
 		],
 		"oneLine": {
 			"thickness": 0.6,
+			"endDots": [],
 			"coloring": "place",
 			"sways": [
 				{

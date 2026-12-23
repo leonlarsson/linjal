@@ -220,7 +220,7 @@ export interface IColorSet {
 }
 
 /** The settings a kind can start with a value of its own for (`startsWith`). */
-type TStartingSetting = "angle" | "stray" | "cellGap" | "lineWidth";
+type TStartingSetting = "size" | "angle" | "stray" | "cellGap" | "lineWidth" | "lineStyle";
 
 export interface IPatternKind {
 	/** The link version it came with, when not there from the start: older grids never throw it. */
@@ -984,6 +984,9 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		randomCounts: [2, 9],
 		cellsPerSquare: MOST_CELLS / MOST_SQUARES,
 		picture: { size: 8, count: 3 },
+		// Whole and coarse enough to be followed from end to end: dots carried over from another kind
+		// would be a field of dots, with nothing to say that they're one line.
+		startsWith: { size: 64, lineStyle: "solid" },
 		simpleOwn: ["oneLine.thickness", "oneLine.focuses.*.shape"],
 		turnsOwnColors: true,
 		keepsBackdrop: true,
