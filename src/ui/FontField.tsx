@@ -1,5 +1,5 @@
 import type { TFontId } from "#/doc/schema";
-import { fontChoices } from "#/editor/text";
+import { fontChoices } from "#/editor/fonts";
 
 import { SelectField } from "./kit";
 

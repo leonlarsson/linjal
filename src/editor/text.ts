@@ -1,29 +1,15 @@
-import antonUrl from "@fontsource/anton/files/anton-latin-400-normal.woff?url";
-import serifUrl from "@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff?url";
-import interUrl from "@fontsource/inter/files/inter-latin-700-normal.woff?url";
-import monoUrl from "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff?url";
-import groteskUrl from "@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff?url";
-import type { Font } from "opentype.js";
-
 import { isOutlineProperty } from "#/doc/animatable";
 import { lineOfShape, sceneOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
 import { makeGroup, newShape } from "#/doc/makers";
 import { moveOrigin } from "#/doc/operations";
-import {
-	FONT_IDS,
-	type TDoc,
-	type TFontId,
-	type TPaint,
-	type TShape,
-	type TText,
-} from "#/doc/schema";
+import type { TDoc, TPaint, TShape, TText } from "#/doc/schema";
 import { filledShapeFromPathData } from "#/doc/svgPath";
 import { measurePath, sizedCurves, startOnPath } from "#/doc/textOnPath";
-import { keepOnHotReload } from "#/lib/hot";
 import { isEmptyBounds, type TVec } from "#/lib/math";
 
 import { changeAnimated } from "./change";
+import { fontNow, type ITextFont, loadFont } from "./fonts";
 import { boundsOfShape } from "./hitTest";
 import {
 	editor,
@@ -43,53 +29,6 @@ import { textSpot } from "./tools/text";
  * about it (fill, stroke, glow, transform, effects, keyframes) is a shape's. Converting it to
  * shapes gives the letters as shapes of their own, with points to edit.
  */
-
-export interface IFontChoice {
-	id: TFontId;
-	label: string;
-}
-
-/** The fonts that come with the app, each a file fetched when text is first set in it. */
-const BUILT_IN: Record<TFontId, { label: string; url: string }> = {
-	inter: { label: "Inter Bold", url: interUrl },
-	grotesk: { label: "Space Grotesk Bold", url: groteskUrl },
-	serif: { label: "DM Serif Display", url: serifUrl },
-	anton: { label: "Anton", url: antonUrl },
-	mono: { label: "JetBrains Mono Bold", url: monoUrl },
-};
-
-const fonts = keepOnHotReload("fonts", () => ({
-	loading: new Map<TFontId, Promise<Font>>(),
-	/** The fonts read so far, to set text without waiting. */
-	ready: new Map<TFontId, Font>(),
-}));
-
-export const fontChoices = (): IFontChoice[] =>
-	FONT_IDS.map((id) => ({ id, label: BUILT_IN[id].label }));
-
-export const DEFAULT_FONT_ID: TFontId = FONT_IDS[0];
-
-/** A font already read, or null while it's still on its way (`loadFont` fetches it). */
-export const fontNow = (id: TFontId): Font | null => fonts.ready.get(id) ?? null;
-
-/** Reads a font: its file is fetched once, and the font reader with the first one. */
-export const loadFont = (id: TFontId): Promise<Font> => {
-	const known = fonts.loading.get(id);
-	if (known) {
-		return known;
-	}
-	const loading = fetch(BUILT_IN[id].url)
-		.then((response) => response.arrayBuffer())
-		.then(async (data) => (await import("opentype.js")).parse(data))
-		.then((font) => {
-			fonts.ready.set(id, font);
-			return font;
-		});
-	fonts.loading.set(id, loading);
-	// A failed load is tried again the next time it's asked for.
-	loading.catch(() => fonts.loading.delete(id));
-	return loading;
-};
 
 export interface ITextOptions {
 	text: string;
@@ -127,7 +66,7 @@ export interface ITextLayout {
 }
 
 /** How wide a run of text is set. */
-const widthOf = (font: Font, text: string, options: ITextOptions) => {
+const widthOf = (font: ITextFont, text: string, options: ITextOptions) => {
 	const scale = options.size / font.unitsPerEm;
 	const glyphs = font.stringToGlyphs(text);
 	let width = 0;
@@ -142,7 +81,7 @@ const widthOf = (font: Font, text: string, options: ITextOptions) => {
 };
 
 /** A typed line as the lines that fit the box: broken between words, never inside one. */
-const wrapLine = (font: Font, line: string, options: ITextOptions, width: number) => {
+const wrapLine = (font: ITextFont, line: string, options: ITextOptions, width: number) => {
 	const lines: string[] = [];
 	let current = "";
 	for (const word of line.split(" ")) {
@@ -161,7 +100,7 @@ const wrapLine = (font: Font, line: string, options: ITextOptions, width: number
 const tidy = (value: number) => Math.round(value * 1000) / 1000;
 
 /** The letters of one row, each turned to follow the line under it. */
-const layoutOnPath = (font: Font, options: ITextOptions): ITextLayout => {
+const layoutOnPath = (font: ITextFont, options: ITextOptions): ITextLayout => {
 	const onPath = options.onPath as NonNullable<TText["onPath"]>;
 	const scale = options.size / font.unitsPerEm;
 	const path = measurePath(onPath);
@@ -231,7 +170,7 @@ const layoutOnPath = (font: Font, options: ITextOptions): ITextLayout => {
 };
 
 /** Where every letter of the text goes: each line set from x = 0 by its alignment, the first baseline at y = 0. */
-export const layoutText = (font: Font, options: ITextOptions): ITextLayout => {
+export const layoutText = (font: ITextFont, options: ITextOptions): ITextLayout => {
 	if (options.onPath) {
 		return layoutOnPath(font, options);
 	}
@@ -268,7 +207,10 @@ export const layoutText = (font: Font, options: ITextOptions): ITextLayout => {
 				missing.push(character);
 				return;
 			}
-			const d = glyph.getPath(starts[i] + left, baseline, options.size).toPathData(3);
+			// Not made shorter: that drops a letter's last side, which a stroke would then leave out.
+			const d = glyph
+				.getPath(starts[i] + left, baseline, options.size)
+				.toPathData({ decimalPlaces: 3, flipY: false, optimize: false });
 			if (d !== "") {
 				letters.push({ character, d });
 			}
@@ -297,7 +239,7 @@ const optionsOf = (text: TText): ITextOptions => ({
 const INK: TPaint = { kind: "solid", color: "#000000" };
 
 /** The points, edges and holes that the words draw, in the shape's own space. */
-const outlineOf = (font: Font, text: TText) => {
+const outlineOf = (font: ITextFont, text: TText) => {
 	const layout = layoutText(font, optionsOf(text));
 	const d = layout.letters.map((letter) => letter.d).join(" ");
 	const made = d === "" ? null : filledShapeFromPathData(d, "", INK);
@@ -334,7 +276,7 @@ export const placeText = async (
 	{ color, ...text }: IPlaceTextOptions,
 	lineId: string | null = null,
 ) => {
-	const font = await loadFont(text.fontId);
+	const font = await loadFont(text.fontId, text.content);
 	const { layout, points, edges, surfaces } = outlineOf(font, text);
 	if (edges.length === 0) {
 		notify("Nothing to place", "The font has no glyphs for this text.", "error");
@@ -381,79 +323,105 @@ export const PATH_OFFSET = "text.onPath.offset";
 /** Which change of a text is the latest asked for, so an earlier one still waiting for its font gives way. */
 const asked = new Map<string, number>();
 
-const setText = (shapeId: string, text: TText, font: Font) => {
+interface ISetText {
+	shapeId: string;
+	text: TText;
+	font: ITextFont;
+}
+
+/** Gives text shapes other words or another setting, all in one undo step. */
+const setTexts = (texts: ISetText[]) => {
 	const state = editor();
-	const before = shapeById(state.doc, shapeId);
-	if (!before?.text) {
+	const changes = texts.flatMap(({ shapeId, text, font }) => {
+		const before = shapeById(state.doc, shapeId);
+		if (!before?.text) {
+			return [];
+		}
+		// A change of alignment alone leaves the words where they are: only the side they grow
+		// from changes. So the shape is moved back by as far as its outline moved over.
+		const fontBefore = fontNow(before.text.fontId, before.text.content);
+		const slide =
+			text.align !== before.text.align && fontBefore
+				? middleOf(layoutText(fontBefore, optionsOf(before.text)))[0] -
+					middleOf(layoutText(fontBefore, optionsOf({ ...before.text, align: text.align })))[0]
+				: 0;
+		return [{ shapeId, wanted: text, slide, ...outlineOf(font, text) }];
+	});
+	if (changes.length === 0) {
 		return;
 	}
-	const { layout, points, edges, surfaces, text: laid } = outlineOf(font, text);
-	// A change of alignment alone leaves the words where they are: only the side they grow
-	// from changes. So the shape is moved back by as far as its outline moved over.
-	const fontBefore = fontNow(before.text.fontId);
-	const slide =
-		text.align !== before.text.align && fontBefore
-			? middleOf(layoutText(fontBefore, optionsOf(before.text)))[0] -
-				middleOf(layoutText(fontBefore, optionsOf({ ...before.text, align: text.align })))[0]
-			: 0;
 	state.commit(
 		(doc) => {
-			const shape = doc.shapes.find((candidate) => candidate.id === shapeId);
-			if (!shape?.text) {
-				return;
+			for (const { shapeId, wanted, slide, layout, points, edges, surfaces, text } of changes) {
+				const shape = doc.shapes.find((candidate) => candidate.id === shapeId);
+				if (!shape?.text) {
+					continue;
+				}
+				if (shape.name === titleOf(shape.text.content)) {
+					shape.name = titleOf(wanted.content);
+				}
+				shape.text = text;
+				shape.points = points;
+				shape.edges = edges;
+				shape.surfaces = surfaces;
+				if (slide !== 0) {
+					const turn = (shape.transform.rotation * Math.PI) / 180;
+					const along = slide * shape.transform.scaleX;
+					shape.transform.x += along * Math.cos(turn);
+					shape.transform.y += along * Math.sin(turn);
+				}
+				if (layout.width > 0 && layout.height > 0 && !wanted.onPath) {
+					// Around its new middle, without the words moving on the page.
+					moveOrigin(shape, middleOf(layout));
+				}
+				// Keyframes of points are of an outline that's gone, and off its line there's nothing
+				// left for those of the text's place along it to move.
+				doc.animation.tracks = doc.animation.tracks.filter(
+					(track) =>
+						track.shapeId !== shapeId ||
+						!(
+							isOutlineProperty(track.property) ||
+							(!wanted.onPath && track.property === PATH_OFFSET)
+						),
+				);
 			}
-			if (shape.name === titleOf(shape.text.content)) {
-				shape.name = titleOf(text.content);
-			}
-			shape.text = laid;
-			shape.points = points;
-			shape.edges = edges;
-			shape.surfaces = surfaces;
-			if (slide !== 0) {
-				const turn = (shape.transform.rotation * Math.PI) / 180;
-				const along = slide * shape.transform.scaleX;
-				shape.transform.x += along * Math.cos(turn);
-				shape.transform.y += along * Math.sin(turn);
-			}
-			if (layout.width > 0 && layout.height > 0 && !text.onPath) {
-				// Around its new middle, without the words moving on the page.
-				moveOrigin(shape, middleOf(layout));
-			}
-			// Keyframes of points are of an outline that's gone, and off its line there's nothing
-			// left for those of the text's place along it to move.
-			doc.animation.tracks = doc.animation.tracks.filter(
-				(track) =>
-					track.shapeId !== shapeId ||
-					!(isOutlineProperty(track.property) || (!text.onPath && track.property === PATH_OFFSET)),
-			);
 		},
-		{ coalesce: `text-${shapeId}` },
+		{ coalesce: `text-${changes.map(({ shapeId }) => shapeId).join(" ")}` },
 	);
 };
 
 /**
- * Changes a text shape's words or how they're set, and draws its outline again. At once when
- * the font is at hand (so typing stays in step), else as soon as it has been read.
+ * Changes the words of text shapes or how they're set, each by the same changes, and draws
+ * their outlines again. At once when the fonts are at hand (so typing stays in step), else as
+ * soon as they have been read.
  */
-export const changeText = (shapeId: string, changes: Partial<TText>) => {
-	const shape = shapeById(editor().doc, shapeId);
-	if (!shape?.text) {
-		return;
-	}
-	const text = { ...shape.text, ...changes };
-	const turn = (asked.get(shapeId) ?? 0) + 1;
-	asked.set(shapeId, turn);
-	const font = fontNow(text.fontId);
-	if (font) {
-		setText(shapeId, text, font);
-		return;
-	}
-	void loadFont(text.fontId).then((loaded) => {
-		if (asked.get(shapeId) === turn) {
-			setText(shapeId, text, loaded);
+export const changeTexts = (shapeIds: string[], changes: Partial<TText>) => {
+	const { doc } = editor();
+	const texts = shapeIds.flatMap((shapeId) => {
+		const was = shapeById(doc, shapeId)?.text;
+		if (!was) {
+			return [];
 		}
+		const turn = (asked.get(shapeId) ?? 0) + 1;
+		asked.set(shapeId, turn);
+		return [{ shapeId, turn, text: { ...was, ...changes } }];
 	});
+	const ready = texts.flatMap(({ shapeId, text }) => {
+		const font = fontNow(text.fontId, text.content);
+		return font ? [{ shapeId, text, font }] : [];
+	});
+	if (ready.length === texts.length) {
+		setTexts(ready);
+		return;
+	}
+	void Promise.all(
+		texts.map(async (one) => ({ ...one, font: await loadFont(one.text.fontId, one.text.content) })),
+	).then((loaded) => setTexts(loaded.filter(({ shapeId, turn }) => asked.get(shapeId) === turn)));
 };
+
+/** Changes one text shape's words or how they're set (`changeTexts`). */
+export const changeText = (shapeId: string, changes: Partial<TText>) =>
+	changeTexts([shapeId], changes);
 
 /**
  * Moves a text along its line. With keyframes it's a keyframe at the playhead, and the display
@@ -490,7 +458,7 @@ export const textAndLineOf = (shapes: TShape[]) => {
  * Draws a text's letters again as the document has it now, as part of the step the document
  * is at (no undo step of its own): for a text whose font wasn't read when it had to be laid.
  */
-const outlineAgain = (shapeId: string, font: Font) => {
+const outlineAgain = (shapeId: string, font: ITextFont) => {
 	editor().amendDoc((doc) => {
 		const shape = doc.shapes.find((candidate) => candidate.id === shapeId);
 		if (!shape?.text) {
@@ -512,7 +480,7 @@ const bringTextsUpToDate = (doc: TDoc) => {
 	for (const shape of doc.shapes) {
 		const onPath = shape.text?.onPath;
 		if (shape.text && onPath && onPath.letters.length === 0 && shape.points.length > 0) {
-			void loadFont(shape.text.fontId).then(
+			void loadFont(shape.text.fontId, shape.text.content).then(
 				(font) => outlineAgain(shape.id, font),
 				// A font that can't be read leaves the text as it is.
 				() => {},
@@ -593,12 +561,12 @@ const textsOnTheirLines = (before: TDoc, next: TDoc): TDoc => {
 			...shape.text,
 			onPath: { ...onPath, curves, isClosed: chain.isClosed },
 		};
-		const font = fontNow(text.fontId);
+		const font = fontNow(text.fontId, text.content);
 		const placed = { ...shape, text, ...place };
 		if (!font) {
 			// Its font isn't read yet: the letters are set again as soon as it is.
 			changes.set(shape.id, placed);
-			void loadFont(text.fontId).then((loaded) => outlineAgain(shape.id, loaded));
+			void loadFont(text.fontId, text.content).then((loaded) => outlineAgain(shape.id, loaded));
 			continue;
 		}
 		const laid = outlineOf(font, text);
@@ -713,7 +681,7 @@ export const releaseTextFromPath = () => {
 		changeText(id, { onPath: null });
 		// Its rows are laid out around the line's own start: put them back where the words were.
 		const now = middleOnPage(id);
-		if (was && now && fontNow(shape.text.fontId)) {
+		if (was && now && fontNow(shape.text.fontId, shape.text.content)) {
 			state.commit(
 				(doc) => {
 					const text = doc.shapes.find((candidate) => candidate.id === id);
@@ -730,7 +698,7 @@ export const releaseTextFromPath = () => {
 };
 
 /** The letters of a text shape as shapes of their own, looking as the text did. */
-const lettersOf = (shape: TShape, text: TText, font: Font, groupId: string) =>
+const lettersOf = (shape: TShape, text: TText, font: ITextFont, groupId: string) =>
 	layoutText(font, optionsOf(text)).letters.flatMap((letter) => {
 		const made = filledShapeFromPathData(letter.d, letter.character, INK);
 		if (!made) {
@@ -760,11 +728,10 @@ export const convertTextToShapes = async () => {
 	if (texts.length === 0) {
 		return;
 	}
-	const fontsById = new Map<string, Font>();
-	for (const shape of texts) {
-		const id = shape.text?.fontId ?? DEFAULT_FONT_ID;
-		if (!fontsById.has(id)) {
-			fontsById.set(id, await loadFont(id));
+	const fontOf = new Map<string, ITextFont>();
+	for (const { id, text } of texts) {
+		if (text) {
+			fontOf.set(id, await loadFont(text.fontId, text.content));
 		}
 	}
 	const state = editor();
@@ -774,7 +741,7 @@ export const convertTextToShapes = async () => {
 			const { id } = source;
 			const at = doc.shapes.findIndex((shape) => shape.id === id);
 			const shape = doc.shapes[at];
-			const font = source.text ? fontsById.get(source.text.fontId) : undefined;
+			const font = fontOf.get(id);
 			if (!shape?.text || !source.text) {
 				continue;
 			}
