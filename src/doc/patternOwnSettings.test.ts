@@ -41,7 +41,7 @@ import {
 } from "./patterns";
 import { HeatSchema, PatternSchema, SashikoSchema } from "./schema";
 
-const KINDS = ["heatmap", "dither", "nuIndustrial", "sashiko"] as const;
+const KINDS = ["heatmap", "dither", "nuIndustrial", "sashiko", "ridgelines"] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -74,7 +74,18 @@ describe("the settings only one kind goes by", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.entries(startingSettingsOf("heatmap")[key]).flatMap(([name, value]) =>
-				["grounds", "specks", "heroes", "grids", "seams", "hems", "mends", "stripes"].includes(name)
+				[
+					"grounds",
+					"specks",
+					"heroes",
+					"grids",
+					"seams",
+					"hems",
+					"mends",
+					"stripes",
+					"lights",
+					"peakBands",
+				].includes(name)
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")
 							.map((part) => `${key}.${name}.*.${part}`)
@@ -82,7 +93,16 @@ describe("the settings only one kind goes by", () => {
 			),
 		)
 			// Lists, whose items have settings of their own.
-			.filter((path) => !["heat.points", "heat.connections", "sashiko.motifs"].includes(path))
+			.filter(
+				(path) =>
+					![
+						"heat.points",
+						"heat.connections",
+						"sashiko.motifs",
+						"ridgelines.landforms",
+						"ridgelines.orbs",
+					].includes(path),
+			)
 			.sort();
 		expect(listed).toEqual(held);
 		for (const kind of KINDS) {

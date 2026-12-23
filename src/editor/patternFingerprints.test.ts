@@ -5,6 +5,8 @@ import { buildDisplayList } from "#/doc/displayList";
 import { isKeyframable, settingsAt } from "#/doc/patternMotion";
 import {
 	type IOwnNumber,
+	LANDFORM_SETTINGS,
+	ORB_SETTINGS,
 	OWN_KEYS,
 	ownPatch,
 	ownPathIn,
@@ -17,11 +19,13 @@ import {
 	PATTERN_KINDS,
 	randomPattern,
 	type TPatternOptions,
+	withVariant,
 } from "#/doc/patterns";
 import {
 	HeatSchema,
 	NuIndustrialSchema,
 	PaintSchema,
+	RidgelinesSchema,
 	SashikoSchema,
 	type TEase,
 } from "#/doc/schema";
@@ -689,11 +693,11 @@ const FINGERPRINTS: Record<string, string> = {
 	"heatmap connection curved": "2bc77f20c37d621f",
 	"heatmap connection wavy": "5756636c8752b571",
 	"heatmap connection wandering": "d708cbfa8a57bcc6",
-	"grid seed 1": "da7cc8f1c2bfc442",
-	"grid seed 7": "b3e029a50b91d699",
-	"grid seed 99": "c52dc763a9fd2291",
+	"grid seed 1": "79b071245167b59c",
+	"grid seed 7": "25699ddf24a39b90",
+	"grid seed 99": "d37d99fbcd2ac80e",
 	"random seed 3": "48d40c917b9048c3",
-	"random seed 1234": "6e5938aba2d66835",
+	"random seed 1234": "fd96681c0a408d1e",
 	"random seed 777": "60e4f835a093a39a",
 	"random seed 31337": "d33d0dae72f769a1",
 	"nuIndustrial seed 1": "790e67483c8183db",
@@ -862,10 +866,105 @@ const FINGERPRINTS: Record<string, string> = {
 	"sashiko colors blend turned": "176d015fc6581080",
 	"sashiko two of each 4": "4c392e901148fb96",
 	"sashiko two of each 58": "7aff69d7bee956a5",
+	"ridgelines seed 1": "793f565996e28142",
+	"ridgelines seed 4242": "46148a4a6ec8eb30",
+	"ridgelines massif gradient": "793f565996e28142",
+	"ridgelines range gradient": "9b35972cc6a7aa54",
+	"ridgelines islands gradient": "25593a9ceaaeef96",
+	"ridgelines dunes gradient": "d8e880e6137af6fc",
+	"ridgelines crater gradient": "4b467f9905476125",
+	"ridgelines valley gradient": "0c930b27b6e50b6d",
+	"ridgelines marks mixed": "793f565996e28142",
+	"ridgelines gradient linear": "793f565996e28142",
+	"ridgelines gradient radial": "793f565996e28142",
+	"ridgelines gradient conic": "793f565996e28142",
+	"ridgelines gradient spiral": "793f565996e28142",
+	"ridgelines lines solid": "bc94709c30fcdc39",
+	"ridgelines lines dashed": "5ed325c9784de8d1",
+	"ridgelines lines dotted": "a2966e5093d35a23",
+	"ridgelines shares gradient": "793f565996e28142",
+	"ridgelines ends low": "63fe53197d71f7a9",
+	"ridgelines ends high": "1e1993ab987563f8",
+	"ridgelines.spread 0.7": "356165068320b9a4",
+	"ridgelines.likeness 0.7": "8ea289608cc00d4b",
+	"ridgelines.sharpness 0.7": "4e45cf9b0a401568",
+	"ridgelines.winding 0.7": "bff01a4d696e29e9",
+	"ridgelines.tremble 0.7": "e38c3662baa05f69",
+	"ridgelines.depth 0.7": "859072e0a56dbcaf",
+	"ridgelines.horizonCurve 0.7": "7be0f628e0cff619",
+	"ridgelines.roomAbove 0.63": "81ae538ff28f4584",
+	"ridgelines.roomBelow 0.51": "69a14e118f8eb2a3",
+	"ridgelines.roomBeside 0.31": "b4a7ed10507f00e3",
+	"ridgelines.landFill none": "7cfc12a5454b10ad",
+	"ridgelines.landFill flat": "ae9fe92879e3ff69",
+	"ridgelines.landFill mist": "72fc549b398c5cd4",
+	"ridgelines.colorsBy line": "dae6dcd3d98c21d1",
+	"ridgelines.colorsBy height": "0ff0c7b7efeaccf4",
+	"ridgelines.colorsBy peaks": "7cfc12a5454b10ad",
+	"ridgelines.colorsBy one": "d09126a0e95fb942",
+	"ridgelines.peakLine 0.72": "19e6ae8c9b4636cc",
+	"ridgelines.haze 0.7": "57a64b3da8f6a1d1",
+	"ridgelines.skyLight 0.7": "5dc8c8b0e9cb585d",
+	"ridgelines.hiddenLines cut": "7cfc12a5454b10ad",
+	"ridgelines.hiddenLines covered": "7cfc12a5454b10ad",
+	"ridgelines.hiddenLines shown": "459d8de2a6f1a70b",
+	"ridgelines.widthGrowth 4.2": "e157282f68e47dbf",
+	"ridgelines.crossLineCount 56": "e562481e8a513931",
+	"ridgelines.glowStrength 2.1": "67993ef61f684c55",
+	"ridgelines.glowReach 84": "31fdf966094ca41e",
+	"ridgelines.lights.*.strength 0.4": "fc848eb34c69481d",
+	"ridgelines.lights.*.tint 0.7": "df864a5bfe2f2333",
+	"ridgelines.lights.*.tone 0.7": "d2a72583b841a06c",
+	"ridgelines.orbs style full": "7cfc12a5454b10ad",
+	"ridgelines.orbs style fading": "371d56eb76df6664",
+	"ridgelines.orbs style ring": "8f92ebcfd42fe65b",
+	"ridgelines.orbs style lines": "d828a9460830bf91",
+	"ridgelines.orbs size 1.06": "576caa4d17b5b2f4",
+	"ridgelines.orbs x 0.7": "c9cf6d403f8f980c",
+	"ridgelines.orbs y 0.7": "c0ac03d7b42cbf7a",
+	"ridgelines.orbs tone 0.7": "1ecff0f4b68e89e9",
+	"ridgelines.orbs halo 0.7": "a08b165f2a070c11",
+	"ridgelines.orbs shine 0.7": "80d933b48aa08eba",
+	"ridgelines.orbs slopeLight 0.7": "9d6f57ea6e6ed93c",
+	"ridgelines sky, none": "1fbcc02ba054699c",
+	"ridgelines sky, a moon on a planet of its color": "390a1072813e4770",
+	"ridgelines sky, a moon on a planet of another": "3a2115a8cee2ea77",
+	"ridgelines sky, each style behind a ring": "a1d2562c0e857d6c",
+	"ridgelines sky, two that light the slopes": "2df866656518ddc5",
+	"ridgelines two side lights": "4a472544fd7d1720",
+	"ridgelines.orbs angle 72": "0e665ea524dbcfc6",
+	"ridgelines sky, lines and a fade turned, behind another": "f780182d5ed6ebea",
+	"ridgelines.orbs separation 0.7": "d2997cfc199fb7b8",
+	"ridgelines sky, a row of one color, and lines set clear of what's behind": "a5bc7b5eaf17f0f5",
+	"ridgelines.orbs fillOpacity 0.7": "fe3f34b41c0b2fb8",
+	"ridgelines sky, seen through a fade, a ring and lines, each its own fill": "4b8fccfa94a78884",
+	"ridgelines.landShift 1.2": "06cefef66877c0b8",
+	"ridgelines.landforms height 0.4": "429216a062e6dd06",
+	"ridgelines.landforms width 1.41": "d9ef54f496141333",
+	"ridgelines.landforms shape mountain": "8b5387fce4aa9a9d",
+	"ridgelines.landforms shape crater": "5b52206cabf7d0aa",
+	"ridgelines.landforms x 0.7": "2e2f83acc660a4ff",
+	"ridgelines.landforms y 0.7": "a7f7c9dc1a08506a",
+	"ridgelines massif land, none": "95f90da3362c6888",
+	"ridgelines massif land, two peaks that meet": "ec6233a01f2ed575",
+	"ridgelines massif land, a valley at the foot of a peak": "131ebe0ff8e69461",
+	"ridgelines massif land, a crater with a valley in it": "b2773dbf304644f7",
+	"ridgelines range land, none": "f938feaaae1c14b6",
+	"ridgelines range land, two peaks that meet": "818bf96e4f0056ab",
+	"ridgelines range land, a valley at the foot of a peak": "7c26cf568c15292c",
+	"ridgelines range land, a crater with a valley in it": "625dd195aa56effc",
+	"ridgelines islands land, none": "96862bdb60b7e9b9",
+	"ridgelines islands land, two peaks that meet": "7558483bb8e4d0e5",
+	"ridgelines islands land, a valley at the foot of a peak": "7756734d98d3a507",
+	"ridgelines islands land, a crater with a valley in it": "7318262c12552c4b",
+	"ridgelines.peakBands.*.from 0.72": "09e643d2c2a9d95b",
+	"ridgelines.peakBands.*.tone 0.7": "9cb0421658909ee9",
+	"ridgelines two peak colors, land filled with none": "ac0a884b34ae69d5",
+	"ridgelines two peak colors, land filled with flat": "78028a4e59d3c2e2",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 5;
+const FINGERPRINTS_VERSION = 6;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -924,7 +1023,8 @@ const LINE_STYLES = ["solid", "dashed", "dotted"] as const;
 const one = (name: string, patch: Partial<TPatternSettings>): [string, IPatternPicture] => [
 	name,
 	{
-		settings: { ...DEFAULT_PATTERN, ...patch },
+		// As its style starts, the peaks of a land with it.
+		settings: { ...withVariant({ ...DEFAULT_PATTERN, ...patch }, patch.variant ?? ""), ...patch },
 		grid: DEFAULT_GRID,
 		width: 480,
 		height: 360,
@@ -966,11 +1066,35 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			stripes: [{ id: "t1", share: 0.4 }],
 		}),
 	}),
+	...(kind === "ridgelines" && {
+		size: 60,
+		count: 14,
+		ridgelines: {
+			...DEFAULT_PATTERN.ridgelines,
+			colorsBy: "peaks" as const,
+			crossLineCount: 12,
+			winding: 0.3,
+			glowStrength: 0.8,
+		},
+	}),
 });
 
 /** Those settings in a style that goes by the setting at a path. */
 const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSettings => {
 	const settings = withSomeOfAll(kind);
+	if (/\.lights\.\*\.(tint|tone)$/.test(path)) {
+		// Only a light that's on has a color.
+		const [light] = settings.ridgelines.lights;
+		const lights = [{ ...light, strength: 0.8, tint: 0.4, tone: 0.2 }];
+		return { ...settings, ridgelines: { ...settings.ridgelines, landFill: "flat", lights } };
+	}
+	if (path === "ridgelines.peakLine") {
+		return { ...settings, ridgelines: { ...settings.ridgelines, colorsBy: "height" } };
+	}
+	if (/\.(spread|landShift)$/.test(path)) {
+		// Only a land that isn't a plain has these.
+		return withVariant(settings, "range");
+	}
 	if (kind !== "nuIndustrial" || path.includes(".heroes.")) {
 		return settings;
 	}
@@ -1025,8 +1149,123 @@ const SASHIKO_TWOS = SashikoSchema.parse({
 });
 
 /** A value of a kind's own number setting well away from where it starts. */
-const ownFarOf = ({ min, max, step, by = 1 }: IOwnNumber) =>
+const ownFarOf = ({ min, max, step, by = 1 }: Pick<IOwnNumber, "min" | "max" | "step" | "by">) =>
 	(min + Math.round(((max - min) * 0.7) / step) * step) / by;
+
+/** Ridgelines with these suns and moons over it, each one that's there from the start but for these. */
+const underOrbs = (...orbs: object[]): TPatternSettings => {
+	const settings = withSomeOfAll("ridgelines");
+	const [first] = settings.ridgelines.orbs;
+	return {
+		...settings,
+		ridgelines: {
+			...settings.ridgelines,
+			orbs: orbs.map((orb, i) => ({ ...first, id: `o${i + 1}`, ...orb })),
+		},
+	};
+};
+
+/** Ridgelines in a style with these peaks and valleys on it. */
+const withLandforms = (variant: string, ...landforms: object[]): TPatternSettings => {
+	const settings = withSomeOfAll("ridgelines");
+	return {
+		...settings,
+		variant,
+		ridgelines: RidgelinesSchema.parse({
+			...settings.ridgelines,
+			landforms: landforms.map((one, i) => ({ id: `p${i + 1}`, isPlaced: true, ...one })),
+		}),
+	};
+};
+
+/** Lands with several, that meet, sink and stand in what the land has of its own. */
+const LANDFORMS: [string, object[]][] = [
+	["none", []],
+	[
+		"two peaks that meet",
+		[
+			{ x: 0.35, height: 0.7, width: 0.35 },
+			{ x: 0.55, y: 0.6, height: 0.4, width: 0.25 },
+		],
+	],
+	[
+		"a valley at the foot of a peak",
+		[
+			{ x: 0.35, height: 0.6, width: 0.4 },
+			{ x: 0.6, y: 0.65, height: -0.5, width: 0.3 },
+		],
+	],
+	[
+		"a crater with a valley in it",
+		[
+			{ shape: "crater", height: 0.5, width: 0.7 },
+			{ height: -0.2, width: 0.2 },
+		],
+	],
+];
+
+/** One that shows a setting of its own: only lines and a fade are any different turned or filled. */
+const orbShowing = (path: string, value?: unknown) => ({
+	...((path === "angle" || path === "fillOpacity") && { style: "lines" }),
+	...(value !== undefined && { [path]: value }),
+});
+
+/** Skies with several, where what's nearer cuts what's behind it. */
+const SKIES: [string, object[]][] = [
+	["none", []],
+	["a moon on a planet of its color", [{ size: 0.6 }, { size: 0.12, x: 0.55, y: 0.2 }]],
+	[
+		"a moon on a planet of another",
+		[
+			{ size: 0.6, tone: 0.2 },
+			{ size: 0.12, x: 0.55, y: 0.2 },
+		],
+	],
+	[
+		"each style behind a ring",
+		[
+			{ size: 0.4, x: 0.3 },
+			{ size: 0.4, x: 0.45, style: "fading" },
+			{ size: 0.4, x: 0.6, style: "lines" },
+			{ size: 0.4, x: 0.75, style: "ring" },
+			{ size: 0.3, x: 0.52, style: "ring" },
+		],
+	],
+	[
+		"lines and a fade turned, behind another",
+		[
+			{ size: 0.5, x: 0.35, style: "lines", angle: 35 },
+			{ size: 0.5, x: 0.65, style: "fading", angle: -110 },
+			{ size: 0.2, tone: 0.3 },
+		],
+	],
+	[
+		"a row of one color, and lines set clear of what's behind",
+		[
+			{ size: 0.4, x: 0.3 },
+			{ size: 0.3, x: 0.45, separation: 0.8 },
+			{ size: 0.3, x: 0.6, separation: 0 },
+			{ size: 0.2, x: 0.7, style: "lines", separation: 1 },
+		],
+	],
+	[
+		"seen through a fade, a ring and lines, each its own fill",
+		[
+			{ size: 0.4, x: 0.35, style: "fading" },
+			{ size: 0.4, x: 0.4 },
+			{ size: 0.3, x: 0.45, style: "ring", fillOpacity: 0.7 },
+			{ size: 0.3, x: 0.5, style: "lines", fillOpacity: 0.3 },
+			{ size: 0.3, x: 0.6, style: "fading", fillOpacity: 0 },
+		],
+	],
+	[
+		"two that light the slopes",
+		[
+			{ x: 0.15, tone: 0.5, slopeLight: 0.8, halo: 0.6 },
+			{ x: 0.85, slopeLight: 0.6, shine: 1 },
+		],
+	],
+];
 
 /**
  * Every kind with each of its variants, mark shapes and colorings, each gradient shape, its
@@ -1107,6 +1346,65 @@ const PICTURES: [string, IPatternPicture][] = [
 	...CONNECTIONS.map(([name, heat]) =>
 		one(`heatmap connection ${name}`, { ...withSomeOfAll("heatmap"), heat }),
 	),
+	...ORB_SETTINGS.flatMap((setting) =>
+		(setting.type === "choice"
+			? setting.options.map((option) => option.value)
+			: setting.type === "number"
+				? [ownFarOf(setting)]
+				: []
+		).map((value) =>
+			one(
+				`ridgelines.orbs ${setting.path} ${value}`,
+				// Separation is from one behind it, and what's hidden is behind it too.
+				underOrbs(
+					...(["separation", "fillOpacity"].includes(setting.path) ? [{ size: 0.4 }] : []),
+					orbShowing(setting.path, value),
+				),
+			),
+		),
+	),
+	...LANDFORM_SETTINGS.flatMap((setting) =>
+		(setting.type === "choice"
+			? setting.options.map((option) => option.value)
+			: setting.type === "number"
+				? [ownFarOf(setting)]
+				: []
+		).map((value) =>
+			one(
+				`ridgelines.landforms ${setting.path} ${value}`,
+				withLandforms("massif", {}, { x: 0.3, height: 0.3, width: 0.3, [setting.path]: value }),
+			),
+		),
+	),
+	...["massif", "range", "islands"].flatMap((variant) =>
+		LANDFORMS.map(([name, landforms]) =>
+			one(`ridgelines ${variant} land, ${name}`, withLandforms(variant, ...landforms)),
+		),
+	),
+	...SKIES.map(([name, orbs]) => one(`ridgelines sky, ${name}`, underOrbs(...orbs))),
+	...(["none", "flat"] as const).map((landFill) =>
+		one(`ridgelines two peak colors, land filled with ${landFill}`, {
+			...withSomeOfAll("ridgelines"),
+			ridgelines: RidgelinesSchema.parse({
+				landFill,
+				colorsBy: "peaks",
+				peakBands: [
+					{ id: "b1", from: 0.3, tone: 0.4 },
+					{ id: "b2", from: 0.7 },
+				],
+			}),
+		}),
+	),
+	one("ridgelines two side lights", {
+		...withSomeOfAll("ridgelines"),
+		ridgelines: RidgelinesSchema.parse({
+			landFill: "flat",
+			lights: [
+				{ id: "l1", strength: -0.7 },
+				{ id: "l2", strength: 0.5, tint: 1, tone: 0 },
+			],
+		}),
+	}),
 	// Each style of Nu Industrial with other sheets, and each way a poster is composed.
 	...["sheet", "poster", "panels", "icons", "tape"].flatMap((variant) =>
 		[2, 77].map((seed) =>
@@ -1297,6 +1595,13 @@ const VERSION_4_GRIDS: [number, string][] = [
 	[7, "b3e029a50b91d699"],
 	[99, "1934bd6f070845ea"],
 	[123, "fd2b471c08365ee5"],
+];
+
+/** Grids of version 5 links, as they drew then: with Sashiko, before Ridgelines. */
+const VERSION_5_GRIDS: [number, string][] = [
+	[1, "da7cc8f1c2bfc442"],
+	[7, "b3e029a50b91d699"],
+	[99, "c52dc763a9fd2291"],
 ];
 
 /** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
@@ -1899,6 +2204,159 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting of one in each of Sashiko's lists at 0.15": "5ec3003f29455235",
 	"setting of one in each of Sashiko's lists at 0.4": "91fbb69ceb280dfd",
 	"setting of one in each of Sashiko's lists at 0.85": "5ec3003f29455235",
+	"kind ridgelines at 0.15": "27f4cbb39f164da4",
+	"kind ridgelines at 0.4": "94659e3d5fe1e2de",
+	"kind ridgelines at 0.85": "27f4cbb39f164da4",
+	"setting flowShift ridgelines massif at 0.15": "511b157811284208",
+	"setting flowShift ridgelines massif at 0.4": "db1bc14381c7e492",
+	"setting flowShift ridgelines massif at 0.85": "511b157811284208",
+	"setting flowShift ridgelines range at 0.15": "17ce1dab9f757ef0",
+	"setting flowShift ridgelines range at 0.4": "e2f927f5f324d291",
+	"setting flowShift ridgelines range at 0.85": "17ce1dab9f757ef0",
+	"setting flowShift ridgelines islands at 0.15": "689b64f810e919e6",
+	"setting flowShift ridgelines islands at 0.4": "ad294c994974c3a3",
+	"setting flowShift ridgelines islands at 0.85": "689b64f810e919e6",
+	"setting flowShift ridgelines dunes at 0.15": "fc336cdefec326a7",
+	"setting flowShift ridgelines dunes at 0.4": "a59c2d491e6b0767",
+	"setting flowShift ridgelines dunes at 0.85": "fc336cdefec326a7",
+	"setting flowShift ridgelines crater at 0.15": "2d0acc185ad23376",
+	"setting flowShift ridgelines crater at 0.4": "e67ee0f61fcc157c",
+	"setting flowShift ridgelines crater at 0.85": "2d0acc185ad23376",
+	"setting flowShift ridgelines valley at 0.15": "381ea8aee80be46a",
+	"setting flowShift ridgelines valley at 0.4": "436092d1d876a9b3",
+	"setting flowShift ridgelines valley at 0.85": "381ea8aee80be46a",
+	"setting ridgelines.spread at 0.15": "e240358ae0c9617f",
+	"setting ridgelines.spread at 0.4": "bf7a12293044792c",
+	"setting ridgelines.spread at 0.85": "e240358ae0c9617f",
+	"setting ridgelines.likeness at 0.15": "978f7ac6dca744d5",
+	"setting ridgelines.likeness at 0.4": "9ed6c616a88b34cb",
+	"setting ridgelines.likeness at 0.85": "978f7ac6dca744d5",
+	"setting ridgelines.sharpness at 0.15": "01e298dc2f6cdb8e",
+	"setting ridgelines.sharpness at 0.4": "177bbb66cdcea90d",
+	"setting ridgelines.sharpness at 0.85": "01e298dc2f6cdb8e",
+	"setting ridgelines.winding at 0.15": "f8097d410550d794",
+	"setting ridgelines.winding at 0.4": "7c0ebff0bce900c5",
+	"setting ridgelines.winding at 0.85": "f8097d410550d794",
+	"setting ridgelines.tremble at 0.15": "95283a9f8c16b72b",
+	"setting ridgelines.tremble at 0.4": "7d771a6806f7a1b1",
+	"setting ridgelines.tremble at 0.85": "95283a9f8c16b72b",
+	"setting ridgelines.depth at 0.15": "623d8bfaa5b42b8b",
+	"setting ridgelines.depth at 0.4": "cd371e0871b041fa",
+	"setting ridgelines.depth at 0.85": "623d8bfaa5b42b8b",
+	"setting ridgelines.horizonCurve at 0.15": "a65bbf0af43d260c",
+	"setting ridgelines.horizonCurve at 0.4": "de1b1eed5f1792d6",
+	"setting ridgelines.horizonCurve at 0.85": "a65bbf0af43d260c",
+	"setting ridgelines.roomAbove at 0.15": "04960888811016bf",
+	"setting ridgelines.roomAbove at 0.4": "95b518fd17a63b9f",
+	"setting ridgelines.roomAbove at 0.85": "04960888811016bf",
+	"setting ridgelines.roomBelow at 0.15": "505fc69e91340467",
+	"setting ridgelines.roomBelow at 0.4": "637c22e3de2bce8d",
+	"setting ridgelines.roomBelow at 0.85": "505fc69e91340467",
+	"setting ridgelines.roomBeside at 0.15": "a31699630dd8650b",
+	"setting ridgelines.roomBeside at 0.4": "f60e89466cf1aa3d",
+	"setting ridgelines.roomBeside at 0.85": "a31699630dd8650b",
+	"setting ridgelines.peakLine at 0.15": "fd3567b3bef18d8d",
+	"setting ridgelines.peakLine at 0.4": "ff09323831c2d0b3",
+	"setting ridgelines.peakLine at 0.85": "fd3567b3bef18d8d",
+	"setting ridgelines.haze at 0.15": "0a546d2087e0b634",
+	"setting ridgelines.haze at 0.4": "1b433999c9aa2e2f",
+	"setting ridgelines.haze at 0.85": "0a546d2087e0b634",
+	"setting ridgelines.skyLight at 0.15": "d69624be398bd250",
+	"setting ridgelines.skyLight at 0.4": "d6a9c2ae35e74bdb",
+	"setting ridgelines.skyLight at 0.85": "d69624be398bd250",
+	"setting ridgelines.widthGrowth at 0.15": "396b7e9329ab01cd",
+	"setting ridgelines.widthGrowth at 0.4": "0fa7a346f79d47ba",
+	"setting ridgelines.widthGrowth at 0.85": "396b7e9329ab01cd",
+	"setting ridgelines.crossLineCount at 0.15": "785ec8b133a84ea2",
+	"setting ridgelines.crossLineCount at 0.4": "de3ec9291832a37d",
+	"setting ridgelines.crossLineCount at 0.85": "785ec8b133a84ea2",
+	"setting ridgelines.glowStrength at 0.15": "131e59bbeb8dd949",
+	"setting ridgelines.glowStrength at 0.4": "b0848b7a873e640e",
+	"setting ridgelines.glowStrength at 0.85": "131e59bbeb8dd949",
+	"setting ridgelines.glowReach at 0.15": "b1a229d0ce9bbf54",
+	"setting ridgelines.glowReach at 0.4": "9e52b55ae17a2ad4",
+	"setting ridgelines.glowReach at 0.85": "b1a229d0ce9bbf54",
+	"example canyon at 0.15": "3846bd7b8c044173",
+	"example canyon at 0.4": "69b262570765c61a",
+	"example canyon at 0.85": "93e8c7e3309aa530",
+	"example moonrise at 0.15": "0c653eaa9b60443f",
+	"example moonrise at 0.4": "6eb522caca094730",
+	"example moonrise at 0.85": "5c17dccb4c2adb23",
+	"example highlands at 0.15": "b831170b13d83677",
+	"example highlands at 0.4": "2d1c634ac1488770",
+	"example highlands at 0.85": "89c66003f60b9454",
+	"setting ridgelines.lights.*.strength at 0.15": "97aeab67e3ea7516",
+	"setting ridgelines.lights.*.strength at 0.4": "033dcacbe9191565",
+	"setting ridgelines.lights.*.strength at 0.85": "97aeab67e3ea7516",
+	"setting ridgelines.lights.*.tint at 0.15": "e7cbc9b5aea22135",
+	"setting ridgelines.lights.*.tint at 0.4": "ab6d2da1c49ba717",
+	"setting ridgelines.lights.*.tint at 0.85": "e7cbc9b5aea22135",
+	"setting ridgelines.lights.*.tone at 0.15": "148fdbbab897ea8f",
+	"setting ridgelines.lights.*.tone at 0.4": "c2e39cad04badc49",
+	"setting ridgelines.lights.*.tone at 0.85": "148fdbbab897ea8f",
+	"setting ridgelines.orbs size at 0.15": "bcfeff604bdac39c",
+	"setting ridgelines.orbs size at 0.4": "2b100c66337098a6",
+	"setting ridgelines.orbs size at 0.85": "bcfeff604bdac39c",
+	"setting ridgelines.orbs x at 0.15": "bf1449cd4c8d9922",
+	"setting ridgelines.orbs x at 0.4": "6d5475318f70a373",
+	"setting ridgelines.orbs x at 0.85": "bf1449cd4c8d9922",
+	"setting ridgelines.orbs y at 0.15": "6a11312f4cf6349d",
+	"setting ridgelines.orbs y at 0.4": "0039f39cc3a5804f",
+	"setting ridgelines.orbs y at 0.85": "6a11312f4cf6349d",
+	"setting ridgelines.orbs tone at 0.15": "b09512939216fd71",
+	"setting ridgelines.orbs tone at 0.4": "e1c5b96e7b469400",
+	"setting ridgelines.orbs tone at 0.85": "b09512939216fd71",
+	"setting ridgelines.orbs halo at 0.15": "c82bd5584a1f32c1",
+	"setting ridgelines.orbs halo at 0.4": "e666a647d73eaebe",
+	"setting ridgelines.orbs halo at 0.85": "c82bd5584a1f32c1",
+	"setting ridgelines.orbs shine at 0.15": "7a713167a10a0dc3",
+	"setting ridgelines.orbs shine at 0.4": "d2aa2d35a6d980d7",
+	"setting ridgelines.orbs shine at 0.85": "7a713167a10a0dc3",
+	"setting ridgelines.orbs slopeLight at 0.15": "b22732e938b4d4d5",
+	"setting ridgelines.orbs slopeLight at 0.4": "2266a6712cb8481d",
+	"setting ridgelines.orbs slopeLight at 0.85": "b22732e938b4d4d5",
+	"example transit at 0.15": "771f2dbf334852db",
+	"example transit at 0.4": "65dfba91f285070e",
+	"example transit at 0.85": "58d62f9863f4b7b5",
+	"setting ridgelines.orbs angle at 0.15": "98c232b9f8be5d66",
+	"setting ridgelines.orbs angle at 0.4": "ee40ceebe1b2b93c",
+	"setting ridgelines.orbs angle at 0.85": "98c232b9f8be5d66",
+	"setting ridgelines.orbs separation at 0.15": "100f10bd79555353",
+	"setting ridgelines.orbs separation at 0.4": "a661a05f568cd614",
+	"setting ridgelines.orbs separation at 0.85": "100f10bd79555353",
+	"setting ridgelines.orbs fillOpacity at 0.15": "105ebe242356f982",
+	"setting ridgelines.orbs fillOpacity at 0.4": "363c55bdb2c658c5",
+	"setting ridgelines.orbs fillOpacity at 0.85": "105ebe242356f982",
+	"setting ridgelines.landShift at 0.15": "ef2ec775887986c6",
+	"setting ridgelines.landShift at 0.4": "49bd8532255db796",
+	"setting ridgelines.landShift at 0.85": "ef2ec775887986c6",
+	"setting ridgelines.landforms height at 0.15": "e516b75ef3265519",
+	"setting ridgelines.landforms height at 0.4": "76479e738ff5c3b6",
+	"setting ridgelines.landforms height at 0.85": "e516b75ef3265519",
+	"setting ridgelines.landforms width at 0.15": "0f1c9eb5901b539f",
+	"setting ridgelines.landforms width at 0.4": "7119501090bb2f9c",
+	"setting ridgelines.landforms width at 0.85": "0f1c9eb5901b539f",
+	"setting ridgelines.landforms x at 0.15": "f50a49147634aaab",
+	"setting ridgelines.landforms x at 0.4": "34dfbe039e41a859",
+	"setting ridgelines.landforms x at 0.85": "f50a49147634aaab",
+	"setting ridgelines.landforms y at 0.15": "f38f243fbc09f583",
+	"setting ridgelines.landforms y at 0.4": "cba915d885514649",
+	"setting ridgelines.landforms y at 0.85": "f38f243fbc09f583",
+	"flowShift ridgelines massif with peaks and valleys at 0.15": "670253151702fe59",
+	"flowShift ridgelines massif with peaks and valleys at 0.4": "10b323f2c963eb99",
+	"flowShift ridgelines massif with peaks and valleys at 0.85": "670253151702fe59",
+	"flowShift ridgelines range with peaks and valleys at 0.15": "067df3d4094ffd2a",
+	"flowShift ridgelines range with peaks and valleys at 0.4": "5716fbb06d8c7e99",
+	"flowShift ridgelines range with peaks and valleys at 0.85": "067df3d4094ffd2a",
+	"flowShift ridgelines islands with peaks and valleys at 0.15": "0b6e1d10b0002561",
+	"flowShift ridgelines islands with peaks and valleys at 0.4": "cbf68af1dfbf38af",
+	"flowShift ridgelines islands with peaks and valleys at 0.85": "0b6e1d10b0002561",
+	"setting ridgelines.peakBands.*.from at 0.15": "182f062b96239186",
+	"setting ridgelines.peakBands.*.from at 0.4": "ad18738db5baed1c",
+	"setting ridgelines.peakBands.*.from at 0.85": "182f062b96239186",
+	"setting ridgelines.peakBands.*.tone at 0.15": "269b2b2e05c49696",
+	"setting ridgelines.peakBands.*.tone at 0.4": "f5d99594a42cff04",
+	"setting ridgelines.peakBands.*.tone at 0.85": "269b2b2e05c49696",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -2045,6 +2503,15 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			motion: outAndBack({ flowShift: [0, 0.7] }),
 		},
 	]),
+	...["massif", "range", "islands", "dunes", "crater", "valley"].map(
+		(variant): (typeof MOVING)[number] => [
+			`setting flowShift ridgelines ${variant}`,
+			{
+				pattern: { kind: "ridgelines", variant, size: 60, count: 14 },
+				motion: outAndBack({ flowShift: [0, 0.7] }),
+			},
+		],
+	),
 	[
 		"setting colorOffset nuIndustrial",
 		{ pattern: withSomeOfAll("nuIndustrial"), motion: outAndBack({ colorOffset: [0, 0.7] }) },
@@ -2070,7 +2537,6 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			}),
 		},
 	],
-
 	...PATTERN_KINDS.flatMap(({ id }) =>
 		ownSettingsOf(id).flatMap((setting): (typeof MOVING)[number][] => {
 			if (setting.type !== "number") {
@@ -2097,6 +2563,47 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 				heat: { ...withSomeOfAll("heatmap").heat, points: PLACED },
 			},
 			motion: outAndBack({ [`heat.points.p1.${part}`]: [0.3, 0.9] }),
+		},
+	]),
+	...ORB_SETTINGS.flatMap((setting): (typeof MOVING)[number][] =>
+		setting.type === "number"
+			? [
+					[
+						`setting ridgelines.orbs ${setting.path}`,
+						{
+							pattern: underOrbs({ size: 0.4 }, orbShowing(setting.path)),
+							motion: outAndBack({
+								[`ridgelines.orbs.o2.${setting.path}`]: [
+									DEFAULT_PATTERN.ridgelines.orbs[0][setting.path as "x"],
+									ownFarOf(setting),
+								],
+							}),
+						},
+					],
+				]
+			: [],
+	),
+	...LANDFORM_SETTINGS.flatMap((setting): (typeof MOVING)[number][] =>
+		setting.type === "number"
+			? [
+					[
+						`setting ridgelines.landforms ${setting.path}`,
+						{
+							pattern: withLandforms("massif", {}, { x: 0.3, height: 0.3, width: 0.3 }),
+							motion: outAndBack({
+								[`ridgelines.landforms.p2.${setting.path}`]: [0.3, ownFarOf(setting)],
+							}),
+						},
+					],
+				]
+			: [],
+	),
+	// Peaks and valleys ride along with a land that has hills of its own, and stand on a plain.
+	...["massif", "range", "islands"].map((variant): (typeof MOVING)[number] => [
+		`flowShift ridgelines ${variant} with peaks and valleys`,
+		{
+			pattern: withLandforms(variant, ...LANDFORMS[1][1], { x: 0.75, y: 0.6, height: -0.4 }),
+			motion: outAndBack({ flowShift: [0, 1] }),
 		},
 	]),
 	...CONNECTIONS.map(([name, heat]): (typeof MOVING)[number] => [
@@ -2297,6 +2804,7 @@ describe("what links draw", () => {
 		[2, VERSION_2_GRIDS],
 		[3, VERSION_3_GRIDS],
 		[4, VERSION_4_GRIDS],
+		[5, VERSION_5_GRIDS],
 	])("from version %i keep what their grids throw, from the kinds there were then", (v, grids) => {
 		for (const [seed, fingerprint] of grids) {
 			const link = Buffer.from(

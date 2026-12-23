@@ -10,6 +10,7 @@ import {
 } from "#/doc/patternMoods";
 import { STILL, type TPatternMotion, withMovedKept } from "#/doc/patternMotion";
 import type { TPatternMood } from "#/doc/patternOwnSettings";
+import { withSkyKeptInSight } from "#/doc/patternSky";
 import type { TPatternSettings } from "#/editor/patterns";
 
 import { BetweenField } from "./kit";
@@ -84,7 +85,11 @@ export const PatternMoods = ({
 				value={start?.value ?? moodOf(settings, mood.id, picture)}
 				onChange={(value) => {
 					const { from, motion: wasMotion } = start ?? { from: settings, motion };
-					const next = withHeld(from, withMood(from, mood.id, value, picture), held);
+					const next = withSkyKeptInSight(
+						from,
+						withHeld(from, withMood(from, mood.id, value, picture), held),
+						picture,
+					);
 					const kept = withMovedKept(wasMotion, from, next);
 					moved.current.set(mood.id, { from, motion: wasMotion, to: kept.settings, value });
 					onChange(kept.settings, kept.motion);

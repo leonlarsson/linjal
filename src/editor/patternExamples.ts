@@ -1,13 +1,16 @@
 import { STILL, type TPatternMotion } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN } from "#/doc/patterns";
 
+import canyon from "../../examples/patterns/canyon.json";
 import circuit from "../../examples/patterns/circuit.json";
 import conveyor from "../../examples/patterns/conveyor.json";
 import dial from "../../examples/patterns/dial.json";
 import dust from "../../examples/patterns/dust.json";
 import ember from "../../examples/patterns/ember.json";
 import goldwork from "../../examples/patterns/goldwork.json";
+import highlands from "../../examples/patterns/highlands.json";
 import mending from "../../examples/patterns/mending.json";
+import moonrise from "../../examples/patterns/moonrise.json";
 import needle from "../../examples/patterns/needle.json";
 import planets from "../../examples/patterns/planets.json";
 import portal from "../../examples/patterns/portal.json";
@@ -17,6 +20,7 @@ import rotor from "../../examples/patterns/rotor.json";
 import silk from "../../examples/patterns/silk.json";
 import spiral from "../../examples/patterns/spiral.json";
 import swell from "../../examples/patterns/swell.json";
+import transit from "../../examples/patterns/transit.json";
 import vortex from "../../examples/patterns/vortex.json";
 import wildfire from "../../examples/patterns/wildfire.json";
 
@@ -66,4 +70,8 @@ export const PATTERN_EXAMPLES: IPatternExample[] = [
 	exampleOf("mending", "Mending", mending),
 	exampleOf("needle", "Needle", needle),
 	exampleOf("goldwork", "Goldwork", goldwork),
+	exampleOf("canyon", "Canyon", canyon),
+	exampleOf("moonrise", "Moonrise", moonrise),
+	exampleOf("highlands", "Highlands", highlands),
+	exampleOf("transit", "Transit", transit),
 ];
