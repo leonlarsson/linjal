@@ -58,7 +58,7 @@ export const EXAMPLE_PATTERN = {
 };
 
 /** The short index a language model reads first: what the app is and where the rest is. */
-export const agentIndex = (origin: string, starterIds: string[]) =>
+export const agentIndex = (origin: string, starterIds: string[], kindSlugs: string[]) =>
 	`# ${APP_NAME}
 
 > ${APP_TAGLINE_OUTSIDE}
@@ -81,6 +81,8 @@ The patterns page makes one picture from a pattern's settings, at any size, and 
    For a tile that repeats without a seam (fabric, wallpaper, a web page's background), add \`"repeats": true\` to \`pattern\`: \`width\` and \`height\` are then the tile's own size (512 by 512 is a good one), and \`repeatLayout\` lays its copies \`straight\`, \`halfDrop\` or \`brick\`. The page shows the tile with its copies round it, and its Export menu saves the one tile or copies it as a CSS \`background\`. Most kinds can; which ones, and what works, is in the guide under "A tile that repeats".
 2. Encode it as base64url (UTF-8 bytes, \`+\` as \`-\`, \`/\` as \`_\`, no \`=\` padding) and put it after \`${origin}/patterns#\`.
 3. Give the person that link. Opening it shows the pattern, which their browser then keeps. For a short link instead, POST \`{ "link": "<what follows /patterns#>" }\` to ${origin}${AGENT_PATHS.sharePattern} (\`?expiresIn=0\` keeps it permanently, the default; or 3600, 86400, 604800, 2592000 seconds) and give them the \`url\` in the answer, a \`/p/<id>\` address that shows the same pattern to look at and export, with Edit a copy to change it; it's public to anyone with the link. To read a short link back, GET ${origin}${AGENT_PATHS.sharePattern}/<id> (the id is the 12 base64url characters after \`/p/\`): it answers with what follows \`/patterns#\` as plain text, and an \`X-Share-Expires\` header with when it goes unless it's permanent; 404 when it's gone (expired or deleted, which can't be told apart) or was shared under a minute ago elsewhere in the world, 400 when the id can't be one.
+
+To send someone to a kind of pattern and no pattern in particular, link to its page, which opens on a good one: ${origin}/patterns/<kind>, where <kind> is one of ${kindSlugs.join(", ")}.
 
 For example, one large V of red over a thinner grey stripe and black:
 

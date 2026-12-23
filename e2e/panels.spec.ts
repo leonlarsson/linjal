@@ -2906,10 +2906,10 @@ test("the start page puts the pattern generator forward, and a pattern there ope
 	await openEditor(page, "/", true);
 	const feature = page.getByRole("region", { name: "Pattern generator" });
 	await expect(feature.getByRole("button", { name: "Open pattern generator" })).toBeVisible();
-	const tiles = feature.getByRole("button", { name: /^Open this .+ pattern$/ });
+	const tiles = feature.getByRole("link", { name: /^Open this .+ pattern$/ });
 	await expect(tiles).toHaveCount(6);
 	// The last one moves.
-	const moving = feature.getByRole("button", { name: "Open this moving Vortex pattern" });
+	const moving = feature.getByRole("link", { name: "Open this moving Vortex pattern" });
 	const drawn = () =>
 		moving.locator("canvas").evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
 	const before = await drawn();
@@ -2918,18 +2918,18 @@ test("the start page puts the pattern generator forward, and a pattern there ope
 	const first = await tiles.first().getAttribute("aria-label");
 	await feature.getByRole("button", { name: "Show other patterns" }).click();
 	await expect(tiles).toHaveCount(6);
-	// A pattern opens on the patterns page, which keeps it and leaves its address clean.
+	// A pattern opens on its kind's page, which keeps it and leaves its address clean.
 	const kind = ((await tiles.first().getAttribute("aria-label")) ?? first ?? "")
 		.replace("Open this ", "")
 		.replace(" pattern", "");
 	await tiles.first().click();
-	await onCleanPatternsPage(page);
+	await page.waitForURL((url) => url.pathname.startsWith("/patterns/") && url.hash === "");
 	await expect(page.getByRole("heading", { name: "Patterns" })).toBeAttached();
 	expect(kind.length).toBeGreaterThan(0);
 	// The moving one opens there playing.
 	await openEditor(page, "/", true);
 	await moving.click();
-	await onCleanPatternsPage(page);
+	await page.waitForURL((url) => url.pathname === "/patterns/rays" && url.hash === "");
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 });
 
@@ -2939,7 +2939,7 @@ test("the start page's moving pattern holds still where the system asks for less
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await openEditor(page, "/", true);
 	const canvas = page
-		.getByRole("button", { name: "Open this moving Vortex pattern" })
+		.getByRole("link", { name: "Open this moving Vortex pattern" })
 		.locator("canvas");
 	const drawn = () => canvas.evaluate((one) => (one as HTMLCanvasElement).toDataURL());
 	const before = await drawn();

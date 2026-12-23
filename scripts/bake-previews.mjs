@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+/**
+ * Writes public/og-patterns/<slug>.jpg, the picture a link to a kind's page is previewed with:
+ * the kind's name beside the example its page opens with (`doc/patternPages.ts` has both).
+ *
+ *   node scripts/bake-previews.mjs              those that are missing
+ *   node scripts/bake-previews.mjs weave rings  these again
+ *   node scripts/bake-previews.mjs --all        every one again
+ *
+ * Needs the dev server (`pnpm dev`, or E2E_BASE_URL). CHROMIUM is a path to a browser, where
+ * Playwright has none of its own.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chromium } from "@playwright/test";
+
+const ROOT = new URL("../", import.meta.url).pathname;
+const OUT = `${ROOT}public/og-patterns/`;
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
+const SIZE = { width: 1200, height: 630 };
+const MOST_BYTES = 60_000;
+/** How finely it's saved: as finely as fits, and a pattern too fine for any is seen closer up. */
+const QUALITIES = [88, 82, 76, 70, 64, 58];
+const ZOOMS = [1, 1.25, 1.5, 1.75, 2];
+
+const asked = process.argv.slice(2);
+const font = readFileSync(
+	`${ROOT}node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2`,
+).toString("base64");
+const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8");
+
+/** The card, in the manner of `public/og-patterns.png`: the words on near black, the picture beside them. */
+const cardOf = ({ app, word, picture }) => `<!doctype html>
+<style>
+	@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${font}); }
+	* { margin: 0; box-sizing: border-box; }
+	body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #050608; color: #fff; font-family: Inter; }
+	img { position: absolute; top: 0; left: 280px; height: 630px; transform: scale(var(--zoom, 1)); }
+	.shade { position: absolute; inset: 0; background: linear-gradient(90deg, #050608 400px, #050608e0 500px, #05060800 700px); }
+	.words { position: absolute; left: 85px; top: 50%; transform: translateY(-50%); }
+	.app { display: flex; align-items: center; gap: 22px; margin-left: -5px; font-size: 46px; font-weight: 600; letter-spacing: -0.02em; }
+	.app svg { width: 62px; height: 62px; }
+	h1 { width: max-content; margin: 26px 0 28px; font-size: 88px; line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; }
+	p { color: #e4e6ea; font-size: 34px; line-height: 1.3; }
+</style>
+<img src="${picture}">
+<div class="shade"></div>
+<div class="words"><div class="app">${mark}${app}</div><h1>${word}</h1><p>Free pattern<br>generator</p></div>`;
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+try {
+	const app = await browser.newPage();
+	await app.goto(`${baseURL}/patterns`);
+	const { name, pages } = await app.evaluate(async () => {
+		const { APP_NAME } = await import("/src/lib/app.ts");
+		const { PATTERN_KIND_PAGES } = await import("/src/doc/patternPages.ts");
+		const { patternKindOf } = await import("/src/doc/patterns.ts");
+		return {
+			name: APP_NAME,
+			pages: Object.entries(PATTERN_KIND_PAGES).map(([kind, { slug }]) => ({
+				kind,
+				slug,
+				word: patternKindOf(kind).name,
+			})),
+		};
+	});
+	const unknown = asked.filter((one) => one !== "--all" && !pages.some(({ slug }) => slug === one));
+	if (unknown.length > 0) {
+		throw new Error(`No kind's page is called ${unknown.join(", ")}`);
+	}
+	const wanted = pages.filter(({ slug }) =>
+		asked.length === 0
+			? !existsSync(`${OUT}${slug}.jpg`)
+			: asked.includes("--all") || asked.includes(slug),
+	);
+	mkdirSync(OUT, { recursive: true });
+	const card = await browser.newPage({ viewport: SIZE });
+	let total = 0;
+	for (const { kind, slug, word } of wanted) {
+		const picture = await app.evaluate(async (of) => {
+			const { openingOfKind } = await import("/src/editor/kindOpening.ts");
+			const { docOfPicture } = await import("/src/editor/patternLink.ts");
+			const { exportDoc } = await import("/src/render/exports.ts");
+			const doc = docOfPicture(openingOfKind(of, null));
+			const png = await exportDoc(doc, { format: "png", scale: 1260 / doc.height, time: 0 });
+			return await new Promise((resolve) => {
+				const reader = new FileReader();
+				reader.onload = () => resolve(reader.result);
+				reader.readAsDataURL(png);
+			});
+		}, kind);
+		await card.setContent(cardOf({ app: name, word, picture }));
+		await card.evaluate(async () => {
+			await document.fonts.ready;
+			// A long name is set smaller, so it stays on the dark.
+			const title = document.querySelector("h1");
+			title.style.fontSize = `${Math.min(88, (88 * 430) / title.offsetWidth)}px`;
+		});
+		let bytes;
+		for (const [zoom, quality] of ZOOMS.flatMap((one) => QUALITIES.map((each) => [one, each]))) {
+			await card.evaluate((to) => document.body.style.setProperty("--zoom", to), zoom);
+			bytes = await card.screenshot({ type: "jpeg", quality });
+			if (bytes.length <= MOST_BYTES) {
+				break;
+			}
+		}
+		writeFileSync(`${OUT}${slug}.jpg`, bytes);
+		total += bytes.length;
+		console.log(`${slug}.jpg, ${Math.round(bytes.length / 1000)} kB`);
+	}
+	console.log(`${wanted.length} pictures, ${Math.round(total / 1000)} kB`);
+} finally {
+	await browser.close();
+}

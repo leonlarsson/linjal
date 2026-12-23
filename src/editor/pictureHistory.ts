@@ -151,12 +151,28 @@ export const nearStepsOf = (
 /** The patterns page's, kept until the page is loaded again: the editor is a click away and back. */
 export const pageHistory = keepOnHotReload("patternPageHistory", () => ({
 	history: null as IPictureHistory | null,
+	/**
+	 * What a kind's page opened with, while nobody has changed it: it isn't kept in the browser
+	 * until then, so only looking at a kind never takes the place of the pattern kept there.
+	 */
+	untouched: null as IPatternPicture | null,
 }));
+
+/** The history with a pattern that was arrived at, as a step of its own from the one in hand. */
+export const arrivedAt = (
+	{ past, picture: before }: IPictureHistory,
+	picture: IPatternPicture,
+): IPictureHistory => ({
+	past: [...past, before].slice(-MOST_STEPS),
+	picture,
+	future: [],
+	step: null,
+});
 
 /** The steps kept from before, when they led to this picture; else a new history. */
 export const historyFor = (
 	picture: IPatternPicture,
-	{ history }: typeof pageHistory,
+	{ history }: Pick<typeof pageHistory, "history">,
 ): IPictureHistory =>
 	history && patternToLink(history.picture) === patternToLink(picture)
 		? history

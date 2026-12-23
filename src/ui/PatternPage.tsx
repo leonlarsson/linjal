@@ -19,10 +19,18 @@ import {
 	withSettingsEdit,
 } from "#/doc/patternMotion";
 import { type IPlacedList, placedListsOf } from "#/doc/patternOwnSettings";
+import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import { isRepeating } from "#/doc/patternRepeats";
-import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, variantOf } from "#/doc/patterns";
+import {
+	DEFAULT_PATTERN,
+	makePattern,
+	PATTERN_KINDS,
+	type TPatternKind,
+	variantOf,
+} from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
 import { firstPattern } from "#/editor/firstPatterns";
+import { kindOfPicture, openingOfKind } from "#/editor/kindOpening";
 import { readPatternView, rememberPatternView, type TPatternView } from "#/editor/patternChoices";
 import { straightTileOf } from "#/editor/patternCss";
 import {
@@ -110,6 +118,7 @@ import { type ITilesLook, useTilesLook } from "./TilesLook";
 import { TopBar } from "./TopBar";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { useFoldsToFit } from "./useFoldsToFit";
+import { useKindAddress } from "./useKindAddress";
 import { useMediaQuery, useStackedLayout, useTinyLayout } from "./useMediaQuery";
 import { usePatternPlayback } from "./usePatternPlayback";
 import { usePictureHistory } from "./usePictureHistory";
@@ -178,13 +187,22 @@ const keptSideWidth = () => {
 
 const BACK_TO_LINK_ABOUT = "Puts the pattern back as the link you opened had it.";
 
+interface IOpening {
+	picture: IPatternPicture;
+	/** The pattern as the link had it, kept for Back to link. */
+	fromLink: IPatternPicture | null;
+	/** A kind's page opened with one of its own: what this browser showed last, a step back. */
+	before?: IPatternPicture | null;
+	isKindsOwn?: boolean;
+}
+
 /**
  * What the page opens with: the pattern a link it was opened by holds (someone's shared
  * pattern, which this browser then keeps), else the one this browser showed last, else, on a
- * first visit, one of those picked for it. `fromLink` is the pattern as the link had it, kept
- * for Back to link.
+ * first visit, one of those picked for it. A kind's page opens with the one picked for that kind,
+ * unless the one shown last is of that kind already.
  */
-const openingOf = (): { picture: IPatternPicture; fromLink: IPatternPicture | null } => {
+const openingOf = (pageKind: TPatternKind | null): IOpening => {
 	const fallback = {
 		settings: firstPattern(),
 		grid: DEFAULT_GRID,
@@ -192,10 +210,15 @@ const openingOf = (): { picture: IPatternPicture; fromLink: IPatternPicture | nu
 		height: SIZES[0].height,
 	};
 	const fromLink = patternFromLink(window.location.hash, fallback);
-	return {
-		picture: fromLink ?? patternFromLink(lastPatternLink(), fallback) ?? fallback,
-		fromLink,
-	};
+	if (fromLink) {
+		return { picture: fromLink, fromLink };
+	}
+	const last = pageHistory.untouched ?? patternFromLink(lastPatternLink(), fallback);
+	if (pageKind && (!last || kindOfPicture(last) !== pageKind)) {
+		const picture = openingOfKind(pageKind, last);
+		return { picture, fromLink, before: last, isKindsOwn: true };
+	}
+	return { picture: last ?? fallback, fromLink };
 };
 
 /**
@@ -1056,17 +1079,19 @@ const SharedPatternShown = ({
 interface IPatternPageProps {
 	/** A short link's id (`/p/<id>`): the page opens on the pattern it holds once it's read. */
 	sharedId?: string;
+	/** The kind whose own page this is (`/patterns/<slug>`), or null for the generator's. */
+	pageKind?: TPatternKind | null;
 }
 
-export const PatternPage = ({ sharedId }: IPatternPageProps) =>
-	sharedId ? <SharedPatternView id={sharedId} /> : <OwnPatternPage />;
+export const PatternPage = ({ sharedId, pageKind = null }: IPatternPageProps) =>
+	sharedId ? <SharedPatternView id={sharedId} /> : <OwnPatternPage pageKind={pageKind} />;
 
 /** The generator: the settings beside the picture, kept in this browser as it changes. */
-const OwnPatternPage = () => {
+const OwnPatternPage = ({ pageKind }: { pageKind: TPatternKind | null }) => {
 	const navigate = useNavigate();
-	const [opening] = useState(openingOf);
-	const { picture, setPicture, undoneTo, redoneTo, undo, redo, past, future, stepBy } =
-		usePictureHistory(opening.picture, pageHistory);
+	const [opening] = useState(() => openingOf(pageKind));
+	const { picture, setPicture, arriveAt, undoneTo, redoneTo, undo, redo, past, future, stepBy } =
+		usePictureHistory(opening.picture, pageHistory, opening.before);
 	// The pattern as a link opened in this visit had it, so changes can be taken back to it.
 	const [linkedPicture, setLinkedPicture] = useState(opening.fromLink);
 	const [isSharing, setIsSharing] = useState(false);
@@ -1088,8 +1113,11 @@ const OwnPatternPage = () => {
 	);
 	const [sideWidth, setSideWidth] = useState(keptSideWidth);
 	const { settings, grid, width, height } = picture;
-	// One pattern is looked at alone or among variations of it; one a link brought, alone.
-	const [view, setView] = useState<TPatternView>(opening.fromLink ? "one" : readPatternView);
+	// One pattern is looked at alone or among variations of it; one a link or a kind's page
+	// brought, alone.
+	const [view, setView] = useState<TPatternView>(
+		opening.fromLink || opening.isKindsOwn ? "one" : readPatternView,
+	);
 	const showView = (next: TPatternView) => {
 		setView(next);
 		rememberPatternView(next);
@@ -1229,13 +1257,32 @@ const OwnPatternPage = () => {
 	};
 	// The pattern in view is kept in this browser, so a reload or a later visit opens on it,
 	// and the address stays clean: a link that brought one is taken off once it's applied.
-	// Copy link makes the link to send.
+	// Copy link makes the link to send. What a kind's page opened with is kept once it's changed.
 	useEffect(() => {
-		rememberPatternPage(patternToLink(picture));
+		if (opening.isKindsOwn) {
+			pageHistory.untouched = opening.picture;
+		}
+	}, [opening]);
+	useEffect(() => {
+		if (picture !== pageHistory.untouched) {
+			pageHistory.untouched = null;
+			rememberPatternPage(patternToLink(picture));
+		}
 		if (window.location.hash) {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		}
 	}, [picture]);
+	useKindAddress({
+		pageKind,
+		kindInHand: kindOfPicture(picture),
+		onArrive: (kind) => {
+			const own = openingOfKind(kind, picture);
+			pageHistory.untouched = own;
+			arriveAt(own);
+			followMotion(undefined);
+			setView("one");
+		},
+	});
 	// The editor is a click away: what it opens on is read in the meantime.
 	useEffect(() => {
 		readKeptSoon();
@@ -1413,7 +1460,9 @@ const OwnPatternPage = () => {
 					className={styles.top}
 					lead={
 						<>
-							<h1 className={styles.title}>Patterns</h1>
+							<h1 className={styles.title}>
+								{pageKind ? `${PATTERN_KIND_PAGES[pageKind].word} patterns` : "Patterns"}
+							</h1>
 
 							<PageSwitch current="patterns" />
 

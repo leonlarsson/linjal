@@ -1,5 +1,6 @@
 import { useMatches } from "@tanstack/react-router";
 
+import { KIND_PAGE_LINKS } from "#/doc/patternPages";
 import { APP_NAME, APP_REPO_URL } from "#/lib/app";
 
 import styles from "./WithoutScripts.module.css";
@@ -20,11 +21,14 @@ const useHeadText = (name: "title" | "description") =>
  * What a page says where its scripts don't run: its name and what it is, and where else to go.
  * Every page here is made in the browser, so without this the server sends an empty one, which
  * is all that many search engines and link readers ever see. A browser that runs the page never
- * shows it.
+ * shows it. The pattern generator's pages link to each kind's.
  */
 export const WithoutScripts = () => {
 	const title = useHeadText("title");
 	const description = useHeadText("description");
+	const isOfPatterns = useMatches({
+		select: (matches) => matches.some((match) => match.routeId === "/patterns"),
+	});
 	return (
 		<noscript>
 			<main className={styles.page}>
@@ -44,6 +48,16 @@ export const WithoutScripts = () => {
 
 					<a href={APP_REPO_URL}>Source code</a>
 				</nav>
+
+				{isOfPatterns && (
+					<nav className={styles.links} aria-label="Kinds of pattern">
+						{KIND_PAGE_LINKS.map(({ href, name }) => (
+							<a key={href} href={href}>
+								{name} patterns
+							</a>
+						))}
+					</nav>
+				)}
 			</main>
 		</noscript>
 	);

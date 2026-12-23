@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { KIND_PAGE_LINKS } from "#/doc/patternPages";
 import { STARTERS } from "#/doc/starters";
 import { agentIndex, textAnswer } from "#/lib/agentGuide";
 
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/llms.txt")({
 					agentIndex(
 						new URL(request.url).origin,
 						STARTERS.map((starter) => starter.id),
+						KIND_PAGE_LINKS.map(({ slug }) => slug),
 					),
 					"text/plain",
 				),

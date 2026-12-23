@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { IPatternPicture } from "#/editor/patternLink";
 import {
+	arrivedAt,
 	historyFor,
 	type pageHistory,
 	redone,
@@ -14,11 +15,18 @@ import {
 /**
  * A pattern being made (the patterns page's picture, the dialog's settings), with the steps it
  * took to get there to undo and redo. Given somewhere to keep them, they're there next time.
+ * What was in hand `before` it opened on this one is a step back.
  */
-export const usePictureHistory = (opening: IPatternPicture, kept?: typeof pageHistory) => {
-	const [history, setHistory] = useState(() =>
-		kept ? historyFor(opening, kept) : startHistory(opening),
-	);
+export const usePictureHistory = (
+	opening: IPatternPicture,
+	kept?: typeof pageHistory,
+	before?: IPatternPicture | null,
+) => {
+	const [history, setHistory] = useState(() => {
+		const first = before ?? opening;
+		const steps = kept ? historyFor(first, kept) : startHistory(first);
+		return before ? arrivedAt(steps, opening) : steps;
+	});
 	useEffect(() => {
 		if (kept) {
 			kept.history = history;
@@ -53,6 +61,8 @@ export const usePictureHistory = (opening: IPatternPicture, kept?: typeof pageHi
 	return {
 		picture: history.picture,
 		setPicture,
+		/** Puts a pattern in hand that nobody here made: a step of its own, whatever's being pressed. */
+		arriveAt: (picture: IPatternPicture) => setHistory((now) => arrivedAt(now, picture)),
 		undoneTo: history.past.at(-1),
 		redoneTo: history.future[0],
 		undo: () => setHistory(undone),
