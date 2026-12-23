@@ -1620,7 +1620,10 @@ export const Throws = ({
 			box.current?.focus();
 		}
 	}, [isSearching]);
-	// Searching, the box takes the row; left empty, it gives the row back to the throws.
+	const holds = <HoldButtons settings={isForAll ? undefined : settings} />;
+	// Searching, the box takes the row; left empty, it gives the row back to the throws. The holds
+	// stay under both: were the header to grow as the box is left, what's pressed under it would move
+	// away before the press is let go, and the click be lost.
 	if (search && (isSearching || search.query !== "")) {
 		return (
 			<div
@@ -1638,11 +1641,13 @@ export const Throws = ({
 					inputRef={box}
 					onChange={search.onQuery}
 				/>
+
+				{holds}
 			</div>
 		);
 	}
 	return (
-		<ColumnHead hasUndo={!!undo} under={<HoldButtons settings={isForAll ? undefined : settings} />}>
+		<ColumnHead hasUndo={!!undo} under={holds}>
 			<Tooltip
 				label={
 					kept
