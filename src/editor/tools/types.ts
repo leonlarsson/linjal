@@ -1,5 +1,6 @@
 import type { TCurve } from "#/doc/bezier";
-import type { IBounds, TVec } from "#/lib/math";
+import type { TShape } from "#/doc/schema";
+import type { IBounds, TMatrix, TVec } from "#/lib/math";
 
 import type { TToolId } from "../store";
 
@@ -48,6 +49,13 @@ export interface IToolOverlay {
 	curves: TCurve[];
 	/** A freehand trail. */
 	trail: TVec[];
+	/**
+	 * Where copies of the lines, curves and trail show too, when what's drawn repeats: from the
+	 * page to each copy, the drawn one itself left out.
+	 */
+	copies: TMatrix[];
+	/** The shape being drawn, as it'll look: drawn over the artwork as the artwork is. */
+	drawnShape: TShape | null;
 	/** A box being dragged out: a selection box, or a shape's frame. */
 	box: IBounds | null;
 	isSelectionBox: boolean;

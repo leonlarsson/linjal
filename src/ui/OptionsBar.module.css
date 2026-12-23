@@ -26,6 +26,19 @@
 	overflow: hidden;
 }
 
+/* A drawing tool with symmetry has the most settings: where they don't fit they take a second
+   row, so none is out of reach. */
+.bar[data-wraps] {
+	height: auto;
+	min-height: 36px;
+	padding-block: 3px;
+}
+
+.bar[data-wraps] > .settings {
+	flex-wrap: wrap;
+	row-gap: 2px;
+}
+
 .snapping {
 	display: flex;
 	flex: none;
