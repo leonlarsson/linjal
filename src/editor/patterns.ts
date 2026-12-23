@@ -2,7 +2,6 @@ import { useMemo } from "react";
 
 import { membersOf, pathOfGroup } from "#/doc/groups";
 import { type TPatternMotion, withMotionOf } from "#/doc/patternMotion";
-import { whyNoRepeat } from "#/doc/patternRepeats";
 import {
 	DEFAULT_PATTERN,
 	makePattern,
@@ -169,22 +168,6 @@ export const startingPatternSettings = (): TPatternSettings =>
 /** A whole pattern at random, for the dialog to open on (the start page's Pattern…). */
 export const randomPatternSettings = (): TPatternSettings =>
 	randomPattern(Math.floor(Math.random() * 1e9));
-
-/**
- * A throw for a pattern in hand (Randomize, or Remix with its `kind` kept): one that repeats
- * stays a tile laid as it was, so its throw is of a kind that can.
- */
-export const randomPatternFor = (
-	{ repeats, repeatLayout }: Pick<TPatternSettings, "repeats" | "repeatLayout">,
-	kind?: TPatternSettings["kind"],
-): TPatternSettings => {
-	const seedOf = () => Math.floor(Math.random() * 1e9);
-	let thrown = randomPattern(seedOf(), kind);
-	while (repeats && !kind && whyNoRepeat(thrown)) {
-		thrown = randomPattern(seedOf());
-	}
-	return { ...thrown, repeats, repeatLayout };
-};
 
 /** What the dialog was opened to fill. */
 export const askedPatternTarget = (): TPatternTarget => asked.target;

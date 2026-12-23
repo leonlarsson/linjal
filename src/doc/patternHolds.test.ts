@@ -1,0 +1,153 @@
+import { describe, expect, it } from "vitest";
+
+import { NOTHING_HELD, PATTERN_HOLDS, seedMatters, thrownFrom, withFrameOf } from "./patternHolds";
+import { newHotspot } from "./patternOwnSettings";
+import {
+	DEFAULT_PATTERN,
+	makePattern,
+	PATTERN_KINDS,
+	patternKindOf,
+	randomPattern,
+	type TPatternKind,
+} from "./patterns";
+
+const EVERYTHING_HELD = { kind: true, colors: true, layout: true };
+const KINDS = PATTERN_KINDS.map(({ id }) => id);
+
+describe.each(KINDS)("%s held", (id: TPatternKind) => {
+	const from = randomPattern(6, id);
+	const throws = [1, 2, 3, 4, 5, 6];
+
+	it("keeps its kind, style and marks through a throw of the rest", () => {
+		for (const seed of throws) {
+			const thrown = thrownFrom(from, seed, { ...NOTHING_HELD, kind: true });
+			expect([thrown.kind, thrown.variant, thrown.markShape]).toEqual([
+				from.kind,
+				from.variant,
+				from.markShape,
+			]);
+		}
+		const palettes = throws.map((seed) =>
+			thrownFrom(from, seed, { ...NOTHING_HELD, kind: true }).colors.join(),
+		);
+		expect(new Set(palettes).size).toBeGreaterThan(2);
+	});
+
+	it("keeps its colors, and how they're laid where that's its own to say", () => {
+		const laysColors = patternKindOf(id).uses.includes("coloring");
+		for (const seed of throws) {
+			const thrown = thrownFrom(from, seed, { ...NOTHING_HELD, colors: true });
+			expect([thrown.colors, thrown.colorShares, thrown.lineColor]).toEqual([
+				from.colors,
+				from.colorShares,
+				from.lineColor,
+			]);
+			if (laysColors) {
+				expect([thrown.coloring, thrown.gradientShape]).toEqual([
+					from.coloring,
+					from.gradientShape,
+				]);
+			} else if (thrown.kind !== id) {
+				// Facets shade the first color alone: the rest would be held and never seen.
+				expect(thrown.coloring).not.toBe("facets");
+			}
+		}
+	});
+
+	it("keeps its layout through a remix, which then changes the look alone", () => {
+		for (const seed of throws) {
+			const thrown = thrownFrom(from, seed, { ...NOTHING_HELD, layout: true }, true);
+			expect({ ...from, seed: 0 }).toEqual({
+				...thrown,
+				seed: 0,
+				variant: from.variant,
+				markShape: from.markShape,
+				colors: from.colors,
+				colorShares: from.colorShares,
+				coloring: from.coloring,
+				gradientShape: from.gradientShape,
+				shadeStrength: from.shadeStrength,
+				lineColor: from.lineColor,
+			});
+		}
+	});
+
+	it("keeps its layout on another kind, as large and as many for that one, and one that can be drawn", () => {
+		for (const seed of throws) {
+			const thrown = thrownFrom(from, seed, { ...NOTHING_HELD, layout: true });
+			const [least, most] = patternKindOf(thrown.kind).countRange ?? [1, 100];
+			expect(thrown.count).toBeGreaterThanOrEqual(Math.min(least, 1));
+			expect(thrown.count).toBeLessThanOrEqual(most * 1.5);
+			expect(thrown.lineWidth).toBe(from.lineWidth);
+			expect(thrown.angle).toBe(from.angle);
+			const box = { minX: 0, minY: 0, maxX: 320, maxY: 200 };
+			expect(makePattern({ ...thrown, box }).shapes.length).toBeGreaterThan(0);
+		}
+	});
+
+	it("held whole, leaves the seed alone to change", () => {
+		for (const seed of throws) {
+			for (const keepsKind of [false, true]) {
+				const thrown = thrownFrom(from, seed, EVERYTHING_HELD, keepsKind);
+				expect({ ...thrown, seed: from.seed }).toEqual(from);
+			}
+		}
+		const seeds = throws.map((seed) => thrownFrom(from, seed, EVERYTHING_HELD).seed);
+		expect(new Set(seeds).size).toBe(throws.length);
+	});
+});
+
+describe("throws with holds", () => {
+	it("are Randomize and Remix as ever with nothing held", () => {
+		for (const seed of [1, 20, 300]) {
+			expect(thrownFrom(DEFAULT_PATTERN, seed, NOTHING_HELD)).toEqual({
+				...DEFAULT_PATTERN,
+				...randomPattern(seed),
+			});
+			expect(thrownFrom(DEFAULT_PATTERN, seed, NOTHING_HELD, true)).toEqual({
+				...DEFAULT_PATTERN,
+				...randomPattern(seed, DEFAULT_PATTERN.kind),
+			});
+		}
+	});
+
+	it("name each thing a throw can be told to leave", () => {
+		expect(PATTERN_HOLDS).toEqual(["kind", "colors", "layout"]);
+	});
+
+	it("keep hotspots someone placed, as Remix does", () => {
+		const heat = randomPattern(2, "heatmap");
+		const point = newHotspot(heat.heat.points, { x: 0.2, y: 0.3 });
+		const placed = { ...heat, heat: { ...heat.heat, points: [point] } };
+		expect(thrownFrom(placed, 9, NOTHING_HELD, true).heat.points).toEqual([point]);
+		expect(thrownFrom(placed, 9, { ...NOTHING_HELD, kind: true }).heat.points).toEqual([point]);
+	});
+
+	it("put out a glow thrown for a dark ground when the held colors are on paper", () => {
+		const paper = { ...randomPattern(3, "heatmap"), colors: ["#fbf7ef", "#d0482f", "#1f3a5f"] };
+		for (let seed = 1; seed < 30; seed++) {
+			const thrown = thrownFrom(paper, seed, { ...NOTHING_HELD, colors: true }, true);
+			const own = randomPattern(seed, "heatmap");
+			if (own.colors[0] < "#404040") {
+				expect(thrown.heat.glowStrength).toBe(0);
+			}
+		}
+	});
+
+	it("carry a frame over", () => {
+		const framed = { ...DEFAULT_PATTERN, margin: 40, clipsToMargin: true };
+		const { margin, clipsToMargin } = withFrameOf(framed, randomPattern(3));
+		expect([margin, clipsToMargin]).toEqual([40, true]);
+	});
+
+	it("know when another seed changes nothing: strict hexagons are the same every time", () => {
+		const strict = {
+			...DEFAULT_PATTERN,
+			kind: "hexagons" as const,
+			stray: 0,
+			coloring: "gradient" as const,
+		};
+		expect(seedMatters(strict)).toBe(false);
+		expect(seedMatters({ ...strict, kind: "cells", stray: 0.8 })).toBe(true);
+	});
+});

@@ -39,6 +39,7 @@ import {
 	ownSettingName,
 	ownSettingsOf,
 	ownValueOf,
+	type TPatternMood,
 	withOwnThrown,
 } from "./patternOwnSettings";
 import {
@@ -50,6 +51,7 @@ import {
 	cutBy,
 	type IPatternMade,
 	joined,
+	MOST_CELLS,
 	markColorsOf,
 	markOutline,
 	middleOf,
@@ -184,6 +186,8 @@ export interface IPatternVariant {
 	 * applied then): so every seed, and every grid's tiles, keep their pattern.
 	 */
 	thrownOutlinedAs?: string;
+	/** What's behind its marks, where this style isn't like its kind (`IPatternKind.ground`). */
+	ground?: "covered";
 }
 
 /** Colours that go together, by a name. */
@@ -241,12 +245,33 @@ export interface IPatternKind {
 	colorSets?: IColorSet[];
 	/** Its colors turn (`colorOffset`) in a way of its own, the backdrop with them, not by blending. */
 	turnsOwnColors?: boolean;
+	/**
+	 * What's behind its marks, when that isn't its first color: `covered`, nothing that shows, since
+	 * it fills the picture with all of them (as every tiling does); `page`, the page itself.
+	 */
+	ground?: "covered" | "page";
+	/**
+	 * How many cells a square of its size counts for against `MOST_CELLS`, for a kind that goes no
+	 * finer than that allows: below that size (`finestSizeIn()`) it draws the same.
+	 */
+	cellsPerSquare?: number;
+	/**
+	 * Which way a mood (`doc/patternMoods.ts`) moves this kind's settings, where it isn't the way it
+	 * moves them on most: 1 up with it, -1 down, 0 not at all.
+	 */
+	moods?: Partial<Record<TPatternMood, Partial<Record<TPatternSetting, 1 | -1 | 0>>>>;
 }
 
 const LAYER_VARIANTS: IPatternVariant[] = [
 	{ value: "bands", label: "Bands" },
 	{ value: "lines", label: "Lines" },
 ];
+
+/** Layers have no Irregular: how far they rise is what makes them neat or wild. */
+const LAYER_MOODS: IPatternKind["moods"] = { wild: { height: 1 } };
+
+/** Its size is the size of each mark: more of them, each as small as size alone goes, look emptier. */
+const MARK_MOODS: IPatternKind["moods"] = { busy: { size: 0 } };
 
 const MESH_USES: TPatternSetting[] = ["size", "stray", "coloring"];
 
@@ -256,6 +281,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		name: "Triangles",
 		family: "mesh",
 		uses: MESH_USES,
+		cellsPerSquare: 2.3,
 		randomSizes: [24, 90],
 		picture: { size: 18 },
 	},
@@ -264,6 +290,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		name: "Shards",
 		family: "mesh",
 		uses: MESH_USES,
+		cellsPerSquare: 5.1,
 		randomSizes: [24, 90],
 		picture: { size: 18 },
 	},
@@ -272,6 +299,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		name: "Splinters",
 		family: "mesh",
 		uses: MESH_USES,
+		cellsPerSquare: 20.5,
 		randomSizes: [60, 160],
 		picture: { size: 44 },
 	},
@@ -281,6 +309,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		family: "mesh",
 		uses: MESH_USES,
 		sizeHint: "How large a cell is, around this.",
+		cellsPerSquare: 1.1,
 		randomSizes: [30, 110],
 		picture: { size: 20 },
 	},
@@ -289,6 +318,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		name: "Squares",
 		family: "mesh",
 		uses: MESH_USES,
+		cellsPerSquare: 1,
 		randomSizes: [24, 90],
 		picture: { size: 18 },
 	},
@@ -297,6 +327,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		name: "Hexagons",
 		family: "mesh",
 		uses: ["size", "coloring"],
+		cellsPerSquare: 1.2,
 		randomSizes: [24, 90],
 		picture: { size: 18 },
 	},
@@ -306,6 +337,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		family: "mesh",
 		uses: ["size", "coloring", "shading"],
 		sizeHint: "How wide a cube is.",
+		cellsPerSquare: 2.6,
 		randomSizes: [30, 110],
 		picture: { size: 24 },
 	},
@@ -320,6 +352,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "stacked", label: "Stacked" },
 			{ value: "basket", label: "Basket" },
 		],
+		cellsPerSquare: 0.5,
 		randomSizes: [16, 60],
 		picture: { size: 10 },
 	},
@@ -329,6 +362,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		family: "mesh",
 		uses: ["size", "angle", "coloring"],
 		sizeHint: "How wide a brick is; it's twice as long.",
+		cellsPerSquare: 0.5,
 		randomSizes: [14, 50],
 		picture: { size: 9 },
 	},
@@ -355,9 +389,11 @@ export const PATTERN_KINDS: IPatternKind[] = [
 				leavesOut: { count: "Classic chevrons turn as often as their size says." },
 			},
 		],
+		cellsPerSquare: 1,
 		randomSizes: [20, 80],
 		randomCounts: [4, 16],
 		picture: { size: 12, count: 4 },
+		moods: { wild: { height: 1 } },
 	},
 	{
 		id: "quilt",
@@ -366,6 +402,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		uses: MESH_USES,
 		sizeHint: "How large a square is.",
 		strayHint: "How many squares turn any way instead of in pinwheels.",
+		cellsPerSquare: 2,
 		randomSizes: [30, 100],
 		picture: { size: 20 },
 	},
@@ -375,8 +412,11 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		family: "mesh",
 		uses: ["size", "angle", "center", "coloring"],
 		sizeHint: "How long a rhomb's side is.",
+		cellsPerSquare: 1.6,
 		randomSizes: [24, 80],
 		picture: { size: 14 },
+		// Turned or moved, it's as orderly as it was.
+		moods: { wild: { angle: 0, center: 0 } },
 	},
 	{
 		id: "stripes",
@@ -408,9 +448,11 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		countName: "Layers",
 		countRange: [1, 40],
 		variants: LAYER_VARIANTS,
+		ground: "covered",
 		randomSizes: [40, 140],
 		randomCounts: [3, 8],
 		picture: { size: 18, count: 4 },
+		moods: LAYER_MOODS,
 	},
 	{
 		id: "peaks",
@@ -422,9 +464,11 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		countName: "Layers",
 		countRange: [1, 40],
 		variants: LAYER_VARIANTS,
+		ground: "covered",
 		randomSizes: [40, 140],
 		randomCounts: [3, 8],
 		picture: { size: 18, count: 4 },
+		moods: LAYER_MOODS,
 	},
 	{
 		id: "steps",
@@ -436,9 +480,11 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		countName: "Layers",
 		countRange: [1, 40],
 		variants: LAYER_VARIANTS,
+		ground: "covered",
 		randomSizes: [30, 100],
 		randomCounts: [3, 8],
 		picture: { size: 18, count: 4 },
+		moods: LAYER_MOODS,
 	},
 	{
 		id: "rings",
@@ -448,6 +494,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		countName: "Rings",
 		countRange: [1, 40],
 		markShapes: ["circle", "square", "diamond", "hexagon", "star"],
+		ground: "covered",
 		randomSizes: [24, 90],
 		randomCounts: [4, 14],
 		picture: { size: 18, count: 4 },
@@ -467,6 +514,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			},
 			{ value: "tartan", label: "Tartan" },
 		],
+		ground: "covered",
 		randomSizes: [16, 70],
 		picture: { size: 12 },
 	},
@@ -482,6 +530,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "rings", label: "Rings" },
 			{ value: "flat", label: "Flat" },
 		],
+		ground: "covered",
 		randomSizes: [24, 80],
 		randomCounts: [2, 5],
 		picture: { size: 16, count: 3 },
@@ -503,6 +552,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "rainbows", label: "Rainbows" },
 			{ value: "rings", label: "Rings" },
 		],
+		ground: "covered",
 		randomSizes: [50, 160],
 		randomCounts: [2, 6],
 		picture: { size: 26, count: 3 },
@@ -518,6 +568,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		randomSizes: [50, 120],
 		randomCounts: [3, 8],
 		picture: { size: 26, count: 4 },
+		moods: MARK_MOODS,
 	},
 	{
 		id: "bubbles",
@@ -529,9 +580,11 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		countName: "Bubbles",
 		countRange: [1, 300],
 		markShapes: ["circle", "square", "diamond", "triangle", "hexagon", "star"],
+		ground: "page",
 		randomSizes: [8, 28],
 		randomCounts: [20, 140],
 		picture: { size: 18, count: 22 },
+		moods: MARK_MOODS,
 	},
 	{
 		id: "dots",
@@ -542,8 +595,11 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		heightName: "Growth",
 		heightHint: "How much the dots grow along the angle: at 0% they're all one size.",
 		markShapes: ["circle", "square", "diamond", "hexagon", "star", "cross"],
+		cellsPerSquare: 2.5,
+		ground: "page",
 		randomSizes: [12, 36],
 		picture: { size: 18 },
+		moods: { wild: { height: 1 } },
 	},
 	{
 		id: "blobs",
@@ -556,6 +612,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		randomSizes: [50, 140],
 		randomCounts: [3, 9],
 		picture: { size: 18, count: 7 },
+		moods: MARK_MOODS,
 	},
 	{
 		id: "confetti",
@@ -571,6 +628,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		randomSizes: [10, 32],
 		randomCounts: [40, 260],
 		picture: { size: 9, count: 40 },
+		moods: MARK_MOODS,
 	},
 	{
 		id: "contours",
@@ -590,7 +648,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		strayHint: "How rough the hills are: smooth at 0%.",
 		variants: [
 			{ value: "lines", label: "Lines" },
-			{ value: "bands", label: "Bands", thrownOutlinedAs: "outlined" },
+			{ value: "bands", label: "Bands", thrownOutlinedAs: "outlined", ground: "covered" },
 			// Bands with their contour lines is Bands with Contour lines on. These two draw as
 			// links from before that did: Map with Outlines (its lines, and a line round each
 			// band), and Bands with Outlines (a line round each band, in Line color).
@@ -598,13 +656,15 @@ export const PATTERN_KINDS: IPatternKind[] = [
 				value: "map",
 				label: "Map",
 				isForOldLinks: true,
+				ground: "covered",
 				thrownAs: { variant: "bands", hasLines: true },
 			},
-			{ value: "outlined", label: "Outlined", isForOldLinks: true },
+			{ value: "outlined", label: "Outlined", isForOldLinks: true, ground: "covered" },
 		],
 		randomSizes: [40, 160],
 		randomCounts: [8, 24],
 		picture: { size: 20, count: 10 },
+		moods: { busy: { cellGap: -1 }, wild: { height: 1 } },
 	},
 	{
 		id: "truchet",
@@ -619,6 +679,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{
 				value: "triangles",
 				label: "Halves",
+				ground: "covered",
 				leavesOut: { angle: "Only Arcs and Lines use it: the way their colors run." },
 			},
 		],
@@ -701,6 +762,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		markShapes: ["square", "circle", "diamond", "cross", "ring"],
 		countName: "Parts",
 		countRange: [1, 24],
+		cellsPerSquare: 0.11,
 		randomSizes: [6, 16],
 		randomCounts: [2, 7],
 		picture: { size: 3, count: 3 },
@@ -737,6 +799,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 				leavesOut: { cellGap: "Only Panels and Icons have a gap." },
 			},
 		],
+		cellsPerSquare: 7.7,
 		randomSizes: [70, 150],
 		picture: { size: 17 },
 		simpleOwn: ["nuIndustrial.fullness"],
@@ -1072,6 +1135,20 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	repeatLayout: "straight",
 };
 
+/** What each outline a mark can take is called. */
+export const MARK_SHAPE_NAMES: Record<TMarkShape, string> = {
+	circle: "Circle",
+	square: "Square",
+	diamond: "Diamond",
+	triangle: "Triangle",
+	hexagon: "Hexagon",
+	star: "Star",
+	cross: "Cross",
+	strip: "Strip",
+	ring: "Ring",
+	mixed: "Mixed",
+};
+
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
 export const PATTERN_COLOR_SETS: IColorSet[] = [
 	{ name: "Dusk", colors: ["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"] },
@@ -1115,6 +1192,23 @@ export const randomColors = (seed: number): string[] => {
 	);
 };
 
+/** The smallest size that still changes a kind's picture in a box this large, 0 where any does. */
+export const finestSizeIn = (
+	kind: TPatternKind,
+	{ width, height }: { width: number; height: number },
+) => {
+	const { cellsPerSquare } = patternKindOf(kind);
+	return cellsPerSquare ? Math.sqrt((width * height * cellsPerSquare) / MOST_CELLS) : 0;
+};
+
+/** How many a random pattern has, from the fewest: bands drawn as lines alone want many more of them. */
+export const thrownCountsOf = (
+	options: Pick<TPatternOptions, "kind" | "variant">,
+): [number, number] => {
+	const { family, randomCounts } = patternKindOf(options.kind);
+	return drawsLines(options) && family === "layers" ? [12, 30] : (randomCounts ?? [3, 8]);
+};
+
 /**
  * A whole pattern at random: its kind, its colours and every setting, each within what
  * tends to look good. The same seed is the same pattern among the kinds there were in the link
@@ -1150,9 +1244,7 @@ export const randomPattern = (
 	const picked = variants ? pick(variants) : undefined;
 	const variant = picked?.value ?? "";
 	const isLines = drawsLines({ kind: kind.id, variant });
-	// Bands drawn as lines alone want many more of them.
-	const [fewest, most] =
-		isLines && kind.family === "layers" ? [12, 30] : (kind.randomCounts ?? [3, 8]);
+	const [fewest, most] = thrownCountsOf({ kind: kind.id, variant });
 	const [smallest, largest] = kind.randomSizes;
 	const size = between(smallest, largest);
 	const isSpacedBySize = kind.id === "truchet" || kind.id === "flow";

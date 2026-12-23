@@ -2,6 +2,7 @@ import { type ComponentProps, Fragment, type ReactNode, useEffect, useRef, useSt
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
+import { thrownFrom } from "#/doc/patternHolds";
 import {
 	hasOwnKeys,
 	type IPatternMotionPreset,
@@ -36,7 +37,7 @@ import {
 	withOwnScaled,
 	withoutHotspot,
 } from "#/doc/patternOwnSettings";
-import { sharesOf, type TMarkShape } from "#/doc/patternParts";
+import { sharesOf } from "#/doc/patternParts";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
 	changedUnderAll,
@@ -46,6 +47,7 @@ import {
 	lineSwitchNameOf,
 	linesAreOn,
 	linesOf,
+	MARK_SHAPE_NAMES,
 	makePattern,
 	markShapeOf,
 	PATTERN_COLOR_SETS,
@@ -66,13 +68,12 @@ import {
 	whyLinePositionIsOff,
 	whyNoAngle,
 	whySharesDontApply,
-	withHotspotsOf,
 	withKind,
 } from "#/doc/patterns";
 import { HeatSchema, type TDoc } from "#/doc/schema";
+import { holdNothing } from "#/editor/patternChoices";
 import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
 import {
-	randomPatternFor,
 	readSettingsMode,
 	rememberSettingsMode,
 	type TPatternSettings,
@@ -112,6 +113,8 @@ import {
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
+import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
+import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
@@ -275,19 +278,6 @@ const COLORINGS: { value: TPatternColoring; label: string }[] = [
 	{ value: "tiled", label: "Tiled" },
 	{ value: "facets", label: "Facets" },
 ];
-
-const MARK_SHAPE_NAMES: Record<TMarkShape, string> = {
-	circle: "Circle",
-	square: "Square",
-	diamond: "Diamond",
-	triangle: "Triangle",
-	hexagon: "Hexagon",
-	star: "Star",
-	cross: "Cross",
-	strip: "Strip",
-	ring: "Ring",
-	mixed: "Mixed",
-};
 
 const GRADIENT_SHAPES: { value: TPatternSettings["gradientShape"]; label: string }[] = [
 	{ value: "linear", label: "Linear" },
@@ -949,6 +939,9 @@ const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 	);
 };
 
+/** A seed for a throw of everything. */
+const newThrow = () => Math.floor(Math.random() * 1e9);
+
 const SETTINGS_MODES: { value: TPatternSettingsMode; label: string }[] = [
 	{ value: "simple", label: "Simple" },
 	{ value: "all", label: "All" },
@@ -958,6 +951,8 @@ const SETTINGS_MODES: { value: TPatternSettingsMode; label: string }[] = [
 interface IColumnHeadProps {
 	/** Undo and Redo are in it as well, so the throws give up some of their width. */
 	hasUndo?: boolean;
+	/** Under its row and pinned with it: what the throws leave alone. */
+	under?: ReactNode;
 	children: ReactNode;
 }
 
@@ -967,9 +962,11 @@ interface IColumnHeadProps {
  * since it changes every one; the picture's size isn't in the column, so nothing above it can
  * look as if it's thrown too.
  */
-export const ColumnHead = ({ hasUndo = false, children }: IColumnHeadProps) => (
+export const ColumnHead = ({ hasUndo = false, under, children }: IColumnHeadProps) => (
 	<div className={styles.head} data-with-undo={hasUndo ? "" : undefined}>
-		{children}
+		<div className={styles.throws}>{children}</div>
+
+		{under}
 	</div>
 );
 
@@ -987,6 +984,8 @@ interface IThrowsProps {
 	seed?: ISeedProps;
 	/** A search over every setting, its magnifier at the end of the row (one pattern's). */
 	search?: ISettingsSearch;
+	/** The pattern the holds under the row are of (one pattern's: a grid has none). */
+	settings?: TPatternSettings;
 }
 
 /** What's typed into the settings' search, and where it goes. */
@@ -1072,7 +1071,12 @@ export const Throws = ({
 	undo,
 	seed,
 	search,
+	settings,
 }: IThrowsProps) => {
+	// What's held goes for one pattern's throws, and shows in what each says it does.
+	const held = useHeld();
+	const kept = isForAll ? null : heldWords(held);
+	const keptByRemix = isForAll ? null : heldWords({ ...held, kind: false });
 	const [isSearching, setSearching] = useState(false);
 	const box = useRef<HTMLInputElement>(null);
 	// The box takes the keyboard as soon as it's drawn in the row's place.
@@ -1086,7 +1090,6 @@ export const Throws = ({
 		return (
 			<div
 				className={styles.head}
-				data-searching=""
 				onBlur={() => {
 					if (search.query === "") {
 						setSearching(false);
@@ -1104,9 +1107,13 @@ export const Throws = ({
 		);
 	}
 	return (
-		<ColumnHead hasUndo={!!undo}>
+		<ColumnHead hasUndo={!!undo} under={<HoldButtons settings={isForAll ? undefined : settings} />}>
 			<Tooltip
-				label={`${isForAll ? "A whole new pattern in every tile" : "A whole new pattern"}: its kind, its colors and every setting`}
+				label={
+					kept
+						? `A new pattern that keeps its ${kept}`
+						: `${isForAll ? "A whole new pattern in every tile" : "A whole new pattern"}: its kind, its colors and every setting`
+				}
 			>
 				<Button size="sm" icon="wand" block onClick={onRandomize}>
 					{isForAll ? (
@@ -1126,7 +1133,9 @@ export const Throws = ({
 				label={
 					isForAll
 						? "New colors, style and settings for every tile, each keeping its kind"
-						: "New colors, style and settings for this kind"
+						: keptByRemix
+							? `Another take on this kind that keeps its ${keptByRemix}`
+							: "New colors, style and settings for this kind"
 				}
 			>
 				<Button size="sm" icon="palette" block onClick={onRemix}>
@@ -1139,7 +1148,11 @@ export const Throws = ({
 			{onReset && (
 				<IconButton
 					icon="reset"
-					label="Reset to the starting settings, keeping the kind"
+					label={
+						kept
+							? "Reset to the starting settings and hold nothing, keeping the kind"
+							: "Reset to the starting settings, keeping the kind"
+					}
 					size="sm"
 					onClick={onReset}
 				/>
@@ -1574,8 +1587,11 @@ interface IPatternSettingsProps {
 	hotspotPlaces?: IHotspotPlaces;
 	/** Undo and Redo beside the throws, where there's no bar for them. */
 	undo?: IUndoButtonsProps;
-	/** How large the pattern is: the size of its tile, when it repeats. */
-	tile?: { width: number; height: number };
+	/**
+	 * The size of the picture it fills, or the box: of its tile, when it
+	 * repeats.
+	 */
+	pictureSize?: { width: number; height: number };
 }
 
 /** Placing hotspots on the picture: whether that's on, and which one is picked here and there. */
@@ -1617,7 +1633,7 @@ export const PatternSettings = ({
 	moves,
 	hotspotPlaces,
 	undo,
-	tile,
+	pictureSize,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
@@ -1673,6 +1689,22 @@ export const PatternSettings = ({
 		setSettings(next);
 	};
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
+	// What's held, throws leave as it is: at rest, for a pattern that moves.
+	const held = useHeld();
+	const base = moves?.base ?? settings;
+	// A mood moves many settings by itself, so what it changed isn't marked as changed under All.
+	const moveMood = (next: TPatternSettings, motion: TPatternMotion) => {
+		const patch = Object.fromEntries(
+			Object.entries(next).filter(([key, value]) => value !== base[key as keyof typeof base]),
+		);
+		since.current = { ...since.current, ...patch };
+		if (moves && moves.motion.tracks.length > 0) {
+			sent.current = next;
+			moves.onChange(motion, next);
+			return;
+		}
+		setSettings(next);
+	};
 	// What's set under All draws whichever way the settings are shown, so Simple says it's there.
 	const hiddenChanges = changedUnderAll(settings, since.current);
 	const moreCount = settingsUnderAll(settings).length;
@@ -1790,16 +1822,14 @@ export const PatternSettings = ({
 	return (
 		<>
 			<Throws
-				onRandomize={() => throwSettings(randomPatternFor(settings))}
-				onRemix={() =>
-					throwSettings(
-						// Hotspots someone placed are theirs to keep.
-						withHotspotsOf(settings, randomPatternFor(settings, settings.kind)),
-						true,
-					)
-				}
+				settings={settings}
+				onRandomize={() => throwSettings(thrownFrom(base, newThrow(), held))}
+				onRemix={() => throwSettings(thrownFrom(base, newThrow(), held, true), true)}
 				onShuffle={() => change({ seed: settings.seed + 1 })}
-				onReset={() => throwSettings(startingSettingsOf(settings.kind))}
+				onReset={() => {
+					holdNothing();
+					throwSettings(startingSettingsOf(settings.kind));
+				}}
 				undo={undo}
 				seed={{ value: settings.seed, onChange: (seed) => change({ seed }), word: seedWord }}
 				search={{ query, onQuery: setQuery }}
@@ -1847,6 +1877,8 @@ export const PatternSettings = ({
 							</fieldset>
 						</Searchable>
 
+						<HeldNote of="kind" />
+
 						{before}
 
 						{kind.variants && (
@@ -1874,6 +1906,8 @@ export const PatternSettings = ({
 								onChange={(markShape) => change({ markShape })}
 							/>
 						)}
+
+						<HeldNote of="layout" />
 
 						{shows("size") && (
 							<SliderField
@@ -2005,7 +2039,16 @@ export const PatternSettings = ({
 
 						{isAll && uses("center") && centerField}
 
-						<RepeatFields settings={settings} tile={tile} onChange={change} />
+						<RepeatFields settings={settings} tile={pictureSize} onChange={change} />
+					</Group>
+
+					<Group title="Mood" isFolding={isAll} keywords="feel feeling look">
+						<PatternMoods
+							settings={base}
+							motion={moves?.motion}
+							picture={pictureSize}
+							onChange={moveMood}
+						/>
 					</Group>
 
 					<Group
@@ -2013,6 +2056,8 @@ export const PatternSettings = ({
 						isFolding={isAll}
 						keywords="colour colours palette gradient shading"
 					>
+						<HeldNote of="colors" />
+
 						{shows("coloring") && (
 							<OwnedFields
 								name="Coloring"

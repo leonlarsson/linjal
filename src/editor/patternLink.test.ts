@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "#/doc/check";
 import { buildDisplayList } from "#/doc/displayList";
+import { randomPatternFor } from "#/doc/patternHolds";
 import { PATTERN_MOTIONS, startingTune } from "#/doc/patternMotion";
 import { whyNoRepeat } from "#/doc/patternRepeats";
 import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
@@ -21,7 +22,6 @@ import {
 	tileSettingsOf,
 	wholeSizeOf,
 } from "./patternLink";
-import { randomPatternFor } from "./patterns";
 
 const FALLBACK = { settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, width: 1920, height: 1080 };
 
@@ -252,13 +252,16 @@ describe("a tile that repeats", () => {
 	it("stays one, laid as it was, through every throw", () => {
 		const { repeats, repeatLayout } = { repeats: true, repeatLayout: "brick" as const };
 		for (let i = 0; i < 40; i++) {
-			const thrown = randomPatternFor({ repeats, repeatLayout });
+			const thrown = randomPatternFor({ repeats, repeatLayout }, i * 977);
 			expect(thrown).toMatchObject({ repeats, repeatLayout });
 			expect(whyNoRepeat(thrown), thrown.kind).toBeNull();
 		}
-		// Remix keeps its kind, whichever that is.
-		expect(randomPatternFor({ repeats, repeatLayout }, "penrose").kind).toBe("penrose");
-		expect(randomPatternFor({ repeats: false, repeatLayout: "straight" }).repeats).toBe(false);
+		// Remix keeps its kind, and stays off the older styles of it that can't.
+		for (let i = 0; i < 60; i++) {
+			expect(whyNoRepeat(randomPatternFor({ repeats, repeatLayout }, i, "contours"))).toBeNull();
+		}
+		expect(randomPatternFor({ repeats, repeatLayout }, 1, "penrose").kind).toBe("penrose");
+		expect(randomPatternFor({ repeats: false, repeatLayout: "straight" }, 1).repeats).toBe(false);
 	});
 });
 
