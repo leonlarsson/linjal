@@ -1099,17 +1099,17 @@ const OwnPatternPage = () => {
 		player,
 		loop,
 	} = usePatternPlayback(picture, !!opening.fromLink?.motion);
-	// A pattern that starts moving plays, so the choice shows at once, as does an example put in
-	// hand, from its start; one that stops, stops. A first keyframe set by hand moves nothing yet:
+	// A pattern that starts moving plays, so the choice shows at once; one that stops, stops. An
+	// example put in hand is still, at its start, until someone plays it: it was picked for its looks. A first keyframe set by hand moves nothing yet:
 	// the playhead stays where it is, to be moved to where the next one goes.
 	const followMotion = (next: TPatternMotion | undefined, startsOver = false) => {
 		const moves = !!next && next.tracks.length > 0;
 		const isFirstKey = !!next && next.tracks.every((track) => track.keys.length === 1);
-		if (moves && !isFirstKey && (motion.tracks.length === 0 || startsOver)) {
+		if (moves && !isFirstKey && motion.tracks.length === 0 && !startsOver) {
 			setTime(0);
 			setPlaying(true);
 		}
-		if (!moves) {
+		if (!moves || startsOver) {
 			setPlaying(false);
 			setTime(0);
 		}

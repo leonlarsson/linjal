@@ -1726,7 +1726,7 @@ export interface IPatternMoves {
 	time: number;
 	/**
 	 * A new motion, and the settings too when they change with it (a setting that stops moving);
-	 * `startsOver` when it's a whole new pattern to watch (an example), played from its start.
+	 * `startsOver` when it's a whole new pattern to watch (an example), which waits at its start to be played.
 	 */
 	onChange: (motion: TPatternMotion, settings?: TPatternSettings, startsOver?: boolean) => void;
 	/** Why the loop's length isn't set here (the editor's is the document's), when it isn't. */

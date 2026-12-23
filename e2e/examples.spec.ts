@@ -100,7 +100,7 @@ test("the examples are looked through and picked with the keyboard alone", async
 	await page.keyboard.press("Enter");
 	await expect(gallery).toHaveCount(0);
 	await expect(kindInHand(page)).toHaveText("Rays");
-	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
 });
 
 test("one example plays at a time, while it's pointed at, unless less motion is asked for", async ({
