@@ -91,7 +91,8 @@ import { ShareDialog } from "./ShareDialog";
 import { SupportLink, SupportMenuItem } from "./SupportLink";
 import { TopBar } from "./TopBar";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
-import { useMediaQuery, useNarrowLayout, useTinyLayout } from "./useMediaQuery";
+import { useFoldsToFit } from "./useFoldsToFit";
+import { useMediaQuery, useStackedLayout, useTinyLayout } from "./useMediaQuery";
 import { usePatternPlayback } from "./usePatternPlayback";
 import { usePictureHistory } from "./usePictureHistory";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
@@ -663,6 +664,8 @@ interface IExportMenuProps {
 	picture: IPatternPicture;
 	/** The moment a still is of, for a pattern that moves: the playhead. */
 	time?: number;
+	/** Its icon alone, where the bar has no room for the word. */
+	isCompact?: boolean;
 	/** Holds the picture's playing while the dialog is open, so it takes nothing from an export. */
 	onHold: (isHeld: boolean) => void;
 }
@@ -672,7 +675,7 @@ interface IExportMenuProps {
  * page and on a shared pattern's view alike. It turns while the picture is made and ticks once
  * it's saved or copied.
  */
-const ExportMenu = ({ picture, time = 0, onHold }: IExportMenuProps) => {
+const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) => {
 	const { isDone, markDone } = useDone();
 	const [isMaking, setIsMaking] = useState(false);
 	const whole = wholeSizeOf(picture);
@@ -701,7 +704,9 @@ const ExportMenu = ({ picture, time = 0, onHold }: IExportMenuProps) => {
 	return (
 		<>
 			<Menu>
-				<MenuTrigger button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking }}>
+				<MenuTrigger
+					button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking, isCompact }}
+				>
 					Export
 				</MenuTrigger>
 
@@ -941,7 +946,13 @@ const OwnPatternPage = () => {
 	const [pickedTile, setPickedTile] = useState<number | null>(null);
 	const [keepsProportion, setKeepsProportion] = useState(false);
 	// On a phone the actions fill a row of their own, so the coffee link is beside the name.
-	const isNarrow = useNarrowLayout();
+	const isNarrow = useStackedLayout();
+	// Folded as far as it takes to fit: the coffee link and Back to link lose their words, then
+	// Copy link and Export, and undo and redo move beside the throws, then the last button and
+	// the app's name.
+	const topBar = useRef<HTMLElement>(null);
+	const folds = useFoldsToFit(topBar, 3, isNarrow ? "stacked" : "row");
+	const hasUndoInColumn = isNarrow || folds >= 2;
 	const [isCustom, setIsCustom] = useState(false);
 	const about = (
 		<IconButton icon="info" label={`About ${APP_NAME}`} onClick={() => setIsAboutOpen(true)} />
@@ -1165,7 +1176,7 @@ const OwnPatternPage = () => {
 							{preset && !isCustom ? preset.name : "Custom"} ·{" "}
 						</span>
 
-						{`${whole.width} × ${whole.height}`}
+						<span className={styles.sizeNumbers}>{`${whole.width} × ${whole.height}`}</span>
 					</Button>
 				}
 			>
@@ -1248,7 +1259,8 @@ const OwnPatternPage = () => {
 				style={{ "--side-width": `${sideWidth}px` } as CSSProperties}
 			>
 				<TopBar
-					keepsName
+					ref={topBar}
+					keepsName={folds < 3}
 					linksToEditor
 					narrow="stacked"
 					className={styles.top}
@@ -1272,12 +1284,13 @@ const OwnPatternPage = () => {
 						<div className={styles.actions}>
 							{!isNarrow && about}
 
-							{/* On a phone, where the actions fill their row, they're beside the throws. */}
-							{!isNarrow && <UndoButtons {...undoButtons} />}
+							{/* Where the actions fill their row, they're beside the throws. */}
+							{!hasUndoInColumn && <UndoButtons {...undoButtons} />}
 
 							<SplitButton
 								icon="link"
 								isDone={isDone("link")}
+								isCompact={folds >= 2}
 								onClick={() => void copyLink()}
 								moreLabel="More ways to share"
 								menu={
@@ -1293,8 +1306,8 @@ const OwnPatternPage = () => {
 							</SplitButton>
 
 							{linkedPicture &&
-								// On a phone, where the actions share a row, the arrow alone.
-								(isNarrow ? (
+								// Where the actions have little room, the arrow alone.
+								(isNarrow || folds >= 1 ? (
 									<IconButton
 										icon="undo"
 										label="Back to link"
@@ -1314,11 +1327,16 @@ const OwnPatternPage = () => {
 									</Tooltip>
 								))}
 
-							{!isNarrow && <SupportLink />}
+							{!isNarrow && <SupportLink isCompact={folds >= 1} />}
 
-							<ExportMenu picture={picture} time={playhead} onHold={setHeld} />
+							<ExportMenu
+								picture={picture}
+								time={playhead}
+								isCompact={folds >= 2}
+								onHold={setHeld}
+							/>
 
-							<Button variant="primary" icon="edit" onClick={openInEditor}>
+							<Button variant="primary" icon="edit" isCompact={folds >= 3} onClick={openInEditor}>
 								Open in editor
 							</Button>
 						</div>
@@ -1380,7 +1398,7 @@ const OwnPatternPage = () => {
 								<PatternSettings
 									settings={tileSettings}
 									swatches={palette}
-									undo={isNarrow ? undoButtons : undefined}
+									undo={hasUndoInColumn ? undoButtons : undefined}
 									onChange={(next) => setTile(tile, next)}
 								/>
 							</>
@@ -1388,7 +1406,7 @@ const OwnPatternPage = () => {
 							<>
 								<Throws
 									isForAll
-									undo={isNarrow ? undoButtons : undefined}
+									undo={hasUndoInColumn ? undoButtons : undefined}
 									onRandomize={() => changeGrid({ seed: grid.seed + 1, ownTiles: {} })}
 									onRemix={() => changeGrid(remixedGrid(grid, Math.floor(Math.random() * 1e9)))}
 									onShuffle={() => changeGrid(shuffledGrid(grid))}
@@ -1475,7 +1493,7 @@ const OwnPatternPage = () => {
 								settings={shownSettings}
 								swatches={palette}
 								moves={patternMoves}
-								undo={isNarrow ? undoButtons : undefined}
+								undo={hasUndoInColumn ? undoButtons : undefined}
 								hotspotPlaces={{
 									isOn: !!placing,
 									// They're placed on the pattern alone, where it's large.

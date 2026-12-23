@@ -6,8 +6,14 @@ import { type RefObject, useLayoutEffect, useRef, useState } from "react";
  * its room it folds a step further, and it unfolds a step once its room is as wide as it was
  * when it needed that step. The bar and its children are watched, so a longer name or label
  * counts as much as a narrower window. Folding is the bar's to do, by the step it's at.
+ * A bar laid out in more ways than one (on one row, or on two) says which in `layout`: it needs
+ * another width in each, so it starts over when that changes.
  */
-export const useFoldsToFit = (bar: RefObject<HTMLElement | null>, most: number) => {
+export const useFoldsToFit = (
+	bar: RefObject<HTMLElement | null>,
+	most: number,
+	layout?: string,
+) => {
 	const [step, setStep] = useState(0);
 	// The width each step needed, written when it didn't fit, so it unfolds only once it would.
 	const needs = useRef<number[]>([]);
@@ -37,9 +43,13 @@ export const useFoldsToFit = (bar: RefObject<HTMLElement | null>, most: number) 
 		}
 		return () => observer.disconnect();
 	}, [bar]);
+	useLayoutEffect(() => {
+		needs.current = [];
+		setStep(0);
+	}, [layout]);
 	// After each step, before it's painted, whether it fits now or needs another.
 	useLayoutEffect(() => {
 		check.current();
-	}, [step]);
+	}, [step, layout]);
 	return step;
 };

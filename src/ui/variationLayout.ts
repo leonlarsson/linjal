@@ -19,7 +19,8 @@ export interface IVariationLayout {
 	six: IPlaceOnStage[];
 	/**
 	 * Where what was in hand before goes, small, at the left of all of it, and what was gone back
-	 * from at the right, the nearest step first. Empty where there's no room to spare, as on a phone.
+	 * from at the right, the nearest step first. Room is kept for them in any window but a narrow
+	 * one, as on a phone, where they're empty.
 	 */
 	earlier: IPlaceOnStage[];
 	later: IPlaceOnStage[];
@@ -28,7 +29,7 @@ export interface IVariationLayout {
 /** The words over a run of what was in hand before. */
 export const RUN_LABEL_HEIGHT = 18;
 /** How long their longer side is, at least and at most, and how many are at a side. */
-const RUN_SIDES = { least: 56, most: 104 };
+const RUN_SIDES = { least: 56, kept: 84, most: 104 };
 export const MOST_IN_RUN = 4;
 const RUN_GAP = 8;
 
@@ -37,6 +38,8 @@ const LEAST_LARGER = 1.5;
 const MOST_LARGER = 2.4;
 /** A room narrower than this is a phone's. */
 const NARROW = 600;
+/** A room narrower than this is too narrow to keep any of it for what was in hand before. */
+const LEAST_FOR_RUNS = 660;
 /** The room between two, and for the words under each. */
 const GAPS = { roomy: 16, tight: 8 };
 export const CAPTION_HEIGHT = 20;
@@ -66,20 +69,30 @@ const runsBeside = (
 	{ edge, tallest, gap, margin }: { edge: number; tallest: number; gap: number; margin: number },
 ): Pick<IVariationLayout, "earlier" | "later"> => {
 	const shape = inHand.width / inHand.height;
-	const most = (tallest - RUN_LABEL_HEIGHT + RUN_GAP) / MOST_IN_RUN - RUN_GAP;
-	const height = Math.min(
-		most,
-		(edge - gap * 1.5 - margin) / shape,
-		RUN_SIDES.most / Math.max(shape, 1),
-	);
-	const size = { width: Math.floor(height * shape), height: Math.floor(height) };
-	if (room.width < NARROW || Math.max(size.width, size.height) < RUN_SIDES.least) {
+	/** How tall each is with this many in a run. */
+	const heightOf = (count: number) =>
+		Math.min(
+			(tallest - RUN_LABEL_HEIGHT + RUN_GAP) / count - RUN_GAP,
+			(edge - gap * 1.5 - margin) / shape,
+			RUN_SIDES.most / Math.max(shape, 1),
+		);
+	const isLargeEnough = (count: number) => heightOf(count) * Math.max(shape, 1) >= RUN_SIDES.least;
+	// As many as can be made out, in a low window.
+	let count = room.width < LEAST_FOR_RUNS ? 0 : MOST_IN_RUN;
+	while (count > 0 && !isLargeEnough(count)) {
+		count -= 1;
+	}
+	if (count === 0) {
 		return { earlier: [], later: [] };
 	}
-	const whole = MOST_IN_RUN * (size.height + RUN_GAP) - RUN_GAP;
-	const top = Math.round(inHand.top + (inHand.height - whole + RUN_LABEL_HEIGHT) / 2);
+	const height = heightOf(count);
+	const size = { width: Math.floor(height * shape), height: Math.floor(height) };
+	const whole = count * (size.height + RUN_GAP) - RUN_GAP;
+	// Its words level with the top of the one in hand, or round its middle when it's the taller.
+	const spare = inHand.height - whole - RUN_LABEL_HEIGHT;
+	const top = Math.round(inHand.top + RUN_LABEL_HEIGHT + Math.min(spare / 2, 0));
 	const runAt = (left: number) =>
-		Array.from({ length: MOST_IN_RUN }, (_, index) => ({
+		Array.from({ length: count }, (_, index) => ({
 			...size,
 			left: Math.round(left),
 			top: top + index * (size.height + RUN_GAP),
@@ -90,41 +103,53 @@ const runsBeside = (
 	};
 };
 
-/** The room, less its margins, and what's between the pictures: the same for every plan. */
+/**
+ * Where everything goes in a room. Its margins, what's between the pictures and what's kept for
+ * the runs are the same for every plan; the plan that shows them all the largest is taken, the one
+ * in hand and the small ones counting alike.
+ */
 export const variationLayout = (room: ISize, picture: ISize): IVariationLayout => {
 	const shape = picture.width / picture.height;
 	const gap = room.width < NARROW ? GAPS.tight : GAPS.roomy;
 	const margin = room.width < NARROW ? 10 : 20;
 	const width = Math.max(room.width - margin * 2, 1);
 	const height = Math.max(room.height - margin * 2 + CAPTION_HEIGHT / 2, 1);
+	// Kept free at both sides before anything is sized, so a run never depends on what's left over,
+	// and nothing moves when the first one is taken.
+	const hasRuns = room.width >= LEAST_FOR_RUNS;
+	const kept = hasRuns ? RUN_SIDES.kept * Math.min(shape, 1) + gap * 1.5 : 0;
+	const between = width - kept * 2;
 
 	/** How wide the small ones can be with the one in hand `larger` times as wide. */
 	const smallIn = ({ kind, across, down }: IPlan, larger: number) =>
 		kind === "sides"
 			? Math.min(
-					(width - 2 * gap) / (across + larger),
+					(between - 2 * gap) / (across + larger),
 					((height - (down - 1) * gap - down * CAPTION_HEIGHT) / down) * shape,
 					((height - CAPTION_HEIGHT) / larger) * shape,
 				)
 			: Math.min(
 					(width - (across - 1) * gap) / across,
-					width / larger,
+					between / larger,
 					((height - down * gap - (down + 1) * CAPTION_HEIGHT) / (down + larger)) * shape,
 				);
 	/** The widest the one in hand can be with small ones this wide. */
 	const largeIn = ({ kind, across, down }: IPlan, small: number) =>
 		kind === "sides"
-			? Math.min(width - 2 * gap - across * small, (height - CAPTION_HEIGHT) * shape)
+			? Math.min(between - 2 * gap - across * small, (height - CAPTION_HEIGHT) * shape)
 			: Math.min(
-					width,
+					between,
 					(height - down * gap - (down + 1) * CAPTION_HEIGHT - (down * small) / shape) * shape,
 				);
 
-	const [plan] = [...PLANS].sort(
-		(one, other) => smallIn(other, LEAST_LARGER) - smallIn(one, LEAST_LARGER),
+	const sizesIn = (plan: IPlan) => {
+		const small = Math.max(smallIn(plan, LEAST_LARGER * 1.15), 1);
+		const large = Math.max(Math.min(largeIn(plan, small), small * MOST_LARGER), small);
+		return { plan, small, large };
+	};
+	const [{ plan, small, large }] = PLANS.map(sizesIn).sort(
+		(one, other) => other.small * other.large - one.small * one.large,
 	);
-	const small = Math.max(smallIn(plan, LEAST_LARGER * 1.15), 1);
-	const large = Math.max(Math.min(largeIn(plan, small), small * MOST_LARGER), small);
 	const size = { width: Math.round(small), height: Math.round(small / shape) };
 	const inHandSize = { width: Math.round(large), height: Math.round(large / shape) };
 	const middle = room.width / 2;

@@ -70,6 +70,7 @@ import {
 	withKind,
 } from "#/doc/patterns";
 import { HeatSchema, type TDoc } from "#/doc/schema";
+import { holdNothing } from "#/editor/patternChoices";
 import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
 import {
 	readSettingsMode,
@@ -1144,7 +1145,11 @@ export const Throws = ({
 			{onReset && (
 				<IconButton
 					icon="reset"
-					label="Reset to the starting settings, keeping the kind"
+					label={
+						kept
+							? "Reset to the starting settings and hold nothing, keeping the kind"
+							: "Reset to the starting settings, keeping the kind"
+					}
 					size="sm"
 					onClick={onReset}
 				/>
@@ -1811,7 +1816,10 @@ export const PatternSettings = ({
 				onRandomize={() => throwSettings(thrownFrom(base, newThrow(), held))}
 				onRemix={() => throwSettings(thrownFrom(base, newThrow(), held, true), true)}
 				onShuffle={() => change({ seed: settings.seed + 1 })}
-				onReset={() => throwSettings(startingSettingsOf(settings.kind))}
+				onReset={() => {
+					holdNothing();
+					throwSettings(startingSettingsOf(settings.kind));
+				}}
 				undo={undo}
 				seed={{ value: settings.seed, onChange: (seed) => change({ seed }), word: seedWord }}
 				search={{ query, onQuery: setQuery }}

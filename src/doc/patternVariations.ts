@@ -79,6 +79,9 @@ const strongestFirst = (colors: string[]) => {
 	return [first, ...rest];
 };
 
+/** How many ways of arranging it anew the first place looks at before it takes the best of them. */
+const SHUFFLE_TRIES = 4;
+
 const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 	const { held = NOTHING_HELD, picture, last, isSparse = false } = options;
 	const kind = patternKindOf(settings.kind);
@@ -294,12 +297,12 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 	// Each place's steps in the order they're tried, near ones in the first three places. The last
 	// ones are what's left when most is held or a kind has little to vary.
 	const places: TStep[][] = [
+		// The first is always the same settings arranged anew, so it's known what's there. Only a
+		// pattern that's arranged the same every time, as plain hexagons are, has a small step instead.
 		[
-			shuffle,
+			...Array.from({ length: SHUFFLE_TRIES }, () => shuffle),
 			oneOf(moodStep(layoutMoods, 0.2), moodStep(["loud"], 0.25)),
-			shuffle,
 			moodStep(layoutMoods, 0.26),
-			moodStep(["loud"], 0.32),
 			moodStep(colorMoods, 0.15),
 		],
 		[
@@ -365,7 +368,9 @@ export const variationAt = (
 
 /** How different each has to look from the pattern in hand, and from the others of the six. */
 const LEAST_APART = [0.15, 0.2, 0.2, 0.2, 0.2, 0.4];
-/** How different the first, the safe one, may be from the pattern in hand. */
+/** Any less apart than this, two look the same. */
+const SAME_LOOK = 0.03;
+/** How different the first, the safe one, may be from the pattern in hand, if there's a choice. */
 const MOST_APART = 0.8;
 /** How much there has to be to see in each (`richnessOf()`); a surprise has to be worth a look. */
 const LEAST_RICH = [0.45, 0.45, 0.45, 0.45, 0.45, 0.7];
@@ -442,7 +447,22 @@ export const pickVariations = async (
 		taken[place] = one;
 		onTaken?.(place, one?.variation ?? null);
 	};
+	/** The best of what was tried and not taken that isn't one of the pictures there already. */
+	const bestSpareFor = (place: number, from: ITried[]) =>
+		from
+			.map((other) => ({ ...other, apart: apartFrom(other.look) }))
+			.filter((other) => other.apart > SAME_LOOK && !isTaken(other))
+			.sort((a, b) => worthOf(b, place) - worthOf(a, place))[0] ?? null;
 	for (let attempt = 0; attempt < MOST_TRIES && !taken.every(Boolean); attempt++) {
+		if (attempt === SHUFFLE_TRIES && !taken[0]) {
+			const shuffled = bestSpareFor(
+				0,
+				spare.filter((one) => one.place === 0),
+			);
+			if (shuffled) {
+				take(0, shuffled);
+			}
+		}
 		const open = taken.flatMap((one, place) => (one ? [] : [place]));
 		const tried = open.map((place) => {
 			const variation = variationAt(settings, { ...options, isSparse }, place, attempt);
@@ -464,10 +484,7 @@ export const pickVariations = async (
 	// What's still open takes the best that came up anywhere, if that's anything but the same again.
 	for (const [place, one] of taken.entries()) {
 		if (!one) {
-			const [best = null] = spare
-				.map((other) => ({ ...other, apart: apartFrom(other.look) }))
-				.filter((other) => other.apart > 0.03 && !isTaken(other))
-				.sort((a, b) => worthOf(b, place) - worthOf(a, place));
+			const best = bestSpareFor(place, spare);
 			take(place, best);
 		}
 	}

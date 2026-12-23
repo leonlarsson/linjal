@@ -42,6 +42,21 @@
 	text-overflow: ellipsis;
 }
 
+/* The icon alone (`isCompact`): the words are still there for whoever has them read out. */
+.button[data-compact] {
+	position: relative;
+	gap: 0;
+	min-width: 28px;
+	padding: 0 6px;
+}
+
+.button[data-compact] > .text {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	clip-path: inset(50%);
+}
+
 .button[data-variant="primary"] {
 	background: var(--accent);
 	color: var(--accent-contrast);

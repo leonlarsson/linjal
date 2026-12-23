@@ -32,9 +32,8 @@ export const heldNow = (): THeld => {
 	return shared.held;
 };
 
-export const hold = (what: TPatternHold, isHeld: boolean) => {
-	shared.held = { ...heldNow(), [what]: isHeld };
-	const { held } = shared;
+const setHeld = (held: THeld) => {
+	shared.held = held;
 	try {
 		localStorage.setItem(HELD_KEY, PATTERN_HOLDS.filter((one) => held[one]).join());
 	} catch {
@@ -44,6 +43,12 @@ export const hold = (what: TPatternHold, isHeld: boolean) => {
 		tell();
 	}
 };
+
+export const hold = (what: TPatternHold, isHeld: boolean) =>
+	setHeld({ ...heldNow(), [what]: isHeld });
+
+/** Lets go of all of it, as Reset does. */
+export const holdNothing = () => setHeld(NOTHING_HELD);
 
 export const onHeldChange = (listener: () => void) => {
 	shared.listeners.add(listener);

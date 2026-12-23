@@ -1,7 +1,8 @@
 /* The pattern page: a top bar across it, then the settings down the left and the picture in the rest. */
 .page {
 	display: grid;
-	grid-template-columns: var(--side-width) minmax(0, 1fr);
+	/* Never more than about half a small window, such as a phone held sideways. */
+	grid-template-columns: min(var(--side-width), max(46vw, 272px)) minmax(0, 1fr);
 	grid-template-rows: auto minmax(0, 1fr);
 	width: 100vw;
 	height: 100dvh;
@@ -148,7 +149,8 @@
 }
 
 /* A narrow window: the picture on top, the settings under it. */
-@media (max-width: 900px) {
+/* Upright phones and small tablets (`useStackedLayout()`): the picture on the settings. */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
 	.page {
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto 42dvh minmax(0, 1fr);
@@ -212,6 +214,17 @@
 @container bottom-bar (max-width: 600px) {
 	.sizeName {
 		display: none;
+	}
+}
+
+/* The narrowest (a small phone held sideways): its icon alone, the size still read out. */
+@container bottom-bar (max-width: 350px) {
+	.sizeNumbers {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 }
 

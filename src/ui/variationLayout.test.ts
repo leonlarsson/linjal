@@ -83,6 +83,30 @@ describe("the six round a picture", () => {
 		expect(upright.six[5].left).toBeGreaterThan(upright.inHand.left);
 	});
 
+	it("keep room for what was in hand before in every window but a narrow one, wide and low ones too", () => {
+		for (const picture of Object.values(PICTURES)) {
+			for (const width of [748, 928, 1088, 1184, 1328, 1568, 2208]) {
+				for (const height of [573, 643, 723, 823, 923, 1023, 1223]) {
+					const { inHand, six, earlier, later } = variationLayout({ width, height }, picture);
+					const at = `${picture.width} × ${picture.height} in ${width} × ${height}`;
+					expect(earlier.length, at).toBeGreaterThan(0);
+					expect(later, at).toHaveLength(earlier.length);
+					expect(inHand.width / six[0].width, at).toBeGreaterThan(1.45);
+					const pictures = [inHand, ...six];
+					for (const run of [...earlier, ...later]) {
+						const bare = { ...run, height: run.height - CAPTION_HEIGHT };
+						expect(
+							pictures.some((one) => overlap(bare, one)),
+							at,
+						).toBe(false);
+						expect(run.left, at).toBeGreaterThanOrEqual(0);
+						expect(run.left + run.width, at).toBeLessThanOrEqual(width);
+					}
+				}
+			}
+		}
+	});
+
 	it("leave room beside them on a desktop for what was in hand before, and none on a phone", () => {
 		for (const picture of [PICTURES.desktop, PICTURES.ultrawide, PICTURES.phone]) {
 			const { six, earlier, later } = variationLayout(ROOMS.desktop, picture);

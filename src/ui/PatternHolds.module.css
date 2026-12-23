@@ -16,6 +16,24 @@
 	color: var(--text-muted);
 }
 
+/* Where the row is narrow the locks say it by themselves, so their names aren't cut. */
+@container (max-width: 306px) {
+	.holds {
+		grid-template-columns: repeat(3, auto);
+		gap: 0;
+		justify-content: space-between;
+	}
+
+	.label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
 /* With all three held, what a throw still does. */
 .all {
 	margin: 0;

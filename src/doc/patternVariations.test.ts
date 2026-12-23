@@ -157,6 +157,26 @@ describe("the six", () => {
 		}
 	});
 
+	it("begin with the same settings arranged anew, however near or far that looks", async () => {
+		for (const kind of KINDS) {
+			for (const seed of [1, 2, 3]) {
+				const settings = { ...randomPattern(seed + 40, kind), stray: 0.5 };
+				const [first] = await sixOf(settings, seed);
+				expect(first?.change, `${kind}, ${seed}`).toBe("Shuffled");
+				expect({ ...first?.settings, seed: settings.seed }).toEqual(settings);
+			}
+		}
+	});
+
+	it("begin with a small step when no seed changes the pattern", async () => {
+		const settings = { ...DEFAULT_PATTERN, kind: "hexagons" as const };
+		const seedless = (one: TSettings) => lookAt({ ...one, seed: 1 });
+		const [first] = await pickVariations(settings, { seed: 1 }, seedless);
+		expect(first).not.toBeNull();
+		expect(first?.change).not.toBe("Shuffled");
+		expect(first?.settings.kind).toBe("hexagons");
+	});
+
 	it("keep the frame round the pattern", async () => {
 		const framed = { ...randomPattern(8), margin: 60, marginPaint: null };
 		for (const one of await sixOf(framed)) {
