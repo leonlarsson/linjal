@@ -12,6 +12,7 @@ import {
 	NO_STROKE,
 	numberedIds,
 	type TPatternOptions,
+	throwOfId,
 	tidyOutline,
 	withinBox,
 } from "./patternParts";
@@ -24,6 +25,9 @@ import type { TEdge, TPoint, TShape } from "./schema";
  */
 
 type TBox = TPatternOptions["box"];
+type TSashiko = TPatternOptions["sashiko"];
+type TStripes = TSashiko["stripes"][number];
+type TMends = TSashiko["mends"][number];
 
 /** A number from 0 to 1 for a few whole ones, the same every time: one stitch's own throw. */
 export const noiseOf = (a: number, b: number, c: number, d: number) => {
@@ -180,13 +184,21 @@ export interface IPiece {
 	index: number;
 	outline: TVec[];
 	isMend: boolean;
+	/** How high it lies: the patches at 0, and each lot of mends over the one before. */
+	layer: number;
+	/** What it's sewn with, how large that is against the pattern's size, and how far it's turned. */
 	motif: TMotifId;
-	/** Its motif is a quarter turn on. */
-	isTurned: boolean;
+	motifScale: number;
+	motifTurn: number;
+	/** Which of the motifs that is, for threads colored by them. */
+	motifPlace: number;
 	/** Which of the colors its cloth is, and how far that has faded (above 0) or is deeper. */
 	clothColor: number;
 	shadeStep: number;
-	isStriped: boolean;
+	/** The striped cloths it's cut from: two of them make checks. */
+	stripes: TStripes[];
+	/** How far the loose threads at its edges reach. */
+	frayLength: number;
 	/** The colors that read as thread on its cloth, by their places. */
 	threads: number[];
 }
@@ -214,6 +226,9 @@ const THROWS = {
 
 /** Mends are numbered from here, so another patch changes nothing about them. */
 const MENDS_FROM = 500;
+
+/** One of a list has its throws this far on for each it counts from the first, by its id. */
+export const THROWS_APART = 100;
 
 /** Whether two outlines lie along each other somewhere: the two pieces are sewn together there. */
 const areNeighbours = (one: TVec[], other: TVec[]) =>
@@ -298,15 +313,19 @@ const patchesOf = (options: TPatternOptions): { cuts: ICut[]; seams: ISeam[] } =
 	return { cuts, seams };
 };
 
-/** Mends' outlines, each going by those before it alone; one there's no room for has none. */
-const mendsOf = (options: TPatternOptions): TVec[][] => {
+/**
+ * A lot of mends' outlines, each going by those of the lot before it alone, so another lot changes
+ * nothing about them; one there's no room for has none.
+ */
+const mendsOf = ({ id, count, size }: TMends, options: TPatternOptions): TVec[][] => {
 	const { box, seed } = options;
-	const { mendCount, mendSize, crookedness } = options.sashiko;
+	const { crookedness } = options.sashiko;
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
-	const side = Math.min(width, height) * mendSize;
+	const side = Math.min(width, height) * size;
 	const placed: { at: TVec; reach: number }[] = [];
-	return Array.from({ length: mendCount }, (_, index) => {
-		const random = seededRandom(Math.floor(noiseOf(seed, index, 23, 5) * 2 ** 31));
+	const own = throwOfId(id) * THROWS_APART;
+	return Array.from({ length: count }, (_, index) => {
+		const random = seededRandom(Math.floor(noiseOf(seed, own + index, 23, 5) * 2 ** 31));
 		const long = side * (0.8 + random() * 0.55);
 		const short = long * (0.62 + random() * 0.38);
 		const [w, h] = random() < 0.5 ? [long, short] : [short, long];
@@ -365,19 +384,38 @@ export const threadsOn = (colors: string[], cloth: number): number[] => {
 		: [apart.indexOf(Math.max(...apart))];
 };
 
-/** Every piece of cloth with what it's cut from and sewn with, the mends after the rest. */
-export const piecesOf = (options: TPatternOptions): { pieces: IPiece[]; seams: ISeam[] } => {
-	const { colors, seed, sashiko } = options;
-	const { cuts, seams } = patchesOf(options);
-	const style = options.variant as TMotifId;
-	// The style's own motif first, then the rest in an order of the seed's.
+/** The motifs listed to be sewn with, but for those that never come up. */
+export const listedMotifs = ({ motifs }: Pick<TSashiko, "motifs">) =>
+	motifs.filter((one) => one.share > 0);
+
+/** The motifs dealt to the pieces where none are listed: the style's own, then others in an order of the seed's. */
+export const dealtMotifs = ({
+	seed,
+	variant,
+	sashiko,
+}: Pick<TPatternOptions, "seed" | "variant" | "sashiko">): TMotifId[] => {
+	// As with any style, one that isn't among them is the first (settings start with none).
+	const style = MOTIF_IDS.find((id) => id === variant) ?? MOTIF_IDS[0];
 	const others = MOTIF_IDS.filter((id) => id !== style)
 		.map((id, i) => ({ id, at: noiseOf(seed, i, 1, 19) }))
 		.sort((a, b) => a.at - b.at)
 		.map(({ id }) => id);
-	const dealt = [style, ...others].slice(0, sashiko.motifCount);
+	return [style, ...others].slice(0, sashiko.motifCount);
+};
+
+/** Every piece of cloth with what it's cut from and sewn with, the mends after the rest. */
+export const piecesOf = (options: TPatternOptions): { pieces: IPiece[]; seams: ISeam[] } => {
+	const { colors, seed, sashiko } = options;
+	const { cuts, seams } = patchesOf(options);
+	const dealt = dealtMotifs(options);
+	const [style] = dealt;
+	const listed = listedMotifs(sashiko);
 	const pieces: IPiece[] = [];
-	const add = (outline: TVec[], index: number, near: number[], isMend: boolean) => {
+	const add = (
+		{ outline, near }: ICut,
+		index: number,
+		{ isMend, layer, frayLength }: Pick<IPiece, "isMend" | "layer" | "frayLength">,
+	) => {
 		const throwOf = (what: number) => noiseOf(seed, index, what, 3);
 		// The first piece is the plain one: the style's own motif, on the first color as it is.
 		const isFirst = index === 0;
@@ -386,6 +424,22 @@ export const piecesOf = (options: TPatternOptions): { pieces: IPiece[]; seams: I
 		const inTurn = [...dealt.slice(start), ...dealt.slice(0, start)];
 		const isBeside = (id: TMotifId) =>
 			near.some((other) => pieces[other].motif === id) || (isMend && id === style);
+		const turned = !isFirst && throwOf(THROWS.quarter) < sashiko.turnedShare ? 90 : 0;
+		const motifIn = (): Pick<IPiece, "motif" | "motifScale" | "motifTurn" | "motifPlace"> => {
+			if (listed.length === 0) {
+				const motif = inTurn.find((id) => !isBeside(id)) ?? inTurn[0];
+				const motifPlace = MOTIF_IDS.indexOf(motif) - MOTIF_IDS.indexOf(style);
+				return { motif, motifScale: 1, motifTurn: turned, motifPlace };
+			}
+			// Each listed one draws for the piece and the highest has it, so taking one away changes
+			// only the pieces that were sewn with it, and more of one takes from every other alike.
+			const drawn = listed.map(({ id, share }) => {
+				const own = throwOfId(id) * THROWS_APART;
+				return throwOf(THROWS.motif + own) ** (1 / share);
+			});
+			const { id, motif, scale, turn } = listed[drawn.indexOf(Math.max(...drawn))];
+			return { motif, motifScale: scale, motifTurn: turned + turn, motifPlace: throwOfId(id) };
+		};
 		const isAccent = !isFirst && colors.length > 1 && throwOf(THROWS.accent) < sashiko.accentShare;
 		const clothColor = isAccent
 			? 1 + Math.floor(throwOf(THROWS.accentColor) * (colors.length - 1))
@@ -396,21 +450,29 @@ export const piecesOf = (options: TPatternOptions): { pieces: IPiece[]; seams: I
 			index,
 			outline,
 			isMend,
-			motif: inTurn.find((id) => !isBeside(id)) ?? inTurn[0],
-			isTurned: !isFirst && throwOf(THROWS.quarter) < sashiko.turnedShare,
+			layer,
+			...motifIn(),
 			clothColor,
 			shadeStep: isFirst ? 0 : isMend && step === 0 ? 2 : step,
-			isStriped: !isFirst && throwOf(THROWS.stripes) < sashiko.stripedShare,
+			stripes: sashiko.stripes.filter(
+				({ id, share }) =>
+					!isFirst && throwOf(THROWS.stripes + throwOfId(id) * THROWS_APART) < share,
+			),
+			frayLength,
 			threads: threadsOn(colors, clothColor),
 		});
 	};
-	cuts.forEach(({ outline, near }, index) => {
-		add(outline, index, near, false);
+	cuts.forEach((cut, index) => {
+		add(cut, index, { isMend: false, layer: 0, frayLength: 0 });
 	});
-	mendsOf(options).forEach((outline, index) => {
-		if (outline.length > 0) {
-			add(outline, MENDS_FROM + index, [], true);
-		}
+	sashiko.mends.forEach((lot, i) => {
+		const from = MENDS_FROM + throwOfId(lot.id) * THROWS_APART;
+		mendsOf(lot, options).forEach((outline, index) => {
+			if (outline.length > 0) {
+				const { frayLength } = lot;
+				add({ outline, near: [] }, from + index, { isMend: true, layer: i + 1, frayLength });
+			}
+		});
 	});
 	return { pieces, seams };
 };
@@ -439,7 +501,7 @@ export const clothShapes = (
 ): TShape[] => {
 	const { box, sashiko } = options;
 	const patches = pieces.filter((piece) => !piece.isMend);
-	const mends = pieces.filter((piece) => piece.isMend);
+	const lots = sashiko.mends.map((_, i) => pieces.filter((piece) => piece.layer === i + 1));
 	return [
 		...(patches.length > 1
 			? [
@@ -448,14 +510,12 @@ export const clothShapes = (
 					...seamShades(patches, "Seams", thread, options, groupId),
 				]
 			: []),
-		...(mends.length > 0
-			? [
-					...seamShades(mends, "Mends' shade", thread, options, groupId),
-					...frayOf(mends, size, options, groupId),
-					...colorsOfCloth(mends, "Mends", options, groupId),
-					...stripesOf(mends, size, options, groupId),
-				]
-			: []),
+		...lots.flatMap((mends) => [
+			...seamShades(mends, "Mends' shade", thread, options, groupId),
+			...frayOf(mends, size, options, groupId),
+			...colorsOfCloth(mends, "Mends", options, groupId),
+			...stripesOf(mends, size, options, groupId),
+		]),
 		...(sashiko.weaveStrength > 0 ? weaveOf(size, options, groupId) : []),
 		...(sashiko.fadeStrength > 0 ? [fadeOf(box, options, groupId)] : []),
 	];
@@ -556,7 +616,7 @@ const seamShades = (
 	);
 };
 
-/** The stripes of those pieces cut from striped cloth, up or across, each piece's its own. */
+/** The stripes of those pieces cut from striped cloth, each piece's its own. */
 const stripesOf = (
 	pieces: IPiece[],
 	size: number,
@@ -564,12 +624,13 @@ const stripesOf = (
 	groupId: string,
 ): TShape[] =>
 	pieces
-		.filter((piece) => piece.isStriped)
-		.flatMap((piece) => {
+		.flatMap((piece) => piece.stripes.map((own) => ({ piece, own })))
+		.flatMap(({ piece, own: { id, direction, spacing, thickness } }) => {
 			const cloth = clothColorOf(piece, options);
-			const throwOf = (what: number) => noiseOf(options.seed, piece.index, what, 31);
-			const isUpright = throwOf(1) < 0.7;
-			const step = size * (0.09 + throwOf(2) * 0.13);
+			const own = throwOfId(id) * THROWS_APART;
+			const throwOf = (what: number) => noiseOf(options.seed, piece.index, own + what, 31);
+			const isUpright = direction === "mixed" ? throwOf(1) < 0.7 : direction === "upright";
+			const step = size * (0.09 + throwOf(2) * 0.13) * spacing;
 			const [low, high] = boxOf(piece.outline);
 			const [from, to] = isUpright ? [low[0], high[0]] : [low[1], high[1]];
 			const [start, end] = isUpright ? [low[1] - 1, high[1] + 1] : [low[0] - 1, high[0] + 1];
@@ -597,7 +658,8 @@ const stripesOf = (
 						linesShape("Stripes", groupId, lines, options.box, {
 							enabled: true,
 							paint: { kind: "solid", color: shade(cloth, isDarkCloth(cloth) ? 0.075 : -0.07) },
-							width: step * (0.18 + throwOf(3) * 0.3),
+							// Never so thick that they close up.
+							width: step * Math.min((0.18 + throwOf(3) * 0.3) * thickness, 0.85),
 							cap: "butt",
 						}),
 					];
@@ -610,14 +672,11 @@ const frayOf = (
 	options: TPatternOptions,
 	groupId: string,
 ): TShape[] => {
-	const { box, seed, sashiko } = options;
-	if (sashiko.frayLength === 0) {
-		return [];
-	}
+	const { box, seed } = options;
 	const pitch = weavePitchOf(size) * 1.1;
 	const byColor = new Map<string, ILines>();
 	const idOf = numberedIds("f");
-	for (const mend of mends) {
+	for (const mend of mends.filter((one) => one.frayLength > 0)) {
 		const color = clothColorOf(mend, options);
 		const lines = byColor.get(color) ?? gatherLines(idOf);
 		byColor.set(color, lines);
@@ -631,7 +690,7 @@ const frayOf = (
 				const throwOf = (what: number) => noiseOf(seed, mend.index * 8 + side, i, 60 + what);
 				const at = lerpVec(from, to, ((i + 0.5) * pitch) / length);
 				// Most are short, a few long.
-				const reach = size * 0.1 * sashiko.frayLength * (0.25 + throwOf(1) ** 3);
+				const reach = size * 0.1 * mend.frayLength * (0.25 + throwOf(1) ** 3);
 				const lean = (throwOf(2) - 0.5) * reach * 0.7;
 				const seen = insideBox(
 					[at[0] + inward[0], at[1] + inward[1]],

@@ -17,7 +17,7 @@ import {
 	withKind,
 	withPatternRemade,
 } from "./patterns";
-import type { TShape } from "./schema";
+import { SashikoSchema, type TShape } from "./schema";
 import { topologyOf } from "./topology";
 
 const BOX = { minX: 0, minY: 0, maxX: 720, maxY: 480 };
@@ -32,6 +32,20 @@ const settingsOf = (
 	const start = startingSettingsOf("sashiko");
 	return { ...start, ...patch, sashiko: { ...start.sashiko, ...own } };
 };
+
+/** The settings of its own that lists of these make. */
+const listsOf = (
+	lists: {
+		[list in "motifs" | "seams" | "hems" | "mends" | "stripes"]?: { id: string }[];
+	},
+): Partial<TSettings["sashiko"]> => {
+	const made = SashikoSchema.parse(lists);
+	return Object.fromEntries(Object.keys(lists).map((name) => [name, made[name as "motifs"]]));
+};
+const mendsOf = (count: number, more: object = {}) =>
+	listsOf({ mends: [{ id: "m1", count, ...more } as { id: string }] });
+const hemOf = (rowCount: number) => listsOf({ hems: [{ id: "h1", rowCount } as { id: string }] });
+const seamOf = (style: string) => listsOf({ seams: [{ id: "s1", style } as { id: string }] });
 
 /** Sewn as if by machine, so lengths and places can be measured. */
 const EVEN = { lengthVariation: 0, wobble: 0, slack: 0 };
@@ -257,7 +271,7 @@ describe("Sashiko's stitches", () => {
 	});
 
 	it.each(STYLES)("fit each line a whole number of times, none of them a crumb: %s", (variant) => {
-		const settings = settingsOf({ variant }, { ...EVEN, hemCount: 0 });
+		const settings = settingsOf({ variant }, { ...EVEN, ...hemOf(0) });
 		const inside = stitchesOf(settings).filter((stitch) =>
 			stitch.every(([x, y]) => x > 20 && y > 20 && x < BOX.maxX - 20 && y < BOX.maxY - 20),
 		);
@@ -270,7 +284,10 @@ describe("Sashiko's stitches", () => {
 
 	it("are left out rather than cut to a crumb at a seam", () => {
 		for (const seamStyle of ["running", "whip", "cross", "none"] as const) {
-			const settings = settingsOf({}, { ...EVEN, patchCount: 9, mendCount: 4, seamStyle });
+			const settings = settingsOf(
+				{},
+				{ ...EVEN, patchCount: 9, ...mendsOf(4), ...seamOf(seamStyle) },
+			);
 			const inside = stitchesOf(settings).filter((stitch) =>
 				stitch.every(([x, y]) => x > 5 && y > 5 && x < BOX.maxX - 5 && y < BOX.maxY - 5),
 			);
@@ -297,7 +314,7 @@ describe("Sashiko's stitches", () => {
 	});
 
 	it("keep inside the rows of a hem", () => {
-		const settings = settingsOf({}, { ...EVEN, hemCount: 3 });
+		const settings = settingsOf({}, { ...EVEN, ...hemOf(3) });
 		const rows = new Set(
 			stitchesOf(settings)
 				.filter(([a, b]) => Math.abs(a[1] - b[1]) < 0.01 && a[1] < 60 && a[0] > 200 && a[0] < 500)
@@ -312,7 +329,7 @@ describe("Sashiko that moves", () => {
 	const moving = (variant: string) =>
 		settingsOf(
 			{ variant, colors: ["#22355c", "#f3ead7", "#c9553c"] },
-			{ patchCount: 3, mendCount: 1, hemCount: 1, threadColoring: "line" },
+			{ patchCount: 3, ...mendsOf(1), ...hemOf(1), threadColoring: "line" },
 		);
 
 	it.each(STYLES)("comes back to where it started: %s", { timeout: 30_000 }, (variant) => {
@@ -390,13 +407,13 @@ describe("Sashiko's cloth", () => {
 	it("keeps its mends where they are as more are sewn on, and as they grow", () => {
 		const mends = (own: Partial<TSettings["sashiko"]>) =>
 			piecesFor(own).filter((piece) => piece.isMend);
-		const [few, many] = [mends({ mendCount: 4 }), mends({ mendCount: 9 })];
+		const [few, many] = [mends(mendsOf(4)), mends(mendsOf(9))];
 		expect(few).toHaveLength(4);
 		expect(many).toHaveLength(9);
 		for (const mend of few) {
 			expect(many).toContainEqual(mend);
 		}
-		const grown = mends({ mendCount: 4, mendSize: 0.4 });
+		const grown = mends(mendsOf(4, { size: 0.4 }));
 		expect(grown.map((one) => [one.motif, one.clothColor])).toEqual(
 			few.map((one) => [one.motif, one.clothColor]),
 		);
@@ -428,6 +445,170 @@ describe("Sashiko's cloth", () => {
 				expect(contrast, `${name} on ${cloth}`).toBeGreaterThan(0.26);
 			});
 		}
+	});
+});
+
+describe("Sashiko's lists", () => {
+	const COLORS = ["#22355c", "#f3ead7", "#c9553c", "#9db6cf"];
+	const piecesFor = (own: Partial<TSettings["sashiko"]>, seed = 1) =>
+		piecesOf({ ...settingsOf({ colors: COLORS, seed }, own), box: BOX }).pieces;
+	const item = (id: string, more: object = {}) => ({ id, ...more });
+	/** Every stitch that's exactly along one of the box's sides or a seam, by its ends. */
+	const sewn = (own: Partial<TSettings["sashiko"]>) =>
+		new Set(
+			stitchesOf(settingsOf({ colors: COLORS }, { ...EVEN, ...own })).map((stitch) =>
+				stitch.map((at) => at.map((one) => one.toFixed(2)).join()).join(" "),
+			),
+		);
+	const without = (some: Set<string>, others: Set<string>) =>
+		[...some].filter((one) => !others.has(one));
+
+	it("sew lots of mends one over another, each where it is whichever others there are", () => {
+		const large = item("m1", { count: 3, size: 0.4 });
+		const small = item("m2", { count: 12, size: 0.08, frayLength: 0 });
+		const both = piecesFor({ patchCount: 5, ...listsOf({ mends: [large, small] }) });
+		const mends = both.filter((piece) => piece.isMend);
+		expect(mends.map((piece) => piece.layer)).toEqual([
+			...Array.from({ length: 3 }, () => 1),
+			...Array.from({ length: 12 }, () => 2),
+		]);
+		expect(new Set(mends.map((piece) => piece.index)).size).toBe(15);
+		const alone = piecesFor({ patchCount: 5, ...listsOf({ mends: [small] }) });
+		const lookOf = ({ layer: _, ...piece }: (typeof mends)[number]) => piece;
+		expect(alone.filter((piece) => piece.isMend).map(lookOf)).toEqual(mends.slice(3).map(lookOf));
+		// What's sewn on a lower one stops at the one over it.
+		const names = shapesOf(
+			settingsOf({ colors: COLORS }, { patchCount: 5, ...listsOf({ mends: [large, small] }) }),
+		).map((shape) => shape.name);
+		const lots = names.filter((name) => name.startsWith("Mends") && !/stripe/i.test(name));
+		expect(lots.filter((name, i) => name !== lots[i - 1] && name === "Mends' shade")).toHaveLength(
+			2,
+		);
+	});
+
+	it("run hems one inside another, each where it is whichever others there are", () => {
+		const plain = { ...listsOf({ hems: [] }) };
+		const outer = item("h1", { rowCount: 1 });
+		const inner = item("h2", { rowCount: 2, inset: 0.5, spacing: 2, stitchScale: 0.6 });
+		const both = sewn(listsOf({ hems: [outer, inner] }));
+		const own = without(sewn(listsOf({ hems: [inner] })), sewn(plain));
+		expect(own.length).toBeGreaterThan(150);
+		expect(own.filter((one) => !both.has(one))).toEqual([]);
+		// The motif stops inside the innermost of them.
+		const heights = (hems: { id: string }[]) =>
+			stitchesOf(settingsOf({}, { ...EVEN, ...listsOf({ hems }) }))
+				.filter(([a, b]) => Math.abs(a[0] - b[0]) < 0.01 && a[0] > 200 && a[0] < 500)
+				.flatMap(([a, b]) => [a[1], b[1]]);
+		expect(Math.min(...heights([outer, inner]))).toBe(Math.min(...heights([inner])));
+		expect(Math.min(...heights([inner]))).toBeGreaterThan(Math.min(...heights([outer])) + 40);
+	});
+
+	it("sew seams down in several ways at once", () => {
+		const [running, whip] = [item("s1"), item("s2", { style: "whip", threadOffset: 1 })];
+		const own = (seams: { id: string }[]) => sewn({ patchCount: 6, ...listsOf({ seams }) });
+		const [none, both, whipped] = [own([]), own([running, whip]), own([whip])];
+		// The motif keeps clear of every seam, so only what's right on them is compared.
+		const over = without(whipped, none);
+		const kept = over.filter((one) => both.has(one));
+		expect(kept.length).toBeGreaterThan(60);
+		expect(without(both, own([running])).length).toBeGreaterThan(60);
+	});
+
+	it("cut a piece from two striped cloths as a check, and from either by itself", () => {
+		const [up, across] = [
+			item("t1", { share: 0.6, direction: "upright" }),
+			item("t2", { share: 0.6, direction: "across", spacing: 2, thickness: 0.5 }),
+		];
+		const cut = (stripes: { id: string }[]) =>
+			piecesFor({ patchCount: 24, ...listsOf({ stripes }) }).map((piece) =>
+				piece.stripes.map((one) => one.id).join(),
+			);
+		const [both, first, second] = [cut([up, across]), cut([up]), cut([across])];
+		expect(new Set(both)).toEqual(new Set(["", "t1", "t2", "t1,t2"]));
+		expect(both).toEqual(both.map((_, i) => [first[i], second[i]].filter(Boolean).join()));
+		const striped = shapesOf(
+			settingsOf({ colors: COLORS }, { patchCount: 24, ...listsOf({ stripes: [up, across] }) }),
+		);
+		expect(striped.length).toBeGreaterThan(0);
+	});
+
+	it("sew a patchwork with the motifs chosen, as often as each is to come up", () => {
+		const motifs = [
+			item("m1", { motif: "waves", share: 0.75 }),
+			item("m2", { motif: "waves", share: 0.25, scale: 0.5, turn: 45 }),
+			item("m3", { motif: "hemp", share: 0 }),
+		];
+		const pieces = Array.from({ length: 12 }, (_, seed) =>
+			piecesFor({ patchCount: 50, turnedShare: 0, ...listsOf({ motifs }) }, seed + 1),
+		).flat();
+		expect(new Set(pieces.map((piece) => piece.motif))).toEqual(new Set(["waves"]));
+		const small = pieces.filter((piece) => piece.motifScale === 0.5);
+		expect(small.every((piece) => piece.motifTurn === 45)).toBe(true);
+		expect(small.length / pieces.length).toBeGreaterThan(0.2);
+		expect(small.length / pieces.length).toBeLessThan(0.3);
+	});
+
+	it("change only the pieces sewn with a motif when it's taken away", () => {
+		const motifs = ["hemp", "waves", "net", "rice"].map((motif, i) => item(`m${i + 1}`, { motif }));
+		const namesOf = (some: { id: string }[]) =>
+			piecesFor({ patchCount: 40, ...listsOf({ motifs: some }) }).map((piece) => piece.motif);
+		const all = namesOf(motifs);
+		const fewer = namesOf(motifs.filter((one) => one.id !== "m2"));
+		expect(new Set(all).size).toBe(4);
+		all.forEach((motif, i) => {
+			if (motif !== "waves") {
+				expect(fewer[i]).toBe(motif);
+			}
+		});
+	});
+
+	it("make a chosen motif larger with more stitches in it, not longer ones", () => {
+		const longest = (scale: number) => {
+			const motifs = [item("m1", { motif: "tortoiseshell", scale })];
+			const lengths = stitchesOf(settingsOf({}, { ...EVEN, ...listsOf({ motifs }) })).map(lengthOf);
+			return lengths.sort((a, b) => b - a)[Math.floor(lengths.length * 0.1)];
+		};
+		expect(longest(3) / longest(1)).toBeGreaterThan(0.75);
+		expect(longest(3) / longest(1)).toBeLessThan(1.3);
+		// One stitch a line grows with it, in thread no thicker than the rest's.
+		const rice = shapesOf(
+			settingsOf(
+				{ lineWidth: 12 },
+				listsOf({ motifs: [item("m1", { motif: "rice", scale: 0.4 })] }),
+			),
+		);
+		expect(rice.some((shape) => shape.name.startsWith("Fine thread"))).toBe(true);
+	});
+
+	it.each(STYLES)("hold no hooked cross in %s at another size and turn", (motif) => {
+		const motifs = [item("m1", { motif, scale: 1.7, turn: 30 })];
+		const [piece] = piecesFor(listsOf({ motifs }));
+		// Sized and turned as a whole, so what holds of the recipe (above) holds of it.
+		expect([piece.motif, piece.motifScale, piece.motifTurn]).toEqual([motif, 1.7, 30]);
+	});
+
+	it("draw nothing while they're empty, and never too much when they're full", () => {
+		const none = settingsOf(
+			{ colors: COLORS },
+			{ patchCount: 6, ...listsOf({ mends: [], hems: [], seams: [], stripes: [] }) },
+		);
+		expect(shapesOf(none).some((shape) => /Mends|Stripe/.test(shape.name))).toBe(false);
+		const six = <T extends object>(letter: string, more: (i: number) => T) =>
+			Array.from({ length: 6 }, (_, i) => item(`${letter}${i + 1}`, more(i)));
+		const full = settingsOf(
+			{ colors: COLORS, size: 8 },
+			{
+				patchCount: 60,
+				strandCount: 3,
+				...listsOf({
+					mends: six("m", () => ({ count: 60, size: 0.06 })),
+					hems: six("h", (i) => ({ rowCount: 8, inset: i * 0.5, stitchScale: 0.4 })),
+					seams: six("s", (i) => ({ style: i % 2 ? "cross" : "running", stitchScale: 0.4 })),
+					stripes: six("t", () => ({ share: 1 })),
+				}),
+			},
+		);
+		expect(stitchesOf(full).length).toBeLessThan(40_000);
 	});
 });
 

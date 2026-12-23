@@ -14,7 +14,12 @@
 		"sashiko": {
 			"unpickedShare": 1,
 			"chalkStrength": 0.45,
-			"hemCount": 2,
+			"hems": [
+				{
+					"id": "h1",
+					"rowCount": 2
+				}
+			],
 			"stitchLength": 0.09
 		}
 	},

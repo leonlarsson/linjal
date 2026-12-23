@@ -15,8 +15,13 @@
 		],
 		"sashiko": {
 			"patchCount": 9,
-			"mendCount": 4,
-			"frayLength": 0.7,
+			"mends": [
+				{
+					"id": "m1",
+					"count": 4,
+					"frayLength": 0.7
+				}
+			],
 			"shadeVariation": 0.7,
 			"accentShare": 0.25
 		}

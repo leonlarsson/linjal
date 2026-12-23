@@ -1,5 +1,7 @@
 import { distance, seededRandom, TAU, type TVec } from "#/lib/math";
 
+import { SASHIKO_MOTIF_IDS } from "./schema";
+
 /**
  * The motifs Sashiko is stitched in, each drawn from a recipe on a grid of squares or triangles:
  * the lines of one repeat, and the two steps that carry it across the cloth. Every line runs from
@@ -25,21 +27,7 @@ export interface IMotif {
 	isOneStitch?: boolean;
 }
 
-export type TMotifId =
-	| "hemp"
-	| "circles"
-	| "waves"
-	| "tortoiseshell"
-	| "nested"
-	| "feathers"
-	| "persimmon"
-	| "steps"
-	| "mountains"
-	| "net"
-	| "squares"
-	| "crosses"
-	| "fence"
-	| "rice";
+export type TMotifId = (typeof SASHIKO_MOTIF_IDS)[number];
 
 const line = (from: TVec, to: TVec, part = 0): IMotifLine => ({ spots: [from, to], part });
 
@@ -374,7 +362,7 @@ const RECIPES: Record<TMotifId, (seed: number) => IMotif> = {
 	rice,
 };
 
-export const MOTIF_IDS = Object.keys(RECIPES) as TMotifId[];
+export const MOTIF_IDS: readonly TMotifId[] = SASHIKO_MOTIF_IDS;
 
 /** A motif's recipe; the seed deals only Steps, the rest are as they've always been sewn. */
 export const motifOf = (id: TMotifId, seed: number): IMotif => RECIPES[id](seed);

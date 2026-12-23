@@ -1729,7 +1729,30 @@ test("Sashiko is pieced from patches under Simple, sewn by settings of its own, 
 	await page.keyboard.press("ArrowRight");
 	await expect(page.getByRole("slider", { name: "Mend size" })).toBeEnabled();
 	await page.getByText("Whip", { exact: true }).click();
-	await expect.poll(settings).toMatchObject({ sashiko: { mendCount: 1, seamStyle: "whip" } });
+	await expect
+		.poll(settings)
+		.toMatchObject({ sashiko: { mends: [{ count: 1 }], seams: [{ style: "whip" }] } });
+	// The motifs it's dealt can be listed, to change one or take it out; then Style has nothing to do.
+	await page.getByRole("slider", { name: "Motif count" }).focus();
+	await page.keyboard.press("Home");
+	await page.keyboard.press("ArrowRight");
+	await page.getByRole("button", { name: "List dealt" }).click();
+	await expect(page.getByRole("slider", { name: "Motif count" })).toBeDisabled();
+	await expect(page.getByRole("combobox", { name: "Style" })).toBeDisabled();
+	await page.getByRole("button", { name: "Add motif" }).click();
+	await page.getByRole("button", { name: "Remove motif 2" }).click();
+	await page.getByRole("slider", { name: "Turn", exact: true }).focus();
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(settings).toMatchObject({
+		sashiko: {
+			motifs: [
+				{ id: "m1", turn: 0 },
+				{ id: "m3", turn: 1 },
+			],
+		},
+	});
+	await page.getByRole("button", { name: "Back to dealt" }).click();
+	await expect(page.getByRole("combobox", { name: "Style" })).toBeEnabled();
 	await page.getByRole("button", { name: "March", exact: true }).last().click();
 	await page.getByRole("button", { name: "Flow", exact: true }).last().click();
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();

@@ -16,7 +16,7 @@ import {
 import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
-import { threadsOn } from "./patternCloth";
+import { listedMotifs, threadsOn } from "./patternCloth";
 import { ditherIn } from "./patternDither";
 import { heatmapIn } from "./patternHeat";
 import {
@@ -33,6 +33,7 @@ import {
 } from "./patternMarks";
 import { nuIndustrialIn } from "./patternNuIndustrial";
 import {
+	MOTIF_OPTIONS,
 	ownItemName,
 	ownSettingName,
 	ownSettingsOf,
@@ -742,22 +743,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		uses: ["size", "angle"],
 		addedIn: 5,
 		sizeHint: "How large the motif is.",
-		variants: [
-			{ value: "hemp", label: "Hemp leaf" },
-			{ value: "circles", label: "Linked circles" },
-			{ value: "waves", label: "Waves" },
-			{ value: "tortoiseshell", label: "Tortoiseshell" },
-			{ value: "nested", label: "Nested hexagons" },
-			{ value: "feathers", label: "Arrow feathers" },
-			{ value: "persimmon", label: "Persimmon" },
-			{ value: "steps", label: "Steps" },
-			{ value: "mountains", label: "Mountains" },
-			{ value: "net", label: "Fishing net" },
-			{ value: "squares", label: "Linked squares" },
-			{ value: "crosses", label: "Crosses" },
-			{ value: "fence", label: "Cypress fence" },
-			{ value: "rice", label: "Rice stitch" },
-		],
+		variants: MOTIF_OPTIONS,
 		randomSizes: [90, 180],
 		picture: { size: 46, lineWidth: 1.7 },
 		// Upright, in thread that shows.
@@ -828,6 +814,15 @@ export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">
 		? options.markShape
 		: (markShapes?.[0] ?? "circle");
 };
+
+/** Why a kind's style changes nothing it draws, or null when it does. */
+export const whyNoStyle = ({
+	kind,
+	sashiko,
+}: Pick<TPatternOptions, "kind" | "sashiko">): string | null =>
+	kind === "sashiko" && listedMotifs(sashiko).length > 0
+		? "It's sewn with the motifs chosen under Motifs, in All."
+		: null;
 
 /** Why a style doesn't draw by a setting of its kind, or null when it does. */
 export const whyLeftOut = (
@@ -1014,7 +1009,7 @@ export const patternSettingName = (
 		flowShift: "Flow",
 	};
 	return (
-		(options.heat && first === "heat" ? ownItemName(options.heat, path) : null) ??
+		ownItemName(options, path) ??
 		ownSettingName(path) ??
 		names[first] ??
 		first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
@@ -1347,6 +1342,16 @@ export const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 				count: Math.max(to.count, from.heat.points.length),
 				heat: { ...to.heat, points: from.heat.points, connections: from.heat.connections },
 			};
+
+/**
+ * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
+ * hotspots with what connects them, and chosen motifs.
+ */
+export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
+	const next = withHotspotsOf(from, to);
+	const { motifs } = from.sashiko;
+	return motifs.length === 0 ? next : { ...next, sashiko: { ...next.sashiko, motifs } };
+};
 
 /** The colour of a mesh's lines: the one chosen, or a darker shade of the first colour. */
 export const patternLineColor = (options: Pick<TPatternOptions, "lineColor" | "colors">) =>
@@ -2854,6 +2859,11 @@ const underAll = (
 			settings.kind === "heatmap",
 			!same(settings.heat.connections, start.heat.connections),
 			"Connections",
+		],
+		[
+			settings.kind === "sashiko",
+			!same(settings.sashiko.motifs, start.sashiko.motifs),
+			"Chosen motifs",
 		],
 		[true, settings.margin > 0, "Margin"],
 		[true, settings.borders.length > 0, "Borders"],

@@ -1,13 +1,19 @@
 import { seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
-import { threadsOn } from "./patternCloth";
+import { dealtMotifs, listedMotifs, threadsOn } from "./patternCloth";
+import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
 import { compositionOf } from "./patternNuIndustrial";
 import {
 	HeatGroundSchema,
 	HeatSpecksSchema,
 	NuIndustrialGridSchema,
 	NuIndustrialHeroSchema,
+	SashikoHemSchema,
+	SashikoMendsSchema,
+	SashikoMotifSchema,
+	SashikoSeamSchema,
+	SashikoStripesSchema,
 	type TPattern,
 } from "./schema";
 
@@ -792,13 +798,54 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 ];
 
 /** Whether Sashiko is of more than one piece of cloth. */
-const isPieced = ({ sashiko }: TSettings) => sashiko.patchCount > 1 || sashiko.mendCount > 0;
+const isPieced = ({ sashiko }: TSettings) =>
+	sashiko.patchCount > 1 || sashiko.mends.some((lot) => lot.count > 0);
 const noPieces = (settings: TSettings) =>
 	isPieced(settings) ? null : "There's only one piece of cloth: turn up Patches or Mends first.";
 const noMends = ({ sashiko }: TSettings) =>
-	sashiko.mendCount === 0 ? "Turn up Mends first." : null;
-/** The styles whose motif has every line one stitch long. */
-const ONE_STITCH = ["persimmon", "steps", "rice"];
+	(sashiko.mends[0]?.count ?? 0) === 0 ? "Turn up Mends first." : null;
+const noHem = ({ sashiko }: TSettings) =>
+	(sashiko.hems[0]?.rowCount ?? 0) === 0 ? "Turn up Hem rows first." : null;
+const noSeam = (settings: TSettings) =>
+	noPieces(settings) ??
+	((settings.sashiko.seams[0]?.style ?? "none") === "none" ? "Choose a Seam stitch first." : null);
+const noStripes = (settings: TSettings) =>
+	noPieces(settings) ??
+	((settings.sashiko.stripes[0]?.share ?? 0) === 0 ? "Turn up Striped cloth first." : null);
+/** Why what deals motifs to the pieces does nothing. */
+const noDeal = (settings: TSettings) =>
+	noPieces(settings) ??
+	(listedMotifs(settings.sashiko).length > 0
+		? "The pieces are sewn with the motifs chosen below."
+		: null);
+/** Why all of it is sewn in one color, or null when there are more to choose from. */
+const oneThread = (settings: TSettings) => {
+	if (settings.lineColor) {
+		return "Line color sews it all in one color.";
+	}
+	const cloths = isPieced(settings) && settings.sashiko.accentShare > 0;
+	const all = cloths ? [...settings.colors.keys()] : [0];
+	return all.some((cloth) => threadsOn(settings.colors, cloth).length > 1)
+		? null
+		: "Needs a second thread color that shows on the cloth: add a color.";
+};
+/** The motifs whose every line is one stitch long. */
+const ONE_STITCH: TMotifId[] = ["persimmon", "steps", "rice"];
+/** Why a stitch has no length of its own: every motif there is has lines of one, and no edge is sewn. */
+const noStitchLength = (settings: TSettings) => {
+	const { sashiko, variant } = settings;
+	const listed = listedMotifs(sashiko).map((one) => one.motif);
+	const dealt = isPieced(settings) ? dealtMotifs(settings) : [variant as TMotifId];
+	const isSewnDown = isPieced(settings) && sashiko.seams.some((one) => one.style !== "none");
+	return (listed.length > 0 ? listed : dealt).every((id) => ONE_STITCH.includes(id)) &&
+		!isSewnDown &&
+		sashiko.hems.every((hem) => hem.rowCount === 0)
+		? "Every line of this motif is one stitch: use Size."
+		: null;
+};
+
+/** The group that has the list of chosen motifs under its settings. */
+export const SASHIKO_MOTIFS_GROUP = "sashiko-motifs";
 
 const SASHIKO_GROUPS: IOwnGroup[] = [
 	{
@@ -814,12 +861,7 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 					min: 4,
 					max: 40,
 					thrown: [8, 15],
-					whyOff: (settings) =>
-						ONE_STITCH.includes(settings.variant) &&
-						!isPieced(settings) &&
-						settings.sashiko.hemCount === 0
-							? "Every line of this motif is one stitch: use Size."
-							: null,
+					whyOff: noStitchLength,
 				},
 			),
 			percent(
@@ -883,27 +925,72 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 					{ value: "blend", label: "Blended across" },
 				],
 				thrown: ["patch", "patch", "motif", "line", "blend", "one"],
-				whyOff: (settings) => {
-					if (settings.lineColor) {
-						return "Line color sews it all in one color.";
-					}
-					const cloths = isPieced(settings) && settings.sashiko.accentShare > 0;
-					const all = cloths ? [...settings.colors.keys()] : [0];
-					return all.some((cloth) => threadsOn(settings.colors, cloth).length > 1)
-						? null
-						: "Needs a second thread color that shows on the cloth: add a color.";
-				},
+				whyOff: oneThread,
 			},
 			{
 				type: "number",
-				path: "sashiko.hemCount",
+				path: "sashiko.hems.*.rowCount",
 				name: "Hem rows",
 				hint: "How many rows of stitches run round the edge of the cloth, the motif stopping at them.",
 				min: 0,
-				max: 4,
+				max: 8,
 				step: 1,
 				thrown: [1, 3],
 				thrownOften: 0.2,
+			},
+			percent(
+				"sashiko.hems.*.inset",
+				"Hem inset",
+				"How much farther in from the edge the hem starts, against the motif's size.",
+				{
+					max: 300,
+					step: 5,
+					ownerPath: "sashiko.hems.*.rowCount",
+					label: "Inset",
+					whyOff: noHem,
+				},
+			),
+			percent(
+				"sashiko.hems.*.spacing",
+				"Hem spacing",
+				"How far apart the hem's rows are: 100% is close together.",
+				{
+					min: 50,
+					max: 600,
+					step: 10,
+					ownerPath: "sashiko.hems.*.rowCount",
+					label: "Spacing",
+					whyOff: (settings) =>
+						noHem(settings) ??
+						(settings.sashiko.hems[0]?.rowCount === 1 ? "There's only one row." : null),
+				},
+			),
+			percent(
+				"sashiko.hems.*.stitchScale",
+				"Hem stitches",
+				"How long the hem's stitches are, against Stitch length.",
+				{
+					min: 40,
+					max: 300,
+					step: 5,
+					ownerPath: "sashiko.hems.*.rowCount",
+					label: "Stitches",
+					whyOff: noHem,
+				},
+			),
+			{
+				type: "number",
+				path: "sashiko.hems.*.threadOffset",
+				name: "Hem thread",
+				label: "Thread",
+				hint: "Which thread color the hem is sewn in, counted on from the motif's: 0 is the same.",
+				ownerPath: "sashiko.hems.*.rowCount",
+				min: 0,
+				max: 8,
+				step: 1,
+				thrown: [1, 1],
+				thrownOften: 0.35,
+				whyOff: (settings) => noHem(settings) ?? oneThread(settings),
 			},
 			percent(
 				"sashiko.chalkStrength",
@@ -944,23 +1031,6 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 					whyOff: ({ sashiko }) => (sashiko.patchCount === 1 ? "Turn up Patches first." : null),
 				},
 			),
-			{
-				type: "number",
-				path: "sashiko.motifCount",
-				name: "Motifs",
-				hint: "How many different motifs there are, the style's own first.",
-				min: 1,
-				max: 14,
-				step: 1,
-				thrown: [3, 14],
-				whyOff: noPieces,
-			},
-			percent(
-				"sashiko.turnedShare",
-				"Turned motifs",
-				"How many pieces have their motif turned a quarter.",
-				{ thrown: [15, 50], thrownOften: 0.35, whyOff: noPieces },
-			),
 			percent(
 				"sashiko.crookedness",
 				"Crooked cuts",
@@ -969,7 +1039,7 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 			),
 			{
 				type: "choice",
-				path: "sashiko.seamStyle",
+				path: "sashiko.seams.*.style",
 				name: "Seam stitch",
 				hint: "How the edges of the cloth are sewn down.",
 				options: [
@@ -981,28 +1051,93 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 				thrown: ["running", "running", "running", "whip", "cross"],
 				whyOff: noPieces,
 			},
+			percent(
+				"sashiko.seams.*.inset",
+				"Seam inset",
+				"How much farther in from the seam a running stitch is, against the motif's size.",
+				{
+					ownerPath: "sashiko.seams.*.style",
+					label: "Inset",
+					whyOff: (settings) =>
+						noSeam(settings) ??
+						(settings.sashiko.seams[0]?.style === "running"
+							? null
+							: "Only Running lies beside the seam: this goes over it."),
+				},
+			),
+			percent(
+				"sashiko.seams.*.stitchScale",
+				"Seam stitches",
+				"How long the seams' stitches are, against Stitch length.",
+				{
+					min: 40,
+					max: 300,
+					step: 5,
+					ownerPath: "sashiko.seams.*.style",
+					label: "Stitches",
+					whyOff: noSeam,
+				},
+			),
 			{
 				type: "number",
-				path: "sashiko.mendCount",
+				path: "sashiko.seams.*.threadOffset",
+				name: "Seam thread",
+				label: "Thread",
+				hint: "Which thread color the seams are sewn in, counted on from the motif's: 0 is the same.",
+				ownerPath: "sashiko.seams.*.style",
+				min: 0,
+				max: 8,
+				step: 1,
+				thrown: [1, 1],
+				thrownOften: 0.25,
+				whyOff: (settings) => noSeam(settings) ?? oneThread(settings),
+			},
+			{
+				type: "number",
+				path: "sashiko.mends.*.count",
 				name: "Mends",
 				hint: "How many smaller pieces are sewn on over the rest, as over a worn place.",
 				min: 0,
-				max: 30,
+				max: 60,
 				step: 1,
 				thrown: [1, 9],
 				thrownOften: 0.4,
 			},
 			percent(
-				"sashiko.mendSize",
+				"sashiko.mends.*.size",
 				"Mend size",
 				"How large the mends are, against the picture's shorter side.",
-				{ min: 5, max: 60, thrown: [16, 36], ownerPath: "sashiko.mendCount", whyOff: noMends },
+				{ min: 4, max: 60, thrown: [16, 36], ownerPath: "sashiko.mends.*.count", whyOff: noMends },
 			),
 			percent(
-				"sashiko.frayLength",
+				"sashiko.mends.*.frayLength",
 				"Frayed edges",
 				"How far the loose threads at the mends' raw edges reach.",
-				{ thrown: [0, 90], ownerPath: "sashiko.mendCount", whyOff: noMends },
+				{ thrown: [0, 90], ownerPath: "sashiko.mends.*.count", whyOff: noMends },
+			),
+		],
+	},
+	{
+		id: SASHIKO_MOTIFS_GROUP,
+		title: "Motifs",
+		keywords: "choose chosen dealt share size turn",
+		settings: [
+			{
+				type: "number",
+				path: "sashiko.motifCount",
+				name: "Motif count",
+				hint: "How many different motifs are dealt to the pieces, the style's own first.",
+				min: 1,
+				max: 14,
+				step: 1,
+				thrown: [3, 14],
+				whyOff: noDeal,
+			},
+			percent(
+				"sashiko.turnedShare",
+				"Turned motifs",
+				"How many pieces have their motif turned a quarter.",
+				{ thrown: [15, 50], thrownOften: 0.35, whyOff: noPieces },
 			),
 		],
 	},
@@ -1028,10 +1163,51 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 						(settings.colors.length < 2 ? "Needs a second color: add one." : null),
 				},
 			),
-			percent("sashiko.stripedShare", "Striped cloth", "How many pieces have woven stripes.", {
+			percent("sashiko.stripes.*.share", "Striped cloth", "How many pieces have woven stripes.", {
 				thrown: [0, 40],
 				whyOff: noPieces,
 			}),
+			{
+				type: "choice",
+				path: "sashiko.stripes.*.direction",
+				name: "Stripe direction",
+				label: "Direction",
+				hint: "Which way the stripes run: each piece its own way, or all of them one.",
+				ownerPath: "sashiko.stripes.*.share",
+				options: [
+					{ value: "mixed", label: "Mixed" },
+					{ value: "upright", label: "Upright" },
+					{ value: "across", label: "Across" },
+				],
+				thrown: ["mixed"],
+				whyOff: noStripes,
+			},
+			percent(
+				"sashiko.stripes.*.spacing",
+				"Stripe spacing",
+				"How far apart the stripes are. Each piece has a spacing of its own, which this widens.",
+				{
+					min: 30,
+					max: 600,
+					step: 10,
+					ownerPath: "sashiko.stripes.*.share",
+					label: "Spacing",
+					whyOff: noStripes,
+				},
+			),
+			percent(
+				"sashiko.stripes.*.thickness",
+				"Stripe thickness",
+				"How thick the stripes are, against how far apart they are.",
+				{
+					min: 20,
+					max: 300,
+					step: 5,
+					ownerPath: "sashiko.stripes.*.share",
+					label: "Thickness",
+					whyOff: noStripes,
+				},
+			),
 			percent("sashiko.weaveStrength", "Weave", "How much of the cloth's own threads shows.", {
 				thrown: [15, 70],
 			}),
@@ -1183,18 +1359,91 @@ export const CONNECTION_SETTINGS: TOwnSetting<TConnection>[] = [
 	percent("sway", "Sway", "How far it swings from side to side as Flow plays."),
 ];
 
-/** What a setting of one in a list of a heat map's own is called: `heat.points.p2.x`. */
-export const ownItemName = (heat: TPattern["heat"], path: string): string | null => {
-	const [, list, id, key] = path.split(".");
-	if (list !== "points" && list !== "connections") {
+export type TChosenMotif = TPattern["sashiko"]["motifs"][number];
+
+const MOTIF_NAMES: Record<TMotifId, string> = {
+	hemp: "Hemp leaf",
+	circles: "Linked circles",
+	waves: "Waves",
+	tortoiseshell: "Tortoiseshell",
+	nested: "Nested hexagons",
+	feathers: "Arrow feathers",
+	persimmon: "Persimmon",
+	steps: "Steps",
+	mountains: "Mountains",
+	net: "Fishing net",
+	squares: "Linked squares",
+	crosses: "Crosses",
+	fence: "Cypress fence",
+	rice: "Rice stitch",
+};
+
+/** The motifs to choose from, by the names they have as styles too. */
+export const MOTIF_OPTIONS = MOTIF_IDS.map((value) => ({ value, label: MOTIF_NAMES[value] }));
+
+/** The settings of each motif chosen for the pieces of a Sashiko (`sashiko.motifs`). */
+export const MOTIF_SETTINGS: TOwnSetting<TChosenMotif>[] = [
+	{
+		type: "choice",
+		path: "motif",
+		name: "Motif",
+		hint: "What it's stitched in. The same one can be chosen again, at another size or turned.",
+		options: MOTIF_OPTIONS,
+		thrown: [],
+	},
+	percent("share", "Share", "How often it comes up, against the others chosen."),
+	percent(
+		"scale",
+		"Size",
+		"How large it is against the pattern's size, its stitches staying as long.",
+		{ min: 25, max: 400, step: 5 },
+	),
+	{
+		type: "number",
+		path: "turn",
+		name: "Turn",
+		hint: "How far it's turned from the pattern's angle.",
+		min: -180,
+		max: 180,
+		step: 1,
+		suffix: "°",
+	},
+];
+
+/** The most motifs that can be chosen: enough for every one at another size too. */
+export const MOST_MOTIFS = 24;
+
+/** Another chosen motif: the style's own first, then those dealt beside it, then any not there yet. */
+export const newMotif = (settings: TSettings): TChosenMotif => {
+	const { motifs } = settings.sashiko;
+	const inTurn = dealtMotifs({ ...settings, sashiko: { ...settings.sashiko, motifCount: 14 } });
+	const motif = inTurn.find((id) => !motifs.some((one) => one.motif === id));
+	return SashikoMotifSchema.parse({ id: freeIdIn(motifs, "m"), motif: motif ?? inTurn[0] });
+};
+
+/** The motifs a Sashiko's pieces are dealt now, as chosen ones, to go on from. */
+export const dealtAsChosen = (settings: TSettings): TChosenMotif[] =>
+	dealtMotifs(settings).map((motif, i) => SashikoMotifSchema.parse({ id: `m${i + 1}`, motif }));
+
+/** The lists whose items are shown one by one, by where they are: what one is called, and its settings. */
+const ITEM_LISTS: Record<string, { item: string; settings: { path: string; name: string }[] }> = {
+	"heat.points": { item: "Hotspot", settings: HOTSPOT_SETTINGS },
+	"heat.connections": { item: "Connection", settings: CONNECTION_SETTINGS },
+	"sashiko.motifs": { item: "Motif", settings: MOTIF_SETTINGS },
+};
+
+/** What a setting of one in such a list is called: `heat.points.p2.x` is Hotspot 2 across. */
+export const ownItemName = (settings: Partial<TSettings>, path: string): string | null => {
+	const [group, list, id, key] = path.split(".");
+	const listed = ITEM_LISTS[`${group}.${list}`];
+	const held = settings[group as "heat"] as Record<string, unknown> | undefined;
+	const items = held?.[list];
+	if (!listed || !Array.isArray(items)) {
 		return null;
 	}
-	const items: { id: string }[] = heat[list];
-	const settings: { path: string; name: string }[] =
-		list === "points" ? HOTSPOT_SETTINGS : CONNECTION_SETTINGS;
-	const name = settings.find((one) => one.path === key)?.name ?? key;
-	const place = items.findIndex((one) => one.id === id) + 1;
-	return `${list === "points" ? "Hotspot" : "Connection"} ${place} ${name.toLowerCase()}`;
+	const name = listed.settings.find((one) => one.path === key)?.name ?? key;
+	const place = (items as { id: string }[]).findIndex((one) => one.id === id) + 1;
+	return `${listed.item} ${place} ${name.toLowerCase()}`;
 };
 
 const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
@@ -1229,6 +1478,10 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	specks: { ...HeatSpecksSchema.parse({ id: "s1", count: 0 }) },
 	heroes: { ...NuIndustrialHeroSchema.parse({ id: "h1", subject: "none" }) },
 	grids: { ...NuIndustrialGridSchema.parse({ id: "g1", style: "none" }) },
+	seams: { ...SashikoSeamSchema.parse({ id: "s1", style: "none" }) },
+	hems: { ...SashikoHemSchema.parse({ id: "h1", rowCount: 0 }) },
+	mends: { ...SashikoMendsSchema.parse({ id: "m1", count: 0 }) },
+	stripes: { ...SashikoStripesSchema.parse({ id: "t1", share: 0 }) },
 };
 
 /** Where one of a kind's own settings is: its group, and which list of it, if it's in one. */
