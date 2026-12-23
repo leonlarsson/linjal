@@ -614,7 +614,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		randomSizes: [28, 60],
 		picture: { size: 8 },
 		startsWith: { angle: 0 },
-		simpleOwn: ["opArt.warpStrength"],
+		simpleOwn: ["opArt.overallStrength"],
 		// The ground, the ink, then what gathers in the middle of a warp.
 		colorSets: [
 			{ name: "Signal red", colors: ["#f7f3ea", "#111013", "#d8291c"] },

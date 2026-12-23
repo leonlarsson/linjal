@@ -62,7 +62,7 @@ const held = (value: number, limit: number) => limit * Math.tanh(value / limit);
 const bendsOf = ({ box, opArt, size }: TPatternOptions): { bend: IBend; warp: TWarp }[] => {
 	const shorter = Math.min(box.maxX - box.minX, box.maxY - box.minY);
 	return opArt.warps.flatMap((warp) => {
-		const strength = warp.strength * opArt.warpStrength;
+		const strength = warp.strength * opArt.overallStrength;
 		if (Math.abs(strength) < 1e-4) {
 			return [];
 		}

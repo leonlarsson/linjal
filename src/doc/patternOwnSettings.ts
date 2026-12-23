@@ -1754,12 +1754,12 @@ const OP_ART_GROUPS: IOwnGroup[] = [
 	{
 		id: "op-art",
 		title: "Figure",
-		keywords: "optical illusion bend warp ink checkerboard stripes",
+		keywords: "optical illusion bend warp strength ink checkerboard stripes",
 		settings: [
 			percent(
-				"opArt.warpStrength",
-				"Warp strength",
-				"How strongly the warps bend the figure, all together: at 0% it's flat.",
+				"opArt.overallStrength",
+				"Overall strength",
+				"How strongly all the warps bend the figure together, each keeping its own strength beside the others.",
 				{
 					max: 200,
 					moods: { wild: 1 },

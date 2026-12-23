@@ -250,7 +250,7 @@ export const NOT_LENGTHS = {
 		"pattern.sashiko.fadeStrength",
 		"pattern.sashiko.chalkStrength",
 		"pattern.sashiko.unpickedShare",
-		"pattern.opArt.warpStrength",
+		"pattern.opArt.overallStrength",
 		"pattern.opArt.inkShare",
 		"pattern.opArt.warps.*.x",
 		"pattern.opArt.warps.*.y",
