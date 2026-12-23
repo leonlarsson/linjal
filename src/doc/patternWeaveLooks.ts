@@ -1,7 +1,7 @@
 import { lightnessOf } from "#/lib/color";
 
 import { type IDraft, randomDraft, rowsOfDraft } from "./patternWeaveDrafts";
-import type { TPattern } from "./schema";
+import { type TPattern, WeaveSchema } from "./schema";
 
 /**
  * The cloths, canes and ribbons a random Weave is thrown as. Each setting at random would mostly
@@ -478,6 +478,8 @@ export const withWeaveLook = <T extends TPatternLike>(
 		...look.settings,
 		weave: {
 			...thrown.weave,
+			// As every cloth starts, where its look says nothing of them.
+			gloss: WeaveSchema.shape.gloss.parse(undefined),
 			tucksUnder: true,
 			weftOrder: "same",
 			...look.weave,

@@ -1,5 +1,5 @@
-import { mixColors } from "#/lib/color";
-import { type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
+import { mixColors, parseColor } from "#/lib/color";
+import { clamp, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
 import { seedOfText } from "#/lib/seedText";
 
 import { makeEdge, makePoint, newShape, rectShape } from "./makers";
@@ -90,6 +90,14 @@ export const NO_STROKE = { enabled: false } as const;
 
 /** A quarter of a circle as one curve: how long its handles are, as a share of the radius. */
 export const QUARTER = 0.5522847498;
+
+/** How hard two colors are to tell apart side by side: 1 for as good as one color, 0 for two. */
+export const alikeness = (one: string, other: string) => {
+	const [a, b] = [parseColor(one), parseColor(other)];
+	const apart = Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b));
+	const t = clamp((apart - 50) / 20, 0, 1);
+	return 1 - t * t * (3 - 2 * t);
+};
 
 /** The colour a share of the way along the colours, from the first at 0 to the last at 1. */
 export const rampOf = (colors: string[], share: number) => {

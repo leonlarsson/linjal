@@ -502,8 +502,11 @@ const DRIFTING = ["contours", "flow", "heatmap", "dither"];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
 const whyNoDrift = (settings: TSettings) => {
+	if (settings.kind === "ridgelines") {
+		return null;
+	}
 	if (!DRIFTING.includes(settings.kind)) {
-		return "Only Contours, Flow, Heat map and Dither drift.";
+		return "Only Contours, Flow, Heat map, Dither and Ridgelines drift.";
 	}
 	if (
 		settings.kind === "heatmap" &&
@@ -538,7 +541,7 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
-	if (settings.kind === "nuIndustrial" || settings.kind === "sashiko") {
+	if (["nuIndustrial", "sashiko", "ridgelines"].includes(settings.kind)) {
 		return null;
 	}
 	if (settings.kind === "weave") {
@@ -549,7 +552,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko and Weave flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines and Weave flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -713,11 +716,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						? "Dials turn, levels rise and fall, hatching marches, and tapes run past."
 						: kind === "sashiko"
 							? "The stitches are taken out one after another across the cloth, and sewn in again."
-							: kind === "weave"
-								? "Light passes over the strands, and streaks run along them."
-								: "Its ripples, stripes or light travel on.",
+							: kind === "ridgelines"
+								? "Flies on over the land: lines come up at the horizon and pass in front."
+								: kind === "weave"
+									? "Light passes over the strands, and streaks run along them."
+									: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
-			// A tape runs past whole in a loop, all its length.
+			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: ({ kind, variant }) =>
 				kind === "nuIndustrial"
 					? variant === "tape"
@@ -725,9 +730,11 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						: 12
 					: kind === "sashiko"
 						? 12
-						: kind === "weave"
-							? 8
-							: null,
+						: kind === "ridgelines"
+							? 16
+							: kind === "weave"
+								? 8
+								: null,
 			whyOff: whyNoFlow,
 		},
 		1,
@@ -820,6 +827,45 @@ export const withMovedKept = <T extends TSettings>(
 		}
 	}
 	return { settings, motion: motionAfterThrow(motion, before, settings, true) };
+};
+
+/**
+ * What a throw gave, with each sun, moon, peak and valley that moves by keyframes of its place
+ * where it was: its way was laid by hand, and a new place would take the keyframes with it.
+ */
+export const withMovingSkyKept = <T extends TSettings>(
+	motion: TPatternMotion,
+	before: TSettings,
+	after: T,
+): T => {
+	const isPlace = /^ridgelines\.(orbs|landforms)\.[^.]+\.[xy]$/;
+	if (
+		after.kind !== before.kind ||
+		after.kind !== "ridgelines" ||
+		!motion.tracks.some(({ property }) => isPlace.test(property))
+	) {
+		return after;
+	}
+	const placedAsBefore = <I extends { id: string; x: number; y: number }>(
+		list: "orbs" | "landforms",
+		items: I[],
+	): I[] =>
+		items.map((item) => {
+			const isMoving = motion.tracks.some(({ property }) =>
+				["x", "y"].some((part) => property === `ridgelines.${list}.${item.id}.${part}`),
+			);
+			const { x, y } = before.ridgelines[list].find(({ id }) => id === item.id) ?? item;
+			return isMoving ? { ...item, x, y } : item;
+		});
+	const { ridgelines } = after;
+	return {
+		...after,
+		ridgelines: {
+			...ridgelines,
+			landforms: placedAsBefore("landforms", ridgelines.landforms),
+			orbs: placedAsBefore("orbs", ridgelines.orbs),
+		},
+	};
 };
 
 /**

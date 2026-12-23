@@ -400,6 +400,13 @@
 	border-radius: var(--radius-sm);
 }
 
+/* An orb as it's drawn, on the pattern's own ground. */
+.orbSample {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
 /* A stripe's color as its row shows it, as many bars of it as there's room to say. */
 .stripeChip {
 	display: flex;
@@ -590,4 +597,16 @@
 
 .searchable[hidden] {
 	display: none;
+}
+
+/* What a list can be given one more of: a button, or one each side by side. */
+.adds > * {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+div.adds {
+	display: flex;
+	flex: 1.05 1 0;
+	gap: 6px;
 }

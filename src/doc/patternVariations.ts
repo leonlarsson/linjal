@@ -4,6 +4,7 @@ import { hashToUnit, seededRandom } from "#/lib/math";
 import {
 	NOTHING_HELD,
 	randomPatternFor,
+	shuffled,
 	type THeld,
 	thrownFrom,
 	withFrameOf,
@@ -12,6 +13,7 @@ import {
 import { moodOf, moodOfId, PATTERN_MOODS, whyMoodIsOff, withMood } from "./patternMoods";
 import type { TPatternMood } from "./patternOwnSettings";
 import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./patternRepeats";
+import { withSkyKeptInSight, withSkyPlacedAnew } from "./patternSky";
 import {
 	MARK_SHAPE_NAMES,
 	PATTERN_COLOR_SETS,
@@ -20,6 +22,7 @@ import {
 	type TPatternOptions,
 	variantOf,
 	whyNoStyle,
+	withVariant,
 } from "./patterns";
 import { type IPictureLook, lookDistance, richnessOf } from "./pictureLook";
 
@@ -95,7 +98,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 	const kind = patternKindOf(settings.kind);
 
 	const shuffle = (random: () => number): IPatternVariation => ({
-		settings: { ...settings, seed: newSeed(random) },
+		settings: shuffled(settings, newSeed(random), picture),
 		change: "Shuffled",
 	});
 
@@ -123,10 +126,14 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 			const amount = Math.min(by * (0.85 + random() * 0.4), room);
 			const { less, more } = moodOfId(mood);
 			return {
-				settings: withHeld(
+				settings: withSkyKeptInSight(
 					settings,
-					withMood(settings, mood, isUp ? now + amount : now - amount, picture),
-					held,
+					withHeld(
+						settings,
+						withMood(settings, mood, isUp ? now + amount : now - amount, picture),
+						held,
+					),
+					picture,
 				),
 				change: isUp ? more : less,
 				step: { mood, isUp },
@@ -203,7 +210,10 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		const style = styles.length > 0 && (marks.length === 0 || random() < 0.65);
 		if (style) {
 			const { value, label } = pickFrom(styles, random);
-			return { settings: { ...settings, variant: value }, change: label };
+			return {
+				settings: withSkyPlacedAnew(withVariant(settings, value), picture),
+				change: label,
+			};
 		}
 		if (marks.length === 0) {
 			return null;
@@ -250,11 +260,13 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 			: {
 					settings: withFrameOf(
 						settings,
-						thrownFrom(settings, Math.floor(random() * 1e9), {
-							...held,
-							kind: true,
-							colors: true,
-						}),
+						thrownFrom(
+							settings,
+							Math.floor(random() * 1e9),
+							{ ...held, kind: true, colors: true },
+							true,
+							picture,
+						),
 					),
 					change: "Another layout",
 				};
@@ -284,7 +296,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 			: {
 					settings: withFrameOf(
 						settings,
-						thrownFrom(settings, Math.floor(random() * 1e9), held, true),
+						thrownFrom(settings, Math.floor(random() * 1e9), held, true, picture),
 					),
 					change: "Remixed",
 				};

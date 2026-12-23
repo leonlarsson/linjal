@@ -1291,8 +1291,10 @@ test("Pattern… on the first screen opens the generator on a random pattern, on
 	const opened = page.getByRole("dialog", { name: "Generate pattern" });
 	await expect(opened).toBeVisible();
 	await opened.getByRole("button", { name: "Add", exact: true }).click();
-	await expect.poll(() => read(page, (s) => s.doc.groups.length)).toBe(1);
-	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBeTruthy();
+	// Some kinds have a group of their own inside the pattern's, so it's patterns that are counted.
+	await expect
+		.poll(() => read(page, (s) => s.doc.groups.filter((group) => group.pattern).length))
+		.toBe(1);
 	await expect(page.getByRole("dialog")).toBeHidden();
 	// It's selected, so asking for a pattern now changes this one: no second one on top.
 	await page.keyboard.press("Shift+G");
@@ -1771,11 +1773,83 @@ test("Sashiko is pieced from patches under Simple, sewn by settings of its own, 
 		.toEqual(["sashiko"]);
 });
 
+test("Ridgelines has suns and a filling under Simple, a land for each style, is flown over, and opens in the editor", async ({
+	page,
+}) => {
+	const picture = { v: 6, pattern: { kind: "waves", hasLines: false }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const settings = async () => (await keptPattern(page)).pattern;
+	await pickPatternKind(page, "Lines", "Ridgelines");
+	const pick = (field: string, option: string) =>
+		page
+			.getByRole("group", { name: field, exact: true })
+			.getByRole("button", { name: option, exact: true })
+			.click();
+	await page.getByRole("combobox", { name: "Style", exact: true }).click();
+	await page.getByRole("option", { name: "Valley", exact: true }).click();
+	await pick("Land fill", "Mist");
+	// No sun's settings show until one is picked, which keeps Simple short.
+	await expect(page.getByRole("slider", { name: "Halo", exact: true })).toHaveCount(0);
+	await page.getByRole("button", { name: "Sun or moon 1", exact: true }).click();
+	await page
+		.getByRole("group", { name: "Sun or moon 1", exact: true })
+		.getByRole("button", { name: "Ring", exact: true })
+		.click();
+	await expect.poll(settings).toMatchObject({
+		kind: "ridgelines",
+		variant: "valley",
+		ridgelines: { landFill: "mist", orbs: [{ id: "o1", style: "ring" }] },
+	});
+	const madeFor = page.getByRole("group", { name: "Made for Ridgelines" });
+	await madeFor.getByRole("button", { name: "Fjord" }).click();
+	await expect.poll(settings).toMatchObject({ colors: expect.arrayContaining(["#1e6b6a"]) });
+
+	await page.getByText("All", { exact: true }).last().click();
+	// The peaks' line says that nothing goes by it.
+	await expect(page.getByRole("slider", { name: "Color by peaks from" })).toBeDisabled();
+	await pick("Color by", "Peaks");
+	await expect(page.getByRole("slider", { name: "Color by peaks from" })).toBeEnabled();
+	const net = page.getByRole("slider", { name: "Cross lines", exact: true });
+	await net.focus();
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(settings).toMatchObject({ ridgelines: { crossLineCount: 2 } });
+
+	await page.getByRole("button", { name: "Flow", exact: true }).last().click();
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	await page.getByRole("button", { name: "Pause" }).click();
+
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await page.waitForURL((url) => url.pathname === "/");
+	const opened = () =>
+		read(page, (state) =>
+			state.doc.groups.flatMap((group) =>
+				group.pattern
+					? [
+							{
+								kind: group.pattern.kind,
+								lines: state.doc.shapes.filter((shape) => shape.name.startsWith("Line ")).length,
+								count: group.pattern.count,
+								moves: state.doc.animation.tracks.map((track) => track.property),
+							},
+						]
+					: [],
+			),
+		);
+	await expect.poll(async () => (await opened()).length).toBe(1);
+	const [land] = await opened();
+	expect(land.kind).toBe("ridgelines");
+	// Every line is a shape of its own, to be picked and changed.
+	expect(land.lines).toBe(land.count);
+	expect(land.moves).toEqual(["pattern.flowShift"]);
+});
+
 test("Weave is drawn crossing by crossing, by the pointer and the keyboard, takes its colors in order, moves, and opens in the editor", async ({
 	page,
 }) => {
 	const picture = {
-		v: 6,
+		v: 7,
 		pattern: { kind: "waves", colors: ["#101010", "#ff0000", "#00ff00"], hasLines: false },
 		width: 960,
 		height: 540,
@@ -1943,6 +2017,119 @@ test("hotspots are placed, moved and removed on the picture itself", async ({ pa
 	await expect(first).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "Place on picture" })).toBeVisible();
 	expect(await places()).toHaveLength(1);
+});
+
+test("suns and moons are added, put in front of each other, placed on the picture and removed", async ({
+	page,
+}) => {
+	const picture = {
+		v: 6,
+		pattern: { kind: "ridgelines", ridgelines: { orbs: [{ id: "o1", size: 0.5 }] } },
+		width: 960,
+		height: 540,
+	};
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const orbs = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { ridgelines?: { orbs?: { id: string; x: number; y: number }[] } };
+		};
+		return pattern.ridgelines?.orbs ?? [];
+	};
+	const order = async () => (await orbs()).map((orb) => orb.id);
+	// Someone who looks for a planet finds them, and all three words lead there.
+	await page.getByRole("button", { name: "Search every setting" }).click();
+	const search = page.getByRole("textbox", { name: "Search settings" });
+	for (const word of ["planet", "moon", "sun"]) {
+		await search.fill(word);
+		await expect(page.getByRole("button", { name: "Add sun or moon" })).toBeVisible();
+		await expect(page.getByRole("slider", { name: "Line width" })).toBeHidden();
+	}
+	await search.fill("");
+	// Left empty, the search gives its row back to the throws, which moves everything under it.
+	await search.blur();
+	await expect(page.getByRole("button", { name: "Randomize" })).toBeVisible();
+
+	await page.getByRole("button", { name: "Add sun or moon" }).click();
+	await expect.poll(order).toEqual(["o1", "o2"]);
+	const rowOf = (place: number) =>
+		page.getByRole("button", { name: `Sun or moon ${place}`, exact: true });
+	await expect(rowOf(2)).toHaveAttribute("aria-pressed", "true");
+	// The nearest is at the top; carried to the bottom, it's behind the other.
+	const grip = page.getByRole("button", { name: "Drag to reorder sun or moon 2" });
+	const [from, to] = [await grip.boundingBox(), await rowOf(1).boundingBox()];
+	if (!from || !to) {
+		throw new Error("the rows aren't there");
+	}
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(from.x + 4, to.y + to.height / 2, { steps: 6 });
+	await page.mouse.up();
+	await expect.poll(order).toEqual(["o2", "o1"]);
+
+	await page.getByRole("button", { name: "Place on picture, suns and moons" }).click();
+	await expect(page.getByText("Click the picture to add a sun or moon")).toBeVisible();
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	await page.mouse.click(x + 40, y);
+	await expect.poll(async () => (await orbs()).length).toBe(3);
+	const placed = page.getByRole("button", { name: "Sun or moon 3 on the picture" });
+	await placed.hover();
+	await page.mouse.down();
+	await page.mouse.move(x, y, { steps: 4 });
+	await page.mouse.up();
+	await expect.poll(async () => (await orbs())[2]).toMatchObject({ x: 0.5, y: 0.5 });
+	await page.keyboard.press("Delete");
+	await expect(placed).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	await expect.poll(order).toEqual(["o2", "o1"]);
+	// A bare sky is an empty list, and the first one added stands on the horizon again.
+	await page.getByRole("button", { name: "Remove sun or moon 2" }).click();
+	await page.getByRole("button", { name: "Remove sun or moon 1" }).click();
+	await expect
+		.poll(async () => (await keptPattern(page)).pattern)
+		.toMatchObject({ ridgelines: { orbs: [] } });
+	await page.getByRole("button", { name: "Add sun or moon" }).click();
+	await expect(rowOf(1)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("peaks and valleys are added, placed on the picture and given their heights there", async ({
+	page,
+}) => {
+	const picture = { v: 6, pattern: { kind: "ridgelines" }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const landforms = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { ridgelines?: { landforms?: { id: string; height: number; x: number }[] } };
+		};
+		return pattern.ridgelines?.landforms ?? [];
+	};
+	await page.getByRole("button", { name: "Add valley" }).click();
+	await expect(page.getByRole("button", { name: "Valley 2", exact: true })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await page.getByRole("button", { name: "Place on picture, peaks and valleys" }).click();
+	await expect(page.getByText("Click the picture to add a peak")).toBeVisible();
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	await page.mouse.click(x + 100, y + 20);
+	await expect.poll(async () => (await landforms()).length).toBe(3);
+	// The other handle of the one picked is its height, which goes down through the land.
+	const tip = page.getByRole("button", { name: "Height of peak 3" });
+	await tip.hover();
+	await page.mouse.down();
+	await page.mouse.move(x + 100, y + 90, { steps: 6 });
+	await page.mouse.up();
+	await expect.poll(async () => (await landforms())[2].height).toBeLessThan(0);
+	await expect(page.getByRole("button", { name: "Valley 3 on the picture" })).toBeVisible();
+	await page.keyboard.press("Delete");
+	await expect.poll(async () => (await landforms()).map((one) => one.id)).toEqual(["p1", "p2"]);
+	await page.keyboard.press("Escape");
+	// None is special: the first goes as any does.
+	await page.getByRole("button", { name: "Remove peak 1" }).click();
+	await expect.poll(async () => (await landforms()).map((one) => one.id)).toEqual(["p2"]);
 });
 
 test("what plays behind the export dialog waits while it's open, then plays on", async ({
@@ -2316,8 +2503,15 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await page.goto(link);
 	await expect(page.getByRole("button", { name: "Randomize all" })).toBeVisible();
 	await page.getByRole("button", { name: "Open in editor" }).click();
-	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 12);
-	expect(await read(page, (s) => s.doc.groups[5].pattern?.kind)).toBe("rings");
+	// Some kinds have a group of their own inside the pattern's, so it's patterns that are counted.
+	await page.waitForFunction(
+		() =>
+			globalThis.__editorStore?.getState().doc.groups.filter((group) => group.pattern).length ===
+			12,
+	);
+	expect(
+		await read(page, (s) => s.doc.groups.filter((group) => group.pattern)[5].pattern?.kind),
+	).toBe("rings");
 	// A tile can be taken alone: it becomes the one pattern, across the whole picture.
 	await page.goto(link);
 	await expect(page.getByRole("button", { name: "Randomize all" })).toBeVisible();

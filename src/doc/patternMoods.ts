@@ -146,6 +146,24 @@ const WILD_CENTER = 0.3;
 const WILD_TWIST = 0.9;
 const WILD_TURN = 22;
 
+/** The peaks and valleys of a land that has no height of its own: all higher or lower alike. */
+const landformsPart = (settings: TSettings, way: 1 | -1): IMoodPart | null => {
+	const highest = Math.max(0, ...settings.ridgelines.landforms.map((one) => Math.abs(one.height)));
+	if (highest === 0) {
+		return null;
+	}
+	return partBetween(highest, [0.12, 0.95], way, 3, (to, height) => ({
+		...to,
+		ridgelines: {
+			...to.ridgelines,
+			landforms: settings.ridgelines.landforms.map((one) => ({
+				...one,
+				height: hundredths((one.height * height) / highest),
+			})),
+		},
+	}));
+};
+
 /** The settings any kind can have that this mood moves on this one. */
 const partOf = (
 	settings: TSettings,
@@ -185,6 +203,9 @@ const partOf = (
 				stray: hundredths(stray),
 			}));
 		case "height":
+			if (whyLeftOut(settings, "height")) {
+				return landformsPart(settings, way);
+			}
 			return partBetween(settings.height, [0.12, 0.95], way, 3, (to, height) => ({
 				...to,
 				height: hundredths(height),
@@ -235,11 +256,7 @@ const partOf = (
 };
 
 /** How far a kind's own setting goes: a little past what's thrown, which is what looks good. */
-const reachOf = (own: IOwnNumber): [number, number] | null => {
-	const { thrown, thrownOften, min, max, moodRange } = own;
-	if (moodRange) {
-		return moodRange;
-	}
+const reachOf = ({ thrown, thrownOften, min, max }: IOwnNumber): [number, number] | null => {
 	if (!thrown) {
 		return null;
 	}
@@ -280,7 +297,9 @@ const partsOf = (settings: TSettings, mood: TPatternMood, picture: IPictureSize)
 	const parts = kind.uses.flatMap((setting) => {
 		const way = ways[setting];
 		const part =
-			way && !whyLeftOut(settings, setting) ? partOf(settings, setting, way, picture) : null;
+			way && (setting === "height" || !whyLeftOut(settings, setting))
+				? partOf(settings, setting, way, picture)
+				: null;
 		return part ? [part] : [];
 	});
 	return [...parts, ...ownPartsOf(settings, mood)];

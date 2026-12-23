@@ -1,0 +1,60 @@
+{
+	"v": 6,
+	"pattern": {
+		"kind": "ridgelines",
+		"variant": "valley",
+		"seed": 6,
+		"count": 43,
+		"size": 230,
+		"stray": 0.45,
+		"height": 0.55,
+		"lineWidth": 1.5,
+		"colors": [
+			"#07060f",
+			"#4f2fd0",
+			"#e0359c",
+			"#ff8a4c",
+			"#ffe08a"
+		],
+		"ridgelines": {
+			"crossLineCount": 28,
+			"depth": 0.85,
+			"winding": 0.45,
+			"roomAbove": 0.42,
+			"orbs": [
+				{
+					"id": "o1",
+					"style": "lines",
+					"size": 0.4,
+					"y": 0.28,
+					"tone": 0.85,
+					"halo": 0.7
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 18,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift1",
+						"time": 18,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

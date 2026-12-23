@@ -355,6 +355,7 @@ describe("patterns that move", () => {
 							pathCount: 12,
 							specks: [{ ...start.heat.specks[0], count: 40 }],
 						},
+						...(kind.id === "ridgelines" && { count: 6 }),
 						...change,
 					} as TPattern;
 					const drawnAt = (angle: number) =>

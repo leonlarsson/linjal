@@ -289,7 +289,7 @@ describe("a tile that repeats", () => {
 describe("a grid's throws", () => {
 	const grid = { ...DEFAULT_GRID, enabled: true, columns: 3, rows: 2 };
 	it("remix every tile, each keeping its kind", () => {
-		const remixed = remixedGrid(grid, 42);
+		const remixed = remixedGrid({ ...FALLBACK, grid }, 42);
 		for (let index = 0; index < 6; index++) {
 			const before = tileSettingsOf(grid, index);
 			const after = tileSettingsOf(remixed, index);
@@ -299,7 +299,7 @@ describe("a grid's throws", () => {
 	});
 
 	it("shuffle every tile, keeping all but its seed", () => {
-		const shuffled = shuffledGrid(grid);
+		const shuffled = shuffledGrid({ ...FALLBACK, grid });
 		for (let index = 0; index < 6; index++) {
 			const before = tileSettingsOf(grid, index);
 			expect(tileSettingsOf(shuffled, index)).toEqual({ ...before, seed: before.seed + 1 });
