@@ -1,5 +1,6 @@
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
-import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
+import { docOfPicture, type IPatternPicture, settingsIn } from "#/editor/patternLink";
+import { readWords } from "#/editor/wordLetters";
 
 /**
  * Makes a pattern's picture away from the page (`usePatternList()`): its shapes, then what
@@ -21,8 +22,9 @@ const scope = self as unknown as {
 	postMessage: (reply: IPatternReply) => void;
 };
 
-scope.onmessage = ({ data: { id, picture } }) => {
+scope.onmessage = async ({ data: { id, picture } }) => {
 	try {
+		await readWords(settingsIn(picture));
 		scope.postMessage({ id, list: buildDisplayList(docOfPicture(picture), 0) });
 	} catch {
 		// The page makes it itself.

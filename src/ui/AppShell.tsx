@@ -45,6 +45,7 @@ import { NO_SELECTION, PANEL_SIZES, useEditor } from "#/editor/store";
 import { setOverlay } from "#/editor/toolOverlay";
 import { usePlayback } from "#/editor/usePlayback";
 import { useShortcuts } from "#/editor/useShortcuts";
+import { useWordsRead } from "#/editor/useWordsRead";
 import { fitArtboard, zoomAt, zoomIn, zoomOut, zoomToActualSize } from "#/editor/view";
 import { APP_NAME } from "#/lib/app";
 import { Viewport } from "#/render/Viewport";
@@ -734,13 +735,16 @@ export const AppShell = () => {
 	const [isReady, setReady] = useState(isOpenAlready);
 	const isHome = useEditor((s) => s.isHome);
 	const isViewing = useEditor((s) => s.viewing !== null);
+	// What's written on its patterns is made again as they change, which takes their fonts.
+	const groups = useEditor((s) => s.doc.groups);
+	useWordsRead(useMemo(() => groups.flatMap(({ pattern }) => pattern ?? []), [groups]));
 	const isLinkArriving = useLinkArrival((s) => s.isFetching || s.failure !== null);
 	const navigate = useNavigate();
 	// Leaving a link's address for `/` is the router's to do, so it knows where it is.
 	// So is going to the patterns page, which then isn't loaded again.
 	useEffect(() => {
 		setLinkAddressLeaver(() => void navigate({ to: "/", replace: true }));
-		setPageGoer((page) => void navigate({ to: page }));
+		setPageGoer((page, hash) => void navigate({ to: page, hash }));
 	}, [navigate]);
 
 	useEffect(() => {

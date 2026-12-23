@@ -17,6 +17,10 @@ import { MOST_HOTSPOTS, newHotspot, withHotspotAt, withoutHotspot } from "#/doc/
 import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
 import { firstPattern } from "#/editor/firstPatterns";
+import { FIRST_WORDS } from "#/editor/names/firstWords";
+import { nameFromLink, nameToLink } from "#/editor/names/link";
+import { ownPictureOf, wordOwning } from "#/editor/names/own";
+import { thrownWithWords } from "#/editor/names/throws";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
@@ -27,6 +31,7 @@ import {
 	patternFromLink,
 	patternToLink,
 	remixedGrid,
+	settingsIn,
 	shuffledGrid,
 	tileAloneOf,
 	tileSettingsOf,
@@ -44,18 +49,27 @@ import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
 import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
+import { useWordsRead } from "#/editor/useWordsRead";
+import { readWords } from "#/editor/wordLetters";
+import { hasTypedWords, withoutWords, wordWith } from "#/editor/wordLooks";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
 import { copyAsPng } from "#/render/copyPng";
 import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
-import { exportDoc, fitsInCanvas } from "#/render/exports";
+import { canExportVideo, exportDoc, fitsInCanvas } from "#/render/exports";
 import { usePatternList } from "#/render/usePatternList";
 
 import { AboutDialog } from "./AboutDialog";
 import { BottomBar } from "./BottomBar";
 import { ExportDocDialog } from "./ExportDialog";
-import { HotspotHandles, type IHotspotPlacing, PlacingBar, shareInPicture } from "./HotspotHandles";
+import {
+	HotspotHandles,
+	type IHotspotPlacing,
+	PlacingBar,
+	placingWordsOf,
+	shareInPicture,
+} from "./HotspotHandles";
 import {
 	Button,
 	ColorField,
@@ -74,6 +88,7 @@ import {
 	SelectField,
 	SliderField,
 	SplitButton,
+	TextField,
 	Toaster,
 	Tooltip,
 	TooltipProvider,
@@ -86,13 +101,16 @@ import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
 import { type IPatternMoves, PatternSettings, SettingsShown, Throws } from "./PatternSettings";
 import { ShareDialog } from "./ShareDialog";
+import { ShareVideoDialog } from "./ShareVideoDialog";
 import { SupportLink, SupportMenuItem } from "./SupportLink";
 import { TopBar } from "./TopBar";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
 import { usePatternPlayback } from "./usePatternPlayback";
 import { usePictureHistory } from "./usePictureHistory";
+import { usePictureSharing } from "./usePictureSharing";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
+import { type IWordPlacing, WordHandles } from "./WordHandles";
 
 import styles from "./PatternPage.module.css";
 
@@ -151,24 +169,104 @@ const keptSideWidth = () => {
 
 const BACK_TO_LINK_ABOUT = "Puts the pattern back as the link you opened had it.";
 
+/** The page's two addresses: the generator, and the same one opened ready for a word. */
+type TPatternAddress = "/patterns" | "/name";
+
+interface IOpening {
+	picture: IPatternPicture;
+	/** As the link had it, kept for Back to link. */
+	fromLink: IPatternPicture | null;
+	/** Nobody asked for the word it opens with, so its field is ready to be typed over. */
+	isSample: boolean;
+}
+
+/** What the end of an address holds: a pattern, or at `/name` a word's own picture. */
+const pictureInAddress = (address: TPatternAddress, fallback: IPatternPicture) => {
+	const { hash } = window.location;
+	const held = patternFromLink(hash, fallback);
+	const word = held || address === "/patterns" ? null : nameFromLink(hash);
+	return held ?? (word ? ownPictureOf(word, sizeForWindow()) : null);
+};
+
+/** A word's picture is first as this screen is: a phone's, or a desktop's. */
+const sizeForWindow = () => {
+	const isTall = window.innerHeight > window.innerWidth;
+	const { width, height } =
+		SIZES.find((size) => size.value === (isTall ? "phone" : "desktop")) ?? SIZES[0];
+	return { width, height };
+};
+
+/** Whether the address is this page's own, written as its words changed, and not a link followed here. */
+const isOwnAddress = () =>
+	(window.history.state as { holdsOwnPattern?: boolean } | null)?.holdsOwnPattern === true;
+
 /**
  * What the page opens with: the pattern a link it was opened by holds (someone's shared
  * pattern, which this browser then keeps), else the one this browser showed last, else, on a
- * first visit, one of those picked for it. `fromLink` is the pattern as the link had it, kept
- * for Back to link.
+ * first visit, one of those picked for it. At `/name`, a word's own picture: the address's word,
+ * the one in hand a moment ago (back from the editor), or a name to type over.
  */
-const openingOf = (): { picture: IPatternPicture; fromLink: IPatternPicture | null } => {
+const openingOf = (address: TPatternAddress): IOpening => {
 	const fallback = {
 		settings: firstPattern(),
 		grid: DEFAULT_GRID,
 		width: SIZES[0].width,
 		height: SIZES[0].height,
 	};
-	const fromLink = patternFromLink(window.location.hash, fallback);
-	return {
-		picture: fromLink ?? patternFromLink(lastPatternLink(), fallback) ?? fallback,
-		fromLink,
-	};
+	const held = pictureInAddress(address, fallback);
+	if (held) {
+		return { picture: held, fromLink: isOwnAddress() ? null : held, isSample: false };
+	}
+	// Words are kept nowhere but here, for this visit: what the browser keeps is without them.
+	const before = pageHistory.history?.picture;
+	if (before && hasTypedWords(before.settings)) {
+		return { picture: before, fromLink: null, isSample: false };
+	}
+	if (address === "/name") {
+		const word = FIRST_WORDS[Math.floor(Math.random() * FIRST_WORDS.length)];
+		return { picture: ownPictureOf(word, sizeForWindow()), fromLink: null, isSample: true };
+	}
+	const picture = patternFromLink(lastPatternLink(), fallback) ?? fallback;
+	return { picture, fromLink: null, isSample: false };
+};
+
+/** A picture with nothing written on it, which is all of it this browser keeps. */
+const pictureWithoutWords = (picture: IPatternPicture): IPatternPicture => ({
+	...picture,
+	settings: withoutWords(picture.settings),
+	grid: {
+		...picture.grid,
+		ownTiles: Object.fromEntries(
+			Object.entries(picture.grid.ownTiles).map(([at, tile]) => [at, withoutWords(tile)]),
+		),
+	},
+});
+
+/** Whether anything is written on a picture. */
+const isWritten = (picture: IPatternPicture) => settingsIn(picture).some(hasTypedWords);
+
+/** A word's own picture with the word as it's typed, so its field keeps a space at its end. */
+const ownPictureTyped = (text: string, size: { width: number; height: number }) => {
+	const own = ownPictureOf(text, size);
+	const words = own.settings.words.map((word) => ({ ...word, text }));
+	return { ...own, settings: { ...own.settings, words } };
+};
+
+/** How long typing rests before a word's own picture takes the place of the one it's typed on. */
+const OWN_PICTURE_REST_MS = 450;
+
+/** How long changes rest before the address holds them: a browser only takes so many. */
+const ADDRESS_REST_MS = 300;
+
+/** Whether only the word's text differs between two pictures of a single word, or their size. */
+const isSameButText = (from: IPatternPicture, to: IPatternPicture) => {
+	const bare = ({ settings, grid, motion }: IPatternPicture) =>
+		JSON.stringify([
+			{ ...settings, words: settings.words.map((word) => ({ ...word, text: "" })) },
+			grid,
+			motion?.tracks ?? [],
+		]);
+	return bare(from) === bare(to);
 };
 
 /**
@@ -337,6 +435,8 @@ interface IPreviewProps {
 	loop?: IPatternPicture[];
 	/** Hotspots are placed on it: a click adds one, and each has a handle. */
 	placing?: IHotspotPlacing;
+	/** Its words are moved about on it. */
+	moving?: IWordPlacing;
 }
 
 const Preview = ({
@@ -347,6 +447,7 @@ const Preview = ({
 	player,
 	loop,
 	placing,
+	moving,
 }: IPreviewProps) => {
 	const stage = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
@@ -454,6 +555,7 @@ const Preview = ({
 	const isGrid = picture.grid.enabled;
 	// One pattern is drawn from its shapes each time, so it's sharp however close.
 	const list = usePatternList(picture, loop);
+	const canDraw = useWordsRead(settingsIn(picture));
 	useLayoutEffect(() => {
 		const shown = canvas.current;
 		const ctx = shown?.getContext("2d");
@@ -472,21 +574,31 @@ const Preview = ({
 			y: Math.round(top * sharpness),
 			scale: zoom * sharpness,
 		};
+		if (isGrid) {
+			return canDraw ? drawGrid(shown, picture, placing, drawnTiles.current) : undefined;
+		}
 		if (!list) {
-			return drawGrid(shown, picture, placing, drawnTiles.current);
+			return;
 		}
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		ctx.clearRect(0, 0, width, height);
 		drawDisplayList(ctx, list, [placing.scale, 0, 0, placing.scale, placing.x, placing.y], {
 			clipsToArtboard: true,
 		});
-	}, [picture, list, zoom, left, top, room]);
+	}, [picture, list, canDraw, zoom, left, top, room]);
 	const tiles = isGrid ? gridTilesOf(picture) : [];
 	const picked = pickedTile === null ? undefined : tiles[pickedTile]?.box;
 	const isFitted = view.zoom === null && view.x === 0 && view.y === 0;
 	return (
 		<div className={styles.preview}>
-			{placing && <PlacingBar placing={placing} />}
+			{placing && <PlacingBar words={placingWordsOf(placing)} onDone={placing.onDone} />}
+
+			{moving && (
+				<PlacingBar
+					words="Drag the word to move it, and its corner to resize it."
+					onDone={moving.onDone}
+				/>
+			)}
 
 			<div ref={stage} className={styles.stage}>
 				<canvas
@@ -613,6 +725,10 @@ const Preview = ({
 					{placing && (
 						<HotspotHandles placing={placing} width={whole.width} height={whole.height} />
 					)}
+
+					{moving && canDraw && (
+						<WordHandles placing={moving} width={whole.width} height={whole.height} />
+					)}
 				</div>
 			</div>
 
@@ -641,6 +757,9 @@ const Preview = ({
  * as an image, send as a link or carry into the editor. For someone who wants a background
  * and nothing else.
  */
+/** The size a tile's pattern is thrown for: a tile's settings are those of a picture this tall. */
+const FULL_TILE = { width: 1280, height: 720 };
+
 /** The grid's own settings, which its Reset puts back; its tiles' patterns are left as they are. */
 const GRID_LAYOUT = ["columns", "rows", "gap", "backgroundColor"] as const;
 
@@ -653,6 +772,12 @@ const nameOfPicture = (picture: IPatternPicture) =>
 	picture.grid.enabled
 		? "Grid"
 		: (PATTERN_KINDS.find((each) => each.id === picture.settings.kind)?.name ?? "Pattern");
+
+/** The picture as a document, once the fonts its words are set in are read. */
+const docWithWords = async (picture: IPatternPicture) => {
+	await readWords(settingsIn(picture));
+	return docOfPicture(picture);
+};
 
 interface IExportMenuProps {
 	picture: IPatternPicture;
@@ -674,10 +799,11 @@ const ExportMenu = ({ picture, time = 0, onHold }: IExportMenuProps) => {
 	const moves = !picture.grid.enabled && (picture.motion?.tracks.length ?? 0) > 0;
 	// A moving pattern's loop is exported through the editor's own dialog, made for it.
 	const [animated, setAnimated] = useState<TDoc | null>(null);
+	const [filmed, setFilmed] = useState<TDoc | null>(null);
 	const save = async (format: "png" | "svg", scale = 1) => {
 		setIsMaking(true);
 		try {
-			const doc = docOfPicture(picture);
+			const doc = await docWithWords(picture);
 			const blob = await exportDoc(doc, { format, scale, time });
 			downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
 			markDone("export");
@@ -688,19 +814,51 @@ const ExportMenu = ({ picture, time = 0, onHold }: IExportMenuProps) => {
 	};
 	const copy = async () => {
 		setIsMaking(true);
-		if (await copyAsPng(docOfPicture(picture), { time })) {
-			markDone("export");
+		try {
+			if (await copyAsPng(docOfPicture(picture), { time })) {
+				markDone("export");
+			}
+		} catch {
+			notify("Couldn't copy the picture", "Try a smaller size.", "error");
 		}
 		setIsMaking(false);
 	};
+	const sharing = usePictureSharing(
+		async () => exportDoc(await docWithWords(picture), { format: "png", scale: 1, time }),
+		() => markDone("export"),
+	);
+	const isBusy = isMaking || sharing.isMaking;
 	return (
 		<>
-			<Menu>
-				<MenuTrigger button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking }}>
+			<Menu onOpenChange={(isOpen) => isOpen && sharing.prepare()}>
+				<MenuTrigger button={{ icon: "download", isDone: isDone("export"), isBusy }}>
 					Export
 				</MenuTrigger>
 
 				<MenuPopup align="end">
+					{sharing.isPossible && (
+						<>
+							<MenuItem
+								label="Share picture…"
+								description="To a chat, or into your photos"
+								onClick={() => void sharing.share()}
+							/>
+
+							{moves && canExportVideo() && (
+								<MenuItem
+									label="Share video…"
+									description="The moving picture, for a chat or a story"
+									onClick={() => {
+										onHold(true);
+										setFilmed(docOfPicture(picture));
+									}}
+								/>
+							)}
+
+							<MenuSeparator />
+						</>
+					)}
+
 					{PNG_SCALES.map((scale) => (
 						<MenuItem
 							key={scale}
@@ -754,6 +912,19 @@ const ExportMenu = ({ picture, time = 0, onHold }: IExportMenuProps) => {
 					<SupportMenuItem />
 				</MenuPopup>
 			</Menu>
+
+			{sharing.dialog}
+
+			{filmed && (
+				<ShareVideoDialog
+					doc={filmed}
+					onShare={sharing.handOver}
+					onClose={() => {
+						onHold(false);
+						setFilmed(null);
+					}}
+				/>
+			)}
 
 			{animated && (
 				<ExportDocDialog
@@ -917,19 +1088,46 @@ const SharedPatternShown = ({
 interface IPatternPageProps {
 	/** A short link's id (`/p/<id>`): the page opens on the pattern it holds once it's read. */
 	sharedId?: string;
+	/** Which of its addresses it's at: `/name` opens it on a word, ready to be typed over. */
+	address?: TPatternAddress;
 }
 
-export const PatternPage = ({ sharedId }: IPatternPageProps) =>
-	sharedId ? <SharedPatternView id={sharedId} /> : <OwnPatternPage />;
+export const PatternPage = ({ sharedId, address = "/patterns" }: IPatternPageProps) =>
+	sharedId ? <SharedPatternView id={sharedId} /> : <OwnPatternPage address={address} />;
 
 /** The generator: the settings beside the picture, kept in this browser as it changes. */
-const OwnPatternPage = () => {
+const OwnPatternPage = ({ address }: { address: TPatternAddress }) => {
 	const navigate = useNavigate();
-	const [opening] = useState(openingOf);
-	const { picture, setPicture, undoneTo, redoneTo, undo, redo } = usePictureHistory(
-		opening.picture,
-		pageHistory,
-	);
+	const [opening] = useState(() => openingOf(address));
+	const {
+		picture,
+		setPicture: putPicture,
+		undoneTo,
+		redoneTo,
+		undo,
+		redo,
+	} = usePictureHistory(opening.picture, pageHistory);
+	// While a word's own picture has nothing changed on it, another word typed brings that one's own,
+	// and another size the word's own at that size. From the first change on, it's all theirs.
+	const [isOwn, setIsOwn] = useState(() => wordOwning(opening.picture) !== null);
+	const setPicture = (next: IPatternPicture) => {
+		const goesOn = isOwn && isSameButText(picture, next);
+		const text = next.settings.words[0]?.text ?? "";
+		const isResized = next.width !== picture.width || next.height !== picture.height;
+		setIsOwn(goesOn);
+		putPicture(goesOn && isResized && text.trim() !== "" ? ownPictureTyped(text, next) : next);
+	};
+	useEffect(() => {
+		const text = picture.settings.words[0]?.text ?? "";
+		if (!isOwn || text.trim() === "" || wordOwning(picture) !== null) {
+			return;
+		}
+		const rest = window.setTimeout(
+			() => putPicture(ownPictureTyped(text, picture)),
+			OWN_PICTURE_REST_MS,
+		);
+		return () => window.clearTimeout(rest);
+	}, [picture, isOwn]);
 	// The pattern as a link opened in this visit had it, so changes can be taken back to it.
 	const [linkedPicture, setLinkedPicture] = useState(opening.fromLink);
 	const [isSharing, setIsSharing] = useState(false);
@@ -987,6 +1185,7 @@ const OwnPatternPage = () => {
 	const step = (to: IPatternPicture | undefined, take: () => void) => {
 		if (to) {
 			take();
+			setIsOwn(wordOwning(to) !== null);
 			followMotion(to.motion);
 			setIsCustom(false);
 		}
@@ -1048,6 +1247,34 @@ const OwnPatternPage = () => {
 					onDone: () => setPlacesHotspots(false),
 				}
 			: undefined;
+	// Words moved on the picture itself; it ends with the last word that's there once.
+	const hasPlacedWords =
+		!grid.enabled &&
+		hasTypedWords(settings) &&
+		settings.words.some((word) => word.layout === "once");
+	const [movesWords, setMovesWords] = useState(false);
+	const [pickedWord, setPickedWord] = useState<string | null>(null);
+	useEffect(() => {
+		if (!hasPlacedWords) {
+			setMovesWords(false);
+		}
+	}, [hasPlacedWords]);
+	const moving: IWordPlacing | undefined =
+		movesWords && hasPlacedWords
+			? {
+					settings: shownSettings,
+					pickedId: pickedWord,
+					onPick: setPickedWord,
+					onChange: (id, patch) =>
+						changeSettings({
+							...shownSettings,
+							words: shownSettings.words.map((word) =>
+								word.id === id ? { ...word, ...patch } : word,
+							),
+						}),
+					onDone: () => setMovesWords(false),
+				}
+			: undefined;
 	const resizeSide = (next: number) => {
 		setSideWidth(next);
 		try {
@@ -1056,14 +1283,46 @@ const OwnPatternPage = () => {
 			// A browser that keeps nothing still resizes for this visit.
 		}
 	};
+	const isBare =
+		address === "/name" &&
+		wordOwning(picture) !== null &&
+		width === sizeForWindow().width &&
+		height === sizeForWindow().height;
+	/** The picture as the end of this page's address: a word alone while it's that word's own. */
+	const linkOf = () =>
+		isBare ? `/name#${nameToLink(settings.words[0].text)}` : `/patterns#${patternToLink(picture)}`;
 	// The pattern in view is kept in this browser, so a reload or a later visit opens on it,
 	// and the address stays clean: a link that brought one is taken off once it's applied.
-	// Copy link makes the link to send.
+	// Copy link makes the link to send. What's written on it is kept nowhere: while there are words
+	// the address holds them instead, after its #, which a browser sends to no one.
 	useEffect(() => {
-		rememberPatternPage(patternToLink(picture));
-		if (window.location.hash) {
-			window.history.replaceState(window.history.state, "", window.location.pathname);
+		// The names page leaves the pattern kept for the patterns page alone, and holds its own there.
+		const isHeld = address === "/name" || isWritten(picture);
+		if (address === "/patterns") {
+			rememberPatternPage(patternToLink(pictureWithoutWords(picture)));
 		}
+		const hold = (end: string) => {
+			try {
+				window.history.replaceState(
+					{ ...window.history.state, holdsOwnPattern: end !== "" },
+					"",
+					`${window.location.pathname}${end}`,
+				);
+			} catch {
+				// A browser that's had enough of them takes the next.
+			}
+		};
+		if (!isHeld) {
+			if (window.location.hash) {
+				hold("");
+			}
+			return;
+		}
+		const rest = window.setTimeout(
+			() => hold(isBare ? linkOf().slice("/name".length) : `#${patternToLink(picture)}`),
+			ADDRESS_REST_MS,
+		);
+		return () => window.clearTimeout(rest);
 	}, [picture]);
 	// The editor is a click away: what it opens on is read in the meantime.
 	useEffect(() => {
@@ -1072,9 +1331,10 @@ const OwnPatternPage = () => {
 	// A link pasted into the address bar of this page, which doesn't load it again.
 	useEffect(() => {
 		const arrive = () => {
-			const shared = patternFromLink(window.location.hash, picture);
+			const shared = pictureInAddress(address, picture);
 			if (shared) {
-				setPicture(shared);
+				putPicture(shared);
+				setIsOwn(wordOwning(shared) !== null);
 				setLinkedPicture(shared);
 				setTime(0);
 				setPlaying(!!shared.motion);
@@ -1090,10 +1350,21 @@ const OwnPatternPage = () => {
 		grid.enabled && pickedTile !== null && pickedTile < grid.columns * grid.rows
 			? pickedTile
 			: null;
-	const tileSettings = tile === null ? null : tileSettingsOf(grid, tile);
+	const tileSettings = tile === null ? null : tileSettingsOf(grid, tile, settings);
 	const setTile = (index: number, own: TPatternSettings | null) => {
 		const { [index]: _dropped, ...others } = grid.ownTiles;
 		changeGrid({ ownTiles: own ? { ...others, [index]: own } : others });
+	};
+	/** The word a grid's throws are of, which is its picture's own. */
+	const typeInTiles = (text: string) => {
+		const [first = wordWith(""), ...others] = settings.words;
+		setPicture({
+			...picture,
+			settings: {
+				...settings,
+				words: text === "" && others.length === 0 ? [] : [{ ...first, text }, ...others],
+			},
+		});
 	};
 	const whole = wholeSizeOf(picture);
 	const [firstTile] = grid.enabled ? gridTilesOf(picture) : [];
@@ -1107,9 +1378,7 @@ const OwnPatternPage = () => {
 	const { isDone, markDone } = useDone();
 	const copyLink = async () => {
 		try {
-			await navigator.clipboard.writeText(
-				`${window.location.origin}/patterns#${patternToLink(picture)}`,
-			);
+			await navigator.clipboard.writeText(`${window.location.origin}${linkOf()}`);
 			markDone("link");
 			notify("Link copied", "Anyone who opens it sees this pattern.");
 		} catch {
@@ -1122,10 +1391,12 @@ const OwnPatternPage = () => {
 		linkedPicture !== null && patternToLink(linkedPicture) === patternToLink(picture);
 	const goBackTo = (linked: IPatternPicture) => {
 		setPickedTile(null);
-		setPicture(linked);
+		putPicture(linked);
+		setIsOwn(wordOwning(linked) !== null);
 	};
-	const openInEditor = () => {
-		openOnArrival(docOfPicture(picture));
+	const openInEditor = async () => {
+		// Without their font, the words are left out; the pattern opens all the same.
+		openOnArrival(await docWithWords(picture).catch(() => docOfPicture(picture)));
 		void navigate({ to: "/" });
 	};
 	// What's set about the picture itself sits under it, apart from the pattern's settings: its
@@ -1218,7 +1489,7 @@ const OwnPatternPage = () => {
 					className={styles.top}
 					lead={
 						<>
-							<h1 className={styles.title}>Patterns</h1>
+							<h1 className={styles.title}>{address === "/name" ? "Names" : "Patterns"}</h1>
 
 							<PageSwitch current="patterns" />
 
@@ -1248,7 +1519,11 @@ const OwnPatternPage = () => {
 									<MenuItem
 										label="Share this pattern…"
 										icon="link"
-										description="A short link anyone can open"
+										description={
+											isWritten(picture)
+												? "A short link anyone can open; its words are kept with it"
+												: "A short link anyone can open"
+										}
 										onClick={() => setIsSharing(true)}
 									/>
 								}
@@ -1282,7 +1557,7 @@ const OwnPatternPage = () => {
 
 							<ExportMenu picture={picture} time={playhead} onHold={setHeld} />
 
-							<Button variant="primary" icon="edit" onClick={openInEditor}>
+							<Button variant="primary" icon="edit" onClick={() => void openInEditor()}>
 								Open in editor
 							</Button>
 						</div>
@@ -1345,6 +1620,10 @@ const OwnPatternPage = () => {
 									settings={tileSettings}
 									swatches={palette}
 									undo={isNarrow ? undoButtons : undefined}
+									randomWithWords={(worded, seed) => ({
+										...thrownWithWords(worded, FULL_TILE, seed),
+										margin: worded.margin,
+									})}
 									onChange={(next) => setTile(tile, next)}
 								/>
 							</>
@@ -1354,8 +1633,10 @@ const OwnPatternPage = () => {
 									isForAll
 									undo={isNarrow ? undoButtons : undefined}
 									onRandomize={() => changeGrid({ seed: grid.seed + 1, ownTiles: {} })}
-									onRemix={() => changeGrid(remixedGrid(grid, Math.floor(Math.random() * 1e9)))}
-									onShuffle={() => changeGrid(shuffledGrid(grid))}
+									onRemix={() =>
+										changeGrid(remixedGrid(grid, Math.floor(Math.random() * 1e9), settings))
+									}
+									onShuffle={() => changeGrid(shuffledGrid(grid, settings))}
 								/>
 
 								<div className={styles.section}>
@@ -1389,6 +1670,15 @@ const OwnPatternPage = () => {
 												rows.
 											</Hint>
 										)}
+
+										<TextField
+											label="Word"
+											hint="A name or any words, in every tile that hasn't a pattern of its own."
+											value={settings.words[0]?.text ?? ""}
+											placeholder="Type a name"
+											onType={typeInTiles}
+											onChange={typeInTiles}
+										/>
 
 										<SliderField
 											label="Columns"
@@ -1446,6 +1736,15 @@ const OwnPatternPage = () => {
 									pickedId: pickedHotspot,
 									onPick: setPickedHotspot,
 								}}
+								wordPlaces={{
+									isOn: !!moving,
+									onToggle: setMovesWords,
+									pickedId: pickedWord,
+									onPick: setPickedWord,
+								}}
+								startsTyping={opening.isSample && !isNarrow}
+								isWordFirst={address === "/name"}
+								randomWithWords={(worded, seed) => thrownWithWords(worded, { width, height }, seed)}
 								onChange={changeSettings}
 							/>
 						)}
@@ -1461,6 +1760,7 @@ const OwnPatternPage = () => {
 						player={player}
 						loop={loop}
 						placing={placing}
+						moving={moving}
 					/>
 				</main>
 			</div>

@@ -9,7 +9,7 @@ import { Dialog, Hint } from "./kit";
 const SHORT_SIDE = 1080;
 const FRAMES_A_SECOND = 30;
 
-interface INameVideoDialogProps {
+interface IShareVideoDialogProps {
 	doc: TDoc;
 	/** Hands the video to the phone's share sheet; whether it could. */
 	onShare: (video: File) => Promise<boolean>;
@@ -21,7 +21,7 @@ interface INameVideoDialogProps {
  * shared by a press of its own: a browser only lets a press share, and forgets one by the time a
  * video is done. Closing it stops the making.
  */
-export const NameVideoDialog = ({ doc, onShare, onClose }: INameVideoDialogProps) => {
+export const ShareVideoDialog = ({ doc, onShare, onClose }: IShareVideoDialogProps) => {
 	const [progress, setProgress] = useState(0);
 	const [video, setVideo] = useState<File | null>(null);
 	const [hasFailed, setHasFailed] = useState(false);
@@ -65,7 +65,8 @@ export const NameVideoDialog = ({ doc, onShare, onClose }: INameVideoDialogProps
 		>
 			{hasFailed ? (
 				<Hint tone="warning">
-					This browser couldn't make the video. Save has pictures, and a GIF under Export animation.
+					This browser couldn't make the video. Export has pictures, and a GIF under Export
+					animation.
 				</Hint>
 			) : (
 				<Hint>

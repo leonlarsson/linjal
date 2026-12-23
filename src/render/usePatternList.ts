@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
-import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
+import { docOfPicture, type IPatternPicture, settingsIn } from "#/editor/patternLink";
+import { useWordsRead } from "#/editor/useWordsRead";
 
 import type { IPatternReply, IPatternRequest } from "./patternWorker";
 
@@ -28,7 +29,8 @@ const FRAME_WORKERS = Math.max(
 const STAND_IN_FRAMES = 12;
 
 /**
- * What to draw for one pattern's picture (null for a grid, which draws its tiles itself). The
+ * What to draw for one pattern's picture (null for a grid, which draws its tiles itself, and
+ * until the first words on one have their font). The
  * first is made at once, so the picture is there from the first frame; after that each is made
  * by a worker, so a slider dragged over a fine pattern keeps moving while the picture follows,
  * made for the latest settings whenever the one before is done (those passed on the way are
@@ -46,7 +48,10 @@ export const usePatternList = (
 	loop?: IPatternPicture[],
 ): IDisplayList | null => {
 	const isGrid = picture.grid.enabled;
-	const [list, setList] = useState<IDisplayList | null>(() => (isGrid ? null : listNow(picture)));
+	const canDraw = useWordsRead(settingsIn(picture));
+	const [list, setList] = useState<IDisplayList | null>(() =>
+		isGrid || !canDraw ? null : listNow(picture),
+	);
 	const workers = useRef<Worker[]>([]);
 	/** What each worker is making (its id and when it began), and the latest picture asked for. */
 	const busy = useRef(new Map<Worker, { id: number; since: number }>());
@@ -70,8 +75,8 @@ export const usePatternList = (
 	const shownFrame = useRef(-1);
 	/** One pattern's list made at once, when there's none yet: the first after a grid. */
 	const madeNow = useMemo(
-		() => (!isGrid && list === null ? listNow(picture) : null),
-		[isGrid, list, picture],
+		() => (!isGrid && list === null && canDraw ? listNow(picture) : null),
+		[isGrid, list, picture, canDraw],
 	);
 	const loopKeys = useMemo(() => loop?.map((frame) => JSON.stringify(frame)) ?? [], [loop]);
 	if (frames.current.keys !== loopKeys) {

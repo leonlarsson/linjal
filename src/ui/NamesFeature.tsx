@@ -22,12 +22,7 @@ export const NamesFeature = () => (
 	<section className={styles.feature} aria-label="Names">
 		<div className={styles.tiles}>
 			{NAMES.map(({ word, picture }) => (
-				<Link
-					key={word}
-					to="/name"
-					hash={nameToLink({ word, turn: 0, look: null })}
-					className={styles.tile}
-				>
+				<Link key={word} to="/name" hash={nameToLink(word)} className={styles.tile}>
 					<img src={picture} alt={word} width={320} height={180} />
 				</Link>
 			))}

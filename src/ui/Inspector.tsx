@@ -69,6 +69,7 @@ import { selectLinked, unlinkSelection } from "#/editor/links";
 import {
 	editPattern,
 	openPatternDialog,
+	openPatternOnPage,
 	shufflePattern,
 	useWhyNoPatternInside,
 } from "#/editor/patterns";
@@ -981,8 +982,12 @@ const PatternSection = ({ group }: { group: TGroup }) => (
 					Change pattern…
 				</Button>
 
-				<Button size="sm" icon="dice" block onClick={() => shufflePattern(group.id)}>
+				<Button size="sm" icon="dice" block onClick={() => void shufflePattern(group.id)}>
 					Shuffle
+				</Button>
+
+				<Button size="sm" icon="grid" block onClick={() => openPatternOnPage(group.id)}>
+					Open on patterns page
 				</Button>
 			</div>
 		</Field>

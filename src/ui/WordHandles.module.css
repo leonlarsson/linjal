@@ -1,0 +1,42 @@
+/* What's inside the picture's margin, which words' places are shares of. */
+.room {
+	position: absolute;
+}
+
+/* A word on the picture, to drag it by: its box, a step off its letters. */
+.word {
+	position: absolute;
+	box-sizing: border-box;
+	outline: 1px dashed var(--accent);
+	outline-offset: 6px;
+	cursor: move;
+	pointer-events: auto;
+	touch-action: none;
+	user-select: none;
+}
+
+.word[aria-pressed="true"] {
+	outline-width: 2px;
+	outline-style: solid;
+}
+
+/* On the corner of that outline. */
+.corner {
+	position: absolute;
+	right: -14px;
+	bottom: -14px;
+	width: 14px;
+	height: 14px;
+	border: 2px solid var(--accent-contrast);
+	border-radius: 50%;
+	background: var(--accent);
+	cursor: nwse-resize;
+	touch-action: none;
+}
+
+/* Larger than it looks, for a finger. */
+.corner::after {
+	position: absolute;
+	inset: -10px;
+	content: "";
+}

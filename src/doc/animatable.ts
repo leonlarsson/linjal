@@ -70,6 +70,9 @@ const LEFT_OUT = [
 	"pattern.box",
 	"pattern.colorShares",
 	"pattern.heat.connections.*.pulseSpeed",
+	// How many lines a word is in, which would jump, and the settings of another pattern behind it.
+	"pattern.words.*.lineCount",
+	"pattern.wordGround.another",
 ];
 
 /**

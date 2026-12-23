@@ -6,7 +6,7 @@ import { filledShapeFromPathData } from "#/doc/svgPath";
 import { paintOfSurface, topologyOf } from "#/doc/topology";
 
 import { fontFilesFor, joinFonts } from "./fonts";
-import { layoutText } from "./text";
+import { layoutText } from "./textLayout";
 
 /** A font's file as it's packaged, by the end of its name. */
 const fileOf = (name: string): Font => {

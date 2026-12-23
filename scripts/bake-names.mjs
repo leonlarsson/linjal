@@ -38,15 +38,16 @@ try {
 	const draw = (word, size, width, type) =>
 		page.evaluate(
 			async ({ word, size, width, type }) => {
-				const { pictureOf } = await import("/src/editor/names/make.ts");
-				const { lookOf } = await import("/src/editor/names/plan.ts");
-				const { docOfPlan } = await import("/src/editor/names/doc.ts");
+				const { ownPictureOf } = await import("/src/editor/names/own.ts");
+				const { docOfPicture } = await import("/src/editor/patternLink.ts");
+				const { readWords } = await import("/src/editor/wordLetters.ts");
 				const { buildDisplayList } = await import("/src/doc/displayList.ts");
 				const { renderToCanvas } = await import("/src/render/drawCanvas.ts");
-				const { plan } = await pictureOf({ word, turn: 0, look: lookOf(word, 0), ...size });
+				const picture = ownPictureOf(word, size);
+				await readWords([picture.settings]);
 				// Drawn large and made small, so its edges are as fine as they can be.
 				const large = renderToCanvas(
-					buildDisplayList(docOfPlan(plan), 0),
+					buildDisplayList(docOfPicture(picture), 0),
 					(width * 2) / size.width,
 				);
 				const canvas = document.createElement("canvas");

@@ -73,6 +73,8 @@ export const rayTurnsOf = (rays: number, shares: number[], random: () => number,
 export interface IPatternMade {
 	shapes: TShape[];
 	groups: TGroup[];
+	/** Its words are left out: the font they're set in isn't read yet. */
+	lacksWords?: boolean;
 }
 
 export const NO_STROKE = { enabled: false } as const;

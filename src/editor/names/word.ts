@@ -21,11 +21,3 @@ export const wordOf = (typed: string): string => {
 
 /** What a word's picture goes by: small and capital letters are one word, accents are another. */
 export const keyOfWord = (word: string): string => wordOf(word).toLowerCase().normalize("NFC");
-
-/** A word as it's drawn. Greek capitals go without the accents its small letters have. */
-export const capitalsOf = (word: string): string =>
-	wordOf(word)
-		.toUpperCase()
-		.normalize("NFD")
-		.replace(/(\p{Script=Greek})\u0301/gu, "$1")
-		.normalize("NFC");

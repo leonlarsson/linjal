@@ -4,7 +4,8 @@ import { mainColorOf } from "#/doc/paint";
 import type { TText } from "#/doc/schema";
 import { DEFAULT_FONT_ID, fontFilesFor, type ITextFont, loadFont } from "#/editor/fonts";
 import { shapeById, useEditor } from "#/editor/store";
-import { changeText, type ITextLayout, layoutText, placeText } from "#/editor/text";
+import { changeText, placeText } from "#/editor/text";
+import { type ITextLayout, layoutText } from "#/editor/textLayout";
 import { textLineId, textTargetId } from "#/editor/tools/text";
 
 import { FontField } from "./FontField";

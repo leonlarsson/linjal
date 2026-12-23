@@ -258,11 +258,11 @@ type TOtherPage = "/patterns" | "/name";
  * How another page is gone to: the router's own navigation, handed over by the editor, so
  * the page isn't loaded again; before that, the browser's.
  */
-const otherPage: { go: (page: TOtherPage) => void } = {
-	go: (page) => window.location.assign(page),
+const otherPage: { go: (page: TOtherPage, hash?: string) => void } = {
+	go: (page, hash) => window.location.assign(hash ? `${page}#${hash}` : page),
 };
 
-export const setPageGoer = (go: (page: TOtherPage) => void) => {
+export const setPageGoer = (go: (page: TOtherPage, hash?: string) => void) => {
 	otherPage.go = go;
 };
 
@@ -270,13 +270,16 @@ export const setPageGoer = (go: (page: TOtherPage) => void) => {
  * Leaves the editor for another page, once what's open is kept: the page is another route, and
  * coming back finds the document as it was left.
  */
-const openPage = async (page: TOtherPage) => {
+const openPage = async (page: TOtherPage, hash?: string) => {
 	await saveNow();
-	otherPage.go(page);
+	otherPage.go(page, hash);
 };
 
 /** The patterns page, on the pattern it showed last. */
 export const openPatternPage = () => openPage("/patterns");
+
+/** The patterns page on a pattern of this document's, given as its link. */
+export const openOnPatternPage = (link: string) => openPage("/patterns", link);
 
 export const openNamePage = () => openPage("/name");
 

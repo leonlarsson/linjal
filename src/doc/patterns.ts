@@ -3,8 +3,12 @@ import {
 	applyMatrix,
 	applyToDirection,
 	around,
+	boundsOf,
 	degToRad,
+	type IBounds,
+	invert,
 	multiply,
+	radToDeg,
 	rotation,
 	scaling,
 	seededRandom,
@@ -76,6 +80,7 @@ import {
 	quiltIn,
 	twistedRaysIn,
 } from "./patternTilings";
+import { hasWords, withWordsMade } from "./patternWords";
 import {
 	DitherSchema,
 	FacetsSchema,
@@ -87,6 +92,7 @@ import {
 	type TPattern,
 	type TShape,
 	type TTransform,
+	WordGroundSchema,
 } from "./schema";
 import { filledShapeFromPathData } from "./svgPath";
 import { crossingOfCells, edgeIdsOfSurfaceKey, freshTopologyOf, surfaceKeyOf } from "./topology";
@@ -915,7 +921,18 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	return options.kind === "contours" && variantOf(options) === "bands" ? "contours" : "outlines";
 };
 
-/** What the switch that turns its lines on is called, or null where there's none to turn on. */
+const WORD_SETTING_NAMES: Record<string, string> = {
+	size: "Word size",
+	x: "Word position X",
+	y: "Word position Y",
+	rotation: "Word angle",
+	stretch: "Stretch",
+	shift: "Word shift",
+	color: "Letter color",
+	letterSpacing: "Letter spacing",
+	lineSpacing: "Line spacing",
+};
+
 /**
  * What a pattern's setting is called, by its path in the settings (`size`, `colors.2`,
  * `lineOpacity`): the name its field shows, by the kind's own names where it has them.
@@ -929,6 +946,13 @@ export const patternSettingName = (
 	const [first, second] = path.split(".");
 	if (first === "colors") {
 		return `Color ${Number(second) + 1}`;
+	}
+	if (first === "words") {
+		const [, , setting, , outlineSetting] = path.split(".");
+		return outlineSetting ? `Outline ${outlineSetting}` : (WORD_SETTING_NAMES[setting] ?? setting);
+	}
+	if (first === "wordGround") {
+		return second === "color" ? "Behind color" : `Behind color ${Number(path.split(".")[2]) + 1}`;
 	}
 	const names: Record<string, string> = {
 		size: "Size",
@@ -983,6 +1007,7 @@ export const whyLinePositionIsOff = (
 	}[lines];
 };
 
+/** What the switch that turns its lines on is called, or null where there's none to turn on. */
 export const lineSwitchNameOf = (lines: TPatternLines) =>
 	(
 		({
@@ -1043,6 +1068,8 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	heat: HeatSchema.parse({}),
 	dither: DitherSchema.parse({}),
 	nuIndustrial: NuIndustrialSchema.parse({}),
+	words: [],
+	wordGround: WordGroundSchema.parse({}),
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -1189,6 +1216,8 @@ export const randomPattern = (
 		heat: HeatSchema.parse({}),
 		dither: DitherSchema.parse({}),
 		nuIndustrial: NuIndustrialSchema.parse({}),
+		words: [],
+		wordGround: WordGroundSchema.parse({}),
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -2391,6 +2420,38 @@ export const makePattern = (options: TPatternOptions): IPatternMade => {
 	if (!(box.maxX - box.minX > 1) || !(box.maxY - box.minY > 1) || options.colors.length === 0) {
 		return { shapes: [], groups: [] };
 	}
+	// Words on it are laid over what's made of the same settings without them. Until their font is
+	// read, it's the pattern alone.
+	if (hasWords(options)) {
+		const worded = withWordsMade({ ...options, box }, makePattern);
+		if (!worded) {
+			return { ...makePattern({ ...options, words: [] }), lacksWords: true };
+		}
+		const [made, ...inner] = worded.groups;
+		const top = { ...made, name: patternKindOf(options.kind).name, pattern: options };
+		// Cut off at its box whatever the margin: their outlines reach far out, over a grid's next tile.
+		const own = clippedToMargin(
+			{ ...options, clipsToMargin: true },
+			Math.max(margin, 1),
+			box,
+			top,
+			worded.shapes,
+		);
+		const [clip] = own.groups;
+		return {
+			shapes: [
+				...own.shapes,
+				...frameShapes(options, margin, box).map((shape) => ({ ...shape, groupId: top.id })),
+			],
+			groups: [
+				top,
+				...inner.map((group) =>
+					group.parentId === top.id ? { ...group, parentId: clip.id } : group,
+				),
+				...own.groups,
+			],
+		};
+	}
 	// Made for the box inside the margin, with its kind's own variant and marks; the group
 	// keeps the settings as they were given.
 	const within = {
@@ -2469,7 +2530,8 @@ type TShapesAndGroups = Pick<TDoc, "shapes" | "groups">;
 
 /**
  * A document with a pattern added as a group of its own, under everything or over it.
- * With an outline, the group is clipped by that shape: the pattern shows only inside it.
+ * With an outline, the group is clipped by that shape: the pattern shows only inside it. A text
+ * is that shape itself, where it stands, so the pattern stays in it as its words change.
  */
 export const withPatternAdded = (
 	doc: TShapesAndGroups,
@@ -2482,6 +2544,26 @@ export const withPatternAdded = (
 		return { shapes: doc.shapes, groups: doc.groups, addedIds: [] };
 	}
 	const [group] = made.groups;
+	if (outline?.text) {
+		// A text goes in itself, not a copy of its outline, so its words can still be changed; what
+		// it's filled with says which of a letter's loops are holes.
+		const filled: TShape = {
+			...outline,
+			groupId: group.id,
+			linkId: null,
+			fill: outline.fill ?? newShape({}).fill,
+		};
+		const inText = [filled, ...made.shapes];
+		return {
+			shapes: doc.shapes.flatMap((shape) => (shape.id === outline.id ? inText : [shape])),
+			groups: [
+				...doc.groups,
+				{ ...group, isClipped: true, parentId: outline.groupId },
+				...made.groups.slice(1),
+			],
+			addedIds: inText.map((shape) => shape.id),
+		};
+	}
 	const mask: TShape[] = outline
 		? [
 				{
@@ -2523,16 +2605,37 @@ const SAME_PLACE = 0.5;
 const matrixOfTurn = ({ rotation: degrees, scaleX, scaleY }: ICarried["turn"]) =>
 	multiply(rotation(degToRad(degrees)), scaling(scaleX, scaleY));
 
+/** Where a shape's own space lies on the page. */
+const placeOfShape = ({ transform, origin }: Pick<TShape, "transform" | "origin">) =>
+	multiply(translation(transform.x, transform.y), around(origin, matrixOfTurn(transform)));
+
+const isAtRest = ({ x, y, rotation: degrees, scaleX, scaleY }: TTransform) =>
+	x === 0 && y === 0 && degrees === 0 && scaleX === 1 && scaleY === 1;
+
+/** How a shape that's made with a place of its own (a word's) was moved from there. */
+const carriedPlaced = (shape: TShape, made: TShape): ICarried | null => {
+	const [a, b, c, d, x, y] = multiply(placeOfShape(shape), invert(placeOfShape(made)));
+	const scaleX = Math.hypot(a, b);
+	const scaleY = (a * d - b * c) / scaleX;
+	// Not in a way every shape could have gone, so it was moved by itself.
+	return Number.isFinite(scaleY) && Math.abs(a * c + b * d) < 0.01
+		? { turn: { rotation: radToDeg(Math.atan2(b, a)), scaleX, scaleY }, by: [x, y] }
+		: null;
+};
+
 /** How one shape was moved from as it was made; null when its points say it was changed otherwise. */
 const carriedShape = (shape: TShape, made: TShape): ICarried | null => {
 	const count = made.points.length;
 	if (count === 0 || shape.points.length !== count) {
 		return null;
 	}
-	const { x, y, rotation: degrees, scaleX, scaleY } = shape.transform;
+	if (!isAtRest(made.transform)) {
+		return carriedPlaced(shape, made);
+	}
+	const { rotation: degrees, scaleX, scaleY } = shape.transform;
 	const turn = { rotation: degrees, scaleX, scaleY };
 	const matrix = matrixOfTurn(turn);
-	const onPage = multiply(translation(x, y), around(shape.origin, matrix));
+	const onPage = placeOfShape(shape);
 	const moves = Array.from({ length: Math.min(PLACES_ASKED, count) }, (_, i): TVec => {
 		const at = Math.floor((i * count) / Math.min(PLACES_ASKED, count));
 		const now = applyMatrix(onPage, [shape.points[at].x, shape.points[at].y]);
@@ -2562,8 +2665,11 @@ const carriedOf = (pattern: TPatternOptions | null, shapes: TShape[]): ICarried 
 	}
 	let made = asMade.get(pattern);
 	if (!made) {
-		made = makePattern(pattern).shapes;
-		asMade.set(pattern, made);
+		const { shapes: madeShapes, lacksWords } = makePattern(pattern);
+		made = madeShapes;
+		if (!lacksWords) {
+			asMade.set(pattern, made);
+		}
 	}
 	const found = new Map<string, { carried: ICarried; times: number }>();
 	for (const [i, shape] of shapes.entries()) {
@@ -2591,9 +2697,41 @@ const carriedOf = (pattern: TPatternOptions | null, shapes: TShape[]): ICarried 
 };
 
 /** The transform that carries a shape just made to where the pattern has been moved. */
-const transformCarried = ({ turn, by }: ICarried, origin: TVec): TTransform => {
-	const at = applyToDirection(matrixOfTurn(turn), origin);
-	return { x: at[0] + by[0] - origin[0], y: at[1] + by[1] - origin[1], ...turn };
+const transformCarried = (
+	{ turn, by }: ICarried,
+	{ origin, transform }: Pick<TShape, "origin" | "transform">,
+): TTransform => {
+	const at = applyToDirection(matrixOfTurn(turn), [
+		origin[0] + transform.x,
+		origin[1] + transform.y,
+	]);
+	return {
+		x: at[0] + by[0] - origin[0],
+		y: at[1] + by[1] - origin[1],
+		rotation: turn.rotation + transform.rotation,
+		scaleX: turn.scaleX * transform.scaleX,
+		scaleY: turn.scaleY * transform.scaleY,
+	};
+};
+
+/** A box on the page in the space a pattern's settings are in, however the pattern was moved since. */
+export const boxInPattern = (doc: TShapesAndGroups, group: TGroup, box: IBounds): IBounds => {
+	const members = membersOf(doc, group.id).slice(group.isClipped ? 1 : 0);
+	const carried = carriedOf(group.pattern, members);
+	if (!carried) {
+		return box;
+	}
+	const back = invert(multiply(translation(...carried.by), matrixOfTurn(carried.turn)));
+	return boundsOf(
+		(
+			[
+				[box.minX, box.minY],
+				[box.maxX, box.minY],
+				[box.maxX, box.maxY],
+				[box.minX, box.maxY],
+			] as TVec[]
+		).map((corner) => applyMatrix(back, corner)),
+	);
 };
 
 /**
@@ -2608,7 +2746,7 @@ export const withPatternRemade = (
 ): TShapesAndGroups => {
 	const group = doc.groups.find((one) => one.id === groupId);
 	const made = makePattern(options);
-	if (!group || made.shapes.length === 0) {
+	if (!group || made.shapes.length === 0 || made.lacksWords) {
 		return doc;
 	}
 	const members = membersOf(doc, groupId);
@@ -2640,7 +2778,7 @@ export const withPatternRemade = (
 			id: before?.id ?? shape.id,
 			groupId: ownGroupId,
 			facets: lit,
-			transform: carried ? transformCarried(carried, shape.origin) : shape.transform,
+			transform: carried ? transformCarried(carried, shape) : shape.transform,
 		};
 	});
 	const at = doc.shapes.findIndex((shape) => gone.has(shape.id));

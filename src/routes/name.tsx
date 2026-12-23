@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { NAMES_PREVIEW_IMAGE, pageHead } from "#/lib/head";
-import { NamePage } from "#/ui/NamePage";
+import { PatternPage } from "#/ui/PatternPage";
 
-// A word typed in and a picture made of it. The word is only ever after the `#`, so the server
+// The patterns page opened ready for a word, on that word's own picture. The word is only ever after the `#`, so the server
 // never has it, and what the page says about itself is the same for all of them.
 export const Route = createFileRoute("/name")({
 	ssr: false,
@@ -19,5 +19,5 @@ export const Route = createFileRoute("/name")({
 });
 
 function NameRoute() {
-	return <NamePage />;
+	return <PatternPage address="/name" />;
 }
