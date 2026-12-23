@@ -66,6 +66,11 @@
 	color: var(--text);
 }
 
+.tile:hover .picture {
+	outline: 2px solid var(--text-muted);
+	outline-offset: 1px;
+}
+
 /* The one in hand, as the kind in hand is: a thicker outline and a louder name. */
 .tile[aria-pressed="true"] {
 	color: var(--text);

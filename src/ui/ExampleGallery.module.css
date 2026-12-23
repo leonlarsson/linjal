@@ -68,11 +68,13 @@
 	outline-offset: -1px;
 }
 
+/* Round the picture and not on its edge, where it would be lost on a light or a busy one. */
 .tile:hover .picture {
-	outline-color: var(--text-muted);
+	outline: 2px solid var(--text-muted);
+	outline-offset: 1px;
 }
 
-/* The one in hand: a thicker outline and a bold name, so it isn't told by color alone. */
+/* The one in hand: an outline in the accent and a bold name, so it isn't told by color alone. */
 .tile[aria-pressed="true"] .picture,
 .tile:focus-visible .picture {
 	outline: 2px solid var(--accent);
@@ -105,6 +107,10 @@
 	font-size: 11px;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.tile:hover .kind {
+	color: var(--text);
 }
 
 .none {
