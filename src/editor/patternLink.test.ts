@@ -37,6 +37,18 @@ describe("a pattern in a link", () => {
 		}
 	});
 
+	it("says nothing of a weave's other finishes until it has one", () => {
+		const settings = randomPattern(3, "weave");
+		const picture = { ...FALLBACK, settings };
+		const said = (link: string) => JSON.parse(atob(link.replace(/-/g, "+").replace(/_/g, "/")));
+		const plain = patternToLink(picture);
+		expect(Object.keys(said(plain).pattern.weave)).not.toContain("finishes");
+		expect(patternFromLink(`#${plain}`, FALLBACK)).toEqual(picture);
+		const finishes = [{ ...settings.weave.finishes[0], share: 0.1 }];
+		const spun = { ...picture, settings: { ...settings, weave: { ...settings.weave, finishes } } };
+		expect(patternFromLink(`#${patternToLink(spun)}`, FALLBACK)).toEqual(spun);
+	});
+
 	it("keeps every setting only one kind goes by, whatever it's set to", () => {
 		for (const { id } of PATTERN_KINDS) {
 			const start = startingSettingsOf(id);

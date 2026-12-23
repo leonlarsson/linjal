@@ -17,6 +17,7 @@ The owner asks for a lot, on purpose:
 - **Nearly endless combinations, and control of basically everything.** Heat map, Dither and Nu Industrial have 20 to 30 settings of their own each. Think what someone will want to turn, then build it.
 - **Taste.** Few colors, one large thing, room to breathe. Always ask: can this be calm? A kind needs a setting that goes from nearly empty to full, and its calm end must look composed rather than broken. "Random stuff going on" is a complaint.
 - **Motion that's part of it,** slow and seamless. Lots, but not too much.
+- **Made by hand, on the picture.** Whatever has a place is put there, dragged and shaped on the picture itself, not by numbers alone (*Placing on the picture* below). It's what people like best in the kinds that have it.
 - **Shared, simple, smart.** Extend what's there. Nothing a second kind could use is written for one.
 
 Don't stop at the first version that works. Don't ask permission for every step either: build it, look, make it better, then show pictures.
@@ -31,7 +32,7 @@ Don't stop at the first version that works. Don't ask permission for every step 
 1. **Generator first, as a pure function** in `src/doc/pattern<Name>.ts`: options in, `{ shapes, groups }` out (or an `IMesh`). No interface yet.
 2. **Judge it as pictures.** Write a throwaway probe outside the repo (a Vitest file in the scratchpad that calls `makePattern()`, `buildDisplayList()` and `displayListToSvg()`), rasterise with Playwright, and tile a contact sheet: every style, several seeds, several color sets. Then look at one full size. Repeat until it's good. This is most of the work.
 3. **Colors it was made for,** if it has any: `colorSets` on its entry, the ground first. The panel offers them first, Reset starts from the first of them, and random throws favor them. Put them there rather than in `PATTERN_COLOR_SETS`, where they'd change what every other kind throws.
-4. **Before you write the schema, go through every setting the kind will have, the shared ones too, and answer "could someone want two of these?"** in writing, one line each: a list, or single and why. Ridgelines nearly shipped with its mountain's place in the shared `center` and its height in the shared `height`: both were there already, so nobody asked, and the first thing wanted after it was tried was a second mountain, of another height. A shared setting that says where the kind's one thing is, or how large, is a list that got through. Ask too whether an amount could go below 0: a height that can is a valley, and needs no second list. Do all of this again before the pull request.
+4. **Before you write the schema, go through every setting the kind will have, the shared ones too, and answer "could someone want two of these?"** in writing, one line each: a list, or single and why; and for each list, whether its things have a place on the picture. Ridgelines nearly shipped with its mountain's place in the shared `center` and its height in the shared `height`: both were there already, so nobody asked, and the first thing wanted after it was tried was a second mountain, of another height. A shared setting that says where the kind's one thing is, or how large, is a list that got through. Ask too whether an amount could go below 0: a height that can is a valley, and needs no second list. Do all of this again before the pull request.
 5. **Settings:** a group under the kind's own name in `PatternSchema` (`schema.ts`), and one list in `patternOwnSettings.ts`. Fields, search, random throws, the count under All, and timeline names all come from that list.
 6. **Wire it in** (the checklist below).
 7. **Motion, as its own pass** (*A pass on motion* below). A quick look at Flow isn't one: that's how a kind once went out with colors that turned to mud and plates that blinked.
@@ -40,6 +41,20 @@ Don't stop at the first version that works. Don't ask permission for every step 
 10. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, Open in editor.
 11. **Tests, then fingerprints last,** once nothing about the drawing will change.
 12. Examples, docs, `pnpm check && pnpm typecheck && pnpm test`, the pattern end-to-end tests. Then ask before committing.
+
+## Placing on the picture
+
+A heat map's hotspots and Ridgelines' peaks, valleys, suns and moons are added by a click on the picture and dragged there. It turns a pattern someone was given into one they made. So for every new kind, and every new list in an old one, ask: **what in this picture would someone want to take hold of?** Anything with a place counts: a landmark, a light, a bulge, a patch, the middle that rays come from. A kind with nothing to take hold of should have a reason for it (an even tiling, say).
+
+- **It's a list with places,** each item with an `x` and a `y` from 0 to 1 inside the margin. Put it in `placedListsOf()` and it has all of this from there: Place on picture beside its Add button, handles with the numbers its rows have, the bar over the picture that says what a click does, picking one here and there at once, Delete, Escape and Done. Extend that where it falls short. Never build a second one.
+- **What a click adds is what the bar says it adds.** Where it could be more than one thing (a peak or a valley), they're in `adds`, chosen in that bar. Each says it in the word someone would use.
+- **Shape it there too.** Besides its place, an item has one thing people reach for first: how tall, how wide, how far it reaches. That's its second handle, the diamond (`withTip`). One is enough, the rest is under its row.
+- **What's dragged stays under the pointer,** and the picture follows while it's dragged. A handle sits where the thing is seen to be (a peak's on its base line, a sun's in its middle), also when the picture is zoomed.
+- **It looks right wherever it's dropped:** in a corner, half off the edge, on top of another, twenty of them. Try the worst places. If two together tear the picture, the way they're drawn is wrong, not the way they were placed.
+- **The first one is good as it lands,** with no setting touched: its size and strength come from the kind's own look, not from a neutral default.
+- **What someone placed is theirs.** Randomize may start over, but Remix, Shuffle and the six variations keep it (`withOwnListsOf()`), undo takes back one step at a time, a link carries it, and its place takes keyframes, so it can travel.
+- **The handles are never in the picture:** no export, thumbnail or shared link shows them, and they're gone once it's Done.
+- **It works with a finger.** On a phone the bar's words and its choices each take a row, nothing is cut, and a handle can be grabbed without covering what it moves.
 
 ## A pass on motion
 
@@ -153,5 +168,6 @@ Links are public and other apps make them, so what's in the data now stays.
 - It loops in every style, something moves in each, and every preset is good on every style or greyed with a reason.
 - Older links and grids draw exactly what they drew.
 - Every setting it goes by, its own and the shared ones, is an amount of the whole picture or in a list, and it's been checked one by one.
+- What has a place in it can be added, dragged and shaped on the picture, with a mouse and with a finger, and still looks good where it's dropped.
 - The guide a program reads (`docs/drawing-documents.md`) says how to make a good one, with what you learned.
 - Nothing names what inspired it, and no commit or pull request says an AI made it.

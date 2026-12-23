@@ -1339,6 +1339,32 @@ export const WeaveStreaksSchema = z.object({
 	speed: z.number().int().min(-8).max(8).default(1),
 });
 
+/** How a Weave's strands are spun: all of them, one stripe's, or some spun another way than the rest. */
+const weaveFinish = (roundness: number, gloss: number) => ({
+	/** How round a strand is: a flat ribbon at 0, a cord at 1. */
+	roundness: z.number().min(0).max(1).default(roundness),
+	/** How strong the light along the middle of a strand is. */
+	gloss: z.number().min(0).max(1).default(gloss),
+	/** How many fine lines run along each strand. */
+	fiberCount: z.number().int().min(0).max(16).default(0),
+});
+
+/** Some of a Weave's strands spun another way than the rest: a weft of straw, a shiny thread now and then. */
+export const WeaveFinishSchema = z.object({
+	id: ItemIdSchema,
+	/** How many of the strands are, from 0 to 1. */
+	share: z.number().min(0).max(1).default(1),
+	/** Which strands can be: those that run down (the warp), those that run across (the weft), or both. */
+	strands: z.enum(["both", "warp", "weft"]).default("weft"),
+	...weaveFinish(0.8, 0.6),
+	/** How round the ends of each stretch on top are, from 0 to 1. */
+	endRoundness: z.number().min(0).max(1).default(0),
+	/** How wide each is, as a share of a usual one in its place: less leaves more open beside it. */
+	widthShare: z.number().min(0.1).max(1).default(1),
+	/** How much they differ in width, as those spun by hand do, from 0 to 1. */
+	stray: z.number().min(0).max(1).default(0),
+});
+
 /** A light that lies across a Weave, brighter on its strands and leaving what's between them. */
 export const WeaveShineSchema = z.object({
 	id: ItemIdSchema,
@@ -1414,9 +1440,7 @@ export const WeaveStripeSchema = z.object({
 	finish: z
 		.object({
 			enabled: z.boolean().default(false),
-			roundness: z.number().min(0).max(1).default(0.8),
-			gloss: z.number().min(0).max(1).default(0.6),
-			fiberCount: z.number().int().min(0).max(16).default(0),
+			...weaveFinish(0.8, 0.6),
 		})
 		.prefault({}),
 });
@@ -1464,12 +1488,8 @@ export const WeaveSchema = z.object({
 	depth: z.number().min(0).max(1).default(0.5),
 	/** How far from there it's darker, as a share of the way to the middle of the stretch on top. */
 	depthReach: z.number().min(0.05).max(1).default(0.6),
-	/** How round a strand is: a flat ribbon at 0, a cord at 1. */
-	roundness: z.number().min(0).max(1).default(0.3),
-	/** How strong the light along the middle of a strand is. */
-	gloss: z.number().min(0).max(1).default(0.2),
-	/** How many fine lines run along each strand. */
-	fiberCount: z.number().int().min(0).max(16).default(0),
+	/** How they're spun, but for those a stripe or one of `finishes` spins another way. */
+	...weaveFinish(0.3, 0.2),
 	/** What runs along the strands, the first lowest: the fields work the first. */
 	streaks: z
 		.array(WeaveStreaksSchema)
@@ -1482,6 +1502,12 @@ export const WeaveSchema = z.object({
 		.max(6)
 		.refine(hasOwnIds, OWN_IDS)
 		.default(() => [WeaveShineSchema.parse({ id: "l1" })]),
+	/** Strands spun another way than the rest, the last over the ones before: the fields work the first. */
+	finishes: z
+		.array(WeaveFinishSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [WeaveFinishSchema.parse({ id: "f1", share: 0 })]),
 });
 
 /**

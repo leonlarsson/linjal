@@ -44,6 +44,7 @@ import {
 	SashikoStripesSchema,
 	type TPattern,
 	WeaveAreaSchema,
+	WeaveFinishSchema,
 	WeaveShineSchema,
 	WeaveStreaksSchema,
 } from "./schema";
@@ -2375,13 +2376,66 @@ const whyNoWeftOrder = (settings: TSettings) => {
 		: null;
 };
 
-/** Why how all strands are spun changes nothing: each stripe there is has a finish of its own. */
-const allFinished = ({ weave }: TSettings) =>
-	([0, 1] as const).every((sort) =>
-		stripesFor(weave, sort)?.stripes.every((stripe) => stripe.finish.enabled),
+/** The strands that run down, those that run across, or both: which a streak or a finish can be on. */
+const STRANDS_ON = [
+	{ value: "both", label: "Both" },
+	{ value: "warp", label: "Warp" },
+	{ value: "weft", label: "Weft" },
+];
+
+/** Whether every strand that runs one way has a finish from its stripe. */
+const areStripesFinished = ({ weave }: TSettings, sort: 0 | 1) =>
+	!!stripesFor(weave, sort)?.stripes.every((stripe) => stripe.finish.enabled);
+
+/** Whether one of the other finishes takes every strand that runs one way. */
+const isOneFinish = ({ weave }: TSettings, sort: 0 | 1) =>
+	weave.finishes.some(
+		({ share, strands }) => share === 1 && ["both", sort ? "weft" : "warp"].includes(strands),
+	);
+
+/** Why how all strands are spun changes nothing: each of them is spun another way. */
+const allFinished = (settings: TSettings) =>
+	([0, 1] as const).every(
+		(sort) => areStripesFinished(settings, sort) || isOneFinish(settings, sort),
+	)
+		? "Every strand has another finish."
+		: null;
+
+/** Why the ends of the rest change nothing: a stripe has the rest's ends whatever its finish. */
+const allEnded = (settings: TSettings) =>
+	([0, 1] as const).every(
+		(sort) =>
+			!stripesFor(settings.weave, sort)?.stripes.some((stripe) => stripe.finish.enabled) &&
+			isOneFinish(settings, sort),
+	)
+		? "Every strand has another finish."
+		: null;
+
+/** Why the first of the other finishes is on no strand, whatever its share. */
+const noOtherFinish = (settings: TSettings) => {
+	const strands = settings.weave.finishes[0]?.strands ?? "weft";
+	return ([0, 1] as const).every(
+		(sort) =>
+			(sort ? strands === "warp" : strands === "weft") || areStripesFinished(settings, sort),
 	)
 		? "Every stripe has a finish of its own."
 		: null;
+};
+
+const noFinishes = (settings: TSettings) =>
+	(settings.weave.finishes[0]?.share ?? 0) === 0
+		? "Turn up Other finish first."
+		: noOtherFinish(settings);
+
+/** Whether any strand catches the light, whichever way it's spun. */
+const hasGloss = ({ weave }: TSettings) =>
+	[
+		weave,
+		...weave.finishes.filter((one) => one.share > 0),
+		...[...weave.warpStripes, ...weave.weftStripes]
+			.map((one) => one.finish)
+			.filter((one) => one.enabled),
+	].some((one) => one.gloss > 0);
 
 const noMirror = (stripes: TWeaveStripe[]) =>
 	stripes.length < 2 || stripes.reduce((sum, one) => sum + one.strandCount, 0) < 3
@@ -2556,6 +2610,7 @@ const WEAVE_GROUPS: IOwnGroup[] = [
 				"weave.endRoundness",
 				"Round ends",
 				"How round the ends of each stretch on top are: at 100% they're pills.",
+				{ whyOff: allEnded },
 			),
 			percent(
 				"weave.depth",
@@ -2569,8 +2624,10 @@ const WEAVE_GROUPS: IOwnGroup[] = [
 				"How far in from there they're darker: a thin shadow, or a curve all the way up.",
 				{
 					min: 5,
-					whyOff: ({ weave }) =>
-						weave.depth === 0 && weave.gloss === 0 ? "Turn up Depth or Gloss first." : null,
+					whyOff: (settings) =>
+						settings.weave.depth === 0 && !hasGloss(settings)
+							? "Turn up Depth or Gloss first."
+							: null,
 				},
 			),
 			percent(
@@ -2599,6 +2656,85 @@ const WEAVE_GROUPS: IOwnGroup[] = [
 				max: 16,
 				step: 1,
 				whyOff: allFinished,
+			},
+		],
+	},
+	{
+		id: "weave-finish",
+		title: "Other finish",
+		keywords: "warp weft strands spun yarn metallic gold thread straw cord slub second",
+		settings: [
+			percent(
+				"weave.finishes.*.share",
+				"Other finish",
+				"How many of the strands are spun another way than the rest: all of the weft, as straw over cord, or a shiny thread now and then.",
+				{ whyOff: noOtherFinish },
+			),
+			{
+				type: "choice",
+				path: "weave.finishes.*.strands",
+				name: "Other finish on",
+				ownerPath: "weave.finishes.*.share",
+				label: "On",
+				hint: "Which strands can have it: those that run down (the warp), across (the weft), or both.",
+				options: STRANDS_ON,
+				thrown: ["weft"],
+				whyOff: (settings) =>
+					(settings.weave.finishes[0]?.share ?? 0) === 0
+						? "Turn up Other finish first."
+						: areStripesFinished(settings, 0) && areStripesFinished(settings, 1)
+							? "Every stripe has a finish of its own."
+							: null,
+			},
+			percent(
+				"weave.finishes.*.widthShare",
+				"Other finish width",
+				"How wide its strands are, against a usual one in their place: less leaves more open beside them.",
+				{ min: 10, ownerPath: "weave.finishes.*.share", label: "Width", whyOff: noFinishes },
+			),
+			percent(
+				"weave.finishes.*.stray",
+				"Other finish uneven",
+				"How much its strands differ in width, as those spun by hand do.",
+				{ ownerPath: "weave.finishes.*.share", label: "Uneven", whyOff: noFinishes },
+			),
+			percent(
+				"weave.finishes.*.endRoundness",
+				"Other finish round ends",
+				"How round the ends of each stretch on top are.",
+				{ ownerPath: "weave.finishes.*.share", label: "Round ends", whyOff: noFinishes },
+			),
+			percent(
+				"weave.finishes.*.roundness",
+				"Other finish roundness",
+				"How round its strands are: flat ribbons at 0%, cords at 100%.",
+				{
+					ownerPath: "weave.finishes.*.share",
+					label: "Roundness",
+					whyOff: (settings) =>
+						noFinishes(settings) ??
+						(settings.weave.depth === 0 && settings.weave.finishes[0].gloss === 0
+							? "Turn up Depth or its Gloss first."
+							: null),
+				},
+			),
+			percent(
+				"weave.finishes.*.gloss",
+				"Other finish gloss",
+				"How bright the top of its strands is.",
+				{ ownerPath: "weave.finishes.*.share", label: "Gloss", whyOff: noFinishes },
+			),
+			{
+				type: "number",
+				path: "weave.finishes.*.fiberCount",
+				name: "Other finish fibers",
+				ownerPath: "weave.finishes.*.share",
+				label: "Fibers",
+				hint: "How many fine lines run along each of its strands.",
+				min: 0,
+				max: 16,
+				step: 1,
+				whyOff: noFinishes,
 			},
 		],
 	},
@@ -2634,11 +2770,7 @@ const WEAVE_GROUPS: IOwnGroup[] = [
 				ownerPath: "weave.streaks.*.share",
 				label: "On",
 				hint: "Which strands can have them: those that run down (the warp), across (the weft), or both.",
-				options: [
-					{ value: "both", label: "Both" },
-					{ value: "warp", label: "Warp" },
-					{ value: "weft", label: "Weft" },
-				],
+				options: STRANDS_ON,
 				thrown: ["both", "both", "warp", "weft"],
 				whyOff: noStreaks,
 			},
@@ -2971,6 +3103,7 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	"opArt.lights": { ...OpArtLightSchema.parse({ id: "l1" }) },
 	// Where the highest peak ends, there's nothing over it to color.
 	peakBands: { ...RidgelinesPeakBandSchema.parse({ id: "b1", from: 1 }) },
+	finishes: { ...WeaveFinishSchema.parse({ id: "f1", share: 0 }) },
 	streaks: { ...WeaveStreaksSchema.parse({ id: "s1", share: 0 }) },
 	shines: { ...WeaveShineSchema.parse({ id: "l1", strength: 0 }) },
 };
