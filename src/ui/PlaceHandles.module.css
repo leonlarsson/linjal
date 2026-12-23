@@ -10,11 +10,23 @@
 	background: var(--surface);
 }
 
-.bar > button {
+.bar > :not(.words) {
 	flex: none;
 }
 
+/* On a phone the words take a row of their own, over what a click adds. */
+@media (max-width: 600px) {
+	.bar:has(> :nth-child(3)) {
+		flex-wrap: wrap;
+	}
+
+	.bar:has(> :nth-child(3)) > .words {
+		flex-basis: 100%;
+	}
+}
+
 .words {
+	flex: 1;
 	min-width: 0;
 	color: var(--text-muted);
 	font-size: 12px;
