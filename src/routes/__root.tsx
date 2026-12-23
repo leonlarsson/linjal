@@ -13,6 +13,7 @@ import {
 	APP_TAGLINE_OUTSIDE,
 	APP_URL,
 } from "#/lib/app";
+import { WithoutScripts } from "#/ui/WithoutScripts";
 
 import appCss from "../styles.css?url";
 
@@ -84,6 +85,8 @@ function RootDocument({ children }: { children: ReactNode }) {
 
 			<body>
 				{children}
+
+				<WithoutScripts />
 
 				<Scripts />
 			</body>

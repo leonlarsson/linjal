@@ -1,0 +1,50 @@
+import { useMatches } from "@tanstack/react-router";
+
+import { APP_NAME, APP_REPO_URL } from "#/lib/app";
+
+import styles from "./WithoutScripts.module.css";
+
+/** What the page's head says under `name`: the innermost route's, as the head itself takes it. */
+const useHeadText = (name: "title" | "description") =>
+	useMatches({
+		select: (matches) => {
+			const innermostFirst = matches.flatMap((match) => match.meta ?? []).reverse();
+			const said = innermostFirst.find((meta) =>
+				name === "title" ? meta?.title : meta?.name === name,
+			);
+			return (name === "title" ? said?.title : said?.content) ?? "";
+		},
+	});
+
+/**
+ * What a page says where its scripts don't run: its name and what it is, and where else to go.
+ * Every page here is made in the browser, so without this the server sends an empty one, which
+ * is all that many search engines and link readers ever see. A browser that runs the page never
+ * shows it.
+ */
+export const WithoutScripts = () => {
+	const title = useHeadText("title");
+	const description = useHeadText("description");
+	return (
+		<noscript>
+			<main className={styles.page}>
+				<h1 className={styles.title}>{title}</h1>
+
+				<p>{description}</p>
+
+				<p>
+					{APP_NAME} draws in your browser, so it needs JavaScript. Turn it on and load this page
+					again to use it.
+				</p>
+
+				<nav className={styles.links}>
+					<a href="/">Editor</a>
+
+					<a href="/patterns">Pattern generator</a>
+
+					<a href={APP_REPO_URL}>Source code</a>
+				</nav>
+			</main>
+		</noscript>
+	);
+};

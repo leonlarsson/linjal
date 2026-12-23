@@ -2197,6 +2197,20 @@ test("each page says what it is to search engines and link previews", async ({ p
 	await expect(page).toHaveTitle("Linjal: SVG editor and animator");
 });
 
+test("a page whose scripts don't run says what it is and where else to go", async ({ browser }) => {
+	const context = await browser.newContext({ javaScriptEnabled: false });
+	const page = await context.newPage();
+	await page.goto("/patterns");
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pattern generator — Linjal");
+	await expect(page.getByText(/^Make a background or wallpaper in seconds/)).toBeVisible();
+	await page.getByRole("link", { name: "Editor" }).click();
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+		"Linjal: SVG editor and animator",
+	);
+	await expect(page.getByText(/^A free SVG and vector art editor in the browser/)).toBeVisible();
+	await context.close();
+});
+
 test("the Snap to grid button shows the grid while it's on and hides it when it's off", async ({
 	page,
 }) => {
