@@ -9,10 +9,10 @@ import {
 	readOwnDraft,
 	resizedRows,
 	rowsOfDraft,
+	type TDraftSettings,
 	withCrossing,
 } from "#/doc/patternWeaveDrafts";
 import { OWN_DRAFTS } from "#/doc/patternWeaveLooks";
-import type { TPattern } from "#/doc/schema";
 import { Field, Hint, IconButton, SelectField, VectorField } from "#/ui/kit";
 
 import styles from "./WeaveDraft.module.css";
@@ -20,7 +20,7 @@ import styles from "./WeaveDraft.module.css";
 interface IWeaveDraftProps {
 	/** The style in hand, and what it's called. */
 	style: { id: string; name: string };
-	weave: TPattern["weave"];
+	settings: TDraftSettings;
 	/** Why no draft says how it's woven, when none does. */
 	disabledReason?: string;
 	/** Given the rows as they are now, for Own draft to weave by. */
@@ -35,10 +35,10 @@ const AS_IT_IS = "asItIs";
  * filled where the strand that runs down is on top. It shows whichever style is in hand, and a
  * click on a crossing goes on from there, as a draft of one's own.
  */
-export const WeaveDraft = ({ style, weave, disabledReason, onChange }: IWeaveDraftProps) => {
+export const WeaveDraft = ({ style, settings, disabledReason, onChange }: IWeaveDraftProps) => {
 	const isOwn = style.id === "own";
 	const isDisabled = disabledReason !== undefined;
-	const rows = isOwn ? weave.ownDraft : rowsOfDraft(draftOf(style.id, weave));
+	const rows = isOwn ? settings.ownDraft : rowsOfDraft(draftOf(style.id, settings));
 	const draft = readOwnDraft(rows);
 	const columns = draft?.columns ?? 0;
 	const paper = useRef<HTMLFieldSetElement>(null);

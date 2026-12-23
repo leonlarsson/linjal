@@ -786,6 +786,8 @@ const FINGERPRINTS: Record<string, string> = {
 	"weave.weftOrder blend": "e113f589bc33d9fc",
 	"weave.weftRun 45": "fbce86bab83e695f",
 	"weave.splitsColors true": "f68b5f915ed28cda",
+	"weave.mirrorsWarpStripes true": "9fae78ebbaff576c",
+	"weave.mirrorsWeftStripes true": "9fae78ebbaff576c",
 	"weave.endRoundness 0.7": "4a3aef4ea9c6e513",
 	"weave.depth 0.7": "20c64087f2b09fee",
 	"weave.depthReach 0.72": "d982df3703f7e8e4",
@@ -846,6 +848,8 @@ const FINGERPRINTS: Record<string, string> = {
 	"weave cane turned": "f2ff038de05d7b86",
 	"weave hexagonal turned": "c29cee266274f445",
 	"weave own turned": "ab0c2f16e4856055",
+	"weave herringbone in stripes and areas": "de8750946a5fe62c",
+	"weave cane in stripes and areas": "586aa776665a86e3",
 	"weave single split": "37b1016cac7a7792",
 	"weave turns split": "a3d992d77488b31b",
 	"weave tartan split": "bf0b26b4a4612161",
@@ -978,6 +982,21 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 	}
 	return { ...settings, variant: path === "nuIndustrial.composition" ? "poster" : "panels" };
 };
+
+/** A weave with its strands listed as stripes, two ways, and areas over one another. */
+const WOVEN = WeaveSchema.parse({
+	warpStripes: [
+		{ id: "t1", colorNumber: 2, strandCount: 5 },
+		{ id: "t2", colorNumber: 3, strandCount: 3, widthScale: 1.6, finish: { enabled: true } },
+		{ id: "t3", colorNumber: 1, strandCount: 1, widthScale: 0.4 },
+	],
+	mirrorsWarpStripes: true,
+	splitsColors: false,
+	areas: [
+		{ id: "a1", shape: "border", strandCount: 3 },
+		{ id: "a2", shape: "checks", style: "herringbone", strandCount: 6, spacing: 6, turnEvery: 3 },
+	],
+});
 
 const PLACED = [
 	{ id: "p1", x: 0.3, y: 0.4, pull: 0.8 },
@@ -1118,6 +1137,14 @@ const PICTURES: [string, IPatternPicture][] = [
 			angle: 20,
 			hasLines: true,
 			colorOffset: 0.15,
+		}),
+	),
+	...["herringbone", "cane"].map((variant) =>
+		one(`weave ${variant} in stripes and areas`, {
+			...withSomeOfAll("weave"),
+			variant,
+			angle: 20,
+			weave: WOVEN,
 		}),
 	),
 	...["single", "turns", "tartan", "cabin", "mixed", "fade", "blend"].map((order) =>
@@ -1750,6 +1777,42 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting weave.shines.*.place at 0.15": "ebae0d4b98d61e9e",
 	"setting weave.shines.*.place at 0.4": "5aac4d132b0bf4d9",
 	"setting weave.shines.*.place at 0.85": "ebae0d4b98d61e9e",
+	"setting weave.warpStripes strandCount at 0.15": "3ffb40a9c9282b0d",
+	"setting weave.warpStripes strandCount at 0.4": "fb0606ed7745d188",
+	"setting weave.warpStripes strandCount at 0.85": "3ffb40a9c9282b0d",
+	"setting weave.warpStripes widthScale at 0.15": "8d1a1994db3d6bcb",
+	"setting weave.warpStripes widthScale at 0.4": "17716312b1bff691",
+	"setting weave.warpStripes widthScale at 0.85": "8d1a1994db3d6bcb",
+	"setting weave.warpStripes finish.roundness at 0.15": "bd7132db9af1fd1e",
+	"setting weave.warpStripes finish.roundness at 0.4": "b7b32faf04337365",
+	"setting weave.warpStripes finish.roundness at 0.85": "bd7132db9af1fd1e",
+	"setting weave.warpStripes finish.gloss at 0.15": "7506501aafa9fa8b",
+	"setting weave.warpStripes finish.gloss at 0.4": "a52bcc7235925b4f",
+	"setting weave.warpStripes finish.gloss at 0.85": "7506501aafa9fa8b",
+	"setting weave.warpStripes finish.fiberCount at 0.15": "2752b9510a231bff",
+	"setting weave.warpStripes finish.fiberCount at 0.4": "32de660ca5bfbabc",
+	"setting weave.warpStripes finish.fiberCount at 0.85": "2752b9510a231bff",
+	"setting weave.areas strandCount at 0.15": "cd0a4872b02881a9",
+	"setting weave.areas strandCount at 0.4": "6a2228dcce466f3d",
+	"setting weave.areas strandCount at 0.85": "cd0a4872b02881a9",
+	"setting weave.areas spacing at 0.15": "df3699cf554161f7",
+	"setting weave.areas spacing at 0.4": "9dc4f405e12ee675",
+	"setting weave.areas spacing at 0.85": "df3699cf554161f7",
+	"setting weave.areas offset at 0.15": "bcf9c874075cf009",
+	"setting weave.areas offset at 0.4": "a9c169d8b1bdab7c",
+	"setting weave.areas offset at 0.85": "bcf9c874075cf009",
+	"setting weave.areas overCount at 0.15": "3ffb40a9c9282b0d",
+	"setting weave.areas overCount at 0.4": "944f83af4a559e42",
+	"setting weave.areas overCount at 0.85": "3ffb40a9c9282b0d",
+	"setting weave.areas underCount at 0.15": "3ffb40a9c9282b0d",
+	"setting weave.areas underCount at 0.4": "4597fc41e318a0fb",
+	"setting weave.areas underCount at 0.85": "3ffb40a9c9282b0d",
+	"setting weave.areas turnEvery at 0.15": "3ffb40a9c9282b0d",
+	"setting weave.areas turnEvery at 0.4": "960ad6d174311bc8",
+	"setting weave.areas turnEvery at 0.85": "3ffb40a9c9282b0d",
+	"setting weave.areas twillStep at 0.15": "b6544ce7fcbb521a",
+	"setting weave.areas twillStep at 0.4": "f87496bedf055dc2",
+	"setting weave.areas twillStep at 0.85": "b6544ce7fcbb521a",
 	"setting heat.points x at 0.15": "8c4e4810e9caa0bd",
 	"setting heat.points x at 0.4": "65473268566e7452",
 	"setting heat.points x at 0.85": "8c4e4810e9caa0bd",
@@ -2025,6 +2088,39 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			];
 		}),
 	),
+	// Each in the second of two, so it's seen to move alone.
+	...(
+		[
+			["warpStripes", "strandCount", 2, 9],
+			["warpStripes", "widthScale", 0.5, 3],
+			["warpStripes", "finish.roundness", 0, 1],
+			["warpStripes", "finish.gloss", 0, 1],
+			["warpStripes", "finish.fiberCount", 0, 8],
+			["areas", "strandCount", 3, 12],
+			["areas", "spacing", 2, 12],
+			["areas", "offset", 0, 9],
+			["areas", "overCount", 1, 6],
+			["areas", "underCount", 1, 6],
+			["areas", "turnEvery", 2, 9],
+			["areas", "twillStep", 1, 3],
+		] as const
+	).map(([list, part, from, to]): (typeof MOVING)[number] => [
+		`setting weave.${list} ${part}`,
+		{
+			pattern: {
+				...withSomeOfAll("weave"),
+				weave: {
+					...WOVEN,
+					areas: WOVEN.areas.map((one) =>
+						part === "twillStep" ? { ...one, style: "twill" as const, overCount: 5 } : one,
+					),
+				},
+			},
+			motion: outAndBack({
+				[`weave.${list}.${list === "areas" ? "a2" : "t2"}.${part}`]: [from, to],
+			}),
+		},
+	]),
 	...["x", "y", "pull"].map((part): (typeof MOVING)[number] => [
 		`setting heat.points ${part}`,
 		{

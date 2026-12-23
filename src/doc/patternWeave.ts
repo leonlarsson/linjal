@@ -27,13 +27,14 @@ import { hasDraft, showsUnder } from "./patternWeaveDrafts";
 import {
 	desktopPxOf,
 	type ILay,
+	type IRun,
 	type IStrand,
 	layAt,
-	ofStrand,
 	passesOf,
-	SALT,
+	runsOn,
 	type TWeave,
 } from "./patternWeaveLays";
+import { ofStrand, SALT } from "./patternWeaveStripes";
 import type { TEdge, TGradientStop, TPoint, TShape, TStroke } from "./schema";
 
 /**
@@ -175,13 +176,22 @@ const shadesOf = (
 type TRepeated = Pick<ILine, "dash"> & { from: number; to: number };
 
 /**
- * A stretch along a strand that comes again every `period` px, as lines between `lo` and `hi`:
- * one dashed line, or a line each where they're few or long.
+ * A stretch along a strand that comes again every `period` px, `count` times or all the way from
+ * `lo` to `hi`: one dashed line, or a line each where they're few or long.
  */
-const repeated = (from: number, length: number, period: number, lo: number, hi: number) => {
+const repeated = ({ from, length, period, count }: IRun, lo: number, hi: number) => {
 	const gap = period - length;
 	const lines: TRepeated[] = [];
-	const hasDashes = (hi - lo) / period > 2.5 && length <= LONGEST_DASH && gap <= LONGEST_DASH;
+	const isShort = length <= LONGEST_DASH && gap <= LONGEST_DASH;
+	if (Number.isFinite(count)) {
+		return count > 2 && isShort
+			? [{ from, to: from + (count - 1) * period + length, dash: [length, gap] } as TRepeated]
+			: Array.from({ length: count }, (_, n): TRepeated => {
+					const at = n === 0 ? from : from + n * period;
+					return { from: at, to: at + length, dash: null };
+				});
+	}
+	const hasDashes = (hi - lo) / period > 2.5 && isShort;
 	for (
 		let n = Math.floor((lo - from) / period);
 		from + n * period < hi - Math.min(0.01, length / 2);
@@ -199,13 +209,10 @@ const repeated = (from: number, length: number, period: number, lo: number, hi: 
 	return lines;
 };
 
-/** A stretch of a strand to draw: where, how wide, its corners' radius, and after how far it comes again (0 for never). */
-interface IPiece {
+/** A stretch of a strand to draw, once or as often as it comes again: where, how wide, and its corners' radius. */
+interface IPiece extends IRun {
 	/** How far across from the picture's middle it lies. */
 	offset: number;
-	from: number;
-	length: number;
-	period: number;
 	width: number;
 	radius: number;
 	color: string;
@@ -220,14 +227,11 @@ const looksSquare = (lay: ILay, { radius }: IPiece) => radius < ROUNDEST_UNSEEN 
 
 /** Lines that together draw a piece of a strand: one, or several side by side where it's very wide or its corners are round. */
 const linesOfPiece = (lay: ILay, middle: TVec, piece: IPiece): ILine[] => {
-	const { offset, from, length, period, width, color } = piece;
+	const { offset, from, length, width, color } = piece;
 	const line = (aside: number, inset: number, wide: number, isRound: boolean) => {
 		// A dash of no length still shows its round ends.
 		const long = Math.max(length - inset * 2, 0.01);
-		const runs =
-			period > 0
-				? repeated(from + inset, long, period, lay.from, lay.to)
-				: [{ from: from + inset, to: from + inset + long, dash: null }];
+		const runs = repeated({ ...piece, from: from + inset, length: long }, lay.from, lay.to);
 		return runs.map(
 			(run): ILine => ({
 				a: placeOn(lay, middle, run.from, offset + aside),
@@ -545,9 +549,14 @@ const streakColorOf = (
 };
 
 /** A place along a strand, moved off the end of a float when it's all but there, so no sliver of another color is left at it. */
-const offEnds = ({ lap }: ILay, { floats, period }: IStrand, at: number) => {
-	for (const { from, length } of floats) {
-		const into = mod(at - from, period);
+const offEnds = ({ lap }: ILay, { floats }: IStrand, at: number) => {
+	for (const { from, length, period, count } of floats) {
+		// Into the last of them that starts before it, where they aren't without end.
+		const last = count > 1 ? clamp(Math.floor((at - from) / period), 0, count - 1) * period : 0;
+		const into = Number.isFinite(count) ? at - from - last : mod(at - from, period);
+		if (into < 0) {
+			continue;
+		}
 		if (into < lap + 0.1) {
 			return at - into;
 		}
@@ -740,21 +749,21 @@ const partsOfLoops = (lay: ILay, middle: TVec, pieces: IPiece[]) => {
 
 /** Each time a stretch comes again along its strand, one by one. */
 const eachOf = (lay: ILay, piece: IPiece): IPiece[] => {
-	if (piece.period <= 0) {
-		return [piece];
-	}
-	const first = Math.floor((lay.from - piece.from) / piece.period);
-	const count = Math.ceil((lay.to - lay.from) / piece.period) + 1;
+	const { from, period } = piece;
+	const isEndless = !Number.isFinite(piece.count);
+	const first = isEndless ? Math.floor((lay.from - from) / period) : 0;
+	const count = isEndless ? Math.ceil((lay.to - lay.from) / period) + 1 : piece.count;
 	return Array.from({ length: count }, (_, n) => ({
 		...piece,
-		from: piece.from + (first + n) * piece.period,
+		from: first + n === 0 ? from : from + (first + n) * period,
+		count: 1,
 	}));
 };
 
 /** What lines round strands are drawn with: the pattern's own line, no wider than leaves some of a strand. */
 const edgeStrokeOf = (options: TPatternOptions, pieces: IPiece[]): TStroke => {
 	const auto = { kind: "solid", color: mixColors(options.colors[0], "#000000", 0.55) } as const;
-	const width = Math.min(options.lineWidth, ...pieces.map((piece) => piece.width * 0.45));
+	const width = pieces.reduce((least, one) => Math.min(least, one.width * 0.45), options.lineWidth);
 	return patternStrokeOf({ ...options, lineWidth: width }, ownLinePaint(options, auto));
 };
 
@@ -820,9 +829,9 @@ const inset = (lay: ILay, line: number): ILay => ({
 		...strand,
 		width: strand.width - line * 2,
 		floats: strand.floats.map((float) =>
-			float.length >= strand.period - 1e-6
+			runsOn(float)
 				? float
-				: { from: float.from + line, length: Math.max(float.length - line * 2, 0.01) },
+				: { ...float, from: float.from + line, length: Math.max(float.length - line * 2, 0.01) },
 		),
 	})),
 });
@@ -929,7 +938,8 @@ const wholeOf =
 			offset: strand.offset,
 			from: lay.from,
 			length: lay.to - lay.from,
-			period: 0,
+			period: Number.POSITIVE_INFINITY,
+			count: 1,
 			width: strand.width,
 			radius: 0,
 			color: strand.color,
@@ -944,7 +954,7 @@ const floatsAt =
 			const { start, end, widthShare, aside, corner } = shadesFor(float.length)[k];
 			const width = strand.width * widthShare;
 			const offset = strand.offset + aside * strand.width;
-			if (float.length >= strand.period - 1e-6) {
+			if (runsOn(float)) {
 				// It never goes under, so it never dips.
 				return { ...wholeOf(lay)(strand)[0], offset, width };
 			}
@@ -953,7 +963,8 @@ const floatsAt =
 				offset,
 				from: float.from + start,
 				length,
-				period: strand.period,
+				period: float.period,
+				count: float.count,
 				width,
 				radius: (corner * Math.min(width, length)) / 2,
 				color: strand.color,
@@ -1026,6 +1037,26 @@ const strandsDrawn = (options: TPatternOptions, colored: IColoredLay, at: IPlace
 	];
 };
 
+/** A lay as those of its strands that are spun alike, with the settings that draw them: mostly all of it. */
+const byFinish = (options: TPatternOptions, colored: IColoredLay) => {
+	const { strands } = colored.lay;
+	const kindOf = ({ finish }: IStrand) =>
+		finish ? [finish.roundness, finish.gloss, finish.fiberCount].join() : "";
+	const kinds = strands.map(kindOf);
+	return [...new Set(kinds)].map((kind) => {
+		const isOfIt = (_: unknown, i: number) => kinds[i] === kind;
+		const { finish } = strands[kinds.indexOf(kind)];
+		return {
+			options: finish ? { ...options, weave: { ...options.weave, ...finish } } : options,
+			colored: {
+				...colored,
+				lay: { ...colored.lay, strands: strands.filter(isOfIt) },
+				colors: colored.colors.filter(isOfIt),
+			},
+		};
+	});
+};
+
 export const weaveIn = (asked: TPatternOptions): IPatternMade => {
 	const { box, weave, flowShift } = asked;
 	const options = { ...asked, colors: inHalfLight(asked.colors, weave.shines) };
@@ -1048,13 +1079,14 @@ export const weaveIn = (asked: TPatternOptions): IPatternMade => {
 	// Where nothing shows between the strands they're laid whole all the same, or the ground would
 	// show as hairlines where one ends on the next.
 	const areLaidWhole = weave.tucksUnder || (hasDraft(options.variant) && !showsUnder(options));
-	const strands = passes.flatMap(({ lay, isFloats }) => {
-		const one = colored.get(lay) as IColoredLay;
-		if (isFloats) {
-			return floatsDrawn(options, one, at);
-		}
-		return areLaidWhole ? strandsDrawn(options, one, at) : [];
-	});
+	const strands = passes.flatMap(({ lay, isFloats }) =>
+		byFinish(options, colored.get(lay) as IColoredLay).flatMap((one) => {
+			if (isFloats) {
+				return floatsDrawn(one.options, one.colored, at);
+			}
+			return areLaidWhole ? strandsDrawn(one.options, one.colored, at) : [];
+		}),
+	);
 	const edge = { ...backdropOf(asked, inside.id), name: "Edge", fill: null };
 	return {
 		shapes: [backdropOf(asked, group.id), edge, ...strands],

@@ -1,16 +1,19 @@
-import {
-	clamp,
-	degToRad,
-	dot,
-	type IBounds,
-	mod,
-	rotate,
-	seededRandom,
-	type TVec,
-} from "#/lib/math";
+import { clamp, degToRad, dot, type IBounds, mod, rotate, type TVec } from "#/lib/math";
 
 import { cornersOf, markColorsOf, middleOf, rampOf, type TPatternOptions } from "./patternParts";
+import { wovenWith } from "./patternWeaveAreas";
 import { draftOf, floatsOf, type IFloat } from "./patternWeaveDrafts";
+import {
+	colorOrderOf,
+	dealOf,
+	type ISett,
+	marksDealt,
+	ofStrand,
+	SALT,
+	settOfStripes,
+	stripesFor,
+	type TWeaveStripe,
+} from "./patternWeaveStripes";
 import type { TPattern } from "./schema";
 
 /**
@@ -33,10 +36,24 @@ export interface IStrand {
 	color: string;
 	/** The color it's turning into, and the stretch of it that already has. */
 	next: { color: string; from: number; to: number } | null;
-	/** Where it's on top, in px along it from the middle, and after how many px that comes again. */
-	floats: IFloat[];
-	period: number;
+	/** Where it's on top. */
+	floats: IRun[];
+	/** What it's spun as, where that isn't what the rest are. */
+	finish: TFinish | null;
 }
+
+export type TFinish = Pick<TWeave, "roundness" | "gloss" | "fiberCount">;
+
+/** A float in px along its strand from the middle, and those as long as it at even steps after it. */
+export interface IRun extends IFloat {
+	/** After how many px it comes again. */
+	period: number;
+	/** How many there are, itself counted: one, a few, or without end both ways. */
+	count: number;
+}
+
+/** Whether a strand never goes under. */
+export const runsOn = ({ length, period }: IRun) => length >= period - 1e-6;
 
 export interface ILay {
 	name: string;
@@ -46,7 +63,7 @@ export interface ILay {
 	strands: IStrand[];
 	/** Which strands' settings it goes by: the warp's at 0, else the weft's. */
 	sort: number;
-	/** From one strand that it crosses to the next, in px. */
+	/** From one strand that it crosses to the next, in px: on average, where they aren't all as wide. */
 	step: number;
 	/** How long a stretch one strand crossed counts for, where lengths are said in strands. */
 	unit: number;
@@ -82,75 +99,6 @@ export const layAt = (box: IBounds, degrees: number) => {
 	return { along, across, alongReach: reachOf(along), acrossReach: reachOf(across) };
 };
 
-/** A number from 0 to 1 that belongs to one strand, whatever else there is: `salt` says what for. */
-export const ofStrand = (seed: number, salt: number, index: number) =>
-	seededRandom(
-		Math.imul(seed, 73856093) ^ Math.imul(index, 19349663) ^ Math.imul(salt, 83492791),
-	)();
-
-/** Bands of colors that mirror themselves, as a tartan's do: how many strands each, from the middle out. */
-const settOf = (seed: number, colorCount: number, run: number) => {
-	const random = seededRandom(seed * 7919 + 5);
-	const wide = () => Math.max(Math.round(run * (0.8 + random() * 1.4)), 1);
-	const thin = () => Math.max(Math.round(run * (0.15 + random() * 0.5)), 1);
-	const half: { color: number; count: number }[] = [{ color: 0, count: wide() }];
-	const bands = 1 + Math.floor(random() * 2) + Math.min(colorCount, 3);
-	for (let band = 1; band < bands; band++) {
-		const color = colorCount > 1 ? 1 + ((band - 1) % (colorCount - 1)) : 0;
-		half.push(
-			{ color, count: thin() },
-			{ color: 0, count: band === bands - 1 ? wide() * 2 : thin() },
-		);
-	}
-	return half;
-};
-
-/** Which of `colorCount` colors each strand of a lay takes, by its place from the middle. */
-const colorOrderOf = (
-	order: Exclude<TWeave["weftOrder"], "same" | "blend" | "fade">,
-	run: number,
-	colorCount: number,
-	seed: number,
-	salt: number,
-): ((index: number) => number) => {
-	switch (order) {
-		case "turns":
-			return (index) => mod(Math.floor(index / run), colorCount);
-		case "tartan": {
-			const half = settOf(seed, colorCount, run);
-			const strands = half.flatMap(({ color, count }) => Array<number>(count).fill(color));
-			const repeat = strands.length * 2 - 2;
-			return (index) => {
-				if (repeat <= 0) {
-					return strands[0];
-				}
-				const at = mod(index, repeat);
-				return strands[at < strands.length ? at : repeat - at];
-			};
-		}
-		case "cabin":
-			// Two colors by turns, which swap places every so often: the same cloth reads as
-			// stripes down, then as stripes across.
-			return (index) => mod(index + Math.floor(index / (run * 2)), Math.min(colorCount, 2));
-		case "mixed":
-			return (index) =>
-				Math.floor(ofStrand(seed, salt, Math.floor(index / run)) * colorCount) % colorCount;
-		default:
-			return () => 0;
-	}
-};
-
-/** What each number a strand is thrown is for, so none repeats another. */
-export const SALT = {
-	color: 1,
-	width: 11,
-	place: 21,
-	turn: 41,
-	streak: 31,
-	streakAt: 51,
-	fiber: 71,
-};
-
 /** In how many steps colors blend across a cloth: enough to look even, few enough to gather. */
 const BLEND_STEPS = 48;
 
@@ -170,21 +118,26 @@ type TColoring = Pick<IStrand, "color" | "next">;
  */
 const strandColorsOf = (
 	options: TPatternOptions,
-	at: { sort: number; sorts: number; layIndex: number },
+	at: { sort: number; sorts: number; layIndex: number; sett: ISett | null },
 	/** How far its strands go either way from the middle, and how far across they lie unturned. */
 	reach: { along: number; across: number },
 ) => {
 	const { weave, seed, colorOffset } = options;
-	const { sort, sorts, layIndex } = at;
+	const { sort, sorts, layIndex, sett } = at;
 	const marks = markColorsOf(options.colors);
-	const isSame = sort === 0 || weave.weftOrder === "same";
-	const order = weave.weftOrder === "same" || isSame ? weave.warpOrder : weave.weftOrder;
-	const run = isSame ? weave.warpRun : weave.weftRun;
+	const { order, run, isWarps } = dealOf(weave, sort);
+	const dealt = marksDealt(weave.splitsColors, marks.length, sort, sorts);
 	/** Each strand's color once the colors have gone `places` on. */
 	const colorsAfter = (places: number): ((index: number, spacing: number) => string) => {
 		const all = marks.map((_, i) => marks[mod(i + places, marks.length)]);
-		const share = all.filter((_, i) => Math.floor((i * sorts) / all.length) === sort);
-		const own = !weave.splitsColors ? all : share.length > 0 ? share : [all[sort % all.length]];
+		if (sett) {
+			return (index) => {
+				// The background, asked for by its number, never turns.
+				const { colorNumber } = sett.stripeOf(index);
+				return colorNumber === 1 ? options.colors[0] : all[mod(colorNumber - 2, all.length)];
+			};
+		}
+		const own = dealt.map((i) => all[i]);
 		if (order === "blend" || order === "fade") {
 			// From the first color at one side to the last at the other, a run at a time.
 			return (index, spacing) => {
@@ -202,7 +155,7 @@ const strandColorsOf = (
 				return rampOf(own, (Math.floor(at) + step) / Math.max(own.length - 1, 1));
 			};
 		}
-		const indexOf = colorOrderOf(order, run, own.length, seed, SALT.color + (isSame ? 0 : sort));
+		const indexOf = colorOrderOf(order, run, own.length, seed, SALT.color + (isWarps ? 0 : sort));
 		return (index) => own[indexOf(index)];
 	};
 	// All but a whole step counts as one, since a turn is a sum of fractions.
@@ -244,46 +197,261 @@ const handWidth = (stray: number, seed: number, lay: number, index: number) =>
 export const desktopPxOf = ({ minX, minY, maxX, maxY }: IBounds) =>
 	Math.sqrt(((maxX - minX) * (maxY - minY)) / (1920 * 1080)) || 1;
 
-/** How far apart strands are: no closer than leaves few enough crossings to draw. */
-const pitchOf = ({ box, size, weave }: TPatternOptions) => {
+/** The stripes the strands of a sort lie in, or null while they're dealt. */
+const settFor = (weave: TWeave, sort: number) => {
+	const listed = stripesFor(weave, sort);
+	return listed && settOfStripes(listed);
+};
+
+/**
+ * How far apart strands are: no closer than leaves few enough crossings to draw, `widths` times
+ * as many of them fitting where strands down and across are that much wider than usual.
+ */
+const pitchOf = ({ box, size, weave }: TPatternOptions, widths = 1) => {
 	const area = (box.maxX - box.minX) * (box.maxY - box.minY);
-	return Math.max(size, Math.sqrt(area / weave.weftScale / MOST_CROSSINGS), 2);
+	return Math.max(size, Math.sqrt(area / weave.weftScale / widths / MOST_CROSSINGS), 2);
+};
+
+const finishOf = (stripe: TWeaveStripe | undefined): TFinish | null => {
+	if (!stripe?.finish.enabled) {
+		return null;
+	}
+	const { enabled, ...finish } = stripe.finish;
+	return finish;
 };
 
 /** The strands of a lay from one side of the picture to the other, `spacing` apart, the middle one's index 0. */
-const strandsAcross = (reach: number, spacing: number, strandAt: (index: number) => IStrand) => {
+const strandsAcross = <T>(reach: number, spacing: number, strandAt: (index: number) => T) => {
 	const outmost = Math.ceil(reach / spacing + 1);
 	return Array.from({ length: outmost * 2 + 1 }, (_, n) => strandAt(n - outmost));
 };
 
-/** The warp and the weft of a cloth, by its draft. */
+interface IStrandPlace {
+	/** How far from the middle it is. */
+	at: number;
+	/** What it takes up with its half of the gaps beside it, those, and what's left: how wide it is. */
+	room: number;
+	gap: number;
+	whole: number;
+}
+
+/** Where each strand of a cloth's lay lies, by its place from the middle, and what it's of. */
+interface IWarping {
+	/** From one to the next, on average. */
+	spacing: number;
+	/** Whether they're all as far apart, which is what lets a draft's floats come at even steps. */
+	isEven: boolean;
+	sett: ISett | null;
+	/** Between two usual strands. */
+	gap: number;
+	placeOf: (index: number) => IStrandPlace;
+}
+
+const warpingOf = (
+	{ cellGap }: TPatternOptions,
+	sett: ISett | null,
+	spacing: number,
+): IWarping => ({
+	spacing: spacing * (sett?.meanWidth ?? 1),
+	isEven: sett?.isEven ?? true,
+	sett,
+	gap: spacing * cellGap,
+	placeOf: (index) => {
+		if (!sett || sett.isEven) {
+			const whole = spacing * (1 - cellGap);
+			return { at: index * spacing, room: spacing, gap: spacing * cellGap, whole };
+		}
+		// A wide strand has no more air round it than a usual one, and a fine one less.
+		const { widthScale } = sett.stripeOf(index);
+		const [room, gap] = [widthScale * spacing, Math.min(widthScale, 1) * spacing * cellGap];
+		return { at: sett.placeOf(index) * spacing, room, gap, whole: room - gap };
+	},
+});
+
+/** The strands of a lay from one side of the picture to the other, and so many more either side. */
+const placesAcross = (reach: number, { placeOf }: IWarping, more = 0) => {
+	const places: (IStrandPlace & { index: number })[] = [];
+	for (const step of [-1, 1]) {
+		let past = 0;
+		for (let index = step === 1 ? 0 : -1; past <= more; index += step) {
+			const place = placeOf(index);
+			places.push({ index, ...place });
+			past += Math.abs(place.at) > reach + place.room ? 1 : 0;
+		}
+	}
+	return places.sort((a, b) => a.index - b.index);
+};
+
+/** How many strands past the picture's edge a float is followed to, so its light lies as it would. */
+const FOLLOWED_PAST = 18;
+
+/** The fewest floats at even steps that are drawn as one. */
+const LEAST_RUN = 3;
+
+/** How far off its step a float may lie, in px. */
+const OFF_STEP = 0.01;
+
+/** Floats gathered into as few runs as they make: those of one length at even steps are one. */
+const gathered = (floats: IFloat[]): IRun[] => {
+	const byLength = new Map<number, IFloat[]>();
+	for (const float of floats) {
+		const length = Math.round(float.length * 1e3) / 1e3;
+		const alike = byLength.get(length);
+		if (alike) {
+			alike.push(float);
+		} else {
+			byLength.set(length, [float]);
+		}
+	}
+	return [...byLength].flatMap(([length, alike]) => {
+		const runs: IRun[] = [];
+		const isTaken = new Set<number>();
+		for (let first = 0; first < alike.length; first++) {
+			if (isTaken.has(first)) {
+				continue;
+			}
+			const { from } = alike[first];
+			let best: number[] = [first];
+			// By the step to each of the next few, since floats of one length may take turns.
+			for (let next = first + 1; next < Math.min(first + 5, alike.length); next++) {
+				const period = alike[next].from - from;
+				const chain = [first];
+				for (let i = next; i < alike.length; i++) {
+					const off = alike[i].from - (from + period * chain.length);
+					if (off > OFF_STEP) {
+						break;
+					}
+					if (off > -OFF_STEP && !isTaken.has(i)) {
+						chain.push(i);
+					}
+				}
+				if (chain.length >= LEAST_RUN && chain.length > best.length) {
+					best = chain;
+				}
+			}
+			const last = alike[best[best.length - 1]].from;
+			for (const i of best) {
+				isTaken.add(i);
+			}
+			runs.push({
+				from,
+				length,
+				period: best.length > 1 ? (last - from) / (best.length - 1) : Number.POSITIVE_INFINITY,
+				count: best.length,
+			});
+		}
+		return runs;
+	});
+};
+
+/** The warp and the weft of a cloth, by its draft and those of the areas woven another way. */
 const clothOf = (options: TPatternOptions): IPass[] => {
 	const { box, angle, variant, weave, seed, stray, cellGap } = options;
-	const pitch = pitchOf(options);
+	const setts = [settFor(weave, 0), settFor(weave, 1)];
+	const pitch = pitchOf(
+		options,
+		setts.reduce((widths, sett) => widths * (sett?.meanWidth ?? 1), 1),
+	);
 	const draft = draftOf(variant, weave);
-	const spacings = [pitch, pitch * weave.weftScale];
+	const warpings = [pitch, pitch * weave.weftScale].map((spacing, n) =>
+		warpingOf(options, setts[n], spacing),
+	);
+	const waysOf = (n: number) => layAt(box, angle + (n === 0 ? 90 : 0));
+	const [down, over] = [waysOf(0), waysOf(1)];
+	const middle = middleOf(box);
+	// Every float comes again as the draft does, unless there's more than one or strands lie unevenly.
+	const isEven = weave.areas.length === 0 && warpings.every((one) => one.isEven);
+	const isWarpOver = isEven
+		? null
+		: wovenWith(draft, weave.areas, {
+				pitch,
+				// From the middle, along the strands across and then those down, to the nearest edge.
+				toEdge: (across, along) => {
+					const x = middle[0] + over.along[0] * across + down.along[0] * along;
+					const y = middle[1] + over.along[1] * across + down.along[1] * along;
+					return Math.min(x - box.minX, box.maxX - x, y - box.minY, box.maxY - y);
+				},
+			});
+	/** The strands of a lay that are crossed, a few more of them than are seen. */
+	const crossed = isEven
+		? []
+		: warpings.map((one, n) =>
+				placesAcross((n === 0 ? down : over).acrossReach, one, FOLLOWED_PAST),
+			);
+	/** Where strand `index` of a lay, `at` px from the middle, is on top, followed crossing by crossing. */
+	const followed = (n: number, index: number, at: number, width: number, reach: number): IRun[] => {
+		const others = crossed[1 - n];
+		const isOver = ({ index: other, at: along }: (typeof others)[number]) =>
+			n === 0 ? !!isWarpOver?.(index, other, at, along) : !isWarpOver?.(other, index, along, at);
+		const floats: IFloat[] = [];
+		const { along, across } = n === 0 ? down : over;
+		const side = n === 0 ? -at : at;
+		// The stretch of it that can be seen at all, wherever the picture's edges cut it.
+		const seen = [0, 1].reduce(
+			([low, high], axis) => {
+				const start = middle[axis] + across[axis] * side;
+				const [least, most] = axis === 0 ? [box.minX, box.maxX] : [box.minY, box.maxY];
+				if (Math.abs(along[axis]) < 1e-9) {
+					return [low, high];
+				}
+				const ends = [least - width - start, most + width - start].map((one) => one / along[axis]);
+				return [Math.max(low, Math.min(...ends)), Math.min(high, Math.max(...ends))];
+			},
+			[-reach * 2, reach * 2],
+		);
+		let first = -1;
+		for (let k = 0; k <= others.length; k++) {
+			const isOn = k < others.length && isOver(others[k]);
+			if (isOn) {
+				first = first < 0 ? k : first;
+				continue;
+			}
+			if (first < 0) {
+				continue;
+			}
+			const [start, end] = [others[first], others[k - 1]];
+			if (first === 0 && k === others.length) {
+				// It's on top all along.
+				return [{ from: 0, length: 1, period: 1, count: Number.POSITIVE_INFINITY }];
+			}
+			// Out to the edges of the strands it goes under, or stopping short of its place, cut free.
+			const [before, after] = weave.tucksUnder
+				? [others[first - 1]?.gap ?? 0, others[k]?.gap ?? 0]
+				: [-start.gap, -end.gap];
+			const from = start.at - start.room / 2 - before / 2;
+			const to = end.at + end.room / 2 + after / 2;
+			first = -1;
+			if (to > seen[0] && from < seen[1]) {
+				floats.push({ from, length: to - from });
+			}
+		}
+		return gathered(floats);
+	};
 	const [warp, weft] = [0, 1].map((n): ILay => {
 		const isWarp = n === 0;
-		const { along, across, alongReach, acrossReach } = layAt(box, angle + (isWarp ? 90 : 0));
-		const [spacing, step] = isWarp ? spacings : [spacings[1], spacings[0]];
+		const { along, across, alongReach, acrossReach } = isWarp ? down : over;
+		const [own, other] = isWarp ? warpings : [warpings[1], warpings[0]];
+		const step = other.spacing;
 		const [count, repeat] = isWarp ? [draft.columns, draft.rows] : [draft.rows, draft.columns];
 		// Out to the edges of the strands it goes under, or stopping short of its place, cut free.
 		const out = (step * cellGap * (weave.tucksUnder ? 1 : -1)) / 2;
-		const floats = Array.from({ length: count }, (_, i) =>
+		const drafted = Array.from({ length: isEven ? count : 0 }, (_, i) =>
 			floatsOf(repeat, (j) => (isWarp ? draft.isWarpOver(i, j) : !draft.isWarpOver(j, i))).map(
-				({ from, length }) =>
-					length === repeat
+				({ from, length }): IRun => ({
+					...(length === repeat
 						? { from: 0, length: repeat * step }
-						: { from: (from - 0.5) * step - out, length: length * step + out * 2 },
+						: { from: (from - 0.5) * step - out, length: length * step + out * 2 }),
+					period: repeat * step,
+					count: Number.POSITIVE_INFINITY,
+				}),
 			),
 		);
 		const coloringOf = strandColorsOf(
 			options,
-			{ sort: n, sorts: 2, layIndex: n },
+			{ sort: n, sorts: 2, layIndex: n, sett: own.sett },
 			// By the cloth as it lies unturned, so it turns as one, its colors with it.
 			{ along: alongReach, across: layAt(box, isWarp ? 90 : 0).acrossReach },
 		);
-		const whole = spacing * (1 - cellGap);
 		return {
 			name: isWarp ? "Warp" : "Weft",
 			along,
@@ -293,21 +461,24 @@ const clothOf = (options: TPatternOptions): IPass[] => {
 			step,
 			unit: step,
 			desktopPx: desktopPxOf(box),
-			lap: weave.tucksUnder ? step * cellGap : 0,
+			lap: weave.tucksUnder ? other.gap : 0,
 			from: -alongReach - step,
 			to: alongReach + step,
-			strands: strandsAcross(acrossReach, spacing, (index) => {
+			strands: (own.isEven
+				? strandsAcross(acrossReach, own.spacing, (index) => ({ index, ...own.placeOf(index) }))
+				: placesAcross(acrossReach, own)
+			).map(({ index, at, room, gap, whole }): IStrand => {
 				const width = whole * handWidth(stray, seed, n, index);
 				// A narrower one lies a little to one side of its place.
 				const aside = (ofStrand(seed, SALT.place + n, index) - 0.5) * (whole - width) * 0.8;
 				return {
 					index,
-					offset: index * spacing + aside,
+					offset: at + aside,
 					// Strands that all but touch lap a hair, so nothing shows between them.
-					width: width + (width === whole ? clamp(0.7 - spacing * cellGap, 0, 0.7) : 0),
-					...coloringOf(index, spacing),
-					floats: floats[mod(index, count)],
-					period: repeat * step,
+					width: width + (width === whole ? clamp(0.7 - gap, 0, 0.7) : 0),
+					...coloringOf(index, own.spacing),
+					floats: isEven ? drafted[mod(index, count)] : followed(n, index, at, room, alongReach),
+					finish: finishOf(own.sett?.stripeOf(index)),
 				};
 			}),
 		};
@@ -357,9 +528,10 @@ const openLaysOf = (options: TPatternOptions, plan: IOpenLay[], sorts: number, w
 	const pitch = pitchOf(options);
 	const placed = plan.map((one) => ({ ...one, ...layAt(box, angle + one.turn) }));
 	return placed.map((one, n): ILay => {
+		const sett = settFor(weave, one.sort);
 		const coloringOf = strandColorsOf(
 			options,
-			{ sort: one.sort, sorts, layIndex: n },
+			{ sort: one.sort, sorts, layIndex: n, sett },
 			{ along: one.alongReach, across: layAt(box, one.turn).acrossReach },
 		);
 		return {
@@ -396,8 +568,8 @@ const openLaysOf = (options: TPatternOptions, plan: IOpenLay[], sorts: number, w
 						covers.map((cover) => ({ ...cover, at: mod(cover.at, period) })),
 						period,
 						weave.tucksUnder ? 0 : pitch * cellGap * 0.5,
-					),
-					period,
+					).map((float) => ({ ...float, period, count: Number.POSITIVE_INFINITY })),
+					finish: finishOf(sett?.stripeOf(index)),
 				};
 			}),
 		};

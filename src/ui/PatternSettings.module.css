@@ -411,6 +411,36 @@
 	stroke-linecap: round;
 }
 
+/* A stripe's color as its row shows it, as many bars of it as there's room to say. */
+.stripeChip {
+	display: flex;
+	flex: 0 0 28px;
+	gap: 1px;
+	align-items: stretch;
+	justify-content: center;
+	height: 16px;
+	padding: 2px;
+	border-radius: var(--radius-sm);
+	background: var(--control-on);
+}
+
+.stripeChip > span {
+	flex: 0 1 var(--bar-width);
+	min-width: 1px;
+}
+
+.stripeColors {
+	display: flex;
+	gap: 4px;
+}
+
+.areaSample {
+	display: block;
+	width: 100%;
+	height: 100%;
+	fill: var(--text);
+}
+
 .pickText {
 	overflow: hidden;
 	color: var(--text);

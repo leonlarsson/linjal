@@ -1015,7 +1015,7 @@ export const patternSettingName = (
 		flowShift: "Flow",
 	};
 	return (
-		(options.heat && first === "heat" ? ownItemName(options.heat, path) : null) ??
+		ownItemName(options, path) ??
 		ownSettingName(path) ??
 		names[first] ??
 		first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
@@ -1336,6 +1336,30 @@ export const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 				count: Math.max(to.count, from.heat.points.length),
 				heat: { ...to.heat, points: from.heat.points, connections: from.heat.connections },
 			};
+
+/**
+ * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
+ * hotspots with what connects them, and a weave's stripes and areas.
+ */
+export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
+	const next = withHotspotsOf(from, to);
+	const { warpStripes, weftStripes, areas } = from.weave;
+	const kept = {
+		...(warpStripes.length > 0 && {
+			warpStripes,
+			mirrorsWarpStripes: from.weave.mirrorsWarpStripes,
+			// Whether the weft takes them too, or has colors of its own.
+			weftOrder: from.weave.weftOrder,
+			splitsColors: from.weave.splitsColors,
+		}),
+		...(weftStripes.length > 0 && {
+			weftStripes,
+			mirrorsWeftStripes: from.weave.mirrorsWeftStripes,
+		}),
+		...(areas.length > 0 && { areas }),
+	};
+	return Object.keys(kept).length === 0 ? next : { ...next, weave: { ...next.weave, ...kept } };
+};
 
 /** The colour of a mesh's lines: the one chosen, or a darker shade of the first colour. */
 export const patternLineColor = (options: Pick<TPatternOptions, "lineColor" | "colors">) =>
@@ -2840,6 +2864,17 @@ const underAll = (
 			!same(settings.heat.connections, start.heat.connections),
 			"Connections",
 		],
+		...(
+			[
+				["warpStripes", "Warp stripes"],
+				["weftStripes", "Weft stripes"],
+				["areas", "Areas"],
+			] as const
+		).map(([list, name]): [boolean, boolean, string] => [
+			settings.kind === "weave",
+			!same(settings.weave[list], start.weave[list]),
+			name,
+		]),
 		[true, settings.margin > 0, "Margin"],
 		[true, settings.borders.length > 0, "Borders"],
 	];

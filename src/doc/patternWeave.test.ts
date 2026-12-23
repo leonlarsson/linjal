@@ -18,7 +18,9 @@ import {
 	showsHookedCross,
 	WEAVE_STYLES,
 } from "./patternWeaveDrafts";
-import { type ILay, type IStrand, passesOf } from "./patternWeaveLays";
+import { type ILay, type IPass, type IStrand, passesOf } from "./patternWeaveLays";
+import { dealtStripes } from "./patternWeaveStripes";
+import { WeaveSchema } from "./schema";
 
 type TSettings = Omit<TPatternOptions, "box">;
 
@@ -47,17 +49,23 @@ const drawn = (settings: TSettings) =>
 	);
 
 /** Whether a strand is on top of those it crosses at a place along it. */
-const floatsAt = ({ floats, period }: IStrand, at: number) =>
-	floats.some(({ from, length }) => mod(at - from, period) < length);
+const floatsAt = ({ floats }: IStrand, at: number) =>
+	floats.some(({ from, length, period, count }) =>
+		Number.isFinite(count)
+			? Array.from({ length: count }, (_, n) => at - from - (n && n * period)).some(
+					(into) => into >= 0 && into < length,
+				)
+			: mod(at - from, period) < length,
+	);
 
 /**
  * The lay whose strand is seen on top at a place, as the passes are painted one over another: the
  * last whose strand is there, whole or, over the rest, where it floats. Of the lays `among` alone,
  * where a third may lie on the two in question.
  */
-const topAt = (options: TPatternOptions, place: TVec, among?: string[]) => {
+const topIn = (passes: IPass[], place: TVec, among?: string[]) => {
 	let top: { lay: ILay; strand: IStrand } | null = null;
-	for (const { lay, isFloats } of passesOf(options)) {
+	for (const { lay, isFloats } of passes) {
 		if (among && !among.includes(lay.name)) {
 			continue;
 		}
@@ -69,6 +77,9 @@ const topAt = (options: TPatternOptions, place: TVec, among?: string[]) => {
 	}
 	return top;
 };
+
+const topAt = (options: TPatternOptions, place: TVec, among?: string[]) =>
+	topIn(passesOf(options), place, among);
 
 /** Where two strands cross, from the middle of the picture. */
 const crossingOf = (a: ILay, one: IStrand, b: ILay, other: IStrand): TVec => {
@@ -342,6 +353,164 @@ describe("Weave", () => {
 		const { stray, cellGap, angle } = startingSettingsOf("weave");
 		const picked = withKind({ ...startingSettingsOf("triangles"), stray: 1, angle: 77 }, "weave");
 		expect(picked).toMatchObject({ kind: "weave", stray, cellGap, angle });
+	});
+});
+
+describe("a Weave's stripes and areas", () => {
+	const stripes = (...list: [number, number, number?][]) =>
+		WeaveSchema.parse({
+			warpStripes: list.map(([colorNumber, strandCount, widthScale], i) => ({
+				id: `t${i + 1}`,
+				colorNumber,
+				strandCount,
+				widthScale,
+			})),
+		}).warpStripes;
+	const areas = (...list: object[]) =>
+		WeaveSchema.parse({ areas: list.map((one, i) => ({ id: `a${i + 1}`, ...one })) }).areas;
+	const passesFor = (settings: TSettings) => passesOf({ ...settings, box: BOX });
+	const laysOf = (settings: TSettings) =>
+		passesFor(settings)
+			.slice(0, 2)
+			.map(({ lay }) => lay);
+	/** Whether the warp is on top where each of these strands down crosses each across. */
+	const warpTops = (settings: TSettings, isSeen: (strand: IStrand, half: number) => boolean) => {
+		const passes = passesFor(settings);
+		const [warp, weft] = passes.map(({ lay }) => lay);
+		return warp.strands
+			.filter((strand) => isSeen(strand, (BOX.maxX - BOX.minX) / 2))
+			.flatMap((down) =>
+				weft.strands
+					.filter((strand) => isSeen(strand, (BOX.maxY - BOX.minY) / 2))
+					.map((across) => ({
+						down,
+						across,
+						isWarp: topIn(passes, crossingOf(warp, down, weft, across))?.lay.name === "Warp",
+					})),
+			);
+	};
+
+	it("lie side by side in their colors and widths, over and over", () => {
+		const warpStripes = stripes([2, 3], [4, 2, 2], [1, 1, 0.5]);
+		const settings = settingsOf({ size: 10, stray: 0, cellGap: 0.1 }, { warpStripes, shines: [] });
+		const [warp] = laysOf(settings);
+		const shown = warp.strands.filter(({ index }) => index >= 0 && index < 8);
+		const { colors } = settings;
+		expect(shown.map(({ color }) => colors.indexOf(color) + 1)).toEqual([2, 2, 2, 4, 4, 1, 2, 2]);
+		// The fine one laps its neighbors a hair, its gap being too small to see.
+		expect(shown.map(({ width }) => Math.round(width * 10) / 10)).toEqual([
+			9, 9, 9, 19, 19, 4.7, 9, 9,
+		]);
+		for (const [i, { offset, width }] of shown.slice(1).entries()) {
+			expect(offset - width / 2).toBeGreaterThan(shown[i].offset + shown[i].width / 2);
+		}
+	});
+
+	it.each(["single", "turns", "tartan", "cabin"] as const)(
+		"draw what was dealt once it's listed: %s",
+		(warpOrder) => {
+			for (const splitsColors of [true, false]) {
+				for (const variant of ["twill", "hexagonal"]) {
+					const settings = settingsOf(
+						{ variant, seed: 5 },
+						{ warpOrder, warpRun: 3, splitsColors },
+					);
+					const [warp, weft] = ([0, 1] as const).map((sort) => dealtStripes(settings, sort));
+					if (typeof warp === "string" || typeof weft === "string") {
+						throw new Error("not listed");
+					}
+					const listed = {
+						...settings.weave,
+						warpStripes: warp.stripes,
+						mirrorsWarpStripes: warp.isMirrored,
+					};
+					const withWarp = { ...settings, weave: listed };
+					expect(drawn(withWarp)).toBe(drawn(settings));
+					// Three ways split their colors three ways, which one list for two of them can't say.
+					if (variant === "twill" || !splitsColors) {
+						const both = {
+							...listed,
+							weftStripes: weft.stripes,
+							mirrorsWeftStripes: weft.isMirrored,
+						};
+						expect(drawn({ ...settings, weave: both })).toBe(drawn(settings));
+					}
+				}
+			}
+		},
+	);
+
+	it("are the weft's too where it's the same, unless the colors are split", () => {
+		const own = { warpStripes: stripes([2, 4, 2]), weftOrder: "same" as const };
+		const weftOf = (splitsColors: boolean) =>
+			laysOf(settingsOf({ size: 10, stray: 0 }, { ...own, splitsColors }))[1].strands[0].width;
+		expect(weftOf(false)).toBeGreaterThan(weftOf(true) * 1.9);
+	});
+
+	it("have a finish of their own, and leave the rest theirs", () => {
+		const warpStripes = stripes([2, 2], [3, 2]);
+		const finished = warpStripes.map((one, i) =>
+			i === 0 ? one : { ...one, finish: { ...one.finish, enabled: true, fiberCount: 4 } },
+		);
+		const namesOf = (list: typeof warpStripes) =>
+			shapesOf(settingsOf({ size: 40 }, { warpStripes: list })).map((shape) => shape.name);
+		expect(namesOf(warpStripes)).not.toContain("Warp fibers");
+		expect(namesOf(finished)).toContain("Warp fibers");
+		const [warp] = laysOf(settingsOf({ size: 40 }, { warpStripes: finished }));
+		for (const { index, finish } of warp.strands) {
+			expect(finish !== null).toBe(mod(index, 4) >= 2);
+		}
+	});
+
+	it("are woven each their own way, one over another, the rest as it was", () => {
+		const list = areas(
+			{ shape: "checks", strandCount: 5, spacing: 5, style: "basket" },
+			{ shape: "border", strandCount: 4, style: "plain" },
+		);
+		const size = 20;
+		for (const uneven of [false, true]) {
+			const settings = settingsOf(
+				{ variant: "twill", size, stray: 0 },
+				uneven ? { warpStripes: stripes([2, 3], [3, 2, 1.5]), areas: list } : { areas: list },
+			);
+			const isInBand = (n: number) => mod(n + 2, 10) < 5;
+			const over = (style: string, a: number, b: number) => {
+				const draft = draftOf(style, style === "twill" ? settings.weave : list[0]);
+				return draft.isWarpOver(mod(a, draft.columns), mod(b, draft.rows));
+			};
+			const wrong = warpTops(settings, ({ offset }, half) => Math.abs(offset) < half).filter(
+				({ down, across, isWarp }) => {
+					const [i, j] = [down.index, across.index];
+					const toEdge = Math.min(
+						(BOX.maxX - BOX.minX) / 2 - Math.abs(down.offset),
+						(BOX.maxY - BOX.minY) / 2 - Math.abs(across.offset),
+					);
+					return (
+						isWarp !==
+						(toEdge < size * 4
+							? over("plain", i, j)
+							: isInBand(i) !== isInBand(j)
+								? over("basket", mod(i + 2, 10), mod(j + 2, 10))
+								: over("twill", i, j))
+					);
+				},
+			);
+			expect(wrong.map(({ down, across }) => `${down.index} over ${across.index}`)).toEqual([]);
+		}
+	});
+
+	it("leave the others as they are when one goes", () => {
+		const list = areas(
+			{ shape: "border", strandCount: 3 },
+			{ shape: "squares", strandCount: 4, spacing: 9, style: "satin" },
+		);
+		const settings = settingsOf({ variant: "plain", size: 20 }, { areas: list });
+		const without = settingsOf({ variant: "plain", size: 20 }, { areas: list.slice(1) });
+		const middleOf = (one: TSettings) =>
+			warpTops(one, ({ index }) => Math.abs(index) < 8).map(({ isWarp }) => isWarp);
+		expect(middleOf(without)).toEqual(middleOf(settings));
+		const none = settingsOf({ variant: "plain", size: 20 }, { areas: [] });
+		expect(drawn(none)).toBe(drawn(settingsOf({ variant: "plain", size: 20 })));
 	});
 });
 

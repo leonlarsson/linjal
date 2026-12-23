@@ -992,8 +992,8 @@ export const WeaveShineSchema = z.object({
 	place: z.number().min(0).max(1).default(0.35),
 });
 
-/** What only a Weave goes by: how its strands cross, their colors, how deep they lie, what runs along them. */
-export const WeaveSchema = z.object({
+/** What says how strands cross, along with a style: a Weave's own, and that of each area of it woven another way. */
+const WEAVE_DRAFT = {
 	/** How many strands one goes over, and then under, before it comes again. */
 	overCount: z.number().int().min(1).max(16).default(2),
 	underCount: z.number().int().min(1).max(16).default(2),
@@ -1012,6 +1012,67 @@ export const WeaveSchema = z.object({
 		.min(1)
 		.max(16)
 		.default(["1100", "0110", "0011", "1001"]),
+};
+
+/** The styles of Weave that are a draft: which strand is on top wherever two cross. */
+export const WEAVE_DRAFT_IDS = [
+	"twill",
+	"plain",
+	"herringbone",
+	"diamond",
+	"satin",
+	"basket",
+	"own",
+] as const;
+
+/** A part of a Weave woven another way than the rest: a border, bands, squares by turns. */
+export const WeaveAreaSchema = z.object({
+	id: ItemIdSchema,
+	/** How it's woven, by the settings under it. */
+	style: z.enum(WEAVE_DRAFT_IDS).default("plain"),
+	...WEAVE_DRAFT,
+	/**
+	 * Where it is: bands that run down or across, squares (where such bands would cross), checks
+	 * (where one of the two would run and not the other), diamonds, or a border round the picture.
+	 */
+	shape: z.enum(["down", "across", "squares", "checks", "diamonds", "border"]).default("border"),
+	/** How wide each is, and how far it is from one to the next, in strands. */
+	strandCount: z.number().int().min(1).max(200).default(12),
+	spacing: z.number().int().min(0).max(200).default(12),
+	/** How far it's moved from the middle, or a border in from the edge, in strands. */
+	offset: z.number().int().min(0).max(200).default(0),
+});
+
+/** Strands of a Weave side by side that are alike, as a weaver writes down the order they're set up in. */
+export const WeaveStripeSchema = z.object({
+	id: ItemIdSchema,
+	strandCount: z.number().int().min(1).max(64).default(4),
+	/** Which of the pattern's colors they are, counted as the panel does: 1 is the background's. */
+	colorNumber: z.number().int().min(1).max(64).default(2),
+	/** How wide each is, as a share of the pattern's own. */
+	widthScale: z.number().min(0.2).max(8).default(1),
+	/** What they're spun as, where it isn't what the rest are. */
+	finish: z
+		.object({
+			enabled: z.boolean().default(false),
+			roundness: z.number().min(0).max(1).default(0.8),
+			gloss: z.number().min(0).max(1).default(0.6),
+			fiberCount: z.number().int().min(0).max(16).default(0),
+		})
+		.prefault({}),
+});
+
+const WeaveStripesSchema = z
+	.array(WeaveStripeSchema)
+	.max(64)
+	.refine(hasOwnIds, OWN_IDS)
+	.default([]);
+
+/** What only a Weave goes by: how its strands cross, their colors, how deep they lie, what runs along them. */
+export const WeaveSchema = z.object({
+	...WEAVE_DRAFT,
+	/** The parts of it woven another way, each over the ones before it. */
+	areas: z.array(WeaveAreaSchema).max(12).refine(hasOwnIds, OWN_IDS).default([]),
 	/** How the strands that run down (the warp) and across (the weft) take the colors. */
 	warpOrder: z
 		.enum(["single", "turns", "tartan", "cabin", "mixed", "fade", "blend"])
@@ -1024,6 +1085,16 @@ export const WeaveSchema = z.object({
 	weftRun: z.number().int().min(1).max(64).default(2),
 	/** Whether the warp and the weft each have colors of their own, instead of both having them all. */
 	splitsColors: z.boolean().default(true),
+	/**
+	 * The stripes the strands lie in, over and over from the middle of the picture, in place of
+	 * what the order and run above deal. The weft takes the warp's where it's the same and has none
+	 * of its own, unless the colors are split.
+	 */
+	warpStripes: WeaveStripesSchema,
+	weftStripes: WeaveStripesSchema,
+	/** Whether they run to the last strand and back, neither end twice over, as a tartan's do. */
+	mirrorsWarpStripes: z.boolean().default(false),
+	mirrorsWeftStripes: z.boolean().default(false),
 	/** How wide the strands across are, as a share of those that run down. */
 	weftScale: z.number().min(0.2).max(5).default(1),
 	/** Whether strands go on under each other, instead of each stretch on top being cut free. */
