@@ -1,0 +1,190 @@
+.variations {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+
+/* The room the pattern in hand and the six are laid out in (`variationLayout()`). */
+.stage {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/* In hand by where it is and how large, by its outline, and in words under it. */
+.inHand {
+	position: absolute;
+	margin: 0;
+}
+
+.inHand > .canvas {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.together {
+	display: contents;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+/* A variation: its picture with what's different under it, as a kind's picture is in the settings. */
+.place {
+	all: unset;
+	position: absolute;
+	box-sizing: border-box;
+	cursor: pointer;
+}
+
+/* One that was in hand before: a picture alone, quieter than those to choose from. */
+.before {
+	all: unset;
+	position: absolute;
+	box-sizing: border-box;
+	overflow: hidden;
+	outline: 1px solid var(--border-strong);
+	background: var(--surface-sunken);
+	opacity: 0.7;
+	cursor: pointer;
+	transition: opacity 160ms;
+}
+
+.before:hover {
+	outline-color: var(--text);
+	opacity: 1;
+}
+
+.before:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+	opacity: 1;
+}
+
+.runName {
+	position: absolute;
+	color: var(--text-muted);
+	font-size: 11px;
+	text-align: center;
+}
+
+.picture {
+	display: block;
+	outline: 1px solid var(--border-strong);
+	background: var(--surface-sunken);
+	transition: opacity 160ms;
+}
+
+.place:focus-visible .picture {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.place:not([data-stale], :focus-visible):hover .picture {
+	outline-color: var(--text);
+}
+
+.place[data-empty] {
+	visibility: hidden;
+}
+
+.caption {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	height: 20px;
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: 11px;
+	white-space: nowrap;
+}
+
+.caption > svg {
+	flex: none;
+	color: var(--text);
+}
+
+.place:hover .caption {
+	color: var(--text);
+}
+
+.words {
+	color: var(--text);
+	font-weight: 600;
+}
+
+.change,
+.kind {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* The one before, while the next is on its way. */
+.place[data-stale] {
+	cursor: progress;
+}
+
+.place[data-stale] .canvas,
+.place[data-stale] .change {
+	opacity: 0.25;
+}
+
+/* What's on its way to the middle is over everything it passes. */
+.flight {
+	position: absolute;
+	z-index: 1;
+	transform-origin: 0 0;
+	pointer-events: none;
+}
+
+/* Where the first of the six would be. */
+.nothing {
+	position: absolute;
+	inset: 0 0 auto;
+	max-width: 420px;
+	margin: 24px auto 0;
+	padding: 0 16px;
+	color: var(--text-muted);
+	font-size: 12px;
+	line-height: 1.5;
+	text-align: center;
+}
+
+/* What was just taken, for whoever doesn't see it move. */
+.said {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* On a small phone Six more is its icon, so what's beside it isn't covered. */
+@container bottom-bar (max-width: 384px) {
+	.sixMore {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.before,
+	.picture {
+		transition: none;
+	}
+}

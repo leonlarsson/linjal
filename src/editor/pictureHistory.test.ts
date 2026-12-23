@@ -9,8 +9,10 @@ import {
 	type IHand,
 	type IPictureHistory,
 	MOST_STEPS,
+	nearStepsOf,
 	redone,
 	startHistory,
+	stepped,
 	undone,
 	withPicture,
 } from "./pictureHistory";
@@ -129,6 +131,54 @@ describe("undo on the patterns page", () => {
 		expect(historyFor({ ...history.picture }, { history })).toBe(history);
 		expect(historyFor(START, { history }).past).toEqual([]);
 		expect(historyFor(START, { history: null }).picture).toBe(START);
+	});
+
+	it("goes several steps at once, and no further than there are", () => {
+		const history = changedBy(
+			[{ seed: 7 }, click(1)],
+			[{ seed: 8 }, click(2)],
+			[{ seed: 9 }, click(3)],
+		);
+		const back = stepped(history, -2);
+		expect(back.picture.settings.seed).toBe(7);
+		expect(back.future).toHaveLength(2);
+		expect(stepped(back, 2).picture).toBe(history.picture);
+		expect(stepped(history, -9).picture).toBe(START);
+		expect(stepped(history, 0)).toBe(history);
+	});
+
+	it("names the patterns nearest the one in hand, each way, but no grid and none twice", () => {
+		const history = changedBy(
+			[{ seed: 7 }, click(1)],
+			[{ seed: 8 }, click(2)],
+			[{ seed: 9 }, click(3)],
+		);
+		const back = undone(history);
+		const near = nearStepsOf(back, 4);
+		expect(near.earlier.map(({ picture, by }) => [picture.settings.seed, by])).toEqual([
+			[7, -1],
+			[START.settings.seed, -2],
+		]);
+		expect(near.later.map(({ picture, by }) => [picture.settings.seed, by])).toEqual([[9, 1]]);
+		for (const { picture, by } of [...near.earlier, ...near.later]) {
+			expect(stepped(back, by).picture).toBe(picture);
+		}
+		expect(nearStepsOf(history, 2).earlier).toHaveLength(2);
+		// Started moving: it looks the same at rest, so there's nothing new to go back to.
+		const moving = withPicture(
+			history,
+			{ ...history.picture, motion: { duration: 4, tracks: [] } },
+			click(4),
+		);
+		expect(nearStepsOf(moving, 4).earlier.map(({ by }) => by)).toEqual([-2, -3, -4]);
+		// A grid, and one pattern again.
+		const grid = withPicture(
+			history,
+			{ ...history.picture, grid: { ...DEFAULT_GRID, enabled: true } },
+			click(5),
+		);
+		const alone = withPicture(grid, withSettings(history, { seed: 10 }), click(6));
+		expect(nearStepsOf(alone, 4).earlier).toEqual([]);
 	});
 
 	it("does nothing with nothing to undo or redo", () => {

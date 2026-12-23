@@ -6,6 +6,7 @@ import {
 	type pageHistory,
 	redone,
 	startHistory,
+	stepped,
 	undone,
 	withPicture,
 } from "#/editor/pictureHistory";
@@ -56,5 +57,10 @@ export const usePictureHistory = (opening: IPatternPicture, kept?: typeof pageHi
 		redoneTo: history.future[0],
 		undo: () => setHistory(undone),
 		redo: () => setHistory(redone),
+		/** The pictures before this one, the latest last, and those gone back from, the next first. */
+		past: history.past,
+		future: history.future,
+		/** Several steps at once: back for less than 0. */
+		stepBy: (by: number) => setHistory((now) => stepped(now, by)),
 	};
 };
