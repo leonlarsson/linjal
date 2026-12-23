@@ -364,10 +364,20 @@
 	min-width: 0;
 }
 
+/*
+ * The thumb's middle goes from half a thumb inside one end of the track to half a thumb inside the
+ * other, so it never overhangs. That's done here and not by the slider's own `thumbAlignment="edge"`,
+ * which measures the page once as the slider is made: one made while it's hidden (a field a search
+ * leaves out) got no thumb, and never one after either, though only in a built page. What a value is
+ * a share of is the control's room inside its padding, and the track reaches over that padding by a
+ * border it's painted under.
+ */
 .sliderControl {
+	--thumb-inset: 5px;
 	display: flex;
 	align-items: center;
 	height: 24px;
+	padding: 0 var(--thumb-inset);
 	touch-action: none;
 	cursor: pointer;
 }
@@ -376,15 +386,28 @@
 	cursor: default;
 }
 
-.sliderTrack {
+.sliderTrack,
+.pickerStripTrack {
 	position: relative;
+	box-sizing: content-box;
+	flex: none;
 	width: 100%;
-	height: 4px;
+	margin: 0 calc(-1 * var(--thumb-inset));
+	border: 0 solid transparent;
+	border-width: 0 var(--thumb-inset);
 	border-radius: var(--radius-sm);
-	background: var(--border-strong);
+	background-origin: border-box;
+}
+
+.sliderTrack {
+	height: 4px;
+	background-color: var(--border-strong);
 }
 
 .sliderIndicator {
+	box-sizing: content-box;
+	margin-left: calc(-1 * var(--thumb-inset));
+	padding-left: var(--thumb-inset);
 	border-radius: var(--radius-sm);
 	background: var(--text-muted);
 }
@@ -397,7 +420,7 @@
 .sliderMark {
 	position: absolute;
 	top: 50%;
-	left: calc(5px + (100% - 10px) * var(--at));
+	left: calc(100% * var(--at));
 	width: 6px;
 	height: 6px;
 	background: var(--amber);
@@ -974,25 +997,30 @@
 }
 
 .pickerStripControl {
+	--thumb-inset: 3px;
 	display: flex;
 	align-items: center;
 	height: 14px;
+	padding: 0 var(--thumb-inset);
 	touch-action: none;
 	cursor: pointer;
 }
 
 .pickerStripTrack {
-	position: relative;
-	width: 100%;
 	height: 10px;
-	border-radius: var(--radius-sm);
-	box-shadow: inset 0 0 0 1px var(--border-strong);
+	outline: 1px solid var(--border-strong);
+	outline-offset: -1px;
+}
+
+/* Its line is the outline: one inside the track would stop short of the track's ends. */
+.pickerStripTrack[data-checker] {
+	box-shadow: none;
 }
 
 /* The opacity strip's colour, fading in over its checkerboard. */
 .pickerStripFill {
 	position: absolute;
-	inset: 0;
+	inset: 0 calc(-1 * var(--thumb-inset));
 	border-radius: inherit;
 	box-shadow: inset 0 0 0 1px var(--border-strong);
 }
