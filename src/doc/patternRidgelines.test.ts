@@ -126,6 +126,9 @@ const profilesOf = (settings: TSettings) =>
 		shapesOf({ ...settings, ridgelines: { ...settings.ridgelines, hiddenLines: "shown" } }),
 	).map(profileOf);
 
+/** Peaks in a color of their own, from a height up. */
+const snowFrom = (from: number) => ({ peakBands: [{ id: "b1", from, tone: 1 }] });
+
 /** Every style as it starts, and two with peaks and a valley put on them. */
 const LANDS: [string, Partial<TLand>][] = [
 	...STYLES.map((variant): [string, Partial<TLand>] => [variant, {}]),
@@ -325,7 +328,7 @@ describe("what a land's own settings do", () => {
 			[`${variant}, lines`, land({})],
 			[
 				`${variant}, peaks and glow`,
-				land({ colorsBy: "peaks", glowStrength: 1, crossLineCount: 6, peakLine: 0.3 }),
+				land({ colorsBy: "peaks", glowStrength: 1, crossLineCount: 6, ...snowFrom(0.3) }),
 			],
 			[
 				`${variant}, mist in a block`,
@@ -390,7 +393,7 @@ describe("what a land's own settings do", () => {
 		const lines = linesOf(
 			shapesOf(
 				withLand(
-					{ colorsBy: "peaks", peakLine: 0.35, ...NO_ORBS },
+					{ colorsBy: "peaks", ...snowFrom(0.35), ...NO_ORBS },
 					{ variant: "range", height: 0.8 },
 				),
 			),
@@ -405,9 +408,38 @@ describe("what a land's own settings do", () => {
 		}
 	});
 
+	it.each(["none", "flat"] as const)(
+		"gives land filled with %s a color from each height up",
+		(landFill) => {
+			const colors = ["#000000", "#0000ff", "#00ff00", "#ff0000"];
+			const bands = [
+				{ id: "b2", from: 0.45, tone: 1 },
+				{ id: "b1", from: 0.15, tone: 0.5 },
+			];
+			const seenIn = (peakBands: typeof bands) => {
+				const settings = withLand(
+					{ colorsBy: "peaks", landFill, peakBands, ...NO_ORBS },
+					{ variant: "range", height: 0.8, colors },
+				);
+				return new Set(
+					linesOf(shapesOf(settings))
+						.flatMap(({ fill, stroke }) => [fill, stroke.paint])
+						.flatMap((paint) =>
+							paint?.kind === "linear" ? paint.stops.map((stop) => stop.color) : [],
+						),
+				);
+			};
+			expect([...seenIn(bands)]).toEqual(expect.arrayContaining(["#00ff00", "#ff0000"]));
+			// The order they're kept in means nothing, and one taken away leaves the other.
+			expect(seenIn([...bands].reverse())).toEqual(seenIn(bands));
+			expect(seenIn(bands.slice(0, 1)).has("#ff0000")).toBe(true);
+			expect(seenIn(bands.slice(1)).has("#ff0000")).toBe(false);
+		},
+	);
+
 	it.each(["mist", "flat"] as const)("lets snow thin out over land filled with %s", (landFill) => {
 		const settings = withLand(
-			{ colorsBy: "peaks", peakLine: 0.35, landFill },
+			{ colorsBy: "peaks", ...snowFrom(0.35), landFill },
 			{ variant: "range", height: 0.8 },
 		);
 		const colorsIn = linesOf(shapesOf(settings)).flatMap(({ fill, stroke }) =>

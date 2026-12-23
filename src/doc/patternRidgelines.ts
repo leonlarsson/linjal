@@ -971,6 +971,10 @@ const looksOf = (options: TPatternOptions, { xs, step, finest }: IPlaces): ILook
 	const all = runOf(marks);
 	const below = runOf(marks.length > 1 ? marks.slice(0, -1) : marks);
 	const last = rgbOf(marks[marks.length - 1]);
+	// The highest is asked last, over those under it.
+	const bands = [...land.peakBands]
+		.sort((a, b) => a.from - b.from)
+		.map(({ from, tone }) => ({ from, color: all(tone) }));
 	const own = lineColor ? rgbOf(lineColor) : null;
 	const shorter = Math.min(box.maxX - box.minX, box.maxY - box.minY);
 	const isDark = lightnessOf(colors[0]) < 0.6;
@@ -991,11 +995,15 @@ const looksOf = (options: TPatternOptions, { xs, step, finest }: IPlaces): ILook
 				return all(height / land.peakLine);
 			case "peaks":
 				// Snow on filled land thins out: with an edge, each strip's would be a step of its own.
-				return isFilled
-					? mixed(below(along), last, smoothly(land.peakLine - 0.08, land.peakLine + 0.08, height))
-					: height > land.peakLine
-						? last
-						: below(along);
+				return bands.reduce(
+					(under, { from, color }) =>
+						isFilled
+							? mixed(under, color, smoothly(from - 0.08, from + 0.08, height))
+							: height > from
+								? color
+								: under,
+					below(along),
+				);
 			default:
 				return all(along);
 		}
@@ -1356,7 +1364,7 @@ const STOP_TOLERANCE = 3;
 /** Colors along a line from one end to the other, in as few stops as show every change of them. */
 const paintAlong = (
 	line: ILine,
-	{ from, to, breaksAt }: { from: number; to: number; breaksAt: number | null },
+	{ from, to, breaks }: { from: number; to: number; breaks: number[] },
 	colorAt: (at: number, height: number) => TRgb,
 ): TPaint => {
 	const { heights } = line;
@@ -1368,12 +1376,18 @@ const paintAlong = (
 	for (let i = Math.floor(from) + 1; i < to; i++) {
 		const start = Math.max(i - 1, from);
 		const [a, b] = [heightAt(start), heights[i]];
-		// The very place a peak's own color begins, or ends.
-		if (breaksAt !== null && a > breaksAt !== b > breaksAt) {
-			const at = lerp(start, i, clamp((breaksAt - a) / (b - a), 0, 1));
-			spots.push({ at, color: colorAt(at, a) }, { at, color: colorAt(at, b) });
+		// The very places a peak's own colors begin, or end, in the order the line comes to them.
+		const passed = breaks.filter((height) => a > height !== b > height);
+		if (a > b) {
+			passed.reverse();
 		}
-		if (i % 2 === 0 || breaksAt !== null) {
+		passed.forEach((height, k) => {
+			const at = lerp(start, i, clamp((height - a) / (b - a), 0, 1));
+			const before = k === 0 ? a : (passed[k - 1] + height) / 2;
+			const after = k === passed.length - 1 ? b : (height + passed[k + 1]) / 2;
+			spots.push({ at, color: colorAt(at, before) }, { at, color: colorAt(at, after) });
+		});
+		if (i % 2 === 0 || breaks.length > 0) {
 			spots.push({ at: i, color: colorAt(i, b) });
 		}
 	}
@@ -1448,7 +1462,10 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 	const glows = land.glowStrength > 0 && land.glowReach > 0;
 	const isFilled = land.landFill !== "none";
 	const hasBreak = land.colorsBy === "peaks" && !isFilled;
-	const breaksAt = hasBreak && markColorsOf(colors).length > 1 ? land.peakLine : null;
+	const breaks =
+		hasBreak && markColorsOf(colors).length > 1
+			? [...new Set(land.peakBands.map((band) => band.from))].sort((a, b) => a - b)
+			: [];
 	// Made once, since making sure a shape holds what it should takes longer than drawing it.
 	const plain = newShape({
 		name: "Line",
@@ -1476,7 +1493,7 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 		};
 		return looks.isLinePlain
 			? { kind: "solid", color: hexOf(colorAt(0, 0)) }
-			: paintAlong(line, { from, to, breaksAt: options.lineColor ? null : breaksAt }, colorAt);
+			: paintAlong(line, { from, to, breaks: options.lineColor ? [] : breaks }, colorAt);
 	};
 
 	const landPaintOf = (line: ILine, top: number, floor: number): TPaint => {
@@ -1486,7 +1503,7 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 		if (land.landFill === "flat") {
 			return looks.isLandPlain
 				? { kind: "solid", color: hexOf(looks.landAt(line, 0)) }
-				: paintAlong(line, { from: 0, to: last, breaksAt: null }, (at, height) =>
+				: paintAlong(line, { from: 0, to: last, breaks: [] }, (at, height) =>
 						looks.litLandAt(line, at, height),
 					);
 		}
@@ -1863,6 +1880,9 @@ export const ridgelinesLook = <T extends TThrown>(
 	if (seen.lineWidth && seen.lineWidth >= 2 && often(0.2)) {
 		// Broken lines need to be wide, or they all but go.
 		seen.lineStyle = pick(["dashed", "dotted"]);
+	}
+	if (land.colorsBy === "peaks") {
+		land.peakBands = land.peakBands.map((band) => ({ ...band, from: land.peakLine }));
 	}
 	const [x, y] = hasMiddle ? [share(0.38, 0.62), share(0.45, 0.6)] : [0.5, share(0, 1)];
 	land.landShift = hasMiddle ? 0 : Math.round((y - 0.5) * 200) / 100;

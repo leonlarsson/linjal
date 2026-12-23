@@ -263,6 +263,8 @@ export const NOT_LENGTHS = {
 		"pattern.ridgelines.widthGrowth",
 		"pattern.ridgelines.crossLineCount",
 		"pattern.ridgelines.peakLine",
+		"pattern.ridgelines.peakBands.*.from",
+		"pattern.ridgelines.peakBands.*.tone",
 		"pattern.ridgelines.haze",
 		"pattern.ridgelines.lights.*.strength",
 		"pattern.ridgelines.lights.*.tint",

@@ -24,6 +24,7 @@ import {
 	NuIndustrialHeroSchema,
 	RidgelinesLightSchema,
 	RidgelinesOrbSchema,
+	RidgelinesPeakBandSchema,
 	SashikoHemSchema,
 	SashikoMendsSchema,
 	SashikoMotifSchema,
@@ -1275,6 +1276,10 @@ const noLandColors = (settings: TSettings) =>
 		? "Line color is one color. Set it back to Auto first."
 		: oneColor(settings);
 
+const noPeakColor = (settings: TSettings) =>
+	noLandColors(settings) ??
+	(settings.ridgelines.colorsBy === "peaks" ? null : "Color by Peaks first.");
+
 const noSideLight = ({ ridgelines }: TSettings) =>
 	ridgelines.lights[0]?.strength ? null : "Turn up Side light first.";
 
@@ -1390,7 +1395,7 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 			},
 			percent(
 				"ridgelines.peakLine",
-				"Peaks from",
+				"Last color at",
 				"How high up the last color is reached, as a share of the highest peak.",
 				{
 					min: 5,
@@ -1398,10 +1403,20 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 					ownerPath: "ridgelines.colorsBy",
 					whyOff: (settings) =>
 						noLandColors(settings) ??
-						(["height", "peaks"].includes(settings.ridgelines.colorsBy)
-							? null
-							: "Color by Height or Peaks first."),
+						(settings.ridgelines.colorsBy === "height" ? null : "Color by Height first."),
 				},
+			),
+			percent(
+				"ridgelines.peakBands.*.from",
+				"Peaks from",
+				"How high up the peaks' color begins, as a share of the highest peak.",
+				{ min: 5, ownerPath: "ridgelines.colorsBy", whyOff: noPeakColor },
+			),
+			percent(
+				"ridgelines.peakBands.*.tone",
+				"Peaks color",
+				"Which color the peaks take: at 0% the second one, at 100% the last.",
+				{ ownerPath: "ridgelines.colorsBy", whyOff: noPeakColor },
 			),
 			percent(
 				"ridgelines.lights.*.strength",
@@ -2096,6 +2111,8 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	mends: { ...SashikoMendsSchema.parse({ id: "m1", count: 0 }) },
 	stripes: { ...SashikoStripesSchema.parse({ id: "t1", share: 0 }) },
 	lights: { ...RidgelinesLightSchema.parse({ id: "l1" }) },
+	// Where the highest peak ends, there's nothing over it to color.
+	peakBands: { ...RidgelinesPeakBandSchema.parse({ id: "b1", from: 1 }) },
 };
 
 /** Where one of a kind's own settings is: its group, and which list of it, if it's in one. */

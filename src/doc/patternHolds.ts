@@ -49,6 +49,7 @@ export const OWN_COLOR_SETTINGS = [
 	"sashiko.accentShare",
 	"ridgelines.colorsBy",
 	"ridgelines.peakLine",
+	"ridgelines.peakBands",
 ];
 const FRAME_SETTINGS = ["margin", "marginPaint", "borders", "clipsToMargin"] as const;
 

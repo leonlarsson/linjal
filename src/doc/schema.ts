@@ -981,6 +981,15 @@ export const RidgelinesLandformSchema = z.object({
 /** The most peaks and valleys a land can be given. */
 export const MOST_LANDFORMS = 12;
 
+/** A color the land of Ridgelines takes from some height up, as snow lies on peaks. */
+export const RidgelinesPeakBandSchema = z.object({
+	id: ItemIdSchema,
+	/** How high up it begins, as a share of the highest: it ends where a higher one begins. */
+	from: z.number().min(0.05).max(1).default(0.6),
+	/** Which color it takes, from the second at 0 to the last at 1. */
+	tone: z.number().min(0).max(1).default(1),
+});
+
 /** A light on the land of Ridgelines from beside the picture. */
 export const RidgelinesLightSchema = z.object({
 	id: ItemIdSchema,
@@ -1033,8 +1042,14 @@ export const RidgelinesSchema = z.object({
 	hiddenLines: z.enum(["cut", "covered", "shown"]).default("cut"),
 	/** What the land takes its colors by. */
 	colorsBy: z.enum(["line", "height", "peaks", "one"]).default("line"),
-	/** How high up its peaks begin, as a share of the highest. */
+	/** Colored by height, how high up the last color is reached, as a share of the highest. */
 	peakLine: z.number().min(0.05).max(1).default(0.6),
+	/** Colored by line but for its peaks, the colors those take: the fields work the first. */
+	peakBands: z
+		.array(RidgelinesPeakBandSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [RidgelinesPeakBandSchema.parse({ id: "b1" })]),
 	/** How much the far lines fade into the ground. */
 	haze: z.number().min(0).max(1).default(0),
 	/** The lights from beside the picture: the fields work the first. */

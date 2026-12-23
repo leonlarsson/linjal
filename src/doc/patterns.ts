@@ -1533,12 +1533,13 @@ export const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 /**
  * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
  * hotspots with what connects them, chosen motifs, a land's peaks and valleys, and its suns and
- * moons, once one of them was placed or changed, and its lights from beside it where there are several (one is a setting like the rest).
+ * moons, once one of them was placed or changed, and its lights from beside it and the colors of
+ * its peaks where there are several (one is a setting like the rest).
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
 	const { motifs } = from.sashiko;
-	const { landforms, orbs, lights } = from.ridgelines;
+	const { landforms, orbs, lights, peakBands } = from.ridgelines;
 	return {
 		...next,
 		sashiko: { ...next.sashiko, ...(motifs.length > 0 && { motifs }) },
@@ -1547,6 +1548,7 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(landforms.some((one) => one.isPlaced) && { landforms }),
 			...(orbs.some((orb) => orb.isPlaced) && { orbs }),
 			...(lights.length > 1 && { lights }),
+			...(peakBands.length > 1 && { peakBands }),
 		},
 	};
 };

@@ -902,7 +902,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"ridgelines.colorsBy height": "0ff0c7b7efeaccf4",
 	"ridgelines.colorsBy peaks": "7cfc12a5454b10ad",
 	"ridgelines.colorsBy one": "d09126a0e95fb942",
-	"ridgelines.peakLine 0.72": "09e643d2c2a9d95b",
+	"ridgelines.peakLine 0.72": "19e6ae8c9b4636cc",
 	"ridgelines.haze 0.7": "57a64b3da8f6a1d1",
 	"ridgelines.skyLight 0.7": "5dc8c8b0e9cb585d",
 	"ridgelines.hiddenLines cut": "7cfc12a5454b10ad",
@@ -957,6 +957,10 @@ const FINGERPRINTS: Record<string, string> = {
 	"ridgelines islands land, two peaks that meet": "7558483bb8e4d0e5",
 	"ridgelines islands land, a valley at the foot of a peak": "7756734d98d3a507",
 	"ridgelines islands land, a crater with a valley in it": "7318262c12552c4b",
+	"ridgelines.peakBands.*.from 0.72": "09e643d2c2a9d95b",
+	"ridgelines.peakBands.*.tone 0.7": "9cb0421658909ee9",
+	"ridgelines two peak colors, land filled with none": "ac0a884b34ae69d5",
+	"ridgelines two peak colors, land filled with flat": "78028a4e59d3c2e2",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
@@ -1083,6 +1087,9 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 		const [light] = settings.ridgelines.lights;
 		const lights = [{ ...light, strength: 0.8, tint: 0.4, tone: 0.2 }];
 		return { ...settings, ridgelines: { ...settings.ridgelines, landFill: "flat", lights } };
+	}
+	if (path === "ridgelines.peakLine") {
+		return { ...settings, ridgelines: { ...settings.ridgelines, colorsBy: "height" } };
 	}
 	if (/\.(spread|landShift)$/.test(path)) {
 		// Only a land that isn't a plain has these.
@@ -1375,6 +1382,19 @@ const PICTURES: [string, IPatternPicture][] = [
 		),
 	),
 	...SKIES.map(([name, orbs]) => one(`ridgelines sky, ${name}`, underOrbs(...orbs))),
+	...(["none", "flat"] as const).map((landFill) =>
+		one(`ridgelines two peak colors, land filled with ${landFill}`, {
+			...withSomeOfAll("ridgelines"),
+			ridgelines: RidgelinesSchema.parse({
+				landFill,
+				colorsBy: "peaks",
+				peakBands: [
+					{ id: "b1", from: 0.3, tone: 0.4 },
+					{ id: "b2", from: 0.7 },
+				],
+			}),
+		}),
+	),
 	one("ridgelines two side lights", {
 		...withSomeOfAll("ridgelines"),
 		ridgelines: RidgelinesSchema.parse({
@@ -2235,9 +2255,9 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting ridgelines.roomBeside at 0.15": "a31699630dd8650b",
 	"setting ridgelines.roomBeside at 0.4": "f60e89466cf1aa3d",
 	"setting ridgelines.roomBeside at 0.85": "a31699630dd8650b",
-	"setting ridgelines.peakLine at 0.15": "182f062b96239186",
-	"setting ridgelines.peakLine at 0.4": "ad18738db5baed1c",
-	"setting ridgelines.peakLine at 0.85": "182f062b96239186",
+	"setting ridgelines.peakLine at 0.15": "fd3567b3bef18d8d",
+	"setting ridgelines.peakLine at 0.4": "ff09323831c2d0b3",
+	"setting ridgelines.peakLine at 0.85": "fd3567b3bef18d8d",
 	"setting ridgelines.haze at 0.15": "0a546d2087e0b634",
 	"setting ridgelines.haze at 0.4": "1b433999c9aa2e2f",
 	"setting ridgelines.haze at 0.85": "0a546d2087e0b634",
@@ -2331,6 +2351,12 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"flowShift ridgelines islands with peaks and valleys at 0.15": "0b6e1d10b0002561",
 	"flowShift ridgelines islands with peaks and valleys at 0.4": "cbf68af1dfbf38af",
 	"flowShift ridgelines islands with peaks and valleys at 0.85": "0b6e1d10b0002561",
+	"setting ridgelines.peakBands.*.from at 0.15": "182f062b96239186",
+	"setting ridgelines.peakBands.*.from at 0.4": "ad18738db5baed1c",
+	"setting ridgelines.peakBands.*.from at 0.85": "182f062b96239186",
+	"setting ridgelines.peakBands.*.tone at 0.15": "269b2b2e05c49696",
+	"setting ridgelines.peakBands.*.tone at 0.4": "f5d99594a42cff04",
+	"setting ridgelines.peakBands.*.tone at 0.85": "269b2b2e05c49696",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */

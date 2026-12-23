@@ -84,6 +84,7 @@ describe("the settings only one kind goes by", () => {
 					"mends",
 					"stripes",
 					"lights",
+					"peakBands",
 				].includes(name)
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")

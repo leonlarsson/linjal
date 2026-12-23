@@ -196,13 +196,18 @@ describe("throws with holds", () => {
 
 	it("hold how a land lays its colors with the colors", () => {
 		const land = randomPattern(2, "ridgelines");
+		const peakBands = [
+			{ id: "b1", from: 0.3, tone: 0.5 },
+			{ id: "b2", from: 0.7, tone: 1 },
+		];
 		const byPeaks = {
 			...land,
-			ridgelines: { ...land.ridgelines, colorsBy: "peaks" as const, peakLine: 0.42 },
+			ridgelines: { ...land.ridgelines, colorsBy: "peaks" as const, peakLine: 0.42, peakBands },
 		};
 		for (const seed of [1, 2, 3, 4]) {
 			const { ridgelines } = thrownFrom(byPeaks, seed, { ...NOTHING_HELD, colors: true }, true);
 			expect([ridgelines.colorsBy, ridgelines.peakLine]).toEqual(["peaks", 0.42]);
+			expect(ridgelines.peakBands).toEqual(peakBands);
 		}
 	});
 

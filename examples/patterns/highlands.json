@@ -25,7 +25,12 @@
 			],
 			"likeness": 0.85,
 			"colorsBy": "peaks",
-			"peakLine": 0.55,
+			"peakBands": [
+				{
+					"id": "b1",
+					"from": 0.55
+				}
+			],
 			"depth": 0.6,
 			"roomBelow": -0.15,
 			"orbs": [
