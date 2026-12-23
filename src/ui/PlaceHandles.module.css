@@ -1,0 +1,119 @@
+/* What a click does while things are placed, along the top of the picture's room. */
+.bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	min-width: 0;
+	padding: 6px 10px;
+	border-bottom: 1px solid var(--divider);
+	background: var(--surface);
+}
+
+.bar > :not(.words) {
+	flex: none;
+}
+
+/* On a phone the words take a row of their own, over what a click adds. */
+@media (max-width: 600px) {
+	.bar:has(> :nth-child(3)) {
+		flex-wrap: wrap;
+	}
+
+	.bar:has(> :nth-child(3)) > .words {
+		flex-basis: 100%;
+	}
+}
+
+.words {
+	flex: 1;
+	min-width: 0;
+	color: var(--text-muted);
+	font-size: 12px;
+}
+
+/* What's inside the picture's margin, which their places are shares of. */
+.handles {
+	position: absolute;
+}
+
+/* One of them on the picture, its number in it as in the list: not a kit button. */
+.handle {
+	all: unset;
+	position: absolute;
+	box-sizing: border-box;
+	width: 20px;
+	height: 20px;
+	margin: -10px 0 0 -10px;
+	border: 1px solid var(--border-strong);
+	border-radius: 50%;
+	background: var(--surface);
+	color: var(--text);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+	text-align: center;
+	cursor: move;
+	pointer-events: auto;
+	touch-action: none;
+	user-select: none;
+}
+
+/* Larger than it looks, for a finger. */
+.handle::after {
+	position: absolute;
+	inset: -6px;
+	border-radius: 50%;
+	content: "";
+}
+
+/* The one whose settings show: on top, and filled. */
+.handle[aria-pressed="true"] {
+	z-index: 1;
+	border-color: var(--accent-contrast);
+	background: var(--accent);
+	color: var(--accent-contrast);
+}
+
+.handle:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+/* What stands on the land is told apart from what's in its sky: square, not round. */
+.handle[data-list="landforms"],
+.handle[data-list="landforms"]::after {
+	border-radius: 4px;
+}
+
+/* From where the picked one stands to its tip, which a handle of its own drags up and down. */
+.stem {
+	position: absolute;
+	width: 1px;
+	margin-left: -0.5px;
+	background: var(--accent);
+	pointer-events: none;
+}
+
+.tip {
+	all: unset;
+	position: absolute;
+	z-index: 1;
+	box-sizing: border-box;
+	width: 12px;
+	height: 12px;
+	margin: -6px 0 0 -6px;
+	border: 1px solid var(--accent-contrast);
+	background: var(--accent);
+	transform: rotate(45deg);
+	cursor: ns-resize;
+	pointer-events: auto;
+	touch-action: none;
+	user-select: none;
+}
+
+.tip::after {
+	position: absolute;
+	inset: -9px;
+	content: "";
+}

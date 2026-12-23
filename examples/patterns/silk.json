@@ -1,4 +1,6 @@
 {
+	"name": "Silk",
+	"note": "Fine crimson and white lines fold over near black as the land drifts out and back (`fieldShift` 0 to 1, `fieldShiftReach` 0.25).",
 	"v": 2,
 	"pattern": {
 		"kind": "flow",

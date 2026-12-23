@@ -60,6 +60,12 @@
 	width: 760px;
 }
 
+/* Nearly the whole window, to look through: the same size whatever the filters leave in it. */
+.popup[data-size="window"] {
+	width: min(1400px, calc(100vw - 48px));
+	height: calc(100dvh - 48px);
+}
+
 /* A splash: the picture has the right half to itself, from edge to edge, by the room the dialog
    keeps at its right for it. */
 .popup[data-pictured] {
@@ -155,6 +161,14 @@
 	flex: 1;
 }
 
+/* From edge to edge and down to the footer, so what scrolls in it is cut by nothing else. */
+.popup[data-size="window"] .body {
+	flex: 1;
+	overflow: hidden;
+	margin: 0 -16px -12px;
+	padding: 0 16px;
+}
+
 /* The footer: a band across the bottom that mirrors the title bar, so scrolling content ends at an edge. */
 /* A confirm button that counts down: both labels share one cell, the widest giving the width. */
 .counted {
@@ -201,6 +215,11 @@
 	.popup[data-pictured] .footerAside {
 		flex-basis: auto;
 	}
+
+	/* A gallery leaves its room to what's looked at: its line of words wraps beside the button. */
+	.popup[data-size="window"] .footerAside {
+		flex: 1;
+	}
 }
 
 /* Under a dialog opened from it (a question), a dialog is dimmed like the page behind. */
@@ -217,5 +236,11 @@
 	.popup,
 	.popup[data-wide] {
 		max-width: calc(100vw - 16px);
+	}
+
+	.popup[data-size="window"] {
+		width: calc(100vw - 16px);
+		height: calc(100dvh - 16px);
+		max-height: none;
 	}
 }

@@ -1,0 +1,28 @@
+{
+	"name": "Airways",
+	"note": "Arcs on paper: no glow, since light can't shine on it, and the warm color saved for where the paths meet.",
+	"v": 4,
+	"pattern": {
+		"kind": "heatmap",
+		"variant": "arcs",
+		"seed": 9,
+		"count": 9,
+		"size": 18,
+		"stray": 0.6,
+		"height": 1,
+		"lineWidth": 1.2,
+		"colors": [
+			"#f6f1e6",
+			"#c9d4d4",
+			"#3a6b8c",
+			"#e4572e",
+			"#1d1d24"
+		],
+		"heat": {
+			"pathCount": 120,
+			"glowStrength": 0
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

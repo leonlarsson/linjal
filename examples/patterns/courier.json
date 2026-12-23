@@ -1,5 +1,7 @@
 {
-	"v": 5,
+	"name": "Courier",
+	"note": "Two lots of lights (`pulses`) run along one line, whose whole length is about 50,000 px: nine slow ones with long tails, and four short bright ones that overtake them. In a loop each goes only as far as the next of its lot (`flowShift` 0 to 1), so the fewer there are, the faster they go: some 600 px a second for the nine and 1,300 for the four. The eye can still follow the slow ones round every turn.",
+	"v": 8,
 	"pattern": {
 		"kind": "oneLine",
 		"variant": "folded",

@@ -1,13 +1,16 @@
 import { lightnessOf } from "#/lib/color";
 
+import { withLandformsStanding } from "./patternLandforms";
+import { ownPatch, ownValueOf } from "./patternOwnSettings";
 import { whyNoRepeat } from "./patternRepeats";
+import { withSkyKeptInSight, withSkyPlacedAnew } from "./patternSky";
 import {
 	makePattern,
 	patternKindOf,
 	randomPattern,
 	type TPatternOptions,
 	thrownCountsOf,
-	withPlacedOf,
+	withOwnListsOf,
 } from "./patterns";
 
 /**
@@ -17,6 +20,11 @@ import {
  */
 
 type TSettings = Omit<TPatternOptions, "box">;
+
+interface IPictureSize {
+	width: number;
+	height: number;
+}
 
 export const PATTERN_HOLDS = ["kind", "colors", "layout"] as const;
 export type TPatternHold = (typeof PATTERN_HOLDS)[number];
@@ -34,10 +42,45 @@ const COLOR_SETTINGS = [
 	"shadeStrength",
 	"lineColor",
 ] as const;
+/** The same among the settings only one kind has: how its colors are dealt and laid. */
+export const OWN_COLOR_SETTINGS = [
+	"sashiko.threadColoring",
+	"sashiko.shadeVariation",
+	"sashiko.accentShare",
+	"ridgelines.colorsBy",
+	"ridgelines.peakLine",
+	"ridgelines.peakBands",
+	"weave.warpOrder",
+	"weave.warpRun",
+	"weave.weftOrder",
+	"weave.weftRun",
+	"weave.splitsColors",
+	"oneLine.coloring",
+	"oneLine.colorRuns",
+];
 const FRAME_SETTINGS = ["margin", "marginPaint", "borders", "clipsToMargin"] as const;
 
 const picked = <TKey extends keyof TSettings>(from: TSettings, keys: readonly TKey[]) =>
 	Object.fromEntries(keys.map((key) => [key, from[key]])) as Pick<TSettings, TKey>;
+
+/** Whether a One line's colors go by a shape another hasn't, on which they'd all be one. */
+const missesShapeOf = (from: TSettings, to: TSettings) =>
+	from.oneLine.coloring === "focus" && to.oneLine.focuses.every(({ shape }) => shape === "none");
+
+/** Settings with how another pattern of the kind deals its colors, where that's the kind's own to say. */
+const withOwnColorsOf = (from: TSettings, to: TSettings): TSettings =>
+	from.kind !== to.kind || missesShapeOf(from, to)
+		? to
+		: OWN_COLOR_SETTINGS.reduce<TSettings>((next, path) => {
+				const value = ownValueOf(from, path);
+				return value === undefined ? next : { ...next, ...ownPatch(next, path, value) };
+			}, to);
+
+/** Settings with the draft someone drew in another, which goes with its style. */
+const withOwnDraftOf = (from: TSettings, to: TSettings): TSettings => ({
+	...to,
+	weave: { ...to.weave, ownDraft: from.weave.ownDraft },
+});
 
 /** Settings with another pattern's frame: its margin, what fills that, and its borders. */
 export const withFrameOf = (from: TSettings, to: TSettings): TSettings => ({
@@ -60,14 +103,19 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 	const kept = { ...from, ...picked(to, KIND_SETTINGS), ...picked(to, COLOR_SETTINGS) };
 	const next = { ...kept, seed: to.seed };
 	if (from.kind === to.kind) {
-		return next;
+		// Whether a weft takes its warp's stripes is the stripes' own to say, and they stay.
+		const isListed = from.weave.warpStripes.length > 0;
+		return withOwnColorsOf(isListed ? from : to, withOwnDraftOf(to, next));
 	}
-	const { heat, dither, nuIndustrial, oneLine } = to;
+	const { heat, dither, nuIndustrial, sashiko, ridgelines, weave, oneLine } = to;
 	return {
 		...next,
 		heat,
 		dither,
 		nuIndustrial,
+		sashiko,
+		ridgelines,
+		weave,
 		oneLine,
 		size: samePlaceIn(
 			from.size,
@@ -85,12 +133,19 @@ const withGlowFor = (from: TSettings, to: TSettings): TSettings => {
 	if (!isLight || wasLight) {
 		return to;
 	}
+	const { heat, ridgelines, oneLine } = to;
 	// Of One line's glows the first is the one that's thrown.
-	const [glow, ...added] = to.oneLine.glows;
+	const [glow, ...added] = oneLine.glows;
 	return {
 		...to,
-		heat: { ...to.heat, glowStrength: 0 },
-		oneLine: glow ? { ...to.oneLine, glows: [{ ...glow, strength: 0 }, ...added] } : to.oneLine,
+		heat: { ...heat, glowStrength: 0 },
+		ridgelines: {
+			...ridgelines,
+			glowStrength: 0,
+			// One someone placed has the halo they gave it.
+			orbs: ridgelines.orbs.map((orb) => (orb.isPlaced ? orb : { ...orb, halo: 0 })),
+		},
+		oneLine: glow ? { ...oneLine, glows: [{ ...glow, strength: 0 }, ...added] } : oneLine,
 	};
 };
 
@@ -111,35 +166,19 @@ const colorsOf = (from: TSettings, to: TSettings) => {
 			};
 };
 
-/**
- * How One line's colors lie on it (`coloring`, `colorRuns`) is among its own settings but goes with
- * the colors: held with them, and thrown with them when only the layout is held. Colors that go by
- * the shape in the line aren't put on a line without one, which would be all one color.
- */
-const withOwnColoring = (from: TSettings, thrown: TSettings, next: TSettings, held: THeld) => {
-	if (from.kind !== "oneLine" || next.kind !== "oneLine" || held.colors === held.layout) {
-		return next;
-	}
-	const { coloring, colorRuns } = (held.colors ? from : thrown).oneLine;
-	const hasShape = next.oneLine.focuses.some(({ shape }) => shape !== "none");
-	return coloring === "focus" && !hasShape
-		? next
-		: { ...next, oneLine: { ...next.oneLine, coloring, colorRuns } };
-};
-
 /** Settings thrown over others, with what's held as it was. */
 export const withHeld = (from: TSettings, thrown: TSettings, held: THeld): TSettings => {
 	let next = thrown;
 	if (held.kind) {
-		next = { ...next, ...picked(from, KIND_SETTINGS) };
+		next = withOwnDraftOf(from, { ...next, ...picked(from, KIND_SETTINGS) });
 	}
 	if (held.colors) {
-		next = withGlowFor(thrown, { ...next, ...colorsOf(from, next) });
+		next = withGlowFor(thrown, withOwnColorsOf(from, { ...next, ...colorsOf(from, next) }));
 	}
 	if (held.layout) {
 		next = withLayoutOf(from, next);
 	}
-	return withOwnColoring(from, thrown, next, held);
+	return next;
 };
 
 /**
@@ -159,18 +198,38 @@ export const randomPatternFor = (
 	return { ...thrown, repeats, repeatLayout };
 };
 
-/** A throw of everything that isn't held: Randomize, or with `keepsKind` Remix. */
+/** Another throw of the same settings, by another seed: Shuffle. */
+export const shuffled = <T extends TSettings>(
+	settings: T,
+	seed = settings.seed + 1,
+	picture?: IPictureSize,
+): T => withSkyKeptInSight(settings, { ...settings, seed }, picture);
+
+/**
+ * A throw of everything that isn't held: Randomize, or with `keepsKind` Remix. In a picture as
+ * large as `picture`, which says where the land comes to stand in it.
+ */
 export const thrownFrom = <T extends TSettings>(
 	settings: T,
 	seed: number,
 	held: THeld,
 	keepsKind = false,
+	picture?: IPictureSize,
 ): T => {
 	const kind = keepsKind || held.kind ? settings.kind : undefined;
 	const thrown = randomPatternFor(settings, seed, kind);
-	// What someone placed or added is theirs to keep, as long as the pattern stays what it is.
-	const kept = kind ? withPlacedOf(settings, thrown) : thrown;
-	return { ...settings, ...withHeld(settings, kept, held) };
+	// What someone placed or chose is theirs to keep, as long as the pattern stays what it is.
+	const kept = kind ? withOwnListsOf(settings, thrown) : thrown;
+	const all = { ...settings, ...withHeld(settings, kept, held) };
+	if (!kind) {
+		return all;
+	}
+	// Peaks and valleys someone placed stay where they are on the land, however it's looked at.
+	const made = withLandformsStanding(settings, all);
+	// Suns and moons someone placed are kept for what they are; another land gives them new places.
+	return held.layout
+		? withSkyKeptInSight(settings, made, picture)
+		: withSkyPlacedAnew(made, picture);
 };
 
 /** A pattern small enough to make in a moment, whose lines and marks are where they'd be in a large one. */

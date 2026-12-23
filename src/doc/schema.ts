@@ -723,6 +723,9 @@ export const PATTERN_KIND_IDS = [
 	"heatmap",
 	"dither",
 	"nuIndustrial",
+	"sashiko",
+	"ridgelines",
+	"weave",
 	"oneLine",
 ] as const;
 
@@ -938,6 +941,145 @@ export const NuIndustrialSchema = z.object({
 		.default(() => [NuIndustrialGridSchema.parse({ id: "g1" })]),
 });
 
+/** A sun, a moon or a planet behind the land of Ridgelines. */
+export const RidgelinesOrbSchema = z.object({
+	id: ItemIdSchema,
+	/** How it's drawn: filled, fading out downward, as a ring, or in level lines like the land. */
+	style: z.enum(["full", "fading", "ring", "lines"]).default("full"),
+	/** How far its lines are turned clockwise, or the way it fades: level, and downward, at 0. */
+	angle: z.number().min(-180).max(180).default(0),
+	/** How wide, as a share of the shorter side. */
+	size: z.number().min(0.02).max(1.5).default(0.36),
+	/** Where its middle is, as shares of the way across and down. */
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.3),
+	/** Which color it takes, from the second at 0 to the last at 1. */
+	tone: z.number().min(0).max(1).default(1),
+	/** How much of what's behind it a ring, lines or a fade hides: all at 1, none at 0. */
+	fillOpacity: z.number().min(0).max(1).default(1),
+	/** How clearly it stands out from what's behind it: at 0 two of one color melt into one. */
+	separation: z.number().min(0).max(1).default(0.5),
+	/** How strongly the air round it is lit, from 0 to 1. */
+	halo: z.number().min(0).max(1).default(0),
+	/** How much of its light falls on the lines in front of it, from 0 to 1. */
+	shine: z.number().min(0).max(1).default(0.5),
+	/** How strongly it lights the slopes that face it, and leaves the others in shade. */
+	slopeLight: z.number().min(0).max(1).default(0),
+	/** Someone put it there or changed it, so a throw keeps the sky it's in, placed for the new land. */
+	isPlaced: z.boolean().default(false),
+});
+
+/** A peak or a valley of the land of Ridgelines. */
+export const RidgelinesLandformSchema = z.object({
+	id: ItemIdSchema,
+	/** What rises there: a mountain with lower summits round it, or a ring of them. */
+	shape: z.enum(["mountain", "crater"]).default("mountain"),
+	/** Where its foot stands in the picture, as shares of the way across and down. */
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.5),
+	/** How high it rises, or below 0 how deep it's sunk, as a share of what fits a picture. */
+	height: z.number().min(-1).max(1).default(0.5),
+	/** How wide it is, as a share of the land's width. */
+	width: z.number().min(0.03).max(2).default(0.545),
+	/** Someone put it there or changed it, so a throw keeps it. */
+	isPlaced: z.boolean().default(false),
+});
+
+/** The most peaks and valleys a land can be given. */
+export const MOST_LANDFORMS = 12;
+
+/** A color the land of Ridgelines takes from some height up, as snow lies on peaks. */
+export const RidgelinesPeakBandSchema = z.object({
+	id: ItemIdSchema,
+	/** How high up it begins, as a share of the highest: it ends where a higher one begins. */
+	from: z.number().min(0.05).max(1).default(0.6),
+	/** Which color it takes, from the second at 0 to the last at 1. */
+	tone: z.number().min(0).max(1).default(1),
+});
+
+/** A light on the land of Ridgelines from beside the picture. */
+export const RidgelinesLightSchema = z.object({
+	id: ItemIdSchema,
+	/** How strongly the slopes are lit: from the left below 0, from the right above it. */
+	strength: z.number().min(-1).max(1).default(0),
+	/** How much of a color its light has: at 0 it's as good as white. */
+	tint: z.number().min(0).max(1).default(0),
+	/** Which color that is, from the second at 0 to the last at 1. */
+	tone: z.number().min(0).max(1).default(1),
+});
+
+/** The most orbs a land can have behind it. */
+export const MOST_ORBS = 12;
+
+/** What only Ridgelines go by: how the land lies, how it's seen, and what it's drawn with. */
+export const RidgelinesSchema = z.object({
+	/** The peaks and valleys put on the land. Massif and Crater are a plain without them. */
+	landforms: z
+		.array(RidgelinesLandformSchema)
+		.max(MOST_LANDFORMS)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [RidgelinesLandformSchema.parse({ id: "p1" })]),
+	/** How much of the land itself rises, from a hill or two at 0 to nearly all of it at 1. */
+	spread: z.number().min(0).max(1).default(0.45),
+	/** How far on over the land it's looked at: another stretch of the same one, back below 0. */
+	landShift: z.number().min(-3).max(3).default(0),
+	/** How alike a line and the next are: each its own at 0, one smooth land at 1. */
+	likeness: z.number().min(0).max(1).default(0.5),
+	/** How pointed the peaks are, from rounded at 0 to sharp at 1. */
+	sharpness: z.number().min(0).max(1).default(0.35),
+	/** How much every line trembles, the flat ones too. */
+	tremble: z.number().min(0).max(1).default(0.25),
+	/** How far off the back is: at 0 the lines are evenly apart, at 1 they crowd at the horizon. */
+	depth: z.number().min(0).max(1).default(0.35),
+	/** How far the way through the land winds from side to side. */
+	winding: z.number().min(0).max(1).default(0),
+	/** How far the lines bow down towards their ends, as on a small planet. */
+	horizonCurve: z.number().min(0).max(1).default(0),
+	/** The room over the farthest line and under the nearest, as shares of the height. */
+	roomAbove: z.number().min(0).max(0.9).default(0.44),
+	/** Below 0 the land runs on past the bottom edge. */
+	roomBelow: z.number().min(-0.4).max(0.9).default(-0.12),
+	/** The room at either end of the lines, as a share of the width: at 0 they run off the edges. */
+	roomBeside: z.number().min(0).max(0.45).default(0),
+	/** How much wider the nearest line is than the farthest: 1 is twice as wide. */
+	widthGrowth: z.number().min(0).max(6).default(1.2),
+	/** How many lines run from the back to the front, across the others: a net over the land. */
+	crossLineCount: z.number().int().min(0).max(80).default(0),
+	/** What becomes of lines where nearer land hides them. */
+	hiddenLines: z.enum(["cut", "covered", "shown"]).default("cut"),
+	/** What the land takes its colors by. */
+	colorsBy: z.enum(["line", "height", "peaks", "one"]).default("line"),
+	/** Colored by height, how high up the last color is reached, as a share of the highest. */
+	peakLine: z.number().min(0.05).max(1).default(0.6),
+	/** Colored by line but for its peaks, the colors those take: the fields work the first. */
+	peakBands: z
+		.array(RidgelinesPeakBandSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [RidgelinesPeakBandSchema.parse({ id: "b1" })]),
+	/** How much the far lines fade into the ground. */
+	haze: z.number().min(0).max(1).default(0),
+	/** The lights from beside the picture: the fields work the first. */
+	lights: z
+		.array(RidgelinesLightSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [RidgelinesLightSchema.parse({ id: "l1" })]),
+	/** What fills the land under each line: the ground's own color, the line's, or that in mist. */
+	landFill: z.enum(["none", "flat", "mist"]).default("none"),
+	/** How much the sky lights up towards the horizon. */
+	skyLight: z.number().min(0).max(1).default(0),
+	glowStrength: z.number().min(0).max(3).default(0),
+	/** How far the glow spreads, in px. */
+	glowReach: z.number().min(0).max(120).default(16),
+	/** The suns, moons and planets behind it, the first farthest away: each hides those before it. */
+	orbs: z
+		.array(RidgelinesOrbSchema)
+		.max(MOST_ORBS)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [RidgelinesOrbSchema.parse({ id: "o1" })]),
+});
+
 /** What only a Dither goes by: how its picture is lit, and how that's broken into specks. */
 export const DitherSchema = z.object({
 	/** Which specks go on first as the tone rises: an ordered grid, a screen of dots or lines, noise, or error passed on from speck to speck. */
@@ -962,6 +1104,321 @@ export const DitherSchema = z.object({
 	glowStrength: z.number().min(0).max(3).default(0),
 	/** How far the glow spreads, in px. */
 	glowReach: z.number().min(0).max(120).default(12),
+});
+
+/** The motifs Sashiko is stitched in, which are its styles too. */
+export const SASHIKO_MOTIF_IDS = [
+	"hemp",
+	"circles",
+	"waves",
+	"tortoiseshell",
+	"nested",
+	"feathers",
+	"persimmon",
+	"steps",
+	"mountains",
+	"net",
+	"squares",
+	"crosses",
+	"fence",
+	"rice",
+] as const;
+
+/** One of the motifs a patchwork of Sashiko is sewn with. */
+export const SashikoMotifSchema = z.object({
+	id: ItemIdSchema,
+	motif: z.enum(SASHIKO_MOTIF_IDS).default("hemp"),
+	/** How often it comes up, against the others. */
+	share: z.number().min(0).max(1).default(0.5),
+	/** How large it is against the pattern's own size, its stitches staying as long. */
+	scale: z.number().min(0.25).max(4).default(1),
+	/** How far it's turned from the pattern's own angle, in degrees. */
+	turn: z.number().min(-180).max(180).default(0),
+});
+
+/** Rows of stitches round the edge of a Sashiko, which its motifs stop at. */
+export const SashikoHemSchema = z.object({
+	id: ItemIdSchema,
+	rowCount: z.number().int().min(0).max(8).default(1),
+	/** How much farther in than right at the edge it starts, in motif sizes. */
+	inset: z.number().min(0).max(3).default(0),
+	/** How far apart its rows are: 1 is close together, as sewn. */
+	spacing: z.number().min(0.5).max(6).default(1),
+	/** How long its stitches are against the pattern's. */
+	stitchScale: z.number().min(0.4).max(3).default(1),
+	/** How many thread colors on from its cloth's own it's sewn in. */
+	threadOffset: z.number().int().min(0).max(8).default(0),
+});
+
+/** A line of stitches along the edges of Sashiko's pieces of cloth. */
+export const SashikoSeamSchema = z.object({
+	id: ItemIdSchema,
+	/** Beside the seam in running stitch, or over it. */
+	style: z.enum(["none", "running", "whip", "cross"]).default("running"),
+	/** How much farther in from the seam a running one is, in motif sizes. */
+	inset: z.number().min(0).max(1).default(0),
+	/** How long its stitches are against the pattern's. */
+	stitchScale: z.number().min(0.4).max(3).default(1),
+	/** How many thread colors on from its cloth's own it's sewn in. */
+	threadOffset: z.number().int().min(0).max(8).default(0),
+});
+
+/** Striped cloth that some of Sashiko's pieces are cut from; one cut from two of them is checked. */
+export const SashikoStripesSchema = z.object({
+	id: ItemIdSchema,
+	/** The share of pieces cut from it. */
+	share: z.number().min(0).max(1).default(0.15),
+	/** Which way it runs: each piece its own, all up and down, or all across. */
+	direction: z.enum(["mixed", "upright", "across"]).default("mixed"),
+	/** How far apart its stripes are, and how thick, against what's thrown for each piece. */
+	spacing: z.number().min(0.3).max(6).default(1),
+	thickness: z.number().min(0.2).max(3).default(1),
+});
+
+/** A lot of smaller pieces of cloth sewn on over the rest of a Sashiko. */
+export const SashikoMendsSchema = z.object({
+	id: ItemIdSchema,
+	count: z.number().int().min(0).max(60).default(3),
+	/** How large they are, as a share of the shorter side. */
+	size: z.number().min(0.04).max(0.6).default(0.26),
+	/** How far the loose threads at their raw edges reach, from 0 to 1. */
+	frayLength: z.number().min(0).max(1).default(0.4),
+});
+
+/** What only Sashiko goes by: how it's stitched, the patches it's pieced from, and the cloth. */
+export const SashikoSchema = z.object({
+	/** How long a stitch is, as a share of the motif's size; each line takes a whole number of them. */
+	stitchLength: z.number().min(0.04).max(0.4).default(0.11),
+	/** The room between stitches, as a share of a stitch. */
+	stitchGap: z.number().min(0.15).max(2).default(0.55),
+	/** The room left where lines meet: at 1 the threads just don't touch, however many there are. */
+	meetingGap: z.number().min(0).max(3).default(1),
+	/** How many threads each stitch has, side by side. */
+	strandCount: z.number().int().min(1).max(3).default(1),
+	/** How much stitches differ in length, from 0 to 1. */
+	lengthVariation: z.number().min(0).max(1).default(0.25),
+	/** How far stitches stray from their line, from 0 to 1. */
+	wobble: z.number().min(0).max(1).default(0.2),
+	/** How loosely the thread lies, from 0 (pulled straight) to 1. */
+	slack: z.number().min(0).max(1).default(0.15),
+	/** How strongly the thread stands up from the cloth, from 0 to 1. */
+	relief: z.number().min(0).max(1).default(0.5),
+	/** What decides a thread's color: nothing, its patch, its motif, its line in the motif, or where it is. */
+	threadColoring: z.enum(["one", "patch", "motif", "line", "blend"]).default("patch"),
+	/** How many pieces of cloth it's pieced from: 1 is one cloth. */
+	patchCount: z.number().int().min(1).max(60).default(1),
+	/** How much those pieces differ in size, from 0 to 1. */
+	patchVariation: z.number().min(0).max(1).default(0.5),
+	/** How far seams and mends lie from straight, from 0 to 1. */
+	crookedness: z.number().min(0).max(1).default(0.15),
+	/** How many different motifs there are, the style's own first, where `motifs` lists none. */
+	motifCount: z.number().int().min(1).max(14).default(7),
+	/** The motifs it's sewn with, in place of the style's own and the `motifCount` dealt beside it. */
+	motifs: z.array(SashikoMotifSchema).max(24).refine(hasOwnIds, OWN_IDS).default([]),
+	/** The share of patches whose motif is turned a quarter. */
+	turnedShare: z.number().min(0).max(1).default(0),
+	/** How the edges of the cloth are sewn down, all of them on every edge: the fields work the first. */
+	seams: z
+		.array(SashikoSeamSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [SashikoSeamSchema.parse({ id: "s1" })]),
+	/** What's sewn round the picture's own edge: the fields work the first. */
+	hems: z
+		.array(SashikoHemSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [SashikoHemSchema.parse({ id: "h1", rowCount: 0 })]),
+	/** The mends, a lot over the one before it: the fields work the first. */
+	mends: z
+		.array(SashikoMendsSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [SashikoMendsSchema.parse({ id: "m1", count: 0 })]),
+	/** How much the pieces of cloth differ in shade, from 0 to 1. */
+	shadeVariation: z.number().min(0).max(1).default(0.5),
+	/** The share of pieces cut from cloth in the later colors. */
+	accentShare: z.number().min(0).max(1).default(0.12),
+	/** The striped cloths some pieces are cut from: the fields work the first. */
+	stripes: z
+		.array(SashikoStripesSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [SashikoStripesSchema.parse({ id: "t1" })]),
+	/** How much of the cloth's weave shows, from 0 to 1. */
+	weaveStrength: z.number().min(0).max(1).default(0.4),
+	/** How much the cloth has faded with wear, from 0 to 1. */
+	fadeStrength: z.number().min(0).max(1).default(0.3),
+	/** How strongly the lines marked on the cloth to sew along show, from 0 to 1. */
+	chalkStrength: z.number().min(0).max(1).default(0),
+	/** How much of it is without stitches at once as `flowShift` goes. */
+	unpickedShare: z.number().min(0.05).max(1).default(0.35),
+});
+
+/** Stretches of another color along some of a Weave's strands, which slide as `flowShift` goes. */
+export const WeaveStreaksSchema = z.object({
+	id: ItemIdSchema,
+	/** How many of the strands have them, from 0 to 1. */
+	share: z.number().min(0).max(1).default(0.3),
+	/** Which strands can: those that run down (the warp), those that run across (the weft), or both. */
+	strands: z.enum(["both", "warp", "weft"]).default("both"),
+	/** How long one is, and how far it is from one to the next, in strands crossed. */
+	length: z.number().min(0.5).max(80).default(7),
+	spacing: z.number().min(0.5).max(80).default(14),
+	/** How much of a streak's length it fades in and out over, from 0 to 1. */
+	softness: z.number().min(0).max(1).default(0),
+	/**
+	 * What it's drawn in: the strand's next color, the last of them all, or a lighter shade of its
+	 * own. Never a key that ends in "color": a link's are read as CSS colors, and these aren't.
+	 */
+	colorFrom: z.enum(["next", "last", "light"]).default("next"),
+	/** How many places they slide on for each turn of `flowShift`; below 0, they run back. */
+	speed: z.number().int().min(-8).max(8).default(1),
+});
+
+/** A light that lies across a Weave, brighter on its strands and leaving what's between them. */
+export const WeaveShineSchema = z.object({
+	id: ItemIdSchema,
+	strength: z.number().min(0).max(1).default(0.3),
+	/** How wide it is, as a share of the picture. */
+	width: z.number().min(0.05).max(2).default(0.6),
+	/** Which way it goes as `flowShift` does, in degrees: 0 to the right, 90 down. */
+	angle: z.number().min(-360).max(360).default(35),
+	/** Where it lies along that way, as a share of the picture. */
+	place: z.number().min(0).max(1).default(0.35),
+});
+
+/** What says how strands cross, along with a style: a Weave's own, and that of each area of it woven another way. */
+const WEAVE_DRAFT = {
+	/** How many strands one goes over, and then under, before it comes again. */
+	overCount: z.number().int().min(1).max(16).default(2),
+	underCount: z.number().int().min(1).max(16).default(2),
+	/** How far a twill moves on from one strand to the next: 1 is the usual diagonal, more is steeper. */
+	twillStep: z.number().int().min(1).max(16).default(1),
+	/** Whether its diagonal climbs to the left instead of the right. */
+	leansLeft: z.boolean().default(false),
+	/** How many strands a herringbone or a diamond has before it turns back. */
+	turnEvery: z.number().int().min(1).max(64).default(8),
+	/**
+	 * A structure of one's own: a row per strand across, a character per strand down, `1` where
+	 * the one that runs down is on top.
+	 */
+	ownDraft: z
+		.array(z.string().regex(/^[01]{1,16}$/))
+		.min(1)
+		.max(16)
+		.default(["1100", "0110", "0011", "1001"]),
+};
+
+/** The styles of Weave that are a draft: which strand is on top wherever two cross. */
+export const WEAVE_DRAFT_IDS = [
+	"twill",
+	"plain",
+	"herringbone",
+	"diamond",
+	"satin",
+	"basket",
+	"own",
+] as const;
+
+/** A part of a Weave woven another way than the rest: a border, bands, squares by turns. */
+export const WeaveAreaSchema = z.object({
+	id: ItemIdSchema,
+	/** How it's woven, by the settings under it. */
+	style: z.enum(WEAVE_DRAFT_IDS).default("plain"),
+	...WEAVE_DRAFT,
+	/**
+	 * Where it is: bands that run down or across, squares (where such bands would cross), checks
+	 * (where one of the two would run and not the other), diamonds, or a border round the picture.
+	 */
+	shape: z.enum(["down", "across", "squares", "checks", "diamonds", "border"]).default("border"),
+	/** How wide each is, and how far it is from one to the next, in strands. */
+	strandCount: z.number().int().min(1).max(200).default(12),
+	spacing: z.number().int().min(0).max(200).default(12),
+	/** How far it's moved from the middle, or a border in from the edge, in strands. */
+	offset: z.number().int().min(0).max(200).default(0),
+});
+
+/** Strands of a Weave side by side that are alike, as a weaver writes down the order they're set up in. */
+export const WeaveStripeSchema = z.object({
+	id: ItemIdSchema,
+	strandCount: z.number().int().min(1).max(64).default(4),
+	/** Which of the pattern's colors they are, counted as the panel does: 1 is the background's. */
+	colorNumber: z.number().int().min(1).max(64).default(2),
+	/** How wide each is, as a share of the pattern's own. */
+	widthScale: z.number().min(0.2).max(8).default(1),
+	/** What they're spun as, where it isn't what the rest are. */
+	finish: z
+		.object({
+			enabled: z.boolean().default(false),
+			roundness: z.number().min(0).max(1).default(0.8),
+			gloss: z.number().min(0).max(1).default(0.6),
+			fiberCount: z.number().int().min(0).max(16).default(0),
+		})
+		.prefault({}),
+});
+
+const WeaveStripesSchema = z
+	.array(WeaveStripeSchema)
+	.max(64)
+	.refine(hasOwnIds, OWN_IDS)
+	.default([]);
+
+/** What only a Weave goes by: how its strands cross, their colors, how deep they lie, what runs along them. */
+export const WeaveSchema = z.object({
+	...WEAVE_DRAFT,
+	/** The parts of it woven another way, each over the ones before it. */
+	areas: z.array(WeaveAreaSchema).max(12).refine(hasOwnIds, OWN_IDS).default([]),
+	/** How the strands that run down (the warp) and across (the weft) take the colors. */
+	warpOrder: z
+		.enum(["single", "turns", "tartan", "cabin", "mixed", "fade", "blend"])
+		.default("turns"),
+	weftOrder: z
+		.enum(["same", "single", "turns", "tartan", "cabin", "mixed", "fade", "blend"])
+		.default("same"),
+	/** How many strands side by side take one color. */
+	warpRun: z.number().int().min(1).max(64).default(2),
+	weftRun: z.number().int().min(1).max(64).default(2),
+	/** Whether the warp and the weft each have colors of their own, instead of both having them all. */
+	splitsColors: z.boolean().default(true),
+	/**
+	 * The stripes the strands lie in, over and over from the middle of the picture, in place of
+	 * what the order and run above deal. The weft takes the warp's where it's the same and has none
+	 * of its own, unless the colors are split.
+	 */
+	warpStripes: WeaveStripesSchema,
+	weftStripes: WeaveStripesSchema,
+	/** Whether they run to the last strand and back, neither end twice over, as a tartan's do. */
+	mirrorsWarpStripes: z.boolean().default(false),
+	mirrorsWeftStripes: z.boolean().default(false),
+	/** How wide the strands across are, as a share of those that run down. */
+	weftScale: z.number().min(0.2).max(5).default(1),
+	/** Whether strands go on under each other, instead of each stretch on top being cut free. */
+	tucksUnder: z.boolean().default(true),
+	/** How round the ends of each stretch on top are, from 0 to 1. */
+	endRoundness: z.number().min(0).max(1).default(0),
+	/** How much darker a strand is where it goes under another, from 0 (flat) to 1. */
+	depth: z.number().min(0).max(1).default(0.5),
+	/** How far from there it's darker, as a share of the way to the middle of the stretch on top. */
+	depthReach: z.number().min(0.05).max(1).default(0.6),
+	/** How round a strand is: a flat ribbon at 0, a cord at 1. */
+	roundness: z.number().min(0).max(1).default(0.3),
+	/** How strong the light along the middle of a strand is. */
+	gloss: z.number().min(0).max(1).default(0.2),
+	/** How many fine lines run along each strand. */
+	fiberCount: z.number().int().min(0).max(16).default(0),
+	/** What runs along the strands, the first lowest: the fields work the first. */
+	streaks: z
+		.array(WeaveStreaksSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [WeaveStreaksSchema.parse({ id: "s1", share: 0 })]),
+	/** The lights that lie across it: the fields work the first. */
+	shines: z
+		.array(WeaveShineSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [WeaveShineSchema.parse({ id: "l1" })]),
 });
 
 /** A shape in the picture of One line, inside which the line runs finer, thicker or closer. */
@@ -1265,6 +1722,12 @@ export const PatternSchema = z.object({
 	dither: DitherSchema.prefault({}),
 	/** What only Nu Industrial goes by; every other kind leaves it alone. */
 	nuIndustrial: NuIndustrialSchema.prefault({}),
+	/** What only Sashiko goes by. */
+	sashiko: SashikoSchema.prefault({}),
+	/** What only Ridgelines go by. */
+	ridgelines: RidgelinesSchema.prefault({}),
+	/** What only a Weave goes by; every other kind leaves it alone. */
+	weave: WeaveSchema.prefault({}),
 	/** What only One line goes by. */
 	oneLine: OneLineSchema.prefault({}),
 	/**

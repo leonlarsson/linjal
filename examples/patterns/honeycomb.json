@@ -1,0 +1,30 @@
+{
+	"name": "Honeycomb",
+	"note": "Five steps of one honey color, the lightest and the darkest rare, with thick brown walls.",
+	"v": 4,
+	"pattern": {
+		"kind": "hexagons",
+		"seed": 16,
+		"size": 84,
+		"coloring": "palette",
+		"colors": [
+			"#f2a413",
+			"#f7b733",
+			"#ffd166",
+			"#c9770a",
+			"#fff0c4"
+		],
+		"colorShares": [
+			4,
+			4,
+			3,
+			1.4,
+			0.8
+		],
+		"hasLines": true,
+		"lineWidth": 8,
+		"lineColor": "#5a2f07"
+	},
+	"width": 1920,
+	"height": 1080
+}

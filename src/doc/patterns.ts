@@ -18,8 +18,10 @@ import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
 import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./patternAcross";
+import { listedMotifs, threadsOn } from "./patternCloth";
 import { ditherIn } from "./patternDither";
 import { heatmapIn } from "./patternHeat";
+import { withLandStyle } from "./patternLandforms";
 import {
 	archesIn,
 	confettiIn,
@@ -39,6 +41,7 @@ import { MOST_SQUARES } from "./patternOneLineCourse";
 import { ONE_LINE_COLORS, withOneLineLook } from "./patternOneLineLooks";
 import {
 	itemsOf,
+	MOTIF_OPTIONS,
 	OWN_LISTS,
 	ownItemName,
 	ownSettingName,
@@ -85,6 +88,8 @@ import {
 	stripesAcross,
 	withWholeDashes,
 } from "./patternRepeats";
+import { ridgelinesIn, ridgelinesLook } from "./patternRidgelines";
+import { sashikoIn } from "./patternSashiko";
 import {
 	bricksIn,
 	cellsIn,
@@ -96,6 +101,9 @@ import {
 	quiltIn,
 	twistedRaysIn,
 } from "./patternTilings";
+import { weaveIn } from "./patternWeave";
+import { WEAVE_STYLES } from "./patternWeaveDrafts";
+import { withWeaveLook } from "./patternWeaveLooks";
 import {
 	copiesShown,
 	distanceAcross,
@@ -115,12 +123,16 @@ import {
 	HeatSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
+	RidgelinesOrbSchema,
+	RidgelinesSchema,
+	SashikoSchema,
 	type TDoc,
 	type TGroup,
 	type TPaint,
 	type TPattern,
 	type TShape,
 	type TTransform,
+	WeaveSchema,
 } from "./schema";
 import { filledShapeFromPathData } from "./svgPath";
 import { crossingOfCells, edgeIdsOfSurfaceKey, freshTopologyOf, surfaceKeyOf } from "./topology";
@@ -193,6 +205,8 @@ export interface IPatternVariant {
 	 * applied then): so every seed, and every grid's tiles, keep their pattern.
 	 */
 	thrownOutlinedAs?: string;
+	/** Whoever uses it makes it themselves (a draft of their own), so it's no variation to offer. */
+	isMadeByHand?: boolean;
 	/** What's behind its marks, where this style isn't like its kind (`IPatternKind.ground`). */
 	ground?: "covered";
 }
@@ -204,6 +218,9 @@ export interface IColorSet {
 	/** The link version it came with, when not there from the start: older grids never throw it. */
 	addedIn?: number;
 }
+
+/** The settings a kind can start with a value of its own for (`startsWith`). */
+type TStartingSetting = "angle" | "stray" | "cellGap" | "lineWidth";
 
 export interface IPatternKind {
 	/** The link version it came with, when not there from the start: older grids never throw it. */
@@ -236,8 +253,8 @@ export interface IPatternKind {
 	/** The sizes and counts a random pattern of this kind is thrown between. */
 	randomSizes: [number, number];
 	randomCounts?: [number, number];
-	/** Its size and count in its small picture where it's picked. */
-	picture: { size: number; count?: number };
+	/** Its size and count in its small picture where it's picked, and how wide its lines may be there. */
+	picture: { size: number; count?: number; lineWidth?: number };
 	/**
 	 * The one amount the Simple settings show (`simpleSettingsOf()`): its size, or how many there
 	 * are where that's what tells one from another. Left out, its size if it has one.
@@ -250,9 +267,13 @@ export interface IPatternKind {
 	 * takes, Reset starts from the first, and a random one is thrown in them oftener than not.
 	 */
 	colorSets?: IColorSet[];
+	/** What it starts with where what any kind starts with doesn't suit it. */
+	startsWith?: Partial<Pick<TPatternOptions, TStartingSetting>>;
 	/** Its colors turn (`colorOffset`) in a way of its own, the backdrop with them, not by blending. */
 	turnsOwnColors?: boolean;
-	/** With `turnsOwnColors`: its first color, the backdrop, doesn't turn with the rest. */
+	/** Why Line style, Gap and Dash length do nothing here, where its lines are broken in a way of its own. */
+	whyNoLineStyle?: string;
+	/** Of one that turns its own colors: the first stays the backdrop's all the while, as in most kinds. */
 	keepsBackdrop?: boolean;
 	/**
 	 * What's behind its marks, when that isn't its first color: `covered`, nothing that shows, since
@@ -284,6 +305,9 @@ const MARK_MOODS: IPatternKind["moods"] = { busy: { size: 0 } };
 
 const MESH_USES: TPatternSetting[] = ["size", "stray", "coloring"];
 
+/** Why Massif and Crater have no height of their own. */
+const NO_LAND_HEIGHT =
+	"This land is a plain: each peak and valley on it has a height of its own, in their list.";
 /** Why a One line in any other style has no number of keys. */
 const ONLY_KEYS = "Only the Keys style is made of keys.";
 
@@ -741,6 +765,49 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		picture: { size: 5, count: 4 },
 	},
 	{
+		id: "ridgelines",
+		name: "Ridgelines",
+		family: "lines",
+		uses: ["count", "size", "height", "stray"],
+		addedIn: 6,
+		countName: "Lines",
+		countHint: "How many lines the land is drawn in.",
+		countRange: [3, 120],
+		sizeHint: "How far apart the land's hills and folds are.",
+		strayName: "Roughness",
+		strayHint: "How rough the land is: smooth at 0%.",
+		heightName: "Land height",
+		heightHint:
+			"How high the land itself rises. Each peak and valley put on it has a height of its own.",
+		variants: [
+			{ value: "massif", label: "Massif", leavesOut: { height: NO_LAND_HEIGHT } },
+			{ value: "range", label: "Range" },
+			{ value: "islands", label: "Islands" },
+			{ value: "dunes", label: "Dunes" },
+			{ value: "crater", label: "Crater", leavesOut: { height: NO_LAND_HEIGHT } },
+			{ value: "valley", label: "Valley" },
+		],
+		randomSizes: [90, 260],
+		randomCounts: [18, 70],
+		simpleAmount: "count",
+		moods: { wild: { height: 1 } },
+		picture: { size: 22, count: 15 },
+		// The ground, then from the horizon to the front; the last is the peaks' and the sun's.
+		colorSets: [
+			{ name: "Afterglow", colors: ["#120c1d", "#7148b8", "#dc4a78", "#ff9d5c", "#ffe9b8"] },
+			{ name: "Night", colors: ["#090d1a", "#33507f", "#8fb7e8", "#f3f7ff"] },
+			{ name: "Pen", colors: ["#f3ede1", "#1d1b19"] },
+			{ name: "Fjord", colors: ["#071a1c", "#1e6b6a", "#7fd0b0", "#f2f6d8"] },
+			{ name: "Dawn", colors: ["#1c1226", "#6b3a6e", "#f0715c", "#ffd39a"] },
+			{ name: "Mist", colors: ["#dfe7ea", "#9db4bf", "#4f7180", "#143240"] },
+			{ name: "Dunes", colors: ["#f6e7cf", "#d98a4e", "#8b3a22", "#2b1410"] },
+			{ name: "Flare", colors: ["#ff4b1f", "#1a0b08", "#fff1de"] },
+			{ name: "Ultramarine", colors: ["#1f2bff", "#8f9bff", "#ffffff"] },
+			{ name: "Arcade", colors: ["#07060f", "#5b2bff", "#ff2d9b", "#ffd84a"] },
+		],
+		simpleOwn: ["ridgelines.landFill"],
+	},
+	{
 		id: "dither",
 		name: "Dither",
 		family: "strewn",
@@ -829,11 +896,73 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		],
 	},
 	{
+		id: "sashiko",
+		name: "Sashiko",
+		family: "lines",
+		uses: ["size", "angle"],
+		addedIn: 5,
+		sizeHint: "How large the motif is.",
+		variants: MOTIF_OPTIONS,
+		randomSizes: [90, 180],
+		picture: { size: 46, lineWidth: 1.7 },
+		// Upright, in thread that shows.
+		startsWith: { angle: 0, lineWidth: 3.5 },
+		simpleOwn: ["sashiko.patchCount"],
+		turnsOwnColors: true,
+		whyNoLineStyle: "Sashiko is always in stitches: use Stitch length and Stitch gap.",
+		// The cloth first, then the threads.
+		colorSets: [
+			{ name: "Indigo", colors: ["#1d2d52", "#f5eddd"] },
+			{ name: "Mended", colors: ["#22355c", "#f3ead7", "#9db6cf", "#c9553c"] },
+			{ name: "Red Thread", colors: ["#e8dcc6", "#b2352a", "#2f3f63"] },
+			{ name: "Night Gold", colors: ["#17171b", "#d9a648", "#f2e7d0"] },
+			{ name: "Washed", colors: ["#b4c7d6", "#1f3a63", "#ffffff"] },
+			{ name: "Madder", colors: ["#8a2f2b", "#f7e9d5", "#e8b765"] },
+			{ name: "Moss", colors: ["#2f4038", "#efe6cf", "#cda24a"] },
+			{ name: "Charcoal", colors: ["#2c2d31", "#ebe5da", "#8fa3ad", "#d98a5b"] },
+		],
+	},
+	{
+		id: "weave",
+		name: "Weave",
+		family: "layers",
+		uses: ["size", "stray", "angle", "cellGap"],
+		addedIn: 7,
+		sizeHint: "How far it is from one strand to the next.",
+		strayName: "Uneven",
+		strayHint: "How much the strands differ in width, as those woven by hand do.",
+		gapHint: "How much of each strand's place is left open, where the first color shows.",
+		variants: WEAVE_STYLES,
+		randomSizes: [12, 116],
+		picture: { size: 13 },
+		startsWith: { angle: 0, stray: 0, cellGap: 0.06 },
+		simpleOwn: ["weave.warpOrder", "weave.depth"],
+		turnsOwnColors: true,
+		keepsBackdrop: true,
+		// The strands lie beside each other all over, with little more than a line of it between them.
+		ground: "covered",
+		// What shows between the strands first, then the warp's colors, then the weft's.
+		colorSets: [
+			{ name: "Loom", colors: ["#17222b", "#f2e4c8", "#1d7874", "#e9a23b", "#cf4a3c"] },
+			{ name: "Rattan", colors: ["#2b1a10", "#e6c58f", "#d3a05a", "#efd9ae"] },
+			{ name: "Denim", colors: ["#0c1734", "#22408a", "#3f6bb5", "#f1ece0"] },
+			{ name: "Linen", colors: ["#b9a98d", "#f3ecdf", "#e2d5bd", "#d2c1a3"] },
+			{ name: "Highland", colors: ["#0d1714", "#17503a", "#12264f", "#b8232c", "#efc648"] },
+			{ name: "Petticoat", colors: ["#54172c", "#f8bcc5", "#ee7c81", "#fde9dc"] },
+			{ name: "Newsprint", colors: ["#efeadf", "#17171b", "#f7f3ea"] },
+			{ name: "Lagoon", colors: ["#06262c", "#0e8f92", "#86d9bf", "#f4efdc"] },
+			{ name: "Shot silk", colors: ["#160a2b", "#5a2be0", "#8f4bff", "#ff4f87"] },
+			{ name: "Market day", colors: ["#24124d", "#ff5f57", "#ffb32c", "#22b8a6", "#f8f5ea"] },
+			{ name: "Graphite", colors: ["#0a0b0d", "#2a2d33", "#3c4149"] },
+			{ name: "Meadow", colors: ["#1d3325", "#7fa650", "#d9d57a", "#f4efd9"] },
+		],
+	},
+	{
 		id: "oneLine",
 		name: "One line",
 		family: "lines",
 		uses: ["size", "stray", "count", "angle"],
-		addedIn: 5,
+		addedIn: 8,
 		sizeHint: "How far apart the line runs from itself.",
 		strayName: "Twistiness",
 		strayHint: "How far the line strays from an even way: straight runs when low, turns when high.",
@@ -862,29 +991,41 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	},
 ];
 
-type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count">;
+type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
+	Partial<Pick<TPatternOptions, TStartingSetting>>;
 
 /** A kind's entry; an unknown id is the first. */
 export const patternKindOf = (id: TPatternKind) =>
 	PATTERN_KINDS.find((kind) => kind.id === id) ?? PATTERN_KINDS[0];
 
-/** A kind's own size and count: the middle of the ranges it's thrown between, which look good and make quickly. */
+/** A kind's own size and count: the middle of the ranges it's thrown between, which look good and make quickly. What else it starts with comes along. */
 const ownScaleOf = (id: TPatternKind) => {
 	const kind = patternKindOf(id);
 	const middleOf = ([low, high]: [number, number]) => Math.round((low + high) / 2);
-	return { size: middleOf(kind.randomSizes), count: middleOf(kind.randomCounts ?? [3, 8]) };
+	return {
+		size: middleOf(kind.randomSizes),
+		count: middleOf(kind.randomCounts ?? [3, 8]),
+		...kind.startsWith,
+	};
 };
 
 /**
  * Settings moved to another kind. What's about the picture stays (colours, lines, angle, the
  * seed); what's the pattern's own scale doesn't carry over, since a size or a count that suits
- * one kind can look wrong on the next, or be slow to make: both go to the new kind's own.
+ * one kind can look wrong on the next, or be slow to make: both go to the new kind's own, and
+ * so does whatever else a kind has a start of its own for.
  */
 export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatternKind): T => {
 	if (settings.kind === id) {
 		return settings;
 	}
-	return { ...settings, kind: id, ...ownScaleOf(id) };
+	// What the kind before started with for its own sake goes with it, unless it was changed.
+	const left = Object.entries(patternKindOf(settings.kind).startsWith ?? {})
+		.filter(([key, value]) => settings[key as TStartingSetting] === value)
+		.map(([key]) => [key, DEFAULT_PATTERN[key as TStartingSetting]]);
+	const next = { ...settings, ...Object.fromEntries(left), kind: id, ...ownScaleOf(id) };
+	// Another kind can have had a style by the same name.
+	return id === "ridgelines" ? withLandStyle(next, next.variant) : next;
 };
 
 /** The variant a pattern takes: the one asked for when its kind has it, else the kind's first. */
@@ -895,6 +1036,13 @@ export const variantOf = (options: Pick<TPatternOptions, "kind" | "variant">) =>
 		: (variants?.[0].value ?? "");
 };
 
+/** Settings in another of their kind's styles, with what that style starts with where it has more to it. */
+export const withVariant = <T extends Omit<TPatternOptions, "box">>(
+	settings: T,
+	variant: string,
+): T =>
+	settings.kind === "ridgelines" ? withLandStyle(settings, variant) : { ...settings, variant };
+
 /** The outline its marks take: the one asked for when its kind offers it, else the kind's first. */
 export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">): TMarkShape => {
 	const { markShapes } = patternKindOf(options.kind);
@@ -902,6 +1050,15 @@ export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">
 		? options.markShape
 		: (markShapes?.[0] ?? "circle");
 };
+
+/** Why a kind's style changes nothing it draws, or null when it does. */
+export const whyNoStyle = ({
+	kind,
+	sashiko,
+}: Pick<TPatternOptions, "kind" | "sashiko">): string | null =>
+	kind === "sashiko" && listedMotifs(sashiko).length > 0
+		? "It's sewn with the motifs chosen under Motifs, in All."
+		: null;
 
 /** Why a style doesn't draw by a setting of its kind, or null when it does. */
 export const whyLeftOut = (
@@ -985,6 +1142,8 @@ export const drawsLines = (options: Pick<TPatternOptions, "kind" | "variant">) =
 	return (
 		options.kind === "flow" ||
 		options.kind === "heatmap" ||
+		options.kind === "sashiko" ||
+		options.kind === "ridgelines" ||
 		options.kind === "oneLine" ||
 		(options.kind === "truchet" && variant !== "triangles") ||
 		(options.kind === "contours" && variant === "lines") ||
@@ -1040,16 +1199,27 @@ export const whySharesDontApply = (
  * they're the pattern itself.
  * - `cells`: a tiling's lines between its cells.
  * - `outlines`: a line round each filled shape.
+ * - `strands`: a line along the edges of a weave's strands, wherever they're on top.
  * - `contours`: contour bands' contour lines, drawn over the bands.
  * - `pattern`: lines are all it is (Truchet's arcs, Flow), always drawn.
  * - `none`: nothing to draw a line along (a colour wash).
  */
-export type TPatternLines = "cells" | "plates" | "outlines" | "contours" | "pattern" | "none";
+export type TPatternLines =
+	| "cells"
+	| "plates"
+	| "outlines"
+	| "strands"
+	| "contours"
+	| "pattern"
+	| "none";
 
 export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPatternLines => {
 	// Round its plates alone, not round everything printed on them.
 	if (options.kind === "nuIndustrial") {
 		return "plates";
+	}
+	if (options.kind === "weave") {
+		return "strands";
 	}
 	if (patternKindOf(options.kind).family === "mesh") {
 		return "cells";
@@ -1070,7 +1240,7 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
  * The timeline names a pattern's keyframed settings by it, so they read as the fields do.
  */
 export const patternSettingName = (
-	options: Pick<TPatternOptions, "kind"> & Partial<Pick<TPatternOptions, "heat">>,
+	options: Pick<TPatternOptions, "kind"> & Partial<Pick<TPatternOptions, "heat" | "ridgelines">>,
 	path: string,
 ): string => {
 	const kind = patternKindOf(options.kind);
@@ -1103,12 +1273,16 @@ export const patternSettingName = (
 		flowShift: "Flow",
 	};
 	return (
-		(options.heat && first === "heat" ? ownItemName(options.heat, path) : null) ??
+		ownItemName(options, path) ??
 		ownSettingName(path, options) ??
 		names[first] ??
 		first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
 	);
 };
+
+/** Why a pattern's lines take no style (solid, dashed or dotted), or null when they do. */
+export const whyLineStyleIsOff = ({ kind }: Pick<TPatternOptions, "kind">): string | null =>
+	patternKindOf(kind).whyNoLineStyle ?? null;
 
 /**
  * Why a pattern's lines can't be put to one side of their edges, or null when they can: only
@@ -1127,6 +1301,7 @@ export const whyLinePositionIsOff = (
 		pattern: "These lines are the pattern itself, so they have no inside or outside.",
 		none: "This kind has no lines.",
 		outlines: null,
+		strands: "They always run just inside each strand's edges, or its neighbors would hide them.",
 		contours: "Only Bands' contour lines have an uphill and a downhill side.",
 	}[lines];
 };
@@ -1137,6 +1312,7 @@ export const lineSwitchNameOf = (lines: TPatternLines) =>
 			cells: "Cell lines",
 			plates: "Plate lines",
 			outlines: "Outlines",
+			strands: "Strand lines",
 			contours: "Contour lines",
 		}) as const
 	)[lines as "cells"] ?? null;
@@ -1191,6 +1367,9 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	heat: HeatSchema.parse({}),
 	dither: DitherSchema.parse({}),
 	nuIndustrial: NuIndustrialSchema.parse({}),
+	sashiko: SashikoSchema.parse({}),
+	ridgelines: RidgelinesSchema.parse({}),
+	weave: WeaveSchema.parse({}),
 	oneLine: OneLineSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
@@ -1369,6 +1548,9 @@ export const randomPattern = (
 		heat: HeatSchema.parse({}),
 		dither: DitherSchema.parse({}),
 		nuIndustrial: NuIndustrialSchema.parse({}),
+		sashiko: SashikoSchema.parse({}),
+		ridgelines: RidgelinesSchema.parse({}),
+		weave: WeaveSchema.parse({}),
 		oneLine: OneLineSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
@@ -1401,7 +1583,8 @@ const withOwnLook = (
 ): Omit<TPatternOptions, "box"> => {
 	const thrown = withOwnThrown(settings, random);
 	if (thrown.kind === "oneLine") {
-		return withOneLineLook(thrown, random);
+		// A look sets all there is to it: how far its settings are thrown is for the moods to go by.
+		return withOneLineLook(settings, random);
 	}
 	if (thrown.kind === "nuIndustrial") {
 		// Its own colors suit it best, on any of them: the ground is the loudest thing.
@@ -1432,6 +1615,25 @@ const withOwnLook = (
 			cellGap: random() < 0.7 ? 0 : 0.04,
 		};
 	}
+	if (thrown.kind === "sashiko") {
+		const sets = patternKindOf(thrown.kind).colorSets ?? PATTERN_COLOR_SETS;
+		const [isOwn, dealt, isUpright, turn, thickness] = Array.from({ length: 5 }, random);
+		return {
+			...thrown,
+			colors: isOwn < 0.8 ? sets[Math.floor(dealt * sets.length)].colors : thrown.colors,
+			// Sewn along the cloth's own threads as a rule, or halfway across them.
+			angle: isUpright < 0.88 ? 0 : [45, 90, -45, 30][Math.floor(turn * 4)],
+			lineStyle: "solid",
+			// As thick as goes with how large the motif is.
+			lineWidth: Math.max(Math.round(thrown.size * (0.022 + thickness * 0.016) * 2) / 2, 2),
+		};
+	}
+	if (thrown.kind === "ridgelines") {
+		return ridgelinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+	if (thrown.kind === "weave") {
+		return withWeaveLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -1457,11 +1659,44 @@ const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T):
 			};
 
 /**
- * A throw with what someone placed or added in the pattern it's thrown over (the same kind):
- * hotspots and their connections, and every further one of a list of the kind's own.
+ * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
+ * hotspots with what connects them, chosen motifs, a weave's stripes and areas, a land's peaks and
+ * valleys, and its suns and moons, once one of them was placed or changed, and its lights from
+ * beside it and the colors of its peaks where there are several (one is a setting like the rest);
+ * and all that was added to a line's lists after the first, which is thrown.
  */
-export const withPlacedOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T =>
-	withAddedItemsOf(from, withHotspotsOf(from, to));
+export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
+	const next = withHotspotsOf(from, to);
+	const { motifs } = from.sashiko;
+	const { landforms, orbs, lights, peakBands } = from.ridgelines;
+	const { warpStripes, weftStripes, areas } = from.weave;
+	const kept = {
+		...(warpStripes.length > 0 && {
+			warpStripes,
+			mirrorsWarpStripes: from.weave.mirrorsWarpStripes,
+			// Whether the weft takes them too, or has colors of its own.
+			weftOrder: from.weave.weftOrder,
+			splitsColors: from.weave.splitsColors,
+		}),
+		...(weftStripes.length > 0 && {
+			weftStripes,
+			mirrorsWeftStripes: from.weave.mirrorsWeftStripes,
+		}),
+		...(areas.length > 0 && { areas }),
+	};
+	return withAddedItemsOf(from, {
+		...next,
+		sashiko: { ...next.sashiko, ...(motifs.length > 0 && { motifs }) },
+		ridgelines: {
+			...next.ridgelines,
+			...(landforms.some((one) => one.isPlaced) && { landforms }),
+			...(orbs.some((orb) => orb.isPlaced) && { orbs }),
+			...(lights.length > 1 && { lights }),
+			...(peakBands.length > 1 && { peakBands }),
+		},
+		weave: { ...next.weave, ...kept },
+	});
+};
 
 /** The colour of a mesh's lines: the one chosen, or a darker shade of the first colour. */
 export const patternLineColor = (options: Pick<TPatternOptions, "lineColor" | "colors">) =>
@@ -2567,6 +2802,9 @@ const OTHERS: Partial<
 	heatmap: heatmapIn,
 	dither: ditherIn,
 	nuIndustrial: nuIndustrialIn,
+	sashiko: sashikoIn,
+	ridgelines: ridgelinesIn,
+	weave: weaveIn,
 	oneLine: oneLineIn,
 };
 
@@ -2675,7 +2913,12 @@ const clippedToBox = (
 /** Whether there are colours enough for `colorOffset` to turn through; most kinds' backdrops don't. */
 export const canTurnColors = ({ kind, colors }: Pick<TPatternOptions, "kind" | "colors">) => {
 	const { family, turnsOwnColors, keepsBackdrop } = patternKindOf(kind);
-	return colors.length - (family === "mesh" || (turnsOwnColors && !keepsBackdrop) ? 0 : 1) > 1;
+	if (kind === "sashiko") {
+		// Its cloth stays as it is, and only what reads on it is thread.
+		return threadsOn(colors, 0).length > 1;
+	}
+	const turnsAll = family === "mesh" || (turnsOwnColors && !keepsBackdrop);
+	return colors.length - (turnsAll ? 0 : 1) > 1;
 };
 
 /**
@@ -3022,6 +3265,9 @@ export const simpleSettingsOf = (kind: IPatternKind): TPatternSetting[] => {
 	return kind.uses.includes("markShape") ? [amount, "markShape"] : [amount];
 };
 
+/** What a sun or moon has until it's changed, which no throw does. */
+const DEFAULT_SEPARATION = RidgelinesOrbSchema.shape.separation.parse(undefined);
+
 /**
  * The settings the Simple settings leave out for these settings' kind, by the names the fields
  * show, each with whether it differs from `since` (where the kind starts, unless given: the
@@ -3044,6 +3290,7 @@ const underAll = (
 	const lines = linesOf(settings);
 	const switchName = lineSwitchNameOf(lines);
 	const areOn = linesAreOn(settings);
+	const isStyled = lines !== "none" && !whyLineStyleIsOff(settings);
 	const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
 	const all: [boolean, boolean, string][] = [
 		[hidden("stray"), settings.stray !== start.stray, kind.strayName ?? "Irregular"],
@@ -3071,7 +3318,7 @@ const underAll = (
 			"Line width",
 		],
 		[
-			lines !== "none",
+			isStyled,
 			(isDrawn || settings.hasLines) && settings.lineStyle !== start.lineStyle,
 			"Line style",
 		],
@@ -3079,14 +3326,14 @@ const underAll = (
 		[lines !== "none", areOn && settings.lineOpacity !== start.lineOpacity, "Line opacity"],
 		[lines !== "none", (isDrawn || areOn) && settings.lineEnds !== start.lineEnds, "Line ends"],
 		[
-			lines !== "none",
+			isStyled,
 			(isDrawn || areOn) &&
 				settings.lineStyle !== "solid" &&
 				settings.lineGapScale !== start.lineGapScale,
 			"Gap",
 		],
 		[
-			lines !== "none",
+			isStyled,
 			(isDrawn || areOn) &&
 				settings.lineStyle === "dashed" &&
 				settings.lineDashScale !== start.lineDashScale,
@@ -3119,6 +3366,27 @@ const underAll = (
 			!same(settings.heat.connections, start.heat.connections),
 			"Connections",
 		],
+		[
+			settings.kind === "sashiko",
+			!same(settings.sashiko.motifs, start.sashiko.motifs),
+			"Chosen motifs",
+		],
+		[
+			settings.kind === "ridgelines" && settings.ridgelines.orbs.length > 1,
+			settings.ridgelines.orbs.some(({ separation }) => separation !== DEFAULT_SEPARATION),
+			"Separation",
+		],
+		...(
+			[
+				["warpStripes", "Warp stripes"],
+				["weftStripes", "Weft stripes"],
+				["areas", "Areas"],
+			] as const
+		).map(([list, name]): [boolean, boolean, string] => [
+			settings.kind === "weave",
+			!same(settings.weave[list], start.weave[list]),
+			name,
+		]),
 		...OWN_LISTS.filter(({ path }) => path.startsWith(`${settings.kind}.`)).map(
 			(list): [boolean, boolean, string] => [
 				itemsOf(settings, list).length > 1,

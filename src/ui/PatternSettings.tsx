@@ -1,8 +1,22 @@
-import { type ComponentProps, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+	type ComponentProps,
+	type CSSProperties,
+	createContext,
+	Fragment,
+	type ReactNode,
+	useContext,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
+import { flushSync } from "react-dom";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { thrownFrom } from "#/doc/patternHolds";
+import { shuffled, thrownFrom } from "#/doc/patternHolds";
+import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
+import { motifOf } from "#/doc/patternMotifs";
 import {
 	hasOwnKeys,
 	type IPatternMotionPreset,
@@ -18,32 +32,51 @@ import {
 	type TPatternMotion,
 	withDuration,
 	withKeyClicked,
+	withMovingSkyKept,
 	withPreset,
 } from "#/doc/patternMotion";
 import {
+	AREA_SETTINGS,
 	CONNECTION_SETTINGS,
+	dealtAsChosen,
 	freeIdIn,
 	HOTSPOT_SETTINGS,
 	type IOwnList,
+	type IPlacedList,
 	itemSettingsOf,
 	itemsOf,
 	itemsPatch,
-	MOST_HOTSPOTS,
-	newHotspot,
+	LANDFORM_SETTINGS,
+	MOST_AREAS,
+	MOST_MOTIFS,
+	MOST_STRIPES,
+	MOTIF_OPTIONS,
+	MOTIF_SETTINGS,
+	newArea,
 	newItemFor,
+	newMotif,
+	ORB_SETTINGS,
 	OWN_LISTS,
+	oneColor,
 	ownGroupsOf,
 	ownPatch,
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	pickedIn,
+	placedListsOf,
+	SASHIKO_MOTIFS_GROUP,
+	STRIPE_SETTINGS,
+	type TChosenMotif,
 	type TConnection,
 	type THotspot,
+	type TOrb,
 	type TOwnSetting,
+	WEAVE_AREAS_GROUP,
+	WEAVE_STRIPES_GROUP,
 	withOwnScaled,
-	withoutHotspot,
 } from "#/doc/patternOwnSettings";
-import { sharesOf } from "#/doc/patternParts";
+import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
 	changedUnderAll,
@@ -71,14 +104,25 @@ import {
 	variantOf,
 	whyLeftOut,
 	whyLinePositionIsOff,
+	whyLineStyleIsOff,
 	whyNoAngle,
 	whyNoLineWidth,
+	whyNoStyle,
 	whySharesDontApply,
 	withKind,
+	withVariant,
 } from "#/doc/patterns";
+import type { TWeaveArea } from "#/doc/patternWeaveAreas";
+import { hasDraft } from "#/doc/patternWeaveDrafts";
+import {
+	dealtStripes,
+	newStripe,
+	type TWeaveStripe,
+	withStripeColors,
+} from "#/doc/patternWeaveStripes";
 import { HeatSchema, type TDoc } from "#/doc/schema";
 import { holdNothing } from "#/editor/patternChoices";
-import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
+import type { IPatternExample } from "#/editor/patternExamples";
 import {
 	readSettingsMode,
 	rememberSettingsMode,
@@ -86,7 +130,6 @@ import {
 	type TPatternSettingsMode,
 } from "#/editor/patterns";
 import { mixColors } from "#/lib/color";
-import { keepOnHotReload } from "#/lib/hot";
 import { renderToCanvas } from "#/render/drawCanvas";
 
 import { BottomBar } from "./BottomBar";
@@ -96,8 +139,10 @@ import { KeyToggle } from "./KeyButton";
 import {
 	Button,
 	ColorField,
+	ColorSwatch,
 	Field,
 	FieldRow,
+	FoldedFieldsContext,
 	Hint,
 	Icon,
 	IconButton,
@@ -120,11 +165,13 @@ import {
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
+import { PatternExamples } from "./PatternExamples";
 import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
+import { WeaveDraft } from "./WeaveDraft";
 
 import styles from "./PatternSettings.module.css";
 
@@ -183,7 +230,7 @@ const drawKindPicture = (
 	settings: TPatternSettings,
 ) => {
 	const { hasLines } = settings;
-	const { picture } = patternKindOf(kind);
+	const { picture, startsWith } = patternKindOf(kind);
 	// Each kind as it first is: its own first variant and marks, round the middle.
 	const made = makePattern({
 		...withOwnScaled(
@@ -194,6 +241,9 @@ const drawKindPicture = (
 				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
 				dither: DEFAULT_PATTERN.dither,
 				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
+				sashiko: DEFAULT_PATTERN.sashiko,
+				ridgelines: DEFAULT_PATTERN.ridgelines,
+				weave: DEFAULT_PATTERN.weave,
 				oneLine: DEFAULT_PATTERN.oneLine,
 			},
 			OWN_IN_PICTURE,
@@ -216,7 +266,8 @@ const drawKindPicture = (
 		hasLines: patternKindOf(kind).family === "mesh" && hasLines,
 		seed: 3,
 		// The picture is a quarter of an artboard's size: its lines are kept thin.
-		lineWidth: Math.min(settings.lineWidth, 1),
+		lineWidth: picture.lineWidth ?? Math.min(settings.lineWidth, 1),
+		angle: startsWith?.angle ?? settings.angle,
 		box: { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height },
 	});
 	showPicture(
@@ -232,52 +283,6 @@ const showPicture = (shown: HTMLCanvasElement, doc: TDoc, scale: number) => {
 	shown.width = drawn.width;
 	shown.height = drawn.height;
 	shown.getContext("2d")?.drawImage(drawn, 0, 0);
-};
-
-/**
- * An example is made at a size near the one it was made for, so its line widths and sizes look
- * as they do full size, and drawn down to a picture's.
- */
-const EXAMPLE_BOX = { width: 960, height: 600 };
-
-/** Examples' pictures already drawn this visit: they never change, so each is drawn once. */
-const drawnExamples = keepOnHotReload(
-	"patternExamplePictures",
-	() => new Map<string, HTMLCanvasElement>(),
-);
-
-/** A moving example as a small picture of its first frame. */
-const ExamplePicture = ({ example }: { example: IPatternExample }) => {
-	const canvas = useRef<HTMLCanvasElement>(null);
-	useEffect(() => {
-		const shown = canvas.current;
-		if (!shown) {
-			return;
-		}
-		const draw = () => {
-			const box = { minX: 0, minY: 0, maxX: EXAMPLE_BOX.width, maxY: EXAMPLE_BOX.height };
-			const made = makePattern({ ...example.settings, box });
-			showPicture(
-				shown,
-				newDoc({ ...EXAMPLE_BOX, ...made }),
-				(PICTURE.width * PICTURE.scale) / EXAMPLE_BOX.width,
-			);
-			const kept = document.createElement("canvas");
-			kept.width = shown.width;
-			kept.height = shown.height;
-			kept.getContext("2d")?.drawImage(shown, 0, 0);
-			drawnExamples.set(example.id, kept);
-		};
-		const known = drawnExamples.get(example.id);
-		if (known) {
-			shown.width = known.width;
-			shown.height = known.height;
-			shown.getContext("2d")?.drawImage(known, 0, 0);
-			return;
-		}
-		return drawPictureSoon(shown, draw);
-	}, [example]);
-	return <canvas ref={canvas} className={styles.picture} />;
 };
 
 const COLORINGS: { value: TPatternColoring; label: string }[] = [
@@ -299,6 +304,7 @@ const LINE_SWITCH_HINTS: Partial<Record<TPatternLines, string>> = {
 	cells: "Draws the lines between the cells.",
 	plates: "Draws a line round each plate.",
 	outlines: "Draws a line round each shape.",
+	strands: "Draws a line along both edges of each strand.",
 	contours: "Draws the contour lines over the bands.",
 };
 
@@ -307,6 +313,7 @@ const AUTO_LINE_COLOR: Record<TPatternLines, string> = {
 	cells: "Auto is a darker shade of the first color.",
 	plates: "Auto is the color that reads best on the first.",
 	outlines: "Auto is a darker shade of the first color.",
+	strands: "Auto is a darker shade of the first color.",
 	contours: "Auto is a darker shade of each band.",
 	pattern: "Auto takes the colors.",
 	none: "",
@@ -356,9 +363,34 @@ interface IRowGripProps {
 	count: number;
 	/** What a row holds, for the grip's name: "color", "border". */
 	itemName: string;
+	/** The number a row's item goes by, where that isn't its place in the rows. */
+	itemNumber?: number;
 	/** Puts the item at `index` at another place. */
 	onMove: (from: number, to: number) => void;
 }
+
+/** Whether a list's rows show their settings, which its rows and their grips change. */
+interface IPickFold {
+	isFolded: boolean;
+	setIsFolded: (isFolded: boolean) => void;
+	/** While a row is dragged, the settings are out of the way whether folded or not. */
+	setIsDragging: (isDragging: boolean) => void;
+}
+
+const PickFoldContext = createContext<IPickFold | null>(null);
+
+/** Changes what's shown while `held` stays where it is on screen, as far as its column can scroll. */
+const holdingStill = (held: Element | null, change: () => void) => {
+	const before = held?.getBoundingClientRect().top ?? 0;
+	flushSync(change);
+	let scroller = held?.parentElement;
+	while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) {
+		scroller = scroller.parentElement;
+	}
+	if (held && scroller) {
+		scroller.scrollTop += held.getBoundingClientRect().top - before;
+	}
+};
 
 /**
  * The handle that reorders a row of a list (the colours): dragged to the row the
@@ -372,8 +404,10 @@ interface IRowGripProps {
 const sharesFor = (shares: number[], count: number, change: (list: number[]) => number[]) =>
 	shares.length === 0 ? [] : change(Array.from({ length: count }, (_, i) => shares[i] ?? 1));
 
-const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
+const RowGrip = ({ index, count, itemName, itemNumber = index + 1, onMove }: IRowGripProps) => {
 	const grip = useRef<HTMLButtonElement>(null);
+	const [isHeld, setIsHeld] = useState(false);
+	const fold = useContext(PickFoldContext);
 	// A drag outlives the render it began in, so it reads the colours as they are now from here.
 	const latest = useRef({ count, onMove });
 	latest.current = { count, onMove };
@@ -393,19 +427,31 @@ const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 		<IconButton
 			ref={grip}
 			icon="grip"
-			label={`Drag to reorder ${itemName} ${index + 1}`}
+			label={`Drag to reorder ${itemName} ${itemNumber}`}
 			size="sm"
 			disabled={count <= 1}
+			data-held={isHeld || undefined}
 			onPointerDown={(event) => {
 				if (count <= 1) {
 					return;
 				}
 				event.preventDefault();
 				let at = index;
+				const hold = (isHolding: boolean) =>
+					holdingStill(grip.current, () => {
+						setIsHeld(isHolding);
+						fold?.setIsDragging(isHolding);
+					});
+				const topOf = () => grip.current?.getBoundingClientRect().top ?? 0;
+				const before = topOf();
+				hold(true);
+				// A column that can't scroll far enough leaves the row somewhere else than the pointer.
+				const shift = topOf() - before;
 				// The colour goes to the row the pointer is over, as the rows are now.
 				const follow = (move: PointerEvent) => {
 					const rows = rowsOf();
-					let over = rows.findIndex((row) => move.clientY < row.getBoundingClientRect().bottom);
+					const y = move.clientY + shift;
+					let over = rows.findIndex((row) => y < row.getBoundingClientRect().bottom);
 					if (over === -1) {
 						over = rows.length - 1;
 					}
@@ -417,6 +463,7 @@ const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 					window.removeEventListener("pointermove", follow);
 					window.removeEventListener("pointerup", stop);
 					window.removeEventListener("pointercancel", stop);
+					hold(false);
 				};
 				window.addEventListener("pointermove", follow);
 				window.addEventListener("pointerup", stop);
@@ -436,9 +483,8 @@ const KIND_WORDS = [
 	...PATTERN_KINDS.map((one) => one.name),
 ].join(" ");
 
-/** What a search finds the presets by, and the examples. */
+/** What a search finds the presets by. */
 const PRESET_WORDS = ["Motion presets Still", ...PATTERN_MOTIONS.map((one) => one.name)].join(" ");
-const EXAMPLE_WORDS = ["Examples", ...PATTERN_EXAMPLES.map((one) => one.name)].join(" ");
 
 interface ISearchableProps {
 	/** What a search finds it by: its name and the names of what's in it. */
@@ -577,28 +623,55 @@ interface IPickRowProps {
 	sample: ReactNode;
 	text: string;
 	isPicked: boolean;
+	/** The handle that reorders it, where the order means something. */
+	grip?: ReactNode;
 	onPick: () => void;
 	onRemove: () => void;
 }
 
-/** One of several (a border, a placed hotspot) in a list: a click shows its settings under it. */
-const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowProps) => (
-	<div className={styles.pickRow} data-picked={isPicked || undefined}>
-		<button
-			type="button"
-			className={styles.pickButton}
-			aria-pressed={isPicked}
-			aria-label={name}
-			onClick={onPick}
-		>
-			{sample}
+/**
+ * One of several (a border, a placed hotspot) in a list: a click shows its settings under it, and
+ * another folds them away.
+ */
+const PickRow = ({ name, sample, text, isPicked, grip, onPick, onRemove }: IPickRowProps) => {
+	const fold = useContext(PickFoldContext);
+	const setIsFolded = fold?.setIsFolded;
+	// One picked elsewhere (on the picture, or just added) opens too.
+	useEffect(() => {
+		if (isPicked) {
+			setIsFolded?.(false);
+		}
+	}, [isPicked, setIsFolded]);
+	return (
+		<div className={styles.pickRow} data-picked={isPicked || undefined}>
+			<button
+				type="button"
+				className={styles.pickButton}
+				aria-pressed={isPicked}
+				aria-expanded={isPicked && !fold?.isFolded}
+				aria-label={name}
+				onClick={() => (isPicked ? setIsFolded?.(!fold?.isFolded) : onPick())}
+			>
+				<span className={styles.pickChevron}>
+					<Icon name="chevronRight" size={12} />
+				</span>
 
-			<span className={styles.pickText}>{text}</span>
-		</button>
+				{sample}
 
-		<IconButton icon="trash" label={`Remove ${name.toLowerCase()}`} size="sm" onClick={onRemove} />
-	</div>
-);
+				<span className={styles.pickText}>{text}</span>
+			</button>
+
+			{grip}
+
+			<IconButton
+				icon="trash"
+				label={`Remove ${name.toLowerCase()}`}
+				size="sm"
+				onClick={onRemove}
+			/>
+		</div>
+	);
+};
 
 interface IPickListProps {
 	/** What the list is of, where its section holds more than the list. */
@@ -625,6 +698,8 @@ const PickList = ({
 }: IPickListProps) => {
 	const query = usePanelFilter();
 	const isFound = query !== "" && matchesFilter(`${label} ${keywords}`, query);
+	const [isFolded, setIsFolded] = useState(false);
+	const [isDragging, setIsDragging] = useState(false);
 	return (
 		<div
 			className={styles.pickSection}
@@ -645,7 +720,11 @@ const PickList = ({
 					</PanelFilter>
 				</div>
 
-				{children}
+				<PickFoldContext.Provider value={{ isFolded, setIsFolded, setIsDragging }}>
+					<FoldedFieldsContext.Provider value={isFolded || isDragging}>
+						{children}
+					</FoldedFieldsContext.Provider>
+				</PickFoldContext.Provider>
 			</PanelFilter>
 		</div>
 	);
@@ -687,6 +766,8 @@ interface IItemFieldsProps<T extends { id: string }> {
 	path: string;
 	item: T;
 	settings: TOwnSetting<T>[];
+	/** Why one of them changes nothing because of the rest of the pattern, by its path. */
+	whyOff?: (path: string) => string | null;
 	keyOf: (path: string, name: string) => ReactNode;
 	onChange: (item: T) => void;
 }
@@ -697,19 +778,40 @@ const ItemFields = <T extends { id: string }>({
 	path,
 	item,
 	settings,
+	whyOff,
 	keyOf,
 	onChange,
-}: IItemFieldsProps<T>) =>
-	settings.map((one) => (
-		<OwnField
-			key={one.path}
-			setting={one}
-			value={item[one.path as keyof T]}
-			off={one.whyOff?.(item) ?? null}
-			action={keyOf(`${path}.${item.id}.${one.path}`, `${name} ${one.name.toLowerCase()}`)}
-			onChange={(value) => onChange({ ...item, [one.path]: value })}
-		/>
-	));
+}: IItemFieldsProps<T>) => {
+	const fieldOf = (one: TOwnSetting<T>) => {
+		// A setting in a group of its own: `finish.gloss`.
+		const [first, second] = one.path.split(".");
+		const held = item[first as keyof T];
+		return (
+			<OwnField
+				key={one.path}
+				setting={one}
+				value={second ? (held as Record<string, unknown>)[second] : held}
+				off={one.whyOff?.(item) ?? whyOff?.(one.path) ?? null}
+				action={keyOf(`${path}.${item.id}.${one.path}`, `${name} ${one.name.toLowerCase()}`)}
+				onChange={(value) =>
+					onChange({ ...item, [first]: second ? { ...held, [second]: value } : value })
+				}
+			/>
+		);
+	};
+	return settings
+		.filter((one) => !one.ownerPath)
+		.map((one) => {
+			const owned = settings.filter(({ ownerPath }) => ownerPath === one.path);
+			return owned.length === 0 ? (
+				fieldOf(one)
+			) : (
+				<OwnedFields key={one.path} name={one.name} owner={fieldOf(one)}>
+					{owned.map(fieldOf)}
+				</OwnedFields>
+			);
+		});
+};
 
 /** An item of a list with another in its place. */
 const withItem = <T extends { id: string }>(items: T[], item: T) =>
@@ -721,64 +823,127 @@ interface IHeatListProps {
 	onChange: (heat: TPatternSettings["heat"]) => void;
 }
 
+/** What each way of drawing an orb is called, as its Style field says it. */
+const ORB_STYLE_NAMES = Object.fromEntries(
+	ORB_SETTINGS.flatMap((one) =>
+		one.type === "choice" ? one.options.map(({ value, label }) => [value, label]) : [],
+	),
+);
+
 const inPercent = (share: number) => Math.round(share * 100);
 
-interface IHotspotsProps extends IHeatListProps {
-	count: number;
-	places?: IHotspotPlaces;
+/** The same for one of the lists. */
+interface IListPlaces {
+	isOn: boolean;
+	onToggle: (isOn: boolean) => void;
+	pickedId: string | null;
+	onPick: (id: string) => void;
+}
+
+const placesOfList = (
+	places: IPicturePlaces | undefined,
+	id: IPlacedList["id"],
+): IListPlaces | undefined =>
+	places && {
+		isOn: places.placingIn === id,
+		onToggle: (isOn) => places.onPlacingIn(isOn ? id : null),
+		pickedId: places.pickedIds[id] ?? null,
+		onPick: (picked) => places.onPick(id, picked),
+	};
+
+interface IPlacingButtonsProps {
+	list: IPlacedList;
+	/** What adding one does, as the button's tooltip. */
+	hint: string;
+	/** Placing them on the picture itself, where there's a picture to place them on. */
+	places?: IListPlaces;
+	onAdd: (what?: string) => void;
+}
+
+/** The buttons of a list of things placed on the picture: one more, and placing them there by hand. */
+const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => {
+	const isFull = list.items.length >= list.most;
+	const name = list.name.toLowerCase();
+	const adds = list.adds ?? [{ value: "", label: name }];
+	return (
+		<>
+			<div className={styles.adds}>
+				{adds.map(({ value, label }) => {
+					const addButton = (
+						<Button
+							key={value}
+							size="sm"
+							icon="plus"
+							disabled={isFull}
+							disabledReason={`${list.most} ${list.names.toLowerCase()} at most`}
+							aria-label={`Add ${label.toLowerCase()}`}
+							onClick={() => onAdd(value || undefined)}
+						>
+							{list.adds ? label : `Add ${label}`}
+						</Button>
+					);
+					return isFull ? (
+						addButton
+					) : (
+						<Tooltip key={value} label={hint}>
+							{addButton}
+						</Tooltip>
+					);
+				})}
+			</div>
+
+			<Button
+				size="sm"
+				icon={places?.isOn ? "check" : "target"}
+				disabled={!places}
+				disabledReason="Works on the patterns page, for one pattern"
+				aria-label={`${places?.isOn ? "Done placing" : "Place on picture"}, ${list.names.toLowerCase()}`}
+				onClick={() => places?.onToggle(!places.isOn)}
+			>
+				{places?.isOn ? "Done placing" : "Place on picture"}
+			</Button>
+		</>
+	);
+};
+
+/** Which one of such a list is picked: the picture's too, where they're placed on it. */
+const usePickedPlace = (places?: IListPlaces) => {
+	const [ownPickedId, setOwnPickedId] = useState<string | null>(null);
+	return places
+		? { pickedId: places.pickedId, setPickedId: places.onPick }
+		: { pickedId: ownPickedId, setPickedId: setOwnPickedId };
+};
+
+interface IPlacedListProps {
+	settings: TPatternSettings;
+	list: IPlacedList;
+	places?: IListPlaces;
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (patch: Partial<TPatternSettings>) => void;
 }
 
 /** The hotspots put where they're wanted, as a list, and the settings of the one picked. */
-const Hotspots = ({ heat, count, places, keyOf, onChange }: IHotspotsProps) => {
+const Hotspots = ({ settings, list, places, keyOf, onChange }: IPlacedListProps) => {
+	const { heat, count } = settings;
 	const { points } = heat;
-	// The one picked is the picture's too, where they're placed on it.
-	const [ownPickedId, setOwnPickedId] = useState<string | null>(null);
-	const pickedId = places ? places.pickedId : ownPickedId;
-	const setPickedId = places ? places.onPick : setOwnPickedId;
-	const picked = points.find((point) => point.id === pickedId) ?? points.at(-1);
+	const { pickedId, setPickedId } = usePickedPlace(places);
+	const picked = pickedIn(points, pickedId);
 	const thrown = Math.max(Math.round(count) - points.length, 0);
-	const isFull = points.length >= MOST_HOTSPOTS;
-	const addButton = (
-		<Button
-			size="sm"
-			icon="plus"
-			disabled={isFull}
-			disabledReason={`${MOST_HOTSPOTS} hotspots at most`}
-			onClick={() => {
-				const added = newHotspot(points);
-				onChange({ ...heat, points: [...points, added] });
-				setPickedId(added.id);
-			}}
-		>
-			Add hotspot
-		</Button>
-	);
 	return (
 		<PickList
 			keywords={points.length === 0 ? "across down pull" : ""}
 			holdsStill={places?.isOn}
 			add={
-				<>
-					{isFull ? (
-						addButton
-					) : (
-						<Tooltip
-							label={`Puts a hotspot exactly where you want it. It counts among Hotspots above: ${thrown} of those ${thrown === 1 ? "is" : "are"} placed at random now.`}
-						>
-							{addButton}
-						</Tooltip>
-					)}
-
-					<Button
-						size="sm"
-						icon={places?.isOn ? "check" : "target"}
-						disabled={!places}
-						disabledReason="Works on the patterns page, for one pattern"
-						onClick={() => places?.onToggle(!places.isOn)}
-					>
-						{places?.isOn ? "Done placing" : "Place on picture"}
-					</Button>
-				</>
+				<PlacingButtons
+					list={list}
+					hint={`Puts a hotspot exactly where you want it. It counts among Hotspots above: ${thrown} of those ${thrown === 1 ? "is" : "are"} placed at random now.`}
+					places={places}
+					onAdd={() => {
+						const { patch, id } = list.withAdded();
+						onChange(patch);
+						setPickedId(id);
+					}}
+				/>
 			}
 		>
 			{points.map((point, place) => (
@@ -802,7 +967,7 @@ const Hotspots = ({ heat, count, places, keyOf, onChange }: IHotspotsProps) => {
 							text={`${place + 1}: ${inPercent(point.x)}%, ${inPercent(point.y)}% · pull ${inPercent(point.pull)}%`}
 							isPicked={point === picked}
 							onPick={() => setPickedId(point.id)}
-							onRemove={() => onChange(withoutHotspot(heat, point.id))}
+							onRemove={() => onChange(list.without(point.id))}
 						/>
 					}
 				>
@@ -813,11 +978,235 @@ const Hotspots = ({ heat, count, places, keyOf, onChange }: IHotspotsProps) => {
 							item={picked}
 							settings={HOTSPOT_SETTINGS}
 							keyOf={keyOf}
-							onChange={(point) => onChange({ ...heat, points: withItem(points, point) })}
+							onChange={(point) => onChange({ heat: { ...heat, points: withItem(points, point) } })}
 						/>
 					)}
 				</OwnedFields>
 			))}
+		</PickList>
+	);
+};
+
+/** How an orb looks, small: its style and color, on the pattern's ground. */
+const OrbSample = ({ orb, colors }: { orb: TOrb; colors: string[] }) => {
+	const id = useId();
+	const color = rampOf(markColorsOf(colors), orb.tone);
+	const radius = 3 + Math.min(orb.size, 0.8) * 5;
+	const isFilled = orb.style === "full" || orb.style === "fading";
+	const turn = `rotate(${orb.angle} 14 8)`;
+	return (
+		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+				<defs>
+					<linearGradient id={`${id}-fade`} x1="0" y1="0" x2="0" y2="1">
+						<stop offset="0.1" stopColor={color} />
+
+						<stop offset="1" stopColor={color} stopOpacity="0" />
+					</linearGradient>
+
+					<clipPath id={`${id}-round`}>
+						<circle cx="14" cy="8" r={radius} />
+					</clipPath>
+				</defs>
+
+				{orb.style === "lines" ? (
+					<path
+						d="M0 2h28M0 4h28M0 6h28M0 8h28M0 10h28M0 12h28M0 14h28"
+						clipPath={`url(#${id}-round)`}
+						stroke={color}
+						transform={turn}
+					/>
+				) : (
+					<circle
+						cx="14"
+						cy="8"
+						r={radius}
+						transform={turn}
+						fill={orb.style === "fading" ? `url(#${id}-fade)` : isFilled ? color : "none"}
+						stroke={isFilled ? "none" : color}
+					/>
+				)}
+			</svg>
+		</span>
+	);
+};
+
+interface IOrbsProps extends IPlacedListProps {
+	/** No orb's settings show until one is picked, which keeps the list short. */
+	isFolded?: boolean;
+}
+
+/** The suns, moons and planets behind a land, the nearest first, and the settings of the one picked. */
+const Orbs = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsProps) => {
+	const { colors, ridgelines } = settings;
+	const { orbs } = ridgelines;
+	const { pickedId, setPickedId } = usePickedPlace(places);
+	const last = pickedIn(orbs, pickedId);
+	const picked = isFolded && !places?.isOn && last?.id !== pickedId ? undefined : last;
+	const change = (next: TOrb[]) => onChange({ ridgelines: { ...ridgelines, orbs: next } });
+	const nearestFirst = orbs.map((orb, place) => ({
+		orb,
+		name: `${list.name} ${place + 1}`,
+		place,
+	}));
+	nearestFirst.reverse();
+	/** Which end of the list it is, said on both, since its order is what's in front of what. */
+	const endOf = (place: number) =>
+		orbs.length < 2 || (place > 0 && place < orbs.length - 1)
+			? ""
+			: ` · ${place === 0 ? "farthest" : "nearest"}`;
+	const whyOff = (path: string) =>
+		path === "tone"
+			? oneColor(settings)
+			: path === "separation" && picked === orbs[0]
+				? orbs.length > 1
+					? "It's the farthest, so there's nothing behind it. Drag it up the list to bring it nearer."
+					: "There's nothing behind it to stand out from."
+				: null;
+	return (
+		<PickList
+			keywords={orbs.length === 0 ? ORB_SETTINGS.map((one) => one.name).join(" ") : ""}
+			holdsStill={places?.isOn}
+			add={
+				<PlacingButtons
+					list={list}
+					hint="Puts one more in the sky, where there's room for it: a sun, a moon or a planet. Each stands in front of those under it in the list."
+					places={places}
+					onAdd={() => {
+						const { patch, id } = list.withAdded();
+						onChange(patch);
+						setPickedId(id);
+					}}
+				/>
+			}
+		>
+			{nearestFirst.map(({ orb, name, place }, index) => (
+				<div key={orb.id} data-grip-row>
+					<OwnedFields
+						name={name}
+						owner={
+							<PickRow
+								name={name}
+								sample={<OrbSample orb={orb} colors={colors} />}
+								text={`${place + 1}: ${ORB_STYLE_NAMES[orb.style]} · ${inPercent(orb.size)}% wide${endOf(place)}`}
+								isPicked={orb === picked}
+								grip={
+									orbs.length > 1 && (
+										<RowGrip
+											index={index}
+											count={orbs.length}
+											itemName={list.name.toLowerCase()}
+											itemNumber={place + 1}
+											onMove={(from, to) =>
+												change(movedIn(orbs, orbs.length - 1 - from, orbs.length - 1 - to))
+											}
+										/>
+									)
+								}
+								onPick={() => setPickedId(orb.id)}
+								onRemove={() => onChange(list.without(orb.id))}
+							/>
+						}
+					>
+						{orb === picked && (
+							<ItemFields
+								name={name.toLowerCase()}
+								path="ridgelines.orbs"
+								item={picked}
+								settings={ORB_SETTINGS.filter((one) => !isFolded || !one.isUnderAll)}
+								whyOff={whyOff}
+								keyOf={keyOf}
+								onChange={(next) => change(withItem(orbs, { ...next, isPlaced: true }))}
+							/>
+						)}
+					</OwnedFields>
+				</div>
+			))}
+		</PickList>
+	);
+};
+
+/** How a peak or valley looks from the side, small: its height and width, on the pattern's ground. */
+const LandformSample = ({ form, colors }: { form: TLandform; colors: string[] }) => {
+	const color = rampOf(markColorsOf(colors), 1);
+	const half = 4 + Math.min(form.width, 1) * 9;
+	const level = form.height < 0 ? 4 : 13;
+	const tip = level - Math.sign(form.height) * (2 + Math.abs(form.height) * 9);
+	const isCrater = form.shape === "crater" && form.height >= 0;
+	const [left, right] = [14 - half, 14 + half];
+	const path = isCrater
+		? `M0 ${level}H${left}L${14 - half * 0.45} ${tip}Q14 ${level + 2} ${14 + half * 0.45} ${tip}L${right} ${level}H28`
+		: `M0 ${level}H${left}C${14 - half * 0.4} ${level} ${14 - half * 0.3} ${tip} 14 ${tip}S${14 + half * 0.4} ${level} ${right} ${level}H28`;
+	return (
+		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+				<path d={path} fill="none" stroke={color} strokeLinejoin="round" />
+			</svg>
+		</span>
+	);
+};
+
+/** The peaks and valleys on a land, as a list, and the settings of the one picked. */
+const Landforms = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsProps) => {
+	const { colors, ridgelines } = settings;
+	const { landforms } = ridgelines;
+	const { pickedId, setPickedId } = usePickedPlace(places);
+	const last = pickedIn(landforms, pickedId);
+	const picked = isFolded && !places?.isOn && last?.id !== pickedId ? undefined : last;
+	return (
+		<PickList
+			keywords={landforms.length === 0 ? LANDFORM_SETTINGS.map((one) => one.name).join(" ") : ""}
+			holdsStill={places?.isOn}
+			add={
+				<PlacingButtons
+					list={list}
+					hint="Puts one more on the land, where there's room for it. Its height goes from a deep valley, below 0%, to a high peak."
+					places={places}
+					onAdd={(what) => {
+						const { patch, id } = list.withAdded(undefined, what);
+						onChange(patch);
+						setPickedId(id);
+					}}
+				/>
+			}
+		>
+			{landforms.map((form, place) => {
+				const name = `${landformNameOf(form)} ${place + 1}`;
+				return (
+					<OwnedFields
+						key={form.id}
+						name={name}
+						owner={
+							<PickRow
+								name={name}
+								sample={<LandformSample form={form} colors={colors} />}
+								text={`${place + 1}: ${landformNameOf(form)} · ${inPercent(Math.abs(form.height))}% ${form.height < 0 ? "deep" : "high"}`}
+								isPicked={form === picked}
+								onPick={() => setPickedId(form.id)}
+								onRemove={() => onChange(list.without(form.id))}
+							/>
+						}
+					>
+						{form === picked && (
+							<ItemFields
+								name={name.toLowerCase()}
+								path="ridgelines.landforms"
+								item={picked}
+								settings={LANDFORM_SETTINGS}
+								keyOf={keyOf}
+								onChange={(next) =>
+									onChange({
+										ridgelines: {
+											...ridgelines,
+											landforms: withItem(landforms, { ...next, isPlaced: true }),
+										},
+									})
+								}
+							/>
+						)}
+					</OwnedFields>
+				);
+			})}
 		</PickList>
 	);
 };
@@ -1015,6 +1404,438 @@ const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 	);
 };
 
+/** How large a motif is in its row's picture, in px. */
+const SAMPLE_SIZE = 20;
+
+/** Motifs' lines round their middle, each worked out once: a list of them is redrawn as a slider moves. */
+const samplePaths = new Map<TChosenMotif["motif"], string>();
+
+const samplePathOf = (id: TChosenMotif["motif"]) => {
+	const known = samplePaths.get(id);
+	if (known !== undefined) {
+		return known;
+	}
+	const { repeat, lines } = motifOf(id, 1);
+	const [u, v] = repeat;
+	const steps = [-3, -2, -1, 0, 1, 2, 3];
+	const path = steps
+		.flatMap((i) => steps.map((j) => [u[0] * i + v[0] * j, u[1] * i + v[1] * j]))
+		.flatMap(([x, y]) => lines.map(({ spots }) => spots.map((at) => [at[0] + x, at[1] + y])))
+		// Only what the picture shows of it, whichever way it's turned.
+		.filter((spots) => spots.some(([x, y]) => Math.hypot(x, y) < 1.4))
+		.map(
+			(spots) =>
+				`M${spots.map((at) => at.map((one) => (one * SAMPLE_SIZE).toFixed(1)).join(" ")).join("L")}`,
+		)
+		.join("");
+	samplePaths.set(id, path);
+	return path;
+};
+
+/** A chosen motif as its row shows it: in lines instead of stitches, turned as it's sewn. */
+const MotifSample = ({ motif, turn }: Pick<TChosenMotif, "motif" | "turn">) => (
+	<span className={styles.hotspotChip}>
+		<svg className={styles.motifSample} viewBox="-14 -8 28 16" aria-hidden="true">
+			<path d={samplePathOf(motif)} transform={`rotate(${turn})`} />
+		</svg>
+	</span>
+);
+
+interface IMotifsProps {
+	settings: TPatternSettings;
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (motifs: TChosenMotif[]) => void;
+}
+
+/** The motifs chosen for the pieces of a patchwork, as a list, and the settings of the one picked. */
+const Motifs = ({ settings, keyOf, onChange }: IMotifsProps) => {
+	const { motifs } = settings.sashiko;
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = motifs.find((one) => one.id === pickedId) ?? motifs.at(-1);
+	const all = motifs.reduce((sum, one) => sum + one.share, 0);
+	const nameOf = (id: string) => MOTIF_OPTIONS.find((one) => one.value === id)?.label ?? id;
+	const textOf = ({ motif, share, scale }: TChosenMotif) =>
+		[
+			nameOf(motif),
+			share === 0 ? "never" : `${Math.round((share / all) * 100)}% of pieces`,
+			scale === 1 ? "" : `size ${inPercent(scale)}%`,
+		]
+			.filter(Boolean)
+			.join(" · ");
+	const isFull = motifs.length >= MOST_MOTIFS;
+	const addButton = (
+		<Button
+			size="sm"
+			icon="plus"
+			disabled={isFull}
+			disabledReason={`${MOST_MOTIFS} motifs at most`}
+			onClick={() => {
+				const added = newMotif(settings);
+				onChange([...motifs, added]);
+				setPickedId(added.id);
+			}}
+		>
+			Add motif
+		</Button>
+	);
+	return (
+		<PickList
+			keywords={motifs.length === 0 ? "motif share size turn" : ""}
+			add={
+				<>
+					{isFull ? (
+						addButton
+					) : (
+						<Tooltip label="Sews the pieces with the motifs you choose, in place of the style's own and those dealt beside it.">
+							{addButton}
+						</Tooltip>
+					)}
+
+					{motifs.length > 0 ? (
+						<Button size="sm" icon="reset" onClick={() => onChange([])}>
+							Back to dealt
+						</Button>
+					) : (
+						<Tooltip label="Lists the motifs it's dealt now, to take some out or change them. The pieces are dealt out anew.">
+							<Button
+								size="sm"
+								icon="dice"
+								onClick={() => {
+									const dealt = dealtAsChosen(settings);
+									onChange(dealt);
+									setPickedId(dealt[0].id);
+								}}
+							>
+								List dealt
+							</Button>
+						</Tooltip>
+					)}
+				</>
+			}
+		>
+			{motifs.map((one, place) => (
+				<OwnedFields
+					key={one.id}
+					name={`Motif ${place + 1}`}
+					owner={
+						<PickRow
+							name={`Motif ${place + 1}`}
+							sample={<MotifSample motif={one.motif} turn={settings.angle + one.turn} />}
+							text={textOf(one)}
+							isPicked={one === picked}
+							onPick={() => setPickedId(one.id)}
+							onRemove={() => onChange(motifs.filter((other) => other !== one))}
+						/>
+					}
+				>
+					{one === picked && (
+						<ItemFields
+							name={`motif ${place + 1}`}
+							path="sashiko.motifs"
+							item={picked}
+							settings={MOTIF_SETTINGS}
+							keyOf={keyOf}
+							onChange={(next) => onChange(withItem(motifs, next))}
+						/>
+					)}
+				</OwnedFields>
+			))}
+		</PickList>
+	);
+};
+
+/** Whether a setting is the mirror switch of the stripes that run one way. */
+const isMirrorOf = (path: string, way: "warp" | "weft") =>
+	path === (way === "warp" ? "weave.mirrorsWarpStripes" : "weave.mirrorsWeftStripes");
+
+interface IWeaveStripesProps {
+	/** The strands that run down, or those that run across. */
+	way: "warp" | "weft";
+	settings: TPatternSettings;
+	keyOf: (path: string, name: string) => ReactNode;
+	/** The switch that has them run back again. */
+	mirror: ReactNode;
+	onChange: (weave: Partial<TPatternSettings["weave"]>) => void;
+}
+
+/** The stripes a weave's strands lie in, in order, and the settings of the one picked. */
+const WeaveStripes = ({ way, settings, keyOf, mirror, onChange }: IWeaveStripesProps) => {
+	const { colors, weave } = settings;
+	const name = way === "warp" ? "Warp" : "Weft";
+	const key = way === "warp" ? "warpStripes" : "weftStripes";
+	const stripes = weave[key];
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = stripes.find((one) => one.id === pickedId) ?? stripes.at(-1);
+	const isFull = stripes.length >= MOST_STRIPES;
+	const put = (next: TWeaveStripe[]) => onChange({ [key]: next });
+	// As the number is drawn: one past the last starts over, after the background.
+	const colorNumberOf = ({ colorNumber }: TWeaveStripe) =>
+		colorNumber === 1 || colors.length === 1 ? 1 : 2 + ((colorNumber - 2) % (colors.length - 1));
+	const textOf = (one: TWeaveStripe) =>
+		[
+			`${one.strandCount} ${one.strandCount === 1 ? "strand" : "strands"}`,
+			`color ${colorNumberOf(one)}`,
+			one.widthScale === 1 ? "" : `width ${inPercent(one.widthScale)}%`,
+			one.finish.enabled ? "own finish" : "",
+		]
+			.filter(Boolean)
+			.join(" · ");
+	const fields = STRIPE_SETTINGS.filter((one) => one.path !== "colorNumber").map((one) =>
+		one.path === "widthScale" && !hasDraft(settings.variant)
+			? { ...one, whyOff: () => "Cane and Hexagonal have strands of one width." }
+			: one,
+	);
+	const dealt = stripes.length > 0 ? "" : dealtStripes(settings, way === "warp" ? 0 : 1);
+	const isWarps =
+		way === "weft" &&
+		stripes.length === 0 &&
+		weave.warpStripes.length > 0 &&
+		weave.weftOrder === "same" &&
+		!weave.splitsColors;
+	return (
+		<PickList
+			label={name}
+			hint={
+				way === "warp"
+					? "The strands that run down as stripes, over and over from the middle, in place of what Warp colors deals: write your own tartan."
+					: isWarps
+						? "The strands that run across. They take the warp's stripes until they have some of their own."
+						: "The strands that run across as stripes, over and over from the middle, in place of what Weft colors deals."
+			}
+			keywords={stripes.length === 0 ? "stripe strands color width finish" : ""}
+			add={
+				<>
+					{stripes.length > 0 ? (
+						<Button size="sm" icon="reset" onClick={() => put([])}>
+							Back to dealt
+						</Button>
+					) : (
+						<Button
+							size="sm"
+							icon="dice"
+							disabled={typeof dealt === "string"}
+							disabledReason={typeof dealt === "string" ? dealt : undefined}
+							onClick={() => {
+								if (typeof dealt !== "string") {
+									onChange({
+										[key]: dealt.stripes,
+										[way === "warp" ? "mirrorsWarpStripes" : "mirrorsWeftStripes"]:
+											dealt.isMirrored,
+									});
+									setPickedId(dealt.stripes[0].id);
+								}
+							}}
+						>
+							List dealt
+						</Button>
+					)}
+
+					<IconButton
+						size="sm"
+						icon="plus"
+						label={isFull ? `${MOST_STRIPES} stripes at most` : `Add ${way} stripe`}
+						disabled={isFull}
+						onClick={() => {
+							const added = newStripe(stripes, freeIdIn(stripes, "t"), colors.length);
+							put([...stripes, added]);
+							setPickedId(added.id);
+						}}
+					/>
+				</>
+			}
+		>
+			{stripes.map((one, place) => (
+				<div key={one.id} data-grip-row>
+					<OwnedFields
+						name={`${name} stripe ${place + 1}`}
+						owner={
+							<PickRow
+								name={`${name} stripe ${place + 1}`}
+								sample={
+									<span
+										className={styles.stripeChip}
+										style={{ "--bar-width": `${one.widthScale * 4}px` } as CSSProperties}
+									>
+										{Array.from({ length: Math.min(one.strandCount, 6) }, (_, n) => (
+											<span
+												// biome-ignore lint/suspicious/noArrayIndexKey: the bars are all alike
+												key={n}
+												style={{ background: colors[colorNumberOf(one) - 1] }}
+											/>
+										))}
+									</span>
+								}
+								text={textOf(one)}
+								isPicked={one === picked}
+								grip={
+									<RowGrip
+										index={place}
+										count={stripes.length}
+										itemName={`${way} stripe`}
+										onMove={(from, to) => put(movedIn(stripes, from, to))}
+									/>
+								}
+								onPick={() => setPickedId(one.id)}
+								onRemove={() => put(stripes.filter((other) => other !== one))}
+							/>
+						}
+					>
+						{one === picked && (
+							<>
+								<Field label="Color" hint={STRIPE_SETTINGS[0].hint}>
+									<div className={styles.stripeColors}>
+										{colors.map((color, index) => (
+											<ColorSwatch
+												// biome-ignore lint/suspicious/noArrayIndexKey: two of the colours can be alike
+												key={index}
+												color={color}
+												label={index === 0 ? "Color 1, the background" : `Color ${index + 1}`}
+												isSelected={colorNumberOf(picked) === index + 1}
+												onClick={() =>
+													put(withItem(stripes, { ...picked, colorNumber: index + 1 }))
+												}
+											/>
+										))}
+									</div>
+								</Field>
+
+								<ItemFields
+									name={`${way} stripe ${place + 1}`}
+									path={`weave.${key}`}
+									item={picked}
+									settings={fields}
+									keyOf={keyOf}
+									onChange={(next) => put(withItem(stripes, next))}
+								/>
+							</>
+						)}
+					</OwnedFields>
+				</div>
+			))}
+
+			{stripes.length > 0 && mirror}
+		</PickList>
+	);
+};
+
+/** Each shape an area comes in, as its row shows it: 28 by 16. */
+const AREA_SAMPLES: Record<TWeaveArea["shape"], string> = {
+	border: "M0 0H28V16H0ZM4 4V12H24V4Z",
+	down: "M4 0H8V16H4ZM12 0H16V16H12ZM20 0H24V16H20Z",
+	across: "M0 2H28V6H0ZM0 10H28V14H0Z",
+	squares: "M4 2H8V6H4ZM12 2H16V6H12ZM20 2H24V6H20ZM4 10H8V14H4ZM12 10H16V14H12ZM20 10H24V14H20Z",
+	checks: "M0 0H7V8H0ZM14 0H21V8H14ZM7 8H14V16H7ZM21 8H28V16H21Z",
+	diamonds: "M7 2L13 8L7 14L1 8ZM21 2L27 8L21 14L15 8Z",
+};
+
+interface IWeaveAreasProps {
+	settings: TPatternSettings;
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (areas: TWeaveArea[]) => void;
+}
+
+/** The areas of a weave woven another way than the rest, the last on top, and the settings of the one picked. */
+const WeaveAreas = ({ settings, keyOf, onChange }: IWeaveAreasProps) => {
+	const { areas } = settings.weave;
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = areas.find((one) => one.id === pickedId) ?? areas.at(-1);
+	const isWoven = hasDraft(settings.variant);
+	const whyNot = "Cane and Hexagonal have one structure all over: pick another style.";
+	const nameOf = (path: string, value: string) => {
+		const setting = AREA_SETTINGS.find((one) => one.path === path);
+		return setting?.type === "choice"
+			? (setting.options.find((option) => option.value === value)?.label ?? value)
+			: value;
+	};
+	const fields = isWoven
+		? AREA_SETTINGS
+		: AREA_SETTINGS.map((one) => ({ ...one, whyOff: () => whyNot }));
+	const isFull = areas.length >= MOST_AREAS;
+	const addButton = (
+		<Button
+			size="sm"
+			icon="plus"
+			disabled={isFull || !isWoven}
+			disabledReason={isWoven ? `${MOST_AREAS} areas at most` : whyNot}
+			onClick={() => {
+				const added = newArea(settings);
+				onChange([...areas, added]);
+				setPickedId(added.id);
+			}}
+		>
+			Add area
+		</Button>
+	);
+	return (
+		<PickList
+			keywords={areas.length === 0 ? "shape width spacing offset style" : ""}
+			add={
+				isFull || !isWoven ? (
+					addButton
+				) : (
+					<Tooltip label="Weaves a part of the cloth another way: a border round it, bands, checks or diamonds.">
+						{addButton}
+					</Tooltip>
+				)
+			}
+		>
+			{areas.map((one, place) => (
+				<div key={one.id} data-grip-row>
+					<OwnedFields
+						name={`Area ${place + 1}`}
+						owner={
+							<PickRow
+								name={`Area ${place + 1}`}
+								sample={
+									<span className={styles.hotspotChip}>
+										<svg className={styles.areaSample} viewBox="0 0 28 16" aria-hidden="true">
+											<path d={AREA_SAMPLES[one.shape]} fillRule="evenodd" />
+										</svg>
+									</span>
+								}
+								text={`${nameOf("shape", one.shape)} · ${nameOf("style", one.style)} · ${one.strandCount} wide`}
+								isPicked={one === picked}
+								grip={
+									<RowGrip
+										index={place}
+										count={areas.length}
+										itemName="area"
+										onMove={(from, to) => onChange(movedIn(areas, from, to))}
+									/>
+								}
+								onPick={() => setPickedId(one.id)}
+								onRemove={() => onChange(areas.filter((other) => other !== one))}
+							/>
+						}
+					>
+						{one === picked && (
+							<>
+								<ItemFields
+									name={`area ${place + 1}`}
+									path="weave.areas"
+									item={picked}
+									settings={fields}
+									keyOf={keyOf}
+									onChange={(next) => onChange(withItem(areas, next))}
+								/>
+
+								<WeaveDraft
+									key={one.id}
+									style={{ id: picked.style, name: nameOf("style", picked.style) }}
+									settings={picked}
+									disabledReason={isWoven ? undefined : whyNot}
+									onChange={(ownDraft) =>
+										onChange(withItem(areas, { ...picked, style: "own", ownDraft }))
+									}
+								/>
+							</>
+						)}
+					</OwnedFields>
+				</div>
+			))}
+		</PickList>
+	);
+};
 /** A seed for a throw of everything. */
 const newThrow = () => Math.floor(Math.random() * 1e9);
 
@@ -1161,7 +1982,10 @@ export const Throws = ({
 			box.current?.focus();
 		}
 	}, [isSearching]);
-	// Searching, the box takes the row; left empty, it gives the row back to the throws.
+	const holds = <HoldButtons settings={isForAll ? undefined : settings} />;
+	// Searching, the box takes the row; left empty, it gives the row back to the throws. The holds
+	// stay under both: were the header to grow as the box is left, what's pressed under it would move
+	// away before the press is let go, and the click be lost.
 	if (search && (isSearching || search.query !== "")) {
 		return (
 			<div
@@ -1179,11 +2003,13 @@ export const Throws = ({
 					inputRef={box}
 					onChange={search.onQuery}
 				/>
+
+				{holds}
 			</div>
 		);
 	}
 	return (
-		<ColumnHead hasUndo={!!undo} under={<HoldButtons settings={isForAll ? undefined : settings} />}>
+		<ColumnHead hasUndo={!!undo} under={holds}>
 			<Tooltip
 				label={
 					kept
@@ -1360,15 +2186,6 @@ const motionSummaryOf = ({ motion, base }: IPatternMoves) => {
 	return (hasOwnKeys(base, motion) ? [...names, "Keyframes"] : names).join(", ");
 };
 
-/** Whether the pattern in hand is the example as it came, its loop's length aside. */
-const isExampleInHand = (
-	example: IPatternExample,
-	settings: TPatternSettings,
-	motion: TPatternMotion,
-) =>
-	JSON.stringify(settings) === JSON.stringify(example.settings) &&
-	JSON.stringify(withDuration(motion, example.motion.duration)) === JSON.stringify(example.motion);
-
 /**
  * How a pattern moves: Still or a preset, a click each (each greyed with why where it can't
  * move this pattern), and under All the loop's length and the settings made for motion, which
@@ -1446,43 +2263,6 @@ const MotionSettings = ({
 				{hasOwnKeys(base, motion) && (
 					<Hint>Moved by your own keyframes too. A preset takes the place of its setting's.</Hint>
 				)}
-			</Searchable>
-
-			<Searchable words={EXAMPLE_WORDS}>
-				{/* Whole moving patterns to start from: a click puts one in hand, to change from there. */}
-				<fieldset className={styles.examples} aria-label="Examples">
-					<span className={styles.motionLabel}>Examples</span>
-
-					<Hint>A click replaces the whole pattern: its kind, colors, settings and motion.</Hint>
-
-					<div className={styles.familyKinds}>
-						{PATTERN_EXAMPLES.map((example) => (
-							<Tooltip
-								key={example.id}
-								label={`Replaces your pattern and its motion with ${example.name}.`}
-							>
-								<button
-									type="button"
-									className={styles.kind}
-									aria-pressed={isExampleInHand(example, base, motion)}
-									onClick={() =>
-										moves.onChange(
-											moves.loopLengthOff
-												? withDuration(example.motion, motion.duration)
-												: example.motion,
-											example.settings,
-											true,
-										)
-									}
-								>
-									<ExamplePicture example={example} />
-
-									<span className={styles.name}>{example.name}</span>
-								</button>
-							</Tooltip>
-						))}
-					</div>
-				</fieldset>
 			</Searchable>
 
 			{/* Each preset that's on, its speed and how far it goes. */}
@@ -1612,7 +2392,7 @@ const MotionSettings = ({
 				/>
 			)}
 
-			{/* The way on to the rest, where the presets and examples end: as Simple's own last line. */}
+			{/* The way on to the rest, where the presets end: as Simple's own last line. */}
 			{!isAnimate && (
 				<div className={styles.motionMore}>
 					<span>Want more than presets?</span>
@@ -1637,8 +2417,8 @@ interface IPatternSettingsProps {
 	after?: ReactNode;
 	/** How the pattern moves, where it can (the patterns page): a Motion group and diamonds. */
 	moves?: IPatternMoves;
-	/** Hotspots can be placed on the picture itself (the patterns page). */
-	hotspotPlaces?: IHotspotPlaces;
+	/** Hotspots, peaks and orbs can be placed on the picture itself (the patterns page). */
+	places?: IPicturePlaces;
 	/** Undo and Redo beside the throws, where there's no bar for them. */
 	undo?: IUndoButtonsProps;
 	/**
@@ -1648,12 +2428,15 @@ interface IPatternSettingsProps {
 	pictureSize?: { width: number; height: number };
 }
 
-/** Placing hotspots on the picture: whether that's on, and which one is picked here and there. */
-export interface IHotspotPlaces {
-	isOn: boolean;
-	onToggle: (isOn: boolean) => void;
-	pickedId: string | null;
-	onPick: (id: string) => void;
+/**
+ * Placing hotspots, peaks or orbs on the picture: which list's are being placed, if any, and which
+ * one of each list is picked, here and there.
+ */
+export interface IPicturePlaces {
+	placingIn: IPlacedList["id"] | null;
+	onPlacingIn: (list: IPlacedList["id"] | null) => void;
+	pickedIds: Partial<Record<IPlacedList["id"], string>>;
+	onPick: (list: IPlacedList["id"], id: string) => void;
 }
 
 /**
@@ -1666,11 +2449,13 @@ export interface IPatternMoves {
 	time: number;
 	/**
 	 * A new motion, and the settings too when they change with it (a setting that stops moving);
-	 * `startsOver` when it's a whole new pattern to watch (an example), played from its start.
+	 * `startsOver` when it's a whole new pattern to watch (an example), which waits at its start to be played.
 	 */
 	onChange: (motion: TPatternMotion, settings?: TPatternSettings, startsOver?: boolean) => void;
 	/** Why the loop's length isn't set here (the editor's is the document's), when it isn't. */
 	loopLengthOff?: string;
+	/** Holds what plays while something covers it (the gallery of examples). */
+	onHold?: (isHeld: boolean) => void;
 }
 
 /**
@@ -1685,7 +2470,7 @@ export const PatternSettings = ({
 	before,
 	after,
 	moves,
-	hotspotPlaces,
+	places,
 	undo,
 	pictureSize,
 }: IPatternSettingsProps) => {
@@ -1721,8 +2506,8 @@ export const PatternSettings = ({
 	const since = useRef(settings);
 	const sent = useRef(settings);
 	if (settings !== sent.current) {
-		// But for hotspots placed on the picture, which are changes like any made here.
-		if (!hotspotPlaces?.isOn) {
+		// But for what's placed on the picture, which are changes like any made here.
+		if (!places?.placingIn) {
 			since.current = settings;
 		}
 		sent.current = settings;
@@ -1733,7 +2518,8 @@ export const PatternSettings = ({
 	};
 	// A throw is new settings, never keyframes at the playhead: the presets carry over, made again
 	// for them, and of one's own keyframes Remix (`keepsOwn`) keeps those it didn't change.
-	const throwSettings = (next: TPatternSettings, keepsOwn = false) => {
+	const throwSettings = (thrown: TPatternSettings, keepsOwn = false) => {
+		const next = moves && keepsOwn ? withMovingSkyKept(moves.motion, moves.base, thrown) : thrown;
 		since.current = next;
 		if (moves && moves.motion.tracks.length > 0) {
 			sent.current = next;
@@ -1742,7 +2528,24 @@ export const PatternSettings = ({
 		}
 		setSettings(next);
 	};
+	// An example is a whole pattern, its motion too where one can move. In the editor its keyframes
+	// are fitted to the document's loop.
+	const pickExample = (example: IPatternExample) => {
+		if (!moves) {
+			throwSettings(example.settings);
+			return;
+		}
+		moves.onChange(
+			moves.loopLengthOff ? withDuration(example.motion, moves.motion.duration) : example.motion,
+			example.settings,
+			true,
+		);
+	};
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
+	const shuffle = () => {
+		const next = shuffled(settings, settings.seed + 1, pictureSize);
+		setSettings(moves ? withMovingSkyKept(moves.motion, settings, next) : next);
+	};
 	// What's held, throws leave as it is: at rest, for a pattern that moves.
 	const held = useHeld();
 	const base = moves?.base ?? settings;
@@ -1804,6 +2607,7 @@ export const PatternSettings = ({
 	const linesOff =
 		isDrawn || settings.hasLines || !lineSwitch ? null : `Turn on ${lineSwitch.label} first.`;
 	const noLineWidth = whyNoLineWidth(settings);
+	const styleOff = whyLineStyleIsOff(settings);
 	// An old Map's Line color was its outlines' alone, so it waits for them like the rest.
 	const colorOff = linesAreOn(settings)
 		? null
@@ -1868,19 +2672,71 @@ export const PatternSettings = ({
 			onChange={(value) => change(ownPatch(settings, one.path, value))}
 		/>
 	);
+	const placedLists = placedListsOf(settings);
+	const listOf = (id: IPlacedList["id"]) => placedLists.find((one) => one.id === id);
+	const placedHotspots = listOf("hotspots");
+	/** The lists of what stands on a land and of what's in its sky, where there's a land. */
+	const landListIn = (id: "landforms" | "orbs", isFolded = false) => {
+		const list = listOf(id);
+		const List = id === "orbs" ? Orbs : Landforms;
+		return (
+			list && (
+				<List
+					isFolded={isFolded}
+					settings={settings}
+					list={list}
+					places={placesOfList(places, id)}
+					keyOf={keyOf}
+					onChange={change}
+				/>
+			)
+		);
+	};
+	// A weave's own structure, drawn crossing by crossing.
+	const draftFields = kind.id === "weave" && (
+		<WeaveDraft
+			style={{
+				id: variantOf(settings),
+				name: kind.variants?.find(({ value }) => value === variantOf(settings))?.label ?? "",
+			}}
+			settings={settings.weave}
+			disabledReason={
+				hasDraft(settings.variant) ? undefined : "Cane and Hexagonal have a structure of their own."
+			}
+			onChange={(ownDraft) => change({ variant: "own", weave: { ...settings.weave, ownDraft } })}
+		/>
+	);
 	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
 	// from elsewhere (Reset, Randomize, a link), or another picked to look through.
 	const [shownFamily, setShownFamily] = useState(kind.family);
 	useEffect(() => {
 		setShownFamily(kind.family);
 	}, [kind.family]);
+	// Folded at first under Simple, beside Motion: neither is needed to get a pattern.
+	const moodGroup = (
+		<Group
+			title="Mood"
+			keywords="feel feeling look"
+			isFolding
+			foldId={isAll ? "mood" : "simple.mood"}
+			isOpenAtFirst={isAll}
+			summary={isAll ? undefined : "Calm or busy, dark or light"}
+		>
+			<PatternMoods
+				settings={base}
+				motion={moves?.motion}
+				picture={pictureSize}
+				onChange={moveMood}
+			/>
+		</Group>
+	);
 	return (
 		<>
 			<Throws
 				settings={settings}
-				onRandomize={() => throwSettings(thrownFrom(base, newThrow(), held))}
-				onRemix={() => throwSettings(thrownFrom(base, newThrow(), held, true), true)}
-				onShuffle={() => change({ seed: settings.seed + 1 })}
+				onRandomize={() => throwSettings(thrownFrom(base, newThrow(), held, false, pictureSize))}
+				onRemix={() => throwSettings(thrownFrom(base, newThrow(), held, true, pictureSize), true)}
+				onShuffle={shuffle}
 				onReset={() => {
 					holdNothing();
 					throwSettings(startingSettingsOf(settings.kind));
@@ -1934,20 +2790,30 @@ export const PatternSettings = ({
 
 						<HeldNote of="kind" />
 
+						<PatternExamples
+							settings={moves?.base ?? settings}
+							motion={moves?.motion}
+							onPick={pickExample}
+							onHold={moves?.onHold}
+						/>
+
 						{before}
 
 						{kind.variants && (
 							<ChoiceField
 								label="Style"
-								hint={`The ways ${kind.name} can be drawn.`}
+								hint={whyNoStyle(settings) ?? `The ways ${kind.name} can be drawn.`}
+								disabled={!!whyNoStyle(settings)}
 								value={variantOf(settings)}
 								// A style kept for old links shows only while it's the one in use.
 								options={kind.variants.filter(
 									(one) => !one.isForOldLinks || one.value === variantOf(settings),
 								)}
-								onChange={(variant) => change({ variant })}
+								onChange={(variant) => change(withVariant(settings, variant))}
 							/>
 						)}
+
+						{!isAll && kind.id === "weave" && variantOf(settings) === "own" && draftFields}
 
 						{uses("markShape") && kind.markShapes && (
 							<SelectField
@@ -2004,6 +2870,10 @@ export const PatternSettings = ({
 								onChange={(count) => change({ count })}
 							/>
 						)}
+
+						{!isAll && landListIn("landforms", true)}
+
+						{!isAll && landListIn("orbs", true)}
 
 						{isAll && (
 							<SeedField
@@ -2097,14 +2967,7 @@ export const PatternSettings = ({
 						<RepeatFields settings={settings} tile={pictureSize} onChange={change} />
 					</Group>
 
-					<Group title="Mood" isFolding={isAll} keywords="feel feeling look">
-						<PatternMoods
-							settings={base}
-							motion={moves?.motion}
-							picture={pictureSize}
-							onChange={moveMood}
-						/>
-					</Group>
+					{isAll && moodGroup}
 
 					<Group
 						title="Colors"
@@ -2234,6 +3097,13 @@ export const PatternSettings = ({
 																	settings.colors.length,
 																	(list) => movedIn(list, from, to),
 																),
+																weave: withStripeColors(settings.weave, (number) =>
+																	number > settings.colors.length
+																		? number
+																		: movedIn([...settings.colors.keys()], from, to).indexOf(
+																				number - 1,
+																			) + 1,
+																),
 															})
 														}
 													/>
@@ -2250,6 +3120,12 @@ export const PatternSettings = ({
 																	settings.colorShares,
 																	settings.colors.length,
 																	(list) => list.filter((_, other) => other !== index),
+																),
+																weave: withStripeColors(settings.weave, (number) =>
+																	number > index + 1 ||
+																	(number === index + 1 && number === settings.colors.length)
+																		? Math.max(number - 1, 1)
+																		: number,
 																),
 															})
 														}
@@ -2299,7 +3175,7 @@ export const PatternSettings = ({
 						)}
 					</Group>
 
-					{isAll && kind.id === "heatmap" && (
+					{isAll && kind.id === "heatmap" && placedHotspots && (
 						<Group
 							title="Hotspots"
 							foldId="heat-hotspots"
@@ -2307,11 +3183,11 @@ export const PatternSettings = ({
 							keywords="center points coordinates attractors weight focus place"
 						>
 							<Hotspots
-								heat={settings.heat}
-								count={settings.count}
-								places={hotspotPlaces}
+								settings={settings}
+								list={placedHotspots}
+								places={placesOfList(places, "hotspots")}
 								keyOf={keyOf}
-								onChange={(heat) => change({ heat })}
+								onChange={change}
 							/>
 						</Group>
 					)}
@@ -2331,6 +3207,17 @@ export const PatternSettings = ({
 						</Group>
 					)}
 
+					{isAll && kind.id === "ridgelines" && (
+						<Group
+							title={listOf("landforms")?.names ?? ""}
+							foldId="ridgelines-landforms"
+							isFolding
+							keywords="mountain summit hill crater hollow center height place"
+						>
+							{landListIn("landforms")}
+						</Group>
+					)}
+
 					{isAll &&
 						ownGroupsOf(kind.id).map((group) => (
 							<Group
@@ -2340,8 +3227,32 @@ export const PatternSettings = ({
 								isFolding
 								keywords={group.keywords}
 							>
+								{group.id === "weave-structure" && draftFields}
+
+								{group.id === WEAVE_STRIPES_GROUP &&
+									(["warp", "weft"] as const).map((way) => (
+										<WeaveStripes
+											key={way}
+											way={way}
+											settings={settings}
+											keyOf={keyOf}
+											mirror={group.settings
+												.filter((one) => isMirrorOf(one.path, way))
+												.map(ownField)}
+											onChange={(weave) => change({ weave: { ...settings.weave, ...weave } })}
+										/>
+									))}
+
+								{group.id === WEAVE_AREAS_GROUP && (
+									<WeaveAreas
+										settings={settings}
+										keyOf={keyOf}
+										onChange={(areas) => change({ weave: { ...settings.weave, areas } })}
+									/>
+								)}
+
 								{group.settings
-									.filter((one) => !one.ownerPath)
+									.filter((one) => !one.ownerPath && group.id !== WEAVE_STRIPES_GROUP)
 									.map((one, i, owners) => {
 										const owned = group.settings.filter(({ ownerPath }) => ownerPath === one.path);
 										const field =
@@ -2365,8 +3276,27 @@ export const PatternSettings = ({
 											</Fragment>
 										);
 									})}
+
+								{group.id === SASHIKO_MOTIFS_GROUP && (
+									<Motifs
+										settings={settings}
+										keyOf={keyOf}
+										onChange={(motifs) => change({ sashiko: { ...settings.sashiko, motifs } })}
+									/>
+								)}
 							</Group>
 						))}
+
+					{isAll && kind.id === "ridgelines" && (
+						<Group
+							title={listOf("orbs")?.names ?? ""}
+							foldId="ridgelines-orbs"
+							isFolding
+							keywords="sun moon planet orb disk disc circle sky eclipse reflection water place"
+						>
+							{landListIn("orbs")}
+						</Group>
+					)}
 
 					{(isAll ? lines !== "none" : isDrawn && !noLineWidth) && (
 						<Group
@@ -2405,10 +3335,10 @@ export const PatternSettings = ({
 									owner={
 										<SegmentedField
 											label="Line style"
-											hint={linesOff ?? "Drawn through, in dashes or in dots."}
+											hint={linesOff ?? styleOff ?? "Drawn through, in dashes or in dots."}
 											value={settings.lineStyle}
 											options={LINE_STYLES}
-											disabled={!!linesOff}
+											disabled={!!linesOff || !!styleOff}
 											onChange={(lineStyle) => change({ lineStyle })}
 										/>
 									}
@@ -2418,6 +3348,7 @@ export const PatternSettings = ({
 										action={keyOf("lineGapScale", "line gap")}
 										hint={
 											linesOff ??
+											styleOff ??
 											(settings.lineStyle === "solid"
 												? "Solid lines have no gaps. Choose Dashed or Dotted."
 												: "How far apart the dashes or dots are: 100% as the style spaces them, growing with the width.")
@@ -2427,7 +3358,7 @@ export const PatternSettings = ({
 										max={400}
 										step={5}
 										suffix="%"
-										disabled={!!linesOff || settings.lineStyle === "solid"}
+										disabled={!!linesOff || !!styleOff || settings.lineStyle === "solid"}
 										onChange={(value) => change({ lineGapScale: value / 100 })}
 									/>
 
@@ -2436,6 +3367,7 @@ export const PatternSettings = ({
 										action={keyOf("lineDashScale", "dash length")}
 										hint={
 											linesOff ??
+											styleOff ??
 											(settings.lineStyle === "dashed"
 												? "How long each dash is: 100% as the style draws it, growing with the width."
 												: "Only dashed lines have dashes. Choose Dashed.")
@@ -2445,7 +3377,7 @@ export const PatternSettings = ({
 										max={400}
 										step={5}
 										suffix="%"
-										disabled={!!linesOff || settings.lineStyle !== "dashed"}
+										disabled={!!linesOff || !!styleOff || settings.lineStyle !== "dashed"}
 										onChange={(value) => change({ lineDashScale: value / 100 })}
 									/>
 								</OwnedFields>
@@ -2659,6 +3591,8 @@ export const PatternSettings = ({
 							</PickList>
 						</Group>
 					)}
+
+					{!isAll && moodGroup}
 
 					{/*
 					 * Folding in every mode; under Simple its own fold, folded at first, so Simple stays short

@@ -1,4 +1,6 @@
 {
+	"name": "Ember",
+	"note": "The hot land slowly reshapes (`fieldShift` 0 to 1 over 30 s, `fieldShiftReach` 0.12).",
 	"v": 2,
 	"pattern": {
 		"kind": "contours",

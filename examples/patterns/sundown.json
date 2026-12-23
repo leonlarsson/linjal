@@ -1,0 +1,25 @@
+{
+	"name": "Sundown",
+	"note": "Rings round the middle of the bottom edge, so half of each is a sun going down, warm outside and cool within.",
+	"v": 4,
+	"pattern": {
+		"kind": "rings",
+		"seed": 1,
+		"count": 9,
+		"stray": 0,
+		"center": [
+			0.5,
+			1
+		],
+		"markShape": "circle",
+		"colors": [
+			"#fff1d0",
+			"#f6ae2d",
+			"#f26419",
+			"#33658a",
+			"#2f4858"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

@@ -1,0 +1,24 @@
+{
+	"name": "Doodle",
+	"note": "Lines nearly as wide as the room between them, with round ends, in four bright colors on near black.",
+	"v": 4,
+	"pattern": {
+		"kind": "flow",
+		"variant": "even",
+		"seed": 27,
+		"size": 46,
+		"stray": 0.8,
+		"angle": 60,
+		"lineWidth": 26,
+		"lineEnds": "round",
+		"colors": [
+			"#120c2c",
+			"#ff4f9a",
+			"#ffb347",
+			"#6de0ff",
+			"#7a5cff"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

@@ -1,4 +1,6 @@
 {
+	"name": "Prism",
+	"note": "The gradient turns once round (`angle` 0 to 360). The colours run dark, light, dark, so the band of light has no hard edge anywhere it turns.",
 	"v": 2,
 	"pattern": {
 		"kind": "cubes",

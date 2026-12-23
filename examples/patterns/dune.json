@@ -1,5 +1,7 @@
 {
-	"v": 5,
+	"name": "Dune",
+	"note": "One line back and forth across the picture, its rows bending as the land under them drifts (`fieldShift` 0 to 1). It never touches itself, however far it's bent: where its rows are pushed together the line thins with them. The colors lie across the picture, not along the line, so they hold still while it moves.",
+	"v": 8,
 	"pattern": {
 		"kind": "oneLine",
 		"variant": "switchback",

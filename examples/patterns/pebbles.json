@@ -1,0 +1,22 @@
+{
+	"name": "Pebbles",
+	"note": "Large and small bubbles in four worn colors on near black. It repeats in a half-drop (`repeatLayout`), as wallpaper hangs, so the eye finds no rows.",
+	"v": 4,
+	"pattern": {
+		"repeats": true,
+		"repeatLayout": "halfDrop",
+		"kind": "bubbles",
+		"seed": 3,
+		"count": 70,
+		"size": 150,
+		"colors": [
+			"#f3ece0",
+			"#2d4a53",
+			"#c8694a",
+			"#e2b45c",
+			"#8fa89a"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

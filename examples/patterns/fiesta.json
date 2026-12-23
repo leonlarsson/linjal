@@ -1,0 +1,22 @@
+{
+	"name": "Fiesta",
+	"note": "Every shape at once on pink, larger and fewer than usual so each can be told apart.",
+	"v": 4,
+	"pattern": {
+		"kind": "confetti",
+		"seed": 15,
+		"count": 130,
+		"size": 60,
+		"stray": 0.4,
+		"markShape": "mixed",
+		"colors": [
+			"#f7b2c4",
+			"#1d1d3a",
+			"#ff4d3a",
+			"#fff4dc",
+			"#2ec4b6"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

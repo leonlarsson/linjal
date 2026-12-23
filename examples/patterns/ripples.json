@@ -1,4 +1,6 @@
 {
+	"name": "Ripples",
+	"note": "Round dots like two inks printed on cream paper, the rings going outward, each to where the next was (`flowShift` 0 to 1).",
 	"v": 3,
 	"pattern": {
 		"kind": "dither",

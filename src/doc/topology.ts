@@ -335,11 +335,45 @@ const findTopology = ({ points, edges, crossing }: TWalked): IFound => {
 };
 
 /**
+ * Whether any of a shape's edges close a loop: loose lines, however many, enclose nothing, and
+ * asking that first spares thousands of them the walk round every point.
+ */
+const hasLoop = ({ points, edges }: TWalked) => {
+	if (edges.length >= points.length) {
+		return true;
+	}
+	const known = new Set(points.map((point) => point.id));
+	// Each point's way up to one point that stands for all it's joined to.
+	const up = new Map<string, string>();
+	const standsFor = (id: string) => {
+		let at = id;
+		for (let next = up.get(at); next !== undefined; next = up.get(at)) {
+			at = next;
+		}
+		if (at !== id) {
+			up.set(id, at);
+		}
+		return at;
+	};
+	return edges.some(({ a, b }) => {
+		if (!known.has(a) || !known.has(b)) {
+			return false;
+		}
+		const [from, to] = [standsFor(a), standsFor(b)];
+		if (from === to) {
+			return true;
+		}
+		up.set(from, to);
+		return false;
+	});
+};
+
+/**
  * A shape's surfaces, worked out now. Use this inside `commit()`: a draft is changed in place,
  * so what `topologyOf` remembers about it would be out of date after the first change.
  */
 export const freshTopologyOf = (shape: TWalked): ITopology => ({
-	surfaces: findTopology(shape).surfaces,
+	surfaces: hasLoop(shape) ? findTopology(shape).surfaces : [],
 });
 
 /**
@@ -351,8 +385,7 @@ export const topologyOf = (shape: TWalked): ITopology => {
 	if (known && known.points === shape.points && known.crossing === shape.crossing) {
 		return known.topology;
 	}
-	const { surfaces } = findTopology(shape);
-	const topology = { surfaces };
+	const topology = freshTopologyOf(shape);
 	cache.set(shape.edges, { points: shape.points, crossing: shape.crossing, topology });
 	return topology;
 };

@@ -75,23 +75,13 @@
 	outline-offset: 1px;
 }
 
-/* Whole moving patterns to start from, under the presets, as the kinds are. */
-.examples {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	min-width: 0;
-	margin: 4px 0 0;
-	padding: 0;
-	border: 0;
-}
-
-/* How it moves: a tile per preset, an icon over its name, chosen as a kind is. */
+/* A quiet name over a group of tiles or chips. */
 .motionLabel {
 	color: var(--text-muted);
 	font-size: 11px;
 }
 
+/* How it moves: a tile per preset, an icon over its name, chosen as a kind is. */
 .motions {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -300,6 +290,28 @@
 	background: var(--selected);
 }
 
+/* The one being dragged to another place, while the settings of all are out of the way. */
+.pickRow:has([data-held]) {
+	outline: 1px solid var(--accent);
+	outline-offset: -1px;
+}
+
+.pickChevron {
+	display: grid;
+	flex: none;
+	margin: 0 -4px 0 -2px;
+	color: var(--text-muted);
+	transition: rotate 100ms ease;
+}
+
+.pickButton[aria-expanded="true"] .pickChevron {
+	rotate: 90deg;
+}
+
+.pickButton:hover .pickChevron {
+	color: var(--text);
+}
+
 /* A row's own control, like a layer's row: not a kit button. */
 .pickButton {
 	all: unset;
@@ -365,6 +377,54 @@
 	stroke: var(--text);
 	stroke-width: 1.5;
 	stroke-linecap: round;
+}
+
+.motifSample {
+	display: block;
+	width: 100%;
+	height: 100%;
+	fill: none;
+	stroke: var(--text);
+	stroke-width: 1;
+	stroke-linecap: round;
+	border-radius: var(--radius-sm);
+}
+
+/* An orb as it's drawn, on the pattern's own ground. */
+.orbSample {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/* A stripe's color as its row shows it, as many bars of it as there's room to say. */
+.stripeChip {
+	display: flex;
+	flex: 0 0 28px;
+	gap: 1px;
+	align-items: stretch;
+	justify-content: center;
+	height: 16px;
+	padding: 2px;
+	border-radius: var(--radius-sm);
+	background: var(--control-on);
+}
+
+.stripeChip > span {
+	flex: 0 1 var(--bar-width);
+	min-width: 1px;
+}
+
+.stripeColors {
+	display: flex;
+	gap: 4px;
+}
+
+.areaSample {
+	display: block;
+	width: 100%;
+	height: 100%;
+	fill: var(--text);
 }
 
 .pickText {
@@ -519,7 +579,7 @@
 	}
 }
 
-/* A block of the settings that isn't a field (the kinds, the presets, the examples): no box of its
+/* A block of the settings that isn't a field (the kinds, the presets): no box of its
    own, gone while a search doesn't find it. */
 .searchable {
 	display: contents;
@@ -527,4 +587,16 @@
 
 .searchable[hidden] {
 	display: none;
+}
+
+/* What a list can be given one more of: a button, or one each side by side. */
+.adds > * {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+div.adds {
+	display: flex;
+	flex: 1.05 1 0;
+	gap: 6px;
 }

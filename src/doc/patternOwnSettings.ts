@@ -1,10 +1,34 @@
+import { lightnessOf } from "#/lib/color";
 import { seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
+import { dealtMotifs, listedMotifs, threadsOn } from "./patternCloth";
+import {
+	isPlain,
+	landformNameOf,
+	newLandform,
+	standOf,
+	type TLandform,
+	withStandAt,
+	withTipAt,
+} from "./patternLandforms";
+import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
 import { compositionOf } from "./patternNuIndustrial";
+import { alikeness, markColorsOf, rampOf } from "./patternParts";
+import type { TWeaveArea } from "./patternWeaveAreas";
+import {
+	hasDraft,
+	showsUnder,
+	type TDraftSettings,
+	WEAVE_STYLES,
+	weaveStyleOf,
+} from "./patternWeaveDrafts";
+import { marksDealt, stripesFor, type TWeaveStripe } from "./patternWeaveStripes";
 import {
 	HeatGroundSchema,
 	HeatSpecksSchema,
+	MOST_LANDFORMS,
+	MOST_ORBS,
 	NuIndustrialGridSchema,
 	NuIndustrialHeroSchema,
 	OneLineCompanionSchema,
@@ -14,7 +38,18 @@ import {
 	OneLinePulseSchema,
 	OneLineSwaySchema,
 	OneLineSwellSchema,
+	RidgelinesLightSchema,
+	RidgelinesOrbSchema,
+	RidgelinesPeakBandSchema,
+	SashikoHemSchema,
+	SashikoMendsSchema,
+	SashikoMotifSchema,
+	SashikoSeamSchema,
+	SashikoStripesSchema,
 	type TPattern,
+	WeaveAreaSchema,
+	WeaveShineSchema,
+	WeaveStreaksSchema,
 } from "./schema";
 
 /**
@@ -40,6 +75,8 @@ interface IOwnSetting<T = TSettings> {
 	label?: string;
 	/** Why it changes nothing just now, or null when it does. */
 	whyOff?: (settings: T) => string | null;
+	/** Of one in a list Simple shows too: a finer thing, which only All shows. */
+	isUnderAll?: boolean;
 }
 
 /** A word for a whole pattern that a slider moves it towards (`doc/patternMoods.ts`). */
@@ -65,11 +102,6 @@ export interface IOwnNumber<T = TSettings> extends IOwnSetting<T> {
 	isInPx?: boolean;
 	/** The moods it goes along with, for a setting that makes a pattern busier, wilder, louder or lighter. */
 	moods?: TMoodWays;
-	/**
-	 * How far the moods take it, as the field shows it, for one that's thrown as part of a whole
-	 * look (`withOneLineLook()`), and so has no `thrown` of its own to go by.
-	 */
-	moodRange?: [number, number];
 }
 
 export interface IOwnChoice<T = TSettings> extends IOwnSetting<T> {
@@ -104,16 +136,7 @@ const percent = <T = TSettings>(
 	more: Partial<
 		Pick<
 			IOwnNumber<T>,
-			| "min"
-			| "max"
-			| "step"
-			| "thrown"
-			| "thrownOften"
-			| "whyOff"
-			| "ownerPath"
-			| "label"
-			| "moods"
-			| "moodRange"
+			"min" | "max" | "step" | "thrown" | "thrownOften" | "whyOff" | "ownerPath" | "label" | "moods"
 		>
 	> = {},
 ): IOwnNumber<T> => ({
@@ -845,6 +868,688 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 	},
 ];
 
+/** Whether Sashiko is of more than one piece of cloth. */
+const isPieced = ({ sashiko }: TSettings) =>
+	sashiko.patchCount > 1 || sashiko.mends.some((lot) => lot.count > 0);
+const noPieces = (settings: TSettings) =>
+	isPieced(settings) ? null : "There's only one piece of cloth: turn up Patches or Mends first.";
+const noMends = ({ sashiko }: TSettings) =>
+	(sashiko.mends[0]?.count ?? 0) === 0 ? "Turn up Mends first." : null;
+const noHem = ({ sashiko }: TSettings) =>
+	(sashiko.hems[0]?.rowCount ?? 0) === 0 ? "Turn up Hem rows first." : null;
+const noSeam = (settings: TSettings) =>
+	noPieces(settings) ??
+	((settings.sashiko.seams[0]?.style ?? "none") === "none" ? "Choose a Seam stitch first." : null);
+const noStripes = (settings: TSettings) =>
+	noPieces(settings) ??
+	((settings.sashiko.stripes[0]?.share ?? 0) === 0 ? "Turn up Striped cloth first." : null);
+/** Why what deals motifs to the pieces does nothing. */
+const noDeal = (settings: TSettings) =>
+	noPieces(settings) ??
+	(listedMotifs(settings.sashiko).length > 0
+		? "The pieces are sewn with the motifs chosen below."
+		: null);
+/** Why all of it is sewn in one color, or null when there are more to choose from. */
+const oneThread = (settings: TSettings) => {
+	if (settings.lineColor) {
+		return "Line color sews it all in one color.";
+	}
+	const cloths = isPieced(settings) && settings.sashiko.accentShare > 0;
+	const all = cloths ? [...settings.colors.keys()] : [0];
+	return all.some((cloth) => threadsOn(settings.colors, cloth).length > 1)
+		? null
+		: "Needs a second thread color that shows on the cloth: add a color.";
+};
+/** The motifs whose every line is one stitch long. */
+const ONE_STITCH: TMotifId[] = ["persimmon", "steps", "rice"];
+/** Why a stitch has no length of its own: every motif there is has lines of one, and no edge is sewn. */
+const noStitchLength = (settings: TSettings) => {
+	const { sashiko, variant } = settings;
+	const listed = listedMotifs(sashiko).map((one) => one.motif);
+	const dealt = isPieced(settings) ? dealtMotifs(settings) : [variant as TMotifId];
+	const isSewnDown = isPieced(settings) && sashiko.seams.some((one) => one.style !== "none");
+	return (listed.length > 0 ? listed : dealt).every((id) => ONE_STITCH.includes(id)) &&
+		!isSewnDown &&
+		sashiko.hems.every((hem) => hem.rowCount === 0)
+		? "Every line of this motif is one stitch: use Size."
+		: null;
+};
+
+/** The group that has the list of chosen motifs under its settings. */
+export const SASHIKO_MOTIFS_GROUP = "sashiko-motifs";
+
+const SASHIKO_GROUPS: IOwnGroup[] = [
+	{
+		id: "sashiko",
+		title: "Stitches",
+		keywords: "sewing thread running stitch embroidery hand tension guide",
+		settings: [
+			percent(
+				"sashiko.stitchLength",
+				"Stitch length",
+				"How long a stitch is, as a share of the motif's size. Each line takes a whole number of them.",
+				{
+					min: 4,
+					max: 40,
+					thrown: [8, 15],
+					whyOff: noStitchLength,
+				},
+			),
+			percent(
+				"sashiko.stitchGap",
+				"Stitch gap",
+				"The room between stitches, against their length.",
+				{
+					min: 15,
+					max: 200,
+					thrown: [35, 80],
+				},
+			),
+			percent(
+				"sashiko.meetingGap",
+				"Open centers",
+				"How much room the threads leave where lines meet: at 100% they just don't touch.",
+				{ max: 300, step: 5 },
+			),
+			{
+				type: "number",
+				path: "sashiko.strandCount",
+				name: "Threads",
+				hint: "How many threads lie side by side in each stitch.",
+				min: 1,
+				max: 3,
+				step: 1,
+				thrown: [2, 2],
+				thrownOften: 0.15,
+			},
+			percent(
+				"sashiko.lengthVariation",
+				"Uneven length",
+				"How much the stitches differ in length, as they do by hand.",
+				{ thrown: [10, 50], moods: { wild: 1 } },
+			),
+			percent("sashiko.wobble", "Wobble", "How far stitches stray from their line.", {
+				thrown: [5, 45],
+				moods: { wild: 1 },
+			}),
+			percent(
+				"sashiko.slack",
+				"Slack",
+				"How loosely the thread lies: 0% is pulled straight, more lets each stitch bow.",
+				{ thrown: [0, 40], moods: { wild: 1 } },
+			),
+			percent(
+				"sashiko.relief",
+				"Relief",
+				"How much the thread stands up from the cloth: its shadow, its twist, and the shade along seams.",
+				{ thrown: [35, 80], moods: { loud: 1 } },
+			),
+			{
+				type: "choice",
+				path: "sashiko.threadColoring",
+				name: "Thread colors",
+				hint: "What decides a thread's color, among those that show on its cloth.",
+				options: [
+					{ value: "one", label: "One for all" },
+					{ value: "patch", label: "By patch" },
+					{ value: "motif", label: "By motif" },
+					{ value: "line", label: "By line" },
+					{ value: "blend", label: "Blended across" },
+				],
+				thrown: ["patch", "patch", "motif", "line", "blend", "one"],
+				whyOff: oneThread,
+			},
+			{
+				type: "number",
+				path: "sashiko.hems.*.rowCount",
+				name: "Hem rows",
+				hint: "How many rows of stitches run round the edge of the cloth, the motif stopping at them.",
+				min: 0,
+				max: 8,
+				step: 1,
+				thrown: [1, 3],
+				thrownOften: 0.2,
+			},
+			percent(
+				"sashiko.hems.*.inset",
+				"Hem inset",
+				"How much farther in from the edge the hem starts, against the motif's size.",
+				{
+					max: 300,
+					step: 5,
+					ownerPath: "sashiko.hems.*.rowCount",
+					label: "Inset",
+					whyOff: noHem,
+				},
+			),
+			percent(
+				"sashiko.hems.*.spacing",
+				"Hem spacing",
+				"How far apart the hem's rows are: 100% is close together.",
+				{
+					min: 50,
+					max: 600,
+					step: 10,
+					ownerPath: "sashiko.hems.*.rowCount",
+					label: "Spacing",
+					whyOff: (settings) =>
+						noHem(settings) ??
+						(settings.sashiko.hems[0]?.rowCount === 1 ? "There's only one row." : null),
+				},
+			),
+			percent(
+				"sashiko.hems.*.stitchScale",
+				"Hem stitches",
+				"How long the hem's stitches are, against Stitch length.",
+				{
+					min: 40,
+					max: 300,
+					step: 5,
+					ownerPath: "sashiko.hems.*.rowCount",
+					label: "Stitches",
+					whyOff: noHem,
+				},
+			),
+			{
+				type: "number",
+				path: "sashiko.hems.*.threadOffset",
+				name: "Hem thread",
+				label: "Thread",
+				hint: "Which thread color the hem is sewn in, counted on from the motif's: 0 is the same.",
+				ownerPath: "sashiko.hems.*.rowCount",
+				min: 0,
+				max: 8,
+				step: 1,
+				thrown: [1, 1],
+				thrownOften: 0.35,
+				whyOff: (settings) => noHem(settings) ?? oneThread(settings),
+			},
+			percent(
+				"sashiko.chalkStrength",
+				"Marked lines",
+				"How strongly the lines drawn on the cloth to sew along show, as a guide to follow.",
+				{ thrown: [30, 80], thrownOften: 0.1 },
+			),
+			percent(
+				"sashiko.unpickedShare",
+				"Unpicked",
+				"How much of it is without stitches at once as Flow plays: at 100% it's all taken out, then sewn again.",
+				{ min: 5 },
+			),
+		],
+	},
+	{
+		id: "sashiko-patches",
+		title: "Patchwork",
+		keywords: "patches boro mending quilt pieces seams hems fray",
+		settings: [
+			{
+				type: "number",
+				path: "sashiko.patchCount",
+				name: "Patches",
+				hint: "How many pieces of cloth it's pieced from, each with a motif of its own. 1 is one cloth.",
+				min: 1,
+				max: 60,
+				step: 1,
+				thrown: [4, 28],
+				thrownOften: 0.6,
+				moods: { busy: 1 },
+			},
+			percent(
+				"sashiko.patchVariation",
+				"Varied sizes",
+				"How much the patches differ in size: 0% cuts every one in half.",
+				{
+					thrown: [15, 100],
+					moods: { wild: 1 },
+					whyOff: ({ sashiko }) => (sashiko.patchCount === 1 ? "Turn up Patches first." : null),
+				},
+			),
+			percent(
+				"sashiko.crookedness",
+				"Crooked cuts",
+				"How far from straight the pieces are cut and laid.",
+				{ thrown: [0, 70], moods: { wild: 1 }, whyOff: noPieces },
+			),
+			{
+				type: "choice",
+				path: "sashiko.seams.*.style",
+				name: "Seam stitch",
+				hint: "How the edges of the cloth are sewn down.",
+				options: [
+					{ value: "running", label: "Running" },
+					{ value: "whip", label: "Whip" },
+					{ value: "cross", label: "Cross" },
+					{ value: "none", label: "None" },
+				],
+				thrown: ["running", "running", "running", "whip", "cross"],
+				whyOff: noPieces,
+			},
+			percent(
+				"sashiko.seams.*.inset",
+				"Seam inset",
+				"How much farther in from the seam a running stitch is, against the motif's size.",
+				{
+					ownerPath: "sashiko.seams.*.style",
+					label: "Inset",
+					whyOff: (settings) =>
+						noSeam(settings) ??
+						(settings.sashiko.seams[0]?.style === "running"
+							? null
+							: "Only Running lies beside the seam: this goes over it."),
+				},
+			),
+			percent(
+				"sashiko.seams.*.stitchScale",
+				"Seam stitches",
+				"How long the seams' stitches are, against Stitch length.",
+				{
+					min: 40,
+					max: 300,
+					step: 5,
+					ownerPath: "sashiko.seams.*.style",
+					label: "Stitches",
+					whyOff: noSeam,
+				},
+			),
+			{
+				type: "number",
+				path: "sashiko.seams.*.threadOffset",
+				name: "Seam thread",
+				label: "Thread",
+				hint: "Which thread color the seams are sewn in, counted on from the motif's: 0 is the same.",
+				ownerPath: "sashiko.seams.*.style",
+				min: 0,
+				max: 8,
+				step: 1,
+				thrown: [1, 1],
+				thrownOften: 0.25,
+				whyOff: (settings) => noSeam(settings) ?? oneThread(settings),
+			},
+			{
+				type: "number",
+				path: "sashiko.mends.*.count",
+				name: "Mends",
+				hint: "How many smaller pieces are sewn on over the rest, as over a worn place.",
+				min: 0,
+				max: 60,
+				step: 1,
+				thrown: [1, 9],
+				thrownOften: 0.4,
+				moods: { busy: 1 },
+			},
+			percent(
+				"sashiko.mends.*.size",
+				"Mend size",
+				"How large the mends are, against the picture's shorter side.",
+				{ min: 4, max: 60, thrown: [16, 36], ownerPath: "sashiko.mends.*.count", whyOff: noMends },
+			),
+			percent(
+				"sashiko.mends.*.frayLength",
+				"Frayed edges",
+				"How far the loose threads at the mends' raw edges reach.",
+				{ thrown: [0, 90], ownerPath: "sashiko.mends.*.count", whyOff: noMends },
+			),
+		],
+	},
+	{
+		id: SASHIKO_MOTIFS_GROUP,
+		title: "Motifs",
+		keywords: "choose chosen dealt share size turn",
+		settings: [
+			{
+				type: "number",
+				path: "sashiko.motifCount",
+				name: "Motif count",
+				hint: "How many different motifs are dealt to the pieces, the style's own first.",
+				min: 1,
+				max: 14,
+				step: 1,
+				thrown: [3, 14],
+				whyOff: noDeal,
+			},
+			percent(
+				"sashiko.turnedShare",
+				"Turned motifs",
+				"How many pieces have their motif turned a quarter.",
+				{ thrown: [15, 50], thrownOften: 0.35, moods: { wild: 1 }, whyOff: noPieces },
+			),
+		],
+	},
+	{
+		id: "sashiko-cloth",
+		title: "Cloth",
+		keywords: "fabric indigo linen weave worn faded stripes dye",
+		settings: [
+			percent(
+				"sashiko.shadeVariation",
+				"Shades",
+				"How much the pieces differ in shade, some faded and some deep.",
+				{ thrown: [20, 100], whyOff: noPieces },
+			),
+			percent(
+				"sashiko.accentShare",
+				"Other colors",
+				"How many pieces are cut from cloth in the later colors.",
+				{
+					thrown: [0, 45],
+					moods: { loud: 1 },
+					whyOff: (settings) =>
+						noPieces(settings) ??
+						(settings.colors.length < 2 ? "Needs a second color: add one." : null),
+				},
+			),
+			percent("sashiko.stripes.*.share", "Striped cloth", "How many pieces have woven stripes.", {
+				thrown: [0, 40],
+				whyOff: noPieces,
+			}),
+			{
+				type: "choice",
+				path: "sashiko.stripes.*.direction",
+				name: "Stripe direction",
+				label: "Direction",
+				hint: "Which way the stripes run: each piece its own way, or all of them one.",
+				ownerPath: "sashiko.stripes.*.share",
+				options: [
+					{ value: "mixed", label: "Mixed" },
+					{ value: "upright", label: "Upright" },
+					{ value: "across", label: "Across" },
+				],
+				thrown: ["mixed"],
+				whyOff: noStripes,
+			},
+			percent(
+				"sashiko.stripes.*.spacing",
+				"Stripe spacing",
+				"How far apart the stripes are. Each piece has a spacing of its own, which this widens.",
+				{
+					min: 30,
+					max: 600,
+					step: 10,
+					ownerPath: "sashiko.stripes.*.share",
+					label: "Spacing",
+					whyOff: noStripes,
+				},
+			),
+			percent(
+				"sashiko.stripes.*.thickness",
+				"Stripe thickness",
+				"How thick the stripes are, against how far apart they are.",
+				{
+					min: 20,
+					max: 300,
+					step: 5,
+					ownerPath: "sashiko.stripes.*.share",
+					label: "Thickness",
+					whyOff: noStripes,
+				},
+			),
+			percent("sashiko.weaveStrength", "Weave", "How much of the cloth's own threads shows.", {
+				thrown: [15, 70],
+			}),
+			percent(
+				"sashiko.fadeStrength",
+				"Fade",
+				"How worn the cloth is: paler in one place, deeper far from it.",
+				{ thrown: [10, 70], moods: { loud: -1 } },
+			),
+		],
+	},
+];
+
+/** Why what picks among the colors does nothing: only one is drawn with. */
+export const oneColor = ({ colors }: Pick<TSettings, "colors">) =>
+	colors.length < 3 ? "There's only one color to draw with. Add another." : null;
+const noLandColors = (settings: TSettings) =>
+	settings.lineColor !== null && settings.ridgelines.landFill === "none"
+		? "Line color is one color. Set it back to Auto first."
+		: oneColor(settings);
+
+const noPeakColor = (settings: TSettings) =>
+	noLandColors(settings) ??
+	(settings.ridgelines.colorsBy === "peaks" ? null : "Color by Peaks first.");
+
+const noSideLight = ({ ridgelines }: TSettings) =>
+	ridgelines.lights[0]?.strength ? null : "Turn up Side light first.";
+
+/** Massif and Crater are plains, which only what's put on them rises from. */
+const noLandOfItsOwn = ({ variant }: TSettings) =>
+	isPlain(variant) ? "This land is a plain: only the peaks and valleys on it rise." : null;
+
+const RIDGELINES_GROUPS: IOwnGroup[] = [
+	{
+		id: "ridgelines",
+		title: "Land",
+		keywords: "mountains hills terrain peaks landscape sea",
+		settings: [
+			percent(
+				"ridgelines.spread",
+				"Spread",
+				"How much of the land rises: at 0% a hill or two, at 100% nearly all of it.",
+				{ whyOff: noLandOfItsOwn },
+			),
+			percent(
+				"ridgelines.landShift",
+				"Look farther on",
+				"Which stretch of the land it is: another part of the same one comes into view, back below 0. Peaks and valleys stay where they're put.",
+				{ min: -300, max: 300, whyOff: noLandOfItsOwn },
+			),
+			percent(
+				"ridgelines.likeness",
+				"Likeness",
+				"How alike each line and the next are: at 0% each is a ridge of its own, at 100% they're one smooth land.",
+			),
+			percent(
+				"ridgelines.sharpness",
+				"Sharpness",
+				"How pointed the peaks are: at 0% they're rounded.",
+				{ thrown: [10, 90], moods: { wild: 1 } },
+			),
+			percent(
+				"ridgelines.winding",
+				"Winding",
+				"How far the land winds from side to side on its way to the front.",
+			),
+			percent("ridgelines.tremble", "Tremble", "How much every line trembles, the flat ones too.", {
+				thrown: [5, 45],
+				moods: { wild: 1 },
+			}),
+		],
+	},
+	{
+		id: "ridgelines-view",
+		title: "View",
+		keywords: "horizon perspective distance margin room sky planet",
+		settings: [
+			percent(
+				"ridgelines.depth",
+				"Depth",
+				"How far off the back is: at 0% the lines are evenly apart, at 100% they crowd at the horizon.",
+			),
+			percent(
+				"ridgelines.horizonCurve",
+				"Horizon curve",
+				"How far the lines bow down towards their ends, as on a small planet.",
+			),
+			percent(
+				"ridgelines.roomAbove",
+				"Room above",
+				"How much of the height is left over the farthest line.",
+				{ max: 90 },
+			),
+			percent(
+				"ridgelines.roomBelow",
+				"Room below",
+				"How much of the height is left under the nearest line. Below 0, the land runs on past the bottom edge.",
+				{ min: -40, max: 90 },
+			),
+			percent(
+				"ridgelines.roomBeside",
+				"Room beside",
+				"How much of the width is left at either end of the lines. At 0% they run off the edges.",
+				{ max: 45 },
+			),
+		],
+	},
+	{
+		id: "ridgelines-light",
+		title: "Land colors",
+		keywords: "colour fill mist fog snow light shading sky glow",
+		settings: [
+			{
+				type: "choice",
+				path: "ridgelines.landFill",
+				name: "Land fill",
+				hint: "What fills the land under each line: nothing but the background, its own color, or its color fading down into mist.",
+				options: [
+					{ value: "none", label: "None" },
+					{ value: "flat", label: "Color" },
+					{ value: "mist", label: "Mist" },
+				],
+				thrown: ["none"],
+			},
+			{
+				type: "choice",
+				path: "ridgelines.colorsBy",
+				name: "Color by",
+				hint: "What the land takes its colors by: each line's place from the horizon to the front, how high the land is, each line's place but for the peaks in the last color, or the last color alone.",
+				options: [
+					{ value: "line", label: "Line" },
+					{ value: "height", label: "Height" },
+					{ value: "peaks", label: "Peaks" },
+					{ value: "one", label: "One" },
+				],
+				thrown: ["line"],
+				whyOff: noLandColors,
+			},
+			percent(
+				"ridgelines.peakLine",
+				"Last color at",
+				"How high up the last color is reached, as a share of the highest peak.",
+				{
+					min: 5,
+					thrown: [45, 75],
+					ownerPath: "ridgelines.colorsBy",
+					whyOff: (settings) =>
+						noLandColors(settings) ??
+						(settings.ridgelines.colorsBy === "height" ? null : "Color by Height first."),
+				},
+			),
+			percent(
+				"ridgelines.peakBands.*.from",
+				"Peaks from",
+				"How high up the peaks' color begins, as a share of the highest peak.",
+				{ min: 5, ownerPath: "ridgelines.colorsBy", whyOff: noPeakColor },
+			),
+			percent(
+				"ridgelines.peakBands.*.tone",
+				"Peaks color",
+				"Which color the peaks take: at 0% the second one, at 100% the last.",
+				{ ownerPath: "ridgelines.colorsBy", whyOff: noPeakColor },
+			),
+			percent(
+				"ridgelines.lights.*.strength",
+				"Side light",
+				"How strongly the slopes are lit from the right, the other side in shade. Below 0, from the left.",
+				{ min: -100 },
+			),
+			percent(
+				"ridgelines.lights.*.tint",
+				"Side light tint",
+				"How much of a color the light has: at 0% it's all but white.",
+				{ ownerPath: "ridgelines.lights.*.strength", label: "Tint", whyOff: noSideLight },
+			),
+			percent(
+				"ridgelines.lights.*.tone",
+				"Side light color",
+				"Which color that is: at 0% the second one, at 100% the last.",
+				{
+					ownerPath: "ridgelines.lights.*.strength",
+					label: "Tint color",
+					whyOff: (settings) =>
+						noSideLight(settings) ??
+						(settings.ridgelines.lights[0]?.tint ? oneColor(settings) : "Turn up Tint first."),
+				},
+			),
+			percent("ridgelines.haze", "Haze", "How much the far lines fade into the background."),
+			percent(
+				"ridgelines.skyLight",
+				"Sky light",
+				"How much the sky lights up towards the horizon.",
+				{
+					whyOff: ({ ridgelines }) =>
+						ridgelines.roomBeside >= 0.005
+							? "The land has to reach the edges: set Room beside to 0% first."
+							: ridgelines.roomAbove === 0
+								? "There's no sky: turn up Room above first."
+								: null,
+				},
+			),
+		],
+	},
+	{
+		id: "ridgelines-lines",
+		title: "Drawing",
+		keywords: "cut covered see-through plotter thickness neon",
+		settings: [
+			{
+				type: "choice",
+				path: "ridgelines.hiddenLines",
+				name: "Hidden lines",
+				hint: "What becomes of lines behind nearer land: cut off where it begins, as a plotter needs them, covered by it, or shown.",
+				options: [
+					{ value: "cut", label: "Cut" },
+					{ value: "covered", label: "Covered" },
+					{ value: "shown", label: "Shown" },
+				],
+				thrown: ["cut"],
+			},
+			{
+				type: "number",
+				path: "ridgelines.widthGrowth",
+				name: "Front width",
+				hint: "How much wider the nearest line is than the farthest: at 0 they're alike, at 1 it's twice as wide.",
+				min: 0,
+				max: 6,
+				step: 0.1,
+				thrown: [0, 1.5],
+			},
+			{
+				type: "number",
+				path: "ridgelines.crossLineCount",
+				name: "Cross lines",
+				hint: "How many lines run from the horizon to the front, across the others, making the land a net.",
+				min: 0,
+				max: 80,
+				step: 1,
+			},
+			{
+				type: "number",
+				path: "ridgelines.glowStrength",
+				name: "Glow",
+				hint: "How strongly the lines glow.",
+				min: 0,
+				max: 3,
+				step: 0.05,
+			},
+			{
+				type: "number",
+				path: "ridgelines.glowReach",
+				name: "Glow reach",
+				hint: "How far the glow spreads.",
+				min: 0,
+				max: 120,
+				step: 1,
+				suffix: "px",
+				isInPx: true,
+				ownerPath: "ridgelines.glowStrength",
+				label: "Reach",
+				whyOff: ({ ridgelines }) => noGlow(ridgelines.glowStrength),
+			},
+		],
+	},
+];
+
 /** The shape One line's fields work, the first of its list. */
 const focusOf = ({ oneLine }: TSettings) =>
 	oneLine.focuses[0] ?? OneLineFocusSchema.parse({ id: "f1" });
@@ -1080,7 +1785,7 @@ const ONE_LINE_GROUPS: IOwnGroup[] = [
 			percent("oneLine.glows.*.strength", "Glow", "How strongly the line glows.", {
 				max: 300,
 				moods: { loud: 1, light: -1 },
-				moodRange: [0, 40],
+				thrown: [0, 35],
 			}),
 			{
 				type: "number",
@@ -1107,7 +1812,7 @@ const ONE_LINE_GROUPS: IOwnGroup[] = [
 				"oneLine.sways.*.strength",
 				"Sway",
 				"Bends the whole of it like cloth, never so far that it crosses itself. The Drift motion moves it.",
-				{ moods: { wild: 1 }, moodRange: [0, 70] },
+				{ moods: { wild: 1 }, thrown: [0, 60] },
 			),
 			percent(
 				"oneLine.sways.*.scale",
@@ -1130,7 +1835,7 @@ const ONE_LINE_GROUPS: IOwnGroup[] = [
 				"oneLine.swells.*.strength",
 				"Swell",
 				"How much the line thins and thickens as it goes. The Flow motion runs it along.",
-				{ moods: { wild: 1 }, moodRange: [0, 60] },
+				{ moods: { wild: 1 }, thrown: [0, 52] },
 			),
 			{
 				type: "number",
@@ -1263,8 +1968,8 @@ export const freeIdIn = (items: { id: string }[], letter: string) => {
 	return `${letter}${next}`;
 };
 
-/** A hotspot's place as it's kept: a share of the picture to a tenth of a percent. */
-const keptShare = (share: number) => Math.round(share * 1000) / 1000;
+/** A place as it's kept: a share of the picture to a tenth of a percent. */
+export const keptShare = (share: number) => Math.round(share * 1000) / 1000;
 
 /**
  * Another placed hotspot: where it's put, or, put nowhere, in the middle and then round it, so
@@ -1371,24 +2076,1057 @@ export const CONNECTION_SETTINGS: TOwnSetting<TConnection>[] = [
 	percent("sway", "Sway", "How far it swings from side to side as Flow plays."),
 ];
 
-/** What a setting of one in a list of a heat map's own is called: `heat.points.p2.x`. */
-export const ownItemName = (heat: TPattern["heat"], path: string): string | null => {
-	const [, list, id, key] = path.split(".");
-	if (list !== "points" && list !== "connections") {
+export type TOrb = TPattern["ridgelines"]["orbs"][number];
+
+/** The settings of each sun, moon or planet behind Ridgelines (`ridgelines.orbs`). */
+export const ORB_SETTINGS: TOwnSetting<TOrb>[] = [
+	{
+		type: "choice",
+		path: "style",
+		name: "Style",
+		hint: "How it's drawn: whole, fading out downward, as a ring, or in lines like the land.",
+		options: [
+			{ value: "full", label: "Full" },
+			{ value: "fading", label: "Fade" },
+			{ value: "ring", label: "Ring" },
+			{ value: "lines", label: "Lines" },
+		],
+		thrown: [],
+	},
+	{
+		type: "number",
+		path: "angle",
+		name: "Angle",
+		hint: "Which way its lines run or it fades. At 0° the lines are level and it fades downward, at 90° they're upright and it fades to the left.",
+		min: -180,
+		max: 180,
+		step: 1,
+		suffix: "°",
+		whyOff: ({ style }) =>
+			style === "full" || style === "ring"
+				? `Drawn ${style === "full" ? "full" : "as a ring"}, it's the same all round. Choose Fade or Lines to turn it.`
+				: null,
+	},
+	percent(
+		"fillOpacity",
+		"Fill",
+		"How much it hides of the suns and moons behind it. At 100% it's solid, and at 0% they show through. The sky always shows, so it changes nothing until one is behind it.",
+		{
+			whyOff: ({ style }) =>
+				style === "full"
+					? "Drawn full, it's solid. Choose Fade, Ring or Lines to see through it."
+					: null,
+		},
+	),
+	percent("size", "Size", "How wide it is, as a share of the picture's shorter side.", {
+		min: 2,
+		max: 150,
+	}),
+	percent("x", "Across", "How far across the picture it is: 50% is the middle."),
+	percent("y", "Down", "How far down the picture it is."),
+	percent("tone", "Color", "Which color it has: at 0% the second one, at 100% the last."),
+	{
+		...percent<TOrb>(
+			"separation",
+			"Separation",
+			"How clearly it stands out from what's behind it: one of its color there takes on a little of the sky's, and a ring or lines leave a gap round them. At 0% suns of one color melt into one.",
+		),
+		isUnderAll: true,
+	},
+	percent("halo", "Halo", "How strongly the air round it is lit."),
+	percent(
+		"shine",
+		"Reflection",
+		"How much of its light lies on the lines in front of it, as on water.",
+	),
+	percent(
+		"slopeLight",
+		"Slope light",
+		"How strongly it lights the slopes that face it, those that face away in shade.",
+	),
+];
+
+/** The settings of each peak and valley put on a land (`ridgelines.landforms`). */
+export const LANDFORM_SETTINGS: TOwnSetting<TLandform>[] = [
+	percent(
+		"height",
+		"Height",
+		"How high it rises from the land. Below 0% it's a valley, sunk that deep.",
+		{ min: -100 },
+	),
+	percent("width", "Width", "How wide it is, as a share of the land's width.", {
+		min: 3,
+		max: 200,
+	}),
+	{
+		type: "choice",
+		path: "shape",
+		name: "Shape",
+		hint: "What rises there: a mountain with lower summits round it, or a crater, a ring of them.",
+		options: [
+			{ value: "mountain", label: "Mountain" },
+			{ value: "crater", label: "Crater" },
+		],
+		thrown: [],
+		whyOff: ({ height }) =>
+			height < 0 ? "A valley has no summits. Raise its height first." : null,
+	},
+	percent("x", "Across", "How far across the picture it is: 50% is the middle."),
+	percent(
+		"y",
+		"Down",
+		"Where its foot is, down the picture: the farther down, the nearer it stands.",
+	),
+];
+
+/** Another orb's size beside those there: a smaller one and a larger one in turn, none like the last. */
+const NEXT_SIZES = [0.13, 0.08, 0.18, 0.05, 0.1];
+/** How finely the sky is searched for a place for it. */
+const PLACES_ASKED = 24;
+
+/**
+ * Another orb: where it's put, or, put nowhere, where the sky has most room for it, clear of the
+ * others, the land and the picture's edge. It's another size and another color than those there.
+ */
+export const newOrb = (
+	{ colors, ridgelines }: Pick<TSettings, "colors" | "ridgelines">,
+	at?: { x: number; y: number },
+): TOrb => {
+	const { orbs, roomAbove } = ridgelines;
+	const made = RidgelinesOrbSchema.parse({ id: freeIdIn(orbs, "o"), isPlaced: true });
+	if (orbs.length === 0) {
+		// The first stands on the horizon, a little of it behind the land.
+		const y = Math.max(roomAbove - 0.14, 0.12);
+		return { ...made, x: keptShare(at?.x ?? 0.5), y: keptShare(at?.y ?? y) };
+	}
+	const largest = orbs.reduce((best, orb) => (orb.size > best.size ? orb : best));
+	const wanted = largest.size < 0.2 ? 0.34 : NEXT_SIZES[(orbs.length - 1) % NEXT_SIZES.length];
+	// The colors there are to draw with, the clearest on the ground first, and the least used of them.
+	const last = Math.max(colors.length - 2, 1);
+	const marks = markColorsOf(colors);
+	const tones = colors
+		.slice(1)
+		.map((color, i) => ({
+			tone: Math.round((i / last) * 100) / 100,
+			clear: Math.abs(lightnessOf(color) - lightnessOf(colors[0])),
+		}))
+		.filter(({ clear }) => clear > 0.3)
+		.sort((a, b) => b.clear - a.clear);
+	const usedBy = (tone: number) =>
+		orbs.filter((orb) => Math.abs(orb.tone - tone) < 0.5 / last).length;
+	/** The best place in the sky for one of this size, and how much room there is round it. */
+	const placeFor = (size: number) => {
+		// As in a square picture, which has the least room there can be.
+		const roomAt = (x: number, y: number) =>
+			Math.min(
+				// The land's peaks stand up into the lower part of the sky.
+				(Math.max(roomAbove, 0.16) * 0.8 - y) * 1.2,
+				(y - size / 2) * 1.6,
+				(x - size / 2) * 1.2,
+				(1 - x - size / 2) * 1.2,
+				...orbs.map((orb) => Math.hypot(orb.x - x, orb.y - y) - (orb.size + size) / 2),
+			);
+		let best = { size, x: 0.5, y: size, room: Number.NEGATIVE_INFINITY };
+		for (let i = 1; i < PLACES_ASKED; i++) {
+			for (let k = 1; k < PLACES_ASKED; k++) {
+				const [x, y] = [i / PLACES_ASKED, (k / PLACES_ASKED) * Math.max(roomAbove, 0.2)];
+				// Past what a sky needs, more room is no better: near the others they read as one sky.
+				const room = Math.min(roomAt(x, y), 0.09) - Math.hypot(largest.x - x, largest.y - y) * 0.02;
+				best = room > best.room ? { size, x, y, room } : best;
+			}
+		}
+		return best;
+	};
+	// In a full sky, a smaller one.
+	const places = [1, 0.7, 0.5].map((by) => placeFor(Math.round(wanted * by * 100) / 100));
+	const best = places.find(({ room }) => room > 0.02) ?? places[places.length - 1];
+	const size = at ? wanted : best.size;
+	const { x, y } = at ?? best;
+	// Easy to tell from those it's put before, if there's a color that is.
+	const overlapped = orbs.filter((orb) => Math.hypot(orb.x - x, orb.y - y) < (orb.size + size) / 2);
+	const lostOn = (tone: number) =>
+		overlapped.reduce(
+			(sum, orb) => sum + alikeness(rampOf(marks, orb.tone), rampOf(marks, tone)),
+			0,
+		);
+	const worse = (one: number, other: number) =>
+		lostOn(one) - lostOn(other) || usedBy(one) - usedBy(other);
+	const tone = tones.reduce(
+		(chosen, one) => (worse(one.tone, chosen) < 0 ? one.tone : chosen),
+		tones[0]?.tone ?? 1,
+	);
+	return {
+		...made,
+		size,
+		tone,
+		x: keptShare(x),
+		y: keptShare(y),
+		halo: Math.round(largest.halo * 70) / 100,
+		shine: Math.round(largest.shine * 60) / 100,
+		slopeLight: Math.round(largest.slopeLight * 50) / 100,
+	};
+};
+
+/** Things of a pattern that each have a place on the picture, where they can be put by hand. */
+export interface IPlacedList {
+	id: "hotspots" | "orbs" | "landforms";
+	/** What one of them is called, and several. */
+	name: string;
+	names: string;
+	items: IPlacedItem[];
+	most: number;
+	/** What can be added, the first of them unless another is asked for; one thing without it. */
+	adds?: { value: string; label: string }[];
+	/** The change that puts one more in, at a place if it's given one, and that one's id. */
+	withAdded: (
+		at?: { x: number; y: number },
+		what?: string,
+	) => { patch: Partial<TSettings>; id: string };
+	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
+	without: (id: string) => Partial<TSettings>;
+	/** The change that brings one's tip to a height in a picture of a size, for those that have one. */
+	withTip?: (id: string, size: IPictureSize, tip: number) => Partial<TSettings>;
+}
+
+export interface IPlacedItem {
+	id: string;
+	x: number;
+	y: number;
+	/** What this one is called, where they aren't all called the same. */
+	name?: string;
+	/** Where its tip is in a picture of a size, over its place or under it. */
+	tipIn?: (size: IPictureSize) => number;
+}
+
+interface IPictureSize {
+	width: number;
+	height: number;
+}
+
+const placedHotspotsOf = (heat: TSettings["heat"]): IPlacedList => ({
+	id: "hotspots",
+	name: "Hotspot",
+	names: "Hotspots",
+	items: heat.points,
+	most: MOST_HOTSPOTS,
+	withAdded: (at) => {
+		const added = newHotspot(heat.points, at);
+		return { patch: { heat: { ...heat, points: [...heat.points, added] } }, id: added.id };
+	},
+	withMoved: (id, x, y) => ({ heat: withHotspotAt(heat, id, x, y) }),
+	without: (id) => ({ heat: withoutHotspot(heat, id) }),
+});
+
+const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
+	const { landforms } = ridgelines;
+	const withThem = (next: TLandform[]) => ({ ridgelines: { ...ridgelines, landforms: next } });
+	const withOne = (id: string, change: (one: TLandform) => TLandform) =>
+		withThem(landforms.map((one) => (one.id === id ? change(one) : one)));
+	return {
+		id: "landforms",
+		name: "Peak or valley",
+		names: "Peaks and valleys",
+		items: landforms.map((one) => ({
+			id: one.id,
+			x: one.x,
+			y: standOf(one, ridgelines, { width: 1, height: 1 }).y,
+			name: landformNameOf(one),
+			tipIn: (size) => standOf(one, ridgelines, size).tip,
+		})),
+		most: MOST_LANDFORMS,
+		adds: [
+			{ value: "peak", label: "Peak" },
+			{ value: "valley", label: "Valley" },
+		],
+		withAdded: (at, what) => {
+			const added = newLandform({ ridgelines }, freeIdIn(landforms, "p"), what === "valley", at);
+			return { patch: withThem([...landforms, added]), id: added.id };
+		},
+		withMoved: (id, x, y) => withOne(id, (one) => withStandAt(one, ridgelines, [x, y])),
+		without: (id) => withThem(landforms.filter((one) => one.id !== id)),
+		withTip: (id, size, tip) => withOne(id, (one) => withTipAt(one, ridgelines, size, tip)),
+	};
+};
+
+const placedOrbsOf = (settings: TSettings): IPlacedList => {
+	const { ridgelines } = settings;
+	const withOrbs = (orbs: TOrb[]) => ({ ridgelines: { ...ridgelines, orbs } });
+	return {
+		id: "orbs",
+		name: "Sun or moon",
+		names: "Suns and moons",
+		items: ridgelines.orbs,
+		most: MOST_ORBS,
+		withAdded: (at) => {
+			const added = newOrb(settings, at);
+			return { patch: withOrbs([...ridgelines.orbs, added]), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withOrbs(
+				ridgelines.orbs.map((orb) =>
+					orb.id === id ? { ...orb, x: keptShare(x), y: keptShare(y), isPlaced: true } : orb,
+				),
+			),
+		without: (id) => withOrbs(ridgelines.orbs.filter((orb) => orb.id !== id)),
+	};
+};
+
+/** What of a pattern can be placed on the picture: a heat map's hotspots, a land's peaks and its orbs. */
+export const placedListsOf = (settings: TSettings): IPlacedList[] => {
+	switch (settings.kind) {
+		case "heatmap":
+			return [placedHotspotsOf(settings.heat)];
+		case "ridgelines":
+			return [placedLandformsOf(settings), placedOrbsOf(settings)];
+		default:
+			return [];
+	}
+};
+
+/** The one picked in such a list, or the one added last while none is. */
+export const pickedIn = <T extends { id: string }>(items: T[], id: string | null) =>
+	items.find((one) => one.id === id) ?? items.at(-1);
+
+export type TChosenMotif = TPattern["sashiko"]["motifs"][number];
+
+const MOTIF_NAMES: Record<TMotifId, string> = {
+	hemp: "Hemp leaf",
+	circles: "Linked circles",
+	waves: "Waves",
+	tortoiseshell: "Tortoiseshell",
+	nested: "Nested hexagons",
+	feathers: "Arrow feathers",
+	persimmon: "Persimmon",
+	steps: "Steps",
+	mountains: "Mountains",
+	net: "Fishing net",
+	squares: "Linked squares",
+	crosses: "Crosses",
+	fence: "Cypress fence",
+	rice: "Rice stitch",
+};
+
+/** The motifs to choose from, by the names they have as styles too. */
+export const MOTIF_OPTIONS = MOTIF_IDS.map((value) => ({ value, label: MOTIF_NAMES[value] }));
+
+/** The settings of each motif chosen for the pieces of a Sashiko (`sashiko.motifs`). */
+export const MOTIF_SETTINGS: TOwnSetting<TChosenMotif>[] = [
+	{
+		type: "choice",
+		path: "motif",
+		name: "Motif",
+		hint: "What it's stitched in. The same one can be chosen again, at another size or turned.",
+		options: MOTIF_OPTIONS,
+		thrown: [],
+	},
+	percent("share", "Share", "How often it comes up, against the others chosen."),
+	percent(
+		"scale",
+		"Size",
+		"How large it is against the pattern's size, its stitches staying as long.",
+		{ min: 25, max: 400, step: 5 },
+	),
+	{
+		type: "number",
+		path: "turn",
+		name: "Turn",
+		hint: "How far it's turned from the pattern's angle.",
+		min: -180,
+		max: 180,
+		step: 1,
+		suffix: "°",
+	},
+];
+
+/** The most motifs that can be chosen: enough for every one at another size too. */
+export const MOST_MOTIFS = 24;
+
+/** Another chosen motif: the style's own first, then those dealt beside it, then any not there yet. */
+export const newMotif = (settings: TSettings): TChosenMotif => {
+	const { motifs } = settings.sashiko;
+	const inTurn = dealtMotifs({ ...settings, sashiko: { ...settings.sashiko, motifCount: 14 } });
+	const motif = inTurn.find((id) => !motifs.some((one) => one.motif === id));
+	return SashikoMotifSchema.parse({ id: freeIdIn(motifs, "m"), motif: motif ?? inTurn[0] });
+};
+
+/** The motifs a Sashiko's pieces are dealt now, as chosen ones, to go on from. */
+export const dealtAsChosen = (settings: TSettings): TChosenMotif[] =>
+	dealtMotifs(settings).map((motif, i) => SashikoMotifSchema.parse({ id: `m${i + 1}`, motif }));
+
+/* Weave. */
+
+/**
+ * The settings that say how strands cross, along with a style: a cloth's own, or an area's.
+ * `at` is where they are, and `draftFor` finds them there.
+ */
+const draftSettings = <T>(
+	at: string,
+	draftFor: (settings: T) => TDraftSettings & { style: string },
+): TOwnSetting<T>[] => {
+	/** Why one does nothing in the style in hand. */
+	const onlyFor =
+		(names: string, ...styles: string[]) =>
+		(settings: T) =>
+			styles.includes(draftFor(settings).style) ? null : `Only ${names}.`;
+	return [
+		{
+			type: "number",
+			path: `${at}overCount`,
+			name: "Over",
+			hint: "How many strands each one goes over before it goes under. In Basket, how many run down side by side.",
+			min: 1,
+			max: 16,
+			step: 1,
+			whyOff: onlyFor(
+				"Twill, Herringbone, Diamond, Satin and Basket count strands",
+				"twill",
+				"herringbone",
+				"diamond",
+				"satin",
+				"basket",
+			),
+		},
+		{
+			type: "number",
+			path: `${at}underCount`,
+			name: "Under",
+			hint: "How many it then goes under before it comes up again. In Basket, how many run across side by side.",
+			min: 1,
+			max: 16,
+			step: 1,
+			whyOff: onlyFor(
+				"Twill, Herringbone, Diamond, Satin and Basket count strands",
+				"twill",
+				"herringbone",
+				"diamond",
+				"satin",
+				"basket",
+			),
+		},
+		{
+			type: "number",
+			path: `${at}twillStep`,
+			name: "Step",
+			hint: "How far the diagonal moves on from one strand to the next: 1 is the usual one, more is steeper.",
+			min: 1,
+			max: 16,
+			step: 1,
+			whyOff: (settings) =>
+				onlyFor("Twill has a step", "twill")(settings) ??
+				(draftFor(settings).overCount + draftFor(settings).underCount < 3
+					? "Over one and under one, there's no other step: turn up Over or Under."
+					: null),
+		},
+		{
+			type: "switch",
+			path: `${at}leansLeft`,
+			name: "Lean left",
+			hint: "The diagonal climbs to the left instead of the right.",
+			thrown: 0.3,
+			whyOff: onlyFor(
+				"Twill, Herringbone and Satin have a diagonal",
+				"twill",
+				"herringbone",
+				"satin",
+			),
+		},
+		{
+			type: "number",
+			path: `${at}turnEvery`,
+			name: "Turn every",
+			hint: "How many strands the diagonal climbs before it turns back.",
+			min: 1,
+			max: 64,
+			step: 1,
+			whyOff: onlyFor("Herringbone and Diamond turn", "herringbone", "diamond"),
+		},
+	];
+};
+
+/** How many colors the strands that run down have to go by, or (`sort` 1) those that run across. */
+const strandColorCount = ({ colors, weave, variant }: TSettings, sort: 0 | 1) => {
+	// Split three ways where strands run three ways, the last two both going by the weft's.
+	const sorts = weaveStyleOf(variant) === "hexagonal" ? 3 : 2;
+	const count = Math.max(colors.length - 1, 1);
+	return Math.max(
+		...(sort === 0 ? [0] : sorts === 3 ? [1, 2] : [1]).map(
+			(one) => marksDealt(weave.splitsColors, count, one, sorts).length,
+		),
+	);
+};
+
+const ONE_STRAND_COLOR = "These strands have one color: add colors.";
+const IN_STRIPES = "These strands lie in the stripes listed under Stripes, in All.";
+
+/** Whether the warp's order says anything: to its own strands, or to a weft that's dealt the same. */
+const whyNoWarpOrder = (settings: TSettings) => {
+	const { weave } = settings;
+	const isWarpDealt = stripesFor(weave, 0) === null;
+	const isWeftDealt = weave.weftOrder === "same" && stripesFor(weave, 1) === null;
+	if (
+		(isWarpDealt && strandColorCount(settings, 0) > 1) ||
+		(isWeftDealt && strandColorCount(settings, 1) > 1)
+	) {
 		return null;
 	}
-	const items: { id: string }[] = heat[list];
-	const settings: { path: string; name: string }[] =
-		list === "points" ? HOTSPOT_SETTINGS : CONNECTION_SETTINGS;
-	const name = settings.find((one) => one.path === key)?.name ?? key;
-	const place = items.findIndex((one) => one.id === id) + 1;
-	return `${list === "points" ? "Hotspot" : "Connection"} ${place} ${name.toLowerCase()}`;
+	return isWarpDealt ? ONE_STRAND_COLOR : IN_STRIPES;
+};
+
+const whyNoWeftOrder = (settings: TSettings) => {
+	const { weave } = settings;
+	if (weave.weftStripes.length > 0) {
+		return IN_STRIPES;
+	}
+	// Taking the warp's stripes, it has their widths too, whatever its colors.
+	return stripesFor(weave, 1) === null && strandColorCount(settings, 1) < 2
+		? ONE_STRAND_COLOR
+		: null;
+};
+
+/** Why how all strands are spun changes nothing: each stripe there is has a finish of its own. */
+const allFinished = ({ weave }: TSettings) =>
+	([0, 1] as const).every((sort) =>
+		stripesFor(weave, sort)?.stripes.every((stripe) => stripe.finish.enabled),
+	)
+		? "Every stripe has a finish of its own."
+		: null;
+
+const noMirror = (stripes: TWeaveStripe[]) =>
+	stripes.length < 2 || stripes.reduce((sum, one) => sum + one.strandCount, 0) < 3
+		? "Needs two stripes to go back and forth between."
+		: null;
+
+const noStreaks = ({ weave }: TSettings) =>
+	(weave.streaks[0]?.share ?? 0) === 0 ? "Turn up Streaks first." : null;
+const noFinish = ({ finish }: TWeaveStripe) =>
+	finish.enabled ? null : "Turn on Own finish first.";
+const noShine = ({ weave }: TSettings) =>
+	(weave.shines[0]?.strength ?? 0) === 0 ? "Turn up Shine first." : null;
+
+const STRAND_ORDERS = [
+	{ value: "single", label: "One color" },
+	{ value: "turns", label: "Stripes" },
+	{ value: "tartan", label: "Tartan" },
+	{ value: "cabin", label: "Log cabin" },
+	{ value: "mixed", label: "Mixed" },
+	{ value: "fade", label: "Fade" },
+	{ value: "blend", label: "Blend" },
+];
+
+/** The groups that show a weave's lists whole. */
+export const WEAVE_STRIPES_GROUP = "weave-stripes";
+export const WEAVE_AREAS_GROUP = "weave-areas";
+
+const WEAVE_GROUPS: IOwnGroup[] = [
+	{
+		id: "weave-structure",
+		title: "Structure",
+		keywords: "draft binding weave threads twill satin basket",
+		settings: [
+			...draftSettings<TSettings>("weave.", (settings) => ({
+				style: weaveStyleOf(settings.variant),
+				...settings.weave,
+			})),
+			percent(
+				"weave.weftScale",
+				"Weft width",
+				"How wide the strands that run across (the weft) are, against those that run down (the warp).",
+				{
+					min: 20,
+					max: 500,
+					whyOff: (settings) =>
+						hasDraft(settings.variant) ? null : "Cane and Hexagonal have strands of one width.",
+				},
+			),
+			{
+				type: "switch",
+				path: "weave.tucksUnder",
+				name: "Tuck under",
+				hint: "Strands go on under each other. Off, each stretch on top is cut free and lies by itself.",
+				thrown: 0.85,
+				whyOff: (settings) =>
+					hasDraft(settings.variant) && !settings.hasLines && !showsUnder(settings)
+						? "Nothing shows between the strands: turn up Gap first."
+						: null,
+			},
+		],
+	},
+	{
+		id: WEAVE_AREAS_GROUP,
+		title: "Areas",
+		keywords: "border bands checks squares diamonds structures damask",
+		settings: [],
+	},
+	{
+		id: "weave-colors",
+		title: "Strand colors",
+		keywords: "warp weft stripes check plaid tartan ombre thread order",
+		settings: [
+			{
+				type: "choice",
+				path: "weave.warpOrder",
+				name: "Warp colors",
+				hint: "How the strands that run down (the warp) take the colors, from Color 2 on.",
+				options: STRAND_ORDERS,
+				thrown: ["single", "turns", "tartan"],
+				whyOff: whyNoWarpOrder,
+			},
+			{
+				type: "number",
+				path: "weave.warpRun",
+				name: "Warp run",
+				ownerPath: "weave.warpOrder",
+				label: "Run",
+				hint: "How many strands side by side take one color.",
+				min: 1,
+				max: 64,
+				step: 1,
+				whyOff: (settings) =>
+					whyNoWarpOrder(settings) ??
+					(settings.weave.warpOrder === "single" ? "One color has no runs." : null),
+			},
+			{
+				type: "choice",
+				path: "weave.weftOrder",
+				name: "Weft colors",
+				hint: "How the strands that run across (the weft) take the colors.",
+				options: [{ value: "same", label: "Same as warp" }, ...STRAND_ORDERS],
+				thrown: ["same"],
+				whyOff: whyNoWeftOrder,
+			},
+			{
+				type: "number",
+				path: "weave.weftRun",
+				name: "Weft run",
+				ownerPath: "weave.weftOrder",
+				label: "Run",
+				hint: "How many strands side by side take one color.",
+				min: 1,
+				max: 64,
+				step: 1,
+				whyOff: (settings) =>
+					whyNoWeftOrder(settings) ??
+					(settings.weave.weftOrder === "same"
+						? "It goes by the warp's run."
+						: settings.weave.weftOrder === "single"
+							? "One color has no runs."
+							: null),
+			},
+			{
+				type: "switch",
+				path: "weave.splitsColors",
+				name: "Split colors",
+				hint: "The strands that run down take the first half of the colors and those that run across the rest, so the structure shows.",
+				thrown: 0.5,
+				whyOff: ({ colors, weave }) => {
+					const { warpStripes, weftStripes, weftOrder } = weave;
+					if (warpStripes.length > 0 && weftStripes.length > 0) {
+						return IN_STRIPES;
+					}
+					// With them split, the weft no longer takes the warp's stripes.
+					const isTaken = warpStripes.length > 0 && weftOrder === "same";
+					return colors.length < 3 && !isTaken ? "Needs two strand colors: add one." : null;
+				},
+			},
+		],
+	},
+	{
+		id: WEAVE_STRIPES_GROUP,
+		title: "Stripes",
+		keywords: "threads warp weft tartan sett plaid order widths strands finish metallic",
+		settings: [
+			{
+				type: "switch",
+				path: "weave.mirrorsWarpStripes",
+				name: "Mirror warp",
+				label: "Mirror",
+				hint: "The stripes run to the last strand and back again, as a tartan's do, instead of starting over.",
+				thrown: 0,
+				whyOff: ({ weave }) => noMirror(weave.warpStripes),
+			},
+			{
+				type: "switch",
+				path: "weave.mirrorsWeftStripes",
+				name: "Mirror weft",
+				label: "Mirror",
+				hint: "The stripes run to the last strand and back again, as a tartan's do, instead of starting over.",
+				thrown: 0,
+				whyOff: ({ weave }) => noMirror(weave.weftStripes),
+			},
+		],
+	},
+	{
+		id: "weave-strands",
+		title: "Strands",
+		keywords: "ribbon cord thread shading shadow thickness texture",
+		settings: [
+			percent(
+				"weave.endRoundness",
+				"Round ends",
+				"How round the ends of each stretch on top are: at 100% they're pills.",
+			),
+			percent(
+				"weave.depth",
+				"Depth",
+				"How much darker strands get where they go under each other: 0% is flat.",
+				{ thrown: [15, 70], moods: { loud: 1 } },
+			),
+			percent(
+				"weave.depthReach",
+				"Shade reach",
+				"How far in from there they're darker: a thin shadow, or a curve all the way up.",
+				{
+					min: 5,
+					whyOff: ({ weave }) =>
+						weave.depth === 0 && weave.gloss === 0 ? "Turn up Depth or Gloss first." : null,
+				},
+			),
+			percent(
+				"weave.roundness",
+				"Roundness",
+				"How round each strand is: a flat ribbon at 0%, a cord at 100%.",
+				{
+					whyOff: (settings) =>
+						allFinished(settings) ??
+						(settings.weave.depth === 0 && settings.weave.gloss === 0
+							? "Turn up Depth or Gloss first."
+							: null),
+				},
+			),
+			percent("weave.gloss", "Gloss", "How bright the top of each strand is.", {
+				thrown: [0, 35],
+				moods: { loud: 1 },
+				whyOff: allFinished,
+			}),
+			{
+				type: "number",
+				path: "weave.fiberCount",
+				name: "Fibers",
+				hint: "How many fine lines run along each strand, as in cane, straw or yarn.",
+				min: 0,
+				max: 16,
+				step: 1,
+				whyOff: allFinished,
+			},
+		],
+	},
+	{
+		id: "weave-streaks",
+		title: "Streaks",
+		keywords: "dashes runs along strands dyed ikat flow",
+		settings: [
+			percent(
+				"weave.streaks.*.share",
+				"Streaks",
+				"How many of the strands have stretches of another color along them. The Flow motion sends them along.",
+			),
+			{
+				type: "choice",
+				path: "weave.streaks.*.colorFrom",
+				name: "Streak color",
+				ownerPath: "weave.streaks.*.share",
+				label: "Color",
+				hint: "What they're drawn in: the strand's next color, the last of the colors, or a lighter shade of its own.",
+				options: [
+					{ value: "next", label: "Next" },
+					{ value: "last", label: "Last" },
+					{ value: "light", label: "Lighter" },
+				],
+				thrown: ["next", "last", "last", "light"],
+				whyOff: noStreaks,
+			},
+			{
+				type: "choice",
+				path: "weave.streaks.*.strands",
+				name: "Streaks on",
+				ownerPath: "weave.streaks.*.share",
+				label: "On",
+				hint: "Which strands can have them: those that run down (the warp), across (the weft), or both.",
+				options: [
+					{ value: "both", label: "Both" },
+					{ value: "warp", label: "Warp" },
+					{ value: "weft", label: "Weft" },
+				],
+				thrown: ["both", "both", "warp", "weft"],
+				whyOff: noStreaks,
+			},
+			{
+				type: "number",
+				path: "weave.streaks.*.length",
+				name: "Streak length",
+				ownerPath: "weave.streaks.*.share",
+				label: "Length",
+				hint: "How many strands one crosses.",
+				min: 0.5,
+				max: 80,
+				step: 0.5,
+				thrown: [3, 16],
+				whyOff: noStreaks,
+			},
+			{
+				type: "number",
+				path: "weave.streaks.*.spacing",
+				name: "Streak spacing",
+				ownerPath: "weave.streaks.*.share",
+				label: "Spacing",
+				hint: "How many strands it is from one to the next.",
+				min: 0.5,
+				max: 80,
+				step: 0.5,
+				thrown: [6, 30],
+				whyOff: noStreaks,
+			},
+			percent(
+				"weave.streaks.*.softness",
+				"Streak softness",
+				"How much of its length each one fades in and out over.",
+				{ ownerPath: "weave.streaks.*.share", label: "Softness", whyOff: noStreaks },
+			),
+			{
+				type: "number",
+				path: "weave.streaks.*.speed",
+				name: "Streak speed",
+				ownerPath: "weave.streaks.*.share",
+				label: "Speed",
+				hint: "How far they run as Flow plays. Below 0 they run back, and at 0 they hold still.",
+				min: -8,
+				max: 8,
+				step: 1,
+				whyOff: noStreaks,
+			},
+		],
+	},
+	{
+		id: "weave-shine",
+		title: "Shine",
+		keywords: "light silk satin sheen highlight",
+		settings: [
+			percent(
+				"weave.shines.*.strength",
+				"Shine",
+				"How strong the light that lies across the strands is. The Flow motion sends it over them.",
+				{ thrown: [10, 45], thrownOften: 0.6, moods: { loud: 1 } },
+			),
+			percent(
+				"weave.shines.*.width",
+				"Shine width",
+				"How wide the light is, as a share of the picture.",
+				{
+					min: 5,
+					max: 200,
+					ownerPath: "weave.shines.*.strength",
+					label: "Width",
+					thrown: [30, 120],
+					whyOff: noShine,
+				},
+			),
+			{
+				type: "number",
+				path: "weave.shines.*.angle",
+				name: "Shine angle",
+				ownerPath: "weave.shines.*.strength",
+				label: "Angle",
+				hint: "Which way the light goes over: 0° to the right, 90° down.",
+				min: -360,
+				max: 360,
+				step: 1,
+				suffix: "°",
+				thrown: [15, 75],
+				whyOff: noShine,
+			},
+			percent("weave.shines.*.place", "Shine place", "Where along its way the light lies.", {
+				ownerPath: "weave.shines.*.strength",
+				label: "Place",
+				thrown: [15, 85],
+				whyOff: noShine,
+			}),
+		],
+	},
+];
+
+/** The settings of each stripe a weave's strands lie in (`weave.warpStripes`, `weave.weftStripes`). */
+export const STRIPE_SETTINGS: TOwnSetting<TWeaveStripe>[] = [
+	{
+		type: "number",
+		path: "colorNumber",
+		name: "Color",
+		hint: "Which of the pattern's colors it is, so a color set or Cycle colors changes it too.",
+		min: 1,
+		max: 64,
+		step: 1,
+	},
+	{
+		type: "number",
+		path: "strandCount",
+		name: "Strands",
+		hint: "How many strands side by side it is.",
+		min: 1,
+		max: 64,
+		step: 1,
+	},
+	percent(
+		"widthScale",
+		"Width",
+		"How wide each of its strands is, against the pattern's own size.",
+		{
+			min: 20,
+			max: 800,
+			step: 5,
+		},
+	),
+	{
+		type: "switch",
+		path: "finish.enabled",
+		name: "Own finish",
+		hint: "Its strands are spun another way than the rest: a metal thread in wool, a cord among ribbons.",
+		thrown: 0,
+	},
+	percent("finish.roundness", "Roundness", "How round its strands are.", {
+		ownerPath: "finish.enabled",
+		whyOff: noFinish,
+	}),
+	percent("finish.gloss", "Gloss", "How bright the top of its strands is.", {
+		ownerPath: "finish.enabled",
+		whyOff: noFinish,
+	}),
+	{
+		type: "number",
+		path: "finish.fiberCount",
+		name: "Fibers",
+		hint: "How many fine lines run along each of its strands.",
+		ownerPath: "finish.enabled",
+		min: 0,
+		max: 16,
+		step: 1,
+		whyOff: noFinish,
+	},
+];
+
+/** The settings of each area of a weave woven another way (`weave.areas`). */
+export const AREA_SETTINGS: TOwnSetting<TWeaveArea>[] = [
+	{
+		type: "choice",
+		path: "shape",
+		name: "Shape",
+		hint: "Where it is: a border round the picture, or bands, squares, checks or diamonds that come again across it.",
+		options: [
+			{ value: "border", label: "Border" },
+			{ value: "down", label: "Bands down" },
+			{ value: "across", label: "Bands across" },
+			{ value: "squares", label: "Squares" },
+			{ value: "checks", label: "Checks" },
+			{ value: "diamonds", label: "Diamonds" },
+		],
+		thrown: [],
+	},
+	{
+		type: "number",
+		path: "strandCount",
+		name: "Width",
+		hint: "How many strands wide each is.",
+		min: 1,
+		max: 100,
+		step: 1,
+	},
+	{
+		type: "number",
+		path: "spacing",
+		name: "Spacing",
+		hint: "How many strands it is from one to the next.",
+		min: 0,
+		max: 100,
+		step: 1,
+		whyOff: ({ shape }) => (shape === "border" ? "A border runs round the picture once." : null),
+	},
+	{
+		type: "number",
+		path: "offset",
+		name: "Offset",
+		hint: "How many strands it's moved over, or a border in from the edge.",
+		min: 0,
+		max: 100,
+		step: 1,
+	},
+	{
+		type: "choice",
+		path: "style",
+		name: "Style",
+		hint: "How its strands go over and under each other.",
+		options: WEAVE_STYLES.filter(({ value }) => hasDraft(value)),
+		thrown: [],
+	},
+	...draftSettings<TWeaveArea>("", (area) => area),
+];
+
+/** The most stripes a way, and the most areas, the panel adds. */
+export const MOST_STRIPES = 48;
+export const MOST_AREAS = 8;
+
+/** Another area: a border to begin with, then one like the last in another shape, each a style that shows on the cloth. */
+export const newArea = ({ variant, weave, size }: TSettings): TWeaveArea => {
+	const last = weave.areas.at(-1);
+	const under = last?.style ?? weaveStyleOf(variant);
+	// About as wide whatever the strands are, so broad ones leave some of the cloth inside it.
+	const strands = Math.round(Math.min(Math.max(130 / size, 2), 14));
+	return WeaveAreaSchema.parse({
+		strandCount: strands,
+		spacing: strands,
+		turnEvery: Math.max(Math.round(strands / 2), 2),
+		...last,
+		id: freeIdIn(weave.areas, "a"),
+		shape: last ? (last.shape === "border" ? "checks" : "border") : "border",
+		style: under === "herringbone" ? "plain" : "herringbone",
+	});
+};
+
+/** The lists whose items are shown one by one, by where they are: what one is called, and its settings. */
+const ITEM_LISTS: Record<
+	string,
+	{
+		item: string;
+		/** What this one is called, where they aren't all called the same. */
+		itemOf?: (item: object) => string;
+		settings: { path: string; name: string }[];
+	}
+> = {
+	"heat.points": { item: "Hotspot", settings: HOTSPOT_SETTINGS },
+	"heat.connections": { item: "Connection", settings: CONNECTION_SETTINGS },
+	"sashiko.motifs": { item: "Motif", settings: MOTIF_SETTINGS },
+	"ridgelines.landforms": {
+		item: "Peak",
+		itemOf: (item) => landformNameOf(item as TLandform),
+		settings: LANDFORM_SETTINGS,
+	},
+	"ridgelines.orbs": { item: "Sun or moon", settings: ORB_SETTINGS },
+	"weave.warpStripes": { item: "Warp stripe", settings: STRIPE_SETTINGS },
+	"weave.weftStripes": { item: "Weft stripe", settings: STRIPE_SETTINGS },
+	"weave.areas": { item: "Area", settings: AREA_SETTINGS },
+};
+
+/** What a setting of one in such a list is called: `heat.points.p2.x` is Hotspot 2 across. */
+export const ownItemName = (settings: Partial<TSettings>, path: string): string | null => {
+	const [group, list, id, ...rest] = path.split(".");
+	const listed = ITEM_LISTS[`${group}.${list}`];
+	const held = settings[group as "heat"] as Record<string, unknown> | undefined;
+	const items = held?.[list];
+	if (!listed || !Array.isArray(items)) {
+		return null;
+	}
+	const key = rest.join(".");
+	const name = listed.settings.find((one) => one.path === key)?.name ?? key;
+	const place = (items as { id: string }[]).findIndex((one) => one.id === id) + 1;
+	const one = items[place - 1];
+	const item = one ? listed.itemOf?.(one) : undefined;
+	return `${item ?? listed.item} ${place} ${name.toLowerCase()}`;
 };
 
 const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	heatmap: HEAT_GROUPS,
 	dither: DITHER_GROUPS,
 	nuIndustrial: NU_INDUSTRIAL_GROUPS,
+	sashiko: SASHIKO_GROUPS,
+	ridgelines: RIDGELINES_GROUPS,
+	weave: WEAVE_GROUPS,
 	oneLine: ONE_LINE_GROUPS,
 };
 
@@ -1416,7 +3154,15 @@ export const ownSettingName = (path: string, settings?: object) => {
 };
 
 /** The names kinds' own settings are kept under. */
-export const OWN_KEYS = ["heat", "dither", "nuIndustrial", "oneLine"] as const;
+export const OWN_KEYS = [
+	"heat",
+	"dither",
+	"nuIndustrial",
+	"sashiko",
+	"ridgelines",
+	"weave",
+	"oneLine",
+] as const;
 
 type TItem = { id: string };
 
@@ -1585,6 +3331,15 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	specks: { ...HeatSpecksSchema.parse({ id: "s1", count: 0 }) },
 	heroes: { ...NuIndustrialHeroSchema.parse({ id: "h1", subject: "none" }) },
 	grids: { ...NuIndustrialGridSchema.parse({ id: "g1", style: "none" }) },
+	seams: { ...SashikoSeamSchema.parse({ id: "s1", style: "none" }) },
+	hems: { ...SashikoHemSchema.parse({ id: "h1", rowCount: 0 }) },
+	mends: { ...SashikoMendsSchema.parse({ id: "m1", count: 0 }) },
+	stripes: { ...SashikoStripesSchema.parse({ id: "t1", share: 0 }) },
+	lights: { ...RidgelinesLightSchema.parse({ id: "l1" }) },
+	// Where the highest peak ends, there's nothing over it to color.
+	peakBands: { ...RidgelinesPeakBandSchema.parse({ id: "b1", from: 1 }) },
+	streaks: { ...WeaveStreaksSchema.parse({ id: "s1", share: 0 }) },
+	shines: { ...WeaveShineSchema.parse({ id: "l1", strength: 0 }) },
 	focuses: { ...OneLineFocusSchema.parse({ id: "f1" }) },
 	companions: { ...OneLineCompanionSchema.parse({ id: "c1" }) },
 	pulses: { ...OneLinePulseSchema.parse({ id: "p1" }) },

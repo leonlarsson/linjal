@@ -47,6 +47,11 @@ interface IDialogProps {
 	/** Room for two columns, e.g. settings on the left and a preview on the right. */
 	wide?: boolean;
 	/**
+	 * `window`: nearly all of the window, as large whatever is in it, for a gallery to choose from.
+	 * Its content fills it and scrolls by itself, so what's over the scroll (filters) stays put.
+	 */
+	size?: "window";
+	/**
 	 * For a dialog whose settings are previewed on the artwork: nothing dims behind it, and it
 	 * opens at the side of the window instead of over the middle.
 	 */
@@ -75,6 +80,7 @@ export const Dialog = ({
 	aside,
 	picture,
 	wide,
+	size,
 	showsArtwork,
 	isColumn,
 }: IDialogProps) => {
@@ -99,6 +105,7 @@ export const Dialog = ({
 					ref={popup}
 					className={styles.popup}
 					data-wide={wide || undefined}
+					data-size={size}
 					data-pictured={picture !== undefined || undefined}
 					data-column={(showsArtwork && isColumn) || undefined}
 					data-aside={showsArtwork || undefined}

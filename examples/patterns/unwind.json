@@ -1,5 +1,7 @@
 {
-	"v": 5,
+	"name": "Unwind",
+	"note": "The line is taken back from its start, then drawn again from end to end (`oneLine.drawShift` 0 to 1), over the faint track it's going to take (a companion with the style `track`). Without the track the picture is empty halfway through, which looks like a fault.",
+	"v": 8,
 	"pattern": {
 		"kind": "oneLine",
 		"variant": "wander",

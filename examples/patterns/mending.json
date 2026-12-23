@@ -1,0 +1,55 @@
+{
+	"name": "Mending",
+	"note": "A mended cloth in nine patches and four mends, its stitches taken out and sewn in again one after another by `flowShift` 0 to 1, with a third of it bare at a time (`unpickedShare`).",
+	"v": 5,
+	"pattern": {
+		"kind": "sashiko",
+		"variant": "hemp",
+		"seed": 11,
+		"size": 135,
+		"angle": 0,
+		"lineWidth": 3.5,
+		"colors": [
+			"#22355c",
+			"#f3ead7",
+			"#9db6cf",
+			"#c9553c"
+		],
+		"sashiko": {
+			"patchCount": 9,
+			"mends": [
+				{
+					"id": "m1",
+					"count": 4,
+					"frayLength": 0.7
+				}
+			],
+			"shadeVariation": 0.7,
+			"accentShare": 0.25
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 18,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift1",
+						"time": 18,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -287,6 +287,28 @@ describe("patterns that move", () => {
 		const colors = ["#ffffff", "#000000"];
 		expect(cycle?.whyOff({ ...industrial, colors })).toBeNull();
 		expect(cycle?.whyOff({ ...industrial, colors, kind: "bubbles" })).toMatch(/more colors/);
+		// Weave's strands each take their next color, over a ground that stays.
+		const weave = startingSettingsOf("weave");
+		expect(cycle?.whyOff(weave)).toBeNull();
+		expect(cycle?.whyOff({ ...weave, colors: colors.slice(0, 2) })).toMatch(/more colors/);
+		expect(cycle?.hintOf?.(weave)).toMatch(/strand/);
+		// Only a light or a streak has anywhere to go along them.
+		const flow = PATTERN_MOTIONS.find((one) => one.id === "flow");
+		const [shine] = weave.weave.shines;
+		const [streak] = weave.weave.streaks;
+		const dull = { ...weave.weave, shines: [{ ...shine, strength: 0 }] };
+		expect(flow?.whyOff(weave)).toBeNull();
+		expect(flow?.whyOff({ ...weave, weave: dull })).toMatch(/Shine or Streaks/);
+		const streaked = (speed: number) => ({
+			...weave,
+			weave: { ...dull, streaks: [{ ...streak, share: 0.5, speed }] },
+		});
+		expect(flow?.whyOff(streaked(2))).toBeNull();
+		expect(flow?.whyOff(streaked(0))).toMatch(/Shine or Streaks/);
+		// Its many edges flicker in a turn as quick as other kinds take.
+		const turn = PATTERN_MOTIONS.find((one) => one.id === "turn");
+		expect(turn?.lengthFor?.(weave)).toBe(30);
+		expect(turn?.lengthFor?.(settings)).toBeNull();
 		if (!march) {
 			throw new Error("No March");
 		}
@@ -333,6 +355,7 @@ describe("patterns that move", () => {
 							pathCount: 12,
 							specks: [{ ...start.heat.specks[0], count: 40 }],
 						},
+						...(kind.id === "ridgelines" && { count: 6 }),
 						...change,
 					} as TPattern;
 					const drawnAt = (angle: number) =>

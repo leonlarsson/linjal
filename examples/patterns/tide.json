@@ -1,0 +1,20 @@
+{
+	"name": "Tide",
+	"note": "Scales in rings with cream between blue and ochre, small enough to be a cloth.",
+	"v": 4,
+	"pattern": {
+		"kind": "scales",
+		"variant": "rings",
+		"seed": 3,
+		"count": 4,
+		"size": 120,
+		"colors": [
+			"#fbf3e0",
+			"#1f4e79",
+			"#f6efe0",
+			"#e4a33b"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

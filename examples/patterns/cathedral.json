@@ -1,0 +1,33 @@
+{
+	"name": "Cathedral",
+	"note": "Six strong colors held apart by a thick near-black line, as leading holds glass. Blue has half the panes, so the rest can glow.",
+	"v": 4,
+	"pattern": {
+		"kind": "cells",
+		"seed": 26,
+		"size": 120,
+		"stray": 0.9,
+		"coloring": "palette",
+		"colors": [
+			"#0f4c9c",
+			"#1f7ab8",
+			"#c81d3a",
+			"#f2a71b",
+			"#1b8a5a",
+			"#5b2a86"
+		],
+		"colorShares": [
+			3,
+			2,
+			1.4,
+			1,
+			1,
+			1.4
+		],
+		"hasLines": true,
+		"lineWidth": 9,
+		"lineColor": "#0a0a10"
+	},
+	"width": 1920,
+	"height": 1080
+}

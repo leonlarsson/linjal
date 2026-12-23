@@ -1,0 +1,24 @@
+{
+	"name": "Glyphs",
+	"note": "Every place filled with a mark of its own on black, a few turned light on dark or picked out in yellow.",
+	"v": 4,
+	"pattern": {
+		"kind": "nuIndustrial",
+		"variant": "icons",
+		"seed": 12,
+		"size": 160,
+		"cellGap": 0.1,
+		"colors": [
+			"#0d0d0c",
+			"#f7f7f3",
+			"#ffd60a"
+		],
+		"nuIndustrial": {
+			"iconSet": "marks",
+			"accentShare": 0.12,
+			"fullness": 1
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

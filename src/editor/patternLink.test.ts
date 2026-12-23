@@ -4,8 +4,9 @@ import { checkDoc } from "#/doc/check";
 import { buildDisplayList } from "#/doc/displayList";
 import { randomPatternFor } from "#/doc/patternHolds";
 import { PATTERN_MOTIONS, startingTune } from "#/doc/patternMotion";
+import { ownPatch, ownSettingsOf } from "#/doc/patternOwnSettings";
 import { whyNoRepeat } from "#/doc/patternRepeats";
-import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
+import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern, startingSettingsOf } from "#/doc/patterns";
 import { agentIndex, EXAMPLE_PATTERN } from "#/lib/agentGuide";
 
 import {
@@ -33,6 +34,26 @@ describe("a pattern in a link", () => {
 			const link = patternToLink(picture);
 			expect(link).toMatch(/^[\w-]+$/);
 			expect(patternFromLink(`#${link}`, FALLBACK)).toEqual(picture);
+		}
+	});
+
+	it("keeps every setting only one kind goes by, whatever it's set to", () => {
+		for (const { id } of PATTERN_KINDS) {
+			const start = startingSettingsOf(id);
+			for (const one of ownSettingsOf(id)) {
+				const values =
+					one.type === "number"
+						? [one.min / (one.by ?? 1), one.max / (one.by ?? 1)]
+						: one.type === "choice"
+							? one.options.map((option) => option.value)
+							: [true, false];
+				for (const value of values) {
+					const settings = { ...start, ...ownPatch(start, one.path, value) };
+					const picture = { settings, grid: DEFAULT_GRID, width: 960, height: 540 };
+					const read = patternFromLink(`#${patternToLink(picture)}`, FALLBACK);
+					expect(read, `${one.path} ${value}`).toEqual(picture);
+				}
+			}
 		}
 	});
 
@@ -268,7 +289,7 @@ describe("a tile that repeats", () => {
 describe("a grid's throws", () => {
 	const grid = { ...DEFAULT_GRID, enabled: true, columns: 3, rows: 2 };
 	it("remix every tile, each keeping its kind", () => {
-		const remixed = remixedGrid(grid, 42);
+		const remixed = remixedGrid({ ...FALLBACK, grid }, 42);
 		for (let index = 0; index < 6; index++) {
 			const before = tileSettingsOf(grid, index);
 			const after = tileSettingsOf(remixed, index);
@@ -278,7 +299,7 @@ describe("a grid's throws", () => {
 	});
 
 	it("shuffle every tile, keeping all but its seed", () => {
-		const shuffled = shuffledGrid(grid);
+		const shuffled = shuffledGrid({ ...FALLBACK, grid });
 		for (let index = 0; index < 6; index++) {
 			const before = tileSettingsOf(grid, index);
 			expect(tileSettingsOf(shuffled, index)).toEqual({ ...before, seed: before.seed + 1 });

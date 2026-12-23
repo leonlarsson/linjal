@@ -40,13 +40,19 @@ const STAND_IN_FRAMES = 12;
  * takes it to make, so each is ready as the playhead gets there; every frame made is kept, so
  * the loop plays again from them alone. Until a frame is made, the latest made just behind it
  * is shown.
+ *
+ * With `waits` nothing is made at once: the list is null until the worker's first is done, for
+ * a place with a picture to show meanwhile (a gallery's tile, pointed at in passing).
  */
 export const usePatternList = (
 	picture: IPatternPicture,
 	loop?: IPatternPicture[],
+	{ waits = false } = {},
 ): IDisplayList | null => {
 	const isGrid = picture.grid.enabled;
-	const [list, setList] = useState<IDisplayList | null>(() => (isGrid ? null : listNow(picture)));
+	const [list, setList] = useState<IDisplayList | null>(() =>
+		isGrid || waits ? null : listNow(picture),
+	);
 	const workers = useRef<Worker[]>([]);
 	/** What each worker is making (its id and when it began), and the latest picture asked for. */
 	const busy = useRef(new Map<Worker, { id: number; since: number }>());
@@ -70,8 +76,8 @@ export const usePatternList = (
 	const shownFrame = useRef(-1);
 	/** One pattern's list made at once, when there's none yet: the first after a grid. */
 	const madeNow = useMemo(
-		() => (!isGrid && list === null ? listNow(picture) : null),
-		[isGrid, list, picture],
+		() => (!isGrid && !waits && list === null ? listNow(picture) : null),
+		[isGrid, waits, list, picture],
 	);
 	const loopKeys = useMemo(() => loop?.map((frame) => JSON.stringify(frame)) ?? [], [loop]);
 	if (frames.current.keys !== loopKeys) {
@@ -192,10 +198,11 @@ export const usePatternList = (
 			}
 			workers.current = [];
 			busy.current.clear();
+			making.current.clear();
 		};
 	}, []);
 
-	const isFirst = useRef(true);
+	const isFirst = useRef(!waits);
 	useEffect(() => {
 		if (isFirst.current) {
 			isFirst.current = false;

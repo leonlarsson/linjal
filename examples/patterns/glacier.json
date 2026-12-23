@@ -1,0 +1,27 @@
+{
+	"name": "Glacier",
+	"note": "Ice from the top down to deep water, a thin white line at a third of its strength along every edge.",
+	"v": 4,
+	"pattern": {
+		"kind": "shards",
+		"seed": 21,
+		"size": 130,
+		"stray": 0.9,
+		"coloring": "gradient",
+		"gradientShape": "linear",
+		"angle": 90,
+		"colors": [
+			"#e8f7ff",
+			"#8cc7ea",
+			"#2a6f9e",
+			"#0d2a45",
+			"#050c18"
+		],
+		"hasLines": true,
+		"lineColor": "#ffffff",
+		"lineOpacity": 0.35,
+		"lineWidth": 1.5
+	},
+	"width": 1920,
+	"height": 1080
+}

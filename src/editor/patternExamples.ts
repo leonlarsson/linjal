@@ -1,69 +1,198 @@
-import { STILL, type TPatternMotion } from "#/doc/patternMotion";
-import { DEFAULT_PATTERN } from "#/doc/patterns";
-
-import circuit from "../../examples/patterns/circuit.json";
-import conveyor from "../../examples/patterns/conveyor.json";
-import courier from "../../examples/patterns/courier.json";
-import dial from "../../examples/patterns/dial.json";
-import dune from "../../examples/patterns/dune.json";
-import dust from "../../examples/patterns/dust.json";
-import ember from "../../examples/patterns/ember.json";
-import planets from "../../examples/patterns/planets.json";
-import portal from "../../examples/patterns/portal.json";
-import prism from "../../examples/patterns/prism.json";
-import ripples from "../../examples/patterns/ripples.json";
-import rotor from "../../examples/patterns/rotor.json";
-import silk from "../../examples/patterns/silk.json";
-import spiral from "../../examples/patterns/spiral.json";
-import swell from "../../examples/patterns/swell.json";
-import unwind from "../../examples/patterns/unwind.json";
-import vortex from "../../examples/patterns/vortex.json";
-import wildfire from "../../examples/patterns/wildfire.json";
+import { STILL, type TPatternMotion, withDuration } from "#/doc/patternMotion";
+import {
+	DEFAULT_PATTERN,
+	PATTERN_FAMILIES,
+	PATTERN_KINDS,
+	patternKindOf,
+	type TPatternFamily,
+	type TPatternKind,
+	variantOf,
+} from "#/doc/patterns";
+import { colorWordsOf, toneWordOf } from "#/lib/colorWords";
 
 import { DEFAULT_GRID, pictureOfHeld } from "./patternLink";
 import type { TPatternSettings } from "./patterns";
 
-/** A moving pattern to start from: one click on the patterns page puts it in hand to change. */
+/** A pattern to start from, still or moving: one click puts it in hand to change. */
 export interface IPatternExample {
+	/** Its file's name in `examples/patterns/`. */
 	id: string;
 	name: string;
+	/** What makes it work, for whoever makes the next one; the README lists it. */
+	note: string;
+	kind: TPatternKind;
+	family: TPatternFamily;
+	kindName: string;
+	/** Its style's name, where its kind has several, or nothing. */
+	styleName: string;
+	/** How long its loop is, in seconds; 0 for a still one. */
+	seconds: number;
+	/** The color it lies on, to show while its picture is made. */
+	groundColor: string;
+	/** Everything a search finds it by. */
+	words: string;
+	/** Read from its file when first asked for, so a long list costs nothing to have. */
 	settings: TPatternSettings;
 	motion: TPatternMotion;
 }
 
-const FALLBACK = { settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, width: 1920, height: 1080 };
+/** What an example's file holds: a link's JSON, with its name and note beside it. */
+export interface IPatternExampleFile {
+	name?: string;
+	note?: string;
+	pattern?: { kind?: string; variant?: string; colors?: string[]; repeats?: boolean };
+	motion?: { duration?: number; tracks?: unknown[] };
+}
 
-const exampleOf = (id: string, name: string, held: unknown): IPatternExample => {
-	const picture = pictureOfHeld(held, FALLBACK);
+/** The size an example is made for, and drawn at. */
+export const EXAMPLE_SIZE = { width: 1920, height: 1080 };
+
+const FALLBACK = { settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, ...EXAMPLE_SIZE };
+
+/** A name from a file's: "night-tide" is "Night tide". */
+const nameOfId = (id: string) => {
+	const words = id.replace(/-/g, " ");
+	return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** An example from its file: what a list needs to show and find it now, its settings when asked for. */
+export const exampleOf = (id: string, file: IPatternExampleFile): IPatternExample => {
+	const kind = PATTERN_KINDS.find((one) => one.id === file.pattern?.kind)?.id ?? "triangles";
+	const entry = patternKindOf(kind);
+	const family = PATTERN_FAMILIES.find((one) => one.id === entry.family) ?? PATTERN_FAMILIES[0];
+	const variant = variantOf({ kind, variant: file.pattern?.variant ?? "" });
+	const styleName = entry.variants?.find((one) => one.value === variant)?.label ?? "";
+	const colors = file.pattern?.colors ?? DEFAULT_PATTERN.colors;
+	const seconds = file.motion?.tracks?.length ? (file.motion.duration ?? STILL.duration) : 0;
+	const name = file.name ?? nameOfId(id);
+	// Marks and lines lie on the first color; what covers the picture is made of them all.
+	const covering = family.id === "strewn" || family.id === "lines" ? colors.slice(0, 1) : colors;
+	let read: Pick<IPatternExample, "settings" | "motion"> | null = null;
+	const reading = () => {
+		if (!read) {
+			// Read as a link is, so one made for an older version still draws as made.
+			const picture = pictureOfHeld(file, FALLBACK);
+			read = {
+				settings: picture?.settings ?? DEFAULT_PATTERN,
+				motion: picture?.motion ?? STILL,
+			};
+		}
+		return read;
+	};
 	return {
 		id,
 		name,
-		settings: picture?.settings ?? DEFAULT_PATTERN,
-		motion: picture?.motion ?? STILL,
+		note: file.note ?? "",
+		kind,
+		family: family.id,
+		kindName: entry.name,
+		styleName,
+		seconds,
+		groundColor: colors[0],
+		words: [
+			name,
+			entry.name,
+			styleName,
+			family.name,
+			seconds > 0 ? "still moving" : "still",
+			file.pattern?.repeats && "repeats",
+			toneWordOf(covering),
+			...colorWordsOf(colors),
+		]
+			.filter(Boolean)
+			.join(" "),
+		get settings() {
+			return reading().settings;
+		},
+		get motion() {
+			return reading().motion;
+		},
 	};
 };
 
+const placeOfKind = (kind: TPatternKind) => PATTERN_KINDS.findIndex((one) => one.id === kind);
+
+/** Examples from their files, by each one's path: in the order the kinds are shown in, by name within a kind. */
+export const examplesOf = (files: Record<string, IPatternExampleFile>): IPatternExample[] =>
+	Object.entries(files)
+		.map(([path, file]) => exampleOf(path.replace(/^.*\/|\.json$/g, ""), file))
+		.sort(
+			(one, other) =>
+				placeOfKind(one.kind) - placeOfKind(other.kind) ||
+				(one.name < other.name ? -1 : one.name > other.name ? 1 : 0),
+		);
+
+/** Several lists as one, each spread evenly along it, so none has its own all in one place. */
+const spreadTogether = <T>(lists: T[][]): T[] =>
+	lists
+		.flatMap((list, place) =>
+			list.map((item, index) => ({ item, at: (index + 0.5) / list.length, place })),
+		)
+		.sort((one, other) => one.at - other.at || one.place - other.place)
+		.map(({ item }) => item);
+
+const groupedBy = <T, TKey>(items: T[], keyOf: (item: T) => TKey): T[][] => {
+	const groups = new Map<TKey, T[]>();
+	for (const item of items) {
+		groups.set(keyOf(item), [...(groups.get(keyOf(item)) ?? []), item]);
+	}
+	return [...groups.values()];
+};
+
+/** Examples as a wall to look along: families and their kinds spread through it, never one kind after another. */
+export const mixedExamples = (examples: IPatternExample[]): IPatternExample[] =>
+	spreadTogether(
+		groupedBy(examples, (one) => one.family).map((family) =>
+			spreadTogether(groupedBy(family, (one) => one.kind)),
+		),
+	);
+
+/** How many of a kind's examples are offered beside the kinds: a row, whatever there comes to be. */
+export const EXAMPLES_IN_ROW = 4;
+
+/** A kind's examples for a row: still and moving mixed, the one in hand always among them. */
+export const rowOfExamples = (
+	examples: IPatternExample[],
+	inHand: IPatternExample | null,
+): IPatternExample[] => {
+	const row = spreadTogether(groupedBy(examples, (one) => one.seconds > 0));
+	const shown = row.slice(0, EXAMPLES_IN_ROW);
+	return inHand && row.includes(inHand) && !shown.includes(inHand)
+		? [...shown.slice(0, -1), inHand]
+		: shown;
+};
+
 /**
- * The moving examples in `examples/patterns/`, in the order its README lists them. Each file is
- * a link's JSON, read as a link is, so an example made for an older version still draws as made.
+ * The example a pattern is just as it came, or null: its loop's length aside, which in the
+ * editor is the document's. Without a motion (a grid's tile) its settings alone say.
  */
-export const PATTERN_EXAMPLES: IPatternExample[] = [
-	exampleOf("dust", "Dust", dust),
-	exampleOf("prism", "Prism", prism),
-	exampleOf("portal", "Portal", portal),
-	exampleOf("vortex", "Vortex", vortex),
-	exampleOf("circuit", "Circuit", circuit),
-	exampleOf("swell", "Swell", swell),
-	exampleOf("ember", "Ember", ember),
-	exampleOf("silk", "Silk", silk),
-	exampleOf("wildfire", "Wildfire", wildfire),
-	exampleOf("planets", "Planets", planets),
-	exampleOf("ripples", "Ripples", ripples),
-	exampleOf("spiral", "Spiral", spiral),
-	exampleOf("dial", "Dial", dial),
-	exampleOf("conveyor", "Conveyor", conveyor),
-	exampleOf("rotor", "Rotor", rotor),
-	exampleOf("courier", "Courier", courier),
-	exampleOf("dune", "Dune", dune),
-	exampleOf("unwind", "Unwind", unwind),
-];
+export const exampleInHand = (
+	examples: IPatternExample[],
+	settings: TPatternSettings,
+	motion?: TPatternMotion,
+): IPatternExample | null => {
+	const held = JSON.stringify(settings);
+	return (
+		examples.find(
+			(one) =>
+				one.kind === settings.kind &&
+				JSON.stringify(one.settings) === held &&
+				(!motion ||
+					JSON.stringify(withDuration(motion, one.motion.duration)) === JSON.stringify(one.motion)),
+		) ?? null
+	);
+};
+
+/**
+ * Every example in `examples/patterns/`: a file there is one, with nothing to list it in.
+ * What a file has to be to get in, and how many a kind may have, is in `AGENTS.md`.
+ */
+export const PATTERN_EXAMPLES = examplesOf(
+	import.meta.glob<IPatternExampleFile>("../../examples/patterns/*.json", {
+		eager: true,
+		import: "default",
+	}),
+);
+
+/** Those that move, for a place that plays one. */
+export const MOVING_EXAMPLES = PATTERN_EXAMPLES.filter((one) => one.seconds > 0);

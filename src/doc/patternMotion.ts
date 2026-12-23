@@ -9,6 +9,7 @@ import {
 	isAngleOfColors,
 	linesAreOn,
 	patternKindOf,
+	whyLineStyleIsOff,
 	whyNoAngle,
 	whyNoLineWidth,
 	withPatternRemade,
@@ -503,8 +504,11 @@ const DRIFTING = ["contours", "flow", "heatmap", "dither", "oneLine"];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
 const whyNoDrift = (settings: TSettings) => {
+	if (settings.kind === "ridgelines") {
+		return null;
+	}
 	if (!DRIFTING.includes(settings.kind)) {
-		return "Only Contours, Flow, Heat map, Dither and One line drift.";
+		return "Only Contours, Flow, Heat map, Dither, Ridgelines and One line drift.";
 	}
 	if (settings.kind === "oneLine") {
 		return settings.oneLine.sways.every(({ strength }) => strength === 0)
@@ -544,7 +548,7 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
-	if (settings.kind === "nuIndustrial") {
+	if (["nuIndustrial", "sashiko", "ridgelines"].includes(settings.kind)) {
 		return null;
 	}
 	if (settings.kind === "oneLine") {
@@ -554,8 +558,15 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Swell first.";
 	}
+	if (settings.kind === "weave") {
+		const { shines, streaks } = settings.weave;
+		return shines.some((one) => one.strength > 0) ||
+			streaks.some((one) => one.share > 0 && one.speed !== 0)
+			? null
+			: "Turn up Shine or Streaks first.";
+	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial and One line flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave and One line flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -636,11 +647,15 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			id: "march",
 			name: "March",
 			hint: "Dashes and dots run along the lines.",
+			hintOf: ({ kind }) =>
+				kind === "sashiko"
+					? "Every stitch runs on along its line, into the next one's place."
+					: "Dashes and dots run along the lines.",
 			property: "lineDashOffset",
 			whyOff: (settings) =>
 				!linesAreOn(settings)
 					? "Needs lines: turn them on under Lines."
-					: settings.lineStyle === "solid"
+					: settings.lineStyle === "solid" && !whyLineStyleIsOff(settings)
 						? "Needs dashed or dotted lines."
 						: null,
 		},
@@ -652,9 +667,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			name: "Cycle colors",
 			hint: "Each color turns into the next, round and round.",
 			hintOf: ({ kind }) =>
-				kind === "nuIndustrial"
-					? "A wipe across gives everything the next color, the background too."
-					: "Each color turns into the next, round and round.",
+				kind === "sashiko"
+					? "Thread by thread, each stitch is sewn again in the next color. The cloth stays."
+					: kind === "weave"
+						? "Each strand takes its next color from one end to the other, as if it were woven in."
+						: kind === "nuIndustrial"
+							? "A wipe across gives everything the next color, the background too."
+							: "Each color turns into the next, round and round.",
 			property: "colorOffset",
 			lengthFor: ({ kind, colors }) =>
 				patternKindOf(kind).turnsOwnColors ? colors.length * 3 : null,
@@ -706,6 +725,8 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						? "Turns the broad pen it's drawn with: what was thick thins, and comes back."
 						: "Turns the pattern's angle all the way round.",
 			property: "angle",
+			// Cloth has so many edges that a quick turn is only flicker.
+			lengthFor: ({ kind }) => (kind === "weave" ? 30 : null),
 			whyOff: (settings) => whyNoAngle(settings) ?? whyNoTurning(settings),
 		},
 		360,
@@ -743,19 +764,31 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "Heat runs along the paths in pulses, and the specks twinkle."
 					: kind === "nuIndustrial"
 						? "Dials turn, levels rise and fall, hatching marches, and tapes run past."
-						: kind === "oneLine"
-							? "Pulses run the whole line from end to end, and swells with them."
-							: "Its ripples, stripes or light travel on.",
+						: kind === "sashiko"
+							? "The stitches are taken out one after another across the cloth, and sewn in again."
+							: kind === "ridgelines"
+								? "Flies on over the land: lines come up at the horizon and pass in front."
+								: kind === "weave"
+									? "Light passes over the strands, and streaks run along them."
+									: kind === "oneLine"
+										? "Pulses run the whole line from end to end, and swells with them."
+										: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
-			// A tape runs past whole in a loop, all its length.
+			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
-				settings.kind === "oneLine"
-					? loopOfFlow(settings)
-					: settings.kind === "nuIndustrial"
-						? settings.variant === "tape"
-							? 30
-							: 12
-						: null,
+				settings.kind === "nuIndustrial"
+					? settings.variant === "tape"
+						? 30
+						: 12
+					: settings.kind === "sashiko"
+						? 12
+						: settings.kind === "ridgelines"
+							? 16
+							: settings.kind === "weave"
+								? 8
+								: settings.kind === "oneLine"
+									? loopOfFlow(settings)
+									: null,
 			whyOff: whyNoFlow,
 		},
 		1,
@@ -862,6 +895,45 @@ export const withMovedKept = <T extends TSettings>(
 		}
 	}
 	return { settings, motion: motionAfterThrow(motion, before, settings, true) };
+};
+
+/**
+ * What a throw gave, with each sun, moon, peak and valley that moves by keyframes of its place
+ * where it was: its way was laid by hand, and a new place would take the keyframes with it.
+ */
+export const withMovingSkyKept = <T extends TSettings>(
+	motion: TPatternMotion,
+	before: TSettings,
+	after: T,
+): T => {
+	const isPlace = /^ridgelines\.(orbs|landforms)\.[^.]+\.[xy]$/;
+	if (
+		after.kind !== before.kind ||
+		after.kind !== "ridgelines" ||
+		!motion.tracks.some(({ property }) => isPlace.test(property))
+	) {
+		return after;
+	}
+	const placedAsBefore = <I extends { id: string; x: number; y: number }>(
+		list: "orbs" | "landforms",
+		items: I[],
+	): I[] =>
+		items.map((item) => {
+			const isMoving = motion.tracks.some(({ property }) =>
+				["x", "y"].some((part) => property === `ridgelines.${list}.${item.id}.${part}`),
+			);
+			const { x, y } = before.ridgelines[list].find(({ id }) => id === item.id) ?? item;
+			return isMoving ? { ...item, x, y } : item;
+		});
+	const { ridgelines } = after;
+	return {
+		...after,
+		ridgelines: {
+			...ridgelines,
+			landforms: placedAsBefore("landforms", ridgelines.landforms),
+			orbs: placedAsBefore("orbs", ridgelines.orbs),
+		},
+	};
 };
 
 /**

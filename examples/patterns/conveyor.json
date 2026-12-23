@@ -1,4 +1,6 @@
 {
+	"name": "Conveyor",
+	"note": "The tapes run past each other, each once round (`flowShift` 0 to 1). A tape is longer than the picture, so nothing's seen to come back; 40 s keeps the lettering readable.",
 	"v": 4,
 	"pattern": {
 		"kind": "nuIndustrial",
@@ -27,13 +29,13 @@
 				"keys": [
 					{
 						"id": "flowShift0",
-						"time": 0.0,
+						"time": 0,
 						"value": 0,
 						"ease": "linear"
 					},
 					{
 						"id": "flowShift1",
-						"time": 40.0,
+						"time": 40,
 						"value": 1,
 						"ease": "linear"
 					}

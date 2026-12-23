@@ -1,0 +1,151 @@
+.gallery {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+/* The filters in one row, the search at its end. */
+.filters {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 8px 16px;
+	padding-bottom: 12px;
+}
+
+.families {
+	flex: 0 1 auto;
+	min-width: 0;
+}
+
+.motions {
+	flex: none;
+}
+
+.search {
+	flex: 0 1 280px;
+	min-width: 0;
+	margin-left: auto;
+}
+
+.scroller {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	/* The scroll's edges are the dialog's own, with room inside for the outlines; the scrollbar's
+	   room is part of the right one, so the pictures end where the search does. */
+	margin: 0 -16px;
+	padding: 4px 6px 16px 16px;
+	scrollbar-gutter: stable;
+}
+
+.wall {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+	gap: 20px 16px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.tile {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+	cursor: pointer;
+}
+
+.picture {
+	border-radius: var(--radius-sm);
+	outline: 1px solid var(--border-strong);
+	outline-offset: -1px;
+}
+
+/* Round the picture and not on its edge, where it would be lost on a light or a busy one. */
+.tile:hover .picture {
+	outline: 2px solid var(--text-muted);
+	outline-offset: 1px;
+}
+
+/* The one in hand: an outline in the accent and a bold name, so it isn't told by color alone. */
+.tile[aria-pressed="true"] .picture,
+.tile:focus-visible .picture {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.caption {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	min-width: 0;
+}
+
+.name {
+	overflow: hidden;
+	color: var(--text);
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tile[aria-pressed="true"] .name {
+	font-weight: 600;
+}
+
+.kind {
+	flex: 0 10 auto;
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: 11px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tile:hover .kind {
+	color: var(--text);
+}
+
+.none {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	padding: 64px 0;
+}
+
+/* A narrow window: the families over the rest, and two pictures across on a phone. */
+@media (max-width: 900px) {
+	.filters {
+		flex-wrap: wrap;
+	}
+
+	.families {
+		flex-basis: 100%;
+	}
+
+	.motions {
+		flex: none;
+	}
+
+	.search {
+		flex: 1 1 150px;
+		margin-left: 0;
+	}
+
+	.wall {
+		grid-template-columns: repeat(auto-fill, minmax(min(200px, calc(50% - 5px)), 1fr));
+		gap: 14px 10px;
+	}
+
+	.scroller {
+		padding-right: 16px;
+		scrollbar-gutter: auto;
+	}
+}
