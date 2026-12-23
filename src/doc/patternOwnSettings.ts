@@ -1657,7 +1657,7 @@ export const ORB_SETTINGS: TOwnSetting<TOrb>[] = [
 	percent(
 		"fillOpacity",
 		"Fill",
-		"How much it hides of the suns and moons behind it. At 100% it's solid, and at 0% they show through.",
+		"How much it hides of the suns and moons behind it. At 100% it's solid, and at 0% they show through. The sky always shows, so it changes nothing until one is behind it.",
 		{
 			whyOff: ({ style }) =>
 				style === "full"
