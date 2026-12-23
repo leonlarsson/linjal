@@ -16,6 +16,7 @@ import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { pointerOnCanvas } from "#/editor/pointer";
 import { shownDocOf, withPreview } from "#/editor/shown";
 import { enteredGroupOf, type IView, MAX_ZOOM, MIN_ZOOM, toDoc, useEditor } from "#/editor/store";
+import { holdForPress, playOnAfterPress } from "#/editor/symmetry";
 import { onRedrawRequest, toolOverlay } from "#/editor/toolOverlay";
 import { toolOf } from "#/editor/tools";
 import type { IPointer } from "#/editor/tools/types";
@@ -30,8 +31,10 @@ import {
 	nextLayerFrame,
 	reachOfList,
 } from "./drawCanvas";
+import { listOfDrawnShape } from "./drawnShape";
 import { drawOverlay } from "./overlay";
 import { Rulers } from "./Rulers";
+import { drawSymmetryGuides } from "./symmetryGuides";
 import { canvasTokens } from "./tokens";
 
 import styles from "./Viewport.module.css";
@@ -331,8 +334,21 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 				lastDrawnList = list;
 				lastDrawnView = view;
 			}
-			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 			const overlay = toolOverlay();
+			if (state.preferences.showsExtras && !viewing.current) {
+				// Under the line in hand, and while it plays too: lines are drawn as others turn.
+				ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+				drawSymmetryGuides(ctx, state);
+			}
+			if (overlay.drawnShape && !viewing.current) {
+				drawDisplayList(
+					ctx,
+					listOfDrawnShape(state, overlay.drawnShape),
+					[zoom * ratio, 0, 0, zoom * ratio, x * ratio, y * ratio],
+					{ clipsToArtboard: state.preferences.cropsToArtboard },
+				);
+			}
+			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 			if (!state.isPlaying && state.preferences.showsExtras && !viewing.current) {
 				drawOverlay(ctx, state, overlay);
 			}
@@ -443,9 +459,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		now.pending = null;
 		now.isDown = true;
 		const state = useEditor.getState();
-		if (state.isPlaying) {
-			state.setPlaying(false);
-		}
+		holdForPress(state);
 		toolOf(state.tool).onDown?.(held.pointer);
 	};
 
@@ -469,6 +483,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 				} else if (touched.isDown) {
 					touched.isDown = false;
 					toolOf(state.tool).onCancel?.();
+					playOnAfterPress();
 				}
 				touched.pinch = {
 					...spanOf(touched.touches),
@@ -529,9 +544,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			return;
 		}
 		now.isDown = true;
-		if (state.isPlaying) {
-			state.setPlaying(false);
-		}
+		holdForPress(state);
 		toolOf(state.tool).onDown?.({ ...pointer, clickCount: count });
 	};
 
@@ -610,6 +623,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		}
 		now.isDown = false;
 		toolOf(useEditor.getState().tool).onUp?.(pointerOf(event));
+		playOnAfterPress();
 	};
 
 	return (

@@ -1,0 +1,49 @@
+/* The colour sets to pick from: each a chip of its colours side by side, six to a row,
+   the last a throw of the dice. */
+.sets {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 4px;
+	min-width: 0;
+}
+
+.set {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	height: 16px;
+	overflow: hidden;
+	border-radius: var(--radius-sm);
+	outline: 1px solid var(--border-strong);
+	outline-offset: -1px;
+	cursor: pointer;
+}
+
+.set > span {
+	flex: 1;
+}
+
+.set:hover {
+	outline-color: var(--text-muted);
+}
+
+/* The set in use: a thicker ring set off from the chip, so it isn't told by colour alone. */
+.set[aria-pressed="true"],
+.set:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+/* Random colours: the same chip, holding a die where the others hold their colours. */
+.dice {
+	align-items: center;
+	justify-content: center;
+	color: var(--text-muted);
+}
+
+.dice:hover {
+	color: var(--text);
+}

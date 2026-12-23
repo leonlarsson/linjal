@@ -267,6 +267,27 @@ const DrawChapter = () => (
 			</ul>
 		</Topic>
 
+		<Topic title="Drawing with symmetry">
+			<p>
+				Switch on <b>Symmetry</b> in the bar under the menus (<Kbd>Shift+S</Kbd>, or{" "}
+				<b>Object → Draw with symmetry</b>), and what you draw with the pen, the pencil, dots or a
+				shape tool repeats around a center while you draw it. Choose how beside the switch: a
+				kaleidoscope, copies turned around the center, or a mirror. Switch it off the same way.
+			</p>
+
+			<p>
+				Lines snap to the center and to the dashed mirror lines, and join their mirror images there.
+				Each line is a shape of its own, so <Kbd>Ctrl+Z</Kbd> takes back one line at a time, and its
+				copies can be changed later in its Symmetry section. To move the center, press{" "}
+				<b>Move center</b>, then click the canvas.
+			</p>
+
+			<p>
+				<b>Line colors</b> gives each new line the next color of a set, <b>Glow</b> makes new lines
+				glow, and <b>Spin</b> turns them around the center, each against the one before.
+			</p>
+		</Topic>
+
 		<Topic title="Text">
 			<p>
 				<Kbd>T</Kbd>, then click where the text should go. Type the text, then choose a font, a size

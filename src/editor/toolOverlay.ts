@@ -6,6 +6,8 @@ const emptyOverlay = (): IToolOverlay => ({
 	lines: [],
 	curves: [],
 	trail: [],
+	copies: [],
+	drawnShape: null,
 	box: null,
 	isSelectionBox: false,
 	ghost: [],
