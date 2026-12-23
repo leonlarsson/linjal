@@ -3320,22 +3320,29 @@ describe("what links draw", () => {
 		expect(colorsOf()).not.toEqual(first);
 	});
 
-	it("from version 1 draw as they did, alone and as a grid's tiles", () => {
-		for (const [name, pattern, alone, asTile] of VERSION_1_LINKS) {
-			expect(fingerprintOf(openedVersion1(pattern, false)), name).toBe(alone);
-			expect(fingerprintOf(openedVersion1(pattern, true)), `${name} as a tile`).toBe(asTile);
-		}
-	});
+	it.each(VERSION_1_LINKS)(
+		"from version 1 draw %s as they did, alone and as a grid's tile",
+		(_name, pattern, alone, asTile) => {
+			expect(fingerprintOf(openedVersion1(pattern, false))).toBe(alone);
+			expect(fingerprintOf(openedVersion1(pattern, true)), "as a tile").toBe(asTile);
+		},
+	);
 
-	it.each([
-		[2, VERSION_2_GRIDS],
-		[3, VERSION_3_GRIDS],
-		[4, VERSION_4_GRIDS],
-		[5, VERSION_5_GRIDS],
-		[6, VERSION_6_GRIDS],
-		[7, VERSION_7_GRIDS],
-	])("from version %i keep what their grids throw, from the kinds there were then", (v, grids) => {
-		for (const [seed, fingerprint] of grids) {
+	// One test a grid: each is dozens of pictures, drawn twice.
+	it.each(
+		(
+			[
+				[2, VERSION_2_GRIDS],
+				[3, VERSION_3_GRIDS],
+				[4, VERSION_4_GRIDS],
+				[5, VERSION_5_GRIDS],
+				[6, VERSION_6_GRIDS],
+				[7, VERSION_7_GRIDS],
+			] as const
+		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
+	)(
+		"from version %i keep what a grid of seed %i throws, from the kinds there were then",
+		(v, seed, fingerprint) => {
 			const link = Buffer.from(
 				JSON.stringify({
 					v,
@@ -3350,12 +3357,12 @@ describe("what links draw", () => {
 			if (!opened) {
 				throw new Error("the link didn't open");
 			}
-			expect(fingerprintOf(opened), `seed ${seed}`).toBe(fingerprint);
+			expect(fingerprintOf(opened)).toBe(fingerprint);
 			// Copied again, a link of this version, it's still the same grid.
 			const again = patternFromLink(patternToLink(opened), one("", {})[1]);
-			expect(again && fingerprintOf(again), `seed ${seed} copied`).toBe(fingerprint);
-		}
-	});
+			expect(again && fingerprintOf(again), "copied").toBe(fingerprint);
+		},
+	);
 
 	// Hundreds of pictures: a few seconds here, longer on a slower machine.
 	it("stays as it was for this version of the generator", { timeout: 180_000 }, () => {
