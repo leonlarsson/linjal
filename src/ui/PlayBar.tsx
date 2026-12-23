@@ -11,6 +11,8 @@ interface IPlayBarProps {
 	duration: number;
 	/** A scrub: playing stops, and the playhead goes there. */
 	onScrub: (time: number) => void;
+	/** The frames a second the playhead rests on: an arrow key moves it one, with Shift ten. */
+	frameRate?: number;
 	/** Whether Space plays and pauses. */
 	hasShortcut?: boolean;
 	/** The times of its keyframes, marked along the scrub bar. */
@@ -27,6 +29,7 @@ export const PlayBar = ({
 	time,
 	duration,
 	onScrub,
+	frameRate = 30,
 	hasShortcut = true,
 	keyTimes,
 }: IPlayBarProps) => {
@@ -52,7 +55,8 @@ export const PlayBar = ({
 					value={time}
 					min={0}
 					max={duration}
-					step={0.01}
+					// The playhead rests on whole frames, so a smaller step would leave it where it is.
+					step={1 / frameRate}
 					marks={keyTimes}
 					onChange={(next) => {
 						onPlayingChange(false);
