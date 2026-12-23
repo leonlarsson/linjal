@@ -1,16 +1,20 @@
 import {
 	type ComponentProps,
 	type CSSProperties,
+	createContext,
 	Fragment,
 	type ReactNode,
+	useContext,
 	useEffect,
 	useRef,
 	useState,
 } from "react";
+import { flushSync } from "react-dom";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import { thrownFrom } from "#/doc/patternHolds";
+import { motifOf } from "#/doc/patternMotifs";
 import {
 	hasOwnKeys,
 	type IPatternMotionPreset,
@@ -31,19 +35,26 @@ import {
 import {
 	AREA_SETTINGS,
 	CONNECTION_SETTINGS,
+	dealtAsChosen,
 	freeIdIn,
 	HOTSPOT_SETTINGS,
 	MOST_AREAS,
 	MOST_HOTSPOTS,
+	MOST_MOTIFS,
 	MOST_STRIPES,
+	MOTIF_OPTIONS,
+	MOTIF_SETTINGS,
 	newArea,
 	newHotspot,
+	newMotif,
 	ownGroupsOf,
 	ownPatch,
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	SASHIKO_MOTIFS_GROUP,
 	STRIPE_SETTINGS,
+	type TChosenMotif,
 	type TConnection,
 	type THotspot,
 	type TOwnSetting,
@@ -80,7 +91,9 @@ import {
 	variantOf,
 	whyLeftOut,
 	whyLinePositionIsOff,
+	whyLineStyleIsOff,
 	whyNoAngle,
+	whyNoStyle,
 	whySharesDontApply,
 	withKind,
 } from "#/doc/patterns";
@@ -115,6 +128,7 @@ import {
 	ColorSwatch,
 	Field,
 	FieldRow,
+	FoldedFieldsContext,
 	Hint,
 	Icon,
 	IconButton,
@@ -201,7 +215,7 @@ const drawKindPicture = (
 	settings: TPatternSettings,
 ) => {
 	const { hasLines } = settings;
-	const { picture } = patternKindOf(kind);
+	const { picture, startsWith } = patternKindOf(kind);
 	// Each kind as it first is: its own first variant and marks, round the middle.
 	const made = makePattern({
 		...withOwnScaled(
@@ -212,8 +226,8 @@ const drawKindPicture = (
 				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
 				dither: DEFAULT_PATTERN.dither,
 				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
+				sashiko: DEFAULT_PATTERN.sashiko,
 				weave: DEFAULT_PATTERN.weave,
-				...patternKindOf(kind).startsWith,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -235,7 +249,8 @@ const drawKindPicture = (
 		hasLines: patternKindOf(kind).family === "mesh" && hasLines,
 		seed: 3,
 		// The picture is a quarter of an artboard's size: its lines are kept thin.
-		lineWidth: Math.min(settings.lineWidth, 1),
+		lineWidth: picture.lineWidth ?? Math.min(settings.lineWidth, 1),
+		angle: startsWith?.angle ?? settings.angle,
 		box: { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height },
 	});
 	showPicture(
@@ -381,6 +396,29 @@ interface IRowGripProps {
 	onMove: (from: number, to: number) => void;
 }
 
+/** Whether a list's rows show their settings, which its rows and their grips change. */
+interface IPickFold {
+	isFolded: boolean;
+	setIsFolded: (isFolded: boolean) => void;
+	/** While a row is dragged, the settings are out of the way whether folded or not. */
+	setIsDragging: (isDragging: boolean) => void;
+}
+
+const PickFoldContext = createContext<IPickFold | null>(null);
+
+/** Changes what's shown while `held` stays where it is on screen, as far as its column can scroll. */
+const holdingStill = (held: Element | null, change: () => void) => {
+	const before = held?.getBoundingClientRect().top ?? 0;
+	flushSync(change);
+	let scroller = held?.parentElement;
+	while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) {
+		scroller = scroller.parentElement;
+	}
+	if (held && scroller) {
+		scroller.scrollTop += held.getBoundingClientRect().top - before;
+	}
+};
+
 /**
  * The handle that reorders a row of a list (the colours): dragged to the row the
  * pointer is over, among its siblings marked `data-grip-row`. The rows go by place, so the item
@@ -395,6 +433,8 @@ const sharesFor = (shares: number[], count: number, change: (list: number[]) => 
 
 const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 	const grip = useRef<HTMLButtonElement>(null);
+	const [isHeld, setIsHeld] = useState(false);
+	const fold = useContext(PickFoldContext);
 	// A drag outlives the render it began in, so it reads the colours as they are now from here.
 	const latest = useRef({ count, onMove });
 	latest.current = { count, onMove };
@@ -417,16 +457,28 @@ const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 			label={`Drag to reorder ${itemName} ${index + 1}`}
 			size="sm"
 			disabled={count <= 1}
+			data-held={isHeld || undefined}
 			onPointerDown={(event) => {
 				if (count <= 1) {
 					return;
 				}
 				event.preventDefault();
 				let at = index;
+				const hold = (isHolding: boolean) =>
+					holdingStill(grip.current, () => {
+						setIsHeld(isHolding);
+						fold?.setIsDragging(isHolding);
+					});
+				const topOf = () => grip.current?.getBoundingClientRect().top ?? 0;
+				const before = topOf();
+				hold(true);
+				// A column that can't scroll far enough leaves the row somewhere else than the pointer.
+				const shift = topOf() - before;
 				// The colour goes to the row the pointer is over, as the rows are now.
 				const follow = (move: PointerEvent) => {
 					const rows = rowsOf();
-					let over = rows.findIndex((row) => move.clientY < row.getBoundingClientRect().bottom);
+					const y = move.clientY + shift;
+					let over = rows.findIndex((row) => y < row.getBoundingClientRect().bottom);
 					if (over === -1) {
 						over = rows.length - 1;
 					}
@@ -438,6 +490,7 @@ const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 					window.removeEventListener("pointermove", follow);
 					window.removeEventListener("pointerup", stop);
 					window.removeEventListener("pointercancel", stop);
+					hold(false);
 				};
 				window.addEventListener("pointermove", follow);
 				window.addEventListener("pointerup", stop);
@@ -604,26 +657,49 @@ interface IPickRowProps {
 	onRemove: () => void;
 }
 
-/** One of several (a border, a placed hotspot) in a list: a click shows its settings under it. */
-const PickRow = ({ name, sample, text, isPicked, grip, onPick, onRemove }: IPickRowProps) => (
-	<div className={styles.pickRow} data-picked={isPicked || undefined}>
-		<button
-			type="button"
-			className={styles.pickButton}
-			aria-pressed={isPicked}
-			aria-label={name}
-			onClick={onPick}
-		>
-			{sample}
+/**
+ * One of several (a border, a placed hotspot) in a list: a click shows its settings under it, and
+ * another folds them away.
+ */
+const PickRow = ({ name, sample, text, isPicked, grip, onPick, onRemove }: IPickRowProps) => {
+	const fold = useContext(PickFoldContext);
+	const setIsFolded = fold?.setIsFolded;
+	// One picked elsewhere (on the picture, or just added) opens too.
+	useEffect(() => {
+		if (isPicked) {
+			setIsFolded?.(false);
+		}
+	}, [isPicked, setIsFolded]);
+	return (
+		<div className={styles.pickRow} data-picked={isPicked || undefined}>
+			<button
+				type="button"
+				className={styles.pickButton}
+				aria-pressed={isPicked}
+				aria-expanded={isPicked && !fold?.isFolded}
+				aria-label={name}
+				onClick={() => (isPicked ? setIsFolded?.(!fold?.isFolded) : onPick())}
+			>
+				<span className={styles.pickChevron}>
+					<Icon name="chevronRight" size={12} />
+				</span>
 
-			<span className={styles.pickText}>{text}</span>
-		</button>
+				{sample}
 
-		{grip}
+				<span className={styles.pickText}>{text}</span>
+			</button>
 
-		<IconButton icon="trash" label={`Remove ${name.toLowerCase()}`} size="sm" onClick={onRemove} />
-	</div>
-);
+			{grip}
+
+			<IconButton
+				icon="trash"
+				label={`Remove ${name.toLowerCase()}`}
+				size="sm"
+				onClick={onRemove}
+			/>
+		</div>
+	);
+};
 
 interface IPickListProps {
 	/** What the list is of, where its section holds more than the list. */
@@ -650,6 +726,8 @@ const PickList = ({
 }: IPickListProps) => {
 	const query = usePanelFilter();
 	const isFound = query !== "" && matchesFilter(`${label} ${keywords}`, query);
+	const [isFolded, setIsFolded] = useState(false);
+	const [isDragging, setIsDragging] = useState(false);
 	return (
 		<div
 			className={styles.pickSection}
@@ -670,7 +748,11 @@ const PickList = ({
 					</PanelFilter>
 				</div>
 
-				{children}
+				<PickFoldContext.Provider value={{ isFolded, setIsFolded, setIsDragging }}>
+					<FoldedFieldsContext.Provider value={isFolded || isDragging}>
+						{children}
+					</FoldedFieldsContext.Provider>
+				</PickFoldContext.Provider>
 			</PanelFilter>
 		</div>
 	);
@@ -988,6 +1070,146 @@ const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 					</OwnedFields>
 				);
 			})}
+		</PickList>
+	);
+};
+
+/** How large a motif is in its row's picture, in px. */
+const SAMPLE_SIZE = 20;
+
+/** Motifs' lines round their middle, each worked out once: a list of them is redrawn as a slider moves. */
+const samplePaths = new Map<TChosenMotif["motif"], string>();
+
+const samplePathOf = (id: TChosenMotif["motif"]) => {
+	const known = samplePaths.get(id);
+	if (known !== undefined) {
+		return known;
+	}
+	const { repeat, lines } = motifOf(id, 1);
+	const [u, v] = repeat;
+	const steps = [-3, -2, -1, 0, 1, 2, 3];
+	const path = steps
+		.flatMap((i) => steps.map((j) => [u[0] * i + v[0] * j, u[1] * i + v[1] * j]))
+		.flatMap(([x, y]) => lines.map(({ spots }) => spots.map((at) => [at[0] + x, at[1] + y])))
+		// Only what the picture shows of it, whichever way it's turned.
+		.filter((spots) => spots.some(([x, y]) => Math.hypot(x, y) < 1.4))
+		.map(
+			(spots) =>
+				`M${spots.map((at) => at.map((one) => (one * SAMPLE_SIZE).toFixed(1)).join(" ")).join("L")}`,
+		)
+		.join("");
+	samplePaths.set(id, path);
+	return path;
+};
+
+/** A chosen motif as its row shows it: in lines instead of stitches, turned as it's sewn. */
+const MotifSample = ({ motif, turn }: Pick<TChosenMotif, "motif" | "turn">) => (
+	<span className={styles.hotspotChip}>
+		<svg className={styles.motifSample} viewBox="-14 -8 28 16" aria-hidden="true">
+			<path d={samplePathOf(motif)} transform={`rotate(${turn})`} />
+		</svg>
+	</span>
+);
+
+interface IMotifsProps {
+	settings: TPatternSettings;
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (motifs: TChosenMotif[]) => void;
+}
+
+/** The motifs chosen for the pieces of a patchwork, as a list, and the settings of the one picked. */
+const Motifs = ({ settings, keyOf, onChange }: IMotifsProps) => {
+	const { motifs } = settings.sashiko;
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = motifs.find((one) => one.id === pickedId) ?? motifs.at(-1);
+	const all = motifs.reduce((sum, one) => sum + one.share, 0);
+	const nameOf = (id: string) => MOTIF_OPTIONS.find((one) => one.value === id)?.label ?? id;
+	const textOf = ({ motif, share, scale }: TChosenMotif) =>
+		[
+			nameOf(motif),
+			share === 0 ? "never" : `${Math.round((share / all) * 100)}% of pieces`,
+			scale === 1 ? "" : `size ${inPercent(scale)}%`,
+		]
+			.filter(Boolean)
+			.join(" · ");
+	const isFull = motifs.length >= MOST_MOTIFS;
+	const addButton = (
+		<Button
+			size="sm"
+			icon="plus"
+			disabled={isFull}
+			disabledReason={`${MOST_MOTIFS} motifs at most`}
+			onClick={() => {
+				const added = newMotif(settings);
+				onChange([...motifs, added]);
+				setPickedId(added.id);
+			}}
+		>
+			Add motif
+		</Button>
+	);
+	return (
+		<PickList
+			keywords={motifs.length === 0 ? "motif share size turn" : ""}
+			add={
+				<>
+					{isFull ? (
+						addButton
+					) : (
+						<Tooltip label="Sews the pieces with the motifs you choose, in place of the style's own and those dealt beside it.">
+							{addButton}
+						</Tooltip>
+					)}
+
+					{motifs.length > 0 ? (
+						<Button size="sm" icon="reset" onClick={() => onChange([])}>
+							Back to dealt
+						</Button>
+					) : (
+						<Tooltip label="Lists the motifs it's dealt now, to take some out or change them. The pieces are dealt out anew.">
+							<Button
+								size="sm"
+								icon="dice"
+								onClick={() => {
+									const dealt = dealtAsChosen(settings);
+									onChange(dealt);
+									setPickedId(dealt[0].id);
+								}}
+							>
+								List dealt
+							</Button>
+						</Tooltip>
+					)}
+				</>
+			}
+		>
+			{motifs.map((one, place) => (
+				<OwnedFields
+					key={one.id}
+					name={`Motif ${place + 1}`}
+					owner={
+						<PickRow
+							name={`Motif ${place + 1}`}
+							sample={<MotifSample motif={one.motif} turn={settings.angle + one.turn} />}
+							text={textOf(one)}
+							isPicked={one === picked}
+							onPick={() => setPickedId(one.id)}
+							onRemove={() => onChange(motifs.filter((other) => other !== one))}
+						/>
+					}
+				>
+					{one === picked && (
+						<ItemFields
+							name={`motif ${place + 1}`}
+							path="sashiko.motifs"
+							item={picked}
+							settings={MOTIF_SETTINGS}
+							keyOf={keyOf}
+							onChange={(next) => onChange(withItem(motifs, next))}
+						/>
+					)}
+				</OwnedFields>
+			))}
 		</PickList>
 	);
 };
@@ -2071,6 +2293,7 @@ export const PatternSettings = ({
 			: undefined;
 	const linesOff =
 		isDrawn || settings.hasLines || !lineSwitch ? null : `Turn on ${lineSwitch.label} first.`;
+	const styleOff = whyLineStyleIsOff(settings);
 	// An old Map's Line color was its outlines' alone, so it waits for them like the rest.
 	const colorOff = linesAreOn(settings)
 		? null
@@ -2155,6 +2378,24 @@ export const PatternSettings = ({
 	useEffect(() => {
 		setShownFamily(kind.family);
 	}, [kind.family]);
+	// Folded at first under Simple, beside Motion: neither is needed to get a pattern.
+	const moodGroup = (
+		<Group
+			title="Mood"
+			keywords="feel feeling look"
+			isFolding
+			foldId={isAll ? "mood" : "simple.mood"}
+			isOpenAtFirst={isAll}
+			summary={isAll ? undefined : "Calm or busy, dark or light"}
+		>
+			<PatternMoods
+				settings={base}
+				motion={moves?.motion}
+				picture={pictureSize}
+				onChange={moveMood}
+			/>
+		</Group>
+	);
 	return (
 		<>
 			<Throws
@@ -2220,7 +2461,8 @@ export const PatternSettings = ({
 						{kind.variants && (
 							<ChoiceField
 								label="Style"
-								hint={`The ways ${kind.name} can be drawn.`}
+								hint={whyNoStyle(settings) ?? `The ways ${kind.name} can be drawn.`}
+								disabled={!!whyNoStyle(settings)}
 								value={variantOf(settings)}
 								// A style kept for old links shows only while it's the one in use.
 								options={kind.variants.filter(
@@ -2380,14 +2622,7 @@ export const PatternSettings = ({
 						<RepeatFields settings={settings} tile={pictureSize} onChange={change} />
 					</Group>
 
-					<Group title="Mood" isFolding={isAll} keywords="feel feeling look">
-						<PatternMoods
-							settings={base}
-							motion={moves?.motion}
-							picture={pictureSize}
-							onChange={moveMood}
-						/>
-					</Group>
+					{isAll && moodGroup}
 
 					<Group
 						title="Colors"
@@ -2677,6 +2912,14 @@ export const PatternSettings = ({
 											</OwnedFields>
 										);
 									})}
+
+								{group.id === SASHIKO_MOTIFS_GROUP && (
+									<Motifs
+										settings={settings}
+										keyOf={keyOf}
+										onChange={(motifs) => change({ sashiko: { ...settings.sashiko, motifs } })}
+									/>
+								)}
 							</Group>
 						))}
 
@@ -2717,10 +2960,10 @@ export const PatternSettings = ({
 									owner={
 										<SegmentedField
 											label="Line style"
-											hint={linesOff ?? "Drawn through, in dashes or in dots."}
+											hint={linesOff ?? styleOff ?? "Drawn through, in dashes or in dots."}
 											value={settings.lineStyle}
 											options={LINE_STYLES}
-											disabled={!!linesOff}
+											disabled={!!linesOff || !!styleOff}
 											onChange={(lineStyle) => change({ lineStyle })}
 										/>
 									}
@@ -2730,6 +2973,7 @@ export const PatternSettings = ({
 										action={keyOf("lineGapScale", "line gap")}
 										hint={
 											linesOff ??
+											styleOff ??
 											(settings.lineStyle === "solid"
 												? "Solid lines have no gaps. Choose Dashed or Dotted."
 												: "How far apart the dashes or dots are: 100% as the style spaces them, growing with the width.")
@@ -2739,7 +2983,7 @@ export const PatternSettings = ({
 										max={400}
 										step={5}
 										suffix="%"
-										disabled={!!linesOff || settings.lineStyle === "solid"}
+										disabled={!!linesOff || !!styleOff || settings.lineStyle === "solid"}
 										onChange={(value) => change({ lineGapScale: value / 100 })}
 									/>
 
@@ -2748,6 +2992,7 @@ export const PatternSettings = ({
 										action={keyOf("lineDashScale", "dash length")}
 										hint={
 											linesOff ??
+											styleOff ??
 											(settings.lineStyle === "dashed"
 												? "How long each dash is: 100% as the style draws it, growing with the width."
 												: "Only dashed lines have dashes. Choose Dashed.")
@@ -2757,7 +3002,7 @@ export const PatternSettings = ({
 										max={400}
 										step={5}
 										suffix="%"
-										disabled={!!linesOff || settings.lineStyle !== "dashed"}
+										disabled={!!linesOff || !!styleOff || settings.lineStyle !== "dashed"}
 										onChange={(value) => change({ lineDashScale: value / 100 })}
 									/>
 								</OwnedFields>
@@ -2971,6 +3216,8 @@ export const PatternSettings = ({
 							</PickList>
 						</Group>
 					)}
+
+					{!isAll && moodGroup}
 
 					{/*
 					 * Folding in every mode; under Simple its own fold, folded at first, so Simple stays short

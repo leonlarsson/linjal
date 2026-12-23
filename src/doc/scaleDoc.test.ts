@@ -68,7 +68,7 @@ describe("the lists of lengths", () => {
 			.filter((one) => one.type === "number" && one.isInPx)
 			.map((one) => `pattern.${one.path}`);
 		const own = LENGTHS.group.filter((path) =>
-			/^pattern\.(heat|dither|nuIndustrial|weave)\./.test(path),
+			/^pattern\.(heat|dither|nuIndustrial|sashiko|weave)\./.test(path),
 		);
 		expect([...own].sort()).toEqual([...inPx].sort());
 	});

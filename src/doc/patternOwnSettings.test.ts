@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "./check";
 import { newDoc } from "./makers";
+import { motifOf, type TMotifId } from "./patternMotifs";
 import {
 	isKeyframable,
 	PATTERN_MOTIONS,
@@ -10,7 +11,9 @@ import {
 } from "./patternMotion";
 import {
 	CONNECTION_SETTINGS,
+	dealtAsChosen,
 	newHotspot,
+	newMotif,
 	OWN_KEYS,
 	ownGroupsOf,
 	ownPatch,
@@ -31,13 +34,15 @@ import {
 	settingsUnderAll,
 	startingSettingsOf,
 	type TPatternOptions,
+	variantOf,
+	whyNoStyle,
 	withHotspotsOf,
 	withOwnListsOf,
 } from "./patterns";
 import { withStripeColors } from "./patternWeaveStripes";
-import { HeatSchema, PatternSchema, WeaveSchema } from "./schema";
+import { HeatSchema, PatternSchema, SashikoSchema, WeaveSchema } from "./schema";
 
-const KINDS = ["heatmap", "dither", "nuIndustrial", "weave"] as const;
+const KINDS = ["heatmap", "dither", "nuIndustrial", "sashiko", "weave"] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -70,7 +75,18 @@ describe("the settings only one kind goes by", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.entries(startingSettingsOf("heatmap")[key]).flatMap(([name, value]) =>
-				["grounds", "specks", "heroes", "grids", "streaks", "shines"].includes(name)
+				[
+					"grounds",
+					"specks",
+					"heroes",
+					"grids",
+					"seams",
+					"hems",
+					"mends",
+					"stripes",
+					"streaks",
+					"shines",
+				].includes(name)
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")
 							.map((part) => `${key}.${name}.*.${part}`)
@@ -83,6 +99,7 @@ describe("the settings only one kind goes by", () => {
 					![
 						"heat.points",
 						"heat.connections",
+						"sashiko.motifs",
 						"weave.ownDraft",
 						"weave.areas",
 						"weave.warpStripes",
@@ -151,6 +168,68 @@ describe("the settings only one kind goes by", () => {
 			expect(bad).toEqual([]);
 		},
 	);
+
+	// Sashiko's go by how many pieces of cloth there are, and whether a motif's lines are one stitch each.
+	it.each(
+		["hemp", "persimmon"].flatMap((variant) =>
+			(["cloth", "mended", "pieced", "flowing", "chosen"] as const).map(
+				(state) => [variant, state] as const,
+			),
+		),
+	)("change Sashiko as %s, %s, or say why they don't", { timeout: 30_000 }, (variant, state) => {
+		const start = startingSettingsOf("sashiko");
+		const [[mends], [hem], [seam], [stripes]] = [
+			start.sashiko.mends,
+			start.sashiko.hems,
+			start.sashiko.seams,
+			start.sashiko.stripes,
+		];
+		const own: Record<typeof state, Partial<TSettings["sashiko"]>> = {
+			cloth: {},
+			mended: { mends: [{ ...mends, count: 3 }], stripes: [] },
+			pieced: {
+				patchCount: 6,
+				seams: [{ ...seam, style: "whip" }],
+				stripes: [{ ...stripes, share: 0.5 }],
+				threadColoring: "one",
+			},
+			flowing: { hems: [{ ...hem, rowCount: 2 }], chalkStrength: 0.5 },
+			chosen: {
+				patchCount: 6,
+				hems: [{ ...hem, rowCount: 1 }],
+				stripes: [{ ...stripes, share: 0.5 }],
+				motifs: SashikoSchema.parse({ motifs: [{ id: "m1" }, { id: "m2", motif: "rice" }] }).motifs,
+			},
+		};
+		const base: TSettings = {
+			...start,
+			variant,
+			size: 110,
+			colors: state === "cloth" ? start.colors : ["#22355c", "#f3ead7", "#c9553c", "#9db6cf"],
+			flowShift: state === "flowing" ? 0.4 : 0,
+			sashiko: { ...start.sashiko, ...own[state] },
+		};
+		const now = drawn(base);
+		const bad: string[] = [];
+		for (const one of ownSettingsOf("sashiko")) {
+			const values =
+				one.type === "number"
+					? [one.min / (one.by ?? 1), otherValue(base, one), one.max / (one.by ?? 1)]
+					: one.type === "choice"
+						? one.options.map((option) => option.value)
+						: [otherValue(base, one)];
+			const changes = values.some(
+				(value) => drawn({ ...base, ...ownPatch(base, one.path, value) }) !== now,
+			);
+			const whyOff = one.whyOff?.(base) ?? null;
+			// This one is what Flow goes by, so at rest there's nothing for it to do.
+			const isAtRest = one.path === "sashiko.unpickedShare" && base.flowShift === 0;
+			if (changes === (whyOff !== null || isAtRest)) {
+				bad.push(`${one.path}: ${whyOff}`);
+			}
+		}
+		expect(bad).toEqual([]);
+	});
 
 	// So do Weave's, and by what else is set: whether it has depth, one color or many, or streaks.
 	it.each(
@@ -261,6 +340,15 @@ describe("the settings only one kind goes by", () => {
 		},
 	);
 
+	it("say of every Sashiko style whether its stitches have a length of their own", () => {
+		const length = ownSettingsOf("sashiko").find((one) => one.path === "sashiko.stitchLength");
+		for (const variant of variantsOf("sashiko")) {
+			const settings = { ...startingSettingsOf("sashiko"), variant };
+			const { isOneStitch = false } = motifOf(variant as TMotifId, 1);
+			expect(length?.whyOff?.(settings) != null, variant).toBe(isOneStitch);
+		}
+	});
+
 	it("are counted under All, and none show on another kind", () => {
 		expect(settingsUnderAll(startingSettingsOf("heatmap"))).toContain("Bundling");
 		expect(settingsUnderAll(startingSettingsOf("waves"))).not.toContain("Bundling");
@@ -273,6 +361,71 @@ describe("the settings only one kind goes by", () => {
 		expect(half.heat.specks[0].size).toBe(start.heat.specks[0].size / 2);
 		expect(half.heat.glowReach).toBe(start.heat.glowReach / 2);
 		expect(half.heat.pathCount).toBe(start.heat.pathCount);
+	});
+});
+
+describe("motifs chosen for a Sashiko", () => {
+	const start: TSettings = { ...startingSettingsOf("sashiko"), seed: 5 };
+	const chosen = (...motifs: TMotifId[]): TSettings => ({
+		...start,
+		sashiko: {
+			...start.sashiko,
+			patchCount: 9,
+			motifs: motifs.map((motif, i) => ({ id: `m${i + 1}`, motif, share: 0.5, scale: 1, turn: 0 })),
+		},
+	});
+
+	it("start as those it's dealt, or one more that isn't there yet", () => {
+		const settings = { ...start, sashiko: { ...start.sashiko, patchCount: 9, motifCount: 4 } };
+		const dealt = dealtAsChosen(settings);
+		expect(dealt.map((one) => one.id)).toEqual(["m1", "m2", "m3", "m4"]);
+		expect(dealt[0].motif).toBe(variantOf(settings));
+		expect(new Set(dealt.map((one) => one.motif)).size).toBe(4);
+		const [first, , third] = dealt;
+		const listed = { ...settings, sashiko: { ...settings.sashiko, motifs: [first, third] } };
+		expect(newMotif(listed)).toMatchObject({ id: "m2", motif: dealt[1].motif });
+		// With every one there, another is the style's own again, to have at another size.
+		const all = { ...settings, sashiko: { ...settings.sashiko, motifCount: 14 } };
+		const full = { ...all, sashiko: { ...all.sashiko, motifs: dealtAsChosen(all) } };
+		expect(newMotif(full)).toMatchObject({ id: "m15", motif: variantOf(settings) });
+	});
+
+	it("leave the style and what's dealt nothing to do, and say so", () => {
+		const settings = chosen("waves", "net");
+		const count = ownSettingsOf("sashiko").find((one) => one.path === "sashiko.motifCount");
+		expect(whyNoStyle(settings)).not.toBeNull();
+		expect(count?.whyOff?.(settings)).toBeTruthy();
+		// Colored by motif, its threads go by the list too.
+		for (const threadColoring of ["patch", "motif"] as const) {
+			const own = { ...settings, sashiko: { ...settings.sashiko, threadColoring } };
+			expect(drawn({ ...own, variant: "rice" })).toBe(drawn(own));
+			expect(drawn({ ...own, sashiko: { ...own.sashiko, motifCount: 2 } })).toBe(drawn(own));
+		}
+		expect(whyNoStyle(chosen())).toBeNull();
+		expect(changedUnderAll(settings, chosen())).toEqual(["Chosen motifs"]);
+	});
+
+	it("take keyframes, named by their place, which go when they do", () => {
+		const settings = chosen("waves", "net", "hemp");
+		const path = "sashiko.motifs.m2.turn";
+		expect(isKeyframable(settings, path)).toBe(true);
+		expect(patternSettingName(settings, path)).toBe("Motif 2 turn");
+		const motion = {
+			duration: 4,
+			tracks: [
+				{ property: path, keys: [{ id: "a", time: 0, value: 20, ease: "linear" as const }] },
+			],
+		} as TPatternMotion;
+		const motifs = settings.sashiko.motifs.filter((one) => one.id !== "m2");
+		const without = { ...settings, sashiko: { ...settings.sashiko, motifs } };
+		expect(withSettingsEdit(settings, motion, settings, without, 0).motion.tracks).toEqual([]);
+	});
+
+	it("are kept by Remix, as hotspots are", () => {
+		const settings = chosen("waves", "net");
+		const remixed = withOwnListsOf(settings, randomPattern(3, "sashiko"));
+		expect(remixed.sashiko.motifs).toEqual(settings.sashiko.motifs);
+		expect(remixed.sashiko.patchCount).toBe(randomPattern(3, "sashiko").sashiko.patchCount);
 	});
 });
 

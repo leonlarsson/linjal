@@ -1,5 +1,6 @@
 import { lightnessOf } from "#/lib/color";
 
+import { ownPatch, ownValueOf } from "./patternOwnSettings";
 import { whyNoRepeat } from "./patternRepeats";
 import {
 	makePattern,
@@ -34,23 +35,36 @@ const COLOR_SETTINGS = [
 	"shadeStrength",
 	"lineColor",
 ] as const;
-/**
- * Of the settings only a weave has: how its strands take the colors goes with those, as a tiling's
- * `coloring` does, and a draft someone drew with its style. Its stripes are its layout: each names
- * its color by number, so it takes that one of whatever colors there are.
- */
-const WEAVE_COLOR_SETTINGS = [
-	"warpOrder",
-	"warpRun",
-	"weftOrder",
-	"weftRun",
-	"splitsColors",
-] as const;
-const WEAVE_KIND_SETTINGS = ["ownDraft"] as const;
+/** The same among the settings only one kind has: how its colors are dealt and laid. */
+export const OWN_COLOR_SETTINGS = [
+	"sashiko.threadColoring",
+	"sashiko.shadeVariation",
+	"sashiko.accentShare",
+	"weave.warpOrder",
+	"weave.warpRun",
+	"weave.weftOrder",
+	"weave.weftRun",
+	"weave.splitsColors",
+];
 const FRAME_SETTINGS = ["margin", "marginPaint", "borders", "clipsToMargin"] as const;
 
-const picked = <T extends object, TKey extends keyof T>(from: T, keys: readonly TKey[]) =>
-	Object.fromEntries(keys.map((key) => [key, from[key]])) as Pick<T, TKey>;
+const picked = <TKey extends keyof TSettings>(from: TSettings, keys: readonly TKey[]) =>
+	Object.fromEntries(keys.map((key) => [key, from[key]])) as Pick<TSettings, TKey>;
+
+/** Settings with how another pattern of the kind deals its colors, where that's the kind's own to say. */
+const withOwnColorsOf = (from: TSettings, to: TSettings): TSettings =>
+	from.kind === to.kind
+		? OWN_COLOR_SETTINGS.reduce<TSettings>((next, path) => {
+				const value = ownValueOf(from, path);
+				return value === undefined ? next : { ...next, ...ownPatch(next, path, value) };
+			}, to)
+		: to;
+
+/** Settings with the draft someone drew in another, which goes with its style. */
+const withOwnDraftOf = (from: TSettings, to: TSettings): TSettings => ({
+	...to,
+	weave: { ...to.weave, ownDraft: from.weave.ownDraft },
+});
 
 /** Settings with another pattern's frame: its margin, what fills that, and its borders. */
 export const withFrameOf = (from: TSettings, to: TSettings): TSettings => ({
@@ -73,23 +87,17 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 	const kept = { ...from, ...picked(to, KIND_SETTINGS), ...picked(to, COLOR_SETTINGS) };
 	const next = { ...kept, seed: to.seed };
 	if (from.kind === to.kind) {
-		const isWarps = from.weave.warpStripes.length > 0;
-		return {
-			...next,
-			weave: {
-				...from.weave,
-				...picked(to.weave, WEAVE_KIND_SETTINGS),
-				// Whether the weft takes the warp's stripes is the stripes' own.
-				...(isWarps ? {} : picked(to.weave, WEAVE_COLOR_SETTINGS)),
-			},
-		};
+		// Whether a weft takes its warp's stripes is the stripes' own to say, and they stay.
+		const isListed = from.weave.warpStripes.length > 0;
+		return withOwnColorsOf(isListed ? from : to, withOwnDraftOf(to, next));
 	}
-	const { heat, dither, nuIndustrial, weave } = to;
+	const { heat, dither, nuIndustrial, sashiko, weave } = to;
 	return {
 		...next,
 		heat,
 		dither,
 		nuIndustrial,
+		sashiko,
 		weave,
 		size: samePlaceIn(
 			from.size,
@@ -117,13 +125,7 @@ const withGlowFor = (from: TSettings, to: TSettings): TSettings => {
 const colorsOf = (from: TSettings, to: TSettings) => {
 	const kept = picked(from, COLOR_SETTINGS);
 	const isLaid = patternKindOf(from.kind).uses.includes("coloring");
-	if (from.kind === to.kind) {
-		return {
-			...kept,
-			weave: { ...to.weave, ...picked(from.weave, WEAVE_COLOR_SETTINGS) },
-		};
-	}
-	return isLaid
+	return isLaid || from.kind === to.kind
 		? kept
 		: {
 				...kept,
@@ -136,14 +138,10 @@ const colorsOf = (from: TSettings, to: TSettings) => {
 export const withHeld = (from: TSettings, thrown: TSettings, held: THeld): TSettings => {
 	let next = thrown;
 	if (held.kind) {
-		next = {
-			...next,
-			...picked(from, KIND_SETTINGS),
-			weave: { ...next.weave, ...picked(from.weave, WEAVE_KIND_SETTINGS) },
-		};
+		next = withOwnDraftOf(from, { ...next, ...picked(from, KIND_SETTINGS) });
 	}
 	if (held.colors) {
-		next = withGlowFor(thrown, { ...next, ...colorsOf(from, next) });
+		next = withGlowFor(thrown, withOwnColorsOf(from, { ...next, ...colorsOf(from, next) }));
 	}
 	if (held.layout) {
 		next = withLayoutOf(from, next);
@@ -177,8 +175,7 @@ export const thrownFrom = <T extends TSettings>(
 ): T => {
 	const kind = keepsKind || held.kind ? settings.kind : undefined;
 	const thrown = randomPatternFor(settings, seed, kind);
-	// What someone placed or wrote down one by one is theirs to keep, as long as the pattern
-	// stays what it is: hotspots, a weave's stripes and areas.
+	// What someone placed or chose is theirs to keep, as long as the pattern stays what it is.
 	const kept = kind ? withOwnListsOf(settings, thrown) : thrown;
 	return { ...settings, ...withHeld(settings, kept, held) };
 };

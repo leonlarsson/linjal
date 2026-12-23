@@ -1618,6 +1618,13 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 			.getByRole("group", { name: "Hotspot 1", exact: true })
 			.getByRole("slider", { name: "Across" }),
 	).toBeVisible();
+	// Another click on its row folds them away, and one more brings them back.
+	const row = page.getByRole("button", { name: "Hotspot 1", exact: true });
+	await row.click();
+	await expect(row).toHaveAttribute("aria-expanded", "false");
+	await expect(page.getByRole("slider", { name: "Across" })).toHaveCount(0);
+	await row.click();
+	await expect(page.getByRole("slider", { name: "Across" })).toBeVisible();
 	// The ground's own settings are the ground's, by its name and each one's own.
 	await expect(
 		page
@@ -1703,11 +1710,72 @@ test("Nu Industrial is calmed by Fullness under Simple, has a style for each use
 		.toEqual(["nuIndustrial"]);
 });
 
+test("Sashiko is pieced from patches under Simple, sewn by settings of its own, and stitches itself", async ({
+	page,
+}) => {
+	const picture = { v: 5, pattern: { kind: "waves", hasLines: false }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const settings = async () => (await keptPattern(page)).pattern;
+	await pickPatternKind(page, "Lines", "Sashiko");
+	// It starts along the cloth's own threads, whatever the angle was.
+	await expect.poll(settings).toMatchObject({ kind: "sashiko", angle: 0 });
+	await page.getByRole("slider", { name: "Patches" }).focus();
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(settings).toMatchObject({ sashiko: { patchCount: 3 } });
+	const madeFor = page.getByRole("group", { name: "Made for Sashiko" });
+	await madeFor.getByRole("button", { name: "Mended" }).click();
+	await expect.poll(settings).toMatchObject({ colors: expect.arrayContaining(["#22355c"]) });
+
+	await page.getByText("All", { exact: true }).last().click();
+	// Its stitches are its own, so a line style has nothing to do; how large mends are waits for some.
+	await expect(page.getByRole("slider", { name: "Dash length" })).toBeDisabled();
+	await expect(page.getByRole("slider", { name: "Mend size" })).toBeDisabled();
+	await page.getByRole("slider", { name: "Mends", exact: true }).focus();
+	await page.keyboard.press("ArrowRight");
+	await expect(page.getByRole("slider", { name: "Mend size" })).toBeEnabled();
+	await page.getByText("Whip", { exact: true }).click();
+	await expect
+		.poll(settings)
+		.toMatchObject({ sashiko: { mends: [{ count: 1 }], seams: [{ style: "whip" }] } });
+	// The motifs it's dealt can be listed, to change one or take it out; then Style has nothing to do.
+	await page.getByRole("slider", { name: "Motif count" }).focus();
+	await page.keyboard.press("Home");
+	await page.keyboard.press("ArrowRight");
+	await page.getByRole("button", { name: "List dealt" }).click();
+	await expect(page.getByRole("slider", { name: "Motif count" })).toBeDisabled();
+	await expect(page.getByRole("combobox", { name: "Style" })).toBeDisabled();
+	await page.getByRole("button", { name: "Add motif" }).click();
+	await page.getByRole("button", { name: "Remove motif 2" }).click();
+	await page.getByRole("slider", { name: "Turn", exact: true }).focus();
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(settings).toMatchObject({
+		sashiko: {
+			motifs: [
+				{ id: "m1", turn: 0 },
+				{ id: "m3", turn: 1 },
+			],
+		},
+	});
+	await page.getByRole("button", { name: "Back to dealt" }).click();
+	await expect(page.getByRole("combobox", { name: "Style" })).toBeEnabled();
+	await page.getByRole("button", { name: "March", exact: true }).last().click();
+	await page.getByRole("button", { name: "Flow", exact: true }).last().click();
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await page.waitForURL((url) => url.pathname === "/");
+	await expect
+		.poll(() => read(page, (state) => state.doc.groups.map((group) => group.pattern?.kind)))
+		.toEqual(["sashiko"]);
+});
+
 test("Weave is drawn crossing by crossing, by the pointer and the keyboard, takes its colors in order, moves, and opens in the editor", async ({
 	page,
 }) => {
 	const picture = {
-		v: 5,
+		v: 6,
 		pattern: { kind: "waves", colors: ["#101010", "#ff0000", "#00ff00"], hasLines: false },
 		width: 960,
 		height: 540,

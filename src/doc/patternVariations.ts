@@ -19,6 +19,7 @@ import {
 	randomColors,
 	type TPatternOptions,
 	variantOf,
+	whyNoStyle,
 } from "./patterns";
 import { type IPictureLook, lookDistance, richnessOf } from "./pictureLook";
 
@@ -193,6 +194,8 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 			(one) =>
 				!one.isForOldLinks &&
 				!one.isMadeByHand &&
+				// With motifs chosen by hand, a style changes nothing.
+				!whyNoStyle(settings) &&
 				one.value !== (now || kind.variants?.[0].value) &&
 				!(isRepeating(settings) && whyNoRepeat({ ...settings, variant: one.value })),
 		);
