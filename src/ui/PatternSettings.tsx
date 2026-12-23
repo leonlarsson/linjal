@@ -884,6 +884,7 @@ const OrbSample = ({ orb, colors }: { orb: TOrb; colors: string[] }) => {
 	const color = rampOf(markColorsOf(colors), orb.tone);
 	const radius = 3 + Math.min(orb.size, 0.8) * 5;
 	const isFilled = orb.style === "full" || orb.style === "fading";
+	const turn = `rotate(${orb.angle} 14 8)`;
 	return (
 		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
@@ -904,12 +905,14 @@ const OrbSample = ({ orb, colors }: { orb: TOrb; colors: string[] }) => {
 						d="M0 2h28M0 4h28M0 6h28M0 8h28M0 10h28M0 12h28M0 14h28"
 						clipPath={`url(#${id}-round)`}
 						stroke={color}
+						transform={turn}
 					/>
 				) : (
 					<circle
 						cx="14"
 						cy="8"
 						r={radius}
+						transform={turn}
 						fill={orb.style === "fading" ? `url(#${id}-fade)` : isFilled ? color : "none"}
 						stroke={isFilled ? "none" : color}
 					/>

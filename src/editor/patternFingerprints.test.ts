@@ -930,6 +930,8 @@ const FINGERPRINTS: Record<string, string> = {
 	"ridgelines sky, each style behind a ring": "09457d0cd482d02b",
 	"ridgelines sky, two that light the slopes": "151379afa6a4707a",
 	"ridgelines two side lights": "96ee6b3f014bbf17",
+	"ridgelines.orbs angle 72": "86d9ea469bfcddd3",
+	"ridgelines sky, lines and a fade turned, behind another": "532cc5fbeb128a2e",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
@@ -1126,6 +1128,12 @@ const underOrbs = (...orbs: object[]): TPatternSettings => {
 	};
 };
 
+/** One that shows a setting of its own: only lines and a fade are any different turned. */
+const orbShowing = (path: string, value?: unknown) => ({
+	...(path === "angle" && { style: "lines" }),
+	...(value !== undefined && { [path]: value }),
+});
+
 /** Skies with several, where what's nearer cuts what's behind it. */
 const SKIES: [string, object[]][] = [
 	["none", []],
@@ -1145,6 +1153,14 @@ const SKIES: [string, object[]][] = [
 			{ size: 0.4, x: 0.6, style: "lines" },
 			{ size: 0.4, x: 0.75, style: "ring" },
 			{ size: 0.3, x: 0.52, style: "ring" },
+		],
+	],
+	[
+		"lines and a fade turned, behind another",
+		[
+			{ size: 0.5, x: 0.35, style: "lines", angle: 35 },
+			{ size: 0.5, x: 0.65, style: "fading", angle: -110 },
+			{ size: 0.2, tone: 0.3 },
 		],
 	],
 	[
@@ -1242,7 +1258,7 @@ const PICTURES: [string, IPatternPicture][] = [
 				? [ownFarOf(setting)]
 				: []
 		).map((value) =>
-			one(`ridgelines.orbs ${setting.path} ${value}`, underOrbs({ [setting.path]: value })),
+			one(`ridgelines.orbs ${setting.path} ${value}`, underOrbs(orbShowing(setting.path, value))),
 		),
 	),
 	...SKIES.map(([name, orbs]) => one(`ridgelines sky, ${name}`, underOrbs(...orbs))),
@@ -2169,6 +2185,9 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"example transit at 0.15": "771f2dbf334852db",
 	"example transit at 0.4": "65dfba91f285070e",
 	"example transit at 0.85": "58d62f9863f4b7b5",
+	"setting ridgelines.orbs angle at 0.15": "135770ae1ef031f5",
+	"setting ridgelines.orbs angle at 0.4": "1f1cf8bee3920acb",
+	"setting ridgelines.orbs angle at 0.85": "135770ae1ef031f5",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -2383,7 +2402,7 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 					[
 						`setting ridgelines.orbs ${setting.path}`,
 						{
-							pattern: underOrbs({ size: 0.4 }, {}),
+							pattern: underOrbs({ size: 0.4 }, orbShowing(setting.path)),
 							motion: outAndBack({
 								[`ridgelines.orbs.o2.${setting.path}`]: [
 									DEFAULT_PATTERN.ridgelines.orbs[0][setting.path as "x"],

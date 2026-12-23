@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { lightnessOf } from "#/lib/color";
+import { lightnessOf, parseColor } from "#/lib/color";
 
 import { isInsidePolygons } from "./bezier";
+import { localBoundsOf } from "./displayList";
+import { colorOfGradientAt, type TGradientPaint } from "./paint";
 import { isKeyframable } from "./patternMotion";
 import {
 	type IOwnNumber,
@@ -434,6 +436,46 @@ describe("a sky with several", () => {
 		},
 	);
 
+	it("turns its lines and the way it fades, right round without a jump", () => {
+		const cover = { ...small, x: 0.45, y: 0.3, size: 0.2 };
+		for (const angle of [30, 90, -135, 180]) {
+			const [lines] = skyIn({ ...large, style: "lines", angle }, cover);
+			const way = (angle / 180) * Math.PI;
+			for (const { a, b } of lines.edges) {
+				const [from, to] = [a, b].map((id) => lines.points.find((point) => point.id === id));
+				const [dx, dy] = [(to?.x ?? 0) - (from?.x ?? 0), (to?.y ?? 0) - (from?.y ?? 0)];
+				expect(Math.abs(dx * Math.sin(way) - dy * Math.cos(way))).toBeLessThan(0.05);
+			}
+			// None of it runs out of the disk, or in under what's nearer.
+			for (const [x, y] of placesAlong(lines)) {
+				expect(Math.hypot(x - 480, y - 135)).toBeLessThan(135.1);
+				expect(Math.hypot(x - 432, y - 162)).toBeGreaterThan(53.5);
+			}
+			// The strongest at one end of the way it fades and nothing at the other, cut or not.
+			for (const nearer of [[], [cover]]) {
+				const [fading] = skyIn({ ...large, style: "fading", angle }, ...nearer);
+				const box = localBoundsOf(fading);
+				const strengthAt = (out: number) =>
+					parseColor(
+						colorOfGradientAt(fading.fill as TGradientPaint, box, [
+							480 - Math.sin(way) * out,
+							135 + Math.cos(way) * out,
+						]),
+					).a;
+				expect(strengthAt(-120)).toBeGreaterThan(0.95);
+				expect(strengthAt(0)).toBeCloseTo(0.55, 1);
+				expect(strengthAt(134)).toBeLessThan(0.03);
+			}
+		}
+		for (const style of ["lines", "fading"] as const) {
+			const at = (angle: number) => drawn(withLand(withOrbs({ ...large, style, angle }, cover)));
+			if (style === "fading") {
+				expect(at(180)).toBe(at(-180));
+			}
+			expect(at(0)).not.toBe(at(180));
+		}
+	});
+
 	it("keeps one that's all behind another in the list, hidden", () => {
 		const [behind] = skyIn({ ...small, tone: 1 }, large);
 		expect(behind.isHidden).toBe(true);
@@ -474,6 +516,7 @@ describe("a sky with several", () => {
 		(path, setting) => {
 			const base = {
 				...large,
+				style: "lines" as const,
 				size: 0.3,
 				x: 0.4,
 				tone: 0.5,

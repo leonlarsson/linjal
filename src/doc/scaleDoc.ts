@@ -269,6 +269,7 @@ export const NOT_LENGTHS = {
 		"pattern.ridgelines.lights.*.tone",
 		"pattern.ridgelines.skyLight",
 		"pattern.ridgelines.glowStrength",
+		"pattern.ridgelines.orbs.*.angle",
 		"pattern.ridgelines.orbs.*.size",
 		"pattern.ridgelines.orbs.*.x",
 		"pattern.ridgelines.orbs.*.y",

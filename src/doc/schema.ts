@@ -939,6 +939,8 @@ export const RidgelinesOrbSchema = z.object({
 	id: ItemIdSchema,
 	/** How it's drawn: filled, fading out downward, as a ring, or in level lines like the land. */
 	style: z.enum(["full", "fading", "ring", "lines"]).default("full"),
+	/** How far its lines are turned clockwise, or the way it fades: level, and downward, at 0. */
+	angle: z.number().min(-180).max(180).default(0),
 	/** How wide, as a share of the shorter side. */
 	size: z.number().min(0.02).max(1.5).default(0.36),
 	/** Where its middle is, as shares of the way across and down. */

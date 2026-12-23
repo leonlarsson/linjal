@@ -1637,6 +1637,20 @@ export const ORB_SETTINGS: TOwnSetting<TOrb>[] = [
 		],
 		thrown: [],
 	},
+	{
+		type: "number",
+		path: "angle",
+		name: "Angle",
+		hint: "Which way its lines run or it fades. At 0° the lines are level and it fades downward, at 90° they're upright and it fades to the left.",
+		min: -180,
+		max: 180,
+		step: 1,
+		suffix: "°",
+		whyOff: ({ style }) =>
+			style === "full" || style === "ring"
+				? `Drawn ${style === "full" ? "full" : "as a ring"}, it's the same all round. Choose Fade or Lines to turn it.`
+				: null,
+	},
 	percent("size", "Size", "How wide it is, as a share of the picture's shorter side.", {
 		min: 2,
 		max: 150,

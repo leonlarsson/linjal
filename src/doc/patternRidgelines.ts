@@ -629,7 +629,7 @@ const orbOf = (
 		full: () => diskOf(at, radius, holes),
 		fading: () => diskOf(at, radius, holes),
 		ring: () => ringOf(at, radius, holes),
-		lines: () => chordsOf(at, radius, lineWidth, holes),
+		lines: () => chordsOf(at, radius, orb.angle, lineWidth, holes),
 	};
 	const drawn = outline[orb.style]();
 	const isSeen = drawn.edges.length > 0;
@@ -640,7 +640,11 @@ const orbOf = (
 		// list as they move.
 		...(isSeen ? drawn : circlesOf([{ at, radius }])),
 		isHidden: !isSeen,
-		fill: isLined ? null : orb.style === "fading" ? fadingDown(color, at[1], radius, drawn) : paint,
+		fill: isLined
+			? null
+			: orb.style === "fading"
+				? fadingAway(color, { at, radius, angle: orb.angle }, drawn)
+				: paint,
 		stroke: isLined
 			? patternStrokeOf({ lineWidth: lineWidth * 1.4, lineStyle: "solid" }, paint)
 			: NO_STROKE,
@@ -649,31 +653,46 @@ const orbOf = (
 
 type TOutline = Pick<TShape, "points" | "edges" | "surfaces">;
 
-/** A color fading to nothing from an orb's top to its bottom, however much of it nearer ones hide. */
-const fadingDown = (
+/** An angle's cosine and sine, exact where it's level or upright. */
+const turnOf = (degrees: number): TVec => {
+	const angle = (degrees / 360) * TAU;
+	return [Math.round(Math.cos(angle) * 1e9) / 1e9, Math.round(Math.sin(angle) * 1e9) / 1e9];
+};
+
+/**
+ * A color fading to nothing across an orb, from its top to its bottom or turned from there,
+ * however much of it nearer ones hide.
+ */
+const fadingAway = (
 	color: string,
-	middle: number,
-	radius: number,
+	{ at, radius, angle }: { at: TVec; radius: number; angle: number },
 	{ points, edges }: Pick<TShape, "points" | "edges">,
 ): TPaint => {
-	// The box the paint is laid across, as the display list has it.
-	const yOf = new Map(points.map(({ id, y }) => [id, y]));
-	const ys = edges.flatMap(({ a, b, handleA, handleB }) => {
-		const [from, to] = [yOf.get(a) ?? 0, yOf.get(b) ?? 0];
-		return [from, to, from + (handleA?.[1] ?? 0) / 1.5, to + (handleB?.[1] ?? 0) / 1.5];
+	const placeOf = new Map(points.map(({ id, x, y }): [string, TVec] => [id, [x, y]]));
+	/** Where the box the paint is laid across begins and ends each way, as the display list has it. */
+	const [across, down] = [0, 1].map((way) => {
+		const ends = edges.flatMap(({ a, b, handleA, handleB }) => {
+			const [from, to] = [placeOf.get(a)?.[way] ?? 0, placeOf.get(b)?.[way] ?? 0];
+			return [from, to, from + (handleA?.[way] ?? 0) / 1.5, to + (handleB?.[way] ?? 0) / 1.5];
+		});
+		const [start, end] = [Math.min(...ends), Math.max(...ends)];
+		return { start, end, shareOf: (place: number) => (place - start) / (end - start || 1) };
 	});
-	const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
-	const shareOf = (y: number) => (y - top) / (bottom - top || 1);
+	const [cos, sin] = turnOf(angle);
 	const isWhole =
-		Math.abs(top - middle + radius) < 0.01 && Math.abs(bottom - middle - radius) < 0.01;
+		cos === 1 &&
+		Math.abs(down.start - at[1] + radius) < 0.01 &&
+		Math.abs(down.end - at[1] - radius) < 0.01;
+	/** An end of the way it fades, as shares of that box. */
+	const endOf = (out: number): TVec =>
+		cos === 1
+			? [0, down.shareOf(at[1] + out)]
+			: [across.shareOf(at[0] - sin * out), down.shareOf(at[1] + cos * out)];
 	return {
 		kind: "linear",
 		gradientAngle: 90,
 		...(!isWhole && {
-			gradientLine: [
-				[0, shareOf(middle - radius)],
-				[0, shareOf(middle + radius)],
-			],
+			gradientLine: [endOf(-radius), endOf(radius)],
 		}),
 		span: "shape",
 		perSurface: null,
@@ -796,8 +815,22 @@ const ringOf = (at: TVec, radius: number, holes: IHole[]): TOutline => {
 	return { points, edges, surfaces: {} };
 };
 
-/** Level lines across a circle, evenly down it, cut off where the holes are. */
-const chordsOf = (at: TVec, radius: number, lineWidth: number, holes: IHole[]): TOutline => {
+/** Lines across a circle, level at 0 degrees, evenly down it, cut off where the holes are. */
+const chordsOf = (
+	at: TVec,
+	radius: number,
+	angle: number,
+	lineWidth: number,
+	allHoles: IHole[],
+): TOutline => {
+	const [cos, sin] = turnOf(angle);
+	// They're laid level with the holes turned back round its middle, then turned with them.
+	const turned = ([x, y]: TVec, way: 1 | -1): TVec => {
+		const [dx, dy] = [x - at[0], y - at[1]];
+		return [at[0] + dx * cos - dy * sin * way, at[1] + dx * sin * way + dy * cos];
+	};
+	const holes =
+		cos === 1 ? allHoles : allHoles.map((hole) => ({ ...hole, at: turned(hole.at, -1) }));
 	const idOf = numberedIds("d");
 	const many = clamp(Math.round((radius * 2) / Math.max(lineWidth * 3.6, radius / 13)), 3, 60);
 	const points: TPoint[] = [];
@@ -814,7 +847,10 @@ const chordsOf = (at: TVec, radius: number, lineWidth: number, holes: IHole[]): 
 		});
 		for (const [from, to] of leftOf(reach * 2, taken)) {
 			const [a, b] = [idOf(), idOf()];
-			points.push(pointOf(a, left + from, y), pointOf(b, left + to, y));
+			const ends = [left + from, left + to].map(
+				(x): TVec => (cos === 1 ? [x, y] : turned([x, y], 1)),
+			);
+			points.push(pointOf(a, ...ends[0]), pointOf(b, ...ends[1]));
 			edges.push(edgeOf(idOf(), a, b));
 		}
 	}
@@ -1768,6 +1804,18 @@ export const ridgelinesLook = <T extends TThrown>(
 			litFromBeside(0);
 			land.orbs = land.orbs.map((one) => ({ ...one, slopeLight: share(0.4, 0.8) }));
 		}
+	}
+	// Now and then a planet's lines are tilted, or it fades to a side.
+	if (often(0.3)) {
+		const tilt = Math.round(either(whole(12, 32)));
+		const side = Math.round(either(whole(55, 110)));
+		land.orbs = land.orbs.map((one) =>
+			one.style === "lines"
+				? { ...one, angle: tilt }
+				: one.style === "fading"
+					? { ...one, angle: side }
+					: one,
+		);
 	}
 	return {
 		...thrown,
