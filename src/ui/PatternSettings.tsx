@@ -2241,11 +2241,12 @@ const MOTION_ICONS: Record<string, TIconName> = {
 	turn: "rotateCw",
 	drift: "waves",
 	flow: "wind",
+	day: "sun",
 	pulse: "zap",
 };
 
 /** How long a loop can be, in seconds. */
-const LOOP_RANGE = { min: 1, max: 20 };
+const LOOP_RANGE = { min: 1, max: 30 };
 
 interface IMotionSettingsProps {
 	moves: IPatternMoves;
@@ -2290,10 +2291,15 @@ const MotionSettings = ({
 	const setPreset = (preset: IPatternMotionPreset, tune: IPresetTune | null) => {
 		// The first to be switched on gives the loop the length it needs, unless one was picked.
 		const isLengthOpen = isStill && !moves.loopLengthOff && motion.duration === STILL.duration;
-		const length = isLengthOpen ? preset.lengthFor?.(base) : null;
-		moves.onChange(
-			withPreset(length ? { ...motion, duration: length } : motion, base, preset, tune),
+		const wanted = preset.lengthFor?.(base) ?? null;
+		// Or the others go on in a longer loop, where that's what another preset gave it.
+		const isGiven = PATTERN_MOTIONS.some(
+			(one) => on.has(one.id) && one.lengthFor?.(base) === motion.duration,
 		);
+		const isStretched =
+			!!tune && !!preset.stretchesLoop && isGiven && !moves.loopLengthOff && !!wanted;
+		const length = isLengthOpen || (isStretched && wanted > motion.duration) ? wanted : null;
+		moves.onChange(withPreset(length ? withDuration(motion, length) : motion, base, preset, tune));
 	};
 	return (
 		<>
@@ -2315,32 +2321,34 @@ const MotionSettings = ({
 						</button>
 					</Tooltip>
 
-					{PATTERN_MOTIONS.map((preset) => {
-						const off = preset.whyOff(base);
-						const isOn = on.has(preset.id);
-						return (
-							<Tooltip key={preset.id} label={off ?? preset.hintOf?.(base) ?? preset.hint}>
-								<button
-									type="button"
-									className={styles.motion}
-									aria-pressed={isOn}
-									// One that's on can always be turned off, whatever became of the settings.
-									aria-disabled={off && !isOn ? true : undefined}
-									onClick={() => {
-										if (isOn || !off) {
-											setPreset(preset, isOn ? null : startingTune(preset, base));
-										}
-									}}
-								>
-									<span className={styles.motionIcon}>
-										<Icon name={MOTION_ICONS[preset.id]} size={16} />
-									</span>
+					{PATTERN_MOTIONS.filter(({ onlyFor }) => !onlyFor || onlyFor === base.kind).map(
+						(preset) => {
+							const off = preset.whyOff(base);
+							const isOn = on.has(preset.id);
+							return (
+								<Tooltip key={preset.id} label={off ?? preset.hintOf?.(base) ?? preset.hint}>
+									<button
+										type="button"
+										className={styles.motion}
+										aria-pressed={isOn}
+										// One that's on can always be turned off, whatever became of the settings.
+										aria-disabled={off && !isOn ? true : undefined}
+										onClick={() => {
+											if (isOn || !off) {
+												setPreset(preset, isOn ? null : startingTune(preset, base));
+											}
+										}}
+									>
+										<span className={styles.motionIcon}>
+											<Icon name={MOTION_ICONS[preset.id]} size={16} />
+										</span>
 
-									<span className={styles.name}>{preset.name}</span>
-								</button>
-							</Tooltip>
-						);
-					})}
+										<span className={styles.name}>{preset.name}</span>
+									</button>
+								</Tooltip>
+							);
+						},
+					)}
 				</fieldset>
 
 				{hasOwnKeys(base, motion) && (
@@ -3362,7 +3370,10 @@ export const PatternSettings = ({
 								{group.settings
 									.filter(
 										(one) =>
-											!one.ownerPath && group.id !== WEAVE_STRIPES_GROUP && showsOwn(settings, one),
+											!one.ownerPath &&
+											(isAnimate || !one.isForMotion) &&
+											group.id !== WEAVE_STRIPES_GROUP &&
+											showsOwn(settings, one),
 									)
 									.map((one) => {
 										const owned = group.settings.filter(

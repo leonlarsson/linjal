@@ -3328,7 +3328,9 @@ const underAll = (
 			"Heavier every",
 		],
 		...ownSettingsOf(settings.kind)
-			.filter((one) => !one.whyOff?.(settings) && !kind.simpleOwn?.includes(one.path))
+			.filter(
+				(one) => !one.whyOff?.(settings) && !one.isForMotion && !kind.simpleOwn?.includes(one.path),
+			)
 			.map((one): [boolean, boolean, string] => [
 				true,
 				ownValueOf(settings, one.path) !== ownValueOf(start, one.path),

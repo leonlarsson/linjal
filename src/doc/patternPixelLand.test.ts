@@ -99,8 +99,9 @@ describe("a Pixel land", () => {
 						picture({ ...options, ...ownPatch(options, one.path, value) }),
 					);
 					const isShown = showsOwn(options, one);
-					// The two ends of a day are both midnight.
-					const wanted = !isShown ? 1 : one.path === "pixelLand.hour" ? 2 : values.length;
+					// The two ends of a day are both midnight, and a whole day on is back at rest.
+					const isRound = ["pixelLand.hour", "pixelLand.dayShift"].includes(one.path);
+					const wanted = !isShown ? 1 : isRound ? 2 : values.length;
 					expect(new Set(drawn).size, `${one.name} in ${variant}`).toBe(wanted);
 				}
 			}
@@ -124,6 +125,34 @@ describe("a Pixel land", () => {
 				expect([stroke.cap, stroke.dashLength, glow.enabled], id).toEqual(["butt", 0, false]);
 			}
 		}
+	});
+});
+
+describe("a Pixel land that moves", () => {
+	const at = (variant: string, flowShift: number, dayShift: number) => {
+		const pixelLand = { ...land.pixelLand, dayShift };
+		return paintPixelLand({ ...land, size: 12, variant, flowShift, pixelLand }).pixels;
+	};
+
+	it.each(["lake", "desert", "city"])("goes round without a jump: %s", (variant) => {
+		const still = at(variant, 0, 0);
+		expect(at(variant, 1, -2)).toEqual(still);
+		// Both together, at the pace of twelve seconds a turn and a day of twenty-four.
+		const FRAMES = 360;
+		let before = still;
+		for (let i = 1; i <= FRAMES; i++) {
+			const now = at(variant, (2 * i) / FRAMES, i / FRAMES);
+			const changed = now.reduce((sum, color, k) => sum + (color === before[k] ? 0 : 1), 0);
+			expect(changed / now.length, `frame ${i}`).toBeLessThan(0.15);
+			before = now;
+		}
+		expect(before).toEqual(still);
+	});
+
+	it("keeps the same shapes all day, whatever colors are in sight", () => {
+		const shapesAt = (dayShift: number) =>
+			makePattern({ ...land, pixelLand: { ...land.pixelLand, dayShift } }).shapes.length;
+		expect(new Set([0, 0.2, 0.5, 0.8].map(shapesAt)).size).toBe(1);
 	});
 });
 

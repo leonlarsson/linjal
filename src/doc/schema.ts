@@ -1133,6 +1133,8 @@ export const MOST_PIXEL_THINGS = 40;
 export const PixelLandSchema = z.object({
 	/** The time of day, in hours: 6 is dawn, 12 noon, 19 dusk, and 0 and 24 are both midnight. */
 	hour: z.number().min(0).max(24).default(19),
+	/** How far on from there it has gone, in whole days: back at each, so a day and a night loop. */
+	dayShift: z.number().min(-100).max(100).default(0),
 	/** Where the sky meets the land or the water, as a share of the way down. */
 	horizon: z.number().min(0.1).max(0.95).default(0.62),
 	/** How much of the far land the air hides. */

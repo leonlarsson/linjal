@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { readPath, settingOfProperty, writePath } from "./animatable";
 import { newId } from "./ids";
+import { hasLife } from "./patternPixelThings";
 import { whyNoGrowing, whyNoTurning } from "./patternRepeats";
 import {
 	canTurnColors,
@@ -422,6 +423,10 @@ export interface IPatternMotionPreset {
 	property: string;
 	/** How long a loop it needs in these settings to go at a pleasant pace, where the usual is too short. */
 	lengthFor?: (settings: TSettings) => number | null;
+	/** It gives the loop that length though others are on already, if theirs is shorter. */
+	stretchesLoop?: boolean;
+	/** The one kind it's for: it isn't shown for others. */
+	onlyFor?: TPatternOptions["kind"];
 	/** Why it can't move these settings, or null when it can. */
 	whyOff: (settings: TSettings) => string | null;
 	amount?: IPresetAmount;
@@ -544,6 +549,9 @@ const whyNoFlow = (settings: TSettings) => {
 	if (["nuIndustrial", "sashiko", "ridgelines"].includes(settings.kind)) {
 		return null;
 	}
+	if (settings.kind === "pixelLand") {
+		return hasLife(settings) ? null : "Nothing here moves by itself. Add a cloud or birds first.";
+	}
 	if (settings.kind === "weave") {
 		const { shines, streaks } = settings.weave;
 		return shines.some((one) => one.strength > 0) ||
@@ -552,7 +560,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines and Weave flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave and Pixel land flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -568,7 +576,7 @@ const going = (
 	trackFor: (settings, duration, tune) =>
 		evenly(
 			preset.property,
-			settings[preset.property as keyof TSettings] as number,
+			settingValue(settings, preset.property) as number,
 			unit * tune.speed,
 			duration,
 		),
@@ -638,7 +646,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 				patternKindOf(kind).turnsOwnColors ? colors.length * 3 : null,
 			whyOff: (settings) =>
 				settings.kind === "pixelLand"
-					? "Its colors are its light. Move Hour instead, and the day goes by."
+					? "Its colors are its light. Use Full day instead."
 					: canTurnColors(settings)
 						? null
 						: "Needs more colors to turn through.",
@@ -725,24 +733,42 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 							? "The stitches are taken out one after another across the cloth, and sewn in again."
 							: kind === "ridgelines"
 								? "Flies on over the land: lines come up at the horizon and pass in front."
-								: kind === "weave"
-									? "Light passes over the strands, and streaks run along them."
-									: "Its ripples, stripes or light travel on.",
+								: kind === "pixelLand"
+									? "Water glints, clouds drift, stars twinkle, and birds and rain go by."
+									: kind === "weave"
+										? "Light passes over the strands, and streaks run along them."
+										: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: ({ kind, variant }) =>
-				kind === "nuIndustrial"
-					? variant === "tape"
-						? 30
-						: 12
-					: kind === "sashiko"
-						? 12
-						: kind === "ridgelines"
-							? 16
-							: kind === "weave"
-								? 8
-								: null,
+				kind === "pixelLand"
+					? 12
+					: kind === "nuIndustrial"
+						? variant === "tape"
+							? 30
+							: 12
+						: kind === "sashiko"
+							? 12
+							: kind === "ridgelines"
+								? 16
+								: kind === "weave"
+									? 8
+									: null,
 			whyOff: whyNoFlow,
+		},
+		1,
+	),
+	going(
+		{
+			id: "day",
+			name: "Full day",
+			hint: "The sun goes down, a moon comes up, and it's day again.",
+			property: "pixelLand.dayShift",
+			lengthFor: () => 24,
+			stretchesLoop: true,
+			onlyFor: "pixelLand",
+			whyOff: ({ kind }) =>
+				kind === "pixelLand" ? null : "Only Pixel land goes through a day.",
 		},
 		1,
 	),

@@ -1,4 +1,4 @@
-import { isMoonUp } from "./patternPixelHours";
+import { hourOf, isMoonUp } from "./patternPixelHours";
 import { chanceOf } from "./patternPixelSprites";
 import { PIXEL_THING_SORTS, type TPattern } from "./schema";
 
@@ -330,4 +330,17 @@ export const sizeForTip = (
 ) => {
 	const size = ((stand - tip) * height) / unitOf(width, height) / reachOf(sort);
 	return kept(Math.min(Math.max(size, 0.02), 1.5));
+};
+
+/** Whether there's anything in a land that moves by itself: water, mist, a cloud, stars. */
+export const hasLife = (settings: Pick<TSettings, "seed" | "variant" | "height" | "pixelLand">) => {
+	const { fall, fallAmount, hour, mist, starAmount } = settings.pixelLand;
+	const style = landStyleOf(settings.variant);
+	return (
+		hasWater(style) ||
+		(style === "forest" && mist > 0) ||
+		(fall !== "none" && fallAmount > 0) ||
+		hourOf(hour).stars * starAmount > 0 ||
+		thingsIn(settings).some((one) => ["cloud", "birds", "house"].includes(one.sort))
+	);
 };

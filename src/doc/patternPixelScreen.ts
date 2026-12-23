@@ -204,10 +204,11 @@ export const shapesOfPixels = (
 		}
 	}
 	const clampX = (x: number) => clamp(left + x * cell, box.minX, box.maxX);
-	return order.flatMap((color, rank) => {
+	return order.map((color, rank) => {
 		const list = runs[rank];
 		if (list.length === 0) {
-			return [];
+			// One of no length for a color that isn't there now, so a loop always has the same shapes.
+			list.push(rows - 1, 0, 0);
 		}
 		const idOf = numberedIds("p");
 		const points: TPoint[] = [];
@@ -235,6 +236,6 @@ export const shapesOfPixels = (
 				join: "miter",
 			},
 		} as unknown as Partial<TShape>);
-		return [{ ...shape, points, edges }];
+		return { ...shape, points, edges };
 	});
 };

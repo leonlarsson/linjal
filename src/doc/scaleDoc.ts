@@ -288,6 +288,7 @@ export const NOT_LENGTHS = {
 		"pattern.ridgelines.orbs.*.slopeLight",
 		...[
 			"hour",
+			"dayShift",
 			"horizon",
 			"mist",
 			"snowCover",

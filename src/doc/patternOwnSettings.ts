@@ -90,6 +90,8 @@ interface IOwnSetting<T = TSettings> {
 	label?: string;
 	/** Why it changes nothing just now, or null when it does. */
 	whyOff?: (settings: T) => string | null;
+	/** It's made for motion, and shown under Animate alone. */
+	isForMotion?: boolean;
 	/** It isn't shown while it changes nothing, rather than shown greyed. */
 	isLeftOutWhenOff?: boolean;
 	/** Of one in a list Simple shows too: a finer thing, which only All shows. */
@@ -1908,6 +1910,14 @@ const PIXEL_LAND_GROUPS: IOwnGroup[] = [
 				max: 24,
 				step: 0.5,
 				suffix: "h",
+			},
+			{
+				...percent(
+					"pixelLand.dayShift",
+					"Day",
+					"How much of a day has gone by since the Hour: at 100% it's back where it started.",
+				),
+				isForMotion: true,
 			},
 			{
 				...percent("pixelLand.starAmount", "Stars", "How many stars come out."),

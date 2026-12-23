@@ -351,6 +351,17 @@ export const drawCabin = (put: TPut, { tall, seed, light, snow }: ISpriteLook) =
 	}
 };
 
+/** Where a cabin's smoke leaves its chimney, from the middle of its foot; null for one too small. */
+export const chimneyOf = ({ tall, seed, light }: ISpriteLook) => {
+	const h = Math.max(Math.round(tall), 4);
+	if (h < 9) {
+		return null;
+	}
+	const long = Math.round(h * (0.75 + chanceOf(seed, 2) * 0.35));
+	const x = Math.round(long * 0.66) - Math.round(long / 2);
+	return { x: light > 0 ? -x : x, y: h + Math.max(Math.round(h * 0.2), 2) };
+};
+
 /** A lighthouse: a tower that narrows, in bands, with its lamp under a cap. */
 export const drawLighthouse = (put: TPut, { tall, light }: ISpriteLook) => {
 	const h = Math.max(Math.round(tall), 6);
