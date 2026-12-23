@@ -2,12 +2,15 @@ import { seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
 import { compositionOf } from "./patternNuIndustrial";
+import { hasDraft, showsUnder, weaveStyleOf } from "./patternWeaveDrafts";
 import {
 	HeatGroundSchema,
 	HeatSpecksSchema,
 	NuIndustrialGridSchema,
 	NuIndustrialHeroSchema,
 	type TPattern,
+	WeaveShineSchema,
+	WeaveStreaksSchema,
 } from "./schema";
 
 /**
@@ -942,10 +945,412 @@ export const ownItemName = (heat: TPattern["heat"], path: string): string | null
 	return `${list === "points" ? "Hotspot" : "Connection"} ${place} ${name.toLowerCase()}`;
 };
 
+/* Weave. */
+
+/** Why a setting of some of Weave's styles does nothing in the one in hand. */
+const onlyIn =
+	(names: string, ...styles: string[]) =>
+	({ variant }: TSettings) =>
+		styles.includes(weaveStyleOf(variant)) ? null : `Only ${names}.`;
+
+/** How many colors the strands that run down have to go by, or (`sort` 1) those that run across. */
+const strandColorCount = ({ colors, weave, variant }: TSettings, sort: 0 | 1) => {
+	const count = Math.max(colors.length - 1, 1);
+	if (!weave.splitsColors) {
+		return count;
+	}
+	// Split three ways where strands run three ways, the last two both going by the weft's.
+	const sorts = weaveStyleOf(variant) === "hexagonal" ? 3 : 2;
+	const inEach = Array.from(
+		{ length: sorts },
+		(_, n) =>
+			Array.from({ length: count }, (_, i) => i).filter(
+				(i) => Math.floor((i * sorts) / count) === n,
+			).length,
+	);
+	return sort === 0 ? inEach[0] : Math.max(...inEach.slice(1));
+};
+
+const ONE_STRAND_COLOR = "These strands have one color: add colors.";
+
+const weftOrderOf = ({ weave }: TSettings) =>
+	weave.weftOrder === "same" ? weave.warpOrder : weave.weftOrder;
+
+const noStreaks = ({ weave }: TSettings) =>
+	(weave.streaks[0]?.share ?? 0) === 0 ? "Turn up Streaks first." : null;
+const noShine = ({ weave }: TSettings) =>
+	(weave.shines[0]?.strength ?? 0) === 0 ? "Turn up Shine first." : null;
+
+const STRAND_ORDERS = [
+	{ value: "single", label: "One color" },
+	{ value: "turns", label: "Stripes" },
+	{ value: "tartan", label: "Tartan" },
+	{ value: "cabin", label: "Log cabin" },
+	{ value: "mixed", label: "Mixed" },
+	{ value: "fade", label: "Fade" },
+	{ value: "blend", label: "Blend" },
+];
+
+const WEAVE_GROUPS: IOwnGroup[] = [
+	{
+		id: "weave-structure",
+		title: "Structure",
+		keywords: "draft binding weave threads twill satin basket",
+		settings: [
+			{
+				type: "number",
+				path: "weave.overCount",
+				name: "Over",
+				hint: "How many strands each one goes over before it goes under. In Basket, how many run down side by side.",
+				min: 1,
+				max: 16,
+				step: 1,
+				whyOff: onlyIn(
+					"Twill, Herringbone, Diamond, Satin and Basket count strands",
+					"twill",
+					"herringbone",
+					"diamond",
+					"satin",
+					"basket",
+				),
+			},
+			{
+				type: "number",
+				path: "weave.underCount",
+				name: "Under",
+				hint: "How many it then goes under before it comes up again. In Basket, how many run across side by side.",
+				min: 1,
+				max: 16,
+				step: 1,
+				whyOff: onlyIn(
+					"Twill, Herringbone, Diamond, Satin and Basket count strands",
+					"twill",
+					"herringbone",
+					"diamond",
+					"satin",
+					"basket",
+				),
+			},
+			{
+				type: "number",
+				path: "weave.twillStep",
+				name: "Step",
+				hint: "How far the diagonal moves on from one strand to the next: 1 is the usual one, more is steeper.",
+				min: 1,
+				max: 16,
+				step: 1,
+				whyOff: (settings) =>
+					onlyIn("Twill has a step", "twill")(settings) ??
+					(settings.weave.overCount + settings.weave.underCount < 3
+						? "Over one and under one, there's no other step: turn up Over or Under."
+						: null),
+			},
+			{
+				type: "switch",
+				path: "weave.leansLeft",
+				name: "Lean left",
+				hint: "The diagonal climbs to the left instead of the right.",
+				thrown: 0.3,
+				whyOff: onlyIn(
+					"Twill, Herringbone and Satin have a diagonal",
+					"twill",
+					"herringbone",
+					"satin",
+				),
+			},
+			{
+				type: "number",
+				path: "weave.turnEvery",
+				name: "Turn every",
+				hint: "How many strands the diagonal climbs before it turns back.",
+				min: 1,
+				max: 64,
+				step: 1,
+				whyOff: onlyIn("Herringbone and Diamond turn", "herringbone", "diamond"),
+			},
+			percent(
+				"weave.weftScale",
+				"Weft width",
+				"How wide the strands that run across (the weft) are, against those that run down (the warp).",
+				{
+					min: 20,
+					max: 500,
+					whyOff: (settings) =>
+						hasDraft(settings.variant) ? null : "Cane and Hexagonal have strands of one width.",
+				},
+			),
+			{
+				type: "switch",
+				path: "weave.tucksUnder",
+				name: "Tuck under",
+				hint: "Strands go on under each other. Off, each stretch on top is cut free and lies by itself.",
+				thrown: 0.85,
+				whyOff: (settings) =>
+					hasDraft(settings.variant) && !settings.hasLines && !showsUnder(settings)
+						? "Nothing shows between the strands: turn up Gap first."
+						: null,
+			},
+		],
+	},
+	{
+		id: "weave-colors",
+		title: "Strand colors",
+		keywords: "warp weft stripes check plaid tartan ombre thread order",
+		settings: [
+			{
+				type: "choice",
+				path: "weave.warpOrder",
+				name: "Warp colors",
+				hint: "How the strands that run down (the warp) take the colors, from Color 2 on.",
+				options: STRAND_ORDERS,
+				thrown: ["single", "turns", "tartan"],
+				whyOff: (settings) =>
+					strandColorCount(settings, 0) < 2 &&
+					(settings.weave.weftOrder !== "same" || strandColorCount(settings, 1) < 2)
+						? ONE_STRAND_COLOR
+						: null,
+			},
+			{
+				type: "number",
+				path: "weave.warpRun",
+				name: "Warp run",
+				ownerPath: "weave.warpOrder",
+				label: "Run",
+				hint: "How many strands side by side take one color.",
+				min: 1,
+				max: 64,
+				step: 1,
+				whyOff: (settings) =>
+					settings.weave.warpOrder === "single"
+						? "One color has no runs."
+						: strandColorCount(settings, 0) < 2 &&
+								(settings.weave.weftOrder !== "same" || strandColorCount(settings, 1) < 2)
+							? ONE_STRAND_COLOR
+							: null,
+			},
+			{
+				type: "choice",
+				path: "weave.weftOrder",
+				name: "Weft colors",
+				hint: "How the strands that run across (the weft) take the colors.",
+				options: [{ value: "same", label: "Same as warp" }, ...STRAND_ORDERS],
+				thrown: ["same"],
+				whyOff: (settings) => (strandColorCount(settings, 1) < 2 ? ONE_STRAND_COLOR : null),
+			},
+			{
+				type: "number",
+				path: "weave.weftRun",
+				name: "Weft run",
+				ownerPath: "weave.weftOrder",
+				label: "Run",
+				hint: "How many strands side by side take one color.",
+				min: 1,
+				max: 64,
+				step: 1,
+				whyOff: (settings) =>
+					settings.weave.weftOrder === "same"
+						? "It goes by the warp's run."
+						: weftOrderOf(settings) === "single"
+							? "One color has no runs."
+							: strandColorCount(settings, 1) < 2
+								? ONE_STRAND_COLOR
+								: null,
+			},
+			{
+				type: "switch",
+				path: "weave.splitsColors",
+				name: "Split colors",
+				hint: "The strands that run down take the first half of the colors and those that run across the rest, so the structure shows.",
+				thrown: 0.5,
+				whyOff: ({ colors }) => (colors.length < 3 ? "Needs two strand colors: add one." : null),
+			},
+		],
+	},
+	{
+		id: "weave-strands",
+		title: "Strands",
+		keywords: "ribbon cord thread shading shadow thickness texture",
+		settings: [
+			percent(
+				"weave.endRoundness",
+				"Round ends",
+				"How round the ends of each stretch on top are: at 100% they're pills.",
+			),
+			percent(
+				"weave.depth",
+				"Depth",
+				"How much darker strands get where they go under each other: 0% is flat.",
+			),
+			percent(
+				"weave.depthReach",
+				"Shade reach",
+				"How far in from there they're darker: a thin shadow, or a curve all the way up.",
+				{
+					min: 5,
+					whyOff: ({ weave }) =>
+						weave.depth === 0 && weave.gloss === 0 ? "Turn up Depth or Gloss first." : null,
+				},
+			),
+			percent(
+				"weave.roundness",
+				"Roundness",
+				"How round each strand is: a flat ribbon at 0%, a cord at 100%.",
+				{
+					whyOff: ({ weave }) =>
+						weave.depth === 0 && weave.gloss === 0 ? "Turn up Depth or Gloss first." : null,
+				},
+			),
+			percent("weave.gloss", "Gloss", "How bright the top of each strand is."),
+			{
+				type: "number",
+				path: "weave.fiberCount",
+				name: "Fibers",
+				hint: "How many fine lines run along each strand, as in cane, straw or yarn.",
+				min: 0,
+				max: 16,
+				step: 1,
+			},
+		],
+	},
+	{
+		id: "weave-streaks",
+		title: "Streaks",
+		keywords: "dashes runs along strands dyed ikat flow",
+		settings: [
+			percent(
+				"weave.streaks.*.share",
+				"Streaks",
+				"How many of the strands have stretches of another color along them. The Flow motion sends them along.",
+			),
+			{
+				type: "choice",
+				path: "weave.streaks.*.colorFrom",
+				name: "Streak color",
+				ownerPath: "weave.streaks.*.share",
+				label: "Color",
+				hint: "What they're drawn in: the strand's next color, the last of the colors, or a lighter shade of its own.",
+				options: [
+					{ value: "next", label: "Next" },
+					{ value: "last", label: "Last" },
+					{ value: "light", label: "Lighter" },
+				],
+				thrown: ["next", "last", "last", "light"],
+				whyOff: noStreaks,
+			},
+			{
+				type: "choice",
+				path: "weave.streaks.*.strands",
+				name: "Streaks on",
+				ownerPath: "weave.streaks.*.share",
+				label: "On",
+				hint: "Which strands can have them: those that run down (the warp), across (the weft), or both.",
+				options: [
+					{ value: "both", label: "Both" },
+					{ value: "warp", label: "Warp" },
+					{ value: "weft", label: "Weft" },
+				],
+				thrown: ["both", "both", "warp", "weft"],
+				whyOff: noStreaks,
+			},
+			{
+				type: "number",
+				path: "weave.streaks.*.length",
+				name: "Streak length",
+				ownerPath: "weave.streaks.*.share",
+				label: "Length",
+				hint: "How many strands one crosses.",
+				min: 0.5,
+				max: 80,
+				step: 0.5,
+				thrown: [3, 16],
+				whyOff: noStreaks,
+			},
+			{
+				type: "number",
+				path: "weave.streaks.*.spacing",
+				name: "Streak spacing",
+				ownerPath: "weave.streaks.*.share",
+				label: "Spacing",
+				hint: "How many strands it is from one to the next.",
+				min: 0.5,
+				max: 80,
+				step: 0.5,
+				thrown: [6, 30],
+				whyOff: noStreaks,
+			},
+			percent(
+				"weave.streaks.*.softness",
+				"Streak softness",
+				"How much of its length each one fades in and out over.",
+				{ ownerPath: "weave.streaks.*.share", label: "Softness", whyOff: noStreaks },
+			),
+			{
+				type: "number",
+				path: "weave.streaks.*.speed",
+				name: "Streak speed",
+				ownerPath: "weave.streaks.*.share",
+				label: "Speed",
+				hint: "How far they run as Flow plays. Below 0 they run back, and at 0 they hold still.",
+				min: -8,
+				max: 8,
+				step: 1,
+				whyOff: noStreaks,
+			},
+		],
+	},
+	{
+		id: "weave-shine",
+		title: "Shine",
+		keywords: "light silk satin sheen highlight",
+		settings: [
+			percent(
+				"weave.shines.*.strength",
+				"Shine",
+				"How strong the light that lies across the strands is. The Flow motion sends it over them.",
+				{ thrown: [10, 45], thrownOften: 0.6 },
+			),
+			percent(
+				"weave.shines.*.width",
+				"Shine width",
+				"How wide the light is, as a share of the picture.",
+				{
+					min: 5,
+					max: 200,
+					ownerPath: "weave.shines.*.strength",
+					label: "Width",
+					thrown: [30, 120],
+					whyOff: noShine,
+				},
+			),
+			{
+				type: "number",
+				path: "weave.shines.*.angle",
+				name: "Shine angle",
+				ownerPath: "weave.shines.*.strength",
+				label: "Angle",
+				hint: "Which way the light goes over: 0° to the right, 90° down.",
+				min: -360,
+				max: 360,
+				step: 1,
+				suffix: "°",
+				thrown: [15, 75],
+				whyOff: noShine,
+			},
+			percent("weave.shines.*.place", "Shine place", "Where along its way the light lies.", {
+				ownerPath: "weave.shines.*.strength",
+				label: "Place",
+				thrown: [15, 85],
+				whyOff: noShine,
+			}),
+		],
+	},
+];
+
 const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	heatmap: HEAT_GROUPS,
 	dither: DITHER_GROUPS,
 	nuIndustrial: NU_INDUSTRIAL_GROUPS,
+	weave: WEAVE_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -965,7 +1370,7 @@ export const ownSettingName = (path: string) => {
 };
 
 /** The names kinds' own settings are kept under. */
-export const OWN_KEYS = ["heat", "dither", "nuIndustrial"] as const;
+export const OWN_KEYS = ["heat", "dither", "nuIndustrial", "weave"] as const;
 
 /** What the first of a list is like while the list is empty: there, but drawing nothing. */
 const WHEN_EMPTY: Record<string, { id: string }> = {
@@ -973,6 +1378,8 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	specks: { ...HeatSpecksSchema.parse({ id: "s1", count: 0 }) },
 	heroes: { ...NuIndustrialHeroSchema.parse({ id: "h1", subject: "none" }) },
 	grids: { ...NuIndustrialGridSchema.parse({ id: "g1", style: "none" }) },
+	streaks: { ...WeaveStreaksSchema.parse({ id: "s1", share: 0 }) },
+	shines: { ...WeaveShineSchema.parse({ id: "l1", strength: 0 }) },
 };
 
 /** Where one of a kind's own settings is: its group, and which list of it, if it's in one. */

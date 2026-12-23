@@ -34,7 +34,7 @@ import {
 } from "./patterns";
 import { HeatSchema, PatternSchema } from "./schema";
 
-const KINDS = ["heatmap", "dither", "nuIndustrial"] as const;
+const KINDS = ["heatmap", "dither", "nuIndustrial", "weave"] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -67,15 +67,15 @@ describe("the settings only one kind goes by", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.entries(startingSettingsOf("heatmap")[key]).flatMap(([name, value]) =>
-				["grounds", "specks", "heroes", "grids"].includes(name)
+				["grounds", "specks", "heroes", "grids", "streaks", "shines"].includes(name)
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")
 							.map((part) => `${key}.${name}.*.${part}`)
 					: [`${key}.${name}`],
 			),
 		)
-			// Lists, whose items have settings of their own.
-			.filter((path) => !["heat.points", "heat.connections"].includes(path))
+			// Lists, whose items have settings of their own, and a draft, which has a field of its own.
+			.filter((path) => !["heat.points", "heat.connections", "weave.ownDraft"].includes(path))
 			.sort();
 		expect(listed).toEqual(held);
 		for (const kind of KINDS) {
@@ -127,6 +127,65 @@ describe("the settings only one kind goes by", () => {
 					one.type === "number"
 						? [one.min / (one.by ?? 1), otherValue(base, one), one.max / (one.by ?? 1)]
 						: [otherValue(base, one)];
+				const changes = values.some(
+					(value) => drawn({ ...base, ...ownPatch(base, one.path, value) }) !== now,
+				);
+				const whyOff = one.whyOff?.(base) ?? null;
+				if (changes === (whyOff !== null)) {
+					bad.push(`${one.path}: ${whyOff}`);
+				}
+			}
+			expect(bad).toEqual([]);
+		},
+	);
+
+	// So do Weave's, and by what else is set: whether it has depth, one color or many, or streaks.
+	it.each(
+		variantsOf("weave").flatMap((variant) =>
+			Array.from({ length: 6 }, (_, state) => [variant, state] as const),
+		),
+	)(
+		"change Weave as %s in state %i, or say why they don't",
+		{ timeout: 60_000 },
+		(variant, index) => {
+			const start = startingSettingsOf("weave");
+			const { weave } = start;
+			const [streak] = weave.streaks;
+			const four = start.colors;
+			// Played a little way in, so what only moves shows.
+			const plain: TSettings = { ...start, variant, size: 24, flowShift: 0.13 };
+			const states: Partial<TSettings>[] = [
+				{ weave: { ...weave, streaks: [{ ...streak, share: 0.7 }] } },
+				{
+					weave: { ...weave, warpOrder: "tartan", weftOrder: "mixed", splitsColors: false },
+					stray: 0.6,
+				},
+				{ weave: { ...weave, depth: 0, gloss: 0, shines: [], streaks: [] }, cellGap: 0 },
+				{ colors: four.slice(0, 3), weave: { ...weave, depth: 0, tucksUnder: false } },
+				{ colors: four.slice(0, 2), cellGap: 0.2, weave: { ...weave, endRoundness: 1 } },
+				{
+					weave: { ...weave, warpOrder: "single", weftOrder: "blend", fiberCount: 4 },
+					cellGap: 0,
+					hasLines: true,
+				},
+			];
+			const base = { ...plain, ...states[index] };
+			const now = drawn(base);
+			const bad: string[] = [];
+			for (const one of ownSettingsOf("weave")) {
+				// Counts of strands come round again, so one more is tried as well as the ends.
+				const more = one.type === "number" ? (ownValueOf(base, one.path) as number) + 1 : 0;
+				const values =
+					one.type === "number"
+						? [
+								one.min / (one.by ?? 1),
+								otherValue(base, one),
+								one.max / (one.by ?? 1),
+								...(more <= one.max / (one.by ?? 1) ? [more] : []),
+							]
+						: one.type === "choice"
+							? one.options.map(({ value }) => value)
+							: [otherValue(base, one)];
 				const changes = values.some(
 					(value) => drawn({ ...base, ...ownPatch(base, one.path, value) }) !== now,
 				);

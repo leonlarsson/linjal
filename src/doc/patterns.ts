@@ -76,6 +76,9 @@ import {
 	quiltIn,
 	twistedRaysIn,
 } from "./patternTilings";
+import { weaveIn } from "./patternWeave";
+import { WEAVE_STYLES } from "./patternWeaveDrafts";
+import { withWeaveLook } from "./patternWeaveLooks";
 import {
 	DitherSchema,
 	FacetsSchema,
@@ -87,6 +90,7 @@ import {
 	type TPattern,
 	type TShape,
 	type TTransform,
+	WeaveSchema,
 } from "./schema";
 import { filledShapeFromPathData } from "./svgPath";
 import { crossingOfCells, edgeIdsOfSurfaceKey, freshTopologyOf, surfaceKeyOf } from "./topology";
@@ -216,6 +220,10 @@ export interface IPatternKind {
 	colorSets?: IColorSet[];
 	/** Its colors turn (`colorOffset`) in a way of its own, the backdrop with them, not by blending. */
 	turnsOwnColors?: boolean;
+	/** Of one that turns its own colors: the first stays the backdrop's all the while, as in most kinds. */
+	keepsBackdrop?: boolean;
+	/** What it starts at where the usual settings don't suit it, when it's picked or put back. */
+	startsWith?: Partial<Pick<TPatternOptions, "angle" | "stray" | "cellGap">>;
 }
 
 const LAYER_VARIANTS: IPatternVariant[] = [
@@ -728,6 +736,39 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Sterile", colors: ["#f7f7f3", "#0d0d0c"] },
 		],
 	},
+	{
+		id: "weave",
+		name: "Weave",
+		family: "layers",
+		uses: ["size", "stray", "angle", "cellGap"],
+		addedIn: 5,
+		sizeHint: "How far it is from one strand to the next.",
+		strayName: "Uneven",
+		strayHint: "How much the strands differ in width, as those woven by hand do.",
+		gapHint: "How much of each strand's place is left open, where the first color shows.",
+		variants: WEAVE_STYLES,
+		randomSizes: [12, 116],
+		picture: { size: 13 },
+		startsWith: { angle: 0, stray: 0, cellGap: 0.06 },
+		simpleOwn: ["weave.warpOrder", "weave.depth"],
+		turnsOwnColors: true,
+		keepsBackdrop: true,
+		// What shows between the strands first, then the warp's colors, then the weft's.
+		colorSets: [
+			{ name: "Loom", colors: ["#17222b", "#f2e4c8", "#1d7874", "#e9a23b", "#cf4a3c"] },
+			{ name: "Rattan", colors: ["#2b1a10", "#e6c58f", "#d3a05a", "#efd9ae"] },
+			{ name: "Indigo", colors: ["#0c1734", "#22408a", "#3f6bb5", "#f1ece0"] },
+			{ name: "Linen", colors: ["#b9a98d", "#f3ecdf", "#e2d5bd", "#d2c1a3"] },
+			{ name: "Highland", colors: ["#0d1714", "#17503a", "#12264f", "#b8232c", "#efc648"] },
+			{ name: "Petticoat", colors: ["#54172c", "#f8bcc5", "#ee7c81", "#fde9dc"] },
+			{ name: "Newsprint", colors: ["#efeadf", "#17171b", "#f7f3ea"] },
+			{ name: "Lagoon", colors: ["#06262c", "#0e8f92", "#86d9bf", "#f4efdc"] },
+			{ name: "Shot silk", colors: ["#160a2b", "#5a2be0", "#8f4bff", "#ff4f87"] },
+			{ name: "Market day", colors: ["#24124d", "#ff5f57", "#ffb32c", "#22b8a6", "#f8f5ea"] },
+			{ name: "Graphite", colors: ["#0a0b0d", "#2a2d33", "#3c4149"] },
+			{ name: "Meadow", colors: ["#1d3325", "#7fa650", "#d9d57a", "#f4efd9"] },
+		],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count">;
@@ -736,17 +777,25 @@ type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count">;
 export const patternKindOf = (id: TPatternKind) =>
 	PATTERN_KINDS.find((kind) => kind.id === id) ?? PATTERN_KINDS[0];
 
-/** A kind's own size and count: the middle of the ranges it's thrown between, which look good and make quickly. */
+/**
+ * A kind's own size and count, the middle of the ranges it's thrown between, which look good and
+ * make quickly, and anything else it starts with (`startsWith`).
+ */
 const ownScaleOf = (id: TPatternKind) => {
 	const kind = patternKindOf(id);
 	const middleOf = ([low, high]: [number, number]) => Math.round((low + high) / 2);
-	return { size: middleOf(kind.randomSizes), count: middleOf(kind.randomCounts ?? [3, 8]) };
+	return {
+		size: middleOf(kind.randomSizes),
+		count: middleOf(kind.randomCounts ?? [3, 8]),
+		...kind.startsWith,
+	};
 };
 
 /**
  * Settings moved to another kind. What's about the picture stays (colours, lines, angle, the
  * seed); what's the pattern's own scale doesn't carry over, since a size or a count that suits
- * one kind can look wrong on the next, or be slow to make: both go to the new kind's own.
+ * one kind can look wrong on the next, or be slow to make: both go to the new kind's own, and
+ * so does whatever else a kind has a start of its own for.
  */
 export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatternKind): T => {
 	if (settings.kind === id) {
@@ -892,16 +941,27 @@ export const whySharesDontApply = (
  * they're the pattern itself.
  * - `cells`: a tiling's lines between its cells.
  * - `outlines`: a line round each filled shape.
+ * - `strands`: a line along the edges of a weave's strands, wherever they're on top.
  * - `contours`: contour bands' contour lines, drawn over the bands.
  * - `pattern`: lines are all it is (Truchet's arcs, Flow), always drawn.
  * - `none`: nothing to draw a line along (a colour wash).
  */
-export type TPatternLines = "cells" | "plates" | "outlines" | "contours" | "pattern" | "none";
+export type TPatternLines =
+	| "cells"
+	| "plates"
+	| "outlines"
+	| "strands"
+	| "contours"
+	| "pattern"
+	| "none";
 
 export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPatternLines => {
 	// Round its plates alone, not round everything printed on them.
 	if (options.kind === "nuIndustrial") {
 		return "plates";
+	}
+	if (options.kind === "weave") {
+		return "strands";
 	}
 	if (patternKindOf(options.kind).family === "mesh") {
 		return "cells";
@@ -979,6 +1039,7 @@ export const whyLinePositionIsOff = (
 		pattern: "These lines are the pattern itself, so they have no inside or outside.",
 		none: "This kind has no lines.",
 		outlines: null,
+		strands: "They always run just inside each strand's edges, or its neighbors would hide them.",
 		contours: "Only Bands' contour lines have an uphill and a downhill side.",
 	}[lines];
 };
@@ -989,6 +1050,7 @@ export const lineSwitchNameOf = (lines: TPatternLines) =>
 			cells: "Cell lines",
 			plates: "Plate lines",
 			outlines: "Outlines",
+			strands: "Strand lines",
 			contours: "Contour lines",
 		}) as const
 	)[lines as "cells"] ?? null;
@@ -1043,6 +1105,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	heat: HeatSchema.parse({}),
 	dither: DitherSchema.parse({}),
 	nuIndustrial: NuIndustrialSchema.parse({}),
+	weave: WeaveSchema.parse({}),
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -1189,6 +1252,7 @@ export const randomPattern = (
 		heat: HeatSchema.parse({}),
 		dither: DitherSchema.parse({}),
 		nuIndustrial: NuIndustrialSchema.parse({}),
+		weave: WeaveSchema.parse({}),
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -1245,6 +1309,9 @@ const withOwnLook = (
 			// Plates sit edge to edge, or a hair apart.
 			cellGap: random() < 0.7 ? 0 : 0.04,
 		};
+	}
+	if (thrown.kind === "weave") {
+		return withWeaveLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
@@ -2250,6 +2317,7 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPatternOptions) => IPatter
 	heatmap: heatmapIn,
 	dither: ditherIn,
 	nuIndustrial: nuIndustrialIn,
+	weave: weaveIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -2341,8 +2409,9 @@ const clippedToMargin = (
 
 /** Whether there are colours enough for `colorOffset` to turn through; most kinds' backdrops don't. */
 export const canTurnColors = ({ kind, colors }: Pick<TPatternOptions, "kind" | "colors">) => {
-	const { family, turnsOwnColors } = patternKindOf(kind);
-	return colors.length - (family === "mesh" || turnsOwnColors ? 0 : 1) > 1;
+	const { family, turnsOwnColors, keepsBackdrop } = patternKindOf(kind);
+	const turnsAll = family === "mesh" || (turnsOwnColors && !keepsBackdrop);
+	return colors.length - (turnsAll ? 0 : 1) > 1;
 };
 
 /**

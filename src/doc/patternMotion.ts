@@ -530,8 +530,15 @@ const whyNoFlow = (settings: TSettings) => {
 	if (settings.kind === "nuIndustrial") {
 		return null;
 	}
+	if (settings.kind === "weave") {
+		const { shines, streaks } = settings.weave;
+		return shines.some((one) => one.strength > 0) ||
+			streaks.some((one) => one.share > 0 && one.speed !== 0)
+			? null
+			: "Turn up Shine or Streaks first.";
+	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither and Nu Industrial flow.";
+		return "Only Heat map, Dither, Nu Industrial and Weave flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -601,9 +608,11 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			name: "Cycle colors",
 			hint: "Each color turns into the next, round and round.",
 			hintOf: ({ kind }) =>
-				patternKindOf(kind).turnsOwnColors
-					? "A wipe across gives everything the next color, the background too."
-					: "Each color turns into the next, round and round.",
+				kind === "weave"
+					? "Each strand takes its next color from one end to the other, as if it were woven in."
+					: patternKindOf(kind).turnsOwnColors
+						? "A wipe across gives everything the next color, the background too."
+						: "Each color turns into the next, round and round.",
 			property: "colorOffset",
 			lengthFor: ({ kind, colors }) =>
 				patternKindOf(kind).turnsOwnColors ? colors.length * 3 : null,
@@ -646,6 +655,8 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "Turns the way its colors run all the way round. The shapes stay where they are."
 					: "Turns the pattern's angle all the way round.",
 			property: "angle",
+			// Cloth has so many edges that a quick turn is only flicker.
+			lengthFor: ({ kind }) => (kind === "weave" ? 30 : null),
 			whyOff: whyNoAngle,
 		},
 		360,
@@ -683,11 +694,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "Heat runs along the paths in pulses, and the specks twinkle."
 					: kind === "nuIndustrial"
 						? "Dials turn, levels rise and fall, hatching marches, and tapes run past."
-						: "Its ripples, stripes or light travel on.",
+						: kind === "weave"
+							? "Light passes over the strands, and streaks run along them."
+							: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length.
 			lengthFor: ({ kind, variant }) =>
-				kind === "nuIndustrial" ? (variant === "tape" ? 30 : 12) : null,
+				kind === "nuIndustrial" ? (variant === "tape" ? 30 : 12) : kind === "weave" ? 8 : null,
 			whyOff: whyNoFlow,
 		},
 		1,

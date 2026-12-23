@@ -1,0 +1,61 @@
+{
+	"v": 5,
+	"pattern": {
+		"kind": "weave",
+		"variant": "satin",
+		"seed": 3,
+		"size": 72,
+		"stray": 0,
+		"angle": 45,
+		"cellGap": 0.04,
+		"colors": [
+			"#160a2b",
+			"#5a2be0",
+			"#8f4bff",
+			"#ff4f87"
+		],
+		"weave": {
+			"overCount": 4,
+			"underCount": 1,
+			"warpOrder": "turns",
+			"warpRun": 2,
+			"splitsColors": true,
+			"depth": 0.5,
+			"roundness": 0.35,
+			"gloss": 0.2,
+			"shines": [
+				{
+					"id": "l1",
+					"strength": 0.7,
+					"width": 0.7,
+					"angle": 25,
+					"place": 0.2
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -1,0 +1,369 @@
+import { describe, expect, it } from "vitest";
+
+import { add, dot, mod, scale, type TVec } from "#/lib/math";
+
+import { checkDoc } from "./check";
+import { newDoc } from "./makers";
+import {
+	makePattern,
+	randomPattern,
+	startingSettingsOf,
+	type TPatternOptions,
+	withKind,
+} from "./patterns";
+import {
+	draftOf,
+	hasDraft,
+	readOwnDraft,
+	showsHookedCross,
+	WEAVE_STYLES,
+} from "./patternWeaveDrafts";
+import { type ILay, type IStrand, passesOf } from "./patternWeaveLays";
+
+type TSettings = Omit<TPatternOptions, "box">;
+
+const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
+const STYLES = WEAVE_STYLES.map(({ value }) => value);
+
+const settingsOf = (
+	patch: Partial<Omit<TSettings, "weave">> = {},
+	weave: Partial<TSettings["weave"]> = {},
+): TSettings => {
+	const start = startingSettingsOf("weave");
+	return { ...start, ...patch, weave: { ...start.weave, ...weave } };
+};
+
+const shapesOf = (settings: TSettings, box = BOX) => makePattern({ ...settings, box }).shapes;
+
+/** Every shape's lines and how they're stroked, to a hundredth of a px. */
+const drawn = (settings: TSettings) =>
+	JSON.stringify(
+		shapesOf(settings).map(({ points, edges, stroke }) => ({
+			points: points.map(({ x, y }) => [x, y]),
+			edges: edges.map(({ color, width }) => [color, width]),
+			stroke,
+		})),
+		(_, value) => (typeof value === "number" ? Math.round(value * 100) / 100 + 0 : value),
+	);
+
+/** Whether a strand is on top of those it crosses at a place along it. */
+const floatsAt = ({ floats, period }: IStrand, at: number) =>
+	floats.some(({ from, length }) => mod(at - from, period) < length);
+
+/**
+ * The lay whose strand is seen on top at a place, as the passes are painted one over another: the
+ * last whose strand is there, whole or, over the rest, where it floats. Of the lays `among` alone,
+ * where a third may lie on the two in question.
+ */
+const topAt = (options: TPatternOptions, place: TVec, among?: string[]) => {
+	let top: { lay: ILay; strand: IStrand } | null = null;
+	for (const { lay, isFloats } of passesOf(options)) {
+		if (among && !among.includes(lay.name)) {
+			continue;
+		}
+		const [along, across] = [dot(place, lay.along), dot(place, lay.across)];
+		const strand = lay.strands.find((one) => Math.abs(across - one.offset) < one.width / 2);
+		if (strand && (!isFloats || floatsAt(strand, along))) {
+			top = { lay, strand };
+		}
+	}
+	return top;
+};
+
+/** Where two strands cross, from the middle of the picture. */
+const crossingOf = (a: ILay, one: IStrand, b: ILay, other: IStrand): TVec => {
+	const slant = dot(a.along, b.across);
+	const at = (other.offset - one.offset * dot(a.across, b.across)) / slant;
+	return add(scale(a.along, at), scale(a.across, one.offset));
+};
+
+/** The strands nearest the middle. */
+const middleOnes = (lay: ILay, reach = 6) =>
+	lay.strands.filter(({ index }) => Math.abs(index) <= reach);
+
+describe("Weave", () => {
+	it.each(STYLES.filter(hasDraft))(
+		"has the strand on top that its draft says, at every crossing: %s",
+		(variant) => {
+			for (const angle of [0, 30, -45]) {
+				for (const own of [{}, { overCount: 3, underCount: 1, turnEvery: 5 }, { weftScale: 1.7 }]) {
+					const settings = settingsOf({ variant, angle, stray: 0.5, cellGap: 0.15 }, own);
+					const options = { ...settings, box: BOX };
+					const draft = draftOf(variant, settings.weave);
+					const [warp, weft] = passesOf(options).map(({ lay }) => lay);
+					for (const down of middleOnes(warp)) {
+						for (const across of middleOnes(weft)) {
+							const isWarpOver = draft.isWarpOver(
+								mod(down.index, draft.columns),
+								mod(across.index, draft.rows),
+							);
+							const top = topAt(options, crossingOf(warp, down, weft, across));
+							expect(top?.lay.name, `${down.index} over ${across.index}`).toBe(
+								isWarpOver ? "Warp" : "Weft",
+							);
+						}
+					}
+				}
+			}
+		},
+	);
+
+	it("goes over one and under the next all along every strand, three ways", () => {
+		const options = { ...settingsOf({ variant: "hexagonal", size: 20 }), box: BOX };
+		const lays = [...new Set(passesOf(options).map(({ lay }) => lay))];
+		expect(lays.length).toBe(3);
+		for (const lay of lays) {
+			for (const strand of middleOnes(lay, 3)) {
+				const crossings = lays
+					.filter((other) => other !== lay)
+					.flatMap((other) => other.strands.map((one) => crossingOf(lay, strand, other, one)))
+					.filter(([x, y]) => Math.abs(x) < 300 && Math.abs(y) < 200)
+					.map((place) => ({
+						at: dot(place, lay.along),
+						isOn: topAt(options, place)?.lay.name === lay.name,
+					}))
+					.sort((a, b) => a.at - b.at);
+				expect(crossings.length).toBeGreaterThan(4);
+				for (const [i, { isOn }] of crossings.slice(1).entries()) {
+					expect(isOn).toBe(!crossings[i].isOn);
+				}
+			}
+		}
+	});
+
+	it("weaves cane as a chair is: each strand aslant over all that go one way and under the other", () => {
+		const options = { ...settingsOf({ variant: "cane", size: 20 }), box: BOX };
+		const lays = [...new Set(passesOf(options).map(({ lay }) => lay))];
+		const layCalled = (name: string) => lays.find((one) => one.name === name) as ILay;
+		const [down, across] = [layCalled("Down"), layCalled("Across")];
+		for (const [name, over, under] of [
+			["Falling", down, across],
+			["Rising", across, down],
+		] as const) {
+			const aslant = layCalled(name);
+			for (const strand of middleOnes(aslant, 3)) {
+				for (const [other, wanted] of [
+					[over, name],
+					[under, under.name],
+				] as const) {
+					for (const one of middleOnes(other, 5)) {
+						const place = crossingOf(aslant, strand, other, one);
+						expect(topAt(options, place, [name, other.name])?.lay.name).toBe(wanted);
+					}
+				}
+			}
+		}
+		// The pairs themselves are plain cloth.
+		for (const one of middleOnes(down, 5)) {
+			for (const other of middleOnes(across, 5)) {
+				const top = topAt(options, crossingOf(down, one, across, other), ["Down", "Across"]);
+				expect(top?.lay.name).toBe(mod(one.index + other.index, 2) === 0 ? "Down" : "Across");
+			}
+		}
+	});
+
+	it("shows houndstooth when a two and two twill takes two colors four by four", () => {
+		const colors = ["#ffffff", "#000000", "#ff0000"];
+		const options = {
+			...settingsOf(
+				{ colors, variant: "twill", size: 20, cellGap: 0 },
+				{ warpOrder: "turns", warpRun: 4, splitsColors: false },
+			),
+			box: BOX,
+		};
+		const [warp, weft] = passesOf(options).map(({ lay }) => lay);
+		const strandAt = (lay: ILay, index: number) =>
+			lay.strands.find((one) => one.index === index) as IStrand;
+		const cloth = Array.from({ length: 8 }, (_, j) =>
+			Array.from({ length: 8 }, (_, i) => {
+				const place = crossingOf(warp, strandAt(warp, i), weft, strandAt(weft, j));
+				return topAt(options, place)?.strand.color === "#000000" ? "#" : ".";
+			}).join(""),
+		);
+		expect(cloth).toEqual([
+			"####..##",
+			"####.##.",
+			"######..",
+			"#####..#",
+			"##......",
+			"#..#....",
+			"..##....",
+			".##.....",
+		]);
+	});
+
+	it.each(STYLES)(
+		"comes back to where it was after a whole turn of Flow, and of its colors: %s",
+		{ timeout: 30_000 },
+		(variant) => {
+			const { streaks } = settingsOf().weave;
+			const still = settingsOf(
+				{ variant, size: 40, stray: 0.4 },
+				{ streaks: [{ ...streaks[0], share: 0.6, softness: 0.4, speed: -2 }] },
+			);
+			const now = drawn(still);
+			for (const turn of [{ flowShift: 1 }, { flowShift: 3 }, { colorOffset: 1 }]) {
+				expect(drawn({ ...still, ...turn }) === now, JSON.stringify(turn)).toBe(true);
+			}
+			for (const turn of [{ flowShift: 0.4 }, { colorOffset: 0.1 }]) {
+				expect(drawn({ ...still, ...turn }) === now, JSON.stringify(turn)).toBe(false);
+			}
+		},
+	);
+
+	it("turns its colors a strand at a time, never through one between two of them", () => {
+		const settings = settingsOf(
+			{ colors: ["#000000", "#ff0000", "#00ff00", "#0000ff"], size: 40 },
+			{ warpOrder: "turns", splitsColors: false },
+		);
+		for (let step = 0; step <= 30; step++) {
+			const options = { ...settings, colorOffset: step / 30, box: BOX };
+			for (const { lay } of passesOf(options)) {
+				for (const { color, next } of lay.strands) {
+					expect(settings.colors.slice(1)).toContain(color);
+					expect([...settings.colors.slice(1), undefined]).toContain(next?.color);
+				}
+			}
+		}
+		// A step on, every strand is in its next color and none is on its way.
+		const strandsAt = (colorOffset: number) =>
+			passesOf({ ...settings, colorOffset, box: BOX })[0].lay.strands;
+		const [before, after] = [strandsAt(0), strandsAt(1 / 3)];
+		const marks = settings.colors.slice(1);
+		for (const [i, strand] of after.entries()) {
+			expect(strand.next).toBeNull();
+			expect(strand.color).toBe(marks[(marks.indexOf(before[i].color) + 1) % marks.length]);
+		}
+	});
+
+	it("opens as it is in every style, still and on its way", { timeout: 60_000 }, () => {
+		for (const variant of STYLES) {
+			for (const patch of [{}, { flowShift: 0.3, colorOffset: 0.1, angle: 20, hasLines: true }]) {
+				const settings = settingsOf(
+					{ variant, ...patch },
+					{ fiberCount: 3, endRoundness: patch.angle ? 0.5 : 0 },
+				);
+				const made = makePattern({ ...settings, box: BOX });
+				const doc = newDoc({
+					width: 960,
+					height: 540,
+					shapes: made.shapes,
+					groups: made.groups,
+				});
+				const checked = checkDoc(JSON.parse(JSON.stringify(doc)));
+				expect(checked.errors, variant).toEqual([]);
+				expect(checked.warnings, variant).toEqual([]);
+				expect(JSON.parse(JSON.stringify(doc)), variant).toEqual(doc);
+			}
+		}
+	});
+
+	it("gathers thousands of crossings into few shapes, however fine it's asked for", () => {
+		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
+		for (const variant of STYLES) {
+			for (const size of [2, 12, 60]) {
+				const shapes = shapesOf(
+					settingsOf({ variant, size }, { warpOrder: "single", shines: [] }),
+					box,
+				);
+				const lines = shapes.reduce((sum, shape) => sum + shape.edges.length, 0);
+				expect(shapes.length, `${variant} at ${size}`).toBeLessThan(400);
+				expect(lines, `${variant} at ${size}`).toBeLessThan(60_000);
+			}
+		}
+	});
+
+	it("draws nothing that can't be seen, whichever way it lies", () => {
+		for (const angle of [0, 45, 20]) {
+			for (const { points, stroke, edges } of shapesOf(settingsOf({ angle })).slice(2)) {
+				const width = Math.max(stroke.width, ...edges.map((edge) => edge.width ?? 0));
+				const [xs, ys] = [points.map(({ x }) => x), points.map(({ y }) => y)];
+				expect(Math.max(...xs) + width / 2).toBeGreaterThan(BOX.minX);
+				expect(Math.min(...xs) - width / 2).toBeLessThan(BOX.maxX);
+				expect(Math.max(...ys) + width / 2).toBeGreaterThan(BOX.minY);
+				expect(Math.min(...ys) - width / 2).toBeLessThan(BOX.maxY);
+			}
+		}
+	});
+
+	it("is flat at no depth: each strand in its own color and nothing else", () => {
+		const settings = settingsOf({}, { depth: 0, gloss: 0, shines: [] });
+		const colors = new Set(
+			shapesOf(settings).flatMap(({ stroke, edges }) =>
+				stroke.enabled && stroke.paint.kind === "solid"
+					? [stroke.paint.color, ...edges.flatMap(({ color }) => color ?? [])]
+					: [],
+			),
+		);
+		expect([...colors].sort()).toEqual([...settings.colors.slice(1)].sort());
+	});
+
+	it("is drawn in the same shades made larger along with its picture", () => {
+		const shadesAt = (seed: number, by: number) => {
+			const settings = randomPattern(seed, "weave");
+			const { size, lineWidth, margin } = settings;
+			const shapes = shapesOf(
+				{ ...settings, size: size * by, lineWidth: lineWidth * by, margin: margin * by },
+				{ minX: 0, minY: 0, maxX: BOX.maxX * by, maxY: BOX.maxY * by },
+			);
+			return [
+				...new Set(
+					shapes.flatMap(({ name, stroke, edges }) => [
+						`${name} ${stroke.paint.kind === "solid" ? stroke.paint.color : stroke.paint.kind}`,
+						...edges.map(({ color }) => `${name} ${color}`),
+					]),
+				),
+			].sort();
+		};
+		for (let seed = 0; seed < 60; seed++) {
+			expect([seed, shadesAt(seed, 2)]).toEqual([seed, shadesAt(seed, 0.5)]);
+		}
+	}, 60_000);
+
+	it("grows smoothly with its size, so it can breathe", () => {
+		const at = (size: number) => passesOf({ ...settingsOf({ size }), box: BOX })[0].lay;
+		const [small, large] = [at(40), at(40.4)];
+		for (const strand of middleOnes(small)) {
+			const same = large.strands.find((one) => one.index === strand.index);
+			expect(same?.color).toBe(strand.color);
+			expect(same?.offset).toBeCloseTo(strand.offset * 1.01, 1);
+		}
+	});
+
+	it("keeps its strands' own numbers as others come and go", () => {
+		const wide = passesOf({ ...settingsOf({ stray: 1 }), box: { ...BOX, maxX: 1920 } })[0].lay;
+		const narrow = passesOf({ ...settingsOf({ stray: 1 }), box: BOX })[0].lay;
+		for (const strand of narrow.strands) {
+			expect(wide.strands.find((one) => one.index === strand.index)?.width).toBe(strand.width);
+		}
+	});
+
+	it("starts as itself when it's picked, and leaves nothing behind on the next kind", () => {
+		const { stray, cellGap, angle } = startingSettingsOf("weave");
+		const picked = withKind({ ...startingSettingsOf("triangles"), stray: 1, angle: 77 }, "weave");
+		expect(picked).toMatchObject({ kind: "weave", stray, cellGap, angle });
+	});
+});
+
+describe("a random Weave", () => {
+	const throws = Array.from({ length: 400 }, (_, seed) => randomPattern(seed, "weave"));
+
+	it("comes in every style, with a woven structure and no mark anyone could mistake", () => {
+		expect(new Set(throws.map(({ variant }) => variant))).toEqual(new Set(STYLES));
+		for (const { variant, weave } of throws) {
+			expect(showsHookedCross(draftOf(variant, weave)), variant).toBe(false);
+			expect(readOwnDraft(weave.ownDraft)).toBeTruthy();
+		}
+	});
+
+	it("is the same each time, and mostly in colors made for it", () => {
+		expect(randomPattern(31, "weave")).toEqual(throws[31]);
+		expect(throws.every(({ colors }) => new Set(colors).size === colors.length)).toBe(true);
+	});
+
+	it("loops, whatever was thrown", { timeout: 30_000 }, () => {
+		for (const settings of throws.slice(0, 12)) {
+			expect(drawn({ ...settings, flowShift: 1 }) === drawn(settings)).toBe(true);
+		}
+	});
+});

@@ -69,6 +69,7 @@ import {
 	withHotspotsOf,
 	withKind,
 } from "#/doc/patterns";
+import { hasDraft } from "#/doc/patternWeaveDrafts";
 import { HeatSchema, type TDoc } from "#/doc/schema";
 import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
 import {
@@ -113,6 +114,7 @@ import {
 import { PaintField } from "./PaintField";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
+import { WeaveDraft } from "./WeaveDraft";
 
 import styles from "./PatternSettings.module.css";
 
@@ -182,6 +184,8 @@ const drawKindPicture = (
 				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
 				dither: DEFAULT_PATTERN.dither,
 				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
+				weave: DEFAULT_PATTERN.weave,
+				...patternKindOf(kind).startsWith,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -298,6 +302,7 @@ const LINE_SWITCH_HINTS: Partial<Record<TPatternLines, string>> = {
 	cells: "Draws the lines between the cells.",
 	plates: "Draws a line round each plate.",
 	outlines: "Draws a line round each shape.",
+	strands: "Draws a line along both edges of each strand.",
 	contours: "Draws the contour lines over the bands.",
 };
 
@@ -306,6 +311,7 @@ const AUTO_LINE_COLOR: Record<TPatternLines, string> = {
 	cells: "Auto is a darker shade of the first color.",
 	plates: "Auto is the color that reads best on the first.",
 	outlines: "Auto is a darker shade of the first color.",
+	strands: "Auto is a darker shade of the first color.",
 	contours: "Auto is a darker shade of each band.",
 	pattern: "Auto takes the colors.",
 	none: "",
@@ -1771,6 +1777,20 @@ export const PatternSettings = ({
 			onChange={(value) => change(ownPatch(settings, one.path, value))}
 		/>
 	);
+	// A weave's own structure, drawn crossing by crossing.
+	const draftFields = kind.id === "weave" && (
+		<WeaveDraft
+			style={{
+				id: variantOf(settings),
+				name: kind.variants?.find(({ value }) => value === variantOf(settings))?.label ?? "",
+			}}
+			weave={settings.weave}
+			disabledReason={
+				hasDraft(settings.variant) ? undefined : "Cane and Hexagonal have a structure of their own."
+			}
+			onChange={(ownDraft) => change({ variant: "own", weave: { ...settings.weave, ownDraft } })}
+		/>
+	);
 	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
 	// from elsewhere (Reset, Randomize, a link), or another picked to look through.
 	const [shownFamily, setShownFamily] = useState(kind.family);
@@ -1851,6 +1871,8 @@ export const PatternSettings = ({
 								onChange={(variant) => change({ variant })}
 							/>
 						)}
+
+						{!isAll && kind.id === "weave" && variantOf(settings) === "own" && draftFields}
 
 						{uses("markShape") && kind.markShapes && (
 							<SelectField
@@ -2246,6 +2268,8 @@ export const PatternSettings = ({
 								isFolding
 								keywords={group.keywords}
 							>
+								{group.id === "weave-structure" && draftFields}
+
 								{group.settings
 									.filter((one) => !one.ownerPath)
 									.map((one) => {

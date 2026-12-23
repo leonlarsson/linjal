@@ -6,9 +6,12 @@ import conveyor from "../../examples/patterns/conveyor.json";
 import dial from "../../examples/patterns/dial.json";
 import dust from "../../examples/patterns/dust.json";
 import ember from "../../examples/patterns/ember.json";
+import fireflies from "../../examples/patterns/fireflies.json";
+import loom from "../../examples/patterns/loom.json";
 import planets from "../../examples/patterns/planets.json";
 import portal from "../../examples/patterns/portal.json";
 import prism from "../../examples/patterns/prism.json";
+import ribbons from "../../examples/patterns/ribbons.json";
 import ripples from "../../examples/patterns/ripples.json";
 import rotor from "../../examples/patterns/rotor.json";
 import silk from "../../examples/patterns/silk.json";
@@ -60,4 +63,7 @@ export const PATTERN_EXAMPLES: IPatternExample[] = [
 	exampleOf("dial", "Dial", dial),
 	exampleOf("conveyor", "Conveyor", conveyor),
 	exampleOf("rotor", "Rotor", rotor),
+	exampleOf("loom", "Loom", loom),
+	exampleOf("ribbons", "Ribbons", ribbons),
+	exampleOf("fireflies", "Fireflies", fireflies),
 ];
