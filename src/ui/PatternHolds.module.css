@@ -1,0 +1,48 @@
+/* What throws leave alone: a row under them, in the same pinned header. */
+.holds {
+	display: grid;
+	grid-template-columns: auto repeat(3, minmax(0, 1fr));
+	gap: 4px;
+	align-items: center;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.label {
+	padding-right: 4px;
+	font-size: 11px;
+	color: var(--text-muted);
+}
+
+/* With all three held, what a throw still does. */
+.all {
+	margin: 0;
+	font-size: 11px;
+	line-height: 1.4;
+	color: var(--text-muted);
+}
+
+/* Beside the settings a hold keeps: a quiet row, as the settings' other notes are. */
+.note {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	color: var(--text-muted);
+	font-size: 11px;
+}
+
+.note > svg {
+	flex: none;
+}
+
+.noteText {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--text);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

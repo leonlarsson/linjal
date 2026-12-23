@@ -110,6 +110,66 @@ export const SliderField = ({
 	);
 };
 
+interface IBetweenFieldProps {
+	/** The words at its two ends, which are its label too: "Calm" and "Busy". */
+	from: string;
+	to: string;
+	/** Where it is between them, from 0 to 1. */
+	value: number;
+	onChange: (value: number) => void;
+	disabled?: boolean;
+	hint?: ReactNode;
+}
+
+/**
+ * A slider between two words, for something felt rather than measured: no number, and nothing
+ * filled in, since neither end is more than the other. The words are where a slider's label and
+ * its number are, so it lines up with the sliders round it.
+ */
+export const BetweenField = ({ from, to, value, onChange, disabled, hint }: IBetweenFieldProps) => {
+	const name = `${from} to ${to.toLowerCase()}`;
+	const filter = useFieldFilter(name);
+	const percent = Math.round(clamp(value, 0, 1) * 100);
+	return (
+		<div className={styles.field} {...filter} data-disabled={disabled || undefined}>
+			<FieldLayout
+				hint={hint}
+				disabled={disabled}
+				labelCell={
+					<div className={styles.labelCell}>
+						<FieldLabel label={from} />
+					</div>
+				}
+			>
+				<div className={styles.sliderRow}>
+					<Slider.Root
+						className={styles.slider}
+						thumbAlignment="edge"
+						disabled={disabled}
+						value={percent}
+						min={0}
+						max={100}
+						step={1}
+						onValueChange={(next) => onChange(next / 100)}
+					>
+						<Slider.Control className={styles.sliderControl}>
+							<Slider.Track className={styles.sliderTrack}>
+								<Slider.Thumb
+									className={styles.sliderThumb}
+									aria-label={name}
+									getAriaValueText={() => `${percent}% ${to.toLowerCase()}`}
+								/>
+							</Slider.Track>
+						</Slider.Control>
+					</Slider.Root>
+
+					<span className={styles.sliderWord}>{to}</span>
+				</div>
+			</FieldLayout>
+		</div>
+	);
+};
+
 interface IPlainSliderProps {
 	/** What it sets, for screen readers: it shows no label of its own. */
 	label: string;

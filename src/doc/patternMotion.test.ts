@@ -22,6 +22,7 @@ import {
 	withDuration,
 	withKeyClicked,
 	withKeyToggled,
+	withMovedKept,
 	withPatternsAt,
 	withPreset,
 	withSettingsEdit,
@@ -478,5 +479,18 @@ describe("a throw keeps the presets", () => {
 			["lineDashOffset", "lineWidth", "size"].sort(),
 		);
 		expect([...presetsOn(after, kept).keys()].sort()).toEqual(["breathe", "march"]);
+	});
+
+	it("leaves a setting with keyframes of one's own to them when a mood is moved, and moves the rest", () => {
+		const after = { ...before, count: 30, size: 25, lineWidth: 2 };
+		const kept = withMovedKept(motion, before, after);
+		expect([kept.settings.count, kept.settings.lineWidth]).toEqual([
+			before.count,
+			before.lineWidth,
+		]);
+		expect(kept.settings.size).toBe(25);
+		expect(hasOwnKeys(kept.settings, kept.motion)).toBe(true);
+		expect(kept.motion.tracks).toHaveLength(motion.tracks.length);
+		expect([...presetsOn(kept.settings, kept.motion).keys()].sort()).toEqual(["breathe", "march"]);
 	});
 });

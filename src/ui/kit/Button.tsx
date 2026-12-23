@@ -39,6 +39,8 @@ interface IButtonProps extends TPassedDownProps {
 	isDone?: boolean;
 	/** It's at work (making a file): its icon turns and it takes no click till it's done. */
 	isBusy?: boolean;
+	/** For a button that's on or off: pressed in, and `aria-pressed`, as an `IconButton`'s is. */
+	isActive?: boolean;
 	/** Why it's disabled, shown as its tooltip, with a cursor that says it can't be pressed. */
 	disabledReason?: string;
 }
@@ -55,6 +57,7 @@ export const Button = ({
 	type = "button",
 	isDone,
 	isBusy,
+	isActive,
 	disabledReason,
 	...passedDown
 }: IButtonProps) => {
@@ -69,6 +72,7 @@ export const Button = ({
 			data-done={(isDone && !isBusy) || undefined}
 			data-busy={isBusy || undefined}
 			aria-busy={isBusy || undefined}
+			aria-pressed={isActive}
 			type={type}
 			disabled={disabled}
 			onClick={(event) => {

@@ -12,11 +12,12 @@ import {
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { type TPatternMotion, withSettingsEdit } from "#/doc/patternMotion";
+import { motionAfterThrow, type TPatternMotion, withSettingsEdit } from "#/doc/patternMotion";
 import { MOST_HOTSPOTS, newHotspot, withHotspotAt, withoutHotspot } from "#/doc/patternOwnSettings";
 import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
 import { firstPattern } from "#/editor/firstPatterns";
+import { readPatternView, rememberPatternView, type TPatternView } from "#/editor/patternChoices";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
@@ -39,7 +40,7 @@ import {
 	readKeptSoon,
 	rememberPatternPage,
 } from "#/editor/persistence";
-import { pageHistory } from "#/editor/pictureHistory";
+import { nearStepsOf, pageHistory } from "#/editor/pictureHistory";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
 import { notify } from "#/editor/toasts";
@@ -85,6 +86,7 @@ import {
 import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
 import { type IPatternMoves, PatternSettings, SettingsShown, Throws } from "./PatternSettings";
+import { PatternVariations } from "./PatternVariations";
 import { ShareDialog } from "./ShareDialog";
 import { SupportLink, SupportMenuItem } from "./SupportLink";
 import { TopBar } from "./TopBar";
@@ -93,6 +95,7 @@ import { useMediaQuery, useNarrowLayout, useTinyLayout } from "./useMediaQuery";
 import { usePatternPlayback } from "./usePatternPlayback";
 import { usePictureHistory } from "./usePictureHistory";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
+import { MOST_IN_RUN } from "./variationLayout";
 
 import styles from "./PatternPage.module.css";
 
@@ -130,8 +133,10 @@ const SIZE_OWNERS = [
 	{ value: "each", label: "Each pattern" },
 ];
 
-const LAYOUTS = [
+/** What the picture shows: the one pattern, that among variations to choose from, or a grid. */
+const LAYOUTS: { value: TPatternView | "grid"; label: string }[] = [
 	{ value: "one", label: "One" },
+	{ value: "variations", label: "Variations" },
 	{ value: "grid", label: "Grid" },
 ];
 
@@ -926,10 +931,8 @@ export const PatternPage = ({ sharedId }: IPatternPageProps) =>
 const OwnPatternPage = () => {
 	const navigate = useNavigate();
 	const [opening] = useState(openingOf);
-	const { picture, setPicture, undoneTo, redoneTo, undo, redo } = usePictureHistory(
-		opening.picture,
-		pageHistory,
-	);
+	const { picture, setPicture, undoneTo, redoneTo, undo, redo, past, future, stepBy } =
+		usePictureHistory(opening.picture, pageHistory);
 	// The pattern as a link opened in this visit had it, so changes can be taken back to it.
 	const [linkedPicture, setLinkedPicture] = useState(opening.fromLink);
 	const [isSharing, setIsSharing] = useState(false);
@@ -945,6 +948,12 @@ const OwnPatternPage = () => {
 	);
 	const [sideWidth, setSideWidth] = useState(keptSideWidth);
 	const { settings, grid, width, height } = picture;
+	// One pattern is looked at alone or among variations of it; one a link brought, alone.
+	const [view, setView] = useState<TPatternView>(opening.fromLink ? "one" : readPatternView);
+	const showView = (next: TPatternView) => {
+		setView(next);
+		rememberPatternView(next);
+	};
 	const changeGrid = (patch: Partial<typeof grid>) =>
 		setPicture({ ...picture, grid: { ...grid, ...patch } });
 	// How one pattern moves, and where the playhead is: the settings column and the picture show
@@ -1015,6 +1024,21 @@ const OwnPatternPage = () => {
 			...picture,
 			...withSettingsEdit(settings, motion, shownSettings, next, playhead),
 		});
+	// What was in hand before, shown beside the variations to go back to by its picture.
+	const { earlier, later } = useMemo(
+		() => nearStepsOf({ past, picture, future }, MOST_IN_RUN),
+		[past, picture, future],
+	);
+	// A variation taken is a throw like Remix: what moves the pattern is made again for it.
+	const takeVariation = (next: TPatternSettings) => {
+		if (motion.tracks.length === 0) {
+			setPicture({ ...picture, settings: next });
+			return;
+		}
+		const moved = motionAfterThrow(motion, settings, next, true);
+		setPicture({ ...picture, settings: next, motion: moved });
+		followMotion(moved);
+	};
 	// Hotspots placed on the picture itself, a heat map's; it ends with the heat map.
 	const hasHotspots = !grid.enabled && settings.kind === "heatmap";
 	const [placesHotspots, setPlacesHotspots] = useState(false);
@@ -1026,7 +1050,7 @@ const OwnPatternPage = () => {
 	}, [hasHotspots]);
 	const { heat } = shownSettings;
 	const placing: IHotspotPlacing | undefined =
-		placesHotspots && hasHotspots
+		placesHotspots && hasHotspots && view === "one"
 			? {
 					settings: shownSettings,
 					pickedId: pickedHotspot,
@@ -1075,6 +1099,7 @@ const OwnPatternPage = () => {
 			if (shared) {
 				setPicture(shared);
 				setLinkedPicture(shared);
+				setView("one");
 				setTime(0);
 				setPlaying(!!shared.motion);
 			}
@@ -1193,14 +1218,22 @@ const OwnPatternPage = () => {
 				</div>
 			</Popover>
 
-			<Tooltip label="One pattern across the picture, or a grid of tiles with a different pattern in each">
+			<Tooltip label="One pattern, that pattern among six variations to choose from, or a grid of tiles with a different one in each">
 				<span className={styles.shows}>
 					<Segmented
 						size="sm"
 						label="Shows"
-						value={grid.enabled ? "grid" : "one"}
+						value={grid.enabled ? "grid" : view}
 						options={LAYOUTS}
-						onChange={(layout) => changeGrid({ enabled: layout === "grid" })}
+						onChange={(layout) => {
+							if (layout !== "grid") {
+								showView(layout);
+								setPlacesHotspots(false);
+							}
+							if (grid.enabled !== (layout === "grid")) {
+								changeGrid({ enabled: layout === "grid" });
+							}
+						}}
 					/>
 				</span>
 			</Tooltip>
@@ -1209,7 +1242,11 @@ const OwnPatternPage = () => {
 
 	return (
 		<TooltipProvider>
-			<div className={styles.page} style={{ "--side-width": `${sideWidth}px` } as CSSProperties}>
+			<div
+				className={styles.page}
+				data-view={grid.enabled ? "grid" : view}
+				style={{ "--side-width": `${sideWidth}px` } as CSSProperties}
+			>
 				<TopBar
 					keepsName
 					linksToEditor
@@ -1441,10 +1478,17 @@ const OwnPatternPage = () => {
 								undo={isNarrow ? undoButtons : undefined}
 								hotspotPlaces={{
 									isOn: !!placing,
-									onToggle: setPlacesHotspots,
+									// They're placed on the pattern alone, where it's large.
+									onToggle: (isOn) => {
+										setPlacesHotspots(isOn);
+										if (isOn) {
+											showView("one");
+										}
+									},
 									pickedId: pickedHotspot,
 									onPick: setPickedHotspot,
 								}}
+								pictureSize={{ width, height }}
 								onChange={changeSettings}
 							/>
 						)}
@@ -1452,15 +1496,29 @@ const OwnPatternPage = () => {
 				</aside>
 
 				<main className={styles.main}>
-					<Preview
-						picture={shownPicture}
-						pickedTile={tile}
-						onPickTile={setPickedTile}
-						controls={pictureControls}
-						player={player}
-						loop={loop}
-						placing={placing}
-					/>
+					{view === "variations" && !grid.enabled ? (
+						<PatternVariations
+							picture={shownPicture}
+							loop={loop}
+							settings={settings}
+							onTake={takeVariation}
+							earlier={earlier}
+							later={later}
+							onStep={({ picture: to, by }) => step(to, () => stepBy(by))}
+							controls={pictureControls}
+							player={player}
+						/>
+					) : (
+						<Preview
+							picture={shownPicture}
+							pickedTile={tile}
+							onPickTile={setPickedTile}
+							controls={pictureControls}
+							player={player}
+							loop={loop}
+							placing={placing}
+						/>
+					)}
 				</main>
 			</div>
 

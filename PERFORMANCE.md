@@ -99,5 +99,5 @@ Mona Lisa and Spotlights play about as before: their glows really do change ever
 - Keep what didn't change, keyed by what it's made from, and check it's used only where it gives the same pixels: the same zoom, the same place within a pixel. Exports keep nothing.
 - Don't keep what changes every frame: keep a thing once it has looked the same twice. A cache that misses every frame costs more than none.
 - Measure the old code and the new on the same machine in the same session, and compare pixels before and after any change to drawing.
-- Heavy work that the interface waits on goes to a worker when it's pure (`doc/` is), with the first result made at once so nothing shows empty.
+- Heavy work that the interface waits on goes to a worker when it's pure (`doc/` is), with the first result made at once so nothing shows empty. Pictures can be drawn there too (`render/variationStudio.ts` draws the six variations of a pattern so): `drawCanvas.ts` makes its spare canvases with `spareCanvas()`, which works in a worker, so never `document.createElement("canvas")` in it.
 - A new kind of thing drawn per surface or per cell is measured on a fine pattern (`pnpm bench -g patterns`) and on the stress document.

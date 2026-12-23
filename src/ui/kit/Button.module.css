@@ -90,6 +90,13 @@
 	cursor: default;
 }
 
+/* On (`isActive`): pressed in, a solid step lighter, as an icon button's is. */
+.button[aria-pressed="true"],
+.button[aria-pressed="true"]:hover:not([data-disabled]) {
+	background: var(--control-on);
+	color: var(--text);
+}
+
 /* Round a disabled button that says why (`disabledReason`): the tooltip's hold, and a cursor
    that says it can't be pressed. */
 .whyDisabled {

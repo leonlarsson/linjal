@@ -758,6 +758,31 @@ export const withPreset = (
 };
 
 /**
+ * Many settings changed at once by a hand that means none of them (a mood), on a pattern that
+ * moves: the presets are made again for them, as after a throw, and a setting with keyframes of
+ * one's own is left as it was with them, so moving a slider throws nobody's keyframes away.
+ */
+export const withMovedKept = <T extends TSettings>(
+	motion: TPatternMotion,
+	before: T,
+	after: T,
+): { settings: T; motion: TPatternMotion } => {
+	const on = presetsOn(before, motion);
+	const presetProperties = new Set(
+		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => preset.property),
+	);
+	let settings = after;
+	for (const { property } of motion.tracks) {
+		const value = settingValue(before, property);
+		if (!presetProperties.has(property) && value !== null && isKeyframable(after, property)) {
+			settings = structuredClone(settings) as T;
+			writePath({ id: "", parentId: null, pattern: settings }, `${PATTERN_PATH}${property}`, value);
+		}
+	}
+	return { settings, motion: motionAfterThrow(motion, before, settings, true) };
+};
+
+/**
  * The motion a throw of new settings keeps (Randomize, Remix, Reset): each preset that was on,
  * made again for the new settings where it can move them, at the speed and amount it had; and of
  * the keyframes of one's own, with `keepsOwn` those of settings the throw left as they were (the

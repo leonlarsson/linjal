@@ -1,0 +1,193 @@
+import { expect, type Page, test } from "@playwright/test";
+
+/** The settings of the pattern the page keeps, read out of its link, and the link itself. */
+const kept = (page: Page) =>
+	page.evaluate(() => {
+		const key = Object.keys(localStorage).find((one) => /pattern/i.test(one) && /page/i.test(one));
+		const link = key ? localStorage.getItem(key) : null;
+		if (!link) {
+			return null;
+		}
+		const json = atob(link.replaceAll("-", "+").replaceAll("_", "/"));
+		return { link, ...JSON.parse(json) } as {
+			link: string;
+			pattern: { kind: string; seed: number; colors: string[]; size: number };
+		};
+	});
+
+const linkOf = async (page: Page) => (await kept(page))?.link;
+
+const open = async (page: Page, pattern: object = { kind: "bricks", seed: 5 }) => {
+	const picture = { v: 4, pattern, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await expect.poll(() => linkOf(page)).toBeTruthy();
+};
+
+const six = (page: Page) => page.getByRole("group", { name: "Variations" });
+const show = (page: Page, view: string) =>
+	page.getByRole("button", { name: view, exact: true }).click();
+/** All six are drawn, for the pattern now in hand. */
+const settled = (page: Page) =>
+	expect(six(page)).toHaveAttribute("aria-busy", "false", { timeout: 40_000 });
+const namesOf = (page: Page) =>
+	six(page)
+		.getByRole("button")
+		.evaluateAll((all) => all.map((one) => one.getAttribute("aria-label") ?? ""));
+
+test("six variations to choose from: one taken is in hand, in one step to undo, with six of its own", async ({
+	page,
+}) => {
+	test.slow();
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	await open(page);
+	const start = await linkOf(page);
+	// A link is looked at as it came: alone.
+	await expect(six(page)).toHaveCount(0);
+
+	await show(page, "Variations");
+	await settled(page);
+	const names = await namesOf(page);
+	expect(names).toHaveLength(6);
+	expect(new Set(names).size).toBe(6);
+	expect(names.every((name) => name.includes(", "))).toBe(true);
+	expect(names[5]).toMatch(/, another kind$/);
+	expect(await linkOf(page)).toBe(start);
+
+	// Six more leaves what's in hand alone.
+	await page.getByRole("button", { name: "Six more" }).click();
+	await expect(six(page)).toHaveAttribute("aria-busy", "true");
+	await settled(page);
+	const others = await namesOf(page);
+	expect(others).not.toEqual(names);
+	expect(await linkOf(page)).toBe(start);
+
+	// Another kind, taken: its place keeps the keyboard, and it's said.
+	const surprise = six(page).getByRole("button").nth(5);
+	await surprise.click();
+	const kind = others[5].replace(/, another kind$/, "");
+	await expect(page.getByRole("button", { name: kind, exact: true })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await expect(page.getByRole("status").filter({ hasText: "is in hand" })).toContainText(kind);
+	await expect(surprise).toBeFocused();
+	await settled(page);
+	const taken = await linkOf(page);
+	expect(taken).not.toBe(start);
+
+	// By its key, too; then back to the first by its picture, two steps at once.
+	await page.keyboard.press("1");
+	await expect.poll(() => linkOf(page)).not.toBe(taken);
+	await settled(page);
+	const earlier = page.getByRole("group", { name: "Earlier" }).getByRole("button");
+	await expect(earlier).toHaveCount(2);
+	await earlier.nth(1).click();
+	await expect.poll(() => linkOf(page)).toBe(start);
+	await settled(page);
+	// The six it was chosen from are there again.
+	expect(await namesOf(page)).toEqual(others);
+	await expect(page.getByRole("group", { name: "Later" }).getByRole("button")).toHaveCount(2);
+	await page.getByRole("button", { name: "Redo", exact: true }).click();
+	await expect.poll(() => linkOf(page)).toBe(taken);
+
+	// Which way it's looked at is this browser's, and no link's.
+	expect(Object.keys((await kept(page)) ?? {})).not.toContain("view");
+	await page.reload();
+	await settled(page);
+	expect(await linkOf(page)).toBe(taken);
+	await show(page, "One");
+	await expect(six(page)).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
+test("what's held stays through throws, says so, and is greyed for a grid", async ({ page }) => {
+	await open(page);
+	const holds = page.getByRole("group", { name: "Hold through throws" });
+	const colors = holds.getByRole("button", { name: "Hold colors" });
+	await colors.click();
+	await expect(colors).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByText("Colors held")).toBeVisible();
+	const start = await kept(page);
+	for (const name of ["Randomize", "Randomize", "Remix"]) {
+		const before = await linkOf(page);
+		await page.getByRole("button", { name, exact: true }).click();
+		await expect.poll(() => linkOf(page)).not.toBe(before);
+		expect((await kept(page))?.pattern.colors).toEqual(start?.pattern.colors);
+	}
+	// The moods of colors are held with them; those of the layout aren't.
+	await expect(page.getByRole("slider", { name: "Quiet to loud" })).toBeDisabled();
+	await expect(page.getByRole("slider", { name: "Dark to light" })).toBeDisabled();
+
+	await holds.getByRole("button", { name: "Hold kind" }).click();
+	await holds.getByRole("button", { name: "Hold layout" }).click();
+	await expect(page.getByRole("status").filter({ hasText: /^All held/ })).toBeVisible();
+
+	// Kept in this browser, and by no link.
+	await page.reload();
+	await expect(holds.getByRole("button", { name: "Hold kind" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+
+	await show(page, "Grid");
+	await expect(holds.getByRole("button", { name: "Hold kind" })).toBeDisabled();
+	await show(page, "One");
+	await page.getByRole("button", { name: "Release kind" }).click();
+	await expect(holds.getByRole("button", { name: "Hold kind" })).toHaveAttribute(
+		"aria-pressed",
+		"false",
+	);
+});
+
+test("a mood dragged changes many settings in one step, and undo puts them all back", async ({
+	page,
+}) => {
+	await open(page);
+	const start = await linkOf(page);
+	const size = (await kept(page))?.pattern.size ?? 0;
+	const mood = page.getByRole("slider", { name: "Calm to busy" });
+	const was = Number(await mood.inputValue());
+	const thumb = await mood.locator("xpath=..").boundingBox();
+	if (!thumb) {
+		throw new Error("no slider");
+	}
+	const [x, y] = [thumb.x + thumb.width / 2, thumb.y + thumb.height / 2];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	for (const by of [6, 12, 18, 24]) {
+		await page.mouse.move(x + by, y);
+	}
+	await page.mouse.up();
+	await expect.poll(async () => (await kept(page))?.pattern.size ?? size).toBeLessThan(size);
+	expect(Number(await mood.inputValue())).toBeGreaterThan(was);
+	await page.getByRole("button", { name: "Undo", exact: true }).click();
+	await expect.poll(() => linkOf(page)).toBe(start);
+	await expect(mood).toHaveValue(String(was));
+	await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
+
+	// By the keyboard, and to its end and back to where it was.
+	await mood.focus();
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("End");
+	await expect(mood).toHaveValue("100");
+	await expect.poll(() => linkOf(page)).not.toBe(start);
+});
+
+test("on a phone the six are under the one in hand, each large enough for a finger", async ({
+	page,
+}) => {
+	test.slow();
+	await page.setViewportSize({ width: 390, height: 844 });
+	await open(page);
+	await show(page, "Variations");
+	await settled(page);
+	for (const place of await six(page).getByRole("button").all()) {
+		const box = await place.boundingBox();
+		expect(box?.width ?? 0).toBeGreaterThan(56);
+		expect(box?.height ?? 0).toBeGreaterThan(56);
+		expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
+	}
+	await expect(page.getByRole("button", { name: "Six more" })).toBeInViewport();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

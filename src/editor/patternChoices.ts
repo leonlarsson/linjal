@@ -1,0 +1,72 @@
+import { NOTHING_HELD, PATTERN_HOLDS, type THeld, type TPatternHold } from "#/doc/patternHolds";
+import { APP_NAME } from "#/lib/app";
+import { keepOnHotReload } from "#/lib/hot";
+
+/**
+ * How someone chooses a pattern, kept in this browser beside how the settings are shown: what
+ * throws leave alone, and whether the patterns page shows the pattern alone or among variations
+ * of it. Neither is part of a pattern, so neither is in a link.
+ */
+
+const HELD_KEY = `${APP_NAME.toLowerCase()}:pattern-holds`;
+const VIEW_KEY = `${APP_NAME.toLowerCase()}:pattern-view`;
+
+const keptHeld = (): THeld => {
+	try {
+		const kept = (localStorage.getItem(HELD_KEY) ?? "").split(",");
+		return Object.fromEntries(PATTERN_HOLDS.map((hold) => [hold, kept.includes(hold)])) as THeld;
+	} catch {
+		return NOTHING_HELD;
+	}
+};
+
+/** What's held is one thing wherever it's shown: the throws, the settings and the six. */
+const shared = keepOnHotReload("patternHeld", () => ({
+	held: null as THeld | null,
+	listeners: new Set<() => void>(),
+}));
+
+/** What throws leave alone now, nothing at first. */
+export const heldNow = (): THeld => {
+	shared.held ??= keptHeld();
+	return shared.held;
+};
+
+export const hold = (what: TPatternHold, isHeld: boolean) => {
+	shared.held = { ...heldNow(), [what]: isHeld };
+	const { held } = shared;
+	try {
+		localStorage.setItem(HELD_KEY, PATTERN_HOLDS.filter((one) => held[one]).join());
+	} catch {
+		// Kept for this visit only.
+	}
+	for (const tell of shared.listeners) {
+		tell();
+	}
+};
+
+export const onHeldChange = (listener: () => void) => {
+	shared.listeners.add(listener);
+	return () => {
+		shared.listeners.delete(listener);
+	};
+};
+
+/** One pattern on the patterns page: alone, or with six variations round it. */
+export type TPatternView = "one" | "variations";
+
+export const readPatternView = (): TPatternView => {
+	try {
+		return localStorage.getItem(VIEW_KEY) === "variations" ? "variations" : "one";
+	} catch {
+		return "one";
+	}
+};
+
+export const rememberPatternView = (view: TPatternView) => {
+	try {
+		localStorage.setItem(VIEW_KEY, view);
+	} catch {
+		// Kept for this visit only, by whoever holds it.
+	}
+};

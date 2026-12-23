@@ -154,6 +154,11 @@
 		grid-template-rows: auto 42dvh minmax(0, 1fr);
 	}
 
+	/* Seven pictures instead of one take more of the room. */
+	.page[data-view="variations"] {
+		grid-template-rows: auto 60dvh minmax(0, 1fr);
+	}
+
 	.top {
 		order: -2;
 	}
