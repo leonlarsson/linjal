@@ -70,6 +70,7 @@ export const usePatternPlayback = (picture: IPatternPicture, startsPlaying = fal
 			time={playhead}
 			duration={motion.duration}
 			onScrub={setTime}
+			frameRate={PLAYED_FRAME_RATE}
 			keyTimes={keyTimesOf(motion)}
 		/>
 	);
