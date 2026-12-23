@@ -4,6 +4,7 @@ import type { TVec } from "#/lib/math";
 
 import { buildDisplayList } from "./displayList";
 import { newDoc, newShape } from "./makers";
+import { splitEdge } from "./network";
 import { outlineOfShapeStroke, windingAt } from "./stroker";
 import { displayListToSvg } from "./svg";
 import { profiledPolygons, profileIdOf, WIDTH_PROFILES, widthShareAt } from "./widthProfile";
@@ -141,5 +142,140 @@ describe("a stroke's width profile", () => {
 		// Narrow at the far end.
 		const far = outline?.points.filter((point) => point.x > 90).map((point) => Math.abs(point.y));
 		expect(Math.max(...(far ?? [99]))).toBeLessThan(2);
+	});
+});
+
+describe("a line whose points say how wide it is", () => {
+	const plain = { handleA: null, handleB: null, color: null, width: null, isHidden: false };
+	/** From 20 wide at 0 to nothing at 100 and back to half of it at 200. */
+	const tapering = () => {
+		const shape = newShape({
+			points: [
+				{ id: "a", x: 0, y: 0, isDot: false, cornerRadius: null },
+				{ id: "b", x: 100, y: 0, isDot: false, cornerRadius: null, widthShare: 0 },
+				{ id: "c", x: 200, y: 0, isDot: false, cornerRadius: null, widthShare: 0.5 },
+			],
+			edges: [
+				{ ...plain, id: "e", a: "a", b: "b" },
+				{ ...plain, id: "f", a: "b", b: "c" },
+			],
+		});
+		shape.stroke.cap = "butt";
+		shape.stroke.width = 20;
+		return shape;
+	};
+	const itemsOf = (shape: ReturnType<typeof tapering>) =>
+		buildDisplayList(newDoc({ shapes: [shape] }), 0).groups.flatMap(({ items }) => items);
+	/** How far from its middle a line reaches near a place along it. */
+	const reachAt = (shape: ReturnType<typeof tapering>, x: number) => {
+		const ys = itemsOf(shape).flatMap(({ path }) =>
+			path.flatMap((step) =>
+				(step[0] === "M" || step[0] === "L") && Math.abs(Number(step[1]) - x) < 1
+					? [Math.abs(Number(step[2]))]
+					: [],
+			),
+		);
+		return Math.max(...ys);
+	};
+
+	it("runs from the width at one to the width at the next, in one outline", () => {
+		const [item, ...others] = itemsOf(tapering());
+		expect(others).toHaveLength(0);
+		expect(item.fill?.isNonzero).toBe(true);
+		expect([0, 100, 200].map((x) => reachAt(tapering(), x))).toEqual([10, 0, 5]);
+	});
+
+	it("goes by the stroke's width and an edge's own, and multiplies with a profile", () => {
+		const wide = tapering();
+		wide.stroke.width = 40;
+		expect(reachAt(wide, 0)).toBe(20);
+		const own = tapering();
+		own.edges[1].width = 4;
+		expect(reachAt(own, 200)).toBe(1);
+		const both = tapering();
+		both.stroke.widthProfile = [[0, 0.5]];
+		expect(reachAt(both, 200)).toBe(2.5);
+	});
+
+	it("strokes the lines that say nothing of it, in the same shape", () => {
+		const shape = tapering();
+		shape.points.push(
+			{ id: "p", x: 0, y: 50, isDot: false, cornerRadius: null },
+			{ id: "q", x: 100, y: 50, isDot: false, cornerRadius: null },
+		);
+		shape.edges.push({ ...plain, id: "g", a: "p", b: "q" });
+		const items = itemsOf(shape);
+		expect(items.map(({ stroke }) => stroke?.width)).toEqual([undefined, 20]);
+	});
+
+	it("keeps its widths where they are when it's trimmed or split", () => {
+		const trimmed = tapering();
+		trimmed.stroke.trimStart = 0.25;
+		expect(reachAt(trimmed, 50)).toBeCloseTo(5, 1);
+		const split = tapering();
+		splitEdge(split, "e", 0.5);
+		expect(split.points.at(-1)?.widthShare).toBeCloseTo(0.5);
+		expect(reachAt(split, 50)).toBeCloseTo(5, 1);
+	});
+
+	it("cuts two colors that meet on a curve alike, so nothing shows between them", () => {
+		const shape = tapering();
+		shape.points = [
+			{ id: "a", x: 0, y: 0, isDot: false, cornerRadius: null, widthShare: 0.8 },
+			{ id: "b", x: 30, y: 30, isDot: false, cornerRadius: null, widthShare: 0.9 },
+			{ id: "c", x: 60, y: 0, isDot: false, cornerRadius: null, widthShare: 0.7 },
+		];
+		shape.edges = [
+			{ ...plain, id: "e", a: "a", b: "b", color: "#ff0000", handleA: [0, 16], handleB: [-16, 0] },
+			{ ...plain, id: "f", a: "b", b: "c", color: "#0000ff", handleA: [16, 0], handleB: [0, 16] },
+		];
+		const outlines = itemsOf(shape).map(({ path }) =>
+			path.flatMap((step) => (step[0] === "M" || step[0] === "L" ? [`${step[1]} ${step[2]}`] : [])),
+		);
+		expect(outlines).toHaveLength(2);
+		const shared = outlines[0].filter((at) => outlines[1].includes(at));
+		expect(shared).toEqual(expect.arrayContaining(["30 39", "30 21"]));
+	});
+
+	it("follows a curve closely, and takes no more points than it turns", () => {
+		const bent = (turn: number) => {
+			const shape = tapering();
+			const [a, b] = [0, turn].map((angle) => [Math.cos(angle) * 50, Math.sin(angle) * 50]);
+			// How long the handles of a round arc are.
+			const by = (4 / 3) * Math.tan(turn / 4);
+			shape.points = [
+				{ id: "a", x: a[0], y: a[1], isDot: false, cornerRadius: null, widthShare: 0.5 },
+				{ id: "b", x: b[0], y: b[1], isDot: false, cornerRadius: null, widthShare: 0.5 },
+			];
+			shape.edges = [
+				{
+					...plain,
+					id: "e",
+					a: "a",
+					b: "b",
+					handleA: [-a[1] * by, a[0] * by],
+					handleB: [b[1] * by, -b[0] * by],
+				},
+			];
+			return itemsOf(shape).flatMap(({ path }) =>
+				path.flatMap((step) =>
+					step[0] === "M" || step[0] === "L"
+						? [Math.abs(Math.hypot(Number(step[1]), Number(step[2])) - 50)]
+						: [],
+				),
+			);
+		};
+		for (const off of bent(Math.PI / 2)) {
+			expect(Math.abs(off - 5)).toBeLessThan(0.15);
+		}
+		expect(bent(0.02).length).toBeLessThan(8);
+	});
+
+	it("is what Outline stroke follows", () => {
+		const outline = outlineOfShapeStroke(tapering());
+		const near = (x: number) =>
+			(outline?.points ?? []).filter((point) => Math.abs(point.x - x) < 1).map(({ y }) => y);
+		expect(Math.max(...near(0))).toBeCloseTo(10, 1);
+		expect(Math.max(...near(200))).toBeCloseTo(5, 1);
 	});
 });

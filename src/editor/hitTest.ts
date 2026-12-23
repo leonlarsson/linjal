@@ -8,6 +8,7 @@ import {
 	stampsOf,
 } from "#/doc/displayList";
 import { paintOfSurface, polygonsOfSurface } from "#/doc/topology";
+import { sharesOfEdge } from "#/doc/widthProfile";
 import {
 	applyMatrix,
 	boundsOf,
@@ -16,6 +17,7 @@ import {
 	type IBounds,
 	invert,
 	isEmptyBounds,
+	lerp,
 	multiply,
 	scaleOf,
 	type TVec,
@@ -99,7 +101,11 @@ export const hitInShape = (
 		const width = edge.isHidden
 			? 0
 			: (edge.width ?? (shape.stroke.enabled ? shape.stroke.width : 0));
-		if (found.distance <= near + width / 2 && (!bestEdge || found.distance < bestEdge.distance)) {
+		const share = lerp(...(sharesOfEdge(edge, index.pointById) ?? [1, 1]), found.t);
+		if (
+			found.distance <= near + (width * share) / 2 &&
+			(!bestEdge || found.distance < bestEdge.distance)
+		) {
 			bestEdge = { id: edge.id, t: found.t, distance: found.distance };
 		}
 	}

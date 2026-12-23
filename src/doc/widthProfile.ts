@@ -1,8 +1,9 @@
 import type { TVec } from "#/lib/math";
 
-import { flattenCurve } from "./bezier";
+import { flattenCurve, reverseCurve, type TCurve } from "./bezier";
 import type { IChain } from "./displayList";
 import type { TPath } from "./path";
+import type { TEdge, TPoint } from "./schema";
 
 /**
  * A stroke whose width changes along its line: thin at the ends, swelling in the middle,
@@ -112,29 +113,83 @@ export const widthShareAt = (stops: TWidthStop[], share: number) => {
 	return ordered[ordered.length - 1][1];
 };
 
+/** How much of its width an edge has at its two ends (`widthShare`), or null where it has all. */
+export const sharesOfEdge = (
+	edge: Pick<TEdge, "a" | "b">,
+	points: Pick<Map<string, TPoint>, "get">,
+): [number, number] | null => {
+	const [a = 1, b = 1] = [points.get(edge.a)?.widthShare, points.get(edge.b)?.widthShare];
+	return a === 1 && b === 1 ? null : [a, b];
+};
+
 interface ISpot {
 	at: TVec;
+	/** How much of the line's width there is here by its points (`IChain.shares`). */
+	share: number;
 	/** How far along the whole line, as a length. */
 	along: number;
+	/**
+	 * Which way the curve itself runs at an end of a line whose points say how wide it is, which
+	 * the chords it's drawn in are a little off: two colors meeting on a curve are cut alike by it.
+	 */
+	heading?: TVec;
 }
 
+/** Which way a curve sets off, as a length of 1. */
+const headingAtStart = ([start, ...others]: TCurve): TVec => {
+	const [x, y] =
+		others.find((at) => Math.hypot(at[0] - start[0], at[1] - start[1]) > 1e-6) ?? start;
+	const long = Math.hypot(x - start[0], y - start[1]) || 1;
+	return [(x - start[0]) / long, (y - start[1]) / long];
+};
+
+/** How far off the outline of a line whose points say how wide it is may be, in px. */
+const OUTLINE_SLACK = 0.08;
+
+/** How many straight pieces a curve takes for a line that's `half` wide to either side of it. */
+const piecesByTurn = ([p0, p1, p2, p3]: TCurve, half: number) => {
+	const sides = [p1, p2, p3].map((to, i): TVec => {
+		const from = [p0, p1, p2][i];
+		return [to[0] - from[0], to[1] - from[1]];
+	});
+	const lengths = sides.map(([x, y]) => Math.hypot(x, y));
+	const long = lengths[0] + lengths[1] + lengths[2];
+	const known = sides.filter((_, i) => lengths[i] > 1e-6);
+	const turn = known.slice(1).reduce((sum, [x, y], i) => {
+		const [bx, by] = known[i];
+		return sum + Math.abs(Math.atan2(bx * y - by * x, bx * x + by * y));
+	}, 0);
+	return Math.min(
+		Math.max(Math.ceil(Math.sqrt(((long + half * turn) * turn) / (8 * OUTLINE_SLACK))), 1),
+		60,
+	);
+};
+
 /** A line as points close enough together to stand for its curves, without doubles. */
-const spotsOf = (chain: IChain): ISpot[] => {
+const spotsOf = (chain: IChain, half: number): ISpot[] => {
 	const spots: ISpot[] = [];
 	let along = 0;
-	for (const curve of chain.curves) {
-		for (const at of flattenCurve(curve)) {
+	chain.curves.forEach((curve, index) => {
+		const [from, to] = chain.shares?.slice(index, index + 2) ?? [1, 1];
+		const flat = flattenCurve(curve, chain.shares && piecesByTurn(curve, half));
+		flat.forEach((at, i) => {
+			const share = from + ((to - from) * i) / (flat.length - 1);
 			const last = spots[spots.length - 1];
 			if (!last) {
-				spots.push({ at, along: 0 });
-				continue;
+				spots.push({ at, share, along: 0 });
+				return;
 			}
 			const step = Math.hypot(at[0] - last.at[0], at[1] - last.at[1]);
 			if (step > 1e-6) {
 				along += step;
-				spots.push({ at, along });
+				spots.push({ at, share, along });
 			}
-		}
+		});
+	});
+	if (chain.shares && !chain.isClosed && spots.length > 1) {
+		const [x, y] = headingAtStart(reverseCurve(chain.curves[chain.curves.length - 1]));
+		spots[0].heading = headingAtStart(chain.curves[0]);
+		spots[spots.length - 1].heading = [-x, -y];
 	}
 	return spots;
 };
@@ -146,6 +201,7 @@ const between = (spots: ISpot[], from: number, to: number): ISpot[] => {
 		const share = (along - a.along) / Math.max(b.along - a.along, 1e-9);
 		return {
 			at: [a.at[0] + (b.at[0] - a.at[0]) * share, a.at[1] + (b.at[1] - a.at[1]) * share],
+			share: a.share + (b.share - a.share) * share,
 			along,
 		};
 	};
@@ -164,6 +220,9 @@ const between = (spots: ISpot[], from: number, to: number): ISpot[] => {
 };
 
 const ARC_STEP = Math.PI / 10;
+
+/** Two pieces of a line that turn by less than this from one to the next meet in one point a side. */
+const HARDLY_TURNS = 0.35;
 
 /** Points round `middle` from one direction to another, the short way or by `sweep`. */
 const arc = (middle: TVec, radius: number, from: number, sweep: number): TVec[] => {
@@ -185,9 +244,16 @@ export interface IProfiledStroke {
 
 /**
  * One side of a line, moved sideways by half the width the line has at each spot: to the
- * left of the way it runs for `side` 1, to the right for -1. Outer corners are joined.
+ * left of the way it runs for `side` 1, to the right for -1. Outer corners are joined. From the
+ * corner `smoothFrom` on, and as far from the end, those that hardly turn are one point.
  */
-const sideOf = (spots: ISpot[], halfAt: (spot: ISpot) => number, side: 1 | -1, join: string) => {
+const sideOf = (
+	spots: ISpot[],
+	halfAt: (spot: ISpot) => number,
+	side: 1 | -1,
+	join: string,
+	smoothFrom = Number.POSITIVE_INFINITY,
+) => {
 	const points: TVec[] = [];
 	for (let i = 0; i + 1 < spots.length; i++) {
 		const a = spots[i];
@@ -199,18 +265,34 @@ const sideOf = (spots: ISpot[], halfAt: (spot: ISpot) => number, side: 1 | -1, j
 		];
 		const ha = halfAt(a);
 		const hb = halfAt(b);
-		if (i > 0) {
+		const across = ({ heading }: ISpot, isEnd: boolean): TVec =>
+			heading && isEnd ? [-heading[1] * side, heading[0] * side] : normal;
+		const from = across(a, i === 0);
+		const to = across(b, i + 2 === spots.length);
+		const last = points[points.length - 1];
+		let isJoined = false;
+		if (last && ha > 1e-6 && i >= smoothFrom && i < spots.length - smoothFrom) {
+			const [x, y] = [(last[0] - a.at[0]) / ha, (last[1] - a.at[1]) / ha];
+			const straight = x * normal[0] + y * normal[1];
+			isJoined = straight > Math.cos(HARDLY_TURNS);
+			if (isJoined) {
+				// Where the two pieces' sides cross, on the line halfway between them.
+				const by = ha / (1 + straight);
+				last[0] = a.at[0] + (x + normal[0]) * by;
+				last[1] = a.at[1] + (y + normal[1]) * by;
+			}
+		}
+		if (i > 0 && !isJoined) {
 			// The corner before this piece: on the outside of a turn the gap is filled.
 			const before = spots[i - 1];
 			const cross =
 				(a.at[0] - before.at[0]) * (b.at[1] - a.at[1]) -
 				(a.at[1] - before.at[1]) * (b.at[0] - a.at[0]);
-			const last = points[points.length - 1];
 			const isOuter = cross * side < 0;
 			if (isOuter && ha > 1e-6 && last) {
-				const from = Math.atan2(last[1] - a.at[1], last[0] - a.at[0]);
-				const to = Math.atan2(normal[1], normal[0]);
-				let sweep = to - from;
+				const start = Math.atan2(last[1] - a.at[1], last[0] - a.at[0]);
+				const end = Math.atan2(normal[1], normal[0]);
+				let sweep = end - start;
 				while (sweep > Math.PI) {
 					sweep -= Math.PI * 2;
 				}
@@ -218,19 +300,19 @@ const sideOf = (spots: ISpot[], halfAt: (spot: ISpot) => number, side: 1 | -1, j
 					sweep += Math.PI * 2;
 				}
 				if (join === "round") {
-					points.push(...arc(a.at, ha, from, sweep));
+					points.push(...arc(a.at, ha, start, sweep));
 				} else if (join === "miter" && Math.abs(sweep) < Math.PI * 0.84) {
 					// A point where the two sides would meet, unless that's too far out.
 					const reach = ha / Math.cos(sweep / 2);
-					const angle = from + sweep / 2;
+					const angle = start + sweep / 2;
 					points.push([a.at[0] + Math.cos(angle) * reach, a.at[1] + Math.sin(angle) * reach]);
 				}
 			}
 		}
-		points.push(
-			[a.at[0] + normal[0] * ha, a.at[1] + normal[1] * ha],
-			[b.at[0] + normal[0] * hb, b.at[1] + normal[1] * hb],
-		);
+		if (!isJoined) {
+			points.push([a.at[0] + from[0] * ha, a.at[1] + from[1] * ha]);
+		}
+		points.push([b.at[0] + to[0] * hb, b.at[1] + to[1] * hb]);
 	}
 	return points;
 };
@@ -279,31 +361,33 @@ export const profiledPolygons = (
 	const path: TVec[][] = [];
 	const polygon = (points: TVec[]): TVec[][] => (points.length < 3 ? [] : [points]);
 	for (const chain of chains) {
-		const spots = spotsOf(chain);
+		const spots = spotsOf(chain, stroke.width / 2);
 		const total = spots[spots.length - 1]?.along ?? 0;
 		if (spots.length < 2 || total <= 0) {
 			continue;
 		}
 		const halfAt = (spot: ISpot) =>
-			(stroke.width / 2) * Math.max(widthShareAt(stroke.stops, spot.along / total), 0);
+			(stroke.width / 2) * spot.share * Math.max(widthShareAt(stroke.stops, spot.along / total), 0);
 		const outline = (part: ISpot[], isLoop: boolean) => {
 			if (part.length < 2) {
 				return;
 			}
 			if (isLoop) {
 				// Round and round: the corner where it meets itself is joined like any other.
-				const round = [...part, { at: part[1].at, along: part[part.length - 1].along }];
-				const lead = [{ at: part[part.length - 2].at, along: 0 }, ...round];
-				path.push(
-					...polygon(sideOf(lead, halfAt, 1, stroke.join).slice(2)),
-					...polygon(sideOf(lead, halfAt, -1, stroke.join).slice(2).reverse()),
-				);
+				const [before, last] = part.slice(-2);
+				const round = [...part, { ...part[1], along: last.along }];
+				const lead = [{ ...before, along: 0 }, ...round];
+				const roundOf = (side: 1 | -1) =>
+					chain.shares
+						? sideOf(lead, halfAt, side, stroke.join, 2).slice(2, -1)
+						: sideOf(lead, halfAt, side, stroke.join).slice(2);
+				path.push(...polygon(roundOf(1)), ...polygon(roundOf(-1).reverse()));
 				return;
 			}
 			const first = part[0];
 			const last = part[part.length - 1];
-			const left = sideOf(part, halfAt, 1, stroke.join);
-			const right = sideOf(part, halfAt, -1, stroke.join).reverse();
+			const left = sideOf(part, halfAt, 1, stroke.join, chain.shares && 1);
+			const right = sideOf(part, halfAt, -1, stroke.join, chain.shares && 1).reverse();
 			path.push(
 				...polygon([
 					...left,

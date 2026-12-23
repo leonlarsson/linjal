@@ -44,7 +44,7 @@ Don't stop at the first version that works. Don't ask permission for every step 
 
 ## Placing on the picture
 
-A heat map's hotspots and Ridgelines' peaks, valleys, suns and moons are added by a click on the picture and dragged there. It turns a pattern someone was given into one they made. So for every new kind, and every new list in an old one, ask: **what in this picture would someone want to take hold of?** Anything with a place counts: a landmark, a light, a bulge, a patch, the middle that rays come from. A kind with nothing to take hold of should have a reason for it (an even tiling, say).
+A heat map's hotspots, Ridgelines' peaks, valleys, suns and moons, and the shapes in One line are added by a click on the picture and dragged there. It turns a pattern someone was given into one they made. So for every new kind, and every new list in an old one, ask: **what in this picture would someone want to take hold of?** Anything with a place counts: a landmark, a light, a bulge, a patch, the middle that rays come from. A kind with nothing to take hold of should have a reason for it (an even tiling, say).
 
 - **It's a list with places,** each item with an `x` and a `y` from 0 to 1 inside the margin. Put it in `placedListsOf()` and it has all of this from there: Place on picture beside its Add button, handles with the numbers its rows have, the bar over the picture that says what a click does, picking one here and there at once, Delete, Escape and Done. Extend that where it falls short. Never build a second one.
 - **What a click adds is what the bar says it adds.** Where it could be more than one thing (a peak or a valley), they're in `adds`, chosen in that bar. Each says it in the word someone would use.
@@ -71,7 +71,7 @@ Do it once the stills are good, and again after any change to how things are lai
 
 - `src/doc/schema.ts`: the id in `PATTERN_KIND_IDS`, its settings' schema, the group in `PatternSchema` (`.prefault({})`).
 - `src/doc/patterns.ts`: `PATTERN_KINDS` (name, family, `uses`, variants with `leavesOut`, `addedIn`, `randomSizes`, `picture`, `simpleAmount`, `simpleOwn`, `colorSets`, `turnsOwnColors`, and for the moods `ground`, `cellsPerSquare`, `moods`); `MESHES` or `OTHERS`; `linesOf()`; `DEFAULT_PATTERN` and `randomPattern()` (its group's defaults); `withOwnLook()` for a random look of its own.
-- `src/doc/patternOwnSettings.ts`: the groups, `OWN_KEYS`, `OWN_GROUPS`, and `WHEN_EMPTY` for each list. A setting that makes it busier, wilder, louder or lighter says so in `moods`.
+- `src/doc/patternOwnSettings.ts`: the groups, `OWN_KEYS`, `OWN_GROUPS`, and `WHEN_EMPTY` for each list. A setting that makes it busier, wilder, louder or lighter says so in `moods`, which go as far as it's `thrown`: a kind thrown in whole looks gives its settings a `thrown` for that alone, and its look sets what a throw is.
 - `src/doc/patternHolds.ts`: its own group in `withLayoutOf()`, and those of its settings that are about color in `OWN_COLOR_SETTINGS`. A list made by hand goes in `withOwnListsOf()` (`patterns.ts`), or a throw and the six variations lose it.
 - `src/doc/patternMotion.ts`: which presets move it (`whyOff`, and the hints that name kinds, `hintOf`), and how long a loop each needs (`lengthFor`).
 - `src/doc/patternRepeats.ts`: whether it can be a tile that repeats. A tiling goes in `TILINGS`; one that asks the wrap itself where its things go, in `WRAPPED`; one that never can, in `NEVER_REPEATS` with a true reason. A kind in `NEVER_REPEATS`, or in none of the three, has no Repeats switch. `patternRepeats.test.ts` then checks its seams.
@@ -93,7 +93,9 @@ Links are public and other apps make them, so what's in the data now stays.
   - An item holds everything that's said about it, its place and its thread or color among that. Go by what someone would want the second one *for* (a fine border inside a wide hem needs an inset, a row spacing and a stitch length each), or the list is there and there's nothing to do with it.
   - It starts with one item that draws nothing or what the single value drew, with a fixed id whose throw is 0 (`h1`, `m1`). Each other id's throws are set well apart from it, so the picture with one item is the very one it was.
   - What everything else makes room for (a motif stops inside the hem) asks all of the items, not the first. So does every limit on how much is drawn: a full list is where a kind gets slow, so time one.
-  - Keep a list that's thrown apart from one that's made by hand. The panel works the first item of the first sort, through `heat.specks.*` paths; the second sort is shown whole, a `PickRow` each, starts empty, and Remix leaves it alone (`withOwnListsOf()`).
+  - Keep a list that's thrown apart from one that's made by hand. The first sort has no Add in the panel: plain fields work its one item, through `heat.specks.*` paths, and more is for the data. The second sort is rows, a `PickRow` each from the first one on, starts empty, and Remix leaves it alone (`withOwnListsOf()`).
+- **In the panel a list is rows from its first item, or it isn't a list there.** One line once showed the first shape as loose fields that were always there, with more shapes as rows under them. Nobody could tell which shape the fields were, the first couldn't be taken away, and it read as two features. So each item is a row that opens on its own fields and can be removed, the last one too, and there's no "None" to choose: an empty list is none.
+- **A second one has to earn its Add.** Say what someone would add it for and look at the picture with one and with two. A second heart or a second line alongside is worth it; a second glow or a second swell left people asking what it was for. Where it isn't clear, keep the list in the data and give the panel one set of fields without an Add.
 - **A list that takes over from other settings** greys them and says so (`whyNoStyle()`), and has a way in and a way back: start it from what's drawn now, and empty it again. An item that takes part by its share draws against the others for each place, so taking it away changes only the places it had.
 - **What there's always exactly one of stays out of the list.** A weave's own structure lies under everything, so it's the kind's own settings, and the list holds what lies over it, empty to begin with. Both take the same settings, written once in the schema and once in the settings list. A list that needs a slower way of drawing takes it only once it holds something, so everything without one is the same drawing.
 - All this is free until the kind is merged and never again after: from then on its links are out there, and another shape of the same data takes a new link version and a translation.
@@ -126,6 +128,12 @@ Links are public and other apps make them, so what's in the data now stays.
 - `-0` from a mirrored coordinate reads back from a file as `0`, and "opens as it is" fails. Add `0`.
 - **A mark a quarter turn leaves as it was, but a flip doesn't, can be read as a swastika.** Test for it. Numbers and words too: a generator will find 88 by itself.
 - One shape per mark is slow. Gather by color into few shapes. Glow costs the most per frame.
+- **Two colors that meet along a line leave a hairline between them,** and round ends laid over each other show as beads. Cut each stretch flat, square to the curve's true heading there (not to its last short piece, which leaves dark nicks), and lay the same line under it a little narrower with its joints elsewhere (`underRuns()` in `doc/patternOneLine.ts`).
+- **A promise about the whole picture ("one line", "never touches", "no gaps") is tested as one:** walk what was drawn, in every style, at a dozen proportions (a sliver, a square, a banner), with each setting at its far end.
+- Bend things by carrying every place along one smooth flow, not by adding an offset to each: offsets fold over themselves once they're strong, a flow can't.
+- A width given as a share of the room there is can't collide, whatever else is turned up. One in px can.
+- Flatten curves by how much they turn, not into a fixed number of pieces. One example went from 10 MB of path to 1.4 MB with no visible change.
+- Round what's worked out before it's kept (`14.000000000002` is another drawing to a fingerprint), and divide by the number that hasn't been rounded, or a share comes out just over 1.
 
 **Settings**
 - Every setting must change the picture or say why not (`whyOff`), in every style. Test both ways, for every style: it finds a dozen mistakes the first time.
@@ -133,6 +141,11 @@ Links are public and other apps make them, so what's in the data now stays.
 - Deal from the whole list and go on to the next that fits (`dealtOf()`), rather than from a list of those that fit: when one stops fitting, only what had it changes.
 - The word in the data and the word in the panel can differ: `orbs` holds for suns, moons and planets, but someone looking for a moon looks for that word. Say the plain one, and give the search the others (`keywords`).
 - Labels cut short in a row of choices: look at the panel at its default width.
+- **Settings thrown each by itself fight one another** when a kind has many looks: a pulse needs a dark ground, a shape a fine line. Throw a whole look and move about within it (`withOneLineLook()` in `doc/patternOneLineLooks.ts`), and check that what's drawn can be read on its ground.
+- A list the panel can add to is an entry in `ITEM_LISTS` (`doc/patternOwnSettings.ts`), and one with places in `placedListsOf()` too, which gives it handles on the picture. A new item should show at once beside what's there. A throw leaves alone what was added by hand (`withOwnListsOf()`).
+- **A greyed setting says what to do in words that are on the screen:** the label of the setting it waits for, as it's written there, and where that is when it isn't right beside it. "Turn up Broad pen first or set Runs to Place" sent someone looking for two things by names they had never seen. Better still, put a setting right under the one it needs; and in a kind with many, leave out what does nothing yet (`leavesOutUnused`, `isLeftOut`) and test that what's left out really does nothing.
+- **A long panel hides its best settings.** Fold the groups a new pattern doesn't use (`isFoldedAtFirst`), with what's on in them in the header; put what only motion uses under Animate (`isForMotion`); and cut what hardly changes the picture.
+- Reuse the shared line settings where they mean the same. Where the kind's own setting takes the place of one, gray that one with a reason naming the other.
 - Color is never the only signal: pair it with a word, an icon or a shape.
 
 **Motion**
@@ -144,6 +157,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - A color picked by contrast flips when the colors move. Pick from colors that are the set's own, never from ones halfway.
 - **A size that decides how many cells fit can't grow a little:** nothing, nothing, then all of it jumps. Gray Breathe with the reason, or draw it so it can grow.
 - Pace: a tape's whole length in 4 s was 660 px a second, and hatching that went one step a loop looked still. Give the preset a `lengthFor`, and let fine things take as many whole steps as match the pace of coarse ones.
+- What runs along something long is paced by its length: a pulse goes to the next one's place each turn, so more pulses make a slower pace. About 700 px a second can be followed. Work `lengthFor` out from that, for the quickest thing there is.
+- Something that moves at a speed of its own takes a whole number, kept out of keyframes (`LEFT_OUT` in `doc/animatable.ts`), or its loop has a jump.
+- Colors in steps show as bands when looked at closely, a pulse's fading tail above all. Zoom in before settling how many steps there are.
 - Whole turns are sums of fractions: `(1 / 3) * 3` can come out just under 1. Whatever is all but done counts as done.
 - Moving frames cost what they draw. Where a change draws two pictures over each other, draw the lower only while it shows.
 
@@ -155,7 +171,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - A changed fingerprint of another kind means you broke public links. Only throws (grids, random seeds) may change with a new kind.
 - **The last check before it's merged:** bring in the newest `main`, then draw everything there already is with `main`'s code and with yours, and compare. Every template at a few moments, a document and a link of every kind, every example, grids from older links, and what `randomPattern()` throws as of the version before. All of it comes out the same, or it isn't ready. The fingerprints hold some of this; shared code (surfaces, the display list, marks) reaches further than they do.
 - For each fault found, a test that failed before the fix. "Looks right now" is how it comes back.
-- Fingerprints of many moving links take a minute. Run them beside the other tests, not after them.
+- Fingerprints of many moving links take a minute, longer on a busy machine. Run them beside the other tests, not after them.
+- To change how settings are kept without changing the drawing (one made a list, say), take every fingerprint before, change the settings and the recipes together, take them again and compare the values under the old and new names. All alike is the proof.
+- A recipe whose value happens to end where it began sees nothing. Give what it's tried on enough of the rest for each setting to show.
 - What's thrown reaches further than the kind: the grid the patterns page starts with is made of throws, and an end-to-end test samples its pixels. Run all the pattern end-to-end tests after changing colors or ranges.
 - When stills change, so do the pictures in the pull request, the thumbnails and the seeds picked by hand. Look at them all again.
 - Judge pictures made by the code as it is now: a contact sheet from before the last edit has fooled us.
