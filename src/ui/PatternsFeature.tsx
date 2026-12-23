@@ -24,7 +24,7 @@ const OPENED = { width: 1920, height: 1080 };
 const TILE = { width: 320, height: 180, scale: 2 };
 
 /** The patterns shown first: throws that came out well, of kinds unlike one another. */
-const FIRST_SEEDS = [95, 35, 24, 44, 37];
+const FIRST_SEEDS = [95, 473, 24, 44, 37];
 
 /** The moving example after them, picked for how plainly it moves at a tile's size. */
 const FIRST_EXAMPLE = MOVING_EXAMPLES.find((one) => one.id === "vortex") ?? MOVING_EXAMPLES[0];

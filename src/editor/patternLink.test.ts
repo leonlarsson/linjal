@@ -4,8 +4,9 @@ import { checkDoc } from "#/doc/check";
 import { buildDisplayList } from "#/doc/displayList";
 import { randomPatternFor } from "#/doc/patternHolds";
 import { PATTERN_MOTIONS, startingTune } from "#/doc/patternMotion";
+import { ownPatch, ownSettingsOf } from "#/doc/patternOwnSettings";
 import { whyNoRepeat } from "#/doc/patternRepeats";
-import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
+import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern, startingSettingsOf } from "#/doc/patterns";
 import { agentIndex, EXAMPLE_PATTERN } from "#/lib/agentGuide";
 
 import {
@@ -33,6 +34,26 @@ describe("a pattern in a link", () => {
 			const link = patternToLink(picture);
 			expect(link).toMatch(/^[\w-]+$/);
 			expect(patternFromLink(`#${link}`, FALLBACK)).toEqual(picture);
+		}
+	});
+
+	it("keeps every setting only one kind goes by, whatever it's set to", () => {
+		for (const { id } of PATTERN_KINDS) {
+			const start = startingSettingsOf(id);
+			for (const one of ownSettingsOf(id)) {
+				const values =
+					one.type === "number"
+						? [one.min / (one.by ?? 1), one.max / (one.by ?? 1)]
+						: one.type === "choice"
+							? one.options.map((option) => option.value)
+							: [true, false];
+				for (const value of values) {
+					const settings = { ...start, ...ownPatch(start, one.path, value) };
+					const picture = { settings, grid: DEFAULT_GRID, width: 960, height: 540 };
+					const read = patternFromLink(`#${patternToLink(picture)}`, FALLBACK);
+					expect(read, `${one.path} ${value}`).toEqual(picture);
+				}
+			}
 		}
 	});
 

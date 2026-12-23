@@ -544,8 +544,15 @@ const whyNoFlow = (settings: TSettings) => {
 	if (["nuIndustrial", "sashiko", "ridgelines"].includes(settings.kind)) {
 		return null;
 	}
+	if (settings.kind === "weave") {
+		const { shines, streaks } = settings.weave;
+		return shines.some((one) => one.strength > 0) ||
+			streaks.some((one) => one.share > 0 && one.speed !== 0)
+			? null
+			: "Turn up Shine or Streaks first.";
+	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko and Ridgelines flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines and Weave flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -621,9 +628,11 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			hintOf: ({ kind }) =>
 				kind === "sashiko"
 					? "Thread by thread, each stitch is sewn again in the next color. The cloth stays."
-					: patternKindOf(kind).turnsOwnColors
-						? "A wipe across gives everything the next color, the background too."
-						: "Each color turns into the next, round and round.",
+					: kind === "weave"
+						? "Each strand takes its next color from one end to the other, as if it were woven in."
+						: patternKindOf(kind).turnsOwnColors
+							? "A wipe across gives everything the next color, the background too."
+							: "Each color turns into the next, round and round.",
 			property: "colorOffset",
 			lengthFor: ({ kind, colors }) =>
 				patternKindOf(kind).turnsOwnColors ? colors.length * 3 : null,
@@ -666,6 +675,8 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "Turns the way its colors run all the way round. The shapes stay where they are."
 					: "Turns the pattern's angle all the way round.",
 			property: "angle",
+			// Cloth has so many edges that a quick turn is only flicker.
+			lengthFor: ({ kind }) => (kind === "weave" ? 30 : null),
 			whyOff: (settings) => whyNoAngle(settings) ?? whyNoTurning(settings),
 		},
 		360,
@@ -707,7 +718,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 							? "The stitches are taken out one after another across the cloth, and sewn in again."
 							: kind === "ridgelines"
 								? "Flies on over the land: lines come up at the horizon and pass in front."
-								: "Its ripples, stripes or light travel on.",
+								: kind === "weave"
+									? "Light passes over the strands, and streaks run along them."
+									: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: ({ kind, variant }) =>
@@ -719,7 +732,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						? 12
 						: kind === "ridgelines"
 							? 16
-							: null,
+							: kind === "weave"
+								? 8
+								: null,
 			whyOff: whyNoFlow,
 		},
 		1,

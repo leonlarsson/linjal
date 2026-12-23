@@ -28,6 +28,7 @@ import {
 	RidgelinesSchema,
 	SashikoSchema,
 	type TEase,
+	WeaveSchema,
 } from "#/doc/schema";
 
 import { PATTERN_EXAMPLES } from "./patternExamples";
@@ -693,9 +694,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"heatmap connection curved": "2bc77f20c37d621f",
 	"heatmap connection wavy": "5756636c8752b571",
 	"heatmap connection wandering": "d708cbfa8a57bcc6",
-	"grid seed 1": "79b071245167b59c",
-	"grid seed 7": "25699ddf24a39b90",
-	"grid seed 99": "d37d99fbcd2ac80e",
+	"grid seed 1": "e445c22244117b1a",
+	"grid seed 7": "9071ebfa0630bbe3",
+	"grid seed 99": "099693835953d774",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "fd96681c0a408d1e",
 	"random seed 777": "60e4f835a093a39a",
@@ -961,10 +962,98 @@ const FINGERPRINTS: Record<string, string> = {
 	"ridgelines.peakBands.*.tone 0.7": "9cb0421658909ee9",
 	"ridgelines two peak colors, land filled with none": "ac0a884b34ae69d5",
 	"ridgelines two peak colors, land filled with flat": "78028a4e59d3c2e2",
+	"weave seed 1": "c136d44993ecaa08",
+	"weave seed 4242": "6f17bd64f4691aa1",
+	"weave twill gradient": "c136d44993ecaa08",
+	"weave plain gradient": "4190951db8dbb35f",
+	"weave herringbone gradient": "7b2472b813f0e430",
+	"weave diamond gradient": "ea257d05e17cdaa4",
+	"weave satin gradient": "724a429fe5b497ad",
+	"weave basket gradient": "7db16593734e1c8a",
+	"weave cane gradient": "7d5b99b4381a3906",
+	"weave hexagonal gradient": "81323c1f9c3ea3d9",
+	"weave own gradient": "379b842c9442a506",
+	"weave marks mixed": "c136d44993ecaa08",
+	"weave gradient linear": "0d3e4950e2ba80f7",
+	"weave gradient radial": "0d3e4950e2ba80f7",
+	"weave gradient conic": "0d3e4950e2ba80f7",
+	"weave gradient spiral": "0d3e4950e2ba80f7",
+	"weave lines solid": "5cd826687362d280",
+	"weave lines dashed": "233f4e81d9348459",
+	"weave lines dotted": "d48fdce988a7b21d",
+	"weave shares gradient": "c136d44993ecaa08",
+	"weave ends low": "2b4d99d954d04750",
+	"weave ends high": "77047137bd6687b0",
+	"weave.overCount 12": "e5247b1a6ce811fd",
+	"weave.underCount 12": "90f241c21d6a6389",
+	"weave.twillStep 12": "9fae78ebbaff576c",
+	"weave.leansLeft true": "d1d1c6d705e7dd66",
+	"weave.turnEvery 45": "759aae8b597a91db",
+	"weave.weftScale 3.56": "af7d9fbab5ef4618",
+	"weave.tucksUnder true": "9fae78ebbaff576c",
+	"weave.warpOrder single": "83740da83a38f019",
+	"weave.warpOrder turns": "ad046252d86a9f91",
+	"weave.warpOrder tartan": "9fae78ebbaff576c",
+	"weave.warpOrder cabin": "5a46c2ee6d2e25b6",
+	"weave.warpOrder mixed": "eef0a8e3f678db84",
+	"weave.warpOrder fade": "efbe127a275dc38f",
+	"weave.warpOrder blend": "9581c481cf9e3106",
+	"weave.warpRun 45": "83740da83a38f019",
+	"weave.weftOrder same": "8d9d8de65934d35f",
+	"weave.weftOrder single": "61f2dfda81c5cfa8",
+	"weave.weftOrder turns": "70c6cfd1f2e10725",
+	"weave.weftOrder tartan": "8d9d8de65934d35f",
+	"weave.weftOrder cabin": "a706ddaacee061ac",
+	"weave.weftOrder mixed": "9fae78ebbaff576c",
+	"weave.weftOrder fade": "c48d8f6cae8c7e14",
+	"weave.weftOrder blend": "e113f589bc33d9fc",
+	"weave.weftRun 45": "fbce86bab83e695f",
+	"weave.splitsColors true": "f68b5f915ed28cda",
+	"weave.mirrorsWarpStripes true": "9fae78ebbaff576c",
+	"weave.mirrorsWeftStripes true": "9fae78ebbaff576c",
+	"weave.endRoundness 0.7": "4a3aef4ea9c6e513",
+	"weave.depth 0.7": "20c64087f2b09fee",
+	"weave.depthReach 0.72": "d982df3703f7e8e4",
+	"weave.roundness 0.7": "ee65c1d8df1f027c",
+	"weave.gloss 0.7": "6718e7488e635fd3",
+	"weave.fiberCount 11": "f27c805d4f880f1f",
+	"weave.streaks.*.share 0.7": "0296f3e128e8915b",
+	"weave.streaks.*.colorFrom next": "9fae78ebbaff576c",
+	"weave.streaks.*.colorFrom last": "6ce3deae85658a0e",
+	"weave.streaks.*.colorFrom light": "c70370d793768674",
+	"weave.streaks.*.strands both": "9fae78ebbaff576c",
+	"weave.streaks.*.strands warp": "b904321bffdf66be",
+	"weave.streaks.*.strands weft": "6ceabfbc89075695",
+	"weave.streaks.*.length 56": "c5c66095ab6b7844",
+	"weave.streaks.*.spacing 56": "d48867fb90f51486",
+	"weave.streaks.*.softness 0.7": "b3c03d3fa5763f3d",
+	"weave.streaks.*.speed 3": "64a4e5fff093e450",
+	"weave.shines.*.strength 0.7": "5f91d5bddbcadb6d",
+	"weave.shines.*.width 1.42": "7cba68edf868a3d3",
+	"weave.shines.*.angle 144": "459f0b22afe52b65",
+	"weave.shines.*.place 0.7": "ef508f58cce65356",
+	"weave twill turned": "84a09d42d705d931",
+	"weave plain turned": "94b53bbcb9d58686",
+	"weave herringbone turned": "e507919df30a2925",
+	"weave diamond turned": "26f99e2fcfa6fbf5",
+	"weave satin turned": "f9b669083a0061e7",
+	"weave basket turned": "16926712c7bf8c30",
+	"weave cane turned": "f2ff038de05d7b86",
+	"weave hexagonal turned": "c29cee266274f445",
+	"weave own turned": "ab0c2f16e4856055",
+	"weave herringbone in stripes and areas": "de8750946a5fe62c",
+	"weave cane in stripes and areas": "586aa776665a86e3",
+	"weave single split": "37b1016cac7a7792",
+	"weave turns split": "a3d992d77488b31b",
+	"weave tartan split": "bf0b26b4a4612161",
+	"weave cabin split": "611f637c978d506d",
+	"weave mixed split": "07435c0dd3e2fc3b",
+	"weave fade split": "3ba1a7a2fb263511",
+	"weave blend split": "55e710792ae7193d",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 6;
+const FINGERPRINTS_VERSION = 7;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -1077,6 +1166,17 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			glowStrength: 0.8,
 		},
 	}),
+	...(kind === "weave" && {
+		size: 24,
+		cellGap: 0.1,
+		weave: {
+			...DEFAULT_PATTERN.weave,
+			warpOrder: "tartan" as const,
+			weftOrder: "mixed" as const,
+			splitsColors: false,
+			streaks: [{ ...DEFAULT_PATTERN.weave.streaks[0], share: 0.5 }],
+		},
+	}),
 });
 
 /** Those settings in a style that goes by the setting at a path. */
@@ -1095,11 +1195,31 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 		// Only a land that isn't a plain has these.
 		return withVariant(settings, "range");
 	}
+	if (kind === "weave") {
+		const turns = path === "weave.turnEvery";
+		// A streak's speed shows only once Flow has played a little.
+		return { ...settings, variant: turns ? "herringbone" : "twill", flowShift: 0.1 };
+	}
 	if (kind !== "nuIndustrial" || path.includes(".heroes.")) {
 		return settings;
 	}
 	return { ...settings, variant: path === "nuIndustrial.composition" ? "poster" : "panels" };
 };
+
+/** A weave with its strands listed as stripes, two ways, and areas over one another. */
+const WOVEN = WeaveSchema.parse({
+	warpStripes: [
+		{ id: "t1", colorNumber: 2, strandCount: 5 },
+		{ id: "t2", colorNumber: 3, strandCount: 3, widthScale: 1.6, finish: { enabled: true } },
+		{ id: "t3", colorNumber: 1, strandCount: 1, widthScale: 0.4 },
+	],
+	mirrorsWarpStripes: true,
+	splitsColors: false,
+	areas: [
+		{ id: "a1", shape: "border", strandCount: 3 },
+		{ id: "a2", shape: "checks", style: "herringbone", strandCount: 6, spacing: 6, turnEvery: 3 },
+	],
+});
 
 const PLACED = [
 	{ id: "p1", x: 0.3, y: 0.4, pull: 0.8 },
@@ -1445,6 +1565,41 @@ const PICTURES: [string, IPatternPicture][] = [
 			sashiko: SASHIKO_TWOS,
 		}),
 	),
+	// Each style of Weave as its colors turn, and each order of colors both ways.
+	...[
+		"twill",
+		"plain",
+		"herringbone",
+		"diamond",
+		"satin",
+		"basket",
+		"cane",
+		"hexagonal",
+		"own",
+	].map((variant) =>
+		one(`weave ${variant} turned`, {
+			...withSomeOfAll("weave"),
+			variant,
+			angle: 20,
+			hasLines: true,
+			colorOffset: 0.15,
+		}),
+	),
+	...["herringbone", "cane"].map((variant) =>
+		one(`weave ${variant} in stripes and areas`, {
+			...withSomeOfAll("weave"),
+			variant,
+			angle: 20,
+			weave: WOVEN,
+		}),
+	),
+	...["single", "turns", "tartan", "cabin", "mixed", "fade", "blend"].map((order) =>
+		one(`weave ${order} split`, {
+			...withSomeOfAll("weave"),
+			colors: ["#101010", "#ff0000", "#00ff00", "#0000ff", "#ffffff"],
+			weave: WeaveSchema.parse({ warpOrder: order, warpRun: 3, endRoundness: 0.5, fiberCount: 2 }),
+		}),
+	),
 	...[1, 7, 99].map((seed): [string, IPatternPicture] => [
 		`grid seed ${seed}`,
 		{
@@ -1602,6 +1757,13 @@ const VERSION_5_GRIDS: [number, string][] = [
 	[1, "da7cc8f1c2bfc442"],
 	[7, "b3e029a50b91d699"],
 	[99, "c52dc763a9fd2291"],
+];
+
+/** Grids of version 6 links, as they drew then: with Ridgelines, before Weave. */
+const VERSION_6_GRIDS: [number, string][] = [
+	[1, "79b071245167b59c"],
+	[7, "25699ddf24a39b90"],
+	[99, "d37d99fbcd2ac80e"],
 ];
 
 /** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
@@ -2357,6 +2519,132 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting ridgelines.peakBands.*.tone at 0.15": "269b2b2e05c49696",
 	"setting ridgelines.peakBands.*.tone at 0.4": "f5d99594a42cff04",
 	"setting ridgelines.peakBands.*.tone at 0.85": "269b2b2e05c49696",
+	"kind weave at 0.15": "5764d861c3298a07",
+	"kind weave at 0.4": "3b4a665435a6721e",
+	"kind weave at 0.85": "5764d861c3298a07",
+	"setting flowShift weave twill at 0.15": "250d86d809499580",
+	"setting flowShift weave twill at 0.4": "64741d6320e8eaeb",
+	"setting flowShift weave twill at 0.85": "250d86d809499580",
+	"setting flowShift weave cane at 0.15": "29f41d610fb952bf",
+	"setting flowShift weave cane at 0.4": "35d6ef96d193839e",
+	"setting flowShift weave cane at 0.85": "29f41d610fb952bf",
+	"setting flowShift weave hexagonal at 0.15": "fd2fb7aafe969751",
+	"setting flowShift weave hexagonal at 0.4": "8aaacfba02c4c524",
+	"setting flowShift weave hexagonal at 0.85": "fd2fb7aafe969751",
+	"setting colorOffset weave at 0.15": "aeb51919ca6eb1cb",
+	"setting colorOffset weave at 0.4": "efde4267e9b05371",
+	"setting colorOffset weave at 0.85": "aeb51919ca6eb1cb",
+	"setting weave.overCount at 0.15": "d864f8928bacc0eb",
+	"setting weave.overCount at 0.4": "e5247b1a6ce811fd",
+	"setting weave.overCount at 0.85": "d864f8928bacc0eb",
+	"setting weave.underCount at 0.15": "b6eb83a4f05c8040",
+	"setting weave.underCount at 0.4": "90f241c21d6a6389",
+	"setting weave.underCount at 0.85": "b6eb83a4f05c8040",
+	"setting weave.twillStep at 0.15": "198988e4c0171df5",
+	"setting weave.twillStep at 0.4": "9fae78ebbaff576c",
+	"setting weave.twillStep at 0.85": "198988e4c0171df5",
+	"setting weave.turnEvery at 0.15": "8abc633d9d129986",
+	"setting weave.turnEvery at 0.4": "759aae8b597a91db",
+	"setting weave.turnEvery at 0.85": "8abc633d9d129986",
+	"setting weave.weftScale at 0.15": "863703a62662de61",
+	"setting weave.weftScale at 0.4": "e756bde41af557d0",
+	"setting weave.weftScale at 0.85": "50d2829dde176773",
+	"setting weave.warpRun at 0.15": "11b89cf90f3bd836",
+	"setting weave.warpRun at 0.4": "83740da83a38f019",
+	"setting weave.warpRun at 0.85": "11b89cf90f3bd836",
+	"setting weave.weftRun at 0.15": "11a7535c7bfbc2b3",
+	"setting weave.weftRun at 0.4": "fbce86bab83e695f",
+	"setting weave.weftRun at 0.85": "11a7535c7bfbc2b3",
+	"setting weave.endRoundness at 0.15": "79cbfbb258b7291b",
+	"setting weave.endRoundness at 0.4": "6a40677b977ded20",
+	"setting weave.endRoundness at 0.85": "79cbfbb258b7291b",
+	"setting weave.depth at 0.15": "e83c0ccb8e520d3d",
+	"setting weave.depth at 0.4": "63a33a9a251ca4a5",
+	"setting weave.depth at 0.85": "e83c0ccb8e520d3d",
+	"setting weave.depthReach at 0.15": "09a1c580557a8c00",
+	"setting weave.depthReach at 0.4": "ff686a5a2f7aafb7",
+	"setting weave.depthReach at 0.85": "09a1c580557a8c00",
+	"setting weave.roundness at 0.15": "2cbf3fee7a5196b9",
+	"setting weave.roundness at 0.4": "8bc9d397b8877a2f",
+	"setting weave.roundness at 0.85": "2cbf3fee7a5196b9",
+	"setting weave.gloss at 0.15": "514e6f36c1e02ac5",
+	"setting weave.gloss at 0.4": "732d290f66220503",
+	"setting weave.gloss at 0.85": "514e6f36c1e02ac5",
+	"setting weave.fiberCount at 0.15": "b6aa8a5bcb1fd349",
+	"setting weave.fiberCount at 0.4": "f27c805d4f880f1f",
+	"setting weave.fiberCount at 0.85": "b6aa8a5bcb1fd349",
+	"setting weave.streaks.*.share at 0.15": "4f1a71f579b3d0a7",
+	"setting weave.streaks.*.share at 0.4": "0296f3e128e8915b",
+	"setting weave.streaks.*.share at 0.85": "4f1a71f579b3d0a7",
+	"setting weave.streaks.*.length at 0.15": "ecd73fe63cc20f4f",
+	"setting weave.streaks.*.length at 0.4": "b7544f97c4471d94",
+	"setting weave.streaks.*.length at 0.85": "ecd73fe63cc20f4f",
+	"setting weave.streaks.*.spacing at 0.15": "ab87bc9470876744",
+	"setting weave.streaks.*.spacing at 0.4": "aa9837ba42bb2389",
+	"setting weave.streaks.*.spacing at 0.85": "ab87bc9470876744",
+	"setting weave.streaks.*.softness at 0.15": "ecbe34d3e1e34090",
+	"setting weave.streaks.*.softness at 0.4": "3f3d832b88912ad9",
+	"setting weave.streaks.*.softness at 0.85": "ecbe34d3e1e34090",
+	"setting weave.streaks.*.speed at 0.15": "9fae78ebbaff576c",
+	"setting weave.streaks.*.speed at 0.4": "64a4e5fff093e450",
+	"setting weave.streaks.*.speed at 0.85": "9fae78ebbaff576c",
+	"setting weave.shines.*.strength at 0.15": "1617938dd9869420",
+	"setting weave.shines.*.strength at 0.4": "b290fa2b73a120f3",
+	"setting weave.shines.*.strength at 0.85": "1617938dd9869420",
+	"setting weave.shines.*.width at 0.15": "cfb336db3fc23abe",
+	"setting weave.shines.*.width at 0.4": "7c397813906c438b",
+	"setting weave.shines.*.width at 0.85": "8e06149ee5a568c1",
+	"setting weave.shines.*.angle at 0.15": "bfca4cb0eddf5380",
+	"setting weave.shines.*.angle at 0.4": "1a777f0c98dc277f",
+	"setting weave.shines.*.angle at 0.85": "bfca4cb0eddf5380",
+	"setting weave.shines.*.place at 0.15": "ebae0d4b98d61e9e",
+	"setting weave.shines.*.place at 0.4": "5aac4d132b0bf4d9",
+	"setting weave.shines.*.place at 0.85": "ebae0d4b98d61e9e",
+	"setting weave.warpStripes strandCount at 0.15": "3ffb40a9c9282b0d",
+	"setting weave.warpStripes strandCount at 0.4": "fb0606ed7745d188",
+	"setting weave.warpStripes strandCount at 0.85": "3ffb40a9c9282b0d",
+	"setting weave.warpStripes widthScale at 0.15": "8d1a1994db3d6bcb",
+	"setting weave.warpStripes widthScale at 0.4": "17716312b1bff691",
+	"setting weave.warpStripes widthScale at 0.85": "8d1a1994db3d6bcb",
+	"setting weave.warpStripes finish.roundness at 0.15": "bd7132db9af1fd1e",
+	"setting weave.warpStripes finish.roundness at 0.4": "b7b32faf04337365",
+	"setting weave.warpStripes finish.roundness at 0.85": "bd7132db9af1fd1e",
+	"setting weave.warpStripes finish.gloss at 0.15": "7506501aafa9fa8b",
+	"setting weave.warpStripes finish.gloss at 0.4": "a52bcc7235925b4f",
+	"setting weave.warpStripes finish.gloss at 0.85": "7506501aafa9fa8b",
+	"setting weave.warpStripes finish.fiberCount at 0.15": "2752b9510a231bff",
+	"setting weave.warpStripes finish.fiberCount at 0.4": "32de660ca5bfbabc",
+	"setting weave.warpStripes finish.fiberCount at 0.85": "2752b9510a231bff",
+	"setting weave.areas strandCount at 0.15": "cd0a4872b02881a9",
+	"setting weave.areas strandCount at 0.4": "6a2228dcce466f3d",
+	"setting weave.areas strandCount at 0.85": "cd0a4872b02881a9",
+	"setting weave.areas spacing at 0.15": "df3699cf554161f7",
+	"setting weave.areas spacing at 0.4": "9dc4f405e12ee675",
+	"setting weave.areas spacing at 0.85": "df3699cf554161f7",
+	"setting weave.areas offset at 0.15": "bcf9c874075cf009",
+	"setting weave.areas offset at 0.4": "a9c169d8b1bdab7c",
+	"setting weave.areas offset at 0.85": "bcf9c874075cf009",
+	"setting weave.areas overCount at 0.15": "3ffb40a9c9282b0d",
+	"setting weave.areas overCount at 0.4": "944f83af4a559e42",
+	"setting weave.areas overCount at 0.85": "3ffb40a9c9282b0d",
+	"setting weave.areas underCount at 0.15": "3ffb40a9c9282b0d",
+	"setting weave.areas underCount at 0.4": "4597fc41e318a0fb",
+	"setting weave.areas underCount at 0.85": "3ffb40a9c9282b0d",
+	"setting weave.areas turnEvery at 0.15": "3ffb40a9c9282b0d",
+	"setting weave.areas turnEvery at 0.4": "960ad6d174311bc8",
+	"setting weave.areas turnEvery at 0.85": "3ffb40a9c9282b0d",
+	"setting weave.areas twillStep at 0.15": "b6544ce7fcbb521a",
+	"setting weave.areas twillStep at 0.4": "f87496bedf055dc2",
+	"setting weave.areas twillStep at 0.85": "b6544ce7fcbb521a",
+	"example loom at 0.15": "cdfca77f13e79f94",
+	"example loom at 0.4": "700493af9b33431f",
+	"example loom at 0.85": "b36b52247a6e8840",
+	"example ribbons at 0.15": "721d42309e083da3",
+	"example ribbons at 0.4": "8e879380a6083f8e",
+	"example ribbons at 0.85": "7d703fd2230cfa6f",
+	"example fireflies at 0.15": "713a6d45f9f4bada",
+	"example fireflies at 0.4": "84eded905c548da5",
+	"example fireflies at 0.85": "f3cecebb60df2634",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -2512,6 +2800,17 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			},
 		],
 	),
+	...["twill", "cane", "hexagonal"].map((variant): (typeof MOVING)[number] => [
+		`setting flowShift weave ${variant}`,
+		{
+			pattern: { ...withSomeOfAll("weave"), variant },
+			motion: outAndBack({ flowShift: [0, 0.7] }),
+		},
+	]),
+	[
+		"setting colorOffset weave",
+		{ pattern: withSomeOfAll("weave"), motion: outAndBack({ colorOffset: [0, 0.7] }) },
+	],
 	[
 		"setting colorOffset nuIndustrial",
 		{ pattern: withSomeOfAll("nuIndustrial"), motion: outAndBack({ colorOffset: [0, 0.7] }) },
@@ -2555,6 +2854,39 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			];
 		}),
 	),
+	// Each in the second of two, so it's seen to move alone.
+	...(
+		[
+			["warpStripes", "strandCount", 2, 9],
+			["warpStripes", "widthScale", 0.5, 3],
+			["warpStripes", "finish.roundness", 0, 1],
+			["warpStripes", "finish.gloss", 0, 1],
+			["warpStripes", "finish.fiberCount", 0, 8],
+			["areas", "strandCount", 3, 12],
+			["areas", "spacing", 2, 12],
+			["areas", "offset", 0, 9],
+			["areas", "overCount", 1, 6],
+			["areas", "underCount", 1, 6],
+			["areas", "turnEvery", 2, 9],
+			["areas", "twillStep", 1, 3],
+		] as const
+	).map(([list, part, from, to]): (typeof MOVING)[number] => [
+		`setting weave.${list} ${part}`,
+		{
+			pattern: {
+				...withSomeOfAll("weave"),
+				weave: {
+					...WOVEN,
+					areas: WOVEN.areas.map((one) =>
+						part === "twillStep" ? { ...one, style: "twill" as const, overCount: 5 } : one,
+					),
+				},
+			},
+			motion: outAndBack({
+				[`weave.${list}.${list === "areas" ? "a2" : "t2"}.${part}`]: [from, to],
+			}),
+		},
+	]),
 	...["x", "y", "pull"].map((part): (typeof MOVING)[number] => [
 		`setting heat.points ${part}`,
 		{
@@ -2809,6 +3141,7 @@ describe("what links draw", () => {
 		[3, VERSION_3_GRIDS],
 		[4, VERSION_4_GRIDS],
 		[5, VERSION_5_GRIDS],
+		[6, VERSION_6_GRIDS],
 	])("from version %i keep what their grids throw, from the kinds there were then", (v, grids) => {
 		for (const [seed, fingerprint] of grids) {
 			const link = Buffer.from(

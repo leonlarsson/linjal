@@ -17,6 +17,8 @@ import {
 	randomPattern,
 	type TPatternKind,
 } from "./patterns";
+import { draftOf, hasDraft, showsHookedCross } from "./patternWeaveDrafts";
+import { WeaveSchema } from "./schema";
 
 const EVERYTHING_HELD = { kind: true, colors: true, layout: true };
 const KINDS = PATTERN_KINDS.map(({ id }) => id);
@@ -80,6 +82,16 @@ describe.each(KINDS)("%s held", (id: TPatternKind) => {
 				gradientShape: from.gradientShape,
 				shadeStrength: from.shadeStrength,
 				lineColor: from.lineColor,
+				// How a weave's strands take the colors is a matter of color, and a draft of its style.
+				weave: {
+					...thrown.weave,
+					warpOrder: from.weave.warpOrder,
+					warpRun: from.weave.warpRun,
+					weftOrder: from.weave.weftOrder,
+					weftRun: from.weave.weftRun,
+					splitsColors: from.weave.splitsColors,
+					ownDraft: from.weave.ownDraft,
+				},
 			});
 		}
 	});
@@ -217,6 +229,46 @@ describe("throws with holds", () => {
 			if (thrown.kind === "ridgelines") {
 				seen++;
 				expect(thrown.ridgelines).toEqual(randomPattern(seed).ridgelines);
+			}
+		}
+	});
+
+	it("keep a weave's stripes and areas whatever is held, and how its strands take the colors with those", () => {
+		const { warpStripes, areas } = WeaveSchema.parse({
+			warpStripes: [{ id: "t1" }, { id: "t2", colorNumber: 4, widthScale: 2 }],
+			areas: [{ id: "a1", shape: "checks" }],
+		});
+		const plain = randomPattern(2, "weave");
+		const own = { mirrorsWarpStripes: true, weftOrder: "same", splitsColors: false } as const;
+		const listed = { ...plain, weave: { ...plain.weave, ...own, warpStripes, areas } };
+		const drawn = { ...plain, variant: "own", weave: { ...plain.weave, ownDraft: ["110", "011"] } };
+		for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+			for (const hold of [null, ...PATTERN_HOLDS]) {
+				const held = { ...NOTHING_HELD, ...(hold && { [hold]: true }) };
+				const { weave } = thrownFrom(listed, seed, held, true);
+				expect(weave).toMatchObject({ ...own, warpStripes, areas });
+			}
+			const colored = thrownFrom(plain, seed, { ...NOTHING_HELD, colors: true }, true).weave;
+			const { warpOrder, warpRun, weftOrder, weftRun, splitsColors } = plain.weave;
+			expect(colored).toMatchObject({ warpOrder, warpRun, weftOrder, weftRun, splitsColors });
+			const styled = thrownFrom(drawn, seed, { ...NOTHING_HELD, kind: true });
+			expect([styled.variant, styled.weave.ownDraft]).toEqual(["own", ["110", "011"]]);
+		}
+	});
+
+	it("show no hooked cross in a weave, whatever is held of one thrown and joined to another", () => {
+		for (let seed = 1; seed <= 60; seed++) {
+			const from = randomPattern(seed, "weave");
+			for (const hold of PATTERN_HOLDS) {
+				const { variant, weave } = thrownFrom(
+					from,
+					seed * 77,
+					{ ...NOTHING_HELD, [hold]: true },
+					true,
+				);
+				if (hasDraft(variant)) {
+					expect(showsHookedCross(draftOf(variant, weave)), `${seed} ${hold}`).toBe(false);
+				}
 			}
 		}
 	});

@@ -1,0 +1,55 @@
+{
+	"name": "Loom",
+	"note": "Every strand takes its next color from one end to the other, those beside each other from opposite ends, as if it were being woven in (`colorOffset` 0 to 1). Every color stays one of the set's own: blended, they'd all pass through gray.",
+	"v": 7,
+	"pattern": {
+		"kind": "weave",
+		"variant": "twill",
+		"seed": 5,
+		"size": 30,
+		"stray": 0,
+		"angle": 0,
+		"cellGap": 0,
+		"colors": [
+			"#17222b",
+			"#f2e4c8",
+			"#1d7874",
+			"#e9a23b",
+			"#cf4a3c"
+		],
+		"weave": {
+			"overCount": 2,
+			"underCount": 2,
+			"warpOrder": "tartan",
+			"warpRun": 6,
+			"splitsColors": false,
+			"depth": 0.3,
+			"gloss": 0.08,
+			"shines": []
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "colorOffset",
+				"keys": [
+					{
+						"id": "colorOffset0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "colorOffset1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

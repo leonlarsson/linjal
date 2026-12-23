@@ -1,0 +1,53 @@
+.draft {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+
+/* Point paper: a square for each crossing, filled where the strand that runs down is on top. */
+.paper {
+	display: grid;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: calc(var(--columns) * 24px);
+	min-width: 0;
+	margin: 0;
+	padding: 1px;
+	gap: 1px;
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: var(--border-strong);
+	touch-action: none;
+	user-select: none;
+}
+
+/* A square of the paper, no kit button: there are up to 256 of them, side by side. */
+.crossing {
+	all: unset;
+	aspect-ratio: 1;
+	min-width: 0;
+	background: var(--surface-sunken);
+	cursor: pointer;
+}
+
+.crossing[aria-pressed="true"] {
+	background: var(--text);
+}
+
+.crossing:hover {
+	outline: 1px solid var(--accent);
+}
+
+.crossing:focus-visible {
+	z-index: 1;
+	outline: 2px solid var(--accent);
+}
+
+.paper:disabled {
+	opacity: 0.35;
+}
+
+.paper:disabled .crossing {
+	cursor: not-allowed;
+}

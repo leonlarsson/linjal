@@ -1842,6 +1842,86 @@ test("Ridgelines has suns and a filling under Simple, a land for each style, is 
 	expect(land.moves).toEqual(["pattern.flowShift"]);
 });
 
+test("Weave is drawn crossing by crossing, by the pointer and the keyboard, takes its colors in order, moves, and opens in the editor", async ({
+	page,
+}) => {
+	const picture = {
+		v: 7,
+		pattern: { kind: "waves", colors: ["#101010", "#ff0000", "#00ff00"], hasLines: false },
+		width: 960,
+		height: 540,
+	};
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const settings = async () => (await keptPattern(page)).pattern;
+	await pickPatternKind(page, "Layers", "Weave");
+	await expect.poll(settings).toMatchObject({ kind: "weave", angle: 0 });
+	await page
+		.getByRole("group", { name: "Made for Weave" })
+		.getByRole("button", { name: "Rattan" })
+		.click();
+
+	// A draft of one's own shows its crossings under Simple, going on from where it is.
+	await page.getByRole("combobox", { name: "Style", exact: true }).click();
+	await page.getByRole("option", { name: "Own draft" }).click();
+	const crossings = page.getByRole("group", { name: "Crossings" }).getByRole("button");
+	await expect(crossings).toHaveCount(16);
+	const drawn = async () => {
+		const weave = (await settings())?.weave as { ownDraft?: string[] } | undefined;
+		return weave?.ownDraft?.join(" ");
+	};
+	await expect(crossings.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await crossings.nth(1).click();
+	await expect(crossings.nth(1)).toHaveAttribute("aria-pressed", "false");
+	await expect.poll(drawn).toBe("1000 0110 0011 1001");
+	// A drag turns every crossing it goes over the way the first one went.
+	const from = await crossings.nth(4).boundingBox();
+	const to = await crossings.nth(7).boundingBox();
+	if (!from || !to) {
+		throw new Error("No crossings");
+	}
+	await page.mouse.move(from.x + 5, from.y + 5);
+	await page.mouse.down();
+	await page.mouse.move(to.x + 5, to.y + 5, { steps: 10 });
+	await page.mouse.up();
+	await expect.poll(drawn).toBe("1000 1111 0011 1001");
+	await expect(page.getByText(/never goes under/)).toBeVisible();
+	await page.keyboard.press("ArrowLeft");
+	await page.keyboard.press("Space");
+	await expect.poll(drawn).toBe("1000 1101 0011 1001");
+	await expect(page.getByText(/never goes under/)).toBeHidden();
+	// One of the drafts it comes with, then what the strands' colors do.
+	await page.getByRole("combobox", { name: "Draft" }).click();
+	await page.getByRole("option", { name: "Rosepath" }).click();
+	await expect(crossings).not.toHaveCount(16);
+	// Custom goes back to the one drawn by hand.
+	await page.getByRole("combobox", { name: "Draft" }).click();
+	await page.getByRole("option", { name: "Custom" }).click();
+	await expect.poll(drawn).toBe("1000 1101 0011 1001");
+
+	await page.getByText("All", { exact: true }).last().click();
+	await page.getByRole("combobox", { name: "Warp colors" }).click();
+	await page.getByRole("option", { name: "Tartan" }).click();
+	await expect.poll(settings).toMatchObject({ variant: "own", weave: { warpOrder: "tartan" } });
+	// Cane has a structure of its own, so there's nothing to draw.
+	await page.getByRole("combobox", { name: "Style", exact: true }).click();
+	await page.getByRole("option", { name: "Cane", exact: true }).click();
+	await expect(crossings.first()).toBeDisabled();
+	await expect(page.getByRole("slider", { name: "Weft width" })).toBeDisabled();
+	await page.getByRole("button", { name: "Flow", exact: true }).last().click();
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await page.waitForURL((url) => url.pathname === "/");
+	await expect
+		.poll(() =>
+			read(page, (state) =>
+				state.doc.groups.flatMap((group) => (group.pattern ? [group.pattern.kind] : [])),
+			),
+		)
+		.toEqual(["weave"]);
+});
+
 test("the line under a moving pattern's picture fits, its play bar on a row of its own where it's narrow", async ({
 	page,
 }) => {

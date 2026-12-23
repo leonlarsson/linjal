@@ -39,9 +39,10 @@ import {
 	withHotspotsOf,
 	withOwnListsOf,
 } from "./patterns";
-import { HeatSchema, PatternSchema, SashikoSchema } from "./schema";
+import { withStripeColors } from "./patternWeaveStripes";
+import { HeatSchema, PatternSchema, SashikoSchema, WeaveSchema } from "./schema";
 
-const KINDS = ["heatmap", "dither", "nuIndustrial", "sashiko", "ridgelines"] as const;
+const KINDS = ["heatmap", "dither", "nuIndustrial", "sashiko", "ridgelines", "weave"] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -85,6 +86,8 @@ describe("the settings only one kind goes by", () => {
 					"stripes",
 					"lights",
 					"peakBands",
+					"streaks",
+					"shines",
 				].includes(name)
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")
@@ -92,7 +95,7 @@ describe("the settings only one kind goes by", () => {
 					: [`${key}.${name}`],
 			),
 		)
-			// Lists, whose items have settings of their own.
+			// Lists, whose items have settings of their own, and a draft, which has a field of its own.
 			.filter(
 				(path) =>
 					![
@@ -101,6 +104,10 @@ describe("the settings only one kind goes by", () => {
 						"sashiko.motifs",
 						"ridgelines.landforms",
 						"ridgelines.orbs",
+						"weave.ownDraft",
+						"weave.areas",
+						"weave.warpStripes",
+						"weave.weftStripes",
 					].includes(path),
 			)
 			.sort();
@@ -228,6 +235,76 @@ describe("the settings only one kind goes by", () => {
 		expect(bad).toEqual([]);
 	});
 
+	// So do Weave's, and by what else is set: whether it has depth, one color or many, or streaks.
+	it.each(
+		variantsOf("weave").flatMap((variant) =>
+			Array.from({ length: 9 }, (_, state) => [variant, state] as const),
+		),
+	)(
+		"change Weave as %s in state %i, or say why they don't",
+		{ timeout: 60_000 },
+		(variant, index) => {
+			const start = startingSettingsOf("weave");
+			const { weave } = start;
+			const [streak] = weave.streaks;
+			const four = start.colors;
+			const { warpStripes, areas } = WeaveSchema.parse({
+				warpStripes: [
+					{ id: "t1", strandCount: 3, finish: { enabled: true } },
+					{ id: "t2", strandCount: 2, colorNumber: 3, widthScale: 2, finish: { enabled: true } },
+				],
+				areas: [{ id: "a1", strandCount: 2 }],
+			});
+			// Played a little way in, so what only moves shows.
+			const plain: TSettings = { ...start, variant, size: 24, flowShift: 0.13 };
+			const states: Partial<TSettings>[] = [
+				{ weave: { ...weave, streaks: [{ ...streak, share: 0.7 }] } },
+				{
+					weave: { ...weave, warpOrder: "tartan", weftOrder: "mixed", splitsColors: false },
+					stray: 0.6,
+				},
+				{ weave: { ...weave, depth: 0, gloss: 0, shines: [], streaks: [] }, cellGap: 0 },
+				{ colors: four.slice(0, 3), weave: { ...weave, depth: 0, tucksUnder: false } },
+				{ colors: four.slice(0, 2), cellGap: 0.2, weave: { ...weave, endRoundness: 1 } },
+				{
+					weave: { ...weave, warpOrder: "single", weftOrder: "blend", fiberCount: 4 },
+					cellGap: 0,
+					hasLines: true,
+				},
+				// Strands in stripes: the weft's the warp's, or dealt, or its own, each spun its own way.
+				{ weave: { ...weave, warpStripes, splitsColors: false } },
+				{ weave: { ...weave, warpStripes, warpOrder: "single", splitsColors: true } },
+				{ weave: { ...weave, warpStripes, weftStripes: warpStripes.slice(1), areas } },
+			];
+			const base = { ...plain, ...states[index] };
+			const now = drawn(base);
+			const bad: string[] = [];
+			for (const one of ownSettingsOf("weave")) {
+				// Counts of strands come round again, so one more is tried as well as the ends.
+				const more = one.type === "number" ? (ownValueOf(base, one.path) as number) + 1 : 0;
+				const values =
+					one.type === "number"
+						? [
+								one.min / (one.by ?? 1),
+								otherValue(base, one),
+								one.max / (one.by ?? 1),
+								...(more <= one.max / (one.by ?? 1) ? [more] : []),
+							]
+						: one.type === "choice"
+							? one.options.map(({ value }) => value)
+							: [otherValue(base, one)];
+				const changes = values.some(
+					(value) => drawn({ ...base, ...ownPatch(base, one.path, value) }) !== now,
+				);
+				const whyOff = one.whyOff?.(base) ?? null;
+				if (changes === (whyOff !== null)) {
+					bad.push(`${one.path}: ${whyOff}`);
+				}
+			}
+			expect(bad).toEqual([]);
+		},
+	);
+
 	it.each(["heatmap", "dither"] as const)(
 		"each change what's drawn, or say why they don't: %s",
 		(kind) => {
@@ -353,6 +430,48 @@ describe("motifs chosen for a Sashiko", () => {
 		const remixed = withOwnListsOf(settings, randomPattern(3, "sashiko"));
 		expect(remixed.sashiko.motifs).toEqual(settings.sashiko.motifs);
 		expect(remixed.sashiko.patchCount).toBe(randomPattern(3, "sashiko").sashiko.patchCount);
+	});
+});
+
+describe("stripes and areas of a Weave", () => {
+	const start: TSettings = startingSettingsOf("weave");
+	const { warpStripes, areas } = WeaveSchema.parse({
+		warpStripes: [{ id: "t1" }, { id: "t2", colorNumber: 4 }],
+		areas: [{ id: "a1" }, { id: "a2", shape: "checks" }],
+	});
+	const listed: TSettings = { ...start, weave: { ...start.weave, warpStripes, areas } };
+
+	it("take keyframes, named by their place, which go when they do", () => {
+		expect(isKeyframable(listed, "weave.warpStripes.t2.widthScale")).toBe(true);
+		expect(isKeyframable(listed, "weave.warpStripes.t2.finish.gloss")).toBe(true);
+		expect(isKeyframable(listed, "weave.warpStripes.t2.colorNumber")).toBe(false);
+		expect(patternSettingName(listed, "weave.warpStripes.t2.finish.gloss")).toBe(
+			"Warp stripe 2 gloss",
+		);
+		expect(patternSettingName(listed, "weave.areas.a2.spacing")).toBe("Area 2 spacing");
+		const motion = {
+			duration: 4,
+			tracks: [
+				{
+					property: "weave.areas.a2.offset",
+					keys: [{ id: "a", time: 0, value: 20, ease: "linear" as const }],
+				},
+			],
+		} as TPatternMotion;
+		const without = { ...listed, weave: { ...listed.weave, areas: areas.slice(0, 1) } };
+		expect(withSettingsEdit(listed, motion, listed, without, 0).motion.tracks).toEqual([]);
+	});
+
+	it("are kept by Remix, and marked as changed", () => {
+		const remixed = withOwnListsOf(listed, randomPattern(3, "weave"));
+		expect(remixed.weave).toMatchObject({ warpStripes, areas });
+		expect(remixed.variant).toBe(randomPattern(3, "weave").variant);
+		expect(changedUnderAll(listed, start)).toEqual(["Warp stripes", "Areas"]);
+	});
+
+	it("keep their colors as those change places or go", () => {
+		const moved = withStripeColors(listed.weave, (number) => (number === 4 ? 3 : number));
+		expect(moved.warpStripes.map((one) => one.colorNumber)).toEqual([2, 3]);
 	});
 });
 
