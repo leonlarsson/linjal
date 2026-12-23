@@ -437,6 +437,29 @@ describe("stopping a setting", () => {
 		expect(fewer.motion.tracks[0].keys).toHaveLength(2);
 		expect(fewer.settings).toBe(settings);
 	});
+
+	it("a first keyframe stays, a second one makes it move, and the only one taken away holds its value", () => {
+		const settings = { ...DEFAULT_PATTERN, size: 40 };
+		const still = { duration: 4, tracks: [] };
+		const first = withKeyClicked(settings, still, settings, "size", 0);
+		expect(first.motion.tracks).toMatchObject([
+			{ property: "size", keys: [{ time: 0, value: 40 }] },
+		]);
+		expect(first.settings).toBe(settings);
+		const later = { ...settingsAt(settings, first.motion, 2), size: 90 };
+		const second = withKeyClicked(settings, first.motion, later, "size", 2);
+		expect(second.motion.tracks[0].keys.map((key) => key.value)).toEqual([40, 90]);
+		expect(settingsAt(settings, second.motion, 1).size).toBeGreaterThan(40);
+		// Edited on its keyframe, then that one taken away: it stays as it was seen.
+		const track = {
+			...first.motion.tracks[0],
+			keys: [{ ...first.motion.tracks[0].keys[0], value: 70 }],
+		};
+		const alone = { ...first.motion, tracks: [track] };
+		const none = withKeyClicked(settings, alone, settingsAt(settings, alone, 0), "size", 0);
+		expect(none.motion.tracks).toEqual([]);
+		expect(none.settings.size).toBe(70);
+	});
 });
 
 describe("a throw keeps the presets", () => {
