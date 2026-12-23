@@ -14,10 +14,12 @@ import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import { motionAfterThrow, type TPatternMotion, withSettingsEdit } from "#/doc/patternMotion";
 import { MOST_HOTSPOTS, newHotspot, withHotspotAt, withoutHotspot } from "#/doc/patternOwnSettings";
-import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS } from "#/doc/patterns";
+import { isRepeating } from "#/doc/patternRepeats";
+import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, variantOf } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
 import { firstPattern } from "#/editor/firstPatterns";
 import { readPatternView, rememberPatternView, type TPatternView } from "#/editor/patternChoices";
+import { straightTileOf } from "#/editor/patternCss";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
@@ -48,9 +50,12 @@ import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
+import { copyAsCss } from "#/render/copyCss";
 import { copyAsPng } from "#/render/copyPng";
 import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
 import { exportDoc, fitsInCanvas } from "#/render/exports";
+import { drawTiled, type IKeptTile, type ITiling, wholeTile } from "#/render/tiledPicture";
+import { canvasTokens } from "#/render/tokens";
 import { usePatternList } from "#/render/usePatternList";
 
 import { AboutDialog } from "./AboutDialog";
@@ -89,6 +94,7 @@ import { type IPatternMoves, PatternSettings, SettingsShown, Throws } from "./Pa
 import { PatternVariations } from "./PatternVariations";
 import { ShareDialog } from "./ShareDialog";
 import { SupportLink, SupportMenuItem } from "./SupportLink";
+import { type ITilesLook, useTilesLook } from "./TilesLook";
 import { TopBar } from "./TopBar";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { useFoldsToFit } from "./useFoldsToFit";
@@ -113,6 +119,9 @@ const SIZES = [
 	{ value: "square", name: "Square", width: 1080, height: 1080 },
 	{ value: "post", name: "Portrait post", width: 1080, height: 1350 },
 	{ value: "banner", name: "Banner", width: 1500, height: 500 },
+	{ value: "tileSmall", name: "Small tile", width: 256, height: 256 },
+	{ value: "tile", name: "Tile", width: 512, height: 512 },
+	{ value: "tileLarge", name: "Large tile", width: 1024, height: 1024 },
 ] as const;
 
 const SIZE_OPTIONS = [
@@ -343,6 +352,8 @@ interface IPreviewProps {
 	loop?: IPatternPicture[];
 	/** Hotspots are placed on it: a click adds one, and each has a handle. */
 	placing?: IHotspotPlacing;
+	/** It's a tile that repeats: how many of its copies are looked at. */
+	tiles?: ITilesLook;
 }
 
 const Preview = ({
@@ -353,10 +364,12 @@ const Preview = ({
 	player,
 	loop,
 	placing,
+	tiles: tilesLook,
 }: IPreviewProps) => {
 	const stage = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const drawnTiles = useRef(new Map<number, IDrawnTile>());
+	const keptTile = useRef<IKeptTile | null>(null);
 	const drag = useRef<{ fromX: number; fromY: number; view: IPictureView; moved: boolean } | null>(
 		null,
 	);
@@ -366,10 +379,21 @@ const Preview = ({
 	const pinch = useRef<IPinchStart | null>(null);
 	const [room, setRoom] = useState({ width: 0, height: 0 });
 	const [view, setView] = useState(FITTED);
-	const whole = wholeSizeOf(picture);
+	const own = wholeSizeOf(picture);
+	// A tile with its copies is looked at as one picture of three by three, or as one without end.
+	const copies = tilesLook && tilesLook.shown !== "one" ? tilesLook : null;
+	const isEndless = copies?.shown === "fill";
+	const isNine = copies !== null && !isEndless;
+	const whole = isNine ? { width: own.width * 3, height: own.height * 3 } : own;
 	const margin = room.width < 600 ? 10 : 24;
 	const fit = Math.max(
-		Math.min((room.width - margin * 2) / whole.width, (room.height - margin * 2) / whole.height),
+		isEndless
+			? // Two each way at least, and never larger than it is.
+				Math.min(room.width / own.width / 2, room.height / own.height / 2, 1)
+			: Math.min(
+					(room.width - margin * 2) / whole.width,
+					(room.height - margin * 2) / whole.height,
+				),
 		0.001,
 	);
 	const zoom = view.zoom ?? fit;
@@ -380,6 +404,14 @@ const Preview = ({
 	/** The view at this zoom with the picture kept partly in the room. */
 	const held = (next: IPictureView): IPictureView => {
 		const at = next.zoom ?? fit;
+		if (isEndless) {
+			// Two tiles on it's the same again, however they're laid.
+			return {
+				zoom: next.zoom,
+				x: next.x % (own.width * at * 2),
+				y: next.y % (own.height * at * 2),
+			};
+		}
 		const farX = Math.max((whole.width * at + room.width) / 2 - KEPT_IN_VIEW, 0);
 		const farY = Math.max((whole.height * at + room.height) / 2 - KEPT_IN_VIEW, 0);
 		return {
@@ -457,7 +489,24 @@ const Preview = ({
 			options: { meta: { name: "Zoom out" } },
 		},
 	]);
+	// Another number of tiles is another picture: seen whole first.
+	const tilesShown = tilesLook?.shown;
+	useEffect(() => setView(FITTED), [tilesShown]);
 	const isGrid = picture.grid.enabled;
+	// Each copy on whole pixels of the screen, so the picture of nine is a hair off its size.
+	const sharpness = window.devicePixelRatio;
+	const tile = copies && wholeTile(own, zoom * sharpness, copies.layout);
+	const tileX = tile && Math.round((room.width / 2 + view.x) * sharpness - tile.width / 2);
+	const tileY = tile && Math.round((room.height / 2 + view.y) * sharpness - tile.height / 2);
+	const frame =
+		tile && tileX !== null && tileY !== null
+			? {
+					left: (tileX - tile.width) / sharpness,
+					top: (tileY - tile.height) / sharpness,
+					width: (tile.width * 3) / sharpness,
+					height: (tile.height * 3) / sharpness,
+				}
+			: { left, top, width: Math.round(shownWidth), height: Math.round(shownHeight) };
 	// One pattern is drawn from its shapes each time, so it's sharp however close.
 	const list = usePatternList(picture, loop);
 	useLayoutEffect(() => {
@@ -466,7 +515,6 @@ const Preview = ({
 		if (!shown || !ctx || room.width < 1 || room.height < 1) {
 			return;
 		}
-		const sharpness = window.devicePixelRatio;
 		const width = Math.round(room.width * sharpness);
 		const height = Math.round(room.height * sharpness);
 		if (shown.width !== width || shown.height !== height) {
@@ -483,10 +531,31 @@ const Preview = ({
 		}
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		ctx.clearRect(0, 0, width, height);
+		if (copies && tile && tileX !== null && tileY !== null) {
+			const { text, bg } = canvasTokens();
+			const tiling: ITiling = {
+				...tile,
+				x: tileX,
+				y: tileY,
+				layout: copies.layout,
+				sharpness,
+				...(isNine && {
+					within: {
+						x: tileX - tile.width,
+						y: tileY - tile.height,
+						width: tile.width * 3,
+						height: tile.height * 3,
+					},
+				}),
+				...(copies.showsEdges && { edgeColors: [bg, text] }),
+			};
+			keptTile.current = drawTiled(ctx, list, tiling, keptTile.current);
+			return;
+		}
 		drawDisplayList(ctx, list, [placing.scale, 0, 0, placing.scale, placing.x, placing.y], {
 			clipsToArtboard: true,
 		});
-	}, [picture, list, zoom, left, top, room]);
+	}, [picture, list, zoom, left, top, room, tilesShown, copies?.layout, copies?.showsEdges]);
 	const tiles = isGrid ? gridTilesOf(picture) : [];
 	const picked = pickedTile === null ? undefined : tiles[pickedTile]?.box;
 	const isFitted = view.zoom === null && view.x === 0 && view.y === 0;
@@ -498,7 +567,13 @@ const Preview = ({
 				<canvas
 					ref={canvas}
 					className={styles.picture}
-					aria-label={isGrid ? "The patterns: click one to change it" : "The pattern"}
+					aria-label={
+						isGrid
+							? "The patterns: click one to change it"
+							: copies
+								? "The pattern's tile, repeated"
+								: "The pattern"
+					}
 					data-picks={isGrid || undefined}
 					data-places={placing ? true : undefined}
 					onPointerDown={(event) => {
@@ -600,10 +675,7 @@ const Preview = ({
 					}}
 				/>
 
-				<div
-					className={styles.frame}
-					style={{ left, top, width: Math.round(shownWidth), height: Math.round(shownHeight) }}
-				>
+				<div className={styles.frame} data-endless={isEndless || undefined} style={frame}>
 					{picked && (
 						<div
 							className={styles.picked}
@@ -671,8 +743,8 @@ interface IExportMenuProps {
 }
 
 /**
- * Export, a menu of PNG at one, two or four times the size, SVG and Copy as PNG, on the patterns
- * page and on a shared pattern's view alike. It turns while the picture is made and ticks once
+ * Export, a menu of PNG at one, two or four times the size, SVG, Copy as CSS and Copy as PNG, on
+ * the patterns page and on a shared pattern's view alike. It turns while the picture is made and ticks once
  * it's saved or copied.
  */
 const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) => {
@@ -682,10 +754,9 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 	const moves = !picture.grid.enabled && (picture.motion?.tracks.length ?? 0) > 0;
 	// A moving pattern's loop is exported through the editor's own dialog, made for it.
 	const [animated, setAnimated] = useState<TDoc | null>(null);
-	const save = async (format: "png" | "svg", scale = 1) => {
+	const save = async (format: "png" | "svg", scale = 1, doc = docOfPicture(picture)) => {
 		setIsMaking(true);
 		try {
-			const doc = docOfPicture(picture);
 			const blob = await exportDoc(doc, { format, scale, time });
 			downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
 			markDone("export");
@@ -694,13 +765,23 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 		}
 		setIsMaking(false);
 	};
-	const copy = async () => {
+	const copy = async (copying: Promise<boolean>) => {
 		setIsMaking(true);
-		if (await copyAsPng(docOfPicture(picture), { time })) {
+		if (await copying) {
 			markDone("export");
 		}
 		setIsMaking(false);
 	};
+	// One that repeats is exported as its tile; laid half a tile on, a straight one is two of them.
+	const { settings, grid } = picture;
+	const repeats = !grid.enabled && isRepeating({ ...settings, variant: variantOf(settings) });
+	const straight =
+		repeats && settings.repeatLayout !== "straight"
+			? {
+					width: whole.width * (settings.repeatLayout === "halfDrop" ? 2 : 1),
+					height: whole.height * (settings.repeatLayout === "brick" ? 2 : 1),
+				}
+			: null;
 	return (
 		<>
 			<Menu>
@@ -717,7 +798,7 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 							label={scale === 1 ? "PNG" : `PNG at ${scale}×`}
 							description={
 								fitsInPng(whole, scale)
-									? `${whole.width * scale} × ${whole.height * scale} px`
+									? `${repeats ? "One tile, " : ""}${whole.width * scale} × ${whole.height * scale} px`
 									: "Larger than a browser can make"
 							}
 							disabled={!fitsInPng(whole, scale)}
@@ -729,11 +810,41 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 
 					<MenuItem
 						label="SVG"
-						description="Lines and shapes, sharp at any size"
+						description={
+							repeats ? "One tile, sharp at any size" : "Lines and shapes, sharp at any size"
+						}
 						onClick={() => void save("svg")}
 					/>
 
+					{straight && (
+						<MenuItem
+							label="PNG of a straight tile"
+							description={
+								fitsInPng(straight, 1)
+									? `${straight.width} × ${straight.height} px, for what lays tiles in a grid`
+									: "Larger than a browser can make"
+							}
+							disabled={!fitsInPng(straight, 1)}
+							onClick={() =>
+								void save("png", 1, {
+									...straightTileOf(picture, time),
+									name: nameOfPicture(picture),
+								})
+							}
+						/>
+					)}
+
 					<MenuSeparator />
+
+					<MenuItem
+						label="Copy as CSS"
+						description={
+							repeats
+								? "A background that repeats, to paste into a rule"
+								: "A background, to paste into a rule"
+						}
+						onClick={() => void copy(copyAsCss(picture, { name: nameOfPicture(picture), time }))}
+					/>
 
 					<MenuItem
 						label="Copy as PNG"
@@ -743,7 +854,7 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 								: "Larger than a browser can make"
 						}
 						disabled={!fitsInPng(whole, 1)}
-						onClick={() => void copy()}
+						onClick={() => void copy(copyAsPng(docOfPicture(picture), { time }))}
 					/>
 
 					<MenuSeparator />
@@ -878,6 +989,7 @@ const SharedPatternShown = ({
 	const name = nameOfPicture(picture);
 	const whole = wholeSizeOf(picture);
 	const { playhead, setHeld, shownPicture, player, loop } = usePatternPlayback(picture, true);
+	const { look, control } = useTilesLook(picture);
 	return (
 		<TooltipProvider>
 			<div className={styles.viewPage}>
@@ -912,9 +1024,16 @@ const SharedPatternShown = ({
 						picture={shownPicture}
 						pickedTile={null}
 						onPickTile={() => {}}
-						controls={<span className={styles.viewSize}>{`${whole.width} × ${whole.height}`}</span>}
+						controls={
+							<>
+								<span className={styles.viewSize}>{`${whole.width} × ${whole.height}`}</span>
+
+								{look && control}
+							</>
+						}
 						player={player}
 						loop={loop}
+						tiles={look}
 					/>
 				</main>
 			</div>
@@ -951,7 +1070,7 @@ const OwnPatternPage = () => {
 	// Copy link and Export, and undo and redo move beside the throws, then the last button and
 	// the app's name.
 	const topBar = useRef<HTMLElement>(null);
-	const folds = useFoldsToFit(topBar, 3, isNarrow ? "stacked" : "row");
+	const folds = useFoldsToFit(topBar, 4, isNarrow ? "stacked" : "row");
 	const hasUndoInColumn = isNarrow || folds >= 2;
 	const [isCustom, setIsCustom] = useState(false);
 	const about = (
@@ -1165,10 +1284,18 @@ const OwnPatternPage = () => {
 		openOnArrival(docOfPicture(picture));
 		void navigate({ to: "/" });
 	};
+	const { look: tilesLook, control: tilesControl } = useTilesLook(picture);
+	// Each of the variations is shown as one tile.
+	const tilesShown = grid.enabled || view === "one" ? tilesControl : null;
 	// What's set about the picture itself sits under it, apart from the pattern's settings: its
-	// size in a popup (named by its preset and the size it comes out at) and one pattern or a grid.
+	// size in a popup (named by its preset and the size it comes out at), one pattern or a grid,
+	// and how many of a tile's copies show.
 	const pictureControls = (
-		<>
+		<div
+			className={styles.controls}
+			data-has-tiles={tilesShown ? "" : undefined}
+			data-moves={player ? "" : undefined}
+		>
 			<Popover
 				label="Image size"
 				side="top"
@@ -1185,7 +1312,7 @@ const OwnPatternPage = () => {
 				<div className={styles.sizeFields}>
 					<SelectField
 						label="Preset"
-						hint="How large the picture is, by what it's for. Custom takes any width and height."
+						hint="How large the picture is, by what it's for: with Repeats on, how large its tile is. Custom takes any width and height."
 						value={sizeName}
 						options={SIZE_OPTIONS}
 						onChange={(name) => {
@@ -1250,7 +1377,9 @@ const OwnPatternPage = () => {
 					/>
 				</span>
 			</Tooltip>
-		</>
+
+			{tilesShown}
+		</div>
 	);
 
 	return (
@@ -1262,7 +1391,7 @@ const OwnPatternPage = () => {
 			>
 				<TopBar
 					ref={topBar}
-					keepsName={folds < 3}
+					keepsName={folds < 4}
 					linksToEditor
 					narrow="stacked"
 					className={styles.top}
@@ -1334,11 +1463,11 @@ const OwnPatternPage = () => {
 							<ExportMenu
 								picture={picture}
 								time={playhead}
-								isCompact={folds >= 2}
+								isCompact={folds >= 3}
 								onHold={setHeld}
 							/>
 
-							<Button variant="primary" icon="edit" isCompact={folds >= 3} onClick={openInEditor}>
+							<Button variant="primary" icon="edit" isCompact={folds >= 4} onClick={openInEditor}>
 								Open in editor
 							</Button>
 						</div>
@@ -1537,6 +1666,7 @@ const OwnPatternPage = () => {
 							player={player}
 							loop={loop}
 							placing={placing}
+							tiles={tilesLook}
 						/>
 					)}
 				</main>

@@ -420,6 +420,13 @@ const DrawChapter = () => (
 				as PNG or SVG and a link that holds the pattern. <Kbd>Ctrl+Z</Kbd> takes back a throw you
 				didn't mean, there and in the editor.
 			</p>
+
+			<p>
+				<b>Repeats</b> makes a pattern a tile whose edges meet, for fabric, wallpaper and web
+				backgrounds: copies of it join without a seam in a straight grid, or as a <b>Half-drop</b>{" "}
+				or <b>Brick</b>. The patterns page shows the tile among its copies (<b>Tiles</b>, under the
+				picture) and saves the one tile, or copies it as a CSS background.
+			</p>
 		</Topic>
 
 		<Topic title="Resizing the artboard">

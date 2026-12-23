@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { readPath, settingOfProperty, writePath } from "./animatable";
 import { newId } from "./ids";
+import { whyNoGrowing, whyNoTurning } from "./patternRepeats";
 import {
 	canTurnColors,
 	isAngleOfColors,
@@ -631,7 +632,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "This kind has no size."
 					: settings.kind === "nuIndustrial" && settings.variant !== "poster"
 						? "Its cells always fill the picture evenly, so they can't grow a little."
-						: null,
+						: whyNoGrowing(settings),
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -655,7 +656,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "Turns the way its colors run all the way round. The shapes stay where they are."
 					: "Turns the pattern's angle all the way round.",
 			property: "angle",
-			whyOff: whyNoAngle,
+			whyOff: (settings) => whyNoAngle(settings) ?? whyNoTurning(settings),
 		},
 		360,
 	),

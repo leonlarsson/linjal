@@ -1,15 +1,22 @@
 import { colorOfLab, labOf } from "#/lib/color";
 import { hashToUnit, seededRandom } from "#/lib/math";
 
-import { NOTHING_HELD, type THeld, thrownFrom, withFrameOf, withHeld } from "./patternHolds";
+import {
+	NOTHING_HELD,
+	randomPatternFor,
+	type THeld,
+	thrownFrom,
+	withFrameOf,
+	withHeld,
+} from "./patternHolds";
 import { moodOf, moodOfId, PATTERN_MOODS, whyMoodIsOff, withMood } from "./patternMoods";
 import type { TPatternMood } from "./patternOwnSettings";
+import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./patternRepeats";
 import {
 	MARK_SHAPE_NAMES,
 	PATTERN_COLOR_SETS,
 	patternKindOf,
 	randomColors,
-	randomPattern,
 	type TPatternOptions,
 	variantOf,
 } from "./patterns";
@@ -183,7 +190,10 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		}
 		const now = variantOf(settings);
 		const styles = (kind.variants ?? []).filter(
-			(one) => !one.isForOldLinks && one.value !== (now || kind.variants?.[0].value),
+			(one) =>
+				!one.isForOldLinks &&
+				one.value !== (now || kind.variants?.[0].value) &&
+				!(isRepeating(settings) && whyNoRepeat({ ...settings, variant: one.value })),
 		);
 		const marks = (kind.markShapes ?? []).filter((one) => one !== settings.markShape);
 		const style = styles.length > 0 && (marks.length === 0 || random() < 0.65);
@@ -217,8 +227,9 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		const { change, ...way } = pickFrom(
 			ways.filter(
 				(one) =>
-					one.coloring !== settings.coloring ||
-					(one.coloring === "gradient" && one.gradientShape !== settings.gradientShape),
+					(one.coloring !== settings.coloring ||
+						(one.coloring === "gradient" && one.gradientShape !== settings.gradientShape)) &&
+					!whyNoRoundGradient({ ...settings, gradientShape: one.gradientShape }),
 			),
 			random,
 		);
@@ -251,9 +262,9 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 			if (held.kind) {
 				return null;
 			}
-			let thrown = randomPattern(Math.floor(random() * 1e9));
+			let thrown = randomPatternFor(settings, Math.floor(random() * 1e9));
 			for (let tries = 0; thrown.kind === settings.kind && tries < 20; tries++) {
-				thrown = randomPattern(Math.floor(random() * 1e9));
+				thrown = randomPatternFor(settings, Math.floor(random() * 1e9));
 			}
 			const kept = withHeld(settings, thrown, { ...held, colors: held.colors || keepsColors });
 			return {

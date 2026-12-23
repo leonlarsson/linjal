@@ -1,0 +1,44 @@
+.fields {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: 240px;
+}
+
+/* Beside the size, the views and the zoom, a bar narrower than this has room for the icon alone,
+   its words still read out. */
+@container bottom-bar (max-width: 640px) {
+	button:has(.words) {
+		gap: 0;
+	}
+
+	.words {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+/* A play bar between them takes more. */
+@container bottom-bar (max-width: 860px) {
+	[data-moves] button:has(.words) {
+		gap: 0;
+	}
+
+	[data-moves] .words {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+/* The smallest phone held sideways. */
+@container bottom-bar (max-width: 310px) {
+	button:has(.words) {
+		padding: 0 4px;
+	}
+}

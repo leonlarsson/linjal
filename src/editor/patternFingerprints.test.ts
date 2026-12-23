@@ -11,6 +11,7 @@ import {
 	ownSettingsOf,
 	ownValueOf,
 } from "#/doc/patternOwnSettings";
+import { whyNoRepeat } from "#/doc/patternRepeats";
 import {
 	DEFAULT_PATTERN,
 	PATTERN_KINDS,
@@ -1840,6 +1841,127 @@ const movingAt = (held: (typeof MOVING)[number][1], share: number): IPatternPict
 	return { ...still, settings: settingsAt(picture.settings, motion, share * motion.duration) };
 };
 
+/** Each kind that can repeat as a tile, laid each way, in its styles and colorings by turns. */
+const REPEATING: [string, IPatternPicture][] = PATTERN_KINDS.flatMap(({ id, variants }) => {
+	const styles = (variants?.map(({ value }) => value) ?? ["default"]).filter(
+		(variant) => whyNoRepeat({ kind: id, variant }) === null,
+	);
+	return styles.flatMap((variant, style) =>
+		(["straight", "halfDrop", "brick"] as const)
+			// The first style every way, the others one way each.
+			.filter((_, i) => style === 0 || i === style % 3)
+			.map((repeatLayout, i) =>
+				one(`${id} ${variant} ${repeatLayout}`, {
+					kind: id,
+					variant,
+					size: 40,
+					stray: 0.4,
+					coloring: COLORINGS[(style + i) % COLORINGS.length],
+					hasLines: i % 2 === 0,
+					lineStyle: LINE_STYLES[(style + i) % LINE_STYLES.length],
+					repeats: true,
+					repeatLayout,
+				}),
+			),
+	);
+});
+
+const REPEATING_FINGERPRINTS: Record<string, string> = {
+	"triangles default straight": "291f52ab39aa02de",
+	"triangles default halfDrop": "f13003ef2e85c85a",
+	"triangles default brick": "2223f27a0fbda15c",
+	"shards default straight": "6335820119b533ad",
+	"shards default halfDrop": "2a7dd5283fb14a06",
+	"shards default brick": "ccb2fd5453acf229",
+	"splinters default straight": "63e1a9d9eda8eda6",
+	"splinters default halfDrop": "53ee2bd589608826",
+	"splinters default brick": "d0a5b3f001d560f4",
+	"cells default straight": "97ef9d9b963b7e08",
+	"cells default halfDrop": "f2de6c825a292d50",
+	"cells default brick": "f7635e579c76a582",
+	"squares default straight": "efde45d507ed42fa",
+	"squares default halfDrop": "110c5f8e34e59ed5",
+	"squares default brick": "c5a21970b3dade64",
+	"hexagons default straight": "e814e6f62fd35216",
+	"hexagons default halfDrop": "1beac1dc90033437",
+	"hexagons default brick": "3dc7cc65872bd039",
+	"cubes default straight": "588336c7ec98c2ab",
+	"cubes default halfDrop": "5db6f61fa303958e",
+	"cubes default brick": "754308486859a68d",
+	"bricks running straight": "b69e393eaa484c48",
+	"bricks running halfDrop": "a32907b1c429b8c0",
+	"bricks running brick": "c3caa18865cb009f",
+	"bricks stacked halfDrop": "ed0aad40161c42e9",
+	"bricks basket brick": "c5d4e90c58300176",
+	"herringbone default straight": "435f0690109e26a4",
+	"herringbone default halfDrop": "123c8aaca2bfb7ed",
+	"herringbone default brick": "c3b0a93f15e4a5d8",
+	"chevrons up straight": "8efb93deca23efbb",
+	"chevrons up halfDrop": "1b5d164b69f2c89d",
+	"chevrons up brick": "bbe9340892296455",
+	"chevrons down halfDrop": "cd1d81463749f217",
+	"chevrons classic brick": "03c204613938b460",
+	"quilt default straight": "60dd2856a97b1e5d",
+	"quilt default halfDrop": "18feaaad7d730d94",
+	"quilt default brick": "abf6af2a72736538",
+	"stripes default straight": "e9bda6cb6f42b4e4",
+	"stripes default halfDrop": "260d56b5cb97f3d9",
+	"stripes default brick": "9ba0e54bce0a3bd9",
+	"waves bands straight": "072f976ba5be1995",
+	"waves bands halfDrop": "9e780fb951263e3f",
+	"waves bands brick": "e0cf23c855d02297",
+	"waves lines halfDrop": "e4418359b652cd71",
+	"peaks bands straight": "af771664eaee73ca",
+	"peaks bands halfDrop": "d378d4c906657293",
+	"peaks bands brick": "942697b5eeffff75",
+	"peaks lines halfDrop": "62bbcc5966d044bb",
+	"steps bands straight": "27ff981a0f06cfb8",
+	"steps bands halfDrop": "5a90a8811d9690d5",
+	"steps bands brick": "80a9008ff3762a68",
+	"steps lines halfDrop": "d84e2f410fa71ec9",
+	"plaid gingham straight": "a5f69de768fbc326",
+	"plaid gingham halfDrop": "89e493cf2c57a1a1",
+	"plaid gingham brick": "b79f2e8ea2fd69c9",
+	"plaid tartan halfDrop": "addf2e048a11d711",
+	"scales rings straight": "85fb3dbedd14fd58",
+	"scales rings halfDrop": "d619855d27376c63",
+	"scales rings brick": "405b77e8df8c5ab6",
+	"scales flat halfDrop": "51970dd51549612f",
+	"arches corners straight": "0ed037627c48bf4f",
+	"arches corners halfDrop": "89499d4d5f0b12c3",
+	"arches corners brick": "189e780b92b5a818",
+	"arches rainbows halfDrop": "49fb94ef6023b0d5",
+	"arches rings brick": "f7861b47824b48a4",
+	"wash default straight": "0d536d6d2edeb0b7",
+	"wash default halfDrop": "92b91d987342772f",
+	"wash default brick": "707412b44bfe5d56",
+	"bubbles default straight": "a1c19290e0a29c28",
+	"bubbles default halfDrop": "4d961064ad7b3c45",
+	"bubbles default brick": "053dfa02ac3d4e9f",
+	"dots default straight": "f9bdd5936776c2b9",
+	"dots default halfDrop": "3ceb2512c9536dfb",
+	"dots default brick": "7b790a92213cb3a4",
+	"blobs default straight": "43340f36caf897de",
+	"blobs default halfDrop": "a7f0b06abb9654f1",
+	"blobs default brick": "802e1d57a80f7f69",
+	"confetti default straight": "5f5a40a11aec74e2",
+	"confetti default halfDrop": "81e75dcc85cb7fb4",
+	"confetti default brick": "93f6b8fe7866706c",
+	"contours lines straight": "43479a7d23c0379a",
+	"contours lines halfDrop": "a48c09b569b07329",
+	"contours lines brick": "476c443bc8dcaae3",
+	"contours bands halfDrop": "a7593795a41d4f6a",
+	"truchet arcs straight": "16c2e4ceded17c1e",
+	"truchet arcs halfDrop": "6524eec9a523cd3f",
+	"truchet arcs brick": "0b7268e08a84317c",
+	"truchet lines halfDrop": "215949055168ea8a",
+	"truchet triangles brick": "63c286a42cce9ece",
+	"flow even straight": "ce6cc9495fe15083",
+	"flow even halfDrop": "273da2f4d178e29a",
+	"flow even brick": "1bac2db4d46a511b",
+	"flow tapered halfDrop": "7a4a899615db8fd6",
+};
+
 describe("what links draw", () => {
 	it("is taken again the same way each time", () => {
 		const [, picture] = PICTURES[0];
@@ -1915,6 +2037,21 @@ describe("what links draw", () => {
 				fingerprint,
 				`${name} draws something else now, so links that hold it change: undo that, or raise PATTERN_LINK_VERSION and turn older links' settings into ones that draw as before (see the comment at the top of this file)`,
 			).toBe(FINGERPRINTS[name]);
+		}
+	});
+
+	it("repeats as it did, for each kind that can", { timeout: 60_000 }, () => {
+		const now = Object.fromEntries(
+			REPEATING.map(([name, picture]) => [name, fingerprintOf(picture)]),
+		);
+		if (process.env.FINGERPRINTS) {
+			console.log(JSON.stringify(now, null, "\t"));
+		}
+		for (const [name, fingerprint] of Object.entries(now)) {
+			expect(
+				fingerprint,
+				`${name}: links to tiles that repeat draw something else now (see the comment at the top of this file)`,
+			).toBe(REPEATING_FINGERPRINTS[name]);
 		}
 	});
 

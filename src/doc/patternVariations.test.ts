@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { lightnessOf } from "#/lib/color";
 
-import { NOTHING_HELD, type THeld, thrownFrom } from "./patternHolds";
+import { NOTHING_HELD, randomPatternFor, type THeld, thrownFrom } from "./patternHolds";
+import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./patternRepeats";
 import {
 	DEFAULT_PATTERN,
 	PATTERN_KINDS,
@@ -230,4 +231,17 @@ describe("the six", () => {
 		expect([...heard.keys()].sort()).toEqual([0, 1, 2, 3, 4, 5]);
 		expect(six.map((_, place) => heard.get(place))).toEqual(six);
 	});
+});
+
+it("a tile that repeats has six that repeat, laid as it is", async () => {
+	for (const kind of KINDS.filter((id) => whyNoRepeat({ kind: id }) === null)) {
+		const settings = randomPatternFor({ repeats: true, repeatLayout: "brick" }, 12, kind);
+		for (const one of [...(await sixOf(settings)), ...(await sixOf(settings, 2))]) {
+			if (one) {
+				expect(isRepeating(one.settings), `${kind}: ${one.change}`).toBe(true);
+				expect(one.settings.repeatLayout).toBe("brick");
+				expect(/Spiral/.test(one.change) && whyNoRoundGradient(one.settings)).toBeFalsy();
+			}
+		}
+	}
 });

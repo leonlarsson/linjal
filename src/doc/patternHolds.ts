@@ -1,5 +1,6 @@
 import { lightnessOf } from "#/lib/color";
 
+import { whyNoRepeat } from "./patternRepeats";
 import {
 	makePattern,
 	patternKindOf,
@@ -117,6 +118,23 @@ export const withHeld = (from: TSettings, thrown: TSettings, held: THeld): TSett
 	return next;
 };
 
+/**
+ * A throw for a pattern in hand (its `kind` given, of that one): one that repeats stays a tile
+ * laid as it was, so its throw is of a kind that can, in a style that can.
+ */
+export const randomPatternFor = (
+	{ repeats, repeatLayout }: Pick<TSettings, "repeats" | "repeatLayout">,
+	seed: number,
+	kind?: TSettings["kind"],
+) => {
+	const couldRepeat = !kind || whyNoRepeat({ kind }) === null;
+	let thrown = randomPattern(seed, kind);
+	for (let next = seed + 1; repeats && couldRepeat && whyNoRepeat(thrown); next++) {
+		thrown = randomPattern(next, kind);
+	}
+	return { ...thrown, repeats, repeatLayout };
+};
+
 /** A throw of everything that isn't held: Randomize, or with `keepsKind` Remix. */
 export const thrownFrom = <T extends TSettings>(
 	settings: T,
@@ -125,7 +143,7 @@ export const thrownFrom = <T extends TSettings>(
 	keepsKind = false,
 ): T => {
 	const kind = keepsKind || held.kind ? settings.kind : undefined;
-	const thrown = randomPattern(seed, kind);
+	const thrown = randomPatternFor(settings, seed, kind);
 	// Hotspots someone placed are theirs to keep, as long as the pattern stays what it is.
 	const kept = kind ? withHotspotsOf(settings, thrown) : thrown;
 	return { ...settings, ...withHeld(settings, kept, held) };
