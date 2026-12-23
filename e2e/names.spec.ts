@@ -123,14 +123,17 @@ test("a word is saved as a wallpaper, and opens in the editor as text and a patt
 
 	await button(page, "Open in editor").click();
 	await page.waitForURL((url) => url.pathname === "/");
-	// The address changes first, and the editor then opens what it was handed.
+	// The address changes first, and the editor then opens what it was handed: a dev server that
+	// has just started takes a while to have the editor ready.
 	await expect
-		.poll(() =>
-			read(page, (state) => ({
-				texts: state.doc.shapes.flatMap((shape) => (shape.text ? [shape.text.content] : [])),
-				patterns: state.doc.groups.filter((group) => group.pattern).length,
-				moves: state.doc.animation.tracks.length > 0,
-			})),
+		.poll(
+			() =>
+				read(page, (state) => ({
+					texts: state.doc.shapes.flatMap((shape) => (shape.text ? [shape.text.content] : [])),
+					patterns: state.doc.groups.filter((group) => group.pattern).length,
+					moves: state.doc.animation.tracks.length > 0,
+				})),
+			{ timeout: 30_000 },
 		)
 		.toEqual({ texts: ["OTTILIA"], patterns: 2, moves: true });
 });
@@ -146,7 +149,7 @@ test("in the editor the word is retyped in all its bands at once, as one undo st
 		read(page, (state) =>
 			state.doc.shapes.flatMap((shape) => (shape.text ? [shape.text.content] : [])),
 		);
-	await expect.poll(async () => (await words()).length).toBeGreaterThan(1);
+	await expect.poll(async () => (await words()).length, { timeout: 30_000 }).toBeGreaterThan(1);
 	const before = await words();
 	expect(new Set(before)).toEqual(new Set(["ŁUKASZ"]));
 	await act(page, (state) =>
@@ -183,6 +186,84 @@ test("it plays by itself once it's left alone, and Play stops it", async ({ page
 	await page.waitForTimeout(500);
 	expect(await time()).toBe(stopped);
 	await expect(button(page, "Play")).toBeVisible();
+
+	// Then the arrow keys take it on and back a hundredth of a second at a time, and leave the
+	// word's other pictures alone.
+	await at.focus();
+	let last = stopped;
+	for (let press = 0; press < 3; press++) {
+		await page.keyboard.press("ArrowRight");
+		await expect.poll(time).toBeGreaterThan(last);
+		last = await time();
+	}
+	expect(last - stopped).toBeLessThan(0.05);
+	await page.keyboard.press("ArrowLeft");
+	await expect.poll(time).toBeLessThan(last);
+	await page.waitForTimeout(500);
+	await expect(page).toHaveURL(/#Ottilia$/);
+});
+
+test("there's never a picture without its word, not between two of them either", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	// Letters that are a while coming, as on a slow connection.
+	await page.route(/\.woff/, async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 1500));
+		await route.continue();
+	});
+	const [shown, leaving] = [0, 1].map((nth) => page.locator("main canvas").nth(nth));
+	const room = () =>
+		shown.evaluate((canvas) => getComputedStyle(canvas.parentElement ?? canvas).backgroundColor);
+	await page.goto("/name#Søren/1/clear");
+	await shown.waitFor();
+	const bare = await room();
+	// Nothing's drawn yet, and the room isn't colored as if it were.
+	expect(await shown.evaluate((canvas: HTMLCanvasElement) => canvas.width)).toBe(300);
+	await expect
+		.poll(() => shown.evaluate((canvas: HTMLCanvasElement) => canvas.width), { timeout: 30_000 })
+		.not.toBe(300);
+	expect(await room()).toBe(bare);
+
+	// The one before is wiped away: fading into the next, light letters would pass through the
+	// color of what's round them on their way to dark ones.
+	const seen = leaving.evaluate(async (canvas) => {
+		const looks: { opacity: string; clip: string }[] = [];
+		const until = performance.now() + 3000;
+		while (performance.now() < until) {
+			await new Promise(requestAnimationFrame);
+			const { opacity, clipPath } = getComputedStyle(canvas);
+			looks.push({ opacity, clip: clipPath });
+		}
+		return looks;
+	});
+	await button(page, "Another look").click();
+	const looks = await seen;
+	expect([...new Set(looks.map(({ opacity }) => opacity))]).toEqual(["1"]);
+	expect(new Set(looks.map(({ clip }) => clip)).size).toBeGreaterThan(1);
+	expect(looks.at(-1)?.clip).toContain("100%");
+});
+
+test("a still saved while it plays is of a moment the word reads best at", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	// Bands run out from under these letters: three times a loop there's a quiet one round them.
+	await page.goto("/name#Søren/2/clear");
+	const at = page.getByRole("slider", { name: "Time" });
+	const time = async () => Number(await at.getAttribute("aria-valuenow"));
+	await expect.poll(time, { timeout: 30_000 }).toBeGreaterThan(0.5);
+	await button(page, "Save").click();
+	const best = [0, 8 / 3, 16 / 3];
+	await expect
+		.poll(async () => {
+			const now = await time();
+			return Math.min(...best.map((one) => Math.abs(one - now)));
+		})
+		.toBeLessThan(0.051);
+	const held = await time();
+	await page.waitForTimeout(400);
+	expect(await time()).toBe(held);
+	await page.keyboard.press("Escape");
+	await expect.poll(time).not.toBe(held);
 });
 
 test.describe("on a phone", () => {

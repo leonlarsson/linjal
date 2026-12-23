@@ -24,7 +24,8 @@ const asked = (word: string, rest: Partial<INameAsked> = {}): INameAsked => ({
 const textsIn = (doc: ReturnType<typeof docOfPlan>) =>
 	doc.shapes.flatMap((shape) => (shape.text ? [shape.text.content] : []));
 
-describe("a word's picture", () => {
+// Dozens of pictures each, which a busy computer takes a while over.
+describe("a word's picture", { timeout: 60_000 }, () => {
 	it("waits for its font once, and is there at once after", async () => {
 		expect(pictureNow(asked("Ada"))).toBeNull();
 		const made = await pictureOf(asked("Ada"));
@@ -49,6 +50,47 @@ describe("a word's picture", () => {
 				expect(texts.every((text) => text.includes("ADA"))).toBe(true);
 			}
 		}
+	});
+
+	it("has no small loop closed in the bands seen inside it, which browsers draw a hole in", async () => {
+		// An Å's ring and counter, and a dot beside its letter; an S has none.
+		for (const [word, loops] of [
+			["Å", 2],
+			["Ö", 3],
+			["S", 0],
+		] as const) {
+			for (const turn of [0, 1, 2]) {
+				const { plan } = await pictureOf(asked(word, { look: "clear", turn }));
+				const doc = docOfPlan(plan);
+				const [, nearest] = doc.shapes.filter((shape) => shape.text).reverse();
+				expect(nearest.stroke.enabled).toBe(true);
+				expect([nearest.stroke.cap, nearest.stroke.join]).toEqual(["round", "round"]);
+				// Each point of a closed loop has two edges, an open curve's ends one.
+				const ends = new Map<string, number>();
+				for (const { a, b } of nearest.edges) {
+					ends.set(a, (ends.get(a) ?? 0) + 1);
+					ends.set(b, (ends.get(b) ?? 0) + 1);
+				}
+				const loose = [...ends.values()].filter((count) => count === 1).length;
+				expect(loose, `${word} ${turn}`).toBeGreaterThanOrEqual(loops * 6);
+				expect(loose > 0, `${word} ${turn}`).toBe(loops > 0);
+			}
+		}
+	});
+
+	it("begins at a moment its word reads best at, where some are better than others", async () => {
+		let count = 0;
+		for (const word of ["Ada", "Søren", "Mateo"]) {
+			for (const turn of [0, 1, 2, 3, 4]) {
+				const { plan } = await pictureOf(asked(word, { look: "clear", turn }));
+				if (plan.clearest.length > 0) {
+					count += 1;
+					expect(plan.clearest, `${word} ${turn}`).toContain(0);
+					expect(Math.max(...plan.clearest)).toBeLessThan(plan.duration);
+				}
+			}
+		}
+		expect(count).toBeGreaterThan(0);
 	});
 
 	it("ends its loop as it began", async () => {

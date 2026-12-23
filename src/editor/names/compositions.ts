@@ -28,6 +28,8 @@ export interface IComposed {
 	layers: TNameLayer[];
 	/** Where the word is, which is always to be seen; null when it's everywhere. */
 	wordBox: IBounds | null;
+	/** The moments the word reads best at, where it doesn't read as well at any. */
+	clearest?: number[];
 }
 
 const middleOf = ({ width, height }: IComposing): TVec => [width / 2, height / 2];
@@ -133,16 +135,18 @@ const forBands = (font: INameFont, { text, at, scale }: INameText): IBandLetters
 /** The width of a line that reaches so far out from letters set for bands. */
 const lineReaching = ({ scale }: IBandLetters, reach: number) => (Math.max(reach, 0) * 2) / scale;
 
-/** A band round the letters, whose reach is asked for at each share of the loop. */
+/**
+ * A band round the letters, whose reach is asked for at each share of the loop. `isNear`: one of
+ * those seen in the middle of the letters' small loops, where none nearer covers it.
+ */
 const bandLayer = (
 	set: IBandLetters,
-	name: string,
-	color: string,
+	{ name, color, isNear }: { name: string; color: string; isNear: boolean },
 	reachAt: (share: number) => number,
 	steps: number,
 ): INameWords =>
 	words(set.letters, name, {
-		line: { color, width: lineReaching(set, reachAt(0)) },
+		line: { color, width: lineReaching(set, reachAt(0)), coversLoops: isNear },
 		motion: [
 			{
 				property: "stroke.width",
@@ -155,6 +159,9 @@ const bandLayer = (
 		],
 		groupName: "Bands",
 	});
+
+/** How many bands it takes, from the letters out, for one to cover their loops to the middle. */
+const NEAR_BANDS = 4;
 
 /** Bands of color that run out from the letters' own outline over the whole picture. */
 export const composeEcho = (composing: IComposing): IComposed => {
@@ -180,18 +187,29 @@ export const composeEcho = (composing: IComposing): IComposed => {
 		const place = count - index;
 		return bandLayer(
 			set,
-			`Band ${place}`,
-			ramp[(place - 1) % ramp.length],
+			{
+				name: `Band ${place}`,
+				color: ramp[(place - 1) % ramp.length],
+				// The first out are a ramp's worth, and then those until one is wider than any loop.
+				isNear: place <= ramp.length + NEAR_BANDS,
+			},
 			(share) => (place - ramp.length * (1 - share)) * step,
 			ramp.length,
 		);
 	});
 	// Whatever color comes out from under them, what the letters lie on is the quiet one.
 	const collar = words(set.letters, "Collar", {
-		line: { color: x, width: lineReaching(set, step * 0.42) },
+		line: { color: x, width: lineReaching(set, step * 0.42), coversLoops: true },
 		groupName: "Bands",
 	});
-	return { layers: [...bands, collar, words(letters, word, { color: c })], wordBox: box };
+	// Each time a band is out whole, another is about to follow it: the word has the most room
+	// round it when the one that's out is as quiet as the collar.
+	const clearest = ramp.flatMap((_, passed) =>
+		tones.quiet.includes(ramp[(ramp.length - passed) % ramp.length])
+			? [(NAME_LOOP * passed) / ramp.length]
+			: [],
+	);
+	return { layers: [...bands, collar, words(letters, word, { color: c })], wordBox: box, clearest };
 };
 
 /** A pattern all round, held off the letters by bands that follow their outline. */
@@ -206,8 +224,7 @@ const composeHeld = (composing: IComposing, isLoud: boolean): IComposed => {
 	const bands = colors.map((color, index) =>
 		bandLayer(
 			set,
-			`Band ${index + 1}`,
-			color,
+			{ name: `Band ${index + 1}`, color, isNear: true },
 			// They swell one after another, as a ripple does.
 			(share) => (index + 1.2 + 0.32 * Math.sin(Math.PI * 2 * share - index * 0.9)) * step,
 			16,

@@ -6,6 +6,7 @@ import { drawDisplayList } from "#/render/drawCanvas";
 import { createNameFrames, type TNameFrames } from "#/render/names/frames";
 
 import type { TNameClock } from "./nameClock";
+import { useMediaQuery } from "./useMediaQuery";
 
 import styles from "./NamePicture.module.css";
 
@@ -14,7 +15,7 @@ const REST_MS = 700;
 const MAKE_AHEAD_MS = 250;
 
 /** How long one picture takes to give way to the next. */
-const FADE_MS = 280;
+const WIPE_MS = 280;
 
 /** A drag this far across the picture goes to the next one, or the one before. */
 const SWIPE = 48;
@@ -35,8 +36,8 @@ interface INamePictureProps {
 
 /**
  * A word's picture, moving. It draws by itself, outside React, from frames made by workers: the
- * page only says which picture, and whether it plays. One picture gives way to the next softly,
- * and starts to move once nothing's been typed for a moment.
+ * page only says which picture, and whether it plays. One picture is wiped away to show the next,
+ * which starts to move once nothing's been typed for a moment.
  */
 export const NamePicture = ({
 	plan,
@@ -55,8 +56,9 @@ export const NamePicture = ({
 	/** What's on the canvas now, so the same thing isn't drawn again. */
 	const drawn = useRef<{ list: unknown; plan: INamePlan; look: string } | null>(null);
 	const [room, setRoom] = useState({ width: 0, height: 0 });
-	const latest = useRef({ room, isWhole });
-	latest.current = { room, isWhole };
+	const prefersStill = useMediaQuery("(prefers-reduced-motion: reduce)");
+	const latest = useRef({ room, isWhole, prefersStill });
+	latest.current = { room, isWhole, prefersStill };
 
 	/** Draws the frame at the playhead, if it isn't there already. Whether the playhead has to wait for it. */
 	const draw = (): boolean => {
@@ -65,7 +67,7 @@ export const NamePicture = ({
 			leaving.current,
 			frames.current?.at(clock.time()) ?? null,
 		];
-		const { room: size, isWhole: standsWhole } = latest.current;
+		const { room: size, isWhole: standsWhole, prefersStill: holdsStill } = latest.current;
 		const ctx = shown?.getContext("2d");
 		if (!shown || !ctx || !frame || size.width < 1 || size.height < 1) {
 			return true;
@@ -79,13 +81,14 @@ export const NamePicture = ({
 			return frame.isBehind;
 		}
 		if (above && was && was.plan !== frame.plan && was.look === look) {
-			// The one before stays over the new one, and fades.
+			// The one before stays over the new one, and is wiped off it from the left. It never
+			// fades: light letters turning into dark ones pass through a moment with none.
 			above.width = width;
 			above.height = height;
 			above.getContext("2d")?.drawImage(shown, 0, 0);
-			above.animate([{ opacity: 1 }, { opacity: 0 }], {
-				duration: FADE_MS,
-				easing: "ease-out",
+			above.animate([{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 0 100%)" }], {
+				duration: holdsStill ? 0 : WIPE_MS,
+				easing: "ease-in-out",
 				fill: "forwards",
 			});
 		}
@@ -97,6 +100,11 @@ export const NamePicture = ({
 		const by = scale * sharpness;
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		ctx.clearRect(0, 0, width, height);
+		if (!standsWhole) {
+			// Past its edges the room is the color of its ground.
+			ctx.fillStyle = frame.plan.ground;
+			ctx.fillRect(0, 0, width, height);
+		}
 		drawDisplayList(
 			ctx,
 			frame.list,
@@ -187,7 +195,6 @@ export const NamePicture = ({
 		<div
 			ref={stage}
 			className={styles.stage}
-			style={isWhole ? undefined : { backgroundColor: plan?.ground }}
 			onPointerDown={(event) => {
 				press.current = event.isPrimary ? { x: event.clientX, y: event.clientY } : null;
 			}}

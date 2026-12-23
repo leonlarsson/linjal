@@ -35,7 +35,7 @@ interface INameSaveMenuProps {
 	docFor: (shape: TNameShapeId) => Promise<TDoc>;
 	/** The shape that's shown, which everything but the PNGs by name is of. */
 	shape: TNameShapeId;
-	/** Where the picture is in its loop, which a still is of. */
+	/** The moment of its loop that a still is of. */
 	timeNow: () => number;
 	/** Holds the picture as it is while someone picks what to make of it, and until that's made. */
 	onHold: (isHeld: boolean) => void;
@@ -51,7 +51,7 @@ export const NameSaveMenu = ({ docFor, shape, timeNow, onHold }: INameSaveMenuPr
 	const [filmed, setFilmed] = useState<TDoc | null>(null);
 	const isHeld = isOpen || isMaking || exported !== null || filmed !== null;
 	useEffect(() => onHold(isHeld), [isHeld, onHold]);
-	/** The picture as it was when the menu opened: what was seen is what's saved. */
+	/** The picture as it stands while the menu is open: what's seen is what's saved. */
 	const time = useRef(0);
 	/** The one to share, begun as the menu opens: a browser only lets a fresh click share. */
 	const shared = useRef<Promise<File> | null>(null);

@@ -76,3 +76,20 @@ export const placeInRoom = (
 		y: along(room.height, height, (minY + maxY) / 2),
 	};
 };
+
+/**
+ * The moment for a still of a picture that was moving when it was asked for: the nearest one at
+ * which the word reads best. Someone who stopped it themselves gets the very moment they stopped at.
+ */
+export const clearestNear = (
+	{ clearest, duration }: Pick<INamePlan, "clearest" | "duration">,
+	time: number,
+) => {
+	const awayFrom = (moment: number) => {
+		const apart = Math.abs(moment - time);
+		return Math.min(apart, duration - apart);
+	};
+	return clearest.length === 0
+		? time
+		: clearest.reduce((best, moment) => (awayFrom(moment) < awayFrom(best) ? moment : best));
+};

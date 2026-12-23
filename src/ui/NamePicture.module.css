@@ -1,4 +1,4 @@
-/* The room the picture fills, the color of its ground until it's there. */
+/* The room the picture fills. */
 .stage {
 	position: relative;
 	flex: 1;
@@ -8,7 +8,6 @@
 	background: var(--bg);
 	/* A swipe across goes to another picture; up and down is the browser's. */
 	touch-action: pan-y;
-	transition: background-color 280ms ease-out;
 }
 
 .canvas,
@@ -20,8 +19,8 @@
 	height: 100%;
 }
 
-/* The picture before, over the one that takes its place while it fades. */
+/* The picture before, over the one that takes its place while it's wiped away. */
 .leaving {
-	opacity: 0;
+	clip-path: inset(0 0 0 100%);
 	pointer-events: none;
 }

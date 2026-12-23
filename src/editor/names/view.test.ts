@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { placeInRoom, shapeForWindow } from "./view";
+import { clearestNear, placeInRoom, shapeForWindow } from "./view";
 
 const plan = {
 	width: 1290,
@@ -56,5 +56,18 @@ describe("where a picture goes in the room for it", () => {
 	it("covers the room with a picture of words all over", () => {
 		const place = placeInRoom({ ...plan, wordBox: null }, { width: 390, height: 200 }, false);
 		expect(place.scale).toBeCloseTo(390 / 1290);
+	});
+});
+
+describe("the moment a still is of", () => {
+	it("is the nearest one the word reads best at, round the end of the loop too", () => {
+		const moves = { duration: 8, clearest: [0, 8 / 3, 16 / 3] };
+		expect(clearestNear(moves, 1.1)).toBe(0);
+		expect(clearestNear(moves, 1.5)).toBeCloseTo(8 / 3);
+		expect(clearestNear(moves, 7.4)).toBe(0);
+	});
+
+	it("is the one that's up where the word reads as well at any", () => {
+		expect(clearestNear({ duration: 8, clearest: [] }, 1.1)).toBe(1.1);
 	});
 });

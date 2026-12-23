@@ -137,6 +137,7 @@ export const planOf = (
 		height,
 		ground: quietTones[0],
 		duration: NAME_LOOP,
+		clearest: [],
 		...composed,
 	};
 };

@@ -14,6 +14,7 @@ const planOf = (name: string): INamePlan => ({
 	duration: 1,
 	layers: [],
 	wordBox: null,
+	clearest: [],
 });
 
 /** A frame whose one outline takes `numbers` numbers, its width saying which frame it is. */

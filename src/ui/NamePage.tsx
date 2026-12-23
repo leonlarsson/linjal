@@ -15,7 +15,7 @@ import { FIRST_WORDS } from "#/editor/names/firstWords";
 import { nameFromLink, nameToLink, type TNameLink } from "#/editor/names/link";
 import { type INamePicture, pictureOf } from "#/editor/names/make";
 import { type INameAsked, lookOf, type TNameLook } from "#/editor/names/plan";
-import { nameShapeOf, shapeForWindow, type TNameShapeId } from "#/editor/names/view";
+import { clearestNear, nameShapeOf, shapeForWindow, type TNameShapeId } from "#/editor/names/view";
 import { wordOf } from "#/editor/names/word";
 import { patternToLink } from "#/editor/patternLink";
 import { openOnArrival, readKeptSoon } from "#/editor/persistence";
@@ -88,13 +88,16 @@ const NamePlayBar = ({
 	isPlaying: boolean;
 	onPlayingChange: (isPlaying: boolean) => void;
 }) => {
-	// As it's shown, to a tenth of a second: it doesn't need every frame.
-	const tenths = useSyncExternalStore(clock.onChange, () => Math.floor(clock.time() * 20));
+	// Playing, it doesn't need every frame. Stopped, it has the time exactly: an arrow key moves it
+	// on from there by less than that.
+	const time = useSyncExternalStore(clock.onChange, () =>
+		isPlaying ? Math.floor(clock.time() * 20) / 20 : clock.time(),
+	);
 	return (
 		<PlayBar
 			isPlaying={isPlaying}
 			onPlayingChange={onPlayingChange}
-			time={Math.min(tenths / 20, duration)}
+			time={Math.min(time, duration)}
 			duration={duration}
 			onScrub={(time) => clock.set(Math.min(time, duration - 0.001))}
 		/>
@@ -169,6 +172,17 @@ export const NamePage = () => {
 	const [wantsPlaying, setWantsPlaying] = useState<boolean | null>(null);
 	const [isHeld, setHeld] = useState(false);
 	const isPlaying = wantsPlaying ?? !isStill;
+	/** The moment a still is of: where it was stopped, or while it plays the clearest one near by. */
+	const stillTime = () =>
+		isPlaying && picture ? clearestNear(picture.plan, clock.time()) : clock.time();
+	const latestStillTime = useRef(stillTime);
+	latestStillTime.current = stillTime;
+	// Held while someone picks what to save, it shows the moment they'd get.
+	useEffect(() => {
+		if (isHeld) {
+			clock.set(latestStillTime.current());
+		}
+	}, [isHeld, clock]);
 
 	const type = (text: string) => {
 		setTyped(text);
@@ -348,7 +362,7 @@ export const NamePage = () => {
 										<NameSaveMenu
 											docFor={docFor}
 											shape={shape}
-											timeNow={clock.time}
+											timeNow={stillTime}
 											onHold={setHeld}
 										/>
 									</div>

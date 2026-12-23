@@ -12,8 +12,13 @@ import {
 	type TText,
 	type TTrack,
 } from "#/doc/schema";
-import { filledShapeFromPathData } from "#/doc/svgPath";
-import type { IBounds, TVec } from "#/lib/math";
+import {
+	filledShapeFromPathData,
+	type ISubpath,
+	networkOfSubpaths,
+	parsePathData,
+} from "#/doc/svgPath";
+import { boundsOf, type IBounds, type TVec } from "#/lib/math";
 
 import { DEFAULT_GRID, type IPatternPicture } from "../patternLink";
 import type { TPatternSettings } from "../patterns";
@@ -41,6 +46,8 @@ export interface INamePlan {
 	layers: TNameLayer[];
 	/** Where the word is, which is always to be seen; null when it's everywhere. */
 	wordBox: IBounds | null;
+	/** The moments the word reads best at, in seconds; empty when it reads as well at any. */
+	clearest: number[];
 }
 
 /** Words set in a font: how they're set, their letters' outlines, and where they go. */
@@ -83,8 +90,11 @@ export interface INameWords {
 	name: string;
 	letters: INameText;
 	color: string | null;
-	/** A line round the letters, this wide on both sides together, in the letters' own space. */
-	line: { color: string; width: number } | null;
+	/**
+	 * A line round the letters, this wide on both sides together, in the letters' own space.
+	 * `coversLoops`: it's wider than their small loops are, and seen in the middle of them.
+	 */
+	line: { color: string; width: number; coversLoops: boolean } | null;
 	motion: INameTrack[];
 	/** The group it's kept in with those beside it that name the same one. */
 	groupName: string | null;
@@ -109,6 +119,39 @@ const drawnLetters = (outlines: string[]): TDrawnLetters => {
 	};
 };
 
+/** A dot, beside its letter: one that's no taller than this share of the letters' size. */
+const DOT = 0.3;
+
+/** A loop as a line to each of its curves. */
+const openedLoop = ({ start, pieces }: ISubpath): ISubpath[] => {
+	let at = start;
+	return [...pieces, { to: start, c1: null, c2: null }].flatMap((piece) => {
+		const from = at;
+		at = piece.to;
+		const isNothing = !piece.c1 && Math.hypot(at[0] - from[0], at[1] - from[1]) < 1e-6;
+		return isNothing ? [] : [{ start: from, pieces: [piece], isClosed: false }];
+	});
+};
+
+/**
+ * Letters for a line that's wider than their small loops are: a counter, the ring of an Å, a dot.
+ * Browsers leave a hole in the middle of a small loop with a wide line round it. Each of its
+ * curves a line of its own, with round ends, covers the same and leaves none.
+ */
+const lettersForWideLine = ({ outlines, text }: INameText): TDrawnLetters => {
+	const subpaths = outlines.flatMap((outline) => {
+		const loops = parsePathData(outline).map((loop) => {
+			const { minY, maxY } = boundsOf([loop.start, ...loop.pieces.map(({ to }) => to)]);
+			return { loop, height: maxY - minY };
+		});
+		const tallest = Math.max(...loops.map(({ height }) => height));
+		return loops.flatMap(({ loop, height }) =>
+			height < tallest || height < text.size * DOT ? openedLoop(loop) : [loop],
+		);
+	});
+	return { ...networkOfSubpaths(subpaths, { closesOpenSubpaths: false }), surfaces: {} };
+};
+
 /** The document of a word's picture: real text, real pattern groups, and their keyframes. */
 export const docOfPlan = (plan: INamePlan): TDoc => {
 	const shapes: TShape[] = [];
@@ -116,10 +159,13 @@ export const docOfPlan = (plan: INamePlan): TDoc => {
 	const tracks: TTrack[] = [];
 	// Bands round a word are all the one outline, which is read once.
 	const drawn = new Map<string[], TDrawnLetters>();
-	const shapeOfText = (letters: INameText, name: string) => {
+	const drawnForWideLine = new Map<string[], TDrawnLetters>();
+	const shapeOfText = (letters: INameText, name: string, hasWideLine = false) => {
 		const { text, outlines, middle, at, scale, rotation } = letters;
-		const made = drawn.get(outlines) ?? drawnLetters(outlines);
-		drawn.set(outlines, made);
+		const known = hasWideLine ? drawnForWideLine : drawn;
+		const made =
+			known.get(outlines) ?? (hasWideLine ? lettersForWideLine(letters) : drawnLetters(outlines));
+		known.set(outlines, made);
 		const shape = newShape({
 			name,
 			text,
@@ -183,7 +229,7 @@ export const docOfPlan = (plan: INamePlan): TDoc => {
 			group = makeGroup(groupName);
 			groups.push(group);
 		}
-		const shape = shapeOfText(letters, name);
+		const shape = shapeOfText(letters, name, line?.coversLoops);
 		shape.groupId = group?.id ?? null;
 		shape.fill = color ? { kind: "solid", color } : null;
 		if (line) {
