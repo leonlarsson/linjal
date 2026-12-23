@@ -1970,10 +1970,7 @@ test("suns and moons are added, put in front of each other, placed on the pictur
 		await expect(page.getByRole("slider", { name: "Line width" })).toBeHidden();
 	}
 	await search.fill("");
-	// Left empty, the search gives its row back to the throws, which moves everything under it.
-	await search.blur();
-	await expect(page.getByRole("button", { name: "Randomize" })).toBeVisible();
-
+	// Left empty, the search gives its row back to the throws, and a click that leaves it still lands.
 	await page.getByRole("button", { name: "Add sun or moon" }).click();
 	await expect.poll(order).toEqual(["o1", "o2"]);
 	const rowOf = (place: number) =>
