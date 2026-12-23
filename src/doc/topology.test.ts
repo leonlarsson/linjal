@@ -50,6 +50,61 @@ const withMiddleAt = (doc: TDoc, middleId: string, [x, y]: TVec) =>
 const middleOf = (doc: TDoc) =>
 	doc.shapes[0].points.find((point) => Math.hypot(point.x, point.y) < 1)?.id ?? "";
 
+describe("surfaces among loose lines", () => {
+	const point = (id: string, x: number, y: number) => ({
+		id,
+		x,
+		y,
+		isDot: false,
+		cornerRadius: null,
+	});
+	const loose = Array.from({ length: 40 }, (_, i) => [
+		point(`a${i}`, i * 5, 200),
+		point(`b${i}`, i * 5, 220),
+	]).flat();
+	const looseEdges = Array.from({ length: 40 }, (_, i) => ({
+		id: `l${i}`,
+		a: `a${i}`,
+		b: `b${i}`,
+	}));
+	const surfacesWith = (points: typeof loose, edges: object[]) =>
+		freshTopologyOf(
+			newShape({
+				points: [...loose, ...points],
+				edges: [...looseEdges.slice(0, 20), ...edges, ...looseEdges.slice(20)],
+			} as Partial<TShape>),
+		).surfaces;
+	const corners = [point("p", 0, 0), point("q", 50, 0), point("r", 50, 50), point("s", 0, 50)];
+
+	it("are none for the lines, or for a chain that never comes round", () => {
+		expect(surfacesWith([], [])).toEqual([]);
+		const chain = [
+			{ id: "1", a: "p", b: "q" },
+			{ id: "2", a: "r", b: "q" },
+			{ id: "3", a: "r", b: "s" },
+			// To a point that isn't there: no loop closes through it.
+			{ id: "4", a: "s", b: "gone" },
+			{ id: "5", a: "gone", b: "p" },
+		];
+		expect(surfacesWith(corners, chain)).toEqual([]);
+	});
+
+	it("are found as ever once edges close, whichever way each runs", () => {
+		const round = [
+			{ id: "1", a: "p", b: "q" },
+			{ id: "3", a: "r", b: "s" },
+			{ id: "2", a: "r", b: "q" },
+			{ id: "4", a: "p", b: "s" },
+		];
+		expect(surfacesWith(corners, round).map((one) => one.key)).toEqual(["1+2+3+4"]);
+		const lens = [
+			{ id: "1", a: "p", b: "q", handleA: [10, 20], handleB: [-10, 20] },
+			{ id: "2", a: "p", b: "q", handleA: [10, -20], handleB: [-10, -20] },
+		];
+		expect(surfacesWith(corners.slice(0, 2), lens)).toHaveLength(1);
+	});
+});
+
 describe("surfaces while edges cross", () => {
 	it("are all still there, wherever a point is dragged, and nothing's kept once none cross", () => {
 		const start = wheel();

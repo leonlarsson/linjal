@@ -1,0 +1,52 @@
+{
+	"name": "Needle",
+	"note": "One motif that draws itself: with `unpickedShare` at 1 every stitch is out before the first goes in again. The lines marked on the cloth (`chalkStrength`) stay to show where they'll go.",
+	"v": 5,
+	"pattern": {
+		"kind": "sashiko",
+		"variant": "waves",
+		"seed": 4,
+		"size": 190,
+		"angle": 0,
+		"lineWidth": 4.5,
+		"colors": [
+			"#e9dfca",
+			"#b5342b"
+		],
+		"sashiko": {
+			"unpickedShare": 1,
+			"chalkStrength": 0.45,
+			"hems": [
+				{
+					"id": "h1",
+					"rowCount": 2
+				}
+			],
+			"stitchLength": 0.09
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
