@@ -2,4 +2,13 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 	<url><loc>https://linjal.app/</loc></url>
 	<url><loc>https://linjal.app/patterns</loc></url>
+	<url><loc>https://linjal.app/template/prism</loc></url>
+	<url><loc>https://linjal.app/template/kaleidoscope</loc></url>
+	<url><loc>https://linjal.app/template/neon-street</loc></url>
+	<url><loc>https://linjal.app/template/mona-lisa</loc></url>
+	<url><loc>https://linjal.app/template/lit-gem</loc></url>
+	<url><loc>https://linjal.app/template/light-show</loc></url>
+	<url><loc>https://linjal.app/template/spectrum</loc></url>
+	<url><loc>https://linjal.app/template/spotlights</loc></url>
+	<url><loc>https://linjal.app/template/solar-system</loc></url>
 </urlset>

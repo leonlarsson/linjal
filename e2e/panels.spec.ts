@@ -2182,6 +2182,18 @@ test("each page says what it is to search engines and link previews", async ({ p
 		expect((await request.get(path)).ok(), path).toBe(true);
 	}
 
+	// A template's page is known by its own name and address; one that isn't there is the editor's.
+	const template = await (await request.get("/template/neon-street")).text();
+	expect(template).toContain("<title>Neon Street template — Linjal</title>");
+	expect(template).toContain(
+		'content="A rainy street at night with animated neon. A free template',
+	);
+	expect(template).toContain(
+		'<link rel="canonical" href="https://linjal.app/template/neon-street"/>',
+	);
+	const missing = await (await request.get("/template/nothing-here")).text();
+	expect(missing).toContain('<link rel="canonical" href="https://linjal.app"/>');
+
 	// A share link's page may be read, or X draws no preview of it, but it isn't to be indexed.
 	const robots = await (await request.get("/robots.txt")).text();
 	for (const path of ["/p/", "/d/"]) {
