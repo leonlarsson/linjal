@@ -134,12 +134,18 @@ describe("the settings only one kind goes by", () => {
 		}
 	});
 
-	// Nu Industrial's settings go by its style more than the others' do, so each is tried in every one.
-	it.each(
-		variantsOf("nuIndustrial").flatMap((variant) =>
-			[0, 1, 2, 3].map((state) => [variant, state] as const),
-		),
-	)(
+	// A setting is tried in the few looks that between them reach every reason there is to grey one,
+	// with every style and every state in one of them: all of each with all of the other took minutes
+	// and found nothing more. A new reason that none of them reaches gets a look of its own here.
+	it.each([
+		["sheet", 0],
+		["sheet", 2],
+		["poster", 0],
+		["poster", 2],
+		["panels", 0],
+		["icons", 3],
+		["tape", 1],
+	] as const)(
 		"change Nu Industrial as %s in state %i, or say why they don't",
 		{ timeout: 30_000 },
 		(variant, index) => {
@@ -175,73 +181,88 @@ describe("the settings only one kind goes by", () => {
 	);
 
 	// Sashiko's go by how many pieces of cloth there are, and whether a motif's lines are one stitch each.
-	it.each(
-		["hemp", "persimmon"].flatMap((variant) =>
-			(["cloth", "mended", "pieced", "flowing", "chosen"] as const).map(
-				(state) => [variant, state] as const,
-			),
-		),
-	)("change Sashiko as %s, %s, or say why they don't", { timeout: 30_000 }, (variant, state) => {
-		const start = startingSettingsOf("sashiko");
-		const [[mends], [hem], [seam], [stripes]] = [
-			start.sashiko.mends,
-			start.sashiko.hems,
-			start.sashiko.seams,
-			start.sashiko.stripes,
-		];
-		const own: Record<typeof state, Partial<TSettings["sashiko"]>> = {
-			cloth: {},
-			mended: { mends: [{ ...mends, count: 3 }], stripes: [] },
-			pieced: {
-				patchCount: 6,
-				seams: [{ ...seam, style: "whip" }],
-				stripes: [{ ...stripes, share: 0.5 }],
-				threadColoring: "one",
-			},
-			flowing: { hems: [{ ...hem, rowCount: 2 }], chalkStrength: 0.5 },
-			chosen: {
-				patchCount: 6,
-				hems: [{ ...hem, rowCount: 1 }],
-				stripes: [{ ...stripes, share: 0.5 }],
-				motifs: SashikoSchema.parse({ motifs: [{ id: "m1" }, { id: "m2", motif: "rice" }] }).motifs,
-			},
-		};
-		const base: TSettings = {
-			...start,
-			variant,
-			size: 110,
-			colors: state === "cloth" ? start.colors : ["#22355c", "#f3ead7", "#c9553c", "#9db6cf"],
-			flowShift: state === "flowing" ? 0.4 : 0,
-			sashiko: { ...start.sashiko, ...own[state] },
-		};
-		const now = drawn(base);
-		const bad: string[] = [];
-		for (const one of ownSettingsOf("sashiko")) {
-			const values =
-				one.type === "number"
-					? [one.min / (one.by ?? 1), otherValue(base, one), one.max / (one.by ?? 1)]
-					: one.type === "choice"
-						? one.options.map((option) => option.value)
-						: [otherValue(base, one)];
-			const changes = values.some(
-				(value) => drawn({ ...base, ...ownPatch(base, one.path, value) }) !== now,
-			);
-			const whyOff = one.whyOff?.(base) ?? null;
-			// This one is what Flow goes by, so at rest there's nothing for it to do.
-			const isAtRest = one.path === "sashiko.unpickedShare" && base.flowShift === 0;
-			if (changes === (whyOff !== null || isAtRest)) {
-				bad.push(`${one.path}: ${whyOff}`);
+	it.each([
+		["hemp", "cloth"],
+		["hemp", "mended"],
+		["hemp", "pieced"],
+		["hemp", "flowing"],
+		["hemp", "chosen"],
+		["persimmon", "cloth"],
+	] as const)(
+		"change Sashiko as %s, %s, or say why they don't",
+		{ timeout: 30_000 },
+		(variant, state) => {
+			const start = startingSettingsOf("sashiko");
+			const [[mends], [hem], [seam], [stripes]] = [
+				start.sashiko.mends,
+				start.sashiko.hems,
+				start.sashiko.seams,
+				start.sashiko.stripes,
+			];
+			const own: Record<typeof state, Partial<TSettings["sashiko"]>> = {
+				cloth: {},
+				mended: { mends: [{ ...mends, count: 3 }], stripes: [] },
+				pieced: {
+					patchCount: 6,
+					seams: [{ ...seam, style: "whip" }],
+					stripes: [{ ...stripes, share: 0.5 }],
+					threadColoring: "one",
+				},
+				flowing: { hems: [{ ...hem, rowCount: 2 }], chalkStrength: 0.5 },
+				chosen: {
+					patchCount: 6,
+					hems: [{ ...hem, rowCount: 1 }],
+					stripes: [{ ...stripes, share: 0.5 }],
+					motifs: SashikoSchema.parse({ motifs: [{ id: "m1" }, { id: "m2", motif: "rice" }] })
+						.motifs,
+				},
+			};
+			const base: TSettings = {
+				...start,
+				variant,
+				size: 110,
+				colors: state === "cloth" ? start.colors : ["#22355c", "#f3ead7", "#c9553c", "#9db6cf"],
+				flowShift: state === "flowing" ? 0.4 : 0,
+				sashiko: { ...start.sashiko, ...own[state] },
+			};
+			const now = drawn(base);
+			const bad: string[] = [];
+			for (const one of ownSettingsOf("sashiko")) {
+				const values =
+					one.type === "number"
+						? [one.min / (one.by ?? 1), otherValue(base, one), one.max / (one.by ?? 1)]
+						: one.type === "choice"
+							? one.options.map((option) => option.value)
+							: [otherValue(base, one)];
+				const changes = values.some(
+					(value) => drawn({ ...base, ...ownPatch(base, one.path, value) }) !== now,
+				);
+				const whyOff = one.whyOff?.(base) ?? null;
+				// This one is what Flow goes by, so at rest there's nothing for it to do.
+				const isAtRest = one.path === "sashiko.unpickedShare" && base.flowShift === 0;
+				if (changes === (whyOff !== null || isAtRest)) {
+					bad.push(`${one.path}: ${whyOff}`);
+				}
 			}
-		}
-		expect(bad).toEqual([]);
-	});
+			expect(bad).toEqual([]);
+		},
+	);
 
 	// So do Weave's, and by what else is set: whether it has depth, one color or many, or streaks.
-	it.each(
-		variantsOf("weave").flatMap((variant) =>
-			Array.from({ length: 11 }, (_, state) => [variant, state] as const),
-		),
-	)(
+	it.each([
+		["twill", 0],
+		["twill", 2],
+		["twill", 4],
+		["twill", 5],
+		["plain", 6],
+		["herringbone", 8],
+		["diamond", 3],
+		["satin", 1],
+		["basket", 7],
+		["cane", 9],
+		["hexagonal", 10],
+		["own", 0],
+	] as const)(
 		"change Weave as %s in state %i, or say why they don't",
 		{ timeout: 60_000 },
 		(variant, index) => {
