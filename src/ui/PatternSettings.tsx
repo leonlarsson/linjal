@@ -23,8 +23,14 @@ import {
 	CONNECTION_SETTINGS,
 	freeIdIn,
 	HOTSPOT_SETTINGS,
+	type IOwnList,
+	itemSettingsOf,
+	itemsOf,
+	itemsPatch,
 	MOST_HOTSPOTS,
 	newHotspot,
+	newItemFor,
+	OWN_LISTS,
 	ownGroupsOf,
 	ownPatch,
 	ownPathIn,
@@ -65,6 +71,7 @@ import {
 	whyLeftOut,
 	whyLinePositionIsOff,
 	whyNoAngle,
+	whyNoLineWidth,
 	whySharesDontApply,
 	withHotspotsOf,
 	withKind,
@@ -182,6 +189,7 @@ const drawKindPicture = (
 				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
 				dither: DEFAULT_PATTERN.dither,
 				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
+				oneLine: DEFAULT_PATTERN.oneLine,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -821,6 +829,74 @@ const Hotspots = ({ heat, count, places, keyOf, onChange }: IHotspotsProps) => {
 	);
 };
 
+interface IMoreOfProps {
+	list: IOwnList;
+	settings: Omit<TPatternSettings, "box">;
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (patch: Partial<TPatternSettings>) => void;
+}
+
+/** What a list of a kind's own holds past the first, whose fields are above it, and its Add. */
+const MoreOf = ({ list, settings, keyOf, onChange }: IMoreOfProps) => {
+	const items = itemsOf(settings, list);
+	const more = items.slice(1);
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = more.find((one) => one.id === pickedId) ?? more.at(-1);
+	const fields = itemSettingsOf(settings, list);
+	const [main] = fields;
+	// The first is off: another beside it would be the only one, with the fields above greyed.
+	const isOff = !items[0] || ["none", 0].includes(items[0][main.path as "id"]);
+	const isFull = items.length >= list.most;
+	const change = (next: { id: string }[]) => onChange(itemsPatch(settings, list, next));
+	const name = list.name.toLowerCase();
+	const addButton = (
+		<Button
+			size="sm"
+			icon="plus"
+			disabled={isOff || isFull}
+			disabledReason={isFull ? `${list.most} at most` : `Turn on the first ${name} above first`}
+			onClick={() => {
+				const added = newItemFor(settings, list);
+				change([...items, added]);
+				setPickedId(added.id);
+			}}
+		>
+			{`Add ${name}`}
+		</Button>
+	);
+	return (
+		<PickList add={isOff || isFull ? addButton : <Tooltip label={list.hint}>{addButton}</Tooltip>}>
+			{more.map((one, i) => (
+				<OwnedFields
+					key={one.id}
+					name={`${list.name} ${i + 2}`}
+					owner={
+						<PickRow
+							name={`${list.name} ${i + 2}`}
+							sample={null}
+							text={`${i + 2}: ${list.textOf(one)}`}
+							isPicked={one === picked}
+							onPick={() => setPickedId(one.id)}
+							onRemove={() => change(items.filter((other) => other !== one))}
+						/>
+					}
+				>
+					{one === picked && (
+						<ItemFields
+							name={`${name} ${i + 2}`}
+							path={list.path}
+							item={one}
+							settings={fields}
+							keyOf={keyOf}
+							onChange={(next) => change(withItem(items, next))}
+						/>
+					)}
+				</OwnedFields>
+			))}
+		</PickList>
+	);
+};
+
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
 const withEnd = (pointIds: string[], end: number, id: string) =>
 	pointIds.map((one, i) => (i === end ? id : one === id ? pointIds[end] : one));
@@ -1239,6 +1315,7 @@ const MOTION_ICONS: Record<string, TIconName> = {
 	turn: "rotateCw",
 	drift: "waves",
 	flow: "wind",
+	draw: "pencil",
 	pulse: "zap",
 };
 
@@ -1711,6 +1788,7 @@ export const PatternSettings = ({
 			: undefined;
 	const linesOff =
 		isDrawn || settings.hasLines || !lineSwitch ? null : `Turn on ${lineSwitch.label} first.`;
+	const noLineWidth = whyNoLineWidth(settings);
 	// An old Map's Line color was its outlines' alone, so it waits for them like the rest.
 	const colorOff = linesAreOn(settings)
 		? null
@@ -2248,25 +2326,33 @@ export const PatternSettings = ({
 							>
 								{group.settings
 									.filter((one) => !one.ownerPath)
-									.map((one) => {
+									.map((one, i, owners) => {
 										const owned = group.settings.filter(({ ownerPath }) => ownerPath === one.path);
-										return owned.length === 0 ? (
-											ownField(one)
-										) : (
-											<OwnedFields
-												key={one.path}
-												name={one.name}
-												namePrefix={one.name}
-												owner={ownField(one)}
-											>
-												{owned.map(ownField)}
-											</OwnedFields>
+										const field =
+											owned.length === 0 ? (
+												ownField(one)
+											) : (
+												<OwnedFields name={one.name} namePrefix={one.name} owner={ownField(one)}>
+													{owned.map(ownField)}
+												</OwnedFields>
+											);
+										// Under the last field of a list that can hold more than the first.
+										const list = OWN_LISTS.find(({ path }) => one.path.startsWith(`${path}.*.`));
+										const isLast = !owners[i + 1]?.path.startsWith(`${list?.path}.*.`);
+										return (
+											<Fragment key={one.path}>
+												{field}
+
+												{list && isLast && (
+													<MoreOf list={list} settings={settings} keyOf={keyOf} onChange={change} />
+												)}
+											</Fragment>
 										);
 									})}
 							</Group>
 						))}
 
-					{(isAll ? lines !== "none" : isDrawn) && (
+					{(isAll ? lines !== "none" : isDrawn && !noLineWidth) && (
 						<Group
 							title={linesToggle ? lineSwitch.label : "Lines"}
 							foldId="lines"
@@ -2287,13 +2373,13 @@ export const PatternSettings = ({
 							<SliderField
 								label="Line width"
 								action={keyOf("lineWidth", "line width")}
-								hint={linesOff ?? "How wide its lines are."}
+								hint={linesOff ?? noLineWidth ?? "How wide its lines are."}
 								value={settings.lineWidth}
 								min={0.5}
 								max={lines === "cells" || lines === "outlines" ? 12 : 24}
 								step={0.5}
 								suffix="px"
-								disabled={!!linesOff}
+								disabled={!!(linesOff ?? noLineWidth)}
 								onChange={(lineWidth) => change({ lineWidth })}
 							/>
 

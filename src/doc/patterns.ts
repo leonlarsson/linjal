@@ -31,7 +31,11 @@ import {
 	truchetIn,
 } from "./patternMarks";
 import { nuIndustrialIn } from "./patternNuIndustrial";
+import { oneLineIn } from "./patternOneLine";
+import { ONE_LINE_COLORS, withOneLineLook } from "./patternOneLineLooks";
 import {
+	itemsOf,
+	OWN_LISTS,
 	ownItemName,
 	ownSettingName,
 	ownSettingsOf,
@@ -81,6 +85,7 @@ import {
 	FacetsSchema,
 	HeatSchema,
 	NuIndustrialSchema,
+	OneLineSchema,
 	type TDoc,
 	type TGroup,
 	type TPaint,
@@ -216,6 +221,8 @@ export interface IPatternKind {
 	colorSets?: IColorSet[];
 	/** Its colors turn (`colorOffset`) in a way of its own, the backdrop with them, not by blending. */
 	turnsOwnColors?: boolean;
+	/** With `turnsOwnColors`: its first color, the backdrop, doesn't turn with the rest. */
+	keepsBackdrop?: boolean;
 }
 
 const LAYER_VARIANTS: IPatternVariant[] = [
@@ -224,6 +231,9 @@ const LAYER_VARIANTS: IPatternVariant[] = [
 ];
 
 const MESH_USES: TPatternSetting[] = ["size", "stray", "coloring"];
+
+/** Why a One line in any other style has no number of keys. */
+const ONLY_KEYS = "Only the Keys style is made of keys.";
 
 export const PATTERN_KINDS: IPatternKind[] = [
 	{
@@ -728,6 +738,37 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Sterile", colors: ["#f7f7f3", "#0d0d0c"] },
 		],
 	},
+	{
+		id: "oneLine",
+		name: "One line",
+		family: "lines",
+		uses: ["size", "stray", "count", "angle"],
+		addedIn: 5,
+		sizeHint: "How far apart the line runs from itself.",
+		strayName: "Twistiness",
+		strayHint: "How far the line strays from an even way: straight runs when low, turns when high.",
+		countName: "Keys",
+		countHint: "How many keys lie side by side: at 1 the line winds in and out once.",
+		countRange: [1, 24],
+		variants: [
+			{ value: "folded", label: "Folded", leavesOut: { count: ONLY_KEYS } },
+			{ value: "wander", label: "Wander", leavesOut: { count: ONLY_KEYS } },
+			{ value: "switchback", label: "Switchback", leavesOut: { count: ONLY_KEYS } },
+			{ value: "keys", label: "Keys" },
+			{
+				value: "spiral",
+				label: "Spiral",
+				leavesOut: { count: ONLY_KEYS, stray: "A spiral winds straight in." },
+			},
+		],
+		randomSizes: [16, 60],
+		randomCounts: [2, 9],
+		picture: { size: 8, count: 3 },
+		simpleOwn: ["oneLine.thickness", "oneLine.focuses.*.shape"],
+		turnsOwnColors: true,
+		keepsBackdrop: true,
+		colorSets: ONE_LINE_COLORS,
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count">;
@@ -786,25 +827,40 @@ export const whyLeftOut = (
 
 /**
  * Whether a pattern's angle only turns its colors, its shapes staying where they are: a tiling
- * not laid along one, whose gradient it is, and Truchet, whose lines hold their colors as one.
+ * not laid along one, whose gradient it is, and Truchet and One line, whose lines hold theirs as one.
  */
-export const isAngleOfColors = ({ kind }: Pick<TPatternOptions, "kind">) =>
+export const isAngleOfColors = ({ kind, oneLine }: Pick<TPatternOptions, "kind" | "oneLine">) =>
 	kind === "truchet" ||
+	// One line's angle is its broad pen's too.
+	(kind === "oneLine" && oneLine.nib === 0) ||
 	(patternKindOf(kind).family === "mesh" && !patternKindOf(kind).uses.includes("angle"));
+
+/**
+ * Why Line width changes nothing on a kind drawn in lines, or null when it does: One line's is a
+ * share of the room it has, so it never touches itself however fine or coarse it runs.
+ */
+export const whyNoLineWidth = ({ kind }: Pick<TPatternOptions, "kind">): string | null =>
+	kind === "oneLine" ? "One line's width is its Thickness, under The line." : null;
 
 /** Why a pattern's angle changes nothing it draws, or null when it does. */
 export const whyNoAngle = (
 	options: Pick<
 		TPatternOptions,
-		"kind" | "variant" | "coloring" | "gradientShape" | "colors" | "lineColor"
+		"kind" | "variant" | "coloring" | "gradientShape" | "colors" | "lineColor" | "oneLine"
 	>,
 ): string | null => {
+	if (options.kind === "oneLine" && options.oneLine.nib > 0) {
+		return null;
+	}
+	if (options.kind === "oneLine" && options.oneLine.coloring !== "place") {
+		return "Turn up Broad pen first, or set Runs to Place.";
+	}
 	if (!isAngleOfColors(options)) {
 		return patternKindOf(options.kind).uses.includes("angle")
 			? whyLeftOut(options, "angle")
 			: "This kind has no angle.";
 	}
-	if (options.kind === "truchet") {
+	if (options.kind === "truchet" || options.kind === "oneLine") {
 		const leftOut = whyLeftOut(options, "angle");
 		if (leftOut) {
 			return leftOut;
@@ -838,6 +894,7 @@ export const drawsLines = (options: Pick<TPatternOptions, "kind" | "variant">) =
 	return (
 		options.kind === "flow" ||
 		options.kind === "heatmap" ||
+		options.kind === "oneLine" ||
 		(options.kind === "truchet" && variant !== "triangles") ||
 		(options.kind === "contours" && variant === "lines") ||
 		(patternKindOf(options.kind).variants === LAYER_VARIANTS && variant === "lines")
@@ -956,7 +1013,7 @@ export const patternSettingName = (
 	};
 	return (
 		(options.heat && first === "heat" ? ownItemName(options.heat, path) : null) ??
-		ownSettingName(path) ??
+		ownSettingName(path, options) ??
 		names[first] ??
 		first.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
 	);
@@ -1043,6 +1100,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	heat: HeatSchema.parse({}),
 	dither: DitherSchema.parse({}),
 	nuIndustrial: NuIndustrialSchema.parse({}),
+	oneLine: OneLineSchema.parse({}),
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -1189,6 +1247,7 @@ export const randomPattern = (
 		heat: HeatSchema.parse({}),
 		dither: DitherSchema.parse({}),
 		nuIndustrial: NuIndustrialSchema.parse({}),
+		oneLine: OneLineSchema.parse({}),
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -1217,6 +1276,9 @@ const withOwnLook = (
 	random: () => number,
 ): Omit<TPatternOptions, "box"> => {
 	const thrown = withOwnThrown(settings, random);
+	if (thrown.kind === "oneLine") {
+		return withOneLineLook(thrown, random);
+	}
 	if (thrown.kind === "nuIndustrial") {
 		// Its own colors suit it best, on any of them: the ground is the loudest thing.
 		const sets = patternKindOf(thrown.kind).colorSets ?? PATTERN_COLOR_SETS;
@@ -2250,6 +2312,7 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPatternOptions) => IPatter
 	heatmap: heatmapIn,
 	dither: ditherIn,
 	nuIndustrial: nuIndustrialIn,
+	oneLine: oneLineIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -2341,8 +2404,8 @@ const clippedToMargin = (
 
 /** Whether there are colours enough for `colorOffset` to turn through; most kinds' backdrops don't. */
 export const canTurnColors = ({ kind, colors }: Pick<TPatternOptions, "kind" | "colors">) => {
-	const { family, turnsOwnColors } = patternKindOf(kind);
-	return colors.length - (family === "mesh" || turnsOwnColors ? 0 : 1) > 1;
+	const { family, turnsOwnColors, keepsBackdrop } = patternKindOf(kind);
+	return colors.length - (family === "mesh" || (turnsOwnColors && !keepsBackdrop) ? 0 : 1) > 1;
 };
 
 /**
@@ -2710,7 +2773,11 @@ const underAll = (
 		[hidden("center") || isMesh, !same(settings.center, start.center), "Center"],
 		[hidden("coloring"), settings.coloring !== start.coloring, "Coloring"],
 		[isMesh, settings.gradientShape !== start.gradientShape, "Gradient"],
-		[hidden("angle") || isMesh, settings.angle !== start.angle, "Angle"],
+		[
+			(hidden("angle") && !(settings.kind === "oneLine" && whyNoAngle(settings))) || isMesh,
+			settings.angle !== start.angle,
+			"Angle",
+		],
 		// Shuffle steps it, so it's never marked; a right-click on Shuffle types it too.
 		[true, false, "Seed"],
 		// The colours one by one; Simple shows them as a set, or as Your colors.
@@ -2771,6 +2838,13 @@ const underAll = (
 			!same(settings.heat.connections, start.heat.connections),
 			"Connections",
 		],
+		...OWN_LISTS.filter(({ path }) => path.startsWith(`${settings.kind}.`)).map(
+			(list): [boolean, boolean, string] => [
+				itemsOf(settings, list).length > 1,
+				true,
+				`More of ${list.name}`,
+			],
+		),
 		[true, settings.margin > 0, "Margin"],
 		[true, settings.borders.length > 0, "Borders"],
 	];

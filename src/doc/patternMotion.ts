@@ -2,12 +2,14 @@ import { z } from "zod";
 
 import { readPath, settingOfProperty, writePath } from "./animatable";
 import { newId } from "./ids";
+import { MOST_SQUARES } from "./patternOneLineCourse";
 import {
 	canTurnColors,
 	isAngleOfColors,
 	linesAreOn,
 	patternKindOf,
 	whyNoAngle,
+	whyNoLineWidth,
 	withPatternRemade,
 } from "./patterns";
 import { poseGroup, tracksOfShape } from "./pose";
@@ -487,12 +489,17 @@ const outAndBackOf = (track: TPatternTrack, duration: number) => {
 const usesOf = (settings: TSettings) => patternKindOf(settings.kind).uses;
 
 /** The kinds whose lines and land come from the noise that Drift moves. */
-const DRIFTING = ["contours", "flow", "heatmap", "dither"];
+const DRIFTING = ["contours", "flow", "heatmap", "dither", "oneLine"];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
 const whyNoDrift = (settings: TSettings) => {
 	if (!DRIFTING.includes(settings.kind)) {
-		return "Only Contours, Flow, Heat map and Dither drift.";
+		return "Only Contours, Flow, Heat map, Dither and One line drift.";
+	}
+	if (settings.kind === "oneLine") {
+		return settings.oneLine.sways.every(({ strength }) => strength === 0)
+			? "Turn up Sway first."
+			: null;
 	}
 	if (
 		settings.kind === "heatmap" &&
@@ -530,12 +537,44 @@ const whyNoFlow = (settings: TSettings) => {
 	if (settings.kind === "nuIndustrial") {
 		return null;
 	}
+	if (settings.kind === "oneLine") {
+		const { pulses, swells } = settings.oneLine;
+		return pulses.some(({ strength, speed }) => strength > 0 && speed !== 0) ||
+			swells.some(({ strength }) => strength > 0)
+			? null
+			: "Turn up Pulses or Swell first.";
+	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither and Nu Industrial flow.";
+		return "Only Heat map, Dither, Nu Industrial and One line flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
 		: null;
+};
+
+/** The size of picture a loop's pace is worked out for, since the settings don't say their own. */
+const USUAL_AREA = 1920 * 1080;
+
+/** About how long One line's line is, in px. */
+const lengthOfLine = ({ size }: TSettings) =>
+	USUAL_AREA / Math.max(size, Math.sqrt(USUAL_AREA / MOST_SQUARES));
+
+/** As whole seconds, no longer than a loop can be set to. */
+const loopOf = (seconds: number) => Math.round(Math.min(Math.max(seconds, 4), 20));
+
+/**
+ * How long One line's loop is for what runs along it to be easy to follow, the quickest of it: a
+ * pulse goes on to where the next one was, as often as its speed says, a swell to the next swell.
+ */
+const loopOfFlow = (settings: TSettings) => {
+	const { pulses, swells } = settings.oneLine;
+	const places = pulses
+		.filter(({ strength }) => strength > 0)
+		.map(({ count, speed }) => Math.abs(speed) / count);
+	const spacings = swells.filter(({ strength }) => strength > 0).map(({ spacing }) => spacing);
+	return places.some((share) => share > 0)
+		? loopOf((lengthOfLine(settings) * Math.max(...places)) / 700)
+		: loopOf((Math.max(...spacings, 6) * settings.size) / 90);
 };
 
 /** A preset that goes on through whole steps of a setting, as often as its speed says. */
@@ -577,6 +616,8 @@ const swaying = (
 	},
 });
 
+const DRAW_SHIFT = "oneLine.drawShift";
+
 const roundTo = (value: number, step: number) => Math.round(value / step) * step;
 
 export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
@@ -601,13 +642,18 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			name: "Cycle colors",
 			hint: "Each color turns into the next, round and round.",
 			hintOf: ({ kind }) =>
-				patternKindOf(kind).turnsOwnColors
+				kind === "nuIndustrial"
 					? "A wipe across gives everything the next color, the background too."
 					: "Each color turns into the next, round and round.",
 			property: "colorOffset",
 			lengthFor: ({ kind, colors }) =>
 				patternKindOf(kind).turnsOwnColors ? colors.length * 3 : null,
-			whyOff: (settings) => (canTurnColors(settings) ? null : "Needs more colors to turn through."),
+			whyOff: (settings) =>
+				!canTurnColors(settings)
+					? "Needs more colors to turn through."
+					: settings.kind === "oneLine" && settings.lineColor
+						? "Line color makes it all one color."
+						: null,
 		},
 		1,
 	),
@@ -622,7 +668,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "This kind has no size."
 					: settings.kind === "nuIndustrial" && settings.variant !== "poster"
 						? "Its cells always fill the picture evenly, so they can't grow a little."
-						: null,
+						: settings.kind === "oneLine"
+							? "At every size the line goes another way, so it can't grow a little."
+							: null,
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -644,7 +692,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			hintOf: (settings) =>
 				isAngleOfColors(settings)
 					? "Turns the way its colors run all the way round. The shapes stay where they are."
-					: "Turns the pattern's angle all the way round.",
+					: settings.kind === "oneLine"
+						? "Turns the broad pen it's drawn with: what was thick thins, and comes back."
+						: "Turns the pattern's angle all the way round.",
 			property: "angle",
 			whyOff: whyNoAngle,
 		},
@@ -683,15 +733,37 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "Heat runs along the paths in pulses, and the specks twinkle."
 					: kind === "nuIndustrial"
 						? "Dials turn, levels rise and fall, hatching marches, and tapes run past."
-						: "Its ripples, stripes or light travel on.",
+						: kind === "oneLine"
+							? "Pulses run the whole line from end to end, and swells with them."
+							: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length.
-			lengthFor: ({ kind, variant }) =>
-				kind === "nuIndustrial" ? (variant === "tape" ? 30 : 12) : null,
+			lengthFor: (settings) =>
+				settings.kind === "oneLine"
+					? loopOfFlow(settings)
+					: settings.kind === "nuIndustrial"
+						? settings.variant === "tape"
+							? 30
+							: 12
+						: null,
 			whyOff: whyNoFlow,
 		},
 		1,
 	),
+	{
+		id: "draw",
+		name: "Draw",
+		hint: "The line is taken back from its start, then drawn again from end to end.",
+		property: DRAW_SHIFT,
+		lengthFor: (settings) => loopOf(lengthOfLine(settings) / 3600),
+		whyOff: ({ kind }) => (kind === "oneLine" ? null : "Only One line draws itself."),
+		trackFor: ({ oneLine }, duration, { speed }) =>
+			evenly(DRAW_SHIFT, oneLine.drawShift, speed, duration),
+		tuneOf: (track, _settings, duration) => {
+			const speed = lapsOf(track, duration, 1);
+			return speed === null ? null : { speed, amount: 0 };
+		},
+	},
 	swaying(
 		{
 			id: "pulse",
@@ -699,7 +771,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			hint: "Lines swell and thin again.",
 			property: "lineWidth",
 			whyOff: (settings) =>
-				linesAreOn(settings) ? null : "Needs lines: turn them on under Lines.",
+				linesAreOn(settings) ? whyNoLineWidth(settings) : "Needs lines: turn them on under Lines.",
 			amount: {
 				label: "Swells to",
 				hint: "How many times as wide the lines grow before they thin again.",

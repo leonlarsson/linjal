@@ -1,0 +1,52 @@
+{
+	"v": 5,
+	"pattern": {
+		"kind": "oneLine",
+		"variant": "wander",
+		"seed": 6,
+		"size": 44,
+		"stray": 0.6,
+		"colors": [
+			"#07080d",
+			"#19e3ff",
+			"#7a5cff",
+			"#ff3d9a",
+			"#ffb52e"
+		],
+		"oneLine": {
+			"thickness": 0.5,
+			"companions": [
+				{
+					"id": "c1",
+					"style": "track",
+					"width": 0.25,
+					"strength": 0.3
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "oneLine.drawShift",
+				"keys": [
+					{
+						"id": "oneLine-drawShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "oneLine-drawShift1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

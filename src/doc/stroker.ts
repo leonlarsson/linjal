@@ -373,13 +373,20 @@ export const outlineOfShapeStroke = (shape: TOutlined): ICombined | null => {
 		if (width <= 0) {
 			return [];
 		}
-		if (stops.length === 0) {
-			return strokeLoops(chains, width, join, cap);
-		}
+		const tapers = ({ shares }: IChain) => stops.length > 0 || shares !== undefined;
 		// A width that changes along the line: the outline it's drawn with, side by side.
-		return profiledPolygons(chains, { width, stops, cap, join }).map((points) =>
-			points.map((point, i) => line(point, points[(i + 1) % points.length])),
-		);
+		const outlines = profiledPolygons(chains.filter(tapers), { width, stops, cap, join });
+		return [
+			...strokeLoops(
+				chains.filter((chain) => !tapers(chain)),
+				width,
+				join,
+				cap,
+			),
+			...outlines.map((points) =>
+				points.map((point, i) => line(point, points[(i + 1) % points.length])),
+			),
+		];
 	});
 	if (loops.length === 0) {
 		return null;

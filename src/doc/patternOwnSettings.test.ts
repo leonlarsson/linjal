@@ -10,8 +10,13 @@ import {
 } from "./patternMotion";
 import {
 	CONNECTION_SETTINGS,
+	itemSettingsOf,
+	itemsOf,
+	itemsPatch,
 	newHotspot,
+	newItemFor,
 	OWN_KEYS,
+	OWN_LISTS,
 	ownGroupsOf,
 	ownPatch,
 	ownPathIn,
@@ -23,6 +28,7 @@ import {
 	withoutHotspot,
 } from "./patternOwnSettings";
 import {
+	changedUnderAll,
 	makePattern,
 	patternKindOf,
 	patternSettingName,
@@ -34,7 +40,7 @@ import {
 } from "./patterns";
 import { HeatSchema, PatternSchema } from "./schema";
 
-const KINDS = ["heatmap", "dither", "nuIndustrial"] as const;
+const KINDS = ["heatmap", "dither", "nuIndustrial", "oneLine"] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -59,6 +65,12 @@ const otherValue = (settings: TSettings, one: TOwnSetting) => {
 	return (middle === (now as number) * by ? one.max : middle) / by;
 };
 
+/** What a kind's own settings are a list of, whose fields work the first. */
+const LISTS = [
+	...["grounds", "specks", "heroes", "grids", "focuses", "companions"],
+	...["pulses", "sways", "swells", "glows", "endDots"],
+];
+
 const variantsOf = (kind: (typeof KINDS)[number]) =>
 	(patternKindOf(kind).variants ?? []).map((one) => one.value);
 
@@ -67,7 +79,7 @@ describe("the settings only one kind goes by", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.entries(startingSettingsOf("heatmap")[key]).flatMap(([name, value]) =>
-				["grounds", "specks", "heroes", "grids"].includes(name)
+				LISTS.includes(name)
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")
 							.map((part) => `${key}.${name}.*.${part}`)
@@ -92,7 +104,8 @@ describe("the settings only one kind goes by", () => {
 					expect(PatternSchema.safeParse(settings).success, `${one.path} ${value}`).toBe(true);
 				}
 				expect(isKeyframable(start, ownPathIn(start, one.path)), one.path).toBe(
-					one.type === "number",
+					// How fast pulses go is a whole number of places a loop, all the way through it.
+					one.type === "number" && one.path !== "oneLine.pulses.*.speed",
 				);
 				expect(patternSettingName(start, ownPathIn(start, one.path))).toBe(one.name);
 			}
@@ -178,10 +191,110 @@ describe("the settings only one kind goes by", () => {
 		},
 	);
 
+	it.each(
+		variantsOf("oneLine").flatMap((variant) =>
+			[0, 1, 2, 3].map((state) => [variant, state] as const),
+		),
+	)(
+		"change One line as %s in state %i, or say why they don't",
+		{ timeout: 30_000 },
+		(variant, index) => {
+			const start = startingSettingsOf("oneLine");
+			const [focus] = start.oneLine.focuses;
+			const [companion] = start.oneLine.companions;
+			const states: Partial<TSettings>[] = [
+				// Everything at once, a shape of each sort, nothing at all, and one color.
+				{
+					oneLine: {
+						...start.oneLine,
+						sways: [{ ...start.oneLine.sways[0], strength: 0.3 }],
+						swells: [{ ...start.oneLine.swells[0], strength: 0.4 }],
+						pulses: [{ ...start.oneLine.pulses[0], strength: 0.6 }],
+						glows: [{ ...start.oneLine.glows[0], strength: 0.5 }],
+						endDots: [{ ...start.oneLine.endDots[0], size: 0.8 }],
+						drawnShare: 0.8,
+						focuses: [{ ...focus, shape: "heart", swell: 0.3 }],
+						companions: [{ ...companion, style: "inline" }],
+					},
+				},
+				{
+					oneLine: {
+						...start.oneLine,
+						coloring: "focus",
+						focuses: [{ ...focus, shape: "band", pull: 0.3, turn: 20 }],
+						companions: [{ ...companion, style: "casing" }],
+					},
+				},
+				{
+					oneLine: {
+						...start.oneLine,
+						coloring: "single",
+						...{ focuses: [], companions: [], pulses: [], sways: [], swells: [], glows: [] },
+						endDots: [],
+					},
+				},
+				{
+					colors: start.colors.slice(0, 2),
+					oneLine: {
+						...start.oneLine,
+						focuses: [{ ...focus, shape: "ring", detail: 0 }],
+						companions: [{ ...companion, style: "track" }],
+					},
+				},
+			];
+			const base: TSettings = { ...start, variant, size: 30, ...states[index] };
+			const now = drawn(base);
+			const bad: string[] = [];
+			for (const one of ownSettingsOf("oneLine")) {
+				const values =
+					one.type === "number"
+						? [0, 0.35, 0.8, 1].map(
+								(share) => (one.min + Math.round(share * (one.max - one.min))) / (one.by ?? 1),
+							)
+						: one.type === "choice"
+							? one.options.map(({ value }) => value)
+							: [otherValue(base, one)];
+				const changes = values.some(
+					(value) => drawn({ ...base, ...ownPatch(base, one.path, value) }) !== now,
+				);
+				const whyOff = one.whyOff?.(base) ?? null;
+				// A shape can always be picked, also while nothing goes by it yet.
+				const isPick = one.path.endsWith(".shape") && !changes && index === 3;
+				if (changes === (whyOff !== null) && !isPick) {
+					bad.push(`${one.path}: ${whyOff}`);
+				}
+			}
+			expect(bad.join("\n")).toBe("");
+		},
+	);
+
 	it("are counted under All, and none show on another kind", () => {
 		expect(settingsUnderAll(startingSettingsOf("heatmap"))).toContain("Bundling");
 		expect(settingsUnderAll(startingSettingsOf("waves"))).not.toContain("Bundling");
 		expect(ownGroupsOf("waves")).toEqual([]);
+	});
+
+	it("can be added to where they're a list, each new one seen and named by its place", () => {
+		const start = startingSettingsOf("oneLine");
+		for (const list of OWN_LISTS) {
+			const [group, name] = list.path.split(".");
+			const [main, ...rest] = itemSettingsOf(start, list);
+			expect(rest.length, list.path).toBeGreaterThan(0);
+			const on = main.type === "choice" ? main.options[1].value : 0.5;
+			const one: TSettings = {
+				...start,
+				size: 30,
+				...ownPatch(start, `${list.path}.*.${main.path}`, on),
+			};
+			const added = newItemFor(one, list);
+			const two: TSettings = { ...one, ...itemsPatch(one, list, [...itemsOf(one, list), added]) };
+			expect(PatternSchema.safeParse({ ...two, box: BOX }).success, list.path).toBe(true);
+			expect(drawn(two), list.path).not.toBe(drawn(one));
+			expect(main.whyOff?.(added) ?? null).toBeNull();
+			const path = `${group}.${name}.${added.id}.${rest[0].path}`;
+			expect(patternSettingName(two, path)).toMatch(/ 2$/);
+			expect(changedUnderAll(two, one)).toContain(`More of ${list.name}`);
+		}
 	});
 
 	it("scale what's measured in px, and nothing else", () => {

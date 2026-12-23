@@ -7,6 +7,13 @@ import {
 	HeatSpecksSchema,
 	NuIndustrialGridSchema,
 	NuIndustrialHeroSchema,
+	OneLineCompanionSchema,
+	OneLineEndDotSchema,
+	OneLineFocusSchema,
+	OneLineGlowSchema,
+	OneLinePulseSchema,
+	OneLineSwaySchema,
+	OneLineSwellSchema,
 	type TPattern,
 } from "./schema";
 
@@ -104,6 +111,16 @@ const noPaths = ({ heat }: TSettings) => (heat.pathCount === 0 ? "There are no p
 /** Why what shapes every path does nothing: there are none, nor any connection. */
 const noLines = (settings: TSettings) =>
 	settings.heat.connections.length > 0 ? null : noPaths(settings);
+/** Why how One line's pulses look changes nothing: there are none. */
+const noLinePulses = ({ oneLine }: TSettings) =>
+	(oneLine.pulses[0]?.strength ?? 0) === 0 ? "Turn up Pulses first." : null;
+/** Why One line has no ends to put a dot at. */
+const noEnds = ({ variant, oneLine }: TSettings) =>
+	["wander", "keys"].includes(variant) && oneLine.drawnShare === 1 && oneLine.drawShift % 1 === 0
+		? "This style's line comes back to where it began: it has no ends."
+		: null;
+const noCompanion = ({ oneLine }: TSettings) =>
+	(oneLine.companions[0]?.style ?? "none") === "none" ? "Choose a Second line first." : null;
 const noGlow = (strength: number) => (strength === 0 ? "Turn up Glow first." : null);
 const noGround = ({ heat }: TSettings) =>
 	(heat.grounds[0]?.style ?? "none") === "none" ? "Choose a Ground first." : null;
@@ -790,6 +807,388 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 	},
 ];
 
+/** The shape One line's fields work, the first of its list. */
+const focusOf = ({ oneLine }: TSettings) =>
+	oneLine.focuses[0] ?? OneLineFocusSchema.parse({ id: "f1" });
+const noShape = (settings: TSettings) =>
+	focusOf(settings).shape === "none" ? "Choose a Shape first." : null;
+/** Why how a shape looks changes nothing: there's none, or nothing in the line goes by it. */
+const noUseOfShape = (settings: TSettings) => {
+	const { detail, swell, pull, shape } = focusOf(settings);
+	const isUsed =
+		detail > 0 ||
+		swell !== 0 ||
+		pull !== 0 ||
+		(settings.oneLine.coloring === "focus" && !whyOneColor(settings));
+	return shape === "none" ? noShape(settings) : isUsed ? null : "Turn up Finer or Thicker first.";
+};
+/** Why its outline changes nothing, which what's pulled doesn't go by. */
+const noOutline = (settings: TSettings) => {
+	const { detail, swell } = focusOf(settings);
+	const isSeen =
+		detail > 0 || swell !== 0 || (settings.oneLine.coloring === "focus" && !whyOneColor(settings));
+	return noUseOfShape(settings) ?? (isSeen ? null : "Turn up Finer or Thicker first.");
+};
+/** Why a line's colors all come out as one, or null when it runs through several. */
+const whyOneColor = ({ colors, lineColor }: TSettings) => {
+	if (lineColor) {
+		return "Line color makes it all one color.";
+	}
+	return colors.length < 3 ? "It has only one color besides the background: add a color." : null;
+};
+/** Why a band's place one way changes nothing: it runs right across that way. */
+const alongBand = (settings: TSettings, turned: number) => {
+	const { shape, turn, pull } = focusOf(settings);
+	return shape === "band" && pull === 0 && Math.abs(turn % 180) === turned
+		? "A band runs right across the picture this way."
+		: null;
+};
+
+const ONE_LINE_GROUPS: IOwnGroup[] = [
+	{
+		id: "one-line-course",
+		title: "The line",
+		keywords: "thickness width corners round turns rows inset bare",
+		settings: [
+			percent(
+				"oneLine.thickness",
+				"Thickness",
+				"How wide the line is in the room it has: at the most, only a hairline is left between.",
+				{ min: 2, max: 95 },
+			),
+			percent(
+				"oneLine.roundness",
+				"Roundness",
+				"How round it turns: square at 0%, every turn a half circle at 50%, and past that turns side by side open out together.",
+			),
+			{
+				type: "switch",
+				path: "oneLine.runsDown",
+				name: "Runs down",
+				hint: "Its long runs go down the picture instead of across.",
+				thrown: 0,
+				whyOff: ({ variant }) =>
+					["wander", "spiral"].includes(variant) ? "This style runs as much down as across." : null,
+			},
+			percent(
+				"oneLine.zigzag",
+				"Zigzag",
+				"Shifts every other row, so what runs straight down goes from side to side.",
+			),
+			percent(
+				"oneLine.inset",
+				"Bare edge",
+				"How much ground is left bare all round it, as a share of the picture's shorter side.",
+				{ max: 40 },
+			),
+		],
+	},
+	{
+		id: "one-line-shape",
+		title: "Shape in the line",
+		keywords: "density finer detail focus picture heart star moon ball ring hills pull",
+		settings: [
+			{
+				type: "choice",
+				path: "oneLine.focuses.*.shape",
+				name: "Shape",
+				hint: "A shape the line draws without ever leaving it: it runs finer or thicker inside.",
+				options: [
+					{ value: "none", label: "None" },
+					{ value: "ball", label: "Ball" },
+					{ value: "disc", label: "Disc" },
+					{ value: "ring", label: "Ring" },
+					{ value: "moon", label: "Moon" },
+					{ value: "heart", label: "Heart" },
+					{ value: "star", label: "Star" },
+					{ value: "band", label: "Band" },
+					{ value: "hills", label: "Hills" },
+				],
+				thrown: ["none"],
+			},
+			{
+				type: "number",
+				path: "oneLine.focuses.*.detail",
+				name: "Finer",
+				hint: "How many times over the line runs twice as fine inside the shape.",
+				min: 0,
+				max: 3,
+				step: 1,
+				suffix: "×",
+				whyOff: noShape,
+			},
+			percent(
+				"oneLine.focuses.*.swell",
+				"Thicker",
+				"How much thicker the line is inside the shape. Below 0, thinner.",
+				{ min: -100, whyOff: noShape },
+			),
+			percent(
+				"oneLine.focuses.*.pull",
+				"Pull",
+				"Draws the lines in towards the shape's middle. Below 0, pushes them apart like a lens.",
+				{ min: -100, whyOff: noShape },
+			),
+			percent(
+				"oneLine.focuses.*.size",
+				"Shape size",
+				"How large the shape is, as a share of the picture's shorter side.",
+				{ min: 5, max: 200, whyOff: noUseOfShape },
+			),
+			percent("oneLine.focuses.*.x", "Across", "How far across the picture its middle is.", {
+				whyOff: (settings) => noUseOfShape(settings) ?? alongBand(settings, 0),
+			}),
+			percent("oneLine.focuses.*.y", "Down", "How far down the picture its middle is.", {
+				whyOff: (settings) => noUseOfShape(settings) ?? alongBand(settings, 90),
+			}),
+			{
+				type: "number",
+				path: "oneLine.focuses.*.turn",
+				name: "Turned",
+				hint: "How far the shape is turned. A ball's light turns with it.",
+				min: -360,
+				max: 360,
+				step: 1,
+				suffix: "°",
+				whyOff: (settings) => {
+					const { shape } = focusOf(settings);
+					if (["disc", "ring", "hills"].includes(shape)) {
+						return "This shape looks the same turned.";
+					}
+					return shape === "band" ? noUseOfShape(settings) : noOutline(settings);
+				},
+			},
+			percent(
+				"oneLine.focuses.*.softness",
+				"Soft edge",
+				"How gently the shape ends: at 0% where it does, higher little by little.",
+				{ whyOff: noOutline },
+			),
+		],
+	},
+	{
+		id: "one-line-color",
+		title: "Color along it",
+		keywords: "rainbow gradient bands run pulses comets light glow neon",
+		settings: [
+			{
+				type: "choice",
+				path: "oneLine.coloring",
+				name: "Runs",
+				hint: "How the colors lie on the line: blending from one end to the other, in bands, across the picture, by the shape in it, or one for all of it.",
+				options: [
+					{ value: "length", label: "Along" },
+					{ value: "bands", label: "Bands" },
+					{ value: "place", label: "Place" },
+					{ value: "focus", label: "Shape" },
+					{ value: "single", label: "One" },
+				],
+				thrown: ["length"],
+				whyOff: whyOneColor,
+			},
+			{
+				type: "number",
+				path: "oneLine.colorRuns",
+				name: "Color runs",
+				label: "Times",
+				hint: "How many times it goes through the colors on its way.",
+				ownerPath: "oneLine.coloring",
+				min: 1,
+				max: 60,
+				step: 1,
+				whyOff: (settings) => {
+					const { coloring } = settings.oneLine;
+					if (coloring === "single") {
+						return "The line is all one color.";
+					}
+					return whyOneColor(settings) ?? (coloring === "focus" ? noShape(settings) : null);
+				},
+			},
+			percent(
+				"oneLine.pulses.*.strength",
+				"Pulses",
+				"Light that runs along the line, which dims between. The Flow motion sends it on its way.",
+			),
+			{
+				type: "number",
+				path: "oneLine.pulses.*.count",
+				name: "Pulse count",
+				label: "Count",
+				hint: "How many pulses are on the line at once.",
+				ownerPath: "oneLine.pulses.*.strength",
+				min: 1,
+				max: 60,
+				step: 1,
+				whyOff: noLinePulses,
+			},
+			percent(
+				"oneLine.pulses.*.length",
+				"Pulse length",
+				"How long a pulse's tail is, as a share of the way to the next one.",
+				{ min: 1, ownerPath: "oneLine.pulses.*.strength", label: "Length", whyOff: noLinePulses },
+			),
+			{
+				type: "number",
+				path: "oneLine.pulses.*.speed",
+				name: "Pulse speed",
+				label: "Speed",
+				hint: "How fast the pulses run as Flow plays. Below 0 they run back, and at 0 they hold still.",
+				ownerPath: "oneLine.pulses.*.strength",
+				min: -8,
+				max: 8,
+				step: 1,
+				whyOff: noLinePulses,
+			},
+			percent("oneLine.glows.*.strength", "Glow", "How strongly the line glows.", { max: 300 }),
+			{
+				type: "number",
+				path: "oneLine.glows.*.reach",
+				name: "Glow reach",
+				label: "Reach",
+				hint: "How far the glow spreads.",
+				ownerPath: "oneLine.glows.*.strength",
+				min: 0,
+				max: 120,
+				step: 1,
+				suffix: "px",
+				isInPx: true,
+				whyOff: ({ oneLine }) => noGlow(oneLine.glows[0]?.strength ?? 0),
+			},
+		],
+	},
+	{
+		id: "one-line-bends",
+		title: "Sway and swell",
+		keywords: "bend warp waves thick thin even drift calligraphy nib pen",
+		settings: [
+			percent(
+				"oneLine.sways.*.strength",
+				"Sway",
+				"Bends the whole of it like cloth, never so far that it crosses itself. The Drift motion moves it.",
+			),
+			percent(
+				"oneLine.sways.*.scale",
+				"Sway size",
+				"How far apart the bends are, as a share of the picture's longer side.",
+				{
+					min: 5,
+					ownerPath: "oneLine.sways.*.strength",
+					label: "Size",
+					whyOff: ({ oneLine }) =>
+						(oneLine.sways[0]?.strength ?? 0) === 0 ? "Turn up Sway first." : null,
+				},
+			),
+			percent(
+				"oneLine.nib",
+				"Broad pen",
+				"Thins the line where it runs the way Angle points, as a broad pen does. The Turn motion turns the pen.",
+			),
+			percent(
+				"oneLine.swells.*.strength",
+				"Swell",
+				"How much the line thins and thickens as it goes. The Flow motion runs it along.",
+			),
+			{
+				type: "number",
+				path: "oneLine.swells.*.spacing",
+				name: "Swell every",
+				label: "Every",
+				hint: "How far it is from one swell to the next, counted in steps as long as the line's spacing.",
+				ownerPath: "oneLine.swells.*.strength",
+				min: 2,
+				max: 200,
+				step: 1,
+				whyOff: ({ oneLine }) =>
+					(oneLine.swells[0]?.strength ?? 0) === 0 ? "Turn up Swell first." : null,
+			},
+			percent(
+				"oneLine.evenWidth",
+				"Even width",
+				"Keeps the line one width where it runs finer or closer, which comes out darker, as with a pen.",
+				{
+					whyOff: (settings) => {
+						const { sways, focuses } = settings.oneLine;
+						return sways.some(({ strength }) => strength > 0) ||
+							focuses.some(
+								({ shape, detail, pull }) => shape !== "none" && (detail > 0 || pull !== 0),
+							)
+							? null
+							: "It's one width already: choose a Shape or turn up Sway.";
+					},
+				},
+			),
+		],
+	},
+	{
+		id: "one-line-companion",
+		title: "Beside it",
+		keywords: "second line inline casing shadow track ends dots drawn",
+		settings: [
+			{
+				type: "choice",
+				path: "oneLine.companions.*.style",
+				name: "Second line",
+				hint: "A line that keeps to the first all the way: down its middle, round it, under it like a shadow, or where it's yet to be drawn.",
+				options: [
+					{ value: "none", label: "None" },
+					{ value: "inline", label: "Inline" },
+					{ value: "casing", label: "Casing" },
+					{ value: "shadow", label: "Shadow" },
+					{ value: "track", label: "Track" },
+				],
+				thrown: ["none"],
+			},
+			percent(
+				"oneLine.companions.*.width",
+				"Second line width",
+				"How wide it is beside the line's own width. A shadow falls that much further off.",
+				{
+					min: 2,
+					ownerPath: "oneLine.companions.*.style",
+					label: "Width",
+					whyOff: noCompanion,
+				},
+			),
+			percent("oneLine.companions.*.strength", "Second line strength", "How strongly it shows.", {
+				ownerPath: "oneLine.companions.*.style",
+				label: "Strength",
+				whyOff: noCompanion,
+			}),
+			percent("oneLine.drawnShare", "Drawn", "How much of the line is there, from its start.", {
+				min: 1,
+			}),
+			percent(
+				"oneLine.drawShift",
+				"Redrawn",
+				"Takes the line back from its start and draws it again: gone at 50%, whole again at 100%. The Draw motion runs it.",
+			),
+			percent(
+				"oneLine.endDots.*.size",
+				"End dots",
+				"A dot where the line ends, so its start and its finish can be found.",
+				{ whyOff: noEnds },
+			),
+			{
+				type: "choice",
+				path: "oneLine.endDots.*.at",
+				name: "End dots at",
+				label: "At",
+				hint: "Which end of the line has a dot: both, the one it starts from, or the one it comes to.",
+				ownerPath: "oneLine.endDots.*.size",
+				options: [
+					{ value: "both", label: "Both" },
+					{ value: "start", label: "Start" },
+					{ value: "end", label: "End" },
+				],
+				thrown: ["both"],
+				whyOff: (settings) =>
+					noEnds(settings) ??
+					((settings.oneLine.endDots[0]?.size ?? 0) === 0 ? "Turn up End dots first." : null),
+			},
+		],
+	},
+];
+
 export type THotspot = TPattern["heat"]["points"][number];
 export type TConnection = TPattern["heat"]["connections"][number];
 
@@ -946,6 +1345,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	heatmap: HEAT_GROUPS,
 	dither: DITHER_GROUPS,
 	nuIndustrial: NU_INDUSTRIAL_GROUPS,
+	oneLine: ONE_LINE_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -957,15 +1357,165 @@ export const ownSettingsOf = (kind: TPattern["kind"]): TOwnSetting[] =>
 
 const ALL = Object.values(OWN_GROUPS).flatMap((groups) => groups.flatMap((one) => one.settings));
 
-/** What a setting of one kind's own is called, by its path. */
-export const ownSettingName = (path: string) => {
+/**
+ * What a setting of one kind's own is called, by its path; one of a list's by its place too where
+ * the settings are given, past the first, which goes by its name alone.
+ */
+export const ownSettingName = (path: string, settings?: object) => {
 	const parts = path.split(".");
 	const listed = parts.length === 4 ? [parts[0], parts[1], "*", parts[3]].join(".") : path;
-	return ALL.find((one) => one.path === listed)?.name;
+	const name = ALL.find((one) => one.path === listed)?.name;
+	const [group, list, id] = parts;
+	const held = (settings as Record<string, Record<string, unknown>> | undefined)?.[group]?.[list];
+	const place = Array.isArray(held) ? held.findIndex((one) => one.id === id) : 0;
+	return name && place > 0 ? `${name} ${place + 1}` : name;
 };
 
 /** The names kinds' own settings are kept under. */
-export const OWN_KEYS = ["heat", "dither", "nuIndustrial"] as const;
+export const OWN_KEYS = ["heat", "dither", "nuIndustrial", "oneLine"] as const;
+
+type TItem = { id: string };
+
+/** A list of a kind's own that the panel can add to: the first by the fields, more in rows. */
+export interface IOwnList {
+	/** Where it is in the settings, and what its settings' paths start with. */
+	path: string;
+	/** What one is called, as Add and its row say it. */
+	name: string;
+	/** What the setting that turns one on is called in a row, where its whole name would repeat it. */
+	mainLabel: string;
+	hint: string;
+	/** The letter its ids start with. */
+	letter: string;
+	most: number;
+	/** One that shows beside the first, whatever the first is. */
+	made: (first: TItem) => object;
+	/** One in a few words. */
+	textOf: (item: TItem) => string;
+}
+
+const listed = <T extends TItem>(
+	list: Omit<IOwnList, "made" | "textOf"> & {
+		made: (first: T) => Partial<T>;
+		textOf: (item: T) => string;
+	},
+) => list as unknown as IOwnList;
+
+type TOneLineItem<K extends "focuses" | "pulses" | "glows" | "sways" | "swells" | "companions"> =
+	TPattern["oneLine"][K][number];
+
+const shareText = (share: number) => `${Math.round(share * 100)}%`;
+
+export const OWN_LISTS: IOwnList[] = [
+	listed<TOneLineItem<"focuses">>({
+		path: "oneLine.focuses",
+		name: "Shape",
+		mainLabel: "Shape",
+		hint: "Another shape in the same line, with a place and a size of its own.",
+		letter: "f",
+		most: 6,
+		made: ({ shape, detail }) => ({
+			shape: shape === "star" ? "heart" : "star",
+			detail: Math.max(detail, 1),
+			size: 0.3,
+			x: 0.8,
+			y: 0.25,
+		}),
+		textOf: ({ shape, x, y }) => `${shape} · ${shareText(x)}, ${shareText(y)}`,
+	}),
+	listed<TOneLineItem<"pulses">>({
+		path: "oneLine.pulses",
+		name: "Pulses",
+		mainLabel: "Strength",
+		hint: "More light along the same line, with a count, length and speed of its own: quick short ones among slow long ones.",
+		letter: "p",
+		most: 6,
+		made: ({ count }) => ({ strength: 1, count: Math.max(Math.round(count / 2), 1), length: 0.08 }),
+		textOf: ({ count, length, speed }) =>
+			`${count} at once · ${shareText(length)} long · speed ${speed}`,
+	}),
+	listed<TOneLineItem<"glows">>({
+		path: "oneLine.glows",
+		name: "Glow",
+		mainLabel: "Strength",
+		hint: "Another glow round the line: a tight one and a wide one together look like neon.",
+		letter: "g",
+		most: 4,
+		made: ({ reach }) => (reach > 30 ? { strength: 1, reach: 8 } : { strength: 0.8, reach: 60 }),
+		textOf: ({ strength, reach }) => `${shareText(strength)} · ${Math.round(reach)} px`,
+	}),
+	listed<TOneLineItem<"sways">>({
+		path: "oneLine.sways",
+		name: "Sway",
+		mainLabel: "Strength",
+		hint: "More bends on top of the first: small ones make the line tremble.",
+		letter: "s",
+		most: 4,
+		made: ({ scale }) => ({ strength: 0.3, scale: scale > 0.2 ? 0.08 : 0.5 }),
+		textOf: ({ strength, scale }) => `${shareText(strength)} · size ${shareText(scale)}`,
+	}),
+	listed<TOneLineItem<"swells">>({
+		path: "oneLine.swells",
+		name: "Swell",
+		mainLabel: "Strength",
+		hint: "Another thinning and thickening on top of the first: a quick one over a slow one looks written by hand.",
+		letter: "s",
+		most: 4,
+		made: ({ spacing }) => ({ strength: 0.45, spacing: spacing > 8 ? 3 : 40 }),
+		textOf: ({ strength, spacing }) => `${shareText(strength)} · every ${Math.round(spacing)}`,
+	}),
+	listed<TOneLineItem<"companions">>({
+		path: "oneLine.companions",
+		name: "Second line",
+		mainLabel: "Style",
+		hint: "One more line that keeps to the first all the way.",
+		letter: "c",
+		most: 4,
+		made: ({ style }) =>
+			style === "inline" ? { style: "shadow", width: 0.5 } : { style: "inline", width: 0.25 },
+		textOf: ({ style, width }) => `${style} · ${shareText(width)}`,
+	}),
+];
+
+/** The items of one of those lists. */
+export const itemsOf = (settings: TSettings, { path }: IOwnList): TItem[] => {
+	const [group, name] = path.split(".") as [(typeof OWN_KEYS)[number], string];
+	return (settings[group] as unknown as Record<string, TItem[]>)[name];
+};
+
+/** The change that gives one of those lists other items. */
+export const itemsPatch = (
+	settings: TSettings,
+	{ path }: IOwnList,
+	items: TItem[],
+): Partial<TSettings> => {
+	const [group, name] = path.split(".") as [(typeof OWN_KEYS)[number], string];
+	return { [group]: { ...settings[group], [name]: items } };
+};
+
+/** Another item for one of those lists, seen beside those it has. */
+export const newItemFor = (settings: TSettings, list: IOwnList): TItem => {
+	const items = itemsOf(settings, list);
+	const first = items[0] ?? WHEN_EMPTY[list.path.split(".")[1]];
+	return {
+		...WHEN_EMPTY[list.path.split(".")[1]],
+		...list.made(first),
+		id: freeIdIn(items, list.letter),
+	};
+};
+
+/** What one item of such a list has to set, each by its key in it, greyed as the first's would be. */
+export const itemSettingsOf = (settings: TSettings, list: IOwnList): TOwnSetting<TItem>[] =>
+	ownSettingsOf(settings.kind)
+		.filter(({ path }) => path.startsWith(`${list.path}.*.`))
+		.map((one, i) => ({
+			...one,
+			path: one.path.slice(list.path.length + 3),
+			label: i === 0 ? list.mainLabel : one.label,
+			ownerPath: undefined,
+			whyOff: (item: TItem) =>
+				one.whyOff?.({ ...settings, ...itemsPatch(settings, list, [item]) }) ?? null,
+		}));
 
 /** What the first of a list is like while the list is empty: there, but drawing nothing. */
 const WHEN_EMPTY: Record<string, { id: string }> = {
@@ -973,6 +1523,13 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	specks: { ...HeatSpecksSchema.parse({ id: "s1", count: 0 }) },
 	heroes: { ...NuIndustrialHeroSchema.parse({ id: "h1", subject: "none" }) },
 	grids: { ...NuIndustrialGridSchema.parse({ id: "g1", style: "none" }) },
+	focuses: { ...OneLineFocusSchema.parse({ id: "f1" }) },
+	companions: { ...OneLineCompanionSchema.parse({ id: "c1" }) },
+	pulses: { ...OneLinePulseSchema.parse({ id: "p1" }) },
+	sways: { ...OneLineSwaySchema.parse({ id: "s1" }) },
+	swells: { ...OneLineSwellSchema.parse({ id: "s1" }) },
+	glows: { ...OneLineGlowSchema.parse({ id: "g1" }) },
+	endDots: { ...OneLineEndDotSchema.parse({ id: "d1" }) },
 };
 
 /** Where one of a kind's own settings is: its group, and which list of it, if it's in one. */

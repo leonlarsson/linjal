@@ -3,7 +3,9 @@ import { DEFAULT_PATTERN } from "#/doc/patterns";
 
 import circuit from "../../examples/patterns/circuit.json";
 import conveyor from "../../examples/patterns/conveyor.json";
+import courier from "../../examples/patterns/courier.json";
 import dial from "../../examples/patterns/dial.json";
+import dune from "../../examples/patterns/dune.json";
 import dust from "../../examples/patterns/dust.json";
 import ember from "../../examples/patterns/ember.json";
 import planets from "../../examples/patterns/planets.json";
@@ -14,6 +16,7 @@ import rotor from "../../examples/patterns/rotor.json";
 import silk from "../../examples/patterns/silk.json";
 import spiral from "../../examples/patterns/spiral.json";
 import swell from "../../examples/patterns/swell.json";
+import unwind from "../../examples/patterns/unwind.json";
 import vortex from "../../examples/patterns/vortex.json";
 import wildfire from "../../examples/patterns/wildfire.json";
 
@@ -60,4 +63,7 @@ export const PATTERN_EXAMPLES: IPatternExample[] = [
 	exampleOf("dial", "Dial", dial),
 	exampleOf("conveyor", "Conveyor", conveyor),
 	exampleOf("rotor", "Rotor", rotor),
+	exampleOf("courier", "Courier", courier),
+	exampleOf("dune", "Dune", dune),
+	exampleOf("unwind", "Unwind", unwind),
 ];

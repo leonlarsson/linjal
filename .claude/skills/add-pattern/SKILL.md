@@ -94,12 +94,21 @@ Links are public and other apps make them, so what's in the data now stays.
 - `-0` from a mirrored coordinate reads back from a file as `0`, and "opens as it is" fails. Add `0`.
 - **A mark a quarter turn leaves as it was, but a flip doesn't, can be read as a swastika.** Test for it. Numbers and words too: a generator will find 88 by itself.
 - One shape per mark is slow. Gather by color into few shapes. Glow costs the most per frame.
+- **Two colors that meet along a line leave a hairline between them,** and round ends laid over each other show as beads. Cut each stretch flat, square to the curve's true heading there (not to its last short piece, which leaves dark nicks), and lay the same line under it a little narrower with its joints elsewhere (`underRuns()` in `doc/patternOneLine.ts`).
+- **A promise about the whole picture ("one line", "never touches", "no gaps") is tested as one:** walk what was drawn, in every style, at a dozen proportions (a sliver, a square, a banner), with each setting at its far end.
+- Bend things by carrying every place along one smooth flow, not by adding an offset to each: offsets fold over themselves once they're strong, a flow can't.
+- A width given as a share of the room there is can't collide, whatever else is turned up. One in px can.
+- Flatten curves by how much they turn, not into a fixed number of pieces. One example went from 10 MB of path to 1.4 MB with no visible change.
+- Round what's worked out before it's kept (`14.000000000002` is another drawing to a fingerprint), and divide by the number that hasn't been rounded, or a share comes out just over 1.
 
 **Settings**
 - Every setting must change the picture or say why not (`whyOff`), in every style. Test both ways, for every style: it finds a dozen mistakes the first time.
 - An amount only adds as it goes up, and moving one thing moves nothing else. Take a place whether or not it's filled, and keep what a large mark covers apart from the grid the rest is laid out on. Test it: every point at 30% is still there at 60%.
 - Deal from the whole list and go on to the next that fits (`dealtOf()`), rather than from a list of those that fit: when one stops fitting, only what had it changes.
 - Labels cut short in a row of choices: look at the panel at its default width.
+- **Settings thrown each by itself fight one another** when a kind has many looks: a pulse needs a dark ground, a shape a fine line. Throw a whole look and move about within it (`withOneLineLook()` in `doc/patternOneLineLooks.ts`), and check that what's drawn can be read on its ground.
+- A list the panel should add to is an entry in `OWN_LISTS` (`doc/patternOwnSettings.ts`): its rows, fields, keyframes and names come from the settings already listed for its first item. Say what a new one is like so it shows at once beside the first.
+- Reuse the shared line settings where they mean the same. Where the kind's own setting takes the place of one, gray that one with a reason naming the other.
 - Color is never the only signal: pair it with a word, an icon or a shape.
 
 **Motion**
@@ -111,6 +120,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - A color picked by contrast flips when the colors move. Pick from colors that are the set's own, never from ones halfway.
 - **A size that decides how many cells fit can't grow a little:** nothing, nothing, then all of it jumps. Gray Breathe with the reason, or draw it so it can grow.
 - Pace: a tape's whole length in 4 s was 660 px a second, and hatching that went one step a loop looked still. Give the preset a `lengthFor`, and let fine things take as many whole steps as match the pace of coarse ones.
+- What runs along something long is paced by its length: a pulse goes to the next one's place each turn, so more pulses make a slower pace. About 700 px a second can be followed. Work `lengthFor` out from that, for the quickest thing there is.
+- Something that moves at a speed of its own takes a whole number, kept out of keyframes (`LEFT_OUT` in `doc/animatable.ts`), or its loop has a jump.
+- Colors in steps show as bands when looked at closely, a pulse's fading tail above all. Zoom in before settling how many steps there are.
 - Whole turns are sums of fractions: `(1 / 3) * 3` can come out just under 1. Whatever is all but done counts as done.
 - Moving frames cost what they draw. Where a change draws two pictures over each other, draw the lower only while it shows.
 
@@ -120,7 +132,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - A changed fingerprint of another kind means you broke public links. Only throws (grids, random seeds) may change with a new kind.
 - **The last check before it's merged:** bring in the newest `main`, then draw everything there already is with `main`'s code and with yours, and compare. Every template at a few moments, a document and a link of every kind, every example, grids from older links, and what `randomPattern()` throws as of the version before. All of it comes out the same, or it isn't ready. The fingerprints hold some of this; shared code (surfaces, the display list, marks) reaches further than they do.
 - For each fault found, a test that failed before the fix. "Looks right now" is how it comes back.
-- Fingerprints of many moving links take a minute. Run them beside the other tests, not after them.
+- Fingerprints of many moving links take a minute, longer on a busy machine. Run them beside the other tests, not after them.
+- To change how settings are kept without changing the drawing (one made a list, say), take every fingerprint before, change the settings and the recipes together, take them again and compare the values under the old and new names. All alike is the proof.
+- A recipe whose value happens to end where it began sees nothing. Give what it's tried on enough of the rest for each setting to show.
 - What's thrown reaches further than the kind: the grid the patterns page starts with is made of throws, and an end-to-end test samples its pixels. Run all the pattern end-to-end tests after changing colors or ranges.
 - When stills change, so do the pictures in the pull request, the thumbnails and the seeds picked by hand. Look at them all again.
 - Judge pictures made by the code as it is now: a contact sheet from before the last edit has fooled us.

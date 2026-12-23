@@ -21,7 +21,11 @@ const keptPattern = async (page: Page) => {
 			Object.entries(window.localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
 	);
 	const held = link ? JSON.parse(Buffer.from(link, "base64url").toString()) : null;
-	return { link, pattern: held?.pattern as Record<string, unknown> | undefined };
+	return {
+		link,
+		pattern: held?.pattern as Record<string, unknown> | undefined,
+		motion: held?.motion as { tracks: { property: string }[] } | undefined,
+	};
 };
 
 /** Waits for the patterns page with nothing after its address. */
@@ -1701,6 +1705,72 @@ test("Nu Industrial is calmed by Fullness under Simple, has a style for each use
 			),
 		)
 		.toEqual(["nuIndustrial"]);
+});
+
+test("One line keeps to its room by Thickness, draws a shape, is drawn and taken back, and opens in the editor", async ({
+	page,
+}) => {
+	const picture = { v: 5, pattern: { kind: "waves", hasLines: false }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const settings = async () => (await keptPattern(page)).pattern;
+	await pickPatternKind(page, "Lines", "One line");
+	// How thick it is in the room it has, and the shape it draws, are shown under Simple.
+	await page.getByRole("slider", { name: "Thickness" }).focus();
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(settings).toMatchObject({ kind: "oneLine", oneLine: { thickness: 0.51 } });
+	await page.getByRole("combobox", { name: "Shape", exact: true }).click();
+	await page.getByRole("option", { name: "Heart" }).click();
+	await expect.poll(settings).toMatchObject({ oneLine: { focuses: [{ shape: "heart" }] } });
+
+	const madeFor = page.getByRole("group", { name: "Made for One line" });
+	const [first] = await madeFor.getByRole("button").all();
+	await first.click();
+	await expect(first).toHaveAttribute("aria-pressed", "true");
+
+	await page.getByText("All", { exact: true }).last().click();
+	// Its own thickness takes Line width's place, and what does nothing yet says so by being greyed.
+	await expect(page.getByRole("slider", { name: "Line width", exact: true })).toBeDisabled();
+	await expect(page.getByRole("slider", { name: "Keys", exact: true })).toBeDisabled();
+	await page.getByRole("combobox", { name: "Style", exact: true }).click();
+	await page.getByRole("option", { name: "Keys" }).click();
+	await expect(page.getByRole("slider", { name: "Keys", exact: true })).toBeEnabled();
+	await expect.poll(settings).toMatchObject({ variant: "keys" });
+
+	// Flow has nothing to run along it until it has pulses; Draw always has the line.
+	await expect(page.getByRole("button", { name: "Flow", exact: true }).last()).toBeDisabled();
+	await page.getByRole("button", { name: "Draw", exact: true }).click();
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	await expect
+		.poll(async () => (await keptPattern(page)).motion?.tracks)
+		.toMatchObject([{ property: "oneLine.drawShift" }]);
+
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await page.waitForURL((url) => url.pathname === "/");
+	await expect
+		.poll(() =>
+			read(page, (state) =>
+				state.doc.groups.flatMap((group) => (group.pattern ? [group.pattern.kind] : [])),
+			),
+		)
+		.toEqual(["oneLine"]);
+	// It really is one line: walked from any point on, every edge of it is passed.
+	const walked = await read(page, (state) => {
+		const edges = state.doc.shapes.find(({ name }) => name === "Line")?.edges ?? [];
+		const left = new Set(edges);
+		let here = edges[0]?.a;
+		for (let next = edges[0]; next; ) {
+			left.delete(next);
+			here = next.a === here ? next.b : next.a;
+			const on = [...left].filter(({ a, b }) => a === here || b === here);
+			if (on.length > 1) {
+				return "it branches";
+			}
+			next = on[0];
+		}
+		return edges.length > 20 && left.size === 0 ? "one line" : `${left.size} edges apart`;
+	});
+	expect(walked).toBe("one line");
 });
 
 test("the line under a moving pattern's picture fits, its play bar on a row of its own where it's narrow", async ({

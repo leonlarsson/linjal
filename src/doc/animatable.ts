@@ -65,11 +65,12 @@ const LEFT_OUT = [
 	"stamps.seed",
 	// A pattern's settings move it (`doc/patternMotion.ts`), all but which throw it is, the box
 	// it's made in, its colours' shares, which are kept in step with its colours, and how fast
-	// a connection's pulses go, a count that keeps its loop seamless.
+	// pulses go (a connection's, One line's), a count that keeps its loop seamless.
 	"pattern.seed",
 	"pattern.box",
 	"pattern.colorShares",
 	"pattern.heat.connections.*.pulseSpeed",
+	"pattern.oneLine.pulses.*.speed",
 ];
 
 /**
