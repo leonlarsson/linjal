@@ -37,14 +37,15 @@ const cardOf = ({ app, word, picture }) => `<!doctype html>
 	img { position: absolute; top: 0; left: 280px; height: 630px; transform: scale(var(--zoom, 1)); }
 	.shade { position: absolute; inset: 0; background: linear-gradient(90deg, #050608 400px, #050608e0 500px, #05060800 700px); }
 	.words { position: absolute; left: 85px; top: 50%; transform: translateY(-50%); }
-	.app { display: flex; align-items: center; gap: 22px; margin-left: -5px; font-size: 46px; font-weight: 600; letter-spacing: -0.02em; }
-	.app svg { width: 62px; height: 62px; }
+	.app { display: flex; align-items: center; gap: 20px; margin-left: -5px; font-size: 42px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+	.app svg { width: 58px; height: 58px; }
+	.app span { margin-left: -12px; color: #a9adb5; font-weight: 500; }
 	h1 { width: max-content; margin: 26px 0 28px; font-size: 88px; line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; }
 	p { color: #e4e6ea; font-size: 34px; line-height: 1.3; }
 </style>
 <img src="${picture}">
 <div class="shade"></div>
-<div class="words"><div class="app">${mark}${app}</div><h1>${word}</h1><p>Free pattern<br>generator</p></div>`;
+<div class="words"><div class="app">${mark}${app}<span>Patterns</span></div><h1>${word}</h1><p>Free wallpaper and<br>background generator</p></div>`;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
