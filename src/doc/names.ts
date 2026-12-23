@@ -10,6 +10,7 @@ const DRAWN_NAMES = new Set([
 	"Line",
 	"Outline",
 	"Dots",
+	"Sketch",
 ]);
 
 /**

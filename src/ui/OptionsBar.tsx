@@ -24,6 +24,7 @@ import {
 	type TGradient,
 } from "#/editor/gradientHandles";
 import { enteredGroupOf, type TToolId, useEditor } from "#/editor/store";
+import { canRepeat } from "#/editor/symmetry";
 import { toolOf } from "#/editor/tools";
 import { editText } from "#/editor/tools/text";
 
@@ -37,6 +38,7 @@ import {
 	LabeledSwitch,
 	Tooltip,
 } from "./kit";
+import { SymmetryOptions } from "./SymmetryOptions";
 
 import styles from "./OptionsBar.module.css";
 
@@ -600,13 +602,15 @@ export const OptionsBar = () => {
 	const setPreferences = useEditor((s) => s.setPreferences);
 	const info = toolOf(tool);
 	return (
-		<div className={styles.bar}>
+		<div className={styles.bar} data-wraps={canRepeat(tool) || undefined}>
 			<span className={styles.tool}>{info.name}</span>
 
 			<div className={styles.settings}>
 				<ViewNotes />
 
 				<ToolSettings tool={tool} />
+
+				{canRepeat(tool) && <SymmetryOptions />}
 			</div>
 
 			<div className={styles.snapping}>

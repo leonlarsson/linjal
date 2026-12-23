@@ -54,7 +54,6 @@ import {
 	PATTERN_KINDS,
 	patternKindOf,
 	patternLineColor,
-	randomColors,
 	settingsUnderAll,
 	simpleSettingsOf,
 	startingSettingsOf,
@@ -83,6 +82,7 @@ import { keepOnHotReload } from "#/lib/hot";
 import { renderToCanvas } from "#/render/drawCanvas";
 
 import { BottomBar } from "./BottomBar";
+import { ColorSets } from "./ColorSets";
 import { ColorShares } from "./ColorShares";
 import { KeyToggle } from "./KeyButton";
 import {
@@ -1289,29 +1289,6 @@ const isExampleInHand = (
 	JSON.stringify(settings) === JSON.stringify(example.settings) &&
 	JSON.stringify(withDuration(motion, example.motion.duration)) === JSON.stringify(example.motion);
 
-interface IColorSetChipProps {
-	set: IColorSet;
-	isInUse: boolean;
-	onPick: () => void;
-}
-
-/** A set of colors to take whole, as a strip of them. */
-const ColorSetChip = ({ set, isInUse, onPick }: IColorSetChipProps) => (
-	<Tooltip label={set.name}>
-		<button
-			type="button"
-			className={styles.set}
-			aria-label={set.name}
-			aria-pressed={isInUse}
-			onClick={onPick}
-		>
-			{set.colors.map((color) => (
-				<span key={color} style={{ background: color }} />
-			))}
-		</button>
-	</Tooltip>
-);
-
 /**
  * How a pattern moves: Still or a preset, a click each (each greyed with why where it can't
  * move this pattern), and under All the loop's length and the settings made for motion, which
@@ -2094,47 +2071,23 @@ export const PatternSettings = ({
 									<>
 										<span className={styles.motionLabel}>Made for {kind.name}</span>
 
-										<fieldset className={styles.sets} aria-label={`Made for ${kind.name}`}>
-											{kind.colorSets.map((set) => (
-												<ColorSetChip
-													key={set.name}
-													set={set}
-													isInUse={isSetInUse(set)}
-													onPick={() => change({ colors: set.colors, colorShares: [] })}
-												/>
-											))}
-										</fieldset>
+										<ColorSets
+											sets={kind.colorSets}
+											colors={settings.colors}
+											label={`Made for ${kind.name}`}
+											onPick={(colors) => change({ colors, colorShares: [] })}
+										/>
 
 										<span className={styles.motionLabel}>For any pattern</span>
 									</>
 								)}
 
-								<div className={styles.sets}>
-									{PATTERN_COLOR_SETS.map((set) => (
-										<ColorSetChip
-											key={set.name}
-											set={set}
-											isInUse={isSetInUse(set)}
-											onPick={() => change({ colors: set.colors, colorShares: [] })}
-										/>
-									))}
-
-									<Tooltip label="Random colors">
-										<button
-											type="button"
-											className={`${styles.set} ${styles.dice}`}
-											aria-label="Random colors"
-											onClick={() =>
-												change({
-													colors: randomColors(Math.floor(Math.random() * 1e9)),
-													colorShares: [],
-												})
-											}
-										>
-											<Icon name="dice" size={12} />
-										</button>
-									</Tooltip>
-								</div>
+								<ColorSets
+									sets={PATTERN_COLOR_SETS}
+									colors={settings.colors}
+									onPick={(colors) => change({ colors, colorShares: [] })}
+									hasRandom
+								/>
 
 								{/* Under Simple, colors no set has (a link's, or changed under All) are named here,
 					    since no chip is pressed and the colors' own rows are under All. */}

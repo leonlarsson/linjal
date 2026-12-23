@@ -12,6 +12,8 @@ import { freshTopologyOf, keepSurfaces } from "#/doc/topology";
 import { keepOnHotReload } from "#/lib/hot";
 import { clamp } from "#/lib/math";
 
+import { DEFAULT_SYMMETRY, type ISymmetryOptions } from "./symmetryOptions";
+
 /** The group being worked inside, or null: at the top of the document, or once that group is gone. */
 export const enteredGroupOf = (state: Pick<IEditorState, "doc" | "enteredGroupId">) =>
 	state.enteredGroupId !== null &&
@@ -112,6 +114,8 @@ export interface IToolOptions {
 	artboardScalesArtwork: boolean;
 	/** The artboard's width and height change together, keeping their proportion. */
 	artboardKeepsProportion: boolean;
+	/** Whether what the drawing tools make repeats round a center, and how. */
+	symmetry: ISymmetryOptions;
 }
 
 export interface IPreferences {
@@ -455,6 +459,7 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 			artboardAnchor: [0.5, 0.5],
 			artboardScalesArtwork: false,
 			artboardKeepsProportion: false,
+			symmetry: DEFAULT_SYMMETRY,
 		},
 		preferences: DEFAULT_PREFERENCES,
 		dialog: null,
@@ -569,8 +574,22 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 		},
 
 		openDoc: (doc) => {
+			const { toolOptions } = get();
 			set({
 				doc,
+				// A center put somewhere was for the document before: it's back in the middle.
+				toolOptions: {
+					...toolOptions,
+					symmetry: {
+						...toolOptions.symmetry,
+						center: null,
+						centerShapeId: null,
+						turn: 0,
+						isMovingCenter: false,
+						lineEffects: [],
+						lineBlend: "normal",
+					},
+				},
 				past: [],
 				future: [],
 				coalesceKey: null,
