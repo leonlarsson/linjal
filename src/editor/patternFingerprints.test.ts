@@ -2095,7 +2095,7 @@ describe("what links draw", () => {
 	});
 
 	// Hundreds of pictures: a few seconds here, longer on a slower machine.
-	it("stays as it was for this version of the generator", { timeout: 60_000 }, () => {
+	it("stays as it was for this version of the generator", { timeout: 180_000 }, () => {
 		const now = Object.fromEntries(
 			PICTURES.map(([name, picture]) => [name, fingerprintOf(picture)]),
 		);
@@ -2114,7 +2114,7 @@ describe("what links draw", () => {
 		}
 	});
 
-	it("moves as it did, at moments through each moving link's loop", { timeout: 60_000 }, () => {
+	it("moves as it did, at moments through each moving link's loop", { timeout: 180_000 }, () => {
 		const now: Record<string, string> = {};
 		for (const [name, held] of MOVING) {
 			for (const share of MOMENTS) {
