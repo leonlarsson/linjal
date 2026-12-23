@@ -1,6 +1,6 @@
 import { type ReactNode, useContext } from "react";
 
-import { FieldOwnerContext, usePanelFilter } from "../PanelFilter";
+import { FieldOwnerContext, FoldedFieldsContext, usePanelFilter } from "../PanelFilter";
 
 import styles from "./Fields.module.css";
 
@@ -38,6 +38,7 @@ export const OwnedFields = ({
 	const query = usePanelFilter();
 	const around = useContext(FieldOwnerContext);
 	const path = `${around.path} ${name}`;
+	const isFolded = useContext(FoldedFieldsContext) && query === "";
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset's own layout can't hold the rail
 		<div
@@ -52,7 +53,7 @@ export const OwnedFields = ({
 
 			<div className={styles.owned} data-filtering={query !== "" || undefined}>
 				<FieldOwnerContext.Provider value={{ path, namePrefix, isOwnerRow: false, keywords: "" }}>
-					{children}
+					{!isFolded && children}
 				</FieldOwnerContext.Provider>
 			</div>
 		</div>
