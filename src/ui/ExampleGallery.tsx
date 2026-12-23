@@ -16,6 +16,7 @@ import { arePicturesWaiting } from "#/render/usePatternPicture";
 
 import { ExamplePicture, saidOfExample } from "./ExamplePicture";
 import { Button, Dialog, Hint, matchesFilter, SearchField, Segmented, Tabs } from "./kit";
+import { heldWords, useHeld } from "./PatternHolds";
 import { useIsNear } from "./useIsNear";
 import { useMediaQuery } from "./useMediaQuery";
 
@@ -316,27 +317,32 @@ export const ExampleGallery = ({
 	canMove,
 	onPick,
 	...rest
-}: IExampleGalleryProps) => (
-	<Dialog
-		open={open}
-		onOpenChange={onOpenChange}
-		title="Examples"
-		size="window"
-		closeLabel="Cancel"
-		aside={
-			<Hint>
-				{canMove
-					? "Replaces the whole pattern: its kind, colors, settings and motion."
-					: "Replaces the tile's pattern. A moving example comes still: tiles don't move."}
-			</Hint>
-		}
-	>
-		<Gallery
-			{...rest}
-			onPick={(example) => {
-				onOpenChange(false);
-				onPick(example);
-			}}
-		/>
-	</Dialog>
-);
+}: IExampleGalleryProps) => {
+	// An example is chosen, not thrown: what throws leave alone goes with the rest.
+	const held = heldWords(useHeld());
+	const evenHeld = held ? `, even the ${held} you hold` : "";
+	return (
+		<Dialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title="Examples"
+			size="window"
+			closeLabel="Cancel"
+			aside={
+				<Hint>
+					{canMove
+						? `Replaces the whole pattern${evenHeld || ": its kind, colors, settings and motion"}.`
+						: `Replaces the tile's pattern${evenHeld}. A moving example comes still: tiles don't move.`}
+				</Hint>
+			}
+		>
+			<Gallery
+				{...rest}
+				onPick={(example) => {
+					onOpenChange(false);
+					onPick(example);
+				}}
+			/>
+		</Dialog>
+	);
+};

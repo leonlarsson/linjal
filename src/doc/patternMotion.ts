@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { readPath, settingOfProperty, writePath } from "./animatable";
 import { newId } from "./ids";
+import { whyNoGrowing, whyNoTurning } from "./patternRepeats";
 import {
 	canTurnColors,
 	isAngleOfColors,
@@ -298,8 +299,9 @@ export const withTrackStopped = <T extends Omit<TPatternOptions, "box">>(
 };
 
 /**
- * A diamond's click, as `withKeyToggled()`, and when that leaves its setting one keyframe, the
- * setting stops moving instead (`withTrackStopped()`), keeping that keyframe's value.
+ * A diamond's click, as `withKeyToggled()`, and when it takes a keyframe away that leaves its
+ * setting one or none, the setting stops moving (`withTrackStopped()`), keeping the value of the
+ * one left, or of the one taken. The first keyframe added is one alone too, and stays.
  */
 export const withKeyClicked = <T extends Omit<TPatternOptions, "box">>(
 	settings: T,
@@ -308,9 +310,17 @@ export const withKeyClicked = <T extends Omit<TPatternOptions, "box">>(
 	path: string,
 	time: number,
 ): { settings: T; motion: TPatternMotion } => {
+	const isTakingAway = keyStateIn(motion, path, time) === "onKey";
 	const toggled = withKeyToggled(motion, shown, path, time);
+	if (!isTakingAway) {
+		return { settings, motion: toggled };
+	}
 	const left = toggled.tracks.find((one) => one.property === path);
-	return left?.keys.length === 1
+	if (!left) {
+		// The only keyframe it had: the setting holds that one's value.
+		return withTrackStopped(settings, motion, path);
+	}
+	return left.keys.length === 1
 		? withTrackStopped(settings, toggled, path)
 		: { settings, motion: toggled };
 };
@@ -622,7 +632,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "This kind has no size."
 					: settings.kind === "nuIndustrial" && settings.variant !== "poster"
 						? "Its cells always fill the picture evenly, so they can't grow a little."
-						: null,
+						: whyNoGrowing(settings),
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -646,7 +656,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "Turns the way its colors run all the way round. The shapes stay where they are."
 					: "Turns the pattern's angle all the way round.",
 			property: "angle",
-			whyOff: whyNoAngle,
+			whyOff: (settings) => whyNoAngle(settings) ?? whyNoTurning(settings),
 		},
 		360,
 	),
@@ -755,6 +765,31 @@ export const withPreset = (
 		...motion,
 		tracks: tune ? [...others, preset.trackFor(settings, motion.duration, tune)] : others,
 	};
+};
+
+/**
+ * Many settings changed at once by a hand that means none of them (a mood), on a pattern that
+ * moves: the presets are made again for them, as after a throw, and a setting with keyframes of
+ * one's own is left as it was with them, so moving a slider throws nobody's keyframes away.
+ */
+export const withMovedKept = <T extends TSettings>(
+	motion: TPatternMotion,
+	before: T,
+	after: T,
+): { settings: T; motion: TPatternMotion } => {
+	const on = presetsOn(before, motion);
+	const presetProperties = new Set(
+		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => preset.property),
+	);
+	let settings = after;
+	for (const { property } of motion.tracks) {
+		const value = settingValue(before, property);
+		if (!presetProperties.has(property) && value !== null && isKeyframable(after, property)) {
+			settings = structuredClone(settings) as T;
+			writePath({ id: "", parentId: null, pattern: settings }, `${PATTERN_PATH}${property}`, value);
+		}
+	}
+	return { settings, motion: motionAfterThrow(motion, before, settings, true) };
 };
 
 /**

@@ -9,7 +9,32 @@ export const toastManager = Toast.createToastManager();
 
 export type TToastType = "info" | "success" | "error";
 
-/** Errors stay up twice as long, so there's time to read what went wrong. */
-export const notify = (title: string, description?: string, type: TToastType = "info") => {
-	toastManager.add({ title, description, type, timeout: type === "error" ? 8000 : 4000 });
+/** Something to do about what a toast says: a button in it. */
+export interface IToastAction {
+	label: string;
+	onClick: () => void;
+}
+
+/** Errors, and toasts with something to do in them, stay up twice as long: there's more to read. */
+export const notify = (
+	title: string,
+	description?: string,
+	type: TToastType = "info",
+	action?: IToastAction,
+) => {
+	const id = toastManager.add({
+		title,
+		description,
+		type,
+		timeout: type === "error" || action ? 8000 : 4000,
+		...(action && {
+			actionProps: {
+				children: action.label,
+				onClick: () => {
+					toastManager.close(id);
+					action.onClick();
+				},
+			},
+		}),
+	});
 };

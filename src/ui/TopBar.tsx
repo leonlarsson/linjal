@@ -9,7 +9,8 @@ import styles from "./TopBar.module.css";
  * - `inline`: everything in one row, the middle giving way first (the editor, the start page).
  * - `ends`: as `inline`, and on a phone (600px and under) the lead at the left and the trail
  *   at the right, with no middle (a link preview, whose name moves under the bar).
- * - `stacked`: the trail on a row of its own under the lead (the patterns page's actions).
+ * - `stacked`: the trail on a row of its own under the lead (the patterns page's actions), but
+ *   on one row still in a window too low for two (a phone held sideways).
  */
 export type TTopBarNarrow = "inline" | "ends" | "stacked";
 

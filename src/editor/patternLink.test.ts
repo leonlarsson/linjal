@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "#/doc/check";
 import { buildDisplayList } from "#/doc/displayList";
+import { randomPatternFor } from "#/doc/patternHolds";
 import { PATTERN_MOTIONS, startingTune } from "#/doc/patternMotion";
+import { whyNoRepeat } from "#/doc/patternRepeats";
 import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import { agentIndex, EXAMPLE_PATTERN } from "#/lib/agentGuide";
 
@@ -217,6 +219,49 @@ describe("links from before Chevrons changed (version 0)", () => {
 
 	it("leave every other kind as it is", () => {
 		expect(opened({ pattern: { ...settingsThen, kind: "stripes" } })?.variant).toBe("");
+	});
+});
+
+describe("a tile that repeats", () => {
+	it("says so in its link, and any other pattern's link is as it always was", () => {
+		const heldBy = (link: string) => JSON.parse(Buffer.from(link, "base64url").toString()).pattern;
+		const plain = heldBy(patternToLink(FALLBACK));
+		expect(plain).not.toHaveProperty("repeats");
+		expect(plain).not.toHaveProperty("repeatLayout");
+		const settings = { ...DEFAULT_PATTERN, repeats: true, repeatLayout: "halfDrop" as const };
+		const picture = { ...FALLBACK, settings, width: 512, height: 512 };
+		const link = patternToLink(picture);
+		expect(heldBy(link)).toMatchObject({ repeats: true, repeatLayout: "halfDrop" });
+		expect(patternFromLink(link, FALLBACK)).toMatchObject(picture);
+	});
+
+	it("is what a program's link asks for by the guide's own words", () => {
+		const guide = agentIndex("https://example.com", []);
+		expect(guide).toContain('`"repeats": true`');
+		const asked = { v: 4, pattern: { kind: "scales", repeats: true }, width: 512, height: 512 };
+		const link = Buffer.from(JSON.stringify(asked)).toString("base64url");
+		const { settings, width, height } = patternFromLink(link, FALLBACK) ?? FALLBACK;
+		expect([settings.repeats, settings.repeatLayout, width, height]).toEqual([
+			true,
+			"straight",
+			512,
+			512,
+		]);
+	});
+
+	it("stays one, laid as it was, through every throw", () => {
+		const { repeats, repeatLayout } = { repeats: true, repeatLayout: "brick" as const };
+		for (let i = 0; i < 40; i++) {
+			const thrown = randomPatternFor({ repeats, repeatLayout }, i * 977);
+			expect(thrown).toMatchObject({ repeats, repeatLayout });
+			expect(whyNoRepeat(thrown), thrown.kind).toBeNull();
+		}
+		// Remix keeps its kind, and stays off the older styles of it that can't.
+		for (let i = 0; i < 60; i++) {
+			expect(whyNoRepeat(randomPatternFor({ repeats, repeatLayout }, i, "contours"))).toBeNull();
+		}
+		expect(randomPatternFor({ repeats, repeatLayout }, 1, "penrose").kind).toBe("penrose");
+		expect(randomPatternFor({ repeats: false, repeatLayout: "straight" }, 1).repeats).toBe(false);
 	});
 });
 

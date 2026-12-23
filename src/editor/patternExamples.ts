@@ -40,7 +40,7 @@ export interface IPatternExample {
 export interface IPatternExampleFile {
 	name?: string;
 	note?: string;
-	pattern?: { kind?: string; variant?: string; colors?: string[] };
+	pattern?: { kind?: string; variant?: string; colors?: string[]; repeats?: boolean };
 	motion?: { duration?: number; tracks?: unknown[] };
 }
 
@@ -95,6 +95,7 @@ export const exampleOf = (id: string, file: IPatternExampleFile): IPatternExampl
 			styleName,
 			family.name,
 			seconds > 0 ? "moving" : "still",
+			file.pattern?.repeats && "repeats",
 			toneWordOf(covering),
 			...colorWordsOf(colors),
 		]

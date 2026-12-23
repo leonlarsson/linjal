@@ -56,6 +56,21 @@ test("an example is picked from all of them by eye, and undo takes it back", asy
 	await expect(tiles).toHaveCount(all);
 });
 
+test("an example replaces what's held too, and says so first", async ({ page }) => {
+	await openPatterns(page);
+	await page.getByRole("button", { name: "Hold kind" }).click();
+	await page.getByRole("button", { name: "Hold colors" }).click();
+	const gallery = await openExamples(page);
+	await expect(gallery).toContainText("even the kind and colors you hold");
+	await gallery.getByRole("button", { name: /^Pebbles,/ }).click();
+	await expect(kindInHand(page)).toHaveText("Bubbles");
+	await expect(rowOf(page).getByRole("button", { name: /^Pebbles/ })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await expect(page.getByRole("switch", { name: "Repeats" })).toBeChecked();
+});
+
 test("the examples are looked through and picked with the keyboard alone", async ({ page }) => {
 	await openPatterns(page);
 	const gallery = await openExamples(page);

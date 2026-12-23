@@ -90,10 +90,11 @@ describe("the pattern examples", () => {
 
 	it.each(NAMES)("%s is in the README with a link that opens the same picture", (name) => {
 		const { name: title } = fileOf(name);
-		// Read here, after the test before may have written it.
-		const readme = readFileSync(`${FOLDER}/README.md`, "utf8");
-		const listed = readme.match(new RegExp(`\\[${title}\\]\\([^)]*/patterns#([\\w-]+)\\)`));
-		expect(listed, `${name} isn't listed in ${FOLDER}/README.md: run pnpm examples`).toBeTruthy();
+		// The text the test before holds the file to, since a new list is written only at the end.
+		const listed = readmeOf(PATTERN_EXAMPLES).match(
+			new RegExp(`\\[${title}\\]\\([^)]*/patterns#([\\w-]+)\\)`),
+		);
+		expect(listed, `${name} isn't listed in ${FOLDER}/README.md`).toBeTruthy();
 		expect(patternFromLink(`#${listed?.[1]}`, FALLBACK)).toEqual(pictureOf(name).picture);
 	});
 
