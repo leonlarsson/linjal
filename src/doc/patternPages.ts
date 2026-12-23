@@ -170,7 +170,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		word: "Color wash",
 		description:
 			"Soft, blurred gradients of several colors that melt into one another, for a quiet background behind text or a phone's icons.",
-		example: "opal",
+		example: "sorbet",
 	},
 	bubbles: {
 		slug: "bubbles",
