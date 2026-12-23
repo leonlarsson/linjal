@@ -30,6 +30,9 @@ export const FieldOwnerContext = createContext<IFieldOwner>({
 	keywords: "",
 });
 
+/** Whether the list the fields are in has the settings under its rows folded away; a search shows them. */
+export const FoldedFieldsContext = createContext(false);
+
 /** A field's name in full, for screen readers: "Border color" where its label is only "Color". */
 export const useFieldName = (label: string) => {
 	const { namePrefix } = useContext(FieldOwnerContext);

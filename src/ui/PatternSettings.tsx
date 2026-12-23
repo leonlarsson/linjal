@@ -1,4 +1,14 @@
-import { type ComponentProps, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+	type ComponentProps,
+	createContext,
+	Fragment,
+	type ReactNode,
+	useContext,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
+import { flushSync } from "react-dom";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
@@ -101,6 +111,7 @@ import {
 	ColorField,
 	Field,
 	FieldRow,
+	FoldedFieldsContext,
 	Hint,
 	Icon,
 	IconButton,
@@ -364,6 +375,29 @@ interface IRowGripProps {
 	onMove: (from: number, to: number) => void;
 }
 
+/** Whether a list's rows show their settings, which its rows and their grips change. */
+interface IPickFold {
+	isFolded: boolean;
+	setIsFolded: (isFolded: boolean) => void;
+	/** While a row is dragged, the settings are out of the way whether folded or not. */
+	setIsDragging: (isDragging: boolean) => void;
+}
+
+const PickFoldContext = createContext<IPickFold | null>(null);
+
+/** Changes what's shown while `held` stays where it is on screen, as far as its column can scroll. */
+const holdingStill = (held: Element | null, change: () => void) => {
+	const before = held?.getBoundingClientRect().top ?? 0;
+	flushSync(change);
+	let scroller = held?.parentElement;
+	while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) {
+		scroller = scroller.parentElement;
+	}
+	if (held && scroller) {
+		scroller.scrollTop += held.getBoundingClientRect().top - before;
+	}
+};
+
 /**
  * The handle that reorders a row of a list (the colours): dragged to the row the
  * pointer is over, among its siblings marked `data-grip-row`. The rows go by place, so the item
@@ -378,6 +412,8 @@ const sharesFor = (shares: number[], count: number, change: (list: number[]) => 
 
 const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 	const grip = useRef<HTMLButtonElement>(null);
+	const [isHeld, setIsHeld] = useState(false);
+	const fold = useContext(PickFoldContext);
 	// A drag outlives the render it began in, so it reads the colours as they are now from here.
 	const latest = useRef({ count, onMove });
 	latest.current = { count, onMove };
@@ -400,16 +436,28 @@ const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 			label={`Drag to reorder ${itemName} ${index + 1}`}
 			size="sm"
 			disabled={count <= 1}
+			data-held={isHeld || undefined}
 			onPointerDown={(event) => {
 				if (count <= 1) {
 					return;
 				}
 				event.preventDefault();
 				let at = index;
+				const hold = (isHolding: boolean) =>
+					holdingStill(grip.current, () => {
+						setIsHeld(isHolding);
+						fold?.setIsDragging(isHolding);
+					});
+				const topOf = () => grip.current?.getBoundingClientRect().top ?? 0;
+				const before = topOf();
+				hold(true);
+				// A column that can't scroll far enough leaves the row somewhere else than the pointer.
+				const shift = topOf() - before;
 				// The colour goes to the row the pointer is over, as the rows are now.
 				const follow = (move: PointerEvent) => {
 					const rows = rowsOf();
-					let over = rows.findIndex((row) => move.clientY < row.getBoundingClientRect().bottom);
+					const y = move.clientY + shift;
+					let over = rows.findIndex((row) => y < row.getBoundingClientRect().bottom);
 					if (over === -1) {
 						over = rows.length - 1;
 					}
@@ -421,6 +469,7 @@ const RowGrip = ({ index, count, itemName, onMove }: IRowGripProps) => {
 					window.removeEventListener("pointermove", follow);
 					window.removeEventListener("pointerup", stop);
 					window.removeEventListener("pointercancel", stop);
+					hold(false);
 				};
 				window.addEventListener("pointermove", follow);
 				window.addEventListener("pointerup", stop);
@@ -585,24 +634,47 @@ interface IPickRowProps {
 	onRemove: () => void;
 }
 
-/** One of several (a border, a placed hotspot) in a list: a click shows its settings under it. */
-const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowProps) => (
-	<div className={styles.pickRow} data-picked={isPicked || undefined}>
-		<button
-			type="button"
-			className={styles.pickButton}
-			aria-pressed={isPicked}
-			aria-label={name}
-			onClick={onPick}
-		>
-			{sample}
+/**
+ * One of several (a border, a placed hotspot) in a list: a click shows its settings under it, and
+ * another folds them away.
+ */
+const PickRow = ({ name, sample, text, isPicked, onPick, onRemove }: IPickRowProps) => {
+	const fold = useContext(PickFoldContext);
+	const setIsFolded = fold?.setIsFolded;
+	// One picked elsewhere (on the picture, or just added) opens too.
+	useEffect(() => {
+		if (isPicked) {
+			setIsFolded?.(false);
+		}
+	}, [isPicked, setIsFolded]);
+	return (
+		<div className={styles.pickRow} data-picked={isPicked || undefined}>
+			<button
+				type="button"
+				className={styles.pickButton}
+				aria-pressed={isPicked}
+				aria-expanded={isPicked && !fold?.isFolded}
+				aria-label={name}
+				onClick={() => (isPicked ? setIsFolded?.(!fold?.isFolded) : onPick())}
+			>
+				<span className={styles.pickChevron}>
+					<Icon name="chevronRight" size={12} />
+				</span>
 
-			<span className={styles.pickText}>{text}</span>
-		</button>
+				{sample}
 
-		<IconButton icon="trash" label={`Remove ${name.toLowerCase()}`} size="sm" onClick={onRemove} />
-	</div>
-);
+				<span className={styles.pickText}>{text}</span>
+			</button>
+
+			<IconButton
+				icon="trash"
+				label={`Remove ${name.toLowerCase()}`}
+				size="sm"
+				onClick={onRemove}
+			/>
+		</div>
+	);
+};
 
 interface IPickListProps {
 	/** What the list is of, where its section holds more than the list. */
@@ -629,6 +701,8 @@ const PickList = ({
 }: IPickListProps) => {
 	const query = usePanelFilter();
 	const isFound = query !== "" && matchesFilter(`${label} ${keywords}`, query);
+	const [isFolded, setIsFolded] = useState(false);
+	const [isDragging, setIsDragging] = useState(false);
 	return (
 		<div
 			className={styles.pickSection}
@@ -649,7 +723,11 @@ const PickList = ({
 					</PanelFilter>
 				</div>
 
-				{children}
+				<PickFoldContext.Provider value={{ isFolded, setIsFolded, setIsDragging }}>
+					<FoldedFieldsContext.Provider value={isFolded || isDragging}>
+						{children}
+					</FoldedFieldsContext.Provider>
+				</PickFoldContext.Provider>
 			</PanelFilter>
 		</div>
 	);
