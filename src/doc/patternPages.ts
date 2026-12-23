@@ -263,6 +263,13 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			"Woven cloth and cane, strand over strand: twill, plain, satin and basket weaves, with stripes and checks in your own colors.",
 		example: "loom",
 	},
+	oneLine: {
+		slug: "one-line",
+		word: "One line",
+		description:
+			"One continuous line that fills the picture and never touches itself: a wander, a spiral or a heart, for wallpapers and pen plotters.",
+		example: "unwind",
+	},
 };
 
 /** The kinds, in the order their pages are listed in. */
