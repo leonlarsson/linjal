@@ -92,27 +92,33 @@ describe("a sky someone placed, over a new land", () => {
 		}
 	});
 
-	it("stays where it is with the layout held, on Shuffle and on a mood, unless it would be hidden", () => {
+	// A test each: a land's skyline takes a while on a slow computer.
+	it.each<[string, (seed: number, size: (typeof PICTURES)[number]) => TSettings]>([
+		["on Shuffle", (seed, size) => shuffled(placed, seed + 1, size)],
+		[
+			"with the layout held",
+			(seed, size) => thrownFrom(placed, seed, { ...NOTHING_HELD, layout: true }, true, size),
+		],
+		[
+			"on a mood",
+			(seed, size) => withSkyKeptInSight(placed, withMood(placed, "wild", seed / 10), size),
+		],
+	])("stays where it is %s, unless it would be hidden", (_, nextOf) => {
 		const [size] = PICTURES;
-		let raised = 0;
 		for (const seed of SEEDS.slice(0, 10)) {
-			for (const next of [
-				shuffled(placed, seed + 1, size),
-				thrownFrom(placed, seed, { ...NOTHING_HELD, layout: true }, true, size),
-				withSkyKeptInSight(placed, withMood(placed, "wild", seed / 10), size),
-			]) {
-				expect(withoutPlaces(next)).toEqual(withoutPlaces(placed));
-				for (const [i, orb] of next.ridgelines.orbs.entries()) {
-					const was = placed.ridgelines.orbs[i];
-					if (orb.y !== was.y || orb.x !== was.x) {
-						raised++;
-						expect(seenOf(next, was, size)).toBeLessThan(0.36);
-					}
-					expect(seenOf(next, orb, size)).toBeGreaterThan(0.24);
+			const next = nextOf(seed, size);
+			expect(withoutPlaces(next)).toEqual(withoutPlaces(placed));
+			for (const [i, orb] of next.ridgelines.orbs.entries()) {
+				const was = placed.ridgelines.orbs[i];
+				if (orb.y !== was.y || orb.x !== was.x) {
+					expect(seenOf(next, was, size)).toBeLessThan(0.36);
 				}
+				expect(seenOf(next, orb, size)).toBeGreaterThan(0.24);
 			}
 		}
-		// Low over the land, some seeds' peaks do stand in front of one.
+	});
+
+	it("is raised on Shuffle where a peak would stand in front of it", () => {
 		const low = {
 			...placed,
 			ridgelines: {
@@ -120,11 +126,10 @@ describe("a sky someone placed, over a new land", () => {
 				orbs: placed.ridgelines.orbs.map((orb) => ({ ...orb, y: 0.3 })),
 			},
 		};
-		for (const seed of SEEDS.slice(0, 10)) {
-			const next = shuffled(low, seed + 1, size);
-			raised += placesOf(next).filter(([, y]) => y !== 0.3).length;
-		}
-		expect(raised).toBeGreaterThan(0);
+		const raised = SEEDS.slice(0, 10).flatMap((seed) =>
+			placesOf(shuffled(low, seed + 1, PICTURES[0])).filter(([, y]) => y !== 0.3),
+		);
+		expect(raised.length).toBeGreaterThan(0);
 	});
 
 	it("is left alone where the land is the same, hidden or not", () => {
