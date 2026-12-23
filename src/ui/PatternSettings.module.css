@@ -545,7 +545,7 @@
 
 /* Half of a small phone held sideways: no room for the words either, so the icons alone, the
    words still read out. */
-@container (max-width: 281px) {
+@container (max-width: 270px) {
 	.head[data-with-undo] .throws {
 		grid-template-columns: 1fr 1fr;
 		gap: 4px;
