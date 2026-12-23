@@ -118,7 +118,6 @@ export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) =>
 
 			<Slider.Root
 				className={styles.pickerStrip}
-				thumbAlignment="edge"
 				value={hsva.h}
 				min={0}
 				max={360}
@@ -126,7 +125,7 @@ export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) =>
 				onValueChange={(next) => change({ ...hsva, h: next })}
 			>
 				<Slider.Control className={styles.pickerStripControl}>
-					<Slider.Track className={styles.pickerStripTrack} style={{ background: HUE_STRIP }}>
+					<Slider.Track className={styles.pickerStripTrack} style={{ backgroundImage: HUE_STRIP }}>
 						<Slider.Thumb className={styles.pickerStripThumb} aria-label="Hue" />
 					</Slider.Track>
 				</Slider.Control>
@@ -134,7 +133,6 @@ export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) =>
 
 			<Slider.Root
 				className={styles.pickerStrip}
-				thumbAlignment="edge"
 				value={Math.round(hsva.a * 100)}
 				min={0}
 				max={100}
