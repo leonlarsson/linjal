@@ -72,23 +72,21 @@ test("a kind's page opens on that kind, and what was in hand is an undo away", a
 	expect(await keptKind(page)).toBe("triangles");
 	await undo(page).click();
 	await expect(kindInHand(page)).toHaveText("Triangles");
-	await isAt(page, "/patterns");
+	await isAt(page, "/patterns/triangles");
 	await page.getByRole("button", { name: "Redo", exact: true }).click();
-	await expect(kindInHand(page)).toHaveText("Weave");
-	await isAt(page, "/patterns");
+	await isAt(page, "/patterns/weave");
 });
 
-test("a kind's address is let go at the first change, and what was made is kept", async ({
+test("a kind's page is named by the kind in hand, and loads again on what was made there", async ({
 	page,
 }) => {
 	await page.goto("/");
-	await page.goto("/patterns/hexagons");
-	await expect(kindInHand(page)).toHaveText("Hexagons");
+	await page.goto("/patterns/triangles");
+	await expect(kindInHand(page)).toHaveText("Triangles");
+	await patternKind(page, "Hexagons").click();
 	await isAt(page, "/patterns/hexagons");
 	await expect(page).toHaveTitle(/^Hexagon pattern generator/);
 	await page.getByRole("button", { name: /^Shuffle/ }).click();
-	await isAt(page, "/patterns");
-	await expect(page).toHaveTitle(/^Pattern generator/);
 	await expect.poll(() => keptKind(page)).toBe("hexagons");
 	await page.reload();
 	await expect(kindInHand(page)).toHaveText("Hexagons");
@@ -96,7 +94,22 @@ test("a kind's address is let go at the first change, and what was made is kept"
 	await expect(
 		page.getByRole("group", { name: "Examples" }).locator("[aria-pressed=true]"),
 	).toHaveCount(0);
-	// Back leaves for where one came from.
+	// Two picked in a row, faster than the address follows.
+	await patternKind(page, "Cells").click();
+	await patternKind(page, "Shards").click();
+	await isAt(page, "/patterns/shards");
+	await expect(kindInHand(page)).toHaveText("Shards");
+	// Randomize pressed again and again: the address waits for the last one.
+	const visited: string[] = [];
+	page.on("framenavigated", (frame) => visited.push(new URL(frame.url()).pathname));
+	await page.getByRole("button", { name: "Randomize" }).click({ clickCount: 6, delay: 20 });
+	const last = await kindInHand(page).getAttribute("href");
+	await isAt(page, last ?? "");
+	expect(visited.length).toBeLessThanOrEqual(1);
+	// A grid is of no kind.
+	await page.getByText("Grid", { exact: true }).click();
+	await isAt(page, "/patterns");
+	// Back leaves for where one came from, however many kinds were tried.
 	await page.goBack();
 	await isAt(page, "/");
 });
@@ -129,7 +142,7 @@ test("the generator's own address stays as it is, whatever kind is picked", asyn
 
 test("a link's pattern shows on a kind's page too, whichever kind it is", async ({ page }) => {
 	await page.goto(`/patterns/weave#${linkTo("squares")}`);
-	await isAt(page, "/patterns");
+	await isAt(page, "/patterns/squares");
 	await expect(kindInHand(page)).toHaveText("Squares");
 	await expect(page.getByRole("button", { name: "Back to link" })).toBeVisible();
 });
