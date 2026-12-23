@@ -568,3 +568,15 @@
 .searchable[hidden] {
 	display: none;
 }
+
+/* What a list can be given one more of: a button, or one each side by side. */
+.adds > * {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+div.adds {
+	display: flex;
+	flex: 1.05 1 0;
+	gap: 6px;
+}

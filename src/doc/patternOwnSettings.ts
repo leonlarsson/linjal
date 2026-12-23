@@ -3,12 +3,22 @@ import { seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
 import { dealtMotifs, listedMotifs, threadsOn } from "./patternCloth";
+import {
+	isPlain,
+	landformNameOf,
+	newLandform,
+	standOf,
+	type TLandform,
+	withStandAt,
+	withTipAt,
+} from "./patternLandforms";
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
 import { compositionOf } from "./patternNuIndustrial";
 import { alikeness, markColorsOf, rampOf } from "./patternParts";
 import {
 	HeatGroundSchema,
 	HeatSpecksSchema,
+	MOST_LANDFORMS,
 	MOST_ORBS,
 	NuIndustrialGridSchema,
 	NuIndustrialHeroSchema,
@@ -1268,6 +1278,10 @@ const noLandColors = (settings: TSettings) =>
 const noSideLight = ({ ridgelines }: TSettings) =>
 	ridgelines.lights[0]?.strength ? null : "Turn up Side light first.";
 
+/** Massif and Crater are plains, which only what's put on them rises from. */
+const noLandOfItsOwn = ({ variant }: TSettings) =>
+	isPlain(variant) ? "This land is a plain: only the peaks and valleys on it rise." : null;
+
 const RIDGELINES_GROUPS: IOwnGroup[] = [
 	{
 		id: "ridgelines",
@@ -1278,6 +1292,13 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 				"ridgelines.spread",
 				"Spread",
 				"How much of the land rises: at 0% a hill or two, at 100% nearly all of it.",
+				{ whyOff: noLandOfItsOwn },
+			),
+			percent(
+				"ridgelines.landShift",
+				"Look farther on",
+				"Which stretch of the land it is: another part of the same one comes into view, back below 0. Peaks and valleys stay where they're put.",
+				{ min: -300, max: 300, whyOff: noLandOfItsOwn },
 			),
 			percent(
 				"ridgelines.likeness",
@@ -1693,6 +1714,39 @@ export const ORB_SETTINGS: TOwnSetting<TOrb>[] = [
 	),
 ];
 
+/** The settings of each peak and valley put on a land (`ridgelines.landforms`). */
+export const LANDFORM_SETTINGS: TOwnSetting<TLandform>[] = [
+	percent(
+		"height",
+		"Height",
+		"How high it rises from the land. Below 0% it's a valley, sunk that deep.",
+		{ min: -100 },
+	),
+	percent("width", "Width", "How wide it is, as a share of the land's width.", {
+		min: 3,
+		max: 200,
+	}),
+	{
+		type: "choice",
+		path: "shape",
+		name: "Shape",
+		hint: "What rises there: a mountain with lower summits round it, or a crater, a ring of them.",
+		options: [
+			{ value: "mountain", label: "Mountain" },
+			{ value: "crater", label: "Crater" },
+		],
+		thrown: [],
+		whyOff: ({ height }) =>
+			height < 0 ? "A valley has no summits. Raise its height first." : null,
+	},
+	percent("x", "Across", "How far across the picture it is: 50% is the middle."),
+	percent(
+		"y",
+		"Down",
+		"Where its foot is, down the picture: the farther down, the nearer it stands.",
+	),
+];
+
 /** Another orb's size beside those there: a smaller one and a larger one in turn, none like the last. */
 const NEXT_SIZES = [0.13, 0.08, 0.18, 0.05, 0.1];
 /** How finely the sky is searched for a place for it. */
@@ -1783,55 +1837,117 @@ export const newOrb = (
 
 /** Things of a pattern that each have a place on the picture, where they can be put by hand. */
 export interface IPlacedList {
+	id: "hotspots" | "orbs" | "landforms";
 	/** What one of them is called, and several. */
 	name: string;
 	names: string;
-	items: { id: string; x: number; y: number }[];
+	items: IPlacedItem[];
 	most: number;
+	/** What can be added, the first of them unless another is asked for; one thing without it. */
+	adds?: { value: string; label: string }[];
 	/** The change that puts one more in, at a place if it's given one, and that one's id. */
-	withAdded: (at?: { x: number; y: number }) => { patch: Partial<TSettings>; id: string };
+	withAdded: (
+		at?: { x: number; y: number },
+		what?: string,
+	) => { patch: Partial<TSettings>; id: string };
 	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
 	without: (id: string) => Partial<TSettings>;
+	/** The change that brings one's tip to a height in a picture of a size, for those that have one. */
+	withTip?: (id: string, size: IPictureSize, tip: number) => Partial<TSettings>;
 }
 
-/** What of a pattern can be placed on the picture, or null: a heat map's hotspots, a land's orbs. */
-export const placedListOf = (settings: TSettings): IPlacedList | null => {
-	const { heat, ridgelines } = settings;
+export interface IPlacedItem {
+	id: string;
+	x: number;
+	y: number;
+	/** What this one is called, where they aren't all called the same. */
+	name?: string;
+	/** Where its tip is in a picture of a size, over its place or under it. */
+	tipIn?: (size: IPictureSize) => number;
+}
+
+interface IPictureSize {
+	width: number;
+	height: number;
+}
+
+const placedHotspotsOf = (heat: TSettings["heat"]): IPlacedList => ({
+	id: "hotspots",
+	name: "Hotspot",
+	names: "Hotspots",
+	items: heat.points,
+	most: MOST_HOTSPOTS,
+	withAdded: (at) => {
+		const added = newHotspot(heat.points, at);
+		return { patch: { heat: { ...heat, points: [...heat.points, added] } }, id: added.id };
+	},
+	withMoved: (id, x, y) => ({ heat: withHotspotAt(heat, id, x, y) }),
+	without: (id) => ({ heat: withoutHotspot(heat, id) }),
+});
+
+const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
+	const { landforms } = ridgelines;
+	const withThem = (next: TLandform[]) => ({ ridgelines: { ...ridgelines, landforms: next } });
+	const withOne = (id: string, change: (one: TLandform) => TLandform) =>
+		withThem(landforms.map((one) => (one.id === id ? change(one) : one)));
+	return {
+		id: "landforms",
+		name: "Peak or valley",
+		names: "Peaks and valleys",
+		items: landforms.map((one) => ({
+			id: one.id,
+			x: one.x,
+			y: standOf(one, ridgelines, { width: 1, height: 1 }).y,
+			name: landformNameOf(one),
+			tipIn: (size) => standOf(one, ridgelines, size).tip,
+		})),
+		most: MOST_LANDFORMS,
+		adds: [
+			{ value: "peak", label: "Peak" },
+			{ value: "valley", label: "Valley" },
+		],
+		withAdded: (at, what) => {
+			const added = newLandform({ ridgelines }, freeIdIn(landforms, "p"), what === "valley", at);
+			return { patch: withThem([...landforms, added]), id: added.id };
+		},
+		withMoved: (id, x, y) => withOne(id, (one) => withStandAt(one, ridgelines, [x, y])),
+		without: (id) => withThem(landforms.filter((one) => one.id !== id)),
+		withTip: (id, size, tip) => withOne(id, (one) => withTipAt(one, ridgelines, size, tip)),
+	};
+};
+
+const placedOrbsOf = (settings: TSettings): IPlacedList => {
+	const { ridgelines } = settings;
 	const withOrbs = (orbs: TOrb[]) => ({ ridgelines: { ...ridgelines, orbs } });
+	return {
+		id: "orbs",
+		name: "Sun or moon",
+		names: "Suns and moons",
+		items: ridgelines.orbs,
+		most: MOST_ORBS,
+		withAdded: (at) => {
+			const added = newOrb(settings, at);
+			return { patch: withOrbs([...ridgelines.orbs, added]), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withOrbs(
+				ridgelines.orbs.map((orb) =>
+					orb.id === id ? { ...orb, x: keptShare(x), y: keptShare(y), isPlaced: true } : orb,
+				),
+			),
+		without: (id) => withOrbs(ridgelines.orbs.filter((orb) => orb.id !== id)),
+	};
+};
+
+/** What of a pattern can be placed on the picture: a heat map's hotspots, a land's peaks and its orbs. */
+export const placedListsOf = (settings: TSettings): IPlacedList[] => {
 	switch (settings.kind) {
 		case "heatmap":
-			return {
-				name: "Hotspot",
-				names: "Hotspots",
-				items: heat.points,
-				most: MOST_HOTSPOTS,
-				withAdded: (at) => {
-					const added = newHotspot(heat.points, at);
-					return { patch: { heat: { ...heat, points: [...heat.points, added] } }, id: added.id };
-				},
-				withMoved: (id, x, y) => ({ heat: withHotspotAt(heat, id, x, y) }),
-				without: (id) => ({ heat: withoutHotspot(heat, id) }),
-			};
+			return [placedHotspotsOf(settings.heat)];
 		case "ridgelines":
-			return {
-				name: "Sun or moon",
-				names: "Suns and moons",
-				items: ridgelines.orbs,
-				most: MOST_ORBS,
-				withAdded: (at) => {
-					const added = newOrb(settings, at);
-					return { patch: withOrbs([...ridgelines.orbs, added]), id: added.id };
-				},
-				withMoved: (id, x, y) =>
-					withOrbs(
-						ridgelines.orbs.map((orb) =>
-							orb.id === id ? { ...orb, x: keptShare(x), y: keptShare(y), isPlaced: true } : orb,
-						),
-					),
-				without: (id) => withOrbs(ridgelines.orbs.filter((orb) => orb.id !== id)),
-			};
+			return [placedLandformsOf(settings), placedOrbsOf(settings)];
 		default:
-			return null;
+			return [];
 	}
 };
 
@@ -1906,10 +2022,23 @@ export const dealtAsChosen = (settings: TSettings): TChosenMotif[] =>
 	dealtMotifs(settings).map((motif, i) => SashikoMotifSchema.parse({ id: `m${i + 1}`, motif }));
 
 /** The lists whose items are shown one by one, by where they are: what one is called, and its settings. */
-const ITEM_LISTS: Record<string, { item: string; settings: { path: string; name: string }[] }> = {
+const ITEM_LISTS: Record<
+	string,
+	{
+		item: string;
+		/** What this one is called, where they aren't all called the same. */
+		itemOf?: (item: object) => string;
+		settings: { path: string; name: string }[];
+	}
+> = {
 	"heat.points": { item: "Hotspot", settings: HOTSPOT_SETTINGS },
 	"heat.connections": { item: "Connection", settings: CONNECTION_SETTINGS },
 	"sashiko.motifs": { item: "Motif", settings: MOTIF_SETTINGS },
+	"ridgelines.landforms": {
+		item: "Peak",
+		itemOf: (item) => landformNameOf(item as TLandform),
+		settings: LANDFORM_SETTINGS,
+	},
 	"ridgelines.orbs": { item: "Sun or moon", settings: ORB_SETTINGS },
 };
 
@@ -1924,7 +2053,9 @@ export const ownItemName = (settings: Partial<TSettings>, path: string): string 
 	}
 	const name = listed.settings.find((one) => one.path === key)?.name ?? key;
 	const place = (items as { id: string }[]).findIndex((one) => one.id === id) + 1;
-	return `${listed.item} ${place} ${name.toLowerCase()}`;
+	const one = items[place - 1];
+	const item = one ? listed.itemOf?.(one) : undefined;
+	return `${item ?? listed.item} ${place} ${name.toLowerCase()}`;
 };
 
 const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {

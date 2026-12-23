@@ -962,6 +962,25 @@ export const RidgelinesOrbSchema = z.object({
 	isPlaced: z.boolean().default(false),
 });
 
+/** A peak or a valley of the land of Ridgelines. */
+export const RidgelinesLandformSchema = z.object({
+	id: ItemIdSchema,
+	/** What rises there: a mountain with lower summits round it, or a ring of them. */
+	shape: z.enum(["mountain", "crater"]).default("mountain"),
+	/** Where its foot stands in the picture, as shares of the way across and down. */
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.5),
+	/** How high it rises, or below 0 how deep it's sunk, as a share of what fits a picture. */
+	height: z.number().min(-1).max(1).default(0.5),
+	/** How wide it is, as a share of the land's width. */
+	width: z.number().min(0.03).max(2).default(0.545),
+	/** Someone put it there or changed it, so a throw keeps it. */
+	isPlaced: z.boolean().default(false),
+});
+
+/** The most peaks and valleys a land can be given. */
+export const MOST_LANDFORMS = 12;
+
 /** A light on the land of Ridgelines from beside the picture. */
 export const RidgelinesLightSchema = z.object({
 	id: ItemIdSchema,
@@ -978,8 +997,16 @@ export const MOST_ORBS = 12;
 
 /** What only Ridgelines go by: how the land lies, how it's seen, and what it's drawn with. */
 export const RidgelinesSchema = z.object({
-	/** How much of the land rises, from one narrow hill at 0 to nearly all of it at 1. */
+	/** The peaks and valleys put on the land. Massif and Crater are a plain without them. */
+	landforms: z
+		.array(RidgelinesLandformSchema)
+		.max(MOST_LANDFORMS)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [RidgelinesLandformSchema.parse({ id: "p1" })]),
+	/** How much of the land itself rises, from a hill or two at 0 to nearly all of it at 1. */
 	spread: z.number().min(0).max(1).default(0.45),
+	/** How far on over the land it's looked at: another stretch of the same one, back below 0. */
+	landShift: z.number().min(-3).max(3).default(0),
 	/** How alike a line and the next are: each its own at 0, one smooth land at 1. */
 	likeness: z.number().min(0).max(1).default(0.5),
 	/** How pointed the peaks are, from rounded at 0 to sharp at 1. */

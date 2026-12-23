@@ -5,11 +5,11 @@ import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
 import { boxInsideMargin } from "#/doc/patterns";
 import type { TVec } from "#/lib/math";
 
-import { Button } from "./kit";
+import { Button, Segmented } from "./kit";
 
 import styles from "./PlaceHandles.module.css";
 
-/** A pattern's hotspots or orbs placed by clicking the picture, while the mode for it is on. */
+/** A pattern's hotspots, peaks or orbs placed by clicking the picture, while the mode for it is on. */
 export interface IPlacingOnPicture {
 	list: IPlacedList;
 	/** The pattern's margin: a place is a share of what's inside it. */
@@ -17,6 +17,10 @@ export interface IPlacingOnPicture {
 	pickedId: string | null;
 	onPick: (id: string) => void;
 	onAdd: (x: number, y: number) => void;
+	/** What a click adds, where there's more than one thing it could. */
+	adding: string | null;
+	onAddingChange: (what: string) => void;
+	onTip: (id: string, size: { width: number; height: number }, tip: number) => void;
 	onMove: (id: string, x: number, y: number) => void;
 	onRemove: (id: string) => void;
 	onDone: () => void;
@@ -30,15 +34,30 @@ interface IPlacingBarProps {
 }
 
 /** What a click does while things are placed, over the picture, and the way out. */
-export const PlacingBar = ({ placing: { list, onDone } }: IPlacingBarProps) => {
-	const name = list.name.toLowerCase();
+export const PlacingBar = ({ placing }: IPlacingBarProps) => {
+	const { list, adding, onAddingChange, onDone } = placing;
+	const added = list.adds?.find((one) => one.value === adding) ?? list.adds?.[0];
+	const name = (added?.label ?? list.name).toLowerCase();
+	const howToMove = list.withTip
+		? "Drag one to move it, or the diamond to change its height."
+		: "Drag one to move it.";
 	return (
 		<div className={styles.bar}>
 			<span className={styles.words}>
 				{list.items.length < list.most
-					? `Click the picture to add a ${name}. Drag one to move it.`
-					: `That's ${list.most} ${list.names.toLowerCase()}, the most there can be. Drag one to move it.`}
+					? `Click the picture to add a ${name}. ${howToMove}`
+					: `That's ${list.most} ${list.names.toLowerCase()}, the most there can be. ${howToMove}`}
 			</span>
+
+			{list.adds && added && (
+				<Segmented
+					label="A click adds"
+					size="sm"
+					value={added.value}
+					options={list.adds}
+					onChange={onAddingChange}
+				/>
+			)}
 
 			<Button size="sm" icon="check" onClick={onDone}>
 				Done
@@ -87,10 +106,15 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 					placing.onRemove(picked.id);
 				}
 			},
-			options: { enabled: !!picked, meta: { name: `Remove ${list.name.toLowerCase()}` } },
+			options: {
+				enabled: !!picked,
+				meta: { name: `Remove ${(picked?.name ?? list.name).toLowerCase()}` },
+			},
 		})),
 	]);
-	const move = (event: PointerEvent<HTMLButtonElement>, id: string) => {
+	const size = { width: box.maxX - box.minX, height: box.maxY - box.minY };
+	const tip = picked?.tipIn?.(size);
+	const move = (event: PointerEvent<HTMLButtonElement>, id: string, isTip = false) => {
 		const grabbed = drag.current;
 		const room = event.currentTarget.parentElement?.getBoundingClientRect();
 		if (!grabbed || !room) {
@@ -101,6 +125,10 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 			return;
 		}
 		grabbed.moved = true;
+		if (isTip) {
+			placing.onTip(id, size, grabbed.at[1] + by[1] / room.height);
+			return;
+		}
 		const kept = (share: number) => Math.min(Math.max(share, 0), 1);
 		onMove(id, kept(grabbed.at[0] + by[0] / room.width), kept(grabbed.at[1] + by[1] / room.height));
 	};
@@ -122,8 +150,9 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 					key={item.id}
 					type="button"
 					className={styles.handle}
+					data-list={list.id}
 					style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%` }}
-					aria-label={`${list.name} ${place + 1} on the picture`}
+					aria-label={`${item.name ?? list.name} ${place + 1} on the picture`}
 					aria-pressed={item === picked}
 					onClick={() => onPick(item.id)}
 					onPointerDown={(event) => {
@@ -142,6 +171,37 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 					{place + 1}
 				</button>
 			))}
+
+			{picked && tip !== undefined && (
+				<>
+					<span
+						className={styles.stem}
+						style={{
+							left: `${picked.x * 100}%`,
+							top: `${Math.min(tip, picked.y) * 100}%`,
+							height: `${Math.abs(tip - picked.y) * 100}%`,
+						}}
+					/>
+
+					<button
+						type="button"
+						className={styles.tip}
+						style={{ left: `${picked.x * 100}%`, top: `${tip * 100}%` }}
+						aria-label={`Height of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
+						onPointerDown={(event) => {
+							event.currentTarget.setPointerCapture(event.pointerId);
+							drag.current = {
+								from: [event.clientX, event.clientY],
+								at: [picked.x, tip],
+								moved: false,
+							};
+						}}
+						onPointerMove={(event) => move(event, picked.id, true)}
+						onPointerUp={drop}
+						onPointerCancel={drop}
+					/>
+				</>
+			)}
 		</div>
 	);
 };

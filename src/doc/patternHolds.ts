@@ -1,5 +1,6 @@
 import { lightnessOf } from "#/lib/color";
 
+import { withLandformsStanding } from "./patternLandforms";
 import { ownPatch, ownValueOf } from "./patternOwnSettings";
 import { whyNoRepeat } from "./patternRepeats";
 import { withSkyKeptInSight, withSkyPlacedAnew } from "./patternSky";
@@ -194,10 +195,12 @@ export const thrownFrom = <T extends TSettings>(
 	const thrown = randomPatternFor(settings, seed, kind);
 	// What someone placed or chose is theirs to keep, as long as the pattern stays what it is.
 	const kept = kind ? withOwnListsOf(settings, thrown) : thrown;
-	const made = { ...settings, ...withHeld(settings, kept, held) };
+	const all = { ...settings, ...withHeld(settings, kept, held) };
 	if (!kind) {
-		return made;
+		return all;
 	}
+	// Peaks and valleys someone placed stay where they are on the land, however it's looked at.
+	const made = withLandformsStanding(settings, all);
 	// Suns and moons someone placed are kept for what they are; another land gives them new places.
 	return held.layout
 		? withSkyKeptInSight(settings, made, picture)

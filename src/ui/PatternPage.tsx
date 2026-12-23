@@ -18,7 +18,7 @@ import {
 	withMovingSkyKept,
 	withSettingsEdit,
 } from "#/doc/patternMotion";
-import { placedListOf } from "#/doc/patternOwnSettings";
+import { type IPlacedList, placedListsOf } from "#/doc/patternOwnSettings";
 import { isRepeating } from "#/doc/patternRepeats";
 import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, variantOf } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
@@ -95,7 +95,13 @@ import {
 } from "./kit";
 import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
-import { type IPatternMoves, PatternSettings, SettingsShown, Throws } from "./PatternSettings";
+import {
+	type IPatternMoves,
+	type IPicturePlaces,
+	PatternSettings,
+	SettingsShown,
+	Throws,
+} from "./PatternSettings";
 import { PatternVariations } from "./PatternVariations";
 import { type IPlacingOnPicture, PlaceHandles, PlacingBar, shareInPicture } from "./PlaceHandles";
 import { ShareDialog } from "./ShareDialog";
@@ -1177,30 +1183,39 @@ const OwnPatternPage = () => {
 		followMotion(moved);
 	};
 	// Hotspots or orbs placed on the picture itself; it ends when another kind is picked.
-	const placedList = grid.enabled ? null : placedListOf(shownSettings);
-	const [placesOnPicture, setPlacesOnPicture] = useState(false);
-	const [pickedPlaceId, setPickedPlaceId] = useState<string | null>(null);
+	const [placingIn, setPlacingIn] = useState<IPlacedList["id"] | null>(null);
+	const placedList = grid.enabled
+		? undefined
+		: placedListsOf(shownSettings).find((one) => one.id === placingIn);
+	const [pickedPlaceIds, setPickedPlaceIds] = useState<IPicturePlaces["pickedIds"]>({});
+	const pickPlace = (list: IPlacedList["id"], id: string) =>
+		setPickedPlaceIds((ids) => ({ ...ids, [list]: id }));
+	const [addingToPicture, setAddingToPicture] = useState<string | null>(null);
 	useEffect(() => {
-		setPlacesOnPicture(false);
+		setPlacingIn(null);
 	}, [grid.enabled, settings.kind]);
 	const placing: IPlacingOnPicture | undefined =
-		placesOnPicture && placedList && view === "one"
+		placedList && view === "one"
 			? {
 					list: placedList,
 					margin: shownSettings.margin,
-					pickedId: pickedPlaceId,
-					onPick: setPickedPlaceId,
+					pickedId: pickedPlaceIds[placedList.id] ?? null,
+					onPick: (id) => pickPlace(placedList.id, id),
+					adding: addingToPicture,
+					onAddingChange: setAddingToPicture,
 					onAdd: (x, y) => {
 						if (placedList.items.length < placedList.most) {
-							const { patch, id } = placedList.withAdded({ x, y });
+							const { patch, id } = placedList.withAdded({ x, y }, addingToPicture ?? undefined);
 							changeSettings({ ...shownSettings, ...patch });
-							setPickedPlaceId(id);
+							pickPlace(placedList.id, id);
 						}
 					},
 					onMove: (id, x, y) =>
 						changeSettings({ ...shownSettings, ...placedList.withMoved(id, x, y) }),
 					onRemove: (id) => changeSettings({ ...shownSettings, ...placedList.without(id) }),
-					onDone: () => setPlacesOnPicture(false),
+					onTip: (id, size, tip) =>
+						changeSettings({ ...shownSettings, ...placedList.withTip?.(id, size, tip) }),
+					onDone: () => setPlacingIn(null),
 				}
 			: undefined;
 	const resizeSide = (next: number) => {
@@ -1368,7 +1383,7 @@ const OwnPatternPage = () => {
 						onChange={(layout) => {
 							if (layout !== "grid") {
 								showView(layout);
-								setPlacesOnPicture(false);
+								setPlacingIn(null);
 							}
 							if (grid.enabled !== (layout === "grid")) {
 								changeGrid({ enabled: layout === "grid" });
@@ -1627,16 +1642,16 @@ const OwnPatternPage = () => {
 								moves={patternMoves}
 								undo={hasUndoInColumn ? undoButtons : undefined}
 								places={{
-									isOn: !!placing,
+									placingIn: placing ? placing.list.id : null,
 									// They're placed on the pattern alone, where it's large.
-									onToggle: (isOn) => {
-										setPlacesOnPicture(isOn);
-										if (isOn) {
+									onPlacingIn: (list) => {
+										setPlacingIn(list);
+										if (list) {
 											showView("one");
 										}
 									},
-									pickedId: pickedPlaceId,
-									onPick: setPickedPlaceId,
+									pickedIds: pickedPlaceIds,
+									onPick: pickPlace,
 								}}
 								pictureSize={{ width, height }}
 								onChange={changeSettings}

@@ -21,6 +21,7 @@ import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./
 import { listedMotifs, threadsOn } from "./patternCloth";
 import { ditherIn } from "./patternDither";
 import { heatmapIn } from "./patternHeat";
+import { withLandStyle } from "./patternLandforms";
 import {
 	archesIn,
 	confettiIn,
@@ -285,6 +286,10 @@ const LAYER_MOODS: IPatternKind["moods"] = { wild: { height: 1 } };
 const MARK_MOODS: IPatternKind["moods"] = { busy: { size: 0 } };
 
 const MESH_USES: TPatternSetting[] = ["size", "stray", "coloring"];
+
+/** Why Massif and Crater have no height of their own. */
+const NO_LAND_HEIGHT =
+	"This land is a plain: each peak and valley on it has a height of its own, in their list.";
 
 export const PATTERN_KINDS: IPatternKind[] = [
 	{
@@ -743,21 +748,23 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		id: "ridgelines",
 		name: "Ridgelines",
 		family: "lines",
-		uses: ["count", "size", "height", "stray", "center"],
+		uses: ["count", "size", "height", "stray"],
 		addedIn: 6,
 		countName: "Lines",
 		countHint: "How many lines the land is drawn in.",
 		countRange: [3, 120],
-		sizeHint: "How wide a peak is.",
+		sizeHint: "How far apart the land's hills and folds are.",
 		strayName: "Roughness",
 		strayHint: "How rough the land is: smooth at 0%.",
-		heightHint: "How high the land rises.",
+		heightName: "Land height",
+		heightHint:
+			"How high the land itself rises. Each peak and valley put on it has a height of its own.",
 		variants: [
-			{ value: "massif", label: "Massif" },
+			{ value: "massif", label: "Massif", leavesOut: { height: NO_LAND_HEIGHT } },
 			{ value: "range", label: "Range" },
 			{ value: "islands", label: "Islands" },
 			{ value: "dunes", label: "Dunes" },
-			{ value: "crater", label: "Crater" },
+			{ value: "crater", label: "Crater", leavesOut: { height: NO_LAND_HEIGHT } },
 			{ value: "valley", label: "Valley" },
 		],
 		randomSizes: [90, 260],
@@ -928,7 +935,9 @@ export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatte
 	const left = Object.entries(patternKindOf(settings.kind).startsWith ?? {})
 		.filter(([key, value]) => settings[key as "angle" | "lineWidth"] === value)
 		.map(([key]) => [key, DEFAULT_PATTERN[key as "angle" | "lineWidth"]]);
-	return { ...settings, ...Object.fromEntries(left), kind: id, ...ownScaleOf(id) };
+	const next = { ...settings, ...Object.fromEntries(left), kind: id, ...ownScaleOf(id) };
+	// Another kind can have had a style by the same name.
+	return id === "ridgelines" ? withLandStyle(next, next.variant) : next;
 };
 
 /** The variant a pattern takes: the one asked for when its kind has it, else the kind's first. */
@@ -938,6 +947,13 @@ export const variantOf = (options: Pick<TPatternOptions, "kind" | "variant">) =>
 		? options.variant
 		: (variants?.[0].value ?? "");
 };
+
+/** Settings in another of their kind's styles, with what that style starts with where it has more to it. */
+export const withVariant = <T extends Omit<TPatternOptions, "box">>(
+	settings: T,
+	variant: string,
+): T =>
+	settings.kind === "ridgelines" ? withLandStyle(settings, variant) : { ...settings, variant };
 
 /** The outline its marks take: the one asked for when its kind offers it, else the kind's first. */
 export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">): TMarkShape => {
@@ -1516,18 +1532,19 @@ export const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 
 /**
  * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
- * hotspots with what connects them, chosen motifs, a land's suns and moons once one was placed or
- * changed, and its lights from beside it where there are several (one is a setting like the rest).
+ * hotspots with what connects them, chosen motifs, a land's peaks and valleys, and its suns and
+ * moons, once one of them was placed or changed, and its lights from beside it where there are several (one is a setting like the rest).
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
 	const { motifs } = from.sashiko;
-	const { orbs, lights } = from.ridgelines;
+	const { landforms, orbs, lights } = from.ridgelines;
 	return {
 		...next,
 		sashiko: { ...next.sashiko, ...(motifs.length > 0 && { motifs }) },
 		ridgelines: {
 			...next.ridgelines,
+			...(landforms.some((one) => one.isPlaced) && { landforms }),
 			...(orbs.some((orb) => orb.isPlaced) && { orbs }),
 			...(lights.length > 1 && { lights }),
 		},

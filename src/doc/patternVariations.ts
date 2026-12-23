@@ -22,6 +22,7 @@ import {
 	type TPatternOptions,
 	variantOf,
 	whyNoStyle,
+	withVariant,
 } from "./patterns";
 import { type IPictureLook, lookDistance, richnessOf } from "./pictureLook";
 
@@ -209,7 +210,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		if (style) {
 			const { value, label } = pickFrom(styles, random);
 			return {
-				settings: withSkyPlacedAnew({ ...settings, variant: value }, picture),
+				settings: withSkyPlacedAnew(withVariant(settings, value), picture),
 				change: label,
 			};
 		}

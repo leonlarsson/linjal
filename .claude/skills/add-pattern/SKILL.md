@@ -31,14 +31,15 @@ Don't stop at the first version that works. Don't ask permission for every step 
 1. **Generator first, as a pure function** in `src/doc/pattern<Name>.ts`: options in, `{ shapes, groups }` out (or an `IMesh`). No interface yet.
 2. **Judge it as pictures.** Write a throwaway probe outside the repo (a Vitest file in the scratchpad that calls `makePattern()`, `buildDisplayList()` and `displayListToSvg()`), rasterise with Playwright, and tile a contact sheet: every style, several seeds, several color sets. Then look at one full size. Repeat until it's good. This is most of the work.
 3. **Colors it was made for,** if it has any: `colorSets` on its entry, the ground first. The panel offers them first, Reset starts from the first of them, and random throws favor them. Put them there rather than in `PATTERN_COLOR_SETS`, where they'd change what every other kind throws.
-4. **Settings:** a group under the kind's own name in `PatternSchema` (`schema.ts`), and one list in `patternOwnSettings.ts`. Fields, search, random throws, the count under All, and timeline names all come from that list.
-5. **Wire it in** (the checklist below).
-6. **Motion, as its own pass** (*A pass on motion* below). A quick look at Flow isn't one: that's how a kind once went out with colors that turned to mud and plates that blinked.
-7. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper.
-8. **The moods and the six variations:** each mood at both ends and the middle (every stop should be a good picture), and Variations on a few seeds. They work by the kind's entry, with no code of their own.
-9. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, Open in editor.
-10. **Tests, then fingerprints last,** once nothing about the drawing will change.
-11. Examples, docs, `pnpm check && pnpm typecheck && pnpm test`, the pattern end-to-end tests. Then ask before committing.
+4. **Before you write the schema, go through every setting the kind will have, the shared ones too, and answer "could someone want two of these?"** in writing, one line each: a list, or single and why. Ridgelines nearly shipped with its mountain's place in the shared `center` and its height in the shared `height`: both were there already, so nobody asked, and the first thing wanted after it was tried was a second mountain, of another height. A shared setting that says where the kind's one thing is, or how large, is a list that got through. Ask too whether an amount could go below 0: a height that can is a valley, and needs no second list. Do all of this again before the pull request.
+5. **Settings:** a group under the kind's own name in `PatternSchema` (`schema.ts`), and one list in `patternOwnSettings.ts`. Fields, search, random throws, the count under All, and timeline names all come from that list.
+6. **Wire it in** (the checklist below).
+7. **Motion, as its own pass** (*A pass on motion* below). A quick look at Flow isn't one: that's how a kind once went out with colors that turned to mud and plates that blinked.
+8. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper.
+9. **The moods and the six variations:** each mood at both ends and the middle (every stop should be a good picture), and Variations on a few seeds. They work by the kind's entry, with no code of their own.
+10. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, Open in editor.
+11. **Tests, then fingerprints last,** once nothing about the drawing will change.
+12. Examples, docs, `pnpm check && pnpm typecheck && pnpm test`, the pattern end-to-end tests. Then ask before committing.
 
 ## A pass on motion
 
@@ -84,7 +85,7 @@ Links are public and other apps make them, so what's in the data now stays.
 - What's thrown for an item goes by its id (`throwOfId()`), never its place. What's thrown for a setting goes by its path. So adding one later changes no seed.
 - Give each cell or mark a random source of its own from the seed and its place, and draw every number whether or not it's used. Otherwise one slider reshuffles the whole picture.
 - **A new throw goes after every old one,** the ones made in the returned object and by settings' own paths included, or every seed from there on changes. Compare a few hundred throws before and after: only those that hold the new thing may differ.
-- A list whose things have a place on the picture goes in `placedListOf()` (`patternOwnSettings.ts`), and has the handles on the picture, the button and the keys from it. If the kind also throws that list, an item says when someone put it there (`isPlaced`), so `withOwnListsOf()` can tell the two apart.
+- A list whose things have a place on the picture goes in `placedListsOf()` (`patternOwnSettings.ts`), and has the handles on the picture, the button and the keys from it. A kind can have several such lists: each is placed by itself, so give their handles another shape. If the kind also throws that list, an item says when someone put it there (`isPlaced`), so `withOwnListsOf()` can tell the two apart.
 - **Two of one color, one in front of the other:** set the farther one's color off, never draw a gap or a line between them, which is read as a stroke nobody asked for.
 - **What's placed for one picture is kept by what it is, not where it is, when a throw changes what's under it.** A moon put over a valley ends up inside a mountain on the next land. So a throw that makes something new under it finds it a new place, one that changes that only a little moves it only if it can't be seen any more, and a place that's typed, dragged or keyframed is never moved (`patternSky.ts`). Where nothing hides what's placed, as with hotspots, it stays put.
 - When settings share something out (how often each sort is dealt), give it out by share, so turning one up is sure to bring it in and leaves the rest where they were.
@@ -148,6 +149,6 @@ Links are public and other apps make them, so what's in the data now stays.
 - The default, the thumbnail and nearly every random throw are good, at the calm end and the full end.
 - It loops in every style, something moves in each, and every preset is good on every style or greyed with a reason.
 - Older links and grids draw exactly what they drew.
-- Every setting of its own is an amount of the whole picture or in a list, and it's been checked one by one.
+- Every setting it goes by, its own and the shared ones, is an amount of the whole picture or in a list, and it's been checked one by one.
 - The guide a program reads (`docs/drawing-documents.md`) says how to make a good one, with what you learned.
 - Nothing names what inspired it, and no commit or pull request says an AI made it.

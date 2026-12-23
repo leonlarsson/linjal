@@ -3,6 +3,7 @@ import { z } from "zod";
 import { LARGEST_SIDE } from "#/doc/artboard";
 import { newDoc } from "#/doc/makers";
 import { shuffled } from "#/doc/patternHolds";
+import { startingLandformsOf } from "#/doc/patternLandforms";
 import {
 	PatternMotionSchema,
 	STILL,
@@ -235,6 +236,8 @@ const withoutUnused = (settings: TPatternSettings): Partial<TPatternSettings> =>
 		Object.entries(settings).filter(
 			([key, value]) =>
 				!(LEFT_OUT_UNCHANGED as readonly string[]).includes(key) ||
+				// What a land without peaks of its own starts with goes by its style, so a link says it.
+				(key === "ridgelines" && settings.kind === "ridgelines") ||
 				JSON.stringify(value) !==
 					JSON.stringify(DEFAULT_PATTERN[key as (typeof LEFT_OUT_UNCHANGED)[number]]),
 		),
@@ -311,6 +314,17 @@ const version4To5 = (pattern: Record<string, unknown>) => pattern;
 /** Version 5 to 6 added Ridgelines: again, only what's thrown changed. */
 const version5To6 = (pattern: Record<string, unknown>) => pattern;
 
+/** A land whose link says nothing of its peaks and valleys has those its style starts with. */
+const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
+	const land = (pattern.ridgelines ?? {}) as Record<string, unknown>;
+	return pattern.kind !== "ridgelines" || typeof land !== "object" || land.landforms
+		? pattern
+		: {
+				...pattern,
+				ridgelines: { ...land, landforms: startingLandformsOf(String(pattern.variant ?? "")) },
+			};
+};
+
 /** Each step from a version to the next that changed what the same settings draw, in order. */
 const STEPS = [version0To1, version1To2, version2To3, version3To4, version4To5, version5To6];
 
@@ -326,9 +340,11 @@ const LAST_WITHOUT_KINDS = 2;
  * raises `PATTERN_LINK_VERSION` and adds its step here.
  */
 const olderToNow = (version: number, pattern: object): object =>
-	STEPS.slice(Math.max(version, 0)).reduce(
-		(settings, step) => step(settings),
-		pattern as Record<string, unknown>,
+	withLandformsSaid(
+		STEPS.slice(Math.max(version, 0)).reduce(
+			(settings, step) => step(settings),
+			pattern as Record<string, unknown>,
+		),
 	);
 
 /**

@@ -94,7 +94,13 @@ describe("the settings only one kind goes by", () => {
 			// Lists, whose items have settings of their own.
 			.filter(
 				(path) =>
-					!["heat.points", "heat.connections", "sashiko.motifs", "ridgelines.orbs"].includes(path),
+					![
+						"heat.points",
+						"heat.connections",
+						"sashiko.motifs",
+						"ridgelines.landforms",
+						"ridgelines.orbs",
+					].includes(path),
 			)
 			.sort();
 		expect(listed).toEqual(held);

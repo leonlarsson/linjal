@@ -14,6 +14,7 @@ import { flushSync } from "react-dom";
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import { shuffled, thrownFrom } from "#/doc/patternHolds";
+import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
 import { motifOf } from "#/doc/patternMotifs";
 import {
 	hasOwnKeys,
@@ -39,6 +40,7 @@ import {
 	freeIdIn,
 	HOTSPOT_SETTINGS,
 	type IPlacedList,
+	LANDFORM_SETTINGS,
 	MOST_MOTIFS,
 	MOTIF_OPTIONS,
 	MOTIF_SETTINGS,
@@ -51,7 +53,7 @@ import {
 	ownSettingsOf,
 	ownValueOf,
 	pickedIn,
-	placedListOf,
+	placedListsOf,
 	SASHIKO_MOTIFS_GROUP,
 	type TChosenMotif,
 	type TConnection,
@@ -93,6 +95,7 @@ import {
 	whyNoStyle,
 	whySharesDontApply,
 	withKind,
+	withVariant,
 } from "#/doc/patterns";
 import { HeatSchema, type TDoc } from "#/doc/schema";
 import { holdNothing } from "#/editor/patternChoices";
@@ -827,39 +830,72 @@ const ORB_STYLE_NAMES = Object.fromEntries(
 
 const inPercent = (share: number) => Math.round(share * 100);
 
+/** The same for one of the lists. */
+interface IListPlaces {
+	isOn: boolean;
+	onToggle: (isOn: boolean) => void;
+	pickedId: string | null;
+	onPick: (id: string) => void;
+}
+
+const placesOfList = (
+	places: IPicturePlaces | undefined,
+	id: IPlacedList["id"],
+): IListPlaces | undefined =>
+	places && {
+		isOn: places.placingIn === id,
+		onToggle: (isOn) => places.onPlacingIn(isOn ? id : null),
+		pickedId: places.pickedIds[id] ?? null,
+		onPick: (picked) => places.onPick(id, picked),
+	};
+
 interface IPlacingButtonsProps {
 	list: IPlacedList;
 	/** What adding one does, as the button's tooltip. */
 	hint: string;
 	/** Placing them on the picture itself, where there's a picture to place them on. */
-	places?: IPicturePlaces;
-	onAdd: () => void;
+	places?: IListPlaces;
+	onAdd: (what?: string) => void;
 }
 
 /** The buttons of a list of things placed on the picture: one more, and placing them there by hand. */
 const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => {
 	const isFull = list.items.length >= list.most;
 	const name = list.name.toLowerCase();
-	const addButton = (
-		<Button
-			size="sm"
-			icon="plus"
-			disabled={isFull}
-			disabledReason={`${list.most} ${list.names.toLowerCase()} at most`}
-			onClick={onAdd}
-		>
-			Add {name}
-		</Button>
-	);
+	const adds = list.adds ?? [{ value: "", label: name }];
 	return (
 		<>
-			{isFull ? addButton : <Tooltip label={hint}>{addButton}</Tooltip>}
+			<div className={styles.adds}>
+				{adds.map(({ value, label }) => {
+					const addButton = (
+						<Button
+							key={value}
+							size="sm"
+							icon="plus"
+							disabled={isFull}
+							disabledReason={`${list.most} ${list.names.toLowerCase()} at most`}
+							aria-label={`Add ${label.toLowerCase()}`}
+							onClick={() => onAdd(value || undefined)}
+						>
+							{list.adds ? label : `Add ${label}`}
+						</Button>
+					);
+					return isFull ? (
+						addButton
+					) : (
+						<Tooltip key={value} label={hint}>
+							{addButton}
+						</Tooltip>
+					);
+				})}
+			</div>
 
 			<Button
 				size="sm"
 				icon={places?.isOn ? "check" : "target"}
 				disabled={!places}
 				disabledReason="Works on the patterns page, for one pattern"
+				aria-label={`${places?.isOn ? "Done placing" : "Place on picture"}, ${list.names.toLowerCase()}`}
 				onClick={() => places?.onToggle(!places.isOn)}
 			>
 				{places?.isOn ? "Done placing" : "Place on picture"}
@@ -869,7 +905,7 @@ const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => 
 };
 
 /** Which one of such a list is picked: the picture's too, where they're placed on it. */
-const usePickedPlace = (places?: IPicturePlaces) => {
+const usePickedPlace = (places?: IListPlaces) => {
 	const [ownPickedId, setOwnPickedId] = useState<string | null>(null);
 	return places
 		? { pickedId: places.pickedId, setPickedId: places.onPick }
@@ -879,7 +915,7 @@ const usePickedPlace = (places?: IPicturePlaces) => {
 interface IPlacedListProps {
 	settings: TPatternSettings;
 	list: IPlacedList;
-	places?: IPicturePlaces;
+	places?: IListPlaces;
 	keyOf: (path: string, name: string) => ReactNode;
 	onChange: (patch: Partial<TPatternSettings>) => void;
 }
@@ -1084,6 +1120,91 @@ const Orbs = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsProps)
 					</OwnedFields>
 				</div>
 			))}
+		</PickList>
+	);
+};
+
+/** How a peak or valley looks from the side, small: its height and width, on the pattern's ground. */
+const LandformSample = ({ form, colors }: { form: TLandform; colors: string[] }) => {
+	const color = rampOf(markColorsOf(colors), 1);
+	const half = 4 + Math.min(form.width, 1) * 9;
+	const level = form.height < 0 ? 4 : 13;
+	const tip = level - Math.sign(form.height) * (2 + Math.abs(form.height) * 9);
+	const isCrater = form.shape === "crater" && form.height >= 0;
+	const [left, right] = [14 - half, 14 + half];
+	const path = isCrater
+		? `M0 ${level}H${left}L${14 - half * 0.45} ${tip}Q14 ${level + 2} ${14 + half * 0.45} ${tip}L${right} ${level}H28`
+		: `M0 ${level}H${left}C${14 - half * 0.4} ${level} ${14 - half * 0.3} ${tip} 14 ${tip}S${14 + half * 0.4} ${level} ${right} ${level}H28`;
+	return (
+		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+				<path d={path} fill="none" stroke={color} strokeLinejoin="round" />
+			</svg>
+		</span>
+	);
+};
+
+/** The peaks and valleys on a land, as a list, and the settings of the one picked. */
+const Landforms = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsProps) => {
+	const { colors, ridgelines } = settings;
+	const { landforms } = ridgelines;
+	const { pickedId, setPickedId } = usePickedPlace(places);
+	const last = pickedIn(landforms, pickedId);
+	const picked = isFolded && !places?.isOn && last?.id !== pickedId ? undefined : last;
+	return (
+		<PickList
+			keywords={landforms.length === 0 ? LANDFORM_SETTINGS.map((one) => one.name).join(" ") : ""}
+			holdsStill={places?.isOn}
+			add={
+				<PlacingButtons
+					list={list}
+					hint="Puts one more on the land, where there's room for it. Its height goes from a deep valley, below 0%, to a high peak."
+					places={places}
+					onAdd={(what) => {
+						const { patch, id } = list.withAdded(undefined, what);
+						onChange(patch);
+						setPickedId(id);
+					}}
+				/>
+			}
+		>
+			{landforms.map((form, place) => {
+				const name = `${landformNameOf(form)} ${place + 1}`;
+				return (
+					<OwnedFields
+						key={form.id}
+						name={name}
+						owner={
+							<PickRow
+								name={name}
+								sample={<LandformSample form={form} colors={colors} />}
+								text={`${place + 1}: ${landformNameOf(form)} · ${inPercent(Math.abs(form.height))}% ${form.height < 0 ? "deep" : "high"}`}
+								isPicked={form === picked}
+								onPick={() => setPickedId(form.id)}
+								onRemove={() => onChange(list.without(form.id))}
+							/>
+						}
+					>
+						{form === picked && (
+							<ItemFields
+								name={name.toLowerCase()}
+								path="ridgelines.landforms"
+								item={picked}
+								settings={LANDFORM_SETTINGS}
+								keyOf={keyOf}
+								onChange={(next) =>
+									onChange({
+										ridgelines: {
+											...ridgelines,
+											landforms: withItem(landforms, { ...next, isPlaced: true }),
+										},
+									})
+								}
+							/>
+						)}
+					</OwnedFields>
+				);
+			})}
 		</PickList>
 	);
 };
@@ -1974,7 +2095,7 @@ interface IPatternSettingsProps {
 	after?: ReactNode;
 	/** How the pattern moves, where it can (the patterns page): a Motion group and diamonds. */
 	moves?: IPatternMoves;
-	/** Hotspots and orbs can be placed on the picture itself (the patterns page). */
+	/** Hotspots, peaks and orbs can be placed on the picture itself (the patterns page). */
 	places?: IPicturePlaces;
 	/** Undo and Redo beside the throws, where there's no bar for them. */
 	undo?: IUndoButtonsProps;
@@ -1985,12 +2106,15 @@ interface IPatternSettingsProps {
 	pictureSize?: { width: number; height: number };
 }
 
-/** Placing hotspots or orbs on the picture: whether that's on, and which one is picked here and there. */
+/**
+ * Placing hotspots, peaks or orbs on the picture: which list's are being placed, if any, and which
+ * one of each list is picked, here and there.
+ */
 export interface IPicturePlaces {
-	isOn: boolean;
-	onToggle: (isOn: boolean) => void;
-	pickedId: string | null;
-	onPick: (id: string) => void;
+	placingIn: IPlacedList["id"] | null;
+	onPlacingIn: (list: IPlacedList["id"] | null) => void;
+	pickedIds: Partial<Record<IPlacedList["id"], string>>;
+	onPick: (list: IPlacedList["id"], id: string) => void;
 }
 
 /**
@@ -2059,7 +2183,7 @@ export const PatternSettings = ({
 	const sent = useRef(settings);
 	if (settings !== sent.current) {
 		// But for what's placed on the picture, which are changes like any made here.
-		if (!places?.isOn) {
+		if (!places?.placingIn) {
 			since.current = settings;
 		}
 		sent.current = settings;
@@ -2210,20 +2334,26 @@ export const PatternSettings = ({
 			onChange={(value) => change(ownPatch(settings, one.path, value))}
 		/>
 	);
-	const placedList = placedListOf(settings);
-	/** The list of what's in a land's sky, where there's a land. */
-	const orbsIn = (isFolded = false) =>
-		kind.id === "ridgelines" &&
-		placedList && (
-			<Orbs
-				isFolded={isFolded}
-				settings={settings}
-				list={placedList}
-				places={places}
-				keyOf={keyOf}
-				onChange={change}
-			/>
+	const placedLists = placedListsOf(settings);
+	const listOf = (id: IPlacedList["id"]) => placedLists.find((one) => one.id === id);
+	const placedHotspots = listOf("hotspots");
+	/** The lists of what stands on a land and of what's in its sky, where there's a land. */
+	const landListIn = (id: "landforms" | "orbs", isFolded = false) => {
+		const list = listOf(id);
+		const List = id === "orbs" ? Orbs : Landforms;
+		return (
+			list && (
+				<List
+					isFolded={isFolded}
+					settings={settings}
+					list={list}
+					places={placesOfList(places, id)}
+					keyOf={keyOf}
+					onChange={change}
+				/>
+			)
 		);
+	};
 	// The kinds show one family at a time: the kind's own, which follows the kind when it changes
 	// from elsewhere (Reset, Randomize, a link), or another picked to look through.
 	const [shownFamily, setShownFamily] = useState(kind.family);
@@ -2320,7 +2450,7 @@ export const PatternSettings = ({
 								options={kind.variants.filter(
 									(one) => !one.isForOldLinks || one.value === variantOf(settings),
 								)}
-								onChange={(variant) => change({ variant })}
+								onChange={(variant) => change(withVariant(settings, variant))}
 							/>
 						)}
 
@@ -2380,7 +2510,9 @@ export const PatternSettings = ({
 							/>
 						)}
 
-						{!isAll && orbsIn(true)}
+						{!isAll && landListIn("landforms", true)}
+
+						{!isAll && landListIn("orbs", true)}
 
 						{isAll && (
 							<SeedField
@@ -2669,7 +2801,7 @@ export const PatternSettings = ({
 						)}
 					</Group>
 
-					{isAll && kind.id === "heatmap" && placedList && (
+					{isAll && kind.id === "heatmap" && placedHotspots && (
 						<Group
 							title="Hotspots"
 							foldId="heat-hotspots"
@@ -2678,8 +2810,8 @@ export const PatternSettings = ({
 						>
 							<Hotspots
 								settings={settings}
-								list={placedList}
-								places={places}
+								list={placedHotspots}
+								places={placesOfList(places, "hotspots")}
 								keyOf={keyOf}
 								onChange={change}
 							/>
@@ -2698,6 +2830,17 @@ export const PatternSettings = ({
 								keyOf={keyOf}
 								onChange={(heat) => change({ heat })}
 							/>
+						</Group>
+					)}
+
+					{isAll && kind.id === "ridgelines" && (
+						<Group
+							title={listOf("landforms")?.names ?? ""}
+							foldId="ridgelines-landforms"
+							isFolding
+							keywords="mountain summit hill crater hollow center height place"
+						>
+							{landListIn("landforms")}
 						</Group>
 					)}
 
@@ -2740,12 +2883,12 @@ export const PatternSettings = ({
 
 					{isAll && kind.id === "ridgelines" && (
 						<Group
-							title={placedList?.names ?? ""}
+							title={listOf("orbs")?.names ?? ""}
 							foldId="ridgelines-orbs"
 							isFolding
 							keywords="sun moon planet orb disk disc circle sky eclipse reflection water place"
 						>
-							{orbsIn()}
+							{landListIn("orbs")}
 						</Group>
 					)}
 

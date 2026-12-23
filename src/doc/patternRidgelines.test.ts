@@ -5,15 +5,18 @@ import { lightnessOf, parseColor } from "#/lib/color";
 import { isInsidePolygons } from "./bezier";
 import { localBoundsOf } from "./displayList";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
+import { NOTHING_HELD, thrownFrom } from "./patternHolds";
+import type { TLandform } from "./patternLandforms";
 import { isKeyframable } from "./patternMotion";
 import {
 	type IOwnNumber,
+	LANDFORM_SETTINGS,
 	newOrb,
 	ORB_SETTINGS,
 	ownPatch,
 	ownSettingsOf,
 	ownValueOf,
-	placedListOf,
+	placedListsOf,
 	type TOrb,
 } from "./patternOwnSettings";
 import { alikeness, markColorsOf, rampOf } from "./patternParts";
@@ -24,6 +27,7 @@ import {
 	randomPattern,
 	startingSettingsOf,
 	type TPatternOptions,
+	withVariant,
 } from "./patterns";
 import { MOST_ORBS, RidgelinesSchema, type TShape } from "./schema";
 import { indexShape, polygonsOfSurface, topologyOf } from "./topology";
@@ -40,11 +44,25 @@ const start: TSettings = {
 	count: 20,
 	lineWidth: 1,
 };
-const withLand = (land: Partial<TLand>, more: Partial<TSettings> = {}): TSettings => ({
-	...start,
-	...more,
-	ridgelines: { ...start.ridgelines, ...land },
+const withLand = (land: Partial<TLand>, more: Partial<TSettings> = {}): TSettings => {
+	const styled = withVariant(start, more.variant ?? start.variant);
+	return { ...styled, ...more, ridgelines: { ...styled.ridgelines, ...land } };
+};
+/** Peaks and valleys someone put on the land, each the first one but for what's said of it. */
+const withLandforms = (...landforms: Partial<TLandform>[]): Partial<TLand> => ({
+	landforms: landforms.map((one, i) => ({
+		...start.ridgelines.landforms[0],
+		id: `p${i + 1}`,
+		isPlaced: true,
+		...one,
+	})),
 });
+/** Three that meet: a high peak, a lower one beside it, and a valley at the foot of both. */
+const MET = withLandforms(
+	{ x: 0.3, y: 0.5, height: 0.8, width: 0.35 },
+	{ x: 0.5, y: 0.6, height: 0.4, width: 0.25 },
+	{ x: 0.65, y: 0.65, height: -0.5, width: 0.3 },
+);
 /** A sky holding these, each the first one but for what's said of it. */
 const withOrbs = (...orbs: Partial<TOrb>[]): Partial<TLand> => ({
 	orbs: orbs.map((orb, i) => ({ ...start.ridgelines.orbs[0], id: `o${i + 1}`, ...orb })),
@@ -108,6 +126,13 @@ const profilesOf = (settings: TSettings) =>
 		shapesOf({ ...settings, ridgelines: { ...settings.ridgelines, hiddenLines: "shown" } }),
 	).map(profileOf);
 
+/** Every style as it starts, and two with peaks and a valley put on them. */
+const LANDS: [string, Partial<TLand>][] = [
+	...STYLES.map((variant): [string, Partial<TLand>] => [variant, {}]),
+	["massif", MET],
+	["islands", MET],
+];
+
 describe("a land in lines", () => {
 	it.each(STYLES)("draws as many lines as asked, from the back to the front: %s", (variant) => {
 		for (const count of [1, 3, 12, 40]) {
@@ -121,7 +146,7 @@ describe("a land in lines", () => {
 	});
 
 	it("lies flat and even with no height and no trembling", () => {
-		const flat = withLand({ tremble: 0, depth: 0 }, { height: 0, count: 5 });
+		const flat = withLand({ tremble: 0, depth: 0, landforms: [] }, { count: 5 });
 		const bases = profilesOf(flat).map((ys) => {
 			expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.02);
 			return ys[0];
@@ -133,8 +158,11 @@ describe("a land in lines", () => {
 		expect(deep[1][0] - deep[0][0]).toBeLessThan((deep[4][0] - deep[3][0]) / 3);
 	});
 
-	it.each(STYLES)("draws a line where it's in sight, and nowhere else: %s", (variant) => {
-		const settings = withLand({ hiddenLines: "cut" }, { variant, height: 0.7, stray: 0.7 });
+	it.each(LANDS)("draws a line where it's in sight, and nowhere else: %s", (variant, more) => {
+		const settings = withLand(
+			{ hiddenLines: "cut", ...more },
+			{ variant, height: 0.7, stray: 0.7 },
+		);
 		const whole = profilesOf(settings);
 		const wrong: string[] = [];
 		linesOf(shapesOf(settings)).forEach((shape, one) => {
@@ -196,7 +224,7 @@ describe("a land in lines", () => {
 		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
 		const pointsIn = (settings: TSettings) =>
 			shapesOf(settings, box).reduce((sum, shape) => sum + shape.points.length, 0);
-		const flat = withLand({ tremble: 0, ...NO_ORBS }, { height: 0, count: 10 });
+		const flat = withLand({ tremble: 0, landforms: [], ...NO_ORBS }, { count: 10 });
 		expect(pointsIn(flat)).toBeLessThan(10 * 18 + 10);
 		expect(pointsIn({ ...startingSettingsOf("ridgelines") })).toBeLessThan(12_000);
 		const finest = withLand(
@@ -230,16 +258,16 @@ describe("a flight over the land", () => {
 		flowShift: lines / (settings.count + 1),
 	});
 
-	it.each(STYLES)("ends where it began, however often it goes round: %s", (variant) => {
-		const settings = withLand({ winding: 0.6, crossLineCount: 6 }, { variant });
+	it.each(LANDS)("ends where it began, however often it goes round: %s", (variant, more) => {
+		const settings = withLand({ winding: 0.6, crossLineCount: 6, ...more }, { variant });
 		for (const turns of [1, 2, -1]) {
 			expect(drawn({ ...settings, flowShift: turns }) === drawn(settings)).toBe(true);
 		}
 		expect(drawn({ ...settings, flowShift: 0.4 }) === drawn(settings)).toBe(false);
 	});
 
-	it.each(STYLES)("lets no line pop in or out, nor jump: %s", (variant) => {
-		const settings = withLand({ winding: 0.6 }, { variant, height: 0.7 });
+	it.each(LANDS)("lets no line pop in or out, nor jump: %s", (variant, more) => {
+		const settings = withLand({ winding: 0.6, ...more }, { variant, height: 0.7 });
 		for (const lines of [3, 7.5, 11, 20.999]) {
 			// A hundredth of a line on: far less than a frame of any flight.
 			const [before, after] = [lines - 0.005, lines + 0.005].map((at) =>
@@ -609,6 +637,126 @@ describe("a sky with several", () => {
 	);
 });
 
+describe("peaks and valleys put on a land", () => {
+	/** How high the land is over its flat line at a place across, on the line nearest to a place down. */
+	const highAt = (settings: TSettings, x: number) => {
+		const without = { ...settings.ridgelines, landforms: [] };
+		const [at, flat] = [settings, { ...settings, ridgelines: without }].map((one) =>
+			profilesOf({ ...one, count: 1 }).map((ys) => ys[Math.round(x * BOX.maxX)]),
+		);
+		return flat[0] - at[0];
+	};
+	const STILL = { tremble: 0, depth: 0 };
+
+	it("each has a height of its own, and below 0 it's sunk", () => {
+		const settings = withLand({ ...STILL, ...MET });
+		expect(highAt(settings, 0.3)).toBeGreaterThan(highAt(settings, 0.5) * 1.3);
+		expect(highAt(settings, 0.5)).toBeGreaterThan(5);
+		expect(highAt(settings, 0.67)).toBeLessThan(-5);
+	});
+
+	it("goes from a peak to a valley with no jump", () => {
+		const heights = Array.from({ length: 21 }, (_, i) => (i - 10) / 100);
+		const at = heights.map((height) =>
+			highAt(withLand({ ...STILL, ...withLandforms({ height, width: 0.4 }) }), 0.5),
+		);
+		for (let i = 1; i < at.length; i++) {
+			expect(at[i]).toBeGreaterThanOrEqual(at[i - 1] - 0.01);
+			expect(at[i] - at[i - 1]).toBeLessThan(4);
+		}
+	});
+
+	it.each(["x", "y", "width"] as const)("moves no line far for a little more %s", (path) => {
+		for (const value of [0.31, 0.5, 0.72]) {
+			const [a, b] = [value, value + 0.0005].map((now) =>
+				profilesOf(
+					withLand({
+						landforms: (MET.landforms ?? []).map((one, i) =>
+							i === 0 ? { ...one, [path]: now } : one,
+						),
+					}),
+				),
+			);
+			const furthest = Math.max(
+				...a.map((ys, i) => Math.max(...ys.map((y, x) => Math.abs(y - b[i][x])))),
+			);
+			expect(furthest).toBeLessThan(5);
+		}
+	});
+
+	it("leaves the land's own shape alone away from them", () => {
+		const range = withLand({ tremble: 0 }, { variant: "range" });
+		const with1 = withLand(
+			{ tremble: 0, ...withLandforms({ x: 0.1, width: 0.1, height: 0.4 }) },
+			{ variant: "range" },
+		);
+		const [bare, put] = [range, with1].map((one) => profilesOf(one).map((ys) => ys[BOX.maxX - 5]));
+		put.forEach((y, i) => {
+			expect(y).toBeCloseTo(bare[i], 1);
+		});
+	});
+
+	it("start as their style does, and stay through another style once placed", () => {
+		const shapesIn = (settings: TSettings) => settings.ridgelines.landforms.map((one) => one.shape);
+		expect(shapesIn(start)).toEqual(["mountain"]);
+		expect(shapesIn(withVariant(start, "crater"))).toEqual(["crater"]);
+		expect(shapesIn(withVariant(start, "range"))).toEqual([]);
+		const placed = withLand(MET);
+		expect(withVariant(placed, "range").ridgelines.landforms).toEqual(MET.landforms);
+	});
+
+	it("a throw has one at most, on a plain, and Remix keeps those someone placed", () => {
+		for (let seed = 1; seed < 60; seed++) {
+			const { variant, ridgelines } = randomPattern(seed, "ridgelines");
+			const isPlain = variant === "massif" || variant === "crater";
+			expect(ridgelines.landforms).toHaveLength(isPlain ? 1 : 0);
+			expect(ridgelines.landforms.every((one) => one.height > 0 && !one.isPlaced)).toBe(true);
+		}
+		const placed = withLand(MET);
+		for (const seed of [3, 4, 5]) {
+			const kept = thrownFrom(placed, seed, NOTHING_HELD, true).ridgelines.landforms;
+			// Where they stand in the picture goes by the new land's horizon and front.
+			expect(kept.map(({ y, ...one }) => one)).toEqual(
+				(MET.landforms ?? []).map(({ y, ...one }) => one),
+			);
+		}
+		expect(thrownFrom(start, 5, NOTHING_HELD, true).ridgelines.landforms).toEqual(
+			randomPattern(5, "ridgelines").ridgelines.landforms,
+		);
+	});
+
+	it("are added, moved and removed by their ids, and their tips dragged to where they show", () => {
+		const list = placedListsOf(start)[0];
+		const added = list.withAdded(undefined, "valley");
+		expect(added.id).toBe("p2");
+		expect(added.patch.ridgelines?.landforms[1].height).toBeLessThan(0);
+		const put = placedListsOf({ ...start, ...list.withAdded({ x: 0.2, y: 0.6 }).patch })[0];
+		expect(put.items[1]).toMatchObject({ x: 0.2, y: 0.6, name: "Peak" });
+		expect(list.without("p1").ridgelines?.landforms).toEqual([]);
+		// Dragged into the sky, one stands on the horizon.
+		expect(list.withMoved("p1", 0.4, 0).ridgelines?.landforms[0]).toMatchObject({
+			x: 0.4,
+			y: start.ridgelines.roomAbove,
+			isPlaced: true,
+		});
+		const size = { width: 1600, height: 900 };
+		for (const tip of [0.3, 0.6]) {
+			const moved = placedListsOf({ ...start, ...list.withTip?.("p1", size, tip) })[0].items[0];
+			expect(moved.tipIn?.(size)).toBeCloseTo(tip, 1);
+			expect(moved.name).toBe(tip < 0.5 ? "Peak" : "Valley");
+		}
+	});
+
+	it("are named by what they are in the timeline, and take keyframes", () => {
+		const settings = withLand(MET);
+		expect(patternSettingName(settings, "ridgelines.landforms.p1.height")).toBe("Peak 1 height");
+		expect(patternSettingName(settings, "ridgelines.landforms.p3.x")).toBe("Valley 3 across");
+		for (const { type, path } of LANDFORM_SETTINGS) {
+			expect(isKeyframable(settings, `ridgelines.landforms.p2.${path}`)).toBe(type === "number");
+		}
+	});
+});
+
 describe("adding a sun or moon", () => {
 	it("lists every setting one has", () => {
 		const held = Object.keys(start.ridgelines.orbs[0]).filter(
@@ -659,13 +807,13 @@ describe("adding a sun or moon", () => {
 
 	it("puts one where it's asked for, and moves and removes it by its id", () => {
 		const settings = withLand(withOrbs({}, { x: 0.2 }));
-		const list = placedListOf(settings);
+		const list = placedListsOf(settings).find((one) => one.id === "orbs");
 		const { patch, id } = list?.withAdded({ x: 0.7, y: 0.2 }) ?? { patch: {}, id: "" };
 		expect(id).toBe("o3");
 		expect(patch.ridgelines?.orbs[2]).toMatchObject({ x: 0.7, y: 0.2 });
 		expect(list?.withMoved("o2", 0.4, 0.3).ridgelines?.orbs[1]).toMatchObject({ x: 0.4, y: 0.3 });
 		expect(list?.without("o1").ridgelines?.orbs.map((orb) => orb.id)).toEqual(["o2"]);
-		expect(placedListOf(startingSettingsOf("waves"))).toBeNull();
+		expect(placedListsOf(startingSettingsOf("waves"))).toEqual([]);
 		const full = Array.from({ length: MOST_ORBS }, (_, i) => ({ id: `o${i + 1}` }));
 		expect(RidgelinesSchema.safeParse({ orbs: full }).success).toBe(true);
 		expect(RidgelinesSchema.safeParse({ orbs: [...full, { id: "o99" }] }).success).toBe(false);

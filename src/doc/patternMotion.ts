@@ -815,28 +815,42 @@ export const withMovedKept = <T extends TSettings>(
 };
 
 /**
- * What a throw gave, with each sun and moon that moves by keyframes of its place where it was: its
- * way over the sky was laid by hand, and a new place would take the keyframes with it.
+ * What a throw gave, with each sun, moon, peak and valley that moves by keyframes of its place
+ * where it was: its way was laid by hand, and a new place would take the keyframes with it.
  */
 export const withMovingSkyKept = <T extends TSettings>(
 	motion: TPatternMotion,
 	before: TSettings,
 	after: T,
 ): T => {
-	const moves = ({ id }: { id: string }) =>
-		motion.tracks.some(({ property }) =>
-			["x", "y"].some((part) => property === `ridgelines.orbs.${id}.${part}`),
-		);
-	const { ridgelines } = after;
-	const placeOf = (id: string) => before.ridgelines.orbs.find((orb) => orb.id === id);
-	if (after.kind !== before.kind || !ridgelines.orbs.some(moves)) {
+	const isPlace = /^ridgelines\.(orbs|landforms)\.[^.]+\.[xy]$/;
+	if (
+		after.kind !== before.kind ||
+		after.kind !== "ridgelines" ||
+		!motion.tracks.some(({ property }) => isPlace.test(property))
+	) {
 		return after;
 	}
-	const orbs = ridgelines.orbs.map((orb) => {
-		const { x, y } = placeOf(orb.id) ?? orb;
-		return moves(orb) ? { ...orb, x, y } : orb;
-	});
-	return { ...after, ridgelines: { ...ridgelines, orbs } };
+	const placedAsBefore = <I extends { id: string; x: number; y: number }>(
+		list: "orbs" | "landforms",
+		items: I[],
+	): I[] =>
+		items.map((item) => {
+			const isMoving = motion.tracks.some(({ property }) =>
+				["x", "y"].some((part) => property === `ridgelines.${list}.${item.id}.${part}`),
+			);
+			const { x, y } = before.ridgelines[list].find(({ id }) => id === item.id) ?? item;
+			return isMoving ? { ...item, x, y } : item;
+		});
+	const { ridgelines } = after;
+	return {
+		...after,
+		ridgelines: {
+			...ridgelines,
+			landforms: placedAsBefore("landforms", ridgelines.landforms),
+			orbs: placedAsBefore("orbs", ridgelines.orbs),
+		},
+	};
 };
 
 /**

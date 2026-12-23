@@ -4,6 +4,7 @@ import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 import { combineShapes } from "./boolean";
 import { newId } from "./ids";
 import { makeGroup, newShape, rectShape } from "./makers";
+import { isPlain, landformsOf, landViewOf, tallestOf, widthAtSpread } from "./patternLandforms";
 import { patternStrokeOf } from "./patternMarks";
 import { newOrb } from "./patternOwnSettings";
 import {
@@ -164,13 +165,8 @@ export const ridgelinesIn = (options: TPatternOptions): IPatternMade => {
 /** The land's lines, from the farthest to the nearest, as `flowShift` has the view over it. */
 const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } => {
 	const { box, ridgelines: land, flowShift } = options;
-	const width = box.maxX - box.minX;
-	const height = box.maxY - box.minY;
-	const shorter = Math.min(width, height);
-	const left = box.minX + land.roomBeside * width;
-	const right = box.maxX - land.roomBeside * width;
-	const top = box.minY + land.roomAbove * height;
-	const bottom = Math.max(box.maxY - land.roomBelow * height, top + height * 0.05);
+	const view = landViewOf(options);
+	const { width, height, shorter, left, right, top, bottom, far } = view;
 	// A power of two, so curves can be joined two by two. It goes by the box and nothing that moves.
 	const across = Math.min(2 ** Math.ceil(Math.log2(Math.max(width / LEAST_STEP, 8))), MOST_PLACES);
 	const step = (right - left) / across;
@@ -190,27 +186,24 @@ const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } =
 	const whole = Math.floor(moved);
 	const part = moved - whole;
 
-	// How many times as far off the back is as the front.
-	const far = 4 ** land.depth;
-	const distanceAt = (along: number) => far - (far - 1) * along;
-	const middleDistance = distanceAt(0.55);
 	// Where a line passes under the bottom edge: from there on it lies down unseen. Where the land
 	// ends in the picture, it runs out little by little.
 	const under = (box.maxY - top) / (bottom - top);
 	const sinksFrom = under >= 1 ? 0.72 : clamp((under * far) / (1 + under * (far - 1)), 0.72, 0.96);
-	const { heightAt, windAt } = heightsOf(options, { left, right, top, bottom });
+	const { heightAt, windAt } = heightsOf(options, { many, moved });
+	const tallest = tallestOf(options);
 	const trembleAt = tremblesOf(options);
 	const lines: ILine[] = [];
 	for (let slot = part === 0 ? 1 : 0; slot <= many; slot++) {
 		// The farthest waits at the horizon while it comes in, and the nearest in front while it goes.
 		const place = slot + part;
 		const along = many === 1 ? 0.5 : clamp((place - 1) / (many - 1), 0, 1);
-		const distance = distanceAt(along);
-		const scale = middleDistance / distance;
+		const distance = view.distanceAt(along);
+		const scale = view.scaleAt(along);
 		const label = mod(slot - whole, slots);
 		const shown = Math.min(place, slots - place, 1);
 		const base = lerp(top, bottom, along / distance);
-		const rise = options.height * 0.7 * shorter * scale;
+		const rise = tallest * 0.7 * shorter * scale;
 		const gap = many === 1 ? shorter : ((bottom - top) * far) / distance ** 2 / (many - 1);
 		// It comes up out of the flat at the back, from nothing while it comes in so the skyline never
 		// jumps, and lies down again before it goes in front.
@@ -231,7 +224,7 @@ const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } =
 			const bowed = land.horizonCurve * off * off * height * 0.25;
 			ys[i] = base + bowed - heights[i] * rise - trembles[i] * swing;
 		}
-		const middle = box.minX + width * options.center[0] - windAt(at) * options.size * scale;
+		const middle = box.minX + width * 0.5 - windAt(at) * options.size * scale;
 		const apart = ((right - left) / Math.max(land.crossLineCount, 1)) * scale;
 		lines.push({ along, shown, base, rise, gap, heights, ys, crossings: { middle, apart } });
 	}
@@ -260,9 +253,6 @@ interface ISeen {
 
 /** A place on the land, as its style sees it. */
 interface ISpot {
-	/** Where on the page it is from the land's middle: 1 is half the land's width, or height, away. */
-	across: number;
-	down: number;
 	/** Where on the land it is, from the middle: 1 is half the land's width as seen halfway down it. */
 	beside: number;
 	/** How far round the land it lies, and how far along it, in peaks. */
@@ -281,25 +271,13 @@ interface IGround {
 	stray: number;
 	/** Whether its long waves run off to the left or the right. */
 	side: number;
-	/** The summits round the highest one. */
-	summits: { turn: number; out: number; high: number; wide: number }[];
 }
 
-/** Each style's land: how high it is at a place, from 0 to about 1. */
-const LANDS: Record<string, (spot: ISpot, ground: IGround) => number> = {
-	// One high mountain, falling away slower and slower, with a few lower summits round it.
-	massif: ({ across, down, rough }, { spread, summits }) => {
-		const x = across / (0.14 + spread * 0.9);
-		const y = down / (0.55 + spread * 0.8);
-		const out = Math.sqrt(x * x + y * y * 0.8 + 0.03) - 0.17;
-		let low = 1 - Math.exp(-2.1 * out);
-		for (const summit of summits) {
-			const sx = (x - Math.cos(summit.turn) * summit.out) / summit.wide;
-			const sy = (y - Math.sin(summit.turn) * summit.out) / (summit.wide * 1.4);
-			low *= 1 - summit.high * Math.exp(-(sx * sx + sy * sy));
-		}
-		return (1 - low) * (0.25 + 0.95 * rough);
-	},
+/**
+ * Each style's land: how high it is at a place, from 0 to about 1. Massif and Crater have none:
+ * they're a plain, and what rises from it are their landforms.
+ */
+const LANDS: Partial<Record<string, (spot: ISpot, ground: IGround) => number>> = {
 	// Mountains side by side from edge to edge, with passes and plains between.
 	range: ({ rough, lieAt }, { spread }) => {
 		const over = lieAt(0.34, 50) + lieAt(0.8, 20) * 0.4 - (0.35 - spread * 0.95);
@@ -319,15 +297,6 @@ const LANDS: Record<string, (spot: ISpot, ground: IGround) => number> = {
 		const tall = 0.35 + 0.65 * smoothly(0.25 - spread * 0.9, 0.7 - spread * 0.5, lieAt(0.3, 40));
 		return tall * wave ** (1.1 + sharpness) * 0.62 + (rough - 0.5) * 0.16 * stray;
 	},
-	// A ring of mountains, lower in front so it can be looked into, with a peak in its middle.
-	crater: ({ across, down, rough }, { spread }) => {
-		const x = across / (0.25 + spread * 0.75);
-		const y = down / (0.3 + spread * 0.5);
-		const out = Math.hypot(x, y);
-		const rim = Math.exp(-(((out - 0.8) / (out > 0.8 ? 0.5 : 0.22)) ** 2));
-		const middle = 0.4 * Math.exp(-((out / 0.16) ** 2));
-		return (rim * lerp(1, 0.55, smoothly(-0.4, 0.8, y)) + middle) * (0.35 + 0.65 * rough);
-	},
 	// A flat floor that winds between two heights.
 	valley: ({ beside, rough }, { spread }) => {
 		const floor = 0.05 + 0.5 * (1 - spread);
@@ -340,38 +309,29 @@ const ROUGH_LAYERS = 6;
 const DRIFT_PACES = [1, -1, 2, -3, 2, -1];
 
 /** Gives the heights of a line's places, from 0 to about 1. */
-const heightsOf = (
-	options: TPatternOptions,
-	sides: { left: number; right: number; top: number; bottom: number },
-) => {
+const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; moved: number }) => {
 	const { box, seed, ridgelines: land, stray } = options;
 	const noise = spaceNoise(seed);
 	const random = seededRandom(seed * 7919 + 5);
-	const landAt = LANDS[options.variant] ?? LANDS.massif;
-	// Where its middle is; a land with no middle down the page is looked at farther on instead.
-	const cx = box.minX + (box.maxX - box.minX) * options.center[0];
-	const cy = box.minY + (box.maxY - box.minY) * options.center[1];
-	const hasMiddle = ["", "massif", "crater"].includes(options.variant);
-	const further = hasMiddle ? 0 : (options.center[1] - 0.5) * 2;
-	const middleDown = clamp((cy - sides.top) / (sides.bottom - sides.top), 0, 1);
-	const half = (sides.right - sides.left) / 2;
+	const landAt = LANDS[options.variant];
+	const cx = (box.minX + box.maxX) / 2;
+	const { left, right } = landViewOf(options);
+	const further = isPlain(options.variant) ? 0 : land.landShift;
+	const half = (right - left) / 2;
 	const size = Math.max(options.size, 2);
 	// How far round the cylinder a turn goes: little for lines much alike, far for each its own.
 	const round = 0.55 * 18 ** (1 - land.likeness);
 	const wide = Math.min(round, 0.9);
 	const gain = 0.62 * stray ** 0.8;
-	const summits = Array.from({ length: 4 }, () => ({
-		turn: random() * TAU,
-		out: 0.35 + random() * 0.45,
-		high: 0.3 + random() * 0.45,
-		wide: 0.3 + random() * 0.3,
-	}));
+	// How the dunes run comes after sixteen others of a seed's throws.
+	for (let i = 0; i < 16; i++) {
+		random();
+	}
 	const ground: IGround = {
 		spread: land.spread,
 		sharpness: land.sharpness,
 		stray,
 		side: random() < 0.5 ? -1 : 1,
-		summits,
 	};
 	// Drifting, each layer goes round a circle of its own at a whole pace, back at a whole turn.
 	const drift = mod(options.fieldShift, 1);
@@ -418,6 +378,13 @@ const heightsOf = (
 	const [slowX, slowY] = drifts[0];
 
 	const windAt = (at: IRound) => windsAt(at.turn + further) - windsAt(at.front + further);
+	const front = (mod(-moved, many + 1) / (many + 1)) * TAU;
+	const raise = landformsOf(options, {
+		many,
+		moved,
+		wound: windsAt(front + further) - windsAt(further),
+	});
+	const own = options.height / tallestOf(options);
 	const heightAt = (at: IRound, { down, scale, places: { xs, finest } }: ISeen) => {
 		const heights = new Float64Array(xs.length);
 		const turn = at.turn + further;
@@ -425,26 +392,36 @@ const heightsOf = (
 		const sin = Math.sin(turn);
 		const apart = size * scale;
 		const wind = windAt(at);
-		for (let i = 0; i < xs.length; i++) {
+		for (let i = 0; landAt && i < xs.length; i++) {
 			const along = (xs[i] - cx) / apart + wind;
-			heights[i] = landAt(
-				{
-					across: (xs[i] - cx) / half,
-					down: (down - middleDown) * 2,
-					beside: (xs[i] - cx) / (half * scale) + wind * 0.35,
-					turn,
-					along,
-					rough: roughAt(along, cos * round, sin * round, apart / finest),
-					lieAt: (wider, from) =>
-						noise(
-							(along + slowX * 0.7) * wider + from,
-							cos * wide + slowY * 0.7 * wider,
-							sin * wide,
-						),
-				},
-				ground,
-			);
+			heights[i] =
+				own *
+				landAt(
+					{
+						beside: (xs[i] - cx) / (half * scale) + wind * 0.35,
+						turn,
+						along,
+						rough: roughAt(along, cos * round, sin * round, apart / finest),
+						lieAt: (wider, from) =>
+							noise(
+								(along + slowX * 0.7) * wider + from,
+								cos * wide + slowY * 0.7 * wider,
+								sin * wide,
+							),
+					},
+					ground,
+				);
 		}
+		raise(heights, {
+			xs,
+			down,
+			apart,
+			finest,
+			wind,
+			// Its peaks stay as they are while the land is looked at farther on.
+			roughAt: (along, fineness) =>
+				roughAt(along, Math.cos(at.turn) * round, Math.sin(at.turn) * round, fineness),
+		});
 		return heights;
 	};
 	return { heightAt, windAt };
@@ -1887,9 +1864,16 @@ export const ridgelinesLook = <T extends TThrown>(
 		// Broken lines need to be wide, or they all but go.
 		seen.lineStyle = pick(["dashed", "dotted"]);
 	}
-	const center: TPatternOptions["center"] = hasMiddle
-		? [share(0.38, 0.62), share(0.45, 0.6)]
-		: [0.5, share(0, 1)];
+	const [x, y] = hasMiddle ? [share(0.38, 0.62), share(0.45, 0.6)] : [0.5, share(0, 1)];
+	land.landShift = hasMiddle ? 0 : Math.round((y - 0.5) * 200) / 100;
+	const [landform] = RidgelinesSchema.parse({}).landforms;
+	const shape = variant === "crater" ? "crater" : "mountain";
+	const { height = thrown.height } = seen;
+	// One mountain or crater where the land is a plain, and nothing on a land of its own: any more
+	// is for someone to put there.
+	land.landforms = hasMiddle
+		? [{ ...landform, shape, x, y, height, width: widthAtSpread(shape, land.spread) }]
+		: [];
 	// Now and then there's more than one up, thrown last so that nothing else is thrown otherwise.
 	if (land.orbs.length > 0 && often(0.2)) {
 		land.orbs = skyOfSeveral({ colors, ridgelines: land }, { share, often, pick }, isDark);
@@ -1917,7 +1901,6 @@ export const ridgelinesLook = <T extends TThrown>(
 		colors,
 		colorShares: [],
 		variant,
-		center,
 		ridgelines: land,
 	};
 };

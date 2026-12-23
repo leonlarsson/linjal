@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { NOTHING_HELD, shuffled, thrownFrom } from "./patternHolds";
 import { withMood } from "./patternMoods";
 import { motionAfterThrow, PatternMotionSchema, withMovingSkyKept } from "./patternMotion";
-import { ORB_SETTINGS, placedListOf, type TOrb } from "./patternOwnSettings";
+import { ORB_SETTINGS, placedListsOf, type TOrb } from "./patternOwnSettings";
 import { skylineOf } from "./patternRidgelines";
 import { withSkyKeptInSight } from "./patternSky";
 import { startingSettingsOf, type TPatternOptions } from "./patterns";
@@ -140,7 +140,7 @@ describe("a sky someone placed, over a new land", () => {
 			colors: ["#000000", "#ffffff"],
 		});
 		// A place that's typed or dragged to is that place.
-		expect(placedListOf(placed)?.withMoved("o1", 0.5, 0.95).ridgelines?.orbs[0].y).toBe(0.95);
+		expect(placedListsOf(placed)[1].withMoved("o1", 0.5, 0.95).ridgelines?.orbs[0].y).toBe(0.95);
 	});
 
 	it("gets new places in the variations that change the land, and keeps them in the rest", () => {

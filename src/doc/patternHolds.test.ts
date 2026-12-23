@@ -8,7 +8,7 @@ import {
 	thrownFrom,
 	withFrameOf,
 } from "./patternHolds";
-import { newHotspot, ownPatch, ownValueOf, placedListOf } from "./patternOwnSettings";
+import { newHotspot, ownPatch, ownValueOf, placedListsOf } from "./patternOwnSettings";
 import {
 	DEFAULT_PATTERN,
 	makePattern,
@@ -179,7 +179,7 @@ describe("throws with holds", () => {
 
 	it("keep a sky someone changed, and lights of their own, but throw one that was thrown", () => {
 		const land = randomPattern(2, "ridgelines");
-		const placed = { ...land, ...placedListOf(land)?.withAdded({ x: 0.2, y: 0.3 }).patch };
+		const placed = { ...land, ...placedListsOf(land)[1].withAdded({ x: 0.2, y: 0.3 }).patch };
 		const { orbs } = placed.ridgelines;
 		expect(orbs.length).toBe(land.ridgelines.orbs.length + 1);
 		// Each is what it was; where it is goes by the new land (`patternSky.test.ts`).

@@ -1988,7 +1988,7 @@ test("suns and moons are added, put in front of each other, placed on the pictur
 	await page.mouse.up();
 	await expect.poll(order).toEqual(["o2", "o1"]);
 
-	await page.getByRole("button", { name: "Place on picture" }).click();
+	await page.getByRole("button", { name: "Place on picture, suns and moons" }).click();
 	await expect(page.getByText("Click the picture to add a sun or moon")).toBeVisible();
 	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
 	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
@@ -2012,6 +2012,45 @@ test("suns and moons are added, put in front of each other, placed on the pictur
 		.toMatchObject({ ridgelines: { orbs: [] } });
 	await page.getByRole("button", { name: "Add sun or moon" }).click();
 	await expect(rowOf(1)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("peaks and valleys are added, placed on the picture and given their heights there", async ({
+	page,
+}) => {
+	const picture = { v: 6, pattern: { kind: "ridgelines" }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const landforms = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { ridgelines?: { landforms?: { id: string; height: number; x: number }[] } };
+		};
+		return pattern.ridgelines?.landforms ?? [];
+	};
+	await page.getByRole("button", { name: "Add valley" }).click();
+	await expect(page.getByRole("button", { name: "Valley 2", exact: true })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await page.getByRole("button", { name: "Place on picture, peaks and valleys" }).click();
+	await expect(page.getByText("Click the picture to add a peak")).toBeVisible();
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	await page.mouse.click(x + 100, y + 20);
+	await expect.poll(async () => (await landforms()).length).toBe(3);
+	// The other handle of the one picked is its height, which goes down through the land.
+	const tip = page.getByRole("button", { name: "Height of peak 3" });
+	await tip.hover();
+	await page.mouse.down();
+	await page.mouse.move(x + 100, y + 90, { steps: 6 });
+	await page.mouse.up();
+	await expect.poll(async () => (await landforms())[2].height).toBeLessThan(0);
+	await expect(page.getByRole("button", { name: "Valley 3 on the picture" })).toBeVisible();
+	await page.keyboard.press("Delete");
+	await expect.poll(async () => (await landforms()).map((one) => one.id)).toEqual(["p1", "p2"]);
+	await page.keyboard.press("Escape");
+	// None is special: the first goes as any does.
+	await page.getByRole("button", { name: "Remove peak 1" }).click();
+	await expect.poll(async () => (await landforms()).map((one) => one.id)).toEqual(["p2"]);
 });
 
 test("what plays behind the export dialog waits while it's open, then plays on", async ({
