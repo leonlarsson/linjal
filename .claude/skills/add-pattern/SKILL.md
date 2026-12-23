@@ -7,6 +7,8 @@ description: Add a new kind of pattern to the pattern generator (or a new style,
 
 Read *Patterns*, *Nu Industrial* and *The patterns page* in `AGENTS.md` first, *Links are versioned* above all. This is what they don't say: how the work goes, and what went wrong the last times.
 
+**Keep this file current.** What had to be changed in a kind after it was thought done goes in here with that change, so the next one starts out knowing it.
+
 ## The bar
 
 The owner asks for a lot, on purpose:
@@ -67,6 +69,10 @@ Do it once the stills are good, and again after any change to how things are lai
 Links are public and other apps make them, so what's in the data now stays.
 
 - **Could someone want two of it?** Then it's a list of objects with an `id` each from the start, drawn however many it holds, even if the panel shows one. Large marks, grids, grounds, specks, borders: all lists.
+- **A count with settings beside it is a list in disguise.** A kind was once ready to merge with how many mends it had, their size and their frayed edges as three numbers, and its hem and its seam as one setting each. Someone will want a few large mends and many small ones, or two rows of stitches side by side. Before wiring anything in, go through the kind's settings and say of each what it is: an amount of the whole picture (relief, haze, wobble), which stays single, or a thing in the picture (a mend, a hem, a sun, a line beside the line), which goes in a list with everything that's said about it.
+- **What the seed deals, someone will want to choose** (which motifs, which icons). Give it a list that's empty while the seed deals, and that's used as soon as it holds something, each item with how often it comes up.
+- All this is free until the kind is merged and never again after: from then on its links are out there, and another shape of the same data takes a new link version and a translation.
+- A setting's name ends in `color` only when it holds a color. A link's are read as CSS colors by their names, so a choice called that would be read as one.
 - What's thrown for an item goes by its id (`throwOfId()`), never its place. What's thrown for a setting goes by its path. So adding one later changes no seed.
 - Give each cell or mark a random source of its own from the seed and its place, and draw every number whether or not it's used. Otherwise one slider reshuffles the whole picture.
 - When settings share something out (how often each sort is dealt), give it out by share, so turning one up is sure to bring it in and leaves the rest where they were.
@@ -113,6 +119,7 @@ Links are public and other apps make them, so what's in the data now stays.
 - A test over all kinds, styles or settings goes past CI's 5 seconds. Split it with `it.each`, or give it a `timeout`.
 - Every setting that takes keyframes needs a `MOVING` recipe where it visibly moves. One whose style ignores it "doesn't move": choose the style for the setting.
 - A changed fingerprint of another kind means you broke public links. Only throws (grids, random seeds) may change with a new kind.
+- **The last check before it's merged:** bring in the newest `main`, then draw everything there already is with `main`'s code and with yours, and compare. Every template at a few moments, a document and a link of every kind, every example, grids from older links, and what `randomPattern()` throws as of the version before. All of it comes out the same, or it isn't ready. The fingerprints hold some of this; shared code (surfaces, the display list, marks) reaches further than they do.
 - For each fault found, a test that failed before the fix. "Looks right now" is how it comes back.
 - Fingerprints of many moving links take a minute. Run them beside the other tests, not after them.
 - What's thrown reaches further than the kind: the grid the patterns page starts with is made of throws, and an end-to-end test samples its pixels. Run all the pattern end-to-end tests after changing colors or ranges.
@@ -125,5 +132,6 @@ Links are public and other apps make them, so what's in the data now stays.
 - The default, the thumbnail and nearly every random throw are good, at the calm end and the full end.
 - It loops in every style, something moves in each, and every preset is good on every style or greyed with a reason.
 - Older links and grids draw exactly what they drew.
+- Every setting of its own is an amount of the whole picture or in a list, and it's been checked one by one.
 - The guide a program reads (`docs/drawing-documents.md`) says how to make a good one, with what you learned.
 - Nothing names what inspired it, and no commit or pull request says an AI made it.

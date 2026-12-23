@@ -178,6 +178,8 @@ interface IPlainSliderProps {
 	min: number;
 	max: number;
 	step: number;
+	/** How far Shift and an arrow key, or Page up and Page down, go: ten steps unless given. */
+	largeStep?: number;
 	/** Values marked along the track with a small diamond (a scrub bar's keyframes). */
 	marks?: number[];
 }
@@ -190,6 +192,7 @@ export const PlainSlider = ({
 	min,
 	max,
 	step,
+	largeStep = step * 10,
 	marks = [],
 }: IPlainSliderProps) => (
 	<Slider.Root
@@ -199,6 +202,7 @@ export const PlainSlider = ({
 		min={min}
 		max={max}
 		step={step}
+		largeStep={largeStep}
 		onValueChange={(next) => onChange(next)}
 	>
 		<Slider.Control className={styles.sliderControl}>
