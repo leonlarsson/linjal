@@ -2,6 +2,7 @@ import { lightnessOf } from "#/lib/color";
 
 import { ownPatch, ownValueOf } from "./patternOwnSettings";
 import { whyNoRepeat } from "./patternRepeats";
+import { withSkyKeptInSight, withSkyPlacedAnew } from "./patternSky";
 import {
 	makePattern,
 	patternKindOf,
@@ -18,6 +19,11 @@ import {
  */
 
 type TSettings = Omit<TPatternOptions, "box">;
+
+interface IPictureSize {
+	width: number;
+	height: number;
+}
 
 export const PATTERN_HOLDS = ["kind", "colors", "layout"] as const;
 export type TPatternHold = (typeof PATTERN_HOLDS)[number];
@@ -166,18 +172,36 @@ export const randomPatternFor = (
 	return { ...thrown, repeats, repeatLayout };
 };
 
-/** A throw of everything that isn't held: Randomize, or with `keepsKind` Remix. */
+/** Another throw of the same settings, by another seed: Shuffle. */
+export const shuffled = <T extends TSettings>(
+	settings: T,
+	seed = settings.seed + 1,
+	picture?: IPictureSize,
+): T => withSkyKeptInSight(settings, { ...settings, seed }, picture);
+
+/**
+ * A throw of everything that isn't held: Randomize, or with `keepsKind` Remix. In a picture as
+ * large as `picture`, which says where the land comes to stand in it.
+ */
 export const thrownFrom = <T extends TSettings>(
 	settings: T,
 	seed: number,
 	held: THeld,
 	keepsKind = false,
+	picture?: IPictureSize,
 ): T => {
 	const kind = keepsKind || held.kind ? settings.kind : undefined;
 	const thrown = randomPatternFor(settings, seed, kind);
 	// What someone placed or chose is theirs to keep, as long as the pattern stays what it is.
 	const kept = kind ? withOwnListsOf(settings, thrown) : thrown;
-	return { ...settings, ...withHeld(settings, kept, held) };
+	const made = { ...settings, ...withHeld(settings, kept, held) };
+	if (!kind) {
+		return made;
+	}
+	// Suns and moons someone placed are kept for what they are; another land gives them new places.
+	return held.layout
+		? withSkyKeptInSight(settings, made, picture)
+		: withSkyPlacedAnew(made, picture);
 };
 
 /** A pattern small enough to make in a moment, whose lines and marks are where they'd be in a large one. */

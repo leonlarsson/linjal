@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { LARGEST_SIDE } from "#/doc/artboard";
 import { newDoc } from "#/doc/makers";
+import { shuffled } from "#/doc/patternHolds";
 import {
 	PatternMotionSchema,
 	STILL,
@@ -9,6 +10,7 @@ import {
 	tracksOfMotion,
 } from "#/doc/patternMotion";
 import { OWN_KEYS, withOwnScaled } from "#/doc/patternOwnSettings";
+import { withSkyPlacedAnew } from "#/doc/patternSky";
 import {
 	DEFAULT_PATTERN,
 	drawsLines,
@@ -79,6 +81,24 @@ export const tileSettingsOf = (grid: TPatternGrid, index: number): TPatternSetti
 		margin: 0,
 	};
 
+/** How large each tile is, how far apart they are, and how much smaller its pattern is for that. */
+const tileRoomOf = (picture: IPatternPicture) => {
+	const { width, height } = wholeSizeOf(picture);
+	const { columns, rows, gap: wanted } = picture.grid;
+	// The gap gives way before the tiles do.
+	const gap = Math.min(wanted, width / (columns * 2 + 1), height / (rows * 2 + 1));
+	const tileWidth = (width - gap * (columns + 1)) / columns;
+	const tileHeight = (height - gap * (rows + 1)) / rows;
+	const scale = Math.min(Math.max(Math.min(tileWidth, tileHeight) / FULL_SIDE, 0.2), 1);
+	return { gap, width: tileWidth, height: tileHeight, scale };
+};
+
+/** The picture a tile's settings are for, before they're sized down to it. */
+export const fullTileOf = (picture: IPatternPicture) => {
+	const { width, height, scale } = tileRoomOf(picture);
+	return { width: width / scale, height: height / scale };
+};
+
 /** A grid with every tile's pattern made again from what it is now, each kept as the tile's own. */
 const withEveryTile = (
 	grid: TPatternGrid,
@@ -94,15 +114,19 @@ const withEveryTile = (
 });
 
 /** Remix all: new colors, style and settings for every tile, each keeping its kind, from a seed. */
-export const remixedGrid = (grid: TPatternGrid, seed: number): TPatternGrid =>
-	withEveryTile(grid, (tile, index) => ({
-		...withOwnListsOf(tile, randomPattern(seed * 1009 + index, tile.kind)),
-		margin: 0,
-	}));
+export const remixedGrid = (picture: IPatternPicture, seed: number): TPatternGrid => {
+	const size = fullTileOf(picture);
+	return withEveryTile(picture.grid, (tile, index) => {
+		const thrown = withOwnListsOf(tile, randomPattern(seed * 1009 + index, tile.kind));
+		return withSkyPlacedAnew({ ...thrown, margin: 0 }, size);
+	});
+};
 
 /** Shuffle all: another throw of every tile's settings, as Shuffle is of one pattern's. */
-export const shuffledGrid = (grid: TPatternGrid): TPatternGrid =>
-	withEveryTile(grid, (tile) => ({ ...tile, seed: tile.seed + 1 }));
+export const shuffledGrid = (picture: IPatternPicture): TPatternGrid => {
+	const size = fullTileOf(picture);
+	return withEveryTile(picture.grid, (tile) => shuffled(tile, tile.seed + 1, size));
+};
 
 /**
  * How large the whole picture is: the size it's given, or, for a grid whose size is each
@@ -119,13 +143,8 @@ export const wholeSizeOf = ({ grid, width, height }: IPatternPicture) =>
 /** A grid's tiles: where each is on the picture, and the random pattern that fills it, sized down to it. */
 export const gridTilesOf = (picture: IPatternPicture): TPatternOptions[] => {
 	const { grid } = picture;
-	const { width, height } = wholeSizeOf(picture);
 	const { columns, rows } = grid;
-	// The gap gives way before the tiles do.
-	const gap = Math.min(grid.gap, width / (columns * 2 + 1), height / (rows * 2 + 1));
-	const tileWidth = (width - gap * (columns + 1)) / columns;
-	const tileHeight = (height - gap * (rows + 1)) / rows;
-	const scale = Math.min(Math.max(Math.min(tileWidth, tileHeight) / FULL_SIDE, 0.2), 1);
+	const { gap, width: tileWidth, height: tileHeight, scale } = tileRoomOf(picture);
 	const made: TPatternOptions[] = [];
 	for (let index = 0; index < columns * rows; index++) {
 		const minX = gap + (index % columns) * (tileWidth + gap);

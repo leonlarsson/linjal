@@ -1512,8 +1512,8 @@ export const freeIdIn = (items: { id: string }[], letter: string) => {
 	return `${letter}${next}`;
 };
 
-/** A hotspot's place as it's kept: a share of the picture to a tenth of a percent. */
-const keptShare = (share: number) => Math.round(share * 1000) / 1000;
+/** A place as it's kept: a share of the picture to a tenth of a percent. */
+export const keptShare = (share: number) => Math.round(share * 1000) / 1000;
 
 /**
  * Another placed hotspot: where it's put, or, put nowhere, in the middle and then round it, so

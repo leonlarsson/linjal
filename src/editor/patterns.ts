@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { membersOf, pathOfGroup } from "#/doc/groups";
+import { shuffled } from "#/doc/patternHolds";
 import { type TPatternMotion, withMotionOf } from "#/doc/patternMotion";
 import {
 	DEFAULT_PATTERN,
@@ -296,9 +297,12 @@ export const editPattern = (groupId: string) => {
 export const shufflePattern = (groupId: string) => {
 	const pattern = editor().doc.groups.find((group) => group.id === groupId)?.pattern;
 	if (pattern) {
-		const { box: _box, ...settings } = pattern;
+		const { box, ...settings } = pattern;
 		applyPattern(
-			{ ...settings, seed: settings.seed + 1 },
+			shuffled(settings, settings.seed + 1, {
+				width: box.maxX - box.minX,
+				height: box.maxY - box.minY,
+			}),
 			{ target: "artboard", isBehind: false, groupId },
 		);
 	}

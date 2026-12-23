@@ -10,7 +10,7 @@ import {
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { thrownFrom } from "#/doc/patternHolds";
+import { shuffled, thrownFrom } from "#/doc/patternHolds";
 import { motifOf } from "#/doc/patternMotifs";
 import {
 	hasOwnKeys,
@@ -27,6 +27,7 @@ import {
 	type TPatternMotion,
 	withDuration,
 	withKeyClicked,
+	withMovingSkyKept,
 	withPreset,
 } from "#/doc/patternMotion";
 import {
@@ -1982,7 +1983,8 @@ export const PatternSettings = ({
 	};
 	// A throw is new settings, never keyframes at the playhead: the presets carry over, made again
 	// for them, and of one's own keyframes Remix (`keepsOwn`) keeps those it didn't change.
-	const throwSettings = (next: TPatternSettings, keepsOwn = false) => {
+	const throwSettings = (thrown: TPatternSettings, keepsOwn = false) => {
+		const next = moves && keepsOwn ? withMovingSkyKept(moves.motion, moves.base, thrown) : thrown;
 		since.current = next;
 		if (moves && moves.motion.tracks.length > 0) {
 			sent.current = next;
@@ -1992,6 +1994,10 @@ export const PatternSettings = ({
 		setSettings(next);
 	};
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
+	const shuffle = () => {
+		const next = shuffled(settings, settings.seed + 1, pictureSize);
+		setSettings(moves ? withMovingSkyKept(moves.motion, settings, next) : next);
+	};
 	// What's held, throws leave as it is: at rest, for a pattern that moves.
 	const held = useHeld();
 	const base = moves?.base ?? settings;
@@ -2141,9 +2147,9 @@ export const PatternSettings = ({
 		<>
 			<Throws
 				settings={settings}
-				onRandomize={() => throwSettings(thrownFrom(base, newThrow(), held))}
-				onRemix={() => throwSettings(thrownFrom(base, newThrow(), held, true), true)}
-				onShuffle={() => change({ seed: settings.seed + 1 })}
+				onRandomize={() => throwSettings(thrownFrom(base, newThrow(), held, false, pictureSize))}
+				onRemix={() => throwSettings(thrownFrom(base, newThrow(), held, true, pictureSize), true)}
+				onShuffle={shuffle}
 				onReset={() => {
 					holdNothing();
 					throwSettings(startingSettingsOf(settings.kind));

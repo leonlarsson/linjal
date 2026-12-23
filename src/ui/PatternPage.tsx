@@ -12,7 +12,12 @@ import {
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { motionAfterThrow, type TPatternMotion, withSettingsEdit } from "#/doc/patternMotion";
+import {
+	motionAfterThrow,
+	type TPatternMotion,
+	withMovingSkyKept,
+	withSettingsEdit,
+} from "#/doc/patternMotion";
 import { placedListOf } from "#/doc/patternOwnSettings";
 import { isRepeating } from "#/doc/patternRepeats";
 import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, variantOf } from "#/doc/patterns";
@@ -23,6 +28,7 @@ import { straightTileOf } from "#/editor/patternCss";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
+	fullTileOf,
 	gridTilesOf,
 	type IPatternPicture,
 	MOST_GRID_SIDE,
@@ -1160,7 +1166,8 @@ const OwnPatternPage = () => {
 		[past, picture, future],
 	);
 	// A variation taken is a throw like Remix: what moves the pattern is made again for it.
-	const takeVariation = (next: TPatternSettings) => {
+	const takeVariation = (taken: TPatternSettings) => {
+		const next = withMovingSkyKept(motion, settings, taken);
 		if (motion.tracks.length === 0) {
 			setPicture({ ...picture, settings: next });
 			return;
@@ -1523,6 +1530,7 @@ const OwnPatternPage = () => {
 									settings={tileSettings}
 									swatches={palette}
 									undo={hasUndoInColumn ? undoButtons : undefined}
+									pictureSize={fullTileOf(picture)}
 									onChange={(next) => setTile(tile, next)}
 								/>
 							</>
@@ -1532,8 +1540,8 @@ const OwnPatternPage = () => {
 									isForAll
 									undo={hasUndoInColumn ? undoButtons : undefined}
 									onRandomize={() => changeGrid({ seed: grid.seed + 1, ownTiles: {} })}
-									onRemix={() => changeGrid(remixedGrid(grid, Math.floor(Math.random() * 1e9)))}
-									onShuffle={() => changeGrid(shuffledGrid(grid))}
+									onRemix={() => changeGrid(remixedGrid(picture, Math.floor(Math.random() * 1e9)))}
+									onShuffle={() => changeGrid(shuffledGrid(picture))}
 								/>
 
 								<div className={styles.section}>

@@ -237,6 +237,13 @@ const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } =
 	return { lines, places };
 };
 
+/** Where the land ends in the sky at a place across the page, both in px: the box's foot beside it. */
+export const skylineOf = (options: TPatternOptions) => {
+	const { lines, places } = landOf(options);
+	const tops = places.xs.map((_, i) => Math.min(...lines.map(({ ys }) => ys[i])));
+	return (x: number) => tops[Math.round((x - places.xs[0]) / places.step)] ?? options.box.maxY;
+};
+
 /** How far round the land a line lies, and how far the nearest does. */
 interface IRound {
 	turn: number;
@@ -1603,9 +1610,12 @@ const skyOfSeveral = (
 			});
 		}
 		default:
-			// Three, each where there's room for it.
+			// Three, each where there's room for it. Nobody placed them, so the next throw may do as it likes.
 			return [0, 1].reduce(
-				(orbs) => [...orbs, newOrb({ colors, ridgelines: { ...ridgelines, orbs } })],
+				(orbs) => [
+					...orbs,
+					{ ...newOrb({ colors, ridgelines: { ...ridgelines, orbs } }), isPlaced: false },
+				],
 				[own],
 			);
 	}

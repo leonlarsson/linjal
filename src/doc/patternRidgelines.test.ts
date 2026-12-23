@@ -559,6 +559,8 @@ describe("a random land", () => {
 		expect(several.length).toBeLessThan(60);
 		for (const { ridgelines } of several) {
 			expect(new Set(ridgelines.orbs.map((orb) => orb.id)).size).toBe(ridgelines.orbs.length);
+			// Nobody placed them, so the next throw is free to make another sky.
+			expect(ridgelines.orbs.some((orb) => orb.isPlaced)).toBe(false);
 		}
 	});
 

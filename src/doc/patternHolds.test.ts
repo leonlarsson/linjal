@@ -182,7 +182,9 @@ describe("throws with holds", () => {
 		const placed = { ...land, ...placedListOf(land)?.withAdded({ x: 0.2, y: 0.3 }).patch };
 		const { orbs } = placed.ridgelines;
 		expect(orbs.length).toBe(land.ridgelines.orbs.length + 1);
-		expect(thrownFrom(placed, 9, NOTHING_HELD, true).ridgelines.orbs).toEqual(orbs);
+		// Each is what it was; where it is goes by the new land (`patternSky.test.ts`).
+		const kept = thrownFrom(placed, 9, NOTHING_HELD, true).ridgelines.orbs;
+		expect(kept.map((orb, i) => ({ ...orb, x: orbs[i].x, y: orbs[i].y }))).toEqual(orbs);
 		expect(thrownFrom(land, 9, NOTHING_HELD, true).ridgelines).toEqual(
 			randomPattern(9, "ridgelines").ridgelines,
 		);

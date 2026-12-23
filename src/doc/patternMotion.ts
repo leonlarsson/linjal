@@ -815,6 +815,31 @@ export const withMovedKept = <T extends TSettings>(
 };
 
 /**
+ * What a throw gave, with each sun and moon that moves by keyframes of its place where it was: its
+ * way over the sky was laid by hand, and a new place would take the keyframes with it.
+ */
+export const withMovingSkyKept = <T extends TSettings>(
+	motion: TPatternMotion,
+	before: TSettings,
+	after: T,
+): T => {
+	const moves = ({ id }: { id: string }) =>
+		motion.tracks.some(({ property }) =>
+			["x", "y"].some((part) => property === `ridgelines.orbs.${id}.${part}`),
+		);
+	const { ridgelines } = after;
+	const placeOf = (id: string) => before.ridgelines.orbs.find((orb) => orb.id === id);
+	if (after.kind !== before.kind || !ridgelines.orbs.some(moves)) {
+		return after;
+	}
+	const orbs = ridgelines.orbs.map((orb) => {
+		const { x, y } = placeOf(orb.id) ?? orb;
+		return moves(orb) ? { ...orb, x, y } : orb;
+	});
+	return { ...after, ridgelines: { ...ridgelines, orbs } };
+};
+
+/**
  * The motion a throw of new settings keeps (Randomize, Remix, Reset): each preset that was on,
  * made again for the new settings where it can move them, at the speed and amount it had; and of
  * the keyframes of one's own, with `keepsOwn` those of settings the throw left as they were (the

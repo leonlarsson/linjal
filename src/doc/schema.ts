@@ -952,7 +952,7 @@ export const RidgelinesOrbSchema = z.object({
 	shine: z.number().min(0).max(1).default(0.5),
 	/** How strongly it lights the slopes that face it, and leaves the others in shade. */
 	slopeLight: z.number().min(0).max(1).default(0),
-	/** Someone put it there or changed it, so a throw leaves the sky it's in alone. */
+	/** Someone put it there or changed it, so a throw keeps the sky it's in, placed for the new land. */
 	isPlaced: z.boolean().default(false),
 });
 
