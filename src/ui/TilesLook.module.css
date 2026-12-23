@@ -1,0 +1,17 @@
+.fields {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: 240px;
+}
+
+/* A phone's bar has room for the icon alone, its words still read out. */
+@container bottom-bar (max-width: 480px) {
+	.words {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}

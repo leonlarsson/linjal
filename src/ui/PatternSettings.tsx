@@ -37,6 +37,7 @@ import {
 	withoutHotspot,
 } from "#/doc/patternOwnSettings";
 import { sharesOf, type TMarkShape } from "#/doc/patternParts";
+import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
 	changedUnderAll,
 	DEFAULT_PATTERN,
@@ -53,7 +54,6 @@ import {
 	patternKindOf,
 	patternLineColor,
 	randomColors,
-	randomPattern,
 	settingsUnderAll,
 	simpleSettingsOf,
 	startingSettingsOf,
@@ -72,6 +72,7 @@ import {
 import { HeatSchema, type TDoc } from "#/doc/schema";
 import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
 import {
+	randomPatternFor,
 	readSettingsMode,
 	rememberSettingsMode,
 	type TPatternSettings,
@@ -111,6 +112,7 @@ import {
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
+import { RepeatFields } from "./RepeatFields";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 
@@ -195,7 +197,8 @@ const drawKindPicture = (
 		twist: 0,
 		cellGap: 0,
 		shadeStrength: 1,
-		// A picture shows the kind itself, not the frame round it.
+		// A picture shows the kind itself, not the frame round it, and not as a tile.
+		repeats: false,
 		margin: 0,
 		marginPaint: null,
 		borders: [],
@@ -1571,6 +1574,8 @@ interface IPatternSettingsProps {
 	hotspotPlaces?: IHotspotPlaces;
 	/** Undo and Redo beside the throws, where there's no bar for them. */
 	undo?: IUndoButtonsProps;
+	/** How large the pattern is: the size of its tile, when it repeats. */
+	tile?: { width: number; height: number };
 }
 
 /** Placing hotspots on the picture: whether that's on, and which one is picked here and there. */
@@ -1612,6 +1617,7 @@ export const PatternSettings = ({
 	moves,
 	hotspotPlaces,
 	undo,
+	tile,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
@@ -1717,6 +1723,10 @@ export const PatternSettings = ({
 		: lineSwitch
 			? `Turn on ${lineSwitch.label} first.`
 			: null;
+	// A frame is kept while the pattern repeats, but not drawn: it would lie between the copies.
+	const frameOff = isRepeating(settings)
+		? "A tile that repeats has no margin or borders: they'd show between its copies."
+		: null;
 	const [fewest, most] = kind.countRange ?? [1, 16];
 	// Under Animate, a number setting has a diamond that keyframes it.
 	const keyOf = (path: string, name: string) =>
@@ -1780,11 +1790,11 @@ export const PatternSettings = ({
 	return (
 		<>
 			<Throws
-				onRandomize={() => throwSettings(randomPattern(Math.floor(Math.random() * 1e9)))}
+				onRandomize={() => throwSettings(randomPatternFor(settings))}
 				onRemix={() =>
 					throwSettings(
 						// Hotspots someone placed are theirs to keep.
-						withHotspotsOf(settings, randomPattern(Math.floor(Math.random() * 1e9), settings.kind)),
+						withHotspotsOf(settings, randomPatternFor(settings, settings.kind)),
 						true,
 					)
 				}
@@ -1994,6 +2004,8 @@ export const PatternSettings = ({
 						)}
 
 						{isAll && uses("center") && centerField}
+
+						<RepeatFields settings={settings} tile={tile} onChange={change} />
 					</Group>
 
 					<Group
@@ -2017,9 +2029,15 @@ export const PatternSettings = ({
 								{isAll && isMesh && (
 									<SelectField
 										label="Gradient"
-										hint="How the colors are laid across the cells: along the angle, out from the middle, round the middle, or round and outward at once."
+										hint={
+											whyNoRoundGradient(settings) ??
+											"How the colors are laid across the cells: along the angle, out from the middle, round the middle, or round and outward at once."
+										}
 										value={settings.gradientShape}
-										options={GRADIENT_SHAPES}
+										options={GRADIENT_SHAPES.map((one) => ({
+											...one,
+											disabled: !!whyNoRoundGradient({ ...settings, gradientShape: one.value }),
+										}))}
 										disabled={settings.coloring !== "gradient"}
 										onChange={(gradientShape) => change({ gradientShape })}
 									/>
@@ -2433,7 +2451,8 @@ export const PatternSettings = ({
 							<SliderField
 								label="Margin"
 								action={keyOf("margin", "margin")}
-								hint="How far inside what it fills the pattern stops."
+								hint={frameOff ?? "How far inside what it fills the pattern stops."}
+								disabled={!!frameOff}
 								value={settings.margin}
 								min={0}
 								max={200}
@@ -2443,7 +2462,7 @@ export const PatternSettings = ({
 							/>
 
 							{/* What cuts it off at the margin and fills it is only there once there's one. */}
-							{settings.margin > 0 && (
+							{settings.margin > 0 && !frameOff && (
 								<SwitchField
 									label="Clip to margin"
 									hint="Cuts the pattern off where the margin starts, so nothing of it reaches into the margin."
@@ -2452,7 +2471,7 @@ export const PatternSettings = ({
 								/>
 							)}
 
-							{settings.margin > 0 && (
+							{settings.margin > 0 && !frameOff && (
 								<PaintField
 									label="Margin fill"
 									value={settings.marginPaint}
@@ -2466,20 +2485,23 @@ export const PatternSettings = ({
 							<PickList
 								label="Borders"
 								keywords={settings.borders.length === 0 ? "color width style offset" : ""}
-								hint="Lines round the pattern, from its edge out into the margin: one, or several for a frame."
+								hint={
+									frameOff ??
+									"Lines round the pattern, from its edge out into the margin: one, or several for a frame."
+								}
 								add={
 									<Button
 										size="sm"
 										icon="plus"
-										disabled={settings.borders.length >= MOST_BORDERS}
-										disabledReason={`${MOST_BORDERS} borders at most`}
+										disabled={!!frameOff || settings.borders.length >= MOST_BORDERS}
+										disabledReason={frameOff ?? `${MOST_BORDERS} borders at most`}
 										onClick={addBorder}
 									>
 										Add border
 									</Button>
 								}
 							>
-								{bordersByOffset.map(({ border, index }, place) => (
+								{(frameOff ? [] : bordersByOffset).map(({ border, index }, place) => (
 									<OwnedFields
 										key={index}
 										name={`Border ${place + 1}`}

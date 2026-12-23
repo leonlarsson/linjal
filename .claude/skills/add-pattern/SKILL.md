@@ -56,6 +56,7 @@ Do it once the stills are good, and again after any change to how things are lai
 - `src/doc/patterns.ts`: `PATTERN_KINDS` (name, family, `uses`, variants with `leavesOut`, `addedIn`, `randomSizes`, `picture`, `simpleAmount`, `simpleOwn`, `colorSets`, `turnsOwnColors`); `MESHES` or `OTHERS`; `linesOf()`; `DEFAULT_PATTERN` and `randomPattern()` (its group's defaults); `withOwnLook()` for a random look of its own.
 - `src/doc/patternOwnSettings.ts`: the groups, `OWN_KEYS`, `OWN_GROUPS`, and `WHEN_EMPTY` for each list.
 - `src/doc/patternMotion.ts`: which presets move it (`whyOff`, and the hints that name kinds, `hintOf`), and how long a loop each needs (`lengthFor`).
+- `src/doc/patternRepeats.ts`: whether it can be a tile that repeats. A tiling goes in `TILINGS`; one that asks the wrap itself where its things go, in `WRAPPED`; one that never can, in `NEVER_REPEATS` with a true reason. Left out of all three it's greyed as not there yet. `patternRepeats.test.ts` then checks its seams.
 - `src/ui/PatternSettings.tsx`: `drawKindPicture()` puts its group back to the defaults for the thumbnail; anything that isn't a plain field.
 - `src/editor/patternLink.ts`: `PATTERN_LINK_VERSION` and a step in `STEPS`. `src/lib/agentGuide.ts`: `EXAMPLE_PATTERN.v`.
 - `src/ui/PatternsFeature.tsx`: `FIRST_SEEDS` throw other patterns after a new kind or color set. Look, and pick new ones.

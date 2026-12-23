@@ -7,6 +7,7 @@ import { DEFAULT_GRID } from "#/editor/patternLink";
 import {
 	applyPattern,
 	askedPatternTarget,
+	boxOfPlace,
 	outlineForPattern,
 	patternPreview,
 	startingPatternSettings,
@@ -77,6 +78,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 				: wanted;
 	const isChanging = !!kept && !!groupId;
 	const place = { target, isBehind, groupId: isChanging ? groupId : null };
+	const box = boxOfPlace(place);
 	// What it would make is drawn on the artwork as the settings change.
 	useEffect(() => {
 		setPreview(
@@ -105,6 +107,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 			<div className={styles.settings}>
 				<PatternSettings
 					settings={shown}
+					tile={{ width: box.maxX - box.minX, height: box.maxY - box.minY }}
 					onChange={(next) => {
 						const edit = withSettingsEdit(settings, loop, shown, next, time);
 						setPicture({ ...picture, settings: edit.settings, motion: edit.motion });

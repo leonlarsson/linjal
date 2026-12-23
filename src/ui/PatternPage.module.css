@@ -116,6 +116,11 @@
 	pointer-events: none;
 }
 
+/* A tile's copies as far as the room goes have no edge to frame. */
+.frame[data-endless] {
+	display: none;
+}
+
 /* What the picture measures, and how close it's looked at. */
 
 /* Wide enough for four figures, so the buttons beside it don't move as it changes. */

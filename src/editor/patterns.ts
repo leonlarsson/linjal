@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import { membersOf, pathOfGroup } from "#/doc/groups";
 import { type TPatternMotion, withMotionOf } from "#/doc/patternMotion";
+import { whyNoRepeat } from "#/doc/patternRepeats";
 import {
 	DEFAULT_PATTERN,
 	makePattern,
@@ -169,6 +170,22 @@ export const startingPatternSettings = (): TPatternSettings =>
 export const randomPatternSettings = (): TPatternSettings =>
 	randomPattern(Math.floor(Math.random() * 1e9));
 
+/**
+ * A throw for a pattern in hand (Randomize, or Remix with its `kind` kept): one that repeats
+ * stays a tile laid as it was, so its throw is of a kind that can.
+ */
+export const randomPatternFor = (
+	{ repeats, repeatLayout }: Pick<TPatternSettings, "repeats" | "repeatLayout">,
+	kind?: TPatternSettings["kind"],
+): TPatternSettings => {
+	const seedOf = () => Math.floor(Math.random() * 1e9);
+	let thrown = randomPattern(seedOf(), kind);
+	while (repeats && !kind && whyNoRepeat(thrown)) {
+		thrown = randomPattern(seedOf());
+	}
+	return { ...thrown, repeats, repeatLayout };
+};
+
 /** What the dialog was opened to fill. */
 export const askedPatternTarget = (): TPatternTarget => asked.target;
 
@@ -215,11 +232,15 @@ export interface IPatternPlace {
 	groupId: string | null;
 }
 
-const optionsAt = (settings: TPatternSettings, place: IPatternPlace): TPatternOptions => {
-	const state = editor();
-	const kept = state.doc.groups.find((group) => group.id === place.groupId)?.pattern;
-	return { ...settings, box: kept?.box ?? patternBox(place.target) };
-};
+/** The box a pattern goes in: its group's own when it's being changed, else what it's to fill. */
+export const boxOfPlace = (place: IPatternPlace): IBounds =>
+	editor().doc.groups.find((group) => group.id === place.groupId)?.pattern?.box ??
+	patternBox(place.target);
+
+const optionsAt = (settings: TPatternSettings, place: IPatternPlace): TPatternOptions => ({
+	...settings,
+	box: boxOfPlace(place),
+});
 
 /** What the canvas shows while the dialog is open: the document as Add or Update would leave it. */
 export const patternPreview = (
