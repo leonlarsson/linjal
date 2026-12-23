@@ -12,6 +12,7 @@ import {
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	WARP_SETTINGS,
 } from "#/doc/patternOwnSettings";
 import { whyNoRepeat } from "#/doc/patternRepeats";
 import {
@@ -24,6 +25,7 @@ import {
 import {
 	HeatSchema,
 	NuIndustrialSchema,
+	OpArtSchema,
 	PaintSchema,
 	RidgelinesSchema,
 	SashikoSchema,
@@ -471,6 +473,21 @@ const FINGERPRINTS: Record<string, string> = {
 	"wash shares gradient": "86e3bcb0e87b3973",
 	"wash ends low": "7f195a6a7f64e91e",
 	"wash ends high": "8360649a4637e3a2",
+	"opArt seed 1": "3ec1e4adfac9c52f",
+	"opArt seed 4242": "3ec1e4adfac9c52f",
+	"opArt checks gradient": "3ec1e4adfac9c52f",
+	"opArt stripes gradient": "802d9f99abb8fbd1",
+	"opArt marks mixed": "3ec1e4adfac9c52f",
+	"opArt gradient linear": "f5b29b334cf81f3d",
+	"opArt gradient radial": "f5b29b334cf81f3d",
+	"opArt gradient conic": "f5b29b334cf81f3d",
+	"opArt gradient spiral": "f5b29b334cf81f3d",
+	"opArt lines solid": "3ec1e4adfac9c52f",
+	"opArt lines dashed": "3ec1e4adfac9c52f",
+	"opArt lines dotted": "3ec1e4adfac9c52f",
+	"opArt shares gradient": "3ec1e4adfac9c52f",
+	"opArt ends low": "3ec1e4adfac9c52f",
+	"opArt ends high": "aeefa1ff6518b7a2",
 	"bubbles seed 1": "ecdd8006398e15b3",
 	"bubbles seed 4242": "5b38173cc20e3676",
 	"bubbles - gradient": "ecdd8006398e15b3",
@@ -693,9 +710,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"heatmap connection curved": "2bc77f20c37d621f",
 	"heatmap connection wavy": "5756636c8752b571",
 	"heatmap connection wandering": "d708cbfa8a57bcc6",
-	"grid seed 1": "79b071245167b59c",
-	"grid seed 7": "25699ddf24a39b90",
-	"grid seed 99": "d37d99fbcd2ac80e",
+	"grid seed 1": "e445c22244117b1a",
+	"grid seed 7": "c3b3d1b82ecc096b",
+	"grid seed 99": "099693835953d774",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "fd96681c0a408d1e",
 	"random seed 777": "60e4f835a093a39a",
@@ -745,6 +762,12 @@ const FINGERPRINTS: Record<string, string> = {
 	"sashiko shares gradient": "98008d8d5058a5d2",
 	"sashiko ends low": "98008d8d5058a5d2",
 	"sashiko ends high": "06754a21223044f3",
+	"opArt.warpStrength 1.4": "a3c6b3775ce9059a",
+	"opArt.inkShare 0.66": "f2fcedbbe3001e4b",
+	"opArt.inksBy one": "3ec1e4adfac9c52f",
+	"opArt.inksBy turn": "615fdb066620c469",
+	"opArt.lights.*.strength 0.7": "5e348859f7e41386",
+	"opArt.lights.*.angle 72": "155211db93153cb0",
 	"nuIndustrial.fullness 0.7": "589efd9a96573274",
 	"nuIndustrial.markKinds 9": "30317ee23c614cc9",
 	"nuIndustrial.accentShare 0.7": "1f7289b4a6dd1bcb",
@@ -926,6 +949,21 @@ const FINGERPRINTS: Record<string, string> = {
 	"ridgelines.orbs halo 0.7": "a08b165f2a070c11",
 	"ridgelines.orbs shine 0.7": "80d933b48aa08eba",
 	"ridgelines.orbs slopeLight 0.7": "9d6f57ea6e6ed93c",
+	"opArt.warps kind bulge": "5c68bf9da810a027",
+	"opArt.warps kind twirl": "91865b7c2c465ae3",
+	"opArt.warps kind roll": "aceae32c95cdffcd",
+	"opArt.warps kind wave": "38d9ccbaf20af173",
+	"opArt.warps strength 0.4": "ff1145641e2a09bf",
+	"opArt.warps size 2.12": "d763ef3b8bc8a390",
+	"opArt.warps rim 0.7": "38d9ccbaf20af173",
+	"opArt.warps angle 72": "8f807373ae7bfcb1",
+	"opArt.warps waveCount 8.5": "37df3d963746ae40",
+	"opArt.warps waveShift 1.2": "74014d266378e3cf",
+	"opArt.warps accentStrength 0.7": "44546356d3fb60ac",
+	"opArt.warps tone 0.7": "71bcbdac7308068f",
+	"opArt.warps x 0.7": "8eae97e6e578f8ca",
+	"opArt.warps y 0.7": "0793abe5d8814804",
+	"opArt.warps stripes": "ce77e3dfa7855f3c",
 	"ridgelines sky, none": "1fbcc02ba054699c",
 	"ridgelines sky, a moon on a planet of its color": "390a1072813e4770",
 	"ridgelines sky, a moon on a planet of another": "3a2115a8cee2ea77",
@@ -964,7 +1002,7 @@ const FINGERPRINTS: Record<string, string> = {
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 6;
+const FINGERPRINTS_VERSION = 7;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -1095,11 +1133,28 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 		// Only a land that isn't a plain has these.
 		return withVariant(settings, "range");
 	}
+	if (path === "opArt.lights.*.angle") {
+		// Only a light that's on has one.
+		const lights = [{ ...settings.opArt.lights[0], strength: 0.7 }];
+		return { ...settings, opArt: { ...settings.opArt, lights } };
+	}
 	if (kind !== "nuIndustrial" || path.includes(".heroes.")) {
 		return settings;
 	}
 	return { ...settings, variant: path === "nuIndustrial.composition" ? "poster" : "panels" };
 };
+
+/** A strong bulge under another warp, in a style that shows both. */
+const withWarp = (warp: object): TPatternSettings => ({
+	...withSomeOfAll("opArt"),
+	size: 40,
+	opArt: OpArtSchema.parse({
+		warps: [
+			{ id: "w1", x: 0.3, strength: 0.8, accentStrength: 1 },
+			{ id: "w2", kind: "wave", x: 0.6, angle: 30, accentStrength: 0.5, tone: 0.5, ...warp },
+		],
+	}),
+});
 
 const PLACED = [
 	{ id: "p1", x: 0.3, y: 0.4, pull: 0.8 },
@@ -1363,6 +1418,17 @@ const PICTURES: [string, IPatternPicture][] = [
 			),
 		),
 	),
+	...WARP_SETTINGS.flatMap((setting) =>
+		(setting.type === "choice"
+			? setting.options.map((option) => option.value)
+			: setting.type === "number"
+				? [ownFarOf(setting)]
+				: []
+		).map((value) =>
+			one(`opArt.warps ${setting.path} ${value}`, withWarp({ [setting.path]: value })),
+		),
+	),
+	one("opArt.warps stripes", { ...withWarp({ kind: "roll", strength: -0.6 }), variant: "stripes" }),
 	...LANDFORM_SETTINGS.flatMap((setting) =>
 		(setting.type === "choice"
 			? setting.options.map((option) => option.value)
@@ -1604,6 +1670,13 @@ const VERSION_5_GRIDS: [number, string][] = [
 	[99, "c52dc763a9fd2291"],
 ];
 
+/** Grids of version 6 links, as they drew then: with Ridgelines, before Op art. */
+const VERSION_6_GRIDS: [number, string][] = [
+	[1, "79b071245167b59c"],
+	[7, "25699ddf24a39b90"],
+	[99, "d37d99fbcd2ac80e"],
+];
+
 /** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
 const openedVersion1 = (pattern: object, isTile: boolean) => {
 	const held = isTile
@@ -1790,6 +1863,9 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"kind wash at 0.15": "2105396272aa44f8",
 	"kind wash at 0.4": "20498a9d9c2c0c2b",
 	"kind wash at 0.85": "2105396272aa44f8",
+	"kind opArt at 0.15": "bea42272a2e7ca4a",
+	"kind opArt at 0.4": "bd11943ef45792fc",
+	"kind opArt at 0.85": "bea42272a2e7ca4a",
 	"kind bubbles at 0.15": "c83fd870de997a30",
 	"kind bubbles at 0.4": "eb7bd44ee162d46c",
 	"kind bubbles at 0.85": "c83fd870de997a30",
@@ -2204,6 +2280,18 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting of one in each of Sashiko's lists at 0.15": "5ec3003f29455235",
 	"setting of one in each of Sashiko's lists at 0.4": "91fbb69ceb280dfd",
 	"setting of one in each of Sashiko's lists at 0.85": "5ec3003f29455235",
+	"setting opArt.warpStrength at 0.15": "51125675d74bda91",
+	"setting opArt.warpStrength at 0.4": "89055aaa837e75f5",
+	"setting opArt.warpStrength at 0.85": "51125675d74bda91",
+	"setting opArt.inkShare at 0.15": "22c69950b9048c4d",
+	"setting opArt.inkShare at 0.4": "573414a0e6f069b0",
+	"setting opArt.inkShare at 0.85": "22c69950b9048c4d",
+	"setting opArt.lights.*.strength at 0.15": "26915ccbf3a68fb0",
+	"setting opArt.lights.*.strength at 0.4": "44bc0b404dd616d5",
+	"setting opArt.lights.*.strength at 0.85": "26915ccbf3a68fb0",
+	"setting opArt.lights.*.angle at 0.15": "b1440e378f56ca51",
+	"setting opArt.lights.*.angle at 0.4": "0caec074878aae3f",
+	"setting opArt.lights.*.angle at 0.85": "b1440e378f56ca51",
 	"kind ridgelines at 0.15": "27f4cbb39f164da4",
 	"kind ridgelines at 0.4": "94659e3d5fe1e2de",
 	"kind ridgelines at 0.85": "27f4cbb39f164da4",
@@ -2315,6 +2403,42 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting ridgelines.orbs slopeLight at 0.15": "b22732e938b4d4d5",
 	"setting ridgelines.orbs slopeLight at 0.4": "2266a6712cb8481d",
 	"setting ridgelines.orbs slopeLight at 0.85": "b22732e938b4d4d5",
+	"setting opArt.warps strength at 0.15": "776c5fcd030b6ed4",
+	"setting opArt.warps strength at 0.4": "78f76e05bc44ae9c",
+	"setting opArt.warps strength at 0.85": "776c5fcd030b6ed4",
+	"setting opArt.warps size at 0.15": "3af5575dcb3d1a85",
+	"setting opArt.warps size at 0.4": "8fb8e69a179d3537",
+	"setting opArt.warps size at 0.85": "3af5575dcb3d1a85",
+	"setting opArt.warps rim at 0.15": "532bad8c06824762",
+	"setting opArt.warps rim at 0.4": "34e1da1e289beed0",
+	"setting opArt.warps rim at 0.85": "532bad8c06824762",
+	"setting opArt.warps angle at 0.15": "3cd6dab16b279c1f",
+	"setting opArt.warps angle at 0.4": "e8f7da43ce58a691",
+	"setting opArt.warps angle at 0.85": "3cd6dab16b279c1f",
+	"setting opArt.warps waveCount at 0.15": "86f869668b2eebc2",
+	"setting opArt.warps waveCount at 0.4": "356378906996cc66",
+	"setting opArt.warps waveCount at 0.85": "86f869668b2eebc2",
+	"setting opArt.warps waveShift at 0.15": "cb907ac33068d7a0",
+	"setting opArt.warps waveShift at 0.4": "4f52b6aadef58737",
+	"setting opArt.warps waveShift at 0.85": "cb907ac33068d7a0",
+	"setting opArt.warps accentStrength at 0.15": "38d9ccbaf20af173",
+	"setting opArt.warps accentStrength at 0.4": "68affa244a0f78d1",
+	"setting opArt.warps accentStrength at 0.85": "38d9ccbaf20af173",
+	"setting opArt.warps tone at 0.15": "af67545c50d8e9c0",
+	"setting opArt.warps tone at 0.4": "2f8f62c99d232bee",
+	"setting opArt.warps tone at 0.85": "af67545c50d8e9c0",
+	"setting opArt.warps x at 0.15": "c8cce55968093a62",
+	"setting opArt.warps x at 0.4": "3dcbf7372d0c533d",
+	"setting opArt.warps x at 0.85": "c8cce55968093a62",
+	"setting opArt.warps y at 0.15": "12d2fac36b43d4c4",
+	"setting opArt.warps y at 0.4": "f6c78e1b1a2ac39b",
+	"setting opArt.warps y at 0.85": "12d2fac36b43d4c4",
+	"flowShift opArt checks at 0.15": "2c6d56f9ecf9594f",
+	"flowShift opArt checks at 0.4": "94fb3b737538ff85",
+	"flowShift opArt checks at 0.85": "2c6d56f9ecf9594f",
+	"flowShift opArt stripes at 0.15": "932d7e73677d3e9b",
+	"flowShift opArt stripes at 0.4": "a70087dae1476dd9",
+	"flowShift opArt stripes at 0.85": "932d7e73677d3e9b",
 	"example transit at 0.15": "771f2dbf334852db",
 	"example transit at 0.4": "65dfba91f285070e",
 	"example transit at 0.85": "58d62f9863f4b7b5",
@@ -2583,6 +2707,25 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 				]
 			: [],
 	),
+	...WARP_SETTINGS.flatMap((setting): (typeof MOVING)[number][] =>
+		setting.type === "number"
+			? [
+					[
+						`setting opArt.warps ${setting.path}`,
+						{
+							pattern: withWarp({}),
+							motion: outAndBack({
+								[`opArt.warps.w2.${setting.path}`]: [0.5, ownFarOf(setting)],
+							}),
+						},
+					],
+				]
+			: [],
+	),
+	...["checks", "stripes"].map((variant): (typeof MOVING)[number] => [
+		`flowShift opArt ${variant}`,
+		{ pattern: { ...withWarp({}), variant }, motion: outAndBack({ flowShift: [0, 0.7] }) },
+	]),
 	...LANDFORM_SETTINGS.flatMap((setting): (typeof MOVING)[number][] =>
 		setting.type === "number"
 			? [
@@ -2805,6 +2948,7 @@ describe("what links draw", () => {
 		[3, VERSION_3_GRIDS],
 		[4, VERSION_4_GRIDS],
 		[5, VERSION_5_GRIDS],
+		[6, VERSION_6_GRIDS],
 	])("from version %i keep what their grids throw, from the kinds there were then", (v, grids) => {
 		for (const [seed, fingerprint] of grids) {
 			const link = Buffer.from(

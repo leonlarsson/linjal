@@ -14,14 +14,17 @@ import {
 } from "./patternLandforms";
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
 import { compositionOf } from "./patternNuIndustrial";
+import { newWarp, type TWarp, WARP_ADDS, warpNameOf, warpTipIn, withWarpTip } from "./patternOpArt";
 import { alikeness, markColorsOf, rampOf } from "./patternParts";
 import {
 	HeatGroundSchema,
 	HeatSpecksSchema,
 	MOST_LANDFORMS,
 	MOST_ORBS,
+	MOST_WARPS,
 	NuIndustrialGridSchema,
 	NuIndustrialHeroSchema,
+	OpArtLightSchema,
 	RidgelinesLightSchema,
 	RidgelinesOrbSchema,
 	RidgelinesPeakBandSchema,
@@ -1729,6 +1732,144 @@ export const ORB_SETTINGS: TOwnSetting<TOrb>[] = [
 	),
 ];
 
+/** Why there's nothing for a light on Op art to shade. */
+const nothingToShade = ({ opArt }: TSettings) =>
+	opArt.warps.some(({ kind }) => kind === "bulge" || kind === "roll")
+		? null
+		: "Needs a bulge or a roll to shade.";
+
+const OP_ART_GROUPS: IOwnGroup[] = [
+	{
+		id: "op-art",
+		title: "Figure",
+		keywords: "optical illusion bend warp ink checkerboard stripes",
+		settings: [
+			percent(
+				"opArt.warpStrength",
+				"Warp strength",
+				"How strongly the warps bend the figure, all together: at 0% it's flat.",
+				{
+					max: 200,
+					moods: { wild: 1 },
+					whyOff: ({ opArt }) => (opArt.warps.length === 0 ? "Add a warp first." : null),
+				},
+			),
+			percent(
+				"opArt.inkShare",
+				"Ink",
+				"How much of the figure is ink. The rest is the background.",
+				{ min: 10, max: 90 },
+			),
+			{
+				type: "choice",
+				path: "opArt.inksBy",
+				name: "Ink colors",
+				hint: "What the figure is inked in: the second color alone, or each color after the first in turn.",
+				options: [
+					{ value: "one", label: "One" },
+					{ value: "turn", label: "In turn" },
+				],
+				thrown: ["one"],
+				whyOff: (settings) => oneColor(settings),
+			},
+		],
+	},
+	{
+		id: "op-art-light",
+		title: "Shading",
+		keywords: "light shadow ball sphere round shade 3d",
+		settings: [
+			percent(
+				"opArt.lights.*.strength",
+				"Shading",
+				"How dark bulges and rolls turn away from the light, so they look round. Pinches darken towards their middle.",
+				{ whyOff: nothingToShade },
+			),
+			{
+				type: "number",
+				path: "opArt.lights.*.angle",
+				name: "Light angle",
+				hint: "Where the light comes from: 0° from above, 90° from the right.",
+				min: -180,
+				max: 180,
+				step: 1,
+				suffix: "°",
+				ownerPath: "opArt.lights.*.strength",
+				whyOff: (settings) =>
+					nothingToShade(settings) ??
+					(settings.opArt.lights[0]?.strength ? null : "Turn up Shading first."),
+			},
+		],
+	},
+];
+
+const onlyWaves = ({ kind }: TWarp) => (kind === "wave" ? null : "Only a wave has these.");
+
+/** The settings of each place Op art's figure is bent (`opArt.warps`). */
+export const WARP_SETTINGS: TOwnSetting<TWarp>[] = [
+	{
+		type: "choice",
+		path: "kind",
+		name: "Kind",
+		hint: "What it does to the figure: swells its middle, turns it, swells a strip across the picture, or waves. Below 0% strength a bulge pinches and a roll folds.",
+		options: [
+			{ value: "bulge", label: "Bulge" },
+			{ value: "twirl", label: "Twirl" },
+			{ value: "roll", label: "Roll" },
+			{ value: "wave", label: "Wave" },
+		],
+		thrown: [],
+	},
+	percent(
+		"strength",
+		"Strength",
+		"How strong it is. Below 0% a bulge is a pinch and a roll a fold, and a twirl or a wave goes the other way.",
+		{ min: -100 },
+	),
+	percent("size", "Size", "How wide it is, as a share of the picture's shorter side.", {
+		min: 5,
+		max: 300,
+	}),
+	percent(
+		"rim",
+		"Edge",
+		"How it ends: at 0% it runs out softly, at 100% at a clear edge, like a ball's.",
+	),
+	{
+		type: "number",
+		path: "angle",
+		name: "Angle",
+		hint: "Which way it runs: 0° is across, 90° down.",
+		min: -180,
+		max: 180,
+		step: 1,
+		suffix: "°",
+		whyOff: ({ kind }) =>
+			kind === "roll" || kind === "wave" ? null : "It's round, so it's the same every way.",
+	},
+	{
+		type: "number",
+		path: "waveCount",
+		name: "Waves",
+		hint: "How many waves there are across it.",
+		min: 0.5,
+		max: 12,
+		step: 0.5,
+		whyOff: onlyWaves,
+	},
+	percent("waveShift", "Wave position", "How far the waves have run on: 100% is one whole wave.", {
+		min: -300,
+		max: 300,
+		whyOff: onlyWaves,
+	}),
+	percent("accentStrength", "Accent", "How much of a color gathers in its middle."),
+	percent("tone", "Accent color", "Which color that is: at 0% the second one, at 100% the last.", {
+		whyOff: ({ accentStrength }) => (accentStrength > 0 ? null : "Turn up Accent first."),
+	}),
+	percent("x", "Across", "How far across the picture its middle is."),
+	percent("y", "Down", "How far down the picture its middle is."),
+];
+
 /** The settings of each peak and valley put on a land (`ridgelines.landforms`). */
 export const LANDFORM_SETTINGS: TOwnSetting<TLandform>[] = [
 	percent(
@@ -1852,7 +1993,7 @@ export const newOrb = (
 
 /** Things of a pattern that each have a place on the picture, where they can be put by hand. */
 export interface IPlacedList {
-	id: "hotspots" | "orbs" | "landforms";
+	id: "hotspots" | "orbs" | "landforms" | "warps";
 	/** What one of them is called, and several. */
 	name: string;
 	names: string;
@@ -1867,6 +2008,8 @@ export interface IPlacedList {
 	) => { patch: Partial<TSettings>; id: string };
 	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
 	without: (id: string) => Partial<TSettings>;
+	/** What of one its tip shows, for those that have one: its height, or its size. */
+	tipName?: string;
 	/** The change that brings one's tip to a height in a picture of a size, for those that have one. */
 	withTip?: (id: string, size: IPictureSize, tip: number) => Partial<TSettings>;
 }
@@ -1927,7 +2070,38 @@ const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
 		},
 		withMoved: (id, x, y) => withOne(id, (one) => withStandAt(one, ridgelines, [x, y])),
 		without: (id) => withThem(landforms.filter((one) => one.id !== id)),
+		tipName: "Height",
 		withTip: (id, size, tip) => withOne(id, (one) => withTipAt(one, ridgelines, size, tip)),
+	};
+};
+
+const placedWarpsOf = ({ opArt }: TSettings): IPlacedList => {
+	const { warps } = opArt;
+	const withThem = (next: TWarp[]) => ({ opArt: { ...opArt, warps: next } });
+	const withOne = (id: string, change: (one: TWarp) => TWarp) =>
+		withThem(warps.map((one) => (one.id === id ? change(one) : one)));
+	return {
+		id: "warps",
+		name: "Warp",
+		names: "Warps",
+		items: warps.map((one) => ({
+			id: one.id,
+			x: one.x,
+			y: one.y,
+			name: warpNameOf(one),
+			tipIn: (size) => warpTipIn(one, size),
+		})),
+		most: MOST_WARPS,
+		adds: WARP_ADDS,
+		withAdded: (at, what) => {
+			const added = newWarp(warps, freeIdIn(warps, "w"), what, at && [at.x, at.y]);
+			return { patch: withThem([...warps, added]), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
+		without: (id) => withThem(warps.filter((one) => one.id !== id)),
+		tipName: "Size",
+		withTip: (id, size, tip) => withOne(id, (one) => withWarpTip(one, size, tip)),
 	};
 };
 
@@ -1954,13 +2128,15 @@ const placedOrbsOf = (settings: TSettings): IPlacedList => {
 	};
 };
 
-/** What of a pattern can be placed on the picture: a heat map's hotspots, a land's peaks and its orbs. */
+/** What of a pattern can be placed on the picture: hotspots, a land's peaks and its orbs, or warps. */
 export const placedListsOf = (settings: TSettings): IPlacedList[] => {
 	switch (settings.kind) {
 		case "heatmap":
 			return [placedHotspotsOf(settings.heat)];
 		case "ridgelines":
 			return [placedLandformsOf(settings), placedOrbsOf(settings)];
+		case "opArt":
+			return [placedWarpsOf(settings)];
 		default:
 			return [];
 	}
@@ -2055,6 +2231,11 @@ const ITEM_LISTS: Record<
 		settings: LANDFORM_SETTINGS,
 	},
 	"ridgelines.orbs": { item: "Sun or moon", settings: ORB_SETTINGS },
+	"opArt.warps": {
+		item: "Warp",
+		itemOf: (item) => warpNameOf(item as TWarp),
+		settings: WARP_SETTINGS,
+	},
 };
 
 /** What a setting of one in such a list is called: `heat.points.p2.x` is Hotspot 2 across. */
@@ -2079,6 +2260,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	nuIndustrial: NU_INDUSTRIAL_GROUPS,
 	sashiko: SASHIKO_GROUPS,
 	ridgelines: RIDGELINES_GROUPS,
+	opArt: OP_ART_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -2098,9 +2280,19 @@ export const ownSettingName = (path: string) => {
 };
 
 /** The names kinds' own settings are kept under. */
-export const OWN_KEYS = ["heat", "dither", "nuIndustrial", "sashiko", "ridgelines"] as const;
+export const OWN_KEYS = [
+	"heat",
+	"dither",
+	"nuIndustrial",
+	"sashiko",
+	"ridgelines",
+	"opArt",
+] as const;
 
-/** What the first of a list is like while the list is empty: there, but drawing nothing. */
+/**
+ * What the first of a list is like while the list is empty: there, but drawing nothing. By the
+ * list's name, with its group's where two kinds have a list of one name.
+ */
 const WHEN_EMPTY: Record<string, { id: string }> = {
 	grounds: { ...HeatGroundSchema.parse({ id: "g1", style: "none" }) },
 	specks: { ...HeatSpecksSchema.parse({ id: "s1", count: 0 }) },
@@ -2111,6 +2303,7 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	mends: { ...SashikoMendsSchema.parse({ id: "m1", count: 0 }) },
 	stripes: { ...SashikoStripesSchema.parse({ id: "t1", share: 0 }) },
 	lights: { ...RidgelinesLightSchema.parse({ id: "l1" }) },
+	"opArt.lights": { ...OpArtLightSchema.parse({ id: "l1" }) },
 	// Where the highest peak ends, there's nothing over it to color.
 	peakBands: { ...RidgelinesPeakBandSchema.parse({ id: "b1", from: 1 }) },
 };
@@ -2125,7 +2318,14 @@ const placeOf = (settings: TSettings, path: string) => {
 	];
 	const held = (settings[group] as Record<string, unknown>)[name];
 	const list = key && Array.isArray(held) ? (held as { id: string }[]) : null;
-	return { group, name, key, held, list, first: list && (list[0] ?? WHEN_EMPTY[name]) };
+	return {
+		group,
+		name,
+		key,
+		held,
+		list,
+		first: list && (list[0] ?? WHEN_EMPTY[`${group}.${name}`] ?? WHEN_EMPTY[name]),
+	};
 };
 
 /** A listed setting's path as keyframes have it, the first of its list by its id. */

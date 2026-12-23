@@ -50,6 +50,7 @@ export const OWN_COLOR_SETTINGS = [
 	"ridgelines.colorsBy",
 	"ridgelines.peakLine",
 	"ridgelines.peakBands",
+	"opArt.inksBy",
 ];
 const FRAME_SETTINGS = ["margin", "marginPaint", "borders", "clipsToMargin"] as const;
 
@@ -88,7 +89,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 	if (from.kind === to.kind) {
 		return withOwnColorsOf(to, next);
 	}
-	const { heat, dither, nuIndustrial, sashiko, ridgelines } = to;
+	const { heat, dither, nuIndustrial, sashiko, ridgelines, opArt } = to;
 	return {
 		...next,
 		heat,
@@ -96,6 +97,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		nuIndustrial,
 		sashiko,
 		ridgelines,
+		opArt,
 		size: samePlaceIn(
 			from.size,
 			patternKindOf(from.kind).randomSizes,

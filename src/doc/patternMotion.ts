@@ -541,11 +541,11 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
-	if (["nuIndustrial", "sashiko", "ridgelines"].includes(settings.kind)) {
+	if (["nuIndustrial", "sashiko", "ridgelines", "opArt"].includes(settings.kind)) {
 		return null;
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko and Ridgelines flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines and Op art flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -707,10 +707,12 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 							? "The stitches are taken out one after another across the cloth, and sewn in again."
 							: kind === "ridgelines"
 								? "Flies on over the land: lines come up at the horizon and pass in front."
-								: "Its ripples, stripes or light travel on.",
+								: kind === "opArt"
+									? "The figure slides on through its warps, which stay where they are."
+									: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
-			lengthFor: ({ kind, variant }) =>
+			lengthFor: ({ kind, variant, colors, opArt }) =>
 				kind === "nuIndustrial"
 					? variant === "tape"
 						? 30
@@ -719,7 +721,10 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						? 12
 						: kind === "ridgelines"
 							? 16
-							: null,
+							: // A repeat for each ink, slowly: a high contrast that hurries by flickers.
+								kind === "opArt"
+								? 8 * (opArt.inksBy === "turn" ? Math.max(colors.length - 1, 1) : 1)
+								: null,
 			whyOff: whyNoFlow,
 		},
 		1,

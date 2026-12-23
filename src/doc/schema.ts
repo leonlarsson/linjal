@@ -720,6 +720,7 @@ export const PATTERN_KIND_IDS = [
 	"nuIndustrial",
 	"sashiko",
 	"ridgelines",
+	"opArt",
 ] as const;
 
 /** The outline a pattern's marks take: dots, bubbles, confetti, a ring. */
@@ -1073,6 +1074,74 @@ export const RidgelinesSchema = z.object({
 		.default(() => [RidgelinesOrbSchema.parse({ id: "o1" })]),
 });
 
+/** A place where Op art's figure is bent. */
+export const OpArtWarpSchema = z.object({
+	id: ItemIdSchema,
+	/** What it does: swells or shrinks its middle, turns it, does the first along a line, or waves. */
+	kind: z.enum(["bulge", "twirl", "roll", "wave"]).default("bulge"),
+	/** Where its middle is, as shares of the way across and down. */
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.5),
+	/** How wide it is, as a share of the picture's shorter side. */
+	size: z.number().min(0.05).max(3).default(0.9),
+	/** How strong: below 0 a bulge is a pinch and a roll a fold, and the others go the other way. */
+	strength: z.number().min(-1).max(1).default(0.7),
+	/** How it ends: running out like a hill at 0, at an edge like a ball's at 1. */
+	rim: z.number().min(0).max(1).default(0.7),
+	/** Which way a roll bends or a wave runs: 0 to the right, 90 down. */
+	angle: z.number().min(-180).max(180).default(0),
+	/** How many waves there are across it, and how many they've run on by. */
+	waveCount: z.number().min(0.5).max(12).default(3),
+	waveShift: z.number().min(-100).max(100).default(0),
+	/** How much of a color gathers in its middle, and which: the second at 0, the last at 1. */
+	accentStrength: z.number().min(0).max(1).default(0),
+	tone: z.number().min(0).max(1).default(1),
+	/** Someone put it there or changed it, so a throw keeps it. */
+	isPlaced: z.boolean().default(false),
+});
+
+/** The most warps there can be. */
+export const MOST_WARPS = 12;
+
+/** A light on Op art's bulges and rolls. */
+export const OpArtLightSchema = z.object({
+	id: ItemIdSchema,
+	/** Where it comes from: 0 from above, 90 from the right. */
+	angle: z.number().min(-180).max(180).default(-40),
+	strength: z.number().min(0).max(1).default(0),
+});
+
+/** What only Op art goes by: where its figure is bent, and what it's inked in. */
+export const OpArtSchema = z.object({
+	warps: z
+		.array(OpArtWarpSchema)
+		.max(MOST_WARPS)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [
+			OpArtWarpSchema.parse({
+				id: "w1",
+				x: 0.35,
+				y: 0.46,
+				size: 1.05,
+				strength: 0.75,
+				accentStrength: 1,
+			}),
+			OpArtWarpSchema.parse({ id: "w2", x: 0.76, y: 0.66, size: 0.85, strength: -0.7, rim: 0.3 }),
+		]),
+	/** How strongly all of them bend it together: 1 as each says, 0 flat. */
+	warpStrength: z.number().min(0).max(2).default(1),
+	/** How much of the figure is ink, the rest being ground. */
+	inkShare: z.number().min(0.1).max(0.9).default(0.5),
+	/** Whether it's all inked in the second color, or in each but the first in turn. */
+	inksBy: z.enum(["one", "turn"]).default("one"),
+	/** The lights on it: the fields work the first. */
+	lights: z
+		.array(OpArtLightSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [OpArtLightSchema.parse({ id: "l1" })]),
+});
+
 /** What only a Dither goes by: how its picture is lit, and how that's broken into specks. */
 export const DitherSchema = z.object({
 	/** Which specks go on first as the tone rises: an ordered grid, a screen of dots or lines, noise, or error passed on from speck to speck. */
@@ -1403,6 +1472,8 @@ export const PatternSchema = z.object({
 	sashiko: SashikoSchema.prefault({}),
 	/** What only Ridgelines go by. */
 	ridgelines: RidgelinesSchema.prefault({}),
+	/** What only Op art goes by. */
+	opArt: OpArtSchema.prefault({}),
 	/**
 	 * The box is one tile: copies of it laid beside and under each other join without a seam, at
 	 * every moment it moves (`doc/patternRepeats.ts`). A kind that can't repeat draws as it is.

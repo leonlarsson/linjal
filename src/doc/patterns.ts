@@ -36,6 +36,7 @@ import {
 	withOwnEnds,
 } from "./patternMarks";
 import { nuIndustrialIn } from "./patternNuIndustrial";
+import { opArtIn, opArtLook } from "./patternOpArt";
 import {
 	MOTIF_OPTIONS,
 	ownItemName,
@@ -113,6 +114,7 @@ import {
 	FacetsSchema,
 	HeatSchema,
 	NuIndustrialSchema,
+	OpArtSchema,
 	RidgelinesOrbSchema,
 	RidgelinesSchema,
 	SashikoSchema,
@@ -585,6 +587,34 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		randomCounts: [3, 8],
 		picture: { size: 26, count: 4 },
 		moods: MARK_MOODS,
+	},
+	{
+		id: "opArt",
+		name: "Op art",
+		family: "layers",
+		uses: ["size", "angle"],
+		addedIn: 7,
+		sizeHint: "How large a square is, or how wide a stripe, where nothing bends it.",
+		variants: [
+			{ value: "checks", label: "Checks" },
+			{ value: "stripes", label: "Stripes" },
+		],
+		cellsPerSquare: 0.5,
+		randomSizes: [28, 60],
+		picture: { size: 8 },
+		startsWith: { angle: 0 },
+		simpleOwn: ["opArt.warpStrength"],
+		// The ground, the ink, then what gathers in the middle of a warp.
+		colorSets: [
+			{ name: "Signal red", colors: ["#f7f3ea", "#111013", "#d8291c"] },
+			{ name: "Black and white", colors: ["#ffffff", "#0b0b0c"] },
+			{ name: "Night red", colors: ["#111013", "#f7f3ea", "#ff4a2b"] },
+			{ name: "Electric", colors: ["#f4f1e8", "#14213d", "#1f5bff", "#00b8a9"] },
+			{ name: "Tangerine", colors: ["#fff4df", "#1d1a3a", "#ff7a00", "#e5127d"] },
+			{ name: "Violet", colors: ["#16122b", "#efeafc", "#8f6bff", "#ff5fa8"] },
+			{ name: "Olive", colors: ["#efe9d2", "#20261c", "#6f7d2a", "#d99a1c"] },
+			{ name: "Teal", colors: ["#071c22", "#e6f4ee", "#19b5a5", "#ffb53b"] },
+		],
 	},
 	{
 		id: "bubbles",
@@ -1109,7 +1139,7 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	if (patternKindOf(options.kind).family === "mesh") {
 		return "cells";
 	}
-	if (options.kind === "wash" || options.kind === "dither") {
+	if (options.kind === "wash" || options.kind === "dither" || options.kind === "opArt") {
 		return "none";
 	}
 	if (drawsLines(options)) {
@@ -1252,6 +1282,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	nuIndustrial: NuIndustrialSchema.parse({}),
 	sashiko: SashikoSchema.parse({}),
 	ridgelines: RidgelinesSchema.parse({}),
+	opArt: OpArtSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 };
@@ -1431,6 +1462,7 @@ export const randomPattern = (
 		nuIndustrial: NuIndustrialSchema.parse({}),
 		sashiko: SashikoSchema.parse({}),
 		ridgelines: RidgelinesSchema.parse({}),
+		opArt: OpArtSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		...(hasLines
@@ -1506,6 +1538,9 @@ const withOwnLook = (
 	if (thrown.kind === "ridgelines") {
 		return ridgelinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
+	if (thrown.kind === "opArt") {
+		return opArtLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -1534,12 +1569,14 @@ export const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
  * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
  * hotspots with what connects them, chosen motifs, a land's peaks and valleys, and its suns and
  * moons, once one of them was placed or changed, and its lights from beside it and the colors of
- * its peaks where there are several (one is a setting like the rest).
+ * its peaks where there are several (one is a setting like the rest). Op art's warps and lights
+ * go by the same.
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
 	const { motifs } = from.sashiko;
 	const { landforms, orbs, lights, peakBands } = from.ridgelines;
+	const { opArt } = from;
 	return {
 		...next,
 		sashiko: { ...next.sashiko, ...(motifs.length > 0 && { motifs }) },
@@ -1549,6 +1586,11 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(orbs.some((orb) => orb.isPlaced) && { orbs }),
 			...(lights.length > 1 && { lights }),
 			...(peakBands.length > 1 && { peakBands }),
+		},
+		opArt: {
+			...next.opArt,
+			...(opArt.warps.some((one) => one.isPlaced) && { warps: opArt.warps }),
+			...(opArt.lights.length > 1 && { lights: opArt.lights }),
 		},
 	};
 };
@@ -2659,6 +2701,7 @@ const OTHERS: Partial<
 	nuIndustrial: nuIndustrialIn,
 	sashiko: sashikoIn,
 	ridgelines: ridgelinesIn,
+	opArt: opArtIn,
 };
 
 type TBox = TPatternOptions["box"];

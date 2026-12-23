@@ -34,6 +34,7 @@ import {
 	withMovingSkyKept,
 	withPreset,
 } from "#/doc/patternMotion";
+import { type TWarp, warpNameOf } from "#/doc/patternOpArt";
 import {
 	CONNECTION_SETTINGS,
 	dealtAsChosen,
@@ -60,6 +61,7 @@ import {
 	type THotspot,
 	type TOrb,
 	type TOwnSetting,
+	WARP_SETTINGS,
 	withOwnScaled,
 } from "#/doc/patternOwnSettings";
 import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
@@ -218,6 +220,7 @@ const drawKindPicture = (
 				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
 				sashiko: DEFAULT_PATTERN.sashiko,
 				ridgelines: DEFAULT_PATTERN.ridgelines,
+				opArt: DEFAULT_PATTERN.opArt,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -865,7 +868,7 @@ const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => 
 	const adds = list.adds ?? [{ value: "", label: name }];
 	return (
 		<>
-			<div className={styles.adds}>
+			<div className={styles.adds} data-many={adds.length > 2 || undefined}>
 				{adds.map(({ value, label }) => {
 					const addButton = (
 						<Button
@@ -1144,21 +1147,51 @@ const LandformSample = ({ form, colors }: { form: TLandform; colors: string[] })
 	);
 };
 
-/** The peaks and valleys on a land, as a list, and the settings of the one picked. */
-const Landforms = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsProps) => {
-	const { colors, ridgelines } = settings;
-	const { landforms } = ridgelines;
+interface IPlacedRowsProps<T extends { id: string; isPlaced: boolean }>
+	extends Pick<IOrbsProps, "list" | "places" | "isFolded" | "keyOf" | "onChange"> {
+	items: T[];
+	/** Where they are in the settings: `ridgelines.landforms`. */
+	path: string;
+	itemSettings: TOwnSetting<T>[];
+	/** What adding one does, as the button's tooltip. */
+	hint: string;
+	nameOf: (item: T) => string;
+	/** What's said of one after its name. */
+	textOf: (item: T) => string;
+	sampleOf: (item: T) => ReactNode;
+	/** Why one of them changes nothing because of the rest of the pattern, by its path. */
+	whyOff?: (path: string) => string | null;
+	onItemsChange: (items: T[]) => void;
+}
+
+/** Things placed on the picture whose order means nothing, as a list, and the settings of the one picked. */
+const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
+	items,
+	path,
+	itemSettings,
+	list,
+	hint,
+	places,
+	isFolded,
+	nameOf,
+	textOf,
+	sampleOf,
+	whyOff,
+	keyOf,
+	onChange,
+	onItemsChange,
+}: IPlacedRowsProps<T>) => {
 	const { pickedId, setPickedId } = usePickedPlace(places);
-	const last = pickedIn(landforms, pickedId);
+	const last = pickedIn(items, pickedId);
 	const picked = isFolded && !places?.isOn && last?.id !== pickedId ? undefined : last;
 	return (
 		<PickList
-			keywords={landforms.length === 0 ? LANDFORM_SETTINGS.map((one) => one.name).join(" ") : ""}
+			keywords={items.length === 0 ? itemSettings.map((one) => one.name).join(" ") : ""}
 			holdsStill={places?.isOn}
 			add={
 				<PlacingButtons
 					list={list}
-					hint="Puts one more on the land, where there's room for it. Its height goes from a deep valley, below 0%, to a high peak."
+					hint={hint}
 					places={places}
 					onAdd={(what) => {
 						const { patch, id } = list.withAdded(undefined, what);
@@ -1168,38 +1201,32 @@ const Landforms = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsP
 				/>
 			}
 		>
-			{landforms.map((form, place) => {
-				const name = `${landformNameOf(form)} ${place + 1}`;
+			{items.map((item, place) => {
+				const name = `${nameOf(item)} ${place + 1}`;
 				return (
 					<OwnedFields
-						key={form.id}
+						key={item.id}
 						name={name}
 						owner={
 							<PickRow
 								name={name}
-								sample={<LandformSample form={form} colors={colors} />}
-								text={`${place + 1}: ${landformNameOf(form)} · ${inPercent(Math.abs(form.height))}% ${form.height < 0 ? "deep" : "high"}`}
-								isPicked={form === picked}
-								onPick={() => setPickedId(form.id)}
-								onRemove={() => onChange(list.without(form.id))}
+								sample={sampleOf(item)}
+								text={`${place + 1}: ${nameOf(item)} · ${textOf(item)}`}
+								isPicked={item === picked}
+								onPick={() => setPickedId(item.id)}
+								onRemove={() => onChange(list.without(item.id))}
 							/>
 						}
 					>
-						{form === picked && (
+						{item === picked && (
 							<ItemFields
 								name={name.toLowerCase()}
-								path="ridgelines.landforms"
+								path={path}
 								item={picked}
-								settings={LANDFORM_SETTINGS}
+								settings={itemSettings}
+								whyOff={whyOff}
 								keyOf={keyOf}
-								onChange={(next) =>
-									onChange({
-										ridgelines: {
-											...ridgelines,
-											landforms: withItem(landforms, { ...next, isPlaced: true }),
-										},
-									})
-								}
+								onChange={(next) => onItemsChange(withItem(items, { ...next, isPlaced: true }))}
 							/>
 						)}
 					</OwnedFields>
@@ -1208,6 +1235,75 @@ const Landforms = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsP
 		</PickList>
 	);
 };
+
+/** The peaks and valleys on a land, as a list, and the settings of the one picked. */
+const Landforms = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, ridgelines } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={ridgelines.landforms}
+			path="ridgelines.landforms"
+			itemSettings={LANDFORM_SETTINGS}
+			hint="Puts one more on the land, where there's room for it. Its height goes from a deep valley, below 0%, to a high peak."
+			nameOf={landformNameOf}
+			textOf={({ height }) => `${inPercent(Math.abs(height))}% ${height < 0 ? "deep" : "high"}`}
+			sampleOf={(form) => <LandformSample form={form} colors={colors} />}
+			onItemsChange={(landforms) => rest.onChange({ ridgelines: { ...ridgelines, landforms } })}
+		/>
+	);
+};
+
+/** What each kind of warp does to straight lines, small. */
+const WARP_LINES = {
+	Bulge: "M0 2H28M0 6C8 6 9 4 14 4S20 6 28 6M0 10C8 10 9 12 14 12S20 10 28 10M0 14H28",
+	Pinch:
+		"M0 2C9 2 9 6 14 6S19 2 28 2M0 6C9 6 9 7.4 14 7.4S19 6 28 6M0 10C9 10 9 8.6 14 8.6S19 10 28 10M0 14C9 14 9 10 14 10S19 14 28 14",
+	Twirl:
+		"M2 13C10 15 9 1 14 8S18 1 26 3M2 8C8 10 9 5 14 8S20 6 26 8M2 3C10 1 10 15 14 8S18 15 26 13",
+	Roll: "M3 1V15M5 1V15M9 1V15M14 1V15M19 1V15M23 1V15M25 1V15",
+	Fold: "M2 1V15M8 1V15M12 1V15M14 1V15M16 1V15M20 1V15M26 1V15",
+	Wave: "M0 5C4 1 6 1 9.3 5S15 9 18.6 5S25 1 28 5M0 11C4 7 6 7 9.3 11S15 15 18.6 11S25 7 28 11",
+} satisfies Record<ReturnType<typeof warpNameOf>, string>;
+
+const WarpSample = ({ warp, colors }: { warp: TWarp; colors: string[] }) => {
+	const marks = markColorsOf(colors);
+	return (
+		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+				<path
+					d={WARP_LINES[warpNameOf(warp)]}
+					fill="none"
+					stroke={warp.accentStrength > 0 ? rampOf(marks, warp.tone) : marks[0]}
+				/>
+			</svg>
+		</span>
+	);
+};
+
+/** The places where Op art's figure is bent, as a list, and the settings of the one picked. */
+const Warps = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, opArt } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={opArt.warps}
+			path="opArt.warps"
+			itemSettings={WARP_SETTINGS}
+			hint="Bends the figure in one more place. Where warps overlap they bend it together, whichever comes first."
+			nameOf={warpNameOf}
+			textOf={({ strength, size }) =>
+				`${inPercent(Math.abs(strength))}% strong, ${inPercent(size)}% wide`
+			}
+			sampleOf={(warp) => <WarpSample warp={warp} colors={colors} />}
+			whyOff={(path) => (path === "tone" || path === "accentStrength" ? oneColor(settings) : null)}
+			onItemsChange={(warps) => rest.onChange({ opArt: { ...opArt, warps } })}
+		/>
+	);
+};
+
+/** The lists of things placed on the picture that every kind with them shows alike. */
+const PLACED_LISTS = { landforms: Landforms, orbs: Orbs, warps: Warps };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
 const withEnd = (pointIds: string[], end: number, id: string) =>
@@ -2337,10 +2433,10 @@ export const PatternSettings = ({
 	const placedLists = placedListsOf(settings);
 	const listOf = (id: IPlacedList["id"]) => placedLists.find((one) => one.id === id);
 	const placedHotspots = listOf("hotspots");
-	/** The lists of what stands on a land and of what's in its sky, where there's a land. */
-	const landListIn = (id: "landforms" | "orbs", isFolded = false) => {
+	/** A list of what's placed on the picture, where the kind has it. */
+	const placedListIn = (id: keyof typeof PLACED_LISTS, isFolded = false) => {
 		const list = listOf(id);
-		const List = id === "orbs" ? Orbs : Landforms;
+		const List = PLACED_LISTS[id];
 		return (
 			list && (
 				<List
@@ -2510,9 +2606,11 @@ export const PatternSettings = ({
 							/>
 						)}
 
-						{!isAll && landListIn("landforms", true)}
+						{!isAll && placedListIn("landforms", true)}
 
-						{!isAll && landListIn("orbs", true)}
+						{!isAll && placedListIn("orbs", true)}
+
+						{!isAll && placedListIn("warps", true)}
 
 						{isAll && (
 							<SeedField
@@ -2840,7 +2938,18 @@ export const PatternSettings = ({
 							isFolding
 							keywords="mountain summit hill crater hollow center height place"
 						>
-							{landListIn("landforms")}
+							{placedListIn("landforms")}
+						</Group>
+					)}
+
+					{isAll && kind.id === "opArt" && (
+						<Group
+							title={listOf("warps")?.names ?? ""}
+							foldId="op-art-warps"
+							isFolding
+							keywords="bulge pinch twirl roll fold wave bend distort swell place"
+						>
+							{placedListIn("warps")}
 						</Group>
 					)}
 
@@ -2888,7 +2997,7 @@ export const PatternSettings = ({
 							isFolding
 							keywords="sun moon planet orb disk disc circle sky eclipse reflection water place"
 						>
-							{landListIn("orbs")}
+							{placedListIn("orbs")}
 						</Group>
 					)}
 
