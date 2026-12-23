@@ -204,8 +204,10 @@ test.describe("on a phone", () => {
 				).length;
 			}),
 		).toBe(0);
+		// "Doodle, Flow": which comes second changes as examples are added.
+		const [, kind] = ((await tiles.nth(1).getAttribute("aria-label")) ?? "").split(", ");
 		await tiles.nth(1).tap();
 		await expect(gallery).toHaveCount(0);
-		await expect(kindInHand(page)).toHaveText("Dither");
+		await expect(kindInHand(page)).toHaveText(kind);
 	});
 });
