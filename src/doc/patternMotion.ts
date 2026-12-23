@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { readPath, settingOfProperty, writePath } from "./animatable";
 import { newId } from "./ids";
+import { MOST_SQUARES } from "./patternOneLineCourse";
 import { hasLife } from "./patternPixelThings";
 import { whyNoGrowing, whyNoTurning } from "./patternRepeats";
 import {
@@ -11,6 +12,7 @@ import {
 	patternKindOf,
 	whyLineStyleIsOff,
 	whyNoAngle,
+	whyNoLineWidth,
 	withPatternRemade,
 } from "./patterns";
 import { poseGroup, tracksOfShape } from "./pose";
@@ -425,8 +427,6 @@ export interface IPatternMotionPreset {
 	lengthFor?: (settings: TSettings) => number | null;
 	/** It gives the loop that length though others are on already, if theirs is shorter. */
 	stretchesLoop?: boolean;
-	/** The one kind it's for: it isn't shown for others. */
-	onlyFor?: TPatternOptions["kind"];
 	/** Why it can't move these settings, or null when it can. */
 	whyOff: (settings: TSettings) => string | null;
 	amount?: IPresetAmount;
@@ -503,7 +503,7 @@ const outAndBackOf = (track: TPatternTrack, duration: number) => {
 const usesOf = (settings: TSettings) => patternKindOf(settings.kind).uses;
 
 /** The kinds whose lines and land come from the noise that Drift moves. */
-const DRIFTING = ["contours", "flow", "heatmap", "dither"];
+const DRIFTING = ["contours", "flow", "heatmap", "dither", "oneLine"];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
 const whyNoDrift = (settings: TSettings) => {
@@ -511,7 +511,12 @@ const whyNoDrift = (settings: TSettings) => {
 		return null;
 	}
 	if (!DRIFTING.includes(settings.kind)) {
-		return "Only Contours, Flow, Heat map, Dither and Ridgelines drift.";
+		return "Only Contours, Flow, Heat map, Dither, Ridgelines and One line drift.";
+	}
+	if (settings.kind === "oneLine") {
+		return settings.oneLine.sways.every(({ strength }) => strength === 0)
+			? "Needs Sway: turn it up under All, in Sway and swell."
+			: null;
 	}
 	if (
 		settings.kind === "heatmap" &&
@@ -549,6 +554,13 @@ const whyNoFlow = (settings: TSettings) => {
 	if (["nuIndustrial", "sashiko", "ridgelines"].includes(settings.kind)) {
 		return null;
 	}
+	if (settings.kind === "oneLine") {
+		const { pulses, swells } = settings.oneLine;
+		return pulses.some(({ strength, speed }) => strength > 0 && speed !== 0) ||
+			swells.some(({ strength }) => strength > 0)
+			? null
+			: "Needs Pulses or Swell: turn one up under All, in Color along it or Sway and swell.";
+	}
 	if (settings.kind === "pixelLand") {
 		return hasLife(settings) ? null : "Nothing here moves by itself. Add a cloud or birds first.";
 	}
@@ -560,11 +572,36 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave and Pixel land flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line and Pixel land flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
 		: null;
+};
+
+/** The size of picture a loop's pace is worked out for, since the settings don't say their own. */
+const USUAL_AREA = 1920 * 1080;
+
+/** About how long One line's line is, in px. */
+const lengthOfLine = ({ size }: TSettings) =>
+	USUAL_AREA / Math.max(size, Math.sqrt(USUAL_AREA / MOST_SQUARES));
+
+/** As whole seconds, no longer than a loop can be set to. */
+const loopOf = (seconds: number) => Math.round(Math.min(Math.max(seconds, 4), 20));
+
+/**
+ * How long One line's loop is for what runs along it to be easy to follow, the quickest of it: a
+ * pulse goes on to where the next one was, as often as its speed says, a swell to the next swell.
+ */
+const loopOfFlow = (settings: TSettings) => {
+	const { pulses, swells } = settings.oneLine;
+	const places = pulses
+		.filter(({ strength }) => strength > 0)
+		.map(({ count, speed }) => Math.abs(speed) / count);
+	const spacings = swells.filter(({ strength }) => strength > 0).map(({ spacing }) => spacing);
+	return places.some((share) => share > 0)
+		? loopOf((lengthOfLine(settings) * Math.max(...places)) / 700)
+		: loopOf((Math.max(...spacings, 6) * settings.size) / 90);
 };
 
 /** A preset that goes on through whole steps of a setting, as often as its speed says. */
@@ -606,6 +643,8 @@ const swaying = (
 	},
 });
 
+const DRAW_SHIFT = "oneLine.drawShift";
+
 const roundTo = (value: number, step: number) => Math.round(value / step) * step;
 
 export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
@@ -638,7 +677,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "Thread by thread, each stitch is sewn again in the next color. The cloth stays."
 					: kind === "weave"
 						? "Each strand takes its next color from one end to the other, as if it were woven in."
-						: patternKindOf(kind).turnsOwnColors
+						: kind === "nuIndustrial"
 							? "A wipe across gives everything the next color, the background too."
 							: "Each color turns into the next, round and round.",
 			property: "colorOffset",
@@ -647,9 +686,11 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			whyOff: (settings) =>
 				settings.kind === "pixelLand"
 					? "Its colors are its light. Use Full day instead."
-					: canTurnColors(settings)
-						? null
-						: "Needs more colors to turn through.",
+					: !canTurnColors(settings)
+						? "Needs more colors to turn through."
+						: settings.kind === "oneLine" && settings.lineColor
+							? "Line color makes it all one color."
+							: null,
 		},
 		1,
 	),
@@ -662,11 +703,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			whyOff: (settings) =>
 				!usesOf(settings).includes("size")
 					? "This kind has no size."
-					: settings.kind === "pixelLand"
-						? "Its pixels are whole px, so they'd grow in jumps."
-						: settings.kind === "nuIndustrial" && settings.variant !== "poster"
-							? "Its cells always fill the picture evenly, so they can't grow a little."
-							: whyNoGrowing(settings),
+					: settings.kind === "nuIndustrial" && settings.variant !== "poster"
+						? "Its cells always fill the picture evenly, so they can't grow a little."
+						: settings.kind === "oneLine"
+							? "At every size the line goes another way, so it can't grow a little."
+							: settings.kind === "pixelLand"
+								? "Its pixels are whole px, so they'd grow in jumps."
+								: whyNoGrowing(settings),
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -688,7 +731,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			hintOf: (settings) =>
 				isAngleOfColors(settings)
 					? "Turns the way its colors run all the way round. The shapes stay where they are."
-					: "Turns the pattern's angle all the way round.",
+					: settings.kind === "oneLine"
+						? "Turns the broad pen it's drawn with: what was thick thins, and comes back."
+						: "Turns the pattern's angle all the way round.",
 			property: "angle",
 			// Cloth has so many edges that a quick turn is only flicker.
 			lengthFor: ({ kind }) => (kind === "weave" ? 30 : null),
@@ -733,31 +778,49 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 							? "The stitches are taken out one after another across the cloth, and sewn in again."
 							: kind === "ridgelines"
 								? "Flies on over the land: lines come up at the horizon and pass in front."
-								: kind === "pixelLand"
-									? "Water glints, clouds drift, stars twinkle, and birds and rain go by."
-									: kind === "weave"
-										? "Light passes over the strands, and streaks run along them."
-										: "Its ripples, stripes or light travel on.",
+								: kind === "weave"
+									? "Light passes over the strands, and streaks run along them."
+									: kind === "oneLine"
+										? "Pulses run the whole line from end to end, and swells with them."
+										: kind === "pixelLand"
+											? "Water glints, clouds drift, stars twinkle, and birds and rain go by."
+											: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
-			lengthFor: ({ kind, variant }) =>
-				kind === "pixelLand"
-					? 12
-					: kind === "nuIndustrial"
-						? variant === "tape"
-							? 30
-							: 12
-						: kind === "sashiko"
-							? 12
-							: kind === "ridgelines"
-								? 16
-								: kind === "weave"
-									? 8
-									: null,
+			lengthFor: (settings) =>
+				settings.kind === "nuIndustrial"
+					? settings.variant === "tape"
+						? 30
+						: 12
+					: settings.kind === "sashiko"
+						? 12
+						: settings.kind === "ridgelines"
+							? 16
+							: settings.kind === "weave"
+								? 8
+								: settings.kind === "oneLine"
+									? loopOfFlow(settings)
+									: settings.kind === "pixelLand"
+										? 12
+										: null,
 			whyOff: whyNoFlow,
 		},
 		1,
 	),
+	{
+		id: "draw",
+		name: "Draw",
+		hint: "The line is taken back from its start, then drawn again from end to end.",
+		property: DRAW_SHIFT,
+		lengthFor: (settings) => loopOf(lengthOfLine(settings) / 3600),
+		whyOff: ({ kind }) => (kind === "oneLine" ? null : "Only One line draws itself."),
+		trackFor: ({ oneLine }, duration, { speed }) =>
+			evenly(DRAW_SHIFT, oneLine.drawShift, speed, duration),
+		tuneOf: (track, _settings, duration) => {
+			const speed = lapsOf(track, duration, 1);
+			return speed === null ? null : { speed, amount: 0 };
+		},
+	},
 	going(
 		{
 			id: "day",
@@ -766,9 +829,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			property: "pixelLand.dayShift",
 			lengthFor: () => 24,
 			stretchesLoop: true,
-			onlyFor: "pixelLand",
-			whyOff: ({ kind }) =>
-				kind === "pixelLand" ? null : "Only Pixel land goes through a day.",
+			whyOff: ({ kind }) => (kind === "pixelLand" ? null : "Only Pixel land goes through a day."),
 		},
 		1,
 	),
@@ -779,7 +840,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			hint: "Lines swell and thin again.",
 			property: "lineWidth",
 			whyOff: (settings) =>
-				linesAreOn(settings) ? null : "Needs lines: turn them on under Lines.",
+				linesAreOn(settings) ? whyNoLineWidth(settings) : "Needs lines: turn them on under Lines.",
 			amount: {
 				label: "Swells to",
 				hint: "How many times as wide the lines grow before they thin again.",

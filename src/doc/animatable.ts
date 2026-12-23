@@ -65,8 +65,8 @@ const LEFT_OUT = [
 	"stamps.seed",
 	// A pattern's settings move it (`doc/patternMotion.ts`), all but which throw it is, the box
 	// it's made in, its colours' shares, which are kept in step with its colours, and how fast
-	// a connection's pulses go, a count that keeps its loop seamless. Nor which color a stripe is:
-	// there's nothing between one and another but the rest of them.
+	// pulses go (a connection's, One line's), a count that keeps its loop seamless. Nor which color
+	// a stripe is: there's nothing between one and another but the rest of them.
 	// Nor how many stand together in a Pixel land.
 	"pattern.seed",
 	"pattern.box",
@@ -75,6 +75,7 @@ const LEFT_OUT = [
 	"pattern.pixelLand.things.*.count",
 	"pattern.weave.warpStripes.*.colorNumber",
 	"pattern.weave.weftStripes.*.colorNumber",
+	"pattern.oneLine.pulses.*.speed",
 ];
 
 /**

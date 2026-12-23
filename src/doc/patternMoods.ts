@@ -19,6 +19,7 @@ import {
 	thrownCountsOf,
 	variantOf,
 	whyLeftOut,
+	whyNoLineWidth,
 } from "./patterns";
 
 /**
@@ -270,7 +271,7 @@ const reachOf = ({ thrown, thrownOften, min, max }: IOwnNumber): [number, number
 const ownPartsOf = (settings: TSettings, mood: TPatternMood): IMoodPart[] =>
 	ownSettingsOf(settings.kind).flatMap((one) => {
 		const way = one.type === "number" ? one.moods?.[mood] : undefined;
-		if (one.type !== "number" || !way || one.whyOff?.(settings)) {
+		if (one.type !== "number" || !way || one.whyOff?.(settings) || one.isLeftOut?.(settings)) {
 			return [];
 		}
 		const reach = reachOf(one);
@@ -390,7 +391,12 @@ const withFollowers = (from: TSettings, to: TSettings): TSettings => {
 	}
 	// Lines thin out with the cells they're round, or fine cells drown in them, but not so far
 	// that a fine pattern fades away.
-	if (uses.includes("size") && from.size !== next.size && linesAreOn(from)) {
+	if (
+		uses.includes("size") &&
+		from.size !== next.size &&
+		linesAreOn(from) &&
+		!whyNoLineWidth(from)
+	) {
 		const width = round(from.lineWidth * Math.sqrt(next.size / from.size), 0.5);
 		next = {
 			...next,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ownPatch, ownSettingsOf, placedListsOf, showsOwn } from "./patternOwnSettings";
+import { ownPatch, ownSettingsOf, placedListsOf } from "./patternOwnSettings";
 import type { TPatternOptions } from "./patternParts";
 import { paintPixelLand, standsOf } from "./patternPixelLand";
 import { screenPlaceOf } from "./patternPixelScreen";
@@ -98,7 +98,7 @@ describe("a Pixel land", () => {
 					const drawn = values.map((value) =>
 						picture({ ...options, ...ownPatch(options, one.path, value) }),
 					);
-					const isShown = showsOwn(options, one);
+					const isShown = !one.isLeftOut?.(options);
 					// The two ends of a day are both midnight, and a whole day on is back at rest.
 					const isRound = ["pixelLand.hour", "pixelLand.dayShift"].includes(one.path);
 					const wanted = !isShown ? 1 : isRound ? 2 : values.length;

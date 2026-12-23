@@ -1,5 +1,5 @@
 import { lightnessOf } from "#/lib/color";
-import { seededRandom } from "#/lib/math";
+import { clamp, seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
 import { dealtMotifs, listedMotifs, threadsOn } from "./patternCloth";
@@ -19,7 +19,6 @@ import { hourOf } from "./patternPixelHours";
 import { standsOf } from "./patternPixelLand";
 import {
 	hasWater,
-	isInSky,
 	landStyleOf,
 	newPixelThing,
 	PIXEL_THING_OPTIONS,
@@ -43,11 +42,20 @@ import { marksDealt, stripesFor, type TWeaveStripe } from "./patternWeaveStripes
 import {
 	HeatGroundSchema,
 	HeatSpecksSchema,
+	MOST_COMPANIONS,
 	MOST_LANDFORMS,
 	MOST_ORBS,
 	MOST_PIXEL_THINGS,
+	MOST_SHAPES,
 	NuIndustrialGridSchema,
 	NuIndustrialHeroSchema,
+	OneLineCompanionSchema,
+	OneLineEndDotSchema,
+	OneLineFocusSchema,
+	OneLineGlowSchema,
+	OneLinePulseSchema,
+	OneLineSwaySchema,
+	OneLineSwellSchema,
 	RidgelinesLightSchema,
 	RidgelinesOrbSchema,
 	RidgelinesPeakBandSchema,
@@ -72,10 +80,6 @@ import {
 
 type TSettings = Omit<TPattern, "box">;
 
-/** Whether a setting's field shows: always, but for one that's left out while it changes nothing. */
-export const showsOwn = <T>(settings: T, one: TOwnSetting<T>) =>
-	!one.isLeftOutWhenOff || !one.whyOff?.(settings);
-
 interface IOwnSetting<T = TSettings> {
 	/**
 	 * Where it is in the settings: `heat.reach`, or `heat.grounds.*.steps` for the first of a list
@@ -90,10 +94,10 @@ interface IOwnSetting<T = TSettings> {
 	label?: string;
 	/** Why it changes nothing just now, or null when it does. */
 	whyOff?: (settings: T) => string | null;
-	/** It's made for motion, and shown under Animate alone. */
+	/** Whether it has nothing to do here, or one in a list is of a sort without it: it isn't shown. */
+	isLeftOut?: (settings: T) => boolean;
+	/** Moves something along or draws it over time: only Animate shows it. */
 	isForMotion?: boolean;
-	/** It isn't shown while it changes nothing, rather than shown greyed. */
-	isLeftOutWhenOff?: boolean;
 	/** Of one in a list Simple shows too: a finer thing, which only All shows. */
 	isUnderAll?: boolean;
 }
@@ -125,7 +129,9 @@ export interface IOwnNumber<T = TSettings> extends IOwnSetting<T> {
 
 export interface IOwnChoice<T = TSettings> extends IOwnSetting<T> {
 	type: "choice";
-	options: { value: string; label: string }[];
+	options: { value: string; label: string; hint?: string }[];
+	/** Whether one of them does nothing just now: it isn't offered, unless it's the one in use. */
+	isOptionLeftOut?: (settings: T, value: string) => boolean;
 	/** What a random pattern picks from; one that's there twice comes twice as often. */
 	thrown: string[];
 }
@@ -145,6 +151,8 @@ export interface IOwnGroup {
 	/** Other words a search finds it by. */
 	keywords: string;
 	settings: TOwnSetting[];
+	/** Folded until it's opened, saying which of its settings are on. */
+	isFoldedAtFirst?: boolean;
 }
 
 /** A share, shown in percent. */
@@ -155,7 +163,18 @@ const percent = <T = TSettings>(
 	more: Partial<
 		Pick<
 			IOwnNumber<T>,
-			"min" | "max" | "step" | "thrown" | "thrownOften" | "whyOff" | "ownerPath" | "label" | "moods"
+			| "min"
+			| "max"
+			| "step"
+			| "thrown"
+			| "thrownOften"
+			| "whyOff"
+			| "ownerPath"
+			| "label"
+			| "moods"
+			| "isLeftOut"
+			| "isForMotion"
+			| "isUnderAll"
 		>
 	> = {},
 ): IOwnNumber<T> => ({
@@ -1559,6 +1578,374 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 	},
 ];
 
+export type TLineShape = TPattern["oneLine"]["focuses"][number];
+export type TLineCompanion = TPattern["oneLine"]["companions"][number];
+
+/** What each shape in a line is called, and what's said of one that lies all over the picture. */
+const LINE_SHAPES: { value: TLineShape["shape"]; label: string; hint?: string }[] = [
+	{ value: "heart", label: "Heart" },
+	{ value: "star", label: "Star" },
+	{ value: "ball", label: "Ball", hint: "Lit from one side" },
+	{ value: "disc", label: "Disc" },
+	{ value: "ring", label: "Ring" },
+	{ value: "moon", label: "Moon" },
+	{ value: "band", label: "Band", hint: "Right across the picture" },
+	{ value: "hills", label: "Hills", hint: "Soft, all over the picture" },
+];
+
+export const lineShapeNameOf = ({ shape }: Pick<TLineShape, "shape">) =>
+	LINE_SHAPES.find(({ value }) => value === shape)?.label ?? "Shape";
+
+/** The lines that can go beside One line's, and what each is for. */
+const LINE_COMPANIONS: { value: TLineCompanion["style"]; label: string; hint: string }[] = [
+	{ value: "inline", label: "Inline", hint: "Down its middle: a tube, or a road" },
+	{ value: "casing", label: "Casing", hint: "Along both its sides" },
+	{ value: "shadow", label: "Shadow", hint: "Under it, to one side" },
+	{ value: "track", label: "Track", hint: "Where it's yet to be drawn" },
+];
+
+export const companionNameOf = ({ style }: Pick<TLineCompanion, "style">) =>
+	LINE_COMPANIONS.find(({ value }) => value === style)?.label ?? "Line";
+
+/** Whether a line's colors all come out as one, so how they lie on it changes nothing. */
+const isOneColor = ({ colors, lineColor }: TSettings) => lineColor !== null || colors.length < 3;
+/** Whether One line has no ends to put a dot at: it comes back to where it began. */
+const hasNoEnds = ({ variant, oneLine }: TSettings) =>
+	["wander", "keys"].includes(variant) && oneLine.drawnShare === 1 && oneLine.drawShift % 1 === 0;
+const hasNoPulses = ({ oneLine }: TSettings) => (oneLine.pulses[0]?.strength ?? 0) === 0;
+
+const ONE_LINE_GROUPS: IOwnGroup[] = [
+	{
+		id: "one-line-course",
+		title: "The line",
+		keywords: "thickness width corners round turns rows inset bare end dots",
+		settings: [
+			percent(
+				"oneLine.thickness",
+				"Thickness",
+				"How wide the line is in the room it has: at the most, only a hairline is left between.",
+				{ min: 2, max: 95 },
+			),
+			percent(
+				"oneLine.endDots.*.size",
+				"End dots",
+				"How large the dots are where the line starts and ends. At 0% there are none.",
+				{ isLeftOut: hasNoEnds },
+			),
+			{
+				type: "choice",
+				path: "oneLine.endDots.*.at",
+				name: "End dots at",
+				label: "At",
+				hint: "Which end of the line has a dot: both, the one it starts from, or the one it comes to.",
+				ownerPath: "oneLine.endDots.*.size",
+				options: [
+					{ value: "both", label: "Both" },
+					{ value: "start", label: "Start" },
+					{ value: "end", label: "End" },
+				],
+				thrown: ["both"],
+				isLeftOut: (settings) =>
+					hasNoEnds(settings) || (settings.oneLine.endDots[0]?.size ?? 0) === 0,
+			},
+			percent(
+				"oneLine.roundness",
+				"Roundness",
+				"How round it turns: square at 0%, every turn a half circle at 50%, and past that turns side by side open out together.",
+			),
+			{
+				type: "switch",
+				path: "oneLine.runsDown",
+				name: "Runs down",
+				hint: "Its long runs go down the picture instead of across.",
+				thrown: 0,
+				// These run as much down as across.
+				isLeftOut: ({ variant }) => ["wander", "spiral"].includes(variant),
+			},
+			percent(
+				"oneLine.zigzag",
+				"Zigzag",
+				"Shifts every other row, so what runs straight down goes from side to side.",
+			),
+			percent(
+				"oneLine.inset",
+				"Bare edge",
+				"How much ground is left bare all round it, as a share of the picture's shorter side.",
+				{ max: 40 },
+			),
+			percent("oneLine.drawnShare", "Drawn", "How much of the line is there, from its start.", {
+				min: 1,
+				isForMotion: true,
+			}),
+			percent(
+				"oneLine.drawShift",
+				"Redrawn",
+				"Takes the line back from its start and draws it again: gone at 50%, whole again at 100%. The Draw motion runs it.",
+				{ isForMotion: true },
+			),
+		],
+	},
+	{
+		id: "one-line-color",
+		title: "Color along it",
+		keywords: "rainbow gradient bands run pulses comets light glow neon angle",
+		settings: [
+			{
+				type: "choice",
+				path: "oneLine.coloring",
+				name: "Colors go",
+				hint: "How the colors lie on the line: blending from one end to the other, in bands along it, across the picture by an angle, by the shapes in it, or one for all of it.",
+				options: [
+					{ value: "length", label: "Along" },
+					{ value: "bands", label: "In bands" },
+					{ value: "place", label: "Across" },
+					{ value: "focus", label: "By shape" },
+					{ value: "single", label: "All one" },
+				],
+				isOptionLeftOut: ({ oneLine }, value) => value === "focus" && oneLine.focuses.length === 0,
+				thrown: ["length"],
+				isLeftOut: isOneColor,
+			},
+			{
+				type: "number",
+				path: "oneLine.colorRuns",
+				name: "Color runs",
+				label: "Times",
+				hint: "How many times it goes through the colors on its way.",
+				ownerPath: "oneLine.coloring",
+				min: 1,
+				max: 60,
+				step: 1,
+				isLeftOut: (settings) => {
+					const { coloring, focuses } = settings.oneLine;
+					return (
+						isOneColor(settings) ||
+						coloring === "single" ||
+						(coloring === "focus" && focuses.length === 0)
+					);
+				},
+			},
+			percent(
+				"oneLine.pulses.*.strength",
+				"Pulses",
+				"Light that runs along the line, which dims between. The Flow motion sends it on its way.",
+			),
+			{
+				type: "number",
+				path: "oneLine.pulses.*.count",
+				name: "Pulse count",
+				label: "Count",
+				hint: "How many pulses are on the line at once.",
+				ownerPath: "oneLine.pulses.*.strength",
+				min: 1,
+				max: 60,
+				step: 1,
+				isLeftOut: hasNoPulses,
+			},
+			percent(
+				"oneLine.pulses.*.length",
+				"Pulse length",
+				"How long a pulse's tail is, as a share of the way to the next one.",
+				{
+					min: 1,
+					ownerPath: "oneLine.pulses.*.strength",
+					label: "Length",
+					isLeftOut: hasNoPulses,
+				},
+			),
+			{
+				type: "number",
+				path: "oneLine.pulses.*.speed",
+				name: "Pulse speed",
+				label: "Speed",
+				hint: "How fast the pulses run as Flow plays. Below 0 they run back, and at 0 they hold still.",
+				ownerPath: "oneLine.pulses.*.strength",
+				min: -8,
+				max: 8,
+				step: 1,
+				isLeftOut: hasNoPulses,
+				isForMotion: true,
+			},
+			percent("oneLine.glows.*.strength", "Glow", "How strongly the line glows.", {
+				max: 300,
+				moods: { loud: 1, light: -1 },
+				thrown: [0, 35],
+			}),
+			{
+				type: "number",
+				path: "oneLine.glows.*.reach",
+				name: "Glow reach",
+				label: "Reach",
+				hint: "How far the glow spreads.",
+				ownerPath: "oneLine.glows.*.strength",
+				min: 0,
+				max: 120,
+				step: 1,
+				suffix: "px",
+				isInPx: true,
+				isLeftOut: ({ oneLine }) => (oneLine.glows[0]?.strength ?? 0) === 0,
+			},
+		],
+	},
+	{
+		id: "one-line-bends",
+		title: "Sway and swell",
+		keywords: "bend warp waves thick thin even drift calligraphy nib pen angle",
+		isFoldedAtFirst: true,
+		settings: [
+			percent(
+				"oneLine.sways.*.strength",
+				"Sway",
+				"Bends the whole of it like cloth, never so far that it crosses itself. The Drift motion moves it.",
+				{ moods: { wild: 1 }, thrown: [0, 60] },
+			),
+			percent(
+				"oneLine.sways.*.scale",
+				"Sway size",
+				"How far apart the bends are, as a share of the picture's longer side.",
+				{
+					min: 5,
+					ownerPath: "oneLine.sways.*.strength",
+					label: "Size",
+					isLeftOut: ({ oneLine }) => (oneLine.sways[0]?.strength ?? 0) === 0,
+				},
+			),
+			percent(
+				"oneLine.nib",
+				"Broad pen",
+				"Thins the line where it runs one way, as a broad pen held at an angle does. The Turn motion turns the pen.",
+			),
+			percent(
+				"oneLine.swells.*.strength",
+				"Swell",
+				"How much the line thins and thickens as it goes. The Flow motion runs it along.",
+				{ moods: { wild: 1 }, thrown: [0, 52] },
+			),
+			{
+				type: "number",
+				path: "oneLine.swells.*.spacing",
+				name: "Swell every",
+				label: "Every",
+				hint: "How far it is from one swell to the next, counted in steps as long as the line's spacing.",
+				ownerPath: "oneLine.swells.*.strength",
+				min: 2,
+				max: 200,
+				step: 1,
+				isLeftOut: ({ oneLine }) => (oneLine.swells[0]?.strength ?? 0) === 0,
+			},
+			percent(
+				"oneLine.evenWidth",
+				"Even width",
+				"Keeps the line one width where it runs finer or closer, which comes out darker, as with a pen.",
+				{
+					// One width already.
+					isLeftOut: ({ oneLine: { sways, focuses } }) =>
+						sways.every(({ strength }) => strength === 0) &&
+						focuses.every(({ detail, pull }) => detail === 0 && pull === 0),
+				},
+			),
+		],
+	},
+];
+
+/** The settings of each shape in a line, whose colors go by its shapes or don't. */
+const lineShapeSettings = (isColored: boolean): TOwnSetting<TLineShape>[] => {
+	/** Whether anything goes by its outline: what's pulled goes by its middle alone. */
+	const showsOutline = ({ detail, swell }: TLineShape) => detail > 0 || swell !== 0 || isColored;
+	const isUnused = (one: TLineShape) => one.pull === 0 && !showsOutline(one);
+	/** A band runs right across one way, so its place that way changes nothing. */
+	const isAlongBand = ({ shape, turn, pull }: TLineShape, turned: number) =>
+		shape === "band" && pull === 0 && Math.abs(turn % 180) === turned;
+	return [
+		{
+			type: "choice",
+			path: "shape",
+			name: "Shape",
+			hint: "What the line draws there, without ever leaving it.",
+			options: LINE_SHAPES,
+			thrown: [],
+		},
+		{
+			type: "number",
+			path: "detail",
+			name: "Finer",
+			hint: "How many times over the line runs twice as fine inside the shape.",
+			min: 0,
+			max: 3,
+			step: 1,
+			suffix: "×",
+		},
+		percent(
+			"swell",
+			"Thicker",
+			"How much thicker the line is inside the shape. Below 0, thinner.",
+			{ min: -100 },
+		),
+		percent("size", "Size", "How large it is, as a share of the picture's shorter side.", {
+			min: 5,
+			max: 200,
+			isLeftOut: isUnused,
+		}),
+		percent("x", "Across", "How far across the picture its middle is.", {
+			isLeftOut: (one) => one.shape === "hills" || isUnused(one) || isAlongBand(one, 0),
+		}),
+		percent("y", "Down", "How far down the picture its middle is.", {
+			isLeftOut: (one) => one.shape === "hills" || isUnused(one) || isAlongBand(one, 90),
+		}),
+		{
+			type: "number",
+			path: "turn",
+			name: "Turned",
+			hint: "How far the shape is turned. A ball's light turns with it.",
+			min: -180,
+			max: 180,
+			step: 1,
+			suffix: "°",
+			isLeftOut: (one) =>
+				["disc", "ring", "hills"].includes(one.shape) ||
+				(one.shape === "band" ? isUnused(one) : !showsOutline(one)),
+			isUnderAll: true,
+		},
+		percent(
+			"softness",
+			"Soft edge",
+			"How gently the shape ends: at 0% where it does, higher little by little.",
+			{ isLeftOut: (one) => !showsOutline(one), isUnderAll: true },
+		),
+		percent(
+			"pull",
+			"Pull",
+			"Draws the lines in towards the shape's middle. Below 0, pushes them apart like a lens.",
+			{ min: -100, isUnderAll: true },
+		),
+	];
+};
+
+const LINE_SHAPE_SETTINGS = lineShapeSettings(false);
+
+/** The settings of each shape in a line (`oneLine.focuses`), the rest of the pattern being as it is. */
+export const lineShapeSettingsOf = (settings: TSettings) =>
+	lineShapeSettings(settings.oneLine.coloring === "focus" && !isOneColor(settings));
+
+/** The settings of each line beside One line's (`oneLine.companions`). */
+export const COMPANION_SETTINGS: TOwnSetting<TLineCompanion>[] = [
+	{
+		type: "choice",
+		path: "style",
+		name: "Style",
+		hint: "Where it goes: down the line's middle, along both its sides, under it like a shadow, or where it's yet to be drawn.",
+		options: LINE_COMPANIONS,
+		thrown: [],
+	},
+	percent(
+		"width",
+		"Width",
+		"How wide it is beside the line's own width. A shadow falls that much further off.",
+		{ min: 2 },
+	),
+	percent("strength", "Strength", "How strongly it shows.", { min: 1 }),
+];
+
 export type THotspot = TPattern["heat"]["points"][number];
 export type TConnection = TPattern["heat"]["connections"][number];
 
@@ -1891,8 +2278,7 @@ export const newOrb = (
 /* Pixel land. */
 
 const leftOutWhen = (whyOff: (settings: TSettings) => string | null) => ({
-	whyOff,
-	isLeftOutWhenOff: true,
+	isLeftOut: (settings: TSettings) => whyOff(settings) !== null,
 });
 
 const PIXEL_LAND_GROUPS: IOwnGroup[] = [
@@ -1998,85 +2384,90 @@ const PIXEL_LAND_GROUPS: IOwnGroup[] = [
 	},
 ];
 
-/** The settings of a thing in a Pixel land that a thing of its sort goes by. */
-export const pixelThingSettingsOf = (sort: TPixelThingSort): TOwnSetting<TPixelThing>[] => {
-	const looks = pixelLooksOf(sort);
-	const wide = ["cloud", "birds", "sun", "moon"].includes(sort);
-	return [
-		percent<TPixelThing>(
-			"size",
-			"Size",
-			`How ${wide ? "wide" : "tall"} it is, as a share of the picture's height, or of less in one that's tall and narrow.`,
-			{ min: 2, max: 150 },
-		),
-		...(looks.length > 2
-			? [
-					{
-						type: "choice" as const,
-						path: "look",
-						name: "Look",
-						hint: "What it's like. Auto is what suits the land.",
-						options: looks,
-						thrown: [],
-					},
-				]
-			: []),
-		...(["birds", "tree", "boat"].includes(sort)
-			? [
-					{
-						type: "number" as const,
-						path: "count",
-						name: "Count",
-						hint: "How many keep together.",
-						min: 1,
-						max: 24,
-						step: 1,
-					},
-				]
-			: []),
-		percent<TPixelThing>("x", "Across", "How far across the picture it is: 50% is the middle."),
-		percent<TPixelThing>(
-			"y",
-			"Down",
-			isInSky(sort)
-				? "How far down the picture it is."
-				: "How far down the picture its foot is. Where there's only sky it stands on the land under it.",
-		),
-		...(["moon", "birds", "house", "boat"].includes(sort)
-			? [
-					{
-						type: "switch" as const,
-						path: "isFlipped",
-						name: "Flipped",
-						hint: "It faces the other way.",
-						thrown: 0,
-					},
-				]
-			: []),
-	];
-};
+const onlyOf = (sorts: TPixelThingSort[]) => ({
+	isLeftOut: ({ sort }: TPixelThing) => !sorts.includes(sort),
+});
 
-/** Things of a pattern that each have a place on the picture, where they can be put by hand. */
-export interface IPlacedList {
-	id: "hotspots" | "orbs" | "landforms" | "things";
+/** The settings of a thing in a Pixel land; each sort leaves out what it doesn't go by. */
+export const PIXEL_THING_SETTINGS: TOwnSetting<TPixelThing>[] = [
+	percent<TPixelThing>(
+		"size",
+		"Size",
+		"How wide it is in the sky and how tall on the land, as a share of the picture's height, or of less in one that's tall and narrow.",
+		{ min: 2, max: 150 },
+	),
+	// The looks each sort has are its own.
+	...PIXEL_THING_OPTIONS.map(({ value }) => value as TPixelThingSort)
+		.filter((sort) => pixelLooksOf(sort).length > 2)
+		.map((sort) => ({
+			type: "choice" as const,
+			path: "look",
+			name: "Look",
+			hint: "What it's like. Auto is what suits the land.",
+			options: pixelLooksOf(sort),
+			thrown: [],
+			...onlyOf([sort]),
+		})),
+	{
+		type: "number",
+		path: "count",
+		name: "Count",
+		hint: "How many keep together.",
+		min: 1,
+		max: 24,
+		step: 1,
+		...onlyOf(["birds", "tree", "boat"]),
+	},
+	percent<TPixelThing>("x", "Across", "How far across the picture it is: 50% is the middle."),
+	percent<TPixelThing>(
+		"y",
+		"Down",
+		"How far down the picture it is, or its foot if it stands. Where there's only sky it stands on the land under it.",
+	),
+	{
+		type: "switch",
+		path: "isFlipped",
+		name: "Flipped",
+		hint: "It faces the other way.",
+		thrown: 0,
+		...onlyOf(["moon", "birds", "house", "boat"]),
+	},
+];
+
+/** What a pattern has a list of that someone makes, one by one. */
+export interface IItemList {
 	/** What one of them is called, and several. */
 	name: string;
 	names: string;
-	items: IPlacedItem[];
+	items: { id: string }[];
 	most: number;
 	/** What can be added, the first of them unless another is asked for; one thing without it. */
-	adds?: { value: string; label: string }[];
+	adds?: IAddable[];
 	/** The change that puts one more in, at a place if it's given one, and that one's id. */
 	withAdded: (
 		at?: { x: number; y: number },
 		what?: string,
 	) => { patch: Partial<TSettings>; id: string };
-	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
 	without: (id: string) => Partial<TSettings>;
+}
+
+interface IAddable {
+	value: string;
+	label: string;
+	hint?: string;
+	/** Not one of what a click on the picture can add: it has no one place there. */
+	isEverywhere?: boolean;
+}
+
+/** Things of a pattern that each have a place on the picture, where they can be put by hand. */
+export interface IPlacedList extends IItemList {
+	id: "hotspots" | "orbs" | "landforms" | "shapes" | "things";
+	items: IPlacedItem[];
+	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
+	/** What of one its tip shows, for those that have one: its height, or its size. */
+	tipName?: string;
 	/** The change that brings one's tip to a height in a picture of a size, for those that have one. */
 	withTip?: (id: string, size: IPictureSize, tip: number) => Partial<TSettings>;
-	/** What a tip changes, if not its height. */
-	tipName?: string;
 }
 
 export interface IPlacedItem {
@@ -2085,6 +2476,8 @@ export interface IPlacedItem {
 	y: number;
 	/** What this one is called, where they aren't all called the same. */
 	name?: string;
+	/** Lies all over the picture, so it has no handle there, but keeps its number. */
+	isEverywhere?: boolean;
 	/** Where its tip is in a picture of a size, over its place or under it. */
 	tipIn?: (size: IPictureSize) => number;
 	/** Where it really is down a picture of a size, where that isn't its `y`: a tree is on the ground. */
@@ -2207,17 +2600,128 @@ const placedPixelThingsOf = (settings: TSettings): IPlacedList => {
 			const one = things.find((thing) => thing.id === id);
 			return one ? withOne(id, { size: sizeForTip(one, standIn(one, size), size, tip) }) : {};
 		},
-		tipName: "size",
+		tipName: "Size",
 	};
 };
 
-/** What of a pattern can be placed on the picture: a heat map's hotspots, a land's peaks and its orbs. */
+/** How fine the line has to run inside a shape to draw it well, in px. */
+const SHOWS_AT = 9;
+
+/** Where shapes go that were added by a button, one after the other. */
+const FREE_SPOTS = [
+	[0.5, 0.5],
+	[0.82, 0.25],
+	[0.18, 0.75],
+	[0.82, 0.75],
+	[0.18, 0.25],
+	[0.5, 0.9],
+];
+
+/** The shapes in a line. */
+const placedShapesOf = ({ size: square, oneLine }: TSettings): IPlacedList => {
+	const { focuses } = oneLine;
+	const withThem = (next: typeof focuses) => ({ oneLine: { ...oneLine, focuses: next } });
+	const withOne = (id: string, patch: Partial<TLineShape>) =>
+		withThem(focuses.map((one) => (one.id === id ? { ...one, ...patch, isPlaced: true } : one)));
+	return {
+		id: "shapes",
+		name: "Shape",
+		names: "Shapes",
+		items: focuses.map((one) => {
+			const { id, x, y, size } = one;
+			const isEverywhere = one.shape === "hills";
+			return {
+				id,
+				x,
+				y,
+				name: lineShapeNameOf(one),
+				isEverywhere,
+				// Over its middle low in the picture and under it high up, so it's never out of reach.
+				tipIn: isEverywhere
+					? undefined
+					: ({ width, height }) => {
+							const reach = (size * Math.min(width, height)) / 2 / height;
+							return clamp(y + (y < 0.5 ? reach : -reach), 0, 1);
+						},
+			};
+		}),
+		most: MOST_SHAPES,
+		adds: LINE_SHAPES.map((one) => ({
+			...one,
+			isEverywhere: one.value === "hills" || one.value === "band",
+		})),
+		withAdded: (at, what) => {
+			// Put nowhere, each takes another place than those before it.
+			const [x, y] = at ? [at.x, at.y] : FREE_SPOTS[focuses.length % FREE_SPOTS.length];
+			const shape = LINE_SHAPES.find(({ value }) => value === what)?.value ?? LINE_SHAPES[0].value;
+			const added = OneLineFocusSchema.parse({
+				id: freeIdIn(focuses, "f"),
+				shape,
+				x: keptShare(x),
+				y: keptShare(y),
+				// As fine inside as it takes for its outline to show, however coarse the line is.
+				detail: clamp(Math.round(Math.log2(square / SHOWS_AT)), 1, 3),
+				size: focuses.length === 0 ? 0.72 : 0.5,
+				isPlaced: true,
+			});
+			return { patch: withThem([...focuses, added]), id: added.id };
+		},
+		withMoved: (id, x, y) => withOne(id, { x: keptShare(x), y: keptShare(y) }),
+		without: (id) => withThem(focuses.filter((one) => one.id !== id)),
+		tipName: "Size",
+		withTip: (id, { width, height }, tip) => {
+			const y = focuses.find((one) => one.id === id)?.y ?? 0.5;
+			const reach = Math.max(y < 0.5 ? tip - y : y - tip, 0) * height;
+			const size = (reach * 2) / Math.min(width, height);
+			return withOne(id, { size: Math.round(clamp(size, 0.05, 2) * 100) / 100 });
+		},
+	};
+};
+
+/** How each line beside One line's starts: wide and strong enough to be seen for what it is. */
+const NEW_COMPANIONS: Record<TLineCompanion["style"], Partial<TLineCompanion>> = {
+	inline: { width: 0.3 },
+	casing: { width: 0.5, strength: 0.4 },
+	shadow: { width: 0.5 },
+	track: { width: 0.25, strength: 0.35 },
+};
+
+/** The lines beside One line's. */
+export const companionListOf = ({ oneLine }: TSettings): IItemList => {
+	const { companions } = oneLine;
+	const withThem = (next: typeof companions) => ({ oneLine: { ...oneLine, companions: next } });
+	return {
+		name: "Line",
+		names: "Lines beside it",
+		items: companions,
+		most: MOST_COMPANIONS,
+		adds: LINE_COMPANIONS,
+		withAdded: (_at, what) => {
+			const style = LINE_COMPANIONS.find(({ value }) => value === what)?.value ?? "inline";
+			const added = OneLineCompanionSchema.parse({
+				...NEW_COMPANIONS[style],
+				id: freeIdIn(companions, "c"),
+				style,
+				isPlaced: true,
+			});
+			return { patch: withThem([...companions, added]), id: added.id };
+		},
+		without: (id) => withThem(companions.filter((one) => one.id !== id)),
+	};
+};
+
+/**
+ * What of a pattern can be placed on the picture: a heat map's hotspots, a land's peaks and its
+ * orbs, the shapes in a line, the things in a Pixel land.
+ */
 export const placedListsOf = (settings: TSettings): IPlacedList[] => {
 	switch (settings.kind) {
 		case "heatmap":
 			return [placedHotspotsOf(settings.heat)];
 		case "ridgelines":
 			return [placedLandformsOf(settings), placedOrbsOf(settings)];
+		case "oneLine":
+			return [placedShapesOf(settings)];
 		case "pixelLand":
 			return [placedPixelThingsOf(settings)];
 		default:
@@ -3074,10 +3578,20 @@ const ITEM_LISTS: Record<
 	"weave.warpStripes": { item: "Warp stripe", settings: STRIPE_SETTINGS },
 	"weave.weftStripes": { item: "Weft stripe", settings: STRIPE_SETTINGS },
 	"weave.areas": { item: "Area", settings: AREA_SETTINGS },
+	"oneLine.focuses": {
+		item: "Shape",
+		itemOf: (item) => lineShapeNameOf(item as TLineShape),
+		settings: LINE_SHAPE_SETTINGS,
+	},
+	"oneLine.companions": {
+		item: "Line",
+		itemOf: (item) => companionNameOf(item as TLineCompanion),
+		settings: COMPANION_SETTINGS,
+	},
 	"pixelLand.things": {
 		item: "Thing",
 		itemOf: (item) => pixelThingNameOf(item as TPixelThing),
-		settings: pixelThingSettingsOf("tree"),
+		settings: PIXEL_THING_SETTINGS,
 	},
 };
 
@@ -3105,6 +3619,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	sashiko: SASHIKO_GROUPS,
 	ridgelines: RIDGELINES_GROUPS,
 	weave: WEAVE_GROUPS,
+	oneLine: ONE_LINE_GROUPS,
 	pixelLand: PIXEL_LAND_GROUPS,
 };
 
@@ -3117,11 +3632,18 @@ export const ownSettingsOf = (kind: TPattern["kind"]): TOwnSetting[] =>
 
 const ALL = Object.values(OWN_GROUPS).flatMap((groups) => groups.flatMap((one) => one.settings));
 
-/** What a setting of one kind's own is called, by its path. */
-export const ownSettingName = (path: string) => {
+/**
+ * What a setting of one kind's own is called, by its path; one of a list's by its place too where
+ * the settings are given, past the first, which goes by its name alone.
+ */
+export const ownSettingName = (path: string, settings?: object) => {
 	const parts = path.split(".");
 	const listed = parts.length === 4 ? [parts[0], parts[1], "*", parts[3]].join(".") : path;
-	return ALL.find((one) => one.path === listed)?.name;
+	const name = ALL.find((one) => one.path === listed)?.name;
+	const [group, list, id] = parts;
+	const held = (settings as Record<string, Record<string, unknown>> | undefined)?.[group]?.[list];
+	const place = Array.isArray(held) ? held.findIndex((one) => one.id === id) : 0;
+	return name && place > 0 ? `${name} ${place + 1}` : name;
 };
 
 /** The names kinds' own settings are kept under. */
@@ -3132,6 +3654,7 @@ export const OWN_KEYS = [
 	"sashiko",
 	"ridgelines",
 	"weave",
+	"oneLine",
 	"pixelLand",
 ] as const;
 
@@ -3151,6 +3674,11 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	finishes: { ...WeaveFinishSchema.parse({ id: "f1", share: 0 }) },
 	streaks: { ...WeaveStreaksSchema.parse({ id: "s1", share: 0 }) },
 	shines: { ...WeaveShineSchema.parse({ id: "l1", strength: 0 }) },
+	pulses: { ...OneLinePulseSchema.parse({ id: "p1" }) },
+	sways: { ...OneLineSwaySchema.parse({ id: "s1" }) },
+	swells: { ...OneLineSwellSchema.parse({ id: "s1" }) },
+	glows: { ...OneLineGlowSchema.parse({ id: "g1" }) },
+	endDots: { ...OneLineEndDotSchema.parse({ id: "d1", size: 0 }) },
 };
 
 /** Where one of a kind's own settings is: its group, and which list of it, if it's in one. */
