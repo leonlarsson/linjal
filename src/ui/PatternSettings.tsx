@@ -595,9 +595,10 @@ const OwnField = ({ setting: one, value, off, action, onChange }: IOwnFieldProps
 			/>
 		);
 	}
-	const { min, max, step, suffix, by = 1 } = setting;
+	const { min, max, step, suffix, comesRound, by = 1 } = setting;
 	// Without the odd digits a share times a hundred leaves.
-	const shown = Math.round((value as number) * by * 100) / 100;
+	const whole = Math.round((value as number) * by * 100) / 100;
+	const shown = comesRound ? Math.round((whole % comesRound) * 100) / 100 : whole;
 	return (
 		<SliderField
 			{...common}
@@ -2174,6 +2175,7 @@ const MOTION_ICONS: Record<string, TIconName> = {
 	turn: "rotateCw",
 	drift: "waves",
 	flow: "wind",
+	day: "sun",
 	pulse: "zap",
 };
 
@@ -2248,32 +2250,34 @@ const MotionSettings = ({
 						</button>
 					</Tooltip>
 
-					{PATTERN_MOTIONS.map((preset) => {
-						const off = preset.whyOff(base);
-						const isOn = on.has(preset.id);
-						return (
-							<Tooltip key={preset.id} label={off ?? preset.hintOf?.(base) ?? preset.hint}>
-								<button
-									type="button"
-									className={styles.motion}
-									aria-pressed={isOn}
-									// One that's on can always be turned off, whatever became of the settings.
-									aria-disabled={off && !isOn ? true : undefined}
-									onClick={() => {
-										if (isOn || !off) {
-											setPreset(preset, isOn ? null : startingTune(preset, base));
-										}
-									}}
-								>
-									<span className={styles.motionIcon}>
-										<Icon name={MOTION_ICONS[preset.id]} size={16} />
-									</span>
+					{PATTERN_MOTIONS.filter(({ id, kind }) => !kind || kind === base.kind || on.has(id)).map(
+						(preset) => {
+							const off = preset.whyOff(base);
+							const isOn = on.has(preset.id);
+							return (
+								<Tooltip key={preset.id} label={off ?? preset.hintOf?.(base) ?? preset.hint}>
+									<button
+										type="button"
+										className={styles.motion}
+										aria-pressed={isOn}
+										// One that's on can always be turned off, whatever became of the settings.
+										aria-disabled={off && !isOn ? true : undefined}
+										onClick={() => {
+											if (isOn || !off) {
+												setPreset(preset, isOn ? null : startingTune(preset, base));
+											}
+										}}
+									>
+										<span className={styles.motionIcon}>
+											<Icon name={MOTION_ICONS[preset.id]} size={16} />
+										</span>
 
-									<span className={styles.name}>{preset.name}</span>
-								</button>
-							</Tooltip>
-						);
-					})}
+										<span className={styles.name}>{preset.name}</span>
+									</button>
+								</Tooltip>
+							);
+						},
+					)}
 				</fieldset>
 
 				{hasOwnKeys(base, motion) && (

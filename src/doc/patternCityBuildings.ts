@@ -50,8 +50,6 @@ export interface ITree {
 	radius: number;
 	height: number;
 	isPointed: boolean;
-	/** A boat's sail, on the water, and not a tree. */
-	isSail?: boolean;
 }
 
 export type TStanding = IVolume | ITree;
@@ -285,18 +283,6 @@ export const hall = (plot: IPlot, brief: IBrief): IVolume => {
 		salt: brief.salt,
 		on: isSaw ? [] : roofThings(plot, brief.height, brief),
 	});
-};
-
-/** A car, its cabin on it: along `i` or along `j`, from its middle. */
-export const carAt = (i: number, j: number, isAlongI: boolean, shade: number): IVolume => {
-	const part = (long: number, wide: number, z0: number, z1: number, on: IVolume[]) => {
-		const [across, down] = isAlongI ? [long / 2, wide / 2] : [wide / 2, long / 2];
-		return volume({ i0: i - across, i1: i + across, j0: j - down, j1: j + down }, z0, z1, {
-			shade,
-			on,
-		});
-	};
-	return part(0.36, 0.17, 0.02, 0.1, [part(0.18, 0.14, 0.1, 0.17, [])]);
 };
 
 /** A tower or a house for a plot: what's thrown for it, among what suits its height. */

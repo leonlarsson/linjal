@@ -178,7 +178,7 @@ export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box"
 		city: {
 			...thrown.city,
 			fullness: isCalm ? within(0.1, 0.35) : within(0.68, 1),
-			night: isLight ? within(0, 0.2) : within(0, 0.45),
+			hour: pick(isLight ? [8, 9, 10, 15, 16, 17] : [7, 9, 10, 16, 17.5, 18, 19, 22]),
 			litShare: within(0.12, 0.5),
 			places: places.map((one, i) => ({ ...one, id: `p${i + 1}`, isPlaced: false })),
 		},

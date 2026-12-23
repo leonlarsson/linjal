@@ -1,5 +1,6 @@
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
+import { smoothly } from "./patternCityLight";
 import type { TPatternOptions } from "./patternParts";
 
 /**
@@ -167,11 +168,6 @@ export const tracksOf = (
 	return tracks.filter((track) => track.to > from && track.from < to);
 };
 
-const smoothly = (from: number, to: number, value: number) => {
-	const t = clamp((value - from) / (to - from), 0, 1);
-	return t * t * (3 - 2 * t);
-};
-
 /** Slow waves over the plan, from 0 to 1: where one quarter ends and the next begins. */
 const quartersOf = (seed: number, salt: number) => {
 	const random = seededRandom(seed * 7919 + salt * 101 + 3);
@@ -242,17 +238,19 @@ export const cityPlanOf = (options: TPatternOptions, tallest: number): ICityPlan
 	const greens = places.filter((place) => place.kind === "park" || place.kind === "lake");
 	const lowAt = quartersOf(seed, 1);
 	const below = box.maxY + tallest * view.rise;
+	// A block more on either side, where cars come from and go to.
+	const beyond = city.blockSize * 1.3 + city.streetWidth * 1.15;
 	const alongI = tracksOf(
 		options,
 		0,
-		view.planAt(box.minX, box.minY)[0],
-		view.planAt(box.maxX, below)[0],
+		view.planAt(box.minX, box.minY)[0] - beyond,
+		view.planAt(box.maxX, below)[0] + beyond,
 	);
 	const alongJ = tracksOf(
 		options,
 		1,
-		view.planAt(box.maxX, box.minY)[1],
-		view.planAt(box.minX, below)[1],
+		view.planAt(box.maxX, box.minY)[1] - beyond,
+		view.planAt(box.minX, below)[1] + beyond,
 	);
 	const homes = greens.map((place) => ({
 		place,

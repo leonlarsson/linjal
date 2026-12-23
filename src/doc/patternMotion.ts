@@ -422,6 +422,8 @@ export interface IPatternMotionPreset {
 	property: string;
 	/** How long a loop it needs in these settings to go at a pleasant pace, where the usual is too short. */
 	lengthFor?: (settings: TSettings) => number | null;
+	/** The one kind it's made for: others aren't offered it, since nothing in them could take it. */
+	kind?: TSettings["kind"];
 	/** Why it can't move these settings, or null when it can. */
 	whyOff: (settings: TSettings) => string | null;
 	amount?: IPresetAmount;
@@ -541,7 +543,7 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
-	if (["nuIndustrial", "sashiko", "ridgelines"].includes(settings.kind)) {
+	if (["nuIndustrial", "sashiko", "ridgelines", "isometricCity"].includes(settings.kind)) {
 		return null;
 	}
 	if (settings.kind === "weave") {
@@ -552,7 +554,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines and Weave flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave and Isometric city flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -568,7 +570,7 @@ const going = (
 	trackFor: (settings, duration, tune) =>
 		evenly(
 			preset.property,
-			settings[preset.property as keyof TSettings] as number,
+			settingValue(settings, preset.property) as number,
 			unit * tune.speed,
 			duration,
 		),
@@ -720,7 +722,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 								? "Flies on over the land: lines come up at the horizon and pass in front."
 								: kind === "weave"
 									? "Light passes over the strands, and streaks run along them."
-									: "Its ripples, stripes or light travel on.",
+									: kind === "isometricCity"
+										? "Cars go by the lights, boats sail, clouds pass, and windows go on and off."
+										: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: ({ kind, variant }) =>
@@ -734,10 +738,24 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 							? 16
 							: kind === "weave"
 								? 8
-								: null,
+								: kind === "isometricCity"
+									? 20
+									: null,
 			whyOff: whyNoFlow,
 		},
 		1,
+	),
+	going(
+		{
+			id: "day",
+			name: "Day",
+			hint: "The sun goes round, night falls, and the lights come on.",
+			property: "city.hour",
+			kind: "isometricCity",
+			lengthFor: () => 20,
+			whyOff: ({ kind }) => (kind === "isometricCity" ? null : "Only Isometric city has a day."),
+		},
+		24,
 	),
 	swaying(
 		{

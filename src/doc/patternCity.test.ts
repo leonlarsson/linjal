@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { parseColor } from "#/lib/color";
+
+import { cityColorsOf } from "./patternCityColors";
+import { cityLightAt } from "./patternCityLight";
 import { cityTipOf, newCityPlace, withCityTip } from "./patternCityPlaces";
+import { facePart, PART } from "./patternCitySheet";
 import {
 	cityPlaceSettingsOf,
 	ownPatch,
@@ -147,5 +152,52 @@ describe("an isometric city", () => {
 		const [list] = placedListsOf(settings);
 		const placed = { ...settings, ...list.withAdded({ x: 0.2, y: 0.8 }, "park").patch };
 		expect(withOwnListsOf(placed, thrown).city.places).toEqual(placed.city.places);
+	});
+
+	it.each(STYLES)(
+		"is as it was after a loop and a day, with the same shapes all along, as %s",
+		(variant) => {
+			const settings = { ...start(), variant };
+			const at = (flowShift: number, hour: number) => ({
+				...settings,
+				flowShift,
+				city: { ...settings.city, hour, clouds: 0.5 },
+			});
+			const rest = pictureOf(at(0, 9));
+			expect(pictureOf(at(1, 33)) === rest).toBe(true);
+			const namesAt = (flowShift: number, hour: number) =>
+				makePattern({ ...at(flowShift, hour), box: BOX }).shapes.map(({ name }) => name);
+			for (const [flowShift, hour] of [
+				[0.13, 9],
+				[0.4, 18],
+				[0.77, 23.5],
+			]) {
+				expect(pictureOf(at(flowShift, 9)) === rest).toBe(false);
+				expect(namesAt(flowShift, hour)).toEqual(namesAt(0, 9));
+			}
+		},
+	);
+
+	it("goes from day to night and back with no color jumping", () => {
+		const settings = start();
+		let before: number[][] = [];
+		for (let hour = 0; hour <= 24; hour += 0.1) {
+			const colors = cityColorsOf(settings, cityLightAt(hour));
+			const now = Object.values(PART)
+				.concat(
+					[0, 0.5, 1].flatMap((share) =>
+						(["light", "shade", "up"] as const).map((facing) => facePart(share, facing)),
+					),
+				)
+				.map((part) => {
+					const { r, g, b, a } = parseColor(part.colorIn(colors));
+					return [r * a, g * a, b * a];
+				});
+			before.forEach((color, k) => {
+				const step = Math.max(...color.map((channel, c) => Math.abs(channel - now[k][c])));
+				expect(step, `${k} at ${hour}`).toBeLessThan(24);
+			});
+			before = now;
+		}
 	});
 });

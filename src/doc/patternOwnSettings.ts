@@ -89,6 +89,8 @@ export interface IOwnNumber<T = TSettings> extends IOwnSetting<T> {
 	max: number;
 	step: number;
 	suffix?: string;
+	/** So far on it's the same again, as an hour is after 24: the field shows it as less than that. */
+	comesRound?: number;
 	/** How many times the setting the field shows: 100 for a share shown in percent. */
 	by?: number;
 	/** What a random pattern has it between, as the field shows it; left out, it stays as it starts. */
@@ -1790,16 +1792,29 @@ const CITY_GROUPS: IOwnGroup[] = [
 	{
 		id: "city-light",
 		title: "View and light",
-		keywords: "day night dusk evening windows lamps sun shade shadows angle above isometric",
+		keywords:
+			"day night dusk evening hour clock clouds sky weather windows lamps sun shade shadows angle above isometric",
 		settings: [
-			percent("city.night", "Night", "How late it is: day at 0%, night at 100%.", {
-				moods: { light: -1 },
-			}),
+			{
+				type: "number",
+				path: "city.hour",
+				name: "Time of day",
+				hint: "What time it is: the sun comes up on the left at 6 and goes down on the right at 18, and shadows go round with it.",
+				min: 0,
+				max: 23.5,
+				step: 0.5,
+				suffix: "h",
+				comesRound: 24,
+			},
 			percent("city.litShare", "Lit windows", "How many windows have a light on.", {
 				whyOff: ({ variant, city }) =>
 					city.detail === 0 && variant !== "blocks"
 						? "There are no windows while Detail is 0%."
 						: null,
+			}),
+			percent("city.clouds", "Clouds", "How many clouds go over it, each with its shadow.", {
+				thrown: [20, 45],
+				thrownOften: 0.3,
 			}),
 			percent("city.shadowStrength", "Shadows", "How dark the shadows of the buildings are."),
 			percent("city.contrast", "Contrast", "How far apart the light and dark sides are.", {

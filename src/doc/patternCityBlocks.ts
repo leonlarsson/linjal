@@ -538,20 +538,6 @@ export const greenBlock = (
 	if (pond) {
 		patches.push({ ...pond, kind: "water" });
 	}
-	if (isLake) {
-		// A sail here and there.
-		const [isIn, i, j] = [random(), random(), random()];
-		if (isIn < 0.7) {
-			const at = {
-				i: lerp(block.i0, block.i1, 0.25 + i * 0.5),
-				j: lerp(block.j0, block.j1, 0.25 + j * 0.5),
-			};
-			standing.push({
-				away: at.i + at.j,
-				one: { kind: "tree", ...at, radius: 0.13, height: 0.62, isPointed: true, isSail: true },
-			});
-		}
-	}
 	for (const { place: tower, plot } of towers) {
 		standing.push({
 			away: plot.i1 + plot.j1,

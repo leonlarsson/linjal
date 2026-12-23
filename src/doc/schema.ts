@@ -1123,10 +1123,12 @@ export const CitySchema = z.object({
 	litShare: z.number().min(0).max(1).default(0.3),
 	/** How many trees there are. */
 	greenery: z.number().min(0).max(1).default(0.6),
-	/** From day at 0 to night at 1. */
-	night: z.number().min(0).max(1).default(0.15),
+	/** What time it is, from 0 to 24; past that it's the same hour of a later day, so a day can go round. */
+	hour: z.number().min(0).max(240).default(9),
 	/** How dark the shadows on the ground are. */
 	shadowStrength: z.number().min(0).max(1).default(0.45),
+	/** How many clouds there are over it. */
+	clouds: z.number().min(0).max(1).default(0),
 	/** How far apart a building's three tones are. */
 	contrast: z.number().min(0).max(1.5).default(1),
 	/** What buildings take their colors by: how tall they are, or the quarter they're in. */

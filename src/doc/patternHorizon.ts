@@ -117,15 +117,23 @@ export interface IHorizon {
 	cover: (face: IFace) => void;
 	/** Whether a place is in sight. */
 	isSeen: (x: number, y: number) => boolean;
-	/** How far up the page it's covered at most between two places. */
-	topBetween: (from: number, to: number) => number;
+	/** It as it is now between two places, to take up again later (`newHorizon()`). */
+	partOf: (from: number, to: number) => IHorizonPart;
 }
 
-/** The horizon over a picture's bottom edge, before anything stands in it. */
-export const newHorizon = (box: IBounds): IHorizon => {
+/** A stretch of a horizon as it was once: what comes to stand there later is hidden by the same. */
+export interface IHorizonPart {
+	box: IBounds;
+	xs: number[];
+	ys: number[];
+}
+
+/** The horizon over a picture's bottom edge, before anything stands in it, or a part of one. */
+export const newHorizon = (whole: IBounds, part?: IHorizonPart): IHorizon => {
+	const box = part?.box ?? whole;
 	// Its corners from left to right; two over one another where it jumps.
-	const xs: number[] = [box.minX, box.maxX];
-	const ys: number[] = [box.maxY, box.maxY];
+	const xs: number[] = part ? [...part.xs] : [box.minX, box.maxX];
+	const ys: number[] = part ? [...part.ys] : [box.maxY, box.maxY];
 
 	/** The last corner at or before a place. */
 	const cornerBefore = (x: number) => {
@@ -342,19 +350,22 @@ export const newHorizon = (box: IBounds): IHorizon => {
 	return {
 		seenOf,
 		cover,
+		partOf: (from, to) => {
+			const minX = clamp(from, box.minX, box.maxX);
+			const maxX = clamp(to, minX, box.maxX);
+			const first = cornerBefore(minX);
+			const last = Math.min(cornerBefore(maxX) + 1, xs.length - 1);
+			return {
+				box: { ...box, minX, maxX },
+				xs: xs.slice(first, last + 1),
+				ys: ys.slice(first, last + 1),
+			};
+		},
 		isSeen: (x, y) => {
 			if (x < box.minX || x > box.maxX || y < box.minY) {
 				return false;
 			}
 			return y < heightAt(cornerBefore(x), x);
-		},
-		topBetween: (from, to) => {
-			let i = cornerBefore(clamp(from, box.minX, box.maxX));
-			let top = heightAt(i, clamp(from, xs[i], xs[i + 1]));
-			for (i++; i < xs.length && xs[i] < to; i++) {
-				top = Math.min(top, ys[i]);
-			}
-			return i < xs.length ? Math.min(top, heightAt(i - 1, clamp(to, xs[i - 1], xs[i]))) : top;
 		},
 	};
 };
