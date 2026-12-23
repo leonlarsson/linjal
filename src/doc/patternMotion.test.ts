@@ -35,7 +35,7 @@ import {
 	withPatternAdded,
 	withPatternRemade,
 } from "./patterns";
-import type { TDoc, TKeyValue, TPattern } from "./schema";
+import { PatternWordSchema, type TDoc, type TKeyValue, type TPattern } from "./schema";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 300 };
 
@@ -259,7 +259,7 @@ describe("patterns that move", () => {
 		} as TPattern;
 		for (const preset of PATTERN_MOTIONS) {
 			const reason = preset.whyOff(settings);
-			if (["turn", "breathe", "flow"].includes(preset.id)) {
+			if (["turn", "breathe", "flow", "run"].includes(preset.id)) {
 				continue;
 			}
 			expect(reason, preset.id).toBeNull();
@@ -276,6 +276,27 @@ describe("patterns that move", () => {
 		}
 		const march = PATTERN_MOTIONS.find((one) => one.id === "march");
 		expect(march?.whyOff({ ...settings, lineStyle: "solid" })).toMatch(/dashed/);
+		// Run needs a word that goes on over and over, and brings it back to where it was.
+		const run = PATTERN_MOTIONS.find((one) => one.id === "run");
+		if (!run) {
+			throw new Error("No Run");
+		}
+		const worded = (layout: "once" | "rows") => ({
+			...settings,
+			words: [PatternWordSchema.parse({ id: "w1", text: "Ada", layout })],
+		});
+		expect(run.whyOff(settings)).toMatch(/word that repeats/);
+		expect(run.whyOff(worded("once"))).toMatch(/word that repeats/);
+		expect(run.whyOff(worded("rows"))).toBeNull();
+		const running = withPreset({ duration: 4, tracks: [] }, worded("rows"), run, {
+			speed: 1,
+			amount: 0,
+		});
+		expect([...presetsOn(worded("rows"), running).keys()]).toEqual(["run"]);
+		const shifts = [0, 2, 4].map(
+			(time) => settingsAt(worded("rows"), running, time).words[0].shift % 1,
+		);
+		expect(shifts).toEqual([0, 0.5, 0]);
 		// Cells that always fill the picture can only jump from one count to the next.
 		const breathe = PATTERN_MOTIONS.find((one) => one.id === "breathe");
 		const industrial = startingSettingsOf("nuIndustrial");
