@@ -1,0 +1,56 @@
+{
+	"name": "Dune",
+	"note": "One line back and forth across the picture, its rows bending as the land under them drifts (`fieldShift` 0 to 1). It never touches itself, however far it's bent: where its rows are pushed together the line thins with them. The colors lie across the picture, not along the line, so they hold still while it moves.",
+	"v": 8,
+	"pattern": {
+		"kind": "oneLine",
+		"variant": "switchback",
+		"seed": 1,
+		"size": 36,
+		"stray": 0,
+		"angle": 35,
+		"fieldShiftReach": 0.25,
+		"colors": [
+			"#0c1024",
+			"#ffd9a0",
+			"#ff7a59",
+			"#8d3cff"
+		],
+		"oneLine": {
+			"thickness": 0.6,
+			"endDots": [],
+			"coloring": "place",
+			"sways": [
+				{
+					"id": "s1",
+					"strength": 0.6,
+					"scale": 0.5
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "fieldShift",
+				"keys": [
+					{
+						"id": "fieldShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "fieldShift1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

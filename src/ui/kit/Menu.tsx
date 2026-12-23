@@ -42,7 +42,7 @@ interface IMenuTriggerProps {
 	iconOnly?: boolean;
 	/** With `iconOnly`: "sm" is the 20px square of a row's own button (a section header's). */
 	size?: "md" | "sm";
-	/** A tooltip on hover, for a trigger that is just an icon. */
+	/** A tooltip on hover, for a trigger that is just an icon, or a `button`. */
 	tooltip?: string;
 	/** Shown greyed, and doesn't open: there's nothing for its menu to act on. */
 	disabled?: boolean;
@@ -51,7 +51,14 @@ interface IMenuTriggerProps {
 	 * in a menu (Export). Its icon ticks and turns as a Button's does (`isDone`, `isBusy`), and
 	 * stands alone where there's no room for the words (`isCompact`).
 	 */
-	button?: { icon: TIconName; isDone?: boolean; isBusy?: boolean; isCompact?: boolean };
+	button?: {
+		icon: TIconName;
+		/** "sm" is as tall as a panel's fields. */
+		size?: "sm" | "md";
+		isDone?: boolean;
+		isBusy?: boolean;
+		isCompact?: boolean;
+	};
 }
 
 export const MenuTrigger = ({
@@ -65,7 +72,7 @@ export const MenuTrigger = ({
 	button,
 }: IMenuTriggerProps) => {
 	if (button) {
-		return (
+		const made = (
 			<BaseMenu.Trigger
 				aria-label={label}
 				disabled={disabled}
@@ -82,6 +89,7 @@ export const MenuTrigger = ({
 				}
 			/>
 		);
+		return tooltip ? <Tooltip label={tooltip}>{made}</Tooltip> : made;
 	}
 	const trigger = (
 		<BaseMenu.Trigger

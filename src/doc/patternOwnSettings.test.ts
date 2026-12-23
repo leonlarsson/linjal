@@ -36,13 +36,20 @@ import {
 	type TPatternOptions,
 	variantOf,
 	whyNoStyle,
-	withHotspotsOf,
 	withOwnListsOf,
 } from "./patterns";
 import { withStripeColors } from "./patternWeaveStripes";
 import { HeatSchema, PatternSchema, SashikoSchema, WeaveSchema } from "./schema";
 
-const KINDS = ["heatmap", "dither", "nuIndustrial", "sashiko", "ridgelines", "weave"] as const;
+const KINDS = [
+	"heatmap",
+	"dither",
+	"nuIndustrial",
+	"sashiko",
+	"ridgelines",
+	"weave",
+	"oneLine",
+] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -67,6 +74,13 @@ const otherValue = (settings: TSettings, one: TOwnSetting) => {
 	return (middle === (now as number) * by ? one.max : middle) / by;
 };
 
+/** What a kind's own settings are a list of, whose fields work the first. */
+const LISTS = [
+	...["grounds", "specks", "heroes", "grids", "seams", "hems", "mends", "stripes"],
+	...["lights", "peakBands", "streaks", "shines", "finishes"],
+	...["pulses", "sways", "swells", "glows", "endDots"],
+];
+
 const variantsOf = (kind: (typeof KINDS)[number]) =>
 	(patternKindOf(kind).variants ?? []).map((one) => one.value);
 
@@ -75,21 +89,7 @@ describe("the settings only one kind goes by", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.entries(startingSettingsOf("heatmap")[key]).flatMap(([name, value]) =>
-				[
-					"grounds",
-					"specks",
-					"heroes",
-					"grids",
-					"seams",
-					"hems",
-					"mends",
-					"stripes",
-					"lights",
-					"peakBands",
-					"finishes",
-					"streaks",
-					"shines",
-				].includes(name)
+				LISTS.includes(name)
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")
 							.map((part) => `${key}.${name}.*.${part}`)
@@ -109,6 +109,8 @@ describe("the settings only one kind goes by", () => {
 						"weave.areas",
 						"weave.warpStripes",
 						"weave.weftStripes",
+						"oneLine.focuses",
+						"oneLine.companions",
 					].includes(path),
 			)
 			.sort();
@@ -127,7 +129,8 @@ describe("the settings only one kind goes by", () => {
 					expect(PatternSchema.safeParse(settings).success, `${one.path} ${value}`).toBe(true);
 				}
 				expect(isKeyframable(start, ownPathIn(start, one.path)), one.path).toBe(
-					one.type === "number",
+					// How fast pulses go is a whole number of places a loop, all the way through it.
+					one.type === "number" && one.path !== "oneLine.pulses.*.speed",
 				);
 				expect(patternSettingName(start, ownPathIn(start, one.path))).toBe(one.name);
 			}
@@ -581,7 +584,7 @@ describe("hotspots placed by hand", () => {
 
 	it("are kept by Remix", () => {
 		const settings = placed([0.5, 0.5, 0.7], [0.2, 0.2, 0.7], [0.8, 0.2, 0.7]);
-		const remixed = withHotspotsOf(settings, { ...randomPattern(3, "heatmap"), count: 1 });
+		const remixed = withOwnListsOf(settings, { ...randomPattern(3, "heatmap"), count: 1 });
 		expect(remixed.heat.points).toEqual(settings.heat.points);
 		expect(remixed.count).toBe(3);
 	});

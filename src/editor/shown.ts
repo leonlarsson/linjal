@@ -33,6 +33,9 @@ const asOutline = (shape: TShape, width: number): TShape => ({
 		trimStart: 0,
 		trimEnd: 1,
 	},
+	points: shape.points.some(({ widthShare }) => widthShare !== undefined)
+		? shape.points.map(({ widthShare: _, ...point }) => point)
+		: shape.points,
 	edges: shape.edges.map((edge) =>
 		edge.width === null && !edge.isHidden ? edge : { ...edge, width: null, isHidden: false },
 	),
