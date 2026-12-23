@@ -1,7 +1,9 @@
 import { lightnessOf } from "#/lib/color";
 
+import { withLandformsStanding } from "./patternLandforms";
 import { ownPatch, ownValueOf } from "./patternOwnSettings";
 import { whyNoRepeat } from "./patternRepeats";
+import { withSkyKeptInSight, withSkyPlacedAnew } from "./patternSky";
 import {
 	makePattern,
 	patternKindOf,
@@ -18,6 +20,11 @@ import {
  */
 
 type TSettings = Omit<TPatternOptions, "box">;
+
+interface IPictureSize {
+	width: number;
+	height: number;
+}
 
 export const PATTERN_HOLDS = ["kind", "colors", "layout"] as const;
 export type TPatternHold = (typeof PATTERN_HOLDS)[number];
@@ -40,6 +47,9 @@ export const OWN_COLOR_SETTINGS = [
 	"sashiko.threadColoring",
 	"sashiko.shadeVariation",
 	"sashiko.accentShare",
+	"ridgelines.colorsBy",
+	"ridgelines.peakLine",
+	"ridgelines.peakBands",
 ];
 const FRAME_SETTINGS = ["margin", "marginPaint", "borders", "clipsToMargin"] as const;
 
@@ -78,13 +88,14 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 	if (from.kind === to.kind) {
 		return withOwnColorsOf(to, next);
 	}
-	const { heat, dither, nuIndustrial, sashiko } = to;
+	const { heat, dither, nuIndustrial, sashiko, ridgelines } = to;
 	return {
 		...next,
 		heat,
 		dither,
 		nuIndustrial,
 		sashiko,
+		ridgelines,
 		size: samePlaceIn(
 			from.size,
 			patternKindOf(from.kind).randomSizes,
@@ -98,9 +109,20 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 const withGlowFor = (from: TSettings, to: TSettings): TSettings => {
 	const isLight = lightnessOf(to.colors[0]) > 0.62;
 	const wasLight = lightnessOf(from.colors[0]) > 0.62;
-	return isLight && !wasLight && to.heat.glowStrength > 0
-		? { ...to, heat: { ...to.heat, glowStrength: 0 } }
-		: to;
+	if (!isLight || wasLight) {
+		return to;
+	}
+	const { heat, ridgelines } = to;
+	return {
+		...to,
+		heat: { ...heat, glowStrength: 0 },
+		ridgelines: {
+			...ridgelines,
+			glowStrength: 0,
+			// One someone placed has the halo they gave it.
+			orbs: ridgelines.orbs.map((orb) => (orb.isPlaced ? orb : { ...orb, halo: 0 })),
+		},
+	};
 };
 
 /**
@@ -152,18 +174,38 @@ export const randomPatternFor = (
 	return { ...thrown, repeats, repeatLayout };
 };
 
-/** A throw of everything that isn't held: Randomize, or with `keepsKind` Remix. */
+/** Another throw of the same settings, by another seed: Shuffle. */
+export const shuffled = <T extends TSettings>(
+	settings: T,
+	seed = settings.seed + 1,
+	picture?: IPictureSize,
+): T => withSkyKeptInSight(settings, { ...settings, seed }, picture);
+
+/**
+ * A throw of everything that isn't held: Randomize, or with `keepsKind` Remix. In a picture as
+ * large as `picture`, which says where the land comes to stand in it.
+ */
 export const thrownFrom = <T extends TSettings>(
 	settings: T,
 	seed: number,
 	held: THeld,
 	keepsKind = false,
+	picture?: IPictureSize,
 ): T => {
 	const kind = keepsKind || held.kind ? settings.kind : undefined;
 	const thrown = randomPatternFor(settings, seed, kind);
 	// What someone placed or chose is theirs to keep, as long as the pattern stays what it is.
 	const kept = kind ? withOwnListsOf(settings, thrown) : thrown;
-	return { ...settings, ...withHeld(settings, kept, held) };
+	const all = { ...settings, ...withHeld(settings, kept, held) };
+	if (!kind) {
+		return all;
+	}
+	// Peaks and valleys someone placed stay where they are on the land, however it's looked at.
+	const made = withLandformsStanding(settings, all);
+	// Suns and moons someone placed are kept for what they are; another land gives them new places.
+	return held.layout
+		? withSkyKeptInSight(settings, made, picture)
+		: withSkyPlacedAnew(made, picture);
 };
 
 /** A pattern small enough to make in a moment, whose lines and marks are where they'd be in a large one. */

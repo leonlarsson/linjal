@@ -1,0 +1,73 @@
+{
+	"name": "Highlands",
+	"note": "Filled land lit from one side, white where it's high. Neighboring lines are much alike (`likeness` 0.85), or the light would flicker from strip to strip as they pass.",
+	"v": 6,
+	"pattern": {
+		"kind": "ridgelines",
+		"variant": "range",
+		"seed": 3,
+		"count": 67,
+		"size": 320,
+		"stray": 0.4,
+		"height": 0.5,
+		"lineWidth": 0.5,
+		"colors": [
+			"#090d1a",
+			"#33507f",
+			"#8fb7e8",
+			"#f3f7ff"
+		],
+		"ridgelines": {
+			"landFill": "flat",
+			"lights": [
+				{
+					"id": "l1",
+					"strength": 0.8
+				}
+			],
+			"likeness": 0.85,
+			"colorsBy": "peaks",
+			"peakBands": [
+				{
+					"id": "b1",
+					"from": 0.55
+				}
+			],
+			"depth": 0.6,
+			"roomBelow": -0.15,
+			"orbs": [
+				{
+					"id": "o1",
+					"size": 0.22,
+					"x": 0.3,
+					"y": 0.2,
+					"halo": 0.8
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 26,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift1",
+						"time": 26,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

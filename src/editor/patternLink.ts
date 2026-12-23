@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { LARGEST_SIDE } from "#/doc/artboard";
 import { newDoc } from "#/doc/makers";
+import { shuffled } from "#/doc/patternHolds";
+import { startingLandformsOf } from "#/doc/patternLandforms";
 import {
 	PatternMotionSchema,
 	STILL,
@@ -9,6 +11,7 @@ import {
 	tracksOfMotion,
 } from "#/doc/patternMotion";
 import { OWN_KEYS, withOwnScaled } from "#/doc/patternOwnSettings";
+import { withSkyPlacedAnew } from "#/doc/patternSky";
 import {
 	DEFAULT_PATTERN,
 	drawsLines,
@@ -34,7 +37,7 @@ const SettingsSchema = PatternSchema.omit({ box: true });
  * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
  * into ones that draw what it drew, so no link out there changes.
  */
-export const PATTERN_LINK_VERSION = 5;
+export const PATTERN_LINK_VERSION = 6;
 
 /**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
@@ -79,6 +82,24 @@ export const tileSettingsOf = (grid: TPatternGrid, index: number): TPatternSetti
 		margin: 0,
 	};
 
+/** How large each tile is, how far apart they are, and how much smaller its pattern is for that. */
+const tileRoomOf = (picture: IPatternPicture) => {
+	const { width, height } = wholeSizeOf(picture);
+	const { columns, rows, gap: wanted } = picture.grid;
+	// The gap gives way before the tiles do.
+	const gap = Math.min(wanted, width / (columns * 2 + 1), height / (rows * 2 + 1));
+	const tileWidth = (width - gap * (columns + 1)) / columns;
+	const tileHeight = (height - gap * (rows + 1)) / rows;
+	const scale = Math.min(Math.max(Math.min(tileWidth, tileHeight) / FULL_SIDE, 0.2), 1);
+	return { gap, width: tileWidth, height: tileHeight, scale };
+};
+
+/** The picture a tile's settings are for, before they're sized down to it. */
+export const fullTileOf = (picture: IPatternPicture) => {
+	const { width, height, scale } = tileRoomOf(picture);
+	return { width: width / scale, height: height / scale };
+};
+
 /** A grid with every tile's pattern made again from what it is now, each kept as the tile's own. */
 const withEveryTile = (
 	grid: TPatternGrid,
@@ -94,15 +115,19 @@ const withEveryTile = (
 });
 
 /** Remix all: new colors, style and settings for every tile, each keeping its kind, from a seed. */
-export const remixedGrid = (grid: TPatternGrid, seed: number): TPatternGrid =>
-	withEveryTile(grid, (tile, index) => ({
-		...withOwnListsOf(tile, randomPattern(seed * 1009 + index, tile.kind)),
-		margin: 0,
-	}));
+export const remixedGrid = (picture: IPatternPicture, seed: number): TPatternGrid => {
+	const size = fullTileOf(picture);
+	return withEveryTile(picture.grid, (tile, index) => {
+		const thrown = withOwnListsOf(tile, randomPattern(seed * 1009 + index, tile.kind));
+		return withSkyPlacedAnew({ ...thrown, margin: 0 }, size);
+	});
+};
 
 /** Shuffle all: another throw of every tile's settings, as Shuffle is of one pattern's. */
-export const shuffledGrid = (grid: TPatternGrid): TPatternGrid =>
-	withEveryTile(grid, (tile) => ({ ...tile, seed: tile.seed + 1 }));
+export const shuffledGrid = (picture: IPatternPicture): TPatternGrid => {
+	const size = fullTileOf(picture);
+	return withEveryTile(picture.grid, (tile) => shuffled(tile, tile.seed + 1, size));
+};
 
 /**
  * How large the whole picture is: the size it's given, or, for a grid whose size is each
@@ -119,13 +144,8 @@ export const wholeSizeOf = ({ grid, width, height }: IPatternPicture) =>
 /** A grid's tiles: where each is on the picture, and the random pattern that fills it, sized down to it. */
 export const gridTilesOf = (picture: IPatternPicture): TPatternOptions[] => {
 	const { grid } = picture;
-	const { width, height } = wholeSizeOf(picture);
 	const { columns, rows } = grid;
-	// The gap gives way before the tiles do.
-	const gap = Math.min(grid.gap, width / (columns * 2 + 1), height / (rows * 2 + 1));
-	const tileWidth = (width - gap * (columns + 1)) / columns;
-	const tileHeight = (height - gap * (rows + 1)) / rows;
-	const scale = Math.min(Math.max(Math.min(tileWidth, tileHeight) / FULL_SIDE, 0.2), 1);
+	const { gap, width: tileWidth, height: tileHeight, scale } = tileRoomOf(picture);
 	const made: TPatternOptions[] = [];
 	for (let index = 0; index < columns * rows; index++) {
 		const minX = gap + (index % columns) * (tileWidth + gap);
@@ -216,6 +236,8 @@ const withoutUnused = (settings: TPatternSettings): Partial<TPatternSettings> =>
 		Object.entries(settings).filter(
 			([key, value]) =>
 				!(LEFT_OUT_UNCHANGED as readonly string[]).includes(key) ||
+				// What a land without peaks of its own starts with goes by its style, so a link says it.
+				(key === "ridgelines" && settings.kind === "ridgelines") ||
 				JSON.stringify(value) !==
 					JSON.stringify(DEFAULT_PATTERN[key as (typeof LEFT_OUT_UNCHANGED)[number]]),
 		),
@@ -286,11 +308,25 @@ const version2To3 = (pattern: Record<string, unknown>) => pattern;
 /** Version 3 to 4 added Nu Industrial: again, only what's thrown changed. */
 const version3To4 = (pattern: Record<string, unknown>) => pattern;
 
-/** Version 4 to 5 added more kinds: again, only what's thrown changed. */
+/** Version 4 to 5 added Sashiko: again, only what's thrown changed. */
 const version4To5 = (pattern: Record<string, unknown>) => pattern;
 
+/** Version 5 to 6 added Ridgelines: again, only what's thrown changed. */
+const version5To6 = (pattern: Record<string, unknown>) => pattern;
+
+/** A land whose link says nothing of its peaks and valleys has those its style starts with. */
+const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
+	const land = (pattern.ridgelines ?? {}) as Record<string, unknown>;
+	return pattern.kind !== "ridgelines" || typeof land !== "object" || land.landforms
+		? pattern
+		: {
+				...pattern,
+				ridgelines: { ...land, landforms: startingLandformsOf(String(pattern.variant ?? "")) },
+			};
+};
+
 /** Each step from a version to the next that changed what the same settings draw, in order. */
-const STEPS = [version0To1, version1To2, version2To3, version3To4, version4To5];
+const STEPS = [version0To1, version1To2, version2To3, version3To4, version4To5, version5To6];
 
 /**
  * The last version whose links never say which kinds their grid throws: every one there was. A
@@ -304,9 +340,11 @@ const LAST_WITHOUT_KINDS = 2;
  * raises `PATTERN_LINK_VERSION` and adds its step here.
  */
 const olderToNow = (version: number, pattern: object): object =>
-	STEPS.slice(Math.max(version, 0)).reduce(
-		(settings, step) => step(settings),
-		pattern as Record<string, unknown>,
+	withLandformsSaid(
+		STEPS.slice(Math.max(version, 0)).reduce(
+			(settings, step) => step(settings),
+			pattern as Record<string, unknown>,
+		),
 	);
 
 /**

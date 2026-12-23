@@ -8,7 +8,7 @@ import {
 	thrownFrom,
 	withFrameOf,
 } from "./patternHolds";
-import { newHotspot, ownPatch, ownValueOf } from "./patternOwnSettings";
+import { newHotspot, ownPatch, ownValueOf, placedListsOf } from "./patternOwnSettings";
 import {
 	DEFAULT_PATTERN,
 	makePattern,
@@ -174,6 +174,50 @@ describe("throws with holds", () => {
 				accentShare: own.accentShare,
 				shadeVariation: own.shadeVariation,
 			});
+		}
+	});
+
+	it("keep a sky someone changed, and lights of their own, but throw one that was thrown", () => {
+		const land = randomPattern(2, "ridgelines");
+		const placed = { ...land, ...placedListsOf(land)[1].withAdded({ x: 0.2, y: 0.3 }).patch };
+		const { orbs } = placed.ridgelines;
+		expect(orbs.length).toBe(land.ridgelines.orbs.length + 1);
+		// Each is what it was; where it is goes by the new land (`patternSky.test.ts`).
+		const kept = thrownFrom(placed, 9, NOTHING_HELD, true).ridgelines.orbs;
+		expect(kept.map((orb, i) => ({ ...orb, x: orbs[i].x, y: orbs[i].y }))).toEqual(orbs);
+		expect(thrownFrom(land, 9, NOTHING_HELD, true).ridgelines).toEqual(
+			randomPattern(9, "ridgelines").ridgelines,
+		);
+		const [light] = land.ridgelines.lights;
+		const lights = [light, { ...light, id: "l2", strength: -0.5 }];
+		const lit = { ...land, ridgelines: { ...land.ridgelines, lights } };
+		expect(thrownFrom(lit, 9, NOTHING_HELD, true).ridgelines.lights).toEqual(lights);
+	});
+
+	it("hold how a land lays its colors with the colors", () => {
+		const land = randomPattern(2, "ridgelines");
+		const peakBands = [
+			{ id: "b1", from: 0.3, tone: 0.5 },
+			{ id: "b2", from: 0.7, tone: 1 },
+		];
+		const byPeaks = {
+			...land,
+			ridgelines: { ...land.ridgelines, colorsBy: "peaks" as const, peakLine: 0.42, peakBands },
+		};
+		for (const seed of [1, 2, 3, 4]) {
+			const { ridgelines } = thrownFrom(byPeaks, seed, { ...NOTHING_HELD, colors: true }, true);
+			expect([ridgelines.colorsBy, ridgelines.peakLine]).toEqual(["peaks", 0.42]);
+			expect(ridgelines.peakBands).toEqual(peakBands);
+		}
+	});
+
+	it("give a land its own settings when the layout of another kind is held", () => {
+		for (let seed = 1, seen = 0; seen < 3; seed++) {
+			const thrown = thrownFrom(randomPattern(4, "waves"), seed, { ...NOTHING_HELD, layout: true });
+			if (thrown.kind === "ridgelines") {
+				seen++;
+				expect(thrown.ridgelines).toEqual(randomPattern(seed).ridgelines);
+			}
 		}
 	});
 

@@ -12,8 +12,13 @@ import {
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { motionAfterThrow, type TPatternMotion, withSettingsEdit } from "#/doc/patternMotion";
-import { MOST_HOTSPOTS, newHotspot, withHotspotAt, withoutHotspot } from "#/doc/patternOwnSettings";
+import {
+	motionAfterThrow,
+	type TPatternMotion,
+	withMovingSkyKept,
+	withSettingsEdit,
+} from "#/doc/patternMotion";
+import { type IPlacedList, placedListsOf } from "#/doc/patternOwnSettings";
 import { isRepeating } from "#/doc/patternRepeats";
 import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, variantOf } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
@@ -23,6 +28,7 @@ import { straightTileOf } from "#/editor/patternCss";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
+	fullTileOf,
 	gridTilesOf,
 	type IPatternPicture,
 	MOST_GRID_SIDE,
@@ -61,7 +67,6 @@ import { usePatternList } from "#/render/usePatternList";
 import { AboutDialog } from "./AboutDialog";
 import { BottomBar } from "./BottomBar";
 import { ExportDocDialog } from "./ExportDialog";
-import { HotspotHandles, type IHotspotPlacing, PlacingBar, shareInPicture } from "./HotspotHandles";
 import {
 	Button,
 	ColorField,
@@ -90,8 +95,15 @@ import {
 } from "./kit";
 import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
-import { type IPatternMoves, PatternSettings, SettingsShown, Throws } from "./PatternSettings";
+import {
+	type IPatternMoves,
+	type IPicturePlaces,
+	PatternSettings,
+	SettingsShown,
+	Throws,
+} from "./PatternSettings";
 import { PatternVariations } from "./PatternVariations";
+import { type IPlacingOnPicture, PlaceHandles, PlacingBar, shareInPicture } from "./PlaceHandles";
 import { ShareDialog } from "./ShareDialog";
 import { SupportLink, SupportMenuItem } from "./SupportLink";
 import { type ITilesLook, useTilesLook } from "./TilesLook";
@@ -350,8 +362,8 @@ interface IPreviewProps {
 	player?: ReactNode;
 	/** It moves: the picture at each frame of its loop, made in turn and kept (`usePatternList()`). */
 	loop?: IPatternPicture[];
-	/** Hotspots are placed on it: a click adds one, and each has a handle. */
-	placing?: IHotspotPlacing;
+	/** Hotspots or orbs are placed on it: a click adds one, and each has a handle. */
+	placing?: IPlacingOnPicture;
 	/** It's a tile that repeats: how many of its copies are looked at. */
 	tiles?: ITilesLook;
 }
@@ -655,7 +667,7 @@ const Preview = ({
 						const x = (event.clientX - bounds.left - left) / zoom;
 						const y = (event.clientY - bounds.top - top) / zoom;
 						if (placing) {
-							const at = shareInPicture(placing.settings, whole, [x, y]);
+							const at = shareInPicture(placing.margin, whole, [x, y]);
 							if (at) {
 								placing.onAdd(...at);
 							}
@@ -688,9 +700,7 @@ const Preview = ({
 						/>
 					)}
 
-					{placing && (
-						<HotspotHandles placing={placing} width={whole.width} height={whole.height} />
-					)}
+					{placing && <PlaceHandles placing={placing} width={whole.width} height={whole.height} />}
 				</div>
 			</div>
 
@@ -1163,7 +1173,8 @@ const OwnPatternPage = () => {
 		[past, picture, future],
 	);
 	// A variation taken is a throw like Remix: what moves the pattern is made again for it.
-	const takeVariation = (next: TPatternSettings) => {
+	const takeVariation = (taken: TPatternSettings) => {
+		const next = withMovingSkyKept(motion, settings, taken);
 		if (motion.tracks.length === 0) {
 			setPicture({ ...picture, settings: next });
 			return;
@@ -1172,36 +1183,40 @@ const OwnPatternPage = () => {
 		setPicture({ ...picture, settings: next, motion: moved });
 		followMotion(moved);
 	};
-	// Hotspots placed on the picture itself, a heat map's; it ends with the heat map.
-	const hasHotspots = !grid.enabled && settings.kind === "heatmap";
-	const [placesHotspots, setPlacesHotspots] = useState(false);
-	const [pickedHotspot, setPickedHotspot] = useState<string | null>(null);
+	// Hotspots or orbs placed on the picture itself; it ends when another kind is picked.
+	const [placingIn, setPlacingIn] = useState<IPlacedList["id"] | null>(null);
+	const placedList = grid.enabled
+		? undefined
+		: placedListsOf(shownSettings).find((one) => one.id === placingIn);
+	const [pickedPlaceIds, setPickedPlaceIds] = useState<IPicturePlaces["pickedIds"]>({});
+	const pickPlace = (list: IPlacedList["id"], id: string) =>
+		setPickedPlaceIds((ids) => ({ ...ids, [list]: id }));
+	const [addingToPicture, setAddingToPicture] = useState<string | null>(null);
 	useEffect(() => {
-		if (!hasHotspots) {
-			setPlacesHotspots(false);
-		}
-	}, [hasHotspots]);
-	const { heat } = shownSettings;
-	const placing: IHotspotPlacing | undefined =
-		placesHotspots && hasHotspots && view === "one"
+		setPlacingIn(null);
+	}, [grid.enabled, settings.kind]);
+	const placing: IPlacingOnPicture | undefined =
+		placedList && view === "one"
 			? {
-					settings: shownSettings,
-					pickedId: pickedHotspot,
-					onPick: setPickedHotspot,
+					list: placedList,
+					margin: shownSettings.margin,
+					pickedId: pickedPlaceIds[placedList.id] ?? null,
+					onPick: (id) => pickPlace(placedList.id, id),
+					adding: addingToPicture,
+					onAddingChange: setAddingToPicture,
 					onAdd: (x, y) => {
-						if (heat.points.length < MOST_HOTSPOTS) {
-							const added = newHotspot(heat.points, { x, y });
-							changeSettings({
-								...shownSettings,
-								heat: { ...heat, points: [...heat.points, added] },
-							});
-							setPickedHotspot(added.id);
+						if (placedList.items.length < placedList.most) {
+							const { patch, id } = placedList.withAdded({ x, y }, addingToPicture ?? undefined);
+							changeSettings({ ...shownSettings, ...patch });
+							pickPlace(placedList.id, id);
 						}
 					},
 					onMove: (id, x, y) =>
-						changeSettings({ ...shownSettings, heat: withHotspotAt(heat, id, x, y) }),
-					onRemove: (id) => changeSettings({ ...shownSettings, heat: withoutHotspot(heat, id) }),
-					onDone: () => setPlacesHotspots(false),
+						changeSettings({ ...shownSettings, ...placedList.withMoved(id, x, y) }),
+					onRemove: (id) => changeSettings({ ...shownSettings, ...placedList.without(id) }),
+					onTip: (id, size, tip) =>
+						changeSettings({ ...shownSettings, ...placedList.withTip?.(id, size, tip) }),
+					onDone: () => setPlacingIn(null),
 				}
 			: undefined;
 	const resizeSide = (next: number) => {
@@ -1369,7 +1384,7 @@ const OwnPatternPage = () => {
 						onChange={(layout) => {
 							if (layout !== "grid") {
 								showView(layout);
-								setPlacesHotspots(false);
+								setPlacingIn(null);
 							}
 							if (grid.enabled !== (layout === "grid")) {
 								changeGrid({ enabled: layout === "grid" });
@@ -1531,6 +1546,7 @@ const OwnPatternPage = () => {
 									settings={tileSettings}
 									swatches={palette}
 									undo={hasUndoInColumn ? undoButtons : undefined}
+									pictureSize={fullTileOf(picture)}
 									onChange={(next) => setTile(tile, next)}
 								/>
 							</>
@@ -1540,8 +1556,8 @@ const OwnPatternPage = () => {
 									isForAll
 									undo={hasUndoInColumn ? undoButtons : undefined}
 									onRandomize={() => changeGrid({ seed: grid.seed + 1, ownTiles: {} })}
-									onRemix={() => changeGrid(remixedGrid(grid, Math.floor(Math.random() * 1e9)))}
-									onShuffle={() => changeGrid(shuffledGrid(grid))}
+									onRemix={() => changeGrid(remixedGrid(picture, Math.floor(Math.random() * 1e9)))}
+									onShuffle={() => changeGrid(shuffledGrid(picture))}
 								/>
 
 								<div className={styles.section}>
@@ -1626,17 +1642,17 @@ const OwnPatternPage = () => {
 								swatches={palette}
 								moves={patternMoves}
 								undo={hasUndoInColumn ? undoButtons : undefined}
-								hotspotPlaces={{
-									isOn: !!placing,
+								places={{
+									placingIn: placing ? placing.list.id : null,
 									// They're placed on the pattern alone, where it's large.
-									onToggle: (isOn) => {
-										setPlacesHotspots(isOn);
-										if (isOn) {
+									onPlacingIn: (list) => {
+										setPlacingIn(list);
+										if (list) {
 											showView("one");
 										}
 									},
-									pickedId: pickedHotspot,
-									onPick: setPickedHotspot,
+									pickedIds: pickedPlaceIds,
+									onPick: pickPlace,
 								}}
 								pictureSize={{ width, height }}
 								onChange={changeSettings}
