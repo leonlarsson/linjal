@@ -14,8 +14,9 @@ import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import { type TPatternMotion, withSettingsEdit } from "#/doc/patternMotion";
 import { MOST_HOTSPOTS, newHotspot, withHotspotAt, withoutHotspot } from "#/doc/patternOwnSettings";
-import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
+import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
+import { firstPattern } from "#/editor/firstPatterns";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
@@ -152,12 +153,13 @@ const BACK_TO_LINK_ABOUT = "Puts the pattern back as the link you opened had it.
 
 /**
  * What the page opens with: the pattern a link it was opened by holds (someone's shared
- * pattern, which this browser then keeps), else the one this browser showed last, else a
- * pattern thrown at random. `fromLink` is the pattern as the link had it, kept for Back to link.
+ * pattern, which this browser then keeps), else the one this browser showed last, else, on a
+ * first visit, one of those picked for it. `fromLink` is the pattern as the link had it, kept
+ * for Back to link.
  */
 const openingOf = (): { picture: IPatternPicture; fromLink: IPatternPicture | null } => {
 	const fallback = {
-		settings: randomPattern(Math.floor(Math.random() * 1_000_000_000)),
+		settings: firstPattern(),
 		grid: DEFAULT_GRID,
 		width: SIZES[0].width,
 		height: SIZES[0].height,
