@@ -19,6 +19,7 @@ import {
 	turnedAbout,
 	withinBox,
 } from "./patternParts";
+import { fittedGrid, gridCell, type IWrap, movedBy } from "./patternWrap";
 
 /**
  * The tilings a mesh pattern is made of: each kind's cells as outlines, and what a cell is in
@@ -38,6 +39,12 @@ export interface IMesh {
 	shades?: number[];
 	/** Its cells all go round the same way, and irregular enough, one can fold over the next. */
 	canFold?: boolean;
+	/** On a tile that repeats, each cell's number in the tile: copies of one cell share it. */
+	cellOf?: number[];
+	/** The middle of each numbered cell, for cells that run on past what's shown. */
+	middles?: TVec[];
+	/** How long the lines along its cells are before they're the same again, where they never end. */
+	lineLength?: number;
 }
 
 const mod = (value: number, by: number) => ((value % by) + by) % by;
@@ -74,13 +81,14 @@ const rectanglesIn = (
  * Cells round points thrown about the box, each everything nearer its own point than any
  * other's: rounded, uneven polygons that fit together like cells under a lens.
  */
-export const cellsIn = ({ box, size, stray, seed }: TPatternOptions): IMesh => {
+export const cellsIn = ({ box, size, stray, seed }: TPatternOptions, wrap?: IWrap): IMesh => {
 	const random = seededRandom(seed);
 	const side = sizeFor(box, size, 1.1);
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
-	const columns = Math.max(Math.round(width / side), 1);
-	const rows = Math.max(Math.round(height / side), 1);
+	const grid = wrap && fittedGrid(wrap, [side, side]);
+	const columns = grid?.columns ?? Math.max(Math.round(width / side), 1);
+	const rows = grid?.rows ?? Math.max(Math.round(height / side), 1);
 	const [across, down] = [width / columns, height / rows];
 	// Never quite a grid, which would be squares.
 	const reach = 0.08 + stray * 0.42;
@@ -93,16 +101,33 @@ export const cellsIn = ({ box, size, stray, seed }: TPatternOptions): IMesh => {
 			],
 		),
 	);
+	/** A site by its place in the grid, which goes on over the edges of a tile that repeats. */
+	const siteAt = (column: number, row: number): TVec | undefined => {
+		if (!wrap) {
+			return sites[row]?.[column];
+		}
+		const own = gridCell(wrap, columns, rows, column, row);
+		return movedBy([sites[own.row][own.column]], own.by)[0];
+	};
 	const cells: TVec[][] = [];
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			const site = sites[row][column];
-			let cell = cornersOf(box);
+			let cell = cornersOf(
+				wrap
+					? {
+							minX: site[0] - across * 4,
+							minY: site[1] - down * 4,
+							maxX: site[0] + across * 4,
+							maxY: site[1] + down * 4,
+						}
+					: box,
+			);
 			// Points can stray at most half a cell, so the nearest are within two rows and columns.
 			for (let dr = -2; dr <= 2; dr++) {
 				for (let dc = -2; dc <= 2; dc++) {
-					const other = sites[row + dr]?.[column + dc];
-					if (!other || other === site) {
+					const other = siteAt(column + dc, row + dr);
+					if (!other || (dr === 0 && dc === 0)) {
 						continue;
 					}
 					const half: TVec = [(site[0] + other[0]) / 2, (site[1] + other[1]) / 2];

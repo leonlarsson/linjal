@@ -433,6 +433,34 @@ const drawEditing = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 	}
 };
 
+/** The lines being drawn where they repeat, fainter than under the pointer. */
+const drawCopies = (
+	ctx: TContext,
+	state: TState,
+	{ lines, curves, trail, copies }: IToolOverlay,
+) => {
+	ctx.save();
+	ctx.strokeStyle = withAlpha(canvasTokens().accent, 0.55);
+	ctx.lineWidth = 1;
+	ctx.beginPath();
+	for (const copy of copies) {
+		const onScreen = (p: TVec) => toScreen(state.view, applyMatrix(copy, p));
+		for (const [from, to] of lines) {
+			ctx.moveTo(...onScreen(from));
+			ctx.lineTo(...onScreen(to));
+		}
+		for (const [a, b, c, d] of curves) {
+			ctx.moveTo(...onScreen(a));
+			ctx.bezierCurveTo(...onScreen(b), ...onScreen(c), ...onScreen(d));
+		}
+		trail.forEach((p, i) => {
+			ctx[i === 0 ? "moveTo" : "lineTo"](...onScreen(p));
+		});
+	}
+	ctx.stroke();
+	ctx.restore();
+};
+
 const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 	const tokens = canvasTokens();
 	const onScreen = (p: TVec) => toScreen(state.view, p);
@@ -460,6 +488,9 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 		}
 	});
 	ctx.stroke();
+	if (overlay.copies.length > 0) {
+		drawCopies(ctx, state, overlay);
+	}
 
 	if (overlay.sample) {
 		drawSample(ctx, tokens, toScreen(state.view, overlay.sample.at), overlay.sample);

@@ -42,6 +42,12 @@ interface IOwnSetting<T = TSettings> {
 	whyOff?: (settings: T) => string | null;
 }
 
+/** A word for a whole pattern that a slider moves it towards (`doc/patternMoods.ts`). */
+export type TPatternMood = "busy" | "wild" | "loud" | "light";
+
+/** The moods that move a setting, each up (1) or down (-1) as the mood goes up. */
+export type TMoodWays = Partial<Record<TPatternMood, 1 | -1>>;
+
 export interface IOwnNumber<T = TSettings> extends IOwnSetting<T> {
 	type: "number";
 	/** The range its slider has, as the field shows it (`by` times the setting). */
@@ -57,6 +63,13 @@ export interface IOwnNumber<T = TSettings> extends IOwnSetting<T> {
 	thrownOften?: number;
 	/** Measured in px, so a smaller tile or picture takes it smaller. */
 	isInPx?: boolean;
+	/** The moods it goes along with, for a setting that makes a pattern busier, wilder, louder or lighter. */
+	moods?: TMoodWays;
+	/**
+	 * How far the moods take it, as the field shows it, for one that's thrown as part of a whole
+	 * look (`withOneLineLook()`), and so has no `thrown` of its own to go by.
+	 */
+	moodRange?: [number, number];
 }
 
 export interface IOwnChoice<T = TSettings> extends IOwnSetting<T> {
@@ -91,7 +104,16 @@ const percent = <T = TSettings>(
 	more: Partial<
 		Pick<
 			IOwnNumber<T>,
-			"min" | "max" | "step" | "thrown" | "thrownOften" | "whyOff" | "ownerPath" | "label"
+			| "min"
+			| "max"
+			| "step"
+			| "thrown"
+			| "thrownOften"
+			| "whyOff"
+			| "ownerPath"
+			| "label"
+			| "moods"
+			| "moodRange"
 		>
 	> = {},
 ): IOwnNumber<T> => ({
@@ -150,12 +172,13 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				max: 400,
 				step: 1,
 				thrown: [50, 200],
+				moods: { busy: 1 },
 			},
 			percent(
 				"heat.bundling",
 				"Bundling",
 				"How much paths going the same way keep together: at 100% they run as one road.",
-				{ thrown: [30, 95], whyOff: noPaths },
+				{ thrown: [30, 95], moods: { wild: -1 }, whyOff: noPaths },
 			),
 			percent(
 				"heat.linger",
@@ -171,7 +194,11 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				"heat.strayShare",
 				"Strays",
 				"How many paths leave for open ground instead of another hotspot.",
-				{ thrown: [0, 45], whyOff: (settings) => goesBetween(settings) ?? noPaths(settings) },
+				{
+					thrown: [0, 45],
+					moods: { wild: 1 },
+					whyOff: (settings) => goesBetween(settings) ?? noPaths(settings),
+				},
 			),
 			percent(
 				"heat.swell",
@@ -214,7 +241,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				"heat.exposure",
 				"Exposure",
 				"How hot it all is: at 100% the most travelled places just reach the last color.",
-				{ max: 400, step: 5, thrown: [80, 150] },
+				{ max: 400, step: 5, thrown: [80, 150], moods: { loud: 1 } },
 			),
 			percent(
 				"heat.contrast",
@@ -226,6 +253,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				max: 300,
 				step: 5,
 				thrown: [40, 200],
+				moods: { loud: 1, light: -1 },
 			}),
 			{
 				type: "number",
@@ -315,6 +343,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				max: 4000,
 				step: 10,
 				thrown: [0, 1600],
+				moods: { busy: 1 },
 			},
 			{
 				type: "number",
@@ -337,7 +366,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				"heat.specks.*.spread",
 				"Speck spread",
 				"How far from the paths specks lie: most stay close, a few go all the way.",
-				{ thrown: [5, 80], whyOff: noSpecks },
+				{ thrown: [5, 80], moods: { wild: 1 }, whyOff: noSpecks },
 			),
 			percent(
 				"heat.specks.*.twinkle",
@@ -397,6 +426,7 @@ const DITHER_GROUPS: IOwnGroup[] = [
 			}),
 			percent("dither.glitch", "Glitch", "How far rows are pushed sideways out of step.", {
 				thrown: [5, 45],
+				moods: { wild: 1 },
 				thrownOften: 0.12,
 			}),
 		],
@@ -411,6 +441,7 @@ const DITHER_GROUPS: IOwnGroup[] = [
 				max: 500,
 				step: 5,
 				thrown: [60, 170],
+				moods: { busy: -1 },
 			}),
 			percent(
 				"dither.brightness",
@@ -426,6 +457,7 @@ const DITHER_GROUPS: IOwnGroup[] = [
 			),
 			percent("dither.warp", "Warp", "How far it's pulled out of shape.", {
 				thrown: [15, 70],
+				moods: { wild: 1 },
 				thrownOften: 0.4,
 			}),
 			percent("dither.edgeFade", "Edge fade", "How much it fades out towards the edges.", {
@@ -450,6 +482,7 @@ const DITHER_GROUPS: IOwnGroup[] = [
 				max: 300,
 				step: 5,
 				thrown: [30, 120],
+				moods: { loud: 1, light: -1 },
 				thrownOften: 0.35,
 			}),
 			{
@@ -523,6 +556,7 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 				"How much of it has something printed on it: low leaves it nearly empty.",
 				{
 					thrown: [3, 38],
+					moods: { busy: 1 },
 					whyOff: ({ variant }) =>
 						variant === "icons" ? "The Icons style has icons alone." : null,
 				},
@@ -536,6 +570,7 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 				max: 12,
 				step: 1,
 				thrown: [1, 6],
+				moods: { busy: 1 },
 				whyOff: noDealtMarks,
 			},
 			percent(
@@ -544,6 +579,7 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 				"How much of it is plates and fields in the other colors.",
 				{
 					thrown: [5, 45],
+					moods: { loud: 1 },
 					whyOff: ({ variant }) =>
 						variant === "poster" ? "A Poster has the fields its composition has." : null,
 				},
@@ -574,6 +610,7 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 				"How many plates have a code and a number along their top.",
 				{
 					thrown: [20, 90],
+					moods: { busy: 1 },
 					whyOff: ({ variant }) =>
 						variant === "panels" ? null : "Only the Panels style has small print.",
 				},
@@ -786,6 +823,7 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 				max: 12,
 				step: 1,
 				thrown: [1, 4],
+				moods: { busy: -1 },
 				whyOff: noGridMarks,
 			},
 			percent("nuIndustrial.grids.*.size", "Grid mark size", "How large a grid mark is.", {
@@ -1039,7 +1077,11 @@ const ONE_LINE_GROUPS: IOwnGroup[] = [
 				step: 1,
 				whyOff: noLinePulses,
 			},
-			percent("oneLine.glows.*.strength", "Glow", "How strongly the line glows.", { max: 300 }),
+			percent("oneLine.glows.*.strength", "Glow", "How strongly the line glows.", {
+				max: 300,
+				moods: { loud: 1, light: -1 },
+				moodRange: [0, 40],
+			}),
 			{
 				type: "number",
 				path: "oneLine.glows.*.reach",
@@ -1065,6 +1107,7 @@ const ONE_LINE_GROUPS: IOwnGroup[] = [
 				"oneLine.sways.*.strength",
 				"Sway",
 				"Bends the whole of it like cloth, never so far that it crosses itself. The Drift motion moves it.",
+				{ moods: { wild: 1 }, moodRange: [0, 70] },
 			),
 			percent(
 				"oneLine.sways.*.scale",
@@ -1087,6 +1130,7 @@ const ONE_LINE_GROUPS: IOwnGroup[] = [
 				"oneLine.swells.*.strength",
 				"Swell",
 				"How much the line thins and thickens as it goes. The Flow motion runs it along.",
+				{ moods: { wild: 1 }, moodRange: [0, 60] },
 			),
 			{
 				type: "number",
@@ -1503,6 +1547,24 @@ export const newItemFor = (settings: TSettings, list: IOwnList): TItem => {
 		id: freeIdIn(items, list.letter),
 	};
 };
+
+/**
+ * Settings with what someone added to those lists in others of the same kind (all past the first,
+ * which is the one a throw makes). The first keeps its name, so none is left with another's.
+ */
+export const withAddedItemsOf = <T extends TSettings>(from: T, to: T): T =>
+	from.kind !== to.kind
+		? to
+		: OWN_LISTS.filter(({ path }) => path.startsWith(`${from.kind}.`)).reduce<T>((next, list) => {
+				const [first, ...added] = itemsOf(from, list);
+				const [thrown] = itemsOf(next, list);
+				return added.length === 0
+					? next
+					: {
+							...next,
+							...itemsPatch(next, list, [{ ...(thrown ?? first), id: first.id }, ...added]),
+						};
+			}, to);
 
 /** What one item of such a list has to set, each by its key in it, greyed as the first's would be. */
 export const itemSettingsOf = (settings: TSettings, list: IOwnList): TOwnSetting<TItem>[] =>

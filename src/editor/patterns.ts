@@ -215,11 +215,15 @@ export interface IPatternPlace {
 	groupId: string | null;
 }
 
-const optionsAt = (settings: TPatternSettings, place: IPatternPlace): TPatternOptions => {
-	const state = editor();
-	const kept = state.doc.groups.find((group) => group.id === place.groupId)?.pattern;
-	return { ...settings, box: kept?.box ?? patternBox(place.target) };
-};
+/** The box a pattern goes in: its group's own when it's being changed, else what it's to fill. */
+export const boxOfPlace = (place: IPatternPlace): IBounds =>
+	editor().doc.groups.find((group) => group.id === place.groupId)?.pattern?.box ??
+	patternBox(place.target);
+
+const optionsAt = (settings: TPatternSettings, place: IPatternPlace): TPatternOptions => ({
+	...settings,
+	box: boxOfPlace(place),
+});
 
 /** What the canvas shows while the dialog is open: the document as Add or Update would leave it. */
 export const patternPreview = (

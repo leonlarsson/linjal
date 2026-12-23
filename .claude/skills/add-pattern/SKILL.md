@@ -35,9 +35,10 @@ Don't stop at the first version that works. Don't ask permission for every step 
 5. **Wire it in** (the checklist below).
 6. **Motion, as its own pass** (*A pass on motion* below). A quick look at Flow isn't one: that's how a kind once went out with colors that turned to mud and plates that blinked.
 7. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper.
-8. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, Open in editor.
-9. **Tests, then fingerprints last,** once nothing about the drawing will change.
-10. Examples, docs, `pnpm check && pnpm typecheck && pnpm test`, the pattern end-to-end tests. Then ask before committing.
+8. **The moods and the six variations:** each mood at both ends and the middle (every stop should be a good picture), and Variations on a few seeds. They work by the kind's entry, with no code of their own.
+9. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, Open in editor.
+10. **Tests, then fingerprints last,** once nothing about the drawing will change.
+11. Examples, docs, `pnpm check && pnpm typecheck && pnpm test`, the pattern end-to-end tests. Then ask before committing.
 
 ## A pass on motion
 
@@ -53,9 +54,11 @@ Do it once the stills are good, and again after any change to how things are lai
 ## Everything a kind touches
 
 - `src/doc/schema.ts`: the id in `PATTERN_KIND_IDS`, its settings' schema, the group in `PatternSchema` (`.prefault({})`).
-- `src/doc/patterns.ts`: `PATTERN_KINDS` (name, family, `uses`, variants with `leavesOut`, `addedIn`, `randomSizes`, `picture`, `simpleAmount`, `simpleOwn`, `colorSets`, `turnsOwnColors`); `MESHES` or `OTHERS`; `linesOf()`; `DEFAULT_PATTERN` and `randomPattern()` (its group's defaults); `withOwnLook()` for a random look of its own.
-- `src/doc/patternOwnSettings.ts`: the groups, `OWN_KEYS`, `OWN_GROUPS`, and `WHEN_EMPTY` for each list.
+- `src/doc/patterns.ts`: `PATTERN_KINDS` (name, family, `uses`, variants with `leavesOut`, `addedIn`, `randomSizes`, `picture`, `simpleAmount`, `simpleOwn`, `colorSets`, `turnsOwnColors`, and for the moods `ground`, `cellsPerSquare`, `moods`); `MESHES` or `OTHERS`; `linesOf()`; `DEFAULT_PATTERN` and `randomPattern()` (its group's defaults); `withOwnLook()` for a random look of its own.
+- `src/doc/patternOwnSettings.ts`: the groups, `OWN_KEYS`, `OWN_GROUPS`, and `WHEN_EMPTY` for each list. A setting that makes it busier, wilder, louder or lighter says so in `moods`; with no `thrown` of its own (a kind thrown in whole looks), it needs a `moodRange` too, or the moods pass it by.
 - `src/doc/patternMotion.ts`: which presets move it (`whyOff`, and the hints that name kinds, `hintOf`), and how long a loop each needs (`lengthFor`).
+- `src/doc/patternHolds.ts`: its own group in `withLayoutOf()`, so a held layout doesn't carry it to another kind; and any setting of its own that says how the colors lie goes with the colors (`withOwnColoring()`).
+- `src/doc/patternRepeats.ts`: whether it can be a tile that repeats. A tiling goes in `TILINGS`; one that asks the wrap itself where its things go, in `WRAPPED`; one that never can, in `NEVER_REPEATS` with a true reason. A kind in `NEVER_REPEATS`, or in none of the three, has no Repeats switch. `patternRepeats.test.ts` then checks its seams.
 - `src/ui/PatternSettings.tsx`: `drawKindPicture()` puts its group back to the defaults for the thumbnail; anything that isn't a plain field.
 - `src/editor/patternLink.ts`: `PATTERN_LINK_VERSION` and a step in `STEPS`. `src/lib/agentGuide.ts`: `EXAMPLE_PATTERN.v`.
 - `src/ui/PatternsFeature.tsx`: `FIRST_SEEDS` throw other patterns after a new kind or color set. Look, and pick new ones.
@@ -107,7 +110,7 @@ Links are public and other apps make them, so what's in the data now stays.
 - Deal from the whole list and go on to the next that fits (`dealtOf()`), rather than from a list of those that fit: when one stops fitting, only what had it changes.
 - Labels cut short in a row of choices: look at the panel at its default width.
 - **Settings thrown each by itself fight one another** when a kind has many looks: a pulse needs a dark ground, a shape a fine line. Throw a whole look and move about within it (`withOneLineLook()` in `doc/patternOneLineLooks.ts`), and check that what's drawn can be read on its ground.
-- A list the panel should add to is an entry in `OWN_LISTS` (`doc/patternOwnSettings.ts`): its rows, fields, keyframes and names come from the settings already listed for its first item. Say what a new one is like so it shows at once beside the first.
+- A list the panel should add to is an entry in `OWN_LISTS` (`doc/patternOwnSettings.ts`): its rows, fields, keyframes and names come from the settings already listed for its first item. Say what a new one is like so it shows at once beside the first. A throw makes the first and leaves the added ones as they are (`withPlacedOf()`).
 - Reuse the shared line settings where they mean the same. Where the kind's own setting takes the place of one, gray that one with a reason naming the other.
 - Color is never the only signal: pair it with a word, an icon or a shape.
 

@@ -1,4 +1,5 @@
 import type { TCurve } from "#/doc/bezier";
+import type { IPosedShape } from "#/doc/displayList";
 import {
 	addEdge,
 	addPoint,
@@ -7,10 +8,21 @@ import {
 	removeLoosePoints,
 	splitEdge,
 } from "#/doc/network";
-import { applyMatrix, type TVec } from "#/lib/math";
+import type { TShape } from "#/doc/schema";
+import {
+	applyMatrix,
+	applyToDirection,
+	length,
+	multiply,
+	scale,
+	sub,
+	type TMatrix,
+	type TVec,
+} from "#/lib/math";
 
-import { constrainAngle, snap } from "../snapping";
+import { constrainAngle, type ISnap, snap } from "../snapping";
 import { editor, NO_SELECTION, shapeById } from "../store";
+import { finishRepeated, type ISymmetryInHand, playOn, symmetryInHand } from "../symmetry";
 import { clearOverlay, setOverlay } from "../toolOverlay";
 
 import { drawingShape, dropIfEmpty, editShape, posedNow, settleOrigin, toLocal } from "./shared";
@@ -20,8 +32,16 @@ import type { IPointer, ITool } from "./types";
  * The line being drawn: which shape, the point it last reached, the curve handle leaving it,
  * and the points it went through before, latest last.
  */
-let chain: { shapeId: string; lastId: string; outHandle: TVec | null; trail: string[] } | null =
-	null;
+let chain: {
+	shapeId: string;
+	lastId: string;
+	outHandle: TVec | null;
+	trail: string[];
+	/** It repeats and is a shape of its own: once it ends, the next line is another. */
+	isOwn: boolean;
+	/** It began on the center or a mirror line: reaching one again closes it with its copies. */
+	startsOnCopies: boolean;
+} | null = null;
 
 /**
  * The line as it stands in the document now. An undo can take away the point the pen last
@@ -42,8 +62,7 @@ const standing = () => {
 	while (back !== undefined && !has(back)) {
 		back = trail.pop();
 	}
-	chain =
-		back === undefined ? null : { shapeId: chain.shapeId, lastId: back, outHandle: null, trail };
+	chain = back === undefined ? null : { ...chain, lastId: back, outHandle: null, trail };
 	return chain;
 };
 
@@ -56,6 +75,8 @@ let press: {
 	key: string;
 	/** The click reached something already there: the line ends when it's let go. */
 	endsLine: boolean;
+	/** The mirror line it landed on: a handle dragged nearly square to it goes square to it. */
+	mirror: TMatrix | null;
 } | null = null;
 
 let gestureCount = 0;
@@ -67,9 +88,48 @@ const lastOnPage = (): TVec | null => {
 	return posed && point ? applyMatrix(posed.matrix, [point.x, point.y]) : null;
 };
 
+const firstOf = ({ trail, lastId }: { trail: string[]; lastId: string }) => trail[0] ?? lastId;
+
+/** The handle of the one curve that leaves a point, if there is one. */
+const handleLeaving = (shape: Pick<TShape, "edges">, pointId: string): TVec | null => {
+	const edges = shape.edges.filter((edge) => edge.a === pointId || edge.b === pointId);
+	const [only] = edges;
+	return edges.length !== 1 ? null : only.a === pointId ? only.handleA : only.handleB;
+};
+
+/** Where the line in hand began, on the page. */
+const startOnPage = (): TVec | null => {
+	const posed = chain && posedNow(chain.shapeId);
+	const point = chain && posed?.index.pointById.get(firstOf(chain));
+	return posed && point ? applyMatrix(posed.matrix, [point.x, point.y]) : null;
+};
+
+/** Where the pointer lands: snapped, and when the line repeats, to where it'd meet its copies. */
+const snapNow = (pointer: IPointer, posed: IPosedShape | null, repeats: ISymmetryInHand | null) =>
+	snap(targetOf(pointer), {
+		shape: posed,
+		toEdges: true,
+		symmetry: repeats && { frame: repeats.frame, start: startOnPage() },
+		isOff: pointer.mod,
+	});
+
+/** Whether a line that lands there is closed by its own copies, so there's nothing more to draw. */
+const closesWithCopies = ({ symmetry }: ISnap) =>
+	chain !== null && symmetry !== undefined && (symmetry.kind === "start" || chain.startsOnCopies);
+
+/** How far off square to a mirror line, at most, a handle is taken to be meant square to it. */
+const SQUARE_WITHIN = Math.cos((12 * Math.PI) / 180);
+
+/** A handle square to a mirror line where it nearly is, so the line runs smoothly into its mirror image. */
+const squareTo = (mirror: TMatrix, pull: TVec): TVec => {
+	const across = scale(sub(pull, applyToDirection(mirror, pull)), 0.5);
+	return length(across) >= SQUARE_WITHIN * length(pull) ? across : pull;
+};
+
 const finish = () => {
 	const had = chain !== null;
 	const shapeId = chain?.shapeId ?? null;
+	const isOwn = chain?.isOwn ?? false;
 	chain = null;
 	press = null;
 	clearOverlay();
@@ -85,7 +145,15 @@ const finish = () => {
 		// The line is done: its last point no longer stands out as the one being drawn from.
 		editor().select({ pointIds: [], edgeIds: [], surfaceKeys: [] });
 	}
+	if (isOwn && shapeById(editor().doc, shapeId)) {
+		finishRepeated();
+	} else if (isOwn) {
+		editor().select(NO_SELECTION);
+	}
 	editor().setStatus(null);
+	if (had) {
+		playOn();
+	}
 	return had;
 };
 
@@ -100,16 +168,18 @@ const onDown = (pointer: IPointer) => {
 	if (chain && chain.shapeId !== state.selection.editingId) {
 		chain = null;
 	}
-	const shapeId = chain?.shapeId ?? drawingShape("Line");
+	const repeats = symmetryInHand(state);
+	gestureCount++;
+	const key = `pen-${gestureCount}`;
+	const shapeId = chain?.shapeId ?? drawingShape("Line", {}, key);
 	const posed = posedNow(shapeId);
 	if (!posed) {
 		return;
 	}
-	const snapped = snap(targetOf(pointer), { shape: posed, toEdges: true, isOff: pointer.mod });
+	const snapped = snapNow(pointer, posed, repeats);
+	const isClosed = closesWithCopies(snapped);
 	const local = toLocal(posed, snapped.at);
 	const from = chain;
-	gestureCount++;
-	const key = `pen-${gestureCount}`;
 	let pointId = snapped.pointId ?? null;
 	let edgeId: string | null = null;
 	editShape(
@@ -151,6 +221,17 @@ const onDown = (pointer: IPointer) => {
 					}
 				}
 			}
+			const meets = snapped.symmetry?.kind === "start" ? snapped.symmetry.copy : null;
+			const leaving = meets && !pointer.alt && from ? handleLeaving(shape, firstOf(from)) : null;
+			const last = shape.edges.find((edge) => edge.id === edgeId);
+			if (meets && leaving && last) {
+				// Closing a ring with its copies: it arrives along the handle the next copy leaves by.
+				const onCopy = applyToDirection(
+					multiply(posed.inverse, multiply(meets, posed.matrix)),
+					leaving,
+				);
+				last.handleB = [-onCopy[0], -onCopy[1]];
+			}
 			settleOrigin(shape);
 		},
 		// One undo step with the curve dragged out of this click.
@@ -166,7 +247,7 @@ const onDown = (pointer: IPointer) => {
 	}
 	// The line has reached something that was already there: it ends here, once the click is
 	// let go, so dragging out of it can still curve the last stretch.
-	const endsLine = from !== null && Boolean(snapped.pointId || snapped.edge);
+	const endsLine = from !== null && (isClosed || Boolean(snapped.pointId || snapped.edge));
 	const at = endsLine ? (posed.index.pointById.get(pointId) ?? null) : null;
 	// Picking a line up again at its end: it carries on along the curve that arrives there.
 	const ends = !from && snapped.pointId && !pointer.alt ? edgesAtPoint(posed.shape, pointId) : [];
@@ -177,6 +258,8 @@ const onDown = (pointer: IPointer) => {
 		lastId: pointId,
 		outHandle: arrives ? [-arrives[0], -arrives[1]] : null,
 		trail: from ? [...from.trail, from.lastId] : [],
+		isOwn: from ? from.isOwn : repeats !== null && !repeats.into,
+		startsOnCopies: from ? from.startsOnCopies : snapped.symmetry !== undefined,
 	};
 	press = {
 		shapeId,
@@ -185,6 +268,7 @@ const onDown = (pointer: IPointer) => {
 		at: at ? [at.x, at.y] : local,
 		key,
 		endsLine,
+		mirror: snapped.symmetry?.kind === "mirror" ? snapped.symmetry.copy : null,
 	};
 	state.select({ pointIds: [pointId], edgeIds: [], surfaceKeys: [] });
 	setOverlay({ lines: [], curves: [], snap: null });
@@ -199,8 +283,12 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 		if (!posed) {
 			return;
 		}
-		const local = toLocal(posed, pointer.doc);
-		const pull: TVec = [local[0] - press.at[0], local[1] - press.at[1]];
+		const start = applyMatrix(posed.matrix, press.at);
+		const dragged = sub(pointer.doc, start);
+		const pull = applyToDirection(
+			posed.inverse,
+			press.mirror && !pointer.mod ? squareTo(press.mirror, dragged) : dragged,
+		);
 		if (Math.hypot(pull[0], pull[1]) * state.view.zoom < 4) {
 			return;
 		}
@@ -234,7 +322,9 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 		return;
 	}
 	const posed = posedNow(chain?.shapeId ?? state.selection.editingId);
-	const snapped = snap(targetOf(pointer), { shape: posed, toEdges: true, isOff: pointer.mod });
+	const repeats = symmetryInHand(state);
+	const snapped = snapNow(pointer, posed, repeats);
+	const copies = repeats?.frame.copies.slice(1) ?? [];
 	const from = lastOnPage();
 	const marker = snapped.kind ? { at: snapped.at, kind: snapped.kind } : null;
 	if (!chain || !from || !posed) {
@@ -247,16 +337,20 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 			? applyMatrix(posed.matrix, [point.x + chain.outHandle[0], point.y + chain.outHandle[1]])
 			: from;
 		const curve: TCurve = [from, control, snapped.at, snapped.at];
-		setOverlay({ snap: marker, lines: [], curves: [curve], handles: [[from, control]] });
+		setOverlay({ snap: marker, lines: [], curves: [curve], handles: [[from, control]], copies });
 	} else {
-		setOverlay({ snap: marker, lines: [[from, snapped.at]], curves: [], handles: [] });
+		setOverlay({ snap: marker, lines: [[from, snapped.at]], curves: [], handles: [], copies });
 	}
 	state.setStatus(
-		snapped.kind === "point"
-			? "Click to join this point"
-			: snapped.kind === "edge"
-				? "Click to join this edge at a new point"
-				: "Click for a corner, drag for a curve. Enter or Esc ends the line.",
+		snapped.symmetry
+			? closesWithCopies(snapped)
+				? "Click to close the line with its copies"
+				: "Click to join the copies here"
+			: snapped.kind === "point"
+				? "Click to join this point"
+				: snapped.kind === "edge"
+					? "Click to join this edge at a new point"
+					: "Click for a corner, drag for a curve. Enter or Esc ends the line.",
 	);
 };
 

@@ -71,13 +71,24 @@ export const withPreview = (doc: TDoc, preview: IPreview | null): TDoc => {
 	return shown;
 };
 
+/**
+ * How wide Outline view draws its lines, null when it's off: one screen pixel at any zoom, in
+ * steps so zooming doesn't rebuild it every frame.
+ */
+const outlineWidthOf = (state: Pick<IEditorState, "preferences" | "view" | "isPlaying">) =>
+	state.preferences.showsOutlines && !state.isPlaying
+		? 2 ** (Math.round(Math.log2(1.25 / state.view.zoom) * 2) / 2)
+		: null;
+
+/** A shape that isn't in the document yet, as the canvas would show it. */
+export const shownShapeOf = (state: TState, shape: TShape): TShape => {
+	const width = outlineWidthOf(state);
+	return width === null ? shape : asOutline(shape, width);
+};
+
 export const shownDocOf = (state: TState): TDoc => {
 	const solo = state.isPlaying ? null : state.soloIds;
-	// A line one screen pixel wide at any zoom, in steps so zooming doesn't rebuild it every frame.
-	const width =
-		state.preferences.showsOutlines && !state.isPlaying
-			? 2 ** (Math.round(Math.log2(1.25 / state.view.zoom) * 2) / 2)
-			: null;
+	const width = outlineWidthOf(state);
 	if (!solo && width === null) {
 		return state.doc;
 	}

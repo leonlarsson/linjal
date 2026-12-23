@@ -39,6 +39,10 @@ interface IButtonProps extends TPassedDownProps {
 	isDone?: boolean;
 	/** It's at work (making a file): its icon turns and it takes no click till it's done. */
 	isBusy?: boolean;
+	/** For a button that's on or off: pressed in, and `aria-pressed`, as an `IconButton`'s is. */
+	isActive?: boolean;
+	/** Its icon alone, where a bar has no room for its words: they're its tooltip then. */
+	isCompact?: boolean;
 	/** Why it's disabled, shown as its tooltip, with a cursor that says it can't be pressed. */
 	disabledReason?: string;
 }
@@ -55,6 +59,8 @@ export const Button = ({
 	type = "button",
 	isDone,
 	isBusy,
+	isActive,
+	isCompact,
 	disabledReason,
 	...passedDown
 }: IButtonProps) => {
@@ -66,9 +72,11 @@ export const Button = ({
 			data-variant={variant}
 			data-size={size}
 			data-block={block || undefined}
+			data-compact={isCompact || undefined}
 			data-done={(isDone && !isBusy) || undefined}
 			data-busy={isBusy || undefined}
 			aria-busy={isBusy || undefined}
+			aria-pressed={isActive}
 			type={type}
 			disabled={disabled}
 			onClick={(event) => {
@@ -93,7 +101,7 @@ export const Button = ({
 			</Tooltip>
 		);
 	}
-	return button;
+	return isCompact ? <Tooltip label={children}>{button}</Tooltip> : button;
 };
 
 interface ILinkButtonProps {

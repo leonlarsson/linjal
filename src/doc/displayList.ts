@@ -399,14 +399,19 @@ export const symmetryMatrices = (shape: Pick<TShape, "symmetry" | "origin">): TM
 	}
 };
 
-let lastScene: IScene | null = null;
+/** The scenes asked for last, the latest first: the document's, and a shape's being drawn on it. */
+let lastScenes: IScene[] = [];
 
-/** Every shape of the document at `time`. The last answer is remembered. */
+/** Every shape of the document at `time`. The last two answers are remembered. */
 export const sceneOf = (given: TDoc, time: number): IScene => {
 	// Patterns that move are made as they are at this time first (the same document when none do).
 	const doc = withPatternsAt(given, time);
-	if (lastScene && lastScene.doc === doc && lastScene.time === time) {
-		return lastScene;
+	const known = lastScenes.find((scene) => scene.doc === doc && scene.time === time);
+	if (known) {
+		if (known !== lastScenes[0]) {
+			lastScenes = [known, lastScenes[0]];
+		}
+		return known;
 	}
 	const shapes = doc.shapes.map((base): IPosedShape => {
 		const shape = poseShape(doc, base, time);
@@ -483,8 +488,9 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 			}
 		}
 	}
-	lastScene = { doc, time, shapes, byId, trails };
-	return lastScene;
+	const scene: IScene = { doc, time, shapes, byId, trails };
+	lastScenes = [scene, ...lastScenes.slice(0, 1)];
+	return scene;
 };
 
 /** The line a shape draws for text to follow: its longest, with its corners as they're drawn. */

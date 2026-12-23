@@ -2,6 +2,7 @@ import { Toast } from "@base-ui/react/toast";
 
 import { toastManager } from "#/editor/toasts";
 
+import { Button } from "./Button";
 import { Icon } from "./Icon";
 
 import styles from "./Toaster.module.css";
@@ -22,6 +23,16 @@ const ToastList = () => {
 					<Toast.Title className={styles.title} />
 
 					<Toast.Description className={styles.description} />
+
+					{toast.actionProps && (
+						<Toast.Action
+							render={({ children, ...props }) => (
+								<Button {...props} size="sm">
+									{children}
+								</Button>
+							)}
+						/>
+					)}
 				</div>
 
 				<Toast.Close className={styles.close} aria-label="Dismiss">

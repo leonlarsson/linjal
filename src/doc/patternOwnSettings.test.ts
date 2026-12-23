@@ -36,7 +36,7 @@ import {
 	settingsUnderAll,
 	startingSettingsOf,
 	type TPatternOptions,
-	withHotspotsOf,
+	withPlacedOf,
 } from "./patterns";
 import { HeatSchema, PatternSchema } from "./schema";
 
@@ -386,7 +386,7 @@ describe("hotspots placed by hand", () => {
 
 	it("are kept by Remix", () => {
 		const settings = placed([0.5, 0.5, 0.7], [0.2, 0.2, 0.7], [0.8, 0.2, 0.7]);
-		const remixed = withHotspotsOf(settings, { ...randomPattern(3, "heatmap"), count: 1 });
+		const remixed = withPlacedOf(settings, { ...randomPattern(3, "heatmap"), count: 1 });
 		expect(remixed.heat.points).toEqual(settings.heat.points);
 		expect(remixed.count).toBe(3);
 	});
