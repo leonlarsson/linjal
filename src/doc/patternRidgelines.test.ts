@@ -493,7 +493,9 @@ describe("a sky with several", () => {
 
 describe("adding a sun or moon", () => {
 	it("lists every setting one has", () => {
-		const held = Object.keys(start.ridgelines.orbs[0]).filter((key) => key !== "id");
+		const held = Object.keys(start.ridgelines.orbs[0]).filter(
+			(key) => !["id", "isPlaced"].includes(key),
+		);
 		expect(ORB_SETTINGS.map((one) => one.path).sort()).toEqual(held.sort());
 	});
 

@@ -7,6 +7,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog } from "./Dialog";
 import {
 	AnchorField,
+	BetweenField,
 	ColorField,
 	ColorPicker,
 	ColorSwatch,
@@ -120,6 +121,7 @@ const ButtonsBlock = () => {
 	const [hasKeyframe, setHasKeyframe] = useState(true);
 	const [snapsToGrid, setSnapsToGrid] = useState(true);
 	const [align, setAlign] = useState<TAlign>("left");
+	const [isHeld, setIsHeld] = useState(true);
 	const { isDone, markDone } = useDone();
 	const [isMaking, setIsMaking] = useState(false);
 	return (
@@ -161,6 +163,16 @@ const ButtonsBlock = () => {
 
 				<Button size="sm" variant="danger" icon="trash" onClick={() => said("Delete")}>
 					Delete
+				</Button>
+
+				<Button
+					size="sm"
+					variant="ghost"
+					icon={isHeld ? "lock" : "unlock"}
+					isActive={isHeld}
+					onClick={() => setIsHeld(!isHeld)}
+				>
+					Stays pressed
 				</Button>
 			</Row>
 
@@ -654,6 +666,7 @@ const InspectorBlock = () => {
 	const [size, setSize] = useState<[number, number]>([240, 180]);
 	const [rotation, setRotation] = useState(15);
 	const [opacity, setOpacity] = useState(100);
+	const [busyness, setBusyness] = useState(0.4);
 	const [strokeEnabled, setStrokeEnabled] = useState(true);
 	const [strokeColor, setStrokeColor] = useState("#2ff0b4");
 	const [strokeWidth, setStrokeWidth] = useState(2.5);
@@ -749,6 +762,8 @@ const InspectorBlock = () => {
 									step={1}
 									suffix="%"
 								/>
+
+								<BetweenField from="Calm" to="Busy" value={busyness} onChange={setBusyness} />
 
 								<SegmentedField
 									label="Align"

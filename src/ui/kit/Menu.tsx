@@ -48,9 +48,10 @@ interface IMenuTriggerProps {
 	disabled?: boolean;
 	/**
 	 * Looks like the kit's secondary `Button`, its icon first: for a bar's action whose choices are
-	 * in a menu (Export). Its icon ticks and turns as a Button's does (`isDone`, `isBusy`).
+	 * in a menu (Export). Its icon ticks and turns as a Button's does (`isDone`, `isBusy`), and
+	 * stands alone where there's no room for the words (`isCompact`).
 	 */
-	button?: { icon: TIconName; isDone?: boolean; isBusy?: boolean };
+	button?: { icon: TIconName; isDone?: boolean; isBusy?: boolean; isCompact?: boolean };
 }
 
 export const MenuTrigger = ({
@@ -69,10 +70,10 @@ export const MenuTrigger = ({
 				aria-label={label}
 				disabled={disabled}
 				render={
-					<Button icon={button.icon} isDone={button.isDone} isBusy={button.isBusy}>
+					<Button {...button}>
 						{children}
 
-						{chevron && (
+						{chevron && !button.isCompact && (
 							<span className={styles.chevron} data-in-button>
 								<Icon name="chevronDown" size={12} />
 							</span>
@@ -113,6 +114,8 @@ interface ISplitButtonProps {
 	menu: ReactNode;
 	isDone?: boolean;
 	isBusy?: boolean;
+	/** Its main part's icon alone, as a `Button`'s `isCompact`. */
+	isCompact?: boolean;
 }
 
 /**
@@ -128,10 +131,11 @@ export const SplitButton = ({
 	menu,
 	isDone,
 	isBusy,
+	isCompact,
 }: ISplitButtonProps) => {
 	return (
 		<div className={styles.split}>
-			<Button icon={icon} isDone={isDone} isBusy={isBusy} onClick={onClick}>
+			<Button icon={icon} isDone={isDone} isBusy={isBusy} isCompact={isCompact} onClick={onClick}>
 				{children}
 			</Button>
 

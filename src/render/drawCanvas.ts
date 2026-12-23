@@ -15,6 +15,15 @@ import { applyMatrix, multiply, scaleOf, TAU, type TMatrix } from "#/lib/math";
 type TContext = CanvasRenderingContext2D;
 
 /**
+ * A canvas that's drawn on and never shown. A worker has no page to make one with, but a kind of
+ * its own (`OffscreenCanvas`) that's drawn on the same way.
+ */
+const spareCanvas = (): HTMLCanvasElement =>
+	typeof document === "undefined"
+		? (new OffscreenCanvas(1, 1) as unknown as HTMLCanvasElement)
+		: document.createElement("canvas");
+
+/**
  * How wide the hairline that closes the gap between two surfaces is, in pixels: wide enough
  * to cover the pixel a shared edge runs through wherever in it the edge lies.
  */
@@ -152,7 +161,7 @@ const grainTileOf = (look: IGrainLook) => {
 		grainTiles.set(key, known);
 		return known;
 	}
-	const canvas = document.createElement("canvas");
+	const canvas = spareCanvas();
 	canvas.width = GRAIN_TILE;
 	canvas.height = GRAIN_TILE;
 	canvas
@@ -395,7 +404,7 @@ const layerOf = (use: number, width: number, height: number): ILayer | null => {
 		// Asked for again: it goes to the back of the queue to be let go.
 		layers.delete(key);
 	} else {
-		const canvas = document.createElement("canvas");
+		const canvas = spareCanvas();
 		canvas.width = fittingWidth;
 		canvas.height = fittingHeight;
 		const ctx = canvas.getContext("2d");
@@ -670,7 +679,7 @@ const KEPT_PIXELS_EACH = 8_000_000;
 let keeping: ILayerKeep | null = null;
 
 const canvasOf = (width: number, height: number): ILayer | null => {
-	const canvas = document.createElement("canvas");
+	const canvas = spareCanvas();
 	canvas.width = Math.max(width, 1);
 	canvas.height = Math.max(height, 1);
 	const ctx = canvas.getContext("2d");
@@ -839,7 +848,7 @@ const groupLayerOf = (depth: number, width: number, height: number): ILayer | nu
 	const key = String(depth);
 	let layer = groupLayers.get(key);
 	if (!layer || layer.canvas.width < fittingWidth || layer.canvas.height < fittingHeight) {
-		const canvas = document.createElement("canvas");
+		const canvas = spareCanvas();
 		canvas.width = Math.max(fittingWidth, layer?.canvas.width ?? 0);
 		canvas.height = Math.max(fittingHeight, layer?.canvas.height ?? 0);
 		const ctx = canvas.getContext("2d");
@@ -999,7 +1008,7 @@ export const reachOfList = (
 
 /** A canvas of `width` × `height` pixels with the list drawn to fill it. */
 export const renderToCanvas = (list: IDisplayList, scale: number): HTMLCanvasElement => {
-	const canvas = document.createElement("canvas");
+	const canvas = spareCanvas();
 	canvas.width = Math.max(Math.round(list.width * scale), 1);
 	canvas.height = Math.max(Math.round(list.height * scale), 1);
 	const ctx = canvas.getContext("2d");

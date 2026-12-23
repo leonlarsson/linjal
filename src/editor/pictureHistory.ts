@@ -103,6 +103,51 @@ export const redone = (history: IPictureHistory): IPictureHistory => {
 		: history;
 };
 
+/** Several steps at once: back for less than 0, forward for more, as far as there are any. */
+export const stepped = (history: IPictureHistory, by: number): IPictureHistory => {
+	let now = history;
+	for (let left = Math.abs(by); left > 0; left--) {
+		now = by < 0 ? undone(now) : redone(now);
+	}
+	return now;
+};
+
+/** One pattern that was in hand before, or was gone back from, and how many steps off it is. */
+export interface INearStep {
+	picture: IPatternPicture;
+	/** Less than 0 for back. */
+	by: number;
+}
+
+/**
+ * The patterns nearest the one in hand in its history, each way, the nearest first: those that
+ * look different, so not a step that only made it move. It stops at a grid, which is no pattern
+ * to go back to.
+ */
+export const nearStepsOf = (
+	{ past, picture, future }: Pick<IPictureHistory, "past" | "picture" | "future">,
+	most: number,
+): { earlier: INearStep[]; later: INearStep[] } => {
+	const lookOf = ({ settings, width, height }: IPatternPicture) =>
+		JSON.stringify([settings, width, height]);
+	const nearestOf = (pictures: IPatternPicture[], way: 1 | -1) => {
+		const found: INearStep[] = [];
+		let last = lookOf(picture);
+		for (const [index, one] of pictures.entries()) {
+			if (found.length === most || one.grid.enabled) {
+				break;
+			}
+			const look = lookOf(one);
+			if (look !== last) {
+				found.push({ picture: one, by: way * (index + 1) });
+				last = look;
+			}
+		}
+		return found;
+	};
+	return { earlier: nearestOf([...past].reverse(), -1), later: nearestOf(future, 1) };
+};
+
 /** The patterns page's, kept until the page is loaded again: the editor is a click away and back. */
 export const pageHistory = keepOnHotReload("patternPageHistory", () => ({
 	history: null as IPictureHistory | null,

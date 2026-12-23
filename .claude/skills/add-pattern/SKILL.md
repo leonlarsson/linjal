@@ -35,9 +35,10 @@ Don't stop at the first version that works. Don't ask permission for every step 
 5. **Wire it in** (the checklist below).
 6. **Motion, as its own pass** (*A pass on motion* below). A quick look at Flow isn't one: that's how a kind once went out with colors that turned to mud and plates that blinked.
 7. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper.
-8. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, Open in editor.
-9. **Tests, then fingerprints last,** once nothing about the drawing will change.
-10. Examples, docs, `pnpm check && pnpm typecheck && pnpm test`, the pattern end-to-end tests. Then ask before committing.
+8. **The moods and the six variations:** each mood at both ends and the middle (every stop should be a good picture), and Variations on a few seeds. They work by the kind's entry, with no code of their own.
+9. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, Open in editor.
+10. **Tests, then fingerprints last,** once nothing about the drawing will change.
+11. Examples, docs, `pnpm check && pnpm typecheck && pnpm test`, the pattern end-to-end tests. Then ask before committing.
 
 ## A pass on motion
 
@@ -53,9 +54,10 @@ Do it once the stills are good, and again after any change to how things are lai
 ## Everything a kind touches
 
 - `src/doc/schema.ts`: the id in `PATTERN_KIND_IDS`, its settings' schema, the group in `PatternSchema` (`.prefault({})`).
-- `src/doc/patterns.ts`: `PATTERN_KINDS` (name, family, `uses`, variants with `leavesOut`, `addedIn`, `randomSizes`, `picture`, `simpleAmount`, `simpleOwn`, `colorSets`, `turnsOwnColors`); `MESHES` or `OTHERS`; `linesOf()`; `DEFAULT_PATTERN` and `randomPattern()` (its group's defaults); `withOwnLook()` for a random look of its own.
-- `src/doc/patternOwnSettings.ts`: the groups, `OWN_KEYS`, `OWN_GROUPS`, and `WHEN_EMPTY` for each list.
+- `src/doc/patterns.ts`: `PATTERN_KINDS` (name, family, `uses`, variants with `leavesOut`, `addedIn`, `randomSizes`, `picture`, `simpleAmount`, `simpleOwn`, `colorSets`, `turnsOwnColors`, and for the moods `ground`, `cellsPerSquare`, `moods`); `MESHES` or `OTHERS`; `linesOf()`; `DEFAULT_PATTERN` and `randomPattern()` (its group's defaults); `withOwnLook()` for a random look of its own.
+- `src/doc/patternOwnSettings.ts`: the groups, `OWN_KEYS`, `OWN_GROUPS`, and `WHEN_EMPTY` for each list. A setting that makes it busier, wilder, louder or lighter says so in `moods`.
 - `src/doc/patternMotion.ts`: which presets move it (`whyOff`, and the hints that name kinds, `hintOf`), and how long a loop each needs (`lengthFor`).
+- `src/doc/patternRepeats.ts`: whether it can be a tile that repeats. A tiling goes in `TILINGS`; one that asks the wrap itself where its things go, in `WRAPPED`; one that never can, in `NEVER_REPEATS` with a true reason. A kind in `NEVER_REPEATS`, or in none of the three, has no Repeats switch. `patternRepeats.test.ts` then checks its seams.
 - `src/ui/PatternSettings.tsx`: `drawKindPicture()` puts its group back to the defaults for the thumbnail; anything that isn't a plain field.
 - `src/editor/patternLink.ts`: `PATTERN_LINK_VERSION` and a step in `STEPS`. `src/lib/agentGuide.ts`: `EXAMPLE_PATTERN.v`.
 - `src/ui/PatternsFeature.tsx`: `FIRST_SEEDS` throw other patterns after a new kind or color set. Look, and pick new ones.
@@ -75,7 +77,8 @@ Links are public and other apps make them, so what's in the data now stays.
 - What's thrown for an item goes by its id (`throwOfId()`), never its place. What's thrown for a setting goes by its path. So adding one later changes no seed.
 - Give each cell or mark a random source of its own from the seed and its place, and draw every number whether or not it's used. Otherwise one slider reshuffles the whole picture.
 - **A new throw goes after every old one,** the ones made in the returned object and by settings' own paths included, or every seed from there on changes. Compare a few hundred throws before and after: only those that hold the new thing may differ.
-- A list whose things have a place on the picture goes in `placedListOf()` (`patternOwnSettings.ts`), and has the handles on the picture, the button and the keys from it.
+- A list whose things have a place on the picture goes in `placedListOf()` (`patternOwnSettings.ts`), and has the handles on the picture, the button and the keys from it. What someone placed there must outlive a throw: keep it in `withOwnListsOf()` (`patterns.ts`), which Remix, the holds, the six variations and a grid's Remix all go through; if the kind also throws that list, an item says when someone put it there (`isPlaced`).
+- The kind's own group of settings goes in `withLayoutOf()` (`patternHolds.ts`), or holding the layout of another kind gives it that kind's leftovers.
 - When settings share something out (how often each sort is dealt), give it out by share, so turning one up is sure to bring it in and leaves the rest where they were.
 - A new kind, style that's thrown, or color set raises the link version and takes `addedIn`. Older grids must still throw what they threw: pin a few of the last version's grids with fingerprints taken **before** your change. A grid that doesn't say `kindsAsOf` throws its own link version's kinds.
 - Names: say what they hold (see *Names say what they hold* in `AGENTS.md`). Say them aloud next to the other settings; two fields called Large mark is one too many.

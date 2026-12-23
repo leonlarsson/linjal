@@ -423,6 +423,18 @@
 	outline-offset: 2px;
 }
 
+/* The word at a slider's far end, in the number's place and as wide, so tracks end level. */
+.sliderWord {
+	flex: none;
+	width: 60px;
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: 11px;
+	line-height: 24px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 /* The small number box beside the slider: one width with or without a unit, so tracks end level. */
 .sliderNumber {
 	flex: none;

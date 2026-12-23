@@ -951,6 +951,8 @@ export const RidgelinesOrbSchema = z.object({
 	shine: z.number().min(0).max(1).default(0.5),
 	/** How strongly it lights the slopes that face it, and leaves the others in shade. */
 	slopeLight: z.number().min(0).max(1).default(0),
+	/** Someone put it there or changed it, so a throw leaves the sky it's in alone. */
+	isPlaced: z.boolean().default(false),
 });
 
 /** A light on the land of Ridgelines from beside the picture. */
@@ -1201,6 +1203,16 @@ export const PatternSchema = z.object({
 	nuIndustrial: NuIndustrialSchema.prefault({}),
 	/** What only Ridgelines go by. */
 	ridgelines: RidgelinesSchema.prefault({}),
+	/**
+	 * The box is one tile: copies of it laid beside and under each other join without a seam, at
+	 * every moment it moves (`doc/patternRepeats.ts`). A kind that can't repeat draws as it is.
+	 */
+	repeats: z.boolean().default(false),
+	/**
+	 * How the copies lie: `straight` in a grid, `halfDrop` with every other column half a tile
+	 * down, `brick` with every other row half a tile along.
+	 */
+	repeatLayout: z.enum(["straight", "halfDrop", "brick"]).default("straight"),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

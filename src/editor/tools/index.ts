@@ -1,6 +1,7 @@
 import { keepOnHotReload } from "#/lib/hot";
 
 import { NO_SELECTION, type TToolId, useEditor } from "../store";
+import { canRepeat } from "../symmetry";
 import { notify } from "../toasts";
 
 import { artboardTool } from "./artboard";
@@ -13,6 +14,7 @@ import { penTool } from "./pen";
 import { pencilTool } from "./pencil";
 import { selectTool } from "./select";
 import { ellipseTool, gridTool, polygonTool, rectTool, starTool } from "./shapes";
+import { withSymmetryCenter } from "./symmetryCenter";
 import { textTool } from "./text";
 import type { ITool } from "./types";
 
@@ -43,7 +45,9 @@ export const TOOL_RAIL: (ITool | null)[] = [
 
 export const TOOLS: ITool[] = TOOL_RAIL.flatMap((tool) => (tool ? [tool] : []));
 
-const BY_ID = new Map(TOOLS.map((tool) => [tool.id, tool]));
+const BY_ID = new Map(
+	TOOLS.map((tool) => [tool.id, canRepeat(tool.id) ? withSymmetryCenter(tool) : tool]),
+);
 
 export const toolOf = (id: TToolId): ITool => BY_ID.get(id) ?? selectTool;
 

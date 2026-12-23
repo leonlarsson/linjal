@@ -16,7 +16,7 @@ import {
 	PATTERN_KINDS,
 	randomPattern,
 	type TPatternOptions,
-	withHotspotsOf,
+	withOwnListsOf,
 } from "#/doc/patterns";
 import { AnimationSchema, BackgroundSchema, ColorSchema, PatternSchema } from "#/doc/schema";
 import { storedColorOf } from "#/lib/cssColor";
@@ -96,7 +96,7 @@ const withEveryTile = (
 /** Remix all: new colors, style and settings for every tile, each keeping its kind, from a seed. */
 export const remixedGrid = (grid: TPatternGrid, seed: number): TPatternGrid =>
 	withEveryTile(grid, (tile, index) => ({
-		...withHotspotsOf(tile, randomPattern(seed * 1009 + index, tile.kind)),
+		...withOwnListsOf(tile, randomPattern(seed * 1009 + index, tile.kind)),
 		margin: 0,
 	}));
 
@@ -164,7 +164,7 @@ export const docOfPicture = (picture: IPatternPicture) => {
 	const { settings, grid } = picture;
 	const { width, height } = wholeSizeOf(picture);
 	if (grid.enabled) {
-		const tiles = gridTilesOf(picture).map(makePattern);
+		const tiles = gridTilesOf(picture).map((tile) => makePattern(tile));
 		return newDoc({
 			name: "Patterns",
 			width,
@@ -205,15 +205,19 @@ const sizeOf = (held: Record<string, unknown>, fallback: { width: number; height
 };
 
 /**
- * The settings without the groups only other kinds go by, where nothing in them was changed, so
- * a link is no longer for the kinds it isn't of.
+ * Settings a link leaves out where they're as every pattern starts: the groups only other kinds
+ * go by, and how it repeats, so the link of one that doesn't is as it always was.
  */
+const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "repeats", "repeatLayout"] as const;
+
+/** The settings without those, so a link is no longer for what it doesn't use. */
 const withoutUnused = (settings: TPatternSettings): Partial<TPatternSettings> =>
 	Object.fromEntries(
 		Object.entries(settings).filter(
 			([key, value]) =>
-				!(OWN_KEYS as readonly string[]).includes(key) ||
-				JSON.stringify(value) !== JSON.stringify(DEFAULT_PATTERN[key as (typeof OWN_KEYS)[number]]),
+				!(LEFT_OUT_UNCHANGED as readonly string[]).includes(key) ||
+				JSON.stringify(value) !==
+					JSON.stringify(DEFAULT_PATTERN[key as (typeof LEFT_OUT_UNCHANGED)[number]]),
 		),
 	);
 
