@@ -23,6 +23,9 @@ const open = async (page: Page, pattern: object = { kind: "bricks", seed: 5 }) =
 	await expect.poll(() => linkOf(page)).toBeTruthy();
 };
 
+/** Under Simple the moods are folded away until they're wanted. */
+const showMoods = (page: Page) => page.getByRole("button", { name: /^Mood/ }).click();
+
 const six = (page: Page) => page.getByRole("group", { name: "Variations" });
 const show = (page: Page, view: string) =>
 	page.getByRole("button", { name: view, exact: true }).click();
@@ -116,6 +119,7 @@ test("what's held stays through throws, says so, and is greyed for a grid", asyn
 		expect((await kept(page))?.pattern.colors).toEqual(start?.pattern.colors);
 	}
 	// The moods of colors are held with them; those of the layout aren't.
+	await showMoods(page);
 	await expect(page.getByRole("slider", { name: "Quiet to loud" })).toBeDisabled();
 	await expect(page.getByRole("slider", { name: "Dark to light" })).toBeDisabled();
 
@@ -171,6 +175,7 @@ test("a mood dragged changes many settings in one step, and undo puts them all b
 	page,
 }) => {
 	await open(page);
+	await showMoods(page);
 	const start = await linkOf(page);
 	const size = (await kept(page))?.pattern.size ?? 0;
 	const mood = page.getByRole("slider", { name: "Calm to busy" });
