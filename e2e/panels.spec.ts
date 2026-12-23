@@ -1620,6 +1620,13 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 			.getByRole("group", { name: "Hotspot 1", exact: true })
 			.getByRole("slider", { name: "Across" }),
 	).toBeVisible();
+	// Another click on its row folds them away, and one more brings them back.
+	const row = page.getByRole("button", { name: "Hotspot 1", exact: true });
+	await row.click();
+	await expect(row).toHaveAttribute("aria-expanded", "false");
+	await expect(page.getByRole("slider", { name: "Across" })).toHaveCount(0);
+	await row.click();
+	await expect(page.getByRole("slider", { name: "Across" })).toBeVisible();
 	// The ground's own settings are the ground's, by its name and each one's own.
 	await expect(
 		page
