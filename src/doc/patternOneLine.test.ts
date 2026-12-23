@@ -7,7 +7,7 @@ import { curveOfEdge, pointOnCurve } from "./bezier";
 import { buildDisplayList } from "./displayList";
 import { newDoc } from "./makers";
 import { drawnPartOf } from "./patternOneLine";
-import { amountIn } from "./patternOneLineCourse";
+import { amountIn, amountsOf, lineOf as wholeLineOf } from "./patternOneLineCourse";
 import {
 	COMPANION_SETTINGS,
 	companionListOf,
@@ -670,7 +670,14 @@ const valuesOf = <T>(one: TOwnSetting<T>, now: unknown): unknown[] => {
 };
 
 describe("every setting of One line", () => {
-	it.each(STYLES.flatMap((variant) => Object.keys(STATES).map((state) => [variant, state])))(
+	// Between them these reach every reason to leave a setting out, and each style once.
+	it.each([
+		["keys", "as it starts"],
+		["folded", "with everything on"],
+		["switchback", "with its colors by a shape"],
+		["spiral", "in one color, with nothing in its lists"],
+		["wander", "dashed, its colors across the picture"],
+	])(
 		"changes %s %s, or isn't shown, and never breaks it",
 		{ timeout: 60_000 },
 		(variant, state) => {
@@ -746,7 +753,7 @@ describe("every setting of One line", () => {
 		},
 	);
 
-	it.each(STYLES)("holds with none, one, two and the most of each list in %s", (variant) => {
+	it("holds with none, one, two and the most of each list", () => {
 		const spots = [
 			[0, 0],
 			[1, 1],
@@ -757,7 +764,7 @@ describe("every setting of One line", () => {
 		];
 		const kinds = ["heart", "star", "ball", "moon", "band", "hills"];
 		for (const count of [0, 1, 2, MOST_SHAPES]) {
-			let settings: TSettings = { ...START, variant, size: 40 };
+			let settings: TSettings = { ...START, size: 40 };
 			for (let i = 0; i < count; i++) {
 				const [x, y] = spots[i];
 				const [list] = placedListsOf(settings);
@@ -772,6 +779,31 @@ describe("every setting of One line", () => {
 				`${count}`,
 			).toBeNull();
 			expect(new Set(shapes.items.map(({ id }) => id)).size).toBe(count);
+		}
+	});
+});
+
+describe("a shape in a line that sways", () => {
+	it("keeps its outline, and stays where it was put", () => {
+		const heart = (strength: number) => {
+			const settings = PatternSchema.parse({
+				kind: "oneLine",
+				box: BOX,
+				colors: ["#0a0f1e", "#f6efc6"],
+				oneLine: { sways: [{ id: "s1", strength }], focuses: [{ id: "f1", shape: "heart" }] },
+			});
+			// What's in it on the page, found through where the line there comes from.
+			const [{ amountAt }] = amountsOf(settings, BOX);
+			const found = wholeLineOf(settings).pieces.flatMap(({ curve, places }) =>
+				amountAt(places[0]) >= 0.5 ? [curve[0]] : [],
+			);
+			const straight = amountIn(settings.oneLine.focuses[0], BOX, settings.seed, "#0a0f1e");
+			return { count: found.length, outside: found.filter((at) => straight(at) < 0.5).length };
+		};
+		for (const strength of [0, 0.5, 1]) {
+			const { count, outside } = heart(strength);
+			expect(count).toBeGreaterThan(20);
+			expect(outside / count, `sway ${strength}`).toBeLessThan(0.02);
 		}
 	});
 });

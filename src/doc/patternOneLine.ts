@@ -5,7 +5,7 @@ import { partOfCurve, type TCurve } from "./bezier";
 import { newId } from "./ids";
 import { makeGroup, newShape } from "./makers";
 import {
-	amountIn,
+	amountsOf,
 	boxOfLine,
 	type IOneLine,
 	type IPiece,
@@ -147,10 +147,7 @@ const lookOf = (options: TPatternOptions, line: IOneLine) => {
 	const marks = lineColor ? [lineColor] : markColorsOf(colors);
 	const count = marks.length;
 	const ground = colors[0];
-	const focuses = oneLine.focuses.map((focus) => ({
-		focus,
-		amountAt: amountIn(focus, options.box, options.seed, ground),
-	}));
+	const focuses = amountsOf(options, box);
 	const swelling = focuses.filter(({ focus }) => focus.swell !== 0);
 	const pulses = oneLine.pulses.filter(({ strength }) => strength > 0);
 	const hasPulses = pulses.length > 0;

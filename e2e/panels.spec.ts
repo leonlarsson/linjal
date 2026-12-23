@@ -1965,6 +1965,7 @@ test("One line keeps to its room by Thickness, draws a shape, is drawn and taken
 		.poll(async () => (await keptPattern(page)).motion?.tracks)
 		.toMatchObject([{ property: "oneLine.drawShift" }]);
 
+	await page.getByRole("button", { name: "Pause" }).click();
 	await page.getByRole("button", { name: "Open in editor" }).click();
 	await page.waitForURL((url) => url.pathname === "/");
 	await expect
@@ -2245,7 +2246,7 @@ test("shapes are placed in One line by a click, sized and dragged there, and Rem
 	await expect(placed).toHaveCount(0);
 	await page.getByRole("button", { name: "Remix", exact: true }).click();
 	await expect.poll(shapes).toEqual(kept);
-	await page.getByRole("button", { name: "Remove shape 2" }).click();
+	await page.getByRole("button", { name: "Remove star 2" }).click();
 	await expect.poll(async () => (await shapes()).length).toBe(1);
 });
 

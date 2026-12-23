@@ -1,0 +1,97 @@
+{
+	"name": "Heartbeat",
+	"note": "A heart in one line, beating. The line never changes its way: it only thickens inside the shape, twice in quick succession and then a rest (`oneLine.focuses.<id>.swell`), as a heart does. Down its middle runs a line of the ground's own color (a companion with the style `inline`), so it reads as two thin lines side by side. The line sways and the heart doesn't, so its outline stays true.",
+	"v": 8,
+	"pattern": {
+		"kind": "oneLine",
+		"variant": "wander",
+		"seed": 5,
+		"size": 64,
+		"stray": 0.7,
+		"colors": [
+			"#0a0f1e",
+			"#3a5ba6",
+			"#f6efc6"
+		],
+		"oneLine": {
+			"thickness": 0.42,
+			"roundness": 0.7,
+			"coloring": "focus",
+			"endDots": [],
+			"sways": [
+				{
+					"id": "s1",
+					"strength": 0.4,
+					"scale": 0.4
+				}
+			],
+			"focuses": [
+				{
+					"id": "f1",
+					"shape": "heart",
+					"x": 0.5,
+					"y": 0.51,
+					"size": 0.84,
+					"detail": 2,
+					"swell": 0.1,
+					"isPlaced": true
+				}
+			],
+			"companions": [
+				{
+					"id": "c1",
+					"style": "inline",
+					"width": 0.45
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 2.4,
+		"tracks": [
+			{
+				"property": "oneLine.focuses.f1.swell",
+				"keys": [
+					{
+						"id": "swell0",
+						"time": 0,
+						"value": 0.1,
+						"ease": "easeOut"
+					},
+					{
+						"id": "swell1",
+						"time": 0.25,
+						"value": 0.95,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "swell2",
+						"time": 0.6,
+						"value": 0.3,
+						"ease": "easeOut"
+					},
+					{
+						"id": "swell3",
+						"time": 0.85,
+						"value": 0.7,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "swell4",
+						"time": 1.5,
+						"value": 0.1,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "swell5",
+						"time": 2.4,
+						"value": 0.1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

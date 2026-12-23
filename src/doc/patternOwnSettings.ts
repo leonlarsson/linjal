@@ -2437,7 +2437,7 @@ const placedShapesOf = ({ size: square, oneLine }: TSettings): IPlacedList => {
 				y: keptShare(y),
 				// As fine inside as it takes for its outline to show, however coarse the line is.
 				detail: clamp(Math.round(Math.log2(square / SHOWS_AT)), 1, 3),
-				size: focuses.length === 0 ? 0.72 : 0.4,
+				size: focuses.length === 0 ? 0.72 : 0.5,
 				isPlaced: true,
 			});
 			return { patch: withThem([...focuses, added]), id: added.id };

@@ -469,6 +469,22 @@ const carriedBy = (
 	};
 };
 
+/**
+ * Each shape with how much a place on the line is in it, asked of where the line isn't bent yet.
+ * It's looked up where that place comes to lie on the page, so a shape keeps its own outline and
+ * stays under its handle however much the line sways. It goes by the sway at rest: were it asked
+ * anew as the sway drifts, the line would take another way at every frame.
+ */
+export const amountsOf = (options: TPatternOptions, box: IBounds) => {
+	const { focuses } = options.oneLine;
+	const carry = focuses.length > 0 ? carriedBy({ ...options, fieldShift: 0 }, box, focuses) : null;
+	return focuses.map((focus) => {
+		// Its place is one in the whole picture, so a bare edge round the line doesn't move it.
+		const amountAt = amountIn(focus, options.box, options.seed, options.colors[0]);
+		return { focus, amountAt: carry ? ([x, y]: TVec) => amountAt(carry(x, y).at) : amountAt };
+	});
+};
+
 /* ------------------------------ the line on the page ------------------------------ */
 
 /** A piece of the line where it lies on the page. */
@@ -539,13 +555,9 @@ export const wayOf = (options: TPatternOptions) => {
 		{ flipsX: random() < 0.5, flipsY: random() < 0.5, isOnItsSide: runsDown },
 	);
 	const [w, h] = [width / columns, height / rows];
-	const finer = oneLine.focuses
-		.filter(({ detail }) => detail > 0)
-		.map((focus) => ({
-			detail: focus.detail,
-			// Its place is one in the whole picture, so a bare edge round the line doesn't move it.
-			amountAt: amountIn(focus, options.box, seed, options.colors[0]),
-		}));
+	const finer = amountsOf(options, box)
+		.filter(({ focus }) => focus.detail > 0)
+		.map(({ focus, amountAt }) => ({ detail: focus.detail, amountAt }));
 	const depth = Math.max(0, ...finer.map(({ detail }) => detail));
 	/** How fine it should be at most in a square and `around` it, asked at a few places each way. */
 	const finerBy = (shapes: typeof finer) => (stop: IStop, level: number) => {
