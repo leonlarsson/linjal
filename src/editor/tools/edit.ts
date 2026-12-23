@@ -26,6 +26,7 @@ import { cornerHandlesOf, type ICornerHandle, radiusAtHandle } from "../cornerHa
 import { hitInShape, shapeAt, type THit } from "../hitTest";
 import { constrainAngle, snap } from "../snapping";
 import { editedShape, editor, type ISelection, NO_SELECTION, shapeById } from "../store";
+import { frameOfShape } from "../symmetry";
 import { clearOverlay, setOverlay, toolOverlay } from "../toolOverlay";
 
 import { editShape, pickReach, posedNow, sceneNow, toLocal } from "./shared";
@@ -309,8 +310,11 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 					primaryStart[0] + delta[0],
 					primaryStart[1] + delta[1],
 				]);
+				const frame = frameOfShape(posed);
 				const snapped = snap(wanted, {
 					shape: posed,
+					// A shape that repeats joins its copies at its center and mirror lines.
+					symmetry: frame && { frame },
 					exclude: new Set(current.starts.keys()),
 					isOff: pointer.mod,
 				});

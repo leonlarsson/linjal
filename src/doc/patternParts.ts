@@ -3,6 +3,7 @@ import { type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
 import { seedOfText } from "#/lib/seedText";
 
 import { makeEdge, makePoint, newShape, rectShape } from "./makers";
+import { gridCell, type IWrap, looseGrid, roomShown } from "./patternWrap";
 import type { TEdge, TGroup, TPattern, TPoint, TShape } from "./schema";
 import { surfaceKeyOf, topologyOf } from "./topology";
 
@@ -73,6 +74,16 @@ export const rayTurnsOf = (rays: number, shares: number[], random: () => number,
 export interface IPatternMade {
 	shapes: TShape[];
 	groups: TGroup[];
+	/**
+	 * On a tile that repeats, how long some shapes' lines are before they're the same again, by
+	 * the shape's id: a whole number of dashes goes into that.
+	 */
+	lineLengths?: Map<string, number>;
+	/**
+	 * On a tile that repeats, its outlines are of shapes joined together, which can go on past
+	 * what's drawn: dashes then start over at every corner, where they lie alike in every copy.
+	 */
+	startsDashesAtCorners?: boolean;
 }
 
 export const NO_STROKE = { enabled: false } as const;
@@ -340,6 +351,31 @@ export const joined = (spots: TVec[]): TVec[][] => {
 		.map((triangle) => triangle.corners.map((corner) => all[corner]));
 };
 
+/** The least a shard's height is, as a share of its longest side: thinner reads as a splinter. */
+const THINNEST_SHARD = 0.22;
+
+/**
+ * For a triangle that's a sliver, its tip all but on the side across from it: which corner that
+ * is and which way it goes to stand well off the side. Null for one that's thick enough.
+ */
+export const movedOffSide = (triangle: TVec[]): { tip: number; by: TVec } | null => {
+	const lengths = triangle.map((corner, at) =>
+		Math.hypot(corner[0] - triangle[(at + 1) % 3][0], corner[1] - triangle[(at + 1) % 3][1]),
+	);
+	const longest = lengths.indexOf(Math.max(...lengths));
+	const from = triangle[longest];
+	const to = triangle[(longest + 1) % 3];
+	const tip = triangle[(longest + 2) % 3];
+	const along: TVec = [(to[0] - from[0]) / lengths[longest], (to[1] - from[1]) / lengths[longest]];
+	const off = (tip[0] - from[0]) * -along[1] + (tip[1] - from[1]) * along[0];
+	const wanted = lengths[longest] * THINNEST_SHARD;
+	if (Math.abs(off) >= wanted) {
+		return null;
+	}
+	const push = (wanted - Math.abs(off)) * (off < 0 ? -1 : 1) * 1.1;
+	return { tip: (longest + 2) % 3, by: [-along[1] * push, along[0] * push] };
+};
+
 /**
  * A smooth field of noise from a seed: about 0 to 1 anywhere, with hills `scale` apart, and
  * finer bumps on them as `roughness` goes from 0 to 1.
@@ -353,6 +389,8 @@ export const noiseField = (
 	shift = 0,
 	/** How far each octave drifts from where it was, in its own grid's cells. */
 	reach = 0.25,
+	/** On a tile that repeats, the noise goes round with it. */
+	wrap?: IWrap,
 ) => {
 	const random = seededRandom(seed * 92821 + 3);
 	const SIDE = 256;
@@ -386,6 +424,9 @@ export const noiseField = (
 			reach * (Math.sin(angle) - Math.sin(start)),
 		];
 	});
+	if (wrap) {
+		return noiseAcross(wrap, { scale, gain, whole, drift, valueAt, smooth });
+	}
 	// Each octave is moved a little so their grids don't line up.
 	return (x: number, y: number) => {
 		let sum = 0;
@@ -396,6 +437,55 @@ export const noiseField = (
 		}
 		return sum / whole;
 	};
+};
+
+/** The same noise on a tile that repeats: each octave on a grid of its own that goes round with it. */
+const noiseAcross = (
+	wrap: IWrap,
+	{
+		scale,
+		gain,
+		whole,
+		drift,
+		valueAt,
+		smooth,
+	}: {
+		scale: number;
+		gain: number;
+		whole: number;
+		drift: number[][];
+		valueAt: (x: number, y: number) => number;
+		smooth: (t: number) => number;
+	},
+) => {
+	const { tile } = wrap;
+	const [width, height] = [tile.maxX - tile.minX, tile.maxY - tile.minY];
+	const octaves = drift.map(([dx, dy], octave) => {
+		const side = Math.max(scale, 1) / 2 ** octave;
+		// At least a hill and a valley each way, however large the hills are asked for.
+		const { columns, rows, cell } = looseGrid(wrap, [
+			Math.min(side, width / 2),
+			Math.min(side, height / 2),
+		]);
+		const spotAt = (column: number, row: number) => {
+			const own = gridCell(wrap, columns, rows, column, row);
+			return valueAt(own.column + octave * 71, own.row + octave * 37);
+		};
+		return (x: number, y: number) => {
+			const [gx, gy] = [
+				(x - tile.minX) / cell[0] + octave * 0.37 + dx,
+				(y - tile.minY) / cell[1] + octave * 0.61 + dy,
+			];
+			const [ix, iy] = [Math.floor(gx), Math.floor(gy)];
+			const [tx, ty] = [smooth(gx - ix), smooth(gy - iy)];
+			const [a, b] = [spotAt(ix, iy), spotAt(ix + 1, iy)];
+			const [c, d] = [spotAt(ix, iy + 1), spotAt(ix + 1, iy + 1)];
+			const top = a + (b - a) * tx;
+			return top + (c + (d - c) * tx - top) * ty;
+		};
+	});
+	return (x: number, y: number) =>
+		octaves.reduce((sum, once, octave) => sum + once(x, y) * gain ** octave, 0) / whole;
 };
 
 /** A line through places with fewer of them, none of those left out further than `tolerance` from it. */
@@ -577,15 +667,19 @@ export const outlinesShape = (
 
 /** A rectangle over the whole box in the first colour, which the rest lies on. */
 export const backdropOf = (
-	{ box, colors }: Pick<TPatternOptions, "box" | "colors">,
+	{ box: whole, colors }: Pick<TPatternOptions, "box" | "colors">,
 	groupId: string,
-) =>
-	rectShape(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY, {
+	wrap?: IWrap,
+) => {
+	// Under a tile that repeats, a little past its edges, where it's cut off.
+	const box = wrap ? roomShown(wrap, 8) : whole;
+	return rectShape(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY, {
 		name: "Backdrop",
 		groupId,
 		fill: { kind: "solid", color: colors[0] },
 		stroke: NO_STROKE,
 	} as Partial<TShape>);
+};
 
 /** The points and edges of circles (or ellipses, given two radii), as one shape's. */
 export const circlesOf = (circles: { at: TVec; radius: number; radiusY?: number }[]) => {

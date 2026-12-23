@@ -42,6 +42,12 @@ interface IOwnSetting<T = TSettings> {
 	whyOff?: (settings: T) => string | null;
 }
 
+/** A word for a whole pattern that a slider moves it towards (`doc/patternMoods.ts`). */
+export type TPatternMood = "busy" | "wild" | "loud" | "light";
+
+/** The moods that move a setting, each up (1) or down (-1) as the mood goes up. */
+export type TMoodWays = Partial<Record<TPatternMood, 1 | -1>>;
+
 export interface IOwnNumber<T = TSettings> extends IOwnSetting<T> {
 	type: "number";
 	/** The range its slider has, as the field shows it (`by` times the setting). */
@@ -57,6 +63,8 @@ export interface IOwnNumber<T = TSettings> extends IOwnSetting<T> {
 	thrownOften?: number;
 	/** Measured in px, so a smaller tile or picture takes it smaller. */
 	isInPx?: boolean;
+	/** The moods it goes along with, for a setting that makes a pattern busier, wilder, louder or lighter. */
+	moods?: TMoodWays;
 }
 
 export interface IOwnChoice<T = TSettings> extends IOwnSetting<T> {
@@ -91,7 +99,7 @@ const percent = <T = TSettings>(
 	more: Partial<
 		Pick<
 			IOwnNumber<T>,
-			"min" | "max" | "step" | "thrown" | "thrownOften" | "whyOff" | "ownerPath" | "label"
+			"min" | "max" | "step" | "thrown" | "thrownOften" | "whyOff" | "ownerPath" | "label" | "moods"
 		>
 	> = {},
 ): IOwnNumber<T> => ({
@@ -140,12 +148,13 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				max: 400,
 				step: 1,
 				thrown: [50, 200],
+				moods: { busy: 1 },
 			},
 			percent(
 				"heat.bundling",
 				"Bundling",
 				"How much paths going the same way keep together: at 100% they run as one road.",
-				{ thrown: [30, 95], whyOff: noPaths },
+				{ thrown: [30, 95], moods: { wild: -1 }, whyOff: noPaths },
 			),
 			percent(
 				"heat.linger",
@@ -161,7 +170,11 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				"heat.strayShare",
 				"Strays",
 				"How many paths leave for open ground instead of another hotspot.",
-				{ thrown: [0, 45], whyOff: (settings) => goesBetween(settings) ?? noPaths(settings) },
+				{
+					thrown: [0, 45],
+					moods: { wild: 1 },
+					whyOff: (settings) => goesBetween(settings) ?? noPaths(settings),
+				},
 			),
 			percent(
 				"heat.swell",
@@ -204,7 +217,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				"heat.exposure",
 				"Exposure",
 				"How hot it all is: at 100% the most travelled places just reach the last color.",
-				{ max: 400, step: 5, thrown: [80, 150] },
+				{ max: 400, step: 5, thrown: [80, 150], moods: { loud: 1 } },
 			),
 			percent(
 				"heat.contrast",
@@ -216,6 +229,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				max: 300,
 				step: 5,
 				thrown: [40, 200],
+				moods: { loud: 1, light: -1 },
 			}),
 			{
 				type: "number",
@@ -305,6 +319,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				max: 4000,
 				step: 10,
 				thrown: [0, 1600],
+				moods: { busy: 1 },
 			},
 			{
 				type: "number",
@@ -327,7 +342,7 @@ const HEAT_GROUPS: IOwnGroup[] = [
 				"heat.specks.*.spread",
 				"Speck spread",
 				"How far from the paths specks lie: most stay close, a few go all the way.",
-				{ thrown: [5, 80], whyOff: noSpecks },
+				{ thrown: [5, 80], moods: { wild: 1 }, whyOff: noSpecks },
 			),
 			percent(
 				"heat.specks.*.twinkle",
@@ -387,6 +402,7 @@ const DITHER_GROUPS: IOwnGroup[] = [
 			}),
 			percent("dither.glitch", "Glitch", "How far rows are pushed sideways out of step.", {
 				thrown: [5, 45],
+				moods: { wild: 1 },
 				thrownOften: 0.12,
 			}),
 		],
@@ -401,6 +417,7 @@ const DITHER_GROUPS: IOwnGroup[] = [
 				max: 500,
 				step: 5,
 				thrown: [60, 170],
+				moods: { busy: -1 },
 			}),
 			percent(
 				"dither.brightness",
@@ -416,6 +433,7 @@ const DITHER_GROUPS: IOwnGroup[] = [
 			),
 			percent("dither.warp", "Warp", "How far it's pulled out of shape.", {
 				thrown: [15, 70],
+				moods: { wild: 1 },
 				thrownOften: 0.4,
 			}),
 			percent("dither.edgeFade", "Edge fade", "How much it fades out towards the edges.", {
@@ -440,6 +458,7 @@ const DITHER_GROUPS: IOwnGroup[] = [
 				max: 300,
 				step: 5,
 				thrown: [30, 120],
+				moods: { loud: 1, light: -1 },
 				thrownOften: 0.35,
 			}),
 			{
@@ -513,6 +532,7 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 				"How much of it has something printed on it: low leaves it nearly empty.",
 				{
 					thrown: [3, 38],
+					moods: { busy: 1 },
 					whyOff: ({ variant }) =>
 						variant === "icons" ? "The Icons style has icons alone." : null,
 				},
@@ -526,6 +546,7 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 				max: 12,
 				step: 1,
 				thrown: [1, 6],
+				moods: { busy: 1 },
 				whyOff: noDealtMarks,
 			},
 			percent(
@@ -534,6 +555,7 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 				"How much of it is plates and fields in the other colors.",
 				{
 					thrown: [5, 45],
+					moods: { loud: 1 },
 					whyOff: ({ variant }) =>
 						variant === "poster" ? "A Poster has the fields its composition has." : null,
 				},
@@ -564,6 +586,7 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 				"How many plates have a code and a number along their top.",
 				{
 					thrown: [20, 90],
+					moods: { busy: 1 },
 					whyOff: ({ variant }) =>
 						variant === "panels" ? null : "Only the Panels style has small print.",
 				},
@@ -776,6 +799,7 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 				max: 12,
 				step: 1,
 				thrown: [1, 4],
+				moods: { busy: -1 },
 				whyOff: noGridMarks,
 			},
 			percent("nuIndustrial.grids.*.size", "Grid mark size", "How large a grid mark is.", {
@@ -895,22 +919,23 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 				"sashiko.lengthVariation",
 				"Uneven length",
 				"How much the stitches differ in length, as they do by hand.",
-				{ thrown: [10, 50] },
+				{ thrown: [10, 50], moods: { wild: 1 } },
 			),
 			percent("sashiko.wobble", "Wobble", "How far stitches stray from their line.", {
 				thrown: [5, 45],
+				moods: { wild: 1 },
 			}),
 			percent(
 				"sashiko.slack",
 				"Slack",
 				"How loosely the thread lies: 0% is pulled straight, more lets each stitch bow.",
-				{ thrown: [0, 40] },
+				{ thrown: [0, 40], moods: { wild: 1 } },
 			),
 			percent(
 				"sashiko.relief",
 				"Relief",
 				"How much the thread stands up from the cloth: its shadow, its twist, and the shade along seams.",
-				{ thrown: [35, 80] },
+				{ thrown: [35, 80], moods: { loud: 1 } },
 			),
 			{
 				type: "choice",
@@ -1021,6 +1046,7 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 				step: 1,
 				thrown: [4, 28],
 				thrownOften: 0.6,
+				moods: { busy: 1 },
 			},
 			percent(
 				"sashiko.patchVariation",
@@ -1028,6 +1054,7 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 				"How much the patches differ in size: 0% cuts every one in half.",
 				{
 					thrown: [15, 100],
+					moods: { wild: 1 },
 					whyOff: ({ sashiko }) => (sashiko.patchCount === 1 ? "Turn up Patches first." : null),
 				},
 			),
@@ -1035,7 +1062,7 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 				"sashiko.crookedness",
 				"Crooked cuts",
 				"How far from straight the pieces are cut and laid.",
-				{ thrown: [0, 70], whyOff: noPieces },
+				{ thrown: [0, 70], moods: { wild: 1 }, whyOff: noPieces },
 			),
 			{
 				type: "choice",
@@ -1102,6 +1129,7 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 				step: 1,
 				thrown: [1, 9],
 				thrownOften: 0.4,
+				moods: { busy: 1 },
 			},
 			percent(
 				"sashiko.mends.*.size",
@@ -1137,7 +1165,7 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 				"sashiko.turnedShare",
 				"Turned motifs",
 				"How many pieces have their motif turned a quarter.",
-				{ thrown: [15, 50], thrownOften: 0.35, whyOff: noPieces },
+				{ thrown: [15, 50], thrownOften: 0.35, moods: { wild: 1 }, whyOff: noPieces },
 			),
 		],
 	},
@@ -1158,6 +1186,7 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 				"How many pieces are cut from cloth in the later colors.",
 				{
 					thrown: [0, 45],
+					moods: { loud: 1 },
 					whyOff: (settings) =>
 						noPieces(settings) ??
 						(settings.colors.length < 2 ? "Needs a second color: add one." : null),
@@ -1215,7 +1244,7 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 				"sashiko.fadeStrength",
 				"Fade",
 				"How worn the cloth is: paler in one place, deeper far from it.",
-				{ thrown: [10, 70] },
+				{ thrown: [10, 70], moods: { loud: -1 } },
 			),
 		],
 	},

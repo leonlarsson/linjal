@@ -11,6 +11,7 @@ import { hitInShape, shapesAt } from "../hitTest";
 import { reachScale } from "../pointer";
 import { shownDocOf } from "../shown";
 import { editor, enteredGroupOf, NO_SELECTION, shapeById } from "../store";
+import { addRepeated, repeatedShape, symmetryInHand } from "../symmetry";
 
 /** The document as it looks at the playhead. */
 export const sceneNow = () => {
@@ -104,31 +105,48 @@ export const editShape = (
 	);
 };
 
-/**
- * The shape a drawing tool draws into: the one being edited, or a new one with the brush's
- * look, which then becomes the one being edited (so the next line joins it).
- */
-export const drawingShape = (name: string, extra: Partial<TShape> = {}): string => {
-	const state = editor();
-	const editing = shapeById(state.doc, state.selection.editingId);
-	if (editing && !editing.isLocked) {
-		return editing.id;
-	}
-	const { stroke, fill, glow, dots, stamps } = state.brush;
+/** The brush's look, as a new shape takes it. */
+export const lookOfBrush = (): Pick<TShape, "stroke" | "fill" | "glow" | "dots" | "stamps"> => {
+	const { brush, doc } = editor();
+	const { stroke, fill, glow, dots, stamps } = brush;
 	// Stamps of a shape that isn't in this document would leave the line invisible: it's drawn
 	// with its stroke instead.
 	const stampsHere =
-		stamps.enabled &&
-		[...state.doc.shapes, ...state.doc.groups].some((each) => each.id === stamps.sourceId);
-	const shape = newShape({
-		name,
+		stamps.enabled && [...doc.shapes, ...doc.groups].some((each) => each.id === stamps.sourceId);
+	return {
 		stroke: stamps.enabled && !stampsHere ? { ...stroke, enabled: true } : stroke,
 		fill,
 		glow,
 		dots,
 		stamps: stampsHere ? stamps : { ...stamps, enabled: false },
-		...extra,
-	});
+	};
+};
+
+/**
+ * The shape a drawing tool draws into: the one being edited, or a new one with the brush's
+ * look, which then becomes the one being edited (so the next line joins it). Drawing with
+ * symmetry, each line is a new one that repeats, unless the one being edited does.
+ */
+export const drawingShape = (
+	name: string,
+	extra: Partial<TShape> = {},
+	/** The undo step a new shape that repeats is part of. */
+	coalesce?: string,
+): string => {
+	const state = editor();
+	const editing = shapeById(state.doc, state.selection.editingId);
+	const repeats = symmetryInHand(state);
+	if (editing && !editing.isLocked && (!repeats || repeats.into)) {
+		return editing.id;
+	}
+	if (repeats) {
+		// A shape of its own for each line, in one undo step with what's then put in it.
+		const drawn = repeatedShape(repeats.frame, { name, ...lookOfBrush(), ...extra });
+		const id = addRepeated(drawn, coalesce);
+		state.select({ ...NO_SELECTION, shapeIds: [id], editingId: id });
+		return id;
+	}
+	const shape = newShape({ name, ...lookOfBrush(), ...extra });
 	state.commit((doc) => {
 		doc.shapes.push(shape);
 	});

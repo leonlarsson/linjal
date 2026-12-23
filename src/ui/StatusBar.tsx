@@ -1,6 +1,9 @@
+import { formatForDisplay } from "@tanstack/react-hotkeys";
+
 import { topologyOf } from "#/doc/topology";
 import { showDocumentSettings } from "#/editor/commands";
 import { editedShape, useEditor } from "#/editor/store";
+import { canRepeat, SYMMETRY_KEY } from "#/editor/symmetry";
 import { toolOf } from "#/editor/tools";
 import { fitArtboard, zoomAt, zoomToActualSize, zoomToSelection } from "#/editor/view";
 
@@ -80,11 +83,15 @@ const ZoomMenu = () => {
 const TIMELINE_HINT =
 	"Click: move the playhead · Drag: select keyframes · Shift+click: add · Drag a keyframe: move the selected ones · Alt+drag: stretch two or more";
 
+/** Before what the tool does, while what it draws repeats: that it does, and how to stop it. */
+const SYMMETRY_HINT = `Symmetry repeats what you draw · ${formatForDisplay(SYMMETRY_KEY)}: off · `;
+
 /** The line along the bottom: what the tool does, what's selected, the artboard and the zoom. */
 export const StatusBar = () => {
 	const tool = useEditor((s) => s.tool);
 	const status = useEditor((s) => s.status);
 	const isOverTimeline = useEditor((s) => s.isOverTimeline);
+	const isRepeating = useEditor((s) => s.toolOptions.symmetry.enabled && canRepeat(s.tool));
 	const width = useEditor((s) => s.doc.width);
 	const height = useEditor((s) => s.doc.height);
 	return (
@@ -92,7 +99,10 @@ export const StatusBar = () => {
 			<SelectionSummary />
 
 			<span className={styles.hint}>
-				{status ?? (isOverTimeline ? TIMELINE_HINT : toolOf(tool).hint)}
+				{status ??
+					(isOverTimeline
+						? TIMELINE_HINT
+						: `${isRepeating ? SYMMETRY_HINT : ""}${toolOf(tool).hint}`)}
 			</span>
 
 			<Tooltip

@@ -5,17 +5,30 @@ import { applyMatrix, applyToDirection, type IBounds, type TVec } from "#/lib/ma
 
 import { snap } from "../snapping";
 import { editedShape, editor, type IToolOptions, NO_SELECTION, type TToolId } from "../store";
+import {
+	addRepeated,
+	finishRepeated,
+	type ISymmetryInHand,
+	intoFrame,
+	networkThrough,
+	repeatedShape,
+	symmetryInHand,
+} from "../symmetry";
 import { clearOverlay, setOverlay } from "../toolOverlay";
 
-import { editShape, posedNow } from "./shared";
+import { editShape, lookOfBrush, posedNow } from "./shared";
 import type { IPointer, ITool } from "./types";
 
 type TBuild = (box: IBounds, options: IToolOptions) => TShape;
 
 let from: TVec | null = null;
 
+/** Where the pointer is for a box's corner: snapped, to the center and mirror lines too when it repeats. */
+const cornerAt = (pointer: IPointer) =>
+	snap(pointer.doc, { isOff: pointer.mod, symmetry: symmetryInHand() });
+
 const boxOf = (start: TVec, pointer: IPointer): IBounds => {
-	const to = snap(pointer.doc, { isOff: pointer.mod }).at;
+	const to = cornerAt(pointer).at;
 	let width = to[0] - start[0];
 	let height = to[1] - start[1];
 	if (pointer.shift) {
@@ -46,6 +59,12 @@ const curvesOf = (shape: TShape): TCurve[] => {
 	});
 };
 
+/** What was dragged out as a shape that repeats, with the brush's look. */
+const repeatedFrom = (made: TShape, { frame }: ISymmetryInHand) => ({
+	...repeatedShape(frame, { ...lookOfBrush(), name: made.name }),
+	...networkThrough(made, intoFrame(frame)),
+});
+
 /** A tool that drags out a box and puts a shape in it. */
 const shapeTool = (id: TToolId, name: string, key: string, what: string, build: TBuild): ITool => ({
 	id,
@@ -54,14 +73,24 @@ const shapeTool = (id: TToolId, name: string, key: string, what: string, build: 
 	hint: `Drag: draw ${what} · Shift: equal sides · Alt: from the center`,
 	cursor: "crosshair",
 	onDown: (pointer) => {
-		from = snap(pointer.doc, { isOff: pointer.mod }).at;
+		from = cornerAt(pointer).at;
 	},
 	onMove: (pointer, isDown) => {
+		const repeats = symmetryInHand();
 		if (!isDown || !from) {
+			if (repeats && !isDown) {
+				const { at, kind } = cornerAt(pointer);
+				setOverlay({ snap: kind ? { at, kind } : null });
+			}
 			return;
 		}
 		const box = boxOf(from, pointer);
-		setOverlay({ curves: curvesOf(build(box, editor().toolOptions)) });
+		const made = build(box, editor().toolOptions);
+		setOverlay(
+			repeats && !repeats.into
+				? { drawnShape: repeatedFrom(made, repeats), snap: null }
+				: { curves: curvesOf(made), copies: repeats?.frame.copies.slice(1) ?? [] },
+		);
 		editor().setStatus(
 			`${name}  ${(box.maxX - box.minX).toFixed(0)} × ${(box.maxY - box.minY).toFixed(0)}`,
 		);
@@ -88,6 +117,12 @@ const shapeTool = (id: TToolId, name: string, key: string, what: string, build: 
 				maxX: start[0] + half,
 				maxY: start[1] + half,
 			};
+		}
+		const repeats = symmetryInHand();
+		if (repeats && !repeats.into) {
+			addRepeated(repeatedFrom(build(box, state.toolOptions), repeats));
+			finishRepeated();
+			return;
 		}
 		const { stroke, fill, glow, dots } = state.brush;
 		const made = { ...build(box, state.toolOptions), stroke, fill, glow, dots };

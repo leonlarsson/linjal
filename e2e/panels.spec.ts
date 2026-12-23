@@ -1907,6 +1907,39 @@ test("what plays behind the export dialog waits while it's open, then plays on",
 	await expect.poll(() => read(page, (s) => s.isPlaying)).toBe(true);
 });
 
+test("a still pattern is made to move by hand: a first keyframe stays, and a change later adds another", async ({
+	page,
+}) => {
+	test.setTimeout(90_000);
+	await showsAllPatternSettings(page, "animate");
+	const hash = Buffer.from(
+		JSON.stringify({ v: 4, pattern: { kind: "triangles", size: 60 }, width: 480, height: 300 }),
+	).toString("base64url");
+	await page.goto(`/patterns#${hash}`);
+	const size = page.getByRole("slider", { name: "Size", exact: true });
+	const time = page.getByRole("slider", { name: "Time" });
+	const add = page.getByRole("button", { name: "Add size keyframe" });
+	const remove = page.getByRole("button", { name: "Remove size keyframe" });
+	const start = page.getByRole("button", { name: "Animate size", exact: true });
+	await start.click({ timeout: 30_000 });
+	// It's kept, and the time slider is there to go somewhere else in the loop.
+	await expect(remove).toBeVisible();
+	await expect(time).toBeVisible();
+	// One moves nothing, so it waits at the start instead of playing.
+	await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0);
+	await time.press("End");
+	await expect(add).toBeVisible();
+	const before = await size.inputValue();
+	await size.press("ArrowRight");
+	await expect(remove).toBeVisible();
+	await time.press("Home");
+	await expect(size).toHaveValue(before);
+	// One taken away leaves one, which moves nothing: the size holds still again.
+	await remove.click();
+	await expect(time).toHaveCount(0);
+	await expect(start).toBeVisible();
+});
+
 test("Randomize drops a moving pattern's own keyframes and keeps its presets", async ({ page }) => {
 	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);

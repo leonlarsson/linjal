@@ -1,0 +1,19 @@
+/* Set off a little from the tool's own settings before it: it's the same in every drawing tool. */
+.switch {
+	margin-left: 6px;
+}
+
+/* What each new line gets by itself, close together: they're one kind of thing. */
+.looks {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 2px;
+}
+
+.colors {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: 232px;
+}
