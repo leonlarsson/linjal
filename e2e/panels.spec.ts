@@ -2182,6 +2182,17 @@ test("each page says what it is to search engines and link previews", async ({ p
 		expect((await request.get(path)).ok(), path).toBe(true);
 	}
 
+	// A share link's page may be read, or X draws no preview of it, but it isn't to be indexed.
+	const robots = await (await request.get("/robots.txt")).text();
+	for (const path of ["/p/", "/d/"]) {
+		expect(robots).not.toContain(`Disallow: ${path}`);
+		const shared = await (await request.get(`${path}nothing-here`)).text();
+		expect(shared).toContain('<meta name="robots" content="noindex, nofollow"/>');
+		expect(shared).toMatch(
+			/<meta property="og:image" content="https:\/\/linjal\.app\/og[^"]*\.png"\/>/,
+		);
+	}
+
 	await page.goto("/");
 	await expect(page).toHaveTitle("Linjal: SVG editor and animator");
 });

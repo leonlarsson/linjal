@@ -1,9 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /kit
-# Documents and patterns shared by link are the sharer's, not the site's.
-Disallow: /p/
-Disallow: /d/
+# Documents and patterns shared by link (/p/ and /d/) are the sharer's, not the site's, and their
+# pages say themselves that they aren't to be indexed. They aren't disallowed here: that would
+# keep that from being read, and keep X and others from drawing a preview of the link.
 Disallow: /api/user-docs
 Disallow: /api/user-patterns
 
