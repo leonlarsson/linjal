@@ -1,7 +1,8 @@
 /* The pattern page: a top bar across it, then the settings down the left and the picture in the rest. */
 .page {
 	display: grid;
-	grid-template-columns: var(--side-width) minmax(0, 1fr);
+	/* Never more than about half a small window, such as a phone held sideways. */
+	grid-template-columns: min(var(--side-width), max(46vw, 272px)) minmax(0, 1fr);
 	grid-template-rows: auto minmax(0, 1fr);
 	width: 100vw;
 	height: 100dvh;
@@ -116,6 +117,11 @@
 	pointer-events: none;
 }
 
+/* A tile's copies as far as the room goes have no edge to frame. */
+.frame[data-endless] {
+	display: none;
+}
+
 /* What the picture measures, and how close it's looked at. */
 
 /* Wide enough for four figures, so the buttons beside it don't move as it changes. */
@@ -148,10 +154,16 @@
 }
 
 /* A narrow window: the picture on top, the settings under it. */
-@media (max-width: 900px) {
+/* Upright phones and small tablets (`useStackedLayout()`): the picture on the settings. */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
 	.page {
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto 42dvh minmax(0, 1fr);
+	}
+
+	/* Seven pictures instead of one take more of the room. */
+	.page[data-view="variations"] {
+		grid-template-rows: auto 60dvh minmax(0, 1fr);
 	}
 
 	.top {
@@ -203,10 +215,58 @@
 	display: flex;
 }
 
-/* A narrow bar (a phone's): the size alone on its button, so it fits beside the zoom. */
+/* Its own children are the bar's: it only says what there has to be room for. */
+.controls {
+	display: contents;
+}
+
+/* A narrow bar (a phone's): the size alone on its button, so it fits beside the zoom. With a play
+   bar and the tiles beside it too, in a wider one already. */
 @container bottom-bar (max-width: 600px) {
 	.sizeName {
 		display: none;
+	}
+}
+
+@container bottom-bar (max-width: 860px) {
+	.controls[data-has-tiles][data-moves] .sizeName {
+		display: none;
+	}
+}
+
+/* The narrowest (a small phone held sideways), and a phone's with the tiles: its icon alone, the
+   size still read out. */
+@container bottom-bar (max-width: 350px) {
+	.controls button:has(.sizeNumbers) {
+		gap: 0;
+	}
+
+	.sizeNumbers {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+@container bottom-bar (max-width: 540px) {
+	.controls[data-has-tiles] button:has(.sizeNumbers) {
+		gap: 0;
+	}
+
+	.controls[data-has-tiles] .sizeNumbers {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+@container bottom-bar (max-width: 310px) {
+	.controls[data-has-tiles] button:has(.sizeNumbers) {
+		padding: 0 4px;
 	}
 }
 

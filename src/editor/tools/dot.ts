@@ -3,12 +3,14 @@ import { distance, type TVec } from "#/lib/math";
 
 import { snap } from "../snapping";
 import { editor } from "../store";
+import { finishRepeated, symmetryInHand } from "../symmetry";
 import { setOverlay } from "../toolOverlay";
 
 import { drawingShape, editShape, posedNow, settleOrigin, toLocal } from "./shared";
 import type { IPointer, ITool } from "./types";
 
-let stroke: { shapeId: string; last: TVec; key: string } | null = null;
+/** The row being placed; `isOwn` when it repeats as a shape of its own, done as the button's let go. */
+let stroke: { shapeId: string; last: TVec; key: string; isOwn: boolean } | null = null;
 let gestureCount = 0;
 
 const place = (shapeId: string, pointer: IPointer, key: string) => {
@@ -16,7 +18,12 @@ const place = (shapeId: string, pointer: IPointer, key: string) => {
 	if (!posed) {
 		return null;
 	}
-	const snapped = snap(pointer.doc, { shape: posed, isOff: pointer.mod });
+	const snapped = snap(pointer.doc, {
+		shape: posed,
+		// Only a row's first dot goes onto the center or a mirror line: the rest would crowd there.
+		symmetry: stroke ? null : symmetryInHand(),
+		isOff: pointer.mod,
+	});
 	const local = toLocal(posed, snapped.at);
 	editShape(
 		shapeId,
@@ -55,17 +62,24 @@ export const dotTool: ITool = {
 		const isStamping =
 			stamps.enabled &&
 			[...state.doc.shapes, ...state.doc.groups].some((each) => each.id === stamps.sourceId);
-		const shapeId = drawingShape(isStamping ? "Stamps" : "Dots", {
-			dots: { ...state.brush.dots, enabled: !isStamping, placement: "everyPoint" },
-		});
+		const repeats = symmetryInHand();
+		const shapeId = drawingShape(
+			isStamping ? "Stamps" : "Dots",
+			{ dots: { ...state.brush.dots, enabled: !isStamping, placement: "everyPoint" } },
+			key,
+		);
 		const at = place(shapeId, pointer, key);
-		stroke = at ? { shapeId, last: at, key } : null;
+		stroke = at ? { shapeId, last: at, key, isOwn: repeats !== null && !repeats.into } : null;
 	},
 	onMove: (pointer, isDown) => {
 		const state = editor();
 		if (!isDown || !stroke) {
 			const posed = posedNow(state.selection.editingId);
-			const snapped = snap(pointer.doc, { shape: posed, isOff: pointer.mod });
+			const snapped = snap(pointer.doc, {
+				shape: posed,
+				symmetry: symmetryInHand(),
+				isOff: pointer.mod,
+			});
 			setOverlay({ snap: snapped.kind ? { at: snapped.at, kind: snapped.kind } : null });
 			return;
 		}
@@ -77,7 +91,11 @@ export const dotTool: ITool = {
 		}
 	},
 	onUp: () => {
+		const isOwn = stroke?.isOwn ?? false;
 		stroke = null;
 		editor().endCoalescing();
+		if (isOwn) {
+			finishRepeated();
+		}
 	},
 };

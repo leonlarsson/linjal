@@ -1278,6 +1278,16 @@ export const PatternSchema = z.object({
 	nuIndustrial: NuIndustrialSchema.prefault({}),
 	/** What only a Weave goes by; every other kind leaves it alone. */
 	weave: WeaveSchema.prefault({}),
+	/**
+	 * The box is one tile: copies of it laid beside and under each other join without a seam, at
+	 * every moment it moves (`doc/patternRepeats.ts`). A kind that can't repeat draws as it is.
+	 */
+	repeats: z.boolean().default(false),
+	/**
+	 * How the copies lie: `straight` in a grid, `halfDrop` with every other column half a tile
+	 * down, `brick` with every other row half a tile along.
+	 */
+	repeatLayout: z.enum(["straight", "halfDrop", "brick"]).default("straight"),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

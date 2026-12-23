@@ -10,6 +10,7 @@ export { Dialog } from "./Dialog";
 export {
 	AnchorField,
 	AnchorPad,
+	BetweenField,
 	ColorField,
 	ColorPicker,
 	ColorSwatch,

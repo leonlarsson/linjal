@@ -25,7 +25,7 @@ export const WEAVE_STYLES = [
 	{ value: "basket", label: "Basket" },
 	{ value: "cane", label: "Cane" },
 	{ value: "hexagonal", label: "Hexagonal" },
-	{ value: "own", label: "Own draft" },
+	{ value: "own", label: "Own draft", isMadeByHand: true },
 ];
 
 /** The style a weave is in: the one asked for, or the first when it's another kind's. */
