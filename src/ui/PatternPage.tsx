@@ -56,9 +56,16 @@ import {
 	readKeptSoon,
 	rememberPatternPage,
 } from "#/editor/persistence";
-import { nearStepsOf, pageHistory } from "#/editor/pictureHistory";
+import {
+	historyFor,
+	type IPictureHistory,
+	nearStepsOf,
+	pageHistory,
+	startHistory,
+} from "#/editor/pictureHistory";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
+import { arrivalOf, type ITabSteps, readTabSteps, tabStepsKeeper } from "#/editor/tabSteps";
 import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
@@ -188,19 +195,40 @@ const keptSideWidth = () => {
 const BACK_TO_LINK_ABOUT = "Puts the pattern back as the link you opened had it.";
 
 interface IOpening {
-	picture: IPatternPicture;
-	/** The pattern as the link had it, kept for Back to link. */
+	/** The pattern in hand and the steps to it: what was in hand before is an undo back. */
+	history: IPictureHistory;
+	/** The pattern a link opened just now holds. */
 	fromLink: IPatternPicture | null;
-	/** A kind's page opened with one of its own: what this browser showed last, a step back. */
-	before?: IPatternPicture | null;
-	isKindsOwn?: boolean;
+	/** The pattern as the link had it, whenever it was opened here, kept for Back to link. */
+	linked: IPatternPicture | null;
+	/** It's what a kind's page opens with, changed by nobody. */
+	isUntouched: boolean;
 }
 
 /**
+ * Whether a kind's page is come back to, so it shows what was in hand, rather than visited anew.
+ * Loaded again, it's what this tab had in hand, whichever kind that is; gone back to, it's that
+ * while it's of the page's kind.
+ */
+const isBackAt = (
+	pageKind: TPatternKind,
+	last: IPatternPicture | null,
+	inTab: ITabSteps | null,
+) => {
+	const isOfKind = !!last && kindOfPicture(last) === pageKind;
+	if (pageHistory.history) {
+		// The app was open all along: nothing in it leads to a kind's page but Back and Forward.
+		return isOfKind;
+	}
+	const arrival = arrivalOf();
+	return arrival !== "navigate" && (isOfKind || (arrival === "reload" && !!inTab));
+};
+
+/**
  * What the page opens with: the pattern a link it was opened by holds (someone's shared
- * pattern, which this browser then keeps), else the one this browser showed last, else, on a
- * first visit, one of those picked for it. A kind's page opens with the one picked for that kind,
- * unless the one shown last is of that kind already.
+ * pattern, which this browser then keeps), else what this tab had in hand, else the one this
+ * browser showed last, else, on a first visit, one of those picked for it. A kind's page visited
+ * anew opens with the one picked for that kind.
  */
 const openingOf = (pageKind: TPatternKind | null): IOpening => {
 	const fallback = {
@@ -210,15 +238,38 @@ const openingOf = (pageKind: TPatternKind | null): IOpening => {
 		height: SIZES[0].height,
 	};
 	const fromLink = patternFromLink(window.location.hash, fallback);
+	const { untouched, linked } = pageHistory;
+	const inTab = pageHistory.history
+		? {
+				history: pageHistory.history,
+				isUntouched: untouched === pageHistory.history.picture,
+				linked,
+			}
+		: readTabSteps(fallback);
+	const last = inTab?.history.picture ?? patternFromLink(lastPatternLink(), fallback);
+	const history = inTab?.history ?? (last && startHistory(last));
 	if (fromLink) {
-		return { picture: fromLink, fromLink };
+		return {
+			history: historyFor(fromLink, { history }),
+			fromLink,
+			linked: fromLink,
+			isUntouched: false,
+		};
 	}
-	const last = pageHistory.untouched ?? patternFromLink(lastPatternLink(), fallback);
-	if (pageKind && (!last || kindOfPicture(last) !== pageKind)) {
-		const picture = openingOfKind(pageKind, last);
-		return { picture, fromLink, before: last, isKindsOwn: true };
+	if (pageKind && !isBackAt(pageKind, last, inTab)) {
+		return {
+			history: historyFor(openingOfKind(pageKind, last), { history }),
+			fromLink,
+			linked: null,
+			isUntouched: true,
+		};
 	}
-	return { picture: last ?? fallback, fromLink };
+	return {
+		history: history ?? startHistory(fallback),
+		fromLink,
+		linked: inTab?.linked ?? null,
+		isUntouched: inTab?.isUntouched ?? false,
+	};
 };
 
 /**
@@ -1091,9 +1142,9 @@ const OwnPatternPage = ({ pageKind }: { pageKind: TPatternKind | null }) => {
 	const navigate = useNavigate();
 	const [opening] = useState(() => openingOf(pageKind));
 	const { picture, setPicture, arriveAt, undoneTo, redoneTo, undo, redo, past, future, stepBy } =
-		usePictureHistory(opening.picture, pageHistory, opening.before);
-	// The pattern as a link opened in this visit had it, so changes can be taken back to it.
-	const [linkedPicture, setLinkedPicture] = useState(opening.fromLink);
+		usePictureHistory(opening.history, pageHistory);
+	// The pattern as a link opened in this tab had it, so changes can be taken back to it.
+	const [linkedPicture, setLinkedPicture] = useState(opening.linked);
 	const [isSharing, setIsSharing] = useState(false);
 	const isTiny = useTinyLayout();
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
@@ -1116,7 +1167,7 @@ const OwnPatternPage = ({ pageKind }: { pageKind: TPatternKind | null }) => {
 	// One pattern is looked at alone or among variations of it; one a link or a kind's page
 	// brought, alone.
 	const [view, setView] = useState<TPatternView>(
-		opening.fromLink || opening.isKindsOwn ? "one" : readPatternView,
+		opening.fromLink || opening.isUntouched ? "one" : readPatternView,
 	);
 	const showView = (next: TPatternView) => {
 		setView(next);
@@ -1255,12 +1306,12 @@ const OwnPatternPage = ({ pageKind }: { pageKind: TPatternKind | null }) => {
 			// A browser that keeps nothing still resizes for this visit.
 		}
 	};
-	// The pattern in view is kept in this browser, so a reload or a later visit opens on it,
-	// and the address stays clean: a link that brought one is taken off once it's applied.
+	// The pattern in view is kept in this browser, so a later visit opens on it, and the address
+	// stays clean: a link that brought one is taken off once it's applied.
 	// Copy link makes the link to send. What a kind's page opened with is kept once it's changed.
 	useEffect(() => {
-		if (opening.isKindsOwn) {
-			pageHistory.untouched = opening.picture;
+		if (opening.isUntouched) {
+			pageHistory.untouched = opening.history.picture;
 		}
 	}, [opening]);
 	useEffect(() => {
@@ -1272,6 +1323,17 @@ const OwnPatternPage = ({ pageKind }: { pageKind: TPatternKind | null }) => {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		}
 	}, [picture]);
+	// The steps to it are kept for the tab, so loading the page again comes back to them.
+	const keeper = useRef<ReturnType<typeof tabStepsKeeper> | null>(null);
+	useEffect(() => {
+		const made = tabStepsKeeper();
+		keeper.current = made;
+		return made.stop;
+	}, []);
+	useEffect(() => {
+		pageHistory.linked = linkedPicture;
+		keeper.current?.soon();
+	}, [past, picture, future, linkedPicture]);
 	useKindAddress({
 		pageKind,
 		kindInHand: kindOfPicture(picture),

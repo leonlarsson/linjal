@@ -127,10 +127,12 @@ describe("undo on the patterns page", () => {
 		expect(undone(back).picture).toBe(START);
 	});
 
-	it("is picked up again on the picture it led to, and on no other", () => {
+	it("is picked up again on the picture it led to, and another is a step from there", () => {
 		const history = changedBy([{ seed: 7 }, click(1)]);
 		expect(historyFor({ ...history.picture }, { history })).toBe(history);
-		expect(historyFor(START, { history }).past).toEqual([]);
+		const other = withSettings(history, { seed: 8 });
+		expect(historyFor(other, { history }).picture).toBe(other);
+		expect(historyFor(other, { history }).past).toEqual([START, history.picture]);
 		expect(historyFor(START, { history: null }).picture).toBe(START);
 	});
 

@@ -148,7 +148,10 @@ export const nearStepsOf = (
 	return { earlier: nearestOf([...past].reverse(), -1), later: nearestOf(future, 1) };
 };
 
-/** The patterns page's, kept until the page is loaded again: the editor is a click away and back. */
+/**
+ * The patterns page's, here while the app is open (the editor is a click away and back) and kept
+ * for the tab, so it's there when the page is loaded again too (`tabSteps.ts`).
+ */
 export const pageHistory = keepOnHotReload("patternPageHistory", () => ({
 	history: null as IPictureHistory | null,
 	/**
@@ -156,6 +159,8 @@ export const pageHistory = keepOnHotReload("patternPageHistory", () => ({
 	 * until then, so only looking at a kind never takes the place of the pattern kept there.
 	 */
 	untouched: null as IPatternPicture | null,
+	/** The pattern as the link opened here had it, for Back to link. */
+	linked: null as IPatternPicture | null,
 }));
 
 /** The history with a pattern that was arrived at, as a step of its own from the one in hand. */
@@ -169,11 +174,18 @@ export const arrivedAt = (
 	step: null,
 });
 
-/** The steps kept from before, when they led to this picture; else a new history. */
+/**
+ * The history that opens on this picture: the one from before when it led here, else that one with
+ * this as a step of its own, so what was in hand is an undo back; a new one where there's none.
+ */
 export const historyFor = (
 	picture: IPatternPicture,
-	{ history }: Pick<typeof pageHistory, "history">,
-): IPictureHistory =>
-	history && patternToLink(history.picture) === patternToLink(picture)
+	{ history }: { history: IPictureHistory | null },
+): IPictureHistory => {
+	if (!history) {
+		return startHistory(picture);
+	}
+	return patternToLink(history.picture) === patternToLink(picture)
 		? history
-		: startHistory(picture);
+		: arrivedAt(history, picture);
+};
