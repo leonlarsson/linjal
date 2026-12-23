@@ -82,7 +82,7 @@ const otherValue = (settings: TSettings, one: TOwnSetting) => {
 /** What a kind's own settings are a list of, whose fields work the first. */
 const LISTS = [
 	...["grounds", "specks", "heroes", "grids", "seams", "hems", "mends", "stripes"],
-	...["lights", "peakBands", "streaks", "shines", "focuses", "companions"],
+	...["lights", "peakBands", "streaks", "shines", "finishes", "focuses", "companions"],
 	...["pulses", "sways", "swells", "glows", "endDots"],
 ];
 
@@ -245,7 +245,7 @@ describe("the settings only one kind goes by", () => {
 	// So do Weave's, and by what else is set: whether it has depth, one color or many, or streaks.
 	it.each(
 		variantsOf("weave").flatMap((variant) =>
-			Array.from({ length: 9 }, (_, state) => [variant, state] as const),
+			Array.from({ length: 11 }, (_, state) => [variant, state] as const),
 		),
 	)(
 		"change Weave as %s in state %i, or say why they don't",
@@ -254,6 +254,7 @@ describe("the settings only one kind goes by", () => {
 			const start = startingSettingsOf("weave");
 			const { weave } = start;
 			const [streak] = weave.streaks;
+			const [finish] = weave.finishes;
 			const four = start.colors;
 			const { warpStripes, areas } = WeaveSchema.parse({
 				warpStripes: [
@@ -282,6 +283,9 @@ describe("the settings only one kind goes by", () => {
 				{ weave: { ...weave, warpStripes, splitsColors: false } },
 				{ weave: { ...weave, warpStripes, warpOrder: "single", splitsColors: true } },
 				{ weave: { ...weave, warpStripes, weftStripes: warpStripes.slice(1), areas } },
+				// Some of the strands spun another way than the rest, and all that run across.
+				{ weave: { ...weave, depth: 0, gloss: 0, finishes: [{ ...finish, share: 0.5 }] } },
+				{ weave: { ...weave, finishes: [{ ...finish, share: 1, strands: "both" }] } },
 			];
 			const base = { ...plain, ...states[index] };
 			const now = drawn(base);
