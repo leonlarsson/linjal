@@ -18,6 +18,8 @@ import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
 import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./patternAcross";
+import { CITY_CELLS, isometricCityIn } from "./patternCity";
+import { cityLook } from "./patternCityPlaces";
 import { listedMotifs, threadsOn } from "./patternCloth";
 import { ditherIn } from "./patternDither";
 import { heatmapIn } from "./patternHeat";
@@ -112,6 +114,7 @@ import {
 	wrapOf,
 } from "./patternWrap";
 import {
+	CitySchema,
 	DitherSchema,
 	FacetsSchema,
 	HeatSchema,
@@ -213,7 +216,7 @@ export interface IColorSet {
 }
 
 /** The settings a kind can start with a value of its own for (`startsWith`). */
-type TStartingSetting = "angle" | "stray" | "cellGap" | "lineWidth";
+type TStartingSetting = "angle" | "stray" | "height" | "cellGap" | "lineWidth";
 
 export interface IPatternKind {
 	/** The link version it came with, when not there from the start: older grids never throw it. */
@@ -914,6 +917,40 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		],
 	},
 	{
+		id: "isometricCity",
+		name: "Isometric city",
+		family: "layers",
+		uses: ["size", "height", "stray"],
+		addedIn: 8,
+		cellsPerSquare: CITY_CELLS,
+		sizeHint: "How wide a plot is. The smaller it is, the more of the city there is to see.",
+		heightName: "Skyline",
+		heightHint: "How tall the city stands where it's grown the most.",
+		strayName: "Variety",
+		strayHint: "How much a building's height differs from its neighbors'.",
+		variants: [
+			{ value: "metropolis", label: "Metropolis" },
+			{ value: "blocks", label: "Blocks" },
+			{ value: "oldTown", label: "Old town" },
+		],
+		randomSizes: [44, 120],
+		picture: { size: 14 },
+		startsWith: { stray: 0.4, height: 0.5 },
+		simpleOwn: ["city.fullness"],
+		ground: "covered",
+		// The streets, the low quarters and the parks, and from there up to the tallest towers.
+		colorSets: [
+			{ name: "Afterwork", colors: ["#1b1546", "#5a3fc0", "#e2488c", "#ff9455", "#ffe2a3"] },
+			{ name: "Night neon", colors: ["#080b20", "#14506e", "#6a35c9", "#ff3f8e", "#ffd45c"] },
+			{ name: "Pale paper", colors: ["#f3ead9", "#a9b79a", "#e8b78e", "#d8694c", "#2f3a5a"] },
+			{ name: "Drafting", colors: ["#1238a6", "#2a5ad6", "#6f9bff", "#ffffff"] },
+			{ name: "Riviera", colors: ["#0f3b52", "#2b9a8f", "#f6b48f", "#fbe6cf", "#e8593f"] },
+			{ name: "Snow", colors: ["#dfe8f0", "#a9c4d8", "#f7fafc", "#7d97b8", "#1f3352"] },
+			{ name: "Garden city", colors: ["#e9efd9", "#6fae7a", "#f4c86a", "#ef7d57", "#29435c"] },
+			{ name: "One brick", colors: ["#3a120d", "#8e2f1f", "#d9593a", "#f79a6b", "#ffe0c4"] },
+		],
+	},
+	{
 		id: "weave",
 		name: "Weave",
 		family: "layers",
@@ -1235,6 +1272,9 @@ export const whyLinePositionIsOff = (
 	options: Pick<TPatternOptions, "kind" | "variant">,
 ): string | null => {
 	const lines = linesOf(options);
+	if (options.kind === "isometricCity") {
+		return "Walls and roofs share their edges, so the lines stay on them.";
+	}
 	if (lines === "outlines" || (lines === "contours" && variantOf(options) === "bands")) {
 		return null;
 	}
@@ -1312,6 +1352,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	nuIndustrial: NuIndustrialSchema.parse({}),
 	sashiko: SashikoSchema.parse({}),
 	ridgelines: RidgelinesSchema.parse({}),
+	city: CitySchema.parse({}),
 	weave: WeaveSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
@@ -1492,6 +1533,7 @@ export const randomPattern = (
 		nuIndustrial: NuIndustrialSchema.parse({}),
 		sashiko: SashikoSchema.parse({}),
 		ridgelines: RidgelinesSchema.parse({}),
+		city: CitySchema.parse({}),
 		weave: WeaveSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
@@ -1568,6 +1610,9 @@ const withOwnLook = (
 	if (thrown.kind === "ridgelines") {
 		return ridgelinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
+	if (thrown.kind === "isometricCity") {
+		return cityLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 	if (thrown.kind === "weave") {
 		return withWeaveLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
@@ -1598,7 +1643,7 @@ export const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 /**
  * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
  * hotspots with what connects them, chosen motifs, a weave's stripes and areas, a land's peaks and
- * valleys, and its suns and moons, once one of them was placed or changed, and its lights from
+ * valleys, its suns and moons, and a city's places, once one of them was placed or changed, and its lights from
  * beside it and the colors of its peaks where there are several (one is a setting like the rest).
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
@@ -1629,6 +1674,10 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(orbs.some((orb) => orb.isPlaced) && { orbs }),
 			...(lights.length > 1 && { lights }),
 			...(peakBands.length > 1 && { peakBands }),
+		},
+		city: {
+			...next.city,
+			...(from.city.places.some((one) => one.isPlaced) && { places: from.city.places }),
 		},
 		weave: { ...next.weave, ...kept },
 	};
@@ -2740,6 +2789,7 @@ const OTHERS: Partial<
 	nuIndustrial: nuIndustrialIn,
 	sashiko: sashikoIn,
 	ridgelines: ridgelinesIn,
+	isometricCity: isometricCityIn,
 	weave: weaveIn,
 };
 
@@ -3287,6 +3337,7 @@ const underAll = (
 				ownValueOf(settings, one.path) !== ownValueOf(start, one.path),
 				one.name,
 			]),
+		[settings.kind === "isometricCity", !same(settings.city.places, start.city.places), "Places"],
 		[
 			settings.kind === "heatmap",
 			!same(settings.heat.points, start.heat.points),

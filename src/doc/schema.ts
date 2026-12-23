@@ -720,6 +720,7 @@ export const PATTERN_KIND_IDS = [
 	"nuIndustrial",
 	"sashiko",
 	"ridgelines",
+	"isometricCity",
 	"weave",
 ] as const;
 
@@ -1072,6 +1073,64 @@ export const RidgelinesSchema = z.object({
 		.max(MOST_ORBS)
 		.refine(hasOwnIds, OWN_IDS)
 		.default(() => [RidgelinesOrbSchema.parse({ id: "o1" })]),
+});
+
+/** Something put on the plan of an Isometric city, which the city is laid out round. */
+export const CityPlaceSchema = z.object({
+	id: ItemIdSchema,
+	/** What it is: where the city grows tall (or, below 0, stays low), one tower, a park or a lake. */
+	kind: z.enum(["center", "tower", "park", "lake"]).default("center"),
+	/** Where on the ground it is, as shares of the way across and down. */
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.5),
+	/** How tall it makes the city, or the tower is; a center below 0 keeps it low. */
+	height: z.number().min(-1).max(1).default(0.8),
+	/** How far it reaches, as a share of the picture's shorter side. */
+	reach: z.number().min(0.02).max(2).default(0.45),
+	/** What a tower is topped with. */
+	top: z.enum(["spire", "crown", "dome", "steps"]).default("spire"),
+	/** Someone put it there or changed it, so a throw keeps it. */
+	isPlaced: z.boolean().default(false),
+});
+
+/** The most places a city can be given. */
+export const MOST_CITY_PLACES = 24;
+
+/** What only an Isometric city goes by: how it's laid out, what stands in it and how it's lit. */
+export const CitySchema = z.object({
+	/** Its centers, towers, parks and lakes. */
+	places: z
+		.array(CityPlaceSchema)
+		.max(MOST_CITY_PLACES)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [
+			CityPlaceSchema.parse({ id: "p1", x: 0.62, y: 0.52, reach: 0.5, height: 0.9 }),
+			CityPlaceSchema.parse({ id: "p2", kind: "park", x: 0.36, y: 0.7, reach: 0.16 }),
+			CityPlaceSchema.parse({ id: "p3", kind: "lake", x: 0.19, y: 0.33, reach: 0.26 }),
+			CityPlaceSchema.parse({ id: "p4", kind: "tower", x: 0.55, y: 0.6, height: 0.85 }),
+		]),
+	/** How much of it is built, from a few blocks at 0 to all of them at 1. */
+	fullness: z.number().min(0).max(1).default(0.8),
+	/** How many plots a block is along each side, about. */
+	blockSize: z.number().min(2).max(8).default(4),
+	/** How wide its avenues are, in plots; the side streets are half as wide. */
+	streetWidth: z.number().min(0.2).max(3).default(1),
+	/** How flat it's seen: a plot's height on the page as a share of its width. */
+	tilt: z.number().min(0.3).max(0.85).default(0.577),
+	/** How much there is on its walls and roofs. */
+	detail: z.number().min(0).max(1).default(0.7),
+	/** How many of its windows are lit. */
+	litShare: z.number().min(0).max(1).default(0.3),
+	/** How many trees there are. */
+	greenery: z.number().min(0).max(1).default(0.6),
+	/** From day at 0 to night at 1. */
+	night: z.number().min(0).max(1).default(0.15),
+	/** How dark the shadows on the ground are. */
+	shadowStrength: z.number().min(0).max(1).default(0.45),
+	/** How far apart a building's three tones are. */
+	contrast: z.number().min(0).max(1.5).default(1),
+	/** What buildings take their colors by: how tall they are, or the quarter they're in. */
+	colorsBy: z.enum(["height", "quarter"]).default("height"),
 });
 
 /** What only a Dither goes by: how its picture is lit, and how that's broken into specks. */
@@ -1596,6 +1655,8 @@ export const PatternSchema = z.object({
 	sashiko: SashikoSchema.prefault({}),
 	/** What only Ridgelines go by. */
 	ridgelines: RidgelinesSchema.prefault({}),
+	/** What only an Isometric city goes by. */
+	city: CitySchema.prefault({}),
 	/** What only a Weave goes by; every other kind leaves it alone. */
 	weave: WeaveSchema.prefault({}),
 	/**

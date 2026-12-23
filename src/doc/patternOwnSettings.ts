@@ -2,6 +2,8 @@ import { lightnessOf } from "#/lib/color";
 import { seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
+import { CITY_PLACE_NAMES, cityTipOf, newCityPlace, withCityTip } from "./patternCityPlaces";
+import type { TCityPlace } from "./patternCityPlan";
 import { dealtMotifs, listedMotifs, threadsOn } from "./patternCloth";
 import {
 	isPlain,
@@ -27,6 +29,7 @@ import { marksDealt, stripesFor, type TWeaveStripe } from "./patternWeaveStripes
 import {
 	HeatGroundSchema,
 	HeatSpecksSchema,
+	MOST_CITY_PLACES,
 	MOST_LANDFORMS,
 	MOST_ORBS,
 	NuIndustrialGridSchema,
@@ -1742,6 +1745,129 @@ export const ORB_SETTINGS: TOwnSetting<TOrb>[] = [
 	),
 ];
 
+const noDetailInBlocks = ({ variant }: TSettings) =>
+	variant === "blocks" ? "Blocks are plain. Pick another style first." : null;
+
+const CITY_GROUPS: IOwnGroup[] = [
+	{
+		id: "city",
+		title: "City",
+		keywords: "town streets blocks avenue houses buildings trees dense empty",
+		settings: [
+			percent(
+				"city.fullness",
+				"Fullness",
+				"How much of it is built. As it goes down, blocks turn into squares and lawns, those round the centers last.",
+				{ moods: { busy: 1 } },
+			),
+			{
+				type: "number",
+				path: "city.blockSize",
+				name: "Block size",
+				hint: "How many plots a block is along each side, about.",
+				min: 2,
+				max: 8,
+				step: 0.5,
+				thrown: [3, 5.5],
+			},
+			percent(
+				"city.streetWidth",
+				"Street width",
+				"How wide the avenues are, against a plot. Side streets are half as wide.",
+				{ min: 20, max: 300, step: 5, thrown: [70, 150], moods: { busy: -1 } },
+			),
+			percent("city.greenery", "Trees", "How many trees stand in its parks, squares and yards.", {
+				thrown: [35, 90],
+			}),
+			percent(
+				"city.detail",
+				"Detail",
+				"What's on the roofs and in the streets: gardens, tanks, cars. At 0% there are no windows either.",
+				{ whyOff: noDetailInBlocks },
+			),
+		],
+	},
+	{
+		id: "city-light",
+		title: "View and light",
+		keywords: "day night dusk evening windows lamps sun shade shadows angle above isometric",
+		settings: [
+			percent("city.night", "Night", "How late it is: day at 0%, night at 100%.", {
+				moods: { light: -1 },
+			}),
+			percent("city.litShare", "Lit windows", "How many windows have a light on.", {
+				whyOff: ({ variant, city }) =>
+					city.detail === 0 && variant !== "blocks"
+						? "There are no windows while Detail is 0%."
+						: null,
+			}),
+			percent("city.shadowStrength", "Shadows", "How dark the shadows of the buildings are."),
+			percent("city.contrast", "Contrast", "How far apart the light and dark sides are.", {
+				max: 150,
+				moods: { loud: 1 },
+			}),
+			percent(
+				"city.tilt",
+				"View angle",
+				"How steeply it's looked down on from above: lower shows more of the walls, higher more of the roofs. 58% is true isometric.",
+				{ min: 30, max: 85, thrown: [46, 70], thrownOften: 0.25 },
+			),
+			{
+				type: "choice",
+				path: "city.colorsBy",
+				name: "Colors by",
+				hint: "What a building takes its color from: how tall it is, or the quarter it's in.",
+				options: [
+					{ value: "height", label: "Height" },
+					{ value: "quarter", label: "Quarter" },
+				],
+				thrown: ["height", "height", "height", "quarter"],
+			},
+		],
+	},
+];
+
+const isGreenPlace = ({ kind }: TCityPlace) => kind === "park" || kind === "lake";
+
+/** The settings of each place put in a city (`city.places`). */
+const CITY_PLACE_SETTINGS: TOwnSetting<TCityPlace>[] = [
+	percent(
+		"height",
+		"Height",
+		"How tall the city grows there, or the tower is. A center below 0% keeps it low instead.",
+		{ min: -100, whyOff: (one) => (isGreenPlace(one) ? "It lies on the ground." : null) },
+	),
+	percent("reach", "Reach", "How far out it goes, as a share of the picture's shorter side.", {
+		min: 2,
+		max: 200,
+		whyOff: ({ kind }) => (kind === "tower" ? "A tower stands on one plot." : null),
+	}),
+	{
+		type: "choice",
+		path: "top",
+		name: "Top",
+		hint: "What the tower ends in.",
+		options: [
+			{ value: "spire", label: "Spire" },
+			{ value: "crown", label: "Crown" },
+			{ value: "dome", label: "Dome" },
+			{ value: "steps", label: "Steps" },
+		],
+		thrown: [],
+		whyOff: ({ kind }) => (kind === "tower" ? null : "Only a tower has a top."),
+	},
+	percent("x", "Across", "How far across the picture it is: 50% is the middle."),
+	percent("y", "Down", "How far down the picture it stands."),
+];
+
+/** The settings one place in a city has, by what it is: a tower's, a park's. */
+export const cityPlaceSettingsOf = (place: TCityPlace) =>
+	CITY_PLACE_SETTINGS.filter((one) => !one.whyOff?.(place)).map((one) =>
+		one.type === "number" && one.path === "height" && place.kind === "tower"
+			? { ...one, min: 0 }
+			: one,
+	);
+
 /** The settings of each peak and valley put on a land (`ridgelines.landforms`). */
 export const LANDFORM_SETTINGS: TOwnSetting<TLandform>[] = [
 	percent(
@@ -1865,7 +1991,7 @@ export const newOrb = (
 
 /** Things of a pattern that each have a place on the picture, where they can be put by hand. */
 export interface IPlacedList {
-	id: "hotspots" | "orbs" | "landforms";
+	id: "hotspots" | "orbs" | "landforms" | "cityPlaces";
 	/** What one of them is called, and several. */
 	name: string;
 	names: string;
@@ -1882,6 +2008,8 @@ export interface IPlacedList {
 	without: (id: string) => Partial<TSettings>;
 	/** The change that brings one's tip to a height in a picture of a size, for those that have one. */
 	withTip?: (id: string, size: IPictureSize, tip: number) => Partial<TSettings>;
+	/** What that changes about one, where it isn't the height of them all. */
+	tipChanges?: string;
 }
 
 export interface IPlacedItem {
@@ -1892,6 +2020,8 @@ export interface IPlacedItem {
 	name?: string;
 	/** Where its tip is in a picture of a size, over its place or under it. */
 	tipIn?: (size: IPictureSize) => number;
+	/** What its tip is of, where it isn't its height. */
+	tipName?: string;
 }
 
 interface IPictureSize {
@@ -1944,6 +2074,41 @@ const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
 	};
 };
 
+const placedCityOf = (settings: TSettings): IPlacedList => {
+	const { city } = settings;
+	const { places } = city;
+	const withThem = (next: TCityPlace[]) => ({ city: { ...city, places: next } });
+	const withOne = (id: string, change: (one: TCityPlace) => TCityPlace) =>
+		withThem(places.map((one) => (one.id === id ? change(one) : one)));
+	return {
+		id: "cityPlaces",
+		name: "Place",
+		names: "Places",
+		items: places.map((one) => ({
+			id: one.id,
+			x: one.x,
+			y: one.y,
+			name: CITY_PLACE_NAMES[one.kind],
+			tipIn: (size) => cityTipOf(settings, one, size),
+			...(isGreenPlace(one) && { tipName: "Reach" }),
+		})),
+		most: MOST_CITY_PLACES,
+		adds: (["center", "tower", "park", "lake"] as const).map((value) => ({
+			value,
+			label: CITY_PLACE_NAMES[value],
+		})),
+		withAdded: (at, what) => {
+			const added = newCityPlace(city, freeIdIn(places, "p"), what, at);
+			return { patch: withThem([...places, added]), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
+		without: (id) => withThem(places.filter((one) => one.id !== id)),
+		withTip: (id, size, tip) => withOne(id, (one) => withCityTip(settings, one, size, tip)),
+		tipChanges: "its height or reach",
+	};
+};
+
 const placedOrbsOf = (settings: TSettings): IPlacedList => {
 	const { ridgelines } = settings;
 	const withOrbs = (orbs: TOrb[]) => ({ ridgelines: { ...ridgelines, orbs } });
@@ -1967,13 +2132,15 @@ const placedOrbsOf = (settings: TSettings): IPlacedList => {
 	};
 };
 
-/** What of a pattern can be placed on the picture: a heat map's hotspots, a land's peaks and its orbs. */
+/** What of a pattern can be placed on the picture: a heat map's hotspots, a land's peaks and its orbs, a city's centers and parks. */
 export const placedListsOf = (settings: TSettings): IPlacedList[] => {
 	switch (settings.kind) {
 		case "heatmap":
 			return [placedHotspotsOf(settings.heat)];
 		case "ridgelines":
 			return [placedLandformsOf(settings), placedOrbsOf(settings)];
+		case "isometricCity":
+			return [placedCityOf(settings)];
 		default:
 			return [];
 	}
@@ -2825,6 +2992,11 @@ const ITEM_LISTS: Record<
 		settings: LANDFORM_SETTINGS,
 	},
 	"ridgelines.orbs": { item: "Sun or moon", settings: ORB_SETTINGS },
+	"city.places": {
+		item: "Place",
+		itemOf: (item) => CITY_PLACE_NAMES[(item as TCityPlace).kind],
+		settings: CITY_PLACE_SETTINGS,
+	},
 	"weave.warpStripes": { item: "Warp stripe", settings: STRIPE_SETTINGS },
 	"weave.weftStripes": { item: "Weft stripe", settings: STRIPE_SETTINGS },
 	"weave.areas": { item: "Area", settings: AREA_SETTINGS },
@@ -2853,6 +3025,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	nuIndustrial: NU_INDUSTRIAL_GROUPS,
 	sashiko: SASHIKO_GROUPS,
 	ridgelines: RIDGELINES_GROUPS,
+	isometricCity: CITY_GROUPS,
 	weave: WEAVE_GROUPS,
 };
 
@@ -2879,6 +3052,7 @@ export const OWN_KEYS = [
 	"nuIndustrial",
 	"sashiko",
 	"ridgelines",
+	"city",
 	"weave",
 ] as const;
 

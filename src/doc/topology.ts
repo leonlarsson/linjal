@@ -144,6 +144,29 @@ const boxOfPolygon = (polygon: TVec[]) => {
 	return box;
 };
 
+/**
+ * The boxes to ask about a place, by how far across it is: those that reach into its column, in
+ * their own order. A shape of thousands of loose pieces would otherwise test each against all.
+ */
+const byColumn = (boxes: ReturnType<typeof boxOfPolygon>[]) => {
+	const from = boxes.reduce((least, { minX }) => Math.min(least, minX), Number.POSITIVE_INFINITY);
+	const to = boxes.reduce((most, { maxX }) => Math.max(most, maxX), Number.NEGATIVE_INFINITY);
+	const count = Math.min(Math.ceil(boxes.length / 8), 1024);
+	const width = (to - from) / count;
+	const all = boxes.map((_, i) => i);
+	if (count < 2 || !(width > 0)) {
+		return () => all;
+	}
+	const columnOf = (x: number) => Math.min(Math.max(Math.floor((x - from) / width), 0), count - 1);
+	const columns = Array.from({ length: count }, (): number[] => []);
+	boxes.forEach(({ minX, maxX }, i) => {
+		for (let at = columnOf(minX); at <= columnOf(maxX); at++) {
+			columns[at].push(i);
+		}
+	});
+	return (x: number) => columns[columnOf(x)];
+};
+
 /** The edges at a point as they lay before edges crossed; one that's new since lies where it is. */
 const asTheyLay = (lying: IOutgoing[], kept: string[]): IOutgoing[] => {
 	const order = kept.flatMap((id) => lying.find((one) => one.edgeId === id) ?? []);
@@ -190,7 +213,148 @@ interface IFound extends ITopology {
 	lying: () => TCrossing;
 }
 
-const findTopology = ({ points, edges, crossing }: TWalked): IFound => {
+/** Closer than this to an outline, in px, a point is on it: many are rounded to hundredths. */
+const TOUCHING = 0.02;
+
+/** The surfaces that walks go round, and which of them are holes in which. */
+const surfacesOfWalks = (
+	walks: IWalk[],
+	outsides: Set<IWalk> | null,
+	outgoing: () => [string, IOutgoing[]][],
+): IFound => {
+	const inner = outsides
+		? walks.filter((one) => !outsides.has(one)).map((one) => ({ ...one, area: Math.abs(one.area) }))
+		: walks.filter((one) => one.area > 1e-6);
+	const outer = outsides
+		? [...outsides].filter((one) => Math.abs(one.area) > 1e-6)
+		: walks.filter((one) => one.area < -1e-6);
+
+	const surfaces: ISurface[] = inner.map(({ walk }) => ({
+		key: surfaceKeyOf(walk.map((half) => half.edgeId)),
+		boundary: walk,
+		holes: [],
+	}));
+	// A piece that sits inside another piece's surface is a hole in the smallest one around it.
+	// Each surface's box is asked first: a shape of many loose pieces (a pattern's dots) would
+	// otherwise test every piece against every other's whole outline.
+	const boxes = outer.length > 0 ? inner.map(({ polygon }) => boxOfPolygon(polygon)) : [];
+	const surfacesNear = byColumn(boxes);
+	for (const { walk, polygon, piece, area } of outer) {
+		const spot = polygon[0];
+		/** Whether it lies in a surface's outline; one that only touches it is beside it. */
+		const isIn = (one: (typeof inner)[number]) => {
+			if (!isOnPolygon(one.polygon, spot, TOUCHING)) {
+				return isInsidePolygons([one.polygon], spot);
+			}
+			const middle = Math.abs(area) < one.area ? pointInsidePolygons([polygon]) : null;
+			return middle !== null && isInsidePolygons([one.polygon], middle);
+		};
+		let around = -1;
+		for (const i of surfacesNear(spot[0])) {
+			const box = boxes[i];
+			if (
+				inner[i].piece !== piece &&
+				spot[0] >= box.minX &&
+				spot[0] <= box.maxX &&
+				spot[1] >= box.minY &&
+				spot[1] <= box.maxY &&
+				(around < 0 || inner[i].area < inner[around].area) &&
+				isIn(inner[i])
+			) {
+				around = i;
+			}
+		}
+		if (around >= 0) {
+			surfaces[around].holes.push(walk);
+		}
+	}
+	const lying = (): TCrossing => ({
+		around: Object.fromEntries(
+			outgoing()
+				// Two edges at a point can only lie one way round it.
+				.filter(([, list]) => list.length > 2)
+				.map(([id, list]) => [id, list.map((one) => one.edgeId)]),
+		),
+		outside: outer.flatMap(({ walk }) => walk.map(halfEdgeKey)),
+	});
+	return { surfaces, lying };
+};
+
+/**
+ * The walks round a shape that's nothing but loops, each point with two edges at it, as a pattern
+ * of thousands of loose pieces is; null for any other. They're the very walks `findTopology()`
+ * would find, in its order, without a list of what leaves every point.
+ */
+const walksOfLoops = ({ points, edges, crossing }: TWalked): IWalk[] | null => {
+	if (crossing || edges.length < 3 || edges.length !== points.length) {
+		return null;
+	}
+	const numberOf = new Map(points.map((point, i) => [point.id, i]));
+	// The two edges at each point, and the points in the order the edges first come to them.
+	const [first, second] = [
+		new Int32Array(points.length).fill(-1),
+		new Int32Array(points.length).fill(-1),
+	];
+	const ends = new Int32Array(edges.length * 2);
+	const order: number[] = [];
+	for (let i = 0; i < edges.length; i++) {
+		const edge = edges[i];
+		const [a, b] = [numberOf.get(edge.a), numberOf.get(edge.b)];
+		if (a === undefined || b === undefined || a === b || !isStraightEdge(edge)) {
+			return null;
+		}
+		ends[i * 2] = a;
+		ends[i * 2 + 1] = b;
+		for (const at of [a, b]) {
+			if (first[at] < 0) {
+				first[at] = i;
+				order.push(at);
+			} else if (second[at] < 0) {
+				second[at] = i;
+			} else {
+				return null;
+			}
+		}
+	}
+	if (order.length !== points.length || second.includes(-1)) {
+		return null;
+	}
+	const farEnd = (edge: number, at: number) =>
+		ends[edge * 2] === at ? ends[edge * 2 + 1] : ends[edge * 2];
+	const angleOf = (edge: number, at: number) => {
+		const to = points[farEnd(edge, at)];
+		return Math.atan2(to.y - points[at].y, to.x - points[at].x);
+	};
+	const isKnown = new Uint8Array(points.length);
+	const walks: IWalk[] = [];
+	for (const start of order) {
+		if (isKnown[start]) {
+			continue;
+		}
+		const [one, other] = [first[start], second[start]];
+		const isInOrder =
+			(angleOf(one, start) - angleOf(other, start) ||
+				edges[one].id.localeCompare(edges[other].id)) <= 0;
+		for (const leaving of isInOrder ? [one, other] : [other, one]) {
+			const walk: IHalfEdge[] = [];
+			const polygon: TVec[] = [];
+			let at = start;
+			let edge = leaving;
+			do {
+				isKnown[at] = 1;
+				const to = farEnd(edge, at);
+				walk.push({ edgeId: edges[edge].id, from: points[at].id, to: points[to].id });
+				polygon.push([points[at].x, points[at].y]);
+				edge = first[to] === edge ? second[to] : first[to];
+				at = to;
+			} while (at !== start);
+			walks.push({ walk, polygon, area: signedArea(polygon), piece: points[start].id });
+		}
+	}
+	return walks;
+};
+
+const findInNetwork = ({ points, edges, crossing }: TWalked): IFound => {
 	const pointById = new Map(points.map((point) => [point.id, point]));
 	const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
 	const outgoing = new Map<string, IOutgoing[]>();
@@ -276,62 +440,14 @@ const findTopology = ({ points, edges, crossing }: TWalked): IFound => {
 			walks.push({ walk, polygon, area: signedArea(polygon), piece: pieceOf(start.from) });
 		}
 	}
-	const outsides = crossing && outsidesOf(walks, crossing.outside);
-	const inner = outsides
-		? walks.filter((one) => !outsides.has(one)).map((one) => ({ ...one, area: Math.abs(one.area) }))
-		: walks.filter((one) => one.area > 1e-6);
-	const outer = outsides
-		? [...outsides].filter((one) => Math.abs(one.area) > 1e-6)
-		: walks.filter((one) => one.area < -1e-6);
+	return surfacesOfWalks(walks, crossing ? outsidesOf(walks, crossing.outside) : null, () => [
+		...outgoing,
+	]);
+};
 
-	const surfaces: ISurface[] = inner.map(({ walk }) => ({
-		key: surfaceKeyOf(walk.map((half) => half.edgeId)),
-		boundary: walk,
-		holes: [],
-	}));
-	// A piece that sits inside another piece's surface is a hole in the smallest one around it.
-	// Each surface's box is asked first: a shape of many loose pieces (a pattern's dots) would
-	// otherwise test every piece against every other's whole outline.
-	const boxes = outer.length > 0 ? inner.map(({ polygon }) => boxOfPolygon(polygon)) : [];
-	for (const { walk, polygon, piece, area } of outer) {
-		const spot = polygon[0];
-		/** Whether it lies in a surface's outline; one that only touches it is beside it. */
-		const isIn = (one: (typeof inner)[number]) => {
-			if (!isOnPolygon(one.polygon, spot)) {
-				return isInsidePolygons([one.polygon], spot);
-			}
-			const middle = Math.abs(area) < one.area ? pointInsidePolygons([polygon]) : null;
-			return middle !== null && isInsidePolygons([one.polygon], middle);
-		};
-		let around = -1;
-		for (let i = 0; i < inner.length; i++) {
-			const box = boxes[i];
-			if (
-				inner[i].piece !== piece &&
-				spot[0] >= box.minX &&
-				spot[0] <= box.maxX &&
-				spot[1] >= box.minY &&
-				spot[1] <= box.maxY &&
-				(around < 0 || inner[i].area < inner[around].area) &&
-				isIn(inner[i])
-			) {
-				around = i;
-			}
-		}
-		if (around >= 0) {
-			surfaces[around].holes.push(walk);
-		}
-	}
-	const lying = (): TCrossing => ({
-		around: Object.fromEntries(
-			[...outgoing]
-				// Two edges at a point can only lie one way round it.
-				.filter(([, list]) => list.length > 2)
-				.map(([id, list]) => [id, list.map((one) => one.edgeId)]),
-		),
-		outside: outer.flatMap(({ walk }) => walk.map(halfEdgeKey)),
-	});
-	return { surfaces, lying };
+const findTopology = (shape: TWalked): IFound => {
+	const loops = walksOfLoops(shape);
+	return loops ? surfacesOfWalks(loops, null, () => []) : findInNetwork(shape);
 };
 
 /**

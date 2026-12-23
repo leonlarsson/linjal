@@ -14,6 +14,7 @@ import { flushSync } from "react-dom";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
+import { CITY_PLACE_NAMES } from "#/doc/patternCityPlaces";
 import { shuffled, thrownFrom } from "#/doc/patternHolds";
 import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
 import { motifOf } from "#/doc/patternMotifs";
@@ -38,6 +39,7 @@ import {
 import {
 	AREA_SETTINGS,
 	CONNECTION_SETTINGS,
+	cityPlaceSettingsOf,
 	dealtAsChosen,
 	freeIdIn,
 	HOTSPOT_SETTINGS,
@@ -236,6 +238,7 @@ const drawKindPicture = (
 				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
 				sashiko: DEFAULT_PATTERN.sashiko,
 				ridgelines: DEFAULT_PATTERN.ridgelines,
+				city: DEFAULT_PATTERN.city,
 				weave: DEFAULT_PATTERN.weave,
 			},
 			OWN_IN_PICTURE,
@@ -857,7 +860,7 @@ const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => 
 	const isFull = list.items.length >= list.most;
 	const name = list.name.toLowerCase();
 	const adds = list.adds ?? [{ value: "", label: name }];
-	return (
+	const buttons = (
 		<>
 			<div className={styles.adds}>
 				{adds.map(({ value, label }) => {
@@ -896,6 +899,8 @@ const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => 
 			</Button>
 		</>
 	);
+	// More than two of them don't fit beside the other button with their names whole.
+	return adds.length > 2 ? <div className={styles.addsOver}>{buttons}</div> : buttons;
 };
 
 /** Which one of such a list is picked: the picture's too, where they're placed on it. */
@@ -1138,21 +1143,51 @@ const LandformSample = ({ form, colors }: { form: TLandform; colors: string[] })
 	);
 };
 
-/** The peaks and valleys on a land, as a list, and the settings of the one picked. */
-const Landforms = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsProps) => {
-	const { colors, ridgelines } = settings;
-	const { landforms } = ridgelines;
+/** A kind of thing put on the picture: how each looks and reads in its row, and what it goes by. */
+interface IPlacedRowsProps<T extends { id: string }> extends Omit<IOrbsProps, "settings"> {
+	items: T[];
+	/** Where the list is in the settings: `ridgelines.landforms`. */
+	path: string;
+	/** What the buttons that add one say of it. */
+	hint: string;
+	/** The names of the settings to find it by while it's empty. */
+	keywords: string;
+	nameOf: (item: T) => string;
+	sampleOf: (item: T) => ReactNode;
+	/** What its row says after its name. */
+	saysOf: (item: T) => string;
+	settingsOf: (item: T) => TOwnSetting<T>[];
+	onItems: (items: T[]) => void;
+}
+
+/** What's put on the picture one by one, as a list, and the settings of the one picked. */
+const PlacedRows = <T extends { id: string }>({
+	items,
+	path,
+	hint,
+	keywords,
+	nameOf,
+	sampleOf,
+	saysOf,
+	settingsOf,
+	onItems,
+	list,
+	places,
+	isFolded,
+	keyOf,
+	onChange,
+}: IPlacedRowsProps<T>) => {
 	const { pickedId, setPickedId } = usePickedPlace(places);
-	const last = pickedIn(landforms, pickedId);
+	const last = pickedIn(items, pickedId);
 	const picked = isFolded && !places?.isOn && last?.id !== pickedId ? undefined : last;
 	return (
 		<PickList
-			keywords={landforms.length === 0 ? LANDFORM_SETTINGS.map((one) => one.name).join(" ") : ""}
+			keywords={items.length === 0 ? keywords : ""}
 			holdsStill={places?.isOn}
 			add={
 				<PlacingButtons
 					list={list}
-					hint="Puts one more on the land, where there's room for it. Its height goes from a deep valley, below 0%, to a high peak."
+					hint={hint}
 					places={places}
 					onAdd={(what) => {
 						const { patch, id } = list.withAdded(undefined, what);
@@ -1162,44 +1197,102 @@ const Landforms = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsP
 				/>
 			}
 		>
-			{landforms.map((form, place) => {
-				const name = `${landformNameOf(form)} ${place + 1}`;
+			{items.map((item, place) => {
+				const name = `${nameOf(item)} ${place + 1}`;
 				return (
 					<OwnedFields
-						key={form.id}
+						key={item.id}
 						name={name}
 						owner={
 							<PickRow
 								name={name}
-								sample={<LandformSample form={form} colors={colors} />}
-								text={`${place + 1}: ${landformNameOf(form)} · ${inPercent(Math.abs(form.height))}% ${form.height < 0 ? "deep" : "high"}`}
-								isPicked={form === picked}
-								onPick={() => setPickedId(form.id)}
-								onRemove={() => onChange(list.without(form.id))}
+								sample={sampleOf(item)}
+								text={`${place + 1}: ${nameOf(item)} · ${saysOf(item)}`}
+								isPicked={item === picked}
+								onPick={() => setPickedId(item.id)}
+								onRemove={() => onChange(list.without(item.id))}
 							/>
 						}
 					>
-						{form === picked && (
+						{item === picked && (
 							<ItemFields
 								name={name.toLowerCase()}
-								path="ridgelines.landforms"
+								path={path}
 								item={picked}
-								settings={LANDFORM_SETTINGS}
+								settings={settingsOf(picked)}
 								keyOf={keyOf}
-								onChange={(next) =>
-									onChange({
-										ridgelines: {
-											...ridgelines,
-											landforms: withItem(landforms, { ...next, isPlaced: true }),
-										},
-									})
-								}
+								onChange={(next) => onItems(withItem(items, { ...next, isPlaced: true }))}
 							/>
 						)}
 					</OwnedFields>
 				);
 			})}
 		</PickList>
+	);
+};
+
+/** The peaks and valleys on a land. */
+const Landforms = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, ridgelines } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={ridgelines.landforms}
+			path="ridgelines.landforms"
+			hint="Puts one more on the land, where there's room for it. Its height goes from a deep valley, below 0%, to a high peak."
+			keywords={LANDFORM_SETTINGS.map((one) => one.name).join(" ")}
+			nameOf={landformNameOf}
+			sampleOf={(form) => <LandformSample form={form} colors={colors} />}
+			saysOf={({ height }) => `${inPercent(Math.abs(height))}% ${height < 0 ? "deep" : "high"}`}
+			settingsOf={() => LANDFORM_SETTINGS}
+			onItems={(landforms) => rest.onChange({ ridgelines: { ...ridgelines, landforms } })}
+		/>
+	);
+};
+
+type TCityPlace = TPatternSettings["city"]["places"][number];
+
+/** What a place in a city is, small: rising houses, one tower, trees or water, in the city's colors. */
+const CitySample = ({ place, colors }: { place: TCityPlace; colors: string[] }) => {
+	const color = colors[place.kind === "center" || place.kind === "tower" ? colors.length - 1 : 1];
+	const path = {
+		center:
+			place.height < 0
+				? "M3 14V5H7V14ZM8 14V9H11V14ZM17 14V9H20V14ZM21 14V5H25V14Z"
+				: "M4 14V10H7V14ZM8 14V6H11V14ZM12 14V2H16V14ZM17 14V6H20V14ZM21 14V10H24V14Z",
+		tower: "M11 14V6L14 1L17 6V14Z",
+		park: "M8 14V11A3 3 0 1 1 9 11V14ZM19 14V11A3 3 0 1 1 20 11V14ZM13 14V8A3.5 3.5 0 1 1 15 8V14Z",
+		lake: "M14 3L26 9L14 15L2 9Z",
+	}[place.kind];
+	return (
+		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+				<path d={path} fill={color ?? "currentColor"} />
+			</svg>
+		</span>
+	);
+};
+
+/** The centers, towers, parks and lakes of a city. */
+const CityPlaces = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, city } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={city.places}
+			path="city.places"
+			hint="Puts one more in the city, where there's room for it: a center it grows tall round, a tower, a park or a lake. The rest of the city stays as it is."
+			keywords="height reach top across down"
+			nameOf={({ kind }) => CITY_PLACE_NAMES[kind]}
+			sampleOf={(place) => <CitySample place={place} colors={colors} />}
+			saysOf={({ kind, height, reach }) =>
+				kind === "park" || kind === "lake"
+					? `${inPercent(reach)}% wide`
+					: `${inPercent(Math.abs(height))}% ${height < 0 ? "low" : "tall"}`
+			}
+			settingsOf={cityPlaceSettingsOf}
+			onItems={(places) => rest.onChange({ city: { ...city, places } })}
+		/>
 	);
 };
 
@@ -2597,10 +2690,10 @@ export const PatternSettings = ({
 	const placedLists = placedListsOf(settings);
 	const listOf = (id: IPlacedList["id"]) => placedLists.find((one) => one.id === id);
 	const placedHotspots = listOf("hotspots");
-	/** The lists of what stands on a land and of what's in its sky, where there's a land. */
-	const landListIn = (id: "landforms" | "orbs", isFolded = false) => {
+	/** The lists of what stands on a land, of what's in its sky and of a city's places, for the kind that has them. */
+	const placedListIn = (id: "landforms" | "orbs" | "cityPlaces", isFolded = false) => {
 		const list = listOf(id);
-		const List = id === "orbs" ? Orbs : Landforms;
+		const List = { landforms: Landforms, orbs: Orbs, cityPlaces: CityPlaces }[id];
 		return (
 			list && (
 				<List
@@ -2793,9 +2886,11 @@ export const PatternSettings = ({
 							/>
 						)}
 
-						{!isAll && landListIn("landforms", true)}
+						{!isAll && placedListIn("landforms", true)}
 
-						{!isAll && landListIn("orbs", true)}
+						{!isAll && placedListIn("orbs", true)}
+
+						{!isAll && placedListIn("cityPlaces", true)}
 
 						{isAll && (
 							<SeedField
@@ -3136,7 +3231,18 @@ export const PatternSettings = ({
 							isFolding
 							keywords="mountain summit hill crater hollow center height place"
 						>
-							{landListIn("landforms")}
+							{placedListIn("landforms")}
+						</Group>
+					)}
+
+					{isAll && kind.id === "isometricCity" && (
+						<Group
+							title={listOf("cityPlaces")?.names ?? ""}
+							foldId="city-places"
+							isFolding
+							keywords="center downtown skyline tower landmark park lake water place height reach"
+						>
+							{placedListIn("cityPlaces")}
 						</Group>
 					)}
 
@@ -3208,7 +3314,7 @@ export const PatternSettings = ({
 							isFolding
 							keywords="sun moon planet orb disk disc circle sky eclipse reflection water place"
 						>
-							{landListIn("orbs")}
+							{placedListIn("orbs")}
 						</Group>
 					)}
 
