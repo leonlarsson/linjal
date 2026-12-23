@@ -1,0 +1,57 @@
+{
+	"v": 5,
+	"pattern": {
+		"kind": "ridgelines",
+		"variant": "islands",
+		"seed": 9,
+		"count": 47,
+		"size": 230,
+		"stray": 0.5,
+		"height": 0.45,
+		"lineWidth": 1.2,
+		"colors": [
+			"#071a1c",
+			"#1e6b6a",
+			"#7fd0b0",
+			"#f2f6d8"
+		],
+		"ridgelines": {
+			"depth": 0.7,
+			"roomAbove": 0.4,
+			"discs": [
+				{
+					"id": "d1",
+					"size": 0.24,
+					"x": 0.3,
+					"y": 0.2,
+					"halo": 0.8,
+					"shine": 1
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

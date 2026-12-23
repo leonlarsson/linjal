@@ -34,7 +34,7 @@ import {
 } from "./patterns";
 import { HeatSchema, PatternSchema } from "./schema";
 
-const KINDS = ["heatmap", "dither", "nuIndustrial"] as const;
+const KINDS = ["heatmap", "dither", "nuIndustrial", "ridgelines"] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -67,7 +67,7 @@ describe("the settings only one kind goes by", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.entries(startingSettingsOf("heatmap")[key]).flatMap(([name, value]) =>
-				["grounds", "specks", "heroes", "grids"].includes(name)
+				["grounds", "specks", "heroes", "grids", "discs"].includes(name)
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")
 							.map((part) => `${key}.${name}.*.${part}`)

@@ -682,9 +682,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"heatmap connection curved": "2bc77f20c37d621f",
 	"heatmap connection wavy": "5756636c8752b571",
 	"heatmap connection wandering": "d708cbfa8a57bcc6",
-	"grid seed 1": "a0076cf7cc9430de",
+	"grid seed 1": "da7cc8f1c2bfc442",
 	"grid seed 7": "b3e029a50b91d699",
-	"grid seed 99": "1934bd6f070845ea",
+	"grid seed 99": "2d340830c863c8e8",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "6e5938aba2d66835",
 	"random seed 777": "60e4f835a093a39a",
@@ -776,10 +776,68 @@ const FINGERPRINTS: Record<string, string> = {
 	"nuIndustrial poster block": "b585bd7235497fa5",
 	"nuIndustrial poster middle": "6cfb15a68fa83dba",
 	"nuIndustrial poster stripe": "489cf2926176f227",
+	"ridgelines seed 1": "3747224cd6ff818a",
+	"ridgelines seed 4242": "56288f4b95d2643d",
+	"ridgelines massif gradient": "3747224cd6ff818a",
+	"ridgelines range gradient": "d90b107a096883d1",
+	"ridgelines islands gradient": "f8611d4cd23fcd18",
+	"ridgelines dunes gradient": "468ab95b45ba6600",
+	"ridgelines crater gradient": "c93d0576ac5c4084",
+	"ridgelines valley gradient": "545937810b0aefc7",
+	"ridgelines marks mixed": "3747224cd6ff818a",
+	"ridgelines gradient linear": "3747224cd6ff818a",
+	"ridgelines gradient radial": "3747224cd6ff818a",
+	"ridgelines gradient conic": "3747224cd6ff818a",
+	"ridgelines gradient spiral": "3747224cd6ff818a",
+	"ridgelines lines solid": "a75eb3cd61c4f26d",
+	"ridgelines lines dashed": "a2f80bc835eb5a0e",
+	"ridgelines lines dotted": "62125c6b6a56c9ac",
+	"ridgelines shares gradient": "3747224cd6ff818a",
+	"ridgelines ends low": "765ef2f72bf58abd",
+	"ridgelines ends high": "89ec65f0c8d7b314",
+	"ridgelines.spread 0.7": "165c3a793273aef0",
+	"ridgelines.likeness 0.7": "46b217327652fd29",
+	"ridgelines.sharpness 0.7": "8c98caa5c85f7226",
+	"ridgelines.winding 0.7": "64889e78d78601b8",
+	"ridgelines.tremble 0.7": "4eb82ca337d07313",
+	"ridgelines.depth 0.7": "c2117a1a900fcd1d",
+	"ridgelines.horizonCurve 0.7": "caafa1243635144c",
+	"ridgelines.roomAbove 0.63": "7a236ff8759d80c7",
+	"ridgelines.roomBelow 0.51": "16b942cbf3aff4ac",
+	"ridgelines.roomBeside 0.31": "c4acac33d4b420f1",
+	"ridgelines.landFill none": "6046b1bb7bc55bc5",
+	"ridgelines.landFill flat": "2440538bebc9bb1a",
+	"ridgelines.landFill mist": "6c9691bd8a7650a0",
+	"ridgelines.colorsBy line": "54af6941e70c4dfa",
+	"ridgelines.colorsBy height": "1dda8edf95f1f19d",
+	"ridgelines.colorsBy peaks": "6046b1bb7bc55bc5",
+	"ridgelines.colorsBy one": "4977dd66d1140c44",
+	"ridgelines.peakLine 0.72": "dd8a6cb29a035a81",
+	"ridgelines.sideLight 0.4": "93d592995875400d",
+	"ridgelines.haze 0.7": "e50209a455cd8d94",
+	"ridgelines.skyLight 0.7": "ffacfd8a10672528",
+	"ridgelines.hiddenLines cut": "6046b1bb7bc55bc5",
+	"ridgelines.hiddenLines covered": "6046b1bb7bc55bc5",
+	"ridgelines.hiddenLines shown": "65a5e1037fa53396",
+	"ridgelines.widthGrowth 4.2": "9d45c704cbd4d21d",
+	"ridgelines.crossLineCount 56": "b41ca88f82af6f10",
+	"ridgelines.glowStrength 2.1": "4b158d13c4aa29fc",
+	"ridgelines.glowReach 84": "03a5bd8afcecc4a0",
+	"ridgelines.discs.*.style none": "46d63907f4bca7f1",
+	"ridgelines.discs.*.style full": "6046b1bb7bc55bc5",
+	"ridgelines.discs.*.style fading": "b27240069597f8f4",
+	"ridgelines.discs.*.style ring": "eded548a40a4fc4f",
+	"ridgelines.discs.*.style lines": "c29bce12ba13e129",
+	"ridgelines.discs.*.size 1.06": "adc55c88509e3eca",
+	"ridgelines.discs.*.x 0.7": "8f1a68591c971d3d",
+	"ridgelines.discs.*.y 0.7": "9ebb99ad313b01ea",
+	"ridgelines.discs.*.tone 0.7": "9b35a78564c6b3d6",
+	"ridgelines.discs.*.halo 0.7": "561e2c8e6052981f",
+	"ridgelines.discs.*.shine 0.7": "d5b563d5b90a7877",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 4;
+const FINGERPRINTS_VERSION = 5;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -866,6 +924,17 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			markKinds: 8,
 			cornerStyle: "cut" as const,
 			heroes: [{ ...DEFAULT_PATTERN.nuIndustrial.heroes[0], subject: "ribs" as const }],
+		},
+	}),
+	...(kind === "ridgelines" && {
+		size: 60,
+		count: 14,
+		ridgelines: {
+			...DEFAULT_PATTERN.ridgelines,
+			colorsBy: "peaks" as const,
+			crossLineCount: 12,
+			winding: 0.3,
+			glowStrength: 0.8,
 		},
 	}),
 });
@@ -1142,6 +1211,14 @@ const VERSION_3_GRIDS: [number, string][] = [
 	[1, "54e289e464b48cd4"],
 	[7, "24c4f3485f89b5c4"],
 	[99, "9b7b2e042ef78ab5"],
+];
+
+/** Grids of version 4 links, as they drew then: before the kinds of version 5. */
+const VERSION_4_GRIDS: [number, string][] = [
+	[1, "a0076cf7cc9430de"],
+	[7, "b3e029a50b91d699"],
+	[99, "1934bd6f070845ea"],
+	[123, "fd2b471c08365ee5"],
 ];
 
 /** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
@@ -1621,6 +1698,108 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting colorOffset nuIndustrial at 0.15": "758523bf1988086d",
 	"setting colorOffset nuIndustrial at 0.4": "524a31c3321448e9",
 	"setting colorOffset nuIndustrial at 0.85": "758523bf1988086d",
+	"kind ridgelines at 0.15": "6580b42d209c6695",
+	"kind ridgelines at 0.4": "1c12946b7c8f76db",
+	"kind ridgelines at 0.85": "6580b42d209c6695",
+	"setting flowShift ridgelines massif at 0.15": "5597e87a95113cb2",
+	"setting flowShift ridgelines massif at 0.4": "cf2df45add48a144",
+	"setting flowShift ridgelines massif at 0.85": "5597e87a95113cb2",
+	"setting flowShift ridgelines range at 0.15": "0cbea84fe0a9dfca",
+	"setting flowShift ridgelines range at 0.4": "bd223eedb9c940f9",
+	"setting flowShift ridgelines range at 0.85": "0cbea84fe0a9dfca",
+	"setting flowShift ridgelines islands at 0.15": "67aca5d0581a0323",
+	"setting flowShift ridgelines islands at 0.4": "19d02cdda2fa768d",
+	"setting flowShift ridgelines islands at 0.85": "67aca5d0581a0323",
+	"setting flowShift ridgelines dunes at 0.15": "47e7d76be4e49dc6",
+	"setting flowShift ridgelines dunes at 0.4": "e107bd2de16d6e21",
+	"setting flowShift ridgelines dunes at 0.85": "47e7d76be4e49dc6",
+	"setting flowShift ridgelines crater at 0.15": "30eab36029d9710a",
+	"setting flowShift ridgelines crater at 0.4": "a62a2e4bf7d91481",
+	"setting flowShift ridgelines crater at 0.85": "30eab36029d9710a",
+	"setting flowShift ridgelines valley at 0.15": "3527c2985b425662",
+	"setting flowShift ridgelines valley at 0.4": "9be4508dfc11d554",
+	"setting flowShift ridgelines valley at 0.85": "3527c2985b425662",
+	"setting ridgelines.spread at 0.15": "de69adae013636e7",
+	"setting ridgelines.spread at 0.4": "5ce1d1f8cd91967d",
+	"setting ridgelines.spread at 0.85": "de69adae013636e7",
+	"setting ridgelines.likeness at 0.15": "9559ef6a23393103",
+	"setting ridgelines.likeness at 0.4": "ee0dd48a5006fb27",
+	"setting ridgelines.likeness at 0.85": "9559ef6a23393103",
+	"setting ridgelines.sharpness at 0.15": "9035c14e96ffe984",
+	"setting ridgelines.sharpness at 0.4": "fe8e3fa8ff8f1526",
+	"setting ridgelines.sharpness at 0.85": "9035c14e96ffe984",
+	"setting ridgelines.winding at 0.15": "159664ee2a98f054",
+	"setting ridgelines.winding at 0.4": "13f953de2b7bb360",
+	"setting ridgelines.winding at 0.85": "159664ee2a98f054",
+	"setting ridgelines.tremble at 0.15": "d56d66c2b11e84fb",
+	"setting ridgelines.tremble at 0.4": "22f19bae2a505bcb",
+	"setting ridgelines.tremble at 0.85": "d56d66c2b11e84fb",
+	"setting ridgelines.depth at 0.15": "c5b4afb65cf8158f",
+	"setting ridgelines.depth at 0.4": "e0f8e1e843cec0b2",
+	"setting ridgelines.depth at 0.85": "c5b4afb65cf8158f",
+	"setting ridgelines.horizonCurve at 0.15": "065e5ef52105822a",
+	"setting ridgelines.horizonCurve at 0.4": "535cabd4e6971d76",
+	"setting ridgelines.horizonCurve at 0.85": "065e5ef52105822a",
+	"setting ridgelines.roomAbove at 0.15": "4eb56f2cc1011aaa",
+	"setting ridgelines.roomAbove at 0.4": "e8fd4b012ed97538",
+	"setting ridgelines.roomAbove at 0.85": "4eb56f2cc1011aaa",
+	"setting ridgelines.roomBelow at 0.15": "8881bc468429d516",
+	"setting ridgelines.roomBelow at 0.4": "207de8e4ba181dff",
+	"setting ridgelines.roomBelow at 0.85": "8881bc468429d516",
+	"setting ridgelines.roomBeside at 0.15": "7a2d04a888bb8fb7",
+	"setting ridgelines.roomBeside at 0.4": "ca62a1dec5d36ed6",
+	"setting ridgelines.roomBeside at 0.85": "7a2d04a888bb8fb7",
+	"setting ridgelines.peakLine at 0.15": "73d124cf763d34ca",
+	"setting ridgelines.peakLine at 0.4": "6aeeb9cd0bb082d6",
+	"setting ridgelines.peakLine at 0.85": "73d124cf763d34ca",
+	"setting ridgelines.sideLight at 0.15": "3927e09a8494bc0b",
+	"setting ridgelines.sideLight at 0.4": "d65a82928adce517",
+	"setting ridgelines.sideLight at 0.85": "3927e09a8494bc0b",
+	"setting ridgelines.haze at 0.15": "6aed47a368969aa0",
+	"setting ridgelines.haze at 0.4": "7e7cc46e45d0ffe8",
+	"setting ridgelines.haze at 0.85": "6aed47a368969aa0",
+	"setting ridgelines.skyLight at 0.15": "2a0478fdeec4a1d8",
+	"setting ridgelines.skyLight at 0.4": "df67d46695ecdb29",
+	"setting ridgelines.skyLight at 0.85": "2a0478fdeec4a1d8",
+	"setting ridgelines.widthGrowth at 0.15": "c3414d771332e89e",
+	"setting ridgelines.widthGrowth at 0.4": "4a4526a76fc0a811",
+	"setting ridgelines.widthGrowth at 0.85": "c3414d771332e89e",
+	"setting ridgelines.crossLineCount at 0.15": "35bc8cd4a326dc3b",
+	"setting ridgelines.crossLineCount at 0.4": "b724c6bf290d1b6d",
+	"setting ridgelines.crossLineCount at 0.85": "35bc8cd4a326dc3b",
+	"setting ridgelines.glowStrength at 0.15": "0134057385d43888",
+	"setting ridgelines.glowStrength at 0.4": "edf5fc1baf7906da",
+	"setting ridgelines.glowStrength at 0.85": "0134057385d43888",
+	"setting ridgelines.glowReach at 0.15": "16a4f3c01409ad2a",
+	"setting ridgelines.glowReach at 0.4": "c60cca0d527c1506",
+	"setting ridgelines.glowReach at 0.85": "16a4f3c01409ad2a",
+	"setting ridgelines.discs.*.size at 0.15": "6a0112f4bde4922a",
+	"setting ridgelines.discs.*.size at 0.4": "1fd634abfd2155c3",
+	"setting ridgelines.discs.*.size at 0.85": "6a0112f4bde4922a",
+	"setting ridgelines.discs.*.x at 0.15": "7f967fa2fa6b4c7d",
+	"setting ridgelines.discs.*.x at 0.4": "cde9433e19f8fa44",
+	"setting ridgelines.discs.*.x at 0.85": "7f967fa2fa6b4c7d",
+	"setting ridgelines.discs.*.y at 0.15": "6b8e0bf737d32c26",
+	"setting ridgelines.discs.*.y at 0.4": "e52e7ce383e83e29",
+	"setting ridgelines.discs.*.y at 0.85": "6b8e0bf737d32c26",
+	"setting ridgelines.discs.*.tone at 0.15": "25d0f248c9acf8a6",
+	"setting ridgelines.discs.*.tone at 0.4": "36e280298624e27f",
+	"setting ridgelines.discs.*.tone at 0.85": "25d0f248c9acf8a6",
+	"setting ridgelines.discs.*.halo at 0.15": "03331695fa348bb7",
+	"setting ridgelines.discs.*.halo at 0.4": "d7588452f2f45922",
+	"setting ridgelines.discs.*.halo at 0.85": "03331695fa348bb7",
+	"setting ridgelines.discs.*.shine at 0.15": "c87fa699ca3554d0",
+	"setting ridgelines.discs.*.shine at 0.4": "8bd00805ffc63ca6",
+	"setting ridgelines.discs.*.shine at 0.85": "c87fa699ca3554d0",
+	"example canyon at 0.15": "fa8069517f577417",
+	"example canyon at 0.4": "f9d8bd4761920c10",
+	"example canyon at 0.85": "7093a04ab94dc206",
+	"example moonrise at 0.15": "97e4ce172dac49f8",
+	"example moonrise at 0.4": "db86fe439cb4001b",
+	"example moonrise at 0.85": "d58f2669b2dea7a8",
+	"example highlands at 0.15": "097ddc84fd827704",
+	"example highlands at 0.4": "358adbfdf7ab7466",
+	"example highlands at 0.85": "7bd982049d1d84ea",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -1767,6 +1946,15 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			motion: outAndBack({ flowShift: [0, 0.7] }),
 		},
 	]),
+	...["massif", "range", "islands", "dunes", "crater", "valley"].map(
+		(variant): (typeof MOVING)[number] => [
+			`setting flowShift ridgelines ${variant}`,
+			{
+				pattern: { kind: "ridgelines", variant, size: 60, count: 14 },
+				motion: outAndBack({ flowShift: [0, 0.7] }),
+			},
+		],
+	),
 	[
 		"setting colorOffset nuIndustrial",
 		{ pattern: withSomeOfAll("nuIndustrial"), motion: outAndBack({ colorOffset: [0, 0.7] }) },
@@ -1875,6 +2063,7 @@ describe("what links draw", () => {
 	it.each([
 		[2, VERSION_2_GRIDS],
 		[3, VERSION_3_GRIDS],
+		[4, VERSION_4_GRIDS],
 	])("from version %i keep what their grids throw, from the kinds there were then", (v, grids) => {
 		for (const [seed, fingerprint] of grids) {
 			const link = Buffer.from(
@@ -1899,7 +2088,7 @@ describe("what links draw", () => {
 	});
 
 	// Hundreds of pictures: a few seconds here, longer on a slower machine.
-	it("stays as it was for this version of the generator", { timeout: 60_000 }, () => {
+	it("stays as it was for this version of the generator", { timeout: 180_000 }, () => {
 		const now = Object.fromEntries(
 			PICTURES.map(([name, picture]) => [name, fingerprintOf(picture)]),
 		);
@@ -1918,7 +2107,7 @@ describe("what links draw", () => {
 		}
 	});
 
-	it("moves as it did, at moments through each moving link's loop", { timeout: 60_000 }, () => {
+	it("moves as it did, at moments through each moving link's loop", { timeout: 180_000 }, () => {
 		const now: Record<string, string> = {};
 		for (const [name, held] of MOVING) {
 			for (const share of MOMENTS) {

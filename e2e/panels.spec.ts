@@ -1291,8 +1291,10 @@ test("Pattern… on the first screen opens the generator on a random pattern, on
 	const opened = page.getByRole("dialog", { name: "Generate pattern" });
 	await expect(opened).toBeVisible();
 	await opened.getByRole("button", { name: "Add", exact: true }).click();
-	await expect.poll(() => read(page, (s) => s.doc.groups.length)).toBe(1);
-	expect(await read(page, (s) => s.doc.groups[0].pattern?.kind)).toBeTruthy();
+	// Some kinds have a group of their own inside the pattern's, so it's patterns that are counted.
+	await expect
+		.poll(() => read(page, (s) => s.doc.groups.filter((group) => group.pattern).length))
+		.toBe(1);
 	await expect(page.getByRole("dialog")).toBeHidden();
 	// It's selected, so asking for a pattern now changes this one: no second one on top.
 	await page.keyboard.press("Shift+G");
@@ -1701,6 +1703,75 @@ test("Nu Industrial is calmed by Fullness under Simple, has a style for each use
 			),
 		)
 		.toEqual(["nuIndustrial"]);
+});
+
+test("Ridgelines has a sun and a filling under Simple, a land for each style, is flown over, and opens in the editor", async ({
+	page,
+}) => {
+	const picture = { v: 5, pattern: { kind: "waves", hasLines: false }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const settings = async () => (await keptPattern(page)).pattern;
+	await pickPatternKind(page, "Lines", "Ridgelines");
+	const pick = (field: string, option: string) =>
+		page
+			.getByRole("group", { name: field, exact: true })
+			.getByRole("button", { name: option, exact: true })
+			.click();
+	await page.getByRole("combobox", { name: "Style", exact: true }).click();
+	await page.getByRole("option", { name: "Valley", exact: true }).click();
+	await pick("Land fill", "Mist");
+	await pick("Sun style", "Ring");
+	await expect.poll(settings).toMatchObject({
+		kind: "ridgelines",
+		variant: "valley",
+		ridgelines: { landFill: "mist", discs: [{ id: "d1", style: "ring" }] },
+	});
+	const madeFor = page.getByRole("group", { name: "Made for Ridgelines" });
+	await madeFor.getByRole("button", { name: "Fjord" }).click();
+	await expect.poll(settings).toMatchObject({ colors: expect.arrayContaining(["#1e6b6a"]) });
+
+	await page.getByText("All", { exact: true }).last().click();
+	// What a sun has to set says there's none to set it for; the peaks' line, that nothing goes by it.
+	await expect(page.getByRole("slider", { name: "Halo", exact: true })).toBeEnabled();
+	await pick("Sun style", "None");
+	await expect(page.getByRole("slider", { name: "Halo", exact: true })).toBeDisabled();
+	await expect(page.getByRole("slider", { name: "Color by peaks from" })).toBeDisabled();
+	await pick("Color by", "Peaks");
+	await expect(page.getByRole("slider", { name: "Color by peaks from" })).toBeEnabled();
+	const net = page.getByRole("slider", { name: "Cross lines", exact: true });
+	await net.focus();
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(settings).toMatchObject({ ridgelines: { crossLineCount: 2 } });
+
+	await page.getByRole("button", { name: "Flow", exact: true }).last().click();
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	await page.getByRole("button", { name: "Pause" }).click();
+
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await page.waitForURL((url) => url.pathname === "/");
+	const opened = () =>
+		read(page, (state) =>
+			state.doc.groups.flatMap((group) =>
+				group.pattern
+					? [
+							{
+								kind: group.pattern.kind,
+								lines: state.doc.shapes.filter((shape) => shape.name.startsWith("Line ")).length,
+								count: group.pattern.count,
+								moves: state.doc.animation.tracks.map((track) => track.property),
+							},
+						]
+					: [],
+			),
+		);
+	await expect.poll(async () => (await opened()).length).toBe(1);
+	const [land] = await opened();
+	expect(land.kind).toBe("ridgelines");
+	// Every line is a shape of its own, to be picked and changed.
+	expect(land.lines).toBe(land.count);
+	expect(land.moves).toEqual(["pattern.flowShift"]);
 });
 
 test("the line under a moving pattern's picture fits, its play bar on a row of its own where it's narrow", async ({
@@ -2139,8 +2210,15 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await page.goto(link);
 	await expect(page.getByRole("button", { name: "Randomize all" })).toBeVisible();
 	await page.getByRole("button", { name: "Open in editor" }).click();
-	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 12);
-	expect(await read(page, (s) => s.doc.groups[5].pattern?.kind)).toBe("rings");
+	// Some kinds have a group of their own inside the pattern's, so it's patterns that are counted.
+	await page.waitForFunction(
+		() =>
+			globalThis.__editorStore?.getState().doc.groups.filter((group) => group.pattern).length ===
+			12,
+	);
+	expect(
+		await read(page, (s) => s.doc.groups.filter((group) => group.pattern)[5].pattern?.kind),
+	).toBe("rings");
 	// A tile can be taken alone: it becomes the one pattern, across the whole picture.
 	await page.goto(link);
 	await expect(page.getByRole("button", { name: "Randomize all" })).toBeVisible();

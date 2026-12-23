@@ -182,6 +182,7 @@ const drawKindPicture = (
 				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
 				dither: DEFAULT_PATTERN.dither,
 				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
+				ridgelines: DEFAULT_PATTERN.ridgelines,
 			},
 			OWN_IN_PICTURE,
 		),

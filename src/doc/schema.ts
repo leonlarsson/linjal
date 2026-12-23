@@ -718,6 +718,7 @@ export const PATTERN_KIND_IDS = [
 	"heatmap",
 	"dither",
 	"nuIndustrial",
+	"ridgelines",
 ] as const;
 
 /** The outline a pattern's marks take: dots, bubbles, confetti, a ring. */
@@ -932,6 +933,75 @@ export const NuIndustrialSchema = z.object({
 		.default(() => [NuIndustrialGridSchema.parse({ id: "g1" })]),
 });
 
+/** A sun or a moon behind the land of Ridgelines. */
+export const RidgelinesDiscSchema = z.object({
+	id: ItemIdSchema,
+	/** How it's drawn: filled, fading out downward, as a ring, or in level lines like the land. */
+	style: z.enum(["none", "full", "fading", "ring", "lines"]).default("full"),
+	/** How wide, as a share of the shorter side. */
+	size: z.number().min(0.02).max(1.5).default(0.36),
+	/** Where its middle is, as shares of the way across and down. */
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.3),
+	/** Which color it takes, from the second at 0 to the last at 1. */
+	tone: z.number().min(0).max(1).default(1),
+	/** How much of its light falls on the lines in front of it, from 0 to 1. */
+	shine: z.number().min(0).max(1).default(0.5),
+	/** How strongly the air round it is lit, from 0 to 1. */
+	halo: z.number().min(0).max(1).default(0),
+});
+
+/** What only Ridgelines go by: how the land lies, how it's seen, and what it's drawn with. */
+export const RidgelinesSchema = z.object({
+	/** How much of the land rises, from one narrow hill at 0 to nearly all of it at 1. */
+	spread: z.number().min(0).max(1).default(0.45),
+	/** How alike a line and the next are: each its own at 0, one smooth land at 1. */
+	likeness: z.number().min(0).max(1).default(0.5),
+	/** How pointed the peaks are, from rounded at 0 to sharp at 1. */
+	sharpness: z.number().min(0).max(1).default(0.35),
+	/** How much every line trembles, the flat ones too. */
+	tremble: z.number().min(0).max(1).default(0.25),
+	/** How far off the back is: at 0 the lines are evenly apart, at 1 they crowd at the horizon. */
+	depth: z.number().min(0).max(1).default(0.35),
+	/** How far the way through the land winds from side to side. */
+	winding: z.number().min(0).max(1).default(0),
+	/** How far the lines bow down towards their ends, as on a small planet. */
+	horizonCurve: z.number().min(0).max(1).default(0),
+	/** The room over the farthest line and under the nearest, as shares of the height. */
+	roomAbove: z.number().min(0).max(0.9).default(0.44),
+	/** Below 0 the land runs on past the bottom edge. */
+	roomBelow: z.number().min(-0.4).max(0.9).default(-0.12),
+	/** The room at either end of the lines, as a share of the width: at 0 they run off the edges. */
+	roomBeside: z.number().min(0).max(0.45).default(0),
+	/** How much wider the nearest line is than the farthest: 1 is twice as wide. */
+	widthGrowth: z.number().min(0).max(6).default(1.2),
+	/** How many lines run from the back to the front, across the others: a net over the land. */
+	crossLineCount: z.number().int().min(0).max(80).default(0),
+	/** What becomes of lines where nearer land hides them. */
+	hiddenLines: z.enum(["cut", "covered", "shown"]).default("cut"),
+	/** What the land takes its colors by. */
+	colorsBy: z.enum(["line", "height", "peaks", "one"]).default("line"),
+	/** How high up its peaks begin, as a share of the highest. */
+	peakLine: z.number().min(0.05).max(1).default(0.6),
+	/** How much the far lines fade into the ground. */
+	haze: z.number().min(0).max(1).default(0),
+	/** How strongly the slopes are lit from one side: the left below 0, the right above it. */
+	sideLight: z.number().min(-1).max(1).default(0),
+	/** What fills the land under each line: the ground's own color, the line's, or that in mist. */
+	landFill: z.enum(["none", "flat", "mist"]).default("none"),
+	/** How much the sky lights up towards the horizon. */
+	skyLight: z.number().min(0).max(1).default(0),
+	glowStrength: z.number().min(0).max(3).default(0),
+	/** How far the glow spreads, in px. */
+	glowReach: z.number().min(0).max(120).default(16),
+	/** The suns and moons behind it, the first lowest: the fields work the first. */
+	discs: z
+		.array(RidgelinesDiscSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [RidgelinesDiscSchema.parse({ id: "d1" })]),
+});
+
 /** What only a Dither goes by: how its picture is lit, and how that's broken into specks. */
 export const DitherSchema = z.object({
 	/** Which specks go on first as the tone rises: an ordered grid, a screen of dots or lines, noise, or error passed on from speck to speck. */
@@ -1109,6 +1179,8 @@ export const PatternSchema = z.object({
 	dither: DitherSchema.prefault({}),
 	/** What only Nu Industrial goes by; every other kind leaves it alone. */
 	nuIndustrial: NuIndustrialSchema.prefault({}),
+	/** What only Ridgelines go by. */
+	ridgelines: RidgelinesSchema.prefault({}),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

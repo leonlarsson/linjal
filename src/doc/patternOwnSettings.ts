@@ -7,6 +7,7 @@ import {
 	HeatSpecksSchema,
 	NuIndustrialGridSchema,
 	NuIndustrialHeroSchema,
+	RidgelinesDiscSchema,
 	type TPattern,
 } from "./schema";
 
@@ -790,6 +791,263 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 	},
 ];
 
+const discOf = ({ ridgelines }: TSettings) => ridgelines.discs[0];
+const noDisc = (settings: TSettings) =>
+	(discOf(settings)?.style ?? "none") === "none" ? "Choose a Sun style first." : null;
+/** Why what picks among the colors does nothing: only one is drawn with. */
+const oneColor = ({ colors }: TSettings) =>
+	colors.length < 3 ? "There's only one color to draw with. Add another." : null;
+const noLandColors = (settings: TSettings) =>
+	settings.lineColor !== null && settings.ridgelines.landFill === "none"
+		? "Line color is one color. Set it back to Auto first."
+		: oneColor(settings);
+
+const RIDGELINES_GROUPS: IOwnGroup[] = [
+	{
+		id: "ridgelines",
+		title: "Land",
+		keywords: "mountains hills terrain peaks landscape sea",
+		settings: [
+			percent(
+				"ridgelines.spread",
+				"Spread",
+				"How much of the land rises: at 0% a hill or two, at 100% nearly all of it.",
+			),
+			percent(
+				"ridgelines.likeness",
+				"Likeness",
+				"How alike each line and the next are: at 0% each is a ridge of its own, at 100% they're one smooth land.",
+			),
+			percent(
+				"ridgelines.sharpness",
+				"Sharpness",
+				"How pointed the peaks are: at 0% they're rounded.",
+				{ thrown: [10, 90] },
+			),
+			percent(
+				"ridgelines.winding",
+				"Winding",
+				"How far the land winds from side to side on its way to the front.",
+			),
+			percent("ridgelines.tremble", "Tremble", "How much every line trembles, the flat ones too.", {
+				thrown: [5, 45],
+			}),
+		],
+	},
+	{
+		id: "ridgelines-view",
+		title: "View",
+		keywords: "horizon perspective distance margin room sky planet",
+		settings: [
+			percent(
+				"ridgelines.depth",
+				"Depth",
+				"How far off the back is: at 0% the lines are evenly apart, at 100% they crowd at the horizon.",
+			),
+			percent(
+				"ridgelines.horizonCurve",
+				"Horizon curve",
+				"How far the lines bow down towards their ends, as on a small planet.",
+			),
+			percent(
+				"ridgelines.roomAbove",
+				"Room above",
+				"How much of the height is left over the farthest line.",
+				{ max: 90 },
+			),
+			percent(
+				"ridgelines.roomBelow",
+				"Room below",
+				"How much of the height is left under the nearest line. Below 0, the land runs on past the bottom edge.",
+				{ min: -40, max: 90 },
+			),
+			percent(
+				"ridgelines.roomBeside",
+				"Room beside",
+				"How much of the width is left at either end of the lines. At 0% they run off the edges.",
+				{ max: 45 },
+			),
+		],
+	},
+	{
+		id: "ridgelines-light",
+		title: "Land colors",
+		keywords: "colour fill mist fog snow light shading sky glow",
+		settings: [
+			{
+				type: "choice",
+				path: "ridgelines.landFill",
+				name: "Land fill",
+				hint: "What fills the land under each line: nothing but the background, its own color, or its color fading down into mist.",
+				options: [
+					{ value: "none", label: "None" },
+					{ value: "flat", label: "Color" },
+					{ value: "mist", label: "Mist" },
+				],
+				thrown: ["none"],
+			},
+			{
+				type: "choice",
+				path: "ridgelines.colorsBy",
+				name: "Color by",
+				hint: "What the land takes its colors by: each line's place from the horizon to the front, how high the land is, each line's place but for the peaks in the last color, or the last color alone.",
+				options: [
+					{ value: "line", label: "Line" },
+					{ value: "height", label: "Height" },
+					{ value: "peaks", label: "Peaks" },
+					{ value: "one", label: "One" },
+				],
+				thrown: ["line"],
+				whyOff: noLandColors,
+			},
+			percent(
+				"ridgelines.peakLine",
+				"Peaks from",
+				"How high up the last color is reached, as a share of the highest peak.",
+				{
+					min: 5,
+					thrown: [45, 75],
+					ownerPath: "ridgelines.colorsBy",
+					whyOff: (settings) =>
+						noLandColors(settings) ??
+						(["height", "peaks"].includes(settings.ridgelines.colorsBy)
+							? null
+							: "Color by Height or Peaks first."),
+				},
+			),
+			percent(
+				"ridgelines.sideLight",
+				"Side light",
+				"How strongly the slopes are lit from the right, the other side in shade. Below 0, from the left.",
+				{ min: -100 },
+			),
+			percent("ridgelines.haze", "Haze", "How much the far lines fade into the background."),
+			percent(
+				"ridgelines.skyLight",
+				"Sky light",
+				"How much the sky lights up towards the horizon.",
+				{
+					whyOff: ({ ridgelines }) =>
+						ridgelines.roomBeside >= 0.005
+							? "The land has to reach the edges: set Room beside to 0% first."
+							: ridgelines.roomAbove === 0
+								? "There's no sky: turn up Room above first."
+								: null,
+				},
+			),
+		],
+	},
+	{
+		id: "ridgelines-lines",
+		title: "Drawing",
+		keywords: "cut covered see-through plotter thickness neon",
+		settings: [
+			{
+				type: "choice",
+				path: "ridgelines.hiddenLines",
+				name: "Hidden lines",
+				hint: "What becomes of lines behind nearer land: cut off where it begins, as a plotter needs them, covered by it, or shown.",
+				options: [
+					{ value: "cut", label: "Cut" },
+					{ value: "covered", label: "Covered" },
+					{ value: "shown", label: "Shown" },
+				],
+				thrown: ["cut"],
+			},
+			{
+				type: "number",
+				path: "ridgelines.widthGrowth",
+				name: "Front width",
+				hint: "How much wider the nearest line is than the farthest: at 0 they're alike, at 1 it's twice as wide.",
+				min: 0,
+				max: 6,
+				step: 0.1,
+				thrown: [0, 1.5],
+			},
+			{
+				type: "number",
+				path: "ridgelines.crossLineCount",
+				name: "Cross lines",
+				hint: "How many lines run from the horizon to the front, across the others, making the land a net.",
+				min: 0,
+				max: 80,
+				step: 1,
+			},
+			{
+				type: "number",
+				path: "ridgelines.glowStrength",
+				name: "Glow",
+				hint: "How strongly the lines glow.",
+				min: 0,
+				max: 3,
+				step: 0.05,
+			},
+			{
+				type: "number",
+				path: "ridgelines.glowReach",
+				name: "Glow reach",
+				hint: "How far the glow spreads.",
+				min: 0,
+				max: 120,
+				step: 1,
+				suffix: "px",
+				isInPx: true,
+				ownerPath: "ridgelines.glowStrength",
+				label: "Reach",
+				whyOff: ({ ridgelines }) => noGlow(ridgelines.glowStrength),
+			},
+		],
+	},
+	{
+		id: "ridgelines-sun",
+		title: "Sun",
+		keywords: "moon disc circle planet reflection water",
+		settings: [
+			{
+				type: "choice",
+				path: "ridgelines.discs.*.style",
+				name: "Sun style",
+				hint: "A sun or a moon behind the land: whole, fading out downward, as a ring, or drawn in lines.",
+				options: [
+					{ value: "none", label: "None" },
+					{ value: "full", label: "Full" },
+					{ value: "fading", label: "Fade" },
+					{ value: "ring", label: "Ring" },
+					{ value: "lines", label: "Lines" },
+				],
+				thrown: ["none"],
+			},
+			percent(
+				"ridgelines.discs.*.size",
+				"Sun size",
+				"How wide it is, as a share of the picture's shorter side.",
+				{ min: 2, max: 150, whyOff: noDisc },
+			),
+			percent("ridgelines.discs.*.x", "Sun across", "How far across the picture it is.", {
+				whyOff: noDisc,
+			}),
+			percent("ridgelines.discs.*.y", "Sun down", "How far down the picture it is.", {
+				whyOff: noDisc,
+			}),
+			percent(
+				"ridgelines.discs.*.tone",
+				"Sun color",
+				"Which color it has: at 0% the second one, at 100% the last.",
+				{ whyOff: (settings) => noDisc(settings) ?? oneColor(settings) },
+			),
+			percent("ridgelines.discs.*.halo", "Halo", "How strongly the air round it is lit.", {
+				whyOff: noDisc,
+			}),
+			percent(
+				"ridgelines.discs.*.shine",
+				"Reflection",
+				"How much of its light lies on the lines in front of it, as on water.",
+				{ whyOff: noDisc },
+			),
+		],
+	},
+];
+
 export type THotspot = TPattern["heat"]["points"][number];
 export type TConnection = TPattern["heat"]["connections"][number];
 
@@ -946,6 +1204,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	heatmap: HEAT_GROUPS,
 	dither: DITHER_GROUPS,
 	nuIndustrial: NU_INDUSTRIAL_GROUPS,
+	ridgelines: RIDGELINES_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -965,7 +1224,7 @@ export const ownSettingName = (path: string) => {
 };
 
 /** The names kinds' own settings are kept under. */
-export const OWN_KEYS = ["heat", "dither", "nuIndustrial"] as const;
+export const OWN_KEYS = ["heat", "dither", "nuIndustrial", "ridgelines"] as const;
 
 /** What the first of a list is like while the list is empty: there, but drawing nothing. */
 const WHEN_EMPTY: Record<string, { id: string }> = {
@@ -973,6 +1232,7 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	specks: { ...HeatSpecksSchema.parse({ id: "s1", count: 0 }) },
 	heroes: { ...NuIndustrialHeroSchema.parse({ id: "h1", subject: "none" }) },
 	grids: { ...NuIndustrialGridSchema.parse({ id: "g1", style: "none" }) },
+	discs: { ...RidgelinesDiscSchema.parse({ id: "d1", style: "none" }) },
 };
 
 /** Where one of a kind's own settings is: its group, and which list of it, if it's in one. */

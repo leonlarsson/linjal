@@ -32,6 +32,9 @@ export const FIRST_PATTERNS: { kind: TPatternKind; seed: number }[] = [
 	{ kind: "nuIndustrial", seed: 2 },
 	{ kind: "nuIndustrial", seed: 6 },
 	{ kind: "nuIndustrial", seed: 10 },
+	{ kind: "ridgelines", seed: 102 },
+	{ kind: "ridgelines", seed: 110 },
+	{ kind: "ridgelines", seed: 123 },
 ];
 
 /** The link version they were picked at: thrown from its kinds and colors, they stay as picked. */

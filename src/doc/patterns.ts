@@ -65,6 +65,7 @@ import {
 	tidyOutline,
 	withinBox,
 } from "./patternParts";
+import { ridgelinesIn, ridgelinesLook } from "./patternRidgelines";
 import {
 	bricksIn,
 	cellsIn,
@@ -81,6 +82,7 @@ import {
 	FacetsSchema,
 	HeatSchema,
 	NuIndustrialSchema,
+	RidgelinesSchema,
 	type TDoc,
 	type TGroup,
 	type TPaint,
@@ -643,6 +645,46 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		picture: { size: 5, count: 4 },
 	},
 	{
+		id: "ridgelines",
+		name: "Ridgelines",
+		family: "lines",
+		uses: ["count", "size", "height", "stray", "center"],
+		addedIn: 5,
+		countName: "Lines",
+		countHint: "How many lines the land is drawn in.",
+		countRange: [3, 120],
+		sizeHint: "How wide a peak is.",
+		strayName: "Roughness",
+		strayHint: "How rough the land is: smooth at 0%.",
+		heightHint: "How high the land rises.",
+		variants: [
+			{ value: "massif", label: "Massif" },
+			{ value: "range", label: "Range" },
+			{ value: "islands", label: "Islands" },
+			{ value: "dunes", label: "Dunes" },
+			{ value: "crater", label: "Crater" },
+			{ value: "valley", label: "Valley" },
+		],
+		randomSizes: [90, 260],
+		randomCounts: [18, 70],
+		simpleAmount: "count",
+		picture: { size: 22, count: 15 },
+		// The ground, then from the horizon to the front; the last is the peaks' and the sun's.
+		colorSets: [
+			{ name: "Afterglow", colors: ["#120c1d", "#7148b8", "#dc4a78", "#ff9d5c", "#ffe9b8"] },
+			{ name: "Night", colors: ["#090d1a", "#33507f", "#8fb7e8", "#f3f7ff"] },
+			{ name: "Pen", colors: ["#f3ede1", "#1d1b19"] },
+			{ name: "Fjord", colors: ["#071a1c", "#1e6b6a", "#7fd0b0", "#f2f6d8"] },
+			{ name: "Dawn", colors: ["#1c1226", "#6b3a6e", "#f0715c", "#ffd39a"] },
+			{ name: "Mist", colors: ["#dfe7ea", "#9db4bf", "#4f7180", "#143240"] },
+			{ name: "Dunes", colors: ["#f6e7cf", "#d98a4e", "#8b3a22", "#2b1410"] },
+			{ name: "Flare", colors: ["#ff4b1f", "#1a0b08", "#fff1de"] },
+			{ name: "Ultramarine", colors: ["#1f2bff", "#8f9bff", "#ffffff"] },
+			{ name: "Arcade", colors: ["#07060f", "#5b2bff", "#ff2d9b", "#ffd84a"] },
+		],
+		simpleOwn: ["ridgelines.landFill", "ridgelines.discs.*.style"],
+	},
+	{
 		id: "dither",
 		name: "Dither",
 		family: "strewn",
@@ -838,6 +880,7 @@ export const drawsLines = (options: Pick<TPatternOptions, "kind" | "variant">) =
 	return (
 		options.kind === "flow" ||
 		options.kind === "heatmap" ||
+		options.kind === "ridgelines" ||
 		(options.kind === "truchet" && variant !== "triangles") ||
 		(options.kind === "contours" && variant === "lines") ||
 		(patternKindOf(options.kind).variants === LAYER_VARIANTS && variant === "lines")
@@ -1043,6 +1086,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	heat: HeatSchema.parse({}),
 	dither: DitherSchema.parse({}),
 	nuIndustrial: NuIndustrialSchema.parse({}),
+	ridgelines: RidgelinesSchema.parse({}),
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -1189,6 +1233,7 @@ export const randomPattern = (
 		heat: HeatSchema.parse({}),
 		dither: DitherSchema.parse({}),
 		nuIndustrial: NuIndustrialSchema.parse({}),
+		ridgelines: RidgelinesSchema.parse({}),
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -1245,6 +1290,9 @@ const withOwnLook = (
 			// Plates sit edge to edge, or a hair apart.
 			cellGap: random() < 0.7 ? 0 : 0.04,
 		};
+	}
+	if (thrown.kind === "ridgelines") {
+		return ridgelinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
@@ -2250,6 +2298,7 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPatternOptions) => IPatter
 	heatmap: heatmapIn,
 	dither: ditherIn,
 	nuIndustrial: nuIndustrialIn,
+	ridgelines: ridgelinesIn,
 };
 
 type TBox = TPatternOptions["box"];

@@ -491,8 +491,11 @@ const DRIFTING = ["contours", "flow", "heatmap", "dither"];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
 const whyNoDrift = (settings: TSettings) => {
+	if (settings.kind === "ridgelines") {
+		return null;
+	}
 	if (!DRIFTING.includes(settings.kind)) {
-		return "Only Contours, Flow, Heat map and Dither drift.";
+		return "Only Contours, Flow, Heat map, Dither and Ridgelines drift.";
 	}
 	if (
 		settings.kind === "heatmap" &&
@@ -527,11 +530,11 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
-	if (settings.kind === "nuIndustrial") {
+	if (settings.kind === "nuIndustrial" || settings.kind === "ridgelines") {
 		return null;
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither and Nu Industrial flow.";
+		return "Only Heat map, Dither, Nu Industrial and Ridgelines flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -683,11 +686,19 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "Heat runs along the paths in pulses, and the specks twinkle."
 					: kind === "nuIndustrial"
 						? "Dials turn, levels rise and fall, hatching marches, and tapes run past."
-						: "Its ripples, stripes or light travel on.",
+						: kind === "ridgelines"
+							? "Flies on over the land: lines come up at the horizon and pass in front."
+							: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
-			// A tape runs past whole in a loop, all its length.
+			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: ({ kind, variant }) =>
-				kind === "nuIndustrial" ? (variant === "tape" ? 30 : 12) : null,
+				kind === "ridgelines"
+					? 16
+					: kind === "nuIndustrial"
+						? variant === "tape"
+							? 30
+							: 12
+						: null,
 			whyOff: whyNoFlow,
 		},
 		1,
