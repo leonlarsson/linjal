@@ -34,8 +34,14 @@ const reopened = (picture: IPatternPicture) => {
 /** The settings a word gives, which its link promises, shortened to a few letters. */
 const printOf = (word: string) => {
 	// Settings that came since, which no word's own picture sets, aren't in the prints.
-	const { repeats, repeatLayout, ...settings } = reopened(ownPictureOf(word, DESKTOP)).settings;
-	expect([repeats, repeatLayout]).toEqual([DEFAULT_PATTERN.repeats, DEFAULT_PATTERN.repeatLayout]);
+	const { repeats, repeatLayout, sashiko, ...settings } = reopened(
+		ownPictureOf(word, DESKTOP),
+	).settings;
+	expect({ repeats, repeatLayout, sashiko }).toEqual({
+		repeats: DEFAULT_PATTERN.repeats,
+		repeatLayout: DEFAULT_PATTERN.repeatLayout,
+		sashiko: DEFAULT_PATTERN.sashiko,
+	});
 	return createHash("sha256").update(JSON.stringify(settings)).digest("hex").slice(0, 12);
 };
 

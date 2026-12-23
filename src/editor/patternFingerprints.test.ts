@@ -18,7 +18,13 @@ import {
 	randomPattern,
 	type TPatternOptions,
 } from "#/doc/patterns";
-import { HeatSchema, NuIndustrialSchema, PaintSchema, type TEase } from "#/doc/schema";
+import {
+	HeatSchema,
+	NuIndustrialSchema,
+	PaintSchema,
+	SashikoSchema,
+	type TEase,
+} from "#/doc/schema";
 
 import { PATTERN_EXAMPLES } from "./patternExamples";
 import {
@@ -683,9 +689,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"heatmap connection curved": "2bc77f20c37d621f",
 	"heatmap connection wavy": "5756636c8752b571",
 	"heatmap connection wandering": "d708cbfa8a57bcc6",
-	"grid seed 1": "a0076cf7cc9430de",
+	"grid seed 1": "da7cc8f1c2bfc442",
 	"grid seed 7": "b3e029a50b91d699",
-	"grid seed 99": "1934bd6f070845ea",
+	"grid seed 99": "c52dc763a9fd2291",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "6e5938aba2d66835",
 	"random seed 777": "60e4f835a093a39a",
@@ -708,6 +714,33 @@ const FINGERPRINTS: Record<string, string> = {
 	"nuIndustrial shares gradient": "790e67483c8183db",
 	"nuIndustrial ends low": "a77964cc632701fa",
 	"nuIndustrial ends high": "1fb8ccea2458414f",
+	"sashiko seed 1": "98008d8d5058a5d2",
+	"sashiko seed 4242": "feb1ce64328807c1",
+	"sashiko hemp gradient": "98008d8d5058a5d2",
+	"sashiko circles gradient": "0f3602c005cca49c",
+	"sashiko waves gradient": "5881deeb732ed672",
+	"sashiko tortoiseshell gradient": "287fcc2e03a77984",
+	"sashiko nested gradient": "5b9d9fcea4e0b7ee",
+	"sashiko feathers gradient": "6fa71a1eb5528cac",
+	"sashiko persimmon gradient": "ec0087d5118a912d",
+	"sashiko steps gradient": "1946f1974dd60983",
+	"sashiko mountains gradient": "0c42aff56f3bea93",
+	"sashiko net gradient": "cef1679bd2b74d01",
+	"sashiko squares gradient": "946eae0122de7b8b",
+	"sashiko crosses gradient": "7a48c30c156e3c85",
+	"sashiko fence gradient": "d0d83e43cf121bd1",
+	"sashiko rice gradient": "ea2de3d20de78ad0",
+	"sashiko marks mixed": "98008d8d5058a5d2",
+	"sashiko gradient linear": "0adcad6d66e1c6a0",
+	"sashiko gradient radial": "0adcad6d66e1c6a0",
+	"sashiko gradient conic": "0adcad6d66e1c6a0",
+	"sashiko gradient spiral": "0adcad6d66e1c6a0",
+	"sashiko lines solid": "79da3ae6d62073f7",
+	"sashiko lines dashed": "79da3ae6d62073f7",
+	"sashiko lines dotted": "79da3ae6d62073f7",
+	"sashiko shares gradient": "98008d8d5058a5d2",
+	"sashiko ends low": "98008d8d5058a5d2",
+	"sashiko ends high": "06754a21223044f3",
 	"nuIndustrial.fullness 0.7": "589efd9a96573274",
 	"nuIndustrial.markKinds 9": "30317ee23c614cc9",
 	"nuIndustrial.accentShare 0.7": "1f7289b4a6dd1bcb",
@@ -759,6 +792,51 @@ const FINGERPRINTS: Record<string, string> = {
 	"nuIndustrial.grids.*.step 9": "a332e7c72fd8d0e2",
 	"nuIndustrial.grids.*.size 0.7": "60ff9e70da6d03ec",
 	"nuIndustrial.grids.*.strength 0.7": "cda38aea28237224",
+	"sashiko.stitchLength 0.29": "4e093037acab2691",
+	"sashiko.stitchGap 1.45": "1f8c2b0986016043",
+	"sashiko.meetingGap 2.1": "88df6452c49ddd1c",
+	"sashiko.strandCount 2": "a806106eccff3c15",
+	"sashiko.lengthVariation 0.7": "6cb0cea5efa56125",
+	"sashiko.wobble 0.7": "e97b77d6b54fe96a",
+	"sashiko.slack 0.7": "0252f23215f9e2c1",
+	"sashiko.relief 0.7": "64d4d5a75e2c0f25",
+	"sashiko.threadColoring one": "334e86c287f1a58a",
+	"sashiko.threadColoring patch": "9b3f577bcf6f9a15",
+	"sashiko.threadColoring motif": "766e859889fef74d",
+	"sashiko.threadColoring line": "e7ec73aa307ed869",
+	"sashiko.threadColoring blend": "29a972722501ee74",
+	"sashiko.hems.*.rowCount 6": "7e6dd84e62c79e19",
+	"sashiko.hems.*.inset 2.1": "084f8b8638896461",
+	"sashiko.hems.*.spacing 4.4": "5a32e93a5844f4f8",
+	"sashiko.hems.*.stitchScale 2.2": "186ac47956ffe002",
+	"sashiko.hems.*.threadOffset 6": "9b3f577bcf6f9a15",
+	"sashiko.chalkStrength 0.7": "f66b1eaa78ab869a",
+	"sashiko.unpickedShare 0.72": "6f482fa9780a25d0",
+	"sashiko.patchCount 42": "d0c3a3a0e7d5c6fa",
+	"sashiko.patchVariation 0.7": "89dcc1c8c69302a7",
+	"sashiko.motifCount 10": "2280dd102a8c7d55",
+	"sashiko.turnedShare 0.7": "9038b20f42680166",
+	"sashiko.crookedness 0.7": "5d4ad12cabf34873",
+	"sashiko.seams.*.style running": "9b3f577bcf6f9a15",
+	"sashiko.seams.*.style whip": "3f28b248f23878dd",
+	"sashiko.seams.*.style cross": "3d038eb92f3d0f67",
+	"sashiko.seams.*.style none": "a1465f23545eb706",
+	"sashiko.seams.*.inset 0.7": "fe76da9ff045dc01",
+	"sashiko.seams.*.stitchScale 2.2": "76c3b898975193a6",
+	"sashiko.seams.*.threadOffset 6": "9b3f577bcf6f9a15",
+	"sashiko.mends.*.count 42": "f8ef09e1cdf6041a",
+	"sashiko.mends.*.size 0.43": "a1934bd747be0dd3",
+	"sashiko.mends.*.frayLength 0.7": "f27aa85f61470ed4",
+	"sashiko.shadeVariation 0.7": "5c90e1479de91498",
+	"sashiko.accentShare 0.7": "968d957e33c1ce67",
+	"sashiko.stripes.*.share 0.7": "4921db3ea364c771",
+	"sashiko.stripes.*.direction mixed": "9b3f577bcf6f9a15",
+	"sashiko.stripes.*.direction upright": "1611172bcadae0de",
+	"sashiko.stripes.*.direction across": "82b4ba2e7230fc06",
+	"sashiko.stripes.*.spacing 4.3": "f8cf8a1e2b37b304",
+	"sashiko.stripes.*.thickness 2.15": "f143573b9ed55cb0",
+	"sashiko.weaveStrength 0.7": "fc7eed4e4081c87a",
+	"sashiko.fadeStrength 0.7": "49e1f4e458e139e7",
 	"nuIndustrial sheet full 2": "4fc9927f3338f147",
 	"nuIndustrial sheet full 77": "8f46b27cdaa52a58",
 	"nuIndustrial poster full 2": "f9afaf010c8bb2bc",
@@ -777,10 +855,17 @@ const FINGERPRINTS: Record<string, string> = {
 	"nuIndustrial poster block": "b585bd7235497fa5",
 	"nuIndustrial poster middle": "6cfb15a68fa83dba",
 	"nuIndustrial poster stripe": "489cf2926176f227",
+	"sashiko colors one turned": "f3e2d7a8041d2749",
+	"sashiko colors patch turned": "362747e2607eacc8",
+	"sashiko colors motif turned": "19563bf565b6fcbd",
+	"sashiko colors line turned": "b6c3c8497f188d8a",
+	"sashiko colors blend turned": "176d015fc6581080",
+	"sashiko two of each 4": "4c392e901148fb96",
+	"sashiko two of each 58": "7aff69d7bee956a5",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 4;
+const FINGERPRINTS_VERSION = 5;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -869,6 +954,18 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			heroes: [{ ...DEFAULT_PATTERN.nuIndustrial.heroes[0], subject: "ribs" as const }],
 		},
 	}),
+	...(kind === "sashiko" && {
+		size: 90,
+		lineWidth: 3,
+		// Some of its stitches out, as Flow has them.
+		flowShift: 0.4,
+		sashiko: SashikoSchema.parse({
+			patchCount: 5,
+			mends: [{ id: "m1", count: 2 }],
+			hems: [{ id: "h1", rowCount: 2 }],
+			stripes: [{ id: "t1", share: 0.4 }],
+		}),
+	}),
 });
 
 /** Those settings in a style that goes by the setting at a path. */
@@ -900,6 +997,32 @@ const CONNECTIONS = [
 		connections: [{ id: "c1", pointIds: ["p1", "p2"], route, ...(more as object) }],
 	}),
 ]);
+
+/** A Sashiko with two of everything there can be several of, no two alike. */
+const SASHIKO_TWOS = SashikoSchema.parse({
+	patchCount: 8,
+	motifs: [
+		{ id: "m1", motif: "waves", share: 0.8 },
+		{ id: "m2", motif: "net", scale: 0.6, turn: 30 },
+		{ id: "m3", motif: "rice", scale: 1.8 },
+	],
+	seams: [
+		{ id: "s1", inset: 0.1, stitchScale: 1.5 },
+		{ id: "s2", style: "whip", threadOffset: 1 },
+	],
+	hems: [
+		{ id: "h1", rowCount: 1, threadOffset: 1 },
+		{ id: "h2", rowCount: 2, inset: 0.4, spacing: 1.5, stitchScale: 0.7 },
+	],
+	mends: [
+		{ id: "m1", count: 2, size: 0.4 },
+		{ id: "m2", count: 9, size: 0.1, frayLength: 0.9 },
+	],
+	stripes: [
+		{ id: "t1", share: 0.5, direction: "upright" },
+		{ id: "t2", share: 0.5, direction: "across", spacing: 2, thickness: 0.6 },
+	],
+});
 
 /** A value of a kind's own number setting well away from where it starts. */
 const ownFarOf = ({ min, max, step, by = 1 }: IOwnNumber) =>
@@ -999,6 +1122,29 @@ const PICTURES: [string, IPatternPicture][] = [
 			...withSomeOfAll("nuIndustrial"),
 			variant: "poster",
 			nuIndustrial: NuIndustrialSchema.parse({ composition, fullness: 1 }),
+		}),
+	),
+	// Sashiko's cloth in other throws, each thread coloring turned partway to the next color.
+	...["one", "patch", "motif", "line", "blend"].map((threadColoring, i) =>
+		one(`sashiko colors ${threadColoring} turned`, {
+			...withSomeOfAll("sashiko"),
+			seed: i + 11,
+			colorOffset: 0.35,
+			colors: ["#22355c", "#f3ead7", "#9db6cf", "#c9553c"],
+			sashiko: SashikoSchema.parse({
+				threadColoring,
+				patchCount: 8,
+				mends: [{ id: "m1", count: 3 }],
+				strandCount: 2,
+			}),
+		}),
+	),
+	...[4, 58].map((seed) =>
+		one(`sashiko two of each ${seed}`, {
+			...withSomeOfAll("sashiko"),
+			seed,
+			colors: ["#22355c", "#f3ead7", "#9db6cf", "#c9553c"],
+			sashiko: SASHIKO_TWOS,
 		}),
 	),
 	...[1, 7, 99].map((seed): [string, IPatternPicture] => [
@@ -1143,6 +1289,14 @@ const VERSION_3_GRIDS: [number, string][] = [
 	[1, "54e289e464b48cd4"],
 	[7, "24c4f3485f89b5c4"],
 	[99, "9b7b2e042ef78ab5"],
+];
+
+/** Grids of version 4 links, as they drew then: before the kinds of version 5. */
+const VERSION_4_GRIDS: [number, string][] = [
+	[1, "a0076cf7cc9430de"],
+	[7, "b3e029a50b91d699"],
+	[99, "1934bd6f070845ea"],
+	[123, "fd2b471c08365ee5"],
 ];
 
 /** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
@@ -1538,6 +1692,9 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"kind nuIndustrial at 0.15": "e2d5111a527847ee",
 	"kind nuIndustrial at 0.4": "325ac81a1438e27b",
 	"kind nuIndustrial at 0.85": "e2d5111a527847ee",
+	"kind sashiko at 0.15": "bc1cde07c8da6ad1",
+	"kind sashiko at 0.4": "8cedf14db2ff2f74",
+	"kind sashiko at 0.85": "bc1cde07c8da6ad1",
 	"setting flowShift nuIndustrial sheet at 0.15": "40edf1edc18b739c",
 	"setting flowShift nuIndustrial sheet at 0.4": "92d3871a07a5c8a8",
 	"setting flowShift nuIndustrial sheet at 0.85": "40edf1edc18b739c",
@@ -1610,6 +1767,105 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting nuIndustrial.grids.*.strength at 0.15": "301417446e70c720",
 	"setting nuIndustrial.grids.*.strength at 0.4": "c6b2000fd9412c8f",
 	"setting nuIndustrial.grids.*.strength at 0.85": "301417446e70c720",
+	"setting sashiko.stitchLength at 0.15": "ab17a50a23f55481",
+	"setting sashiko.stitchLength at 0.4": "ac49a739d85d02a4",
+	"setting sashiko.stitchLength at 0.85": "ab17a50a23f55481",
+	"setting sashiko.stitchGap at 0.15": "ddca4f308517df72",
+	"setting sashiko.stitchGap at 0.4": "07eb17c89ba95119",
+	"setting sashiko.stitchGap at 0.85": "ddca4f308517df72",
+	"setting sashiko.meetingGap at 0.15": "f92fa03af8507fb7",
+	"setting sashiko.meetingGap at 0.4": "962e44246a5a517d",
+	"setting sashiko.meetingGap at 0.85": "f92fa03af8507fb7",
+	"setting sashiko.strandCount at 0.15": "9b3f577bcf6f9a15",
+	"setting sashiko.strandCount at 0.4": "a806106eccff3c15",
+	"setting sashiko.strandCount at 0.85": "9b3f577bcf6f9a15",
+	"setting sashiko.lengthVariation at 0.15": "3fd27529768d65bb",
+	"setting sashiko.lengthVariation at 0.4": "ac87c9a5f9d550d7",
+	"setting sashiko.lengthVariation at 0.85": "3fd27529768d65bb",
+	"setting sashiko.wobble at 0.15": "00367a5306b235b8",
+	"setting sashiko.wobble at 0.4": "11ed81334b7d71ea",
+	"setting sashiko.wobble at 0.85": "00367a5306b235b8",
+	"setting sashiko.slack at 0.15": "910f5b0c02ec1266",
+	"setting sashiko.slack at 0.4": "68c54b33a30322ad",
+	"setting sashiko.slack at 0.85": "910f5b0c02ec1266",
+	"setting sashiko.relief at 0.15": "f2039f69e390f07c",
+	"setting sashiko.relief at 0.4": "87693bca495669c2",
+	"setting sashiko.relief at 0.85": "f2039f69e390f07c",
+	"setting sashiko.hems.*.rowCount at 0.15": "9b3f577bcf6f9a15",
+	"setting sashiko.hems.*.rowCount at 0.4": "7e6dd84e62c79e19",
+	"setting sashiko.hems.*.rowCount at 0.85": "9b3f577bcf6f9a15",
+	"setting sashiko.hems.*.inset at 0.15": "b114f5b52d85e087",
+	"setting sashiko.hems.*.inset at 0.4": "084f8b8638896461",
+	"setting sashiko.hems.*.inset at 0.85": "b114f5b52d85e087",
+	"setting sashiko.hems.*.spacing at 0.15": "2585074e5b18f8f2",
+	"setting sashiko.hems.*.spacing at 0.4": "a1fc05bb5c8564d2",
+	"setting sashiko.hems.*.spacing at 0.85": "2585074e5b18f8f2",
+	"setting sashiko.hems.*.stitchScale at 0.15": "4187c74d2c93aa0c",
+	"setting sashiko.hems.*.stitchScale at 0.4": "bb75138c7294c578",
+	"setting sashiko.hems.*.stitchScale at 0.85": "4187c74d2c93aa0c",
+	"setting sashiko.hems.*.threadOffset at 0.15": "e58630c0a6ac6e0f",
+	"setting sashiko.hems.*.threadOffset at 0.4": "9b3f577bcf6f9a15",
+	"setting sashiko.hems.*.threadOffset at 0.85": "e58630c0a6ac6e0f",
+	"setting sashiko.chalkStrength at 0.15": "e0d03e797a5aeb89",
+	"setting sashiko.chalkStrength at 0.4": "8e029db8e976efd6",
+	"setting sashiko.chalkStrength at 0.85": "e0d03e797a5aeb89",
+	"setting sashiko.unpickedShare at 0.15": "3b56c7155310f7ae",
+	"setting sashiko.unpickedShare at 0.4": "3608667faa212edf",
+	"setting sashiko.unpickedShare at 0.85": "3b56c7155310f7ae",
+	"setting sashiko.patchCount at 0.15": "6b4e624e90d561d1",
+	"setting sashiko.patchCount at 0.4": "5ffdaa828c1c5371",
+	"setting sashiko.patchCount at 0.85": "6b4e624e90d561d1",
+	"setting sashiko.patchVariation at 0.15": "e408890d6619bb7f",
+	"setting sashiko.patchVariation at 0.4": "7fb30fc5b699f59f",
+	"setting sashiko.patchVariation at 0.85": "e408890d6619bb7f",
+	"setting sashiko.motifCount at 0.15": "9b3f577bcf6f9a15",
+	"setting sashiko.motifCount at 0.4": "2280dd102a8c7d55",
+	"setting sashiko.motifCount at 0.85": "9b3f577bcf6f9a15",
+	"setting sashiko.turnedShare at 0.15": "9b3f577bcf6f9a15",
+	"setting sashiko.turnedShare at 0.4": "9038b20f42680166",
+	"setting sashiko.turnedShare at 0.85": "9b3f577bcf6f9a15",
+	"setting sashiko.crookedness at 0.15": "8ce57b40de59625d",
+	"setting sashiko.crookedness at 0.4": "1b8b63411b32f0eb",
+	"setting sashiko.crookedness at 0.85": "8ce57b40de59625d",
+	"setting sashiko.seams.*.inset at 0.15": "bcbeb20cd7eac946",
+	"setting sashiko.seams.*.inset at 0.4": "6fd0622cda549052",
+	"setting sashiko.seams.*.inset at 0.85": "bcbeb20cd7eac946",
+	"setting sashiko.seams.*.stitchScale at 0.15": "44fbcc61fe89464b",
+	"setting sashiko.seams.*.stitchScale at 0.4": "3e46a3c5c9c4c07f",
+	"setting sashiko.seams.*.stitchScale at 0.85": "44fbcc61fe89464b",
+	"setting sashiko.seams.*.threadOffset at 0.15": "339bc72cdb42732e",
+	"setting sashiko.seams.*.threadOffset at 0.4": "9b3f577bcf6f9a15",
+	"setting sashiko.seams.*.threadOffset at 0.85": "339bc72cdb42732e",
+	"setting sashiko.mends.*.count at 0.15": "eac7a950ac5b2b48",
+	"setting sashiko.mends.*.count at 0.4": "f8ef09e1cdf6041a",
+	"setting sashiko.mends.*.count at 0.85": "eac7a950ac5b2b48",
+	"setting sashiko.mends.*.size at 0.15": "d40fa9420200d704",
+	"setting sashiko.mends.*.size at 0.4": "a95a2a294bed6ad2",
+	"setting sashiko.mends.*.size at 0.85": "d40fa9420200d704",
+	"setting sashiko.mends.*.frayLength at 0.15": "544fb07ce0261f86",
+	"setting sashiko.mends.*.frayLength at 0.4": "7fc2f960ffcee88e",
+	"setting sashiko.mends.*.frayLength at 0.85": "544fb07ce0261f86",
+	"setting sashiko.shadeVariation at 0.15": "10966bb96eba55d0",
+	"setting sashiko.shadeVariation at 0.4": "e09c13eadd370548",
+	"setting sashiko.shadeVariation at 0.85": "10966bb96eba55d0",
+	"setting sashiko.accentShare at 0.15": "9b3f577bcf6f9a15",
+	"setting sashiko.accentShare at 0.4": "968d957e33c1ce67",
+	"setting sashiko.accentShare at 0.85": "9b3f577bcf6f9a15",
+	"setting sashiko.stripes.*.share at 0.15": "9b3f577bcf6f9a15",
+	"setting sashiko.stripes.*.share at 0.4": "4921db3ea364c771",
+	"setting sashiko.stripes.*.share at 0.85": "9b3f577bcf6f9a15",
+	"setting sashiko.stripes.*.spacing at 0.15": "0860f1c67c0d6a79",
+	"setting sashiko.stripes.*.spacing at 0.4": "a0ac8d5da16af8bc",
+	"setting sashiko.stripes.*.spacing at 0.85": "0860f1c67c0d6a79",
+	"setting sashiko.stripes.*.thickness at 0.15": "306402f3627819e7",
+	"setting sashiko.stripes.*.thickness at 0.4": "d186fd7db9f9c553",
+	"setting sashiko.stripes.*.thickness at 0.85": "306402f3627819e7",
+	"setting sashiko.weaveStrength at 0.15": "a0ebb10a37c31a3b",
+	"setting sashiko.weaveStrength at 0.4": "fc7eed4e4081c87a",
+	"setting sashiko.weaveStrength at 0.85": "a0ebb10a37c31a3b",
+	"setting sashiko.fadeStrength at 0.15": "8b7b96cb22ef2d7c",
+	"setting sashiko.fadeStrength at 0.4": "7053d60b82cbc445",
+	"setting sashiko.fadeStrength at 0.85": "8b7b96cb22ef2d7c",
 	"example dial at 0.15": "81bb3ec5c64e23ef",
 	"example dial at 0.4": "862637c3ae413620",
 	"example dial at 0.85": "4e53ef40cb8be13d",
@@ -1619,9 +1875,30 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"example rotor at 0.15": "a63544315754db14",
 	"example rotor at 0.4": "f93988a17d50533b",
 	"example rotor at 0.85": "eb6974fa6aa8406f",
+	"example mending at 0.15": "16368e770a6975dc",
+	"example mending at 0.4": "0ce1cb604257d88b",
+	"example mending at 0.85": "b0424c7d1ff9c40e",
+	"example needle at 0.15": "f06e30b43ac05441",
+	"example needle at 0.4": "372d92d71a5a2903",
+	"example needle at 0.85": "ff14cbf477d29ae8",
+	"example goldwork at 0.15": "64f0f62bd5a66e7c",
+	"example goldwork at 0.4": "0f1dd325313b455d",
+	"example goldwork at 0.85": "4650b406cce92671",
 	"setting colorOffset nuIndustrial at 0.15": "758523bf1988086d",
 	"setting colorOffset nuIndustrial at 0.4": "524a31c3321448e9",
 	"setting colorOffset nuIndustrial at 0.85": "758523bf1988086d",
+	"setting flowShift sashiko at 0.15": "af8392050e051115",
+	"setting flowShift sashiko at 0.4": "9f7049cb50345f00",
+	"setting flowShift sashiko at 0.85": "af8392050e051115",
+	"setting lineDashOffset sashiko at 0.15": "a99381b2c5af4378",
+	"setting lineDashOffset sashiko at 0.4": "cf9e69915bb90e76",
+	"setting lineDashOffset sashiko at 0.85": "a99381b2c5af4378",
+	"setting colorOffset sashiko at 0.15": "48dfcbe66d6470a5",
+	"setting colorOffset sashiko at 0.4": "3758022750308698",
+	"setting colorOffset sashiko at 0.85": "48dfcbe66d6470a5",
+	"setting of one in each of Sashiko's lists at 0.15": "5ec3003f29455235",
+	"setting of one in each of Sashiko's lists at 0.4": "91fbb69ceb280dfd",
+	"setting of one in each of Sashiko's lists at 0.85": "5ec3003f29455235",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -1772,6 +2049,28 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		"setting colorOffset nuIndustrial",
 		{ pattern: withSomeOfAll("nuIndustrial"), motion: outAndBack({ colorOffset: [0, 0.7] }) },
 	],
+	...(["flowShift", "lineDashOffset", "colorOffset"] as const).map(
+		(setting): (typeof MOVING)[number] => [
+			`setting ${setting} sashiko`,
+			{ pattern: withSomeOfAll("sashiko"), motion: outAndBack({ [setting]: [0, 0.7] }) },
+		],
+	),
+	[
+		"setting of one in each of Sashiko's lists",
+		{
+			pattern: { ...withSomeOfAll("sashiko"), sashiko: SASHIKO_TWOS },
+			motion: outAndBack({
+				"sashiko.motifs.m2.turn": [30, 75],
+				"sashiko.motifs.m3.scale": [1.8, 0.9],
+				"sashiko.motifs.m1.share": [0.8, 0.1],
+				"sashiko.seams.s1.inset": [0.1, 0.4],
+				"sashiko.hems.h2.inset": [0.4, 1.2],
+				"sashiko.mends.m2.size": [0.1, 0.2],
+				"sashiko.stripes.t2.spacing": [2, 3],
+			}),
+		},
+	],
+
 	...PATTERN_KINDS.flatMap(({ id }) =>
 		ownSettingsOf(id).flatMap((setting): (typeof MOVING)[number][] => {
 			if (setting.type !== "number") {
@@ -1997,6 +2296,7 @@ describe("what links draw", () => {
 	it.each([
 		[2, VERSION_2_GRIDS],
 		[3, VERSION_3_GRIDS],
+		[4, VERSION_4_GRIDS],
 	])("from version %i keep what their grids throw, from the kinds there were then", (v, grids) => {
 		for (const [seed, fingerprint] of grids) {
 			const link = Buffer.from(
@@ -2021,7 +2321,7 @@ describe("what links draw", () => {
 	});
 
 	// Hundreds of pictures: a few seconds here, longer on a slower machine.
-	it("stays as it was for this version of the generator", { timeout: 60_000 }, () => {
+	it("stays as it was for this version of the generator", { timeout: 180_000 }, () => {
 		const now = Object.fromEntries(
 			PICTURES.map(([name, picture]) => [name, fingerprintOf(picture)]),
 		);
@@ -2055,7 +2355,7 @@ describe("what links draw", () => {
 		}
 	});
 
-	it("moves as it did, at moments through each moving link's loop", { timeout: 60_000 }, () => {
+	it("moves as it did, at moments through each moving link's loop", { timeout: 180_000 }, () => {
 		const now: Record<string, string> = {};
 		for (const [name, held] of MOVING) {
 			for (const share of MOMENTS) {

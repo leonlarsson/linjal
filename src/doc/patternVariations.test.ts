@@ -148,6 +148,23 @@ describe("the six", () => {
 		}
 	});
 
+	it("keep motifs chosen by hand, and offer no style those make nothing of", () => {
+		const cloth = randomPattern(6, "sashiko");
+		const motifs = [{ id: "m1", motif: "waves" as const, share: 0.5, scale: 1.5, turn: 0 }];
+		const chosen = { ...cloth, sashiko: { ...cloth.sashiko, motifs } };
+		for (let place = 0; place < VARIATION_COUNT; place++) {
+			for (let seed = 0; seed < 30; seed++) {
+				const { settings, change } = variationAt(chosen, { seed }, place, seed % 5);
+				if (settings.kind === "sashiko") {
+					expect(settings.sashiko.motifs, change).toEqual(motifs);
+				}
+				if (change !== "Remixed" && change !== "Another layout" && settings.kind === "sashiko") {
+					expect(settings.variant, change).toBe(chosen.variant);
+				}
+			}
+		}
+	});
+
 	it("go from the close ones to another kind", async () => {
 		for (const seed of [4, 9, 23, 31]) {
 			const settings = randomPattern(seed);

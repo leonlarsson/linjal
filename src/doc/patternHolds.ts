@@ -1,5 +1,6 @@
 import { lightnessOf } from "#/lib/color";
 
+import { ownPatch, ownValueOf } from "./patternOwnSettings";
 import { whyNoRepeat } from "./patternRepeats";
 import {
 	makePattern,
@@ -7,7 +8,7 @@ import {
 	randomPattern,
 	type TPatternOptions,
 	thrownCountsOf,
-	withHotspotsOf,
+	withOwnListsOf,
 } from "./patterns";
 
 /**
@@ -35,10 +36,25 @@ const COLOR_SETTINGS = [
 	"shadeStrength",
 	"lineColor",
 ] as const;
+/** The same among the settings only one kind has: how its colors are dealt and laid. */
+export const OWN_COLOR_SETTINGS = [
+	"sashiko.threadColoring",
+	"sashiko.shadeVariation",
+	"sashiko.accentShare",
+];
 const FRAME_SETTINGS = ["margin", "marginPaint", "borders", "clipsToMargin"] as const;
 
 const picked = <TKey extends keyof TSettings>(from: TSettings, keys: readonly TKey[]) =>
 	Object.fromEntries(keys.map((key) => [key, from[key]])) as Pick<TSettings, TKey>;
+
+/** Settings with how another pattern of the kind deals its colors, where that's the kind's own to say. */
+const withOwnColorsOf = (from: TSettings, to: TSettings): TSettings =>
+	from.kind === to.kind
+		? OWN_COLOR_SETTINGS.reduce<TSettings>((next, path) => {
+				const value = ownValueOf(from, path);
+				return value === undefined ? next : { ...next, ...ownPatch(next, path, value) };
+			}, to)
+		: to;
 
 /** Settings with another pattern's frame: its margin, what fills that, and its borders. */
 export const withFrameOf = (from: TSettings, to: TSettings): TSettings => ({
@@ -71,14 +87,15 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 	const kept = { ...from, ...picked(to, KIND_SETTINGS), ...picked(to, COLOR_SETTINGS) };
 	const next = { ...kept, seed: to.seed };
 	if (from.kind === to.kind) {
-		return next;
+		return withOwnColorsOf(to, next);
 	}
-	const { heat, dither, nuIndustrial } = to;
+	const { heat, dither, nuIndustrial, sashiko } = to;
 	return {
 		...next,
 		heat,
 		dither,
 		nuIndustrial,
+		sashiko,
 		size: samePlaceIn(
 			from.size,
 			patternKindOf(from.kind).randomSizes,
@@ -121,7 +138,7 @@ export const withHeld = (from: TSettings, thrown: TSettings, held: THeld): TSett
 		next = { ...next, ...picked(from, KIND_SETTINGS) };
 	}
 	if (held.colors) {
-		next = withGlowFor(thrown, { ...next, ...colorsOf(from, next) });
+		next = withGlowFor(thrown, withOwnColorsOf(from, { ...next, ...colorsOf(from, next) }));
 	}
 	if (held.layout) {
 		next = withLayoutOf(from, next);
@@ -155,8 +172,8 @@ export const thrownFrom = <T extends TSettings>(
 ): T => {
 	const kind = keepsKind || held.kind ? settings.kind : undefined;
 	const thrown = randomPatternFor(settings, seed, kind);
-	// Hotspots someone placed are theirs to keep, as long as the pattern stays what it is.
-	const kept = kind ? withHotspotsOf(settings, thrown) : thrown;
+	// What someone placed or chose is theirs to keep, as long as the pattern stays what it is.
+	const kept = kind ? withOwnListsOf(settings, thrown) : thrown;
 	return { ...settings, ...withHeld(settings, kept, held) };
 };
 
