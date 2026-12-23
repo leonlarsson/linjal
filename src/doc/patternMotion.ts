@@ -298,8 +298,9 @@ export const withTrackStopped = <T extends Omit<TPatternOptions, "box">>(
 };
 
 /**
- * A diamond's click, as `withKeyToggled()`, and when that leaves its setting one keyframe, the
- * setting stops moving instead (`withTrackStopped()`), keeping that keyframe's value.
+ * A diamond's click, as `withKeyToggled()`, and when it takes a keyframe away that leaves its
+ * setting one or none, the setting stops moving (`withTrackStopped()`), keeping the value of the
+ * one left, or of the one taken. The first keyframe added is one alone too, and stays.
  */
 export const withKeyClicked = <T extends Omit<TPatternOptions, "box">>(
 	settings: T,
@@ -308,9 +309,17 @@ export const withKeyClicked = <T extends Omit<TPatternOptions, "box">>(
 	path: string,
 	time: number,
 ): { settings: T; motion: TPatternMotion } => {
+	const isTakingAway = keyStateIn(motion, path, time) === "onKey";
 	const toggled = withKeyToggled(motion, shown, path, time);
+	if (!isTakingAway) {
+		return { settings, motion: toggled };
+	}
 	const left = toggled.tracks.find((one) => one.property === path);
-	return left?.keys.length === 1
+	if (!left) {
+		// The only keyframe it had: the setting holds that one's value.
+		return withTrackStopped(settings, motion, path);
+	}
+	return left.keys.length === 1
 		? withTrackStopped(settings, toggled, path)
 		: { settings, motion: toggled };
 };
