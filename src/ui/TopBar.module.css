@@ -36,8 +36,11 @@
 	.bar:not([data-narrow="stacked"]) .trail {
 		display: contents;
 	}
+}
 
-	/* The trail on a row of its own under the lead, which keeps the first row's height. */
+/* The trail on a row of its own under the lead, which keeps the first row's height: upright
+   phones and small tablets (`useStackedLayout()`). Held sideways there's no height for it. */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
 	.bar[data-narrow="stacked"] {
 		flex-wrap: wrap;
 	}
