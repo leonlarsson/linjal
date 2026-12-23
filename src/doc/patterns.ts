@@ -74,6 +74,9 @@ import {
 	tidyOutline,
 	withinBox,
 } from "./patternParts";
+import { pixelLandIn } from "./patternPixelLand";
+import { MOST_PIXEL_COLORS, PIXEL_COLOR_SETS, pixelLandLook } from "./patternPixelLook";
+import { LAND_STYLES } from "./patternPixelThings";
 import {
 	colorAcross,
 	gridAcross,
@@ -116,6 +119,7 @@ import {
 	FacetsSchema,
 	HeatSchema,
 	NuIndustrialSchema,
+	PixelLandSchema,
 	RidgelinesOrbSchema,
 	RidgelinesSchema,
 	SashikoSchema,
@@ -226,6 +230,8 @@ export interface IPatternKind {
 	uses: TPatternSetting[];
 	/** What Size means here, in its tooltip. */
 	sizeHint?: string;
+	/** What its size is called, where that isn't plain. */
+	sizeName?: string;
 	/** What `count` counts, for the kinds that use it, what that does, and its range. */
 	countName?: string;
 	countHint?: string;
@@ -255,6 +261,10 @@ export interface IPatternKind {
 	simpleAmount?: "size" | "count";
 	/** The settings of its own that Simple shows too, by their paths. */
 	simpleOwn?: string[];
+	/** The most colors it takes, where that isn't what any kind does. */
+	mostColors?: number;
+	/** What its size goes between in its slider, where that isn't what any kind's does. */
+	sizeRange?: [number, number];
 	/**
 	 * Colors made for it, the first its ground: the panel offers them before the sets any kind
 	 * takes, Reset starts from the first, and a random one is thrown in them oftener than not.
@@ -948,6 +958,33 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Meadow", colors: ["#1d3325", "#7fa650", "#d9d57a", "#f4efd9"] },
 		],
 	},
+	{
+		id: "pixelLand",
+		name: "Pixel land",
+		family: "layers",
+		uses: ["size", "count", "height", "stray"],
+		addedIn: 8,
+		sizeName: "Pixel size",
+		sizeHint: "How large a pixel is. The picture is composed anew for as many as there are.",
+		countName: "Layers",
+		countHint: "How many layers the land has, one behind another: ranges, dunes, woods or blocks.",
+		countRange: [1, 8],
+		strayName: "Roughness",
+		strayHint: "How rough the land is: smooth slopes at 0%.",
+		heightName: "Land height",
+		heightHint: "How high the land rises. Each thing put in it has a size of its own.",
+		variants: LAND_STYLES,
+		sizeRange: [2, 60],
+		randomSizes: [3, 8],
+		randomCounts: [2, 4],
+		picture: { size: 2, count: 3 },
+		startsWith: { stray: 0.5 },
+		simpleOwn: ["pixelLand.hour"],
+		turnsOwnColors: true,
+		ground: "covered",
+		mostColors: MOST_PIXEL_COLORS,
+		colorSets: PIXEL_COLOR_SETS,
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -1167,7 +1204,7 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	if (patternKindOf(options.kind).family === "mesh") {
 		return "cells";
 	}
-	if (options.kind === "wash" || options.kind === "dither") {
+	if (["wash", "dither", "pixelLand"].includes(options.kind)) {
 		return "none";
 	}
 	if (drawsLines(options)) {
@@ -1192,7 +1229,7 @@ export const patternSettingName = (
 		return `Color ${Number(second) + 1}`;
 	}
 	const names: Record<string, string> = {
-		size: "Size",
+		size: kind.sizeName ?? "Size",
 		count: kind.countName ?? "Count",
 		stray: kind.strayName ?? "Irregular",
 		height: kind.heightName ?? "Height",
@@ -1313,6 +1350,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	sashiko: SashikoSchema.parse({}),
 	ridgelines: RidgelinesSchema.parse({}),
 	weave: WeaveSchema.parse({}),
+	pixelLand: PixelLandSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 };
@@ -1493,6 +1531,7 @@ export const randomPattern = (
 		sashiko: SashikoSchema.parse({}),
 		ridgelines: RidgelinesSchema.parse({}),
 		weave: WeaveSchema.parse({}),
+		pixelLand: PixelLandSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		...(hasLines
@@ -1571,6 +1610,9 @@ const withOwnLook = (
 	if (thrown.kind === "weave") {
 		return withWeaveLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
+	if (thrown.kind === "pixelLand") {
+		return pixelLandLook(thrown, random);
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -1598,7 +1640,7 @@ export const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 /**
  * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
  * hotspots with what connects them, chosen motifs, a weave's stripes and areas, a land's peaks and
- * valleys, and its suns and moons, once one of them was placed or changed, and its lights from
+ * valleys, what's in a Pixel land once somebody took hold of it, and its suns and moons, once one of them was placed or changed, and its lights from
  * beside it and the colors of its peaks where there are several (one is a setting like the rest).
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
@@ -1631,6 +1673,10 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(peakBands.length > 1 && { peakBands }),
 		},
 		weave: { ...next.weave, ...kept },
+		pixelLand: {
+			...next.pixelLand,
+			...(!from.pixelLand.dealsThings && { dealsThings: false, things: from.pixelLand.things }),
+		},
 	};
 };
 
@@ -2741,6 +2787,7 @@ const OTHERS: Partial<
 	sashiko: sashikoIn,
 	ridgelines: ridgelinesIn,
 	weave: weaveIn,
+	pixelLand: pixelLandIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -3318,6 +3365,7 @@ const underAll = (
 			!same(settings.weave[list], start.weave[list]),
 			name,
 		]),
+		[settings.kind === "pixelLand", !settings.pixelLand.dealsThings, "Things"],
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],
 		[!isRepeating(settings), settings.borders.length > 0, "Borders"],

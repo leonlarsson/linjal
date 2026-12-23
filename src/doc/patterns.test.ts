@@ -438,9 +438,12 @@ describe("patterns", () => {
 		const own = PATTERN_KINDS.flatMap(({ colorSets = [] }) => colorSets);
 		const names = [...PATTERN_COLOR_SETS, ...own].map(({ name }) => name);
 		expect(new Set(names).size).toBe(names.length);
-		for (const set of [...PATTERN_COLOR_SETS, ...own]) {
-			expect(set.colors.length).toBeGreaterThanOrEqual(2);
-			expect(set.colors.length).toBeLessThanOrEqual(6);
+		const lists = [{ colorSets: PATTERN_COLOR_SETS, mostColors: 6 }, ...PATTERN_KINDS];
+		for (const { colorSets = [], mostColors = 6 } of lists) {
+			for (const { colors } of colorSets) {
+				expect(colors.length).toBeGreaterThanOrEqual(2);
+				expect(colors.length).toBeLessThanOrEqual(mostColors);
+			}
 		}
 		for (let seed = 0; seed < 200; seed++) {
 			const { colors } = randomPattern(seed);

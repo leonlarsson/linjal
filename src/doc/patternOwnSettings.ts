@@ -15,6 +15,22 @@ import {
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
 import { compositionOf } from "./patternNuIndustrial";
 import { alikeness, markColorsOf, rampOf } from "./patternParts";
+import { hourOf } from "./patternPixelHours";
+import { standsOf } from "./patternPixelLand";
+import {
+	hasWater,
+	isInSky,
+	landStyleOf,
+	newPixelThing,
+	PIXEL_THING_OPTIONS,
+	pixelLooksOf,
+	pixelThingNameOf,
+	pixelTipOf,
+	sizeForTip,
+	type TPixelThing,
+	type TPixelThingSort,
+	thingsIn,
+} from "./patternPixelThings";
 import type { TWeaveArea } from "./patternWeaveAreas";
 import {
 	hasDraft,
@@ -29,6 +45,7 @@ import {
 	HeatSpecksSchema,
 	MOST_LANDFORMS,
 	MOST_ORBS,
+	MOST_PIXEL_THINGS,
 	NuIndustrialGridSchema,
 	NuIndustrialHeroSchema,
 	RidgelinesLightSchema,
@@ -55,6 +72,10 @@ import {
 
 type TSettings = Omit<TPattern, "box">;
 
+/** Whether a setting's field shows: always, but for one that's left out while it changes nothing. */
+export const showsOwn = <T>(settings: T, one: TOwnSetting<T>) =>
+	!one.isLeftOutWhenOff || !one.whyOff?.(settings);
+
 interface IOwnSetting<T = TSettings> {
 	/**
 	 * Where it is in the settings: `heat.reach`, or `heat.grounds.*.steps` for the first of a list
@@ -69,6 +90,8 @@ interface IOwnSetting<T = TSettings> {
 	label?: string;
 	/** Why it changes nothing just now, or null when it does. */
 	whyOff?: (settings: T) => string | null;
+	/** It isn't shown while it changes nothing, rather than shown greyed. */
+	isLeftOutWhenOff?: boolean;
 	/** Of one in a list Simple shows too: a finer thing, which only All shows. */
 	isUnderAll?: boolean;
 }
@@ -1863,9 +1886,169 @@ export const newOrb = (
 	};
 };
 
+/* Pixel land. */
+
+const leftOutWhen = (whyOff: (settings: TSettings) => string | null) => ({
+	whyOff,
+	isLeftOutWhenOff: true,
+});
+
+const PIXEL_LAND_GROUPS: IOwnGroup[] = [
+	{
+		id: "pixelLand-light",
+		title: "Light and weather",
+		keywords: "time day night dawn dusk sunset sunrise moon rain snow fog stars",
+		settings: [
+			{
+				type: "number",
+				path: "pixelLand.hour",
+				name: "Hour",
+				hint: "The time of day, from midnight to midnight: 6 is dawn, 12 noon and 19 dusk. The whole picture takes its light.",
+				min: 0,
+				max: 24,
+				step: 0.5,
+				suffix: "h",
+			},
+			{
+				...percent("pixelLand.starAmount", "Stars", "How many stars come out."),
+				...leftOutWhen(({ pixelLand }) =>
+					hourOf(pixelLand.hour).stars > 0 ? null : "No stars are out at this Hour.",
+				),
+			},
+			percent("pixelLand.mist", "Mist", "How much of the far land lies in mist."),
+			{
+				type: "choice",
+				path: "pixelLand.fall",
+				name: "Falling",
+				hint: "What comes down over the picture.",
+				options: [
+					{ value: "none", label: "Nothing" },
+					{ value: "rain", label: "Rain" },
+					{ value: "snow", label: "Snow" },
+				],
+				thrown: [],
+			},
+			{
+				...percent("pixelLand.fallAmount", "Falling amount", "How thickly it comes down."),
+				ownerPath: "pixelLand.fall",
+				label: "Amount",
+				...leftOutWhen(({ pixelLand }) =>
+					pixelLand.fall === "none" ? "Choose Rain or Snow first." : null,
+				),
+			},
+			{
+				...percent(
+					"pixelLand.snowCover",
+					"Snow cover",
+					"How far down from the summits snow lies. From about 45% on it's on trees and roofs too.",
+				),
+				...leftOutWhen(({ variant }) =>
+					["islands", "desert"].includes(landStyleOf(variant)) ? "No snow lies here." : null,
+				),
+			},
+		],
+	},
+	{
+		id: "pixelLand-land",
+		title: "Land and water",
+		keywords: "horizon forest trees plants waves lake sea dither pixels",
+		settings: [
+			percent(
+				"pixelLand.horizon",
+				"Horizon",
+				"How far down the picture the sky meets the land or the water.",
+				{ min: 20, max: 90 },
+			),
+			percent("pixelLand.growth", "Growth", "How much grows on the land: nothing at 0%."),
+			{
+				...percent(
+					"pixelLand.waterStir",
+					"Waves",
+					"How restless the water is: at 0% it's nearly a mirror.",
+				),
+				...leftOutWhen(({ variant }) =>
+					hasWater(landStyleOf(variant)) ? null : "There's no water in this Style.",
+				),
+			},
+			{
+				type: "choice",
+				path: "pixelLand.ditherGrid",
+				name: "Dither",
+				hint: "How two colors are mixed where the sky goes from one to the next. None keeps every color in a band of its own.",
+				options: [
+					{ value: "none", label: "None" },
+					{ value: "checks", label: "Checks" },
+					{ value: "fine", label: "Fine" },
+					{ value: "smooth", label: "Smooth" },
+					{ value: "lines", label: "Lines" },
+				],
+				thrown: [],
+			},
+		],
+	},
+];
+
+/** The settings of a thing in a Pixel land that a thing of its sort goes by. */
+export const pixelThingSettingsOf = (sort: TPixelThingSort): TOwnSetting<TPixelThing>[] => {
+	const looks = pixelLooksOf(sort);
+	const wide = ["cloud", "birds", "sun", "moon"].includes(sort);
+	return [
+		percent<TPixelThing>(
+			"size",
+			"Size",
+			`How ${wide ? "wide" : "tall"} it is, as a share of the picture's height, or of less in one that's tall and narrow.`,
+			{ min: 2, max: 150 },
+		),
+		...(looks.length > 2
+			? [
+					{
+						type: "choice" as const,
+						path: "look",
+						name: "Look",
+						hint: "What it's like. Auto is what suits the land.",
+						options: looks,
+						thrown: [],
+					},
+				]
+			: []),
+		...(["birds", "tree", "boat"].includes(sort)
+			? [
+					{
+						type: "number" as const,
+						path: "count",
+						name: "Count",
+						hint: "How many keep together.",
+						min: 1,
+						max: 24,
+						step: 1,
+					},
+				]
+			: []),
+		percent<TPixelThing>("x", "Across", "How far across the picture it is: 50% is the middle."),
+		percent<TPixelThing>(
+			"y",
+			"Down",
+			isInSky(sort)
+				? "How far down the picture it is."
+				: "How far down the picture its foot is. Where there's only sky it stands on the land under it.",
+		),
+		...(["moon", "birds", "house", "boat"].includes(sort)
+			? [
+					{
+						type: "switch" as const,
+						path: "isFlipped",
+						name: "Flipped",
+						hint: "It faces the other way.",
+						thrown: 0,
+					},
+				]
+			: []),
+	];
+};
+
 /** Things of a pattern that each have a place on the picture, where they can be put by hand. */
 export interface IPlacedList {
-	id: "hotspots" | "orbs" | "landforms";
+	id: "hotspots" | "orbs" | "landforms" | "things";
 	/** What one of them is called, and several. */
 	name: string;
 	names: string;
@@ -1882,6 +2065,8 @@ export interface IPlacedList {
 	without: (id: string) => Partial<TSettings>;
 	/** The change that brings one's tip to a height in a picture of a size, for those that have one. */
 	withTip?: (id: string, size: IPictureSize, tip: number) => Partial<TSettings>;
+	/** What a tip changes, if not its height. */
+	tipName?: string;
 }
 
 export interface IPlacedItem {
@@ -1892,6 +2077,8 @@ export interface IPlacedItem {
 	name?: string;
 	/** Where its tip is in a picture of a size, over its place or under it. */
 	tipIn?: (size: IPictureSize) => number;
+	/** Where it really is down a picture of a size, where that isn't its `y`: a tree is on the ground. */
+	standIn?: (size: IPictureSize) => number;
 }
 
 interface IPictureSize {
@@ -1967,6 +2154,53 @@ const placedOrbsOf = (settings: TSettings): IPlacedList => {
 	};
 };
 
+/** What's in a Pixel land. Those the seed dealt are taken over, all of them, once one is changed. */
+const placedPixelThingsOf = (settings: TSettings): IPlacedList => {
+	const { pixelLand } = settings;
+	const things = thingsIn(settings);
+	const withThings = (next: TPixelThing[]) => ({
+		pixelLand: { ...pixelLand, dealsThings: false, things: next },
+	});
+	const withOne = (id: string, change: Partial<TPixelThing>) =>
+		withThings(things.map((one) => (one.id === id ? { ...one, ...change } : one)));
+	// The land is laid out once for a picture's size, and only when somebody asks.
+	let laidOut: { key: string; stands: Map<string, number> } | null = null;
+	const standIn = (one: TPixelThing, { width, height }: IPictureSize) => {
+		const key = `${width} ${height}`;
+		if (laidOut?.key !== key) {
+			const box = { minX: 0, minY: 0, maxX: width, maxY: height };
+			laidOut = { key, stands: standsOf({ ...settings, box }) };
+		}
+		return laidOut.stands.get(one.id) ?? one.y;
+	};
+	return {
+		id: "things",
+		name: "Thing",
+		names: "Things",
+		items: things.map((one) => ({
+			id: one.id,
+			x: one.x,
+			y: one.y,
+			name: pixelThingNameOf(one),
+			standIn: (size) => standIn(one, size),
+			tipIn: (size) => pixelTipOf(one, standIn(one, size), size),
+		})),
+		most: MOST_PIXEL_THINGS,
+		adds: PIXEL_THING_OPTIONS,
+		withAdded: (at, what) => {
+			const added = newPixelThing(settings, things, freeIdIn(things, "p"), what, at);
+			return { patch: withThings([...things, added]), id: added.id };
+		},
+		withMoved: (id, x, y) => withOne(id, { x: keptShare(x), y: keptShare(y) }),
+		without: (id) => withThings(things.filter((one) => one.id !== id)),
+		withTip: (id, size, tip) => {
+			const one = things.find((thing) => thing.id === id);
+			return one ? withOne(id, { size: sizeForTip(one, standIn(one, size), size, tip) }) : {};
+		},
+		tipName: "size",
+	};
+};
+
 /** What of a pattern can be placed on the picture: a heat map's hotspots, a land's peaks and its orbs. */
 export const placedListsOf = (settings: TSettings): IPlacedList[] => {
 	switch (settings.kind) {
@@ -1974,6 +2208,8 @@ export const placedListsOf = (settings: TSettings): IPlacedList[] => {
 			return [placedHotspotsOf(settings.heat)];
 		case "ridgelines":
 			return [placedLandformsOf(settings), placedOrbsOf(settings)];
+		case "pixelLand":
+			return [placedPixelThingsOf(settings)];
 		default:
 			return [];
 	}
@@ -2828,6 +3064,11 @@ const ITEM_LISTS: Record<
 	"weave.warpStripes": { item: "Warp stripe", settings: STRIPE_SETTINGS },
 	"weave.weftStripes": { item: "Weft stripe", settings: STRIPE_SETTINGS },
 	"weave.areas": { item: "Area", settings: AREA_SETTINGS },
+	"pixelLand.things": {
+		item: "Thing",
+		itemOf: (item) => pixelThingNameOf(item as TPixelThing),
+		settings: pixelThingSettingsOf("tree"),
+	},
 };
 
 /** What a setting of one in such a list is called: `heat.points.p2.x` is Hotspot 2 across. */
@@ -2854,6 +3095,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	sashiko: SASHIKO_GROUPS,
 	ridgelines: RIDGELINES_GROUPS,
 	weave: WEAVE_GROUPS,
+	pixelLand: PIXEL_LAND_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -2880,6 +3122,7 @@ export const OWN_KEYS = [
 	"sashiko",
 	"ridgelines",
 	"weave",
+	"pixelLand",
 ] as const;
 
 /** What the first of a list is like while the list is empty: there, but drawing nothing. */

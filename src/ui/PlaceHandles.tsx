@@ -1,11 +1,19 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type PointerEvent, useRef } from "react";
 
-import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
+import { type IPlacedItem, type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
 import { boxInsideMargin } from "#/doc/patterns";
 import type { TVec } from "#/lib/math";
 
-import { Button, Segmented } from "./kit";
+import {
+	Button,
+	Menu,
+	MenuPopup,
+	MenuRadioGroup,
+	MenuRadioItem,
+	MenuTrigger,
+	Segmented,
+} from "./kit";
 
 import styles from "./PlaceHandles.module.css";
 
@@ -29,6 +37,9 @@ export interface IPlacingOnPicture {
 /** How far a handle is dragged, in px, before it moves: a click only picks it. */
 const DRAG_START = 3;
 
+/** How many things a click can add are shown side by side: more are in a menu. */
+const MOST_SIDE_BY_SIDE = 3;
+
 interface IPlacingBarProps {
 	placing: IPlacingOnPicture;
 }
@@ -39,7 +50,7 @@ export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 	const added = list.adds?.find((one) => one.value === adding) ?? list.adds?.[0];
 	const name = (added?.label ?? list.name).toLowerCase();
 	const howToMove = list.withTip
-		? "Drag one to move it, or the diamond to change its height."
+		? `Drag one to move it, or the diamond to change its ${list.tipName ?? "height"}.`
 		: "Drag one to move it.";
 	return (
 		<div className={styles.bar}>
@@ -49,7 +60,23 @@ export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 					: `That's ${list.most} ${list.names.toLowerCase()}, the most there can be. ${howToMove}`}
 			</span>
 
-			{list.adds && added && (
+			{list.adds && added && list.adds.length > MOST_SIDE_BY_SIDE && (
+				<Menu>
+					<MenuTrigger label={`A click adds: ${added.label}`} button={{ icon: "plus" }}>
+						{added.label}
+					</MenuTrigger>
+
+					<MenuPopup align="end">
+						<MenuRadioGroup value={added.value} onValueChange={onAddingChange}>
+							{list.adds.map(({ value, label }) => (
+								<MenuRadioItem key={value} value={value} label={label} />
+							))}
+						</MenuRadioGroup>
+					</MenuPopup>
+				</Menu>
+			)}
+
+			{list.adds && added && list.adds.length <= MOST_SIDE_BY_SIDE && (
 				<Segmented
 					label="A click adds"
 					size="sm"
@@ -114,6 +141,8 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 	]);
 	const size = { width: box.maxX - box.minX, height: box.maxY - box.minY };
 	const tip = picked?.tipIn?.(size);
+	const standOf = (item: IPlacedItem) => item.standIn?.(size) ?? item.y;
+	const pickedStand = picked ? standOf(picked) : 0;
 	const move = (event: PointerEvent<HTMLButtonElement>, id: string, isTip = false) => {
 		const grabbed = drag.current;
 		const room = event.currentTarget.parentElement?.getBoundingClientRect();
@@ -151,7 +180,7 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 					type="button"
 					className={styles.handle}
 					data-list={list.id}
-					style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%` }}
+					style={{ left: `${item.x * 100}%`, top: `${standOf(item) * 100}%` }}
 					aria-label={`${item.name ?? list.name} ${place + 1} on the picture`}
 					aria-pressed={item === picked}
 					onClick={() => onPick(item.id)}
@@ -159,7 +188,7 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 						event.currentTarget.setPointerCapture(event.pointerId);
 						drag.current = {
 							from: [event.clientX, event.clientY],
-							at: [item.x, item.y],
+							at: [item.x, standOf(item)],
 							moved: false,
 						};
 						onPick(item.id);
@@ -178,8 +207,8 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 						className={styles.stem}
 						style={{
 							left: `${picked.x * 100}%`,
-							top: `${Math.min(tip, picked.y) * 100}%`,
-							height: `${Math.abs(tip - picked.y) * 100}%`,
+							top: `${Math.min(tip, pickedStand) * 100}%`,
+							height: `${Math.abs(tip - pickedStand) * 100}%`,
 						}}
 					/>
 
@@ -187,7 +216,7 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 						type="button"
 						className={styles.tip}
 						style={{ left: `${picked.x * 100}%`, top: `${tip * 100}%` }}
-						aria-label={`Height of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
+						aria-label={`${list.tipName === "size" ? "Size" : "Height"} of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
 						onPointerDown={(event) => {
 							event.currentTarget.setPointerCapture(event.pointerId);
 							drag.current = {

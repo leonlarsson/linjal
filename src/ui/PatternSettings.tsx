@@ -58,9 +58,11 @@ import {
 	ownSettingsOf,
 	ownValueOf,
 	pickedIn,
+	pixelThingSettingsOf,
 	placedListsOf,
 	SASHIKO_MOTIFS_GROUP,
 	STRIPE_SETTINGS,
+	showsOwn,
 	type TChosenMotif,
 	type TConnection,
 	type THotspot,
@@ -71,6 +73,13 @@ import {
 	withOwnScaled,
 } from "#/doc/patternOwnSettings";
 import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
+import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patternPixelIcons";
+import {
+	landStyleOf,
+	pixelThingNameOf,
+	type TPixelThing,
+	thingsIn,
+} from "#/doc/patternPixelThings";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
 	changedUnderAll,
@@ -139,6 +148,10 @@ import {
 	Hint,
 	Icon,
 	IconButton,
+	Menu,
+	MenuItem,
+	MenuPopup,
+	MenuTrigger,
 	matchesFilter,
 	OwnedFields,
 	PanelFilter,
@@ -237,6 +250,7 @@ const drawKindPicture = (
 				sashiko: DEFAULT_PATTERN.sashiko,
 				ridgelines: DEFAULT_PATTERN.ridgelines,
 				weave: DEFAULT_PATTERN.weave,
+				pixelLand: DEFAULT_PATTERN.pixelLand,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -339,7 +353,7 @@ const LINE_STYLES: { value: TPatternSettings["lineStyle"]; label: string }[] = [
 	{ value: "dotted", label: "Dotted" },
 ];
 
-/** The most colours a pattern is made from. */
+/** The most colours a pattern is made from, unless its kind takes more. */
 const MOST_COLORS = 6;
 const MOST_BORDERS = 6;
 
@@ -843,6 +857,9 @@ const placesOfList = (
 		onPick: (picked) => places.onPick(id, picked),
 	};
 
+/** How many things to add have a button each. */
+const MOST_ADD_BUTTONS = 3;
+
 interface IPlacingButtonsProps {
 	list: IPlacedList;
 	/** What adding one does, as the button's tooltip. */
@@ -857,32 +874,60 @@ const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => 
 	const isFull = list.items.length >= list.most;
 	const name = list.name.toLowerCase();
 	const adds = list.adds ?? [{ value: "", label: name }];
+	const [isChoosing, setIsChoosing] = useState(false);
+	// More than a few are chosen from a menu: a button each would be a wall of them.
+	const isMenu = adds.length > MOST_ADD_BUTTONS && !isFull;
 	return (
 		<>
-			<div className={styles.adds}>
-				{adds.map(({ value, label }) => {
-					const addButton = (
-						<Button
-							key={value}
-							size="sm"
-							icon="plus"
-							disabled={isFull}
-							disabledReason={`${list.most} ${list.names.toLowerCase()} at most`}
-							aria-label={`Add ${label.toLowerCase()}`}
-							onClick={() => onAdd(value || undefined)}
-						>
-							{list.adds ? label : `Add ${label}`}
-						</Button>
-					);
-					return isFull ? (
-						addButton
-					) : (
-						<Tooltip key={value} label={hint}>
-							{addButton}
-						</Tooltip>
-					);
-				})}
-			</div>
+			{isMenu && (
+				<Menu open={isChoosing} onOpenChange={setIsChoosing}>
+					<MenuTrigger button={{ icon: "plus" }}>{`Add ${name}`}</MenuTrigger>
+
+					<MenuPopup align="end">
+						{adds.map(({ value, label }) => (
+							<MenuItem key={value} label={label} onClick={() => onAdd(value)} />
+						))}
+					</MenuPopup>
+				</Menu>
+			)}
+
+			{!isMenu && adds.length > MOST_ADD_BUTTONS && (
+				<Button
+					size="sm"
+					icon="plus"
+					disabled
+					disabledReason={`${list.most} ${list.names.toLowerCase()} at most`}
+				>
+					{`Add ${name}`}
+				</Button>
+			)}
+
+			{adds.length <= MOST_ADD_BUTTONS && (
+				<div className={styles.adds}>
+					{adds.map(({ value, label }) => {
+						const addButton = (
+							<Button
+								key={value}
+								size="sm"
+								icon="plus"
+								disabled={isFull}
+								disabledReason={`${list.most} ${list.names.toLowerCase()} at most`}
+								aria-label={`Add ${label.toLowerCase()}`}
+								onClick={() => onAdd(value || undefined)}
+							>
+								{list.adds ? label : `Add ${label}`}
+							</Button>
+						);
+						return isFull ? (
+							addButton
+						) : (
+							<Tooltip key={value} label={hint}>
+								{addButton}
+							</Tooltip>
+						);
+					})}
+				</div>
+			)}
 
 			<Button
 				size="sm"
@@ -1200,6 +1245,121 @@ const Landforms = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsP
 				);
 			})}
 		</PickList>
+	);
+};
+
+/** A thing in a Pixel land, small, by the recipe it's drawn by. */
+const PixelThingSample = ({
+	thing,
+	settings,
+}: {
+	thing: TPixelThing;
+	settings: TPatternSettings;
+}) => {
+	const { sky, paths } = iconOfThing(thing, landStyleOf(settings.variant), settings.colors);
+	return (
+		<span className={styles.hotspotChip} style={{ background: sky }}>
+			<svg
+				className={styles.orbSample}
+				viewBox={`0 0 ${ICON_WIDTH} ${ICON_HEIGHT}`}
+				shapeRendering="crispEdges"
+				aria-hidden="true"
+			>
+				{paths.map(({ color, path }) => (
+					<path key={color} d={path} fill={color} />
+				))}
+			</svg>
+		</span>
+	);
+};
+
+/** What's in a Pixel land, the seed's own or somebody's, as a list, and the settings of the one picked. */
+const PixelThings = ({
+	settings,
+	list,
+	places,
+	onChange,
+}: Omit<IOrbsProps, "keyOf" | "isFolded">) => {
+	const { pixelLand } = settings;
+	const things = thingsIn(settings);
+	const { pickedId, setPickedId } = usePickedPlace(places);
+	const last = pickedIn(things, pickedId);
+	// None is open until one is picked: a seed deals several, and they'd hide each other.
+	const picked = !places?.isOn && last?.id !== pickedId ? undefined : last;
+	return (
+		<>
+			<PickList
+				keywords="sun moon cloud birds mountain island tree house boat"
+				holdsStill={places?.isOn}
+				add={
+					<PlacingButtons
+						list={list}
+						hint="Puts one more thing in the picture."
+						places={places}
+						onAdd={(what) => {
+							const { patch, id } = list.withAdded(undefined, what);
+							onChange(patch);
+							setPickedId(id);
+						}}
+					/>
+				}
+			>
+				{things.map((thing, place) => {
+					const name = `${pixelThingNameOf(thing)} ${place + 1}`;
+					return (
+						<OwnedFields
+							key={thing.id}
+							name={name}
+							owner={
+								<PickRow
+									name={name}
+									sample={<PixelThingSample thing={thing} settings={settings} />}
+									text={`${place + 1}: ${pixelThingNameOf(thing)} · ${inPercent(thing.size)}%`}
+									isPicked={thing === picked}
+									onPick={() => setPickedId(thing.id)}
+									onRemove={() => onChange(list.without(thing.id))}
+								/>
+							}
+						>
+							{thing === picked && (
+								<ItemFields
+									name={name.toLowerCase()}
+									path="pixelLand.things"
+									item={picked}
+									settings={pixelThingSettingsOf(picked.sort)}
+									keyOf={() => null}
+									onChange={(next) =>
+										onChange({
+											pixelLand: {
+												...pixelLand,
+												dealsThings: false,
+												things: withItem(things, next),
+											},
+										})
+									}
+								/>
+							)}
+						</OwnedFields>
+					);
+				})}
+			</PickList>
+
+			{!pixelLand.dealsThings && (
+				<FieldRow>
+					<Tooltip label="Drops these and lets the seed put things in the picture again.">
+						<Button
+							size="sm"
+							icon="undo"
+							onClick={() =>
+								onChange({ pixelLand: { ...pixelLand, dealsThings: true, things: [] } })
+							}
+						>
+							Back to Auto
+						</Button>
+					</Tooltip>
+				</FieldRow>
+			)}
+		</>
 	);
 };
 
@@ -2614,6 +2774,28 @@ export const PatternSettings = ({
 			)
 		);
 	};
+	const placedThings = listOf("things");
+	const pixelThings = placedThings && (
+		<PixelThings
+			settings={settings}
+			list={placedThings}
+			places={placesOfList(places, "things")}
+			onChange={change}
+		/>
+	);
+	// Folded at first under Simple, where a list of ten would be most of the column.
+	const thingsGroup = placedThings && (
+		<Group
+			title={placedThings.names}
+			foldId={isAll ? "pixelLand-things" : "pixelLand-things-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedThings.items.length} in the picture`}
+			keywords="sun moon cloud birds mountain island tree house boat place"
+		>
+			{pixelThings}
+		</Group>
+	);
 	// A weave's own structure, drawn crossing by crossing.
 	const draftFields = kind.id === "weave" && (
 		<WeaveDraft
@@ -2754,12 +2936,12 @@ export const PatternSettings = ({
 
 						{shows("size") && (
 							<SliderField
-								label="Size"
+								label={kind.sizeName ?? "Size"}
 								action={keyOf("size", "size")}
 								hint={kind.sizeHint ?? "How large a cell is."}
 								value={settings.size}
-								min={6}
-								max={300}
+								min={kind.sizeRange?.[0] ?? 6}
+								max={kind.sizeRange?.[1] ?? 300}
 								step={1}
 								suffix="px"
 								onChange={(size) => change({ size })}
@@ -2768,7 +2950,7 @@ export const PatternSettings = ({
 
 						{!isAll &&
 							ownSettingsOf(kind.id)
-								.filter((one) => kind.simpleOwn?.includes(one.path))
+								.filter((one) => kind.simpleOwn?.includes(one.path) && showsOwn(settings, one))
 								.map((one) => (
 									<OwnField
 										key={one.path}
@@ -2796,6 +2978,8 @@ export const PatternSettings = ({
 						{!isAll && landListIn("landforms", true)}
 
 						{!isAll && landListIn("orbs", true)}
+
+						{!isAll && thingsGroup}
 
 						{isAll && (
 							<SeedField
@@ -3069,7 +3253,7 @@ export const PatternSettings = ({
 									<Button
 										size="sm"
 										icon="plus"
-										disabled={settings.colors.length >= MOST_COLORS}
+										disabled={settings.colors.length >= (kind.mostColors ?? MOST_COLORS)}
 										onClick={() =>
 											change({ colors: [...settings.colors, settings.colors.at(-1) ?? "#ffffff"] })
 										}
@@ -3140,6 +3324,8 @@ export const PatternSettings = ({
 						</Group>
 					)}
 
+					{isAll && thingsGroup}
+
 					{isAll &&
 						ownGroupsOf(kind.id).map((group) => (
 							<Group
@@ -3174,9 +3360,14 @@ export const PatternSettings = ({
 								)}
 
 								{group.settings
-									.filter((one) => !one.ownerPath && group.id !== WEAVE_STRIPES_GROUP)
+									.filter(
+										(one) =>
+											!one.ownerPath && group.id !== WEAVE_STRIPES_GROUP && showsOwn(settings, one),
+									)
 									.map((one) => {
-										const owned = group.settings.filter(({ ownerPath }) => ownerPath === one.path);
+										const owned = group.settings.filter(
+											(other) => other.ownerPath === one.path && showsOwn(settings, other),
+										);
 										return owned.length === 0 ? (
 											ownField(one)
 										) : (

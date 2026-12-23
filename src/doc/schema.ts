@@ -721,6 +721,7 @@ export const PATTERN_KIND_IDS = [
 	"sashiko",
 	"ridgelines",
 	"weave",
+	"pixelLand",
 ] as const;
 
 /** The outline a pattern's marks take: dots, bubbles, confetti, a ring. */
@@ -1072,6 +1073,87 @@ export const RidgelinesSchema = z.object({
 		.max(MOST_ORBS)
 		.refine(hasOwnIds, OWN_IDS)
 		.default(() => [RidgelinesOrbSchema.parse({ id: "o1" })]),
+});
+
+/** What can be put in a Pixel land. */
+export const PIXEL_THING_SORTS = [
+	"sun",
+	"moon",
+	"cloud",
+	"birds",
+	"peak",
+	"island",
+	"tree",
+	"house",
+	"boat",
+] as const;
+
+/** One thing in a Pixel land, where it stands: a moon, a cloud, a mountain, a grove, a boat. */
+export const PixelThingSchema = z.object({
+	id: ItemIdSchema,
+	sort: z.enum(PIXEL_THING_SORTS).default("tree"),
+	/** Where its foot stands, or the middle of what's in the sky, as shares of the way across and down. */
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.5),
+	/** How tall it is, as a share of the picture's shorter side, or a cloud or a flock how wide. */
+	size: z.number().min(0.01).max(1.5).default(0.12),
+	/** Which of its sort's looks it has: `auto` is the one that suits the land, or the seed's. */
+	look: z
+		.enum([
+			"auto",
+			"full",
+			"crescent",
+			"striped",
+			"puffy",
+			"flat",
+			"rocky",
+			"round",
+			"mesa",
+			"pine",
+			"leafy",
+			"palm",
+			"cactus",
+			"bare",
+			"cabin",
+			"lighthouse",
+			"sail",
+			"rowing",
+		])
+		.default("auto"),
+	/** How many stand together: a grove, a flock, a fleet. */
+	count: z.number().int().min(1).max(24).default(1),
+	/** It faces the other way. */
+	isFlipped: z.boolean().default(false),
+});
+
+/** The most things a Pixel land can be given. */
+export const MOST_PIXEL_THINGS = 40;
+
+/** What only a Pixel land goes by: the hour and the weather, how the land lies, what's in it. */
+export const PixelLandSchema = z.object({
+	/** The time of day, in hours: 6 is dawn, 12 noon, 19 dusk, and 0 and 24 are both midnight. */
+	hour: z.number().min(0).max(24).default(19),
+	/** Where the sky meets the land or the water, as a share of the way down. */
+	horizon: z.number().min(0.1).max(0.95).default(0.62),
+	/** How much of the far land the air hides. */
+	mist: z.number().min(0).max(1).default(0.3),
+	/** How far down from the summits the snow lies. */
+	snowCover: z.number().min(0).max(1).default(0.35),
+	/** What comes down from the sky, and how much of it. */
+	fall: z.enum(["none", "rain", "snow"]).default("none"),
+	fallAmount: z.number().min(0).max(1).default(0.4),
+	/** How many stars show once it's dark. */
+	starAmount: z.number().min(0).max(1).default(0.5),
+	/** How much grows on the land: none, a tree or two, a forest. */
+	growth: z.number().min(0).max(1).default(0.5),
+	/** How restless the water is, from a mirror to waves. */
+	waterStir: z.number().min(0).max(1).default(0.4),
+	/** The grid a tone between two colors is laid by. */
+	ditherGrid: z.enum(["none", "checks", "fine", "smooth", "lines"]).default("fine"),
+	/** The seed deals the things in it, as long as nobody has. */
+	dealsThings: z.boolean().default(true),
+	/** The things in it once somebody has, those later in front where two stand equally near. */
+	things: z.array(PixelThingSchema).max(MOST_PIXEL_THINGS).refine(hasOwnIds, OWN_IDS).default([]),
 });
 
 /** What only a Dither goes by: how its picture is lit, and how that's broken into specks. */
@@ -1598,6 +1680,8 @@ export const PatternSchema = z.object({
 	ridgelines: RidgelinesSchema.prefault({}),
 	/** What only a Weave goes by; every other kind leaves it alone. */
 	weave: WeaveSchema.prefault({}),
+	/** What only a Pixel land goes by. */
+	pixelLand: PixelLandSchema.prefault({}),
 	/**
 	 * The box is one tile: copies of it laid beside and under each other join without a seam, at
 	 * every moment it moves (`doc/patternRepeats.ts`). A kind that can't repeat draws as it is.

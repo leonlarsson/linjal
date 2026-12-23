@@ -42,7 +42,15 @@ import {
 import { withStripeColors } from "./patternWeaveStripes";
 import { HeatSchema, PatternSchema, SashikoSchema, WeaveSchema } from "./schema";
 
-const KINDS = ["heatmap", "dither", "nuIndustrial", "sashiko", "ridgelines", "weave"] as const;
+const KINDS = [
+	"heatmap",
+	"dither",
+	"nuIndustrial",
+	"sashiko",
+	"ridgelines",
+	"weave",
+	"pixelLand",
+] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -109,6 +117,9 @@ describe("the settings only one kind goes by", () => {
 						"weave.areas",
 						"weave.warpStripes",
 						"weave.weftStripes",
+						// And whether those are the seed's, which goes with them.
+						"pixelLand.things",
+						"pixelLand.dealsThings",
 					].includes(path),
 			)
 			.sort();

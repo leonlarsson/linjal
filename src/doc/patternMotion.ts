@@ -636,7 +636,12 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			property: "colorOffset",
 			lengthFor: ({ kind, colors }) =>
 				patternKindOf(kind).turnsOwnColors ? colors.length * 3 : null,
-			whyOff: (settings) => (canTurnColors(settings) ? null : "Needs more colors to turn through."),
+			whyOff: (settings) =>
+				settings.kind === "pixelLand"
+					? "Its colors are its light. Move Hour instead, and the day goes by."
+					: canTurnColors(settings)
+						? null
+						: "Needs more colors to turn through.",
 		},
 		1,
 	),
@@ -649,9 +654,11 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			whyOff: (settings) =>
 				!usesOf(settings).includes("size")
 					? "This kind has no size."
-					: settings.kind === "nuIndustrial" && settings.variant !== "poster"
-						? "Its cells always fill the picture evenly, so they can't grow a little."
-						: whyNoGrowing(settings),
+					: settings.kind === "pixelLand"
+						? "Its pixels are whole px, so they'd grow in jumps."
+						: settings.kind === "nuIndustrial" && settings.variant !== "poster"
+							? "Its cells always fill the picture evenly, so they can't grow a little."
+							: whyNoGrowing(settings),
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
