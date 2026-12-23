@@ -1,5 +1,5 @@
 import { addTo } from "#/lib/maps";
-import { add, distance, scale, sub, type TVec } from "#/lib/math";
+import { add, distance, lerp, scale, sub, type TVec } from "#/lib/math";
 
 import {
 	curveOfEdge,
@@ -12,6 +12,7 @@ import {
 import { newId } from "./ids";
 import type { TEdge, TPoint, TShape } from "./schema";
 import { renameEdgeInSurfaces } from "./topology";
+import { sharesOfEdge } from "./widthProfile";
 
 /**
  * Editing a shape's points and edges. Every function here changes the shape it's given in
@@ -106,6 +107,11 @@ export const splitEdge = (shape: TNetwork, edgeId: string, t: number) => {
 	const [first, second] = splitCurve(curve, t);
 	const middle = first[3];
 	const pointId = addPoint(shape, middle);
+	const shares = sharesOfEdge(edge, new Map(shape.points.map((point) => [point.id, point])));
+	const added = shares && shape.points.find((point) => point.id === pointId);
+	if (added) {
+		added.widthShare = lerp(shares[0], shares[1], t);
+	}
 	const straight = isStraightEdge(edge);
 	const rest: TEdge = {
 		...edge,
