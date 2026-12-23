@@ -3128,6 +3128,17 @@ test("a template's link opens it to be looked at: playing, nothing kept, Close g
 	await page.keyboard.press("Space");
 	expect(await read(page, (s) => s.isPlaying)).toBe(false);
 	await page.getByRole("slider", { name: "Time" }).focus();
+	await page.keyboard.press("Home");
+	expect(await read(page, (s) => s.time)).toBe(0);
+	// An arrow key moves the playhead a frame, with Shift ten.
+	const frame = () => read(page, (s) => s.time * s.doc.animation.framesPerSecond);
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(frame).toBeCloseTo(2, 5);
+	await page.keyboard.press("Shift+ArrowRight");
+	await expect.poll(frame).toBeCloseTo(12, 5);
+	await page.keyboard.press("ArrowLeft");
+	await expect.poll(frame).toBeCloseTo(11, 5);
 	await page.keyboard.press("End");
 	expect(await read(page, (s) => s.time)).toBeGreaterThan(1);
 	// Close: back to what was open, and the template was never kept.
