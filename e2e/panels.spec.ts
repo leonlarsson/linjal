@@ -1897,6 +1897,10 @@ test("Weave is drawn crossing by crossing, by the pointer and the keyboard, take
 	await page.getByRole("combobox", { name: "Draft" }).click();
 	await page.getByRole("option", { name: "Rosepath" }).click();
 	await expect(crossings).not.toHaveCount(16);
+	// Custom goes back to the one drawn by hand.
+	await page.getByRole("combobox", { name: "Draft" }).click();
+	await page.getByRole("option", { name: "Custom" }).click();
+	await expect.poll(drawn).toBe("1000 1101 0011 1001");
 
 	await page.getByText("All", { exact: true }).last().click();
 	await page.getByRole("combobox", { name: "Warp colors" }).click();

@@ -27,8 +27,10 @@ interface IWeaveDraftProps {
 	onChange: (rows: string[]) => void;
 }
 
-/** What the list says for a draft that's none of those in it. */
+/** What the list says for a style that isn't a draft of one's own. */
 const AS_IT_IS = "asItIs";
+/** A draft drawn by hand. */
+const CUSTOM = "custom";
 
 /**
  * How the strands go over and under, as a weaver writes it down: a square for each crossing,
@@ -96,6 +98,24 @@ export const WeaveDraft = ({ style, settings, disabledReason, onChange }: IWeave
 	);
 
 	const known = OWN_DRAFTS.find((one) => one.rows.join() === rows.join());
+	/** The draft last drawn by hand, for Custom to go back to after a look at the others. */
+	const drawn = useRef<string[] | null>(null);
+	if (isOwn && !known) {
+		drawn.current = rows;
+	}
+	/** The rows Custom was picked on before any was drawn: they're where drawing starts from. */
+	const [startsFrom, setStartsFrom] = useState<string | null>(null);
+	const isUntouched = isOwn && known !== undefined && startsFrom === rows.join();
+	const goToCustom = () => {
+		if (drawn.current) {
+			onChange(drawn.current);
+			return;
+		}
+		setStartsFrom(rows.join());
+		if (!isOwn) {
+			onChange(rows);
+		}
+	};
 	return (
 		<div className={styles.draft}>
 			<SelectField
@@ -105,12 +125,21 @@ export const WeaveDraft = ({ style, settings, disabledReason, onChange }: IWeave
 					"How the strands go over and under. Start from one of these, throw one, or click the squares below."
 				}
 				disabled={isDisabled}
-				value={isOwn && known ? known.name : AS_IT_IS}
+				value={isOwn ? (known && !isUntouched ? known.name : CUSTOM) : AS_IT_IS}
 				options={[
-					{ value: AS_IT_IS, label: isOwn ? "Custom" : style.name },
-					...OWN_DRAFTS.map(({ name }) => ({ value: name, label: name })),
+					...(isOwn ? [] : [{ value: AS_IT_IS, label: style.name }]),
+					{ value: CUSTOM, label: "Custom" },
+					...OWN_DRAFTS.filter(({ name }) => isOwn || name !== style.name).map(({ name }) => ({
+						value: name,
+						label: name,
+					})),
 				]}
 				onChange={(name) => {
+					setStartsFrom(null);
+					if (name === CUSTOM) {
+						goToCustom();
+						return;
+					}
 					const picked = OWN_DRAFTS.find((one) => one.name === name);
 					if (picked) {
 						onChange(picked.rows);
@@ -193,6 +222,8 @@ export const WeaveDraft = ({ style, settings, disabledReason, onChange }: IWeave
 					)}
 				</fieldset>
 			</Field>
+
+			{isUntouched && <Hint>Click or drag over the crossings to make this draft your own.</Hint>}
 
 			<VectorField
 				label="Repeat"
