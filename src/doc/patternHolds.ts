@@ -1,6 +1,7 @@
 import { lightnessOf } from "#/lib/color";
 
 import { withLandformsStanding } from "./patternLandforms";
+import { withPlacesDealt } from "./patternOpArtLook";
 import { ownPatch, ownValueOf } from "./patternOwnSettings";
 import { whyNoRepeat } from "./patternRepeats";
 import { withSkyKeptInSight, withSkyPlacedAnew } from "./patternSky";
@@ -195,7 +196,7 @@ export const shuffled = <T extends TSettings>(
 	settings: T,
 	seed = settings.seed + 1,
 	picture?: IPictureSize,
-): T => withSkyKeptInSight(settings, { ...settings, seed }, picture);
+): T => withPlacesDealt(withSkyKeptInSight(settings, { ...settings, seed }, picture));
 
 /**
  * A throw of everything that isn't held: Randomize, or with `keepsKind` Remix. In a picture as
@@ -243,4 +244,4 @@ const drawnSmall = (settings: TSettings) => {
 
 /** Whether another seed gives this pattern another look: plain hexagons are the same every time. */
 export const seedMatters = (settings: TSettings) =>
-	drawnSmall(settings) !== drawnSmall({ ...settings, seed: settings.seed + 1 });
+	drawnSmall(settings) !== drawnSmall(shuffled(settings));

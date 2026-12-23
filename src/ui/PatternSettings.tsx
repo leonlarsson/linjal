@@ -35,7 +35,8 @@ import {
 	withMovingSkyKept,
 	withPreset,
 } from "#/doc/patternMotion";
-import { type TWarp, warpNameOf } from "#/doc/patternOpArt";
+import type { TWarp } from "#/doc/patternOpArt";
+import { warpNameOf, withPlacesDealt } from "#/doc/patternOpArtLook";
 import {
 	AREA_SETTINGS,
 	CONNECTION_SETTINGS,
@@ -67,6 +68,7 @@ import {
 	type THotspot,
 	type TOrb,
 	type TOwnSetting,
+	TUNNEL_SETTINGS,
 	WARP_SETTINGS,
 	WEAVE_AREAS_GROUP,
 	WEAVE_STRIPES_GROUP,
@@ -1327,8 +1329,36 @@ const Warps = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** Where Op art's tunnels end, as a list, and the place of the one picked. */
+const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, opArt } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={opArt.tunnels}
+			path="opArt.tunnels"
+			itemSettings={TUNNEL_SETTINGS}
+			hint="One more end for the squares to run into. They part between it and the others."
+			nameOf={() => "Tunnel"}
+			textOf={({ x, y }) => `${inPercent(x)}% across, ${inPercent(y)}% down`}
+			sampleOf={() => (
+				<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+					<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+						<path
+							d="M13 8h2M11 8a3 3 0 0 1 6 0a3 3 0 0 1 -6 0M7.5 8a6.5 6.5 0 0 1 13 0a6.5 6.5 0 0 1 -13 0"
+							fill="none"
+							stroke={markColorsOf(colors)[0]}
+						/>
+					</svg>
+				</span>
+			)}
+			onItemsChange={(tunnels) => rest.onChange({ opArt: { ...opArt, tunnels } })}
+		/>
+	);
+};
+
 /** The lists of things placed on the picture that every kind with them shows alike. */
-const PLACED_LISTS = { landforms: Landforms, orbs: Orbs, warps: Warps };
+const PLACED_LISTS = { landforms: Landforms, orbs: Orbs, tunnels: Tunnels, warps: Warps };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
 const withEnd = (pointIds: string[], end: number, id: string) =>
@@ -2592,6 +2622,8 @@ export const PatternSettings = ({
 		);
 	};
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
+	// Where Op art's warps go is the seed's to say, as every other kind's own dealing is.
+	const changeSeed = (seed: number) => setSettings(withPlacesDealt({ ...settings, seed }));
 	const shuffle = () => {
 		const next = shuffled(settings, settings.seed + 1, pictureSize);
 		setSettings(moves ? withMovingSkyKept(moves.motion, settings, next) : next);
@@ -2791,7 +2823,7 @@ export const PatternSettings = ({
 					throwSettings(startingSettingsOf(settings.kind));
 				}}
 				undo={undo}
-				seed={{ value: settings.seed, onChange: (seed) => change({ seed }), word: seedWord }}
+				seed={{ value: settings.seed, onChange: changeSeed, word: seedWord }}
 				search={{ query, onQuery: setQuery }}
 			/>
 
@@ -2924,13 +2956,15 @@ export const PatternSettings = ({
 
 						{!isAll && placedListIn("orbs", true)}
 
+						{!isAll && placedListIn("tunnels", true)}
+
 						{!isAll && placedListIn("warps", true)}
 
 						{isAll && (
 							<SeedField
 								hint={SEED_HINT}
 								value={settings.seed}
-								onChange={(seed) => change({ seed })}
+								onChange={changeSeed}
 								word={seedWord}
 							/>
 						)}
@@ -3266,6 +3300,17 @@ export const PatternSettings = ({
 							keywords="mountain summit hill crater hollow center height place"
 						>
 							{placedListIn("landforms")}
+						</Group>
+					)}
+
+					{isAll && listOf("tunnels") && (
+						<Group
+							title={listOf("tunnels")?.names ?? ""}
+							foldId="op-art-tunnels"
+							isFolding
+							keywords="end hole vortex vanishing point center place"
+						>
+							{placedListIn("tunnels")}
 						</Group>
 					)}
 

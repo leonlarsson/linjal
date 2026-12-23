@@ -651,7 +651,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "This kind has no size."
 					: settings.kind === "nuIndustrial" && settings.variant !== "poster"
 						? "Its cells always fill the picture evenly, so they can't grow a little."
-						: whyNoGrowing(settings),
+						: settings.kind === "opArt" && settings.variant === "tunnel"
+							? "A tunnel has a whole number of squares round it, so they can't grow a little."
+							: whyNoGrowing(settings),
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -709,7 +711,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			id: "flow",
 			name: "Flow",
 			hint: "What runs through the pattern sets off.",
-			hintOf: ({ kind }) =>
+			hintOf: ({ kind, variant }) =>
 				kind === "heatmap"
 					? "Heat runs along the paths in pulses, and the specks twinkle."
 					: kind === "nuIndustrial"
@@ -721,7 +723,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 								: kind === "weave"
 									? "Light passes over the strands, and streaks run along them."
 									: kind === "opArt"
-										? "The figure slides on through its warps, which stay where they are."
+										? variant === "tunnel"
+											? "Flies on into the tunnel."
+											: "The figure slides on through its warps, which stay where they are."
 										: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.

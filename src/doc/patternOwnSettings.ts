@@ -14,7 +14,16 @@ import {
 } from "./patternLandforms";
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
 import { compositionOf } from "./patternNuIndustrial";
-import { newWarp, type TWarp, WARP_ADDS, warpNameOf, warpTipIn, withWarpTip } from "./patternOpArt";
+import type { TWarp } from "./patternOpArt";
+import {
+	newTunnel,
+	newWarp,
+	type TTunnel,
+	WARP_ADDS,
+	warpNameOf,
+	warpTipIn,
+	withWarpTip,
+} from "./patternOpArtLook";
 import { alikeness, markColorsOf, rampOf } from "./patternParts";
 import type { TWeaveArea } from "./patternWeaveAreas";
 import {
@@ -30,6 +39,7 @@ import {
 	HeatSpecksSchema,
 	MOST_LANDFORMS,
 	MOST_ORBS,
+	MOST_TUNNELS,
 	MOST_WARPS,
 	NuIndustrialGridSchema,
 	NuIndustrialHeroSchema,
@@ -1751,13 +1761,13 @@ export const ORB_SETTINGS: TOwnSetting<TOrb>[] = [
 const nothingToShade = ({ opArt }: TSettings) =>
 	opArt.warps.some(({ kind }) => kind === "bulge" || kind === "roll")
 		? null
-		: "Needs a bulge or a roll to shade.";
+		: "Add a bulge or a roll under Warps first.";
 
 const OP_ART_GROUPS: IOwnGroup[] = [
 	{
 		id: "op-art",
 		title: "Figure",
-		keywords: "optical illusion bend warp strength ink checkerboard stripes",
+		keywords: "optical illusion bend warp strength ink checkerboard stripes dots cubes tunnel",
 		settings: [
 			percent(
 				"opArt.overallStrength",
@@ -1772,7 +1782,7 @@ const OP_ART_GROUPS: IOwnGroup[] = [
 			percent(
 				"opArt.inkShare",
 				"Ink",
-				"How much of the figure is ink. The rest is the background.",
+				"How much of the figure is ink. The rest is the background. On cubes, how dark their lighter side is.",
 				{ min: 10, max: 90 },
 			),
 			{
@@ -1903,6 +1913,12 @@ export const WARP_SETTINGS: TOwnSetting<TWarp>[] = [
 	percent("y", "Down", "How far down the picture its middle is."),
 ];
 
+/** The settings of each tunnel (`opArt.tunnels`): where its far end is. */
+export const TUNNEL_SETTINGS: TOwnSetting<TTunnel>[] = [
+	percent("x", "Across", "How far across the picture its end is."),
+	percent("y", "Down", "How far down the picture its end is."),
+];
+
 /** The settings of each peak and valley put on a land (`ridgelines.landforms`). */
 export const LANDFORM_SETTINGS: TOwnSetting<TLandform>[] = [
 	percent(
@@ -2026,7 +2042,7 @@ export const newOrb = (
 
 /** Things of a pattern that each have a place on the picture, where they can be put by hand. */
 export interface IPlacedList {
-	id: "hotspots" | "orbs" | "landforms" | "warps";
+	id: "hotspots" | "orbs" | "landforms" | "warps" | "tunnels";
 	/** What one of them is called, and several. */
 	name: string;
 	names: string;
@@ -2139,6 +2155,29 @@ const placedWarpsOf = (settings: TSettings): IPlacedList => {
 	};
 };
 
+const placedTunnelsOf = ({ opArt }: TSettings): IPlacedList => {
+	const { tunnels } = opArt;
+	const withThem = (next: TTunnel[]) => ({ opArt: { ...opArt, tunnels: next } });
+	return {
+		id: "tunnels",
+		name: "Tunnel",
+		names: "Tunnels",
+		items: tunnels,
+		most: MOST_TUNNELS,
+		withAdded: (at) => {
+			const added = newTunnel(tunnels, freeIdIn(tunnels, "t"), at && [at.x, at.y]);
+			return { patch: withThem([...tunnels, added]), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withThem(
+				tunnels.map((one) =>
+					one.id === id ? { ...one, x: keptShare(x), y: keptShare(y), isPlaced: true } : one,
+				),
+			),
+		without: (id) => withThem(tunnels.filter((one) => one.id !== id)),
+	};
+};
+
 const placedOrbsOf = (settings: TSettings): IPlacedList => {
 	const { ridgelines } = settings;
 	const withOrbs = (orbs: TOrb[]) => ({ ridgelines: { ...ridgelines, orbs } });
@@ -2162,7 +2201,7 @@ const placedOrbsOf = (settings: TSettings): IPlacedList => {
 	};
 };
 
-/** What of a pattern can be placed on the picture: hotspots, a land's peaks and its orbs, or warps. */
+/** What of a pattern can be placed on the picture: hotspots, a land's peaks and its orbs, warps and tunnels. */
 export const placedListsOf = (settings: TSettings): IPlacedList[] => {
 	switch (settings.kind) {
 		case "heatmap":
@@ -2170,7 +2209,9 @@ export const placedListsOf = (settings: TSettings): IPlacedList[] => {
 		case "ridgelines":
 			return [placedLandformsOf(settings), placedOrbsOf(settings)];
 		case "opArt":
-			return [placedWarpsOf(settings)];
+			return settings.variant === "tunnel"
+				? [placedTunnelsOf(settings), placedWarpsOf(settings)]
+				: [placedWarpsOf(settings)];
 		default:
 			return [];
 	}
@@ -3030,6 +3071,7 @@ const ITEM_LISTS: Record<
 		itemOf: (item) => warpNameOf(item as TWarp),
 		settings: WARP_SETTINGS,
 	},
+	"opArt.tunnels": { item: "Tunnel", settings: TUNNEL_SETTINGS },
 };
 
 /** What a setting of one in such a list is called: `heat.points.p2.x` is Hotspot 2 across. */

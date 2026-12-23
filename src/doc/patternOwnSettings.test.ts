@@ -118,6 +118,7 @@ describe("the settings only one kind goes by", () => {
 						"weave.warpStripes",
 						"weave.weftStripes",
 						"opArt.warps",
+						"opArt.tunnels",
 					].includes(path),
 			)
 			.sort();

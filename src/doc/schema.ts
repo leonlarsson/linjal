@@ -1104,6 +1104,19 @@ export const OpArtWarpSchema = z.object({
 /** The most warps there can be. */
 export const MOST_WARPS = 12;
 
+/** Where a tunnel of Op art's ends, far off. */
+export const OpArtTunnelSchema = z.object({
+	id: ItemIdSchema,
+	/** As shares of the way across and down. */
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.5),
+	/** Someone put it there, so a throw keeps it. */
+	isPlaced: z.boolean().default(false),
+});
+
+/** The most tunnels there can be. */
+export const MOST_TUNNELS = 6;
+
 /** A light on Op art's bulges and rolls. */
 export const OpArtLightSchema = z.object({
 	id: ItemIdSchema,
@@ -1129,6 +1142,12 @@ export const OpArtSchema = z.object({
 			}),
 			OpArtWarpSchema.parse({ id: "w2", x: 0.76, y: 0.66, size: 0.85, strength: -0.7, rim: 0.3 }),
 		]),
+	/** What the Tunnel style winds round: each has an end of its own, all in one board. */
+	tunnels: z
+		.array(OpArtTunnelSchema)
+		.max(MOST_TUNNELS)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [OpArtTunnelSchema.parse({ id: "t1" })]),
 	/** How strongly all of them bend it together, beside the strength of each: 1 as each says, 0 flat. */
 	overallStrength: z.number().min(0).max(2).default(1),
 	/** How much of the figure is ink, the rest being ground. */

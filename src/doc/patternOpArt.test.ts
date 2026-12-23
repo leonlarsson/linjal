@@ -1,20 +1,37 @@
 import { describe, expect, it } from "vitest";
 
-import { placedListsOf, WARP_SETTINGS } from "./patternOwnSettings";
+import { seededRandom } from "#/lib/math";
+
+import { shuffled } from "./patternHolds";
+import type { TWarp } from "./patternOpArt";
+import { sheetOf } from "./patternOpArtFigures";
+import { tunnelIn } from "./patternOpArtTunnel";
+import {
+	type IOwnNumber,
+	ownPatch,
+	ownSettingsOf,
+	placedListsOf,
+	TUNNEL_SETTINGS,
+	WARP_SETTINGS,
+} from "./patternOwnSettings";
 import { MOST_CELLS } from "./patternParts";
 import {
+	changedUnderAll,
 	makePattern,
 	randomPattern,
 	startingSettingsOf,
 	type TPatternOptions,
 	withOwnListsOf,
+	withVariant,
 } from "./patterns";
 import { bentPlace, type IBend } from "./patternWarps";
-import { OpArtWarpSchema } from "./schema";
+import { MOST_TUNNELS, OpArtTunnelSchema, OpArtWarpSchema } from "./schema";
 import { freshTopologyOf } from "./topology";
 
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 600 };
 const START = startingSettingsOf("opArt");
+
+const STYLES = ["checks", "stripes", "dots", "cubes", "tunnel"];
 
 type TSettings = Omit<TPatternOptions, "box">;
 
@@ -78,16 +95,111 @@ describe("bends of the plane", () => {
 });
 
 describe("Op art", () => {
-	it.each(["checks", "stripes"])(
-		"flows through its warps and is back after a turn: %s",
-		(variant) => {
-			for (const inksBy of ["one", "turn"] as const) {
-				const settings = { ...START, variant, opArt: { ...START.opArt, inksBy } };
-				expect(drawn({ ...settings, flowShift: 1 })).toBe(drawn(settings));
-				expect(drawn({ ...settings, flowShift: 0.4 })).not.toBe(drawn(settings));
+	it.each(STYLES)("flows through its warps and is back after a turn: %s", (variant) => {
+		for (const inksBy of ["one", "turn"] as const) {
+			const settings = { ...START, variant, opArt: { ...START.opArt, inksBy } };
+			expect(drawn({ ...settings, flowShift: 1 })).toBe(drawn(settings));
+			expect(drawn({ ...settings, flowShift: 0.4 })).not.toBe(drawn(settings));
+		}
+	});
+
+	describe("changes by each setting", () => {
+		const lights = START.opArt.lights.map((one) => ({ ...one, strength: 0.5 }));
+		const start: TSettings = { ...START, opArt: { ...START.opArt, lights } };
+		const withWarp = (one: TWarp) => ({ ...start, opArt: { ...start.opArt, warps: [one] } });
+		const isEachItsOwn = (all: TSettings[]) => new Set(all.map(drawn)).size === all.length;
+		// All the way round is back at the start, and so is a whole wave: those are tried at others.
+		const ANGLES = [-130, 10, 75];
+		/** Both ends of what a field gives, and the middle. */
+		const valuesOf = (one: { path: string; suffix?: string } & Partial<IOwnNumber<never>>) =>
+			one.suffix === "°"
+				? ANGLES
+				: one.path === "waveShift"
+					? [-2.3, 0.1, 2.5]
+					: [one.min ?? 0, ((one.min ?? 0) + (one.max ?? 0)) / 2, one.max ?? 0].map(
+							(value) => value / (one.by ?? 1),
+						);
+
+		// Checks and dots go by the same as cubes, in one color fewer.
+		it.each(["stripes", "cubes", "tunnel"])("of the whole: %s", (variant) => {
+			const base = { ...start, variant };
+			expect(isEachItsOwn([14, 60, 300].map((size) => ({ ...base, size }))), "size").toBe(true);
+			expect(isEachItsOwn(ANGLES.map((angle) => ({ ...base, angle }))), "angle").toBe(true);
+			for (const one of ownSettingsOf("opArt")) {
+				expect(one.whyOff?.(base) ?? null, one.path).toBeNull();
+				const values =
+					one.type === "choice" ? one.options.map(({ value }) => value) : valuesOf(one as never);
+				const all = values.map((value) => ({ ...base, ...ownPatch(base, one.path, value) }));
+				expect(isEachItsOwn(all), one.path).toBe(true);
 			}
+			for (const { path } of variant === "tunnel" ? TUNNEL_SETTINGS : []) {
+				const all = [0, 0.5, 1].map((value) => ({
+					...base,
+					opArt: { ...base.opArt, tunnels: [{ ...START.opArt.tunnels[0], [path]: value }] },
+				}));
+				expect(isEachItsOwn(all), path).toBe(true);
+			}
+		});
+
+		it.each(["bulge", "twirl", "roll", "wave"] as const)("of a %s", (kind) => {
+			// Warps bend every style's figure alike, so one style shows them.
+			const warp = OpArtWarpSchema.parse({
+				...{ id: "w", kind, x: 0.4, y: 0.4, strength: 0.6, accentStrength: 0.7 },
+			});
+			for (const one of WARP_SETTINGS.filter((other) => !other.isLeftOut?.(warp))) {
+				if (one.type === "number") {
+					const all = valuesOf(one as never).map((value) =>
+						withWarp({ ...warp, [one.path]: value }),
+					);
+					expect(isEachItsOwn(all), one.path).toBe(true);
+				}
+			}
+		});
+	});
+
+	it.each(["checks", "tunnel"])(
+		"is arranged anew by its seed, but for what someone placed: %s",
+		(variant) => {
+			const start = withVariant(START, variant);
+			const dealt = shuffled(start, 7);
+			expect(drawn(dealt)).not.toBe(drawn(start));
+			// A seed says it all: the same places whatever was there.
+			expect(shuffled(shuffled(start, 3), 7)).toEqual(dealt);
+			const warps = start.opArt.warps.map((one) => ({ ...one, isPlaced: true }));
+			const mine = { ...start, opArt: { ...start.opArt, warps } };
+			expect(shuffled(mine, 7).opArt.warps).toEqual(warps);
 		},
 	);
+
+	it("says nothing was changed under All by picking a style", () => {
+		for (const variant of STYLES) {
+			expect(changedUnderAll(withVariant(START, variant), START), variant).toEqual([]);
+		}
+	});
+
+	it("closes every square of a tunnel, wherever the ends lie, and few enough of them", () => {
+		const random = seededRandom(5);
+		for (let i = 0; i < 12; i++) {
+			const tunnels = Array.from({ length: 1 + (i % MOST_TUNNELS) }, (_, k) =>
+				// Two or more on one spot among them.
+				OpArtTunnelSchema.parse({
+					id: `t${k}`,
+					x: k > 0 && i % 4 === 0 ? 0.5 : random(),
+					y: 0.5,
+				}),
+			);
+			const opArt = { ...START.opArt, warps: [], tunnels };
+			const options = { ...START, opArt, size: 10 + random() * 60, flowShift: random(), box: BOX };
+			const cells = tunnelIn(options, sheetOf(options, []), 1) ?? [];
+			// A pile of ends has more squares between them than ends well apart, for which it's reckoned.
+			expect(cells.length).toBeLessThan(MOST_CELLS * 1.6);
+			const gaps = cells.map(({ loop }) => {
+				const [x, y] = loop?.pieces.at(-1)?.to ?? [0, 0];
+				return loop ? Math.hypot(x - loop.start[0], y - loop.start[1]) : 0;
+			});
+			expect(Math.max(...gaps)).toBeLessThan(0.01);
+		}
+	});
 
 	it("inks every square it lays, each a surface of its own", () => {
 		const { shapes } = makePattern({ ...START, box: BOX });
@@ -104,7 +216,9 @@ describe("Op art", () => {
 			makePattern({ ...settings, box: BOX }).shapes.map(({ name }) => name);
 		const [first, ...rest] = START.opArt.warps;
 		const moved = { ...START.opArt, warps: [{ ...first, x: 0.8, size: 0.2 }, ...rest] };
-		expect(names({ ...START, opArt: moved })).toEqual(names(START));
+		for (const variant of STYLES) {
+			expect(names({ ...START, variant, opArt: moved })).toEqual(names({ ...START, variant }));
+		}
 	});
 
 	it("stays within the most cells there may be, however small its squares", () => {

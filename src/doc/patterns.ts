@@ -36,7 +36,8 @@ import {
 	withOwnEnds,
 } from "./patternMarks";
 import { nuIndustrialIn } from "./patternNuIndustrial";
-import { opArtIn, opArtLook } from "./patternOpArt";
+import { opArtIn } from "./patternOpArt";
+import { opArtLook, withOpArtStyle } from "./patternOpArtLook";
 import {
 	MOTIF_OPTIONS,
 	ownItemName,
@@ -605,10 +606,14 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		family: "layers",
 		uses: ["size", "angle"],
 		addedIn: 8,
-		sizeHint: "How large a square is, or how wide a stripe, where nothing bends it.",
+		sizeHint:
+			"How large a square, a dot or a cube is, or how wide a stripe, where nothing bends it. In a tunnel, halfway out.",
 		variants: [
 			{ value: "checks", label: "Checks" },
 			{ value: "stripes", label: "Stripes" },
+			{ value: "dots", label: "Dots" },
+			{ value: "cubes", label: "Cubes" },
+			{ value: "tunnel", label: "Tunnel" },
 		],
 		cellsPerSquare: 0.5,
 		randomSizes: [28, 60],
@@ -1030,7 +1035,11 @@ export const withVariant = <T extends Omit<TPatternOptions, "box">>(
 	settings: T,
 	variant: string,
 ): T =>
-	settings.kind === "ridgelines" ? withLandStyle(settings, variant) : { ...settings, variant };
+	settings.kind === "ridgelines"
+		? withLandStyle(settings, variant)
+		: settings.kind === "opArt"
+			? withOpArtStyle(settings, variant)
+			: { ...settings, variant };
 
 /** The outline its marks take: the one asked for when its kind offers it, else the kind's first. */
 export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">): TMarkShape => {
@@ -1671,6 +1680,7 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		opArt: {
 			...next.opArt,
 			...(opArt.warps.some((one) => one.isPlaced) && { warps: opArt.warps }),
+			...(opArt.tunnels.some((one) => one.isPlaced) && { tunnels: opArt.tunnels }),
 			...(opArt.lights.length > 1 && { lights: opArt.lights }),
 		},
 	};
@@ -3359,7 +3369,9 @@ const underAll = (
 		).map(([key, name]): [boolean, boolean, string] => [
 			settings.kind === "opArt" && settings.opArt.warps.length > 0,
 			settings.opArt.warps.some((warp) => {
-				const before = start.opArt.warps.find(({ id }) => id === warp.id);
+				// Another style may have brought warps of its own.
+				const { warps } = withVariant(start, settings.variant).opArt;
+				const before = warps.find(({ id }) => id === warp.id);
 				return before !== undefined && before[key] !== warp[key];
 			}),
 			name,

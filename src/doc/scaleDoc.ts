@@ -262,6 +262,8 @@ export const NOT_LENGTHS = {
 		"pattern.opArt.warps.*.waveShift",
 		"pattern.opArt.warps.*.accentStrength",
 		"pattern.opArt.warps.*.tone",
+		"pattern.opArt.tunnels.*.x",
+		"pattern.opArt.tunnels.*.y",
 		"pattern.opArt.lights.*.angle",
 		"pattern.opArt.lights.*.strength",
 		"pattern.ridgelines.spread",

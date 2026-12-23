@@ -478,6 +478,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"opArt seed 4242": "3ec1e4adfac9c52f",
 	"opArt checks gradient": "3ec1e4adfac9c52f",
 	"opArt stripes gradient": "802d9f99abb8fbd1",
+	"opArt dots gradient": "8f913658e6068bbf",
+	"opArt cubes gradient": "3a9b717ddf70a2a3",
+	"opArt tunnel gradient": "09ff479afa3bfb62",
 	"opArt marks mixed": "3ec1e4adfac9c52f",
 	"opArt gradient linear": "f5b29b334cf81f3d",
 	"opArt gradient radial": "f5b29b334cf81f3d",
@@ -958,6 +961,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"opArt.warps tone 0.7": "a5291327031065a8",
 	"opArt.warps x 0.7": "d1af4dcc3bfb4ceb",
 	"opArt.warps y 0.7": "00e2310761ffde44",
+	"opArt.tunnels three": "2215076fc384c029",
 	"opArt.warps stripes": "16c4fba8b348f485",
 	"ridgelines sky, none": "1fbcc02ba054699c",
 	"ridgelines sky, a moon on a planet of its color": "390a1072813e4770",
@@ -1279,6 +1283,22 @@ const WOVEN = WeaveSchema.parse({
 	],
 });
 
+/** An Op art of three tunnels, one of them wound. */
+const withTunnels: TPatternSettings = {
+	...DEFAULT_PATTERN,
+	kind: "opArt",
+	variant: "tunnel",
+	size: 50,
+	opArt: OpArtSchema.parse({
+		tunnels: [
+			{ id: "t1", x: 0.25, y: 0.4 },
+			{ id: "t2", x: 0.74, y: 0.3 },
+			{ id: "t3", x: 0.5, y: 0.8 },
+		],
+		warps: [{ id: "w1", kind: "twirl", x: 0.25, y: 0.4, size: 1, strength: 0.4 }],
+	}),
+};
+
 /** A strong bulge under another warp, in a style that shows both. */
 const withWarp = (warp: object): TPatternSettings => ({
 	...withSomeOfAll("opArt"),
@@ -1563,6 +1583,7 @@ const PICTURES: [string, IPatternPicture][] = [
 			one(`opArt.warps ${setting.path} ${value}`, withWarp({ [setting.path]: value })),
 		),
 	),
+	one("opArt.tunnels three", withTunnels),
 	one("opArt.warps stripes", { ...withWarp({ kind: "roll", strength: -0.6 }), variant: "stripes" }),
 	...LANDFORM_SETTINGS.flatMap((setting) =>
 		(setting.type === "choice"
@@ -2622,12 +2643,24 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting opArt.warps y at 0.15": "b3cadef0d3115dc4",
 	"setting opArt.warps y at 0.4": "d026b9822b910121",
 	"setting opArt.warps y at 0.85": "b3cadef0d3115dc4",
+	"setting opArt.tunnels x y at 0.15": "b4449de891f7a172",
+	"setting opArt.tunnels x y at 0.4": "f5664ba92ade8496",
+	"setting opArt.tunnels x y at 0.85": "b4449de891f7a172",
 	"flowShift opArt checks at 0.15": "d70ae768383fdb27",
 	"flowShift opArt checks at 0.4": "ffd801abaf9a05f7",
 	"flowShift opArt checks at 0.85": "d70ae768383fdb27",
 	"flowShift opArt stripes at 0.15": "2a333d6906beff6b",
 	"flowShift opArt stripes at 0.4": "00e2853bb16afa72",
 	"flowShift opArt stripes at 0.85": "2a333d6906beff6b",
+	"flowShift opArt dots at 0.15": "e7767c696f312e0c",
+	"flowShift opArt dots at 0.4": "d33aac929bbfbdfb",
+	"flowShift opArt dots at 0.85": "e7767c696f312e0c",
+	"flowShift opArt cubes at 0.15": "178e2a7f9eac9c44",
+	"flowShift opArt cubes at 0.4": "d99092a078e29a50",
+	"flowShift opArt cubes at 0.85": "178e2a7f9eac9c44",
+	"flowShift opArt tunnel at 0.15": "6f6962a8809eaaf0",
+	"flowShift opArt tunnel at 0.4": "3aedd43328e44716",
+	"flowShift opArt tunnel at 0.85": "6f6962a8809eaaf0",
 	"example transit at 0.15": "771f2dbf334852db",
 	"example transit at 0.4": "65dfba91f285070e",
 	"example transit at 0.85": "58d62f9863f4b7b5",
@@ -3102,7 +3135,14 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 				]
 			: [],
 	),
-	...["checks", "stripes"].map((variant): (typeof MOVING)[number] => [
+	[
+		"setting opArt.tunnels x y",
+		{
+			pattern: withTunnels,
+			motion: outAndBack({ "opArt.tunnels.t2.x": [0.74, 0.6], "opArt.tunnels.t2.y": [0.3, 0.55] }),
+		},
+	],
+	...["checks", "stripes", "dots", "cubes", "tunnel"].map((variant): (typeof MOVING)[number] => [
 		`flowShift opArt ${variant}`,
 		{ pattern: { ...withWarp({}), variant }, motion: outAndBack({ flowShift: [0, 0.7] }) },
 	]),
