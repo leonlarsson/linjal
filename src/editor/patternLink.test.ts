@@ -4,12 +4,13 @@ import { checkDoc } from "#/doc/check";
 import { buildDisplayList } from "#/doc/displayList";
 import { PATTERN_MOTIONS, startingTune } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
-import { EXAMPLE_PATTERN } from "#/lib/agentGuide";
+import { agentIndex, EXAMPLE_PATTERN } from "#/lib/agentGuide";
 
 import {
 	DEFAULT_GRID,
 	docOfPicture,
 	gridTilesOf,
+	MOST_PICTURE_SIDE,
 	PATTERN_LINK_VERSION,
 	patternFromLink,
 	patternToLink,
@@ -43,7 +44,18 @@ describe("a pattern in a link", () => {
 			FALLBACK,
 		);
 		expect(held?.settings).toEqual({ ...DEFAULT_PATTERN, kind: "waves" });
-		expect(held).toMatchObject({ width: 4096, height: 16 });
+		expect(held).toMatchObject({ width: MOST_PICTURE_SIDE, height: 16 });
+	});
+
+	it("opens at the size it asks for, up to 8K, and keeps its shape past that", () => {
+		const sizeOf = (width: number, height: number) => {
+			const { settings, grid } = FALLBACK;
+			const read = patternFromLink(patternToLink({ settings, grid, width, height }), FALLBACK);
+			return read && [read.width, read.height];
+		};
+		expect(sizeOf(7680, 4320)).toEqual([7680, 4320]);
+		expect(sizeOf(15360, 8640)).toEqual([8192, 4608]);
+		expect(sizeOf(4500, 9000)).toEqual([4096, 8192]);
 	});
 
 	it("makes a grid of random patterns, one to a tile, each inside its tile", () => {
@@ -170,6 +182,10 @@ describe("a link's version", () => {
 describe("the agents' guide", () => {
 	it("writes its example link for this version of the generator", () => {
 		expect(EXAMPLE_PATTERN.v).toBe(PATTERN_LINK_VERSION);
+	});
+
+	it("says how large a picture can be", () => {
+		expect(agentIndex("https://linjal.app", [])).toContain(`in pixels, 16 to ${MOST_PICTURE_SIDE}`);
 	});
 });
 

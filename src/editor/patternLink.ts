@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { LARGEST_SIDE } from "#/doc/artboard";
 import { newDoc } from "#/doc/makers";
 import {
 	PatternMotionSchema,
@@ -187,13 +188,21 @@ export const docOfPicture = (picture: IPatternPicture) => {
 	return newDoc({ name, width, height, ...made, ...(animation && { animation }) });
 };
 
-/** The largest side a pattern's picture can have. */
-export const MOST_PICTURE_SIDE = 4096;
+/** The largest side a pattern's picture can have: an artboard's, since it opens in the editor as one. */
+export const MOST_PICTURE_SIDE = LARGEST_SIDE;
 
-const sideOf = (value: unknown, fallback: number) =>
-	typeof value === "number" && Number.isFinite(value)
-		? Math.min(Math.max(Math.round(value), 16), MOST_PICTURE_SIDE)
-		: fallback;
+/** The size a link asks for, within what a picture can be: one that's too large keeps its shape. */
+const sizeOf = (held: Record<string, unknown>, fallback: { width: number; height: number }) => {
+	const sideOf = (value: unknown, other: number) =>
+		typeof value === "number" && Number.isFinite(value) ? value : other;
+	const width = sideOf(held.width, fallback.width);
+	const height = sideOf(held.height, fallback.height);
+	const fits = Math.min(MOST_PICTURE_SIDE / Math.max(width, height, 1), 1);
+	return {
+		width: Math.max(Math.round(width * fits), 16),
+		height: Math.max(Math.round(height * fits), 16),
+	};
+};
 
 /**
  * The settings without the groups only other kinds go by, where nothing in them was changed, so
@@ -368,16 +377,13 @@ export const pictureOfHeld = (
 					}
 				: (held.grid ?? {}),
 		);
-		const width = sideOf(held.width, fallback.width);
-		const height = sideOf(held.height, fallback.height);
 		// Motion came after version 2 without changing what anything draws, so it needs no version:
 		// a link without it, or with one that can't be read, is still.
 		const motion = PatternMotionSchema.safeParse(held.motion);
 		return {
 			settings: settings.data,
 			grid: grid.success ? grid.data : DEFAULT_GRID,
-			width,
-			height,
+			...sizeOf(held, fallback),
 			...(motion.success && motion.data.tracks.length > 0 && { motion: motion.data }),
 		};
 	} catch {
