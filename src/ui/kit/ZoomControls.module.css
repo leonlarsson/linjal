@@ -14,14 +14,14 @@
 
 /* In a narrow bar (a phone's), Fit is left to the zoom's menu, which has it, so what's beside it
    isn't cut. It goes by the bar's own width, since the bar can be under half a window. */
-@container bottom-bar (max-width: 420px) {
+@container bottom-bar (max-width: 520px) {
 	.zoom > :first-child {
 		display: none;
 	}
 }
 
-/* In the narrowest the zoom is its menu alone; fingers pinch to zoom anyway. */
-@container bottom-bar (max-width: 380px) {
+/* On a phone the zoom is its menu alone: fingers pinch to zoom, and what's beside it needs the room. */
+@container bottom-bar (max-width: 470px) {
 	.zoom > :not(:nth-child(3)) {
 		display: none;
 	}
