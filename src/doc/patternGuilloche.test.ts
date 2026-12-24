@@ -204,12 +204,14 @@ describe("Guilloche", () => {
 				? one.options.map(({ value }) => value)
 				: one.type === "switch"
 					? [true, false]
-					: (one.suffix === "°"
-							? [-70, 10, 40]
-							: [one.min, (one.min + one.max) / 2, one.max].map(
-									(value) => Math.round(value / one.step) * one.step,
-								)
-						).map((value) => value / (one.by ?? 1));
+					: one.type === "color"
+						? ["#3366cc"]
+						: (one.suffix === "°"
+								? [-70, 10, 40]
+								: [one.min, (one.min + one.max) / 2, one.max].map(
+										(value) => Math.round(value / one.step) * one.step,
+									)
+							).map((value) => value / (one.by ?? 1));
 		const LISTS = [
 			["rosettes", ROSETTE_SETTINGS, "medallion"],
 			["ribbons", RIBBON_SETTINGS, "banknote"],

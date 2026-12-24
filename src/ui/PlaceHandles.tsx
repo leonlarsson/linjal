@@ -1,15 +1,26 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import { type PointerEvent, useRef } from "react";
+import { type PointerEvent, useRef, useState } from "react";
 
-import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
+import { type IPlacedItem, type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
 import { boxInsideMargin } from "#/doc/patterns";
 import type { TVec } from "#/lib/math";
 
-import { Button, Segmented } from "./kit";
+import {
+	Button,
+	Menu,
+	MenuPopup,
+	MenuRadioGroup,
+	MenuRadioItem,
+	MenuTrigger,
+	Segmented,
+} from "./kit";
 
 import styles from "./PlaceHandles.module.css";
 
-/** A pattern's hotspots, peaks, orbs, shapes, warps, rosettes or ribbons placed by clicking the picture, while the mode for it is on. */
+/**
+ * A pattern's hotspots, peaks, orbs, shapes, warps, rosettes and ribbons or a city's parks placed by
+ * clicking the picture, while the mode for it is on.
+ */
 export interface IPlacingOnPicture {
 	list: IPlacedList;
 	/** The pattern's margin: a place is a share of what's inside it. */
@@ -28,6 +39,12 @@ export interface IPlacingOnPicture {
 
 /** How far a handle is dragged, in px, before it moves: a click only picks it. */
 const DRAG_START = 3;
+
+/** How near a handle a press takes it, in px, where several lie so close that they cover each other. */
+const HANDLE_REACH = 12;
+
+/** How many things a click can add are shown side by side: more are in a menu. */
+const MOST_SIDE_BY_SIDE = 6;
 
 interface IPlacingBarProps {
 	placing: IPlacingOnPicture;
@@ -50,22 +67,47 @@ export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 					: `That's ${list.most} ${list.names.toLowerCase()}, the most there can be. ${howToMove}`}
 			</span>
 
-			{adds && added && (
+			{adds && added && adds.length > MOST_SIDE_BY_SIDE && (
+				<Menu>
+					<MenuTrigger label={`A click adds: ${added.label}`} button={{ icon: "plus" }}>
+						{added.label}
+					</MenuTrigger>
+
+					<MenuPopup align="end">
+						<MenuRadioGroup value={added.value} onValueChange={onAddingChange}>
+							{adds.map(({ value, label }) => (
+								<MenuRadioItem key={value} value={value} label={label} />
+							))}
+						</MenuRadioGroup>
+					</MenuPopup>
+				</Menu>
+			)}
+
+			{adds && added && adds.length <= MOST_SIDE_BY_SIDE && (
 				<Segmented
 					label="A click adds"
-					size="sm"
+					size="bar"
 					value={added.value}
 					options={adds}
 					onChange={onAddingChange}
 				/>
 			)}
 
-			<Button size="sm" icon="check" onClick={onDone}>
+			<Button icon="check" onClick={onDone}>
 				Done
 			</Button>
 		</div>
 	);
 };
+
+interface IDrag {
+	id: string;
+	from: TVec;
+	at: TVec;
+	moved: boolean;
+	/** What a press that doesn't move picks: the next one there, where the picked one covers others. */
+	under: string | null;
+}
 
 interface IPlaceHandlesProps {
 	placing: IPlacingOnPicture;
@@ -91,13 +133,21 @@ export const shareInPicture = (
 	return share.every((one) => one >= 0 && one <= 1) ? share : null;
 };
 
-/** A handle on each thing placed, numbered as its list is, laid over the picture. */
+/** What an item is called on the picture: with its number in the list, unless it's the only one. */
+const calledOf = (list: IPlacedList, item: IPlacedItem) => {
+	const name = item.name ?? list.name;
+	const isAlone = list.items.filter((one) => (one.name ?? list.name) === name).length === 1;
+	return isAlone ? name : `${name} ${list.items.indexOf(item) + 1}`;
+};
+
+/** A handle on each thing placed, laid over the picture: a dot, and what it is once it's pointed at or picked. */
 export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => {
 	const { list, margin, onPick, onMove } = placing;
 	// As in the list: the one picked there, else the last.
 	const picked = pickedIn(list.items, placing.pickedId);
 	const { box } = boxInsideMargin({ minX: 0, minY: 0, maxX: width, maxY: height }, margin);
-	const drag = useRef<{ from: TVec; at: TVec; moved: boolean } | null>(null);
+	const drag = useRef<IDrag | null>(null);
+	const [pointedId, setPointedId] = useState<string | null>(null);
 	useHotkeys([
 		{ hotkey: "Escape", callback: placing.onDone, options: { meta: { name: "Done placing" } } },
 		...(["Delete", "Backspace"] as const).map((hotkey) => ({
@@ -115,12 +165,53 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 	]);
 	const size = { width: box.maxX - box.minX, height: box.maxY - box.minY };
 	const tip = picked?.tipIn?.(size);
-	const move = (event: PointerEvent<HTMLButtonElement>, id: string, isTip = false) => {
+	const standOf = (item: IPlacedItem) => item.standIn?.(size) ?? item.y;
+	const pickedStand = picked ? standOf(picked) : 0;
+	/** Its name is over it, unless there's no room or its tip is there. */
+	const isNamedUnder = (item: IPlacedItem) => {
+		const stand = standOf(item);
+		return stand < 0.1 || (stand < 0.93 && item === picked && tip !== undefined && tip < stand);
+	};
+	/** The handles a press reaches, the nearest first. */
+	const reachedBy = (event: PointerEvent<HTMLButtonElement>) => {
+		const room = event.currentTarget.parentElement?.getBoundingClientRect();
+		if (!room) {
+			return [];
+		}
+		return list.items
+			.filter((item) => !item.isEverywhere)
+			.map((item) => {
+				const x = room.left + item.x * room.width - event.clientX;
+				const y = room.top + standOf(item) * room.height - event.clientY;
+				return { item, away: Math.hypot(x, y) };
+			})
+			.filter(({ away }) => away <= HANDLE_REACH)
+			.sort((a, b) => a.away - b.away)
+			.map(({ item }) => item);
+	};
+	const grab = (event: PointerEvent<HTMLButtonElement>, own: IPlacedItem) => {
+		event.currentTarget.setPointerCapture(event.pointerId);
+		const reached = reachedBy(event);
+		const isHeld = !!picked && reached.includes(picked);
+		// The picked one is dragged from under others too; a click goes on to the next one there.
+		const item = isHeld ? picked : (reached[0] ?? own);
+		drag.current = {
+			id: item.id,
+			from: [event.clientX, event.clientY],
+			at: [item.x, standOf(item)],
+			moved: false,
+			under: isHeld ? reached[(reached.indexOf(item) + 1) % reached.length].id : null,
+		};
+		onPick(item.id);
+	};
+	const move = (event: PointerEvent<HTMLButtonElement>, isTip = false) => {
 		const grabbed = drag.current;
 		const room = event.currentTarget.parentElement?.getBoundingClientRect();
 		if (!grabbed || !room) {
+			setPointedId(isTip ? null : (reachedBy(event)[0]?.id ?? null));
 			return;
 		}
+		const { id } = grabbed;
 		const by: TVec = [event.clientX - grabbed.from[0], event.clientY - grabbed.from[1]];
 		if (!grabbed.moved && Math.hypot(...by) < DRAG_START) {
 			return;
@@ -134,6 +225,13 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 		onMove(id, kept(grabbed.at[0] + by[0] / room.width), kept(grabbed.at[1] + by[1] / room.height));
 	};
 	const drop = () => {
+		const dropped = drag.current;
+		drag.current = null;
+		if (dropped?.under && !dropped.moved) {
+			onPick(dropped.under);
+		}
+	};
+	const letGo = () => {
 		drag.current = null;
 	};
 	return (
@@ -153,24 +251,29 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 						type="button"
 						className={styles.handle}
 						data-list={list.id}
-						style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%` }}
+						style={{ left: `${item.x * 100}%`, top: `${standOf(item) * 100}%` }}
 						aria-label={`${item.name ?? list.name} ${place + 1} on the picture`}
 						aria-pressed={item === picked}
-						onClick={() => onPick(item.id)}
-						onPointerDown={(event) => {
-							event.currentTarget.setPointerCapture(event.pointerId);
-							drag.current = {
-								from: [event.clientX, event.clientY],
-								at: [item.x, item.y],
-								moved: false,
-							};
-							onPick(item.id);
+						data-pointed={item.id === pointedId || undefined}
+						onClick={(event) => {
+							// By the keyboard: a press has picked already.
+							if (event.detail === 0) {
+								onPick(item.id);
+							}
 						}}
-						onPointerMove={(event) => move(event, item.id)}
+						onPointerDown={(event) => grab(event, item)}
+						onPointerMove={(event) => move(event)}
+						onPointerLeave={() => setPointedId(null)}
 						onPointerUp={drop}
-						onPointerCancel={drop}
+						onPointerCancel={letGo}
 					>
-						{place + 1}
+						<span
+							className={styles.name}
+							data-side={item.x < 0.12 ? "right" : item.x > 0.88 ? "left" : undefined}
+							data-under={isNamedUnder(item) || undefined}
+						>
+							{calledOf(list, item)}
+						</span>
 					</button>
 				),
 			)}
@@ -181,8 +284,8 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 						className={styles.stem}
 						style={{
 							left: `${picked.x * 100}%`,
-							top: `${Math.min(tip, picked.y) * 100}%`,
-							height: `${Math.abs(tip - picked.y) * 100}%`,
+							top: `${Math.min(tip, pickedStand) * 100}%`,
+							height: `${Math.abs(tip - pickedStand) * 100}%`,
 						}}
 					/>
 
@@ -190,18 +293,20 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 						type="button"
 						className={styles.tip}
 						style={{ left: `${picked.x * 100}%`, top: `${tip * 100}%` }}
-						aria-label={`${list.tipName} of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
+						aria-label={`${picked.tipName ?? list.tipName} of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
 						onPointerDown={(event) => {
 							event.currentTarget.setPointerCapture(event.pointerId);
 							drag.current = {
+								id: picked.id,
 								from: [event.clientX, event.clientY],
 								at: [picked.x, tip],
 								moved: false,
+								under: null,
 							};
 						}}
-						onPointerMove={(event) => move(event, picked.id, true)}
+						onPointerMove={(event) => move(event, true)}
 						onPointerUp={drop}
-						onPointerCancel={drop}
+						onPointerCancel={letGo}
 					/>
 				</>
 			)}

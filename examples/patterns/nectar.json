@@ -1,0 +1,20 @@
+{
+	"name": "Nectar",
+	"note": "Hexagons in place of circles, a few of them very large among small: with one family of ambers, the sizes do the work.",
+	"v": 9,
+	"pattern": {
+		"kind": "bubbles",
+		"seed": 5,
+		"count": 60,
+		"size": 190,
+		"markShape": "hexagon",
+		"colors": [
+			"#ffb52e",
+			"#f07f13",
+			"#fff0c2",
+			"#7a3b0c"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

@@ -1,0 +1,65 @@
+/* The looks, three to a row, each a picture of the pattern in hand over its name. */
+.looks {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px 6px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.look {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+	color: var(--text-muted);
+	font-size: 11px;
+	text-align: center;
+	cursor: pointer;
+}
+
+.picture {
+	display: block;
+	width: 100%;
+	aspect-ratio: 8 / 5;
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	outline: 1px solid var(--border-strong);
+	outline-offset: -1px;
+}
+
+.look:hover .picture {
+	outline-color: var(--text-muted);
+}
+
+.look[aria-pressed="true"] {
+	color: var(--text);
+	font-weight: 600;
+}
+
+.look[aria-pressed="true"] .picture,
+.look:focus-visible .picture {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* A finish's icon as its row shows it, as wide as the other rows' samples. */
+.sample {
+	display: grid;
+	flex: 0 0 28px;
+	place-items: center;
+	height: 16px;
+	border-radius: var(--radius-sm);
+	background: var(--control-on);
+	color: var(--text);
+}

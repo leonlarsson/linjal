@@ -100,7 +100,7 @@ const FileMenu = () => {
 
 			<MenuItem label="Open…" shortcut={keys("Mod+O")} onClick={() => void openDocFromFile()} />
 
-			<MenuItem label="Import…" onClick={pickFilesToImport} />
+			<MenuItem label="Import…" onClick={() => pickFilesToImport()} />
 
 			<MenuItem label="Paste SVG code…" onClick={() => setDialog("pasteSvg")} />
 
@@ -115,6 +115,8 @@ const FileMenu = () => {
 			<MenuItem label="Save as…" shortcut={keys("Mod+Shift+S")} onClick={() => void saveDocAs()} />
 
 			<MenuItem label="Export…" shortcut={keys("Mod+E")} onClick={() => setDialog("export")} />
+
+			<MenuItem label="Print…" shortcut={keys("Mod+P")} onClick={() => setDialog("print")} />
 
 			<MenuItem label="Share this document…" onClick={() => setDialog("share")} />
 		</MenuBarMenu>

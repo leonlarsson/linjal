@@ -1,0 +1,77 @@
+import { openPatternPage } from "#/editor/persistence";
+import { useEditor } from "#/editor/store";
+import { APP_NAME } from "#/lib/app";
+
+import { Button, IconButton } from "../kit";
+import { PageSwitch } from "../PageSwitch";
+import { SupportLink } from "../SupportLink";
+import { TopBar } from "../TopBar";
+import type { useKeptDocs } from "../useKeptDocs";
+import { useMediaQuery, useNarrowLayout, useTinyLayout } from "../useMediaQuery";
+
+import { HomeFileMenu } from "./HomeFileMenu";
+
+/** Too narrow for the File menu too: the row under the bar has the ways in it holds. */
+const NO_ROOM_FOR_MENU = "(max-width: 345px)";
+
+interface IHomeBarProps {
+	kept: ReturnType<typeof useKeptDocs>["kept"];
+}
+
+/** The start page's bar: the switch to the patterns page, what opens or starts something, and what's about the app. */
+export const HomeBar = ({ kept }: IHomeBarProps) => {
+	const setDialog = useEditor((s) => s.setDialog);
+	const isNarrow = useNarrowLayout();
+	const isTiny = useTinyLayout();
+	const hasNoRoom = useMediaQuery(NO_ROOM_FOR_MENU);
+	return (
+		<TopBar
+			keepsName={!isTiny}
+			narrow="ends"
+			lead={
+				<>
+					<PageSwitch current="editor" onGoToPatterns={() => void openPatternPage()} />
+
+					{!hasNoRoom && <HomeFileMenu kept={kept} />}
+				</>
+			}
+			trail={
+				isNarrow ? (
+					<>
+						<SupportLink isCompact />
+
+						<IconButton
+							icon="info"
+							label={`About ${APP_NAME}`}
+							onClick={() => setDialog("about")}
+						/>
+
+						<IconButton icon="book" label="Guide" onClick={() => setDialog("guide")} />
+
+						<IconButton
+							icon="settings"
+							label="Preferences"
+							onClick={() => setDialog("preferences")}
+						/>
+					</>
+				) : (
+					<>
+						<Button variant="ghost" onClick={() => setDialog("about")}>
+							About
+						</Button>
+
+						<Button variant="ghost" onClick={() => setDialog("guide")}>
+							Guide
+						</Button>
+
+						<Button variant="ghost" onClick={() => setDialog("preferences")}>
+							Preferences
+						</Button>
+
+						<SupportLink />
+					</>
+				)
+			}
+		/>
+	);
+};

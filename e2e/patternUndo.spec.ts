@@ -19,8 +19,8 @@ const openOnSquares = async (page: Page) => {
 	);
 };
 
-const undo = (page: Page) => page.getByRole("button", { name: "Undo" });
-const redo = (page: Page) => page.getByRole("button", { name: "Redo" });
+const undo = (page: Page) => page.getByRole("button", { name: "Undo", exact: true });
+const redo = (page: Page) => page.getByRole("button", { name: "Redo", exact: true });
 
 test("the patterns page undoes and redoes throws, drags and typing, a step each", async ({
 	page,
@@ -103,7 +103,7 @@ test("on a phone Undo and Redo are beside the throws, and nothing in the bars is
 		await page.getByRole("button", { name: /^Random(ize)?$/ }).click();
 		await expect(undo(page)).toBeEnabled();
 		for (const name of ["Undo", "Redo", "Search every setting"]) {
-			const box = await page.getByRole("button", { name }).boundingBox();
+			const box = await page.getByRole("button", { name, exact: true }).boundingBox();
 			expect(box && box.x >= 0 && box.x + box.width <= width, `${name} at ${width}`).toBe(true);
 		}
 		await undo(page).click();
@@ -148,8 +148,8 @@ test("in the editor's pattern dialog Ctrl+Z is for the pattern, not the drawing 
 	await page.keyboard.press("Control+z");
 	expect(await read(page, (s) => s.past.length)).toBe(steps);
 	await dialog.getByRole("button", { name: "Randomize" }).click();
-	await expect(dialog.getByRole("button", { name: "Undo" })).toBeEnabled();
-	await dialog.getByRole("button", { name: "Undo" }).click();
+	await expect(dialog.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
+	await dialog.getByRole("button", { name: "Undo", exact: true }).click();
 	await expect.poll(value).toBe(at);
 	// Closed, the drawing's undo is the editor's again.
 	await dialog.getByRole("button", { name: "Cancel" }).click();

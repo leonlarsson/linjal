@@ -8,7 +8,8 @@ interface IColorSetsProps {
 	sets: IColorSet[];
 	/** The colors in use: a set that's just these is shown pressed. */
 	colors: string[];
-	onPick: (colors: string[]) => void;
+	/** A set taken, or colors made up on the spot, which are no set's. */
+	onPick: (colors: string[], set?: IColorSet) => void;
 	/** Names them as a group of their own, where there's more than one. */
 	label?: string;
 	/** Ends on a throw of the dice: colors made up on the spot that go together. */
@@ -25,7 +26,7 @@ export const ColorSets = ({ sets, colors, onPick, label, hasRandom }: IColorSets
 					className={styles.set}
 					aria-label={set.name}
 					aria-pressed={set.colors.join() === colors.join()}
-					onClick={() => onPick(set.colors)}
+					onClick={() => onPick(set.colors, set)}
 				>
 					{set.colors.map((color) => (
 						<span key={color} style={{ background: color }} />

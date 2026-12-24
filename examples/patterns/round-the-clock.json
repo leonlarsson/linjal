@@ -1,0 +1,137 @@
+{
+	"name": "Round the clock",
+	"note": "A whole day in one loop, from ten in the morning round to ten (`city.hour` 10 to 34): it lingers at both golden hours and hurries through noon and the small hours. Navy towers stay dark by day, so their windows are the first to be seen in the evening.",
+	"v": 10,
+	"pattern": {
+		"kind": "isometricCity",
+		"variant": "metropolis",
+		"seed": 5,
+		"size": 66,
+		"height": 0.55,
+		"stray": 0.65,
+		"colors": [
+			"#e6e9d8",
+			"#6fae8e",
+			"#e6bf63",
+			"#f0855a",
+			"#27456b"
+		],
+		"city": {
+			"hour": 10,
+			"fullness": 0.9,
+			"greenery": 0.7,
+			"places": [
+				{
+					"id": "p1",
+					"kind": "center",
+					"x": 0.42,
+					"y": 0.46,
+					"reach": 0.5,
+					"height": 0.9
+				},
+				{
+					"id": "p2",
+					"kind": "lake",
+					"x": 0.72,
+					"y": 0.55,
+					"reach": 0.2
+				},
+				{
+					"id": "p3",
+					"kind": "park",
+					"x": 0.2,
+					"y": 0.8,
+					"reach": 0.16
+				},
+				{
+					"id": "p4",
+					"kind": "tower",
+					"x": 0.5,
+					"y": 0.56,
+					"height": 0.85,
+					"top": "spire"
+				},
+				{
+					"id": "p5",
+					"kind": "center",
+					"x": 0.85,
+					"y": 0.88,
+					"reach": 0.3,
+					"height": -0.7,
+					"style": "oldTown"
+				}
+			],
+			"clouds": [
+				{
+					"id": "c1",
+					"amount": 0.3
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "city.hour",
+				"keys": [
+					{
+						"id": "city.hour-0",
+						"time": 0,
+						"value": 10,
+						"ease": "linear"
+					},
+					{
+						"id": "city.hour-1",
+						"time": 2.990769230769231,
+						"value": 14.5,
+						"ease": "linear"
+					},
+					{
+						"id": "city.hour-2",
+						"time": 13.310769230769234,
+						"value": 21.5,
+						"ease": "linear"
+					},
+					{
+						"id": "city.hour-3",
+						"time": 18.35076923076923,
+						"value": 28,
+						"ease": "linear"
+					},
+					{
+						"id": "city.hour-4",
+						"time": 22.670769230769235,
+						"value": 32,
+						"ease": "linear"
+					},
+					{
+						"id": "city.hour-5",
+						"time": 24,
+						"value": 34,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

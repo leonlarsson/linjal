@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
-import { EXAMPLE_SIZE, type IPatternExample } from "#/editor/patternExamples";
-import { DEFAULT_GRID, type IPatternPicture } from "#/editor/patternLink";
+import { settingsAt } from "#/doc/patternMotion";
+import { EXAMPLE_SIZE, type IPatternExample, pictureOfExample } from "#/editor/patternExamples";
+import type { IPatternPicture } from "#/editor/patternLink";
 import { drawDisplayList } from "#/render/drawCanvas";
 import { usePatternList } from "#/render/usePatternList";
-import { usePatternPicture } from "#/render/usePatternPicture";
+import { usePatternPicture, usePicturesWaiting } from "#/render/usePatternPicture";
 
 import { Icon } from "./kit";
 import { usePatternPlayback } from "./usePatternPlayback";
@@ -14,25 +15,24 @@ import styles from "./ExamplePicture.module.css";
 /** How wide a playing example is drawn: as fine as its still picture. */
 const PLAYED_WIDTH = 640;
 
-/** An example as a picture on the patterns page: its settings and motion at the size it's made for. */
-export const pictureOfExample = (example: IPatternExample): IPatternPicture => ({
-	settings: example.settings,
-	motion: example.motion,
-	grid: DEFAULT_GRID,
-	...EXAMPLE_SIZE,
-});
-
 /**
  * An example's loop, played over its still picture. Everything in it is made by workers, which
  * are there only while this is: one is mounted for the tile that plays, never for a list of them.
  */
-const PlayingPicture = ({ example }: { example: IPatternExample }) => {
+const PlayingPicture = ({
+	example,
+	opensAt,
+}: Required<Pick<IExamplePictureProps, "example" | "opensAt">>) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const picture = useRef<IPatternPicture>(null);
 	picture.current ??= pictureOfExample(example);
-	const { shownPicture, loop, setPlaying } = usePatternPlayback(picture.current);
-	const list = usePatternList(shownPicture, loop, { waits: true });
-	// From the loop's start once its first frame is made, so it moves on from the still picture.
+	const { shownPicture, loop, setPlaying } = usePatternPlayback(
+		picture.current,
+		false,
+		opensAt * example.seconds,
+	);
+	const list = usePatternList(shownPicture, loop, { waits: true, rests: usePicturesWaiting() });
+	// From where the still picture is, once its first frame is made, so it moves on from that.
 	const isReady = list !== null;
 	useEffect(() => {
 		if (isReady) {
@@ -57,23 +57,57 @@ const PlayingPicture = ({ example }: { example: IPatternExample }) => {
 	);
 };
 
-/** Its still picture, asked for as soon as this is there, which it is only in view. */
-const StillPicture = ({ example }: { example: IPatternExample }) => {
-	const address = usePatternPicture(`example ${example.id}`, () => ({
-		...pictureOfExample(example),
-		motion: undefined,
-	}));
+interface IStillPictureProps {
+	/** What the picture is kept by for the visit: two of the same are made once. */
+	id: string;
+	pictureOf: () => IPatternPicture;
+	/** Its first color, shown until it's made. */
+	groundColor: string;
+	/** In view: only then is it asked for, or held on to by the page. */
+	isNear: boolean;
+	/** What lies over it. */
+	children?: ReactNode;
+}
+
+const MadePicture = ({ id, pictureOf }: Pick<IStillPictureProps, "id" | "pictureOf">) => {
+	const address = usePatternPicture(id, pictureOf);
 	return address && <img className={styles.image} src={address} alt="" draggable={false} />;
 };
+
+/** A pattern as a small picture, as wide as the box it's in, made once it's near. */
+export const StillPicture = ({
+	id,
+	pictureOf,
+	groundColor,
+	isNear,
+	children,
+}: IStillPictureProps) => (
+	<span className={styles.picture} style={{ background: groundColor }}>
+		{isNear && <MadePicture id={id} pictureOf={pictureOf} />}
+
+		{children}
+	</span>
+);
 
 interface IExamplePictureProps {
 	example: IPatternExample;
 	/** In view: only then is its picture asked for, or held on to by the page. */
 	isNear: boolean;
 	isPlaying?: boolean;
+	/** How far into its loop it's shown and starts to play, from 0 to 1. */
+	opensAt?: number;
 	/** The mark of one that moves says how long its loop is, where there's room for it. */
 	saysLength?: boolean;
+	/** The mark of one that moves; none where it never plays. */
+	hasMark?: boolean;
 }
+
+/** An example's picture as it is so far into its loop, which is all of one that's still. */
+const stillOfExample = (example: IPatternExample, opensAt: number): IPatternPicture => ({
+	...pictureOfExample(example),
+	settings: settingsAt(example.settings, example.motion, opensAt * example.motion.duration),
+	motion: undefined,
+});
 
 /** An example's name for a screen reader, which says what the picture's mark shows. */
 export const saidOfExample = ({ name, kindName, seconds }: IPatternExample) =>
@@ -84,19 +118,24 @@ export const ExamplePicture = ({
 	example,
 	isNear,
 	isPlaying = false,
+	opensAt = 0,
 	saysLength = false,
+	hasMark = true,
 }: IExamplePictureProps) => (
-	<span className={styles.picture} style={{ background: example.groundColor }}>
-		{isNear && <StillPicture example={example} />}
+	<StillPicture
+		id={`example ${example.id} ${opensAt}`}
+		pictureOf={() => stillOfExample(example, opensAt)}
+		groundColor={example.groundColor}
+		isNear={isNear}
+	>
+		{isNear && isPlaying && <PlayingPicture example={example} opensAt={opensAt} />}
 
-		{isNear && isPlaying && <PlayingPicture example={example} />}
-
-		{example.seconds > 0 && (
+		{hasMark && example.seconds > 0 && (
 			<span className={styles.mark} aria-hidden>
 				<Icon name="play" size={10} />
 
 				{saysLength && <span>{example.seconds} s</span>}
 			</span>
 		)}
-	</span>
+	</StillPicture>
 );

@@ -1,7 +1,7 @@
 {
 	"name": "Filigree",
 	"note": "The style a guilloche starts as, sliding: the petals turn against their center while the ribbon runs on behind them and each ink moves along into the next, all of it back where it began after sixteen seconds.",
-	"v": 10,
+	"v": 12,
 	"pattern": {
 		"kind": "guilloche",
 		"size": 7,

@@ -24,7 +24,7 @@ import type { TDotShape, TPoint, TShape } from "./schema";
 const MOST_SPECKS = 36_000;
 
 /** An ordered grid of thresholds twice as fine as the last, from the smallest up. */
-const bayerOf = (side: number): number[][] => {
+export const bayerOf = (side: number): number[][] => {
 	if (side === 1) {
 		return [[0]];
 	}

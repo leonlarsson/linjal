@@ -4,9 +4,10 @@ import { PATTERNS_PREVIEW_IMAGE, pageHead } from "#/lib/head";
 import { PatternPage } from "#/ui/PatternPage";
 
 // The pattern generator as a page of its own, for someone who wants a background and nothing
-// else. Drawn on a canvas from what the link holds: nothing to render on a server.
+// else. It's drawn on a canvas in the browser: `data-only`, so the server sends its head and no
+// more. The page about each kind is beside it (`patterns_.$kind.tsx`), not inside it.
 export const Route = createFileRoute("/patterns")({
-	ssr: false,
+	ssr: "data-only",
 	head: () =>
 		pageHead({
 			title: "Pattern generator",

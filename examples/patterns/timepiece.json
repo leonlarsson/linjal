@@ -1,7 +1,7 @@
 {
 	"name": "Timepiece",
 	"note": "A steel dial cut with rays, its small dial turning against the large one, while a broad sheen sweeps across as if the watch were tilted.",
-	"v": 10,
+	"v": 12,
 	"pattern": {
 		"kind": "guilloche",
 		"size": 7,

@@ -14,6 +14,7 @@ import {
 	type TPatternSettings,
 	type TPatternTarget,
 } from "#/editor/patterns";
+import { startHistory } from "#/editor/pictureHistory";
 import { editor, useEditor } from "#/editor/store";
 
 import { Dialog, SegmentedField, SwitchField } from "./kit";
@@ -47,16 +48,18 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 	// The column shows the settings as they are at the playhead, as the inspector shows a shape.
 	// Both are one picture, as on the patterns page, so they're undone and redone as there; its size
 	// and grid say nothing here.
-	const [opening] = useState(() => ({
-		settings: startsFrom(),
-		motion: {
-			...(kept && groupId ? motionOfGroup(editor().doc, groupId) : STILL),
-			duration: editor().doc.animation.duration,
-		},
-		grid: DEFAULT_GRID,
-		width: 1,
-		height: 1,
-	}));
+	const [opening] = useState(() =>
+		startHistory({
+			settings: startsFrom(),
+			motion: {
+				...(kept && groupId ? motionOfGroup(editor().doc, groupId) : STILL),
+				duration: editor().doc.animation.duration,
+			},
+			grid: DEFAULT_GRID,
+			width: 1,
+			height: 1,
+		}),
+	);
 	const { picture, setPicture, undoneTo, redoneTo, undo, redo } = usePictureHistory(opening);
 	const { settings, motion = STILL } = picture;
 	// Ctrl+Z is for the pattern in hand while this is open, not for the drawing behind it.

@@ -36,6 +36,24 @@ const makeLoop = (page: Page, closes = true) =>
 		closes,
 	);
 
+/** The background's color in an animated SVG so many seconds after it began to play. */
+const colorIn = (page: Page, svg: string, seconds: number) =>
+	page.evaluate(
+		([text, time]) => {
+			const holder = document.createElement("div");
+			holder.innerHTML = text;
+			document.body.append(holder);
+			const root = holder.firstElementChild as SVGSVGElement;
+			root.pauseAnimations();
+			root.setCurrentTime(time);
+			const drawn = root.querySelector("path:not(clipPath path)") as SVGPathElement;
+			const color = getComputedStyle(drawn).fill;
+			holder.remove();
+			return (color.match(/[\d.]+/g) ?? []).map(Number);
+		},
+		[svg, seconds] as const,
+	);
+
 /** A GIF of the open document, read back: how long each frame shows, and its color in the middle. */
 const gifOf = (
 	page: Page,
@@ -265,7 +283,7 @@ test("a video is smaller at a lower quality, and as long", async ({ page }) => {
 	expect(low).toBeLessThan(best * 0.6);
 });
 
-test("an animated SVG is made at the frame rate picked for it, and never shows nothing", async ({
+test("an animated SVG is as smooth at any frame rate, and moves between its frames", async ({
 	page,
 }) => {
 	await openEditor(page);
@@ -273,37 +291,36 @@ test("an animated SVG is made at the frame rate picked for it, and never shows n
 	await act(page, (s) => s.setDialog("export"));
 	const dialog = page.getByRole("dialog", { name: "Export" });
 	await dialog.getByRole("tab", { name: "Animated SVG" }).click();
+	await expect(dialog.getByText("2 s, repeats forever")).toBeVisible();
 	// It starts on the document's own rate.
-	await expect(dialog.getByText("20 frames at 10 fps, 2 s, repeats forever")).toBeVisible();
+	await expect(dialog.getByRole("combobox", { name: "Frame rate" })).toContainText("10 fps");
+	const saved = async () => {
+		const download = page.waitForEvent("download");
+		await dialog.getByRole("button", { name: "Export animated SVG" }).click();
+		const text = await readFile(await (await download).path(), "utf8");
+		await act(page, (s) => s.setDialog("export"));
+		return text;
+	};
+	const slow = await saved();
 	await dialog.getByRole("combobox", { name: "Frame rate" }).click();
 	await page.getByRole("option", { name: "60 fps" }).click();
-	await expect(dialog.getByText("120 frames at 60 fps, 2 s, repeats forever")).toBeVisible();
-	const download = page.waitForEvent("download");
-	await dialog.getByRole("button", { name: "Export animated SVG" }).click();
-	const svg = await readFile(await (await download).path(), "utf8");
-	const shown = await page.evaluate((text) => {
-		const holder = document.createElement("div");
-		holder.innerHTML = text;
-		document.body.append(holder);
-		const frames = [...holder.querySelectorAll(".f")];
-		const animations = holder.getAnimations({ subtree: true });
-		for (const animation of animations) {
-			animation.pause();
-		}
-		// The second time round, when every frame has begun.
-		let blankCount = 0;
-		for (let time = 2000; time < 4000; time += 1.7) {
-			for (const animation of animations) {
-				animation.currentTime = time;
-			}
-			if (!frames.some((frame) => getComputedStyle(frame).visibility === "visible")) {
-				blankCount++;
-			}
-		}
-		holder.remove();
-		return { frameCount: frames.length, blankCount };
-	}, svg);
-	expect(shown).toEqual({ frameCount: 120, blankCount: 0 });
+	const fast = await saved();
+	// The one thing that moves is written once, however many frames it's looked at in.
+	expect(slow.match(/<animate/g)).toHaveLength(1);
+	expect(fast.match(/<animate/g)).toHaveLength(1);
+	expect(fast.length).toBeLessThan(slow.length * 2);
+	// Between two of its ten frames a second it's the color the document has then.
+	const right = await page.evaluate(async () => {
+		const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
+		const { parseColor } = await import("/src/lib/color.ts" as string);
+		const { doc } = globalThis.__editorStore.getState();
+		const { r, g, b } = parseColor(buildDisplayList(doc, 0.55).backdrop[0].fill.paint.color);
+		return [r, g, b] as number[];
+	});
+	const shown = await colorIn(page, slow, 0.55);
+	for (const [i, channel] of right.entries()) {
+		expect(Math.abs(shown[i] - channel)).toBeLessThan(4);
+	}
 });
 
 test("a loop is said to jump only when its ends look different", async ({ page }) => {
@@ -383,14 +400,17 @@ test("a part played back and forth comes home the way it went, in every format",
 		await new Promise((resolve) => video.addEventListener("loadedmetadata", resolve));
 		const text = await svg.text();
 		return {
-			svgFrames: text.split('class="f"').length - 1,
-			svgSeconds: /animation:f ([\d.]+)s/.exec(text)?.[1],
+			svgValues: /<animate [^>]*values="([^"]+)"/.exec(text)?.[1],
+			svgSeconds: /dur="([\d.]+)s"/.exec(text)?.[1],
 			videoSeconds: video.duration,
 			perSecond: doc.animation.framesPerSecond,
 			sheetFrames: sheetLayoutOf(doc, spanOf(doc, range)).count,
 		};
 	}, range);
-	expect(others.svgFrames).toBe(20);
+	const colors = others.svgValues?.split(";") ?? [];
+	expect(colors[0]).toBe("#f00");
+	expect(colors[(colors.length - 1) / 2]).toBe("#00f");
+	expect(colors).toEqual([...colors].reverse());
 	expect(others.svgSeconds).toBe("2");
 	expect(others.videoSeconds).toBeCloseTo(6, 1);
 	expect(others.sheetFrames).toBe(2 * others.perSecond);
@@ -566,30 +586,15 @@ test("an animation that doesn't end where it starts plays once, and stops on its
 	await expect(jumps).toHaveCount(0);
 	await dialog.getByRole("combobox", { name: "Frame rate" }).click();
 	await page.getByRole("option", { name: "15 fps" }).click();
-	await expect(dialog.getByText("31 frames at 15 fps, 2 s, plays once")).toBeVisible();
+	await expect(dialog.getByText("2 s, plays once")).toBeVisible();
 	const download = page.waitForEvent("download");
 	await dialog.getByRole("button", { name: "Export animated SVG" }).click();
 	const svg = await readFile(await (await download).path(), "utf8");
-	// Which frames show at a moment, by the browser's own clock for the file's animations.
-	const shown = await page.evaluate((text) => {
-		const holder = document.createElement("div");
-		holder.innerHTML = text;
-		document.body.append(holder);
-		const frames = [...holder.querySelectorAll<SVGGElement>(".f")];
-		const at = (seconds: number) => {
-			for (const animation of holder.getAnimations({ subtree: true })) {
-				animation.pause();
-				animation.currentTime = seconds * 1000;
-			}
-			return frames.flatMap((frame, i) =>
-				getComputedStyle(frame).visibility === "visible" ? [i] : [],
-			);
-		};
-		const result = [0.01, 1.01, 1.97, 2.01, 9].map(at);
-		holder.remove();
-		return result;
-	}, svg);
-	expect(shown).toEqual([[0], [15], [29], [30], [30]]);
+	expect(await colorIn(page, svg, 0.01)).not.toEqual(await colorIn(page, svg, 1.5));
+	// It ends on the very end of the animation and stays there.
+	const [, , end] = await colorIn(page, svg, 2);
+	expect(end).toBe(255);
+	expect(await colorIn(page, svg, 9)).toEqual(await colorIn(page, svg, 2));
 
 	// Asked to loop, it's warned about as any other.
 	await act(page, (s) => s.setDialog("export"));

@@ -1,0 +1,118 @@
+{
+	"name": "Rush hour",
+	"note": "Night streets wide enough to see down (`city.streetWidth` 1.7), full of cars that go exactly as many blocks as brings each onto the next one's place, so the loop has no seam. Teal low houses against violet towers keep the dark from being one color.",
+	"v": 10,
+	"pattern": {
+		"kind": "isometricCity",
+		"variant": "metropolis",
+		"seed": 1,
+		"size": 88,
+		"height": 0.5,
+		"stray": 0.65,
+		"colors": [
+			"#0b1236",
+			"#1f7fa8",
+			"#5a4fd0",
+			"#f0518a",
+			"#ffc46b"
+		],
+		"city": {
+			"hour": 20.3,
+			"fullness": 1,
+			"greenery": 0.4,
+			"blockSize": 4.5,
+			"streetWidth": 1.7,
+			"places": [
+				{
+					"id": "p1",
+					"kind": "center",
+					"x": 0.36,
+					"y": 0.5,
+					"reach": 0.5,
+					"height": 0.85
+				},
+				{
+					"id": "p2",
+					"kind": "center",
+					"x": 0.82,
+					"y": 0.6,
+					"reach": 0.3,
+					"height": 0.7
+				},
+				{
+					"id": "p3",
+					"kind": "lake",
+					"x": 0.6,
+					"y": 0.56,
+					"reach": 0.15
+				},
+				{
+					"id": "p4",
+					"kind": "tower",
+					"x": 0.4,
+					"y": 0.62,
+					"height": 0.8,
+					"top": "crown"
+				}
+			],
+			"traffic": [
+				{
+					"id": "v1",
+					"kind": "cars",
+					"amount": 1
+				},
+				{
+					"id": "v2",
+					"kind": "buses",
+					"amount": 0.14
+				},
+				{
+					"id": "v3",
+					"kind": "boats",
+					"amount": 0.6
+				}
+			],
+			"lights": [
+				{
+					"id": "l1",
+					"kind": "windows",
+					"amount": 0.42
+				},
+				{
+					"id": "l2",
+					"kind": "lamps",
+					"amount": 0.7
+				},
+				{
+					"id": "l3",
+					"kind": "beacons",
+					"amount": 0.8
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 20,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
