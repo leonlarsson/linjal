@@ -85,6 +85,8 @@ The patterns page makes one picture from a pattern's settings, at any size, and 
 
 To send someone to a kind of pattern and no pattern in particular, link to its page, which shows what it can be, with patterns to start from: ${origin}/patterns/<kind>, where <kind> is one of ${kindSlugs.join(", ")}.
 
+To send someone one ready-made pattern, link to an example's page, which shows it alone to look at, export, or edit a copy of, and is previewed with its own picture: ${origin}/patterns/examples/<id>, such as ${origin}/patterns/examples/canyon. ${origin}/sitemap.xml lists them all. The ids are for good.
+
 For example, one large V of red over a thinner grey stripe and black:
 
 \`\`\`json

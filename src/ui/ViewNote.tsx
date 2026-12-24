@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { APP_NAME } from "#/lib/app";
 
 import { Icon } from "./kit";
@@ -14,16 +16,18 @@ export const sharedByLinkWords = (expiresAt: string | null) =>
 
 interface IViewNoteProps {
 	/** Where it's from and what keeps it, said whole. */
-	children: string;
-	/** On a phone the name is here instead of in the bar, on a line of its own. */
+	children: ReactNode;
+	/** In a narrow window the name is here instead of in the bar, on a line of its own. */
 	name?: string;
+	/** At its end: the ways on to others like it. */
+	steps?: ReactNode;
 }
 
 /**
  * The line under a link preview's top bar (a document's or a pattern's): that it's only being
  * looked at, where it's from, and what keeps it.
  */
-export const ViewNote = ({ children, name }: IViewNoteProps) => (
+export const ViewNote = ({ children, name, steps }: IViewNoteProps) => (
 	<aside className={styles.note} aria-label="About this link">
 		<Icon name="eye" size={14} />
 
@@ -32,5 +36,7 @@ export const ViewNote = ({ children, name }: IViewNoteProps) => (
 
 			<p className={styles.words}>{children}</p>
 		</div>
+
+		{steps && <nav className={styles.steps}>{steps}</nav>}
 	</aside>
 );

@@ -16,8 +16,10 @@ import type { TPatternSettings } from "./patterns";
 
 /** A pattern to start from, still or moving: one click puts it in hand to change. */
 export interface IPatternExample {
-	/** Its file's name in `examples/patterns/`. */
+	/** Its file's name in `examples/patterns/`, and the end of its address: public, so it's for good. */
 	id: string;
+	/** Ids that lead to it as well: what it was called before, and those of examples taken out for it. */
+	formerIds: string[];
 	name: string;
 	/** What makes it work, for whoever makes the next one; the README lists it. */
 	note: string;
@@ -37,10 +39,11 @@ export interface IPatternExample {
 	motion: TPatternMotion;
 }
 
-/** What an example's file holds: a link's JSON, with its name and note beside it. */
+/** What an example's file holds: a link's JSON, with its name, its note and any ids it takes over beside it. */
 export interface IPatternExampleFile {
 	name?: string;
 	note?: string;
+	formerIds?: string[];
 	pattern?: { kind?: string; variant?: string; colors?: string[]; repeats?: boolean };
 	motion?: { duration?: number; tracks?: unknown[] };
 }
@@ -99,6 +102,7 @@ export const exampleOf = (id: string, file: IPatternExampleFile): IPatternExampl
 		id,
 		name,
 		note: file.note ?? "",
+		formerIds: file.formerIds ?? [],
 		kind,
 		family: family.id,
 		kindName: entry.name,

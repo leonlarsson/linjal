@@ -28,6 +28,8 @@ import { Route as ApiUserDocsIndexRouteImport } from './routes/api/user-docs/ind
 import { Route as ApiUserDocsIdRouteImport } from './routes/api/user-docs/$id'
 import { Route as ApiUserPatternsIndexRouteImport } from './routes/api/user-patterns/index'
 import { Route as ApiUserPatternsIdRouteImport } from './routes/api/user-patterns/$id'
+import { Route as PatternsExamplesIndexRouteImport } from './routes/patterns_.examples.index'
+import { Route as PatternsExamplesIdRouteImport } from './routes/patterns_.examples.$id'
 
 const EditorRoute = EditorRouteImport.update({
   id: '/_editor',
@@ -123,6 +125,16 @@ const ApiUserPatternsIdRoute = ApiUserPatternsIdRouteImport.update({
   path: '/api/user-patterns/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PatternsExamplesIndexRoute = PatternsExamplesIndexRouteImport.update({
+  id: '/patterns_/examples/',
+  path: '/patterns/examples/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatternsExamplesIdRoute = PatternsExamplesIdRouteImport.update({
+  id: '/patterns_/examples/$id',
+  path: '/patterns/examples/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof EditorIndexRoute
@@ -141,8 +153,10 @@ export interface FileRoutesByFullPath {
   '/api/starters/$id': typeof ApiStartersIdRoute
   '/api/user-docs/$id': typeof ApiUserDocsIdRoute
   '/api/user-patterns/$id': typeof ApiUserPatternsIdRoute
+  '/patterns/examples/$id': typeof PatternsExamplesIdRoute
   '/api/user-docs/': typeof ApiUserDocsIndexRoute
   '/api/user-patterns/': typeof ApiUserPatternsIndexRoute
+  '/patterns/examples/': typeof PatternsExamplesIndexRoute
 }
 export interface FileRoutesByTo {
   '/guide.md': typeof GuideDotmdRoute
@@ -161,8 +175,10 @@ export interface FileRoutesByTo {
   '/api/starters/$id': typeof ApiStartersIdRoute
   '/api/user-docs/$id': typeof ApiUserDocsIdRoute
   '/api/user-patterns/$id': typeof ApiUserPatternsIdRoute
+  '/patterns/examples/$id': typeof PatternsExamplesIdRoute
   '/api/user-docs': typeof ApiUserDocsIndexRoute
   '/api/user-patterns': typeof ApiUserPatternsIndexRoute
+  '/patterns/examples': typeof PatternsExamplesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -183,8 +199,10 @@ export interface FileRoutesById {
   '/api/starters/$id': typeof ApiStartersIdRoute
   '/api/user-docs/$id': typeof ApiUserDocsIdRoute
   '/api/user-patterns/$id': typeof ApiUserPatternsIdRoute
+  '/patterns_/examples/$id': typeof PatternsExamplesIdRoute
   '/api/user-docs/': typeof ApiUserDocsIndexRoute
   '/api/user-patterns/': typeof ApiUserPatternsIndexRoute
+  '/patterns_/examples/': typeof PatternsExamplesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -205,8 +223,10 @@ export interface FileRouteTypes {
     | '/api/starters/$id'
     | '/api/user-docs/$id'
     | '/api/user-patterns/$id'
+    | '/patterns/examples/$id'
     | '/api/user-docs/'
     | '/api/user-patterns/'
+    | '/patterns/examples/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/guide.md'
@@ -225,8 +245,10 @@ export interface FileRouteTypes {
     | '/api/starters/$id'
     | '/api/user-docs/$id'
     | '/api/user-patterns/$id'
+    | '/patterns/examples/$id'
     | '/api/user-docs'
     | '/api/user-patterns'
+    | '/patterns/examples'
   id:
     | '__root__'
     | '/_editor'
@@ -246,8 +268,10 @@ export interface FileRouteTypes {
     | '/api/starters/$id'
     | '/api/user-docs/$id'
     | '/api/user-patterns/$id'
+    | '/patterns_/examples/$id'
     | '/api/user-docs/'
     | '/api/user-patterns/'
+    | '/patterns_/examples/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -264,8 +288,10 @@ export interface RootRouteChildren {
   PatternsKindRoute: typeof PatternsKindRoute
   ApiUserDocsIdRoute: typeof ApiUserDocsIdRoute
   ApiUserPatternsIdRoute: typeof ApiUserPatternsIdRoute
+  PatternsExamplesIdRoute: typeof PatternsExamplesIdRoute
   ApiUserDocsIndexRoute: typeof ApiUserDocsIndexRoute
   ApiUserPatternsIndexRoute: typeof ApiUserPatternsIndexRoute
+  PatternsExamplesIndexRoute: typeof PatternsExamplesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -403,6 +429,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUserPatternsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/patterns_/examples/': {
+      id: '/patterns_/examples/'
+      path: '/patterns/examples'
+      fullPath: '/patterns/examples/'
+      preLoaderRoute: typeof PatternsExamplesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patterns_/examples/$id': {
+      id: '/patterns_/examples/$id'
+      path: '/patterns/examples/$id'
+      fullPath: '/patterns/examples/$id'
+      preLoaderRoute: typeof PatternsExamplesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -447,8 +487,10 @@ const rootRouteChildren: RootRouteChildren = {
   PatternsKindRoute: PatternsKindRoute,
   ApiUserDocsIdRoute: ApiUserDocsIdRoute,
   ApiUserPatternsIdRoute: ApiUserPatternsIdRoute,
+  PatternsExamplesIdRoute: PatternsExamplesIdRoute,
   ApiUserDocsIndexRoute: ApiUserDocsIndexRoute,
   ApiUserPatternsIndexRoute: ApiUserPatternsIndexRoute,
+  PatternsExamplesIndexRoute: PatternsExamplesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
