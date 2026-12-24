@@ -109,6 +109,19 @@ describe("an engraved line", () => {
 		expect(runs[0][runs[0].length - PER_KNOT]).toBeCloseTo(17, 1);
 	});
 
+	it("is moved by the hand only where it shows, so a steep edge doesn't swallow it", () => {
+		const cut = { xs: [0, 10, 20, 30], ys: [0, 0, 0, 0], widths: [2, 2, 2, 2] };
+		const waver = ({ ys }: { ys: number[] }) => {
+			ys.forEach((y, i) => {
+				ys[i] = y + 1;
+			});
+		};
+		const stops = { hides: (_: number, y: number) => Math.abs(y) - 0.5, waver };
+		const [run] = knotsOf(cut, stops, { spacing: 8, longest: 100 });
+		expect([run[0], run[run.length - PER_KNOT]]).toEqual([0, 30]);
+		expect(run[1]).toBe(1);
+	});
+
 	it("keeps to its course however wide it is, so none shifts under a light that moves", () => {
 		const heightAt = (x: number) => 9 * Math.sin(x / 23) + 3 * Math.sin(x / 9);
 		const xs = Array.from({ length: 121 }, (_, i) => i * 3);

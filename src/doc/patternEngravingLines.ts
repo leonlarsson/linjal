@@ -371,6 +371,11 @@ export interface IStops {
 	 * little.
 	 */
 	thins?: { over: number; to: number };
+	/**
+	 * The hand that cuts it, which moves it a little once it's known what shows of it: moved before,
+	 * it would be out of sight wherever its own surface falls away steeply.
+	 */
+	waver?: (cut: Pick<ICut, "xs" | "ys" | "widths">) => void;
 }
 
 /** How the outline of what lies behind draws in before the edge of what's in front of it. */
@@ -382,7 +387,7 @@ export const DRAWN_IN = { over: 1.6, to: 0 };
  */
 export const knotsOf = (
 	{ xs, ys, widths, depths, alongs, wholes, line = 0, flicksRound = 0 }: ICut,
-	{ hides, ends, thins = THINNED }: IStops,
+	{ hides, ends, thins = THINNED, waver }: IStops,
 	{ spacing, longest, shortest = 0 }: { spacing: number; longest: number; shortest?: number },
 ): TRun[] => {
 	const runs: TRun[] = [];
@@ -391,6 +396,7 @@ export const knotsOf = (
 	let pw: number[] = [];
 	const end = () => {
 		if (px.length > 1 && isLongEnough(px, py, shortest)) {
+			waver?.({ xs: px, ys: py, widths: pw });
 			const run = thinned({ xs: px, ys: py, widths: pw }, { longest, spacing });
 			if (run) {
 				runs.push(run);
@@ -756,23 +762,20 @@ export const byHand = (
 	const n2 = softNoise(seed + 72);
 	const fine = 1 / (spacing * 2.6);
 	const far = 1 / (spacing * 17);
-	return ({ xs, ys, widths }: ICut) => {
-		if (strength === 0) {
-			return;
-		}
+	if (strength === 0) {
+		return undefined;
+	}
+	return ({ xs, ys, widths }: Pick<ICut, "xs" | "ys" | "widths">) => {
 		for (let i = 0; i < xs.length; i++) {
-			if (widths[i] === 0) {
-				continue;
-			}
 			const x = xs[i];
 			const y = ys[i];
 			const a = n1(x * fine, y * fine);
 			const b = n2(x * fine, y * fine);
 			const inside = Math.min(x, maxX - x, y, maxY - y) / (spacing * 2);
-			const off = clamp(inside, 0, 1) * strength * spacing * 0.8;
+			const off = clamp(inside, 0, 1) * strength * spacing * 0.65;
 			xs[i] += (a * 0.3 + n2(x * far, y * far) * 0.7) * off;
 			ys[i] += (b * 0.3 + n1(x * far, y * far) * 0.7) * off;
-			widths[i] *= 1 + (a - b) * 0.3 * strength;
+			widths[i] *= 1 + (a - b) * 0.2 * strength;
 		}
 	};
 };

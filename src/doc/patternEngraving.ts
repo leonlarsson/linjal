@@ -438,10 +438,9 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 				const off = Math.max(-x - dx, x + dx - box.maxX, -y - dy, y + dy - box.maxY);
 				return off > 0 || !ownEnds ? off : Math.max(off, ownEnds(x, y, z));
 			};
-			const stops = { hides, ends, thins };
+			const stops = { hides, ends, thins, waver };
 			const lengths = { spacing: cutWith.spacing, longest, shortest };
 			return (cut) => {
-				waver(cut);
 				for (const run of knotsOf(cut, stops, lengths)) {
 					// A plate laid a little off takes everything on it along.
 					for (let k = 0; k < run.length; k += PER_KNOT) {

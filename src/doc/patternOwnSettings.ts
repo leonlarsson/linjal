@@ -2368,7 +2368,7 @@ const ENGRAVING_GROUPS: IOwnGroup[] = [
 				"engraving.lineStrength",
 				"Line weight",
 				"How much ink all the lines carry: they swell more where it's dark.",
-				{ min: 30, max: 180, thrown: [90, 115], moods: { loud: 1, light: -1 } },
+				{ min: 30, max: 180, thrown: [90, 115], moods: { loud: 1 } },
 			),
 			percent(
 				"engraving.bend",
@@ -2386,11 +2386,13 @@ const ENGRAVING_GROUPS: IOwnGroup[] = [
 				"engraving.flicks",
 				"Flicks",
 				"How far into the light lines go on as flicks and dots before the paper is left bare.",
+				{ thrown: [45, 75], moods: { wild: 1 } },
 			),
 			percent(
 				"engraving.handStrength",
 				"By hand",
 				"From ruled by a machine at 0% to cut by hand, each line wavering a little.",
+				{ thrown: [10, 60], moods: { wild: 1 } },
 			),
 		],
 	},
@@ -2407,6 +2409,7 @@ const ENGRAVING_GROUPS: IOwnGroup[] = [
 			}),
 			percent("engraving.brightness", "Brightness", "How light it is all over.", {
 				min: -100,
+				thrown: [-10, 12],
 				moods: { light: 1 },
 			}),
 			percent(
