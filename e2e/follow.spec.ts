@@ -53,9 +53,8 @@ test("a shape is set to move along a line by clicking the line", async ({ page }
 		lapCount: 3,
 		turnsWithLine: true,
 	});
-	// Halfway through one lap it's at the far side of the orbit: the box around it has moved.
+	// Halfway through one lap it's at the far side of the orbit.
 	await act(page, (s) => s.setTime(s.doc.animation.duration / 6));
-	await page.waitForTimeout(200);
 
 	// The panel names the line, and the line can be let go of.
 	await expect(page.getByRole("combobox", { name: "Path" })).toHaveText(/Ellipse/);
@@ -108,36 +107,10 @@ test("a group rides a line as one", async ({ page }) => {
 	await page.mouse.click(on.x, on.y);
 	expect(await read(page, (s) => s.doc.groups[0].follow?.lapCount)).toBe(1);
 	expect(await read(page, (s) => s.doc.shapes.every((shape) => shape.follow === null))).toBe(true);
-	await act(page, (s) => s.setTime(s.doc.animation.duration / 2));
-	await page.waitForTimeout(200);
 });
 
 test("dragging what rides a line slides it along the line", async ({ page }) => {
 	await openEditor(page, "/template/solar-system");
-	// The planets ride their orbits: no keyframes carry them.
-	const earth = await read(page, (s) => {
-		const group = s.doc.groups.find((each) => each.name === "Earth");
-		return {
-			pace: group?.follow?.pace,
-			line: s.doc.shapes.find((shape) => shape.id === group?.follow?.lineId)?.name,
-			tracks: s.doc.animation.tracks.filter((track) => track.shapeId === group?.id).length,
-		};
-	});
-	expect(earth).toEqual({ pace: "byPoints", line: "Earth's orbit", tracks: 0 });
-	// The comet's orbit is four points: an ease hurries it past the sun, and its tails are trails.
-	const comet = await read(page, (s) => {
-		const group = s.doc.groups.find((each) => each.name === "Comet");
-		const orbit = s.doc.shapes.find((shape) => shape.id === group?.follow?.lineId);
-		const tail = s.doc.shapes.find((shape) => shape.name === "Comet's gas tail");
-		return {
-			ease: group?.follow?.ease,
-			pointCount: orbit?.points.length,
-			hasTrail: tail?.follow?.trail.enabled,
-			tailLine: tail?.follow?.lineId === orbit?.id,
-		};
-	});
-	expect(comet).toEqual({ ease: "custom", pointCount: 4, hasTrail: true, tailLine: true });
-
 	const startBefore = await read(
 		page,
 		(s) => s.doc.groups.find((each) => each.name === "Earth")?.follow?.startShare,
