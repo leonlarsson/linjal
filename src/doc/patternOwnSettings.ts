@@ -98,6 +98,13 @@ import {
 	type TPixelThing,
 	type TPixelThingSort,
 } from "./patternPixelThings";
+import {
+	newWave,
+	type TLineWave,
+	waveStandOf,
+	withWaveAt,
+	withWaveTip,
+} from "./patternRidgelineWaves";
 import type { TWeaveArea } from "./patternWeaveAreas";
 import {
 	hasDraft,
@@ -140,7 +147,6 @@ import {
 	RidgelinesOrbSchema,
 	RidgelinesPeakBandSchema,
 	RidgelinesRimSchema,
-	RidgelinesWaveSchema,
 	SashikoHemSchema,
 	SashikoMendsSchema,
 	SashikoMotifSchema,
@@ -1696,12 +1702,14 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 	},
 ];
 
-export type TLineWave = TPattern["ridgelines"]["waves"][number];
 export type TRim = TPattern["ridgelines"]["rims"][number];
 
 /** The settings of each wave the lines of a land run in (`ridgelines.waves`). */
 export const LINE_WAVE_SETTINGS: TOwnSetting<TLineWave>[] = [
-	percent("height", "Height", "How high it is against the other waves."),
+	percent("height", "Height", "How high it rises, as a share of Land height. Waves add up.", {
+		max: 200,
+		whyOff: (_, whole) => (whole?.height === 0 ? "Turn up Land height first." : null),
+	}),
 	percent(
 		"length",
 		"Length",
@@ -1710,9 +1718,29 @@ export const LINE_WAVE_SETTINGS: TOwnSetting<TLineWave>[] = [
 	),
 	{
 		type: "number",
+		path: "angle",
+		name: "Direction",
+		hint: "Which way it rolls: along the lines at 0°, towards you at 90°, away from you at -90°.",
+		min: -180,
+		max: 180,
+		step: 1,
+		suffix: "°",
+	},
+	percent("x", "Across", "Where it's highest, across the land: 50% is the middle."),
+	percent("y", "Down", "Where it's highest, from the back of the land at 0% to its front."),
+	percent("width", "Width", "How far it spreads to the sides, against the land's Spread.", {
+		min: 10,
+		max: 600,
+	}),
+	percent("depth", "Depth", "How far it spreads to the back and the front.", {
+		min: 10,
+		max: 600,
+	}),
+	{
+		type: "number",
 		path: "turns",
 		name: "Speed",
-		hint: "How many crests go by in each turn of Flow, a little more or fewer on each line. Below 0, to the left.",
+		hint: "How many crests go by in each turn of Flow, a little more or fewer on each line. Below 0, the other way.",
 		min: -120,
 		max: 120,
 		step: 1,
@@ -1720,7 +1748,7 @@ export const LINE_WAVE_SETTINGS: TOwnSetting<TLineWave>[] = [
 	percent(
 		"place",
 		"Middle",
-		"What's in the middle of the land when the lines are in step: a crest at 0%, a trough at 50%.",
+		"What's where it's highest when the lines are in step: a crest at 0%, a trough at 50%.",
 	),
 ];
 
@@ -3544,6 +3572,7 @@ export interface IPlacedList extends IItemList {
 		| "hotspots"
 		| "orbs"
 		| "landforms"
+		| "waves"
 		| "shapes"
 		| "cityPlaces"
 		| "warps"
@@ -3628,6 +3657,32 @@ const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
 		without: (id) => withThem(landforms.filter((one) => one.id !== id)),
 		tipName: "Height",
 		withTip: (id, size, tip) => withOne(id, (one) => withTipAt(one, ridgelines, size, tip)),
+	};
+};
+
+/** The waves the lines of a land run in, each where it's highest. */
+const placedWavesOf = (settings: TSettings): IPlacedList => {
+	const { ridgelines } = settings;
+	const { waves } = ridgelines;
+	const withThem = (next: TLineWave[]) => ({ ridgelines: { ...ridgelines, waves: next } });
+	return {
+		id: "waves",
+		name: "Wave",
+		names: "Waves",
+		items: waves.map((one) => {
+			const { x, y } = waveStandOf(one, settings, { width: 1, height: 1 });
+			return { id: one.id, x, y, tipIn: (size) => waveStandOf(one, settings, size).tip };
+		}),
+		most: MOST_LINE_WAVES,
+		withAdded: (at) => {
+			const added = newWave(settings, freeIdIn(waves, "w"), at);
+			return { patch: withThem([...waves, added]), id: added.id };
+		},
+		withMoved: (id, x, y) => withThem(withWaveAt(ridgelines, id, x, y)),
+		without: (id) => withThem(waves.filter((one) => one.id !== id)),
+		tipName: "Height",
+		withTip: (id, size, tip) =>
+			withThem(waves.map((one) => (one.id === id ? withWaveTip(one, settings, size, tip) : one))),
 	};
 };
 
@@ -4026,36 +4081,6 @@ export const companionListOf = ({ oneLine }: TSettings): IItemList => {
 			return { patch: withThem([...companions, added]), id: added.id };
 		},
 		without: (id) => withThem(companions.filter((one) => one.id !== id)),
-	};
-};
-
-/** The waves the lines of a land run in. */
-export const lineWaveListOf = ({ ridgelines }: TSettings): IItemList => {
-	const { waves } = ridgelines;
-	const withThem = (next: typeof waves) => ({ ridgelines: { ...ridgelines, waves: next } });
-	return {
-		name: "Wave",
-		names: "Waves",
-		items: waves,
-		most: MOST_LINE_WAVES,
-		withAdded: () => {
-			// Finer than the finest there is, and lower and quicker with it.
-			const finest = waves.reduce<TLineWave | null>(
-				(found, one) => (found && found.length <= one.length ? found : one),
-				null,
-			);
-			const added = RidgelinesWaveSchema.parse({
-				id: freeIdIn(waves, "w"),
-				...(finest && {
-					height: keptShare(Math.max(finest.height * 0.6, 0.05)),
-					length: keptShare(Math.max(finest.length * 0.55, 0.05)),
-					turns: clamp(Math.round(finest.turns * 1.4), -60, 60),
-				}),
-				isPlaced: true,
-			});
-			return { patch: withThem([...waves, added]), id: added.id };
-		},
-		without: (id) => withThem(waves.filter((one) => one.id !== id)),
 	};
 };
 
@@ -4606,7 +4631,9 @@ export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlace
 		case "heatmap":
 			return [placedHotspotsOf(settings.heat)];
 		case "ridgelines":
-			return [placedLandformsOf(settings), placedOrbsOf(settings)];
+			return hasNoWaves(settings)
+				? [placedLandformsOf(settings), placedOrbsOf(settings)]
+				: [placedLandformsOf(settings), placedWavesOf(settings), placedOrbsOf(settings)];
 		case "isometricCity":
 			return [placedCityOf(settings)];
 		case "oneLine":

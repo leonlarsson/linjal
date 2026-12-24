@@ -332,9 +332,9 @@ export interface IStand {
 	tip: number;
 }
 
-type TPictureSize = { width: number; height: number };
+export type TPictureSize = { width: number; height: number };
 
-const boxOf = ({ width, height }: TPictureSize) => ({
+export const boxOf = ({ width, height }: TPictureSize) => ({
 	minX: 0,
 	minY: 0,
 	maxX: width,
@@ -342,7 +342,7 @@ const boxOf = ({ width, height }: TPictureSize) => ({
 });
 
 /** How far a landform as high as can be reaches up the picture where it stands, as a share of it. */
-const reachUpOf = (land: TLand, down: number, size: TPictureSize) => {
+export const reachUpOf = (land: TLand, down: number, size: TPictureSize) => {
 	const view = landViewOf({ box: boxOf(size), ridgelines: land });
 	return (0.7 * view.shorter * view.scaleAt(view.alongAt(down))) / view.height;
 };
