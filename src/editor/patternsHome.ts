@@ -2,6 +2,7 @@ import { thrownFrom } from "#/doc/patternHolds";
 import { motionAfterThrow, STILL, settingsAt, withSettingsEdit } from "#/doc/patternMotion";
 import { type IPageThrow, PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import {
+	apartFromColors,
 	colorSetPatch,
 	colorSetsFor,
 	type IColorSet,
@@ -78,15 +79,57 @@ export const EXAMPLE_COUNT = import.meta.env?.VITE_EXAMPLE_COUNT ?? "";
 /** How many sets of colors there are to press: three rows of four, or two of six on a phone. */
 const SETS_SHOWN = 12;
 
+/** Every set a kind can take: those any kind can, and those made for it. */
+const allSetsOf = (kind: TPatternKind) => [
+	...colorSetsFor(kind),
+	...(patternKindOf(kind).colorSets ?? []),
+];
+
+const setOfColors = (kind: TPatternKind, colors: string[]) =>
+	allSetsOf(kind).find((set) => set.colors.join() === colors.join());
+
 /** The sets to press for a pattern: its own colors first, then those any pattern can take. */
 export const homeColorSets = (settings: TPatternSettings, ownColors: string[]): IColorSet[] => {
-	const all = colorSetsFor(settings.kind);
-	const isOwn = ({ colors }: IColorSet) => colors.join() === ownColors.join();
-	const own = [...all, ...(patternKindOf(settings.kind).colorSets ?? [])].find(isOwn) ?? {
+	const own = setOfColors(settings.kind, ownColors) ?? {
 		name: "Its own colors",
 		colors: ownColors,
 	};
-	return [own, ...all.filter((set) => !isOwn(set))].slice(0, SETS_SHOWN);
+	return [
+		own,
+		...colorSetsFor(settings.kind).filter(({ colors }) => colors.join() !== ownColors.join()),
+	].slice(0, SETS_SHOWN);
+};
+
+/** The colors a picture is shown in: those at the start of its loop, where they move. */
+export const colorsShownIn = ({ settings, motion = STILL }: IPatternPicture) =>
+	settingsAt(settings, motion, 0).colors;
+
+const isColorTrack = ({ property }: { property: string }) => /^colors\b/.test(property);
+
+/**
+ * What tells one picture from another, whatever their colors. One that says nothing of motion is as
+ * still as one that says so, which the first set of colors pressed makes of it.
+ */
+export const keyApartFromColors = ({ settings, motion = STILL, ...rest }: IPatternPicture) =>
+	JSON.stringify([
+		rest,
+		{ ...motion, tracks: motion.tracks.filter((track) => !isColorTrack(track)) },
+		apartFromColors(settings),
+	]);
+
+/**
+ * The colors that are a pattern's own, whichever set it's in now: of the steps to it that changed
+ * nothing but colors, the last that aren't a set's, which are to be had nowhere else, or those it
+ * started with.
+ */
+export const ownColorsOf = (picture: IPatternPicture, past: IPatternPicture[]): string[] => {
+	const pattern = keyApartFromColors(picture);
+	const others = [...past].reverse();
+	const end = others.findIndex((step) => keyApartFromColors(step) !== pattern);
+	const colors = [picture, ...others.slice(0, end < 0 ? undefined : end)].map(colorsShownIn);
+	return (
+		colors.find((one) => !setOfColors(picture.settings.kind, one)) ?? colors[colors.length - 1]
+	);
 };
 
 /** The picture in a set of colors, which one whose colors move takes at its start, where it's shown. */

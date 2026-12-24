@@ -2,14 +2,21 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { Link, useHydrated } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { STILL, settingsAt } from "#/doc/patternMotion";
-import { colorSetPatch, type IColorSet, PATTERN_KINDS, patternKindOf } from "#/doc/patterns";
+import { type IColorSet, PATTERN_KINDS, patternKindOf } from "#/doc/patterns";
 import { patternInHand } from "#/editor/patternInHand";
 import { type IPatternPicture, wholeSizeOf } from "#/editor/patternLink";
-import { homeColorSets, offeredPicture, randomized, withColorSet } from "#/editor/patternsHome";
+import {
+	colorsShownIn,
+	homeColorSets,
+	keyApartFromColors,
+	offeredPicture,
+	ownColorsOf,
+	randomized,
+	withColorSet,
+} from "#/editor/patternsHome";
 import { pageHistory, startHistory } from "#/editor/pictureHistory";
 import { unlessTyping } from "#/editor/typing";
-import { useColorSetPictures } from "#/render/usePatternPieces";
+import { colorSetKey, useColorSetPictures } from "#/render/usePatternPieces";
 import { useWholePicture } from "#/render/useWholePicture";
 
 import { ColorSets } from "../ColorSets";
@@ -34,16 +41,6 @@ const WIDTH_STEP = 320;
 /** Pictures about as wide for their height as the box fill it; others are shown whole in it. */
 const FILLS = { from: 1.4, to: 2.4 };
 
-/** Colors to compare patterns without theirs by: any would do. */
-const ANY_COLORS = { colors: ["#000000", "#ffffff"] };
-
-/**
- * What tells one pattern from another, whatever their colors. One that says nothing of motion is as
- * still as one that says so, which the first set of colors pressed makes of it.
- */
-const coloredAlike = ({ settings, motion = STILL, ...rest }: IPatternPicture) =>
-	JSON.stringify([rest, motion, { ...settings, ...colorSetPatch(settings, ANY_COLORS) }]);
-
 /** How wide to draw the picture for its box, which it fills or fits in, on this screen. */
 const useDrawnWidth = (shape: number, isFilling: boolean) => {
 	const box = useRef<HTMLAnchorElement>(null);
@@ -64,15 +61,20 @@ const useDrawnWidth = (shape: number, isFilling: boolean) => {
 	return { box, width: Math.min(Math.ceil(exact / WIDTH_STEP) * WIDTH_STEP, WIDEST_DRAWN) };
 };
 
-/** The sets of colors for the pattern in hand, its own first, whichever of them it's in now. */
-const useHomeColorSets = (picture: IPatternPicture): IColorSet[] => {
-	const { settings } = picture;
-	const pattern = coloredAlike(picture);
-	const [own, setOwn] = useState({ pattern, colors: settings.colors });
+/** The sets of colors for the pattern in hand, its own first and there for as long as it's that pattern. */
+const useHomeColorSets = (
+	picture: IPatternPicture,
+	past: IPatternPicture[],
+	isKnown: boolean,
+): IColorSet[] => {
+	// What's in hand may be the offered pattern in colors of one's own, so it's asked for anew then.
+	const pattern = isKnown ? keyApartFromColors(picture) : "";
+	const [own, setOwn] = useState(() => ({ pattern, colors: ownColorsOf(picture, past) }));
+	const { colors } = own.pattern === pattern ? own : { colors: ownColorsOf(picture, past) };
 	if (own.pattern !== pattern) {
-		setOwn({ pattern, colors: settings.colors });
+		setOwn({ pattern, colors });
 	}
-	return homeColorSets(settings, own.colors);
+	return homeColorSets(picture.settings, colors);
 };
 
 /**
@@ -105,9 +107,9 @@ export const Hero = () => {
 	}, []);
 	usePatternKept({ past, picture, future, linked: inHand?.linked ?? null, isKept });
 
-	const { settings, grid, motion = STILL } = picture;
-	const shownColors = settingsAt(settings, motion, 0).colors;
-	const isOffered = coloredAlike(picture) === coloredAlike(offered);
+	const { settings, grid } = picture;
+	const shownColors = colorsShownIn(picture);
+	const isOffered = keyApartFromColors(picture) === keyApartFromColors(offered);
 	const isAsOffered = isOffered && shownColors.join() === offered.settings.colors.join();
 	const whole = wholeSizeOf(picture);
 	const shape = whole.width / whole.height;
@@ -115,13 +117,15 @@ export const Hero = () => {
 	const { box, width } = useDrawnWidth(shape, isFilling);
 	const drawn = useWholePicture(isAsOffered || !isKnown ? null : picture, width);
 
-	const sets = useHomeColorSets(picture);
+	const sets = useHomeColorSets(picture, past, isKnown);
+	const readyMade = isOffered ? offeredInColors() : null;
+	const isReadyMade = readyMade !== null && sets.every((set) => readyMade.has(colorSetKey(set)));
 	const drawnSets = useColorSetPictures(
 		settings,
 		sets,
 		picture,
 		CHIP,
-		isKnown && !isOffered && !grid.enabled,
+		isKnown && !isReadyMade && !grid.enabled,
 	);
 	const change = (next: IPatternPicture) => {
 		setKept(true);
@@ -175,7 +179,7 @@ export const Hero = () => {
 								label="Colors"
 								sets={sets}
 								colors={shownColors}
-								pictures={isOffered ? offeredInColors() : drawnSets}
+								pictures={isReadyMade ? readyMade : drawnSets}
 								onPick={(_, set) => set && change(withColorSet(picture, set))}
 							/>
 						</div>
