@@ -5,12 +5,13 @@ import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 
 import { type IKeptList, newListReceiver, openedList, type TOutlinePool } from "./patternWire";
 import type { IPatternReply, IPatternRequest } from "./patternWorker";
+import { startPatternWorker } from "./startPatternWorker";
 
 const listNow = (picture: IPatternPicture) => buildDisplayList(docOfPicture(picture), 0);
 
 const workerOf = (): Worker | null => {
 	try {
-		return new Worker(new URL("./patternWorker.ts", import.meta.url), { type: "module" });
+		return startPatternWorker();
 	} catch {
 		return null;
 	}
