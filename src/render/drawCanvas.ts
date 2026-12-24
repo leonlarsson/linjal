@@ -43,6 +43,16 @@ export const spareCanvas = (): HTMLCanvasElement =>
 		: document.createElement("canvas");
 
 /**
+ * What draws on a spare canvas. A worker's are kept in the computer's memory, not the graphics
+ * card's: what it draws is packed or handed over, and the card is left to the page. So is one
+ * whose pixels are read (`isRead`), wherever it is.
+ */
+const contextOf = (canvas: HTMLCanvasElement, isRead = false): TContext | null =>
+	typeof document === "undefined" || isRead
+		? canvas.getContext("2d", { willReadFrequently: true })
+		: canvas.getContext("2d");
+
+/**
  * How wide the hairline that closes the gap between two surfaces is, in pixels: wide enough
  * to cover the pixel a shared edge runs through wherever in it the edge lies.
  */
@@ -102,35 +112,54 @@ const traceRows = (onto: Path2D | TContext, rows: Float32Array) => {
 	}
 };
 
+/**
+ * Closing a loop has the browser measure all there is of the path so far, so a path of thousands
+ * of loops takes far longer than its points do. It's traced a few loops at a time instead.
+ */
+const LOOPS_AT_ONCE = 32;
+
 const tracePath2D = (path: TPath) => {
-	const shape = new Path2D();
+	const whole = new Path2D();
+	let piece = whole;
+	let loops = 0;
 	for (const segment of path) {
 		switch (segment[0]) {
 			case "M":
-				shape.moveTo(segment[1], segment[2]);
+				if (loops >= LOOPS_AT_ONCE) {
+					if (piece !== whole) {
+						whole.addPath(piece);
+					}
+					piece = new Path2D();
+					loops = 0;
+				}
+				piece.moveTo(segment[1], segment[2]);
 				break;
 			case "L":
-				shape.lineTo(segment[1], segment[2]);
+				piece.lineTo(segment[1], segment[2]);
 				break;
 			case "C":
-				shape.bezierCurveTo(segment[1], segment[2], segment[3], segment[4], segment[5], segment[6]);
+				piece.bezierCurveTo(segment[1], segment[2], segment[3], segment[4], segment[5], segment[6]);
 				break;
 			case "Z":
-				shape.closePath();
+				piece.closePath();
+				loops += 1;
 				break;
 			case "O":
-				shape.moveTo(segment[1] + segment[3], segment[2]);
-				shape.arc(segment[1], segment[2], segment[3], 0, TAU);
+				piece.moveTo(segment[1] + segment[3], segment[2]);
+				piece.arc(segment[1], segment[2], segment[3], 0, TAU);
 				break;
 			case "D":
-				traceMarks(shape, segment[1], segment[2], segment[3]);
+				traceMarks(piece, segment[1], segment[2], segment[3]);
 				break;
 			case "R":
-				traceRows(shape, segment[1]);
+				traceRows(piece, segment[1]);
 				break;
 		}
 	}
-	return shape;
+	if (piece !== whole) {
+		whole.addPath(piece);
+	}
+	return whole;
 };
 
 /** The path as a kept `Path2D` when it's large and the canvas has them, else null (trace it). */
@@ -179,6 +208,17 @@ const trace = (ctx: TContext, path: TPath) => {
 	}
 };
 
+/** Nothing drawn next shows outside the path. */
+const clipTo = (ctx: TContext, path: TPath) => {
+	const kept = keptPathOf(path);
+	if (kept) {
+		ctx.clip(kept, "evenodd");
+	} else {
+		trace(ctx, path);
+		ctx.clip("evenodd");
+	}
+};
+
 /**
  * Grain tiles drawn once per look, the most recent kept: enough for a picture with many
  * looks (stripes each a step stronger), so a frame never draws one again; a slider drag makes
@@ -199,9 +239,7 @@ const grainTileOf = (look: IGrainLook) => {
 	const canvas = spareCanvas();
 	canvas.width = GRAIN_TILE;
 	canvas.height = GRAIN_TILE;
-	canvas
-		.getContext("2d")
-		?.putImageData(new ImageData(grainPixels(look), GRAIN_TILE, GRAIN_TILE), 0, 0);
+	contextOf(canvas)?.putImageData(new ImageData(grainPixels(look), GRAIN_TILE, GRAIN_TILE), 0, 0);
 	grainTiles.set(key, canvas);
 	for (const old of grainTiles.keys()) {
 		if (grainTiles.size <= GRAIN_TILES_KEPT) {
@@ -225,9 +263,11 @@ const speckTileOf = (look: ISpeckLook, detail: 1 | 2) => {
 		canvas = spareCanvas();
 		canvas.width = SPECK_TILE * detail;
 		canvas.height = canvas.width;
-		canvas
-			.getContext("2d")
-			?.putImageData(new ImageData(speckPixels(look, detail), canvas.width, canvas.width), 0, 0);
+		contextOf(canvas)?.putImageData(
+			new ImageData(speckPixels(look, detail), canvas.width, canvas.width),
+			0,
+			0,
+		);
 	}
 	speckTiles.set(key, canvas);
 	const [oldest] = speckTiles.keys();
@@ -379,17 +419,66 @@ const drawItems = (ctx: TContext, items: IDrawItem[], view: TMatrix) => {
 	ctx.restore();
 };
 
+/** A picture of a moving pattern's frame (`patternFrame.ts`), as a canvas that plays it draws it. */
+export interface IFramePicture {
+	/** Tells it from every other: what a group that glows or fades looks like is known by it. */
+	id: number;
+	image: CanvasImageSource;
+	/** What it's of, in the pattern's own px. */
+	area: IRect;
+	/** How many of its pixels there are to one of those px. */
+	scale: number;
+	/** Its group is moving: it's put between pixels then, so it glides instead of stepping. */
+	isGliding: boolean;
+}
+
+/** An item drawn as a picture: only for a canvas that plays, never in a list that's exported. */
+export interface IPicturedItem extends IDrawItem {
+	picture?: IFramePicture;
+}
+
+/** How near a whole pixel counts as on it, and how alike two scales are the same. */
+const ON_A_PIXEL = 0.01;
+
+const drawPicture = (
+	ctx: TContext,
+	{ image, area, scale, isGliding }: IFramePicture,
+	matrix: TMatrix,
+) => {
+	const [a, b, c, d] = matrix;
+	const reach = Math.max(area.width, area.height);
+	const isAsLarge =
+		Math.max(Math.abs(a - scale), Math.abs(d - scale), Math.abs(b), Math.abs(c)) * reach <
+		ON_A_PIXEL;
+	const [x, y] = applyMatrix(matrix, [area.x, area.y]);
+	const isOnPixel = Math.hypot(x - Math.round(x), y - Math.round(y)) < ON_A_PIXEL;
+	if (isAsLarge && (isOnPixel || !isGliding)) {
+		// Its pixels are the canvas's: each lands on one, as it was drawn.
+		ctx.setTransform(1, 0, 0, 1, Math.round(x), Math.round(y));
+		ctx.drawImage(image, 0, 0);
+		return;
+	}
+	ctx.setTransform(...matrix);
+	ctx.imageSmoothingEnabled = true;
+	ctx.drawImage(image, area.x, area.y, area.width, area.height);
+};
+
 /** Draws one item; `isSaved` when the caller saved the context round it and items like it. */
-const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix, isSaved = false) => {
+const drawItem = (ctx: TContext, item: IPicturedItem, view: TMatrix, isSaved = false) => {
 	const matrix = multiply(view, item.matrix);
+	if (item.picture) {
+		ctx.save();
+		drawPicture(ctx, item.picture, matrix);
+		ctx.restore();
+		return;
+	}
 	const savesOwn = !isSaved || item.clip !== undefined;
 	if (savesOwn) {
 		ctx.save();
 	}
 	ctx.setTransform(...matrix);
 	if (item.clip) {
-		trace(ctx, item.clip);
-		ctx.clip("evenodd");
+		clipTo(ctx, item.clip);
 	}
 	const kept = keptPathOf(item.path);
 	if (!kept) {
@@ -532,7 +621,7 @@ const layerOf = (use: number, width: number, height: number): ILayer | null => {
 		const canvas = spareCanvas();
 		canvas.width = fittingWidth;
 		canvas.height = fittingHeight;
-		const ctx = canvas.getContext("2d");
+		const ctx = contextOf(canvas);
 		if (!ctx) {
 			return null;
 		}
@@ -561,8 +650,7 @@ const drawMasked = (ctx: TContext, groups: IDrawGroup[], view: TMatrix) => {
 		ctx.save();
 		ctx.setTransform(...view);
 		for (const clip of clips) {
-			trace(ctx, clip);
-			ctx.clip("evenodd");
+			clipTo(ctx, clip);
 		}
 	}
 	for (const group of groups) {
@@ -838,7 +926,7 @@ const canvasOf = (width: number, height: number): ILayer | null => {
 	const canvas = spareCanvas();
 	canvas.width = Math.max(width, 1);
 	canvas.height = Math.max(height, 1);
-	const ctx = canvas.getContext("2d");
+	const ctx = contextOf(canvas);
 	return ctx ? { canvas, ctx } : null;
 };
 
@@ -1020,7 +1108,7 @@ const groupLayerOf = (
 		const canvas = spareCanvas();
 		canvas.width = Math.max(fittingWidth, layer?.canvas.width ?? 0);
 		canvas.height = Math.max(fittingHeight, layer?.canvas.height ?? 0);
-		const ctx = canvas.getContext("2d", { willReadFrequently: isRead });
+		const ctx = contextOf(canvas, isRead);
 		if (!ctx) {
 			return null;
 		}
@@ -1504,6 +1592,23 @@ export const drawDisplayList = (
 	}
 };
 
+/** How much of a group's reach its masks let show, with its glow's reach round them, which shows inside. */
+const reachInMasks = (group: IDrawGroup, view: TMatrix): IRect | null => {
+	const whole = reachOf(group, view, 0, 0, true);
+	const glow = group.glow ? group.glow.radius * 2 * scaleOf(view) + 2 : 0;
+	return (group.clips ?? []).reduce<IRect | null>((sofar, path) => {
+		const mask = reachOf({ items: [{ path, matrix: IDENTITY }] } as IDrawGroup, view, 0, 0, true);
+		if (!sofar || !mask) {
+			return null;
+		}
+		const x = Math.max(sofar.x, mask.x - glow);
+		const y = Math.max(sofar.y, mask.y - glow);
+		const width = Math.min(sofar.x + sofar.width, mask.x + mask.width + glow) - x;
+		const height = Math.min(sofar.y + sofar.height, mask.y + mask.height + glow) - y;
+		return width > 0 && height > 0 ? { x, y, width, height } : null;
+	}, whole);
+};
+
 /**
  * The part of a canvas, in its pixels, that drawing `list` with `view` touches, glows
  * included, on the canvas or off it (within the artboard, if it's clipped to it).
@@ -1528,7 +1633,7 @@ export const reachOfList = (
 	const backdrop = { items: list.backdrop, glow: null } as unknown as IDrawGroup;
 	add(reachOf(backdrop, view, 0, 0, true));
 	for (const group of list.groups) {
-		add(reachOf(group, view, 0, 0, true));
+		add(reachInMasks(group, view));
 	}
 	if (clipsToArtboard) {
 		const [left, top] = applyMatrix(view, [0, 0]);
@@ -1616,7 +1721,7 @@ export const renderToCanvas = (list: IDisplayList, scale: number): HTMLCanvasEle
 	const canvas = spareCanvas();
 	canvas.width = Math.max(Math.round(list.width * scale), 1);
 	canvas.height = Math.max(Math.round(list.height * scale), 1);
-	const ctx = canvas.getContext("2d");
+	const ctx = contextOf(canvas);
 	if (ctx) {
 		drawDisplayList(ctx, list, [scale, 0, 0, scale, 0, 0], { clipsToArtboard: true });
 	}

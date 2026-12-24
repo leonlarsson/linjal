@@ -6,6 +6,7 @@ import { GROUP_PROPERTIES, labelOfProperty, settingOfProperty } from "./animatab
 import { withArtboard } from "./artboard";
 import { checkDoc } from "./check";
 import { buildDisplayList, matrixOfShape, sceneOf } from "./displayList";
+import { newFinish } from "./finishSettings";
 import { newDoc } from "./makers";
 import {
 	hasMovingPatterns,
@@ -36,7 +37,7 @@ import {
 	withPatternAdded,
 	withPatternRemade,
 } from "./patterns";
-import type { TDoc, TKeyValue, TPattern } from "./schema";
+import type { TDoc, TKeyValue, TPattern, TShape } from "./schema";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 300 };
 
@@ -119,6 +120,66 @@ describe("patterns that move", () => {
 		for (const one of [once, twice]) {
 			expect(one.shapes[0].transform).toMatchObject({ x: 70, y: 20, rotation: 0, scaleX: 1 });
 		}
+	});
+
+	it("stays hidden or locked as it moves, and takes no shape its kind hides for one hidden by hand", () => {
+		const { doc, groupId } = docWith({ kind: "squares" });
+		const moving = keyed(doc, groupId, "pattern.size", [40, 90]);
+		const shapes = moving.shapes.map((shape) => ({ ...shape, isHidden: true, isLocked: true }));
+		// Hidden whole, there's nothing to make.
+		const hidden = { ...moving, shapes };
+		expect(withPatternsAt(hidden, 1)).toBe(hidden);
+		const pattern = doc.groups[0].pattern as TPattern;
+		const remade = withPatternRemade(hidden, groupId, { ...pattern, size: 90 });
+		expect(remade.shapes.every((shape) => shape.isHidden && shape.isLocked)).toBe(true);
+
+		const city = docWith({ kind: "isometricCity" });
+		const settings = city.doc.groups[0].pattern as TPattern;
+		expect(city.doc.shapes.some((shape) => shape.isHidden)).toBe(true);
+		for (const colorOffset of [0.3, 0.6]) {
+			const next = { ...settings, size: settings.size * 1.4, colorOffset };
+			const is = withPatternRemade(city.doc, city.groupId, next).shapes;
+			expect(is.map((shape) => shape.isHidden)).toEqual(
+				makePattern(next).shapes.map((shape) => shape.isHidden),
+			);
+		}
+	});
+
+	it("keeps its finishes hidden or locked as they were, however they're remade", () => {
+		const grain = newFinish([], "grain");
+		const { doc, groupId } = docWith({ kind: "squares", finishes: [grain] });
+		const pattern = doc.groups[0].pattern as TPattern;
+		const next = [
+			{ ...pattern, finishes: [grain, newFinish([grain], "wear")] },
+			{ ...pattern, size: 90 },
+		];
+		const sheetOf = ({ shapes }: Pick<TDoc, "shapes">) => shapes.find((shape) => shape.finish);
+		const sheet = sheetOf(doc);
+		expect(sheet).toMatchObject({ isHidden: false, isLocked: true });
+		const withSheet = (rest: Partial<TShape>) => ({
+			...doc,
+			shapes: doc.shapes.map((shape) => (shape === sheet ? { ...shape, ...rest } : shape)),
+		});
+		for (const settings of next) {
+			const remade = (one: TDoc) => withPatternRemade(one, groupId, settings);
+			expect(sheetOf(remade(doc))).toMatchObject({ isHidden: false, isLocked: true });
+			const hidden = remade(withSheet({ isHidden: true, isLocked: false }));
+			expect(sheetOf(hidden)).toMatchObject({ isHidden: true, isLocked: false });
+			expect(hidden.shapes.filter((shape) => shape.isHidden)).toHaveLength(1);
+			// As they are once more, so it stays that way for as long as it moves.
+			const again = withPatternRemade({ ...doc, ...hidden }, groupId, { ...settings, size: 33 });
+			expect(sheetOf(again)).toMatchObject({ isHidden: true, isLocked: false });
+			const whole = remade({
+				...doc,
+				shapes: doc.shapes.map((shape) => ({ ...shape, isHidden: true })),
+			});
+			expect(whole.shapes.every((shape) => shape.isHidden)).toBe(true);
+		}
+		// One put on together with other changes is locked, as one put on by itself is.
+		const plain = docWith({ kind: "squares" });
+		const settings = { ...(plain.doc.groups[0].pattern as TPattern), size: 90, finishes: [grain] };
+		const added = withPatternRemade(plain.doc, plain.groupId, settings);
+		expect(sheetOf(added)).toMatchObject({ isHidden: false, isLocked: true });
 	});
 
 	it("keeps what it made of a light pattern's loop", () => {
