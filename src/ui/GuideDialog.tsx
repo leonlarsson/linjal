@@ -47,6 +47,12 @@ const StartChapter = () => (
 				turn off <b>Save to the same file</b> in <b>Edit → Preferences</b>. Click the name to rename
 				the document.
 			</p>
+
+			<p>
+				<b>File → Close</b> goes to the start page, which has your last document, the others, the
+				templates and a place to draw: a line drawn there turns into patterns beside it, and{" "}
+				<b>Open in editor</b> makes a document of it.
+			</p>
 		</Topic>
 
 		<Topic title="Search and groups">
