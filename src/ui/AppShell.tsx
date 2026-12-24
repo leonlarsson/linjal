@@ -34,6 +34,7 @@ import {
 	closeViewedDoc,
 	editViewedDoc,
 	isOpenAlready,
+	openPatternPage,
 	openStored,
 	saveDocAs,
 	saveDocToFile,
@@ -401,7 +402,9 @@ const EditorBar = () => {
 			ref={bar}
 			lead={
 				<>
-					{!isTight && <PageSwitch current="editor" />}
+					{!isTight && (
+						<PageSwitch current="editor" onGoToPatterns={() => void openPatternPage()} />
+					)}
 
 					<div className={styles.menus}>
 						<AppMenuBar isFolded={isNarrow || folds >= 1} />
@@ -693,7 +696,14 @@ export const AppShell = () => {
 	// So is going to the patterns page, which then isn't loaded again.
 	useEffect(() => {
 		setLinkAddressLeaver(() => void navigate({ to: "/", replace: true }));
-		setPatternPageGoer((link) => void navigate({ to: "/patterns", hash: link || undefined }));
+		// A pattern handed over from here is one the site offered: there's no link to go back to.
+		setPatternPageGoer(
+			(link) =>
+				void navigate({
+					to: "/patterns",
+					...(link && { hash: link, state: { isOfferedPattern: true } }),
+				}),
+		);
 	}, [navigate]);
 
 	useEffect(() => {

@@ -19,10 +19,18 @@ import {
 	withSettingsEdit,
 } from "#/doc/patternMotion";
 import { type IPlacedList, placedListsOf } from "#/doc/patternOwnSettings";
+import { addressOfKind } from "#/doc/patternPages";
 import { isRepeating } from "#/doc/patternRepeats";
-import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, variantOf } from "#/doc/patterns";
+import {
+	DEFAULT_PATTERN,
+	makePattern,
+	PATTERN_KINDS,
+	patternKindOf,
+	variantOf,
+} from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
 import { firstPattern } from "#/editor/firstPatterns";
+import { kindOfPicture } from "#/editor/kindShowcase";
 import { readPatternView, rememberPatternView, type TPatternView } from "#/editor/patternChoices";
 import { straightTileOf } from "#/editor/patternCss";
 import {
@@ -48,9 +56,16 @@ import {
 	readKeptSoon,
 	rememberPatternPage,
 } from "#/editor/persistence";
-import { nearStepsOf, pageHistory } from "#/editor/pictureHistory";
+import {
+	historyFor,
+	type IPictureHistory,
+	nearStepsOf,
+	pageHistory,
+	startHistory,
+} from "#/editor/pictureHistory";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
+import { type ITabSteps, readTabSteps, tabStepsKeeper } from "#/editor/tabSteps";
 import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
@@ -178,13 +193,21 @@ const keptSideWidth = () => {
 
 const BACK_TO_LINK_ABOUT = "Puts the pattern back as the link you opened had it.";
 
+interface IOpening {
+	/** The pattern in hand and the steps to it: what was in hand before is an undo back. */
+	history: IPictureHistory;
+	/** The pattern a link opened just now holds. */
+	fromLink: IPatternPicture | null;
+	/** The pattern as the link had it, whenever it was opened here, kept for Back to link. */
+	linked: IPatternPicture | null;
+}
+
 /**
  * What the page opens with: the pattern a link it was opened by holds (someone's shared
- * pattern, which this browser then keeps), else the one this browser showed last, else, on a
- * first visit, one of those picked for it. `fromLink` is the pattern as the link had it, kept
- * for Back to link.
+ * pattern, which this browser then keeps), else what this tab had in hand, else the one this
+ * browser showed last, else, on a first visit, one of those picked for it.
  */
-const openingOf = (): { picture: IPatternPicture; fromLink: IPatternPicture | null } => {
+const openingOf = (): IOpening => {
 	const fallback = {
 		settings: firstPattern(),
 		grid: DEFAULT_GRID,
@@ -192,9 +215,24 @@ const openingOf = (): { picture: IPatternPicture; fromLink: IPatternPicture | nu
 		height: SIZES[0].height,
 	};
 	const fromLink = patternFromLink(window.location.hash, fallback);
+	const inTab: ITabSteps | null = pageHistory.history
+		? { history: pageHistory.history, linked: pageHistory.linked }
+		: readTabSteps(fallback);
+	const last = inTab ? null : patternFromLink(lastPatternLink(), fallback);
+	const history = inTab?.history ?? (last && startHistory(last));
+	if (fromLink) {
+		// One picked on another page of the site is no link to go back to: undo has all there was.
+		const isLink = !window.history.state?.isOfferedPattern;
+		return {
+			history: historyFor(fromLink, { history }),
+			fromLink,
+			linked: isLink ? fromLink : null,
+		};
+	}
 	return {
-		picture: fromLink ?? patternFromLink(lastPatternLink(), fallback) ?? fallback,
+		history: history ?? startHistory(fallback),
 		fromLink,
+		linked: inTab?.linked ?? null,
 	};
 };
 
@@ -1066,9 +1104,9 @@ const OwnPatternPage = () => {
 	const navigate = useNavigate();
 	const [opening] = useState(openingOf);
 	const { picture, setPicture, undoneTo, redoneTo, undo, redo, past, future, stepBy } =
-		usePictureHistory(opening.picture, pageHistory);
-	// The pattern as a link opened in this visit had it, so changes can be taken back to it.
-	const [linkedPicture, setLinkedPicture] = useState(opening.fromLink);
+		usePictureHistory(opening.history, pageHistory);
+	// The pattern as a link opened in this tab had it, so changes can be taken back to it.
+	const [linkedPicture, setLinkedPicture] = useState(opening.linked);
 	const [isSharing, setIsSharing] = useState(false);
 	const isTiny = useTinyLayout();
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
@@ -1088,7 +1126,8 @@ const OwnPatternPage = () => {
 	);
 	const [sideWidth, setSideWidth] = useState(keptSideWidth);
 	const { settings, grid, width, height } = picture;
-	// One pattern is looked at alone or among variations of it; one a link brought, alone.
+	// One pattern is looked at alone or among variations of it; one a link brought,
+	// alone.
 	const [view, setView] = useState<TPatternView>(opening.fromLink ? "one" : readPatternView);
 	const showView = (next: TPatternView) => {
 		setView(next);
@@ -1227,8 +1266,8 @@ const OwnPatternPage = () => {
 			// A browser that keeps nothing still resizes for this visit.
 		}
 	};
-	// The pattern in view is kept in this browser, so a reload or a later visit opens on it,
-	// and the address stays clean: a link that brought one is taken off once it's applied.
+	// The pattern in view is kept in this browser, so a later visit opens on it, and the address
+	// stays clean: a link that brought one is taken off once it's applied.
 	// Copy link makes the link to send.
 	useEffect(() => {
 		rememberPatternPage(patternToLink(picture));
@@ -1236,6 +1275,19 @@ const OwnPatternPage = () => {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		}
 	}, [picture]);
+	// The steps to it are kept for the tab, so loading the page again comes back to them.
+	const keeper = useRef<ReturnType<typeof tabStepsKeeper> | null>(null);
+	useEffect(() => {
+		const made = tabStepsKeeper();
+		keeper.current = made;
+		return made.stop;
+	}, []);
+	useEffect(() => {
+		pageHistory.linked = linkedPicture;
+		keeper.current?.soon();
+	}, [past, picture, future, linkedPicture]);
+	const kindInHand = kindOfPicture(picture);
+	const kindName = kindInHand && patternKindOf(kindInHand).name;
 	// The editor is a click away: what it opens on is read in the meantime.
 	useEffect(() => {
 		readKeptSoon();
@@ -1277,17 +1329,17 @@ const OwnPatternPage = () => {
 	const palette = useMemo(() => [...new Set(colorsShown)], [colorsShown]);
 	// Copy link leaves nothing else to see, so it shows a tick once it's done.
 	const { isDone, markDone } = useDone();
-	const copyLink = async () => {
+	const copyAddress = async (address: string, whatItOpens: string) => {
 		try {
-			await navigator.clipboard.writeText(
-				`${window.location.origin}/patterns#${patternToLink(picture)}`,
-			);
+			await navigator.clipboard.writeText(`${window.location.origin}${address}`);
 			markDone("link");
-			notify("Link copied", "Anyone who opens it sees this pattern.");
+			notify("Link copied", whatItOpens);
 		} catch {
 			notify("Couldn't copy the link", "This browser didn't allow it.", "error");
 		}
 	};
+	const copyLink = () =>
+		copyAddress(`/patterns#${patternToLink(picture)}`, "Anyone who opens it sees this pattern.");
 	// What a short link is listed as in this browser: the kind of pattern, or a grid.
 	const shareName = nameOfPicture(picture);
 	const isAsLinked =
@@ -1441,12 +1493,32 @@ const OwnPatternPage = () => {
 								onClick={() => void copyLink()}
 								moreLabel="More ways to share"
 								menu={
-									<MenuItem
-										label="Share this pattern…"
-										icon="link"
-										description="A short link anyone can open"
-										onClick={() => setIsSharing(true)}
-									/>
+									<>
+										<MenuItem
+											label="Share this pattern…"
+											icon="link"
+											description="A short link anyone can open"
+											onClick={() => setIsSharing(true)}
+										/>
+
+										<MenuItem
+											label={`Copy link to the ${kindName ?? "kind's"} page`}
+											icon="file"
+											description={
+												kindName
+													? `What ${kindName} can be, not this exact pattern`
+													: "A grid holds many kinds, so it has no page"
+											}
+											disabled={!kindInHand}
+											onClick={() =>
+												kindInHand &&
+												void copyAddress(
+													addressOfKind(kindInHand),
+													`It shows what ${kindName} can be, not this exact pattern.`,
+												)
+											}
+										/>
+									</>
 								}
 							>
 								Copy link

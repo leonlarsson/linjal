@@ -1,0 +1,22 @@
+{
+	"name": "Skyline",
+	"note": "Steps as tall as they go, from a peach sky to near black, so the layers read as streets of towers at dusk.",
+	"v": 7,
+	"pattern": {
+		"kind": "steps",
+		"seed": 6,
+		"count": 5,
+		"size": 70,
+		"height": 0.9,
+		"colors": [
+			"#ffd9a8",
+			"#f59b7c",
+			"#b85c7e",
+			"#5b3a72",
+			"#1f1b45",
+			"#0d0b22"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

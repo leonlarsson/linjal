@@ -1,0 +1,22 @@
+{
+	"name": "Noodles",
+	"note": "Arcs drawn as thick as a third of a tile (`lineWidth` 20 on 70) join into one long noodle, and the colors run across it whole.",
+	"v": 9,
+	"pattern": {
+		"kind": "truchet",
+		"variant": "arcs",
+		"seed": 3,
+		"size": 70,
+		"stray": 1,
+		"lineWidth": 20,
+		"angle": 30,
+		"colors": [
+			"#1b1140",
+			"#ff3d9a",
+			"#ffb52e",
+			"#19e3ff"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

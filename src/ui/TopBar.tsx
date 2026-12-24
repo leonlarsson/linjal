@@ -59,7 +59,7 @@ export const TopBar = ({
 			{lead}
 		</div>
 
-		{middle}
+		{middle || <span className={styles.room} />}
 
 		<div className={styles.trail}>{trail}</div>
 	</header>

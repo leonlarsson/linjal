@@ -4,6 +4,7 @@ import { DEFAULT_PATTERN } from "#/doc/patterns";
 
 import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";
 import {
+	arrivedAt,
 	changedBetween,
 	historyFor,
 	type IHand,
@@ -126,10 +127,12 @@ describe("undo on the patterns page", () => {
 		expect(undone(back).picture).toBe(START);
 	});
 
-	it("is picked up again on the picture it led to, and on no other", () => {
+	it("is picked up again on the picture it led to, and another is a step from there", () => {
 		const history = changedBy([{ seed: 7 }, click(1)]);
 		expect(historyFor({ ...history.picture }, { history })).toBe(history);
-		expect(historyFor(START, { history }).past).toEqual([]);
+		const other = withSettings(history, { seed: 8 });
+		expect(historyFor(other, { history }).picture).toBe(other);
+		expect(historyFor(other, { history }).past).toEqual([START, history.picture]);
 		expect(historyFor(START, { history: null }).picture).toBe(START);
 	});
 
@@ -186,4 +189,16 @@ describe("undo on the patterns page", () => {
 		expect(undone(start)).toBe(start);
 		expect(redone(start)).toBe(start);
 	});
+});
+
+it("a pattern arrived at is a step of its own, even in the middle of a drag", () => {
+	const dragged = withPicture(
+		withPicture(startHistory(START), { ...START, width: 900 }, drag(1)),
+		{ ...START, width: 800 },
+		drag(1),
+	);
+	const arrived = arrivedAt(dragged, { ...START, height: 500 });
+	expect(arrived.picture.height).toBe(500);
+	expect(undone(arrived).picture).toBe(dragged.picture);
+	expect(redone(undone(arrived)).picture).toBe(arrived.picture);
 });

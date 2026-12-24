@@ -12,13 +12,17 @@ const PLAYED_FRAME_RATE = 30;
  * A pattern picture that may move, played: where the playhead is, whether it plays, the
  * settings and the picture as they are there (each the very one given while it's still), and
  * the play bar for under it. The patterns page, a short link's view and the start page's moving tile play by it. A grid
- * doesn't move yet.
+ * doesn't move yet. It begins `startsAt` seconds into its loop.
  */
-export const usePatternPlayback = (picture: IPatternPicture, startsPlaying = false) => {
+export const usePatternPlayback = (
+	picture: IPatternPicture,
+	startsPlaying = false,
+	startsAt = 0,
+) => {
 	const { settings, grid } = picture;
 	const motion = picture.motion ?? STILL;
 	const moves = !grid.enabled && motion.tracks.length > 0;
-	const [time, setTime] = useState(0);
+	const [time, setTime] = useState(startsAt);
 	const [isPlaying, setPlaying] = useState(startsPlaying);
 	// Waits where it is, still playing once let go: while the export dialog is open over it.
 	const [isHeld, setHeld] = useState(false);

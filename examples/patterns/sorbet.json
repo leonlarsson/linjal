@@ -1,0 +1,20 @@
+{
+	"name": "Sorbet",
+	"note": "Warm colors that lie next to each other, with one violet to cool them: strong, and nowhere muddy.",
+	"v": 7,
+	"pattern": {
+		"kind": "wash",
+		"seed": 52,
+		"count": 7,
+		"size": 180,
+		"colors": [
+			"#ff5f6d",
+			"#ffb35c",
+			"#ff3d8b",
+			"#7a3cff",
+			"#ffd36b"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

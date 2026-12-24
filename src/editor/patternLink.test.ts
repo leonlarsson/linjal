@@ -220,7 +220,9 @@ describe("the agents' guide", () => {
 	});
 
 	it("says how large a picture can be", () => {
-		expect(agentIndex("https://linjal.app", [])).toContain(`in pixels, 16 to ${MOST_PICTURE_SIDE}`);
+		expect(agentIndex("https://linjal.app", [], [])).toContain(
+			`in pixels, 16 to ${MOST_PICTURE_SIDE}`,
+		);
 	});
 });
 
@@ -269,7 +271,7 @@ describe("a tile that repeats", () => {
 	});
 
 	it("is what a program's link asks for by the guide's own words", () => {
-		const guide = agentIndex("https://example.com", []);
+		const guide = agentIndex("https://example.com", [], []);
 		expect(guide).toContain('`"repeats": true`');
 		const asked = { v: 4, pattern: { kind: "scales", repeats: true }, width: 512, height: 512 };
 		const link = Buffer.from(JSON.stringify(asked)).toString("base64url");

@@ -2488,7 +2488,7 @@ test("the pattern settings' search finds any setting, even one Simple leaves out
 	// A kind in another family, by its name.
 	const box = page.getByRole("textbox", { name: "Search settings" });
 	await box.fill("hexagon");
-	await expect(page.getByRole("button", { name: "Hexagons" })).toBeVisible();
+	await expect(patternKind(page, "Hexagons")).toBeVisible();
 	// A section by another word for it: the whole of it.
 	await box.fill("animate");
 	await expect(page.getByRole("button", { name: "Cycle colors" })).toBeVisible();
@@ -2921,6 +2921,10 @@ test("Ctrl+H hides the editor's marks over the artwork, and the bar says so", as
 test("Delete everything asks twice, waits three seconds, and starts the browser over", async ({
 	page,
 }) => {
+	// The patterns page's undo steps are this tab's, and go too.
+	await page.goto("/patterns");
+	const tabSteps = "linjal:patternSteps";
+	await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage))).toContain(tabSteps);
 	await openEditor(page);
 	await act(page, (s) =>
 		s.commit((doc) => {
@@ -2954,6 +2958,7 @@ test("Delete everything asks twice, waits three seconds, and starts the browser 
 	await page.locator("[data-home]").waitFor();
 	await expect(page.getByText("Mine")).toHaveCount(0);
 	expect(await read(page, (s) => s.preferences.gridSize)).toBe(16);
+	expect(await page.evaluate(() => Object.keys(sessionStorage))).not.toContain(tabSteps);
 });
 
 test("the artboard size in the status bar opens the document's settings", async ({ page }) => {

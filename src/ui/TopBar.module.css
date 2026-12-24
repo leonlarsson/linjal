@@ -30,7 +30,17 @@
 	justify-content: flex-end;
 }
 
+/* In the middle's place where there's none. */
+.room {
+	display: none;
+}
+
 @media (max-width: 900px) {
+	.bar:not([data-narrow="stacked"]) .room {
+		display: block;
+		flex: 1;
+	}
+
 	/* One row: everything side by side, so the middle (a document's name) can give way. */
 	.bar:not([data-narrow="stacked"]) .lead,
 	.bar:not([data-narrow="stacked"]) .trail {
@@ -68,6 +78,10 @@
 		display: flex;
 		flex: 1 1 auto;
 		min-width: 0;
+	}
+
+	.bar[data-narrow="ends"] .room {
+		display: none;
 	}
 
 	.bar[data-narrow="ends"] .trail {

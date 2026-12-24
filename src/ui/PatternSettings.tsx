@@ -160,6 +160,7 @@ import {
 	matchesFilter,
 	OwnedFields,
 	PanelFilter,
+	PictureTile,
 	Popover,
 	SearchField,
 	Section,
@@ -3000,19 +3001,16 @@ export const PatternSettings = ({
 										{(
 											foundKindsShown ?? PATTERN_KINDS.filter((one) => one.family === shownFamily)
 										).map((one) => (
-											<button
+											<PictureTile
 												key={one.id}
-												type="button"
-												className={styles.kind}
-												aria-pressed={one.id === settings.kind}
-												onClick={() => setSettings(withKind(settings, one.id))}
+												name={one.name}
+												isPicked={one.id === settings.kind}
+												onPick={() => setSettings(withKind(settings, one.id))}
 											>
 												{/* At rest: posed at the playhead, a moving angle or colour would redraw
 									    every picture each frame, and the queue would never reach the last. */}
 												<KindPicture kind={one.id} settings={moves?.base ?? settings} />
-
-												<span className={styles.name}>{one.name}</span>
-											</button>
+											</PictureTile>
 										))}
 									</div>
 								</div>

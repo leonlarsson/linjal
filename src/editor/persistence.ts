@@ -525,9 +525,9 @@ export const countKeptDocs = () => countStored().catch(() => 0);
 
 /**
  * Deletes everything the app keeps in this browser: every document, the preferences, panel
- * sizes and folds, the last pattern settings, and which files documents
- * were saved to. Files on disk aren't touched. Says whether it all went; the caller then starts
- * the page over, as on a first visit.
+ * sizes and folds, the last pattern settings, this tab's undo steps on the patterns page (another
+ * tab's go with that tab), and which files documents were saved to. Files on disk aren't touched.
+ * Says whether it all went; the caller then starts the page over, as on a first visit.
  */
 export const deleteEverything = async () => {
 	saving.isOff = true;
@@ -538,10 +538,12 @@ export const deleteEverything = async () => {
 	try {
 		await Promise.all([clearStored(), clearHandles()]);
 		// Every key of the app's own, whichever part of it wrote it.
-		const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
-		for (const key of keys) {
-			if (key?.startsWith(`${PREFIX}:`)) {
-				localStorage.removeItem(key);
+		for (const storage of [localStorage, sessionStorage]) {
+			const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index));
+			for (const key of keys) {
+				if (key?.startsWith(`${PREFIX}:`)) {
+					storage.removeItem(key);
+				}
 			}
 		}
 		return true;

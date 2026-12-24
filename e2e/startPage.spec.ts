@@ -86,6 +86,16 @@ test("a pattern on the start page opens in the pattern generator", async ({ page
 			.getByRole("group", { name: "Pattern", exact: true })
 			.getByRole("button", { name: "Contours", exact: true }),
 	).toHaveAttribute("aria-pressed", "true");
+	// It's one the site offered, not a link to go back to. Another from there is a step of its own.
+	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
+	await page.getByRole("link", { name: "Editor", exact: true }).click();
+	await page.getByRole("link", { name: "Open Flow in pattern generator" }).click();
+	const kindInHand = page
+		.getByRole("group", { name: "Pattern", exact: true })
+		.locator("[aria-pressed=true]");
+	await expect(kindInHand).toHaveText("Flow");
+	await page.getByRole("button", { name: "Undo", exact: true }).click();
+	await expect(kindInHand).toHaveText("Contours");
 });
 
 test("the start page shows the last document first, and the next one once it's deleted", async ({

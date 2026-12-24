@@ -1,24 +1,31 @@
 import { Link } from "@tanstack/react-router";
 
-import { openPatternPage } from "#/editor/persistence";
-
 import { isPlainClick } from "./plainClick";
 
 import styles from "./PageSwitch.module.css";
 
 interface IPageSwitchProps {
-	/** The page this is, shown pressed in and not a link. */
-	current: "editor" | "patterns";
+	/** The page this is, shown pressed in and not a link; null on one that's neither. */
+	current: "editor" | "patterns" | null;
+	/**
+	 * What going to the patterns page takes, for the editor, which keeps what's open first. It's
+	 * handed in, so a page without the editor doesn't load it for this switch.
+	 */
+	onGoToPatterns?: () => void;
 	/** Leaves it out of a narrow window, for a bar that has no room for it there. */
 	hidesWhenNarrow?: boolean;
 }
 
 /**
  * The editor and the patterns page as two halves of one switch, after the app's name in each top
- * bar. The other page is a real link (a new tab, back and forward work); leaving the editor goes
- * through `openPatternPage()`, which keeps what's open first, and lands on the pattern last shown.
+ * bar. The other page is a real link (a new tab, back and forward work); leaving the editor keeps
+ * what's open first (`openPatternPage()`), and lands on the pattern last shown.
  */
-export const PageSwitch = ({ current, hidesWhenNarrow = false }: IPageSwitchProps) => (
+export const PageSwitch = ({
+	current,
+	onGoToPatterns,
+	hidesWhenNarrow = false,
+}: IPageSwitchProps) => (
 	<nav
 		className={styles.switch}
 		aria-label="Pages"
@@ -38,6 +45,10 @@ export const PageSwitch = ({ current, hidesWhenNarrow = false }: IPageSwitchProp
 			<span className={styles.page} aria-current="page">
 				Patterns
 			</span>
+		) : !onGoToPatterns ? (
+			<Link to="/patterns" activeOptions={{ exact: true }} className={styles.page}>
+				Patterns
+			</Link>
 		) : (
 			<a
 				href="/patterns"
@@ -45,7 +56,7 @@ export const PageSwitch = ({ current, hidesWhenNarrow = false }: IPageSwitchProp
 				onClick={(event) => {
 					if (isPlainClick(event)) {
 						event.preventDefault();
-						void openPatternPage();
+						onGoToPatterns();
 					}
 				}}
 			>
