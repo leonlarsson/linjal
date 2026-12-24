@@ -164,45 +164,59 @@ export const shapesOfPixels = (
 		rankOf[color] = rank;
 	});
 	const ranks = pixels.map((color) => rankOf[color]);
+	// Each color's runs: a row, where it begins and where it ends. All are found in one go over the
+	// pixels, each color's last run held open for as long as the next pixel goes on with it.
 	const runs = order.map(() => [] as number[]);
-	const isUnder = new Uint8Array(columns);
-	const inUse = new Set(ranks);
-	for (let rank = 0; rank < order.length; rank++) {
-		if (!inUse.has(rank)) {
-			continue;
+	const [openRow, openFrom, openTo] = [0, 1, 2].map(() => new Int32Array(order.length).fill(-1));
+	const lay = (rank: number, y: number, x: number) => {
+		if (openRow[rank] === y && openTo[rank] >= x) {
+			openTo[rank] = x + 1;
+			return;
 		}
-		const into = runs[rank];
-		for (let y = 0; y < rows; y++) {
-			const at = y * columns;
-			// Its own pixels, and those of a later color right beside, over or under one of them.
-			let has = false;
-			for (let x = 0; x < columns; x++) {
-				const own = ranks[at + x];
-				const lies =
-					own === rank ||
-					(own > rank &&
-						((x > 0 && ranks[at + x - 1] === rank) ||
-							(x < columns - 1 && ranks[at + x + 1] === rank) ||
-							(y > 0 && ranks[at + x - columns] === rank) ||
-							(y < rows - 1 && ranks[at + x + columns] === rank)));
-				isUnder[x] = lies ? 1 : 0;
-				has = has || lies;
+		if (openRow[rank] >= 0) {
+			runs[rank].push(openRow[rank], openFrom[rank], openTo[rank]);
+		}
+		openRow[rank] = y;
+		openFrom[rank] = x;
+		openTo[rank] = x + 1;
+	};
+	for (let y = 0, at = 0; y < rows; y++) {
+		for (let x = 0; x < columns; x++, at++) {
+			const own = ranks[at];
+			lay(own, y, x);
+			// It lies under those of a later color right beside, over or under it too.
+			const l = x > 0 ? ranks[at - 1] : own;
+			const r = x < columns - 1 ? ranks[at + 1] : own;
+			const u = y > 0 ? ranks[at - columns] : own;
+			const d = y < rows - 1 ? ranks[at + columns] : own;
+			if (l < own) {
+				lay(l, y, x);
 			}
-			if (!has) {
-				continue;
+			if (r < own) {
+				lay(r, y, x);
 			}
-			for (let x = 0; x < columns; x++) {
-				if (!isUnder[x]) {
-					continue;
-				}
-				const from = x;
-				while (x + 1 < columns && isUnder[x + 1]) {
-					x++;
-				}
-				into.push(y, from, x + 1);
+			if (u < own) {
+				lay(u, y, x);
+			}
+			if (d < own) {
+				lay(d, y, x);
 			}
 		}
 	}
+	order.forEach((_, rank) => {
+		if (openRow[rank] >= 0) {
+			runs[rank].push(openRow[rank], openFrom[rank], openTo[rank]);
+		}
+	});
+	// The shapes' points and lines go by the same numbers, so each name is made once.
+	const names: string[] = [];
+	const nextName = numberedIds("p");
+	const nameOf = (i: number) => {
+		while (names.length <= i) {
+			names.push(nextName());
+		}
+		return names[i];
+	};
 	const clampX = (x: number) => clamp(left + x * cell, box.minX, box.maxX);
 	return order.map((color, rank) => {
 		const list = runs[rank];
@@ -210,17 +224,16 @@ export const shapesOfPixels = (
 			// One of no length for a color that isn't there now, so a loop always has the same shapes.
 			list.push(rows - 1, 0, 0);
 		}
-		const idOf = numberedIds("p");
 		const points: TPoint[] = [];
 		const edges: TEdge[] = [];
 		for (let i = 0; i < list.length; i += 3) {
 			const y = top + (list[i] + 0.5) * cell;
-			const [a, b] = [idOf(), idOf()];
+			const [a, b] = [nameOf(i), nameOf(i + 1)];
 			points.push(
 				{ id: a, x: clampX(list[i + 1]), y, isDot: false, cornerRadius: null },
 				{ id: b, x: clampX(list[i + 2]), y, isDot: false, cornerRadius: null },
 			);
-			edges.push({ ...LINE, id: idOf(), a, b });
+			edges.push({ ...LINE, id: nameOf(i + 2), a, b });
 		}
 		// Its thousands of points are known to be right, so they're not looked through one by one.
 		const shape = newShape({

@@ -37,6 +37,32 @@ export const bumpsOf = (seed: number, x: number, y: number) => {
 	return top + (under - top) * v;
 };
 
+/**
+ * What `bumpsOf()` gives, for many places one after another: it holds on to the four throws round
+ * the last one, since the next is nearly always between the same four.
+ */
+export const bumpsField = (seed: number) => {
+	const held = new Float64Array(4);
+	let [atX, atY] = [0.5, 0.5];
+	return (x: number, y: number) => {
+		const i = Math.floor(x);
+		const j = Math.floor(y);
+		if (i !== atX || j !== atY) {
+			const isNext = i === atX + 1 && j === atY;
+			held[0] = isNext ? held[1] : chanceOf(seed, i, j);
+			held[2] = isNext ? held[3] : chanceOf(seed, i, j + 1);
+			held[1] = chanceOf(seed, i + 1, j);
+			held[3] = chanceOf(seed, i + 1, j + 1);
+			atX = i;
+			atY = j;
+		}
+		const u = smooth(x - i);
+		const top = held[0] * (1 - u) + held[1] * u;
+		const under = held[2] * (1 - u) + held[3] * u;
+		return top + (under - top) * smooth(y - j);
+	};
+};
+
 export interface ISpriteLook {
 	/** How tall, in pixels. */
 	tall: number;

@@ -2,7 +2,7 @@ import { clamp } from "#/lib/math";
 
 import { type IScene, lightAt, tonesAt } from "./patternPixelScene";
 import { SKY } from "./patternPixelScreen";
-import { bumpsOf, chanceOf, waveOf } from "./patternPixelSprites";
+import { bumpsField, bumpsOf, chanceOf, waveOf } from "./patternPixelSprites";
 
 /** Long mountains: a rugged range right across the picture, and the wooded hills before it. */
 
@@ -40,12 +40,12 @@ const cleaned = (map: Uint8Array, wide: number, rows: number) => {
 		for (let x = 1; x < wide - 1; x++) {
 			const at = y * wide + x;
 			const own = map[at];
-			const around = [map[at - 1], map[at + 1], map[at - wide], map[at + wide]];
-			if (own === 0 || around.includes(0) || around.filter((one) => one === own).length > 1) {
-				continue;
+			const [l, r, u, d] = [map[at - 1], map[at + 1], map[at - wide], map[at + wide]];
+			const isAtEdge = own === 0 || l === 0 || r === 0 || u === 0 || d === 0;
+			const alike = +(l === own) + +(r === own) + +(u === own) + +(d === own);
+			if (!isAtEdge && alike < 2) {
+				map[at] = l === r ? l : u;
 			}
-			const [l, r, u, d] = around;
-			map[at] = l === r ? l : u === d ? u : u;
 		}
 	}
 };
@@ -65,39 +65,45 @@ export const paintRange = (scene: IScene, range: ILong) => {
 	// How far each place stands out: ribs of rock that run down and fan out, smaller on larger.
 	const wide = columns + 2;
 	const rock = new Float32Array(wide * (high + 1));
+	const [leans, ribs, folds, cracks, chips] = [20, 21, 22, 23, 24].map((i) => bumpsField(seed + i));
+	const fans = Float64Array.from(
+		{ length: wide },
+		(_, i) => (waveOf(seed + 19, ((i - 1) / tall) * 1.4) - 0.5) * 1.5,
+	);
 	for (let row = 0; row <= high; row++) {
 		for (let i = 0; i < wide; i++) {
 			const u = (i - 1) / tall;
 			const v = (first + row - tops[clamp(i - 1, 0, columns - 1)]) / tall;
 			// They spread as they come down, one way from one summit and the other from the next.
-			const fan = (waveOf(seed + 19, u * 1.4) - 0.5) * 1.5 * v;
-			const lean = u + fan + (bumpsOf(seed + 20, u * 2.2, v * 2.6) - 0.5) * 0.4;
+			const fan = fans[i] * v;
+			const lean = u + fan + (leans(u * 2.2, v * 2.6) - 0.5) * 0.4;
 			rock[row * wide + i] =
-				ridged(bumpsOf(seed + 21, lean * 3.1, v * 2.1)) +
-				ridged(bumpsOf(seed + 22, lean * 7.3 + 9, v * 4.6)) * 0.55 +
-				ridged(bumpsOf(seed + 23, lean * 15 + 9, v * 11)) * (0.14 + roughness * 0.2) +
-				ridged(bumpsOf(seed + 24, lean * 29 + 9, v * 23)) * (0.03 + roughness * 0.1);
+				ridged(ribs(lean * 3.1, v * 2.1)) +
+				ridged(folds(lean * 7.3 + 9, v * 4.6)) * 0.55 +
+				ridged(cracks(lean * 15 + 9, v * 11)) * (0.14 + roughness * 0.2) +
+				ridged(chips(lean * 29 + 9, v * 23)) * (0.03 + roughness * 0.1);
 		}
 	}
 	const map = new Uint8Array(columns * high);
 	const slant = tall * 0.021;
+	const [broads, streaks, lines] = [30, 34, 40].map((i) => bumpsField(seed + i));
 	for (let x = 0; x < columns; x++) {
 		const light = lightAt(scene, x);
+		const patch = waveOf(seed + 33, (x / tall) * 2.1);
 		for (let row = Math.max(tops[x] - first, 0); row < high; row++) {
 			const at = row * wide + x + 1;
 			const t = (first + row - tops[x]) / tall;
 			const across = (rock[at + 1] - rock[at - 1]) * -light;
 			const down = rock[at] - rock[Math.min(row + 1, high) * wide + x + 1];
 			// Broad sides of the mountain lie in the light or out of it, as cloud goes over.
-			const broad = bumpsOf(seed + 30, (x / tall) * 1.3, t * 1.2) - 0.5;
+			const broad = broads((x / tall) * 1.3, t * 1.2) - 0.5;
 			let tone = 2.7 + across * slant * 12 + down * slant * 7 + broad * 1.5;
 			// Beds of rock run across it, dipping a little.
 			const bed = waveOf(seed + 31, t * 21 + (x / tall) * 2.2);
 			tone += bed < 0.2 ? -0.7 : 0;
 			tone = clamp(Math.round(tone), 1, 4);
-			const patch = waveOf(seed + 33, (x / tall) * 2.1);
 			// It lies in the narrow gullies, a streak to each.
-			const streak = ridged(bumpsOf(seed + 34, (x / tall) * 7 + t * 2.2, t * 1.6));
+			const streak = ridged(streaks((x / tall) * 7 + t * 2.2, t * 1.6));
 			const gully = streak > 0.99 - snowCover * 0.14 || (snowCover > 0.7 && rock[at] < 0.9);
 			const isSnow =
 				snowCover > 0 && t > 0.06 && t < 0.35 + snowCover * 0.9 && patch > 0.92 - snowCover * 0.75;
@@ -117,8 +123,7 @@ export const paintRange = (scene: IScene, range: ILong) => {
 			}
 			// Wood climbs up out of the valley, along the ribs.
 			const climb = (foot - y) / tall;
-			const line =
-				0.16 + growth * 0.3 + (bumpsOf(seed + 40, (x / tall) * 3.4, climb * 3) - 0.5) * 0.5;
+			const line = 0.16 + growth * 0.3 + (lines((x / tall) * 3.4, climb * 3) - 0.5) * 0.5;
 			if (own !== 7 && climb < line && rock[row * wide + x + 1] > 0.55) {
 				screen.set(x, y, ...green(own > 3 ? 2 : 1));
 				continue;

@@ -133,20 +133,35 @@ export const tonesAt = (scene: IScene, depth: number, paint: TLandPaint) => {
 	const ramp = scene.palette.rampOf(paint, hazeOf(depth));
 	const { base } = plainInksAt(scene, depth);
 	const steps = scene.screen.steps[LAND];
-	return (tone: number): TTone =>
+	const toneOf = (tone: number): TTone =>
 		ramp === null
 			? [LAND, clamp(Math.round(base[1] + ((tone - 2.4) * Math.max(steps, 1)) / 4), 0, steps)]
 			: [ramp, clamp(tone, 0, TONES - 1)];
+	// Asked for every pixel, so the whole tones are made once.
+	const whole = Array.from({ length: TONES }, (_, tone) => toneOf(tone));
+	return (tone: number): TTone => whole[tone] ?? toneOf(tone);
+};
+
+/** What puts a pixel of a tone down: on the screen alone, or in the water under it as well. */
+export type TPen = (x: number, y: number, tone: TTone) => void;
+
+/** A brush for things at a depth that puts its pixels down with a pen. */
+export const brushOf = (scene: IScene, depth: number, pen: TPen): TBrush => {
+	const tones = new Map<TLandPaint, (tone: number) => TTone>();
+	return (x, y, paint, tone) => {
+		let of = tones.get(paint);
+		if (!of) {
+			of = tonesAt(scene, depth, paint);
+			tones.set(paint, of);
+		}
+		pen(x, y, of(Math.round(tone)));
+	};
 };
 
 /** A brush for things at a depth: their pixels, in tones of what they're made of. */
 export const brushAt = (scene: IScene, depth: number): TBrush => {
-	const tones = new Map<TLandPaint, (tone: number) => TTone>();
-	return (x, y, paint, tone) => {
-		const of = tones.get(paint) ?? tonesAt(scene, depth, paint);
-		tones.set(paint, of);
-		scene.screen.set(x, y, ...of(Math.round(tone)));
-	};
+	const { set } = scene.screen;
+	return brushOf(scene, depth, (x, y, tone) => set(x, y, tone[0], tone[1]));
 };
 
 /**

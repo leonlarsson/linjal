@@ -10,6 +10,7 @@ import { overcastOf, paintLowCloud, paintOvercast } from "./patternPixelOvercast
 import { paletteOf, type TLandPaint } from "./patternPixelPaints";
 import { paintHill, paintRange } from "./patternPixelRange";
 import {
+	brushOf,
 	depthOf,
 	fromRightAt,
 	type ILayer,
@@ -22,7 +23,7 @@ import {
 	settled,
 	skyToneAt,
 	steppedSky,
-	type TBrush,
+	type TPen,
 	type TTone,
 	tonesAt,
 } from "./patternPixelScene";
@@ -948,8 +949,6 @@ const airLayer = (scene: IScene): ILayer => ({
 	paint: () => {},
 });
 
-type TPen = (x: number, y: number, tone: TTone) => void;
-
 /** The ramps water with a color of its own is painted in; none where it has none. */
 const waterRampsOf = ({ palette }: IScene) =>
 	new Set(
@@ -971,16 +970,29 @@ const mirrored = (scene: IScene, pen: TPen, foot: number, share = 1): TPen => {
 	const { waterStir } = options.pixelLand;
 	const { palette, screen, columns, rows } = scene;
 	const water = waterRampsOf(scene);
-	return (x, y, [ramp, level]) => {
-		pen(x, y, [ramp, level]);
-		const down = Math.floor((foot - y) * share) + 1;
+	/** How far aside each row under it is pushed, or null where the row is lost. */
+	const pushes: (number | null)[] = [];
+	const pushAt = (down: number) => {
 		// Whole rows of it are lost between the waves, more the farther down.
 		const lost = (0.15 + waterStir * 0.6) * Math.min(down / 14, 1);
 		const luck = stirred(flow, 3, (again) => chanceOf(seed + again, foot + down, 93));
-		if (down < 1 || luck < lost) {
+		return luck < lost ? null : swayAt(scene, foot + down);
+	};
+	return (x, y, tone) => {
+		pen(x, y, tone);
+		const down = Math.floor((foot - y) * share) + 1;
+		if (down < 1) {
 			return;
 		}
-		const [px, py] = [x + swayAt(scene, foot + down), foot + down];
+		if (pushes[down] === undefined) {
+			pushes[down] = pushAt(down);
+		}
+		const push = pushes[down];
+		if (push === null) {
+			return;
+		}
+		const [ramp, level] = tone;
+		const [px, py] = [x + push, foot + down];
 		if (water.size > 0) {
 			// Only water mirrors, not the sand that comes up through it.
 			if (px < 0 || px >= columns || py >= rows || !water.has(screen.ramp[py * columns + px])) {
@@ -1103,14 +1115,7 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 	}
 	const plain: TPen = (px, py, tone) => scene.screen.set(px, py, ...tone);
 	const pen = layer.isWater ? mirrored(scene, plain, foot, 0.85) : plain;
-	const brushWith = (own: TPen): TBrush => {
-		const tones = new Map<TLandPaint, (tone: number) => TTone>();
-		return (px, py, paint, tone) => {
-			const of = tones.get(paint) ?? tonesAt(scene, Math.max(depth, 0.5), paint);
-			tones.set(paint, of);
-			own(px, py, of(Math.round(tone)));
-		};
-	};
+	const brushWith = (own: TPen) => brushOf(scene, Math.max(depth, 0.5), own);
 	if (isShore(thing)) {
 		paintShore(brushWith(pen), shoreOf(scene, thing, foot), columns);
 		return true;

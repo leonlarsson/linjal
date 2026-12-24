@@ -46,10 +46,12 @@ export const shoalOfShore = (shore: IShore, columns: number) => {
 	const { waterAt } = linesOf(shore);
 	const { from, to, unit } = shore;
 	const lines = Array.from({ length: columns }, (_, x) => waterAt(clamp(x, from, to)));
+	const reach = unit * 0.03;
 	return (x: number, y: number) => {
 		const beside = Math.max(from - x, x - to, 0) / 2.5;
 		const under = y - lines[x];
-		return under < 0 ? 0 : 1 - Math.hypot(beside, under) / (unit * 0.03);
+		const isNear = under >= 0 && under < reach && beside < reach;
+		return isNear ? 1 - Math.sqrt(beside * beside + under * under) / reach : 0;
 	};
 };
 

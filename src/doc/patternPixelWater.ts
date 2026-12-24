@@ -2,7 +2,7 @@ import { clamp, lerp } from "#/lib/math";
 
 import type { IScene } from "./patternPixelScene";
 import { SKY } from "./patternPixelScreen";
-import { bumpsOf, chanceOf, waveOf } from "./patternPixelSprites";
+import { bumpsField, chanceOf, waveOf } from "./patternPixelSprites";
 import { stirred } from "./patternPixelTime";
 
 /**
@@ -27,23 +27,45 @@ export const lightnessAt = ({ screen, palette }: IScene, at: number) => {
 	return palette.lightness[ramp[clamp(Math.round(screen.level[at]), 0, ramp.length - 1)]];
 };
 
-/** Stones on the bottom, each with a light top and a dark side, from a grid that's shaken. */
-const bottomAt = (seed: number, x: number, y: number) => {
-	const [i, j] = [Math.floor(x), Math.floor(y)];
-	let [near, next, own] = [9, 9, 0];
-	for (let dj = -1; dj <= 1; dj++) {
-		for (let di = -1; di <= 1; di++) {
-			const px = i + di + 0.15 + chanceOf(seed, i + di, j + dj) * 0.7;
-			const py = j + dj + 0.15 + chanceOf(seed + 1, i + di, j + dj) * 0.7;
-			const away = Math.hypot(px - x, py - y);
+/**
+ * Stones on the bottom, each with a light top and a dark side, from a grid that's shaken: how far a
+ * place is from the edge of its stone, and which stone that is. The nine round the last place are
+ * held on to, since the next is nearly always among the same.
+ */
+const stonesField = (seed: number) => {
+	const held = new Float64Array(27);
+	const found = { gap: 0, own: 0 };
+	let [atX, atY] = [0.5, 0.5];
+	return (x: number, y: number) => {
+		const i = Math.floor(x);
+		const j = Math.floor(y);
+		if (i !== atX || j !== atY) {
+			for (let k = 0; k < 9; k++) {
+				const px = i + (k % 3) - 1;
+				const py = j + Math.floor(k / 3) - 1;
+				held[k * 3] = px + 0.15 + chanceOf(seed, px, py) * 0.7;
+				held[k * 3 + 1] = py + 0.15 + chanceOf(seed + 1, px, py) * 0.7;
+				held[k * 3 + 2] = chanceOf(seed + 2, px, py);
+			}
+			atX = i;
+			atY = j;
+		}
+		let near = 9;
+		let next = 9;
+		for (let k = 0; k < 27; k += 3) {
+			const [dx, dy] = [held[k] - x, held[k + 1] - y];
+			const away = Math.sqrt(dx * dx + dy * dy);
 			if (away < near) {
-				[near, next, own] = [away, near, chanceOf(seed + 2, i + di, j + dj)];
+				next = near;
+				near = away;
+				found.own = held[k + 2];
 			} else if (away < next) {
 				next = away;
 			}
 		}
-	}
-	return { gap: next - near, own };
+		found.gap = next - near;
+		return found;
+	};
 };
 
 export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
@@ -58,6 +80,9 @@ export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 	};
 	const over = new Float32Array(columns);
 	const held = new Float32Array(columns);
+	const [lies, rags, stony] = [401, 402, 404].map((i) => bumpsField(seed + i));
+	const stones = stonesField(seed + 403);
+	const [ripples, others] = [bumpsField(seed + 81), bumpsField(seed + 81 + 7919)];
 	for (let y = horizon; y < rows; y++) {
 		const near = (y - horizon) / deep;
 		const up = clamp(horizon - 1 - Math.floor((y - horizon) * 1.35), 0, rows - 1);
@@ -76,11 +101,10 @@ export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 		}
 		// It holds less of what's over it the steeper it's looked down into.
 		const mirrors = lerp(0.62, 0.3, near ** 0.7);
+		const squat = y * lerp(0.9, 0.42, near);
 		for (let x = 0; x < columns; x++) {
-			const lie = bumpsOf(seed + 401, x / (unit * 0.34), y / (unit * 0.075));
-			const ripple = stirred(flow, 2, (again) =>
-				bumpsOf(seed + 81 + again, x / long, y * lerp(0.9, 0.42, near)),
-			);
+			const lie = lies(x / (unit * 0.34), y / (unit * 0.075));
+			const ripple = stirred(flow, 2, (again) => (again === 0 ? ripples : others)(x / long, squat));
 			let tone = lerp(2.3, 0.2 + held[x] * 4, mirrors) - 1 + (lie - 0.5) * 1.3 + near * 2;
 			if (y > horizon + 1) {
 				tone += ripple > 0.93 - waterStir * 0.16 ? 1 : ripple < 0.05 + waterStir * 0.13 ? -1 : 0;
@@ -89,14 +113,16 @@ export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 			for (const of of shoals) {
 				shoal = Math.max(shoal, of(x, y));
 			}
-			const rag = (bumpsOf(seed + 402, x / (unit * 0.05), y / (unit * 0.022)) - 0.5) * 0.34;
-			shoal = shoal > 0 ? shoal * (0.35 + clearness * 1.1) + rag : 0;
+			if (shoal > 0) {
+				const rag = (rags(x / (unit * 0.05), y / (unit * 0.022)) - 0.5) * 0.34;
+				shoal = shoal * (0.35 + clearness * 1.1) + rag;
+			}
 			if (shoal > 0.62) {
 				// Sand for the most part, with stones strewn together here and there.
-				const isStony = bumpsOf(seed + 404, x / (unit * 0.13), y / (unit * 0.06)) > 0.5;
+				const isStony = stony(x / (unit * 0.13), y / (unit * 0.06)) > 0.5;
 				let stone = 3;
 				if (isStony) {
-					const { gap, own } = bottomAt(seed + 403, x / (unit * 0.03), y / (unit * 0.015));
+					const { gap, own } = stones(x / (unit * 0.03), y / (unit * 0.015));
 					stone = gap < 0.12 ? 0.6 : own < 0.4 ? 1.6 : own < 0.8 ? 2.5 : 3.6;
 				}
 				screen.set(
