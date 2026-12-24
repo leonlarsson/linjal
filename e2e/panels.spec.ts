@@ -2248,6 +2248,39 @@ test("a tunnel is added to Op art on the picture and dragged there, and undone s
 	await expect(handle).toHaveCount(0);
 });
 
+test("a plant is put in Botanical by a click, drawn out by its tip, and undone step by step", async ({
+	page,
+}) => {
+	const pattern = { kind: "botanical", variant: "meadow", size: 90 };
+	const picture = { v: 10, pattern, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const kept = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { botanical?: { plants?: Record<"x" | "y" | "tipX" | "tipY", number>[] } };
+		};
+		const { plants = [] } = pattern.botanical ?? {};
+		return plants.map(({ x, y, tipX, tipY }) => [x, y, tipX, tipY]);
+	};
+	await page.getByRole("button", { name: "Place on picture, plants" }).click();
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	await page.mouse.click(x - 100, y + 80);
+	await expect.poll(async () => (await kept()).length).toBe(1);
+	const [[root, foot, tip, top]] = await kept();
+	await page.getByRole("button", { name: "Tip of peony 1" }).hover();
+	await page.mouse.down();
+	await page.mouse.move(x + 200, y - 60, { steps: 5 });
+	await page.mouse.up();
+	await expect.poll(async () => (await kept())[0][2]).toBeGreaterThan(tip + 0.1);
+	expect((await kept())[0].slice(0, 2)).toEqual([root, foot]);
+	const undo = page.getByRole("button", { name: "Undo", exact: true });
+	await undo.click();
+	await expect.poll(kept).toEqual([[root, foot, tip, top]]);
+	await undo.click();
+	await expect.poll(kept).toEqual([]);
+});
+
 test("what plays behind the export dialog waits while it's open, then plays on", async ({
 	page,
 }) => {
