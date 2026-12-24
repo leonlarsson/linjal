@@ -1,9 +1,19 @@
-import { clamp, type IBounds, IDENTITY, multiply, type TMatrix } from "#/lib/math";
+import {
+	applyMatrix,
+	boundsOf,
+	clamp,
+	type IBounds,
+	IDENTITY,
+	multiply,
+	type TMatrix,
+	type TVec,
+} from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem, IDrawLayer } from "./displayList";
 import { areaOver, fieldOver } from "./finishField";
 import type { TResolvedPaint } from "./paint";
 import { rectPath, type TPath, transformPath } from "./path";
+import { noiseField } from "./patternParts";
 import type { TBlend, TGradientStop } from "./schema";
 import type { TSpeckTile } from "./specks";
 
@@ -24,6 +34,8 @@ export interface IFinishSheet {
 	matrix: TMatrix;
 	/** The picture's own colors, its ground first. */
 	colors: string[];
+	/** What shows where nothing of the picture is: the document's own color, or null for none. */
+	ground: string | null;
 	/** The groups drawn as one that the picture is in, and what masks it. */
 	layers: IDrawLayer[];
 	clips?: TPath[];
@@ -43,6 +55,17 @@ export const boxPath = ({ minX, minY, maxX, maxY }: IBounds): TPath =>
 export const sheetCut = ({ box, matrix }: IFinishSheet): TPath[] => [
 	transformPath(boxPath(box), matrix),
 ];
+
+/** The sheet's box, on the page. */
+export const boundsOnPage = ({ box, matrix }: IFinishSheet): IBounds =>
+	boundsOf(
+		[
+			[box.minX, box.minY] as TVec,
+			[box.maxX, box.minY] as TVec,
+			[box.maxX, box.maxY] as TVec,
+			[box.minX, box.maxY] as TVec,
+		].map((corner) => applyMatrix(matrix, corner)),
+	);
 
 /** The box with so much more of it all round. */
 export const grownBox = (box: IBounds, by: number): IBounds => ({
@@ -112,6 +135,8 @@ interface IStrewn {
 	/** How far apart the picture is looked at, and in how many depths it's drawn. */
 	step: number;
 	depths: number;
+	/** How far apart the edges of its depths wander, where it's a shade and would show them. */
+	wanders?: number;
 	/** How much of the picture is covered in a place, from 0 to 1. */
 	coverAt: (x: number, y: number) => number;
 }
@@ -122,12 +147,19 @@ interface IStrewn {
  */
 export const strewn = (
 	{ box }: IFinishSheet,
-	{ tile, seed, color, size, step, depths, coverAt }: IStrewn,
+	{ tile, seed, color, size, step, depths, wanders, coverAt }: IStrewn,
 ): IDrawItem[] => {
-	const field = fieldOver(grownBox(box, step), step, coverAt);
-	const cut = boxPath(box);
 	// Closer together where it's thin: there one speck more or less is what shows an edge.
 	const shareOf = (depth: number) => (depth / depths) ** 1.6;
+	// Where a shade changes evenly, its depths would show as rings: each edge wanders by a depth.
+	const wander = noiseField(seed + 901, wanders ?? 0, 0.9);
+	const field = fieldOver(grownBox(box, step), step, (x, y) => {
+		const cover = coverAt(x, y);
+		return wanders && cover > 0
+			? shareOf(Math.max(cover ** (1 / 1.6) * depths + (wander(x, y) - 0.5) * 3, 0))
+			: cover;
+	});
+	const cut = boxPath(box);
 	return Array.from({ length: depths }, (_, i): IDrawItem => {
 		return {
 			...filled(areaOver(field, shareOf(i + 0.4)), {

@@ -1,4 +1,4 @@
-import { splitAlpha, withAlpha } from "#/lib/color";
+import { parseColor, splitAlpha, withAlpha } from "#/lib/color";
 import { addTo } from "#/lib/maps";
 import {
 	applyMatrix,
@@ -131,6 +131,19 @@ export interface IDrawLayer {
 	blur?: number;
 	/** Paths (in the document's space, even-odd) all of which it shows inside alone. */
 	clips?: TPath[];
+	/** Put down this many times in place of once, each blended in by itself (a misprint's inks). */
+	prints?: IPrint[];
+}
+
+/** How a print of what's drawn differs from it: where it lies, and how light its colors come out. */
+export interface IPrint {
+	/** In the document's space. */
+	matrix: TMatrix;
+	/**
+	 * For red, green and blue, what each value from 0 to 1 becomes: values the same way apart, and
+	 * straight from one to the next. What SVG's own filters read, so both draw the same.
+	 */
+	curves: [number[], number[], number[]];
 }
 
 export interface IDrawGroup {
@@ -1711,6 +1724,20 @@ const backdropOf = (background: TBackground, width: number, height: number): IDr
 
 let lastBackdrop: { doc: TDoc; background: TBackground; items: IDrawItem[] } | null = null;
 
+/** The backdrop, which only changes with the background, as its keyframes have it now, or the artboard's size. */
+const backdropAt = (doc: TDoc, time: number): IDrawItem[] => {
+	const background = poseBackground(doc, time);
+	if (
+		!lastBackdrop ||
+		lastBackdrop.background !== background ||
+		lastBackdrop.doc.width !== doc.width ||
+		lastBackdrop.doc.height !== doc.height
+	) {
+		lastBackdrop = { doc, background, items: backdropOf(background, doc.width, doc.height) };
+	}
+	return lastBackdrop.items;
+};
+
 /** A shape's stamps at one moment: the shapes stamped, and where each stamp puts them on the page. */
 export interface IStamped {
 	/** The stamped shape, or every shape of the stamped group, as posed at this moment. */
@@ -1814,6 +1841,7 @@ export const stampsOf = (scene: IScene, posed: IPosedShape): IStamped | null => 
 const sheetOf = (
 	posed: Pick<IPosedShape, "shape" | "copies" | "layers" | "masks">,
 	{ colors }: TFinishSheet,
+	backdrop: IDrawItem[],
 ): IFinishSheet => {
 	const { shape } = posed;
 	const [xs, ys] = [shape.points.map((point) => point.x), shape.points.map((point) => point.y)];
@@ -1823,12 +1851,14 @@ const sheetOf = (
 		maxX: Math.max(...xs),
 		maxY: Math.max(...ys),
 	};
+	const under = backdrop.at(0)?.fill?.paint;
 	return {
 		id: shape.id,
 		box,
 		unit: unitOf(box),
 		matrix: posed.copies[0] ?? IDENTITY,
 		colors,
+		ground: under?.kind === "solid" && parseColor(under.color).a === 1 ? under.color : null,
 		layers: posed.layers,
 		clips: posed.masks.length > 0 ? posed.masks.map(maskPathOf) : undefined,
 	};
@@ -1842,7 +1872,11 @@ export const finishedList = (list: IDisplayList, shape: TShape): IDisplayList =>
 				groups: withFinishes(
 					list.groups,
 					shape.finish.finishes,
-					sheetOf({ shape, copies: [IDENTITY], layers: [], masks: [] }, shape.finish),
+					sheetOf(
+						{ shape, copies: [IDENTITY], layers: [], masks: [] },
+						shape.finish,
+						list.backdrop,
+					),
 				),
 			}
 		: list;
@@ -1851,6 +1885,7 @@ export const finishedList = (list: IDisplayList, shape: TShape): IDisplayList =>
 export const buildDisplayList = (given: TDoc, time: number): IDisplayList => {
 	const doc = withPatternsAt(given, time);
 	const scene = sceneOf(doc, time);
+	const backdrop = backdropAt(doc, time);
 	const groups: IDrawGroup[] = [];
 	// A shape's own items, made once even when stamps draw it again elsewhere.
 	const ownItems = new Map<string, IDrawItem[]>();
@@ -1883,7 +1918,9 @@ export const buildDisplayList = (given: TDoc, time: number): IDisplayList => {
 				const lowest = shape.groupId ? membersOf(doc, shape.groupId).at(0) : undefined;
 				const from = lowest ? (startOf.get(lowest.id) ?? 0) : 0;
 				const under = groups.splice(from);
-				groups.push(...withFinishes(under, shape.finish.finishes, sheetOf(posed, shape.finish)));
+				groups.push(
+					...withFinishes(under, shape.finish.finishes, sheetOf(posed, shape.finish, backdrop)),
+				);
 			}
 			continue;
 		}
@@ -1995,16 +2032,5 @@ export const buildDisplayList = (given: TDoc, time: number): IDisplayList => {
 			}
 		}
 	}
-	// The backdrop only changes with the background (as its keyframes have it now) or the
-	// artboard's size.
-	const background = poseBackground(doc, time);
-	if (
-		!lastBackdrop ||
-		lastBackdrop.background !== background ||
-		lastBackdrop.doc.width !== doc.width ||
-		lastBackdrop.doc.height !== doc.height
-	) {
-		lastBackdrop = { doc, background, items: backdropOf(background, doc.width, doc.height) };
-	}
-	return { width: doc.width, height: doc.height, backdrop: lastBackdrop.items, groups };
+	return { width: doc.width, height: doc.height, backdrop, groups };
 };

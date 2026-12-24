@@ -4,6 +4,7 @@ import { clamp, degToRad, mod, seededRandom, type TVec } from "#/lib/math";
 import type { IDrawGroup, IDrawItem, IDrawLayer } from "./displayList";
 import { lightOver } from "./finishLight";
 import {
+	boundsOnPage,
 	boxPath,
 	easedStops,
 	filled,
@@ -14,6 +15,7 @@ import {
 	strewn,
 } from "./finishParts";
 import { misprinted, recolored } from "./finishPlates";
+import { shareSeen } from "./finishReading";
 import { noiseField } from "./patternParts";
 import type { TFinish, TFinishKind } from "./schema";
 import { SPECK_ACROSS, SPECK_TILE } from "./specks";
@@ -67,47 +69,70 @@ const grainOver: TOverlay<"grain"> = (finish, sheet) => {
 	];
 };
 
-const glowing = (
-	groups: IDrawGroup[],
+/**
+ * What a glow lays over a picture: its light parts again, and what they throw round them. It goes
+ * by the picture as it was, so what shines has light of its own that no shade laid before takes.
+ */
+const glowOver = (
+	picture: IDrawGroup[],
 	finish: Extract<TFinish, { kind: "glow" }>,
 	sheet: IFinishSheet,
 ): IDrawGroup[] => {
 	if (finish.strength === 0) {
-		return groups;
+		return [];
 	}
+	const shineAt = (color: string) =>
+		smoothstep(finish.from - 0.22, finish.from + 0.18, lightnessOf(color));
 	const shineOf = (color: string) => {
 		const { r, g, b, a } = parseColor(color);
-		const by = smoothstep(finish.from - 0.22, finish.from + 0.18, lightnessOf(color));
+		const by = shineAt(color);
 		return toHex({ r: r * by, g: g * by, b: b * by, a });
 	};
+	// Light is seen where there's dark round it: the more of a picture shines, the less it glows.
+	const { seen, bare } = shareSeen(picture, boundsOnPage(sheet), (color) => ({
+		value: shineAt(color),
+		alpha: parseColor(color).a,
+	}));
+	const shining = seen + bare * (sheet.ground ? shineAt(sheet.ground) : 0);
+	const strength = finish.strength * (1 - shining) ** 1.6;
+	if (strength < 0.01) {
+		return [];
+	}
 	const depth = sheet.layers.length;
-	const shining = recolored(groups, shineOf);
-	const copies = Math.ceil(finish.strength);
-	return [
-		...groups,
-		...Array.from({ length: copies }, (_, copy) => {
-			const layer: IDrawLayer = {
-				id: `${sheet.id}:${finish.id}:${copy}`,
-				opacity: Math.min(finish.strength - copy, 1),
-				blend: "screen",
-				blur: finish.reach * sheet.unit,
-				clips: sheetCut(sheet),
-			};
-			return shining.map((group) => ({
-				...group,
-				shapeId: `${group.shapeId}:${finish.id}`,
-				drawnWithId: sheet.id,
-				layers: [
-					...(group.layers ?? []).slice(0, depth),
-					layer,
-					...(group.layers ?? [])
-						.slice(depth)
-						.map((one) => ({ ...one, id: `${one.id}:${finish.id}` })),
-				],
-			}));
-		}).flat(),
+	const lit = recolored(picture, shineOf);
+	const shines = [
+		{ name: "itself", opacity: Math.min(finish.strength * (1 - shining ** 2) * 0.7, 1), blur: 0 },
+		...Array.from({ length: Math.ceil(strength) }, (_, copy) => ({
+			name: String(copy),
+			opacity: Math.min(strength - copy, 1),
+			blur: finish.reach * sheet.unit,
+		})),
 	];
+	return shines.flatMap(({ name, opacity, blur }) => {
+		const layer: IDrawLayer = {
+			id: `${sheet.id}:${finish.id}:${name}`,
+			opacity,
+			blend: "screen",
+			...(blur > 0 && { blur }),
+			clips: sheetCut(sheet),
+		};
+		return lit.map((group) => ({
+			...group,
+			shapeId: `${group.shapeId}:${finish.id}`,
+			drawnWithId: sheet.id,
+			layers: [
+				...(group.layers ?? []).slice(0, depth),
+				layer,
+				...(group.layers ?? [])
+					.slice(depth)
+					.map((one) => ({ ...one, id: `${one.id}:${finish.id}` })),
+			],
+		}));
+	});
 };
+
+/** How the names of what shows bare paper end. */
+const BARE = "-bare";
 
 const wearOver: TOverlay<"wear"> = (finish, sheet) => {
 	const { amount, size, patchiness, edges, color, seed } = finish;
@@ -139,7 +164,7 @@ const wearOver: TOverlay<"wear"> = (finish, sheet) => {
 		depths: 14,
 		coverAt,
 	});
-	return items.length > 0 ? [laid(sheet, finish.id, items)] : [];
+	return items.length > 0 ? [laid(sheet, `${finish.id}${BARE}`, items)] : [];
 };
 
 const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
@@ -243,7 +268,7 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 		depths: 6,
 		coverAt,
 	});
-	return cracks.length > 0 ? [...made, laid(sheet, `${finish.id}-cracks`, cracks)] : made;
+	return cracks.length > 0 ? [...made, laid(sheet, `${finish.id}${BARE}`, cracks)] : made;
 };
 
 const OVERLAYS: { [K in Exclude<TFinishKind, "misprint" | "glow">]: TOverlay<K> } = {
@@ -264,7 +289,7 @@ const overlayOf = (
 	finish: Extract<TFinish, { kind: keyof typeof OVERLAYS }>,
 	sheet: IFinishSheet,
 ): IDrawGroup[] => {
-	const key = JSON.stringify([finish, { ...sheet, colors: [] }]);
+	const key = JSON.stringify([finish, { ...sheet, colors: [], ground: null }]);
 	let made = laidLast.get(key);
 	if (!made) {
 		made = (OVERLAYS[finish.kind] as TOverlay<TFinishKind>)(finish, sheet);
@@ -278,18 +303,13 @@ const overlayOf = (
 	return made;
 };
 
-/** What a finish that draws the picture itself anew made last, and of what, the latest last. */
-const madeLast: { key: string; of: IDrawGroup[]; made: IDrawGroup[] }[] = [];
-const MOST_MADE = 4;
+/** What was made of a picture itself last (its plates, its glow), and of what, the latest last. */
+const madeLast: { key: string; of: IDrawGroup[]; made: unknown }[] = [];
+const MOST_MADE = 6;
 
-/** What `make` makes of these very groups, made once while they and all else it goes by are the same. */
-const madeOnce = (
-	finish: TFinish,
-	sheet: IFinishSheet,
-	groups: IDrawGroup[],
-	make: () => IDrawGroup[],
-): IDrawGroup[] => {
-	const key = JSON.stringify([finish, sheet]);
+/** What `make` makes of these very groups, made once while they and all else it `goesBy` are the same. */
+const madeOnce = <T>(goesBy: unknown[], groups: IDrawGroup[], make: () => T): T => {
+	const key = JSON.stringify(goesBy);
 	const at = madeLast.findIndex(
 		(one) =>
 			one.key === key &&
@@ -299,13 +319,27 @@ const madeOnce = (
 	const [kept] = at < 0 ? [{ key, of: groups, made: make() }] : madeLast.splice(at, 1);
 	madeLast.push(kept);
 	madeLast.splice(0, madeLast.length - MOST_MADE);
-	return kept.made;
+	return kept.made as T;
 };
+
+/** How light a picture is as a whole, from 0 to 1, and how much of it nothing is drawn on. */
+const readingOf = (groups: IDrawGroup[], sheet: IFinishSheet) =>
+	madeOnce(["reading", sheet], groups, () => {
+		const { seen, bare } = shareSeen(groups, boundsOnPage(sheet), (color) => ({
+			value: lightnessOf(color),
+			alpha: parseColor(color).a,
+		}));
+		return { light: seen + bare * (sheet.ground ? lightnessOf(sheet.ground) : 1), bare };
+	});
+
+/** Bare paper in a dark picture is all anyone sees, so there's less of it: how strongly it shows. */
+const paperShown = (color: string, light: number) =>
+	1 - 0.5 * smoothstep(0.35, 0.75, lightnessOf(color) - light);
 
 /**
  * A picture with its finishes: what was drawn, and what each of them made of it in turn. Plates
  * print the picture itself, so a misprint goes first wherever it is in the list: light that falls
- * on a print, or a fold in it, isn't printed.
+ * on a print, or a fold in it, isn't printed. A glow is the picture's own light, over what's there.
  */
 export const withFinishes = (
 	groups: IDrawGroup[],
@@ -315,7 +349,9 @@ export const withFinishes = (
 	const printed = finishes.reduce(
 		(drawn, finish) =>
 			finish.kind === "misprint"
-				? madeOnce(finish, sheet, drawn, () => misprinted(drawn, finish, sheet))
+				? madeOnce([finish, sheet], drawn, () =>
+						misprinted(drawn, finish, sheet, readingOf(drawn, sheet).bare),
+					)
 				: drawn,
 		groups,
 	);
@@ -324,7 +360,20 @@ export const withFinishes = (
 			case "misprint":
 				return drawn;
 			case "glow":
-				return madeOnce(finish, sheet, drawn, () => glowing(drawn, finish, sheet));
+				return [
+					...drawn,
+					...madeOnce([finish, sheet], groups, () => glowOver(groups, finish, sheet)),
+				];
+			case "wear":
+			case "folds": {
+				const opacity = paperShown(finish.color, readingOf(groups, sheet).light);
+				return [
+					...drawn,
+					...overlayOf(finish, sheet).map((group) =>
+						group.shapeId.endsWith(BARE) ? { ...group, opacity } : group,
+					),
+				];
+			}
 			default:
 				return [...drawn, ...overlayOf(finish, sheet)];
 		}

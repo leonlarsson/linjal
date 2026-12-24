@@ -48,27 +48,28 @@ export const finishSheetOver = (
 	return { ...sheet, fill: null, stroke: { ...sheet.stroke, enabled: false } };
 };
 
-/** The sheet a pattern's own finishes are on, or null when it has none. */
+/**
+ * The sheet a pattern's own finishes are on, or null when it has none. It's told of the colors as
+ * they're set and not as they've turned: the inks a misprint has mustn't change while they turn.
+ */
 export const finishSheetOf = (
 	pattern: TPattern,
-	colors: string[],
 	rest: { id: string; groupId?: string },
 ): TShape | null =>
 	// A tile that repeats has none, as it has no border: light and folds would end where copies meet.
 	pattern.finishes.length === 0 || isRepeating(pattern)
 		? null
-		: finishSheetOver(finishedBox(pattern), pattern.finishes, colors, rest);
+		: finishSheetOver(finishedBox(pattern), pattern.finishes, pattern.colors, rest);
 
 /** A pattern just made, with the sheet its finishes are on, if it has any. */
 export const withFinishSheet = <T extends { shapes: TShape[]; groups: { id: string }[] }>(
 	made: T,
 	pattern: TPattern,
-	colors: string[],
 ): T => {
 	const top = made.groups.at(0);
 	const sheet =
 		top && made.shapes.length > 0
-			? finishSheetOf(pattern, colors, { id: `${top.id}-finish`, groupId: top.id })
+			? finishSheetOf(pattern, { id: `${top.id}-finish`, groupId: top.id })
 			: null;
 	return sheet ? { ...made, shapes: [...made.shapes, sheet] } : made;
 };

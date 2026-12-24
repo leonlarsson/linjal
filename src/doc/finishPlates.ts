@@ -2,17 +2,17 @@ import { lightnessOf, parseColor, toHex } from "#/lib/color";
 import {
 	around,
 	degToRad,
+	invert,
 	multiply,
 	rotation,
 	scaling,
 	seededRandom,
 	TAU,
-	type TMatrix,
 	type TVec,
 	translation,
 } from "#/lib/math";
 
-import type { IDrawGroup, IDrawItem, IDrawLayer } from "./displayList";
+import type { IDrawGroup, IDrawItem, IDrawLayer, IPrint } from "./displayList";
 import { boxPath, filled, grownBox, type IFinishSheet, laid, sheetCut } from "./finishParts";
 import type { TResolvedPaint } from "./paint";
 import type { TFinish, TGradientStop } from "./schema";
@@ -40,11 +40,16 @@ const channelsOf = (color: string): TTones => {
 	return [r / 255, g / 255, b / 255];
 };
 
-/** How dark or light a ground has to be to be the paper itself. */
-const DARK_PAPER = 0.42;
-const LIGHT_PAPER = 0.8;
-/** The paper under a picture whose ground is printed on it too. */
-const PLAIN_PAPER = "#fbf8f1";
+/** Paper darker than this is printed on with pale ink. */
+const DARK_PAPER = 0.5;
+/** What's under a picture that has no ground that could be paper: pale, or dark for a dark one. */
+const PLAIN_PAPERS = { pale: "#fbf8f1", dark: "#0b0a0e" };
+
+/** Whether a color can be the paper: with only ink on it, every other has to come out of it still. */
+const isPaper = (color: string) => {
+	const tones = channelsOf(color);
+	return Math.min(...tones) > 0.72 || Math.max(...tones) < 0.4;
+};
 
 /** The color that lies under everything, where one does: a first shape right across the picture. */
 const groundOf = (groups: IDrawGroup[], sheet: IFinishSheet): string | null => {
@@ -79,8 +84,18 @@ interface IPress {
 	paper: string;
 	isDark: boolean;
 	count: number;
-	platesOf: (tones: TTones) => TTones[];
+	/** The plates a color is on, or for three inks how much of each channel is each one's share. */
+	platesOf: ((tones: TTones) => TTones[]) | null;
+	shares: TTones[];
 }
+
+const apart = (one: TTones, other: TTones) =>
+	Math.hypot(one[0] - other[0], one[1] - other[1], one[2] - other[2]);
+
+/** Colors no further apart than this are one ink: two near blacks on a plate each would part in white. */
+const SAME_INK = 0.16;
+const oneOfEach = (inks: TTones[]) =>
+	inks.filter((ink, i) => !inks.slice(0, i).some((one) => apart(one, ink) < SAME_INK));
 
 const lerpTones = (from: TTones, to: TTones, share: number): TTones => [
 	from[0] + (to[0] - from[0]) * share,
@@ -88,95 +103,131 @@ const lerpTones = (from: TTones, to: TTones, share: number): TTones => [
 	from[2] + (to[2] - from[2]) * share,
 ];
 
-/** The nearest place to `tones` on the way from one tone to another: how far along, and how far off. */
-const nearestBetween = (tones: TTones, from: TTones, to: TTones) => {
+/** How far a color is from the nearest tint of an ink. */
+const offTintsOf = (ink: TTones, tones: TTones) => {
 	let [along, whole] = [0, 0];
 	for (let i = 0; i < 3; i++) {
-		along += (tones[i] - from[i]) * (to[i] - from[i]);
-		whole += (to[i] - from[i]) ** 2;
+		along += (tones[i] - 1) * (ink[i] - 1);
+		whole += (ink[i] - 1) ** 2;
 	}
-	const share = whole > 0 ? Math.min(Math.max(along / whole, 0), 1) : 0;
-	const at = lerpTones(from, to, share);
-	return { share, off: Math.hypot(tones[0] - at[0], tones[1] - at[1], tones[2] - at[2]) };
+	return apart(tones, lerpTones(CLEAR, ink, Math.min(Math.max(along / (whole || 1), 0), 1)));
 };
+
+/** The darkest a plate that prints only a part of a color is taken to be, so its part can be told. */
+const LEAST_TONE = 0.02;
 
 /**
  * What each ink's plate prints of a color: all of it on one plate where the color is that ink, or
- * a tint of it; shared between two where it lies between them, so that the two together are it.
+ * near it, and shared between those it's as near to, so that together they are it. As a color goes
+ * from one ink to another it goes from plate to plate little by little: where it changed over at
+ * once, a shaded hill would have a crack along it.
  */
 const ownPlates =
 	(inks: TTones[]) =>
 	(tones: TTones): TTones[] => {
-		const plates = inks.map(() => CLEAR);
 		if (isClear(tones) || inks.length === 0) {
-			return plates;
+			return inks.map(() => CLEAR);
 		}
-		let best = { off: Number.POSITIVE_INFINITY, one: 0, other: 0, share: 0 };
-		inks.forEach((ink, one) => {
-			const { off } = nearestBetween(tones, CLEAR, ink);
-			if (off < best.off - 1e-6) {
-				best = { off, one, other: one, share: 0 };
-			}
+		const near = inks.map(
+			(ink) => 1 / (offTintsOf(ink, tones) + 0.3 * apart(ink, tones) + 0.004) ** 2.6,
+		);
+		const all = near.reduce((sum, one) => sum + one, 0);
+		return near.map((one): TTones => {
+			const share = one / all;
+			return share > 0.98
+				? tones
+				: (tones.map((tone) => Math.max(tone, LEAST_TONE) ** share) as TTones);
 		});
-		inks.forEach((ink, one) => {
-			for (let other = one + 1; other < inks.length; other++) {
-				const { off, share } = nearestBetween(tones, ink, inks[other]);
-				if (off < best.off - 0.02) {
-					best = { off, one, other, share };
-				}
-			}
-		});
-		const { one, other, share } = best;
-		if (share < 0.02 || share > 0.98) {
-			plates[share > 0.5 ? other : one] = tones;
-			return plates;
-		}
-		const second = lerpTones(CLEAR, inks[other], share);
-		plates[other] = second;
-		plates[one] = tones.map((tone, i) => Math.min(tone / Math.max(second[i], 0.004), 1)) as TTones;
-		return plates;
 	};
 
-/** Three inks that make every color between them: each keeps back one of red, green and blue. */
-const threePlates = (tones: TTones): TTones[] => [
-	[tones[0], 1, 1],
-	[1, tones[1], 1],
-	[1, 1, tones[2]],
-];
+/** How much of its light a color keeps back, as a way in red, green and blue: how strong isn't told. */
+const wayOf = (tones: TTones): TTones => {
+	const kept = tones.map((tone) => -Math.log(Math.max(tone, 0.02))) as TTones;
+	const far = Math.hypot(...kept) || 1;
+	return kept.map((one) => one / far) as TTones;
+};
+
+/** Three inks of nobody's in particular, for a picture that has fewer colors of its own. */
+const QUIET_INKS = ["#2f7f86", "#b5566a", "#c39a3c"].map((color) => wayOf(channelsOf(color)));
 
 /**
- * Whether a picture is lines more than areas, but for what's in its ground's color. Lines thinner
- * than the plates are out would leave bare paper where they were and be lost on a dark ground.
+ * Three inks for a picture that lean towards the colors it has, those furthest from each other, so
+ * what shows where they part is its own colors too. For each, how much of what's kept back of red,
+ * green and blue is its share: they add up to all of it, so in their places they make the picture.
  */
-const isLinework = (groups: IDrawGroup[], ground: string) => {
-	let [lines, areas] = [0, 0];
-	for (const { fill, stroke } of groups.flatMap((group) => group.items)) {
-		if (stroke) {
-			lines += 1;
-		} else if (fill && !(fill.paint.kind === "solid" && fill.paint.color === ground)) {
-			areas += 1;
+const threeInks = (inks: TTones[]): TTones[] => {
+	const ways = inks.filter((tones) => Math.min(...tones) < 0.8).map(wayOf);
+	const picked: TTones[] = [];
+	const offOf = (way: TTones) =>
+		Math.min(2, ...picked.map((one) => Math.hypot(...one.map((value, i) => value - way[i]))));
+	for (const pool of [ways, QUIET_INKS]) {
+		while (picked.length < 3) {
+			const furthest = [...pool].sort((one, other) => offOf(other) - offOf(one)).at(0);
+			if (!furthest || offOf(furthest) < 0.35) {
+				break;
+			}
+			picked.push(furthest);
 		}
 	}
-	return lines > areas;
+	while (picked.length < 3) {
+		picked.push(QUIET_INKS[picked.length]);
+	}
+	const strong = picked.map((way) => way.map((value) => 0.2 + value ** 2) as TTones);
+	const all = [0, 1, 2].map((i) => strong[0][i] + strong[1][i] + strong[2][i]);
+	return strong.map((ink) => ink.map((value, i) => value / all[i]) as TTones);
 };
+
+/** How many values a print's curve has. */
+const CURVE_VALUES = 65;
+
+/** What becomes of a channel in the print of an ink that keeps back `share` of it. */
+const curveOf = (share: number, paper: number, isDark: boolean): number[] =>
+	Array.from({ length: CURVE_VALUES }, (_, i) => {
+		const value = i / (CURVE_VALUES - 1);
+		const tone = isDark ? (1 - value) / Math.max(1 - paper, 0.004) : value / Math.max(paper, 0.004);
+		const through = (LEAST_TONE + (1 - LEAST_TONE) * Math.min(tone, 1)) ** share;
+		return Math.round((isDark ? 1 - through : through) * 1e4) / 1e4;
+	});
 
 /** The most plates there are for a picture's own colors: past that, three inks make them all. */
 const MOST_PLATES = 8;
 
-const pressOf = (finish: TMisprint, groups: IDrawGroup[], sheet: IFinishSheet): IPress => {
-	const ground = groundOf(groups, sheet);
-	const light = ground ? lightnessOf(ground) : 1;
-	const isOwnPaper =
-		ground !== null && (light > LIGHT_PAPER || (light < DARK_PAPER && isLinework(groups, ground)));
-	const paper = finish.paperColor ?? (isOwnPaper ? ground : PLAIN_PAPER);
-	const isDark = lightnessOf(paper) < DARK_PAPER + 0.1;
+/** Less of a picture bare than this is the hairlines between its cells and not a ground. */
+const BARE_GROUND = 0.05;
+
+/**
+ * The paper for a picture: its own ground where that can be paper, or what's seen between its marks
+ * where it has none, else a plain one. Which of the two plain ones goes by its colors put together,
+ * which stay the same while they turn, so the paper never changes over in the middle of a loop.
+ */
+const paperFor = (groups: IDrawGroup[], sheet: IFinishSheet, bare: number): string => {
+	const ground = groundOf(groups, sheet) ?? (bare > BARE_GROUND ? sheet.ground : null);
+	if (ground && isPaper(ground)) {
+		return ground;
+	}
+	const tones = sheet.colors.map(channelsOf);
+	const [r, g, b] = [0, 1, 2].map(
+		(i) => (tones.reduce((sum, one) => sum + one[i], 0) / Math.max(tones.length, 1)) * 255,
+	);
+	return lightnessOf(toHex({ r, g, b, a: 1 })) > 0.58 ? PLAIN_PAPERS.pale : PLAIN_PAPERS.dark;
+};
+
+const pressOf = (
+	finish: TMisprint,
+	groups: IDrawGroup[],
+	sheet: IFinishSheet,
+	bare: number,
+): IPress => {
+	const paper = finish.paperColor ?? paperFor(groups, sheet, bare);
+	const isDark = lightnessOf(paper) < DARK_PAPER;
 	const under = channelsOf(paper);
 	const inks = sheet.colors
 		.map((color) => tonesOn(channelsOf(color), under, isDark))
 		.filter((tones) => !isClear(tones));
-	return finish.inks === "three" || inks.length > MOST_PLATES
-		? { paper, isDark, count: 3, platesOf: threePlates }
-		: { paper, isDark, count: inks.length, platesOf: ownPlates(inks) };
+	const own = oneOfEach(inks);
+	return finish.inks === "three" || own.length > MOST_PLATES
+		? { paper, isDark, count: 3, platesOf: null, shares: threeInks(inks) }
+		: { paper, isDark, count: own.length, platesOf: ownPlates(own), shares: [] };
 };
 
 /** What has to be let through over the paper for a color to come out. */
@@ -298,13 +349,15 @@ export const misprinted = (
 	groups: IDrawGroup[],
 	finish: TMisprint,
 	sheet: IFinishSheet,
+	/** How much of the picture nothing is drawn on. */
+	bare: number,
 ): IDrawGroup[] => {
 	if (finish.shift === 0 || groups.length === 0) {
 		return groups;
 	}
 	const { box, unit, matrix } = sheet;
-	const press = pressOf(finish, groups, sheet);
-	const { paper, isDark } = press;
+	const press = pressOf(finish, groups, sheet, bare);
+	const { paper, isDark, platesOf: separate } = press;
 	const under = channelsOf(paper);
 	const middle: TVec = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
 	const places = placesOf(finish, press.count);
@@ -319,25 +372,67 @@ export const misprinted = (
 			(Math.abs(y) * shift + halfWidth * swing) / halfHeight,
 		);
 	}, 0);
+	const depth = sheet.layers.length;
+	const cut = boxPath(box);
+	const movedBy = ({ x, y, turn }: (typeof places)[number]) =>
+		multiply(
+			matrix,
+			multiply(
+				multiply(
+					translation(x * shift, y * shift),
+					around(middle, multiply(rotation(degToRad(turn)), scaling(1 + bleed, 1 + bleed))),
+				),
+				invert(matrix),
+			),
+		);
+	const paperUnder = laid(sheet, `${finish.id}-paper`, [filled(cut, paper)]);
+	const blend = isDark ? "screen" : "multiply";
+	if (!separate) {
+		// The picture as it is, put down in one ink after the other: what each keeps back of a color
+		// goes by red, green and blue alone, so it can be told of what's drawn.
+		const layer: IDrawLayer = {
+			id: `${sheet.id}:${finish.id}`,
+			opacity: 1,
+			blend,
+			clips: sheetCut(sheet),
+			prints: places.map((place, k) => ({
+				matrix: movedBy(place),
+				curves: press.shares[k].map((share, i) =>
+					curveOf(share, under[i], isDark),
+				) as IPrint["curves"],
+			})),
+		};
+		return [
+			paperUnder,
+			laid(sheet, `${finish.id}-ground`, [filled(boxPath(grownBox(box, 1)), paper)], {
+				layers: [layer],
+			}),
+			...groups.map((group) => ({
+				...group,
+				layers: [
+					...(group.layers ?? []).slice(0, depth),
+					layer,
+					...(group.layers ?? []).slice(depth),
+				],
+			})),
+		];
+	}
 	const known = new Map<string, TTones[]>();
 	const platesOf = (color: string, isAdded: boolean) => {
 		const key = isAdded ? `+${color}` : color;
 		let made = known.get(key);
 		if (!made) {
-			made = press.platesOf(tonesOn(channelsOf(color), isAdded ? [0, 0, 0] : under, isDark));
+			made = separate(tonesOn(channelsOf(color), isAdded ? [0, 0, 0] : under, isDark));
 			known.set(key, made);
 		}
 		return made;
 	};
-	const depth = sheet.layers.length;
-	const inverse = (m: TMatrix) => multiply(matrix, multiply(m, invertOf(matrix)));
-	const cut = boxPath(box);
-	const made: IDrawGroup[] = [laid(sheet, `${finish.id}-paper`, [filled(cut, paper)])];
+	const made: IDrawGroup[] = [paperUnder];
 	places.forEach((place, k) => {
 		const layer: IDrawLayer = {
 			id: `${sheet.id}:${finish.id}:${k}`,
 			opacity: 1,
-			blend: isDark ? "screen" : "multiply",
+			blend,
 			clips: sheetCut(sheet),
 		};
 		const inkOf = (color: string, isAdded: boolean) => {
@@ -345,12 +440,7 @@ export const misprinted = (
 			const [r, g, b] = tones.map((tone) => (isDark ? 1 - tone : tone) * 255);
 			return toHex({ r, g, b, a: parseColor(color).a });
 		};
-		const moved = inverse(
-			multiply(
-				translation(place.x * shift, place.y * shift),
-				around(middle, multiply(rotation(degToRad(place.turn)), scaling(1 + bleed, 1 + bleed))),
-			),
-		);
+		const moved = movedBy(place);
 		const printed = recolored(groups, inkOf);
 		made.push(
 			laid(
@@ -375,9 +465,4 @@ export const misprinted = (
 		);
 	});
 	return made;
-};
-
-const invertOf = ([a, b, c, d, e, f]: TMatrix): TMatrix => {
-	const by = a * d - b * c || 1;
-	return [d / by, -b / by, -c / by, a / by, (c * f - d * e) / by, (b * e - a * f) / by];
 };

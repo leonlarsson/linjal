@@ -3123,7 +3123,7 @@ const unfinishedPattern = (options: TPatternOptions, shown?: TBox): IPatternMade
 
 /** The shapes of a pattern, the lowest first with its finishes over them, and the group they're in. */
 export const makePattern = (options: TPatternOptions, shown?: TBox): IPatternMade =>
-	withFinishSheet(unfinishedPattern(options, shown), options, turnedColors(options));
+	withFinishSheet(unfinishedPattern(options, shown), options);
 
 type TShapesAndGroups = Pick<TDoc, "shapes" | "groups">;
 
@@ -3265,11 +3265,7 @@ const withFinishesRemade = (
 	const members = membersOf(doc, group.id);
 	const under = members.filter((shape) => !shape.finish);
 	const carried = carriedOf(group.pattern, group.isClipped ? members.slice(1) : members);
-	const { shapes } = withFinishSheet(
-		{ shapes: under, groups: [group] },
-		options,
-		turnedColors(options),
-	);
+	const { shapes } = withFinishSheet({ shapes: under, groups: [group] }, options);
 	const sheets = shapes.slice(under.length).map((sheet) => ({
 		...sheet,
 		transform: carried ? transformCarried(carried, sheet.origin) : sheet.transform,

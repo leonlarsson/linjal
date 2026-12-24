@@ -3,6 +3,7 @@ import {
 	type IDrawGroup,
 	type IDrawItem,
 	type IDrawLayer,
+	type IPrint,
 	MITER_LIMIT,
 } from "#/doc/displayList";
 import { GRAIN_TILE, grainPixels, type IGrainLook } from "#/doc/grain";
@@ -12,7 +13,17 @@ import type { TBlend } from "#/doc/schema";
 import { type ISpeckLook, SPECK_TILE, speckKey, speckPixels } from "#/doc/specks";
 import { parseColor } from "#/lib/color";
 import { keepOnHotReload } from "#/lib/hot";
-import { applyMatrix, IDENTITY, multiply, scaleOf, TAU, type TMatrix } from "#/lib/math";
+import {
+	applyMatrix,
+	distance,
+	IDENTITY,
+	invert,
+	multiply,
+	scaleOf,
+	TAU,
+	type TMatrix,
+	type TVec,
+} from "#/lib/math";
 
 /**
  * Draws a display list on a 2D canvas. It decides nothing about how the document looks (the
@@ -912,17 +923,23 @@ const drawUnmasked = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
  */
 const groupLayers = new Map<string, ILayer>();
 
-const groupLayerOf = (depth: number, width: number, height: number): ILayer | null => {
+const groupLayerOf = (
+	depth: number,
+	width: number,
+	height: number,
+	isRead = false,
+): ILayer | null => {
 	const fittingWidth = layerSizeFor(width);
 	const fittingHeight = layerSizeFor(height);
-	// One canvas per depth: a larger group than the last gets a larger one.
-	const key = String(depth);
+	// One canvas per depth: a larger group than the last gets a larger one. One whose pixels are
+	// read is another, kept where reading them is quick.
+	const key = `${depth}${isRead ? " read" : ""}`;
 	let layer = groupLayers.get(key);
 	if (!layer || layer.canvas.width < fittingWidth || layer.canvas.height < fittingHeight) {
 		const canvas = spareCanvas();
 		canvas.width = Math.max(fittingWidth, layer?.canvas.width ?? 0);
 		canvas.height = Math.max(fittingHeight, layer?.canvas.height ?? 0);
-		const ctx = canvas.getContext("2d");
+		const ctx = canvas.getContext("2d", { willReadFrequently: isRead });
 		if (!ctx) {
 			return null;
 		}
@@ -1020,7 +1037,7 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 		}
 		let from = keep && look ? keptBlur(keep, look, view, rect) : null;
 		if (!from) {
-			const spare = groupLayerOf(depth, rect.width, rect.height);
+			const spare = groupLayerOf(depth, rect.width, rect.height, !!layer.prints);
 			if (!spare) {
 				continue;
 			}
@@ -1046,19 +1063,81 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		ctx.globalAlpha = layer.opacity;
 		ctx.globalCompositeOperation = BLEND_OPERATION[layer.blend];
-		ctx.drawImage(
-			from.canvas,
-			0,
-			0,
-			rect.width / from.shrink,
-			rect.height / from.shrink,
-			rect.x,
-			rect.y,
-			rect.width,
-			rect.height,
-		);
+		if (layer.prints) {
+			drawPrints(ctx, layer.prints, from.canvas, rect, view);
+		} else {
+			ctx.drawImage(
+				from.canvas,
+				0,
+				0,
+				rect.width / from.shrink,
+				rect.height / from.shrink,
+				rect.x,
+				rect.y,
+				rect.width,
+				rect.height,
+			);
+		}
 		ctx.restore();
 	}
+};
+
+/** This many rows of a picture are printed at a time: a large one's pixels all at once take too much. */
+const ROWS_PRINTED = 512;
+
+/** Puts what's drawn at the corner of `source` down once for each print, its colors brought out by it. */
+const drawPrints = (
+	ctx: TContext,
+	prints: IPrint[],
+	source: HTMLCanvasElement,
+	rect: IRect,
+	view: TMatrix,
+) => {
+	const from = source.getContext("2d", { willReadFrequently: true });
+	const spare = layerOf(4, rect.width, rect.height);
+	if (!from || !spare) {
+		return;
+	}
+	const tables = prints.map(({ curves }) => curves.map(tableOf));
+	const [width, height] = [Math.ceil(rect.width), Math.ceil(rect.height)];
+	prints.forEach(({ matrix }, k) => {
+		const [reds, greens, blues] = tables[k];
+		for (let top = 0; top < height; top += ROWS_PRINTED) {
+			const image = from.getImageData(0, top, width, Math.min(ROWS_PRINTED, height - top));
+			const { data } = image;
+			for (let i = 0; i < data.length; i += 4) {
+				data[i] = reds[data[i]];
+				data[i + 1] = greens[data[i + 1]];
+				data[i + 2] = blues[data[i + 2]];
+			}
+			spare.ctx.putImageData(image, 0, top);
+		}
+		const moved = multiply(multiply(view, matrix), invert(view));
+		ctx.setTransform(...moved);
+		ctx.imageSmoothingEnabled = true;
+		ctx.drawImage(spare.canvas, 0, 0, width, height, rect.x, rect.y, width, height);
+	});
+};
+
+/** What each of the 256 values a channel has becomes by a curve. */
+const tableOf = (values: number[]) =>
+	Uint8ClampedArray.from({ length: 256 }, (_, i) => {
+		const at = (i / 255) * (values.length - 1);
+		const below = Math.min(Math.floor(at), values.length - 2);
+		return (values[below] + (values[below + 1] - values[below]) * (at - below)) * 255;
+	});
+
+/** How far prints lie from what they're of, at most, in the canvas's pixels. */
+const outOfPlace = (prints: IPrint[], clips: TPath[], view: TMatrix) => {
+	const spots = clips
+		.flat()
+		.flatMap((segment): TVec[] =>
+			segment[0] === "M" || segment[0] === "L" ? [[segment[1], segment[2]]] : [],
+		);
+	const far = prints.flatMap(({ matrix }) =>
+		spots.map((spot) => distance(applyMatrix(matrix, spot), spot)),
+	);
+	return Math.max(...far, 0) * scaleOf(view);
 };
 
 /** How far past its edge a blur reaches, in times its standard deviation. */
@@ -1075,7 +1154,10 @@ const placeOfLayer = (
 	groups: IDrawGroup[],
 	view: TMatrix,
 ): IRect | null => {
-	const out = Math.ceil(((layer.blur ?? 0) / 2) * scaleOf(view) * BLUR_REACH);
+	const out = Math.ceil(
+		((layer.blur ?? 0) / 2) * scaleOf(view) * BLUR_REACH +
+			(layer.prints ? outOfPlace(layer.prints, layer.clips ?? [], view) + 1 : 0),
+	);
 	const { width, height } = ctx.canvas;
 	const reaches = layer.clips
 		? [

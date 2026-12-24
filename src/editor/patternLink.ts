@@ -21,7 +21,6 @@ import {
 	PATTERN_KINDS,
 	randomPattern,
 	type TPatternOptions,
-	turnedColors,
 	withOwnListsOf,
 } from "#/doc/patterns";
 import {
@@ -196,7 +195,7 @@ export const finishSheetOfPicture = (picture: IPatternPicture): TShape | null =>
 	const { width, height } = wholeSizeOf(picture);
 	const box = { minX: 0, minY: 0, maxX: width, maxY: height };
 	if (!grid.enabled) {
-		return finishSheetOf({ ...settings, box }, turnedColors(settings), { id: "finish" });
+		return finishSheetOf({ ...settings, box }, { id: "finish" });
 	}
 	const colors = [grid.backgroundColor, ...gridTilesOf(picture).flatMap((tile) => tile.colors)];
 	return settings.finishes.length > 0
