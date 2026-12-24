@@ -165,6 +165,7 @@
 
 	.line {
 		margin-top: 10px;
+		text-wrap: balance;
 	}
 
 	.sets {

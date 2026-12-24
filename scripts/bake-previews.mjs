@@ -155,7 +155,7 @@ const startPageCardOf = ({ app, offered }) => `<!doctype html>
 <div class="tiles">${[`offered/${offered}`, ...KINDS_ON_CARD.map((kind) => `kinds/${kind}`)]
 	.map((path) => `<img src="${readyMade(path)}">`)
 	.join("")}</div>
-${wordsOf({ app, under: "", word: "Pattern<br>generator", line: "Make a wallpaper or<br>a background, free" })}`;
+${wordsOf({ app, under: "", word: "Pattern<br>generator", line: "An infinite art<br>machine, free" })}`;
 
 /** An example's card: the picture across all of it, and its name on a label in the corner. */
 const exampleCardOf = ({ app, name, picture, top }) => `<!doctype html>

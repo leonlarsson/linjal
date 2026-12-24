@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { PATTERNS_HEAD, pageHead } from "#/lib/head";
+import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
+import { pageHead, patternsHead } from "#/lib/head";
 import { PatternPage } from "#/ui/PatternPage";
 
 // The pattern generator, for someone who wants a background and nothing else. It's drawn on a
@@ -8,7 +9,7 @@ import { PatternPage } from "#/ui/PatternPage";
 // know it by is the start page's (`patterns.tsx`), which leads here.
 export const Route = createFileRoute("/patterns_/edit")({
 	ssr: "data-only",
-	head: () => pageHead(PATTERNS_HEAD),
+	head: () => pageHead(patternsHead(Object.keys(PATTERN_KIND_PAGES).length)),
 	component: GeneratorRoute,
 });
 

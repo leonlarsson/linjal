@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { PATTERNS_HEAD, pageHead } from "#/lib/head";
+import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
+import { pageHead, patternsHead } from "#/lib/head";
 import { PATTERN_ARRIVAL_SCRIPT } from "#/lib/patternArrival";
 import { PatternsHome } from "#/ui/patternsHome/PatternsHome";
 
@@ -14,7 +15,10 @@ export const Route = createFileRoute("/patterns")({
 			throw redirect({ to: "/patterns/edit", hash, state, replace: true });
 		}
 	},
-	head: () => ({ ...pageHead(PATTERNS_HEAD), scripts: [{ children: PATTERN_ARRIVAL_SCRIPT }] }),
+	head: () => ({
+		...pageHead(patternsHead(Object.keys(PATTERN_KIND_PAGES).length)),
+		scripts: [{ children: PATTERN_ARRIVAL_SCRIPT }],
+	}),
 	component: PatternsRoute,
 });
 

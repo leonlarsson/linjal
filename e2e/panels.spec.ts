@@ -2918,7 +2918,7 @@ test("a page whose scripts don't run says what it is and where else to go", asyn
 	const page = await context.newPage();
 	await page.goto("/patterns/edit");
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pattern generator — Linjal");
-	await expect(page.getByText(/^Make a background or wallpaper in seconds/)).toBeVisible();
+	await expect(page.getByText(/^An infinite art machine\. Generate vector art/)).toBeVisible();
 	await page.getByRole("link", { name: "Editor" }).click();
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
 		"Linjal: SVG editor and animator",

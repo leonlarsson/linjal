@@ -145,7 +145,7 @@ export const Hero = () => {
 				<h1 className={styles.title}>Pattern generator</h1>
 
 				<p className={styles.line}>
-					{`Make a background or a wallpaper from ${PATTERN_KINDS.length} kinds of pattern, each to change and set in motion. Free, in your browser. Save as PNG, SVG, GIF or video.`}
+					{`An infinite art machine. Generate vector art from ${PATTERN_KINDS.length} kinds of pattern, each yours to change and set in motion. Free, in your browser. Save as PNG, SVG, GIF or video.`}
 				</p>
 
 				<div className={styles.work}>
