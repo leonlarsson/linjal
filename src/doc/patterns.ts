@@ -3285,20 +3285,24 @@ const carriedShape = (shape: TShape, made: TShape): ICarried | null => {
 /** Patterns as their settings make them, kept while the settings are the same. */
 const asMade = new WeakMap<TPatternOptions, TShape[]>();
 
+/** What was done to a pattern in a document since it was made. */
+interface IDoneTo {
+	shapes: TShape[];
+	/** How it has been moved, null when it's where it was made. */
+	carried: ICarried | null;
+	/** Which of its shapes were hidden by hand (or by Solo), by place: a kind hides some itself. */
+	hidden: Set<number>;
+}
+
+/** That, for the very shapes it was asked about last. */
+const doneKnown = new WeakMap<TPatternOptions, IDoneTo>();
+
 /**
  * How a pattern in a document has been moved from where its settings put it, as most of its shapes
  * have; null when it's where it was made. It's read off its points and not its transforms alone,
  * since resizing the artboard moves the settings' box along with the shapes.
  */
-const carriedOf = (pattern: TPatternOptions | null, shapes: TShape[]): ICarried | null => {
-	if (!pattern) {
-		return null;
-	}
-	let made = asMade.get(pattern);
-	if (!made) {
-		made = makePattern(pattern).shapes;
-		asMade.set(pattern, made);
-	}
+const carriedAmong = (made: TShape[], shapes: TShape[]): ICarried | null => {
 	const found = new Map<string, { carried: ICarried; times: number }>();
 	for (const [i, shape] of shapes.entries()) {
 		const carried = made[i] ? carriedShape(shape, made[i]) : null;
@@ -3324,6 +3328,31 @@ const carriedOf = (pattern: TPatternOptions | null, shapes: TShape[]): ICarried 
 	return isWhereMade ? null : most.carried;
 };
 
+const doneTo = (pattern: TPatternOptions, shapes: TShape[]): IDoneTo => {
+	const known = doneKnown.get(pattern);
+	if (
+		known &&
+		known.shapes.length === shapes.length &&
+		known.shapes.every((one, i) => one === shapes[i])
+	) {
+		return known;
+	}
+	let made = asMade.get(pattern);
+	if (!made) {
+		made = makePattern(pattern).shapes;
+		asMade.set(pattern, made);
+	}
+	const hidden = new Set<number>();
+	for (const [i, shape] of shapes.entries()) {
+		if (shape.isHidden && !made[i]?.isHidden) {
+			hidden.add(i);
+		}
+	}
+	const done = { shapes, carried: carriedAmong(made, shapes), hidden };
+	doneKnown.set(pattern, done);
+	return done;
+};
+
 /** The transform that carries a shape just made to where the pattern has been moved. */
 const transformCarried = ({ turn, by }: ICarried, origin: TVec): TTransform => {
 	const at = applyToDirection(matrixOfTurn(turn), origin);
@@ -3331,9 +3360,37 @@ const transformCarried = ({ turn, by }: ICarried, origin: TVec): TTransform => {
 };
 
 /**
+ * What a pattern's group holds that making it again replaces, bottom first: all but a clipped
+ * group's mask, which stays the shape it is.
+ */
+export const patternShapesOf = (doc: TShapesAndGroups, group: TGroup) =>
+	membersOf(doc, group.id).slice(group.isClipped ? 1 : 0);
+
+/**
+ * The transform, around the page's corner, that takes a pattern as its settings make it to where
+ * the one in a document has been moved, turned and resized to; null when it's where it was made.
+ */
+export const transformOfPattern = (doc: TShapesAndGroups, group: TGroup): TTransform | null => {
+	const carried = group.pattern && doneTo(group.pattern, patternShapesOf(doc, group)).carried;
+	return carried && transformCarried(carried, [0, 0]);
+};
+
+/** How much of a pattern in a document was hidden since it was made, by hand or by Solo. */
+export const hiddenOfPattern = (doc: TShapesAndGroups, group: TGroup): "none" | "some" | "all" => {
+	const shapes = patternShapesOf(doc, group);
+	// Most are as they were made, with nothing hidden: that's known without making it again.
+	if (!group.pattern || !shapes.some((shape) => shape.isHidden)) {
+		return "none";
+	}
+	const { size } = doneTo(group.pattern, shapes).hidden;
+	return size === 0 ? "none" : shapes.every((shape) => shape.isHidden) ? "all" : "some";
+};
+
+/**
  * A document with a pattern's group made again from other settings: everything in it but a
- * clipped group's mask is replaced, where it was, moved, turned and resized as it was. A mesh keeps its shape's id and its
- * facets' lights, so what lights it and what's keyframed on it carry over.
+ * clipped group's mask is replaced, where it was, moved, turned and resized as it was, and
+ * hidden or locked if it was. A mesh keeps its shape's id and its facets' lights, so what
+ * lights it and what's keyframed on it carry over.
  */
 export const withPatternRemade = (
 	doc: TShapesAndGroups,
@@ -3341,12 +3398,16 @@ export const withPatternRemade = (
 	options: TPatternOptions,
 ): TShapesAndGroups => {
 	const group = doc.groups.find((one) => one.id === groupId);
-	const made = makePattern(options);
-	if (!group || made.shapes.length === 0) {
+	if (!group) {
 		return doc;
 	}
-	const members = membersOf(doc, groupId);
-	const mask = group.isClipped ? members.slice(0, 1) : [];
+	const made = makePattern(options);
+	if (made.shapes.length === 0) {
+		return doc;
+	}
+	const old = patternShapesOf(doc, group);
+	const done = group.pattern ? doneTo(group.pattern, old) : null;
+	const carried = done?.carried ?? null;
 	// The groups inside it (the one that cuts it off at the margin) are made again too.
 	const [madeTop, ...madeInner] = made.groups;
 	const innerIds = new Set<string>();
@@ -3359,9 +3420,10 @@ export const withPatternRemade = (
 			}
 		}
 	}
-	const old = members.slice(mask.length);
 	const gone = new Set(old.map((shape) => shape.id));
-	const carried = carriedOf(group.pattern, old);
+	const isAllHidden = Boolean(done?.hidden.size) && old.every((shape) => shape.isHidden);
+	const isLocked = old.length > 0 && old.every((shape) => shape.isLocked);
+	const hidden = new Set<number>();
 	const fresh = made.shapes.map((shape, i) => {
 		const before = old.length === made.shapes.length ? old[i] : undefined;
 		const lit =
@@ -3369,14 +3431,24 @@ export const withPatternRemade = (
 				? { ...shape.facets, lightIds: before.facets.lightIds, lightTint: before.facets.lightTint }
 				: shape.facets;
 		const ownGroupId = shape.groupId === madeTop.id ? groupId : shape.groupId;
+		const same = before?.name === shape.name ? before : undefined;
+		const wasHidden = isAllHidden || (same !== undefined && done?.hidden.has(i));
+		if (wasHidden) {
+			hidden.add(i);
+		}
 		return {
 			...shape,
 			id: before?.id ?? shape.id,
 			groupId: ownGroupId,
 			facets: lit,
 			transform: carried ? transformCarried(carried, shape.origin) : shape.transform,
+			// Hidden (Solo hides what it leaves out) or locked, it stays so.
+			isHidden: wasHidden || shape.isHidden,
+			isLocked: same?.isLocked ?? isLocked,
 		};
 	});
+	// What was done to it needn't be worked out again from the shapes just made so.
+	doneKnown.set(options, { shapes: fresh, carried, hidden });
 	const at = doc.shapes.findIndex((shape) => gone.has(shape.id));
 	const rest = doc.shapes.filter((shape) => !gone.has(shape.id));
 	const place = at < 0 ? rest.length : at;

@@ -121,6 +121,29 @@ describe("patterns that move", () => {
 		}
 	});
 
+	it("stays hidden or locked as it moves, and takes no shape its kind hides for one hidden by hand", () => {
+		const { doc, groupId } = docWith({ kind: "squares" });
+		const moving = keyed(doc, groupId, "pattern.size", [40, 90]);
+		const shapes = moving.shapes.map((shape) => ({ ...shape, isHidden: true, isLocked: true }));
+		// Hidden whole, there's nothing to make.
+		const hidden = { ...moving, shapes };
+		expect(withPatternsAt(hidden, 1)).toBe(hidden);
+		const pattern = doc.groups[0].pattern as TPattern;
+		const remade = withPatternRemade(hidden, groupId, { ...pattern, size: 90 });
+		expect(remade.shapes.every((shape) => shape.isHidden && shape.isLocked)).toBe(true);
+
+		const city = docWith({ kind: "isometricCity" });
+		const settings = city.doc.groups[0].pattern as TPattern;
+		expect(city.doc.shapes.some((shape) => shape.isHidden)).toBe(true);
+		for (const colorOffset of [0.3, 0.6]) {
+			const next = { ...settings, size: settings.size * 1.4, colorOffset };
+			const is = withPatternRemade(city.doc, city.groupId, next).shapes;
+			expect(is.map((shape) => shape.isHidden)).toEqual(
+				makePattern(next).shapes.map((shape) => shape.isHidden),
+			);
+		}
+	});
+
 	it("isn't moved twice by an artboard whose corner moved, which moves the pattern's box too", () => {
 		const { doc, groupId } = docWith({ box: { minX: 50, minY: 50, maxX: 200, maxY: 150 } });
 		const next = withArtboard(doc, { minX: -40, minY: -30, maxX: 600, maxY: 500 }).doc;

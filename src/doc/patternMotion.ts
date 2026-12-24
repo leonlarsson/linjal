@@ -6,6 +6,7 @@ import { MOST_SQUARES } from "./patternOneLineCourse";
 import { whyNoGrowing, whyNoTurning } from "./patternRepeats";
 import {
 	canTurnColors,
+	hiddenOfPattern,
 	isAngleOfColors,
 	linesAreOn,
 	patternKindOf,
@@ -94,7 +95,8 @@ export const withPatternsAt = (doc: TDoc, time: number): TDoc => {
 };
 
 const posedAt = (doc: TDoc, time: number): TDoc => {
-	const moving = movingPatternsOf(doc);
+	// What's hidden whole isn't seen, whatever its settings come to.
+	const moving = movingPatternsOf(doc).filter((group) => hiddenOfPattern(doc, group) !== "all");
 	if (moving.length === 0) {
 		return doc;
 	}
