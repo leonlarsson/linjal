@@ -1471,7 +1471,7 @@ const itemsOfShape = (
 	const rows = rowsOf(shape);
 	if (rows) {
 		items.push({
-			path: [["R", rows]],
+			path: rows,
 			matrix: IDENTITY,
 			stroke: {
 				paint: resolvePaint(stroke.paint, shapeBox, hue),
@@ -1826,13 +1826,16 @@ export const stampsOf = (scene: IScene, posed: IPosedShape): IStamped | null => 
 /** Fewer lines than this are drawn as any others are. */
 const FEWEST_ROWS = 24;
 
-/** Kept by the lines they're of: a moving picture hands on those that stay as they are. */
+/**
+ * Kept by the lines they're of: a moving picture hands on those that stay as they are, and what's
+ * the very same path is traced once.
+ */
 const keptRows = new WeakMap<
 	TEdge[],
-	{ points: TShape["points"]; width: number; rows: Float32Array | null }
+	{ points: TShape["points"]; width: number; path: TPath | null }
 >();
 
-const rowsAt = (points: TShape["points"], edges: TEdge[], width: number): Float32Array | null => {
+const rowsAt = (points: TShape["points"], edges: TEdge[], width: number): TPath | null => {
 	const rows = new Float32Array(edges.length * 3);
 	let meets = false;
 	for (let i = 0; i < edges.length; i++) {
@@ -1855,7 +1858,7 @@ const rowsAt = (points: TShape["points"], edges: TEdge[], width: number): Float3
 		rows[i * 3 + 1] = b.x;
 		rows[i * 3 + 2] = a.y;
 	}
-	return meets ? rows : null;
+	return meets ? [["R", rows]] : null;
 };
 
 /**
@@ -1864,7 +1867,7 @@ const rowsAt = (points: TShape["points"], edges: TEdge[], width: number): Float3
  * shape. A moving picture keeps every frame it has made, and tens of thousands of lines weigh a
  * tenth as much so.
  */
-const rowsOf = ({ points, edges, stroke }: TShape): Float32Array | null => {
+const rowsOf = ({ points, edges, stroke }: TShape): TPath | null => {
 	if (
 		edges.length < FEWEST_ROWS ||
 		points.length !== edges.length * 2 ||
@@ -1880,11 +1883,11 @@ const rowsOf = ({ points, edges, stroke }: TShape): Float32Array | null => {
 	}
 	const known = keptRows.get(edges);
 	if (known && known.points === points && known.width === stroke.width) {
-		return known.rows;
+		return known.path;
 	}
-	const rows = rowsAt(points, edges, stroke.width);
-	keptRows.set(edges, { points, width: stroke.width, rows });
-	return rows;
+	const path = rowsAt(points, edges, stroke.width);
+	keptRows.set(edges, { points, width: stroke.width, path });
+	return path;
 };
 
 /** Everything to draw for the document at `time`, bottom first. */
