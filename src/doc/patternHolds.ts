@@ -51,6 +51,8 @@ export const OWN_COLOR_SETTINGS = [
 	"ridgelines.colorsBy",
 	"ridgelines.peakLine",
 	"ridgelines.peakBands",
+	"city.colorsBy",
+	"city.colorSets",
 	"weave.warpOrder",
 	"weave.warpRun",
 	"weave.weftOrder",
@@ -109,7 +111,20 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		const isListed = from.weave.warpStripes.length > 0;
 		return withOwnColorsOf(isListed ? from : to, withOwnDraftOf(to, next));
 	}
-	const { heat, dither, nuIndustrial, sashiko, ridgelines, weave, oneLine, opArt, engraving } = to;
+	const {
+		heat,
+		dither,
+		nuIndustrial,
+		sashiko,
+		ridgelines,
+		city,
+		weave,
+		oneLine,
+		opArt,
+		pixelLand,
+		guilloche,
+		engraving,
+	} = to;
 	return {
 		...next,
 		heat,
@@ -117,9 +132,12 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		nuIndustrial,
 		sashiko,
 		ridgelines,
+		city,
 		weave,
 		oneLine,
 		opArt,
+		pixelLand,
+		guilloche,
 		engraving,
 		size: samePlaceIn(
 			from.size,
@@ -187,10 +205,15 @@ export const withHeld = (from: TSettings, thrown: TSettings, held: THeld): TSett
 
 /**
  * A throw for a pattern in hand (its `kind` given, of that one): one that repeats stays a tile
- * laid as it was, so its throw is of a kind that can, in a style that can.
+ * laid as it was, so its throw is of a kind that can, in a style that can. What's done to the
+ * picture stays too: a throw is of what's under it.
  */
 export const randomPatternFor = (
-	{ repeats, repeatLayout }: Pick<TSettings, "repeats" | "repeatLayout">,
+	{
+		repeats,
+		repeatLayout,
+		finishes = [],
+	}: Pick<TSettings, "repeats" | "repeatLayout"> & Partial<Pick<TSettings, "finishes">>,
 	seed: number,
 	kind?: TSettings["kind"],
 ) => {
@@ -199,7 +222,7 @@ export const randomPatternFor = (
 	for (let next = seed + 1; repeats && couldRepeat && whyNoRepeat(thrown); next++) {
 		thrown = randomPattern(next, kind);
 	}
-	return { ...thrown, repeats, repeatLayout };
+	return { ...thrown, repeats, repeatLayout, finishes };
 };
 
 /** Another throw of the same settings, by another seed: Shuffle. */

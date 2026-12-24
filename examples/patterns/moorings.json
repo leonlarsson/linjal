@@ -1,7 +1,7 @@
 {
 	"name": "Moorings",
 	"note": "Three links of a chain, each turning in the next. A turn takes them to where they look the same again (`flowShift` from 0 to 1), so the loop closes without the links ever stopping, and the lines go round with them while the light stays still.",
-	"v": 10,
+	"v": 14,
 	"pattern": {
 		"kind": "engraving",
 		"variant": "rings",

@@ -121,6 +121,25 @@ describe("patterns that move", () => {
 		}
 	});
 
+	it("keeps what it made of a light pattern's loop", () => {
+		const { doc, groupId } = docWith({ kind: "squares" });
+		const moving = keyed(doc, groupId, "pattern.size", [40, 90]);
+		const first = withPatternsAt(moving, 0.5).shapes;
+		withPatternsAt(moving, 1);
+		expect(withPatternsAt(moving, 0.5).shapes).toBe(first);
+	});
+
+	it("lets go of the first frames of a heavy pattern's loop, or an export fills the memory", () => {
+		const { doc, groupId } = docWith({ kind: "dots", size: 3 });
+		const moving = keyed(doc, groupId, "pattern.angle", [0, 90]);
+		const first = withPatternsAt(moving, 0.01).shapes;
+		const perFrame = first.reduce((sum, shape) => sum + shape.points.length, 0);
+		for (let made = 0; made < 400_000 / perFrame; made++) {
+			withPatternsAt(moving, 0.02 + made * 0.01);
+		}
+		expect(withPatternsAt(moving, 0.01).shapes).not.toBe(first);
+	});
+
 	it("isn't moved twice by an artboard whose corner moved, which moves the pattern's box too", () => {
 		const { doc, groupId } = docWith({ box: { minX: 50, minY: 50, maxX: 200, maxY: 150 } });
 		const next = withArtboard(doc, { minX: -40, minY: -30, maxX: 600, maxY: 500 }).doc;
@@ -251,6 +270,26 @@ describe("patterns that move", () => {
 		expect(motion.tracks).toEqual([]);
 	});
 
+	it("takes a city through a day and its traffic round, each back where it was", () => {
+		const city = startingSettingsOf("isometricCity");
+		for (const id of ["day", "flow"]) {
+			const preset = PATTERN_MOTIONS.find((one) => one.id === id);
+			if (!preset) {
+				throw new Error(`No preset ${id}`);
+			}
+			expect(preset.whyOff(city), id).toBeNull();
+			const tune = { ...startingTune(preset, city), speed: 2 };
+			const motion = withPreset({ duration: 20, tracks: [] }, city, preset, tune);
+			expect([...presetsOn(city, motion)]).toEqual([[id, tune]]);
+			const at = (time: number) =>
+				makePattern({ ...settingsAt(city, motion, time), box: BOX }).shapes.map(
+					({ points, fill, isHidden }) => JSON.stringify([points.length, fill, isHidden]),
+				);
+			expect(at(20)).toEqual(at(0));
+			expect(at(4)).not.toEqual(at(0));
+		}
+	});
+
 	it("makes each preset as tracks that loop, greyed where it can't apply", () => {
 		const settings = {
 			...DEFAULT_PATTERN,
@@ -260,7 +299,12 @@ describe("patterns that move", () => {
 		} as TPattern;
 		for (const preset of PATTERN_MOTIONS) {
 			const reason = preset.whyOff(settings);
-			if (["turn", "breathe", "flow", "draw"].includes(preset.id)) {
+			if (["turn", "breathe", "flow", "draw", "day"].includes(preset.id)) {
+				continue;
+			}
+			// These move finishes, which this has none of (`render/finishes.test.ts` has them loop).
+			if (["grain", "light"].includes(preset.id)) {
+				expect(reason, preset.id).toMatch(/under Finish/);
 				continue;
 			}
 			expect(reason, preset.id).toBeNull();

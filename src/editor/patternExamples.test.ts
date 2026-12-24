@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { STILL, settingsAt, withDuration } from "#/doc/patternMotion";
+import { paintPixelLand } from "#/doc/patternPixelLand";
 import { DEFAULT_PATTERN, makePattern, PATTERN_FAMILIES, PATTERN_KINDS } from "#/doc/patterns";
 import { freshTopologyOf } from "#/doc/topology";
 import { APP_URL } from "#/lib/app";
@@ -90,6 +92,26 @@ describe("the pattern examples", () => {
 			expect(nameBySettings.get(key), `${id} is the same as this one`).toBeUndefined();
 			nameBySettings.set(key, id);
 		}
+	});
+});
+
+// Settled by eye, pixel by pixel: whatever's added to the kind, these two don't change.
+describe("the two lakes", () => {
+	it.each([
+		["mountain-lake", 0, "aeb30c031774"],
+		["mountain-lake", 80 / 192, "05f51fd54a39"],
+		["forest-shore", 0, "84fbdb5ee967"],
+	])("%s is drawn as it was, %f of the way round", (name, flowShift, print) => {
+		const settings = PATTERN_EXAMPLES.find((one) => one.id === name)?.settings;
+		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
+		const { pixels, palette } = paintPixelLand({
+			...DEFAULT_PATTERN,
+			...settings,
+			flowShift,
+			box,
+		});
+		const drawn = createHash("sha1").update(new Uint8Array(pixels.buffer));
+		expect(drawn.update(palette.colors.join()).digest("hex").slice(0, 12)).toBe(print);
 	});
 });
 

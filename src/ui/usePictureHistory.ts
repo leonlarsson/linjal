@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from "react";
 
 import type { IPatternPicture } from "#/editor/patternLink";
 import {
-	historyFor,
+	type IPictureHistory,
 	type pageHistory,
 	redone,
-	startHistory,
 	stepped,
 	undone,
 	withPicture,
@@ -15,10 +14,8 @@ import {
  * A pattern being made (the patterns page's picture, the dialog's settings), with the steps it
  * took to get there to undo and redo. Given somewhere to keep them, they're there next time.
  */
-export const usePictureHistory = (opening: IPatternPicture, kept?: typeof pageHistory) => {
-	const [history, setHistory] = useState(() =>
-		kept ? historyFor(opening, kept) : startHistory(opening),
-	);
+export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHistory) => {
+	const [history, setHistory] = useState(opening);
 	useEffect(() => {
 		if (kept) {
 			kept.history = history;

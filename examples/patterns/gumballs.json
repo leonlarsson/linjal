@@ -1,0 +1,22 @@
+{
+	"name": "Gumballs",
+	"note": "Large dots that don't grow across the picture (`height` 0) but each stray in size, so the rows still show and the colors run from side to side.",
+	"v": 9,
+	"pattern": {
+		"kind": "dots",
+		"seed": 7,
+		"size": 130,
+		"stray": 1,
+		"height": 0,
+		"angle": 0,
+		"markShape": "circle",
+		"colors": [
+			"#ff4d3a",
+			"#ffb52e",
+			"#f3ece0",
+			"#2ec4b6"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

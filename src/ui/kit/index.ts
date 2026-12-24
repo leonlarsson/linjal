@@ -3,7 +3,7 @@
  * component library and the icon set, so nothing outside this folder imports either.
  */
 
-export { Button, IconButton, IconButtonGroup, LinkButton } from "./Button";
+export { Button, IconButton, IconButtonGroup, LinkButton, PageButton } from "./Button";
 export { CommandPalette, type IPaletteItem } from "./CommandPalette";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { Dialog } from "./Dialog";
@@ -63,6 +63,7 @@ export {
 	useFieldFilter,
 	usePanelFilter,
 } from "./PanelFilter";
+export { PictureTile } from "./PictureTile";
 export { Popover } from "./Popover";
 export { ResizeHandle } from "./ResizeHandle";
 export { More, Section } from "./Section";

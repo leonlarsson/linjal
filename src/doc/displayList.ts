@@ -1,4 +1,4 @@
-import { splitAlpha, withAlpha } from "#/lib/color";
+import { parseColor, splitAlpha, withAlpha } from "#/lib/color";
 import { addTo } from "#/lib/maps";
 import {
 	applyMatrix,
@@ -38,8 +38,11 @@ import {
 	type TCurve,
 } from "./bezier";
 import { bakeCorners } from "./corners";
+import { curvedOutline } from "./curvedOutline";
 import { applyEffects, worksOnGroupAsOne } from "./effects";
 import { facetColorsOf, facetPiecesOf, type IFacetLightSpot } from "./facets";
+import { withFinishes } from "./finishes";
+import { type IFinishSheet, unitOf } from "./finishParts";
 import { distanceOfShare, type ITrailRun, isHeadingBack, shareAlong, trailRuns } from "./follow";
 import { masksOf, membersOf, pathOfGroup } from "./groups";
 import {
@@ -62,9 +65,11 @@ import type {
 	TBlend,
 	TDoc,
 	TEdge,
+	TFinishSheet,
 	TFollow,
 	TGroup,
 	TPaint,
+	TPoint,
 	TShape,
 	TTrail,
 	TTransform,
@@ -124,6 +129,23 @@ export interface IDrawLayer {
 	id: string;
 	opacity: number;
 	blend: TBlend;
+	/** How far it's blurred once it's drawn, in the document's px (what a glow's radius is). */
+	blur?: number;
+	/** Paths (in the document's space, even-odd) all of which it shows inside alone. */
+	clips?: TPath[];
+	/** Put down this many times in place of once, each blended in by itself (a misprint's inks). */
+	prints?: IPrint[];
+}
+
+/** How a print of what's drawn differs from it: where it lies, and how light its colors come out. */
+export interface IPrint {
+	/** In the document's space. */
+	matrix: TMatrix;
+	/**
+	 * For red, green and blue, what each value from 0 to 1 becomes: values the same way apart, and
+	 * straight from one to the next. What SVG's own filters read, so both draw the same.
+	 */
+	curves: [number[], number[], number[]];
 }
 
 export interface IDrawGroup {
@@ -425,7 +447,7 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 			// Which edges close which surfaces is taken from the shape as stored, so surfaces
 			// keep their names (and fills) while animation moves the points about.
 			topology: topologyOf(base),
-			index: indexShape(shape),
+			index: outlineOf(topologyOf(base), shape).index,
 			masks: NO_MASKS,
 			layers: NO_LAYERS,
 		};
@@ -567,7 +589,8 @@ const trailBands = (
 			continue;
 		}
 		const pieceCount = Math.min(
-			Math.max(Math.ceil(length / TRAIL_PIECE_LENGTH), 4),
+			// A hair's give, so a trail of one length has as many pieces wherever it is.
+			Math.max(Math.ceil(length / TRAIL_PIECE_LENGTH - 1e-6), 4),
 			TRAIL_PIECE_COUNT,
 		);
 		const way = run.to >= run.from ? 1 : -1;
@@ -892,7 +915,7 @@ export const enclosingSurfaces = ({ shape, topology }: IPosedShape) => {
 };
 
 /** The box a path reaches in the document, through a matrix, as [minX, minY, maxX, maxY]. */
-const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: number) => {
+export const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: number) => {
 	let minX = Number.POSITIVE_INFINITY;
 	let minY = Number.POSITIVE_INFINITY;
 	let maxX = Number.NEGATIVE_INFINITY;
@@ -921,6 +944,12 @@ const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: number) => {
 			const radius = (size / 2) * (outline === "square" ? Math.SQRT2 : 1);
 			for (let i = 0; i < spots.length; i += 2) {
 				include(spots[i], spots[i + 1], radius);
+			}
+		} else if (segment[0] === "R") {
+			const [, rows] = segment;
+			for (let i = 0; i < rows.length; i += 3) {
+				include(rows[i], rows[i + 2]);
+				include(rows[i + 1], rows[i + 2]);
 			}
 		}
 	}
@@ -990,19 +1019,66 @@ const maskPathOf = (mask: IPosedShape): TPath => {
 
 /** The box around a shape's points and curve handles, in its own space. */
 export const localBoundsOf = (shape: Pick<TShape, "points" | "edges">): IBounds => {
-	const spots: TVec[] = shape.points.map((point) => [point.x, point.y]);
-	const byId = new Map(shape.points.map((point) => [point.id, point]));
-	for (const edge of shape.edges) {
-		const a = byId.get(edge.a);
-		const b = byId.get(edge.b);
-		if (a && edge.handleA) {
-			spots.push([a.x + edge.handleA[0] / 1.5, a.y + edge.handleA[1] / 1.5]);
+	const box = { ...EMPTY_BOUNDS };
+	const take = (x: number, y: number) => {
+		box.minX = Math.min(box.minX, x);
+		box.minY = Math.min(box.minY, y);
+		box.maxX = Math.max(box.maxX, x);
+		box.maxY = Math.max(box.maxY, y);
+	};
+	for (const point of shape.points) {
+		take(point.x, point.y);
+	}
+	let pointById: Map<string, TPoint> | null = null;
+	for (const { a: from, b: to, handleA, handleB } of shape.edges) {
+		if (!handleA && !handleB) {
+			continue;
 		}
-		if (b && edge.handleB) {
-			spots.push([b.x + edge.handleB[0] / 1.5, b.y + edge.handleB[1] / 1.5]);
+		pointById ??= new Map(shape.points.map((point) => [point.id, point]));
+		const a = pointById.get(from);
+		const b = pointById.get(to);
+		if (a && handleA) {
+			take(a.x + handleA[0] / 1.5, a.y + handleA[1] / 1.5);
+		}
+		if (b && handleB) {
+			take(b.x + handleB[0] / 1.5, b.y + handleB[1] / 1.5);
 		}
 	}
-	return spots.length > 0 ? boundsOf(spots) : EMPTY_BOUNDS;
+	return box;
+};
+
+/**
+ * What's worked out from a shape's outlines alone, kept while they're the same: a pattern that
+ * moves makes most of its shapes from the outlines of the frame before, in other colors at most.
+ */
+interface IOutline extends Pick<TShape, "points" | "cornerRadius"> {
+	topology: ITopology;
+	index: IShapeIndex;
+	box?: IBounds;
+	sharesSides?: boolean;
+	/** All its surfaces as one path, for a fill that's one across them. */
+	together?: TPath;
+}
+
+const outlines = new WeakMap<TEdge[], IOutline>();
+
+/** Only for shapes that never change in place, as `topologyOf()`. */
+const outlineOf = (topology: ITopology, shape: TShape): IOutline => {
+	const { points, edges, cornerRadius } = shape;
+	let kept = outlines.get(edges);
+	if (kept?.topology !== topology || kept.points !== points || kept.cornerRadius !== cornerRadius) {
+		kept = { topology, points, cornerRadius, index: indexShape(shape) };
+		outlines.set(edges, kept);
+	}
+	return kept;
+};
+
+/** Whether any two surfaces lie side by side, with an edge between them. */
+const hasSharedSides = ({ surfaces }: ITopology) => {
+	const sides = new Set<string>();
+	return surfaces.some((surface) =>
+		surface.boundary.some(({ edgeId }) => sides.size === sides.add(edgeId).size),
+	);
 };
 
 /** A run of curves, each starting where the last ended; closed when it comes back round. */
@@ -1016,86 +1092,123 @@ export interface IChain {
 	shares?: number[];
 }
 
-/** Edges strung together into lines, so corners along a line are joined rather than capped. */
+/**
+ * Edges strung together into lines, so corners along a line are joined rather than capped. Points
+ * and edges go by their numbers in the order they're come to, since a fine pattern's lines have
+ * tens of thousands.
+ */
 export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
-	const at = new Map<string, TEdge[]>();
-	for (const edge of edges) {
-		if (!index.pointById.has(edge.a) || !index.pointById.has(edge.b)) {
-			continue;
+	const { corners, pointById } = index;
+	const numberOf = new Map<string, number>();
+	const points: TPoint[] = [];
+	const spots: TVec[] = [];
+	const degrees: number[] = [];
+	/** The points each edge joins, -1 for one that joins nothing. */
+	const ends = new Int32Array(edges.length * 2).fill(-1);
+	const numberFor = (point: TPoint) => {
+		let number = numberOf.get(point.id);
+		if (number === undefined) {
+			number = points.length;
+			numberOf.set(point.id, number);
+			points.push(point);
+			spots.push([point.x, point.y]);
+			degrees.push(0);
 		}
-		addTo(at, edge.a, edge);
-		addTo(at, edge.b, edge);
-	}
-	const visited = new Set<string>();
-	const chains: IChain[] = [];
-	const corners = index.corners;
-	const curveFrom = (edge: TEdge, from: string): TCurve => {
-		const a = index.pointById.get(edge.a);
-		const b = index.pointById.get(edge.b);
-		const curve =
-			corners?.curveByEdge.get(edge.id) ??
-			curveOfEdge(edge, [a?.x ?? 0, a?.y ?? 0], [b?.x ?? 0, b?.y ?? 0]);
-		return edge.a === from ? curve : reverseCurve(curve);
+		degrees[number] += 1;
+		return number;
 	};
-	/** The round at a point, as walked on from `edge`. */
-	const cornerAfter = (edge: TEdge, pointId: string): TCurve | null => {
-		const corner = corners?.cornerByPoint.get(pointId);
+	for (let i = 0; i < edges.length; i++) {
+		const a = pointById.get(edges[i].a);
+		const b = pointById.get(edges[i].b);
+		if (a && b) {
+			ends[i * 2] = numberFor(a);
+			ends[i * 2 + 1] = numberFor(b);
+		}
+	}
+	// The edges at each point in the order they come, all in one run, a point's from `starts`.
+	const starts = new Int32Array(points.length + 1);
+	for (let at = 0; at < points.length; at++) {
+		starts[at + 1] = starts[at] + degrees[at];
+	}
+	const around = new Int32Array(starts[points.length]);
+	const taken = starts.slice();
+	for (let end = 0; end < ends.length; end++) {
+		if (ends[end] >= 0) {
+			around[taken[ends[end]]++] = end >> 1;
+		}
+	}
+	const isVisited = new Uint8Array(edges.length);
+	const chains: IChain[] = [];
+	const hasShares = points.some((point) => point.widthShare !== undefined);
+	const curveFrom = (i: number, from: number): TCurve => {
+		const [a, b] = [ends[i * 2], ends[i * 2 + 1]];
+		const curve =
+			corners?.curveByEdge.get(edges[i].id) ?? curveOfEdge(edges[i], spots[a], spots[b]);
+		return a === from ? curve : reverseCurve(curve);
+	};
+	/** The round at a point, as walked on from an edge. */
+	const cornerAfter = (i: number, at: number): TCurve | null => {
+		const corner = corners?.cornerByPoint.get(points[at].id);
 		if (!corner) {
 			return null;
 		}
-		return corner.fromEdgeId === edge.id ? corner.curve : reverseCurve(corner.curve);
+		return corner.fromEdgeId === edges[i].id ? corner.curve : reverseCurve(corner.curve);
 	};
-	const walk = (start: string, first: TEdge): IChain => {
+	const walk = (start: number, first: number): IChain => {
 		const curves: TCurve[] = [];
 		const shares: number[] = [];
-		const shareAt = (pointId: string) => index.pointById.get(pointId)?.widthShare ?? 1;
+		const add = (curve: TCurve, at: number) => {
+			curves.push(curve);
+			if (hasShares) {
+				shares.push(points[at].widthShare ?? 1);
+			}
+		};
+		let here = start;
 		const asChain = (isClosed: boolean): IChain => {
-			shares.push(shareAt(here));
+			if (hasShares) {
+				shares.push(points[here].widthShare ?? 1);
+			}
 			return shares.every((share) => share === 1)
 				? { curves, isClosed }
 				: { curves, isClosed, shares };
 		};
-		let here = start;
-		let edge: TEdge | undefined = first;
-		const startCorner = corners?.cornerByPoint.get(start);
-		if (startCorner && (at.get(start)?.length ?? 0) !== 2 && startCorner.toEdgeId === first.id) {
+		const startCorner = corners?.cornerByPoint.get(points[start].id);
+		if (startCorner && degrees[start] !== 2 && startCorner.toEdgeId === edges[first].id) {
 			// A line that starts at a rounded corner whose other edge is drawn apart (its own
 			// colour, or hidden) takes the round with it.
-			curves.push(startCorner.curve);
-			shares.push(shareAt(start));
+			add(startCorner.curve, start);
 		}
-		while (edge && !visited.has(edge.id)) {
-			visited.add(edge.id);
-			curves.push(curveFrom(edge, here));
-			shares.push(shareAt(here));
-			here = edge.a === here ? edge.b : edge.a;
-			const around = at.get(here) ?? [];
-			if (around.length !== 2) {
+		let edge = first;
+		while (isVisited[edge] === 0) {
+			isVisited[edge] = 1;
+			add(curveFrom(edge, here), here);
+			here = ends[edge * 2] === here ? ends[edge * 2 + 1] : ends[edge * 2];
+			if (degrees[here] !== 2) {
 				return asChain(false);
 			}
 			const round = cornerAfter(edge, here);
 			if (round) {
-				curves.push(round);
-				shares.push(shareAt(here));
+				add(round, here);
 			}
-			edge = around.find((other) => !visited.has(other.id));
+			const [one, other] = [around[starts[here]], around[starts[here] + 1]];
+			edge = isVisited[one] === 0 ? one : other;
 		}
 		return asChain(here === start && curves.length > 1);
 	};
 	// Lines first, from their loose ends and from the places where several meet …
-	for (const [pointId, around] of at) {
-		if (around.length !== 2) {
-			for (const edge of around) {
-				if (!visited.has(edge.id)) {
-					chains.push(walk(pointId, edge));
+	for (let at = 0; at < points.length; at++) {
+		if (degrees[at] !== 2) {
+			for (let place = starts[at]; place < starts[at + 1]; place++) {
+				if (isVisited[around[place]] === 0) {
+					chains.push(walk(at, around[place]));
 				}
 			}
 		}
 	}
 	// … then what's left is closed rings.
-	for (const edge of edges) {
-		if (!visited.has(edge.id) && at.has(edge.a)) {
-			chains.push(walk(edge.a, edge));
+	for (let i = 0; i < edges.length; i++) {
+		if (isVisited[i] === 0 && ends[i * 2] >= 0) {
+			chains.push(walk(ends[i * 2], i));
 		}
 	}
 	return chains;
@@ -1229,7 +1342,9 @@ const itemsOfShape = (
 ): IDrawItem[] => {
 	const items: IDrawItem[] = [];
 	const hue = shape.hueShift;
-	const shapeBox = localBoundsOf(shape);
+	const outline = outlineOf(topology, shape);
+	outline.box ??= localBoundsOf(shape);
+	const shapeBox = outline.box;
 	if (isEmptyBounds(shapeBox)) {
 		return items;
 	}
@@ -1280,10 +1395,10 @@ const itemsOfShape = (
 	const surfaces = isFilled ? topology.surfaces : [];
 	// A hairline under a fill is for surfaces side by side; a shape whose surfaces share no
 	// edge needs none, and would only be drawn that much larger by it.
-	const sides = new Set<string>();
-	const sharesSides = surfaces.some((surface) =>
-		surface.boundary.some(({ edgeId }) => sides.size === sides.add(edgeId).size),
-	);
+	if (isFilled) {
+		outline.sharesSides ??= hasSharedSides(topology);
+	}
+	const { sharesSides = false } = outline;
 	const fillWith = (paint: TPaint, path: TPath, box: IBounds, hasSeam = sharesSides) => {
 		if (paint.kind === "conic" && paint.gradientTurns !== 0) {
 			// A spiral: wedges, each clipped to what's filled.
@@ -1340,7 +1455,7 @@ const itemsOfShape = (
 
 	// Surfaces. Those that share the shape's own fill are drawn as one when the fill doesn't
 	// depend on which surface it's in: one path instead of hundreds, and no seams between them.
-	const together: TPath = [];
+	let together: TPath = [];
 	const sharesOneBox = shape.fill !== null && spanOfPaint(shape.fill) === "shape";
 	// Facets shade the shape's own fill, a plain colour, on each surface by where it lies; a
 	// surface with a fill of its own keeps it.
@@ -1361,7 +1476,20 @@ const itemsOfShape = (
 					shape.facets.detail,
 				)
 			: null;
-	for (const surface of surfaces) {
+	// One fill for all of it, whatever its color: the path is the one it had before.
+	const isOneFill =
+		reach === null &&
+		facetColors === null &&
+		shape.fill !== null &&
+		sharesOneBox &&
+		shape.fill.kind !== "edge" &&
+		!(isGradient(shape.fill) && shape.fill.perSurface) &&
+		Object.keys(shape.surfaces).length === 0;
+	if (isOneFill) {
+		outline.together ??= surfaces.flatMap((surface) => pathOfSurface(surface, index));
+		together = outline.together;
+	}
+	for (const surface of isOneFill ? [] : surfaces) {
 		// A surface's own fill wins, and one kept empty stays empty over the shape's fill.
 		const hasOwn = surface.key in shape.surfaces;
 		const facetColor = hasOwn ? undefined : facetColors?.get(surface.key);
@@ -1458,7 +1586,21 @@ const itemsOfShape = (
 
 	// Strokes: the shape's own, then edges with a colour or width of their own.
 	const stroke = shape.stroke;
-	if (stroke.enabled && stroke.trimEnd > stroke.trimStart) {
+	const rows = rowsOf(shape);
+	if (rows) {
+		items.push({
+			path: rows,
+			matrix: IDENTITY,
+			stroke: {
+				paint: resolvePaint(stroke.paint, shapeBox, hue),
+				width: stroke.width,
+				cap: stroke.cap,
+				join: stroke.join,
+				dash: null,
+				dashOffset: 0,
+			},
+		});
+	} else if (stroke.enabled && stroke.trimEnd > stroke.trimStart) {
 		const styles = new Map<string, TEdge[]>();
 		// Lines outside the reach can be left out only where nothing measures along the whole
 		// line (a trim, dashes, a width that changes).
@@ -1517,13 +1659,16 @@ const itemsOfShape = (
 			const even = hasProfile ? [] : chains.filter(({ shares }) => !shares);
 			if (tapering.length > 0) {
 				// A width that changes along the line can't be stroked: its outline is filled.
-				const path = profiledOutline(
-					tapering,
-					{ width, stops: stroke.widthProfile, cap: stroke.cap, join: stroke.join },
-					stroke.dashLength > 0
-						? { length: stroke.dashLength, gap: dashGap, offset: stroke.dashOffset }
-						: null,
-				);
+				const isInCurves = stroke.hasCurvedOutline && !hasProfile && stroke.dashLength <= 0;
+				const path = isInCurves
+					? curvedOutline(tapering, width, stroke.cap)
+					: profiledOutline(
+							tapering,
+							{ width, stops: stroke.widthProfile, cap: stroke.cap, join: stroke.join },
+							stroke.dashLength > 0
+								? { length: stroke.dashLength, gap: dashGap, offset: stroke.dashOffset }
+								: null,
+						);
 				if (path.length > 0) {
 					items.push({
 						path,
@@ -1662,11 +1807,18 @@ const patternPath = (background: TBackground, width: number, height: number): TP
 	return path;
 };
 
-const backdropOf = (background: TBackground, width: number, height: number): IDrawItem[] => {
+/** `reach` is how far past the artboard, each way, it's asked to go on. */
+const backdropOf = (
+	background: TBackground,
+	{ width, height }: { width: number; height: number },
+	reach: number,
+): IDrawItem[] => {
 	if (background.isTransparent) {
 		return [];
 	}
-	const frame = rectPath(0, 0, width, height);
+	// Taken from 0, since -0 is another number to whatever compares two lists.
+	const corner = 0 - reach;
+	const frame = rectPath(corner, corner, width + reach * 2, height + reach * 2);
 	const items: IDrawItem[] = [
 		{
 			path: frame,
@@ -1674,7 +1826,13 @@ const backdropOf = (background: TBackground, width: number, height: number): IDr
 			fill: { paint: { kind: "solid", color: background.color }, hasSeam: false },
 		},
 	];
-	const path = patternPath(background, width, height);
+	// Past the artboard it starts a whole number of its own steps earlier, so within it nothing moves.
+	const step = Math.max(background.patternSize, 2);
+	const isSquare = background.pattern === "grid" || background.pattern === "dots";
+	const [stepX, stepY] = [step, isSquare ? step : step * Math.sqrt(3)];
+	const [left, up] = [Math.ceil(reach / stepX) * stepX, Math.ceil(reach / stepY) * stepY];
+	const whole = patternPath(background, width + left + reach, height + up + reach);
+	const path = reach > 0 ? transformPath(whole, [1, 0, 0, 1, -left, -up]) : whole;
 	if (path.length > 0) {
 		const paint: TResolvedPaint = { kind: "solid", color: background.patternColor };
 		items.push(
@@ -1698,7 +1856,27 @@ const backdropOf = (background: TBackground, width: number, height: number): IDr
 	return items;
 };
 
-let lastBackdrop: { doc: TDoc; background: TBackground; items: IDrawItem[] } | null = null;
+let lastBackdrop: {
+	doc: TDoc;
+	background: TBackground;
+	reach: number;
+	items: IDrawItem[];
+} | null = null;
+
+/** The backdrop, which only changes with the background, as its keyframes have it now, or the artboard's size. */
+const backdropAt = (doc: TDoc, time: number, reach: number): IDrawItem[] => {
+	const background = poseBackground(doc, time);
+	if (
+		!lastBackdrop ||
+		lastBackdrop.background !== background ||
+		lastBackdrop.doc.width !== doc.width ||
+		lastBackdrop.doc.height !== doc.height ||
+		lastBackdrop.reach !== reach
+	) {
+		lastBackdrop = { doc, background, reach, items: backdropOf(background, doc, reach) };
+	}
+	return lastBackdrop.items;
+};
 
 /** A shape's stamps at one moment: the shapes stamped, and where each stamp puts them on the page. */
 export interface IStamped {
@@ -1799,10 +1977,125 @@ export const stampsOf = (scene: IScene, posed: IPosedShape): IStamped | null => 
 	return answer;
 };
 
-/** Everything to draw for the document at `time`, bottom first. */
-export const buildDisplayList = (given: TDoc, time: number): IDisplayList => {
+/** Fewer lines than this are drawn as any others are. */
+const FEWEST_ROWS = 24;
+
+/**
+ * Kept by the lines they're of: a moving picture hands on those that stay as they are, and what's
+ * the very same path is traced once.
+ */
+const keptRows = new WeakMap<
+	TEdge[],
+	{ points: TShape["points"]; width: number; path: TPath | null }
+>();
+
+const rowsAt = (points: TShape["points"], edges: TEdge[], width: number): TPath | null => {
+	const rows = new Float32Array(edges.length * 3);
+	let meets = false;
+	for (let i = 0; i < edges.length; i++) {
+		const edge = edges[i];
+		const [a, b] = [points[i * 2], points[i * 2 + 1]];
+		if (
+			edge.a !== a.id ||
+			edge.b !== b.id ||
+			a.y !== b.y ||
+			edge.handleA ||
+			edge.handleB ||
+			edge.isHidden ||
+			edge.color !== null ||
+			edge.width !== null
+		) {
+			return null;
+		}
+		meets ||= i > 0 && Math.abs(a.y - rows[i * 3 - 1] - width) < 1e-3;
+		rows[i * 3] = a.x;
+		rows[i * 3 + 1] = b.x;
+		rows[i * 3 + 2] = a.y;
+	}
+	return meets ? [["R", rows]] : null;
+};
+
+/**
+ * A shape that's nothing but level lines, each with two points of its own, some right under others
+ * as pixel art's rows are: where each starts, ends and lies, in one array, or null for any other
+ * shape. A moving picture keeps every frame it has made, and tens of thousands of lines weigh a
+ * tenth as much so.
+ */
+const rowsOf = ({ points, edges, stroke }: TShape): TPath | null => {
+	if (
+		edges.length < FEWEST_ROWS ||
+		points.length !== edges.length * 2 ||
+		!stroke.enabled ||
+		stroke.width <= 0 ||
+		stroke.cap !== "butt" ||
+		stroke.trimStart > 0 ||
+		stroke.trimEnd < 1 ||
+		stroke.dashLength > 0 ||
+		stroke.widthProfile.length > 0
+	) {
+		return null;
+	}
+	const known = keptRows.get(edges);
+	if (known && known.points === points && known.width === stroke.width) {
+		return known.path;
+	}
+	const path = rowsAt(points, edges, stroke.width);
+	keptRows.set(edges, { points, width: stroke.width, path });
+	return path;
+};
+
+/** A finishing sheet where it is now: its box, and what its finishes have to know of the picture. */
+const sheetOf = (
+	posed: Pick<IPosedShape, "shape" | "copies" | "layers" | "masks">,
+	{ colors }: TFinishSheet,
+	backdrop: IDrawItem[],
+): IFinishSheet => {
+	const { shape } = posed;
+	const [xs, ys] = [shape.points.map((point) => point.x), shape.points.map((point) => point.y)];
+	const box = {
+		minX: Math.min(...xs),
+		minY: Math.min(...ys),
+		maxX: Math.max(...xs),
+		maxY: Math.max(...ys),
+	};
+	const under = backdrop.at(0)?.fill?.paint;
+	return {
+		id: shape.id,
+		box,
+		unit: unitOf(box),
+		matrix: posed.copies[0] ?? IDENTITY,
+		colors,
+		ground: under?.kind === "solid" && parseColor(under.color).a === 1 ? under.color : null,
+		layers: posed.layers,
+		clips: posed.masks.length > 0 ? posed.masks.map(maskPathOf) : undefined,
+	};
+};
+
+/** A list with what a sheet at rest over all of it does to it: what `buildDisplayList()` makes of both. */
+export const finishedList = (list: IDisplayList, shape: TShape): IDisplayList =>
+	shape.finish
+		? {
+				...list,
+				groups: withFinishes(
+					list.groups,
+					shape.finish.finishes,
+					sheetOf(
+						{ shape, copies: [IDENTITY], layers: [], masks: [] },
+						shape.finish,
+						list.backdrop,
+					),
+				),
+			}
+		: list;
+
+/**
+ * Everything to draw for the document at `time`, bottom first. The background ends at the artboard
+ * unless it's asked to go on past it by `reach` px, for paper that's cut there; shapes always do.
+ */
+export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplayList => {
 	const doc = withPatternsAt(given, time);
 	const scene = sceneOf(doc, time);
+	const backdrop = backdropAt(doc, time, reach);
 	const groups: IDrawGroup[] = [];
 	// A shape's own items, made once even when stamps draw it again elsewhere.
 	const ownItems = new Map<string, IDrawItem[]>();
@@ -1825,8 +2118,22 @@ export const buildDisplayList = (given: TDoc, time: number): IDisplayList => {
 					strength: shape.glow.strength,
 				}
 			: null;
+	// Where each shape's drawing begins, for the finishes that take everything from one on.
+	const startOf = new Map<string, number>();
 	for (const posed of scene.shapes) {
 		const { shape } = posed;
+		startOf.set(shape.id, groups.length);
+		if (shape.finish) {
+			if (!shape.isHidden && shape.finish.finishes.length > 0) {
+				const lowest = shape.groupId ? membersOf(doc, shape.groupId).at(0) : undefined;
+				const from = lowest ? (startOf.get(lowest.id) ?? 0) : 0;
+				const under = groups.splice(from);
+				groups.push(
+					...withFinishes(under, shape.finish.finishes, sheetOf(posed, shape.finish, backdrop)),
+				);
+			}
+			continue;
+		}
 		// A rider's trail lies just under it.
 		for (const trail of scene.trails) {
 			if (trail.underShapeId === shape.id && trail.opacity > 0) {
@@ -1935,16 +2242,5 @@ export const buildDisplayList = (given: TDoc, time: number): IDisplayList => {
 			}
 		}
 	}
-	// The backdrop only changes with the background (as its keyframes have it now) or the
-	// artboard's size.
-	const background = poseBackground(doc, time);
-	if (
-		!lastBackdrop ||
-		lastBackdrop.background !== background ||
-		lastBackdrop.doc.width !== doc.width ||
-		lastBackdrop.doc.height !== doc.height
-	) {
-		lastBackdrop = { doc, background, items: backdropOf(background, doc.width, doc.height) };
-	}
-	return { width: doc.width, height: doc.height, backdrop: lastBackdrop.items, groups };
+	return { width: doc.width, height: doc.height, backdrop, groups };
 };

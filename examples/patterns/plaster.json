@@ -1,7 +1,7 @@
 {
 	"name": "Plaster",
 	"note": "Four balls on a cloth in one ink. All the tone is in the lines: each swells into the dark and thins to nothing in the light, and a second and a third hatch are laid over the first only where one isn't dark enough. The light is off to one side and not very high, so the shadows are long enough to tie the balls together.",
-	"v": 10,
+	"v": 14,
 	"pattern": {
 		"kind": "engraving",
 		"variant": "spheres",

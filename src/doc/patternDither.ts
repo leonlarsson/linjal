@@ -1,6 +1,6 @@
 import { clamp, degToRad, lerp, seededRandom, TAU } from "#/lib/math";
 
-import { makeGroup, newShape } from "./makers";
+import { makeGroup, newShapeOf } from "./makers";
 import {
 	atShareOf,
 	backdropOf,
@@ -24,7 +24,7 @@ import type { TDotShape, TPoint, TShape } from "./schema";
 const MOST_SPECKS = 36_000;
 
 /** An ordered grid of thresholds twice as fine as the last, from the smallest up. */
-const bayerOf = (side: number): number[][] => {
+export const bayerOf = (side: number): number[][] => {
 	if (side === 1) {
 		return [[0]];
 	}
@@ -324,7 +324,7 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 		const [level, fade] = [Math.floor(look / fades), look % fades];
 		const grown = fades > 1 ? lerp(1, 0.3 + (0.7 * fade) / (fades - 1), dither.shrink) : 1;
 		return [
-			newShape({
+			newShapeOf({
 				name: `Specks ${look + 1}`,
 				groupId: group.id,
 				points,

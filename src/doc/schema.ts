@@ -201,6 +201,11 @@ export const StrokeSchema = z.object({
 		.array(z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]))
 		.max(16)
 		.default([]),
+	/**
+	 * Whether a line whose points say how wide it is (`widthShare`) is outlined in curves instead of
+	 * short straight pieces: for one that bends gently all along (`doc/curvedOutline.ts`).
+	 */
+	hasCurvedOutline: z.boolean().optional(),
 });
 export type TStroke = z.output<typeof StrokeSchema>;
 
@@ -560,6 +565,168 @@ export const TextSchema = z.object({
 export type TText = z.output<typeof TextSchema>;
 
 /**
+ * What one of a pattern's several (a hotspot, a ground) is called in its list: short, and with no
+ * dot, since a keyframe's path goes through it (`heat.points.p1.x`).
+ */
+const ItemIdSchema = z.string().regex(/^[\w-]{1,24}$/);
+
+/** Each of a list has a name of its own, or a keyframe or a connection couldn't tell which. */
+const hasOwnIds = (items: { id: string }[]) =>
+	new Set(items.map((one) => one.id)).size === items.length;
+const OWN_IDS = "Each needs an id of its own";
+
+/**
+ * Finishes (`doc/finishes.ts`): what's done to a whole picture once it's drawn, so it looks
+ * printed, lit or worn. Every length in one is in finish units, of which a picture has 1440 to
+ * the side of a square as large as it is: a pixel in a picture of 1920 by 1080, two in one of 4K.
+ * So a finish looks the same however large the picture is made.
+ */
+const FinishIdSchema = z.object({ id: ItemIdSchema });
+
+/** Grain in the ink: light specks where the picture is dark, dark ones where it's light. */
+export const GrainFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("grain"),
+	strength: z.number().min(0).max(1).default(0.4),
+	/** How large a speck is. */
+	size: z.number().min(0.5).max(12).default(1.5),
+	/** How it's shared out: 0 the light specks alone, 1 the dark ones, 0.5 as many of each. */
+	balance: z.number().min(0).max(1).default(0.5),
+	/** Which throw of specks it is. */
+	seed: z.number().int().min(0).max(9999).default(1),
+	/** How far it has lived on, in turns: each whole one goes through twelve throws and is back. */
+	shift: z.number().min(-1000).max(1000).default(0),
+});
+
+/** One plate of a misprint: how far it lies from its place, and how it's turned. */
+export const PlateSchema = z.object({
+	id: ItemIdSchema,
+	/** As shares of the finish's `shift`, across and down. */
+	x: z.number().min(-4).max(4).default(0),
+	y: z.number().min(-4).max(4).default(0),
+	/** In degrees round the middle of the picture. */
+	turn: z.number().min(-10).max(10).default(0),
+});
+
+/** The picture printed in plates, one for each of its colors, each a little out of place. */
+export const MisprintFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("misprint"),
+	/** How far the plates lie out of place. */
+	shift: z.number().min(0).max(60).default(4),
+	/** A plate for each of the picture's own colors, or three that make every color between them. */
+	inks: z.enum(["own", "three"]).default("own"),
+	/** What it's printed on; null is the picture's own ground where that's light or dark enough. */
+	paperColor: ColorSchema.nullable().default(null),
+	/** Where each plate lies, in the order of the colors; empty while the seed deals them. */
+	plates: z.array(PlateSchema).max(12).refine(hasOwnIds, OWN_IDS).default([]),
+	seed: z.number().int().min(0).max(9999).default(1),
+});
+
+/** Light things shine softly over what's round them. */
+export const GlowFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("glow"),
+	strength: z.number().min(0).max(2).default(0.7),
+	/** How far the light spreads. */
+	reach: z.number().min(2).max(300).default(48),
+	/** How light a thing has to be to shine, from 0 (everything does) to 1. */
+	from: z.number().min(0).max(1).default(0.55),
+});
+
+/** One light on the picture. */
+export const FinishLampSchema = z.object({
+	id: ItemIdSchema,
+	/** A round pool of light, a band across, or the light of a window. */
+	shape: z.enum(["pool", "sheen", "window"]).default("pool"),
+	/** Where it falls, as shares of the way across and down. */
+	x: z.number().min(-0.5).max(1.5).default(0.3),
+	y: z.number().min(-0.5).max(1.5).default(0.25),
+	/** How far it reaches, as a share of the picture's diagonal. */
+	reach: z.number().min(0.05).max(2).default(0.6),
+	/** Which way a band or a window lies, in degrees. */
+	turn: z.number().min(-360).max(360).default(0),
+	strength: z.number().min(0).max(2).default(1),
+	color: ColorSchema.default("#fff1d6"),
+});
+
+/** Light falling on the picture, and the shade where it doesn't reach. */
+export const LightFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("light"),
+	/** How dark it is where no light reaches. */
+	shade: z.number().min(0).max(1).default(0.55),
+	shadeColor: ColorSchema.default("#1a1430"),
+	/** How the shade is drawn: smooth, strewn in specks, or in printed dots. */
+	texture: z.enum(["smooth", "specks", "dots"]).default("smooth"),
+	/** How large those specks or dots are. */
+	textureSize: z.number().min(0.5).max(40).default(1.6),
+	lamps: z.array(FinishLampSchema).max(8).refine(hasOwnIds, OWN_IDS).default([]),
+	seed: z.number().int().min(0).max(9999).default(1),
+});
+
+/** Ink that never took or has worn off: flecks where the paper shows. */
+export const WearFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("wear"),
+	amount: z.number().min(0).max(1).default(0.4),
+	/** How large the largest flecks are. */
+	size: z.number().min(1).max(80).default(9),
+	/** How much they gather in patches, from evenly strewn at 0. */
+	patchiness: z.number().min(0).max(1).default(0.7),
+	/** How much more the picture's edges are worn than its middle. */
+	edges: z.number().min(0).max(1).default(0.4),
+	color: ColorSchema.default("#f3ecdf"),
+	seed: z.number().int().min(0).max(9999).default(1),
+});
+
+/** One crease in the paper. */
+export const CreaseSchema = z.object({
+	id: ItemIdSchema,
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.5),
+	/** Which way it runs, in degrees: 0 straight across, 90 straight down. */
+	turn: z.number().min(-360).max(360).default(90),
+	strength: z.number().min(0).max(2).default(1),
+});
+
+/** Paper that has been folded and laid flat again. */
+export const FoldsFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("folds"),
+	strength: z.number().min(0).max(1).default(0.6),
+	/** How many panels it was folded into, across and down: 1 is no fold that way. */
+	columns: z.number().int().min(1).max(8).default(4),
+	rows: z.number().int().min(1).max(8).default(2),
+	/** How much of the ink has cracked off along them. */
+	wear: z.number().min(0).max(1).default(0.5),
+	color: ColorSchema.default("#f3ecdf"),
+	/** Creases besides those, each with a place of its own. */
+	creases: z.array(CreaseSchema).max(24).refine(hasOwnIds, OWN_IDS).default([]),
+	seed: z.number().int().min(0).max(9999).default(1),
+});
+
+export const FinishSchema = z.discriminatedUnion("kind", [
+	GrainFinishSchema,
+	MisprintFinishSchema,
+	GlowFinishSchema,
+	LightFinishSchema,
+	WearFinishSchema,
+	FoldsFinishSchema,
+]);
+export type TFinish = z.output<typeof FinishSchema>;
+export type TFinishKind = TFinish["kind"];
+
+/** The most finishes a picture has. */
+export const MOST_FINISHES = 12;
+export const FinishesSchema = z.array(FinishSchema).max(MOST_FINISHES).refine(hasOwnIds, OWN_IDS);
+
+/**
+ * The finishes of what lies under a shape: of the group it's in, or of everything under it where
+ * it's in none. The shape itself, a box, says where they show and draws nothing.
+ */
+export const FinishSheetSchema = z.object({
+	finishes: FinishesSchema.default([]),
+	/** The picture's own colors, its ground first: what a misprint has a plate for. */
+	colors: z.array(ColorSchema).max(64).default([]),
+});
+export type TFinishSheet = z.output<typeof FinishSheetSchema>;
+
+/**
  * How a shape's edges lay before some were moved across each other, kept for as long as they
  * cross: once they do, how they lie no longer says what surfaces they close (`doc/topology.ts`).
  */
@@ -618,6 +785,8 @@ export const ShapeSchema = z.object({
 	 * own name, place and group (`doc/links.ts`). Null for a shape that's only itself.
 	 */
 	linkId: z.string().nullable().default(null),
+	/** Only on a finishing sheet: what it does to what's under it (`doc/finishes.ts`). */
+	finish: FinishSheetSchema.optional(),
 });
 export type TShape = z.output<typeof ShapeSchema>;
 
@@ -725,9 +894,12 @@ export const PATTERN_KIND_IDS = [
 	"nuIndustrial",
 	"sashiko",
 	"ridgelines",
+	"isometricCity",
 	"weave",
 	"oneLine",
 	"opArt",
+	"pixelLand",
+	"guilloche",
 	"engraving",
 ] as const;
 
@@ -744,17 +916,6 @@ export const PATTERN_MARK_SHAPES = [
 	"mixed",
 	"ring",
 ] as const;
-
-/**
- * What one of a pattern's several (a hotspot, a ground) is called in its list: short, and with no
- * dot, since a keyframe's path goes through it (`heat.points.p1.x`).
- */
-const ItemIdSchema = z.string().regex(/^[\w-]{1,24}$/);
-
-/** Each of a list has a name of its own, or a keyframe or a connection couldn't tell which. */
-const hasOwnIds = (items: { id: string }[]) =>
-	new Set(items.map((one) => one.id)).size === items.length;
-const OWN_IDS = "Each needs an id of its own";
 
 /** One thing that lies under a heat map's paths: their heat in bands, squares or hexagons. */
 export const HeatGroundSchema = z.object({
@@ -983,6 +1144,8 @@ export const RidgelinesLandformSchema = z.object({
 	height: z.number().min(-1).max(1).default(0.5),
 	/** How wide it is, as a share of the land's width. */
 	width: z.number().min(0.03).max(2).default(0.545),
+	/** In the Waves style, how much of it is made of the lines' waves: at 0 it stands still. */
+	waveShare: z.number().min(0).max(1).default(1),
 	/** Someone put it there or changed it, so a throw keeps it. */
 	isPlaced: z.boolean().default(false),
 });
@@ -1013,6 +1176,44 @@ export const RidgelinesLightSchema = z.object({
 /** The most orbs a land can have behind it. */
 export const MOST_ORBS = 12;
 
+/** The most waves the lines of a land can run in, and the most rims round it. */
+export const MOST_LINE_WAVES = 8;
+export const MOST_RIMS = 6;
+
+/** One of the waves that Ridgelines' lines run in, in the Waves style: they add up. */
+export const RidgelinesWaveSchema = z.object({
+	id: ItemIdSchema,
+	/** How high it is against the others. */
+	height: z.number().min(0).max(1).default(0.6),
+	/** How far it is from one crest to the next, in times the land's own size. */
+	length: z.number().min(0.05).max(4).default(1),
+	/**
+	 * How many of its lengths it runs along the line for each turn of `flowShift`; below 0, back.
+	 * One half as long that runs twice as many keeps up with the other, so they go as one.
+	 */
+	turns: z.number().int().min(-120).max(120).default(24),
+	/** Where on it the middle of the land is when the lines are in step: 0 a crest, 0.5 a trough. */
+	place: z.number().min(0).max(1).default(0.5),
+	/** Whether someone put it there or changed it: a throw then leaves the waves alone. */
+	isPlaced: z.boolean().default(false),
+});
+
+/** A line round the whole land, as round a slab cut out of it. */
+export const RidgelinesRimSchema = z.object({
+	id: ItemIdSchema,
+	/** How wide it is, in times the nearest line's own width. */
+	width: z.number().min(0.1).max(12).default(1.4),
+	/** How far out from the land it runs, as a share of the picture's shorter side. */
+	offset: z.number().min(0).max(0.3).default(0),
+	/** How far down the front of the slab goes, as a share of the picture's height. */
+	drop: z.number().min(0).max(1).default(0),
+	/** Which of the colors it takes, from the second at 0 to the last at 1. */
+	tone: z.number().min(0).max(1).default(1),
+	opacity: z.number().min(0).max(1).default(1),
+	/** Whether someone put it there or changed it: a throw then leaves the rims alone. */
+	isPlaced: z.boolean().default(false),
+});
+
 /** What only Ridgelines go by: how the land lies, how it's seen, and what it's drawn with. */
 export const RidgelinesSchema = z.object({
 	/** The peaks and valleys put on the land. Massif and Crater are a plain without them. */
@@ -1021,6 +1222,22 @@ export const RidgelinesSchema = z.object({
 		.max(MOST_LANDFORMS)
 		.refine(hasOwnIds, OWN_IDS)
 		.default(() => [RidgelinesLandformSchema.parse({ id: "p1" })]),
+	/** In the Waves style, the waves each line runs in. */
+	waves: z
+		.array(RidgelinesWaveSchema)
+		.max(MOST_LINE_WAVES)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() =>
+			[
+				{ id: "w1" },
+				{ id: "w2", height: 0.25, length: 0.5, turns: 48 },
+				{ id: "w3", height: 0.1, length: 0.25, turns: 96 },
+			].map((wave) => RidgelinesWaveSchema.parse(wave)),
+		),
+	/** How far each line goes its own way: the same waves at the same pace for all of them at 0. */
+	waveDrift: z.number().min(0).max(1).default(0.8),
+	/** When in a turn of `flowShift` all lines are in step, as a share of it. */
+	inStepAt: z.number().min(0).max(1).default(0.3),
 	/** How much of the land itself rises, from a hill or two at 0 to nearly all of it at 1. */
 	spread: z.number().min(0).max(1).default(0.45),
 	/** How far on over the land it's looked at: another stretch of the same one, back below 0. */
@@ -1043,6 +1260,14 @@ export const RidgelinesSchema = z.object({
 	roomBelow: z.number().min(-0.4).max(0.9).default(-0.12),
 	/** The room at either end of the lines, as a share of the width: at 0 they run off the edges. */
 	roomBeside: z.number().min(0).max(0.45).default(0),
+	/** How wide the back of the land is, as a share of its front. */
+	backWidth: z.number().min(0.1).max(1).default(1),
+	/** The lines round the land. */
+	rims: z
+		.array(RidgelinesRimSchema)
+		.max(MOST_RIMS)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => []),
 	/** How much wider the nearest line is than the farthest: 1 is twice as wide. */
 	widthGrowth: z.number().min(0).max(6).default(1.2),
 	/** How many lines run from the back to the front, across the others: a net over the land. */
@@ -1080,6 +1305,166 @@ export const RidgelinesSchema = z.object({
 		.max(MOST_ORBS)
 		.refine(hasOwnIds, OWN_IDS)
 		.default(() => [RidgelinesOrbSchema.parse({ id: "o1" })]),
+});
+
+/** Something put on the plan of an Isometric city, which the city is laid out round. */
+export const CityPlaceSchema = z.object({
+	id: ItemIdSchema,
+	/** What it is: where the city grows tall (or, below 0, stays low), one tower, a park or a lake. */
+	kind: z.enum(["center", "tower", "park", "lake"]).default("center"),
+	/** Where on the ground it is, as shares of the way across and down. */
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.5),
+	/** How tall it makes the city, or the tower is; a center below 0 keeps it low. */
+	height: z.number().min(-1).max(1).default(0.8),
+	/** How far it reaches, as a share of the picture's shorter side. */
+	reach: z.number().min(0.02).max(2).default(0.45),
+	/** What a tower is topped with. */
+	top: z.enum(["spire", "crown", "dome", "steps"]).default("spire"),
+	/** What's built round a center: as in the rest of the city, or in a style of its own. */
+	style: z.enum(["city", "metropolis", "blocks", "oldTown"]).default("city"),
+	/** Someone put it there or changed it, so a throw keeps it. */
+	isPlaced: z.boolean().default(false),
+});
+
+/** The most places a city can be given. */
+export const MOST_CITY_PLACES = 24;
+
+/** One sort of tree in an Isometric city. */
+export const CityTreesSchema = z.object({
+	id: ItemIdSchema,
+	/** A round crown, a point as a fir has, or a slim tall one. */
+	kind: z.enum(["round", "pointed", "tall"]).default("round"),
+	/** How many of its trees are of this sort, against the others. */
+	share: z.number().min(0).max(1).default(0.5),
+	size: z.number().min(0.4).max(2).default(1),
+	/** Without one they're in the color of its parks. */
+	color: PatternColorSchema.nullable().default(null),
+	/** Someone put it there or changed it, so a throw keeps it. */
+	isPlaced: z.boolean().default(false),
+});
+
+/** What goes by in an Isometric city: a sort of it, on its streets or its lakes. */
+export const CityVehiclesSchema = z.object({
+	id: ItemIdSchema,
+	kind: z.enum(["cars", "buses", "boats"]).default("cars"),
+	/** How many there are, of all there's room for. */
+	amount: z.number().min(0).max(1).default(0.5),
+	/** Without one they're in the colors of its buildings, and boats have white sails. */
+	color: PatternColorSchema.nullable().default(null),
+	isPlaced: z.boolean().default(false),
+});
+
+/** Lights that come on in an Isometric city: in its windows, along its streets or on its tallest roofs. */
+export const CityLightsSchema = z.object({
+	id: ItemIdSchema,
+	kind: z.enum(["windows", "lamps", "beacons"]).default("windows"),
+	/** How many windows are lit, how brightly lamps shine, or how many roofs have a beacon. */
+	amount: z.number().min(0).max(1).default(0.3),
+	/** Without one, windows and lamps are lit warmly in the city's own lightest color, and beacons are red. */
+	color: PatternColorSchema.nullable().default(null),
+	isPlaced: z.boolean().default(false),
+});
+
+/** Clouds that go over an Isometric city, all about as large. */
+export const CityCloudsSchema = z.object({
+	id: ItemIdSchema,
+	amount: z.number().min(0).max(1).default(0.35),
+	size: z.number().min(0.3).max(2.5).default(1),
+	/** Without one they're nearly white, tinted by the city's lightest color. */
+	color: PatternColorSchema.nullable().default(null),
+	isPlaced: z.boolean().default(false),
+});
+
+/** Colors of their own for some of an Isometric city's buildings, over the pattern's. */
+export const CityColorSetSchema = z.object({
+	id: ItemIdSchema,
+	/** From its lowest buildings' color to its tallest's. */
+	colors: z.array(PatternColorSchema).min(1).max(6).default(["#d8694c"]),
+	covers: z.enum(["all", "walls", "roofs"]).default("roofs"),
+	/** The place whose buildings have them (`places`), or null for those all over the city. */
+	placeId: ItemIdSchema.nullable().default(null),
+	/** How many of those buildings do. */
+	share: z.number().min(0).max(1).default(1),
+	isPlaced: z.boolean().default(false),
+});
+
+/** The most of each a city can be given. */
+export const MOST_CITY_TREES = 8;
+export const MOST_CITY_VEHICLES = 8;
+export const MOST_CITY_LIGHTS = 12;
+export const MOST_CITY_CLOUDS = 6;
+export const MOST_CITY_COLOR_SETS = 12;
+
+/** What only an Isometric city goes by: how it's laid out, what stands in it and how it's lit. */
+export const CitySchema = z.object({
+	/** Its centers, towers, parks and lakes. */
+	places: z
+		.array(CityPlaceSchema)
+		.max(MOST_CITY_PLACES)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [
+			CityPlaceSchema.parse({ id: "p1", x: 0.62, y: 0.52, reach: 0.5, height: 0.9 }),
+			CityPlaceSchema.parse({ id: "p2", kind: "park", x: 0.36, y: 0.7, reach: 0.16 }),
+			CityPlaceSchema.parse({ id: "p3", kind: "lake", x: 0.19, y: 0.33, reach: 0.26 }),
+			CityPlaceSchema.parse({ id: "p4", kind: "tower", x: 0.55, y: 0.6, height: 0.85 }),
+		]),
+	/** How much of it is built, from a few blocks at 0 to all of them at 1. */
+	fullness: z.number().min(0).max(1).default(0.8),
+	/** How many plots a block is along each side, about. */
+	blockSize: z.number().min(2).max(8).default(4),
+	/** How wide its avenues are, in plots; the side streets are half as wide. */
+	streetWidth: z.number().min(0.2).max(3).default(1),
+	/** How flat it's seen: a plot's height on the page as a share of its width. */
+	tilt: z.number().min(0.3).max(0.85).default(0.577),
+	/** How much there is on its walls and roofs. */
+	detail: z.number().min(0).max(1).default(0.7),
+	/** How many trees there are, and what sorts of them. */
+	greenery: z.number().min(0).max(1).default(0.6),
+	trees: z
+		.array(CityTreesSchema)
+		.max(MOST_CITY_TREES)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [
+			CityTreesSchema.parse({ id: "t1", share: 0.65 }),
+			CityTreesSchema.parse({ id: "t2", kind: "pointed", share: 0.35 }),
+		]),
+	/** What goes by on its streets and its lakes. */
+	traffic: z
+		.array(CityVehiclesSchema)
+		.max(MOST_CITY_VEHICLES)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [
+			CityVehiclesSchema.parse({ id: "v1", amount: 0.5 }),
+			CityVehiclesSchema.parse({ id: "v2", kind: "buses", amount: 0.06 }),
+			CityVehiclesSchema.parse({ id: "v3", kind: "boats", amount: 0.75 }),
+		]),
+	/** What's lit in it. */
+	lights: z
+		.array(CityLightsSchema)
+		.max(MOST_CITY_LIGHTS)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [
+			CityLightsSchema.parse({ id: "l1" }),
+			CityLightsSchema.parse({ id: "l2", kind: "lamps", amount: 0.7 }),
+			CityLightsSchema.parse({ id: "l3", kind: "beacons", amount: 0.5 }),
+		]),
+	/** What time it is, from 0 to 24; past that it's the same hour of a later day, so a day can go round. */
+	hour: z.number().min(0).max(240).default(9),
+	/** How dark the shadows on the ground are. */
+	shadowStrength: z.number().min(0).max(1).default(0.45),
+	/** The clouds over it, those of one size together. */
+	clouds: z.array(CityCloudsSchema).max(MOST_CITY_CLOUDS).refine(hasOwnIds, OWN_IDS).default([]),
+	/** How far apart a building's three tones are. */
+	contrast: z.number().min(0).max(1.5).default(1),
+	/** What buildings take their colors by: how tall they are, or the quarter they're in. */
+	colorsBy: z.enum(["height", "quarter"]).default("height"),
+	/** Colors of their own for some of its buildings: where two of these meet, the later one's. */
+	colorSets: z
+		.array(CityColorSetSchema)
+		.max(MOST_CITY_COLOR_SETS)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
 });
 
 /** A place where Op art's figure is bent. */
@@ -1172,6 +1557,416 @@ export const OpArtSchema = z.object({
 		.max(6)
 		.refine(hasOwnIds, OWN_IDS)
 		.default(() => [OpArtLightSchema.parse({ id: "l1" })]),
+});
+
+/** What can be put in a Pixel land. */
+export const PIXEL_THING_SORTS = [
+	"sun",
+	"moon",
+	"cloud",
+	"birds",
+	"peak",
+	"island",
+	"tree",
+	"house",
+	"boat",
+	"range",
+	"hills",
+	"shore",
+	"rock",
+	"bank",
+	"reeds",
+	"trunk",
+	"branch",
+	"undergrowth",
+] as const;
+
+/** What comes down over a Pixel land: one kind of it. */
+export const PixelFallSchema = z.object({
+	id: ItemIdSchema,
+	sort: z.enum(["none", "rain", "snow"]).default("none"),
+	/** How thickly it comes down. */
+	amount: z.number().min(0).max(1).default(0.4),
+});
+
+/** A deck of heavy cloud over a Pixel land. */
+export const PixelCloudDeckSchema = z.object({
+	id: ItemIdSchema,
+	/** How much of the sky it covers. */
+	cover: z.number().min(0).max(1).default(0),
+	/** How much it lies in layers, with light between them, and not in heaps. */
+	layering: z.number().min(0).max(1).default(0),
+});
+
+/** One kind of flower that stands in a thing's undergrowth. */
+export const PixelFlowerSchema = z.object({
+	id: ItemIdSchema,
+	/** How many of it there are. */
+	amount: z.number().min(0).max(1).default(0.4),
+	/** Its color, or null for the palest of the ground's. */
+	color: ColorSchema.nullable().default(null),
+});
+
+/** One thing in a Pixel land, where it stands: a moon, a cloud, a mountain, a grove, a boat. */
+export const PixelThingSchema = z.object({
+	id: ItemIdSchema,
+	sort: z.enum(PIXEL_THING_SORTS).default("tree"),
+	/** Where its foot stands, or the middle of what's in the sky, as shares of the way across and down. */
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.5),
+	/** How tall it is, as a share of the picture's shorter side, or a cloud or a flock how wide. */
+	size: z.number().min(0.01).max(1.5).default(0.12),
+	/** Which of its sort's looks it has: `auto` is the one that suits the land, or the seed's. */
+	look: z
+		.enum([
+			"auto",
+			"full",
+			"crescent",
+			"striped",
+			"puffy",
+			"flat",
+			"rocky",
+			"round",
+			"mesa",
+			"pine",
+			"leafy",
+			"palm",
+			"cactus",
+			"bare",
+			"cabin",
+			"lighthouse",
+			"sail",
+			"rowing",
+			"canoe",
+			"low",
+			"fir",
+			"tall",
+			"wooded",
+			"sharp",
+			"spruce",
+			"young",
+			"broad",
+			"headland",
+			"massif",
+			"slope",
+			"stony",
+			"even",
+			"crest",
+			"summit",
+		])
+		.default("auto"),
+	/** How many stand together: a grove, a flock, a fleet. */
+	count: z.number().int().min(1).max(24).default(1),
+	/** How many people are in it: a canoe. */
+	people: z.number().int().min(0).max(4).default(2),
+	/** Whether those people just sit and paddle, or turn to each other, wave and point. */
+	crewMood: z.enum(["calm", "lively"]).default("lively"),
+	/** How much moss grows on it: a trunk near by. */
+	moss: z.number().min(0).max(1).default(0.5),
+	/** The flowers in it: undergrowth. */
+	flowers: z
+		.array(PixelFlowerSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [PixelFlowerSchema.parse({ id: "f1" })]),
+	/** What it's painted in: a boat's hull. */
+	color: ColorSchema.nullable().default(null),
+	/** What it's made of in a color of its own, where that isn't the land's; null is the land's. */
+	rockColor: ColorSchema.nullable().default(null),
+	treeColor: ColorSchema.nullable().default(null),
+	groundColor: ColorSchema.nullable().default(null),
+	/** How much grows on it, how far down its snow lies and how rugged it is; null is as the land. */
+	growth: z.number().min(0).max(1).nullable().default(null),
+	snowCover: z.number().min(0).max(1).nullable().default(null),
+	roughness: z.number().min(0).max(1).nullable().default(null),
+	/** It faces the other way. */
+	isFlipped: z.boolean().default(false),
+});
+
+/** The most things a Pixel land can be given. */
+export const MOST_PIXEL_THINGS = 40;
+
+/** What only a Pixel land goes by: the hour and the weather, how the land lies, what's in it. */
+export const PixelLandSchema = z.object({
+	/** The time of day, in hours: 6 is dawn, 12 noon, 19 dusk, and 0 and 24 are both midnight. */
+	hour: z.number().min(0).max(24).default(19),
+	/** How far on from there it has gone, in whole days: back at each, so a day and a night loop. */
+	dayShift: z.number().min(-100).max(100).default(0),
+	/** Where the sky meets the land or the water, as a share of the way down. */
+	horizon: z.number().min(0.1).max(0.95).default(0.62),
+	/** How much of the far land the air hides. */
+	mist: z.number().min(0).max(1).default(0.3),
+	/** How far down from the summits the snow lies. */
+	snowCover: z.number().min(0).max(1).default(0.35),
+	/** The color the air gives what's far off; null is the sky's own, low down. */
+	hazeColor: ColorSchema.nullable().default(null),
+	/** What comes down from the sky: the fields work the first. */
+	falls: z
+		.array(PixelFallSchema)
+		.max(4)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [PixelFallSchema.parse({ id: "f1" })]),
+	/** How many stars show once it's dark. */
+	starAmount: z.number().min(0).max(1).default(0.5),
+	/** How much grows on the land: none, a tree or two, a forest. */
+	growth: z.number().min(0).max(1).default(0.5),
+	/** How restless the water is, from a mirror to waves. */
+	waterStir: z.number().min(0).max(1).default(0.4),
+	/** How far out the bottom shows through water with a color of its own. */
+	clearness: z.number().min(0).max(1).default(0.5),
+	/** The heavy cloud over it, the farthest deck first: the fields work the first. */
+	cloudDecks: z
+		.array(PixelCloudDeckSchema)
+		.max(4)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [PixelCloudDeckSchema.parse({ id: "d1" })]),
+	/** A color of its own for what the land is made of; null for one of the land's colors. */
+	rockColor: ColorSchema.nullable().default(null),
+	treeColor: ColorSchema.nullable().default(null),
+	waterColor: ColorSchema.nullable().default(null),
+	groundColor: ColorSchema.nullable().default(null),
+	/** The grid a tone between two colors is laid by. */
+	ditherGrid: z.enum(["none", "checks", "fine", "smooth", "lines"]).default("fine"),
+	/** The seed deals the things in it, as long as nobody has. */
+	dealsThings: z.boolean().default(true),
+	/** The things in it once somebody has, those later in front where two stand equally near. */
+	things: z.array(PixelThingSchema).max(MOST_PIXEL_THINGS).refine(hasOwnIds, OWN_IDS).default([]),
+});
+
+/** One of the waves along an edge of a guilloche's ring: petals round a rosette, scallops along a border. */
+export const GuillocheWaveSchema = z.object({
+	id: ItemIdSchema,
+	/** How many there are, once round or from end to end. */
+	count: z.number().int().min(1).max(400).default(12),
+	/** How far it swings, as a share of the rosette's radius or the band's width. Below 0, the other way. */
+	depth: z.number().min(-1).max(1).default(0.1),
+	/** How far along it starts, in waves. */
+	shift: z.number().min(-100).max(100).default(0),
+	/** Even at 0; at 1 its crests are pointed, at -1 they're round and what's between them is. */
+	tip: z.number().min(-1).max(1).default(0),
+});
+
+/** One side of a guilloche's ring: where it lies, and the waves it takes together. */
+const GuillocheEdgeSchema = z.object({
+	/** From the middle out to the rim, or from a band's one side to its other. */
+	at: z.number().min(0).max(1).default(0.5),
+	waves: z.array(GuillocheWaveSchema).max(6).refine(hasOwnIds, OWN_IDS).default([]),
+});
+
+/** One of the inks a part of a guilloche takes, by its place among the pattern's colors. */
+export const GuillocheInkSchema = z.object({
+	id: ItemIdSchema,
+	/** The second color at 0, the last at 1. */
+	tone: z.number().min(0).max(1).default(0),
+});
+/** Which inks a part takes, in their order; empty is all of the pattern's but the ground. */
+const GuillocheInksSchema = z
+	.array(GuillocheInkSchema)
+	.max(8)
+	.refine(hasOwnIds, OWN_IDS)
+	.default([]);
+
+/** One set of lines that fills a guilloche's ring from side to side. */
+export const GuillocheWeaveSchema = z.object({
+	id: ItemIdSchema,
+	/**
+	 * `strands` swing from one side to the other and cross each other, `courses` run along beside
+	 * each other, and `rays` run straight across.
+	 */
+	kind: z.enum(["strands", "courses", "rays"]).default("strands"),
+	/** How many times a line swings, once round or from end to end; a ray, from side to side. */
+	waveCount: z.number().int().min(1).max(600).default(12),
+	/** How far courses and rays swing, in the distance between two: at 0.5 they touch their neighbors. */
+	depth: z.number().min(0).max(20).default(0.5),
+	/** How far on along its waves each course or ray is than the one before, in waves: 0.5 makes grains. */
+	step: z.number().min(-1).max(1).default(0),
+	/** How many of them in a row lie alike before that step is taken. */
+	run: z.number().int().min(1).max(48).default(1),
+	/** How close its lines lie, beside the pattern's own Size: 2 is twice as many. */
+	density: z.number().min(0.05).max(6).default(1),
+	/** How far strands curl round as they turn back: loops from about 0.4. */
+	loop: z.number().min(-1).max(1).default(0),
+	/** How far along they all start, in waves. */
+	shift: z.number().min(-100).max(100).default(0),
+	/** How wide its lines are, beside the pattern's Line width. */
+	lineScale: z.number().min(0.2).max(8).default(1),
+	/** Its own inks, where they aren't those of what it's in. */
+	inks: GuillocheInksSchema,
+});
+
+/** One of the rings a rosette is made of, or of the strips side by side in a band. */
+export const GuillocheRingSchema = z.object({
+	id: ItemIdSchema,
+	inner: GuillocheEdgeSchema.prefault({}),
+	outer: GuillocheEdgeSchema.prefault({ at: 1 }),
+	weaves: z.array(GuillocheWeaveSchema).max(6).refine(hasOwnIds, OWN_IDS).default([]),
+	/** How many waves on it goes each time what runs through the pattern comes round, and which way. */
+	pace: z.number().int().min(-12).max(12).default(1),
+	/** Its own inks, where they aren't those of what it's in. */
+	inks: GuillocheInksSchema,
+});
+
+/** The rings a part is made of, from the first at the bottom; empty while its design deals them. */
+const GuillocheRingsSchema = z
+	.array(GuillocheRingSchema)
+	.max(12)
+	.refine(hasOwnIds, OWN_IDS)
+	.default([]);
+
+/** How a part of a guilloche shares its inks out. */
+const GuillocheColoringSchema = z.enum(["strands", "rings", "outward", "across"]);
+
+/** What a rosette, a border and a ribbon of a guilloche all go by. */
+const guillochePart = {
+	id: ItemIdSchema,
+	/** How close its lines lie, beside the pattern's own Size: 2 is twice as many. */
+	density: z.number().min(0.2).max(4).default(1),
+	/** How far its strands curl round as they turn back. */
+	loop: z.number().min(0).max(1).default(0),
+	/** How wide its lines are, beside the pattern's Line width. */
+	lineScale: z.number().min(0.2).max(8).default(1),
+	/** How much of its inks it takes, the rest being ground: faint at 0.1. */
+	strength: z.number().min(0).max(1).default(1),
+	/** Its inks in turn from strand to strand or ring to ring, or run out from its middle or across the picture. */
+	coloring: GuillocheColoringSchema.default("strands"),
+	inks: GuillocheInksSchema,
+	/** Whether the ground covers what's under it. */
+	isBacked: z.boolean().default(true),
+	rings: GuillocheRingsSchema,
+	/** Someone put it there or changed it, so a throw keeps it. */
+	isPlaced: z.boolean().default(false),
+};
+
+export const GUILLOCHE_ROSETTES = ["lace", "petals", "star", "bloom", "loops", "wheel"] as const;
+export const GUILLOCHE_BANDS = ["braid", "scallops", "chain", "lace", "loops", "grain"] as const;
+export const GUILLOCHE_FIELDS = ["silk", "waves", "moire", "net", "grain", "basket"] as const;
+
+/** A rosette of a guilloche. */
+export const GuillocheRosetteSchema = z.object({
+	...guillochePart,
+	design: z.enum(GUILLOCHE_ROSETTES).default("lace"),
+	/** Where its middle is, as shares of the way across and down. */
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.5),
+	/** How wide it is, as a share of the picture's shorter side. */
+	size: z.number().min(0.03).max(4).default(0.8),
+	/** How wide it is beside how tall: 1 is round. */
+	stretch: z.number().min(0.25).max(4).default(1),
+	/** In degrees. */
+	turn: z.number().min(-360).max(360).default(0),
+	petalCount: z.number().int().min(2).max(72).default(12),
+	/** How deep the petals are cut, beside its design's own. */
+	petalDepth: z.number().min(0).max(2).default(1),
+	/** How much of it is left open in the middle, as a share of its width. */
+	hole: z.number().min(0).max(0.9).default(0.2),
+	/** Whether it lies behind the fields, ribbons and borders, as one that fills the picture does. */
+	isBehind: z.boolean().default(false),
+});
+
+/** A band woven along a line of its own: round the picture, or through it. */
+const guillocheBand = {
+	...guillochePart,
+	design: z.enum(GUILLOCHE_BANDS).default("braid"),
+	/** How wide it is, as a share of the picture's shorter side. */
+	width: z.number().min(0.01).max(1).default(0.08),
+	/** How long each of its waves is, as a share of its width. */
+	waveLength: z.number().min(0.2).max(12).default(1.6),
+};
+
+/** A border of a guilloche, all round the picture. */
+export const GuillocheBorderSchema = z.object({
+	...guillocheBand,
+	/** How far in from the edge it lies, as a share of the picture's shorter side. */
+	inset: z.number().min(0).max(0.45).default(0.05),
+	/** How round its corners are, from square to as round as there's room for. */
+	cornerRoundness: z.number().min(0).max(1).default(0.2),
+	/** Whether the ground covers the fields and ribbons outside it, up to the picture's edge. */
+	clearsOutside: z.boolean().default(false),
+});
+
+/** The most places a ribbon of a guilloche runs through. */
+export const MOST_RIBBON_PLACES = 12;
+
+/** A ribbon of a guilloche: a band along a line through places of its own. */
+export const GuillocheRibbonSchema = z.object({
+	...guillocheBand,
+	/** The places it runs through, in order, as shares of the way across and down; they may lie outside. */
+	points: z
+		.array(
+			z.object({
+				id: ItemIdSchema,
+				x: z.number().min(-1).max(2),
+				y: z.number().min(-1).max(2),
+			}),
+		)
+		.min(2)
+		.max(MOST_RIBBON_PLACES)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([
+			{ id: "p1", x: -0.05, y: 0.7 },
+			{ id: "p2", x: 0.35, y: 0.4 },
+			{ id: "p3", x: 0.65, y: 0.62 },
+			{ id: "p4", x: 1.05, y: 0.3 },
+		]),
+});
+
+/** One of the fine fields of lines behind the rest. */
+export const GuillocheFieldSchema = z.object({
+	...guillochePart,
+	design: z.enum(GUILLOCHE_FIELDS).default("silk"),
+	/** Which way its lines run: 0 is across. */
+	angle: z.number().min(-180).max(180).default(0),
+	/** How long its waves are, as a share of the picture's shorter side, and how deep beside its design's own. */
+	waveLength: z.number().min(0.01).max(4).default(0.8),
+	depth: z.number().min(0).max(3).default(1),
+});
+
+/** A light that lies across a guilloche. */
+export const GuillocheShineSchema = z.object({
+	id: ItemIdSchema,
+	strength: z.number().min(0).max(1).default(0.6),
+	/** How wide it is, as a share of the picture. */
+	width: z.number().min(0.05).max(2).default(0.5),
+	/** Which way it goes as `flowShift` does, in degrees: 0 to the right, 90 down. */
+	angle: z.number().min(-360).max(360).default(30),
+	/** Where it lies along that way, as a share of the picture. */
+	place: z.number().min(0).max(1).default(0.35),
+});
+
+/** The most parts of each sort a guilloche has. */
+export const MOST_GUILLOCHE = { fields: 6, ribbons: 16, rosettes: 24, borders: 6 };
+/** What only a Guilloche goes by: what it's made of, drawn in this order. */
+export const GuillocheSchema = z.object({
+	fields: z
+		.array(GuillocheFieldSchema)
+		.max(MOST_GUILLOCHE.fields)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
+	ribbons: z
+		.array(GuillocheRibbonSchema)
+		.max(MOST_GUILLOCHE.ribbons)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
+	rosettes: z
+		.array(GuillocheRosetteSchema)
+		.max(MOST_GUILLOCHE.rosettes)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
+	borders: z
+		.array(GuillocheBorderSchema)
+		.max(MOST_GUILLOCHE.borders)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
+	/** How much its lines swell where they turn, thinner between. */
+	swell: z.number().min(0).max(1).default(0),
+	/** How deep every wave and petal in it is, beside what each is set to. */
+	relief: z.number().min(0).max(2).default(1),
+	/** The lights that lie across it: the lines under one gleam, and it goes over them as `flowShift` does. */
+	shines: z
+		.array(GuillocheShineSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([GuillocheShineSchema.parse({ id: "l1", strength: 0 })]),
 });
 
 /** The solid things that can stand in an Engraving. */
@@ -1998,12 +2793,18 @@ export const PatternSchema = z.object({
 	sashiko: SashikoSchema.prefault({}),
 	/** What only Ridgelines go by. */
 	ridgelines: RidgelinesSchema.prefault({}),
+	/** What only an Isometric city goes by. */
+	city: CitySchema.prefault({}),
 	/** What only a Weave goes by; every other kind leaves it alone. */
 	weave: WeaveSchema.prefault({}),
 	/** What only One line goes by. */
 	oneLine: OneLineSchema.prefault({}),
 	/** What only Op art goes by. */
 	opArt: OpArtSchema.prefault({}),
+	/** What only a Pixel land goes by. */
+	pixelLand: PixelLandSchema.prefault({}),
+	/** What only Guilloche goes by. */
+	guilloche: GuillocheSchema.prefault({}),
 	/** What only Engraving goes by. */
 	engraving: EngravingSchema.prefault({}),
 	/**
@@ -2016,6 +2817,8 @@ export const PatternSchema = z.object({
 	 * down, `brick` with every other row half a tile along.
 	 */
 	repeatLayout: z.enum(["straight", "halfDrop", "brick"]).default("straight"),
+	/** What's done to the whole picture once it's made, in order: grain, a misprint, light. */
+	finishes: FinishesSchema.default([]),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

@@ -182,9 +182,9 @@ export const segmentCrossing = (a1: TVec, a2: TVec, b1: TVec, b2: TVec) => {
 export const signedArea = (polygon: TVec[]) => {
 	let sum = 0;
 	for (let i = 0; i < polygon.length; i++) {
-		const [x1, y1] = polygon[i];
-		const [x2, y2] = polygon[(i + 1) % polygon.length];
-		sum += x1 * y2 - x2 * y1;
+		const from = polygon[i];
+		const to = polygon[i + 1 === polygon.length ? 0 : i + 1];
+		sum += from[0] * to[1] - to[0] * from[1];
 	}
 	return sum / 2;
 };
@@ -205,14 +205,14 @@ export const isInsidePolygons = (polygons: TVec[][], p: TVec) => {
 };
 
 /** Whether a point lies on an outline itself, where asking if it's inside goes by rounding. */
-export const isOnPolygon = (polygon: TVec[], [x, y]: TVec) =>
+export const isOnPolygon = (polygon: TVec[], [x, y]: TVec, tolerance = 1e-6) =>
 	polygon.some(([bx, by], i) => {
 		const [ax, ay] = polygon[(i + polygon.length - 1) % polygon.length];
 		const [dx, dy] = [bx - ax, by - ay];
 		const long = dx * dx + dy * dy;
 		const share = long > 0 ? ((x - ax) * dx + (y - ay) * dy) / long : 0;
 		const at = Math.min(Math.max(share, 0), 1);
-		return Math.abs(ax + dx * at - x) < 1e-6 && Math.abs(ay + dy * at - y) < 1e-6;
+		return Math.abs(ax + dx * at - x) < tolerance && Math.abs(ay + dy * at - y) < tolerance;
 	});
 
 /** A point well inside the outlines (holes respected), or null when they enclose nothing. */

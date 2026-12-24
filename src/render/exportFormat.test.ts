@@ -48,7 +48,12 @@ describe("the format the export dialog opens on", () => {
 	it("moves when an animation was asked for, whatever was last used", () => {
 		rememberExportFormat(moving(), "png");
 		expect(startingFormatOf(moving())).toBe("png");
-		expect(startingFormatOf(moving(), true)).toBe("gif");
+		expect(startingFormatOf(moving(), "animation")).toBe("gif");
+	});
+
+	it("is on paper when a print was asked for, whatever was last used", () => {
+		rememberExportFormat(moving(), "gif");
+		expect(startingFormatOf(moving(), "print")).toBe("pdf");
 	});
 
 	it("isn't a video where the browser can't make one, or anything it doesn't know", () => {

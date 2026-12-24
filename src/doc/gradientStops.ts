@@ -24,7 +24,8 @@ const colorOfChannels = ([r, g, b, a]: number[]) =>
 
 /** The gradient's colour at `offset`, as it's drawn. */
 export const colorAtOffset = (stops: TGradientStop[], offset: number) => {
-	const sorted = stopOrder(stops).map((i) => stops[i]);
+	const isInOrder = stops.every((stop, i) => i === 0 || stops[i - 1].offset <= stop.offset);
+	const sorted = isInOrder ? stops : stopOrder(stops).map((i) => stops[i]);
 	if (offset <= sorted[0].offset) {
 		return sorted[0].color;
 	}

@@ -80,13 +80,13 @@ These are templates that come with the app. Each picture links to its template.
 | **Repeat** | Mirror and rotational symmetry, linked copies, stamps along a line, scattered dots. |
 | **Animate** | Keyframes on almost every setting, the background included. Custom easing, looping effects, motion along paths with trails. |
 | **Import** | SVG, PDF, `.ai` files saved with PDF content, and anything pasted as SVG. Images aren't imported: a document holds drawings only. |
-| **Export** | PNG, SVG, animated SVG, GIF, MP4 or WebM video, and sprite sheets. |
+| **Export** | PNG, SVG, animated SVG, GIF, MP4 or WebM video, and sprite sheets. PDF on paper of any size, with bleed and crop marks for a print shop, or as a poster over several sheets to glue together. |
 
 The interface has a menu bar, a tool rail, layers with groups, an inspector, a timeline and a command palette (<kbd>Ctrl</kbd> <kbd>K</kbd>).
 
 ## The pattern generator
 
-[linjal.app/patterns](https://linjal.app/patterns) is the pattern generator as a page of its own, for making a background or wallpaper without opening the editor. It has 38 kinds of pattern in four families (tilings such as triangles, cubes and Penrose; layers such as waves, rings, scales, woven cloth and op art; scattered shapes such as bubbles, halftone dots, dithered pictures and industrial graphics; and lines such as topographic contours, Truchet tiles, flow, heat maps, sashiko stitching, ridgelines, one unbroken line that fills the picture, and pictures engraved in lines that swell and thin), takes your colors and any image size, and saves PNG or SVG. Most kinds can also repeat without a seam, as a straight tile, a half-drop or a brick, for fabric, wallpaper and web backgrounds, and any pattern can be copied as a CSS background. It opens on a random pattern each visit, and the picture can be zoomed to check the detail. You can choose instead of setting anything: Variations shows six others round the pattern you have, and picking one brings six more round that. The page's address holds the pattern, so it can be shared as a link, and a pattern can be opened in the editor to change it further.
+[linjal.app/patterns](https://linjal.app/patterns) is the pattern generator as a page of its own, for making a background or wallpaper without opening the editor. It has 41 kinds of pattern in four families (tilings such as triangles, cubes and Penrose; layers such as waves, rings, scales, woven cloth, op art, isometric cities and pixel-art landscapes; scattered shapes such as bubbles, halftone dots, dithered pictures and industrial graphics; and lines such as topographic contours, Truchet tiles, flow, heat maps, sashiko stitching, ridgelines, guilloche, one unbroken line that fills the picture, and pictures engraved in lines that swell and thin), takes your colors and any image size, and saves PNG or SVG. Most kinds can also repeat without a seam, as a straight tile, a half-drop or a brick, for fabric, wallpaper and web backgrounds, and any pattern can be copied as a CSS background. Each kind has a page that shows what it can be, such as [linjal.app/patterns/weave](https://linjal.app/patterns/weave), with patterns to start from. It opens on a random pattern each visit, and the picture can be zoomed to check the detail. You can choose instead of setting anything: Variations shows six others round the pattern you have, and picking one brings six more round that. The page's address holds the pattern, so it can be shared as a link, and a pattern can be opened in the editor to change it further.
 
 <p align="center">
   <a href="https://linjal.app/patterns"><img src="docs/readme/grid.png" alt="Eighteen patterns in a grid: topographic maps, Truchet tiles, cubes, flow lines, scales, rings, a Penrose tiling, plaid, bricks and others" width="920"></a>
@@ -100,7 +100,7 @@ Documents are stored in the browser while you work and can be saved as `.linjal.
 
 TypeScript, React 19 and TanStack Start, drawn on a canvas and hosted on Cloudflare Workers.
 
-The document is the only state. It is turned into a display list in one place, and the canvas and every export format (PNG, GIF, video, SVG) draw that list.
+The document is the only state. It is turned into a display list in one place, and the canvas and every export format (PNG, GIF, video, SVG, PDF) draw that list.
 
 ```
 src/

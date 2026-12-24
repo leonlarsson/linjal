@@ -9,7 +9,7 @@ import { downloadBlob, fileNameOf } from "#/lib/download";
 import { sizeInWords } from "#/lib/size";
 import { copyAsPng } from "#/render/copyPng";
 import { renderToCanvas } from "#/render/drawCanvas";
-import { rememberExportFormat, startingFormatOf } from "#/render/exportFormat";
+import { rememberExportFormat, startingFormatOf, type TWantedExport } from "#/render/exportFormat";
 import {
 	type IWantedPart,
 	loopsFor,
@@ -37,6 +37,9 @@ import {
 	timeOfFrame,
 	VIDEO_QUALITIES,
 } from "#/render/exports";
+import { printPdf } from "#/render/printPdf";
+import { rememberPrintSettings, startingPrintSettings } from "#/render/printSettings";
+import { lengthOf, mostDotsPerInchOf, startingSizeOf } from "#/render/realSize";
 
 import {
 	Button,
@@ -50,7 +53,12 @@ import {
 	Tabs,
 	useDone,
 } from "./kit";
+import { PrintFields } from "./PrintFields";
+import { PrintFacts, PrintNotes } from "./PrintNotes";
+import { PrintPreview, usePrintable } from "./PrintPreview";
+import { RealSizeFields } from "./RealSizeFields";
 import { SupportLink } from "./SupportLink";
+import { usePrintKey } from "./usePrintKey";
 
 import styles from "./ExportDialog.module.css";
 
@@ -125,7 +133,8 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, span }: IPrev
 };
 
 const FRAME_RATE_HINTS: Partial<Record<TExportFormat, string>> = {
-	animatedSvg: "Every frame is drawn in the file, so fewer frames make it smaller.",
+	animatedSvg:
+		"Most motion is smooth at any frame rate. What has to be redrawn frame by frame uses this one, and is smaller with fewer frames.",
 	spriteSheet: "Uses the document's frame rate.",
 };
 
@@ -180,20 +189,20 @@ interface IExportDocDialogProps {
 	doc: TDoc;
 	/** Where the playhead is, which a still export starts on. */
 	time: number;
-	/** It was asked for as an animation, so it opens on a format that moves. */
-	wantsAnimation?: boolean;
+	/** What it was asked for as: an animation opens on a format that moves, a print on PDF. */
+	wants?: TWantedExport;
 	onClose: () => void;
 }
 
 /**
  * The export dialog for any document: the editor's (File → Export) and a pattern's on the
- * patterns page (Export animation…), so both pick the format, frame rate, size, speed and part
- * of the loop the same way.
+ * patterns page (Print… and Export animation…), so both pick the format, frame rate, size, speed,
+ * part of the loop and paper the same way.
  */
 export const ExportDocDialog = ({
 	doc: whole,
 	time: playhead,
-	wantsAnimation = false,
+	wants,
 	onClose,
 }: IExportDocDialogProps) => {
 	const documentRate = whole.animation.framesPerSecond;
@@ -203,9 +212,7 @@ export const ExportDocDialog = ({
 		Math.min(Math.round(playhead * documentRate), lastFrame),
 	);
 	const time = frame / documentRate;
-	const [formatId, setFormatId] = useState<TExportFormat>(() =>
-		startingFormatOf(whole, wantsAnimation),
-	);
+	const [formatId, setFormatId] = useState<TExportFormat>(() => startingFormatOf(whole, wants));
 	const [scaleText, setScaleText] = useState<TScale>(whole.width <= 128 ? "8" : "1");
 	// The rate picked for each format; a format not picked for yet starts on its own best.
 	const [pickedRates, setPickedRates] = useState<Partial<Record<TExportFormat, number>>>({});
@@ -222,6 +229,9 @@ export const ExportDocDialog = ({
 	const [pickedPlayback, setPickedPlayback] = useState<TPlayback>();
 	// How long the file is, as whole loops: a number of them, or a length to come nearest to.
 	const [wantedLoops, setWantedLoops] = useState<TWantedLoops>({ loops: 1 });
+	const [print, setPrint] = useState(() => startingPrintSettings(whole));
+	// How large a PNG or an SVG says it is: as many px as it has, until a unit is picked.
+	const [realSize, setRealSize] = useState(() => startingSizeOf(whole));
 	const [progress, setProgress] = useState<number | null>(null);
 	const settings = useRef<HTMLDivElement>(null);
 	const stopper = useRef<AbortController | null>(null);
@@ -243,7 +253,12 @@ export const ExportDocDialog = ({
 	);
 	const playback = pickedPlayback ?? (partCloses ? "loop" : "once");
 	const range = { start, end, playback };
-	const scale = Number.parseFloat(scaleText);
+	const { unit, inches, dotsPerInch } = realSize;
+	// A PNG for a real size has as many pixels as that takes, instead of so many to each px drawn.
+	const isRealPng = formatId === "png" && unit !== "px";
+	const scale = isRealPng
+		? Math.max(Math.round(inches * dotsPerInch), 1) / whole.width
+		: Number.parseFloat(scaleText);
 	const speed = Number.parseFloat(speedText);
 	// Kept from one drawing of this form to the next: the preview starts over whenever its
 	// document is another one.
@@ -272,6 +287,11 @@ export const ExportDocDialog = ({
 	const height = Math.max(Math.round(doc.height * scale), 1);
 	const sheet = sheetLayoutOf(doc, span);
 	const isBusy = progress !== null;
+	const isPrint = format.id === "pdf";
+	const realWidth = unit === "px" ? undefined : { unit, length: lengthOf(realSize) };
+	const realHeight = Math.round(((lengthOf(realSize) * doc.height) / doc.width) * 100) / 100;
+	const mostDots = mostDotsPerInchOf(whole, inches);
+	const printable = usePrintable(whole, time, isPrint ? print : null);
 
 	const facts: string[] = [];
 	if (format.id === "spriteSheet") {
@@ -281,12 +301,20 @@ export const ExportDocDialog = ({
 		);
 	} else if (format.hasScale) {
 		facts.push(`${width} × ${height} px`);
-	} else {
+		if (isRealPng) {
+			facts.push(`${realWidth?.length} × ${realHeight} ${unit} at ${dotsPerInch} dpi`);
+		}
+	} else if (format.id === "svg" && realWidth) {
+		facts.push(`${realWidth.length} × ${realHeight} ${unit}, scales to any size`);
+	} else if (!isPrint) {
 		facts.push(`${doc.width} × ${doc.height}, scales to any size`);
 	}
 	if (format.isAnimated && format.id !== "spriteSheet") {
+		// An animated SVG moves between its frames, so how many there are says nothing of it.
+		const frames =
+			format.id === "animatedSvg" ? "" : `${frameCount * loops} frames at ${rateLabel(rate)} fps, `;
 		facts.push(
-			`${frameCount * loops} frames at ${rateLabel(rate)} fps, ${shownSeconds(loopSeconds * loops)} s${repeatsByItself ? (playsOnce ? ", plays once" : ", repeats forever") : ""}`,
+			`${frames}${shownSeconds(loopSeconds * loops)} s${repeatsByItself ? (playsOnce ? ", plays once" : ", repeats forever") : ""}`,
 		);
 		// A length that no number of whole loops comes to says so, rather than changing without a word.
 		const wanted =
@@ -311,7 +339,8 @@ export const ExportDocDialog = ({
 			?.querySelectorAll<HTMLElement>("[role=group] [aria-pressed]")
 			[PLAYBACKS.findIndex((each) => each.value === value)]?.focus({ preventScroll: true });
 
-	const run = async () => {
+	/** Makes the file and hands it to `use`; the dialog closes once that's done, unless it failed. */
+	const make = async (use: (blob: Blob) => Promise<void> | void) => {
 		const controller = new AbortController();
 		const { signal } = controller;
 		stopper.current = controller;
@@ -325,24 +354,41 @@ export const ExportDocDialog = ({
 				range,
 				loops,
 				quality,
+				print,
+				svgWidth: realWidth,
+				pixelsPerInch: isRealPng ? dotsPerInch : undefined,
 				framesPerSecond: rates.length > 0 ? rate : undefined,
 				onProgress: setProgress,
 				signal,
 			});
-			const name = `${fileNameOf(doc.name)}${format.id === "spriteSheet" ? "-sheet" : ""}.${fileExtensionOf(format, blob)}`;
-			downloadBlob(blob, name);
+			await use(blob);
 			rememberExportFormat(whole, format.id);
-			notify(`Exported ${name}`, sizeInWords(blob.size), "success");
+			if (isPrint) {
+				rememberPrintSettings(print);
+			}
 			onClose();
 		} catch {
 			if (signal.aborted) {
 				setProgress(null);
 				return;
 			}
-			notify("Export failed", "Try a smaller scale or a shorter loop.", "error");
+			notify(
+				"Export failed",
+				isPrint ? "Try smaller paper." : "Try a smaller scale or a shorter loop.",
+				"error",
+			);
 		}
 		setProgress(null);
 	};
+
+	const run = () =>
+		make((blob) => {
+			const name = `${fileNameOf(doc.name)}${format.id === "spriteSheet" ? "-sheet" : ""}.${fileExtensionOf(format, blob)}`;
+			downloadBlob(blob, name);
+			notify(`Exported ${name}`, sizeInWords(blob.size), "success");
+		});
+
+	usePrintKey(isBusy ? null : () => setFormatId("pdf"));
 
 	const copy = async () => {
 		setIsCopying(true);
@@ -373,22 +419,38 @@ export const ExportDocDialog = ({
 					? `Exporting… ${Math.floor((progress ?? 0) * 100)}%`
 					: `Export ${format.noun}`,
 				onConfirm: run,
-				disabled: isBusy || isUnavailable,
+				disabled: isBusy || isUnavailable || (isRealPng && isTooLarge),
+				disabledReason: isRealPng && isTooLarge ? "Too many pixels for a browser" : undefined,
 				keepOpen: true,
 			}}
 			aside={<SupportLink isQuiet />}
-			alternative={{
-				label: "Copy as PNG",
-				icon: "copy",
-				onClick: () => void copy(),
-				disabledReason: isBusy
-					? "An export is running"
-					: format.isAnimated
-						? "Only a still picture can be copied"
-						: undefined,
-				isDone: isDone(),
-				isBusy: isCopying,
-			}}
+			alternative={
+				isPrint
+					? {
+							label: "Print…",
+							icon: "printer",
+							onClick: () => void make(printPdf),
+							disabledReason: isBusy
+								? "An export is running"
+								: navigator.pdfViewerEnabled === false
+									? "This browser can't show a PDF. Export it and print the file."
+									: undefined,
+						}
+					: {
+							label: "Copy as PNG",
+							icon: "copy",
+							onClick: () => void copy(),
+							disabledReason: isBusy
+								? "An export is running"
+								: format.isAnimated
+									? "Only a still picture can be copied"
+									: isRealPng && isTooLarge
+										? "Too many pixels for a browser"
+										: undefined,
+							isDone: isDone(),
+							isBusy: isCopying,
+						}
+			}
 		>
 			<Tabs
 				value={formatId}
@@ -402,25 +464,46 @@ export const ExportDocDialog = ({
 			>
 				<TabPanel value={formatId}>
 					<div className={styles.layout}>
-						<Preview
-							doc={doc}
-							isAnimated={format.isAnimated}
-							isHeld={isBusy}
-							time={time}
-							framesPerSecond={rate}
-							span={span}
-						/>
+						{isPrint ? (
+							<PrintPreview printable={printable} name="How it lies on the paper" />
+						) : (
+							<Preview
+								doc={doc}
+								isAnimated={format.isAnimated}
+								isHeld={isBusy}
+								time={time}
+								framesPerSecond={rate}
+								span={span}
+							/>
+						)}
 
 						<div className={styles.fields}>
 							<div ref={settings} className={styles.settings} inert={isBusy}>
-								<SelectField
-									label="Scale"
-									value={scaleText}
-									disabled={!format.hasScale}
-									options={SCALES.map((value) => ({ value, label: `${value}×` }))}
-									onChange={setScaleText}
-									hint={format.hasScale ? undefined : "Vector formats scale to any size."}
-								/>
+								{isPrint ? (
+									<PrintFields doc={whole} settings={print} onChange={setPrint} />
+								) : (
+									<>
+										{(format.id === "png" || format.id === "svg") && (
+											<RealSizeFields
+												size={realSize}
+												drawing={whole}
+												hasPixels={format.hasScale}
+												onChange={setRealSize}
+											/>
+										)}
+
+										{format.id !== "svg" && !isRealPng && (
+											<SelectField
+												label="Scale"
+												value={scaleText}
+												disabled={!format.hasScale}
+												options={SCALES.map((value) => ({ value, label: `${value}×` }))}
+												onChange={setScaleText}
+												hint={format.hasScale ? undefined : "Vector formats scale to any size."}
+											/>
+										)}
+									</>
+								)}
 
 								{!format.isAnimated && (
 									<SliderField
@@ -609,7 +692,27 @@ export const ExportDocDialog = ({
 									)}
 								</div>
 
-								{isTooLarge && (
+								{isPrint && printable && <PrintNotes printable={printable} settings={print} />}
+
+								{isTooLarge && isRealPng && (
+									<Hint
+										tone="warning"
+										actions={
+											mostDots >= 1 && (
+												<Button
+													size="sm"
+													onClick={() => setRealSize({ ...realSize, dotsPerInch: mostDots })}
+												>
+													Use {mostDots} dpi
+												</Button>
+											)
+										}
+									>
+										That's more pixels than a browser can draw. A PDF is sharp at any size.
+									</Hint>
+								)}
+
+								{isTooLarge && !isRealPng && (
 									<Hint tone="warning">
 										This may be larger than the browser can make. Pick a smaller scale if it fails.
 									</Hint>
@@ -651,6 +754,8 @@ export const ExportDocDialog = ({
 								{facts.map((fact) => (
 									<li key={fact}>{fact}</li>
 								))}
+
+								{isPrint && printable && <PrintFacts printable={printable} settings={print} />}
 							</ul>
 						</div>
 					</div>
@@ -662,7 +767,9 @@ export const ExportDocDialog = ({
 
 /** File → Export: the picture or the loop, as a file. */
 export const ExportDialog = () => {
-	const isOpen = useEditor((s) => s.dialog === "export");
+	// Print is the same dialog, opened on PDF.
+	const isPrint = useEditor((s) => s.dialog === "print");
+	const isOpen = useEditor((s) => s.dialog === "export") || isPrint;
 	const setDialog = useEditor((s) => s.setDialog);
 	const doc = useEditor((s) => s.doc);
 	// What plays behind the dialog waits until it's closed, so it takes nothing from an export.
@@ -676,6 +783,11 @@ export const ExportDialog = () => {
 	}, [isOpen]);
 	// Mounted only while open, so its choices start fresh and the preview costs nothing otherwise.
 	return isOpen ? (
-		<ExportDocDialog doc={doc} time={useEditor.getState().time} onClose={() => setDialog(null)} />
+		<ExportDocDialog
+			doc={doc}
+			time={useEditor.getState().time}
+			wants={isPrint ? "print" : undefined}
+			onClose={() => setDialog(null)}
+		/>
 	) : null;
 };

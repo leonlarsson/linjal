@@ -13,11 +13,11 @@ import {
 	withEngravingStyle,
 } from "./patternEngravingLook";
 import {
+	ENGRAVING_LIGHT_SETTINGS,
 	FOLD_SETTINGS,
 	FORM_SETTINGS,
 	HATCH_SETTINGS,
 	type IOwnNumber,
-	LAMP_SETTINGS,
 	ownPatch,
 	ownSettingsOf,
 	placedListsOf,
@@ -230,7 +230,7 @@ describe("Engraving", () => {
 		};
 		const LISTS = [
 			["forms", FORM_SETTINGS],
-			["lights", LAMP_SETTINGS],
+			["lights", ENGRAVING_LIGHT_SETTINGS],
 			["hatches", HATCH_SETTINGS],
 			["folds", FOLD_SETTINGS],
 		] as const;

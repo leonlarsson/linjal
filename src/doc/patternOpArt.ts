@@ -6,7 +6,7 @@ import {
 	makeEdge,
 	makeGroup,
 	makePoint,
-	newShape,
+	newShapeOf,
 	polylineShape,
 	rectShape,
 } from "./makers";
@@ -165,7 +165,7 @@ const inkedShape = (name: string, loops: ILoop[], fill: TPaint, box: IBounds) =>
 			from = next;
 		});
 	}
-	return newShape({
+	return newShapeOf({
 		name,
 		points,
 		edges,

@@ -243,6 +243,7 @@ describe("a pattern that fills the artboard", () => {
 			"weave",
 			"oneLine",
 			"opArt",
+			"guilloche",
 			"engraving",
 		];
 		for (const { id } of PATTERN_KINDS) {

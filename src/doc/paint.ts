@@ -4,6 +4,7 @@ import { centerOf, degToRad, type IBounds, lerp, mod, TAU, type TVec } from "#/l
 import { colorAtOffset } from "./gradientStops";
 import { polygonPath, type TPath } from "./path";
 import type { TGradientStop, TPaint, TPaintSpan } from "./schema";
+import type { ISpeckLook } from "./specks";
 
 /** A paint worked out for one place: a colour, or a gradient with its real coordinates. */
 export type TResolvedPaint =
@@ -28,7 +29,19 @@ export type TResolvedPaint =
 			size: number;
 			strength: number;
 			seed: number;
-	  };
+	  }
+	| ISpecksPaint;
+
+/**
+ * Specks from a tile (`doc/specks.ts`): only finishes draw with them, so no document holds one.
+ * `size` is one place's size on the page, and `x` and `y` how far the whole tile is moved there.
+ */
+export interface ISpecksPaint extends ISpeckLook {
+	kind: "specks";
+	size: number;
+	x: number;
+	y: number;
+}
 
 /** The paints that are gradients: colors at stops, laid along a line, out from a middle or round one. */
 export type TGradientPaint = Extract<TPaint, { kind: "linear" | "radial" | "conic" }>;

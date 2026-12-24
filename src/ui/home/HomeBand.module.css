@@ -1,0 +1,201 @@
+/* Its own font size is the name's, set where it's placed, so the name is as large as the sign beside it. */
+.band {
+	display: grid;
+	grid-template-rows: auto auto minmax(0, 1fr);
+	align-items: end;
+	column-gap: 14px;
+	min-width: 0;
+	min-height: 0;
+	padding: 12px 12px 14px 24px;
+	background: var(--surface);
+	color: var(--text);
+}
+
+.band[data-kind="draw"] {
+	/* biome-ignore lint/correctness/noInvalidGridAreas: it reads rows on one line as one. */
+	grid-template-areas: "name name" "about about" "tools go";
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.band[data-kind="last"] {
+	/* biome-ignore lint/correctness/noInvalidGridAreas: it reads rows on one line as one. */
+	grid-template-areas: "name name" "about about" "go tools";
+	grid-template-columns: auto minmax(0, 1fr);
+	column-gap: 6px;
+}
+
+.name {
+	grid-area: name;
+	margin: 0 0 0 -0.04em;
+	overflow: hidden;
+	font-size: 1em;
+	font-weight: 600;
+	letter-spacing: -0.05em;
+	/* Room for what hangs under the line, since it's cut where a name is too long. */
+	line-height: 1.2;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.band[data-kind="draw"] .name {
+	overflow: visible;
+	line-height: 1.04;
+}
+
+.about {
+	grid-area: about;
+	margin: 0;
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: clamp(13px, 1.1vw, 18px);
+	letter-spacing: -0.01em;
+	line-height: 1.35;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* What to do there: clearly under the name, and more than the line about a document. */
+.band[data-kind="draw"] .about {
+	padding-top: 0.25em;
+	font-size: max(0.42em, 15px);
+	font-weight: 500;
+}
+
+.tools,
+.go,
+.repeats,
+.icons {
+	display: flex;
+	flex: none;
+	align-items: center;
+}
+
+.tools {
+	grid-area: tools;
+	gap: 10px;
+}
+
+.band[data-kind="last"] .tools {
+	gap: 2px;
+}
+
+.go {
+	grid-area: go;
+	gap: 4px;
+}
+
+.die {
+	display: flex;
+}
+
+.icons {
+	gap: 2px;
+}
+
+.repeats {
+	gap: 8px;
+	color: var(--text-muted);
+	font-size: 11px;
+}
+
+/* As wide as its words. */
+.repeats > :last-child {
+	width: 164px;
+}
+
+/* The way on beside the name, and what's done with it under them. */
+@container start (max-width: 1040px) {
+	.band,
+	.band[data-kind="draw"],
+	.band[data-kind="last"] {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-rows: minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: 10px;
+		padding: 8px 10px 10px 16px;
+	}
+
+	.band[data-kind="draw"] {
+		/* biome-ignore lint/correctness/noInvalidGridAreas: it reads rows on one line as one. */
+		grid-template-areas: "name about go" "tools tools tools";
+	}
+
+	.band[data-kind="last"] {
+		/* biome-ignore lint/correctness/noInvalidGridAreas: it reads rows on one line as one. */
+		grid-template-areas: "name name go" "about about tools";
+	}
+
+	.band[data-kind="draw"] .about {
+		margin: 0;
+		padding: 0;
+		font-size: 14px;
+		font-weight: 400;
+	}
+
+	.band[data-kind="last"] .tools,
+	.go {
+		justify-content: flex-end;
+	}
+
+	.size {
+		display: none;
+	}
+}
+
+/* A phone: no keyboard to add a line with, and a finger is right there. */
+@container start (max-width: 760px) {
+	.band,
+	.band[data-kind="draw"],
+	.band[data-kind="last"] {
+		padding: 6px 12px 10px;
+		row-gap: 4px;
+	}
+
+	.die {
+		display: none;
+	}
+
+	.tools {
+		justify-content: space-between;
+	}
+}
+
+/* A phone on its side: one row, with the name in the bar on top alone. */
+@container start (min-width: 761px) and (max-height: 480px) {
+	.band,
+	.band[data-kind="draw"],
+	.band[data-kind="last"] {
+		grid-template-areas: "name tools go";
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-rows: minmax(0, 1fr);
+		padding: 0 10px 0 14px;
+	}
+
+	.band[data-kind="draw"] .name,
+	.band .about,
+	.label {
+		display: none;
+	}
+}
+
+/* The smallest phone: when it was changed still shows whole beside what's done with it. */
+@container start (max-width: 359px) {
+	.band[data-kind="last"] {
+		column-gap: 4px;
+	}
+
+	.band[data-kind="last"] .about {
+		font-size: 12px;
+	}
+}
+
+/* The narrowest phones: the choices say enough by themselves. */
+@media (max-width: 350px) {
+	.repeats .label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
