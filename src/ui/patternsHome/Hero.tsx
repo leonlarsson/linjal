@@ -37,8 +37,12 @@ const FILLS = { from: 1.4, to: 2.4 };
 /** Colors to compare patterns without theirs by: any would do. */
 const ANY_COLORS = { colors: ["#000000", "#ffffff"] };
 
-const coloredAlike = ({ settings, ...rest }: IPatternPicture) =>
-	JSON.stringify([rest, { ...settings, ...colorSetPatch(settings, ANY_COLORS) }]);
+/**
+ * What tells one pattern from another, whatever their colors. One that says nothing of motion is as
+ * still as one that says so, which the first set of colors pressed makes of it.
+ */
+const coloredAlike = ({ settings, motion = STILL, ...rest }: IPatternPicture) =>
+	JSON.stringify([rest, motion, { ...settings, ...colorSetPatch(settings, ANY_COLORS) }]);
 
 /** How wide to draw the picture for its box, which it fills or fits in, on this screen. */
 const useDrawnWidth = (shape: number, isFilling: boolean) => {
