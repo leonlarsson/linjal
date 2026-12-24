@@ -1,6 +1,7 @@
 import { degToRad, type IBounds, seededRandom, type TVec } from "#/lib/math";
 
 import {
+	areAllSurfaces,
 	areaOf,
 	atShareOf,
 	bandColorOf,
@@ -49,6 +50,16 @@ export interface IMesh {
 
 const mod = (value: number, by: number) => ((value % by) + by) % by;
 
+/** Whether a place lies all but on one of the box's sides: neither on it nor clearly off it. */
+const isHairFromEdge = ([x, y]: TVec, { minX, minY, maxX, maxY }: IBounds) =>
+	[x - minX, maxX - x, y - minY, maxY - y].some(
+		(off) => Math.abs(off) > 1e-6 && Math.abs(off) < 0.05,
+	) &&
+	x > minX - 1 &&
+	x < maxX + 1 &&
+	y > minY - 1 &&
+	y < maxY + 1;
+
 /** The cells of rectangles, whole or cut by the box, with each one's tile. */
 const rectanglesIn = (
 	rects: { x: number; y: number; width: number; height: number; tile: number }[],
@@ -56,25 +67,35 @@ const rectanglesIn = (
 	turn = 0,
 ) => {
 	const middle = middleOf(box);
-	const cells: TVec[][] = [];
-	const tiles: number[] = [];
-	for (const { x, y, width, height, tile } of rects) {
+	const outlines = rects.map(({ x, y, width, height }): TVec[] => {
 		const corners: TVec[] = [
 			[x, y],
 			[x + width, y],
 			[x + width, y + height],
 			[x, y + height],
 		];
-		const kept = withinBox(
-			turn === 0 ? corners : corners.map((corner) => turnedAbout(corner, middle, turn)),
-			box,
-		);
-		if (kept.length >= 3 && areaOf(kept) > 0.5) {
-			cells.push(kept);
-			tiles.push(tile);
-		}
-	}
-	return { cells: joinedAtCorners(cells), tiles };
+		return turn === 0 ? corners : corners.map((corner) => turnedAbout(corner, middle, turn));
+	});
+	const cutToBox = (whole: TVec[][]) => {
+		const cells: TVec[][] = [];
+		const tiles: number[] = [];
+		whole.forEach((outline, i) => {
+			const kept = withinBox(outline, box);
+			if (kept.length >= 3 && areaOf(kept) > 0.5) {
+				cells.push(kept);
+				tiles.push(rects[i].tile);
+			}
+		});
+		return { cells, tiles };
+	};
+	const { cells, tiles } = cutToBox(outlines);
+	const joinedCells = joinedAtCorners(cells);
+	// Neighbours can take a corner a hair inside the box's edge for two places: their surfaces
+	// then run together and lose their colours. Joined before they're cut, they're cut alike.
+	return outlines.some((outline) => outline.some((corner) => isHairFromEdge(corner, box))) &&
+		!areAllSurfaces(joinedCells)
+		? cutToBox(joinedAtCorners(outlines))
+		: { cells: joinedCells, tiles };
 };
 
 /**
