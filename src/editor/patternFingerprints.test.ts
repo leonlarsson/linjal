@@ -14,8 +14,11 @@ import {
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	PLANT_SETTINGS,
+	SPECIES_SETTINGS,
 	WARP_SETTINGS,
 } from "#/doc/patternOwnSettings";
+import { PLANT_NAMES, plantNamed } from "#/doc/patternPlantsNamed";
 import { whyNoRepeat } from "#/doc/patternRepeats";
 import {
 	DEFAULT_PATTERN,
@@ -25,6 +28,7 @@ import {
 	withVariant,
 } from "#/doc/patterns";
 import {
+	BotanicalSchema,
 	HeatSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
@@ -697,6 +701,27 @@ const FINGERPRINTS: Record<string, string> = {
 	"nuIndustrial shares gradient": "790e67483c8183db",
 	"nuIndustrial ends low": "a77964cc632701fa",
 	"nuIndustrial ends high": "1fb8ccea2458414f",
+	"botanical seed 1": "e317c783b5911924",
+	"botanical seed 4242": "8c0fef0551cabd38",
+	"botanical trailing gradient": "e317c783b5911924",
+	"botanical foliage gradient": "a55b77d58a286c70",
+	"botanical climbing gradient": "228344ff61c897db",
+	"botanical scattered gradient": "76fb0567384d4127",
+	"botanical meadow gradient": "d396d30187d199a6",
+	"botanical wreath gradient": "3001c97ebd58cb1b",
+	"botanical border gradient": "c281e98185e52fab",
+	"botanical pressed gradient": "3a5f038b2c0faf48",
+	"botanical marks mixed": "e317c783b5911924",
+	"botanical gradient linear": "e317c783b5911924",
+	"botanical gradient radial": "e317c783b5911924",
+	"botanical gradient conic": "e317c783b5911924",
+	"botanical gradient spiral": "e317c783b5911924",
+	"botanical lines solid": "99cc2bfea45f93bd",
+	"botanical lines dashed": "f89b84f360b5eacb",
+	"botanical lines dotted": "529adaba3cccd885",
+	"botanical shares gradient": "e317c783b5911924",
+	"botanical ends low": "69fd68093e48abcc",
+	"botanical ends high": "2a25a880075c0f92",
 	"sashiko seed 1": "98008d8d5058a5d2",
 	"sashiko seed 4242": "feb1ce64328807c1",
 	"sashiko hemp gradient": "98008d8d5058a5d2",
@@ -899,6 +924,17 @@ const FINGERPRINTS: Record<string, string> = {
 	"nuIndustrial.grids.*.step 9": "a332e7c72fd8d0e2",
 	"nuIndustrial.grids.*.size 0.7": "60ff9e70da6d03ec",
 	"nuIndustrial.grids.*.strength 0.7": "cda38aea28237224",
+	"botanical.fullness 0.7": "20f16d9f1f846ed7",
+	"botanical.overlap 0.7": "ab9344f3b8898351",
+	"botanical.growth 0.7": "a1438c696a580128",
+	"botanical.breeze 0.7": "63ce3b383b2734ee",
+	"botanical.drawing flat": "313320c5baae2b4c",
+	"botanical.drawing shaded": "e15a7e4d13ff6263",
+	"botanical.drawing line": "1993ac072b6db5ae",
+	"botanical.detail 0.7": "9e654e64b1e8533f",
+	"botanical.shadows.*.strength 0.42": "15425e467601bbf1",
+	"botanical.shadows.*.sizeScale 2.25": "086380a900c73afb",
+	"botanical.shadows.*.fullness 0.7": "358defcbac4d5d6b",
 	"sashiko.stitchLength 0.29": "4e093037acab2691",
 	"sashiko.stitchGap 1.45": "1f8c2b0986016043",
 	"sashiko.meetingGap 2.1": "88df6452c49ddd1c",
@@ -1188,9 +1224,56 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine.companions style track": "a79f0e48f082f0c5",
 	"oneLine.companions width 0.71": "d25b516c0dd3f9f3",
 	"oneLine.companions strength 0.7": "a1d01253c5d67b7c",
-	"grid seed 1": "c6a7737ad570b907",
-	"grid seed 7": "54d6e49d49ba844b",
-	"grid seed 99": "523f09963ea56830",
+	"botanical of laurel alone": "06fda4b2802aec61",
+	"botanical of willow alone": "786f3ea8e512803f",
+	"botanical of olive alone": "0b2bff66a0ebabe3",
+	"botanical of oak alone": "7ce52cedaf288c74",
+	"botanical of acanthus alone": "7b083f55c1c7e92a",
+	"botanical of fern alone": "83a5695ff0a0a469",
+	"botanical of ivy alone": "5bec9237a8602e96",
+	"botanical of peony alone": "e15a7e4d13ff6263",
+	"botanical of daisy alone": "7e07e28a4677ff02",
+	"botanical of poppy alone": "55626c102ffd8270",
+	"botanical of rose alone": "e5cba34616517a19",
+	"botanical of clematis alone": "31ccc3e3832566a0",
+	"botanical of tulip alone": "99089bbe4dbd8dab",
+	"botanical of parsley alone": "1b14cdc4f14151c9",
+	"botanical of lavender alone": "7d2472fa06265bea",
+	"botanical trailing with plants of its own": "191c10e247d6c3e1",
+	"botanical trailing half grown": "27e01a2afb9f9b14",
+	"botanical foliage with plants of its own": "156e0a790fe8f831",
+	"botanical foliage half grown": "af199c965664adf9",
+	"botanical climbing with plants of its own": "e6abaa0690f5b62e",
+	"botanical climbing half grown": "437e5d883ea4be5d",
+	"botanical scattered with plants of its own": "37df27623cd5ccd0",
+	"botanical scattered half grown": "dd0addf10550a7dd",
+	"botanical meadow with plants of its own": "cab96e1770420958",
+	"botanical meadow half grown": "9d8b0459ea49c985",
+	"botanical wreath with plants of its own": "73fa3e91eb2870af",
+	"botanical wreath half grown": "77f3ff2f95d6ebff",
+	"botanical border with plants of its own": "8febf7972719cf07",
+	"botanical border half grown": "59c30772a3754cfe",
+	"botanical pressed with plants of its own": "cb859f7e8de6757d",
+	"botanical pressed half grown": "98f9b8c5d99f3bad",
+	"botanical.species share": "191c10e247d6c3e1",
+	"botanical.species leaves.*.sizeScale": "bcdab79c5fc6d786",
+	"botanical.species leaves.*.width": "992fa2c86b08c9c8",
+	"botanical.species leafSpacing": "a7642b4c5e910ef3",
+	"botanical.species leafAngle": "e59e007aebea6a6b",
+	"botanical.species flowers.*.share": "191c10e247d6c3e1",
+	"botanical.species flowers.*.sizeScale": "6289dcbf08d4f50c",
+	"botanical.species flowers.*.tilt": "75c95562f9b86b50",
+	"botanical.species flowers.*.closedShare": "d78f587351c1d3ad",
+	"botanical.species berries.*.share": "d42bbe2b668e9c87",
+	"botanical.plants arch": "191c10e247d6c3e1",
+	"botanical.plants sizeScale": "04e5cd9c5b351865",
+	"botanical.plants x": "191c10e247d6c3e1",
+	"botanical.plants y": "4abbae9785d22467",
+	"botanical.plants tipX": "928205800315cd5d",
+	"botanical.plants tipY": "7aa9f6d6869b2fee",
+	"grid seed 1": "4897f60c6e497e29",
+	"grid seed 7": "eaec53923b565efc",
+	"grid seed 99": "ac3b3417fc5795cf",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "5b18aa7542be2549",
 	"random seed 777": "60e4f835a093a39a",
@@ -1198,7 +1281,7 @@ const FINGERPRINTS: Record<string, string> = {
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 9;
+const FINGERPRINTS_VERSION = 10;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -1451,6 +1534,11 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 		const weave = path.includes(".finishes.") ? { ...settings.weave, finishes } : settings.weave;
 		return { ...settings, weave, variant: turns ? "herringbone" : "twill", flowShift: 0.1 };
 	}
+	if (path === "botanical.detail") {
+		// Only a large, broad and plain leaf has as many veins as this says.
+		const botanical = BotanicalSchema.parse({ species: [plantNamed("laurel", "s1")] });
+		return { ...settings, size: 170, botanical };
+	}
 	if (path === "opArt.lights.*.angle") {
 		// Only a light that's on has one.
 		const lights = [{ ...settings.opArt.lights[0], strength: 0.7 }];
@@ -1551,6 +1639,40 @@ const SASHIKO_TWOS = SashikoSchema.parse({
 		{ id: "t2", share: 0.5, direction: "across", spacing: 2, thickness: 0.6 },
 	],
 });
+
+/** Botanical's styles. */
+const PLANTINGS =
+	PATTERN_KINDS.find(({ id }) => id === "botanical")?.variants?.map(({ value }) => value) ?? [];
+
+/** A species with flowers, berries and tendrils, for every setting of one to work on. */
+const ROSE_WITH_ALL = {
+	...plantNamed("rose", "s2", 1),
+	berries: [{ id: "b1", share: 0.5 }],
+	tendrils: [{ id: "t1", share: 0.4 }],
+};
+
+/** A Botanical partway through a breeze, of an ivy and that rose, with two plants of its own. */
+const withPlants = (species: object = {}, plant: object = {}): TPatternSettings => ({
+	...withSomeOfAll("botanical"),
+	botanical: BotanicalSchema.parse({
+		species: [plantNamed("ivy", "s1"), { ...ROSE_WITH_ALL, ...species }],
+		plants: [
+			{ id: "p1", speciesId: "s1", x: 0.2, tipX: 0.3, tipY: 0.2, arch: -0.3 },
+			{ id: "p2", speciesId: "s2", x: 0.7, tipX: 0.6, tipY: 0.3, sizeScale: 1.3, ...plant },
+		],
+		shadows: [{ id: "d1" }, { id: "d2", strength: 0.3, sizeScale: 2.5, fullness: 0.3 }],
+	}),
+});
+
+/** One setting of a species at another value: on all it has of a thing, as the panel sets it. */
+const speciesPatch = (path: string, value: unknown) => {
+	const [list, , part] = path.split(".") as [keyof typeof ROSE_WITH_ALL, string, string?];
+	return {
+		[list]: part
+			? (ROSE_WITH_ALL[list] as object[]).map((one) => ({ ...one, [part]: value }))
+			: value,
+	};
+};
 
 /** A value of a kind's own number setting well away from where it starts. */
 const ownFarOf = ({ min, max, step, by = 1 }: Pick<IOwnNumber, "min" | "max" | "step" | "by">) =>
@@ -1941,6 +2063,47 @@ const PICTURES: [string, IPatternPicture][] = [
 				? [ownFarOf(setting)]
 				: []
 		).map((value) => one(`${item} ${setting.path} ${value}`, showing({ [setting.path]: value }))),
+	),
+	// Botanical: every plant there is by itself, every style with several of all, and each
+	// setting of a species and of a plant of one's own.
+	...PLANT_NAMES.map((name) =>
+		one(`botanical of ${name} alone`, {
+			...withSomeOfAll("botanical"),
+			botanical: BotanicalSchema.parse({ species: [plantNamed(name, "s1")] }),
+		}),
+	),
+	...PLANTINGS.flatMap((variant, i) => [
+		one(`botanical ${variant} with plants of its own`, { ...withPlants(), variant }),
+		one(`botanical ${variant} half grown`, {
+			...withPlants(),
+			variant,
+			seed: 77,
+			botanical: {
+				...withPlants().botanical,
+				growth: 0.5,
+				drawing: (["flat", "shaded", "line"] as const)[i % 3],
+			},
+		}),
+	]),
+	...SPECIES_SETTINGS.flatMap((setting) =>
+		setting.type === "number"
+			? [
+					one(
+						`botanical.species ${setting.path}`,
+						withPlants(speciesPatch(setting.path, ownFarOf(setting))),
+					),
+				]
+			: [],
+	),
+	...PLANT_SETTINGS.flatMap((setting) =>
+		setting.type === "number"
+			? [
+					one(
+						`botanical.plants ${setting.path}`,
+						withPlants({}, { [setting.path]: ownFarOf(setting) }),
+					),
+				]
+			: [],
 	),
 	...[1, 7, 99].map((seed): [string, IPatternPicture] => [
 		`grid seed ${seed}`,
@@ -2351,6 +2514,9 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"kind nuIndustrial at 0.15": "e2d5111a527847ee",
 	"kind nuIndustrial at 0.4": "325ac81a1438e27b",
 	"kind nuIndustrial at 0.85": "e2d5111a527847ee",
+	"kind botanical at 0.15": "69e738baf63a1890",
+	"kind botanical at 0.4": "f603578df7f995cf",
+	"kind botanical at 0.85": "69e738baf63a1890",
 	"kind sashiko at 0.15": "bc1cde07c8da6ad1",
 	"kind sashiko at 0.4": "8cedf14db2ff2f74",
 	"kind sashiko at 0.85": "bc1cde07c8da6ad1",
@@ -2669,6 +2835,18 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting nuIndustrial.grids.*.strength at 0.15": "301417446e70c720",
 	"setting nuIndustrial.grids.*.strength at 0.4": "c6b2000fd9412c8f",
 	"setting nuIndustrial.grids.*.strength at 0.85": "301417446e70c720",
+	"setting botanical.growth at 0.15": "934259bf2cf252cb",
+	"setting botanical.growth at 0.4": "aacd6fa98499d73c",
+	"setting botanical.growth at 0.85": "934259bf2cf252cb",
+	"setting botanical.breeze at 0.15": "f6ed77eef537b8fe",
+	"setting botanical.breeze at 0.4": "2a183f1fd545df14",
+	"setting botanical.breeze at 0.85": "f6ed77eef537b8fe",
+	"setting botanical.detail at 0.15": "f51c63875c073540",
+	"setting botanical.detail at 0.4": "e354fb132d06bfbb",
+	"setting botanical.detail at 0.85": "f51c63875c073540",
+	"setting botanical.shadows.*.strength at 0.15": "57235fb52692246a",
+	"setting botanical.shadows.*.strength at 0.4": "c4495c7626e8c8dc",
+	"setting botanical.shadows.*.strength at 0.85": "57235fb52692246a",
 	"setting sashiko.stitchLength at 0.15": "ab17a50a23f55481",
 	"setting sashiko.stitchLength at 0.4": "ac49a739d85d02a4",
 	"setting sashiko.stitchLength at 0.85": "ab17a50a23f55481",
@@ -3068,6 +3246,54 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"flowShift opArt tunnel at 0.15": "22889d19ab1aafd2",
 	"flowShift opArt tunnel at 0.4": "afb249ea1d019af3",
 	"flowShift opArt tunnel at 0.85": "22889d19ab1aafd2",
+	"flowShift botanical trailing at 0.15": "5fd91bb79104b945",
+	"flowShift botanical trailing at 0.4": "c600b4a60d0c18d4",
+	"flowShift botanical trailing at 0.85": "5fd91bb79104b945",
+	"growing botanical trailing at 0.15": "3801ac72cffeb3d3",
+	"growing botanical trailing at 0.4": "c248e1e628358851",
+	"growing botanical trailing at 0.85": "3801ac72cffeb3d3",
+	"flowShift botanical foliage at 0.15": "3ec9a89777842d5b",
+	"flowShift botanical foliage at 0.4": "50e3d4bf46a0235b",
+	"flowShift botanical foliage at 0.85": "3ec9a89777842d5b",
+	"growing botanical foliage at 0.15": "e9d14648825daba4",
+	"growing botanical foliage at 0.4": "2a4b1ba17b3864ab",
+	"growing botanical foliage at 0.85": "e9d14648825daba4",
+	"flowShift botanical climbing at 0.15": "2f16a43e2140be6f",
+	"flowShift botanical climbing at 0.4": "054126b66a159f5c",
+	"flowShift botanical climbing at 0.85": "2f16a43e2140be6f",
+	"growing botanical climbing at 0.15": "60a409f6a26b352f",
+	"growing botanical climbing at 0.4": "9adc3439a0647abe",
+	"growing botanical climbing at 0.85": "60a409f6a26b352f",
+	"flowShift botanical scattered at 0.15": "35afa11c92da3442",
+	"flowShift botanical scattered at 0.4": "f5a1565807d2df35",
+	"flowShift botanical scattered at 0.85": "35afa11c92da3442",
+	"growing botanical scattered at 0.15": "bae8ac8121f1d8f1",
+	"growing botanical scattered at 0.4": "c6a6775d8e14e5e3",
+	"growing botanical scattered at 0.85": "bae8ac8121f1d8f1",
+	"flowShift botanical meadow at 0.15": "44400bd670b22028",
+	"flowShift botanical meadow at 0.4": "666ef0772a861f21",
+	"flowShift botanical meadow at 0.85": "44400bd670b22028",
+	"growing botanical meadow at 0.15": "86e9093b204e8da7",
+	"growing botanical meadow at 0.4": "bf1da10c5a5f39b8",
+	"growing botanical meadow at 0.85": "86e9093b204e8da7",
+	"flowShift botanical wreath at 0.15": "cac1a6b4110a6dc0",
+	"flowShift botanical wreath at 0.4": "5ddee9a7e7d77e9e",
+	"flowShift botanical wreath at 0.85": "cac1a6b4110a6dc0",
+	"growing botanical wreath at 0.15": "210ee65e872850f2",
+	"growing botanical wreath at 0.4": "c6c8827813be5179",
+	"growing botanical wreath at 0.85": "210ee65e872850f2",
+	"flowShift botanical border at 0.15": "1057346aec9cd303",
+	"flowShift botanical border at 0.4": "2bf1625704703cf9",
+	"flowShift botanical border at 0.85": "1057346aec9cd303",
+	"growing botanical border at 0.15": "75a89926e4fc7e20",
+	"growing botanical border at 0.4": "5cf986298b2fb072",
+	"growing botanical border at 0.85": "75a89926e4fc7e20",
+	"flowShift botanical pressed at 0.15": "c2903309ba97aecf",
+	"flowShift botanical pressed at 0.4": "b96095eedf8b8541",
+	"flowShift botanical pressed at 0.85": "c2903309ba97aecf",
+	"growing botanical pressed at 0.15": "f2ba3c3f578107dd",
+	"growing botanical pressed at 0.4": "5da5ff33679153ba",
+	"growing botanical pressed at 0.85": "f2ba3c3f578107dd",
 	"setting ridgelines.landforms height at 0.15": "e516b75ef3265519",
 	"setting ridgelines.landforms height at 0.4": "76479e738ff5c3b6",
 	"setting ridgelines.landforms height at 0.85": "e516b75ef3265519",
@@ -3554,6 +3780,16 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		`flowShift opArt ${variant}`,
 		{ pattern: { ...withWarp({}), variant }, motion: outAndBack({ flowShift: [0, 0.7] }) },
 	]),
+	...PLANTINGS.flatMap((variant): typeof MOVING => [
+		[
+			`flowShift botanical ${variant}`,
+			{ pattern: { ...withPlants(), variant }, motion: outAndBack({ flowShift: [0, 0.7] }) },
+		],
+		[
+			`growing botanical ${variant}`,
+			{ pattern: { ...withPlants(), variant }, motion: outAndBack({ "botanical.growth": [0, 1] }) },
+		],
+	]),
 	...LANDFORM_SETTINGS.flatMap((setting): (typeof MOVING)[number][] =>
 		setting.type === "number"
 			? [
@@ -3741,6 +3977,11 @@ const REPEATING_FINGERPRINTS: Record<string, string> = {
 	"flow even halfDrop": "273da2f4d178e29a",
 	"flow even brick": "1bac2db4d46a511b",
 	"flow tapered halfDrop": "7a4a899615db8fd6",
+	"botanical trailing straight": "1b198548fb8863e2",
+	"botanical trailing halfDrop": "cd6342ddf07d9542",
+	"botanical trailing brick": "53becba6a780a438",
+	"botanical foliage halfDrop": "92e113462d6f2619",
+	"botanical scattered brick": "f0c82ace7a6f9c3a",
 };
 
 describe("what links draw", () => {
