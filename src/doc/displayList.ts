@@ -40,6 +40,8 @@ import {
 import { bakeCorners } from "./corners";
 import { applyEffects, worksOnGroupAsOne } from "./effects";
 import { facetColorsOf, facetPiecesOf, type IFacetLightSpot } from "./facets";
+import { withFinishes } from "./finishes";
+import { type IFinishSheet, unitOf } from "./finishParts";
 import { distanceOfShare, type ITrailRun, isHeadingBack, shareAlong, trailRuns } from "./follow";
 import { masksOf, membersOf, pathOfGroup } from "./groups";
 import {
@@ -62,6 +64,7 @@ import type {
 	TBlend,
 	TDoc,
 	TEdge,
+	TFinishSheet,
 	TFollow,
 	TGroup,
 	TPaint,
@@ -124,6 +127,10 @@ export interface IDrawLayer {
 	id: string;
 	opacity: number;
 	blend: TBlend;
+	/** How far it's blurred once it's drawn, in the document's px (what a glow's radius is). */
+	blur?: number;
+	/** Paths (in the document's space, even-odd) all of which it shows inside alone. */
+	clips?: TPath[];
 }
 
 export interface IDrawGroup {
@@ -1803,6 +1810,43 @@ export const stampsOf = (scene: IScene, posed: IPosedShape): IStamped | null => 
 	return answer;
 };
 
+/** A finishing sheet where it is now: its box, and what its finishes have to know of the picture. */
+const sheetOf = (
+	posed: Pick<IPosedShape, "shape" | "copies" | "layers" | "masks">,
+	{ colors }: TFinishSheet,
+): IFinishSheet => {
+	const { shape } = posed;
+	const [xs, ys] = [shape.points.map((point) => point.x), shape.points.map((point) => point.y)];
+	const box = {
+		minX: Math.min(...xs),
+		minY: Math.min(...ys),
+		maxX: Math.max(...xs),
+		maxY: Math.max(...ys),
+	};
+	return {
+		id: shape.id,
+		box,
+		unit: unitOf(box),
+		matrix: posed.copies[0] ?? IDENTITY,
+		colors,
+		layers: posed.layers,
+		clips: posed.masks.length > 0 ? posed.masks.map(maskPathOf) : undefined,
+	};
+};
+
+/** A list with what a sheet at rest over all of it does to it: what `buildDisplayList()` makes of both. */
+export const finishedList = (list: IDisplayList, shape: TShape): IDisplayList =>
+	shape.finish
+		? {
+				...list,
+				groups: withFinishes(
+					list.groups,
+					shape.finish.finishes,
+					sheetOf({ shape, copies: [IDENTITY], layers: [], masks: [] }, shape.finish),
+				),
+			}
+		: list;
+
 /** Everything to draw for the document at `time`, bottom first. */
 export const buildDisplayList = (given: TDoc, time: number): IDisplayList => {
 	const doc = withPatternsAt(given, time);
@@ -1829,8 +1873,20 @@ export const buildDisplayList = (given: TDoc, time: number): IDisplayList => {
 					strength: shape.glow.strength,
 				}
 			: null;
+	// Where each shape's drawing begins, for the finishes that take everything from one on.
+	const startOf = new Map<string, number>();
 	for (const posed of scene.shapes) {
 		const { shape } = posed;
+		startOf.set(shape.id, groups.length);
+		if (shape.finish) {
+			if (!shape.isHidden && shape.finish.finishes.length > 0) {
+				const lowest = shape.groupId ? membersOf(doc, shape.groupId).at(0) : undefined;
+				const from = lowest ? (startOf.get(lowest.id) ?? 0) : 0;
+				const under = groups.splice(from);
+				groups.push(...withFinishes(under, shape.finish.finishes, sheetOf(posed, shape.finish)));
+			}
+			continue;
+		}
 		// A rider's trail lies just under it.
 		for (const trail of scene.trails) {
 			if (trail.underShapeId === shape.id && trail.opacity > 0) {

@@ -130,7 +130,7 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 			'its facets shade a plain color, and its fill isn\'t one (fill must be { "kind": "solid" }).',
 		);
 	}
-	if (!shape.isHidden && !draws(shape) && !usedIds.has(shape.id)) {
+	if (!shape.isHidden && !draws(shape) && !shape.finish && !usedIds.has(shape.id)) {
 		say(
 			"it draws nothing: no stroke, no fill, no dots, no stamps, and nothing rides or is masked by it.",
 		);

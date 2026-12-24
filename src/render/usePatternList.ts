@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
-import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
+import type { IDisplayList } from "#/doc/displayList";
+import type { IPatternPicture } from "#/editor/patternLink";
 
 import type { IPatternReply, IPatternRequest } from "./patternWorker";
-
-const listNow = (picture: IPatternPicture) => buildDisplayList(docOfPicture(picture), 0);
+import { listOfPicture, unpackedList } from "./pictureList";
 
 const workerOf = (): Worker | null => {
 	try {
@@ -51,7 +50,7 @@ export const usePatternList = (
 ): IDisplayList | null => {
 	const isGrid = picture.grid.enabled;
 	const [list, setList] = useState<IDisplayList | null>(() =>
-		isGrid || waits ? null : listNow(picture),
+		isGrid || waits ? null : listOfPicture(picture),
 	);
 	const workers = useRef<Worker[]>([]);
 	/** What each worker is making (its id and when it began), and the latest picture asked for. */
@@ -76,7 +75,7 @@ export const usePatternList = (
 	const shownFrame = useRef(-1);
 	/** One pattern's list made at once, when there's none yet: the first after a grid. */
 	const madeNow = useMemo(
-		() => (!isGrid && !waits && list === null ? listNow(picture) : null),
+		() => (!isGrid && !waits && list === null ? listOfPicture(picture) : null),
 		[isGrid, waits, list, picture],
 	);
 	const loopKeys = useMemo(() => loop?.map((frame) => JSON.stringify(frame)) ?? [], [loop]);
@@ -172,13 +171,14 @@ export const usePatternList = (
 		const answer = (made: Worker, data: IPatternReply) => {
 			const took = performance.now() - (busy.current.get(made)?.since ?? performance.now());
 			busy.current.delete(made);
+			const list = data.list && unpackedList(made, data.list);
 			const place = making.current.get(data.id);
 			if (place !== undefined) {
 				making.current.delete(data.id);
 				// A frame's time, at 30 a second, rounded up, and one more to be safe.
 				lag.current = Math.min(Math.ceil((took / 1000) * 30) + 1, 30);
-				if (data.list) {
-					kept.current.set(place, data.list);
+				if (list) {
+					kept.current.set(place, list);
 				}
 				showNearest();
 			} else {
@@ -187,7 +187,7 @@ export const usePatternList = (
 				// Not a frame of a loop since left (a setting changed while it was made).
 				if (picture && data.id > shown.current) {
 					shown.current = data.id;
-					setList(data.list ?? listNow(picture));
+					setList(list ?? listOfPicture(picture));
 				}
 			}
 			pump();
@@ -238,7 +238,7 @@ export const usePatternList = (
 		if (workers.current.length === 0) {
 			shown.current = id;
 			latest.current = null;
-			setList(listNow(picture));
+			setList(listOfPicture(picture));
 			return;
 		}
 		pump();

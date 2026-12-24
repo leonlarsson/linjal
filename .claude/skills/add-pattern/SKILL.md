@@ -169,6 +169,13 @@ Links are public and other apps make them, so what's in the data now stays.
 - Whole turns are sums of fractions: `(1 / 3) * 3` can come out just under 1. Whatever is all but done counts as done.
 - Moving frames cost what they draw. Where a change draws two pictures over each other, draw the lower only while it shows.
 
+**Finishes (what lies over any kind)**
+- **A new kind is looked at under a few looks too** (Zine print, Night glow, Old poster): a finish works on what's drawn, so a kind that draws in a way none did before (a new paint, thousands of gradients, a ground made of many shapes) can come out wrong or slow there and nowhere else. A misprint finds the ground as the lowest shape that covers the picture in one color; a kind without one is printed on white.
+- Grain made by drawing at random is mush when it's small and gravel when it's large. Each speck needs a size and an edge, and its size has to go by the picture, not by its pixels.
+- What's worn or stippled in a repeated tile shows the tile. Strew by a cover that changes across the page and keep every large thing out of the tile itself.
+- A finish laid over a moving pattern has to be made once, not once a frame: keep it by all it goes by.
+- Specks and dots a whole look rests on vanish in a picture a finger wide. Draw a small picture's coarser, or all the looks look alike.
+
 **Tests and checks**
 - A test over all kinds, styles or settings goes past CI's 5 seconds. Split it with `it.each`, or give it a `timeout`.
 - **A test earns its time.** Before adding one, ask what fault it alone would find. Draw a picture once and ask it several things, take the fewest throws that show the fault, and look at how long the file takes: the slowest file is how long everyone waits.

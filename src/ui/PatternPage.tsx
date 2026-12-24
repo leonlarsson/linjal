@@ -11,6 +11,8 @@ import {
 } from "react";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { allPlacedOf } from "#/doc/finishSettings";
+import { unfinishedMarginOf } from "#/doc/finishSheet";
 import { newDoc } from "#/doc/makers";
 import {
 	motionAfterThrow,
@@ -18,7 +20,7 @@ import {
 	withMovingSkyKept,
 	withSettingsEdit,
 } from "#/doc/patternMotion";
-import { type IPlacedList, placedListsOf } from "#/doc/patternOwnSettings";
+import type { IPlacedList } from "#/doc/patternOwnSettings";
 import { isRepeating } from "#/doc/patternRepeats";
 import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, variantOf } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
@@ -60,8 +62,10 @@ import { copyAsCss } from "#/render/copyCss";
 import { copyAsPng } from "#/render/copyPng";
 import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
 import { exportDoc, fitsInCanvas } from "#/render/exports";
+import { drawRested, newRestedDrawing } from "#/render/restedDrawing";
 import { drawTiled, type IKeptTile, type ITiling, wholeTile } from "#/render/tiledPicture";
 import { canvasTokens } from "#/render/tokens";
+import { useFinishedGrid } from "#/render/useFinishedGrid";
 import { usePatternList } from "#/render/usePatternList";
 
 import { AboutDialog } from "./AboutDialog";
@@ -96,6 +100,7 @@ import {
 import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
 import {
+	Finishes,
 	type IPatternMoves,
 	type IPicturePlaces,
 	PatternSettings,
@@ -287,7 +292,7 @@ const drawGrid = (
 				const height = tile.box.maxY - tile.box.minY;
 				const box = { minX: 0, minY: 0, maxX: width, maxY: height };
 				const list = buildDisplayList(
-					newDoc({ width, height, ...makePattern({ ...tile, box }) }),
+					newDoc({ width, height, ...makePattern({ ...tile, box, finishes: [] }) }),
 					0,
 				);
 				drawn.set(index, { key, list, canvas: renderToCanvas(list, keptScale), scale: keptScale });
@@ -382,6 +387,7 @@ const Preview = ({
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const drawnTiles = useRef(new Map<number, IDrawnTile>());
 	const keptTile = useRef<IKeptTile | null>(null);
+	const rested = useRef(newRestedDrawing());
 	const drag = useRef<{ fromX: number; fromY: number; view: IPictureView; moved: boolean } | null>(
 		null,
 	);
@@ -520,7 +526,10 @@ const Preview = ({
 				}
 			: { left, top, width: Math.round(shownWidth), height: Math.round(shownHeight) };
 	// One pattern is drawn from its shapes each time, so it's sharp however close.
-	const list = usePatternList(picture, loop);
+	const patternList = usePatternList(picture, loop);
+	const gridList = useFinishedGrid(picture);
+	const list = patternList ?? gridList;
+	const isFinished = picture.settings.finishes.length > 0;
 	useLayoutEffect(() => {
 		const shown = canvas.current;
 		const ctx = shown?.getContext("2d");
@@ -538,6 +547,11 @@ const Preview = ({
 			y: Math.round(top * sharpness),
 			scale: zoom * sharpness,
 		};
+		if (list && isFinished && !copies) {
+			return drawRested(shown, list, placing, rested.current);
+		}
+		// The canvas doesn't show what was drawn there last any more.
+		rested.current.list = null;
 		if (!list) {
 			return drawGrid(shown, picture, placing, drawnTiles.current);
 		}
@@ -1187,7 +1201,7 @@ const OwnPatternPage = () => {
 	const [placingIn, setPlacingIn] = useState<IPlacedList["id"] | null>(null);
 	const placedList = grid.enabled
 		? undefined
-		: placedListsOf(shownSettings).find((one) => one.id === placingIn);
+		: allPlacedOf(shownSettings).find((one) => one.id === placingIn);
 	const [pickedPlaceIds, setPickedPlaceIds] = useState<IPicturePlaces["pickedIds"]>({});
 	const pickPlace = (list: IPlacedList["id"], id: string) =>
 		setPickedPlaceIds((ids) => ({ ...ids, [list]: id }));
@@ -1199,7 +1213,9 @@ const OwnPatternPage = () => {
 		placedList && view === "one"
 			? {
 					list: placedList,
-					margin: shownSettings.margin,
+					// Light falls on all of the picture, its margin too where it's filled.
+					margin:
+						placedList.id === "lamps" ? unfinishedMarginOf(shownSettings) : shownSettings.margin,
 					pickedId: pickedPlaceIds[placedList.id] ?? null,
 					onPick: (id) => pickPlace(placedList.id, id),
 					adding: addingToPicture,
@@ -1546,6 +1562,7 @@ const OwnPatternPage = () => {
 									settings={tileSettings}
 									swatches={palette}
 									undo={hasUndoInColumn ? undoButtons : undefined}
+									isTile
 									pictureSize={fullTileOf(picture)}
 									onChange={(next) => setTile(tile, next)}
 								/>
@@ -1629,6 +1646,18 @@ const OwnPatternPage = () => {
 										/>
 									</Section>
 								</div>
+
+								{/* The finishes are the whole picture's, shown on its first tile. */}
+								<Finishes
+									isAll
+									settings={{ ...tileSettingsOf(grid, 0), finishes: settings.finishes }}
+									pictureSize={fullTileOf(picture)}
+									swatches={palette}
+									keyOf={() => undefined}
+									onChange={(patch) =>
+										setPicture({ ...picture, settings: { ...settings, ...patch } })
+									}
+								/>
 
 								<SettingsShown
 									value={readSettingsMode()}

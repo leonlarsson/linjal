@@ -102,10 +102,46 @@ const NOT_LENGTHS_OF_BOTH = [
 	"follow.easeCurve.*",
 ];
 
+/**
+ * A finish's numbers, on a pattern's settings and on the sheet they're drawn from: every length is
+ * a share of the picture's size, so it grows with it by itself.
+ */
+const FINISH_NUMBERS = [
+	"strength",
+	"size",
+	"balance",
+	"seed",
+	"shift",
+	"plates.*.x",
+	"plates.*.y",
+	"plates.*.turn",
+	"reach",
+	"from",
+	"shade",
+	"textureSize",
+	"lamps.*.x",
+	"lamps.*.y",
+	"lamps.*.reach",
+	"lamps.*.turn",
+	"lamps.*.strength",
+	"amount",
+	"patchiness",
+	"edges",
+	"columns",
+	"rows",
+	"wear",
+	"creases.*.x",
+	"creases.*.y",
+	"creases.*.turn",
+	"creases.*.strength",
+];
+const finishNumbersIn = (list: string) => FINISH_NUMBERS.map((path) => `${list}.*.${path}`);
+
 /** The schema's other numbers: shares, angles, counts, strengths and times. */
 export const NOT_LENGTHS = {
 	shape: [
 		...NOT_LENGTHS_OF_BOTH,
+		...finishNumbersIn("finish.finishes"),
 		// Both of these are multiples of the text's size.
 		"text.letterSpacing",
 		"text.lineHeight",
@@ -139,6 +175,7 @@ export const NOT_LENGTHS = {
 	],
 	group: [
 		...NOT_LENGTHS_OF_BOTH,
+		...finishNumbersIn("pattern.finishes"),
 		"pattern.stray",
 		"pattern.count",
 		"pattern.height",

@@ -1,9 +1,10 @@
 import { z } from "zod";
 
 import { readPath, settingOfProperty, writePath } from "./animatable";
+import { lampsOf } from "./finishSettings";
 import { newId } from "./ids";
 import { MOST_SQUARES } from "./patternOneLineCourse";
-import { whyNoGrowing, whyNoTurning } from "./patternRepeats";
+import { isRepeating, whyNoGrowing, whyNoTurning } from "./patternRepeats";
 import {
 	canTurnColors,
 	isAngleOfColors,
@@ -433,6 +434,8 @@ export interface IPatternMotionPreset {
 	hintOf?: (settings: TSettings) => string;
 	/** The setting it moves. */
 	property: string;
+	/** The same in these settings, where it's one of a list's: null when there's none to move. */
+	propertyIn?: (settings: TSettings) => string | null;
 	/** How long a loop it needs in these settings to go at a pleasant pace, where the usual is too short. */
 	lengthFor?: (settings: TSettings) => number | null;
 	/** Why it can't move these settings, or null when it can. */
@@ -650,6 +653,15 @@ const swaying = (
 
 const DRAW_SHIFT = "oneLine.drawShift";
 
+/** How many turns grain goes through in a loop to be another twelve times a second. */
+const grainTurnsIn = (duration: number) => Math.max(Math.round(duration), 1);
+
+/** The first lamp there is, and the setting that says how far across it is. */
+const firstLampOf = ({ finishes }: TSettings) => {
+	const [lamp] = lampsOf({ finishes });
+	return lamp ? { path: `finishes.${lamp.id}.x`, x: lamp.x } : null;
+};
+
 const roundTo = (value: number, step: number) => Math.round(value / step) * step;
 
 export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
@@ -851,7 +863,74 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		(from, amount) => Math.min(roundTo(from * amount, 0.1), 40),
 		(from, to) => Math.round((to / from) * 10) / 10,
 	),
+	{
+		id: "grain",
+		name: "Live grain",
+		hint: "The grain is never the same twice, as on film.",
+		property: "finishes.grain1.shift",
+		propertyIn: ({ finishes }) => {
+			const grain = finishes.find(({ kind }) => kind === "grain");
+			return grain ? `finishes.${grain.id}.shift` : null;
+		},
+		whyOff: (settings) =>
+			isRepeating(settings)
+				? "A tile that repeats has no finishes."
+				: settings.finishes.some(({ kind }) => kind === "grain")
+					? null
+					: "Needs grain: add it under Finish.",
+		// Once round a second, whatever the loop's length, so grain lives at one pace.
+		trackFor: (settings, duration, { speed }) => {
+			const grain = settings.finishes.find((one) => one.kind === "grain");
+			return evenly(
+				`finishes.${grain?.id}.shift`,
+				grain?.shift ?? 0,
+				speed * grainTurnsIn(duration),
+				duration,
+			);
+		},
+		tuneOf: (track, _settings, duration) => {
+			const speed = lapsOf(track, duration, grainTurnsIn(duration));
+			return speed === null ? null : { speed, amount: 0 };
+		},
+	},
+	{
+		id: "light",
+		name: "Move light",
+		hint: "The first lamp goes across the picture and comes back.",
+		property: "finishes.light1.lamps.l1.x",
+		propertyIn: (settings) => firstLampOf(settings)?.path ?? null,
+		lengthFor: () => 8,
+		whyOff: (settings) =>
+			isRepeating(settings)
+				? "A tile that repeats has no finishes."
+				: firstLampOf(settings)
+					? null
+					: "Needs a lamp: add Light under Finish.",
+		amount: {
+			label: "Goes",
+			hint: "How far across the picture the lamp goes before it comes back.",
+			min: 5,
+			max: 100,
+			step: 1,
+			suffix: "%",
+			start: 30,
+		},
+		trackFor: (settings, duration, { speed, amount }) => {
+			const { path, x } = firstLampOf(settings) ?? { path: "", x: 0.5 };
+			// Towards the side with more room for it.
+			const to = roundTo(x + (x > 0.5 ? -amount : amount) / 100, 0.001);
+			return outAndBack(path, x, to, duration, speed);
+		},
+		tuneOf: (track, _settings, duration) => {
+			const read = outAndBackOf(track, duration);
+			return read && { speed: read.times, amount: Math.round(Math.abs(read.to - read.from) * 100) };
+		},
+	},
 ];
+
+/** The setting a preset moves in these settings. */
+const movedBy = ({ property, propertyIn }: IPatternMotionPreset, settings: TSettings) =>
+	propertyIn?.(settings) ?? property;
 
 /** A preset's speed and amount when it's first switched on. */
 export const startingTune = (preset: IPatternMotionPreset, settings: TSettings): IPresetTune => ({
@@ -863,7 +942,7 @@ export const startingTune = (preset: IPatternMotionPreset, settings: TSettings):
 export const presetsOn = (settings: TSettings, motion: TPatternMotion) => {
 	const on = new Map<string, IPresetTune>();
 	for (const preset of PATTERN_MOTIONS) {
-		const track = motion.tracks.find((one) => one.property === preset.property);
+		const track = motion.tracks.find((one) => one.property === movedBy(preset, settings));
 		const tune = track && preset.tuneOf(track, settings, motion.duration);
 		if (tune) {
 			on.set(preset.id, tune);
@@ -876,7 +955,9 @@ export const presetsOn = (settings: TSettings, motion: TPatternMotion) => {
 export const hasOwnKeys = (settings: TSettings, motion: TPatternMotion) => {
 	const on = presetsOn(settings, motion);
 	const presetProperties = new Set(
-		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => preset.property),
+		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) =>
+			movedBy(preset, settings),
+		),
 	);
 	return motion.tracks.some((track) => !presetProperties.has(track.property));
 };
@@ -888,7 +969,8 @@ export const withPreset = (
 	preset: IPatternMotionPreset,
 	tune: IPresetTune | null,
 ): TPatternMotion => {
-	const others = motion.tracks.filter((track) => track.property !== preset.property);
+	const property = movedBy(preset, settings);
+	const others = motion.tracks.filter((track) => track.property !== property);
 	return {
 		...motion,
 		tracks: tune ? [...others, preset.trackFor(settings, motion.duration, tune)] : others,
@@ -907,7 +989,7 @@ export const withMovedKept = <T extends TSettings>(
 ): { settings: T; motion: TPatternMotion } => {
 	const on = presetsOn(before, motion);
 	const presetProperties = new Set(
-		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => preset.property),
+		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => movedBy(preset, before)),
 	);
 	let settings = after;
 	for (const { property } of motion.tracks) {
@@ -973,7 +1055,7 @@ export const motionAfterThrow = (
 ): TPatternMotion => {
 	const on = presetsOn(before, motion);
 	const presetProperties = new Set(
-		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => preset.property),
+		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => movedBy(preset, before)),
 	);
 	const isKept = (property: string) =>
 		JSON.stringify(settingValue(before, property)) ===

@@ -2490,7 +2490,7 @@ interface IAddable {
 
 /** Things of a pattern that each have a place on the picture, where they can be put by hand. */
 export interface IPlacedList extends IItemList {
-	id: "hotspots" | "orbs" | "landforms" | "shapes" | "warps" | "tunnels";
+	id: "hotspots" | "orbs" | "landforms" | "shapes" | "warps" | "tunnels" | "lamps";
 	items: IPlacedItem[];
 	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
 	/** What of one its tip shows, for those that have one: its height, or its size. */

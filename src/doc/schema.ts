@@ -560,6 +560,168 @@ export const TextSchema = z.object({
 export type TText = z.output<typeof TextSchema>;
 
 /**
+ * What one of a pattern's several (a hotspot, a ground) is called in its list: short, and with no
+ * dot, since a keyframe's path goes through it (`heat.points.p1.x`).
+ */
+const ItemIdSchema = z.string().regex(/^[\w-]{1,24}$/);
+
+/** Each of a list has a name of its own, or a keyframe or a connection couldn't tell which. */
+const hasOwnIds = (items: { id: string }[]) =>
+	new Set(items.map((one) => one.id)).size === items.length;
+const OWN_IDS = "Each needs an id of its own";
+
+/**
+ * Finishes (`doc/finishes.ts`): what's done to a whole picture once it's drawn, so it looks
+ * printed, lit or worn. Every length in one is in finish units, of which a picture has 1440 to
+ * the side of a square as large as it is: a pixel in a picture of 1920 by 1080, two in one of 4K.
+ * So a finish looks the same however large the picture is made.
+ */
+const FinishIdSchema = z.object({ id: ItemIdSchema });
+
+/** Grain in the ink: light specks where the picture is dark, dark ones where it's light. */
+export const GrainFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("grain"),
+	strength: z.number().min(0).max(1).default(0.4),
+	/** How large a speck is. */
+	size: z.number().min(0.5).max(12).default(1.5),
+	/** How it's shared out: 0 the light specks alone, 1 the dark ones, 0.5 as many of each. */
+	balance: z.number().min(0).max(1).default(0.5),
+	/** Which throw of specks it is. */
+	seed: z.number().int().min(0).max(9999).default(1),
+	/** How far it has lived on, in turns: each whole one goes through twelve throws and is back. */
+	shift: z.number().min(-1000).max(1000).default(0),
+});
+
+/** One plate of a misprint: how far it lies from its place, and how it's turned. */
+export const PlateSchema = z.object({
+	id: ItemIdSchema,
+	/** As shares of the finish's `shift`, across and down. */
+	x: z.number().min(-4).max(4).default(0),
+	y: z.number().min(-4).max(4).default(0),
+	/** In degrees round the middle of the picture. */
+	turn: z.number().min(-10).max(10).default(0),
+});
+
+/** The picture printed in plates, one for each of its colors, each a little out of place. */
+export const MisprintFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("misprint"),
+	/** How far the plates lie out of place. */
+	shift: z.number().min(0).max(60).default(4),
+	/** A plate for each of the picture's own colors, or three that make every color between them. */
+	inks: z.enum(["own", "three"]).default("own"),
+	/** What it's printed on; null is the picture's own ground where that's light or dark enough. */
+	paperColor: ColorSchema.nullable().default(null),
+	/** Where each plate lies, in the order of the colors; empty while the seed deals them. */
+	plates: z.array(PlateSchema).max(12).refine(hasOwnIds, OWN_IDS).default([]),
+	seed: z.number().int().min(0).max(9999).default(1),
+});
+
+/** Light things shine softly over what's round them. */
+export const GlowFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("glow"),
+	strength: z.number().min(0).max(2).default(0.7),
+	/** How far the light spreads. */
+	reach: z.number().min(2).max(300).default(48),
+	/** How light a thing has to be to shine, from 0 (everything does) to 1. */
+	from: z.number().min(0).max(1).default(0.55),
+});
+
+/** One light on the picture. */
+export const FinishLampSchema = z.object({
+	id: ItemIdSchema,
+	/** A round pool of light, a band across, or the light of a window. */
+	shape: z.enum(["pool", "sheen", "window"]).default("pool"),
+	/** Where it falls, as shares of the way across and down. */
+	x: z.number().min(-0.5).max(1.5).default(0.3),
+	y: z.number().min(-0.5).max(1.5).default(0.25),
+	/** How far it reaches, as a share of the picture's diagonal. */
+	reach: z.number().min(0.05).max(2).default(0.6),
+	/** Which way a band or a window lies, in degrees. */
+	turn: z.number().min(-360).max(360).default(0),
+	strength: z.number().min(0).max(2).default(1),
+	color: ColorSchema.default("#fff1d6"),
+});
+
+/** Light falling on the picture, and the shade where it doesn't reach. */
+export const LightFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("light"),
+	/** How dark it is where no light reaches. */
+	shade: z.number().min(0).max(1).default(0.55),
+	shadeColor: ColorSchema.default("#1a1430"),
+	/** How the shade is drawn: smooth, strewn in specks, or in printed dots. */
+	texture: z.enum(["smooth", "specks", "dots"]).default("smooth"),
+	/** How large those specks or dots are. */
+	textureSize: z.number().min(0.5).max(40).default(1.6),
+	lamps: z.array(FinishLampSchema).max(8).refine(hasOwnIds, OWN_IDS).default([]),
+	seed: z.number().int().min(0).max(9999).default(1),
+});
+
+/** Ink that never took or has worn off: flecks where the paper shows. */
+export const WearFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("wear"),
+	amount: z.number().min(0).max(1).default(0.4),
+	/** How large the largest flecks are. */
+	size: z.number().min(1).max(80).default(9),
+	/** How much they gather in patches, from evenly strewn at 0. */
+	patchiness: z.number().min(0).max(1).default(0.7),
+	/** How much more the picture's edges are worn than its middle. */
+	edges: z.number().min(0).max(1).default(0.4),
+	color: ColorSchema.default("#f3ecdf"),
+	seed: z.number().int().min(0).max(9999).default(1),
+});
+
+/** One crease in the paper. */
+export const CreaseSchema = z.object({
+	id: ItemIdSchema,
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.5),
+	/** Which way it runs, in degrees: 0 straight across, 90 straight down. */
+	turn: z.number().min(-360).max(360).default(90),
+	strength: z.number().min(0).max(2).default(1),
+});
+
+/** Paper that has been folded and laid flat again. */
+export const FoldsFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("folds"),
+	strength: z.number().min(0).max(1).default(0.6),
+	/** How many panels it was folded into, across and down: 1 is no fold that way. */
+	columns: z.number().int().min(1).max(8).default(4),
+	rows: z.number().int().min(1).max(8).default(2),
+	/** How much of the ink has cracked off along them. */
+	wear: z.number().min(0).max(1).default(0.5),
+	color: ColorSchema.default("#f3ecdf"),
+	/** Creases besides those, each with a place of its own. */
+	creases: z.array(CreaseSchema).max(24).refine(hasOwnIds, OWN_IDS).default([]),
+	seed: z.number().int().min(0).max(9999).default(1),
+});
+
+export const FinishSchema = z.discriminatedUnion("kind", [
+	GrainFinishSchema,
+	MisprintFinishSchema,
+	GlowFinishSchema,
+	LightFinishSchema,
+	WearFinishSchema,
+	FoldsFinishSchema,
+]);
+export type TFinish = z.output<typeof FinishSchema>;
+export type TFinishKind = TFinish["kind"];
+
+/** The most finishes a picture has. */
+export const MOST_FINISHES = 12;
+export const FinishesSchema = z.array(FinishSchema).max(MOST_FINISHES).refine(hasOwnIds, OWN_IDS);
+
+/**
+ * The finishes of what lies under a shape: of the group it's in, or of everything under it where
+ * it's in none. The shape itself, a box, says where they show and draws nothing.
+ */
+export const FinishSheetSchema = z.object({
+	finishes: FinishesSchema.default([]),
+	/** The picture's own colors, its ground first: what a misprint has a plate for. */
+	colors: z.array(ColorSchema).max(64).default([]),
+});
+export type TFinishSheet = z.output<typeof FinishSheetSchema>;
+
+/**
  * How a shape's edges lay before some were moved across each other, kept for as long as they
  * cross: once they do, how they lie no longer says what surfaces they close (`doc/topology.ts`).
  */
@@ -618,6 +780,8 @@ export const ShapeSchema = z.object({
 	 * own name, place and group (`doc/links.ts`). Null for a shape that's only itself.
 	 */
 	linkId: z.string().nullable().default(null),
+	/** Only on a finishing sheet: what it does to what's under it (`doc/finishes.ts`). */
+	finish: FinishSheetSchema.optional(),
 });
 export type TShape = z.output<typeof ShapeSchema>;
 
@@ -743,17 +907,6 @@ export const PATTERN_MARK_SHAPES = [
 	"mixed",
 	"ring",
 ] as const;
-
-/**
- * What one of a pattern's several (a hotspot, a ground) is called in its list: short, and with no
- * dot, since a keyframe's path goes through it (`heat.points.p1.x`).
- */
-const ItemIdSchema = z.string().regex(/^[\w-]{1,24}$/);
-
-/** Each of a list has a name of its own, or a keyframe or a connection couldn't tell which. */
-const hasOwnIds = (items: { id: string }[]) =>
-	new Set(items.map((one) => one.id)).size === items.length;
-const OWN_IDS = "Each needs an id of its own";
 
 /** One thing that lies under a heat map's paths: their heat in bands, squares or hexagons. */
 export const HeatGroundSchema = z.object({
@@ -1867,6 +2020,8 @@ export const PatternSchema = z.object({
 	 * down, `brick` with every other row half a tile along.
 	 */
 	repeatLayout: z.enum(["straight", "halfDrop", "brick"]).default("straight"),
+	/** What's done to the whole picture once it's made, in order: grain, a misprint, light. */
+	finishes: FinishesSchema.default([]),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

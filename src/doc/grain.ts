@@ -96,7 +96,7 @@ const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
 	return c >>> 0;
 });
 
-const crc32 = (bytes: Uint8Array) => {
+export const crc32 = (bytes: Uint8Array) => {
 	let c = 0xffffffff;
 	for (const byte of bytes) {
 		c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
@@ -174,7 +174,7 @@ export const pngOf = (pixels: Uint8ClampedArray, width: number, height: number):
 
 const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-const base64Of = (bytes: Uint8Array) => {
+export const base64Of = (bytes: Uint8Array) => {
 	let out = "";
 	for (let i = 0; i < bytes.length; i += 3) {
 		const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);

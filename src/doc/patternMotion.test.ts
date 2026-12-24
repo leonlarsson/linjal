@@ -263,6 +263,11 @@ describe("patterns that move", () => {
 			if (["turn", "breathe", "flow", "draw"].includes(preset.id)) {
 				continue;
 			}
+			// These move finishes, which this has none of (`render/finishes.test.ts` has them loop).
+			if (["grain", "light"].includes(preset.id)) {
+				expect(reason, preset.id).toMatch(/under Finish/);
+				continue;
+			}
 			expect(reason, preset.id).toBeNull();
 			const tune = startingTune(preset, settings);
 			const motion = withPreset({ duration: 4, tracks: [] }, settings, preset, tune);
