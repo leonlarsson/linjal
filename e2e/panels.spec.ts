@@ -2353,6 +2353,37 @@ test("a plant is put in Botanical by a click, drawn out by its tip, and undone s
 	await expect.poll(kept).toEqual([]);
 });
 
+test("a plant whose tip lies on its root is still moved by its root on the picture", async ({
+	page,
+}) => {
+	const plant = { id: "p1", x: 0.5, y: 0.5, tipX: 0.5, tipY: 0.5 };
+	const pattern = {
+		kind: "botanical",
+		variant: "meadow",
+		size: 90,
+		botanical: { plants: [plant] },
+	};
+	const picture = { v: 15, pattern, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const root = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { botanical?: { plants?: { x: number; y: number }[] } };
+		};
+		const { x = 0, y = 0 } = pattern.botanical?.plants?.[0] ?? {};
+		return [x, y];
+	};
+	await page.getByRole("button", { name: "Place on picture, plants" }).click();
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x - 160, y + 60, { steps: 5 });
+	await page.mouse.up();
+	await expect.poll(async () => (await root())[0]).toBeLessThan(0.45);
+	expect((await root())[1]).toBeGreaterThan(0.52);
+});
+
 test("a ball is put in an Engraving on the picture and dragged there, stays when it's shuffled, and is undone", async ({
 	page,
 }) => {
