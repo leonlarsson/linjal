@@ -28,13 +28,19 @@
 	--text: #e6e6e6;
 	/* Labels, units, what describes something else. */
 	--text-muted: #9b9b9f;
-	/* Disabled, placeholders, decoration: never something to read. */
+	/* The same on a lighter ground: a tooltip, a selected row. */
+	--text-muted-lit: #a9a9ad;
+	/* Disabled things and decoration: never something to read, or to find a control by. */
 	--text-faint: #67676b;
+	/* A control's own line or glyph where it's all there is to see of it: a switch, a chevron. */
+	--control-line: #7c7c80;
 	/* Blue: what's selected, where the keyboard is, and the main action. Never a label. */
-	--accent: #2f7fe0;
-	--accent-hover: #4a90e8;
+	--accent: #2476d6;
+	--accent-hover: #186ccc;
 	--accent-contrast: #ffffff;
-	--accent-soft: rgb(47 127 224 / 0.25);
+	--accent-soft: rgb(36 118 214 / 0.25);
+	/* The line round what the keyboard is on: lighter than the accent, so it shows on every ground. */
+	--focus-ring: #6aa9f7;
 	/* A selected row. */
 	--selected: #263f5e;
 	/* A control that's pressed in, a segment that's chosen. */
@@ -47,7 +53,9 @@
 	/* Guides on the canvas: a color no part of the interface uses, so they read as marks. */
 	--guide: #2fd3e0;
 	--amber-soft: rgb(255 178 36 / 0.14);
-	--danger: #ff5a4f;
+	--danger: #fe786b;
+	/* Under white words, where deleting is a button or the highlighted item. */
+	--danger-fill: #db3530;
 	--warning: #ffb224;
 	--warning-soft: rgb(255 178 36 / 0.14);
 	--success: #3fb950;
@@ -128,7 +136,7 @@ textarea {
 }
 
 :focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 1px;
 }
 

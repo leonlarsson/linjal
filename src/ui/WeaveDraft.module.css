@@ -41,7 +41,7 @@
 
 .crossing:focus-visible {
 	z-index: 1;
-	outline: 2px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 }
 
 .paper:disabled {

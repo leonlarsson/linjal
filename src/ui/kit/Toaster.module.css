@@ -30,6 +30,7 @@
 	border-radius: var(--radius-sm);
 	background: var(--tooltip-bg);
 	color: var(--tooltip-text);
+	--text-muted: var(--text-muted-lit);
 	transform-origin: bottom center;
 	transform: translateX(var(--toast-swipe-movement-x))
 		translateY(
@@ -153,7 +154,7 @@
 }
 
 .close:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 }
 
 /* Something to do about it, under what it says. */

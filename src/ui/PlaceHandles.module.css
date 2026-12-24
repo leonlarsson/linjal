@@ -75,9 +75,11 @@
 	color: var(--accent-contrast);
 }
 
+/* On a dark ground of its own, since it lies over a pattern of any color. */
 .handle:focus-visible {
-	outline: 2px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 2px;
+	box-shadow: 0 0 0 5px var(--divider);
 }
 
 /* What stands on the land is told apart from what's in its sky, and tunnels from warps: square, not round. */

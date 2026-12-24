@@ -110,6 +110,7 @@
 }
 
 .row[data-selected] {
+	--text-muted: var(--text-muted-lit);
 	background: var(--selected);
 }
 
@@ -167,8 +168,9 @@
 	cursor: default;
 }
 
+/* Quieter, but still to be read: the crossed-out eye says it's hidden. */
 .row[data-hidden] .name {
-	color: var(--text-faint);
+	color: var(--text-muted);
 }
 
 /* What a text says, after its name: the first to go when the row is narrow. */
@@ -177,12 +179,8 @@
 	color: var(--text-muted);
 }
 
-.row[data-hidden] .words {
-	color: var(--text-faint);
-}
-
 .name:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: -1px;
 }
 
@@ -235,7 +233,7 @@
 }
 
 .fold:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: -2px;
 }
 

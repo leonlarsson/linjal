@@ -96,7 +96,7 @@
 
 /* No keyframe is selected: nothing to say but that. */
 .easeNone {
-	color: var(--text-faint);
+	color: var(--text-muted);
 }
 
 /* ------------------------------------------------------------ the lanes */
@@ -227,7 +227,7 @@
 }
 
 .shapeName:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 }
 
 .note {

@@ -45,9 +45,11 @@
 	color: var(--text);
 }
 
-/* Focused from the keyboard: a fill, since the open tab already carries the line. */
+/* Focused from the keyboard: inside its edge, clear of the open tab's own line. */
 .tab:focus-visible {
-	outline: 0;
+	outline: 2px solid var(--focus-ring);
+	outline-offset: -3px;
+	border-radius: var(--radius-sm);
 	background: color-mix(in srgb, var(--text) 8%, transparent);
 	color: var(--text);
 }

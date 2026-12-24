@@ -103,7 +103,8 @@
 }
 
 .button[data-variant="danger"]:hover:not([data-disabled]) {
-	background: var(--danger);
+	border-color: var(--danger-fill);
+	background: var(--danger-fill);
 	color: var(--accent-contrast);
 }
 
@@ -171,7 +172,7 @@
 
 .button:focus-visible,
 .iconButton:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 1px;
 }
 

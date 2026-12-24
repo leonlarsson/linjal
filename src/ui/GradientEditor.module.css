@@ -201,11 +201,12 @@
 }
 
 .row[data-picked] {
+	--text-muted: var(--text-muted-lit);
 	background: var(--selected);
 }
 
 .row:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: -1px;
 }
 

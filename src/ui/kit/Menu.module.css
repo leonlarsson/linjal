@@ -35,7 +35,7 @@
 }
 
 .trigger:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 1px;
 }
 
@@ -46,7 +46,7 @@
 
 .chevron {
 	display: grid;
-	color: var(--text-faint);
+	color: var(--control-line);
 }
 
 /*
@@ -88,7 +88,7 @@
 }
 
 .splitMore:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 1px;
 }
 
@@ -158,7 +158,7 @@
 }
 
 .item[data-tone="danger"][data-highlighted] {
-	background: var(--danger);
+	background: var(--danger-fill);
 	color: var(--accent-contrast);
 }
 
