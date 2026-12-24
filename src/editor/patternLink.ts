@@ -37,7 +37,7 @@ const SettingsSchema = PatternSchema.omit({ box: true });
  * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
  * into ones that draw what it drew, so no link out there changes.
  */
-export const PATTERN_LINK_VERSION = 9;
+export const PATTERN_LINK_VERSION = 10;
 
 /**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
@@ -202,17 +202,24 @@ export const docOfPicture = (picture: IPatternPicture) => {
 		});
 	}
 	const name = PATTERN_KINDS.find((kind) => kind.id === settings.kind)?.name ?? "Pattern";
-	const made = makePattern({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
+	const { shapes, groups } = makePattern({
+		...settings,
+		box: { minX: 0, minY: 0, maxX: width, maxY: height },
+	});
 	const motion = picture.motion ?? STILL;
 	// A pattern that moves is a document whose pattern group's settings have keyframes.
 	const animation = motion.tracks.length
 		? {
 				...AnimationSchema.parse({}),
 				duration: motion.duration,
-				tracks: tracksOfMotion(motion, made.groups[0].id),
+				tracks: tracksOfMotion(motion, groups[0].id),
 			}
 		: undefined;
-	return newDoc({ name, width, height, ...made, ...(animation && { animation }) });
+	const doc = newDoc({ name, width, height, groups, ...(animation && { animation }) });
+	// The shapes as they were made, not read through the schema again, which copies every point: a
+	// frame of a loop then holds the very outlines the last one had wherever nothing moved, and
+	// what's kept of them (their surfaces, their paths) is found again.
+	return { ...doc, shapes };
 };
 
 /** The largest side a pattern's picture can have: an artboard's, since it opens in the editor as one. */
@@ -338,6 +345,9 @@ const version7To8 = (pattern: Record<string, unknown>) => pattern;
 /** Version 8 to 9 added Op art: again, only what's thrown changed. */
 const version8To9 = (pattern: Record<string, unknown>) => pattern;
 
+/** Version 9 to 10 added Isometric city: again, only what's thrown changed. */
+const version9To10 = (pattern: Record<string, unknown>) => pattern;
+
 /** A land whose link says nothing of its peaks and valleys has those its style starts with. */
 const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
 	const land = (pattern.ridgelines ?? {}) as Record<string, unknown>;
@@ -360,6 +370,7 @@ const STEPS = [
 	version6To7,
 	version7To8,
 	version8To9,
+	version9To10,
 ];
 
 /**

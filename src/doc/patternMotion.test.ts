@@ -251,6 +251,26 @@ describe("patterns that move", () => {
 		expect(motion.tracks).toEqual([]);
 	});
 
+	it("takes a city through a day and its traffic round, each back where it was", () => {
+		const city = startingSettingsOf("isometricCity");
+		for (const id of ["day", "flow"]) {
+			const preset = PATTERN_MOTIONS.find((one) => one.id === id);
+			if (!preset) {
+				throw new Error(`No preset ${id}`);
+			}
+			expect(preset.whyOff(city), id).toBeNull();
+			const tune = { ...startingTune(preset, city), speed: 2 };
+			const motion = withPreset({ duration: 20, tracks: [] }, city, preset, tune);
+			expect([...presetsOn(city, motion)]).toEqual([[id, tune]]);
+			const at = (time: number) =>
+				makePattern({ ...settingsAt(city, motion, time), box: BOX }).shapes.map(
+					({ points, fill, isHidden }) => JSON.stringify([points.length, fill, isHidden]),
+				);
+			expect(at(20)).toEqual(at(0));
+			expect(at(4)).not.toEqual(at(0));
+		}
+	});
+
 	it("makes each preset as tracks that loop, greyed where it can't apply", () => {
 		const settings = {
 			...DEFAULT_PATTERN,
@@ -260,7 +280,7 @@ describe("patterns that move", () => {
 		} as TPattern;
 		for (const preset of PATTERN_MOTIONS) {
 			const reason = preset.whyOff(settings);
-			if (["turn", "breathe", "flow", "draw"].includes(preset.id)) {
+			if (["turn", "breathe", "flow", "draw", "day"].includes(preset.id)) {
 				continue;
 			}
 			expect(reason, preset.id).toBeNull();

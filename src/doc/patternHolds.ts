@@ -51,6 +51,8 @@ export const OWN_COLOR_SETTINGS = [
 	"ridgelines.colorsBy",
 	"ridgelines.peakLine",
 	"ridgelines.peakBands",
+	"city.colorsBy",
+	"city.colorSets",
 	"weave.warpOrder",
 	"weave.warpRun",
 	"weave.weftOrder",
@@ -109,7 +111,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		const isListed = from.weave.warpStripes.length > 0;
 		return withOwnColorsOf(isListed ? from : to, withOwnDraftOf(to, next));
 	}
-	const { heat, dither, nuIndustrial, sashiko, ridgelines, weave, oneLine, opArt } = to;
+	const { heat, dither, nuIndustrial, sashiko, ridgelines, city, weave, oneLine, opArt } = to;
 	return {
 		...next,
 		heat,
@@ -117,6 +119,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		nuIndustrial,
 		sashiko,
 		ridgelines,
+		city,
 		weave,
 		oneLine,
 		opArt,

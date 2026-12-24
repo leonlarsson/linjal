@@ -146,7 +146,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 				colors: ["#f3ece0", "#1d1d3a", "#ff4d3a"],
 			}),
 		],
-		related: ["opArt", "hexagons", "steps"],
+		related: ["isometricCity", "opArt", "hexagons", "steps"],
 	},
 	bricks: {
 		slug: "bricks",
@@ -246,7 +246,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [{ id: "skyline", focus: [0.5, 0.35] }],
 		throws: thrownAsOf(8, [22, 17, 7, 14, 24, 19]),
-		related: ["peaks", "cubes", "stripes"],
+		related: ["peaks", "cubes", "stripes", "isometricCity"],
 	},
 	rings: {
 		slug: "rings",
@@ -521,7 +521,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [{ id: "dial", focus: [0.605, 0.5] }],
 		throws: thrownAsOf(8, [2, 8]),
-		related: ["dither", "confetti", "splinters"],
+		related: ["dither", "confetti", "splinters", "isometricCity"],
 	},
 	sashiko: {
 		slug: "sashiko",
@@ -562,6 +562,21 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		examples: [{ id: "descent" }],
 		throws: [],
 		related: ["cubes", "rays", "dots"],
+	},
+	isometricCity: {
+		slug: "isometric-city",
+		word: "Isometric city",
+		paragraphs: [
+			"Isometric city wallpapers, built anew each time: towers, old roofs, parks and lakes in any light from noon to midnight, with traffic below.",
+		],
+		examples: [
+			{ id: "downtown", focus: [0.62, 0.35] },
+			{ id: "round-the-clock", opensAt: 0.375 },
+			{ id: "rush-hour" },
+			{ id: "rooftops" },
+		],
+		throws: thrownAsOf(10, [33, 14, 3, 15, 8]),
+		related: ["cubes", "nuIndustrial", "steps"],
 	},
 };
 

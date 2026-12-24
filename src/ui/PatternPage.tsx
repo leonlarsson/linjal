@@ -73,7 +73,7 @@ import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
 import { copyAsCss } from "#/render/copyCss";
 import { copyAsPng } from "#/render/copyPng";
-import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
+import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanvas";
 import { exportDoc, fitsInCanvas } from "#/render/exports";
 import { drawTiled, type IKeptTile, type ITiling, wholeTile } from "#/render/tiledPicture";
 import { canvasTokens } from "#/render/tokens";
@@ -420,6 +420,7 @@ const Preview = ({
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const drawnTiles = useRef(new Map<number, IDrawnTile>());
 	const keptTile = useRef<IKeptTile | null>(null);
+	const stillRuns = useRef(newStillRuns());
 	const drag = useRef<{ fromX: number; fromY: number; view: IPictureView; moved: boolean } | null>(
 		null,
 	);
@@ -559,6 +560,9 @@ const Preview = ({
 			: { left, top, width: Math.round(shownWidth), height: Math.round(shownHeight) };
 	// One pattern is drawn from its shapes each time, so it's sharp however close.
 	const list = usePatternList(picture, loop);
+	// All of that's in the list, which comes a moment after the picture: going by the picture too,
+	// each frame of a loop would be drawn twice, first as the frame before.
+	const drawnFrom = isGrid || copies ? picture : null;
 	useLayoutEffect(() => {
 		const shown = canvas.current;
 		const ctx = shown?.getContext("2d");
@@ -604,8 +608,9 @@ const Preview = ({
 		}
 		drawDisplayList(ctx, list, [placing.scale, 0, 0, placing.scale, placing.x, placing.y], {
 			clipsToArtboard: true,
+			...(loop && { stillRuns: stillRuns.current }),
 		});
-	}, [picture, list, zoom, left, top, room, tilesShown, copies?.layout, copies?.showsEdges]);
+	}, [drawnFrom, list, zoom, left, top, room, tilesShown, copies?.layout, copies?.showsEdges]);
 	const tiles = isGrid ? gridTilesOf(picture) : [];
 	const picked = pickedTile === null ? undefined : tiles[pickedTile]?.box;
 	const isFitted = view.zoom === null && view.x === 0 && view.y === 0;

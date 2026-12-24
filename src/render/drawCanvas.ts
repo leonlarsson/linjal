@@ -931,6 +931,128 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 	}
 };
 
+/** A run of shapes that were the same in the last frame, as one picture of them. */
+interface IStillRun {
+	key: string;
+	layer: ILayer;
+}
+
+/**
+ * What a canvas that plays keeps between frames (`drawDisplayList()`'s `stillRuns`): where
+ * shapes that lie next to each other in the drawing order are the ones the last frame had, they're
+ * drawn on a canvas of their own and put back as one picture for as long as they stay so. A city's
+ * houses are two hundred outlines right across the picture, and only the cars under them move.
+ */
+export interface IStillRuns {
+	view: TMatrix | null;
+	/** By each shape's key, how many frames running it has been there. */
+	seen: Map<string, number>;
+	runs: IStillRun[];
+}
+
+export const newStillRuns = (): IStillRuns => ({ view: null, seen: new Map(), runs: [] });
+
+/** Fewer shapes than this are as quickly drawn as put back. */
+const SHORTEST_RUN = 16;
+/**
+ * A shape stands still once it has for this many frames: one whose color changes slowly is the
+ * same for a frame or two, and a picture made of it would only be thrown away.
+ */
+const STILL_FRAMES = 5;
+
+let pathCount = 0;
+const pathNumbers = new WeakMap<TPath, number>();
+
+const numberOfPath = (path: TPath) => {
+	const known = pathNumbers.get(path);
+	if (known !== undefined) {
+		return known;
+	}
+	pathCount += 1;
+	pathNumbers.set(path, pathCount);
+	return pathCount;
+};
+
+/** What a group draws, by the outlines themselves; null for one that isn't drawn plainly. */
+const stillKeyOf = ({ items, glow, opacity, blend, layers, clips }: IDrawGroup) =>
+	glow || layers || clips || opacity < 1 || blend !== "normal" || items.some(({ clip }) => clip)
+		? null
+		: JSON.stringify(
+				items.map(({ path, matrix, fill, stroke }) => [numberOfPath(path), matrix, fill, stroke]),
+			);
+
+/**
+ * Draws shapes as `drawRun()` does, with those that stand still put back from the frame before.
+ * `within` draws inside the artboard: a run is cut off there as it's drawn, not as it's put back,
+ * since a canvas smooths edges another way where it cuts.
+ */
+const drawWithStillRuns = (
+	ctx: TContext,
+	groups: IDrawGroup[],
+	view: TMatrix,
+	keep: IStillRuns,
+	within: (onto: TContext, draw: () => void) => void,
+) => {
+	const drawOnto = (onto: TContext, from: number, to: number) =>
+		within(onto, () => drawRun(onto, groups.slice(from, to), view, 0));
+	const keys = groups.map(stillKeyOf);
+	const { width, height } = ctx.canvas;
+	const isSameView = keep.view?.every((value, i) => value === view[i]) ?? false;
+	const known = isSameView ? keep.runs : [];
+	const runs: IStillRun[] = [];
+	const seen = new Map<string, number>();
+	for (const key of keys) {
+		if (key !== null) {
+			seen.set(key, isSameView ? (keep.seen.get(key) ?? 0) + 1 : 1);
+		}
+	}
+	const isStill = (at: number) => {
+		const key = keys[at];
+		return key !== null && key !== undefined && (seen.get(key) ?? 0) > STILL_FRAMES;
+	};
+	for (let at = 0; at < groups.length; ) {
+		let end = at;
+		while (isStill(end)) {
+			end += 1;
+		}
+		if (end - at < SHORTEST_RUN) {
+			end = Math.max(end, at + 1);
+			drawOnto(ctx, at, end);
+			at = end;
+			continue;
+		}
+		const key = keys.slice(at, end).join();
+		let run = known.find(
+			({ key: own, layer }) =>
+				own === key && layer.canvas.width === width && layer.canvas.height === height,
+		);
+		if (!run) {
+			const layer = canvasOf(width, height);
+			if (layer) {
+				drawOnto(layer.ctx, at, end);
+				run = { key, layer };
+			}
+		}
+		if (run) {
+			runs.push(run);
+			ctx.save();
+			ctx.setTransform(1, 0, 0, 1, 0, 0);
+			ctx.drawImage(run.layer.canvas, 0, 0);
+			ctx.restore();
+		} else {
+			drawOnto(ctx, at, end);
+		}
+		at = end;
+	}
+	for (const { layer } of keep.runs.filter((run) => !runs.includes(run))) {
+		layer.canvas.width = 0;
+		layer.canvas.height = 0;
+	}
+	keep.view = view;
+	keep.runs = runs;
+	keep.seen = seen;
+};
+
 interface IDrawOptions {
 	/** Nothing is drawn outside the artboard: what exports want, and the editor doesn't. */
 	clipsToArtboard: boolean;
@@ -941,6 +1063,11 @@ interface IDrawOptions {
 	 * Exports draw once and keep nothing.
 	 */
 	keptLayers?: ILayerKeep;
+	/**
+	 * Where a canvas that plays a pattern keeps what stands still in it. Only for playing: put back
+	 * from a picture of its own, an edge's color can come out a few 255ths away.
+	 */
+	stillRuns?: IStillRuns;
 }
 
 /** Draws the list with `view` taking document space to the canvas's pixels. */
@@ -950,21 +1077,32 @@ export const drawDisplayList = (
 	view: TMatrix,
 	options: IDrawOptions,
 ) => {
-	ctx.save();
-	if (options.clipsToArtboard) {
-		ctx.setTransform(...view);
-		ctx.beginPath();
-		ctx.rect(0, 0, list.width, list.height);
-		ctx.clip();
-	}
-	drawItems(ctx, list.backdrop, view);
+	const within = (onto: TContext, draw: () => void) => {
+		onto.save();
+		if (options.clipsToArtboard) {
+			onto.setTransform(...view);
+			onto.beginPath();
+			onto.rect(0, 0, list.width, list.height);
+			onto.clip();
+		}
+		draw();
+		onto.restore();
+	};
 	keeping = options.keptLayers ?? null;
 	try {
-		drawRun(ctx, list.groups, view, 0);
+		const { stillRuns } = options;
+		if (stillRuns) {
+			within(ctx, () => drawItems(ctx, list.backdrop, view));
+			drawWithStillRuns(ctx, list.groups, view, stillRuns, within);
+		} else {
+			within(ctx, () => {
+				drawItems(ctx, list.backdrop, view);
+				drawRun(ctx, list.groups, view, 0);
+			});
+		}
 	} finally {
 		keeping = null;
 	}
-	ctx.restore();
 };
 
 /**

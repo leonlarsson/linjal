@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 
+import { type IKeptList, newListReceiver, openedList, type TOutlinePool } from "./patternWire";
 import type { IPatternReply, IPatternRequest } from "./patternWorker";
 
 const listNow = (picture: IPatternPicture) => buildDisplayList(docOfPicture(picture), 0);
@@ -67,7 +68,7 @@ export const usePatternList = (
 		keys: [],
 		pictures: [],
 	});
-	const kept = useRef(new Map<number, IDisplayList>());
+	const kept = useRef(new Map<number, IKeptList>());
 	const making = useRef(new Map<number, number>());
 	const at = useRef({ frame: -1, since: 0 });
 	const isResting = useRef(rests);
@@ -105,7 +106,7 @@ export const usePatternList = (
 				if (place !== shownFrame.current) {
 					shownFrame.current = place;
 					shown.current = nextId.current++;
-					setList(made);
+					setList(openedList(made));
 				}
 				return;
 			}
@@ -158,8 +159,11 @@ export const usePatternList = (
 		}
 		// The rest are started when a pattern first moves.
 		workers.current = [first];
+		const pool: TOutlinePool = new Map();
 		const listen = (made: Worker) => {
-			made.onmessage = (event: MessageEvent<IPatternReply>) => answer(made, event.data);
+			const received = newListReceiver(pool);
+			made.onmessage = ({ data: { id, list } }: MessageEvent<IPatternReply>) =>
+				answer(made, id, list && received(list));
 		};
 		listen(first);
 		addWorkers.current = () => {
@@ -172,25 +176,25 @@ export const usePatternList = (
 				workers.current.push(more);
 			}
 		};
-		const answer = (made: Worker, data: IPatternReply) => {
+		const answer = (made: Worker, id: number, list: IKeptList | null) => {
 			const took = performance.now() - (busy.current.get(made)?.since ?? performance.now());
 			busy.current.delete(made);
-			const place = making.current.get(data.id);
+			const place = making.current.get(id);
 			if (place !== undefined) {
-				making.current.delete(data.id);
+				making.current.delete(id);
 				// A frame's time, at 30 a second, rounded up, and one more to be safe.
 				lag.current = Math.min(Math.ceil((took / 1000) * 30) + 1, 30);
-				if (data.list) {
-					kept.current.set(place, data.list);
+				if (list) {
+					kept.current.set(place, list);
 				}
 				showNearest();
 			} else {
-				const picture = asked.current.get(data.id);
-				asked.current.delete(data.id);
+				const picture = asked.current.get(id);
+				asked.current.delete(id);
 				// Not a frame of a loop since left (a setting changed while it was made).
-				if (picture && data.id > shown.current) {
-					shown.current = data.id;
-					setList(data.list ?? listNow(picture));
+				if (picture && id > shown.current) {
+					shown.current = id;
+					setList(list ? openedList(list) : listNow(picture));
 				}
 			}
 			pump();

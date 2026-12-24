@@ -9,7 +9,10 @@ import { Button, Segmented } from "./kit";
 
 import styles from "./PlaceHandles.module.css";
 
-/** A pattern's hotspots, peaks, orbs, shapes or warps placed by clicking the picture, while the mode for it is on. */
+/**
+ * A pattern's hotspots, peaks, orbs, shapes, warps or a city's parks placed by clicking the
+ * picture, while the mode for it is on.
+ */
 export interface IPlacingOnPicture {
 	list: IPlacedList;
 	/** The pattern's margin: a place is a share of what's inside it. */
@@ -190,7 +193,7 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 						type="button"
 						className={styles.tip}
 						style={{ left: `${picked.x * 100}%`, top: `${tip * 100}%` }}
-						aria-label={`${list.tipName} of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
+						aria-label={`${picked.tipName ?? list.tipName} of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
 						onPointerDown={(event) => {
 							event.currentTarget.setPointerCapture(event.pointerId);
 							drag.current = {
