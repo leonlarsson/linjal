@@ -177,3 +177,20 @@ export const readPicture = (pixels: IPixels): IPictureReader => {
 
 	return { keptWhenSmaller, partLike };
 };
+
+/**
+ * Whether one thing is another with nothing changed but amounts, as a dragged slider changes them:
+ * a picture of the one then still says what the other looks like. A seed is no amount.
+ */
+export const isOnlyNudged = (before: unknown, after: unknown): boolean => {
+	if (typeof before !== "object" || typeof after !== "object" || !before || !after) {
+		return before === after || (typeof before === "number" && typeof after === "number");
+	}
+	const [was, is] = [Object.entries(before), new Map(Object.entries(after))];
+	return (
+		was.length === is.size &&
+		was.every(([name, value]) =>
+			name === "seed" ? value === is.get(name) : is.has(name) && isOnlyNudged(value, is.get(name)),
+		)
+	);
+};
