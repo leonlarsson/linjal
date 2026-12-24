@@ -48,6 +48,13 @@ const FRAMES_PER_SECOND = 30;
 /** How long a round of drawing lasts at most, in milliseconds, before the page is shown it. */
 const ROUND_BUDGET = 60;
 
+/**
+ * How long it rests after a round that took longer than a frame, as a share of what it took: the
+ * drawing also plays large on the canvas, and the small pictures of one with hundreds of shapes
+ * take half of its frames.
+ */
+const REST_SHARE = 2;
+
 /** How much of a picture's side is left round the drawing, for what swings out past it. */
 const MARGIN = 0.14;
 
@@ -178,6 +185,9 @@ export const createTilePlayer = (
 		}
 		const { isStill } = job;
 		const { frames, isWorking } = nextFrames(isStill);
+		const now = performance.now();
+		const took = now - lastRound;
+		restsUntil = took > 1000 / FRAMES_PER_SECOND ? now + took * REST_SHARE : now;
 		if (frames.length > 0) {
 			isWaiting = true;
 			reply(
@@ -189,6 +199,7 @@ export const createTilePlayer = (
 		}
 	};
 	let lastRound = 0;
+	let restsUntil = 0;
 	const schedule = (wait: number) => {
 		if (timer === undefined) {
 			timer = setTimeout(() => {
@@ -209,9 +220,9 @@ export const createTilePlayer = (
 			} else {
 				isWaiting = false;
 				const isBusy = shownIds.some((id) => !tiles.has(id));
-				schedule(
-					isBusy ? 0 : Math.max(1000 / FRAMES_PER_SECOND - (performance.now() - lastRound), 4),
-				);
+				const now = performance.now();
+				const wait = Math.max(1000 / FRAMES_PER_SECOND - (now - lastRound), restsUntil - now, 4);
+				schedule(isBusy ? 0 : wait);
 			}
 		},
 		stop: () => {
