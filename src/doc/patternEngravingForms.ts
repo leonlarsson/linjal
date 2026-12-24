@@ -962,7 +962,7 @@ export const heapForm = (
 			for (let k = 0; k < us.length; k++) {
 				const x = minX + (k % columns) * step;
 				const y = minY + Math.floor(k / columns) * step;
-				us[k] = (y * cos - x * sin + courses[k]) / hatch.spacing;
+				us[k] = (y * cos - x * sin + courses[k]) / hatch.spacing + HAIR;
 				alongs[k] = x * cos + y * sin;
 			}
 			cutField(field, us, darks, alongs, hatch, (cut) => {

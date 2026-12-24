@@ -458,7 +458,7 @@ export const knotsOf = (
 		}
 		return under > -zone ? own * (thins.to + (1 - thins.to) * smooth(-under / zone)) : own;
 	};
-	const first = widths[0] > 0 ? lookAt(xs[0], ys[0], depths?.[0] ?? 0) : -1;
+	const first = widths[0] > HAIR ? lookAt(xs[0], ys[0], depths?.[0] ?? 0) : -1;
 	let covered = first;
 	let nearness = under;
 	/** Where it is now, and how wide it is there. */
@@ -468,8 +468,8 @@ export const knotsOf = (
 	let isFirst = true;
 	let wide = xs.length > 1 ? thinAt(widths[0], 1, 0) : 0;
 	const put = (x: number, y: number, width: number) => {
-		if (width > 0) {
-			if (px.length === 0 && wide === 0 && !isFirst) {
+		if (width > HAIR) {
+			if (px.length === 0 && wide <= HAIR && !isFirst) {
 				// Up from nothing.
 				px.push((x + hx) / 2);
 				py.push((y + hy) / 2);
@@ -494,26 +494,26 @@ export const knotsOf = (
 		const [bx, by, bw] = [xs[i], ys[i], widths[i]];
 		const from = depths?.[i - 1] ?? 0;
 		const deep = (depths?.[i] ?? 0) - from;
-		const last = bw > 0 ? lookAt(bx, by, from + deep) : -1;
-		const lastUnder = bw > 0 ? under : -1e6;
+		const last = bw > HAIR ? lookAt(bx, by, from + deep) : -1;
+		const lastUnder = bw > HAIR ? under : -1e6;
 		const isBroken = (wholes?.[i] ?? 1) < 1 || (wholes?.[i - 1] ?? 1) < 1;
 		const isNear = Math.max(nearness, lastUnder) > -zone - fine * 2 && covered <= 0 && last <= 0;
 		const long = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
-		const isFine = (aw > 0 || bw > 0) && (isBroken || isNear || covered > 0 !== last > 0);
+		const isFine = (aw > HAIR || bw > HAIR) && (isBroken || isNear || covered > 0 !== last > 0);
 		const steps = isFine ? Math.max(Math.ceil(long / fine - HAIR), 1) : 1;
 		for (let step = 1; step <= steps; step++) {
 			const t = step / steps;
 			const isLast = step === steps;
 			const [x, y] = isLast ? [bx, by] : [ax + (bx - ax) * t, ay + (by - ay) * t];
-			const plain = isLast ? bw : aw > 0 && bw > 0 ? aw + (bw - aw) * t : 0;
+			const plain = isLast ? bw : aw > HAIR && bw > HAIR ? aw + (bw - aw) * t : 0;
 			let next = last;
 			if (isLast) {
 				under = lastUnder;
 			} else {
-				next = plain > 0 ? lookAt(x, y, from + deep * t) : -1;
+				next = plain > HAIR ? lookAt(x, y, from + deep * t) : -1;
 			}
 			const width = next > 0 ? 0 : thinAt(plain, i, t);
-			if (covered > 0 !== next > 0 && plain > 0 && aw > 0) {
+			if (covered > 0 !== next > 0 && plain > HAIR && aw > HAIR) {
 				// Halved until it's right at the edge.
 				const kept = under;
 				let [low, high] = [0, 1];
@@ -529,7 +529,7 @@ export const knotsOf = (
 				}
 				const at = ht + (t - ht) * low;
 				const own = thinAt(aw + (bw - aw) * at, i, at);
-				if (own > 0 && (covered > 0 || px.length > 0)) {
+				if (own > HAIR && (covered > 0 || px.length > 0)) {
 					px.push(ax + (bx - ax) * at);
 					py.push(ay + (by - ay) * at);
 					pw.push(own);

@@ -358,6 +358,12 @@ const shadeOn = (lights: ILit[], x: number, y: number, z: number, [nx, ny, nz]: 
 /** How wide an outline is, in line spacings: a hair in the light, and it swells into the dark. */
 const outlineAt = (shade: number) => 0.07 + 0.42 * shade * shade * (3 - 2 * shade);
 
+/**
+ * How far the first line on cloth is from its edge, in line spacings. The hair keeps numbers off
+ * the very middle between two that a field can hold, where a last digit says which it becomes.
+ */
+const LAID_AT = 0.5 + HAIR;
+
 /** How fine lines go: so many across a square as large as the picture, however large that is. */
 const MOST_LINES = 440;
 
@@ -464,7 +470,7 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 			for (let k = 0; k < us.length; k++) {
 				const x = (k % field.columns) * field.step;
 				const y = Math.floor(k / field.columns) * field.step;
-				us[k] = (y * c - x * s + heights[k] * engraving.bend) / cutWith.spacing + 0.5;
+				us[k] = (y * c - x * s + heights[k] * engraving.bend) / cutWith.spacing + LAID_AT;
 				alongs[k] = x * c + y * s;
 			}
 			cutField(field, us, darks, alongs, cutWith, onto(forms.length > 0 ? hidden() : null, 0));
