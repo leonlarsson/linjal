@@ -96,6 +96,8 @@
 	display: grid;
 	grid-auto-flow: column;
 	grid-auto-columns: 20px;
+	/* Two side by side are 24px apart, so a finger or a shaky hand takes the one meant. */
+	column-gap: 4px;
 	place-items: center;
 	min-width: 20px;
 	height: var(--row-height);
@@ -483,7 +485,15 @@
 }
 
 .vector .vectorLink > button {
+	position: relative;
 	width: 16px;
+}
+
+/* 24px to hit, a little of it over the edges of the boxes at its sides. */
+.vector .vectorLink > button::after {
+	position: absolute;
+	inset: 0 -4px;
+	content: "";
 }
 
 .axis {
@@ -816,8 +826,16 @@
 }
 
 .segments[data-size="sm"] .segment {
+	position: relative;
 	flex: none;
 	padding: 0 8px;
+}
+
+/* 24px to hit, over and under the box it's in. */
+.segments[data-size="sm"] .segment::after {
+	position: absolute;
+	inset: -4px 0;
+	content: "";
 }
 
 /* ---------------------------------------------------------------- anchor */
@@ -900,6 +918,14 @@
 	height: 18px;
 	margin-left: 2px;
 	border-radius: calc(var(--radius-sm) - 1px);
+	position: relative;
+}
+
+/* Taken hold of a little outside itself: 24px, as large as the box it's in. */
+.colorChip::after {
+	position: absolute;
+	inset: -3px;
+	content: "";
 }
 
 /*
@@ -1077,7 +1103,7 @@
 	display: grid;
 	grid-template-columns: repeat(auto-fill, 18px);
 	justify-content: space-between;
-	gap: 4px;
+	gap: 6px;
 	padding-top: 8px;
 	border-top: 1px solid var(--border);
 }

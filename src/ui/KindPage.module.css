@@ -61,6 +61,10 @@
 	gap: 24px 48px;
 }
 
+.intro > a {
+	flex: none;
+}
+
 .words {
 	display: flex;
 	flex-direction: column;

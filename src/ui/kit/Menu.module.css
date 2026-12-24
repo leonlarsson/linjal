@@ -65,6 +65,9 @@
 
 .splitMore {
 	all: unset;
+	/* Over the button before it, which it shares a line with. */
+	position: relative;
+	z-index: 1;
 	box-sizing: border-box;
 	cursor: pointer;
 	display: inline-grid;

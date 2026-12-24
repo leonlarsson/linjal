@@ -219,6 +219,20 @@
 	}
 }
 
+/* Narrow and short both, as a window zoomed to 400% is: no room to give each part its own, so the
+   page scrolls as one. */
+@media (max-width: 539px) and (max-height: 500px) {
+	.page {
+		grid-template-rows: auto 60dvh auto;
+		overflow-y: auto;
+	}
+
+	.settings {
+		flex: none;
+		overflow: visible;
+	}
+}
+
 /* The picture's size, in the popup from the line under the picture. */
 .sizeFields {
 	display: flex;

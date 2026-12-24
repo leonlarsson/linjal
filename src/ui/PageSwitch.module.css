@@ -12,6 +12,7 @@
 }
 
 .page {
+	position: relative;
 	display: grid;
 	place-items: center;
 	padding: 0 8px;
@@ -23,6 +24,13 @@
 	transition:
 		background 100ms ease,
 		color 100ms ease;
+}
+
+/* The strip's own edge presses it too, as a hit as tall as the strip. */
+a.page::after {
+	position: absolute;
+	inset: -2px 0;
+	content: "";
 }
 
 a.page:hover {

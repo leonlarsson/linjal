@@ -569,3 +569,11 @@ div.adds {
 	flex: 1.05 1 0;
 	gap: 6px;
 }
+
+/* A window with no room for them to stay in view (one zoomed to 400%): they scroll with the rest. */
+@media (max-width: 539px) and (max-height: 500px) {
+	.head,
+	.foot {
+		position: static;
+	}
+}

@@ -16,6 +16,12 @@
 	background: var(--panel-header);
 }
 
+/* Whole for a pointer: the panel's edge, which is dragged to resize it, gives way to it. */
+.header > button:first-child {
+	position: relative;
+	z-index: 7;
+}
+
 .title {
 	margin: 0 0 0 -3px;
 	color: var(--text);

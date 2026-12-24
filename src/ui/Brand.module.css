@@ -8,6 +8,7 @@
 }
 
 a.brand {
+	min-height: 24px;
 	text-decoration: none;
 }
 

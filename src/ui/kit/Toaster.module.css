@@ -142,8 +142,9 @@
 	display: grid;
 	place-items: center;
 	flex: none;
-	width: 20px;
-	height: 20px;
+	width: 24px;
+	height: 24px;
+	margin: -2px;
 	border-radius: var(--radius-sm);
 	color: var(--text-muted);
 }
