@@ -437,7 +437,10 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		}
 		return known;
 	};
-	const towers = towersOn(plan);
+	const towers = towersOn(plan, box);
+	/** A tall house cut off by the picture's edge looks like a mistake; low ones just go on past it. */
+	const roomOver = ({ i0, j0 }: IPlot) =>
+		Math.max((view.at(i0, j0)[1] - box.minY) / view.rise - 0.6, tallest * 0.4, 1);
 	/** What stands in each cell, from the front, and whether anything moves there. */
 	const standing: { cell: string; isOpen: boolean; ones: TStanding[] }[] = [];
 	const boats: ISailing[] = [];
@@ -542,6 +545,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			shadeOf,
 			towerHeight,
 			usualHeight,
+			roomOver,
 			towers: towers.get(`${across.index}|${down.index}`) ?? [],
 			a: across.index,
 			b: down.index,
@@ -1174,8 +1178,11 @@ const isInSight = (
 	view.at(i1, j1)[1] > box.minY &&
 	view.at(i0, j0)[1] - (highest + 1) * view.rise < box.maxY;
 
+/** How far behind the middle of a tower's plot the back of its flat top is, in half plots. */
+const BACK_OF_TOP = 0.75;
+
 /** The plots the towers put down by hand take, by the block they're in: none on another's. */
-const towersOn = (plan: ICityPlan) => {
+const towersOn = (plan: ICityPlan, box: TPatternOptions["box"]) => {
 	const blocks = (tracks: ITrack[]) => tracks.filter((track) => !track.isStreet);
 	const taken = new Map<string, { place: ILaidPlace; plot: IPlot }[]>();
 	for (const place of plan.places) {
@@ -1206,7 +1213,13 @@ const towersOn = (plan: ICityPlan) => {
 			}
 		}
 		if (best) {
-			taken.set(best.key, [...(taken.get(best.key) ?? []), { place, plot: best.plot }]);
+			const { plot } = best;
+			const { at, halfHeight } = plan.view;
+			// Its top is kept in the picture from where it stands, which its block may have moved.
+			const back =
+				at((plot.i0 + plot.i1) / 2, (plot.j0 + plot.j1) / 2)[1] - BACK_OF_TOP * halfHeight;
+			const y = (back - box.minY) / (box.maxY - box.minY);
+			taken.set(best.key, [...(taken.get(best.key) ?? []), { place: { ...place, y }, plot }]);
 		}
 	}
 	return taken;

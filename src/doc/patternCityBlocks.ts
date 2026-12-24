@@ -49,6 +49,8 @@ export interface IBlockSetting {
 	city: TCity;
 	/** How high they usually stand by how far it's grown there, and how much one differs from the next. */
 	usualHeight: (growth: number) => number;
+	/** How high a house on a plot can be and still have its top in the picture. */
+	roomOver: (plot: IPlot) => number;
 	stray: number;
 	/** The shade of a building so tall at a place, from 0 to 1. */
 	shadeOf: (height: number, quarter: number) => number;
@@ -140,8 +142,9 @@ const GAP = 0.07;
 const WINDOWS: TWindows[] = ["grid", "grid", "bands", "strips", "few"];
 
 export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock => {
-	const { style, plan, seed, city, usualHeight, stray, shadeOf, towers, towerHeight, a, b } =
+	const { style, plan, seed, city, usualHeight, roomOver, stray, shadeOf, towers, towerHeight } =
 		setting;
+	const { a, b } = setting;
 	const random = ownRandom(seed, a, b, 3);
 	const thrown = {
 		sort: random(),
@@ -161,7 +164,8 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		const here = plan.growthAt(...middleOf(plot));
 		const usual = usualHeight(here);
 		// Where it's tall most houses stay under the few that rise over them, as a skyline does.
-		return usual * lerp(1, lerp(0.7 + share * 0.6, 0.4 + share ** 1.6 * 1.25, here), stray);
+		const height = usual * lerp(1, lerp(0.7 + share * 0.6, 0.4 + share ** 1.6 * 1.25, here), stray);
+		return Math.min(height, roomOver(plot) * lerp(0.86, 1, share));
 	};
 	const windows = style === "blocks" ? "few" : WINDOWS[Math.floor(thrown.windows * 5)];
 	const briefFor = (plot: IPlot, salt: number, more: Partial<IBrief> = {}): IBrief => {
