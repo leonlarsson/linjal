@@ -1281,7 +1281,7 @@ export const BotanicalSpeciesSchema = z.object({
 	/** The plant it started as, which is what it's called; every setting below says what it is now. */
 	plantName: z.enum(PLANT_NAMES).nullable().default(null),
 	/** How much of the picture it takes, beside the others. */
-	share: dealtShare(1),
+	share: z.number().min(0).max(3).default(1),
 	/** How its leaves sit on a stem. */
 	leafOrder: z.enum(["alternate", "opposite", "whorled"]).default("alternate"),
 	/** How far apart they sit, as a share of a leaf, and how far they stand out, in degrees. */

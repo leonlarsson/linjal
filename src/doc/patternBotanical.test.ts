@@ -4,10 +4,17 @@ import { lightnessOf } from "#/lib/color";
 
 import { NOTHING_HELD, withHeld } from "./patternHolds";
 import { PATTERN_MOTIONS } from "./patternMotion";
-import { placedListsOf, speciesListOf } from "./patternOwnSettings";
+import {
+	PLANT_SETTINGS,
+	placedListsOf,
+	SPECIES_SETTINGS,
+	speciesListOf,
+	type TOwnSetting,
+} from "./patternOwnSettings";
 import { inksOf } from "./patternPlantInks";
 import { gardenOf } from "./patternPlants";
 import { grownBy } from "./patternPlantsMoved";
+import { plantNamed } from "./patternPlantsNamed";
 import {
 	colorSetsFor,
 	DEFAULT_PATTERN,
@@ -19,6 +26,7 @@ import {
 	type TPatternOptions,
 	withKind,
 } from "./patterns";
+import { BotanicalPlantSchema, BotanicalSpeciesSchema } from "./schema";
 
 const start = startingSettingsOf("botanical");
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
@@ -167,6 +175,27 @@ describe("a Botanical pattern", () => {
 		}
 		expect(grow?.whyOff(start)).toBeNull();
 		expect(grow?.whyOff(DEFAULT_PATTERN)).toMatch(/Only Botanical/);
+	});
+
+	it("reads back whatever a species' or a plant's fields can be set to", () => {
+		const species = { ...plantNamed("rose", "s1"), berries: [{ id: "b1" }] };
+		const refused = <T>(
+			settings: TOwnSetting<T>[],
+			item: object,
+			schema: { safeParse: (value: unknown) => { success: boolean } },
+		) =>
+			settings.flatMap((one) =>
+				(one.type === "number" ? [one.min, one.max].map((end) => end / (one.by ?? 1)) : [])
+					.filter((value) => {
+						const [list, , part] = one.path.split(".");
+						const all = Object.entries(item).find(([key]) => key === list)?.[1];
+						const next = part ? all.map((each: object) => ({ ...each, [part]: value })) : value;
+						return !schema.safeParse({ ...item, [list]: next }).success;
+					})
+					.map((value) => `${one.path} ${value}`),
+			);
+		expect(refused(SPECIES_SETTINGS, species, BotanicalSpeciesSchema)).toEqual([]);
+		expect(refused(PLANT_SETTINGS, { id: "p1" }, BotanicalPlantSchema)).toEqual([]);
 	});
 
 	it("draws any plant or species that's left when the first is taken away", () => {
