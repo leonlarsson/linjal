@@ -23,6 +23,13 @@ interface IColorSetsProps {
 	pictures?: ReadonlyMap<string, ImageBitmap>;
 }
 
+/** Colors side by side: what a small picture shows until it's drawn. */
+export const ColorBands = ({ colors }: { colors: string[] }) =>
+	colors.map((color, index) => (
+		// biome-ignore lint/suspicious/noArrayIndexKey: two of the colors can be alike
+		<span key={index} className={styles.band} style={{ background: color }} />
+	));
+
 /** Color sets to take whole, each a chip of its colors side by side, six to a row. */
 export const ColorSets = ({
 	sets,
@@ -49,7 +56,7 @@ export const ColorSets = ({
 					{pictures?.has(colorSetKey(set)) ? (
 						<ImageCanvas image={pictures.get(colorSetKey(set))} className={styles.picture} />
 					) : (
-						set.colors.map((color) => <span key={color} style={{ background: color }} />)
+						<ColorBands colors={set.colors} />
 					)}
 				</button>
 			</Tooltip>

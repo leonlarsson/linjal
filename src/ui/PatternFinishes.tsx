@@ -6,8 +6,9 @@ import type { TFinish, TFinishKind } from "#/doc/schema";
 import type { TPatternSettings } from "#/editor/patterns";
 import { NO_LOOK, useLookPictures } from "#/render/useLookPictures";
 
+import { ColorBands } from "./ColorSets";
 import { ImageCanvas } from "./ImageCanvas";
-import { ColorField, Icon, type TIconName, Tooltip } from "./kit";
+import { ColorField, Icon, PictureTile, type TIconName } from "./kit";
 
 import styles from "./PatternFinishes.module.css";
 
@@ -34,20 +35,27 @@ export const FinishLooks = ({ settings, pictureSize, onChange }: IFinishLooksPro
 	];
 	return (
 		<fieldset className={styles.looks} aria-label="Looks">
-			{all.map(({ id, name, hint, finishes }) => (
-				<Tooltip key={id} label={hint}>
-					<button
-						type="button"
-						className={styles.look}
-						aria-pressed={id === inUse}
-						onClick={() => onChange(finishes)}
+			{all.map(({ id, name, hint, finishes }) => {
+				// Until its own is drawn, the pattern without a finish, and before that its colors.
+				const image = pictures.get(id) ?? pictures.get(NO_LOOK);
+				return (
+					<PictureTile
+						key={id}
+						name={name}
+						hint={hint}
+						isPicked={id === inUse}
+						onPick={() => onChange(finishes)}
 					>
-						<ImageCanvas image={pictures.get(id)} className={styles.picture} />
-
-						<span className={styles.name}>{name}</span>
-					</button>
-				</Tooltip>
-			))}
+						<span className={styles.picture}>
+							{image ? (
+								<ImageCanvas image={image} className={styles.image} />
+							) : (
+								<ColorBands colors={settings.colors} />
+							)}
+						</span>
+					</PictureTile>
+				);
+			})}
 		</fieldset>
 	);
 };
