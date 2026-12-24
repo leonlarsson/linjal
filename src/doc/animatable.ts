@@ -78,6 +78,12 @@ const LEFT_OUT = [
 	"pattern.colorShares",
 	"pattern.heat.connections.*.pulseSpeed",
 	"pattern.pixelLand.things.*.count",
+	// Nor a Spectrogram's counts, and what every cell's place hangs on.
+	"pattern.spectrogram.laneCount",
+	"pattern.spectrogram.colorSteps",
+	"pattern.spectrogram.cellStretch",
+	"pattern.spectrogram.voices.*.echoes",
+	"pattern.spectrogram.voices.*.repeats",
 	"pattern.weave.warpStripes.*.colorNumber",
 	"pattern.weave.weftStripes.*.colorNumber",
 	"pattern.oneLine.pulses.*.speed",

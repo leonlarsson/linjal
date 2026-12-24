@@ -1,5 +1,5 @@
 import { lightnessOf } from "#/lib/color";
-import { clamp, seededRandom, type TVec } from "#/lib/math";
+import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
 import {
@@ -113,6 +113,14 @@ import {
 	withWaveAt,
 	withWaveTip,
 } from "./patternRidgelineWaves";
+import { ringOf, turnAt } from "./patternSpectrogram";
+import { newVoice, SOUND_ADDS, soundNameOf, voicesIn } from "./patternSpectrogramLook";
+import {
+	heightOfPitch,
+	isNoise,
+	pitchAtHeight,
+	type TSpectrogramVoice,
+} from "./patternSpectrogramSound";
 import type { TWeaveArea } from "./patternWeaveAreas";
 import {
 	hasDraft,
@@ -140,6 +148,7 @@ import {
 	MOST_RIMS,
 	MOST_SHAPES,
 	MOST_SPECIES,
+	MOST_SPECTROGRAM_VOICES,
 	MOST_TUNNELS,
 	MOST_WARPS,
 	NuIndustrialGridSchema,
@@ -163,6 +172,7 @@ import {
 	SashikoMotifSchema,
 	SashikoSeamSchema,
 	SashikoStripesSchema,
+	SpectrogramSweepSchema,
 	type TPattern,
 	WeaveAreaSchema,
 	WeaveFinishSchema,
@@ -2842,6 +2852,304 @@ const ENGRAVING_GROUPS: IOwnGroup[] = [
 	},
 ];
 
+const isStraight = ({ spectrogram }: TSettings) => spectrogram.layout === "straight";
+const noSweep = ({ spectrogram }: TSettings) =>
+	Number.isInteger(spectrogram.sweeps[0]?.at ?? 0)
+		? "Move the sweep into the picture first."
+		: null;
+
+const SPECTROGRAM_GROUPS: IOwnGroup[] = [
+	{
+		id: "spectrogram-layout",
+		title: "Layout",
+		keywords: "spectrogram round circle disc rows lanes time pitch octave",
+		settings: [
+			{
+				type: "choice",
+				path: "spectrogram.layout",
+				name: "Layout",
+				hint: "Time runs across the picture with high notes at the top, or round a middle with high notes outside.",
+				options: [
+					{ value: "straight", label: "Straight" },
+					{ value: "round", label: "Round" },
+				],
+				thrown: [],
+			},
+			percent(
+				"spectrogram.roundSize",
+				"Disc size",
+				"How large the disc is: at 100% it touches the picture's nearest edges, past that it goes over them.",
+				{ min: 30, max: 250, isLeftOut: isStraight },
+			),
+			percent("spectrogram.holeSize", "Hole size", "How much of the disc its empty middle takes.", {
+				max: 90,
+				isLeftOut: isStraight,
+			}),
+			{
+				type: "number",
+				path: "spectrogram.laneCount",
+				name: "Rows",
+				hint: "How many recordings there are, one over another or one inside another.",
+				min: 1,
+				max: 8,
+				step: 1,
+			},
+			percent(
+				"spectrogram.pitchStretch",
+				"Low notes",
+				"How much more of the height low notes take than high ones, as in music.",
+			),
+		],
+	},
+	{
+		id: "spectrogram-drawing",
+		title: "Drawing",
+		keywords: "spectrogram drawn cells pixels lines dots halftone contrast exposure",
+		settings: [
+			{
+				type: "choice",
+				path: "spectrogram.drawnAs",
+				name: "Drawn as",
+				hint: "Loudness is shown by the color of cells, or by lines or dots that swell with it too.",
+				options: [
+					{ value: "cells", label: "Cells" },
+					{ value: "lines", label: "Lines" },
+					{ value: "dots", label: "Dots" },
+				],
+				thrown: [],
+			},
+			percent("spectrogram.contrast", "Contrast", "How far apart quiet and loud are.", {
+				thrown: [35, 60],
+				moods: { loud: 1 },
+			}),
+			percent(
+				"spectrogram.brightness",
+				"Loudness",
+				"How loud it is all over: turned up, quiet sounds show.",
+				{
+					min: -100,
+					thrown: [-15, 25],
+					moods: { busy: 1 },
+				},
+			),
+			{
+				type: "number",
+				path: "spectrogram.colorSteps",
+				name: "Color steps",
+				hint: "How many steps there are from the quietest to the loudest: few are flat areas, many a smooth glow.",
+				min: 2,
+				max: 24,
+				step: 1,
+			},
+			{
+				type: "number",
+				path: "spectrogram.cellStretch",
+				name: "Cell length",
+				hint: "How many times as long as it's tall each cell is.",
+				min: 0.5,
+				max: 12,
+				step: 0.5,
+				suffix: "×",
+			},
+		],
+	},
+	{
+		id: "spectrogram-air",
+		title: "Glow and noise",
+		keywords: "spectrogram glow fray torn echo reverb tail background noise hum",
+		settings: [
+			percent("spectrogram.glowStrength", "Glow", "How far lines glow up and down.", {
+				max: 300,
+				thrown: [70, 140],
+				moods: { loud: 1 },
+			}),
+			percent(
+				"spectrogram.frayStrength",
+				"Fraying",
+				"How torn lines and noises are. At 0% they're smooth.",
+				{ max: 200, thrown: [80, 125], moods: { wild: 1 } },
+			),
+			percent(
+				"spectrogram.tailLength",
+				"Ringing",
+				"How long sounds go on ringing after they stop, as a share of the width.",
+				{ max: 50 },
+			),
+			percent(
+				"spectrogram.noiseStrength",
+				"Noise",
+				"How much noise there is where nothing sounds. At 0% that's silence.",
+				{ thrown: [5, 60], moods: { busy: 1 } },
+			),
+		],
+	},
+	{
+		id: "spectrogram-sweep",
+		title: "Sweep",
+		keywords: "spectrogram line playhead scan radar",
+		isFoldedAtFirst: true,
+		settings: [
+			percent(
+				"spectrogram.sweeps.*.at",
+				"Sweep",
+				"How far a line has come over the picture, which has faded ahead of it. At 0% and 100% there's none.",
+			),
+			percent(
+				"spectrogram.sweeps.*.fade",
+				"Sweep fade",
+				"How much of the picture has faded ahead of it.",
+				{
+					ownerPath: "spectrogram.sweeps.*.at",
+					label: "Fade",
+					whyOff: noSweep,
+				},
+			),
+			percent("spectrogram.sweeps.*.strength", "Sweep line", "How bright the line itself is.", {
+				ownerPath: "spectrogram.sweeps.*.at",
+				label: "Line",
+				whyOff: noSweep,
+			}),
+		],
+	},
+];
+
+const isStill = ({ curve }: TSpectrogramVoice) => curve === "level";
+/** Leaves a setting out for noises, or for what sings. */
+const ofSung = { isLeftOut: isNoise };
+const ofNoises = { isLeftOut: (voice: TSpectrogramVoice) => !isNoise(voice) };
+/** For what has lines over it: a beat has a few of its own. */
+const ofLined = {
+	isLeftOut: ({ sound }: TSpectrogramVoice) => sound === "hiss" || sound === "data",
+};
+const ofRepeated = {
+	whyOff: ({ repeats }: TSpectrogramVoice) => (repeats === 1 ? "It comes only once." : null),
+};
+
+/** The settings of each sound in a Spectrogram (`spectrogram.voices`). */
+export const VOICE_SETTINGS: TOwnSetting<TSpectrogramVoice>[] = [
+	percent("strength", "Volume", "How loud it is.", { max: 200 }),
+	percent("length", "Length", "How long it lasts, as a share of the picture.", {
+		min: 0.5,
+		step: 0.5,
+	}),
+	{
+		type: "choice",
+		path: "curve",
+		name: "Melody",
+		hint: "The way its pitch goes from its start to its end.",
+		options: [
+			{ value: "level", label: "Level" },
+			{ value: "arch", label: "Arch" },
+			{ value: "slide", label: "Slide" },
+			{ value: "hook", label: "Hook" },
+			{ value: "wave", label: "Wave" },
+			{ value: "song", label: "Song" },
+		],
+		thrown: [],
+		...ofSung,
+		whyOff: (voice) => (voice.bend === 0 && !isStill(voice) ? "Turn Bend up or down first." : null),
+	},
+	{
+		type: "number",
+		path: "bend",
+		name: "Bend",
+		hint: "How many octaves its pitch goes up, or down below 0.",
+		min: -3,
+		max: 3,
+		step: 0.05,
+		isLeftOut: ({ sound }) => sound === "hiss" || sound === "data",
+		whyOff: (voice) =>
+			voice.sound === "beat"
+				? voice.breath >= 1
+					? "At 100% Breath there's only noise, with no note in it."
+					: null
+				: isStill(voice)
+					? "Level stays on one note. Pick another Melody."
+					: null,
+	},
+	percent("reach", "Height", "How far up and down it reaches.", { min: 1, max: 200, ...ofNoises }),
+	percent("breath", "Breath", "How much breath there is in it, or how dense its noise is.", {
+		isUnderAll: true,
+		isLeftOut: ({ sound }) => sound === "signal",
+	}),
+	{
+		type: "number",
+		path: "echoes",
+		isUnderAll: true,
+		name: "Echoes",
+		hint: "How many lines lie over each other, at one, two, three times its pitch and on.",
+		min: 1,
+		max: 60,
+		step: 1,
+		...ofLined,
+	},
+	percent("echoFade", "Echo fade", "How soon the higher lines fade.", {
+		ownerPath: "echoes",
+		isUnderAll: true,
+		label: "Fade",
+		...ofLined,
+		whyOff: ({ echoes }) => (echoes === 1 ? "It has one line only." : null),
+	}),
+	percent(
+		"resonance",
+		"Resonance",
+		"How much louder some of its lines are than others, which changes as it goes.",
+		{
+			ownerPath: "echoes",
+			isUnderAll: true,
+			isLeftOut: ({ sound }) => sound === "signal" || isNoise({ sound }),
+			whyOff: ({ echoes }) => (echoes < 4 ? "Needs at least 4 Echoes." : null),
+		},
+	),
+	percent("wobble", "Tremble", "How far its pitch trembles up and down.", {
+		...ofSung,
+		isUnderAll: true,
+	}),
+	{
+		type: "number",
+		path: "wobblePace",
+		name: "Tremble pace",
+		label: "Pace",
+		ownerPath: "wobble",
+		isUnderAll: true,
+		hint: "How many times it trembles in a tenth of the picture.",
+		min: 0.2,
+		max: 12,
+		step: 0.1,
+		...ofSung,
+		whyOff: ({ wobble }) => (wobble === 0 ? "Turn up Tremble first." : null),
+	},
+	percent("thickness", "Thickness", "How thick its lines are.", {
+		min: 30,
+		max: 800,
+		isUnderAll: true,
+		...ofLined,
+	}),
+	{
+		type: "number",
+		path: "repeats",
+		isUnderAll: true,
+		name: "Repeats",
+		hint: "How many times it comes, in the time it lasts.",
+		min: 1,
+		max: 64,
+		step: 1,
+	},
+	percent("repeatGap", "Repeat gap", "How much of the time between is silent.", {
+		max: 95,
+		ownerPath: "repeats",
+		isUnderAll: true,
+		label: "Gap",
+		...ofRepeated,
+	}),
+	percent("x", "Across", "How far across the picture its middle is, or how far round.", {
+		isUnderAll: true,
+	}),
+	percent("y", "Down", "How far down the picture its lowest line is, or a noise's middle.", {
+		isUnderAll: true,
+	}),
+];
+
 /** The settings of each thing in an Engraving (`engraving.forms`). */
 export const FORM_SETTINGS: TOwnSetting<TEngravingForm>[] = [
 	{
@@ -3792,6 +4100,7 @@ export interface IPlacedList extends IItemList {
 		| "plants"
 		| "forms"
 		| "engravingLights"
+		| "voices"
 		| "lamps";
 	items: IPlacedItem[];
 	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
@@ -4123,6 +4432,106 @@ const placedPixelThingsOf = (settings: TSettings): IPlacedList => {
 			return one ? withOne(id, { size: sizeForTip(one, standIn(one, size), size, tip) }) : {};
 		},
 		tipName: "Size",
+	};
+};
+
+/** How high up its row a place down the picture is, both as shares. */
+const heightInRow = (y: number, laneCount: number) => {
+	const lane = Math.min(Math.floor(y * laneCount), laneCount - 1);
+	return { lane, height: 1 - (y * laneCount - lane) };
+};
+
+/** A Spectrogram's sounds. Those the seed dealt are taken over, all of them, once one is changed. */
+const placedVoicesOf = (settings: TSettings, { width, height }: IPictureSize): IPlacedList => {
+	const { spectrogram, flowShift } = settings;
+	const { laneCount, pitchStretch } = spectrogram;
+	const voices = voicesIn(settings);
+	const withThem = (next: TSpectrogramVoice[]) => ({
+		spectrogram: { ...spectrogram, dealsVoices: false, voices: next },
+	});
+	const withOne = (id: string, change: (one: TSpectrogramVoice) => TSpectrogramVoice) =>
+		withThem(voices.map((one) => (one.id === id ? change(one) : one)));
+	// Where time and pitch are on the picture, as it is while it goes by, and the way back.
+	const box = { minX: 0, minY: 0, maxX: width, maxY: height };
+	const { middle, outer, inner } = ringOf({ box, spectrogram });
+	const isRound = spectrogram.layout === "round";
+	const onPicture = (x: number, y: number): TVec => {
+		const time = x - flowShift;
+		if (!isRound) {
+			return [x === 1 && flowShift === 0 ? 1 : mod(time, 1), y];
+		}
+		const [turn, out] = [time * TAU, lerp(outer, inner, y)];
+		return [
+			(middle[0] + Math.sin(turn) * out) / width,
+			(middle[1] - Math.cos(turn) * out) / height,
+		];
+	};
+	const inSound = (x: number, y: number): TVec => {
+		if (!isRound) {
+			return [x === 1 && flowShift === 0 ? 1 : mod(x + flowShift, 1), y];
+		}
+		const [across, down] = [x * width - middle[0], y * height - middle[1]];
+		const out = (outer - Math.hypot(across, down)) / Math.max(outer - inner, 1);
+		return [mod(turnAt(across, down) + flowShift, 1), clamp(out, 0, 1)];
+	};
+	/** Where its end is: as far on as it lasts, and as high as its pitch goes or its noise reaches. */
+	const endOf = (one: TSpectrogramVoice): TVec => {
+		const row = heightInRow(one.y, laneCount);
+		const high = isNoise(one)
+			? row.height + one.reach / 2
+			: heightOfPitch(
+					pitchAtHeight(row.height, pitchStretch) *
+						2 ** (isStill(one) && one.sound !== "beat" ? 0 : one.bend),
+					pitchStretch,
+				);
+		const y = (row.lane + 1 - clamp(high, 0, 1)) / laneCount;
+		if (isRound) {
+			return onPicture(one.x + one.length / 2, y);
+		}
+		return [Math.min(onPicture(one.x, one.y)[0] + one.length / 2, 1), y];
+	};
+	const withEnd = (one: TSpectrogramVoice, x: number, y: number): TSpectrogramVoice => {
+		const [at, down] = inSound(x, y);
+		const after = isRound ? mod(at - one.x + 0.25, 1) - 0.25 : x - onPicture(one.x, one.y)[0];
+		const length = keptShare(clamp(after * 2, 0.005, 1));
+		const row = heightInRow(one.y, laneCount);
+		const high = clamp(row.lane + 1 - down * laneCount, 0.002, 1);
+		if (isNoise(one)) {
+			return { ...one, length, reach: keptShare(clamp((high - row.height) * 2, 0.01, 2)) };
+		}
+		const from = Math.max(pitchAtHeight(row.height, pitchStretch), 0.0005);
+		const bend = keptShare(clamp(Math.log2(pitchAtHeight(high, pitchStretch) / from), -3, 3));
+		if (!isStill(one)) {
+			return { ...one, length, bend };
+		}
+		// Taken up or down, one that stays on its note no longer does.
+		return Math.abs(bend) < 0.04 ? { ...one, length } : { ...one, length, curve: "slide", bend };
+	};
+	return {
+		id: "voices",
+		name: "Sound",
+		names: "Sounds",
+		items: voices.map((one) => {
+			const [x, y] = onPicture(one.x, one.y);
+			return { id: one.id, x, y, name: soundNameOf(one), addedAs: one.sound, end: endOf(one) };
+		}),
+		most: MOST_SPECTROGRAM_VOICES,
+		adds: SOUND_ADDS,
+		withAdded: (at, what, pickedId) => {
+			const id = freeIdIn(voices, "v");
+			const [x, y] = at ? inSound(at.x, at.y) : [0, 0];
+			const place = at && { x: keptShare(x), y: keptShare(y) };
+			const like = voices.find((one) => one.id === pickedId && one.sound === what);
+			const added = like && place ? { ...like, id, ...place } : newVoice(settings, id, what, place);
+			return { patch: withThem([...voices, added]), id };
+		},
+		withMoved: (id, toX, toY) => {
+			const [x, y] = inSound(toX, toY);
+			return withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y) }));
+		},
+		without: (id) => withThem(voices.filter((one) => one.id !== id)),
+		tipName: "End",
+		withEndAt: (id, x, y) => withOne(id, (one) => withEnd(one, x, y)),
 	};
 };
 
@@ -4878,7 +5287,8 @@ const insideMargin = ({ margin }: TSettings, { width, height }: IPictureSize): I
 /**
  * What of a pattern can be placed on a picture of a size: a heat map's hotspots, a land's peaks and
  * its orbs, the shapes in a line, a city's centers and parks, warps and tunnels, the things in a
- * Pixel land, a guilloche's rosettes and ribbons, plants, and an Engraving's objects and lights.
+ * Pixel land, a guilloche's rosettes and ribbons, plants, an Engraving's objects and lights, and the
+ * sounds in a Spectrogram.
  */
 export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlacedList[] => {
 	switch (settings.kind) {
@@ -4906,6 +5316,8 @@ export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlace
 			return [placedPlantsOf(settings)];
 		case "engraving":
 			return [placedFormsOf(settings), placedEngravingLightsOf(settings)];
+		case "spectrogram":
+			return [placedVoicesOf(settings, insideMargin(settings, picture))];
 		default:
 			return [];
 	}
@@ -5830,6 +6242,11 @@ const ITEM_LISTS: Record<
 	"engraving.lights": { item: "Light", settings: ENGRAVING_LIGHT_SETTINGS },
 	"engraving.hatches": { item: "Hatching", settings: HATCH_SETTINGS },
 	"engraving.folds": { item: "Folds", settings: FOLD_SETTINGS },
+	"spectrogram.voices": {
+		item: "Sound",
+		itemOf: (item) => soundNameOf(item as TSpectrogramVoice),
+		settings: VOICE_SETTINGS,
+	},
 };
 
 /** What a setting of one in such a list is called: `heat.points.p2.x` is Hotspot 2 across. */
@@ -5866,6 +6283,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	guilloche: GUILLOCHE_GROUPS,
 	botanical: BOTANICAL_GROUPS,
 	engraving: ENGRAVING_GROUPS,
+	spectrogram: SPECTROGRAM_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -5906,6 +6324,7 @@ export const OWN_KEYS = [
 	"guilloche",
 	"botanical",
 	"engraving",
+	"spectrogram",
 ] as const;
 
 /**
@@ -5936,6 +6355,7 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	glows: { ...OneLineGlowSchema.parse({ id: "g1" }) },
 	falls: { ...PixelFallSchema.parse({ id: "f1" }) },
 	cloudDecks: { ...PixelCloudDeckSchema.parse({ id: "d1" }) },
+	sweeps: { ...SpectrogramSweepSchema.parse({ id: "s1" }) },
 	endDots: { ...OneLineEndDotSchema.parse({ id: "d1", size: 0 }) },
 };
 

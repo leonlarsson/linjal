@@ -136,6 +136,7 @@ import {
 	type TOrb,
 	type TOwnSetting,
 	TUNNEL_SETTINGS,
+	VOICE_SETTINGS,
 	WARP_SETTINGS,
 	WEAVE_AREAS_GROUP,
 	WEAVE_STRIPES_GROUP,
@@ -147,6 +148,8 @@ import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patternPixelIcons";
 import { pixelThingNameOf, type TPixelThing } from "#/doc/patternPixelThings";
 import { inksOf } from "#/doc/patternPlantInks";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
+import { soundNameOf, voicesIn } from "#/doc/patternSpectrogramLook";
+import type { TSpectrogramVoice } from "#/doc/patternSpectrogramSound";
 import {
 	changedUnderAll,
 	colorSetPatch,
@@ -251,6 +254,7 @@ import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
+import { SoundSample } from "./SoundSample";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { WeaveDraft } from "./WeaveDraft";
 
@@ -304,6 +308,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				guilloche: DEFAULT_PATTERN.guilloche,
 				botanical: DEFAULT_PATTERN.botanical,
 				engraving: picture.engraving ?? DEFAULT_PATTERN.engraving,
+				spectrogram: picture.spectrogram ?? DEFAULT_PATTERN.spectrogram,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -1904,6 +1909,17 @@ const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** The way back from a list somebody made to what the seed deals. */
+const BackToAuto = ({ hint, onClick }: { hint: string; onClick: () => void }) => (
+	<FieldRow>
+		<Tooltip label={hint}>
+			<Button size="sm" icon="undo" onClick={onClick}>
+				Back to Auto
+			</Button>
+		</Tooltip>
+	</FieldRow>
+);
+
 /** What's in a Pixel land, the seed's own or somebody's, as a list, and the settings of the one picked. */
 const PixelThings = ({ settings, ...rest }: IOrbsProps) => {
 	const { pixelLand } = settings;
@@ -1926,13 +1942,41 @@ const PixelThings = ({ settings, ...rest }: IOrbsProps) => {
 			/>
 
 			{!pixelLand.dealsThings && (
-				<FieldRow>
-					<Tooltip label="Drops these and lets the seed put things in the picture again.">
-						<Button size="sm" icon="undo" onClick={() => withThings(true, [])}>
-							Back to Auto
-						</Button>
-					</Tooltip>
-				</FieldRow>
+				<BackToAuto
+					hint="Drops these and lets the seed put things in the picture again."
+					onClick={() => withThings(true, [])}
+				/>
+			)}
+		</>
+	);
+};
+
+/** The sounds in a Spectrogram, as a list, and the settings of the one picked. */
+const Sounds = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, spectrogram } = settings;
+	const withVoices = (dealsVoices: boolean, voices: TSpectrogramVoice[]) =>
+		rest.onChange({ spectrogram: { ...spectrogram, dealsVoices, voices } });
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				// The seed's own can't be keyframed: they're no settings until one is changed.
+				keyOf={spectrogram.dealsVoices ? () => null : rest.keyOf}
+				items={voicesIn(settings)}
+				path="spectrogram.voices"
+				itemSettings={VOICE_SETTINGS}
+				hint="Puts one more sound in the picture."
+				nameOf={soundNameOf}
+				textOf={({ length }) => `${inPercent(length)}% long`}
+				sampleOf={({ sound }) => <SoundSample sound={sound} colors={colors} />}
+				onItemsChange={(voices) => withVoices(false, voices)}
+			/>
+
+			{!spectrogram.dealsVoices && (
+				<BackToAuto
+					hint="Drops these and lets the seed put sounds in the picture again."
+					onClick={() => withVoices(true, [])}
+				/>
 			)}
 		</>
 	);
@@ -2432,6 +2476,7 @@ const PLACED_LISTS = {
 	tunnels: Tunnels,
 	warps: Warps,
 	things: PixelThings,
+	voices: Sounds,
 	rosettes: Rosettes,
 	ribbons: Ribbons,
 	plants: Plants,
@@ -3920,6 +3965,19 @@ export const PatternSettings = ({
 			{placedListIn("things", !isAll)}
 		</Group>
 	);
+	const placedSounds = listOf("voices");
+	const soundsGroup = placedSounds && (
+		<Group
+			title={placedSounds.names}
+			foldId={isAll ? "spectrogram-sounds" : "spectrogram-sounds-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedSounds.items.length} in the picture`}
+			keywords="call voice glide string beat hiss signal data bird whale drum note place"
+		>
+			{placedListIn("voices", !isAll)}
+		</Group>
+	);
 	// A weave's own structure, drawn crossing by crossing.
 	const draftFields = kind.id === "weave" && (
 		<WeaveDraft
@@ -4103,6 +4161,8 @@ export const PatternSettings = ({
 						{!isAll && placedListIn("warps", true)}
 
 						{!isAll && thingsGroup}
+
+						{!isAll && soundsGroup}
 
 						{!isAll && placedListIn("rosettes", true)}
 
@@ -4493,6 +4553,8 @@ export const PatternSettings = ({
 					)}
 
 					{isAll && thingsGroup}
+
+					{isAll && soundsGroup}
 
 					{isAll && kind.id === "opArt" && (
 						<Group
