@@ -501,8 +501,16 @@ export const topologyOf = (shape: TWalked): ITopology => {
 	if (known && known.points === shape.points && known.crossing === shape.crossing) {
 		return known.topology;
 	}
-	const topology = freshTopologyOf(shape);
-	cache.set(shape.edges, { points: shape.points, crossing: shape.crossing, topology });
+	const { points, edges, crossing } = shape;
+	let surfaces: ISurface[] | null = null;
+	// Found when first asked for: a drawing of lines alone, thousands of points of them, never does.
+	const topology: ITopology = {
+		get surfaces() {
+			surfaces ??= freshTopologyOf({ points, edges, crossing }).surfaces;
+			return surfaces;
+		},
+	};
+	cache.set(edges, { points, crossing, topology });
 	return topology;
 };
 

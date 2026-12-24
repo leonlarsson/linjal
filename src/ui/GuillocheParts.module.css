@@ -1,0 +1,56 @@
+/* The colors a part of a guilloche can be drawn in, each worked by a click. */
+.inks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	align-items: center;
+}
+
+.ink {
+	all: unset;
+	position: relative;
+	box-sizing: border-box;
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: var(--surface-sunken);
+	color: var(--text);
+	font-size: 11px;
+	cursor: pointer;
+}
+
+.ink:hover {
+	border-color: var(--text-muted);
+}
+
+.ink:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+/* The color itself: small in the box while it's left out, all of it while it's in use. */
+.ink::before {
+	position: absolute;
+	inset: 6px;
+	border-radius: 50%;
+	background: var(--ink);
+	content: "";
+}
+
+.ink[aria-pressed="true"]::before {
+	inset: 0;
+	border-radius: inherit;
+}
+
+/* Its place in the order, on a ground of its own so it reads on any color. */
+.turn {
+	position: relative;
+	min-width: 12px;
+	border-radius: var(--radius-sm);
+	background: var(--surface-sunken);
+	line-height: 12px;
+	text-align: center;
+}

@@ -4,6 +4,7 @@ import {
 	freeIdIn,
 	type IItemList,
 	type IOwnNumber,
+	type IPictureSize,
 	type IPlacedList,
 	keptShare,
 	placedListsOf,
@@ -395,10 +396,10 @@ const placedLampsOf = (settings: Pick<TSettings, "finishes">): IPlacedList | nul
 	};
 };
 
-/** All that can be placed on a picture: what its pattern has, and the lamps that light it. */
-export const allPlacedOf = (settings: TSettings): IPlacedList[] => {
+/** All that can be placed on a picture of a size: what its pattern has, and the lamps that light it. */
+export const allPlacedOf = (settings: TSettings, picture?: IPictureSize): IPlacedList[] => {
 	const lamps = isRepeating(settings) ? null : placedLampsOf(settings);
-	return [...placedListsOf(settings), ...(lamps ? [lamps] : [])];
+	return [...placedListsOf(settings, picture), ...(lamps ? [lamps] : [])];
 };
 
 /** What a setting of a finish is called, by its path: `finishes.grain1.strength` is Grain strength. */

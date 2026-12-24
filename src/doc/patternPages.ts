@@ -275,7 +275,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [{ id: "sundown", focus: [0.5, 0.75] }],
 		throws: thrownAsOf(8, [4, 16, 15, 3, 2]),
-		related: ["rays", "scales", "opArt"],
+		related: ["rays", "scales", "opArt", "guilloche"],
 	},
 	plaid: {
 		slug: "plaid",
@@ -500,7 +500,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [{ id: "kelp" }],
 		throws: thrownAsOf(8, [17, 12, 16]),
-		related: ["heatmap", "contours", "truchet"],
+		related: ["heatmap", "contours", "truchet", "guilloche"],
 	},
 	heatmap: {
 		slug: "heat-map",
@@ -584,7 +584,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [{ id: "descent" }],
 		throws: [],
-		related: ["cubes", "rays", "dots"],
+		related: ["cubes", "rays", "dots", "guilloche"],
 	},
 	isometricCity: {
 		slug: "isometric-city",
@@ -618,6 +618,16 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		preview: { id: "sun-and-moon", focus: [0.6, 0.54], scale: 0.8 },
 		throws: thrownAsOf(11, [46, 21, 9, 17]),
 		related: ["dither", "ridgelines", "isometricCity"],
+	},
+	guilloche: {
+		slug: "guilloche",
+		word: "Guilloche",
+		paragraphs: [
+			"Hair-thin lines woven into rosettes, ribbons and borders, as on old banknotes, share certificates and watch dials, on paper or on dark metal.",
+		],
+		examples: [{ id: "gossamer" }, { id: "filigree" }, { id: "lotus" }, { id: "timepiece" }],
+		throws: thrownAsOf(12, [24, 3, 20, 16]),
+		related: ["flow", "opArt", "rings"],
 	},
 };
 
