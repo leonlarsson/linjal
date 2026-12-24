@@ -197,7 +197,7 @@ export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box"
 				one.kind === "windows" ? { ...one, amount: within(0.12, 0.5) } : one,
 			),
 			clouds: hasClouds ? [CityCloudsSchema.parse({ id: "c1", amount: within(0.2, 0.45) })] : [],
-			places: places.map((one, i) => ({ ...one, id: `p${i + 1}`, isPlaced: false })),
+			places: places.map((one, i) => ({ id: `p${i + 1}`, ...one, isPlaced: false })),
 		},
 	};
 };

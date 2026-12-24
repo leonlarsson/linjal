@@ -39,6 +39,7 @@ export const MOVING_PIECES: IStartPiece[] = [
 	{ id: "dial", ground: "#0b0c0e", ink: "#c6f432" },
 	{ id: "wildfire", ground: "#0a0306", ink: "#ffb347" },
 	{ id: "descent", ground: "#0d0a1c", ink: "#ff3d81" },
+	{ id: "rush-hour", ground: "#0a0620", ink: "#ffd98a" },
 ];
 
 /** The ones that stand still, each in another throw at each visit. */
@@ -187,7 +188,7 @@ export const SHOWN_KINDS: IShownKind[] = [
 	{ kind: "arches", seed: 2, asOf: 8 },
 	{ kind: "nuIndustrial", seed: 2, asOf: 8 },
 	{ kind: "waves", seed: 2, asOf: 8 },
-	{ kind: "splinters", seed: 7, asOf: 8 },
+	{ kind: "isometricCity", seed: 2, asOf: 10 },
 	{ kind: "opArt", seed: 11, asOf: 9 },
 ];
 
