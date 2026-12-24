@@ -17,6 +17,7 @@
 			"rosettes": [
 				{
 					"id": "r1",
+					"isBehind": true,
 					"density": 1.2,
 					"lineScale": 1.2,
 					"coloring": "rings",

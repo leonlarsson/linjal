@@ -2870,6 +2870,16 @@ const partSettings = <T extends TGuillochePart>(kinds: {
 		: []),
 ];
 
+/** Whether a rosette is the first thing drawn whether or not it's set to lie behind. */
+const isAtBack = (id: string, { guilloche }: TSettings) => {
+	const { fields, ribbons, borders, rosettes } = guilloche;
+	const at = rosettes.findIndex((one) => one.id === id);
+	return (
+		fields.length + ribbons.length + borders.length === 0 &&
+		rosettes.every((one, i) => i === at || one.isBehind === i < at)
+	);
+};
+
 /** The settings of each rosette of a guilloche (`guilloche.rosettes`). */
 export const ROSETTE_SETTINGS: TOwnSetting<TRosette>[] = [
 	{
@@ -2927,6 +2937,16 @@ export const ROSETTE_SETTINGS: TOwnSetting<TRosette>[] = [
 		canCurl: ({ design }) => design !== "loops",
 		covers: true,
 	}),
+	{
+		type: "switch",
+		path: "isBehind",
+		name: "Behind",
+		hint: "Whether it lies behind everything else: the fields, ribbons, borders and other rosettes.",
+		thrown: 0,
+		whyOff: ({ id }, whole) =>
+			whole && isAtBack(id, whole) ? "It's behind the rest already." : null,
+		isUnderAll: true,
+	},
 	percent("x", "Lengthwise", "How far along the picture's longer side its middle is.", {
 		isUnderAll: true,
 	}),

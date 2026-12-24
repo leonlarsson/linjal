@@ -187,9 +187,18 @@ export const newRibbon = (
 	const { between, oneOf } = throws;
 	const [x, y] = at ? [at.x, at.y] : [0.35, [0.5, 0.25, 0.75][ribbons.length % 3]];
 	const kept = (value: number) => clamp(value, 0.05, 0.95);
-	const near = clamp(x, 0.15, 0.6);
-	// Which way it bends first.
+	const near = clamp(x, 0.12, 0.88);
+	const isEarly = near < 0.5;
+	/** Which way it bends: once, gently, so its inner edge never folds, in a square picture either. */
 	const by = oneOf([1, -1]);
+	const ends = [kept(y + 0.12 * by), kept(y + between(0.04, 0.12) * by)];
+	const [start, end] = isEarly ? ends : ends.reverse();
+	// The lowest it hangs is on the longer way from there to an end.
+	const lowest: [number, number] = [
+		thousandths((near + (isEarly ? 1.05 : -0.05)) / 2),
+		kept(y - between(0.03, 0.07) * by),
+	];
+	const middle: [number, number][] = isEarly ? [[near, y], lowest] : [lowest, [near, y]];
 	return ribbon({
 		id,
 		design: designFor<TRibbon["design"]>(BAND_DESIGNS, ribbons, asked, throws),
@@ -197,12 +206,7 @@ export const newRibbon = (
 		waveLength: between(1.3, 2),
 		coloring: ribbons.length % 2 === 0 ? "rings" : "across",
 		inks: inksFor(ribbons, throws),
-		points: through(
-			[-0.05, kept(y + 0.14 * by)],
-			[near, y],
-			[near + 0.3, kept(y + between(0.06, 0.14) * by)],
-			[1.05, kept(y - between(0.08, 0.2) * by)],
-		),
+		points: through([-0.05, start], ...middle, [1.05, end]),
 		isPlaced: true,
 	});
 };

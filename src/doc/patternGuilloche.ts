@@ -716,7 +716,15 @@ export const guillocheIn = (asked: TPatternOptions): IPatternMade => {
 		all.length > 1 ? `${name} ${i + 1}` : name;
 	/** What isn't a rosette has its colors run out from the picture's middle. */
 	const outFromMiddle = { from: middleOf(box), reach: corner };
+	const rosettes = guilloche.rosettes.map((part, i, all): ILaidPart => {
+		const lay = layOfRosette(part, frame);
+		const from = applyMatrix(frame.matrix, placeOf(part, frame));
+		const rings = ringsOfRosette(part, seed);
+		return { name: nameOf("Rosette", i, all), part, rings, lay, from, reach: lay.width };
+	});
+	const behind = rosettes.filter((_, i) => guilloche.rosettes[i].isBehind);
 	const parts: ILaidPart[] = [
+		...behind,
 		...guilloche.fields.map((part, i, all) => {
 			// A whole number of waves, each as long as asked for: past the picture's edges where they don't fit.
 			const waveLength = Math.max(part.waveLength * frame.short, size * 2);
@@ -735,12 +743,7 @@ export const guillocheIn = (asked: TPatternOptions): IPatternMade => {
 			const rings = stripsOfBand(part, wavesAlong(lay, part.waveLength * lay.width, size * 2));
 			return { name: nameOf("Border", i, all), part, rings, lay, ...outFromMiddle };
 		}),
-		...guilloche.rosettes.map((part, i, all) => {
-			const lay = layOfRosette(part, frame);
-			const from = applyMatrix(frame.matrix, placeOf(part, frame));
-			const rings = ringsOfRosette(part, seed);
-			return { name: nameOf("Rosette", i, all), part, rings, lay, from, reach: lay.width };
-		}),
+		...rosettes.filter((_, i) => !guilloche.rosettes[i].isBehind),
 	];
 	let woven = parts.map((part) => wovenPart(part, options, 1));
 	const points = pointCountOf(woven.flat(2));
@@ -753,9 +756,10 @@ export const guillocheIn = (asked: TPatternOptions): IPatternMade => {
 		inks: inksOf(options.colors, options.colorOffset ?? 0),
 	};
 	const cleared = outsideShapes(guilloche.borders, options, frame, inside.id);
+	const underBorders = behind.length + guilloche.fields.length + guilloche.ribbons.length;
 	const shapes = parts.flatMap((part, i) => [
-		// What a border clears round it comes just before the first of them, over the fields and ribbons.
-		...(i === guilloche.fields.length + guilloche.ribbons.length ? cleared : []),
+		// What a border clears round it comes just before the first of them, over all that's under it.
+		...(i === underBorders ? cleared : []),
 		...partShapes(part, woven[i], making),
 	]);
 	const edge = rectShape(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY, {

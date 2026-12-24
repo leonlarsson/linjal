@@ -1242,6 +1242,8 @@ const FINGERPRINTS: Record<string, string> = {
 	"guilloche.rosettes loop 0.7": "7db6951251a77d49",
 	"guilloche.rosettes isBacked false": "e1012b55269dcbda",
 	"guilloche.rosettes isBacked true": "77e9a0c0be38428a",
+	"guilloche.rosettes isBehind false": "77e9a0c0be38428a",
+	"guilloche.rosettes isBehind true": "2b2c79903f29e9b2",
 	"guilloche.rosettes x 0.7": "4bb894543dad90cc",
 	"guilloche.rosettes y 0.7": "55eaf33ce97ad44a",
 	"guilloche.ribbons design braid": "d5caf6f8a69592b8",

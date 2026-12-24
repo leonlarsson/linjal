@@ -121,6 +121,15 @@ describe("Guilloche", () => {
 		expect(points).toBeLessThan(MOST_POINTS * 1.25);
 	});
 
+	it("lays what fills the picture behind the rest, so what's added to any style shows", () => {
+		for (const variant of STYLES) {
+			const { fields, ribbons, borders, rosettes } = withVariant(START, variant).guilloche;
+			const large = rosettes.filter(({ size, isBacked }) => size > 1.8 && isBacked);
+			expect(large.filter(({ isBehind }) => !isBehind)).toEqual([]);
+			expect(fields.length + ribbons.length + borders.length + rosettes.length).toBeGreaterThan(0);
+		}
+	});
+
 	it("draws with every part taken away, and shows each one put back", () => {
 		const { guilloche } = START;
 		let settings: TSettings = {

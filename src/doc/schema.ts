@@ -1305,6 +1305,8 @@ export const GuillocheRosetteSchema = z.object({
 	petalDepth: z.number().min(0).max(2).default(1),
 	/** How much of it is left open in the middle, as a share of its width. */
 	hole: z.number().min(0).max(0.9).default(0.2),
+	/** Whether it lies behind the fields, ribbons and borders, as one that fills the picture does. */
+	isBehind: z.boolean().default(false),
 });
 
 /** A band woven along a line of its own: round the picture, or through it. */

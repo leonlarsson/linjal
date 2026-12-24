@@ -18,6 +18,7 @@
 			"rosettes": [
 				{
 					"id": "r1",
+					"isBehind": true,
 					"density": 0.5,
 					"strength": 0.2,
 					"coloring": "outward",

@@ -153,6 +153,7 @@ const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 					density: 0.5,
 					strength: share(0.2, 0.14, 0.26),
 					coloring: "outward",
+					isBehind: true,
 				}),
 				rosette({
 					id: "r2",
@@ -257,6 +258,7 @@ const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 				lineScale: 1.2,
 				coloring: "rings",
 				inks: pick([[0, 1, 0.5], [1, 0, 0.5], []]),
+				isBehind: true,
 			}),
 			...(often(true, 0.8)
 				? [
@@ -405,7 +407,18 @@ const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 		const x = often(false, 0.4) ? pick([0.34, 0.66]) : 0.5;
 		const inks = often(true, 0.6) ? [[0], [0.5, 0], [1, 0.5], [0, 1]] : [[], [], [], []];
 		const ring = (id: string, size: number, hole: number, design: TRosette["design"], i: number) =>
-			rosette({ id, x, size, hole, design, petalCount, coloring: "rings", inks: inks[i] });
+			rosette({
+				id,
+				x,
+				size,
+				hole,
+				design,
+				petalCount,
+				coloring: "rings",
+				inks: inks[i],
+				// What's added lies over all but the one in the middle, or nothing of it would show.
+				isBehind: i < 3,
+			});
 		return {
 			fields: [],
 			ribbons: [],
