@@ -630,7 +630,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		simpleOwn: ["opArt.overallStrength"],
 		// The ground, the ink, then what gathers in the middle of a warp.
 		colorSets: [
-			{ name: "Signal red", colors: ["#f7f3ea", "#111013", "#d8291c"] },
+			{ name: "Poster red", colors: ["#f7f3ea", "#111013", "#d8291c"] },
 			{ name: "Black and white", colors: ["#ffffff", "#0b0b0c"] },
 			{ name: "Night red", colors: ["#111013", "#f7f3ea", "#ff4a2b"] },
 			{ name: "Electric", colors: ["#f4f1e8", "#14213d", "#1f5bff", "#00b8a9"] },
