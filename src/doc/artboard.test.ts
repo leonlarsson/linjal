@@ -243,7 +243,9 @@ describe("a pattern that fills the artboard", () => {
 			"weave",
 			"oneLine",
 			"opArt",
+			"guilloche",
 			"botanical",
+			"engraving",
 		];
 		for (const { id } of PATTERN_KINDS) {
 			const doc = patterned(randomPattern(7, id));

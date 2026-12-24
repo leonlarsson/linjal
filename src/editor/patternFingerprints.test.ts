@@ -2,11 +2,20 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "#/doc/displayList";
-import { isKeyframable, settingsAt } from "#/doc/patternMotion";
+import { isKeyframable, settingsAt, settingValue } from "#/doc/patternMotion";
 import {
+	BORDER_SETTINGS,
+	CITY_PLACE_SETTINGS,
+	CITY_THING_SETTINGS,
 	COMPANION_SETTINGS,
+	ENGRAVING_LIGHT_SETTINGS,
+	FIELD_SETTINGS,
+	FOLD_SETTINGS,
+	FORM_SETTINGS,
+	HATCH_SETTINGS,
 	type IOwnNumber,
 	LANDFORM_SETTINGS,
+	LINE_WAVE_SETTINGS,
 	lineShapeSettingsOf,
 	ORB_SETTINGS,
 	OWN_KEYS,
@@ -14,9 +23,15 @@ import {
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	PIXEL_THING_SETTINGS,
 	PLANT_SETTINGS,
+	RIBBON_SETTINGS,
+	RIM_SETTINGS,
+	ROSETTE_SETTINGS,
 	SPECIES_SETTINGS,
+	type TOwnSetting,
 	WARP_SETTINGS,
+	WAVED_LANDFORM_SETTINGS,
 } from "#/doc/patternOwnSettings";
 import { PLANT_NAMES, plantNamed } from "#/doc/patternPlantsNamed";
 import { whyNoRepeat } from "#/doc/patternRepeats";
@@ -29,11 +44,15 @@ import {
 } from "#/doc/patterns";
 import {
 	BotanicalSchema,
+	CitySchema,
+	EngravingSchema,
+	GuillocheSchema,
 	HeatSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
 	OpArtSchema,
 	PaintSchema,
+	PixelLandSchema,
 	RidgelinesSchema,
 	SashikoSchema,
 	type TEase,
@@ -749,6 +768,22 @@ const FINGERPRINTS: Record<string, string> = {
 	"sashiko shares gradient": "98008d8d5058a5d2",
 	"sashiko ends low": "98008d8d5058a5d2",
 	"sashiko ends high": "06754a21223044f3",
+	"isometricCity seed 1": "6c8712183dafc156",
+	"isometricCity seed 4242": "a3dd78fcdac322b0",
+	"isometricCity metropolis gradient": "6c8712183dafc156",
+	"isometricCity blocks gradient": "9d31832172f64381",
+	"isometricCity oldTown gradient": "35a10b72f2acd755",
+	"isometricCity marks mixed": "6c8712183dafc156",
+	"isometricCity gradient linear": "6c8712183dafc156",
+	"isometricCity gradient radial": "6c8712183dafc156",
+	"isometricCity gradient conic": "6c8712183dafc156",
+	"isometricCity gradient spiral": "6c8712183dafc156",
+	"isometricCity lines solid": "2706ee5193e4fa10",
+	"isometricCity lines dashed": "0dd5bc73dd75edf9",
+	"isometricCity lines dotted": "a35ea1df47a8aa21",
+	"isometricCity shares gradient": "6c8712183dafc156",
+	"isometricCity ends low": "593524fb40562437",
+	"isometricCity ends high": "db61de3a30218dc2",
 	"weave seed 1": "c136d44993ecaa08",
 	"weave seed 4242": "6f17bd64f4691aa1",
 	"weave twill gradient": "c136d44993ecaa08",
@@ -789,6 +824,67 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine shares gradient": "0d74bbb518a88567",
 	"oneLine ends low": "b8d5932a2679f5ab",
 	"oneLine ends high": "f49db21b43b671f9",
+	"pixelLand seed 1": "577d058c0b79ee05",
+	"pixelLand seed 4242": "a853005e33e6cd8d",
+	"pixelLand lake gradient": "577d058c0b79ee05",
+	"pixelLand islands gradient": "cdcfb85d80b8295f",
+	"pixelLand desert gradient": "7ade72a63aa83a41",
+	"pixelLand forest gradient": "cee8d4c67c147259",
+	"pixelLand city gradient": "b2ddfa89b0f75b62",
+	"pixelLand alpine gradient": "a0220fea6dfb968f",
+	"pixelLand shore gradient": "81ad282b869b34ee",
+	"pixelLand marks mixed": "577d058c0b79ee05",
+	"pixelLand gradient linear": "577d058c0b79ee05",
+	"pixelLand gradient radial": "577d058c0b79ee05",
+	"pixelLand gradient conic": "577d058c0b79ee05",
+	"pixelLand gradient spiral": "577d058c0b79ee05",
+	"pixelLand lines solid": "577d058c0b79ee05",
+	"pixelLand lines dashed": "577d058c0b79ee05",
+	"pixelLand lines dotted": "577d058c0b79ee05",
+	"pixelLand shares gradient": "577d058c0b79ee05",
+	"pixelLand ends low": "f8445d1264ebe921",
+	"pixelLand ends high": "7d08a918f496ea6a",
+	"guilloche seed 1": "70e8e291ca4ffeb4",
+	"guilloche seed 4242": "219ebbdfeabbefc7",
+	"guilloche banknote gradient": "70e8e291ca4ffeb4",
+	"guilloche medallion gradient": "628c182bc6fec301",
+	"guilloche certificate gradient": "e13126e9acfaa295",
+	"guilloche dial gradient": "803b43f0062ce775",
+	"guilloche waves gradient": "6899cfa603ff483c",
+	"guilloche lace gradient": "c76e5007aefc7c8c",
+	"guilloche friezes gradient": "85707970e6462bbc",
+	"guilloche corona gradient": "95037967468d6ec8",
+	"guilloche marks mixed": "70e8e291ca4ffeb4",
+	"guilloche gradient linear": "70e8e291ca4ffeb4",
+	"guilloche gradient radial": "70e8e291ca4ffeb4",
+	"guilloche gradient conic": "70e8e291ca4ffeb4",
+	"guilloche gradient spiral": "70e8e291ca4ffeb4",
+	"guilloche lines solid": "556e02d86923222f",
+	"guilloche lines dashed": "3a946d0c79788b39",
+	"guilloche lines dotted": "67eabbf1bee015d1",
+	"guilloche shares gradient": "70e8e291ca4ffeb4",
+	"guilloche ends low": "70e8e291ca4ffeb4",
+	"guilloche ends high": "b3cfe04b99700917",
+	"engraving seed 1": "a691410c89ad371c",
+	"engraving seed 4242": "9c8d5bbceecc02b4",
+	"engraving spheres gradient": "a0d1a185fcb0291c",
+	"engraving drapery gradient": "bed52a1610642b6b",
+	"engraving shells gradient": "4c1b57777bd9bcb1",
+	"engraving knots gradient": "989de4628af2ca72",
+	"engraving rings gradient": "ed333808603d017b",
+	"engraving clouds gradient": "51304c31668da900",
+	"engraving sea gradient": "119b4cca55822ec8",
+	"engraving marks mixed": "a691410c89ad371c",
+	"engraving gradient linear": "a691410c89ad371c",
+	"engraving gradient radial": "a691410c89ad371c",
+	"engraving gradient conic": "a691410c89ad371c",
+	"engraving gradient spiral": "a691410c89ad371c",
+	"engraving lines solid": "a691410c89ad371c",
+	"engraving lines dashed": "a691410c89ad371c",
+	"engraving lines dotted": "a691410c89ad371c",
+	"engraving shares gradient": "a691410c89ad371c",
+	"engraving ends low": "a691410c89ad371c",
+	"engraving ends high": "01b104eb4b84f526",
 	"opArt.overallStrength 1.4": "a3c6b3775ce9059a",
 	"opArt.inkShare 0.66": "f2fcedbbe3001e4b",
 	"opArt.inksBy one": "3ec1e4adfac9c52f",
@@ -924,17 +1020,17 @@ const FINGERPRINTS: Record<string, string> = {
 	"nuIndustrial.grids.*.step 9": "a332e7c72fd8d0e2",
 	"nuIndustrial.grids.*.size 0.7": "60ff9e70da6d03ec",
 	"nuIndustrial.grids.*.strength 0.7": "cda38aea28237224",
-	"botanical.fullness 0.7": "db437d8b72db1e72",
-	"botanical.overlap 0.7": "8a7efa2f77bb5505",
-	"botanical.growth 0.7": "1164c789c2de8329",
-	"botanical.breeze 0.7": "374c3e0cabaf43fb",
-	"botanical.drawing flat": "9b96d90100741e8d",
-	"botanical.drawing shaded": "cb0fe7f59194c241",
-	"botanical.drawing line": "880cb220cdb6de9b",
+	"botanical.fullness 0.7": "6dc1f9b1cfbfb382",
+	"botanical.overlap 0.7": "27b6c1192cd459d2",
+	"botanical.growth 0.7": "49f9abc005774e87",
+	"botanical.breeze 0.7": "49fed7202ff4083c",
+	"botanical.drawing flat": "7989995ee225660f",
+	"botanical.drawing shaded": "950b43dae8d8e2a6",
+	"botanical.drawing line": "68465fa9cbc13973",
 	"botanical.detail 0.7": "9e654e64b1e8533f",
-	"botanical.shadows.*.strength 0.42": "5a696a9b9b728ccd",
-	"botanical.shadows.*.sizeScale 2.25": "086380a900c73afb",
-	"botanical.shadows.*.fullness 0.7": "61e9ff2ba2a7b8d6",
+	"botanical.shadows.*.strength 0.42": "aefdf1692de6e6a8",
+	"botanical.shadows.*.sizeScale 2.25": "510b54884d4260a9",
+	"botanical.shadows.*.fullness 0.7": "341f1f66485be0c1",
 	"sashiko.stitchLength 0.29": "4e093037acab2691",
 	"sashiko.stitchGap 1.45": "1f8c2b0986016043",
 	"sashiko.meetingGap 2.1": "88df6452c49ddd1c",
@@ -980,6 +1076,17 @@ const FINGERPRINTS: Record<string, string> = {
 	"sashiko.stripes.*.thickness 2.15": "f143573b9ed55cb0",
 	"sashiko.weaveStrength 0.7": "fc7eed4e4081c87a",
 	"sashiko.fadeStrength 0.7": "49e1f4e458e139e7",
+	"city.fullness 0.7": "52b25d8db8e02d31",
+	"city.blockSize 6": "121860ce6630a244",
+	"city.streetWidth 2.15": "5453349e58ab8d83",
+	"city.greenery 0.7": "e9f4d34f4c3593d0",
+	"city.detail 0.7": "831f290215d0ec99",
+	"city.hour 16.5": "b83d3a190cd31c8c",
+	"city.shadowStrength 0.7": "c70e5389481027ef",
+	"city.contrast 1.05": "febf0abf124c2e90",
+	"city.tilt 0.69": "d4205359220d0200",
+	"city.colorsBy height": "32cbf72d41ea8c51",
+	"city.colorsBy quarter": "a19bd790d55488cf",
 	"weave.overCount 12": "e5247b1a6ce811fd",
 	"weave.underCount 12": "90f241c21d6a6389",
 	"weave.twillStep 12": "9fae78ebbaff576c",
@@ -1067,6 +1174,46 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine.swells.*.strength 0.7": "100641a8dc4bf43d",
 	"oneLine.swells.*.spacing 141": "a6dd1e34d6a28a5c",
 	"oneLine.evenWidth 0.7": "e083bc483e1a977a",
+	"pixelLand.hour 17": "e23c424c2b5a7cd8",
+	"pixelLand.dayShift 0.7": "f9d62bf473fe128f",
+	"pixelLand.starAmount 0.7": "02668d53fde44e71",
+	"pixelLand.cloudDecks.*.cover 0.7": "0763e4f6b20d947e",
+	"pixelLand.cloudDecks.*.layering 0.7": "c6e50b39cca0c558",
+	"pixelLand.mist 0.7": "3e0650eaea261bd6",
+	"pixelLand.hazeColor #3366cc": "f2cf07c7d10e4aaf",
+	"pixelLand.falls.*.sort none": "c209cda041d29d07",
+	"pixelLand.falls.*.sort rain": "ea5fe1d9175e2d54",
+	"pixelLand.falls.*.sort snow": "68d2a7ce84ab02a2",
+	"pixelLand.falls.*.amount 0.7": "adf3721a1ec58f1b",
+	"pixelLand.snowCover 0.7": "523ae56cf95b670a",
+	"pixelLand.horizon 0.69": "100d90f05821cd77",
+	"pixelLand.growth 0.7": "9e105ed7251ab27c",
+	"pixelLand.waterStir 0.7": "bbb2e696aece40ec",
+	"pixelLand.clearness 0.7": "ebc51db5908ce3d3",
+	"pixelLand.rockColor #3366cc": "61b3006784e1f357",
+	"pixelLand.treeColor #3366cc": "8fc268297500763a",
+	"pixelLand.groundColor #3366cc": "10a1df6f7ea831d4",
+	"pixelLand.waterColor #3366cc": "a58e90a2d008de99",
+	"pixelLand.ditherGrid none": "8e620b9e02538dc7",
+	"pixelLand.ditherGrid checks": "d512d121506f9e39",
+	"pixelLand.ditherGrid fine": "68d2a7ce84ab02a2",
+	"pixelLand.ditherGrid smooth": "ddb1ac3dd8d5d98a",
+	"pixelLand.ditherGrid lines": "e1bd61df363f83ef",
+	"guilloche.relief 1.4": "ada93612aad09751",
+	"guilloche.swell 0.7": "c3e6220b9444e407",
+	"guilloche.shines.*.strength 0.7": "49b7c45209d2a054",
+	"guilloche.shines.*.width 1.42": "db7cb9ed4ebcb0a3",
+	"guilloche.shines.*.angle 144": "264981b4b674c691",
+	"guilloche.shines.*.place 0.7": "0ec995f5c9c72701",
+	"engraving.lineStrength 1.35": "8a6d47e5c9024539",
+	"engraving.bend 1.05": "0404c506504152f2",
+	"engraving.outlineStrength 2.1": "4a33ce49c759ac9e",
+	"engraving.flicks 0.7": "141e747c0ee52453",
+	"engraving.handStrength 0.7": "ebffae08cc0e1164",
+	"engraving.contrast 1.84": "0b595e797ec74942",
+	"engraving.brightness 0.4": "6898e5e46432beaf",
+	"engraving.shadowStrength 0.7": "dbe7183e053771aa",
+	"engraving.horizon 0.7": "68a16c571aa3389c",
 	"heatmap trails placed of 2": "93233c923da73c33",
 	"heatmap trails placed of 5": "3cb1eda6506508a7",
 	"heatmap arcs placed of 2": "3048ba4eef85e5fa",
@@ -1107,10 +1254,158 @@ const FINGERPRINTS: Record<string, string> = {
 	"opArt.warps tone 0.7": "a5291327031065a8",
 	"opArt.warps x 0.7": "d1af4dcc3bfb4ceb",
 	"opArt.warps y 0.7": "00e2310761ffde44",
+	"pixelLand lake at 6.5": "a9333ee031f488f0",
+	"pixelLand lake at 12": "9535886e48185d50",
+	"pixelLand lake at 23": "130a42e36133054c",
+	"pixelLand alpine at 6.5": "65551a3b9ecac212",
+	"pixelLand alpine at 12": "7b615e7dbdff5aaa",
+	"pixelLand alpine at 23": "e19c4df5b59415d7",
+	"pixelLand shore at 6.5": "c1a0bc7bd292e130",
+	"pixelLand shore at 12": "679dd4a8af21fea1",
+	"pixelLand shore at 23": "a7c508eccd6649e6",
+	"pixelLand forest at 6.5": "c2ae66671c5d3391",
+	"pixelLand forest at 12": "3e2435289fa755ba",
+	"pixelLand forest at 23": "6992c0f6aa733a16",
+	"pixelLand islands at 6.5": "09edd4900c2ef0e2",
+	"pixelLand islands at 12": "3834199c35c036bf",
+	"pixelLand islands at 23": "922e75aee79e9080",
+	"pixelLand desert at 6.5": "b77e8ea59ed43aa6",
+	"pixelLand desert at 12": "66238378cd7b4c1d",
+	"pixelLand desert at 23": "cdf1b06dc340e914",
+	"pixelLand city at 6.5": "f995133cb7e0854f",
+	"pixelLand city at 12": "cf31e7db89a1e7b9",
+	"pixelLand city at 23": "95e9f51914c3e823",
+	"pixelLand.things s1 size 1.06": "441f7d0bd313fd36",
+	"pixelLand.things s1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things s1 look full": "68d2a7ce84ab02a2",
+	"pixelLand.things s1 look striped": "c3c3fc4d2e4e6ada",
+	"pixelLand.things s2 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things s2 look full": "ee8677c37ab83499",
+	"pixelLand.things s2 look crescent": "68d2a7ce84ab02a2",
+	"pixelLand.things c1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things c1 look puffy": "29945e4da416ae49",
+	"pixelLand.things c1 look flat": "68d2a7ce84ab02a2",
+	"pixelLand.things c1 look low": "effed81a602924b8",
+	"pixelLand.things c1 look slope": "e59c763d827d3120",
+	"pixelLand.things c1 look crest": "996d03547b4b3649",
+	"pixelLand.things m1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things m1 look rocky": "68d2a7ce84ab02a2",
+	"pixelLand.things m1 look round": "2638bd537237f833",
+	"pixelLand.things m1 look mesa": "df09516a2f3e10e5",
+	"pixelLand.things i1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things i1 look flat": "68d2a7ce84ab02a2",
+	"pixelLand.things i1 look wooded": "cdedfcfd591c9f6d",
+	"pixelLand.things i1 look rocky": "cc25f7bb799f90ec",
+	"pixelLand.things i1 look round": "f082bc0d8298a7f5",
+	"pixelLand.things t1 look auto": "3a4c7122ddfe7e5c",
+	"pixelLand.things t1 look pine": "3a4c7122ddfe7e5c",
+	"pixelLand.things t1 look fir": "757fe51b4d64d208",
+	"pixelLand.things t1 look tall": "2369ae4629f15697",
+	"pixelLand.things t1 look spruce": "ca6147f559070338",
+	"pixelLand.things t1 look young": "84d270e1f6f9d524",
+	"pixelLand.things t1 look broad": "68d2a7ce84ab02a2",
+	"pixelLand.things t1 look leafy": "03442576cd5a46ae",
+	"pixelLand.things t1 look palm": "d2fa549af1c37000",
+	"pixelLand.things t1 look cactus": "dc3ac2b1b470a857",
+	"pixelLand.things t1 look bare": "0d2fcc07ed31bc09",
+	"pixelLand.things h1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things h1 look cabin": "68d2a7ce84ab02a2",
+	"pixelLand.things h1 look lighthouse": "7136341a8dea98f0",
+	"pixelLand.things b1 look auto": "94ca9c243574e466",
+	"pixelLand.things b1 look sail": "94ca9c243574e466",
+	"pixelLand.things b1 look rowing": "4c085e016201c668",
+	"pixelLand.things b1 look canoe": "68d2a7ce84ab02a2",
+	"pixelLand.things r1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things r1 look even": "68d2a7ce84ab02a2",
+	"pixelLand.things r1 look summit": "b503bbe21450847b",
+	"pixelLand.things r1 look rocky": "92bd2ecd65c22688",
+	"pixelLand.things r1 look massif": "acf174f8e5c9ade3",
+	"pixelLand.things w1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things w1 look flat": "68d2a7ce84ab02a2",
+	"pixelLand.things w1 look headland": "65f971a4946b15b2",
+	"pixelLand.things k1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things k1 look sharp": "68d2a7ce84ab02a2",
+	"pixelLand.things k1 look round": "4800573bad68fc94",
+	"pixelLand.things k1 look rocky": "158f664e5b1edbf7",
+	"pixelLand.things g1 look auto": "09643505e3bba648",
+	"pixelLand.things g1 look flat": "09643505e3bba648",
+	"pixelLand.things g1 look stony": "68d2a7ce84ab02a2",
+	"pixelLand.things f1 count 17": "c96b22acd0966d5c",
+	"pixelLand.things b1 people 3": "ea18f8849c4bebdf",
+	"pixelLand.things b1 crewMood lively": "68d2a7ce84ab02a2",
+	"pixelLand.things b1 crewMood calm": "851460f7d9e190f8",
+	"pixelLand.things t1 moss 0.7": "d6473d686cfa59f4",
+	"pixelLand.things u1 flowers.*.amount 0.7": "774fa33e512802e9",
+	"pixelLand.things u1 flowers.*.color #3366cc": "789b21f7c366f395",
+	"pixelLand.things r1 treeColor #3366cc": "c2ced835b7145b1a",
+	"pixelLand.things t1 groundColor #3366cc": "e2af16a0d4042ed7",
+	"pixelLand.things w1 groundColor #3366cc": "67a954175099eaf7",
+	"pixelLand.things h1 groundColor #3366cc": "311b51db3e122c13",
+	"pixelLand.things r1 rockColor #3366cc": "0c0c0a390c3f7f13",
+	"pixelLand.things b1 color #3366cc": "63445644fbaa4bf1",
+	"pixelLand.things s1 x 0.7": "8e9f65834206f236",
+	"pixelLand.things s1 y 0.7": "f9e3de9dba3a2fd3",
+	"pixelLand.things s2 isFlipped true": "464da606cf976db5",
 	"opArt.tunnels three": "d90e26b6ee1b0762",
 	"opArt.tunnels two, twist 0": "f0c9a3a0e7a5bab4",
 	"opArt.tunnels two, twist 0.4": "db4e3b62e6f53dd8",
 	"opArt.warps stripes": "16c4fba8b348f485",
+	"city metropolis at 8": "b858459812ed8852",
+	"city metropolis at 12": "be9a758acfd88a62",
+	"city metropolis at 17": "9d32fbad38dd40e0",
+	"city metropolis at 19.6": "2b65b299138aa076",
+	"city metropolis at 23": "e580b72940543d2e",
+	"city blocks at 8": "85bf32a484a988af",
+	"city blocks at 12": "a1a3f8d45092080e",
+	"city blocks at 17": "af591a0b35309a7a",
+	"city blocks at 19.6": "98977402dd4791a8",
+	"city blocks at 23": "84729b202c38de04",
+	"city oldTown at 8": "b683da2e9d69f1e5",
+	"city oldTown at 12": "f497d5fc0feb4d7f",
+	"city oldTown at 17": "c98f5d7452a08097",
+	"city oldTown at 19.6": "32e79ce252280efd",
+	"city oldTown at 23": "d719d6a200e0e8d3",
+	"city of nothing but houses": "7f0db4a193adf7ec",
+	"city.places 0 height 0.4": "dfc93916fb81724d",
+	"city.places 0 reach 1.41": "89c406b5de4dad8f",
+	"city.places 0 style city": "32cbf72d41ea8c51",
+	"city.places 0 style metropolis": "32cbf72d41ea8c51",
+	"city.places 0 style blocks": "977b0e18065fde52",
+	"city.places 0 style oldTown": "88539b01babed2f5",
+	"city.places 0 x 0.7": "14733a7c849e03df",
+	"city.places 0 y 0.7": "e3b68fb198b712d7",
+	"city.places 1 height 0.7": "6719766a1cbce746",
+	"city.places 1 top spire": "f6164f6fed1acf09",
+	"city.places 1 top crown": "810fb3a75bc7cf93",
+	"city.places 1 top dome": "32cbf72d41ea8c51",
+	"city.places 1 top steps": "22e561a645de37df",
+	"city.places 1 x 0.7": "03eff4870f38b73f",
+	"city.places 1 y 0.7": "ef40a159d58cd1b4",
+	"city.places 2 reach 1.41": "a18cd21c6dc92806",
+	"city.places 2 x 0.7": "46117ef976bf55e3",
+	"city.places 2 y 0.7": "1c2cdbd75bd4d5b6",
+	"city.places 3 reach 1.41": "f77a1efc06fc41b1",
+	"city.places 3 x 0.7": "c904310047f1b453",
+	"city.places 3 y 0.7": "3b3e64fadbce6d32",
+	"city.trees kind round": "e812f58dfc7a60cf",
+	"city.trees kind pointed": "42216a213780d36a",
+	"city.trees kind tall": "32cbf72d41ea8c51",
+	"city.trees share 0.7": "1286410397353c4f",
+	"city.trees size 1.5": "759b93dcca52c604",
+	"city.traffic kind cars": "32cbf72d41ea8c51",
+	"city.traffic kind buses": "704c70672993fadb",
+	"city.traffic kind boats": "4003f0408a43b479",
+	"city.traffic amount 0.7": "2854f3f2a29866ea",
+	"city.lights kind windows": "32cbf72d41ea8c51",
+	"city.lights kind lamps": "31a72c82d8401306",
+	"city.lights kind beacons": "db3089b05225f9e5",
+	"city.lights amount 0.7": "8e5debbbf506c4c9",
+	"city.clouds amount 0.7": "3c9c4c8ec4855fbe",
+	"city.clouds size 1.85": "f93bce71e1c42a4d",
+	"city.colorSets covers roofs": "32cbf72d41ea8c51",
+	"city.colorSets covers walls": "e0e06f9183a19498",
+	"city.colorSets covers all": "1558885c0e5a3d88",
+	"city.colorSets share 0.7": "87c8c43c238d2d25",
 	"ridgelines.landforms height 0.4": "429216a062e6dd06",
 	"ridgelines.landforms width 1.41": "d9ef54f496141333",
 	"ridgelines.landforms shape mountain": "8b5387fce4aa9a9d",
@@ -1140,6 +1435,26 @@ const FINGERPRINTS: Record<string, string> = {
 	"ridgelines two peak colors, land filled with none": "ac0a884b34ae69d5",
 	"ridgelines two peak colors, land filled with flat": "78028a4e59d3c2e2",
 	"ridgelines two side lights": "4a472544fd7d1720",
+	"ridgelines waves gradient": "3135805aeb7b1586",
+	"ridgelines.waveDrift 0.7": "e67dbfa2652ef9f9",
+	"ridgelines.inStepAt 0.7": "6fb21b44dffad92f",
+	"ridgelines.backWidth 0.73": "937265b89baa9343",
+	"ridgelines waves slab, land filled with none": "95fd2d3644af9fa4",
+	"ridgelines waves slab, land filled with flat": "f6a2c654fe5395fb",
+	"ridgelines range slab, land filled with none": "3fbee0c36f9b865b",
+	"ridgelines range slab, land filled with flat": "7884a1f0a00a8a93",
+	"ridgelines islands slab, land filled with none": "ae97dff2ef4fdbaa",
+	"ridgelines islands slab, land filled with flat": "1071d6f5497e3593",
+	"ridgelines.waves height 0.7": "cb22798a8edcf6cd",
+	"ridgelines.waves length 2.82": "db7a4a4bb01f4736",
+	"ridgelines.waves place 0.7": "2bdf903c1d3dcebc",
+	"ridgelines.rims width 8.4": "3a28220d86c9802a",
+	"ridgelines.rims offset 0.21": "f42ca05f17f514d7",
+	"ridgelines.rims drop 0.7": "b100f7c69b61d3d1",
+	"ridgelines.rims tone 0.7": "0c62b92871115bef",
+	"ridgelines.rims opacity 0.7": "b2471f5e453d70fd",
+	"ridgelines.waves turns 48": "bd6ac871f810230e",
+	"ridgelines.landforms waveShare 0.7": "7722c3a2e59b0330",
 	"nuIndustrial sheet full 2": "4fc9927f3338f147",
 	"nuIndustrial sheet full 77": "8f46b27cdaa52a58",
 	"nuIndustrial poster full 2": "f9afaf010c8bb2bc",
@@ -1202,6 +1517,24 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine spiral plain 77": "86ffd77f0f3a7230",
 	"oneLine spiral with all": "473b3c6b17ffa64c",
 	"oneLine lists of several": "916d6515738b4160",
+	"engraving spheres with all": "ee946151f61fad9f",
+	"engraving spheres pale": "31852f2078627962",
+	"engraving drapery with all": "ee946151f61fad9f",
+	"engraving drapery pale": "0fcb431889048c28",
+	"engraving shells with all": "ee946151f61fad9f",
+	"engraving shells pale": "7c1e4949d2d0fc6a",
+	"engraving knots with all": "ee946151f61fad9f",
+	"engraving knots pale": "23876857f2685f17",
+	"engraving rings with all": "ee946151f61fad9f",
+	"engraving rings pale": "26d5e771f073c6be",
+	"engraving clouds with all": "310e5228bcb1b520",
+	"engraving clouds pale": "4bfd014cd3b6b277",
+	"engraving sea with all": "7f51a2631a1f4e18",
+	"engraving sea pale": "3f5f8df4224c7e0a",
+	"engraving without forms": "d5b76e199de9d68e",
+	"engraving without lights": "ef313d05a59bc46d",
+	"engraving without hatches": "9929c109fe9b7338",
+	"engraving without folds": "6b64e9d2083835f3",
 	"oneLine.focuses shape heart": "72c8c1cf120fe8a2",
 	"oneLine.focuses shape star": "d3412e798d86a7f2",
 	"oneLine.focuses shape ball": "df2ad073f456eb67",
@@ -1224,64 +1557,193 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine.companions style track": "a79f0e48f082f0c5",
 	"oneLine.companions width 0.71": "d25b516c0dd3f9f3",
 	"oneLine.companions strength 0.7": "a1d01253c5d67b7c",
-	"botanical of laurel alone": "cfcbc254927fe06c",
-	"botanical of willow alone": "ee33ee7b3405f472",
-	"botanical of olive alone": "899d946be01ea6e7",
-	"botanical of oak alone": "c35e49bc965c7f6d",
-	"botanical of acanthus alone": "4cbc67162093680c",
-	"botanical of fern alone": "5dd71dda283aeb58",
+	"guilloche.rosettes design lace": "77e9a0c0be38428a",
+	"guilloche.rosettes design petals": "7df854a7b1a4bd0a",
+	"guilloche.rosettes design star": "9e38ba86fbf3bf32",
+	"guilloche.rosettes design bloom": "cd74588652b4fd24",
+	"guilloche.rosettes design loops": "8f609ec295a0df3d",
+	"guilloche.rosettes design wheel": "665cf5a4eb68d004",
+	"guilloche.rosettes size 2.82": "5b51e5b7a1e85044",
+	"guilloche.rosettes petalCount 34": "3dea4ca7e5a83654",
+	"guilloche.rosettes petalDepth 1.4": "6ebee4d1b099a8fc",
+	"guilloche.rosettes hole 0.63": "ff77996844209a98",
+	"guilloche.rosettes turn 72": "2834a099bd280b28",
+	"guilloche.rosettes stretch 2.9": "44dedfd49f13fbb0",
+	"guilloche.rosettes coloring strands": "77e9a0c0be38428a",
+	"guilloche.rosettes coloring rings": "48e31b0050f32518",
+	"guilloche.rosettes coloring outward": "ebd46b00c48f3cdb",
+	"guilloche.rosettes coloring across": "d46ab96b28a6aff4",
+	"guilloche.rosettes strength 0.72": "a02edfbddc0b87bb",
+	"guilloche.rosettes density 2.2": "a56aca1b3e49c815",
+	"guilloche.rosettes lineScale 2.9": "081a247aaa6fb2fa",
+	"guilloche.rosettes loop 0.7": "7db6951251a77d49",
+	"guilloche.rosettes isBacked false": "e1012b55269dcbda",
+	"guilloche.rosettes isBacked true": "77e9a0c0be38428a",
+	"guilloche.rosettes isBehind false": "77e9a0c0be38428a",
+	"guilloche.rosettes isBehind true": "2b2c79903f29e9b2",
+	"guilloche.rosettes x 0.7": "4bb894543dad90cc",
+	"guilloche.rosettes y 0.7": "55eaf33ce97ad44a",
+	"guilloche.ribbons design braid": "d5caf6f8a69592b8",
+	"guilloche.ribbons design scallops": "8885a527c16ffdbf",
+	"guilloche.ribbons design chain": "c2c562fe3138b556",
+	"guilloche.ribbons design lace": "bc9d524dd852295f",
+	"guilloche.ribbons design loops": "31771891dceb7c03",
+	"guilloche.ribbons design grain": "28bc7e8e652692d0",
+	"guilloche.ribbons width 0.7": "47beb6cdb3aa6502",
+	"guilloche.ribbons waveLength 4.25": "e45b6b7384500634",
+	"guilloche.ribbons coloring strands": "d5caf6f8a69592b8",
+	"guilloche.ribbons coloring rings": "dd1edfefe63aa1fb",
+	"guilloche.ribbons coloring outward": "d2621ffac3250a21",
+	"guilloche.ribbons coloring across": "006d7bf771230de5",
+	"guilloche.ribbons strength 0.72": "dddab7aeaf131c77",
+	"guilloche.ribbons density 2.2": "4094b0ed00cab03b",
+	"guilloche.ribbons lineScale 2.9": "2d81bc73d6b52560",
+	"guilloche.ribbons loop 0.7": "9051d3471db823df",
+	"guilloche.ribbons isBacked false": "d5eec57b7e4554d3",
+	"guilloche.ribbons isBacked true": "d5caf6f8a69592b8",
+	"guilloche.borders design braid": "2a5c9253b103e49f",
+	"guilloche.borders design scallops": "86b71531e0c6ffb3",
+	"guilloche.borders design chain": "32026e9d7473f574",
+	"guilloche.borders design lace": "678d35d734bcbc2c",
+	"guilloche.borders design loops": "1c46f9b3e0bcdf62",
+	"guilloche.borders design grain": "1dcad9853d4894ad",
+	"guilloche.borders width 0.7": "6a488b8c355814a0",
+	"guilloche.borders waveLength 4.25": "dc18e3e3af50a5d6",
+	"guilloche.borders inset 0.31": "108a569498532e83",
+	"guilloche.borders cornerRoundness 0.7": "3ca715d3568279af",
+	"guilloche.borders clearsOutside false": "86b71531e0c6ffb3",
+	"guilloche.borders clearsOutside true": "89959c79de7c39fc",
+	"guilloche.borders coloring strands": "86b71531e0c6ffb3",
+	"guilloche.borders coloring rings": "08c38fb63f888862",
+	"guilloche.borders coloring outward": "a335c16a18764924",
+	"guilloche.borders coloring across": "83a0b4fdc7f7ee56",
+	"guilloche.borders strength 0.72": "bd2ac3a84860f0e6",
+	"guilloche.borders density 2.2": "3b9161460c6cf793",
+	"guilloche.borders lineScale 2.9": "153a8877aaf596ac",
+	"guilloche.borders loop 0.7": "d0c09766321dff4b",
+	"guilloche.borders isBacked false": "a0cee30e5347365e",
+	"guilloche.borders isBacked true": "86b71531e0c6ffb3",
+	"guilloche.fields design silk": "fab9a26facd43437",
+	"guilloche.fields design waves": "791b1b17de0bb426",
+	"guilloche.fields design moire": "08ae501b4b97e5da",
+	"guilloche.fields design net": "27c4f43affc1ef3d",
+	"guilloche.fields design grain": "901d4ad5e8f22260",
+	"guilloche.fields design basket": "7bdf49bc8a54ba25",
+	"guilloche.fields depth 2.1": "7f0b805ad826b093",
+	"guilloche.fields waveLength 2.12": "8c570af7f287fa6d",
+	"guilloche.fields angle 72": "087f62b659cf79a5",
+	"guilloche.fields coloring strands": "27c4f43affc1ef3d",
+	"guilloche.fields coloring rings": "408711756c75cf4d",
+	"guilloche.fields coloring outward": "4dc780dc91dfa255",
+	"guilloche.fields coloring across": "da8cd079e57c2248",
+	"guilloche.fields strength 0.72": "5acb5b36c118765f",
+	"guilloche.fields density 2.2": "f635acec4c65609e",
+	"guilloche.fields lineScale 2.9": "380376e0c07cd2cf",
+	"guilloche rings of its own": "65f57de3111c6145",
+	"guilloche banknote 270 wide": "2f777fe87c557827",
+	"guilloche banknote 480 wide": "01d055c942424a08",
+	"guilloche medallion 270 wide": "22bf79a9889ca1bf",
+	"guilloche medallion 480 wide": "cc86dbe268bc77a9",
+	"guilloche certificate 270 wide": "475c2316d9a69ea4",
+	"guilloche certificate 480 wide": "639941285a20c599",
+	"guilloche dial 270 wide": "0e8760596fbf4b88",
+	"guilloche dial 480 wide": "1cbdafb7c9374ff1",
+	"guilloche waves 270 wide": "d5b4f0776e2d8f6f",
+	"guilloche waves 480 wide": "74cf41590909b25d",
+	"guilloche lace 270 wide": "7d36dd1c3d1b909e",
+	"guilloche lace 480 wide": "0a13b6fc97e62b73",
+	"guilloche friezes 270 wide": "7a94c251f0b80f2f",
+	"guilloche friezes 480 wide": "2486f5e3e138802d",
+	"guilloche corona 270 wide": "be618e44ea830de4",
+	"guilloche corona 480 wide": "d4f59ab90525d022",
+	"botanical of laurel alone": "2465166f29358950",
+	"botanical of willow alone": "7119c0d79b7840bc",
+	"botanical of olive alone": "df1b7f199f3005f5",
+	"botanical of oak alone": "3ebe087b5d6ca616",
+	"botanical of acanthus alone": "be8c42b32db4a543",
+	"botanical of fern alone": "fca4394056838424",
 	"botanical of ivy alone": "1fa8a827f805f642",
-	"botanical of peony alone": "cb0fe7f59194c241",
-	"botanical of daisy alone": "6e2ee1ed5211dba6",
-	"botanical of poppy alone": "fc4677f593d45f0a",
+	"botanical of peony alone": "950b43dae8d8e2a6",
+	"botanical of daisy alone": "03b80caddc28debb",
+	"botanical of poppy alone": "37fdee13271a5b25",
 	"botanical of rose alone": "1deed3c55973527b",
-	"botanical of clematis alone": "65b853ed2b38a033",
-	"botanical of tulip alone": "ed227f32cd0dc91f",
+	"botanical of clematis alone": "3850020db61417eb",
+	"botanical of tulip alone": "f04b6c52ee4a1eed",
 	"botanical of parsley alone": "ce18ed99e7789462",
-	"botanical of lavender alone": "f586efdfa95f0326",
-	"botanical trailing with plants of its own": "9be0a6fe664020f7",
+	"botanical of lavender alone": "020283758f230fc9",
+	"botanical trailing with plants of its own": "6ac88cfc9247cd06",
 	"botanical trailing half grown": "a564b38f0be1a3da",
 	"botanical foliage with plants of its own": "c96f9aeaa28252b1",
-	"botanical foliage half grown": "af199c965664adf9",
-	"botanical climbing with plants of its own": "e6abaa0690f5b62e",
+	"botanical foliage half grown": "386df3a2453302ba",
+	"botanical climbing with plants of its own": "0a85dadd5b6924dc",
 	"botanical climbing half grown": "bce07878d935ee26",
-	"botanical scattered with plants of its own": "37df27623cd5ccd0",
+	"botanical scattered with plants of its own": "988bc81429215c40",
 	"botanical scattered half grown": "dd0addf10550a7dd",
-	"botanical meadow with plants of its own": "cab96e1770420958",
+	"botanical meadow with plants of its own": "8fcef7eaa244667f",
 	"botanical meadow half grown": "9d8b0459ea49c985",
-	"botanical wreath with plants of its own": "b6b8fc3ec297f1c5",
+	"botanical wreath with plants of its own": "64b38e89072c3b27",
 	"botanical wreath half grown": "3ff49d0746b91c89",
-	"botanical border with plants of its own": "cd44f7db2a939de0",
+	"botanical border with plants of its own": "18da295182aa38d1",
 	"botanical border half grown": "4bf3182ab1ed7894",
-	"botanical pressed with plants of its own": "cb859f7e8de6757d",
+	"botanical pressed with plants of its own": "8db324a00de099f3",
 	"botanical pressed half grown": "98f9b8c5d99f3bad",
-	"botanical.species share": "9be0a6fe664020f7",
+	"botanical.species share": "6ac88cfc9247cd06",
 	"botanical.species leaves.*.sizeScale": "4a186bf88f3db654",
-	"botanical.species leaves.*.width": "0671ca854eb4468b",
+	"botanical.species leaves.*.width": "2055d8d77ac70d3b",
 	"botanical.species leafSpacing": "a67fcc3f0c93e607",
 	"botanical.species leafAngle": "ece96167b1485307",
-	"botanical.species flowers.*.share": "9be0a6fe664020f7",
-	"botanical.species flowers.*.sizeScale": "f923d277e451cca8",
-	"botanical.species flowers.*.tilt": "f44f13d1d9aa9912",
-	"botanical.species flowers.*.closedShare": "ad87e900e82706ca",
-	"botanical.species berries.*.share": "4e797f2a5e3190ec",
-	"botanical.plants arch": "9be0a6fe664020f7",
-	"botanical.plants sizeScale": "e5d80b0522951df7",
-	"botanical.plants x": "9be0a6fe664020f7",
-	"botanical.plants y": "8daadb34706007eb",
-	"botanical.plants tipX": "7a063ed232c79a9f",
-	"botanical.plants tipY": "3129bd85c2ff15e6",
-	"grid seed 1": "4897f60c6e497e29",
-	"grid seed 7": "eaec53923b565efc",
-	"grid seed 99": "b18b91dbd0435163",
+	"botanical.species flowers.*.share": "6ac88cfc9247cd06",
+	"botanical.species flowers.*.sizeScale": "fef7bcd69a3c5aab",
+	"botanical.species flowers.*.tilt": "e7ecf841c2e3c977",
+	"botanical.species flowers.*.closedShare": "2fb8276418ea0169",
+	"botanical.species berries.*.share": "ff074ad69d780ce5",
+	"botanical.plants arch": "6ac88cfc9247cd06",
+	"botanical.plants sizeScale": "396dbcdcef556358",
+	"botanical.plants x": "6ac88cfc9247cd06",
+	"botanical.plants y": "0a227364499fbb69",
+	"botanical.plants tipX": "398898f2e91ab45d",
+	"botanical.plants tipY": "469e90fa72026b56",
+	"engraving.forms kind ball": "44457ad0cbe10a5d",
+	"engraving.forms kind ring": "ee946151f61fad9f",
+	"engraving.forms kind shell": "14f02e1c39acea80",
+	"engraving.forms kind knot": "5a004dda467f0436",
+	"engraving.forms kind cloud": "175dc16f43686eef",
+	"engraving.forms size 1.41": "e7c6d8b084f2d945",
+	"engraving.forms turn 72": "455aa29f1491eb76",
+	"engraving.forms tilt 32": "6f249bee0b8e5aae",
+	"engraving.forms links 7": "2daff7fce5765e86",
+	"engraving.forms flatness 0.7": "eae4bfd2dfa7632e",
+	"engraving.forms darkness 0.4": "376ba6328c494a13",
+	"engraving.forms tone 0.7": "4d9eb45da7c2d9a6",
+	"engraving.forms x 0.7": "d68a0e4d5cadefad",
+	"engraving.forms y 0.7": "f1a165d36dd7ca0a",
+	"engraving.lights strength 1.4": "a7ff868e6bebee1e",
+	"engraving.lights height 2.12": "d614263ef7663fed",
+	"engraving.lights rayStrength 0.7": "0db4f0f813c04369",
+	"engraving.lights x 0.9": "ee946151f61fad9f",
+	"engraving.lights y 0.9": "b49157867bddf559",
+	"engraving.hatches angle 36": "c7baf61ad9c584b5",
+	"engraving.hatches spacing 2.92": "1765b357e31e9e4d",
+	"engraving.hatches weight 0.63": "0d7f3624f517f6e1",
+	"engraving.hatches startsAt 0.7": "886675cbed38c38f",
+	"engraving.hatches tone 0.7": "1ef2c91be49383e3",
+	"engraving.hatches shiftX 1.6": "69ad374e423bb289",
+	"engraving.hatches shiftY 1.6": "40c07da0612c6d80",
+	"engraving.folds size 1.41": "1404673abc0c95bf",
+	"engraving.folds depth 1.4": "efa45441265c22b0",
+	"engraving.folds angle 36": "0b4e50e8e8361b2f",
+	"engraving.folds wander 0.7": "93d297e10efbad3d",
+	"grid seed 1": "b8298f3c5c11b511",
+	"grid seed 7": "b2c32c0fcae4bc15",
+	"grid seed 99": "d4f3c98411d6486d",
 	"random seed 3": "48d40c917b9048c3",
-	"random seed 1234": "5b18aa7542be2549",
+	"random seed 1234": "8a6a5ab5190edef3",
 	"random seed 777": "60e4f835a093a39a",
 	"random seed 31337": "d33d0dae72f769a1",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 10;
+const FINGERPRINTS_VERSION = 14;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -1376,6 +1838,153 @@ const one = (name: string, patch: Partial<TPatternSettings>): [string, IPatternP
 	},
 ];
 
+/** An Isometric city with several in each of its lists, as the lights come on, so all of it shows. */
+const CITY = CitySchema.parse({
+	hour: 19.2,
+	blockSize: 3,
+	detail: 0.4,
+	places: [
+		{ id: "p1", x: 0.6, y: 0.45, reach: 0.5 },
+		{ id: "p2", kind: "tower", x: 0.3, y: 0.65, height: 0.5, top: "dome" },
+		{ id: "p3", kind: "lake", x: 0.55, y: 0.85, reach: 0.25 },
+		{ id: "p4", kind: "park", x: 0.15, y: 0.4, reach: 0.2 },
+		{ id: "p5", x: 0.9, y: 0.8, reach: 0.3, height: 0.5, style: "oldTown" },
+	],
+	trees: [
+		{ id: "t1", share: 0.5 },
+		{ id: "t2", kind: "tall", share: 0.4, color: "#2f8f6b" },
+		{ id: "t3", kind: "pointed", share: 0.2 },
+	],
+	traffic: [
+		{ id: "v1", amount: 0.5 },
+		{ id: "v2", kind: "boats", amount: 1 },
+		{ id: "v3", kind: "buses", amount: 0.2 },
+	],
+	lights: [
+		{ id: "l1", amount: 0.4 },
+		{ id: "l2", amount: 0.3, color: "#8fd8ff" },
+		{ id: "l3", kind: "lamps", amount: 0.7 },
+		{ id: "l4", kind: "beacons", amount: 0.8 },
+	],
+	clouds: [
+		{ id: "c1", amount: 0.4 },
+		{ id: "c2", amount: 0.3, size: 0.6, color: "#ffd0d8" },
+	],
+	colorSets: [
+		{ id: "s1", colors: ["#c8452c", "#e9a05c"], share: 0.6 },
+		{ id: "s2", colors: ["#f2e3c4"], covers: "all", placeId: "p5" },
+	],
+});
+
+const withCity = (city: object, more: Partial<TPatternSettings> = {}): TPatternSettings => ({
+	...DEFAULT_PATTERN,
+	kind: "isometricCity",
+	size: 40,
+	flowShift: 0.2,
+	...more,
+	city: { ...CITY, ...city },
+});
+
+/** Each setting of the things in a city's lists, with the one of them it's tried on. */
+const CITY_ITEMS = [
+	...CITY.places.slice(0, 4).map((item) => ["places", item, CITY_PLACE_SETTINGS] as const),
+	["trees", CITY.trees[1], CITY_THING_SETTINGS.trees] as const,
+	["traffic", CITY.traffic[0], CITY_THING_SETTINGS.traffic] as const,
+	["lights", CITY.lights[0], CITY_THING_SETTINGS.lights] as const,
+	["clouds", CITY.clouds[0], CITY_THING_SETTINGS.clouds] as const,
+	["colorSets", CITY.colorSets[0], CITY_THING_SETTINGS.colorSets] as const,
+].flatMap(([list, item, settings]) =>
+	(settings as unknown as TOwnSetting<typeof item>[])
+		.filter((setting) => !setting.isLeftOut?.(item))
+		.map((setting) => ({
+			name: list === "places" ? `places ${CITY.places.indexOf(item as never)}` : list,
+			list,
+			item,
+			setting,
+		})),
+);
+
+/** A Pixel land with one of each sort of thing in it, and two of what there can be several of. */
+const PIXEL_LAND = PixelLandSchema.parse({
+	hour: 18.6,
+	horizon: 0.5,
+	falls: [
+		{ id: "f1", sort: "snow", amount: 0.3 },
+		{ id: "f2", sort: "rain", amount: 0.2 },
+	],
+	cloudDecks: [
+		{ id: "d1", cover: 0.4, layering: 0.3 },
+		{ id: "d2", cover: 0.3, layering: 0.9 },
+	],
+	starAmount: 0.8,
+	waterColor: "#1f8871",
+	dealsThings: false,
+	things: [
+		{ id: "s1", sort: "sun", x: 0.55, y: 0.14, size: 0.24 },
+		{ id: "s2", sort: "moon", x: 0.2, y: 0.15, size: 0.14 },
+		{ id: "c1", sort: "cloud", x: 0.4, y: 0.15, size: 0.3 },
+		{ id: "f1", sort: "birds", x: 0.55, y: 0.2, size: 0.15, count: 4 },
+		{ id: "r1", sort: "range", x: 0.4, y: 0.48, size: 0.36 },
+		{ id: "m1", sort: "peak", x: 0.75, y: 0.49, size: 0.3 },
+		{ id: "n1", sort: "hills", x: 0.2, y: 0.5, size: 0.12 },
+		{ id: "w1", sort: "shore", x: 0.24, y: 0.56, size: 0.24 },
+		{ id: "i1", sort: "island", x: 0.6, y: 0.58, size: 0.2 },
+		{ id: "h1", sort: "house", x: 0.3, y: 0.57, size: 0.12 },
+		{ id: "b1", sort: "boat", look: "canoe", x: 0.45, y: 0.7, size: 0.16, people: 1 },
+		{ id: "b2", sort: "boat", look: "sail", x: 0.75, y: 0.64, size: 0.12, count: 2 },
+		{ id: "g1", sort: "bank", look: "stony", x: 0.5, y: 0.85, size: 0.4 },
+		{ id: "e1", sort: "reeds", x: 0.3, y: 0.8, size: 0.06, count: 3 },
+		{ id: "k1", sort: "rock", x: 0.62, y: 0.93, size: 0.16, count: 2 },
+		{ id: "t1", sort: "tree", look: "broad", x: 0.85, y: 0.9, size: 0.7 },
+		{ id: "t2", sort: "tree", look: "spruce", x: 0.12, y: 0.9, size: 0.6, count: 2 },
+		{ id: "k2", sort: "trunk", x: 0.96, y: 0.97, size: 0.1 },
+		{ id: "o1", sort: "branch", x: 0.1, y: 0.06, size: 0.4 },
+		{
+			id: "u1",
+			sort: "undergrowth",
+			x: 0.2,
+			y: 0.96,
+			size: 0.12,
+			flowers: [
+				{ id: "f1", amount: 0.5 },
+				{ id: "f2", amount: 0.4, color: "#e06a8a" },
+			],
+		},
+	],
+});
+
+const withPixelLand = (
+	pixelLand: object = {},
+	more: Partial<TPatternSettings> = {},
+): TPatternSettings => ({
+	...DEFAULT_PATTERN,
+	kind: "pixelLand",
+	variant: "alpine",
+	size: 5,
+	count: 2,
+	...more,
+	pixelLand: { ...PIXEL_LAND, ...pixelLand },
+});
+
+type TPixelThing = (typeof PIXEL_LAND.things)[number];
+
+/** Each setting of the things in a land, with the first of them that has it. */
+const PIXEL_THINGS = PIXEL_THING_SETTINGS.flatMap((setting) => {
+	const thing = PIXEL_LAND.things.find((one) => !setting.isLeftOut?.(one));
+	return thing ? [{ thing, setting }] : [];
+});
+
+/** The land with one of its things changed, by a setting's listed path. */
+const withPixelThing = (thing: TPixelThing, path: string, value: unknown) => {
+	const [first, , part] = path.split(".");
+	const next = part
+		? thing.flowers.map((one, i) => (i === 0 ? { ...one, [part]: value } : one))
+		: value;
+	return withPixelLand({
+		things: PIXEL_LAND.things.map((one) => (one.id === thing.id ? { ...one, [first]: next } : one)),
+	});
+};
+
 /** A kind's settings with something for each of its own to work on. */
 const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 	...DEFAULT_PATTERN,
@@ -1399,6 +2008,7 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			heroes: [{ ...DEFAULT_PATTERN.nuIndustrial.heroes[0], subject: "ribs" as const }],
 		},
 	}),
+	...(kind === "pixelLand" && withPixelLand()),
 	...(kind === "sashiko" && {
 		size: 90,
 		lineWidth: 3,
@@ -1438,6 +2048,7 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			streaks: [{ ...DEFAULT_PATTERN.weave.streaks[0], share: 0.5 }],
 		},
 	}),
+	...(kind === "isometricCity" && withCity({})),
 	...(kind === "oneLine" && {
 		size: 36,
 		// Under way, so a pulse's speed shows.
@@ -1453,6 +2064,86 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			endDots: [{ id: "d1", size: 0.8 }],
 		}),
 	}),
+	...(kind === "guilloche" && {
+		// Under way, so its rings have turned against each other.
+		flowShift: 0.3,
+		guilloche: GuillocheSchema.parse({
+			...DEFAULT_PATTERN.guilloche,
+			swell: 0.4,
+			shines: [{ id: "l1", strength: 0.6 }],
+		}),
+	}),
+});
+
+/** Two of each part a guilloche has, the second as given. */
+const TWO_PARTS = {
+	fields: [
+		{ id: "f1", strength: 0.3 },
+		{ id: "f2", design: "net", angle: 60, isBacked: false, strength: 0.5 },
+	],
+	ribbons: [
+		{ id: "n1", width: 0.2 },
+		{ id: "n2", width: 0.24, waveLength: 1.8 },
+	],
+	rosettes: [
+		{ id: "r1", x: 0.3, size: 0.6 },
+		{ id: "r2", x: 0.66, size: 0.7 },
+	],
+	borders: [{ id: "b1" }, { id: "b2", inset: 0.16, design: "scallops" }],
+};
+const withPart = (list: keyof typeof TWO_PARTS, patch: object): TPatternSettings => {
+	const [first, second] = TWO_PARTS[list];
+	return {
+		...DEFAULT_PATTERN,
+		kind: "guilloche",
+		// Fine enough for a part this small to have room for more lines, or fewer.
+		size: 6,
+		lineWidth: 0.7,
+		flowShift: 0.2,
+		guilloche: GuillocheSchema.parse({ [list]: [first, { ...second, ...patch }] }),
+	};
+};
+const PART_SETTINGS = [
+	...ROSETTE_SETTINGS.map((setting) => ({ list: "rosettes" as const, id: "r2", setting })),
+	...RIBBON_SETTINGS.map((setting) => ({ list: "ribbons" as const, id: "n2", setting })),
+	...BORDER_SETTINGS.map((setting) => ({ list: "borders" as const, id: "b2", setting })),
+	...FIELD_SETTINGS.map((setting) => ({ list: "fields" as const, id: "f2", setting })),
+];
+
+const GUILLOCHE_STYLES =
+	PATTERN_KINDS.find(({ id }) => id === "guilloche")?.variants?.map(({ value }) => value) ?? [];
+
+/** A guilloche of rings said one by one, with each weave, waves over waves and inks of their own. */
+const RINGED = GuillocheSchema.parse({
+	rosettes: [
+		{
+			id: "r1",
+			rings: [
+				{
+					id: "g1",
+					inner: { at: 0.2, waves: [{ id: "w1", count: 9, depth: 0.05, tip: 1 }] },
+					outer: {
+						at: 0.6,
+						waves: [
+							{ id: "w1", count: 9, depth: 0.08, tip: -0.6 },
+							{ id: "w2", count: 27, depth: 0.03, shift: 0.5 },
+						],
+					},
+					weaves: [
+						{ id: "v1", waveCount: 40, loop: 0.6 },
+						{ id: "v2", kind: "rays", waveCount: 2, depth: 0.4, density: 0.5 },
+					],
+					pace: -2,
+				},
+				{
+					id: "g2",
+					inner: { at: 0.55 },
+					weaves: [{ id: "v1", kind: "courses", waveCount: 60, depth: 0.5, step: 0.5, run: 2 }],
+					inks: [{ id: "i1", tone: 1 }, { id: "i2" }],
+				},
+			],
+		},
+	],
 });
 
 /** A One line with several in each of its lists. */
@@ -1511,6 +2202,38 @@ const LINE_ITEMS = (
 	return settings.map((setting) => ({ setting, item: `oneLine.${list}`, id: item.id, showing }));
 });
 
+/** The same of Ridgelines' waves and rims, each in the second of two. */
+const LAND_ITEMS = (
+	[
+		["waves", { id: "w2", height: 0.5, length: 0.6, turns: 9, place: 0.2 }, LINE_WAVE_SETTINGS],
+		["rims", { id: "r2", offset: 0.05, drop: 0.1, tone: 0.5 }, RIM_SETTINGS],
+		[
+			"landforms",
+			{ id: "p2", x: 0.3, y: 0.6, height: 0.4, width: 0.4 },
+			WAVED_LANDFORM_SETTINGS.filter((one) => !LANDFORM_SETTINGS.includes(one)),
+		],
+	] as const
+).flatMap(([list, item, settings]) => {
+	const start = { ...withVariant(withSomeOfAll("ridgelines"), "waves"), size: 60, count: 14 };
+	const showing = (patch: object): TPatternSettings => ({
+		...start,
+		flowShift: 0.1,
+		ridgelines: RidgelinesSchema.parse({
+			roomAbove: 0.2,
+			roomBelow: 0.2,
+			roomBeside: 0.2,
+			backWidth: 0.6,
+			[list]: [{ id: `${list[0]}1` }, { ...item, ...patch }],
+		}),
+	});
+	return settings.map((setting) => ({
+		setting,
+		item: `ridgelines.${list}`,
+		id: item.id,
+		showing,
+	}));
+});
+
 /** Those settings in a style that goes by the setting at a path. */
 const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSettings => {
 	const settings = withSomeOfAll(kind);
@@ -1523,6 +2246,14 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 	if (path === "ridgelines.peakLine") {
 		return { ...settings, ridgelines: { ...settings.ridgelines, colorsBy: "height" } };
 	}
+	if (/^ridgelines\.(waves\.|waveDrift$|inStepAt$)/.test(path)) {
+		// Only a land of waves has these, and what they do shows once Flow has played a little.
+		return { ...withVariant(settings, "waves"), size: 60, count: 14, flowShift: 0.1 };
+	}
+	if (path.startsWith("ridgelines.rims.")) {
+		const rims = [{ id: "r1", drop: 0.1, tone: 0.5 }];
+		return { ...settings, ridgelines: RidgelinesSchema.parse({ ...settings.ridgelines, rims }) };
+	}
 	if (/\.(spread|landShift)$/.test(path)) {
 		// Only a land that isn't a plain has these.
 		return withVariant(settings, "range");
@@ -1534,10 +2265,18 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 		const weave = path.includes(".finishes.") ? { ...settings.weave, finishes } : settings.weave;
 		return { ...settings, weave, variant: turns ? "herringbone" : "twill", flowShift: 0.1 };
 	}
+	if (path === "city.shadowStrength") {
+		// Only the sun throws any.
+		return withCity({ hour: 15 });
+	}
 	if (path === "botanical.detail") {
 		// Only a large, broad and plain leaf has as many veins as this says.
 		const botanical = BotanicalSchema.parse({ species: [plantNamed("laurel", "s1")] });
 		return { ...settings, size: 170, botanical };
+	}
+	if (path === "engraving.horizon") {
+		// Only a sea has one.
+		return withVariant(settings, "sea");
 	}
 	if (path === "opArt.lights.*.angle") {
 		// Only a light that's on has one.
@@ -1592,6 +2331,62 @@ const withWarp = (warp: object): TPatternSettings => ({
 		],
 	}),
 });
+
+/** An Engraving of one of each thing, in front of one another, each list with a second in it. */
+const CUT = {
+	forms: [
+		{ id: "a", kind: "shell", x: 0.6, y: 0.45, size: 0.7, tilt: 12 },
+		{ id: "b", kind: "ring", x: 0.4, y: 0.6, size: 1, links: 2, turn: 20 },
+		{ id: "c", kind: "knot", x: 0.75, y: 0.72, size: 0.4, tone: 1 },
+		{ id: "d", kind: "cloud", x: 0.25, y: 0.25, size: 0.4 },
+		{ id: "e", kind: "ball", x: 0.52, y: 0.36, size: 0.24, darkness: 0.5 },
+	],
+	lights: [
+		{ id: "a", x: 0.2, y: 0.1 },
+		{ id: "b", x: 0.9, y: 0.2, height: 0.5, strength: 0.5 },
+	],
+	hatches: [
+		{ id: "a", spacing: 1.2 },
+		{ id: "b", angle: 50, startsAt: 0.35, tone: 1, shiftX: 0.6, shiftY: -0.4 },
+	],
+	folds: [
+		{ id: "a", size: 0.5, depth: 0.4 },
+		{ id: "b", angle: -30, size: 0.3, depth: 0.5 },
+	],
+};
+
+const engraved = (variant: string, engraving: object = {}): TPatternSettings => ({
+	...DEFAULT_PATTERN,
+	kind: "engraving",
+	variant,
+	size: 16,
+	colors: ["#f3efe2", "#14285a", "#c2402b"],
+	engraving: EngravingSchema.parse({ ...CUT, ...engraving }),
+});
+
+/** The settings of each thing in Engraving's lists, with one set of the item that shows it. */
+const ENGRAVED_ITEMS = (
+	[
+		["forms", FORM_SETTINGS],
+		["lights", ENGRAVING_LIGHT_SETTINGS],
+		["hatches", HATCH_SETTINGS],
+		["folds", FOLD_SETTINGS],
+	] as const
+).flatMap(([list, settings]) =>
+	settings.map((setting) => {
+		const { path } = setting;
+		// Only a chain has links, a cloud lies flat, a sky has rays, and cloth alone shows its folds.
+		const id = { links: "b", flatness: "d", rayStrength: "a" }[path as string] ?? "b";
+		const showing = (patch: object): TPatternSettings =>
+			engraved(list === "folds" ? "drapery" : path === "rayStrength" ? "clouds" : "shells", {
+				...(list === "folds" && { forms: [] }),
+				[list]: CUT[list].map((one) => (one.id === id ? { ...one, ...patch } : one)),
+			});
+		return { setting, item: `engraving.${list}`, id, showing };
+	}),
+);
+
+const ENGRAVED_STYLES = ["spheres", "drapery", "shells", "knots", "rings", "clouds", "sea"];
 
 const PLACED = [
 	{ id: "p1", x: 0.3, y: 0.4, pull: 0.8 },
@@ -1852,7 +2647,7 @@ const PICTURES: [string, IPatternPicture][] = [
 					? [ownFarOf(setting)]
 					: setting.type === "choice"
 						? setting.options.map((option) => option.value)
-						: [true];
+						: [setting.type === "color" ? "#3366cc" : true];
 			return values.map((value) =>
 				one(`${setting.path} ${value}`, { ...base, ...ownPatch(base, setting.path, value) }),
 			);
@@ -1899,6 +2694,31 @@ const PICTURES: [string, IPatternPicture][] = [
 			one(`opArt.warps ${setting.path} ${value}`, withWarp({ [setting.path]: value })),
 		),
 	),
+	...["lake", "alpine", "shore", "forest", "islands", "desert", "city"].flatMap((variant) =>
+		[6.5, 12, 23].map((hour) =>
+			one(`pixelLand ${variant} at ${hour}`, {
+				...withPixelLand({ hour, dealsThings: true, things: [], falls: [], cloudDecks: [] }),
+				variant,
+			}),
+		),
+	),
+	...PIXEL_THINGS.flatMap(({ thing, setting }) =>
+		(setting.type === "choice"
+			? setting.options.map((option) => option.value)
+			: [
+					setting.type === "number"
+						? ownFarOf(setting)
+						: setting.type === "color"
+							? "#3366cc"
+							: true,
+				]
+		).map((value) =>
+			one(
+				`pixelLand.things ${thing.id} ${setting.path} ${value}`,
+				withPixelThing(thing, setting.path, value),
+			),
+		),
+	),
 	one("opArt.tunnels three", withTunnels),
 	...[0, 0.4].map((twist) =>
 		one(`opArt.tunnels two, twist ${twist}`, {
@@ -1913,6 +2733,31 @@ const PICTURES: [string, IPatternPicture][] = [
 		}),
 	),
 	one("opArt.warps stripes", { ...withWarp({ kind: "roll", strength: -0.6 }), variant: "stripes" }),
+	...["metropolis", "blocks", "oldTown"].flatMap((variant) =>
+		[8, 12, 17, 19.6, 23].map((hour) =>
+			one(`city ${variant} at ${hour}`, withCity({ hour }, { variant })),
+		),
+	),
+	one("city of nothing but houses", {
+		...withCity({ places: [], trees: [], traffic: [], lights: [], clouds: [], colorSets: [] }),
+	}),
+	...CITY_ITEMS.flatMap(({ name, list, item, setting }) =>
+		(setting.type === "choice"
+			? setting.options.map((option) => option.value)
+			: setting.type === "number"
+				? [ownFarOf(setting)]
+				: []
+		).map((value) =>
+			one(
+				`city.${name} ${setting.path} ${value}`,
+				withCity({
+					[list]: (CITY[list] as { id: string }[]).map((one) =>
+						one.id === item.id ? { ...one, [setting.path]: value } : one,
+					),
+				}),
+			),
+		),
+	),
 	...LANDFORM_SETTINGS.flatMap((setting) =>
 		(setting.type === "choice"
 			? setting.options.map((option) => option.value)
@@ -1955,6 +2800,27 @@ const PICTURES: [string, IPatternPicture][] = [
 			],
 		}),
 	}),
+	// A land cut out as a slab, with two rims, in every style and filled.
+	...(["waves", "range", "islands"] as const).flatMap((variant) =>
+		(["none", "flat"] as const).map((landFill) =>
+			one(`ridgelines ${variant} slab, land filled with ${landFill}`, {
+				...withVariant(withSomeOfAll("ridgelines"), variant),
+				size: 60,
+				count: 14,
+				ridgelines: RidgelinesSchema.parse({
+					landFill,
+					roomAbove: 0.2,
+					roomBelow: 0.2,
+					roomBeside: 0.2,
+					backWidth: 0.6,
+					rims: [
+						{ id: "r1", drop: 0.1 },
+						{ id: "r2", offset: 0.05, width: 0.6, tone: 0.4 },
+					],
+				}),
+			}),
+		),
+	),
 	// Each style of Nu Industrial with other sheets, and each way a poster is composed.
 	...["sheet", "poster", "panels", "icons", "tape"].flatMap((variant) =>
 		[2, 77].map((seed) =>
@@ -2056,13 +2922,45 @@ const PICTURES: [string, IPatternPicture][] = [
 		one(`oneLine ${variant} with all`, { ...withSomeOfAll("oneLine"), variant }),
 	]),
 	one("oneLine lists of several", { ...withSomeOfAll("oneLine"), oneLine: SEVERAL }),
-	...LINE_ITEMS.flatMap(({ setting, item, showing }) =>
+	// Each style of Engraving with everything in it, and as it starts in a pale ink.
+	...ENGRAVED_STYLES.flatMap((variant) => [
+		one(`engraving ${variant} with all`, engraved(variant)),
+		one(`engraving ${variant} pale`, {
+			kind: "engraving",
+			variant,
+			size: 12,
+			seed: 7,
+			colors: ["#10151f", "#e9e2cf"],
+		}),
+	]),
+	...(["forms", "lights", "hatches", "folds"] as const).map((list) =>
+		one(`engraving without ${list}`, engraved("shells", { [list]: [] })),
+	),
+	...[...LINE_ITEMS, ...LAND_ITEMS, ...ENGRAVED_ITEMS].flatMap(({ setting, item, showing }) =>
 		(setting.type === "choice"
 			? setting.options.map((option) => option.value)
 			: setting.type === "number"
 				? [ownFarOf(setting)]
 				: []
 		).map((value) => one(`${item} ${setting.path} ${value}`, showing({ [setting.path]: value }))),
+	),
+	...PART_SETTINGS.flatMap(({ list, setting }) =>
+		(setting.type === "choice"
+			? setting.options.map((option) => option.value)
+			: setting.type === "number"
+				? [ownFarOf(setting)]
+				: [false, true]
+		).map((value) =>
+			one(`guilloche.${list} ${setting.path} ${value}`, withPart(list, { [setting.path]: value })),
+		),
+	),
+	one("guilloche rings of its own", { ...withPart("rosettes", {}), guilloche: RINGED }),
+	// Each style laid out for a tall picture and a square one: the rest here are wide.
+	...GUILLOCHE_STYLES.flatMap((variant) =>
+		[270, 480].map((width): [string, IPatternPicture] => {
+			const [, picture] = one("", { kind: "guilloche", variant, size: 14, seed: width });
+			return [`guilloche ${variant} ${width} wide`, { ...picture, width, height: 480 }];
+		}),
 	),
 	// Botanical: every plant there is by itself, every style with several of all, and each
 	// setting of a species and of a plant of one's own.
@@ -2278,6 +3176,34 @@ const VERSION_7_GRIDS: [number, string][] = [
 	[99, "099693835953d774"],
 ];
 
+/** Grids of version 10 links, as they drew then: with Isometric city, before Pixel land. */
+const VERSION_10_GRIDS: [number, string][] = [
+	[1, "8e54f27baf79aa30"],
+	[7, "4486c448940fa5f0"],
+	[99, "f7c62bb5311e2aa4"],
+];
+
+/** Grids of version 11 links, as they drew then: before Guilloche. */
+const VERSION_11_GRIDS: [number, string][] = [
+	[1, "576f4a4a46bad00d"],
+	[7, "cc39526100a0167c"],
+	[99, "f7c62bb5311e2aa4"],
+];
+
+/** Grids of version 12 links, as they drew then: before Engraving. */
+const VERSION_12_GRIDS: [number, string][] = [
+	[1, "89ac0766b6b36e20"],
+	[7, "f16cf61f39ab5e9d"],
+	[99, "3e5277199471fe33"],
+];
+
+/** Grids of version 13 links, as they drew then: before Botanical. */
+const VERSION_13_GRIDS: [number, string][] = [
+	[1, "acb6b2bbd05dc1a0"],
+	[7, "f16cf61f39ab5e9d"],
+	[99, "5650a15bf5fe9caa"],
+];
+
 /** Grids of version 8 links, as they drew then: with One line, before Op art. */
 const VERSION_8_GRIDS: [number, string][] = [
 	[1, "9df68e7047a1a0f4"],
@@ -2285,7 +3211,7 @@ const VERSION_8_GRIDS: [number, string][] = [
 	[99, "2f950b37089c1da7"],
 ];
 
-/** Grids of version 9 links, as they drew then: with Op art, before Botanical. */
+/** Grids of version 9 links, as they drew then: with Op art, before Isometric city. */
 const VERSION_9_GRIDS: [number, string][] = [
 	[1, "c6a7737ad570b907"],
 	[7, "54d6e49d49ba844b"],
@@ -2520,12 +3446,21 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"kind sashiko at 0.15": "bc1cde07c8da6ad1",
 	"kind sashiko at 0.4": "8cedf14db2ff2f74",
 	"kind sashiko at 0.85": "bc1cde07c8da6ad1",
+	"kind isometricCity at 0.15": "cbd5d3cdd6ae7fc3",
+	"kind isometricCity at 0.4": "70ee6c386b49a9ec",
+	"kind isometricCity at 0.85": "cbd5d3cdd6ae7fc3",
 	"kind weave at 0.15": "5764d861c3298a07",
 	"kind weave at 0.4": "3b4a665435a6721e",
 	"kind weave at 0.85": "5764d861c3298a07",
 	"kind oneLine at 0.15": "c598dee8ba4cd982",
 	"kind oneLine at 0.4": "4120f890895b7070",
 	"kind oneLine at 0.85": "c598dee8ba4cd982",
+	"kind guilloche at 0.15": "530569386aeca19a",
+	"kind guilloche at 0.4": "ad9a7d69c3b536bc",
+	"kind guilloche at 0.85": "530569386aeca19a",
+	"kind engraving at 0.15": "e089ad0dc8a25d5a",
+	"kind engraving at 0.4": "2217a2f690450422",
+	"kind engraving at 0.85": "e089ad0dc8a25d5a",
 	"setting flowShift at 0.15": "325833445c6a7750",
 	"setting flowShift at 0.4": "5674921ff2251a1b",
 	"setting flowShift at 0.85": "325833445c6a7750",
@@ -2835,18 +3770,18 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting nuIndustrial.grids.*.strength at 0.15": "301417446e70c720",
 	"setting nuIndustrial.grids.*.strength at 0.4": "c6b2000fd9412c8f",
 	"setting nuIndustrial.grids.*.strength at 0.85": "301417446e70c720",
-	"setting botanical.growth at 0.15": "b7ed74b939b96428",
-	"setting botanical.growth at 0.4": "36a8774d87a618fb",
-	"setting botanical.growth at 0.85": "b7ed74b939b96428",
-	"setting botanical.breeze at 0.15": "9b6580f58c412ec3",
-	"setting botanical.breeze at 0.4": "aa96315804ab8853",
-	"setting botanical.breeze at 0.85": "9b6580f58c412ec3",
+	"setting botanical.growth at 0.15": "bc0d12a79fc55050",
+	"setting botanical.growth at 0.4": "0252586668a4c1a0",
+	"setting botanical.growth at 0.85": "bc0d12a79fc55050",
+	"setting botanical.breeze at 0.15": "d2c72337871bec3c",
+	"setting botanical.breeze at 0.4": "bb37423b9b605ba6",
+	"setting botanical.breeze at 0.85": "d2c72337871bec3c",
 	"setting botanical.detail at 0.15": "f51c63875c073540",
 	"setting botanical.detail at 0.4": "e354fb132d06bfbb",
 	"setting botanical.detail at 0.85": "f51c63875c073540",
-	"setting botanical.shadows.*.strength at 0.15": "37ed7a8f61cabeb4",
-	"setting botanical.shadows.*.strength at 0.4": "1bec3e11c74d52cc",
-	"setting botanical.shadows.*.strength at 0.85": "37ed7a8f61cabeb4",
+	"setting botanical.shadows.*.strength at 0.15": "46210c4a0be54fe6",
+	"setting botanical.shadows.*.strength at 0.4": "4cbecf1beda0400f",
+	"setting botanical.shadows.*.strength at 0.85": "46210c4a0be54fe6",
 	"setting sashiko.stitchLength at 0.15": "ab17a50a23f55481",
 	"setting sashiko.stitchLength at 0.4": "ac49a739d85d02a4",
 	"setting sashiko.stitchLength at 0.85": "ab17a50a23f55481",
@@ -2946,6 +3881,33 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting sashiko.fadeStrength at 0.15": "8b7b96cb22ef2d7c",
 	"setting sashiko.fadeStrength at 0.4": "7053d60b82cbc445",
 	"setting sashiko.fadeStrength at 0.85": "8b7b96cb22ef2d7c",
+	"setting city.fullness at 0.15": "ba77bf8c91c98d5b",
+	"setting city.fullness at 0.4": "52b25d8db8e02d31",
+	"setting city.fullness at 0.85": "ba77bf8c91c98d5b",
+	"setting city.blockSize at 0.15": "fbb5d6ab5c42f768",
+	"setting city.blockSize at 0.4": "532802d39954ce8d",
+	"setting city.blockSize at 0.85": "fbb5d6ab5c42f768",
+	"setting city.streetWidth at 0.15": "98adfb43e08165ad",
+	"setting city.streetWidth at 0.4": "e79ba64d9b29bcda",
+	"setting city.streetWidth at 0.85": "98adfb43e08165ad",
+	"setting city.greenery at 0.15": "32cbf72d41ea8c51",
+	"setting city.greenery at 0.4": "e9f4d34f4c3593d0",
+	"setting city.greenery at 0.85": "32cbf72d41ea8c51",
+	"setting city.detail at 0.15": "290c59a273ae930f",
+	"setting city.detail at 0.4": "13020d01d9872555",
+	"setting city.detail at 0.85": "290c59a273ae930f",
+	"setting city.hour at 0.15": "efcf4f42778686f6",
+	"setting city.hour at 0.4": "78669d3bcfc8be42",
+	"setting city.hour at 0.85": "efcf4f42778686f6",
+	"setting city.shadowStrength at 0.15": "5db8ae7d4cfe0eab",
+	"setting city.shadowStrength at 0.4": "f05fd55d399ea70a",
+	"setting city.shadowStrength at 0.85": "5db8ae7d4cfe0eab",
+	"setting city.contrast at 0.15": "657a14e0e486ce63",
+	"setting city.contrast at 0.4": "8f0fdb54b65307a4",
+	"setting city.contrast at 0.85": "657a14e0e486ce63",
+	"setting city.tilt at 0.15": "15c551e871018233",
+	"setting city.tilt at 0.4": "ffad6d6b07e3813d",
+	"setting city.tilt at 0.85": "15c551e871018233",
 	"setting weave.overCount at 0.15": "d864f8928bacc0eb",
 	"setting weave.overCount at 0.4": "e5247b1a6ce811fd",
 	"setting weave.overCount at 0.85": "d864f8928bacc0eb",
@@ -3090,6 +4052,51 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting oneLine.evenWidth at 0.15": "1b181dd8e4995bbf",
 	"setting oneLine.evenWidth at 0.4": "3135cc61d045b1a2",
 	"setting oneLine.evenWidth at 0.85": "1b181dd8e4995bbf",
+	"setting guilloche.relief at 0.15": "4089aa6bb91dbac5",
+	"setting guilloche.relief at 0.4": "f920b1ad3ca7e55f",
+	"setting guilloche.relief at 0.85": "4089aa6bb91dbac5",
+	"setting guilloche.swell at 0.15": "dab56d62b9618719",
+	"setting guilloche.swell at 0.4": "4a85c5725ec76918",
+	"setting guilloche.swell at 0.85": "dab56d62b9618719",
+	"setting guilloche.shines.*.strength at 0.15": "5ed1607952ae107b",
+	"setting guilloche.shines.*.strength at 0.4": "7a80025e0cf85180",
+	"setting guilloche.shines.*.strength at 0.85": "5ed1607952ae107b",
+	"setting guilloche.shines.*.width at 0.15": "b900c26949f8085e",
+	"setting guilloche.shines.*.width at 0.4": "a022616c8b1bddae",
+	"setting guilloche.shines.*.width at 0.85": "b900c26949f8085e",
+	"setting guilloche.shines.*.angle at 0.15": "09980ca7cd9ac9f5",
+	"setting guilloche.shines.*.angle at 0.4": "7040efcca825720e",
+	"setting guilloche.shines.*.angle at 0.85": "09980ca7cd9ac9f5",
+	"setting guilloche.shines.*.place at 0.15": "ef73035a87622bcc",
+	"setting guilloche.shines.*.place at 0.4": "0563d12e47bee2d5",
+	"setting guilloche.shines.*.place at 0.85": "ef73035a87622bcc",
+	"setting engraving.lineStrength at 0.15": "d4f80059541b014b",
+	"setting engraving.lineStrength at 0.4": "0b3e1c5d91af61de",
+	"setting engraving.lineStrength at 0.85": "d4f80059541b014b",
+	"setting engraving.bend at 0.15": "935a9267ddbce3e2",
+	"setting engraving.bend at 0.4": "fb7386674b75a193",
+	"setting engraving.bend at 0.85": "935a9267ddbce3e2",
+	"setting engraving.outlineStrength at 0.15": "df02e6f4d3bacb67",
+	"setting engraving.outlineStrength at 0.4": "5d013c27ac81b228",
+	"setting engraving.outlineStrength at 0.85": "df02e6f4d3bacb67",
+	"setting engraving.flicks at 0.15": "2db78e651054ecf3",
+	"setting engraving.flicks at 0.4": "8d929b40877457a9",
+	"setting engraving.flicks at 0.85": "2db78e651054ecf3",
+	"setting engraving.handStrength at 0.15": "f36e4492638925b7",
+	"setting engraving.handStrength at 0.4": "0f0bad99b0afe945",
+	"setting engraving.handStrength at 0.85": "f36e4492638925b7",
+	"setting engraving.contrast at 0.15": "b1a8723b1f58d16a",
+	"setting engraving.contrast at 0.4": "ea01862dd2032889",
+	"setting engraving.contrast at 0.85": "b1a8723b1f58d16a",
+	"setting engraving.brightness at 0.15": "ef64a501d398f32c",
+	"setting engraving.brightness at 0.4": "d6c022f1c9c71b33",
+	"setting engraving.brightness at 0.85": "ef64a501d398f32c",
+	"setting engraving.shadowStrength at 0.15": "235c6c63d5daf2b4",
+	"setting engraving.shadowStrength at 0.4": "43b5038017496c93",
+	"setting engraving.shadowStrength at 0.85": "235c6c63d5daf2b4",
+	"setting engraving.horizon at 0.15": "1bfb3df83895d47c",
+	"setting engraving.horizon at 0.4": "88e79d112ca45b1e",
+	"setting engraving.horizon at 0.85": "1bfb3df83895d47c",
 	"setting weave.warpStripes strandCount at 0.15": "3ffb40a9c9282b0d",
 	"setting weave.warpStripes strandCount at 0.4": "fb0606ed7745d188",
 	"setting weave.warpStripes strandCount at 0.85": "3ffb40a9c9282b0d",
@@ -3135,6 +4142,27 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting heat.points pull at 0.15": "54f3be52ca776a46",
 	"setting heat.points pull at 0.4": "1ee735caa8be1a49",
 	"setting heat.points pull at 0.85": "54f3be52ca776a46",
+	"flowShift engraving spheres at 0.15": "8921ff417641ca98",
+	"flowShift engraving spheres at 0.4": "9d5fe9b9e8704097",
+	"flowShift engraving spheres at 0.85": "8921ff417641ca98",
+	"flowShift engraving drapery at 0.15": "f44f6f777f42a9fb",
+	"flowShift engraving drapery at 0.4": "426f1e36ba1dc0d3",
+	"flowShift engraving drapery at 0.85": "f44f6f777f42a9fb",
+	"flowShift engraving shells at 0.15": "8921ff417641ca98",
+	"flowShift engraving shells at 0.4": "9d5fe9b9e8704097",
+	"flowShift engraving shells at 0.85": "8921ff417641ca98",
+	"flowShift engraving knots at 0.15": "f92ad2c198bd53ea",
+	"flowShift engraving knots at 0.4": "b4f9618a00183502",
+	"flowShift engraving knots at 0.85": "f92ad2c198bd53ea",
+	"flowShift engraving rings at 0.15": "f92ad2c198bd53ea",
+	"flowShift engraving rings at 0.4": "b4f9618a00183502",
+	"flowShift engraving rings at 0.85": "f92ad2c198bd53ea",
+	"flowShift engraving clouds at 0.15": "18c93a07fe9a9089",
+	"flowShift engraving clouds at 0.4": "828c102223a836e6",
+	"flowShift engraving clouds at 0.85": "18c93a07fe9a9089",
+	"flowShift engraving sea at 0.15": "2bf7b38fbb34d720",
+	"flowShift engraving sea at 0.4": "0d3fde15c641868c",
+	"flowShift engraving sea at 0.85": "2bf7b38fbb34d720",
 	"setting oneLine.focuses detail at 0.15": "d6b3a24957cc901c",
 	"setting oneLine.focuses detail at 0.4": "72c8c1cf120fe8a2",
 	"setting oneLine.focuses detail at 0.85": "d6b3a24957cc901c",
@@ -3165,6 +4193,81 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting oneLine.companions strength at 0.15": "c3e25357b45582ac",
 	"setting oneLine.companions strength at 0.4": "80437a9dac6bd689",
 	"setting oneLine.companions strength at 0.85": "c3e25357b45582ac",
+	"setting engraving.forms size at 0.15": "9e81641868f25332",
+	"setting engraving.forms size at 0.4": "b56109ec7c113b9a",
+	"setting engraving.forms size at 0.85": "9e81641868f25332",
+	"setting engraving.forms turn at 0.15": "6d0ef8c1cd58a6a1",
+	"setting engraving.forms turn at 0.4": "cecb01f5a8310689",
+	"setting engraving.forms turn at 0.85": "6d0ef8c1cd58a6a1",
+	"setting engraving.forms tilt at 0.15": "36ac4376758b0383",
+	"setting engraving.forms tilt at 0.4": "d1dd3ae244ce9df7",
+	"setting engraving.forms tilt at 0.85": "36ac4376758b0383",
+	"setting engraving.forms links at 0.15": "ee946151f61fad9f",
+	"setting engraving.forms links at 0.4": "2daff7fce5765e86",
+	"setting engraving.forms links at 0.85": "ee946151f61fad9f",
+	"setting engraving.forms flatness at 0.15": "1783d5e0d78e12b6",
+	"setting engraving.forms flatness at 0.4": "ef775297878b5063",
+	"setting engraving.forms flatness at 0.85": "1783d5e0d78e12b6",
+	"setting engraving.forms darkness at 0.15": "21fec5bcb9d0ced3",
+	"setting engraving.forms darkness at 0.4": "8776a1e1b0b78e7b",
+	"setting engraving.forms darkness at 0.85": "21fec5bcb9d0ced3",
+	"setting engraving.forms tone at 0.15": "fbd67fa306558a97",
+	"setting engraving.forms tone at 0.4": "b4c658d4ba5d0d78",
+	"setting engraving.forms tone at 0.85": "fbd67fa306558a97",
+	"setting engraving.forms x at 0.15": "42e5e2c673b294eb",
+	"setting engraving.forms x at 0.4": "0e59eacd2f47fe4a",
+	"setting engraving.forms x at 0.85": "42e5e2c673b294eb",
+	"setting engraving.forms y at 0.15": "4bb4bd016d8d3e15",
+	"setting engraving.forms y at 0.4": "2b734920b97bb124",
+	"setting engraving.forms y at 0.85": "4bb4bd016d8d3e15",
+	"setting engraving.lights strength at 0.15": "47089d0711835f80",
+	"setting engraving.lights strength at 0.4": "fc803b0bdad3b64e",
+	"setting engraving.lights strength at 0.85": "47089d0711835f80",
+	"setting engraving.lights height at 0.15": "0e62d4a96633374c",
+	"setting engraving.lights height at 0.4": "1efd38936b8b02f1",
+	"setting engraving.lights height at 0.85": "0e62d4a96633374c",
+	"setting engraving.lights rayStrength at 0.15": "33f7be1aea6594c8",
+	"setting engraving.lights rayStrength at 0.4": "c8ac2ed48cdd3670",
+	"setting engraving.lights rayStrength at 0.85": "33f7be1aea6594c8",
+	"setting engraving.lights x at 0.15": "4ac67e7f2cec8c7f",
+	"setting engraving.lights x at 0.4": "d9c890120744f19e",
+	"setting engraving.lights x at 0.85": "4ac67e7f2cec8c7f",
+	"setting engraving.lights y at 0.15": "56b20fb16ea9f23a",
+	"setting engraving.lights y at 0.4": "9728f2b63fefcc37",
+	"setting engraving.lights y at 0.85": "56b20fb16ea9f23a",
+	"setting engraving.hatches angle at 0.15": "1cb7620091aac48c",
+	"setting engraving.hatches angle at 0.4": "da625ed741d9c234",
+	"setting engraving.hatches angle at 0.85": "1cb7620091aac48c",
+	"setting engraving.hatches spacing at 0.15": "1d5e29bb9d8fdd28",
+	"setting engraving.hatches spacing at 0.4": "8a5a861a04fd0bd3",
+	"setting engraving.hatches spacing at 0.85": "1d5e29bb9d8fdd28",
+	"setting engraving.hatches weight at 0.15": "baa98255c8613657",
+	"setting engraving.hatches weight at 0.4": "0b1c1cbd016831dd",
+	"setting engraving.hatches weight at 0.85": "baa98255c8613657",
+	"setting engraving.hatches startsAt at 0.15": "967b362e5cea1b98",
+	"setting engraving.hatches startsAt at 0.4": "ecc0631ae47eeefe",
+	"setting engraving.hatches startsAt at 0.85": "967b362e5cea1b98",
+	"setting engraving.hatches tone at 0.15": "82e5423fedb50454",
+	"setting engraving.hatches tone at 0.4": "777ed9b3802283e3",
+	"setting engraving.hatches tone at 0.85": "82e5423fedb50454",
+	"setting engraving.hatches shiftX at 0.15": "47051bd118630ff4",
+	"setting engraving.hatches shiftX at 0.4": "ce4d4c7ccd243efe",
+	"setting engraving.hatches shiftX at 0.85": "47051bd118630ff4",
+	"setting engraving.hatches shiftY at 0.15": "fc8694c256138c09",
+	"setting engraving.hatches shiftY at 0.4": "8def6ab58117a551",
+	"setting engraving.hatches shiftY at 0.85": "fc8694c256138c09",
+	"setting engraving.folds size at 0.15": "d3f3608b39089864",
+	"setting engraving.folds size at 0.4": "659dbf75285bd540",
+	"setting engraving.folds size at 0.85": "d3f3608b39089864",
+	"setting engraving.folds depth at 0.15": "4e9ca6d51a708f00",
+	"setting engraving.folds depth at 0.4": "91e83402f5f282e7",
+	"setting engraving.folds depth at 0.85": "4e9ca6d51a708f00",
+	"setting engraving.folds angle at 0.15": "0d7964977608a7e4",
+	"setting engraving.folds angle at 0.4": "6d5fa8ec614b9f19",
+	"setting engraving.folds angle at 0.85": "0d7964977608a7e4",
+	"setting engraving.folds wander at 0.15": "b07200510d7bf7e0",
+	"setting engraving.folds wander at 0.4": "ff3f29ed5c68d544",
+	"setting engraving.folds wander at 0.85": "b07200510d7bf7e0",
 	"setting ridgelines.orbs angle at 0.15": "98c232b9f8be5d66",
 	"setting ridgelines.orbs angle at 0.4": "ee40ceebe1b2b93c",
 	"setting ridgelines.orbs angle at 0.85": "98c232b9f8be5d66",
@@ -3231,6 +4334,75 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting opArt.tunnels twist and color at 0.15": "f96e294b4479d31f",
 	"setting opArt.tunnels twist and color at 0.4": "d999d9fa490032d2",
 	"setting opArt.tunnels twist and color at 0.85": "f96e294b4479d31f",
+	"setting city.places 0 height at 0.15": "70252fbb6aeae94f",
+	"setting city.places 0 height at 0.4": "96dd2a3c55f62549",
+	"setting city.places 0 height at 0.85": "70252fbb6aeae94f",
+	"setting city.places 0 reach at 0.15": "61156a530e49e6cc",
+	"setting city.places 0 reach at 0.4": "791aa4b71da07308",
+	"setting city.places 0 reach at 0.85": "61156a530e49e6cc",
+	"setting city.places 0 x at 0.15": "4bfca1a13ec0c4c2",
+	"setting city.places 0 x at 0.4": "c7dc92156ef4b31b",
+	"setting city.places 0 x at 0.85": "4bfca1a13ec0c4c2",
+	"setting city.places 0 y at 0.15": "b964770e96adeaab",
+	"setting city.places 0 y at 0.4": "8f161cef8a56e45e",
+	"setting city.places 0 y at 0.85": "b964770e96adeaab",
+	"setting city.places 1 height at 0.15": "724e64d52ae4c1f8",
+	"setting city.places 1 height at 0.4": "6719766a1cbce746",
+	"setting city.places 1 height at 0.85": "724e64d52ae4c1f8",
+	"setting city.places 1 x at 0.15": "db779a128c9acc8f",
+	"setting city.places 1 x at 0.4": "9e96b9ea3dd19541",
+	"setting city.places 1 x at 0.85": "db779a128c9acc8f",
+	"setting city.places 1 y at 0.15": "59c84ffa26456448",
+	"setting city.places 1 y at 0.4": "82e0d885fbec9626",
+	"setting city.places 1 y at 0.85": "59c84ffa26456448",
+	"setting city.places 2 reach at 0.15": "7314528a1a9c03ac",
+	"setting city.places 2 reach at 0.4": "a18cd21c6dc92806",
+	"setting city.places 2 reach at 0.85": "7314528a1a9c03ac",
+	"setting city.places 2 x at 0.15": "0c6f4a958909fbe2",
+	"setting city.places 2 x at 0.4": "46117ef976bf55e3",
+	"setting city.places 2 x at 0.85": "0c6f4a958909fbe2",
+	"setting city.places 2 y at 0.15": "a5ee55ac8ea6ca57",
+	"setting city.places 2 y at 0.4": "1c2cdbd75bd4d5b6",
+	"setting city.places 2 y at 0.85": "a5ee55ac8ea6ca57",
+	"setting city.places 3 reach at 0.15": "d189d136ce0ca801",
+	"setting city.places 3 reach at 0.4": "f77a1efc06fc41b1",
+	"setting city.places 3 reach at 0.85": "d189d136ce0ca801",
+	"setting city.places 3 x at 0.15": "32cbf72d41ea8c51",
+	"setting city.places 3 x at 0.4": "c904310047f1b453",
+	"setting city.places 3 x at 0.85": "32cbf72d41ea8c51",
+	"setting city.places 3 y at 0.15": "32cbf72d41ea8c51",
+	"setting city.places 3 y at 0.4": "3b3e64fadbce6d32",
+	"setting city.places 3 y at 0.85": "32cbf72d41ea8c51",
+	"setting city.trees share at 0.15": "32cbf72d41ea8c51",
+	"setting city.trees share at 0.4": "1286410397353c4f",
+	"setting city.trees share at 0.85": "32cbf72d41ea8c51",
+	"setting city.trees size at 0.15": "b8c2499c1afa1350",
+	"setting city.trees size at 0.4": "a9fe8203b5722e2f",
+	"setting city.trees size at 0.85": "b8c2499c1afa1350",
+	"setting city.traffic amount at 0.15": "1f7da1870a5d6797",
+	"setting city.traffic amount at 0.4": "2854f3f2a29866ea",
+	"setting city.traffic amount at 0.85": "1f7da1870a5d6797",
+	"setting city.lights amount at 0.15": "8fda1e178a499820",
+	"setting city.lights amount at 0.4": "03ab74345a1669e5",
+	"setting city.lights amount at 0.85": "8fda1e178a499820",
+	"setting city.clouds amount at 0.15": "dbe79cee34feda85",
+	"setting city.clouds amount at 0.4": "7c6e442b1aa81931",
+	"setting city.clouds amount at 0.85": "dbe79cee34feda85",
+	"setting city.clouds size at 0.15": "2bc13e71df4db3a9",
+	"setting city.clouds size at 0.4": "a8ff75a0f769dc06",
+	"setting city.clouds size at 0.85": "2bc13e71df4db3a9",
+	"setting city.colorSets share at 0.15": "b7dab61f0ae1922f",
+	"setting city.colorSets share at 0.4": "87c8c43c238d2d25",
+	"setting city.colorSets share at 0.85": "b7dab61f0ae1922f",
+	"flowShift and a day of city metropolis at 0.15": "62f672c6fae891b5",
+	"flowShift and a day of city metropolis at 0.4": "4928e242d394c43d",
+	"flowShift and a day of city metropolis at 0.85": "62f672c6fae891b5",
+	"flowShift and a day of city blocks at 0.15": "c900bf3fd041248a",
+	"flowShift and a day of city blocks at 0.4": "dabf5bea87b3c8c5",
+	"flowShift and a day of city blocks at 0.85": "c900bf3fd041248a",
+	"flowShift and a day of city oldTown at 0.15": "1b9f06bec535323b",
+	"flowShift and a day of city oldTown at 0.4": "cf0a75e5e4e81bdb",
+	"flowShift and a day of city oldTown at 0.85": "1b9f06bec535323b",
 	"flowShift opArt checks at 0.15": "d70ae768383fdb27",
 	"flowShift opArt checks at 0.4": "ffd801abaf9a05f7",
 	"flowShift opArt checks at 0.85": "d70ae768383fdb27",
@@ -3246,54 +4418,177 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"flowShift opArt tunnel at 0.15": "22889d19ab1aafd2",
 	"flowShift opArt tunnel at 0.4": "afb249ea1d019af3",
 	"flowShift opArt tunnel at 0.85": "22889d19ab1aafd2",
-	"flowShift botanical trailing at 0.15": "f37d82529fc23ea7",
-	"flowShift botanical trailing at 0.4": "dc231315301751d3",
-	"flowShift botanical trailing at 0.85": "f37d82529fc23ea7",
-	"growing botanical trailing at 0.15": "2e2af74573f3cdf4",
-	"growing botanical trailing at 0.4": "4cd5da5b11bc1273",
-	"growing botanical trailing at 0.85": "2e2af74573f3cdf4",
+	"setting guilloche.rosettes size at 0.15": "ea0f5147537f0708",
+	"setting guilloche.rosettes size at 0.4": "222f12dbca63f534",
+	"setting guilloche.rosettes size at 0.85": "ea0f5147537f0708",
+	"setting guilloche.rosettes petalCount at 0.15": "f0d8b521023fa906",
+	"setting guilloche.rosettes petalCount at 0.4": "85b454cd67b7b4da",
+	"setting guilloche.rosettes petalCount at 0.85": "f0d8b521023fa906",
+	"setting guilloche.rosettes petalDepth at 0.15": "3dbd9688a624b585",
+	"setting guilloche.rosettes petalDepth at 0.4": "4f72b39634bdb549",
+	"setting guilloche.rosettes petalDepth at 0.85": "3dbd9688a624b585",
+	"setting guilloche.rosettes hole at 0.15": "4bb2d2ccbdd8fc54",
+	"setting guilloche.rosettes hole at 0.4": "8695ef9077b5a374",
+	"setting guilloche.rosettes hole at 0.85": "4bb2d2ccbdd8fc54",
+	"setting guilloche.rosettes turn at 0.15": "97425b85d626a808",
+	"setting guilloche.rosettes turn at 0.4": "9108b8caaea22e8f",
+	"setting guilloche.rosettes turn at 0.85": "97425b85d626a808",
+	"setting guilloche.rosettes stretch at 0.15": "ba4d2db0cbd3da28",
+	"setting guilloche.rosettes stretch at 0.4": "e42dc02c53134281",
+	"setting guilloche.rosettes stretch at 0.85": "ba4d2db0cbd3da28",
+	"setting guilloche.rosettes strength at 0.15": "728fea196676fd92",
+	"setting guilloche.rosettes strength at 0.4": "ca09c846353a001f",
+	"setting guilloche.rosettes strength at 0.85": "728fea196676fd92",
+	"setting guilloche.rosettes density at 0.15": "77e9a0c0be38428a",
+	"setting guilloche.rosettes density at 0.4": "a56aca1b3e49c815",
+	"setting guilloche.rosettes density at 0.85": "77e9a0c0be38428a",
+	"setting guilloche.rosettes lineScale at 0.15": "2b86a46d1cead4df",
+	"setting guilloche.rosettes lineScale at 0.4": "a62ce9c3a0d7d006",
+	"setting guilloche.rosettes lineScale at 0.85": "2b86a46d1cead4df",
+	"setting guilloche.rosettes loop at 0.15": "28d35213b7b8f255",
+	"setting guilloche.rosettes loop at 0.4": "0dbb0dbda05001d5",
+	"setting guilloche.rosettes loop at 0.85": "28d35213b7b8f255",
+	"setting guilloche.rosettes x at 0.15": "4e0a07fff7c31471",
+	"setting guilloche.rosettes x at 0.4": "f667d925fddb0c6e",
+	"setting guilloche.rosettes x at 0.85": "4e0a07fff7c31471",
+	"setting guilloche.rosettes y at 0.15": "61a1c1870c7e9b30",
+	"setting guilloche.rosettes y at 0.4": "441b6c45a8bdaddf",
+	"setting guilloche.rosettes y at 0.85": "61a1c1870c7e9b30",
+	"setting guilloche.ribbons width at 0.15": "56fa1ece99cf8b6e",
+	"setting guilloche.ribbons width at 0.4": "8ae48208697b453c",
+	"setting guilloche.ribbons width at 0.85": "56fa1ece99cf8b6e",
+	"setting guilloche.ribbons waveLength at 0.15": "ad8a26274a6385ae",
+	"setting guilloche.ribbons waveLength at 0.4": "e45b6b7384500634",
+	"setting guilloche.ribbons waveLength at 0.85": "ad8a26274a6385ae",
+	"setting guilloche.ribbons strength at 0.15": "ceb3f5d31beed563",
+	"setting guilloche.ribbons strength at 0.4": "48d697cf951aee1d",
+	"setting guilloche.ribbons strength at 0.85": "ceb3f5d31beed563",
+	"setting guilloche.ribbons density at 0.15": "26a0d6e100433c0e",
+	"setting guilloche.ribbons density at 0.4": "4094b0ed00cab03b",
+	"setting guilloche.ribbons density at 0.85": "26a0d6e100433c0e",
+	"setting guilloche.ribbons lineScale at 0.15": "830d00c0a02541ef",
+	"setting guilloche.ribbons lineScale at 0.4": "3f053c887ed89901",
+	"setting guilloche.ribbons lineScale at 0.85": "830d00c0a02541ef",
+	"setting guilloche.ribbons loop at 0.15": "6b43f75a059c434a",
+	"setting guilloche.ribbons loop at 0.4": "f47648482d9c5bad",
+	"setting guilloche.ribbons loop at 0.85": "6b43f75a059c434a",
+	"setting guilloche.borders width at 0.15": "08e94ed13da06bb0",
+	"setting guilloche.borders width at 0.4": "b792373beb9e0801",
+	"setting guilloche.borders width at 0.85": "08e94ed13da06bb0",
+	"setting guilloche.borders waveLength at 0.15": "b3917dd3c7320f9d",
+	"setting guilloche.borders waveLength at 0.4": "dc18e3e3af50a5d6",
+	"setting guilloche.borders waveLength at 0.85": "b3917dd3c7320f9d",
+	"setting guilloche.borders inset at 0.15": "571cf48d7790fb00",
+	"setting guilloche.borders inset at 0.4": "814fc2f8f6fb0346",
+	"setting guilloche.borders inset at 0.85": "571cf48d7790fb00",
+	"setting guilloche.borders cornerRoundness at 0.15": "0b7e0a97a9c0b853",
+	"setting guilloche.borders cornerRoundness at 0.4": "62e53e45e4256c29",
+	"setting guilloche.borders cornerRoundness at 0.85": "0b7e0a97a9c0b853",
+	"setting guilloche.borders strength at 0.15": "26513fe011f04260",
+	"setting guilloche.borders strength at 0.4": "4b3e1aa9abef4ff7",
+	"setting guilloche.borders strength at 0.85": "26513fe011f04260",
+	"setting guilloche.borders density at 0.15": "86b71531e0c6ffb3",
+	"setting guilloche.borders density at 0.4": "3b9161460c6cf793",
+	"setting guilloche.borders density at 0.85": "86b71531e0c6ffb3",
+	"setting guilloche.borders lineScale at 0.15": "9a0205fedd9f79d3",
+	"setting guilloche.borders lineScale at 0.4": "08b1045b90b0e7f8",
+	"setting guilloche.borders lineScale at 0.85": "9a0205fedd9f79d3",
+	"setting guilloche.borders loop at 0.15": "e3b5a0a21415b808",
+	"setting guilloche.borders loop at 0.4": "e34d871c571d0a16",
+	"setting guilloche.borders loop at 0.85": "e3b5a0a21415b808",
+	"setting guilloche.fields depth at 0.15": "f273be7d4e4bf531",
+	"setting guilloche.fields depth at 0.4": "76dbc8a07ea68a8d",
+	"setting guilloche.fields depth at 0.85": "f273be7d4e4bf531",
+	"setting guilloche.fields waveLength at 0.15": "174035a7fa10a751",
+	"setting guilloche.fields waveLength at 0.4": "c32b423b37672d98",
+	"setting guilloche.fields waveLength at 0.85": "174035a7fa10a751",
+	"setting guilloche.fields angle at 0.15": "1405b91ac8032fb5",
+	"setting guilloche.fields angle at 0.4": "5b1daf57723fff18",
+	"setting guilloche.fields angle at 0.85": "1405b91ac8032fb5",
+	"setting guilloche.fields strength at 0.15": "96923ffb30031e43",
+	"setting guilloche.fields strength at 0.4": "48e2f9f57fafc907",
+	"setting guilloche.fields strength at 0.85": "96923ffb30031e43",
+	"setting guilloche.fields density at 0.15": "a0eda1e0a4755e07",
+	"setting guilloche.fields density at 0.4": "7acd6813255c1ca5",
+	"setting guilloche.fields density at 0.85": "a0eda1e0a4755e07",
+	"setting guilloche.fields lineScale at 0.15": "5fed8b1ae794bdb5",
+	"setting guilloche.fields lineScale at 0.4": "2409aefe5aaf992f",
+	"setting guilloche.fields lineScale at 0.85": "5fed8b1ae794bdb5",
+	"setting of places in a guilloche at 0.15": "6754b2dc6c486216",
+	"setting of places in a guilloche at 0.4": "435003a944121da0",
+	"setting of places in a guilloche at 0.85": "6754b2dc6c486216",
+	"flowShift guilloche banknote at 0.15": "bbd1f7e605dae914",
+	"flowShift guilloche banknote at 0.4": "da1c84324d9afb89",
+	"flowShift guilloche banknote at 0.85": "bbd1f7e605dae914",
+	"flowShift guilloche medallion at 0.15": "206a97632e2bdb4b",
+	"flowShift guilloche medallion at 0.4": "65a42899d026e613",
+	"flowShift guilloche medallion at 0.85": "206a97632e2bdb4b",
+	"flowShift guilloche certificate at 0.15": "efae2127f1ab64d2",
+	"flowShift guilloche certificate at 0.4": "b0bcfd3ba16916a3",
+	"flowShift guilloche certificate at 0.85": "efae2127f1ab64d2",
+	"flowShift guilloche dial at 0.15": "12628afe7c5ababb",
+	"flowShift guilloche dial at 0.4": "04a8db241e0826b1",
+	"flowShift guilloche dial at 0.85": "12628afe7c5ababb",
+	"flowShift guilloche waves at 0.15": "b1352f7cfd9be9b2",
+	"flowShift guilloche waves at 0.4": "9bf8248c2285d70d",
+	"flowShift guilloche waves at 0.85": "b1352f7cfd9be9b2",
+	"flowShift guilloche lace at 0.15": "71c93ff8e022e11a",
+	"flowShift guilloche lace at 0.4": "51359f8fc71e1848",
+	"flowShift guilloche lace at 0.85": "71c93ff8e022e11a",
+	"flowShift guilloche friezes at 0.15": "ecd8701200705dd6",
+	"flowShift guilloche friezes at 0.4": "6bf2b8dac779188e",
+	"flowShift guilloche friezes at 0.85": "ecd8701200705dd6",
+	"flowShift guilloche corona at 0.15": "dd18e1fb9a84e32a",
+	"flowShift guilloche corona at 0.4": "8e8f9a1ad1a31c25",
+	"flowShift guilloche corona at 0.85": "dd18e1fb9a84e32a",
+	"flowShift botanical trailing at 0.15": "269901ba800bd826",
+	"flowShift botanical trailing at 0.4": "fe55bd26e3e68c68",
+	"flowShift botanical trailing at 0.85": "269901ba800bd826",
+	"growing botanical trailing at 0.15": "c32a281ab9afc24e",
+	"growing botanical trailing at 0.4": "a18b3e585fb6ccfa",
+	"growing botanical trailing at 0.85": "c32a281ab9afc24e",
 	"flowShift botanical foliage at 0.15": "2b0d7b649478681c",
-	"flowShift botanical foliage at 0.4": "3b661cfa0d6a358a",
+	"flowShift botanical foliage at 0.4": "0d1712030ccc3d31",
 	"flowShift botanical foliage at 0.85": "2b0d7b649478681c",
-	"growing botanical foliage at 0.15": "3c3af262a94ff7f5",
+	"growing botanical foliage at 0.15": "93356d890d7b8620",
 	"growing botanical foliage at 0.4": "de5e5578cc8940cd",
-	"growing botanical foliage at 0.85": "3c3af262a94ff7f5",
-	"flowShift botanical climbing at 0.15": "2f16a43e2140be6f",
+	"growing botanical foliage at 0.85": "93356d890d7b8620",
+	"flowShift botanical climbing at 0.15": "3aad2997cd58ac30",
 	"flowShift botanical climbing at 0.4": "054126b66a159f5c",
-	"flowShift botanical climbing at 0.85": "2f16a43e2140be6f",
-	"growing botanical climbing at 0.15": "60a409f6a26b352f",
-	"growing botanical climbing at 0.4": "9adc3439a0647abe",
-	"growing botanical climbing at 0.85": "60a409f6a26b352f",
-	"flowShift botanical scattered at 0.15": "35afa11c92da3442",
-	"flowShift botanical scattered at 0.4": "f5a1565807d2df35",
-	"flowShift botanical scattered at 0.85": "35afa11c92da3442",
-	"growing botanical scattered at 0.15": "bae8ac8121f1d8f1",
-	"growing botanical scattered at 0.4": "c6a6775d8e14e5e3",
-	"growing botanical scattered at 0.85": "bae8ac8121f1d8f1",
-	"flowShift botanical meadow at 0.15": "2f769c288f09b76d",
+	"flowShift botanical climbing at 0.85": "3aad2997cd58ac30",
+	"growing botanical climbing at 0.15": "87064f8e7623d46f",
+	"growing botanical climbing at 0.4": "4cf9f0bc36407b12",
+	"growing botanical climbing at 0.85": "87064f8e7623d46f",
+	"flowShift botanical scattered at 0.15": "a87694eef2f27357",
+	"flowShift botanical scattered at 0.4": "9f9568bc62846602",
+	"flowShift botanical scattered at 0.85": "a87694eef2f27357",
+	"growing botanical scattered at 0.15": "6a1603f2d0ab52b7",
+	"growing botanical scattered at 0.4": "0e70857186c2ed87",
+	"growing botanical scattered at 0.85": "6a1603f2d0ab52b7",
+	"flowShift botanical meadow at 0.15": "225dffe009ae9878",
 	"flowShift botanical meadow at 0.4": "666ef0772a861f21",
-	"flowShift botanical meadow at 0.85": "2f769c288f09b76d",
-	"growing botanical meadow at 0.15": "86e9093b204e8da7",
-	"growing botanical meadow at 0.4": "bf1da10c5a5f39b8",
-	"growing botanical meadow at 0.85": "86e9093b204e8da7",
+	"flowShift botanical meadow at 0.85": "225dffe009ae9878",
+	"growing botanical meadow at 0.15": "8e4c82711837d59a",
+	"growing botanical meadow at 0.4": "61833c934286377f",
+	"growing botanical meadow at 0.85": "8e4c82711837d59a",
 	"flowShift botanical wreath at 0.15": "5768e962ca818858",
-	"flowShift botanical wreath at 0.4": "7c3b470a0fb461a5",
+	"flowShift botanical wreath at 0.4": "80db81c522a1b19f",
 	"flowShift botanical wreath at 0.85": "5768e962ca818858",
-	"growing botanical wreath at 0.15": "774dc7faade00c97",
-	"growing botanical wreath at 0.4": "99df674cd0edf802",
-	"growing botanical wreath at 0.85": "774dc7faade00c97",
-	"flowShift botanical border at 0.15": "9cd73dbbfffd94dd",
-	"flowShift botanical border at 0.4": "fe56068d9111f6fb",
-	"flowShift botanical border at 0.85": "9cd73dbbfffd94dd",
-	"growing botanical border at 0.15": "2dbb058b637c102c",
-	"growing botanical border at 0.4": "9fbebb76779e12f7",
-	"growing botanical border at 0.85": "2dbb058b637c102c",
-	"flowShift botanical pressed at 0.15": "c2903309ba97aecf",
+	"growing botanical wreath at 0.15": "40cf19336dd7782c",
+	"growing botanical wreath at 0.4": "7472f00d597512ba",
+	"growing botanical wreath at 0.85": "40cf19336dd7782c",
+	"flowShift botanical border at 0.15": "d97a7cee0a46d4b8",
+	"flowShift botanical border at 0.4": "372e4260eb72a3aa",
+	"flowShift botanical border at 0.85": "d97a7cee0a46d4b8",
+	"growing botanical border at 0.15": "94e21e0f759fd379",
+	"growing botanical border at 0.4": "2bb6d8d7beebb8a2",
+	"growing botanical border at 0.85": "94e21e0f759fd379",
+	"flowShift botanical pressed at 0.15": "384aca513e3df9d2",
 	"flowShift botanical pressed at 0.4": "b96095eedf8b8541",
-	"flowShift botanical pressed at 0.85": "c2903309ba97aecf",
-	"growing botanical pressed at 0.15": "f2ba3c3f578107dd",
-	"growing botanical pressed at 0.4": "5da5ff33679153ba",
-	"growing botanical pressed at 0.85": "f2ba3c3f578107dd",
+	"flowShift botanical pressed at 0.85": "384aca513e3df9d2",
+	"growing botanical pressed at 0.15": "098e3a21632042d5",
+	"growing botanical pressed at 0.4": "22fa828c69687efa",
+	"growing botanical pressed at 0.85": "098e3a21632042d5",
 	"setting ridgelines.landforms height at 0.15": "e516b75ef3265519",
 	"setting ridgelines.landforms height at 0.4": "76479e738ff5c3b6",
 	"setting ridgelines.landforms height at 0.85": "e516b75ef3265519",
@@ -3315,6 +4610,42 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"flowShift ridgelines islands with peaks and valleys at 0.15": "0b6e1d10b0002561",
 	"flowShift ridgelines islands with peaks and valleys at 0.4": "cbf68af1dfbf38af",
 	"flowShift ridgelines islands with peaks and valleys at 0.85": "0b6e1d10b0002561",
+	"setting flowShift ridgelines waves at 0.15": "a79613a1403e9459",
+	"setting flowShift ridgelines waves at 0.4": "621aed3103497dfc",
+	"setting flowShift ridgelines waves at 0.85": "a79613a1403e9459",
+	"setting ridgelines.inStepAt at 0.15": "93acc24458df86b2",
+	"setting ridgelines.inStepAt at 0.4": "af11d4c10c21a457",
+	"setting ridgelines.inStepAt at 0.85": "93acc24458df86b2",
+	"setting ridgelines.backWidth at 0.15": "f470454698beaebf",
+	"setting ridgelines.backWidth at 0.4": "885264ce4bb9f96f",
+	"setting ridgelines.backWidth at 0.85": "f470454698beaebf",
+	"setting ridgelines.waves height at 0.15": "baa6f73fe9069bc5",
+	"setting ridgelines.waves height at 0.4": "397a047581349d1a",
+	"setting ridgelines.waves height at 0.85": "baa6f73fe9069bc5",
+	"setting ridgelines.waves length at 0.15": "3bf08096c73ee2b3",
+	"setting ridgelines.waves length at 0.4": "30c4fdec051214b5",
+	"setting ridgelines.waves length at 0.85": "3bf08096c73ee2b3",
+	"setting ridgelines.waves place at 0.15": "ea09cff74d8589a5",
+	"setting ridgelines.waves place at 0.4": "8abac29371a5ad2f",
+	"setting ridgelines.waves place at 0.85": "ea09cff74d8589a5",
+	"setting ridgelines.rims width at 0.15": "f1e986f85dc0ea8c",
+	"setting ridgelines.rims width at 0.4": "4a3d5a21a016fa1c",
+	"setting ridgelines.rims width at 0.85": "f1e986f85dc0ea8c",
+	"setting ridgelines.rims offset at 0.15": "d2b97b439025ddf5",
+	"setting ridgelines.rims offset at 0.4": "4b29a7710e228474",
+	"setting ridgelines.rims offset at 0.85": "d2b97b439025ddf5",
+	"setting ridgelines.rims drop at 0.15": "0a94fd70ce5e2716",
+	"setting ridgelines.rims drop at 0.4": "ec941974ade816df",
+	"setting ridgelines.rims drop at 0.85": "0a94fd70ce5e2716",
+	"setting ridgelines.rims tone at 0.15": "0ad0cab998305da4",
+	"setting ridgelines.rims tone at 0.4": "602cb738e05b1aae",
+	"setting ridgelines.rims tone at 0.85": "0ad0cab998305da4",
+	"setting ridgelines.rims opacity at 0.15": "f5da39645e2e8df7",
+	"setting ridgelines.rims opacity at 0.4": "6cf098c8a29c015b",
+	"setting ridgelines.rims opacity at 0.85": "f5da39645e2e8df7",
+	"setting ridgelines.landforms waveShare at 0.15": "5ed1be4fb02f3f41",
+	"setting ridgelines.landforms waveShare at 0.4": "6279094fea076b34",
+	"setting ridgelines.landforms waveShare at 0.85": "5ed1be4fb02f3f41",
 	"connection straight flowing at 0.15": "4a2cb431928daeed",
 	"connection straight flowing at 0.4": "b96629f8f0573fd8",
 	"connection straight flowing at 0.85": "4a2cb431928daeed",
@@ -3432,6 +4763,120 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"example unwind at 0.15": "fd7ae9188cafccd5",
 	"example unwind at 0.4": "b9eca44515539560",
 	"example unwind at 0.85": "6255f0f81dc0ae17",
+	"kind pixelLand at 0.15": "577d058c0b79ee05",
+	"kind pixelLand at 0.4": "905063fc9d8d2785",
+	"kind pixelLand at 0.85": "577d058c0b79ee05",
+	"setting pixelLand.hour at 0.15": "377d1b168bc6eefe",
+	"setting pixelLand.hour at 0.4": "d112a7dae39c4069",
+	"setting pixelLand.hour at 0.85": "377d1b168bc6eefe",
+	"setting pixelLand.dayShift at 0.15": "3975bb50d225200c",
+	"setting pixelLand.dayShift at 0.4": "d711472b4f227000",
+	"setting pixelLand.dayShift at 0.85": "3975bb50d225200c",
+	"setting pixelLand.starAmount at 0.15": "68d2a7ce84ab02a2",
+	"setting pixelLand.starAmount at 0.4": "02668d53fde44e71",
+	"setting pixelLand.starAmount at 0.85": "68d2a7ce84ab02a2",
+	"setting pixelLand.cloudDecks.*.cover at 0.15": "0dd7cd726e7e5b5c",
+	"setting pixelLand.cloudDecks.*.cover at 0.4": "272fbe287ad0164d",
+	"setting pixelLand.cloudDecks.*.cover at 0.85": "0dd7cd726e7e5b5c",
+	"setting pixelLand.cloudDecks.*.layering at 0.15": "a4af2bf4511e43a4",
+	"setting pixelLand.cloudDecks.*.layering at 0.4": "c6e50b39cca0c558",
+	"setting pixelLand.cloudDecks.*.layering at 0.85": "a4af2bf4511e43a4",
+	"setting pixelLand.mist at 0.15": "3759fc3f668e6a32",
+	"setting pixelLand.mist at 0.4": "78830d2005cb548e",
+	"setting pixelLand.mist at 0.85": "3759fc3f668e6a32",
+	"setting pixelLand.hazeColor at 0.15": "98ce550e24d01293",
+	"setting pixelLand.hazeColor at 0.4": "58165b2e652f48bd",
+	"setting pixelLand.hazeColor at 0.85": "98ce550e24d01293",
+	"setting pixelLand.falls.*.amount at 0.15": "68d2a7ce84ab02a2",
+	"setting pixelLand.falls.*.amount at 0.4": "adf3721a1ec58f1b",
+	"setting pixelLand.falls.*.amount at 0.85": "68d2a7ce84ab02a2",
+	"setting pixelLand.snowCover at 0.15": "90f77b18cab8c41e",
+	"setting pixelLand.snowCover at 0.4": "31272e744f624ca2",
+	"setting pixelLand.snowCover at 0.85": "90f77b18cab8c41e",
+	"setting pixelLand.horizon at 0.15": "34a7feec7720b6f8",
+	"setting pixelLand.horizon at 0.4": "afc409b6abeee9a7",
+	"setting pixelLand.horizon at 0.85": "34a7feec7720b6f8",
+	"setting pixelLand.growth at 0.15": "68d2a7ce84ab02a2",
+	"setting pixelLand.growth at 0.4": "3b9b54445ebc3cc5",
+	"setting pixelLand.growth at 0.85": "68d2a7ce84ab02a2",
+	"setting pixelLand.waterStir at 0.15": "430db6d066727528",
+	"setting pixelLand.waterStir at 0.4": "6261912f4fe1d2f2",
+	"setting pixelLand.waterStir at 0.85": "430db6d066727528",
+	"setting pixelLand.clearness at 0.15": "4edc043ecb91b043",
+	"setting pixelLand.clearness at 0.4": "a3bdcd343a0f5a32",
+	"setting pixelLand.clearness at 0.85": "4edc043ecb91b043",
+	"setting pixelLand.rockColor at 0.15": "1926c72910dd0107",
+	"setting pixelLand.rockColor at 0.4": "67f53550a133dbe9",
+	"setting pixelLand.rockColor at 0.85": "1926c72910dd0107",
+	"setting pixelLand.treeColor at 0.15": "efa008aac8c61bf0",
+	"setting pixelLand.treeColor at 0.4": "8c36df3b689c34e2",
+	"setting pixelLand.treeColor at 0.85": "efa008aac8c61bf0",
+	"setting pixelLand.groundColor at 0.15": "8292cd4e0d6af416",
+	"setting pixelLand.groundColor at 0.4": "22a9b2b304ac5f9f",
+	"setting pixelLand.groundColor at 0.85": "8292cd4e0d6af416",
+	"setting pixelLand.waterColor at 0.15": "a4083a91329286cd",
+	"setting pixelLand.waterColor at 0.4": "e1bd599faf949881",
+	"setting pixelLand.waterColor at 0.85": "a4083a91329286cd",
+	"setting pixelLand.things size of s1 at 0.15": "5bc084f60aaa8fff",
+	"setting pixelLand.things size of s1 at 0.4": "cadd4b3477b2063c",
+	"setting pixelLand.things size of s1 at 0.85": "5bc084f60aaa8fff",
+	"setting pixelLand.things people of b1 at 0.15": "68d2a7ce84ab02a2",
+	"setting pixelLand.things people of b1 at 0.4": "ea18f8849c4bebdf",
+	"setting pixelLand.things people of b1 at 0.85": "68d2a7ce84ab02a2",
+	"setting pixelLand.things moss of t1 at 0.15": "68d2a7ce84ab02a2",
+	"setting pixelLand.things moss of t1 at 0.4": "d6473d686cfa59f4",
+	"setting pixelLand.things moss of t1 at 0.85": "68d2a7ce84ab02a2",
+	"setting pixelLand.things flowers.*.amount of u1 at 0.15": "68d2a7ce84ab02a2",
+	"setting pixelLand.things flowers.*.amount of u1 at 0.4": "774fa33e512802e9",
+	"setting pixelLand.things flowers.*.amount of u1 at 0.85": "68d2a7ce84ab02a2",
+	"setting pixelLand.things flowers.*.color of u1 at 0.15": "5e8574111e15ebc3",
+	"setting pixelLand.things flowers.*.color of u1 at 0.4": "b49b4c547740b0e7",
+	"setting pixelLand.things flowers.*.color of u1 at 0.85": "5e8574111e15ebc3",
+	"setting pixelLand.things treeColor of r1 at 0.15": "da64f711364b7327",
+	"setting pixelLand.things treeColor of r1 at 0.4": "7ef2f30caf862bdf",
+	"setting pixelLand.things treeColor of r1 at 0.85": "da64f711364b7327",
+	"setting pixelLand.things groundColor of t1 at 0.15": "f79ddead84f343bb",
+	"setting pixelLand.things groundColor of t1 at 0.4": "8c4d9b62fb6f23e9",
+	"setting pixelLand.things groundColor of t1 at 0.85": "f79ddead84f343bb",
+	"setting pixelLand.things groundColor of w1 at 0.15": "1a7ec563a5d05d6e",
+	"setting pixelLand.things groundColor of w1 at 0.4": "542758671529d904",
+	"setting pixelLand.things groundColor of w1 at 0.85": "1a7ec563a5d05d6e",
+	"setting pixelLand.things groundColor of h1 at 0.15": "015d88bf22ef7f95",
+	"setting pixelLand.things groundColor of h1 at 0.4": "173602de05a96eac",
+	"setting pixelLand.things groundColor of h1 at 0.85": "015d88bf22ef7f95",
+	"setting pixelLand.things rockColor of r1 at 0.15": "90d9081731f13e9f",
+	"setting pixelLand.things rockColor of r1 at 0.4": "41a26aa9fc7e749c",
+	"setting pixelLand.things rockColor of r1 at 0.85": "90d9081731f13e9f",
+	"setting pixelLand.things color of b1 at 0.15": "71e9c637b67f75e4",
+	"setting pixelLand.things color of b1 at 0.4": "8c63bab0b33ec029",
+	"setting pixelLand.things color of b1 at 0.85": "71e9c637b67f75e4",
+	"setting pixelLand.things x of s1 at 0.15": "dd0393c15d9add1e",
+	"setting pixelLand.things x of s1 at 0.4": "8e9f65834206f236",
+	"setting pixelLand.things x of s1 at 0.85": "dd0393c15d9add1e",
+	"setting pixelLand.things y of s1 at 0.15": "aa73afc4595e0286",
+	"setting pixelLand.things y of s1 at 0.4": "f9e3de9dba3a2fd3",
+	"setting pixelLand.things y of s1 at 0.85": "aa73afc4595e0286",
+	"flowShift and a day of pixelLand lake at 0.15": "01105cec459e5472",
+	"flowShift and a day of pixelLand lake at 0.4": "5fa7ed4e19bdd12c",
+	"flowShift and a day of pixelLand lake at 0.85": "01105cec459e5472",
+	"flowShift and a day of pixelLand alpine at 0.15": "6cab7ed9d8d79cad",
+	"flowShift and a day of pixelLand alpine at 0.4": "4771b5a79a74be58",
+	"flowShift and a day of pixelLand alpine at 0.85": "6cab7ed9d8d79cad",
+	"flowShift and a day of pixelLand shore at 0.15": "7963c38d277a8e9c",
+	"flowShift and a day of pixelLand shore at 0.4": "ace6ff38505ab64d",
+	"flowShift and a day of pixelLand shore at 0.85": "7963c38d277a8e9c",
+	"flowShift and a day of pixelLand forest at 0.15": "d61257109dc29aeb",
+	"flowShift and a day of pixelLand forest at 0.4": "f87ed55d99f0ed87",
+	"flowShift and a day of pixelLand forest at 0.85": "d61257109dc29aeb",
+	"flowShift and a day of pixelLand islands at 0.15": "452aa4585db716c1",
+	"flowShift and a day of pixelLand islands at 0.4": "6a90eada024cad81",
+	"flowShift and a day of pixelLand islands at 0.85": "452aa4585db716c1",
+	"flowShift and a day of pixelLand desert at 0.15": "fccbb737e8762460",
+	"flowShift and a day of pixelLand desert at 0.4": "3c951ba960f573f7",
+	"flowShift and a day of pixelLand desert at 0.85": "fccbb737e8762460",
+	"flowShift and a day of pixelLand city at 0.15": "e1c057ad00f344b3",
+	"flowShift and a day of pixelLand city at 0.4": "eac983179539252b",
+	"flowShift and a day of pixelLand city at 0.85": "e1c057ad00f344b3",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -3578,7 +5023,7 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			motion: outAndBack({ flowShift: [0, 0.7] }),
 		},
 	]),
-	...["massif", "range", "islands", "dunes", "crater", "valley"].map(
+	...["massif", "range", "islands", "dunes", "crater", "valley", "waves"].map(
 		(variant): (typeof MOVING)[number] => [
 			`setting flowShift ridgelines ${variant}`,
 			{
@@ -3649,16 +5094,26 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		ownSettingsOf(id).flatMap((setting): (typeof MOVING)[number][] => {
 			const pattern = withSomeFor(id, setting.path);
 			// A pulse's speed, a whole number of places all through a loop, takes no keyframes.
-			if (setting.type !== "number" || !isKeyframable(pattern, ownPathIn(pattern, setting.path))) {
+			const isColor = setting.type === "color";
+			if (
+				!(isColor || setting.type === "number") ||
+				!isKeyframable(
+					isColor ? { ...pattern, ...ownPatch(pattern, setting.path, "#cc3322") } : pattern,
+					ownPathIn(pattern, setting.path),
+				)
+			) {
 				return [];
 			}
-			const from = ownValueOf(pattern, setting.path);
+			const from = isColor ? "#cc3322" : ownValueOf(pattern, setting.path);
+			const to = isColor ? "#3366cc" : ownFarOf(setting);
 			return [
 				[
 					`setting ${setting.path}`,
 					{
-						pattern,
-						motion: outAndBack({ [ownPathIn(pattern, setting.path)]: [from, ownFarOf(setting)] }),
+						pattern: isColor
+							? { ...pattern, ...ownPatch(pattern, setting.path, "#cc3322") }
+							: pattern,
+						motion: outAndBack({ [ownPathIn(pattern, setting.path)]: [from, to] }),
 					},
 				],
 			];
@@ -3707,23 +5162,28 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			motion: outAndBack({ [`heat.points.p1.${part}`]: [0.3, 0.9] }),
 		},
 	]),
-	...LINE_ITEMS.flatMap(({ setting, item, id, showing }): (typeof MOVING)[number][] =>
-		setting.type === "number"
-			? [
-					[
-						`setting ${item} ${setting.path}`,
-						{
-							pattern: showing({}),
-							motion: outAndBack({
-								[`${item}.${id}.${setting.path}`]: [
-									Math.max(setting.min, 0) / (setting.by ?? 1),
-									ownFarOf(setting),
-								],
-							}),
-						},
-					],
-				]
-			: [],
+	...ENGRAVED_STYLES.map((variant): (typeof MOVING)[number] => [
+		`flowShift engraving ${variant}`,
+		{ pattern: engraved(variant), motion: outAndBack({ flowShift: [0, 0.7] }) },
+	]),
+	...[...LINE_ITEMS, ...LAND_ITEMS, ...ENGRAVED_ITEMS].flatMap(
+		({ setting, item, id, showing }): (typeof MOVING)[number][] =>
+			setting.type === "number" && isKeyframable(showing({}), `${item}.${id}.${setting.path}`)
+				? [
+						[
+							`setting ${item} ${setting.path}`,
+							{
+								pattern: showing({}),
+								motion: outAndBack({
+									[`${item}.${id}.${setting.path}`]: [
+										Math.max(setting.min, 0) / (setting.by ?? 1),
+										ownFarOf(setting),
+									],
+								}),
+							},
+						],
+					]
+				: [],
 	),
 	...ORB_SETTINGS.flatMap((setting): (typeof MOVING)[number][] =>
 		setting.type === "number"
@@ -3758,6 +5218,38 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 				]
 			: [],
 	),
+	...PIXEL_THINGS.flatMap(({ thing, setting }): (typeof MOVING)[number][] => {
+		if (setting.type !== "number" && setting.type !== "color") {
+			return [];
+		}
+		const [from, to] =
+			setting.type === "color" ? ["#cc3322", "#3366cc"] : [undefined, ownFarOf(setting)];
+		const [first, , part] = setting.path.split(".");
+		const path = `pixelLand.things.${thing.id}.${part ? `${first}.${thing.flowers[0].id}.${part}` : first}`;
+		if (!isKeyframable(withPixelThing(thing, setting.path, from ?? 0.1), path)) {
+			return [];
+		}
+		const held = part ? thing.flowers[0][part as "amount"] : thing[first as "size"];
+		const start = from ?? held ?? 0.1;
+		return [
+			[
+				`setting pixelLand.things ${setting.path} of ${thing.id}`,
+				{
+					pattern: withPixelThing(thing, setting.path, start),
+					motion: outAndBack({ [path]: [start, to] }),
+				},
+			],
+		];
+	}),
+	...["lake", "alpine", "shore", "forest", "islands", "desert", "city"].map(
+		(variant): (typeof MOVING)[number] => [
+			`flowShift and a day of pixelLand ${variant}`,
+			{
+				pattern: { ...withPixelLand({ dealsThings: true, things: [] }), variant },
+				motion: outAndBack({ flowShift: [0, 0.7], "pixelLand.dayShift": [0, 1.3] }),
+			},
+		],
+	),
 	[
 		"setting opArt.tunnels x y",
 		{
@@ -3776,9 +5268,71 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			}),
 		},
 	],
+	...CITY_ITEMS.flatMap(({ name, list, item, setting }): (typeof MOVING)[number][] =>
+		setting.type === "number"
+			? [
+					[
+						`setting city.${name} ${setting.path}`,
+						{
+							pattern: withCity({}),
+							motion: outAndBack({
+								[`city.${list}.${item.id}.${setting.path}`]: [
+									item[setting.path as keyof typeof item],
+									ownFarOf(setting),
+								],
+							}),
+						},
+					],
+				]
+			: [],
+	),
+	...["metropolis", "blocks", "oldTown"].map((variant): (typeof MOVING)[number] => [
+		`flowShift and a day of city ${variant}`,
+		{
+			pattern: withCity({}, { variant }),
+			motion: outAndBack({ flowShift: [0, 0.7], "city.hour": [8, 32] }),
+		},
+	]),
 	...["checks", "stripes", "dots", "cubes", "tunnel"].map((variant): (typeof MOVING)[number] => [
 		`flowShift opArt ${variant}`,
 		{ pattern: { ...withWarp({}), variant }, motion: outAndBack({ flowShift: [0, 0.7] }) },
+	]),
+	...PART_SETTINGS.flatMap(({ list, id, setting }): (typeof MOVING)[number][] => {
+		const pattern = withPart(list, {});
+		const path = `guilloche.${list}.${id}.${setting.path}`;
+		return setting.type === "number" && isKeyframable(pattern, path)
+			? [
+					[
+						`setting guilloche.${list} ${setting.path}`,
+						{
+							pattern,
+							motion: outAndBack({ [path]: [settingValue(pattern, path), ownFarOf(setting)] }),
+						},
+					],
+				]
+			: [];
+	}),
+	[
+		"setting of places in a guilloche",
+		{
+			pattern: { ...withPart("rosettes", {}), guilloche: GuillocheSchema.parse(TWO_PARTS) },
+			motion: outAndBack({
+				"guilloche.rosettes.r2.x": [0.66, 0.55],
+				"guilloche.rosettes.r1.y": [0.5, 0.3],
+				"guilloche.ribbons.n2.points.p2.y": [0.4, 0.7],
+			}),
+		},
+	],
+	...GUILLOCHE_STYLES.map((variant): (typeof MOVING)[number] => [
+		`flowShift guilloche ${variant}`,
+		{
+			pattern: withVariant({ ...DEFAULT_PATTERN, kind: "guilloche", size: 14 }, variant),
+			motion: outAndBack({
+				flowShift: [0, 1],
+				colorOffset: [0, 0.7],
+				"guilloche.relief": [0.8, 1.4],
+			}),
+		},
 	]),
 	...PLANTINGS.flatMap((variant): typeof MOVING => [
 		[
@@ -4029,6 +5583,10 @@ describe("what links draw", () => {
 				[7, VERSION_7_GRIDS],
 				[8, VERSION_8_GRIDS],
 				[9, VERSION_9_GRIDS],
+				[10, VERSION_10_GRIDS],
+				[11, VERSION_11_GRIDS],
+				[12, VERSION_12_GRIDS],
+				[13, VERSION_13_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(

@@ -1,0 +1,46 @@
+.tile {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+	color: var(--text-muted);
+	font-size: 11px;
+	text-align: center;
+	cursor: pointer;
+}
+
+.picture {
+	display: block;
+	border-radius: var(--radius-sm);
+	outline: 1px solid var(--border-strong);
+	outline-offset: -1px;
+}
+
+.name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tile:hover {
+	color: var(--text);
+}
+
+.tile:hover .picture {
+	outline: 2px solid var(--text-muted);
+	outline-offset: 1px;
+}
+
+/* The one in hand: a thicker outline and a louder name, so it isn't told by color alone. */
+.tile[aria-pressed="true"] {
+	color: var(--text);
+	font-weight: 600;
+}
+
+.tile[aria-pressed="true"] .picture,
+.tile:focus-visible .picture {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}

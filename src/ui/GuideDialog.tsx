@@ -47,6 +47,12 @@ const StartChapter = () => (
 				turn off <b>Save to the same file</b> in <b>Edit → Preferences</b>. Click the name to rename
 				the document.
 			</p>
+
+			<p>
+				<b>File → Close</b> goes to the start page, which has your last document, the others, the
+				templates and a place to draw: a line drawn there turns into patterns beside it, and{" "}
+				<b>Open in editor</b> makes a document of it.
+			</p>
 		</Topic>
 
 		<Topic title="Search and groups">
@@ -805,7 +811,15 @@ const ExportChapter = () => (
 			<ul>
 				<li>
 					<b>PNG</b> and <b>SVG</b> export one frame: the one at the playhead, or another picked in
-					the dialog. SVG stays sharp at any size and opens in other drawing tools.
+					the dialog. SVG stays sharp at any size and opens in other drawing tools. Set the{" "}
+					<b>Unit</b> to mm, cm or in to give either a real width, for a program that cuts, engraves
+					or prints. A PNG then has a <b>Resolution</b> too: 300 dpi for a print shop, or 150 for a
+					large poster.
+				</li>
+
+				<li>
+					<b>PDF</b> puts one frame on paper, for a printer or a print shop. See <b>Printing</b>{" "}
+					below.
 				</li>
 
 				<li>
@@ -824,7 +838,8 @@ const ExportChapter = () => (
 
 				<li>
 					<b>Animated SVG</b> exports the whole loop as vectors that play on their own in a browser.
-					A lower frame rate makes the file smaller.
+					Most motion is smooth at any frame rate. What has to be redrawn frame by frame is smaller
+					with fewer frames.
 				</li>
 
 				<li>
@@ -850,6 +865,35 @@ const ExportChapter = () => (
 			<p>
 				Only what is on the artboard is exported. <b>View → Crop to artboard</b> shows the canvas
 				the same way.
+			</p>
+		</Topic>
+
+		<Topic title="Printing">
+			<p>
+				<b>File → Print…</b> (<b>Ctrl+P</b>) opens the same dialog on PDF. Pick a <b>Paper</b> or
+				type a size, and a <b>Placement</b>: <b>Fit</b> shows all of the picture, <b>Fill</b> covers
+				the paper, <b>Actual size</b> goes by <b>Resolution</b>, and <b>Repeat</b> lays a pattern
+				with Repeats on all over the paper. Lines and shapes stay sharp at any size. Glows are saved
+				as pictures at up to 300 dpi.
+			</p>
+
+			<p>
+				A print shop usually asks for 3 mm or 1/8 in of <b>Bleed</b>: the drawing goes on past where
+				the paper is cut. Draw past the artboard's edge to have something there. A drawing that ends
+				at the edge is printed a little larger instead, and the dialog says by how much. The colors
+				are sRGB, which the shop converts to its inks.
+			</p>
+
+			<p>
+				<b>Poster</b> spreads the picture over several sheets of the paper you have. Pick how many,
+				or a <b>Finished size</b> that works them out. Cut each sheet along its left and top edges
+				and glue it over the one before, where the picture meets. The dashed line and the sheet's
+				number end up under the next sheet.
+			</p>
+
+			<p>
+				<b>Print…</b> in the dialog opens your browser's print window. Set its scale to 100% to keep
+				the size.
 			</p>
 		</Topic>
 

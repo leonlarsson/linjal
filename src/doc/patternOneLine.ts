@@ -3,7 +3,7 @@ import { clamp, degToRad, lerp, lerpVec, mod, TAU, type TVec } from "#/lib/math"
 
 import { partOfCurve, type TCurve } from "./bezier";
 import { newId } from "./ids";
-import { makeGroup, newShape } from "./makers";
+import { makeGroup, newShapeOf } from "./makers";
 import {
 	amountsOf,
 	boxOfLine,
@@ -531,7 +531,7 @@ const lineShape = (
 	const widest = points.reduce((most, point) => Math.max(most, point.width), 0) || 1;
 	const width = Math.round(widest * 1e4) / 1e4;
 	const isEven = points.every((point) => width - point.width < 0.02);
-	return newShape({
+	return newShapeOf({
 		name,
 		points: points.map(({ width: own, ...point }) => ({
 			...point,
@@ -614,7 +614,7 @@ export const oneLineIn = (options: TPatternOptions): IPatternMade => {
 				middle[0] + fx * on - fy * side,
 				middle[1] + fy * on + fx * side,
 			];
-			return newShape({
+			return newShapeOf({
 				name: index === 0 ? "Start" : "End",
 				...(isSquare
 					? outlinesParts([

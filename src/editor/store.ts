@@ -224,6 +224,7 @@ export interface IViewing {
 export type TDialog =
 	| "about"
 	| "export"
+	| "print"
 	| "new"
 	| "keys"
 	| "guide"

@@ -1,7 +1,11 @@
 import { z } from "zod";
 
-import { LARGEST_SIDE } from "#/doc/artboard";
-import { newDoc } from "#/doc/makers";
+import { type ISize, LARGEST_SIDE } from "#/doc/artboard";
+import { finishSheetOf, finishSheetOver } from "#/doc/finishSheet";
+import { newId } from "#/doc/ids";
+import { newDocOf } from "#/doc/makers";
+import { startingCompositionOf } from "#/doc/patternEngravingLook";
+import { partsOfStyle } from "#/doc/patternGuillocheLook";
 import { shuffled } from "#/doc/patternHolds";
 import { startingLandformsOf } from "#/doc/patternLandforms";
 import {
@@ -19,9 +23,16 @@ import {
 	PATTERN_KINDS,
 	randomPattern,
 	type TPatternOptions,
+	variantOf,
 	withOwnListsOf,
 } from "#/doc/patterns";
-import { AnimationSchema, BackgroundSchema, ColorSchema, PatternSchema } from "#/doc/schema";
+import {
+	AnimationSchema,
+	BackgroundSchema,
+	ColorSchema,
+	PatternSchema,
+	type TShape,
+} from "#/doc/schema";
 import { storedColorOf } from "#/lib/cssColor";
 
 import type { TPatternSettings } from "./patterns";
@@ -37,7 +48,7 @@ const SettingsSchema = PatternSchema.omit({ box: true });
  * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
  * into ones that draw what it drew, so no link out there changes.
  */
-export const PATTERN_LINK_VERSION = 10;
+export const PATTERN_LINK_VERSION = 14;
 
 /**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
@@ -71,6 +82,13 @@ export interface IPatternPicture {
 	/** How one pattern moves; none (or `STILL`) when it doesn't. A grid doesn't move yet. */
 	motion?: TPatternMotion;
 }
+
+/** One pattern across a picture of a size, as the page opens it. */
+export const pictureAcross = (
+	settings: TPatternSettings,
+	{ width, height }: ISize,
+	motion?: TPatternMotion,
+): IPatternPicture => ({ settings, grid: DEFAULT_GRID, width, height, motion });
 
 /** The size a pattern's settings are meant for: a tile smaller than this gets them smaller. */
 const FULL_SIDE = 720;
@@ -173,10 +191,26 @@ export const tileAloneOf = (picture: IPatternPicture, index: number): TPatternSe
 	);
 	return {
 		...withOwnScaled(settings, growth),
+		// They're of the whole picture, whatever is on it.
+		finishes: picture.settings.finishes,
 		size: Math.round(settings.size * growth),
 		lineWidth: Math.round(settings.lineWidth * growth * 2) / 2,
 		margin: Math.round(settings.margin * growth),
 	};
+};
+
+/** What a picture's finishes lie on, or null without any: over a grid it's one sheet, over every tile. */
+export const finishSheetOfPicture = (picture: IPatternPicture): TShape | null => {
+	const { settings, grid } = picture;
+	const { width, height } = wholeSizeOf(picture);
+	const box = { minX: 0, minY: 0, maxX: width, maxY: height };
+	if (!grid.enabled) {
+		return finishSheetOf({ ...settings, box }, { id: "finish" });
+	}
+	const colors = [grid.backgroundColor, ...gridTilesOf(picture).flatMap((tile) => tile.colors)];
+	return settings.finishes.length > 0
+		? finishSheetOver(box, settings.finishes, colors, { id: newId() })
+		: null;
 };
 
 /** The picture as a document: an artboard of its size with its pattern, or its grid of them, on it. */
@@ -184,28 +218,34 @@ export const docOfPicture = (picture: IPatternPicture) => {
 	const { settings, grid } = picture;
 	const { width, height } = wholeSizeOf(picture);
 	if (grid.enabled) {
-		const tiles = gridTilesOf(picture).map((tile) => makePattern(tile));
-		return newDoc({
+		const tiles = gridTilesOf(picture).map((tile) => makePattern({ ...tile, finishes: [] }));
+		const sheet = finishSheetOfPicture(picture);
+		return newDocOf({
 			name: "Patterns",
 			width,
 			height,
 			background: BackgroundSchema.parse({ color: grid.backgroundColor }),
-			shapes: tiles.flatMap((tile) => tile.shapes),
+			shapes: [...tiles.flatMap((tile) => tile.shapes), ...(sheet ? [sheet] : [])],
 			groups: tiles.flatMap((tile) => tile.groups),
 		});
 	}
 	const name = PATTERN_KINDS.find((kind) => kind.id === settings.kind)?.name ?? "Pattern";
-	const made = makePattern({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
+	const { shapes, groups } = makePattern({
+		...settings,
+		box: { minX: 0, minY: 0, maxX: width, maxY: height },
+	});
 	const motion = picture.motion ?? STILL;
 	// A pattern that moves is a document whose pattern group's settings have keyframes.
 	const animation = motion.tracks.length
 		? {
 				...AnimationSchema.parse({}),
 				duration: motion.duration,
-				tracks: tracksOfMotion(motion, made.groups[0].id),
+				tracks: tracksOfMotion(motion, groups[0].id),
 			}
 		: undefined;
-	return newDoc({ name, width, height, ...made, ...(animation && { animation }) });
+	// The shapes as they were made: a frame of a loop then holds the very outlines the last one had
+	// wherever nothing moved, and what's kept of them is found again.
+	return newDocOf({ name, width, height, shapes, groups, ...(animation && { animation }) });
 };
 
 /** The largest side a pattern's picture can have: an artboard's, since it opens in the editor as one. */
@@ -226,9 +266,9 @@ const sizeOf = (held: Record<string, unknown>, fallback: { width: number; height
 
 /**
  * Settings a link leaves out where they're as every pattern starts: the groups only other kinds
- * go by, and how it repeats, so the link of one that doesn't is as it always was.
+ * go by, how it repeats and its finishes, so the link of one without them is as it always was.
  */
-const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "repeats", "repeatLayout"] as const;
+const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "repeats", "repeatLayout", "finishes"] as const;
 
 /** A weave's settings but for its other finishes while it has none, so its link is as it always was. */
 const withoutNoFinishes = (weave: TPatternSettings["weave"]): object => {
@@ -242,8 +282,9 @@ const withoutUnused = (settings: TPatternSettings): object => {
 		Object.entries(settings).filter(
 			([key, value]) =>
 				!(LEFT_OUT_UNCHANGED as readonly string[]).includes(key) ||
-				// What a land without peaks of its own starts with goes by its style, so a link says it.
+				// What a land's peaks and a guilloche's parts are, left unsaid, goes by the style: a link says it.
 				(key === "ridgelines" && settings.kind === "ridgelines") ||
+				(key === "guilloche" && settings.kind === "guilloche") ||
 				JSON.stringify(value) !==
 					JSON.stringify(DEFAULT_PATTERN[key as (typeof LEFT_OUT_UNCHANGED)[number]]),
 		),
@@ -331,8 +372,20 @@ const version7To8 = (pattern: Record<string, unknown>) => pattern;
 /** Version 8 to 9 added Op art: again, only what's thrown changed. */
 const version8To9 = (pattern: Record<string, unknown>) => pattern;
 
-/** Version 9 to 10 added Botanical: again, only what's thrown changed. */
+/** Version 9 to 10 added Isometric city: again, only what's thrown changed. */
 const version9To10 = (pattern: Record<string, unknown>) => pattern;
+
+/** Version 10 to 11 added Pixel land: again, only what's thrown changed. */
+const version10To11 = (pattern: Record<string, unknown>) => pattern;
+
+/** Version 11 to 12 added Guilloche: again, only what's thrown changed. */
+const version11To12 = (pattern: Record<string, unknown>) => pattern;
+
+/** Version 12 to 13 added Engraving: again, only what's thrown changed. */
+const version12To13 = (pattern: Record<string, unknown>) => pattern;
+
+/** Version 13 to 14 added Botanical: again, only what's thrown changed. */
+const version13To14 = (pattern: Record<string, unknown>) => pattern;
 
 /** A land whose link says nothing of its peaks and valleys has those its style starts with. */
 const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
@@ -343,6 +396,25 @@ const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unk
 				...pattern,
 				ridgelines: { ...land, landforms: startingLandformsOf(String(pattern.variant ?? "")) },
 			};
+};
+
+/** A guilloche whose link names none of its parts has those its style is composed of. */
+const withPartsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
+	const guilloche = (pattern.guilloche ?? {}) as Record<string, unknown>;
+	const isSaid = ["fields", "ribbons", "rosettes", "borders"].some((list) => guilloche[list]);
+	return pattern.kind !== "guilloche" || typeof guilloche !== "object" || isSaid
+		? pattern
+		: { ...pattern, guilloche: { ...guilloche, ...partsOfStyle(String(pattern.variant ?? "")) } };
+};
+
+/** An Engraving whose link says nothing of what's in it has what its style starts with. */
+const withFormsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
+	if (pattern.kind !== "engraving" || typeof (pattern.engraving ?? {}) !== "object") {
+		return pattern;
+	}
+	const { variant } = { ...DEFAULT_PATTERN, ...pattern };
+	const start = startingCompositionOf(variantOf({ kind: "engraving", variant: String(variant) }));
+	return { ...pattern, engraving: { ...start, ...(pattern.engraving as object | undefined) } };
 };
 
 /** Each step from a version to the next that changed what the same settings draw, in order. */
@@ -357,6 +429,10 @@ const STEPS = [
 	version7To8,
 	version8To9,
 	version9To10,
+	version10To11,
+	version11To12,
+	version12To13,
+	version13To14,
 ];
 
 /**
@@ -371,10 +447,14 @@ const LAST_WITHOUT_KINDS = 2;
  * raises `PATTERN_LINK_VERSION` and adds its step here.
  */
 const olderToNow = (version: number, pattern: object): object =>
-	withLandformsSaid(
-		STEPS.slice(Math.max(version, 0)).reduce(
-			(settings, step) => step(settings),
-			pattern as Record<string, unknown>,
+	withFormsSaid(
+		withPartsSaid(
+			withLandformsSaid(
+				STEPS.slice(Math.max(version, 0)).reduce(
+					(settings, step) => step(settings),
+					pattern as Record<string, unknown>,
+				),
+			),
 		),
 	);
 

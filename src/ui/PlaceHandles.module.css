@@ -37,53 +37,97 @@
 	position: absolute;
 }
 
-/* One of them on the picture, its number in it as in the list: not a kit button. */
+/* One of them on the picture: a dot in a larger place to press. Not a kit button. */
 .handle {
 	all: unset;
 	position: absolute;
-	box-sizing: border-box;
-	width: 20px;
-	height: 20px;
-	margin: -10px 0 0 -10px;
-	border: 1px solid var(--border-strong);
-	border-radius: 50%;
-	background: var(--surface);
-	color: var(--text);
-	font-size: 11px;
-	font-weight: 600;
-	line-height: 18px;
-	text-align: center;
+	width: 24px;
+	height: 24px;
+	margin: -12px 0 0 -12px;
 	cursor: move;
 	pointer-events: auto;
 	touch-action: none;
 	user-select: none;
 }
 
-/* Larger than it looks, for a finger. */
-.handle::after {
+/* Light with a dark rim, so it shows on any picture. */
+.handle::before {
 	position: absolute;
-	inset: -6px;
+	inset: 7px;
+	box-sizing: border-box;
+	border: 2px solid var(--surface);
 	border-radius: 50%;
+	background: var(--text);
 	content: "";
+}
+
+.handle[data-pointed],
+.handle:focus-visible {
+	z-index: 2;
+}
+
+.handle[data-pointed]::before,
+.handle:focus-visible::before {
+	inset: 5px;
 }
 
 /* The one whose settings show: on top, and filled. */
 .handle[aria-pressed="true"] {
 	z-index: 1;
-	border-color: var(--accent-contrast);
-	background: var(--accent);
-	color: var(--accent-contrast);
 }
 
-.handle:focus-visible {
+.handle[aria-pressed="true"]::before {
+	inset: 4px;
+	border-color: var(--accent-contrast);
+	background: var(--accent);
+}
+
+.handle:focus-visible::before {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
 
-/* What stands on the land is told apart from what's in its sky, and tunnels from warps: square, not round. */
-.handle:is([data-list="landforms"], [data-list="tunnels"]),
-.handle:is([data-list="landforms"], [data-list="tunnels"])::after {
-	border-radius: 4px;
+/* What stands on the land is told apart from what's in its sky, tunnels from warps, and a ribbon's
+   places from rosettes: square, not round. */
+.handle:is([data-list="landforms"], [data-list="tunnels"], [data-list="ribbons"])::before {
+	border-radius: 2px;
+}
+
+/* What it is, once it's pointed at or picked. */
+.name {
+	position: absolute;
+	bottom: 100%;
+	left: 50%;
+	display: none;
+	padding: 2px 6px;
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	color: var(--text);
+	font-size: 11px;
+	line-height: 16px;
+	white-space: nowrap;
+	pointer-events: none;
+	transform: translateX(-50%);
+}
+
+.name[data-side="right"] {
+	left: 0;
+	transform: none;
+}
+
+.name[data-side="left"] {
+	right: 0;
+	left: auto;
+	transform: none;
+}
+
+.name[data-under] {
+	top: 100%;
+	bottom: auto;
+}
+
+.handle:is([data-pointed], [aria-pressed="true"], :focus-visible) > .name {
+	display: block;
 }
 
 /* From where the picked one stands to its tip, which a handle of its own drags. */

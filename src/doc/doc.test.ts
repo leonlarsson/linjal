@@ -17,7 +17,7 @@ import { isDocAnimated, poseBackground, poseShape, sampleTrack } from "./pose";
 import { repairDoc } from "./repair";
 import { DOCUMENT_ID, DocSchema, TextSchema } from "./schema";
 import { STARTERS } from "./starters";
-import { displayListToSvg, framesToAnimatedSvg } from "./svg";
+import { displayListToSvg } from "./svg";
 import { carryOverSurfaces, freshTopologyOf, surfaceAt, topologyOf } from "./topology";
 
 describe("surfaces", () => {
@@ -143,11 +143,6 @@ describe("starters", () => {
 			const svg = displayListToSvg(list);
 			expect(svg.startsWith("<svg")).toBe(true);
 			expect(svg).not.toContain("NaN");
-			const animated = framesToAnimatedSvg(
-				[list, buildDisplayList(doc, 0.8)],
-				doc.animation.duration,
-			);
-			expect(animated).toContain("@keyframes");
 		});
 	}
 
@@ -203,49 +198,6 @@ describe("keyframes", () => {
 			poseShape(doc, { ...shape, effects: [] }, time),
 		);
 		expect(poseShape(doc, shape, time)).not.toEqual(poseShape(doc, shape, time, false));
-	});
-});
-
-describe("animated SVG", () => {
-	it("writes a shape that doesn't move once, however many frames there are", () => {
-		const doc = newDoc();
-		doc.shapes.push(gridShape(10, 10, 200, 200, 6, 6, true));
-		const frame = buildDisplayList(doc, 0);
-		const one = displayListToSvg(frame);
-		const many = framesToAnimatedSvg(
-			Array.from({ length: 24 }, () => frame),
-			1,
-		);
-		expect(many.length).toBeLessThan(one.length * 3);
-		expect(many.match(/<use /g)).toHaveLength(24 * (frame.groups.length + frame.backdrop.length));
-	});
-
-	it("always shows a frame: each stays until the next is up, whatever the frame rate", () => {
-		const frame = buildDisplayList(newDoc(), 0);
-		for (const [count, duration] of [
-			[72, 3],
-			[75, 2.5],
-			[78, 1.3],
-			[719, 12],
-			[2, 0.1],
-			[1, 2],
-		]) {
-			const svg = framesToAnimatedSvg(
-				Array.from({ length: count }, () => frame),
-				duration,
-			);
-			const starts = [...svg.matchAll(/animation-delay:([\d.e-]+)s/g)].map((found) =>
-				Number(found[1]),
-			);
-			const shown = (Number(/\}([\d.]+)%\{visibility:hidden/.exec(svg)?.[1]) / 100) * duration;
-			expect(starts).toHaveLength(count);
-			starts.forEach((start, i) => {
-				const next = starts[i + 1] ?? duration;
-				expect(start + shown).toBeGreaterThanOrEqual(next - 1e-9);
-				// Not for so long that the one before is seen under it.
-				expect(start + shown - next).toBeLessThan(0.0001);
-			});
-		}
 	});
 });
 

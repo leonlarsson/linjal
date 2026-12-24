@@ -40,6 +40,8 @@ export const AboutDialog = ({ open, onOpenChange, onOpenPatterns }: IAboutDialog
 
 			<p className={styles.tagline}>{APP_TAGLINE}.</p>
 
+			<p>{`${APP_NAME} is free, has no ads, and is made by one developer.`}</p>
+
 			{APP_VERSION && (
 				<p className={styles.quiet}>
 					{"Version "}

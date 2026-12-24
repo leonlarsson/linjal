@@ -42,7 +42,7 @@ export const patternLinkOf = (picture: object) => {
 /** The pattern the index shows as its example: one large V in three colours. */
 export const EXAMPLE_PATTERN = {
 	// The generator's version, `PATTERN_LINK_VERSION` (a test keeps them the same).
-	v: 10,
+	v: 14,
 	pattern: {
 		kind: "chevrons",
 		variant: "down",
@@ -58,7 +58,7 @@ export const EXAMPLE_PATTERN = {
 };
 
 /** The short index a language model reads first: what the app is and where the rest is. */
-export const agentIndex = (origin: string, starterIds: string[]) =>
+export const agentIndex = (origin: string, starterIds: string[], kindSlugs: string[]) =>
 	`# ${APP_NAME}
 
 > ${APP_TAGLINE_OUTSIDE}
@@ -74,13 +74,16 @@ ${APP_NAME} is a vector editor in the browser. A drawing is one JSON document: s
 
 ## To make a pattern (a background, a wallpaper)
 
-The patterns page makes one picture from a pattern's settings, at any size, and saves it as PNG or SVG or opens it in the editor. A link to it holds the whole pattern, so you can make one without any request:
+The patterns page makes one picture from a pattern's settings, at any size, and saves it (as what, see below) or opens it in the editor. A link to it holds the whole pattern, so you can make one without any request:
 
 1. Write the picture as JSON: \`{ "v": ${EXAMPLE_PATTERN.v}, "pattern": { ... }, "width": 1920, "height": 1080 }\`. \`v\` is the version of the generator the settings are written for; give it, so that when the generator changes later, the link still draws what it drew. \`pattern\` takes the settings a pattern group carries in the document (\`pattern\` on a group in ${origin}${AGENT_PATHS.schema}; leave out \`box\`), and what each kind does and which settings it reads is in the guide, under "A patterned backdrop needs no hand-written loops". Anything left out takes its default. Colors are hex; a pattern's link also takes \`#fff\`, a CSS name or \`rgb()\`, which a document doesn't. \`width\` and \`height\` are in pixels, 16 to 8192.
-   To make it move, add \`"motion": { "duration": 4, "tracks": [ { "property": "lineDashOffset", "keys": [ { "id": "a", "time": 0, "value": 0, "ease": "linear" }, { "id": "b", "time": 4, "value": 1, "ease": "linear" } ] } ] }\`: the loop's length in seconds and keyframes of the settings by their path in \`pattern\` (\`size\`, \`angle\`, \`lineWidth\`, \`colors.2\`; numbers and colours only), each easing as a document's keyframes do. Made for motion, each still at 0: \`lineDashOffset\` (dashes along their lines; 0 to 1 is one dash and gap, so it loops), \`colorOffset\` (the colours turned through each other; 0 to 1 is all the way round) \`flowShift\` (what runs through a heat map, a dither, Nu Industrial, Sashiko, a weave, One line, and the flight over Ridgelines; loops at every whole turn) and \`fieldShift\` (the noise under contours, flow, a heat map, a dither, Ridgelines and One line's sway; back where it was at 1, how far it strays set by \`fieldShiftReach\`, 0.25 unless set). End each track where it starts, or a whole turn on, so it loops without a jump. A link without \`motion\` is still. What to move for each kind, and what has looked good, is in the guide under "Patterns that move".
+   To make it move, add \`"motion": { "duration": 4, "tracks": [ { "property": "lineDashOffset", "keys": [ { "id": "a", "time": 0, "value": 0, "ease": "linear" }, { "id": "b", "time": 4, "value": 1, "ease": "linear" } ] } ] }\`: the loop's length in seconds and keyframes of the settings by their path in \`pattern\` (\`size\`, \`angle\`, \`lineWidth\`, \`colors.2\`; numbers and colours only), each easing as a document's keyframes do. Made for motion, each still at 0: \`lineDashOffset\` (dashes along their lines; 0 to 1 is one dash and gap, so it loops), \`colorOffset\` (the colours turned through each other; 0 to 1 is all the way round) \`flowShift\` (what runs through a heat map, a dither, Nu Industrial, Sashiko, a weave, One line, the flight over Ridgelines or the waves along its lines, and the water, clouds, stars, birds and weather of Pixel land; loops at every whole turn), \`pixelLand.dayShift\` (Pixel land's hour, gone on through a day and a night; loops at every whole day) and \`fieldShift\` (the noise under contours, flow, a heat map, a dither, Ridgelines and One line's sway; back where it was at 1, how far it strays set by \`fieldShiftReach\`, 0.25 unless set). End each track where it starts, or a whole turn on, so it loops without a jump. A link without \`motion\` is still. What to move for each kind, and what has looked good, is in the guide under "Patterns that move".
    For a tile that repeats without a seam (fabric, wallpaper, a web page's background), add \`"repeats": true\` to \`pattern\`: \`width\` and \`height\` are then the tile's own size (512 by 512 is a good one), and \`repeatLayout\` lays its copies \`straight\`, \`halfDrop\` or \`brick\`. The page shows the tile with its copies round it, and its Export menu saves the one tile or copies it as a CSS \`background\`. Most kinds can; which ones, and what works, is in the guide under "A tile that repeats".
+   To make it look printed, lit or worn, add \`finishes\` to \`pattern\`, a list such as \`[{ "id": "g1", "kind": "grain" }, { "id": "l1", "kind": "light", "lamps": [{ "id": "a", "shape": "window" }] }]\`; the kinds are \`grain\`, \`misprint\`, \`glow\`, \`light\`, \`wear\` and \`folds\`, and the guide says what each is good for.
 2. Encode it as base64url (UTF-8 bytes, \`+\` as \`-\`, \`/\` as \`_\`, no \`=\` padding) and put it after \`${origin}/patterns#\`.
 3. Give the person that link. Opening it shows the pattern, which their browser then keeps. For a short link instead, POST \`{ "link": "<what follows /patterns#>" }\` to ${origin}${AGENT_PATHS.sharePattern} (\`?expiresIn=0\` keeps it permanently, the default; or 3600, 86400, 604800, 2592000 seconds) and give them the \`url\` in the answer, a \`/p/<id>\` address that shows the same pattern to look at and export, with Edit a copy to change it; it's public to anyone with the link. To read a short link back, GET ${origin}${AGENT_PATHS.sharePattern}/<id> (the id is the 12 base64url characters after \`/p/\`): it answers with what follows \`/patterns#\` as plain text, and an \`X-Share-Expires\` header with when it goes unless it's permanent; 404 when it's gone (expired or deleted, which can't be told apart) or was shared under a minute ago elsewhere in the world, 400 when the id can't be one.
+
+To send someone to a kind of pattern and no pattern in particular, link to its page, which shows what it can be, with patterns to start from: ${origin}/patterns/<kind>, where <kind> is one of ${kindSlugs.join(", ")}.
 
 For example, one large V of red over a thinner grey stripe and black:
 
@@ -91,6 +94,15 @@ ${JSON.stringify(EXAMPLE_PATTERN, null, 2)}
 is ${origin}/patterns#${patternLinkOf(EXAMPLE_PATTERN)}
 
 A grid of random patterns instead of one: add \`"grid": { "enabled": true, "columns": 4, "rows": 3, "gap": 16, "seed": 1 }\`.
+
+## What it can be saved as
+
+You write the drawing or the link; the person saves the file, from Export in the editor's File menu or on the patterns page. Tell them which fits what it's for:
+
+- PNG, a still at any of several sizes, for a screen or a chat (Copy as PNG puts it straight on the clipboard). SVG, a still that scales to any size, and can say how wide it is in mm, cm or inches.
+- PDF, on paper of any size, for a printer or a print shop, with bleed and crop marks or as a poster over several sheets: Print… (Ctrl+P). Let what touches the picture's edge reach past it, so there's something to trim.
+- GIF, Video (MP4 or WebM), Animated SVG (vectors that play in a browser) and Sprite sheet (every frame in one PNG, for a game) hold the loop, so they're for what moves.
+- On the patterns page also Copy as CSS: the pattern as a \`background\` rule, a still.
 
 ## Worked examples
 

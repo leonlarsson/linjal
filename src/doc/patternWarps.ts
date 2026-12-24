@@ -37,10 +37,16 @@ const STEPS = 10;
 /** What `pushAt()` fills in: the push there, and how it changes across and down. */
 const push = new Float64Array(6);
 
-/** How everything together pushes a place, into `push`. */
-const pushAt = (bends: IBend[], x: number, y: number) => {
+/**
+ * How everything together pushes a place, into `push`; without how that changes where only the
+ * place is asked for, which is half the work.
+ */
+const pushAt = (bends: IBend[], x: number, y: number, isPlaceOnly: boolean) => {
 	push.fill(0);
 	for (const { kind, at, reach, strength, fall, along, waves, run } of bends) {
+		if (strength === 0) {
+			continue;
+		}
 		const dx = (x - at[0]) / reach;
 		const dy = (y - at[1]) / reach;
 		if (kind === "roll") {
@@ -51,9 +57,12 @@ const pushAt = (bends: IBend[], x: number, y: number) => {
 			}
 			const share = left ** fall;
 			const speed = strength * reach * off * share;
-			const change = strength * (share - 2 * fall * off * off * left ** (fall - 1));
 			push[0] += speed * along[0];
 			push[1] += speed * along[1];
+			if (isPlaceOnly) {
+				continue;
+			}
+			const change = strength * (share - 2 * fall * off * off * left ** (fall - 1));
 			push[2] += change * along[0] * along[0];
 			push[3] += change * along[0] * along[1];
 			push[4] += change * along[1] * along[0];
@@ -66,7 +75,7 @@ const pushAt = (bends: IBend[], x: number, y: number) => {
 		}
 		const share = left ** fall;
 		// How that share falls away with the distance squared, twice over.
-		const slope = -2 * fall * left ** (fall - 1);
+		const slope = isPlaceOnly ? 0 : -2 * fall * left ** (fall - 1);
 		if (kind === "bulge") {
 			push[0] += strength * reach * dx * share;
 			push[1] += strength * reach * dy * share;
@@ -99,53 +108,102 @@ const pushAt = (bends: IBend[], x: number, y: number) => {
 	}
 };
 
-/** How a place and the two steps from it change as everything pushes it, times `by`. */
-const change = (bends: IBend[], place: TBentPlace, by: number): TBentPlace => {
-	pushAt(bends, place[0], place[1]);
-	const [vx, vy, a, b, c, d] = push;
-	return [
-		vx * by,
-		vy * by,
-		(a * place[2] + b * place[3]) * by,
-		(c * place[2] + d * place[3]) * by,
-		(a * place[4] + b * place[5]) * by,
-		(c * place[4] + d * place[5]) * by,
-	];
+/**
+ * What a place is carried with: where it is with its two steps, the same a part of a step on, and
+ * the four changes a step is made of. Always these same ones, since a tunnel's squares have places
+ * carried by the hundred thousand and an array for each change was most of the garbage.
+ */
+const now = new Float64Array(6);
+const on = new Float64Array(6);
+const changes = [0, 1, 2, 3].map(() => new Float64Array(6));
+
+/** Fills in how a place and the two steps from it change as everything pushes it, times `by`. */
+const fillChange = (
+	into: Float64Array,
+	bends: IBend[],
+	place: Float64Array,
+	by: number,
+	isPlaceOnly: boolean,
+) => {
+	pushAt(bends, place[0], place[1], isPlaceOnly);
+	into[0] = push[0] * by;
+	into[1] = push[1] * by;
+	if (isPlaceOnly) {
+		return;
+	}
+	into[2] = (push[2] * place[2] + push[3] * place[3]) * by;
+	into[3] = (push[4] * place[2] + push[5] * place[3]) * by;
+	into[4] = (push[2] * place[4] + push[3] * place[5]) * by;
+	into[5] = (push[4] * place[4] + push[5] * place[5]) * by;
 };
 
-const plus = (place: TBentPlace, more: TBentPlace, by: number): TBentPlace => [
-	place[0] + more[0] * by,
-	place[1] + more[1] * by,
-	place[2] + more[2] * by,
-	place[3] + more[3] * by,
-	place[4] + more[4] * by,
-	place[5] + more[5] * by,
-];
+/** Puts `on` as far along a change as `by` says, from `now`. */
+const goOn = (change: Float64Array, by: number) => {
+	for (let i = 0; i < 6; i++) {
+		on[i] = now[i] + change[i] * by;
+	}
+};
 
 /** Whether anything bends the plane at a place. Where nothing does, nothing ever comes. */
 const isBentAt = (bends: IBend[], x: number, y: number) =>
-	bends.some(({ kind, at, reach, along }) => {
-		const [dx, dy] = [x - at[0], y - at[1]];
+	bends.some(({ kind, at, reach, along, strength }) => {
+		// A tunnel's twirl is there without a twist too, and pushes nothing.
+		if (strength === 0) {
+			return false;
+		}
+		const dx = x - at[0];
+		const dy = y - at[1];
 		return kind === "roll"
 			? Math.abs(dx * along[0] + dy * along[1]) < reach
 			: dx * dx + dy * dy < reach * reach;
 	});
 
-/** Where a place of the flat sheet comes to lie, with what becomes of a step across and one down. */
-export const bentPlace = (bends: IBend[], x: number, y: number, isBack = false): TBentPlace => {
-	let place: TBentPlace = [x, y, 1, 0, 0, 1];
-	if (!isBentAt(bends, x, y)) {
-		return place;
+/** Carries a place of the flat sheet to where it comes to lie, into `now`. */
+const carry = (bends: IBend[], x: number, y: number, isBack: boolean, isPlaceOnly: boolean) => {
+	now.set([x, y, 1, 0, 0, 1]);
+	const [first, second, third, fourth] = changes;
+	if (isPlaceOnly) {
+		// What the last place left there of its steps.
+		for (const one of changes) {
+			one.fill(0);
+		}
 	}
 	const by = (isBack ? -1 : 1) / STEPS;
-	for (let i = 0; i < STEPS; i++) {
-		const first = change(bends, place, by);
-		const second = change(bends, plus(place, first, 0.5), by);
-		const third = change(bends, plus(place, second, 0.5), by);
-		const fourth = change(bends, plus(place, third, 1), by);
-		place = plus(plus(plus(plus(place, first, 1 / 6), second, 1 / 3), third, 1 / 3), fourth, 1 / 6);
+	for (let step = 0; step < STEPS; step++) {
+		fillChange(first, bends, now, by, isPlaceOnly);
+		goOn(first, 0.5);
+		fillChange(second, bends, on, by, isPlaceOnly);
+		goOn(second, 0.5);
+		fillChange(third, bends, on, by, isPlaceOnly);
+		goOn(third, 1);
+		fillChange(fourth, bends, on, by, isPlaceOnly);
+		for (let i = 0; i < 6; i++) {
+			now[i] =
+				now[i] +
+				first[i] * (1 / 6) +
+				second[i] * (1 / 3) +
+				third[i] * (1 / 3) +
+				fourth[i] * (1 / 6);
+		}
 	}
-	return place;
+};
+
+/** Where a place of the flat sheet comes to lie, with what becomes of a step across and one down. */
+export const bentPlace = (bends: IBend[], x: number, y: number): TBentPlace => {
+	if (!isBentAt(bends, x, y)) {
+		return [x, y, 1, 0, 0, 1];
+	}
+	carry(bends, x, y, false, false);
+	return [now[0], now[1], now[2], now[3], now[4], now[5]];
+};
+
+/** Where it comes to lie alone, or, with `isBack`, which place of the sheet comes to lie there. */
+export const bentTo = (bends: IBend[], x: number, y: number, isBack = false): TVec => {
+	if (!isBentAt(bends, x, y)) {
+		return [x, y];
+	}
+	carry(bends, x, y, isBack, true);
+	return [now[0], now[1]];
 };
 
 /** Along how many places a side of the box is followed back to the sheet. */
@@ -164,7 +222,7 @@ export const sheetShown = (bends: IBend[], box: IBounds, middle: TVec, turn: num
 		maxY: Number.NEGATIVE_INFINITY,
 	};
 	const follow = (x: number, y: number) => {
-		const [sx, sy] = bentPlace(bends, x, y, true);
+		const [sx, sy] = bentTo(bends, x, y, true);
 		const [dx, dy] = [sx - middle[0], sy - middle[1]];
 		const [u, v] = [dx * cos + dy * sin, dy * cos - dx * sin];
 		shown.minX = Math.min(shown.minX, u);

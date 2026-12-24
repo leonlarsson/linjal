@@ -10,7 +10,7 @@ import {
 	isInBox,
 } from "./patternOpArtFigures";
 import { atShareOf, MOST_CELLS, markColorsOf, type TPatternOptions } from "./patternParts";
-import { bentPlace } from "./patternWarps";
+import { bentPlace, bentTo } from "./patternWarps";
 
 /**
  * Op art's tunnels: a checkerboard rolled up round each tunnel's far end, its squares ever smaller
@@ -44,53 +44,60 @@ const boardAt = (ends: TVec[], [x, y]: TVec): TComplex =>
 		[0, 0],
 	);
 
-/** How the board runs at a place: how far it goes for a small step there, and how that changes. */
-const slopesAt = (ends: TVec[], [x, y]: TVec): [slope: TComplex, bend: TComplex] => {
-	const [slope, bend]: [TComplex, TComplex] = [
-		[0, 0],
-		[0, 0],
-	];
+/** How far on the page a small step on the board goes at a place: the step over how the board runs there. */
+const stepAt = (ends: TVec[], [x, y]: TVec, step: TComplex): TComplex => {
+	const slope: TComplex = [0, 0];
 	for (const [ex, ey] of ends) {
 		const one = over([1, 0], [x - ex, y - ey]);
-		const squared = times(one, one);
 		slope[0] += one[0];
 		slope[1] += one[1];
-		bend[0] -= squared[0];
-		bend[1] -= squared[1];
 	}
-	return [slope, bend];
-};
-
-/** How far on the page a small step on the board goes there. */
-const stepAt = (ends: TVec[], at: TVec, step: TComplex): TComplex =>
-	over(step, slopesAt(ends, at)[0]);
-
-/** What's left to go on the board from a place to a spot of it, the short way round. */
-const leftTo = (ends: TVec[], at: TVec, [out, round]: TComplex): TComplex => {
-	const [nowOut, nowRound] = boardAt(ends, at);
-	return [out - nowOut, mod(round - nowRound + Math.PI, TAU) - Math.PI];
+	return over(step, slope);
 };
 
 /**
  * The place on from one, on the same turn round, by small steps each put right after. Midway
  * between ends two turns meet and the way on parts: the nearer to that, the smaller the steps, or
- * it would come out on the other one.
+ * it would come out on the other one. All in plain numbers, since it's run several times for every
+ * side of every square.
  */
 const followed = (ends: TVec[], from: TVec, to: TComplex): TVec => {
-	let at = from;
+	let [x, y] = from;
 	for (let i = 0; i < 90; i++) {
-		const [out, round] = leftTo(ends, at, to);
+		let nowOut = 0;
+		let nowRound = 0;
+		let slopeX = 0;
+		let slopeY = 0;
+		let bendX = 0;
+		let bendY = 0;
+		for (const [ex, ey] of ends) {
+			const dx = x - ex;
+			const dy = y - ey;
+			nowOut += Math.log(Math.hypot(dx, dy) || 1e-12);
+			nowRound += Math.atan2(dy, dx);
+			const size = dx * dx + dy * dy || 1e-12;
+			const oneX = dx / size;
+			const oneY = -dy / size;
+			slopeX += oneX;
+			slopeY += oneY;
+			bendX -= oneX * oneX - oneY * oneY;
+			bendY -= oneX * oneY + oneY * oneX;
+		}
+		// What's left to go on the board, the short way round.
+		const out = to[0] - nowOut;
+		const round = mod(to[1] - nowRound + Math.PI, TAU) - Math.PI;
 		const left = Math.hypot(out, round);
 		if (left < 1e-10) {
 			break;
 		}
-		const [slope, bend] = slopesAt(ends, at);
-		const safe = (0.3 * (slope[0] ** 2 + slope[1] ** 2)) / (Math.hypot(...bend) || 1e-12);
+		const steep = slopeX ** 2 + slopeY ** 2;
+		const safe = (0.3 * steep) / (Math.hypot(bendX, bendY) || 1e-12);
 		const by = Math.min(1, Math.max(safe, 1e-7) / left);
-		const [dx, dy] = over([out * by, round * by], slope);
-		at = [at[0] + dx, at[1] + dy];
+		const size = slopeX * slopeX + slopeY * slopeY || 1e-12;
+		x += (out * by * slopeX + round * by * slopeY) / size;
+		y += (round * by * slopeX - out * by * slopeY) / size;
 	}
-	return at;
+	return [x, y];
 };
 
 /** Every place on the page that lies at one of the board, one for each end, from a guess of them. */
@@ -153,6 +160,18 @@ const MORE_HALVINGS = 6;
 /** How far inside its square an outline runs, as a share of it, so none goes right through where the way parts. */
 const JUST_INSIDE = 5e-5;
 
+/** Where a place comes to lie on the page, and what becomes of a step from it. */
+interface ITunnelSpot {
+	at: TVec;
+	stepOf: (step: TVec) => TVec;
+}
+
+/** Where a side of a square starts or ends: the place, and where that comes to lie. */
+interface ISideEnd {
+	place: TVec;
+	spot: ITunnelSpot;
+}
+
 /** The squares of every tunnel, and the hole each ends in; null where there's no tunnel. */
 export const tunnelIn = (
 	{ box, opArt, size, angle, flowShift, colors }: TPatternOptions,
@@ -178,10 +197,11 @@ export const tunnelIn = (
 	const ends: TVec[] = [];
 	for (const { x, y } of opArt.tunnels) {
 		// Where the warps carry what comes to lie there, so its hole is where it was put.
-		const [px, py] = bentPlace(sheet.bends, ...atShareOf(box, [x, y]), true);
+		const [px, py] = bentTo(sheet.bends, ...atShareOf(box, [x, y]), true);
 		ends.push(clearOf(ends, [(px - middleX) / unit, (py - middleY) / unit], hole * 4));
 	}
-	const spotAt = ([x, y]: TVec) => {
+	const placeAt = ([x, y]: TVec) => bentTo(sheet.bends, x * unit + middleX, y * unit + middleY);
+	const spotAt = ([x, y]: TVec): ITunnelSpot => {
 		const [atX, atY] = [x * unit + middleX, y * unit + middleY];
 		const [px, py, xu, yu, xv, yv] = bentPlace(sheet.bends, atX, atY);
 		return {
@@ -189,33 +209,37 @@ export const tunnelIn = (
 			stepOf: ([dx, dy]: TVec): TVec => [(xu * dx + xv * dy) * unit, (yu * dx + yv * dy) * unit],
 		};
 	};
-	/** A side of a square, from a place on the page along the board, and the place it ends at. */
+	/**
+	 * A side of a square, from a place on the page along the board, into `pieces`, and the place it
+	 * ends at, with where that comes to lie, which the next side starts from.
+	 */
 	const sideOf = (
-		from: TVec,
+		pieces: IPiece[],
+		{ place: from, spot: start }: ISideEnd,
 		a: TComplex,
 		b: TComplex,
 		halvings = MOST_HALVINGS,
-	): { pieces: IPiece[]; end: TVec } => {
+	): ISideEnd => {
 		const half: TComplex = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 		const middle = followed(ends, from, half);
 		const end = followed(ends, middle, b);
 		const third: TComplex = [(b[0] - a[0]) / 3, (b[1] - a[1]) / 3];
-		const [start, mid, stop] = [spotAt(from), spotAt(middle), spotAt(end)];
+		const [mid, stop] = [placeAt(middle), spotAt(end)];
 		const out = start.stepOf(stepAt(ends, from, third));
 		const into = stop.stepOf(stepAt(ends, end, [-third[0], -third[1]]));
 		const offOn = (axis: 0 | 1) =>
-			(start.at[axis] + stop.at[axis]) / 2 + ((out[axis] + into[axis]) * 3) / 8 - mid.at[axis];
+			(start.at[axis] + stop.at[axis]) / 2 + ((out[axis] + into[axis]) * 3) / 8 - mid[axis];
 		// Where the way parts the board all but stands still, and a step on it goes off anywhere.
 		const reach = Math.hypot(stop.at[0] - start.at[0], stop.at[1] - start.at[1]);
 		const isLost = Math.max(Math.hypot(...out), Math.hypot(...into)) > reach;
 		const isClose = Math.hypot(offOn(0), offOn(1)) < CLOSE_ENOUGH;
 		const isTiny = halvings <= 0 && reach < CLOSE_ENOUGH * 10;
 		if (isLost ? isTiny || halvings === -MORE_HALVINGS : isClose || halvings <= 0) {
-			return { pieces: [{ to: stop.at, handles: isLost ? null : [out, into] }], end };
+			pieces.push({ to: stop.at, handles: isLost ? null : [out, into] });
+			return { place: end, spot: stop };
 		}
-		const first = sideOf(from, a, half, halvings - 1);
-		const second = sideOf(first.end, half, b, halvings - 1);
-		return { pieces: [...first.pieces, ...second.pieces], end: second.end };
+		const halfway = sideOf(pieces, { place: from, spot: start }, a, half, halvings - 1);
+		return sideOf(pieces, halfway, half, b, halvings - 1);
 	};
 	// How deep each hole starts on the board, and how far out the box's corners lie.
 	const depths = ends.map((end, i) =>
@@ -264,7 +288,7 @@ export const tunnelIn = (
 			return { to: to.at, handles: [from.on, [-to.on[0], -to.on[1]]] };
 		});
 		// Over the squares, which its rim runs across.
-		return { loop: null, over: { start: onRim(0).at, pieces }, turn: 0, middle: spotAt(end).at };
+		return { loop: null, over: { start: onRim(0).at, pieces }, turn: 0, middle: placeAt(end) };
 	};
 	const inked: IInked[] = [];
 	const deepest = Math.min(...depths);
@@ -304,29 +328,28 @@ export const tunnelIn = (
 					[from, round],
 				];
 				const pieces: IPiece[] = [];
-				let at = place;
+				const start: ISideEnd = { place, spot: spotAt(place) };
+				let at = start;
 				let middle: TVec = [0, 0];
 				// Round a place between two ends a square goes round twice before it's back at its start.
 				for (let lap = 0; lap < count; lap++) {
-					isTaken[nearestTo(at, places)] = true;
+					isTaken[nearestTo(at.place, places)] = true;
 					corners.forEach((corner, c) => {
 						if (lap === 0) {
-							middle = [middle[0] + at[0] / 4, middle[1] + at[1] / 4];
+							middle = [middle[0] + at.place[0] / 4, middle[1] + at.place[1] / 4];
 						}
-						const side = sideOf(at, corner, corners[(c + 1) % 4]);
-						pieces.push(...side.pieces);
-						at = side.end;
+						at = sideOf(pieces, at, corner, corners[(c + 1) % 4]);
 					});
-					if (isTaken[nearestTo(at, places)]) {
+					if (isTaken[nearestTo(at.place, places)]) {
 						break;
 					}
 				}
-				const loop: ILoop = { start: spotAt(place).at, pieces };
+				const loop: ILoop = { start: start.spot.at, pieces };
 				if (isInBox(loop, box)) {
 					inked.push({
 						loop,
 						turn: mod(Math.floor(j / 2) + Math.floor(k / 2), turns),
-						middle: spotAt(middle).at,
+						middle: placeAt(middle),
 					});
 				}
 			});

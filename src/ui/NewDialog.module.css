@@ -10,27 +10,6 @@
 	padding-top: 4px;
 }
 
-/* The columns are only there to group their blocks: the blocks are placed on the grid. */
-.side,
-.main {
-	display: contents;
-}
-
-/* On the start page the two columns are stacks of their own, so a tall block in one leaves no
-   gap in the other. */
-.screen[data-page] {
-	grid-template-rows: none;
-	align-items: start;
-}
-
-.screen[data-page] .side,
-.screen[data-page] .main {
-	display: flex;
-	flex-direction: column;
-	gap: 24px;
-	min-width: 0;
-}
-
 .blank {
 	grid-area: 1 / 1;
 }
@@ -106,14 +85,8 @@
 	height: 18px;
 }
 
-/* A solid shape, so it can't pass for a checkbox. */
-.sizeShape {
-	box-sizing: border-box;
-	background: var(--text-faint);
-}
-
-.size[aria-pressed="true"] .sizeShape {
-	background: var(--text);
+.size[aria-pressed="true"] {
+	--glyph-color: var(--text);
 }
 
 .sizeName {
@@ -143,8 +116,7 @@
 
 .cards {
 	display: grid;
-	/* Wider where there's room for it: the start page says how wide. */
-	grid-template-columns: repeat(auto-fill, minmax(var(--card-min-width, 100px), 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
 	gap: 12px;
 }
 
@@ -166,23 +138,21 @@
 	background: var(--bg);
 }
 
-/* On the start page the page itself is that dark: each picture gets a tile of its own, so the
-   name under it lines up with something. */
-.screen[data-page] .cardThumb {
-	background: var(--surface);
-}
-
 .card:hover .cardThumb {
 	outline: 1px solid var(--text-muted);
 	/* Inside the picture: the list clips anything drawn outside its edge. */
 	outline-offset: -1px;
 }
 
-.thumb {
+.cardThumb img,
+.rowThumb {
+	aspect-ratio: 4 / 3;
+}
+
+.cardThumb img {
 	display: block;
 	width: 100%;
-	height: 100%;
-	aspect-ratio: 4 / 3;
+	object-fit: contain;
 }
 
 .cardName {
@@ -209,11 +179,6 @@
 	overflow-y: auto;
 	border-top: 1px solid var(--border);
 	list-style: none;
-}
-
-/* The start page scrolls as a whole. */
-.screen[data-page] .rows {
-	max-height: none;
 }
 
 .row {

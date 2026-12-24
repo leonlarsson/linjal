@@ -2,6 +2,48 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 	<url><loc>https://linjal.app/</loc></url>
 	<url><loc>https://linjal.app/patterns</loc></url>
+	<url><loc>https://linjal.app/patterns/triangles</loc></url>
+	<url><loc>https://linjal.app/patterns/shards</loc></url>
+	<url><loc>https://linjal.app/patterns/splinters</loc></url>
+	<url><loc>https://linjal.app/patterns/cells</loc></url>
+	<url><loc>https://linjal.app/patterns/squares</loc></url>
+	<url><loc>https://linjal.app/patterns/hexagons</loc></url>
+	<url><loc>https://linjal.app/patterns/cubes</loc></url>
+	<url><loc>https://linjal.app/patterns/bricks</loc></url>
+	<url><loc>https://linjal.app/patterns/herringbone</loc></url>
+	<url><loc>https://linjal.app/patterns/chevrons</loc></url>
+	<url><loc>https://linjal.app/patterns/quilt</loc></url>
+	<url><loc>https://linjal.app/patterns/penrose</loc></url>
+	<url><loc>https://linjal.app/patterns/stripes</loc></url>
+	<url><loc>https://linjal.app/patterns/rays</loc></url>
+	<url><loc>https://linjal.app/patterns/waves</loc></url>
+	<url><loc>https://linjal.app/patterns/peaks</loc></url>
+	<url><loc>https://linjal.app/patterns/steps</loc></url>
+	<url><loc>https://linjal.app/patterns/rings</loc></url>
+	<url><loc>https://linjal.app/patterns/plaid</loc></url>
+	<url><loc>https://linjal.app/patterns/scales</loc></url>
+	<url><loc>https://linjal.app/patterns/arches</loc></url>
+	<url><loc>https://linjal.app/patterns/color-wash</loc></url>
+	<url><loc>https://linjal.app/patterns/bubbles</loc></url>
+	<url><loc>https://linjal.app/patterns/dots</loc></url>
+	<url><loc>https://linjal.app/patterns/blobs</loc></url>
+	<url><loc>https://linjal.app/patterns/confetti</loc></url>
+	<url><loc>https://linjal.app/patterns/contours</loc></url>
+	<url><loc>https://linjal.app/patterns/truchet</loc></url>
+	<url><loc>https://linjal.app/patterns/flow</loc></url>
+	<url><loc>https://linjal.app/patterns/heat-map</loc></url>
+	<url><loc>https://linjal.app/patterns/ridgelines</loc></url>
+	<url><loc>https://linjal.app/patterns/dither</loc></url>
+	<url><loc>https://linjal.app/patterns/nu-industrial</loc></url>
+	<url><loc>https://linjal.app/patterns/sashiko</loc></url>
+	<url><loc>https://linjal.app/patterns/weave</loc></url>
+	<url><loc>https://linjal.app/patterns/one-line</loc></url>
+	<url><loc>https://linjal.app/patterns/op-art</loc></url>
+	<url><loc>https://linjal.app/patterns/isometric-city</loc></url>
+	<url><loc>https://linjal.app/patterns/pixel-land</loc></url>
+	<url><loc>https://linjal.app/patterns/guilloche</loc></url>
+	<url><loc>https://linjal.app/patterns/botanical</loc></url>
+	<url><loc>https://linjal.app/patterns/engraving</loc></url>
 	<url><loc>https://linjal.app/template/prism</loc></url>
 	<url><loc>https://linjal.app/template/kaleidoscope</loc></url>
 	<url><loc>https://linjal.app/template/neon-street</loc></url>

@@ -1,0 +1,21 @@
+{
+	"name": "Cutouts",
+	"note": "Large blobs in four earthy colors on cream: they let a little of each other through, so every overlap is one more color.",
+	"v": 7,
+	"pattern": {
+		"kind": "blobs",
+		"seed": 4,
+		"count": 14,
+		"size": 150,
+		"stray": 0.6,
+		"colors": [
+			"#f3e9da",
+			"#c8694a",
+			"#2f4a43",
+			"#e2b45c",
+			"#9fb3a1"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

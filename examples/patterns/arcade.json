@@ -1,0 +1,25 @@
+{
+	"name": "Arcade",
+	"note": "Cubes this large are read one by one: a gradient out from a dark corner through violet and pink lights them as if from the far side.",
+	"v": 9,
+	"pattern": {
+		"kind": "cubes",
+		"seed": 2,
+		"size": 240,
+		"coloring": "gradient",
+		"gradientShape": "radial",
+		"center": [
+			0.78,
+			0.8
+		],
+		"shadeStrength": 1,
+		"colors": [
+			"#1b1140",
+			"#5a2be0",
+			"#ff3d9a",
+			"#ffb52e"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

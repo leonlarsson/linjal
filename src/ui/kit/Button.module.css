@@ -26,6 +26,13 @@
 	font-size: 12px;
 }
 
+/* The main action of a page to read, beside a title many times its size. */
+.button[data-size="lg"] {
+	height: 36px;
+	padding: 0 16px;
+	font-size: 14px;
+}
+
 .button[data-size="sm"] {
 	height: 24px;
 	padding: 0 8px;

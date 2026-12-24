@@ -41,6 +41,9 @@ export const enlarged = (list: IDisplayList, by: number): IDisplayList => {
 			if (segment[0] === "D") {
 				return ["D", segment[1], segment[2] * by, segment[3].map((value) => value * by)];
 			}
+			if (segment[0] === "R") {
+				return ["R", segment[1].map((value) => value * by)];
+			}
 			return segment.map((value) =>
 				typeof value === "number" ? value * by : value,
 			) as unknown as TSegment;
@@ -168,36 +171,55 @@ const piecesOf = (path: TPath): [TVec, TVec][] => {
 	return pieces;
 };
 
-/** How far apart two outlines may lie, in px, that were only cut more or less finely. */
-const NEAR_ENOUGH = 0.6;
+/** How far one outline can leave another by a finer cut alone. */
+const MOST_STRAY = 0.6;
+
+/** How far the outline whose pieces these are is from each of some spots, at the most. */
+const farthestFrom = (pieces: [TVec, TVec][], spots: TVec[]) => {
+	// Looked up by squares of the page, each piece in every one it's near, since a picture made
+	// of lines has outlines of many thousand pieces.
+	const side = 8;
+	const near = new Map<string, [TVec, TVec][]>();
+	for (const piece of pieces) {
+		const { minX, minY, maxX, maxY } = boundsOf(piece);
+		const [right, bottom] = [maxX + MOST_STRAY, maxY + MOST_STRAY].map((end) =>
+			Math.floor(end / side),
+		);
+		for (let i = Math.floor((minX - MOST_STRAY) / side); i <= right; i++) {
+			for (let j = Math.floor((minY - MOST_STRAY) / side); j <= bottom; j++) {
+				const key = `${i},${j}`;
+				const known = near.get(key);
+				if (known) {
+					known.push(piece);
+				} else {
+					near.set(key, [piece]);
+				}
+			}
+		}
+	}
+	const awayFrom = (some: [TVec, TVec][], spot: TVec) =>
+		some.reduce(
+			(least, [p, q]) => Math.min(least, distance(nearestOnSegment(p, q, spot).point, spot)),
+			Number.POSITIVE_INFINITY,
+		);
+	return spots.reduce((most, spot) => {
+		const here = near.get(`${Math.floor(spot[0] / side)},${Math.floor(spot[1] / side)}`) ?? [];
+		const away = awayFrom(here, spot);
+		// None in its square is close enough: how far it is, is asked of them all.
+		return Math.max(most, away < MOST_STRAY ? away : awayFrom(pieces, spot));
+	}, 0);
+};
 
 /** Says so when either outline leaves the other by more than a finer cut can account for. */
 const strayOf = (a: TPath, b: TPath, at: string, seen: IBounds | null): string | null => {
 	const [ours, theirs] = [piecesOf(a), piecesOf(b)];
 	const isSeen = ([x, y]: TVec) =>
 		!seen || (x >= seen.minX && x <= seen.maxX && y >= seen.minY && y <= seen.maxY);
-	/** How far the farthest spot lies from the other outline: 0 where all are near enough. */
-	const far = (from: [TVec, TVec][], other: [TVec, TVec][]) => {
-		let farthest = 0;
-		// The next spot is most often by the piece the last one was, so it's looked for from there.
-		let last = 0;
-		for (const [spot] of from.filter(([one]) => isSeen(one))) {
-			let least = Number.POSITIVE_INFINITY;
-			for (let i = 0; i < other.length && least >= NEAR_ENOUGH; i++) {
-				const at = (last + i) % other.length;
-				const [p, q] = other[at];
-				const off = distance(nearestOnSegment(p, q, spot).point, spot);
-				if (off < least) {
-					least = off;
-					last = off < NEAR_ENOUGH ? at : last;
-				}
-			}
-			farthest = least < NEAR_ENOUGH ? farthest : Math.max(farthest, least);
-		}
-		return farthest;
-	};
-	const stray = Math.max(far(ours, theirs), far(theirs, ours));
-	return stray < NEAR_ENOUGH ? null : `${at}: the outlines are ${stray.toFixed(2)} apart`;
+	const stray = Math.max(
+		farthestFrom(theirs, ours.map(([spot]) => spot).filter(isSeen)),
+		farthestFrom(ours, theirs.map(([spot]) => spot).filter(isSeen)),
+	);
+	return stray < MOST_STRAY ? null : `${at}: the outlines are ${stray.toFixed(2)} apart`;
 };
 
 /**

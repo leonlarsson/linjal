@@ -15,7 +15,7 @@ import type { TPatternMood } from "./patternOwnSettings";
 import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./patternRepeats";
 import { withSkyKeptInSight, withSkyPlacedAnew } from "./patternSky";
 import {
-	colorsFor,
+	colorSetPatch,
 	MARK_SHAPE_NAMES,
 	PATTERN_COLOR_SETS,
 	patternKindOf,
@@ -165,12 +165,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 					? { name: "", colors: randomColors(Math.floor(random() * 1e6)) }
 					: pickFrom(sets, random);
 			return {
-				settings: {
-					...settings,
-					colors: colorsFor(settings.kind, set.colors),
-					colorShares: [],
-					lineColor: null,
-				},
+				settings: { ...settings, ...colorSetPatch(settings, set), lineColor: null },
 				change: set.name ? `${set.name} colors` : "Other colors",
 			};
 		};

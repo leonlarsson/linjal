@@ -19,7 +19,13 @@ export const drawVariation = async (
 	width: number,
 ): Promise<IVariationPicture> => {
 	const list = buildDisplayList(docOfPicture(picture), 0);
-	const read = renderToCanvas(list, LOOK_WIDTH / list.width);
+	const { settings } = picture;
+	// What it looks like is asked of the pattern itself: under one finish, all would look alike.
+	const plain =
+		settings.finishes.length === 0
+			? list
+			: buildDisplayList(docOfPicture({ ...picture, settings: { ...settings, finishes: [] } }), 0);
+	const read = renderToCanvas(plain, LOOK_WIDTH / list.width);
 	const pixels = read.getContext("2d")?.getImageData(0, 0, read.width, read.height).data;
 	return {
 		look: lookOfPixels(pixels ?? [], read.width, pixels ? read.height : 0),
