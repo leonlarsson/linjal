@@ -55,8 +55,6 @@ interface IEaselProps {
 	tint: number;
 	/** Its one line isn't anyone's yet: it's drawn as the place comes into view. */
 	drawsItself: boolean;
-	/** What was drawn by itself is there, whole. */
-	onDrawnItself: () => void;
 	onStart: () => void;
 	/** Where the line has been since, as it's drawn. */
 	onSpots: (spots: TVec[]) => void;
@@ -126,7 +124,6 @@ export const Easel = ({
 	copyCount,
 	tint,
 	drawsItself,
-	onDrawnItself,
 	onStart,
 	onSpots,
 	onLine,
@@ -313,7 +310,6 @@ export const Easel = ({
 			return;
 		}
 		if (isStill) {
-			onDrawnItself();
 			return;
 		}
 		shown.style.opacity = "0";
@@ -342,7 +338,6 @@ export const Easel = ({
 			shown.style.opacity = "";
 			ink.current?.clear();
 			if (isWhole) {
-				onDrawnItself();
 				turnOnce();
 			}
 		};

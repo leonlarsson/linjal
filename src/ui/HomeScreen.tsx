@@ -76,10 +76,7 @@ const FirstScreen = ({ kept, read, isReturning }: IFirstScreenProps) => {
 	const last = kept?.[0];
 	const echo = useRef<ILineEcho>(null);
 	const lines = useDrawnLines(echo);
-	const { moving, still } = patternsOfVisit();
-	const [isDrawnItself, setDrawnItself] = useState(false);
-	const showsOwn = !showsLast && (lines.hasDrawn || lines.isDrawing);
-	const isMoving = !showsOwn && (showsLast || lines.isOwn || isDrawnItself);
+	const { large, still } = patternsOfVisit();
 	const own = { lines: showsLast ? [] : lines.own, colors: lines.colors };
 	const swap = useRef<HTMLButtonElement>(null);
 	const hasSwapped = useRef(false);
@@ -134,7 +131,6 @@ const FirstScreen = ({ kept, read, isReturning }: IFirstScreenProps) => {
 								copyCount={Number(lines.repeats)}
 								tint={lines.tint}
 								drawsItself={!lines.isOwn}
-								onDrawnItself={() => setDrawnItself(true)}
 								onStart={lines.begin}
 								onSpots={lines.add}
 								onLine={lines.end}
@@ -158,8 +154,7 @@ const FirstScreen = ({ kept, read, isReturning }: IFirstScreenProps) => {
 				>
 					<GrowingPatternTile
 						ref={echo}
-						piece={moving}
-						isMoving={isMoving}
+						piece={large}
 						look={LARGE_LOOK}
 						awaitsLines={!showsLast}
 						{...own}
