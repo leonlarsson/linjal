@@ -24,10 +24,11 @@ const madeInTurn = (
 ) => {
 	const made: number[] = [];
 	for (let i = 0; i < most; i++) {
-		const place = frames.next({ now, lag, stride, inHand: NONE });
-		if (place === null) {
+		const next = frames.next({ now, lag, stride, inHand: NONE });
+		if (next === null) {
 			return made;
 		}
+		const { place } = next;
 		frames.keep(place, place, 10, now);
 		made.push(place);
 	}
@@ -40,6 +41,18 @@ describe("a loop's frames", () => {
 		expect(made.slice(0, 6)).toEqual([4, 8, 0, 2, 6, 10]);
 		expect([...made].sort((a, b) => a - b)).toEqual([...Array(12).keys()]);
 		expect([strideFor(200), strideFor(40), strideFor(20), strideFor(1)]).toEqual([1, 2, 4, 8]);
+	});
+
+	it("can wait once the loop is whole at 30 a second, or made well ahead", () => {
+		const frames = newLoopFrames<number>(loopOf(200), 10_000);
+		const at = (stride: number) => frames.next({ now: 0, lag: 2, stride, inHand: NONE });
+		madeInTurn(frames, { stride: 4, most: 50 });
+		expect(at(4)).toEqual({ place: 2, canWait: false });
+		madeInTurn(frames, { stride: 4, most: 50 });
+		expect(at(4)).toEqual({ place: 3, canWait: true });
+		expect(at(1)).toEqual({ place: 3, canWait: false });
+		madeInTurn(frames, { most: 60 });
+		expect(at(1)?.canWait).toBe(true);
 	});
 
 	it("are kept as many as there's room for: those ahead, and none made over and over", () => {
@@ -60,7 +73,7 @@ describe("a loop's frames", () => {
 			loopOf(12, (frame) => Math.floor(frame / 4)),
 			1000,
 		);
-		expect(frames.next({ now: 9, lag: 0, stride: 8, inHand: NONE })).toBe(9);
+		expect(frames.next({ now: 9, lag: 0, stride: 8, inHand: NONE })?.place).toBe(9);
 		expect(madeInTurn(frames, {})).toHaveLength(3);
 		expect(frames.nearest(11, 0)?.made).toBe(frames.nearest(8, 0)?.made);
 	});

@@ -56,6 +56,9 @@ export const frameNowOf = ({ count, clock }: IPatternLoop) => {
 	return clock.isRunning() ? frame % count : Math.min(frame, count);
 };
 
+/** How many frames ahead of the playhead are enough for a loop that's made as fast as it plays. */
+const WELL_AHEAD = 90;
+
 /**
  * How many frames apart to make them, so they're there in time and evenly spaced: made one after
  * another by workers that can't keep up, they'd come in bursts. `perSecond` is how many are made.
@@ -76,6 +79,15 @@ interface INextFrame {
 	inHand: ReadonlySet<number>;
 	/** The frame at the playhead alone: nothing plays. */
 	isOne?: boolean;
+}
+
+export interface IFrameToMake {
+	place: number;
+	/**
+	 * Nothing waits for it: it's far ahead, or one of those between that make 60 a second of a loop
+	 * whole at 30. Making it mustn't hold up what plays.
+	 */
+	canWait: boolean;
 }
 
 /**
@@ -143,16 +155,16 @@ export const newLoopFrames = <T>(
 			}
 		},
 		/**
-		 * The place of the frame to make next: the one it's held on first, then those the playhead
+		 * The frame to make next, by its place: the one it's held on first, then those the playhead
 		 * comes to, `stride` apart. Once the loop is whole at that, those between, if there's room
 		 * for all of them. Null when all that's wanted is there.
 		 */
-		next: ({ now, lag, stride, inHand, isOne }: INextFrame): number | null => {
+		next: ({ now, lag, stride, inHand, isOne }: INextFrame): IFrameToMake | null => {
 			const isWanted = (place: number) => !kept.has(place) && !inHand.has(place);
 			if (lag === 0 || isOne) {
 				const held = placeOf(now);
 				if (isWanted(held) || isOne) {
-					return isWanted(held) ? held : null;
+					return isWanted(held) ? { place: held, canWait: false } : null;
 				}
 			}
 			const room = kept.size === 0 ? count : Math.floor((mostBytes / bytes) * kept.size);
@@ -167,7 +179,8 @@ export const newLoopFrames = <T>(
 				for (let slot = 0; slot < most; slot++) {
 					const place = placeOf(((first + slot) % slots) * every);
 					if (isWanted(place)) {
-						return place;
+						const isBetween = every === 1 && stride > 1;
+						return { place, canWait: isBetween || (stride === 1 && slot > WELL_AHEAD) };
 					}
 				}
 			}

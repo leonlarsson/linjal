@@ -138,20 +138,26 @@ export const usePatternList = (
 			}
 			const { loop: from, frames } = played;
 			const runs = from.clock.isRunning() && !isResting.current;
-			const place = frames.next({
+			// A tenth is left over for what else the computer does.
+			const stride = strideFor((workers.current.length * 900) / frameTime.current);
+			const next = frames.next({
 				now: frameNowOf(from),
 				// One takes that long, and one more to be safe.
 				lag: runs ? Math.min(Math.ceil((frameTime.current / 1000) * PLAYED_FRAME_RATE) + 1, 60) : 0,
-				// A tenth is left over for what else the computer does.
-				stride: strideFor((workers.current.length * 900) / frameTime.current),
+				stride,
 				inHand: new Set(
 					[...making.current.values()].flatMap((one) => (one.frames === frames ? one.place : [])),
 				),
 				isOne: isResting.current,
 			});
-			if (place === null) {
+			// What can wait is made by no more workers than it takes to keep up: the rest of the
+			// computer is for showing what's there.
+			const enough =
+				stride > 1 ? 1 : Math.ceil((frameTime.current / 1000) * PLAYED_FRAME_RATE * 1.1);
+			if (!next || (next.canWait && making.current.size >= enough)) {
 				return;
 			}
+			const { place } = next;
 			const id = nextId.current++;
 			making.current.set(id, { place, frames });
 			busy.current.set(made, { id, since });
