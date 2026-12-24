@@ -80,9 +80,9 @@ const drawnOf = (key: string): IDrawnSets => {
 /**
  * The pattern in hand in each set of colors, by `colorSetKey()`: the same part of it in all of
  * them, `size` pixels large. They're drawn one after the other, however long a pattern takes, and
- * no more of them once it changes. While a slider is dragged the last ones stay, until those of the
- * pattern as it is now take their places; any other change (Remix, another style, an example) is
- * another pattern, which starts with none, so no set shows a pattern that's gone.
+ * no more of them once it changes. While a slider is dragged the last ones stay, and after Shuffle,
+ * until those of the pattern as it is now take their places; any other change (Remix, another style,
+ * an example) is another pattern, which starts with none, so no set shows a pattern that's gone.
  */
 export const useColorSetPictures = (
 	settings: TPatternSettings,
@@ -94,9 +94,13 @@ export const useColorSetPictures = (
 	// Whatever its own colors are, it's one pattern: in any set, it's the same. What lies over all of
 	// it says nothing about its colors.
 	const uncolored = { ...settings, finishes: [], ...colorSetPatch(settings, sets[0]) };
-	const key = JSON.stringify([uncolored, picture.width, picture.height]);
+	const keyOf = (of: typeof uncolored) => JSON.stringify([of, picture.width, picture.height]);
+	const key = keyOf(uncolored);
 	const [shown, setShown] = useState({ of: uncolored, key, pictures: NO_PICTURES });
-	const isStill = (now: typeof shown) => now.key === key || isOnlyNudged(now.of, uncolored);
+	const isStill = (now: typeof shown) =>
+		now.key === key ||
+		isOnlyNudged(now.of, uncolored) ||
+		keyOf({ ...now.of, seed: uncolored.seed }) === key;
 	useEffect(() => {
 		if (!isNear) {
 			return;
