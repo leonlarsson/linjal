@@ -9,6 +9,8 @@ import { useEditor } from "./store";
  */
 export const usePlayback = () => {
 	const isPlaying = useEditor((state) => state.isPlaying);
+	// Another preview goes on from where the playhead is, or was put for it.
+	const preview = useEditor((state) => state.preview);
 	useEffect(() => {
 		if (!isPlaying) {
 			return;
@@ -18,7 +20,7 @@ export const usePlayback = () => {
 		let frame = 0;
 		const tick = () => {
 			const state = useEditor.getState();
-			const { duration } = state.doc.animation;
+			const duration = state.preview?.loopLength ?? state.doc.animation.duration;
 			const time = (from + (performance.now() - started) / 1000) % duration;
 			if (state.preferences.playsInFrames) {
 				state.setTime(time);
@@ -29,5 +31,5 @@ export const usePlayback = () => {
 		};
 		frame = requestAnimationFrame(tick);
 		return () => cancelAnimationFrame(frame);
-	}, [isPlaying]);
+	}, [isPlaying, preview]);
 };

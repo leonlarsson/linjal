@@ -10,6 +10,7 @@ import { lineOfShape, sceneOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
 import { makeGroup, newShape } from "#/doc/makers";
 import { moveOrigin } from "#/doc/operations";
+import { withWordsInStep } from "#/doc/readyMotions/keepUp";
 import {
 	FONT_IDS,
 	type TDoc,
@@ -615,7 +616,8 @@ const textsOnTheirLines = (before: TDoc, next: TDoc): TDoc => {
 		: { ...next, shapes: next.shapes.map((shape) => changes.get(shape.id) ?? shape) };
 };
 
-setDocFollower(textsOnTheirLines);
+// A text is laid along its line first: its letters in a ready-made motion are cut from that.
+setDocFollower((before, next) => withWordsInStep(before, textsOnTheirLines(before, next)));
 setDocOpened(bringTextsUpToDate);
 
 /** Whether a shape can carry a text along it: anything drawn with lines, but not a text or an image. */

@@ -46,6 +46,54 @@ export const fitArtboard = () => {
 	});
 };
 
+/** A part of the canvas, in screen pixels from its corner. */
+export interface IRoom {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+/** Room smaller than this on either side isn't worth moving the artboard into. */
+const LEAST_ROOM = 120;
+
+/**
+ * Shows the whole artboard in a part of the canvas: what a panel lying over the rest leaves in
+ * view. It's never brought closer than it is. Gives back a way to put the view back, for when
+ * the panel goes, which does nothing where the view was moved since.
+ */
+export const fitArtboardInto = (room: IRoom): (() => void) => {
+	const { doc, view: before, setView } = editor();
+	const isInside =
+		before.x >= room.x &&
+		before.y >= room.y &&
+		before.x + doc.width * before.zoom <= room.x + room.width &&
+		before.y + doc.height * before.zoom <= room.y + room.height;
+	if (isInside || room.width < LEAST_ROOM || room.height < LEAST_ROOM) {
+		return () => {};
+	}
+	const margin = Math.min(32, Math.min(room.width, room.height) * 0.08);
+	const zoom = Math.max(
+		Math.min(
+			(room.width - margin * 2) / doc.width,
+			(room.height - margin * 2) / doc.height,
+			before.zoom,
+		),
+		MIN_ZOOM,
+	);
+	setView({
+		zoom,
+		x: room.x + (room.width - doc.width * zoom) / 2,
+		y: room.y + (room.height - doc.height * zoom) / 2,
+	});
+	const moved = editor().view;
+	return () => {
+		if (editor().view === moved) {
+			setView(before);
+		}
+	};
+};
+
 /** Less of the canvas than this, along the side it's longest on, is too small to work on. */
 const SMALLEST_SHARE = 0.25;
 

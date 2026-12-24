@@ -677,6 +677,21 @@ const AnimateChapter = () => (
 			</p>
 
 			<p>
+				<b>Animation → Add motion</b> (Shift+K, or the panel's <b>Motion</b> tab) shows your own
+				drawing moving in many ways at once: drawn line by line, popping up part by part, dropping
+				in, catching the light. Pick one and it plays large on the canvas. <b>Length</b>,{" "}
+				<b>Amount</b>, <b>Order</b> (which parts go first) and <b>Parts</b> (what moves by itself)
+				shape it, and <b>Goes out</b> says whether it leaves again before the loop starts over or
+				stays, to be exported to play once. It's put on the whole drawing or on what's selected, and{" "}
+				<b>Add another</b> joins one that comes in with one that stays alive. What you get is
+				ordinary keyframes and effects, to change as you like. The same command is then{" "}
+				<b>Change motion</b>: it makes them anew from other settings, and asks first where you
+				changed them by hand. Keyframes you made yourself are left alone. A text that moves letter
+				by letter stays a text: double-click a letter, or press <b>Edit text</b>, to change its
+				words, and the new letters move as the old ones did.
+			</p>
+
+			<p>
 				Drag across the lanes to select keyframes, then drag one to move them all. Hold{" "}
 				<Kbd>Alt</Kbd> while dragging and they stretch instead, about the far end of what's
 				selected: two seconds of motion become three. <b>Animation → Reverse keyframes</b> plays the
