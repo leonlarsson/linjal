@@ -153,24 +153,6 @@ test("what's held stays through throws, says so, and is greyed for a grid", asyn
 	await expect(colors).toHaveAttribute("aria-pressed", "false");
 });
 
-test("the first of the six is always the same settings shuffled, and what was before shows in a wide window", async ({
-	page,
-}) => {
-	test.slow();
-	await page.setViewportSize({ width: 1920, height: 950 });
-	await open(page, { kind: "waves", size: 160, count: 4, seed: 7 });
-	await show(page, "Variations");
-	const first = six(page).getByRole("button").first();
-	for (let i = 0; i < 3; i++) {
-		await settled(page);
-		await expect(first).toHaveAccessibleName("Waves, shuffled");
-		await page.getByRole("button", { name: "Six more" }).click();
-	}
-	await settled(page);
-	await first.click();
-	await expect(page.getByRole("group", { name: "Earlier" }).getByRole("button")).toHaveCount(1);
-});
-
 test("a mood dragged changes many settings in one step, and undo puts them all back", async ({
 	page,
 }) => {

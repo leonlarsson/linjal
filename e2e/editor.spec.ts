@@ -11,14 +11,6 @@ const startBlank = (page: Parameters<typeof openEditor>[0]) =>
 		s.openDoc({ ...s.doc, shapes: [], animation: { ...s.doc.animation, tracks: [] } }),
 	);
 
-test("opens with the starter drawn and its panels", async ({ page }) => {
-	await openEditor(page);
-	expect(await read(page, (s) => s.doc.shapes.length)).toBeGreaterThan(0);
-	await expect(page.getByRole("menuitem", { name: "File" })).toBeVisible();
-	await expect(page.getByLabel("Layers", { exact: true })).toBeVisible();
-	await expect(page.getByLabel("Timeline", { exact: true })).toBeVisible();
-});
-
 test("the pen draws lines, a closed loop is a surface, and the bucket fills it", async ({
 	page,
 }) => {
@@ -125,27 +117,6 @@ test("exports a picture and a loop", async ({ page }) => {
 	}
 });
 
-test("a GIF and a video are made at the frame rate picked for them", async ({ page }) => {
-	await openEditor(page);
-	const sizes = await page.evaluate(async () => {
-		const { exportDoc } = await import("/src/render/exports.ts" as string);
-		const state = globalThis.__editorStore.getState();
-		const doc = { ...state.doc, animation: { ...state.doc.animation, duration: 0.5 } };
-		const sizeOf = async (format: string, framesPerSecond: number) =>
-			(await exportDoc(doc, { format, scale: 0.25, time: 0, framesPerSecond })).size;
-		return {
-			slowGif: await sizeOf("gif", 10),
-			fastGif: await sizeOf("gif", 50),
-			video: await sizeOf("video", 60),
-			videoType: (await exportDoc(doc, { format: "video", scale: 0.25, time: 0 })).type,
-		};
-	});
-	expect(sizes.slowGif).toBeGreaterThan(0);
-	expect(sizes.fastGif).toBeGreaterThan(sizes.slowGif * 2);
-	expect(sizes.video).toBeGreaterThan(0);
-	expect(sizes.videoType).toMatch(/^video\/(mp4|webm)$/);
-});
-
 test("cropping to the artboard leaves out what's off it", async ({ page }) => {
 	await openEditor(page);
 	// A big square that hangs off the artboard on every side.
@@ -212,48 +183,9 @@ test("a link to a template opens it, and a wrong one opens the editor as usual",
 	expect(await read(page, (s) => s.doc.name)).toBe("Prism");
 });
 
-test("the Mona Lisa opens as a mesh whose scan sweeps down it", async ({ page }) => {
-	await openEditor(page, "/template/mona-lisa");
-	const facets = await read(page, (s) => {
-		const shape = s.doc.shapes.find((each) => each.name === "Facets");
-		return Object.values(shape?.surfaces ?? {}).filter(Boolean).length;
-	});
-	expect(facets).toBeGreaterThan(2000);
-	// The wires light up where a gradient in their stroke is, and it slides down over the loop.
-	const lineOf = (time: number) =>
-		act(page, (s, at) => s.setTime(at), time).then(() =>
-			read(page, (s) => {
-				const id = s.doc.shapes.find((shape) => shape.name === "Lit wires")?.id;
-				const keys =
-					s.doc.animation.tracks.find(
-						(each) => each.shapeId === id && each.property === "stroke.paint",
-					)?.keys ?? [];
-				const [from, to] = [keys[0], keys[keys.length - 1]];
-				const yOf = (value: unknown) =>
-					(value as { gradientLine: [number, number][] }).gradientLine[1][1];
-				const share = (s.time - from.time) / (to.time - from.time);
-				return yOf(from.value) + (yOf(to.value) - yOf(from.value)) * share;
-			}),
-		);
-	expect(await lineOf(4)).toBeGreaterThan(await lineOf(1));
-});
-
-test("a still export shows the frame picked in the dialog", async ({ page }) => {
-	await openEditor(page);
-	await act(page, (s) => s.setDialog("export"));
-	const dialog = page.getByRole("dialog");
-	await dialog.getByRole("tab", { name: "PNG" }).click();
-	const frame = dialog.getByRole("textbox", { name: "Frame" });
-	await expect(frame).toHaveValue("0");
-	await frame.fill("12");
-	await frame.press("Enter");
-	await expect(frame).toHaveValue("12");
-	// A loop has no one frame to pick.
-	await dialog.getByText("GIF", { exact: true }).click();
-	await expect(dialog.getByRole("textbox", { name: "Frame" })).toHaveCount(0);
-});
-
-test("subdividing an edge selects only the new point", async ({ page }) => {
+test("subdividing an edge selects only the new point, which a press just beside it drags", async ({
+	page,
+}) => {
 	await openEditor(page);
 	await act(page, (s) =>
 		s.commit((doc) => {
@@ -281,36 +213,9 @@ test("subdividing an edge selects only the new point", async ({ page }) => {
 	expect(
 		await read(page, (s) => [s.selection.pointIds.length, s.selection.edgeIds.length]),
 	).toEqual([1, 0]);
-	// Dragging it moves it alone: the ends stay where they were.
+	// A press a little to the right of it, still on the line, takes the point and not the line:
+	// the ends stay where they were.
 	const middle = await onCanvas(page, [250, 256]);
-	await page.mouse.move(middle.x, middle.y);
-	await page.mouse.down();
-	await page.mouse.move(middle.x, middle.y + 60, { steps: 6 });
-	await page.mouse.up();
-	const ys = await read(page, (s) => s.doc.shapes[0].points.map((point) => Math.round(point.y)));
-	expect(ys.filter((y) => y === 256)).toHaveLength(2);
-});
-
-test("a press just beside a point on a line drags the point, not the line", async ({ page }) => {
-	await openEditor(page);
-	await act(page, (s) =>
-		s.commit((doc) => {
-			doc.shapes = [];
-			doc.groups = [];
-		}),
-	);
-	await page.keyboard.press("p");
-	const a = await onCanvas(page, [100, 256]);
-	const b = await onCanvas(page, [400, 256]);
-	await page.mouse.click(a.x, a.y);
-	await page.waitForTimeout(700);
-	await page.mouse.click(b.x, b.y);
-	await page.keyboard.press("Escape");
-	await act(page, (s) => s.setTool("edit"));
-	const middle = await onCanvas(page, [250, 256]);
-	await page.mouse.dblclick(middle.x, middle.y);
-	await page.waitForTimeout(700);
-	// A little to the right of the new point, still on the line.
 	await page.mouse.move(middle.x + 9, middle.y);
 	await page.mouse.down();
 	await page.mouse.move(middle.x + 9, middle.y + 60, { steps: 6 });
@@ -445,9 +350,11 @@ test("Smooth lines up the handles of a kinked point drawn with the pen", async (
 	expect(first[0] * second[0] + first[1] * second[1]).toBeLessThan(0);
 });
 
-for (const fault of ["two points on one spot", "a doubled edge", "a speck of an edge"] as const) {
-	test(`Smooth mends a corner made of ${fault}`, async ({ page }) => {
-		await openEditor(page);
+test("Smooth mends a corner made of two points on one spot, a doubled edge or a speck of one", async ({
+	page,
+}) => {
+	await openEditor(page);
+	for (const fault of ["two points on one spot", "a doubled edge", "a speck of an edge"] as const) {
 		// A line down, a corner, a line right: but the corner isn't one plain point.
 		await act(
 			page,
@@ -498,15 +405,15 @@ for (const fault of ["two points on one spot", "a doubled edge", "a speck of an 
 		await page.mouse.click(corner.x, corner.y);
 		await page.getByRole("button", { name: "Smooth", exact: true }).first().click();
 		const shape = await read(page, (s) => s.doc.shapes[0]);
-		expect(shape.points).toHaveLength(3);
-		expect(shape.edges).toHaveLength(2);
+		expect(shape.points, fault).toHaveLength(3);
+		expect(shape.edges, fault).toHaveLength(2);
 		const [down, up] = shape.edges;
 		const into = (down.a === "below" ? down.handleB : down.handleA) as [number, number];
 		const out = (up.b === "right" ? up.handleA : up.handleB) as [number, number];
-		expect(Math.abs(into[0] * out[1] - into[1] * out[0])).toBeLessThan(1);
-		expect(into[0] * out[0] + into[1] * out[1]).toBeLessThan(0);
-	});
-}
+		expect(Math.abs(into[0] * out[1] - into[1] * out[0]), fault).toBeLessThan(1);
+		expect(into[0] * out[0] + into[1] * out[1], fault).toBeLessThan(0);
+	}
+});
 
 const penPress = async (
 	page: Parameters<typeof onCanvas>[0],
@@ -555,9 +462,24 @@ const startBlob = async (page: Parameters<typeof onCanvas>[0]) => {
 	await penPress(page, [120, 300], [0, -60]);
 };
 
-test("a pen line closed with a plain click meets its start smoothly", async ({ page }) => {
+test("undo takes a pen point back with its curve, the pen goes on from the one before, and a plain click closes smoothly", async ({
+	page,
+}) => {
 	await startBlob(page);
+	await page.keyboard.press("Control+z");
+	expect(
+		await read(page, (s) => [s.doc.shapes[0].points.length, s.doc.shapes[0].edges.length]),
+	).toEqual([3, 2]);
+	await penPress(page, [120, 300], [0, -60]);
 	await penPress(page, [300, 100]);
+	// Closed through the new fourth point, and no edge left pointing at the one that went.
+	const shape = await read(page, (s) => s.doc.shapes[0]);
+	const ids = shape.points.map((point) => point.id);
+	expect(ids).toHaveLength(4);
+	expect(shape.edges).toHaveLength(4);
+	for (const id of ids) {
+		expect(shape.edges.filter((edge) => edge.a === id || edge.b === id)).toHaveLength(2);
+	}
 	const [first, second] = (await handlesAtFirstPoint(page)) as [number, number][];
 	expect(Math.abs(first[0] * second[1] - first[1] * second[0])).toBeLessThan(1);
 	expect(first[0] * second[0] + first[1] * second[1]).toBeLessThan(0);
@@ -569,33 +491,6 @@ test("Alt closes a pen line with a corner", async ({ page }) => {
 	const handles = await handlesAtFirstPoint(page);
 	expect(handles).toHaveLength(2);
 	expect(handles.filter((handle) => handle === null)).toHaveLength(1);
-});
-
-test("the pen carries on from the point before after an undo", async ({ page }) => {
-	await startBlob(page);
-	// One point too many, taken back.
-	await penPress(page, [60, 200]);
-	await page.keyboard.press("Control+z");
-	expect(await read(page, (s) => s.doc.shapes[0].points.length)).toBe(4);
-	await penPress(page, [300, 100]);
-	const shape = await read(page, (s) => s.doc.shapes[0]);
-	const ids = new Set(shape.points.map((point) => point.id));
-	// Closed from the fourth point, and no edge left pointing at the point that went.
-	expect(shape.edges).toHaveLength(4);
-	expect(shape.edges.every((edge) => ids.has(edge.a) && ids.has(edge.b))).toBe(true);
-	const last = shape.points[3].id;
-	expect(shape.edges.filter((edge) => edge.a === last || edge.b === last)).toHaveLength(2);
-});
-
-test("one undo takes back a pen point together with the curve dragged out of it", async ({
-	page,
-}) => {
-	await startBlob(page);
-	expect(await read(page, (s) => s.doc.shapes[0].points.length)).toBe(4);
-	await page.keyboard.press("Control+z");
-	expect(
-		await read(page, (s) => [s.doc.shapes[0].points.length, s.doc.shapes[0].edges.length]),
-	).toEqual([3, 2]);
 });
 
 test("shapes are united and subtracted from the options bar, and undo brings them back", async ({

@@ -87,12 +87,13 @@ test("the export dialog copies the frame and scale picked in it, and only a PNG"
 }) => {
 	await openEditor(page);
 	await makeRedThenBlue(page, 131, 60);
-	await act(page, (s) => {
-		s.setTime(1.2);
-		s.setDialog("export");
-	});
+	await act(page, (s) => s.setDialog("export"));
 	const dialog = page.getByRole("dialog", { name: "Export" });
 	await dialog.getByRole("tab", { name: "PNG" }).click();
+	// The playhead is on red; the frame typed is a blue one.
+	const frame = dialog.getByRole("textbox", { name: "Frame" });
+	await frame.fill("12");
+	await frame.press("Enter");
 	await dialog.getByRole("combobox", { name: "Scale" }).click();
 	await page.getByRole("option", { name: "2×" }).click();
 	const button = dialog.getByRole("button", { name: "Copy as PNG" });

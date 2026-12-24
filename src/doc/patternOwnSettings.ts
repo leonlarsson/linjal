@@ -2353,6 +2353,7 @@ const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
 		},
 		withMoved: (id, x, y) => withOne(id, (one) => withStandAt(one, ridgelines, [x, y])),
 		without: (id) => withThem(landforms.filter((one) => one.id !== id)),
+		tipName: "Height",
 		withTip: (id, size, tip) => withOne(id, (one) => withTipAt(one, ridgelines, size, tip)),
 	};
 };
