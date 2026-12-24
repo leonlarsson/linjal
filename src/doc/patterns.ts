@@ -3430,18 +3430,20 @@ const withFinishesRemade = (
 /**
  * A document with a pattern's group made again from other settings: everything in it but a
  * clipped group's mask is replaced, where it was, moved, turned and resized as it was. A mesh keeps its shape's id and its
- * facets' lights, so what lights it and what's keyframed on it carry over.
+ * facets' lights, so what lights it and what's keyframed on it carry over. `shown` is how much of
+ * one that repeats is made, as for `makePattern()`.
  */
 export const withPatternRemade = (
 	doc: TShapesAndGroups,
 	groupId: string,
 	options: TPatternOptions,
+	shown?: TBox,
 ): TShapesAndGroups => {
 	const group = doc.groups.find((one) => one.id === groupId);
-	if (group?.pattern && isSameUnfinished(group.pattern, options)) {
+	if (!shown && group?.pattern && isSameUnfinished(group.pattern, options)) {
 		return withFinishesRemade(doc, group, options);
 	}
-	const made = makePattern(options);
+	const made = makePattern(options, shown);
 	if (!group || made.shapes.length === 0) {
 		return doc;
 	}

@@ -1,4 +1,4 @@
-import { useHotkeys } from "@tanstack/react-hotkeys";
+import { formatForDisplay, useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import {
 	type CSSProperties,
@@ -76,6 +76,7 @@ import type { TVec } from "#/lib/math";
 import { copyAsCss } from "#/render/copyCss";
 import { copyAsPng } from "#/render/copyPng";
 import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanvas";
+import type { TWantedExport } from "#/render/exportFormat";
 import { exportDoc, fitsInCanvas } from "#/render/exports";
 import { isHeavy } from "#/render/pictureList";
 import { drawRested, type IPlacing, newRestedDrawing, putMoved } from "#/render/restedDrawing";
@@ -134,6 +135,7 @@ import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useStackedLayout, useTinyLayout } from "./useMediaQuery";
 import { usePatternPlayback } from "./usePatternPlayback";
 import { usePictureHistory } from "./usePictureHistory";
+import { usePrintKey } from "./usePrintKey";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
 import { MOST_IN_RUN } from "./variationLayout";
 
@@ -859,8 +861,13 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 	const [isMaking, setIsMaking] = useState(false);
 	const whole = wholeSizeOf(picture);
 	const moves = !picture.grid.enabled && (picture.motion?.tracks.length ?? 0) > 0;
-	// A moving pattern's loop is exported through the editor's own dialog, made for it.
-	const [animated, setAnimated] = useState<TDoc | null>(null);
+	// Paper and a moving pattern's loop are picked in the editor's own dialog, made for them.
+	const [exported, setExported] = useState<{ doc: TDoc; wants: TWantedExport } | null>(null);
+	const openDialog = (wants: TWantedExport) => {
+		onHold(true);
+		setExported({ doc: docOfPicture(picture), wants });
+	};
+	usePrintKey(useDialogInFront() === null ? () => openDialog("print") : null);
 	const save = async (format: "png" | "svg", scale = 1, doc = docOfPicture(picture)) => {
 		setIsMaking(true);
 		try {
@@ -966,15 +973,19 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 
 					<MenuSeparator />
 
+					<MenuItem
+						label="Print…"
+						description="PDF, or your printer, on paper of any size"
+						shortcut={formatForDisplay("Mod+P")}
+						onClick={() => openDialog("print")}
+					/>
+
 					{/* Greyed while it's still: Motion, in the settings, makes it move. */}
 					<MenuItem
 						label="Export animation…"
 						description={moves ? "GIF, video or animated SVG of the loop" : "Pick a motion first"}
 						disabled={!moves}
-						onClick={() => {
-							onHold(true);
-							setAnimated(docOfPicture(picture));
-						}}
+						onClick={() => openDialog("animation")}
 					/>
 
 					<MenuSeparator />
@@ -983,14 +994,14 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 				</MenuPopup>
 			</Menu>
 
-			{animated && (
+			{exported && (
 				<ExportDocDialog
-					doc={animated}
+					doc={exported.doc}
 					time={time}
-					wantsAnimation
+					wants={exported.wants}
 					onClose={() => {
 						onHold(false);
-						setAnimated(null);
+						setExported(null);
 					}}
 				/>
 			)}
