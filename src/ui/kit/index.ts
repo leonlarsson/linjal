@@ -63,6 +63,7 @@ export {
 	useFieldFilter,
 	usePanelFilter,
 } from "./PanelFilter";
+export { PictureTile } from "./PictureTile";
 export { Popover } from "./Popover";
 export { ResizeHandle } from "./ResizeHandle";
 export { More, Section } from "./Section";

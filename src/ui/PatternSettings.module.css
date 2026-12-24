@@ -25,54 +25,18 @@
 	min-width: 0;
 }
 
-/* A picture with its name under it. The dialog's own tile, not a kit button. */
-.kind {
-	all: unset;
-	box-sizing: border-box;
-	display: flex;
-	flex-direction: column;
-	gap: 3px;
-	min-width: 0;
-	color: var(--text-muted);
-	font-size: 11px;
-	text-align: center;
-	cursor: pointer;
-}
-
 .picture {
 	display: block;
 	width: 100%;
 	aspect-ratio: 8 / 5;
 	border-radius: var(--radius-sm);
 	background: var(--bg);
-	outline: 1px solid var(--border-strong);
-	outline-offset: -1px;
 }
 
 .name {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-
-.kind:hover .picture {
-	outline-color: var(--text-muted);
-}
-
-/* The chosen one: a thicker outline and louder name, so it isn't told by colour alone. */
-.kind[aria-current="true"] {
-	color: var(--text);
-	font-weight: 600;
-}
-
-.kind[aria-current="true"] .picture {
-	outline: 2px solid var(--accent);
-	outline-offset: 1px;
-}
-
-.kind:focus-visible .picture {
-	outline: 2px solid var(--accent);
-	outline-offset: 1px;
 }
 
 /* A quiet name over a group of tiles or chips. */

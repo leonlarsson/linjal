@@ -19,12 +19,13 @@ import {
 	withSettingsEdit,
 } from "#/doc/patternMotion";
 import { type IPlacedList, placedListsOf } from "#/doc/patternOwnSettings";
-import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
+import { addressOfKind, PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import { isRepeating } from "#/doc/patternRepeats";
 import {
 	DEFAULT_PATTERN,
 	makePattern,
 	PATTERN_KINDS,
+	patternKindOf,
 	type TPatternKind,
 	variantOf,
 } from "#/doc/patterns";
@@ -1334,9 +1335,11 @@ const OwnPatternPage = ({ pageKind }: { pageKind: TPatternKind | null }) => {
 		pageHistory.linked = linkedPicture;
 		keeper.current?.soon();
 	}, [past, picture, future, linkedPicture]);
+	const kindInHand = kindOfPicture(picture);
+	const kindName = kindInHand && patternKindOf(kindInHand).name;
 	useKindAddress({
 		pageKind,
-		kindInHand: kindOfPicture(picture),
+		kindInHand,
 		onArrive: (kind) => {
 			const own = openingOfKind(kind, picture);
 			pageHistory.untouched = own;
@@ -1386,17 +1389,17 @@ const OwnPatternPage = ({ pageKind }: { pageKind: TPatternKind | null }) => {
 	const palette = useMemo(() => [...new Set(colorsShown)], [colorsShown]);
 	// Copy link leaves nothing else to see, so it shows a tick once it's done.
 	const { isDone, markDone } = useDone();
-	const copyLink = async () => {
+	const copyAddress = async (address: string, whatItOpens: string) => {
 		try {
-			await navigator.clipboard.writeText(
-				`${window.location.origin}/patterns#${patternToLink(picture)}`,
-			);
+			await navigator.clipboard.writeText(`${window.location.origin}${address}`);
 			markDone("link");
-			notify("Link copied", "Anyone who opens it sees this pattern.");
+			notify("Link copied", whatItOpens);
 		} catch {
 			notify("Couldn't copy the link", "This browser didn't allow it.", "error");
 		}
 	};
+	const copyLink = () =>
+		copyAddress(`/patterns#${patternToLink(picture)}`, "Anyone who opens it sees this pattern.");
 	// What a short link is listed as in this browser: the kind of pattern, or a grid.
 	const shareName = nameOfPicture(picture);
 	const isAsLinked =
@@ -1552,12 +1555,32 @@ const OwnPatternPage = ({ pageKind }: { pageKind: TPatternKind | null }) => {
 								onClick={() => void copyLink()}
 								moreLabel="More ways to share"
 								menu={
-									<MenuItem
-										label="Share this pattern…"
-										icon="link"
-										description="A short link anyone can open"
-										onClick={() => setIsSharing(true)}
-									/>
+									<>
+										<MenuItem
+											label="Share this pattern…"
+											icon="link"
+											description="A short link anyone can open"
+											onClick={() => setIsSharing(true)}
+										/>
+
+										<MenuItem
+											label={`Copy link to the ${kindName ?? "kind's"} page`}
+											icon="file"
+											description={
+												kindName
+													? `Opens the generator on ${kindName}, not on this exact pattern`
+													: "A grid holds many kinds, so it has no page"
+											}
+											disabled={!kindInHand}
+											onClick={() =>
+												kindInHand &&
+												void copyAddress(
+													addressOfKind(kindInHand),
+													`It opens the generator on ${kindName}, not on this exact pattern.`,
+												)
+											}
+										/>
+									</>
 								}
 							>
 								Copy link
@@ -1658,6 +1681,7 @@ const OwnPatternPage = ({ pageKind }: { pageKind: TPatternKind | null }) => {
 									swatches={palette}
 									undo={hasUndoInColumn ? undoButtons : undefined}
 									pictureSize={fullTileOf(picture)}
+									linksKinds
 									onChange={(next) => setTile(tile, next)}
 								/>
 							</>
@@ -1766,6 +1790,7 @@ const OwnPatternPage = ({ pageKind }: { pageKind: TPatternKind | null }) => {
 									onPick: pickPlace,
 								}}
 								pictureSize={{ width, height }}
+								linksKinds
 								onChange={changeSettings}
 							/>
 						)}

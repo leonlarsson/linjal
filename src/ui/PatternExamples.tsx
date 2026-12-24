@@ -13,7 +13,7 @@ import type { TPatternSettings } from "#/editor/patterns";
 
 import { ExampleGallery } from "./ExampleGallery";
 import { ExamplePicture, saidOfExample } from "./ExamplePicture";
-import { Button, matchesFilter, useFieldFilter, usePanelFilter } from "./kit";
+import { Button, matchesFilter, PictureTile, useFieldFilter, usePanelFilter } from "./kit";
 import { useIsNear } from "./useIsNear";
 
 import styles from "./PatternExamples.module.css";
@@ -28,23 +28,18 @@ interface IRowTileProps {
 }
 
 const RowTile = ({ example, isInHand, onPick }: IRowTileProps) => {
-	const tile = useRef<HTMLButtonElement>(null);
+	const tile = useRef<HTMLElement>(null);
 	const isNear = useIsNear(tile);
 	return (
-		<button
+		<PictureTile
 			ref={tile}
-			type="button"
-			className={styles.tile}
-			aria-label={saidOfExample(example)}
-			aria-pressed={isInHand}
-			onClick={() => onPick(example)}
+			name={example.name}
+			label={saidOfExample(example)}
+			isPicked={isInHand}
+			onPick={() => onPick(example)}
 		>
-			<span className={styles.picture}>
-				<ExamplePicture example={example} isNear={isNear} />
-			</span>
-
-			<span className={styles.name}>{example.name}</span>
-		</button>
+			<ExamplePicture example={example} isNear={isNear} />
+		</PictureTile>
 	);
 };
 

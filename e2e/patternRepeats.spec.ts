@@ -204,12 +204,12 @@ test("a pattern is made a tile, looked at with its copies and saved as one", asy
 
 	// A kind that can't has neither the switch nor the button, and is shown as it always was.
 	await page.getByRole("tab", { name: "Tilings" }).click();
-	await page.getByRole("link", { name: "Penrose" }).click();
+	await page.getByRole("button", { name: "Penrose" }).click();
 	const repeats = page.getByRole("switch", { name: "Repeats" });
 	await expect(repeats).toHaveCount(0);
 	await expect(tiles).toHaveCount(0);
 	// It comes back with a kind that can.
-	await page.getByRole("link", { name: "Hexagons" }).click();
+	await page.getByRole("button", { name: "Hexagons" }).click();
 	await expect(repeats).toBeChecked();
 });
 

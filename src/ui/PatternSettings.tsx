@@ -157,6 +157,7 @@ import {
 	matchesFilter,
 	OwnedFields,
 	PanelFilter,
+	PictureTile,
 	Popover,
 	SearchField,
 	Section,
@@ -2524,6 +2525,8 @@ interface IPatternSettingsProps {
 	 * repeats.
 	 */
 	pictureSize?: { width: number; height: number };
+	/** Each kind's picture is also a link to its page (on the patterns page, not in the editor). */
+	linksKinds?: boolean;
 }
 
 /**
@@ -2571,6 +2574,7 @@ export const PatternSettings = ({
 	places,
 	undo,
 	pictureSize,
+	linksKinds,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
@@ -2899,28 +2903,17 @@ export const PatternSettings = ({
 										{(
 											foundKindsShown ?? PATTERN_KINDS.filter((one) => one.family === shownFamily)
 										).map((one) => (
-											// A link to the kind's own page, so the browser's menu copies its address and
-											// opens it in a tab; a plain click puts the kind in hand here.
-											<a
+											<PictureTile
 												key={one.id}
-												href={addressOfKind(one.id)}
-												draggable={false}
-												className={styles.kind}
-												aria-current={one.id === settings.kind ? "true" : undefined}
-												onClick={(event) => {
-													if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-														return;
-													}
-													event.preventDefault();
-													setSettings(withKind(settings, one.id));
-												}}
+												name={one.name}
+												isPicked={one.id === settings.kind}
+												href={linksKinds ? addressOfKind(one.id) : undefined}
+												onPick={() => setSettings(withKind(settings, one.id))}
 											>
 												{/* At rest: posed at the playhead, a moving angle or colour would redraw
 									    every picture each frame, and the queue would never reach the last. */}
 												<KindPicture kind={one.id} settings={moves?.base ?? settings} />
-
-												<span className={styles.name}>{one.name}</span>
-											</a>
+											</PictureTile>
 										))}
 									</div>
 								</div>

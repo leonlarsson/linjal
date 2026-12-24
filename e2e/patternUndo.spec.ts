@@ -13,8 +13,8 @@ const kept = (page: Page) =>
 const openOnSquares = async (page: Page) => {
 	const picture = { v: 4, pattern: { kind: "squares", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
-	await expect(page.getByRole("link", { name: "Squares", exact: true })).toHaveAttribute(
-		"aria-current",
+	await expect(page.getByRole("button", { name: "Squares", exact: true })).toHaveAttribute(
+		"aria-pressed",
 		"true",
 	);
 };
@@ -48,7 +48,7 @@ test("the patterns page undoes and redoes throws, drags and typing, a step each"
 	// A kind with a Size to drag; the drag is one step however far it goes, and Ctrl+Z takes it
 	// back with the slider still holding the keyboard.
 	await page.getByRole("tab", { name: "Tilings" }).click();
-	await page.getByRole("link", { name: "Squares", exact: true }).click();
+	await page.getByRole("button", { name: "Squares", exact: true }).click();
 	const before = await kept(page);
 	const slider = page.getByRole("slider", { name: "Size" });
 	const box = await slider.locator("xpath=..").boundingBox();

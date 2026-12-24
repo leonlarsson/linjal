@@ -4,7 +4,7 @@ import { expect, patternKind, test } from "./editor";
 
 /** The kind in hand, as its picture in the column says. */
 const kindInHand = (page: Page) =>
-	page.getByRole("group", { name: "Pattern" }).locator("[aria-current=true]");
+	page.getByRole("group", { name: "Pattern" }).locator("[aria-pressed=true]");
 
 const undo = (page: Page) => page.getByRole("button", { name: "Undo", exact: true });
 
@@ -114,22 +114,54 @@ test("a kind's page is named by the kind in hand, and loads again on what was ma
 	await isAt(page, "/");
 });
 
-test("a kind's picture is a link to its page, and a plain click puts it in hand", async ({
+test("a kind's picture is a link to its page, and a plain click only picks it", async ({
 	page,
 	context,
 }) => {
 	await page.goto(`/patterns#${linkTo("triangles")}`);
 	const hexagons = patternKind(page, "Hexagons");
 	await expect(hexagons).toHaveAttribute("href", "/patterns/hexagons");
-	const [tab] = await Promise.all([
-		context.waitForEvent("page"),
-		hexagons.click({ modifiers: ["ControlOrMeta"] }),
-	]);
-	await isAt(tab, "/patterns/hexagons");
+	for (const how of [{ modifiers: ["ControlOrMeta" as const] }, { button: "middle" as const }]) {
+		const [tab] = await Promise.all([context.waitForEvent("page"), hexagons.click(how)]);
+		await isAt(tab, "/patterns/hexagons");
+		await tab.close();
+	}
 	await expect(kindInHand(page)).toHaveText("Triangles");
+	await expect(undo(page)).toBeDisabled();
+
+	// A plain click goes nowhere and is one step. So is Space, as on any button.
+	const visited = await page.evaluate(() => window.history.length);
 	await hexagons.click();
 	await expect(kindInHand(page)).toHaveText("Hexagons");
+	await patternKind(page, "Cells").focus();
+	await page.keyboard.press("Space");
+	await expect(kindInHand(page)).toHaveText("Cells");
 	await isAt(page, "/patterns");
+	expect(await page.evaluate(() => window.history.length)).toBe(visited);
+	await undo(page).click();
+	await expect(kindInHand(page)).toHaveText("Hexagons");
+	await undo(page).click();
+	await expect(kindInHand(page)).toHaveText("Triangles");
+	await expect(undo(page)).toBeDisabled();
+});
+
+test("Copy link's menu has the link to the kind's page, greyed for a grid", async ({
+	page,
+	context,
+}) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await page.goto(`/patterns#${linkTo("wash")}`);
+	const more = page.getByRole("button", { name: "More ways to share" });
+	await more.click();
+	await page.getByRole("menuitem", { name: /^Copy link to the Color wash page/ }).click();
+	await expect(page.getByText("Link copied", { exact: true })).toBeVisible();
+	const copied = await page.evaluate(() => navigator.clipboard.readText());
+	expect(copied).toBe(new URL("/patterns/color-wash", page.url()).href);
+	await page.getByText("Grid", { exact: true }).click();
+	await more.click();
+	await expect(
+		page.getByRole("menuitem", { name: /^Copy link to the kind's page/ }),
+	).toBeDisabled();
 });
 
 test("the generator's own address stays as it is, whatever kind is picked", async ({ page }) => {

@@ -45,6 +45,7 @@ import {
 	SubMenu,
 } from "./Menu";
 import { MenuBar, MenuBarMenu } from "./MenuBar";
+import { PictureTile } from "./PictureTile";
 import { Popover } from "./Popover";
 import { Section } from "./Section";
 import { TabPanel, Tabs } from "./Tabs";
@@ -122,6 +123,7 @@ const ButtonsBlock = () => {
 	const [snapsToGrid, setSnapsToGrid] = useState(true);
 	const [align, setAlign] = useState<TAlign>("left");
 	const [isHeld, setIsHeld] = useState(true);
+	const [picked, setPicked] = useState("A button");
 	const { isDone, markDone } = useDone();
 	const [isMaking, setIsMaking] = useState(false);
 	return (
@@ -309,6 +311,20 @@ const ButtonsBlock = () => {
 
 					<IconButton icon="rotateCw" label="Turn 90°" size="sm" onClick={() => said("Turn")} />
 				</IconButtonGroup>
+			</Row>
+
+			<Row caption="Picture tiles">
+				{["A button", "A link too"].map((name) => (
+					<PictureTile
+						key={name}
+						name={name}
+						isPicked={name === picked}
+						href={name === "A link too" ? "/kit" : undefined}
+						onPick={() => setPicked(name)}
+					>
+						<span className={styles.tilePicture} />
+					</PictureTile>
+				))}
 			</Row>
 
 			<Row caption="Tooltip, Kbd">
