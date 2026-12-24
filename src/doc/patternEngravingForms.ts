@@ -1,4 +1,4 @@
-import { clamp, TAU } from "#/lib/math";
+import { clamp, lerp, TAU } from "#/lib/math";
 
 import {
 	cutField,
@@ -585,7 +585,8 @@ export const tubeForm = (
 			if (isRound) {
 				// Each line is walked round from every place where it comes to face the viewer.
 				const met = new Map<number, number[]>();
-				const levelAt = (i: number) => (alongs[i] * cos + faces[i] * sin) / apart;
+				// A hair on, so a line right where it closes is met once, however that's rounded.
+				const levelAt = (i: number) => (alongs[i] * cos + faces[i] * sin) / apart + 1e-6;
 				for (let i = 0; i < count; i++) {
 					const [from, to] = [levelAt(i), levelAt(i + 1)];
 					const [low, high] = [Math.min(from, to), Math.max(from, to)];
@@ -754,13 +755,36 @@ const evenOut = (values: Float32Array, columns: number) => {
 	}
 };
 
+/** What a heap that lies flat rests on: a level line, some of its lines drawn level towards it. */
+interface IFoot {
+	from: number;
+	to: number;
+	y: number;
+	z: number;
+	/** How far up from the line it reaches, and how level lines are there, from 0 to 1. */
+	reach: number;
+	level: number;
+}
+
+/** A foot as balls so close together that they end in a line. */
+const laidOn = ({ from, to, y, z, reach }: IFoot) => {
+	const count = Math.max(Math.ceil((to - from) / (reach * 0.4)), 1);
+	return Array.from({ length: count + 1 }, (_, i) => {
+		// Drawn in at its two ends.
+		const own = reach * (0.35 + 0.65 * smooth(Math.min(i, count - i) / 4));
+		return [from + ((to - from) * i) / count, y - own, z, own];
+	}).flat();
+};
+
 /** What a heap of balls run together is like: how high it stands at each place, and its field. */
 export const heapForm = (
-	balls: Float64Array,
+	heap: Float64Array,
 	shades: Float64Array,
 	bend: number,
 	size: number,
+	foot: IFoot | null = null,
 ): IForm => {
+	const balls = foot ? Float64Array.from([...heap, ...laidOn(foot)]) : heap;
 	const reach = reachOf(balls);
 	const ballsNear = nearIn(balls, reach, 0.28);
 	const outside = (x: number, y: number) => {
@@ -799,7 +823,7 @@ export const heapForm = (
 		const creases = new Float32Array(count);
 		let largest = 0;
 		let ground = Number.POSITIVE_INFINITY;
-		for (let i = 0; i < balls.length; i += 4) {
+		for (let i = 0; i < heap.length; i += 4) {
 			largest = Math.max(largest, balls[i + 3]);
 			ground = Math.min(ground, balls[i + 2]);
 		}
@@ -812,6 +836,9 @@ export const heapForm = (
 			let laid = 0;
 			let highest = 0;
 			for (const i of ballsNear(x, y)) {
+				if (i >= heap.length) {
+					continue;
+				}
 				const r = balls[i + 3];
 				const dx = (x - balls[i]) / r;
 				const dy = (y - balls[i + 1]) / r;
@@ -828,7 +855,8 @@ export const heapForm = (
 				}
 			}
 			heights[k] = soft * Math.log(sum + 1);
-			courses[k] = soft * Math.log(laid + 1);
+			const down = foot ? clamp((y - reach.minY) / (foot.y - reach.minY), 0, 1) : 0;
+			courses[k] = soft * Math.log(laid + 1) * (1 - (foot?.level ?? 0) * down);
 			// Down where two of them meet, less light comes in.
 			creases[k] = clamp((heights[k] - highest) / soft, 0, 1);
 		}
@@ -870,10 +898,20 @@ export const heapForm = (
 		reach,
 		mouth: null,
 		shades,
-		isOutside: outside,
+		// Lines stop just short of a foot, which is drawn as one line.
+		isOutside: foot ? (x, y) => Math.max(outside(x, y), y + size * 0.4 - foot.y) : outside,
 		edges: () => {
 			const all: ReturnType<IForm["edges"]> = [];
-			for (let i = 0; i < balls.length; i += 4) {
+			if (foot) {
+				const steps = Math.max(Math.ceil((foot.to - foot.from) / STEP), 8);
+				const shares = Array.from({ length: steps + 1 }, (_, k) => k / steps);
+				all.push({
+					facings: shares.map((): TPlace3 => [0, 1, 0]),
+					places: shares.map((t): TPlace3 => [lerp(foot.from, foot.to, t), foot.y, foot.z]),
+					swells: shares.map((t) => 0.6 * smooth(Math.min(t, 1 - t) * 6)),
+				});
+			}
+			for (let i = 0; i < heap.length; i += 4) {
 				const [x, y, z, r] = balls.subarray(i, i + 4);
 				for (const [from, to] of openArcs(balls, i)) {
 					const count = Math.max(Math.ceil(((to - from) * r) / STEP), 6);
@@ -884,7 +922,8 @@ export const heapForm = (
 						facings.push([Math.cos(turn), Math.sin(turn), 0]);
 						// Each billow's a stroke of its own, drawn in where it meets the next.
 						const near = (Math.min(k, count - k) * (to - from) * r) / count / (size * 2.5);
-						swells.push(to - from >= TAU ? 1 : 0.3 + 0.7 * Math.min(near, 1));
+						const own = to - from >= TAU ? 1 : 0.3 + 0.7 * Math.min(near, 1);
+						swells.push(own * (foot ? smooth((foot.y - y - r * facings[k][1]) / foot.reach) : 1));
 					}
 					all.push({
 						facings,

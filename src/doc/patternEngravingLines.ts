@@ -354,8 +354,7 @@ const isLongEnough = (xs: number[], ys: number[], least: number) =>
 	least === 0 || xs.some((x, i) => Math.hypot(x - xs[0], ys[i] - ys[0]) > least);
 
 /** How near something in front of it a line begins to thin, in line spacings, and how thin it ends. */
-const NEAR = 0.6;
-const THINNED = 0.3;
+const THINNED = { over: 0.6, to: 0.3 };
 
 /** How finely a line is walked where it's in flicks or thins before an edge, in line spacings. */
 const FINE = 0.28;
@@ -366,7 +365,16 @@ export interface IStops {
 	hides?: THides | null;
 	/** Where its own surface or the page ends, as `THides` says it: it's cut there as wide as it is. */
 	ends?: THides | null;
+	/**
+	 * How near what's in front of it it begins to thin, in line spacings, and how much of it is left
+	 * there. An outline goes to a point, so one that comes out from behind another does so little by
+	 * little.
+	 */
+	thins?: { over: number; to: number };
 }
+
+/** How the outline of what lies behind draws in before the edge of what's in front of it. */
+export const DRAWN_IN = { over: 1.6, to: 0 };
 
 /**
  * A cut line as runs of knots, one for each stretch that's on the paper: broken into flicks where
@@ -374,7 +382,7 @@ export interface IStops {
  */
 export const knotsOf = (
 	{ xs, ys, widths, depths, alongs, wholes, line = 0, flicksRound = 0 }: ICut,
-	{ hides, ends }: IStops,
+	{ hides, ends, thins = THINNED }: IStops,
 	{ spacing, longest, shortest = 0 }: { spacing: number; longest: number; shortest?: number },
 ): TRun[] => {
 	const runs: TRun[] = [];
@@ -383,7 +391,7 @@ export const knotsOf = (
 	let pw: number[] = [];
 	const end = () => {
 		if (px.length > 1 && isLongEnough(px, py, shortest)) {
-			const run = thinned(px, py, pw, { longest, spacing });
+			const run = thinned({ xs: px, ys: py, widths: pw }, { longest, spacing });
 			if (run) {
 				runs.push(run);
 			}
@@ -392,7 +400,7 @@ export const knotsOf = (
 		py = [];
 		pw = [];
 	};
-	const zone = NEAR * spacing;
+	const zone = thins.over * spacing;
 	const fine = FINE * spacing;
 	const flick = 1 / (FLICK_LENGTH * spacing);
 	// How far under something each place asked about is, and how near it is to going there.
@@ -411,7 +419,7 @@ export const knotsOf = (
 				own *= flickAt(line, along * flick, whole, flicksRound);
 			}
 		}
-		return under > -zone ? own * (THINNED + (1 - THINNED) * smooth(-under / zone)) : own;
+		return under > -zone ? own * (thins.to + (1 - thins.to) * smooth(-under / zone)) : own;
 	};
 	const first = widths[0] > 0 ? lookAt(xs[0], ys[0], depths?.[0] ?? 0) : -1;
 	let covered = first;
@@ -528,6 +536,31 @@ const pointed = (xs: number[], ys: number[], widths: number[], count: number) =>
 	}
 };
 
+/** From how sharp a turn at one place a corner is rounded, and from how sharp a one wholly. */
+const SHARP = Math.sin(0.25) ** 2;
+const SHARPEST = Math.sin(0.6) ** 2;
+
+/**
+ * Turns the sharp corners of a line into bends, as a burin goes round them: a thick line would fold
+ * over on their inner side. The sharper the more, so none jumps as what it lies on moves.
+ */
+const roundCorners = (xs: number[], ys: number[]) => {
+	for (let turn = 0; turn < 3; turn++) {
+		for (let i = 1; i < xs.length - 1; i++) {
+			const [ax, ay] = [xs[i] - xs[i - 1], ys[i] - ys[i - 1]];
+			const [cx, cy] = [xs[i + 1] - xs[i], ys[i + 1] - ys[i]];
+			const across = ax * cy - ay * cx;
+			const long = (ax * ax + ay * ay) * (cx * cx + cy * cy) || 1;
+			const sharp = ax * cx + ay * cy > 0 ? (across * across) / long : 1;
+			if (sharp > SHARP) {
+				const by = 0.25 * Math.min((sharp - SHARP) / (SHARPEST - SHARP), 1);
+				xs[i] += (cx - ax) * by;
+				ys[i] += (cy - ay) * by;
+			}
+		}
+	}
+};
+
 /** Leaves out places closer to the one before than `least`, but never the last. Says how many stay. */
 const keptApart = (xs: number[], ys: number[], widths: number[], least: number) => {
 	let last = 0;
@@ -548,19 +581,32 @@ const keptApart = (xs: number[], ys: number[], widths: number[], least: number) 
 	return last + 1;
 };
 
-/** The fewest of a line's points that keep its course and its taper. */
+/** How far a line may run off the course it was cut on, in px, and over how much it takes its way. */
+const COURSE_SLACK = 0.2;
+const WAY_OVER = 0.7;
+
+/** The most one curve of it turns, as a cosine: over more its outline would fold on its inner side. */
+const STRAIGHT_ENOUGH = Math.cos(0.35);
+
+/**
+ * The fewest of a line's points that keep its course and its taper. Its course is held to closely:
+ * which points stay changes with its widths, so a line that only came near would shift under a
+ * light that moves.
+ */
 const thinned = (
-	xs: number[],
-	ys: number[],
-	widths: number[],
+	{ xs, ys, widths }: Pick<ICut, "xs" | "ys" | "widths">,
 	{ longest, spacing }: { longest: number; spacing: number },
 ): TRun | null => {
+	roundCorners(xs, ys);
 	const count = keptApart(xs, ys, widths, spacing * LEAST_STEP);
+	/** How far along itself each of its places is. */
+	const ons = [0];
+	for (let i = 1; i < count; i++) {
+		ons.push(ons[i - 1] + Math.sqrt((xs[i] - xs[i - 1]) ** 2 + (ys[i] - ys[i - 1]) ** 2));
+	}
 	pointed(xs, ys, widths, count);
 	const kept = [0];
-	const lengths = [0];
 	let from = 0;
-	let long = 0;
 	let turned = 0;
 	let widest = widths[0];
 	// The slopes a straight taper from the last point kept may have and still pass all since.
@@ -568,7 +614,7 @@ const thinned = (
 	for (let i = 1; i < count; i++) {
 		const sx = xs[i] - xs[i - 1];
 		const sy = ys[i] - ys[i - 1];
-		const step = Math.sqrt(sx * sx + sy * sy);
+		const step = ons[i] - ons[i - 1];
 		if (step < 1e-4) {
 			continue;
 		}
@@ -580,18 +626,16 @@ const thinned = (
 			const next = Math.sqrt(bx * bx + by * by) || 1;
 			turn = sx * bx + sy * by > 0 ? Math.abs(sx * by - sy * bx) / (step * next) : 1;
 		}
-		long += step;
+		const long = ons[i] - ons[from];
 		const slope = (widths[i] - widths[from]) / long;
 		const slack = Math.max(TAPER_SLACK, widths[i] * 0.1) / long;
 		const isOff = slope < low || slope > high;
 		if (i - 1 > from && (isOff || turned > MOST_TURN || long > longest)) {
 			kept.push(i - 1);
-			lengths.push(long - step);
 			from = i - 1;
-			long = step;
 			turned = 0;
-			const again = (widths[i] - widths[from]) / long;
-			const loose = Math.max(TAPER_SLACK, widths[i] * 0.1) / long;
+			const again = (widths[i] - widths[from]) / step;
+			const loose = Math.max(TAPER_SLACK, widths[i] * 0.1) / step;
 			[low, high] = [again - loose, again + loose];
 		} else {
 			low = Math.max(low, slope - slack);
@@ -602,22 +646,75 @@ const thinned = (
 	}
 	if (kept[kept.length - 1] !== count - 1) {
 		kept.push(count - 1);
-		lengths.push(long);
 	}
 	if (kept.length < 2 || widest < 0.1) {
 		return null;
 	}
-	const run: TRun = [];
-	for (let k = 0; k < kept.length; k++) {
-		const i = kept[k];
-		const before = Math.max(i - 1, 0);
-		const after = Math.min(i + 1, count - 1);
+	const reach = spacing * WAY_OVER;
+	/** Which way it runs at a place, from as far before it as after. */
+	const wayAt = (i: number) => {
+		const least = Math.min(reach, ons[i], ons[count - 1] - ons[i]);
+		let before = Math.max(i - 1, 0);
+		let after = Math.min(i + 1, count - 1);
+		while (before > 0 && ons[i] - ons[before - 1] <= least) {
+			before--;
+		}
+		while (after < count - 1 && ons[after + 1] - ons[i] <= least) {
+			after++;
+		}
 		const dx = xs[after] - xs[before];
 		const dy = ys[after] - ys[before];
-		const by = 1 / (3 * (Math.sqrt(dx * dx + dy * dy) || 1));
-		const back = lengths[k] * by;
-		const on = (lengths[k + 1] ?? 0) * by;
-		run.push(xs[i], ys[i], dx * on, dy * on, -dx * back, -dy * back, widths[i]);
+		const far = Math.sqrt(dx * dx + dy * dy) || 1;
+		return [dx / far, dy / far];
+	};
+	const run: TRun = [];
+	let last = 0;
+	let way = wayAt(0);
+	run.push(xs[0], ys[0], 0, 0, 0, 0, widths[0]);
+	const lay = (to: number, there: number[]) => {
+		const third = (ons[to] - ons[last]) / 3;
+		run[run.length - PER_KNOT + 2] = way[0] * third;
+		run[run.length - PER_KNOT + 3] = way[1] * third;
+		run.push(xs[to], ys[to], 0, 0, -there[0] * third, -there[1] * third, widths[to]);
+		last = to;
+		way = there;
+	};
+	/** Whether a curve from where it's laid to a later place passes all in between, in no sharp bend. */
+	const isTrue = (to: number, there: number[]) => {
+		if (way[0] * there[0] + way[1] * there[1] < STRAIGHT_ENOUGH) {
+			return false;
+		}
+		const long = ons[to] - ons[last];
+		const by = Math.max(Math.floor((to - last) / 6), 1);
+		for (let i = last + by; i < to; i += by) {
+			const t = (ons[i] - ons[last]) / long;
+			const u = 1 - t;
+			const [a, b] = [u * u * (1 + 2 * t), u * u * t * long];
+			const [c, d] = [t * t * (1 + 2 * u), t * t * u * long];
+			const offX = xs[last] * a + way[0] * b + xs[to] * c - there[0] * d - xs[i];
+			const offY = ys[last] * a + way[1] * b + ys[to] * c - there[1] * d - ys[i];
+			if (offX * offX + offY * offY > COURSE_SLACK * COURSE_SLACK) {
+				return false;
+			}
+		}
+		return true;
+	};
+	const layTo = (to: number) => {
+		const there = wayAt(to);
+		if (to - last < 2 || isTrue(to, there)) {
+			lay(to, there);
+			return;
+		}
+		const middle = (ons[last] + ons[to]) / 2;
+		let half = last + 1;
+		while (half < to - 1 && ons[half] < middle) {
+			half++;
+		}
+		layTo(half);
+		layTo(to);
+	};
+	for (let k = 1; k < kept.length; k++) {
+		layTo(kept[k]);
 	}
 	return run;
 };

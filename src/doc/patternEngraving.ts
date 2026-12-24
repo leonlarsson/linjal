@@ -1,5 +1,5 @@
 import { lightnessOf } from "#/lib/color";
-import { clamp, degToRad, type IBounds, seededRandom, TAU } from "#/lib/math";
+import { clamp, degToRad, type IBounds, lerp, seededRandom, TAU } from "#/lib/math";
 
 import { makeEdge, makeGroup, newShape } from "./makers";
 import {
@@ -16,15 +16,17 @@ import { darkOn, type ILit, litBy, unitOf } from "./patternEngravingLight";
 import {
 	byHand,
 	cutField,
+	DRAWN_IN,
 	type ICut,
 	type IHatch,
+	type IStops,
 	knotsOf,
 	PER_KNOT,
 	type THides,
 	type TOnCut,
 	type TRun,
 } from "./patternEngravingLines";
-import { hasSky, type TEngravingForm, turnsForms } from "./patternEngravingLook";
+import { hasSky, movesOf, type TEngravingForm } from "./patternEngravingLook";
 import { horizonOf, seaOf } from "./patternEngravingSea";
 import { clothOf, cutRays, DISK, type ISheet, skyOf } from "./patternEngravingSheets";
 import {
@@ -195,7 +197,7 @@ const formOf = (
 		return [x + px, y + py, z + pz];
 	};
 	// Some turn as the picture flows, by so much that they come to look as they did.
-	const flowed = turnsForms(variant) ? flowShift : 0;
+	const flowed = movesOf(variant) === "forms" ? flowShift : 0;
 	switch (one.kind) {
 		case "ring":
 			return chainOf(Math.round(one.links), radius, { flowed, tilt, placed, laid });
@@ -246,33 +248,47 @@ const formOf = (
 			// In front of those that hang higher.
 			const z = variant === "clouds" || variant === "sea" ? one.y * unit * 2 : radius * 0.4;
 			const count = 5;
+			// Laid flat, its billows are lower and lie farther to the sides, all on one foot.
+			const low = 1 - 0.62 * one.flatness;
+			const foot = y + radius * 0.3 * low;
+			const settled = (at: number, own: number) => lerp(at, Math.min(at, foot - own), one.flatness);
 			for (let i = 0; i < count; i++) {
 				const t = (i + 0.5) / count - 0.5;
-				const r = radius * (0.6 - Math.abs(t) * 0.72) * (0.82 + random() * 0.36);
-				const [hx, hy] = [x + t * radius * 2.1, y + radius * 0.22 - r * 0.5];
-				heads.push(hx, hy, z + r * 0.5, r);
+				const r = radius * (0.6 - Math.abs(t) * 0.72) * (0.82 + random() * 0.36) * low;
+				const long = 1 + 0.9 * one.flatness * (1 - Math.abs(t) * 1.8);
+				const [hx, hy] = [x + t * radius * 2.1, y + radius * 0.22 * low - r * 0.5];
+				heads.push(hx, settled(hy, r), z + r * 0.5, r);
 				// Some in front of it, for its face.
 				for (let k = 0; k < 4; k++) {
 					const [a, out] = [random() * TAU, r * (0.2 + random() * 0.45)];
+					const near = r * (0.95 + random() * 0.25);
+					const own = r * (0.26 + random() * 0.24);
 					balls.push(
-						hx + Math.cos(a) * out * 1.2,
-						hy + Math.sin(a) * out * 0.8,
-						z + r * (0.95 + random() * 0.25),
-						r * (0.26 + random() * 0.24),
+						hx + Math.cos(a) * out * 1.2 * long,
+						settled(hy + Math.sin(a) * out * 0.8, own),
+						z + near,
+						own,
 					);
 				}
 				const billows = 7;
 				for (let k = 0; k < billows; k++) {
 					const a = -Math.PI * (-0.16 + (1.32 * (k + random() * 0.8)) / billows);
-					const low = Math.sin(a) > 0 ? 0.75 : 1;
-					const own = r * (0.3 + random() * 0.3) * low;
+					const under = Math.sin(a) > 0 ? 0.75 : 1;
+					const own = r * (0.3 + random() * 0.3) * under;
 					const out = r * (0.78 + random() * 0.2);
 					balls.push(
-						hx + Math.cos(a) * out,
-						hy + Math.sin(a) * out * low,
+						hx + Math.cos(a) * out * long,
+						settled(hy + Math.sin(a) * out * under, own),
 						z + r * (0.35 + random() * 0.6),
 						own,
 					);
+				}
+			}
+			// As far to the sides as it's near its foot.
+			const ends = [0, 1, 2, 3, 4].map((i) => [heads[i * 4], heads[i * 4]]);
+			for (let i = 0; i < balls.length; i += 4) {
+				if (foot - balls[i + 1] < balls[i + 3] * 1.6) {
+					ends.push([balls[i], balls[i]]);
 				}
 			}
 			return heapForm(
@@ -280,12 +296,31 @@ const formOf = (
 				Float64Array.from(heads),
 				engraving.bend,
 				size,
+				one.flatness > 0
+					? {
+							from: Math.min(...ends.map(([left]) => left)),
+							to: Math.max(...ends.map(([, right]) => right)),
+							y: foot,
+							z: z + radius * 0.2,
+							reach: radius * 0.07,
+							level: one.flatness * 0.8,
+						}
+					: null,
 			);
 		}
 		default:
 			return ballForm([x, y, radius * 0.95], radius, { turn, tilt });
 	}
 };
+
+/** A cloud's shade: the lower and longer it lies, the softer, gathering towards its foot. */
+const softened = (darkAt: TDarkAt, { minY, maxY }: IForm["reach"], flatness: number): TDarkAt =>
+	flatness === 0
+		? darkAt
+		: (x, y, ...facing) => {
+				const down = clamp((y - minY) / (maxY - minY || 1), 0, 1);
+				return lerp(darkAt(x, y, ...facing), 0.08 + 0.5 * down * down, flatness * 0.75);
+			};
 
 /** A light in the sky, as rings that all but touch. */
 const diskOf = (x: number, y: number, radius: number, size: number): ICut[] => {
@@ -342,7 +377,7 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 	// A pale ink on a dark ground draws the light, not the dark.
 	const isPale = lightnessOf(marks[0]) > lightnessOf(colors[0]);
 	const inked = (dark: number) => (isPale ? 1 - dark : dark);
-	const sea = variant === "sea" ? seaOf(options, lights, inked) : null;
+	const sea = variant === "sea" ? seaOf(options, lights, isPale) : null;
 	const widest = Math.max(1, ...engraving.hatches.map(({ spacing }) => spacing));
 	const hidden = hidesOf(forms, size * widest);
 	const sheet: ISheet | null = isOutdoors ? null : clothOf(options, forms, lights);
@@ -360,7 +395,8 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 		const own = isOutdoors
 			? lights.map((light) => ({ ...light, z: light.z + form.shades[2] }))
 			: lights;
-		const darkAt = darkOn(form, isOutdoors ? [form] : forms, own, options, unit, one.darkness);
+		const litAt = darkOn(form, isOutdoors ? [form] : forms, own, options, unit, one.darkness);
+		const darkAt = one.kind === "cloud" ? softened(litAt, form.reach, one.flatness) : litAt;
 		// Lifted a little, or in a pale ink they'd only be half lit against the cloth.
 		return isPale ? (...at) => 1 - darkAt(...at) ** 1.35 : darkAt;
 	});
@@ -390,6 +426,7 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 			tone: number,
 			ownEnds?: THides | null,
 			shortest = 0,
+			thins?: IStops["thins"],
 		): TOnCut => {
 			const runs = layerOf(name, rampOf(marks, hatch.tone || tone));
 			const dx = hatch.shiftX * size;
@@ -399,7 +436,7 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 				const off = Math.max(-x - dx, x + dx - box.maxX, -y - dy, y + dy - box.maxY);
 				return off > 0 || !ownEnds ? off : Math.max(off, ownEnds(x, y, z));
 			};
-			const stops = { hides, ends };
+			const stops = { hides, ends, thins };
 			const lengths = { spacing: cutWith.spacing, longest, shortest };
 			return (cut) => {
 				waver(cut);
@@ -473,7 +510,7 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 			if (i > 0 || engraving.outlineStrength === 0) {
 				return;
 			}
-			const outlined = onto(hidden(isOutside ? form : null, form), one.tone, null, size);
+			const outlined = onto(hidden(isOutside ? form : null, form), one.tone, null, size, DRAWN_IN);
 			for (const { places, facings, swells } of form.edges()) {
 				const widest = engraving.outlineStrength * size;
 				outlined({

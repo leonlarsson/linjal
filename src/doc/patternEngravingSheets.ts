@@ -21,6 +21,7 @@ import {
 	wholeAt,
 	widthAt,
 } from "./patternEngravingLines";
+import { movesOf } from "./patternEngravingLook";
 import { middleOf, type TPatternOptions, throwOfId } from "./patternParts";
 
 /**
@@ -92,7 +93,8 @@ const driftOf = (shift: number, start: number, pace = 1): [number, number] => {
 
 /** Cloth: rounded ridges with sharp valleys between, that wander, part and run together. */
 export const clothOf = (options: TPatternOptions, forms: IForm[], lights: ILit[]): ISheet => {
-	const { box, engraving, seed, size, flowShift } = options;
+	const { box, engraving, seed, size, variant } = options;
+	const flowShift = movesOf(variant) === "cloth" ? options.flowShift : 0;
 	const unit = unitOf(box);
 	const field = fieldOver(box, stepFor(size));
 	const { step, columns, rows } = field;

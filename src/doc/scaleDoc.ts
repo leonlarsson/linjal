@@ -277,6 +277,7 @@ export const NOT_LENGTHS = {
 		"pattern.engraving.forms.*.turn",
 		"pattern.engraving.forms.*.tilt",
 		"pattern.engraving.forms.*.links",
+		"pattern.engraving.forms.*.flatness",
 		"pattern.engraving.forms.*.darkness",
 		"pattern.engraving.forms.*.tone",
 		"pattern.engraving.lights.*.x",

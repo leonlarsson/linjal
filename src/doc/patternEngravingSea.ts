@@ -45,14 +45,15 @@ const HEIGHT = 0.15;
 const FAR_ROWS = 3.6;
 const FAR_HEIGHT = 0.2;
 
+/** The least ink there is on it, by day and by night, and the most by night but for a light's path. */
+const LEAST = 0.2;
+const LEAST_AT_NIGHT = 0.28;
+const MOST_AT_NIGHT = 0.42;
+
 /** Its lines are numbered this much finer than they're drawn, for where a wave spreads them out. */
 const FINER = 4;
 
-export const seaOf = (
-	options: TPatternOptions,
-	lights: ILit[],
-	inked: (dark: number) => number,
-): ISea => {
+export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean): ISea => {
 	const { box, engraving, seed, size, flowShift } = options;
 	const { folds, bend } = engraving;
 	const unit = unitOf(box);
@@ -180,23 +181,22 @@ export const seaOf = (
 		}
 	}
 	const [n1, n2, n3] = [3, 4, 5].map((k) => softNoise(seed * 17 + k));
-	const suns = lights.map(({ x, y, strength }) => {
-		const [sx, sy] = [(x - middle) / focal, Math.max(horizon - y, tall * 0.02) / focal];
-		const long = Math.hypot(sx, sy, 1);
-		return { x: sx / long, y: sy / long, z: 1 / long, strength };
-	});
 	const darks = new Float32Array(count);
 	for (let row = 0; row < rows; row++) {
 		const flat = flatOf(row);
-		const z = focal / flat;
 		const [up, low] = [Math.max(row - 1, 0), Math.min(row + 1, rows - 1)];
+		const near = flat / tall;
+		const beyond = Math.log(near + 0.24);
+		// How far a light's path reaches to each side here: it widens towards whoever looks.
+		const reach = unit * (0.026 + (isPale ? 0.15 : 0.12) * near ** 1.2);
 		for (let column = 0; column < columns; column++) {
 			const k = row * columns + column;
 			if (places[k] > fronts[k] + deep * 4) {
 				continue;
 			}
 			const [left, right] = [Math.max(column - 1, 0), Math.min(column + 1, columns - 1)];
-			const x = (box.minX + column * wide - middle) / flat;
+			const across = box.minX + column * wide;
+			const x = (across - middle) / flat;
 			// How it slopes on the water itself, to the right and away.
 			const aside =
 				((heights[row * columns + right] - heights[row * columns + left]) /
@@ -211,41 +211,35 @@ export const seaOf = (
 					aside * x * flat
 				) / focal;
 			// Ripples lie wide and low, and never finer than can be drawn however far off they are.
-			const near = flat / tall;
-			const beside = (box.minX + column * wide - middle) / (flat + tall * 0.24);
-			const beyond = Math.log(near + 0.24);
+			const beside = (across - middle) / (flat + tall * 0.24);
 			const rippled =
-				n1(beside * 4.4 + 3, beyond * 19) * 0.6 + n2(beside * 10, beyond * 43 + 4) * 0.5;
-			const raised = highest > 0 ? heights[k] / highest : 0;
-			// The side towards whoever looks shows the deep; the other mirrors the sky.
+				n1(beside * 3.2 + 3, beyond * 19) * 0.6 + n2(beside * 7, beyond * 40 + 4) * 0.4;
+			const glint = n2(beside * 5 + 20, beyond * 44) + n1(beside * 13, beyond * 70 + 9) * 0.45;
+			const raised = highest > 0 ? clamp(heights[k] / highest, -0.3, 1) : 0;
+			const facing = clamp(away * 1.3, -0.22, 0.46);
+			// The side towards whoever looks shows the deep; the other mirrors the sky, and what
+			// stands highest lets the light through, in some places more than in others.
 			let dark =
 				0.38 +
-				clamp(away * 1.35, -0.26, 0.6) +
-				rippled * 0.1 -
-				clamp(raised, -0.2, 1) * 0.1 +
-				0.2 * Math.exp(-near * 16);
-			const back = Math.hypot(x, 1, z);
-			let sparkle = 0;
-			for (const sun of suns) {
-				// Which way the water has to face to send the light on to whoever looks.
-				const [hx, hy, hz] = [sun.x - x / back, sun.y + 1 / back, sun.z - z / back];
-				const offX = (aside + hx / hy) / 0.24;
-				const offZ = (away + hz / hy) / 0.4;
-				const sent = Math.exp(-(offX * offX + offZ * offZ));
-				// Broken by every ripple, the more so the farther to the side.
-				sparkle = Math.max(
-					sparkle,
-					smooth((sent * 1.7 - 0.75 + rippled * 0.75) / 0.45) * smooth(sent * 5) * sun.strength,
-				);
-				dark -= clamp(-(aside * sun.x) * 0.9, -0.15, 0.25) * sun.strength;
+				facing +
+				rippled * 0.1 * (1 - near * 0.7) +
+				0.16 * Math.exp(-near * 16) -
+				smooth((raised - 0.22) / 0.6) * (0.24 + 0.14 * n3(x * 0.9, focal / flat + 8)) -
+				raised * 0.06;
+			let path = 0;
+			for (const sun of lights) {
+				dark -= clamp(((sun.x - across) / focal) * aside * 0.6, -0.12, 0.12) * sun.strength;
+				// Drawn aside by every slope and broken by every ripple, the more so at its sides.
+				const off = Math.abs((across - sun.x) / reach + aside * 1.6);
+				const sent = 1.05 - off + glint * (0.55 + 0.45 * off) - Math.max(facing, 0) * 0.9;
+				path = Math.max(path, smooth(sent / 0.6) * Math.min(sun.strength, 1));
 			}
-			// Lines run all through it but where it sparkles or breaks.
-			dark = Math.max(dark, 0.2) - sparkle;
-			// Some of the higher tops break into foam, which runs down their faces in ragged streaks.
-			const breaks = (raised - 0.42) * 2.4 + n3(x * 1.3, z * 0.9 + 8) * 0.5;
-			const ragged = n2(beside * 9 + 9, beyond * 24) * 0.5 + n1(beside * 21, beyond * 52) * 0.35;
-			dark -= smooth((breaks + ragged * 0.8) / 0.3) * 0.75 * smooth(near * 4 - 0.3);
-			darks[k] = inked(toned(clamp(dark, 0, 1)));
+			const ink = toned(clamp(dark, 0, 1));
+			// Its lines run on all over it, hairs at the least, and stop nowhere but in the light.
+			const kept = isPale
+				? clamp(1.04 - ink, LEAST_AT_NIGHT, MOST_AT_NIGHT)
+				: Math.max(ink, LEAST * (1 - clamp(engraving.brightness, 0, 1)));
+			darks[k] = lerp(kept, isPale ? 0.96 : 0.1, path);
 		}
 	}
 	/** The square of the grid a place is in, across the page and down the flat water, and where. */

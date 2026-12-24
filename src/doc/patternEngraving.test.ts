@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { patternFromLink, patternToLink } from "#/editor/patternLink";
+import { TAU } from "#/lib/math";
 
+import { tubeForm } from "./patternEngravingForms";
 import { knotsOf, PER_KNOT, widthAt } from "./patternEngravingLines";
 import {
 	hasSky,
@@ -105,6 +107,27 @@ describe("an engraved line", () => {
 		const runs = knotsOf(cut, { hides: (x) => x - 17 }, { spacing: 8, longest: 100 });
 		expect(runs).toHaveLength(1);
 		expect(runs[0][runs[0].length - PER_KNOT]).toBeCloseTo(17, 1);
+	});
+
+	it("keeps to its course however wide it is, so none shifts under a light that moves", () => {
+		const heightAt = (x: number) => 9 * Math.sin(x / 23) + 3 * Math.sin(x / 9);
+		const xs = Array.from({ length: 121 }, (_, i) => i * 3);
+		for (const seed of [0, 1, 2, 3]) {
+			const widths = xs.map((x) => 2.5 + 1.5 * Math.sin(x / 31 + seed * 1.7));
+			const cut = { xs: [...xs], ys: xs.map(heightAt), widths };
+			const [run] = knotsOf(cut, {}, { spacing: 8, longest: 96 });
+			for (let k = PER_KNOT; k < run.length; k += PER_KNOT) {
+				const [ax, ay, hx, hy] = run.slice(k - PER_KNOT, k);
+				const [bx, by, , , gx, gy] = run.slice(k, k + PER_KNOT);
+				for (const t of [0.2, 0.4, 0.6, 0.8]) {
+					const u = 1 - t;
+					const [p, q, r, s] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+					const x = p * ax + q * (ax + hx) + r * (bx + gx) + s * bx;
+					const y = p * ay + q * (ay + hy) + r * (by + gy) + s * by;
+					expect(Math.abs(y - heightAt(x))).toBeLessThan(0.4);
+				}
+			}
+		}
 	});
 });
 
@@ -225,9 +248,7 @@ describe("Engraving", () => {
 						? "sea"
 						: list === "folds"
 							? "drapery"
-							: one.path === "links"
-								? "rings"
-								: "shells",
+							: ({ links: "rings", flatness: "clouds" }[one.path] ?? "shells"),
 				),
 				colors,
 			};
@@ -243,20 +264,44 @@ describe("Engraving", () => {
 		});
 	});
 
-	it("shows one more of each thing that can be put in it", () => {
-		for (const variant of STYLES) {
-			const settings = inStyle(variant);
-			for (const list of placedListsOf(settings)) {
-				const { patch, id } = list.withAdded();
-				const next = { ...settings, ...patch };
-				expect(drawn(next)).not.toBe(drawn(settings));
-				const [added] = placedListsOf(next)
-					.flatMap(({ items }) => items)
-					.filter((one) => one.id === id);
-				expect(added.x).toBeGreaterThanOrEqual(0);
-				expect(added.x).toBeLessThanOrEqual(1);
-			}
+	it.each(STYLES)("shows one more of each thing that can be put in it: %s", (variant) => {
+		const settings = inStyle(variant);
+		for (const list of placedListsOf(settings)) {
+			const { patch, id } = list.withAdded();
+			const next = { ...settings, ...patch };
+			expect(drawn(next)).not.toBe(drawn(settings));
+			const [added] = placedListsOf(next)
+				.flatMap(({ items }) => items)
+				.filter((one) => one.id === id);
+			expect(added.x).toBeGreaterThanOrEqual(0);
+			expect(added.x).toBeLessThanOrEqual(1);
 		}
+	});
+
+	it("cuts every line of a ring however it's turned, so none drops out as it goes round", () => {
+		const hatch = { spacing: 7, weight: 0.5, startsAt: 0, breaksOver: 0.1 };
+		const cutAt = (roll: number) => {
+			const [c, s] = [Math.cos(roll), Math.sin(roll)];
+			const ring = tubeForm(
+				(share) => {
+					const [x, y] = [Math.cos(TAU * share), Math.sin(TAU * share)];
+					return { at: [x * 90, y * 90 * c, y * 90 * s], radius: 30, out: [x, y * c, y * s] };
+				},
+				{ count: 96, isClosed: true, isMirrored: true },
+			);
+			let lines = 0;
+			ring.cut(
+				hatch,
+				0,
+				() => 1,
+				() => {
+					lines++;
+				},
+			);
+			return lines;
+		};
+		const turned = Array.from({ length: 40 }, (_, i) => cutAt(0.4 + i * 0.013));
+		expect(new Set(turned).size).toBe(1);
 	});
 
 	it("keeps what someone placed when it's thrown or shuffled, and deals the rest", () => {

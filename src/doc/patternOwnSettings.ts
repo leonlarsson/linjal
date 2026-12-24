@@ -2448,6 +2448,7 @@ export const FORM_SETTINGS: TOwnSetting<TEngravingForm>[] = [
 		max: 180,
 		step: 1,
 		suffix: "°",
+		isLeftOut: ({ kind }) => kind === "cloud",
 	},
 	{
 		type: "number",
@@ -2470,6 +2471,12 @@ export const FORM_SETTINGS: TOwnSetting<TEngravingForm>[] = [
 		step: 1,
 		isLeftOut: ({ kind }) => kind !== "ring",
 	},
+	percent(
+		"flatness",
+		"Flatness",
+		"How low and long it lies: a heap at 0%, a thin bank with a level foot at 100%.",
+		{ isLeftOut: ({ kind }) => kind !== "cloud" },
+	),
 	percent(
 		"darkness",
 		"Darkness",

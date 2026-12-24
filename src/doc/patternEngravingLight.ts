@@ -1,7 +1,7 @@
 import { clamp, type IBounds, TAU } from "#/lib/math";
 
 import type { IForm, TDarkAt } from "./patternEngravingForms";
-import { hasSky, turnsForms } from "./patternEngravingLook";
+import { movesOf } from "./patternEngravingLook";
 import type { TPatternOptions } from "./patternParts";
 
 /**
@@ -16,23 +16,29 @@ export interface ILit {
 	strength: number;
 }
 
-/** How far round its place a light goes as the picture flows, in shares of the shorter side. */
-const LIGHT_ROUND = 0.16;
+/** The least way round for a light near the picture's middle, in shares of half the picture. */
+const LEAST_ROUND = 0.35;
 
 export const litBy = ({ box, engraving, flowShift, variant }: TPatternOptions): ILit[] => {
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
 	const unit = Math.min(width, height);
-	// It's carried round and back, but where the things themselves turn; a sun stays where it is.
-	const round = hasSky(variant) || turnsForms(variant) ? 0 : LIGHT_ROUND * unit;
-	return engraving.lights.map((one, i) => {
-		const start = i * 2.4;
-		const turn = start + TAU * flowShift;
+	const isCarried = movesOf(variant) === "light" && flowShift !== 0;
+	const [c, s] = [Math.cos(TAU * flowShift), Math.sin(TAU * flowShift)];
+	return engraving.lights.map(({ x, y, height: high, strength }) => {
+		const lit = { x: box.minX + width * x, y: box.minY + height * y, z: high * unit, strength };
+		if (!isCarried) {
+			return lit;
+		}
+		// Round the picture's middle, as wide as the picture is, so shadows swing all the way round.
+		const [ax, ay] = [x * 2 - 1, y * 2 - 1];
+		const far = Math.hypot(ax, ay);
+		const on = Math.max(far, LEAST_ROUND);
+		const [ux, uy] = far > 0 ? [(ax / far) * on, (ay / far) * on] : [0, -on];
 		return {
-			x: box.minX + width * one.x + (Math.cos(turn) - Math.cos(start)) * round,
-			y: box.minY + height * one.y + (Math.sin(turn) - Math.sin(start)) * round,
-			z: one.height * unit,
-			strength: one.strength,
+			...lit,
+			x: lit.x + ((ux * c - uy * s - ux) * width) / 2,
+			y: lit.y + ((ux * s + uy * c - uy) * height) / 2,
 		};
 	});
 };
@@ -67,9 +73,10 @@ export const blockedBy = (forms: IForm[], shadowStrength: number) => {
 				const dy = balls[i + 1] - y;
 				const dz = balls[i + 2] - z;
 				const r = balls[i + 3];
-				const far = dx * dx + dy * dy + dz * dz;
 				const facing = dx * nx + dy * ny + dz * nz;
-				if (facing > 0 && far > r * r * 1.02) {
+				if (facing > 0) {
+					// Where two things touch, a place may lie a hair inside the other: as shut in as on it.
+					const far = Math.max(dx * dx + dy * dy + dz * dz, r * r);
 					most = Math.max(most, (facing * r * r) / (far * Math.sqrt(far)));
 				}
 			}
@@ -95,7 +102,8 @@ export const blockedBy = (forms: IForm[], shadowStrength: number) => {
 				const dz = balls[i + 2] - z;
 				const r = balls[i + 3];
 				const ahead = dx * ux + dy * uy + dz * uz;
-				if (ahead <= (form === own ? r * 0.35 : 0) || ahead > far + r) {
+				const past = form === own ? ahead - r * 0.2 : ahead;
+				if (past <= 0 || ahead > far + r) {
 					continue;
 				}
 				const aside = dx * dx + dy * dy + dz * dz - ahead * ahead;
@@ -104,7 +112,9 @@ export const blockedBy = (forms: IForm[], shadowStrength: number) => {
 					continue;
 				}
 				const t = clamp((r + soft - Math.sqrt(Math.max(aside, 0))) / (2 * soft), 0, 1);
-				most = Math.max(most, t * t * (3 - 2 * t));
+				// It comes into the light's way little by little.
+				const stands = Math.min(past / (r * 0.3), 1);
+				most = Math.max(most, t * t * (3 - 2 * t) * stands);
 			}
 			seen *= 1 - most * shadowStrength;
 		}

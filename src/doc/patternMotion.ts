@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { readPath, settingOfProperty, writePath } from "./animatable";
 import { newId } from "./ids";
-import { hasSky } from "./patternEngravingLook";
+import { movesOf } from "./patternEngravingLook";
 import { MOST_SQUARES } from "./patternOneLineCourse";
 import { whyNoGrowing, whyNoTurning } from "./patternRepeats";
 import {
@@ -512,6 +512,14 @@ const outAndBackOf = (track: TPatternTrack, duration: number) => {
 const usesOf = (settings: TSettings) => patternKindOf(settings.kind).uses;
 
 /** The kinds whose lines and land come from the noise that Drift moves. */
+/** What moves in an engraving as it flows, and in how many seconds it's back, by its style. */
+const ENGRAVING_FLOWS: Record<ReturnType<typeof movesOf>, { hint: string; seconds: number }> = {
+	light: { hint: "The light is carried all the way round, and the shadows swing.", seconds: 16 },
+	forms: { hint: "What stands there turns, and the light stays.", seconds: 16 },
+	cloth: { hint: "The cloth moves in its folds.", seconds: 12 },
+	sky: { hint: "Rays go round the light, and the swell rolls in.", seconds: 20 },
+};
+
 const DRIFTING = ["contours", "flow", "heatmap", "dither", "oneLine"];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
@@ -791,9 +799,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 												? "Flies on into the tunnel."
 												: "The figure slides on through its warps, which stay where they are."
 											: kind === "engraving"
-												? hasSky(variant)
-													? "Rays go round the light, and waves roll on."
-													: "The light is carried round and back, and the cloth moves in its folds."
+												? ENGRAVING_FLOWS[movesOf(variant)].hint
 												: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
@@ -817,7 +823,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 												? Math.max(settings.colors.length - 1, 1)
 												: 1)
 										: settings.kind === "engraving"
-											? 12
+											? ENGRAVING_FLOWS[movesOf(settings.variant)].seconds
 											: null,
 			whyOff: whyNoFlow,
 		},

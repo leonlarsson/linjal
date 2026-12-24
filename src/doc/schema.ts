@@ -1191,6 +1191,8 @@ export const EngravingFormSchema = z.object({
 	tilt: z.number().min(-80).max(80).default(20),
 	/** How many rings hang in each other, for a ring: from two on it's a chain. */
 	links: z.number().int().min(1).max(9).default(1),
+	/** How low and long a cloud lies: a heap at 0, a thin bank with a level foot at 1. */
+	flatness: z.number().min(0).max(1).default(0),
 	/** How much darker it is in itself than white plaster, or below 0 lighter. */
 	darkness: z.number().min(-1).max(1).default(0),
 	/** Which ink it's cut in: the second color at 0, the last at 1. */

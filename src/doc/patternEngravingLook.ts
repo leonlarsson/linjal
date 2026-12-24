@@ -25,8 +25,19 @@ type TThrown = Omit<TPatternOptions, "box">;
 /** Its styles that are out of doors: a sky with its light in it, and no cloth. */
 export const hasSky = (variant: string) => variant === "clouds" || variant === "sea";
 
-/** Its styles where the things themselves turn as it flows, under a light that stays. */
-export const turnsForms = (variant: string) => variant === "knots" || variant === "rings";
+/**
+ * What moves in each style as it flows, and only that: beside something still, a line that shifts
+ * is seen as a line and not as the thing it lies on.
+ */
+export const movesOf = (variant: string): "sky" | "forms" | "cloth" | "light" => {
+	if (hasSky(variant)) {
+		return "sky";
+	}
+	if (variant === "knots" || variant === "rings") {
+		return "forms";
+	}
+	return variant === "drapery" ? "cloth" : "light";
+};
 
 const FORM_NAMES: Record<TEngravingForm["kind"], string> = {
 	ball: "Ball",
@@ -55,7 +66,7 @@ type TPlaced = [
 	x: number,
 	y: number,
 	size: number,
-	more?: Partial<Pick<TEngravingForm, "links" | "turn" | "tilt">>,
+	more?: Partial<Pick<TEngravingForm, "links" | "flatness" | "turn" | "tilt">>,
 ];
 
 /** Things and where they stand, for a picture wider than it's tall, some of each style's. */
@@ -154,10 +165,13 @@ const ARRANGEMENTS: Record<string, TPlaced[][]> = {
 		],
 	],
 	sea: [
-		[["cloud", 0.76, 0.2, 0.34]],
 		[
-			["cloud", 0.2, 0.24, 0.4],
-			["cloud", 0.86, 0.14, 0.24],
+			["cloud", 0.8, 0.25, 0.62, { flatness: 0.8 }],
+			["cloud", 0.6, 0.35, 0.3, { flatness: 0.9 }],
+		],
+		[
+			["cloud", 0.16, 0.24, 0.7, { flatness: 0.75 }],
+			["cloud", 0.88, 0.33, 0.4, { flatness: 0.9 }],
 		],
 		[],
 	],
@@ -200,15 +214,15 @@ const compositionOf = (variant: string, place: number, random: (() => number) | 
 	const light = hasSky(variant)
 		? { x: across(sx), y: sy, height: variant === "sea" ? 0.25 : 0.12 }
 		: { x: thousandths(0.2 + by(0.1)), y: thousandths(0.05 + by(0.05)) };
-	const swell = 0.7 + by(0.18);
+	const swell = 0.92 + by(0.16);
 	const lean = isMirrored ? -1 : 1;
 	const folds = {
 		drapery: [{ angle: 12 + by(26), size: 0.26 + by(0.06) }],
-		// A long swell, one across it, and a chop that runs over both.
+		// A long swell, one that runs across it, and a little chop over both.
 		sea: [
-			{ angle: lean * (10 + by(8)), size: swell, depth: 1, wander: 0.5 },
-			{ angle: lean * (-32 + by(10)), size: swell * 0.5, depth: 0.55, wander: 0.6 },
-			{ angle: lean * (52 + by(14)), size: swell * 0.22, depth: 0.45, wander: 0.7 },
+			{ angle: lean * (8 + by(8)), size: swell, depth: 1, wander: 0.35 },
+			{ angle: lean * (-26 + by(8)), size: swell * 0.52, depth: 0.38, wander: 0.5 },
+			{ angle: lean * (44 + by(12)), size: swell * 0.24, depth: 0.24, wander: 0.6 },
 		],
 	}[variant] ?? [{ angle: 12 + by(30), size: 0.5, depth: 0.25 }];
 	return {
