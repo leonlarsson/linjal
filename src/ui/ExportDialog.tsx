@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
+import { MM_PER_INCH } from "#/doc/printLayout";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
+import type { ISvgWidth } from "#/doc/svg";
 import { useEditor } from "#/editor/store";
 import { notify } from "#/editor/toasts";
 import { downloadBlob, fileNameOf } from "#/lib/download";
@@ -44,7 +46,9 @@ import {
 	Button,
 	Dialog,
 	Hint,
+	NumberField,
 	NumbersField,
+	OwnedFields,
 	SegmentedField,
 	SelectField,
 	SliderField,
@@ -61,6 +65,9 @@ import styles from "./ExportDialog.module.css";
 
 const SCALES = ["0.5", "1", "2", "3", "4", "8", "16"] as const;
 type TScale = (typeof SCALES)[number];
+
+/** How large a px is where nothing says otherwise. */
+const CSS_PIXELS_PER_INCH = 96;
 
 /** A frame rate as it's shown: a GIF's 33⅓ is "33.3". */
 const rateLabel = (rate: number) => String(Math.round(rate * 10) / 10);
@@ -226,6 +233,9 @@ export const ExportDocDialog = ({
 	// How long the file is, as whole loops: a number of them, or a length to come nearest to.
 	const [wantedLoops, setWantedLoops] = useState<TWantedLoops>({ loops: 1 });
 	const [print, setPrint] = useState(() => startingPrintSettings(whole));
+	// How large an SVG says it is: as many px as the drawing, until a unit is picked.
+	const [svgUnit, setSvgUnit] = useState<"px" | ISvgWidth["unit"]>("px");
+	const [svgInches, setSvgInches] = useState(whole.width / CSS_PIXELS_PER_INCH);
 	const [progress, setProgress] = useState<number | null>(null);
 	const settings = useRef<HTMLDivElement>(null);
 	const stopper = useRef<AbortController | null>(null);
@@ -277,6 +287,11 @@ export const ExportDocDialog = ({
 	const sheet = sheetLayoutOf(doc, span);
 	const isBusy = progress !== null;
 	const isPrint = format.id === "pdf";
+	const perInch = svgUnit === "mm" ? MM_PER_INCH : 1;
+	const svgWidth =
+		svgUnit === "px"
+			? undefined
+			: { unit: svgUnit, length: Math.round(svgInches * perInch * 100) / 100 };
 	const printable = usePrintable(whole, time, isPrint ? print : null);
 
 	const facts: string[] = [];
@@ -287,6 +302,9 @@ export const ExportDocDialog = ({
 		);
 	} else if (format.hasScale) {
 		facts.push(`${width} × ${height} px`);
+	} else if (format.id === "svg" && svgWidth) {
+		const svgHeight = Math.round(((svgWidth.length * doc.height) / doc.width) * 100) / 100;
+		facts.push(`${svgWidth.length} × ${svgHeight} ${svgWidth.unit}, scales to any size`);
 	} else if (!isPrint) {
 		facts.push(`${doc.width} × ${doc.height}, scales to any size`);
 	}
@@ -333,6 +351,7 @@ export const ExportDocDialog = ({
 				loops,
 				quality,
 				print,
+				svgWidth,
 				framesPerSecond: rates.length > 0 ? rate : undefined,
 				onProgress: setProgress,
 				signal,
@@ -452,6 +471,37 @@ export const ExportDocDialog = ({
 							<div ref={settings} className={styles.settings} inert={isBusy}>
 								{isPrint ? (
 									<PrintFields doc={whole} settings={print} onChange={setPrint} />
+								) : format.id === "svg" ? (
+									<OwnedFields
+										name="Unit"
+										owner={
+											<SegmentedField
+												label="Unit"
+												value={svgUnit}
+												options={[
+													{ value: "px", label: "px" },
+													{ value: "mm", label: "mm" },
+													{ value: "in", label: "in" },
+												]}
+												onChange={setSvgUnit}
+												hint="In mm or in, it opens at that size in a program that cuts, engraves or prints."
+											/>
+										}
+									>
+										<NumberField
+											label="Width"
+											value={svgWidth?.length ?? whole.width}
+											min={0.1}
+											max={10_000}
+											step={svgUnit === "in" ? 0.25 : 1}
+											suffix={svgUnit}
+											disabled={!svgWidth}
+											onChange={(next) => setSvgInches(next / perInch)}
+											hint={
+												svgWidth ? "The height follows." : "In px it's as wide as the artboard."
+											}
+										/>
+									</OwnedFields>
 								) : (
 									<SelectField
 										label="Scale"

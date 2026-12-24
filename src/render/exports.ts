@@ -5,7 +5,7 @@ import { buildDisplayList } from "#/doc/displayList";
 import { PrintSettingsSchema, type TPrintSettings } from "#/doc/printLayout";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
-import { displayListToSvg, startAnimatedSvg } from "#/doc/svg";
+import { displayListToSvg, type ISvgWidth, startAnimatedSvg } from "#/doc/svg";
 
 import { renderToCanvas } from "./drawCanvas";
 import {
@@ -152,6 +152,8 @@ export interface IExportOptions {
 	time: number;
 	/** The paper a PDF is laid on; A4 if left out. */
 	print?: TPrintSettings;
+	/** How wide an SVG is in the real world; as many px as the document if left out. */
+	svgWidth?: ISvgWidth;
 	/** How many frames a second, for the formats that offer a choice; else the document's own. */
 	framesPerSecond?: number;
 	/** How fast the loop plays, for the formats that move: 0.5 is half speed, and twice as long. */
@@ -590,7 +592,12 @@ export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<B
 			return canvasToBlob(renderToCanvas(buildDisplayList(doc, options.time), options.scale));
 		case "svg":
 			return new Blob(
-				[displayListToSvg(buildDisplayList(doc, options.time), { title: doc.name })],
+				[
+					displayListToSvg(buildDisplayList(doc, options.time), {
+						title: doc.name,
+						width: options.svgWidth,
+					}),
+				],
 				{
 					type: "image/svg+xml",
 				},
