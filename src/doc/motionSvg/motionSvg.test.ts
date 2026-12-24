@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import type { TMatrix } from "#/lib/math";
+import type { TVec } from "#/lib/math";
 
-import { buildDisplayList } from "../displayList";
+import { buildDisplayList, type IDrawItem } from "../displayList";
 import { easeAlongCurve } from "../easing";
 import { newEffect } from "../effects";
 import { newDoc, polygonShape } from "../makers";
-import type { TPath } from "../path";
+import { polygonPath, type TPath } from "../path";
+import { keptInBox, turnedAbout } from "../patternParts";
 import { docMoves } from "../pose";
 import type { TDoc } from "../schema";
 import { STARTERS } from "../starters";
@@ -120,13 +121,16 @@ describe("animated SVG", () => {
 		expect(once).not.toContain("repeatCount");
 	});
 
-	/** An animated SVG of one filled path, given at each of some moments. */
-	const ofPaths = (paths: TPath[]) => {
+	const itemOf = (path: TPath, color = "#ff0000"): IDrawItem => ({
+		path,
+		matrix: [1, 0, 0, 1, 0, 0],
+		fill: { paint: { kind: "solid", color }, hasSeam: false },
+	});
+
+	/** An animated SVG of one shape, given as what's drawn of it at each of some moments. */
+	const ofItems = (all: IDrawItem[][]) => {
 		const svg = startMotionSvg(2);
-		paths.forEach((path, i) => {
-			const share = i / (paths.length - 1);
-			const fill = { paint: { kind: "solid" as const, color: "#ff0000" }, hasSeam: false };
-			const items = [{ path, matrix: [1, 0, 0, 1, 0, 0] as TMatrix, fill }];
+		all.forEach((items, i) => {
 			svg.add(
 				{
 					width: 400,
@@ -134,11 +138,13 @@ describe("animated SVG", () => {
 					backdrop: [],
 					groups: [{ shapeId: "one", opacity: 1, blend: "normal", glow: null, items }],
 				},
-				{ share, isFrame: true },
+				{ share: i / (all.length - 1), isFrame: true },
 			);
 		});
 		return finished(svg.write());
 	};
+
+	const ofPaths = (paths: TPath[]) => ofItems(paths.map((path) => [itemOf(path)]));
 
 	it("writes what stays in a path once, when something else in it moves", () => {
 		const squareAt = (x: number, y: number): TPath => [
@@ -157,6 +163,53 @@ describe("animated SVG", () => {
 		);
 		expect(svg.match(/<path d="m/g)).toHaveLength(2);
 		expect(svg.match(/<animate/g)).toHaveLength(1);
+	});
+
+	it("turns a tiling as one, with its cells whole though the artboard's edge cuts them", () => {
+		const page = { minX: 0, minY: 0, maxX: 300, maxY: 300 };
+		const svg = ofItems(
+			Array.from({ length: 41 }, (_, i) => {
+				const turned = (x: number, y: number) =>
+					turnedAbout([x * 40 - 90, y * 40 - 90], [150, 150], (i / 40) * Math.PI * 2);
+				const cells = Array.from({ length: 144 }, (_, nth): [number, number] => [
+					nth % 12,
+					Math.floor(nth / 12),
+				]);
+				return cells.flatMap(([x, y]) => {
+					const cell = [turned(x, y), turned(x + 1, y), turned(x + 1, y + 1), turned(x, y + 1)];
+					const [kept] = keptInBox([cell], page);
+					return kept ? [itemOf(polygonPath(kept), (x + y) % 2 ? "#ff0000" : "#0000ff")] : [];
+				});
+			}),
+		);
+		expect(svg).not.toContain('attributeName="d"');
+		expect(svg).not.toContain('attributeName="display"');
+		expect(svg.match(/<animate/g)).toHaveLength(1);
+		expect(svg).toContain('type="rotate"');
+	});
+
+	it("turns stripes as one, though both ends of each are always cut", () => {
+		const page = { minX: 0, minY: 0, maxX: 400, maxY: 400 };
+		const svg = ofItems(
+			Array.from({ length: 41 }, (_, i) =>
+				Array.from({ length: 12 }, (_, nth) => {
+					const corners: TVec[] = [
+						[-400, nth * 50 - 100],
+						[800, nth * 50 - 100],
+						[800, nth * 50 - 50],
+						[-400, nth * 50 - 50],
+					];
+					const stripe = corners.map((at) =>
+						turnedAbout(at, [200, 200], (i / 40) * Math.PI * 2 + 0.2),
+					);
+					const [kept] = keptInBox([stripe], page);
+					return kept ? [itemOf(polygonPath(kept), nth % 2 ? "#ff0000" : "#0000ff")] : [];
+				}).flat(),
+			),
+		);
+		expect(svg).not.toContain('attributeName="d"');
+		expect(svg.match(/<animate/g)).toHaveLength(1);
+		expect(svg).toContain('type="rotate"');
 	});
 
 	it("says of dots that come and go when they do, and where they are once", () => {

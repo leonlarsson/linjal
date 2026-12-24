@@ -117,7 +117,7 @@ const written = (curve: TEaseCurve) =>
  * or null when none comes within `tolerance`. Its handles are found by least squares, the places'
  * own spots along the curve worked out again after each go.
  */
-export const curveThrough = (
+const curveThroughAll = (
 	shares: number[],
 	values: number[],
 	tolerance: number,
@@ -179,6 +179,26 @@ export const curveThrough = (
 		}
 	}
 	return best;
+};
+
+/** So many samples say what curve it is; the rest only have to lie on it. */
+const CURVE_SAMPLES = 40;
+
+/** `curveThroughAll()` found by some of the samples, where there are many, and held to them all. */
+const curveThrough = (shares: number[], values: number[], tolerance: number) => {
+	const count = shares.length;
+	if (count <= CURVE_SAMPLES) {
+		return curveThroughAll(shares, values, tolerance);
+	}
+	const some = Array.from({ length: CURVE_SAMPLES }, (_, i) =>
+		Math.round((i * (count - 1)) / (CURVE_SAMPLES - 1)),
+	);
+	const curve = curveThroughAll(
+		some.map((i) => shares[i]),
+		some.map((i) => values[i]),
+		tolerance,
+	);
+	return curve && missOf(curve, shares, values) <= tolerance ? curve : null;
 };
 
 /**

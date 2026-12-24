@@ -1,6 +1,8 @@
 import { partOfCurve } from "../bezier";
+import { areaOf } from "../patternParts";
 
 import { type IPathRun, Rows } from "./follow";
+import { cornersOf, STRAIGHT, sharedArea } from "./wholeMove";
 
 /**
  * A path that's drawn on, or a trail that grows, gains a piece now and then, and a browser can't
@@ -382,6 +384,18 @@ const saidWhole = (
 };
 
 /**
+ * Whether one outline mostly lies where the one before it did: it's that one then, however far
+ * its corners went, as those of a stripe do that the edge cuts at a slant.
+ */
+const isStillThere = (make: string, before: ArrayLike<number>, { make: next, rows }: IPathRun) => {
+	if (!STRAIGHT.test(make) || !STRAIGHT.test(next)) {
+		return false;
+	}
+	const [one, other] = [cornersOf(before), cornersOf(rows.row(0))];
+	return sharedArea(one, other) > Math.max(areaOf(one), areaOf(other)) / 2;
+};
+
+/**
  * A path's runs joined into as few as can be. Where one can't go on in the make it had, the next
  * starts at the very moment that one ends, with the same picture made of other pieces; a run that
  * starts a moment later than the last ended is a path that jumped.
@@ -447,7 +461,9 @@ export const joinedRuns = (runs: IPathRun[], reach: number): IPathRun[] => {
 						rows.row(last.first + last.count - 1),
 						pieces,
 						run.rows.row(0),
-						reach,
+						isStillThere(last.run.make, rows.row(last.first + last.count - 1), run)
+							? Number.POSITIVE_INFINITY
+							: reach,
 					)
 				: null;
 		if (!pairs || !pieces) {

@@ -24,6 +24,7 @@ import {
 	type IGroupTrack,
 	type IPathRun,
 	type ISlot,
+	isSameRow,
 	PathTrack,
 	Rows,
 	type TNumbers,
@@ -35,6 +36,7 @@ import { drawnOnce, type INode, node, nodeText, saidOnce } from "./nodes";
 import { slidesAlong } from "./outline";
 import { marksData, pathData } from "./pathWords";
 import { joinedRuns, joiningWork } from "./stretches";
+import { WholeCells } from "./wholeCells";
 
 /**
  * Tracks written as an SVG that moves by itself. Each thing is there once, and what changes of it
@@ -207,6 +209,14 @@ export class MotionWriter {
 		const n = (value: number) => numberOf(value, 3);
 		const { width, height } = this.follower;
 		const { groups } = this.follower;
+		for (const group of groups) {
+			if (group.frame) {
+				const cells = new WholeCells(group, group.frame, this.moments).draw(width, height);
+				while (!cells.next().done) {
+					yield 0;
+				}
+			}
+		}
 		const units: IUnit[] = [];
 		const parts = this.partsOf(groups, 0);
 		const count = Math.max(
@@ -712,11 +722,8 @@ export class MotionWriter {
 			const written = (all: ArrayLike<number>[]) => dataOf(make, all, decimals);
 			return this.fitted(what, rows, from, tolerance * FITTED, isUnseen, written, make);
 		}
-		const isMostlyJumps = joined.filter(({ from: start, rows }, i) => {
-			const before = joined[i - 1];
-			return before && before.from + before.rows.count - 1 < start && rows.count > 0;
-		}).length;
-		if (isMostlyJumps > joined.length * 0.3 && joined.length > 4) {
+		const gliding = joined.reduce((sum, { rows }) => sum + rows.count - 1, 0);
+		if (gliding < (this.moments - from) * LEAST_GLIDING && joined.length > 4) {
 			return yield* this.framesOfPath(track, isUnseen, inFrames);
 		}
 		const keys: ISaid[] = [];
@@ -891,7 +898,7 @@ export class MotionWriter {
 			const drawn = node("path", [["d", first]]);
 			this.putPresence(drawn, alike[0].isThere);
 			const places = placesOf(still, IDENTITY_ROW, isHidden);
-			const moved = this.moved(move, whole.from, places, isHidden, [drawn]);
+			const moved = yield* this.moved(move, whole.from, places, isHidden, [drawn]);
 			const length = moved.reduce((sum, one) => sum + nodeText(one).length, 0);
 			if (length < asPath.motion.length + asPath.first.length) {
 				nodes.push(...moved);
@@ -1191,7 +1198,7 @@ export class MotionWriter {
 		}
 		// It starts out with no size at all: from its own space to the page at every moment.
 		const own = placesOf(path, IDENTITY_ROW, isUnseen);
-		return this.moved(where, slot.from, own, isUnseen, [holder]);
+		return yield* this.moved(where, slot.from, own, isUnseen, [holder]);
 	}
 
 	private *itemNodes(
@@ -1412,7 +1419,7 @@ export class MotionWriter {
 			return inside;
 		}
 		const isUnseen = (at: number) => run.every((unit) => !unit.isSeen[at + from]);
-		return this.moved(
+		return yield* this.moved(
 			move,
 			from,
 			run.flatMap((unit) => unit.places),
@@ -1422,13 +1429,13 @@ export class MotionWriter {
 	}
 
 	/** What's drawn, in as many groups as it takes to put it where a move does. */
-	private moved(
+	private *moved(
 		move: Rows,
 		from: number,
 		places: TVec[],
 		isUnseen: (at: number) => boolean,
 		inside: INode[],
-	): INode[] {
+	): TWork<INode[]> {
 		const decimals = decimalsFor(this.tolerance);
 		const turn = takenApart(move, isUnseen, decimals);
 		const { pivot } = turn;
@@ -1458,54 +1465,56 @@ export class MotionWriter {
 			`${numberOf(pair[0], digits)} ${numberOf(pair[1], digits)}`;
 		const angleDecimals = decimalsFor(angleTolerance);
 		const center = isFromPivot || (px === 0 && py === 0) ? "" : ` ${pairText(pivot, decimals)}`;
-		const steps: { type: string; usual: string; first: string; motion: string }[] = [];
-		const step = (
-			type: string,
-			usual: string,
-			rows: Rows,
-			tolerance: number,
-			textOf: (row: ArrayLike<number>) => string,
-		) => {
-			steps.push({
-				type,
-				usual,
-				...this.fitted(
-					`animateTransform attributeName="transform" type="${type}"`,
-					rows,
-					from,
-					tolerance,
-					isUnseen,
-					(all) => all.map(textOf),
-				),
-			});
-		};
-		const share = turns || grows || leans ? 0.45 : 0.7;
-		step(
-			"translate",
-			"0 0",
-			isFromPivot ? shifted(turn.places, pivot) : turn.places,
-			this.tolerance * share,
-			(row) => pairText(row, decimals),
-		);
+		const ways: {
+			type: string;
+			usual: string;
+			rows: Rows;
+			tolerance: number;
+			textOf: (row: ArrayLike<number>) => string;
+		}[] = [];
+		ways.push({
+			type: "translate",
+			usual: "0 0",
+			rows: isFromPivot ? shifted(turn.places, pivot) : turn.places,
+			tolerance: this.tolerance * (turns || grows || leans ? 0.45 : 0.7),
+			textOf: (row) => pairText(row, decimals),
+		});
 		if (turns) {
-			step(
-				"rotate",
-				`0${center}`,
-				turn.angles,
-				angleTolerance,
-				(row) => `${numberOf(row[0], angleDecimals)}${center}`,
-			);
+			ways.push({
+				type: "rotate",
+				usual: `0${center}`,
+				rows: turn.angles,
+				tolerance: angleTolerance,
+				textOf: (row) => `${numberOf(row[0], angleDecimals)}${center}`,
+			});
 		}
 		if (leans) {
-			step("skewX", "0", leans, angleTolerance, (row) => numberOf(row[0], angleDecimals));
+			ways.push({
+				type: "skewX",
+				usual: "0",
+				rows: leans,
+				tolerance: angleTolerance,
+				textOf: (row) => numberOf(row[0], angleDecimals),
+			});
 		}
 		if (grows) {
 			const allowed = (this.tolerance * 0.35) / reach;
 			const digits = decimalsFor(allowed);
 			const isEven = everyRow(turn.sizes, (row) => Math.abs(row[0] - row[1]) < allowed / 4);
-			step("scale", "1", turn.sizes, allowed, (row) =>
-				isEven ? numberOf(row[0], digits) : pairText(row, digits),
-			);
+			ways.push({
+				type: "scale",
+				usual: "1",
+				rows: turn.sizes,
+				tolerance: allowed,
+				textOf: (row) => (isEven ? numberOf(row[0], digits) : pairText(row, digits)),
+			});
+		}
+		const steps: { type: string; usual: string; first: string; motion: string }[] = [];
+		for (const { type, usual, rows, tolerance, textOf } of ways) {
+			const what = `animateTransform attributeName="transform" type="${type}"`;
+			const said = this.fitted(what, rows, from, tolerance, isUnseen, (all) => all.map(textOf));
+			steps.push({ type, usual, ...said });
+			yield;
 		}
 		let drawn = inside;
 		if (isFromPivot && (px !== 0 || py !== 0)) {
@@ -1764,6 +1773,9 @@ const LESS_THAN_FRAMES = 1.5;
  */
 const MOST_FITTED = 40_000_000;
 
+/** A path that jumps for more than the rest of its moments has no motion to speak of. */
+const LEAST_GLIDING = 0.5;
+
 /** A path's motion longer than this is written frame by frame too, to see if that's shorter. */
 const LONG_MOTION = 40_000;
 
@@ -1789,15 +1801,6 @@ const SEAM: [string, string][] = [
 
 const escapeText = (text: string) =>
 	text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-const isSameRow = (one: ArrayLike<number>, other: ArrayLike<number>) => {
-	for (let i = 0; i < one.length; i++) {
-		if (one[i] !== other[i]) {
-			return false;
-		}
-	}
-	return one.length === other.length;
-};
 
 const colorRowOf = (color: string) => {
 	const value = Number.parseInt(color.slice(1).padEnd(8, "f"), 16);

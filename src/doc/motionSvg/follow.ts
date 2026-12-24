@@ -1,5 +1,14 @@
 import { parseColor } from "#/lib/color";
-import type { TMatrix, TVec } from "#/lib/math";
+import {
+	applyMatrix,
+	distance,
+	IDENTITY,
+	invert,
+	multiply,
+	scaleOf,
+	type TMatrix,
+	type TVec,
+} from "#/lib/math";
 
 import type { IDisplayList, IDrawGroup, IDrawItem } from "../displayList";
 import type { TResolvedPaint } from "../paint";
@@ -7,6 +16,7 @@ import type { TPath } from "../path";
 import type { TBlend } from "../schema";
 
 import { withPlainGradients } from "./gradients";
+import { cornersOf, FEWEST_STRIPES, isOneCell, STRAIGHT, WholeMove } from "./wholeMove";
 
 /**
  * Follows everything a display list draws from one moment to the next, so that what's the same
@@ -98,6 +108,16 @@ export class Rows {
 		}
 	}
 }
+
+/** Whether two rows hold the same numbers. */
+export const isSameRow = (one: ArrayLike<number>, other: ArrayLike<number>) => {
+	for (let i = 0; i < one.length; i++) {
+		if (one[i] !== other[i]) {
+			return false;
+		}
+	}
+	return one.length === other.length;
+};
 
 /** Rows worked out from others, one for each that's kept. */
 export const eachRow = (
@@ -321,6 +341,10 @@ export interface IGroupTrack {
 	clips: PathTrack[];
 	layerIds: string[];
 	slots: ISlot[];
+	/** What takes nearly all of its things along at once, as a turn of a tiling does. */
+	whole: WholeMove;
+	/** Where what goes with them is on the page, moment by moment: all of its things' `matrix`. */
+	frame: Rows | null;
 }
 
 /** A group that fades or blends as one thing. */
@@ -430,6 +454,44 @@ const middleOf = (shot: IShot, [a, b, c, d, e, f]: TMatrix): TVec => {
 	return [a * x + c * y + e, b * x + d * y + f];
 };
 
+/** A path's points where they are on the page; none of what isn't lines and curves alone. */
+const pointsOnPage = (shot: IShot | null, matrix: ArrayLike<number>) => {
+	const [a, b, c, d, e, f] = Array.from(matrix);
+	const points = new Float64Array(shot && !/[DO]/.test(shot.make) ? shot.row.length : 0);
+	for (let i = 0; shot && i < points.length; i += 2) {
+		const [x, y] = [shot.row[i], shot.row[i + 1]];
+		points[i] = a * x + c * y + e;
+		points[i + 1] = b * x + d * y + f;
+	}
+	return points;
+};
+
+/** Whether a group's things can be kept in one frame: plain ones, all in one place so far. */
+const canGoTogether = ({ from, slots }: IGroupTrack, items: IDrawItem[]) => {
+	const isPlain = (paint?: TResolvedPaint) => !paint || paint.kind === "solid";
+	const [first] = slots;
+	return (
+		!!first &&
+		items.length >= FEWEST_STRIPES &&
+		items.every(
+			({ fill, stroke, clip, path }) =>
+				!clip &&
+				isPlain(fill?.paint) &&
+				isPlain(stroke?.paint) &&
+				path.every(([letter]) => letter !== "D" && letter !== "O"),
+		) &&
+		slots.every(
+			(slot) =>
+				slot.from === from &&
+				!slot.clip &&
+				!!slot.path.now &&
+				!/[DO]/.test(slot.path.now.make) &&
+				slot.matrix.isStill &&
+				isSameRow(slot.matrix.row(0), first.matrix.row(0)),
+		)
+	);
+};
+
 /** What's needed of things to tell which is which. */
 interface ITold {
 	/** What it is and what it's made of. */
@@ -439,6 +501,8 @@ interface ITold {
 	/** What it is alone. */
 	look: string;
 	place: () => TVec;
+	/** The one color it's filled or drawn with, as a row holds it, if it has one. */
+	color?: ArrayLike<number> | null;
 	/** Drawn at the moment before. */
 	isFresh?: boolean;
 	/** Which of the things known it says it is, or -1. */
@@ -453,6 +517,13 @@ const once = (work: () => TVec) => {
 		return place;
 	};
 };
+
+/** No color goes farther than this in a moment, of 255, or it's another thing that has it. */
+const MOST_COLOR = 100;
+
+/** Whether two things are of quite another color, as a stripe and the one beside it. */
+const isOtherColor = ({ color: one }: ITold, { color: other }: ITold) =>
+	!!one && !!other && [0, 1, 2].some((i) => Math.abs(one[i] - other[i]) > MOST_COLOR);
 
 /** The longest run of `values` that only grows, as their places; those under 0 are left out. */
 const longestRise = (values: number[]) => {
@@ -503,7 +574,10 @@ const likestInTurn = (known: ITold[], free: number[], now: ITold[], from: number
 		let next = 0;
 		for (let i = from; i < to; i++) {
 			let at = next;
-			while (at < free.length && known[free[at]].look !== now[i].look) {
+			while (
+				at < free.length &&
+				(known[free[at]].look !== now[i].look || isOtherColor(known[free[at]], now[i]))
+			) {
 				at++;
 			}
 			if (at < free.length) {
@@ -518,7 +592,10 @@ const likestInTurn = (known: ITold[], free: number[], now: ITold[], from: number
 	const likeness = (i: number, j: number) => {
 		const [one, other] = [now[from + i - 1], known[free[j - 1]]];
 		const alike = (Math.min(one.size, other.size) + 1) / (Math.max(one.size, other.size) + 1);
-		return one.look === other.look ? (alike > ABOUT_AS_MUCH ? 1 : 0.01 + alike) : -1;
+		if (one.look !== other.look || isOtherColor(one, other)) {
+			return -1;
+		}
+		return alike > ABOUT_AS_MUCH ? 1 : 0.01 + alike;
 	};
 	for (let i = 1; i <= count; i++) {
 		for (let j = 1; j < wide; j++) {
@@ -544,6 +621,21 @@ const likestInTurn = (known: ITold[], free: number[], now: ITold[], from: number
 	return pairs;
 };
 
+/** Which is which where nothing has come or gone, as nearly always, and each is where it was. */
+const stillThere = (known: ITold[], now: ITold[], reach: number): number[] | null => {
+	const fresh = known.flatMap((one, i) => (one.isFresh ? [i] : []));
+	return fresh.length === now.length &&
+		now.every(
+			(one, i) =>
+				one.make === known[fresh[i]].make &&
+				(one.known === undefined || one.known < 0 || one.known === fresh[i]) &&
+				!isOtherColor(one, known[fresh[i]]) &&
+				(now.length === 1 || distance(one.place(), known[fresh[i]].place()) <= reach),
+		)
+		? fresh
+		: null;
+};
+
 /**
  * Which of the things known (in the order they're drawn) each thing drawn now is, or -1 for a new
  * one. What says who it is is believed; else it's the nearest of the same make within `reach`,
@@ -551,19 +643,9 @@ const likestInTurn = (known: ITold[], free: number[], now: ITold[], from: number
  * over what doesn't change.
  */
 export const pairedUp = (known: ITold[], now: ITold[], reach: number): number[] => {
-	const near = (one: TVec, other: TVec) => Math.hypot(one[0] - other[0], one[1] - other[1]);
-	const fresh = known.flatMap((one, i) => (one.isFresh ? [i] : []));
-	// Nearly always nothing has come or gone, and each is where it was a moment ago.
-	if (
-		fresh.length === now.length &&
-		now.every(
-			(one, i) =>
-				one.make === known[fresh[i]].make &&
-				(one.known === undefined || one.known < 0 || one.known === fresh[i]) &&
-				(now.length === 1 || near(one.place(), known[fresh[i]].place()) <= reach),
-		)
-	) {
-		return fresh;
+	const all = stillThere(known, now, reach);
+	if (all) {
+		return all;
 	}
 	const pairs = now.map((one) => one.known ?? -1);
 	const taken = new Set(pairs);
@@ -593,7 +675,11 @@ export const pairedUp = (known: ITold[], now: ITold[], reach: number): number[] 
 			if (taken.has(alike[at])) {
 				continue;
 			}
-			const away = near(one.place(), known[alike[at]].place());
+			const away = distance(one.place(), known[alike[at]].place());
+			// What stays about where it is may flash.
+			if (away > reach / 50 && isOtherColor(one, known[alike[at]])) {
+				continue;
+			}
 			// One that's still here before one that went away earlier.
 			if (away + (known[alike[at]].isFresh ? 0 : reach / 4) < least) {
 				least = away;
@@ -788,6 +874,8 @@ export class Follower {
 			clips: (group.clips ?? []).map((clip) => this.newTrack(clip, at)),
 			layerIds: [],
 			slots: [],
+			whole: new WholeMove(),
+			frame: null,
 		};
 	}
 
@@ -852,6 +940,7 @@ export class Follower {
 				size: slot.path.now?.row.length ?? 0,
 				place: once(() => placeOfSlot(slot)),
 				isFresh: slot.shown.last === at - 1,
+				color: colorOfSlot(slot),
 			}),
 		);
 		const now = items.map(
@@ -860,6 +949,7 @@ export class Follower {
 				look: looks[i],
 				size: this.shot(item.path).row.length,
 				place: once(() => middleOf(this.shot(item.path), item.matrix)),
+				color: colorOfItem(item),
 			}),
 		);
 		// A shape that turns fast goes farther in a moment than its copies are apart: what's
@@ -872,6 +962,9 @@ export class Follower {
 				const shot = this.shot(items[i].path);
 				return slot.look === looks[i] && last !== null && (last === shot || isSameShot(last, shot));
 			});
+		if (!isSame && this.putTogether(track, items, looks, at)) {
+			return;
+		}
 		const pairs = isSame
 			? track.slots.flatMap((slot, i) => (slot.shown.last === at - 1 ? [i] : []))
 			: pairedUp(known, now, this.reach);
@@ -881,6 +974,150 @@ export class Follower {
 			return { at: pairs[i], made: slot };
 		});
 		track.slots = mergedInOrder(track.slots, made);
+	}
+
+	/**
+	 * Puts the things of a group that go together, as the cells of a tiling that turns: in a frame
+	 * that goes with them, where most of them stay as they are. Says whether they do.
+	 */
+	private putTogether(track: IGroupTrack, items: IDrawItem[], looks: string[], at: number) {
+		if (!track.frame && !canGoTogether(track, items)) {
+			return false;
+		}
+		const spotOf = (make: string, shot: IShot, matrix: ArrayLike<number>) => ({
+			make,
+			points: () => pointsOnPage(shot, matrix),
+		});
+		const fresh = track.slots.flatMap((slot, i) => (slot.shown.last === at - 1 ? [i] : []));
+		const were = fresh.map((i) => {
+			const { look, path, matrix } = track.slots[i];
+			const shot = path.now as IShot;
+			return spotOf(`${look}|${shot.make}`, shot, matrix.row(matrix.count - 1));
+		});
+		const are = items.map((item, i) => {
+			const shot = this.shot(item.path);
+			return spotOf(`${looks[i]}|${shot.make}`, shot, item.matrix);
+		});
+		const together = track.whole.find(were, are, [this.width / 2, this.height / 2]);
+		if (!track.frame && (!together || this.isStill(together.move))) {
+			return false;
+		}
+		const frame = track.frame ?? track.slots[0].matrix;
+		if (!track.frame) {
+			track.frame = frame;
+			for (const slot of track.slots) {
+				slot.matrix = frame;
+			}
+		}
+		frame.holdTo(at - track.from);
+		const before = Array.from(frame.row(frame.count - 1)) as TMatrix;
+		const now = together ? multiply(together.move, before) : before;
+		frame.push(now);
+		const inside = invert(now);
+		const shots = items.map(
+			({ path, matrix }): IShot => ({
+				make: this.shot(path).make,
+				row: pointsOnPage(this.shot(path), multiply(inside, matrix)),
+			}),
+		);
+		const pairs = this.pairedInside(track, fresh, items, shots, at, together?.pairs ?? null);
+		const grown = scaleOf(now);
+		const made = items.map((item, i) => {
+			const shot = shots[i];
+			let slot = track.slots[pairs[i]] as ISlot | undefined;
+			if (!slot) {
+				slot = {
+					...this.newSlot(item, looks[i], track.from),
+					path: new PathTrack(track.from).put(shot, track.from),
+					matrix: frame,
+				};
+				this.putLooks(slot, item, track.from, scaleOf(item.matrix) / grown);
+			}
+			const last = slot.path.now as IShot;
+			slot.path = slot.path.put(this.isNoise(last, shot) ? last : shot, at);
+			slot.shown.mark(at);
+			this.putLooks(slot, item, at, scaleOf(item.matrix) / grown);
+			return { at: pairs[i], made: slot };
+		});
+		track.slots = mergedInOrder(track.slots, made);
+		return true;
+	}
+
+	/** Which is which, of things in a frame that goes with them: -1 for a new one. */
+	private pairedInside(
+		track: IGroupTrack,
+		fresh: number[],
+		items: IDrawItem[],
+		shots: IShot[],
+		at: number,
+		known: number[] | null,
+	) {
+		const told = (look: string, shot: IShot): ITold => ({
+			make: `${look}|${shot.make}`,
+			look,
+			size: shot.row.length,
+			place: once(() => middleOf(shot, IDENTITY)),
+		});
+		const were = track.slots.map((slot) => ({
+			...told(slot.look, slot.path.now as IShot),
+			color: colorOfSlot(slot),
+			isFresh: slot.shown.last === at - 1,
+		}));
+		const are = shots.map((shot, i) => ({
+			...told(lookOf(items[i]), shot),
+			color: colorOfItem(items[i]),
+		}));
+		if (!known) {
+			return pairedUp(were, are, this.reach);
+		}
+		const pairs = known.map((nth) => (nth < 0 ? -1 : fresh[nth]));
+		// Those that aren't the same any more, as a cell that's cut by the edge: the nearest, where
+		// it can be told that they're pieces of one.
+		// Only stripes, of which none is known, show other parts of themselves far apart.
+		const farthest = known.some((nth) => nth >= 0) ? this.reach : Number.POSITIVE_INFINITY;
+		const mayBeOne = (was: number, i: number, away: number) => {
+			const [before, now] = [track.slots[was].path.now as IShot, shots[i]];
+			return STRAIGHT.test(before.make) && STRAIGHT.test(now.make)
+				? away < farthest && isOneCell(cornersOf(now.row), cornersOf(before.row))
+				: away < this.reach;
+		};
+		const used = new Set(pairs);
+		const left = fresh.filter((i) => !used.has(i));
+		const near = are.flatMap((one, i) =>
+			pairs[i] >= 0
+				? []
+				: left.flatMap((was) => {
+						const away = distance(one.place(), were[was].place());
+						const isAlike = one.look === were[was].look && !isOtherColor(one, were[was]);
+						return isAlike && mayBeOne(was, i, away) ? [{ i, was, away }] : [];
+					}),
+		);
+		for (const { i, was } of near.sort((one, other) => one.away - other.away)) {
+			if (pairs[i] < 0 && !used.has(was)) {
+				pairs[i] = was;
+				used.add(was);
+			}
+		}
+		const inOrder = longestRise(pairs);
+		return pairs.map((pair, i) => (inOrder.has(i) ? pair : -1));
+	}
+
+	/** Whether a move takes nothing on the page anywhere. */
+	private isStill(move: TMatrix) {
+		const { width, height } = this;
+		return [
+			[0, 0],
+			[width, 0],
+			[0, height],
+		].every(([x, y]) => distance(applyMatrix(move, [x, y]), [x, y]) < this.reach / 1000);
+	}
+
+	/** Whether two paths are one, but for what reckoning in and out of a frame does to numbers. */
+	private isNoise(one: IShot, other: IShot) {
+		return (
+			one.make === other.make &&
+			one.row.every((value, i) => Math.abs(value - other.row[i]) < this.reach / 20_000)
+		);
 	}
 
 	private newSlot(item: IDrawItem, look: string, at: number): ISlot {
@@ -899,22 +1136,31 @@ export class Follower {
 	}
 
 	private putItem(slot: ISlot, item: IDrawItem, at: number) {
-		const put = (rows: Rows | null, row: number[]) => {
-			rows?.holdTo(at - slot.from);
-			rows?.push(row);
-		};
 		slot.shown.mark(at);
 		slot.path = slot.path.put(this.shot(item.path), at);
 		if (slot.clip && item.clip) {
 			slot.clip = slot.clip.put(this.shot(item.clip), at);
 		}
-		put(slot.matrix, item.matrix);
+		slot.matrix.holdTo(at - slot.from);
+		slot.matrix.push(item.matrix);
+		this.putLooks(slot, item, at);
+	}
+
+	/** What a slot is painted with, its lines so many times as wide as they say. */
+	private putLooks(slot: ISlot, item: IDrawItem, at: number, wider = 1) {
+		const put = (rows: Rows | null, row: number[]) => {
+			rows?.holdTo(at - slot.from);
+			rows?.push(row);
+		};
 		if (item.fill) {
 			put(slot.fill, paintRow(item.fill.paint));
 		}
 		if (item.stroke) {
 			put(slot.stroke, paintRow(item.stroke.paint));
-			put(slot.line, lineRow(item.stroke));
+			put(
+				slot.line,
+				lineRow(item.stroke).map((value) => value * wider),
+			);
 		}
 	}
 
@@ -940,6 +1186,18 @@ export class Follower {
 		}
 	}
 }
+
+/** The color of a thing of one color, by its fill or else its line. */
+const colorOfItem = ({ fill, stroke }: IDrawItem) => {
+	const paint = (fill ?? stroke)?.paint;
+	return paint?.kind === "solid" ? paintRow(paint) : null;
+};
+
+const colorOfSlot = ({ item, fill, stroke }: ISlot) => {
+	const rows = fill ?? stroke;
+	const isSolid = (item.fill ?? item.stroke)?.paint.kind === "solid";
+	return rows && isSolid ? rows.row(rows.count - 1) : null;
+};
 
 const placeOfSlot = (slot: ISlot): TVec => {
 	const shot = slot.path.now;
