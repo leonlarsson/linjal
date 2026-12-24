@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import type { TBorder, TField, TRosette } from "#/doc/patternGuillocheLook";
+import type { TBorder, TField, TRosette } from "#/doc/patternGuillocheParts";
 import { freeIdIn } from "#/doc/patternOwnSettings";
 import { markColorsOf, rampOf } from "#/doc/patternParts";
 
@@ -106,6 +106,7 @@ const BAND_PATHS: Record<TBorder["design"], string> = {
 	scallops: "M0 12H28M0 9C3 9 3 3 7 3S11 9 14 9 17 3 21 3 25 9 28 9",
 	chain: "M0 8C5 1 9 1 14 8S23 15 28 8M0 8C5 15 9 15 14 8S23 1 28 8M0 8H28",
 	loops: "M0 11C8 11 10 4 7 4S6 11 14 11 17 4 14 4 13 11 21 11 24 4 21 4 20 11 28 11",
+	lace: "M0 11C4 11 4 3 8 3S12 11 16 11 20 3 24 3 26 6 28 9M0 5C4 5 4 13 8 13S12 5 16 5 20 13 24 13 26 10 28 7M0 14H28",
 	grain:
 		"M0 3H28M0 13H28M1 8C4 4 6 4 9 8 6 12 4 12 1 8M10 8C13 4 15 4 18 8 15 12 13 12 10 8M19 8C22 4 24 4 27 8 24 12 22 12 19 8",
 };

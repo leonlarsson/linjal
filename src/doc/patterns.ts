@@ -1041,6 +1041,8 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		family: "lines",
 		uses: ["size"],
 		addedIn: 10,
+		turnsOwnColors: true,
+		keepsBackdrop: true,
 		sizeHint: "How far apart the lines lie: smaller is finer, with more of them.",
 		variants: [
 			{ value: "banknote", label: "Banknote" },
@@ -1049,6 +1051,8 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "dial", label: "Dial" },
 			{ value: "waves", label: "Waves" },
 			{ value: "lace", label: "Lace" },
+			{ value: "friezes", label: "Friezes" },
+			{ value: "corona", label: "Corona" },
 		],
 		randomSizes: [6, 9],
 		picture: { size: 4, lineWidth: 0.6 },

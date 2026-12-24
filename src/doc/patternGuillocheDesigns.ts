@@ -285,6 +285,34 @@ export const stripsOfBand = (band: TBorder | TRibbon, waves: number): TRing[] =>
 					weaves: [{ waveCount: waves * 2 }],
 				},
 			]);
+		case "lace":
+			return ringsOf([
+				{
+					inner: [
+						0.13,
+						{ count: waves, depth: -0.05 },
+						{ count: waves * 3, depth: -0.05, tip: -0.5 },
+					],
+					outer: [0.32, { count: waves, depth: -0.06 }],
+					weaves: [{ waveCount: waves * 3 }],
+					pace: -1,
+				},
+				{
+					inner: [0.68, { count: waves, depth: 0.06 }],
+					outer: [
+						0.87,
+						{ count: waves, depth: 0.05 },
+						{ count: waves * 3, depth: 0.05, tip: -0.5 },
+					],
+					weaves: [{ waveCount: waves * 3 }],
+					pace: -1,
+				},
+				{
+					inner: [0.26, { count: waves, depth: -0.08 }],
+					outer: [0.74, { count: waves, depth: 0.08 }],
+					weaves: [{ waveCount: waves * 2 }],
+				},
+			]);
 		case "loops":
 			return ringsOf([
 				{ inner: [0], outer: [1], weaves: [{ waveCount: waves * 2, loop: 0.8, density: 0.45 }] },

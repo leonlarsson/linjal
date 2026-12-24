@@ -38,6 +38,7 @@ import {
 	type TCurve,
 } from "./bezier";
 import { bakeCorners } from "./corners";
+import { curvedOutline } from "./curvedOutline";
 import { applyEffects, worksOnGroupAsOne } from "./effects";
 import { facetColorsOf, facetPiecesOf, type IFacetLightSpot } from "./facets";
 import { distanceOfShare, type ITrailRun, isHeadingBack, shareAlong, trailRuns } from "./follow";
@@ -1517,13 +1518,16 @@ const itemsOfShape = (
 			const even = hasProfile ? [] : chains.filter(({ shares }) => !shares);
 			if (tapering.length > 0) {
 				// A width that changes along the line can't be stroked: its outline is filled.
-				const path = profiledOutline(
-					tapering,
-					{ width, stops: stroke.widthProfile, cap: stroke.cap, join: stroke.join },
-					stroke.dashLength > 0
-						? { length: stroke.dashLength, gap: dashGap, offset: stroke.dashOffset }
-						: null,
-				);
+				const isInCurves = stroke.hasCurvedOutline && !hasProfile && stroke.dashLength <= 0;
+				const path = isInCurves
+					? curvedOutline(tapering, width, stroke.cap)
+					: profiledOutline(
+							tapering,
+							{ width, stops: stroke.widthProfile, cap: stroke.cap, join: stroke.join },
+							stroke.dashLength > 0
+								? { length: stroke.dashLength, gap: dashGap, offset: stroke.dashOffset }
+								: null,
+						);
 				if (path.length > 0) {
 					items.push({
 						path,

@@ -6,7 +6,9 @@ import { dealtMotifs, listedMotifs, threadsOn } from "./patternCloth";
 import {
 	ADDED,
 	BAND_DESIGNS,
+	bandNameOf,
 	FIELD_DESIGNS,
+	MIXED,
 	newBorder,
 	newField,
 	newRibbon,
@@ -24,7 +26,8 @@ import {
 	withRibbonPlaceAdded,
 	withRibbonTip,
 	withRosetteTip,
-} from "./patternGuillocheLook";
+} from "./patternGuillocheParts";
+import { placeFrom, placeIn } from "./patternGuillochePlaces";
 import {
 	isPlain,
 	landformNameOf,
@@ -57,6 +60,7 @@ import {
 } from "./patternWeaveDrafts";
 import { marksDealt, stripesFor, type TWeaveStripe } from "./patternWeaveStripes";
 import {
+	GuillocheShineSchema,
 	HeatGroundSchema,
 	HeatSpecksSchema,
 	MOST_COMPANIONS,
@@ -2502,6 +2506,8 @@ export interface IItemList {
 	withAdded: (
 		at?: { x: number; y: number },
 		what?: string,
+		/** The one picked, where what's added goes to that one: a bend to a ribbon. */
+		pickedId?: string | null,
 	) => { patch: Partial<TSettings>; id: string };
 	without: (id: string) => Partial<TSettings>;
 }
@@ -2794,6 +2800,10 @@ const isOneInk = ({ inks }: TGuillochePart, whole?: TSettings) =>
 /** How a part of a guilloche is inked and how its lines lie, under what each sort has of its own. */
 const partSettings = <T extends TGuillochePart>(kinds: {
 	hasRings: (part: T) => boolean;
+	/** What its rings are called as they share its colors out. */
+	ringName?: string;
+	/** Where colors that run outward start. */
+	middleName: string;
 	canCurl: (part: T) => boolean;
 	covers: boolean;
 }): TOwnSetting<T>[] => [
@@ -2801,12 +2811,12 @@ const partSettings = <T extends TGuillochePart>(kinds: {
 		type: "choice",
 		path: "coloring",
 		name: "Colors run",
-		hint: "How its colors are shared out: line by line, ring by ring, or blending as they run out from its middle or across the picture.",
+		hint: `How its colors are shared out: line by line${kinds.ringName ? ", strip by strip" : ""}, or blending as they run out from ${kinds.middleName} or along the picture's longer side.`,
 		options: [
 			{ value: "strands", label: "By line" },
-			{ value: "rings", label: "By ring" },
+			{ value: "rings", label: kinds.ringName ?? "By ring" },
 			{ value: "outward", label: "Outward" },
-			{ value: "across", label: "Across" },
+			{ value: "across", label: "Along" },
 		],
 		thrown: [],
 		isOptionLeftOut: (part, value) => value === "rings" && !kinds.hasRings(part),
@@ -2907,11 +2917,17 @@ export const ROSETTE_SETTINGS: TOwnSetting<TRosette>[] = [
 	},
 	...partSettings<TRosette>({
 		hasRings: () => true,
+		ringName: "By ring",
+		middleName: "its middle",
 		canCurl: ({ design }) => design !== "loops",
 		covers: true,
 	}),
-	percent("x", "Across", "How far across the picture its middle is.", { isUnderAll: true }),
-	percent("y", "Down", "How far down the picture its middle is.", { isUnderAll: true }),
+	percent("x", "Lengthwise", "How far along the picture's longer side its middle is.", {
+		isUnderAll: true,
+	}),
+	percent("y", "Crosswise", "How far along the picture's shorter side its middle is.", {
+		isUnderAll: true,
+	}),
 ];
 
 /** What a border and a ribbon both have. */
@@ -2941,7 +2957,10 @@ const bandSettings = <T extends TRibbon | TBorder>(): TOwnSetting<T>[] => [
 	},
 ];
 const BAND_PART = {
-	hasRings: () => true,
+	// Loops are one strip alone.
+	hasRings: ({ design }: TRibbon | TBorder) => design !== "loops",
+	ringName: "By strip",
+	middleName: "the picture's middle",
 	canCurl: ({ design }: TRibbon | TBorder) => design !== "loops" && design !== "grain",
 	covers: true,
 };
@@ -2997,7 +3016,7 @@ export const FIELD_SETTINGS: TOwnSetting<TGuillocheField>[] = [
 		type: "number",
 		path: "angle",
 		name: "Angle",
-		hint: "Which way its lines run: 0° is across.",
+		hint: "Which way its lines run: 0° is along the picture's longer side.",
 		min: -180,
 		max: 180,
 		step: 1,
@@ -3005,29 +3024,94 @@ export const FIELD_SETTINGS: TOwnSetting<TGuillocheField>[] = [
 	},
 	...partSettings<TGuillocheField>({
 		hasRings: () => false,
+		middleName: "the picture's middle",
 		canCurl: () => false,
 		covers: false,
 	}),
 ];
 
+const noGuillocheShine = ({ guilloche }: TSettings) =>
+	(guilloche.shines[0]?.strength ?? 0) === 0 ? "Turn up Shine first." : null;
+
 const GUILLOCHE_GROUPS: IOwnGroup[] = [
 	{
 		id: "guilloche",
 		title: "Engraving",
-		keywords: "swell thick thin line width pressure",
+		keywords: "swell thick thin line width pressure relief depth petals waves",
 		settings: [
+			percent(
+				"guilloche.relief",
+				"Relief",
+				"How deep all its petals and waves are, beside what each is set to.",
+				{ max: 200, thrown: [85, 130], moods: { wild: 1 } },
+			),
 			percent(
 				"guilloche.swell",
 				"Swell",
 				"How much the lines thicken along their waves, as if cut deeper there.",
-				{ moods: { loud: 1 } },
+				{ thrown: [0, 80], thrownOften: 0.2, moods: { loud: 1 } },
 			),
+		],
+	},
+	{
+		id: "guilloche-shine",
+		title: "Shine",
+		keywords: "light sheen gleam highlight foil metal",
+		settings: [
+			percent(
+				"guilloche.shines.*.strength",
+				"Shine",
+				"How strong the light that lies across the lines is. The Flow motion sends it over them.",
+				{ thrown: [20, 80], thrownOften: 0.3 },
+			),
+			percent(
+				"guilloche.shines.*.width",
+				"Shine width",
+				"How wide the light is, as a share of the picture.",
+				{
+					min: 5,
+					max: 200,
+					ownerPath: "guilloche.shines.*.strength",
+					label: "Width",
+					thrown: [35, 90],
+					whyOff: noGuillocheShine,
+				},
+			),
+			{
+				type: "number",
+				path: "guilloche.shines.*.angle",
+				name: "Shine angle",
+				ownerPath: "guilloche.shines.*.strength",
+				label: "Angle",
+				hint: "Which way the light goes over: 0° to the right, 90° down.",
+				min: -360,
+				max: 360,
+				step: 1,
+				suffix: "°",
+				thrown: [15, 65],
+				whyOff: noGuillocheShine,
+			},
+			percent("guilloche.shines.*.place", "Shine place", "Where along its way the light lies.", {
+				ownerPath: "guilloche.shines.*.strength",
+				label: "Place",
+				thrown: [15, 85],
+				whyOff: noGuillocheShine,
+			}),
 		],
 	},
 ];
 
-const placedRosettesOf = ({ guilloche }: TSettings): IPlacedList => {
+/** Added without saying which design. */
+const MIXED_ADD = {
+	value: MIXED,
+	label: "Mixed",
+	hint: "Another design each time, in other colors.",
+};
+
+const placedRosettesOf = (settings: TSettings, size: IPictureSize): IPlacedList => {
+	const { guilloche, seed, variant } = settings;
 	const { rosettes } = guilloche;
+	const picture = { variant, size };
 	const withThem = (next: TRosette[]) => ({ guilloche: { ...guilloche, rosettes: next } });
 	const withOne = (id: string, change: (one: TRosette) => TRosette) =>
 		withThem(rosettes.map((one) => (one.id === id ? change(one) : one)));
@@ -3037,51 +3121,52 @@ const placedRosettesOf = ({ guilloche }: TSettings): IPlacedList => {
 		names: "Rosettes",
 		items: rosettes.map((one) => ({
 			id: one.id,
-			x: one.x,
-			y: one.y,
+			...placeIn(variant, one, size),
 			name: `${rosetteNameOf(one)} rosette`,
-			tipIn: (size) => rosetteTipIn(one, size),
+			tipIn: () => rosetteTipIn(one, picture),
 		})),
 		most: MOST_GUILLOCHE.rosettes,
-		adds: ROSETTE_DESIGNS.map((one) => ({ ...one, itemName: `${one.label} rosette` })),
+		adds: [
+			{ ...MIXED_ADD, itemName: "rosette" },
+			...ROSETTE_DESIGNS.map((one) => ({ ...one, itemName: `${one.label} rosette` })),
+		],
 		withAdded: (at, what) => {
-			const added = newRosette(guilloche, freeIdIn(rosettes, ADDED), what, at);
+			const place = at && placeFrom(variant, at, size);
+			const added = newRosette(guilloche, freeIdIn(rosettes, ADDED), seed, what, place);
 			return { patch: withThem([...rosettes, added]), id: added.id };
 		},
 		withMoved: (id, x, y) =>
-			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
+			withOne(id, (one) => {
+				const place = placeFrom(variant, { x, y }, size);
+				return { ...one, x: keptShare(place.x), y: keptShare(place.y), isPlaced: true };
+			}),
 		without: (id) => withThem(rosettes.filter((one) => one.id !== id)),
 		tipName: "Size",
-		withTip: (id, size, tip) => withOne(id, (one) => withRosetteTip(one, size, tip)),
+		withTip: (id, _size, tip) => withOne(id, (one) => withRosetteTip(one, picture, tip)),
 	};
 };
 
-/** What an added place of a ribbon is called among what a click can add. */
-const PLACE = "place";
+/** One more place for a ribbon to run through, among what a click can add. */
+const BEND = "bend";
 
 /** Which ribbon a handle is of, and which of its places: `a1:p2`. */
 export const ribbonIdOf = (handleId: string) => handleId.split(":")[0];
 
 /** A guilloche's ribbons, by the places each runs through: a handle on every one. */
-const placedRibbonsOf = ({ guilloche }: TSettings): IPlacedList => {
+const placedRibbonsOf = (settings: TSettings, size: IPictureSize): IPlacedList => {
+	const { guilloche, seed, variant } = settings;
 	const { ribbons } = guilloche;
+	const picture = { variant, size };
 	const withThem = (next: TRibbon[]) => ({ guilloche: { ...guilloche, ribbons: next } });
 	const withOne = (handleId: string, change: (one: TRibbon, pointId: string) => TRibbon) => {
 		const [id, pointId] = handleId.split(":");
 		return withThem(ribbons.map((one) => (one.id === id ? change(one, pointId) : one)));
 	};
 	const yOf = (one: TRibbon, pointId: string) =>
-		ribbonHandleAt(one.points.find(({ id }) => id === pointId) ?? one.points[0]).y;
-	/** The ribbon a new place goes to: the one that runs nearest, of those with room for it. */
-	const nearestTo = (at?: { x: number; y: number }) => {
-		const open = ribbons.filter(({ points }) => points.length < MOST_RIBBON_PLACES);
-		const farOf = ({ points }: TRibbon) =>
-			at ? Math.min(...points.map(({ x, y }) => Math.hypot(x - at.x, y - at.y))) : 0;
-		return open.reduce<TRibbon | undefined>(
-			(best, one) => (!best || farOf(one) < farOf(best) ? one : best),
-			undefined,
-		);
-	};
+		ribbonHandleAt(one.points.find(({ id }) => id === pointId) ?? one.points[0], picture).y;
+	/** The ribbon a bend goes to: the picked one, else the last, as in the list. */
+	const bent = (pickedId?: string | null) =>
+		ribbons.find(({ id }) => pickedId && id === ribbonIdOf(pickedId)) ?? ribbons.at(-1);
 	return {
 		id: "ribbons",
 		name: "Ribbon",
@@ -3089,39 +3174,45 @@ const placedRibbonsOf = ({ guilloche }: TSettings): IPlacedList => {
 		items: ribbons.flatMap((one) =>
 			one.points.map((point) => ({
 				id: `${one.id}:${point.id}`,
-				...ribbonHandleAt(point),
-				name: "Ribbon place",
-				tipIn: (size) => ribbonTipIn(one, ribbonHandleAt(point).y, size),
+				...ribbonHandleAt(point, picture),
+				name: `Bend in ${bandNameOf(one).toLowerCase()} ribbon`,
+				tipIn: () => ribbonTipIn(one, ribbonHandleAt(point, picture).y, picture),
 			})),
 		),
 		count: ribbons.length,
 		most: MOST_GUILLOCHE.ribbons,
 		adds: [
+			{ ...MIXED_ADD, itemName: "ribbon" },
 			...BAND_DESIGNS.map((one) => ({ ...one, itemName: `${one.label} ribbon` })),
-			...(nearestTo()
+			...(ribbons.length > 0
 				? [
 						{
-							value: PLACE,
-							label: "Place",
-							hint: "One more place for a ribbon to run through, on the one nearest to it.",
+							value: BEND,
+							label: "Bend",
+							itemName: "bend to the picked ribbon",
+							hint: "One more place for the picked ribbon to run through.",
 						},
 					]
 				: []),
 		],
-		withAdded: (at, what) => {
-			const near = what === PLACE ? nearestTo(at) : undefined;
-			if (near) {
-				const pointId = freeIdIn(near.points, "p");
+		withAdded: (at, what, pickedId) => {
+			const place = at && placeFrom(variant, at, size);
+			const one = what === BEND ? bent(pickedId) : undefined;
+			if (one && one.points.length >= MOST_RIBBON_PLACES) {
+				return { patch: {}, id: `${one.id}:${one.points[0].id}` };
+			}
+			if (one) {
+				const pointId = freeIdIn(one.points, "p");
 				return {
-					patch: withOne(near.id, (one) => withRibbonPlaceAdded(one, pointId, at)),
-					id: `${near.id}:${pointId}`,
+					patch: withOne(one.id, (ribbon) => withRibbonPlaceAdded(ribbon, pointId, place)),
+					id: `${one.id}:${pointId}`,
 				};
 			}
-			const design = BAND_DESIGNS.find(({ value }) => value === what)?.value;
-			const added = newRibbon(guilloche, freeIdIn(ribbons, ADDED), design, at);
+			const added = newRibbon(guilloche, freeIdIn(ribbons, ADDED), seed, what, place);
 			return { patch: withThem([...ribbons, added]), id: `${added.id}:${added.points[1].id}` };
 		},
-		withMoved: (id, x, y) => withOne(id, (one, pointId) => withRibbonPlace(one, pointId, x, y)),
+		withMoved: (id, x, y) =>
+			withOne(id, (one, pointId) => withRibbonPlace(one, pointId, { x, y }, picture)),
 		// A place goes by itself as long as two are left to run between; then, or named whole, the ribbon does.
 		without: (handleId) => {
 			const [id, pointId] = handleId.split(":");
@@ -3137,22 +3228,22 @@ const placedRibbonsOf = ({ guilloche }: TSettings): IPlacedList => {
 			);
 		},
 		tipName: "Width",
-		withTip: (id, size, tip) =>
-			withOne(id, (one, pointId) => withRibbonTip(one, yOf(one, pointId), size, tip)),
+		withTip: (id, _size, tip) =>
+			withOne(id, (one, pointId) => withRibbonTip(one, yOf(one, pointId), picture, tip)),
 	};
 };
 
 /** The borders round a guilloche. */
-export const borderListOf = ({ guilloche }: TSettings): IItemList => {
+export const borderListOf = ({ guilloche, seed }: TSettings): IItemList => {
 	const { borders } = guilloche;
 	return {
 		name: "Border",
 		names: "Borders",
 		items: borders,
 		most: MOST_GUILLOCHE.borders,
-		adds: BAND_DESIGNS,
+		adds: [MIXED_ADD, ...BAND_DESIGNS],
 		withAdded: (_at, what) => {
-			const added = newBorder(guilloche, freeIdIn(borders, ADDED), what);
+			const added = newBorder(guilloche, freeIdIn(borders, ADDED), seed, what);
 			return { patch: { guilloche: { ...guilloche, borders: [...borders, added] } }, id: added.id };
 		},
 		without: (id) => ({
@@ -3162,16 +3253,16 @@ export const borderListOf = ({ guilloche }: TSettings): IItemList => {
 };
 
 /** The fields behind a guilloche. */
-export const fieldListOf = ({ guilloche }: TSettings): IItemList => {
+export const fieldListOf = ({ guilloche, seed }: TSettings): IItemList => {
 	const { fields } = guilloche;
 	return {
 		name: "Field",
 		names: "Fields",
 		items: fields,
 		most: MOST_GUILLOCHE.fields,
-		adds: FIELD_DESIGNS,
+		adds: [MIXED_ADD, ...FIELD_DESIGNS],
 		withAdded: (_at, what) => {
-			const added = newField(guilloche, freeIdIn(fields, ADDED), what);
+			const added = newField(guilloche, freeIdIn(fields, ADDED), seed, what);
 			return { patch: { guilloche: { ...guilloche, fields: [...fields, added] } }, id: added.id };
 		},
 		without: (id) => ({
@@ -3180,11 +3271,20 @@ export const fieldListOf = ({ guilloche }: TSettings): IItemList => {
 	};
 };
 
+/** The picture settings are read for where nobody says which. */
+const USUAL_SIZE: IPictureSize = { width: 1920, height: 1080 };
+
+/** What's inside a pattern's margin, of a picture of a size. */
+const insideMargin = ({ margin }: TSettings, { width, height }: IPictureSize): IPictureSize => {
+	const taken = Math.max(Math.min(margin, width / 2 - 1, height / 2 - 1), 0) * 2;
+	return { width: width - taken, height: height - taken };
+};
+
 /**
- * What of a pattern can be placed on the picture: a heat map's hotspots, a land's peaks and its
+ * What of a pattern can be placed on a picture of a size: a heat map's hotspots, a land's peaks and its
  * orbs, the shapes in a line, warps and tunnels, and a guilloche's rosettes and ribbons.
  */
-export const placedListsOf = (settings: TSettings): IPlacedList[] => {
+export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlacedList[] => {
 	switch (settings.kind) {
 		case "heatmap":
 			return [placedHotspotsOf(settings.heat)];
@@ -3196,8 +3296,10 @@ export const placedListsOf = (settings: TSettings): IPlacedList[] => {
 			return settings.variant === "tunnel"
 				? [placedTunnelsOf(settings), placedWarpsOf(settings)]
 				: [placedWarpsOf(settings)];
-		case "guilloche":
-			return [placedRosettesOf(settings), placedRibbonsOf(settings)];
+		case "guilloche": {
+			const size = insideMargin(settings, picture);
+			return [placedRosettesOf(settings, size), placedRibbonsOf(settings, size)];
+		}
 		default:
 			return [];
 	}
@@ -4159,6 +4261,7 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	finishes: { ...WeaveFinishSchema.parse({ id: "f1", share: 0 }) },
 	streaks: { ...WeaveStreaksSchema.parse({ id: "s1", share: 0 }) },
 	shines: { ...WeaveShineSchema.parse({ id: "l1", strength: 0 }) },
+	"guilloche.shines": { ...GuillocheShineSchema.parse({ id: "l1", strength: 0 }) },
 	pulses: { ...OneLinePulseSchema.parse({ id: "p1" }) },
 	sways: { ...OneLineSwaySchema.parse({ id: "s1" }) },
 	swells: { ...OneLineSwellSchema.parse({ id: "s1" }) },

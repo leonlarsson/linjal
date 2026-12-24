@@ -26,7 +26,16 @@ type TSettings = Omit<TPatternOptions, "box">;
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 const START = startingSettingsOf("guilloche");
-const STYLES = ["banknote", "medallion", "certificate", "dial", "waves", "lace"];
+const STYLES = [
+	"banknote",
+	"medallion",
+	"certificate",
+	"dial",
+	"waves",
+	"lace",
+	"friezes",
+	"corona",
+];
 
 const drawn = (settings: TSettings) =>
 	JSON.stringify(
@@ -124,7 +133,7 @@ describe("Guilloche", () => {
 			(from: TSettings) => fieldListOf(from).withAdded().patch,
 			(from: TSettings) => withOneMore(from, "ribbons"),
 			(from: TSettings) => withOneMore(from, "ribbons"),
-			(from: TSettings) => withOneMore(from, "ribbons", "place"),
+			(from: TSettings) => withOneMore(from, "ribbons", "bend"),
 			(from: TSettings) => borderListOf(from).withAdded().patch,
 			(from: TSettings) => borderListOf(from).withAdded().patch,
 			(from: TSettings) => withOneMore(from, "rosettes"),
@@ -135,6 +144,26 @@ describe("Guilloche", () => {
 			seen.add(drawn(settings));
 		}
 		expect(seen.size).toBe(steps.length + 1);
+	});
+
+	it("puts a part where the picture was clicked, whatever the picture's shape, and its size with it", () => {
+		for (const size of [
+			{ width: 1920, height: 1080 },
+			{ width: 1080, height: 1920 },
+			{ width: 900, height: 900 },
+		]) {
+			for (const variant of ["banknote", "waves", "friezes"]) {
+				let settings = withVariant(START, variant);
+				const listOf = () => placedListsOf(settings, size)[0];
+				const { patch, id } = listOf().withAdded({ x: 0.3, y: 0.7 }, "star");
+				settings = { ...settings, ...patch };
+				settings = { ...settings, ...listOf().withTip?.(id, size, 0.6) };
+				const put = listOf().items.find((one) => one.id === id);
+				expect(put?.x, variant).toBeCloseTo(0.3, 2);
+				expect(put?.y, variant).toBeCloseTo(0.7, 2);
+				expect(put?.tipIn?.(size), variant).toBeCloseTo(0.6, 1);
+			}
+		}
 	});
 
 	it("keeps what was added through another style, and a part someone changed through a throw", () => {

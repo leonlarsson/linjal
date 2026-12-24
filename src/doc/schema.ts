@@ -201,6 +201,11 @@ export const StrokeSchema = z.object({
 		.array(z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]))
 		.max(16)
 		.default([]),
+	/**
+	 * Whether a line whose points say how wide it is (`widthShare`) is outlined in curves instead of
+	 * short straight pieces: for one that bends gently all along (`doc/curvedOutline.ts`).
+	 */
+	hasCurvedOutline: z.boolean().optional(),
 });
 export type TStroke = z.output<typeof StrokeSchema>;
 
@@ -1279,7 +1284,7 @@ const guillochePart = {
 };
 
 export const GUILLOCHE_ROSETTES = ["lace", "petals", "star", "bloom", "loops", "wheel"] as const;
-export const GUILLOCHE_BANDS = ["braid", "scallops", "chain", "loops", "grain"] as const;
+export const GUILLOCHE_BANDS = ["braid", "scallops", "chain", "lace", "loops", "grain"] as const;
 export const GUILLOCHE_FIELDS = ["silk", "waves", "moire", "net", "grain", "basket"] as const;
 
 /** A rosette of a guilloche. */
@@ -1360,8 +1365,20 @@ export const GuillocheFieldSchema = z.object({
 	depth: z.number().min(0).max(3).default(1),
 });
 
+/** A light that lies across a guilloche. */
+export const GuillocheShineSchema = z.object({
+	id: ItemIdSchema,
+	strength: z.number().min(0).max(1).default(0.6),
+	/** How wide it is, as a share of the picture. */
+	width: z.number().min(0.05).max(2).default(0.5),
+	/** Which way it goes as `flowShift` does, in degrees: 0 to the right, 90 down. */
+	angle: z.number().min(-360).max(360).default(30),
+	/** Where it lies along that way, as a share of the picture. */
+	place: z.number().min(0).max(1).default(0.35),
+});
+
 /** The most parts of each sort a guilloche has. */
-export const MOST_GUILLOCHE = { fields: 6, ribbons: 8, rosettes: 24, borders: 6 };
+export const MOST_GUILLOCHE = { fields: 6, ribbons: 16, rosettes: 24, borders: 6 };
 /** What only a Guilloche goes by: what it's made of, drawn in this order. */
 export const GuillocheSchema = z.object({
 	fields: z
@@ -1386,6 +1403,14 @@ export const GuillocheSchema = z.object({
 		.default([]),
 	/** How much its lines swell where they turn, thinner between. */
 	swell: z.number().min(0).max(1).default(0),
+	/** How deep every wave and petal in it is, beside what each is set to. */
+	relief: z.number().min(0).max(2).default(1),
+	/** The lights that lie across it: the lines under one gleam, and it goes over them as `flowShift` does. */
+	shines: z
+		.array(GuillocheShineSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([GuillocheShineSchema.parse({ id: "l1", strength: 0 })]),
 });
 
 /** What only a Dither goes by: how its picture is lit, and how that's broken into specks. */

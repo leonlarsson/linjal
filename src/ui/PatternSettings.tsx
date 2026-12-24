@@ -22,7 +22,7 @@ import {
 	type TField,
 	type TRibbon,
 	type TRosette,
-} from "#/doc/patternGuillocheLook";
+} from "#/doc/patternGuillocheParts";
 import { shuffled, thrownFrom } from "#/doc/patternHolds";
 import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
 import { motifOf } from "#/doc/patternMotifs";
@@ -3040,7 +3040,7 @@ export const PatternSettings = ({
 			.filter((one) => !one.ownerPath && isOwnShown(one) && ownValueOf(settings, one.path) !== 0)
 			.map(({ name }) => name)
 			.join(", ") || "None";
-	const placedLists = placedListsOf(settings);
+	const placedLists = placedListsOf(settings, pictureSize);
 	const listOf = (id: IPlacedList["id"]) => placedLists.find((one) => one.id === id);
 	const placedHotspots = listOf("hotspots");
 	/** A list of what's placed on the picture, where the kind has it. */
