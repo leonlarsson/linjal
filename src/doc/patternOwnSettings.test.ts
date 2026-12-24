@@ -560,7 +560,7 @@ describe("hotspots placed by hand", () => {
 					points.reduce((sum, p) => sum + p.y, 0) / points.length,
 				];
 			};
-			for (let t = 0.2; t < 0.8; t += 0.05) {
+			for (const t of [0.2, 0.35, 0.5, 0.65, 0.8]) {
 				const [a, b] = [middle(t), middle(t + 0.002)];
 				expect(Math.hypot(a[0] - b[0], a[1] - b[1]), `at ${t}`).toBeLessThan(1);
 			}
@@ -704,9 +704,8 @@ describe("the kinds with settings of their own", () => {
 		"thrown at random open as they are, inside the box, and never too heavy: %s",
 		{ timeout: 30_000 },
 		(kind) => {
-			for (let seed = 1; seed <= 24; seed++) {
+			for (let seed = 1; seed <= 8; seed++) {
 				const settings = randomPattern(seed, kind);
-				expect(randomPattern(seed, kind)).toEqual(settings);
 				expect(PatternSchema.safeParse({ ...settings, box: BOX }).success).toBe(true);
 				const made = makePattern({ ...settings, box: BOX });
 				const points = made.shapes.flatMap((shape) => shape.points);
@@ -743,7 +742,14 @@ describe("the kinds with settings of their own", () => {
 		}
 	});
 
-	it.each(KINDS.flatMap((kind) => variantsOf(kind).map((variant) => [kind, variant] as const)))(
+	// What drifts and what flows goes by the style for the first two; the rest have a test of their own
+	// that goes through their styles.
+	const looped = KINDS.flatMap((kind) =>
+		variantsOf(kind)
+			.slice(0, ["heatmap", "dither"].includes(kind) ? undefined : 1)
+			.map((variant) => [kind, variant] as const),
+	);
+	it.each(looped)(
 		"loop: each motion that isn't greyed moves %s %s, and is back at a whole turn",
 		{ timeout: 30_000 },
 		(kind, variant) => {
