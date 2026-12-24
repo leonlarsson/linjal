@@ -95,7 +95,7 @@ const referredBy = ({ attributes }: INode) =>
 	});
 
 /** Whether something in it moves, or in a definition it refers to. */
-const isMoving = (one: INode, moving: ReadonlySet<string>): boolean =>
+export const isMoving = (one: INode, moving: ReadonlySet<string>): boolean =>
 	one.motions.length > 0 ||
 	referredBy(one).some((id) => moving.has(id)) ||
 	one.inside.some((within) => isMoving(within, moving));
