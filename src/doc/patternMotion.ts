@@ -562,6 +562,9 @@ const whyNoFlow = (settings: TSettings) => {
 	if (["nuIndustrial", "sashiko", "ridgelines", "opArt"].includes(settings.kind)) {
 		return null;
 	}
+	if (settings.kind === "botanical") {
+		return settings.botanical.breeze > 0 ? null : "Turn up Breeze first: it's under Animate.";
+	}
 	if (settings.kind === "oneLine") {
 		const { pulses, swells } = settings.oneLine;
 		return pulses.some(({ strength, speed }) => strength > 0 && speed !== 0) ||
@@ -577,7 +580,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line and Op art flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art and Botanical flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -708,11 +711,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "This kind has no size."
 					: settings.kind === "nuIndustrial" && settings.variant !== "poster"
 						? "Its cells always fill the picture evenly, so they can't grow a little."
-						: settings.kind === "oneLine"
-							? "At every size the line goes another way, so it can't grow a little."
-							: settings.kind === "opArt" && settings.variant === "tunnel"
-								? "A tunnel has a whole number of squares round it, so they can't grow a little."
-								: whyNoGrowing(settings),
+						: settings.kind === "botanical"
+							? "At every size its plants grow another way, so they can't grow a little."
+							: settings.kind === "oneLine"
+								? "At every size the line goes another way, so it can't grow a little."
+								: settings.kind === "opArt" && settings.variant === "tunnel"
+									? "A tunnel has a whole number of squares round it, so they can't grow a little."
+									: whyNoGrowing(settings),
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -740,7 +745,10 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			property: "angle",
 			// Cloth has so many edges that a quick turn is only flicker.
 			lengthFor: ({ kind }) => (kind === "weave" ? 30 : null),
-			whyOff: (settings) => whyNoAngle(settings) ?? whyNoTurning(settings),
+			whyOff: (settings) =>
+				settings.kind === "botanical"
+					? "At every angle its plants grow another way, so they can't turn."
+					: (whyNoAngle(settings) ?? whyNoTurning(settings)),
 		},
 		360,
 	),
@@ -785,11 +793,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 									? "Light passes over the strands, and streaks run along them."
 									: kind === "oneLine"
 										? "Pulses run the whole line from end to end, and swells with them."
-										: kind === "opArt"
-											? variant === "tunnel"
-												? "Flies on into the tunnel."
-												: "The figure slides on through its warps, which stay where they are."
-											: "Its ripples, stripes or light travel on.",
+										: kind === "botanical"
+											? "A breeze runs through: stems bend from their roots, and the leaves follow."
+											: kind === "opArt"
+												? variant === "tunnel"
+													? "Flies on into the tunnel."
+													: "The figure slides on through its warps, which stay where they are."
+												: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
@@ -801,7 +811,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						? 12
 						: settings.kind === "ridgelines"
 							? 16
-							: settings.kind === "weave"
+							: ["weave", "botanical"].includes(settings.kind)
 								? 8
 								: settings.kind === "oneLine"
 									? loopOfFlow(settings)

@@ -50,6 +50,7 @@ const KINDS = [
 	"weave",
 	"oneLine",
 	"opArt",
+	"botanical",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -79,7 +80,17 @@ const otherValue = (settings: TSettings, one: TOwnSetting) => {
 const LISTS = [
 	...["grounds", "specks", "heroes", "grids", "seams", "hems", "mends", "stripes"],
 	...["lights", "peakBands", "streaks", "shines", "finishes"],
-	...["pulses", "sways", "swells", "glows", "endDots"],
+	...["pulses", "sways", "swells", "glows", "endDots", "shadows"],
+];
+
+/** The numbers that take no keyframes. */
+const NEVER_MOVING = [
+	// How fast pulses go is a whole number of places a loop, all the way through it.
+	"oneLine.pulses.*.speed",
+	// At every other value of these a Botanical grows another way, with nothing between.
+	...["fullness", "overlap", "shadows.*.sizeScale", "shadows.*.fullness"].map(
+		(path) => `botanical.${path}`,
+	),
 ];
 
 const variantsOf = (kind: (typeof KINDS)[number]) =>
@@ -114,6 +125,8 @@ describe("the settings only one kind goes by", () => {
 						"oneLine.companions",
 						"opArt.warps",
 						"opArt.tunnels",
+						"botanical.species",
+						"botanical.plants",
 					].includes(path),
 			)
 			.sort();
@@ -132,8 +145,7 @@ describe("the settings only one kind goes by", () => {
 					expect(PatternSchema.safeParse(settings).success, `${one.path} ${value}`).toBe(true);
 				}
 				expect(isKeyframable(start, ownPathIn(start, one.path)), one.path).toBe(
-					// How fast pulses go is a whole number of places a loop, all the way through it.
-					one.type === "number" && one.path !== "oneLine.pulses.*.speed",
+					one.type === "number" && !NEVER_MOVING.includes(one.path),
 				);
 				expect(patternSettingName(start, ownPathIn(start, one.path))).toBe(one.name);
 			}

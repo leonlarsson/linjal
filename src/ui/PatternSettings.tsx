@@ -14,6 +14,7 @@ import { flushSync } from "react-dom";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
+import { speciesNamed, type TSpecies } from "#/doc/patternBotanicalLooks";
 import { shuffled, thrownFrom } from "#/doc/patternHolds";
 import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
 import { motifOf } from "#/doc/patternMotifs";
@@ -66,10 +67,15 @@ import {
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	PLANT_SETTINGS,
 	pickedIn,
 	placedListsOf,
+	plantNameOf,
 	SASHIKO_MOTIFS_GROUP,
+	SPECIES_SETTINGS,
 	STRIPE_SETTINGS,
+	speciesListOf,
+	speciesNameOf,
 	type TChosenMotif,
 	type TConnection,
 	type THotspot,
@@ -84,6 +90,7 @@ import {
 	withOwnScaled,
 } from "#/doc/patternOwnSettings";
 import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
+import { inksOf } from "#/doc/patternPlantsDrawn";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
 	changedUnderAll,
@@ -257,6 +264,7 @@ const drawKindPicture = (
 				weave: DEFAULT_PATTERN.weave,
 				oneLine: DEFAULT_PATTERN.oneLine,
 				opArt: DEFAULT_PATTERN.opArt,
+				botanical: DEFAULT_PATTERN.botanical,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -268,7 +276,7 @@ const drawKindPicture = (
 		markShape: "mixed",
 		center: [0.5, 0.5],
 		twist: 0,
-		cellGap: 0,
+		cellGap: picture.cellGap ?? 0,
 		shadeStrength: 1,
 		// A picture shows the kind itself, not the frame round it, and not as a tile.
 		repeats: false,
@@ -276,7 +284,7 @@ const drawKindPicture = (
 		marginPaint: null,
 		borders: [],
 		hasLines: patternKindOf(kind).family === "mesh" && hasLines,
-		seed: 3,
+		seed: picture.seed ?? 3,
 		// The picture is a quarter of an artboard's size: its lines are kept thin.
 		lineWidth: picture.lineWidth ?? Math.min(settings.lineWidth, 1),
 		angle: startsWith?.angle ?? settings.angle,
@@ -317,6 +325,7 @@ const LINE_SWITCH_HINTS: Partial<Record<TPatternLines, string>> = {
 	cells: "Draws the lines between the cells.",
 	plates: "Draws a line round each plate.",
 	outlines: "Draws a line round each shape.",
+	leaves: "Draws a line round each leaf, petal and berry.",
 	strands: "Draws a line along both edges of each strand.",
 	contours: "Draws the contour lines over the bands.",
 };
@@ -326,6 +335,7 @@ const AUTO_LINE_COLOR: Record<TPatternLines, string> = {
 	cells: "Auto is a darker shade of the first color.",
 	plates: "Auto is the color that reads best on the first.",
 	outlines: "Auto is a darker shade of the first color.",
+	leaves: "Auto is a darker shade of each leaf's and petal's own color.",
 	strands: "Auto is a darker shade of the first color.",
 	contours: "Auto is a darker shade of each band.",
 	pattern: "Auto takes the colors.",
@@ -641,7 +651,8 @@ interface IPickRowProps {
 	/** The handle that reorders it, where the order means something. */
 	grip?: ReactNode;
 	onPick: () => void;
-	onRemove: () => void;
+	/** Not there for the last of a list that needs one. */
+	onRemove?: () => void;
 }
 
 /**
@@ -678,12 +689,14 @@ const PickRow = ({ name, sample, text, isPicked, grip, onPick, onRemove }: IPick
 
 			{grip}
 
-			<IconButton
-				icon="trash"
-				label={`Remove ${name.toLowerCase()}`}
-				size="sm"
-				onClick={onRemove}
-			/>
+			{onRemove && (
+				<IconButton
+					icon="trash"
+					label={`Remove ${name.toLowerCase()}`}
+					size="sm"
+					onClick={onRemove}
+				/>
+			)}
 		</div>
 	);
 };
@@ -802,9 +815,24 @@ const ItemFields = <T extends { id: string }>({
 }: IItemFieldsProps<T>) => {
 	const settings = all.filter((one) => !one.isLeftOut?.(item));
 	const fieldOf = (one: TOwnSetting<T>) => {
-		// A setting in a group of its own: `finish.gloss`.
-		const [first, second] = one.path.split(".");
+		// A setting in a group of its own: `finish.gloss`; or of all in a list of its own, worked as
+		// one: `leaves.*.width`.
+		const [first, second, third] = one.path.split(".");
 		const held = item[first as keyof T];
+		if (third) {
+			const all = held as Record<string, unknown>[];
+			return (
+				<OwnField
+					key={one.path}
+					setting={one}
+					value={all[0][third]}
+					off={one.whyOff?.(item, whole) ?? whyOff?.(one.path) ?? null}
+					onChange={(value) =>
+						onChange({ ...item, [first]: all.map((each) => ({ ...each, [third]: value })) })
+					}
+				/>
+			);
+		}
 		return (
 			<OwnField
 				key={one.path}
@@ -886,9 +914,10 @@ const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => 
 	const name = list.name.toLowerCase();
 	const { adds = [{ value: "", label: name, hint: undefined }] } = list;
 	const fullReason = `${list.most} ${list.names.toLowerCase()} at most`;
+	const isInMenu = adds.length > 2 || (adds.length > 1 && !!list.addsFromMenu);
 	return (
 		<>
-			{adds.length > 2 && !isFull ? (
+			{isInMenu && !isFull ? (
 				// More of them than fit side by side: one button, and the choice in its menu.
 				<Menu>
 					<MenuTrigger
@@ -907,7 +936,7 @@ const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => 
 						))}
 					</MenuPopup>
 				</Menu>
-			) : adds.length > 2 ? (
+			) : isInMenu ? (
 				<Button size="sm" icon="plus" disabled disabledReason={fullReason}>
 					{`Add ${name}`}
 				</Button>
@@ -1194,7 +1223,7 @@ const LandformSample = ({ form, colors }: { form: TLandform; colors: string[] })
 	);
 };
 
-interface IPlacedRowsProps<T extends { id: string; isPlaced: boolean }>
+interface IPlacedRowsProps<T extends { id: string; isPlaced?: boolean }>
 	extends Pick<IOrbsProps, "places" | "isFolded" | "keyOf" | "onChange"> {
 	list: IItemList;
 	items: T[];
@@ -1213,7 +1242,7 @@ interface IPlacedRowsProps<T extends { id: string; isPlaced: boolean }>
 }
 
 /** Things placed on the picture whose order means nothing, as a list, and the settings of the one picked. */
-const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
+const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 	items,
 	path,
 	itemSettings,
@@ -1262,7 +1291,11 @@ const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
 								text={`${place + 1}: ${nameOf(item)} · ${textOf(item)}`}
 								isPicked={item === picked}
 								onPick={() => setPickedId(item.id)}
-								onRemove={() => onChange(list.without(item.id))}
+								onRemove={
+									items.length > (list.least ?? 0)
+										? () => onChange(list.without(item.id))
+										: undefined
+								}
 							/>
 						}
 					>
@@ -1274,7 +1307,11 @@ const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
 								settings={itemSettings.filter((one) => !isFolded || !one.isUnderAll)}
 								whole={whole}
 								keyOf={keyOf}
-								onChange={(next) => onItemsChange(withItem(items, { ...next, isPlaced: true }))}
+								onChange={(next) =>
+									onItemsChange(
+										withItem(items, "isPlaced" in next ? { ...next, isPlaced: true } : next),
+									)
+								}
 							/>
 						)}
 					</OwnedFields>
@@ -1460,6 +1497,86 @@ const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** What a species looks like, small: a sprig in its leaves' color, with its flower's. */
+const SpeciesSample = ({ species, colors }: { species: TSpecies; colors: string[] }) => {
+	const { of: colorOf } = inksOf({ colors });
+	const petals = species.flowers[0]?.petals[0]?.colorNumber ?? species.berries[0]?.colorNumber;
+	return (
+		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+				<path
+					d="M2 13C9 13 14 11 19 6M8 12.6C7 8 9 5 12 4C13 8 11 11 8 12.6ZM13 10.6C16 13.6 19 14 22 12C19 9 16 9 13 10.6Z"
+					fill={colorOf(species.leaves[0]?.colorNumber ?? 1)}
+					stroke={colorOf(species.stemColorNumber)}
+				/>
+
+				{petals && <circle cx="21" cy="5" r="3.4" fill={colorOf(petals)} />}
+			</svg>
+		</span>
+	);
+};
+
+/** What a Botanical is grown from, as a list, and the settings of the one picked. */
+const SpeciesRows = ({
+	settings,
+	isFolded,
+	...rest
+}: Pick<IOrbsProps, "settings" | "keyOf" | "onChange" | "isFolded">) => {
+	const { colors, botanical } = settings;
+	const { species } = botanical;
+	return (
+		<PlacedRows
+			{...rest}
+			isFolded={isFolded}
+			list={speciesListOf(settings)}
+			items={species}
+			path="botanical.species"
+			itemSettings={SPECIES_SETTINGS}
+			hint="One more plant that grows here, among the others."
+			nameOf={speciesNameOf}
+			textOf={({ share }) => `${inPercent(share)}% share`}
+			sampleOf={(one) => <SpeciesSample species={one} colors={colors} />}
+			onItemsChange={(next) =>
+				rest.onChange({
+					botanical: {
+						...botanical,
+						// Another plant brings its own leaves and flowers, and keeps its share and colors' place.
+						species: next.map((one, i) =>
+							one.plantName && one.plantName !== species[i]?.plantName
+								? { ...speciesNamed(one.plantName, one.id, i), share: one.share }
+								: one,
+						),
+					},
+				})
+			}
+		/>
+	);
+};
+
+/** The plants put on the picture by hand, as a list, and the settings of the one picked. */
+const Plants = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, botanical } = settings;
+	const { plants, species } = botanical;
+	return (
+		<PlacedRows
+			{...rest}
+			items={plants}
+			path="botanical.plants"
+			itemSettings={PLANT_SETTINGS}
+			hint="Roots one plant where you want it. The rest grows round it."
+			nameOf={(one) => plantNameOf(botanical, one)}
+			textOf={({ sizeScale }) => `${inPercent(sizeScale)}% large`}
+			sampleOf={({ speciesId }) => (
+				<SpeciesSample
+					species={species.find(({ id }) => id === speciesId) ?? species[0]}
+					colors={colors}
+				/>
+			)}
+			onItemsChange={(next) => rest.onChange({ botanical: { ...botanical, plants: next } })}
+		/>
+	);
+};
+
 /** The lists of things placed on the picture that every kind with them shows alike. */
 const PLACED_LISTS = {
 	landforms: Landforms,
@@ -1467,6 +1584,7 @@ const PLACED_LISTS = {
 	shapes: LineShapes,
 	tunnels: Tunnels,
 	warps: Warps,
+	plants: Plants,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -3104,6 +3222,12 @@ export const PatternSettings = ({
 
 						{!isAll && placedListIn("warps", true)}
 
+						{!isAll && kind.id === "botanical" && (
+							<SpeciesRows isFolded settings={settings} keyOf={keyOf} onChange={change} />
+						)}
+
+						{!isAll && placedListIn("plants", true)}
+
 						{isAll && (
 							<SeedField
 								hint={SEED_HINT}
@@ -3480,6 +3604,28 @@ export const PatternSettings = ({
 						</Group>
 					)}
 
+					{isAll && kind.id === "botanical" && (
+						<>
+							<Group
+								title="Species"
+								foldId="botanical-species"
+								isFolding
+								keywords="plant leaf leaves flower blossom berries fern ivy rose peony"
+							>
+								<SpeciesRows settings={settings} keyOf={keyOf} onChange={change} />
+							</Group>
+
+							<Group
+								title={listOf("plants")?.names ?? ""}
+								foldId="botanical-plants"
+								isFolding
+								keywords="root tip stem arch place plant by hand"
+							>
+								{placedListIn("plants")}
+							</Group>
+						</>
+					)}
+
 					{isAll &&
 						ownGroupsOf(kind.id)
 							.filter(hasShown)
@@ -3602,7 +3748,7 @@ export const PatternSettings = ({
 									hint={linesOff ?? noLineWidth ?? "How wide its lines are."}
 									value={settings.lineWidth}
 									min={0.5}
-									max={lines === "cells" || lines === "outlines" ? 12 : 24}
+									max={["cells", "outlines", "leaves"].includes(lines) ? 12 : 24}
 									step={0.5}
 									suffix="px"
 									disabled={!!(linesOff ?? noLineWidth)}

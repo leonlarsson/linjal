@@ -74,6 +74,13 @@ const LEFT_OUT = [
 	"pattern.weave.warpStripes.*.colorNumber",
 	"pattern.weave.weftStripes.*.colorNumber",
 	"pattern.oneLine.pulses.*.speed",
+	// What grows where: at every other value a Botanical grows another way, with nothing between.
+	"pattern.botanical.species",
+	"pattern.botanical.plants",
+	"pattern.botanical.fullness",
+	"pattern.botanical.overlap",
+	"pattern.botanical.shadows.*.sizeScale",
+	"pattern.botanical.shadows.*.fullness",
 ];
 
 /**

@@ -18,6 +18,8 @@ import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
 import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./patternAcross";
+import { botanicalIn, PLANTS_PER_SQUARE } from "./patternBotanical";
+import { BOTANICAL_COLORS, botanicalLook } from "./patternBotanicalLooks";
 import { listedMotifs, threadsOn } from "./patternCloth";
 import { ditherIn } from "./patternDither";
 import { heatmapIn } from "./patternHeat";
@@ -117,6 +119,7 @@ import {
 	wrapOf,
 } from "./patternWrap";
 import {
+	BotanicalSchema,
 	DitherSchema,
 	FacetsSchema,
 	HeatSchema,
@@ -253,8 +256,11 @@ export interface IPatternKind {
 	/** The sizes and counts a random pattern of this kind is thrown between. */
 	randomSizes: [number, number];
 	randomCounts?: [number, number];
-	/** Its size and count in its small picture where it's picked, and how wide its lines may be there. */
-	picture: { size: number; count?: number; lineWidth?: number };
+	/**
+	 * Its size and count in its small picture where it's picked, how wide its lines may be there, and
+	 * the gap and the throw that show it best where that isn't no gap and the one the rest have.
+	 */
+	picture: { size: number; count?: number; lineWidth?: number; cellGap?: number; seed?: number };
 	/**
 	 * The one amount the Simple settings show (`simpleSettingsOf()`): its size, or how many there
 	 * are where that's what tells one from another. Left out, its size if it has one.
@@ -312,6 +318,9 @@ const NO_LAND_HEIGHT =
 	"This land is a plain: each peak and valley on it has a height of its own, in their list.";
 /** Why a One line in any other style has no number of keys. */
 const ONLY_KEYS = "Only the Keys style is made of keys.";
+
+/** Why a Botanical style takes no angle. */
+const NO_PLANT_WAY = "Only Trailing, Foliage and Scattered grow at an angle.";
 
 export const PATTERN_KINDS: IPatternKind[] = [
 	{
@@ -639,6 +648,32 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Olive", colors: ["#efe9d2", "#20261c", "#6f7d2a", "#d99a1c"] },
 			{ name: "Teal", colors: ["#071c22", "#e6f4ee", "#19b5a5", "#ffb53b"] },
 		],
+	},
+	{
+		id: "botanical",
+		name: "Botanical",
+		family: "strewn",
+		uses: ["size", "stray", "angle", "cellGap"],
+		addedIn: 10,
+		sizeHint: "How long the longest leaves are.",
+		strayName: "Wildness",
+		strayHint: "How much leaves and stems differ, as those that grew do.",
+		gapHint: "The rim of ground round whatever lies over something else.",
+		variants: [
+			{ value: "trailing", label: "Trailing" },
+			{ value: "foliage", label: "Foliage" },
+			{ value: "scattered", label: "Scattered" },
+			{ value: "meadow", label: "Meadow", leavesOut: { angle: NO_PLANT_WAY } },
+			{ value: "wreath", label: "Wreath", leavesOut: { angle: NO_PLANT_WAY } },
+			{ value: "border", label: "Border", leavesOut: { angle: NO_PLANT_WAY } },
+			{ value: "pressed", label: "Pressed", leavesOut: { angle: NO_PLANT_WAY } },
+		],
+		cellsPerSquare: PLANTS_PER_SQUARE,
+		randomSizes: [110, 210],
+		picture: { size: 34, cellGap: 0.08, seed: 2 },
+		startsWith: { size: 180, angle: -30, stray: 0.5, cellGap: 0.08 },
+		simpleOwn: ["botanical.fullness"],
+		colorSets: BOTANICAL_COLORS,
 	},
 	{
 		id: "bubbles",
@@ -1241,6 +1276,7 @@ export const whySharesDontApply = (
  * they're the pattern itself.
  * - `cells`: a tiling's lines between its cells.
  * - `outlines`: a line round each filled shape.
+ * - `leaves`: a line round each leaf and flower where nothing lies on it, not round its shades.
  * - `strands`: a line along the edges of a weave's strands, wherever they're on top.
  * - `contours`: contour bands' contour lines, drawn over the bands.
  * - `pattern`: lines are all it is (Truchet's arcs, Flow), always drawn.
@@ -1250,6 +1286,7 @@ export type TPatternLines =
 	| "cells"
 	| "plates"
 	| "outlines"
+	| "leaves"
 	| "strands"
 	| "contours"
 	| "pattern"
@@ -1259,6 +1296,9 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	// Round its plates alone, not round everything printed on them.
 	if (options.kind === "nuIndustrial") {
 		return "plates";
+	}
+	if (options.kind === "botanical") {
+		return "leaves";
 	}
 	if (options.kind === "weave") {
 		return "strands";
@@ -1340,6 +1380,7 @@ export const whyLinePositionIsOff = (
 	return {
 		cells: "Cell lines are shared by two cells, so they stay on the edge.",
 		plates: "Plates lie side by side, so their lines stay on the edge.",
+		leaves: "Leaves lie on each other, so their outlines stay on the edge.",
 		pattern: "These lines are the pattern itself, so they have no inside or outside.",
 		none: "This kind has no lines.",
 		outlines: null,
@@ -1354,6 +1395,7 @@ export const lineSwitchNameOf = (lines: TPatternLines) =>
 			cells: "Cell lines",
 			plates: "Plate lines",
 			outlines: "Outlines",
+			leaves: "Outlines",
 			strands: "Strand lines",
 			contours: "Contour lines",
 		}) as const
@@ -1414,6 +1456,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	weave: WeaveSchema.parse({}),
 	oneLine: OneLineSchema.parse({}),
 	opArt: OpArtSchema.parse({}),
+	botanical: BotanicalSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 };
@@ -1534,7 +1577,8 @@ export const randomPattern = (
 	const hasLines =
 		kind.family === "mesh"
 			? random() < 0.35
-			: ["outlines", "contours"].includes(linesOf({ kind: kind.id, variant })) && random() < 0.12;
+			: ["outlines", "leaves", "contours"].includes(linesOf({ kind: kind.id, variant })) &&
+				random() < 0.12;
 	const settings: Omit<TPatternOptions, "box"> = {
 		kind: kind.id,
 		size,
@@ -1596,6 +1640,7 @@ export const randomPattern = (
 		weave: WeaveSchema.parse({}),
 		oneLine: OneLineSchema.parse({}),
 		opArt: OpArtSchema.parse({}),
+		botanical: BotanicalSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		...(hasLines
@@ -1681,6 +1726,9 @@ const withOwnLook = (
 	if (thrown.kind === "opArt") {
 		return opArtLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
+	if (thrown.kind === "botanical") {
+		return botanicalLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -1733,7 +1781,9 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		}),
 		...(areas.length > 0 && { areas }),
 	};
-	const { opArt } = from;
+	const { opArt, botanical } = from;
+	// A plant is of a species, so those stay with it.
+	const { species, plants } = botanical;
 	return {
 		...next,
 		sashiko: { ...next.sashiko, ...(motifs.length > 0 && { motifs }) },
@@ -1755,6 +1805,10 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(opArt.warps.some((one) => one.isPlaced) && { warps: opArt.warps }),
 			...(opArt.tunnels.some((one) => one.isPlaced) && { tunnels: opArt.tunnels }),
 			...(opArt.lights.length > 1 && { lights: opArt.lights }),
+		},
+		botanical: {
+			...next.botanical,
+			...(plants.some((one) => one.isPlaced) && { plants, species }),
 		},
 	};
 };
@@ -2868,6 +2922,7 @@ const OTHERS: Partial<
 	weave: weaveIn,
 	oneLine: oneLineIn,
 	opArt: opArtIn,
+	botanical: botanicalIn,
 };
 
 type TBox = TPatternOptions["box"];

@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+
+import { placedListsOf, speciesListOf } from "./patternOwnSettings";
+import { gardenOf } from "./patternPlants";
+import {
+	DEFAULT_PATTERN,
+	makePattern,
+	patternKindOf,
+	startingSettingsOf,
+	type TPatternOptions,
+} from "./patterns";
+
+const start = startingSettingsOf("botanical");
+const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
+type TBotanical = TPatternOptions["botanical"];
+
+const optionsOf = (patch: Partial<TPatternOptions> = {}, own: Partial<TBotanical> = {}) => ({
+	...DEFAULT_PATTERN,
+	...start,
+	size: 90,
+	box: BOX,
+	...patch,
+	botanical: { ...start.botanical, ...own },
+});
+
+/** What's drawn, without the ids of the shapes, to a thousandth of a px. */
+const drawn = (options: TPatternOptions) =>
+	JSON.stringify(
+		makePattern(options).shapes.map(({ fill, stroke, points }) => [
+			fill,
+			stroke.enabled && [stroke.width, stroke.paint],
+			points.map(({ x, y }) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]),
+		]),
+	);
+
+const STYLES = (patternKindOf("botanical").variants ?? []).map(({ value }) => value);
+
+describe("a Botanical pattern", () => {
+	it("draws the same for the same settings, whatever was drawn between", {
+		timeout: 60_000,
+	}, () => {
+		const first = drawn(optionsOf());
+		for (let seed = 50; seed < 58; seed++) {
+			gardenOf(optionsOf({ seed }), undefined);
+		}
+		expect(drawn(optionsOf())).toBe(first);
+	});
+
+	it.each(STYLES)("sways and is back at a whole turn: %s", { timeout: 60_000 }, (variant) => {
+		const at = (flowShift: number) => drawn(optionsOf({ variant, flowShift }));
+		expect(at(0.3)).not.toBe(at(0));
+		expect(at(1)).toBe(at(0));
+	});
+
+	it.each(STYLES)("grows from nothing to all of it: %s", { timeout: 60_000 }, (variant) => {
+		const edgesAt = (growth: number) =>
+			makePattern(optionsOf({ variant }, { growth })).shapes.reduce(
+				(sum, { edges }) => sum + edges.length,
+				0,
+			);
+		expect(edgesAt(0)).toBeLessThan(30);
+		expect(edgesAt(0.5)).toBeLessThan(edgesAt(1));
+	});
+
+	it("stays within what can be drawn, however fine and full", { timeout: 60_000 }, () => {
+		const box = { minX: 0, minY: 0, maxX: 3840, maxY: 2160 };
+		const { shapes } = makePattern(optionsOf({ size: 4, box }, { fullness: 1 }));
+		expect(shapes.length).toBeLessThan(600);
+		expect(shapes.reduce((sum, { points }) => sum + points.length, 0)).toBeLessThan(200_000);
+	});
+
+	it("keeps the stems it had when it's fuller", () => {
+		const stemsAt = (fullness: number) =>
+			gardenOf(optionsOf({}, { fullness }), undefined).stems.map(({ spots }) => spots[0].join());
+		const [few, many] = [stemsAt(0.2), new Set(stemsAt(0.8))];
+		expect(few.filter((spot) => !many.has(spot)).length).toBeLessThan(few.length * 0.1);
+	});
+
+	it("draws any plant or species that's left when the first is taken away", () => {
+		const [one, two] = start.botanical.species;
+		const { patch } = speciesListOf(start).withAdded(undefined, "fern");
+		expect(patch.botanical?.species).toHaveLength(3);
+		const plant = { x: 0.2, y: 1, tipX: 0.5, tipY: 0.2, arch: 0.5, sizeScale: 1, isPlaced: true };
+		const plants = [
+			{ ...plant, id: "a", speciesId: one.id },
+			{ ...plant, id: "b", speciesId: two.id, x: 0.8 },
+		];
+		const both = drawn(optionsOf({}, { plants }));
+		const last = drawn(optionsOf({}, { plants: plants.slice(1) }));
+		expect(last).not.toBe(both);
+		// A plant of a species that's gone is one of those that are left.
+		expect(() => drawn(optionsOf({}, { plants, species: [two] }))).not.toThrow();
+		expect(placedListsOf(optionsOf({}, { plants }))[0].items).toHaveLength(2);
+	});
+});

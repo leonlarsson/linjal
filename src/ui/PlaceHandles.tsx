@@ -5,7 +5,7 @@ import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
 import { boxInsideMargin } from "#/doc/patterns";
 import type { TVec } from "#/lib/math";
 
-import { Button, Segmented } from "./kit";
+import { Button, Menu, MenuItem, MenuPopup, MenuTrigger, Segmented } from "./kit";
 
 import styles from "./PlaceHandles.module.css";
 
@@ -20,6 +20,7 @@ export interface IPlacingOnPicture {
 	/** What a click adds, where there's more than one thing it could. */
 	adding: string | null;
 	onAddingChange: (what: string) => void;
+	onEnd: (id: string, x: number, y: number) => void;
 	onTip: (id: string, size: { width: number; height: number }, tip: number) => void;
 	onMove: (id: string, x: number, y: number) => void;
 	onRemove: (id: string) => void;
@@ -28,6 +29,9 @@ export interface IPlacingOnPicture {
 
 /** How far a handle is dragged, in px, before it moves: a click only picks it. */
 const DRAG_START = 3;
+
+/** So many choices of what a click adds stand side by side on a phone; more are in a menu. */
+const MOST_SIDE_BY_SIDE = 4;
 
 interface IPlacingBarProps {
 	placing: IPlacingOnPicture;
@@ -39,9 +43,11 @@ export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 	const adds = list.adds?.filter((one) => !one.isEverywhere);
 	const added = adds?.find((one) => one.value === adding) ?? adds?.[0];
 	const name = (added?.label ?? list.name).toLowerCase();
-	const howToMove = list.withTip
-		? `Drag one to move it, or the diamond to change its ${list.tipName?.toLowerCase()}.`
-		: "Drag one to move it.";
+	const howToMove = list.withEndAt
+		? `Drag one to move it, or the diamond to bend its ${list.tipName?.toLowerCase()} elsewhere.`
+		: list.withTip
+			? `Drag one to move it, or the diamond to change its ${list.tipName?.toLowerCase()}.`
+			: "Drag one to move it.";
 	return (
 		<div className={styles.bar}>
 			<span className={styles.words}>
@@ -50,7 +56,21 @@ export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 					: `That's ${list.most} ${list.names.toLowerCase()}, the most there can be. ${howToMove}`}
 			</span>
 
-			{adds && added && (
+			{adds && added && adds.length > MOST_SIDE_BY_SIDE && (
+				<Menu>
+					<MenuTrigger button={{ icon: "plus", size: "sm" }} tooltip="What a click adds">
+						{added.label}
+					</MenuTrigger>
+
+					<MenuPopup>
+						{adds.map(({ value, label }) => (
+							<MenuItem key={value} label={label} onClick={() => onAddingChange(value)} />
+						))}
+					</MenuPopup>
+				</Menu>
+			)}
+
+			{adds && added && adds.length <= MOST_SIDE_BY_SIDE && (
 				<Segmented
 					label="A click adds"
 					size="sm"
@@ -114,7 +134,8 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 		})),
 	]);
 	const size = { width: box.maxX - box.minX, height: box.maxY - box.minY };
-	const tip = picked?.tipIn?.(size);
+	const tipDown = picked?.tipIn?.(size);
+	const tip = picked && (picked.end ?? (tipDown === undefined ? null : [picked.x, tipDown]));
 	const move = (event: PointerEvent<HTMLButtonElement>, id: string, isTip = false) => {
 		const grabbed = drag.current;
 		const room = event.currentTarget.parentElement?.getBoundingClientRect();
@@ -126,12 +147,13 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 			return;
 		}
 		grabbed.moved = true;
-		if (isTip) {
+		if (isTip && !list.withEndAt) {
 			placing.onTip(id, size, grabbed.at[1] + by[1] / room.height);
 			return;
 		}
 		const kept = (share: number) => Math.min(Math.max(share, 0), 1);
-		onMove(id, kept(grabbed.at[0] + by[0] / room.width), kept(grabbed.at[1] + by[1] / room.height));
+		const [x, y] = [grabbed.at[0] + by[0] / room.width, grabbed.at[1] + by[1] / room.height];
+		(isTip ? placing.onEnd : onMove)(id, kept(x), kept(y));
 	};
 	const drop = () => {
 		drag.current = null;
@@ -175,27 +197,28 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 				),
 			)}
 
-			{picked && tip !== undefined && (
+			{picked && tip && (
 				<>
-					<span
-						className={styles.stem}
-						style={{
-							left: `${picked.x * 100}%`,
-							top: `${Math.min(tip, picked.y) * 100}%`,
-							height: `${Math.abs(tip - picked.y) * 100}%`,
-						}}
-					/>
+					<svg className={styles.stem} aria-hidden="true">
+						<line
+							x1={`${picked.x * 100}%`}
+							y1={`${picked.y * 100}%`}
+							x2={`${tip[0] * 100}%`}
+							y2={`${tip[1] * 100}%`}
+						/>
+					</svg>
 
 					<button
 						type="button"
 						className={styles.tip}
-						style={{ left: `${picked.x * 100}%`, top: `${tip * 100}%` }}
+						data-goes={list.withEndAt ? "anywhere" : "up-and-down"}
+						style={{ left: `${tip[0] * 100}%`, top: `${tip[1] * 100}%` }}
 						aria-label={`${list.tipName} of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
 						onPointerDown={(event) => {
 							event.currentTarget.setPointerCapture(event.pointerId);
 							drag.current = {
 								from: [event.clientX, event.clientY],
-								at: [picked.x, tip],
+								at: [tip[0], tip[1]],
 								moved: false,
 							};
 						}}
