@@ -116,6 +116,7 @@ import {
 import { ringOf, turnAt } from "./patternSpectrogram";
 import { newVoice, SOUND_ADDS, soundNameOf, voicesIn } from "./patternSpectrogramLook";
 import {
+	bendsAt,
 	heightOfPitch,
 	isNoise,
 	pitchAtHeight,
@@ -4474,45 +4475,77 @@ const placedVoicesOf = (settings: TSettings, { width, height }: IPictureSize): I
 		const out = (outer - Math.hypot(across, down)) / Math.max(outer - inner, 1);
 		return [mod(turnAt(across, down) + flowShift, 1), clamp(out, 0, 1)];
 	};
+	/** How far down the picture a pitch is, in the row a voice is in. */
+	const downOf = (lane: number, pitch: number) =>
+		(lane + 1 - clamp(heightOfPitch(pitch, pitchStretch), 0.002, 1)) / laneCount;
+	const pitchDown = (y: number) => {
+		const { lane, height } = heightInRow(y, laneCount);
+		return { lane, pitch: Math.max(pitchAtHeight(height, pitchStretch), 0.0005) };
+	};
+	/** How many of its bends one has gone at its middle, and from there to its end. */
+	const waysOf = (one: TSpectrogramVoice) => {
+		if (isNoise(one) || isStill(one)) {
+			return { half: 0, rest: 0 };
+		}
+		const half = bendsAt(one, settings.seed, 0.5);
+		const rest = bendsAt(one, settings.seed, 1) - half;
+		// A melody may end about where its middle is, and then its end would say nothing of its bend.
+		return { half, rest: Math.abs(rest) < 0.3 ? (rest < 0 ? -0.3 : 0.3) : rest };
+	};
+	/** Where its middle is: on its lowest line, however that bends. */
+	const middleOfOne = (one: TSpectrogramVoice) => {
+		const { lane, pitch } = pitchDown(one.y);
+		const now = isNoise(one) ? pitch : pitch * 2 ** (one.bend * waysOf(one).half);
+		return { lane, pitch: now, y: isNoise(one) ? one.y : downOf(lane, now) };
+	};
+	/** The same with its middle there. */
+	const withMiddle = (one: TSpectrogramVoice, x: number, y: number): TSpectrogramVoice => {
+		if (isNoise(one)) {
+			return { ...one, x: keptShare(x), y: keptShare(y) };
+		}
+		const { lane, pitch } = pitchDown(y);
+		const lowest = pitch / 2 ** (one.bend * waysOf(one).half);
+		return { ...one, x: keptShare(x), y: keptShare(downOf(lane, lowest)) };
+	};
 	/** Where its end is: as far on as it lasts, and as high as its pitch goes or its noise reaches. */
 	const endOf = (one: TSpectrogramVoice): TVec => {
-		const row = heightInRow(one.y, laneCount);
-		const high = isNoise(one)
-			? row.height + one.reach / 2
-			: heightOfPitch(
-					pitchAtHeight(row.height, pitchStretch) *
-						2 ** (isStill(one) && one.sound !== "beat" ? 0 : one.bend),
-					pitchStretch,
-				);
-		const y = (row.lane + 1 - clamp(high, 0, 1)) / laneCount;
+		const { lane, pitch, y: middleY } = middleOfOne(one);
+		const { height: high } = heightInRow(one.y, laneCount);
+		const y = isNoise(one)
+			? (lane + 1 - clamp(high + one.reach / 2, 0, 1)) / laneCount
+			: downOf(lane, pitch * 2 ** (one.bend * waysOf(one).rest));
 		if (isRound) {
 			return onPicture(one.x + one.length / 2, y);
 		}
-		return [Math.min(onPicture(one.x, one.y)[0] + one.length / 2, 1), y];
+		return [Math.min(onPicture(one.x, middleY)[0] + one.length / 2, 1), y];
 	};
 	const withEnd = (one: TSpectrogramVoice, x: number, y: number): TSpectrogramVoice => {
 		const [at, down] = inSound(x, y);
 		const after = isRound ? mod(at - one.x + 0.25, 1) - 0.25 : x - onPicture(one.x, one.y)[0];
 		const length = keptShare(clamp(after * 2, 0.005, 1));
-		const row = heightInRow(one.y, laneCount);
-		const high = clamp(row.lane + 1 - down * laneCount, 0.002, 1);
+		const { lane, pitch } = middleOfOne(one);
+		// Its end stays in the row it's in.
+		const high = clamp(lane + 1 - down * laneCount, 0.002, 1);
 		if (isNoise(one)) {
-			return { ...one, length, reach: keptShare(clamp((high - row.height) * 2, 0.01, 2)) };
-		}
-		const from = Math.max(pitchAtHeight(row.height, pitchStretch), 0.0005);
-		const bend = keptShare(clamp(Math.log2(pitchAtHeight(high, pitchStretch) / from), -3, 3));
-		if (!isStill(one)) {
-			return { ...one, length, bend };
+			const { height: from } = heightInRow(one.y, laneCount);
+			return { ...one, length, reach: keptShare(clamp((high - from) * 2, 0.01, 2)) };
 		}
 		// Taken up or down, one that stays on its note no longer does.
-		return Math.abs(bend) < 0.04 ? { ...one, length } : { ...one, length, curve: "slide", bend };
+		const bent: TSpectrogramVoice = isStill(one) ? { ...one, curve: "slide", bend: 1 } : one;
+		const { half, rest } = waysOf(bent);
+		const octaves = Math.log2(pitchAtHeight(high, pitchStretch) / pitch);
+		if (isStill(one) && Math.abs(octaves) < 0.04) {
+			return { ...one, length };
+		}
+		const bend = keptShare(clamp(octaves / rest, -3, 3));
+		return { ...bent, length, bend, y: keptShare(downOf(lane, pitch / 2 ** (bend * half))) };
 	};
 	return {
 		id: "voices",
 		name: "Sound",
 		names: "Sounds",
 		items: voices.map((one) => {
-			const [x, y] = onPicture(one.x, one.y);
+			const [x, y] = onPicture(one.x, middleOfOne(one).y);
 			return { id: one.id, x, y, name: soundNameOf(one), addedAs: one.sound, end: endOf(one) };
 		}),
 		most: MOST_SPECTROGRAM_VOICES,
@@ -4520,14 +4553,13 @@ const placedVoicesOf = (settings: TSettings, { width, height }: IPictureSize): I
 		withAdded: (at, what, pickedId) => {
 			const id = freeIdIn(voices, "v");
 			const [x, y] = at ? inSound(at.x, at.y) : [0, 0];
-			const place = at && { x: keptShare(x), y: keptShare(y) };
 			const like = voices.find((one) => one.id === pickedId && one.sound === what);
-			const added = like && place ? { ...like, id, ...place } : newVoice(settings, id, what, place);
-			return { patch: withThem([...voices, added]), id };
+			const added = like && at ? { ...like, id } : newVoice(settings, id, what);
+			return { patch: withThem([...voices, at ? withMiddle(added, x, y) : added]), id };
 		},
 		withMoved: (id, toX, toY) => {
 			const [x, y] = inSound(toX, toY);
-			return withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y) }));
+			return withOne(id, (one) => withMiddle(one, x, y));
 		},
 		without: (id) => withThem(voices.filter((one) => one.id !== id)),
 		tipName: "End",

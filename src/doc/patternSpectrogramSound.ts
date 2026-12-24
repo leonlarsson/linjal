@@ -219,14 +219,19 @@ const swellAt = (sound: TSpectrogramVoice["sound"], share: number, phase: number
 /** How far apart the lines on either side of a signal are, in pitch. */
 const SIDEBAND = 0.011;
 
+/** The columns of a stretch, whole ones and one at the least, so that short ones are as crisp as long. */
+const columnsOf = ({ from, to }: IStretch, columns: number) => {
+	const start = Math.round(from * columns);
+	return { start, length: Math.max(Math.round(to * columns) - start, 1) };
+};
+
 /** One go of a voice that sings: its lines over each other, and the breath between them. */
 const laySung = (
 	room: IRoom,
 	voice: TSpectrogramVoice,
 	character: TCharacter,
 	pitch: number,
-	from: number,
-	span: number,
+	stretch: IStretch,
 	loud: number,
 ) => {
 	const { columns, rows, pitchOfRow, rowOfPitch, breath, fray } = room;
@@ -234,17 +239,17 @@ const laySung = (
 	const { random, phase, song, lines } = character;
 	const isSignal = sound === "signal";
 	const isStack = echoes > 3 && !isSignal;
-	const start = Math.floor(from * columns);
-	const length = Math.max(span * columns, 1);
-	const edge = isSignal ? 0.8 : clamp(length * 0.03, 1.2, 5);
+	const { start, length } = columnsOf(stretch, columns);
+	// How many columns it takes to set in and to stop: none of one that's hardly there.
+	const edge = isSignal ? 0.8 : Math.min(clamp(length * 0.03, 1.2, 5), Math.max(length / 2, 1));
 	const fade = isStack ? 0.02 + voice.echoFade * 0.4 : voice.echoFade * 3.2;
 	// A line flickers about as often whatever its length.
 	const every = 0.035 * columns;
 	const flickers = lines.map(() => flickerOf(random, length / every));
 	const was = new Float64Array(echoes).fill(Number.NaN);
-	const wobbles = TAU * voice.wobblePace * 10 * span;
-	for (let c = 0; c < length + 1; c++) {
-		const share = Math.min((c + 0.5) / length, 1);
+	const wobbles = TAU * voice.wobblePace * 10 * (length / columns);
+	for (let c = 0; c < length; c++) {
+		const share = (c + 0.5) / length;
 		const column = inRound(start + c, columns);
 		const wobble =
 			voice.wobble === 0
@@ -313,23 +318,21 @@ const layNoise = (
 	voice: TSpectrogramVoice,
 	character: TCharacter,
 	middle: number,
-	from: number,
-	span: number,
+	stretch: IStretch,
 	loud: number,
 ) => {
 	const { columns, rows, gust, tone, pitchOfRow, fray } = room;
 	const { sound } = voice;
 	const { random, phase } = character;
-	const start = Math.floor(from * columns);
-	const length = Math.max(span * columns, 1.5);
+	const { start, length } = columnsOf(stretch, columns);
 	const isBeat = sound === "beat";
 	const isData = sound === "data";
 	// Rows next to each other hold on about as long, so a hit's edge is torn into tongues.
 	const tongues = flickerOf(random, 90);
 	const grain = flickerOf(random, 400);
-	const stripes = Array.from({ length: Math.ceil(length) + 1 }, () => random());
+	const stripes = Array.from({ length }, () => random());
 	const dense = isBeat ? voice.breath : 0.15 + voice.breath * 0.85;
-	const lasting = isBeat ? Math.ceil(length * 1.6) : Math.ceil(length);
+	const lasting = isBeat ? Math.ceil(length * 1.6) : length;
 	for (let r = 0; r < rows; r++) {
 		const height = (r + 0.5) / rows;
 		const off = (height - middle) / voice.reach;
@@ -387,29 +390,49 @@ const NOISES: TSpectrogramVoice["sound"][] = ["beat", "hiss", "data"];
 /** Whether a voice is a noise, with no pitch to bend: it has a reach up and down instead. */
 export const isNoise = ({ sound }: Pick<TSpectrogramVoice, "sound">) => NOISES.includes(sound);
 
-const layVoice = (room: IRoom, voice: TSpectrogramVoice, seed: number) => {
+/** How many of its bends a voice has gone at a share of its time: its pitch there is 2 to that many. */
+export const bendsAt = (voice: TSpectrogramVoice, seed: number, share: number) =>
+	bentAt(voice.curve, share, characterOf(voice, seed).song);
+
+/** When a sound is there: from where to where, as shares of the way across the picture. */
+export interface IStretch {
+	from: number;
+	to: number;
+}
+
+/**
+ * When a sound comes and goes: the one place that says so. All a sound is made of goes by the
+ * list alone, so two sounds given the same one keep time. Its stretches may be as uneven as they
+ * like; here they come evenly, some of a signal's cut short or left out, as if keyed.
+ */
+export const stretchesOf = (voice: TSpectrogramVoice, seed: number): IStretch[] => {
+	const { repeats, sound, length } = voice;
+	const every = length / repeats;
+	const span = every * (repeats > 1 ? 1 - voice.repeatGap : 1);
+	const first = voice.x - length / 2;
+	const random = seededRandom(seed * 613 + throwOfId(voice.id) * 197 + 3);
+	return Array.from({ length: repeats }, (_, i) => {
+		const from = first + i * every;
+		const key = repeats > 1 && sound === "signal" ? random() : 1;
+		return { from, to: from + span * (key < 0.2 ? 0 : key < 0.6 ? 0.45 : 1) };
+	}).filter(({ from, to }) => to > from);
+};
+
+const layVoice = (room: IRoom, voice: TSpectrogramVoice, seed: number, stretches: IStretch[]) => {
 	const character = characterOf(voice, seed);
 	const { random } = character;
-	const { repeats, sound } = voice;
-	const every = voice.length / repeats;
-	const isAgain = repeats > 1;
-	const span = every * (isAgain ? 1 - voice.repeatGap : 1);
+	const isAgain = stretches.length > 1;
 	const middle = 1 - voice.y;
 	const pitch = room.pitchOfRow[clamp(Math.floor(middle * room.rows), 0, room.rows - 1)];
-	for (let i = 0; i < repeats; i++) {
+	for (const stretch of stretches) {
 		const loud = voice.strength * voice.strength * (isAgain ? 0.6 + 0.4 * random() : 1);
-		const from = voice.x - voice.length / 2 + i * every;
 		if (isNoise(voice)) {
-			layNoise(room, voice, character, middle, from, span, loud);
+			layNoise(room, voice, character, middle, stretch, loud);
 			continue;
 		}
-		// A signal is keyed: long, short, or left out. Anything else comes a little higher or lower.
-		const key = isAgain && sound === "signal" ? random() : 1;
-		const held = key < 0.2 ? 0 : key < 0.6 ? 0.45 : 1;
-		const strays = isAgain && sound !== "signal" ? 1 + (random() - 0.5) * 0.05 : 1;
-		if (held > 0) {
-			laySung(room, voice, character, pitch * strays, from, span * held, loud);
-		}
+		// A signal is on its note each time. Anything else comes a little higher or lower.
+		const strays = isAgain && voice.sound !== "signal" ? 1 + (random() - 0.5) * 0.05 : 1;
+		laySung(room, voice, character, pitch * strays, stretch, loud);
 	}
 };
 
@@ -497,7 +520,7 @@ export const loudnessIn = (
 		fray: frayStrength,
 	};
 	for (const voice of voices) {
-		layVoice(room, voice, seed);
+		layVoice(room, voice, seed, stretchesOf(voice, seed));
 	}
 	letRing(room, look.tailLength);
 	const { tone, breath, gust } = room;

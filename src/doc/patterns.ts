@@ -1288,7 +1288,8 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		family: "lines",
 		uses: ["size"],
 		addedIn: 16,
-		sizeHint: "How large its cells are.",
+		sizeName: "Cell size",
+		sizeHint: "How large a cell of sound is. Smaller is finer.",
 		variants: [
 			{ value: "voice", label: "Voice" },
 			{ value: "birdsong", label: "Birdsong" },

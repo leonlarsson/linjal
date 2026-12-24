@@ -10,6 +10,7 @@ import {
 	VOICE_SETTINGS,
 } from "./patternOwnSettings";
 import { newVoice, voicesIn } from "./patternSpectrogramLook";
+import { loudnessIn, stretchesOf } from "./patternSpectrogramSound";
 import {
 	makePattern,
 	startingSettingsOf,
@@ -104,6 +105,7 @@ describe("Spectrogram", () => {
 		const size = { width: 1200, height: 900 };
 		const start = spectrogramOf(own as object, { flowShift });
 		const listOf = (settings: TSettings) => placedListsOf(settings, size)[0];
+		// A voice that arches up from its lowest note and back: held by its top.
 		const { id } = listOf(start).items[1];
 		const moved = { ...start, ...listOf(start).withMoved(id, 0.42, 0.8) };
 		expect(moved.spectrogram.voices).toHaveLength(voicesIn(start).length);
@@ -113,6 +115,51 @@ describe("Spectrogram", () => {
 		expect(one?.y).toBeCloseTo(0.8, 2);
 		expect(one?.end?.[0]).toBeCloseTo(x, 2);
 		expect(one?.end?.[1]).toBeCloseTo(0.72, 2);
+	});
+
+	it.each(["level", "arch", "slide", "hook", "wave", "song"] as const)(
+		"a sound's handle is on its line, however it bends: %s",
+		(curve) => {
+			const voice = { id: "v1", sound: "call", curve, bend: 0.7, x: 0.5, y: 0.65, length: 0.6 };
+			const settings = spectrogramOf({
+				dealsVoices: false,
+				voices: [SpectrogramVoiceSchema.parse(voice)],
+				frayStrength: 0,
+				colorSteps: 4,
+			});
+			const [handle] = placedListsOf(settings, { width: 480, height: 270 })[0].items;
+			const [loudest] = makePattern({ ...settings, box: BOX }).shapes.filter(
+				({ name }) => name === "Loudness 4",
+			);
+			const beside = loudest.points.filter(
+				({ x }, i) => i % 2 === 0 && x <= 240 && loudest.points[i + 1].x >= 240,
+			);
+			const middle = beside.reduce((sum, { y }) => sum + y, 0) / beside.length;
+			expect(Math.abs(middle - handle.y * 270)).toBeLessThan(7);
+		},
+	);
+
+	// Whatever fills the list of stretches, a sound is loud in them and silent between them.
+	it.each(SPECTROGRAM_SOUNDS)("keeps to its stretches, each a few cells long: %s", (sound) => {
+		const [columns, rows] = [400, 120];
+		const voice = SpectrogramVoiceSchema.parse({
+			...{ id: "v1", sound, curve: "level", length: 0.5, repeats: 50, repeatGap: 0.5 },
+			...{ y: 0.6, reach: 0.2, breath: sound === "beat" ? 1 : 0.3 },
+		});
+		const { spectrogram: look } = spectrogramOf({ tailLength: 0, noiseStrength: 0 });
+		const loudness = loudnessIn([voice], { columns, rows, aspect: 1.8 }, look, 5);
+		const isOn = new Array<boolean>(columns).fill(false);
+		for (const { from, to } of stretchesOf(voice, 5)) {
+			isOn.fill(true, Math.round(from * columns), Math.round(to * columns));
+		}
+		const loudestIn = (c: number) =>
+			Math.max(...Array.from({ length: rows }, (_, r) => loudness[r * columns + c]));
+		const on = isOn.flatMap((one, c) => (one ? [loudestIn(c)] : []));
+		const off = isOn.flatMap((one, c) => (one ? [] : [loudestIn(c)]));
+		expect(on.length).toBeGreaterThan(25);
+		expect(Math.min(...on)).toBeGreaterThan(0.4);
+		// A beat rings on past its own.
+		expect(sound === "beat" || Math.max(...off) < 0.02).toBe(true);
 	});
 
 	it("goes by without being made again, and stays where it was moved to in a document", () => {

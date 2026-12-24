@@ -512,12 +512,7 @@ const USUAL_HEIGHTS: Record<TSpectrogramVoice["sound"], number> = {
 };
 
 /** One more sound, at a place or where the others leave the most time free. */
-export const newVoice = (
-	settings: TDealtBy,
-	id: string,
-	what?: string,
-	at?: { x: number; y: number },
-): TSpectrogramVoice => {
+export const newVoice = (settings: TDealtBy, id: string, what?: string): TSpectrogramVoice => {
 	const voices = voicesIn(settings);
 	const own = voices.at(0)?.sound ?? "call";
 	const sound = SPECTROGRAM_SOUNDS.find((one) => one === what) ?? own;
@@ -531,8 +526,8 @@ export const newVoice = (
 		...NEW_SOUNDS[sound],
 		id,
 		sound,
-		x: thousandths(at?.x ?? free),
-		y: thousandths(at?.y ?? USUAL_HEIGHTS[sound] / laneCount),
+		x: free,
+		y: thousandths(USUAL_HEIGHTS[sound] / laneCount),
 	});
 };
 
