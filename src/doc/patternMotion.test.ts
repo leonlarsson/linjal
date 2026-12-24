@@ -280,7 +280,7 @@ describe("patterns that move", () => {
 		} as TPattern;
 		for (const preset of PATTERN_MOTIONS) {
 			const reason = preset.whyOff(settings);
-			if (["turn", "breathe", "flow"].includes(preset.id) || preset.kind) {
+			if (["turn", "breathe", "flow", "draw", "day"].includes(preset.id)) {
 				continue;
 			}
 			expect(reason, preset.id).toBeNull();

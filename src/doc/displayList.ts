@@ -13,6 +13,7 @@ import {
 	invert,
 	isEmptyBounds,
 	isIdentity,
+	lerp,
 	multiply,
 	normalize,
 	rotation,
@@ -1008,6 +1009,11 @@ export const localBoundsOf = (shape: Pick<TShape, "points" | "edges">): IBounds 
 export interface IChain {
 	curves: TCurve[];
 	isClosed: boolean;
+	/**
+	 * How much of its width it has where each curve starts and, last, where the last one ends: one
+	 * more than there are curves. Left out where its points say nothing of it (`widthShare`).
+	 */
+	shares?: number[];
 }
 
 /** Edges strung together into lines, so corners along a line are joined rather than capped. */
@@ -1041,6 +1047,14 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 	};
 	const walk = (start: string, first: TEdge): IChain => {
 		const curves: TCurve[] = [];
+		const shares: number[] = [];
+		const shareAt = (pointId: string) => index.pointById.get(pointId)?.widthShare ?? 1;
+		const asChain = (isClosed: boolean): IChain => {
+			shares.push(shareAt(here));
+			return shares.every((share) => share === 1)
+				? { curves, isClosed }
+				: { curves, isClosed, shares };
+		};
 		let here = start;
 		let edge: TEdge | undefined = first;
 		const startCorner = corners?.cornerByPoint.get(start);
@@ -1048,22 +1062,25 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 			// A line that starts at a rounded corner whose other edge is drawn apart (its own
 			// colour, or hidden) takes the round with it.
 			curves.push(startCorner.curve);
+			shares.push(shareAt(start));
 		}
 		while (edge && !visited.has(edge.id)) {
 			visited.add(edge.id);
 			curves.push(curveFrom(edge, here));
+			shares.push(shareAt(here));
 			here = edge.a === here ? edge.b : edge.a;
 			const around = at.get(here) ?? [];
 			if (around.length !== 2) {
-				return { curves, isClosed: false };
+				return asChain(false);
 			}
 			const round = cornerAfter(edge, here);
 			if (round) {
 				curves.push(round);
+				shares.push(shareAt(here));
 			}
 			edge = around.find((other) => !visited.has(other.id));
 		}
-		return { curves, isClosed: here === start && curves.length > 1 };
+		return asChain(here === start && curves.length > 1);
 	};
 	// Lines first, from their loose ends and from the places where several meet …
 	for (const [pointId, around] of at) {
@@ -1144,6 +1161,7 @@ const trimChains = (chains: IChain[], start: number, end: number): IChain[] => {
 	let travelled = 0;
 	chains.forEach((chain, chainIndex) => {
 		const kept: TCurve[] = [];
+		const shares: number[] = [];
 		let whole = true;
 		chain.curves.forEach((curve, curveIndex) => {
 			const size = lengths[chainIndex][curveIndex];
@@ -1161,9 +1179,14 @@ const trimChains = (chains: IChain[], start: number, end: number): IChain[] => {
 			} else {
 				kept.push(curve);
 			}
+			if (chain.shares) {
+				const [own, next] = chain.shares.slice(curveIndex, curveIndex + 2);
+				shares.splice(kept.length - 1, 2, lerp(own, next, a), lerp(own, next, b));
+			}
 		});
 		if (kept.length > 0) {
-			trimmed.push({ curves: kept, isClosed: chain.isClosed && whole });
+			const isClosed = chain.isClosed && whole;
+			trimmed.push(chain.shares ? { curves: kept, isClosed, shares } : { curves: kept, isClosed });
 		}
 	});
 	return trimmed;
@@ -1493,10 +1516,13 @@ const itemsOfShape = (
 				continue;
 			}
 			const ownColor = edges[0].color;
-			if (stroke.widthProfile.length > 0) {
+			const hasProfile = stroke.widthProfile.length > 0;
+			const tapering = hasProfile ? chains : chains.filter(({ shares }) => shares);
+			const even = hasProfile ? [] : chains.filter(({ shares }) => !shares);
+			if (tapering.length > 0) {
 				// A width that changes along the line can't be stroked: its outline is filled.
 				const path = profiledOutline(
-					chains,
+					tapering,
 					{ width, stops: stroke.widthProfile, cap: stroke.cap, join: stroke.join },
 					stroke.dashLength > 0
 						? { length: stroke.dashLength, gap: dashGap, offset: stroke.dashOffset }
@@ -1515,10 +1541,12 @@ const itemsOfShape = (
 						},
 					});
 				}
+			}
+			if (even.length === 0) {
 				continue;
 			}
 			items.push({
-				path: chainPath(chains),
+				path: chainPath(even),
 				matrix: IDENTITY,
 				stroke: {
 					paint: ownColor

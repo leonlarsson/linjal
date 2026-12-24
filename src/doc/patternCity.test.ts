@@ -7,7 +7,7 @@ import { cityLightAt } from "./patternCityLight";
 import { cityTipOf, newCityPlace, withCityTip } from "./patternCityPlaces";
 import { facePart, PART } from "./patternCitySheet";
 import {
-	cityPlaceSettingsOf,
+	CITY_PLACE_SETTINGS,
 	ownPatch,
 	ownSettingsOf,
 	placedListsOf,
@@ -86,7 +86,10 @@ describe("an isometric city", () => {
 		const settings = start();
 		for (const kind of ["center", "tower", "park", "lake"]) {
 			const place = newCityPlace(settings.city, "n1", kind, { x: 0.5, y: 0.7 });
-			for (const one of cityPlaceSettingsOf(place)) {
+			for (const one of CITY_PLACE_SETTINGS) {
+				if (one.isLeftOut?.(place)) {
+					continue;
+				}
 				const pictures = valuesOf(one).map((value) =>
 					pictureOf({
 						...settings,

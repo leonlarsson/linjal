@@ -9,7 +9,10 @@ import { Button, Segmented } from "./kit";
 
 import styles from "./PlaceHandles.module.css";
 
-/** A pattern's hotspots, peaks, orbs or a city's parks placed by clicking the picture, while the mode for it is on. */
+/**
+ * A pattern's hotspots, peaks, orbs, shapes or a city's parks placed by clicking the picture, while
+ * the mode for it is on.
+ */
 export interface IPlacingOnPicture {
 	list: IPlacedList;
 	/** The pattern's margin: a place is a share of what's inside it. */
@@ -36,10 +39,11 @@ interface IPlacingBarProps {
 /** What a click does while things are placed, over the picture, and the way out. */
 export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 	const { list, adding, onAddingChange, onDone } = placing;
-	const added = list.adds?.find((one) => one.value === adding) ?? list.adds?.[0];
+	const adds = list.adds?.filter((one) => !one.isEverywhere);
+	const added = adds?.find((one) => one.value === adding) ?? adds?.[0];
 	const name = (added?.label ?? list.name).toLowerCase();
 	const howToMove = list.withTip
-		? `Drag one to move it, or the diamond to change ${list.tipChanges ?? "its height"}.`
+		? `Drag one to move it, or the diamond to change its ${list.tipName?.toLowerCase()}.`
 		: "Drag one to move it.";
 	return (
 		<div className={styles.bar}>
@@ -49,12 +53,12 @@ export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 					: `That's ${list.most} ${list.names.toLowerCase()}, the most there can be. ${howToMove}`}
 			</span>
 
-			{list.adds && added && (
+			{adds && added && (
 				<Segmented
 					label="A click adds"
 					size="sm"
 					value={added.value}
-					options={list.adds}
+					options={adds}
 					onChange={onAddingChange}
 				/>
 			)}
@@ -145,32 +149,34 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 				height: `${((box.maxY - box.minY) / height) * 100}%`,
 			}}
 		>
-			{list.items.map((item, place) => (
-				<button
-					key={item.id}
-					type="button"
-					className={styles.handle}
-					data-list={list.id}
-					style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%` }}
-					aria-label={`${item.name ?? list.name} ${place + 1} on the picture`}
-					aria-pressed={item === picked}
-					onClick={() => onPick(item.id)}
-					onPointerDown={(event) => {
-						event.currentTarget.setPointerCapture(event.pointerId);
-						drag.current = {
-							from: [event.clientX, event.clientY],
-							at: [item.x, item.y],
-							moved: false,
-						};
-						onPick(item.id);
-					}}
-					onPointerMove={(event) => move(event, item.id)}
-					onPointerUp={drop}
-					onPointerCancel={drop}
-				>
-					{place + 1}
-				</button>
-			))}
+			{list.items.map((item, place) =>
+				item.isEverywhere ? null : (
+					<button
+						key={item.id}
+						type="button"
+						className={styles.handle}
+						data-list={list.id}
+						style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%` }}
+						aria-label={`${item.name ?? list.name} ${place + 1} on the picture`}
+						aria-pressed={item === picked}
+						onClick={() => onPick(item.id)}
+						onPointerDown={(event) => {
+							event.currentTarget.setPointerCapture(event.pointerId);
+							drag.current = {
+								from: [event.clientX, event.clientY],
+								at: [item.x, item.y],
+								moved: false,
+							};
+							onPick(item.id);
+						}}
+						onPointerMove={(event) => move(event, item.id)}
+						onPointerUp={drop}
+						onPointerCancel={drop}
+					>
+						{place + 1}
+					</button>
+				),
+			)}
 
 			{picked && tip !== undefined && (
 				<>
@@ -187,7 +193,7 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 						type="button"
 						className={styles.tip}
 						style={{ left: `${picked.x * 100}%`, top: `${tip * 100}%` }}
-						aria-label={`${picked.tipName ?? "Height"} of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
+						aria-label={`${picked.tipName ?? list.tipName} of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
 						onPointerDown={(event) => {
 							event.currentTarget.setPointerCapture(event.pointerId);
 							drag.current = {

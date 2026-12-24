@@ -600,19 +600,3 @@ div.adds {
 	flex: 1.05 1 0;
 	gap: 6px;
 }
-
-/* Several of them have a row to themselves, and another where that's too narrow for their names. */
-.addsOver {
-	display: grid;
-	flex: 1;
-	gap: 6px;
-	min-width: 0;
-}
-
-.addsOver > .adds {
-	flex-wrap: wrap;
-}
-
-.addsOver > .adds > * {
-	min-width: max-content;
-}
