@@ -851,7 +851,10 @@ const poseGroups = (doc: TDoc, time: number, shapes: IPosedShape[]) => {
 		let middle: TVec = [0, 0];
 		const isMoved =
 			!isAtRest(group.transform) ||
-			tracksOfShape(doc, group.id).some((track) => track.property !== "opacity");
+			// A pattern's own settings make its shapes again, and move the group nowhere.
+			tracksOfShape(doc, group.id).some(
+				({ property }) => property !== "opacity" && !property.startsWith("pattern."),
+			);
 		if (asOne.length > 0 || isMoved) {
 			const corners: TVec[] = [];
 			for (const posed of shapes) {
@@ -1979,6 +1982,8 @@ export const stampsOf = (scene: IScene, posed: IPosedShape): IStamped | null => 
 
 /** Fewer lines than this are drawn as any others are. */
 const FEWEST_ROWS = 24;
+/** This many are worth packing though none lies right under another. */
+const MANY_ROWS = 400;
 
 /**
  * Kept by the lines they're of: a moving picture hands on those that stay as they are, and what's
@@ -2012,12 +2017,12 @@ const rowsAt = (points: TShape["points"], edges: TEdge[], width: number): TPath 
 		rows[i * 3 + 1] = b.x;
 		rows[i * 3 + 2] = a.y;
 	}
-	return meets ? [["R", rows]] : null;
+	return meets || edges.length >= MANY_ROWS ? [["R", rows]] : null;
 };
 
 /**
  * A shape that's nothing but level lines, each with two points of its own, some right under others
- * as pixel art's rows are: where each starts, ends and lies, in one array, or null for any other
+ * as pixel art's rows are, or very many of them: where each starts, ends and lies, in one array, or null for any other
  * shape. A moving picture keeps every frame it has made, and tens of thousands of lines weigh a
  * tenth as much so.
  */
