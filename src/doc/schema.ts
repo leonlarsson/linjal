@@ -1137,6 +1137,8 @@ export const RidgelinesLandformSchema = z.object({
 	height: z.number().min(-1).max(1).default(0.5),
 	/** How wide it is, as a share of the land's width. */
 	width: z.number().min(0.03).max(2).default(0.545),
+	/** In the Waves style, how much of it is made of the lines' waves: at 0 it stands still. */
+	waveShare: z.number().min(0).max(1).default(1),
 	/** Someone put it there or changed it, so a throw keeps it. */
 	isPlaced: z.boolean().default(false),
 });
@@ -1167,6 +1169,44 @@ export const RidgelinesLightSchema = z.object({
 /** The most orbs a land can have behind it. */
 export const MOST_ORBS = 12;
 
+/** The most waves the lines of a land can run in, and the most rims round it. */
+export const MOST_LINE_WAVES = 8;
+export const MOST_RIMS = 6;
+
+/** One of the waves that Ridgelines' lines run in, in the Waves style: they add up. */
+export const RidgelinesWaveSchema = z.object({
+	id: ItemIdSchema,
+	/** How high it is against the others. */
+	height: z.number().min(0).max(1).default(0.6),
+	/** How far it is from one crest to the next, in times the land's own size. */
+	length: z.number().min(0.05).max(4).default(1),
+	/**
+	 * How many of its lengths it runs along the line for each turn of `flowShift`; below 0, back.
+	 * One half as long that runs twice as many keeps up with the other, so they go as one.
+	 */
+	turns: z.number().int().min(-120).max(120).default(24),
+	/** Where on it the middle of the land is when the lines are in step: 0 a crest, 0.5 a trough. */
+	place: z.number().min(0).max(1).default(0.5),
+	/** Whether someone put it there or changed it: a throw then leaves the waves alone. */
+	isPlaced: z.boolean().default(false),
+});
+
+/** A line round the whole land, as round a slab cut out of it. */
+export const RidgelinesRimSchema = z.object({
+	id: ItemIdSchema,
+	/** How wide it is, in times the nearest line's own width. */
+	width: z.number().min(0.1).max(12).default(1.4),
+	/** How far out from the land it runs, as a share of the picture's shorter side. */
+	offset: z.number().min(0).max(0.3).default(0),
+	/** How far down the front of the slab goes, as a share of the picture's height. */
+	drop: z.number().min(0).max(1).default(0),
+	/** Which of the colors it takes, from the second at 0 to the last at 1. */
+	tone: z.number().min(0).max(1).default(1),
+	opacity: z.number().min(0).max(1).default(1),
+	/** Whether someone put it there or changed it: a throw then leaves the rims alone. */
+	isPlaced: z.boolean().default(false),
+});
+
 /** What only Ridgelines go by: how the land lies, how it's seen, and what it's drawn with. */
 export const RidgelinesSchema = z.object({
 	/** The peaks and valleys put on the land. Massif and Crater are a plain without them. */
@@ -1175,6 +1215,22 @@ export const RidgelinesSchema = z.object({
 		.max(MOST_LANDFORMS)
 		.refine(hasOwnIds, OWN_IDS)
 		.default(() => [RidgelinesLandformSchema.parse({ id: "p1" })]),
+	/** In the Waves style, the waves each line runs in. */
+	waves: z
+		.array(RidgelinesWaveSchema)
+		.max(MOST_LINE_WAVES)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() =>
+			[
+				{ id: "w1" },
+				{ id: "w2", height: 0.25, length: 0.5, turns: 48 },
+				{ id: "w3", height: 0.1, length: 0.25, turns: 96 },
+			].map((wave) => RidgelinesWaveSchema.parse(wave)),
+		),
+	/** How far each line goes its own way: the same waves at the same pace for all of them at 0. */
+	waveDrift: z.number().min(0).max(1).default(0.8),
+	/** When in a turn of `flowShift` all lines are in step, as a share of it. */
+	inStepAt: z.number().min(0).max(1).default(0.3),
 	/** How much of the land itself rises, from a hill or two at 0 to nearly all of it at 1. */
 	spread: z.number().min(0).max(1).default(0.45),
 	/** How far on over the land it's looked at: another stretch of the same one, back below 0. */
@@ -1197,6 +1253,14 @@ export const RidgelinesSchema = z.object({
 	roomBelow: z.number().min(-0.4).max(0.9).default(-0.12),
 	/** The room at either end of the lines, as a share of the width: at 0 they run off the edges. */
 	roomBeside: z.number().min(0).max(0.45).default(0),
+	/** How wide the back of the land is, as a share of its front. */
+	backWidth: z.number().min(0.1).max(1).default(1),
+	/** The lines round the land. */
+	rims: z
+		.array(RidgelinesRimSchema)
+		.max(MOST_RIMS)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => []),
 	/** How much wider the nearest line is than the farthest: 1 is twice as wide. */
 	widthGrowth: z.number().min(0).max(6).default(1.2),
 	/** How many lines run from the back to the front, across the others: a net over the land. */

@@ -865,6 +865,8 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "dunes", label: "Dunes" },
 			{ value: "crater", label: "Crater", leavesOut: { height: NO_LAND_HEIGHT } },
 			{ value: "valley", label: "Valley" },
+			// Not thrown at random, so grids and Randomize throw what they did.
+			{ value: "waves", label: "Waves" },
 		],
 		randomSizes: [90, 260],
 		randomCounts: [18, 70],
@@ -1845,7 +1847,8 @@ const CITY_LIST_KEYS = Object.keys(CITY_LISTS) as TCityList[];
  * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
  * hotspots with what connects them, chosen motifs, a weave's stripes and areas, a land's peaks and
  * valleys, and its suns and moons, once one of them was placed or changed, and its lights from
- * beside it and the colors of its peaks where there are several (one is a setting like the rest);
+ * beside it and the colors of its peaks where there are several (one is a setting like the rest),
+ * and its waves and rims once someone changed one;
  * a city's places, trees, traffic, lights, clouds and color sets by the same; the shapes in a line
  * and the lines beside it, once someone put one there; Op art's warps, tunnels and lights by the
  * same; and what's in a Pixel land, once somebody took hold of it.
@@ -1853,7 +1856,7 @@ const CITY_LIST_KEYS = Object.keys(CITY_LISTS) as TCityList[];
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
 	const { motifs } = from.sashiko;
-	const { landforms, orbs, lights, peakBands } = from.ridgelines;
+	const { landforms, orbs, lights, peakBands, waves, rims } = from.ridgelines;
 	const { warpStripes, weftStripes, areas } = from.weave;
 	const { focuses, companions } = from.oneLine;
 	const kept = {
@@ -1880,6 +1883,8 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(orbs.some((orb) => orb.isPlaced) && { orbs }),
 			...(lights.length > 1 && { lights }),
 			...(peakBands.length > 1 && { peakBands }),
+			...(waves.some((one) => one.isPlaced) && { waves }),
+			...(rims.some((one) => one.isPlaced) && { rims }),
 		},
 		city: {
 			...next.city,
@@ -3675,6 +3680,16 @@ const underAll = (
 			settings.kind === "oneLine",
 			!same(settings.oneLine.companions, start.oneLine.companions),
 			"Lines beside it",
+		],
+		[
+			settings.kind === "ridgelines" && settings.variant === "waves",
+			!same(settings.ridgelines.waves, start.ridgelines.waves),
+			"Waves",
+		],
+		[
+			settings.kind === "ridgelines",
+			!same(settings.ridgelines.rims, start.ridgelines.rims),
+			"Rims",
 		],
 		[settings.kind === "pixelLand", !settings.pixelLand.dealsThings, "Things"],
 		// A tile that repeats has no frame.
