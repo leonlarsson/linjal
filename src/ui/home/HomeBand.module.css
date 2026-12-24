@@ -54,14 +54,11 @@
 	white-space: nowrap;
 }
 
-/* What to do there, as large as the name: together as tall as the two words of the sign. */
+/* What to do there: clearly under the name, and more than the line about a document. */
 .band[data-kind="draw"] .about {
-	margin-left: -0.04em;
-	padding-bottom: 0.1em;
-	font-size: 1em;
-	font-weight: 600;
-	letter-spacing: -0.05em;
-	line-height: 1.04;
+	padding-top: 0.25em;
+	font-size: max(0.42em, 15px);
+	font-weight: 500;
 }
 
 .tools,
@@ -133,8 +130,6 @@
 		padding: 0;
 		font-size: 14px;
 		font-weight: 400;
-		letter-spacing: -0.01em;
-		line-height: 1.35;
 	}
 
 	.band[data-kind="last"] .tools,
