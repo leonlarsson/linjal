@@ -1,8 +1,7 @@
-import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
+import { type IPageThrow, KIND_PAGE_LINKS, PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import { patternKindOf, randomPattern, type TPatternKind, variantOf } from "#/doc/patterns";
 import { colorWordsOf } from "#/lib/colorWords";
 
-import { KIND_PICKS, PICKED_AS_OF } from "./kindPicks";
 import {
 	EXAMPLE_SIZE,
 	type IPatternExample,
@@ -15,15 +14,18 @@ import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";
 export const kindOfPicture = ({ grid, settings }: IPatternPicture): TPatternKind | null =>
 	grid.enabled ? null : settings.kind;
 
+/** The examples a kind's page names, in their order. */
+const namedExamplesOf = (kind: TPatternKind): IPatternExample[] =>
+	PATTERN_KIND_PAGES[kind].examples.map((id) => {
+		const example = PATTERN_EXAMPLES.find((one) => one.id === id);
+		if (!example) {
+			throw new Error(`No example named ${id} for ${kind}`);
+		}
+		return example;
+	});
+
 /** The example at the top of a kind's page, which its link's preview shows too. */
-export const exampleOfKind = (kind: TPatternKind): IPatternExample => {
-	const { example: id } = PATTERN_KIND_PAGES[kind];
-	const example = PATTERN_EXAMPLES.find((one) => one.id === id);
-	if (!example) {
-		throw new Error(`No example named ${id} for ${kind}`);
-	}
-	return example;
-};
+export const exampleOfKind = (kind: TPatternKind): IPatternExample => namedExamplesOf(kind)[0];
 
 /** One of the pictures a kind's page shows under its first. */
 export interface IShownPattern {
@@ -40,11 +42,11 @@ export interface IShownPattern {
 /** How many there are at least: two rows of three. */
 const LEAST_SHOWN = 6;
 
-const pickOf = (kind: TPatternKind, seed: number): IShownPattern => {
-	const settings = randomPattern(seed, kind, PICKED_AS_OF);
+const throwOf = (kind: TPatternKind, { seed, asOf }: IPageThrow): IShownPattern => {
+	const settings = randomPattern(seed, kind, asOf);
 	const style = patternKindOf(kind).variants?.find((one) => one.value === variantOf(settings));
 	return {
-		id: `pick ${kind} ${seed}`,
+		id: `throw ${kind} ${seed}`,
 		name: [style?.label, ...colorWordsOf(settings.colors)].filter(Boolean).join(", "),
 		groundColor: settings.colors[0],
 		picture: { settings, grid: DEFAULT_GRID, ...EXAMPLE_SIZE },
@@ -52,20 +54,37 @@ const pickOf = (kind: TPatternKind, seed: number): IShownPattern => {
 };
 
 /**
- * What a kind's page shows under its first picture: the kind's other examples, then as many of the
- * throws picked for it (`KIND_PICKS`) as make it two full rows.
+ * What a kind's page shows under its first picture: the other examples it names, the rest of the
+ * kind's, then as many of its throws as make it two full rows.
  */
 export const showcaseOfKind = (kind: TPatternKind): IShownPattern[] => {
-	const first = exampleOfKind(kind);
-	const examples = PATTERN_EXAMPLES.filter((one) => one.kind === kind && one !== first).map(
-		(example) => ({
-			id: example.id,
-			name: example.name,
-			groundColor: example.groundColor,
-			picture: pictureOfExample(example),
-			example,
-		}),
+	const [first, ...named] = namedExamplesOf(kind);
+	const rest = PATTERN_EXAMPLES.filter(
+		(one) => one.kind === kind && one !== first && !named.includes(one),
 	);
-	const picks = KIND_PICKS[kind].slice(0, Math.max(0, LEAST_SHOWN - examples.length));
-	return [...examples, ...picks.map((seed) => pickOf(kind, seed))];
+	const examples = [...named, ...rest].map((example) => ({
+		id: example.id,
+		name: example.name,
+		groundColor: example.groundColor,
+		picture: pictureOfExample(example),
+		example,
+	}));
+	const missing = Math.max(0, LEAST_SHOWN - examples.length);
+	const throws = PATTERN_KIND_PAGES[kind].throws.slice(0, missing);
+	return [...examples, ...throws.map((one) => throwOf(kind, one))];
+};
+
+/** How far down the list of kinds those that fill up a page's row are: apart, so they're unlike. */
+const STEPS_APART = [1, 7, 13, 19, 25, 31];
+
+/** The kinds a page links to: its related ones, then as many others as make it a full row. */
+export const otherKindsOf = (kind: TPatternKind) => {
+	const { related } = PATTERN_KIND_PAGES[kind];
+	const at = KIND_PAGE_LINKS.findIndex((one) => one.kind === kind);
+	const apart = STEPS_APART.map((step) => KIND_PAGE_LINKS[(at + step) % KIND_PAGE_LINKS.length]);
+	const others = apart.filter((one) => !related.includes(one.kind));
+	return [
+		...related.flatMap((id) => KIND_PAGE_LINKS.filter((one) => one.kind === id)),
+		...others.slice(0, Math.max(0, STEPS_APART.length - related.length)),
+	];
 };

@@ -5,7 +5,7 @@ import { addressOfKind, kindOfSlug, PATTERN_KIND_PAGES, previewOfKind } from "#/
 import { PATTERN_KINDS } from "#/doc/patterns";
 import { APP_URL } from "#/lib/app";
 
-import { exampleOfKind, showcaseOfKind } from "./kindShowcase";
+import { exampleOfKind, otherKindsOf, showcaseOfKind } from "./kindShowcase";
 import { patternToLink } from "./patternLink";
 
 const PAGES = PATTERN_KINDS.map(({ id }) => ({ kind: id, ...PATTERN_KIND_PAGES[id] }));
@@ -27,8 +27,11 @@ describe("the page of each kind", () => {
 	});
 
 	it("says something of its own, no longer than a search result shows", () => {
-		expect(new Set(PAGES.map(({ description }) => description)).size).toBe(PAGES.length);
-		for (const { description } of PAGES) {
+		const all = PAGES.flatMap(({ paragraphs }) => paragraphs);
+		expect(new Set(all).size).toBe(all.length);
+		for (const {
+			paragraphs: [description],
+		} of PAGES) {
 			expect(description).toMatch(/^[A-Z].*\.$/);
 			expect(description.length).toBeGreaterThan(70);
 			expect(description.length).toBeLessThanOrEqual(145);
@@ -41,6 +44,13 @@ describe("the page of each kind", () => {
 		expect(shown.length).toBeGreaterThanOrEqual(6);
 		expect(shown.every(({ picture }) => picture.settings.kind === kind)).toBe(true);
 		expect(new Set(shown.map(({ picture }) => patternToLink(picture))).size).toBe(shown.length);
+	});
+
+	it.each(PAGES)("links $slug to other kinds, each once, its related ones first", (page) => {
+		const others = otherKindsOf(page.kind).map(({ kind }) => kind);
+		expect(others.length).toBeGreaterThanOrEqual(6);
+		expect(new Set([page.kind, ...others]).size).toBe(others.length + 1);
+		expect(others.slice(0, page.related.length)).toEqual(page.related);
 	});
 
 	it("has a preview picture: `node scripts/bake-previews.mjs` makes those missing", () => {
@@ -56,7 +66,7 @@ describe("the page of each kind", () => {
 		}
 	});
 
-	it("is in the site map", () => {
+	it("is in the site map, where the same script puts it", () => {
 		const listed = [...readFileSync("public/sitemap.xml", "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)]
 			.map(([, address]) => address)
 			.filter((address) => address.startsWith(`${APP_URL}/patterns/`));

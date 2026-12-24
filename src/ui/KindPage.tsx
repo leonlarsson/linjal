@@ -1,9 +1,14 @@
 import { Link, useHydrated, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { KIND_PAGE_LINKS, PATTERN_KIND_PAGES } from "#/doc/patternPages";
+import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import { patternKindOf, type TPatternKind } from "#/doc/patterns";
-import { exampleOfKind, type IShownPattern, showcaseOfKind } from "#/editor/kindShowcase";
+import {
+	exampleOfKind,
+	type IShownPattern,
+	otherKindsOf,
+	showcaseOfKind,
+} from "#/editor/kindShowcase";
 import { pictureOfExample } from "#/editor/patternExamples";
 import { type IPatternPicture, patternToLink } from "#/editor/patternLink";
 import { drawDisplayList } from "#/render/drawCanvas";
@@ -26,14 +31,6 @@ const WIDEST_DRAWN = 2880;
 
 /** How long a tile is pointed at before it plays, so passing over one starts nothing. */
 const REST_MS = 120;
-
-/** The other kinds shown: the next in the list, then far apart, so they're unlike each other. */
-const OTHERS = [1, 7, 13, 19, 25, 31];
-
-const othersOf = (kind: TPatternKind) => {
-	const at = KIND_PAGE_LINKS.findIndex((one) => one.kind === kind);
-	return OTHERS.map((step) => KIND_PAGE_LINKS[(at + step) % KIND_PAGE_LINKS.length]);
-};
 
 interface ILargePictureProps {
 	picture: IPatternPicture;
@@ -213,7 +210,11 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 							<div className={styles.words}>
 								<h1 className={styles.title}>{name}</h1>
 
-								<p className={styles.about}>{PATTERN_KIND_PAGES[kind].description}</p>
+								{PATTERN_KIND_PAGES[kind].paragraphs.map((words) => (
+									<p key={words} className={styles.about}>
+										{words}
+									</p>
+								))}
 							</div>
 
 							<div className={styles.actions}>
@@ -249,7 +250,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 							</div>
 
 							<div className={styles.kinds}>
-								{othersOf(kind).map((one) => (
+								{otherKindsOf(kind).map((one) => (
 									<KindTile key={one.kind} kind={one.kind} slug={one.slug} />
 								))}
 							</div>

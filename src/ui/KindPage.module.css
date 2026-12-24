@@ -80,6 +80,10 @@
 	user-select: text;
 }
 
+.about + .about {
+	margin-top: 10px;
+}
+
 .actions {
 	display: flex;
 	flex: none;

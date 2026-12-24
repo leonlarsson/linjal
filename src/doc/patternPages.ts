@@ -1,16 +1,42 @@
 import type { TPatternKind } from "./patterns";
 
-/** What the page about a kind (`/patterns/<slug>`) is called, says and shows first. */
+/** A pattern thrown for a page: its seed, and the link version whose styles and colors it's from. */
+export interface IPageThrow {
+	seed: number;
+	asOf: number;
+}
+
+/**
+ * What the page about a kind (`/patterns/<slug>`) is called, says and shows. What it could have
+ * several of is a list, and the page shows all that's in it.
+ */
 export interface IPatternKindPage {
 	/** Its address, after `/patterns/`. Public: once it's out there it never changes. */
 	slug: string;
 	/** The kind as one says it before "pattern": a Triangle pattern, a Weave pattern. */
 	word: string;
-	/** What it makes and what for, in a sentence or two of its own: what a search result shows. */
-	description: string;
-	/** The example (a file's name in `examples/patterns/`) at its top, which its preview shows too. */
-	example: string;
+	/**
+	 * What it says of itself. The first is what the kind makes and what for, in a sentence or two of
+	 * its own, which a search result shows too.
+	 */
+	paragraphs: string[];
+	/**
+	 * Examples by their files' names in `examples/patterns/`. The first is large at the page's top
+	 * and in its preview, any more come first under it, before the kind's other examples.
+	 */
+	examples: string[];
+	/**
+	 * Random ones picked by eye, well apart from one another and from the examples, so the page shows
+	 * how different one kind can be. They fill it up, in this order, where the examples are few.
+	 */
+	throws: IPageThrow[];
+	/** Kinds someone who likes this one may like, first among those it links to. */
+	related: TPatternKind[];
 }
+
+/** Throws picked while links were at a version, which they stay as they were then by. */
+const thrownAsOf = (asOf: number, seeds: number[]): IPageThrow[] =>
+	seeds.map((seed) => ({ seed, asOf }));
 
 /**
  * Every kind's page, required of a new kind by the type. It's apart from the kinds themselves
@@ -21,261 +47,372 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 	triangles: {
 		slug: "triangles",
 		word: "Triangle",
-		description:
+		paragraphs: [
 			"Low poly backgrounds: a mesh of triangles whose colors grade across the picture, as even or as jagged as you like.",
-		example: "afterglow",
+		],
+		examples: ["afterglow"],
+		throws: thrownAsOf(8, [10, 41, 6, 37, 23, 38]),
+		related: ["shards", "penrose", "quilt"],
 	},
 	shards: {
 		slug: "shards",
 		word: "Shard",
-		description:
+		paragraphs: [
 			"Sharp, uneven shards like cracked ice or broken glass, shaded from edge to edge or nearly all black with a few in a loud color.",
-		example: "glacier",
+		],
+		examples: ["glacier"],
+		throws: thrownAsOf(8, [8, 38, 4, 25, 43]),
+		related: ["triangles", "splinters", "cells"],
 	},
 	splinters: {
 		slug: "splinters",
 		word: "Splinter",
-		description:
+		paragraphs: [
 			"Large angular pieces with many corners, like torn paper or camouflage, in a few flat colors.",
-		example: "fracture",
+		],
+		examples: ["fracture"],
+		throws: thrownAsOf(8, [44, 3, 36, 47, 22, 16]),
+		related: ["shards", "blobs", "triangles"],
 	},
 	cells: {
 		slug: "cells",
 		word: "Cell",
-		description:
+		paragraphs: [
 			"Voronoi cells that read as stained glass, terrazzo or cracked earth, depending on the colors and the lines between them.",
-		example: "cathedral",
+		],
+		examples: ["cathedral"],
+		throws: thrownAsOf(8, [37, 21, 34, 12, 30]),
+		related: ["shards", "hexagons", "bubbles"],
 	},
 	squares: {
 		slug: "squares",
 		word: "Square",
-		description:
+		paragraphs: [
 			"Squares from a neat checkerboard to hand-laid mosaic tile, in colors dealt at random, in turn or as a gradient.",
-		example: "lido",
+		],
+		examples: ["lido"],
+		throws: thrownAsOf(8, [35, 40, 19, 30, 46, 3]),
+		related: ["bricks", "dither", "quilt"],
 	},
 	hexagons: {
 		slug: "hexagons",
 		word: "Hexagon",
-		description:
+		paragraphs: [
 			"Honeycomb backgrounds: hexagons of any size, with or without walls between them, in mixed colors or a gradient.",
-		example: "honeycomb",
+		],
+		examples: ["honeycomb"],
+		throws: thrownAsOf(8, [4, 39, 3, 37, 41, 48]),
+		related: ["cubes", "cells", "sashiko"],
 	},
 	cubes: {
 		slug: "cubes",
 		word: "Cube",
-		description:
+		paragraphs: [
 			"Stacked isometric cubes, also known as tumbling blocks: shaded so they stand out, or flat so they flip as you look.",
-		example: "blocks",
+		],
+		examples: ["blocks"],
+		throws: thrownAsOf(8, [16, 37, 46, 23, 31]),
+		related: ["opArt", "hexagons", "steps"],
 	},
 	bricks: {
 		slug: "bricks",
 		word: "Brick",
-		description:
+		paragraphs: [
 			"A brick wall, stacked tiles or a basket weave of bricks, in clay red or any colors, with mortar as thick as you want.",
-		example: "kiln",
+		],
+		examples: ["kiln"],
+		throws: thrownAsOf(8, [10, 40, 30, 16, 12, 34]),
+		related: ["herringbone", "squares", "weave"],
 	},
 	herringbone: {
 		slug: "herringbone",
 		word: "Herringbone",
-		description:
+		paragraphs: [
 			"Herringbone as on a parquet floor or a tiled wall: blocks laid in zigzags, at any size and angle, in wood tones or your own colors.",
-		example: "parquet",
+		],
+		examples: ["parquet"],
+		throws: thrownAsOf(8, [4, 37, 45, 41, 21, 46]),
+		related: ["chevrons", "bricks", "weave"],
 	},
 	chevrons: {
 		slug: "chevrons",
 		word: "Chevron",
-		description:
+		paragraphs: [
 			"One large V across the picture or row upon row of zigzags, pointing up or down, each color as wide as you make it.",
-		example: "plunge",
+		],
+		examples: ["plunge"],
+		throws: thrownAsOf(8, [10, 8, 15, 18, 7, 12]),
+		related: ["herringbone", "waves", "stripes"],
 	},
 	quilt: {
 		slug: "quilt",
 		word: "Quilt",
-		description:
+		paragraphs: [
 			"Patchwork of squares cut into triangles, turning in neat pinwheels or every which way, as a quilter would piece them.",
-		example: "tangram",
+		],
+		examples: ["tangram"],
+		throws: thrownAsOf(8, [14, 34, 23, 8, 36, 37]),
+		related: ["sashiko", "squares", "triangles"],
 	},
 	penrose: {
 		slug: "penrose",
 		word: "Penrose",
-		description:
+		paragraphs: [
 			"The Penrose tiling: two rhombs that fill the plane and never repeat, with stars and rings that turn up by themselves.",
-		example: "riad",
+		],
+		examples: ["riad"],
+		throws: thrownAsOf(8, [46, 38, 10, 45, 37, 41]),
+		related: ["quilt", "hexagons", "sashiko"],
 	},
 	stripes: {
 		slug: "stripes",
 		word: "Stripe",
-		description:
+		paragraphs: [
 			"Stripes at any angle, each color as wide or as narrow as you like, for deckchairs, wallpaper and wrapping paper.",
-		example: "deckchair",
+		],
+		examples: ["deckchair"],
+		throws: thrownAsOf(8, [4, 23, 12, 10, 8, 22]),
+		related: ["plaid", "chevrons", "rays"],
 	},
 	rays: {
 		slug: "rays",
 		word: "Ray",
-		description:
+		paragraphs: [
 			"Sunburst backgrounds: rays from any point in the picture, straight as on a retro poster or curled into a spiral.",
-		example: "vortex",
+		],
+		examples: ["vortex"],
+		throws: thrownAsOf(8, [3, 14, 22, 4, 11]),
+		related: ["stripes", "rings", "opArt"],
 	},
 	waves: {
 		slug: "waves",
 		word: "Wave",
-		description:
+		paragraphs: [
 			"Layered waves, from deep water to misty hills: smooth bands of color, or their lines alone, for wallpapers and web pages.",
-		example: "valley",
+		],
+		examples: ["valley"],
+		throws: thrownAsOf(8, [2, 17, 23, 3, 21]),
+		related: ["scales", "contours", "ridgelines"],
 	},
 	peaks: {
 		slug: "peaks",
 		word: "Peak",
-		description:
+		paragraphs: [
 			"Mountain ranges one behind the other, from a pale sky to a dark foreground, for landscape wallpapers in the light of any hour.",
-		example: "foothills",
+		],
+		examples: ["foothills"],
+		throws: thrownAsOf(8, [7, 2, 23, 3, 17, 14]),
+		related: ["ridgelines", "waves", "steps"],
 	},
 	steps: {
 		slug: "steps",
 		word: "Step",
-		description:
+		paragraphs: [
 			"Layers of square steps that read as a city skyline, an equalizer or blocky hills, in as many colors as you give it.",
-		example: "skyline",
+		],
+		examples: ["skyline"],
+		throws: thrownAsOf(8, [22, 17, 7, 14, 24, 19]),
+		related: ["peaks", "cubes", "stripes"],
 	},
 	rings: {
 		slug: "rings",
 		word: "Ring",
-		description:
+		paragraphs: [
 			"Rings inside rings round any point: targets, ripples and low suns, as circles, squares, diamonds, hexagons or stars.",
-		example: "sundown",
+		],
+		examples: ["sundown"],
+		throws: thrownAsOf(8, [4, 16, 15, 3, 2]),
+		related: ["rays", "scales", "opArt"],
 	},
 	plaid: {
 		slug: "plaid",
 		word: "Plaid",
-		description:
+		paragraphs: [
 			"Tartan and gingham: bands of color that cross and mix as they do in cloth, for fabric, gift wrap or a warm background.",
-		example: "lodge",
+		],
+		examples: ["lodge"],
+		throws: thrownAsOf(8, [10, 5, 18, 16, 8, 17]),
+		related: ["weave", "stripes", "squares"],
 	},
 	scales: {
 		slug: "scales",
 		word: "Scale",
-		description:
+		paragraphs: [
 			"Rows of overlapping scales, like fish scales, roof tiles or the Japanese wave pattern seigaiha, ringed or in flat colors.",
-		example: "tide",
+		],
+		examples: ["tide"],
+		throws: thrownAsOf(8, [36, 39, 48, 17, 33, 37]),
+		related: ["arches", "waves", "sashiko"],
 	},
 	arches: {
 		slug: "arches",
 		word: "Arch",
-		description:
+		paragraphs: [
 			"Rows of rainbow arches, and quarter circles turned at random as on 1970s wallpaper, with as many bands as you like.",
-		example: "jukebox",
+		],
+		examples: ["jukebox"],
+		throws: thrownAsOf(8, [17, 18, 20, 8, 16]),
+		related: ["scales", "rings", "truchet"],
 	},
 	wash: {
 		slug: "color-wash",
 		word: "Color wash",
-		description:
+		paragraphs: [
 			"Soft, blurred gradients of several colors that melt into one another, for a quiet background behind text or a phone's icons.",
-		example: "sorbet",
+		],
+		examples: ["sorbet"],
+		throws: thrownAsOf(8, [10, 7, 18, 4, 17]),
+		related: ["blobs", "contours", "bubbles"],
 	},
 	bubbles: {
 		slug: "bubbles",
 		word: "Bubble",
-		description:
+		paragraphs: [
 			"Circles large and small, strewn without ever touching, or squares, diamonds, triangles, hexagons and stars in their place.",
-		example: "pebbles",
+		],
+		examples: ["pebbles"],
+		throws: thrownAsOf(8, [21, 34, 26, 46, 48, 10]),
+		related: ["dots", "confetti", "wash"],
 	},
 	dots: {
 		slug: "dots",
 		word: "Dot",
-		description:
+		paragraphs: [
 			"Halftone and polka dots: all one size, or growing across the picture as in old comics, as circles, diamonds, stars and more.",
-		example: "sequins",
+		],
+		examples: ["sequins"],
+		throws: thrownAsOf(8, [14, 7, 12, 2, 39, 27]),
+		related: ["dither", "bubbles", "opArt"],
 	},
 	blobs: {
 		slug: "blobs",
 		word: "Blob",
-		description:
+		paragraphs: [
 			"Soft, rounded shapes that overlap like cut paper, a few large ones or a handful of small, over a plain color.",
-		example: "cutouts",
+		],
+		examples: ["cutouts"],
+		throws: thrownAsOf(8, [10, 21, 1, 18, 3, 16]),
+		related: ["wash", "splinters", "bubbles"],
 	},
 	confetti: {
 		slug: "confetti",
 		word: "Confetti",
-		description:
+		paragraphs: [
 			"Confetti strewn over a color: strips, circles, squares, triangles and stars, a sprinkle or a downpour, for invitations and cards.",
-		example: "fiesta",
+		],
+		examples: ["fiesta"],
+		throws: thrownAsOf(8, [10, 21, 16, 8, 5, 18]),
+		related: ["bubbles", "nuIndustrial", "dots"],
 	},
 	contours: {
 		slug: "contours",
 		word: "Contour",
-		description:
+		paragraphs: [
 			"Topographic map backgrounds: contour lines over a landscape that doesn't exist, or its heights filled in band by band.",
-		example: "survey",
+		],
+		examples: ["survey"],
+		throws: thrownAsOf(8, [19, 16, 12, 7, 17]),
+		related: ["ridgelines", "flow", "waves"],
 	},
 	truchet: {
 		slug: "truchet",
 		word: "Truchet",
-		description:
+		paragraphs: [
 			"Truchet tiles: one small square turned at random, over and over, until its lines join into loops, mazes and knots.",
-		example: "labyrinth",
+		],
+		examples: ["labyrinth"],
+		throws: thrownAsOf(8, [16, 17, 12, 8, 19]),
+		related: ["oneLine", "arches", "flow"],
 	},
 	flow: {
 		slug: "flow",
 		word: "Flow",
-		description:
+		paragraphs: [
 			"Lines that follow an unseen current, as wind, hair and wood grain do: a flow field, in fine threads or bold strokes.",
-		example: "kelp",
+		],
+		examples: ["kelp"],
+		throws: thrownAsOf(8, [17, 12, 16]),
+		related: ["heatmap", "contours", "truchet"],
 	},
 	heatmap: {
 		slug: "heat-map",
 		word: "Heat map",
-		description:
+		paragraphs: [
 			"Glowing paths that run hottest where they meet, like a city's traffic seen at night. Place the hotspots yourself, and set it moving.",
-		example: "wildfire",
+		],
+		examples: ["wildfire"],
+		throws: thrownAsOf(8, [3, 12, 10, 18]),
+		related: ["flow", "contours", "oneLine"],
 	},
 	ridgelines: {
 		slug: "ridgelines",
 		word: "Ridgeline",
-		description:
+		paragraphs: [
 			"Landscapes drawn line by line: mountains, dunes and islands, with peaks, suns and moons where you put them. Fly over it, or keep it still.",
-		example: "transit",
+		],
+		examples: ["transit"],
+		throws: thrownAsOf(8, [14, 21, 12]),
+		related: ["contours", "peaks", "waves"],
 	},
 	dither: {
 		slug: "dither",
 		word: "Dither",
-		description:
+		paragraphs: [
 			"Retro dithered pictures in a handful of colors: planets, clouds, ripples and marble, made of nothing but pixels or dots.",
-		example: "planets",
+		],
+		examples: ["planets"],
+		throws: thrownAsOf(8, [12, 18]),
+		related: ["dots", "nuIndustrial", "flow"],
 	},
 	nuIndustrial: {
 		slug: "nu-industrial",
 		word: "Nu Industrial",
-		description:
+		paragraphs: [
 			"Warning labels, tape, icons and oversized numbers in loud, flat colors, laid out like the print on crates and machines.",
-		example: "dial",
+		],
+		examples: ["dial"],
+		throws: thrownAsOf(8, [2, 8]),
+		related: ["dither", "confetti", "splinters"],
 	},
 	sashiko: {
 		slug: "sashiko",
 		word: "Sashiko",
-		description:
+		paragraphs: [
 			"Japanese sashiko stitching, stitch by stitch: hemp leaf, linked circles, waves and more, on whole cloth or patched and mended.",
-		example: "mending",
+		],
+		examples: ["mending"],
+		throws: thrownAsOf(8, [13, 14, 4, 7]),
+		related: ["weave", "quilt", "scales"],
 	},
 	weave: {
 		slug: "weave",
 		word: "Weave",
-		description:
+		paragraphs: [
 			"Woven cloth and cane, strand over strand: twill, plain, satin and basket weaves, with stripes and checks in your own colors.",
-		example: "loom",
+		],
+		examples: ["loom"],
+		throws: thrownAsOf(8, [17, 21, 2, 12]),
+		related: ["plaid", "sashiko", "herringbone"],
 	},
 	oneLine: {
 		slug: "one-line",
 		word: "One line",
-		description:
+		paragraphs: [
 			"One continuous line that fills the picture and never touches itself: a wander, a spiral or a heart, for wallpapers and pen plotters.",
-		example: "unwind",
+		],
+		examples: ["unwind"],
+		throws: thrownAsOf(8, [2, 3, 19]),
+		related: ["truchet", "flow", "heatmap"],
 	},
 	opArt: {
 		slug: "op-art",
 		word: "Op art",
-		description:
+		paragraphs: [
 			"Optical illusions as in the 1960s: flat checks, stripes, dots and cubes that bulge, ripple and swell, or fall away into a tunnel.",
-		example: "descent",
+		],
+		examples: ["descent"],
+		throws: [],
+		related: ["cubes", "rays", "dots"],
 	},
 };
 

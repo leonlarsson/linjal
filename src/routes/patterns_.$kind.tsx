@@ -25,7 +25,10 @@ export const Route = createFileRoute("/patterns_/$kind")({
 		if (!kind) {
 			return {};
 		}
-		const { word, description } = PATTERN_KIND_PAGES[kind];
+		const {
+			word,
+			paragraphs: [description],
+		} = PATTERN_KIND_PAGES[kind];
 		return pageHead({
 			title: `${word} pattern generator`,
 			description: `${description} Free, saved as PNG or SVG.`,

@@ -2,6 +2,7 @@
 /**
  * Writes public/og-patterns/<slug>.jpg, the picture a link to a kind's page is previewed with:
  * the kind's name beside the example its page opens with (`doc/patternPages.ts` has both).
+ * Pages missing from public/sitemap.xml are added to it.
  *
  *   node scripts/bake-previews.mjs              those that are missing
  *   node scripts/bake-previews.mjs weave rings  these again
@@ -47,6 +48,18 @@ const cardOf = ({ app, word, picture }) => `<!doctype html>
 <div class="shade"></div>
 <div class="words"><div class="app">${mark}${app}<span>Patterns</span></div><h1>${word}</h1><p>Free wallpaper and<br>background generator</p></div>`;
 
+/** The site map with every page in it, a new one after the last that's there. */
+const withPages = (map, slugs) =>
+	slugs.reduce((so, slug) => {
+		const pages = [...so.matchAll(/\t<url><loc>(.*\/patterns\/)([^<]+)<\/loc><\/url>\n/g)];
+		const last = pages.at(-1);
+		if (!last || pages.some(([, , listed]) => listed === slug)) {
+			return so;
+		}
+		const end = last.index + last[0].length;
+		return `${so.slice(0, end)}\t<url><loc>${last[1]}${slug}</loc></url>\n${so.slice(end)}`;
+	}, map);
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
 	const app = await browser.newPage();
@@ -72,6 +85,15 @@ try {
 		asked.length === 0
 			? !existsSync(`${OUT}${slug}.jpg`)
 			: asked.includes("--all") || asked.includes(slug),
+	);
+	const mapFile = `${ROOT}public/sitemap.xml`;
+	const map = readFileSync(mapFile, "utf8");
+	writeFileSync(
+		mapFile,
+		withPages(
+			map,
+			pages.map(({ slug }) => slug),
+		),
 	);
 	mkdirSync(OUT, { recursive: true });
 	const card = await browser.newPage({ viewport: SIZE });
