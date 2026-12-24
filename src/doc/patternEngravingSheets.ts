@@ -11,12 +11,14 @@ import {
 	unitOf,
 } from "./patternEngravingLight";
 import {
+	HAIR,
 	type ICut,
 	type IField,
 	type IHatch,
 	rankOf,
 	slopesOf,
 	softNoise,
+	spanWithin,
 	type TOnCut,
 	wholeAt,
 	widthAt,
@@ -157,7 +159,8 @@ export const clothOf = (options: TPatternOptions, forms: IForm[], lights: ILit[]
 				let most = 0;
 				for (let i = 0; i < shades.length; i += 4) {
 					const r = shades[i + 3];
-					const far = ((x - shades[i]) ** 2 + (y - shades[i + 1]) ** 2) / (r * r);
+					const [dx, dy] = [x - shades[i], y - shades[i + 1]];
+					const far = (dx * dx + dy * dy) / (r * r);
 					if (far < 6) {
 						most = Math.max(most, r * 0.32 * Math.exp(-far * 0.75));
 					}
@@ -276,25 +279,14 @@ export const cutRays = (
 			cut.wholes.push(wholeAt(hatch, dark));
 			cut.alongs.push(far);
 		};
-		// Where it comes into the box and leaves it again.
 		// Nearer than that its rank is crowded out.
 		const open = (hatch.spacing * count) / (TAU * 2 ** (rankOf(line) + 1));
-		let [from, to] = [Math.max(DISK * unit, open), Number.POSITIVE_INFINITY];
-		for (const [start, way, low, high] of [
+		const [into, to] = spanWithin([
 			[light.x, c, box.minX, box.maxX],
 			[light.y, s, box.minY, bottom],
-		]) {
-			if (Math.abs(way) < 1e-9) {
-				if (start < low || start > high) {
-					to = -1;
-				}
-				continue;
-			}
-			const [a, b] = [(low - start) / way, (high - start) / way];
-			from = Math.max(from, Math.min(a, b));
-			to = Math.min(to, Math.max(a, b));
-		}
-		for (let far = from; far < to; far += step) {
+		]);
+		const from = Math.max(DISK * unit, open, into);
+		for (let far = from; far < to - HAIR; far += step) {
 			add(far);
 		}
 		if (to > from) {

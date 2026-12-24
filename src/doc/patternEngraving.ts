@@ -17,6 +17,7 @@ import {
 	byHand,
 	cutField,
 	DRAWN_IN,
+	HAIR,
 	type ICut,
 	type IHatch,
 	type IStops,
@@ -50,7 +51,8 @@ import type { TPoint, TShape } from "./schema";
  * before in `patternEngravingSheets.ts`. What's behind something is cut, not covered.
  */
 
-const hundredths = (value: number) => Math.round(value * 100) / 100 + 0;
+/** Halves go up, also those a last digit short of one. */
+const hundredths = (value: number) => Math.round(value * 100 + HAIR) / 100 + 0;
 
 /** Every line of one ink as one shape, each point with its share of the widest line's width. */
 const inkShape = (name: string, runs: TRun[], color: string, box: IBounds) => {
@@ -74,7 +76,7 @@ const inkShape = (name: string, runs: TRun[], color: string, box: IBounds) => {
 				y: hundredths(clamp(run[k + 1] + box.minY, box.minY, box.maxY)),
 				isDot: false,
 				cornerRadius: null,
-				widthShare: Math.round(Math.min(run[k + 6] / widest, 1) * 1e4) / 1e4,
+				widthShare: Math.round(Math.min(run[k + 6] / widest, 1) * 1e4 + HAIR) / 1e4,
 			});
 			if (k > 0) {
 				const last = k - PER_KNOT;
@@ -149,7 +151,8 @@ const chainOf = (
 			const roll = Math.PI * flowed + (isOne ? 0 : i % 2 === 0 ? CROSSED : -CROSSED);
 			const [ac, as] = [Math.cos(angle), Math.sin(angle)];
 			const [rc, rs] = [Math.cos(roll), Math.sin(roll)];
-			const lift = isOne ? Math.sqrt(Math.sin(tilt + roll) ** 2 + 0.01) : 0.75;
+			const leant = Math.sin(tilt + roll);
+			const lift = isOne ? Math.sqrt(leant * leant + 0.01) : 0.75;
 			/** A way of the link's own: rolled over on its length, then turned to hang with the rest. */
 			const turned = (px: number, py: number): TPlace3 => [
 				px * ac - py * rc * as,
@@ -367,7 +370,8 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 	const size = Math.max(asked.size, Math.sqrt(area) / MOST_LINES);
 	const variant = asked.variant;
 	// A whole turn is no turn: the same lines, not only the same picture.
-	const flowShift = asked.flowShift - Math.floor(asked.flowShift);
+	const turned = asked.flowShift - Math.floor(asked.flowShift + HAIR);
+	const flowShift = turned < HAIR ? 0 : turned;
 	const options = { ...asked, box, size, variant, flowShift };
 	const group = makeGroup("Engraving");
 	const unit = unitOf(box);
@@ -435,7 +439,7 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 			const dy = hatch.shiftY * size;
 			// Nothing's cut past the edge of the page, wherever the plate is laid.
 			const ends: THides = (x, y, z) => {
-				const off = Math.max(-x - dx, x + dx - box.maxX, -y - dy, y + dy - box.maxY);
+				const off = Math.max(-x - dx, x + dx - box.maxX, -y - dy, y + dy - box.maxY) - HAIR;
 				return off > 0 || !ownEnds ? off : Math.max(off, ownEnds(x, y, z));
 			};
 			const stops = { hides, ends, thins, waver };

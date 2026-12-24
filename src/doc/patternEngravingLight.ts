@@ -1,6 +1,7 @@
 import { clamp, type IBounds, TAU } from "#/lib/math";
 
 import type { IForm, TDarkAt } from "./patternEngravingForms";
+import { HAIR } from "./patternEngravingLines";
 import { movesOf } from "./patternEngravingLook";
 import type { TPatternOptions } from "./patternParts";
 
@@ -61,7 +62,7 @@ export const blockedBy = (forms: IForm[], shadowStrength: number) => {
 		for (const form of forms) {
 			const balls = form.shades;
 			const { minX, maxX, minY, maxY } = form.reach;
-			const near = (maxX - minX + maxY - minY) / 2;
+			const near = (maxX - minX + maxY - minY) / 2 + HAIR;
 			if (x < minX - near || x > maxX + near || y < minY - near || y > maxY + near) {
 				continue;
 			}

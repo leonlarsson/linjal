@@ -2,12 +2,14 @@ import { clamp, degToRad, lerp, TAU } from "#/lib/math";
 
 import { type ILit, tonedBy, unitOf } from "./patternEngravingLight";
 import {
+	HAIR,
 	type ICut,
 	type IHatch,
 	isCrowdedOut,
 	rankOf,
 	smooth,
 	softNoise,
+	spanWithin,
 	type THides,
 	type TOnCut,
 	wholeAt,
@@ -291,8 +293,8 @@ export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean)
 		const levels = [0, right].flatMap((x) => [0, bottom].map((flat) => flat * c - x * s));
 		const step = 9;
 		for (
-			let line = Math.ceil(Math.min(...levels) / apart);
-			line * apart <= Math.max(...levels);
+			let line = Math.ceil(Math.min(...levels) / apart - HAIR);
+			line * apart <= Math.max(...levels) + HAIR;
 			line++
 		) {
 			const level = line * apart;
@@ -311,19 +313,15 @@ export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean)
 				[xs, ys, widths] = [[], [], []];
 				[depths, alongs, wholes] = [[], [], []];
 			};
-			const [from, to] =
-				Math.abs(s) < 1e-6
-					? [0, right / c]
-					: [
-							Math.max((0 + level * s) / c, Math.min(-level * c, bottom - level * c) / s),
-							Math.min((right + level * s) / c, Math.max(-level * c, bottom - level * c) / s),
-						];
-			const last = Math.max(from, to);
-			for (let far = Math.min(from, to); far < last + step; far += step) {
+			const [from, last] = spanWithin([
+				[-level * s, c, 0, right],
+				[level * c, s, 0, bottom],
+			]);
+			for (let far = from; from <= last && far < last + step - HAIR; far += step) {
 				const run = Math.min(far, last);
 				const x = run * c - level * s;
 				const plain = level * c + run * s;
-				if (spreads[clamp(Math.round(plain / deep), 0, rows - 1)] < least) {
+				if (spreads[clamp(Math.round(plain / deep + HAIR), 0, rows - 1)] < least - HAIR) {
 					end();
 					continue;
 				}
@@ -397,7 +395,7 @@ const crestsOf = ({ places, fronts, columns, rows, wide, deep, minX }: IWater): 
 			const bent = before + behind - 2 * here;
 			const off = bent > 0 ? (0.5 * (behind - before)) / bent : 0;
 			const flat = (row + 0.5 + off) * deep;
-			const y = here - (bent > 0 ? (behind - before) ** 2 / (8 * bent) : 0);
+			const y = here - (bent > 0 ? ((behind - before) * (behind - before)) / (8 * bent) : 0);
 			const width = smooth(((hidden - 1) * deep) / (4 + flat * 0.08));
 			let chain: TChain | null = null;
 			let least = 2 + wide * 0.6;

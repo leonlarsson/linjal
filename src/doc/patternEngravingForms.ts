@@ -3,6 +3,7 @@ import { clamp, lerp, TAU } from "#/lib/math";
 import {
 	cutField,
 	FLICK_LENGTH,
+	HAIR,
 	type ICut,
 	type IField,
 	type IHatch,
@@ -223,7 +224,7 @@ export const ballForm = (
 					const turn = (TAU * i) / steps;
 					const c = -Math.cos(turn);
 					const s = Math.sin(turn);
-					const facing = front[2] < 0 ? -1 : 1;
+					const facing = front[2] < -HAIR ? -1 : 1;
 					const n: TPlace3 = [0, 0, 0];
 					const along: TPlace3 = [0, 0, 0];
 					const over: TPlace3 = [0, 0, 0];
@@ -361,6 +362,7 @@ export const tubeForm = (
 	/** How far round it faces the viewer, never more than half a turn from the place before. */
 	const faces = new Float64Array(all);
 	const overs = new Float64Array(all);
+	const facings: (number | null)[] = [];
 	const outs: TPlace3[] = [];
 	for (let i = 0; i < all; i++) {
 		const one = course(i / count);
@@ -387,9 +389,7 @@ export const tubeForm = (
 			sines[i * 3 + k] = s[k] * out;
 			always[i * 3 + k] = -way[k] * growth;
 		}
-		const facing = Math.atan2(s[2], c[2]);
-		faces[i] =
-			i > 0 ? facing + TAU * Math.round((faces[i - 1] - facing) / TAU) : wrapped(facing, TAU);
+		facings.push(Math.hypot(s[2], c[2]) > HAIR ? Math.atan2(s[2], c[2]) : null);
 		if (i > 0) {
 			const run = Math.hypot(
 				at[i * 3] - at[i * 3 - 3],
@@ -399,14 +399,26 @@ export const tubeForm = (
 			alongs[i] = alongs[i - 1] + (run * 2) / (radii[i - 1] + radii[i]);
 		}
 	}
+	// Where it runs straight at the viewer it faces them no way at all: there it's as beside it.
+	let faced = facings.find((facing) => facing !== null) ?? 0;
+	faced = wrapped(faced + HAIR, TAU) - HAIR;
+	for (let i = 0; i < all; i++) {
+		// Half a turn on is as far one way as the other: always the same one.
+		faced += wrapped((facings[i] ?? faced) - faced + Math.PI + HAIR, TAU) - Math.PI - HAIR;
+		faces[i] = faced;
+	}
 	const balls = new Float64Array(all * 4);
 	for (let i = 0; i < all; i++) {
 		balls.set([at[i * 3], at[i * 3 + 1], at[i * 3 + 2] + overs[i], radii[i]], i * 4);
 	}
 	const whole = alongs[count];
 	let known = 0;
-	/** Which stretch of the course a place along it is in: most often the one asked for last. */
-	const stretchAt = (along: number) => {
+	/**
+	 * Which stretch of the course a place along it is in: most often the one asked for last. One
+	 * right where two meet is in the second, since the tube runs a little otherwise in each.
+	 */
+	const stretchAt = (place: number) => {
+		const along = place + HAIR;
 		if (alongs[known] <= along && along < alongs[known + 1]) {
 			return known;
 		}
@@ -472,7 +484,7 @@ export const tubeForm = (
 		? {
 				at: [at[end], at[end + 1], at[end + 2]],
 				facing: [ways[end], ways[end + 1], ways[end + 2]],
-				radius: radii[count] * Math.sqrt(1 - growths[count] ** 2),
+				radius: radii[count] * Math.sqrt(1 - growths[count] * growths[count]),
 			}
 		: null;
 	// Spread evenly, so each repeat of it throws the same shadow.
@@ -505,8 +517,12 @@ export const tubeForm = (
 					const t = (along - alongs[k]) / (alongs[k + 1] - alongs[k] || 1);
 					const deepAt = (of: Float64Array) => of[k * 3 + 2] * (1 - t) + of[k * 3 + 5] * t;
 					const [c, s] = [deepAt(cosines), deepAt(sines)];
+					if (Math.hypot(c, s) < HAIR) {
+						// Straight at the viewer it has no side: the line goes on past there.
+						continue;
+					}
 					// Where it faces neither way: a little off its side where it thickens.
-					const off = Math.acos(clamp(-deepAt(always) / (Math.hypot(c, s) || 1e-9), -1, 1));
+					const off = Math.acos(clamp(-deepAt(always) / Math.hypot(c, s), -1, 1));
 					surfaceAt(along, Math.atan2(s, c) + side * off);
 					found.places.push([p[0], p[1], p[2] + overAt(along)]);
 					found.facings.push([n[0], n[1], n[2]]);
@@ -586,7 +602,7 @@ export const tubeForm = (
 				// Each line is walked round from every place where it comes to face the viewer.
 				const met = new Map<number, number[]>();
 				// A hair on, so a line right where it closes is met once, however that's rounded.
-				const levelAt = (i: number) => (alongs[i] * cos + faces[i] * sin) / apart + 1e-6;
+				const levelAt = (i: number) => (alongs[i] * cos + faces[i] * sin) / apart + HAIR;
 				for (let i = 0; i < count; i++) {
 					const [from, to] = [levelAt(i), levelAt(i + 1)];
 					const [low, high] = [Math.min(from, to), Math.max(from, to)];
@@ -610,7 +626,8 @@ export const tubeForm = (
 							const around = facing + SEEN * ((2 * step) / steps - 1);
 							const along = (line * apart - around * sin) / cos;
 							if (isClosed || (along >= 0 && along <= whole)) {
-								const there = isClosed ? wrapped(along, whole) : along;
+								// Right where it closes is where it begins, not where it ends.
+								const there = isClosed ? wrapped(along + HAIR, whole) - HAIR : along;
 								add(cut, line, there, around, around * away);
 							}
 						}
@@ -768,7 +785,7 @@ interface IFoot {
 
 /** A foot as balls so close together that they end in a line. */
 const laidOn = ({ from, to, y, z, reach }: IFoot) => {
-	const count = Math.max(Math.ceil((to - from) / (reach * 0.4)), 1);
+	const count = Math.max(Math.ceil((to - from) / (reach * 0.4) - HAIR), 1);
 	return Array.from({ length: count + 1 }, (_, i) => {
 		// Drawn in at its two ends.
 		const own = reach * (0.35 + 0.65 * smooth(Math.min(i, count - i) / 4));
@@ -799,7 +816,8 @@ export const heapForm = (
 	const frontAt = (x: number, y: number) => {
 		let most = -1e6;
 		for (const i of ballsNear(x, y)) {
-			const left = balls[i + 3] ** 2 - (x - balls[i]) ** 2 - (y - balls[i + 1]) ** 2;
+			const [dx, dy, r] = [x - balls[i], y - balls[i + 1], balls[i + 3]];
+			const left = r * r - dx * dx - dy * dy;
 			if (left > 0) {
 				most = Math.max(most, balls[i + 2] + Math.sqrt(left));
 			}
@@ -903,7 +921,7 @@ export const heapForm = (
 		edges: () => {
 			const all: ReturnType<IForm["edges"]> = [];
 			if (foot) {
-				const steps = Math.max(Math.ceil((foot.to - foot.from) / STEP), 8);
+				const steps = Math.max(Math.ceil((foot.to - foot.from) / STEP - HAIR), 8);
 				const shares = Array.from({ length: steps + 1 }, (_, k) => k / steps);
 				all.push({
 					facings: shares.map((): TPlace3 => [0, 1, 0]),
@@ -983,13 +1001,14 @@ const coverOf = ({ balls, reach, mouth }: IForm, about: number) => {
 		for (let k = 0; k < near.length && most < WELL_UNDER; k++) {
 			const i = near[k];
 			const r = balls[i + 3];
-			if (balls[i + 2] + r <= depth) {
+			if (balls[i + 2] + r <= depth - HAIR) {
 				continue;
 			}
 			const dx = x - balls[i];
 			const dy = y - balls[i + 1];
 			const left = r * r - dx * dx - dy * dy;
-			if (left <= 0) {
+			// An outline lies right on the edge of what it's the outline of, which isn't before it.
+			if (left <= HAIR) {
 				// Beside it, and behind where it turns out of sight.
 				if (balls[i + 2] > depth + r * (slack + 0.1) && !byMouth[i]) {
 					most = Math.max(most, r - Math.sqrt(dx * dx + dy * dy));
@@ -1008,7 +1027,8 @@ const coverOf = ({ balls, reach, mouth }: IForm, about: number) => {
 					}
 					// Cut off flat: what's seen there is the cut.
 					front = at[2] - ((x - at[0]) * facing[0] + (y - at[1]) * facing[1]) / facing[2];
-					if (Math.hypot(x - at[0], y - at[1], front - at[2]) > radius) {
+					// The cut's own edge isn't under it.
+					if (Math.hypot(x - at[0], y - at[1], front - at[2]) > radius - HAIR) {
 						continue;
 					}
 				}

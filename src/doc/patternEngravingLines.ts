@@ -43,6 +43,37 @@ export interface IHatch {
 	breaksOver: number;
 }
 
+/**
+ * A hair, in px, line spacings or turns alike: less than shows, and far more than the last digits
+ * browsers' math differs in. Two things that are as long as each other come out a digit apart in
+ * one browser and not in the next, so nothing is decided by which is longer: only by whether one
+ * is longer by more than this. A shared link would draw other points elsewhere (`nudge-math.mjs`).
+ */
+export const HAIR = 1e-6;
+
+/**
+ * From where to where a straight line lies within its limits, which for each way it runs are where
+ * it starts, how fast it goes, and the least and most there is that way: `[0, -1]` if nowhere.
+ */
+export const spanWithin = (
+	limits: [start: number, pace: number, low: number, high: number][],
+): [number, number] => {
+	let [from, to] = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY];
+	for (const [start, pace, low, high] of limits) {
+		if (Math.abs(pace) < HAIR) {
+			// Straight up is a hair aslant in some browsers.
+			if (start < low - HAIR || start > high + HAIR) {
+				return [0, -1];
+			}
+			continue;
+		}
+		const [a, b] = [(low - start) / pace, (high - start) / pace];
+		from = Math.max(from, Math.min(a, b));
+		to = Math.min(to, Math.max(a, b));
+	}
+	return from <= to ? [from, to] : [0, -1];
+};
+
 /** The highest rank there is: a line of it is there however close they come. */
 const MOST_RANK = 12;
 
@@ -115,7 +146,7 @@ export const FLICK_LENGTH = 3.4;
  * together or line up), and draws in to a dot before it does.
  */
 const flickAt = (line: number, along: number, whole: number, flicksRound: number) => {
-	const at = along + line * 0.618034;
+	const at = along + line * 0.618034 + HAIR;
 	const flick = Math.floor(at);
 	const own = flicksRound > 0 ? flick - Math.floor(flick / flicksRound) * flicksRound : flick;
 	const goes = fraction(own * 0.7548776662 + line * 0.569840291);
@@ -125,7 +156,7 @@ const flickAt = (line: number, along: number, whole: number, flicksRound: number
 
 /** Whether a line isn't there at all where all of them lie `apart` px from each other. */
 export const isCrowdedOut = (spacing: number, line: number, apart: number) =>
-	apart * 2 ** (rankOf(line) + 1) <= spacing;
+	apart * 2 ** (rankOf(line) + 1) <= spacing + HAIR;
 
 /** A surface seen flat on, measured at the corners of a grid of squares. */
 export interface IField {
@@ -351,7 +382,7 @@ export const PER_KNOT = 7;
 
 /** Whether a line gets farther than so many px from where it begins. */
 const isLongEnough = (xs: number[], ys: number[], least: number) =>
-	least === 0 || xs.some((x, i) => Math.hypot(x - xs[0], ys[i] - ys[0]) > least);
+	least === 0 || xs.some((x, i) => Math.hypot(x - xs[0], ys[i] - ys[0]) > least + HAIR);
 
 /** How near something in front of it a line begins to thin, in line spacings, and how thin it ends. */
 const THINNED = { over: 0.6, to: 0.3 };
@@ -467,9 +498,9 @@ export const knotsOf = (
 		const lastUnder = bw > 0 ? under : -1e6;
 		const isBroken = (wholes?.[i] ?? 1) < 1 || (wholes?.[i - 1] ?? 1) < 1;
 		const isNear = Math.max(nearness, lastUnder) > -zone - fine * 2 && covered <= 0 && last <= 0;
-		const long = Math.sqrt((bx - ax) ** 2 + (by - ay) ** 2);
+		const long = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
 		const isFine = (aw > 0 || bw > 0) && (isBroken || isNear || covered > 0 !== last > 0);
-		const steps = isFine ? Math.max(Math.ceil(long / fine), 1) : 1;
+		const steps = isFine ? Math.max(Math.ceil(long / fine - HAIR), 1) : 1;
 		for (let step = 1; step <= steps; step++) {
 			const t = step / steps;
 			const isLast = step === steps;
@@ -543,8 +574,8 @@ const pointed = (xs: number[], ys: number[], widths: number[], count: number) =>
 };
 
 /** From how sharp a turn at one place a corner is rounded, and from how sharp a one wholly. */
-const SHARP = Math.sin(0.25) ** 2;
-const SHARPEST = Math.sin(0.6) ** 2;
+const SHARP = Math.sin(0.25) * Math.sin(0.25);
+const SHARPEST = Math.sin(0.6) * Math.sin(0.6);
 
 /**
  * Turns the sharp corners of a line into bends, as a burin goes round them: a thick line would fold
@@ -572,7 +603,7 @@ const keptApart = (xs: number[], ys: number[], widths: number[], least: number) 
 	let last = 0;
 	for (let i = 1; i < xs.length; i++) {
 		const isEnd = i === xs.length - 1;
-		if (Math.hypot(xs[i] - xs[last], ys[i] - ys[last]) < least) {
+		if (Math.hypot(xs[i] - xs[last], ys[i] - ys[last]) < least - HAIR) {
 			if (!isEnd || last === 0) {
 				continue;
 			}
@@ -608,7 +639,8 @@ const thinned = (
 	/** How far along itself each of its places is. */
 	const ons = [0];
 	for (let i = 1; i < count; i++) {
-		ons.push(ons[i - 1] + Math.sqrt((xs[i] - xs[i - 1]) ** 2 + (ys[i] - ys[i - 1]) ** 2));
+		const [dx, dy] = [xs[i] - xs[i - 1], ys[i] - ys[i - 1]];
+		ons.push(ons[i - 1] + Math.sqrt(dx * dx + dy * dy));
 	}
 	pointed(xs, ys, widths, count);
 	const kept = [0];
@@ -635,8 +667,8 @@ const thinned = (
 		const long = ons[i] - ons[from];
 		const slope = (widths[i] - widths[from]) / long;
 		const slack = Math.max(TAPER_SLACK, widths[i] * 0.1) / long;
-		const isOff = slope < low || slope > high;
-		if (i - 1 > from && (isOff || turned > MOST_TURN || long > longest)) {
+		const isOff = slope < low - HAIR || slope > high + HAIR;
+		if (i - 1 > from && (isOff || turned > MOST_TURN + HAIR || long > longest + HAIR)) {
 			kept.push(i - 1);
 			from = i - 1;
 			turned = 0;
@@ -659,7 +691,7 @@ const thinned = (
 	const reach = spacing * WAY_OVER;
 	/** Which way it runs at a place, from as far before it as after. */
 	const wayAt = (i: number) => {
-		const least = Math.min(reach, ons[i], ons[count - 1] - ons[i]);
+		const least = Math.min(reach, ons[i], ons[count - 1] - ons[i]) + HAIR;
 		let before = Math.max(i - 1, 0);
 		let after = Math.min(i + 1, count - 1);
 		while (before > 0 && ons[i] - ons[before - 1] <= least) {
@@ -711,7 +743,7 @@ const thinned = (
 			lay(to, there);
 			return;
 		}
-		const middle = (ons[last] + ons[to]) / 2;
+		const middle = (ons[last] + ons[to]) / 2 - HAIR;
 		let half = last + 1;
 		while (half < to - 1 && ons[half] < middle) {
 			half++;
