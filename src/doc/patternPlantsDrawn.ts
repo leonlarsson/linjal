@@ -23,6 +23,7 @@ import {
 	UNDER,
 } from "./patternPlantInks";
 import type { IBerriesGrown, ILeafGrown, ITendrilGrown, TGrown } from "./patternPlants";
+import { upTo } from "./patternPlantsMoved";
 
 /**
  * How Botanical draws each thing that grew: a sure silhouette first, then a little inside it (the
@@ -194,11 +195,12 @@ const drawBerries = (drawing: IDrawing, thing: IBerriesGrown, { at, turn }: ISea
 	}
 };
 
-const drawTendril = ({ inks, put }: IDrawing, thing: ITendrilGrown, { at, turn }: ISeat) => {
+const drawTendril = ({ inks, put }: IDrawing, thing: ITendrilGrown, { at, turn, grown }: ISeat) => {
 	const { tendrils, side, stem, radius, throws } = thing;
 	const color = inks.of(tendrils.colorNumber || stem.species.stemColorNumber);
 	const lines = tendrilSpots(at, thing.heading + turn, side, radius, tendrils.turns, throws);
-	put(BODY, { color, lineWidth: radius * 0.075, taper: 0.4 }, lines.map(lineThrough));
+	const shown = grown > 0.02 ? lines.map((spots) => lineThrough(upTo(spots, grown))) : [];
+	put(BODY, { color, lineWidth: radius * 0.075, taper: 0.4 }, shown);
 };
 
 export const drawThing = (drawing: IDrawing, thing: TGrown, seat: ISeat) => {

@@ -33,7 +33,12 @@ export interface IFlowerLook {
 	cup: number;
 	/** Not open at all yet. */
 	isBud: boolean;
+	/** How much of the green leaves under it there is to be seen, where it's opening: all, if not given. */
+	held?: number;
 }
+
+/** How far a flower is turned from us where the green leaves that hold it begin to show. */
+const SHOWS_CALYX = 0.95;
 
 /** How far a flower's own bowl goes from lying flat to closed. */
 const riseOf = (cup: number) => 0.12 + cup * 0.42;
@@ -67,6 +72,24 @@ export const flowerLookOf = (
 	// Turned all the way to the side it's a flower held half up, not a plate seen edge on.
 	const held = clamp((view - 0.8) / 0.5, 0, 1) * (isBehind ? 0 : 1);
 	return { view, cup: Math.max(cup, held * lerp(0.46, 0.62, throws[6])), isBud: false };
+};
+
+/** How far one is turned from us as a bud: seen from the side, as it stands on its stem. */
+const BUD_VIEW = 1.2;
+
+/** A look part of the way to it from a bud's: closed, then opening and turning to where it looks. */
+export const flowerOpening = (look: IFlowerLook, open: number): IFlowerLook => {
+	if (open >= 1 || look.isBud) {
+		return look;
+	}
+	const view = look.view > BUD_VIEW ? look.view : lerp(BUD_VIEW, look.view, open);
+	const showing = clamp((view - SHOWS_CALYX) / (BUD_VIEW - SHOWS_CALYX), 0, 1);
+	return {
+		...look,
+		view,
+		cup: lerp(Math.max(1, look.cup), look.cup, open),
+		held: look.view > SHOWS_CALYX ? 1 : showing,
+	};
 };
 
 /** The room one takes, in shares of its radius: how far on from its stem its middle is, and how wide. */
@@ -115,7 +138,8 @@ const drawCalyx = (
 	level: number,
 	turned: number,
 ) => {
-	const { radius, stem } = thing;
+	const { stem } = thing;
+	const radius = thing.radius * (thing.look.held ?? 1);
 	const color = inks.of(stem.species.stemColorNumber);
 	const isBehind = facing.view > Math.PI / 2;
 	const own: IFacing = {
@@ -300,7 +324,7 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, tail }: I
 	}
 	const top = (last * 2 + 3) * EACH_STAGE;
 	const calyxTurn = random() * TAU;
-	if (view > 0.95) {
+	if (view > SHOWS_CALYX) {
 		drawCalyx(drawing, thing, outermost, top, calyxTurn);
 	}
 	if (view > Math.PI / 2) {

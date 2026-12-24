@@ -91,6 +91,8 @@ export interface ISeat {
 	at: TVec;
 	/** How far it has turned from how it grew. */
 	turn: number;
+	/** How large it has grown, as a share of what it will be. */
+	grown: number;
 	/** Which way the stem runs there. */
 	way: number;
 	/** The stem from its foot to there. */

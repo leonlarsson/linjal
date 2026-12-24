@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import { lightnessOf } from "#/lib/color";
 
 import { NOTHING_HELD, withHeld } from "./patternHolds";
+import { PATTERN_MOTIONS } from "./patternMotion";
 import { placedListsOf, speciesListOf } from "./patternOwnSettings";
 import { inksOf } from "./patternPlantInks";
 import { gardenOf } from "./patternPlants";
+import { grownBy } from "./patternPlantsMoved";
 import {
 	colorSetsFor,
 	DEFAULT_PATTERN,
@@ -20,6 +22,7 @@ import {
 
 const start = startingSettingsOf("botanical");
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
+const WIDE = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
 type TBotanical = TPatternOptions["botanical"];
 
 const optionsOf = (patch: Partial<TPatternOptions> = {}, own: Partial<TBotanical> = {}) => ({
@@ -123,6 +126,47 @@ describe("a Botanical pattern", () => {
 			const top = Math.min(...heads.flatMap(({ rounds }) => rounds.map(({ at, r }) => at[1] - r)));
 			expect(top).toBeGreaterThan(BOX.minY - 4);
 		}
+	});
+
+	it("keeps the middle of a wreath empty, right to its center", () => {
+		// The barest place there is, which a flower on a long stalk once took.
+		const { things } = gardenOf({ ...randomPattern(286), box: WIDE }, undefined);
+		const nearest = Math.min(
+			...things.flatMap(({ rounds }) =>
+				rounds.map(({ at, r }) => Math.hypot(at[0] - 960, at[1] - 540) - r),
+			),
+		);
+		expect(nearest).toBeGreaterThan(100);
+	});
+
+	it("grows its stems before its leaves, and opens its flowers last", () => {
+		const garden = gardenOf(optionsOf(), undefined);
+		const sizesAt = (growth: number, kind: string) => {
+			const grown = grownBy(garden, growth);
+			const all = garden.things.filter((thing) => thing.kind === kind);
+			return all.reduce((sum, thing) => sum + grown.thing(thing).size, 0) / all.length;
+		};
+		for (const growth of [0.3, 0.6, 0.8]) {
+			expect(sizesAt(growth, "leaf")).toBeGreaterThan(sizesAt(growth, "flower"));
+		}
+		expect(sizesAt(1, "leaf")).toBe(1);
+		expect(sizesAt(1, "flower")).toBe(1);
+	});
+
+	it("grows by a preset that starts and ends in full bloom, and is read back from its keyframes", () => {
+		const grow = PATTERN_MOTIONS.find(({ id }) => id === "grow");
+		for (const tune of [
+			{ speed: 1, amount: 0 },
+			{ speed: 3, amount: 40 },
+		]) {
+			const track = grow?.trackFor(start, 16, tune);
+			const values = track?.keys.map(({ value }) => value) ?? [];
+			expect([values[0], values.at(-1)]).toEqual([1, 1]);
+			expect(Math.min(...values.map(Number))).toBe(tune.amount / 100);
+			expect(track && grow?.tuneOf(track, start, 16)).toEqual(tune);
+		}
+		expect(grow?.whyOff(start)).toBeNull();
+		expect(grow?.whyOff(DEFAULT_PATTERN)).toMatch(/Only Botanical/);
 	});
 
 	it("draws any plant or species that's left when the first is taken away", () => {

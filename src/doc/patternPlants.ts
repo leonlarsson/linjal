@@ -42,11 +42,19 @@ export interface IStem {
 	/** When it starts to grow and when it's done, in steps of its own. */
 	from: number;
 	to: number;
+	/** The spot it grows from, for one that goes round: where it comes into the picture. */
+	entry?: number;
 	/** How large what's on it is, as a share of the rest. */
 	scale: number;
 	/** How small the leaves at its end are, as a share of its largest. */
 	shrink?: number;
 }
+
+/** How far along its growing a stem gets to one of its spots, as a share of all of it. */
+export const shareOfSpot = ({ spots, entry = 0 }: IStem, spot: number) => {
+	const last = spots.length - 1;
+	return entry && spot !== entry + last ? ((spot - entry + last) % last) / last : spot / last;
+};
 
 interface IThingAt {
 	stem: IStem;
@@ -101,6 +109,8 @@ export type TGrown = ILeafGrown | IFlowerGrown | IBerriesGrown | ITendrilGrown;
 export interface IGarden {
 	stems: IStem[];
 	things: TGrown[];
+	/** A number for each thing, another than that of any near it in its layer. */
+	setsApart: () => number[];
 }
 
 /** One of a list by how often each comes up; `roll` is from 0 to 1. */
@@ -596,7 +606,7 @@ const twigAlong = (
 	{ scale = parent.scale, thickness = 0.64 } = {},
 ): IStem => {
 	const share = spot / (parent.spots.length - 1);
-	const time = lerp(parent.from, parent.to, share);
+	const time = lerp(parent.from, parent.to, shareOfSpot(parent, spot));
 	const wide = Math.max(parent.width * thickness, growing.unit * 0.014);
 	return {
 		spots,
@@ -740,6 +750,16 @@ const TRAIL_ROOM = 3.3;
 /** How large the flowers of a picture are beside each other, dealt out in turn. */
 const RANKS = [1.14, 0.66, 0.9, 0.56, 1, 0.74];
 
+/** The spot at which a stem that goes round comes in over an edge of the picture. */
+const entryOf = (spots: TVec[], { tile }: IWrap) => {
+	const across = spots[spots.length - 1][0] !== spots[0][0];
+	const [from, long, on] = across ? [tile.minX, widthOf(tile), 0] : [tile.minY, heightOf(tile), 1];
+	const inside = spots.map((spot) => (((spot[on] - from) % long) + long) % long);
+	const isBack = spots[spots.length - 1][on] < spots[0][on];
+	const best = isBack ? Math.max(...inside) : Math.min(...inside);
+	return inside.indexOf(best) % (spots.length - 1);
+};
+
 /** Long stems that wind side by side over the edges, with a branch curling into every bend. */
 const trailing = (
 	growing: IGrowing,
@@ -794,7 +814,7 @@ const trailing = (
 			return [from[0] + run[0] * t + normal[0] * off, from[1] + run[1] * t + normal[1] * off];
 		});
 		const width = unit * 0.05 * species.stemThickness;
-		const time = { from: 0, to: 0.9 };
+		const time = { from: (i % 3) * 0.1, to: 0.9 + (i % 3) * 0.1, entry: entryOf(spots, wrap) };
 		const stem = planted(growing, {
 			...{ spots, species, width, taper: 1, parent: null, isEndless: true, scale: 1 },
 			...time,
@@ -936,6 +956,10 @@ const headOf = ({ flowers }: TSpecies) =>
 				0.62 * sizeScale * (form === "spike" ? 2.3 : form === "umbel" ? 1.3 : 1.05),
 		),
 	);
+
+/** How large what a stem ends in may be to stay in a picture with a sky, as `withEnd()` takes it. */
+const roomOver = ({ sky, unit }: IGrowing, { spots, species }: IStem) =>
+	Math.max(((spots[spots.length - 1][1] - sky) * 0.62) / headOf(species), unit * 0.3);
 
 /** Plants rising from the foot, the tall ones first, thinning out towards the sky. */
 const meadow: TLay = (growing) => {
@@ -1259,7 +1283,7 @@ const pressed: TLay = (growing) => {
 	});
 	for (const { stem, reach } of plants) {
 		withEnd(growing, stem, {
-			radius: unit * scale,
+			radius: Math.min(unit * scale, roomOver(growing, stem)),
 			rank: 1.1,
 			blooms: 9,
 			isLeading: true,
@@ -1401,8 +1425,10 @@ const STYLES: Record<string, IStyle> = {
 			const half = Math.min(unit * 0.7, Math.min(across, down) * 0.45);
 			return (at) => {
 				const [x, y] = [at[0] - middle[0], at[1] - middle[1]];
-				const out = Math.hypot(x / across, y / down) || 1e-6;
-				return half - Math.abs(((out - 1) * Math.hypot(x, y)) / out);
+				const out = Math.hypot(x / across, y / down);
+				// Right in the middle there's no way out to measure along: it's as far as it gets.
+				const off = out > 0 ? ((out - 1) * Math.hypot(x, y)) / out : Math.min(across, down);
+				return half - Math.abs(off);
 			};
 		},
 	},
@@ -1438,6 +1464,37 @@ export const whyNoPlantRepeat = (variant: string) =>
 export const goesRound = (variant: string) =>
 	(STYLES[variant] ?? STYLES.trailing).goesRound ?? false;
 
+/** How near things in a layer may be to each other before they're drawn apart, as a share of a leaf. */
+const APART = 0.2;
+
+/** Sets for all that grew: two in a layer that a breeze or growing could bring onto each other get different ones. */
+const setsApart = ({ garden: { things }, room, unit }: IGrowing) => {
+	const sets: number[] = [];
+	things.forEach((thing, index) => {
+		const taken = new Set<number>();
+		for (const { at, r, cover = r } of thing.rounds) {
+			room.near(at, cover + unit * APART, ({ owner, r: thick, cover: wide }, off) => {
+				const other = things[owner];
+				if (
+					other &&
+					owner < index &&
+					other.layer === thing.layer &&
+					bandOf(other) === bandOf(thing) &&
+					off + thick < cover + wide + unit * APART
+				) {
+					taken.add(sets[owner]);
+				}
+			});
+		}
+		let set = 0;
+		while (taken.has(set)) {
+			set++;
+		}
+		sets.push(set);
+	});
+	return sets;
+};
+
 /** Grows them. */
 const gardenGrown = (options: TPatternOptions, wrap: IWrap | undefined): IGarden => {
 	const { box, botanical: own, size, seed } = options;
@@ -1445,7 +1502,7 @@ const gardenGrown = (options: TPatternOptions, wrap: IWrap | undefined): IGarden
 	// Grown as if it repeated even where it doesn't: nothing then stops short at an edge.
 	const round = wrap ?? wrapOf(box, "straight");
 	const unit = Math.min(size, Math.min(widthOf(box), heightOf(box)) * 0.8);
-	const garden: IGarden = { stems: [], things: [] };
+	const garden: IGarden = { stems: [], things: [], setsApart: () => [] };
 	const growing: IGrowing = {
 		options,
 		own,
@@ -1471,13 +1528,17 @@ const gardenGrown = (options: TPatternOptions, wrap: IWrap | undefined): IGarden
 		const stem = stemBetween(growing, root, tip, plant.arch, { species, scale: plant.sizeScale });
 		planted(alone, stem);
 		// In a picture with a sky its flower stays in it: no larger than the room over its tip.
-		const over = ((tip[1] - growing.sky) * 0.62) / headOf(species);
-		const radius = Math.min(unit * plant.sizeScale, Math.max(over, unit * 0.3));
+		const radius = Math.min(unit * plant.sizeScale, roomOver(growing, stem));
 		withEnd(alone, stem, { radius, blooms: 9, isLeading: true });
 		withLeaves(alone, stem, 0.1, 0.9);
 	}
 	style.lay(growing);
 	filled(growing);
+	let sets: number[] | null = null;
+	garden.setsApart = () => {
+		sets ??= setsApart(growing);
+		return sets;
+	};
 	return garden;
 };
 
