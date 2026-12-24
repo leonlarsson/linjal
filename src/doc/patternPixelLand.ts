@@ -1125,10 +1125,19 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 		const look: TRockLook =
 			(["sharp", "rocky"] as const).find((one) => one === thing.look) ??
 			(thing.look === "auto" ? "sharp" : "round");
+		const water = waterRampsOf(scene);
+		// Over the water there's nothing for sand to lie on or shade to fall on.
+		const isGround = (px: number, py: number) => {
+			if (px < 0 || py < 0 || px >= columns || py >= rows) {
+				return false;
+			}
+			const ramp = scene.screen.ramp[py * columns + px];
+			return ramp !== SKY && !water.has(ramp);
+		};
 		for (let i = thing.count - 1; i >= 0; i--) {
 			const size = i === 0 ? tall : tall * (0.3 + chanceOf(seed, i, 4) * 0.35);
 			const at = Math.round((i % 2 ? 1 : -1) * Math.ceil(i / 2) * tall * 0.7);
-			const own = { x: x + at, y: foot, tall: size, seed: seed + i, light, look, side };
+			const own = { isGround, x: x + at, y: foot, tall: size, seed: seed + i, light, look, side };
 			paintBoulder(brushWith(pen), own);
 		}
 		return true;

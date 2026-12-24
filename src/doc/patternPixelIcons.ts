@@ -119,7 +119,13 @@ export const iconOfThing = (
 		});
 	} else if (sort === "rock") {
 		const form = (["round", "rocky"] as const).find((one) => one === look) ?? "sharp";
-		paintBoulder(brush, { ...scenic, tall: 12, look: form, side: isFlipped ? -1 : 1 });
+		paintBoulder(brush, {
+			...scenic,
+			isGround: () => false,
+			tall: 12,
+			look: form,
+			side: isFlipped ? -1 : 1,
+		});
 	} else if (sort === "bank") {
 		for (let x = 0; x < ICON_WIDTH; x++) {
 			for (let y = 9 + Math.round(((x - middle) / 9) ** 2); y < ICON_HEIGHT; y++) {

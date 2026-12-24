@@ -102,6 +102,8 @@ const formAt = (form: [number, number][], u: number) => {
 };
 
 interface IBoulder {
+	/** Whether there's ground at a place, for its shade to fall on. */
+	isGround: (x: number, y: number) => boolean;
 	x: number;
 	/** The row its foot is at. */
 	y: number;
@@ -113,7 +115,10 @@ interface IBoulder {
 }
 
 /** A boulder: planes broken off it in the light and in shade, pits, cracks and a dark foot. */
-export const paintBoulder = (brush: TBrush, { x, y, tall, seed, light, look, side }: IBoulder) => {
+export const paintBoulder = (
+	brush: TBrush,
+	{ isGround, x, y, tall, seed, light, look, side }: IBoulder,
+) => {
 	const wide = Math.max(tall * WIDTHS[look], 3);
 	const from = -wide / 2;
 	const topAt = (dx: number) => {
@@ -138,13 +143,38 @@ export const paintBoulder = (brush: TBrush, { x, y, tall, seed, light, look, sid
 	/** A sharp one stands on its low end, with its prow out over the ground. */
 	const underAt = (dx: number) =>
 		look === "sharp" ? tall * 0.4 * clamp(1 - ((dx * side - from) / wide) * 1.35, 0, 1) : 0;
+	/** Its steep side, worn in and out from the top down, in ledges and small nicks. */
+	const wornAt = (up: number) => {
+		const v = up / tall;
+		return (
+			tall *
+			(((1 - v) * 0.05 + (waveOf(seed + 12, v * 4.3) - 0.3) * 0.075) * clamp((1 - v) * 7, 0.15, 1) +
+				(waveOf(seed + 13, v * 11) - 0.5) * 0.035 +
+				(waveOf(seed + 14, v * 31) - 0.5) * 0.02)
+		);
+	};
+	const footAt = (dx: number) =>
+		Math.round((waveOf(seed + 9, dx / (tall * 0.13)) - 0.35) * sunk * 1.6 + underAt(dx));
+	// Its shade lies on the ground along its foot, longer on the side away from the light.
+	for (let dx = Math.floor(from); dx <= -from; dx++) {
+		const long = tall * (0.05 + 0.03 * waveOf(seed + 15, dx / (tall * 0.09)));
+		const at = x + dx - Math.round(light * tall * 0.03);
+		for (let down = 0; down <= long; down++) {
+			const row = y - footAt(dx) + down;
+			if (isGround(at, row)) {
+				brush(at, row, "ground", down < long * 0.6 ? 1 : 2);
+			}
+		}
+	}
 	for (let dx = Math.floor(from); dx <= -from; dx++) {
 		const top = topAt(dx);
 		// It's sunk in the ground, which rises and falls along its foot.
-		const foot = Math.round(
-			(waveOf(seed + 9, dx / (tall * 0.13)) - 0.35) * sunk * 1.6 + underAt(dx),
-		);
+		const foot = footAt(dx);
 		for (let up = foot; up <= Math.round(top); up++) {
+			const inside = dx * side - from - wornAt(up);
+			if (look === "sharp" && inside < 0) {
+				continue;
+			}
 			const depth = (top - up) / tall;
 			const face = faceAt(dx, up);
 			const lean = (faceAt(dx + 1.5, up) - faceAt(dx - 1.5, up)) * -light * tall * 0.03;
@@ -165,21 +195,39 @@ export const paintBoulder = (brush: TBrush, { x, y, tall, seed, light, look, sid
 			if (up <= foot + tall * 0.02) {
 				tone = Math.min(tone, 1);
 			}
+			if (look === "sharp" && inside < tall * 0.03) {
+				// Its worn side turns away, and catches light only on its ledges.
+				tone -= light * side < 0 ? -0.4 : 1.3;
+			}
 			brush(x + dx, y - up, "rock", clamp(tone, 0, 5));
 		}
 	}
-	// Grass grows up against it.
-	for (let i = 0; i < Math.round(wide / (tall * 0.11)); i++) {
-		if (chanceOf(seed, i, 20) < 0.55) {
-			const at = Math.round(from + chanceOf(seed, i, 21) * wide);
-			const size = tall * (0.05 + chanceOf(seed, i, 22) * 0.08);
-			paintTuft(brush, {
-				x: x + at,
-				y: Math.round(y + 1 - underAt(at)),
-				tall: size,
-				seed: seed + i,
-				blades: 5,
-			});
+	// Sand has blown up against it in places, and grass grows there, over its foot.
+	const drifts = Math.max(Math.round((wide / tall) * 3.4), 2);
+	for (let i = 0; i < drifts; i++) {
+		const middle = from + ((i + chanceOf(seed, i, 23)) / drifts) * wide;
+		const half = tall * (0.06 + chanceOf(seed, i, 24) * 0.07);
+		const high = half * (0.35 + chanceOf(seed, i, 25) * 0.3);
+		for (let dx = Math.round(middle - half); dx <= middle + half; dx++) {
+			const foot = footAt(dx);
+			const rise = Math.round(high * Math.max(1 - ((dx - middle) / half) ** 2, 0));
+			if (!isGround(x + dx, y - foot + 2)) {
+				continue;
+			}
+			// Down past its shade, so the sand runs on into the rest of the bank.
+			for (let up = foot - Math.round(rise * 1.6); up <= foot + rise; up++) {
+				const grain = chanceOf(seed + 26, (x + dx) >> 1, up);
+				brush(x + dx, y - up, "ground", grain < 0.12 ? 2 : up === foot + rise ? 4 : 3);
+			}
+		}
+	}
+	for (let i = 0; i < Math.round(wide / (tall * 0.085)); i++) {
+		const at = Math.round(from + chanceOf(seed, i, 21) * wide);
+		const row = y - footAt(at) + 2;
+		if (chanceOf(seed, i, 20) < 0.62 && isGround(x + at, row)) {
+			const size = tall * (0.06 + chanceOf(seed, i, 22) * 0.1);
+			const blades = 5 + Math.round(size * 0.35);
+			paintTuft(brush, { x: x + at, y: row, tall: size, seed: seed + i, blades });
 		}
 	}
 };
