@@ -16,7 +16,18 @@ import {
 	keptHandle,
 	writeToHandle,
 } from "./fileHandles";
-import { clearStored, deleteStored, readAllStored, readStored, writeStored } from "./library";
+import {
+	cardsKept,
+	clearStored,
+	countStored,
+	deleteStored,
+	type IDocCard,
+	isKnownEmpty,
+	isStored,
+	readCards,
+	readDoc,
+	writeStored,
+} from "./library";
 import { docOfLinkInAddress, leaveLinkAddress } from "./linkArrival";
 import { editor, type IPreferences, type IViewing, useEditor } from "./store";
 import { notify } from "./toasts";
@@ -124,8 +135,7 @@ export const startDoc = async (doc: TDoc, { isFresh = false, then }: IStartOptio
 	await saveNow();
 	let opened = doc;
 	if (!isFresh) {
-		const kept = await readStored(doc.id).catch(() => undefined);
-		if (kept) {
+		if (await isStored(doc.id).catch(() => false)) {
 			opened = { ...doc, id: newId() };
 		}
 	}
@@ -157,28 +167,41 @@ export const goHome = async () => {
 };
 
 /** What the list of documents shows for each. */
-export interface IKeptDoc {
-	doc: TDoc;
-	changedAt: number;
+export interface IKeptDoc extends IDocCard {
 	isOpen: boolean;
 }
 
-/** The documents kept in this browser that can still be read, the latest changed first. */
+/** The ones found to be unreadable this visit: they stay in their slots, and out of the lists. */
+const unreadable = new Set<string>();
+
+export const leaveOutUnreadable = (id: string) => unreadable.add(id);
+
+const listed = (cards: IDocCard[]): IKeptDoc[] => {
+	const openId = editor().doc.id;
+	return cards
+		.filter(({ id }) => !unreadable.has(id))
+		.map((card) => ({ ...card, isOpen: card.id === openId }));
+};
+
+/** The documents kept in this browser, the latest changed first. */
 export const keptDocs = async (): Promise<IKeptDoc[]> => {
 	await saveNow();
-	const openId = editor().doc.id;
-	const all = await readAllStored().catch(() => []);
-	return all.flatMap((stored) => {
-		const doc = repairDoc(stored.doc);
-		return doc ? [{ doc, changedAt: stored.changedAt, isOpen: doc.id === openId }] : [];
-	});
+	return listed(await readCards().catch(() => []));
 };
+
+/** The same as far as it's known this moment, so a list needn't begin empty; null when it isn't. */
+export const keptDocsNow = (): IKeptDoc[] | null => {
+	const known = listed(cardsKept());
+	return known.length > 0 || isKnownEmpty() ? known : null;
+};
+
+/** Whether any are kept here, known long before they're all read. */
+export const hasKeptDocs = async () => (await countKeptDocs()) > 0;
 
 /** Opens a document kept in this browser. */
 export const openKeptDoc = async (id: string) => {
 	await saveNow();
-	const stored = await readStored(id).catch(() => undefined);
-	const doc = stored ? repairDoc(stored.doc) : null;
+	const doc = await readDoc(id).catch(() => null);
 	if (!doc) {
 		notify("Couldn't open that document", "It's still saved in this browser.", "error");
 		return;
@@ -193,8 +216,13 @@ export const openKeptDoc = async (id: string) => {
 };
 
 /** Keeps a second copy of a document, under a name that says so. */
-export const duplicateKeptDoc = async (doc: TDoc) => {
+export const duplicateKeptDoc = async ({ id }: IDocCard) => {
 	try {
+		const doc = await readDoc(id);
+		if (!doc) {
+			notify("Couldn't duplicate the document", "It can't be read.", "error");
+			return;
+		}
 		await writeStored({ ...doc, id: newId(), name: `${doc.name} copy` });
 	} catch {
 		notify("Couldn't duplicate the document", "Browser storage is full or disabled.", "error");
@@ -205,7 +233,7 @@ export const duplicateKeptDoc = async (doc: TDoc) => {
  * Deletes a document from this browser, after asking: there's no way back. When it's the one
  * that's open, the start page shows: never another document in its place.
  */
-export const deleteKeptDoc = (doc: TDoc, then: () => void) => {
+export const deleteKeptDoc = (doc: IDocCard, then: () => void) => {
 	ask({
 		title: `Delete ${doc.name}?`,
 		description: "This removes it from this browser permanently. Files you saved aren't affected.",
@@ -255,22 +283,22 @@ export const lastPatternLink = () => {
  * How the patterns page is gone to: the router's own navigation, handed over by the editor, so
  * the page isn't loaded again; before that, the browser's.
  */
-const patternPage: { go: () => void } = {
-	go: () => window.location.assign("/patterns"),
+const patternPage: { go: (link: string) => void } = {
+	go: (link) => window.location.assign(link ? `/patterns#${link}` : "/patterns"),
 };
 
-export const setPatternPageGoer = (go: () => void) => {
+export const setPatternPageGoer = (go: (link: string) => void) => {
 	patternPage.go = go;
 };
 
 /**
  * Leaves the editor for the pattern page, once what's open is kept: the page is another
  * route, and coming back finds the document as it was left. The page shows the pattern it
- * showed last.
+ * showed last, or the one a link holds (`patternToLink()`).
  */
-export const openPatternPage = async () => {
+export const openPatternPage = async (link = "") => {
 	await saveNow();
-	patternPage.go();
+	patternPage.go(link);
 };
 
 /** A document a link asked for, waiting for the editor to start, and whether it's to be looked at. */
@@ -342,7 +370,7 @@ export const closeViewedDoc = async () => {
 	const back = beforeViewing.id;
 	beforeViewing.id = null;
 	leaveLinkAddress();
-	if (back && (await readStored(back).catch(() => undefined))) {
+	if (back && (await isStored(back).catch(() => false))) {
 		await openKeptDoc(back);
 	} else {
 		await goHome();
@@ -477,10 +505,9 @@ const readStoredOnce = async () => {
 	if (openId === null) {
 		return true;
 	}
-	const stored = await readStored(openId).catch(() => undefined);
-	const doc = stored ? repairDoc(stored.doc) : null;
+	const doc = await readDoc(openId).catch(() => null);
 	if (!doc) {
-		if (stored) {
+		if (await isStored(openId).catch(() => false)) {
 			// Never thrown away: it stays in its slot, and the user is told.
 			notify("Couldn't open your last document", "It's still saved in this browser.", "error");
 		}
@@ -494,19 +521,13 @@ const readStoredOnce = async () => {
 };
 
 /** How many documents are kept in this browser, for saying what Delete everything takes. */
-export const countKeptDocs = async () => {
-	try {
-		return (await readAllStored()).length;
-	} catch {
-		return 0;
-	}
-};
+export const countKeptDocs = () => countStored().catch(() => 0);
 
 /**
  * Deletes everything the app keeps in this browser: every document, the preferences, panel
- * sizes and folds, the last pattern settings, and which files documents
- * were saved to. Files on disk aren't touched. Says whether it all went; the caller then starts
- * the page over, as on a first visit.
+ * sizes and folds, the last pattern settings, this tab's undo steps on the patterns page (another
+ * tab's go with that tab), and which files documents were saved to. Files on disk aren't touched.
+ * Says whether it all went; the caller then starts the page over, as on a first visit.
  */
 export const deleteEverything = async () => {
 	saving.isOff = true;
@@ -517,10 +538,12 @@ export const deleteEverything = async () => {
 	try {
 		await Promise.all([clearStored(), clearHandles()]);
 		// Every key of the app's own, whichever part of it wrote it.
-		const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
-		for (const key of keys) {
-			if (key?.startsWith(`${PREFIX}:`)) {
-				localStorage.removeItem(key);
+		for (const storage of [localStorage, sessionStorage]) {
+			const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index));
+			for (const key of keys) {
+				if (key?.startsWith(`${PREFIX}:`)) {
+					storage.removeItem(key);
+				}
 			}
 		}
 		return true;

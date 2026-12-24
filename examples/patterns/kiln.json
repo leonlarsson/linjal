@@ -1,0 +1,30 @@
+{
+	"name": "Kiln",
+	"note": "Fired clay in five reds, a burnt one now and then, and a mortar line wide and pale enough to be mortar.",
+	"v": 7,
+	"pattern": {
+		"kind": "bricks",
+		"seed": 4,
+		"size": 62,
+		"coloring": "palette",
+		"colors": [
+			"#a8452f",
+			"#b9553a",
+			"#963a29",
+			"#c56a48",
+			"#6f2a22"
+		],
+		"colorShares": [
+			3,
+			3,
+			2,
+			1.5,
+			0.8
+		],
+		"hasLines": true,
+		"lineWidth": 7,
+		"lineColor": "#e6d8c3"
+	},
+	"width": 1920,
+	"height": 1080
+}

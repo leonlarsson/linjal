@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { LARGEST_SIDE } from "#/doc/artboard";
+import { type ISize, LARGEST_SIDE } from "#/doc/artboard";
 import { newDoc } from "#/doc/makers";
 import { shuffled } from "#/doc/patternHolds";
 import { startingLandformsOf } from "#/doc/patternLandforms";
@@ -71,6 +71,13 @@ export interface IPatternPicture {
 	/** How one pattern moves; none (or `STILL`) when it doesn't. A grid doesn't move yet. */
 	motion?: TPatternMotion;
 }
+
+/** One pattern across a picture of a size, as the page opens it. */
+export const pictureAcross = (
+	settings: TPatternSettings,
+	{ width, height }: ISize,
+	motion?: TPatternMotion,
+): IPatternPicture => ({ settings, grid: DEFAULT_GRID, width, height, motion });
 
 /** The size a pattern's settings are meant for: a tile smaller than this gets them smaller. */
 const FULL_SIDE = 720;

@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 
 import { notify } from "#/editor/toasts";
 
-import { Button, IconButton, IconButtonGroup, LinkButton } from "./Button";
+import { Button, IconButton, IconButtonGroup, LinkButton, PageButton } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog } from "./Dialog";
 import {
@@ -45,6 +45,7 @@ import {
 	SubMenu,
 } from "./Menu";
 import { MenuBar, MenuBarMenu } from "./MenuBar";
+import { PictureTile } from "./PictureTile";
 import { Popover } from "./Popover";
 import { Section } from "./Section";
 import { TabPanel, Tabs } from "./Tabs";
@@ -122,6 +123,7 @@ const ButtonsBlock = () => {
 	const [snapsToGrid, setSnapsToGrid] = useState(true);
 	const [align, setAlign] = useState<TAlign>("left");
 	const [isHeld, setIsHeld] = useState(true);
+	const [picked, setPicked] = useState("A button");
 	const { isDone, markDone } = useDone();
 	const [isMaking, setIsMaking] = useState(false);
 	return (
@@ -178,6 +180,12 @@ const ButtonsBlock = () => {
 
 			<Row caption="Done and busy">
 				<LinkButton href="/kit">A link out</LinkButton>
+
+				<PageButton to="/patterns">Another page</PageButton>
+
+				<PageButton to="/patterns" variant="primary" size="lg">
+					A page's main action
+				</PageButton>
 
 				<Button icon="link" isDone={isDone("link")} onClick={() => markDone("link")}>
 					Copy link
@@ -309,6 +317,19 @@ const ButtonsBlock = () => {
 
 					<IconButton icon="rotateCw" label="Turn 90°" size="sm" onClick={() => said("Turn")} />
 				</IconButtonGroup>
+			</Row>
+
+			<Row caption="Picture tiles">
+				{["One", "Another"].map((name) => (
+					<PictureTile
+						key={name}
+						name={name}
+						isPicked={name === picked}
+						onPick={() => setPicked(name)}
+					>
+						<span className={styles.tilePicture} />
+					</PictureTile>
+				))}
 			</Row>
 
 			<Row caption="Tooltip, Kbd">
