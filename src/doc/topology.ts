@@ -1,4 +1,3 @@
-import { addTo } from "#/lib/maps";
 import type { TVec } from "#/lib/math";
 
 import {
@@ -64,6 +63,28 @@ export interface ITopology {
  */
 export const surfaceKeyOf = (edgeIds: Iterable<string>) => [...new Set(edgeIds)].sort().join("+");
 
+/** Fewer sides than this are quicker put in order one by one, as nearly every pattern's cells are. */
+const FEW_SIDES = 12;
+
+/** `surfaceKeyOf()` a walk. */
+const keyOfWalk = (walk: IHalfEdge[]) => {
+	if (walk.length > FEW_SIDES) {
+		return surfaceKeyOf(walk.map((half) => half.edgeId));
+	}
+	const ids: string[] = [];
+	for (const { edgeId } of walk) {
+		let at = ids.length;
+		while (at > 0 && ids[at - 1] > edgeId) {
+			at -= 1;
+		}
+		// An edge walked both ways (a spur) is named once.
+		if (at === 0 || ids[at - 1] !== edgeId) {
+			ids.splice(at, 0, edgeId);
+		}
+	}
+	return ids.join("+");
+};
+
 export const edgeIdsOfSurfaceKey = (key: string) => key.split("+");
 
 /** What fills a surface: its own fill, or the shape's; null when it's empty (or kept empty). */
@@ -77,24 +98,25 @@ const cache = new WeakMap<
 	{ points: TPoint[]; crossing: TCrossing | undefined; topology: ITopology }
 >();
 
-interface IOutgoing extends IHalfEdge {
-	angle: number;
-}
-
 const halfEdgeKey = (half: IHalfEdge) => `${half.edgeId}>${half.to}`;
 
-const polygonOf = (
-	walk: IHalfEdge[],
-	pointById: Map<string, TPoint>,
-	edgeById: Map<string, TEdge>,
-	corners: ICorners | null = null,
-): TVec[] => {
+const polygonOf = (walk: IHalfEdge[], index: IShapeIndex): TVec[] => {
+	const { pointById, corners } = index;
 	const polygon: TVec[] = [];
+	if (index.isStraight) {
+		for (const { from } of walk) {
+			const at = pointById.get(from);
+			if (at) {
+				polygon.push([at.x, at.y]);
+			}
+		}
+		return polygon;
+	}
+	const { edgeById } = index;
 	for (const half of walk) {
 		const edge = edgeById.get(half.edgeId);
 		const from = pointById.get(half.from);
-		const to = pointById.get(half.to);
-		if (!edge || !from || !to) {
+		if (!edge || !from) {
 			continue;
 		}
 		const cut = corners?.curveByEdge.get(edge.id);
@@ -167,9 +189,14 @@ const byColumn = (boxes: ReturnType<typeof boxOfPolygon>[]) => {
 	return (x: number) => columns[columnOf(x)];
 };
 
-/** The edges at a point as they lay before edges crossed; one that's new since lies where it is. */
-const asTheyLay = (lying: IOutgoing[], kept: string[]): IOutgoing[] => {
-	const order = kept.flatMap((id) => lying.find((one) => one.edgeId === id) ?? []);
+/**
+ * The half edges leaving a point as they lay before edges crossed; one that's new since lies where
+ * it is. Each is a number: twice its edge's, and one more going from `b` to `a`.
+ */
+const asTheyLay = (lying: number[], kept: string[], edges: TEdge[]): number[] => {
+	const order = [...new Set(kept)].flatMap(
+		(id) => lying.find((half) => edges[half >> 1].id === id) ?? [],
+	);
 	if (order.length === 0) {
 		return lying;
 	}
@@ -187,7 +214,8 @@ interface IWalk {
 	walk: IHalfEdge[];
 	polygon: TVec[];
 	area: number;
-	piece: string;
+	/** Which of the shape's connected pieces it goes round, by one of that piece's points. */
+	piece: number;
 }
 
 /**
@@ -197,7 +225,7 @@ interface IWalk {
  */
 const outsidesOf = (walks: IWalk[], outside: string[]): Set<IWalk> => {
 	const steps = new Set(outside);
-	const best = new Map<string, { one: IWalk; shared: number }>();
+	const best = new Map<number, { one: IWalk; shared: number }>();
 	for (const one of walks) {
 		const shared = one.walk.filter((half) => steps.has(halfEdgeKey(half))).length;
 		const known = best.get(one.piece);
@@ -220,7 +248,7 @@ const TOUCHING = 0.02;
 const surfacesOfWalks = (
 	walks: IWalk[],
 	outsides: Set<IWalk> | null,
-	outgoing: () => [string, IOutgoing[]][],
+	around: () => TCrossing["around"],
 ): IFound => {
 	const inner = outsides
 		? walks.filter((one) => !outsides.has(one)).map((one) => ({ ...one, area: Math.abs(one.area) }))
@@ -230,7 +258,7 @@ const surfacesOfWalks = (
 		: walks.filter((one) => one.area < -1e-6);
 
 	const surfaces: ISurface[] = inner.map(({ walk }) => ({
-		key: surfaceKeyOf(walk.map((half) => half.edgeId)),
+		key: keyOfWalk(walk),
 		boundary: walk,
 		holes: [],
 	}));
@@ -269,12 +297,7 @@ const surfacesOfWalks = (
 		}
 	}
 	const lying = (): TCrossing => ({
-		around: Object.fromEntries(
-			outgoing()
-				// Two edges at a point can only lie one way round it.
-				.filter(([, list]) => list.length > 2)
-				.map(([id, list]) => [id, list.map((one) => one.edgeId)]),
-		),
+		around: around(),
 		outside: outer.flatMap(({ walk }) => walk.map(halfEdgeKey)),
 	});
 	return { surfaces, lying };
@@ -348,106 +371,171 @@ const walksOfLoops = ({ points, edges, crossing }: TWalked): IWalk[] | null => {
 				edge = first[to] === edge ? second[to] : first[to];
 				at = to;
 			} while (at !== start);
-			walks.push({ walk, polygon, area: signedArea(polygon), piece: points[start].id });
+			walks.push({ walk, polygon, area: signedArea(polygon), piece: start });
 		}
 	}
 	return walks;
 };
 
+/**
+ * The surfaces of any shape. Its points, edges and half edges (as `asTheyLay()` has them) go by
+ * their numbers, since a fine mesh has thousands of each and finding them by id, time and again,
+ * was most of the work.
+ */
 const findInNetwork = ({ points, edges, crossing }: TWalked): IFound => {
-	const pointById = new Map(points.map((point) => [point.id, point]));
-	const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
-	const outgoing = new Map<string, IOutgoing[]>();
+	const numberOf = new Map<string, number>();
+	points.forEach((point, i) => {
+		numberOf.set(point.id, i);
+	});
+	/** The point each half edge leaves (-1 for an edge that joins nothing), and the way it goes there. */
+	const leaves = new Int32Array(edges.length * 2).fill(-1);
+	const angles = new Float64Array(edges.length * 2);
+	const curves: (TCurve | undefined)[] = [];
+	const degrees = new Int32Array(points.length);
+	// The points in the order the edges first come to them.
+	const order: number[] = [];
 	// Which connected piece each point belongs to (union-find).
-	const parent = new Map<string, string>();
-	const pieceOf = (id: string): string => {
-		let root = id;
-		while (parent.get(root) !== root) {
-			root = parent.get(root) ?? root;
+	const parent = Int32Array.from(points, (_, i) => i);
+	const pieceOf = (at: number): number => {
+		let root = at;
+		while (parent[root] !== root) {
+			root = parent[root];
 		}
-		parent.set(id, root);
+		parent[at] = root;
 		return root;
 	};
 
-	for (const edge of edges) {
-		const a = pointById.get(edge.a);
-		const b = pointById.get(edge.b);
-		if (!a || !b || edge.a === edge.b) {
+	for (let i = 0; i < edges.length; i++) {
+		const edge = edges[i];
+		const from = numberOf.get(edge.a);
+		const to = numberOf.get(edge.b);
+		if (from === undefined || to === undefined || edge.a === edge.b) {
 			continue;
 		}
-		const curve = curveOfEdge(edge, [a.x, a.y], [b.x, b.y]);
-		// The direction an edge leaves a point in: a little way along it, so two curves that
-		// leave in the same direction and then part are still told apart.
-		const nearA = isStraightEdge(edge) ? curve[3] : pointOnCurve(curve, 0.06);
-		const nearB = isStraightEdge(edge) ? curve[0] : pointOnCurve(curve, 0.94);
-		const fromA: IOutgoing = {
-			edgeId: edge.id,
-			from: edge.a,
-			to: edge.b,
-			angle: Math.atan2(nearA[1] - a.y, nearA[0] - a.x),
-		};
-		const fromB: IOutgoing = {
-			edgeId: edge.id,
-			from: edge.b,
-			to: edge.a,
-			angle: Math.atan2(nearB[1] - b.y, nearB[0] - b.x),
-		};
-		addTo(outgoing, edge.a, fromA);
-		addTo(outgoing, edge.b, fromB);
-		for (const id of [edge.a, edge.b]) {
-			if (!parent.has(id)) {
-				parent.set(id, id);
-			}
+		const [a, b] = [points[from], points[to]];
+		leaves[i * 2] = from;
+		leaves[i * 2 + 1] = to;
+		if (isStraightEdge(edge)) {
+			angles[i * 2] = Math.atan2(b.y - a.y, b.x - a.x);
+			angles[i * 2 + 1] = Math.atan2(a.y - b.y, a.x - b.x);
+		} else {
+			// The direction a curve leaves a point in: a little way along it, so two that leave in
+			// the same direction and then part are still told apart.
+			const curve = curveOfEdge(edge, [a.x, a.y], [b.x, b.y]);
+			const nearA = pointOnCurve(curve, 0.06);
+			const nearB = pointOnCurve(curve, 0.94);
+			curves[i] = curve;
+			angles[i * 2] = Math.atan2(nearA[1] - a.y, nearA[0] - a.x);
+			angles[i * 2 + 1] = Math.atan2(nearB[1] - b.y, nearB[0] - b.x);
 		}
-		parent.set(pieceOf(edge.a), pieceOf(edge.b));
+		for (const at of [from, to]) {
+			if (degrees[at] === 0) {
+				order.push(at);
+			}
+			degrees[at] += 1;
+		}
+		parent[pieceOf(from)] = pieceOf(to);
 	}
-	if (outgoing.size === 0) {
+	if (order.length === 0) {
 		return { ...EMPTY, lying: () => ({ around: {}, outside: [] }) };
 	}
-	for (const [id, list] of outgoing) {
-		list.sort((a, b) => a.angle - b.angle || a.edgeId.localeCompare(b.edgeId));
-		const kept = crossing?.around[id];
-		if (kept) {
-			outgoing.set(id, asTheyLay(list, kept));
+	// The half edges leaving each point, in turn round it: all in one run, a point's from `starts`.
+	const starts = new Int32Array(points.length + 1);
+	for (let at = 0; at < points.length; at++) {
+		starts[at + 1] = starts[at] + degrees[at];
+	}
+	const leaving = new Int32Array(starts[points.length]);
+	const taken = starts.slice();
+	/** Whether one half edge comes before another, going round the point both leave. */
+	const isBefore = (one: number, other: number) =>
+		(angles[one] - angles[other] || edges[one >> 1].id.localeCompare(edges[other >> 1].id)) < 0;
+	for (let half = 0; half < leaves.length; half++) {
+		const at = leaves[half];
+		if (at < 0) {
+			continue;
+		}
+		let place = taken[at]++;
+		while (place > starts[at] && isBefore(half, leaving[place - 1])) {
+			leaving[place] = leaving[place - 1];
+			place -= 1;
+		}
+		leaving[place] = half;
+	}
+	if (crossing) {
+		for (const at of order) {
+			const kept = crossing.around[points[at].id];
+			if (kept) {
+				const lying = [...leaving.subarray(starts[at], starts[at + 1])];
+				leaving.set(asTheyLay(lying, kept, edges), starts[at]);
+			}
 		}
 	}
+	/** Where each half edge is in that run. */
+	const placeOf = new Int32Array(leaves.length);
+	leaving.forEach((half, place) => {
+		placeOf[half] = place;
+	});
 
-	const next = (half: IHalfEdge): IHalfEdge => {
-		const around = outgoing.get(half.to) ?? [];
-		const back = around.findIndex((other) => other.edgeId === half.edgeId);
-		return around[(back - 1 + around.length) % around.length];
+	/** At its end, the next edge round. */
+	const next = (half: number): number => {
+		const at = leaves[half ^ 1];
+		const place = placeOf[half ^ 1];
+		return leaving[place === starts[at] ? starts[at + 1] - 1 : place - 1];
 	};
-
-	const visited = new Set<string>();
+	/** Each curved edge in short straight pieces, from `a` to `b`: both ways along it take them. */
+	const flat: (TVec[] | undefined)[] = [];
+	const isVisited = new Uint8Array(edges.length * 2);
 	const walks: IWalk[] = [];
-	for (const list of outgoing.values()) {
-		for (const start of list) {
-			if (visited.has(halfEdgeKey(start))) {
+	for (const at of order) {
+		for (let place = starts[at]; place < starts[at + 1]; place++) {
+			const start = leaving[place];
+			if (isVisited[start]) {
 				continue;
 			}
 			const walk: IHalfEdge[] = [];
-			let half: IHalfEdge = start;
+			const polygon: TVec[] = [];
+			let half = start;
 			// The limit only guards against a walk that never closes, which shouldn't happen.
 			for (let step = 0; step <= edges.length * 2; step++) {
-				visited.add(halfEdgeKey(half));
-				walk.push({ edgeId: half.edgeId, from: half.from, to: half.to });
+				isVisited[half] = 1;
+				const i = half >> 1;
+				const from = points[leaves[half]];
+				walk.push({ edgeId: edges[i].id, from: from.id, to: points[leaves[half ^ 1]].id });
+				const curve = curves[i];
+				if (curve) {
+					flat[i] ??= flattenCurve(curve);
+					const spots = flat[i];
+					// Without its last spot, which is the next one's first.
+					for (let k = 0; k < spots.length - 1; k++) {
+						polygon.push(spots[half & 1 ? spots.length - 1 - k : k]);
+					}
+				} else {
+					polygon.push([from.x, from.y]);
+				}
 				half = next(half);
-				if (half.edgeId === start.edgeId && half.to === start.to) {
+				if (half === start) {
 					break;
 				}
 			}
-			const polygon = polygonOf(walk, pointById, edgeById);
-			walks.push({ walk, polygon, area: signedArea(polygon), piece: pieceOf(start.from) });
+			walks.push({ walk, polygon, area: signedArea(polygon), piece: pieceOf(at) });
 		}
 	}
-	return surfacesOfWalks(walks, crossing ? outsidesOf(walks, crossing.outside) : null, () => [
-		...outgoing,
-	]);
+	return surfacesOfWalks(walks, crossing ? outsidesOf(walks, crossing.outside) : null, () =>
+		Object.fromEntries(
+			order
+				// Two edges at a point can only lie one way round it.
+				.filter((at) => degrees[at] > 2)
+				.map((at) => [
+					points[at].id,
+					Array.from(leaving.subarray(starts[at], starts[at + 1]), (half) => edges[half >> 1].id),
+				]),
+		),
+	);
 };
 
 const findTopology = (shape: TWalked): IFound => {
 	const loops = walksOfLoops(shape);
-	return loops ? surfacesOfWalks(loops, null, () => []) : findInNetwork(shape);
+	return loops ? surfacesOfWalks(loops, null, () => ({})) : findInNetwork(shape);
 };
 
 /**
@@ -682,15 +770,35 @@ export interface IShapeIndex {
 	edgeById: Map<string, TEdge>;
 	/** The shape's rounded corners, which every walk along its edges takes (`doc/corners.ts`). */
 	corners: ICorners | null;
+	/** Nothing in it is curved or rounded, as most patterns are: a walk is then its points alone. */
+	isStraight: boolean;
 }
+
+/** Things by their ids. */
+const byId = <T extends { id: string }>(all: T[]): Map<string, T> => {
+	const found = new Map<string, T>();
+	for (const one of all) {
+		found.set(one.id, one);
+	}
+	return found;
+};
 
 export const indexShape = (
 	shape: Pick<TShape, "points" | "edges"> & Partial<Pick<TShape, "cornerRadius">>,
-): IShapeIndex => ({
-	pointById: new Map(shape.points.map((point) => [point.id, point])),
-	edgeById: new Map(shape.edges.map((edge) => [edge.id, edge])),
-	corners: cornersOf(shape),
-});
+): IShapeIndex => {
+	const corners = cornersOf(shape);
+	let edgeById: IShapeIndex["edgeById"] | null = null;
+	return {
+		pointById: byId(shape.points),
+		// Made when it's first asked for: straight outlines never do.
+		get edgeById() {
+			edgeById ??= byId(shape.edges);
+			return edgeById;
+		},
+		corners,
+		isStraight: corners === null && shape.edges.every(isStraightEdge),
+	};
+};
 
 const curveTo = (path: TPath, curve: TCurve) => {
 	if (isStraightCurve(curve)) {
@@ -700,12 +808,27 @@ const curveTo = (path: TPath, curve: TCurve) => {
 	}
 };
 
-const walkToPath = (
-	walk: IHalfEdge[],
-	{ pointById, edgeById, corners }: IShapeIndex,
-	path: TPath,
-) => {
+const walkToPath = (walk: IHalfEdge[], index: IShapeIndex, path: TPath) => {
+	const { pointById, corners } = index;
 	let started = false;
+	if (index.isStraight) {
+		for (const { from, to } of walk) {
+			const [a, b] = [pointById.get(from), pointById.get(to)];
+			if (!a || !b) {
+				continue;
+			}
+			if (!started) {
+				path.push(["M", a.x, a.y]);
+				started = true;
+			}
+			path.push(["L", b.x, b.y]);
+		}
+		if (started) {
+			path.push(["Z"]);
+		}
+		return;
+	}
+	const { edgeById } = index;
 	for (const half of walk) {
 		const edge = edgeById.get(half.edgeId);
 		const a = edge && pointById.get(edge.a);
@@ -742,8 +865,8 @@ export const pathOfSurface = (surface: ISurface, index: IShapeIndex): TPath => {
 
 /** A surface's outline and holes as straight-sided outlines, for hit testing and measuring. */
 export const polygonsOfSurface = (surface: ISurface, index: IShapeIndex): TVec[][] => [
-	polygonOf(surface.boundary, index.pointById, index.edgeById, index.corners),
-	...surface.holes.map((hole) => polygonOf(hole, index.pointById, index.edgeById, index.corners)),
+	polygonOf(surface.boundary, index),
+	...surface.holes.map((hole) => polygonOf(hole, index)),
 ];
 
 /** The surface under a point, the smallest first when they nest. */
