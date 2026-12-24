@@ -11,27 +11,15 @@ interface ILoopPictureProps {
 	loop?: string;
 	/** What's behind it until it's there. */
 	ground: string;
-	/**
-	 * When it moves: always while it's on screen, or only while the button it's in is pointed at
-	 * or has the keyboard (on a phone, while it's wholly on screen).
-	 */
-	plays?: "always" | "pointed";
-	/** It's on screen from the first moment, so it's asked for at once. */
-	isFirst?: boolean;
 }
 
 /**
- * A ready-made picture, and its loop over it once that plays: the still is there from the first
- * moment and costs nothing, the loop is asked for only when it's to be seen, and it stops when
- * it's scrolled away or the system asks for less motion.
+ * A ready-made picture, and its loop over it while the button it's in is pointed at or has the
+ * keyboard (on a phone, while it's wholly on screen): the still is there from the first moment and
+ * costs nothing, the loop is asked for only when it's to be seen, and it stops when it's scrolled
+ * away or the system asks for less motion.
  */
-export const LoopPicture = ({
-	picture,
-	loop,
-	ground,
-	plays = "pointed",
-	isFirst = false,
-}: ILoopPictureProps) => {
+export const LoopPicture = ({ picture, loop, ground }: ILoopPictureProps) => {
 	const box = useRef<HTMLSpanElement>(null);
 	const video = useRef<HTMLVideoElement>(null);
 	const isCalm = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -44,19 +32,19 @@ export const LoopPicture = ({
 			setWanted(false);
 			return;
 		}
-		if (plays === "always" || hasNoPointer) {
+		if (hasNoPointer) {
 			let timer = 0;
 			const watch = new IntersectionObserver(
 				([entry]) => {
 					window.clearTimeout(timer);
 					if (entry.isIntersecting) {
 						// After the page has shown and settled: a video isn't what anyone waits for.
-						timer = window.setTimeout(() => setWanted(true), plays === "always" ? 250 : 500);
+						timer = window.setTimeout(() => setWanted(true), 500);
 					} else {
 						setWanted(false);
 					}
 				},
-				{ threshold: plays === "always" ? 0.05 : 0.75 },
+				{ threshold: 0.75 },
 			);
 			watch.observe(element);
 			return () => {
@@ -83,7 +71,7 @@ export const LoopPicture = ({
 				owner.removeEventListener(name, stop);
 			}
 		};
-	}, [loop, plays, isCalm, hasNoPointer]);
+	}, [loop, isCalm, hasNoPointer]);
 	useEffect(() => {
 		if (!isWanted) {
 			setShowing(false);
@@ -108,8 +96,7 @@ export const LoopPicture = ({
 				src={picture}
 				alt=""
 				decoding="async"
-				loading={isFirst ? "eager" : "lazy"}
-				fetchPriority={isFirst ? "high" : "auto"}
+				loading="lazy"
 				draggable={false}
 			/>
 
