@@ -8,6 +8,7 @@ import { hasLife } from "./patternPixelDealt";
 import { isRepeating, whyNoGrowing, whyNoTurning } from "./patternRepeats";
 import {
 	canTurnColors,
+	hiddenOfPattern,
 	isAngleOfColors,
 	linesAreOn,
 	patternKindOf,
@@ -41,7 +42,7 @@ const PATTERN_PATH = "pattern.";
 export const isPatternTrack = (property: string) => property.startsWith(PATTERN_PATH);
 
 /** The pattern groups whose settings have keyframes. */
-const movingPatternsOf = (doc: Pick<TDoc, "groups" | "animation">): TGroup[] =>
+export const movingPatternsOf = (doc: Pick<TDoc, "groups" | "animation">): TGroup[] =>
 	doc.animation.tracks.length === 0
 		? []
 		: doc.groups.filter(
@@ -87,16 +88,22 @@ export const posePatternOf = (
 };
 
 /**
- * How many made pictures are kept per document: a loop's frames at a smooth rate, so playing
- * it again makes nothing. Each one shares every shape but the pattern's own with the document.
+ * How much of what's made is kept per document, by the points of the shapes made: every frame of
+ * a light pattern's loop, so playing it again makes nothing, and the last few of a heavy one,
+ * whose hundreds of frames would take all the memory there is. Each shares every shape but the
+ * pattern's own with the document.
  */
+const MOST_KEPT_POINTS = 400_000;
+/** And how many frames, however light. */
 const KEPT_FRAMES = 360;
 
-/** And at most this many points among them all, since a fine pattern's shapes are heavy to keep. */
-const KEPT_POINTS = 4_000_000;
+interface IMadeAt {
+	result: Pick<TDoc, "shapes" | "groups">;
+	pointCount: number;
+}
 
-/** Per document's shapes, the shapes and groups made for each set of posed settings. */
-const made = new WeakMap<TDoc["shapes"], Map<string, Pick<TDoc, "shapes" | "groups">>>();
+/** Per document's shapes, the shapes and groups made for each set of posed settings, latest last. */
+const made = new WeakMap<TDoc["shapes"], { frames: Map<string, IMadeAt>; pointCount: number }>();
 
 /** Documents this made, which are already as they are at their time. */
 const posedDocs = new WeakSet<TDoc>();
@@ -122,7 +129,8 @@ export const withPatternsAt = (doc: TDoc, time: number): TDoc => {
 };
 
 const posedAt = (doc: TDoc, time: number): TDoc => {
-	const moving = movingPatternsOf(doc);
+	// What's hidden whole isn't seen, whatever its settings come to.
+	const moving = movingPatternsOf(doc).filter((group) => hiddenOfPattern(doc, group) !== "all");
 	if (moving.length === 0) {
 		return doc;
 	}
@@ -133,24 +141,32 @@ const posedAt = (doc: TDoc, time: number): TDoc => {
 		return doc;
 	}
 	const key = JSON.stringify(changed.map(({ group, pattern }) => [group.id, pattern]));
-	let kept = made.get(doc.shapes);
-	if (!kept) {
-		kept = new Map();
-		made.set(doc.shapes, kept);
+	const kept = made.get(doc.shapes) ?? { frames: new Map<string, IMadeAt>(), pointCount: 0 };
+	made.set(doc.shapes, kept);
+	const known = kept.frames.get(key);
+	if (known) {
+		return { ...doc, ...known.result };
 	}
-	let result = kept.get(key);
-	if (!result) {
-		result = changed.reduce<Pick<TDoc, "shapes" | "groups">>(
-			(sofar, { group, pattern }) => withPatternRemade(sofar, group.id, pattern as TPatternOptions),
-			{ shapes: doc.shapes, groups: doc.groups },
-		);
-		const points = result.shapes.reduce((sum, shape) => sum + shape.points.length, 0);
-		if (kept.size >= Math.max(Math.min(KEPT_FRAMES, KEPT_POINTS / Math.max(points, 1)), 1)) {
-			kept.delete(kept.keys().next().value as string);
+	const { shapes, groups } = changed.reduce<Pick<TDoc, "shapes" | "groups">>(
+		(sofar, { group, pattern }) => withPatternRemade(sofar, group.id, pattern as TPatternOptions),
+		{ shapes: doc.shapes, groups: doc.groups },
+	);
+	const before = new Set(doc.shapes);
+	const pointCount = shapes.reduce(
+		(sum, shape) => sum + (before.has(shape) ? 0 : shape.points.length),
+		0,
+	);
+	kept.frames.set(key, { result: { shapes, groups }, pointCount });
+	kept.pointCount += pointCount;
+	for (const [oldest, { pointCount: freed }] of kept.frames) {
+		const isPast = kept.pointCount > MOST_KEPT_POINTS || kept.frames.size > KEPT_FRAMES;
+		if (!isPast || kept.frames.size === 1) {
+			break;
 		}
-		kept.set(key, result);
+		kept.frames.delete(oldest);
+		kept.pointCount -= freed;
 	}
-	return { ...doc, shapes: result.shapes, groups: result.groups };
+	return { ...doc, shapes, groups };
 };
 
 /**

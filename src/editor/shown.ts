@@ -1,3 +1,4 @@
+import { type IScene, sceneOf } from "#/doc/displayList";
 import { mainColorOf } from "#/doc/paint";
 import type { TDoc, TShape } from "#/doc/schema";
 
@@ -115,3 +116,23 @@ export const shownDocOf = (state: TState): TDoc => {
 	last = { doc: state.doc, solo, width, shown };
 	return shown;
 };
+
+/**
+ * While the playhead moves, patterns that move may be shown by pictures of them: the canvas then
+ * draws a document with a rectangle in place of each (`render/patternPlayer.ts`), and leaves it
+ * here for whoever asks what's on the canvas without anything being changed by it, so pointing
+ * at the picture doesn't make every shape of the pattern again for each frame.
+ */
+let played: { of: TDoc[]; doc: TDoc; time: number } | null = null;
+
+/** `of` is the document it stands for, as it is and as Solo and Outline view have it. */
+export const setPlayedDoc = (now: typeof played) => {
+	played = now;
+};
+
+/**
+ * The document's shapes as the canvas shows them at the playhead: to point at, or to draw marks
+ * over. What changes the document asks `sceneOf()`, which has every shape there is.
+ */
+export const sceneShown = ({ doc, time }: Pick<IEditorState, "doc" | "time">): IScene =>
+	played?.of.includes(doc) ? sceneOf(played.doc, played.time) : sceneOf(doc, time);
