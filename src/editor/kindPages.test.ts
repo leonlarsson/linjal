@@ -5,7 +5,7 @@ import { addressOfKind, kindOfSlug, PATTERN_KIND_PAGES, previewOfKind } from "#/
 import { PATTERN_KINDS } from "#/doc/patterns";
 import { APP_URL } from "#/lib/app";
 
-import { openingOfKind, otherKindsOf, showcaseOfKind } from "./kindShowcase";
+import { openingOfKind, otherKindsOf, ownPreviewOfKind, showcaseOfKind } from "./kindShowcase";
 import { patternFromLink, patternToLink } from "./patternLink";
 
 const PAGES = PATTERN_KINDS.map(({ id }) => ({ kind: id, ...PATTERN_KIND_PAGES[id] }));
@@ -65,6 +65,19 @@ describe("the page of each kind", () => {
 			}
 			const { example, opensAt = 0 } = openingOfKind(kind);
 			expect(opensAt === 0 || example.seconds > 0, slug).toBe(true);
+			// One laid across the preview leaves none of it bare.
+			const preview = ownPreviewOfKind(kind);
+			if (preview) {
+				const { scale, focus } = preview;
+				const [x, y] = [1200 / (1920 * scale), 630 / (1080 * scale)].map((share) => share / 2);
+				for (const [at, reach] of [
+					[focus[0], x],
+					[focus[1], y],
+				]) {
+					expect(at - reach, slug).toBeGreaterThanOrEqual(0);
+					expect(at + reach, slug).toBeLessThanOrEqual(1);
+				}
+			}
 		}
 	});
 
