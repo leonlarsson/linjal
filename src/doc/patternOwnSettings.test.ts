@@ -56,6 +56,7 @@ const KINDS = [
 	"opArt",
 	"pixelLand",
 	"guilloche",
+	"engraving",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -101,8 +102,8 @@ describe("the settings only one kind goes by", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.entries(startingSettingsOf("heatmap")[key]).flatMap(([name, value]) =>
-				// A city's lights are shown one by one, as all it has several of are.
-				LISTS.includes(name) && key !== "city"
+				// A city's and an Engraving's lights are shown one by one, as all they have several of are.
+				LISTS.includes(name) && key !== "city" && key !== "engraving"
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")
 							.map((part) => `${key}.${name}.*.${part}`)
@@ -137,6 +138,10 @@ describe("the settings only one kind goes by", () => {
 						"guilloche.ribbons",
 						"guilloche.borders",
 						"guilloche.fields",
+						"engraving.forms",
+						"engraving.lights",
+						"engraving.hatches",
+						"engraving.folds",
 					].includes(path),
 			)
 			.sort();
