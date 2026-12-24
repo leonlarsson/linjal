@@ -31,7 +31,7 @@ const keptPattern = async (page: Page) => {
 
 /** Waits for the patterns page with nothing after its address. */
 const onCleanPatternsPage = (page: Page) =>
-	page.waitForURL((url) => url.pathname === "/patterns" && url.hash === "");
+	page.waitForURL((url) => url.pathname === "/patterns/edit" && url.hash === "");
 
 /** The patterns page on a kind with no lists or borders of its own: a first visit's can be any. */
 const openTriangles = async (page: Page) => {
@@ -1365,7 +1365,7 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	context,
 }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	await expect(page.getByRole("heading", { name: "Patterns" })).toBeVisible();
 	// Not opened by a link, so there's no link to go back to.
 	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
@@ -2627,7 +2627,7 @@ test("the patterns page's Copy link and Export show they worked without changing
 	context,
 }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	const link = page.getByRole("button", { name: "Copy link" });
 	const exporting = page.getByRole("button", { name: "Export" });
 	const sizeOf = (button: typeof link) =>
@@ -2776,7 +2776,7 @@ test("a pattern's colors are reordered by dragging their grips", async ({ page }
 test("the patterns page fills a picture with a grid of random patterns, in a column that keeps its width", async ({
 	page,
 }) => {
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	// A kind with more settings brings a scrollbar: the fields don't move for it, and no label is cut.
 	const custom = page.locator("aside").getByText("Color set", { exact: true });
 	const widths = new Set<number>();
@@ -2867,7 +2867,7 @@ test("each page says what it is to search engines and link previews", async ({ p
 	expect(html.match(/<meta property="og:image"/g)).toHaveLength(1);
 	// A chat app edges the preview with the color the page is sent with; a browser's bars go dark.
 	expect(html).toContain('<meta name="theme-color" content="#2ff0b4"/>');
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#050608");
 	expect(html).toContain('<meta name="twitter:card" content="summary_large_image"/>');
 	expect(html).toMatch(/<link rel="preload" href="[^"]+\.woff2" as="font"/);
@@ -2913,7 +2913,7 @@ test("each page says what it is to search engines and link previews", async ({ p
 test("a page whose scripts don't run says what it is and where else to go", async ({ browser }) => {
 	const context = await browser.newContext({ javaScriptEnabled: false });
 	const page = await context.newPage();
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pattern generator — Linjal");
 	await expect(page.getByText(/^Make a background or wallpaper in seconds/)).toBeVisible();
 	await page.getByRole("link", { name: "Editor" }).click();
@@ -3156,7 +3156,7 @@ test("Delete everything asks twice, waits three seconds, and starts the browser 
 	page,
 }) => {
 	// The patterns page's undo steps are this tab's, and go too.
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	const tabSteps = "linjal:patternSteps";
 	await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage))).toContain(tabSteps);
 	await openEditor(page);
@@ -3252,7 +3252,7 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 		{ width: 390, height: 844 },
 	]) {
 		await page.setViewportSize(size);
-		await page.goto("/patterns");
+		await page.goto("/patterns/edit");
 		await expect(bar).toBeVisible();
 		const box = await bar.boundingBox();
 		// Across the whole window, at its top, holding the page's actions.
@@ -3271,12 +3271,12 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 test("the Editor | Patterns switch goes between the two, back to the pattern last shown", async ({
 	page,
 }) => {
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
 	const shown = (await keptPattern(page)).link;
 	expect(shown).not.toBe("");
 	const pages = page.getByRole("navigation", { name: "Pages" });
-	await expect(pages.getByText("Patterns")).toHaveAttribute("aria-current", "page");
+	await expect(pages.getByText("Patterns")).toHaveAttribute("aria-current", "true");
 	// The editor, each time it's gone to, is there from its first frame: never an empty screen
 	// first, even the first time in a visit that began here.
 	await page.evaluate(() => {
@@ -3365,7 +3365,7 @@ test("the patterns page keeps its address clean: the pattern is kept here, Copy 
 }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	// Nothing kept yet: a pattern thrown at random, kept, with nothing after the address.
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
 	await onCleanPatternsPage(page);
 	const first = await keptPattern(page);
@@ -3525,7 +3525,7 @@ test("Open in editor works after the editor was already visited in the same tab"
 	page,
 }) => {
 	// The patterns page, over to the editor (the start page, nothing being open), and back.
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	await page
 		.getByRole("navigation", { name: "Pages" })
 		.getByRole("link", { name: "Editor" })
@@ -3782,7 +3782,7 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 	browser,
 }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	const keptLink = () =>
 		page.evaluate(
 			() => Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
@@ -4163,7 +4163,7 @@ test("About is a splash with the version and where to write, the same on every p
 	await page.goto("/");
 	await page.getByRole("button", { name: "About", exact: true }).click();
 	await looksRight();
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	await page.getByRole("button", { name: "About Linjal" }).click();
 	await looksRight();
 	await openEditor(page);
@@ -4173,7 +4173,7 @@ test("About is a splash with the version and where to write, the same on every p
 	// The pattern generator is a click away, and About isn't left open behind.
 	await act(page, (s) => s.setDialog("about"));
 	await dialog.getByRole("button", { name: "Open pattern generator" }).click();
-	await expect(page).toHaveURL(/\/patterns$/);
+	await expect(page).toHaveURL(/\/patterns\/edit$/);
 	await expect(dialog).toHaveCount(0);
 	await page.getByRole("button", { name: "About Linjal" }).click();
 	await expect(dialog.getByRole("button", { name: "Open pattern generator" })).toHaveCount(0);
@@ -4192,7 +4192,7 @@ test("About is a splash with the version and where to write, the same on every p
 	await expect(undo).toBeDisabled();
 	// On a phone it's whole on the screen, its picture above the words.
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	await page.getByRole("button", { name: "About Linjal" }).click();
 	const box = await dialog.boundingBox();
 	const picture = await dialog.locator("img").boundingBox();

@@ -1,24 +1,23 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { PATTERNS_PREVIEW_IMAGE, pageHead } from "#/lib/head";
-import { PatternPage } from "#/ui/PatternPage";
+import { PATTERNS_HEAD, pageHead } from "#/lib/head";
+import { PATTERN_ARRIVAL_SCRIPT } from "#/lib/patternArrival";
+import { PatternsHome } from "#/ui/patternsHome/PatternsHome";
 
-// The pattern generator as a page of its own, for someone who wants a background and nothing
-// else. It's drawn on a canvas in the browser: `data-only`, so the server sends its head and no
-// more. The page about each kind is beside it (`patterns_.$kind.tsx`), not inside it.
+// The patterns' start page. Every long link to a pattern is this address with the pattern after its
+// `#`, and always will be: that's for the generator (`patterns_.edit.tsx`), which it goes on to
+// before anything of this page is drawn, by the script in its head when a browser loads it, and
+// here when it's gone to inside the app or pasted into the address bar of this very page.
 export const Route = createFileRoute("/patterns")({
-	ssr: "data-only",
-	head: () =>
-		pageHead({
-			title: "Pattern generator",
-			description:
-				"Make a background or wallpaper in seconds: triangles, shards, waves, halftone dots and more, in your colors and any size. Free, in the browser, saved as PNG or SVG.",
-			path: "/patterns",
-			image: PATTERNS_PREVIEW_IMAGE,
-		}),
+	beforeLoad: ({ location: { hash, state } }) => {
+		if (hash) {
+			throw redirect({ to: "/patterns/edit", hash, state, replace: true });
+		}
+	},
+	head: () => ({ ...pageHead(PATTERNS_HEAD), scripts: [{ children: PATTERN_ARRIVAL_SCRIPT }] }),
 	component: PatternsRoute,
 });
 
 function PatternsRoute() {
-	return <PatternPage />;
+	return <PatternsHome />;
 }

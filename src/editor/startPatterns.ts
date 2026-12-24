@@ -1,5 +1,5 @@
 import type { ISize } from "#/doc/artboard";
-import { patternKindOf, randomPattern, type TPatternKind } from "#/doc/patterns";
+import { patternKindOf } from "#/doc/patterns";
 import { APP_NAME } from "#/lib/app";
 
 import { PATTERN_EXAMPLES } from "./patternExamples";
@@ -175,29 +175,3 @@ export const patternsOfVisit = (): IPatternsOfVisit => {
 	ofThisVisit ??= choose();
 	return ofThisVisit;
 };
-
-interface IShownKind {
-	kind: TPatternKind;
-	seed: number;
-	/** The version of the generator it's thrown from, so what's added later doesn't change it. */
-	asOf: number;
-}
-
-/** Kinds to press further down the page, each a throw picked by eye. */
-export const SHOWN_KINDS: IShownKind[] = [
-	{ kind: "contours", seed: 4, asOf: 8 },
-	{ kind: "heatmap", seed: 4, asOf: 8 },
-	{ kind: "cubes", seed: 6, asOf: 8 },
-	{ kind: "arches", seed: 2, asOf: 8 },
-	{ kind: "nuIndustrial", seed: 2, asOf: 8 },
-	{ kind: "pixelLand", seed: 39, asOf: 11 },
-	{ kind: "isometricCity", seed: 2, asOf: 10 },
-	{ kind: "opArt", seed: 11, asOf: 9 },
-	{ kind: "guilloche", seed: 20, asOf: 12 },
-	{ kind: "botanical", seed: 14, asOf: 15 },
-	{ kind: "weave", seed: 2, asOf: 9 },
-	{ kind: "engraving", seed: 14, asOf: 13 },
-];
-
-export const pictureOfKind = ({ kind, seed, asOf }: IShownKind) =>
-	pictureAcross(randomPattern(seed, kind, asOf), { width: 960, height: 600 });

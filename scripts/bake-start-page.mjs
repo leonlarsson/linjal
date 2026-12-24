@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * Writes the start page's ready-made pictures and loops (src/ui/home/pictures/), drawn by the app's
- * own display list from the very documents and patterns they open. Without arguments it bakes all
- * of them; name a shelf, and ids on it, to bake only those:
+ * Writes the ready-made pictures and loops of both start pages, the editor's (src/ui/home/pictures/)
+ * and the patterns' (src/ui/patternsHome/pictures/), drawn by the app's own display list from the
+ * very documents and patterns they open. Without arguments it bakes all of them; name a shelf, and
+ * ids on it, to bake only those:
  *
- *   node scripts/bake-start-page.mjs [templates|large|still|kinds] [id …]
+ *   node scripts/bake-start-page.mjs [templates|large|still|offered|colors|kinds|examples] [id …]
  *
  * Needs the dev server (`pnpm dev`, or E2E_BASE_URL) and ffmpeg. CHROMIUM is a path to a browser,
  * where Playwright has none of its own; OUT another folder to write to.
@@ -13,7 +14,9 @@ import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
-const OUT = process.env.OUT ?? new URL("../src/ui/home/pictures", import.meta.url).pathname;
+const folder = (path) => process.env.OUT ?? new URL(`../src/ui/${path}`, import.meta.url).pathname;
+const HOME = folder("home/pictures");
+const PATTERNS_HOME = folder("patternsHome/pictures");
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 
 /**
@@ -35,12 +38,20 @@ const TEMPLATES = {
 /** For a template that isn't listed yet. */
 const USUAL_TEMPLATE = { width: 880, fps: 24, crf: 22, at: 0.3 };
 
-/** The patterns, stills alone: how wide, and how good a picture (of 100). */
+/**
+ * The patterns, stills alone: where they go, how wide, how good a picture (of 100), and their shape,
+ * width by height, where they aren't shown whole. About twice as wide as they're ever shown.
+ */
 const STILLS = {
-	large: { width: 1920, quality: 82 },
-	still: { width: 960, quality: 82 },
-	kinds: { width: 720, quality: 82 },
+	large: { out: HOME, width: 1920, quality: 82 },
+	still: { out: HOME, width: 960, quality: 82 },
+	offered: { out: PATTERNS_HOME, width: 1920, quality: 82 },
+	colors: { out: PATTERNS_HOME, width: 184, quality: 80, shape: 16 / 9.4 },
+	kinds: { out: PATTERNS_HOME, width: 540, quality: 80, shape: 1.6 },
+	examples: { out: PATTERNS_HOME, width: 808, quality: 80 },
 };
+/** The offered one is there for a narrow screen too, by its width. */
+const NARROW = 1200;
 
 const COLORS = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p";
 
@@ -78,17 +89,30 @@ try {
 	await page.goto(`${baseURL}/kit`);
 	const shelves = await page.evaluate(async () => {
 		const { TEMPLATES } = await import("/src/ui/templates.ts");
-		const { LARGE_PIECES, STILL_PIECES, SHOWN_KINDS, pictureOfKind, startPatternOf } = await import(
+		const { LARGE_PIECES, STILL_PIECES, startPatternOf } = await import(
 			"/src/editor/startPatterns.ts"
 		);
+		const home = await import("/src/editor/patternsHome.ts");
+		const { openingOfKind } = await import("/src/editor/kindShowcase.ts");
+		const { PATTERN_EXAMPLES, pictureOfExample } = await import("/src/editor/patternExamples.ts");
 		const { docOfPicture } = await import("/src/editor/patternLink.ts");
 		const { buildDisplayList } = await import("/src/doc/displayList.ts");
 		const { drawDisplayList } = await import("/src/render/drawCanvas.ts");
 		const makers = new Map();
-		const add = (shelf, id, make) => {
+		const add = (shelf, id, make, shown = {}) => {
 			makers.set(`${shelf}/${id}`, make);
-			return [shelf, id];
+			return { shelf, id, ...shown };
 		};
+		/** A kind as its tile shows it: the throw picked for it, else what its own page opens with. */
+		const addKind = (kind) => {
+			const picked = home.FIRST_KINDS.find((one) => one.kind === kind);
+			if (picked) {
+				return add("kinds", kind, () => docOfPicture(home.pictureOfPicked(picked)));
+			}
+			const { example, opensAt, focus } = openingOfKind(kind);
+			return add("kinds", kind, () => docOfPicture(pictureOfExample(example)), { opensAt, focus });
+		};
+		const offered = home.offeredPicture();
 		const listed = [
 			...TEMPLATES.map(({ id, create }) => add("templates", id, create)),
 			...LARGE_PIECES.map((piece) =>
@@ -101,8 +125,17 @@ try {
 					),
 				),
 			),
-			...SHOWN_KINDS.map((shown) =>
-				add("kinds", `${shown.kind}-${shown.seed}`, () => docOfPicture(pictureOfKind(shown))),
+			add("offered", home.OFFERED.kind, () => docOfPicture(offered)),
+			...home
+				.homeColorSets(offered.settings, offered.settings.colors)
+				.map((set, index) =>
+					add("colors", String(index), () => docOfPicture(home.withColorSet(offered, set))),
+				),
+			...home.KINDS_IN_ORDER.map(addKind),
+			...home.SHOWN_EXAMPLES.map(({ id }) =>
+				add("examples", id, () =>
+					docOfPicture(pictureOfExample(PATTERN_EXAMPLES.find((one) => one.id === id))),
+				),
 			),
 		];
 		const made = new Map();
@@ -116,23 +149,27 @@ try {
 			const { width, height, animation } = docOf(key);
 			return { width, height, seconds: animation.duration };
 		};
-		/** The document as large as covers the size, what's over cut off alike on both sides. */
-		window.frameOf = (key, share, { width, height }) => {
+		/** Where along a side the document starts so its focus is as near the middle as it can be. */
+		const startOf = (box, drawn, focus) =>
+			Math.min(Math.max(box / 2 - drawn * focus, box - drawn), 0);
+		/** The document as large as covers the size, what's over cut off: alike on both sides, unless it's said what's kept. */
+		window.frameOf = (key, share, { width, height, focus = [0.5, 0.5] }) => {
 			const doc = docOf(key);
 			const canvas = Object.assign(document.createElement("canvas"), { width, height });
 			const scale = Math.max(width / doc.width, height / doc.height);
-			const left = (doc.width * scale - width) / 2;
+			const left = startOf(width, doc.width * scale, focus[0]);
+			const top = startOf(height, doc.height * scale, focus[1]);
 			drawDisplayList(
 				canvas.getContext("2d"),
 				buildDisplayList(doc, share * doc.animation.duration),
-				[scale, 0, 0, scale, -left, 0],
+				[scale, 0, 0, scale, left, top],
 				{ clipsToArtboard: true },
 			);
 			return canvas.toDataURL("image/png").split(",")[1];
 		};
 		return listed;
 	});
-	for (const [shelf, id] of shelves) {
+	for (const { shelf, id, opensAt, focus } of shelves) {
 		if ((onlyShelf && shelf !== onlyShelf) || (onlyIds.length > 0 && !onlyIds.includes(id))) {
 			continue;
 		}
@@ -148,11 +185,24 @@ try {
 		const loop = template ? { ...template, ...at(template.width) } : null;
 		const still = loop
 			? { quality: 82, ...loop }
-			: { ...STILLS[shelf], ...at(STILLS[shelf].width) };
-		mkdirSync(`${OUT}/${shelf}`, { recursive: true });
-		const file = `${OUT}/${key}`;
-		const webp = ["-c:v", "libwebp", "-quality", String(still.quality), `${file}.webp`];
-		await encode(1, () => frame(still.at ?? 0, still), [], webp);
+			: { ...STILLS[shelf], ...at(STILLS[shelf].width), at: opensAt, focus };
+		if (still.shape) {
+			still.height = 2 * Math.round(still.width / still.shape / 2);
+		}
+		const out = still.out ?? HOME;
+		mkdirSync(`${out}/${shelf}`, { recursive: true });
+		const file = `${out}/${key}`;
+		const writeStill = (size, name) =>
+			encode(
+				1,
+				() => frame(still.at ?? 0, { ...size, focus }),
+				[],
+				["-c:v", "libwebp", "-quality", String(still.quality), name],
+			);
+		await writeStill(still, `${file}.webp`);
+		if (shelf === "offered") {
+			await writeStill(at(NARROW), `${file}-narrow.webp`);
+		}
 		if (loop) {
 			const count = Math.round((doc.seconds / (loop.faster ?? 1)) * loop.fps);
 			await encode(

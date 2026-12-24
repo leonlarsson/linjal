@@ -1,0 +1,24 @@
+/* The page scrolls as one (`data-scrolls`, `styles.css`), the bar staying where it is. */
+.bar {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+}
+
+.page {
+	container-type: inline-size;
+}
+
+/* As wide as the same part of the editor's start page. */
+.below {
+	max-width: min(78cqw + 48px, 1700px);
+	margin: 0 auto;
+	padding: 0 24px 72px;
+}
+
+@media (max-width: 760px) {
+	.below {
+		max-width: none;
+		padding: 0 16px 48px;
+	}
+}

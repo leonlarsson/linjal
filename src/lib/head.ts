@@ -9,6 +9,15 @@ export const PATTERNS_PREVIEW_IMAGE = {
 	alt: "Linjal Patterns. A free background and wallpaper generator",
 };
 
+/** What the patterns say of themselves, on their start page and in the generator alike. */
+export const PATTERNS_HEAD = {
+	title: "Pattern generator",
+	description:
+		"Make a background or wallpaper in seconds: triangles, shards, waves, halftone dots and more, in your colors and any size. Free, in the browser, saved as PNG, SVG, GIF or video.",
+	path: "/patterns",
+	image: PATTERNS_PREVIEW_IMAGE,
+};
+
 interface IPageHead {
 	/** The page's own name, given before the app's, or nothing for the app's first page. */
 	title?: string;

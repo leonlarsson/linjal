@@ -21,17 +21,18 @@ const useHeadText = (name: "title" | "description") =>
  * What a page says where its scripts don't run: its name and what it is, and where else to go.
  * Almost every page here is made in the browser, so without this the server sends an empty one,
  * which is all that many search engines and link readers ever see. A browser that runs the page
- * never shows it. The pattern generator's links to the page about each kind; those say it all
- * themselves, so there's nothing to add there.
+ * never shows it. The pattern generator's links to the page about each kind; those pages and the
+ * patterns' start page say it all themselves, so there's nothing to add there.
  */
 export const WithoutScripts = () => {
 	const title = useHeadText("title");
 	const description = useHeadText("description");
 	const isOfPatterns = useMatches({
-		select: (matches) => matches.some((match) => match.routeId === "/patterns"),
+		select: (matches) => matches.some((match) => match.routeId === "/patterns_/edit"),
 	});
 	const saysItself = useMatches({
-		select: (matches) => matches.some((match) => match.routeId === "/patterns_/$kind"),
+		select: (matches) =>
+			matches.some(({ routeId }) => routeId === "/patterns" || routeId === "/patterns_/$kind"),
 	});
 	if (saysItself) {
 		return null;

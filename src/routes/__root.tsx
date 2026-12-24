@@ -79,10 +79,12 @@ export const Route = createRootRoute({
 function RootDocument({ children }: { children: ReactNode }) {
 	// A page to read scrolls as one; the rest are the window's height, their panels scrolling.
 	const isToRead = useMatches({
-		select: (matches) => matches.some((match) => match.routeId === "/patterns_/$kind"),
+		select: (matches) =>
+			matches.some(({ routeId }) => routeId === "/patterns" || routeId === "/patterns_/$kind"),
 	});
 	return (
-		<html lang="en" data-scrolls={isToRead || undefined}>
+		// A script in a page's head may say something here first (`lib/patternArrival.ts`).
+		<html lang="en" data-scrolls={isToRead || undefined} suppressHydrationWarning>
 			<head>
 				<HeadContent />
 			</head>

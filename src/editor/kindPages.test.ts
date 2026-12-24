@@ -19,6 +19,12 @@ describe("the page of each kind", () => {
 		}
 	});
 
+	it("never takes an address that's another page's, or kept for one", () => {
+		const taken = ["edit", "examples", "overprint", "explore", "slice"];
+		expect(taken.filter((name) => kindOfSlug(name) !== null)).toEqual([]);
+		expect(PATTERN_KINDS.filter(({ id }) => taken.includes(id.toLowerCase()))).toEqual([]);
+	});
+
 	it("is found however its address is written, and an unknown one is of no kind", () => {
 		expect(kindOfSlug("Heat_Map")).toBe("heatmap");
 		expect(kindOfSlug("nuindustrial")).toBe("nuIndustrial");

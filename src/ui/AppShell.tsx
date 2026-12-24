@@ -51,11 +51,11 @@ import { APP_NAME } from "#/lib/app";
 import { openingTimeOf } from "#/render/openingTime";
 import { Viewport } from "#/render/Viewport";
 
-import { EditorAboutDialog } from "./AboutDialog";
 import { AppMenuBar } from "./AppMenuBar";
 import { BottomBar } from "./BottomBar";
 import { Commands } from "./Commands";
 import { EaseDialog } from "./EaseDialog";
+import { EditorAboutDialog } from "./EditorAboutDialog";
 import { ExportDialog } from "./ExportDialog";
 import { GuideDialog } from "./GuideDialog";
 import { GuidePositionDialog } from "./GuidePositionDialog";
@@ -722,11 +722,8 @@ export const AppShell = () => {
 		setLinkAddressLeaver(() => void navigate({ to: "/", replace: true }));
 		// A pattern handed over from here is one the site offered: there's no link to go back to.
 		setPatternPageGoer(
-			(link) =>
-				void navigate({
-					to: "/patterns",
-					...(link && { hash: link, state: { isOfferedPattern: true } }),
-				}),
+			({ to, link }) =>
+				void navigate({ to, ...(link && { hash: link, state: { isOfferedPattern: true } }) }),
 		);
 	}, [navigate]);
 

@@ -35,6 +35,7 @@ import { firstPattern } from "#/editor/firstPatterns";
 import { kindOfPicture } from "#/editor/kindShowcase";
 import { readPatternView, rememberPatternView, type TPatternView } from "#/editor/patternChoices";
 import { straightTileOf } from "#/editor/patternCss";
+import { patternInHand } from "#/editor/patternInHand";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
@@ -52,12 +53,7 @@ import {
 	wholeSizeOf,
 } from "#/editor/patternLink";
 import { readSettingsMode, type TPatternSettings } from "#/editor/patterns";
-import {
-	lastPatternLink,
-	openOnArrival,
-	readKeptSoon,
-	rememberPatternPage,
-} from "#/editor/persistence";
+import { openOnArrival, readKeptSoon } from "#/editor/persistence";
 import {
 	historyFor,
 	type IPictureHistory,
@@ -67,7 +63,6 @@ import {
 } from "#/editor/pictureHistory";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
-import { type ITabSteps, readTabSteps, tabStepsKeeper } from "#/editor/tabSteps";
 import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
@@ -137,6 +132,7 @@ import { TopBar } from "./TopBar";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useStackedLayout, useTinyLayout } from "./useMediaQuery";
+import { usePatternKept } from "./usePatternKept";
 import { usePatternPlayback } from "./usePatternPlayback";
 import { usePictureHistory } from "./usePictureHistory";
 import { usePrintKey } from "./usePrintKey";
@@ -229,11 +225,8 @@ const openingOf = (): IOpening => {
 		height: SIZES[0].height,
 	};
 	const fromLink = patternFromLink(window.location.hash, fallback);
-	const inTab: ITabSteps | null = pageHistory.history
-		? { history: pageHistory.history, linked: pageHistory.linked }
-		: readTabSteps(fallback);
-	const last = inTab ? null : patternFromLink(lastPatternLink(), fallback);
-	const history = inTab?.history ?? (last && startHistory(last));
+	const inHand = patternInHand(fallback);
+	const history = inHand?.history ?? null;
 	if (fromLink) {
 		// One picked on another page of the site is no link to go back to: undo has all there was.
 		const { isOfferedPattern, opensAt = 0 } = window.history.state ?? {};
@@ -248,7 +241,7 @@ const openingOf = (): IOpening => {
 	return {
 		history: history ?? startHistory(fallback),
 		fromLink,
-		linked: inTab?.linked ?? null,
+		linked: inHand?.linked ?? null,
 		startsAt: 0,
 	};
 };
@@ -1153,7 +1146,7 @@ const SharedPatternView = ({ id }: { id: string }) => {
 			expiresAt={expiresAt}
 			isSmall={isSmall}
 			onClose={close}
-			onEdit={() => void navigate({ to: "/patterns", hash: patternToLink(picture) })}
+			onEdit={() => void navigate({ to: "/patterns/edit", hash: patternToLink(picture) })}
 		/>
 	);
 };
@@ -1423,26 +1416,14 @@ const OwnPatternPage = () => {
 			// A browser that keeps nothing still resizes for this visit.
 		}
 	};
-	// The pattern in view is kept in this browser, so a later visit opens on it, and the address
-	// stays clean: a link that brought one is taken off once it's applied.
+	usePatternKept({ past, picture, future, linked: linkedPicture });
+	// The address stays clean: a link that brought a pattern is taken off once it's applied.
 	// Copy link makes the link to send.
 	useEffect(() => {
-		rememberPatternPage(patternToLink(picture));
 		if (window.location.hash) {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		}
 	}, [picture]);
-	// The steps to it are kept for the tab, so loading the page again comes back to them.
-	const keeper = useRef<ReturnType<typeof tabStepsKeeper> | null>(null);
-	useEffect(() => {
-		const made = tabStepsKeeper();
-		keeper.current = made;
-		return made.stop;
-	}, []);
-	useEffect(() => {
-		pageHistory.linked = linkedPicture;
-		keeper.current?.soon();
-	}, [past, picture, future, linkedPicture]);
 	const kindInHand = kindOfPicture(picture);
 	const kindName = kindInHand && patternKindOf(kindInHand).name;
 	// The editor is a click away: what it opens on is read in the meantime.
@@ -1624,7 +1605,7 @@ const OwnPatternPage = () => {
 						<>
 							<h1 className={styles.title}>Patterns</h1>
 
-							<PageSwitch current="patterns" />
+							<PageSwitch current="generator" />
 
 							{/* On a phone the cup is at the right of the name's row. */}
 							{isNarrow && (

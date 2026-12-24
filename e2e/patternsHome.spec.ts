@@ -1,0 +1,156 @@
+import type { Page } from "@playwright/test";
+
+import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
+
+import { expect, test } from "./editor";
+
+const KIND_COUNT = Object.keys(PATTERN_KIND_PAGES).length;
+
+const linkTo = (kind: string) =>
+	Buffer.from(
+		JSON.stringify({ v: 15, pattern: { kind, seed: 5 }, width: 960, height: 540 }),
+	).toString("base64url");
+
+/** The pattern this browser keeps, by its kind, or null for none. */
+const kept = (page: Page) =>
+	page.evaluate(() => {
+		const link = Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1];
+		return link
+			? JSON.parse(atob(link.replace(/-/g, "+").replace(/_/g, "/"))).pattern
+			: (null as { kind: string; colors: string[] } | null);
+	});
+
+const isAt = (page: Page, path: string) =>
+	expect(page).toHaveURL((url) => url.pathname === path && url.hash === "");
+
+/** The start page is the browser's: what's in hand is known, and its buttons work. */
+const isReady = (page: Page) =>
+	expect(page.getByRole("region", { name: "Pattern generator" })).not.toHaveAttribute(
+		"data-unknown",
+	);
+
+const kindInHand = (page: Page) =>
+	page.getByRole("group", { name: "Pattern", exact: true }).locator("[aria-pressed=true]");
+
+test("a newcomer works on the pattern right there and takes it along to the generator and back", async ({
+	page,
+}) => {
+	await page.goto("/patterns");
+	await isReady(page);
+	// Looking at it leaves nothing behind.
+	expect(await kept(page)).toBeNull();
+	const open = page.getByRole("link", { name: "Open pattern generator" });
+	await expect(open).toHaveAttribute("href", /^\/patterns\/edit#\w/);
+
+	await page.getByRole("button", { name: "Ember" }).click();
+	await expect(page.locator("main canvas").first()).toBeVisible({ timeout: 20_000 });
+	await expect.poll(async () => (await kept(page))?.kind).toBe("isometricCity");
+	const colored = await kept(page);
+	await page.getByRole("button", { name: "Randomize" }).click();
+	await expect.poll(() => kept(page)).not.toEqual(colored);
+	await page.getByRole("button", { name: "Undo" }).click();
+	await expect.poll(() => kept(page)).toEqual(colored);
+
+	await open.click();
+	await isAt(page, "/patterns/edit");
+	await expect(kindInHand(page)).toHaveText("Isometric city");
+	expect(await kept(page)).toEqual(colored);
+	await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
+
+	// Patterns, from the generator, is the start page, which goes on with what's in hand.
+	await page.getByRole("link", { name: "Patterns", exact: true }).click();
+	await isAt(page, "/patterns");
+	await expect(page.getByRole("link", { name: "Continue" })).toHaveAttribute(
+		"href",
+		"/patterns/edit",
+	);
+	await page.goBack();
+	await isAt(page, "/patterns/edit");
+});
+
+test("the start page shows a pattern of one's own at once, never another first", async ({
+	page,
+}) => {
+	await page.goto(`/patterns#${linkTo("weave")}`);
+	await expect.poll(async () => (await kept(page))?.kind).toBe("weave");
+	await page.goto("/patterns");
+	await isReady(page);
+	await expect(page.getByRole("link", { name: "Open this pattern: Weave" })).toBeVisible();
+	await expect(page.locator("main a > img[srcset]")).toHaveCount(0);
+	// Patterns in the top bar elsewhere goes past it, and a reload in the generator stays there.
+	await page.goto("/patterns/cubes");
+	const patterns = page.getByRole("link", { name: "Patterns", exact: true });
+	await expect(patterns).toHaveAttribute("href", "/patterns/edit");
+	await patterns.click();
+	await isAt(page, "/patterns/edit");
+	await page.reload();
+	await isAt(page, "/patterns/edit");
+	await expect(kindInHand(page)).toHaveText("Weave");
+});
+
+test("a pattern after the start page's address opens in the generator, however it gets there", async ({
+	page,
+}) => {
+	const shown: string[] = [];
+	await page.exposeFunction("saysShown", (path: string) => shown.push(path));
+	// What's ever seen on the way there.
+	await page.addInitScript(() => {
+		const look = () => {
+			const title = document.querySelector("h1");
+			if (title && getComputedStyle(title).visibility === "visible") {
+				(window as unknown as { saysShown: (path: string) => void }).saysShown(location.pathname);
+				return;
+			}
+			requestAnimationFrame(look);
+		};
+		requestAnimationFrame(look);
+	});
+	await page.goto(`/patterns#${linkTo("weave")}`);
+	await isAt(page, "/patterns/edit");
+	await expect(kindInHand(page)).toHaveText("Weave");
+	await expect.poll(() => shown).toEqual(["/patterns/edit"]);
+	await expect(page.getByRole("button", { name: "Back to link" })).toBeVisible();
+
+	await page.goto(`/mönster#${linkTo("cubes")}`);
+	await isAt(page, "/patterns/edit");
+	await expect(kindInHand(page)).toHaveText("Cubes");
+
+	// Pasted into the address bar of the start page itself, which then isn't loaded again.
+	await page.goto("/patterns");
+	await isReady(page);
+	await page.evaluate((link) => {
+		location.hash = link;
+	}, linkTo("scales"));
+	await isAt(page, "/patterns/edit");
+	await expect(kindInHand(page)).toHaveText("Scales");
+});
+
+test("the start page is all there without scripts, each kind a link to its page", async ({
+	browser,
+	request,
+}) => {
+	const html = await (await request.get("/patterns")).text();
+	expect(html).toContain("<title>Pattern generator — Linjal</title>");
+	expect(html).toContain('<link rel="canonical" href="https://linjal.app/patterns"/>');
+	expect(html.match(/href="\/patterns\/[a-z-]+"/g)?.length).toBeGreaterThanOrEqual(KIND_COUNT);
+	const context = await browser.newContext({ javaScriptEnabled: false });
+	const page = await context.newPage();
+	await page.goto("/patterns");
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pattern generator");
+	await page.getByRole("link", { name: "Sashiko", exact: true }).click();
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sashiko");
+	await context.close();
+});
+
+test("Show all shows every kind, and coming back finds them out", async ({ page }) => {
+	await page.goto("/patterns");
+	await isReady(page);
+	const kinds = page.getByRole("region", { name: "Kinds" });
+	await expect(kinds.getByRole("link")).toHaveCount(12);
+	await kinds.getByRole("button", { name: /^Show all/ }).click();
+	await expect(kinds.getByRole("link")).toHaveCount(KIND_COUNT);
+	await kinds.getByRole("link", { name: "Sashiko" }).click();
+	await isAt(page, "/patterns/sashiko");
+	await page.goBack();
+	await expect(kinds.getByRole("link")).toHaveCount(KIND_COUNT);
+});

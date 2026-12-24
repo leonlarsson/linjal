@@ -55,7 +55,7 @@ test("a line drawn on the start page becomes heat maps, and opens in the editor 
 	await expect(made).toHaveCount(4);
 	// Each opens as the pattern it is, and the lines are still there on coming back.
 	await made.first().click();
-	await page.waitForURL((url) => url.pathname === "/patterns" && url.hash === "");
+	await page.waitForURL((url) => url.pathname === "/patterns/edit" && url.hash === "");
 	await expect(
 		page
 			.getByRole("group", { name: "Pattern", exact: true })
@@ -107,7 +107,7 @@ test("what turns by itself in the place to draw can be paused, and turned again"
 test("a pattern on the start page opens in the pattern generator", async ({ page }) => {
 	await openEditor(page, "/", true);
 	await page.getByRole("link", { name: "Open Contours in pattern generator" }).click();
-	await page.waitForURL((url) => url.pathname === "/patterns" && url.hash === "");
+	await page.waitForURL((url) => url.pathname === "/patterns/edit" && url.hash === "");
 	await expect(
 		page
 			.getByRole("group", { name: "Pattern", exact: true })

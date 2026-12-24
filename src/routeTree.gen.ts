@@ -21,6 +21,7 @@ import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiStartersRouteImport } from './routes/api/starters'
 import { Route as PIdRouteImport } from './routes/p.$id'
 import { Route as PatternsKindRouteImport } from './routes/patterns_.$kind'
+import { Route as PatternsEditRouteImport } from './routes/patterns_.edit'
 import { Route as EditorDIdRouteImport } from './routes/_editor.d.$id'
 import { Route as EditorTemplateIdRouteImport } from './routes/_editor.template.$id'
 import { Route as ApiStartersIdRouteImport } from './routes/api/starters.$id'
@@ -88,6 +89,11 @@ const PatternsKindRoute = PatternsKindRouteImport.update({
   path: '/patterns/$kind',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PatternsEditRoute = PatternsEditRouteImport.update({
+  id: '/patterns_/edit',
+  path: '/patterns/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EditorDIdRoute = EditorDIdRouteImport.update({
   id: '/d/$id',
   path: '/d/$id',
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/api/starters': typeof ApiStartersRouteWithChildren
   '/p/$id': typeof PIdRoute
   '/patterns/$kind': typeof PatternsKindRoute
+  '/patterns/edit': typeof PatternsEditRoute
   '/d/$id': typeof EditorDIdRoute
   '/template/$id': typeof EditorTemplateIdRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByTo {
   '/api/starters': typeof ApiStartersRouteWithChildren
   '/p/$id': typeof PIdRoute
   '/patterns/$kind': typeof PatternsKindRoute
+  '/patterns/edit': typeof PatternsEditRoute
   '/': typeof EditorIndexRoute
   '/d/$id': typeof EditorDIdRoute
   '/template/$id': typeof EditorTemplateIdRoute
@@ -177,6 +185,7 @@ export interface FileRoutesById {
   '/api/starters': typeof ApiStartersRouteWithChildren
   '/p/$id': typeof PIdRoute
   '/patterns_/$kind': typeof PatternsKindRoute
+  '/patterns_/edit': typeof PatternsEditRoute
   '/_editor/': typeof EditorIndexRoute
   '/_editor/d/$id': typeof EditorDIdRoute
   '/_editor/template/$id': typeof EditorTemplateIdRoute
@@ -200,6 +209,7 @@ export interface FileRouteTypes {
     | '/api/starters'
     | '/p/$id'
     | '/patterns/$kind'
+    | '/patterns/edit'
     | '/d/$id'
     | '/template/$id'
     | '/api/starters/$id'
@@ -219,6 +229,7 @@ export interface FileRouteTypes {
     | '/api/starters'
     | '/p/$id'
     | '/patterns/$kind'
+    | '/patterns/edit'
     | '/'
     | '/d/$id'
     | '/template/$id'
@@ -240,6 +251,7 @@ export interface FileRouteTypes {
     | '/api/starters'
     | '/p/$id'
     | '/patterns_/$kind'
+    | '/patterns_/edit'
     | '/_editor/'
     | '/_editor/d/$id'
     | '/_editor/template/$id'
@@ -262,6 +274,7 @@ export interface RootRouteChildren {
   ApiStartersRoute: typeof ApiStartersRouteWithChildren
   PIdRoute: typeof PIdRoute
   PatternsKindRoute: typeof PatternsKindRoute
+  PatternsEditRoute: typeof PatternsEditRoute
   ApiUserDocsIdRoute: typeof ApiUserDocsIdRoute
   ApiUserPatternsIdRoute: typeof ApiUserPatternsIdRoute
   ApiUserDocsIndexRoute: typeof ApiUserDocsIndexRoute
@@ -352,6 +365,13 @@ declare module '@tanstack/react-router' {
       path: '/patterns/$kind'
       fullPath: '/patterns/$kind'
       preLoaderRoute: typeof PatternsKindRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patterns_/edit': {
+      id: '/patterns_/edit'
+      path: '/patterns/edit'
+      fullPath: '/patterns/edit'
+      preLoaderRoute: typeof PatternsEditRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_editor/d/$id': {
@@ -445,6 +465,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiStartersRoute: ApiStartersRouteWithChildren,
   PIdRoute: PIdRoute,
   PatternsKindRoute: PatternsKindRoute,
+  PatternsEditRoute: PatternsEditRoute,
   ApiUserDocsIdRoute: ApiUserDocsIdRoute,
   ApiUserPatternsIdRoute: ApiUserPatternsIdRoute,
   ApiUserDocsIndexRoute: ApiUserDocsIndexRoute,
