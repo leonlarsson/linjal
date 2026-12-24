@@ -65,6 +65,7 @@ import type {
 	TFollow,
 	TGroup,
 	TPaint,
+	TPoint,
 	TShape,
 	TTrail,
 	TTransform,
@@ -990,20 +991,32 @@ const maskPathOf = (mask: IPosedShape): TPath => {
 
 /** The box around a shape's points and curve handles, in its own space. */
 export const localBoundsOf = (shape: Pick<TShape, "points" | "edges">): IBounds => {
-	const spots: TVec[] = shape.points.map((point) => [point.x, point.y]);
-	const curved = shape.edges.filter((edge) => edge.handleA || edge.handleB);
-	const byId = new Map(curved.length > 0 ? shape.points.map((point) => [point.id, point]) : []);
-	for (const edge of curved) {
-		const a = byId.get(edge.a);
-		const b = byId.get(edge.b);
-		if (a && edge.handleA) {
-			spots.push([a.x + edge.handleA[0] / 1.5, a.y + edge.handleA[1] / 1.5]);
+	const box = { ...EMPTY_BOUNDS };
+	const take = (x: number, y: number) => {
+		box.minX = Math.min(box.minX, x);
+		box.minY = Math.min(box.minY, y);
+		box.maxX = Math.max(box.maxX, x);
+		box.maxY = Math.max(box.maxY, y);
+	};
+	for (const point of shape.points) {
+		take(point.x, point.y);
+	}
+	let pointById: Map<string, TPoint> | null = null;
+	for (const { a: from, b: to, handleA, handleB } of shape.edges) {
+		if (!handleA && !handleB) {
+			continue;
 		}
-		if (b && edge.handleB) {
-			spots.push([b.x + edge.handleB[0] / 1.5, b.y + edge.handleB[1] / 1.5]);
+		pointById ??= new Map(shape.points.map((point) => [point.id, point]));
+		const a = pointById.get(from);
+		const b = pointById.get(to);
+		if (a && handleA) {
+			take(a.x + handleA[0] / 1.5, a.y + handleA[1] / 1.5);
+		}
+		if (b && handleB) {
+			take(b.x + handleB[0] / 1.5, b.y + handleB[1] / 1.5);
 		}
 	}
-	return spots.length > 0 ? boundsOf(spots) : EMPTY_BOUNDS;
+	return box;
 };
 
 /**
