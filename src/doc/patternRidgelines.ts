@@ -221,14 +221,14 @@ const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } =
 		const down = along / distance;
 		const narrower = view.widthAt(down);
 		const heights = heightAt(at, { label, along, down, scale, narrower, places });
-		const trembles = trembleAt(label, scale, places);
 		const swing = land.tremble * shorter * 0.014 * scale * shown;
+		const trembles = swing === 0 ? null : trembleAt(label, scale, places);
 		const ys = new Float64Array(heights.length);
 		for (let i = 0; i < ys.length; i++) {
 			heights[i] *= lifted;
 			const off = (2 * i) / (ys.length - 1) - 1;
 			const bowed = land.horizonCurve * off * off * height * 0.25;
-			ys[i] = base + bowed - heights[i] * rise - trembles[i] * swing;
+			ys[i] = base + bowed - heights[i] * rise - (trembles ? trembles[i] * swing : 0);
 		}
 		const middle = box.minX + width * 0.5 - windAt(at) * options.size * scale;
 		const apart = ((right - left) / Math.max(land.crossLineCount, 1)) * scale;
@@ -328,6 +328,39 @@ const LANDS: Partial<Record<string, (spot: ISpot, ground: IGround) => number>> =
 	},
 };
 
+/** What of a line in waves stays as it is while they run: worked out once, not for every frame. */
+interface IStillLine {
+	/** How rough the line is at each place, and how much of its waves the land takes there. */
+	roughs: Float64Array;
+	shares: Float64Array;
+	/** The roughness what stands on the land asked for, in the order it did. */
+	asked: number[];
+	trembles: Float64Array;
+}
+
+let stillKept: { key: string; lines: Map<number, Partial<IStillLine>> } | null = null;
+
+/**
+ * What's kept of each line in waves, by its number, while nothing but the waves moves: all of a
+ * land's settings but how far they've run, and its colors, are the same as last time. The lines of
+ * any other land move on over it, so nothing of them is.
+ */
+const stillLinesOf = (options: TPatternOptions) => {
+	if (!isWaved(options)) {
+		return null;
+	}
+	const key = JSON.stringify({ ...options, flowShift: 0, colors: null });
+	if (stillKept?.key !== key) {
+		stillKept = { key, lines: new Map() };
+	}
+	const { lines } = stillKept;
+	return (label: number) => {
+		const line = lines.get(label) ?? {};
+		lines.set(label, line);
+		return line;
+	};
+};
+
 /** How many layers the land's roughness has at most, and how each goes round as the land drifts. */
 const ROUGH_LAYERS = 6;
 const DRIFT_PACES = [1, -1, 2, -3, 2, -1];
@@ -409,6 +442,7 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 		wound: windsAt(front + further) - windsAt(further),
 	});
 	const own = options.height / tallestOf(options);
+	const stillOf = stillLinesOf(options);
 	const wavesOf = isWaved(options)
 		? lineWavesOf(options, noise, { many, drift: [slowX, slowY] })
 		: null;
@@ -441,17 +475,28 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 					ground,
 				);
 		}
-		const waveAt = wavesOf?.({ label, along: seen.along });
-		const swells = waveAt ? new Float64Array(xs.length) : null;
-		for (let i = 0; waveAt && swells && i < xs.length; i++) {
-			const along = (xs[i] - cx) / apart + wind;
-			const beside = (xs[i] - cx) / (half * seen.narrower);
-			const rough =
-				stray > 0 ? roughAt(along, cos * round, sin * round + 5.3, apart / finest) : 0.5;
-			const { swell, share } = waveAt({ along, beside, rough });
-			swells[i] = swell;
-			heights[i] = own * swell * share;
+		const waves = wavesOf?.({ label, along: seen.along });
+		const still = stillOf?.(label);
+		const swells = waves ? new Float64Array(xs.length) : null;
+		if (waves && swells && still) {
+			still.roughs ??= Float64Array.from(xs, (x) =>
+				stray > 0
+					? roughAt((x - cx) / apart + wind, cos * round, sin * round + 5.3, apart / finest)
+					: 0.5,
+			);
+			still.shares ??= Float64Array.from(xs, (x) =>
+				waves.shareAt((x - cx) / (half * seen.narrower)),
+			);
+			const { roughs, shares } = still;
+			for (let i = 0; i < xs.length; i++) {
+				swells[i] = waves.swellAt((xs[i] - cx) / apart + wind, roughs[i]);
+				heights[i] = own * swells[i] * shares[i];
+			}
 		}
+		// It's asked at the same places in the same order each time, so what it was goes by that.
+		const answers = still?.asked;
+		const asked: number[] = [];
+		let next = 0;
 		raise(heights, {
 			xs,
 			down,
@@ -460,25 +505,51 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 			wind,
 			swells,
 			// Its peaks stay as they are while the land is looked at farther on.
-			roughAt: (along, fineness) =>
-				roughAt(along, Math.cos(at.turn) * round, Math.sin(at.turn) * round, fineness),
+			roughAt: (along, fineness) => {
+				if (answers) {
+					return answers[next++];
+				}
+				const rough = roughAt(
+					along,
+					Math.cos(at.turn) * round,
+					Math.sin(at.turn) * round,
+					fineness,
+				);
+				if (still) {
+					asked.push(rough);
+				}
+				return rough;
+			},
 		});
+		if (still && !answers) {
+			still.asked = asked;
+		}
 		return heights;
 	};
 	return { heightAt, windAt };
 };
 
 /** Gives how a line trembles at each place, about -1 to 1: a line's own, wherever it is. */
-const tremblesOf = ({ seed, box, size }: TPatternOptions) => {
+const tremblesOf = (options: TPatternOptions) => {
+	const { seed, box, size } = options;
 	const noise = spaceNoise(seed + 977);
+	const stillOf = stillLinesOf(options);
 	const middle = (box.minX + box.maxX) / 2;
 	const shorter = Math.min(box.maxX - box.minX, box.maxY - box.minY);
 	return (label: number, scale: number, { xs, finest }: IPlaces) => {
+		const still = stillOf?.(label);
+		if (still?.trembles) {
+			return still.trembles;
+		}
 		const apart = Math.max(clamp(size * 0.45, shorter * 0.015, shorter * 0.09) * scale, finest * 2);
-		return Float64Array.from(xs, (x) => {
+		const trembles = Float64Array.from(xs, (x) => {
 			const at = (x - middle) / apart;
 			return noise(at, label * 5.37 + 0.5, 0.5) + 0.5 * noise(at * 2.3, label * 5.37 + 0.5, 9.5);
 		});
+		if (still) {
+			still.trembles = trembles;
+		}
+		return trembles;
 	};
 };
 
@@ -1160,6 +1231,28 @@ const curveAt = (a: number, leanA: number, b: number, leanB: number, t: number) 
 	);
 };
 
+/** How much `curveAt()` takes of each end and of how it leans there, at each of the finer places. */
+const FINER_SHARES = Array.from({ length: FINER }, (_, k) => {
+	const t = k / FINER;
+	const [t2, t3] = [t * t, t * t * t];
+	return [2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, 3 * t2 - 2 * t3, t3 - t2];
+});
+
+/** Where a line lies at every finer place between two of its places (`yBetween()`), put in `fine`. */
+const finelyBetween = (ys: Float64Array, from: number, to: number, fine: Float64Array) => {
+	const last = ys.length - 1;
+	for (let k = 0; k < FINER; k++) {
+		const [ofA, ofLeanA, ofB, ofLeanB] = FINER_SHARES[k];
+		for (let i = from; i < to; i++) {
+			const [a, b] = [ys[i], ys[i + 1]];
+			const leanA = (b - ys[i === 0 ? 0 : i - 1]) / 2;
+			const leanB = (ys[i + 2 > last ? last : i + 2] - a) / 2;
+			fine[i * FINER + k] = a * ofA + leanA * ofLeanA + b * ofB + leanB * ofLeanB;
+		}
+	}
+	fine[to * FINER] = ys[to];
+};
+
 /** A straight piece of a line that crosses the others: where it starts, and where it ends. */
 type TPiece = [TVec, TVec];
 
@@ -1279,18 +1372,15 @@ const seenOf = (
 		const [begins, ends] = [span[0] * FINER, span[1] * FINER];
 		seenNets[one] = nets[one].flatMap(seenPiece);
 		seenSides[one] = (sides[one] ?? []).flatMap(seenPiece);
-		for (let i = 0; i < count; i++) {
-			for (let k = 0; k < FINER; k++) {
-				fine[i * FINER + k] = yBetween(ys, i, k / FINER);
-			}
-		}
-		fine[count * FINER] = ys[count];
+		finelyBetween(ys, Math.floor(span[0]), Math.ceil(span[1]), fine);
 		// How far in sight each place is: over the nearer land, and under the picture's top.
 		const clearAt = (i: number) => Math.min(skyline[i] - fine[i], fine[i] - minY);
 		const [first, last] = [Math.ceil(begins), Math.floor(ends)];
 		let from: number | null = clearAt(first) > 0 ? begins : null;
+		let clear = clearAt(first);
 		for (let i = first + 1; i <= last; i++) {
-			const [before, clear] = [clearAt(i - 1), clearAt(i)];
+			const before = clear;
+			clear = clearAt(i);
 			if (clear > 0 && from === null) {
 				from = i - 1 + before / (before - clear);
 			} else if (clear <= 0 && from !== null) {

@@ -1,4 +1,4 @@
-import { clamp, lerp, mod, seededRandom, TAU } from "#/lib/math";
+import { clamp, lerp, mod, seededRandom } from "#/lib/math";
 
 import type { TPatternOptions } from "./patternParts";
 
@@ -39,8 +39,8 @@ const smoothly = (from: number, to: number, value: number) => {
 
 /** How high a wave is at a share of its length, 1 at its crest: rounded, or pointed when sharp. */
 const crestAt = (share: number, sharpness: number) => {
-	const round = 0.5 + 0.5 * Math.cos(share * TAU);
-	return lerp(round, 1 - Math.abs(Math.sin(share * TAU * 0.5)), sharpness);
+	const off = Math.sin(share * Math.PI);
+	return 1 - lerp(off * off, Math.abs(off), sharpness);
 };
 
 export interface IWavedLine {
@@ -49,18 +49,12 @@ export interface IWavedLine {
 	along: number;
 }
 
-export interface IWavedSpot {
-	/** How far along the land it is from its middle, in times the land's size, and in times its half. */
-	along: number;
-	beside: number;
-	/** How rough it is there, from 0 to about 1. */
-	rough: number;
-}
-
 /**
- * Gives a line's own waves at its places, from 0 to about 1 (`swell`), and how much of them the
- * land takes there (`share`): most in its middle, and none at its ends. What stands on the land can
- * be made of the same waves, wherever it is.
+ * Gives a line's own waves at its places, from 0 to about 1 (`swellAt()`, by how far along the land
+ * it is from its middle in times the land's size, and how rough it is there), and how much of them
+ * the land takes (`shareAt()`, by how far from its middle it is in times its half): most in its
+ * middle, and none at its ends. That share stays as it is while the waves run. What stands on the
+ * land can be made of the same waves, wherever it is.
  */
 export const lineWavesOf = (
 	options: TPatternOptions,
@@ -94,15 +88,16 @@ export const lineWavesOf = (
 		);
 		const depth = many === 1 ? 1 : smoothly(-0.02, 0.42, along) * (1 - smoothly(0.42, 1.02, along));
 		const high = clamp(0.86 + tall * 0.75, 0.25, 1.25);
-		return ({ along: at, beside, rough }: IWavedSpot) => {
-			let sum = 0;
-			for (const { height, length, shift } of own) {
-				sum += height * crestAt(at / length + shift, land.sharpness);
-			}
-			return {
-				swell: high * Math.max(sum * 1.15 + (rough - 0.5) * 0.5 * stray, 0),
-				share: depth * Math.exp(-2.4 * (beside / reach) ** 2),
-			};
+		return {
+			swellAt: (at: number, rough: number) => {
+				let sum = 0;
+				for (let i = 0; i < own.length; i++) {
+					const { height, length, shift } = own[i];
+					sum += height * crestAt(at / length + shift, land.sharpness);
+				}
+				return high * Math.max(sum * 1.15 + (rough - 0.5) * 0.5 * stray, 0);
+			},
+			shareAt: (beside: number) => depth * Math.exp(-2.4 * (beside / reach) ** 2),
 		};
 	};
 };

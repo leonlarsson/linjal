@@ -358,6 +358,17 @@ describe("a flight over the land", () => {
 		}
 	});
 
+	it("draws a moment of the waves alike, whatever was drawn before it", () => {
+		const own = { tremble: 0.4, ...MET };
+		const at = (flowShift: number, seed = 3) =>
+			drawn({ ...withLand(own, { variant: "waves", stray: 0.5, seed }), flowShift });
+		const first = at(0.3);
+		at(0.3, 4);
+		at(0.1);
+		expect(at(0.3) === first).toBe(true);
+		expect(at(0.1) === first).toBe(false);
+	});
+
 	it("drifts out and comes back", () => {
 		const settings = withLand({}, { variant: "range" });
 		expect(drawn({ ...settings, fieldShift: 1 }) === drawn(settings)).toBe(true);
