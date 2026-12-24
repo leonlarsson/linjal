@@ -189,7 +189,7 @@ export const base64Of = (bytes: Uint8Array) => {
 
 const dataUrls = new Map<string, string>();
 
-/** The tile as a PNG data URL (the last few kept: an animated SVG asks once per frame). */
+/** The tile as a PNG data URL (the last few kept, for whoever asks again for each picture it makes). */
 export const grainDataUrl = ({ color, backgroundColor, strength, seed }: IGrainLook) => {
 	const key = `${color}|${backgroundColor}|${strength}|${seed}`;
 	const known = dataUrls.get(key);
