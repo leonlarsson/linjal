@@ -1,22 +1,20 @@
 /* The page about one kind of pattern: its picture across the top, a few words, then more pictures. */
 
-.page {
-	display: flex;
-	flex-direction: column;
-	height: 100dvh;
+/* The page scrolls as one (`data-scrolls`, `styles.css`), the bar staying where it is. */
+.bar {
+	position: sticky;
+	top: 0;
+	z-index: 1;
 }
 
-.scroller {
-	flex: 1;
-	min-height: 0;
-	overflow-y: auto;
+.page {
 	--gutter: clamp(16px, 4vw, 56px);
 }
 
 /* As tall as leaves the words under it in view, and never taller than the picture is by itself. */
 .hero {
 	position: relative;
-	height: clamp(220px, calc(100dvh - var(--app-row-height) - 176px), 56.25vw);
+	height: clamp(220px, calc(100svh - var(--app-row-height) - 176px), 56.25vw);
 	overflow: hidden;
 }
 
@@ -36,6 +34,15 @@
 
 .live[data-drawn] {
 	opacity: 1;
+}
+
+/* On a ground of its own, so it reads on any picture. */
+.play {
+	position: absolute;
+	right: 12px;
+	bottom: 12px;
+	border-radius: var(--radius-sm);
+	background: var(--surface);
 }
 
 .column {
@@ -82,13 +89,6 @@
 
 .about + .about {
 	margin-top: 10px;
-}
-
-.actions {
-	display: flex;
-	flex: none;
-	align-items: center;
-	gap: 12px;
 }
 
 .shown {
@@ -187,11 +187,6 @@
 	.intro {
 		flex-direction: column;
 		align-items: flex-start;
-	}
-
-	/* The main action first, where the eye is. */
-	.actions {
-		flex-direction: row-reverse;
 	}
 
 	.title {

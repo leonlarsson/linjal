@@ -63,6 +63,69 @@ test("a kind's page says what it is, links to the others, and an unknown one is 
 	await context.close();
 });
 
+/** The page is in hand: its large picture is drawn, which only the browser does. */
+const isDrawn = (page: Page) => expect(page.locator("main canvas[data-drawn]")).toBeVisible();
+
+/** Which of the pictures under the large one play. */
+const playingTiles = (page: Page) =>
+	page.evaluate(() =>
+		[...document.querySelectorAll<HTMLElement>("[data-example]")]
+			.filter((tile) => tile.querySelector("canvas"))
+			.map((tile) => tile.dataset.example),
+	);
+
+const toTiles = (page: Page) =>
+	page
+		.locator("[data-moves]")
+		.first()
+		.evaluate((tile) => tile.scrollIntoView({ block: "center" }));
+
+test("a kind's page is read by the keyboard: it scrolls at once, and its pictures come in order", async ({
+	page,
+}) => {
+	await page.goto("/patterns/weave");
+	await isDrawn(page);
+	await page.keyboard.press("PageDown");
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+	await page.getByRole("button", { name: "Pause", exact: true }).focus();
+	const names = ["Make your own", "Make your own from Fireflies, which moves"];
+	for (const name of names) {
+		await page.keyboard.press("Tab");
+		await expect(page.getByRole("link", { name, exact: true })).toBeFocused();
+	}
+	await expect.poll(() => playingTiles(page)).toEqual(["fireflies"]);
+});
+
+test.describe("with a finger", () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+	test("one moving picture plays at a time, and none once it's paused", async ({ page }) => {
+		await page.goto("/patterns/cubes");
+		await isDrawn(page);
+		await toTiles(page);
+		await expect.poll(() => playingTiles(page), { timeout: 20_000 }).toEqual(["prism"]);
+
+		await page.goto("/patterns/weave");
+		await isDrawn(page);
+		await page.getByRole("button", { name: "Pause", exact: true }).tap();
+		await toTiles(page);
+		await expect(page.locator("[data-moves] img").first()).toBeVisible();
+		await page.waitForTimeout(1200);
+		expect(await playingTiles(page)).toEqual([]);
+	});
+
+	test("nothing plays by itself where less motion is asked for", async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.goto("/patterns/weave");
+		await isDrawn(page);
+		await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+		await toTiles(page);
+		await expect(page.locator("[data-moves] img").first()).toBeVisible();
+		await page.waitForTimeout(1200);
+		expect(await playingTiles(page)).toEqual([]);
+	});
+});
+
 test("Make your own opens the page's picture in the generator, what was in hand one undo back", async ({
 	page,
 }) => {
@@ -72,11 +135,14 @@ test("Make your own opens the page's picture in the generator, what was in hand 
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Weave");
 	// Looking at it takes nothing's place.
 	expect(await keptKind(page)).toBe("triangles");
+	await isDrawn(page);
 	await page.getByRole("link", { name: "Make your own", exact: true }).click();
 	await isAt(page, "/patterns");
 	await expect(
 		page.getByRole("group", { name: "Examples" }).getByRole("button", { name: /^Loom/ }),
 	).toHaveAttribute("aria-pressed", "true");
+	// It's one the site offered, not a link to go back to: undo has what there was.
+	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
 	await undo(page).click();
 	await expect(kindInHand(page)).toHaveText("Triangles");
 	await expect(undo(page)).toBeDisabled();

@@ -20,8 +20,9 @@ import { IconButton, PageButton, TooltipProvider } from "./kit";
 import { PageSwitch } from "./PageSwitch";
 import { SupportLink } from "./SupportLink";
 import { TopBar } from "./TopBar";
-import { useIsNear } from "./useIsNear";
+import { useIsNear, useIsSeen } from "./useIsNear";
 import { useMediaQuery } from "./useMediaQuery";
+import { useMiddlePlayed } from "./useMiddlePlayed";
 import { usePatternPlayback } from "./usePatternPlayback";
 
 import styles from "./KindPage.module.css";
@@ -45,16 +46,20 @@ interface ILargePictureProps {
 /** The kind's picture, live: drawn as large as its box, filling it, and playing if it moves. */
 const LargePicture = ({ shown, isPlaying }: ILargePictureProps) => {
 	const { example, opensAt = 0, focus = [0.5, 0.5] } = shown;
-	const picture = useMemo(() => pictureOfExample(example), [example]);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const [size, setSize] = useState({ width: 0, height: 0 });
+	const picture = useMemo(() => pictureOfExample(example), [example]);
 	const { shownPicture, loop, setPlaying } = usePatternPlayback(
 		picture,
-		isPlaying,
+		false,
 		opensAt * example.seconds,
 	);
-	const list = usePatternList(shownPicture, loop, { waits: true });
-	useEffect(() => setPlaying(isPlaying), [isPlaying]);
+	// It holds still where it opens until that's drawn, which is all that's made until then.
+	const [isDrawn, setDrawn] = useState(false);
+	const moves = isPlaying && isDrawn;
+	const list = usePatternList(shownPicture, loop, { waits: true, rests: !moves });
+	useEffect(() => setDrawn(list !== null), [list !== null]);
+	useEffect(() => setPlaying(moves), [moves]);
 	useEffect(() => {
 		const box = canvas.current;
 		if (!box) {
@@ -88,51 +93,93 @@ const LargePicture = ({ shown, isPlaying }: ILargePictureProps) => {
 	);
 };
 
+interface IShownTileProps {
+	shown: IShownPattern;
+	isPlaying: boolean;
+	/** Says which is to play, or none. */
+	onPlay: (id: string | null) => void;
+}
+
 /** A pattern of the kind as a large tile: a click opens the generator on it. */
-const ShownTile = ({ shown }: { shown: IShownPattern }) => {
+const ShownTile = ({ shown, isPlaying, onPlay }: IShownTileProps) => {
 	const tile = useRef<HTMLAnchorElement>(null);
-	const link = useMemo(() => generatorLinkTo(shown.picture), [shown]);
 	const isNear = useIsNear(tile);
-	const [isPlaying, setPlaying] = useState(false);
 	const resting = useRef(0);
 	useEffect(() => () => window.clearTimeout(resting.current), []);
-	const { shownExample, picture } = shown;
-	const stop = () => {
-		window.clearTimeout(resting.current);
-		setPlaying(false);
-	};
+	const { id, name, shownExample, picture } = shown;
+	const link = useMemo(() => generatorLinkTo(picture), [picture]);
+	const moves = !!shownExample && shownExample.example.seconds > 0;
 	return (
 		<Link
 			ref={tile}
 			{...link}
 			className={styles.tile}
-			aria-label={`Make your own from ${shown.name}`}
+			data-example={id}
+			data-moves={moves || undefined}
+			aria-label={`Make your own from ${name}${moves ? ", which moves" : ""}`}
 			draggable={false}
 			onPointerEnter={(event) => {
-				if (event.pointerType !== "touch") {
-					resting.current = window.setTimeout(() => setPlaying(true), REST_MS);
+				if (event.pointerType !== "touch" && moves) {
+					resting.current = window.setTimeout(() => onPlay(id), REST_MS);
 				}
 			}}
-			onPointerLeave={stop}
-			onFocus={(event) => setPlaying(event.currentTarget.matches(":focus-visible"))}
-			onBlur={stop}
+			onPointerLeave={(event) => {
+				window.clearTimeout(resting.current);
+				if (event.pointerType !== "touch") {
+					onPlay(null);
+				}
+			}}
+			onFocus={(event) => {
+				if (moves && event.currentTarget.matches(":focus-visible")) {
+					onPlay(id);
+				}
+			}}
+			onBlur={() => onPlay(null)}
 		>
 			{shownExample ? (
 				<ExamplePicture
 					example={shownExample.example}
 					opensAt={shownExample.opensAt}
 					isNear={isNear}
-					isPlaying={isPlaying && shownExample.example.seconds > 0}
+					isPlaying={isPlaying}
 				/>
 			) : (
 				<StillPicture
-					id={shown.id}
+					id={id}
 					pictureOf={() => picture}
 					groundColor={shown.groundColor}
 					isNear={isNear}
 				/>
 			)}
 		</Link>
+	);
+};
+
+interface IShownTilesProps {
+	kind: TPatternKind;
+	/** Less motion is asked for: none of them plays. */
+	isStill: boolean;
+	/** Something else plays, or nothing is to: none plays by itself, only one that's pointed at. */
+	isWaiting: boolean;
+}
+
+/** What else the kind can be: one of them plays at a time. */
+const ShownTiles = ({ kind, isStill, isWaiting }: IShownTilesProps) => {
+	const box = useRef<HTMLDivElement>(null);
+	const shown = useMemo(() => showcaseOfKind(kind), [kind]);
+	const [playing, setPlaying] = useState<string | null>(null);
+	useMiddlePlayed(box, { shown, isOff: isStill || isWaiting, onPlay: setPlaying });
+	return (
+		<div ref={box} className={styles.shown}>
+			{shown.map((one) => (
+				<ShownTile
+					key={one.id}
+					shown={one}
+					isPlaying={!isStill && playing === one.id}
+					onPlay={setPlaying}
+				/>
+			))}
+		</div>
 	);
 };
 
@@ -172,14 +219,14 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 	const isStill = useMediaQuery("(prefers-reduced-motion: reduce)");
 	const [isPaused, setPaused] = useState<boolean | null>(null);
 	const hero = useRef<HTMLDivElement>(null);
-	const isHeroNear = useIsNear(hero);
+	const isHeroSeen = useIsSeen(hero);
 	const { name } = patternKindOf(kind);
 	const opening = openingOfKind(kind);
-	const { example } = opening;
-	const shown = useMemo(() => showcaseOfKind(kind), [kind]);
-	const link = useMemo(() => generatorLinkTo(pictureOfExample(example)), [example]);
-	const moves = example.seconds > 0;
-	const isPlaying = moves && isHeroNear && !(isPaused ?? isStill);
+	const link = useMemo(() => generatorLinkTo(pictureOfExample(opening.example)), [kind]);
+	const moves = opening.example.seconds > 0;
+	// Switched on, it still plays only while it's seen.
+	const isOn = moves && !(isPaused ?? isStill);
+	const isPlaying = isOn && isHeroSeen;
 	// A pattern after the # is for the generator, which these addresses once were.
 	useEffect(() => {
 		if (hash) {
@@ -188,7 +235,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 	}, [hash]);
 	return (
 		<TooltipProvider>
-			<div className={styles.page}>
+			<div className={styles.bar}>
 				<TopBar
 					keepsName
 					linksToEditor
@@ -196,74 +243,70 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 					lead={<PageSwitch current={null} />}
 					trail={<SupportLink isCompact={isSmall} />}
 				/>
-
-				<main className={styles.scroller} data-scroll-restoration-id="kind-page">
-					<div ref={hero} className={styles.hero} style={{ background: example.groundColor }}>
-						{/* The same way in as the button under it, which is the one read out. */}
-						<Link {...link} className={styles.heroLink} tabIndex={-1} aria-hidden draggable={false}>
-							{isInBrowser && <LargePicture shown={opening} isPlaying={isPlaying} />}
-						</Link>
-					</div>
-
-					<div className={styles.column}>
-						<header className={styles.intro}>
-							<div className={styles.words}>
-								<h1 className={styles.title}>{name}</h1>
-
-								{PATTERN_KIND_PAGES[kind].paragraphs.map((words) => (
-									<p key={words} className={styles.about}>
-										{words}
-									</p>
-								))}
-							</div>
-
-							<div className={styles.actions}>
-								{moves && (
-									<IconButton
-										icon={isPlaying ? "pause" : "play"}
-										label={isPlaying ? "Pause" : "Play"}
-										onClick={() => setPaused(isPlaying)}
-									/>
-								)}
-
-								<PageButton
-									to={link.to}
-									hash={link.hash}
-									state={link.state}
-									variant="primary"
-									size="lg"
-								>
-									Make your own
-								</PageButton>
-							</div>
-						</header>
-
-						<section aria-label={`${name} patterns to start from`}>
-							<div className={styles.shown}>
-								{shown.map((one) => (
-									<ShownTile key={one.id} shown={one} />
-								))}
-							</div>
-						</section>
-
-						<nav className={styles.others} aria-labelledby="other-kinds">
-							<div className={styles.othersHead}>
-								<h2 id="other-kinds" className={styles.heading}>
-									Other kinds
-								</h2>
-
-								<PageButton to="/patterns">Open pattern generator</PageButton>
-							</div>
-
-							<div className={styles.kinds}>
-								{otherKindsOf(kind).map((one) => (
-									<KindTile key={one.kind} kind={one.kind} slug={one.slug} />
-								))}
-							</div>
-						</nav>
-					</div>
-				</main>
 			</div>
+
+			<main className={styles.page}>
+				<div ref={hero} className={styles.hero} style={{ background: opening.example.groundColor }}>
+					{/* The same way in as the button under it, which is the one read out. */}
+					<Link {...link} className={styles.heroLink} tabIndex={-1} aria-hidden draggable={false}>
+						{isInBrowser && <LargePicture shown={opening} isPlaying={isPlaying} />}
+					</Link>
+
+					{moves && (
+						<div className={styles.play}>
+							<IconButton
+								icon={isOn ? "pause" : "play"}
+								label={isOn ? "Pause" : "Play"}
+								onClick={() => setPaused(isOn)}
+							/>
+						</div>
+					)}
+				</div>
+
+				<div className={styles.column}>
+					<header className={styles.intro}>
+						<div className={styles.words}>
+							<h1 className={styles.title}>{name}</h1>
+
+							{PATTERN_KIND_PAGES[kind].paragraphs.map((words) => (
+								<p key={words} className={styles.about}>
+									{words}
+								</p>
+							))}
+						</div>
+
+						<PageButton
+							to={link.to}
+							hash={link.hash}
+							state={link.state}
+							variant="primary"
+							size="lg"
+						>
+							Make your own
+						</PageButton>
+					</header>
+
+					<section aria-label={`${name} patterns to start from`}>
+						<ShownTiles kind={kind} isStill={isStill} isWaiting={isPlaying || isPaused === true} />
+					</section>
+
+					<nav className={styles.others} aria-labelledby="other-kinds">
+						<div className={styles.othersHead}>
+							<h2 id="other-kinds" className={styles.heading}>
+								Other kinds
+							</h2>
+
+							<PageButton to="/patterns">Open pattern generator</PageButton>
+						</div>
+
+						<div className={styles.kinds}>
+							{otherKindsOf(kind).map((one) => (
+								<KindTile key={one.kind} kind={one.kind} slug={one.slug} />
+							))}
+						</div>
+					</nav>
+				</div>
+			</main>
 		</TooltipProvider>
 	);
 };

@@ -54,3 +54,24 @@ export const useIsNear = (
 	}, []);
 	return isNear;
 };
+
+/** The least of something that's in view while it's still looked at. */
+const LEAST_SEEN = 0.25;
+
+/** Whether enough of an element is in the window to be looked at: for what plays only then. */
+export const useIsSeen = (element: RefObject<Element | null>): boolean => {
+	const [isSeen, setIsSeen] = useState(false);
+	useEffect(() => {
+		const watched = element.current;
+		if (!watched) {
+			return;
+		}
+		const observer = new IntersectionObserver(
+			(entries) => setIsSeen((entries.at(-1)?.intersectionRatio ?? 0) >= LEAST_SEEN),
+			{ threshold: LEAST_SEEN },
+		);
+		observer.observe(watched);
+		return () => observer.disconnect();
+	}, []);
+	return isSeen;
+};
