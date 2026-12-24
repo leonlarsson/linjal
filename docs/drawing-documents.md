@@ -426,3 +426,4 @@ The built-in starters are the measure of what plays smoothly:
 - [ ] Every shape and group is named; parts of one thing are grouped; full-page layers are locked.
 - [ ] The colors you used are in `palette`.
 - [ ] The summary line (`Holds: shapes …`) is within what the starters show plays smoothly.
+- [ ] You told the person which format to save it in for what it's for: PNG or SVG for a still, PDF (Print…) for paper, GIF, Video, Animated SVG or Sprite sheet for a loop.
