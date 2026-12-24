@@ -133,7 +133,8 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, span }: IPrev
 };
 
 const FRAME_RATE_HINTS: Partial<Record<TExportFormat, string>> = {
-	animatedSvg: "Every frame is drawn in the file, so fewer frames make it smaller.",
+	animatedSvg:
+		"Most motion is smooth at any frame rate. What has to be redrawn frame by frame uses this one, and is smaller with fewer frames.",
 	spriteSheet: "Uses the document's frame rate.",
 };
 
@@ -309,8 +310,11 @@ export const ExportDocDialog = ({
 		facts.push(`${doc.width} × ${doc.height}, scales to any size`);
 	}
 	if (format.isAnimated && format.id !== "spriteSheet") {
+		// An animated SVG moves between its frames, so how many there are says nothing of it.
+		const frames =
+			format.id === "animatedSvg" ? "" : `${frameCount * loops} frames at ${rateLabel(rate)} fps, `;
 		facts.push(
-			`${frameCount * loops} frames at ${rateLabel(rate)} fps, ${shownSeconds(loopSeconds * loops)} s${repeatsByItself ? (playsOnce ? ", plays once" : ", repeats forever") : ""}`,
+			`${frames}${shownSeconds(loopSeconds * loops)} s${repeatsByItself ? (playsOnce ? ", plays once" : ", repeats forever") : ""}`,
 		);
 		// A length that no number of whole loops comes to says so, rather than changing without a word.
 		const wanted =
