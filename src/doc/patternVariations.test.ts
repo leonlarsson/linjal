@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { lightnessOf } from "#/lib/color";
 
 import { NOTHING_HELD, randomPatternFor, type THeld, thrownFrom } from "./patternHolds";
+import { withPlacesDealt } from "./patternOpArtLook";
 import { ownSettingsOf } from "./patternOwnSettings";
 import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./patternRepeats";
 import {
@@ -186,7 +187,9 @@ describe("the six", () => {
 			const settings = { ...randomPattern(41, kind), stray: 0.5 };
 			const [first] = await sixOf(settings);
 			expect(first?.change, kind).toBe("Shuffled");
-			expect({ ...first?.settings, seed: settings.seed }).toEqual(settings);
+			// An Op art's warps lie where its seed deals them: with the same seed, at the same places.
+			const back = { ...(first?.settings ?? settings), seed: settings.seed };
+			expect(withPlacesDealt(back)).toEqual(withPlacesDealt(settings));
 		}
 	});
 

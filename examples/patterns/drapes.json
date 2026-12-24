@@ -1,0 +1,44 @@
+{
+	"name": "Drapes",
+	"note": "Plain black on white: two rolls make the folds, and one wide wave laid over both makes the cloth hang.",
+	"v": 9,
+	"pattern": {
+		"kind": "opArt",
+		"variant": "stripes",
+		"size": 26,
+		"angle": 90,
+		"colors": [
+			"#ffffff",
+			"#0b0b0c"
+		],
+		"opArt": {
+			"warps": [
+				{
+					"id": "w1",
+					"kind": "wave",
+					"angle": 90,
+					"size": 2.6,
+					"strength": 0.6,
+					"waveCount": 1.5,
+					"rim": 0
+				},
+				{
+					"id": "w2",
+					"kind": "roll",
+					"x": 0.27,
+					"size": 1,
+					"strength": 0.8
+				},
+				{
+					"id": "w3",
+					"kind": "roll",
+					"x": 0.76,
+					"size": 0.6,
+					"strength": 0.7
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

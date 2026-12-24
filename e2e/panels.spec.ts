@@ -2211,6 +2211,43 @@ test("shapes are placed in One line by a click, sized and dragged there, and Rem
 	await expect.poll(async () => (await shapes()).length).toBe(1);
 });
 
+test("a tunnel is added to Op art on the picture and dragged there, and undone step by step", async ({
+	page,
+}) => {
+	const opArt = { warps: [], overallStrength: 0 };
+	const pattern = { kind: "opArt", variant: "tunnel", opArt };
+	const picture = { v: 9, pattern, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const kept = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { opArt?: { overallStrength: number; tunnels: { x: number; y: number }[] } };
+		};
+		const { overallStrength, tunnels = [] } = pattern.opArt ?? {};
+		return { overallStrength, places: tunnels.map(({ x, y }) => [x, y]) };
+	};
+	await page.getByRole("button", { name: "Place on picture, tunnels" }).click();
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	await page.mouse.click(x + 160, y + 60);
+	await expect.poll(async () => (await kept()).places.length).toBe(2);
+	const added = await kept();
+	// It was held flat, where a new one's twist would do nothing.
+	expect(added.overallStrength).toBe(1);
+	const handle = page.getByRole("button", { name: "Tunnel 2 on the picture" });
+	await handle.hover();
+	await page.mouse.down();
+	await page.mouse.move(x - 160, y - 60, { steps: 5 });
+	await page.mouse.up();
+	await expect.poll(async () => (await kept()).places[1][0]).toBeLessThan(0.5);
+	const undo = page.getByRole("button", { name: "Undo", exact: true });
+	await undo.click();
+	await expect.poll(kept).toEqual(added);
+	await undo.click();
+	await expect.poll(kept).toEqual({ overallStrength: 0, places: [[0.5, 0.5]] });
+	await expect(handle).toHaveCount(0);
+});
+
 test("what plays behind the export dialog waits while it's open, then plays on", async ({
 	page,
 }) => {
