@@ -269,12 +269,10 @@ const wrap = (
 	definitions: Definitions,
 	body: string,
 	{ scale = 1, title }: ISvgOptions,
-	style = "",
 ) =>
 	[
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${n(list.width * scale)}" height="${n(list.height * scale)}" viewBox="0 0 ${n(list.width)} ${n(list.height)}">`,
 		title ? `<title>${escapeText(title)}</title>` : "",
-		style ? `<style>${style}</style>` : "",
 		definitions.written.length > 0 ? `<defs>${definitions.written.join("")}</defs>` : "",
 		// What reaches past the artboard is cut off, as in every other export.
 		`<svg width="${n(list.width)}" height="${n(list.height)}" overflow="hidden">${body}</svg>`,
@@ -286,91 +284,4 @@ export const displayListToSvg = (list: IDisplayList, options: ISvgOptions = {}) 
 	const definitions = new Definitions("d");
 	const body = frameToSvg(list, definitions);
 	return wrap(list, definitions, body, options);
-};
-
-interface IAnimatedSvgOptions extends ISvgOptions {
-	/** Stops on its last frame, which is then the very end of the animation, instead of repeating. */
-	playsOnce?: boolean;
-}
-
-/**
- * How long a frame stays after the next one is up, in seconds. The next is drawn over it, so it
- * isn't seen; without it, rounding could leave a moment with no frame at all, which is a flash.
- */
-const FRAME_OVERLAP = 0.00002;
-
-/**
- * An animation as one SVG that plays by itself, in a browser or an `<img>`: every frame is
- * drawn once and CSS shows them one at a time. It plays exactly what the editor shows,
- * whatever moves, at the cost of a file that grows with the number of frames. The frames are
- * handed in one at a time, so a page can do other things between them.
- */
-export const startAnimatedSvg = (
-	count: number,
-	duration: number,
-	{ playsOnce = false, ...options }: IAnimatedSvgOptions = {},
-) => {
-	const frameLength = duration / (playsOnce ? Math.max(count - 1, 1) : count);
-	const definitions = new Definitions("d");
-	let first: IDisplayList | null = null;
-	// Each frame as its parts, in drawing order: the backdrop's, then one per shape.
-	const parts: string[][] = [];
-	// A part that looks the same in several frames (a shape that isn't moving) is written
-	// once and referred to, which is most of what keeps a long loop's file small.
-	const uses = new Map<string, number>();
-	const add = (frame: IDisplayList) => {
-		first ??= frame;
-		const drawn = [
-			...frame.backdrop.map((item) => itemToSvg(item, definitions)),
-			...partsOf(frame.groups, frame, definitions),
-		];
-		for (const part of drawn) {
-			uses.set(part, (uses.get(part) ?? 0) + 1);
-		}
-		parts.push(drawn);
-	};
-	const finish = () => {
-		if (!first) {
-			return "";
-		}
-		const shared = new Definitions("s");
-		const body = parts
-			.map((frame, i) => {
-				const inside = frame
-					.map((part) =>
-						(uses.get(part) ?? 0) > 1 && part.length > 40
-							? `<use href="#${shared.add("g", "", part)}"/>`
-							: part,
-					)
-					.join("");
-				const isLast = playsOnce && i === count - 1;
-				return `<g class="${isLast ? "f l" : "f"}" style="animation-delay:${round(i * frameLength, 5)}s">${inside}</g>`;
-			})
-			.join("");
-		definitions.written.push(...shared.written);
-		const shown = Math.min(((frameLength + FRAME_OVERLAP) / duration) * 100, 100);
-		const style = [
-			`.f{visibility:hidden;animation:f ${round(duration, 5)}s step-end ${playsOnce ? "1" : "infinite"}}`,
-			`@keyframes f{0%{visibility:visible}${round(shown, 6)}%{visibility:hidden}}`,
-			// Played once, the last frame comes up and stays.
-			playsOnce
-				? ".l{animation-name:l;animation-fill-mode:forwards}@keyframes l{0%,100%{visibility:visible}}"
-				: "",
-		].join("");
-		return wrap(first, definitions, body, options, style);
-	};
-	return { add, finish };
-};
-
-/** `startAnimatedSvg()` with every frame at once. */
-export const framesToAnimatedSvg = (
-	frames: IDisplayList[],
-	duration: number,
-	options: IAnimatedSvgOptions = {},
-) => {
-	const svg = startAnimatedSvg(frames.length, duration, options);
-	for (const frame of frames) {
-		svg.add(frame);
-	}
-	return svg.finish();
 };

@@ -4,7 +4,7 @@ import type { EncodedPacket } from "mediabunny";
 import { buildDisplayList } from "#/doc/displayList";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
-import { displayListToSvg, startAnimatedSvg } from "#/doc/svg";
+import { displayListToSvg } from "#/doc/svg";
 
 import { renderToCanvas } from "./drawCanvas";
 import {
@@ -82,7 +82,7 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 		id: "animatedSvg",
 		label: "Animated SVG",
 		noun: "animated SVG",
-		description: "The whole loop as vectors that play in a browser. Long loops make large files.",
+		description: "The whole loop as vectors that play in a browser, as smoothly as the screen can.",
 		extension: "svg",
 		isAnimated: true,
 		hasScale: false,
@@ -504,22 +504,32 @@ const exportVideo = async (
 	throw new Error("no video codec");
 };
 
+/** Of an animated SVG's progress, what looking at every moment is; writing it down is the rest. */
+const LOOKING_SHARE = 0.75;
+
+/** What's drawn is followed from moment to moment and written as motion (`doc/motionSvg`). */
 const exportAnimatedSvg = async (
 	doc: TDoc,
 	span: ISpan,
 	{ framesPerSecond, onProgress, signal }: IExportOptions,
 ) => {
-	const count = frameCountOf(doc, framesPerSecond, span);
-	const svg = startAnimatedSvg(count, secondsOf(span), {
-		title: doc.name,
-		playsOnce: span.playback === "once",
-	});
-	for (let frame = 0; frame < count; frame++) {
-		svg.add(buildDisplayList(doc, timeOfFrame(span, frame, count)));
-		onProgress?.((frame + 1) / count);
+	const { momentsOf, startMotionSvg } = await import("#/doc/motionSvg");
+	const count = frameCountOf(doc, framesPerSecond, { ...span, playback: "loop" });
+	const moments = momentsOf(doc, span.start, span.end, count, span.playback === "once");
+	const svg = startMotionSvg(secondsOf(span), { title: doc.name, playback: span.playback });
+	for (const [i, moment] of moments.entries()) {
+		svg.add(buildDisplayList(doc, moment.time), moment);
+		onProgress?.(((i + 1) / moments.length) * LOOKING_SHARE);
 		await breathe(signal);
 	}
-	return new Blob([svg.finish()], { type: "image/svg+xml" });
+	const writing = svg.write();
+	let step = writing.next();
+	while (!step.done) {
+		onProgress?.(LOOKING_SHARE + step.value * (1 - LOOKING_SHARE));
+		await breathe(signal);
+		step = writing.next();
+	}
+	return new Blob([step.value], { type: "image/svg+xml" });
 };
 
 /** How a sprite sheet is laid out: frames left to right, top to bottom. */

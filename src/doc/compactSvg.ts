@@ -375,7 +375,7 @@ const pathDataOf = (runs: IRun[], decimals: number) => {
 
 const isWhole = (value: number) => Math.abs(value) < 5e-7;
 
-const numberOf = (value: number, decimals = 2) => {
+export const numberOf = (value: number, decimals = 2) => {
 	const rounded = Math.round(value * 10 ** decimals) / 10 ** decimals;
 	return (isWhole(rounded) ? "0" : String(rounded)).replace(/^(-?)0\./, "$1.");
 };

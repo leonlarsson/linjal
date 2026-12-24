@@ -76,12 +76,12 @@ test("an animated export can hold a part of the loop, at another speed, and the 
 	await from.press("Enter");
 	await to.fill("2.5");
 	await to.press("Enter");
-	// A second and a half of it, at the document's 24 frames a second.
-	await expect(page.getByText("36 frames at 24 fps, 1.5 s")).toBeVisible();
+	// A second and a half of it.
+	await expect(page.getByText("1.5 s, repeats forever")).toBeVisible();
 	// Half speed makes that part twice as long.
 	await page.getByRole("combobox", { name: "Speed" }).click();
 	await page.getByRole("option", { name: "0.5×" }).click();
-	await expect(page.getByText("72 frames at 24 fps, 3 s")).toBeVisible();
+	await expect(page.getByText("3 s, repeats forever")).toBeVisible();
 	const download = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Export Animated SVG" }).click();
 	const file = await (await download).path();
