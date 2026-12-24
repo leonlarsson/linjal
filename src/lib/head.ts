@@ -5,15 +5,15 @@ const TITLE_SEPARATOR = " — ";
 
 /** The patterns page's own preview picture, which a pattern's share link shows too. */
 export const PATTERNS_PREVIEW_IMAGE = {
-	path: "/og-patterns.png",
-	alt: "Linjal Patterns. A free background and wallpaper generator",
+	path: "/og-patterns.jpg",
+	alt: "Linjal's pattern generator: a city at night, a contour map, plants, woven cane and others, side by side",
 };
 
 /** What the patterns say of themselves, on their start page and in the generator alike. */
 export const PATTERNS_HEAD = {
 	title: "Pattern generator",
 	description:
-		"Make a background or wallpaper in seconds: triangles, shards, waves, halftone dots and more, in your colors and any size. Free, in the browser, saved as PNG, SVG, GIF or video.",
+		"Make a background or wallpaper in seconds: contour maps, plants, cities, woven cloth and more, in your colors and any size. Free, in the browser, saved as PNG, SVG, GIF or video.",
 	path: "/patterns",
 	image: PATTERNS_PREVIEW_IMAGE,
 };

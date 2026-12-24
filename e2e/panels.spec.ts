@@ -2862,7 +2862,7 @@ test("each page says what it is to search engines and link previews", async ({ p
 	expect(html).toContain("<title>Pattern generator — Linjal</title>");
 	expect(html).toContain('<link rel="canonical" href="https://linjal.app/patterns"/>');
 	expect(html).toContain(
-		'<meta property="og:image" content="https://linjal.app/og-patterns.png"/>',
+		'<meta property="og:image" content="https://linjal.app/og-patterns.jpg"/>',
 	);
 	expect(html.match(/<meta property="og:image"/g)).toHaveLength(1);
 	// A chat app edges the preview with the color the page is sent with; a browser's bars go dark.
@@ -2875,7 +2875,7 @@ test("each page says what it is to search engines and link previews", async ({ p
 
 	for (const path of [
 		"/og.png",
-		"/og-patterns.png",
+		"/og-patterns.jpg",
 		"/robots.txt",
 		"/sitemap.xml",
 		"/site.webmanifest",
