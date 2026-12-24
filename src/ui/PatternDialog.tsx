@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { motionOfGroup, STILL, settingsAt, withSettingsEdit } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN } from "#/doc/patterns";
 import { setDialogUndo } from "#/editor/dialogUndo";
+import { panelTimeOf } from "#/editor/panelTime";
 import { DEFAULT_GRID } from "#/editor/patternLink";
 import {
 	applyPattern,
@@ -64,7 +65,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 		setDialogUndo({ undo, redo });
 		return () => setDialogUndo(null);
 	}, []);
-	const time = useEditor((s) => s.time);
+	const time = useEditor(panelTimeOf);
 	const duration = useEditor((s) => s.doc.animation.duration);
 	const loop = { ...motion, duration };
 	const shown = useMemo(() => settingsAt(settings, loop, time), [settings, motion, duration, time]);
