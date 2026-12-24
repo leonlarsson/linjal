@@ -111,7 +111,18 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		const isListed = from.weave.warpStripes.length > 0;
 		return withOwnColorsOf(isListed ? from : to, withOwnDraftOf(to, next));
 	}
-	const { heat, dither, nuIndustrial, sashiko, ridgelines, city, weave, oneLine, opArt } = to;
+	const {
+		heat,
+		dither,
+		nuIndustrial,
+		sashiko,
+		ridgelines,
+		city,
+		weave,
+		oneLine,
+		opArt,
+		pixelLand,
+	} = to;
 	return {
 		...next,
 		heat,
@@ -123,6 +134,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		weave,
 		oneLine,
 		opArt,
+		pixelLand,
 		size: samePlaceIn(
 			from.size,
 			patternKindOf(from.kind).randomSizes,

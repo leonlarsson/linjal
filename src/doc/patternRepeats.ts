@@ -73,6 +73,7 @@ const NEVER_REPEATS: Partial<Record<TKind, string>> = {
 	ridgelines: "Ridgelines run from the horizon to the front, so top and bottom never meet.",
 	isometricCity: "A city is built round its own centers, from edge to edge of one picture.",
 	opArt: "Op art's warps bend one picture as a whole, so its edges never meet.",
+	pixelLand: "A land runs from the sky to the front, so top and bottom never meet.",
 	dither: "A dither is of one picture, whose edges never meet.",
 };
 

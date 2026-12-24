@@ -83,6 +83,16 @@ import {
 	tidyOutline,
 	withinBox,
 } from "./patternParts";
+import { pixelLandIn } from "./patternPixelLand";
+import {
+	MOST_PIXEL_COLORS,
+	NO_LAND_COLORS,
+	PIXEL_COLOR_SETS,
+	pixelLandLook,
+	type TLandColors,
+} from "./patternPixelLook";
+import { isAllThings, LAND_STYLES, landStyleOf } from "./patternPixelThings";
+import { LAND_STEPS } from "./patternPixelTime";
 import {
 	colorAcross,
 	gridAcross,
@@ -128,6 +138,7 @@ import {
 	NuIndustrialSchema,
 	OneLineSchema,
 	OpArtSchema,
+	PixelLandSchema,
 	RidgelinesOrbSchema,
 	RidgelinesSchema,
 	SashikoSchema,
@@ -220,9 +231,21 @@ export interface IPatternVariant {
 export interface IColorSet {
 	name: string;
 	colors: string[];
+	/** Colors for what a Pixel land is made of, for a set that has more than its rows of colors. */
+	landColors?: Partial<TLandColors>;
 	/** The link version it came with, when not there from the start: older grids never throw it. */
 	addedIn?: number;
 }
+
+/** The change that gives a pattern a set's colors, all of them; without a set, colors alone. */
+export const colorSetPatch = (
+	{ pixelLand }: Pick<TPatternOptions, "pixelLand">,
+	{ colors, landColors }: Pick<IColorSet, "colors" | "landColors">,
+) => ({
+	colors,
+	colorShares: [],
+	pixelLand: { ...pixelLand, ...NO_LAND_COLORS, ...landColors },
+});
 
 /** The settings a kind can start with a value of its own for (`startsWith`). */
 type TStartingSetting =
@@ -245,6 +268,10 @@ export interface IPatternKind {
 	uses: TPatternSetting[];
 	/** What Size means here, in its tooltip. */
 	sizeHint?: string;
+	/** What its size is called, where that isn't plain. */
+	sizeName?: string;
+	/** The steps a turn of its Flow is drawn in, for a kind that moves as if drawn frame by frame. */
+	flowSteps?: number;
 	/** What `count` counts, for the kinds that use it, what that does, and its range. */
 	countName?: string;
 	countHint?: string;
@@ -276,6 +303,10 @@ export interface IPatternKind {
 	simpleOwn?: string[];
 	/** Its panel leaves out what does nothing just now, where others show it greyed. */
 	leavesOutUnused?: boolean;
+	/** The most colors it takes, where that isn't what any kind does. */
+	mostColors?: number;
+	/** What its size goes between in its slider, where that isn't what any kind's does. */
+	sizeRange?: [number, number];
 	/**
 	 * Colors made for it, the first its ground: the panel offers them before the sets any kind
 	 * takes, Reset starts from the first, and a random one is thrown in them oftener than not.
@@ -1073,6 +1104,34 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		keepsBackdrop: true,
 		colorSets: ONE_LINE_COLORS,
 	},
+	{
+		id: "pixelLand",
+		flowSteps: LAND_STEPS,
+		name: "Pixel land",
+		family: "layers",
+		uses: ["size", "count", "height", "stray"],
+		addedIn: 11,
+		sizeName: "Pixel size",
+		sizeHint: "How large a pixel is. The picture is composed anew for as many as there are.",
+		countName: "Layers",
+		countHint: "How many layers the land has, one behind another: ranges, dunes, woods or blocks.",
+		countRange: [1, 8],
+		strayName: "Roughness",
+		strayHint: "How rough the land is: smooth slopes at 0%.",
+		heightName: "Land height",
+		heightHint: "How high the land rises. Each thing put in it has a size of its own.",
+		variants: LAND_STYLES,
+		sizeRange: [2, 60],
+		randomSizes: [3, 8],
+		randomCounts: [2, 4],
+		picture: { size: 2, count: 3 },
+		startsWith: { stray: 0.5 },
+		simpleOwn: ["pixelLand.hour"],
+		turnsOwnColors: true,
+		ground: "covered",
+		mostColors: MOST_PIXEL_COLORS,
+		colorSets: PIXEL_COLOR_SETS,
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -1150,9 +1209,18 @@ export const whyNoStyle = ({
 
 /** Why a style doesn't draw by a setting of its kind, or null when it does. */
 export const whyLeftOut = (
-	options: Pick<TPatternOptions, "kind" | "variant">,
+	options: Pick<TPatternOptions, "kind" | "variant"> & Partial<Pick<TPatternOptions, "pixelLand">>,
 	setting: TPatternSetting,
 ): string | null => {
+	const { kind, pixelLand } = options;
+	if (
+		kind === "pixelLand" &&
+		isAllThings(landStyleOf(options.variant)) &&
+		pixelLand?.dealsThings === false &&
+		["count", "height"].includes(setting)
+	) {
+		return "All of this land is in Things: change it there.";
+	}
 	const variant = variantOf(options);
 	return (
 		patternKindOf(options.kind).variants?.find((one) => one.value === variant)?.leavesOut?.[
@@ -1312,7 +1380,7 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	if (patternKindOf(options.kind).family === "mesh") {
 		return "cells";
 	}
-	if (options.kind === "wash" || options.kind === "dither" || options.kind === "opArt") {
+	if (["wash", "dither", "opArt", "pixelLand"].includes(options.kind)) {
 		return "none";
 	}
 	if (drawsLines(options)) {
@@ -1337,7 +1405,7 @@ export const patternSettingName = (
 		return `Color ${Number(second) + 1}`;
 	}
 	const names: Record<string, string> = {
-		size: "Size",
+		size: kind.sizeName ?? "Size",
 		count: kind.countName ?? "Count",
 		stray: kind.strayName ?? "Irregular",
 		height: kind.heightName ?? "Height",
@@ -1464,6 +1532,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	weave: WeaveSchema.parse({}),
 	oneLine: OneLineSchema.parse({}),
 	opArt: OpArtSchema.parse({}),
+	pixelLand: PixelLandSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 };
@@ -1647,6 +1716,7 @@ export const randomPattern = (
 		weave: WeaveSchema.parse({}),
 		oneLine: OneLineSchema.parse({}),
 		opArt: OpArtSchema.parse({}),
+		pixelLand: PixelLandSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		...(hasLines
@@ -1735,6 +1805,9 @@ const withOwnLook = (
 	if (thrown.kind === "opArt") {
 		return opArtLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
+	if (thrown.kind === "pixelLand") {
+		return pixelLandLook(thrown, random);
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -1766,8 +1839,9 @@ const CITY_LIST_KEYS = Object.keys(CITY_LISTS) as TCityList[];
  * hotspots with what connects them, chosen motifs, a weave's stripes and areas, a land's peaks and
  * valleys, and its suns and moons, once one of them was placed or changed, and its lights from
  * beside it and the colors of its peaks where there are several (one is a setting like the rest);
- * a city's places, trees, traffic, lights, clouds and color sets by the same; the shapes in a line and the lines beside it, once someone put one
- * there; and Op art's warps, tunnels and lights by the same.
+ * a city's places, trees, traffic, lights, clouds and color sets by the same; the shapes in a line
+ * and the lines beside it, once someone put one there; Op art's warps, tunnels and lights by the
+ * same; and what's in a Pixel land, once somebody took hold of it.
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
@@ -1823,6 +1897,10 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(opArt.warps.some((one) => one.isPlaced) && { warps: opArt.warps }),
 			...(opArt.tunnels.some((one) => one.isPlaced) && { tunnels: opArt.tunnels }),
 			...(opArt.lights.length > 1 && { lights: opArt.lights }),
+		},
+		pixelLand: {
+			...next.pixelLand,
+			...(!from.pixelLand.dealsThings && { dealsThings: false, things: from.pixelLand.things }),
 		},
 	};
 };
@@ -2937,6 +3015,7 @@ const OTHERS: Partial<
 	weave: weaveIn,
 	oneLine: oneLineIn,
 	opArt: opArtIn,
+	pixelLand: pixelLandIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -3555,6 +3634,7 @@ const underAll = (
 			!same(settings.oneLine.companions, start.oneLine.companions),
 			"Lines beside it",
 		],
+		[settings.kind === "pixelLand", !settings.pixelLand.dealsThings, "Things"],
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],
 		[!isRepeating(settings), settings.borders.length > 0, "Borders"],

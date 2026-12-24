@@ -16,7 +16,7 @@ import type { TPath, TSegment } from "#/doc/path";
 /** An outline as numbers: each piece its kind's place in `KINDS`, then its coordinates. */
 type TFlatPath = Float64Array;
 
-/** Marks alike are a run of numbers already, so an outline of those goes over as it is. */
+/** Marks alike and level rows are a run of numbers already, so an outline of those goes over as it is. */
 type TKeptPath = TFlatPath | TPath;
 
 const KINDS = ["M", "L", "C", "Z", "O"] as const;
@@ -28,7 +28,7 @@ export interface ISentList {
 	list: IDisplayList;
 	/**
 	 * The outlines, each once, in the order they first come: the place of one that was in the list
-	 * before, or an outline of marks, or null for the next of those in `numbers`.
+	 * before, or an outline of marks or rows, or null for the next of those in `numbers`.
 	 */
 	paths: (number | TPath | null)[];
 	/** The outlines that are new, one after another, and how many numbers each has. */
@@ -103,7 +103,7 @@ export const newListSender = () => {
 		const lengths: number[] = [];
 		const paths = [...now.keys()].map((path) => {
 			const known = before.get(path);
-			if (known !== undefined || path.some(([kind]) => kind === "D")) {
+			if (known !== undefined || path.some(([kind]) => kind === "D" || kind === "R")) {
 				return known ?? path;
 			}
 			const from = numbers.length;

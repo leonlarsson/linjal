@@ -67,10 +67,12 @@ const LEFT_OUT = [
 	// it's made in, its colours' shares, which are kept in step with its colours, and how fast
 	// pulses go (a connection's, One line's), a count that keeps its loop seamless. Nor which color
 	// a stripe is: there's nothing between one and another but the rest of them.
+	// Nor how many stand together in a Pixel land.
 	"pattern.seed",
 	"pattern.box",
 	"pattern.colorShares",
 	"pattern.heat.connections.*.pulseSpeed",
+	"pattern.pixelLand.things.*.count",
 	"pattern.weave.warpStripes.*.colorNumber",
 	"pattern.weave.weftStripes.*.colorNumber",
 	"pattern.oneLine.pulses.*.speed",

@@ -19,7 +19,7 @@ import {
 
 import { pointOnCurve, type TCurve } from "./bezier";
 import { type IDrawGroup, type IDrawItem, MITER_LIMIT } from "./displayList";
-import type { TPath } from "./path";
+import { type TPath, withRowsDrawnOut } from "./path";
 
 /**
  * The box around what's drawn, to the pixel: strokes with their joins and caps, glows, and
@@ -279,7 +279,8 @@ const overlapOf = (a: IBounds, b: IBounds): IBounds => {
 const isSeen = (paint: NonNullable<IDrawItem["fill"]>["paint"]) =>
 	paint.kind !== "solid" || splitAlpha(paint.color).alpha > 0;
 
-const boxOfItem = (item: IDrawItem): IBounds => {
+const boxOfItem = (packed: IDrawItem): IBounds => {
+	const item = { ...packed, path: withRowsDrawnOut(packed.path) };
 	let box = EMPTY_BOUNDS;
 	if (item.fill && isSeen(item.fill.paint)) {
 		box = boxOfPath(item.path, item.matrix);

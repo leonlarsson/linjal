@@ -75,6 +75,14 @@ const traceMarks = (
 	}
 };
 
+/** Level lines ("R") onto a path or the canvas. */
+const traceRows = (onto: Path2D | TContext, rows: Float32Array) => {
+	for (let i = 0; i < rows.length; i += 3) {
+		onto.moveTo(rows[i], rows[i + 2]);
+		onto.lineTo(rows[i + 1], rows[i + 2]);
+	}
+};
+
 const tracePath2D = (path: TPath) => {
 	const shape = new Path2D();
 	for (const segment of path) {
@@ -98,6 +106,9 @@ const tracePath2D = (path: TPath) => {
 			case "D":
 				traceMarks(shape, segment[1], segment[2], segment[3]);
 				break;
+			case "R":
+				traceRows(shape, segment[1]);
+				break;
 		}
 	}
 	return shape;
@@ -105,7 +116,9 @@ const tracePath2D = (path: TPath) => {
 
 /** The path as a kept `Path2D` when it's large and the canvas has them, else null (trace it). */
 const keptPathOf = (path: TPath): Path2D | null => {
-	const pieces = path[0]?.[0] === "D" ? path[0][3].length : path.length;
+	const [first] = path;
+	const pieces =
+		first?.[0] === "D" ? first[3].length : first?.[0] === "R" ? first[1].length : path.length;
 	if (pieces < KEPT_PATH_PIECES || typeof Path2D === "undefined") {
 		return null;
 	}
@@ -139,6 +152,9 @@ const trace = (ctx: TContext, path: TPath) => {
 				break;
 			case "D":
 				traceMarks(ctx, segment[1], segment[2], segment[3]);
+				break;
+			case "R":
+				traceRows(ctx, segment[1]);
 				break;
 		}
 	}
@@ -233,6 +249,44 @@ const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 	ctx.setLineDash([]);
 	ctx.stroke();
 };
+
+/** Whether a group is pixel art's rows and nothing else, each now less than a pixel tall. */
+const hasSmallRows = (
+	{ items, glow, opacity, blend, clips, layers }: IDrawGroup,
+	view: TMatrix,
+) => {
+	const stroke = items[0]?.stroke;
+	return (
+		items.length === 1 &&
+		!!stroke &&
+		stroke.cap === "butt" &&
+		!stroke.dash &&
+		!items[0].fill &&
+		!glow &&
+		opacity === 1 &&
+		blend === "normal" &&
+		!clips?.length &&
+		!layers?.length &&
+		stroke.width * scaleOf(multiply(view, items[0].matrix)) < 1 - 1e-6 &&
+		isOpaque(stroke.paint) &&
+		items[0].path[0]?.[0] === "R"
+	);
+};
+
+/** How much taller rows are drawn under themselves where they're small, in pixels. */
+const ROW_OVERLAP = 1;
+
+/** A group of small rows as it goes under itself: each row reaching under the ones beside it. */
+const withTallerRows = (group: IDrawGroup, view: TMatrix): IDrawGroup => ({
+	...group,
+	items: group.items.map((item) => ({
+		...item,
+		stroke: item.stroke && {
+			...item.stroke,
+			width: item.stroke.width + ROW_OVERLAP / (scaleOf(multiply(view, item.matrix)) || 1),
+		},
+	})),
+});
 
 /**
  * Draws items in order. Surfaces that share an edge would show what's under them along it,
@@ -355,6 +409,12 @@ const reachOf = (
 				const radius = (size / 2) * (outline === "square" ? Math.SQRT2 : 1);
 				for (let i = 0; i < spots.length; i += 2) {
 					include(spots[i], spots[i + 1], radius);
+				}
+			} else if (segment[0] === "R") {
+				const [, rows] = segment;
+				for (let i = 0; i < rows.length; i += 3) {
+					include(rows[i], rows[i + 2]);
+					include(rows[i + 1], rows[i + 2]);
 				}
 			}
 		}
@@ -639,6 +699,11 @@ const hashInto = (state: Uint32Array, value: unknown) => {
 		for (const word of new Uint32Array(value.buffer, value.byteOffset, value.length * 2)) {
 			mix(word);
 		}
+	} else if (value instanceof Float32Array) {
+		mix(value.length + 0x7a4b);
+		for (const word of new Uint32Array(value.buffer, value.byteOffset, value.length)) {
+			mix(word);
+		}
 	} else if (Array.isArray(value)) {
 		mix(value.length + 0x51ed);
 		for (const one of value) {
@@ -874,6 +939,22 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 	let at = 0;
 	while (at < groups.length) {
 		const layer = groups[at].layers?.[depth];
+		// Pixel art drawn small: rows that meet inside a pixel of the canvas would each cover a part
+		// of it and let what's behind show as lines, so they all go under themselves first, taller.
+		let rows = at;
+		while (rows < groups.length && hasSmallRows(groups[rows], view)) {
+			rows += 1;
+		}
+		if (rows > at) {
+			for (const group of groups.slice(at, rows)) {
+				drawGroup(ctx, withTallerRows(group, view), view);
+			}
+			for (const group of groups.slice(at, rows)) {
+				drawGroup(ctx, group, view);
+			}
+			at = rows;
+			continue;
+		}
 		if (!layer) {
 			drawGroup(ctx, groups[at], view);
 			at += 1;
@@ -995,7 +1076,8 @@ const drawWithStillRuns = (
 ) => {
 	const drawOnto = (onto: TContext, from: number, to: number) =>
 		within(onto, () => drawRun(onto, groups.slice(from, to), view, 0));
-	const keys = groups.map(stillKeyOf);
+	// Small rows lie under each other (see `drawRun()`), so no part of them is a picture of its own.
+	const keys = groups.map((group) => (hasSmallRows(group, view) ? null : stillKeyOf(group)));
 	const { width, height } = ctx.canvas;
 	const isSameView = keep.view?.every((value, i) => value === view[i]) ?? false;
 	const known = isSameView ? keep.runs : [];
@@ -1010,17 +1092,23 @@ const drawWithStillRuns = (
 		const key = keys[at];
 		return key !== null && key !== undefined && (seen.get(key) ?? 0) > STILL_FRAMES;
 	};
+	// What doesn't stand still is drawn as one run too, up to the next that does.
+	let from = 0;
+	const drawUpTo = (to: number) => {
+		if (to > from) {
+			drawOnto(ctx, from, to);
+		}
+	};
 	for (let at = 0; at < groups.length; ) {
 		let end = at;
 		while (isStill(end)) {
 			end += 1;
 		}
 		if (end - at < SHORTEST_RUN) {
-			end = Math.max(end, at + 1);
-			drawOnto(ctx, at, end);
-			at = end;
+			at = Math.max(end, at + 1);
 			continue;
 		}
+		drawUpTo(at);
 		const key = keys.slice(at, end).join();
 		let run = known.find(
 			({ key: own, layer }) =>
@@ -1043,7 +1131,9 @@ const drawWithStillRuns = (
 			drawOnto(ctx, at, end);
 		}
 		at = end;
+		from = end;
 	}
+	drawUpTo(groups.length);
 	for (const { layer } of keep.runs.filter((run) => !runs.includes(run))) {
 		layer.canvas.width = 0;
 		layer.canvas.height = 0;

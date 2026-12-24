@@ -52,6 +52,7 @@ const KINDS = [
 	"weave",
 	"oneLine",
 	"opArt",
+	"pixelLand",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -72,6 +73,9 @@ const otherValue = (settings: TSettings, one: TOwnSetting) => {
 	if (one.type === "choice") {
 		return one.options.find((option) => option.value !== now)?.value;
 	}
+	if (one.type === "color") {
+		return "#c04030";
+	}
 	const by = one.by ?? 1;
 	const middle = one.min + Math.round((one.max - one.min) / 2 / one.step) * one.step;
 	return (middle === (now as number) * by ? one.max : middle) / by;
@@ -81,7 +85,7 @@ const otherValue = (settings: TSettings, one: TOwnSetting) => {
 const LISTS = [
 	...["grounds", "specks", "heroes", "grids", "seams", "hems", "mends", "stripes"],
 	...["lights", "peakBands", "streaks", "shines", "finishes"],
-	...["pulses", "sways", "swells", "glows", "endDots"],
+	...["pulses", "sways", "swells", "glows", "endDots", "falls", "cloudDecks"],
 ];
 
 const CITY_THINGS = Object.keys(CITY_LISTS);
@@ -121,6 +125,9 @@ describe("the settings only one kind goes by", () => {
 						"oneLine.companions",
 						"opArt.warps",
 						"opArt.tunnels",
+						// And whether those are the seed's, which goes with them.
+						"pixelLand.things",
+						"pixelLand.dealsThings",
 					].includes(path),
 			)
 			.sort();
@@ -133,14 +140,16 @@ describe("the settings only one kind goes by", () => {
 						? [one.min / (one.by ?? 1), one.max / (one.by ?? 1)]
 						: one.type === "choice"
 							? one.options.map((option) => option.value)
-							: [true, false];
+							: one.type === "color"
+								? [null, one.autoColor]
+								: [true, false];
 				for (const value of ends) {
 					const settings = { ...start, ...ownPatch(start, one.path, value), box: BOX };
 					expect(PatternSchema.safeParse(settings).success, `${one.path} ${value}`).toBe(true);
 				}
 				expect(isKeyframable(start, ownPathIn(start, one.path)), one.path).toBe(
 					// How fast pulses go is a whole number of places a loop, all the way through it.
-					one.type === "number" && one.path !== "oneLine.pulses.*.speed",
+					one.type === "color" || (one.type === "number" && one.path !== "oneLine.pulses.*.speed"),
 				);
 				expect(patternSettingName(start, ownPathIn(start, one.path))).toBe(one.name);
 			}
@@ -671,7 +680,9 @@ describe("lines drawn between placed hotspots", () => {
 							? !now
 							: one.type === "choice"
 								? one.options.find((option) => option.value !== now)?.value
-								: (one.max - one.step) / (one.by ?? 1);
+								: one.type === "color"
+									? one.autoColor
+									: (one.max - one.step) / (one.by ?? 1);
 					const changed = {
 						...flowing,
 						heat: { ...base.heat, connections: [{ ...connection, [one.path]: value }] },

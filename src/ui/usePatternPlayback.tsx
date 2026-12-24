@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { keyTimesOf, STILL, settingsAt } from "#/doc/patternMotion";
 import type { IPatternPicture } from "#/editor/patternLink";
@@ -43,10 +43,16 @@ export const usePatternPlayback = (
 		let frame = requestAnimationFrame(step);
 		return () => cancelAnimationFrame(frame);
 	}, [isPlaying, moves, isHeld, motion.duration]);
-	const shownSettings = useMemo(
-		() => (moves ? settingsAt(settings, motion, playhead) : settings),
-		[moves, settings, motion, playhead],
-	);
+	// The very settings of the frame before while nothing in them has changed, as in a pattern that
+	// moves a few steps a second, so its picture isn't drawn again for every frame.
+	const lastShown = useRef(settings);
+	const shownSettings = useMemo(() => {
+		const now = moves ? settingsAt(settings, motion, playhead) : settings;
+		if (!moves || JSON.stringify(now) !== JSON.stringify(lastShown.current)) {
+			lastShown.current = now;
+		}
+		return lastShown.current;
+	}, [moves, settings, motion, playhead]);
 	// As it is at the playhead, with no keyframes left to pose it again.
 	const posedAt = (at: IPatternPicture["settings"]) => ({
 		...picture,

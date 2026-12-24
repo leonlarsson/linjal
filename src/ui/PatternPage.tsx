@@ -18,7 +18,7 @@ import {
 	withMovingSkyKept,
 	withSettingsEdit,
 } from "#/doc/patternMotion";
-import { type IPlacedList, placedListsOf } from "#/doc/patternOwnSettings";
+import { type IPlacedList, pickedIn, placedListsOf } from "#/doc/patternOwnSettings";
 import { addressOfKind } from "#/doc/patternPages";
 import { isRepeating } from "#/doc/patternRepeats";
 import {
@@ -1239,6 +1239,10 @@ const OwnPatternPage = () => {
 	useEffect(() => {
 		setPlacingIn(null);
 	}, [grid.enabled, settings.kind]);
+	const pickedPlace =
+		placedList && pickedIn(placedList.items, pickedPlaceIds[placedList.id] ?? null);
+	// What a click adds: what was chosen for it, else another like the one picked.
+	const adding = addingToPicture ?? pickedPlace?.addedAs ?? null;
 	const placing: IPlacingOnPicture | undefined =
 		placedList && view === "one"
 			? {
@@ -1246,11 +1250,15 @@ const OwnPatternPage = () => {
 					margin: shownSettings.margin,
 					pickedId: pickedPlaceIds[placedList.id] ?? null,
 					onPick: (id) => pickPlace(placedList.id, id),
-					adding: addingToPicture,
+					adding,
 					onAddingChange: setAddingToPicture,
 					onAdd: (x, y) => {
 						if (placedList.items.length < placedList.most) {
-							const { patch, id } = placedList.withAdded({ x, y }, addingToPicture ?? undefined);
+							const { patch, id } = placedList.withAdded(
+								{ x, y },
+								adding ?? undefined,
+								pickedPlace?.id,
+							);
 							changeSettings({ ...shownSettings, ...patch });
 							pickPlace(placedList.id, id);
 						}
@@ -1724,6 +1732,8 @@ const OwnPatternPage = () => {
 									// They're placed on the pattern alone, where it's large.
 									onPlacingIn: (list) => {
 										setPlacingIn(list);
+										// In a land it starts with another like the one picked.
+										setAddingToPicture((what) => (list === "things" ? null : what));
 										if (list) {
 											showView("one");
 										}
