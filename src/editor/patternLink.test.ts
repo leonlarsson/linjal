@@ -58,7 +58,9 @@ describe("a pattern in a link", () => {
 						? [one.min / (one.by ?? 1), one.max / (one.by ?? 1)]
 						: one.type === "choice"
 							? one.options.map((option) => option.value)
-							: [true, false];
+							: one.type === "color"
+								? [null, one.autoColor]
+								: [true, false];
 				for (const value of values) {
 					const settings = { ...start, ...ownPatch(start, one.path, value) };
 					const picture = { settings, grid: DEFAULT_GRID, width: 960, height: 540 };

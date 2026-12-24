@@ -1,4 +1,10 @@
+import { colorOfLab } from "#/lib/color";
+
+import { drawCanoe } from "./patternPixelCanoe";
+import { paintFir, paintTallPine } from "./patternPixelConifers";
 import { mountainMap } from "./patternPixelMountains";
+import { type TLandPaint, TONES, tonesOf } from "./patternPixelPaints";
+import type { TBrush } from "./patternPixelScene";
 import { LAND, OWN_LAND_FROM, rampsOf, SKY } from "./patternPixelScreen";
 import {
 	drawBare,
@@ -16,7 +22,9 @@ import {
 	type TInk,
 	type TPut,
 } from "./patternPixelSprites";
-import type { TLandStyle, TPixelThing } from "./patternPixelThings";
+import { paintBoulder, paintTuft } from "./patternPixelStones";
+import { landStyleOf, type TLandStyle, type TPixelThing } from "./patternPixelThings";
+import type { TPattern } from "./schema";
 
 /** Small pictures of what's in a Pixel land, by the same recipes, for the list of its things. */
 
@@ -29,16 +37,17 @@ const TREE_OF: Record<TLandStyle, TPixelThing["look"]> = {
 	desert: "cactus",
 	forest: "pine",
 	city: "leafy",
+	alpine: "fir",
 };
 
 const MOUNTAIN_INKS: TInk[] = ["base", "base", "lit", "dark", "snow", "snowDim"];
 
 /** The pixels of a thing's picture, as a path for each color it has, and the sky behind it. */
 export const iconOfThing = (
-	{ sort, look, isFlipped }: Pick<TPixelThing, "sort" | "look" | "isFlipped">,
-	style: TLandStyle,
-	colors: string[],
+	{ sort, look, isFlipped, color: own }: TPixelThing,
+	{ variant, colors, pixelLand }: Pick<TPattern, "variant" | "colors" | "pixelLand">,
 ): { sky: string; paths: { color: string; path: string }[] } => {
+	const style = landStyleOf(variant);
 	const { ramps } = rampsOf(colors);
 	const hasOwnLand = colors.length >= OWN_LAND_FROM;
 	const at = (ramp: number[], share: number) => colors[ramp[Math.round(share * (ramp.length - 1))]];
@@ -52,14 +61,36 @@ export const iconOfThing = (
 		pale: at(ramps[SKY], 1),
 		paleDim: at(ramps[SKY], 0.75),
 	};
-	const pixels = new Map<number, TInk>();
+	/** The four things a land is made of, in their own colors or the land's, dark to light. */
+	const toned = (paint: string | null) => {
+		if (paint) {
+			const tones = tonesOf(paint).map(colorOfLab);
+			return (tone: number) => tones[Math.round(Math.min(Math.max(tone, 0), TONES - 1))];
+		}
+		return (tone: number) => at(ramps[LAND], Math.min(Math.max(tone / (TONES - 1), 0), 1));
+	};
+	const paints: Partial<Record<TLandPaint, (tone: number) => string>> = {
+		rock: toned(pixelLand.rockColor),
+		tree: toned(pixelLand.treeColor),
+		ground: toned(pixelLand.groundColor),
+	};
+	const pixels = new Map<number, string>();
+	const brush: TBrush = (x, y, paint, tone) => {
+		const [column, row] = [Math.round(x), Math.round(y)];
+		if (column >= 0 && row >= 0 && column < ICON_WIDTH && row < ICON_HEIGHT) {
+			pixels.set(row * ICON_WIDTH + column, paints[paint]?.(tone) ?? color.base);
+		}
+	};
 	const put: TPut = (x, y, ink) => {
 		const column = ICON_WIDTH / 2 + Math.round(isFlipped ? -x : x);
 		const row = ICON_HEIGHT - 2 - Math.round(y);
 		if (column >= 0 && row >= 0 && column < ICON_WIDTH && row < ICON_HEIGHT) {
-			pixels.set(row * ICON_WIDTH + column, ink);
+			pixels.set(row * ICON_WIDTH + column, color[ink]);
 		}
 	};
+	const autoTree = look === "auto" ? TREE_OF[style] : look;
+	const middle = ICON_WIDTH / 2;
+	const scenic = { x: middle, y: ICON_HEIGHT - 2, seed: 3, light: -1 };
 	const sprite = { tall: 13, seed: 3, light: -1, snow: 0 };
 	/** What's in the sky, in the middle of the picture. */
 	const inSky: TPut = (x, y, ink) => put(x, y + 6, ink);
@@ -86,6 +117,56 @@ export const iconOfThing = (
 		].forEach(([x, y, beat]) => {
 			drawBird((dx, dy, ink) => inSky(x + dx, y + dy, ink), { wide: 6, beat });
 		});
+	} else if (sort === "rock") {
+		const form = (["round", "rocky"] as const).find((one) => one === look) ?? "sharp";
+		paintBoulder(brush, { ...scenic, tall: 12, look: form, side: isFlipped ? -1 : 1 });
+	} else if (sort === "bank") {
+		for (let x = 0; x < ICON_WIDTH; x++) {
+			for (let y = 9 + Math.round(((x - middle) / 9) ** 2); y < ICON_HEIGHT; y++) {
+				brush(x, y, "ground", (x * 7 + y * 5) % 11 < 2 ? 2 : 4);
+			}
+		}
+		paintTuft(brush, { x: 9, y: 11, tall: 6, seed: 3, blades: 5 });
+	} else if (sort === "reeds") {
+		paintTuft(brush, { x: middle, y: 14, tall: 12, seed: 4, blades: 12 });
+	} else if (sort === "hills" || sort === "range") {
+		const isWooded = sort === "hills";
+		const rises = isWooded ? [2, 4, 6, 8, 8, 7, 5, 3] : [5, 9, 7, 12, 8, 10, 6, 8];
+		for (let x = 0; x < ICON_WIDTH; x++) {
+			const at = (x / ICON_WIDTH) * (rises.length - 1);
+			const from = rises[Math.floor(at)];
+			const high = Math.round(from + (rises[Math.floor(at) + 1] - from) * (at % 1));
+			const isRising = rises[Math.floor(at) + 1] > from;
+			for (let up = 0; up < high; up++) {
+				const tone = isWooded ? ((x + up * 2) % 3 === 0 ? 3 : 1) : isRising ? 3 : 1;
+				brush(x, ICON_HEIGHT - 2 - up, isWooded ? "tree" : "rock", tone);
+			}
+		}
+	} else if (sort === "shore" || look === "wooded") {
+		[5, 10, 15, 20].forEach((x, i) => {
+			paintFir(brush, { ...scenic, x, y: 13, tall: 11 - (i % 3) * 3, seed: i, sun: 0.6 });
+		});
+		for (let x = 2; x < ICON_WIDTH - 3; x++) {
+			brush(x, 13, "ground", 3);
+			brush(x, 14, "rock", x % 4 === 0 ? 5 : 2);
+		}
+	} else if (sort === "tree" && (look === "tall" || look === "fir" || autoTree === "fir")) {
+		(look === "tall" ? paintTallPine : paintFir)(brush, { ...scenic, tall: 14, sun: 0.5 });
+	} else if (look === "canoe") {
+		const hull = tonesOf(own ?? "#cf3527").map(colorOfLab);
+		drawCanoe(
+			(dx, up, { ink, tone }) => {
+				const [x, y] = [middle + (isFlipped ? -dx : dx), Math.round(12 - up)];
+				if (ink === "hull" || ink === "coat") {
+					pixels.set(y * ICON_WIDTH + x, hull[tone]);
+				} else {
+					brush(x, y, "ground", tone);
+				}
+			},
+			5.5,
+			2,
+			0,
+		);
 	} else if (sort === "peak" || look === "rocky" || look === "round") {
 		const kind = look === "round" || look === "mesa" ? look : "rocky";
 		const { from, wide, first, rows, map } = mountainMap(
@@ -122,7 +203,7 @@ export const iconOfThing = (
 			palm: drawPalm,
 			cactus: drawCactus,
 			bare: drawBare,
-		}[(look === "auto" ? TREE_OF[style] : look) as "pine"];
+		}[autoTree as "pine"];
 		draw(put, sprite);
 	} else if (sort === "house") {
 		(look === "lighthouse" ? drawLighthouse : drawCabin)(put, { ...sprite, tall: 11 });
@@ -135,7 +216,7 @@ export const iconOfThing = (
 	const paths = new Map<string, string>();
 	for (const [place, ink] of pixels) {
 		const step = `M${place % ICON_WIDTH} ${Math.floor(place / ICON_WIDTH)}h1v1h-1z`;
-		paths.set(color[ink], `${paths.get(color[ink]) ?? ""}${step}`);
+		paths.set(ink, `${paths.get(ink) ?? ""}${step}`);
 	}
 	return {
 		sky: at(ramps[SKY], 0.5),

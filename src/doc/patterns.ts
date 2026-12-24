@@ -78,8 +78,14 @@ import {
 	withinBox,
 } from "./patternParts";
 import { pixelLandIn } from "./patternPixelLand";
-import { MOST_PIXEL_COLORS, PIXEL_COLOR_SETS, pixelLandLook } from "./patternPixelLook";
-import { LAND_STYLES } from "./patternPixelThings";
+import {
+	MOST_PIXEL_COLORS,
+	NO_LAND_COLORS,
+	PIXEL_COLOR_SETS,
+	pixelLandLook,
+	type TLandColors,
+} from "./patternPixelLook";
+import { LAND_STYLES, landStyleOf } from "./patternPixelThings";
 import {
 	colorAcross,
 	gridAcross,
@@ -216,9 +222,21 @@ export interface IPatternVariant {
 export interface IColorSet {
 	name: string;
 	colors: string[];
+	/** Colors for what a Pixel land is made of, for a set that has more than its rows of colors. */
+	landColors?: TLandColors;
 	/** The link version it came with, when not there from the start: older grids never throw it. */
 	addedIn?: number;
 }
+
+/** The change that gives a pattern a set's colors, all of them; without a set, colors alone. */
+export const colorSetPatch = (
+	{ pixelLand }: Pick<TPatternOptions, "pixelLand">,
+	{ colors, landColors }: Pick<IColorSet, "colors" | "landColors">,
+) => ({
+	colors,
+	colorShares: [],
+	pixelLand: { ...pixelLand, ...NO_LAND_COLORS, ...landColors },
+});
 
 /** The settings a kind can start with a value of its own for (`startsWith`). */
 type TStartingSetting = "size" | "angle" | "stray" | "cellGap" | "lineWidth" | "lineStyle";
@@ -1102,9 +1120,18 @@ export const whyNoStyle = ({
 
 /** Why a style doesn't draw by a setting of its kind, or null when it does. */
 export const whyLeftOut = (
-	options: Pick<TPatternOptions, "kind" | "variant">,
+	options: Pick<TPatternOptions, "kind" | "variant"> & Partial<Pick<TPatternOptions, "pixelLand">>,
 	setting: TPatternSetting,
 ): string | null => {
+	const { kind, pixelLand } = options;
+	if (
+		kind === "pixelLand" &&
+		landStyleOf(options.variant) === "alpine" &&
+		pixelLand?.dealsThings === false &&
+		["count", "height"].includes(setting)
+	) {
+		return "All of this land is in Things: change it there.";
+	}
 	const variant = variantOf(options);
 	return (
 		patternKindOf(options.kind).variants?.find((one) => one.value === variant)?.leavesOut?.[

@@ -663,6 +663,9 @@ const valuesOf = <T>(one: TOwnSetting<T>, now: unknown): unknown[] => {
 	if (one.type === "choice") {
 		return one.options.map(({ value }) => value);
 	}
+	if (one.type === "color") {
+		return [null, "#c04030"];
+	}
 	const { min, max, step, by = 1 } = one;
 	return [0, 0.35, 0.5, 0.8, 1].map(
 		(share) => (min + Math.round((share * (max - min)) / step) * step) / by,

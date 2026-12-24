@@ -1,0 +1,205 @@
+import { clamp } from "#/lib/math";
+
+import { type IScene, lightAt, tonesAt } from "./patternPixelScene";
+import { SKY } from "./patternPixelScreen";
+import { bumpsOf, chanceOf, waveOf } from "./patternPixelSprites";
+
+/** Long mountains: a rugged range right across the picture, and the wooded hills before it. */
+
+const ridged = (n: number) => 1 - Math.abs(2 * n - 1);
+
+export interface ILong {
+	/** The column it's highest at, the row of its foot, and how high it is there, in pixels. */
+	x: number;
+	foot: number;
+	tall: number;
+	seed: number;
+	depth: number;
+	/** From smooth to torn. */
+	roughness: number;
+}
+
+/** The first row of a range at each column: long shoulders, broken into teeth. */
+export const rangeTops = (columns: number, { x, foot, tall, seed, roughness }: ILong) =>
+	Int16Array.from({ length: columns }, (_, at) => {
+		const u = (at - x) / tall;
+		const whole = 0.8 + 0.13 * Math.exp(-((u / 1.6) ** 2));
+		const shoulder = (waveOf(seed + 1, u * 0.75 + 20) - 0.5) * 0.24;
+		const teeth =
+			(ridged(waveOf(seed + 2, u * 2.1 + 40)) - 0.5) * 0.12 +
+			(ridged(waveOf(seed + 3, u * 5.3 + 80)) - 0.5) * 0.085 +
+			(ridged(waveOf(seed + 4, u * 13 + 160)) - 0.5) * 0.06;
+		return Math.round(
+			foot - tall * clamp(whole + shoulder + teeth * (0.4 + roughness * 1.2), 0.15, 1.2),
+		);
+	});
+
+/** Lone pixels given to what's round them, so rock is planes and not noise. */
+const cleaned = (map: Uint8Array, wide: number, rows: number) => {
+	for (let y = 1; y < rows - 1; y++) {
+		for (let x = 1; x < wide - 1; x++) {
+			const at = y * wide + x;
+			const own = map[at];
+			const around = [map[at - 1], map[at + 1], map[at - wide], map[at + wide]];
+			if (own === 0 || around.includes(0) || around.filter((one) => one === own).length > 1) {
+				continue;
+			}
+			const [l, r, u, d] = around;
+			map[at] = l === r ? l : u === d ? u : u;
+		}
+	}
+};
+
+/** A rugged range: buttresses and gullies lit from one side, snow left in the gullies. */
+export const paintRange = (scene: IScene, range: ILong) => {
+	const { screen, columns, rows, options } = scene;
+	const { foot, tall, seed, depth, roughness } = range;
+	const { snowCover, growth } = options.pixelLand;
+	const tops = rangeTops(columns, range);
+	const first = Math.max(
+		tops.reduce((least, top) => Math.min(least, top), foot),
+		0,
+	);
+	// Down to the water, whatever stands in front of it.
+	const high = Math.max(Math.min(scene.horizon, rows - 1) - first + 1, 0);
+	// How far each place stands out: ribs of rock that run down and fan out, smaller on larger.
+	const wide = columns + 2;
+	const rock = new Float32Array(wide * (high + 1));
+	for (let row = 0; row <= high; row++) {
+		for (let i = 0; i < wide; i++) {
+			const u = (i - 1) / tall;
+			const v = (first + row - tops[clamp(i - 1, 0, columns - 1)]) / tall;
+			// They spread as they come down, one way from one summit and the other from the next.
+			const fan = (waveOf(seed + 19, u * 1.4) - 0.5) * 1.5 * v;
+			const lean = u + fan + (bumpsOf(seed + 20, u * 2.2, v * 2.6) - 0.5) * 0.4;
+			rock[row * wide + i] =
+				ridged(bumpsOf(seed + 21, lean * 3.1, v * 2.1)) +
+				ridged(bumpsOf(seed + 22, lean * 7.3 + 9, v * 4.6)) * 0.55 +
+				ridged(bumpsOf(seed + 23, lean * 15 + 9, v * 11)) * (0.14 + roughness * 0.2) +
+				ridged(bumpsOf(seed + 24, lean * 29 + 9, v * 23)) * (0.03 + roughness * 0.1);
+		}
+	}
+	const map = new Uint8Array(columns * high);
+	const slant = tall * 0.021;
+	for (let x = 0; x < columns; x++) {
+		const light = lightAt(scene, x);
+		for (let row = Math.max(tops[x] - first, 0); row < high; row++) {
+			const at = row * wide + x + 1;
+			const t = (first + row - tops[x]) / tall;
+			const across = (rock[at + 1] - rock[at - 1]) * -light;
+			const down = rock[at] - rock[Math.min(row + 1, high) * wide + x + 1];
+			// Broad sides of the mountain lie in the light or out of it, as cloud goes over.
+			const broad = bumpsOf(seed + 30, (x / tall) * 1.3, t * 1.2) - 0.5;
+			let tone = 2.7 + across * slant * 12 + down * slant * 7 + broad * 1.5;
+			// Beds of rock run across it, dipping a little.
+			const bed = waveOf(seed + 31, t * 21 + (x / tall) * 2.2);
+			tone += bed < 0.2 ? -0.7 : 0;
+			tone = clamp(Math.round(tone), 1, 4);
+			const patch = waveOf(seed + 33, (x / tall) * 2.1);
+			// It lies in the narrow gullies, a streak to each.
+			const streak = ridged(bumpsOf(seed + 34, (x / tall) * 7 + t * 2.2, t * 1.6));
+			const gully = streak > 0.99 - snowCover * 0.14 || (snowCover > 0.7 && rock[at] < 0.9);
+			const isSnow =
+				snowCover > 0 && t > 0.06 && t < 0.35 + snowCover * 0.9 && patch > 0.92 - snowCover * 0.75;
+			map[row * columns + x] = gully && isSnow ? 7 : tone + 1;
+		}
+	}
+	cleaned(map, columns, high);
+	const of = tonesAt(scene, depth, "rock");
+	const green = tonesAt(scene, depth, "tree");
+	const steps = screen.steps[SKY];
+	for (let row = 0; row < high; row++) {
+		const y = first + row;
+		for (let x = 0; x < columns; x++) {
+			const own = map[row * columns + x];
+			if (own === 0) {
+				continue;
+			}
+			// Wood climbs up out of the valley, along the ribs.
+			const climb = (foot - y) / tall;
+			const line =
+				0.16 + growth * 0.3 + (bumpsOf(seed + 40, (x / tall) * 3.4, climb * 3) - 0.5) * 0.5;
+			if (own !== 7 && climb < line && rock[row * wide + x + 1] > 0.55) {
+				screen.set(x, y, ...green(own > 3 ? 2 : 1));
+				continue;
+			}
+			if (own === 7) {
+				const isDim = chanceOf(seed, x >> 2, y >> 1) < 0.3;
+				screen.set(x, y, SKY, Math.max(steps - (isDim ? 1 : 0), 0));
+				continue;
+			}
+			screen.set(x, y, ...of(own - 1));
+		}
+	}
+};
+
+/** How far a hill reaches to either side, for how high it is. */
+const HILL_REACH = 4.4;
+
+export const hillTops = (columns: number, { x, foot, tall, seed, roughness }: ILong) =>
+	Int16Array.from({ length: columns }, (_, at) => {
+		const u = (at - x) / (tall * HILL_REACH);
+		const rise = Math.max(1 - Math.abs(u) ** 1.7, 0) ** 1.25;
+		const bump = (waveOf(seed + 1, u * 5 + 30) - 0.5) * 0.24 * roughness * (rise > 0 ? 1 : 0);
+		return Math.round(foot - tall * clamp(rise * (1 + bump), 0, 1.2));
+	});
+
+/**
+ * A hill covered in trees: row upon row of small spires, each lit on one side, in patches of sun
+ * and of shade. Far off the rows are so close that it's no more than a nap on it.
+ */
+export const paintHill = (scene: IScene, hill: ILong, tree: number) => {
+	const { screen, columns, options, unit } = scene;
+	const { foot, tall, seed, depth } = hill;
+	const { growth } = options.pixelLand;
+	const tops = hillTops(columns, hill);
+	const green = tonesAt(scene, depth, "tree");
+	const bare = tonesAt(scene, depth, "ground");
+	const first = tops.reduce((least, top) => Math.min(least, top), foot);
+	const step = Math.max(tree * 0.42, 1.5);
+	const sunAt = (x: number, y: number) =>
+		bumpsOf(seed + 9, (x / unit) * 5.5, (y / unit) * 15) * 0.7 +
+		bumpsOf(seed + 10, (x / unit) * 14, (y / unit) * 30) * 0.3;
+	for (let x = 0; x < columns; x++) {
+		for (let y = tops[x]; y <= Math.max(foot, scene.horizon); y++) {
+			if (y >= 0 && tops[x] < foot) {
+				screen.set(x, y, ...(growth > 0.12 ? green(1) : bare(sunAt(x, y) > 0.55 ? 3 : 2)));
+			}
+		}
+	}
+	if (growth <= 0.12) {
+		return;
+	}
+	const each = Math.max(tree * 0.5, 2);
+	for (let row = 0, y = first; y <= Math.max(foot, scene.horizon) + step; y += step, row++) {
+		for (let i = -1; i * each < columns; i++) {
+			const x = Math.round((i + 0.5 * (row % 2) + (chanceOf(seed, i, row) - 0.5) * 0.7) * each);
+			const base = Math.round(y + (chanceOf(seed, i, row + 700) - 0.5) * step);
+			if (x < 0 || x >= columns || base < tops[x] || base > scene.horizon || tops[x] >= foot) {
+				continue;
+			}
+			const h = Math.max(Math.round(tree * (0.7 + chanceOf(seed, i, row + 900) * 0.6)), 2);
+			const sun = sunAt(x, base);
+			// Only what's near has the sun full on it; far off it's all one dark wood.
+			const isInFront = chanceOf(seed, i, row + 1100) < 0.55;
+			const lit = !isInFront ? 1 : (sun > 0.6 ? 3 : sun > 0.47 ? 2 : 1) + (depth > 0.47 ? 1 : 0);
+			const light = lightAt(scene, x);
+			for (let up = 0; up < h; up++) {
+				const half = Math.floor(((h - up) / h) * tree * 0.24 + 0.4);
+				for (let dx = -half; dx <= half; dx++) {
+					const isLit = dx * light > 0 || (dx === 0 && up > h * 0.35);
+					screen.set(x + dx, base - up, ...green(isLit ? lit : up < h * 0.25 || lit < 2 ? 0 : 1));
+				}
+			}
+		}
+	}
+	// Haze gathers at its foot, before what's nearer.
+	const veil = options.pixelLand.mist * (1 - depth) * tall * 0.3;
+	for (let y = Math.round(foot - veil); y <= foot; y++) {
+		for (let x = 0; x < columns; x++) {
+			if (y >= tops[x] && (y - foot + veil) / veil > screen.threshold(x, y) * 1.6) {
+				screen.set(x, y, ...green(2));
+			}
+		}
+	}
+};

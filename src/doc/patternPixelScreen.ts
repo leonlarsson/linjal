@@ -12,10 +12,10 @@ import type { TEdge, TPoint, TShape } from "./schema";
  * the one among those of the other, by an ordered grid.
  */
 
-/** The two rows of colors, dark to light, a pixel takes its color from: the sky's and the land's. */
+/** The first two rows of colors, dark to light, a pixel takes its color from: the sky's and the land's. */
 export const SKY = 0;
 export const LAND = 1;
-export type TRamp = typeof SKY | typeof LAND;
+export type TRamp = number;
 
 export interface IRamps {
 	/** Where each ramp's colors are among the pattern's, dark to light. */
@@ -60,7 +60,7 @@ export interface IScreen {
 	level: Float32Array;
 	ramp: Uint8Array;
 	/** How many steps each ramp has over its darkest. */
-	steps: [number, number];
+	steps: number[];
 	set: (x: number, y: number, ramp: TRamp, level: number) => void;
 	/** The threshold at a pixel, for what's mixed of two things and not of two tones. */
 	threshold: (x: number, y: number) => number;
@@ -71,13 +71,13 @@ export interface IScreen {
 export const makeScreen = (
 	columns: number,
 	rows: number,
-	{ ramps }: IRamps,
+	ramps: number[][],
 	grid: TDitherGrid,
 ): IScreen => {
 	const level = new Float32Array(columns * rows);
 	const ramp = new Uint8Array(columns * rows);
 	const threshold = thresholdsOf(grid);
-	const steps: [number, number] = [ramps[0].length - 1, ramps[1].length - 1];
+	const steps = ramps.map((ramp) => ramp.length - 1);
 	return {
 		columns,
 		rows,
@@ -155,7 +155,7 @@ export const shapesOfPixels = (
 	pixels: Uint8Array,
 	place: IScreenPlace,
 	order: number[],
-	{ box, colors }: Pick<TPatternOptions, "box" | "colors">,
+	{ box, colors }: { box: TPatternOptions["box"]; colors: string[] },
 	groupId: string,
 ): TShape[] => {
 	const { cell, columns, rows, left, top } = place;

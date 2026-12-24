@@ -22,7 +22,10 @@ const land: TPatternOptions = {
 	size: 6,
 	box: boxOf(960, 540),
 };
-const picture = (options: TPatternOptions) => paintPixelLand(options).pixels.join("");
+const picture = (options: TPatternOptions) => {
+	const { pixels, palette } = paintPixelLand(options);
+	return Array.from(pixels, (color) => palette.colors[color]).join("");
+};
 const placed = (options: TPatternOptions) => {
 	const [list] = placedListsOf(options);
 	return list;
@@ -88,13 +91,16 @@ describe("a Pixel land", () => {
 			const paths = ownSettingsOf("pixelLand");
 			for (const fall of ["none", "rain"] as const) {
 				const options = { ...start, pixelLand: { ...start.pixelLand, fall } };
-				for (const one of paths) {
+				// What falls goes over all the rest, so it's tried with its own settings alone.
+				for (const one of paths.filter(({ path }) => fall === "none" || path.includes("fall"))) {
 					const values =
 						one.type === "number"
 							? [one.min, (one.min + one.max) / 2, one.max].map((value) => value / (one.by ?? 1))
 							: one.type === "choice"
 								? one.options.map(({ value }) => value)
-								: [false, true];
+								: one.type === "color"
+									? [null, "#2255aa", "#d0a040"]
+									: [false, true];
 					const drawn = values.map((value) =>
 						picture({ ...options, ...ownPatch(options, one.path, value) }),
 					);

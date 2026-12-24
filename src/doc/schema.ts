@@ -1092,6 +1092,12 @@ export const PIXEL_THING_SORTS = [
 	"tree",
 	"house",
 	"boat",
+	"range",
+	"hills",
+	"shore",
+	"rock",
+	"bank",
+	"reeds",
 ] as const;
 
 /** One thing in a Pixel land, where it stands: a moon, a cloud, a mountain, a grove, a boat. */
@@ -1124,10 +1130,20 @@ export const PixelThingSchema = z.object({
 			"lighthouse",
 			"sail",
 			"rowing",
+			"canoe",
+			"low",
+			"fir",
+			"tall",
+			"wooded",
+			"sharp",
 		])
 		.default("auto"),
 	/** How many stand together: a grove, a flock, a fleet. */
 	count: z.number().int().min(1).max(24).default(1),
+	/** How many people are in it: a canoe. */
+	people: z.number().int().min(0).max(4).default(2),
+	/** A color of its own, or null for what the land gives it. */
+	color: ColorSchema.nullable().default(null),
 	/** It faces the other way. */
 	isFlipped: z.boolean().default(false),
 });
@@ -1156,6 +1172,15 @@ export const PixelLandSchema = z.object({
 	growth: z.number().min(0).max(1).default(0.5),
 	/** How restless the water is, from a mirror to waves. */
 	waterStir: z.number().min(0).max(1).default(0.4),
+	/** How far out the bottom shows through water with a color of its own. */
+	clearness: z.number().min(0).max(1).default(0.5),
+	/** How much of the sky heavy cloud covers. */
+	overcast: z.number().min(0).max(1).default(0),
+	/** A color of its own for what the land is made of; null for one of the land's colors. */
+	rockColor: ColorSchema.nullable().default(null),
+	treeColor: ColorSchema.nullable().default(null),
+	waterColor: ColorSchema.nullable().default(null),
+	groundColor: ColorSchema.nullable().default(null),
 	/** The grid a tone between two colors is laid by. */
 	ditherGrid: z.enum(["none", "checks", "fine", "smooth", "lines"]).default("fine"),
 	/** The seed deals the things in it, as long as nobody has. */

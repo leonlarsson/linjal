@@ -82,15 +82,11 @@ import {
 } from "#/doc/patternOwnSettings";
 import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
 import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patternPixelIcons";
-import {
-	landStyleOf,
-	pixelThingNameOf,
-	type TPixelThing,
-	thingsIn,
-} from "#/doc/patternPixelThings";
+import { pixelThingNameOf, type TPixelThing, thingsIn } from "#/doc/patternPixelThings";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
 	changedUnderAll,
+	colorSetPatch,
 	DEFAULT_PATTERN,
 	drawsOwnLines,
 	type IColorSet,
@@ -608,6 +604,17 @@ const OwnField = ({ setting: one, value, off, options, action, onChange }: IOwnF
 	};
 	if (setting.type === "switch") {
 		return <SwitchField {...common} checked={value as boolean} onChange={onChange} />;
+	}
+	if (setting.type === "color") {
+		return (
+			<ColorField
+				{...common}
+				value={(value as string | null) ?? setting.autoColor}
+				isAuto={value === null}
+				onAuto={() => onChange(null)}
+				onChange={onChange}
+			/>
+		);
 	}
 	if (setting.type === "choice") {
 		return (
@@ -1390,7 +1397,7 @@ const PixelThingSample = ({
 	thing: TPixelThing;
 	settings: TPatternSettings;
 }) => {
-	const { sky, paths } = iconOfThing(thing, landStyleOf(settings.variant), settings.colors);
+	const { sky, paths } = iconOfThing(thing, settings);
 	return (
 		<span className={styles.hotspotChip} style={{ background: sky }}>
 			<svg
@@ -3246,7 +3253,7 @@ export const PatternSettings = ({
 											sets={kind.colorSets}
 											colors={settings.colors}
 											label={`Made for ${kind.name}`}
-											onPick={(colors) => change({ colors, colorShares: [] })}
+											onPick={(colors, set) => change(colorSetPatch(settings, set ?? { colors }))}
 										/>
 
 										<span className={styles.motionLabel}>For any pattern</span>
@@ -3256,7 +3263,7 @@ export const PatternSettings = ({
 								<ColorSets
 									sets={PATTERN_COLOR_SETS}
 									colors={settings.colors}
-									onPick={(colors) => change({ colors, colorShares: [] })}
+									onPick={(colors, set) => change(colorSetPatch(settings, set ?? { colors }))}
 									hasRandom
 								/>
 

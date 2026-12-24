@@ -1,3 +1,5 @@
+import { lerp } from "#/lib/math";
+
 import { hourOf, isMoonUp } from "./patternPixelHours";
 import { chanceOf } from "./patternPixelSprites";
 import { PIXEL_THING_SORTS, type TPattern } from "./schema";
@@ -10,7 +12,7 @@ import { PIXEL_THING_SORTS, type TPattern } from "./schema";
 type TSettings = Omit<TPattern, "box">;
 export type TPixelThing = TSettings["pixelLand"]["things"][number];
 export type TPixelThingSort = TPixelThing["sort"];
-export type TLandStyle = "lake" | "islands" | "desert" | "forest" | "city";
+export type TLandStyle = "lake" | "islands" | "desert" | "forest" | "city" | "alpine";
 
 export const LAND_STYLES: { value: TLandStyle; label: string }[] = [
 	{ value: "lake", label: "Lake" },
@@ -18,13 +20,15 @@ export const LAND_STYLES: { value: TLandStyle; label: string }[] = [
 	{ value: "desert", label: "Desert" },
 	{ value: "forest", label: "Forest" },
 	{ value: "city", label: "City" },
+	{ value: "alpine", label: "Alpine lake" },
 ];
 
 export const landStyleOf = (variant: string): TLandStyle =>
 	LAND_STYLES.find((one) => one.value === variant)?.value ?? "lake";
 
 /** The styles with water in front. */
-export const hasWater = (style: TLandStyle) => ["lake", "islands", "city"].includes(style);
+export const hasWater = (style: TLandStyle) =>
+	["lake", "islands", "city", "alpine"].includes(style);
 
 const thing = (rest: Partial<TPixelThing> & Pick<TPixelThing, "id" | "sort">): TPixelThing => ({
 	x: 0.5,
@@ -32,6 +36,8 @@ const thing = (rest: Partial<TPixelThing> & Pick<TPixelThing, "id" | "sort">): T
 	size: 0.12,
 	look: "auto",
 	count: 1,
+	people: 2,
+	color: null,
 	isFlipped: false,
 	...rest,
 });
@@ -41,14 +47,113 @@ const kept = (value: number) => Math.round(value * 1000) / 1000;
 /** The side of the picture the seed puts the light on: -1 the left, 1 the right. */
 export const sideOfLight = (seed: number) => (chanceOf(seed + 101, 1) < 0.5 ? -1 : 1);
 
+/** What the things in a land are dealt by. */
+type TLandSettings = Pick<TSettings, "seed" | "variant" | "height" | "count" | "pixelLand">;
+
+/**
+ * What's in an alpine lake: a rugged range with cloud on it, wooded hills before it, a shore, an
+ * island and a tall pine, and close by a boulder on a bank of sand and people out in a canoe.
+ */
+const alpineThings = ({ seed, height, count, pixelLand }: TLandSettings): TPixelThing[] => {
+	const { horizon, growth } = pixelLand;
+	const at = (n: number) => chanceOf(seed + 131, n);
+	const side = at(1) < 0.65 ? -1 : 1;
+	/** Across the picture, from the side its shore is on. */
+	const across = (share: number) => kept(side < 0 ? share : 1 - share);
+	const down = (share: number) => kept(horizon + (1 - horizon) * share);
+	const high = 0.55 + height * 0.9;
+	const put = (id: string, sort: TPixelThingSort, rest: Partial<TPixelThing>) =>
+		thing({ id, sort, ...rest });
+	// Not every one of these lakes has everything in it.
+	const left = new Set(
+		(
+			[
+				["i1", 0.85],
+				["b1", 0.7],
+				["g1", 0.85],
+				["k1", 0.7],
+				["k2", 0.8],
+				["e1", 0.8],
+			] as const
+		)
+			.filter(([, share], i) => at(30 + i) > share)
+			.map(([id]) => id as string),
+	);
+	// As many hills as there are layers, each nearer and lower than the one behind it.
+	const hills = Array.from({ length: count }, (_, i) => {
+		const near = (i + 1) / count;
+		const way = i % 2 === 0 ? 0.36 : 0.74;
+		return put(`n${i + 1}`, "hills", {
+			x: across(near === 1 && count > 1 ? 0.6 + at(9) * 0.1 : way + at(40 + i) * 0.16),
+			y: kept(horizon - 0.03 * (1 - near)),
+			size: kept(lerp(0.12 + at(50 + i) * 0.07, 0.055, near ** 2 * (count > 1 ? 1 : 0)) * high),
+		});
+	});
+	const all = [
+		put("r1", "range", { x: across(0.62), y: kept(horizon - 0.02), size: kept(0.37 * high) }),
+		put("c1", "cloud", {
+			look: "low",
+			x: across(0.55 + at(2) * 0.2),
+			y: kept(horizon - 0.34 * high),
+			size: kept(0.7 + at(3) * 0.4),
+		}),
+		put("c2", "cloud", {
+			look: "low",
+			x: across(0.92),
+			y: kept(horizon - 0.32 * high),
+			size: kept(0.4 + at(4) * 0.3),
+		}),
+		...hills,
+		put("w1", "shore", { x: across(0.24 + at(10) * 0.08), y: down(0.08), size: 0.33 }),
+		put("i1", "island", {
+			look: "wooded",
+			x: across(0.62 + at(11) * 0.06),
+			y: down(0.07),
+			size: 0.13,
+		}),
+		...(growth > 0
+			? [
+					put("w2", "shore", { x: across(0.83), y: down(0.2), size: 0.1 }),
+					put("t1", "tree", {
+						look: "tall",
+						x: across(0.9 + at(12) * 0.03),
+						y: down(0.17),
+						size: 0.5,
+					}),
+				]
+			: []),
+		put("e1", "reeds", { x: across(0.75), y: down(0.23), size: 0.035, count: 3 }),
+		put("b1", "boat", {
+			look: "canoe",
+			x: across(0.13 + at(13) * 0.1),
+			y: down(0.5 + at(14) * 0.1),
+			size: 0.085,
+			people: 2 + Math.floor(at(15) * 3),
+			isFlipped: side > 0,
+			color: "#cf3527",
+		}),
+		put("g1", "bank", { x: across(0.46 + at(16) * 0.1), y: down(0.76), size: 0.42 }),
+		put("k1", "rock", {
+			look: "sharp",
+			x: across(0.55 + at(17) * 0.08),
+			y: 0.96,
+			size: 0.34,
+			isFlipped: side > 0,
+		}),
+		put("k2", "rock", { look: "round", x: across(0.25), y: down(0.82), size: 0.06 }),
+	];
+	return all.filter(({ id }) => !left.has(id) && !(id === "k1" && left.has("g1")));
+};
+
 /** The things a seed puts in a land, in shares of the picture, whatever its shape. */
-export const dealtThings = (
-	settings: Pick<TSettings, "seed" | "variant" | "height" | "pixelLand">,
-): TPixelThing[] => {
+export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 	const { seed, variant, height, pixelLand } = settings;
 	const { horizon, hour, growth } = pixelLand;
 	const style = landStyleOf(variant);
 	const at = (n: number, k = 0) => chanceOf(seed + 101, n, k);
+	if (style === "alpine") {
+		return alpineThings(settings);
+	}
 	const things: TPixelThing[] = [];
 	const isMoon = isMoonUp(hour);
 	// The light off the middle, to one side or the other.
@@ -186,14 +291,16 @@ export const dealtThings = (
 };
 
 /** The things in a land: somebody's own, or what the seed deals. */
-export const thingsIn = (
-	settings: Pick<TSettings, "seed" | "variant" | "height" | "pixelLand">,
-): TPixelThing[] =>
+export const thingsIn = (settings: TLandSettings): TPixelThing[] =>
 	settings.pixelLand.dealsThings ? dealtThings(settings) : settings.pixelLand.things;
 
 /** A picture's measure, in whatever its sides are in: its height, less in one that's tall and narrow. */
 export const unitOf = (width: number, height: number) =>
 	Math.min(height, Math.sqrt(width * height) * 0.8);
+
+/** Whether the water is shallow round a thing. */
+export const isShoalMaker = ({ sort, look }: Pick<TPixelThing, "sort" | "look">) =>
+	sort === "shore" || sort === "bank" || (sort === "island" && look === "wooded");
 
 export const isInSky = (sort: TPixelThingSort) => ["sun", "moon", "cloud", "birds"].includes(sort);
 
@@ -207,6 +314,12 @@ const SORT_NAMES: Record<TPixelThingSort, string> = {
 	tree: "Tree",
 	house: "House",
 	boat: "Boat",
+	range: "Range",
+	hills: "Hill",
+	shore: "Shore",
+	rock: "Rock",
+	bank: "Bank",
+	reeds: "Reeds",
 };
 
 export const pixelThingNameOf = ({ sort, count }: Pick<TPixelThing, "sort" | "count">) =>
@@ -234,6 +347,7 @@ const LOOKS: Record<TPixelThingSort, [TPixelThing["look"], string][]> = {
 	cloud: [
 		["puffy", "Puffy"],
 		["flat", "Flat"],
+		["low", "Low"],
 	],
 	birds: [],
 	peak: [
@@ -243,11 +357,14 @@ const LOOKS: Record<TPixelThingSort, [TPixelThing["look"], string][]> = {
 	],
 	island: [
 		["flat", "Low"],
+		["wooded", "Wooded"],
 		["rocky", "Rocky"],
 		["round", "Round"],
 	],
 	tree: [
 		["pine", "Pine"],
+		["fir", "Fir"],
+		["tall", "Tall pine"],
 		["leafy", "Leafy"],
 		["palm", "Palm"],
 		["cactus", "Cactus"],
@@ -260,7 +377,18 @@ const LOOKS: Record<TPixelThingSort, [TPixelThing["look"], string][]> = {
 	boat: [
 		["sail", "Sailboat"],
 		["rowing", "Rowboat"],
+		["canoe", "Canoe"],
 	],
+	range: [],
+	hills: [],
+	shore: [],
+	rock: [
+		["sharp", "Sharp"],
+		["round", "Round"],
+		["rocky", "Broken"],
+	],
+	bank: [],
+	reeds: [],
 };
 
 /** The looks a thing can have, the first the one it takes by itself. */
@@ -280,6 +408,12 @@ const SIZES: Record<TPixelThingSort, number> = {
 	tree: 0.2,
 	house: 0.11,
 	boat: 0.14,
+	range: 0.3,
+	hills: 0.14,
+	shore: 0.3,
+	rock: 0.16,
+	bank: 0.5,
+	reeds: 0.05,
 };
 
 /** One more thing in a land, where it's clicked or where there's room for it. */
@@ -294,8 +428,8 @@ export const newPixelThing = (
 	const { horizon } = settings.pixelLand;
 	const down = isInSky(sort)
 		? horizon * 0.35
-		: sort === "peak"
-			? horizon
+		: ["peak", "range", "hills"].includes(sort)
+			? horizon - (sort === "range" ? 0.02 : 0.005)
 			: horizon + (1 - horizon) * 0.4;
 	const roomAt = (x: number) =>
 		Math.min(1, ...things.map((one) => Math.hypot(one.x - x, (one.y - down) * 0.7)));
@@ -333,7 +467,7 @@ export const sizeForTip = (
 };
 
 /** Whether there's anything in a land that moves by itself: water, mist, a cloud, stars. */
-export const hasLife = (settings: Pick<TSettings, "seed" | "variant" | "height" | "pixelLand">) => {
+export const hasLife = (settings: TLandSettings) => {
 	const { fall, fallAmount, hour, mist, starAmount } = settings.pixelLand;
 	const style = landStyleOf(settings.variant);
 	return (

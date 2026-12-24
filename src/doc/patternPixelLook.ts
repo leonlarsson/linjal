@@ -9,7 +9,22 @@ interface IPixelColors {
 	hours: number[];
 	/** How much snow goes with them. */
 	snowCover?: number;
+	/** What the land is made of, where that isn't all one row of colors. */
+	landColors?: TLandColors;
 }
+
+export type TLandColors = Pick<
+	TPattern["pixelLand"],
+	"rockColor" | "treeColor" | "waterColor" | "groundColor"
+>;
+
+/** All of them on Auto: the land is in one row of colors. */
+export const NO_LAND_COLORS: TLandColors = {
+	rockColor: null,
+	treeColor: null,
+	waterColor: null,
+	groundColor: null,
+};
 
 const PIXEL_COLORS: IPixelColors[] = [
 	{
@@ -21,7 +36,7 @@ const PIXEL_COLORS: IPixelColors[] = [
 		hours: [18.5, 19, 19.5],
 	},
 	{
-		name: "Moonlit",
+		name: "Moon Water",
 		colors: [
 			...["#0a1030", "#1a2a5e", "#2f5490", "#7fb0d8", "#f4f8ff"],
 			...["#050817", "#101c3d", "#1f3460", "#3b5c8c"],
@@ -85,10 +100,42 @@ const PIXEL_COLORS: IPixelColors[] = [
 		],
 		hours: [7, 16.5, 18],
 	},
+	{
+		name: "Mountain Lake",
+		colors: [
+			...["#67748f", "#94a0b6", "#bdc6d6", "#dfe4ec", "#fbfcfe"],
+			...["#1c2a24", "#3a5032", "#6a8040", "#b5a988"],
+		],
+		hours: [11, 13, 15],
+		landColors: {
+			rockColor: "#868d9f",
+			treeColor: "#5f7536",
+			waterColor: "#1f8871",
+			groundColor: "#b9a88c",
+		},
+	},
+	{
+		name: "Alpine Summer",
+		colors: [
+			...["#2b69b8", "#4c96da", "#8ac6ec", "#cde8f0", "#fffdf0"],
+			...["#1c3a2e", "#35603a", "#5b8f48", "#a9b878"],
+		],
+		hours: [10, 12, 14],
+		landColors: {
+			rockColor: "#9a8f8c",
+			treeColor: "#4f7f3a",
+			waterColor: "#2a86a8",
+			groundColor: "#cdb487",
+		},
+	},
 	{ name: "Pea Green", colors: ["#12301f", "#2f6b3a", "#8bb84a", "#e2f0a0"], hours: [7, 18.5] },
 ];
 
-export const PIXEL_COLOR_SETS = PIXEL_COLORS.map(({ name, colors }) => ({ name, colors }));
+export const PIXEL_COLOR_SETS = PIXEL_COLORS.map(({ name, colors, landColors }) => ({
+	name,
+	colors,
+	landColors,
+}));
 
 /** The most colors a Pixel land takes: five for the sky, and four for the land. */
 export const MOST_PIXEL_COLORS = 9;
@@ -106,15 +153,18 @@ export const pixelLandLook = <T extends TThrown>(thrown: T, random: () => number
 	const hour = isOwn ? pick(set.hours) : pick([0, 6.5, 12, 18.5, 19, 19]);
 	const isWinter = isOwn && set.snowCover !== undefined;
 	const isWet = random() < 0.06;
+	const isColored = isOwn && set.landColors !== undefined;
 	const isSnowy = random() < (isWinter ? 0.4 : 0.06);
-	return {
+	const look = {
 		...thrown,
 		colors: isOwn ? set.colors : thrown.colors,
 		// Snow lies in the mountains, not on a beach or in a desert.
 		variant: pick(
-			isWinter || isSnowy
-				? ["lake", "lake", "forest", "city"]
-				: ["lake", "lake", "lake", "islands", "islands", "desert", "forest", "forest", "city"],
+			isColored
+				? ["alpine", "alpine", "alpine", "lake", "forest", "islands"]
+				: isWinter || isSnowy
+					? ["lake", "lake", "forest", "city"]
+					: ["lake", "lake", "lake", "islands", "islands", "desert", "forest", "forest", "city"],
 		),
 		// In large pixels what falls hides what it falls on.
 		size: pick(isSnowy || isWet ? [3, 4, 4, 5] : [3, 4, 4, 5, 5, 6, 8, 10]),
@@ -124,6 +174,8 @@ export const pixelLandLook = <T extends TThrown>(thrown: T, random: () => number
 		pixelLand: {
 			...thrown.pixelLand,
 			hour,
+			...NO_LAND_COLORS,
+			...(isOwn && set.landColors),
 			horizon: share(0.55, 0.68),
 			mist: share(0.15, 0.55),
 			snowCover: isWinter ? (set.snowCover ?? 1) : isSnowy ? 0.85 : share(0.15, 0.4),
@@ -133,6 +185,22 @@ export const pixelLandLook = <T extends TThrown>(thrown: T, random: () => number
 			growth: share(0.35, 0.8),
 			waterStir: share(0.2, 0.6),
 			ditherGrid: pick(["fine", "fine", "fine", "fine", "smooth", "checks", "lines"] as const),
+		},
+	};
+	if (look.variant !== "alpine") {
+		return look;
+	}
+	// Its mountains lie far off over a wide water, as often as not under cloud.
+	return {
+		...look,
+		size: pick([3, 3, 4, 4, 5]),
+		pixelLand: {
+			...look.pixelLand,
+			horizon: share(0.38, 0.5),
+			overcast: pick([0, 0.45, 1, 1]),
+			clearness: share(0.35, 0.75),
+			growth: share(0.6, 0.95),
+			ditherGrid: "fine",
 		},
 	};
 };
