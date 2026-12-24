@@ -63,7 +63,7 @@ const ask = async (job: IJob) => {
 };
 
 /** Whether any picture asked for is still to be made. */
-export const arePicturesWaiting = () => pictures.asked.size > 0;
+const arePicturesWaiting = () => pictures.asked.size > 0;
 
 const subscribe = (listener: () => void) => {
 	pictures.listeners.add(listener);

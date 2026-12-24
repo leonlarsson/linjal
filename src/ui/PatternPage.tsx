@@ -71,7 +71,6 @@ import { type ITabSteps, readTabSteps, tabStepsKeeper } from "#/editor/tabSteps"
 import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
-import { prefersCalm } from "#/lib/calm";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
 import { copyAsCss } from "#/render/copyCss";
@@ -213,6 +212,8 @@ interface IOpening {
 	fromLink: IPatternPicture | null;
 	/** The pattern as the link had it, whenever it was opened here, kept for Back to link. */
 	linked: IPatternPicture | null;
+	/** Where the playhead begins, in seconds: where the page it was picked on showed it. */
+	startsAt: number;
 }
 
 /**
@@ -235,17 +236,20 @@ const openingOf = (): IOpening => {
 	const history = inTab?.history ?? (last && startHistory(last));
 	if (fromLink) {
 		// One picked on another page of the site is no link to go back to: undo has all there was.
-		const isLink = !window.history.state?.isOfferedPattern;
+		const { isOfferedPattern, opensAt = 0 } = window.history.state ?? {};
+		const isLink = !isOfferedPattern;
 		return {
 			history: historyFor(fromLink, { history }),
 			fromLink,
 			linked: isLink ? fromLink : null,
+			startsAt: opensAt * (fromLink.motion?.duration ?? 0),
 		};
 	}
 	return {
 		history: history ?? startHistory(fallback),
 		fromLink,
 		linked: inTab?.linked ?? null,
+		startsAt: 0,
 	};
 };
 
@@ -1162,7 +1166,7 @@ interface ISharedPatternShownProps {
 	onEdit: () => void;
 }
 
-/** A short link's pattern once it's read: playing at once, if it moves. */
+/** A short link's pattern once it's read: still until it's played, if it moves. */
 const SharedPatternShown = ({
 	picture,
 	expiresAt,
@@ -1172,10 +1176,8 @@ const SharedPatternShown = ({
 }: ISharedPatternShownProps) => {
 	const name = nameOfPicture(picture);
 	const whole = wholeSizeOf(picture);
-	const { playhead, isHeld, setHeld, shownPicture, player, loop, isPlaying } = usePatternPlayback(
-		picture,
-		!prefersCalm(),
-	);
+	const { playhead, isHeld, setHeld, shownPicture, player, loop, isPlaying } =
+		usePatternPlayback(picture);
 	const { look, control } = useTilesLook(picture);
 	return (
 		<TooltipProvider>
@@ -1276,7 +1278,7 @@ const OwnPatternPage = () => {
 	const changeGrid = (patch: Partial<typeof grid>) =>
 		setPicture({ ...picture, grid: { ...grid, ...patch } });
 	// How one pattern moves, and where the playhead is: the settings column and the picture show
-	// the settings as they are there. One that a link brought plays at once, as a short link's does.
+	// the settings as they are there. One a link brought is still until it's played.
 	const {
 		motion,
 		playhead,
@@ -1289,10 +1291,11 @@ const OwnPatternPage = () => {
 		player,
 		loop,
 		isPlaying,
-	} = usePatternPlayback(picture, !!opening.fromLink?.motion && !prefersCalm());
+	} = usePatternPlayback(picture, opening.startsAt);
 	// A pattern that starts moving plays, so the choice shows at once; one that stops, stops. An
-	// example put in hand is still, at its start, until someone plays it: it was picked for its looks. A first keyframe set by hand moves nothing yet:
-	// the playhead stays where it is, to be moved to where the next one goes.
+	// example put in hand is still, at its start, until someone plays it: it was picked for its
+	// looks. A first keyframe set by hand moves nothing yet: the playhead stays where it is, to be
+	// moved to where the next one goes.
 	const followMotion = (next: TPatternMotion | undefined, startsOver = false) => {
 		const moves = !!next && next.tracks.length > 0;
 		const isFirstKey = !!next && next.tracks.every((track) => track.keys.length === 1);
@@ -1455,7 +1458,7 @@ const OwnPatternPage = () => {
 				setLinkedPicture(shared);
 				setView("one");
 				setTime(0);
-				setPlaying(!!shared.motion && !prefersCalm());
+				setPlaying(false);
 			}
 		};
 		window.addEventListener("hashchange", arrive);

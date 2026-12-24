@@ -28,7 +28,6 @@ const PlayingPicture = ({
 	picture.current ??= pictureOfExample(example);
 	const { shownPicture, loop, setPlaying } = usePatternPlayback(
 		picture.current,
-		false,
 		opensAt * example.seconds,
 	);
 	const list = usePatternList(shownPicture, loop, { waits: true, rests: usePicturesWaiting() });

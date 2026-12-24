@@ -1,6 +1,6 @@
 import { formatForDisplay, useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { docMoves } from "#/doc/pose";
 import { useQuestion } from "#/editor/ask";
@@ -48,6 +48,7 @@ import { usePlayback } from "#/editor/usePlayback";
 import { useShortcuts } from "#/editor/useShortcuts";
 import { fitArtboard, zoomAt, zoomIn, zoomOut, zoomToActualSize } from "#/editor/view";
 import { APP_NAME } from "#/lib/app";
+import { openingTimeOf } from "#/render/openingTime";
 import { Viewport } from "#/render/Viewport";
 
 import { EditorAboutDialog } from "./AboutDialog";
@@ -578,6 +579,12 @@ const ViewShell = () => {
 	const doc = useEditor((s) => s.doc);
 	// Asked again only when the document changes, not on every frame that plays.
 	const moves = useMemo(() => docMoves(doc), [doc]);
+	// Held where there's something to see until it's played, before it's first drawn.
+	useLayoutEffect(() => {
+		if (viewing) {
+			useEditor.getState().setTime(openingTimeOf(useEditor.getState().doc));
+		}
+	}, [viewing]);
 	const setDialog = useEditor((s) => s.setDialog);
 	// On a phone the bar keeps its buttons whole: the name moves to the line under it, which
 	// wraps, and Export is its icon.

@@ -27,8 +27,11 @@ interface IButtonProps extends TPassedDownProps {
 	 * actions in rows and bars, `danger` for confirming a delete.
 	 */
 	variant?: "primary" | "secondary" | "ghost" | "danger";
-	/** `md` in dialogs and bars, `sm` inside panels. */
-	size?: "sm" | "md";
+	/**
+	 * `md` in dialogs and bars, `sm` inside panels, `lg` on a page to read: its main
+	 * action, and Play over a picture as wide as the page.
+	 */
+	size?: "sm" | "md" | "lg";
 	icon?: TIconName;
 	disabled?: boolean;
 	/** Stretch to the container's width. */

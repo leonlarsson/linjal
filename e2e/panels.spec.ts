@@ -1973,10 +1973,10 @@ test("the line under a moving pattern's picture fits, its play bar on a row of i
 		const shows = line.getByRole("radiogroup", { name: "Shows" }).or(line.getByLabel("Shows"));
 		await expect(shows.first()).toBeVisible();
 		await expect
-			.poll(async () => (await boxOf("Pause")).y < (await boxOf("1920")).y - 20)
+			.poll(async () => (await boxOf("Play")).y < (await boxOf("1920")).y - 20)
 			.toBe(isNarrow);
 		const switched = { x: 0, y: 0, width: 0, height: 0, ...(await shows.first().boundingBox()) };
-		const play = await boxOf("Pause");
+		const play = await boxOf("Play");
 		const isApart =
 			play.x >= switched.x + switched.width ||
 			play.y + play.height <= switched.y ||
@@ -1985,7 +1985,7 @@ test("the line under a moving pattern's picture fits, its play bar on a row of i
 	}
 	// It works there: a tap on Grid, which was under the play button, makes a grid.
 	await line.getByText("Grid", { exact: true }).click();
-	await expect(line.getByRole("button", { name: "Pause" })).toHaveCount(0);
+	await expect(line.getByRole("button", { name: "Play" })).toHaveCount(0);
 });
 
 test("hotspots are placed, moved and removed on the picture itself", async ({ page }) => {
@@ -2444,6 +2444,8 @@ test("what plays behind the export dialog waits while it's open, then plays on",
 		height: 300,
 	};
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	// A link someone sent is still until it's played.
+	await page.getByRole("button", { name: "Play", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 	const clock = page.getByText(/^[\d.]+ \/ 20\.0 s$/);
 	const running = await clock.textContent();
@@ -3642,8 +3644,10 @@ test("a template's link opens it to be looked at: playing, nothing kept, Close g
 	await openEditor(page, "/template/spectrum", true);
 	await expect(page.getByRole("button", { name: "Edit a copy" })).toBeVisible();
 	await expect(page.getByText("A template that comes with")).toBeVisible();
-	// No menus, tools or panels; the artwork plays.
+	// No menus, tools or panels; the artwork is still until it's played.
 	await expect(page.getByRole("menuitem", { name: "File" })).toBeHidden();
+	expect(await read(page, (s) => s.isPlaying)).toBe(false);
+	await page.getByRole("button", { name: "Play", exact: true }).click();
 	await expect.poll(() => read(page, (s) => s.isPlaying)).toBe(true);
 	// A drag moves the view and doesn't stop it, and nothing changes in the document.
 	const before = await read(page, (s) => ({ view: s.view }));

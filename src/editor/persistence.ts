@@ -1,10 +1,8 @@
 import { newId } from "#/doc/ids";
 import { newDoc } from "#/doc/makers";
-import { docMoves } from "#/doc/pose";
 import { repairDoc } from "#/doc/repair";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
-import { prefersCalm } from "#/lib/calm";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 
 import { ask } from "./ask";
@@ -345,9 +343,8 @@ const openArrived = async (doc: TDoc, viewing: IViewing | null, isStarting: bool
 		await startDoc(doc, options);
 	}
 	if (viewing) {
+		// Still, whether or not it moves: nothing plays until someone presses Play.
 		editor().setViewing(viewing);
-		// It plays from the start, when anything in it moves.
-		editor().setPlaying(docMoves(doc) && !prefersCalm());
 	}
 };
 
