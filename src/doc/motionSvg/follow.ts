@@ -10,9 +10,9 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import type { IDisplayList, IDrawGroup, IDrawItem } from "../displayList";
+import type { IDisplayList, IDrawGroup, IDrawItem, IDrawLayer } from "../displayList";
 import type { TResolvedPaint } from "../paint";
-import type { TPath } from "../path";
+import { type TPath, withMarksDrawnOut, withRowsDrawnOut } from "../path";
 import type { TBlend } from "../schema";
 
 import { withPlainGradients } from "./gradients";
@@ -144,14 +144,17 @@ export interface IShot {
 
 const SIZES: Record<string, number> = { M: 2, L: 2, C: 6, Z: 0, O: 3 };
 
-const shotOf = (path: TPath): IShot => {
-	const [first] = path;
-	if (path.length === 1 && first[0] === "D") {
-		const row = new Float64Array(first[3].length + 1);
-		row[0] = first[2];
-		row.set(first[3], 1);
-		return { make: `D${first[1]}`, row };
+const shotOf = (given: TPath): IShot => {
+	const [mark] = given;
+	if (given.length === 1 && mark[0] === "D") {
+		const row = new Float64Array(mark[3].length + 1);
+		row[0] = mark[2];
+		row.set(mark[3], 1);
+		return { make: `D${mark[1]}`, row };
 	}
+	// Marks among other pieces, or of several sizes, a piece at a time; level lines likewise.
+	const path = withRowsDrawnOut(withMarksDrawnOut(given));
+	const [first] = path;
 	if (path.length > 0 && path.every((segment) => segment[0] === "O" && segment[3] === first[3])) {
 		// Circles of one size are marks alike, whoever drew them.
 		const row = new Float64Array(path.length * 2 + 1);
@@ -165,17 +168,14 @@ const shotOf = (path: TPath): IShot => {
 	let size = 0;
 	let make = "";
 	for (const segment of path) {
-		// Marks among other pieces are drawn out, a piece at a time (no shape makes any).
-		make += segment[0] === "D" ? "" : segment[0];
+		make += segment[0];
 		size += SIZES[segment[0]] ?? 0;
 	}
 	const row = new Float64Array(size);
 	let at = 0;
 	for (const segment of path) {
-		if (segment[0] !== "D") {
-			for (let i = 1; i < segment.length; i++) {
-				row[at++] = segment[i] as number;
-			}
+		for (let i = 1; i < segment.length; i++) {
+			row[at++] = segment[i] as number;
 		}
 	}
 	return { make, row };
@@ -347,14 +347,25 @@ export interface IGroupTrack {
 	frame: Rows | null;
 }
 
-/** A group that fades or blends as one thing. */
+/** One of the times a picture is put down: where, and what each of its colors becomes. */
+export interface IPrintTrack {
+	matrix: Rows;
+	/** For red, green and blue. */
+	curves: Rows[];
+}
+
+/** A group that fades, blends, blurs, is cut off or is printed as one thing. */
 export interface ILayerTrack {
+	from: number;
 	blend: TBlend;
 	/** By moment; 1 where nothing said otherwise. */
 	opacity: number[];
+	blur: Rows;
+	clips: PathTrack[];
+	prints: IPrintTrack[];
 }
 
-/** A paint's numbers: a color's four, or a gradient's places and then its stops, five each. */
+/** A paint's numbers: a color's four, a gradient's places and then its stops, five each, or where specks lie. */
 export const paintRow = (paint: TResolvedPaint): number[] => {
 	const colorRow = (color: string) => {
 		const { r, g, b, a } = parseColor(color);
@@ -365,6 +376,8 @@ export const paintRow = (paint: TResolvedPaint): number[] => {
 			return colorRow(paint.color);
 		case "grain":
 			return [];
+		case "specks":
+			return [paint.x, paint.y];
 		default: {
 			const stops = [...paint.stops]
 				.sort((a, b) => a.offset - b.offset)
@@ -383,13 +396,18 @@ const paintLook = (paint: TResolvedPaint) =>
 		? "s"
 		: paint.kind === "grain"
 			? JSON.stringify(paint)
-			: `${paint.kind}${paint.stops.length}`;
+			: paint.kind === "specks"
+				? JSON.stringify({ ...paint, x: 0, y: 0 })
+				: `${paint.kind}${paint.stops.length}`;
 
 /** Whether an item has a hairline of its own color round it, which hides the gap to its neighbor. */
 export const hasSeam = ({ fill, stroke }: IDrawItem) =>
 	!!fill?.hasSeam && !stroke && fill.paint.kind === "solid" && parseColor(fill.paint.color).a === 1;
 
 /** What of an item can't change along a track: two that differ here are two things. */
+/** Whether it's rows of pixels: level lines, each right under the one before. */
+export const hasRows = ({ path }: IDrawItem) => path[0]?.[0] === "R";
+
 const lookOf = (item: IDrawItem) => {
 	const { fill, stroke, clip } = item;
 	const filled = fill
@@ -398,7 +416,22 @@ const lookOf = (item: IDrawItem) => {
 	const lined = stroke
 		? `${paintLook(stroke.paint)}${stroke.cap}${stroke.join}${stroke.dash ? "d" : ""}`
 		: "";
-	return `${filled}|${lined}${clip ? "|c" : ""}`;
+	return `${filled}|${lined}${clip ? "|c" : ""}${hasRows(item) ? "|rows" : ""}`;
+};
+
+/**
+ * Marks of several sizes in one path as a path to each size, which says of a mark no more than
+ * where it is. Not where they'd show through each other.
+ */
+const sizeBySize = (item: IDrawItem): IDrawItem[] => {
+	const { path, fill, stroke } = item;
+	const isApart =
+		path.length > 1 &&
+		!stroke &&
+		fill?.paint.kind === "solid" &&
+		parseColor(fill.paint.color).a === 1 &&
+		path.every(([letter]) => letter === "D");
+	return isApart ? path.map((marks) => ({ ...item, path: [marks] })) : [item];
 };
 
 const lineRow = ({ width, dash, dashOffset }: NonNullable<IDrawItem["stroke"]>) => [
@@ -907,14 +940,50 @@ export class Follower {
 			];
 		}
 		for (const layer of layers) {
-			let kept = this.layers.get(layer.id);
-			if (!kept) {
-				kept = { blend: layer.blend, opacity: [] };
-				this.layers.set(layer.id, kept);
-			}
-			kept.opacity[at] = layer.opacity;
+			this.putLayer(layer, at);
 		}
-		this.putItems(track, group.items, at, group.shapeId.endsWith(TRAIL_ENDING));
+		this.putItems(track, group.items.flatMap(sizeBySize), at, group.shapeId.endsWith(TRAIL_ENDING));
+	}
+
+	/** What a group drawn as one is like at a moment, said by the first shape in it. */
+	private putLayer(layer: IDrawLayer, at: number) {
+		let kept = this.layers.get(layer.id);
+		if (!kept) {
+			kept = {
+				from: at,
+				blend: layer.blend,
+				opacity: [],
+				blur: new Rows(1),
+				clips: (layer.clips ?? []).map((clip) => this.newTrack(clip, at)),
+				prints: (layer.prints ?? []).map(({ curves }) => ({
+					matrix: new Rows(6),
+					curves: curves.map((values) => new Rows(values.length)),
+				})),
+			};
+			this.layers.set(layer.id, kept);
+		}
+		if (kept.opacity[at] !== undefined) {
+			return;
+		}
+		const { from, blur, clips, prints } = kept;
+		const put = (rows: Rows, row: number[]) => {
+			rows.holdTo(at - from);
+			rows.push(row);
+		};
+		kept.opacity[at] = layer.opacity;
+		put(blur, [layer.blur ?? 0]);
+		kept.clips = clips.map((clip, i) =>
+			layer.clips?.[i] ? clip.put(this.shot(layer.clips[i]), at) : clip,
+		);
+		prints.forEach(({ matrix, curves }, i) => {
+			const now = layer.prints?.[i];
+			if (now) {
+				put(matrix, now.matrix);
+				curves.forEach((rows, channel) => {
+					put(rows, now.curves[channel]);
+				});
+			}
+		});
 	}
 
 	private putItems(track: IGroupTrack, items: IDrawItem[], at: number, isTrail: boolean) {
@@ -1170,6 +1239,14 @@ export class Follower {
 		const hold = (rows: Rows | null, from: number) => {
 			rows?.holdTo(moments - from);
 		};
+		for (const { from, blur, clips, prints } of this.layers.values()) {
+			for (const rows of [blur, ...prints.flatMap(({ matrix, curves }) => [matrix, ...curves])]) {
+				hold(rows, from);
+			}
+			for (const clip of clips) {
+				clip.end(moments);
+			}
+		}
 		for (const group of this.groups) {
 			hold(group.opacity, group.from);
 			hold(group.glow, group.from);
@@ -1201,5 +1278,9 @@ const placeOfSlot = (slot: ISlot): TVec => {
 		: [0, 0];
 };
 
+/** Whether a group drawn as one does more than fade, so what's in it can't do without it. */
+const doesMore = ({ blend, blur, clips, prints }: IDrawLayer) =>
+	blend !== "normal" || !!blur || !!clips || !!prints;
+
 const kindOfGroup = (group: IDrawGroup) =>
-	`${group.blend}|${group.glow ? (group.glow.color ? "color" : "own") : ""}|${group.clips?.length ?? 0}|${(group.layers ?? []).filter((layer) => layer.blend !== "normal").map((layer) => layer.id)}`;
+	`${group.blend}|${group.glow ? (group.glow.color ? "color" : "own") : ""}|${group.clips?.length ?? 0}|${(group.layers ?? []).filter(doesMore).map((layer) => layer.id)}`;

@@ -12,21 +12,18 @@ import {
 import { PATTERN_FAMILIES, type TPatternFamily } from "#/doc/patterns";
 import { type IPatternExample, mixedExamples } from "#/editor/patternExamples";
 import { keepOnHotReload } from "#/lib/hot";
-import { arePicturesWaiting } from "#/render/usePatternPicture";
 
 import { ExamplePicture, saidOfExample } from "./ExamplePicture";
 import { Button, Dialog, Hint, LabeledSwitch, matchesFilter, SearchField, Tabs } from "./kit";
 import { heldWords, useHeld } from "./PatternHolds";
 import { useIsNear } from "./useIsNear";
 import { useMediaQuery } from "./useMediaQuery";
+import { useMiddlePlayed } from "./useMiddlePlayed";
 
 import styles from "./ExampleGallery.module.css";
 
 /** How long the pointer rests on a moving example before it plays, so passing over many plays none. */
 const REST_MS = 120;
-
-/** How long the gallery is still under a finger before the one in the middle plays. */
-const SCROLL_REST_MS = 350;
 
 type TFamilyShown = TPatternFamily | "all";
 
@@ -124,21 +121,6 @@ const Tile = memo(
 	},
 );
 
-/** The moving example nearest the middle of what's seen, whole enough to look at. */
-const nearestToMiddle = (scroller: HTMLElement): string | null => {
-	const seen = scroller.getBoundingClientRect();
-	const middle = (seen.top + seen.bottom) / 2;
-	let nearest: { id: string | null; away: number } = { id: null, away: Number.POSITIVE_INFINITY };
-	for (const tile of scroller.querySelectorAll<HTMLElement>("[data-moves]")) {
-		const { top, bottom } = tile.getBoundingClientRect();
-		const away = Math.abs((top + bottom) / 2 - middle);
-		if (top >= seen.top && bottom <= seen.bottom && away < nearest.away) {
-			nearest = { id: tile.dataset.example ?? null, away };
-		}
-	}
-	return nearest.id;
-};
-
 interface IGalleryProps {
 	examples: IPatternExample[];
 	inHand: IPatternExample | null;
@@ -153,7 +135,6 @@ const Gallery = ({ examples, inHand, onPick }: IGalleryProps) => {
 	const scroller = useRef<HTMLDivElement>(null);
 	const search = useRef<HTMLInputElement>(null);
 	const isCalm = useMediaQuery("(prefers-reduced-motion: reduce)");
-	const hasPointer = useMediaQuery("(hover: hover)");
 	// The wall follows the filters a moment behind, so a word typed over hundreds shows at once.
 	const shown = shownIn(examples, useDeferredValue(looking));
 	// Tab stops at the example last held, or the first where that isn't shown.
@@ -170,27 +151,7 @@ const Gallery = ({ examples, inHand, onPick }: IGalleryProps) => {
 		scroller.current?.scrollTo({ top: kept.scrollTop });
 	}, []);
 
-	// With a finger there's nothing to point with: once the scroll rests, the moving one nearest
-	// the middle plays, one at a time all the same.
-	const resting = useRef(0);
-	const playMiddleSoon = () => {
-		window.clearTimeout(resting.current);
-		if (hasPointer || isCalm) {
-			return;
-		}
-		resting.current = window.setTimeout(() => {
-			// The pictures in view first: a loop's frames would keep the workers from them.
-			if (arePicturesWaiting()) {
-				playMiddleSoon();
-			} else if (scroller.current) {
-				setPlaying(nearestToMiddle(scroller.current));
-			}
-		}, SCROLL_REST_MS);
-	};
-	useEffect(() => {
-		playMiddleSoon();
-		return () => window.clearTimeout(resting.current);
-	}, [looking, hasPointer, isCalm]);
+	useMiddlePlayed(scroller, { shown: looking, isOff: isCalm, onPlay: setPlaying });
 
 	const tiles = () => [
 		...(scroller.current?.querySelectorAll<HTMLElement>("[data-example]") ?? []),
@@ -262,7 +223,6 @@ const Gallery = ({ examples, inHand, onPick }: IGalleryProps) => {
 				className={styles.scroller}
 				onScroll={(event) => {
 					kept.scrollTop = event.currentTarget.scrollTop;
-					playMiddleSoon();
 				}}
 			>
 				{shown.length > 0 ? (

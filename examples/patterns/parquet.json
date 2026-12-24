@@ -1,0 +1,31 @@
+{
+	"name": "Parquet",
+	"note": "Five close oak colors dealt block by block, the darkest rare, with a thin brown line for the joints; turned a quarter (`angle` 90) the zigzags stand upright.",
+	"v": 7,
+	"pattern": {
+		"kind": "herringbone",
+		"seed": 6,
+		"size": 70,
+		"angle": 90,
+		"coloring": "palette",
+		"colors": [
+			"#b98a5a",
+			"#c79a68",
+			"#ab7b4c",
+			"#d2a877",
+			"#8d6340"
+		],
+		"colorShares": [
+			3,
+			3,
+			3,
+			1.5,
+			0.6
+		],
+		"hasLines": true,
+		"lineWidth": 2,
+		"lineColor": "#5a3a20"
+	},
+	"width": 1920,
+	"height": 1080
+}

@@ -13,7 +13,31 @@ import {
 import { flushSync } from "react-dom";
 
 import { buildDisplayList } from "#/doc/displayList";
+import { FINISH_LOOKS } from "#/doc/finishLooks";
+import {
+	allPlacedOf,
+	FINISH_WORDS,
+	finishColorsOf,
+	finishListOf,
+	finishNameOf,
+	finishSettingsOf,
+	finishTextOf,
+	finishThrowOf,
+	LAMP_COLORS,
+	LAMP_SETTINGS,
+	lampsOf,
+	withLamps,
+} from "#/doc/finishSettings";
 import { newDoc } from "#/doc/makers";
+import { CITY_PLACE_NAMES } from "#/doc/patternCityPlaces";
+import {
+	CITY_LISTS,
+	cityThingNameOf,
+	type ICityItem,
+	type TCityClouds,
+	type TCityColorSet,
+	type TCityList,
+} from "#/doc/patternCityThings";
 import { shuffled, thrownFrom } from "#/doc/patternHolds";
 import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
 import { motifOf } from "#/doc/patternMotifs";
@@ -39,8 +63,11 @@ import type { TWarp } from "#/doc/patternOpArt";
 import { warpNameOf, withPlacesDealt } from "#/doc/patternOpArtLook";
 import {
 	AREA_SETTINGS,
+	CITY_PLACE_SETTINGS,
+	CITY_THING_SETTINGS,
 	COMPANION_SETTINGS,
 	CONNECTION_SETTINGS,
+	cityListOf,
 	companionListOf,
 	companionNameOf,
 	dealtAsChosen,
@@ -49,9 +76,11 @@ import {
 	type IItemList,
 	type IOwnGroup,
 	type IPlacedList,
-	LANDFORM_SETTINGS,
+	LINE_WAVE_SETTINGS,
+	landformSettingsOf,
 	lineShapeNameOf,
 	lineShapeSettingsOf,
+	lineWaveListOf,
 	MOST_AREAS,
 	MOST_MOTIFS,
 	MOST_STRIPES,
@@ -66,8 +95,10 @@ import {
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	PIXEL_THING_SETTINGS,
 	pickedIn,
-	placedListsOf,
+	RIM_SETTINGS,
+	rimListOf,
 	SASHIKO_MOTIFS_GROUP,
 	STRIPE_SETTINGS,
 	type TChosenMotif,
@@ -84,9 +115,13 @@ import {
 	withOwnScaled,
 } from "#/doc/patternOwnSettings";
 import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
+import { thingsIn } from "#/doc/patternPixelDealt";
+import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patternPixelIcons";
+import { pixelThingNameOf, type TPixelThing } from "#/doc/patternPixelThings";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
 	changedUnderAll,
+	colorSetPatch,
 	DEFAULT_PATTERN,
 	drawsOwnLines,
 	type IColorSet,
@@ -127,7 +162,7 @@ import {
 	type TWeaveStripe,
 	withStripeColors,
 } from "#/doc/patternWeaveStripes";
-import { HeatSchema, type TDoc } from "#/doc/schema";
+import { HeatSchema, type TDoc, type TFinish } from "#/doc/schema";
 import { holdNothing } from "#/editor/patternChoices";
 import type { IPatternExample } from "#/editor/patternExamples";
 import {
@@ -160,6 +195,7 @@ import {
 	matchesFilter,
 	OwnedFields,
 	PanelFilter,
+	PictureTile,
 	Popover,
 	SearchField,
 	Section,
@@ -177,6 +213,7 @@ import {
 } from "./kit";
 import { PaintField } from "./PaintField";
 import { PatternExamples } from "./PatternExamples";
+import { FinishColors, FinishLooks, FinishSample, finishSummaryOf } from "./PatternFinishes";
 import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
@@ -254,9 +291,11 @@ const drawKindPicture = (
 				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
 				sashiko: DEFAULT_PATTERN.sashiko,
 				ridgelines: DEFAULT_PATTERN.ridgelines,
+				city: DEFAULT_PATTERN.city,
 				weave: DEFAULT_PATTERN.weave,
 				oneLine: DEFAULT_PATTERN.oneLine,
 				opArt: DEFAULT_PATTERN.opArt,
+				pixelLand: DEFAULT_PATTERN.pixelLand,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -272,6 +311,7 @@ const drawKindPicture = (
 		shadeStrength: 1,
 		// A picture shows the kind itself, not the frame round it, and not as a tile.
 		repeats: false,
+		finishes: [],
 		margin: 0,
 		marginPaint: null,
 		borders: [],
@@ -360,7 +400,7 @@ const LINE_STYLES: { value: TPatternSettings["lineStyle"]; label: string }[] = [
 	{ value: "dotted", label: "Dotted" },
 ];
 
-/** The most colours a pattern is made from. */
+/** The most colours a pattern is made from, unless its kind takes more. */
 const MOST_COLORS = 6;
 const MOST_BORDERS = 6;
 
@@ -496,6 +536,11 @@ const KIND_WORDS = [
 	...PATTERN_KINDS.map((one) => one.name),
 ].join(" ");
 
+/** What a search finds the looks by. */
+const LOOK_WORDS = ["Looks None", ...FINISH_LOOKS.map((one) => one.name)].join(" ");
+
+const LAMP_NAMES = { pool: "Pool", sheen: "Band", window: "Window" };
+
 /** What a search finds the presets by. */
 const PRESET_WORDS = ["Motion presets Still", ...PATTERN_MOTIONS.map((one) => one.name)].join(" ");
 
@@ -605,6 +650,17 @@ const OwnField = ({ setting: one, value, off, options, action, onChange }: IOwnF
 	if (setting.type === "switch") {
 		return <SwitchField {...common} checked={value as boolean} onChange={onChange} />;
 	}
+	if (setting.type === "color") {
+		return (
+			<ColorField
+				{...common}
+				value={(value as string | null) ?? setting.autoColor}
+				isAuto={value === null}
+				onAuto={() => onChange(null)}
+				onChange={onChange}
+			/>
+		);
+	}
 	if (setting.type === "choice") {
 		return (
 			<ChoiceField
@@ -615,9 +671,10 @@ const OwnField = ({ setting: one, value, off, options, action, onChange }: IOwnF
 			/>
 		);
 	}
-	const { min, max, step, suffix, by = 1 } = setting;
+	const { min, max, step, suffix, comesRound, by = 1 } = setting;
 	// Without the odd digits a share times a hundred leaves.
-	const shown = Math.round((value as number) * by * 100) / 100;
+	const whole = Math.round((value as number) * by * 100) / 100;
+	const shown = comesRound ? Math.round((whole % comesRound) * 100) / 100 : whole;
 	return (
 		<SliderField
 			{...common}
@@ -802,9 +859,27 @@ const ItemFields = <T extends { id: string }>({
 }: IItemFieldsProps<T>) => {
 	const settings = all.filter((one) => !one.isLeftOut?.(item));
 	const fieldOf = (one: TOwnSetting<T>) => {
-		// A setting in a group of its own: `finish.gloss`.
-		const [first, second] = one.path.split(".");
+		// A setting in a group of its own: `finish.gloss`; or of the first in a list: `flowers.*.color`.
+		const [first, second, third] = one.path.split(".");
 		const held = item[first as keyof T];
+		if (second === "*" && third) {
+			const [own, ...others] = held as { id: string }[];
+			return own ? (
+				<OwnField
+					key={one.path}
+					setting={one}
+					value={own[third as "id"]}
+					off={one.whyOff?.(item) ?? whyOff?.(one.path) ?? null}
+					action={keyOf(
+						`${path}.${item.id}.${first}.${own.id}.${third}`,
+						`${name} ${one.name.toLowerCase()}`,
+					)}
+					onChange={(value) =>
+						onChange({ ...item, [first]: [{ ...own, [third]: value }, ...others] })
+					}
+				/>
+			) : null;
+		}
 		return (
 			<OwnField
 				key={one.path}
@@ -1194,7 +1269,7 @@ const LandformSample = ({ form, colors }: { form: TLandform; colors: string[] })
 	);
 };
 
-interface IPlacedRowsProps<T extends { id: string; isPlaced: boolean }>
+interface IPlacedRowsProps<T extends { id: string; isPlaced?: boolean }>
 	extends Pick<IOrbsProps, "places" | "isFolded" | "keyOf" | "onChange"> {
 	list: IItemList;
 	items: T[];
@@ -1209,11 +1284,13 @@ interface IPlacedRowsProps<T extends { id: string; isPlaced: boolean }>
 	sampleOf: (item: T) => ReactNode;
 	/** The pattern they're in, for settings of theirs that may do nothing because of the rest of it. */
 	whole?: TPatternSettings;
+	/** Fields of the one picked that no list of settings has: its colors. */
+	moreOf?: (item: T, onItemChange: (item: T) => void) => ReactNode;
 	onItemsChange: (items: T[]) => void;
 }
 
 /** Things placed on the picture whose order means nothing, as a list, and the settings of the one picked. */
-const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
+const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 	items,
 	path,
 	itemSettings,
@@ -1225,11 +1302,13 @@ const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
 	textOf,
 	sampleOf,
 	whole,
+	moreOf,
 	keyOf,
 	onChange,
 	onItemsChange,
 }: IPlacedRowsProps<T>) => {
 	const { pickedId, setPickedId } = usePickedPlace(places);
+	const changeItem = (next: T) => onItemsChange(withItem(items, { ...next, isPlaced: true }));
 	const last = pickedIn(items, pickedId);
 	const picked = isFolded && !places?.isOn && last?.id !== pickedId ? undefined : last;
 	return (
@@ -1267,15 +1346,19 @@ const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
 						}
 					>
 						{item === picked && (
-							<ItemFields
-								name={name.toLowerCase()}
-								path={path}
-								item={picked}
-								settings={itemSettings.filter((one) => !isFolded || !one.isUnderAll)}
-								whole={whole}
-								keyOf={keyOf}
-								onChange={(next) => onItemsChange(withItem(items, { ...next, isPlaced: true }))}
-							/>
+							<>
+								<ItemFields
+									name={name.toLowerCase()}
+									path={path}
+									item={picked}
+									settings={itemSettings.filter((one) => !isFolded || !one.isUnderAll)}
+									whole={whole}
+									keyOf={keyOf}
+									onChange={changeItem}
+								/>
+
+								{moreOf?.(picked, changeItem)}
+							</>
 						)}
 					</OwnedFields>
 				);
@@ -1292,7 +1375,7 @@ const Landforms = ({ settings, ...rest }: IOrbsProps) => {
 			{...rest}
 			items={ridgelines.landforms}
 			path="ridgelines.landforms"
-			itemSettings={LANDFORM_SETTINGS}
+			itemSettings={landformSettingsOf(settings)}
 			hint="Puts one more on the land, where there's room for it. Its height goes from a deep valley, below 0%, to a high peak."
 			nameOf={landformNameOf}
 			textOf={({ height }) => `${inPercent(Math.abs(height))}% ${height < 0 ? "deep" : "high"}`}
@@ -1301,6 +1384,238 @@ const Landforms = ({ settings, ...rest }: IOrbsProps) => {
 		/>
 	);
 };
+
+type TCityPlace = TPatternSettings["city"]["places"][number];
+
+/** What a place in a city is, small: rising houses, one tower, trees or water, in the city's colors. */
+const CitySample = ({ place, colors }: { place: TCityPlace; colors: string[] }) => {
+	const color = colors[place.kind === "center" || place.kind === "tower" ? colors.length - 1 : 1];
+	const path = {
+		center:
+			place.height < 0
+				? "M3 14V5H7V14ZM8 14V9H11V14ZM17 14V9H20V14ZM21 14V5H25V14Z"
+				: "M4 14V10H7V14ZM8 14V6H11V14ZM12 14V2H16V14ZM17 14V6H20V14ZM21 14V10H24V14Z",
+		tower: "M11 14V6L14 1L17 6V14Z",
+		park: "M8 14V11A3 3 0 1 1 9 11V14ZM19 14V11A3 3 0 1 1 20 11V14ZM13 14V8A3.5 3.5 0 1 1 15 8V14Z",
+		lake: "M14 3L26 9L14 15L2 9Z",
+	}[place.kind];
+	return (
+		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+				<path d={path} fill={color ?? "currentColor"} />
+			</svg>
+		</span>
+	);
+};
+
+/** The centers, towers, parks and lakes of a city. */
+const CityPlaces = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, city } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={city.places}
+			path="city.places"
+			itemSettings={CITY_PLACE_SETTINGS}
+			hint="Puts one more in the city, where there's room for it: a center it grows tall round, a tower, a park or a lake. The rest of the city stays as it is."
+			nameOf={({ kind }) => CITY_PLACE_NAMES[kind]}
+			sampleOf={(place) => <CitySample place={place} colors={colors} />}
+			textOf={({ kind, height, reach }) =>
+				kind === "park" || kind === "lake"
+					? `${inPercent(reach)}% wide`
+					: `${inPercent(Math.abs(height))}% ${height < 0 ? "low" : "tall"}`
+			}
+			onItemsChange={(places) => rest.onChange({ city: { ...city, places } })}
+		/>
+	);
+};
+
+/** What each sort of what a city has several of looks like, small. */
+const CITY_THING_PATHS: Record<string, string> = {
+	Round: "M8 14V11A3.5 3.5 0 1 1 9 11V14ZM19 14V11A3.5 3.5 0 1 1 20 11V14Z",
+	Pointed: "M4 14L8.5 4L13 14ZM15 14L19.5 4L24 14Z",
+	Tall: "M10 2A2 6 0 1 1 10 14A2 6 0 1 1 10 2ZM18 2A2 6 0 1 1 18 14A2 6 0 1 1 18 2Z",
+	Cars: "M4 12V8.5H8L10.5 5H17L20 8.5H24V12Z",
+	Buses: "M3 12V4H25V12Z",
+	Boats: "M6 11H22L19 14H9ZM14 2V10H7Z",
+	Windows: "M8 3H13V7H8ZM15 3H20V7H15ZM8 9H13V13H8ZM15 9H20V13H15Z",
+	Lamps: "M13 14V6H15V14ZM14 6A3 2.5 0 1 1 14 1A3 2.5 0 1 1 14 6Z",
+	Beacons: "M13 14V7H15V14ZM14 6A2 2 0 1 1 14 2A2 2 0 1 1 14 6Z",
+	Clouds: "M7 13A3.5 3.5 0 0 1 7.5 6A5 5 0 0 1 17 5A4 4 0 0 1 21 13Z",
+	Roofs: "M4 9L14 2L24 9Z",
+	Walls: "M6 14V7H22V14Z",
+	Buildings: "M6 14V8L14 2L22 8V14Z",
+};
+
+type TCityThing = ICityItem & { color?: string | null; colors?: string[] };
+
+/** What one of them is colored with while it has no color of its own. */
+const cityColorOf = (name: string, colors: string[]) => {
+	const last = colors.at(-1) ?? colors[0];
+	return name === "Beacons"
+		? "#ff4436"
+		: CITY_LISTS.trees.sorts.some(({ label }) => label === name)
+			? (colors[1] ?? last)
+			: last;
+};
+
+interface ICityThingsProps extends Pick<IOrbsProps, "settings" | "keyOf" | "onChange"> {
+	list: TCityList;
+	/** What adding one does, as the button's tooltip. */
+	hint: string;
+	textOf: (item: TCityThing) => string;
+}
+
+/** One of the lists of what a city has several sorts of, and the settings of the one picked. */
+const CityThings = ({ list, hint, textOf, settings, ...rest }: ICityThingsProps) => {
+	const { colors, city } = settings;
+	const items: TCityThing[] = city[list];
+	const nameOf = (item: object) => cityThingNameOf(list, item);
+	const places = city.places.flatMap((place, at) =>
+		place.kind === "center" || place.kind === "tower"
+			? [{ value: place.id, label: `${CITY_PLACE_NAMES[place.kind]} ${at + 1}` }]
+			: [],
+	);
+	const everywhere = "";
+	return (
+		<PlacedRows
+			{...rest}
+			list={cityListOf(list, settings)}
+			items={items}
+			path={`city.${list}`}
+			itemSettings={CITY_THING_SETTINGS[list] as unknown as TOwnSetting<TCityThing>[]}
+			whole={settings}
+			hint={hint}
+			nameOf={nameOf}
+			textOf={textOf}
+			sampleOf={(item) => (
+				<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+					<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+						<path
+							d={CITY_THING_PATHS[nameOf(item)]}
+							fill={item.color ?? item.colors?.[0] ?? cityColorOf(nameOf(item), colors)}
+						/>
+					</svg>
+				</span>
+			)}
+			moreOf={(item, change) =>
+				item.colors ? (
+					<>
+						<SelectField
+							label="Where"
+							hint="All over the city, or only on the buildings round one of its centers, or one tower."
+							value={(item as TCityColorSet).placeId ?? everywhere}
+							options={[{ value: everywhere, label: "Everywhere" }, ...places]}
+							onChange={(id) => change({ ...item, placeId: id || null } as TCityThing)}
+						/>
+
+						{item.colors.map((color, at) => (
+							<ColorField
+								// biome-ignore lint/suspicious/noArrayIndexKey: a color is known by its place
+								key={at}
+								label={`Color ${at + 1}`}
+								hint="From its lowest buildings' color to its tallest's."
+								value={color}
+								swatches={colors}
+								onChange={(next) =>
+									change({
+										...item,
+										colors: item.colors?.map((old, other) => (other === at ? next : old)),
+									})
+								}
+							/>
+						))}
+
+						<Field label="">
+							<div className={styles.adds}>
+								<Button
+									size="sm"
+									icon="plus"
+									disabled={item.colors.length >= MOST_COLORS}
+									disabledReason={`${MOST_COLORS} colors at most`}
+									onClick={() =>
+										change({
+											...item,
+											colors: [...(item.colors ?? []), item.colors?.at(-1) ?? "#ffffff"],
+										})
+									}
+								>
+									Add color
+								</Button>
+
+								<Button
+									size="sm"
+									icon="minus"
+									disabled={item.colors.length < 2}
+									disabledReason="It needs one color"
+									onClick={() => change({ ...item, colors: item.colors?.slice(0, -1) })}
+								>
+									Remove color
+								</Button>
+							</div>
+						</Field>
+					</>
+				) : (
+					<ColorField
+						label="Color"
+						hint="Auto takes one from the pattern's colors. Pick one to have them all in it."
+						value={item.color ?? cityColorOf(nameOf(item), colors)}
+						isAuto={item.color === null}
+						onAuto={() => change({ ...item, color: null })}
+						swatches={colors}
+						onChange={(color) => change({ ...item, color })}
+					/>
+				)
+			}
+			onItemsChange={(next) =>
+				rest.onChange({ city: { ...city, [list]: next } } as Partial<TPatternSettings>)
+			}
+		/>
+	);
+};
+
+const shareText = (key: string) => (item: object) =>
+	`${inPercent((item as Record<string, number>)[key])}%`;
+
+/** The lists of what a city has several sorts of, each a group of its own in the panel. */
+const CITY_THINGS: {
+	list: TCityList;
+	keywords: string;
+	hint: string;
+	textOf: (item: TCityThing) => string;
+}[] = [
+	{
+		list: "trees",
+		keywords: "tree fir poplar forest wood autumn green park shape size color",
+		hint: "One more sort of tree in its parks, squares and yards. Greenery says how many trees there are.",
+		textOf: shareText("share"),
+	},
+	{
+		list: "traffic",
+		keywords: "car bus boat vehicle street road sail color",
+		hint: "One more sort of what goes by: on its streets, or on its lakes.",
+		textOf: shareText("amount"),
+	},
+	{
+		list: "lights",
+		keywords: "lit window lamp beacon night glow neon color",
+		hint: "One more light, in a color of its own if you like: some windows warm and others blue.",
+		textOf: shareText("amount"),
+	},
+	{
+		list: "clouds",
+		keywords: "cloud sky weather fog shadow size color",
+		hint: "Clouds over the city, each with its shadow. Add another lot for some of another size.",
+		textOf: (item) =>
+			`${shareText("amount")(item)}, ${inPercent((item as unknown as TCityClouds).size)}% large`,
+	},
+	{
+		list: "colorSets",
+		keywords: "roof wall facade house building paint palette district quarter",
+		hint: "Colors of their own for some of its roofs, walls or whole buildings, all over it or round one of its centers.",
+		textOf: (item) => `${item.colors?.length === 1 ? "1 color" : `${item.colors?.length} colors`}`,
+	},
+];
 
 /** What each shape in a line looks like, small. */
 const LINE_SHAPE_PATHS: Record<TLineShape["shape"], string> = {
@@ -1381,6 +1696,60 @@ const LinesBeside = ({
 	);
 };
 
+/** A wave of a land's lines, small: the lower and shorter it is, the more so its crests. */
+const waveSampleOf = ({ height, length }: TPatternSettings["ridgelines"]["waves"][number]) => {
+	const tall = 1.5 + height * 8;
+	const half = Math.min(Math.max(length * 14, 3), 28) / 2;
+	const turns = Math.ceil(28 / half) + 1;
+	return `M0 ${8 + tall / 2}${Array.from({ length: turns }, (_, i) => `s${half * 0.63} ${i % 2 === 0 ? -tall : tall} ${half} ${i % 2 === 0 ? -tall : tall}`).join("")}`;
+};
+
+/** The waves a land's lines run in, as a list, and the settings of the one picked. */
+const LineWaves = ({ settings, ...rest }: Pick<IOrbsProps, "settings" | "keyOf" | "onChange">) => {
+	const { colors, ridgelines } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			list={lineWaveListOf(settings)}
+			items={ridgelines.waves}
+			path="ridgelines.waves"
+			itemSettings={LINE_WAVE_SETTINGS}
+			hint="Another wave along every line, on top of the others: a finer and quicker one."
+			nameOf={() => "Wave"}
+			textOf={({ height, length }) => `${inPercent(height)}% high, ${inPercent(length)}% long`}
+			sampleOf={(wave) => <LineSample path={waveSampleOf(wave)} colors={colors} />}
+			onItemsChange={(waves) => rest.onChange({ ridgelines: { ...ridgelines, waves } })}
+		/>
+	);
+};
+
+/** A rim round a land, small: flat, or with a front. */
+const RIM_PATHS = {
+	flat: "M9 3H19L24 13H4Z",
+	slab: "M9 2H19L24 9H4ZM4 9L5 14H23L24 9",
+};
+
+/** The rims round a land, as a list, and the settings of the one picked. */
+const Rims = ({ settings, ...rest }: Pick<IOrbsProps, "settings" | "keyOf" | "onChange">) => {
+	const { colors, ridgelines } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			list={rimListOf(settings)}
+			items={ridgelines.rims}
+			path="ridgelines.rims"
+			itemSettings={RIM_SETTINGS}
+			hint="A line round the whole land, as round a slab cut out of it. Turn up its Front to see how thick the slab is."
+			nameOf={() => "Rim"}
+			textOf={({ width, drop }) => `${width} wide${drop > 0 ? ", with a front" : ""}`}
+			sampleOf={({ drop }) => (
+				<LineSample path={RIM_PATHS[drop > 0 ? "slab" : "flat"]} colors={colors} />
+			)}
+			onItemsChange={(rims) => rest.onChange({ ridgelines: { ...ridgelines, rims } })}
+		/>
+	);
+};
+
 /** What each kind of warp does to straight lines, small. */
 const WARP_LINES = {
 	Bulge: "M0 2H28M0 6C8 6 9 4 14 4S20 6 28 6M0 10C8 10 9 12 14 12S20 10 28 10M0 14H28",
@@ -1403,6 +1772,31 @@ const WarpSample = ({ warp, colors }: { warp: TWarp; colors: string[] }) => {
 					fill="none"
 					stroke={warp.accentStrength > 0 ? rampOf(marks, warp.tone) : marks[0]}
 				/>
+			</svg>
+		</span>
+	);
+};
+
+/** A thing in a Pixel land, small, by the recipe it's drawn by. */
+const PixelThingSample = ({
+	thing,
+	settings,
+}: {
+	thing: TPixelThing;
+	settings: TPatternSettings;
+}) => {
+	const { sky, paths } = iconOfThing(thing, settings);
+	return (
+		<span className={styles.hotspotChip} style={{ background: sky }}>
+			<svg
+				className={styles.orbSample}
+				viewBox={`0 0 ${ICON_WIDTH} ${ICON_HEIGHT}`}
+				shapeRendering="crispEdges"
+				aria-hidden="true"
+			>
+				{paths.map(({ color, path }) => (
+					<path key={color} d={path} fill={color} />
+				))}
 			</svg>
 		</span>
 	);
@@ -1460,13 +1854,225 @@ const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** What's in a Pixel land, the seed's own or somebody's, as a list, and the settings of the one picked. */
+const PixelThings = ({ settings, ...rest }: IOrbsProps) => {
+	const { pixelLand } = settings;
+	const withThings = (dealsThings: boolean, things: TPixelThing[]) =>
+		rest.onChange({ pixelLand: { ...pixelLand, dealsThings, things } });
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				// The seed's own can't be keyframed: they're no settings until one is changed.
+				keyOf={() => null}
+				items={thingsIn(settings)}
+				path="pixelLand.things"
+				itemSettings={PIXEL_THING_SETTINGS}
+				hint="Puts one more thing in the picture."
+				nameOf={pixelThingNameOf}
+				textOf={({ size }) => `${inPercent(size)}%`}
+				sampleOf={(thing) => <PixelThingSample thing={thing} settings={settings} />}
+				onItemsChange={(things) => withThings(false, things)}
+			/>
+
+			{!pixelLand.dealsThings && (
+				<FieldRow>
+					<Tooltip label="Drops these and lets the seed put things in the picture again.">
+						<Button size="sm" icon="undo" onClick={() => withThings(true, [])}>
+							Back to Auto
+						</Button>
+					</Tooltip>
+				</FieldRow>
+			)}
+		</>
+	);
+};
+
+interface IFinishesProps {
+	/** As they are at the playhead, and at rest, which the looks are shown on. */
+	settings: TPatternSettings;
+	base?: TPatternSettings;
+	pictureSize?: { width: number; height: number };
+	swatches: string[];
+	/** Under Simple the looks alone, folded away at first; the settings that only move, under Animate. */
+	isAll: boolean;
+	isAnimate?: boolean;
+	places?: IPicturePlaces;
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (patch: Pick<TPatternSettings, "finishes">) => void;
+	/** Takes a look, on a pattern that moves; where nothing does, it's a change like any other. */
+	onLook?: (finishes: TFinish[]) => void;
+}
+
+/** The finishes in the order they're laid on, the settings of the one picked, and the lamps there are. */
+const FinishRows = ({
+	settings,
+	swatches,
+	isAnimate = false,
+	places,
+	keyOf,
+	onChange,
+}: IFinishesProps) => {
+	const { finishes } = settings;
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = pickedIn(finishes, pickedId);
+	const list = finishListOf(settings);
+	const put = (next: TFinish[]) => onChange({ finishes: next });
+	const lampList = allPlacedOf(settings).find((one) => one.id === "lamps");
+	const lampPlaces = placesOfList(places, "lamps");
+	const throwName = picked && finishThrowOf(picked);
+	return (
+		<>
+			<PickList
+				label="Finishes"
+				keywords={finishes.length === 0 ? FINISH_WORDS : ""}
+				hint="What's done to the whole picture once it's drawn, each to what those above it left. A misprint always comes first, since the rest happens to the print."
+				add={
+					<PlacingButtons
+						list={list}
+						hint="Lays one more over the picture."
+						onAdd={(what) => {
+							const { patch, id } = list.withAdded(undefined, what);
+							put(patch.finishes ?? finishes);
+							setPickedId(id);
+						}}
+					/>
+				}
+			>
+				{finishes.map((finish, place) => {
+					const name = `${finishNameOf(finish)} ${place + 1}`;
+					return (
+						<div key={finish.id} data-grip-row>
+							<OwnedFields
+								name={name}
+								owner={
+									<PickRow
+										name={name}
+										sample={<FinishSample kind={finish.kind} />}
+										text={`${finishNameOf(finish)} · ${finishTextOf(finish)}`}
+										isPicked={finish === picked}
+										grip={
+											finishes.length > 1 && (
+												<RowGrip
+													index={place}
+													count={finishes.length}
+													itemName="finish"
+													onMove={(from, to) => put(movedIn(finishes, from, to))}
+												/>
+											)
+										}
+										onPick={() => setPickedId(finish.id)}
+										onRemove={() => put(finishes.filter((one) => one !== finish))}
+									/>
+								}
+							>
+								{finish === picked && (
+									<>
+										<ItemFields
+											name={finishNameOf(finish)}
+											path="finishes"
+											item={picked}
+											settings={finishSettingsOf(picked, isAnimate)}
+											keyOf={keyOf}
+											onChange={(next) => put(withItem(finishes, next))}
+										/>
+
+										<FinishColors
+											colors={finishColorsOf(picked)}
+											item={picked}
+											swatches={swatches}
+											onChange={(next) => put(withItem(finishes, next))}
+										/>
+
+										{throwName && "seed" in picked && (
+											<FieldRow>
+												<Button
+													size="sm"
+													icon="dice"
+													onClick={() =>
+														put(withItem(finishes, { ...picked, seed: (picked.seed + 1) % 9999 }))
+													}
+												>
+													{throwName}
+												</Button>
+											</FieldRow>
+										)}
+									</>
+								)}
+							</OwnedFields>
+						</div>
+					);
+				})}
+			</PickList>
+
+			{lampList && (
+				<PlacedRows
+					list={lampList}
+					places={lampPlaces}
+					items={lampsOf(settings)}
+					path="finishes"
+					itemSettings={LAMP_SETTINGS}
+					hint="One more light on the picture, in another place than those there."
+					nameOf={({ shape }) => LAMP_NAMES[shape]}
+					textOf={({ strength }) => `${inPercent(strength)}%`}
+					sampleOf={({ color }) => (
+						<span className={styles.hotspotChip} style={{ background: color }} />
+					)}
+					moreOf={(lamp, change) => (
+						<FinishColors colors={LAMP_COLORS} item={lamp} swatches={swatches} onChange={change} />
+					)}
+					keyOf={keyOf}
+					onChange={(patch) => put(patch.finishes ?? finishes)}
+					onItemsChange={(lamps) => put(withLamps(finishes, lamps))}
+				/>
+			)}
+		</>
+	);
+};
+
+/** What's done to the whole picture once it's drawn: a look, a click each, and under All what it's made of. */
+export const Finishes = (props: IFinishesProps) => {
+	const { settings, base = settings, pictureSize, isAll, onChange } = props;
+	const { onLook = (finishes: TFinish[]) => onChange({ finishes }) } = props;
+	return (
+		<Group
+			title="Finish"
+			foldId={isAll ? "finish" : "simple.finish"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={finishSummaryOf(base.finishes)}
+			keywords="look effect print paper texture film noise grain vignette shadow bloom"
+		>
+			{isRepeating(settings) ? (
+				<Hint>
+					A tile that repeats takes no finish: light and folds would end where its copies meet.
+				</Hint>
+			) : (
+				<>
+					<Searchable words={LOOK_WORDS}>
+						<FinishLooks
+							settings={base}
+							pictureSize={pictureSize ?? { width: 1920, height: 1080 }}
+							onChange={onLook}
+						/>
+					</Searchable>
+
+					{isAll && <FinishRows {...props} />}
+				</>
+			)}
+		</Group>
+	);
+};
+
 /** The lists of things placed on the picture that every kind with them shows alike. */
 const PLACED_LISTS = {
 	landforms: Landforms,
 	orbs: Orbs,
 	shapes: LineShapes,
+	cityPlaces: CityPlaces,
 	tunnels: Tunnels,
 	warps: Warps,
+	things: PixelThings,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -2347,12 +2953,15 @@ const MOTION_ICONS: Record<string, TIconName> = {
 	turn: "rotateCw",
 	drift: "waves",
 	flow: "wind",
+	day: "sun",
 	draw: "pencil",
 	pulse: "zap",
+	grain: "spray",
+	light: "sun",
 };
 
 /** How long a loop can be, in seconds. */
-const LOOP_RANGE = { min: 1, max: 20 };
+const LOOP_RANGE = { min: 1, max: 30 };
 
 interface IMotionSettingsProps {
 	moves: IPatternMoves;
@@ -2397,10 +3006,15 @@ const MotionSettings = ({
 	const setPreset = (preset: IPatternMotionPreset, tune: IPresetTune | null) => {
 		// The first to be switched on gives the loop the length it needs, unless one was picked.
 		const isLengthOpen = isStill && !moves.loopLengthOff && motion.duration === STILL.duration;
-		const length = isLengthOpen ? preset.lengthFor?.(base) : null;
-		moves.onChange(
-			withPreset(length ? { ...motion, duration: length } : motion, base, preset, tune),
+		const wanted = preset.lengthFor?.(base) ?? null;
+		// Or the others go on in a longer loop, where that's what another preset gave it.
+		const isGiven = PATTERN_MOTIONS.some(
+			(one) => on.has(one.id) && one.lengthFor?.(base) === motion.duration,
 		);
+		const isStretched =
+			!!tune && !!preset.stretchesLoop && isGiven && !moves.loopLengthOff && !!wanted;
+		const length = isLengthOpen || (isStretched && wanted > motion.duration) ? wanted : null;
+		moves.onChange(withPreset(length ? withDuration(motion, length) : motion, base, preset, tune));
 	};
 	return (
 		<>
@@ -2616,6 +3230,8 @@ interface IPatternSettingsProps {
 	 * repeats.
 	 */
 	pictureSize?: { width: number; height: number };
+	/** One tile of a grid, whose finishes are the whole picture's. */
+	isTile?: boolean;
 }
 
 /**
@@ -2663,6 +3279,7 @@ export const PatternSettings = ({
 	places,
 	undo,
 	pictureSize,
+	isTile = false,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
@@ -2720,6 +3337,16 @@ export const PatternSettings = ({
 			return;
 		}
 		setSettings(next);
+	};
+	// A look is new finishes: never keyframes of the last one's, and what moves by a preset still does.
+	const pickLook = (finishes: TFinish[]) => {
+		if (!moves) {
+			setSettings({ ...settings, finishes });
+			return;
+		}
+		const next = { ...moves.base, finishes };
+		sent.current = next;
+		moves.onChange(motionAfterThrow(moves.motion, moves.base, next, true), next);
 	};
 	// An example is a whole pattern, its motion too where one can move. In the editor its keyframes
 	// are fitted to the document's loop.
@@ -2903,7 +3530,7 @@ export const PatternSettings = ({
 			.filter((one) => !one.ownerPath && isOwnShown(one) && ownValueOf(settings, one.path) !== 0)
 			.map(({ name }) => name)
 			.join(", ") || "None";
-	const placedLists = placedListsOf(settings);
+	const placedLists = allPlacedOf(settings);
 	const listOf = (id: IPlacedList["id"]) => placedLists.find((one) => one.id === id);
 	const placedHotspots = listOf("hotspots");
 	/** A list of what's placed on the picture, where the kind has it. */
@@ -2923,6 +3550,19 @@ export const PatternSettings = ({
 			)
 		);
 	};
+	const placedThings = listOf("things");
+	const thingsGroup = placedThings && (
+		<Group
+			title={placedThings.names}
+			foldId={isAll ? "pixelLand-things" : "pixelLand-things-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedThings.items.length} in the picture`}
+			keywords="sun moon cloud birds mountain island tree house boat place"
+		>
+			{placedListIn("things", !isAll)}
+		</Group>
+	);
 	// A weave's own structure, drawn crossing by crossing.
 	const draftFields = kind.id === "weave" && (
 		<WeaveDraft
@@ -3000,19 +3640,16 @@ export const PatternSettings = ({
 										{(
 											foundKindsShown ?? PATTERN_KINDS.filter((one) => one.family === shownFamily)
 										).map((one) => (
-											<button
+											<PictureTile
 												key={one.id}
-												type="button"
-												className={styles.kind}
-												aria-pressed={one.id === settings.kind}
-												onClick={() => setSettings(withKind(settings, one.id))}
+												name={one.name}
+												isPicked={one.id === settings.kind}
+												onPick={() => setSettings(withKind(settings, one.id))}
 											>
 												{/* At rest: posed at the playhead, a moving angle or colour would redraw
 									    every picture each frame, and the queue would never reach the last. */}
 												<KindPicture kind={one.id} settings={moves?.base ?? settings} />
-
-												<span className={styles.name}>{one.name}</span>
-											</button>
+											</PictureTile>
 										))}
 									</div>
 								</div>
@@ -3063,12 +3700,12 @@ export const PatternSettings = ({
 
 						{shows("size") && (
 							<SliderField
-								label="Size"
+								label={kind.sizeName ?? "Size"}
 								action={keyOf("size", "size")}
 								hint={kind.sizeHint ?? "How large a cell is."}
 								value={settings.size}
-								min={6}
-								max={300}
+								min={kind.sizeRange?.[0] ?? 6}
+								max={kind.sizeRange?.[1] ?? 300}
 								step={1}
 								suffix="px"
 								onChange={(size) => change({ size })}
@@ -3098,11 +3735,15 @@ export const PatternSettings = ({
 
 						{!isAll && placedListIn("orbs", true)}
 
+						{!isAll && placedListIn("cityPlaces", true)}
+
 						{!isAll && placedListIn("shapes", true)}
 
 						{!isAll && placedListIn("tunnels", true)}
 
 						{!isAll && placedListIn("warps", true)}
+
+						{!isAll && thingsGroup}
 
 						{isAll && (
 							<SeedField
@@ -3263,7 +3904,7 @@ export const PatternSettings = ({
 											sets={kind.colorSets}
 											colors={settings.colors}
 											label={`Made for ${kind.name}`}
-											onPick={(colors) => change({ colors, colorShares: [] })}
+											onPick={(colors, set) => change(colorSetPatch(settings, set ?? { colors }))}
 										/>
 
 										<span className={styles.motionLabel}>For any pattern</span>
@@ -3273,7 +3914,7 @@ export const PatternSettings = ({
 								<ColorSets
 									sets={PATTERN_COLOR_SETS}
 									colors={settings.colors}
-									onPick={(colors) => change({ colors, colorShares: [] })}
+									onPick={(colors, set) => change(colorSetPatch(settings, set ?? { colors }))}
 									hasRandom
 								/>
 
@@ -3376,7 +4017,7 @@ export const PatternSettings = ({
 									<Button
 										size="sm"
 										icon="plus"
-										disabled={settings.colors.length >= MOST_COLORS}
+										disabled={settings.colors.length >= (kind.mostColors ?? MOST_COLORS)}
 										onClick={() =>
 											change({ colors: [...settings.colors, settings.colors.at(-1) ?? "#ffffff"] })
 										}
@@ -3447,6 +4088,17 @@ export const PatternSettings = ({
 						</Group>
 					)}
 
+					{isAll && kind.id === "isometricCity" && (
+						<Group
+							title={listOf("cityPlaces")?.names ?? ""}
+							foldId="city-places"
+							isFolding
+							keywords="center downtown skyline tower landmark park lake water place height reach"
+						>
+							{placedListIn("cityPlaces")}
+						</Group>
+					)}
+
 					{isAll && kind.id === "oneLine" && (
 						<Group
 							title="Shapes in the line"
@@ -3468,6 +4120,8 @@ export const PatternSettings = ({
 							{placedListIn("tunnels")}
 						</Group>
 					)}
+
+					{isAll && thingsGroup}
 
 					{isAll && kind.id === "opArt" && (
 						<Group
@@ -3553,6 +4207,35 @@ export const PatternSettings = ({
 								</Group>
 							))}
 
+					{isAll &&
+						kind.id === "isometricCity" &&
+						CITY_THINGS.map(({ list, keywords, hint, textOf }) => (
+							<Group
+								key={list}
+								title={CITY_LISTS[list].names}
+								foldId={`city-${list}`}
+								isFolding
+								isOpenAtFirst={false}
+								summary={
+									[
+										...new Set(
+											(settings.city[list] as object[]).map((one) => cityThingNameOf(list, one)),
+										),
+									].join(", ") || "None"
+								}
+								keywords={keywords}
+							>
+								<CityThings
+									list={list}
+									hint={hint}
+									textOf={textOf}
+									settings={settings}
+									keyOf={keyOf}
+									onChange={change}
+								/>
+							</Group>
+						))}
+
 					{isAll && kind.id === "oneLine" && (
 						<Group
 							title="Lines beside it"
@@ -3563,6 +4246,32 @@ export const PatternSettings = ({
 							keywords="second line inline casing shadow track road tube outline"
 						>
 							<LinesBeside settings={settings} keyOf={keyOf} onChange={change} />
+						</Group>
+					)}
+
+					{isAll && kind.id === "ridgelines" && settings.variant === "waves" && (
+						<Group
+							title="Waves"
+							foldId="ridgelines-waves"
+							isFolding
+							isOpenAtFirst={false}
+							summary={`${settings.ridgelines.waves.length || "None"}`}
+							keywords="wave pulse sine swing crest trough length height speed step pendulum"
+						>
+							<LineWaves settings={settings} keyOf={keyOf} onChange={change} />
+						</Group>
+					)}
+
+					{isAll && kind.id === "ridgelines" && (
+						<Group
+							title="Rims"
+							foldId="ridgelines-rims"
+							isFolding
+							isOpenAtFirst={false}
+							summary={`${settings.ridgelines.rims.length || "None"}`}
+							keywords="rim edge outline border slab table block plinth front sides"
+						>
+							<Rims settings={settings} keyOf={keyOf} onChange={change} />
 						</Group>
 					)}
 
@@ -3878,6 +4587,21 @@ export const PatternSettings = ({
 					)}
 
 					{!isAll && moodGroup}
+
+					{!isTile && (
+						<Finishes
+							settings={settings}
+							base={moves?.base}
+							pictureSize={pictureSize}
+							swatches={palette}
+							isAll={isAll}
+							isAnimate={isAnimate}
+							places={places}
+							keyOf={keyOf}
+							onChange={change}
+							onLook={pickLook}
+						/>
+					)}
 
 					{/*
 					 * Folding in every mode; under Simple its own fold, folded at first, so Simple stays short

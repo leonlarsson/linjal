@@ -1,0 +1,101 @@
+{
+	"name": "Rooftops",
+	"note": "Red roofs over cream and sage walls: the roofs have colors of their own (`city.colorSets`, one set that covers every roof, a second of slate on a few of them), and a third is for the one tower alone, so the eye has somewhere to land.",
+	"v": 10,
+	"pattern": {
+		"kind": "isometricCity",
+		"variant": "oldTown",
+		"seed": 1,
+		"size": 84,
+		"height": 0.3,
+		"stray": 0.6,
+		"colors": [
+			"#eee4d2",
+			"#9dbb8f",
+			"#f3d9a8",
+			"#f0b98a",
+			"#f8eeda"
+		],
+		"city": {
+			"hour": 9.5,
+			"fullness": 0.95,
+			"greenery": 0.8,
+			"blockSize": 4.4,
+			"places": [
+				{
+					"id": "p1",
+					"kind": "center",
+					"x": 0.5,
+					"y": 0.5,
+					"reach": 0.9,
+					"height": 0.35
+				},
+				{
+					"id": "p2",
+					"kind": "tower",
+					"x": 0.62,
+					"y": 0.5,
+					"height": 0.42,
+					"top": "dome"
+				},
+				{
+					"id": "p3",
+					"kind": "lake",
+					"x": 0.24,
+					"y": 0.36,
+					"reach": 0.16
+				},
+				{
+					"id": "p4",
+					"kind": "park",
+					"x": 0.42,
+					"y": 0.78,
+					"reach": 0.12
+				}
+			],
+			"trees": [
+				{
+					"id": "t1",
+					"kind": "round",
+					"share": 0.7
+				},
+				{
+					"id": "t2",
+					"kind": "tall",
+					"share": 0.3,
+					"color": "#4f7a5b"
+				}
+			],
+			"colorSets": [
+				{
+					"id": "s1",
+					"colors": [
+						"#c9472c",
+						"#e06a3c",
+						"#b23a2a"
+					],
+					"covers": "roofs"
+				},
+				{
+					"id": "s2",
+					"colors": [
+						"#4a5a6e"
+					],
+					"covers": "roofs",
+					"share": 0.07
+				},
+				{
+					"id": "s3",
+					"colors": [
+						"#8f3b2e",
+						"#d8a860"
+					],
+					"covers": "all",
+					"placeId": "p2"
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

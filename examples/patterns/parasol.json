@@ -1,0 +1,20 @@
+{
+	"name": "Parasol",
+	"note": "Scales as wide as they go before they stop reading as rows, with every ring there is, so each one is a sunrise.",
+	"v": 9,
+	"pattern": {
+		"kind": "scales",
+		"variant": "rings",
+		"seed": 2,
+		"count": 8,
+		"size": 260,
+		"colors": [
+			"#1b1140",
+			"#ff3d9a",
+			"#ffb52e",
+			"#fff4dc"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

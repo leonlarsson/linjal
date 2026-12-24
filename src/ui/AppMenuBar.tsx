@@ -100,7 +100,7 @@ const FileMenu = () => {
 
 			<MenuItem label="Open…" shortcut={keys("Mod+O")} onClick={() => void openDocFromFile()} />
 
-			<MenuItem label="Import…" onClick={pickFilesToImport} />
+			<MenuItem label="Import…" onClick={() => pickFilesToImport()} />
 
 			<MenuItem label="Paste SVG code…" onClick={() => setDialog("pasteSvg")} />
 

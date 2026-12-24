@@ -11,6 +11,8 @@ import {
 } from "react";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { allPlacedOf } from "#/doc/finishSettings";
+import { unfinishedMarginOf } from "#/doc/finishSheet";
 import { newDoc } from "#/doc/makers";
 import {
 	motionAfterThrow,
@@ -18,11 +20,19 @@ import {
 	withMovingSkyKept,
 	withSettingsEdit,
 } from "#/doc/patternMotion";
-import { type IPlacedList, placedListsOf } from "#/doc/patternOwnSettings";
+import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
+import { addressOfKind } from "#/doc/patternPages";
 import { isRepeating } from "#/doc/patternRepeats";
-import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, variantOf } from "#/doc/patterns";
+import {
+	DEFAULT_PATTERN,
+	makePattern,
+	PATTERN_KINDS,
+	patternKindOf,
+	variantOf,
+} from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
 import { firstPattern } from "#/editor/firstPatterns";
+import { kindOfPicture } from "#/editor/kindShowcase";
 import { readPatternView, rememberPatternView, type TPatternView } from "#/editor/patternChoices";
 import { straightTileOf } from "#/editor/patternCss";
 import {
@@ -48,9 +58,16 @@ import {
 	readKeptSoon,
 	rememberPatternPage,
 } from "#/editor/persistence";
-import { nearStepsOf, pageHistory } from "#/editor/pictureHistory";
+import {
+	historyFor,
+	type IPictureHistory,
+	nearStepsOf,
+	pageHistory,
+	startHistory,
+} from "#/editor/pictureHistory";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
+import { type ITabSteps, readTabSteps, tabStepsKeeper } from "#/editor/tabSteps";
 import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
@@ -58,10 +75,14 @@ import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
 import { copyAsCss } from "#/render/copyCss";
 import { copyAsPng } from "#/render/copyPng";
-import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
+import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanvas";
 import { exportDoc, fitsInCanvas } from "#/render/exports";
+import type { IPatternLoop } from "#/render/patternLoop";
+import { isHeavy } from "#/render/pictureList";
+import { drawRested, type IPlacing, newRestedDrawing, putMoved } from "#/render/restedDrawing";
 import { drawTiled, type IKeptTile, type ITiling, wholeTile } from "#/render/tiledPicture";
 import { canvasTokens } from "#/render/tokens";
+import { usePainter } from "#/render/usePainter";
 import { usePatternList } from "#/render/usePatternList";
 
 import { AboutDialog } from "./AboutDialog";
@@ -96,6 +117,7 @@ import {
 import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
 import {
+	Finishes,
 	type IPatternMoves,
 	type IPicturePlaces,
 	PatternSettings,
@@ -178,13 +200,21 @@ const keptSideWidth = () => {
 
 const BACK_TO_LINK_ABOUT = "Puts the pattern back as the link you opened had it.";
 
+interface IOpening {
+	/** The pattern in hand and the steps to it: what was in hand before is an undo back. */
+	history: IPictureHistory;
+	/** The pattern a link opened just now holds. */
+	fromLink: IPatternPicture | null;
+	/** The pattern as the link had it, whenever it was opened here, kept for Back to link. */
+	linked: IPatternPicture | null;
+}
+
 /**
  * What the page opens with: the pattern a link it was opened by holds (someone's shared
- * pattern, which this browser then keeps), else the one this browser showed last, else, on a
- * first visit, one of those picked for it. `fromLink` is the pattern as the link had it, kept
- * for Back to link.
+ * pattern, which this browser then keeps), else what this tab had in hand, else the one this
+ * browser showed last, else, on a first visit, one of those picked for it.
  */
-const openingOf = (): { picture: IPatternPicture; fromLink: IPatternPicture | null } => {
+const openingOf = (): IOpening => {
 	const fallback = {
 		settings: firstPattern(),
 		grid: DEFAULT_GRID,
@@ -192,9 +222,24 @@ const openingOf = (): { picture: IPatternPicture; fromLink: IPatternPicture | nu
 		height: SIZES[0].height,
 	};
 	const fromLink = patternFromLink(window.location.hash, fallback);
+	const inTab: ITabSteps | null = pageHistory.history
+		? { history: pageHistory.history, linked: pageHistory.linked }
+		: readTabSteps(fallback);
+	const last = inTab ? null : patternFromLink(lastPatternLink(), fallback);
+	const history = inTab?.history ?? (last && startHistory(last));
+	if (fromLink) {
+		// One picked on another page of the site is no link to go back to: undo has all there was.
+		const isLink = !window.history.state?.isOfferedPattern;
+		return {
+			history: historyFor(fromLink, { history }),
+			fromLink,
+			linked: isLink ? fromLink : null,
+		};
+	}
 	return {
-		picture: fromLink ?? patternFromLink(lastPatternLink(), fallback) ?? fallback,
+		history: history ?? startHistory(fallback),
 		fromLink,
+		linked: inTab?.linked ?? null,
 	};
 };
 
@@ -212,13 +257,6 @@ interface IDrawnTile {
 /** How long the grid rests before its tiles are drawn anew, and how long a frame gives to it. */
 const GRID_REST_MS = 90;
 const FRAME_BUDGET_MS = 10;
-
-/** Where the picture is on the canvas: its corner, and the canvas's pixels to one of its own. */
-interface IPlacing {
-	x: number;
-	y: number;
-	scale: number;
-}
 
 /**
  * Draws a grid on the canvas without holding the page up. At once, every tile from its kept
@@ -287,7 +325,7 @@ const drawGrid = (
 				const height = tile.box.maxY - tile.box.minY;
 				const box = { minX: 0, minY: 0, maxX: width, maxY: height };
 				const list = buildDisplayList(
-					newDoc({ width, height, ...makePattern({ ...tile, box }) }),
+					newDoc({ width, height, ...makePattern({ ...tile, box, finishes: [] }) }),
 					0,
 				);
 				drawn.set(index, { key, list, canvas: renderToCanvas(list, keptScale), scale: keptScale });
@@ -360,8 +398,9 @@ interface IPreviewProps {
 	controls: ReactNode;
 	/** Play and the playhead, after them, for a pattern that moves. */
 	player?: ReactNode;
-	/** It moves: the picture at each frame of its loop, made in turn and kept (`usePatternList()`). */
-	loop?: IPatternPicture[];
+	/** It moves: its loop, whose frames are made in turn and kept (`usePatternList()`). */
+	loop?: IPatternLoop;
+	isPlaying: boolean;
 	/** Hotspots or orbs are placed on it: a click adds one, and each has a handle. */
 	placing?: IPlacingOnPicture;
 	/** It's a tile that repeats: how many of its copies are looked at. */
@@ -375,6 +414,7 @@ const Preview = ({
 	controls,
 	player,
 	loop,
+	isPlaying,
 	placing,
 	tiles: tilesLook,
 }: IPreviewProps) => {
@@ -382,6 +422,8 @@ const Preview = ({
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const drawnTiles = useRef(new Map<number, IDrawnTile>());
 	const keptTile = useRef<IKeptTile | null>(null);
+	const stillRuns = useRef(newStillRuns());
+	const rested = useRef(newRestedDrawing());
 	const drag = useRef<{ fromX: number; fromY: number; view: IPictureView; moved: boolean } | null>(
 		null,
 	);
@@ -520,7 +562,21 @@ const Preview = ({
 				}
 			: { left, top, width: Math.round(shownWidth), height: Math.round(shownHeight) };
 	// One pattern is drawn from its shapes each time, so it's sharp however close.
-	const list = usePatternList(picture, loop);
+	// What would take the page long to draw (finishes, a fine weave) is drawn by a worker, and the
+	// page only puts it where it goes; a loop that plays is drawn here, from the lists it's kept as.
+	const isFinished = picture.settings.finishes.length > 0;
+	const painter = usePainter();
+	const canPaint = painter.canPaint && !copies && !isPlaying;
+	const list = usePatternList(picture, loop, {
+		isIdle: canPaint && !loop && (isFinished || painter.isHeavy),
+	});
+	const isListHeavy = useMemo(() => list !== null && isHeavy(list), [list]);
+	const isPlainGrid = isGrid && !isFinished;
+	const isPainted =
+		canPaint && (isFinished || isListHeavy || (!isPlainGrid && (!list || painter.isHeavy)));
+	// All of that's in the list, which comes a moment after the picture: going by the picture too,
+	// each frame of a loop would be drawn twice, first as the frame before.
+	const drawnFrom = isGrid || copies || isPainted ? picture : null;
 	useLayoutEffect(() => {
 		const shown = canvas.current;
 		const ctx = shown?.getContext("2d");
@@ -538,6 +594,35 @@ const Preview = ({
 			y: Math.round(top * sharpness),
 			scale: zoom * sharpness,
 		};
+		if (isPainted) {
+			// The canvas doesn't show what was drawn there last any more.
+			rested.current.list = null;
+			const { width: wide, height: high } = whole;
+			const painted = painter.paintedNow();
+			const fits = painted?.width === wide && painted.height === high;
+			// Until the first is there: a grid's tiles as they are, or whatever was there before.
+			const stopTiles =
+				isGrid && !fits ? drawGrid(shown, picture, placing, drawnTiles.current) : undefined;
+			if (fits) {
+				putMoved(ctx, [painted.whole, painted.window], placing);
+			}
+			const stopAsking = painter.ask({
+				picture,
+				whole: { width: wide, height: high },
+				width,
+				height,
+				placing,
+			});
+			return () => {
+				stopTiles?.();
+				stopAsking();
+			};
+		}
+		painter.forget();
+		if (list && isFinished && !copies) {
+			return drawRested(shown, list, placing, rested.current);
+		}
+		rested.current.list = null;
 		if (!list) {
 			return drawGrid(shown, picture, placing, drawnTiles.current);
 		}
@@ -566,8 +651,21 @@ const Preview = ({
 		}
 		drawDisplayList(ctx, list, [placing.scale, 0, 0, placing.scale, placing.x, placing.y], {
 			clipsToArtboard: true,
+			...(loop && { stillRuns: stillRuns.current }),
 		});
-	}, [picture, list, zoom, left, top, room, tilesShown, copies?.layout, copies?.showsEdges]);
+	}, [
+		drawnFrom,
+		list,
+		isPainted,
+		painter.count,
+		zoom,
+		left,
+		top,
+		room,
+		tilesShown,
+		copies?.layout,
+		copies?.showsEdges,
+	]);
 	const tiles = isGrid ? gridTilesOf(picture) : [];
 	const picked = pickedTile === null ? undefined : tiles[pickedTile]?.box;
 	const isFitted = view.zoom === null && view.x === 0 && view.y === 0;
@@ -998,7 +1096,10 @@ const SharedPatternShown = ({
 }: ISharedPatternShownProps) => {
 	const name = nameOfPicture(picture);
 	const whole = wholeSizeOf(picture);
-	const { playhead, setHeld, shownPicture, player, loop } = usePatternPlayback(picture, true);
+	const { playhead, setHeld, shownPicture, player, loop, isPlaying } = usePatternPlayback(
+		picture,
+		true,
+	);
 	const { look, control } = useTilesLook(picture);
 	return (
 		<TooltipProvider>
@@ -1043,6 +1144,7 @@ const SharedPatternShown = ({
 						}
 						player={player}
 						loop={loop}
+						isPlaying={isPlaying}
 						tiles={look}
 					/>
 				</main>
@@ -1066,9 +1168,9 @@ const OwnPatternPage = () => {
 	const navigate = useNavigate();
 	const [opening] = useState(openingOf);
 	const { picture, setPicture, undoneTo, redoneTo, undo, redo, past, future, stepBy } =
-		usePictureHistory(opening.picture, pageHistory);
-	// The pattern as a link opened in this visit had it, so changes can be taken back to it.
-	const [linkedPicture, setLinkedPicture] = useState(opening.fromLink);
+		usePictureHistory(opening.history, pageHistory);
+	// The pattern as a link opened in this tab had it, so changes can be taken back to it.
+	const [linkedPicture, setLinkedPicture] = useState(opening.linked);
 	const [isSharing, setIsSharing] = useState(false);
 	const isTiny = useTinyLayout();
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
@@ -1088,7 +1190,8 @@ const OwnPatternPage = () => {
 	);
 	const [sideWidth, setSideWidth] = useState(keptSideWidth);
 	const { settings, grid, width, height } = picture;
-	// One pattern is looked at alone or among variations of it; one a link brought, alone.
+	// One pattern is looked at alone or among variations of it; one a link brought,
+	// alone.
 	const [view, setView] = useState<TPatternView>(opening.fromLink ? "one" : readPatternView);
 	const showView = (next: TPatternView) => {
 		setView(next);
@@ -1108,6 +1211,7 @@ const OwnPatternPage = () => {
 		shownPicture,
 		player,
 		loop,
+		isPlaying,
 	} = usePatternPlayback(picture, !!opening.fromLink?.motion);
 	// A pattern that starts moving plays, so the choice shows at once; one that stops, stops. An
 	// example put in hand is still, at its start, until someone plays it: it was picked for its looks. A first keyframe set by hand moves nothing yet:
@@ -1187,7 +1291,7 @@ const OwnPatternPage = () => {
 	const [placingIn, setPlacingIn] = useState<IPlacedList["id"] | null>(null);
 	const placedList = grid.enabled
 		? undefined
-		: placedListsOf(shownSettings).find((one) => one.id === placingIn);
+		: allPlacedOf(shownSettings).find((one) => one.id === placingIn);
 	const [pickedPlaceIds, setPickedPlaceIds] = useState<IPicturePlaces["pickedIds"]>({});
 	const pickPlace = (list: IPlacedList["id"], id: string) =>
 		setPickedPlaceIds((ids) => ({ ...ids, [list]: id }));
@@ -1195,18 +1299,28 @@ const OwnPatternPage = () => {
 	useEffect(() => {
 		setPlacingIn(null);
 	}, [grid.enabled, settings.kind]);
+	const pickedPlace =
+		placedList && pickedIn(placedList.items, pickedPlaceIds[placedList.id] ?? null);
+	// What a click adds: what was chosen for it, else another like the one picked.
+	const adding = addingToPicture ?? pickedPlace?.addedAs ?? null;
 	const placing: IPlacingOnPicture | undefined =
 		placedList && view === "one"
 			? {
 					list: placedList,
-					margin: shownSettings.margin,
+					// Light falls on all of the picture, its margin too where it's filled.
+					margin:
+						placedList.id === "lamps" ? unfinishedMarginOf(shownSettings) : shownSettings.margin,
 					pickedId: pickedPlaceIds[placedList.id] ?? null,
 					onPick: (id) => pickPlace(placedList.id, id),
-					adding: addingToPicture,
+					adding,
 					onAddingChange: setAddingToPicture,
 					onAdd: (x, y) => {
 						if (placedList.items.length < placedList.most) {
-							const { patch, id } = placedList.withAdded({ x, y }, addingToPicture ?? undefined);
+							const { patch, id } = placedList.withAdded(
+								{ x, y },
+								adding ?? undefined,
+								pickedPlace?.id,
+							);
 							changeSettings({ ...shownSettings, ...patch });
 							pickPlace(placedList.id, id);
 						}
@@ -1227,8 +1341,8 @@ const OwnPatternPage = () => {
 			// A browser that keeps nothing still resizes for this visit.
 		}
 	};
-	// The pattern in view is kept in this browser, so a reload or a later visit opens on it,
-	// and the address stays clean: a link that brought one is taken off once it's applied.
+	// The pattern in view is kept in this browser, so a later visit opens on it, and the address
+	// stays clean: a link that brought one is taken off once it's applied.
 	// Copy link makes the link to send.
 	useEffect(() => {
 		rememberPatternPage(patternToLink(picture));
@@ -1236,6 +1350,19 @@ const OwnPatternPage = () => {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		}
 	}, [picture]);
+	// The steps to it are kept for the tab, so loading the page again comes back to them.
+	const keeper = useRef<ReturnType<typeof tabStepsKeeper> | null>(null);
+	useEffect(() => {
+		const made = tabStepsKeeper();
+		keeper.current = made;
+		return made.stop;
+	}, []);
+	useEffect(() => {
+		pageHistory.linked = linkedPicture;
+		keeper.current?.soon();
+	}, [past, picture, future, linkedPicture]);
+	const kindInHand = kindOfPicture(picture);
+	const kindName = kindInHand && patternKindOf(kindInHand).name;
 	// The editor is a click away: what it opens on is read in the meantime.
 	useEffect(() => {
 		readKeptSoon();
@@ -1277,17 +1404,17 @@ const OwnPatternPage = () => {
 	const palette = useMemo(() => [...new Set(colorsShown)], [colorsShown]);
 	// Copy link leaves nothing else to see, so it shows a tick once it's done.
 	const { isDone, markDone } = useDone();
-	const copyLink = async () => {
+	const copyAddress = async (address: string, whatItOpens: string) => {
 		try {
-			await navigator.clipboard.writeText(
-				`${window.location.origin}/patterns#${patternToLink(picture)}`,
-			);
+			await navigator.clipboard.writeText(`${window.location.origin}${address}`);
 			markDone("link");
-			notify("Link copied", "Anyone who opens it sees this pattern.");
+			notify("Link copied", whatItOpens);
 		} catch {
 			notify("Couldn't copy the link", "This browser didn't allow it.", "error");
 		}
 	};
+	const copyLink = () =>
+		copyAddress(`/patterns#${patternToLink(picture)}`, "Anyone who opens it sees this pattern.");
 	// What a short link is listed as in this browser: the kind of pattern, or a grid.
 	const shareName = nameOfPicture(picture);
 	const isAsLinked =
@@ -1441,12 +1568,32 @@ const OwnPatternPage = () => {
 								onClick={() => void copyLink()}
 								moreLabel="More ways to share"
 								menu={
-									<MenuItem
-										label="Share this pattern…"
-										icon="link"
-										description="A short link anyone can open"
-										onClick={() => setIsSharing(true)}
-									/>
+									<>
+										<MenuItem
+											label="Share this pattern…"
+											icon="link"
+											description="A short link anyone can open"
+											onClick={() => setIsSharing(true)}
+										/>
+
+										<MenuItem
+											label={`Copy link to the ${kindName ?? "kind's"} page`}
+											icon="file"
+											description={
+												kindName
+													? `What ${kindName} can be, not this exact pattern`
+													: "A grid holds many kinds, so it has no page"
+											}
+											disabled={!kindInHand}
+											onClick={() =>
+												kindInHand &&
+												void copyAddress(
+													addressOfKind(kindInHand),
+													`It shows what ${kindName} can be, not this exact pattern.`,
+												)
+											}
+										/>
+									</>
 								}
 							>
 								Copy link
@@ -1546,6 +1693,7 @@ const OwnPatternPage = () => {
 									settings={tileSettings}
 									swatches={palette}
 									undo={hasUndoInColumn ? undoButtons : undefined}
+									isTile
 									pictureSize={fullTileOf(picture)}
 									onChange={(next) => setTile(tile, next)}
 								/>
@@ -1630,6 +1778,18 @@ const OwnPatternPage = () => {
 									</Section>
 								</div>
 
+								{/* The finishes are the whole picture's, shown on its first tile. */}
+								<Finishes
+									isAll
+									settings={{ ...tileSettingsOf(grid, 0), finishes: settings.finishes }}
+									pictureSize={fullTileOf(picture)}
+									swatches={palette}
+									keyOf={() => undefined}
+									onChange={(patch) =>
+										setPicture({ ...picture, settings: { ...settings, ...patch } })
+									}
+								/>
+
 								<SettingsShown
 									value={readSettingsMode()}
 									onChange={() => {}}
@@ -1647,6 +1807,8 @@ const OwnPatternPage = () => {
 									// They're placed on the pattern alone, where it's large.
 									onPlacingIn: (list) => {
 										setPlacingIn(list);
+										// In a land it starts with another like the one picked.
+										setAddingToPicture((what) => (list === "things" ? null : what));
 										if (list) {
 											showView("one");
 										}
@@ -1682,6 +1844,7 @@ const OwnPatternPage = () => {
 							controls={pictureControls}
 							player={player}
 							loop={loop}
+							isPlaying={isPlaying}
 							placing={placing}
 							tiles={tilesLook}
 						/>

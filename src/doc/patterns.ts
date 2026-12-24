@@ -14,10 +14,16 @@ import {
 	translation,
 } from "#/lib/math";
 
+import { finishSettingName } from "./finishSettings";
+import { isSameUnfinished, withFinishSheet } from "./finishSheet";
 import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
 import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./patternAcross";
+import { isometricCityIn } from "./patternCity";
+import { CITY_CELLS } from "./patternCityBuilt";
+import { cityLook } from "./patternCityPlaces";
+import { CITY_LISTS, type ICityItem, type TCityList } from "./patternCityThings";
 import { listedMotifs, threadsOn } from "./patternCloth";
 import { ditherIn } from "./patternDither";
 import { heatmapIn } from "./patternHeat";
@@ -79,6 +85,16 @@ import {
 	tidyOutline,
 	withinBox,
 } from "./patternParts";
+import { pixelLandIn } from "./patternPixelLand";
+import {
+	MOST_PIXEL_COLORS,
+	NO_LAND_COLORS,
+	PIXEL_COLOR_SETS,
+	pixelLandLook,
+	type TLandColors,
+} from "./patternPixelLook";
+import { isAllThings, LAND_STYLES, landStyleOf } from "./patternPixelThings";
+import { LAND_STEPS } from "./patternPixelTime";
 import {
 	colorAcross,
 	gridAcross,
@@ -117,12 +133,14 @@ import {
 	wrapOf,
 } from "./patternWrap";
 import {
+	CitySchema,
 	DitherSchema,
 	FacetsSchema,
 	HeatSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
 	OpArtSchema,
+	PixelLandSchema,
 	RidgelinesOrbSchema,
 	RidgelinesSchema,
 	SashikoSchema,
@@ -215,12 +233,31 @@ export interface IPatternVariant {
 export interface IColorSet {
 	name: string;
 	colors: string[];
+	/** Colors for what a Pixel land is made of, for a set that has more than its rows of colors. */
+	landColors?: Partial<TLandColors>;
 	/** The link version it came with, when not there from the start: older grids never throw it. */
 	addedIn?: number;
 }
 
+/** The change that gives a pattern a set's colors, all of them; without a set, colors alone. */
+export const colorSetPatch = (
+	{ pixelLand }: Pick<TPatternOptions, "pixelLand">,
+	{ colors, landColors }: Pick<IColorSet, "colors" | "landColors">,
+) => ({
+	colors,
+	colorShares: [],
+	pixelLand: { ...pixelLand, ...NO_LAND_COLORS, ...landColors },
+});
+
 /** The settings a kind can start with a value of its own for (`startsWith`). */
-type TStartingSetting = "size" | "angle" | "stray" | "cellGap" | "lineWidth" | "lineStyle";
+type TStartingSetting =
+	| "size"
+	| "angle"
+	| "stray"
+	| "height"
+	| "cellGap"
+	| "lineWidth"
+	| "lineStyle";
 
 export interface IPatternKind {
 	/** The link version it came with, when not there from the start: older grids never throw it. */
@@ -233,6 +270,10 @@ export interface IPatternKind {
 	uses: TPatternSetting[];
 	/** What Size means here, in its tooltip. */
 	sizeHint?: string;
+	/** What its size is called, where that isn't plain. */
+	sizeName?: string;
+	/** The steps a turn of its Flow is drawn in, for a kind that moves as if drawn frame by frame. */
+	flowSteps?: number;
 	/** What `count` counts, for the kinds that use it, what that does, and its range. */
 	countName?: string;
 	countHint?: string;
@@ -264,6 +305,10 @@ export interface IPatternKind {
 	simpleOwn?: string[];
 	/** Its panel leaves out what does nothing just now, where others show it greyed. */
 	leavesOutUnused?: boolean;
+	/** The most colors it takes, where that isn't what any kind does. */
+	mostColors?: number;
+	/** What its size goes between in its slider, where that isn't what any kind's does. */
+	sizeRange?: [number, number];
 	/**
 	 * Colors made for it, the first its ground: the panel offers them before the sets any kind
 	 * takes, Reset starts from the first, and a random one is thrown in them oftener than not.
@@ -820,6 +865,8 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "dunes", label: "Dunes" },
 			{ value: "crater", label: "Crater", leavesOut: { height: NO_LAND_HEIGHT } },
 			{ value: "valley", label: "Valley" },
+			// Not thrown at random, so grids and Randomize throw what they did.
+			{ value: "waves", label: "Waves" },
 		],
 		randomSizes: [90, 260],
 		randomCounts: [18, 70],
@@ -957,6 +1004,40 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		],
 	},
 	{
+		id: "isometricCity",
+		name: "Isometric city",
+		family: "layers",
+		uses: ["size", "height", "stray"],
+		addedIn: 10,
+		cellsPerSquare: CITY_CELLS,
+		sizeHint: "How wide a plot is. The smaller it is, the more of the city there is to see.",
+		heightName: "Skyline",
+		heightHint: "How tall the city stands where it's grown the most.",
+		strayName: "Variety",
+		strayHint: "How much a building's height differs from its neighbors'.",
+		variants: [
+			{ value: "metropolis", label: "Metropolis" },
+			{ value: "blocks", label: "Blocks" },
+			{ value: "oldTown", label: "Old town" },
+		],
+		randomSizes: [44, 120],
+		picture: { size: 14 },
+		startsWith: { stray: 0.4, height: 0.5 },
+		simpleOwn: ["city.fullness"],
+		ground: "covered",
+		// The streets, the low quarters and the parks, and from there up to the tallest towers.
+		colorSets: [
+			{ name: "Afterwork", colors: ["#1b1546", "#5a3fc0", "#e2488c", "#ff9455", "#ffe2a3"] },
+			{ name: "Night neon", colors: ["#080b20", "#14506e", "#6a35c9", "#ff3f8e", "#ffd45c"] },
+			{ name: "Pale paper", colors: ["#f3ead9", "#a9b79a", "#e8b78e", "#d8694c", "#2f3a5a"] },
+			{ name: "Site plan", colors: ["#1238a6", "#2a5ad6", "#6f9bff", "#ffffff"] },
+			{ name: "Riviera", colors: ["#0f3b52", "#2b9a8f", "#f6b48f", "#fbe6cf", "#e8593f"] },
+			{ name: "Snow", colors: ["#dfe8f0", "#a9c4d8", "#f7fafc", "#7d97b8", "#1f3352"] },
+			{ name: "Garden city", colors: ["#e9efd9", "#6fae7a", "#f4c86a", "#ef7d57", "#29435c"] },
+			{ name: "One brick", colors: ["#3a120d", "#8e2f1f", "#d9593a", "#f79a6b", "#ffe0c4"] },
+		],
+	},
+	{
 		id: "weave",
 		name: "Weave",
 		family: "layers",
@@ -1026,6 +1107,34 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		turnsOwnColors: true,
 		keepsBackdrop: true,
 		colorSets: ONE_LINE_COLORS,
+	},
+	{
+		id: "pixelLand",
+		flowSteps: LAND_STEPS,
+		name: "Pixel land",
+		family: "layers",
+		uses: ["size", "count", "height", "stray"],
+		addedIn: 11,
+		sizeName: "Pixel size",
+		sizeHint: "How large a pixel is. The picture is composed anew for as many as there are.",
+		countName: "Layers",
+		countHint: "How many layers the land has, one behind another: ranges, dunes, woods or blocks.",
+		countRange: [1, 8],
+		strayName: "Roughness",
+		strayHint: "How rough the land is: smooth slopes at 0%.",
+		heightName: "Land height",
+		heightHint: "How high the land rises. Each thing put in it has a size of its own.",
+		variants: LAND_STYLES,
+		sizeRange: [2, 60],
+		randomSizes: [3, 8],
+		randomCounts: [2, 4],
+		picture: { size: 2, count: 3 },
+		startsWith: { stray: 0.5 },
+		simpleOwn: ["pixelLand.hour"],
+		turnsOwnColors: true,
+		ground: "covered",
+		mostColors: MOST_PIXEL_COLORS,
+		colorSets: PIXEL_COLOR_SETS,
 	},
 ];
 
@@ -1104,9 +1213,18 @@ export const whyNoStyle = ({
 
 /** Why a style doesn't draw by a setting of its kind, or null when it does. */
 export const whyLeftOut = (
-	options: Pick<TPatternOptions, "kind" | "variant">,
+	options: Pick<TPatternOptions, "kind" | "variant"> & Partial<Pick<TPatternOptions, "pixelLand">>,
 	setting: TPatternSetting,
 ): string | null => {
+	const { kind, pixelLand } = options;
+	if (
+		kind === "pixelLand" &&
+		isAllThings(landStyleOf(options.variant)) &&
+		pixelLand?.dealsThings === false &&
+		["count", "height"].includes(setting)
+	) {
+		return "All of this land is in Things: change it there.";
+	}
 	const variant = variantOf(options);
 	return (
 		patternKindOf(options.kind).variants?.find((one) => one.value === variant)?.leavesOut?.[
@@ -1266,7 +1384,7 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	if (patternKindOf(options.kind).family === "mesh") {
 		return "cells";
 	}
-	if (options.kind === "wash" || options.kind === "dither" || options.kind === "opArt") {
+	if (["wash", "dither", "opArt", "pixelLand"].includes(options.kind)) {
 		return "none";
 	}
 	if (drawsLines(options)) {
@@ -1282,7 +1400,8 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
  * The timeline names a pattern's keyframed settings by it, so they read as the fields do.
  */
 export const patternSettingName = (
-	options: Pick<TPatternOptions, "kind"> & Partial<Pick<TPatternOptions, "heat" | "ridgelines">>,
+	options: Pick<TPatternOptions, "kind"> &
+		Partial<Pick<TPatternOptions, "heat" | "ridgelines" | "finishes">>,
 	path: string,
 ): string => {
 	const kind = patternKindOf(options.kind);
@@ -1291,7 +1410,7 @@ export const patternSettingName = (
 		return `Color ${Number(second) + 1}`;
 	}
 	const names: Record<string, string> = {
-		size: "Size",
+		size: kind.sizeName ?? "Size",
 		count: kind.countName ?? "Count",
 		stray: kind.strayName ?? "Irregular",
 		height: kind.heightName ?? "Height",
@@ -1315,6 +1434,7 @@ export const patternSettingName = (
 		flowShift: "Flow",
 	};
 	return (
+		finishSettingName(options, path) ??
 		ownItemName(options, path) ??
 		ownSettingName(path, options) ??
 		names[first] ??
@@ -1334,6 +1454,9 @@ export const whyLinePositionIsOff = (
 	options: Pick<TPatternOptions, "kind" | "variant">,
 ): string | null => {
 	const lines = linesOf(options);
+	if (options.kind === "isometricCity") {
+		return "Walls and roofs share their edges, so the lines stay on them.";
+	}
 	if (lines === "outlines" || (lines === "contours" && variantOf(options) === "bands")) {
 		return null;
 	}
@@ -1411,11 +1534,14 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	nuIndustrial: NuIndustrialSchema.parse({}),
 	sashiko: SashikoSchema.parse({}),
 	ridgelines: RidgelinesSchema.parse({}),
+	city: CitySchema.parse({}),
 	weave: WeaveSchema.parse({}),
 	oneLine: OneLineSchema.parse({}),
 	opArt: OpArtSchema.parse({}),
+	pixelLand: PixelLandSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
+	finishes: [],
 };
 
 /** What each outline a mark can take is called. */
@@ -1593,11 +1719,15 @@ export const randomPattern = (
 		nuIndustrial: NuIndustrialSchema.parse({}),
 		sashiko: SashikoSchema.parse({}),
 		ridgelines: RidgelinesSchema.parse({}),
+		city: CitySchema.parse({}),
 		weave: WeaveSchema.parse({}),
 		oneLine: OneLineSchema.parse({}),
 		opArt: OpArtSchema.parse({}),
+		pixelLand: PixelLandSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
+		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
+		finishes: [],
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -1675,11 +1805,17 @@ const withOwnLook = (
 	if (thrown.kind === "ridgelines") {
 		return ridgelinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
+	if (thrown.kind === "isometricCity") {
+		return cityLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 	if (thrown.kind === "weave") {
 		return withWeaveLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 	if (thrown.kind === "opArt") {
 		return opArtLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+	if (thrown.kind === "pixelLand") {
+		return pixelLandLook(thrown, random);
 	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
@@ -1705,18 +1841,22 @@ const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T):
 				heat: { ...to.heat, points: from.heat.points, connections: from.heat.connections },
 			};
 
+const CITY_LIST_KEYS = Object.keys(CITY_LISTS) as TCityList[];
+
 /**
  * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
  * hotspots with what connects them, chosen motifs, a weave's stripes and areas, a land's peaks and
  * valleys, and its suns and moons, once one of them was placed or changed, and its lights from
- * beside it and the colors of its peaks where there are several (one is a setting like the rest);
- * the shapes in a line and the lines beside it, once someone put one there; and Op art's warps,
- * tunnels and lights by the same.
+ * beside it and the colors of its peaks where there are several (one is a setting like the rest),
+ * and its waves and rims once someone changed one;
+ * a city's places, trees, traffic, lights, clouds and color sets by the same; the shapes in a line
+ * and the lines beside it, once someone put one there; Op art's warps, tunnels and lights by the
+ * same; and what's in a Pixel land, once somebody took hold of it.
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
 	const { motifs } = from.sashiko;
-	const { landforms, orbs, lights, peakBands } = from.ridgelines;
+	const { landforms, orbs, lights, peakBands, waves, rims } = from.ridgelines;
 	const { warpStripes, weftStripes, areas } = from.weave;
 	const { focuses, companions } = from.oneLine;
 	const kept = {
@@ -1743,6 +1883,20 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(orbs.some((orb) => orb.isPlaced) && { orbs }),
 			...(lights.length > 1 && { lights }),
 			...(peakBands.length > 1 && { peakBands }),
+			...(waves.some((one) => one.isPlaced) && { waves }),
+			...(rims.some((one) => one.isPlaced) && { rims }),
+		},
+		city: {
+			...next.city,
+			...Object.fromEntries(
+				CITY_LIST_KEYS.filter((list) => {
+					const items: ICityItem[] = from.city[list];
+					return items.some((one) => one.isPlaced);
+				}).map((list) => [list, from.city[list]]),
+			),
+			// Colors for one place's buildings need it to be there still.
+			...((from.city.places.some((one) => one.isPlaced) ||
+				from.city.colorSets.some((one) => one.placeId !== null)) && { places: from.city.places }),
 		},
 		weave: { ...next.weave, ...kept },
 		oneLine: {
@@ -1755,6 +1909,10 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(opArt.warps.some((one) => one.isPlaced) && { warps: opArt.warps }),
 			...(opArt.tunnels.some((one) => one.isPlaced) && { tunnels: opArt.tunnels }),
 			...(opArt.lights.length > 1 && { lights: opArt.lights }),
+		},
+		pixelLand: {
+			...next.pixelLand,
+			...(!from.pixelLand.dealsThings && { dealsThings: false, things: from.pixelLand.things }),
 		},
 	};
 };
@@ -2865,9 +3023,11 @@ const OTHERS: Partial<
 	nuIndustrial: nuIndustrialIn,
 	sashiko: sashikoIn,
 	ridgelines: ridgelinesIn,
+	isometricCity: isometricCityIn,
 	weave: weaveIn,
 	oneLine: oneLineIn,
 	opArt: opArtIn,
+	pixelLand: pixelLandIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -3024,10 +3184,10 @@ export const boxInsideMargin = (whole: TBox, wanted: number) => {
 };
 
 /**
- * The shapes of a pattern, the lowest first, and the group they're in. One that repeats is made
+ * What a pattern is before its finishes: its shapes, and the groups they're in. One that repeats is made
  * for its tile, the box; `shown` asks for more of the sheet its tiles make, from the same settings.
  */
-export const makePattern = (options: TPatternOptions, shown?: TBox): IPatternMade => {
+const unfinishedPattern = (options: TPatternOptions, shown?: TBox): IPatternMade => {
 	const repeats = isRepeating(options);
 	// A tile that repeats has no edge to leave a margin at or draw a border round.
 	const { box, margin } = boxInsideMargin(options.box, repeats ? 0 : options.margin);
@@ -3113,6 +3273,10 @@ export const makePattern = (options: TPatternOptions, shown?: TBox): IPatternMad
 		groups: [...groups.map(inside), ...own.groups],
 	};
 };
+
+/** The shapes of a pattern, the lowest first with its finishes over them, and the group they're in. */
+export const makePattern = (options: TPatternOptions, shown?: TBox): IPatternMade =>
+	withFinishSheet(unfinishedPattern(options, shown), options);
 
 type TShapesAndGroups = Pick<TDoc, "shapes" | "groups">;
 
@@ -3245,6 +3409,29 @@ const transformCarried = ({ turn, by }: ICarried, origin: TVec): TTransform => {
 	return { x: at[0] + by[0] - origin[0], y: at[1] + by[1] - origin[1], ...turn };
 };
 
+/** A pattern with other finishes and nothing else changed: its own shapes stay as they are. */
+const withFinishesRemade = (
+	doc: TShapesAndGroups,
+	group: TGroup,
+	options: TPatternOptions,
+): TShapesAndGroups => {
+	const members = membersOf(doc, group.id);
+	const under = members.filter((shape) => !shape.finish);
+	const carried = carriedOf(group.pattern, group.isClipped ? members.slice(1) : members);
+	const { shapes } = withFinishSheet({ shapes: under, groups: [group] }, options);
+	const sheets = shapes.slice(under.length).map((sheet) => ({
+		...sheet,
+		transform: carried ? transformCarried(carried, sheet.origin) : sheet.transform,
+	}));
+	const last = under.at(-1);
+	return {
+		shapes: doc.shapes
+			.filter((shape) => !(shape.finish && members.includes(shape)))
+			.flatMap((shape) => (shape === last ? [shape, ...sheets] : [shape])),
+		groups: doc.groups.map((one) => (one === group ? { ...one, pattern: options } : one)),
+	};
+};
+
 /**
  * A document with a pattern's group made again from other settings: everything in it but a
  * clipped group's mask is replaced, where it was, moved, turned and resized as it was. A mesh keeps its shape's id and its
@@ -3256,6 +3443,9 @@ export const withPatternRemade = (
 	options: TPatternOptions,
 ): TShapesAndGroups => {
 	const group = doc.groups.find((one) => one.id === groupId);
+	if (group?.pattern && isSameUnfinished(group.pattern, options)) {
+		return withFinishesRemade(doc, group, options);
+	}
 	const made = makePattern(options);
 	if (!group || made.shapes.length === 0) {
 		return doc;
@@ -3277,8 +3467,11 @@ export const withPatternRemade = (
 	const old = members.slice(mask.length);
 	const gone = new Set(old.map((shape) => shape.id));
 	const carried = carriedOf(group.pattern, old);
+	// The sheet its finishes are on comes last, and says nothing of how many the rest are.
+	const countOf = (shapes: TShape[]) => shapes.filter((shape) => !shape.finish).length;
+	const isAsMany = countOf(old) === countOf(made.shapes);
 	const fresh = made.shapes.map((shape, i) => {
-		const before = old.length === made.shapes.length ? old[i] : undefined;
+		const before = isAsMany ? old.at(i) : undefined;
 		const lit =
 			before && shape.facets.enabled && before.facets.enabled
 				? { ...shape.facets, lightIds: before.facets.lightIds, lightTint: before.facets.lightTint }
@@ -3424,6 +3617,11 @@ const underAll = (
 				ownValueOf(settings, one.path) !== ownValueOf(start, one.path),
 				one.name,
 			]),
+		...(["places", ...CITY_LIST_KEYS] as const).map((list): [boolean, boolean, string] => [
+			settings.kind === "isometricCity",
+			!same(settings.city[list], start.city[list]),
+			list === "places" ? "Places" : CITY_LISTS[list].names,
+		]),
 		[
 			settings.kind === "heatmap",
 			!same(settings.heat.points, start.heat.points),
@@ -3481,6 +3679,17 @@ const underAll = (
 			!same(settings.oneLine.companions, start.oneLine.companions),
 			"Lines beside it",
 		],
+		[
+			settings.kind === "ridgelines" && settings.variant === "waves",
+			!same(settings.ridgelines.waves, start.ridgelines.waves),
+			"Waves",
+		],
+		[
+			settings.kind === "ridgelines",
+			!same(settings.ridgelines.rims, start.ridgelines.rims),
+			"Rims",
+		],
+		[settings.kind === "pixelLand", !settings.pixelLand.dealsThings, "Things"],
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],
 		[!isRepeating(settings), settings.borders.length > 0, "Borders"],

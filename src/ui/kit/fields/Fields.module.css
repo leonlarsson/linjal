@@ -815,7 +815,12 @@
 	height: 20px;
 }
 
-.segments[data-size="sm"] .segment {
+/* As tall as the buttons beside it, in a bar. */
+.segments[data-size="bar"] {
+	height: 28px;
+}
+
+.segments:is([data-size="sm"], [data-size="bar"]) .segment {
 	flex: none;
 	padding: 0 8px;
 }

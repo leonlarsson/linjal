@@ -35,7 +35,7 @@ export interface IVariationStudio {
 	close: () => void;
 }
 
-export const openVariationStudio = (): IVariationStudio => {
+export const openVariationStudio = (workerCount = WORKERS): IVariationStudio => {
 	const waiting: IJob[] = [];
 	/** What each worker is on, null when it's free. */
 	const workers = new Map<Worker, IJob | null>();
@@ -128,7 +128,7 @@ export const openVariationStudio = (): IVariationStudio => {
 		}
 	};
 
-	for (let i = 0; i < WORKERS; i++) {
+	for (let i = 0; i < workerCount; i++) {
 		addWorker();
 	}
 

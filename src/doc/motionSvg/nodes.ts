@@ -87,20 +87,42 @@ const everyNode = (nodes: INode[], visit: (one: INode) => void) => {
 	}
 };
 
-const isMoving = ({ motions, inside }: INode): boolean =>
-	motions.length > 0 || inside.some(isMoving);
+/** The definitions a thing refers to, by their ids: what it's painted, cut or filtered with, or shows. */
+const referredBy = ({ attributes }: INode) =>
+	[...attributes].flatMap(([name, value]) => {
+		const id = name === "href" ? value.slice(1) : /^url\(#(.+)\)$/.exec(value)?.[1];
+		return id ? [id] : [];
+	});
+
+/** Whether something in it moves, or in a definition it refers to. */
+const isMoving = (one: INode, moving: ReadonlySet<string>): boolean =>
+	one.motions.length > 0 ||
+	referredBy(one).some((id) => moving.has(id)) ||
+	one.inside.some((within) => isMoving(within, moving));
+
+/** The ids of the definitions with something moving in them, each after those it refers to. */
+export const movingOnes = (definitions: INode[]) => {
+	const moving = new Set<string>();
+	for (const one of definitions) {
+		if (isMoving(one, moving)) {
+			moving.add(one.attributes.get("id") ?? "");
+		}
+	}
+	return moving;
+};
 
 /**
- * Has all of a filter painted again wherever something in it moves. Safari paints only where the
- * thing itself is, not how far its glow reaches: bits of the glow would stay behind it, and be cut
- * off where it's gone to. The filter's group moves along with it, by less than anyone can see, and
- * is painted whole. One with nothing moving in it is left alone, and costs nothing to keep.
+ * Has all of a filter painted again wherever something in it moves, or the filter itself does.
+ * Safari paints only where the thing itself is, not how far its glow reaches: bits of the glow
+ * would stay behind it, and be cut off where it's gone to. What's filtered moves along with it, by
+ * less than anyone can see, and is painted whole. Where nothing moves it's left alone, and costs
+ * nothing to keep.
  */
-export const filteredWhole = (nodes: INode[], timing: string) => {
+export const filteredWhole = (nodes: INode[], timing: string, moving: ReadonlySet<string>) => {
 	for (const one of nodes) {
 		if (!one.attributes.has("filter")) {
-			filteredWhole(one.inside, timing);
-		} else if (one.inside.some(isMoving)) {
+			filteredWhole(one.inside, timing, moving);
+		} else if (isMoving({ ...one, motions: [] }, moving)) {
 			const isMovedToo =
 				one.attributes.has("transform") ||
 				one.motions.some((motion) => motion.startsWith("<animateTransform"));

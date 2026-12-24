@@ -71,6 +71,14 @@
 	color: var(--text-muted);
 }
 
+.tilePicture {
+	display: block;
+	width: 72px;
+	height: 45px;
+	border-radius: var(--radius-sm);
+	background: var(--control-on);
+}
+
 .contextArea {
 	display: grid;
 	place-items: center;

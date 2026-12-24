@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { svgInText } from "#/doc/svgText";
-import { importSvgText } from "#/editor/importing";
+import { importSvgCode } from "#/editor/importing";
 import { useEditor } from "#/editor/store";
 
 import { Dialog, Hint, TextAreaField } from "./kit";
@@ -23,7 +23,7 @@ const PasteSvgForm = ({ onClose }: { onClose: () => void }) => {
 				label: "Import",
 				disabled: !isSvg,
 				onConfirm: () => {
-					importSvgText(code, "the pasted SVG", "Pasted SVG");
+					void importSvgCode(code);
 				},
 			}}
 		>

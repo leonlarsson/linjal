@@ -1,0 +1,22 @@
+{
+	"name": "Streamers",
+	"note": "Strips alone, of very different lengths, close enough together that they fill the picture without touching.",
+	"v": 9,
+	"pattern": {
+		"kind": "confetti",
+		"seed": 2,
+		"count": 260,
+		"size": 70,
+		"stray": 0.7,
+		"markShape": "strip",
+		"colors": [
+			"#1b1140",
+			"#ff3d9a",
+			"#ffb52e",
+			"#19e3ff",
+			"#f6efff"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

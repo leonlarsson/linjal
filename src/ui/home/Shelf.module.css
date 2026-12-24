@@ -1,0 +1,161 @@
+/* What's under the start page's first screen: pictures in rows, few words between. */
+
+.section {
+	padding-top: 22px;
+}
+
+.section + .section {
+	margin-top: 56px;
+}
+
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 20px;
+	margin-bottom: 14px;
+}
+
+.title {
+	margin: 0;
+	color: var(--text);
+	font-size: 26px;
+	font-weight: 600;
+	letter-spacing: -0.035em;
+	line-height: 1.2;
+}
+
+.about {
+	flex: 1;
+	min-width: 240px;
+	margin: 0;
+	color: var(--text-muted);
+	font-size: 13px;
+	line-height: 1.45;
+}
+
+.row,
+.kinds {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.row {
+	display: flex;
+	gap: 12px;
+}
+
+.row + .row {
+	margin-top: 14px;
+}
+
+.row li {
+	min-width: 0;
+}
+
+.tile {
+	all: unset;
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	cursor: pointer;
+}
+
+.picture,
+.kindPicture {
+	display: block;
+	overflow: hidden;
+	border-radius: var(--radius-sm);
+}
+
+.picture {
+	aspect-ratio: var(--shape);
+}
+
+.kindPicture {
+	aspect-ratio: 16 / 10;
+}
+
+.blank {
+	display: grid;
+	place-items: center;
+	background: var(--surface-raised);
+	color: var(--text-muted);
+}
+
+.tile:hover .blank {
+	color: var(--text);
+}
+
+.tile:hover .picture,
+.tile:hover .kindPicture {
+	outline: 2px solid var(--text);
+	outline-offset: 0;
+}
+
+.tile:focus-visible .picture,
+.tile:focus-visible .kindPicture {
+	outline: 2px solid var(--accent);
+	outline-offset: 0;
+}
+
+.name {
+	display: block;
+	margin-top: 7px;
+	overflow: hidden;
+	color: var(--text);
+	font-size: 13px;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Under a small picture a name takes a second line before it's cut. */
+.section[data-wraps-names] .name {
+	white-space: normal;
+}
+
+.kinds {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 14px 12px;
+}
+
+.kindPicture img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+@media (max-width: 760px) {
+	.section + .section {
+		margin-top: 40px;
+	}
+
+	.row {
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	.picture {
+		max-height: 440px;
+		width: 100%;
+	}
+
+	/* Two by two, all of one shape. */
+	.section[data-wraps-names] .row {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 12px 10px;
+	}
+
+	.section[data-wraps-names] .picture {
+		aspect-ratio: 1.5;
+	}
+
+	.kinds {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

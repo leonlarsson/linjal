@@ -4,8 +4,9 @@ import { hashToUnit, invert, multiply, type TMatrix, type TVec } from "#/lib/mat
 import { numberOf, shortColor } from "../compactSvg";
 import { MITER_LIMIT } from "../displayList";
 import { GRAIN_TILE, grainDataUrl } from "../grain";
-import { conicWedges, type TResolvedPaint } from "../paint";
+import { conicWedges, type ISpecksPaint, type TResolvedPaint } from "../paint";
 import type { TBlend, TEaseCurve } from "../schema";
+import { SPECK_TILE, speckUrl } from "../specks";
 
 import { withFewerPoints } from "./fewerPoints";
 import {
@@ -21,7 +22,9 @@ import {
 	boxOfShot,
 	eachRow,
 	type Follower,
+	hasRows,
 	type IGroupTrack,
+	type ILayerTrack,
 	type IPathRun,
 	type ISlot,
 	isSameRow,
@@ -32,7 +35,15 @@ import {
 import { type ILoopTrack, LoopFinder, type TApart } from "./loops";
 import { areTiles, markBunchesOf } from "./marks";
 import { bothMoves, fromFirst, isSameMove, mostScaleOf, moveOfPath, takenApart } from "./moves";
-import { drawnOnce, filteredWhole, type INode, node, nodeText, saidOnce } from "./nodes";
+import {
+	drawnOnce,
+	filteredWhole,
+	type INode,
+	movingOnes,
+	node,
+	nodeText,
+	saidOnce,
+} from "./nodes";
 import { slidesAlong } from "./outline";
 import { marksData, pathData } from "./pathWords";
 import { joinedRuns, joiningWork } from "./stretches";
@@ -242,8 +253,8 @@ export class MotionWriter {
 			node("clipPath", [], [node("path", [["d", `M0 0h${n(width)}v${n(height)}H0z`]])]),
 		);
 		const drawn = [node("g", [["clip-path", `url(#${artboard})`]], saidOnce(body))];
-		filteredWhole(drawn, this.timing);
 		const definitions = [...this.definitions.values()].map((one) => one.node);
+		filteredWhole([...definitions, ...drawn], this.timing, movingOnes(definitions));
 		definitions.unshift(...drawnOnce([...definitions, ...drawn], () => this.nextId()));
 		const scale = this.options.scale ?? 1;
 		const { title } = this.options;
@@ -614,6 +625,53 @@ export class MotionWriter {
 		return this.define(gradient);
 	}
 
+	/** Specks from a tile whose picture is written once. Thrown anew they're elsewhere, never on the way. */
+	private specksId(
+		paint: ISpecksPaint,
+		places: Rows,
+		from: number,
+		isUnseen: (at: number) => boolean,
+	) {
+		const across = String(SPECK_TILE);
+		const image = this.define(
+			node("image", [
+				["href", speckUrl(paint)],
+				["width", across],
+				["height", across],
+			]),
+		);
+		const side = numberOf(SPECK_TILE * paint.size, 3);
+		const pattern = node(
+			"pattern",
+			[
+				["patternUnits", "userSpaceOnUse"],
+				["width", side],
+				["height", side],
+			],
+			[
+				node("use", [
+					["href", `#${image}`],
+					["transform", `scale(${numberOf(paint.size, 5)})`],
+				]),
+			],
+		);
+		["x", "y"].forEach((name, column) => {
+			const keys: ISaid[] = [];
+			for (let at = 0; at < places.stored; at++) {
+				if (!isUnseen(at) || places.isStill) {
+					const time = this.times[from + at];
+					keys.push({ time, text: numberOf(places.row(at)[column], 2), curve: null });
+				}
+			}
+			pattern.attributes.set(name, keys[0]?.text ?? "0");
+			const motion = this.motion(`animate attributeName="${name}"`, keys, true);
+			if (motion) {
+				pattern.motions.push(motion);
+			}
+		});
+		return this.define(pattern);
+	}
+
 	private putPaint(
 		onto: INode,
 		name: "fill" | "stroke",
@@ -649,6 +707,10 @@ export class MotionWriter {
 				),
 			);
 			onto.attributes.set(name, `url(#${id})`);
+			return;
+		}
+		if (paint.kind === "specks") {
+			onto.attributes.set(name, `url(#${this.specksId(paint, rows, slot.from, isUnseen)})`);
 			return;
 		}
 		if (paint.kind === "conic") {
@@ -1258,6 +1320,11 @@ export class MotionWriter {
 			if (stroke.dash) {
 				this.putDash(drawn, slot, slot.line, tolerance, isUnseen);
 			}
+			if (hasRows(slot.item)) {
+				// Rows that move are paths of their own: with smooth edges, what's under them would show
+				// between one and the next wherever the picture isn't shown at its own size.
+				drawn.attributes.set("shape-rendering", "crispEdges");
+			}
 		}
 		if (slot.clip) {
 			drawn.attributes.set("clip-path", `url(#${this.clipIdOf(slot.clip, tolerance, isUnseen)})`);
@@ -1576,16 +1643,22 @@ export class MotionWriter {
 			opacity.push([layer?.opacity[at] ?? (isSeen[at] ? 1 : 0)]);
 		}
 		const runs = this.runsOf(units);
-		const blends = layer !== undefined && layer.blend !== "normal";
+		// What it does to all that's in it, it does where it is on the page.
+		const staysPut =
+			layer !== undefined &&
+			(layer.blend !== "normal" ||
+				layer.clips.length > 0 ||
+				layer.prints.length > 0 ||
+				!everyRow(layer.blur, (row) => row[0] === 0));
 		// A group that all moves as one can be moved with its neighbors.
-		const isOne = runs.length === 1 && !blends && runs[0].every((unit) => !unit.staysOut);
+		const isOne = runs.length === 1 && !staysPut && runs[0].every((unit) => !unit.staysOut);
 		return {
 			move: isOne ? runs[0][0].move : null,
 			from: isOne ? runs[0][0].from : 0,
 			places: units.flatMap((unit) => unit.places),
 			isSeen,
-			staysOut: blends,
-			build: () => this.drawnLayer(runs, isOne, opacity, blends ? layer.blend : "normal"),
+			staysOut: staysPut,
+			build: () => this.drawnLayer(runs, isOne, opacity, isSeen, staysPut ? layer : null),
 		};
 	}
 
@@ -1593,16 +1666,136 @@ export class MotionWriter {
 		runs: IUnit[][],
 		isOne: boolean,
 		opacity: Rows,
-		blend: TBlend,
+		isSeen: Uint8Array,
+		/** What's done to it as one, where that's more than fading. */
+		layer: ILayerTrack | null,
 	): TWork<INode[]> {
-		const inside = yield* isOne ? this.allBuilt(runs[0]) : this.allMoved(runs);
-		const holder = node("g", [], saidOnce(inside));
-		this.putNumber(holder, "opacity", opacity, 0, SHARE_TOLERANCE, () => false, "1");
-		if (blend !== "normal") {
-			// A group that blends is kept apart from the page first, so only the whole of it does.
-			holder.attributes.set("style", `mix-blend-mode:${BLEND_CSS[blend]};isolation:isolate`);
+		const inside = saidOnce(yield* isOne ? this.allBuilt(runs[0]) : this.allMoved(runs));
+		const held = (what: INode[]) => {
+			const holder = node("g", [], what);
+			this.putNumber(holder, "opacity", opacity, 0, SHARE_TOLERANCE, () => false, "1");
+			return holder;
+		};
+		if (!layer) {
+			return [held(inside)];
 		}
-		return [holder];
+		const { from, blend, blur, clips, prints } = layer;
+		const isUnseen = this.sightOf(isSeen, from);
+		// Its clip is on the very group that blends: one around it would leave nothing to blend with.
+		const [cut, ...cuts] = clips.map(
+			(clip) => `url(#${this.clipIdOf(clip, this.tolerance, isUnseen)})`,
+		);
+		const drawn = (what: INode[]) => {
+			const holder = held(
+				cuts.reduce((within, by) => [node("g", [["clip-path", by]], within)], what),
+			);
+			if (blend !== "normal") {
+				// A group that blends is kept apart from the page first, so only the whole of it does.
+				holder.attributes.set("style", `mix-blend-mode:${BLEND_CSS[blend]};isolation:isolate`);
+			}
+			if (!everyRow(blur, (row) => row[0] === 0)) {
+				holder.attributes.set("filter", `url(#${this.blurId(blur, from, isUnseen)})`);
+			}
+			if (cut) {
+				holder.attributes.set("clip-path", cut);
+			}
+			return holder;
+		};
+		if (prints.length === 0) {
+			return [drawn(inside)];
+		}
+		// The picture is written once, and each print of it refers to that.
+		const picture = this.define(node("g", [], inside));
+		const { width, height } = this.follower;
+		const corners: TVec[] = [
+			[0, 0],
+			[width, 0],
+			[width, height],
+			[0, height],
+		];
+		const all: INode[] = [];
+		for (const { matrix, curves } of prints) {
+			// The filter isn't on what refers to the picture: moved by itself, that stops at a moment in Safari.
+			const print = node(
+				"g",
+				[["filter", `url(#${this.curvesId(curves, from, isUnseen)})`]],
+				[node("use", [["href", `#${picture}`]])],
+			);
+			if (matrix.isStill) {
+				const place = matrixText(matrix.row(0), this.tolerance, corners);
+				if (place) {
+					print.attributes.set("transform", place);
+				}
+			}
+			all.push(
+				drawn(
+					matrix.isStill ? [print] : yield* this.moved(matrix, from, corners, isUnseen, [print]),
+				),
+			);
+		}
+		return all;
+	}
+
+	/** A filter for the whole page and so far past its edges. */
+	private filterId(reach: number, pieces: INode[]) {
+		const { width, height } = this.follower;
+		const n = (value: number) => numberOf(value, 1);
+		return this.define(
+			node(
+				"filter",
+				[
+					["filterUnits", "userSpaceOnUse"],
+					["x", n(-reach)],
+					["y", n(-reach)],
+					["width", n(width + reach * 2)],
+					["height", n(height + reach * 2)],
+					["color-interpolation-filters", "sRGB"],
+				],
+				pieces,
+			),
+		);
+	}
+
+	/** What blurs by half of a radius, as a glow and a group drawn as one say theirs. */
+	private blurOf(radii: Rows, from: number, isUnseen: (at: number) => boolean) {
+		const widest = largestOf(radii);
+		const blur = node("feGaussianBlur");
+		const half = eachRow(radii, 1, ([radius]) => [radius / 2]);
+		this.putNumber(blur, "stdDeviation", half, from, Math.max(widest / 200, 0.01), isUnseen);
+		return { blur, widest };
+	}
+
+	private blurId(radii: Rows, from: number, isUnseen: (at: number) => boolean) {
+		const { blur, widest } = this.blurOf(radii, from, isUnseen);
+		return this.filterId(widest * 2, [blur]);
+	}
+
+	/** What brings a print's colors out: a curve each for red, green and blue. */
+	private curvesId(curves: Rows[], from: number, isUnseen: (at: number) => boolean) {
+		const { width, height } = this.follower;
+		const channels = curves.map((rows, i) => {
+			const { first, motion } = this.fitted(
+				'animate attributeName="tableValues"',
+				rows,
+				from,
+				SHARE_TOLERANCE,
+				isUnseen,
+				(all) => all.map((row) => Array.from(row, (value) => numberOf(value, 3)).join(" ")),
+			);
+			return node(
+				`feFunc${"RGB"[i]}`,
+				[
+					["type", "table"],
+					["tableValues", first],
+				],
+				[],
+				motion ? [motion] : [],
+			);
+		});
+		// A tenth of the picture past its edges, for what's printed out of place.
+		return this.filterId(Math.max(width, height) * 0.1, [
+			node("feComponentTransfer", [], channels),
+		]);
 	}
 
 	/** A shape: its items as they are where nothing's done to it as a whole, else a group round them. */
@@ -1670,6 +1863,11 @@ export class MotionWriter {
 
 	/** How much of a shape shows. One that fades out altogether isn't drawn at all then. */
 	private putFade(onto: INode, group: IGroupTrack, isSeen: Uint8Array) {
+		if (group.glow) {
+			// A shape that glows fades in its filter.
+			this.putPresence(onto, isSeen);
+			return;
+		}
 		if (group.opacity.isStill) {
 			this.putNumber(onto, "opacity", group.opacity, group.from, SHARE_TOLERANCE, () => false, "1");
 			this.putPresence(onto, isSeen);
@@ -1682,20 +1880,14 @@ export class MotionWriter {
 		this.putNumber(onto, "opacity", opacity, 0, SHARE_TOLERANCE, () => false, "1");
 	}
 
+	/**
+	 * A glow as the canvas draws it: as many times over as it's strong, then the shape over it, each
+	 * as see-through as the shape. Fading the two as one would show less of both.
+	 */
 	private glowId(group: IGroupTrack, glow: Rows, isUnseen: (at: number) => boolean) {
-		const { width, height } = this.follower;
-		let radius = 0;
-		for (let at = 0; at < glow.stored; at++) {
-			radius = Math.max(radius, glow.row(at)[4]);
-		}
-		const reach = radius * 3;
-		const { from } = group;
-		const blur = node("feGaussianBlur", [
-			["in", "SourceGraphic"],
-			["result", "blur"],
-		]);
-		const half = eachRow(glow, 1, (row) => [row[4] / 2]);
-		this.putNumber(blur, "stdDeviation", half, from, Math.max(radius / 200, 0.01), isUnseen);
+		const { from, opacity } = group;
+		const { blur, widest } = this.blurOf(columnsOf(glow, [4]), from, isUnseen);
+		blur.attributes = new Map([["in", "SourceGraphic"], ...blur.attributes, ["result", "blur"]]);
 		const pieces = [blur];
 		if (group.hasGlowColor) {
 			const flood = node("feFlood");
@@ -1709,40 +1901,47 @@ export class MotionWriter {
 				]),
 			);
 		}
-		const strength = node("feFuncA", [["type", "linear"]]);
-		this.putNumber(strength, "slope", columnsOf(glow, [5]), from, 0.01, isUnseen);
-		pieces.push(
-			node(
-				"feComponentTransfer",
-				[
-					["in", "blur"],
-					["result", "glow"],
-				],
-				[strength],
-			),
-			node(
-				"feMerge",
-				[],
-				[node("feMergeNode", [["in", "glow"]]), node("feMergeNode", [["in", "SourceGraphic"]])],
-			),
-		);
-		const n = (value: number) => numberOf(value, 1);
-		return this.define(
-			node(
-				"filter",
-				[
-					["filterUnits", "userSpaceOnUse"],
-					["x", n(-reach)],
-					["y", n(-reach)],
-					["width", n(width + reach * 2)],
-					["height", n(height + reach * 2)],
-					["color-interpolation-filters", "sRGB"],
-				],
-				pieces,
-			),
-		);
+		const merged: string[] = [];
+		const addFaded = (source: string, name: string, shares: Rows) => {
+			const share = node("feFuncA", [["type", "linear"]]);
+			this.putNumber(share, "slope", shares, from, SHARE_TOLERANCE, isUnseen);
+			const faded: [string, string][] = [
+				["in", source],
+				["result", name],
+			];
+			pieces.push(node("feComponentTransfer", faded, [share]));
+			merged.push(name);
+		};
+		// How much of it there is in all, moment by moment, and the first or the next whole one's part.
+		const stored = Math.max(glow.stored, opacity.stored);
+		const partOf = (nth: number) => {
+			const shares = new Rows(1);
+			for (let at = 0; at < stored; at++) {
+				const whole = glow.row(at)[5] * opacity.row(at)[0];
+				shares.push([Math.min(Math.max(whole - nth, 0), 1)]);
+			}
+			shares.holdTo(glow.count);
+			return shares;
+		};
+		for (let nth = 0; ; nth++) {
+			const shares = partOf(nth);
+			if (largestOf(shares) <= LEAST_GLOW) {
+				break;
+			}
+			addFaded("blur", `glow${nth}`, shares);
+		}
+		if (everyRow(opacity, (row) => row[0] >= 1)) {
+			merged.push("SourceGraphic");
+		} else {
+			addFaded("SourceGraphic", "own", opacity);
+		}
+		const names = merged.map((name) => node("feMergeNode", [["in", name]]));
+		return this.filterId(widest * 3, [...pieces, node("feMerge", [], names)]);
 	}
 }
+
+/** So little of a glow isn't seen. */
+const LEAST_GLOW = 0.01;
 
 /** Of a path's allowance, how far off it may be for leaving points out. */
 const LEFT_OUT = 0.4;
@@ -1815,6 +2014,15 @@ const everyRow = (rows: Rows, holds: (row: ArrayLike<number>) => boolean) => {
 		}
 	}
 	return true;
+};
+
+/** The largest there is in rows of one number. */
+const largestOf = (rows: Rows) => {
+	let most = Number.NEGATIVE_INFINITY;
+	for (let at = 0; at < rows.stored; at++) {
+		most = Math.max(most, rows.row(at)[0]);
+	}
+	return most;
 };
 
 /** Whether rows stay at a value all along, as near as can be seen. */

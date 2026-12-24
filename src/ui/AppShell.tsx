@@ -27,7 +27,6 @@ import {
 	takePaste,
 	toggleEditing,
 } from "#/editor/commands";
-import type { IFileHandle } from "#/editor/fileHandles";
 import { importFiles, importFromPaste } from "#/editor/importing";
 import { setLinkAddressLeaver, useLinkArrival } from "#/editor/linkArrival";
 import { openPatternDialog, outlineForPattern, usePatternCommandName } from "#/editor/patterns";
@@ -35,6 +34,7 @@ import {
 	closeViewedDoc,
 	editViewedDoc,
 	isOpenAlready,
+	openPatternPage,
 	openStored,
 	saveDocAs,
 	saveDocToFile,
@@ -102,8 +102,9 @@ import { Timeline } from "./Timeline";
 import { ToolRail } from "./ToolRail";
 import { TopBar } from "./TopBar";
 import { UndoButtons } from "./UndoButtons";
+import { useFileDrop } from "./useFileDrop";
 import { useFoldsToFit } from "./useFoldsToFit";
-import { useMediaQuery, useNarrowLayout, useTinyLayout } from "./useMediaQuery";
+import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
 
 import styles from "./AppShell.module.css";
@@ -401,7 +402,9 @@ const EditorBar = () => {
 			ref={bar}
 			lead={
 				<>
-					{!isTight && <PageSwitch current="editor" />}
+					{!isTight && (
+						<PageSwitch current="editor" onGoToPatterns={() => void openPatternPage()} />
+					)}
 
 					<div className={styles.menus}>
 						<AppMenuBar isFolded={isNarrow || folds >= 1} />
@@ -527,73 +530,26 @@ const EditorKeys = () => {
 	return null;
 };
 
-/** The start page under a bar of its own: no document is open, so no menus and no tools. */
-const HomeShell = () => {
-	const setDialog = useEditor((s) => s.setDialog);
-	// The page itself has the whole button under its name, so a phone's bar keeps its room.
-	const isNarrow = useNarrowLayout();
-	const isTiny = useTinyLayout();
-	return (
-		<TooltipProvider>
-			<div className={styles.homeShell}>
-				<TopBar
-					keepsName
-					lead={<PageSwitch current="editor" />}
-					trail={
-						<>
-							{!isNarrow && <SupportLink isCompact />}
+/** The start page under a bar of its own: no document is open, so no tools and only a File menu. */
+const HomeShell = () => (
+	<TooltipProvider>
+		<div className={styles.homeShell}>
+			<HomeScreen />
+		</div>
 
-							{/* A phone has room for one word: the rest are icons there. */}
-							{isNarrow ? (
-								<IconButton
-									icon="info"
-									label={`About ${APP_NAME}`}
-									onClick={() => setDialog("about")}
-								/>
-							) : (
-								<Button variant="ghost" onClick={() => setDialog("about")}>
-									About
-								</Button>
-							)}
+		<PasteSvgDialog />
 
-							{isTiny ? (
-								<IconButton icon="book" label="Guide" onClick={() => setDialog("guide")} />
-							) : (
-								<Button variant="ghost" onClick={() => setDialog("guide")}>
-									Guide
-								</Button>
-							)}
+		<PreferencesDialog />
 
-							{isNarrow ? (
-								<IconButton
-									icon="settings"
-									label="Preferences"
-									onClick={() => setDialog("preferences")}
-								/>
-							) : (
-								<Button variant="ghost" onClick={() => setDialog("preferences")}>
-									Preferences
-								</Button>
-							)}
-						</>
-					}
-				/>
+		<GuideDialog />
 
-				<HomeScreen />
-			</div>
+		<EditorAboutDialog />
 
-			<PreferencesDialog />
+		<Question />
 
-			<GuideDialog />
-
-			<EditorAboutDialog />
-
-			<Question />
-
-			<Toaster />
-		</TooltipProvider>
-	);
-};
+		<Toaster />
+	</TooltipProvider>
+);
 
 /**
  * A document from a link, open to be looked at (the store's `viewing`): the artwork alone across
@@ -725,7 +681,7 @@ export const AppShell = () => {
 	const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
 	const setPreferences = useEditor((s) => s.setPreferences);
 	// A file held over the canvas: it says it can be let go there.
-	const [isDropping, setDropping] = useState(false);
+	const { isDropping, dropHandlers } = useFileDrop(importFiles);
 	// Whether the document to show is known. Until it is, nothing of the editor is drawn: the
 	// store begins with a starter in it, and showing that for a moment before the document
 	// that was open last would be showing the wrong thing.
@@ -740,7 +696,14 @@ export const AppShell = () => {
 	// So is going to the patterns page, which then isn't loaded again.
 	useEffect(() => {
 		setLinkAddressLeaver(() => void navigate({ to: "/", replace: true }));
-		setPatternPageGoer(() => void navigate({ to: "/patterns" }));
+		// A pattern handed over from here is one the site offered: there's no link to go back to.
+		setPatternPageGoer(
+			(link) =>
+				void navigate({
+					to: "/patterns",
+					...(link && { hash: link, state: { isOfferedPattern: true } }),
+				}),
+		);
 	}, [navigate]);
 
 	useEffect(() => {
@@ -825,52 +788,7 @@ export const AppShell = () => {
 				<div className={styles.main}>
 					<ToolRail />
 
-					<main
-						className={styles.canvas}
-						data-dropping={isDropping || undefined}
-						onDragOver={(event) => {
-							if (event.dataTransfer.types.includes("Files")) {
-								event.preventDefault();
-								event.dataTransfer.dropEffect = "copy";
-								setDropping(true);
-							}
-						}}
-						onDragLeave={(event) => {
-							// Moving onto something inside the canvas isn't leaving it.
-							if (
-								!(
-									event.relatedTarget instanceof Node &&
-									event.currentTarget.contains(event.relatedTarget)
-								)
-							) {
-								setDropping(false);
-							}
-						}}
-						onDrop={(event) => {
-							event.preventDefault();
-							setDropping(false);
-							// Where the browser hands over the files themselves, a dropped document is
-							// saved back to its file. They must be asked for now, while the drop lasts.
-							const files = [...event.dataTransfer.files];
-							const asked = [...event.dataTransfer.items]
-								.filter((item) => item.kind === "file")
-								.map((item) => {
-									const get = (item as { getAsFileSystemHandle?: () => Promise<unknown> })
-										.getAsFileSystemHandle;
-									return get ? get.call(item).catch(() => null) : null;
-								});
-							void Promise.all(asked).then((handles) =>
-								importFiles(
-									files,
-									handles.map((handle) =>
-										handle && (handle as { kind?: string }).kind === "file"
-											? (handle as IFileHandle)
-											: null,
-									),
-								),
-							);
-						}}
-					>
+					<main className={styles.canvas} data-dropping={isDropping || undefined} {...dropHandlers}>
 						<Viewport hasRulers={!isNarrow} onContextMenu={setMenuAt} />
 					</main>
 

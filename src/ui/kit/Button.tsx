@@ -1,4 +1,5 @@
 import { Button as BaseButton } from "@base-ui/react/button";
+import { Link, type LinkProps } from "@tanstack/react-router";
 import type { ComponentPropsWithRef, MouseEvent, ReactNode } from "react";
 
 import { releaseFocusAfterPointerClick } from "./focus";
@@ -124,6 +125,39 @@ export const LinkButton = ({ children, href, icon }: ILinkButtonProps) => (
 
 		<span className={styles.text}>{children}</span>
 	</a>
+);
+
+interface IPageButtonProps {
+	children: ReactNode;
+	/** The page of this site it goes to, what comes after its `#`, and what that page is told of it. */
+	to: LinkProps["to"];
+	hash?: string;
+	state?: LinkProps["state"];
+	variant?: "primary" | "secondary";
+	/** `lg` for the one main action of a page to read, `md` elsewhere. */
+	size?: "md" | "lg";
+}
+
+/** A link to another page of this site that looks like a button. */
+export const PageButton = ({
+	children,
+	to,
+	hash,
+	state,
+	variant = "secondary",
+	size = "md",
+}: IPageButtonProps) => (
+	<Link
+		className={styles.button}
+		data-variant={variant}
+		data-size={size}
+		to={to}
+		hash={hash}
+		state={state}
+		activeOptions={{ exact: true }}
+	>
+		<span className={styles.text}>{children}</span>
+	</Link>
 );
 
 const ICON_SIZES = { sm: 14, md: 16, lg: 16 } as const;

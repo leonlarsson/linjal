@@ -1,0 +1,209 @@
+{
+	"name": "Forest shore",
+	"note": "What's near is dark and has every leaf drawn, and each step back is paler and bluer: the trees, the headland, the far hills and the mountain each have a tree color of their own. Hardly stirred, the lake is a mirror.",
+	"v": 11,
+	"pattern": {
+		"kind": "pixelLand",
+		"variant": "shore",
+		"seed": 11,
+		"size": 4,
+		"count": 3,
+		"height": 0.5,
+		"stray": 0.5,
+		"colors": [
+			"#6b7893",
+			"#929eb6",
+			"#b9c2d3",
+			"#dbe1ea",
+			"#f9fafc",
+			"#16231f",
+			"#2c4428",
+			"#5c7a34",
+			"#aab06a"
+		],
+		"pixelLand": {
+			"hour": 12,
+			"horizon": 0.55,
+			"mist": 0.75,
+			"snowCover": 0.12,
+			"growth": 0.8,
+			"waterStir": 0.06,
+			"clearness": 0.15,
+			"cloudDecks": [
+				{
+					"id": "d1",
+					"cover": 1,
+					"layering": 0.8
+				}
+			],
+			"rockColor": "#8f97ad",
+			"treeColor": "#68803f",
+			"waterColor": "#6c90a9",
+			"groundColor": "#b3aa9c",
+			"dealsThings": false,
+			"things": [
+				{
+					"id": "r1",
+					"sort": "range",
+					"x": 0.88,
+					"y": 0.535,
+					"size": 0.43,
+					"look": "massif",
+					"treeColor": "#5f8094"
+				},
+				{
+					"id": "n1",
+					"sort": "hills",
+					"x": 0.47,
+					"y": 0.548,
+					"size": 0.055,
+					"treeColor": "#55776a"
+				},
+				{
+					"id": "c1",
+					"sort": "cloud",
+					"x": 0.77,
+					"y": 0.415,
+					"size": 0.5,
+					"look": "slope"
+				},
+				{
+					"id": "n2",
+					"sort": "hills",
+					"x": 0.93,
+					"y": 0.548,
+					"size": 0.1,
+					"treeColor": "#6a8a7c"
+				},
+				{
+					"id": "w1",
+					"sort": "shore",
+					"x": 0.43,
+					"y": 0.585,
+					"size": 0.46,
+					"look": "headland",
+					"treeColor": "#58754a"
+				},
+				{
+					"id": "g1",
+					"sort": "bank",
+					"x": 0.2,
+					"y": 0.7,
+					"size": 0.62,
+					"look": "stony",
+					"roughness": 0.1
+				},
+				{
+					"id": "t2",
+					"sort": "tree",
+					"x": 0.625,
+					"y": 0.83,
+					"size": 0.95,
+					"look": "broad",
+					"groundColor": "#6a5542"
+				},
+				{
+					"id": "u1",
+					"sort": "undergrowth",
+					"x": 0.95,
+					"y": 0.79,
+					"size": 0.13,
+					"flowers": [
+						{
+							"id": "f1",
+							"amount": 0.5
+						}
+					]
+				},
+				{
+					"id": "y1",
+					"sort": "tree",
+					"x": 0.53,
+					"y": 0.88,
+					"size": 0.4,
+					"look": "young"
+				},
+				{
+					"id": "y5",
+					"sort": "tree",
+					"x": 0.455,
+					"y": 0.89,
+					"size": 0.25,
+					"look": "young"
+				},
+				{
+					"id": "y3",
+					"sort": "tree",
+					"x": 0.3,
+					"y": 0.9,
+					"size": 0.3,
+					"look": "young",
+					"count": 2
+				},
+				{
+					"id": "y4",
+					"sort": "tree",
+					"x": 0.8,
+					"y": 0.83,
+					"size": 0.36,
+					"look": "young",
+					"count": 3
+				},
+				{
+					"id": "y2",
+					"sort": "tree",
+					"x": 0.41,
+					"y": 0.93,
+					"size": 0.17,
+					"look": "young"
+				},
+				{
+					"id": "p1",
+					"sort": "tree",
+					"x": 0.075,
+					"y": 0.9,
+					"size": 0.8,
+					"look": "spruce"
+				},
+				{
+					"id": "u2",
+					"sort": "undergrowth",
+					"x": 0.8,
+					"y": 0.9,
+					"size": 0.15,
+					"flowers": [
+						{
+							"id": "f1",
+							"amount": 0.5,
+							"color": "#d9b6d6"
+						},
+						{
+							"id": "f2",
+							"amount": 0.3,
+							"color": "#ead36a"
+						}
+					]
+				},
+				{
+					"id": "k1",
+					"sort": "trunk",
+					"x": 0.94,
+					"y": 0.97,
+					"size": 0.085,
+					"moss": 0.6,
+					"groundColor": "#6a5542"
+				},
+				{
+					"id": "b1",
+					"sort": "branch",
+					"x": 0.83,
+					"y": 0.09,
+					"size": 0.42,
+					"groundColor": "#6a5542"
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

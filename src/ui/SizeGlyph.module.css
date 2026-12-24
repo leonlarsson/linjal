@@ -1,0 +1,10 @@
+.glyph {
+	display: grid;
+	flex: none;
+	place-items: center;
+}
+
+/* A solid shape, so it can't pass for a checkbox. Its color is set by whoever shows it. */
+.shape {
+	background: var(--glyph-color, var(--text-faint));
+}

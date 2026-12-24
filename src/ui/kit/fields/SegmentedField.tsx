@@ -53,9 +53,9 @@ interface ISegmentedProps<TValue extends string> {
 	keepsLabelsWhole?: boolean;
 	/**
 	 * `sm`: a row's own height (20px), each option as wide as its label: for a header, where it
-	 * mustn't read as one of the fields under it.
+	 * mustn't read as one of the fields under it. `bar`: the same, as tall as a bar's buttons (28px).
 	 */
-	size?: "sm";
+	size?: "sm" | "bar";
 }
 
 /** The strip of buttons alone, e.g. in a panel's header. In a row with a label, use SegmentedField. */

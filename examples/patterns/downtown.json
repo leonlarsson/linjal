@@ -1,0 +1,67 @@
+{
+	"name": "Downtown",
+	"note": "Low sun from the right on colors that run from violet streets to cream towers, so height and light say the same thing. The lake is put where the tall houses stand behind it and shows them, with the sun's streak down it (`city.hour` 17.3).",
+	"v": 10,
+	"pattern": {
+		"kind": "isometricCity",
+		"variant": "metropolis",
+		"seed": 4,
+		"size": 62,
+		"height": 0.6,
+		"stray": 0.7,
+		"colors": [
+			"#241a4d",
+			"#4b3bb0",
+			"#c23b78",
+			"#ff8a5c",
+			"#ffe0a0"
+		],
+		"city": {
+			"hour": 17.3,
+			"fullness": 0.96,
+			"greenery": 0.55,
+			"places": [
+				{
+					"id": "p1",
+					"kind": "center",
+					"x": 0.6,
+					"y": 0.5,
+					"reach": 0.55,
+					"height": 0.92
+				},
+				{
+					"id": "p2",
+					"kind": "lake",
+					"x": 0.27,
+					"y": 0.6,
+					"reach": 0.2
+				},
+				{
+					"id": "p3",
+					"kind": "park",
+					"x": 0.86,
+					"y": 0.82,
+					"reach": 0.14
+				},
+				{
+					"id": "p4",
+					"kind": "tower",
+					"x": 0.5,
+					"y": 0.6,
+					"height": 0.95,
+					"top": "spire"
+				},
+				{
+					"id": "p5",
+					"kind": "tower",
+					"x": 0.7,
+					"y": 0.55,
+					"height": 0.75,
+					"top": "steps"
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}
