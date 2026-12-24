@@ -14,6 +14,7 @@ import {
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	PIXEL_THING_SETTINGS,
 	WARP_SETTINGS,
 } from "#/doc/patternOwnSettings";
 import { whyNoRepeat } from "#/doc/patternRepeats";
@@ -30,6 +31,7 @@ import {
 	OneLineSchema,
 	OpArtSchema,
 	PaintSchema,
+	PixelLandSchema,
 	RidgelinesSchema,
 	SashikoSchema,
 	type TEase,
@@ -764,6 +766,26 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine shares gradient": "0d74bbb518a88567",
 	"oneLine ends low": "b8d5932a2679f5ab",
 	"oneLine ends high": "f49db21b43b671f9",
+	"pixelLand seed 1": "577d058c0b79ee05",
+	"pixelLand seed 4242": "a853005e33e6cd8d",
+	"pixelLand lake gradient": "577d058c0b79ee05",
+	"pixelLand islands gradient": "cdcfb85d80b8295f",
+	"pixelLand desert gradient": "7ade72a63aa83a41",
+	"pixelLand forest gradient": "cee8d4c67c147259",
+	"pixelLand city gradient": "b2ddfa89b0f75b62",
+	"pixelLand alpine gradient": "a0220fea6dfb968f",
+	"pixelLand shore gradient": "81ad282b869b34ee",
+	"pixelLand marks mixed": "577d058c0b79ee05",
+	"pixelLand gradient linear": "577d058c0b79ee05",
+	"pixelLand gradient radial": "577d058c0b79ee05",
+	"pixelLand gradient conic": "577d058c0b79ee05",
+	"pixelLand gradient spiral": "577d058c0b79ee05",
+	"pixelLand lines solid": "577d058c0b79ee05",
+	"pixelLand lines dashed": "577d058c0b79ee05",
+	"pixelLand lines dotted": "577d058c0b79ee05",
+	"pixelLand shares gradient": "577d058c0b79ee05",
+	"pixelLand ends low": "f8445d1264ebe921",
+	"pixelLand ends high": "7d08a918f496ea6a",
 	"opArt.overallStrength 1.4": "a3c6b3775ce9059a",
 	"opArt.inkShare 0.66": "f2fcedbbe3001e4b",
 	"opArt.inksBy one": "3ec1e4adfac9c52f",
@@ -1031,6 +1053,31 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine.swells.*.strength 0.7": "100641a8dc4bf43d",
 	"oneLine.swells.*.spacing 141": "a6dd1e34d6a28a5c",
 	"oneLine.evenWidth 0.7": "e083bc483e1a977a",
+	"pixelLand.hour 17": "e23c424c2b5a7cd8",
+	"pixelLand.dayShift 0.7": "f9d62bf473fe128f",
+	"pixelLand.starAmount 0.7": "02668d53fde44e71",
+	"pixelLand.cloudDecks.*.cover 0.7": "0763e4f6b20d947e",
+	"pixelLand.cloudDecks.*.layering 0.7": "c6e50b39cca0c558",
+	"pixelLand.mist 0.7": "3e0650eaea261bd6",
+	"pixelLand.hazeColor #3366cc": "f2cf07c7d10e4aaf",
+	"pixelLand.falls.*.sort none": "c209cda041d29d07",
+	"pixelLand.falls.*.sort rain": "ea5fe1d9175e2d54",
+	"pixelLand.falls.*.sort snow": "68d2a7ce84ab02a2",
+	"pixelLand.falls.*.amount 0.7": "adf3721a1ec58f1b",
+	"pixelLand.snowCover 0.7": "523ae56cf95b670a",
+	"pixelLand.horizon 0.69": "100d90f05821cd77",
+	"pixelLand.growth 0.7": "9e105ed7251ab27c",
+	"pixelLand.waterStir 0.7": "bbb2e696aece40ec",
+	"pixelLand.clearness 0.7": "ebc51db5908ce3d3",
+	"pixelLand.rockColor #3366cc": "61b3006784e1f357",
+	"pixelLand.treeColor #3366cc": "8fc268297500763a",
+	"pixelLand.groundColor #3366cc": "10a1df6f7ea831d4",
+	"pixelLand.waterColor #3366cc": "a58e90a2d008de99",
+	"pixelLand.ditherGrid none": "8e620b9e02538dc7",
+	"pixelLand.ditherGrid checks": "d512d121506f9e39",
+	"pixelLand.ditherGrid fine": "68d2a7ce84ab02a2",
+	"pixelLand.ditherGrid smooth": "ddb1ac3dd8d5d98a",
+	"pixelLand.ditherGrid lines": "e1bd61df363f83ef",
 	"heatmap trails placed of 2": "93233c923da73c33",
 	"heatmap trails placed of 5": "3cb1eda6506508a7",
 	"heatmap arcs placed of 2": "3048ba4eef85e5fa",
@@ -1071,6 +1118,98 @@ const FINGERPRINTS: Record<string, string> = {
 	"opArt.warps tone 0.7": "a5291327031065a8",
 	"opArt.warps x 0.7": "d1af4dcc3bfb4ceb",
 	"opArt.warps y 0.7": "00e2310761ffde44",
+	"pixelLand lake at 6.5": "a9333ee031f488f0",
+	"pixelLand lake at 12": "9535886e48185d50",
+	"pixelLand lake at 23": "130a42e36133054c",
+	"pixelLand alpine at 6.5": "65551a3b9ecac212",
+	"pixelLand alpine at 12": "7b615e7dbdff5aaa",
+	"pixelLand alpine at 23": "e19c4df5b59415d7",
+	"pixelLand shore at 6.5": "c1a0bc7bd292e130",
+	"pixelLand shore at 12": "679dd4a8af21fea1",
+	"pixelLand shore at 23": "a7c508eccd6649e6",
+	"pixelLand forest at 6.5": "c2ae66671c5d3391",
+	"pixelLand forest at 12": "3e2435289fa755ba",
+	"pixelLand forest at 23": "6992c0f6aa733a16",
+	"pixelLand islands at 6.5": "09edd4900c2ef0e2",
+	"pixelLand islands at 12": "3834199c35c036bf",
+	"pixelLand islands at 23": "922e75aee79e9080",
+	"pixelLand desert at 6.5": "b77e8ea59ed43aa6",
+	"pixelLand desert at 12": "66238378cd7b4c1d",
+	"pixelLand desert at 23": "cdf1b06dc340e914",
+	"pixelLand city at 6.5": "f995133cb7e0854f",
+	"pixelLand city at 12": "cf31e7db89a1e7b9",
+	"pixelLand city at 23": "95e9f51914c3e823",
+	"pixelLand.things s1 size 1.06": "441f7d0bd313fd36",
+	"pixelLand.things s1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things s1 look full": "68d2a7ce84ab02a2",
+	"pixelLand.things s1 look striped": "c3c3fc4d2e4e6ada",
+	"pixelLand.things s2 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things s2 look full": "ee8677c37ab83499",
+	"pixelLand.things s2 look crescent": "68d2a7ce84ab02a2",
+	"pixelLand.things c1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things c1 look puffy": "29945e4da416ae49",
+	"pixelLand.things c1 look flat": "68d2a7ce84ab02a2",
+	"pixelLand.things c1 look low": "effed81a602924b8",
+	"pixelLand.things c1 look slope": "e59c763d827d3120",
+	"pixelLand.things c1 look crest": "996d03547b4b3649",
+	"pixelLand.things m1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things m1 look rocky": "68d2a7ce84ab02a2",
+	"pixelLand.things m1 look round": "2638bd537237f833",
+	"pixelLand.things m1 look mesa": "df09516a2f3e10e5",
+	"pixelLand.things i1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things i1 look flat": "68d2a7ce84ab02a2",
+	"pixelLand.things i1 look wooded": "cdedfcfd591c9f6d",
+	"pixelLand.things i1 look rocky": "cc25f7bb799f90ec",
+	"pixelLand.things i1 look round": "f082bc0d8298a7f5",
+	"pixelLand.things t1 look auto": "3a4c7122ddfe7e5c",
+	"pixelLand.things t1 look pine": "3a4c7122ddfe7e5c",
+	"pixelLand.things t1 look fir": "757fe51b4d64d208",
+	"pixelLand.things t1 look tall": "2369ae4629f15697",
+	"pixelLand.things t1 look spruce": "ca6147f559070338",
+	"pixelLand.things t1 look young": "84d270e1f6f9d524",
+	"pixelLand.things t1 look broad": "68d2a7ce84ab02a2",
+	"pixelLand.things t1 look leafy": "03442576cd5a46ae",
+	"pixelLand.things t1 look palm": "d2fa549af1c37000",
+	"pixelLand.things t1 look cactus": "dc3ac2b1b470a857",
+	"pixelLand.things t1 look bare": "0d2fcc07ed31bc09",
+	"pixelLand.things h1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things h1 look cabin": "68d2a7ce84ab02a2",
+	"pixelLand.things h1 look lighthouse": "7136341a8dea98f0",
+	"pixelLand.things b1 look auto": "94ca9c243574e466",
+	"pixelLand.things b1 look sail": "94ca9c243574e466",
+	"pixelLand.things b1 look rowing": "4c085e016201c668",
+	"pixelLand.things b1 look canoe": "68d2a7ce84ab02a2",
+	"pixelLand.things r1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things r1 look even": "68d2a7ce84ab02a2",
+	"pixelLand.things r1 look summit": "b503bbe21450847b",
+	"pixelLand.things r1 look rocky": "92bd2ecd65c22688",
+	"pixelLand.things r1 look massif": "acf174f8e5c9ade3",
+	"pixelLand.things w1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things w1 look flat": "68d2a7ce84ab02a2",
+	"pixelLand.things w1 look headland": "65f971a4946b15b2",
+	"pixelLand.things k1 look auto": "68d2a7ce84ab02a2",
+	"pixelLand.things k1 look sharp": "68d2a7ce84ab02a2",
+	"pixelLand.things k1 look round": "4800573bad68fc94",
+	"pixelLand.things k1 look rocky": "158f664e5b1edbf7",
+	"pixelLand.things g1 look auto": "09643505e3bba648",
+	"pixelLand.things g1 look flat": "09643505e3bba648",
+	"pixelLand.things g1 look stony": "68d2a7ce84ab02a2",
+	"pixelLand.things f1 count 17": "c96b22acd0966d5c",
+	"pixelLand.things b1 people 3": "ea18f8849c4bebdf",
+	"pixelLand.things b1 crewMood lively": "68d2a7ce84ab02a2",
+	"pixelLand.things b1 crewMood calm": "851460f7d9e190f8",
+	"pixelLand.things t1 moss 0.7": "d6473d686cfa59f4",
+	"pixelLand.things u1 flowers.*.amount 0.7": "774fa33e512802e9",
+	"pixelLand.things u1 flowers.*.color #3366cc": "789b21f7c366f395",
+	"pixelLand.things r1 treeColor #3366cc": "c2ced835b7145b1a",
+	"pixelLand.things t1 groundColor #3366cc": "e2af16a0d4042ed7",
+	"pixelLand.things w1 groundColor #3366cc": "67a954175099eaf7",
+	"pixelLand.things h1 groundColor #3366cc": "311b51db3e122c13",
+	"pixelLand.things r1 rockColor #3366cc": "0c0c0a390c3f7f13",
+	"pixelLand.things b1 color #3366cc": "63445644fbaa4bf1",
+	"pixelLand.things s1 x 0.7": "8e9f65834206f236",
+	"pixelLand.things s1 y 0.7": "f9e3de9dba3a2fd3",
+	"pixelLand.things s2 isFlipped true": "464da606cf976db5",
 	"opArt.tunnels three": "d90e26b6ee1b0762",
 	"opArt.tunnels two, twist 0": "f0c9a3a0e7a5bab4",
 	"opArt.tunnels two, twist 0.4": "db4e3b62e6f53dd8",
@@ -1188,9 +1327,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine.companions style track": "a79f0e48f082f0c5",
 	"oneLine.companions width 0.71": "d25b516c0dd3f9f3",
 	"oneLine.companions strength 0.7": "a1d01253c5d67b7c",
-	"grid seed 1": "c6a7737ad570b907",
-	"grid seed 7": "54d6e49d49ba844b",
-	"grid seed 99": "523f09963ea56830",
+	"grid seed 1": "8e54f27baf79aa30",
+	"grid seed 7": "67bfda5840d552ff",
+	"grid seed 99": "f7c62bb5311e2aa4",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "5b18aa7542be2549",
 	"random seed 777": "60e4f835a093a39a",
@@ -1198,7 +1337,7 @@ const FINGERPRINTS: Record<string, string> = {
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 9;
+const FINGERPRINTS_VERSION = 10;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -1293,6 +1432,87 @@ const one = (name: string, patch: Partial<TPatternSettings>): [string, IPatternP
 	},
 ];
 
+/** A Pixel land with one of each sort of thing in it, and two of what there can be several of. */
+const PIXEL_LAND = PixelLandSchema.parse({
+	hour: 18.6,
+	horizon: 0.5,
+	falls: [
+		{ id: "f1", sort: "snow", amount: 0.3 },
+		{ id: "f2", sort: "rain", amount: 0.2 },
+	],
+	cloudDecks: [
+		{ id: "d1", cover: 0.4, layering: 0.3 },
+		{ id: "d2", cover: 0.3, layering: 0.9 },
+	],
+	starAmount: 0.8,
+	waterColor: "#1f8871",
+	dealsThings: false,
+	things: [
+		{ id: "s1", sort: "sun", x: 0.55, y: 0.14, size: 0.24 },
+		{ id: "s2", sort: "moon", x: 0.2, y: 0.15, size: 0.14 },
+		{ id: "c1", sort: "cloud", x: 0.4, y: 0.15, size: 0.3 },
+		{ id: "f1", sort: "birds", x: 0.55, y: 0.2, size: 0.15, count: 4 },
+		{ id: "r1", sort: "range", x: 0.4, y: 0.48, size: 0.36 },
+		{ id: "m1", sort: "peak", x: 0.75, y: 0.49, size: 0.3 },
+		{ id: "n1", sort: "hills", x: 0.2, y: 0.5, size: 0.12 },
+		{ id: "w1", sort: "shore", x: 0.24, y: 0.56, size: 0.24 },
+		{ id: "i1", sort: "island", x: 0.6, y: 0.58, size: 0.2 },
+		{ id: "h1", sort: "house", x: 0.3, y: 0.57, size: 0.12 },
+		{ id: "b1", sort: "boat", look: "canoe", x: 0.45, y: 0.7, size: 0.16, people: 1 },
+		{ id: "b2", sort: "boat", look: "sail", x: 0.75, y: 0.64, size: 0.12, count: 2 },
+		{ id: "g1", sort: "bank", look: "stony", x: 0.5, y: 0.85, size: 0.4 },
+		{ id: "e1", sort: "reeds", x: 0.3, y: 0.8, size: 0.06, count: 3 },
+		{ id: "k1", sort: "rock", x: 0.62, y: 0.93, size: 0.16, count: 2 },
+		{ id: "t1", sort: "tree", look: "broad", x: 0.85, y: 0.9, size: 0.7 },
+		{ id: "t2", sort: "tree", look: "spruce", x: 0.12, y: 0.9, size: 0.6, count: 2 },
+		{ id: "k2", sort: "trunk", x: 0.96, y: 0.97, size: 0.1 },
+		{ id: "o1", sort: "branch", x: 0.1, y: 0.06, size: 0.4 },
+		{
+			id: "u1",
+			sort: "undergrowth",
+			x: 0.2,
+			y: 0.96,
+			size: 0.12,
+			flowers: [
+				{ id: "f1", amount: 0.5 },
+				{ id: "f2", amount: 0.4, color: "#e06a8a" },
+			],
+		},
+	],
+});
+
+const withPixelLand = (
+	pixelLand: object = {},
+	more: Partial<TPatternSettings> = {},
+): TPatternSettings => ({
+	...DEFAULT_PATTERN,
+	kind: "pixelLand",
+	variant: "alpine",
+	size: 5,
+	count: 2,
+	...more,
+	pixelLand: { ...PIXEL_LAND, ...pixelLand },
+});
+
+type TPixelThing = (typeof PIXEL_LAND.things)[number];
+
+/** Each setting of the things in a land, with the first of them that has it. */
+const PIXEL_THINGS = PIXEL_THING_SETTINGS.flatMap((setting) => {
+	const thing = PIXEL_LAND.things.find((one) => !setting.isLeftOut?.(one));
+	return thing ? [{ thing, setting }] : [];
+});
+
+/** The land with one of its things changed, by a setting's listed path. */
+const withPixelThing = (thing: TPixelThing, path: string, value: unknown) => {
+	const [first, , part] = path.split(".");
+	const next = part
+		? thing.flowers.map((one, i) => (i === 0 ? { ...one, [part]: value } : one))
+		: value;
+	return withPixelLand({
+		things: PIXEL_LAND.things.map((one) => (one.id === thing.id ? { ...one, [first]: next } : one)),
+	});
+};
+
 /** A kind's settings with something for each of its own to work on. */
 const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 	...DEFAULT_PATTERN,
@@ -1316,6 +1536,7 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			heroes: [{ ...DEFAULT_PATTERN.nuIndustrial.heroes[0], subject: "ribs" as const }],
 		},
 	}),
+	...(kind === "pixelLand" && withPixelLand()),
 	...(kind === "sashiko" && {
 		size: 90,
 		lineWidth: 3,
@@ -1725,7 +1946,7 @@ const PICTURES: [string, IPatternPicture][] = [
 					? [ownFarOf(setting)]
 					: setting.type === "choice"
 						? setting.options.map((option) => option.value)
-						: [true];
+						: [setting.type === "color" ? "#3366cc" : true];
 			return values.map((value) =>
 				one(`${setting.path} ${value}`, { ...base, ...ownPatch(base, setting.path, value) }),
 			);
@@ -1770,6 +1991,31 @@ const PICTURES: [string, IPatternPicture][] = [
 				: []
 		).map((value) =>
 			one(`opArt.warps ${setting.path} ${value}`, withWarp({ [setting.path]: value })),
+		),
+	),
+	...["lake", "alpine", "shore", "forest", "islands", "desert", "city"].flatMap((variant) =>
+		[6.5, 12, 23].map((hour) =>
+			one(`pixelLand ${variant} at ${hour}`, {
+				...withPixelLand({ hour, dealsThings: true, things: [], falls: [], cloudDecks: [] }),
+				variant,
+			}),
+		),
+	),
+	...PIXEL_THINGS.flatMap(({ thing, setting }) =>
+		(setting.type === "choice"
+			? setting.options.map((option) => option.value)
+			: [
+					setting.type === "number"
+						? ownFarOf(setting)
+						: setting.type === "color"
+							? "#3366cc"
+							: true,
+				]
+		).map((value) =>
+			one(
+				`pixelLand.things ${thing.id} ${setting.path} ${value}`,
+				withPixelThing(thing, setting.path, value),
+			),
 		),
 	),
 	one("opArt.tunnels three", withTunnels),
@@ -2108,6 +2354,13 @@ const VERSION_7_GRIDS: [number, string][] = [
 	[1, "e445c22244117b1a"],
 	[7, "9071ebfa0630bbe3"],
 	[99, "099693835953d774"],
+];
+
+/** Grids of version 9 links, as they drew then: with Op art, before Pixel land. */
+const VERSION_9_GRIDS: [number, string][] = [
+	[1, "c6a7737ad570b907"],
+	[7, "54d6e49d49ba844b"],
+	[99, "523f09963ea56830"],
 ];
 
 /** Grids of version 8 links, as they drew then: with One line, before Op art. */
@@ -3194,6 +3447,120 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"example unwind at 0.15": "fd7ae9188cafccd5",
 	"example unwind at 0.4": "b9eca44515539560",
 	"example unwind at 0.85": "6255f0f81dc0ae17",
+	"kind pixelLand at 0.15": "577d058c0b79ee05",
+	"kind pixelLand at 0.4": "905063fc9d8d2785",
+	"kind pixelLand at 0.85": "577d058c0b79ee05",
+	"setting pixelLand.hour at 0.15": "377d1b168bc6eefe",
+	"setting pixelLand.hour at 0.4": "d112a7dae39c4069",
+	"setting pixelLand.hour at 0.85": "377d1b168bc6eefe",
+	"setting pixelLand.dayShift at 0.15": "3975bb50d225200c",
+	"setting pixelLand.dayShift at 0.4": "d711472b4f227000",
+	"setting pixelLand.dayShift at 0.85": "3975bb50d225200c",
+	"setting pixelLand.starAmount at 0.15": "68d2a7ce84ab02a2",
+	"setting pixelLand.starAmount at 0.4": "02668d53fde44e71",
+	"setting pixelLand.starAmount at 0.85": "68d2a7ce84ab02a2",
+	"setting pixelLand.cloudDecks.*.cover at 0.15": "0dd7cd726e7e5b5c",
+	"setting pixelLand.cloudDecks.*.cover at 0.4": "272fbe287ad0164d",
+	"setting pixelLand.cloudDecks.*.cover at 0.85": "0dd7cd726e7e5b5c",
+	"setting pixelLand.cloudDecks.*.layering at 0.15": "a4af2bf4511e43a4",
+	"setting pixelLand.cloudDecks.*.layering at 0.4": "c6e50b39cca0c558",
+	"setting pixelLand.cloudDecks.*.layering at 0.85": "a4af2bf4511e43a4",
+	"setting pixelLand.mist at 0.15": "3759fc3f668e6a32",
+	"setting pixelLand.mist at 0.4": "78830d2005cb548e",
+	"setting pixelLand.mist at 0.85": "3759fc3f668e6a32",
+	"setting pixelLand.hazeColor at 0.15": "98ce550e24d01293",
+	"setting pixelLand.hazeColor at 0.4": "58165b2e652f48bd",
+	"setting pixelLand.hazeColor at 0.85": "98ce550e24d01293",
+	"setting pixelLand.falls.*.amount at 0.15": "68d2a7ce84ab02a2",
+	"setting pixelLand.falls.*.amount at 0.4": "adf3721a1ec58f1b",
+	"setting pixelLand.falls.*.amount at 0.85": "68d2a7ce84ab02a2",
+	"setting pixelLand.snowCover at 0.15": "90f77b18cab8c41e",
+	"setting pixelLand.snowCover at 0.4": "31272e744f624ca2",
+	"setting pixelLand.snowCover at 0.85": "90f77b18cab8c41e",
+	"setting pixelLand.horizon at 0.15": "34a7feec7720b6f8",
+	"setting pixelLand.horizon at 0.4": "afc409b6abeee9a7",
+	"setting pixelLand.horizon at 0.85": "34a7feec7720b6f8",
+	"setting pixelLand.growth at 0.15": "68d2a7ce84ab02a2",
+	"setting pixelLand.growth at 0.4": "3b9b54445ebc3cc5",
+	"setting pixelLand.growth at 0.85": "68d2a7ce84ab02a2",
+	"setting pixelLand.waterStir at 0.15": "430db6d066727528",
+	"setting pixelLand.waterStir at 0.4": "6261912f4fe1d2f2",
+	"setting pixelLand.waterStir at 0.85": "430db6d066727528",
+	"setting pixelLand.clearness at 0.15": "4edc043ecb91b043",
+	"setting pixelLand.clearness at 0.4": "a3bdcd343a0f5a32",
+	"setting pixelLand.clearness at 0.85": "4edc043ecb91b043",
+	"setting pixelLand.rockColor at 0.15": "1926c72910dd0107",
+	"setting pixelLand.rockColor at 0.4": "67f53550a133dbe9",
+	"setting pixelLand.rockColor at 0.85": "1926c72910dd0107",
+	"setting pixelLand.treeColor at 0.15": "efa008aac8c61bf0",
+	"setting pixelLand.treeColor at 0.4": "8c36df3b689c34e2",
+	"setting pixelLand.treeColor at 0.85": "efa008aac8c61bf0",
+	"setting pixelLand.groundColor at 0.15": "8292cd4e0d6af416",
+	"setting pixelLand.groundColor at 0.4": "22a9b2b304ac5f9f",
+	"setting pixelLand.groundColor at 0.85": "8292cd4e0d6af416",
+	"setting pixelLand.waterColor at 0.15": "a4083a91329286cd",
+	"setting pixelLand.waterColor at 0.4": "e1bd599faf949881",
+	"setting pixelLand.waterColor at 0.85": "a4083a91329286cd",
+	"setting pixelLand.things size of s1 at 0.15": "5bc084f60aaa8fff",
+	"setting pixelLand.things size of s1 at 0.4": "cadd4b3477b2063c",
+	"setting pixelLand.things size of s1 at 0.85": "5bc084f60aaa8fff",
+	"setting pixelLand.things people of b1 at 0.15": "68d2a7ce84ab02a2",
+	"setting pixelLand.things people of b1 at 0.4": "ea18f8849c4bebdf",
+	"setting pixelLand.things people of b1 at 0.85": "68d2a7ce84ab02a2",
+	"setting pixelLand.things moss of t1 at 0.15": "68d2a7ce84ab02a2",
+	"setting pixelLand.things moss of t1 at 0.4": "d6473d686cfa59f4",
+	"setting pixelLand.things moss of t1 at 0.85": "68d2a7ce84ab02a2",
+	"setting pixelLand.things flowers.*.amount of u1 at 0.15": "68d2a7ce84ab02a2",
+	"setting pixelLand.things flowers.*.amount of u1 at 0.4": "774fa33e512802e9",
+	"setting pixelLand.things flowers.*.amount of u1 at 0.85": "68d2a7ce84ab02a2",
+	"setting pixelLand.things flowers.*.color of u1 at 0.15": "5e8574111e15ebc3",
+	"setting pixelLand.things flowers.*.color of u1 at 0.4": "b49b4c547740b0e7",
+	"setting pixelLand.things flowers.*.color of u1 at 0.85": "5e8574111e15ebc3",
+	"setting pixelLand.things treeColor of r1 at 0.15": "da64f711364b7327",
+	"setting pixelLand.things treeColor of r1 at 0.4": "7ef2f30caf862bdf",
+	"setting pixelLand.things treeColor of r1 at 0.85": "da64f711364b7327",
+	"setting pixelLand.things groundColor of t1 at 0.15": "f79ddead84f343bb",
+	"setting pixelLand.things groundColor of t1 at 0.4": "8c4d9b62fb6f23e9",
+	"setting pixelLand.things groundColor of t1 at 0.85": "f79ddead84f343bb",
+	"setting pixelLand.things groundColor of w1 at 0.15": "1a7ec563a5d05d6e",
+	"setting pixelLand.things groundColor of w1 at 0.4": "542758671529d904",
+	"setting pixelLand.things groundColor of w1 at 0.85": "1a7ec563a5d05d6e",
+	"setting pixelLand.things groundColor of h1 at 0.15": "015d88bf22ef7f95",
+	"setting pixelLand.things groundColor of h1 at 0.4": "173602de05a96eac",
+	"setting pixelLand.things groundColor of h1 at 0.85": "015d88bf22ef7f95",
+	"setting pixelLand.things rockColor of r1 at 0.15": "90d9081731f13e9f",
+	"setting pixelLand.things rockColor of r1 at 0.4": "41a26aa9fc7e749c",
+	"setting pixelLand.things rockColor of r1 at 0.85": "90d9081731f13e9f",
+	"setting pixelLand.things color of b1 at 0.15": "71e9c637b67f75e4",
+	"setting pixelLand.things color of b1 at 0.4": "8c63bab0b33ec029",
+	"setting pixelLand.things color of b1 at 0.85": "71e9c637b67f75e4",
+	"setting pixelLand.things x of s1 at 0.15": "dd0393c15d9add1e",
+	"setting pixelLand.things x of s1 at 0.4": "8e9f65834206f236",
+	"setting pixelLand.things x of s1 at 0.85": "dd0393c15d9add1e",
+	"setting pixelLand.things y of s1 at 0.15": "aa73afc4595e0286",
+	"setting pixelLand.things y of s1 at 0.4": "f9e3de9dba3a2fd3",
+	"setting pixelLand.things y of s1 at 0.85": "aa73afc4595e0286",
+	"flowShift and a day of pixelLand lake at 0.15": "01105cec459e5472",
+	"flowShift and a day of pixelLand lake at 0.4": "5fa7ed4e19bdd12c",
+	"flowShift and a day of pixelLand lake at 0.85": "01105cec459e5472",
+	"flowShift and a day of pixelLand alpine at 0.15": "6cab7ed9d8d79cad",
+	"flowShift and a day of pixelLand alpine at 0.4": "4771b5a79a74be58",
+	"flowShift and a day of pixelLand alpine at 0.85": "6cab7ed9d8d79cad",
+	"flowShift and a day of pixelLand shore at 0.15": "7963c38d277a8e9c",
+	"flowShift and a day of pixelLand shore at 0.4": "ace6ff38505ab64d",
+	"flowShift and a day of pixelLand shore at 0.85": "7963c38d277a8e9c",
+	"flowShift and a day of pixelLand forest at 0.15": "d61257109dc29aeb",
+	"flowShift and a day of pixelLand forest at 0.4": "f87ed55d99f0ed87",
+	"flowShift and a day of pixelLand forest at 0.85": "d61257109dc29aeb",
+	"flowShift and a day of pixelLand islands at 0.15": "452aa4585db716c1",
+	"flowShift and a day of pixelLand islands at 0.4": "6a90eada024cad81",
+	"flowShift and a day of pixelLand islands at 0.85": "452aa4585db716c1",
+	"flowShift and a day of pixelLand desert at 0.15": "fccbb737e8762460",
+	"flowShift and a day of pixelLand desert at 0.4": "3c951ba960f573f7",
+	"flowShift and a day of pixelLand desert at 0.85": "fccbb737e8762460",
+	"flowShift and a day of pixelLand city at 0.15": "e1c057ad00f344b3",
+	"flowShift and a day of pixelLand city at 0.4": "eac983179539252b",
+	"flowShift and a day of pixelLand city at 0.85": "e1c057ad00f344b3",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -3411,16 +3778,26 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		ownSettingsOf(id).flatMap((setting): (typeof MOVING)[number][] => {
 			const pattern = withSomeFor(id, setting.path);
 			// A pulse's speed, a whole number of places all through a loop, takes no keyframes.
-			if (setting.type !== "number" || !isKeyframable(pattern, ownPathIn(pattern, setting.path))) {
+			const isColor = setting.type === "color";
+			if (
+				!(isColor || setting.type === "number") ||
+				!isKeyframable(
+					isColor ? { ...pattern, ...ownPatch(pattern, setting.path, "#cc3322") } : pattern,
+					ownPathIn(pattern, setting.path),
+				)
+			) {
 				return [];
 			}
-			const from = ownValueOf(pattern, setting.path);
+			const from = isColor ? "#cc3322" : ownValueOf(pattern, setting.path);
+			const to = isColor ? "#3366cc" : ownFarOf(setting);
 			return [
 				[
 					`setting ${setting.path}`,
 					{
-						pattern,
-						motion: outAndBack({ [ownPathIn(pattern, setting.path)]: [from, ownFarOf(setting)] }),
+						pattern: isColor
+							? { ...pattern, ...ownPatch(pattern, setting.path, "#cc3322") }
+							: pattern,
+						motion: outAndBack({ [ownPathIn(pattern, setting.path)]: [from, to] }),
 					},
 				],
 			];
@@ -3519,6 +3896,38 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 					],
 				]
 			: [],
+	),
+	...PIXEL_THINGS.flatMap(({ thing, setting }): (typeof MOVING)[number][] => {
+		if (setting.type !== "number" && setting.type !== "color") {
+			return [];
+		}
+		const [from, to] =
+			setting.type === "color" ? ["#cc3322", "#3366cc"] : [undefined, ownFarOf(setting)];
+		const [first, , part] = setting.path.split(".");
+		const path = `pixelLand.things.${thing.id}.${part ? `${first}.${thing.flowers[0].id}.${part}` : first}`;
+		if (!isKeyframable(withPixelThing(thing, setting.path, from ?? 0.1), path)) {
+			return [];
+		}
+		const held = part ? thing.flowers[0][part as "amount"] : thing[first as "size"];
+		const start = from ?? held ?? 0.1;
+		return [
+			[
+				`setting pixelLand.things ${setting.path} of ${thing.id}`,
+				{
+					pattern: withPixelThing(thing, setting.path, start),
+					motion: outAndBack({ [path]: [start, to] }),
+				},
+			],
+		];
+	}),
+	...["lake", "alpine", "shore", "forest", "islands", "desert", "city"].map(
+		(variant): (typeof MOVING)[number] => [
+			`flowShift and a day of pixelLand ${variant}`,
+			{
+				pattern: { ...withPixelLand({ dealsThings: true, things: [] }), variant },
+				motion: outAndBack({ flowShift: [0, 0.7], "pixelLand.dayShift": [0, 1.3] }),
+			},
+		],
 	),
 	[
 		"setting opArt.tunnels x y",
@@ -3775,6 +4184,7 @@ describe("what links draw", () => {
 				[6, VERSION_6_GRIDS],
 				[7, VERSION_7_GRIDS],
 				[8, VERSION_8_GRIDS],
+				[9, VERSION_9_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(
