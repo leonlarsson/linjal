@@ -5,8 +5,11 @@ import {
 	type ICut,
 	type IHatch,
 	isCrowdedOut,
+	rankOf,
+	smooth,
 	softNoise,
 	type THides,
+	type TOnCut,
 	wholeAt,
 	widthAt,
 } from "./patternEngravingLines";
@@ -22,7 +25,7 @@ import { type TPatternOptions, throwOfId } from "./patternParts";
 
 export interface ISea {
 	/** Its lines, an angle (radians) from level. Their depth is where they'd be on flat water. */
-	cut: (hatch: IHatch, angle: number) => ICut[];
+	cut: (hatch: IHatch, angle: number, onCut: TOnCut) => void;
 	/** The tops of its waves, wherever they stand before what's behind them. */
 	crests: ICut[];
 	hides: THides;
@@ -44,11 +47,6 @@ const FAR_HEIGHT = 0.2;
 
 /** Its lines are numbered this much finer than they're drawn, for where a wave spreads them out. */
 const FINER = 4;
-
-const smooth = (t: number) => {
-	const at = clamp(t, 0, 1);
-	return at * at * (3 - 2 * at);
-};
 
 export const seaOf = (
 	options: TPatternOptions,
@@ -173,8 +171,13 @@ export const seaOf = (
 					: Number.POSITIVE_INFINITY;
 		}
 	}
+	const widestAt = new Float32Array(rows);
 	for (let k = 0; k < count; k++) {
 		fronts[k] = Math.min(fronts[k], box.maxY + tall);
+		if (k + columns < count) {
+			const row = Math.floor(k / columns);
+			widestAt[row] = Math.max(widestAt[row], (places[k + columns] - places[k]) / deep);
+		}
 	}
 	const [n1, n2, n3] = [3, 4, 5].map((k) => softNoise(seed * 17 + k));
 	const suns = lights.map(({ x, y, strength }) => {
@@ -245,39 +248,75 @@ export const seaOf = (
 			darks[k] = inked(toned(clamp(dark, 0, 1)));
 		}
 	}
-	/** What a grid of these is at a place across the page and down the flat water. */
-	const evenAt = (of: Float32Array, x: number, flat: number) => {
-		const gx = clamp((x - box.minX) / wide, 0, columns - 1.001);
+	/** The square of the grid a place is in, across the page and down the flat water, and where. */
+	let corner = 0;
+	let tx = 0;
+	let ty = 0;
+	const lookAt = (x: number, flat: number) => {
+		const gx = clamp(x / wide, 0, columns - 1.001);
 		const gy = clamp(flat / deep - 0.5, 0, rows - 1.001);
 		const i = Math.floor(gx);
 		const j = Math.floor(gy);
-		const tx = gx - i;
-		const k = j * columns + i;
-		const top = of[k] + (of[k + 1] - of[k]) * tx;
-		return top + (of[k + columns] + (of[k + columns + 1] - of[k + columns]) * tx - top) * (gy - j);
+		tx = gx - i;
+		ty = gy - j;
+		corner = j * columns + i;
 	};
+	const evenedBy = (of: Float32Array) => {
+		const top = of[corner] + (of[corner + 1] - of[corner]) * tx;
+		const low = of[corner + columns] + (of[corner + columns + 1] - of[corner + columns]) * tx;
+		return top + (low - top) * ty;
+	};
+	const slopeDown = (of: Float32Array) =>
+		((of[corner + columns] - of[corner]) * (1 - tx) +
+			(of[corner + columns + 1] - of[corner + 1]) * tx) /
+		deep;
+	const slopeAcross = (of: Float32Array) =>
+		((of[corner + 1] - of[corner]) * (1 - ty) +
+			(of[corner + columns + 1] - of[corner + columns]) * ty) /
+		wide;
+	const evenAt = (of: Float32Array, x: number, flat: number) => {
+		lookAt(x - box.minX, flat);
+		return evenedBy(of);
+	};
+	/** How much more room there is between lines anywhere at a distance than on flat water. */
+	const spreads = new Float32Array(rows);
+	for (let row = 0; row < rows; row++) {
+		// Round it as far as a line is drawn up a wave.
+		const off = 2 + Math.ceil(row * 0.06);
+		for (let at = Math.max(row - off, 0); at < Math.min(row + off, rows - 1); at++) {
+			spreads[row] = Math.max(spreads[row], widestAt[at]);
+		}
+	}
 	const hides: THides = (x, y, flat) => y - evenAt(fronts, x, flat);
-	const cut = (hatch: IHatch, angle: number): ICut[] => {
+	const cut = (hatch: IHatch, angle: number, onCut: TOnCut) => {
 		const [c, s] = [Math.cos(angle), Math.sin(angle)];
 		const apart = hatch.spacing / FINER;
 		const right = box.maxX - box.minX;
 		const bottom = flatOf(rows - 1);
 		// Named from the horizon's middle, whatever the box, so lines stay where they are.
 		const levels = [0, right].flatMap((x) => [0, bottom].map((flat) => flat * c - x * s));
-		const cuts: ICut[] = [];
-		const step = 7;
+		const step = 9;
 		for (
 			let line = Math.ceil(Math.min(...levels) / apart);
 			line * apart <= Math.max(...levels);
 			line++
 		) {
 			const level = line * apart;
-			const xs: number[] = [];
-			const ys: number[] = [];
-			const widths: number[] = [];
-			const depths: number[] = [];
-			const alongs: number[] = [];
-			const wholes: number[] = [];
+			// Only where the water spreads it out enough for it to be drawn at all.
+			const least = hatch.spacing / (apart * 2 ** (rankOf(line) + 1));
+			let xs: number[] = [];
+			let ys: number[] = [];
+			let widths: number[] = [];
+			let depths: number[] = [];
+			let alongs: number[] = [];
+			let wholes: number[] = [];
+			const end = () => {
+				if (xs.length > 1) {
+					onCut({ line, xs, ys, widths, depths, alongs, wholes });
+				}
+				[xs, ys, widths] = [[], [], []];
+				[depths, alongs, wholes] = [[], [], []];
+			};
 			const [from, to] =
 				Math.abs(s) < 1e-6
 					? [0, right / c]
@@ -285,38 +324,40 @@ export const seaOf = (
 							Math.max((0 + level * s) / c, Math.min(-level * c, bottom - level * c) / s),
 							Math.min((right + level * s) / c, Math.max(-level * c, bottom - level * c) / s),
 						];
-			for (let far = Math.min(from, to); far < Math.max(from, to) + step; far += step) {
-				const run = Math.min(far, Math.max(from, to));
-				const x = box.minX + run * c - level * s;
+			const last = Math.max(from, to);
+			for (let far = Math.min(from, to); far < last + step; far += step) {
+				const run = Math.min(far, last);
+				const x = run * c - level * s;
 				const plain = level * c + run * s;
+				if (spreads[clamp(Math.round(plain / deep), 0, rows - 1)] < least) {
+					end();
+					continue;
+				}
+				lookAt(x, plain);
+				if (evenedBy(darks) < hatch.startsAt - 0.15) {
+					end();
+					continue;
+				}
 				// Drawn up the waves a little beyond where it'd lie level.
-				const flat = clamp(
-					plain * (1 - (bend - 0.55) * 0.5 * evenAt(heights, x, plain)),
-					deep / 2,
-					bottom,
-				);
-				const y = evenAt(places, x, flat);
-				const falls =
-					(evenAt(places, x, flat + deep) - evenAt(places, x, flat - deep)) / (2 * deep);
-				const slope =
-					(evenAt(places, x + wide, flat) - evenAt(places, x - wide, flat)) / (2 * wide);
+				const flat = clamp(plain * (1 - (bend - 0.55) * 0.5 * evenedBy(heights)), deep / 2, bottom);
+				lookAt(x, flat);
+				const y = evenedBy(places);
+				const falls = slopeDown(places);
+				const slope = slopeAcross(places);
 				const between = (Math.abs(falls) * apart) / Math.hypot(c, slope * c + falls * s);
 				const isOut = falls <= 0 || isCrowdedOut(hatch.spacing, line, between);
 				// What crosses the water's own lines is laid only where it's seen from high enough.
 				const seen = Math.abs(s) < 0.2 ? 1 : smooth((falls - 0.35) / 0.5);
-				const dark = isOut ? 0 : evenAt(darks, x, flat) * seen;
-				xs.push(x);
+				const dark = isOut ? 0 : evenedBy(darks) * seen;
+				xs.push(x + box.minX);
 				ys.push(y);
 				depths.push(flat);
 				alongs.push(run);
 				widths.push(isOut ? 0 : widthAt(hatch, line, between, dark));
 				wholes.push(isOut ? 1 : wholeAt(hatch, dark));
 			}
-			if (xs.length > 1) {
-				cuts.push({ line, xs, ys, widths, depths, alongs, wholes });
-			}
+			end();
 		}
-		return cuts;
 	};
 	return {
 		cut,

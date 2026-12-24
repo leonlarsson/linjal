@@ -23,6 +23,9 @@ export interface ICut {
 	wholes?: number[];
 }
 
+/** Takes each line as it's cut, so none has to be held on to. */
+export type TOnCut = (cut: ICut) => void;
+
 /**
  * How far a place is inside something nearer, in px along the page: over 0 it's hidden, and just
  * under 0 it's that far from its edge.
@@ -51,7 +54,7 @@ export const rankOf = (line: number) => {
 	return Math.min(31 - Math.clz32(line & -line), MOST_RANK);
 };
 
-const smooth = (t: number) => {
+export const smooth = (t: number) => {
 	const at = clamp(t, 0, 1);
 	return at * at * (3 - 2 * at);
 };
@@ -162,7 +165,8 @@ export const cutField = (
 	darks: Float32Array,
 	alongs: Float32Array,
 	hatch: IHatch,
-): ICut[] => {
+	onCut: TOnCut,
+) => {
 	const { columns, rows, step, minX, minY } = field;
 	const count = columns * rows;
 	const { across, down } = slopesOf(field, us);
@@ -255,10 +259,14 @@ export const cutField = (
 		}
 	};
 	const found = [0, 0, 0, 0];
+	const round = [0, 0, 0, 0];
 	for (let row = 0; row + 1 < rows; row++) {
 		for (let column = 0; column + 1 < columns; column++) {
 			const k = row * columns + column;
-			const round = [k * 2, (k + 1) * 2 + 1, (k + columns) * 2, k * 2 + 1];
+			round[0] = k * 2;
+			round[1] = (k + 1) * 2 + 1;
+			round[2] = (k + columns) * 2;
+			round[3] = k * 2 + 1;
 			let low = Number.POSITIVE_INFINITY;
 			let high = Number.NEGATIVE_INFINITY;
 			let rank = MOST_RANK;
@@ -291,7 +299,6 @@ export const cutField = (
 	}
 	// Walked from their ends first; what's left goes round.
 	const seen = new Uint8Array(held);
-	const cuts: ICut[] = [];
 	const walk = (from: number) => {
 		const own = { xs: [] as number[], ys: [] as number[], widths: [] as number[] };
 		const broken = { alongs: [] as number[], wholes: [] as number[] };
@@ -316,7 +323,7 @@ export const cutField = (
 			add(from);
 		}
 		if (cut.xs.length > 1) {
-			cuts.push(cut);
+			onCut(cut);
 		}
 	};
 	for (let spot = 0; spot < held; spot++) {
@@ -329,7 +336,6 @@ export const cutField = (
 			walk(spot);
 		}
 	}
-	return cuts;
 };
 
 /** Where a line has to have a point: how far it may turn, run and differ from an even taper. */
@@ -377,7 +383,7 @@ export const knotsOf = (
 	let pw: number[] = [];
 	const end = () => {
 		if (px.length > 1 && isLongEnough(px, py, shortest)) {
-			const run = thinned(px, py, pw, longest);
+			const run = thinned(px, py, pw, { longest, spacing });
 			if (run) {
 				runs.push(run);
 			}
@@ -502,9 +508,55 @@ export const knotsOf = (
 	return runs;
 };
 
+/** The shortest step a line takes, in line spacings: over less it could only double back on itself. */
+const LEAST_STEP = 0.07;
+
+/** The most a line swells or thins for each px it runs, so one that begins in nothing has a point. */
+const MOST_SWELL = 0.8;
+
+/** Thins a line towards where it begins and ends, no faster than a burin leaves the plate. */
+const pointed = (xs: number[], ys: number[], widths: number[], count: number) => {
+	const held = (i: number, by: number) => {
+		const step = Math.hypot(xs[i] - xs[by], ys[i] - ys[by]);
+		widths[i] = Math.min(widths[i], widths[by] + step * MOST_SWELL);
+	};
+	for (let i = 1; i < count; i++) {
+		held(i, i - 1);
+	}
+	for (let i = count - 2; i >= 0; i--) {
+		held(i, i + 1);
+	}
+};
+
+/** Leaves out places closer to the one before than `least`, but never the last. Says how many stay. */
+const keptApart = (xs: number[], ys: number[], widths: number[], least: number) => {
+	let last = 0;
+	for (let i = 1; i < xs.length; i++) {
+		const isEnd = i === xs.length - 1;
+		if (Math.hypot(xs[i] - xs[last], ys[i] - ys[last]) < least) {
+			if (!isEnd || last === 0) {
+				continue;
+			}
+			// The end takes the place of the one it's too close to.
+			last--;
+		}
+		last++;
+		xs[last] = xs[i];
+		ys[last] = ys[i];
+		widths[last] = widths[i];
+	}
+	return last + 1;
+};
+
 /** The fewest of a line's points that keep its course and its taper. */
-const thinned = (xs: number[], ys: number[], widths: number[], longest: number): TRun | null => {
-	const count = xs.length;
+const thinned = (
+	xs: number[],
+	ys: number[],
+	widths: number[],
+	{ longest, spacing }: { longest: number; spacing: number },
+): TRun | null => {
+	const count = keptApart(xs, ys, widths, spacing * LEAST_STEP);
+	pointed(xs, ys, widths, count);
 	const kept = [0];
 	const lengths = [0];
 	let from = 0;
@@ -598,20 +650,19 @@ export const softNoise = (seed: number) => {
  * at the page's edges, where they'd else stop short.
  */
 export const byHand = (
-	cuts: ICut[],
 	strength: number,
 	spacing: number,
 	seed: number,
 	{ maxX, maxY }: { maxX: number; maxY: number },
 ) => {
-	if (strength === 0) {
-		return cuts;
-	}
 	const n1 = softNoise(seed + 71);
 	const n2 = softNoise(seed + 72);
 	const fine = 1 / (spacing * 2.6);
 	const far = 1 / (spacing * 17);
-	for (const { xs, ys, widths } of cuts) {
+	return ({ xs, ys, widths }: ICut) => {
+		if (strength === 0) {
+			return;
+		}
 		for (let i = 0; i < xs.length; i++) {
 			if (widths[i] === 0) {
 				continue;
@@ -626,6 +677,5 @@ export const byHand = (
 			ys[i] += (b * 0.3 + n1(x * far, y * far) * 0.7) * off;
 			widths[i] *= 1 + (a - b) * 0.3 * strength;
 		}
-	}
-	return cuts;
+	};
 };

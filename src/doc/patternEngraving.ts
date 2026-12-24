@@ -21,6 +21,7 @@ import {
 	knotsOf,
 	PER_KNOT,
 	type THides,
+	type TOnCut,
 	type TRun,
 } from "./patternEngravingLines";
 import { hasSky, type TEngravingForm, turnsForms } from "./patternEngravingLook";
@@ -231,6 +232,8 @@ const formOf = (
 						at: placed([c * far * 0.62, s * far * 0.62, (scale - far) * 0.55], radius * 0.45),
 						radius: far * 0.44,
 						out: laid([c, s, 0]),
+						// Each turn lies over the edge of the next one out, however the shell leans.
+						over: (scale - far) * 0.7 * Math.cos(tilt),
 					};
 				},
 				{ count: 260, turn: 0.35, isOpen: true },
@@ -372,6 +375,7 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 		layers.push({ name, color, runs });
 		return runs;
 	};
+	const waver = byHand(engraving.handStrength, size, seed, box);
 	engraving.hatches.forEach((hatch, i) => {
 		const cutWith: IHatch = {
 			spacing: size * hatch.spacing,
@@ -380,13 +384,13 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 			breaksOver: 0.02 + engraving.flicks * 0.22,
 		};
 		const name = i === 0 ? "Lines" : `Cross-hatching ${i}`;
-		const add = (
-			cuts: ICut[],
+		/** Takes lines as they're cut and prints them in an ink, but for what's hidden. */
+		const onto = (
 			hides: THides | null,
 			tone: number,
 			ownEnds?: THides | null,
 			shortest = 0,
-		) => {
+		): TOnCut => {
 			const runs = layerOf(name, rampOf(marks, hatch.tone || tone));
 			const dx = hatch.shiftX * size;
 			const dy = hatch.shiftY * size;
@@ -395,12 +399,11 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 				const off = Math.max(-x - dx, x + dx - box.maxX, -y - dy, y + dy - box.maxY);
 				return off > 0 || !ownEnds ? off : Math.max(off, ownEnds(x, y, z));
 			};
-			for (const cut of byHand(cuts, engraving.handStrength, size, seed, box)) {
-				for (const run of knotsOf(
-					cut,
-					{ hides, ends },
-					{ spacing: cutWith.spacing, longest, shortest },
-				)) {
+			const stops = { hides, ends };
+			const lengths = { spacing: cutWith.spacing, longest, shortest };
+			return (cut) => {
+				waver(cut);
+				for (const run of knotsOf(cut, stops, lengths)) {
 					// A plate laid a little off takes everything on it along.
 					for (let k = 0; k < run.length; k += PER_KNOT) {
 						run[k] += dx;
@@ -408,7 +411,7 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 					}
 					runs.push(run);
 				}
-			}
+			};
 		};
 		if (sheet) {
 			const { field, heights, darks } = sheet;
@@ -422,74 +425,69 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 				us[k] = (y * c - x * s + heights[k] * engraving.bend) / cutWith.spacing + 0.5;
 				alongs[k] = x * c + y * s;
 			}
-			add(cutField(field, us, darks, alongs, cutWith), forms.length > 0 ? hidden() : null, 0);
+			cutField(field, us, darks, alongs, cutWith, onto(forms.length > 0 ? hidden() : null, 0));
 		}
 		if (sea) {
 			const others = forms.length > 0 ? hidden() : null;
 			const hides: THides = (x, y, flat) =>
 				Math.max(sea.hides(x, y, flat), others?.(x, y, 0) ?? -1e6);
-			add(sea.cut(cutWith, degToRad(hatch.angle)), hides, 0);
+			sea.cut(cutWith, degToRad(hatch.angle), onto(hides, 0));
 			if (i === 0 && engraving.outlineStrength > 0) {
 				const wide = engraving.outlineStrength * size * (isPale ? 0.16 : 0.3);
-				add(
-					sea.crests.map((cut) => ({ ...cut, widths: cut.widths.map((width) => width * wide) })),
-					others,
-					0,
-				);
+				const crested = onto(others, 0);
+				for (const cut of sea.crests) {
+					crested({ ...cut, widths: cut.widths.map((width) => width * wide) });
+				}
 			}
 		}
 		if (skyAt && lights.length > 0 && i === 0) {
-			const cuts = cutRays(
+			const others = forms.length > 0 ? hidden() : null;
+			cutRays(
 				options,
 				lights[0],
 				sea ? horizonOf(options) : box.maxY,
 				(...at) => inked(skyAt(...at)),
 				cutWith,
-			);
-			const others = forms.length > 0 ? hidden() : null;
-			add(
-				cuts,
-				sea ? (x, y, z) => Math.max(others?.(x, y, z) ?? -1e6, y - sea.topAt(x)) : others,
-				0,
+				onto(sea ? (x, y, z) => Math.max(others?.(x, y, z) ?? -1e6, y - sea.topAt(x)) : others, 0),
 			);
 		}
 		// On a dark ground the light itself is what there's most ink on: rings close together.
 		if (isOutdoors && isPale && i === 0) {
 			for (const { x, y } of lights) {
 				const others = forms.length > 0 ? hidden() : null;
-				add(
-					diskOf(x, y, DISK * unit, size),
-					(...at) => Math.max(others?.(...at) ?? -1e6, sea ? at[1] - sea.topAt(at[0]) : -1e6),
-					0,
+				diskOf(x, y, DISK * unit, size).forEach(
+					onto(
+						(...at) => Math.max(others?.(...at) ?? -1e6, sea ? at[1] - sea.topAt(at[0]) : -1e6),
+						0,
+					),
 				);
 			}
 		}
 		items.forEach((one, k) => {
 			const form = forms[k];
 			const darkAt = darkAts[k];
-			const cuts = form.cut(cutWith, form.turn + degToRad(hatch.angle), darkAt);
 			const { isOutside } = form;
 			const others = hidden(isOutside ? form : null);
-			add(cuts, others, one.tone, isOutside);
+			const angle = form.turn + degToRad(hatch.angle);
+			form.cut(cutWith, angle, darkAt, onto(others, one.tone, isOutside));
 			if (i > 0 || engraving.outlineStrength === 0) {
 				return;
 			}
-			const round = form.edges().map(({ places, facings, swells }): ICut => {
-				const cut: ICut = { xs: [], ys: [], widths: [], depths: [] };
-				places.forEach(([x, y, z], at) => {
-					cut.xs.push(x);
-					cut.ys.push(y);
-					cut.depths?.push(z + 0.5);
-					cut.widths.push(
-						engraving.outlineStrength *
-							size *
+			const outlined = onto(hidden(isOutside ? form : null, form), one.tone, null, size);
+			for (const { places, facings, swells } of form.edges()) {
+				const widest = engraving.outlineStrength * size;
+				outlined({
+					xs: places.map(([x]) => x),
+					ys: places.map(([, y]) => y),
+					depths: places.map(([, , z]) => z + 0.5),
+					widths: places.map(
+						([x, y, z], at) =>
+							widest *
 							(swells?.[at] ?? 1) *
 							outlineAt(inked(shadeOn(lights, x, y, z, facings[at]))),
-					);
+					),
 				});
-				return cut;
-			});
-			add(round, hidden(isOutside ? form : null, form), one.tone, null, size);
+			}
 		});
 	});
 	return {

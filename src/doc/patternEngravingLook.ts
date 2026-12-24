@@ -7,6 +7,7 @@ import {
 	EngravingFormSchema,
 	EngravingHatchSchema,
 	EngravingLightSchema,
+	EngravingSchema,
 } from "./schema";
 
 /**
@@ -382,6 +383,12 @@ export const withLightTip = (
 		3,
 	),
 	isPlaced: true,
+});
+
+/** What's in its small picture where it's picked: one ball, large. */
+export const PICTURED_ENGRAVING = EngravingSchema.parse({
+	forms: [{ id: "o1", x: 0.46, y: 0.47, size: 0.86, turn: -18, tilt: -20 }],
+	folds: [],
 });
 
 /** The styles as often as each is thrown. */

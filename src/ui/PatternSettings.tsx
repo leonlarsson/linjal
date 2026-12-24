@@ -264,7 +264,7 @@ const drawKindPicture = (
 				weave: DEFAULT_PATTERN.weave,
 				oneLine: DEFAULT_PATTERN.oneLine,
 				opArt: DEFAULT_PATTERN.opArt,
-				engraving: DEFAULT_PATTERN.engraving,
+				engraving: picture.engraving ?? DEFAULT_PATTERN.engraving,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -1509,7 +1509,9 @@ const EngravingLights = ({ settings, ...rest }: IOrbsProps) => {
 			hint="Lights everything from one more side. In a sky it's one more sun."
 			nameOf={() => "Light"}
 			textOf={({ strength, height }) =>
-				`${inPercent(strength)}% bright, ${inPercent(height)}% high`
+				[strength !== 1 && `${inPercent(strength)}% bright`, `${inPercent(height)}% high`]
+					.filter(Boolean)
+					.join(", ")
 			}
 			sampleOf={() => (
 				<LineSample
@@ -3193,9 +3195,9 @@ export const PatternSettings = ({
 								action={keyOf("size", "size")}
 								hint={kind.sizeHint ?? "How large a cell is."}
 								value={settings.size}
-								min={6}
-								max={300}
-								step={1}
+								min={kind.sizeRange?.[0] ?? 6}
+								max={kind.sizeRange?.[1] ?? 300}
+								step={kind.sizeRange && kind.sizeRange[1] < 100 ? 0.5 : 1}
 								suffix="px"
 								onChange={(size) => change({ size })}
 							/>

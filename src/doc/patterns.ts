@@ -21,7 +21,7 @@ import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./
 import { listedMotifs, threadsOn } from "./patternCloth";
 import { ditherIn } from "./patternDither";
 import { engravingIn } from "./patternEngraving";
-import { engravingLook, withEngravingStyle } from "./patternEngravingLook";
+import { engravingLook, PICTURED_ENGRAVING, withEngravingStyle } from "./patternEngravingLook";
 import { heatmapIn } from "./patternHeat";
 import { withLandStyle } from "./patternLandforms";
 import {
@@ -236,6 +236,8 @@ export interface IPatternKind {
 	uses: TPatternSetting[];
 	/** What Size means here, in its tooltip. */
 	sizeHint?: string;
+	/** The least and the most its Size field goes to, where the usual ones say little of it. */
+	sizeRange?: [number, number];
 	/** What `count` counts, for the kinds that use it, what that does, and its range. */
 	countName?: string;
 	countHint?: string;
@@ -257,7 +259,9 @@ export interface IPatternKind {
 	randomSizes: [number, number];
 	randomCounts?: [number, number];
 	/** Its size and count in its small picture where it's picked, and how wide its lines may be there. */
-	picture: { size: number; count?: number; lineWidth?: number };
+	picture: { size: number; count?: number; lineWidth?: number } & Partial<
+		Pick<TPatternOptions, "engraving">
+	>;
 	/**
 	 * The one amount the Simple settings show (`simpleSettingsOf()`): its size, or how many there
 	 * are where that's what tells one from another. Left out, its size if it has one.
@@ -641,38 +645,6 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Violet", colors: ["#16122b", "#efeafc", "#8f6bff", "#ff5fa8"] },
 			{ name: "Olive", colors: ["#efe9d2", "#20261c", "#6f7d2a", "#d99a1c"] },
 			{ name: "Teal", colors: ["#071c22", "#e6f4ee", "#19b5a5", "#ffb53b"] },
-		],
-	},
-	{
-		id: "engraving",
-		name: "Engraving",
-		family: "lines",
-		uses: ["size"],
-		addedIn: 10,
-		sizeHint: "How far apart the lines are.",
-		variants: [
-			{ value: "spheres", label: "Spheres" },
-			{ value: "drapery", label: "Drapery" },
-			{ value: "shells", label: "Shells" },
-			{ value: "knots", label: "Knots" },
-			{ value: "rings", label: "Rings" },
-			{ value: "clouds", label: "Clouds" },
-			{ value: "sea", label: "Sea" },
-		],
-		randomSizes: [7, 11],
-		picture: { size: 3 },
-		simpleOwn: ["engraving.lineStrength"],
-		// The paper, the ink, then a second one for the shadows.
-		colorSets: [
-			{ name: "Ink on paper", colors: ["#f6f1e4", "#1b1a1d"] },
-			{ name: "Blue plate", colors: ["#f3efe2", "#14285a", "#c2402b"] },
-			{ name: "Pale ink", colors: ["#10151f", "#e9e2cf"] },
-			{ name: "Bottle green", colors: ["#eff0e0", "#123d2e"] },
-			{ name: "Umber", colors: ["#f1e6d0", "#3b2418", "#a5502a"] },
-			{ name: "Oxblood", colors: ["#f4ead9", "#5c1220"] },
-			{ name: "Copper", colors: ["#1a1210", "#f0b48a"] },
-			{ name: "Gunmetal", colors: ["#e3e7ea", "#1c2836", "#2f7f93"] },
-			{ name: "Night blue", colors: ["#0d1b33", "#f0e6c8", "#7fb0d8"] },
 		],
 	},
 	{
@@ -1061,6 +1033,40 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		turnsOwnColors: true,
 		keepsBackdrop: true,
 		colorSets: ONE_LINE_COLORS,
+	},
+	{
+		id: "engraving",
+		name: "Engraving",
+		family: "lines",
+		uses: ["size"],
+		addedIn: 10,
+		sizeHint: "How far apart the lines are.",
+		variants: [
+			{ value: "spheres", label: "Spheres" },
+			{ value: "drapery", label: "Drapery" },
+			{ value: "shells", label: "Shells" },
+			{ value: "knots", label: "Knots" },
+			{ value: "rings", label: "Rings" },
+			{ value: "clouds", label: "Clouds" },
+			{ value: "sea", label: "Sea" },
+		],
+		randomSizes: [7, 11],
+		sizeRange: [4, 40],
+		// One ball is what can be read so small.
+		picture: { size: 4.4, engraving: PICTURED_ENGRAVING },
+		simpleOwn: ["engraving.lineStrength"],
+		// The paper, the ink, then a second one for the shadows.
+		colorSets: [
+			{ name: "Ink on paper", colors: ["#f6f1e4", "#1b1a1d"] },
+			{ name: "Blue plate", colors: ["#f3efe2", "#14285a", "#c2402b"] },
+			{ name: "Pale ink", colors: ["#10151f", "#e9e2cf"] },
+			{ name: "Bottle green", colors: ["#eff0e0", "#123d2e"] },
+			{ name: "Umber", colors: ["#f1e6d0", "#3b2418", "#a5502a"] },
+			{ name: "Oxblood", colors: ["#f4ead9", "#5c1220"] },
+			{ name: "Copper", colors: ["#1a1210", "#f0b48a"] },
+			{ name: "Gunmetal", colors: ["#e3e7ea", "#1c2836", "#2f7f93"] },
+			{ name: "Night blue", colors: ["#0d1b33", "#f0e6c8", "#7fb0d8"] },
+		],
 	},
 ];
 

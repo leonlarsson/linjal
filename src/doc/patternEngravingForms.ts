@@ -8,7 +8,9 @@ import {
 	type IHatch,
 	isCrowdedOut,
 	slopesOf,
+	smooth,
 	type THides,
+	type TOnCut,
 	wholeAt,
 	widthAt,
 } from "./patternEngravingLines";
@@ -37,6 +39,8 @@ export type TDarkAt = (
 type TCourse = (share: number) => {
 	at: TPlace3;
 	radius: number;
+	/** How much nearer than it lies it counts as, in px, for what's drawn over what. */
+	over?: number;
 	/** A way off that line which goes with the thing as it turns, for its lines to be told from. */
 	out: TPlace3;
 };
@@ -82,7 +86,7 @@ export interface IForm {
 	/** How far a place is outside it, where its balls alone don't say. */
 	isOutside?: (x: number, y: number) => number;
 	/** The lines of a hatch round it, at an angle to the way it's turned (radians). */
-	cut: (hatch: IHatch, angle: number, darkAt: TDarkAt) => ICut[];
+	cut: (hatch: IHatch, angle: number, darkAt: TDarkAt, onCut: TOnCut) => void;
 }
 
 const cross = (a: TPlace3, b: TPlace3): TPlace3 => [
@@ -196,7 +200,7 @@ export const ballForm = (
 				},
 			];
 		},
-		cut: (hatch, angle, darkAt) => {
+		cut: (hatch, angle, darkAt, onCut) => {
 			// The axis the lines go round: square to them on the page, its top leant towards the viewer.
 			const axis: TPlace3 = [
 				-Math.sin(angle) * Math.cos(tilt),
@@ -208,7 +212,6 @@ export const ballForm = (
 			const darkBy = shadedBy(darkAt);
 			const half = Math.max(Math.ceil((Math.PI * radius) / 2 / hatch.spacing), 3);
 			const apart = Math.PI / 2 / half;
-			const cuts: ICut[] = [];
 			for (let line = -half + 1; line < half; line++) {
 				const up = line * apart;
 				const sin = Math.sin(up);
@@ -256,9 +259,8 @@ export const ballForm = (
 					cut.widths.push(isOut ? 0 : widthAt(hatch, line, between, dark));
 					cut.wholes.push(isOut ? 1 : wholeAt(hatch, dark));
 				}
-				cuts.push(cut);
+				onCut(cut);
 			}
-			return cuts;
 		},
 	};
 };
@@ -330,6 +332,13 @@ const sharedBy = (a: number, b: number): number => (b === 0 ? a : sharedBy(b, a 
 const wrapped = (value: number, around: number) => ((value % around) + around) % around;
 
 /**
+ * How little a tube is still turned to the viewer where its lines end, thinned, at its outline: a
+ * shell's sooner, since its turns lie against each other.
+ */
+const TURNED_AWAY = 0.07;
+const TURNED_AWAY_ON_SHELL = 0.12;
+
+/**
  * A tube along a course, its lines going round it, along it or winding round it at an angle. They
  * keep to their places on it however it's turned: each is told by how far along the tube it is and
  * how far round from where the thing itself says a turn begins (`out`).
@@ -351,11 +360,13 @@ export const tubeForm = (
 	const always = new Float64Array(all * 3);
 	/** How far round it faces the viewer, never more than half a turn from the place before. */
 	const faces = new Float64Array(all);
+	const overs = new Float64Array(all);
 	const outs: TPlace3[] = [];
 	for (let i = 0; i < all; i++) {
 		const one = course(i / count);
 		at.set(one.at, i * 3);
 		radii[i] = one.radius;
+		overs[i] = one.over ?? 0;
 		outs.push(one.out);
 	}
 	for (let i = 0; i < all; i++) {
@@ -390,7 +401,7 @@ export const tubeForm = (
 	}
 	const balls = new Float64Array(all * 4);
 	for (let i = 0; i < all; i++) {
-		balls.set([at[i * 3], at[i * 3 + 1], at[i * 3 + 2], radii[i]], i * 4);
+		balls.set([at[i * 3], at[i * 3 + 1], at[i * 3 + 2] + overs[i], radii[i]], i * 4);
 	}
 	const whole = alongs[count];
 	let known = 0;
@@ -410,6 +421,11 @@ export const tubeForm = (
 		}
 		known = low;
 		return low;
+	};
+	const overAt = (along: number) => {
+		const i = stretchAt(clamp(along, 0, whole));
+		const t = (along - alongs[i]) / (alongs[i + 1] - alongs[i] || 1);
+		return overs[i] + (overs[i + 1] - overs[i]) * t;
 	};
 	/** A place on it, which way it faces, and how it moves for a step along the tube and round it. */
 	const p = new Float64Array(3);
@@ -466,9 +482,10 @@ export const tubeForm = (
 		const along = (whole * i) / shades;
 		const k = stretchAt(along);
 		const t = (along - alongs[k]) / (alongs[k + 1] - alongs[k] || 1);
-		for (let j = k * 4; j < k * 4 + 4; j++) {
-			thrown.push(balls[j] * (1 - t) + balls[j + 4] * t);
+		for (let j = k * 3; j < k * 3 + 3; j++) {
+			thrown.push(at[j] * (1 - t) + at[j + 3] * t);
 		}
+		thrown.push(radii[k] * (1 - t) + radii[k + 1] * t);
 	}
 	return {
 		balls,
@@ -491,15 +508,14 @@ export const tubeForm = (
 					// Where it faces neither way: a little off its side where it thickens.
 					const off = Math.acos(clamp(-deepAt(always) / (Math.hypot(c, s) || 1e-9), -1, 1));
 					surfaceAt(along, Math.atan2(s, c) + side * off);
-					found.places.push([p[0], p[1], p[2]]);
+					found.places.push([p[0], p[1], p[2] + overAt(along)]);
 					found.facings.push([n[0], n[1], n[2]]);
 				}
 				return found;
 			}),
 		],
-		cut: (hatch, angle, darkAt) => {
+		cut: (hatch, angle, darkAt, onCut) => {
 			const darkBy = shadedBy(darkAt);
-			const cuts: ICut[] = [];
 			let thickest = 0;
 			for (const radius of radii) {
 				thickest = Math.max(thickest, radius);
@@ -530,6 +546,7 @@ export const tubeForm = (
 				const own = names > 0 ? wrapped(line, names) : line;
 				return isBack(line) ? names - own : own;
 			};
+			const ends = isClosed ? TURNED_AWAY : TURNED_AWAY_ON_SHELL;
 			const add = (
 				cut: ReturnType<typeof cutOf>,
 				line: number,
@@ -537,8 +554,9 @@ export const tubeForm = (
 				around: number,
 				run: number,
 			) => {
-				surfaceAt(along, around);
-				const isAway = n[2] < -0.05;
+				const radius = surfaceAt(along, around);
+				const facing = n[2];
+				const isAway = facing < ends;
 				let between = 0;
 				if (!isAway) {
 					const tx = round[0] * cos - ahead[0] * sin;
@@ -550,12 +568,18 @@ export const tubeForm = (
 				}
 				cut.xs.push(p[0]);
 				cut.ys.push(p[1]);
-				cut.depths.push(p[2]);
+				// Where it falls away steeply, a line a hair off its course isn't under what it's on.
+				const steep = hatch.spacing * 0.3 * Math.sqrt(Math.max(1 - facing * facing, 0));
+				const lift = Math.min(steep / Math.max(facing, 0.02), radius * (isClosed ? 0.35 : 0.2));
+				cut.depths.push(p[2] + overAt(along) + lift);
 				cut.alongs.push(run);
 				// Last, since asking how dark it is moves the place on.
 				const isOut = isAway || isCrowdedOut(hatch.spacing, line, between);
 				const dark = isOut ? 0 : darkBy(along, wrapped(around, TAU));
-				cut.widths.push(isOut ? 0 : widthAt(hatch, line, between, dark));
+				// Where it's hardly thicker than its lines are apart, they'd be crumbs.
+				const room = smooth((radius / hatch.spacing - 0.5) / 0.6);
+				const rounded = (0.3 + 0.7 * smooth((facing - ends) / 0.2)) * room;
+				cut.widths.push(isOut ? 0 : widthAt(hatch, line, between, dark) * rounded);
 				cut.wholes.push(isOut ? 1 : wholeAt(hatch, dark));
 			};
 			if (isRound) {
@@ -590,7 +614,7 @@ export const tubeForm = (
 							}
 						}
 						if (cut.xs.length > 1) {
-							cuts.push(cut);
+							onCut(cut);
 						}
 					}
 				}
@@ -606,13 +630,14 @@ export const tubeForm = (
 						along += Math.max(STEP / radius, whole / 4000);
 					}
 					add(cut, line, whole, (line * apart - whole * cos) / sin, run);
-					cuts.push(cut);
+					onCut(cut);
 				}
 			}
 			if (mouth && mouth.facing[2] > 0.02) {
-				cuts.push(...cutMouth(mouth, hatch, darkAt));
+				for (const cut of cutMouth(mouth, hatch, darkAt)) {
+					onCut(cut);
+				}
 			}
-			return cuts;
 		},
 	};
 };
@@ -629,12 +654,16 @@ export const joinedForm = (parts: IForm[]): IForm => {
 		mouth: null,
 		shades: all((part) => part.shades),
 		edges: () => parts.flatMap((part) => part.edges()),
-		cut: (hatch, angle, darkAt) => parts.flatMap((part) => part.cut(hatch, angle, darkAt)),
+		cut: (...hatched) => {
+			for (const part of parts) {
+				part.cut(...hatched);
+			}
+		},
 	};
 };
 
 /** Into how many squares each way a form's box is parted, to find what's over a place. */
-const PARTS = 24;
+const PARTS = 36;
 
 /** Which balls reach a place, or come within `spare` of their size or `about` px of it. */
 const nearIn = (
@@ -866,7 +895,7 @@ export const heapForm = (
 			}
 			return all;
 		},
-		cut: (hatch, angle, darkAt) => {
+		cut: (hatch, angle, darkAt, onCut) => {
 			const { field, courses, darks } = measured(darkAt);
 			const { step, columns, minX, minY } = field;
 			const cos = Math.cos(angle);
@@ -879,15 +908,17 @@ export const heapForm = (
 				us[k] = (y * cos - x * sin + courses[k]) / hatch.spacing;
 				alongs[k] = x * cos + y * sin;
 			}
-			const cuts = cutField(field, us, darks, alongs, hatch);
-			// As near as its balls are there, which is what hides what's behind.
-			for (const cut of cuts) {
+			cutField(field, us, darks, alongs, hatch, (cut) => {
+				// As near as its balls are there, which is what hides what's behind.
 				cut.depths = cut.xs.map((x, i) => (cut.widths[i] > 0 ? frontAt(x, cut.ys[i]) : 0));
-			}
-			return cuts;
+				onCut(cut);
+			});
 		},
 	};
 };
+
+/** So far under something, in px, nobody asks how far. */
+const WELL_UNDER = 6;
 
 /** What one form has in front of a place, or how far its edge is, up to `about` px off. */
 const coverOf = ({ balls, reach, mouth }: IForm, about: number) => {
@@ -896,28 +927,32 @@ const coverOf = ({ balls, reach, mouth }: IForm, about: number) => {
 	const maxX = reach.maxX + about;
 	const maxY = reach.maxY + about;
 	const ballsNear = nearIn(balls, { minX, minY, maxX, maxY }, 0, about);
-	/** Whether a ball is cut into by the open end, so its own edge isn't the form's. */
-	const isByMouth = (i: number) => {
-		if (!mouth) {
-			return false;
-		}
-		const { at, radius } = mouth;
-		return Math.hypot(balls[i] - at[0], balls[i + 1] - at[1], balls[i + 2] - at[2]) < radius * 1.3;
-	};
+	/** The balls cut into by the open end, whose own edge isn't the form's. */
+	const byMouth = new Uint8Array(balls.length);
+	for (let i = 0; mouth && i < balls.length; i += 4) {
+		const [x, y, z] = mouth.at;
+		const far = Math.hypot(balls[i] - x, balls[i + 1] - y, balls[i + 2] - z);
+		byMouth[i] = far < mouth.radius * 1.3 ? 1 : 0;
+	}
 	/** `slack` is how much nearer a ball has to be to count as in front, in its own thickness. */
 	return (x: number, y: number, depth: number, slack: number) => {
 		if (x < minX || x > maxX || y < minY || y > maxY) {
 			return -1e6;
 		}
 		let most = -1e6;
-		for (const i of ballsNear(x, y)) {
+		const near = ballsNear(x, y);
+		for (let k = 0; k < near.length && most < WELL_UNDER; k++) {
+			const i = near[k];
+			const r = balls[i + 3];
+			if (balls[i + 2] + r <= depth) {
+				continue;
+			}
 			const dx = x - balls[i];
 			const dy = y - balls[i + 1];
-			const r = balls[i + 3];
 			const left = r * r - dx * dx - dy * dy;
 			if (left <= 0) {
 				// Beside it, and behind where it turns out of sight.
-				if (balls[i + 2] > depth + r * (slack + 0.1) && !isByMouth(i)) {
+				if (balls[i + 2] > depth + r * (slack + 0.1) && !byMouth[i]) {
 					most = Math.max(most, r - Math.sqrt(dx * dx + dy * dy));
 				}
 				continue;
@@ -928,7 +963,7 @@ const coverOf = ({ balls, reach, mouth }: IForm, about: number) => {
 				const { at, facing, radius } = mouth;
 				const past =
 					(x - at[0]) * facing[0] + (y - at[1]) * facing[1] + (front - at[2]) * facing[2];
-				if (past > 0 && isByMouth(i)) {
+				if (past > 0 && byMouth[i]) {
 					if (facing[2] < 0.02) {
 						continue;
 					}
@@ -958,11 +993,12 @@ export const hidesOf = (forms: IForm[], about: number) => {
 	return (but: IForm | null = null, outlined: IForm | null = null): THides =>
 		(x, y, depth) => {
 			let most = -1e6;
-			covers.forEach((cover, i) => {
+			for (let i = 0; i < covers.length; i++) {
 				if (forms[i] !== but) {
-					most = Math.max(most, cover(x, y, depth, forms[i] === outlined ? OUTLINE_SLACK : SLACK));
+					const slack = forms[i] === outlined ? OUTLINE_SLACK : SLACK;
+					most = Math.max(most, covers[i](x, y, depth, slack));
 				}
-			});
+			}
 			return most;
 		};
 };

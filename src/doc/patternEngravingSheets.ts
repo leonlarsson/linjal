@@ -17,6 +17,7 @@ import {
 	rankOf,
 	slopesOf,
 	softNoise,
+	type TOnCut,
 	wholeAt,
 	widthAt,
 } from "./patternEngravingLines";
@@ -251,12 +252,12 @@ export const cutRays = (
 	bottom: number,
 	darkAt: (x: number, y: number, ray: number) => number,
 	hatch: IHatch,
-): ICut[] => {
+	onCut: TOnCut,
+) => {
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const unit = Math.min(width, height);
 	// As many whatever the light's place, so none come and go while it moves.
 	const count = 2 ** Math.ceil(Math.log2((TAU * Math.hypot(width, height)) / hatch.spacing));
-	const cuts: ICut[] = [];
 	const step = 14;
 	for (let line = 0; line < count; line++) {
 		const angle = (TAU * line) / count;
@@ -298,8 +299,7 @@ export const cutRays = (
 			add(to);
 		}
 		if (cut.xs.length > 1) {
-			cuts.push(cut);
+			onCut(cut);
 		}
 	}
-	return cuts;
 };
