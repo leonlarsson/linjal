@@ -783,6 +783,8 @@ interface IItemFieldsProps<T extends { id: string }> {
 	settings: TOwnSetting<T>[];
 	/** Why one of them changes nothing because of the rest of the pattern, by its path. */
 	whyOff?: (path: string) => string | null;
+	/** The pattern it's in, which its settings' own reasons may go by. */
+	whole?: TPatternSettings;
 	keyOf: (path: string, name: string) => ReactNode;
 	onChange: (item: T) => void;
 }
@@ -794,6 +796,7 @@ const ItemFields = <T extends { id: string }>({
 	item,
 	settings: all,
 	whyOff,
+	whole,
 	keyOf,
 	onChange,
 }: IItemFieldsProps<T>) => {
@@ -807,7 +810,7 @@ const ItemFields = <T extends { id: string }>({
 				key={one.path}
 				setting={one}
 				value={second ? (held as Record<string, unknown>)[second] : held}
-				off={one.whyOff?.(item) ?? whyOff?.(one.path) ?? null}
+				off={one.whyOff?.(item, whole) ?? whyOff?.(one.path) ?? null}
 				action={keyOf(`${path}.${item.id}.${one.path}`, `${name} ${one.name.toLowerCase()}`)}
 				onChange={(value) =>
 					onChange({ ...item, [first]: second ? { ...held, [second]: value } : value })
@@ -1204,8 +1207,8 @@ interface IPlacedRowsProps<T extends { id: string; isPlaced: boolean }>
 	/** What's said of one after its name. */
 	textOf: (item: T) => string;
 	sampleOf: (item: T) => ReactNode;
-	/** Why one of them changes nothing because of the rest of the pattern, by its path. */
-	whyOff?: (path: string) => string | null;
+	/** The pattern they're in, for settings of theirs that may do nothing because of the rest of it. */
+	whole?: TPatternSettings;
 	onItemsChange: (items: T[]) => void;
 }
 
@@ -1221,7 +1224,7 @@ const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
 	nameOf,
 	textOf,
 	sampleOf,
-	whyOff,
+	whole,
 	keyOf,
 	onChange,
 	onItemsChange,
@@ -1269,7 +1272,7 @@ const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
 								path={path}
 								item={picked}
 								settings={itemSettings.filter((one) => !isFolded || !one.isUnderAll)}
-								whyOff={whyOff}
+								whole={whole}
 								keyOf={keyOf}
 								onChange={(next) => onItemsChange(withItem(items, { ...next, isPlaced: true }))}
 							/>
@@ -1420,7 +1423,7 @@ const Warps = ({ settings, ...rest }: IOrbsProps) => {
 				`${inPercent(Math.abs(strength))}% strong, ${inPercent(size)}% wide`
 			}
 			sampleOf={(warp) => <WarpSample warp={warp} colors={colors} />}
-			whyOff={(path) => (path === "tone" || path === "accentStrength" ? oneColor(settings) : null)}
+			whole={settings}
 			onItemsChange={(warps) => rest.onChange({ opArt: { ...opArt, warps } })}
 		/>
 	);
@@ -1440,7 +1443,7 @@ const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
 			textOf={({ twist }) =>
 				twist === 0 ? "straight in" : `twisted ${inPercent(Math.abs(twist))}%`
 			}
-			whyOff={(path) => (path === "tone" || path === "accentStrength" ? oneColor(settings) : null)}
+			whole={settings}
 			sampleOf={() => (
 				<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 					<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">

@@ -183,6 +183,33 @@ describe("Op art", () => {
 		expect(shading?.isLeftOut?.(withVariant(START, "tunnel"))).toBe(true);
 	});
 
+	it("never adds a warp or a tunnel that Overall strength holds down, and says when it does", () => {
+		const start = withVariant(START, "tunnel");
+		const flat: TSettings = { ...start, opArt: { ...start.opArt, overallStrength: 0 } };
+		const [end] = flat.opArt.tunnels;
+		const twist = TUNNEL_SETTINGS.find(({ path }) => path === "twist");
+		const warp = OpArtWarpSchema.parse({ id: "w1" });
+		const reasonsIn = (whole: TSettings) =>
+			new Set([
+				twist?.whyOff?.(end, whole),
+				...WARP_SETTINGS.map((one) => one.whyOff?.(warp, whole)),
+			]);
+		expect(reasonsIn(flat)).toEqual(new Set(["Turn up Overall strength first."]));
+		expect(reasonsIn(start)).not.toContain("Turn up Overall strength first.");
+		for (const list of placedListsOf(flat)) {
+			for (const what of list.adds?.map(({ value }) => value) ?? [undefined]) {
+				const { patch } = list.withAdded(undefined, what);
+				expect(patch.opArt?.overallStrength, what ?? list.id).toBe(1);
+				// Clear of the far end too, where it would hardly show.
+				const added = [...(patch.opArt?.warps ?? []), ...(patch.opArt?.tunnels.slice(1) ?? [])];
+				expect(Math.hypot(added[0].x - end.x, added[0].y - end.y)).toBeGreaterThan(0.25);
+			}
+		}
+		// One that's turned down but not off is as someone set it.
+		const low = { ...start, opArt: { ...start.opArt, overallStrength: 0.3 } };
+		expect(placedListsOf(low)[0].withAdded().patch.opArt?.overallStrength).toBe(0.3);
+	});
+
 	it("winds a tunnel that's added, and every one of several that are thrown", () => {
 		const straight = withVariant(START, "tunnel");
 		straight.opArt.tunnels = [{ ...straight.opArt.tunnels[0], twist: 0 }];

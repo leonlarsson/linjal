@@ -49,10 +49,13 @@ export const WARP_ADDS = [
 const hundredths = (value: number) => Math.round(value * 100) / 100;
 const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
-/** The place of those that has most room, the first of them where there's hardly a difference. */
+/** How far from the rest there's room for one more, as a share of the picture. */
+const ENOUGH_ROOM = 0.3;
+
+/** The first place with room for one more, or where they lie close, the one with most. */
 const roomiest = (there: { x: number; y: number }[]) => {
 	const roomAt = ([x, y]: TVec) =>
-		Math.min(...there.map((one) => Math.hypot(one.x - x, one.y - y)), 1);
+		Math.min(...there.map((one) => Math.hypot(one.x - x, one.y - y)), ENOUGH_ROOM);
 	return NEXT_PLACES.reduce((best, place) => (roomAt(place) > roomAt(best) + 0.05 ? place : best));
 };
 
@@ -63,11 +66,12 @@ export const newWarp = (
 	what = "bulge",
 	at?: TVec,
 ): TWarp => {
-	const { warps } = opArt;
+	const { warps, tunnels } = opArt;
 	// Stripes show only what goes on across them.
 	const isStriped = variant === "stripes";
 	const turned = (by: number) => mod(angle + by + 180, 360) - 180;
-	const [x, y] = at ?? roomiest(warps);
+	// Over a tunnel's far end, where the squares are the finest, it would hardly show as what it is.
+	const [x, y] = at ?? roomiest(variant === "tunnel" ? [...warps, ...tunnels] : warps);
 	// Its middle takes a color as the others' do, and the first does.
 	const strongest = warps.length > 0 ? Math.max(...warps.map((one) => one.accentStrength)) : 1;
 	return OpArtWarpSchema.parse({

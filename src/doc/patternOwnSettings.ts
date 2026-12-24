@@ -89,8 +89,11 @@ interface IOwnSetting<T = TSettings> {
 	ownerPath?: string;
 	/** What it's called there, where its whole name would repeat its owner's: "Tint" of Ground tint. */
 	label?: string;
-	/** Why it changes nothing just now, or null when it does. */
-	whyOff?: (settings: T) => string | null;
+	/**
+	 * Why it changes nothing just now, or null when it does. One in a list is asked with the whole
+	 * pattern too, where the reason may lie outside it.
+	 */
+	whyOff?: (settings: T, whole?: TSettings) => string | null;
 	/** Whether it has nothing to do here, or one in a list is of a sort without it: it isn't shown. */
 	isLeftOut?: (settings: T) => boolean;
 	/** Moves something along or draws it over time: only Animate shows it. */
@@ -2223,9 +2226,33 @@ const OP_ART_GROUPS: IOwnGroup[] = [
 ];
 
 const isNoWave = ({ kind }: TWarp) => kind !== "wave";
+/** Why nothing bends an Op art, however strong each warp and twist of it is. */
+const whyNothingBends = (whole?: TSettings) =>
+	whole?.opArt.overallStrength === 0 ? "Turn up Overall strength first." : null;
+
+/** The color that gathers in a warp or round a tunnel: how much, and which. */
+const accentSettings = <T extends { accentStrength: number }>(hint: string): TOwnSetting<T>[] => [
+	percent("accentStrength", "Accent", hint, {
+		whyOff: (_, whole) => (whole ? oneColor(whole) : null),
+	}),
+	{
+		...percent<T>(
+			"tone",
+			"Accent color",
+			"Which color that is: at 0% the second one, at 100% the last.",
+			{
+				ownerPath: "accentStrength",
+				label: "Color",
+				whyOff: ({ accentStrength }, whole) =>
+					(whole ? oneColor(whole) : null) ?? (accentStrength > 0 ? null : "Turn up Accent first."),
+			},
+		),
+		isUnderAll: true,
+	},
+];
 
 /** The settings of each place Op art's figure is bent (`opArt.warps`), the ones reached for first. */
-export const WARP_SETTINGS: TOwnSetting<TWarp>[] = [
+const EACH_WARP_SETTING: TOwnSetting<TWarp>[] = [
 	{
 		type: "choice",
 		path: "kind",
@@ -2289,23 +2316,18 @@ export const WARP_SETTINGS: TOwnSetting<TWarp>[] = [
 		),
 		isUnderAll: true,
 	},
-	percent("accentStrength", "Accent", "How much of a color gathers in its middle."),
-	{
-		...percent<TWarp>(
-			"tone",
-			"Accent color",
-			"Which color that is: at 0% the second one, at 100% the last.",
-			{
-				ownerPath: "accentStrength",
-				label: "Color",
-				whyOff: ({ accentStrength }) => (accentStrength > 0 ? null : "Turn up Accent first."),
-			},
-		),
-		isUnderAll: true,
-	},
+	...accentSettings<TWarp>("How much of a color gathers in its middle."),
 	percent("x", "Across", "How far across the picture its middle is."),
 	percent("y", "Down", "How far down the picture its middle is."),
 ];
+
+/** The same, each saying so when Overall strength holds every warp down to nothing. */
+export const WARP_SETTINGS = EACH_WARP_SETTING.map(
+	(one): TOwnSetting<TWarp> => ({
+		...one,
+		whyOff: (warp, whole) => whyNothingBends(whole) ?? one.whyOff?.(warp, whole) ?? null,
+	}),
+);
 
 /** The settings of each tunnel (`opArt.tunnels`): how it winds, its color, and where its far end is. */
 export const TUNNEL_SETTINGS: TOwnSetting<TTunnel>[] = [
@@ -2313,22 +2335,9 @@ export const TUNNEL_SETTINGS: TOwnSetting<TTunnel>[] = [
 		"twist",
 		"Twist",
 		"How far the way in winds round it. Below 0% it winds the other way, and at 0% it goes straight in.",
-		{ min: -100 },
+		{ min: -100, whyOff: (_, whole) => whyNothingBends(whole) },
 	),
-	percent("accentStrength", "Accent", "How much of a color gathers round it."),
-	{
-		...percent<TTunnel>(
-			"tone",
-			"Accent color",
-			"Which color that is: at 0% the second one, at 100% the last.",
-			{
-				ownerPath: "accentStrength",
-				label: "Color",
-				whyOff: ({ accentStrength }) => (accentStrength > 0 ? null : "Turn up Accent first."),
-			},
-		),
-		isUnderAll: true,
-	},
+	...accentSettings<TTunnel>("How much of a color gathers round it."),
 	percent("x", "Across", "How far across the picture its end is."),
 	percent("y", "Down", "How far down the picture its end is."),
 ];
@@ -2553,6 +2562,17 @@ const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
 	};
 };
 
+/**
+ * An Op art with one more thing that bends it. At no Overall strength it would do nothing, however
+ * it's set, so that goes back to where it starts.
+ */
+const withOneMoreBend = (
+	opArt: TSettings["opArt"],
+	added: Partial<TSettings["opArt"]>,
+): Partial<TSettings> => ({
+	opArt: { ...opArt, ...added, overallStrength: opArt.overallStrength || 1 },
+});
+
 const placedWarpsOf = (settings: TSettings): IPlacedList => {
 	const { opArt } = settings;
 	const { warps } = opArt;
@@ -2574,7 +2594,7 @@ const placedWarpsOf = (settings: TSettings): IPlacedList => {
 		adds: WARP_ADDS,
 		withAdded: (at, what) => {
 			const added = newWarp(settings, freeIdIn(warps, "w"), what, at && [at.x, at.y]);
-			return { patch: withThem([...warps, added]), id: added.id };
+			return { patch: withOneMoreBend(opArt, { warps: [...warps, added] }), id: added.id };
 		},
 		withMoved: (id, x, y) =>
 			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
@@ -2595,7 +2615,7 @@ const placedTunnelsOf = ({ opArt }: TSettings): IPlacedList => {
 		most: MOST_TUNNELS,
 		withAdded: (at) => {
 			const added = newTunnel(tunnels, freeIdIn(tunnels, "t"), at && [at.x, at.y]);
-			return { patch: withThem([...tunnels, added]), id: added.id };
+			return { patch: withOneMoreBend(opArt, { tunnels: [...tunnels, added] }), id: added.id };
 		},
 		withMoved: (id, x, y) =>
 			withThem(
