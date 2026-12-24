@@ -798,6 +798,11 @@
 	cursor: default;
 }
 
+/* One that's greyed by itself; a field that's greyed whole is already faded. */
+.segments:not([data-disabled]) .segment[data-disabled] {
+	color: var(--text-faint);
+}
+
 /* The box round an option that can't be had, which carries the tooltip saying why. */
 .segmentRefused {
 	display: flex;
