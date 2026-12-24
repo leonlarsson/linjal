@@ -22,6 +22,7 @@ import {
 	countStored,
 	deleteStored,
 	type IDocCard,
+	isKnownEmpty,
 	isStored,
 	readCards,
 	readDoc,
@@ -188,8 +189,11 @@ export const keptDocs = async (): Promise<IKeptDoc[]> => {
 	return listed(await readCards().catch(() => []));
 };
 
-/** The same as far as it's known this moment, so a list needn't begin empty. */
-export const keptDocsNow = (): IKeptDoc[] => listed(cardsKept());
+/** The same as far as it's known this moment, so a list needn't begin empty; null when it isn't. */
+export const keptDocsNow = (): IKeptDoc[] | null => {
+	const known = listed(cardsKept());
+	return known.length > 0 || isKnownEmpty() ? known : null;
+};
 
 /** Whether any are kept here, known long before they're all read. */
 export const hasKeptDocs = async () => (await countKeptDocs()) > 0;

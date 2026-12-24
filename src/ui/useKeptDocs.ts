@@ -8,12 +8,9 @@ import { hasKeptDocs, type IKeptDoc, keptDocs, keptDocsNow } from "#/editor/pers
  */
 export const useKeptDocs = (isShown = true) => {
 	/** Null until it's known. */
-	const [kept, setKept] = useState<IKeptDoc[] | null>(() => {
-		const known = keptDocsNow();
-		return known.length > 0 ? known : null;
-	});
+	const [kept, setKept] = useState<IKeptDoc[] | null>(keptDocsNow);
 	/** Whether there are any, known before the list is the first time; null for the moment that takes. */
-	const [hasAny, setHasAny] = useState<boolean | null>(kept && true);
+	const [hasAny, setHasAny] = useState<boolean | null>(kept && kept.length > 0);
 	const read = async () => {
 		const all = await keptDocs();
 		setKept(all);

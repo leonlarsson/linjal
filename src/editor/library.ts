@@ -92,6 +92,21 @@ export const cardsKept = (): IDocCard[] => {
 	}
 };
 
+/**
+ * Whether it's known at once that no documents are kept here: their cards say so, or the app has
+ * never kept anything in this browser. A first visit needn't wait for storage to be set up.
+ */
+export const isKnownEmpty = (): boolean => {
+	try {
+		const cards = localStorage.getItem(CARDS_KEY);
+		return cards === null
+			? !Object.keys(localStorage).some((key) => key.startsWith(`${DATABASE}:`))
+			: cards === "[]";
+	} catch {
+		return false;
+	}
+};
+
 const forgetCards = () => {
 	try {
 		localStorage.removeItem(CARDS_KEY);
@@ -118,7 +133,7 @@ export const readCards = async (): Promise<IDocCard[]> => {
 	const known = cardsKept();
 	const here = known.filter(({ id }) => ids.has(id));
 	if (here.length === ids.size) {
-		if (here.length < known.length) {
+		if (here.length < known.length || ids.size === 0) {
 			keepCards(here);
 		}
 		return here;
