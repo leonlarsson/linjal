@@ -146,10 +146,10 @@ const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 				rosette({
 					id: "r1",
 					x,
-					size: share(2.3, 1.9, 2.5),
+					size: share(2.6, 2.4, 2.9),
 					design: pick(["bloom", "star", "petals"]),
 					petalCount,
-					hole: 0.3,
+					hole: 0.2,
 					density: 0.5,
 					strength: share(0.2, 0.14, 0.26),
 					coloring: "outward",
@@ -202,7 +202,7 @@ const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 				// What's written there still reads: a large one behind, no stronger than a watermark.
 				rosette({
 					id: "r0",
-					size: share(0.5, 0.46, 0.54),
+					size: share(0.48, 0.42, 0.49),
 					design: pick(["petals", "lace", "star", "loops"]),
 					petalCount: pick([16, 12, 14, 18]),
 					hole: 0.16,
