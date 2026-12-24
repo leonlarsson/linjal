@@ -47,7 +47,7 @@ export const overcastOf = (scene: IScene, { id, layering }: Pick<TDeck, "id" | "
 				heaps[y * columns + x] = billows(across, down);
 				const streak =
 					streaks(across * 1.7, down * 1.5) * 0.65 + wisps(across * 5, down * 4) * 0.35;
-				const open = Math.max(streak - 0.56, 0) * (0.5 + (y / rows) * 1.3);
+				const open = Math.max(streak - 0.56, 0) * (0.4 + (y / rows) * 2.3);
 				lights[y * columns + x] = layering * (open * 2.1 - 0.09);
 				continue;
 			}
@@ -145,26 +145,35 @@ export const paintSlopeCloud = (
 ) => {
 	const { screen, columns, horizon } = scene;
 	const steps = screen.steps[SKY];
-	const billows = billowsField(seed);
 	const half = wide / 2;
-	const high = Math.max(wide * 0.06, 1.5);
+	const high = Math.max(wide * 0.075, 1.5);
+	const [heaps, wisps] = [bumpsField(seed + 21), bumpsField(seed + 22)];
 	for (let at = Math.max(Math.floor(x - half), 0); at < x + half && at < columns; at++) {
 		const u = (at - x) / half;
-		// Steepest in the middle, and level where it runs out at either end.
-		const middle = y - side * Math.sin(u * 1.5) * half * 0.44;
-		const full = (1 - u * u) ** 0.8 * (0.6 + waveOf(seed + 5, u * 2.4 + 9) * 0.8);
-		for (let row = Math.floor(middle - high * 2); row < middle + high * 2; row++) {
+		// It climbs the slope in the middle, and runs out level at either end.
+		const middle = y - side * Math.sin(u * 1.5) * half * 0.3;
+		// Its top is heaped, and its underside worn to threads.
+		const full = clamp((1 - Math.abs(u) ** 2.2) * 1.15, 0, 1);
+		const top = high * full * (0.35 + waveOf(seed + 5, u * 3.4 + 9) * 1.1);
+		const under = high * full * (0.3 + waveOf(seed + 6, u * 5.2 + 9) * 0.7);
+		for (let row = Math.floor(middle - top * 1.3) - 1; row < middle + under * 1.8; row++) {
 			if (row < 0 || row >= horizon) {
 				continue;
 			}
-			const v = (row - middle) / high;
-			const rag = billows((at / wide) * 11, (row / wide) * 26) - 0.5;
-			const body = full - Math.abs(v) ** 1.6 * (v > 0 ? 0.75 : 0.5) + rag * 1.5 - 0.2;
-			if (body <= 0 || (body < 0.16 && screen.threshold(at, row) > body / 0.16)) {
+			const v = row < middle ? (middle - row) / (top + 0.1) : (row - middle) / (under + 0.1);
+			const heap = heaps((at / wide) * 13, (row / wide) * 17) - 0.5;
+			const thread = wisps((at / wide) * 9 - (row / wide) * 7, (row / wide) * 58) - 0.5;
+			const body = 1 - v + (row < middle ? heap * 0.7 : thread * 1.5);
+			if (body <= 0 || (body < 0.14 && screen.threshold(at, row) > body / 0.14)) {
 				continue;
 			}
-			const light = 0.78 + rag * 0.5 - v * 0.16;
-			screen.set(at, row, SKY, clamp(Math.round(light * steps), 1, steps));
+			const lie = (middle - row) / high;
+			screen.set(
+				at,
+				row,
+				SKY,
+				clamp(Math.round((0.72 + lie * 0.22 + heap * 0.4) * steps), 2, steps),
+			);
 		}
 	}
 };

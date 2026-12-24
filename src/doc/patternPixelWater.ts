@@ -69,7 +69,7 @@ const stonesField = (seed: number) => {
 };
 
 /** How light a mirror's own tone is for what it shows: more light and dark than water in waves has. */
-const mirrorOf = (lightness: number) => 0.5 + (lightness - 0.36) * 6.6;
+const mirrorOf = (lightness: number) => 0.5 + (lightness - 0.36) * 7.2;
 
 /** How near to a mirror the water is, from 0 where it's stirred to 1. */
 export const stillnessOf = (waterStir: number) => clamp((0.25 - waterStir) / 0.25, 0, 1);
@@ -80,6 +80,8 @@ export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 	const deep = Math.max(rows - horizon, 1);
 	// Hardly stirred, it's a mirror.
 	const still = stillnessOf(waterStir);
+	// Deep in a mirror lie only the large lights and darks, not each fold of a mountain.
+	const blur = still > 0.5 ? Math.max(Math.round(unit * 0.026), 2) : 2;
 	const ramps = {
 		far: palette.rampOf("water", 1) ?? SKY,
 		near: palette.rampOf("water", 0) ?? SKY,
@@ -102,10 +104,10 @@ export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 		// Water runs what it holds together, so single trees far off don't show in it.
 		for (let x = 0; x < columns; x++) {
 			let sum = 0;
-			for (let i = -2; i <= 2; i++) {
+			for (let i = -blur; i <= blur; i++) {
 				sum += over[clamp(x + i, 0, columns - 1)];
 			}
-			held[x] = sum / 5;
+			held[x] = sum / (blur * 2 + 1);
 		}
 		// It holds less of what's over it the steeper it's looked down into.
 		const mirrors = lerp(0.62, 0.3, near ** 0.7) + still * 0.32;
@@ -146,8 +148,15 @@ export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 				continue;
 			}
 			if (shoal > 0.26) {
-				screen.set(x, y, ramps.shoal, clamp(Math.round(Math.min(tone, 2.9) + shoal * 0.9), 0, 4));
-				continue;
+				if (still <= 0.5) {
+					screen.set(x, y, ramps.shoal, clamp(Math.round(Math.min(tone, 2.9) + shoal * 0.9), 0, 4));
+					continue;
+				}
+				// A mirror shows the sky over the shallows too, but where it's shallowest.
+				if (shoal > 0.44 + (ripple - 0.5) * 0.5) {
+					screen.set(x, y, ramps.shoal, clamp(Math.round(tone + shoal * 0.9), 0, 5));
+					continue;
+				}
 			}
 			// Whole tones, but for a narrow way from one to the next, so it's calm.
 			const under = Math.floor(tone);

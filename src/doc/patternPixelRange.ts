@@ -38,9 +38,10 @@ export const rangeTops = (columns: number, { x, foot, tall, seed, roughness }: I
 const massifTops = (columns: number, { x, foot, tall, seed, roughness }: ILong) =>
 	Int16Array.from({ length: columns }, (_, at) => {
 		const u = (at - x) / tall;
-		const away = Math.abs(u) / (u < 0 ? 2.15 : 1.9);
+		// Broad at its top, with summits side by side along it.
+		const away = Math.hypot(u / (u < 0 ? 1.75 : 1.9), 0.13) - 0.05;
 		const slope = clamp(1 - away, 0, 1);
-		const shoulder = (waveOf(seed + 1, u * 1.6 + 20) - 0.5) * 0.2 * Math.min(slope * 3, 1);
+		const shoulder = (waveOf(seed + 1, u * 1.9 + 20) - 0.5) * 0.3 * Math.min(slope * 3, 1);
 		// Bare rock is broken, and the woods lower down lie smooth on it.
 		const teeth =
 			(ridged(waveOf(seed + 2, u * 3.3 + 40)) - 0.5) * 0.2 +
@@ -122,7 +123,11 @@ export const paintRange = (scene: IScene, range: ILong, isMassif = false) => {
 			const streak = ridged(streaks((x / tall) * 7 + t * 2.2, t * 1.6));
 			const gully = streak > 0.99 - snowCover * 0.14 || (snowCover > 0.7 && rock[at] < 0.9);
 			const isSnow =
-				snowCover > 0 && t > 0.06 && t < 0.35 + snowCover * 0.9 && patch > 0.92 - snowCover * 0.75;
+				snowCover > 0 &&
+				(!isMassif || (foot - first - row) / tall > 0.5) &&
+				t > 0.06 &&
+				t < 0.35 + snowCover * 0.9 &&
+				patch > 0.92 - snowCover * 0.75;
 			map[row * columns + x] = gully && isSnow ? 7 : tone + 1;
 		}
 	}

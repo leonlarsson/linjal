@@ -333,13 +333,33 @@ const SORT_NAMES: Record<TPixelThingSort, string> = {
 	undergrowth: "Undergrowth",
 };
 
+/** The looks that have a name of their own, one of them and several. */
+const LOOK_NAMES: Partial<Record<TPixelThing["look"], [string, string]>> = {
+	pine: ["Pine", "Pines"],
+	fir: ["Fir", "Firs"],
+	tall: ["Tall pine", "Tall pines"],
+	spruce: ["Spruce", "Spruces"],
+	young: ["Young spruce", "Young spruces"],
+	broad: ["Broadleaf", "Broadleaves"],
+	palm: ["Palm", "Palms"],
+	cactus: ["Cactus", "Cacti"],
+	cabin: ["Cabin", "Cabins"],
+	lighthouse: ["Lighthouse", "Lighthouses"],
+	sail: ["Sailboat", "Sailboats"],
+	rowing: ["Rowboat", "Rowboats"],
+	canoe: ["Canoe", "Canoes"],
+	headland: ["Headland", "Headlands"],
+	massif: ["Massif", "Massifs"],
+};
+
 export const pixelThingNameOf = ({
 	sort,
 	look,
 	count,
 }: Pick<TPixelThing, "sort" | "look" | "count">) => {
-	const name = sort === "boat" && look === "canoe" ? "Canoe" : SORT_NAMES[sort];
-	return count > 1 && (sort === "tree" || sort === "boat") ? `${name}s` : name;
+	const isSeveral = count > 1 && (sort === "tree" || sort === "boat");
+	const own = LOOK_NAMES[look];
+	return own ? own[isSeveral ? 1 : 0] : `${SORT_NAMES[sort]}${isSeveral ? "s" : ""}`;
 };
 
 /** What can be put in a land, by name. */

@@ -132,11 +132,16 @@ const paintStem = (brush: TBrush, bark: TBark, stem: IStem) => {
 		const [from, to] = [Math.round(middle - half), Math.round(middle + half)];
 		for (let px = from - 2; px <= to + 2; px++) {
 			const s = (px - middle) / half;
+			// Its roots go into the ground at different depths, not along a line.
+			if (up < (waveOf(seed + 7, px / (thick * 0.22)) - 0.3) * thick * 0.7) {
+				continue;
+			}
 			// Moss keeps to the foot and to one side, and stands out over the edge a little.
 			const grows =
 				mosses(px / (thick * 0.42), up / (thick * 0.75)) * 0.75 +
 				tufts(px / 2.6, up / 2.2) * 0.25 +
-				Math.max(1 - up / (thick * 6), 0) * 0.24 -
+				Math.max(1 - Math.abs(up / (thick * 3.2) - 1), 0) * 0.22 -
+				Math.max(1 - up / (thick * 1.1), 0) * 0.3 -
 				s * light * 0.1;
 			const isMossy = moss > 0 && grows > 1.02 - moss * 0.62;
 			const over = isMossy ? Math.round(tufts(px / 1.7 + 40, up / 1.9) * 2 - 0.4) : 0;
@@ -168,6 +173,44 @@ const paintFooting = (brush: TBrush, { x, y, seed }: INearPlant, wide: number, t
 	}
 };
 
+/** A leafy stalk: leaves to either side by turns, smaller towards its top. */
+const paintHerb = (brush: TBrush, { x, y, tall, seed }: INearPlant, sun: number) => {
+	const high = Math.max(Math.round(tall * (0.7 + chanceOf(seed, 1) * 0.6)), 3);
+	const lean = (chanceOf(seed, 2) - 0.5) * 0.6;
+	const apart = Math.max(Math.round(tall * 0.13), 2);
+	for (let up = 0; up <= high; up++) {
+		const cx = Math.round(x + (lean * up * up) / high);
+		brush(cx, y - up, "tree", 1);
+		if (up % apart !== 0 || up < apart) {
+			continue;
+		}
+		const n = up / apart;
+		const reach = (1 - up / high) * tall * 0.2 + 1.5;
+		const size = tall < 9 ? 0 : tall < 40 ? 1 : 2;
+		for (const side of [-1, 1]) {
+			const tone = clamp(1 + sun + Math.floor(chanceOf(seed, n, side + 4) * 2.4), 0, 4);
+			paintLeaf(
+				brush,
+				Math.round(cx + side * reach),
+				y - up,
+				size,
+				chanceOf(seed, n, side + 8),
+				tone,
+			);
+			if (reach > 4) {
+				paintLeaf(
+					brush,
+					Math.round(cx + side * reach * 0.45),
+					y - up + 1,
+					size,
+					0.3,
+					Math.max(tone - 1, 0),
+				);
+			}
+		}
+	}
+};
+
 interface INearTrunk {
 	bark: TBark;
 	moss: number;
@@ -193,7 +236,14 @@ export const paintTrunk = (
 		taper: 0.78,
 	});
 	if (isRooted) {
-		paintFooting(brush, plant, thick * 1.5, thick * 0.3);
+		// What grows round it hides where it goes into the ground.
+		for (let i = 0; i < 7; i++) {
+			const at = plant.x + ((i + 0.5) / 7 - 0.5) * thick * 2.4;
+			const tall = thick * (0.45 + chanceOf(plant.seed, i, 62) * 0.5);
+			const herb = { ...plant, x: Math.round(at), y: plant.y + 2, tall, seed: plant.seed + i };
+			paintHerb(brush, herb, i % 3 === 0 ? 1 : 0);
+		}
+		paintFooting(brush, plant, thick * 1.7, thick * 0.4);
 	}
 };
 
@@ -439,44 +489,72 @@ export const paintSpruce = (brush: TBrush, plant: INearPlant, isRooted: boolean)
 	}
 };
 
-/** A young spruce: a thin leader, and a whorl of light boughs for each year it has grown. */
+/**
+ * A young spruce: a thin leader, and a whorl of light boughs for each year it has grown. No two are
+ * alike: one is slim and one full, one leans, one has lost its lower boughs, and one its top.
+ */
 export const paintYoungSpruce = (brush: TBrush, plant: INearPlant, isRooted: boolean) => {
 	const { x, y, tall, seed, light } = plant;
 	const h = Math.max(Math.round(tall), 5);
-	const apart = Math.max(h * 0.066, 2.2);
+	const luckOf = (n: number) => chanceOf(seed, n, 71);
+	const age = luckOf(1);
+	const full = 0.72 + luckOf(2) * 0.5;
+	const lean = (luckOf(3) - 0.5) * 0.13;
+	const isBroken = luckOf(4) < 0.12 && h > 24;
+	/** How far up its lower boughs are bare. */
+	const bareTo = luckOf(5) < 0.3 ? 0.14 + luckOf(6) * 0.22 : 0;
+	const middleAt = (up: number) =>
+		Math.round(x + lean * up + (waveOf(seed + 72, up / (h * 0.4)) - 0.5) * h * 0.03);
+	const apart = Math.max(h * lerp(0.082, 0.056, age), 2.2);
 	const from = h * 0.05;
-	const lead = h * 0.91;
-	const count = Math.max(Math.floor((lead - from) / apart), 1);
+	const lead = h * 0.975;
+	const whole = isBroken ? h * 0.74 : h;
+	const count = Math.max(Math.round((lead - from) / apart), 1) + 1;
+	const step = (lead - 1.5 - from) / (count - 1);
 	// What's behind, dark: it's thicker low down.
-	for (let up = 0; up < h * 0.66; up++) {
-		const half = h * 0.11 * (1 - up / (h * 0.7)) * (0.6 + chanceOf(seed, up, 31) * 0.7);
+	for (let up = Math.round(h * bareTo); up < h * 0.66; up++) {
+		const half = h * 0.11 * full * (1 - up / (h * 0.7)) * (0.6 + chanceOf(seed, up, 31) * 0.7);
 		for (let dx = -Math.round(half); dx <= half; dx++) {
 			if (chanceOf(seed, dx + 50, up) < 0.86) {
-				brush(x + dx, y - up, "tree", chanceOf(seed, dx + 90, up >> 1) < 0.3 ? 1 : 0);
+				brush(middleAt(up) + dx, y - up, "tree", chanceOf(seed, dx + 90, up >> 1) < 0.3 ? 1 : 0);
 			}
 		}
 	}
-	for (let up = 0; up < h; up++) {
-		brush(x, y - up, up > lead ? "tree" : "ground", up > lead ? 2 : 1);
+	for (let up = 0; up < whole; up++) {
+		const isLeader = up > h * 0.86;
+		brush(middleAt(up), y - up, isLeader ? "tree" : "ground", isLeader ? 2 : 1);
 	}
 	for (let n = 0; n < count; n++) {
+		const up = from + n * step;
 		const t = n / Math.max(count - 1, 1);
+		if (up > whole) {
+			break;
+		}
+		const isBare = t < bareTo;
 		for (const side of n % 2 ? [-1, 0, 1] : [1, 0, -1]) {
 			const luck = chanceOf(seed, n, side + 5);
-			const whole = h * 0.25 * (1 - t) ** 0.85 * (0.62 + luck * 0.6) + 1.5;
-			const long = Math.max(Math.round(side === 0 ? whole * 0.4 : whole), 1);
-			const start = y - from - n * apart - (luck - 0.5) * apart * 0.5;
-			const rise = side === 0 ? -0.35 : lerp(0.12, 0.62, t);
+			// Now and then one is missing.
+			if ((isBare && luck < 0.45) || luck > 0.95) {
+				continue;
+			}
+			const spread = h * 0.25 * full * (1 - t) ** lerp(0.75, 1, age) * (0.62 + luck * 0.6) + 2.4;
+			const long = Math.max(Math.round(side === 0 ? spread * 0.4 : spread * (isBare ? 0.6 : 1)), 1);
+			const start = y - up - (luck - 0.5) * apart * 0.5;
+			const rise = side === 0 ? -0.35 : lerp(lerp(0.2, -0.08, age), 0.62, t);
 			const way = side === 0 ? (luck < 0.5 ? -0.5 : 0.5) : side;
 			for (let i = 0; i <= long; i++) {
 				const s = i / long;
-				const cx = Math.round(x + way * i);
+				const cx = Math.round(middleAt(up) + way * i);
 				const cy = Math.round(start - long * (rise * s - 0.16 * Math.sin(Math.PI * s)));
+				if (isBare) {
+					brush(cx, cy, "ground", 1);
+					continue;
+				}
 				const isTip = s > 0.72;
 				const lit = side * light > 0 ? 1 : 0;
 				brush(cx, cy, "tree", isTip ? 2 + lit : 1 + lit * (s > 0.35 ? 1 : 0));
 				// Twigs stand off it like the teeth of a comb, longest near the stem.
-				const tooth = i % 2 === 0 ? 1 + Math.round((1 - s) * long * 0.16) : 1;
+				const tooth = i % 2 === 0 ? 1 + Math.round((1 - s) * long * 0.16 * full) : 1;
 				for (let k = 1; k <= tooth; k++) {
 					brush(cx, cy + k, "tree", k === 1 && s > 0.3 ? 1 : 0);
 				}
@@ -537,44 +615,6 @@ const paintButterbur = (brush: TBrush, { x, y, tall, seed }: INearPlant) => {
 				const isEdge = dy > high || (dy > 0 && Math.abs(dx) >= reach - 1);
 				const tone = isEdge ? 1 : isRib ? 2 : dy < 0 ? 4 : 3;
 				brush(cx + dx, cy + dy, "tree", tone);
-			}
-		}
-	}
-};
-
-/** A leafy stalk: leaves to either side by turns, smaller towards its top. */
-const paintHerb = (brush: TBrush, { x, y, tall, seed }: INearPlant, sun: number) => {
-	const high = Math.max(Math.round(tall * (0.7 + chanceOf(seed, 1) * 0.6)), 3);
-	const lean = (chanceOf(seed, 2) - 0.5) * 0.6;
-	const apart = Math.max(Math.round(tall * 0.13), 2);
-	for (let up = 0; up <= high; up++) {
-		const cx = Math.round(x + (lean * up * up) / high);
-		brush(cx, y - up, "tree", 1);
-		if (up % apart !== 0 || up < apart) {
-			continue;
-		}
-		const n = up / apart;
-		const reach = (1 - up / high) * tall * 0.2 + 1.5;
-		const size = tall < 9 ? 0 : tall < 40 ? 1 : 2;
-		for (const side of [-1, 1]) {
-			const tone = clamp(1 + sun + Math.floor(chanceOf(seed, n, side + 4) * 2.4), 0, 4);
-			paintLeaf(
-				brush,
-				Math.round(cx + side * reach),
-				y - up,
-				size,
-				chanceOf(seed, n, side + 8),
-				tone,
-			);
-			if (reach > 4) {
-				paintLeaf(
-					brush,
-					Math.round(cx + side * reach * 0.45),
-					y - up + 1,
-					size,
-					0.3,
-					Math.max(tone - 1, 0),
-				);
 			}
 		}
 	}

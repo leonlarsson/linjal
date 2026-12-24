@@ -234,6 +234,62 @@ const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 	ctx.stroke();
 };
 
+/** Which paths are rows of level lines, as pixel art is, found once a path. */
+const levelPaths = new WeakMap<TPath, boolean>();
+
+const isLevel = (path: TPath) => {
+	let known = levelPaths.get(path);
+	if (known === undefined) {
+		known = path.every((segment, i) => {
+			const isStart = i % 2 === 0;
+			const before = path[i - 1];
+			return isStart
+				? segment[0] === "M"
+				: segment[0] === "L" && before[0] === "M" && before[2] === segment[2];
+		});
+		levelPaths.set(path, known);
+	}
+	return known;
+};
+
+/** Whether a group is pixel art's rows and nothing else, each now less than a pixel tall. */
+const hasSmallRows = (
+	{ items, glow, opacity, blend, clips, layers }: IDrawGroup,
+	view: TMatrix,
+) => {
+	const stroke = items[0]?.stroke;
+	return (
+		items.length === 1 &&
+		!!stroke &&
+		stroke.cap === "butt" &&
+		!stroke.dash &&
+		!items[0].fill &&
+		!glow &&
+		opacity === 1 &&
+		blend === "normal" &&
+		!clips?.length &&
+		!layers?.length &&
+		stroke.width * scaleOf(multiply(view, items[0].matrix)) < 1 - 1e-6 &&
+		isOpaque(stroke.paint) &&
+		isLevel(items[0].path)
+	);
+};
+
+/** How much taller rows are drawn under themselves where they're small, in pixels. */
+const ROW_OVERLAP = 1;
+
+/** A group of small rows as it goes under itself: each row reaching under the ones beside it. */
+const withTallerRows = (group: IDrawGroup, view: TMatrix): IDrawGroup => ({
+	...group,
+	items: group.items.map((item) => ({
+		...item,
+		stroke: item.stroke && {
+			...item.stroke,
+			width: item.stroke.width + ROW_OVERLAP / (scaleOf(multiply(view, item.matrix)) || 1),
+		},
+	})),
+});
+
 /**
  * Draws items in order. Surfaces that share an edge would show what's under them along it,
  * since each is smoothed at its edge by itself: so a run of them first gets every outline as
@@ -874,6 +930,22 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 	let at = 0;
 	while (at < groups.length) {
 		const layer = groups[at].layers?.[depth];
+		// Pixel art drawn small: rows that meet inside a pixel of the canvas would each cover a part
+		// of it and let what's behind show as lines, so they all go under themselves first, taller.
+		let rows = at;
+		while (rows < groups.length && hasSmallRows(groups[rows], view)) {
+			rows += 1;
+		}
+		if (rows > at) {
+			for (const group of groups.slice(at, rows)) {
+				drawGroup(ctx, withTallerRows(group, view), view);
+			}
+			for (const group of groups.slice(at, rows)) {
+				drawGroup(ctx, group, view);
+			}
+			at = rows;
+			continue;
+		}
 		if (!layer) {
 			drawGroup(ctx, groups[at], view);
 			at += 1;

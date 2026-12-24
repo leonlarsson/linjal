@@ -45,9 +45,9 @@
 				{
 					"id": "r1",
 					"sort": "range",
-					"x": 0.99,
+					"x": 0.88,
 					"y": 0.535,
-					"size": 0.4,
+					"size": 0.43,
 					"look": "massif",
 					"treeColor": "#5f8094"
 				},
@@ -62,9 +62,9 @@
 				{
 					"id": "c1",
 					"sort": "cloud",
-					"x": 0.615,
-					"y": 0.47,
-					"size": 0.42,
+					"x": 0.77,
+					"y": 0.415,
+					"size": 0.5,
 					"look": "slope"
 				},
 				{
@@ -96,7 +96,7 @@
 				{
 					"id": "t2",
 					"sort": "tree",
-					"x": 0.69,
+					"x": 0.625,
 					"y": 0.83,
 					"size": 0.95,
 					"look": "broad",
@@ -118,45 +118,44 @@
 				{
 					"id": "y1",
 					"sort": "tree",
-					"x": 0.545,
-					"y": 0.87,
-					"size": 0.37,
-					"look": "young",
-					"count": 3
-				},
-				{
-					"id": "y2",
-					"sort": "tree",
-					"x": 0.625,
-					"y": 0.86,
-					"size": 0.42,
-					"look": "young"
-				},
-				{
-					"id": "y3",
-					"sort": "tree",
-					"x": 0.29,
+					"x": 0.53,
 					"y": 0.88,
-					"size": 0.27,
+					"size": 0.4,
 					"look": "young"
 				},
 				{
 					"id": "y5",
 					"sort": "tree",
-					"x": 0.395,
+					"x": 0.455,
+					"y": 0.89,
+					"size": 0.25,
+					"look": "young"
+				},
+				{
+					"id": "y3",
+					"sort": "tree",
+					"x": 0.3,
 					"y": 0.9,
-					"size": 0.24,
+					"size": 0.3,
 					"look": "young",
 					"count": 2
 				},
 				{
 					"id": "y4",
 					"sort": "tree",
-					"x": 0.84,
-					"y": 0.8,
+					"x": 0.8,
+					"y": 0.83,
 					"size": 0.36,
 					"look": "young",
-					"count": 2
+					"count": 3
+				},
+				{
+					"id": "y2",
+					"sort": "tree",
+					"x": 0.41,
+					"y": 0.93,
+					"size": 0.17,
+					"look": "young"
 				},
 				{
 					"id": "p1",
@@ -188,7 +187,7 @@
 				{
 					"id": "k1",
 					"sort": "trunk",
-					"x": 0.93,
+					"x": 0.94,
 					"y": 0.97,
 					"size": 0.085,
 					"moss": 0.6,

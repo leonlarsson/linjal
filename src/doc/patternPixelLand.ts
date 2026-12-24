@@ -48,6 +48,7 @@ import {
 } from "./patternPixelScreen";
 import { type IShore, paintShore, shoalOfShore } from "./patternPixelShore";
 import {
+	bumpsField,
 	bumpsOf,
 	chanceOf,
 	chimneyOf,
@@ -987,11 +988,22 @@ const mirrored = (scene: IScene, pen: TPen, foot: number | Int16Array, share = 1
 	const { palette, screen, columns, rows } = scene;
 	const water = waterRampsOf(scene);
 	const still = stillnessOf(waterStir);
+	const isMirror = still > 0.5;
+	/** The first row anything of it can be seen in, and what breaks it up the farther down it is. */
+	const first = typeof foot === "number" ? foot : foot.reduce((a, b) => Math.min(a, b));
+	const ripples = bumpsField(seed + 95);
 	/** How far aside each row of the picture is pushed, or null where the row is lost. */
 	const pushes: (number | null)[] = [];
 	/** Where a still water shows this by now, for what's nearer to go over. */
 	const seen = new Set<number>();
 	const pushAt = (row: number, down: number) => {
+		if (isMirror) {
+			// Hardly at first, and then in ripples that take a few rows together.
+			const wave = stirred(flow, 1, (again) => waveOf(seed + 96 + again, row * 0.42));
+			const lone = stirred(flow, 2, (again) => chanceOf(seed + 97 + again, row));
+			const reach = Math.min(0.6 + (row - first) * 0.075, 5) * Math.max(scene.unit / 270, 0.6);
+			return Math.round(((wave - 0.5) * 1.5 + (lone - 0.5) * 0.7) * 2 * reach);
+		}
 		// Whole rows of it are lost between the waves, more the farther down.
 		const lost = (0.15 + waterStir * 0.6) * Math.min(down / 14, 1) * (1 - still * 0.96);
 		const luck = stirred(flow, 3, (again) => chanceOf(seed + again, row, 93));
@@ -1021,7 +1033,12 @@ const mirrored = (scene: IScene, pen: TPen, foot: number | Int16Array, share = 1
 			if (px < 0 || px >= columns || py >= rows || !(water.has(screen.ramp[at]) || seen.has(at))) {
 				return;
 			}
-			if (still > 0.5) {
+			if (isMirror) {
+				// Short streaks of water lie across it, more of them the farther down.
+				const streak = ripples(px / (scene.unit * 0.055), row * 0.83);
+				if (streak > 0.9 - Math.min((row - first) / scene.unit, 0.3) * 1.1) {
+					return;
+				}
 				// A mirror shows things in their own colors, a shade deeper.
 				seen.add(at);
 				pen(px, py, [ramp, Math.max(level - 1, 0)]);
@@ -1250,9 +1267,9 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 	if (thing.sort === "tree" && isNearTree(thing.look)) {
 		for (let i = 0; i < thing.count; i++) {
 			// The rest of a row to either side of the first, some behind it and some before.
-			const stray = (chanceOf(seed, i, 6) - 0.5) * tall * 0.2;
-			const at = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2) * tall * 0.46 + stray;
-			const size = i === 0 ? tall : tall * (0.5 + chanceOf(seed, i, 2) * 0.55);
+			const stray = (chanceOf(seed, i, 6) - 0.5) * tall * 0.3;
+			const at = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2) * tall * 0.36 + stray;
+			const size = i === 0 ? tall : tall * (0.38 + chanceOf(seed, i, 2) * 0.55);
 			const one = {
 				...near,
 				x: Math.round(x + at),
