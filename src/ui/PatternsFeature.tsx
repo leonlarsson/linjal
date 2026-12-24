@@ -1,17 +1,14 @@
+import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import { type IPatternExample, MOVING_EXAMPLES } from "#/editor/patternExamples";
-import {
-	DEFAULT_GRID,
-	docOfPicture,
-	type IPatternPicture,
-	patternToLink,
-} from "#/editor/patternLink";
+import { DEFAULT_GRID, docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 import { drawDisplayList, renderToCanvas } from "#/render/drawCanvas";
 import { usePatternList } from "#/render/usePatternList";
 
+import { generatorLinkTo } from "./generatorLink";
 import { Button, IconButton } from "./kit";
 import { usePatternPlayback } from "./usePatternPlayback";
 
@@ -48,11 +45,11 @@ interface ITileProps {
  * it as it is here.
  */
 const Tile = ({ label, name, picture, children }: ITileProps) => (
-	<a href={`/patterns#${patternToLink(picture)}`} className={styles.tile} aria-label={label}>
+	<Link {...generatorLinkTo(picture)} className={styles.tile} aria-label={label}>
 		{children}
 
 		<span className={styles.kind}>{name}</span>
-	</a>
+	</Link>
 );
 
 /** A still pattern, thrown from a seed. */

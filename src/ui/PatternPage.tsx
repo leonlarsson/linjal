@@ -221,7 +221,13 @@ const openingOf = (): IOpening => {
 	const last = inTab ? null : patternFromLink(lastPatternLink(), fallback);
 	const history = inTab?.history ?? (last && startHistory(last));
 	if (fromLink) {
-		return { history: historyFor(fromLink, { history }), fromLink, linked: fromLink };
+		// One picked on another page of the site is no link to go back to: undo has all there was.
+		const isLink = !window.history.state?.isOfferedPattern;
+		return {
+			history: historyFor(fromLink, { history }),
+			fromLink,
+			linked: isLink ? fromLink : null,
+		};
 	}
 	return {
 		history: history ?? startHistory(fallback),

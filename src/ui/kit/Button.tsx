@@ -129,9 +129,10 @@ export const LinkButton = ({ children, href, icon }: ILinkButtonProps) => (
 
 interface IPageButtonProps {
 	children: ReactNode;
-	/** The page of this site it goes to, and what comes after its `#`. */
+	/** The page of this site it goes to, what comes after its `#`, and what that page is told of it. */
 	to: LinkProps["to"];
 	hash?: string;
+	state?: LinkProps["state"];
 	variant?: "primary" | "secondary";
 	/** `lg` for the one main action of a page to read, `md` elsewhere. */
 	size?: "md" | "lg";
@@ -142,6 +143,7 @@ export const PageButton = ({
 	children,
 	to,
 	hash,
+	state,
 	variant = "secondary",
 	size = "md",
 }: IPageButtonProps) => (
@@ -151,6 +153,7 @@ export const PageButton = ({
 		data-size={size}
 		to={to}
 		hash={hash}
+		state={state}
 		activeOptions={{ exact: true }}
 	>
 		<span className={styles.text}>{children}</span>

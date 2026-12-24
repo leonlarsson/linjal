@@ -10,11 +10,12 @@ import {
 	showcaseOfKind,
 } from "#/editor/kindShowcase";
 import { pictureOfExample } from "#/editor/patternExamples";
-import { type IPatternPicture, patternToLink } from "#/editor/patternLink";
+import type { IPatternPicture } from "#/editor/patternLink";
 import { drawDisplayList } from "#/render/drawCanvas";
 import { usePatternList } from "#/render/usePatternList";
 
 import { ExamplePicture, StillPicture } from "./ExamplePicture";
+import { generatorLinkTo } from "./generatorLink";
 import { IconButton, PageButton, TooltipProvider } from "./kit";
 import { PageSwitch } from "./PageSwitch";
 import { SupportLink } from "./SupportLink";
@@ -80,7 +81,7 @@ const LargePicture = ({ picture, isPlaying }: ILargePictureProps) => {
 /** A pattern of the kind as a large tile: a click opens the generator on it. */
 const ShownTile = ({ shown }: { shown: IShownPattern }) => {
 	const tile = useRef<HTMLAnchorElement>(null);
-	const link = useMemo(() => patternToLink(shown.picture), [shown]);
+	const link = useMemo(() => generatorLinkTo(shown.picture), [shown]);
 	const isNear = useIsNear(tile);
 	const [isPlaying, setPlaying] = useState(false);
 	const resting = useRef(0);
@@ -93,9 +94,7 @@ const ShownTile = ({ shown }: { shown: IShownPattern }) => {
 	return (
 		<Link
 			ref={tile}
-			to="/patterns"
-			hash={link}
-			activeOptions={{ exact: true }}
+			{...link}
 			className={styles.tile}
 			aria-label={`Make your own from ${shown.name}`}
 			draggable={false}
@@ -159,7 +158,10 @@ const KindTile = ({ kind, slug }: { kind: TPatternKind; slug: string }) => {
 export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 	const isInBrowser = useHydrated();
 	const navigate = useNavigate();
-	const hash = useLocation({ select: (location) => location.hash });
+	// Not the hash of a link just followed from here, which is on the address before this goes.
+	const hash = useLocation({
+		select: ({ pathname, hash }) => (pathname.startsWith("/patterns/") ? hash : ""),
+	});
 	const isSmall = useMediaQuery("(max-width: 600px)");
 	const isStill = useMediaQuery("(prefers-reduced-motion: reduce)");
 	const [isPaused, setPaused] = useState<boolean | null>(null);
@@ -169,7 +171,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 	const example = exampleOfKind(kind);
 	const picture = useMemo(() => pictureOfExample(example), [example]);
 	const shown = useMemo(() => showcaseOfKind(kind), [kind]);
-	const link = useMemo(() => patternToLink(picture), [picture]);
+	const link = useMemo(() => generatorLinkTo(picture), [picture]);
 	const moves = example.seconds > 0;
 	const isPlaying = moves && isHeroNear && !(isPaused ?? isStill);
 	// A pattern after the # is for the generator, which these addresses once were.
@@ -192,15 +194,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 				<main className={styles.scroller} data-scroll-restoration-id="kind-page">
 					<div ref={hero} className={styles.hero} style={{ background: example.groundColor }}>
 						{/* The same way in as the button under it, which is the one read out. */}
-						<Link
-							to="/patterns"
-							hash={link}
-							activeOptions={{ exact: true }}
-							className={styles.heroLink}
-							tabIndex={-1}
-							aria-hidden
-							draggable={false}
-						>
+						<Link {...link} className={styles.heroLink} tabIndex={-1} aria-hidden draggable={false}>
 							{isInBrowser && <LargePicture picture={picture} isPlaying={isPlaying} />}
 						</Link>
 					</div>
@@ -226,7 +220,13 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 									/>
 								)}
 
-								<PageButton to="/patterns" hash={link} variant="primary" size="lg">
+								<PageButton
+									to={link.to}
+									hash={link.hash}
+									state={link.state}
+									variant="primary"
+									size="lg"
+								>
 									Make your own
 								</PageButton>
 							</div>
