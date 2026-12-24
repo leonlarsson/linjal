@@ -54,10 +54,14 @@ const nudged = (answer, args) => {
 const isExact = (name, args, answer) =>
 	answer === 0 ||
 	!Number.isFinite(answer) ||
-	(["cos", "exp", "cosh"].includes(name) && args[0] === 0) ||
+	(["sin", "cos"].includes(name) && Math.abs(answer) === 1) ||
+	(["exp", "cosh"].includes(name) && args[0] === 0) ||
 	(name === "hypot" && args.filter((arg) => arg !== 0).length < 2) ||
 	(name === "pow" &&
-		(args[1] === 0 || args[1] === 1 || (args[0] === 2 && Number.isInteger(args[1]))));
+		(args[0] === 1 ||
+			args[1] === 0 ||
+			args[1] === 1 ||
+			(args[0] === 2 && Number.isInteger(args[1]))));
 
 for (const name of [
 	...["sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh"],
