@@ -17,6 +17,7 @@ import {
 	rankOf,
 	slopesOf,
 	softNoise,
+	wholeAt,
 	widthAt,
 } from "./patternEngravingLines";
 import { middleOf, type TPatternOptions, throwOfId } from "./patternParts";
@@ -193,10 +194,6 @@ export const clothOf = (options: TPatternOptions, forms: IForm[], lights: ILit[]
 	return { field, heights, darks };
 };
 
-/** Where the sea begins, down the page. */
-export const horizonOf = ({ box, variant, engraving }: TPatternOptions) =>
-	variant === "sea" ? lerp(box.minY, box.maxY, engraving.horizon) : box.maxY;
-
 /** How dark the sky is, by how far off each light is and whether one of its rays passes there. */
 export const skyOf = (options: TPatternOptions, lights: ILit[]) => {
 	const { engraving, box, seed, flowShift } = options;
@@ -264,7 +261,18 @@ export const cutRays = (
 	for (let line = 0; line < count; line++) {
 		const angle = (TAU * line) / count;
 		const [c, s] = [Math.cos(angle), Math.sin(angle)];
-		const cut: ICut = { xs: [], ys: [], widths: [] };
+		const cut = { xs: [], ys: [], widths: [], alongs: [], wholes: [], line } as Required<
+			Pick<ICut, "xs" | "ys" | "widths" | "alongs" | "wholes" | "line">
+		>;
+		const add = (far: number) => {
+			const [x, y] = [light.x + c * far, light.y + s * far];
+			const dark = darkAt(x, y, angle);
+			cut.xs.push(x);
+			cut.ys.push(y);
+			cut.widths.push(widthAt(hatch, line, (far * TAU) / count, dark));
+			cut.wholes.push(wholeAt(hatch, dark));
+			cut.alongs.push(far);
+		};
 		// Where it comes into the box and leaves it again.
 		// Nearer than that its rank is crowded out.
 		const open = (hatch.spacing * count) / (TAU * 2 ** (rankOf(line) + 1));
@@ -284,138 +292,14 @@ export const cutRays = (
 			to = Math.min(to, Math.max(a, b));
 		}
 		for (let far = from; far < to; far += step) {
-			const [x, y] = [light.x + c * far, light.y + s * far];
-			cut.xs.push(x);
-			cut.ys.push(y);
-			cut.widths.push(widthAt(hatch, line, (far * TAU) / count, darkAt(x, y, angle), far));
+			add(far);
 		}
 		if (to > from) {
-			const [x, y] = [light.x + c * to, light.y + s * to];
-			cut.xs.push(x);
-			cut.ys.push(y);
-			cut.widths.push(widthAt(hatch, line, (to * TAU) / count, darkAt(x, y, angle), to));
+			add(to);
 		}
 		if (cut.xs.length > 1) {
 			cuts.push(cut);
 		}
 	}
 	return cuts;
-};
-
-/** One of the waves of a sea, each before the last: its top edge across the page, and its field. */
-export interface IRidge {
-	field: IField;
-	darks: Float32Array;
-	/** The coordinate its lines are laid by, in px. */
-	courses: Float32Array;
-	crestAt: (x: number) => number;
-}
-
-/** How far apart, in px, a wave's top edge is worked out. */
-const CREST_STEP = 4;
-
-/** The most rows of waves there are. */
-const MOST_ROWS = 24;
-
-/** A sea: rows of waves with narrow crests, from the horizon to whoever looks. */
-export const wavesOf = (options: TPatternOptions, lights: ILit[]): IRidge[] => {
-	const { box, engraving, seed, size, flowShift } = options;
-	const { folds, bend } = engraving;
-	const unit = unitOf(box);
-	const top = horizonOf(options);
-	const tall = Math.max(box.maxY - top, 1);
-	const mx = (box.minX + box.maxX) / 2;
-	const toned = tonedBy(engraving);
-	const step = stepFor(size);
-	const swells = folds.map((fold) => {
-		const own = seed * 17 + throwOfId(fold.id) * 101;
-		return { ...fold, n1: softNoise(own + 1), n2: softNoise(own + 2) };
-	});
-	// The largest says how many rows there are; the rest run over them.
-	const apart = Math.max(...folds.map((fold) => fold.size), 0.04);
-	const [n3, n4, n5] = [3, 4, 5].map((k) => softNoise(seed * 17 + k));
-	const count = clamp(Math.round(3.4 / apart ** 0.75), 3, MOST_ROWS);
-	const rows = Array.from({ length: count }, (_, row) => {
-		// Nearer ones are larger and farther apart.
-		const near = ((row + 0.12) / count) ** 1.6;
-		const far = lerp(0.14, 1, near) * unit;
-		const level = top + near * tall;
-		const high = Math.max(...swells.map((one) => one.depth * far * one.size * 0.36), 1);
-		const crestAt = (x: number) => {
-			let up = 0;
-			for (const { size: long, depth, wander, angle, n1, n2 } of swells) {
-				const p = (x - mx) / (far * long) + row * 7.31;
-				const way = row % 2 === 0 ? 1 : -1;
-				const drift = n1(p * 0.35, row * 3.7) * wander * 0.9;
-				const turn = TAU * (p * 0.5 + drift + way * flowShift + (angle / 90) * row);
-				// Steeper on the side it runs to.
-				const at = 0.5 + 0.5 * Math.cos(turn + 0.45 * Math.sin(turn));
-				const lesser = 0.5 + 0.5 * Math.cos(TAU * (p * 1.27 + drift * 2.1 - way * flowShift));
-				const group = 0.72 + 0.5 * n2(p * 0.23, row * 5.1);
-				up += depth * far * long * 0.36 * group * (at ** 2.6 * 0.95 + 0.16 * lesser * lesser);
-			}
-			return level - up;
-		};
-		return { near, far: far * apart, level, high, crestAt };
-	});
-	// Asked for everywhere along it, so worked out at every few px once.
-	const wide = Math.ceil((box.maxX - box.minX) / CREST_STEP) + 5;
-	return rows.map(({ near, far, level, high, crestAt: exactly }, row) => {
-		const known = Float64Array.from({ length: wide }, (_, i) =>
-			exactly(box.minX + (i - 2) * CREST_STEP),
-		);
-		const crestAt = (x: number) => {
-			const at = clamp((x - box.minX) / CREST_STEP + 2, 0, wide - 1.001);
-			const i = Math.floor(at);
-			return known[i] + (known[i + 1] - known[i]) * (at - i);
-		};
-		const next = rows[row + 1];
-		const bottom = next ? next.level : box.maxY;
-		const field = fieldOver(
-			{ ...box, minY: level - high * 1.6, maxY: Math.max(bottom, level) + step },
-			step,
-		);
-		const { columns, rows: down } = field;
-		const courses = new Float32Array(columns * down);
-		const darks = new Float32Array(columns * down);
-		const deep = (next ? next.level - level : tall * 0.3) + high;
-		const ripples = coarseOf(field, 2, (x, y) => [
-			n3((x / far) * 1.4 + row * 3, (y / far) * 3) * 0.05 +
-				n4((x / far) * 3.3, (y / far) * 5 + row) * 0.035,
-			// What the light breaks up on.
-			n5((x / far) * 5 + row, (y / far) * 17),
-		]);
-		for (let column = 0; column < columns; column++) {
-			const x = box.minX + column * step;
-			const crest = crestAt(x);
-			const slope = clamp((crestAt(x + 4) - crestAt(x - 4)) / 8, -1.2, 1.2);
-			const raised = clamp((level - crest) / high, 0, 1);
-			for (let line = 0; line < down; line++) {
-				const k = line * columns + column;
-				const y = field.minY + line * step;
-				const t = clamp((y - crest) / deep, -0.2, 1.6);
-				// Along the crest at the top, level by the foot.
-				const flat = Math.exp(-Math.max(t, 0) * 1.9);
-				const [ripple, broken] = [ripples[0][k] * far, ripples[1][k]];
-				courses[k] = y - (crest - level) * flat * Math.min(bend * 1.8, 1) - ripple * bend * 2;
-				let dark =
-					0.34 +
-					0.5 * Math.exp(-(((t - 0.2) / 0.28) ** 2)) * (0.45 + 0.75 * raised) -
-					0.1 * near -
-					ripples[0][k] * 2.4;
-				// Foam along the tops.
-				dark -= clamp(1 - t * 11, 0, 1) * clamp(raised - 0.45, 0, 1) * 1.7;
-				for (const light of lights) {
-					const aside = clamp((light.x - x) / unit, -1, 1);
-					dark -= slope * aside * 0.55 * flat * light.strength;
-					const broad = 0.05 + near * 0.2;
-					const under = Math.exp(-((aside / broad) ** 2));
-					// Its light on the water, broken by every ripple and shut out behind each wave.
-					dark -= under * clamp(0.32 + broken * 1.1 + t * 0.35, 0, 0.75) * light.strength;
-				}
-				darks[k] = toned(clamp(dark, 0, 1));
-			}
-		}
-		return { field, darks, courses, crestAt };
-	});
 };

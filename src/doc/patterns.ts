@@ -655,6 +655,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "drapery", label: "Drapery" },
 			{ value: "shells", label: "Shells" },
 			{ value: "knots", label: "Knots" },
+			{ value: "rings", label: "Rings" },
 			{ value: "clouds", label: "Clouds" },
 			{ value: "sea", label: "Sea" },
 		],

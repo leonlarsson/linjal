@@ -7,11 +7,12 @@ import {
 	heapForm,
 	hidesOf,
 	type IForm,
+	joinedForm,
 	type TDarkAt,
 	type TPlace3,
 	tubeForm,
 } from "./patternEngravingForms";
-import { darkOn, litBy, unitOf } from "./patternEngravingLight";
+import { darkOn, type ILit, litBy, unitOf } from "./patternEngravingLight";
 import {
 	byHand,
 	cutField,
@@ -22,16 +23,9 @@ import {
 	type THides,
 	type TRun,
 } from "./patternEngravingLines";
-import { hasSky, type TEngravingForm } from "./patternEngravingLook";
-import {
-	clothOf,
-	cutRays,
-	DISK,
-	horizonOf,
-	type ISheet,
-	skyOf,
-	wavesOf,
-} from "./patternEngravingSheets";
+import { hasSky, type TEngravingForm, turnsForms } from "./patternEngravingLook";
+import { horizonOf, seaOf } from "./patternEngravingSea";
+import { clothOf, cutRays, DISK, type ISheet, skyOf } from "./patternEngravingSheets";
 import {
 	atShareOf,
 	backdropOf,
@@ -110,55 +104,118 @@ const inkShape = (name: string, runs: TRun[], color: string, box: IBounds) => {
 	} as Partial<TShape>);
 };
 
+/** How far each link of a chain is turned from the last, on the line they hang along. */
+const CROSSED = Math.PI / 4;
+
+/** One ring, or several each through the next, `radius` from the middle to the far end of all. */
+const chainOf = (
+	links: number,
+	radius: number,
+	{
+		flowed,
+		tilt,
+		placed,
+		laid,
+	}: {
+		flowed: number;
+		tilt: number;
+		placed: (own: TPlace3, z: number) => TPlace3;
+		laid: (own: TPlace3) => TPlace3;
+	},
+): IForm => {
+	const isOne = links === 1;
+	// A link's thickness, its length and how far on the next one is, against its half width.
+	const thick = isOne ? 3 / 7 : 0.25;
+	const long = isOne ? 1 : 1.16;
+	const pitch = 2 * long - 2.5 * thick;
+	const scale = radius / (((links - 1) * pitch) / 2 + long + thick);
+	const sag = isOne ? 0 : 0.16 + 0.085 * Math.min(links - 1, 6);
+	const middles = Array.from({ length: links }, (_, i) => {
+		const angle = links > 1 ? sag * (1 - (2 * i) / (links - 1)) : 0;
+		return { angle, x: 0, y: 0 };
+	});
+	for (let i = 1; i < links; i++) {
+		const way = (middles[i].angle + middles[i - 1].angle) / 2;
+		middles[i].x = middles[i - 1].x + Math.cos(way) * pitch * scale;
+		middles[i].y = middles[i - 1].y + Math.sin(way) * pitch * scale;
+	}
+	const last = middles[links - 1];
+	const lowest = Math.max(...middles.map(({ y }) => y));
+	return joinedForm(
+		middles.map(({ angle, x, y }, i) => {
+			const roll = Math.PI * flowed + (isOne ? 0 : i % 2 === 0 ? CROSSED : -CROSSED);
+			const [ac, as] = [Math.cos(angle), Math.sin(angle)];
+			const [rc, rs] = [Math.cos(roll), Math.sin(roll)];
+			const lift = isOne ? Math.sqrt(Math.sin(tilt + roll) ** 2 + 0.01) : 0.75;
+			/** A way of the link's own: rolled over on its length, then turned to hang with the rest. */
+			const turned = (px: number, py: number): TPlace3 => [
+				px * ac - py * rc * as,
+				px * as + py * rc * ac,
+				py * rs,
+			];
+			return tubeForm(
+				(share) => {
+					const [c, s] = [Math.cos(TAU * share), Math.sin(TAU * share)];
+					const [px, py, pz] = turned(c * long * scale, s * scale);
+					return {
+						at: placed([px + x - last.x / 2, py + y - lowest / 2, pz], scale * (lift + thick)),
+						radius: thick * scale,
+						out: laid(turned(c, s * long)),
+					};
+				},
+				{ count: 96, turn: 0.2, isClosed: true, isMirrored: true },
+			);
+		}),
+	);
+};
+
 /** A thing as the balls it's made of, where it stands in the picture. */
 const formOf = (
 	one: TEngravingForm,
-	{ box, seed, size, variant, engraving }: TPatternOptions,
+	{ box, seed, size, variant, engraving, flowShift }: TPatternOptions,
 ): IForm => {
 	const unit = unitOf(box);
 	const [x, y] = atShareOf(box, [one.x, one.y]);
 	const radius = (one.size * unit) / 2;
 	const [turn, tilt] = [degToRad(one.turn), degToRad(one.tilt)];
-	/** A place of it as it lies in the page: leant back by its tilt, then turned. */
-	const placed = ([px, py, pz]: TPlace3, z: number): TPlace3 => {
+	/** A way of its own as it lies in the page: leant back by its tilt, then turned. */
+	const laid = ([px, py, pz]: TPlace3): TPlace3 => {
 		const ty = py * Math.cos(tilt) - pz * Math.sin(tilt);
 		const tz = py * Math.sin(tilt) + pz * Math.cos(tilt);
 		return [
-			x + px * Math.cos(turn) - ty * Math.sin(turn),
-			y + px * Math.sin(turn) + ty * Math.cos(turn),
-			z + tz,
+			px * Math.cos(turn) - ty * Math.sin(turn),
+			px * Math.sin(turn) + ty * Math.cos(turn),
+			tz,
 		];
 	};
+	/** A place of it in the picture, its middle `z` over the page. */
+	const placed = (own: TPlace3, z: number): TPlace3 => {
+		const [px, py, pz] = laid(own);
+		return [x + px, y + py, z + pz];
+	};
+	// Some turn as the picture flows, by so much that they come to look as they did.
+	const flowed = turnsForms(variant) ? flowShift : 0;
 	switch (one.kind) {
-		case "ring": {
-			const thick = radius * 0.3;
-			const around = radius - thick;
-			return tubeForm(
-				(share) => ({
-					at: placed(
-						[Math.cos(TAU * share) * around, Math.sin(TAU * share) * around, 0],
-						around * Math.abs(Math.sin(tilt)) + thick,
-					),
-					radius: thick,
-				}),
-				{ count: 120, isClosed: true },
-			);
-		}
+		case "ring":
+			return chainOf(Math.round(one.links), radius, { flowed, tilt, placed, laid });
 		case "knot": {
 			const thick = radius * 0.19;
+			const spun = (TAU / 3) * flowed;
 			return tubeForm(
 				(share) => {
 					const a = TAU * share;
 					const far = radius * (0.54 + 0.27 * Math.cos(3 * a));
+					const [c, s] = [Math.cos(2 * a + spun), Math.sin(2 * a + spun)];
 					return {
 						at: placed(
-							[Math.cos(2 * a) * far, Math.sin(2 * a) * far, radius * 0.3 * Math.sin(3 * a)],
+							[c * far, s * far, radius * 0.3 * Math.sin(3 * a)],
 							radius * (0.5 + 0.6 * Math.abs(Math.sin(tilt))),
 						),
 						radius: thick,
+						out: laid([c, s, 0]),
 					};
 				},
-				{ count: 240, isClosed: true },
+				{ count: 240, turn: 0.2, isClosed: true, repeats: 3 },
 			);
 		}
 		case "shell": {
@@ -169,15 +226,14 @@ const formOf = (
 				(share) => {
 					const a = turns * TAU * share;
 					const far = grows ** (a / TAU) * first * scale;
+					const [c, s] = [Math.cos(a), Math.sin(a)];
 					return {
-						at: placed(
-							[Math.cos(a) * far * 0.62, Math.sin(a) * far * 0.62, (scale - far) * 0.55],
-							radius * 0.45,
-						),
+						at: placed([c * far * 0.62, s * far * 0.62, (scale - far) * 0.55], radius * 0.45),
 						radius: far * 0.44,
+						out: laid([c, s, 0]),
 					};
 				},
-				{ count: 260, isOpen: true },
+				{ count: 260, turn: 0.35, isOpen: true },
 			);
 		}
 		case "cloud": {
@@ -224,7 +280,7 @@ const formOf = (
 			);
 		}
 		default:
-			return ballForm(x, y, radius * 0.95, radius, tilt);
+			return ballForm([x, y, radius * 0.95], radius, { turn, tilt });
 	}
 };
 
@@ -247,6 +303,20 @@ const diskOf = (x: number, y: number, radius: number, size: number): ICut[] => {
 /** No line is longer than this from one point to the next, in line spacings. */
 const LONGEST_EDGE = 12;
 
+/** How far an edge is turned from the lights, from 0 right at them to 1 away from them all. */
+const shadeOn = (lights: ILit[], x: number, y: number, z: number, [nx, ny, nz]: TPlace3) => {
+	let lit = 0;
+	for (const light of lights) {
+		const [dx, dy, dz] = [light.x - x, light.y - y, light.z - z];
+		const far = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+		lit += ((dx * nx + dy * ny + dz * nz) / far) * light.strength;
+	}
+	return clamp(0.55 - lit * 0.9, 0, 1);
+};
+
+/** How wide an outline is, in line spacings: a hair in the light, and it swells into the dark. */
+const outlineAt = (shade: number) => 0.07 + 0.42 * shade * shade * (3 - 2 * shade);
+
 /** How fine lines go: so many across a square as large as the picture, however large that is. */
 const MOST_LINES = 440;
 
@@ -265,12 +335,13 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 	const items = engraving.forms;
 	const forms = items.map((one) => formOf(one, options));
 	const isOutdoors = hasSky(variant);
-	const waves = variant === "sea" ? wavesOf(options, lights) : [];
 	const marks = markColorsOf(colors);
 	// A pale ink on a dark ground draws the light, not the dark.
 	const isPale = lightnessOf(marks[0]) > lightnessOf(colors[0]);
 	const inked = (dark: number) => (isPale ? 1 - dark : dark);
-	const hidden = hidesOf(forms);
+	const sea = variant === "sea" ? seaOf(options, lights, inked) : null;
+	const widest = Math.max(1, ...engraving.hatches.map(({ spacing }) => spacing));
+	const hidden = hidesOf(forms, size * widest);
 	const sheet: ISheet | null = isOutdoors ? null : clothOf(options, forms, lights);
 	if (sheet && isPale) {
 		sheet.darks.forEach((dark, k) => {
@@ -287,7 +358,8 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 			? lights.map((light) => ({ ...light, z: light.z + form.shades[2] }))
 			: lights;
 		const darkAt = darkOn(form, isOutdoors ? [form] : forms, own, options, unit, one.darkness);
-		return isPale ? (...at) => 1 - darkAt(...at) : darkAt;
+		// Lifted a little, or in a pale ink they'd only be half lit against the cloth.
+		return isPale ? (...at) => 1 - darkAt(...at) ** 1.35 : darkAt;
 	});
 	const layers: { name: string; color: string; runs: TRun[] }[] = [];
 	/** Where lines of an ink are gathered. */
@@ -305,21 +377,30 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 			spacing: size * hatch.spacing,
 			weight: hatch.weight * engraving.lineStrength,
 			startsAt: hatch.startsAt,
-			breaksOver: 0.02 + engraving.flicks * 0.3,
-			flickLength: size * 4,
+			breaksOver: 0.02 + engraving.flicks * 0.22,
 		};
 		const name = i === 0 ? "Lines" : `Cross-hatching ${i}`;
-		const add = (cuts: ICut[], hides: THides | null, tone: number) => {
+		const add = (
+			cuts: ICut[],
+			hides: THides | null,
+			tone: number,
+			ownEnds?: THides | null,
+			shortest = 0,
+		) => {
 			const runs = layerOf(name, rampOf(marks, hatch.tone || tone));
 			const dx = hatch.shiftX * size;
 			const dy = hatch.shiftY * size;
 			// Nothing's cut past the edge of the page, wherever the plate is laid.
-			const onPage: THides = (x, y, z) => {
+			const ends: THides = (x, y, z) => {
 				const off = Math.max(-x - dx, x + dx - box.maxX, -y - dy, y + dy - box.maxY);
-				return off > 0 || !hides ? off : Math.max(off, hides(x, y, z));
+				return off > 0 || !ownEnds ? off : Math.max(off, ownEnds(x, y, z));
 			};
 			for (const cut of byHand(cuts, engraving.handStrength, size, seed, box)) {
-				for (const run of knotsOf(cut, onPage, longest)) {
+				for (const run of knotsOf(
+					cut,
+					{ hides, ends },
+					{ spacing: cutWith.spacing, longest, shortest },
+				)) {
 					// A plate laid a little off takes everything on it along.
 					for (let k = 0; k < run.length; k += PER_KNOT) {
 						run[k] += dx;
@@ -343,60 +424,32 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 			}
 			add(cutField(field, us, darks, alongs, cutWith), forms.length > 0 ? hidden() : null, 0);
 		}
-		waves.forEach(({ field, darks, courses, crestAt }, k) => {
-			const angle = degToRad(hatch.angle);
-			const [c, s] = [Math.cos(angle), Math.sin(angle)];
-			const us = new Float32Array(darks.length);
-			const alongs = new Float32Array(darks.length);
-			const inks = new Float32Array(darks.length);
-			for (let at = 0; at < us.length; at++) {
-				const x = (at % field.columns) * field.step;
-				us[at] = (courses[at] * c - x * s) / cutWith.spacing + 0.5;
-				alongs[at] = x * c + courses[at] * s;
-				inks[at] = inked(darks[at]);
-			}
-			const before = waves.slice(k + 1);
+		if (sea) {
 			const others = forms.length > 0 ? hidden() : null;
-			add(
-				cutField(field, us, inks, alongs, cutWith),
-				(x, y, z) =>
-					Math.max(
-						crestAt(x) - y,
-						others?.(x, y, z) ?? -1e6,
-						...before.slice(0, 3).map((one) => y - one.crestAt(x)),
-					),
-				0,
-			);
+			const hides: THides = (x, y, flat) =>
+				Math.max(sea.hides(x, y, flat), others?.(x, y, 0) ?? -1e6);
+			add(sea.cut(cutWith, degToRad(hatch.angle)), hides, 0);
 			if (i === 0 && engraving.outlineStrength > 0) {
-				const cut: ICut = { xs: [], ys: [], widths: [] };
-				for (let x = box.minX; x <= box.maxX; x += 5) {
-					cut.xs.push(x);
-					cut.ys.push(crestAt(x));
-					cut.widths.push(engraving.outlineStrength * size * 0.16);
-				}
+				const wide = engraving.outlineStrength * size * (isPale ? 0.16 : 0.3);
 				add(
-					[cut],
-					(x, y, z) =>
-						Math.max(others?.(x, y, z) ?? -1e6, ...before.map((one) => y - one.crestAt(x))),
+					sea.crests.map((cut) => ({ ...cut, widths: cut.widths.map((width) => width * wide) })),
+					others,
 					0,
 				);
 			}
-		});
+		}
 		if (skyAt && lights.length > 0 && i === 0) {
 			const cuts = cutRays(
 				options,
 				lights[0],
-				waves.length > 0 ? horizonOf(options) : box.maxY,
+				sea ? horizonOf(options) : box.maxY,
 				(...at) => inked(skyAt(...at)),
 				cutWith,
 			);
 			const others = forms.length > 0 ? hidden() : null;
 			add(
 				cuts,
-				waves.length > 0
-					? (x, y, z) =>
-							Math.max(others?.(x, y, z) ?? -1e6, ...waves.map((one) => y - one.crestAt(x)))
-					: others,
+				sea ? (x, y, z) => Math.max(others?.(x, y, z) ?? -1e6, y - sea.topAt(x)) : others,
 				0,
 			);
 		}
@@ -406,8 +459,7 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 				const others = forms.length > 0 ? hidden() : null;
 				add(
 					diskOf(x, y, DISK * unit, size),
-					(...at) =>
-						Math.max(others?.(...at) ?? -1e6, ...waves.map((one) => at[1] - one.crestAt(at[0]))),
+					(...at) => Math.max(others?.(...at) ?? -1e6, sea ? at[1] - sea.topAt(at[0]) : -1e6),
 					0,
 				);
 			}
@@ -415,35 +467,29 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 		items.forEach((one, k) => {
 			const form = forms[k];
 			const darkAt = darkAts[k];
-			const cuts = form.cut(cutWith, degToRad(one.turn + hatch.angle), darkAt);
+			const cuts = form.cut(cutWith, form.turn + degToRad(hatch.angle), darkAt);
 			const { isOutside } = form;
 			const others = hidden(isOutside ? form : null);
-			add(
-				cuts,
-				isOutside ? (x, y, z) => Math.max(others(x, y, z), isOutside(x, y)) : others,
-				one.tone,
-			);
+			add(cuts, others, one.tone, isOutside);
 			if (i > 0 || engraving.outlineStrength === 0) {
 				return;
 			}
-			const round = form.edges().map(({ places, facings }): ICut => {
+			const round = form.edges().map(({ places, facings, swells }): ICut => {
 				const cut: ICut = { xs: [], ys: [], widths: [], depths: [] };
 				places.forEach(([x, y, z], at) => {
-					const dark = darkAt(x, y, z, ...facings[at]);
 					cut.xs.push(x);
 					cut.ys.push(y);
 					cut.depths?.push(z + 0.5);
-					cut.widths.push(engraving.outlineStrength * size * (0.05 + 0.2 * dark));
+					cut.widths.push(
+						engraving.outlineStrength *
+							size *
+							(swells?.[at] ?? 1) *
+							outlineAt(inked(shadeOn(lights, x, y, z, facings[at]))),
+					);
 				});
 				return cut;
 			});
-			add(
-				round,
-				isOutside
-					? (x, y, z) => Math.max(others(x, y, z), Math.abs(isOutside(x, y)) - 0.6)
-					: others,
-				one.tone,
-			);
+			add(round, hidden(isOutside ? form : null, form), one.tone, null, size);
 		});
 	});
 	return {

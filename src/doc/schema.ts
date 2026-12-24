@@ -1189,6 +1189,8 @@ export const EngravingFormSchema = z.object({
 	/** How far it's turned in the page, and how far it's leant back from it. */
 	turn: z.number().min(-180).max(180).default(0),
 	tilt: z.number().min(-80).max(80).default(20),
+	/** How many rings hang in each other, for a ring: from two on it's a chain. */
+	links: z.number().int().min(1).max(9).default(1),
 	/** How much darker it is in itself than white plaster, or below 0 lighter. */
 	darkness: z.number().min(-1).max(1).default(0),
 	/** Which ink it's cut in: the second color at 0, the last at 1. */
@@ -1225,7 +1227,7 @@ export const EngravingHatchSchema = z.object({
 	/** How much of the paper it covers where it's darkest. */
 	weight: z.number().min(0).max(0.9).default(0.56),
 	/** How dark it has to be before it begins: 0 nearly everywhere, 1 nowhere. */
-	startsAt: z.number().min(0).max(1).default(0.05),
+	startsAt: z.number().min(0).max(1).default(0.08),
 	/** Which ink it's printed in, on from its form's own: that one at 0, the last color at 1. */
 	tone: z.number().min(0).max(1).default(0),
 	/** How far off its place its plate was printed, in shares of the pattern's size. */

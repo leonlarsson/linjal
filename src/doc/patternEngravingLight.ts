@@ -1,7 +1,7 @@
 import { clamp, type IBounds, TAU } from "#/lib/math";
 
 import type { IForm, TDarkAt } from "./patternEngravingForms";
-import { hasSky } from "./patternEngravingLook";
+import { hasSky, turnsForms } from "./patternEngravingLook";
 import type { TPatternOptions } from "./patternParts";
 
 /**
@@ -23,8 +23,8 @@ export const litBy = ({ box, engraving, flowShift, variant }: TPatternOptions): 
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
 	const unit = Math.min(width, height);
-	// Indoors it's carried round and back; a sun stays where it is.
-	const round = hasSky(variant) ? 0 : LIGHT_ROUND * unit;
+	// It's carried round and back, but where the things themselves turn; a sun stays where it is.
+	const round = hasSky(variant) || turnsForms(variant) ? 0 : LIGHT_ROUND * unit;
 	return engraving.lights.map((one, i) => {
 		const start = i * 2.4;
 		const turn = start + TAU * flowShift;

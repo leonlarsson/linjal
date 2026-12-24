@@ -49,23 +49,52 @@ const drawn = (settings: TSettings) =>
 const pointsIn = (settings: TSettings, box = BOX) =>
 	makePattern({ ...settings, box }).shapes.flatMap(({ points }) => points);
 
+/** How much ink there is in each square of 10 px of a pattern. */
+const inkIn = (settings: TSettings) => {
+	const cells = new Map<string, number>();
+	for (const { points, edges, stroke } of makePattern({ ...settings, box: BOX }).shapes) {
+		const byId = new Map(points.map((point) => [point.id, point]));
+		for (const { a: from, b: to, handleA, handleB } of edges) {
+			const [a, b] = [byId.get(from), byId.get(to)];
+			if (!a || !b || !handleA || !handleB) {
+				continue;
+			}
+			const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.5) + 1;
+			let [lastX, lastY] = [a.x, a.y];
+			for (let i = 1; i <= steps; i++) {
+				const t = i / steps;
+				const u = 1 - t;
+				const [p, q, r, s] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+				const x = p * a.x + q * (a.x + handleA[0]) + r * (b.x + handleB[0]) + s * b.x;
+				const y = p * a.y + q * (a.y + handleA[1]) + r * (b.y + handleB[1]) + s * b.y;
+				const width = ((a.widthShare ?? 1) * u + (b.widthShare ?? 1) * t) * stroke.width;
+				const cell = `${Math.floor(x / 10)} ${Math.floor(y / 10)}`;
+				const ink = Math.hypot(x - lastX, y - lastY) * width;
+				cells.set(cell, (cells.get(cell) ?? 0) + ink);
+				[lastX, lastY] = [x, y];
+			}
+		}
+	}
+	return cells;
+};
+
 describe("an engraved line", () => {
-	const hatch = { spacing: 8, weight: 0.5, startsAt: 0, breaksOver: 0.01, flickLength: 30 };
+	const hatch = { spacing: 8, weight: 0.5, startsAt: 0, breaksOver: 0.01 };
 
 	it("gives its ink to its neighbors as lines crowd, so nothing jumps", () => {
 		const inkAt = (apart: number) => {
 			let ink = 0;
 			for (let line = 1; line <= 256; line++) {
-				ink += widthAt(hatch, line, apart, 0.8, 0);
+				ink += widthAt(hatch, line, apart, 0.8);
 			}
 			return ink / (256 * apart);
 		};
-		let last = widthAt(hatch, 2, 8, 0.8, 0);
+		let last = widthAt(hatch, 2, 8, 0.8);
 		for (let apart = 8; apart > 1; apart -= 0.05) {
 			// As dark all the way, however many of them are left.
 			expect(inkAt(apart)).toBeGreaterThan(0.3);
 			expect(inkAt(apart)).toBeLessThan(0.5);
-			const width = widthAt(hatch, 2, apart, 0.8, 0);
+			const width = widthAt(hatch, 2, apart, 0.8);
 			expect(Math.abs(width - last)).toBeLessThan(0.5);
 			last = width;
 		}
@@ -73,7 +102,7 @@ describe("an engraved line", () => {
 
 	it("is cut right at the edge of what's before it", () => {
 		const cut = { xs: [0, 10, 20, 30], ys: [0, 0, 0, 0], widths: [2, 2, 2, 2] };
-		const runs = knotsOf(cut, (x) => x - 17, 100);
+		const runs = knotsOf(cut, { hides: (x) => x - 17 }, { spacing: 8, longest: 100 });
 		expect(runs).toHaveLength(1);
 		expect(runs[0][runs[0].length - PER_KNOT]).toBeCloseTo(17, 1);
 	});
@@ -96,10 +125,18 @@ describe("Engraving", () => {
 		expect(back?.settings.engraving).toEqual(kept.engraving);
 	});
 
-	it.each(STYLES)("flows and is back after a turn, with no line lost on the way: %s", (variant) => {
+	it.each(STYLES)("flows and looks the same after a turn: %s", (variant) => {
 		const settings = inStyle(variant);
-		expect(drawn({ ...settings, flowShift: 1 })).toBe(drawn(settings));
 		expect(drawn({ ...settings, flowShift: 0.4 })).not.toBe(drawn(settings));
+		// Other lines may have taken the places of those there were, as on a knot turned by a lobe:
+		// what's the same is how much ink there is everywhere.
+		const [before, after] = [inkIn(settings), inkIn({ ...settings, flowShift: 1 })];
+		let [all, off] = [0, 0];
+		for (const cell of new Set([...before.keys(), ...after.keys()])) {
+			all += before.get(cell) ?? 0;
+			off += Math.abs((before.get(cell) ?? 0) - (after.get(cell) ?? 0));
+		}
+		expect(off / all).toBeLessThan(0.02);
 	});
 
 	it.each(STYLES)(
@@ -183,7 +220,15 @@ describe("Engraving", () => {
 		)("$name", ({ list, one }) => {
 			const needsSky = one.path === "rayStrength";
 			const start = {
-				...inStyle(needsSky ? "sea" : list === "folds" ? "drapery" : "shells"),
+				...inStyle(
+					needsSky
+						? "sea"
+						: list === "folds"
+							? "drapery"
+							: one.path === "links"
+								? "rings"
+								: "shells",
+				),
 				colors,
 			};
 			const held = start.engraving[list] as { id: string }[];

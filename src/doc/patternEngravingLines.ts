@@ -15,9 +15,18 @@ export interface ICut {
 	widths: number[];
 	/** How near each place is, in px towards whoever looks; left out for what lies on the page. */
 	depths?: number[];
+	/** Which line it is, how far along itself each place is and how whole it is there (`wholeAt()`). */
+	line?: number;
+	alongs?: number[];
+	/** After how many flicks it's back where it began, for one that goes round. */
+	flicksRound?: number;
+	wholes?: number[];
 }
 
-/** How far a place is under something nearer, in px: over 0 it's hidden. */
+/**
+ * How far a place is inside something nearer, in px along the page: over 0 it's hidden, and just
+ * under 0 it's that far from its edge.
+ */
 export type THides = (x: number, y: number, depth: number) => number;
 
 /** One laying of lines over the forms, and what it takes to be cut. */
@@ -29,8 +38,6 @@ export interface IHatch {
 	/** The darkness it begins at, and how much more it takes until its lines are whole. */
 	startsAt: number;
 	breaksOver: number;
-	/** How long a flick is where a line breaks up, in px. */
-	flickLength: number;
 }
 
 /** The highest rank there is: a line of it is there however close they come. */
@@ -52,16 +59,22 @@ const smooth = (t: number) => {
 /** Below this a line is lifted off the paper, in shares of its spacing. */
 const LEAST = 0.02;
 
+/** The least a line covers before it breaks up instead: thinner, it would only be a gray hair. */
+const THINNEST = 0.075;
+
+/** How whole a line is where it's as dark as `dark`: from 1 it runs on, under it it's in flicks. */
+export const wholeAt = ({ startsAt, breaksOver }: IHatch, dark: number) =>
+	(dark - startsAt) / breaksOver;
+
 /**
  * How wide line number `line` is where all of them lie `apart` px from each other and it's as dark as
- * `dark` (0 to 1), `along` it in px.
+ * `dark` (0 to 1), before it's broken into flicks.
  */
 export const widthAt = (
-	{ spacing, weight, startsAt, breaksOver, flickLength }: IHatch,
+	{ spacing, weight, startsAt }: IHatch,
 	line: number,
 	apart: number,
 	dark: number,
-	along: number,
 ) => {
 	const over = dark - startsAt;
 	if (over <= 0) {
@@ -83,17 +96,28 @@ export const widthAt = (
 	} else {
 		period = Math.min(apart, spacing * 1.5);
 	}
-	// Into the light a line breaks up into flicks, each shorter than the last, and then dots.
-	let whole = 1;
-	const lit = over / breaksOver;
-	if (lit < 1) {
-		const turn = along / flickLength + line * 0.618034;
-		const wave = 1 - Math.abs(2 * (turn - Math.floor(turn)) - 1);
-		whole = smooth((lit + wave - 1) * 2.2);
-	}
-	const cover = weight * (over / (1 - startsAt));
-	const width = cover * period * share * whole;
+	const cover = Math.max(weight * (over / (1 - startsAt)), Math.min(THINNEST, weight));
+	const width = cover * period * share;
 	return width < LEAST * spacing ? 0 : Math.min(width, period * 0.9);
+};
+
+const fraction = (value: number) => value - Math.floor(value);
+
+/** How long a line's flicks are where they first part, in line spacings. */
+export const FLICK_LENGTH = 3.4;
+
+/**
+ * How much of its width a line has where it's broken up, `along` it in flicks. Each flick has a
+ * lightness of its own at which it goes, spread evenly over the paper (so neighbors never go
+ * together or line up), and draws in to a dot before it does.
+ */
+const flickAt = (line: number, along: number, whole: number, flicksRound: number) => {
+	const at = along + line * 0.618034;
+	const flick = Math.floor(at);
+	const own = flicksRound > 0 ? flick - Math.floor(flick / flicksRound) * flicksRound : flick;
+	const goes = fraction(own * 0.7548776662 + line * 0.569840291);
+	const half = (whole * 1.95 - goes * 0.95) * 0.7;
+	return half <= 0 ? 0 : smooth((half - Math.abs(at - flick - 0.5)) / 0.2);
 };
 
 /** Whether a line isn't there at all where all of them lie `apart` px from each other. */
@@ -182,6 +206,9 @@ export const cutField = (
 	const xs = new Float32Array(held);
 	const ys = new Float32Array(held);
 	const widths = new Float32Array(held);
+	const runs = new Float32Array(held);
+	const wholes = new Float32Array(held);
+	const lines = new Int32Array(held);
 	const before = new Int32Array(held).fill(-1);
 	const after = new Int32Array(held).fill(-1);
 	for (let side = 0; side < sides; side++) {
@@ -200,13 +227,11 @@ export const cutField = (
 			const spot = starts[side] + i;
 			xs[spot] = minX + (column + (isDown ? 0 : t)) * step;
 			ys[spot] = minY + (row + (isDown ? t : 0)) * step;
-			widths[spot] = widthAt(
-				hatch,
-				line,
-				1 / (steep[a] + (steep[b] - steep[a]) * t + 1e-9),
-				darks[a] + (darks[b] - darks[a]) * t,
-				alongs[a] + (alongs[b] - alongs[a]) * t,
-			);
+			const dark = darks[a] + (darks[b] - darks[a]) * t;
+			widths[spot] = widthAt(hatch, line, 1 / (steep[a] + (steep[b] - steep[a]) * t + 1e-9), dark);
+			wholes[spot] = wholeAt(hatch, dark);
+			runs[spot] = alongs[a] + (alongs[b] - alongs[a]) * t;
+			lines[spot] = line;
 		}
 	}
 	const spotOn = (side: number, line: number) => {
@@ -268,22 +293,27 @@ export const cutField = (
 	const seen = new Uint8Array(held);
 	const cuts: ICut[] = [];
 	const walk = (from: number) => {
-		const cut: ICut = { xs: [], ys: [], widths: [] };
+		const own = { xs: [] as number[], ys: [] as number[], widths: [] as number[] };
+		const broken = { alongs: [] as number[], wholes: [] as number[] };
+		const cut: ICut = { ...own, ...broken, line: lines[from] };
+		const add = (spot: number) => {
+			own.xs.push(xs[spot]);
+			own.ys.push(ys[spot]);
+			own.widths.push(widths[spot]);
+			broken.alongs.push(runs[spot]);
+			broken.wholes.push(wholes[spot]);
+		};
 		let last = -1;
 		let here = from;
 		while (here >= 0 && !seen[here]) {
 			seen[here] = 1;
-			cut.xs.push(xs[here]);
-			cut.ys.push(ys[here]);
-			cut.widths.push(widths[here]);
+			add(here);
 			const next = after[here] === last ? before[here] : after[here];
 			last = here;
 			here = next;
 		}
 		if (here === from && cut.xs.length > 2) {
-			cut.xs.push(xs[from]);
-			cut.ys.push(ys[from]);
-			cut.widths.push(widths[from]);
+			add(from);
 		}
 		if (cut.xs.length > 1) {
 			cuts.push(cut);
@@ -313,21 +343,40 @@ const TAPER_SLACK = 0.18;
 export type TRun = number[];
 export const PER_KNOT = 7;
 
+/** Whether a line gets farther than so many px from where it begins. */
+const isLongEnough = (xs: number[], ys: number[], least: number) =>
+	least === 0 || xs.some((x, i) => Math.hypot(x - xs[0], ys[i] - ys[0]) > least);
+
+/** How near something in front of it a line begins to thin, in line spacings, and how thin it ends. */
+const NEAR = 0.6;
+const THINNED = 0.3;
+
+/** How finely a line is walked where it's in flicks or thins before an edge, in line spacings. */
+const FINE = 0.28;
+
+/** What keeps a line from being drawn everywhere it was cut. */
+export interface IStops {
+	/** What's in front of it: it thins towards the edge of that, and ends under its outline. */
+	hides?: THides | null;
+	/** Where its own surface or the page ends, as `THides` says it: it's cut there as wide as it is. */
+	ends?: THides | null;
+}
+
 /**
- * A cut line as runs of knots, one for each stretch that's on the paper: `hides` says how far
- * a place is under something nearer (over 0 it's hidden), and a line is cut right where it goes in.
+ * A cut line as runs of knots, one for each stretch that's on the paper: broken into flicks where
+ * it's light, thinned towards whatever stands before it, and cut right where it goes under.
  */
 export const knotsOf = (
-	{ xs, ys, widths, depths }: ICut,
-	hides: THides | null,
-	longest: number,
+	{ xs, ys, widths, depths, alongs, wholes, line = 0, flicksRound = 0 }: ICut,
+	{ hides, ends }: IStops,
+	{ spacing, longest, shortest = 0 }: { spacing: number; longest: number; shortest?: number },
 ): TRun[] => {
 	const runs: TRun[] = [];
 	let px: number[] = [];
 	let py: number[] = [];
 	let pw: number[] = [];
 	const end = () => {
-		if (px.length > 1) {
+		if (px.length > 1 && isLongEnough(px, py, shortest)) {
 			const run = thinned(px, py, pw, longest);
 			if (run) {
 				runs.push(run);
@@ -337,61 +386,117 @@ export const knotsOf = (
 		py = [];
 		pw = [];
 	};
-	// Where it's lifted it doesn't matter what's in front.
-	const hiddenAt = (i: number) =>
-		hides && widths[i] > 0 ? hides(xs[i], ys[i], depths?.[i] ?? 0) : -1;
-	let covered = hiddenAt(0);
-	for (let i = 0; i < xs.length; i++) {
-		if (i > 0) {
-			const next = hiddenAt(i);
-			if (hides && covered > 0 !== next > 0 && widths[i] > 0 && widths[i - 1] > 0) {
+	const zone = NEAR * spacing;
+	const fine = FINE * spacing;
+	const flick = 1 / (FLICK_LENGTH * spacing);
+	// How far under something each place asked about is, and how near it is to going there.
+	let under = -1e6;
+	const lookAt = (x: number, y: number, depth: number) => {
+		under = hides ? hides(x, y, depth) : -1e6;
+		return ends ? Math.max(under, ends(x, y, depth)) : under;
+	};
+	/** Its width with all that's taken off it, at a share of the way over a piece of it. */
+	const thinAt = (width: number, i: number, t: number) => {
+		let own = width;
+		if (own > 0 && alongs && wholes) {
+			const whole = wholes[i - 1] + (wholes[i] - wholes[i - 1]) * t;
+			if (whole < 1) {
+				const along = alongs[i - 1] + (alongs[i] - alongs[i - 1]) * t;
+				own *= flickAt(line, along * flick, whole, flicksRound);
+			}
+		}
+		return under > -zone ? own * (THINNED + (1 - THINNED) * smooth(-under / zone)) : own;
+	};
+	const first = widths[0] > 0 ? lookAt(xs[0], ys[0], depths?.[0] ?? 0) : -1;
+	let covered = first;
+	let nearness = under;
+	/** Where it is now, and how wide it is there. */
+	let hx = xs[0];
+	let hy = ys[0];
+	let ht = 0;
+	let isFirst = true;
+	let wide = xs.length > 1 ? thinAt(widths[0], 1, 0) : 0;
+	const put = (x: number, y: number, width: number) => {
+		if (width > 0) {
+			if (px.length === 0 && wide === 0 && !isFirst) {
+				// Up from nothing.
+				px.push((x + hx) / 2);
+				py.push((y + hy) / 2);
+				pw.push(0);
+			}
+			px.push(x);
+			py.push(y);
+			pw.push(width);
+		} else if (px.length > 0) {
+			px.push((x + hx) / 2);
+			py.push((y + hy) / 2);
+			pw.push(0);
+			end();
+		}
+	};
+	if (covered <= 0) {
+		put(hx, hy, wide);
+	}
+	isFirst = false;
+	for (let i = 1; i < xs.length; i++) {
+		const [ax, ay, aw] = [xs[i - 1], ys[i - 1], widths[i - 1]];
+		const [bx, by, bw] = [xs[i], ys[i], widths[i]];
+		const from = depths?.[i - 1] ?? 0;
+		const deep = (depths?.[i] ?? 0) - from;
+		const last = bw > 0 ? lookAt(bx, by, from + deep) : -1;
+		const lastUnder = bw > 0 ? under : -1e6;
+		const isBroken = (wholes?.[i] ?? 1) < 1 || (wholes?.[i - 1] ?? 1) < 1;
+		const isNear = Math.max(nearness, lastUnder) > -zone - fine * 2 && covered <= 0 && last <= 0;
+		const long = Math.sqrt((bx - ax) ** 2 + (by - ay) ** 2);
+		const isFine = (aw > 0 || bw > 0) && (isBroken || isNear || covered > 0 !== last > 0);
+		const steps = isFine ? Math.max(Math.ceil(long / fine), 1) : 1;
+		for (let step = 1; step <= steps; step++) {
+			const t = step / steps;
+			const isLast = step === steps;
+			const [x, y] = isLast ? [bx, by] : [ax + (bx - ax) * t, ay + (by - ay) * t];
+			const plain = isLast ? bw : aw > 0 && bw > 0 ? aw + (bw - aw) * t : 0;
+			let next = last;
+			if (isLast) {
+				under = lastUnder;
+			} else {
+				next = plain > 0 ? lookAt(x, y, from + deep * t) : -1;
+			}
+			const width = next > 0 ? 0 : thinAt(plain, i, t);
+			if (covered > 0 !== next > 0 && plain > 0 && aw > 0) {
 				// Halved until it's right at the edge.
+				const kept = under;
 				let [low, high] = [0, 1];
-				for (let turn = 0; turn < 9; turn++) {
+				for (let turn = 0; turn < 8; turn++) {
 					const middle = (low + high) / 2;
-					const there = hides(
-						xs[i - 1] + (xs[i] - xs[i - 1]) * middle,
-						ys[i - 1] + (ys[i] - ys[i - 1]) * middle,
-						depths ? depths[i - 1] + (depths[i] - depths[i - 1]) * middle : 0,
-					);
+					const at = ht + (t - ht) * middle;
+					const there = lookAt(ax + (bx - ax) * at, ay + (by - ay) * at, from + deep * at);
 					if (there > 0 === covered > 0) {
 						low = middle;
 					} else {
 						high = middle;
 					}
 				}
-				const width = widths[i - 1] + (widths[i] - widths[i - 1]) * low;
-				if (width > 0) {
-					px.push(xs[i - 1] + (xs[i] - xs[i - 1]) * low);
-					py.push(ys[i - 1] + (ys[i] - ys[i - 1]) * low);
-					pw.push(width);
+				const at = ht + (t - ht) * low;
+				const own = thinAt(aw + (bw - aw) * at, i, at);
+				if (own > 0 && (covered > 0 || px.length > 0)) {
+					px.push(ax + (bx - ax) * at);
+					py.push(ay + (by - ay) * at);
+					pw.push(own);
 				}
+				under = kept;
 				if (next > 0) {
 					end();
 				}
 			}
-			covered = next;
-		}
-		if (covered > 0) {
-			end();
-			continue;
-		}
-		if (widths[i] > 0) {
-			if (px.length === 0 && i > 0 && widths[i - 1] === 0) {
-				// Up from nothing.
-				px.push((xs[i] + xs[i - 1]) / 2);
-				py.push((ys[i] + ys[i - 1]) / 2);
-				pw.push(0);
+			if (next > 0) {
+				end();
+			} else {
+				put(x, y, width);
 			}
-			px.push(xs[i]);
-			py.push(ys[i]);
-			pw.push(widths[i]);
-		} else if (px.length > 0) {
-			px.push((xs[i] + xs[i - 1]) / 2);
-			py.push((ys[i] + ys[i - 1]) / 2);
-			pw.push(0);
-			end();
+			[hx, hy, ht, wide, covered] = [x, y, t, width, next];
 		}
+		ht = 0;
+		nearness = lastUnder;
 	}
 	end();
 	return runs;

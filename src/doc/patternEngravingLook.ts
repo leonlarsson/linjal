@@ -24,6 +24,9 @@ type TThrown = Omit<TPatternOptions, "box">;
 /** Its styles that are out of doors: a sky with its light in it, and no cloth. */
 export const hasSky = (variant: string) => variant === "clouds" || variant === "sea";
 
+/** Its styles where the things themselves turn as it flows, under a light that stays. */
+export const turnsForms = (variant: string) => variant === "knots" || variant === "rings";
+
 const FORM_NAMES: Record<TEngravingForm["kind"], string> = {
 	ball: "Ball",
 	ring: "Ring",
@@ -46,7 +49,13 @@ const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 /** What an engraving is made of before it's thrown or placed: things, lights, folds, a horizon. */
 type TComposition = Pick<TEngraving, "forms" | "lights" | "folds" | "horizon">;
 
-type TPlaced = [kind: TEngravingForm["kind"], x: number, y: number, size: number];
+type TPlaced = [
+	kind: TEngravingForm["kind"],
+	x: number,
+	y: number,
+	size: number,
+	more?: Partial<Pick<TEngravingForm, "links" | "turn" | "tilt">>,
+];
 
 /** Things and where they stand, for a picture wider than it's tall, some of each style's. */
 const ARRANGEMENTS: Record<string, TPlaced[][]> = {
@@ -85,6 +94,13 @@ const ARRANGEMENTS: Record<string, TPlaced[][]> = {
 			["shell", 0.22, 0.32, 0.3],
 			["shell", 0.24, 0.76, 0.22],
 		],
+		// A still life.
+		[
+			["shell", 0.6, 0.53, 0.74],
+			["ball", 0.24, 0.42, 0.42],
+			["knot", 0.3, 0.8, 0.3],
+			["ball", 0.88, 0.8, 0.16],
+		],
 	],
 	knots: [
 		[["knot", 0.5, 0.5, 0.86]],
@@ -93,9 +109,27 @@ const ARRANGEMENTS: Record<string, TPlaced[][]> = {
 			["ball", 0.8, 0.66, 0.22],
 		],
 		[
+			["knot", 0.62, 0.48, 0.8],
+			["shell", 0.22, 0.66, 0.42],
+			["ball", 0.3, 0.24, 0.2],
+		],
+	],
+	rings: [
+		[["ring", 0.5, 0.5, 1.5, { links: 3, turn: -16, tilt: 8 }]],
+		[
+			["ring", 0.46, 0.5, 1.14, { links: 2, turn: 24, tilt: 14 }],
+			["ball", 0.87, 0.3, 0.2],
+		],
+		[["ring", 0.5, 0.46, 2, { links: 6, turn: -14, tilt: 0 }]],
+		[
 			["ring", 0.38, 0.5, 0.74],
 			["ball", 0.38, 0.5, 0.28],
 			["ball", 0.77, 0.64, 0.3],
+		],
+		[
+			["ring", 0.42, 0.66, 1.3, { links: 5, turn: 6, tilt: 6 }],
+			["ball", 0.74, 0.3, 0.38],
+			["shell", 0.26, 0.24, 0.32],
 		],
 	],
 	clouds: [
@@ -149,35 +183,44 @@ const compositionOf = (variant: string, place: number, random: (() => number) | 
 	const isMirrored = random !== null && random() < 0.5;
 	const by = (most: number) => (random ? (random() * 2 - 1) * most : 0);
 	const across = (x: number) => thousandths(isMirrored ? 1 - x : x);
-	const forms = arrangements[at].map(([kind, x, y, size], i) =>
+	const forms = arrangements[at].map(([kind, x, y, size, more], i) =>
 		EngravingFormSchema.parse({
 			id: `o${i + 1}`,
 			kind,
 			x: clamp(across(x + by(0.02)), 0, 1),
 			y: clamp(thousandths(y + by(0.03)), 0, 1),
-			size: hundredths(size * (1 + by(0.08))),
+			size: Math.min(hundredths(size * (1 + by(0.08))), 2),
 			...turnOf(kind, by),
+			...more,
+			...(more?.turn !== undefined && { turn: Math.round(more.turn + by(8)) }),
 		}),
 	);
 	const [sx, sy] = SKY_LIGHTS[variant]?.[at] ?? [0.2, 0.05];
 	const light = hasSky(variant)
 		? { x: across(sx), y: sy, height: variant === "sea" ? 0.25 : 0.12 }
 		: { x: thousandths(0.2 + by(0.1)), y: thousandths(0.05 + by(0.05)) };
-	const fold = {
-		drapery: { angle: 12 + by(26), size: 0.26 + by(0.06) },
-		sea: { angle: 0, size: 0.45 + by(0.14), wander: 0.6 },
-	}[variant] ?? { angle: 12 + by(30), size: 0.5, depth: 0.25 };
+	const swell = 0.7 + by(0.18);
+	const lean = isMirrored ? -1 : 1;
+	const folds = {
+		drapery: [{ angle: 12 + by(26), size: 0.26 + by(0.06) }],
+		// A long swell, one across it, and a chop that runs over both.
+		sea: [
+			{ angle: lean * (10 + by(8)), size: swell, depth: 1, wander: 0.5 },
+			{ angle: lean * (-32 + by(10)), size: swell * 0.5, depth: 0.55, wander: 0.6 },
+			{ angle: lean * (52 + by(14)), size: swell * 0.22, depth: 0.45, wander: 0.7 },
+		],
+	}[variant] ?? [{ angle: 12 + by(30), size: 0.5, depth: 0.25 }];
 	return {
 		forms,
 		lights: [EngravingLightSchema.parse({ id: "l1", ...light })],
-		folds: [
+		folds: folds.map((fold, i) =>
 			EngravingFoldSchema.parse({
 				...fold,
-				id: "f1",
+				id: `f${i + 1}`,
 				angle: Math.round(fold.angle),
 				size: hundredths(fold.size),
 			}),
-		],
+		),
 		horizon: variant === "sea" ? hundredths(0.42 + by(0.05)) : 0.42,
 	} satisfies TComposition;
 };
@@ -344,7 +387,7 @@ export const withLightTip = (
 /** The styles as often as each is thrown. */
 const THROWN_STYLES = [
 	...["drapery", "drapery", "spheres", "spheres", "spheres"],
-	...["shells", "shells", "knots", "clouds", "clouds", "clouds", "sea", "sea"],
+	...["shells", "shells", "knots", "rings", "rings", "clouds", "clouds", "clouds", "sea", "sea"],
 ];
 
 /** A throw with what's in it, its light and its inks picked to go together. */

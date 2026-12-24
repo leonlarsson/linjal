@@ -2460,6 +2460,16 @@ export const FORM_SETTINGS: TOwnSetting<TEngravingForm>[] = [
 		suffix: "°",
 		isLeftOut: ({ kind }) => kind === "cloud",
 	},
+	{
+		type: "number",
+		path: "links",
+		name: "Links",
+		hint: "How many rings hang in each other. The size is all of them together.",
+		min: 1,
+		max: 9,
+		step: 1,
+		isLeftOut: ({ kind }) => kind !== "ring",
+	},
 	percent(
 		"darkness",
 		"Darkness",
