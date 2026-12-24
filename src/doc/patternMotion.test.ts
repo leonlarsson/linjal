@@ -360,7 +360,7 @@ describe("patterns that move", () => {
 		} as TPattern;
 		for (const preset of PATTERN_MOTIONS) {
 			const reason = preset.whyOff(settings);
-			if (["turn", "breathe", "flow", "draw", "day"].includes(preset.id)) {
+			if (["turn", "breathe", "flow", "draw", "day", "grow"].includes(preset.id)) {
 				continue;
 			}
 			// These move finishes, which this has none of (`render/finishes.test.ts` has them loop).
@@ -447,6 +447,11 @@ describe("patterns that move", () => {
 		"turn %s only where it changes something",
 		(_, kind) => {
 			const turn = PATTERN_MOTIONS.find((one) => one.id === "turn");
+			if (kind.growsAnew) {
+				// Every angle is another picture there, so a turn would flicker: it's off, and says so.
+				expect(turn?.whyOff(startingSettingsOf(kind.id))).toMatch(/another way/);
+				return;
+			}
 			const changes: Partial<TPattern>[] = [
 				{},
 				{ colors: ["#000000", "#ffffff"] },

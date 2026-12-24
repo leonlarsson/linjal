@@ -556,7 +556,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [{ id: "mending", opensAt: 0.94 }],
 		throws: thrownAsOf(8, [13, 14, 4, 7]),
-		related: ["weave", "quilt", "scales"],
+		related: ["weave", "quilt", "scales", "botanical"],
 	},
 	weave: {
 		slug: "weave",
@@ -566,7 +566,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [{ id: "loom" }],
 		throws: thrownAsOf(8, [17, 21, 2, 12]),
-		related: ["plaid", "sashiko", "herringbone"],
+		related: ["plaid", "sashiko", "herringbone", "botanical"],
 	},
 	oneLine: {
 		slug: "one-line",
@@ -619,7 +619,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		// { id: "forest-shore", focus: [0.58, 0.5], scale: 0.75 }.
 		preview: { id: "sun-and-moon", focus: [0.6, 0.54], scale: 0.8 },
 		throws: thrownAsOf(11, [46, 21, 9, 17]),
-		related: ["dither", "ridgelines", "isometricCity"],
+		related: ["dither", "ridgelines", "isometricCity", "botanical"],
 	},
 	guilloche: {
 		slug: "guilloche",
@@ -643,8 +643,23 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "open-water" },
 			{ id: "plaster" },
 		],
-		throws: thrownAsOf(14, [24, 2, 7, 22]),
+		throws: thrownAsOf(13, [24, 2, 7, 22]),
 		related: ["guilloche", "ridgelines", "dither"],
+	},
+	botanical: {
+		slug: "botanical",
+		word: "Botanical",
+		paragraphs: [
+			"Stems, leaves, blossoms and berries that grow by themselves: garlands, wreaths, meadows and trailing vines for wallpaper, fabric and cards.",
+		],
+		examples: [
+			{ id: "night-garden", focus: [0.77, 0.36] },
+			{ id: "wildflowers" },
+			{ id: "garland" },
+			{ id: "trellis" },
+		],
+		throws: thrownAsOf(15, [22, 30, 14, 1]),
+		related: ["sashiko", "weave", "pixelLand"],
 	},
 };
 

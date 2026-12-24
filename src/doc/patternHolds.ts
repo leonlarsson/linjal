@@ -123,6 +123,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		opArt,
 		pixelLand,
 		guilloche,
+		botanical,
 		engraving,
 	} = to;
 	return {
@@ -138,6 +139,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		opArt,
 		pixelLand,
 		guilloche,
+		botanical,
 		engraving,
 		size: samePlaceIn(
 			from.size,

@@ -33,6 +33,14 @@ const keptPattern = async (page: Page) => {
 const onCleanPatternsPage = (page: Page) =>
 	page.waitForURL((url) => url.pathname === "/patterns" && url.hash === "");
 
+/** The patterns page on a kind with no lists or borders of its own: a first visit's can be any. */
+const openTriangles = async (page: Page) => {
+	const picture = { v: 3, pattern: { kind: "triangles" }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	expect(await keptPattern(page)).toMatchObject({ pattern: { kind: "triangles" } });
+};
+
 test("nothing in the side panel runs past its edge, at any width", async ({ page }) => {
 	await openEditor(page, "/template/neon-street");
 	await act(page, (s) => {
@@ -2312,6 +2320,70 @@ test("on a tall picture a Guilloche's rosette goes where it's clicked, and its r
 	expect((await kept())?.rosettes).toHaveLength(3);
 });
 
+test("a plant is put in Botanical by a click, drawn out by its tip, and undone step by step", async ({
+	page,
+}) => {
+	const pattern = { kind: "botanical", variant: "meadow", size: 90 };
+	const picture = { v: 15, pattern, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const kept = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { botanical?: { plants?: Record<"x" | "y" | "tipX" | "tipY", number>[] } };
+		};
+		const { plants = [] } = pattern.botanical ?? {};
+		return plants.map(({ x, y, tipX, tipY }) => [x, y, tipX, tipY]);
+	};
+	await page.getByRole("button", { name: "Place on picture, plants" }).click();
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	await page.mouse.click(x - 100, y + 80);
+	await expect.poll(async () => (await kept()).length).toBe(1);
+	const [[root, foot, tip, top]] = await kept();
+	await page.getByRole("button", { name: "Tip of peony 1" }).hover();
+	await page.mouse.down();
+	await page.mouse.move(x + 200, y - 60, { steps: 5 });
+	await page.mouse.up();
+	await expect.poll(async () => (await kept())[0][2]).toBeGreaterThan(tip + 0.1);
+	expect((await kept())[0].slice(0, 2)).toEqual([root, foot]);
+	const undo = page.getByRole("button", { name: "Undo", exact: true });
+	await undo.click();
+	await expect.poll(kept).toEqual([[root, foot, tip, top]]);
+	await undo.click();
+	await expect.poll(kept).toEqual([]);
+});
+
+test("a plant whose tip lies on its root is still moved by its root on the picture", async ({
+	page,
+}) => {
+	const plant = { id: "p1", x: 0.5, y: 0.5, tipX: 0.5, tipY: 0.5 };
+	const pattern = {
+		kind: "botanical",
+		variant: "meadow",
+		size: 90,
+		botanical: { plants: [plant] },
+	};
+	const picture = { v: 15, pattern, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const root = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { botanical?: { plants?: { x: number; y: number }[] } };
+		};
+		const { x = 0, y = 0 } = pattern.botanical?.plants?.[0] ?? {};
+		return [x, y];
+	};
+	await page.getByRole("button", { name: "Place on picture, plants" }).click();
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x - 160, y + 60, { steps: 5 });
+	await page.mouse.up();
+	await expect.poll(async () => (await root())[0]).toBeLessThan(0.45);
+	expect((await root())[1]).toBeGreaterThan(0.52);
+});
+
 test("a ball is put in an Engraving on the picture and dragged there, stays when it's shuffled, and is undone", async ({
 	page,
 }) => {
@@ -2620,7 +2692,8 @@ test("the pattern settings' search finds any setting, even one Simple leaves out
 
 test("a pattern's colors are reordered by dragging their grips", async ({ page }) => {
 	await showsAllPatternSettings(page);
-	await page.goto("/patterns");
+	// Not Ridgelines, whose orbs are rows to drag too, or a Botanical, which adds a color to a set.
+	await openTriangles(page);
 	await page.getByRole("button", { name: "Rust Belt" }).click();
 	const colors = () =>
 		page
@@ -3717,11 +3790,8 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 });
 
 test("a setting's own settings are grouped under it, and found by its name", async ({ page }) => {
-	// Of a kind that has no borders of its own beside the frame's, as a Guilloche does.
-	const picture = { v: 3, pattern: { kind: "triangles" }, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
-	await onCleanPatternsPage(page);
-	expect(await keptPattern(page)).toMatchObject({ pattern: { kind: "triangles" } });
+	// Not a Guilloche, which has borders of its own beside the frame's.
+	await openTriangles(page);
 	await page.getByRole("group", { name: "Settings shown" }).getByText("All").click();
 	await page.getByRole("textbox", { name: "Margin", exact: true }).fill("60");
 	await page.keyboard.press("Enter");

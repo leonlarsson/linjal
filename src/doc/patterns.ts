@@ -21,6 +21,8 @@ import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShapeOf, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
 import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./patternAcross";
+import { botanicalIn, PLANTS_PER_SQUARE } from "./patternBotanical";
+import { BOTANICAL_COLORS, botanicalLook, plantColorsOf } from "./patternBotanicalLooks";
 import { isometricCityIn } from "./patternCity";
 import { CITY_CELLS } from "./patternCityBuilt";
 import { cityLook } from "./patternCityPlaces";
@@ -143,6 +145,7 @@ import {
 	wrapOf,
 } from "./patternWrap";
 import {
+	BotanicalSchema,
 	CitySchema,
 	DitherSchema,
 	EngravingSchema,
@@ -253,10 +256,10 @@ export interface IColorSet {
 
 /** The change that gives a pattern a set's colors, all of them; without a set, colors alone. */
 export const colorSetPatch = (
-	{ pixelLand }: Pick<TPatternOptions, "pixelLand">,
+	{ kind, pixelLand }: Pick<TPatternOptions, "kind" | "pixelLand">,
 	{ colors, landColors }: Pick<IColorSet, "colors" | "landColors">,
 ) => ({
-	colors,
+	colors: colorsFor(kind, colors),
 	colorShares: [],
 	pixelLand: { ...pixelLand, ...NO_LAND_COLORS, ...landColors },
 });
@@ -306,10 +309,17 @@ export interface IPatternKind {
 	/** The sizes and counts a random pattern of this kind is thrown between. */
 	randomSizes: [number, number];
 	randomCounts?: [number, number];
-	/** Its size and count in its small picture where it's picked, and how wide its lines may be there. */
-	picture: { size: number; count?: number; lineWidth?: number } & Partial<
-		Pick<TPatternOptions, "engraving">
-	>;
+	/**
+	 * Its size and count in its small picture where it's picked, how wide its lines may be there, and
+	 * the gap and the throw that show it best where that isn't no gap and the one the rest have.
+	 */
+	picture: {
+		size: number;
+		count?: number;
+		lineWidth?: number;
+		cellGap?: number;
+		seed?: number;
+	} & Partial<Pick<TPatternOptions, "engraving">>;
 	/**
 	 * The one amount the Simple settings show (`simpleSettingsOf()`): its size, or how many there
 	 * are where that's what tells one from another. Left out, its size if it has one.
@@ -330,8 +340,18 @@ export interface IPatternKind {
 	 * takes, Reset starts from the first, and a random one is thrown in them oftener than not.
 	 */
 	colorSets?: IColorSet[];
+	/**
+	 * The colors of a set any kind takes, in an order of its own: where the place of each says what
+	 * it's for, as a leaf or a petal.
+	 */
+	takesColors?: (colors: string[]) => string[];
 	/** What it starts with where what any kind starts with doesn't suit it. */
 	startsWith?: Partial<Pick<TPatternOptions, TStartingSetting>>;
+	/**
+	 * It's grown for its size and its angle, and at another it's another picture, not this one a little
+	 * changed: so neither may be sent through a loop, which would flicker.
+	 */
+	growsAnew?: boolean;
 	/** Its colors turn (`colorOffset`) in a way of its own, the backdrop with them, not by blending. */
 	turnsOwnColors?: boolean;
 	/** Why Line style, Gap and Dash length do nothing here, where its lines are broken in a way of its own. */
@@ -373,6 +393,9 @@ const NO_LAND_HEIGHT =
 	"This land is a plain: each peak and valley on it has a height of its own, in their list.";
 /** Why a One line in any other style has no number of keys. */
 const ONLY_KEYS = "Only the Keys style is made of keys.";
+
+/** Why a Botanical style takes no angle. */
+const NO_PLANT_WAY = "Only Trailing, Foliage and Scattered grow at an angle.";
 
 export const PATTERN_KINDS: IPatternKind[] = [
 	{
@@ -993,6 +1016,35 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		],
 	},
 	{
+		id: "botanical",
+		name: "Botanical",
+		family: "strewn",
+		uses: ["size", "stray", "angle", "cellGap"],
+		addedIn: 15,
+		sizeHint: "How long the longest leaves are.",
+		strayName: "Wildness",
+		strayHint: "How much leaves and stems differ, as those that grew do.",
+		gapHint: "The rim of ground round whatever lies over something else.",
+		variants: [
+			{ value: "trailing", label: "Trailing" },
+			{ value: "foliage", label: "Foliage" },
+			{ value: "climbing", label: "Climbing", leavesOut: { angle: NO_PLANT_WAY } },
+			{ value: "scattered", label: "Scattered" },
+			{ value: "meadow", label: "Meadow", leavesOut: { angle: NO_PLANT_WAY } },
+			{ value: "wreath", label: "Wreath", leavesOut: { angle: NO_PLANT_WAY } },
+			{ value: "border", label: "Border", leavesOut: { angle: NO_PLANT_WAY } },
+			{ value: "pressed", label: "Pressed", leavesOut: { angle: NO_PLANT_WAY } },
+		],
+		cellsPerSquare: PLANTS_PER_SQUARE,
+		randomSizes: [110, 210],
+		picture: { size: 34, cellGap: 0.08, seed: 4 },
+		startsWith: { size: 180, angle: -30, stray: 0.5, cellGap: 0.08 },
+		simpleOwn: ["botanical.fullness"],
+		colorSets: BOTANICAL_COLORS,
+		takesColors: plantColorsOf,
+		growsAnew: true,
+	},
+	{
 		id: "sashiko",
 		name: "Sashiko",
 		family: "lines",
@@ -1226,7 +1278,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
-	Partial<Pick<TPatternOptions, TStartingSetting>>;
+	Partial<Pick<TPatternOptions, TStartingSetting | "colors">>;
 
 /** A kind's entry; an unknown id is the first. */
 export const patternKindOf = (id: TPatternKind) =>
@@ -1258,6 +1310,14 @@ export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatte
 		.filter(([key, value]) => settings[key as TStartingSetting] === value)
 		.map(([key]) => [key, DEFAULT_PATTERN[key as TStartingSetting]]);
 	const next = { ...settings, ...Object.fromEntries(left), kind: id, ...ownScaleOf(id) };
+	const { colors: held } = settings;
+	if (held && (patternKindOf(id).takesColors || patternKindOf(settings.kind).takesColors)) {
+		// A set goes over as the set it is, however the kind before had it.
+		const set = colorSetsFor(settings.kind).findIndex(
+			({ colors }) => colors.join() === held.join(),
+		);
+		next.colors = colorsFor(id, PATTERN_COLOR_SETS[set]?.colors ?? held);
+	}
 	// Another kind can have had a style by the same name.
 	return id === "ridgelines"
 		? withLandStyle(next, next.variant)
@@ -1455,6 +1515,7 @@ export const whySharesDontApply = (
  * they're the pattern itself.
  * - `cells`: a tiling's lines between its cells.
  * - `outlines`: a line round each filled shape.
+ * - `leaves`: a line round each leaf and flower where nothing lies on it, not round its shades.
  * - `strands`: a line along the edges of a weave's strands, wherever they're on top.
  * - `contours`: contour bands' contour lines, drawn over the bands.
  * - `pattern`: lines are all it is (Truchet's arcs, Flow), always drawn.
@@ -1464,6 +1525,7 @@ export type TPatternLines =
 	| "cells"
 	| "plates"
 	| "outlines"
+	| "leaves"
 	| "strands"
 	| "contours"
 	| "pattern"
@@ -1473,6 +1535,9 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	// Round its plates alone, not round everything printed on them.
 	if (options.kind === "nuIndustrial") {
 		return "plates";
+	}
+	if (options.kind === "botanical") {
+		return "leaves";
 	}
 	if (options.kind === "weave") {
 		return "strands";
@@ -1560,6 +1625,7 @@ export const whyLinePositionIsOff = (
 	return {
 		cells: "Cell lines are shared by two cells, so they stay on the edge.",
 		plates: "Plates lie side by side, so their lines stay on the edge.",
+		leaves: "Leaves lie on each other, so their outlines stay on the edge.",
 		pattern: "These lines are the pattern itself, so they have no inside or outside.",
 		none: "This kind has no lines.",
 		outlines: null,
@@ -1574,6 +1640,7 @@ export const lineSwitchNameOf = (lines: TPatternLines) =>
 			cells: "Cell lines",
 			plates: "Plate lines",
 			outlines: "Outlines",
+			leaves: "Outlines",
 			strands: "Strand lines",
 			contours: "Contour lines",
 		}) as const
@@ -1637,6 +1704,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	opArt: OpArtSchema.parse({}),
 	pixelLand: PixelLandSchema.parse({}),
 	guilloche: GuillocheSchema.parse(partsOfStyle("banknote")),
+	botanical: BotanicalSchema.parse({}),
 	engraving: EngravingSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
@@ -1677,6 +1745,14 @@ export const PATTERN_COLOR_SETS: IColorSet[] = [
 	{ name: "Rust Belt", colors: ["#190612", "#db0608", "#f5c509", "#2ae77d", "#10578a"] },
 	{ name: "Game Show", colors: ["#141518", "#b01a33", "#d21f3c", "#e5e6e8"] },
 ];
+
+/** Colors as a kind takes them, which is as they come but where their places mean something. */
+export const colorsFor = (id: TPatternKind, colors: string[]) =>
+	patternKindOf(id).takesColors?.(colors) ?? colors;
+
+/** The sets any kind takes, as this one does. */
+export const colorSetsFor = (id: TPatternKind): IColorSet[] =>
+	PATTERN_COLOR_SETS.map((set) => ({ ...set, colors: colorsFor(id, set.colors) }));
 
 /**
  * Four colours made up from a seed that go together, dark first: one hue for the dark base,
@@ -1759,7 +1835,8 @@ export const randomPattern = (
 	const hasLines =
 		kind.family === "mesh"
 			? random() < 0.35
-			: ["outlines", "contours"].includes(linesOf({ kind: kind.id, variant })) && random() < 0.12;
+			: ["outlines", "leaves", "contours"].includes(linesOf({ kind: kind.id, variant })) &&
+				random() < 0.12;
 	const settings: Omit<TPatternOptions, "box"> = {
 		kind: kind.id,
 		size,
@@ -1824,6 +1901,7 @@ export const randomPattern = (
 		opArt: OpArtSchema.parse({}),
 		pixelLand: PixelLandSchema.parse({}),
 		guilloche: DEFAULT_PATTERN.guilloche,
+		botanical: BotanicalSchema.parse({}),
 		engraving: EngravingSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
@@ -1921,6 +1999,9 @@ const withOwnLook = (
 	if (thrown.kind === "guilloche") {
 		return guillocheLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
+	if (thrown.kind === "botanical") {
+		return botanicalLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 	if (thrown.kind === "engraving") {
 		return engravingLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
@@ -1982,9 +2063,11 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		}),
 		...(areas.length > 0 && { areas }),
 	};
-	const { opArt, engraving } = from;
+	const { opArt, botanical, engraving } = from;
 	// A guilloche is composed as one: once a part of it is someone's own, it stays whole.
 	const isComposed = from.kind === "guilloche" && hasPlacedParts(from.guilloche);
+	// A plant is of a species, so those stay with it.
+	const { species, plants } = botanical;
 	const { forms, lights: lamps, hatches, folds } = engraving;
 	return {
 		...next,
@@ -2026,6 +2109,10 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		pixelLand: {
 			...next.pixelLand,
 			...(!from.pixelLand.dealsThings && { dealsThings: false, things: from.pixelLand.things }),
+		},
+		botanical: {
+			...next.botanical,
+			...(plants.some((one) => one.isPlaced) && { plants, species }),
 		},
 		engraving: {
 			...next.engraving,
@@ -3164,6 +3251,7 @@ const OTHERS: Partial<
 	opArt: opArtIn,
 	pixelLand: pixelLandIn,
 	guilloche: guillocheIn,
+	botanical: botanicalIn,
 	engraving: engravingIn,
 };
 
