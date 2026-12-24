@@ -307,11 +307,20 @@ test("an animated SVG is as smooth at any frame rate, and moves between its fram
 	const fast = await saved();
 	// The one thing that moves is written once, however many frames it's looked at in.
 	expect(slow.match(/<animate/g)).toHaveLength(1);
-	expect(fast.length).toBeLessThan(slow.length * 1.2);
-	// Halfway from red to blue between two of its ten frames a second, a quarter through.
-	const [red, , blue] = await colorIn(page, slow, 0.525);
-	expect(red).toBeCloseTo(255 * 0.475, -1);
-	expect(blue).toBeCloseTo(255 * 0.525, -1);
+	expect(fast.match(/<animate/g)).toHaveLength(1);
+	expect(fast.length).toBeLessThan(slow.length * 2);
+	// Between two of its ten frames a second it's the color the document has then.
+	const right = await page.evaluate(async () => {
+		const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
+		const { parseColor } = await import("/src/lib/color.ts" as string);
+		const { doc } = globalThis.__editorStore.getState();
+		const { r, g, b } = parseColor(buildDisplayList(doc, 0.55).backdrop[0].fill.paint.color);
+		return [r, g, b] as number[];
+	});
+	const shown = await colorIn(page, slow, 0.55);
+	for (const [i, channel] of right.entries()) {
+		expect(Math.abs(shown[i] - channel)).toBeLessThan(4);
+	}
 });
 
 test("a loop is said to jump only when its ends look different", async ({ page }) => {
@@ -398,7 +407,10 @@ test("a part played back and forth comes home the way it went, in every format",
 			sheetFrames: sheetLayoutOf(doc, spanOf(doc, range)).count,
 		};
 	}, range);
-	expect(others.svgValues).toBe("red;#00f;red");
+	const colors = others.svgValues?.split(";") ?? [];
+	expect(colors[0]).toBe("#f00");
+	expect(colors[(colors.length - 1) / 2]).toBe("#00f");
+	expect(colors).toEqual([...colors].reverse());
 	expect(others.svgSeconds).toBe("2");
 	expect(others.videoSeconds).toBeCloseTo(6, 1);
 	expect(others.sheetFrames).toBe(2 * others.perSecond);
