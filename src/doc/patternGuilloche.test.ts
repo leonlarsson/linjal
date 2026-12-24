@@ -155,6 +155,20 @@ describe("Guilloche", () => {
 		expect(seen.size).toBe(steps.length + 1);
 	});
 
+	it("draws a ribbon whose places all lie on one spot without throwing its lines off the page", () => {
+		const { guilloche } = withVariant(START, "friezes");
+		const [ribbon] = guilloche.ribbons;
+		const points = ["p1", "p2"].map((id) => ({ id, x: 0.4, y: 0.3 }));
+		const { shapes } = makePattern({
+			...START,
+			angle: 30,
+			box: BOX,
+			guilloche: { ...guilloche, ribbons: [{ ...ribbon, points }] },
+		});
+		const places = shapes.flatMap((shape) => shape.points.flatMap(({ x, y }) => [x, y]));
+		expect(Math.max(...places.map(Math.abs))).toBeLessThan(BOX.maxX * 3);
+	});
+
 	it("puts a part where the picture was clicked, whatever the picture's shape, and its size with it", () => {
 		for (const size of [
 			{ width: 1920, height: 1080 },
