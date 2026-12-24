@@ -55,18 +55,44 @@ const movingPatternsOf = (doc: Pick<TDoc, "groups" | "animation">): TGroup[] =>
 export const hasMovingPatterns = (doc: Pick<TDoc, "groups" | "animation">) =>
 	movingPatternsOf(doc).length > 0;
 
+/**
+ * The settings with what goes round on the last of its kind's steps, for a kind drawn as if frame
+ * by frame: the frames of a loop that are alike then have the very same settings.
+ */
+const inSteps = <T extends Pick<TPatternOptions, "kind" | "flowShift" | "pixelLand">>(
+	settings: T,
+): T => {
+	const steps = patternKindOf(settings.kind).flowSteps;
+	if (!steps) {
+		return settings;
+	}
+	const stepOf = (shift: number) => Math.floor(shift * steps + 1e-6) / steps;
+	const { flowShift, pixelLand } = settings;
+	return {
+		...settings,
+		flowShift: stepOf(flowShift),
+		pixelLand: { ...pixelLand, dayShift: stepOf(pixelLand.dayShift) },
+	};
+};
+
 /** A pattern's settings at a time: its own, with its keyframes applied. */
 export const posePatternOf = (
 	doc: Pick<TDoc, "animation">,
 	group: TGroup,
 	time: number,
-): TPatternOptions | null => poseGroup(doc, group, time).pattern;
+): TPatternOptions | null => {
+	const { pattern } = poseGroup(doc, group, time);
+	return pattern && inSteps(pattern);
+};
 
 /**
  * How many made pictures are kept per document: a loop's frames at a smooth rate, so playing
  * it again makes nothing. Each one shares every shape but the pattern's own with the document.
  */
 const KEPT_FRAMES = 360;
+
+/** And at most this many points among them all, since a fine pattern's shapes are heavy to keep. */
+const KEPT_POINTS = 4_000_000;
 
 /** Per document's shapes, the shapes and groups made for each set of posed settings. */
 const made = new WeakMap<TDoc["shapes"], Map<string, Pick<TDoc, "shapes" | "groups">>>();
@@ -117,7 +143,8 @@ const posedAt = (doc: TDoc, time: number): TDoc => {
 			(sofar, { group, pattern }) => withPatternRemade(sofar, group.id, pattern as TPatternOptions),
 			{ shapes: doc.shapes, groups: doc.groups },
 		);
-		if (kept.size >= KEPT_FRAMES) {
+		const points = result.shapes.reduce((sum, shape) => sum + shape.points.length, 0);
+		if (kept.size >= Math.max(Math.min(KEPT_FRAMES, KEPT_POINTS / Math.max(points, 1)), 1)) {
 			kept.delete(kept.keys().next().value as string);
 		}
 		kept.set(key, result);
@@ -206,7 +233,7 @@ export const settingsAt = <T extends Omit<TPatternOptions, "box">>(
 	}
 	const group = { id: PICTURE_PATTERN, parentId: null, pattern: settings } as unknown as TGroup;
 	const animation = { tracks: tracksOfMotion(motion, PICTURE_PATTERN) } as TDoc["animation"];
-	return poseGroup({ animation }, group, time).pattern as unknown as T;
+	return inSteps(poseGroup({ animation }, group, time).pattern as unknown as T & TPatternOptions);
 };
 
 /** A setting's value in the settings, by its path. */

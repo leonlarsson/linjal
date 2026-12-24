@@ -1,6 +1,6 @@
 {
 	"name": "Mountain lake",
-	"note": "Every part has a place chosen for it, from the range at the back to the boulder in front, and rock, trees, water and sand each have a color of their own. The one red thing is the canoe, so that's where the eye goes first.",
+	"note": "Every part has a place chosen for it, from the range at the back to the boulder in front, and rock, trees, water and sand each have a color of their own. The one red thing is the canoe, so that's where the eye goes first. It's paddled ahead a little and drifts back while the clouds pass over the ridge.",
 	"v": 10,
 	"pattern": {
 		"kind": "pixelLand",
@@ -168,6 +168,18 @@
 				}
 			]
 		}
+	},
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{ "id": "flowShift0", "time": 0, "value": 0, "ease": "linear" },
+					{ "id": "flowShift1", "time": 24, "value": 1, "ease": "linear" }
+				]
+			}
+		]
 	},
 	"width": 1920,
 	"height": 1080

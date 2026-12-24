@@ -88,6 +88,7 @@ import {
 	type TLandColors,
 } from "./patternPixelLook";
 import { LAND_STYLES, landStyleOf } from "./patternPixelThings";
+import { LAND_STEPS } from "./patternPixelTime";
 import {
 	colorAcross,
 	gridAcross,
@@ -257,6 +258,8 @@ export interface IPatternKind {
 	sizeHint?: string;
 	/** What its size is called, where that isn't plain. */
 	sizeName?: string;
+	/** The steps a turn of its Flow is drawn in, for a kind that moves as if drawn frame by frame. */
+	flowSteps?: number;
 	/** What `count` counts, for the kinds that use it, what that does, and its range. */
 	countName?: string;
 	countHint?: string;
@@ -1057,6 +1060,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	},
 	{
 		id: "pixelLand",
+		flowSteps: LAND_STEPS,
 		name: "Pixel land",
 		family: "layers",
 		uses: ["size", "count", "height", "stray"],

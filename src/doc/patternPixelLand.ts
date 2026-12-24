@@ -2,7 +2,7 @@ import { clamp, lerp, mod, TAU } from "#/lib/math";
 
 import { makeGroup } from "./makers";
 import { backdropOf, type IPatternMade, type TPatternOptions, throwOfId } from "./patternParts";
-import { drawCanoe, type TCanoeInk } from "./patternPixelCanoe";
+import { CANOE_LONG, drawCanoe, type TCanoeInk } from "./patternPixelCanoe";
 import { paintFir, paintTallPine } from "./patternPixelConifers";
 import {
 	paintBranch,
@@ -87,15 +87,18 @@ import {
 } from "./patternPixelThings";
 import {
 	comesAndGoes,
+	drifting,
 	lightColumn,
 	spellOf,
 	stirred,
+	swaying,
 	thingsAtDay,
 	turnOf,
 } from "./patternPixelTime";
 import {
 	mirroredTone,
 	paintColoredWater,
+	paintGlints,
 	stillnessOf,
 	swayAt,
 	type TShoal,
@@ -766,6 +769,7 @@ const waterLayer = (scene: IScene): ILayer => {
 			paint: () => {
 				const seen = scene.lights.filter((light) => inSight(scene, light) > 0);
 				paintColoredWater(scene, scene.shoals);
+				paintGlints(scene);
 				for (const light of seen) {
 					paintGlitter(scene, light);
 				}
@@ -1035,7 +1039,9 @@ const mirrored = (scene: IScene, pen: TPen, foot: number | Int16Array, share = 1
 			}
 			if (isMirror) {
 				// Short streaks of water lie across it, more of them the farther down.
-				const streak = ripples(px / (scene.unit * 0.055), row * 0.83);
+				const streak = drifting(flow, scene.unit * 0.12, (by) =>
+					ripples((px - by) / (scene.unit * 0.055), row * 0.83),
+				);
 				if (streak > 0.9 - Math.min((row - first) / scene.unit, 0.3) * 1.1) {
 					return;
 				}
@@ -1157,6 +1163,9 @@ const groundIn = (scene: IScene) => {
 const isNearTree = (look: TPixelThing["look"]) => ["spruce", "young", "broad"].includes(look);
 
 /** What an alpine lake is made of, each painted with a brush for how far off it is. */
+/** How many strokes a canoe's paddles make on its way ahead. */
+const CANOE_STROKES = 5;
+
 const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: number): boolean => {
 	const { columns, rows, unit, options } = scene;
 	const x = Math.round(thing.x * columns);
@@ -1225,7 +1234,8 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 		for (let i = 0; i < thing.count; i++) {
 			const at = Math.round((chanceOf(seed, i, 1) - 0.5) * thing.count * tall * 0.9);
 			const blades = Math.round(6 + tall * 0.9);
-			paintTuft(brushWith(pen), { x: x + at, y: foot, tall, seed: seed + i, blades });
+			const sway = swaying(scene.flow, 3, chanceOf(seed, i, 7)) * Math.min(tall * 0.12, 2);
+			paintTuft(brushWith(pen), { x: x + at, y: foot, tall, seed: seed + i, blades, sway });
 		}
 		return true;
 	}
@@ -1315,7 +1325,13 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 		const own = (tone: number): TTone => (hull === null ? ground(tone + 1) : [hull, tone]);
 		const pens = new Map<number, TPen>();
 		const coats = [own, rock, water, tree];
-		drawCanoe(
+		// It's paddled ahead a little, and drifts back while they rest, rocking all the while.
+		const { flow } = scene;
+		const ahead = Math.round((1 - Math.cos(TAU * flow)) * 0.5 * tall * 1.1);
+		const stroke = flow < 0.5 ? mod(flow * 2 * CANOE_STROKES, 1) : 0;
+		const tilt = swaying(flow, 5) * 0.012;
+		const ride = tall > 8 ? Math.round(swaying(flow, 4) * 0.7) : 0;
+		const { blades } = drawCanoe(
 			(dx, up, { ink, tone, who = 0 }) => {
 				const tones: Record<TCanoeInk, () => TTone> = {
 					hull: () => own(tone),
@@ -1327,15 +1343,43 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 					coat: () => coats[who % coats.length](tone),
 				};
 				// It heads a little away, so the far end lies higher up in the picture.
-				const higher = Math.round(dx * 0.17);
+				const higher = Math.round(dx * (0.17 + tilt) + ahead * 0.17);
 				const penAt = pens.get(higher) ?? mirrored(scene, plain, foot - higher, 0.85);
 				pens.set(higher, penAt);
-				penAt(x + dx * side, foot - higher - up, tones[ink]());
+				penAt(x + (dx + ahead) * side, foot - higher - up - ride, tones[ink]());
 			},
 			tall,
 			thing.people,
-			0,
+			stroke,
 		);
+		// What it leaves on the water while it goes ahead: strokes of light astern, and at the paddles.
+		const lit = scene.palette.rampOf("water", 0);
+		const ramps = waterRampsOf(scene);
+		const speed = Math.max(Math.sin(TAU * flow), 0);
+		const strokeAt = (dx: number, down: number, half: number) => {
+			const y = foot - Math.round((dx + ahead) * 0.17) + down;
+			for (let i = -half; i <= half; i++) {
+				const px = x + (dx + ahead) * side + i;
+				const isIn = px >= 0 && px < columns && y >= 0 && y < rows;
+				if (isIn && lit !== null && ramps.has(scene.screen.ramp[y * columns + px])) {
+					plain(px, y, [lit, 5]);
+				}
+			}
+		};
+		for (let i = 0; i < 6 && flow > 0; i++) {
+			const reach = speed * 6 - i;
+			if (reach > 0) {
+				const astern = Math.round(-tall * (CANOE_LONG * 0.5 + 0.12 + i * 0.3));
+				strokeAt(
+					astern,
+					1 + (i % 2) * (1 + (i >> 1)),
+					Math.round(Math.min(reach, 1) * tall * 0.09),
+				);
+			}
+		}
+		for (const blade of flow > 0 && speed > 0 ? blades : []) {
+			strokeAt(blade, 1, Math.max(Math.round(tall * 0.07), 1));
+		}
 		return true;
 	}
 	return false;

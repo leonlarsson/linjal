@@ -15,8 +15,11 @@ export const turnOf = (shift: number) => {
 	return turn > 1 - 1e-7 || turn < 1e-7 ? 0 : turn;
 };
 
-/** The steps a turn's water moves in: a few a second, as if drawn frame by frame. */
-const WATER_STEPS = 60;
+/** The steps a turn is drawn in, so frames between two of them are alike and made once. */
+export const LAND_STEPS = 192;
+
+/** The steps a turn's water moves in: fewer, a few a second. */
+const WATER_STEPS = 64;
 
 /**
  * Something thrown that changes into others and back, `rounds` times a turn, from 0 to 1 or a
@@ -29,6 +32,25 @@ export const stirred = (flow: number, rounds: number, at: (again: number) => num
 	const angle = (TAU * rounds * Math.floor(flow * WATER_STEPS)) / WATER_STEPS;
 	return 0.5 + (at(0) - 0.5) * Math.cos(angle) + (at(7919) - 0.5) * Math.sin(angle);
 };
+
+/**
+ * Something thrown over a plane that drifts along it, `way` pixels a turn. Two of it a turn apart
+ * go over into each other on the way, so it's back where it was without ever turning round.
+ */
+export const drifting = (flow: number, way: number, at: (shift: number) => number) => {
+	if (flow === 0) {
+		return at(0);
+	}
+	const [now, next] = [at(Math.round(flow * way)), at(Math.round((flow - 1) * way))];
+	return 0.5 + ((now - 0.5) * (1 - flow) + (next - 0.5) * flow) / Math.hypot(1 - flow, flow);
+};
+
+/** Back and forth `rounds` times a turn, from -1 to 1 round where it is at rest, by its own luck. */
+export const swaying = (flow: number, rounds: number, luck = 0) =>
+	flow === 0
+		? 0
+		: (Math.sin(TAU * (flow * rounds + luck)) - Math.sin(TAU * luck)) /
+			(1 + Math.abs(Math.sin(TAU * luck)));
 
 /** Whether something is in a short spell of its own, `share` of each of its rounds; never at rest. */
 export const spellOf = (flow: number, rounds: number, luck: number, share: number) => {

@@ -5,7 +5,8 @@ import { round, type TVec } from "#/lib/math";
  * by its centre and radius (dots and halftones are thousands of them, so it gets its own letter).
  * "D" is many marks alike: their outline, how large they are, and where each one's middle is, two
  * numbers a mark in one array, so a picture of twenty thousand specks is one entry, light to
- * keep and quick to hand from a worker to the page.
+ * keep and quick to hand from a worker to the page. "R" is many level lines (pixel art's rows),
+ * three numbers a line: where it starts and ends across, and how far down it is.
  */
 export type TMarkOutline = "circle" | "square" | "diamond" | "cross";
 
@@ -15,7 +16,8 @@ export type TSegment =
 	| ["C", number, number, number, number, number, number]
 	| ["Z"]
 	| ["O", number, number, number]
-	| ["D", TMarkOutline, number, Float64Array];
+	| ["D", TMarkOutline, number, Float64Array]
+	| ["R", Float32Array];
 
 export type TPath = TSegment[];
 
@@ -52,6 +54,24 @@ export const markPath = (outline: TMarkOutline, x: number, y: number, size: numb
 	}
 };
 
+/** A path with its level lines ("R") each as a plain one. */
+export const withRowsDrawnOut = (path: TPath): TPath =>
+	path.some((segment) => segment[0] === "R")
+		? path.flatMap((segment): TPath => {
+				if (segment[0] !== "R") {
+					return [segment];
+				}
+				const [, rows] = segment;
+				return Array.from({ length: rows.length / 3 }, (_, i): TPath => {
+					const [from, to, y] = [rows[i * 3], rows[i * 3 + 1], rows[i * 3 + 2]];
+					return [
+						["M", from, y],
+						["L", to, y],
+					];
+				}).flat();
+			})
+		: path;
+
 /** A path with its marks ("D") each drawn out in plain pieces, for what needs the lines themselves. */
 const withMarksDrawnOut = (path: TPath): TPath =>
 	path.some((segment) => segment[0] === "D")
@@ -73,7 +93,7 @@ export const transformPath = (
 ): TPath => {
 	const x = (px: number, py: number) => a * px + c * py + e;
 	const y = (px: number, py: number) => b * px + d * py + f;
-	return withMarksDrawnOut(path).map((segment): TSegment => {
+	return withRowsDrawnOut(withMarksDrawnOut(path)).map((segment): TSegment => {
 		switch (segment[0]) {
 			case "M":
 			case "L":
@@ -135,6 +155,13 @@ export const pathToSvg = (path: TPath, decimals = 2) => {
 							? `M${n(spots[i] - size / 2)} ${n(spots[i + 1] - size / 2)}h${n(size)}v${n(size)}h${n(-size)}Z`
 							: pathToSvg(markPath(outline, spots[i], spots[i + 1], size), decimals),
 					);
+				}
+				break;
+			}
+			case "R": {
+				const [, rows] = segment;
+				for (let i = 0; i < rows.length; i += 3) {
+					parts.push(`M${n(rows[i])} ${n(rows[i + 2])}H${n(rows[i + 1])}`);
 				}
 				break;
 			}

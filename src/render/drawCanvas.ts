@@ -75,6 +75,14 @@ const traceMarks = (
 	}
 };
 
+/** Level lines ("R") onto a path or the canvas. */
+const traceRows = (onto: Path2D | TContext, rows: Float32Array) => {
+	for (let i = 0; i < rows.length; i += 3) {
+		onto.moveTo(rows[i], rows[i + 2]);
+		onto.lineTo(rows[i + 1], rows[i + 2]);
+	}
+};
+
 const tracePath2D = (path: TPath) => {
 	const shape = new Path2D();
 	for (const segment of path) {
@@ -98,6 +106,9 @@ const tracePath2D = (path: TPath) => {
 			case "D":
 				traceMarks(shape, segment[1], segment[2], segment[3]);
 				break;
+			case "R":
+				traceRows(shape, segment[1]);
+				break;
 		}
 	}
 	return shape;
@@ -105,7 +116,9 @@ const tracePath2D = (path: TPath) => {
 
 /** The path as a kept `Path2D` when it's large and the canvas has them, else null (trace it). */
 const keptPathOf = (path: TPath): Path2D | null => {
-	const pieces = path[0]?.[0] === "D" ? path[0][3].length : path.length;
+	const [first] = path;
+	const pieces =
+		first?.[0] === "D" ? first[3].length : first?.[0] === "R" ? first[1].length : path.length;
 	if (pieces < KEPT_PATH_PIECES || typeof Path2D === "undefined") {
 		return null;
 	}
@@ -139,6 +152,9 @@ const trace = (ctx: TContext, path: TPath) => {
 				break;
 			case "D":
 				traceMarks(ctx, segment[1], segment[2], segment[3]);
+				break;
+			case "R":
+				traceRows(ctx, segment[1]);
 				break;
 		}
 	}
@@ -234,24 +250,6 @@ const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 	ctx.stroke();
 };
 
-/** Which paths are rows of level lines, as pixel art is, found once a path. */
-const levelPaths = new WeakMap<TPath, boolean>();
-
-const isLevel = (path: TPath) => {
-	let known = levelPaths.get(path);
-	if (known === undefined) {
-		known = path.every((segment, i) => {
-			const isStart = i % 2 === 0;
-			const before = path[i - 1];
-			return isStart
-				? segment[0] === "M"
-				: segment[0] === "L" && before[0] === "M" && before[2] === segment[2];
-		});
-		levelPaths.set(path, known);
-	}
-	return known;
-};
-
 /** Whether a group is pixel art's rows and nothing else, each now less than a pixel tall. */
 const hasSmallRows = (
 	{ items, glow, opacity, blend, clips, layers }: IDrawGroup,
@@ -271,7 +269,7 @@ const hasSmallRows = (
 		!layers?.length &&
 		stroke.width * scaleOf(multiply(view, items[0].matrix)) < 1 - 1e-6 &&
 		isOpaque(stroke.paint) &&
-		isLevel(items[0].path)
+		items[0].path[0]?.[0] === "R"
 	);
 };
 
@@ -411,6 +409,12 @@ const reachOf = (
 				const radius = (size / 2) * (outline === "square" ? Math.SQRT2 : 1);
 				for (let i = 0; i < spots.length; i += 2) {
 					include(spots[i], spots[i + 1], radius);
+				}
+			} else if (segment[0] === "R") {
+				const [, rows] = segment;
+				for (let i = 0; i < rows.length; i += 3) {
+					include(rows[i], rows[i + 2]);
+					include(rows[i + 1], rows[i + 2]);
 				}
 			}
 		}
@@ -693,6 +697,11 @@ const hashInto = (state: Uint32Array, value: unknown) => {
 	} else if (value instanceof Float64Array) {
 		mix(value.length + 0x3c6e);
 		for (const word of new Uint32Array(value.buffer, value.byteOffset, value.length * 2)) {
+			mix(word);
+		}
+	} else if (value instanceof Float32Array) {
+		mix(value.length + 0x7a4b);
+		for (const word of new Uint32Array(value.buffer, value.byteOffset, value.length)) {
 			mix(word);
 		}
 	} else if (Array.isArray(value)) {

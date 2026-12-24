@@ -14,7 +14,13 @@ export type TCanoePut = (
 /** How long a canoe is for how high the people in it sit. */
 export const CANOE_LONG = 4.3;
 
-/** Drawn with its bow to the right; `up` is from the water. */
+/** How much of a stroke the paddle is in the water, pulled astern, before it's lifted ahead again. */
+const PULL = 0.55;
+
+/**
+ * Drawn with its bow to the right; `up` is from the water. `stroke` is how far into a stroke the
+ * paddles are, from 0 to 1.
+ */
 export const drawCanoe = (put: TCanoePut, tall: number, people: number, stroke: number) => {
 	const long = Math.max(Math.round(tall * CANOE_LONG), 9);
 	const half = long / 2;
@@ -23,6 +29,8 @@ export const drawCanoe = (put: TCanoePut, tall: number, people: number, stroke: 
 	const rimAt = (dx: number) => side + Math.abs(dx / half) ** 3.2 * tall * 0.2;
 	const endAt = (dx: number) => Math.max(1 - Math.abs(dx / half) ** 7, 0);
 	const open = Math.max(tall * 0.16, 1);
+	/** Where the paddles are in the water. */
+	const blades: number[] = [];
 	for (let dx = -Math.round(half); dx <= half; dx++) {
 		const rim = rimAt(dx);
 		const far = rim + open * Math.max(1 - Math.abs(dx / half) ** 2.2, 0);
@@ -66,8 +74,15 @@ export const drawCanoe = (put: TCanoePut, tall: number, people: number, stroke: 
 		}
 		if (paddles) {
 			// The paddle goes in ahead of whoever holds it.
-			const [px, py] = [x + high * (0.62 + stroke * 0.12), shoulder + high * 0.12];
-			const reach = py + tall * 0.12;
+			const isPulling = stroke < PULL;
+			const along = isPulling ? stroke / PULL : 1 - (stroke - PULL) / (1 - PULL);
+			const lift = isPulling ? 0 : Math.sin(Math.PI * along) * tall * 0.2;
+			const px = x + high * (0.62 - along * 0.34);
+			const py = shoulder + high * 0.12 + lift;
+			const reach = py + tall * 0.12 - lift;
+			if (isPulling) {
+				blades.push(Math.round(px - high * 0.08));
+			}
 			for (let i = 0; i <= reach; i++) {
 				const t = i / reach;
 				const [cx, cy] = [Math.round(px - t * high * 0.08), Math.round(py - i)];
@@ -109,7 +124,7 @@ export const drawCanoe = (put: TCanoePut, tall: number, people: number, stroke: 
 			);
 		}
 	}
-	return { long };
+	return { long, blades };
 };
 
 export type TCanoeTones = (ink: TCanoeInk, tone: number, who: number) => TTone;

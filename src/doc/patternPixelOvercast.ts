@@ -4,6 +4,7 @@ import { type TPatternOptions, throwOfId } from "./patternParts";
 import type { IScene } from "./patternPixelScene";
 import { SKY } from "./patternPixelScreen";
 import { bumpsField, chanceOf, waveOf } from "./patternPixelSprites";
+import { drifting } from "./patternPixelTime";
 
 /** Heavy cloud all over a sky, and the low cloud that lies on the mountains, of the same stuff. */
 
@@ -23,11 +24,15 @@ const billowsField = (seed: number) => {
 	};
 };
 
+/** How far cloud drifts in a turn, of the picture's shorter side. */
+const CLOUD_DRIFT = 0.3;
+
 type TDeck = TPatternOptions["pixelLand"]["cloudDecks"][number];
 
 /** How light the cloud is at each pixel of the sky, in steps of the sky's colors. */
 export const overcastOf = (scene: IScene, { id, layering }: Pick<TDeck, "id" | "layering">) => {
-	const { columns, horizon, unit, hour, screen } = scene;
+	const { columns, horizon, unit, hour, screen, flow } = scene;
+	const drift = unit * CLOUD_DRIFT;
 	const seed = scene.seed + throwOfId(id) * 977;
 	const rows = horizon + 1;
 	const steps = screen.steps[SKY];
@@ -42,16 +47,20 @@ export const overcastOf = (scene: IScene, { id, layering }: Pick<TDeck, "id" | "
 		const far = 1 + (y / rows) * 0.9;
 		for (let x = 0; x < columns; x++) {
 			if (lights) {
-				const across = (x / unit) * far * lerp(2.1, 1.5, layering);
+				const acrossAt = (shift: number) => ((x - shift) / unit) * far * lerp(2.1, 1.5, layering);
 				const down = (y / unit) * 3.4 * far * (1 + layering * (0.5 + (y / rows) * 1.5));
-				heaps[y * columns + x] = billows(across, down);
-				const streak =
-					streaks(across * 1.7, down * 1.5) * 0.65 + wisps(across * 5, down * 4) * 0.35;
+				heaps[y * columns + x] = drifting(flow, drift, (by) => billows(acrossAt(by), down));
+				const streak = drifting(flow, drift, (by) => {
+					const across = acrossAt(by);
+					return streaks(across * 1.7, down * 1.5) * 0.65 + wisps(across * 5, down * 4) * 0.35;
+				});
 				const open = Math.max(streak - 0.56, 0) * (0.4 + (y / rows) * 2.3);
 				lights[y * columns + x] = layering * (open * 2.1 - 0.09);
 				continue;
 			}
-			heaps[y * columns + x] = billows((x / unit) * 2.1 * far, (y / unit) * 3.4 * far);
+			heaps[y * columns + x] = drifting(flow, drift, (by) =>
+				billows(((x - by) / unit) * 2.1 * far, (y / unit) * 3.4 * far),
+			);
 		}
 	}
 	// Somewhere the light comes through.
@@ -85,13 +94,15 @@ const inPatches = (level: number, reach: number) => {
 
 /** Cloud over a share of the sky, all of it at 1. */
 export const paintOvercast = (scene: IScene, clouds: Float32Array, { id, cover: share }: TDeck) => {
-	const { screen, columns, horizon, unit } = scene;
+	const { screen, columns, horizon, unit, flow } = scene;
 	const seed = scene.seed + throwOfId(id) * 977;
 	const billows = billowsField(seed + 341);
 	for (let y = 0; y < Math.min(horizon + 1, screen.rows); y++) {
 		for (let x = 0; x < columns; x++) {
 			if (share < 1) {
-				const heap = billows((x / unit) * 1.5, (y / unit) * 3.6);
+				const heap = drifting(flow, unit * CLOUD_DRIFT, (by) =>
+					billows(((x - by) / unit) * 1.5, (y / unit) * 3.6),
+				);
 				if (heap > 0.24 + share * 0.56) {
 					continue;
 				}
@@ -107,7 +118,8 @@ export const paintLowCloud = (
 	clouds: Float32Array,
 	{ x, y, wide, seed }: { x: number; y: number; wide: number; seed: number },
 ) => {
-	const { screen, columns, horizon } = scene;
+	const { screen, columns, horizon, flow } = scene;
+	const drift = scene.unit * CLOUD_DRIFT;
 	const steps = screen.steps[SKY];
 	const [half, high] = [wide / 2, wide * 0.17];
 	const billows = billowsField(seed);
@@ -122,7 +134,8 @@ export const paintLowCloud = (
 			const [u, v] = [(at - x) / half, (row - y) / high];
 			// Flat above, where it goes over into the sky, and in rags below.
 			const rim = 1 - Math.abs(u) ** 2.6 - (v > 0 ? v ** 2 : (v * 0.45) ** 6);
-			const rag = billows((at / wide) * 7, (row / wide) * 15) - 0.5;
+			const rag =
+				drifting(flow, drift, (by) => billows(((at - by) / wide) * 7, (row / wide) * 15)) - 0.5;
 			const body = rim + rag * (v < 0 ? 0.5 : 1.5) - 0.1;
 			if (body <= 0) {
 				continue;
@@ -143,7 +156,8 @@ export const paintSlopeCloud = (
 	scene: IScene,
 	{ x, y, wide, seed, side }: { x: number; y: number; wide: number; seed: number; side: number },
 ) => {
-	const { screen, columns, horizon } = scene;
+	const { screen, columns, horizon, flow } = scene;
+	const drift = scene.unit * CLOUD_DRIFT * 0.6;
 	const steps = screen.steps[SKY];
 	const half = wide / 2;
 	const high = Math.max(wide * 0.075, 1.5);
@@ -161,8 +175,12 @@ export const paintSlopeCloud = (
 				continue;
 			}
 			const v = row < middle ? (middle - row) / (top + 0.1) : (row - middle) / (under + 0.1);
-			const heap = heaps((at / wide) * 13, (row / wide) * 17) - 0.5;
-			const thread = wisps((at / wide) * 9 - (row / wide) * 7, (row / wide) * 58) - 0.5;
+			const heap =
+				drifting(flow, drift, (by) => heaps(((at - by) / wide) * 13, (row / wide) * 17)) - 0.5;
+			const thread =
+				drifting(flow, drift, (by) =>
+					wisps(((at - by) / wide) * 9 - (row / wide) * 7, (row / wide) * 58),
+				) - 0.5;
 			const body = 1 - v + (row < middle ? heap * 0.7 : thread * 1.5);
 			if (body <= 0 || (body < 0.14 && screen.threshold(at, row) > body / 0.14)) {
 				continue;

@@ -3,7 +3,7 @@ import { clamp, lerp } from "#/lib/math";
 import type { IScene } from "./patternPixelScene";
 import { SKY } from "./patternPixelScreen";
 import { bumpsField, chanceOf, waveOf } from "./patternPixelSprites";
-import { stirred } from "./patternPixelTime";
+import { spellOf, stirred } from "./patternPixelTime";
 
 /**
  * Water with a color and a depth of its own: deep farther out, clearer towards the shore until
@@ -163,6 +163,54 @@ export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 			const level = under + clamp((tone - under - 0.5) / 0.22 + 0.5, 0, 1);
 			const isFar = near + (ripple - 0.5) * 0.05 < 0.05;
 			screen.set(x, y, isFar ? ramps.far : ramps.near, clamp(level, 0, 5));
+		}
+	}
+};
+
+/** Light that glints on moving water where the sky lies bright in it: a short stroke, and gone. */
+export const paintGlints = ({
+	screen,
+	columns,
+	rows,
+	horizon,
+	unit,
+	seed,
+	flow,
+	palette,
+}: IScene) => {
+	const ramp = palette.rampOf("water", 0);
+	if (ramp === null || flow === 0) {
+		return;
+	}
+	const [wide, high] = [
+		Math.max(Math.round(unit * 0.07), 4),
+		Math.max(Math.round(unit * 0.022), 2),
+	];
+	for (let j = 0; j * high < rows - horizon - 3; j++) {
+		for (let i = 0; i * wide < columns; i++) {
+			const luck = chanceOf(seed + 961, i, j);
+			const x = Math.floor((i + chanceOf(seed + 962, i, j)) * wide);
+			const y = horizon + 3 + Math.floor((j + chanceOf(seed + 963, i, j)) * high);
+			const spell = spellOf(flow, 1 + Math.floor(luck * 9), chanceOf(seed + 964, i, j), 0.09);
+			const at = y * columns + x;
+			if (
+				luck > 0.34 ||
+				spell === null ||
+				y >= rows ||
+				screen.ramp[at] !== ramp ||
+				screen.level[at] < 2.4
+			) {
+				continue;
+			}
+			// It grows from one pixel to a stroke and back.
+			const near = (y - horizon) / Math.max(rows - horizon, 1);
+			const half = Math.round(Math.sin(Math.PI * spell) * (1 + near * unit * 0.016));
+			for (let dx = -half; dx <= half; dx++) {
+				const px = x + dx;
+				if (px >= 0 && px < columns && screen.ramp[y * columns + px] === ramp) {
+					screen.set(px, y, ramp, 5);
+				}
+			}
 		}
 	}
 };

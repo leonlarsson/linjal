@@ -31,7 +31,8 @@ export const paintTuft = (
 		tall,
 		seed,
 		blades,
-	}: { x: number; y: number; tall: number; seed: number; blades: number },
+		sway = 0,
+	}: { x: number; y: number; tall: number; seed: number; blades: number; sway?: number },
 ) => {
 	for (let i = 0; i < blades; i++) {
 		const lean = (chanceOf(seed, i, 1) - 0.5) * 1.3;
@@ -41,7 +42,7 @@ export const paintTuft = (
 		for (let up = 0; up < high; up++) {
 			const s = up / high;
 			brush(
-				Math.round(foot + lean * high * 0.5 * s * s),
+				Math.round(foot + lean * high * 0.5 * s * s + sway * s * s),
 				Math.round(y - up),
 				"tree",
 				up < high * 0.25 ? 1 : tone,
