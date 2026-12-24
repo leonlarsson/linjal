@@ -6,6 +6,7 @@ import { GRAIN_TILE, grainDataUrl } from "./grain";
 import { conicWedges, type TResolvedPaint } from "./paint";
 import { pathToSvg } from "./path";
 import type { TBlend } from "./schema";
+import { SPECK_TILE, speckUrl } from "./specks";
 
 /**
  * A display list written out as SVG. Nothing here needs a browser, and nothing here decides
@@ -66,6 +67,21 @@ const paintAttribute = (
 			"pattern",
 			`patternUnits="userSpaceOnUse" width="${side}" height="${side}"`,
 			`<image href="${grainDataUrl(paint)}" width="${side}" height="${side}" preserveAspectRatio="none"/>`,
+		);
+		return `${which}="url(#${id})"`;
+	}
+	if (paint.kind === "specks") {
+		const side = n(SPECK_TILE * paint.size);
+		// The picture is written once, however many places it's laid in (grain that lives moves it).
+		const image = definitions.add(
+			"image",
+			`href="${speckUrl(paint)}" width="${SPECK_TILE}" height="${SPECK_TILE}"`,
+			"",
+		);
+		const id = definitions.add(
+			"pattern",
+			`patternUnits="userSpaceOnUse" x="${n(paint.x)}" y="${n(paint.y)}" width="${side}" height="${side}"`,
+			`<use href="#${image}" transform="scale(${n(paint.size)})"/>`,
 		);
 		return `${which}="url(#${id})"`;
 	}
@@ -215,6 +231,16 @@ const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definiti
 	}, drawn);
 };
 
+/** What blurs a group drawn as one: by half its `blur`, as a glow's radius is. */
+const blurFilter = (blur: number, list: IDisplayList, definitions: Definitions) => {
+	const reach = blur * 2;
+	return definitions.add(
+		"filter",
+		`filterUnits="userSpaceOnUse" x="${n(-reach)}" y="${n(-reach)}" width="${n(list.width + reach * 2)}" height="${n(list.height + reach * 2)}" color-interpolation-filters="sRGB"`,
+		`<feGaussianBlur stdDeviation="${n(blur / 2)}"/>`,
+	);
+};
+
 /**
  * The shapes in order, as parts. Neighbours that share a group drawn as one (`layers[depth]`)
  * are one part: a `<g>` that fades and blends everything in it together.
@@ -239,14 +265,26 @@ const partsOf = (
 			end += 1;
 		}
 		const inside = partsOf(groups.slice(at, end), list, definitions, depth + 1).join("");
+		// Its clip is on the very group that blends: one around it would leave it nothing to blend with.
+		const cuts = (layer.clips ?? []).map((clip) => {
+			const id = definitions.add(
+				"clipPath",
+				"",
+				`<path d="${pathToSvg(clip)}" clip-rule="evenodd"/>`,
+			);
+			return ` clip-path="url(#${id})"`;
+		});
 		const attributes = [
 			layer.opacity < 1 ? ` opacity="${n(layer.opacity)}"` : "",
 			// A group that blends is kept apart from the page first, so only the whole of it blends.
 			layer.blend !== "normal"
 				? ` style="mix-blend-mode:${BLEND_CSS[layer.blend]};isolation:isolate"`
 				: "",
+			layer.blur ? ` filter="url(#${blurFilter(layer.blur, list, definitions)})"` : "",
+			...cuts.slice(0, 1),
 		].join("");
-		parts.push(`<g${attributes}>${inside}</g>`);
+		const cut = cuts.slice(1).reduce((within, by) => `<g${by}>${within}</g>`, inside);
+		parts.push(`<g${attributes}>${cut}</g>`);
 		at = end;
 	}
 	return parts;

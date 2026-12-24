@@ -14,6 +14,8 @@ import {
 	translation,
 } from "#/lib/math";
 
+import { finishSettingName } from "./finishSettings";
+import { isSameUnfinished, withFinishSheet } from "./finishSheet";
 import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
@@ -1396,7 +1398,8 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
  * The timeline names a pattern's keyframed settings by it, so they read as the fields do.
  */
 export const patternSettingName = (
-	options: Pick<TPatternOptions, "kind"> & Partial<Pick<TPatternOptions, "heat" | "ridgelines">>,
+	options: Pick<TPatternOptions, "kind"> &
+		Partial<Pick<TPatternOptions, "heat" | "ridgelines" | "finishes">>,
 	path: string,
 ): string => {
 	const kind = patternKindOf(options.kind);
@@ -1429,6 +1432,7 @@ export const patternSettingName = (
 		flowShift: "Flow",
 	};
 	return (
+		finishSettingName(options, path) ??
 		ownItemName(options, path) ??
 		ownSettingName(path, options) ??
 		names[first] ??
@@ -1535,6 +1539,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	pixelLand: PixelLandSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
+	finishes: [],
 };
 
 /** What each outline a mark can take is called. */
@@ -1719,6 +1724,8 @@ export const randomPattern = (
 		pixelLand: PixelLandSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
+		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
+		finishes: [],
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -3172,10 +3179,10 @@ export const boxInsideMargin = (whole: TBox, wanted: number) => {
 };
 
 /**
- * The shapes of a pattern, the lowest first, and the group they're in. One that repeats is made
+ * What a pattern is before its finishes: its shapes, and the groups they're in. One that repeats is made
  * for its tile, the box; `shown` asks for more of the sheet its tiles make, from the same settings.
  */
-export const makePattern = (options: TPatternOptions, shown?: TBox): IPatternMade => {
+const unfinishedPattern = (options: TPatternOptions, shown?: TBox): IPatternMade => {
 	const repeats = isRepeating(options);
 	// A tile that repeats has no edge to leave a margin at or draw a border round.
 	const { box, margin } = boxInsideMargin(options.box, repeats ? 0 : options.margin);
@@ -3261,6 +3268,10 @@ export const makePattern = (options: TPatternOptions, shown?: TBox): IPatternMad
 		groups: [...groups.map(inside), ...own.groups],
 	};
 };
+
+/** The shapes of a pattern, the lowest first with its finishes over them, and the group they're in. */
+export const makePattern = (options: TPatternOptions, shown?: TBox): IPatternMade =>
+	withFinishSheet(unfinishedPattern(options, shown), options, turnedColors(options));
 
 type TShapesAndGroups = Pick<TDoc, "shapes" | "groups">;
 
@@ -3393,6 +3404,33 @@ const transformCarried = ({ turn, by }: ICarried, origin: TVec): TTransform => {
 	return { x: at[0] + by[0] - origin[0], y: at[1] + by[1] - origin[1], ...turn };
 };
 
+/** A pattern with other finishes and nothing else changed: its own shapes stay as they are. */
+const withFinishesRemade = (
+	doc: TShapesAndGroups,
+	group: TGroup,
+	options: TPatternOptions,
+): TShapesAndGroups => {
+	const members = membersOf(doc, group.id);
+	const under = members.filter((shape) => !shape.finish);
+	const carried = carriedOf(group.pattern, group.isClipped ? members.slice(1) : members);
+	const { shapes } = withFinishSheet(
+		{ shapes: under, groups: [group] },
+		options,
+		turnedColors(options),
+	);
+	const sheets = shapes.slice(under.length).map((sheet) => ({
+		...sheet,
+		transform: carried ? transformCarried(carried, sheet.origin) : sheet.transform,
+	}));
+	const last = under.at(-1);
+	return {
+		shapes: doc.shapes
+			.filter((shape) => !(shape.finish && members.includes(shape)))
+			.flatMap((shape) => (shape === last ? [shape, ...sheets] : [shape])),
+		groups: doc.groups.map((one) => (one === group ? { ...one, pattern: options } : one)),
+	};
+};
+
 /**
  * A document with a pattern's group made again from other settings: everything in it but a
  * clipped group's mask is replaced, where it was, moved, turned and resized as it was. A mesh keeps its shape's id and its
@@ -3404,6 +3442,9 @@ export const withPatternRemade = (
 	options: TPatternOptions,
 ): TShapesAndGroups => {
 	const group = doc.groups.find((one) => one.id === groupId);
+	if (group?.pattern && isSameUnfinished(group.pattern, options)) {
+		return withFinishesRemade(doc, group, options);
+	}
 	const made = makePattern(options);
 	if (!group || made.shapes.length === 0) {
 		return doc;
@@ -3425,8 +3466,11 @@ export const withPatternRemade = (
 	const old = members.slice(mask.length);
 	const gone = new Set(old.map((shape) => shape.id));
 	const carried = carriedOf(group.pattern, old);
+	// The sheet its finishes are on comes last, and says nothing of how many the rest are.
+	const countOf = (shapes: TShape[]) => shapes.filter((shape) => !shape.finish).length;
+	const isAsMany = countOf(old) === countOf(made.shapes);
 	const fresh = made.shapes.map((shape, i) => {
-		const before = old.length === made.shapes.length ? old[i] : undefined;
+		const before = isAsMany ? old.at(i) : undefined;
 		const lit =
 			before && shape.facets.enabled && before.facets.enabled
 				? { ...shape.facets, lightIds: before.facets.lightIds, lightTint: before.facets.lightTint }

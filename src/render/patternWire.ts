@@ -1,16 +1,18 @@
-import type { IDisplayList, IDrawItem } from "#/doc/displayList";
+import type { IDisplayList, IDrawGroup, IDrawItem } from "#/doc/displayList";
 import type { TPath, TSegment } from "#/doc/path";
 
 /**
  * How a worker hands the page a display list: each outline goes over once, as plain numbers. Most
  * of a moving pattern's outlines are the ones its last frame had, in other colors at most, and
  * copying tens of thousands of points again for each frame would hold the page up more than
- * drawing them does. So an outline that was in the list before is only named, by its place there.
+ * drawing them does. So an outline that was in the list before is only named, by its place there,
+ * and so is a whole group that was: under a finish that's being set, that's the pattern itself.
  *
  * The page keeps a loop's frames as they came (`IKeptList`): what stands still is in memory once,
  * however long the loop, and what moves is a run of numbers, a tenth of what it is as a path.
  * `openedList()` makes the list to draw of one. What stands still is then the very same path in
- * every frame, so the canvas finds what it traced of it (`keptPathOf()` in `drawCanvas.ts`).
+ * every frame, so the canvas finds what it traced of it (`keptPathOf()` in `drawCanvas.ts`), and
+ * a group of it the very same group (`alikeIn()` in `restedDrawing.ts`).
  */
 
 /** An outline as numbers: each piece its kind's place in `KINDS`, then its coordinates. */
@@ -24,8 +26,8 @@ const KINDS = ["M", "L", "C", "Z", "O"] as const;
 const COUNTS = [2, 2, 6, 0, 3];
 
 export interface ISentList {
-	/** The list with every outline left out. */
-	list: IDisplayList;
+	/** The list with every outline left out, and only the place in the list before of a group that was in it. */
+	list: Omit<IDisplayList, "groups"> & { groups: (IDrawGroup | number)[] };
 	/**
 	 * The outlines, each once, in the order they first come: the place of one that was in the list
 	 * before, or an outline of marks or rows, or null for the next of those in `numbers`.
@@ -34,35 +36,46 @@ export interface ISentList {
 	/** The outlines that are new, one after another, and how many numbers each has. */
 	numbers: Float64Array<ArrayBuffer>;
 	lengths: number[];
-	/** Which outline goes where in the list, in the order `swapPaths()` comes to them. */
+	/** Which outline goes where in the backdrop and the new groups, in the order they come. */
 	places: number[];
 }
 
+/** Something to draw as the page keeps it: with its outlines left out, and those in their order. */
+interface IKept<T> {
+	of: T;
+	paths: TKeptPath[];
+}
+
+type TKeptGroup = IKept<IDrawGroup>;
+
 /** A list as the page keeps it. */
 export interface IKeptList {
-	list: IDisplayList;
-	paths: TKeptPath[];
-	places: number[];
+	list: Omit<IDisplayList, "groups" | "backdrop">;
+	backdrop: IKept<IDrawItem[]>;
+	groups: TKeptGroup[];
 }
 
 const NO_PATH: TPath = [];
 
-/** The list with another outline in place of each one it has, asked for in one order. */
-const swapPaths = (list: IDisplayList, swap: (path: TPath) => TPath): IDisplayList => {
-	const swapIn = (item: IDrawItem): IDrawItem => {
+type TSwap = (path: TPath) => TPath;
+
+/** The same with another outline in place of each one it has, asked for in one order. */
+const swapInItems = (items: IDrawItem[], swap: TSwap): IDrawItem[] =>
+	items.map((item) => {
 		const path = swap(item.path);
 		return item.clip ? { ...item, path, clip: swap(item.clip) } : { ...item, path };
-	};
-	return {
-		...list,
-		backdrop: list.backdrop.map(swapIn),
-		groups: list.groups.map((group) => ({
-			...group,
-			...(group.clips && { clips: group.clips.map(swap) }),
-			items: group.items.map(swapIn),
-		})),
-	};
-};
+	});
+
+const swapInGroup = (group: IDrawGroup, swap: TSwap): IDrawGroup => ({
+	...group,
+	...(group.clips && { clips: group.clips.map(swap) }),
+	...(group.layers && {
+		layers: group.layers.map((layer) =>
+			layer.clips ? { ...layer, clips: layer.clips.map(swap) } : layer,
+		),
+	}),
+	items: swapInItems(group.items, swap),
+});
 
 const writePath = (path: TPath, numbers: number[]) => {
 	for (const segment of path) {
@@ -87,18 +100,38 @@ const readPath = (numbers: TFlatPath): TPath => {
 	return path;
 };
 
-/** The worker's end. It remembers the outlines of the last list alone. */
+/** The worker's end. It remembers the outlines and the groups of the last list alone. */
 export const newListSender = () => {
 	let before = new Map<TPath, number>();
-	return (given: IDisplayList): ISentList => {
+	let groupsBefore = new Map<IDrawGroup, number>();
+	return ({ backdrop, groups, ...rest }: IDisplayList): ISentList => {
 		const now = new Map<TPath, number>();
 		const places: number[] = [];
-		const list = swapPaths(given, (path) => {
+		const placeOf = (path: TPath) => {
 			const place = now.get(path) ?? now.size;
 			now.set(path, place);
-			places.push(place);
+			return place;
+		};
+		const leftOut = (path: TPath) => {
+			places.push(placeOf(path));
 			return NO_PATH;
-		});
+		};
+		const list = {
+			...rest,
+			backdrop: swapInItems(backdrop, leftOut),
+			groups: groups.map((group) => {
+				const known = groupsBefore.get(group);
+				if (known === undefined) {
+					return swapInGroup(group, leftOut);
+				}
+				// Its outlines are named all the same: the next list may have them in another group.
+				swapInGroup(group, (path) => {
+					placeOf(path);
+					return path;
+				});
+				return known;
+			}),
+		};
 		const numbers: number[] = [];
 		const lengths: number[] = [];
 		const paths = [...now.keys()].map((path) => {
@@ -112,12 +145,16 @@ export const newListSender = () => {
 			return null;
 		});
 		before = now;
+		groupsBefore = new Map(groups.map((group, at) => [group, at]));
 		return { list, paths, numbers: Float64Array.from(numbers), lengths, places };
 	};
 };
 
 /** Outlines that more than one list has, each with its path once that has been made. */
 const still = new WeakMap<TFlatPath, { path: TPath | null }>();
+
+/** Groups that more than one list has, the same. */
+const stillGroups = new WeakMap<TKeptGroup, { group: IDrawGroup | null }>();
 
 const seenAgain = (path: TKeptPath) => {
 	if (path instanceof Float64Array && !still.has(path)) {
@@ -155,6 +192,7 @@ const pooled = (pool: TOutlinePool, path: TFlatPath): TFlatPath => {
 /** The page's end: one to each worker, given every list it sends in turn; `pool` is all of theirs. */
 export const newListReceiver = (pool: TOutlinePool = new Map()) => {
 	let before: TKeptPath[] = [];
+	let groupsBefore: TKeptGroup[] = [];
 	return ({ list, paths, numbers, lengths, places }: ISentList): IKeptList => {
 		let from = 0;
 		let count = 0;
@@ -170,24 +208,72 @@ export const newListReceiver = (pool: TOutlinePool = new Map()) => {
 			from = end;
 			return pooled(pool, flat);
 		});
+		let at = 0;
+		/** What of `of` is asked for by `swap`, in the order the worker left it out. */
+		const withPaths = <T>(of: T, swap: (of: T, swap: TSwap) => T): IKept<T> => {
+			const own: TKeptPath[] = [];
+			swap(of, (path) => {
+				own.push(now[places[at++]]);
+				return path;
+			});
+			return { of, paths: own };
+		};
+		const { backdrop, groups, ...rest } = list;
+		const kept = {
+			list: rest,
+			backdrop: withPaths(backdrop, swapInItems),
+			groups: groups.map((group): TKeptGroup => {
+				if (typeof group !== "number") {
+					return withPaths(group, swapInGroup);
+				}
+				const known = groupsBefore[group];
+				if (!stillGroups.has(known)) {
+					stillGroups.set(known, { group: null });
+				}
+				return known;
+			}),
+		};
 		before = now;
-		return { list, paths: now, places };
+		groupsBefore = kept.groups;
+		return kept;
 	};
 };
 
+const openedPath = (path: TKeptPath): TPath => {
+	if (!(path instanceof Float64Array)) {
+		return path;
+	}
+	const known = still.get(path);
+	if (!known) {
+		return readPath(path);
+	}
+	known.path ??= readPath(path);
+	return known.path;
+};
+
 /** The list to draw. */
-export const openedList = ({ list, paths, places }: IKeptList): IDisplayList => {
-	const opened = paths.map((path) => {
-		if (!(path instanceof Float64Array)) {
-			return path;
-		}
-		const known = still.get(path);
-		if (!known) {
-			return readPath(path);
-		}
-		known.path ??= readPath(path);
-		return known.path;
-	});
-	let at = 0;
-	return swapPaths(list, () => opened[places[at++]]);
+export const openedList = ({ list, backdrop, groups }: IKeptList): IDisplayList => {
+	// One that's in a list twice (a shape under its own shade) is one path there too.
+	const openedNow = new Map<TKeptPath, TPath>();
+	const opened = <T>({ of, paths }: IKept<T>, swap: (of: T, swap: TSwap) => T): T => {
+		let at = 0;
+		return swap(of, () => {
+			const path = paths[at++];
+			const known = openedNow.get(path) ?? openedPath(path);
+			openedNow.set(path, known);
+			return known;
+		});
+	};
+	return {
+		...list,
+		backdrop: opened(backdrop, swapInItems),
+		groups: groups.map((kept) => {
+			const known = stillGroups.get(kept);
+			if (!known) {
+				return opened(kept, swapInGroup);
+			}
+			known.group ??= opened(kept, swapInGroup);
+			return known.group;
+		}),
+	};
 };

@@ -1,7 +1,7 @@
-import { buildDisplayList } from "#/doc/displayList";
-import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
+import type { IPatternPicture } from "#/editor/patternLink";
 
 import { type ISentList, newListSender } from "./patternWire";
+import { listOfPicture } from "./pictureList";
 
 /**
  * Makes a pattern's picture away from the page (`usePatternList()`): its shapes, then what
@@ -27,7 +27,7 @@ let send = newListSender();
 
 scope.onmessage = ({ data: { id, picture } }) => {
 	try {
-		const list = send(buildDisplayList(docOfPicture(picture), 0));
+		const list = send(listOfPicture(picture));
 		scope.postMessage({ id, list }, [list.numbers.buffer]);
 	} catch {
 		// The page makes it itself, and hasn't had what the next one would leave out.

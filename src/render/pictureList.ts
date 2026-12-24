@@ -1,0 +1,24 @@
+import { buildDisplayList, finishedList, type IDisplayList } from "#/doc/displayList";
+import { docOfPicture, finishSheetOfPicture, type IPatternPicture } from "#/editor/patternLink";
+
+/**
+ * What to draw for a picture of the patterns page. What's under its finishes is kept, and each
+ * finish that stays as it is, so while only one of them changes (a slider, or grain that lives)
+ * nothing else is made, or handed over again by a worker (`patternWire.ts`).
+ */
+
+let under: { key: string; list: IDisplayList } | null = null;
+
+export const listOfPicture = (picture: IPatternPicture): IDisplayList => {
+	const { settings, motion } = picture;
+	if (settings.finishes.length === 0 || motion?.tracks.length) {
+		return buildDisplayList(docOfPicture(picture), 0);
+	}
+	const plain = { ...picture, settings: { ...settings, finishes: [] } };
+	const key = JSON.stringify(plain);
+	if (under?.key !== key) {
+		under = { key, list: buildDisplayList(docOfPicture(plain), 0) };
+	}
+	const sheet = under.list.groups.length > 0 ? finishSheetOfPicture(picture) : null;
+	return sheet ? finishedList(under.list, sheet) : under.list;
+};
