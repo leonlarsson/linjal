@@ -1600,7 +1600,10 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 	await page.getByRole("button", { name: "Remove hotspot 1" }).click();
 	await expect.poll(settings).toMatchObject({ heat: { points: [] } });
 	// Its own settings say why when they do nothing, and are there only for it.
-	await page.getByText("None", { exact: true }).click();
+	await page
+		.getByRole("group", { name: "Ground", exact: true })
+		.getByRole("button", { name: "None", exact: true })
+		.click();
 	await expect(page.getByRole("slider", { name: "Cell size" })).toBeDisabled();
 	await page.getByRole("button", { name: "Flow", exact: true }).last().click();
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
