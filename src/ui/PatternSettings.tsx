@@ -15,6 +15,14 @@ import { flushSync } from "react-dom";
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import { CITY_PLACE_NAMES } from "#/doc/patternCityPlaces";
+import {
+	CITY_LISTS,
+	cityThingNameOf,
+	type ICityItem,
+	type TCityClouds,
+	type TCityColorSet,
+	type TCityList,
+} from "#/doc/patternCityThings";
 import { shuffled, thrownFrom } from "#/doc/patternHolds";
 import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
 import { motifOf } from "#/doc/patternMotifs";
@@ -41,8 +49,10 @@ import { warpNameOf, withPlacesDealt } from "#/doc/patternOpArtLook";
 import {
 	AREA_SETTINGS,
 	CITY_PLACE_SETTINGS,
+	CITY_THING_SETTINGS,
 	COMPANION_SETTINGS,
 	CONNECTION_SETTINGS,
+	cityListOf,
 	companionListOf,
 	companionNameOf,
 	dealtAsChosen,
@@ -1213,6 +1223,8 @@ interface IPlacedRowsProps<T extends { id: string; isPlaced: boolean }>
 	sampleOf: (item: T) => ReactNode;
 	/** The pattern they're in, for settings of theirs that may do nothing because of the rest of it. */
 	whole?: TPatternSettings;
+	/** Fields of the one picked that no list of settings has: its colors. */
+	moreOf?: (item: T, onItemChange: (item: T) => void) => ReactNode;
 	onItemsChange: (items: T[]) => void;
 }
 
@@ -1229,11 +1241,13 @@ const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
 	textOf,
 	sampleOf,
 	whole,
+	moreOf,
 	keyOf,
 	onChange,
 	onItemsChange,
 }: IPlacedRowsProps<T>) => {
 	const { pickedId, setPickedId } = usePickedPlace(places);
+	const changeItem = (next: T) => onItemsChange(withItem(items, { ...next, isPlaced: true }));
 	const last = pickedIn(items, pickedId);
 	const picked = isFolded && !places?.isOn && last?.id !== pickedId ? undefined : last;
 	return (
@@ -1271,15 +1285,19 @@ const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
 						}
 					>
 						{item === picked && (
-							<ItemFields
-								name={name.toLowerCase()}
-								path={path}
-								item={picked}
-								settings={itemSettings.filter((one) => !isFolded || !one.isUnderAll)}
-								whole={whole}
-								keyOf={keyOf}
-								onChange={(next) => onItemsChange(withItem(items, { ...next, isPlaced: true }))}
-							/>
+							<>
+								<ItemFields
+									name={name.toLowerCase()}
+									path={path}
+									item={picked}
+									settings={itemSettings.filter((one) => !isFolded || !one.isUnderAll)}
+									whole={whole}
+									keyOf={keyOf}
+									onChange={changeItem}
+								/>
+
+								{moreOf?.(picked, changeItem)}
+							</>
 						)}
 					</OwnedFields>
 				);
@@ -1350,6 +1368,193 @@ const CityPlaces = ({ settings, ...rest }: IOrbsProps) => {
 		/>
 	);
 };
+
+/** What each sort of what a city has several of looks like, small. */
+const CITY_THING_PATHS: Record<string, string> = {
+	Round: "M8 14V11A3.5 3.5 0 1 1 9 11V14ZM19 14V11A3.5 3.5 0 1 1 20 11V14Z",
+	Pointed: "M4 14L8.5 4L13 14ZM15 14L19.5 4L24 14Z",
+	Tall: "M10 2A2 6 0 1 1 10 14A2 6 0 1 1 10 2ZM18 2A2 6 0 1 1 18 14A2 6 0 1 1 18 2Z",
+	Cars: "M4 12V8.5H8L10.5 5H17L20 8.5H24V12Z",
+	Buses: "M3 12V4H25V12Z",
+	Boats: "M6 11H22L19 14H9ZM14 2V10H7Z",
+	Windows: "M8 3H13V7H8ZM15 3H20V7H15ZM8 9H13V13H8ZM15 9H20V13H15Z",
+	Lamps: "M13 14V6H15V14ZM14 6A3 2.5 0 1 1 14 1A3 2.5 0 1 1 14 6Z",
+	Beacons: "M13 14V7H15V14ZM14 6A2 2 0 1 1 14 2A2 2 0 1 1 14 6Z",
+	Clouds: "M7 13A3.5 3.5 0 0 1 7.5 6A5 5 0 0 1 17 5A4 4 0 0 1 21 13Z",
+	Roofs: "M4 9L14 2L24 9Z",
+	Walls: "M6 14V7H22V14Z",
+	Buildings: "M6 14V8L14 2L22 8V14Z",
+};
+
+type TCityThing = ICityItem & { color?: string | null; colors?: string[] };
+
+/** What one of them is colored with while it has no color of its own. */
+const cityColorOf = (name: string, colors: string[]) => {
+	const last = colors.at(-1) ?? colors[0];
+	return name === "Beacons"
+		? "#ff4436"
+		: CITY_LISTS.trees.sorts.some(({ label }) => label === name)
+			? (colors[1] ?? last)
+			: last;
+};
+
+interface ICityThingsProps extends Pick<IOrbsProps, "settings" | "keyOf" | "onChange"> {
+	list: TCityList;
+	/** What adding one does, as the button's tooltip. */
+	hint: string;
+	textOf: (item: TCityThing) => string;
+}
+
+/** One of the lists of what a city has several sorts of, and the settings of the one picked. */
+const CityThings = ({ list, hint, textOf, settings, ...rest }: ICityThingsProps) => {
+	const { colors, city } = settings;
+	const items: TCityThing[] = city[list];
+	const nameOf = (item: object) => cityThingNameOf(list, item);
+	const places = city.places.flatMap((place, at) =>
+		place.kind === "center" || place.kind === "tower"
+			? [{ value: place.id, label: `${CITY_PLACE_NAMES[place.kind]} ${at + 1}` }]
+			: [],
+	);
+	const everywhere = "";
+	return (
+		<PlacedRows
+			{...rest}
+			list={cityListOf(list, settings)}
+			items={items}
+			path={`city.${list}`}
+			itemSettings={CITY_THING_SETTINGS[list] as unknown as TOwnSetting<TCityThing>[]}
+			whole={settings}
+			hint={hint}
+			nameOf={nameOf}
+			textOf={textOf}
+			sampleOf={(item) => (
+				<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+					<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+						<path
+							d={CITY_THING_PATHS[nameOf(item)]}
+							fill={item.color ?? item.colors?.[0] ?? cityColorOf(nameOf(item), colors)}
+						/>
+					</svg>
+				</span>
+			)}
+			moreOf={(item, change) =>
+				item.colors ? (
+					<>
+						<SelectField
+							label="Where"
+							hint="All over the city, or only on the buildings round one of its centers, or one tower."
+							value={(item as TCityColorSet).placeId ?? everywhere}
+							options={[{ value: everywhere, label: "Everywhere" }, ...places]}
+							onChange={(id) => change({ ...item, placeId: id || null } as TCityThing)}
+						/>
+
+						{item.colors.map((color, at) => (
+							<ColorField
+								// biome-ignore lint/suspicious/noArrayIndexKey: a color is known by its place
+								key={at}
+								label={`Color ${at + 1}`}
+								hint="From its lowest buildings' color to its tallest's."
+								value={color}
+								swatches={colors}
+								onChange={(next) =>
+									change({
+										...item,
+										colors: item.colors?.map((old, other) => (other === at ? next : old)),
+									})
+								}
+							/>
+						))}
+
+						<Field label="">
+							<div className={styles.adds}>
+								<Button
+									size="sm"
+									icon="plus"
+									disabled={item.colors.length >= MOST_COLORS}
+									disabledReason={`${MOST_COLORS} colors at most`}
+									onClick={() =>
+										change({
+											...item,
+											colors: [...(item.colors ?? []), item.colors?.at(-1) ?? "#ffffff"],
+										})
+									}
+								>
+									Add color
+								</Button>
+
+								<Button
+									size="sm"
+									icon="minus"
+									disabled={item.colors.length < 2}
+									disabledReason="It needs one color"
+									onClick={() => change({ ...item, colors: item.colors?.slice(0, -1) })}
+								>
+									Remove color
+								</Button>
+							</div>
+						</Field>
+					</>
+				) : (
+					<ColorField
+						label="Color"
+						hint="Auto takes one from the pattern's colors. Pick one to have them all in it."
+						value={item.color ?? cityColorOf(nameOf(item), colors)}
+						isAuto={item.color === null}
+						onAuto={() => change({ ...item, color: null })}
+						swatches={colors}
+						onChange={(color) => change({ ...item, color })}
+					/>
+				)
+			}
+			onItemsChange={(next) =>
+				rest.onChange({ city: { ...city, [list]: next } } as Partial<TPatternSettings>)
+			}
+		/>
+	);
+};
+
+const shareText = (key: string) => (item: object) =>
+	`${inPercent((item as Record<string, number>)[key])}%`;
+
+/** The lists of what a city has several sorts of, each a group of its own in the panel. */
+const CITY_THINGS: {
+	list: TCityList;
+	keywords: string;
+	hint: string;
+	textOf: (item: TCityThing) => string;
+}[] = [
+	{
+		list: "trees",
+		keywords: "tree fir poplar forest wood autumn green park shape size color",
+		hint: "One more sort of tree in its parks, squares and yards. Greenery says how many trees there are.",
+		textOf: shareText("share"),
+	},
+	{
+		list: "traffic",
+		keywords: "car bus boat vehicle street road sail color",
+		hint: "One more sort of what goes by: on its streets, or on its lakes.",
+		textOf: shareText("amount"),
+	},
+	{
+		list: "lights",
+		keywords: "lit window lamp beacon night glow neon color",
+		hint: "One more light, in a color of its own if you like: some windows warm and others blue.",
+		textOf: shareText("amount"),
+	},
+	{
+		list: "clouds",
+		keywords: "cloud sky weather fog shadow size color",
+		hint: "Clouds over the city, each with its shadow. Add another lot for some of another size.",
+		textOf: (item) =>
+			`${shareText("amount")(item)}, ${inPercent((item as unknown as TCityClouds).size)}% large`,
+	},
+	{
+		list: "colorSets",
+		keywords: "roof wall facade house building paint palette district quarter",
+		hint: "Colors of their own for some of its roofs, walls or whole buildings, all over it or round one of its centers.",
+		textOf: (item) => `${item.colors?.length === 1 ? "1 color" : `${item.colors?.length} colors`}`,
+	},
+];
 
 /** What each shape in a line looks like, small. */
 const LINE_SHAPE_PATHS: Record<TLineShape["shape"], string> = {
@@ -3616,6 +3821,35 @@ export const PatternSettings = ({
 									)}
 								</Group>
 							))}
+
+					{isAll &&
+						kind.id === "isometricCity" &&
+						CITY_THINGS.map(({ list, keywords, hint, textOf }) => (
+							<Group
+								key={list}
+								title={CITY_LISTS[list].names}
+								foldId={`city-${list}`}
+								isFolding
+								isOpenAtFirst={false}
+								summary={
+									[
+										...new Set(
+											(settings.city[list] as object[]).map((one) => cityThingNameOf(list, one)),
+										),
+									].join(", ") || "None"
+								}
+								keywords={keywords}
+							>
+								<CityThings
+									list={list}
+									hint={hint}
+									textOf={textOf}
+									settings={settings}
+									keyOf={keyOf}
+									onChange={change}
+								/>
+							</Group>
+						))}
 
 					{isAll && kind.id === "oneLine" && (
 						<Group

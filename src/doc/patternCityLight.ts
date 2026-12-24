@@ -28,6 +28,9 @@ export const smoothly = (from: number, to: number, value: number) => {
 	return t * t * (3 - 2 * t);
 };
 
+/** Whether it's dark enough for street lamps to be on. */
+export const isLitOutside = ({ night }: Pick<ICityLight, "night">) => night > 0.25;
+
 export const cityLightAt = (hour: number): ICityLight => {
 	const h = ((hour % HOURS) + HOURS) % HOURS;
 	/** How high the sun is: 1 at noon, 0 at 6 and at 18, below 0 under the ground. */

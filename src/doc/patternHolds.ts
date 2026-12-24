@@ -52,6 +52,7 @@ export const OWN_COLOR_SETTINGS = [
 	"ridgelines.peakLine",
 	"ridgelines.peakBands",
 	"city.colorsBy",
+	"city.colorSets",
 	"weave.warpOrder",
 	"weave.warpRun",
 	"weave.weftOrder",

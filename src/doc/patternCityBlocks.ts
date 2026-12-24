@@ -19,15 +19,15 @@ import {
 	type IPlot,
 	ownRandom,
 	type TCity,
+	type TCityStyle,
 } from "./patternCityPlan";
+import { dealtOf } from "./patternCityThings";
 
 /**
  * How a city's blocks are built up. A block is one thing: a row of slabs, a yard with houses all
  * round it, two rows of small ones with a ridge, a few towers, a square. What stands in it is of
  * one sort and nearly one height, which is what makes a city look laid out and not thrown.
  */
-
-export type TCityStyle = "metropolis" | "blocks" | "oldTown";
 
 /** What lies on a block's ground, under what stands there. */
 export interface IPatch extends IPlot {
@@ -38,6 +38,8 @@ export interface IBuiltBlock {
 	/** From the front to the back. */
 	standing: TStanding[];
 	patches: IPatch[];
+	/** Its houses belong together, so they share what's thrown for their colors. */
+	isAlike: boolean;
 }
 
 export interface IBlockSetting {
@@ -58,6 +60,39 @@ export interface IBlockSetting {
 	a: number;
 	b: number;
 }
+
+/** How much wider and taller trees of a sort are than a round one. */
+const TREES = {
+	round: { wide: 1, tall: 0.34, more: 0.14 },
+	pointed: { wide: 1, tall: 0.6, more: 0.35 },
+	tall: { wide: 0.62, tall: 0.85, more: 0.4 },
+} as const;
+
+/** A tree of one of a city's sorts, or none where it has none: `large` is how large it's thrown. */
+const treeOf = (
+	{ trees }: TCity,
+	sort: number,
+	{ i, j, wide, large }: { i: number; j: number; wide: number; large: number },
+): ITree[] => {
+	const own = trees[sort];
+	if (!own) {
+		return [];
+	}
+	const { wide: across, tall, more } = TREES[own.kind];
+	return [
+		{
+			kind: "tree",
+			i,
+			j,
+			radius: wide * across * own.size,
+			height: (tall + large * more) * own.size,
+			sort,
+		},
+	];
+};
+
+/** The sort of tree that comes up for a number from 0 to 1. */
+const treeSortAt = ({ trees }: TCity, at: number) => dealtOf(trees, ({ share }) => share, at);
 
 const middleOf = ({ i0, j0, i1, j1 }: IPlot): [number, number] => [(i0 + i1) / 2, (j0 + j1) / 2];
 
@@ -115,6 +150,9 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		isEmpty: random(),
 		rhythm: random(),
 	};
+	// Trees of one sort stand together.
+	const trees = treeSortAt(city, ownRandom(seed, a, b, 14)());
+	let isAlike = false;
 	const [ci, cj] = middleOf(block);
 	const growth = plan.growthAt(ci, cj);
 	const quarter = plan.quarterAt(ci, cj);
@@ -144,10 +182,10 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 			...more,
 		};
 	};
-	const treesIn = (plot: IPlot, apart: number, share: number, isPointed: boolean): TStanding[] => {
+	const treesIn = (plot: IPlot, apart: number, share: number): TStanding[] => {
 		const [length, depth] = [plot.i1 - plot.i0, plot.j1 - plot.j0];
 		const [columns, rows] = [Math.floor(length / apart), Math.floor(depth / apart)];
-		const trees: TStanding[] = [];
+		const grown: TStanding[] = [];
 		// Taken from the front, along the way it's looked at.
 		for (let away = 0; away <= columns + rows - 2; away++) {
 			for (let k = Math.max(0, away - rows + 1); k <= Math.min(away, columns - 1); k++) {
@@ -155,18 +193,18 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 				const own = ownRandom(seed, a * 97 + column, b * 89 + row, 5);
 				const [isIn, x, y, large] = [own(), own(), own(), own()];
 				if (isIn < share * city.greenery * 1.4) {
-					trees.push({
-						kind: "tree",
-						i: plot.i0 + ((column + 0.5 + (x - 0.5) * 0.5) * length) / columns,
-						j: plot.j0 + ((row + 0.5 + (y - 0.5) * 0.5) * depth) / rows,
-						radius: apart * (0.26 + large * 0.12),
-						height: isPointed ? 0.6 + large * 0.35 : 0.34 + large * 0.14,
-						isPointed,
-					});
+					grown.push(
+						...treeOf(city, trees, {
+							i: plot.i0 + ((column + 0.5 + (x - 0.5) * 0.5) * length) / columns,
+							j: plot.j0 + ((row + 0.5 + (y - 0.5) * 0.5) * depth) / rows,
+							wide: apart * (0.26 + large * 0.12),
+							large,
+						}),
+					);
 				}
 			}
 		}
-		return trees;
+		return grown;
 	};
 	const inside = insetBy(block, 0.14);
 
@@ -244,6 +282,7 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 	/** Houses along all four sides, one height and one look, and a garden in the middle. */
 	const yardBlock = (plot: IPlot, wide: number): TStanding[] => {
 		const yard = insetBy(plot, wide);
+		isAlike = true;
 		patches.push({ ...yard, kind: "lawn" });
 		const { height, shade, salt, random: own } = briefFor(plot, 2);
 		const low = clamp(height, 0.6, 2.2);
@@ -267,7 +306,7 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		];
 		return [
 			...sides.map(wing),
-			...treesIn(insetBy(yard, 0.05), 0.5, 0.75, false),
+			...treesIn(insetBy(yard, 0.05), 0.5, 0.75),
 			...backs.map((part, k) => wing(part, k + 2)),
 		];
 	};
@@ -279,6 +318,7 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		const across = isAlongI ? depth : length;
 		const count = Math.max(Math.round(across / 1.35), 1);
 		const step = across / count;
+		isAlike = true;
 		patches.push({ ...plot, kind: "lawn" });
 		const { height, shade, random: own, salt } = briefFor(plot, 2);
 		const climbs = (own() - 0.5) * stray * 0.7;
@@ -298,7 +338,7 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 				salt: salt + k,
 			});
 			return [
-				...treesIn(green, Math.min(step * 0.36, 0.48), 0.6, false),
+				...treesIn(green, Math.min(step * 0.36, 0.48), 0.6),
 				shade > 2 ? volume(part, 0, tall, {}) : buildingOn(part, { ...brief, random: () => 0.99 }),
 			];
 		});
@@ -348,7 +388,7 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		const garden = isAlongI
 			? { ...plot, j0: plot.j0 + deep + 0.05, j1: plot.j1 - deep - 0.05 }
 			: { ...plot, i0: plot.i0 + deep + 0.05, i1: plot.i1 - deep - 0.05 };
-		return [...row(true), ...treesIn(garden, 0.48, 0.6, false), ...row(false)];
+		return [...row(true), ...treesIn(garden, 0.48, 0.6), ...row(false)];
 	};
 
 	/** An old town's block: houses wall to wall round its yards, every roof with a ridge. */
@@ -398,34 +438,34 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		return [
 			...wing({ ...plot, i0: yard.i1 }, "ridgeJ", 1),
 			...wing({ i0: plot.i0, i1: yard.i1, j0: yard.j1, j1: plot.j1 }, "ridgeI", 2),
-			...treesIn(yard, 0.45, 0.7, false),
+			...treesIn(yard, 0.45, 0.7),
 			...wing({ i0: yard.i0, i1: yard.i1, j0: plot.j0, j1: yard.j0 }, "ridgeI", 3),
 			...wing({ i0: plot.i0, i1: yard.i0, j0: plot.j0, j1: yard.j1 }, "ridgeJ", 4),
 		];
 	};
 
 	/** Trees in a row along the edges of a plot, from the front. */
-	const treesRound = (plot: IPlot, apart: number, isPointed: boolean): TStanding[] => {
+	const treesRound = (plot: IPlot, apart: number): TStanding[] => {
 		const [columns, rows] = [
 			Math.max(Math.round((plot.i1 - plot.i0) / apart), 1),
 			Math.max(Math.round((plot.j1 - plot.j0) / apart), 1),
 		];
-		const trees: ITree[] = [];
+		const grown: ITree[] = [];
 		for (let column = 0; column <= columns; column++) {
 			for (let row = 0; row <= rows; row++) {
 				if (column === 0 || row === 0 || column === columns || row === rows) {
-					trees.push({
-						kind: "tree",
-						i: lerp(plot.i0, plot.i1, column / columns),
-						j: lerp(plot.j0, plot.j1, row / rows),
-						radius: apart * 0.32,
-						height: isPointed ? 0.75 : 0.42,
-						isPointed,
-					});
+					grown.push(
+						...treeOf(city, trees, {
+							i: lerp(plot.i0, plot.i1, column / columns),
+							j: lerp(plot.j0, plot.j1, row / rows),
+							wide: apart * 0.32,
+							large: 0.5,
+						}),
+					);
 				}
 			}
 		}
-		return trees.sort((one, other) => other.i + other.j - one.i - one.j);
+		return grown.sort((one, other) => other.i + other.j - one.i - one.j);
 	};
 
 	/** An open square: a lawn with trees round it, a grove, or paved round a fountain. */
@@ -435,7 +475,7 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		if (rhythm < 0.62) {
 			patches.push({ ...inside, kind: "lawn" });
 			// Groves, and lawns with next to nothing on them.
-			return treesIn(inside, 0.62, rhythm < 0.4 ? 0.62 : 0.12, rhythm < 0.15);
+			return treesIn(inside, 0.62, rhythm < 0.4 ? 0.62 : 0.12);
 		}
 		const [mi, mj] = middleOf(inside);
 		const wide = Math.min(inside.i1 - inside.i0, inside.j1 - inside.j0);
@@ -453,14 +493,14 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 			patches.push({ ...insetBy(inside, 0.55), kind: "path" });
 		}
 		patches.push({ ...insetBy(pool, -0.14), kind: "path" }, { ...pool, kind: "water" });
-		return hasTrees ? treesRound(insetBy(inside, 0.24), 0.52, rhythm > 0.93) : [];
+		return hasTrees ? treesRound(insetBy(inside, 0.24), 0.52) : [];
 	};
 
 	// Blocks go one by one as the city empties, those left staying as they were.
 	// The middle of it is the last to empty.
 	const isBuilt = thrown.isEmpty < 0.1 + city.fullness * (0.88 + growth * 0.25);
 	const standing = towers.length > 0 || isBuilt ? fill(inside, towers) : square();
-	return { standing, patches };
+	return { standing, patches, isAlike };
 };
 
 /** A park's block: trees in groves, paths across it and now and then a pond; or a lake's. */
@@ -479,7 +519,7 @@ export const greenBlock = (
 	const patches: IPatch[] = [];
 	const standing: { away: number; one: TStanding }[] = [];
 	const random = ownRandom(seed, a, b, 11);
-	const isPointed = random() < 0.35;
+	const main = treeSortAt(city, random());
 	const apart = 0.5;
 	const columns = Math.floor((block.i1 - block.i0) / apart);
 	const rows = Math.floor((block.j1 - block.j0) / apart);
@@ -504,7 +544,7 @@ export const greenBlock = (
 	for (let column = 0; column < columns; column++) {
 		for (let row = 0; row < rows; row++) {
 			const own = ownRandom(seed, a * 97 + column, b * 89 + row, 12);
-			const [isIn, x, y, large] = [own(), own(), own(), own()];
+			const [isIn, x, y, large, isOther, other] = Array.from({ length: 6 }, () => own());
 			const i = block.i0 + ((column + 0.5 + (x - 0.5) * 0.7) * (block.i1 - block.i0)) / columns;
 			const j = block.j0 + ((row + 0.5 + (y - 0.5) * 0.7) * (block.j1 - block.j0)) / rows;
 			const isOnPath =
@@ -521,17 +561,11 @@ export const greenBlock = (
 			// Thick in some places and open in others.
 			const grove = 0.5 + 0.5 * Math.sin(i * 1.3 + seed) * Math.cos(j * 1.1 - seed * 0.7);
 			if (!isLake && !isOnPath && !isInTower && isIn < city.greenery * (0.25 + grove * 1.1)) {
-				standing.push({
-					away: i + j,
-					one: {
-						kind: "tree",
-						i,
-						j,
-						radius: 0.15 + large * 0.09,
-						height: isPointed ? 0.65 + large * 0.4 : 0.36 + large * 0.18,
-						isPointed,
-					},
-				});
+				// Mostly of one sort, with a few others among them.
+				const sort = isOther < 0.2 ? treeSortAt(city, other) : main;
+				for (const one of treeOf(city, sort, { i, j, wide: 0.15 + large * 0.09, large })) {
+					standing.push({ away: i + j, one });
+				}
 			}
 		}
 	}
@@ -549,6 +583,7 @@ export const greenBlock = (
 	}
 	return {
 		patches,
+		isAlike: false,
 		standing: standing.sort((one, other) => other.away - one.away).map(({ one }) => one),
 	};
 };

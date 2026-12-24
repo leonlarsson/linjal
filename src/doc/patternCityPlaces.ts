@@ -8,7 +8,7 @@ import {
 	type TCityPlace,
 } from "./patternCityPlan";
 import type { TPatternOptions } from "./patternParts";
-import { CityPlaceSchema } from "./schema";
+import { CityCloudsSchema, CityPlaceSchema } from "./schema";
 
 /**
  * What someone puts in an Isometric city, each where they want it: a center the city grows tall
@@ -38,6 +38,7 @@ export const newCityPlace = (
 	at?: { x: number; y: number },
 ): TCityPlace => {
 	const kind = what === "tower" || what === "park" || what === "lake" ? what : "center";
+	const isOldTown = what === "oldTown";
 	const roomAt = ({ x, y }: { x: number; y: number }) =>
 		Math.min(2, ...places.map((one) => Math.hypot((one.x - x) * 1.6, one.y - y)));
 	const spot = at ?? SPOTS.reduce((best, one) => (roomAt(one) > roomAt(best) ? one : best));
@@ -51,6 +52,7 @@ export const newCityPlace = (
 		// Each tower is topped another way than the last.
 		...(kind === "tower" && { height: 0.7, top: TOPS[towers % TOPS.length] }),
 		...(kind === "center" && { height: 0.8, reach: 0.4 }),
+		...(isOldTown && { style: "oldTown", height: -0.7, reach: 0.3 }),
 		...(kind === "park" && { reach: 0.12 }),
 		...(kind === "lake" && { reach: 0.16 }),
 	});
@@ -125,7 +127,7 @@ export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box"
 		kind: TCityPlace["kind"],
 		x: number,
 		y: number,
-		more: Partial<Pick<TCityPlace, "height" | "reach" | "top">>,
+		more: Partial<Pick<TCityPlace, "height" | "reach" | "top" | "style">>,
 	) =>
 		places.push({
 			kind,
@@ -134,6 +136,7 @@ export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box"
 			height: 0.8,
 			reach: 0.45,
 			top,
+			style: "city",
 			...more,
 		});
 	switch (plan) {
@@ -166,6 +169,15 @@ export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box"
 			put("tower", within(0.2, 0.32), within(0.48, 0.62), { height: within(0.6, 0.9) });
 	}
 	const isCalm = random() < 0.18;
+	// An old quarter somewhere among the towers, in some of them.
+	if (thrown.variant !== "oldTown" && random() < 0.35) {
+		put("center", within(0.24, 0.42), within(0.76, 0.9), {
+			height: -0.75,
+			reach: within(0.22, 0.34),
+			style: "oldTown",
+		});
+	}
+	const hasClouds = random() < 0.3;
 	return {
 		...thrown,
 		colors,
@@ -179,7 +191,10 @@ export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box"
 			...thrown.city,
 			fullness: isCalm ? within(0.1, 0.35) : within(0.68, 1),
 			hour: pick(isLight ? [8, 9, 10, 15, 16, 17] : [7, 9, 10, 16, 17.5, 18, 19, 22]),
-			litShare: within(0.12, 0.5),
+			lights: thrown.city.lights.map((one) =>
+				one.kind === "windows" ? { ...one, amount: within(0.12, 0.5) } : one,
+			),
+			clouds: hasClouds ? [CityCloudsSchema.parse({ id: "c1", amount: within(0.2, 0.45) })] : [],
 			places: places.map((one, i) => ({ ...one, id: `p${i + 1}`, isPlaced: false })),
 		},
 	};

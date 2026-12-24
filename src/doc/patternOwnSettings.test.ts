@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "./check";
 import { newDoc } from "./makers";
+import { CITY_LISTS } from "./patternCityThings";
 import { motifOf, type TMotifId } from "./patternMotifs";
 import {
 	isKeyframable,
@@ -83,6 +84,8 @@ const LISTS = [
 	...["pulses", "sways", "swells", "glows", "endDots"],
 ];
 
+const CITY_THINGS = Object.keys(CITY_LISTS);
+
 const variantsOf = (kind: (typeof KINDS)[number]) =>
 	(patternKindOf(kind).variants ?? []).map((one) => one.value);
 
@@ -91,7 +94,8 @@ describe("the settings only one kind goes by", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.entries(startingSettingsOf("heatmap")[key]).flatMap(([name, value]) =>
-				LISTS.includes(name)
+				// A city's lights are shown one by one, as all it has several of are.
+				LISTS.includes(name) && key !== "city"
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")
 							.map((part) => `${key}.${name}.*.${part}`)
@@ -108,6 +112,7 @@ describe("the settings only one kind goes by", () => {
 						"ridgelines.landforms",
 						"ridgelines.orbs",
 						"city.places",
+						...CITY_THINGS.map((list) => `city.${list}`),
 						"weave.ownDraft",
 						"weave.areas",
 						"weave.warpStripes",

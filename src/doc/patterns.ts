@@ -21,6 +21,7 @@ import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./
 import { isometricCityIn } from "./patternCity";
 import { CITY_CELLS } from "./patternCityBuilt";
 import { cityLook } from "./patternCityPlaces";
+import { CITY_LISTS, type ICityItem, type TCityList } from "./patternCityThings";
 import { listedMotifs, threadsOn } from "./patternCloth";
 import { ditherIn } from "./patternDither";
 import { heatmapIn } from "./patternHeat";
@@ -1758,12 +1759,14 @@ const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T):
 				heat: { ...to.heat, points: from.heat.points, connections: from.heat.connections },
 			};
 
+const CITY_LIST_KEYS = Object.keys(CITY_LISTS) as TCityList[];
+
 /**
  * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
  * hotspots with what connects them, chosen motifs, a weave's stripes and areas, a land's peaks and
  * valleys, and its suns and moons, once one of them was placed or changed, and its lights from
  * beside it and the colors of its peaks where there are several (one is a setting like the rest);
- * a city's places by the same; the shapes in a line and the lines beside it, once someone put one
+ * a city's places, trees, traffic, lights, clouds and color sets by the same; the shapes in a line and the lines beside it, once someone put one
  * there; and Op art's warps, tunnels and lights by the same.
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
@@ -1799,7 +1802,15 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		},
 		city: {
 			...next.city,
-			...(from.city.places.some((one) => one.isPlaced) && { places: from.city.places }),
+			...Object.fromEntries(
+				CITY_LIST_KEYS.filter((list) => {
+					const items: ICityItem[] = from.city[list];
+					return items.some((one) => one.isPlaced);
+				}).map((list) => [list, from.city[list]]),
+			),
+			// Colors for one place's buildings need it to be there still.
+			...((from.city.places.some((one) => one.isPlaced) ||
+				from.city.colorSets.some((one) => one.placeId !== null)) && { places: from.city.places }),
 		},
 		weave: { ...next.weave, ...kept },
 		oneLine: {
@@ -3482,7 +3493,11 @@ const underAll = (
 				ownValueOf(settings, one.path) !== ownValueOf(start, one.path),
 				one.name,
 			]),
-		[settings.kind === "isometricCity", !same(settings.city.places, start.city.places), "Places"],
+		...(["places", ...CITY_LIST_KEYS] as const).map((list): [boolean, boolean, string] => [
+			settings.kind === "isometricCity",
+			!same(settings.city[list], start.city[list]),
+			list === "places" ? "Places" : CITY_LISTS[list].names,
+		]),
 		[
 			settings.kind === "heatmap",
 			!same(settings.heat.points, start.heat.points),

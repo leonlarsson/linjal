@@ -13,6 +13,8 @@ import type { TPatternOptions } from "./patternParts";
 
 export type TCity = TPatternOptions["city"];
 export type TCityPlace = TCity["places"][number];
+/** What a city's blocks are built up as. */
+export type TCityStyle = Exclude<TCityPlace["style"], "city">;
 
 /** A stretch of the plan, from one corner to the other. */
 export interface IPlot {
@@ -200,9 +202,16 @@ export interface ICityPlan {
 	growthAt: (i: number, j: number) => number;
 	/** What sort of quarter a place is in, from 0 to 1, whatever stands there. */
 	quarterAt: (i: number, j: number) => number;
+	/** The style a block is built in where that's a center's own, or null where it's the city's. */
+	styleOf: (across: ITrack, down: ITrack) => TCityStyle | null;
+	/** The centers a block is round, near enough to have colors of theirs. */
+	centersOf: (across: ITrack, down: ITrack) => ILaidPlace[];
 	/** Which park or lake a block is part of, if it's of one. */
 	greenOf: (across: ITrack, down: ITrack) => ILaidPlace | null;
 }
+
+/** How far out a center's own style and colors go, as a share of its reach. */
+const OWN_REACH = 0.62;
 
 /** How large on the page a reach of 1 is, in px: the picture's shorter side. */
 const reachIn = ({ box }: Pick<TPatternOptions, "box">) =>
@@ -257,9 +266,27 @@ export const cityPlanOf = (options: TPatternOptions, tallest: number): ICityPlan
 		i: blockAt(alongI, place.i),
 		j: blockAt(alongJ, place.j),
 	}));
+	/** How far a stretch of the plan is from a place, against how far that reaches. */
+	const offOf = (place: ILaidPlace, { i0, i1, j0, j1 }: IPlot) =>
+		Math.hypot(Math.max(i0 - place.i, place.i - i1, 0), Math.max(j0 - place.j, place.j - j1, 0)) /
+		Math.max(place.plots, 0.5);
 	return {
 		view,
 		places,
+		styleOf: (across, down) => {
+			const plot = { i0: across.from, i1: across.to, j0: down.from, j1: down.to };
+			const own = centers
+				.flatMap((place) =>
+					place.style === "city" ? [] : [{ style: place.style, off: offOf(place, plot) }],
+				)
+				.filter(({ off }) => off < OWN_REACH)
+				.sort((one, other) => one.off - other.off);
+			return own[0]?.style ?? null;
+		},
+		centersOf: (across, down) => {
+			const plot = { i0: across.from, i1: across.to, j0: down.from, j1: down.to };
+			return centers.filter((place) => offOf(place, plot) < OWN_REACH);
+		},
 		alongI,
 		alongJ,
 		quarterAt: quartersOf(seed, 2),

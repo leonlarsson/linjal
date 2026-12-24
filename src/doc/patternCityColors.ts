@@ -19,6 +19,9 @@ export type TFacing = "up" | "light" | "shade" | "slopeLight" | "slopeShade" | "
 
 const lightOf = (color: string) => labOf(color)[0];
 
+/** What a beacon is lit in without a color of its own. */
+const BEACON = "#ff4436";
+
 /** How many shades buildings come in, from the lowest to the tallest: each is a few shapes. */
 export const CITY_SHADES = 12;
 
@@ -47,6 +50,13 @@ export const cityColorsOf = (
 	const light = lightOf(lightest) < 0.75 ? mix(lightest, "#ffffff", 0.5) : lightest;
 	const own = colors.length > 1 ? colors.slice(1) : [mix(ground, isDark ? light : dark, 0.35)];
 	const ramp = own.length > 1 ? own : [mix(ground, own[0], 0.5), own[0]];
+	/** The colors buildings go through from the lowest to the tallest, in each set there is. */
+	const ramps = [
+		ramp,
+		...city.colorSets.map(({ colors: [first, ...rest] }) =>
+			rest.length > 0 ? [first, ...rest] : [mix(first, dark, 0.14), mix(first, light, 0.1)],
+		),
+	];
 
 	const darkLab = labOf(dark);
 	/** A color with so much of its light left, leaning so far to the hue of what's darkest. */
@@ -82,10 +92,11 @@ export const cityColorsOf = (
 	 * The color of a building's shade, from the lowest at 0 to the tallest at 1. It keeps to the
 	 * set's own colors for most of the way, since halfway between two of them is often gray.
 	 */
-	const baseOf = (share: number) => {
-		const at = clamp(share, 0, 1) * (ramp.length - 1);
-		const from = Math.min(Math.floor(at), ramp.length - 2);
-		return mix(ramp[from], ramp[from + 1], clamp((at - from - 0.5) * 2.4 + 0.5, 0, 1));
+	const baseOf = (share: number, set: number) => {
+		const steps = ramps[set] ?? ramp;
+		const at = clamp(share, 0, 1) * (steps.length - 1);
+		const from = Math.min(Math.floor(at), steps.length - 2);
+		return mix(steps[from], steps[from + 1], clamp((at - from - 0.5) * 2.4 + 0.5, 0, 1));
 	};
 	const by = city.contrast;
 	/** A face the light is on by so much: its own color in full light, and darker towards the hue of shade. */
@@ -104,21 +115,34 @@ export const cityColorsOf = (
 		slopeBack: (base) => raised(base, lerp(0.3, 0.46, left) * by),
 	};
 	const faces = new Map<string, string>();
-	const faceOf = (share: number, facing: TFacing) => {
-		const key = `${share}${facing}`;
-		const known = faces.get(key) ?? atHour(TONES[facing](baseOf(share)));
+	const faceOf = (share: number, facing: TFacing, set = 0) => {
+		const key = `${share}${facing}${set}`;
+		const known = faces.get(key) ?? atHour(TONES[facing](baseOf(share, set)));
 		faces.set(key, known);
 		return known;
 	};
 	const lamp = mix(mix(ramp[ramp.length - 1], light, 0.55), "#ff9a3c", 0.55);
 	const nature = ramp[0];
+	/** How far what's lit outside is lit: nothing by day. */
+	const afterDark = smoothly(0.25, 0.85, night);
+	const treeIn = (color: string, isOwn: boolean) => ({
+		light: atHour(isDark && !isOwn ? raised(color, 0.26) : color),
+		shade: atHour(dimmed(color, isDark && !isOwn ? 0.74 : 0.76, 0.25)),
+	});
+	const cloudIn = (color: string | null) => ({
+		light: withAlpha(atHour(color ?? mix(light, "#ffffff", 0.7)), lerp(0.96, 0.62, night)),
+		shade: withAlpha(
+			atHour(mix(color ? mix(color, dark, 0.1) : mix(light, "#ffffff", 0.4), dark, 0.2)),
+			lerp(0.96, 0.4, night),
+		),
+	});
 	const toGround = (share: number) => mix(ground, isDark ? light : dark, share);
 	const water = isDark ? mix(ground, nature, 0.3) : mix(mix(ground, nature, 0.62), "#5f9fc4", 0.18);
 	return {
 		faceOf,
 		/** The same face, a little darker or lighter: a recess, a band of windows. */
-		inset: (share: number, facing: TFacing, amount: number) => {
-			const face = faceOf(share, facing);
+		inset: (share: number, facing: TFacing, amount: number, set = 0) => {
+			const face = faceOf(share, facing, set);
 			return amount < 0 ? mix(face, dark, -amount) : mix(face, light, amount);
 		},
 		ground: atHour(ground),
@@ -126,28 +150,32 @@ export const cityColorsOf = (
 		marking: atHour(toGround(isDark ? 0.24 : 0.16)),
 		lawn: atHour(mix(ground, nature, isDark ? 0.62 : 0.6)),
 		path: atHour(mix(mix(ground, nature, 0.5), light, 0.34)),
-		tree: {
-			light: atHour(isDark ? raised(nature, 0.26) : nature),
-			shade: atHour(dimmed(nature, isDark ? 0.74 : 0.76, 0.25)),
-		},
+		tree: treeIn(nature, false),
+		/** A sort of tree with a color of its own. */
+		treesOf: (sort: number) => treeIn(city.trees[sort]?.color ?? nature, true),
+		/** What goes by with a color of its own. */
+		vehicleOf: (sort: number, facing: TFacing) =>
+			atHour(TONES[facing](city.traffic[sort]?.color ?? raised(light, 0.5))),
 		water: atHour(isDark ? raised(water, 0.1) : raised(water, 0.3)),
 		ripple: atHour(isDark ? raised(water, 0.34) : raised(water, 0.75)),
 		quay: {
 			light: atHour(mix(toGround(0.2), nature, 0.3)),
 			shade: atHour(mix(toGround(isDark ? 0.08 : 0.34), nature, 0.3)),
 		},
-		sail: { light: atHour(raised(light, 0.5)), shade: atHour(dimmed(light, 0.84, 0.12)) },
-		/** A window with the light on, so far on: it comes up over the wall it's in. */
-		litAt: (share: number) => withAlpha(mix(light, "#ffffff", 0.15), share),
-		/** What a street light lays on the ground, and a car's lamps on the road, once it's dark. */
-		lampAt: (share: number) => withAlpha(lamp, share * smoothly(0.25, 0.85, night)),
+		/** A window with one of the city's lights on, so far on: it comes up over the wall it's in. */
+		windowAt: (at: number, share: number) =>
+			withAlpha(city.lights[at]?.color ?? mix(light, "#ffffff", 0.15), share),
+		/** What a street light lays on the ground, once it's dark. */
+		lampAt: (at: number, share: number) =>
+			withAlpha(city.lights[at]?.color ?? lamp, share * (city.lights[at]?.amount ?? 0) * afterDark),
+		/** What a car's lamps lay on the road. */
+		beam: withAlpha(lamp, 0.55 * afterDark),
+		beaconAt: (at: number, share: number) =>
+			withAlpha(city.lights[at]?.color ?? BEACON, share * afterDark),
 		hull: atHour(mix(light, dark, 0.35)),
 		glass: atHour(mix(dark, nature, 0.2)),
-		cloud: {
-			light: withAlpha(atHour(mix(light, "#ffffff", 0.7)), lerp(0.96, 0.62, night)),
-			shade: withAlpha(atHour(mix(mix(light, "#ffffff", 0.4), dark, 0.2)), lerp(0.96, 0.4, night)),
-			shadow: withAlpha(mix(dark, "#000000", 0.35), 0.1 + 0.16 * (1 - night)),
-		},
+		cloudOf: (at: number) => cloudIn(city.clouds[at]?.color ?? null),
+		cloudShadow: withAlpha(mix(dark, "#000000", 0.35), 0.1 + 0.16 * (1 - night)),
 		shadow: (() => {
 			const { r, g, b } = parseColor(mix(dark, "#000000", 0.35));
 			const a = Math.round(city.shadowStrength * shadowShare * 0.8 * 100) / 100;

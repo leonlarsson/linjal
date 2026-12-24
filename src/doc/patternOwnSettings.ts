@@ -2,8 +2,21 @@ import { lightnessOf } from "#/lib/color";
 import { clamp, seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
+import { cityLightAt, isLitOutside } from "./patternCityLight";
 import { CITY_PLACE_NAMES, cityTipOf, newCityPlace, withCityTip } from "./patternCityPlaces";
 import type { TCityPlace } from "./patternCityPlan";
+import {
+	CITY_LISTS,
+	cityThingNameOf,
+	type ICityItem,
+	newCityThing,
+	type TCityClouds,
+	type TCityColorSet,
+	type TCityLights,
+	type TCityList,
+	type TCityTrees,
+	type TCityVehicles,
+} from "./patternCityThings";
 import { dealtMotifs, listedMotifs, threadsOn } from "./patternCloth";
 import {
 	isPlain,
@@ -2190,13 +2203,20 @@ const CITY_GROUPS: IOwnGroup[] = [
 				"How wide the avenues are, against a plot. Side streets are half as wide.",
 				{ min: 20, max: 300, step: 5, thrown: [70, 150], moods: { busy: -1 } },
 			),
-			percent("city.greenery", "Trees", "How many trees stand in its parks, squares and yards.", {
-				thrown: [35, 90],
-			}),
+			percent(
+				"city.greenery",
+				"Greenery",
+				"How many trees stand in its parks, squares and yards.",
+				{
+					thrown: [35, 90],
+					whyOff: ({ city }) =>
+						city.trees.length === 0 ? "Add a sort of tree under Trees first." : null,
+				},
+			),
 			percent(
 				"city.detail",
 				"Detail",
-				"What's on the roofs and in the streets: gardens, tanks, cars. At 0% there are no windows either.",
+				"What's on the roofs and in the streets: gardens, tanks, crossings. At 0% there are no windows either.",
 				{ whyOff: noDetailInBlocks },
 			),
 		],
@@ -2204,8 +2224,7 @@ const CITY_GROUPS: IOwnGroup[] = [
 	{
 		id: "city-light",
 		title: "View and light",
-		keywords:
-			"day night dusk evening hour clock clouds sky weather windows lamps sun shade shadows angle above isometric",
+		keywords: "day night dusk evening hour clock sun shade shadows angle above isometric",
 		settings: [
 			{
 				type: "number",
@@ -2218,16 +2237,6 @@ const CITY_GROUPS: IOwnGroup[] = [
 				suffix: "h",
 				comesRound: 24,
 			},
-			percent("city.litShare", "Lit windows", "How many windows have a light on.", {
-				whyOff: ({ variant, city }) =>
-					city.detail === 0 && variant !== "blocks"
-						? "There are no windows while Detail is 0%."
-						: null,
-			}),
-			percent("city.clouds", "Clouds", "How many clouds go over it, each with its shadow.", {
-				thrown: [20, 45],
-				thrownOften: 0.3,
-			}),
 			percent("city.shadowStrength", "Shadows", "How dark the shadows of the buildings are."),
 			percent("city.contrast", "Contrast", "How far apart the light and dark sides are.", {
 				max: 150,
@@ -2284,9 +2293,108 @@ export const CITY_PLACE_SETTINGS: TOwnSetting<TCityPlace>[] = [
 		thrown: [],
 		isLeftOut: ({ kind }) => kind !== "tower",
 	},
+	{
+		type: "choice",
+		path: "style",
+		name: "Style",
+		hint: "What's built round it: as in the rest of the city, or an old town, say, among its towers.",
+		options: [
+			{ value: "city", label: "As the city" },
+			{ value: "metropolis", label: "Metropolis" },
+			{ value: "blocks", label: "Blocks" },
+			{ value: "oldTown", label: "Old town" },
+		],
+		thrown: [],
+		isLeftOut: ({ kind }) => kind !== "center",
+	},
 	percent("x", "Across", "How far across the picture it is: 50% is the middle."),
 	percent("y", "Down", "How far down the picture it stands."),
 ];
+
+const sortSetting = <T>(list: TCityList, name: string, hint: string): TOwnSetting<T> => ({
+	type: "choice",
+	path: CITY_LISTS[list].sortKey ?? "",
+	name,
+	hint,
+	options: CITY_LISTS[list].sorts,
+	thrown: [],
+});
+
+/** The settings of each of what a city has several sorts of, by the list it's in. */
+export const CITY_THING_SETTINGS: {
+	trees: TOwnSetting<TCityTrees>[];
+	traffic: TOwnSetting<TCityVehicles>[];
+	lights: TOwnSetting<TCityLights>[];
+	clouds: TOwnSetting<TCityClouds>[];
+	colorSets: TOwnSetting<TCityColorSet>[];
+} = {
+	trees: [
+		sortSetting("trees", "Shape", "What they look like."),
+		percent("share", "Share", "How many of the city's trees they are, against the others.", {
+			whyOff: (_, whole) =>
+				whole && whole.city.trees.length < 2
+					? "They're all its trees. Add another sort first."
+					: null,
+		}),
+		percent("size", "Size", "How large they grow.", { min: 40, max: 200, step: 5 }),
+	],
+	traffic: [
+		sortSetting("traffic", "Kind", "What goes by: on the streets, or on the lakes."),
+		percent("amount", "Amount", "How many there are, of all there's room for."),
+	],
+	lights: [
+		sortSetting("lights", "Kind", "What's lit: windows, the streets, or the tops of the tallest."),
+		percent(
+			"amount",
+			"Amount",
+			"How many windows are lit, how brightly the street lamps shine, or how many of the tallest have a beacon.",
+			{
+				whyOff: ({ kind }, whole) =>
+					!whole
+						? null
+						: kind === "windows"
+							? whole.city.detail === 0 && whole.variant !== "blocks"
+								? "There are no windows while Detail is 0%."
+								: null
+							: isLitOutside(cityLightAt(whole.city.hour))
+								? null
+								: "They come on after dark. Set Time of day to the evening first.",
+			},
+		),
+	],
+	clouds: [
+		percent("amount", "Amount", "How many of them there are, each with its shadow."),
+		percent("size", "Size", "How large they are.", { min: 30, max: 250, step: 5 }),
+	],
+	colorSets: [
+		sortSetting(
+			"colorSets",
+			"Covers",
+			"What has these colors: roofs, walls, or all of a building.",
+		),
+		percent("share", "Share", "How many of the buildings have them."),
+	],
+};
+
+/** What a city has several sorts of, by the list it's in: `city.trees` and the like. */
+export const cityListOf = (list: TCityList, { city }: TSettings): IItemList => {
+	const { name, names, letter, most, sorts } = CITY_LISTS[list];
+	const items: ICityItem[] = city[list];
+	const withThem = (next: ICityItem[]) =>
+		({ city: { ...city, [list]: next } }) as Partial<TSettings>;
+	return {
+		name,
+		names,
+		items,
+		most,
+		...(sorts.length > 0 && { adds: sorts }),
+		withAdded: (_at, sort) => {
+			const added = newCityThing(list, city, freeIdIn(items, letter), sort);
+			return { patch: withThem([...items, added]), id: added.id };
+		},
+		without: (id) => withThem(items.filter((one) => one.id !== id)),
+	};
+};
 
 /** Whether there's nothing for a light on Op art to shade. */
 const isFlatOpArt = ({ opArt }: TSettings) =>
@@ -2719,6 +2827,7 @@ const placedCityOf = (settings: TSettings): IPlacedList => {
 		most: MOST_CITY_PLACES,
 		adds: [
 			{ value: "center", label: CITY_PLACE_NAMES.center, hint: "The city grows tall round it" },
+			{ value: "oldTown", label: "Old town", hint: "A low quarter of gabled houses" },
 			{ value: "tower", label: CITY_PLACE_NAMES.tower, hint: "One that stands out" },
 			{ value: "park", label: CITY_PLACE_NAMES.park, hint: "Trees, lawns and paths" },
 			{ value: "lake", label: CITY_PLACE_NAMES.lake, hint: "Water, with boats" },
@@ -2729,7 +2838,14 @@ const placedCityOf = (settings: TSettings): IPlacedList => {
 		},
 		withMoved: (id, x, y) =>
 			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
-		without: (id) => withThem(places.filter((one) => one.id !== id)),
+		// Colors only its buildings had go with it.
+		without: (id) => ({
+			city: {
+				...city,
+				places: places.filter((one) => one.id !== id),
+				colorSets: city.colorSets.filter((one) => one.placeId !== id),
+			},
+		}),
 		withTip: (id, size, tip) => withOne(id, (one) => withCityTip(settings, one, size, tip)),
 		tipName: "Height or reach",
 	};
@@ -3803,6 +3919,16 @@ const ITEM_LISTS: Record<
 		itemOf: (item) => CITY_PLACE_NAMES[(item as TCityPlace).kind],
 		settings: CITY_PLACE_SETTINGS,
 	},
+	...Object.fromEntries(
+		(Object.keys(CITY_LISTS) as TCityList[]).map((list) => [
+			`city.${list}`,
+			{
+				item: CITY_LISTS[list].name,
+				itemOf: (item: object) => cityThingNameOf(list, item),
+				settings: CITY_THING_SETTINGS[list],
+			},
+		]),
+	),
 	"weave.warpStripes": { item: "Warp stripe", settings: STRIPE_SETTINGS },
 	"weave.weftStripes": { item: "Weft stripe", settings: STRIPE_SETTINGS },
 	"weave.areas": { item: "Area", settings: AREA_SETTINGS },

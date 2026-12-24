@@ -6,8 +6,11 @@ import { cityColorsOf } from "./patternCityColors";
 import { cityLightAt } from "./patternCityLight";
 import { cityTipOf, newCityPlace, withCityTip } from "./patternCityPlaces";
 import { facePart, PART } from "./patternCitySheet";
+import { CITY_LISTS, type TCityList } from "./patternCityThings";
 import {
 	CITY_PLACE_SETTINGS,
+	CITY_THING_SETTINGS,
+	cityListOf,
 	ownPatch,
 	ownSettingsOf,
 	placedListsOf,
@@ -21,6 +24,7 @@ import {
 	type TPatternOptions,
 	withOwnListsOf,
 } from "./patterns";
+import { CityCloudsSchema, CityColorSetSchema } from "./schema";
 
 type TSettings = Omit<TPatternOptions, "box">;
 
@@ -101,6 +105,58 @@ describe("an isometric city", () => {
 		}
 	});
 
+	it.each(Object.keys(CITY_LISTS) as TCityList[])(
+		"has several sorts of its %s, each of which can go and does something",
+		(list) => {
+			const settings = start();
+			// After dark, when all there is to it can be seen, and with room for boats.
+			const night = { ...settings, size: 34, city: { ...settings.city, hour: 21 } };
+			const { items, without } = cityListOf(list, night);
+			for (const { id } of items) {
+				expect(pictureOf({ ...night, ...without(id) }), id).not.toBe(pictureOf(night));
+			}
+			const bare = { ...night, city: { ...night.city, [list]: [] } };
+			const sorts = CITY_LISTS[list].sorts.map(({ value }) => value);
+			const settingsOfIt = CITY_THING_SETTINGS[list] as unknown as TOwnSetting<object>[];
+			for (const sort of sorts.length > 0 ? sorts : [undefined]) {
+				const added = { ...bare, ...cityListOf(list, bare).withAdded(undefined, sort).patch };
+				expect(pictureOf(added), sort).not.toBe(pictureOf(bare));
+				// Beside another sort of tree, since shares say nothing of one alone.
+				const other = list === "trees" ? sorts.find((one) => one !== sort) : null;
+				const all = other
+					? { ...added, ...cityListOf(list, added).withAdded(undefined, other).patch }
+					: added;
+				const [first, ...rest] = all.city[list] as object[];
+				for (const one of sort === sorts[0] ? settingsOfIt : []) {
+					const pictures = valuesOf(one).map((value) =>
+						pictureOf({
+							...all,
+							city: { ...all.city, [list]: [{ ...first, [one.path]: value }, ...rest] },
+						}),
+					);
+					expect(new Set(pictures).size, `${sort} ${one.path}`).toBe(pictures.length);
+				}
+			}
+		},
+	);
+
+	it("gives one center's buildings a style and colors of their own, and no others", () => {
+		const settings = start();
+		const [center, ...rest] = settings.city.places;
+		const own = { id: "s1", placeId: center.id, covers: "all" as const, colors: ["#00ff00"] };
+		const colorSets = [CityColorSetSchema.parse(own)];
+		const isGreen = ({ words }: { words: string }) => {
+			const { r, g, b } = parseColor(words.split(" ")[0]);
+			return g > 150 && r < 90 && b < 90;
+		};
+		const greenIn = (places: TSettings["city"]["places"]) =>
+			outlinesOf({ ...settings, city: { ...settings.city, places, colorSets } }).filter(isGreen);
+		const near = greenIn([{ ...center, reach: 0.3 }, ...rest]).length;
+		expect(near).toBeGreaterThan(10);
+		expect(greenIn([{ ...center, reach: 1.2 }, ...rest]).length).toBeGreaterThan(near * 1.5);
+		expect(greenIn(rest)).toEqual([]);
+	});
+
 	it("stays as it was away from a tower that's put in it", () => {
 		const settings = start();
 		const before = outlinesOf(settings);
@@ -151,10 +207,13 @@ describe("an isometric city", () => {
 	it("keeps what someone placed through a throw, and only that", () => {
 		const settings = start();
 		const thrown = randomPattern(12, "isometricCity");
-		expect(withOwnListsOf(settings, thrown).city.places).toEqual(thrown.city.places);
+		expect(withOwnListsOf(settings, thrown).city).toEqual(thrown.city);
 		const [list] = placedListsOf(settings);
 		const placed = { ...settings, ...list.withAdded({ x: 0.2, y: 0.8 }, "park").patch };
 		expect(withOwnListsOf(placed, thrown).city.places).toEqual(placed.city.places);
+		const added = { ...settings, ...cityListOf("trees", settings).withAdded().patch };
+		const kept = withOwnListsOf(added, thrown).city;
+		expect([kept.trees, kept.places]).toEqual([added.city.trees, thrown.city.places]);
 	});
 
 	it.each(STYLES)(
@@ -164,7 +223,11 @@ describe("an isometric city", () => {
 			const at = (flowShift: number, hour: number) => ({
 				...settings,
 				flowShift,
-				city: { ...settings.city, hour, clouds: 0.5 },
+				city: {
+					...settings.city,
+					hour,
+					clouds: [CityCloudsSchema.parse({ id: "c1", amount: 0.5 })],
+				},
 			});
 			const rest = pictureOf(at(0, 9));
 			expect(pictureOf(at(1, 33)) === rest).toBe(true);

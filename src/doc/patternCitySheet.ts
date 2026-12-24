@@ -31,28 +31,50 @@ export const PART = {
 	ripple: part("ripple", (colors) => colors.ripple),
 	quayLight: part("quayLight", (colors) => colors.quay.light),
 	quayShade: part("quayShade", (colors) => colors.quay.shade),
+	/** Gardens on roofs, and trees without a color of their own. */
 	treeLight: part("treeLight", (colors) => colors.tree.light),
 	treeShade: part("treeShade", (colors) => colors.tree.shade),
-	sailLight: part("sailLight", (colors) => colors.sail.light),
-	sailShade: part("sailShade", (colors) => colors.sail.shade),
 	hull: part("hull", (colors) => colors.hull),
 	glass: part("glass", (colors) => colors.glass),
 	shadow: part("shadow", (colors) => colors.shadow),
-	cloudShadow: part("cloudShadow", (colors) => colors.cloud.shadow),
-	lamp: part("lamp", (colors) => colors.lampAt(0.13)),
-	lampNear: part("lampNear", (colors) => colors.lampAt(0.2)),
-	beam: part("beam", (colors) => colors.lampAt(0.55)),
-	halfLit: part("halfLit", (colors) => colors.litAt(0.5)),
-	lit: part("lit", (colors) => colors.litAt(1)),
-	cloud: part("cloud", (colors) => colors.cloud.light),
-	cloudShade: part("cloudShade", (colors) => colors.cloud.shade),
+	cloudShadow: part("cloudShadow", (colors) => colors.cloudShadow),
+	beam: part("beam", (colors) => colors.beam),
 } as const;
 
-/** A face of a building, by its shade and which way it looks; with `inset`, so much darker or lighter. */
-export const facePart = (share: number, facing: TFacing, inset = 0) =>
-	part(`${share}${facing}${inset}`, (colors) =>
-		inset === 0 ? colors.faceOf(share, facing) : colors.inset(share, facing, inset),
+/**
+ * A face of a building, by its shade and which way it looks; with `inset`, so much darker or
+ * lighter; and by the color set it's in: 0 is the pattern's own colors.
+ */
+export const facePart = (share: number, facing: TFacing, inset = 0, set = 0) =>
+	part(`${share}${facing}${inset}|${set}`, (colors) =>
+		inset === 0 ? colors.faceOf(share, facing, set) : colors.inset(share, facing, inset, set),
 	);
+
+/** The light or the shaded side of a sort of tree. */
+export const treePart = (trees: { color: string | null }[], sort: number, isLight: boolean) => {
+	const side = isLight ? "light" : "shade";
+	return trees[sort].color === null
+		? PART[isLight ? "treeLight" : "treeShade"]
+		: part(`tree${sort}${side}`, (colors) => colors.treesOf(sort)[side]);
+};
+
+/** A face of what goes by with a color of its own: a car, a bus, or a boat's sail. */
+export const vehiclePart = (sort: number, facing: TFacing) =>
+	part(`vehicle${sort}${facing}`, (colors) => colors.vehicleOf(sort, facing));
+
+/** One of the city's lights, by its place among them: a lit window, half its light or all of it. */
+export const windowPart = (at: number, share: number) =>
+	part(`window${at}|${share}`, (colors) => colors.windowAt(at, share));
+
+export const lampPart = (at: number, isNear: boolean) =>
+	part(`lamp${at}${isNear}`, (colors) => colors.lampAt(at, isNear ? 0.28 : 0.18));
+
+export const beaconPart = (at: number, share: number) =>
+	part(`beacon${at}|${share}`, (colors) => colors.beaconAt(at, share));
+
+/** A lot of clouds, by its place among them: their tops or the shade under them. */
+export const cloudPart = (at: number, side: "light" | "shade") =>
+	part(`cloud${at}${side}`, (colors) => colors.cloudOf(at)[side]);
 
 interface ILot {
 	level: number;
@@ -137,7 +159,8 @@ export const LEVEL = {
 	lamp: 0.7,
 	traffic: 0.8,
 	building: 1,
-	window: 999,
+	window: 998,
+	beacon: 999,
 	sky: 1000,
 } as const;
 

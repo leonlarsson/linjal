@@ -23,8 +23,13 @@ const BEHIND = 0.03;
 /** How far apart cars wait and how far from the crossing the first one does, in plots. */
 const APART = 0.52;
 const STOP = 0.32;
-/** How long and wide a car is, in plots. */
-export const CAR = { length: 0.36, width: 0.17 } as const;
+/** How long, wide and high what drives is, in plots, and where its cabin starts and ends. */
+export const BODIES = {
+	cars: { length: 0.36, width: 0.17, height: 0.1, cabin: { from: -0.32, to: 0.18, height: 0.17 } },
+	buses: { length: 0.5, width: 0.18, height: 0.12, cabin: { from: -0.48, to: 0.47, height: 0.2 } },
+} as const;
+
+export type TBody = keyof typeof BODIES;
 
 /** A stretch of a street between two crossings, and how wide those are. */
 interface IStretch {
@@ -118,7 +123,12 @@ export interface ICar {
 	heading: TVec;
 	/** Its shade, from 0 to 1. */
 	shade: number;
+	/** Which sort of what goes by it is, as a number from 0 to 1. */
+	deal: number;
 }
+
+/** What one is like wherever it is: its shade and its sort. */
+type TLook = Pick<ICar, "shade" | "deal">;
 
 /** When the lights of a crossing change, as a share of their round: near ones change nearly together. */
 const lightAt = (seed: number, i: number, j: number) =>
@@ -175,19 +185,19 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 		const off = STOP + place * APART + own * 0.2;
 		return goesOn ? stretch.to - off : stretch.from + off;
 	};
-	const put = (at: number, over: number, [along, across]: TVec, shade: number) =>
+	const put = (at: number, over: number, [along, across]: TVec, look: TLook) =>
 		cars.push(
 			isAlongI
-				? { i: at, j: over, heading: [along, across], shade }
-				: { i: over, j: at, heading: [across, along], shade },
+				? { i: at, j: over, heading: [along, across], ...look }
+				: { i: over, j: at, heading: [across, along], ...look },
 		);
 	/** One on its way from its place in the lane before to the one here, `gone` of the way there. */
-	const drive = (before: ILane, here: ILane, place: number, gone: number, shade: number) => {
+	const drive = (before: ILane, here: ILane, place: number, gone: number, look: TLook) => {
 		const [from, to] = [waitsAt(before, place), waitsAt(here, place)];
 		const [start, end] = [overAt(before.goesOn), overAt(here.goesOn)];
 		const out = before.goesOn ? 1 : -1;
 		if (before.goesOn === here.goesOn) {
-			put(from + (to - from) * gone, end, [out, 0], shade);
+			put(from + (to - from) * gone, end, [out, 0], look);
 			return;
 		}
 		// Round at the end of the street: on into the crossing, half a circle, and back.
@@ -201,9 +211,9 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 		const arc = Math.PI * radius;
 		const at = gone * (there + arc + back);
 		if (at < there) {
-			put(from + out * at, start, [out, 0], shade);
+			put(from + out * at, start, [out, 0], look);
 		} else if (at > there + arc) {
-			put(middle - out * (at - there - arc), end, [-out, 0], shade);
+			put(middle - out * (at - there - arc), end, [-out, 0], look);
 		} else {
 			const angle = (at - there) / radius;
 			const side = Math.sign(end - start);
@@ -211,7 +221,7 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 				middle + out * Math.sin(angle) * radius,
 				(start + end) / 2 - side * Math.cos(angle) * radius,
 				[out * Math.cos(angle), side * Math.sin(angle)],
-				shade,
+				look,
 			);
 		}
 	};
@@ -232,15 +242,18 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 					(isJoined ? first * 97 : 0) + dealt * 8 + place,
 					20,
 				);
-				const [isIn, shade] = [random(), random()];
+				const [isIn, shade, deal] = [random(), random(), random()];
 				if (isIn >= share) {
 					continue;
 				}
 				const drives = (since - place * BEHIND) / DRIVE;
 				if (before) {
-					drive(before, here, place, eased(drives), shade);
+					drive(before, here, place, eased(drives), { shade, deal });
 				} else if (drives >= 1) {
-					put(waitsAt(here, place), overAt(here.goesOn), [here.goesOn ? 1 : -1, 0], shade);
+					put(waitsAt(here, place), overAt(here.goesOn), [here.goesOn ? 1 : -1, 0], {
+						shade,
+						deal,
+					});
 				}
 			}
 		}
@@ -256,14 +269,18 @@ export interface ISailing {
 	deep: number;
 	start: number;
 	goesRound: 1 | -1;
+	/** How many of the boats there could be have to be there for this one to, from 0 to 1. */
+	from: number;
+	/** Which sort of boat it is, as a number from 0 to 1. */
+	deal: number;
 }
 
-/** The boat on a block of a lake, where there's one. */
+/** The boat there can be on a block of a lake, where it's wide enough for one. */
 export const sailingOn = (block: IPlot, seed: number, a: number, b: number): ISailing | null => {
 	const random = ownRandom(seed, a, b, 13);
-	const [isIn, x, y, wide, deep, start, turn] = Array.from({ length: 7 }, () => random());
+	const [isIn, x, y, wide, deep, start, turn, deal] = Array.from({ length: 8 }, () => random());
 	const [length, depth] = [block.i1 - block.i0, block.j1 - block.j0];
-	if (isIn > 0.75 || Math.min(length, depth) < 1.9) {
+	if (Math.min(length, depth) < 1.9) {
 		return null;
 	}
 	const reach = { i: length / 2 - 0.55, j: depth / 2 - 0.55 };
@@ -275,6 +292,8 @@ export const sailingOn = (block: IPlot, seed: number, a: number, b: number): ISa
 		deep: oval.j,
 		start,
 		goesRound: turn < 0.5 ? 1 : -1,
+		from: isIn,
+		deal,
 	};
 };
 

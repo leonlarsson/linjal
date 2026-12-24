@@ -61,13 +61,17 @@ const between = (one: ICloudLook, next: ICloudLook, share: number): ICloudLook =
 });
 
 /** The clouds over a picture at a moment of the flow. */
-export const cloudsOver = (box: IBounds, seed: number, amount: number, flow: number): ICloud[] => {
+export const cloudsOver = (
+	box: IBounds,
+	{ seed, amount, size: large, flow }: { seed: number; amount: number; size: number; flow: number },
+): ICloud[] => {
 	if (amount <= 0) {
 		return [];
 	}
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const shorter = Math.min(width, height);
-	const step = APART * shorter;
+	// Large ones have more room between them, so they don't lie on each other.
+	const step = APART * shorter * Math.max(large, 0.6);
 	const gone = ((flow % 1) + 1) % 1;
 	const clouds: ICloud[] = [];
 	ROWS.forEach((row, r) => {
@@ -79,7 +83,7 @@ export const cloudsOver = (box: IBounds, seed: number, amount: number, flow: num
 				// It turns into the next one on the middle of its way, so a small one isn't small for long.
 				smoothly(0.3, 0.7, gone),
 			);
-			const wide = size * shorter;
+			const wide = size * large * shorter;
 			if (wide < shorter * 0.012) {
 				continue;
 			}

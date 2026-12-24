@@ -2,11 +2,13 @@ import { TAU, type TVec } from "#/lib/math";
 
 import { makeGroup } from "./makers";
 import { builtCityOf, type IBuiltCity } from "./patternCityBuilt";
-import { cloudsOver } from "./patternCityClouds";
+import { cloudsOver, type ICloud } from "./patternCityClouds";
 import { cityColorsOf } from "./patternCityColors";
 import { cityLightAt } from "./patternCityLight";
 import type { IPlot } from "./patternCityPlan";
 import {
+	beaconPart,
+	cloudPart,
 	facePart,
 	type ICityPart,
 	LEVEL,
@@ -14,8 +16,11 @@ import {
 	PART,
 	paintedLayer,
 	type TCitySheet,
+	vehiclePart,
+	windowPart,
 } from "./patternCitySheet";
-import { boatAt, CAR, carsOn, type ICar } from "./patternCityTraffic";
+import { dealtOf } from "./patternCityThings";
+import { BODIES, boatAt, carsOn, type ICar, type TBody } from "./patternCityTraffic";
 import { faceOf, type IFace, type IHorizonPart, newHorizon } from "./patternHorizon";
 import { patternStrokeOf } from "./patternMarks";
 import {
@@ -23,6 +28,7 @@ import {
 	type IPatternMade,
 	middleOf,
 	type TPatternOptions,
+	throwOfId,
 	withinBox,
 } from "./patternParts";
 
@@ -36,8 +42,12 @@ import {
 
 /** How much more than usual, and less, a window is lit as the flow goes round. */
 const FLICKER = 0.55;
+/** How often a beacon grows and shrinks in one turn of the flow. */
+const BLINKS = 3;
 /** The shades cars come in, as buildings have them: none as dark as the lowest houses. */
 const CAR_SHARES = [0.2, 0.2 + 0.8 / 3, 0.2 + 1.6 / 3, 1];
+/** What drives, among what goes by. */
+const DRIVEN: TBody[] = ["cars", "buses"];
 
 export const isometricCityIn = (options: TPatternOptions): IPatternMade => {
 	const { box, seed, city } = options;
@@ -53,35 +63,42 @@ export const isometricCityIn = (options: TPatternOptions): IPatternMade => {
 	const shadows =
 		city.shadowStrength > 0 ? built.shadowsAt(Math.round(light.shadowLength * 1000) / 1000) : null;
 
-	lightWindows(moving, built, city.litShare * light.windows, flow);
+	lightWindows(moving, built, city.lights, light.windows, flow);
+	lightBeacons(moving, built, city.lights, flow);
 	layRipples(moving, built, box, flow);
 	const cars = carsIn(built, options, flow);
 	if (cars.length > 0) {
-		keepRoomForCars(moving);
+		keepRoomForCars(moving, city.traffic);
 	}
 	for (const front of nearestFirst(built, cars)) {
-		drawCars(moving, built, box, front, light.night);
+		drawCars(moving, built, box, front, light.night, city.traffic);
 	}
 	if (shadows) {
 		layCarShadows(moving, built, box, cars, shadows.ground, light.shadowLength);
 	}
+	const boats = sortsOf(city.traffic, ["boats"]);
 	for (const boat of built.boats) {
-		drawBoat(moving, built, box, boatAt(boat, flow));
+		if (boat.from < totalOf(boats)) {
+			drawBoat(moving, built, box, boatAt(boat, flow), sortOf(boats, boat.deal));
+		}
 	}
-	const clouds = cloudsOver(box, seed, city.clouds, flow);
 	const within = (outlines: TVec[][]) =>
 		outlines.map((outline) => withinBox(outline, box)).filter((outline) => outline.length > 2);
 	// A cloud's shadow falls well below it, over whatever is there.
 	const drop: TVec = [light.shadowLength * 0.05, 0.17].map(
 		(share) => share * Math.min(box.maxX - box.minX, box.maxY - box.minY),
 	) as TVec;
-	moving.put(
-		LEVEL.sky,
-		PART.cloudShadow,
-		within(clouds.map(({ outline }) => outline.map(([x, y]): TVec => [x + drop[0], y + drop[1]]))),
+	const skies = city.clouds.map(({ id, amount, size }) =>
+		cloudsOver(box, { seed: seed + throwOfId(id) * 977, amount, size, flow }),
 	);
-	moving.put(LEVEL.sky + 1, PART.cloud, within(clouds.map(({ outline }) => outline)));
-	moving.put(LEVEL.sky + 2, PART.cloudShade, within(clouds.map(({ shade }) => shade)));
+	const shadowsOf = (clouds: ICloud[]) =>
+		clouds.map(({ outline }) => outline.map(([x, y]): TVec => [x + drop[0], y + drop[1]]));
+	skies.forEach((clouds, at) => {
+		moving.put(LEVEL.sky, PART.cloudShadow, within(shadowsOf(clouds)));
+		const level = LEVEL.sky + 1 + at * 2;
+		moving.put(level, cloudPart(at, "light"), within(clouds.map(({ outline }) => outline)));
+		moving.put(level + 1, cloudPart(at, "shade"), within(clouds.map(({ shade }) => shade)));
+	});
 
 	const layers = [
 		...built.layers,
@@ -97,20 +114,83 @@ export const isometricCityIn = (options: TPatternOptions): IPatternMade => {
 	};
 };
 
+type TCity = TPatternOptions["city"];
+
+/** Those of a list that are of some kinds, each with its place in the whole list. */
+const sortsOf = <T extends { id: string; kind: string; amount: number }>(
+	items: T[],
+	kinds: T["kind"][],
+) => items.flatMap((item, at) => (kinds.includes(item.kind) ? [{ ...item, at }] : []));
+
+type TSorts = { id: string; amount: number; at: number }[];
+
+const totalOf = (items: TSorts) =>
+	Math.min(
+		items.reduce((sum, { amount }) => sum + amount, 0),
+		1,
+	);
+
+/** Which of them something is that was dealt a number from 0 to 1: its place in the whole list. */
+const sortOf = (items: TSorts, deal: number) =>
+	items[dealtOf(items, ({ amount }) => amount, deal)]?.at ?? 0;
+
 /** Lights the windows that have a light on, each going on and off in its own time. */
-const lightWindows = (sheet: TCitySheet, { windows }: IBuiltCity, lit: number, flow: number) => {
+const lightWindows = (
+	sheet: TCitySheet,
+	{ windows }: IBuiltCity,
+	lights: TCity["lights"],
+	atThisHour: number,
+	flow: number,
+) => {
+	const sorts = sortsOf(lights, ["windows"]);
+	const lit = totalOf(sorts) * atThisHour;
 	// What can be seen of each is all there is of it, so they lie over every building at once.
-	const [lights, halfLights]: TVec[][][] = [[], []];
-	for (const { loops, litFrom, turn } of windows) {
+	const halves = new Map<number, TVec[][]>(sorts.map(({ at }) => [at, []]));
+	const wholes = new Map<number, TVec[][]>(sorts.map(({ at }) => [at, []]));
+	for (const { loops, litFrom, turn, deal } of sorts.length > 0 ? windows : []) {
 		const here = lit * (1 + FLICKER * Math.sin(TAU * (flow + turn)));
 		const over = here - litFrom;
 		if (over > 0) {
 			// It comes on by way of half its light.
-			(over < lit * 0.03 ? halfLights : lights).push(...loops);
+			(over < lit * 0.03 ? halves : wholes).get(sortOf(sorts, deal))?.push(...loops);
 		}
 	}
-	sheet.put(LEVEL.window, PART.halfLit, halfLights);
-	sheet.put(LEVEL.window, PART.lit, lights);
+	for (const { at } of sorts) {
+		sheet.put(LEVEL.window, windowPart(at, 0.5), halves.get(at) ?? []);
+		sheet.put(LEVEL.window, windowPart(at, 1), wholes.get(at) ?? []);
+	}
+};
+
+/** Lights the beacons on the tallest roofs, each growing and shrinking slowly in its own time. */
+const lightBeacons = (
+	sheet: TCitySheet,
+	{ tips }: IBuiltCity,
+	lights: TCity["lights"],
+	flow: number,
+) => {
+	const sorts = sortsOf(lights, ["beacons"]);
+	for (const { at } of sorts) {
+		sheet.put(LEVEL.beacon, beaconPart(at, 0.22), []);
+		sheet.put(LEVEL.beacon + 0.1, beaconPart(at, 1), []);
+	}
+	for (const { at: middle, light, glow, rank, turn, deal } of sorts.length > 0 ? tips : []) {
+		if (rank >= totalOf(sorts)) {
+			continue;
+		}
+		const at = sortOf(sorts, deal);
+		const large = 0.72 + 0.28 * Math.sin(TAU * (flow * BLINKS + turn));
+		const grown = (loops: TVec[][]) =>
+			loops.map((loop) =>
+				loop.map(
+					([x, y]): TVec => [
+						middle[0] + (x - middle[0]) * large,
+						middle[1] + (y - middle[1]) * large,
+					],
+				),
+			);
+		sheet.put(LEVEL.beacon, beaconPart(at, 0.22), grown(glow));
+		sheet.put(LEVEL.beacon + 0.1, beaconPart(at, 1), grown(light));
+	}
 };
 
 /** An outline on the plan as one on the page, cut off at the picture's edges. */
@@ -155,9 +235,9 @@ const layRipples = (
 };
 
 const carsIn = (built: IBuiltCity, options: TPatternOptions, flow: number): ICar[] => {
-	const { seed, city, variant } = options;
-	const hasCars = variant === "blocks" || city.detail > 0.35;
-	if (!hasCars || CAR.width * built.view.halfWidth < built.unit * 3) {
+	const { seed, city } = options;
+	const amount = totalOf(sortsOf(city.traffic, DRIVEN));
+	if (amount === 0 || BODIES.cars.width * built.view.halfWidth < built.unit * 3) {
 		return [];
 	}
 	const { minX, maxX, minY, maxY } = options.box;
@@ -171,7 +251,7 @@ const carsIn = (built: IBuiltCity, options: TPatternOptions, flow: number): ICar
 			carsOn(road, {
 				seed,
 				flow,
-				share: (road.isAvenue ? 0.5 : 0.3) * (variant === "blocks" ? 0.8 : city.detail + 0.3),
+				share: amount * (road.isAvenue ? 1 : 0.6),
 				blockSize: city.blockSize,
 			}),
 		)
@@ -179,7 +259,17 @@ const carsIn = (built: IBuiltCity, options: TPatternOptions, flow: number): ICar
 };
 
 /** Every shape cars can come to, so one is there still when no car is of that shade. */
-const keepRoomForCars = (sheet: TCitySheet) => {
+const keepRoomForCars = (sheet: TCitySheet, traffic: TCity["traffic"]) => {
+	for (const { at, color } of sortsOf(traffic, DRIVEN)) {
+		for (const facing of ["light", "shade", "up"] as const) {
+			if (color !== null) {
+				sheet.put(LEVEL.traffic, vehiclePart(at, facing), []);
+			}
+		}
+		if (color !== null) {
+			sheet.put(LEVEL.traffic + 0.05, vehiclePart(at, "up"), []);
+		}
+	}
 	for (const share of CAR_SHARES) {
 		for (const facing of ["light", "shade", "up"] as const) {
 			sheet.put(LEVEL.traffic, facePart(share, facing), []);
@@ -191,8 +281,9 @@ const keepRoomForCars = (sheet: TCitySheet) => {
 	sheet.put(LEVEL.shadow, PART.shadow, []);
 };
 
-/** How far from its middle a car reaches along the plan at most. */
-const CAR_REACH = CAR.length / 2;
+/** How far from its middle the longest of what drives reaches along the plan, and to its sides. */
+const CAR_REACH = BODIES.buses.length / 2;
+const CAR_ASIDE = BODIES.buses.width / 2;
 
 interface IFrontOfCars {
 	front: IHorizonPart;
@@ -205,8 +296,8 @@ const nearestFirst = (built: IBuiltCity, cars: ICar[]): IFrontOfCars[] => {
 	for (const car of cars) {
 		// What's in front of its far end is in front of all of it.
 		const front = built.frontOf(
-			car.i - (Math.abs(car.heading[0]) > 0.7 ? CAR_REACH : CAR.width / 2),
-			car.j - (Math.abs(car.heading[1]) > 0.7 ? CAR_REACH : CAR.width / 2),
+			car.i - (Math.abs(car.heading[0]) > 0.7 ? CAR_REACH : CAR_ASIDE),
+			car.j - (Math.abs(car.heading[1]) > 0.7 ? CAR_REACH : CAR_ASIDE),
 		);
 		if (front) {
 			lots.set(front, [...(lots.get(front) ?? []), car]);
@@ -276,32 +367,38 @@ const drawCars = (
 	box: TPatternOptions["box"],
 	{ front, cars }: IFrontOfCars,
 	night: number,
+	traffic: TCity["traffic"],
 ) => {
 	const horizon = newHorizon(box, front);
 	const see = seerOf(sheet, box, horizon);
-	const { length, width } = CAR;
-	const hasCabin = width * built.view.halfWidth > built.unit * 4;
+	const hasCabin = BODIES.cars.width * built.view.halfWidth > built.unit * 4;
+	const sorts = sortsOf(traffic, DRIVEN);
 	for (const car of cars) {
 		const share = CAR_SHARES[Math.round(car.shade * (CAR_SHARES.length - 1))];
+		const at = sortOf(sorts, car.deal);
+		const { kind, color } = traffic[at];
+		const { length, width, height, cabin: over } = BODIES[kind === "buses" ? "buses" : "cars"];
+		const painted = (facing: "light" | "shade" | "up") =>
+			color === null ? facePart(share, facing) : vehiclePart(at, facing);
 		const body = facesOfBlock(built, {
 			corners: laidAlong(car, rectangle(-length / 2, length / 2, width)),
 			z0: 0.02,
-			z1: 0.1,
+			z1: height,
 		});
 		for (const { face, looksLeft } of body.sides) {
-			see(LEVEL.traffic, facePart(share, looksLeft ? "light" : "shade"), face);
+			see(LEVEL.traffic, painted(looksLeft ? "light" : "shade"), face);
 		}
-		see(LEVEL.traffic, facePart(share, "up"), body.top);
+		see(LEVEL.traffic, painted("up"), body.top);
 		if (hasCabin) {
 			const cabin = facesOfBlock(built, {
-				corners: laidAlong(car, rectangle(-length * 0.32, length * 0.18, width * 0.82)),
-				z0: 0.1,
-				z1: 0.17,
+				corners: laidAlong(car, rectangle(length * over.from, length * over.to, width * 0.82)),
+				z0: height,
+				z1: over.height,
 			});
 			for (const { face } of cabin.sides) {
 				see(LEVEL.traffic + 0.05, PART.glass, face);
 			}
-			see(LEVEL.traffic + 0.05, facePart(share, "up"), cabin.top);
+			see(LEVEL.traffic + 0.05, painted("up"), cabin.top);
 			for (const { face } of cabin.sides) {
 				horizon.cover(face);
 			}
@@ -390,10 +487,9 @@ const layCarShadows = (
 	}
 	const shaded = shadeNear.get(ground) ?? byCell(ground);
 	shadeNear.set(ground, shaded);
+	const { width, length: long } = BODIES.cars;
 	for (const { i, j, heading } of cars) {
-		const [along, down] = heading.map(
-			(share) => (CAR.width + (CAR.length - CAR.width) * Math.abs(share)) / 2,
-		);
+		const [along, down] = heading.map((share) => (width + (long - width) * Math.abs(share)) / 2);
 		const reach = 0.14 * length;
 		const plot = {
 			i0: i - along + Math.min(reach, 0),
@@ -413,6 +509,7 @@ const drawBoat = (
 	built: IBuiltCity,
 	box: TPatternOptions["box"],
 	boat: ReturnType<typeof boatAt>,
+	sort: number,
 ) => {
 	const front = built.frontOf(boat.i, boat.j);
 	if (!front) {
@@ -435,7 +532,7 @@ const drawBoat = (
 	for (const { face } of hull.sides) {
 		see(LEVEL.traffic, PART.hull, face);
 	}
-	see(LEVEL.traffic, PART.sailShade, hull.top);
+	see(LEVEL.traffic, vehiclePart(sort, "shade"), hull.top);
 	const [mast, boom, bow] = laidAlong(boat, [
 		[0.06, 0],
 		[-0.27, 0.13],
@@ -443,10 +540,10 @@ const drawBoat = (
 	]);
 	const head = view.at(...mast, 0.92);
 	const foot = view.at(...mast, 0.15);
-	see(LEVEL.traffic + 0.1, PART.sailLight, faceOf([head, foot, view.at(...boom, 0.17)]));
+	see(LEVEL.traffic + 0.1, vehiclePart(sort, "up"), faceOf([head, foot, view.at(...boom, 0.17)]));
 	see(
 		LEVEL.traffic + 0.1,
-		PART.sailShade,
+		vehiclePart(sort, "shade"),
 		faceOf([view.at(...mast, 0.8), foot, view.at(...bow, 0.13)]),
 	);
 	for (const side of [-1, 1]) {

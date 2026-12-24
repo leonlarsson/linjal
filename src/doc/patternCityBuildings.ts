@@ -35,8 +35,13 @@ export interface IVolume extends IPlot {
 	/** Whether it's in the parks' own color, for a garden on a roof. */
 	isGreen: boolean;
 	windows: TWindows;
-	/** How many of its windows are lit, beside the city's own share. */
-	lit: number;
+	/** The color sets its walls and its roof are in: 0 is the pattern's own colors. */
+	wallSet: number;
+	roofSet: number;
+	/** Plain all over, but for windows with a light on. */
+	isPlain: boolean;
+	/** The place whose tower it is, for one someone put down. */
+	placeId: string | null;
 	/** Numbers its windows' throws. */
 	salt: number;
 	/** What stands on it, or is drawn over it, from the front to the back. */
@@ -49,7 +54,8 @@ export interface ITree {
 	j: number;
 	radius: number;
 	height: number;
-	isPointed: boolean;
+	/** Which of the city's sorts of tree it is, by its place among them. */
+	sort: number;
 }
 
 export type TStanding = IVolume | ITree;
@@ -67,7 +73,10 @@ export const volume = (plot: IPlot, z0: number, z1: number, more: Partial<IVolum
 	roofShade: more.shade ?? 0.5,
 	isGreen: false,
 	windows: "none",
-	lit: 1,
+	wallSet: 0,
+	roofSet: 0,
+	isPlain: false,
+	placeId: null,
 	salt: 0,
 	on: [],
 	...more,
@@ -75,6 +84,12 @@ export const volume = (plot: IPlot, z0: number, z1: number, more: Partial<IVolum
 
 const lengthOf = ({ i0, i1 }: IPlot) => i1 - i0;
 const depthOf = ({ j0, j1 }: IPlot) => j1 - j0;
+
+/** A building and all that stands on it, with what they have in common. */
+export const dressed = (
+	one: IVolume,
+	dress: Partial<Pick<IVolume, "wallSet" | "roofSet" | "isPlain">>,
+): IVolume => ({ ...one, ...dress, on: one.on.map((other) => dressed(other, dress)) });
 
 /** A plot with the same room taken off all its sides, or off each: from 0, the back, and the front. */
 export const insetBy = (plot: IPlot, by: number): IPlot => ({
@@ -260,16 +275,44 @@ const round = (plot: IPlot, brief: IBrief): IVolume => {
 	});
 };
 
-/** A house with a ridge. */
-export const house = (plot: IPlot, brief: IBrief, along: "ridgeI" | "ridgeJ"): IVolume =>
-	volume(plot, 0, brief.height, {
-		shade: brief.shade,
-		roofShade: brief.roofShade ?? brief.shade,
+/** A house with a ridge, and with a chimney on it or two, the more detail there is. */
+export const house = (plot: IPlot, brief: IBrief, along: "ridgeI" | "ridgeJ"): IVolume => {
+	const { height, shade, roofShade = shade, windows, salt, detail, random } = brief;
+	const isAlongI = along === "ridgeI";
+	const [long, deep] = isAlongI ? [lengthOf(plot), depthOf(plot)] : [depthOf(plot), lengthOf(plot)];
+	const pitch = deep * 0.42;
+	const [first, second, isAtEnd] = [random(), random(), random()];
+	const thick = 0.075;
+	const ridge = isAlongI ? (plot.j0 + plot.j1) / 2 : (plot.i0 + plot.i1) / 2;
+	/** One across the ridge, so far along it from the back; it starts where the slope before it is. */
+	const chimneyAt = (share: number): IVolume => {
+		const at = lerp(isAlongI ? plot.i0 : plot.j0, isAlongI ? plot.i1 : plot.j1, share);
+		const across = { from: ridge - thick, to: ridge + thick };
+		const place: IPlot = isAlongI
+			? { i0: at - thick, i1: at + thick, j0: across.from, j1: across.to }
+			: { i0: across.from, i1: across.to, j0: at - thick, j1: at + thick };
+		return volume(place, height + pitch * (1 - (thick * 2) / deep), height + pitch + 0.13, {
+			shade,
+			salt,
+		});
+	};
+	const chimneys =
+		long < 0.4 || deep < 0.4
+			? []
+			: [
+					...(second < detail * 0.35 ? [chimneyAt(0.82)] : []),
+					...(first < detail * 0.75 ? [chimneyAt(isAtEnd < 0.5 ? 0.18 : 0.5)] : []),
+				];
+	return volume(plot, 0, height, {
+		shade,
+		roofShade,
 		roof: along,
-		pitch: (along === "ridgeI" ? depthOf(plot) : lengthOf(plot)) * 0.42,
-		windows: brief.windows,
-		salt: brief.salt,
+		pitch,
+		windows,
+		salt,
+		on: chimneys,
 	});
+};
 
 /** A low hall with a row of ridges, or a flat one with lights in its roof. */
 export const hall = (plot: IPlot, brief: IBrief): IVolume => {
@@ -310,7 +353,13 @@ export const buildingOn = (plot: IPlot, brief: IBrief): IVolume => {
 /** One of the towers someone puts down: taller than what's round it, and topped with something. */
 export const landmarkOn = (
 	plot: IPlot,
-	{ top }: Pick<TCityPlace, "top">,
+	{ top, id }: Pick<TCityPlace, "top" | "id">,
+	{ height, salt }: Pick<IBrief, "height" | "salt">,
+): IVolume => ({ ...towerOn(plot, top, { height, salt }), placeId: id });
+
+const towerOn = (
+	plot: IPlot,
+	top: TCityPlace["top"],
 	{ height, salt }: Pick<IBrief, "height" | "salt">,
 ): IVolume => {
 	const shade = 1;
