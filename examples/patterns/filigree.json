@@ -1,0 +1,59 @@
+{
+	"name": "Filigree",
+	"note": "The style a guilloche starts as, sliding: the petals turn against their center while the ribbon runs on behind them and each ink moves along into the next, all of it back where it began after sixteen seconds.",
+	"v": 10,
+	"pattern": {
+		"kind": "guilloche",
+		"size": 7,
+		"count": 6,
+		"lineWidth": 0.9,
+		"colors": [
+			"#f1efe3",
+			"#1d5b4c",
+			"#b4532f",
+			"#2c4f86"
+		],
+		"variant": "banknote"
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "colorOffset",
+				"keys": [
+					{
+						"id": "colorOffset-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "colorOffset-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

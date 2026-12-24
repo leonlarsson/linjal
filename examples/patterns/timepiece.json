@@ -1,0 +1,96 @@
+{
+	"name": "Timepiece",
+	"note": "A steel dial cut with rays, its small dial turning against the large one, while a broad sheen sweeps across as if the watch were tilted.",
+	"v": 10,
+	"pattern": {
+		"kind": "guilloche",
+		"size": 7,
+		"count": 6,
+		"lineWidth": 0.9,
+		"colors": [
+			"#15181d",
+			"#eef2f5",
+			"#9db0c0"
+		],
+		"variant": "dial",
+		"guilloche": {
+			"rosettes": [
+				{
+					"id": "r1",
+					"density": 1.2,
+					"lineScale": 1.2,
+					"coloring": "rings",
+					"inks": [
+						{
+							"id": "i1"
+						},
+						{
+							"id": "i2",
+							"tone": 1
+						},
+						{
+							"id": "i3",
+							"tone": 0.5
+						}
+					],
+					"design": "wheel",
+					"size": 2.36,
+					"petalCount": 24,
+					"hole": 0.04
+				},
+				{
+					"id": "r2",
+					"coloring": "rings",
+					"inks": [
+						{
+							"id": "i1",
+							"tone": 1
+						},
+						{
+							"id": "i2",
+							"tone": 0.5
+						}
+					],
+					"design": "wheel",
+					"y": 0.72,
+					"size": 0.32,
+					"petalCount": 8,
+					"hole": 0.06
+				}
+			],
+			"shines": [
+				{
+					"id": "l1",
+					"strength": 0.8,
+					"width": 0.7,
+					"angle": 35,
+					"place": 0.3
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

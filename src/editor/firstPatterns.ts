@@ -45,6 +45,9 @@ export const FIRST_PATTERNS: { kind: TPatternKind; seed: number }[] = [
 	{ kind: "oneLine", seed: 1 },
 	{ kind: "oneLine", seed: 4 },
 	{ kind: "oneLine", seed: 23 },
+	{ kind: "guilloche", seed: 4 },
+	{ kind: "guilloche", seed: 5 },
+	{ kind: "guilloche", seed: 7 },
 ];
 
 /** The link version they were picked at: thrown from its kinds and colors, they stay as picked. */

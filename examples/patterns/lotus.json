@@ -1,0 +1,112 @@
+{
+	"name": "Lotus",
+	"note": "One medallion that breathes: every petal reaches out and settles again as the rings turn past each other, jade at the heart and gold at the tips.",
+	"v": 10,
+	"pattern": {
+		"kind": "guilloche",
+		"size": 7,
+		"count": 6,
+		"lineWidth": 0.9,
+		"colors": [
+			"#071f1a",
+			"#e4f0d8",
+			"#4fbf95",
+			"#d6b25e"
+		],
+		"variant": "medallion",
+		"guilloche": {
+			"rosettes": [
+				{
+					"id": "r1",
+					"density": 0.5,
+					"strength": 0.2,
+					"coloring": "outward",
+					"design": "bloom",
+					"size": 2.6
+				},
+				{
+					"id": "r2",
+					"coloring": "outward",
+					"design": "petals",
+					"size": 0.96,
+					"hole": 0.32
+				},
+				{
+					"id": "r3",
+					"coloring": "rings",
+					"inks": [
+						{
+							"id": "i1",
+							"tone": 1
+						},
+						{
+							"id": "i2",
+							"tone": 0.5
+						},
+						{
+							"id": "i3"
+						}
+					],
+					"size": 0.28,
+					"hole": 0.24
+				}
+			],
+			"shines": [
+				{
+					"id": "l1",
+					"strength": 0.35,
+					"width": 0.9,
+					"angle": 60,
+					"place": 0.4
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "guilloche.relief",
+				"keys": [
+					{
+						"id": "guilloche.relief-0",
+						"time": 0,
+						"value": 0.8,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "guilloche.relief-1",
+						"time": 6,
+						"value": 1.35,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "guilloche.relief-2",
+						"time": 12,
+						"value": 0.8,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}
