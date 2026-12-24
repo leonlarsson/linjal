@@ -906,9 +906,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					: settings.kind === "sashiko"
 						? 12
 						: settings.kind === "ridgelines"
-							? settings.variant === "waves"
-								? 12
-								: 16
+							? 16
 							: settings.kind === "weave"
 								? 8
 								: settings.kind === "oneLine"

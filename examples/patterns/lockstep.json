@@ -36,27 +36,27 @@
 					"drop": 0.07
 				}
 			],
-			"waveDrift": 0.5,
+			"waveDrift": 0.8,
 			"waves": [
 				{
 					"id": "w1",
 					"height": 0.6,
 					"length": 1,
-					"turns": 16,
+					"turns": 24,
 					"place": 0.5
 				},
 				{
 					"id": "w2",
-					"height": 0.34,
-					"length": 0.47,
-					"turns": 24,
+					"height": 0.25,
+					"length": 0.5,
+					"turns": 48,
 					"place": 0.5
 				},
 				{
 					"id": "w3",
 					"height": 0.1,
-					"length": 0.21,
-					"turns": 38,
+					"length": 0.25,
+					"turns": 96,
 					"place": 0.5
 				}
 			]
@@ -65,7 +65,7 @@
 	"width": 1920,
 	"height": 1080,
 	"motion": {
-		"duration": 12,
+		"duration": 16,
 		"tracks": [
 			{
 				"property": "flowShift",
@@ -78,7 +78,7 @@
 					},
 					{
 						"id": "flowShift-1",
-						"time": 12,
+						"time": 16,
 						"value": 1,
 						"ease": "linear"
 					}

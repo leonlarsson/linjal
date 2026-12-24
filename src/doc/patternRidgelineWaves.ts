@@ -6,7 +6,9 @@ import type { TPatternOptions } from "./patternParts";
  * Ridgelines' Waves: each line runs in a few waves that add up, highest in the middle of the land.
  *
  * As `flowShift` goes, every line's waves run along it at a pace of its own, a whole number of
- * lengths for each turn. So once a turn all of them are in step, their crests in rows through the
+ * lengths for each turn. All the waves of a line go by its one pace, so a crest slides along in one
+ * piece, however they differ from line to line: with paces of their own they'd only shimmer where
+ * they are. (Waves half as long that pass twice as often keep up with the long ones.) So once a turn all of them are in step, their crests in rows through the
  * land, and between two such moments they cross and tangle; and a whole turn on, each is back
  * where it was.
  */
@@ -60,12 +62,11 @@ export const lineWavesOf = (
 	const reach = 0.26 + land.spread * 0.95;
 
 	return ({ label, along }: IWavedLine) => {
-		const own = waves.map((wave, k) => {
-			const lane = k * 13.7 + 0.37;
+		const strays = clamp(noise(0.37, label / OWN_WAY + 0.31, 4.6) * 1.7, -1, 1);
+		const longer = noise(5.47, label / alike + 0.17, land.landShift * 2.3 + 8.4);
+		const own = waves.map((wave) => {
 			// Whole numbers of lengths, or the line wouldn't be back where it was after a turn.
-			const strays = clamp(noise(lane, label / OWN_WAY + 0.31, 4.6) * 1.7, -1, 1);
 			const turns = wave.turns + Math.round(wave.turns * MOST_PACE * land.waveDrift * strays);
-			const longer = noise(lane + 5.1, label / alike + 0.17, land.landShift * 2.3 + 8.4);
 			return {
 				height: wave.height / whole,
 				length: wave.length * (1 + longer * MOST_LONGER * (1 - land.likeness * 0.6)),

@@ -1178,8 +1178,11 @@ export const RidgelinesWaveSchema = z.object({
 	height: z.number().min(0).max(1).default(0.6),
 	/** How far it is from one crest to the next, in times the land's own size. */
 	length: z.number().min(0.05).max(4).default(1),
-	/** How many of its lengths it runs along the line for each turn of `flowShift`; below 0, back. */
-	turns: z.number().int().min(-60).max(60).default(16),
+	/**
+	 * How many of its lengths it runs along the line for each turn of `flowShift`; below 0, back.
+	 * One half as long that runs twice as many keeps up with the other, so they go as one.
+	 */
+	turns: z.number().int().min(-120).max(120).default(24),
 	/** Where on it the middle of the land is when the lines are in step: 0 a crest, 0.5 a trough. */
 	place: z.number().min(0).max(1).default(0.5),
 	/** Whether someone put it there or changed it: a throw then leaves the waves alone. */
@@ -1218,12 +1221,12 @@ export const RidgelinesSchema = z.object({
 		.default(() =>
 			[
 				{ id: "w1" },
-				{ id: "w2", height: 0.34, length: 0.47, turns: 24 },
-				{ id: "w3", height: 0.1, length: 0.21, turns: 38 },
+				{ id: "w2", height: 0.25, length: 0.5, turns: 48 },
+				{ id: "w3", height: 0.1, length: 0.25, turns: 96 },
 			].map((wave) => RidgelinesWaveSchema.parse(wave)),
 		),
 	/** How far each line goes its own way: the same waves at the same pace for all of them at 0. */
-	waveDrift: z.number().min(0).max(1).default(0.5),
+	waveDrift: z.number().min(0).max(1).default(0.8),
 	/** When in a turn of `flowShift` all lines are in step, as a share of it. */
 	inStepAt: z.number().min(0).max(1).default(0.3),
 	/** How much of the land itself rises, from a hill or two at 0 to nearly all of it at 1. */

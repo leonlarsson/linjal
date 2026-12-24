@@ -1669,8 +1669,8 @@ export const LINE_WAVE_SETTINGS: TOwnSetting<TLineWave>[] = [
 		path: "turns",
 		name: "Speed",
 		hint: "How many crests go by in each turn of Flow, a little more or fewer on each line. Below 0, to the left.",
-		min: -60,
-		max: 60,
+		min: -120,
+		max: 120,
 		step: 1,
 	},
 	percent(
