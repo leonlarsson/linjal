@@ -28,6 +28,20 @@ export const listOfPicture = (picture: IPatternPicture): IDisplayList => {
 	return sheet ? finishedList(under.list, sheet) : under.list;
 };
 
+/** A list with more in it than this takes the page long enough to draw to be felt. */
+const HEAVY = 20_000;
+
+/** Whether a list takes long to draw, by its pieces of outline and marks: a gradient's cost more. */
+export const isHeavy = ({ groups }: IDisplayList) => {
+	const isPlain = (part?: { paint: { kind: string } }) => !part || part.paint.kind === "solid";
+	let weight = 0;
+	for (const { path, fill, stroke } of groups.flatMap((group) => group.items)) {
+		const marks = path.reduce((sum, part) => sum + (part[0] === "D" ? part[3].length / 2 : 0), 0);
+		weight += (path.length + marks) * (isPlain(fill) && isPlain(stroke) ? 1 : 12);
+	}
+	return weight > HEAVY;
+};
+
 /** A list as it's handed over: a group that was in the one before is only its place in that. */
 export interface IPackedList extends Omit<IDisplayList, "groups"> {
 	groups: (IDrawGroup | number)[];

@@ -25,7 +25,7 @@ type TContext = CanvasRenderingContext2D;
  * A canvas that's drawn on and never shown. A worker has no page to make one with, but a kind of
  * its own (`OffscreenCanvas`) that's drawn on the same way.
  */
-const spareCanvas = (): HTMLCanvasElement =>
+export const spareCanvas = (): HTMLCanvasElement =>
 	typeof document === "undefined"
 		? (new OffscreenCanvas(1, 1) as unknown as HTMLCanvasElement)
 		: document.createElement("canvas");

@@ -41,16 +41,23 @@ const STAND_IN_FRAMES = 12;
  * is shown.
  *
  * With `waits` nothing is made at once: the list is null until the worker's first is done, for
- * a place with a picture to show meanwhile (a gallery's tile, pointed at in passing).
+ * a place with a picture to show meanwhile (a gallery's tile, pointed at in passing). While it
+ * `isIdle` nothing is made at all, as the picture is drawn elsewhere (`usePainter()`), and the
+ * first after that is waited for in the same way.
  */
 export const usePatternList = (
 	picture: IPatternPicture,
 	loop?: IPatternPicture[],
-	{ waits = false } = {},
+	{ waits = false, isIdle = false } = {},
 ): IDisplayList | null => {
-	const isGrid = picture.grid.enabled;
+	// A grid under finishes is drawn as one picture, as they lie over all of it.
+	const isGrid = picture.grid.enabled && picture.settings.finishes.length === 0;
+	const isWaiting = useRef(waits || isIdle);
+	if (isIdle || isGrid) {
+		isWaiting.current = isIdle;
+	}
 	const [list, setList] = useState<IDisplayList | null>(() =>
-		isGrid || waits ? null : listOfPicture(picture),
+		isGrid || isWaiting.current ? null : listOfPicture(picture),
 	);
 	const workers = useRef<Worker[]>([]);
 	/** What each worker is making (its id and when it began), and the latest picture asked for. */
@@ -75,8 +82,8 @@ export const usePatternList = (
 	const shownFrame = useRef(-1);
 	/** One pattern's list made at once, when there's none yet: the first after a grid. */
 	const madeNow = useMemo(
-		() => (!isGrid && !waits && list === null ? listOfPicture(picture) : null),
-		[isGrid, waits, list, picture],
+		() => (!isGrid && !isWaiting.current && list === null ? listOfPicture(picture) : null),
+		[isGrid, isIdle, list, picture],
 	);
 	const loopKeys = useMemo(() => loop?.map((frame) => JSON.stringify(frame)) ?? [], [loop]);
 	if (frames.current.keys !== loopKeys) {
@@ -202,13 +209,13 @@ export const usePatternList = (
 		};
 	}, []);
 
-	const isFirst = useRef(!waits);
+	const isFirst = useRef(!isWaiting.current);
 	useEffect(() => {
 		if (isFirst.current) {
 			isFirst.current = false;
 			return;
 		}
-		if (isGrid) {
+		if (isGrid || isIdle) {
 			shown.current = nextId.current++;
 			latest.current = null;
 			setList(null);
@@ -242,7 +249,7 @@ export const usePatternList = (
 			return;
 		}
 		pump();
-	}, [picture, isGrid]);
+	}, [picture, isGrid, isIdle]);
 
-	return isGrid ? null : (list ?? madeNow);
+	return isGrid || isIdle ? null : (list ?? madeNow);
 };
