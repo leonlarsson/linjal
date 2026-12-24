@@ -137,6 +137,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - **Some faults are in the math, so look for that first.** A checkerboard that runs into two far ends has to part somewhere between them, however it's laid. Hiding that place never quite worked; a twist, which sweeps it into the look, did.
 - A width given as a share of the room there is can't collide, whatever else is turned up. One in px can.
 - Flatten curves by how much they turn, not into a fixed number of pieces. One example went from 10 MB of path to 1.4 MB with no visible change.
+- **Things that aren't geometry come from rules, not from copies.** A leaf drawn once and turned is clip art. In Botanical each is made again from its species' numbers and its own throws (its bend, the edge that folds over, which side the light is on), a rim of ground parts it from what it lies on, and the barest place left is what grows next, so no hole and no pile is left to chance.
+- **A fill is even-odd:** two outlines that overlap in one shape cut a hole where they cross. Gather what can touch into sets apart, and while it moves, what could come to touch too.
+- A formula that measures from a middle has no answer right in the middle (0 / 0). A flower grew there, in the center of a wreath that's meant to be empty: ask what it gives at that one place.
 - Round what's worked out before it's kept (`14.000000000002` is another drawing to a fingerprint), and divide by the number that hasn't been rounded, or a share comes out just over 1.
 
 **Settings**
@@ -160,6 +163,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - **Cycle colors blends each color into the next.** In a kind that has to be read (text, icons, plates), halfway through everything is one gray, the marks are gone and the inks flip. Say `turnsOwnColors` and turn them another way: Nu Industrial wipes the whole picture over in the next colors, the ground too, each ink picked again for its ground. Then every frame is a good still.
 - A color picked by contrast flips when the colors move. Pick from colors that are the set's own, never from ones halfway.
 - **A size that decides how many cells fit can't grow a little:** nothing, nothing, then all of it jumps. Gray Breathe with the reason, or draw it so it can grow.
+- **Grow once, then move what grew.** Settings that decide what's there make it once and keep it (`gardenOf()` in `doc/patternPlants.ts`); motion only turns and shortens it. Frames take half the time, nothing changes places, and what hangs on something goes with it, so it can't come loose.
+- **What grows starts somewhere someone can believe:** at an edge, a root, a joint. Look at the first tenth of it: a stem that began in the middle of the picture looked like a mistake, though the end was right.
+- To see that leaving the still doesn't jump, draw it at the end of its range and a ten-millionth from there, and compare the pixels, not the outlines: they may be gathered in other shapes.
 - **A drawing anchored to one of its movable parts whirls when that part moves.** Op art's tunnels looked neatest with the board laid out from midway between two ends, and then half the picture changed at each small step of a drag. Try each place someone can drag as motion, not only as stills, and measure how much of the picture changes from one frame to the next.
 - A few pixels that change for one frame alone may only be corners sliding by. Take the same moment in steps five times as small: what's gone then was never a blink.
 - Pace: a tape's whole length in 4 s was 660 px a second, and hatching that went one step a loop looked still. Give the preset a `lengthFor`, and let fine things take as many whole steps as match the pace of coarse ones.
@@ -184,6 +190,7 @@ Links are public and other apps make them, so what's in the data now stays.
 - What's thrown reaches further than the kind: the grid the patterns page starts with is made of throws, and an end-to-end test samples its pixels. Run all the pattern end-to-end tests after changing colors or ranges.
 - When stills change, so do the pictures in the pull request, the thumbnails and the seeds picked by hand. Look at them all again.
 - Judge pictures made by the code as it is now: a contact sheet from before the last edit has fooled us.
+- **The scaling test draws every kind at two sizes and compares the outlines** (`artboard.test.ts`, through `doc/pictureTesting.ts`). In a group with a mask it looks only at what the mask lets show: a plant that runs over the picture's edge is cut off outside it at another place at another size, where nobody sees it, and the test called that a difference. It also looks for each spot from the piece the last one was by, or outlines of thousands of points take minutes.
 - Screenshots of the page: wait for the canvas, open the link the page would, and take the phone's too.
 
 ## Done when
