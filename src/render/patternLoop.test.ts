@@ -47,10 +47,10 @@ describe("a loop's frames", () => {
 		const frames = newLoopFrames<number>(loopOf(200), 10_000);
 		const at = (stride: number) => frames.next({ now: 0, lag: 2, stride, inHand: NONE });
 		madeInTurn(frames, { stride: 4, most: 50 });
-		expect(at(4)).toEqual({ place: 2, canWait: false });
+		expect(at(4)).toEqual({ place: 2, canWait: false, isFirst: false });
 		madeInTurn(frames, { stride: 4, most: 50 });
-		expect(at(4)).toEqual({ place: 3, canWait: true });
-		expect(at(1)).toEqual({ place: 3, canWait: false });
+		expect(at(4)).toEqual({ place: 3, canWait: true, isFirst: false });
+		expect(at(1)).toEqual({ place: 3, canWait: false, isFirst: false });
 		madeInTurn(frames, { most: 60 });
 		expect(at(1)?.canWait).toBe(true);
 	});
@@ -76,6 +76,18 @@ describe("a loop's frames", () => {
 		expect(frames.next({ now: 9, lag: 0, stride: 8, inHand: NONE })?.place).toBe(9);
 		expect(madeInTurn(frames, {})).toHaveLength(3);
 		expect(frames.nearest(11, 0)?.made).toBe(frames.nearest(8, 0)?.made);
+	});
+
+	it("say which of them is looked at first: all that's made while its settings are dragged", () => {
+		const first = { place: 5, canWait: false, isFirst: true };
+		const held = { now: 5, lag: 0, stride: 1 };
+		const frames = newLoopFrames<number>(loopOf(12), 1000);
+		expect(frames.nearest(5, 11)).toBeNull();
+		expect(frames.next({ ...held, inHand: NONE, isOne: true })).toEqual(first);
+		expect(frames.next({ ...held, inHand: new Set([5]), isOne: true })).toBeNull();
+		expect(frames.next({ ...held, inHand: new Set([5]) })?.isFirst).toBe(false);
+		// While it plays, the one the playhead gets to first.
+		expect(frames.next({ ...held, now: 3, lag: 2, inHand: NONE })).toEqual(first);
 	});
 
 	it("end on the end while held there, and start over while playing", () => {

@@ -1610,9 +1610,12 @@ export const PixelFlowerSchema = z.object({
 export const PixelThingSchema = z.object({
 	id: ItemIdSchema,
 	sort: z.enum(PIXEL_THING_SORTS).default("tree"),
-	/** Where its foot stands, or the middle of what's in the sky, as shares of the way across and down. */
-	x: z.number().min(0).max(1).default(0.5),
-	y: z.number().min(0).max(1).default(0.5),
+	/**
+	 * Where its foot stands, or the middle of what's in the sky, as shares of the way across and down.
+	 * Past an edge too, as a seed deals some of them: a hill then comes in from outside the picture.
+	 */
+	x: z.number().min(-0.5).max(1.5).default(0.5),
+	y: z.number().min(-0.5).max(1.5).default(0.5),
 	/** How tall it is, as a share of the picture's shorter side, or a cloud or a flock how wide. */
 	size: z.number().min(0.01).max(1.5).default(0.12),
 	/** Which of its sort's looks it has: `auto` is the one that suits the land, or the seed's. */
