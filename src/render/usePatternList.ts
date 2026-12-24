@@ -3,9 +3,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { IDisplayList } from "#/doc/displayList";
 import type { IPatternPicture } from "#/editor/patternLink";
 
+import {
+	frameNowOf,
+	type IPatternLoop,
+	newLoopFrames,
+	PLAYED_FRAME_RATE,
+	strideFor,
+} from "./patternLoop";
 import { type IKeptList, newListReceiver, openedList, type TOutlinePool } from "./patternWire";
 import type { IPatternReply, IPatternRequest } from "./patternWorker";
 import { listOfPicture } from "./pictureList";
+
+type TFrames = ReturnType<typeof newLoopFrames<IKeptList>>;
 
 const workerOf = (): Worker | null => {
 	try {
@@ -25,7 +34,14 @@ const FRAME_WORKERS = Math.max(
 );
 
 /** How far back from the playhead a frame already made may stand in for the one not made yet. */
-const STAND_IN_FRAMES = 12;
+const STAND_IN_FRAMES = 24;
+
+/** How much memory a loop's frames take at most: a phone, or a small computer, has less to give. */
+const mostBytesKept = () => {
+	const { deviceMemory = 8 } = navigator as { deviceMemory?: number };
+	const isSmall = deviceMemory <= 4 || window.matchMedia("(pointer: coarse)").matches;
+	return (isSmall ? 64 : 256) * 1024 * 1024;
+};
 
 /**
  * What to draw for one pattern's picture (null for a grid, which draws its tiles itself). The
@@ -35,11 +51,12 @@ const STAND_IN_FRAMES = 12;
  * left out). Without workers, each is made at once, and so is the first after a grid, which
  * would otherwise go on showing the grid's tiles until the worker is done.
  *
- * A pattern that moves gives its loop's frames (`loop`, the picture at each, as it plays): the
- * worker makes them in turn whenever it's free, starting as far ahead of the playhead as one
- * takes it to make, so each is ready as the playhead gets there; every frame made is kept, so
- * the loop plays again from them alone. Until a frame is made, the latest made just behind it
- * is shown.
+ * A pattern that moves gives its `loop`: the workers make its frames in turn whenever they're
+ * free, starting as far ahead of the playhead as one takes to make, so each is ready as the
+ * playhead gets there, and as far apart as they can keep up with (`strideFor()`). What's made is
+ * kept (`newLoopFrames()`), so the loop plays again from that alone. Until a frame is made, the
+ * latest made just behind it is shown. It follows the loop's own clock, so only what draws the
+ * list is drawn again for each frame; `picture` is then what it is at rest.
  *
  * With `waits` nothing is made at once: the list is null until the worker's first is done, for
  * a place with a picture to show meanwhile (a gallery's tile, pointed at in passing). While it
@@ -49,7 +66,7 @@ const STAND_IN_FRAMES = 12;
  */
 export const usePatternList = (
 	picture: IPatternPicture,
-	loop?: IPatternPicture[],
+	loop?: IPatternLoop,
 	{ waits = false, rests = false, isIdle = false } = {},
 ): IDisplayList | null => {
 	// A grid under finishes is drawn as one picture, as they lie over all of it.
@@ -69,101 +86,80 @@ export const usePatternList = (
 	const asked = useRef(new Map<number, IPatternPicture>());
 	const shown = useRef<number>(0);
 	const nextId = useRef(1);
-	/** The loop's frames by their place, those made, which the worker is making, and where the playhead is. */
-	const frames = useRef<{ keys: string[]; pictures: IPatternPicture[] }>({
-		keys: [],
-		pictures: [],
-	});
-	const kept = useRef(new Map<number, IKeptList>());
-	const making = useRef(new Map<number, number>());
-	const at = useRef({ frame: -1, since: 0 });
+	/** The loop that plays and what's made of its frames, by their places, and which are being made. */
+	const playing = useRef<{ loop: IPatternLoop; frames: TFrames } | null>(null);
+	const making = useRef(new Map<number, { place: number; frames: TFrames }>());
 	const isResting = useRef(rests);
 	isResting.current = rests;
 	/** Starts the workers that make a loop's frames, once there's a worker at all. */
 	const addWorkers = useRef(() => {});
-	/** How many frames the playhead moves while the worker makes one. */
-	const lag = useRef(4);
-	const shownFrame = useRef(-1);
+	/** How long a worker takes over a frame, lately. */
+	const frameTime = useRef(60);
+	const shownPlace = useRef(-1);
 	/** One pattern's list made at once, when there's none yet: the first after a grid. */
 	const madeNow = useMemo(
 		() => (!isGrid && !isWaiting.current && list === null ? listOfPicture(picture) : null),
 		[isGrid, isIdle, list, picture],
 	);
-	const loopKeys = useMemo(() => loop?.map((frame) => JSON.stringify(frame)) ?? [], [loop]);
-	/** For each frame the first one just like it, which is made for them all. */
-	const madeAs = useRef<{ places: number[]; count: number }>({ places: [], count: 0 });
-	if (frames.current.keys !== loopKeys) {
-		// Another loop (a setting changed): what was made of the last one is no use.
-		frames.current = { keys: loopKeys, pictures: loop ?? [] };
-		const firsts = new Map<string, number>();
-		const places = loopKeys.map((key, place) => {
-			const first = firsts.get(key) ?? place;
-			firsts.set(key, first);
-			return first;
-		});
-		madeAs.current = { places, count: firsts.size };
-		kept.current.clear();
-		making.current.clear();
-		shownFrame.current = -1;
-	}
 
-	/** Shows the frame at the playhead, or the latest made just behind it, if it's newer. */
+	/** Shows the frame at the playhead, or the latest made just behind it, if it's another. */
 	const showNearest = () => {
-		const count = frames.current.keys.length;
-		const { frame } = at.current;
-		if (frame < 0 || count === 0) {
+		if (!playing.current) {
 			return;
 		}
-		for (let back = 0; back <= Math.min(STAND_IN_FRAMES, count - 1); back++) {
-			const place = madeAs.current.places[(frame - back + count) % count];
-			const made = kept.current.get(place);
-			if (made) {
-				if (place !== shownFrame.current) {
-					shownFrame.current = place;
-					shown.current = nextId.current++;
-					setList(openedList(made));
-				}
-				return;
-			}
+		const { loop: played, frames } = playing.current;
+		const nearest = frames.nearest(frameNowOf(played), STAND_IN_FRAMES);
+		if (nearest && nearest.place !== shownPlace.current) {
+			shownPlace.current = nearest.place;
+			shown.current = nextId.current++;
+			setList(openedList(nearest.made));
 		}
 	};
 
 	/** Gives each worker that's free its next picture: the latest asked for, else the loop's next frame not made. */
 	const pump = () => {
-		const count = frames.current.keys.length;
+		const played = playing.current;
 		// The first worker alone while nothing moves, all of them for a loop.
 		const free = workers.current
-			.slice(0, count > 0 ? FRAME_WORKERS : 1)
+			.slice(0, played ? FRAME_WORKERS : 1)
 			.filter((one) => !busy.current.has(one));
 		for (const made of free) {
+			const since = performance.now();
 			const wanted = latest.current;
 			if (wanted) {
 				latest.current = null;
 				asked.current.set(wanted.id, wanted.picture);
-				busy.current.set(made, { id: wanted.id, since: performance.now() });
+				busy.current.set(made, { id: wanted.id, since });
 				made.postMessage({ id: wanted.id, picture: wanted.picture } satisfies IPatternRequest);
 				continue;
 			}
-			if (count === 0 || kept.current.size + making.current.size >= madeAs.current.count) {
+			if (!played) {
 				return;
 			}
-			// Held still on a frame (paused), that one first; playing, as far ahead as one takes.
-			const isHeld = performance.now() - at.current.since > 150;
-			const from = Math.max(at.current.frame, 0) + (isHeld || isResting.current ? 0 : lag.current);
-			const inHand = new Set(making.current.values());
-			for (let step = 0; step < (isResting.current ? 1 : count); step++) {
-				const place = madeAs.current.places[(from + step) % count];
-				if (!kept.current.has(place) && !inHand.has(place)) {
-					const id = nextId.current++;
-					making.current.set(id, place);
-					busy.current.set(made, { id, since: performance.now() });
-					made.postMessage({
-						id,
-						picture: frames.current.pictures[place],
-					} satisfies IPatternRequest);
-					break;
-				}
+			const { loop: from, frames } = played;
+			const runs = from.clock.isRunning() && !isResting.current;
+			const place = frames.next({
+				now: frameNowOf(from),
+				// One takes that long, and one more to be safe.
+				lag: runs ? Math.min(Math.ceil((frameTime.current / 1000) * PLAYED_FRAME_RATE) + 1, 60) : 0,
+				// A tenth is left over for what else the computer does.
+				stride: strideFor((workers.current.length * 900) / frameTime.current),
+				inHand: new Set(
+					[...making.current.values()].flatMap((one) => (one.frames === frames ? one.place : [])),
+				),
+				isOne: isResting.current,
+			});
+			if (place === null) {
+				return;
 			}
+			const id = nextId.current++;
+			making.current.set(id, { place, frames });
+			busy.current.set(made, { id, since });
+			made.postMessage({
+				id,
+				picture: from.pictureAt(place),
+				isFrame: true,
+			} satisfies IPatternRequest);
 		}
 	};
 
@@ -194,19 +190,18 @@ export const usePatternList = (
 		const answer = (made: Worker, id: number, list: IKeptList | null) => {
 			const took = performance.now() - (busy.current.get(made)?.since ?? performance.now());
 			busy.current.delete(made);
-			const place = making.current.get(id);
-			if (place !== undefined) {
+			const frame = making.current.get(id);
+			if (frame) {
 				making.current.delete(id);
-				// A frame's time, at 30 a second, rounded up, and one more to be safe.
-				lag.current = Math.min(Math.ceil((took / 1000) * 30) + 1, 30);
-				if (list) {
-					kept.current.set(place, list);
+				frameTime.current += (took - frameTime.current) * 0.2;
+				// Not one of a loop since left (a setting changed while it was made).
+				if (list && playing.current?.frames === frame.frames) {
+					frame.frames.keep(frame.place, list, list.bytes, frameNowOf(playing.current.loop));
+					showNearest();
 				}
-				showNearest();
 			} else {
 				const picture = asked.current.get(id);
 				asked.current.delete(id);
-				// Not a frame of a loop since left (a setting changed while it was made).
 				if (picture && id > shown.current) {
 					shown.current = id;
 					setList(list ? openedList(list) : listOfPicture(picture));
@@ -242,21 +237,10 @@ export const usePatternList = (
 			setList(madeNow);
 			return;
 		}
-		// A frame of the loop: shown from what's made, the worker making the rest in turn.
-		const frame = frames.current.keys.indexOf(JSON.stringify(picture));
-		if (frame >= 0) {
-			if (!isResting.current) {
-				addWorkers.current();
-			}
-			if (frame !== at.current.frame) {
-				at.current = { frame, since: performance.now() };
-			}
-			latest.current = null;
-			showNearest();
-			pump();
+		// What a loop shows is its own frames.
+		if (loop) {
 			return;
 		}
-		at.current = { frame: -1, since: performance.now() };
 		const id = nextId.current++;
 		latest.current = { id, picture };
 		if (workers.current.length === 0) {
@@ -267,13 +251,37 @@ export const usePatternList = (
 		}
 		pump();
 	}, [picture, isGrid, isIdle]);
-	// Off again with the loop, where it was left.
+	const isPlayed = !isGrid && !isIdle;
 	useEffect(() => {
-		if (!rests && frames.current.keys.length > 0 && at.current.frame >= 0) {
+		if (!loop || !isPlayed) {
+			return;
+		}
+		// Another loop (a setting changed): what was made of the last one is no use.
+		playing.current = { loop, frames: newLoopFrames(loop, mostBytesKept()) };
+		shownPlace.current = -1;
+		latest.current = null;
+		const follow = () => {
+			if (workers.current.length === 0) {
+				setList(listOfPicture(loop.pictureAt(frameNowOf(loop))));
+				return;
+			}
+			showNearest();
+			pump();
+		};
+		follow();
+		const stop = loop.clock.listen(follow);
+		return () => {
+			stop();
+			playing.current = null;
+		};
+	}, [loop, isPlayed]);
+	// All the workers, and off again with the loop where it was left.
+	useEffect(() => {
+		if (loop && isPlayed && !rests) {
 			addWorkers.current();
 			pump();
 		}
-	}, [rests]);
+	}, [loop, isPlayed, rests]);
 
 	return isGrid || isIdle ? null : (list ?? madeNow);
 };

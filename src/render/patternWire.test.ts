@@ -46,6 +46,18 @@ describe("handing lists from a worker to the page", () => {
 		}
 	});
 
+	it("gives a loop's frames in half the room, nowhere off by what could be seen", () => {
+		const list = listOf("ridgelines");
+		const [send, receive] = [newListSender(), newListReceiver()];
+		const kept = receive(send(list, true));
+		const numbers = (paths: ReturnType<typeof pathsOf>) =>
+			paths.flat(2).filter((one) => typeof one === "number");
+		const [sent, got] = [numbers(pathsOf(list)), numbers(pathsOf(openedList(kept)))];
+		expect(got.length).toBe(sent.length);
+		expect(Math.max(...got.map((one, i) => Math.abs(one - sent[i])))).toBeLessThan(1e-4);
+		expect(kept.bytes).toBeLessThan(newListReceiver()(newListSender()(list)).bytes * 0.7);
+	});
+
 	it("gives what stands still as the same outlines in every frame, whichever worker made it", () => {
 		const pool: TOutlinePool = new Map();
 		const [one, other] = [newLine(pool), newLine(pool)];

@@ -11,6 +11,8 @@ import { listOfPicture } from "./pictureList";
 export interface IPatternRequest {
 	id: number;
 	picture: IPatternPicture;
+	/** It's one of a loop's many, kept as they're made. */
+	isFrame?: boolean;
 }
 
 export interface IPatternReply {
@@ -25,9 +27,9 @@ const scope = self as unknown as {
 
 let send = newListSender();
 
-scope.onmessage = ({ data: { id, picture } }) => {
+scope.onmessage = ({ data: { id, picture, isFrame } }) => {
 	try {
-		const list = send(listOfPicture(picture));
+		const list = send(listOfPicture(picture), isFrame);
 		scope.postMessage({ id, list }, [list.numbers.buffer]);
 	} catch {
 		// The page makes it itself, and hasn't had what the next one would leave out.
