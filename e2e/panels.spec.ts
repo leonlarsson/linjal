@@ -2248,6 +2248,50 @@ test("a tunnel is added to Op art on the picture and dragged there, and undone s
 	await expect(handle).toHaveCount(0);
 });
 
+test("on a tall picture a Guilloche's rosette goes where it's clicked, and its ribbon bends where it's dragged", async ({
+	page,
+}) => {
+	const pattern = { kind: "guilloche", size: 14 };
+	const picture = { v: 10, pattern, width: 540, height: 960 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const kept = async () => {
+		type TPlaces = { x: number; y: number }[];
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { guilloche?: { rosettes: TPlaces; ribbons: { points: TPlaces }[] } };
+		};
+		return pattern.guilloche;
+	};
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	const centerOf = async (name: string) => {
+		const handle = await page.getByRole("button", { name }).boundingBox();
+		return [
+			(handle?.x ?? 0) + (handle?.width ?? 0) / 2,
+			(handle?.y ?? 0) + (handle?.height ?? 0) / 2,
+		];
+	};
+	await page.getByRole("button", { name: "Place on picture, rosettes" }).click();
+	await page.mouse.click(x - 60, y - 140);
+	await expect.poll(async () => (await kept())?.rosettes.length).toBe(3);
+	const [atX, atY] = await centerOf("rosette 3 on the picture");
+	expect(Math.hypot(atX - x + 60, atY - y + 140)).toBeLessThan(3);
+	await page.getByRole("button", { name: "Done", exact: true }).click();
+
+	await page.getByRole("button", { name: "All", exact: true }).click();
+	await page.getByRole("button", { name: "Place on picture, ribbons" }).click();
+	const bend = page.getByRole("button", { name: "Bend in chain ribbon 3 on the picture" });
+	await bend.hover();
+	await page.mouse.down();
+	await page.mouse.move(x + 90, y + 30, { steps: 5 });
+	await page.mouse.up();
+	const [toX, toY] = await centerOf("Bend in chain ribbon 3 on the picture");
+	expect(Math.hypot(toX - x - 90, toY - y - 30)).toBeLessThan(3);
+	await page.getByRole("button", { name: "Undo", exact: true }).click();
+	await expect.poll(async () => (await kept())?.ribbons[0].points.length ?? 5).toBe(5);
+	expect((await kept())?.rosettes).toHaveLength(3);
+});
+
 test("what plays behind the export dialog waits while it's open, then plays on", async ({
 	page,
 }) => {

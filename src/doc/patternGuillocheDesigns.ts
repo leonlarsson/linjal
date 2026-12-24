@@ -7,7 +7,9 @@ import { GuillocheRingSchema, type TPattern } from "./schema";
 /**
  * What each design of a guilloche is made of: the rings of a rosette, the strips of a border, a
  * ribbon or a field, from the few settings it has. Everything in one is counted in its petals, so
- * its waves, its strands and its edges always meet. The seed picks among takes on each.
+ * its waves, its strands and its edges always meet. Rings that turn against each other overlap by
+ * more than both their edges swing, so no gap opens between them on the way. The seed picks among
+ * takes on each.
  */
 
 type TGuilloche = TPattern["guilloche"];
@@ -100,7 +102,7 @@ export const ringsOfRosette = (rosette: TRosette, seed: number): TRing[] => {
 					pace: -1,
 				},
 				{
-					inner: [out(0.36), { count: n, depth: cut(0.08), shift: 0.5 }],
+					inner: [out(0.29), { count: n, depth: cut(0.08), shift: 0.5 }],
 					outer: [
 						out(0.86),
 						{ count: n, depth: cut(0.09) },
@@ -115,8 +117,8 @@ export const ringsOfRosette = (rosette: TRosette, seed: number): TRing[] => {
 						{ count: n, depth: rim(0.05) },
 						{ count: hem.count, depth: rim(hem.depth), tip: hem.tip },
 					],
+					// The hem goes with the petals it's sewn to.
 					weaves: [{ waveCount: hem.waves, density: 1.1 }],
-					pace: -1,
 				},
 			]);
 		}
@@ -130,7 +132,7 @@ export const ringsOfRosette = (rosette: TRosette, seed: number): TRing[] => {
 					pace: -1,
 				},
 				{
-					inner: [out(0.2), { count: n, depth: cut(-0.12) }],
+					inner: [out(0.12), { count: n, depth: cut(-0.12) }],
 					outer: [
 						1 - rim(deepest),
 						{ count: n, depth: rim(deepest), tip: pick(2, [-0.35, 0, -0.7]) },
@@ -157,7 +159,7 @@ export const ringsOfRosette = (rosette: TRosette, seed: number): TRing[] => {
 					pace: -1,
 				},
 				{
-					inner: [out(0.3), { count: n, depth: cut(0.1), tip: 0.5 }],
+					inner: [out(0.17), { count: n, depth: cut(0.1), tip: 0.5 }],
 					outer: [1 - rim(0.24), { count: n, depth: rim(0.24), tip: pick(1, [0.85, 0.5]) }],
 					weaves: [{ waveCount: n * pick(2, [2, 1]) }],
 				},
@@ -209,7 +211,7 @@ export const ringsOfRosette = (rosette: TRosette, seed: number): TRing[] => {
 					weaves: [{ waveCount: n * pick(2, [1, 2]), loop: 0.6, density: 0.6 }],
 				},
 				{
-					inner: [1 - rim(0.24), { count: n, depth: rim(0.05) }],
+					inner: [1 - rim(0.27), { count: n, depth: rim(0.05) }],
 					outer: [1 - rim(0.05), { count: n, depth: rim(0.05) }],
 					weaves: [{ waveCount: n * pick(3, [5, 4]), loop: 0.42, density: 0.8 }],
 					pace: -1,
@@ -311,6 +313,7 @@ export const stripsOfBand = (band: TBorder | TRibbon, waves: number): TRing[] =>
 					inner: [0.26, { count: waves, depth: -0.08 }],
 					outer: [0.74, { count: waves, depth: 0.08 }],
 					weaves: [{ waveCount: waves * 2 }],
+					pace: -1,
 				},
 			]);
 		case "loops":

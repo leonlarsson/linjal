@@ -3043,7 +3043,7 @@ const GUILLOCHE_GROUPS: IOwnGroup[] = [
 				"guilloche.relief",
 				"Relief",
 				"How deep all its petals and waves are, beside what each is set to.",
-				{ max: 200, thrown: [85, 130], moods: { wild: 1 } },
+				{ max: 200, thrown: [75, 140], moods: { wild: 1 } },
 			),
 			percent(
 				"guilloche.swell",

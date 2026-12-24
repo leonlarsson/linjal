@@ -792,6 +792,12 @@ const newConnection = (points: THotspot[], connections: TConnection[]): TConnect
 	return made[0];
 };
 
+/** What a choice offers here, the one in use among it even where it would be left out; all of it by itself. */
+const optionsFor = <T,>(one: TOwnSetting<T>, owner: T, current: unknown) =>
+	one.type === "choice" && one.isOptionLeftOut
+		? one.options.filter(({ value }) => value === current || !one.isOptionLeftOut?.(owner, value))
+		: undefined;
+
 interface IItemFieldsProps<T extends { id: string }> {
 	/** What's called Hotspot 2 in its fields' tooltips. */
 	name: string;
@@ -823,15 +829,17 @@ const ItemFields = <T extends { id: string }>({
 		// A setting in a group of its own: `finish.gloss`.
 		const [first, second] = one.path.split(".");
 		const held = item[first as keyof T];
+		const value = second ? (held as Record<string, unknown>)[second] : held;
 		return (
 			<OwnField
 				key={one.path}
 				setting={one}
-				value={second ? (held as Record<string, unknown>)[second] : held}
+				value={value}
+				options={optionsFor(one, item, value)}
 				off={one.whyOff?.(item, whole) ?? whyOff?.(one.path) ?? null}
 				action={keyOf(`${path}.${item.id}.${one.path}`, `${name} ${one.name.toLowerCase()}`)}
-				onChange={(value) =>
-					onChange({ ...item, [first]: second ? { ...held, [second]: value } : value })
+				onChange={(next) =>
+					onChange({ ...item, [first]: second ? { ...held, [second]: next } : next })
 				}
 			/>
 		);
@@ -1538,7 +1546,7 @@ const Ribbons = ({ settings, ...rest }: IOrbsProps) => {
 			hint="Runs one more ribbon from side to side, behind the rosettes."
 			idOf={ribbonIdOf}
 			nameOf={bandNameOf}
-			textOf={({ points, width }) => `${inPercent(width)}% wide, ${points.length} places`}
+			textOf={({ points, width }) => `${inPercent(width)}% wide, ${points.length} bends`}
 			sampleOf={(one) => (
 				<LineSample path={partPathOf.band(one)} colors={colors} ink={inkOfPart(one, colors)} />
 			)}
@@ -3013,14 +3021,7 @@ export const PatternSettings = ({
 			setting={one}
 			value={ownValueOf(settings, one.path)}
 			off={one.whyOff?.(settings) ?? null}
-			options={
-				one.type === "choice" && one.isOptionLeftOut
-					? one.options.filter(
-							({ value }) =>
-								!one.isOptionLeftOut?.(settings, value) || value === ownValueOf(settings, one.path),
-						)
-					: undefined
-			}
+			options={optionsFor(one, settings, ownValueOf(settings, one.path))}
 			action={keyOf(ownPathIn(settings, one.path), one.name.toLowerCase())}
 			onChange={(value) => change(ownPatch(settings, one.path, value))}
 		/>
