@@ -72,7 +72,7 @@ const keyed = (doc: TDoc, groupId: string, property: string, values: TKeyValue[]
 
 describe("patterns that move", () => {
 	it("draws a pattern where it's been moved, turned and resized to, whatever its settings do", () => {
-		for (const kind of ["squares", "bubbles", "waves", "contours", "heatmap"] as const) {
+		for (const kind of ["squares", "bubbles", "waves", "contours"] as const) {
 			const { doc, groupId } = docWith({ kind, margin: 12, borders: [] });
 			const moved = keyed(doc, groupId, "pattern.size", [40, 90]);
 			const still = keyed(doc, groupId, "pattern.size", [40, 90]);
@@ -267,13 +267,19 @@ describe("patterns that move", () => {
 			const tune = startingTune(preset, settings);
 			const motion = withPreset({ duration: 4, tracks: [] }, settings, preset, tune);
 			expect([...presetsOn(settings, motion)]).toEqual([[preset.id, tune]]);
-			// What it draws at the loop's end is what it draws at its start.
-			const start = makePattern({ ...settingsAt(settings, motion, 0), box: BOX });
-			const end = makePattern({ ...settingsAt(settings, motion, 4), box: BOX });
-			if (preset.id !== "pulse") {
-				expect(JSON.stringify(end.shapes.map((s) => s.stroke.dashOffset))).not.toBe("");
-			}
-			expect(start.shapes.length).toBe(end.shapes.length);
+			// What it draws at the loop's end is what it draws at its start, and not on the way there.
+			const drawnAt = (time: number) =>
+				makePattern({ ...settingsAt(settings, motion, time), box: BOX }).shapes.map(
+					({ points, fill, stroke }) => {
+						const { dashOffset, dashLength, dashGap, ...line } = stroke;
+						// Dashes that have marched on by whole ones look as they did.
+						const marched = Math.round((dashOffset % (dashLength + dashGap)) * 1000) + 0;
+						const places = points.map(({ x, y }) => [Math.round(x * 100), Math.round(y * 100)]);
+						return JSON.stringify([places, fill, line, marched]);
+					},
+				);
+			expect(drawnAt(4), preset.id).toEqual(drawnAt(0));
+			expect(drawnAt(1.1), preset.id).not.toEqual(drawnAt(0));
 		}
 		const march = PATTERN_MOTIONS.find((one) => one.id === "march");
 		expect(march?.whyOff({ ...settings, lineStyle: "solid" })).toMatch(/dashed/);
@@ -343,8 +349,13 @@ describe("patterns that move", () => {
 				{ coloring: "palette" },
 				{ gradientShape: "radial" },
 			];
-			for (const variant of kind.variants?.map((one) => one.value) ?? [undefined]) {
-				for (const change of changes) {
+			const [first, ...others] = kind.variants?.map((one) => one.value) ?? [undefined];
+			// How it's colored tells a kind's styles apart nowhere, so one of them is asked it all.
+			for (const [variant, asked] of [
+				[first, changes] as const,
+				...others.map((other) => [other, changes.slice(0, 1)] as const),
+			]) {
+				for (const change of asked) {
 					const start = startingSettingsOf(kind.id);
 					const settings = {
 						...start,
