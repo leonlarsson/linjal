@@ -145,8 +145,16 @@ test("only the pictures near the view are made, and those made are kept", async 
 test("a kind with no examples says so, and a grid's tile takes one without its motion", async ({
 	page,
 }) => {
+	// Every kind has one, as a kind only just added may not: its file is made one of another's.
+	await page.route("**/examples/patterns/kiln.json*", (route) =>
+		route.fulfill({
+			contentType: "text/javascript",
+			body: 'export default { pattern: { kind: "waves" } };',
+		}),
+	);
 	await openPatterns(page, "bricks");
 	await expect(rowOf(page)).toContainText("None of Bricks yet");
+	await page.unroute("**/examples/patterns/kiln.json*");
 	await openPatterns(page, "waves");
 	await page.getByText("Grid", { exact: true }).click();
 	// The picture's middle is the gap between two tiles; a little up and to the left is a tile.

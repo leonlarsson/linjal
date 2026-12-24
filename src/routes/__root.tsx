@@ -1,7 +1,7 @@
 import interFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import interCss from "@fontsource-variable/inter?url";
 import monoCss from "@fontsource-variable/jetbrains-mono?url";
-import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Scripts, useMatches } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import {
@@ -77,8 +77,12 @@ export const Route = createRootRoute({
 });
 
 function RootDocument({ children }: { children: ReactNode }) {
+	// A page to read scrolls as one; the rest are the window's height, their panels scrolling.
+	const isToRead = useMatches({
+		select: (matches) => matches.some((match) => match.routeId === "/patterns_/$kind"),
+	});
 	return (
-		<html lang="en">
+		<html lang="en" data-scrolls={isToRead || undefined}>
 			<head>
 				<HeadContent />
 			</head>

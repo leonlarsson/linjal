@@ -35,6 +35,7 @@ import {
 	closeViewedDoc,
 	editViewedDoc,
 	isOpenAlready,
+	openPatternPage,
 	openStored,
 	saveDocAs,
 	saveDocToFile,
@@ -401,7 +402,9 @@ const EditorBar = () => {
 			ref={bar}
 			lead={
 				<>
-					{!isTight && <PageSwitch current="editor" />}
+					{!isTight && (
+						<PageSwitch current="editor" onGoToPatterns={() => void openPatternPage()} />
+					)}
 
 					<div className={styles.menus}>
 						<AppMenuBar isFolded={isNarrow || folds >= 1} />
@@ -538,7 +541,7 @@ const HomeShell = () => {
 			<div className={styles.homeShell}>
 				<TopBar
 					keepsName
-					lead={<PageSwitch current="editor" />}
+					lead={<PageSwitch current="editor" onGoToPatterns={() => void openPatternPage()} />}
 					trail={
 						<>
 							{!isNarrow && <SupportLink isCompact />}
