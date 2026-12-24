@@ -25,7 +25,7 @@ const QUALITIES = [88, 82, 76, 70, 64, 58];
 const ZOOMS = [1, 1.25, 1.5, 1.75, 2];
 /** Hair-thin lines all over take more the closer they're seen: those are shown whole, less finely. */
 const MOST_BYTES_OF_LINES = 85_000;
-const QUALITIES_OF_LINES = [58, 54, 50, 46, 42, 38, 34];
+const QUALITIES_OF_LINES = [58, 54, 50, 46, 42, 38, 34, 30, 27, 24];
 const TRIES = [
 	...ZOOMS.flatMap((zoom) => QUALITIES.map((quality) => ({ zoom, quality, most: MOST_BYTES }))),
 	...QUALITIES_OF_LINES.map((quality) => ({ zoom: 1, quality, most: MOST_BYTES_OF_LINES })),

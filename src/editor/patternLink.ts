@@ -4,6 +4,7 @@ import { type ISize, LARGEST_SIDE } from "#/doc/artboard";
 import { finishSheetOf, finishSheetOver } from "#/doc/finishSheet";
 import { newId } from "#/doc/ids";
 import { newDocOf } from "#/doc/makers";
+import { startingCompositionOf } from "#/doc/patternEngravingLook";
 import { partsOfStyle } from "#/doc/patternGuillocheLook";
 import { shuffled } from "#/doc/patternHolds";
 import { startingLandformsOf } from "#/doc/patternLandforms";
@@ -22,6 +23,7 @@ import {
 	PATTERN_KINDS,
 	randomPattern,
 	type TPatternOptions,
+	variantOf,
 	withOwnListsOf,
 } from "#/doc/patterns";
 import {
@@ -46,7 +48,7 @@ const SettingsSchema = PatternSchema.omit({ box: true });
  * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
  * into ones that draw what it drew, so no link out there changes.
  */
-export const PATTERN_LINK_VERSION = 12;
+export const PATTERN_LINK_VERSION = 13;
 
 /**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
@@ -379,6 +381,9 @@ const version10To11 = (pattern: Record<string, unknown>) => pattern;
 /** Version 11 to 12 added Guilloche: again, only what's thrown changed. */
 const version11To12 = (pattern: Record<string, unknown>) => pattern;
 
+/** Version 12 to 13 added Engraving: again, only what's thrown changed. */
+const version12To13 = (pattern: Record<string, unknown>) => pattern;
+
 /** A land whose link says nothing of its peaks and valleys has those its style starts with. */
 const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
 	const land = (pattern.ridgelines ?? {}) as Record<string, unknown>;
@@ -399,6 +404,16 @@ const withPartsSaid = (pattern: Record<string, unknown>): Record<string, unknown
 		: { ...pattern, guilloche: { ...guilloche, ...partsOfStyle(String(pattern.variant ?? "")) } };
 };
 
+/** An Engraving whose link says nothing of what's in it has what its style starts with. */
+const withFormsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
+	if (pattern.kind !== "engraving" || typeof (pattern.engraving ?? {}) !== "object") {
+		return pattern;
+	}
+	const { variant } = { ...DEFAULT_PATTERN, ...pattern };
+	const start = startingCompositionOf(variantOf({ kind: "engraving", variant: String(variant) }));
+	return { ...pattern, engraving: { ...start, ...(pattern.engraving as object | undefined) } };
+};
+
 /** Each step from a version to the next that changed what the same settings draw, in order. */
 const STEPS = [
 	version0To1,
@@ -413,6 +428,7 @@ const STEPS = [
 	version9To10,
 	version10To11,
 	version11To12,
+	version12To13,
 ];
 
 /**
@@ -427,11 +443,13 @@ const LAST_WITHOUT_KINDS = 2;
  * raises `PATTERN_LINK_VERSION` and adds its step here.
  */
 const olderToNow = (version: number, pattern: object): object =>
-	withPartsSaid(
-		withLandformsSaid(
-			STEPS.slice(Math.max(version, 0)).reduce(
-				(settings, step) => step(settings),
-				pattern as Record<string, unknown>,
+	withFormsSaid(
+		withPartsSaid(
+			withLandformsSaid(
+				STEPS.slice(Math.max(version, 0)).reduce(
+					(settings, step) => step(settings),
+					pattern as Record<string, unknown>,
+				),
 			),
 		),
 	);

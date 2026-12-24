@@ -2283,6 +2283,44 @@ test("on a tall picture a Guilloche's rosette goes where it's clicked, and its r
 	expect((await kept())?.rosettes).toHaveLength(3);
 });
 
+test("a ball is put in an Engraving on the picture and dragged there, stays when it's shuffled, and is undone", async ({
+	page,
+}) => {
+	const picture = { v: 13, pattern: { kind: "engraving" }, width: 480, height: 270 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const placed = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { engraving?: { forms: { x: number; y: number; isPlaced: boolean }[] } };
+		};
+		const forms = pattern.engraving?.forms ?? [];
+		return forms.filter(({ isPlaced }) => isPlaced).map(({ x, y }) => [x, y]);
+	};
+	await page.getByRole("button", { name: "Place on picture, objects" }).click();
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	await page.mouse.click(x, y - 150);
+	await expect.poll(async () => (await placed()).length).toBe(1);
+	const [added] = await placed();
+	const handle = page.getByRole("button", { name: "Ball 5 on the picture" });
+	await handle.hover();
+	await page.mouse.down();
+	await page.mouse.move(x - 160, y + 60, { steps: 5 });
+	await page.mouse.up();
+	await expect.poll(async () => (await placed())[0][0]).toBeLessThan(added[0] - 0.05);
+	const [dragged] = await placed();
+	await page.keyboard.press("Escape");
+	await expect(handle).toHaveCount(0);
+	await page.getByRole("button", { name: /^Shuffle/ }).click();
+	await expect.poll(async () => (await placed())[0]).toEqual(dragged);
+	const undo = page.getByRole("button", { name: "Undo", exact: true });
+	await undo.click();
+	await undo.click();
+	await expect.poll(async () => (await placed())[0]).toEqual(added);
+	await undo.click();
+	await expect.poll(async () => (await placed()).length).toBe(0);
+});
+
 test("what plays behind the export dialog waits while it's open, then plays on", async ({
 	page,
 }) => {
