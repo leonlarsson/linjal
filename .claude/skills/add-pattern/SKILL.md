@@ -38,7 +38,7 @@ Don't stop at the first version that works. Don't ask permission for every step 
 7. **Motion, as its own pass** (*A pass on motion* below). A quick look at Flow isn't one: that's how a kind once went out with colors that turned to mud and plates that blinked.
 8. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper.
 9. **The moods and the six variations:** each mood at both ends and the middle (every stop should be a good picture), and Variations on a few seeds. They work by the kind's entry, with no code of their own. The same goes for its color sets, each a small picture of the pattern (`render/patternPieces.ts`): look whether it can be told in them.
-10. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, Open in editor.
+10. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, its color sets, Open in editor. There, select it and change it in the dialog too: what the editor draws round a selection hid a Spectrogram whole, since every one of its thousands of rows was outlined.
 11. **Tests, then fingerprints last,** once nothing about the drawing will change. Before you take them, `node scripts/nudge-math.mjs <kind> --times 20 --throws 40` has to name nothing: see *a last digit* below.
 12. Examples, docs, `pnpm check && pnpm typecheck && pnpm test`, the pattern end-to-end tests. Then ask before committing.
 
@@ -162,6 +162,7 @@ Links are public and other apps make them, so what's in the data now stays.
 
 - **What glows is added up, then scaled.** Lines and noise laid over each other as colors or as shares look flat. Add up their energy and take that on a scale by factors: lines get soft edges, quiet things show, and where two meet they fray.
 - **Many cells are a few shapes when each step holds all that's at least as strong.** A picture of tens of thousands of cells in 14 colors is 14 shapes of level lines, drawn over one another from the faintest, with no hairline between two steps. Such lines are packed by the display list when each has two points of its own.
+- **Where it can't get any finer, its size field says so.** A kind with a most of its own gives `finestSize` in its entry: the slider then starts there and the hint names it. Someone who looks for more detail drags that slider to its end, and an end where nothing changes reads as broken.
 - **When something is there and when it isn't is one list,** made in one place, that all it's drawn from reads (`stretchesOf()` in `doc/patternSpectrogramSound.ts`). Even repeats fill it today, any rhythm can later. Give each stretch whole cells and its own fades: worked out from the whole thing's length, short ones came out dim and ran together.
 
 **Light and time of day**
