@@ -87,7 +87,7 @@ test("a kind's page is read by the keyboard: it scrolls at once, and its picture
 	await isDrawn(page);
 	await page.keyboard.press("PageDown");
 	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
-	await page.getByRole("button", { name: "Pause", exact: true }).focus();
+	await page.getByRole("button", { name: "Play", exact: true }).focus();
 	const names = ["Make your own", "Make your own from Fireflies, which moves"];
 	for (const name of names) {
 		await page.keyboard.press("Tab");
@@ -99,30 +99,17 @@ test("a kind's page is read by the keyboard: it scrolls at once, and its picture
 test.describe("with a finger", () => {
 	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-	test("one moving picture plays at a time, and none once it's paused", async ({ page }) => {
-		await page.goto("/patterns/cubes");
-		await isDrawn(page);
-		await toTiles(page);
-		await expect.poll(() => playingTiles(page), { timeout: 20_000 }).toEqual(["prism"]);
-
+	test("nothing plays until Play is pressed", async ({ page }) => {
 		await page.goto("/patterns/weave");
 		await isDrawn(page);
-		await page.getByRole("button", { name: "Pause", exact: true }).tap();
+		const play = page.getByRole("button", { name: "Play", exact: true });
+		await expect(play).toBeVisible();
 		await toTiles(page);
 		await expect(page.locator("[data-moves] img").first()).toBeVisible();
 		await page.waitForTimeout(1200);
 		expect(await playingTiles(page)).toEqual([]);
-	});
-
-	test("nothing plays by itself where less motion is asked for", async ({ page }) => {
-		await page.emulateMedia({ reducedMotion: "reduce" });
-		await page.goto("/patterns/weave");
-		await isDrawn(page);
-		await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
-		await toTiles(page);
-		await expect(page.locator("[data-moves] img").first()).toBeVisible();
-		await page.waitForTimeout(1200);
-		expect(await playingTiles(page)).toEqual([]);
+		await play.tap();
+		await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
 	});
 });
 

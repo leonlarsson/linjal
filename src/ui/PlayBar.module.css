@@ -1,3 +1,9 @@
+/* As wide with either word, so the scrub bar beside it holds still. */
+.toggle {
+	flex: none;
+	width: 74px;
+}
+
 .scrub {
 	display: flex;
 	flex: 1 1 320px;

@@ -64,20 +64,17 @@ const LoopPlayBar = ({ clock, duration, ...bar }: ILoopPlayBarProps) => {
  * for under it. The patterns page, a short link's view and a playing example go by it. The
  * playhead and the settings are drawn on the page, so while it plays they follow a few times a
  * second; each frame is shown by what draws the `loop` (`usePatternList()`), which goes by its
- * clock. A grid doesn't move yet. It begins `startsAt` seconds into its loop.
+ * clock. A grid doesn't move yet. It begins `startsAt` seconds into its loop, and
+ * is still there until it's played: nothing plays because it was opened.
  */
-export const usePatternPlayback = (
-	picture: IPatternPicture,
-	startsPlaying = false,
-	startsAt = 0,
-) => {
+export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
 	const { settings, grid } = picture;
 	const motion = picture.motion ?? STILL;
 	const moves = !grid.enabled && motion.tracks.length > 0;
 	const { duration } = motion;
 	const [clock] = useState(() => newPlayClock(startsAt));
 	const [time, followTime] = useState(startsAt);
-	const [isPlaying, setPlaying] = useState(startsPlaying);
+	const [isPlaying, setPlaying] = useState(false);
 	// Waits where it is, still playing once let go: while the export dialog is open over it.
 	const [isHeld, setHeld] = useState(false);
 	const playhead = moves ? Math.min(time, duration) : 0;

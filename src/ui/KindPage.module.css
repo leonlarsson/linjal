@@ -36,11 +36,12 @@
 	opacity: 1;
 }
 
-/* On a ground of its own, so it reads on any picture. */
+/* In the corner, over the end of the button under it, on a ground of its own so it reads on any
+   picture. */
 .play {
 	position: absolute;
-	right: 12px;
-	bottom: 12px;
+	right: var(--gutter);
+	bottom: 24px;
 	border-radius: var(--radius-sm);
 	background: var(--surface);
 }

@@ -18,7 +18,6 @@ import { Button, Dialog, Hint, LabeledSwitch, matchesFilter, SearchField, Tabs }
 import { heldWords, useHeld } from "./PatternHolds";
 import { useIsNear } from "./useIsNear";
 import { useMediaQuery } from "./useMediaQuery";
-import { useMiddlePlayed } from "./useMiddlePlayed";
 
 import styles from "./ExampleGallery.module.css";
 
@@ -150,8 +149,6 @@ const Gallery = ({ examples, inHand, onPick }: IGalleryProps) => {
 	useLayoutEffect(() => {
 		scroller.current?.scrollTo({ top: kept.scrollTop });
 	}, []);
-
-	useMiddlePlayed(scroller, { shown: looking, isOff: isCalm, onPlay: setPlaying });
 
 	const tiles = () => [
 		...(scroller.current?.querySelectorAll<HTMLElement>("[data-example]") ?? []),

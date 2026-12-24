@@ -41,8 +41,9 @@
 	min-width: 0;
 }
 
-/* Too narrow for all three: the middle first, on a row as tall as the rest and as wide as the bar. */
-@container bottom-bar (max-width: 660px) {
+/* Too narrow for all three with a scrub bar long enough to use: the middle first, on a row as
+   tall as the rest and as wide as the bar. */
+@container bottom-bar (max-width: 800px) {
 	.row:has(> .middle) {
 		flex-wrap: wrap;
 	}

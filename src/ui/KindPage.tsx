@@ -16,13 +16,12 @@ import { usePatternList } from "#/render/usePatternList";
 
 import { ExamplePicture, StillPicture } from "./ExamplePicture";
 import { generatorLinkTo } from "./generatorLink";
-import { IconButton, PageButton, TooltipProvider } from "./kit";
+import { Button, PageButton, TooltipProvider } from "./kit";
 import { PageSwitch } from "./PageSwitch";
 import { SupportLink } from "./SupportLink";
 import { TopBar } from "./TopBar";
 import { useIsNear, useIsSeen } from "./useIsNear";
 import { useMediaQuery } from "./useMediaQuery";
-import { useMiddlePlayed } from "./useMiddlePlayed";
 import { usePatternPlayback } from "./usePatternPlayback";
 
 import styles from "./KindPage.module.css";
@@ -43,17 +42,13 @@ interface ILargePictureProps {
 	isPlaying: boolean;
 }
 
-/** The kind's picture, live: drawn as large as its box, filling it, and playing if it moves. */
+/** The kind's picture, live: drawn as large as its box, filling it, and playing once it's to. */
 const LargePicture = ({ shown, isPlaying }: ILargePictureProps) => {
 	const { example, opensAt = 0, focus = [0.5, 0.5] } = shown;
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const [size, setSize] = useState({ width: 0, height: 0 });
 	const picture = useMemo(() => pictureOfExample(example), [example]);
-	const { shownPicture, loop, setPlaying } = usePatternPlayback(
-		picture,
-		false,
-		opensAt * example.seconds,
-	);
+	const { shownPicture, loop, setPlaying } = usePatternPlayback(picture, opensAt * example.seconds);
 	// It holds still where it opens until that's drawn, which is all that's made until then.
 	const [isDrawn, setDrawn] = useState(false);
 	const moves = isPlaying && isDrawn;
@@ -107,7 +102,7 @@ const ShownTile = ({ shown, isPlaying, onPlay }: IShownTileProps) => {
 	const resting = useRef(0);
 	useEffect(() => () => window.clearTimeout(resting.current), []);
 	const { id, name, shownExample, picture } = shown;
-	const link = useMemo(() => generatorLinkTo(picture), [picture]);
+	const link = useMemo(() => generatorLinkTo(picture, shownExample?.opensAt), [shown]);
 	const moves = !!shownExample && shownExample.example.seconds > 0;
 	return (
 		<Link
@@ -159,18 +154,14 @@ interface IShownTilesProps {
 	kind: TPatternKind;
 	/** Less motion is asked for: none of them plays. */
 	isStill: boolean;
-	/** Something else plays, or nothing is to: none plays by itself, only one that's pointed at. */
-	isWaiting: boolean;
 }
 
-/** What else the kind can be: one of them plays at a time. */
-const ShownTiles = ({ kind, isStill, isWaiting }: IShownTilesProps) => {
-	const box = useRef<HTMLDivElement>(null);
+/** What else the kind can be: the one that's pointed at plays. */
+const ShownTiles = ({ kind, isStill }: IShownTilesProps) => {
 	const shown = useMemo(() => showcaseOfKind(kind), [kind]);
 	const [playing, setPlaying] = useState<string | null>(null);
-	useMiddlePlayed(box, { shown, isOff: isStill || isWaiting, onPlay: setPlaying });
 	return (
-		<div ref={box} className={styles.shown}>
+		<div className={styles.shown}>
 			{shown.map((one) => (
 				<ShownTile
 					key={one.id}
@@ -217,16 +208,18 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 	});
 	const isSmall = useMediaQuery("(max-width: 600px)");
 	const isStill = useMediaQuery("(prefers-reduced-motion: reduce)");
-	const [isPaused, setPaused] = useState<boolean | null>(null);
+	const [isOn, setOn] = useState(false);
 	const hero = useRef<HTMLDivElement>(null);
 	const isHeroSeen = useIsSeen(hero);
 	const { name } = patternKindOf(kind);
 	const opening = openingOfKind(kind);
-	const link = useMemo(() => generatorLinkTo(pictureOfExample(opening.example)), [kind]);
+	const link = useMemo(
+		() => generatorLinkTo(pictureOfExample(opening.example), opening.opensAt),
+		[kind],
+	);
 	const moves = opening.example.seconds > 0;
-	// Switched on, it still plays only while it's seen.
-	const isOn = moves && !(isPaused ?? isStill);
-	const isPlaying = isOn && isHeroSeen;
+	// It's still until Play is pressed, however quick the computer. Then it plays while it's seen.
+	const isPlaying = moves && isOn && isHeroSeen;
 	// A pattern after the # is for the generator, which these addresses once were.
 	useEffect(() => {
 		if (hash) {
@@ -254,11 +247,9 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 
 					{moves && (
 						<div className={styles.play}>
-							<IconButton
-								icon={isOn ? "pause" : "play"}
-								label={isOn ? "Pause" : "Play"}
-								onClick={() => setPaused(isOn)}
-							/>
+							<Button icon={isOn ? "pause" : "play"} size="lg" onClick={() => setOn(!isOn)}>
+								{isOn ? "Pause" : "Play"}
+							</Button>
 						</div>
 					)}
 				</div>
@@ -287,7 +278,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 					</header>
 
 					<section aria-label={`${name} patterns to start from`}>
-						<ShownTiles kind={kind} isStill={isStill} isWaiting={isPlaying || isPaused === true} />
+						<ShownTiles kind={kind} isStill={isStill} />
 					</section>
 
 					<nav className={styles.others} aria-labelledby="other-kinds">

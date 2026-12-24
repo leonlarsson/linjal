@@ -2,7 +2,7 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 
 import { onSlider } from "#/editor/typing";
 
-import { IconButton, PlainSlider } from "./kit";
+import { Button, PlainSlider, Tooltip } from "./kit";
 
 import styles from "./PlayBar.module.css";
 
@@ -52,12 +52,14 @@ export const PlayBar = ({
 	);
 	return (
 		<>
-			<IconButton
-				icon={isPlaying ? "pause" : "play"}
-				label={isPlaying ? "Pause" : "Play"}
-				shortcut={hasShortcut ? "Space" : undefined}
-				onClick={toggle}
-			/>
+			{/* With its word, since what moves mostly waits for it. */}
+			<span className={styles.toggle}>
+				<Tooltip label={isPlaying ? "Pause" : "Play"} shortcut={hasShortcut ? "Space" : undefined}>
+					<Button block size="sm" icon={isPlaying ? "pause" : "play"} onClick={toggle}>
+						{isPlaying ? "Pause" : "Play"}
+					</Button>
+				</Tooltip>
+			</span>
 
 			<span className={styles.scrub}>
 				<PlainSlider

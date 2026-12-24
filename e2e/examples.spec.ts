@@ -192,7 +192,7 @@ test("in the editor an example is previewed on the artwork and moves with the do
 test.describe("on a phone", () => {
 	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-	test("the gallery is two pictures across, plays the one in the middle and takes a tap", async ({
+	test("the gallery is two pictures across, plays none by itself and takes a tap", async ({
 		page,
 	}) => {
 		await openPatterns(page);
@@ -202,7 +202,8 @@ test.describe("on a phone", () => {
 		const [one, two, three] = await Promise.all([0, 1, 2].map((n) => tiles.nth(n).boundingBox()));
 		expect(one?.y).toBe(two?.y);
 		expect(three?.y).toBeGreaterThan(one?.y ?? 0);
-		await expect(gallery.locator("canvas[data-playing]")).toHaveCount(1, { timeout: 20_000 });
+		await page.waitForTimeout(1200);
+		await expect(gallery.locator("canvas[data-playing]")).toHaveCount(0);
 		// Nothing in it is wider than the phone.
 		expect(
 			await gallery.evaluate((box) => {
