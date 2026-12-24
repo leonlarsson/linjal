@@ -112,13 +112,13 @@ export const newCitySheet = () => {
 				}
 				const shape = newShape({
 					name: nameOf(level),
-					points,
-					edges,
 					origin,
 					fill: { kind: "solid", color: "#000000" },
 					stroke: NO_STROKE,
 				} as Partial<TShape>);
-				return { level, part, hasLines, shape };
+				// Its outlines go in as they are: reading thousands of points through the schema
+				// would be most of what a frame takes.
+				return { level, part, hasLines, shape: { ...shape, points, edges } };
 			});
 		},
 	};

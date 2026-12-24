@@ -373,6 +373,9 @@ const byCell = (plots: IPlot[]) => {
 	return (plot: IPlot) => [...new Set(keysOf(plot).flatMap((key) => cells.get(key) ?? []))];
 };
 
+/** By the shade on the ground, which stays as it is while the light does, what's near a plot in it. */
+const shadeNear = new WeakMap<IPlot[], ReturnType<typeof byCell>>();
+
 /** The cars' own shadows, where the houses don't leave the street in shade already. */
 const layCarShadows = (
 	sheet: TCitySheet,
@@ -385,7 +388,8 @@ const layCarShadows = (
 	if (built.view.halfWidth * 0.1 < built.unit * 1.5) {
 		return;
 	}
-	const shaded = byCell(ground);
+	const shaded = shadeNear.get(ground) ?? byCell(ground);
+	shadeNear.set(ground, shaded);
 	for (const { i, j, heading } of cars) {
 		const [along, down] = heading.map(
 			(share) => (CAR.width + (CAR.length - CAR.width) * Math.abs(share)) / 2,
