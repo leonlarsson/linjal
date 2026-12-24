@@ -12,15 +12,26 @@ export interface ICanvasTokens {
 
 let known: ICanvasTokens | null = null;
 
+/** A color as hex: with the system's own colors in use, a token is the name of one of those. */
+const hexOf = (color: string) => {
+	const ctx = color.startsWith("#") ? null : document.createElement("canvas").getContext("2d");
+	if (!ctx) {
+		return color;
+	}
+	ctx.fillStyle = color;
+	return ctx.fillStyle;
+};
+
 export const canvasTokens = (): ICanvasTokens => {
 	if (known) {
 		return known;
 	}
 	const style = getComputedStyle(document.documentElement);
-	const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
+	const read = (name: string, fallback: string) =>
+		hexOf(style.getPropertyValue(name).trim() || fallback);
 	known = {
 		bg: read("--bg", "#161617"),
-		accent: read("--accent", "#2f7fe0"),
+		accent: read("--accent", "#2476d6"),
 		amber: read("--amber", "#ffb224"),
 		hot: read("--hot", "#ff4d3d"),
 		text: read("--text", "#e6e6e6"),

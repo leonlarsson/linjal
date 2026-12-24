@@ -4,6 +4,7 @@ import type { ComponentPropsWithRef, MouseEvent, ReactNode } from "react";
 
 import { releaseFocusAfterPointerClick } from "./focus";
 import { Icon, type TIconName } from "./Icon";
+import { ariaKeysOf } from "./Kbd";
 import { Tooltip } from "./Tooltip";
 
 import styles from "./Button.module.css";
@@ -80,6 +81,9 @@ export const Button = ({
 			aria-pressed={isActive}
 			type={type}
 			disabled={disabled}
+			// Still reachable when it says why it can't be pressed.
+			focusableWhenDisabled={Boolean(disabledReason)}
+			aria-description={disabled ? disabledReason : undefined}
 			onClick={(event) => {
 				if (!isBusy) {
 					onClick?.(event);
@@ -169,6 +173,11 @@ interface IIconButtonProps extends TPassedDownProps {
 	onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
 	/** For on/off buttons and the chosen tool: pressed in, and `aria-pressed`. */
 	isActive?: boolean;
+	/**
+	 * Its label already says whether it's on, by what a click does (Lock, Unlock), so it isn't read
+	 * out as pressed as well: "Unlock, pressed" could mean either.
+	 */
+	isSaidByLabel?: boolean;
 	/** Squares of 24 and 28px: `sm` in panels and dialogs, `md` in bars, `lg` (the same as `md`) in the tool rail. */
 	size?: "sm" | "md" | "lg";
 	disabled?: boolean;
@@ -191,6 +200,7 @@ export const IconButton = ({
 	label,
 	onClick,
 	isActive,
+	isSaidByLabel,
 	size = "md",
 	disabled,
 	shortcut,
@@ -210,8 +220,11 @@ export const IconButton = ({
 				data-tone={tone}
 				data-bare={isBare || undefined}
 				data-done={isDone || undefined}
+				data-active={isActive || undefined}
 				aria-label={label}
-				aria-pressed={isActive}
+				aria-pressed={isSaidByLabel ? undefined : isActive}
+				aria-description={about}
+				aria-keyshortcuts={shortcut && ariaKeysOf(shortcut)}
 				disabled={disabled}
 				// Still reachable, so its tooltip can say what it would do.
 				focusableWhenDisabled

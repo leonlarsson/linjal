@@ -12,8 +12,11 @@ export const isTyping = (target: EventTarget | null) => {
 	return target.matches("textarea, select") || target.isContentEditable;
 };
 
-/** A hotkey that decides for itself, by what has the keyboard, whether it's the one meant. */
-const hotkeyWhen = (
+/**
+ * A hotkey that decides for itself, by what has the keyboard, whether it's the one meant. When it
+ * isn't, the key goes on to whatever else has a use for it (the browser, the editor's shortcuts).
+ */
+export const hotkeyWhen = (
 	isMeant: (target: EventTarget | null) => boolean,
 	callback: (event: KeyboardEvent) => void,
 ) => ({

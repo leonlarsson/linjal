@@ -29,6 +29,8 @@ interface IPatternTileProps extends ITileColors {
 	isLarge?: boolean;
 	/** What a press opens. */
 	picture: () => IPatternPicture;
+	/** A button of its own in its corner, beside the link and not in it. */
+	corner?: ReactNode;
 	children: ReactNode;
 }
 
@@ -40,6 +42,7 @@ export const PatternTile = ({
 	ground,
 	ink,
 	picture,
+	corner,
 	children,
 }: IPatternTileProps) => (
 	<li
@@ -62,5 +65,7 @@ export const PatternTile = ({
 				<Icon name="chevronRight" size={14} />
 			</span>
 		</PatternLink>
+
+		{corner && <div className={styles.corner}>{corner}</div>}
 	</li>
 );

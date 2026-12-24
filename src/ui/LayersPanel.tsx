@@ -1,4 +1,4 @@
-import { formatForDisplay, useHotkey } from "@tanstack/react-hotkeys";
+import { formatForDisplay, useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { useEffect, useRef, useState } from "react";
 
 import { groupIdsUnder, membersOf, pathOfGroup } from "#/doc/groups";
@@ -23,14 +23,31 @@ import {
 import { linkCounts } from "#/editor/links";
 import { enteredGroupOf, NO_SELECTION, useEditor } from "#/editor/store";
 import { setOverlay } from "#/editor/toolOverlay";
+import { hotkeyWhen } from "#/editor/typing";
 import { zoomToSelection } from "#/editor/view";
 
-import { Icon, IconButton, InlineText, SearchField, Tooltip } from "./kit";
+import {
+	Icon,
+	IconButton,
+	InlineText,
+	releaseFocusAfterPointerClick,
+	SearchField,
+	Tooltip,
+	useKeepsFocus,
+} from "./kit";
 
 import styles from "./LayersPanel.module.css";
 
+/** Which row of the whole list one is, for a screen reader: only those in view are in the page. */
+interface IRowPlace {
+	role: "listitem";
+	"aria-posinset": number;
+	"aria-setsize": number;
+}
+
 interface ILayerRowProps {
 	shape: TShape;
+	place: IRowPlace;
 	/** How far down the list it is drawn, in px. */
 	top: number;
 	/** How many groups it's inside: drawn that many steps in. */
@@ -61,6 +78,7 @@ const draggedFrom = (data: string) => {
 
 interface IGroupRowProps {
 	group: TGroup;
+	place: IRowPlace;
 	/** Everything in it, however deep, top first. */
 	members: TShape[];
 	top: number;
@@ -107,6 +125,7 @@ const MotionMarks = ({ motion, holder }: { motion: IMotionKinds; holder?: string
 /** A group's own row: fold it, pick it, name it, hide or lock everything in it. */
 const GroupRow = ({
 	group,
+	place,
 	members,
 	top,
 	depth,
@@ -126,7 +145,8 @@ const GroupRow = ({
 	return (
 		<div
 			className={styles.row}
-			data-layer-row=""
+			{...place}
+			data-layer-row={group.id}
 			data-group-row=""
 			style={{ top, paddingLeft: 4 + depth * STEP_IN }}
 			data-selected={isSelected || undefined}
@@ -187,10 +207,14 @@ const GroupRow = ({
 				<button
 					type="button"
 					className={styles.name}
+					data-layer-name=""
 					data-group-name=""
-					onClick={(event) =>
-						selectGroup(group.id, event.shiftKey || event.metaKey || event.ctrlKey)
-					}
+					aria-pressed={isSelected || (isPartlySelected && "mixed")}
+					aria-keyshortcuts="F2"
+					onClick={(event) => {
+						selectGroup(group.id, event.shiftKey || event.metaKey || event.ctrlKey);
+						releaseFocusAfterPointerClick(event);
+					}}
 					onDoubleClick={() => onRename(true)}
 				>
 					{group.name}
@@ -210,6 +234,7 @@ const GroupRow = ({
 					label={areLocked ? `Unlock ${group.name}` : `Lock ${group.name}`}
 					isBare
 					isActive={areLocked}
+					isSaidByLabel
 					onClick={() => setGroupLocked(group.id, !areLocked)}
 				/>
 
@@ -219,6 +244,7 @@ const GroupRow = ({
 					label={areHidden ? `Show ${group.name}` : `Hide ${group.name}`}
 					isBare
 					isActive={areHidden}
+					isSaidByLabel
 					onClick={() => setGroupHidden(group.id, !areHidden)}
 				/>
 			</span>
@@ -228,6 +254,7 @@ const GroupRow = ({
 
 const LayerRow = ({
 	shape,
+	place,
 	top,
 	depth,
 	isMask,
@@ -252,7 +279,8 @@ const LayerRow = ({
 	return (
 		<div
 			className={styles.row}
-			data-layer-row=""
+			{...place}
+			data-layer-row={shape.id}
 			style={{ top, paddingLeft: 10 + depth * STEP_IN }}
 			data-selected={isSelected || undefined}
 			data-hidden={shape.isHidden || undefined}
@@ -304,7 +332,11 @@ const LayerRow = ({
 				<button
 					type="button"
 					className={styles.name}
+					data-layer-name=""
+					aria-pressed={isSelected}
+					aria-keyshortcuts="F2"
 					onClick={(event) => {
+						releaseFocusAfterPointerClick(event);
 						const { selection } = useEditor.getState();
 						if (event.shiftKey || event.metaKey || event.ctrlKey) {
 							const has = selection.shapeIds.includes(shape.id);
@@ -346,18 +378,20 @@ const LayerRow = ({
 				<IconButton
 					size="sm"
 					icon={shape.isLocked ? "lock" : "unlock"}
-					label={shape.isLocked ? "Unlock" : "Lock"}
+					label={shape.isLocked ? `Unlock ${shape.name}` : `Lock ${shape.name}`}
 					isBare
 					isActive={shape.isLocked}
+					isSaidByLabel
 					onClick={() => setShapeLocked(shape.id, !shape.isLocked)}
 				/>
 
 				<IconButton
 					size="sm"
 					icon={shape.isHidden ? "eyeOff" : "eye"}
-					label={shape.isHidden ? "Show" : "Hide"}
+					label={shape.isHidden ? `Show ${shape.name}` : `Hide ${shape.name}`}
 					isBare
 					isActive={shape.isHidden}
+					isSaidByLabel
 					onClick={() => setShapeHidden(shape.id, !shape.isHidden)}
 				/>
 			</span>
@@ -456,6 +490,8 @@ const layerRows = (
 	return rows;
 };
 
+const idOfRow = (row: TLayerRow) => (row.kind === "group" ? row.group.id : row.shape.id);
+
 const NO_GROUPS: TGroup[] = [];
 
 /** How far each level of grouping is drawn in, in px. */
@@ -546,6 +582,80 @@ export const LayersPanel = () => {
 		// Only when the selection changes: typing in the search mustn't move the list.
 	}, [firstSelectedId]);
 
+	const panel = useRef<HTMLElement>(null);
+	useKeepsFocus(panel, "[data-layer-row]", {
+		fallback: "input",
+		isGone: (item) => !rows.some((row) => idOfRow(row) === item.dataset.layerRow),
+	});
+	/** The row the keyboard is on, when it's on a row's name. */
+	const rowInHand = () => {
+		const name = document.activeElement;
+		const id = name?.matches("[data-layer-name]")
+			? name.closest<HTMLElement>("[data-layer-row]")?.dataset.layerRow
+			: undefined;
+		const at = rows.findIndex((row) => idOfRow(row) === id);
+		return at < 0 ? null : { at, row: rows[at] };
+	};
+	const focusRow = (id: string) =>
+		panel.current
+			?.querySelector<HTMLElement>(`[data-layer-row="${CSS.escape(id)}"] [data-layer-name]`)
+			?.focus();
+	/** Whether a name being changed was begun with the keyboard, which goes back to the row after. */
+	const isRenamedByKey = useRef(false);
+	const setRenaming = (id: string, isRenaming: boolean) => {
+		setRenamingId(isRenaming ? id : null);
+		if (isRenaming) {
+			isRenamedByKey.current = false;
+		} else if (isRenamedByKey.current) {
+			requestAnimationFrame(() => {
+				if (document.activeElement === document.body) {
+					focusRow(id);
+				}
+			});
+		}
+	};
+	const onRow = (callback: (hand: { at: number; row: TLayerRow }) => void) =>
+		hotkeyWhen(
+			() => rowInHand() !== null,
+			() => {
+				const hand = rowInHand();
+				if (hand) {
+					callback(hand);
+				}
+			},
+		);
+	const goBy = (steps: number) =>
+		onRow(({ at }) => {
+			const next = rows[at + steps];
+			if (next) {
+				focusRow(idOfRow(next));
+			}
+		});
+	const fold = (isUnfolded: boolean) =>
+		onRow(({ row }) => {
+			if (row.kind === "group") {
+				useEditor.getState().setGroupUnfolded(row.group.id, isUnfolded);
+			}
+		});
+	const rename = onRow(({ row }) => {
+		setRenaming(idOfRow(row), true);
+		isRenamedByKey.current = true;
+	});
+	const withName = ({ callback, options }: ReturnType<typeof hotkeyWhen>, name: string) => ({
+		callback,
+		options: { ...options, meta: { name, group: "In the layers" } },
+	});
+	useHotkeys(
+		[
+			{ hotkey: "ArrowDown", ...withName(goBy(1), "Next layer") },
+			{ hotkey: "ArrowUp", ...withName(goBy(-1), "Previous layer") },
+			{ hotkey: "ArrowRight", ...withName(fold(true), "Expand group") },
+			{ hotkey: "ArrowLeft", ...withName(fold(false), "Collapse group") },
+			{ hotkey: "F2", ...withName(rename, "Rename layer") },
+		],
+		{ target: panel },
+	);
+
 	useHotkey(
 		"Mod+F",
 		() => {
@@ -560,7 +670,13 @@ export const LayersPanel = () => {
 	);
 
 	return (
-		<section className={styles.panel} aria-label="Layers" data-folded={isFolded || undefined}>
+		<section
+			ref={panel}
+			className={styles.panel}
+			aria-label="Layers"
+			data-part=""
+			data-folded={isFolded || undefined}
+		>
 			<header className={styles.header}>
 				<IconButton
 					size="sm"
@@ -569,7 +685,7 @@ export const LayersPanel = () => {
 					onClick={() => setPreferences({ isLayersFolded: !isFolded })}
 				/>
 
-				<span className={styles.title}>Layers</span>
+				<h2 className={styles.title}>Layers</h2>
 
 				<span className={styles.count}>{shapes.length}</span>
 
@@ -680,9 +796,18 @@ export const LayersPanel = () => {
 						<p className={styles.empty}>No matching layers.</p>
 					)}
 
-					<div className={styles.rows} style={{ height: rows.length * ROW_HEIGHT }}>
+					<div
+						className={styles.rows}
+						role={rows.length > 0 ? "list" : undefined}
+						style={{ height: rows.length * ROW_HEIGHT }}
+					>
 						{rows.slice(from, to).map((row, at) => {
 							const top = (from + at) * ROW_HEIGHT;
+							const place: IRowPlace = {
+								role: "listitem",
+								"aria-posinset": from + at + 1,
+								"aria-setsize": rows.length,
+							};
 							if (row.kind === "group") {
 								const picked = row.members.filter((shape) => selection.shapeIds.includes(shape.id));
 								// Folded, it speaks for all that's in it, whose rows aren't there to say so.
@@ -694,6 +819,7 @@ export const LayersPanel = () => {
 									<GroupRow
 										key={row.group.id}
 										group={row.group}
+										place={place}
 										members={row.members}
 										top={top}
 										depth={row.depth}
@@ -702,7 +828,7 @@ export const LayersPanel = () => {
 										isSelected={picked.length === row.members.length}
 										isPartlySelected={picked.length > 0}
 										isRenaming={renamingId === row.group.id}
-										onRename={(isRenaming) => setRenamingId(isRenaming ? row.group.id : null)}
+										onRename={(isRenaming) => setRenaming(row.group.id, isRenaming)}
 										dropSide={drop?.id === row.group.id ? drop.side : null}
 										onDragOver={(side) => setDrop(side ? { id: row.group.id, side } : null)}
 									/>
@@ -713,6 +839,7 @@ export const LayersPanel = () => {
 								<LayerRow
 									key={shape.id}
 									shape={shape}
+									place={place}
 									top={top}
 									depth={row.depth}
 									isMask={row.isMask}
@@ -721,7 +848,7 @@ export const LayersPanel = () => {
 									isEditing={selection.editingId === shape.id}
 									motion={motionKindsOf({ animation }, [shape])}
 									isRenaming={renamingId === shape.id}
-									onRename={(isRenaming) => setRenamingId(isRenaming ? shape.id : null)}
+									onRename={(isRenaming) => setRenaming(shape.id, isRenaming)}
 									dropSide={drop?.id === shape.id ? drop.side : null}
 									onDragOver={(side) => setDrop(side ? { id: shape.id, side } : null)}
 								/>

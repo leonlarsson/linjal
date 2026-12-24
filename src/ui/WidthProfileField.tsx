@@ -1,9 +1,10 @@
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type PointerEvent as ReactPointerEvent, useRef } from "react";
 
 import { type TWidthStop, widthShareAt } from "#/doc/widthProfile";
 import { clamp } from "#/lib/math";
 
-import { Field } from "./kit";
+import { Field, useArrows, useKeepsFocus } from "./kit";
 
 import styles from "./WidthProfileField.module.css";
 
@@ -29,7 +30,8 @@ const round = (value: number) => Math.round(value * 100) / 100;
  * A stroke's width profile, drawn as the line's own silhouette from its start (left) to its
  * end (right), with a handle on every stop. Drag a handle to move the stop along the line and
  * to make the line wider or thinner there; click the shape to add a stop; double-click a
- * handle to take it away.
+ * handle to take it away. On a handle, the arrow keys move it, Enter adds one after it and
+ * Delete takes it away.
  */
 export const WidthProfileField = ({
 	label,
@@ -62,6 +64,19 @@ export const WidthProfileField = ({
 		return [round(along), round(share)];
 	};
 
+	/** The stop at `index` put at a place, between its neighbours; the two ends stay at the ends. */
+	const moveStop = (index: number, along: number, share: number) => {
+		const isEnd = index === 0 || index === stops.length - 1;
+		const least = isEnd ? stops[index][0] : stops[index - 1][0] + APART;
+		const most = isEnd ? stops[index][0] : stops[index + 1][0] - APART;
+		onChange(
+			stops.map(
+				(stop, at): TWidthStop =>
+					at === index ? [round(clamp(along, least, most)), round(clamp(share, 0, 1))] : stop,
+			),
+		);
+	};
+
 	const drag = (index: number) => (event: ReactPointerEvent<HTMLButtonElement>) => {
 		if (disabled || event.button !== 0) {
 			return;
@@ -72,16 +87,7 @@ export const WidthProfileField = ({
 		const handle = event.currentTarget;
 		handle.setPointerCapture(event.pointerId);
 		const onMove = (move: PointerEvent) => {
-			const [along, share] = spotOf(move);
-			// A stop stays between its neighbours; the two ends stay at the ends.
-			const least = index === 0 ? 0 : stops[index - 1][0] + APART;
-			const most = index === stops.length - 1 ? 1 : stops[index + 1][0] - APART;
-			const isEnd = index === 0 || index === stops.length - 1;
-			const next = stops.map(
-				(stop, at): TWidthStop =>
-					at === index ? [isEnd ? stop[0] : round(clamp(along, least, most)), share] : stop,
-			);
-			onChange(next);
+			moveStop(index, ...spotOf(move));
 		};
 		const onUp = () => {
 			handle.removeEventListener("pointermove", onMove);
@@ -93,12 +99,12 @@ export const WidthProfileField = ({
 		handle.addEventListener("pointercancel", onUp);
 	};
 
-	const add = (event: ReactPointerEvent<HTMLDivElement>) => {
-		if (disabled || event.button !== 0 || stops.length >= MOST_STOPS) {
-			return;
-		}
-		const [along] = spotOf(event);
-		if (stops.some((stop) => Math.abs(stop[0] - along) < APART)) {
+	const addAt = (along: number) => {
+		if (
+			disabled ||
+			stops.length >= MOST_STOPS ||
+			stops.some((stop) => Math.abs(stop[0] - along) < APART)
+		) {
 			return;
 		}
 		// The new stop takes the width the line already has there, so nothing jumps.
@@ -109,12 +115,37 @@ export const WidthProfileField = ({
 
 	const remove = (index: number) => {
 		// The two ends stay: a profile is always from one end of the line to the other.
-		if (disabled || index === 0 || index === stops.length - 1) {
+		if (disabled || index <= 0 || index === stops.length - 1) {
 			return;
 		}
 		onGrab?.();
 		onChange(stops.filter((_, at) => at !== index));
 	};
+
+	const stopWith = (focused: EventTarget | null) =>
+		focused instanceof HTMLElement
+			? [...(box.current?.querySelectorAll("button") ?? [])].indexOf(focused as HTMLButtonElement)
+			: -1;
+	useArrows(box, {
+		name: "Move width stop",
+		isMeant: (focused) => stopWith(focused) >= 0,
+		onMove: (dx, dy, event) => {
+			const index = stopWith(event.target);
+			if (!event.repeat) {
+				onGrab?.();
+			}
+			moveStop(index, stops[index][0] + dx / 100, stops[index][1] - dy / 100);
+		},
+	});
+	useHotkeys(
+		(["Delete", "Backspace"] as const).map((hotkey) => ({
+			hotkey,
+			callback: (event) => remove(stopWith(event.target)),
+			options: { meta: { name: "Remove width stop" } },
+		})),
+		{ target: box },
+	);
+	useKeepsFocus(box, "button");
 
 	const top = stops.map(([along, share]) => `${along * 100},${50 - share * 46}`);
 	const bottom = [...stops].reverse().map(([along, share]) => `${along * 100},${50 + share * 46}`);
@@ -125,7 +156,11 @@ export const WidthProfileField = ({
 				ref={box}
 				className={styles.profile}
 				data-disabled={disabled || undefined}
-				onPointerDown={add}
+				onPointerDown={(event) => {
+					if (event.button === 0) {
+						addAt(spotOf(event)[0]);
+					}
+				}}
 			>
 				<svg
 					className={styles.shape}
@@ -145,7 +180,23 @@ export const WidthProfileField = ({
 						disabled={disabled}
 						style={{ left: `${along * 100}%`, top: `${50 - share * 46}%` }}
 						aria-label={`Width stop at ${Math.round(along * 100)}%, ${Math.round(share * 100)}% wide`}
+						aria-description="The arrow keys move it, Enter adds one after it, Delete removes it."
 						onPointerDown={drag(index)}
+						// From the keyboard: the pointer adds one by pressing the shape.
+						onClick={(event) => {
+							if (event.detail === 0) {
+								const next = Math.min(index + 1, stops.length - 1);
+								addAt(round((stops[next - 1][0] + stops[next][0]) / 2));
+								// The new one lies where the next one did, and is what the arrow keys go on with.
+								const { currentTarget } = event;
+								requestAnimationFrame(() => {
+									const { nextElementSibling } = currentTarget;
+									if (nextElementSibling instanceof HTMLElement) {
+										nextElementSibling.focus();
+									}
+								});
+							}
+						}}
 						onDoubleClick={() => remove(index)}
 					/>
 				))}

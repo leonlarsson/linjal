@@ -1,8 +1,8 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Button } from "./Button";
-import { releaseFocusAfterClosing } from "./focus";
+import { focusablesIn, releaseFocusAfterClosing, useOpener } from "./focus";
 import type { TIconName } from "./Icon";
 import { useCountsAsOpen } from "./openDialogs";
 import { useDialogDrag } from "./useDialogDrag";
@@ -71,6 +71,40 @@ interface IDialogProps {
 }
 
 /**
+ * What's between a dialog's title and its buttons, which scrolls when there's more than fits. Words
+ * alone hold nothing to go to with Tab, so then it's a stop itself and the arrow keys scroll it.
+ */
+const DialogBody = ({ label, children }: { label: string; children: ReactNode }) => {
+	const body = useRef<HTMLDivElement>(null);
+	const [isStop, setStop] = useState(false);
+	useEffect(() => {
+		const element = body.current;
+		if (!element) {
+			return;
+		}
+		const look = () =>
+			setStop(
+				element.scrollHeight > element.clientHeight &&
+					[...element.children].every((child) => focusablesIn(child).length === 0),
+			);
+		const observer = new ResizeObserver(look);
+		for (const box of [element, ...element.children]) {
+			observer.observe(box);
+		}
+		return () => observer.disconnect();
+	}, []);
+	return (
+		<div
+			ref={body}
+			className={styles.body}
+			{...(isStop && { tabIndex: 0, role: "region", "aria-label": label })}
+		>
+			{children}
+		</div>
+	);
+};
+
+/**
  * A modal panel for content that needs more room than a menu: a title bar, a scrolling body
  * and a close button, optionally with a main action beside it. For a yes/no question use
  * `ConfirmDialog`. Escape and a press outside close it; its title bar moves it.
@@ -95,6 +129,7 @@ export const Dialog = ({
 	useCountsAsOpen(open, showsArtwork ? "beside" : "over");
 	// Focus starts on the panel itself: no control is ringed before the keyboard is used.
 	const popup = useRef<HTMLDivElement>(null);
+	const finalFocus = useOpener(open);
 	return (
 		<BaseDialog.Root
 			open={open}
@@ -117,7 +152,7 @@ export const Dialog = ({
 					data-column={(showsArtwork && isColumn) || undefined}
 					data-aside={showsArtwork || undefined}
 					initialFocus={popup}
-					finalFocus={(closeType) => closeType === "keyboard"}
+					finalFocus={finalFocus}
 				>
 					{picture && <div className={styles.picture}>{picture}</div>}
 
@@ -131,7 +166,7 @@ export const Dialog = ({
 						</BaseDialog.Description>
 					)}
 
-					<div className={styles.body}>{children}</div>
+					<DialogBody label={title}>{children}</DialogBody>
 
 					<div className={styles.actions}>
 						{aside && <div className={styles.footerAside}>{aside}</div>}

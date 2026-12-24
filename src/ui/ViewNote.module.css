@@ -17,15 +17,20 @@
 }
 
 /* Said whole, on more lines when the window is narrow: it's what tells whose this is. */
-.note > span {
+.note > div {
 	min-width: 0;
+}
+
+.words {
+	margin: 0;
 }
 
 /* On a phone the name is here instead of in the bar: on a line of its own, cut short if long. */
 .name {
-	display: block;
+	margin: 0;
 	overflow: hidden;
 	color: var(--text);
+	font-size: 12px;
 	font-weight: 500;
 	text-overflow: ellipsis;
 	white-space: nowrap;

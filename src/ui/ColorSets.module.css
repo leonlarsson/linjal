@@ -14,7 +14,7 @@
 	all: unset;
 	box-sizing: border-box;
 	display: flex;
-	height: 16px;
+	height: 20px;
 	overflow: hidden;
 	border-radius: var(--radius-sm);
 	outline: 1px solid var(--border-strong);
@@ -31,9 +31,13 @@
 }
 
 /* The set in use: a thicker ring set off from the chip, so it isn't told by colour alone. */
-.set[aria-pressed="true"],
-.set:focus-visible {
+.set[aria-pressed="true"] {
 	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.set:focus-visible {
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 1px;
 }
 

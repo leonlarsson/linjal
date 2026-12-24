@@ -96,6 +96,8 @@
 	display: grid;
 	grid-auto-flow: column;
 	grid-auto-columns: 20px;
+	/* Two side by side are 24px apart, so a finger or a shaky hand takes the one meant. */
+	column-gap: 4px;
 	place-items: center;
 	min-width: 20px;
 	height: var(--row-height);
@@ -306,7 +308,7 @@
 }
 
 .wellInput::placeholder {
-	color: var(--text-faint);
+	color: var(--text-muted);
 }
 
 .wellInput:disabled {
@@ -442,7 +444,7 @@
 }
 
 .sliderThumb:has(:focus-visible) {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 2px;
 }
 
@@ -483,7 +485,15 @@
 }
 
 .vector .vectorLink > button {
+	position: relative;
 	width: 16px;
+}
+
+/* 24px to hit, a little of it over the edges of the boxes at its sides. */
+.vector .vectorLink > button::after {
+	position: absolute;
+	inset: 0 -4px;
+	content: "";
 }
 
 .axis {
@@ -573,7 +583,7 @@
 .selectIcon {
 	display: grid;
 	flex: none;
-	color: var(--text-faint);
+	color: var(--control-line);
 }
 
 .selectPositioner {
@@ -647,7 +657,7 @@
 	place-items: center;
 	width: 14px;
 	height: 14px;
-	border: 1px solid var(--text-faint);
+	border: 1px solid var(--control-line);
 	border-radius: calc(var(--radius-sm) - 1px);
 	background: var(--surface-sunken);
 	cursor: pointer;
@@ -667,7 +677,7 @@
 
 .switch:focus-visible,
 .switch:has(:focus-visible) {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 2px;
 }
 
@@ -790,7 +800,7 @@
 }
 
 .segment:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 1px;
 }
 
@@ -826,8 +836,16 @@
 }
 
 .segments:is([data-size="sm"], [data-size="bar"]) .segment {
+	position: relative;
 	flex: none;
 	padding: 0 8px;
+}
+
+/* 24px to hit, over and under the box it's in. */
+.segments[data-size="sm"] .segment::after {
+	position: absolute;
+	inset: -4px 0;
+	content: "";
 }
 
 /* ---------------------------------------------------------------- anchor */
@@ -858,7 +876,7 @@
 .anchorDot {
 	width: 4px;
 	height: 4px;
-	background: var(--text-faint);
+	background: var(--control-line);
 }
 
 .anchor:hover:not([data-disabled]) {
@@ -878,7 +896,7 @@
 }
 
 .anchor:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 0;
 }
 
@@ -910,6 +928,14 @@
 	height: 18px;
 	margin-left: 2px;
 	border-radius: calc(var(--radius-sm) - 1px);
+	position: relative;
+}
+
+/* Taken hold of a little outside itself: 24px, as large as the box it's in. */
+.colorChip::after {
+	position: absolute;
+	inset: -3px;
+	content: "";
 }
 
 /*
@@ -952,7 +978,7 @@
 }
 
 .swatch:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 2px;
 }
 
@@ -965,9 +991,13 @@
 	box-shadow: inset 0 0 0 1px var(--text-muted);
 }
 
-.colorChip:focus-visible,
 .colorChip[data-popup-open] {
 	outline: 1px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.colorChip:focus-visible {
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 1px;
 }
 
@@ -1004,6 +1034,12 @@
 	border-radius: var(--radius-pill);
 	translate: -50% -50%;
 	pointer-events: none;
+}
+
+.pickerSquareThumb:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 1px;
+	box-shadow: 0 0 0 1px var(--divider);
 }
 
 .pickerStripControl {
@@ -1044,7 +1080,7 @@
 }
 
 .pickerStripThumb:has(:focus-visible) {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 2px;
 }
 
@@ -1077,7 +1113,7 @@
 	display: grid;
 	grid-template-columns: repeat(auto-fill, 18px);
 	justify-content: space-between;
-	gap: 4px;
+	gap: 6px;
 	padding-top: 8px;
 	border-top: 1px solid var(--border);
 }
@@ -1154,7 +1190,7 @@
 }
 
 .textArea::placeholder {
-	color: var(--text-faint);
+	color: var(--text-muted);
 }
 
 /* Code: the one place a fixed-width face belongs. */
@@ -1192,7 +1228,7 @@
 	flex: none;
 	place-items: center;
 	width: 23px;
-	color: var(--text-faint);
+	color: var(--control-line);
 }
 
 .well[data-search] .wellInput {
@@ -1200,7 +1236,7 @@
 }
 
 .well[data-search] .wellInput::placeholder {
-	color: var(--text-faint);
+	color: var(--text-muted);
 }
 
 .searchNote {
@@ -1227,7 +1263,7 @@
 }
 
 .searchClear:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: -2px;
 }
 
@@ -1265,7 +1301,7 @@
 }
 
 .pickSearch::placeholder {
-	color: var(--text-faint);
+	color: var(--text-muted);
 }
 
 .pickList {

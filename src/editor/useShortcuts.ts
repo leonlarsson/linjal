@@ -45,10 +45,11 @@ import {
 import { redoInHand, undoInHand } from "./dialogUndo";
 import { duplicateLinked } from "./links";
 import { openDocFromFile, saveDocAs, saveDocToFile } from "./persistence";
-import { editor, type TToolId } from "./store";
+import { editor, type TToolId, useEditor } from "./store";
 import { SYMMETRY_KEY, toggleSymmetry } from "./symmetry";
+import { isTabForPoints } from "./tabKey";
 import { TOOLS, toolOf } from "./tools";
-import { onSlider, unlessTyping } from "./typing";
+import { hotkeyWhen, onSlider, unlessTyping } from "./typing";
 import {
 	fitArtboard,
 	spaceGesture,
@@ -72,7 +73,12 @@ interface IShortcut {
 	nameNow?: () => string;
 	/** Still works beside a dialog that shows its settings on the artwork, as undoing and zooming do. */
 	worksBesideDialog?: boolean;
+	/** Whether a press of it is meant for this, by what has the keyboard; if not, it goes on. */
+	isMeant?: (target: EventTarget | null) => boolean;
 }
+
+/** Whether a shortcut is one letter, digit or sign, alone or with Shift: what typing sets off. */
+export const isSingleKey = (hotkey: string) => /^(Shift\+)?.$/.test(hotkey);
 
 /** Every shortcut that is a command: a key, what it does, and its name and group for people. */
 const shortcuts = (): IShortcut[] => [
@@ -217,6 +223,7 @@ const shortcuts = (): IShortcut[] => [
 	{
 		hotkey: "Tab",
 		callback: toggleEditing,
+		isMeant: isTabForPoints,
 		options: { meta: { name: "Toggle point editing", group: "Select" } },
 	},
 	{
@@ -573,19 +580,28 @@ export const shortcutCommands = (): ICommand[] => {
  * what they always do while typing; a slider just dragged isn't typed in, so Ctrl's keys work
  * there (`unlessTyping()`). While a dialog is open they stand down, or Delete would
  * delete what's selected behind it and Tab couldn't move through it; beside one that shows its
- * settings on the artwork, undoing and zooming still work.
+ * settings on the artwork, undoing and zooming still work. Those that are one key alone (V, K, ?)
+ * can be switched off in Preferences: someone who talks to their computer, or whose hands slip,
+ * sets them off without meaning to.
  */
 export const useShortcuts = (dialog: "over" | "beside" | null) => {
+	const usesSingleKeys = useEditor((s) => s.preferences.usesSingleKeys);
 	useHotkeys(
-		shortcuts().map(({ hotkey, callback, options, worksBesideDialog }) => {
-			const typed = String(hotkey).startsWith("Mod+") ? unlessTyping(callback) : null;
+		shortcuts().map(({ hotkey, callback, options, worksBesideDialog, isMeant }) => {
+			const typed = isMeant
+				? hotkeyWhen(isMeant, callback)
+				: String(hotkey).startsWith("Mod+")
+					? unlessTyping(callback)
+					: null;
 			return {
 				hotkey,
 				callback: typed?.callback ?? callback,
 				options: {
 					...options,
 					...typed?.options,
-					enabled: dialog === null || (dialog === "beside" && worksBesideDialog === true),
+					enabled:
+						(dialog === null || (dialog === "beside" && worksBesideDialog === true)) &&
+						(usesSingleKeys || !isSingleKey(String(hotkey))),
 				},
 			};
 		}),

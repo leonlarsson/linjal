@@ -39,6 +39,7 @@
 	overflow: hidden;
 	color: var(--text);
 	font-weight: 600;
+	line-height: 24px;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
@@ -49,7 +50,7 @@
 }
 
 .name:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 2px;
 }
 

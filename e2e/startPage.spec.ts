@@ -105,7 +105,7 @@ test("the start page shows the last document first, and the next one once it's d
 	const last = page.getByRole("region", { name: "Your last document" });
 	const others = page.getByRole("region", { name: "Other documents" });
 	await expect(last.getByRole("heading", { level: 1 })).toHaveText("Newer");
-	await expect(others.getByRole("button", { name: /^Open Older/ })).toBeVisible();
+	await expect(others.getByRole("button", { name: /^Older/ })).toBeVisible();
 	await last.getByRole("button", { name: "More for Newer" }).click();
 	await page.getByRole("menuitem", { name: "Delete…" }).click();
 	await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();

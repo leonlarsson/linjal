@@ -29,7 +29,14 @@ export const LabeledSwitch = ({
 	const id = useId();
 	const control = (
 		<span className={styles.labeledSwitch} data-disabled={disabled || undefined}>
-			<Switch id={id} label={label} checked={checked} disabled={disabled} onChange={onChange} />
+			<Switch
+				id={id}
+				label={label}
+				checked={checked}
+				disabled={disabled}
+				description={about}
+				onChange={onChange}
+			/>
 
 			<label htmlFor={id}>{label}</label>
 		</span>

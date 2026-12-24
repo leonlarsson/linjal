@@ -2,6 +2,7 @@ import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { type ReactNode, useId } from "react";
 
+import { useDescription } from "./description";
 import { Field } from "./Field";
 
 import styles from "./Fields.module.css";
@@ -31,32 +32,36 @@ interface IAnchorPadProps {
 }
 
 /** The nine places of a box to pick one of, laid out as they lie in it. */
-export const AnchorPad = ({ label, labelledBy, value, onChange, disabled }: IAnchorPadProps) => (
-	<RadioGroup
-		className={styles.anchorPad}
-		aria-label={label}
-		aria-labelledby={labelledBy}
-		value={value.join()}
-		disabled={disabled}
-		onValueChange={(next) => {
-			const picked = ANCHORS.find((anchor) => anchor.value === next);
-			if (picked) {
-				onChange(picked.point);
-			}
-		}}
-	>
-		{ANCHORS.map((anchor) => (
-			<Radio.Root
-				key={anchor.value}
-				value={anchor.value}
-				className={styles.anchor}
-				aria-label={anchor.name}
-			>
-				<span className={styles.anchorDot} />
-			</Radio.Root>
-		))}
-	</RadioGroup>
-);
+export const AnchorPad = ({ label, labelledBy, value, onChange, disabled }: IAnchorPadProps) => {
+	const description = useDescription();
+	return (
+		<RadioGroup
+			className={styles.anchorPad}
+			aria-label={label}
+			aria-labelledby={labelledBy}
+			aria-description={description}
+			value={value.join()}
+			disabled={disabled}
+			onValueChange={(next) => {
+				const picked = ANCHORS.find((anchor) => anchor.value === next);
+				if (picked) {
+					onChange(picked.point);
+				}
+			}}
+		>
+			{ANCHORS.map((anchor) => (
+				<Radio.Root
+					key={anchor.value}
+					value={anchor.value}
+					className={styles.anchor}
+					aria-label={anchor.name}
+				>
+					<span className={styles.anchorDot} />
+				</Radio.Root>
+			))}
+		</RadioGroup>
+	);
+};
 
 interface IAnchorFieldProps extends Pick<IAnchorPadProps, "value" | "onChange" | "disabled"> {
 	label: string;

@@ -173,6 +173,7 @@ import {
 	withStripeColors,
 } from "#/doc/patternWeaveStripes";
 import { HeatSchema, type TFinish } from "#/doc/schema";
+import { announce } from "#/editor/announce";
 import { holdNothing } from "#/editor/patternChoices";
 import type { IPatternExample } from "#/editor/patternExamples";
 import {
@@ -218,7 +219,9 @@ import {
 	Tabs,
 	type TIconName,
 	Tooltip,
+	useArrows,
 	useFieldFilter,
+	useKeepsFocus,
 	usePanelFilter,
 	VectorField,
 } from "./kit";
@@ -416,17 +419,18 @@ const holdingStill = (held: Element | null, change: () => void) => {
 };
 
 /**
- * The handle that reorders a row of a list (the colours): dragged to the row the
- * pointer is over, among its siblings marked `data-grip-row`. The rows go by place, so the item
- * being moved leaves its grip behind, and a drag keeps count of where its item has got to.
- */
-/**
  * The shares after a change to the colours' list, made the same way (moved, removed), or left
  * empty while they're all alike.
  */
 const sharesFor = (shares: number[], count: number, change: (list: number[]) => number[]) =>
 	shares.length === 0 ? [] : change(Array.from({ length: count }, (_, i) => shares[i] ?? 1));
 
+/**
+ * The handle that reorders a row of a list (the colours): dragged to the row the
+ * pointer is over, among its siblings marked `data-grip-row`, or moved a row up or down by the arrow
+ * keys. The rows go by place, so the item being moved leaves its grip behind: a drag keeps count of
+ * where its item has got to, and the keyboard goes along to that row's grip.
+ */
 const RowGrip = ({ index, count, itemName, itemNumber = index + 1, onMove }: IRowGripProps) => {
 	const grip = useRef<HTMLButtonElement>(null);
 	const [isHeld, setIsHeld] = useState(false);
@@ -446,11 +450,25 @@ const RowGrip = ({ index, count, itemName, itemNumber = index + 1, onMove }: IRo
 		const list = grip.current?.closest("[data-grip-row]")?.parentElement;
 		return list ? [...list.querySelectorAll<HTMLElement>(":scope > [data-grip-row]")] : [];
 	};
+	useArrows(grip, {
+		name: `Move ${itemName}`,
+		onMove: (_, dy) => {
+			const to = moved(index, dy);
+			if (to !== index) {
+				announce(`Moved to ${to + 1} of ${count}`);
+				requestAnimationFrame(() =>
+					rowsOf()[to]?.querySelector<HTMLElement>("[data-grip]")?.focus(),
+				);
+			}
+		},
+	});
 	return (
 		<IconButton
 			ref={grip}
 			icon="grip"
 			label={`Drag to reorder ${itemName} ${itemNumber}`}
+			aria-description="The up and down arrow keys move it."
+			data-grip=""
 			size="sm"
 			disabled={count <= 1}
 			data-held={isHeld || undefined}
@@ -685,7 +703,7 @@ const PickRow = ({ name, sample, text, isPicked, grip, onPick, onRemove }: IPick
 		}
 	}, [isPicked, setIsFolded]);
 	return (
-		<div className={styles.pickRow} data-picked={isPicked || undefined}>
+		<div className={styles.pickRow} data-pick-row="" data-picked={isPicked || undefined}>
 			<button
 				type="button"
 				className={styles.pickButton}
@@ -742,8 +760,11 @@ const PickList = ({
 	const isFound = query !== "" && matchesFilter(`${label} ${keywords}`, query);
 	const [isFolded, setIsFolded] = useState(false);
 	const [isDragging, setIsDragging] = useState(false);
+	const section = useRef<HTMLDivElement>(null);
+	useKeepsFocus(section, "[data-pick-row]", { fallback: "button" });
 	return (
 		<div
+			ref={section}
 			className={styles.pickSection}
 			data-filtering={query !== "" || undefined}
 			data-holds-still={holdsStill || undefined}

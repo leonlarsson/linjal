@@ -12,6 +12,7 @@
 }
 
 .page {
+	position: relative;
 	display: grid;
 	place-items: center;
 	padding: 0 8px;
@@ -25,13 +26,20 @@
 		color 100ms ease;
 }
 
+/* The strip's own edge presses it too, as a hit as tall as the strip. */
+a.page::after {
+	position: absolute;
+	inset: -2px 0;
+	content: "";
+}
+
 a.page:hover {
 	background: color-mix(in srgb, var(--text) 6%, transparent);
 	color: var(--text);
 }
 
 a.page:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 1px;
 }
 

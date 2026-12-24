@@ -105,6 +105,7 @@ import { UndoButtons } from "./UndoButtons";
 import { useFileDrop } from "./useFileDrop";
 import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
+import { useParts } from "./useParts";
 import { usePrintKey } from "./usePrintKey";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
 
@@ -413,7 +414,7 @@ const EditorBar = () => {
 				</>
 			}
 			middle={
-				<span className={styles.docName}>
+				<h1 className={styles.docName}>
 					{isRenaming ? (
 						<span className={styles.docNameBox}>
 							<InlineText
@@ -442,7 +443,7 @@ const EditorBar = () => {
 							</button>
 						</Tooltip>
 					)}
-				</span>
+				</h1>
 			}
 			trail={
 				<>
@@ -498,7 +499,7 @@ const PanelSheet = () => {
 	}, [inspectorQuery]);
 	return (
 		<div className={styles.sheet} data-open={open ?? undefined}>
-			<div className={styles.sheetTabs} role="toolbar" aria-label="Panels">
+			<div className={styles.sheetTabs} role="toolbar" aria-label="Panels" data-part="">
 				{SHEET_TABS.map((tab) => (
 					<Button
 						key={tab.value}
@@ -512,13 +513,13 @@ const PanelSheet = () => {
 			</div>
 
 			{open && (
-				<div className={styles.sheetBody}>
+				<aside className={styles.sheetBody} aria-label="Open panel">
 					{open === "layers" && <LayersPanel />}
 
 					{open === "inspector" && <Inspector />}
 
 					{open === "timeline" && <Timeline />}
-				</div>
+				</aside>
 			)}
 		</div>
 	);
@@ -526,9 +527,11 @@ const PanelSheet = () => {
 
 /** The editor's shortcuts and playback, there only while a document shows. */
 const EditorKeys = () => {
-	useShortcuts(useDialogInFront());
+	const dialog = useDialogInFront();
+	useShortcuts(dialog);
 	// One of those shortcuts prints. This one keeps the key from the browser where that can't.
 	usePrintKey(null);
+	useParts(dialog === null);
 	usePlayback();
 	return null;
 };
@@ -583,7 +586,7 @@ const ViewShell = () => {
 				<TopBar
 					keepsName
 					narrow="ends"
-					middle={!isSmall && <span className={styles.docName}>{name}</span>}
+					middle={!isSmall && <h1 className={styles.docName}>{name}</h1>}
 					trail={
 						<>
 							<SupportLink isCompact={isSmall} />
@@ -793,7 +796,12 @@ export const AppShell = () => {
 				<div className={styles.main}>
 					<ToolRail />
 
-					<main className={styles.canvas} data-dropping={isDropping || undefined} {...dropHandlers}>
+					<main
+						className={styles.canvas}
+						data-part=""
+						data-dropping={isDropping || undefined}
+						{...dropHandlers}
+					>
 						<Viewport hasRulers={!isNarrow} onContextMenu={setMenuAt} />
 					</main>
 

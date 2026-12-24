@@ -53,7 +53,9 @@ const ZoomMenu = () => {
 	const hasSelection = useEditor((s) => s.selection.shapeIds.length > 0);
 	return (
 		<Menu>
-			<MenuTrigger label="Zoom">{Math.round(zoom * 100)}%</MenuTrigger>
+			<MenuTrigger label={`Zoom, ${Math.round(zoom * 100)}%`}>
+				{Math.round(zoom * 100)}%
+			</MenuTrigger>
 
 			<MenuPopup side="top" align="end">
 				{ZOOMS.map((level) => (
@@ -95,7 +97,7 @@ export const StatusBar = () => {
 	const width = useEditor((s) => s.doc.width);
 	const height = useEditor((s) => s.doc.height);
 	return (
-		<footer className={styles.bar}>
+		<footer className={styles.bar} data-part="">
 			<SelectionSummary />
 
 			<span className={styles.hint}>

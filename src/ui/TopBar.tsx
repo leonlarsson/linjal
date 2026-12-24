@@ -50,6 +50,7 @@ export const TopBar = ({
 	<header
 		ref={ref}
 		className={className ? `${styles.bar} ${className}` : styles.bar}
+		data-part=""
 		data-narrow={narrow}
 		data-has-middle={middle ? true : undefined}
 	>

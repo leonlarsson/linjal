@@ -27,6 +27,7 @@ import { Templates } from "./home/Templates";
 import { hasKeptLines, type ILineEcho, useDrawnLines } from "./home/useDrawnLines";
 import { useFileDrop } from "./useFileDrop";
 import { useKeptDocs } from "./useKeptDocs";
+import { useMediaQuery } from "./useMediaQuery";
 
 import styles from "./HomeScreen.module.css";
 
@@ -79,7 +80,9 @@ const FirstScreen = ({ kept, read, isReturning }: IFirstScreenProps) => {
 	const { moving, still } = patternsOfVisit();
 	const [isDrawnItself, setDrawnItself] = useState(false);
 	const showsOwn = !showsLast && (lines.hasDrawn || lines.isDrawing);
-	const isMoving = !showsOwn && (showsLast || lines.isOwn || isDrawnItself);
+	const isCalm = useMediaQuery("(prefers-reduced-motion: reduce)");
+	const [isPaused, setPaused] = useState(false);
+	const isMoving = !isPaused && !showsOwn && (showsLast || lines.isOwn || isDrawnItself);
 	const own = { lines: showsLast ? [] : lines.own, colors: lines.colors };
 	const swap = useRef<HTMLButtonElement>(null);
 	const hasSwapped = useRef(false);
@@ -134,6 +137,7 @@ const FirstScreen = ({ kept, read, isReturning }: IFirstScreenProps) => {
 								copyCount={Number(lines.repeats)}
 								tint={lines.tint}
 								drawsItself={!lines.isOwn}
+								isPaused={isPaused}
 								onDrawnItself={() => setDrawnItself(true)}
 								onStart={lines.begin}
 								onSpots={lines.add}
@@ -160,6 +164,7 @@ const FirstScreen = ({ kept, read, isReturning }: IFirstScreenProps) => {
 						ref={echo}
 						piece={moving}
 						isMoving={isMoving}
+						pause={isCalm || showsOwn ? null : { isPaused, onChange: setPaused }}
 						look={LARGE_LOOK}
 						awaitsLines={!showsLast}
 						{...own}

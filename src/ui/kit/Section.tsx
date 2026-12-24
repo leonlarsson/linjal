@@ -148,7 +148,13 @@ export const Section = ({
 				{toggle?.disabledReason ? (
 					<Tooltip label={toggle.disabledReason}>
 						<span className={styles.toggle} data-disabled="">
-							<Switch id={switchId} label={title} checked={false} onChange={() => {}} disabled />
+							<Switch
+								label={title}
+								description={toggle.disabledReason}
+								checked={false}
+								onChange={() => {}}
+								disabled
+							/>
 
 							<h3 className={styles.title}>{title}</h3>
 						</span>
@@ -160,6 +166,7 @@ export const Section = ({
 							<Switch
 								id={switchId}
 								label={title}
+								description={toggle.hint}
 								checked={toggle.checked}
 								onChange={toggle.onChange}
 							/>

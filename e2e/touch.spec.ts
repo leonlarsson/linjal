@@ -183,10 +183,7 @@ test("two fingers zoom the patterns page's picture, and pick no tile", async ({ 
 	await page.getByRole("button", { name: "Grid", exact: true }).click();
 	const touch = await fingers(page);
 	const zoomShown = async () =>
-		Number.parseInt(
-			(await page.getByRole("button", { name: "Zoom", exact: true }).textContent()) ?? "",
-			10,
-		);
+		Number.parseInt((await page.getByRole("button", { name: /^Zoom, / }).textContent()) ?? "", 10);
 	const before = await zoomShown();
 	const box = await page.locator("canvas[data-picks]").boundingBox();
 	if (!box) {

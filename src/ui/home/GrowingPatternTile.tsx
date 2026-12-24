@@ -9,6 +9,8 @@ import { IDENTITY, type TVec } from "#/lib/math";
 import { type IInkLook, inkOn, type TInk } from "#/render/ink";
 import { nextToken, stageHands } from "#/render/patternStage";
 
+import { IconButton } from "../kit";
+
 import { LoopPicture } from "./LoopPicture";
 import { PatternTile, tileColorsOf } from "./PatternTile";
 import type { ILineEcho } from "./useDrawnLines";
@@ -42,6 +44,8 @@ interface IGrowingPatternTileProps {
 	piece: IStartPattern;
 	/** Its loop plays; one thing on the page moves at a time. */
 	isMoving: boolean;
+	/** What moves by itself on the page can be paused here; null while nothing would. */
+	pause: { isPaused: boolean; onChange: (isPaused: boolean) => void } | null;
 	/** What lines become in it, once there are any. */
 	look: ILineLook;
 	lines: IDrawnLine[];
@@ -59,6 +63,7 @@ export const GrowingPatternTile = ({
 	ref,
 	piece,
 	isMoving,
+	pause,
 	look,
 	lines,
 	colors,
@@ -238,6 +243,15 @@ export const GrowingPatternTile = ({
 			ground={ground}
 			ink={nameInk}
 			picture={() => picture ?? piece.picture()}
+			corner={
+				pause && (
+					<IconButton
+						icon={pause.isPaused ? "play" : "pause"}
+						label={pause.isPaused ? "Play" : "Pause"}
+						onClick={() => pause.onChange(!pause.isPaused)}
+					/>
+				)
+			}
 		>
 			<LoopPicture
 				picture={STILLS[`${file}.webp`]}
