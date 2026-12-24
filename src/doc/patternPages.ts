@@ -459,8 +459,18 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		paragraphs: [
 			"Truchet tiles: one small square turned at random, over and over, until its lines join into loops, mazes and knots.",
 		],
-		examples: [{ id: "labyrinth" }],
-		throws: thrownAsOf(8, [16, 17, 12, 8, 19]),
+		examples: [{ id: "labyrinth" }, { id: "noodles" }],
+		throws: [
+			...thrownAsOf(8, [16, 17, 8]),
+			tuned(9, {
+				variant: "arcs",
+				size: 60,
+				stray: 1,
+				lineWidth: 18,
+				lineStyle: "solid",
+				colors: ["#ffb52e", "#7a1f2b"],
+			}),
+		],
 		related: ["oneLine", "arches", "flow"],
 	},
 	flow: {
