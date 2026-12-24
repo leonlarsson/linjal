@@ -14,6 +14,8 @@ export const EASE = {
 	climb: [0.1, 0.45, 0.6, 1],
 	/** From rest to rest, evenly. */
 	glide: [0.65, 0, 0.35, 1],
+	/** As a hand draws a line: off at once, and slower to its end. */
+	draw: [0.36, 0.2, 0.3, 1],
 	/** A front that uncovers: there at once, slower as it gets to the end. */
 	passOn: [0.25, 0.25, 0.35, 1],
 	/** And one that covers again: off gently, faster to the end. */

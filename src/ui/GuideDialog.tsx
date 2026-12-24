@@ -680,9 +680,9 @@ const AnimateChapter = () => (
 				<b>Add another</b> joins one that comes in with one that stays alive. What you get is
 				ordinary keyframes and effects, to change as you like. The same command is then{" "}
 				<b>Change motion</b>: it makes them anew from other settings, and asks first where you
-				changed them by hand. Keyframes you made yourself are left alone. A text that moves letter by
-				letter stays a text: double-click a letter, or press <b>Edit text</b>, to change its words,
-				and the new letters move as the old ones did.
+				changed them by hand. Keyframes you made yourself are left alone. A text that moves letter
+				by letter stays a text: double-click a letter, or press <b>Edit text</b>, to change its
+				words, and the new letters move as the old ones did.
 			</p>
 
 			<p>

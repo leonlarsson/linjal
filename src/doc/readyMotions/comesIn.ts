@@ -52,7 +52,7 @@ const drawIn = (stage: TStage, shape: TShape, turn: ITurn) => {
 	const { trimStart, trimEnd } = shape.stroke;
 	const drawn = fills.length > 0 ? 0.68 : 1;
 	stage.setting(shape.id, "stroke.trimEnd", [
-		{ at, value: trimStart, ease: EASE.glide },
+		{ at, value: trimStart, ease: EASE.draw },
 		{ at: at + span * drawn, value: trimEnd },
 	]);
 	if (!hasLine && fills.length > 0) {
