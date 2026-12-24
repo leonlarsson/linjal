@@ -588,7 +588,8 @@ const trailBands = (
 			continue;
 		}
 		const pieceCount = Math.min(
-			Math.max(Math.ceil(length / TRAIL_PIECE_LENGTH), 4),
+			// A hair's give, so a trail of one length has as many pieces wherever it is.
+			Math.max(Math.ceil(length / TRAIL_PIECE_LENGTH - 1e-6), 4),
 			TRAIL_PIECE_COUNT,
 		);
 		const way = run.to >= run.from ? 1 : -1;
