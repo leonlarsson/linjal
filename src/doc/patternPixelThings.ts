@@ -322,12 +322,14 @@ const SORT_NAMES: Record<TPixelThingSort, string> = {
 	reeds: "Reeds",
 };
 
-export const pixelThingNameOf = ({ sort, count }: Pick<TPixelThing, "sort" | "count">) =>
-	sort === "tree" && count > 1
-		? "Trees"
-		: sort === "boat" && count > 1
-			? "Boats"
-			: SORT_NAMES[sort];
+export const pixelThingNameOf = ({
+	sort,
+	look,
+	count,
+}: Pick<TPixelThing, "sort" | "look" | "count">) => {
+	const name = sort === "boat" && look === "canoe" ? "Canoe" : SORT_NAMES[sort];
+	return count > 1 && (sort === "tree" || sort === "boat") ? `${name}s` : name;
+};
 
 /** What can be put in a land, by name. */
 export const PIXEL_THING_OPTIONS = PIXEL_THING_SORTS.map((value) => ({
