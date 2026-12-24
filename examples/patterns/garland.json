@@ -1,0 +1,216 @@
+{
+	"name": "Garland",
+	"note": "A wreath of two plants, one for its leaves and one for its flowers, without the shadows of plants behind (`shadows` at 0), so its middle is empty: room for a name or a date.",
+	"v": 10,
+	"pattern": {
+		"kind": "botanical",
+		"size": 170,
+		"count": 6,
+		"angle": -30,
+		"colors": [
+			"#0e2023",
+			"#447c67",
+			"#93b087",
+			"#e9b9a0",
+			"#c4513b",
+			"#f4e6c6"
+		],
+		"variant": "wreath",
+		"cellGap": 0.08,
+		"seed": 3,
+		"botanical": {
+			"species": [
+				{
+					"id": "s1",
+					"plantName": "laurel",
+					"share": 1,
+					"leafOrder": "alternate",
+					"leafSpacing": 0.36,
+					"leafAngle": 52,
+					"arch": 0.5,
+					"stemThickness": 1,
+					"stemColorNumber": 2,
+					"leaves": [
+						{
+							"id": "l1",
+							"share": 1,
+							"form": "blade",
+							"sizeScale": 1,
+							"width": 0.42,
+							"belly": 0.42,
+							"tip": 0.6,
+							"partCount": 5,
+							"cutDepth": 0.5,
+							"sharpness": 0.4,
+							"teeth": 0,
+							"arch": 0.35,
+							"fold": 0.45,
+							"colorNumber": 2,
+							"shadeColorNumber": 0,
+							"backColorNumber": 0
+						},
+						{
+							"id": "l2",
+							"share": 0.3,
+							"form": "blade",
+							"sizeScale": 1,
+							"width": 0.42,
+							"belly": 0.42,
+							"tip": 0.6,
+							"partCount": 5,
+							"cutDepth": 0.5,
+							"sharpness": 0.4,
+							"teeth": 0,
+							"arch": 0.35,
+							"fold": 0.45,
+							"colorNumber": 3,
+							"shadeColorNumber": 0,
+							"backColorNumber": 0
+						}
+					],
+					"flowers": [],
+					"berries": [
+						{
+							"id": "b1",
+							"share": 0.5,
+							"form": "berry",
+							"sizeScale": 1,
+							"berryCount": 5,
+							"colorNumber": 5
+						}
+					],
+					"tendrils": []
+				},
+				{
+					"id": "s2",
+					"plantName": "peony",
+					"share": 1,
+					"leafOrder": "alternate",
+					"leafSpacing": 0.45,
+					"leafAngle": 52,
+					"arch": 0.5,
+					"stemThickness": 1,
+					"stemColorNumber": 3,
+					"leaves": [
+						{
+							"id": "l1",
+							"share": 1,
+							"form": "lobed",
+							"sizeScale": 1,
+							"width": 0.62,
+							"belly": 0.5,
+							"tip": 0.6,
+							"partCount": 3,
+							"cutDepth": 0.6,
+							"sharpness": 0.8,
+							"teeth": 0,
+							"arch": 0.3,
+							"fold": 0.4,
+							"colorNumber": 3,
+							"shadeColorNumber": 0,
+							"backColorNumber": 0
+						},
+						{
+							"id": "l2",
+							"share": 0.3,
+							"form": "lobed",
+							"sizeScale": 1,
+							"width": 0.62,
+							"belly": 0.5,
+							"tip": 0.6,
+							"partCount": 3,
+							"cutDepth": 0.6,
+							"sharpness": 0.8,
+							"teeth": 0,
+							"arch": 0.3,
+							"fold": 0.4,
+							"colorNumber": 2,
+							"shadeColorNumber": 0,
+							"backColorNumber": 0
+						}
+					],
+					"flowers": [
+						{
+							"id": "f1",
+							"share": 0.9,
+							"form": "open",
+							"sizeScale": 1.6,
+							"tilt": 0.6,
+							"cup": 0.36,
+							"closedShare": 0.25,
+							"petals": [
+								{
+									"id": "p1",
+									"form": "notched",
+									"petalCount": 8,
+									"reach": 1,
+									"width": 1.35,
+									"turn": 0,
+									"colorNumber": 4,
+									"footColorNumber": 0,
+									"footReach": 0.5
+								},
+								{
+									"id": "p2",
+									"form": "frilled",
+									"petalCount": 7,
+									"reach": 0.82,
+									"width": 1.25,
+									"turn": 0,
+									"colorNumber": 4,
+									"footColorNumber": 0,
+									"footReach": 0.5
+								},
+								{
+									"id": "p3",
+									"form": "frilled",
+									"petalCount": 6,
+									"reach": 0.64,
+									"width": 1.2,
+									"turn": 0,
+									"colorNumber": 4,
+									"footColorNumber": 0,
+									"footReach": 0.5
+								},
+								{
+									"id": "p4",
+									"form": "round",
+									"petalCount": 5,
+									"reach": 0.42,
+									"width": 0.98,
+									"turn": 0,
+									"colorNumber": 5,
+									"footColorNumber": 0,
+									"footReach": 0.5
+								}
+							],
+							"heartSize": 0.13,
+							"heartColorNumber": 6,
+							"stamenCount": 14
+						}
+					],
+					"berries": [],
+					"tendrils": [
+						{
+							"id": "t1",
+							"share": 0.2,
+							"sizeScale": 1,
+							"turns": 1.4,
+							"colorNumber": 0
+						}
+					]
+				}
+			],
+			"shadows": [
+				{
+					"id": "d1",
+					"strength": 0,
+					"sizeScale": 1.5,
+					"fullness": 0.5
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}
