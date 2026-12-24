@@ -1,0 +1,76 @@
+{
+	"name": "Sun and moon",
+	"note": "A whole day over one lake in twenty-four seconds: the sun goes down behind the far hills, a crescent moon crosses in its turn, and the snow and the clouds take the color of each hour. Nine colors do it all, five for the sky and four for the land, and a coarse grid mixes them, so every hour is made of the same few.",
+	"v": 10,
+	"pattern": {
+		"kind": "pixelLand",
+		"variant": "lake",
+		"seed": 3273,
+		"size": 5,
+		"count": 2,
+		"height": 0.57,
+		"stray": 0.38,
+		"colors": [
+			"#08304a",
+			"#0f6d86",
+			"#3fb8b0",
+			"#f6e7a1",
+			"#fffbe0",
+			"#06202f",
+			"#0c4350",
+			"#137060",
+			"#46a36b"
+		],
+		"pixelLand": {
+			"hour": 19,
+			"horizon": 0.65,
+			"mist": 0.55,
+			"snowCover": 0.2,
+			"starAmount": 0.49,
+			"growth": 0.79,
+			"waterStir": 0.45,
+			"ditherGrid": "checks"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "pixelLand.dayShift",
+				"keys": [
+					{
+						"id": "dayShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "dayShift-1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
