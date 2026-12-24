@@ -19,6 +19,12 @@ describe("the page of each kind", () => {
 		}
 	});
 
+	// `/patterns/examples` is the examples'.
+	it("is never called examples", () => {
+		expect(kindOfSlug("examples")).toBeNull();
+		expect(kindOfSlug("example")).toBeNull();
+	});
+
 	it("is found however its address is written, and an unknown one is of no kind", () => {
 		expect(kindOfSlug("Heat_Map")).toBe("heatmap");
 		expect(kindOfSlug("nuindustrial")).toBe("nuIndustrial");
@@ -104,7 +110,7 @@ describe("the page of each kind", () => {
 	it("is in the site map, where the same script puts it", () => {
 		const listed = [...readFileSync("public/sitemap.xml", "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)]
 			.map(([, address]) => address)
-			.filter((address) => address.startsWith(`${APP_URL}/patterns/`));
+			.filter((address) => /\/patterns\/(?!examples\b)/.test(address));
 		expect(listed.sort()).toEqual(
 			PAGES.map(({ kind }) => `${APP_URL}${addressOfKind(kind)}`).sort(),
 		);

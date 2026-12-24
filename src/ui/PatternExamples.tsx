@@ -1,7 +1,9 @@
+import { useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import type { TPatternMotion } from "#/doc/patternMotion";
 import { patternKindOf } from "#/doc/patterns";
+import { addressOfExample } from "#/editor/exampleLinks";
 import {
 	EXAMPLES_IN_ROW,
 	exampleInHand,
@@ -36,6 +38,7 @@ const RowTile = ({ example, isInHand, onPick }: IRowTileProps) => {
 			name={example.name}
 			label={saidOfExample(example)}
 			isPicked={isInHand}
+			href={addressOfExample(example)}
 			onPick={() => onPick(example)}
 		>
 			<ExamplePicture example={example} isNear={isNear} />
@@ -59,7 +62,10 @@ interface IPatternExamplesProps {
  * its own between lines, titled as a section is.
  */
 export const PatternExamples = ({ settings, motion, onPick, onHold }: IPatternExamplesProps) => {
-	const [isOpen, setIsOpen] = useState(false);
+	// Open at once where the address asked for all of them (`/patterns/examples`).
+	const [isOpen, setIsOpen] = useState(
+		useLocation({ select: ({ state }) => state.opensExamples ?? false }),
+	);
 	const query = usePanelFilter();
 	const kind = patternKindOf(settings.kind);
 	const inHand = exampleInHand(PATTERN_EXAMPLES, settings, motion);

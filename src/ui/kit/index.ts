@@ -3,7 +3,15 @@
  * component library and the icon set, so nothing outside this folder imports either.
  */
 
-export { Button, IconButton, IconButtonGroup, LinkButton, PageButton } from "./Button";
+export { AddressButton } from "./AddressButton";
+export {
+	Button,
+	IconButton,
+	IconButtonGroup,
+	IconPageButton,
+	LinkButton,
+	PageButton,
+} from "./Button";
 export { CommandPalette, type IPaletteItem } from "./CommandPalette";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { Dialog } from "./Dialog";

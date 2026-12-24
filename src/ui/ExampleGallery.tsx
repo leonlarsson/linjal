@@ -10,11 +10,21 @@ import {
 } from "react";
 
 import { PATTERN_FAMILIES, type TPatternFamily } from "#/doc/patterns";
+import { addressOfExample } from "#/editor/exampleLinks";
 import { type IPatternExample, mixedExamples } from "#/editor/patternExamples";
 import { keepOnHotReload } from "#/lib/hot";
 
 import { ExamplePicture, saidOfExample } from "./ExamplePicture";
-import { Button, Dialog, Hint, LabeledSwitch, matchesFilter, SearchField, Tabs } from "./kit";
+import {
+	AddressButton,
+	Button,
+	Dialog,
+	Hint,
+	LabeledSwitch,
+	matchesFilter,
+	SearchField,
+	Tabs,
+} from "./kit";
 import { heldWords, useHeld } from "./PatternHolds";
 import { useIsNear } from "./useIsNear";
 import { useMediaQuery } from "./useMediaQuery";
@@ -77,16 +87,16 @@ const Tile = memo(
 		const moves = example.seconds > 0;
 		useEffect(() => () => window.clearTimeout(resting.current), []);
 		return (
-			<button
+			<AddressButton
 				ref={tile}
-				type="button"
+				href={addressOfExample(example)}
 				className={styles.tile}
 				data-example={example.id}
 				data-moves={moves || undefined}
 				aria-label={saidOfExample(example)}
 				aria-pressed={isInHand}
 				tabIndex={isStop ? 0 : -1}
-				onClick={() => onPick(example)}
+				onPick={() => onPick(example)}
 				onPointerEnter={(event) => {
 					if (event.pointerType !== "touch" && moves) {
 						resting.current = window.setTimeout(() => onPlay(example.id), REST_MS);
@@ -115,7 +125,7 @@ const Tile = memo(
 
 					<span className={styles.kind}>{example.kindName}</span>
 				</span>
-			</button>
+			</AddressButton>
 		);
 	},
 );
