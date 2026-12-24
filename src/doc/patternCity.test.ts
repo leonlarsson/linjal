@@ -74,7 +74,7 @@ const STYLES = (patternKindOf("isometricCity").variants ?? []).map(({ value }) =
 
 describe("an isometric city", () => {
 	it.each(STYLES)("changes by every setting along all of its way, as %s", (variant) => {
-		const settings = { ...start(), variant };
+		const settings = { ...start(), size: 64, variant };
 		for (const one of ownSettingsOf("isometricCity")) {
 			if (one.whyOff?.(settings)) {
 				continue;
@@ -87,7 +87,7 @@ describe("an isometric city", () => {
 	});
 
 	it("changes by every setting of what's put in it", () => {
-		const settings = start();
+		const settings = { ...start(), size: 64 };
 		for (const kind of ["center", "tower", "park", "lake"]) {
 			const place = newCityPlace(settings.city, "n1", kind, { x: 0.5, y: 0.7 });
 			for (const one of CITY_PLACE_SETTINGS) {
@@ -109,8 +109,12 @@ describe("an isometric city", () => {
 		"has several sorts of its %s, each of which can go and does something",
 		(list) => {
 			const settings = start();
-			// After dark, when all there is to it can be seen, and with room for boats.
-			const night = { ...settings, size: 34, city: { ...settings.city, hour: 21 } };
+			// After dark, when all there is to it can be seen, with blocks enough to deal to.
+			const night = {
+				...settings,
+				size: 40,
+				city: { ...settings.city, hour: 21, blockSize: 2.5 },
+			};
 			const { items, without } = cityListOf(list, night);
 			for (const { id } of items) {
 				expect(pictureOf({ ...night, ...without(id) }), id).not.toBe(pictureOf(night));
@@ -150,7 +154,9 @@ describe("an isometric city", () => {
 			return g > 150 && r < 90 && b < 90;
 		};
 		const greenIn = (places: TSettings["city"]["places"]) =>
-			outlinesOf({ ...settings, city: { ...settings.city, places, colorSets } }).filter(isGreen);
+			outlinesOf({ ...settings, city: { ...settings.city, hour: 12, places, colorSets } }).filter(
+				isGreen,
+			);
 		const near = greenIn([{ ...center, reach: 0.3 }, ...rest]).length;
 		expect(near).toBeGreaterThan(10);
 		expect(greenIn([{ ...center, reach: 1.2 }, ...rest]).length).toBeGreaterThan(near * 1.5);

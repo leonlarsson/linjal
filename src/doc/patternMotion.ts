@@ -650,6 +650,52 @@ const swaying = (
 
 const DRAW_SHIFT = "oneLine.drawShift";
 
+const CITY_HOUR = "city.hour";
+/**
+ * How a city's day goes by: by which hour it has come how far, as a share of it. Noon and the
+ * dead of night are over sooner than dawn, and dusk, the best of it, has the most time.
+ */
+const DAY_PACE = [
+	{ hour: 4, share: 0 },
+	{ hour: 8, share: 0.18 },
+	{ hour: 14.5, share: 0.36 },
+	{ hour: 21.5, share: 0.79 },
+	{ hour: 28, share: 1 },
+];
+const [DAWN] = DAY_PACE;
+
+/** How many days have gone by at an hour, counted from a dawn. */
+const daysAt = (hour: number) => {
+	const day = Math.floor((hour - DAWN.hour) / 24);
+	const own = hour - day * 24;
+	const next = Math.max(
+		DAY_PACE.findIndex((one) => one.hour > own),
+		1,
+	);
+	const [from, to] = [DAY_PACE[next - 1], DAY_PACE[next]];
+	return day + from.share + ((to.share - from.share) * (own - from.hour)) / (to.hour - from.hour);
+};
+
+/** From an hour on through so many days over the loop, at the pace of `DAY_PACE`. */
+const daysFrom = (from: number, days: number, duration: number) => {
+	const start = daysAt(from);
+	const to = from + days * 24;
+	const between = Array.from({ length: days + 2 }, (_, day) =>
+		DAY_PACE.slice(1).map(({ hour }) => hour + (day - 1) * 24),
+	)
+		.flat()
+		.filter((hour) => hour > from + 0.01 && hour < to - 0.01);
+	return {
+		property: CITY_HOUR,
+		keys: [from, ...between, to].map((value, at) => ({
+			id: `${CITY_HOUR}-${at}`,
+			time: ((daysAt(value) - start) / days) * duration,
+			value,
+			ease: "linear" as const,
+		})),
+	};
+};
+
 const roundTo = (value: number, step: number) => Math.round(value / step) * step;
 
 export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
@@ -820,17 +866,32 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		1,
 	),
-	going(
-		{
-			id: "day",
-			name: "Day",
-			hint: "The sun goes round, night falls, and the lights come on.",
-			property: "city.hour",
-			lengthFor: () => 20,
-			whyOff: ({ kind }) => (kind === "isometricCity" ? null : "Only Isometric city has a day."),
+	{
+		id: "day",
+		name: "Day",
+		hint: "The sun goes round, night falls, and the lights come on. It takes its time at dusk.",
+		property: CITY_HOUR,
+		lengthFor: () => 24,
+		whyOff: ({ kind }) => (kind === "isometricCity" ? null : "Only Isometric city has a day."),
+		trackFor: ({ city }, duration, { speed }) => daysFrom(city.hour, speed, duration),
+		tuneOf: ({ keys }, _settings, duration) => {
+			const [first, last] = [keys[0]?.value, keys.at(-1)?.value];
+			const speed = Math.round(((last as number) - (first as number)) / 24);
+			if (!(speed >= 1)) {
+				return null;
+			}
+			const own = daysFrom(first as number, speed, duration).keys;
+			const isOwn =
+				own.length === keys.length &&
+				own.every(
+					({ time, value }, at) =>
+						Math.abs(time - keys[at].time) < 1e-4 &&
+						Math.abs(value - (keys[at].value as number)) < 1e-4 &&
+						keys[at].ease === "linear",
+				);
+			return isOwn ? { speed, amount: 0 } : null;
 		},
-		24,
-	),
+	},
 	{
 		id: "draw",
 		name: "Draw",

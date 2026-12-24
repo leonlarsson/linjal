@@ -67,7 +67,7 @@ export const windowPart = (at: number, share: number) =>
 	part(`window${at}|${share}`, (colors) => colors.windowAt(at, share));
 
 export const lampPart = (at: number, isNear: boolean) =>
-	part(`lamp${at}${isNear}`, (colors) => colors.lampAt(at, isNear ? 0.28 : 0.18));
+	part(`lamp${at}${isNear}`, (colors) => colors.lampAt(at, isNear ? 0.5 : 0.27));
 
 export const beaconPart = (at: number, share: number) =>
 	part(`beacon${at}|${share}`, (colors) => colors.beaconAt(at, share));
