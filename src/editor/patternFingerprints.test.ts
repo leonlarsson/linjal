@@ -1222,31 +1222,59 @@ const fingerprintOf = (picture: IPatternPicture) => {
 		}
 	};
 	collect(doc);
-	const plain = (text: string) => text.replace(/[\w-]+/g, (word) => ids.get(word) ?? word);
-	const text = JSON.stringify(doc, (key, value) => {
-		// A group's settings aren't what's drawn: a new setting whose default draws as before
-		// shouldn't fail this.
-		if (key === "pattern") {
-			return undefined;
+	// Kept, since a point's id is met again at every edge: this runs for thousands of pictures.
+	const kept = new Map<string, string>();
+	const plain = (text: string) => {
+		const before = kept.get(text);
+		if (before !== undefined) {
+			return before;
 		}
+		const now = text.replace(/[\w-]+/g, (word) => ids.get(word) ?? word);
+		kept.set(text, now);
+		return now;
+	};
+	// Written out here rather than by a replacer of JSON.stringify()'s, which takes twice as long.
+	const textOf = (value: unknown): string => {
 		if (typeof value === "number") {
-			return Math.round(value * 1000) / 1000;
+			return JSON.stringify(Math.round(value * 1000) / 1000);
 		}
 		if (typeof value === "string") {
-			return plain(value);
+			return JSON.stringify(plain(value));
 		}
-		if (value && typeof value === "object" && !Array.isArray(value)) {
+		if (Array.isArray(value)) {
+			return `[${value.map((item) => (item === undefined ? "null" : textOf(item))).join(",")}]`;
+		}
+		if (value && typeof value === "object") {
 			// A surface's key is its edges' ids sorted, which is another order each time: sorted
-			// again once they're plain, and the surfaces in the order of their keys.
-			return Object.fromEntries(
-				Object.entries(value)
-					.map(([k, v]): [string, unknown] => [plain(k).split("+").sort().join("+"), v])
-					.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-			);
+			// again once they're plain, and the surfaces in the order of their keys. A group's
+			// settings aren't what's drawn: a new setting whose default draws as before shouldn't
+			// fail this.
+			return `{${Object.entries(value)
+				.filter(([key, inner]) => key !== "pattern" && inner !== undefined)
+				.map(([key, inner]): [string, unknown] => {
+					const name = plain(key);
+					return [name.includes("+") ? name.split("+").sort().join("+") : name, inner];
+				})
+				.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+				.map(([key, inner]) => `${JSON.stringify(key)}:${textOf(inner)}`)
+				.join(",")}}`;
 		}
-		return value;
-	});
-	return createHash("sha256").update(text).digest("hex").slice(0, 16);
+		return JSON.stringify(value);
+	};
+	return createHash("sha256").update(textOf(doc)).digest("hex").slice(0, 16);
+};
+
+const taken = new Map<string, string>();
+
+/**
+ * A picture's fingerprint, taken once for pictures that are asked for alike: many here are, as
+ * what goes out and comes back is halfway each way.
+ */
+const takenOf = (picture: IPatternPicture) => {
+	const asked = JSON.stringify(picture);
+	const fingerprint = taken.get(asked) ?? fingerprintOf(picture);
+	taken.set(asked, fingerprint);
+	return fingerprint;
 };
 
 const COLORINGS = ["gradient", "palette", "tiled", "facets"] as const;
@@ -3775,9 +3803,7 @@ describe("what links draw", () => {
 
 	// Hundreds of pictures: a few seconds here, longer on a slower machine.
 	it("stays as it was for this version of the generator", { timeout: 180_000 }, () => {
-		const now = Object.fromEntries(
-			PICTURES.map(([name, picture]) => [name, fingerprintOf(picture)]),
-		);
+		const now = Object.fromEntries(PICTURES.map(([name, picture]) => [name, takenOf(picture)]));
 		if (process.env.FINGERPRINTS) {
 			console.log(JSON.stringify(now, null, "\t"));
 		}
@@ -3794,9 +3820,7 @@ describe("what links draw", () => {
 	});
 
 	it("repeats as it did, for each kind that can", { timeout: 60_000 }, () => {
-		const now = Object.fromEntries(
-			REPEATING.map(([name, picture]) => [name, fingerprintOf(picture)]),
-		);
+		const now = Object.fromEntries(REPEATING.map(([name, picture]) => [name, takenOf(picture)]));
 		if (process.env.FINGERPRINTS) {
 			console.log(JSON.stringify(now, null, "\t"));
 		}
@@ -3812,7 +3836,7 @@ describe("what links draw", () => {
 		const now: Record<string, string> = {};
 		for (const [name, held] of MOVING) {
 			for (const share of MOMENTS) {
-				now[`${name} at ${share}`] = fingerprintOf(movingAt(held, share));
+				now[`${name} at ${share}`] = takenOf(movingAt(held, share));
 			}
 			expect(
 				new Set(MOMENTS.map((share) => now[`${name} at ${share}`])).size,

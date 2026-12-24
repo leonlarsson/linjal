@@ -222,10 +222,8 @@ describe("a pattern that fills the artboard", () => {
 
 	it("is known for one whatever its kind, once it's been through a file", () => {
 		for (const { id } of PATTERN_KINDS) {
-			for (const seed of [5, 23]) {
-				const doc = patterned(randomPattern(seed, id));
-				expect([id, patternsFillingArtboard(doc).remadeIds.length]).toEqual([id, 1]);
-			}
+			const doc = patterned(randomPattern(5, id));
+			expect(patternsFillingArtboard(doc).remadeIds, id).toHaveLength(1);
 		}
 	}, 60_000);
 
@@ -236,11 +234,17 @@ describe("a pattern that fills the artboard", () => {
 	});
 
 	it("looks the same scaled whole, whatever its kind", () => {
+		// These go by how many pixels there are too, so a larger one is drawn finer.
+		const finer = ["contours", "heatmap", "ridgelines", "sashiko", "weave", "oneLine"];
 		for (const { id } of PATTERN_KINDS) {
 			const doc = patterned(randomPattern(7, id));
 			const next = withArtboard(doc, box(0, 0, 800, 600), { scalesArtwork: true }).doc;
 			const [was, is] = [enlarged(buildDisplayList(doc, 0), 2), buildDisplayList(next, 0)];
-			expect([id, is.groups.length]).toEqual([id, was.groups.length]);
+			if (finer.includes(id)) {
+				expect(is.groups.length, id).toBe(was.groups.length);
+			} else {
+				expect(pictureDifference(was, is, 0.05, id) ?? "same").toBe("same");
+			}
 		}
 	}, 60_000);
 

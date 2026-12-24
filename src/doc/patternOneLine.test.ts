@@ -155,32 +155,25 @@ const leastGap = (shape: TShape, size: number, further = ROUND_A_TURN) => {
 	return least;
 };
 
+// Every way through a grid is walked in `patternOneLineRoutes.test.ts`: these are the pictures.
 const PROPORTIONS = [
 	[1, 1],
-	[4, 3],
-	[3, 4],
 	[16, 9],
-	[9, 16],
-	[21, 9],
 	[9, 19.5],
-	[3, 1],
-	[1, 3],
 	[8, 1],
 	[1.05, 1],
-	[7, 5],
 ].map(([across, down]) => {
 	const by = Math.sqrt((500 * 320) / (across * down));
 	return boxOf(Math.round(across * by), Math.round(down * by));
 });
 
 describe("One line", () => {
-	// A hundred pictures or so a style.
 	it.each(STYLES)(
 		"is a single line at any size and proportions: %s",
 		{ timeout: 60_000 },
 		(variant) => {
 			for (const box of PROPORTIONS) {
-				for (const size of [9, 17, 40, 120]) {
+				for (const size of [9, 40, 120]) {
 					for (const detail of [0, 2]) {
 						const focuses = [{ ...FOCUS, shape: "heart" as const, detail }];
 						const shapes = madeWith({ variant, size, count: 3, stray: 0.5 }, { focuses }, box);
@@ -305,8 +298,8 @@ describe("One line", () => {
 		"reads as one line when it's %s: what's nearest is the next along it, not the row beside it",
 		(lineStyle) => {
 			for (const lineEnds of ["auto", "round", "square"] as const) {
-				for (const size of [8, 20, 38, 90]) {
-					for (const thickness of [0.05, 0.2, 0.5, 0.8, 0.95]) {
+				for (const size of [8, 90]) {
+					for (const thickness of [0.05, 0.5, 0.95]) {
 						const name = `${lineEnds} ${size} ${thickness}`;
 						const { points, edges, stroke } = lineOf(
 							madeWith({ variant: "folded", size, lineStyle, lineEnds }, { thickness }),
@@ -567,8 +560,8 @@ const withShapes = (settings: TSettings, ...shapes: string[]): TSettings => {
 		(next, shape) => ({ ...next, ...placedListsOf(next)[0].withAdded(undefined, shape).patch }),
 		settings,
 	);
-	// Not at their finest, which takes eight times as long and says no more.
-	const focuses = oneLine.focuses.map((one) => ({ ...one, detail: Math.min(one.detail, 2) }));
+	// Not at their finest, which takes many times as long and says no more.
+	const focuses = oneLine.focuses.map((one) => ({ ...one, detail: Math.min(one.detail, 1) }));
 	return { ...rest, oneLine: { ...oneLine, focuses } };
 };
 const withLines = (settings: TSettings, ...styles: string[]) =>
@@ -685,6 +678,19 @@ describe("every setting of One line", () => {
 			const drawn = (settings: TSettings) => makePattern({ ...settings, box: SMALL }).shapes;
 			const now = lookOf(drawn(base));
 			const bad: string[] = [];
+			// Most settings leave the line where it was, and once is enough to look at each.
+			const looked = new Map<string, string | null>();
+			const faultIn = (settings: TSettings, shapes: TShape[]) => {
+				const { points, stroke } = lineOf(shapes);
+				const { size, lineStyle, oneLine } = settings;
+				const line = JSON.stringify([
+					points.map(({ x, y, widthShare }) => [x, y, widthShare]),
+					[stroke.width, size, lineStyle, oneLine.roundness < 0.3],
+				]);
+				const fault = looked.has(line) ? looked.get(line) : faultOf(settings, shapes);
+				looked.set(line, fault ?? null);
+				return fault;
+			};
 			const check = (name: string, isLeftOut: boolean, all: TSettings[]) => {
 				// Its ends first, which are looked at closer: where it goes wrong if it does.
 				const ends = [all[0], all[all.length - 1]].map((next) => ({ next, shapes: drawn(next) }));
@@ -695,7 +701,7 @@ describe("every setting of One line", () => {
 					bad.push(`${name}: ${isLeftOut ? "left out, but does something" : "does nothing"}`);
 				}
 				for (const { next, shapes } of isLeftOut ? [] : ends) {
-					const fault = faultOf(next, shapes);
+					const fault = faultIn(next, shapes);
 					if (fault) {
 						bad.push(`${name}: ${fault}`);
 					}

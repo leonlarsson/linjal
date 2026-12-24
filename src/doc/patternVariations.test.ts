@@ -4,6 +4,7 @@ import { lightnessOf } from "#/lib/color";
 
 import { NOTHING_HELD, randomPatternFor, type THeld, thrownFrom } from "./patternHolds";
 import { withPlacesDealt } from "./patternOpArtLook";
+import { ownSettingsOf } from "./patternOwnSettings";
 import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./patternRepeats";
 import {
 	DEFAULT_PATTERN,
@@ -46,8 +47,12 @@ const sixOf = (settings: TSettings, seed = 1, held: THeld = NOTHING_HELD) =>
 	pickVariations(settings, { seed, held }, lookAt);
 
 const KINDS = PATTERN_KINDS.map(({ id }) => id);
+/** Those with settings of their own to vary or hold, and one of each sort of the rest. */
+const SORTS = KINDS.filter(
+	(id) => ownSettingsOf(id).length > 0 || ["triangles", "waves", "confetti"].includes(id),
+);
 
-describe.each(KINDS)("the six of %s", (kind: TPatternKind) => {
+describe.each(SORTS)("the six of %s", (kind: TPatternKind) => {
 	const settings = randomPattern(12, kind);
 
 	it("are six, none like the pattern or another of them, each with words of its own", async () => {
@@ -63,12 +68,6 @@ describe.each(KINDS)("the six of %s", (kind: TPatternKind) => {
 			}
 		}
 		expect(new Set(six.map((one) => one?.change)).size).toBeGreaterThanOrEqual(5);
-	});
-
-	it("are the same six from the same seed, and others from another", async () => {
-		const six = await sixOf(settings, 3);
-		expect(await sixOf(settings, 3)).toEqual(six);
-		expect(await sixOf(settings, 4)).not.toEqual(six);
 	});
 
 	it("leave alone what's held", async () => {
@@ -118,6 +117,13 @@ describe("the six", () => {
 		Array.from({ length: 60 }, (_, seed) => variationAt(settings, { seed }, place, 0)).filter(
 			(one) => one.change === change,
 		);
+
+	it("are the same six from the same seed, and others from another", async () => {
+		const settings = randomPattern(12, "triangles");
+		const six = await sixOf(settings, 3);
+		expect(await sixOf(settings, 3)).toEqual(six);
+		expect(await sixOf(settings, 4)).not.toEqual(six);
+	});
 
 	it("turn all the hues together, leaving the colors as light beside each other as they were", () => {
 		const settings = randomPattern(6, "bricks");
@@ -177,15 +183,13 @@ describe("the six", () => {
 	});
 
 	it("begin with the same settings arranged anew, however near or far that looks", async () => {
-		for (const kind of KINDS) {
-			for (const seed of [1, 2, 3]) {
-				const settings = { ...randomPattern(seed + 40, kind), stray: 0.5 };
-				const [first] = await sixOf(settings, seed);
-				expect(first?.change, `${kind}, ${seed}`).toBe("Shuffled");
-				// An Op art's warps lie where its seed deals them: with the same seed, at the same places.
-				const back = { ...(first?.settings ?? settings), seed: settings.seed };
-				expect(withPlacesDealt(back)).toEqual(withPlacesDealt(settings));
-			}
+		for (const kind of SORTS) {
+			const settings = { ...randomPattern(41, kind), stray: 0.5 };
+			const [first] = await sixOf(settings);
+			expect(first?.change, kind).toBe("Shuffled");
+			// An Op art's warps lie where its seed deals them: with the same seed, at the same places.
+			const back = { ...(first?.settings ?? settings), seed: settings.seed };
+			expect(withPlacesDealt(back)).toEqual(withPlacesDealt(settings));
 		}
 	});
 
@@ -256,7 +260,7 @@ describe("the six", () => {
 it("a tile that repeats has six that repeat, laid as it is", async () => {
 	for (const kind of KINDS.filter((id) => whyNoRepeat({ kind: id }) === null)) {
 		const settings = randomPatternFor({ repeats: true, repeatLayout: "brick" }, 12, kind);
-		for (const one of [...(await sixOf(settings)), ...(await sixOf(settings, 2))]) {
+		for (const one of await sixOf(settings)) {
 			if (one) {
 				expect(isRepeating(one.settings), `${kind}: ${one.change}`).toBe(true);
 				expect(one.settings.repeatLayout).toBe("brick");

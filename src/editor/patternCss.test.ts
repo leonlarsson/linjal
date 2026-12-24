@@ -76,7 +76,7 @@ describe("patternCss", () => {
 
 	it("still writes a picture that glows, as an SVG file has it", () => {
 		const { css } = patternCss(pictureOf({ kind: "heatmap", size: 60 }));
-		expect(readBack(css).svg).toMatch(/<filter|<image|<g/);
+		expect(readBack(css).svg).toMatch(/<filter/);
 	});
 
 	it("gives the file that can be used in its place its own color", () => {

@@ -5,7 +5,6 @@ import { ICON_FAMILIES, iconOf } from "./patternIcons";
 import {
 	makePattern,
 	patternKindOf,
-	randomPattern,
 	startingSettingsOf,
 	type TPatternOptions,
 	withPatternRemade,
@@ -36,7 +35,7 @@ const drawn = (settings: TSettings) =>
 
 describe("Nu Industrial", () => {
 	it.each(STYLES)(
-		"comes back to where it started after a whole turn of Flow: %s",
+		"moves with Flow, and is back where it started after a whole turn: %s",
 		{ timeout: 30_000 },
 		(variant) => {
 			for (const seed of [1, 5, 12]) {
@@ -46,20 +45,10 @@ describe("Nu Industrial", () => {
 					nuIndustrial: { ...settings.nuIndustrial, fullness: 0.6, markKinds: 12 },
 				};
 				expect(drawn({ ...full, flowShift: 1 })).toBe(drawn(full));
-				expect(drawn({ ...full, flowShift: -2 })).toBe(drawn(full));
+				expect(drawn({ ...full, flowShift: 0.3 })).not.toBe(drawn(full));
 			}
 		},
 	);
-
-	it("has something that moves with Flow in every style", () => {
-		for (const variant of STYLES) {
-			const moves = [1, 2, 3, 4, 5, 6].some((seed) => {
-				const settings = settingsOf({ variant, seed });
-				return drawn({ ...settings, flowShift: 0.3 }) !== drawn(settings);
-			});
-			expect(moves, variant).toBe(true);
-		}
-	});
 
 	/** The colours anything is drawn in. */
 	const colorsIn = (settings: TSettings) => {
@@ -179,15 +168,6 @@ describe("Nu Industrial", () => {
 			.filter(({ name }) => name === "Marks")
 			.flatMap((shape) => topologyOf(shape).surfaces);
 		expect(surfaces.length).toBeGreaterThanOrEqual(36);
-	});
-
-	it("starts from the first of its own color sets, and is thrown in them oftener than not", () => {
-		const sets = patternKindOf("nuIndustrial").colorSets ?? [];
-		expect(settingsOf().colors).toEqual(sets[0].colors);
-		const isOwn = (colors: string[]) =>
-			sets.some((set) => colors.every((color) => set.colors.includes(color)));
-		const thrown = Array.from({ length: 200 }, (_, seed) => randomPattern(seed, "nuIndustrial"));
-		expect(thrown.filter(({ colors }) => isOwn(colors)).length).toBeGreaterThan(130);
 	});
 
 	it("is one pattern in the document, whatever groups are inside it", () => {

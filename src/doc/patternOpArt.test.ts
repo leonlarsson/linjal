@@ -123,7 +123,8 @@ describe("Op art", () => {
 
 		// Checks and dots go by the same as cubes, in one color fewer.
 		it.each(["stripes", "cubes", "tunnel"])("of the whole: %s", (variant) => {
-			const base = { ...start, variant };
+			// Large squares show as much, and are drawn in a third of the time.
+			const base = { ...start, variant, size: 100 };
 			expect(isEachItsOwn([14, 60, 300].map((size) => ({ ...base, size }))), "size").toBe(true);
 			expect(isEachItsOwn(ANGLES.map((angle) => ({ ...base, angle }))), "angle").toBe(true);
 			for (const one of ownSettingsOf("opArt")) {
@@ -212,7 +213,12 @@ describe("Op art", () => {
 	});
 
 	it("leaves the keyframes of Overall strength alone when a warp is added where they're at 0", () => {
-		const key = (id: string, time: number, value: number) => ({ id, time, value, ease: "easeInOut" });
+		const key = (id: string, time: number, value: number) => ({
+			id,
+			time,
+			value,
+			ease: "easeInOut",
+		});
 		const motion = PatternMotionSchema.parse({
 			duration: 4,
 			tracks: [{ property: "opArt.overallStrength", keys: [key("a", 0, 0), key("b", 2, 1)] }],
