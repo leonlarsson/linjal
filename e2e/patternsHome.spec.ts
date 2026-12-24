@@ -154,3 +154,83 @@ test("Show all shows every kind, and coming back finds them out", async ({ page 
 	await page.goBack();
 	await expect(kinds.getByRole("link")).toHaveCount(KIND_COUNT);
 });
+
+test("the examples are others at each load, and the same after a look at one and back", async ({
+	page,
+}) => {
+	// Every row there ever was, by its names; one with nothing in it yet is "".
+	await page.addInitScript(() => {
+		const rows: string[] = [];
+		Object.assign(window, { rows });
+		const look = () => {
+			const list = document.querySelector("#some-examples");
+			const row = list && [...list.children].map((one) => one.textContent?.trim()).join("");
+			if (row !== null && rows.at(-1) !== row) {
+				rows.push(row);
+			}
+			requestAnimationFrame(look);
+		};
+		look();
+	});
+	const examples = page.locator("#some-examples").getByRole("link");
+	await page.goto("/patterns");
+	await expect(examples).toHaveCount(4);
+	const first = await examples.allTextContents();
+	// Their room and then them: none is shown to be swapped for another.
+	expect(await page.evaluate(() => (window as unknown as { rows: string[] }).rows)).toEqual([
+		"",
+		first.join(""),
+	]);
+
+	await examples.first().click();
+	await expect(page).toHaveURL(/\/patterns\/examples\//);
+	await page.goBack();
+	expect(await examples.allTextContents()).toEqual(first);
+
+	await page.reload();
+	await expect(examples).toHaveCount(4);
+	for (const name of await examples.allTextContents()) {
+		expect(first).not.toContain(name);
+	}
+});
+
+test("a set of colors that has its picture keeps it, and its place, whichever is pressed", async ({
+	page,
+}) => {
+	// Colors that are no set's, and nothing said of motion, as in a link from long ago.
+	const link = Buffer.from(
+		JSON.stringify({
+			v: 15,
+			pattern: { kind: "cubes", seed: 6, colors: ["#101820", "#e06030", "#f0e0c0"] },
+			width: 960,
+			height: 540,
+		}),
+	).toString("base64url");
+	await page.goto(`/patterns#${link}`);
+	await expect.poll(async () => (await kept(page))?.kind).toBe("cubes");
+	await page.goto("/patterns");
+	await isReady(page);
+	const sets = page.getByRole("group", { name: "Colors" }).getByRole("button");
+	const names = () => sets.evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+	const before = await names();
+	expect(before[0]).toBe("Its own colors");
+	await expect(sets.locator("canvas")).toHaveCount(before.length, { timeout: 30_000 });
+	for (const place of [2, 5, 0, 7]) {
+		// The fewest pictures there are at any moment after the press.
+		const fewest = await sets.nth(place).evaluate(async (button) => {
+			const field = button.closest("fieldset");
+			(button as HTMLElement).click();
+			let least = Number.POSITIVE_INFINITY;
+			for (let frame = 0; frame < 30; frame++) {
+				await new Promise(requestAnimationFrame);
+				least = Math.min(least, field?.querySelectorAll("canvas").length ?? 0);
+			}
+			return least;
+		});
+		expect(fewest).toBe(before.length);
+		await expect(sets.nth(place)).toHaveAttribute("aria-pressed", "true");
+	}
+	await page.reload();
+	await isReady(page);
+	expect(await names()).toEqual(before);
+});

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { PATTERN_COLOR_SETS, PATTERN_KINDS } from "#/doc/patterns";
@@ -7,9 +7,10 @@ import { patternToLink } from "./patternLink";
 import {
 	homeColorSets,
 	KINDS_IN_ORDER,
+	keyApartFromColors,
 	offeredPicture,
+	ownColorsOf,
 	randomized,
-	SHOWN_EXAMPLES,
 	withColorSet,
 } from "./patternsHome";
 
@@ -22,7 +23,6 @@ describe("the patterns' start page", () => {
 	it("has a ready-made picture of everything it shows: `node scripts/bake-start-page.mjs` makes those missing", () => {
 		const { settings } = offeredPicture();
 		expect(picturesOf("kinds")).toEqual(PATTERN_KINDS.map(({ id }) => id as string).sort());
-		expect(picturesOf("examples")).toEqual(SHOWN_EXAMPLES.map(({ id }) => id).sort());
 		expect(picturesOf("colors")).toEqual(
 			homeColorSets(settings, settings.colors)
 				.map((_, index) => String(index))
@@ -30,12 +30,8 @@ describe("the patterns' start page", () => {
 		);
 	});
 
-	it("shows every kind once, and examples there are", () => {
+	it("shows every kind once", () => {
 		expect([...KINDS_IN_ORDER].sort()).toEqual(PATTERN_KINDS.map(({ id }) => id).sort());
-		for (const { id, name } of SHOWN_EXAMPLES) {
-			const file = JSON.parse(readFileSync(`examples/patterns/${id}.json`, "utf8"));
-			expect(name).toBe(file.name ?? name);
-		}
 	});
 
 	it("offers a pattern's own colors first, and each set once", () => {
@@ -47,6 +43,23 @@ describe("the patterns' start page", () => {
 		// Colors that are a set's are called by its name.
 		const [, set] = PATTERN_COLOR_SETS;
 		expect(homeColorSets(settings, set.colors)[0].name).toBe(set.name);
+	});
+
+	it("knows a pattern's own colors whichever set it's in, by the steps to it", () => {
+		const offered = offeredPicture();
+		const [ember, forest] = PATTERN_COLOR_SETS.slice(1, 3);
+		const own = ["#101010", "#ff0000", "#00ff00"];
+		const byHand = { ...offered, settings: { ...offered.settings, colors: own } };
+		const inEmber = withColorSet(byHand, ember);
+		const inForest = withColorSet(inEmber, forest);
+		// A set pressed says it's still, where nothing was said of motion: it's the same pattern.
+		expect(keyApartFromColors(inForest)).toBe(keyApartFromColors(byHand));
+		expect(ownColorsOf(inForest, [byHand, inEmber])).toEqual(own);
+		// One that came in a set's colors goes back to those.
+		expect(ownColorsOf(inForest, [inEmber])).toEqual(ember.colors);
+		// What was in hand before it is another pattern, with colors of its own.
+		const other = { ...inEmber, settings: { ...inEmber.settings, seed: 1 } };
+		expect(ownColorsOf(other, [byHand])).toEqual(ember.colors);
 	});
 
 	it("changes the pattern in hand, and only what's asked for", () => {

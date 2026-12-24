@@ -9,8 +9,6 @@ const fileOf = (path: string) => FILES[`./pictures/${path}.webp`];
 
 export const kindPictureOf = (kind: TPatternKind) => fileOf(`kinds/${kind}`);
 
-export const examplePictureOf = (id: string) => fileOf(`examples/${id}`);
-
 /** The pattern a newcomer is offered, for a narrow screen and for a wide one, by their widths. */
 export const OFFERED_FILES = [
 	{ width: 1200, src: fileOf(`offered/${OFFERED.kind}-narrow`) },

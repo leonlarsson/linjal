@@ -65,17 +65,6 @@ export const KINDS_IN_ORDER: TPatternKind[] = [
 	]),
 ];
 
-/** Finished patterns, by their files' names in `examples/patterns/`. */
-export const SHOWN_EXAMPLES = [
-	{ id: "wildflowers", name: "Wildflowers" },
-	{ id: "mirrorball", name: "Mirrorball" },
-	{ id: "night-crossing", name: "Night crossing" },
-	{ id: "canyon", name: "Canyon" },
-];
-
-/** How many there are in all, which `vite.config.ts` counts: the list itself is too much to load for it. */
-export const EXAMPLE_COUNT = import.meta.env?.VITE_EXAMPLE_COUNT ?? "";
-
 /** How many sets of colors there are to press: three rows of four, or two of six on a phone. */
 const SETS_SHOWN = 12;
 

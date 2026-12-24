@@ -32,6 +32,20 @@
 	object-fit: cover;
 }
 
+/* An example's preview without the label along its foot, which is its lowest eighth: a little wider
+   than its room and as far out at both sides, so what's over is the foot. */
+.preview {
+	display: block;
+	width: 125%;
+	height: auto;
+	margin-left: -12.5%;
+}
+
+/* What a picture that's on its way is seen as. */
+.room {
+	background: var(--surface-sunken);
+}
+
 .action {
 	margin-left: auto;
 }

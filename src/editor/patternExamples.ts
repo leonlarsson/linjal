@@ -11,6 +11,7 @@ import {
 import { BackgroundSchema } from "#/doc/schema";
 import { colorWordsOf, toneWordOf } from "#/lib/colorWords";
 
+import { nameOfExample } from "./exampleNames";
 import { DEFAULT_GRID, type IPatternPicture, pictureOfHeld } from "./patternLink";
 import type { TPatternSettings } from "./patterns";
 
@@ -68,12 +69,6 @@ export const pictureOfExample = ({ settings, motion }: IPatternExample): IPatter
 export const groundColorOf = ({ kind, colors }: Pick<TPatternSettings, "kind" | "colors">) =>
 	patternKindOf(kind).ground === "page" ? PAGE_COLOR : colors[0];
 
-/** A name from a file's: "night-tide" is "Night tide". */
-const nameOfId = (id: string) => {
-	const words = id.replace(/-/g, " ");
-	return words.charAt(0).toUpperCase() + words.slice(1);
-};
-
 /** An example from its file: what a list needs to show and find it now, its settings when asked for. */
 export const exampleOf = (id: string, file: IPatternExampleFile): IPatternExample => {
 	const kind = PATTERN_KINDS.find((one) => one.id === file.pattern?.kind)?.id ?? "triangles";
@@ -83,7 +78,7 @@ export const exampleOf = (id: string, file: IPatternExampleFile): IPatternExampl
 	const styleName = entry.variants?.find((one) => one.value === variant)?.label ?? "";
 	const colors = file.pattern?.colors ?? DEFAULT_PATTERN.colors;
 	const seconds = file.motion?.tracks?.length ? (file.motion.duration ?? STILL.duration) : 0;
-	const name = file.name ?? nameOfId(id);
+	const name = nameOfExample(id, file.name);
 	// Marks and lines lie on the first color; what covers the picture is made of them all.
 	const covering = family.id === "strewn" || family.id === "lines" ? colors.slice(0, 1) : colors;
 	let read: Pick<IPatternExample, "settings" | "motion"> | null = null;

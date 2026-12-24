@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+
+import { patternKindOf } from "#/doc/patterns";
+
+import { listExamples } from "../../scripts/listExamples";
+
+import { PATTERN_EXAMPLES } from "./patternExamples";
+import { EXAMPLES_SHOWN, type IListedExample, pickExamples } from "./shownExamples";
+
+const LISTED: IListedExample[] = listExamples();
+
+/** Numbers that look random and are the same each time. */
+const dealtFrom = (seed: number) => {
+	let at = seed;
+	return () => {
+		at = (at * 16807) % 2147483647;
+		return at / 2147483647;
+	};
+};
+
+describe("the examples on the patterns' start page", () => {
+	it("are picked from every one there is, each as its file has it", () => {
+		const known = PATTERN_EXAMPLES.map(({ id, name, kind, seconds }) => ({
+			...{ id, name, kind },
+			moves: seconds > 0,
+		})).sort((one, other) => (one.id < other.id ? -1 : 1));
+		expect(LISTED.map(({ id, name, kind, moves }) => ({ id, name, kind, moves }))).toEqual(known);
+	});
+
+	it("are unlike each other, and two at most move", () => {
+		const seen = new Set<string>();
+		// One run of numbers for all of them: runs from seeds close together begin alike.
+		const random = dealtFrom(20261224);
+		for (let visit = 0; visit < 600; visit++) {
+			const picked = pickExamples(LISTED, random);
+			expect(picked).toHaveLength(EXAMPLES_SHOWN);
+			expect(new Set(picked.map(({ kind }) => kind)).size).toBe(EXAMPLES_SHOWN);
+			expect(new Set(picked.map(({ kind }) => patternKindOf(kind).family)).size).toBe(
+				EXAMPLES_SHOWN,
+			);
+			expect(picked.filter(({ moves }) => moves).length).toBeLessThanOrEqual(2);
+			for (const { id } of picked) {
+				seen.add(id);
+			}
+		}
+		// Every one has its turn.
+		expect(seen.size).toBe(LISTED.length);
+	});
+
+	it("are as many as there can be where they're all alike", () => {
+		const alike = LISTED.filter(({ kind }) => kind === LISTED[0].kind);
+		expect(pickExamples(alike, dealtFrom(1))).toHaveLength(1);
+		expect(pickExamples([])).toEqual([]);
+	});
+});

@@ -5,7 +5,7 @@
  * very documents and patterns they open. Without arguments it bakes all of them; name a shelf, and
  * ids on it, to bake only those:
  *
- *   node scripts/bake-start-page.mjs [templates|large|still|offered|colors|kinds|examples] [id …]
+ *   node scripts/bake-start-page.mjs [templates|large|still|offered|colors|kinds] [id …]
  *
  * Needs the dev server (`pnpm dev`, or E2E_BASE_URL) and ffmpeg. CHROMIUM is a path to a browser,
  * where Playwright has none of its own; OUT another folder to write to.
@@ -48,7 +48,6 @@ const STILLS = {
 	offered: { out: PATTERNS_HOME, width: 1920, quality: 82 },
 	colors: { out: PATTERNS_HOME, width: 184, quality: 80, shape: 16 / 9.4 },
 	kinds: { out: PATTERNS_HOME, width: 540, quality: 80, shape: 1.6 },
-	examples: { out: PATTERNS_HOME, width: 808, quality: 80 },
 };
 /** The offered one is there for a narrow screen too, by its width. */
 const NARROW = 1200;
@@ -94,7 +93,7 @@ try {
 		);
 		const home = await import("/src/editor/patternsHome.ts");
 		const { openingOfKind } = await import("/src/editor/kindShowcase.ts");
-		const { PATTERN_EXAMPLES, pictureOfExample } = await import("/src/editor/patternExamples.ts");
+		const { pictureOfExample } = await import("/src/editor/patternExamples.ts");
 		const { docOfPicture } = await import("/src/editor/patternLink.ts");
 		const { buildDisplayList } = await import("/src/doc/displayList.ts");
 		const { drawDisplayList } = await import("/src/render/drawCanvas.ts");
@@ -132,11 +131,6 @@ try {
 					add("colors", String(index), () => docOfPicture(home.withColorSet(offered, set))),
 				),
 			...home.KINDS_IN_ORDER.map(addKind),
-			...home.SHOWN_EXAMPLES.map(({ id }) =>
-				add("examples", id, () =>
-					docOfPicture(pictureOfExample(PATTERN_EXAMPLES.find((one) => one.id === id))),
-				),
-			),
 		];
 		const made = new Map();
 		const docOf = (key) => {
