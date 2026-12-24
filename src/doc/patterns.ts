@@ -117,7 +117,7 @@ import {
 } from "./patternRepeats";
 import { ridgelinesIn, ridgelinesLook } from "./patternRidgelines";
 import { sashikoIn } from "./patternSashiko";
-import { spectrogramIn } from "./patternSpectrogram";
+import { finestSoundSize, spectrogramIn } from "./patternSpectrogram";
 import {
 	PICTURED_SPECTROGRAM,
 	spectrogramLook,
@@ -375,6 +375,11 @@ export interface IPatternKind {
 	 * finer than that allows: below that size (`finestSizeIn()`) it draws the same.
 	 */
 	cellsPerSquare?: number;
+	/** That size itself, for a kind with room for another number of them. */
+	finestSize?: (
+		settings: Pick<TPatternOptions, "spectrogram">,
+		area: { width: number; height: number },
+	) => number;
 	/**
 	 * Which way a mood (`doc/patternMoods.ts`) moves this kind's settings, where it isn't the way it
 	 * moves them on most: 1 up with it, -1 down, 0 not at all.
@@ -1301,6 +1306,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		randomSizes: [3, 5],
 		sizeRange: [2, 24],
 		sizeStep: 0.5,
+		finestSize: finestSoundSize,
 		picture: { size: 1.5, spectrogram: PICTURED_SPECTROGRAM },
 		simpleOwn: ["spectrogram.layout", "spectrogram.drawnAs"],
 		// The ground, then from the quietest to the loudest.
@@ -1820,12 +1826,16 @@ export const randomColors = (seed: number): string[] => {
 	);
 };
 
-/** The smallest size that still changes a kind's picture in a box this large, 0 where any does. */
+/** The smallest size that still changes a pattern in a picture this large, 0 where any does. */
 export const finestSizeIn = (
-	kind: TPatternKind,
+	settings: Pick<TPatternOptions, "kind" | "margin" | "spectrogram">,
 	{ width, height }: { width: number; height: number },
 ) => {
-	const { cellsPerSquare } = patternKindOf(kind);
+	const { cellsPerSquare, finestSize } = patternKindOf(settings.kind);
+	if (finestSize) {
+		const inside = (length: number) => Math.max(length - settings.margin * 2, 1);
+		return finestSize(settings, { width: inside(width), height: inside(height) });
+	}
 	return cellsPerSquare ? Math.sqrt((width * height * cellsPerSquare) / MOST_CELLS) : 0;
 };
 

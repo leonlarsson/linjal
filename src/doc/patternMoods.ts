@@ -177,7 +177,7 @@ const partOf = (
 		case "size": {
 			const [smallest, largest] = kind.randomSizes;
 			const [least, limit] = kind.sizeRange ?? SIZE_LIMITS;
-			const finest = Math.max(smallest * 0.75, least, finestSizeIn(kind.id, picture));
+			const finest = Math.max(smallest * 0.75, least, finestSizeIn(settings, picture));
 			return partBetween(
 				settings.size,
 				[finest, Math.max(Math.min(largest * 1.7, limit), finest * 1.5)],

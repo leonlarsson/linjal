@@ -153,10 +153,26 @@ interface IMade {
 	isDots: boolean;
 }
 
-/** The size of a cell in px: no finer than there's room for `most` of them. */
-const cellSizeOf = ({ box, size, spectrogram }: TOptions, most: number) => {
-	const area = (box.maxX - box.minX) * (box.maxY - box.minY);
-	return Math.max(size, Math.sqrt(area / (most * spectrogram.cellStretch)), 1);
+/** The smallest cells there's room for, in px: a round one, which takes less room, goes finer. */
+export const finestSoundSize = (
+	{ spectrogram }: Pick<TOptions, "spectrogram">,
+	{ width, height }: { width: number; height: number },
+) => {
+	const { drawnAs, layout, roundSize, cellStretch } = spectrogram;
+	const across = Math.min(width, height) * roundSize;
+	const isRound = layout === "round";
+	const area = isRound ? Math.min(width * height, across * across) : width * height;
+	const most = drawnAs === "cells" ? MOST_SOUND_CELLS : MOST_SOUND_MARKS;
+	// Round, what's drawn is as wide as it's tall whatever a cell of the sound is, but for rays.
+	const wide = isRound && drawnAs !== "lines" ? 1 : cellStretch;
+	return Math.max(Math.sqrt(area / (most * wide)), 1);
+};
+
+/** The size of a cell in px. */
+const cellSizeOf = (options: TOptions) => {
+	const { minX, minY, maxX, maxY } = options.box;
+	const finest = finestSoundSize(options, { width: maxX - minX, height: maxY - minY });
+	return Math.max(options.size, finest);
 };
 
 /** A straight one's cells: lanes under each other, with a little ground between them. */
@@ -330,19 +346,17 @@ const madeOf = (options: TOptions): IMade => {
 	const { drawnAs, layout, colorSteps: steps } = options.spectrogram;
 	const isRound = layout === "round";
 	const make = (): IMade => {
+		const cell = cellSizeOf(options);
 		// How much of its cell a mark fills, from a hairline to more than all of it.
-		const sizesOf = (cell: number, least: number, most: number) =>
+		const sizesOf = (least: number, most: number) =>
 			Array.from({ length: steps }, (_, i) => cell * lerp(least, most, (i + 1) / steps));
 		if (drawnAs === "dots") {
-			const cell = cellSizeOf(options, MOST_SOUND_MARKS);
-			return { marks: dotsOf(options, cell), sizes: sizesOf(cell, 0.16, 1.08), isDots: true };
+			return { marks: dotsOf(options, cell), sizes: sizesOf(0.16, 1.08), isDots: true };
 		}
 		if (drawnAs === "lines") {
-			const cell = cellSizeOf(options, MOST_SOUND_MARKS);
 			const marks = isRound ? raysOf(options, cell) : rowsOf(straightCells(options, cell), steps);
-			return { marks, sizes: sizesOf(cell, 0.1, 0.9), isDots: false };
+			return { marks, sizes: sizesOf(0.1, 0.9), isDots: false };
 		}
-		const cell = cellSizeOf(options, MOST_SOUND_CELLS);
 		const cells = (isRound ? roundCells : straightCells)(options, cell);
 		return {
 			marks: rowsOf(cells, steps),

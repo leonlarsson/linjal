@@ -157,6 +157,7 @@ import {
 	colorsFor,
 	DEFAULT_PATTERN,
 	drawsOwnLines,
+	finestSizeIn,
 	type IColorSet,
 	lineSwitchNameOf,
 	linesAreOn,
@@ -205,6 +206,7 @@ import {
 	type TPatternSettingsMode,
 } from "#/editor/patterns";
 import { mixColors } from "#/lib/color";
+import { round } from "#/lib/math";
 import { drawKindSoon } from "#/render/drawKindSoon";
 
 import { BottomBar } from "./BottomBar";
@@ -3713,6 +3715,16 @@ export const PatternSettings = ({
 	};
 	const simple = simpleSettingsOf(kind);
 	const shows = (setting: TPatternSetting) => uses(setting) && (isAll || simple.includes(setting));
+	// Sizes a picture this large has no room for draw the same, so the slider doesn't offer them.
+	const finestSize = pictureSize && kind.finestSize ? finestSizeIn(settings, pictureSize) : 0;
+	const [leastSize, sizeStep] = [kind.sizeRange?.[0] ?? 6, kind.sizeStep ?? 1];
+	const smallestSize = Math.max(leastSize, Math.floor(finestSize / sizeStep) * sizeStep);
+	const sizeHint = [
+		kind.sizeHint ?? "How large a cell is.",
+		...(finestSize > leastSize
+			? [`In a picture this size it goes no finer than ${round(finestSize, 1)} px.`]
+			: []),
+	].join(" ");
 	const isSetInUse = ({ colors }: IColorSet) => colors.join() === settings.colors.join();
 	const anySets = colorSetsFor(kind.id);
 	const isOwnColors = ![...(kind.colorSets ?? []), ...anySets].some(isSetInUse);
@@ -4117,11 +4129,11 @@ export const PatternSettings = ({
 							<SliderField
 								label={kind.sizeName ?? "Size"}
 								action={keyOf("size", "size")}
-								hint={kind.sizeHint ?? "How large a cell is."}
+								hint={sizeHint}
 								value={settings.size}
-								min={kind.sizeRange?.[0] ?? 6}
+								min={smallestSize}
 								max={kind.sizeRange?.[1] ?? 300}
-								step={kind.sizeStep ?? 1}
+								step={sizeStep}
 								suffix="px"
 								onChange={(size) => change({ size })}
 							/>
