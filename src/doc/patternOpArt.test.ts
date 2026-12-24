@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { seededRandom } from "#/lib/math";
 
 import { shuffled } from "./patternHolds";
+import { PatternMotionSchema, settingsAt, withSettingsEdit } from "./patternMotion";
 import type { TWarp } from "./patternOpArt";
 import { sheetOf } from "./patternOpArtFigures";
 import { tunnelIn } from "./patternOpArtTunnel";
@@ -208,6 +209,23 @@ describe("Op art", () => {
 		// One that's turned down but not off is as someone set it.
 		const low = { ...start, opArt: { ...start.opArt, overallStrength: 0.3 } };
 		expect(placedListsOf(low)[0].withAdded().patch.opArt?.overallStrength).toBe(0.3);
+	});
+
+	it("leaves the keyframes of Overall strength alone when a warp is added where they're at 0", () => {
+		const key = (id: string, time: number, value: number) => ({ id, time, value, ease: "easeInOut" });
+		const motion = PatternMotionSchema.parse({
+			duration: 4,
+			tracks: [{ property: "opArt.overallStrength", keys: [key("a", 0, 0), key("b", 2, 1)] }],
+		});
+		const shown = settingsAt(START, motion, 0);
+		expect(shown.opArt.overallStrength).toBe(0);
+		const next = { ...shown, ...placedListsOf(shown)[0].withAdded().patch };
+		const edit = withSettingsEdit(START, motion, shown, next, 0);
+		expect(edit.motion).toEqual(motion);
+		expect(edit.settings.opArt).toMatchObject({
+			overallStrength: START.opArt.overallStrength,
+			warps: next.opArt.warps,
+		});
 	});
 
 	it("winds a tunnel that's added, and every one of several that are thrown", () => {

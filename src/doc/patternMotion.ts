@@ -329,6 +329,14 @@ export const withKeyClicked = <T extends Omit<TPatternOptions, "box">>(
 };
 
 /**
+ * Whether it's the warp or tunnel just added that raised Overall strength from 0, not someone
+ * setting it. With keyframes it's only at 0 for now, and one more there would spoil its rise.
+ */
+const isRaisedByAdding = ({ opArt: before }: TSettings, { opArt: after }: TSettings) =>
+	before.overallStrength === 0 &&
+	after.warps.length + after.tunnels.length > before.warps.length + before.tunnels.length;
+
+/**
  * An edit of the settings as they're shown at `time`: a setting with keyframes changes by a
  * keyframe there, as a keyframed field does in the editor; the rest change the settings
  * themselves. Returns both, each the very one given when it's unchanged.
@@ -352,7 +360,10 @@ export const withSettingsEdit = <T extends Omit<TPatternOptions, "box">>(
 		if (value === null) {
 			continue;
 		}
-		if (JSON.stringify(value) !== JSON.stringify(settingValue(shown, property))) {
+		if (
+			JSON.stringify(value) !== JSON.stringify(settingValue(shown, property)) &&
+			!(property === "opArt.overallStrength" && isRaisedByAdding(shown, next))
+		) {
 			moved = withKey(moved, property, time, value);
 		}
 		// What a keyframed setting is without its keyframes stays as it was.
