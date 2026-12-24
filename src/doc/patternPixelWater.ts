@@ -88,24 +88,26 @@ export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 		shoal: palette.rampOf("shoal", 0) ?? SKY,
 		bottom: palette.rampOf("bottom", 0) ?? SKY,
 	};
-	const over = new Float32Array(columns);
+	const lit = new Float32Array(columns);
 	const held = new Float32Array(columns);
 	const [lies, rags, stony] = [401, 402, 404].map((i) => bumpsField(seed + i));
 	const stones = stonesField(seed + 403);
 	const [ripples, others] = [bumpsField(seed + 81), bumpsField(seed + 81 + 7919)];
 	for (let y = horizon; y < rows; y++) {
 		const near = (y - horizon) / deep;
-		const up = clamp(horizon - 1 - Math.floor((y - horizon) * 1.35), 0, rows - 1);
+		const over = horizon - 1 - Math.floor((y - horizon) * 1.35);
+		// Past the top of the picture a mirror turns back, as if the sky went on.
+		const up = clamp(still > 0.5 ? Math.abs(over) : over, 0, rows - 1);
 		const push = swayAt(scene, y);
 		const long = unit * (0.06 + near * 0.16);
 		for (let x = 0; x < columns; x++) {
-			over[x] = lightnessAt(scene, up * columns + clamp(x + push, 0, columns - 1));
+			lit[x] = lightnessAt(scene, up * columns + clamp(x + push, 0, columns - 1));
 		}
 		// Water runs what it holds together, so single trees far off don't show in it.
 		for (let x = 0; x < columns; x++) {
 			let sum = 0;
 			for (let i = -blur; i <= blur; i++) {
-				sum += over[clamp(x + i, 0, columns - 1)];
+				sum += lit[clamp(x + i, 0, columns - 1)];
 			}
 			held[x] = sum / (blur * 2 + 1);
 		}

@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { ownPatch, ownSettingsOf, placedListsOf } from "./patternOwnSettings";
 import type { TPatternOptions } from "./patternParts";
+import { thingsIn } from "./patternPixelDealt";
 import { paintPixelLand, standsOf } from "./patternPixelLand";
 import { screenPlaceOf } from "./patternPixelScreen";
-import { LAND_STYLES, thingsIn } from "./patternPixelThings";
+import { LAND_STYLES } from "./patternPixelThings";
 import {
 	DEFAULT_PATTERN,
 	makePattern,

@@ -1,7 +1,7 @@
 import { clamp, lerp } from "#/lib/math";
 
 import { type TPatternOptions, throwOfId } from "./patternParts";
-import type { IScene } from "./patternPixelScene";
+import { type IScene, skyToneAt } from "./patternPixelScene";
 import { SKY } from "./patternPixelScreen";
 import { bumpsField, chanceOf, waveOf } from "./patternPixelSprites";
 import { drifting } from "./patternPixelTime";
@@ -100,12 +100,19 @@ export const paintOvercast = (scene: IScene, clouds: Float32Array, { id, cover: 
 	for (let y = 0; y < Math.min(horizon + 1, screen.rows); y++) {
 		for (let x = 0; x < columns; x++) {
 			if (share < 1) {
+				// In long banks, closer together down by the horizon.
 				const heap = drifting(flow, unit * CLOUD_DRIFT, (by) =>
-					billows(((x - by) / unit) * 1.5, (y / unit) * 3.6),
+					billows(((x - by) / unit) * 1.25, (y / unit) * (4 + (y / horizon) * 4)),
 				);
-				if (heap > 0.24 + share * 0.56) {
+				const inside = (0.24 + share * 0.56 - heap) / 0.1;
+				if (inside <= 0) {
 					continue;
 				}
+				// It thins out at its edges, and before open sky it's never the darker of the two.
+				const sky = skyToneAt(scene, y) * screen.steps[SKY];
+				const own = Math.max(clouds[y * columns + x], sky + 0.7);
+				screen.set(x, y, SKY, inPatches(lerp(sky + 0.4, own, Math.min(inside, 1)), 0.26));
+				continue;
 			}
 			screen.set(x, y, SKY, inPatches(clouds[y * columns + x], 0.26));
 		}
@@ -147,6 +154,54 @@ export const paintLowCloud = (
 			const shade = clamp(v, 0, 1) * 0.5 + (waveOf(seed + 5, at / (wide * 0.08)) - 0.5) * 0.3;
 			const own = clouds[row * columns + at];
 			screen.set(at, row, SKY, clamp(inPatches(own - shade, 0.26), 0, steps));
+		}
+	}
+};
+
+/**
+ * Cloud lying on the tops of what's behind it, down to a row. Above them it's the sky's own, so
+ * nobody sees where the one ends, and its underside hangs in folds and rags before the rock.
+ * `tops` is the first row of the land behind at each column.
+ */
+export const paintCrestCloud = (
+	scene: IScene,
+	clouds: Float32Array,
+	{ x, y, wide, seed }: { x: number; y: number; wide: number; seed: number },
+	tops: Int16Array,
+) => {
+	const { screen, columns, horizon, unit, hour, flow } = scene;
+	const drift = unit * CLOUD_DRIFT;
+	const steps = screen.steps[SKY];
+	const half = wide / 2;
+	const [heaps, rags] = [bumpsField(seed + 31), bumpsField(seed + 32)];
+	const [deep, cap] = [unit * 0.1, unit * 0.075];
+	const reach = Math.max(Math.round(unit * 0.05), 1);
+	const light = lerp(0.72, 1, clamp((hour.bright - 0.42) / 0.3, 0, 1));
+	for (let at = Math.max(Math.floor(x - half), 0); at < x + half && at < columns; at++) {
+		const u = (at - x) / half;
+		// It lifts off the tops towards its ends.
+		const ends = Math.abs(u) ** 2.4;
+		const lift = ends * unit * 0.42;
+		// It goes over them in one line, not up and down every tooth.
+		const near = tops.subarray(Math.max(at - reach, 0), at + reach + 1);
+		const crest = near.reduce((sum, top) => sum + top, 0) / near.length;
+		for (let row = 0; row < Math.min(y + deep, horizon); row++) {
+			const heap =
+				drifting(flow, drift, (by) => heaps(((at - by) / unit) * 7, (row / unit) * 9)) - 0.5;
+			const rag =
+				drifting(flow, drift, (by) => rags(((at - by) / unit) * 19, (row / unit) * 34)) - 0.5;
+			// How far over its lowest a place is, in depths of its underside, and under its top.
+			const over = (y - lift - row) / deep + heap * 1.5 + rag * 0.7;
+			const under = (row - crest) / cap + (1 - ends) * 1.1 + heap * 1.3 + rag * 0.35;
+			const body = Math.min(over, row < tops[at] ? under : 1);
+			if (body <= 0 || (body < 0.16 && screen.threshold(at, row) > body / 0.16)) {
+				continue;
+			}
+			// Dark under its folds and light where they turn up, and then the sky's own.
+			const fold = (0.56 + heap * 0.6 + rag * 0.4 + clamp(over, 0, 1) * 0.28) * steps * light;
+			const share = clamp((over - 0.8) / 1.2, 0, 1) * 0.75;
+			const tone = lerp(fold, clouds[row * columns + at], share);
+			screen.set(at, row, SKY, clamp(inPatches(tone, 0.26), 0, steps));
 		}
 	}
 };

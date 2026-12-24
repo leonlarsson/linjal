@@ -25,6 +25,7 @@ import {
 	withWarpTip,
 } from "./patternOpArtLook";
 import { alikeness, markColorsOf, rampOf } from "./patternParts";
+import { thingsIn } from "./patternPixelDealt";
 import { hourOf } from "./patternPixelHours";
 import { standsOf } from "./patternPixelLand";
 import {
@@ -39,7 +40,6 @@ import {
 	sizeForTip,
 	type TPixelThing,
 	type TPixelThingSort,
-	thingsIn,
 } from "./patternPixelThings";
 import type { TWeaveArea } from "./patternWeaveAreas";
 import {
@@ -2654,7 +2654,7 @@ const PIXEL_LAND_GROUPS: IOwnGroup[] = [
 				"rockColor",
 				"#8a8f9c",
 				(settings) =>
-					!["desert", "alpine"].includes(landStyleOf(settings.variant)) ||
+					!["desert", "alpine", "shore"].includes(landStyleOf(settings.variant)) ||
 					hasThing(settings, "peak", "range", "shore", "rock", "bank") ||
 					hasLook(settings, "wooded", "rocky", "round"),
 			),
@@ -2775,6 +2775,20 @@ export const PIXEL_THING_SETTINGS: TOwnSetting<TPixelThing>[] = [
 		step: 1,
 		isLeftOut: ({ sort, look }: TPixelThing) => sort !== "boat" || look !== "canoe",
 	},
+	{
+		type: "choice",
+		path: "crewMood",
+		name: "Mood",
+		hint: "Whether they just sit and paddle, or turn to each other, wave and point.",
+		ownerPath: "people",
+		options: [
+			{ value: "lively", label: "Lively" },
+			{ value: "calm", label: "Calm" },
+		],
+		thrown: [],
+		isLeftOut: ({ sort, look, people }: TPixelThing) =>
+			sort !== "boat" || look !== "canoe" || people === 0,
+	},
 	percent<TPixelThing>("moss", "Moss", "How much moss grows on its bark.", {
 		isLeftOut: ({ sort, look }: TPixelThing) =>
 			sort !== "trunk" && !(sort === "tree" && look === "broad"),
@@ -2855,8 +2869,7 @@ export const PIXEL_THING_SETTINGS: TOwnSetting<TPixelThing>[] = [
 		thrown: 0,
 		isLeftOut: ({ sort, look }: TPixelThing) =>
 			!["moon", "birds", "house", "boat", "rock", "trunk", "branch"].includes(sort) &&
-			look !== "broad" &&
-			look !== "slope",
+			!["broad", "slope", "summit"].includes(look),
 	},
 ];
 
@@ -2873,6 +2886,8 @@ export interface IItemList {
 	withAdded: (
 		at?: { x: number; y: number },
 		what?: string,
+		/** The one in hand, for a list where another of the same is made like it. */
+		likeId?: string,
 	) => { patch: Partial<TSettings>; id: string };
 	without: (id: string) => Partial<TSettings>;
 }
@@ -2902,6 +2917,8 @@ export interface IPlacedItem {
 	y: number;
 	/** What this one is called, where they aren't all called the same. */
 	name?: string;
+	/** Which of the things that can be added it is, for a list with several (`adds`). */
+	addedAs?: string;
 	/** Lies all over the picture, so it has no handle there, but keeps its number. */
 	isEverywhere?: boolean;
 	/** Where its tip is in a picture of a size, over its place or under it. */
@@ -3077,13 +3094,19 @@ const placedPixelThingsOf = (settings: TSettings): IPlacedList => {
 			x: one.x,
 			y: one.y,
 			name: pixelThingNameOf(one),
+			addedAs: one.sort,
 			standIn: (size) => standIn(one, size),
 			tipIn: (size) => pixelTipOf(one, standIn(one, size), size),
 		})),
 		most: MOST_PIXEL_THINGS,
 		adds: PIXEL_THING_OPTIONS,
-		withAdded: (at, what) => {
-			const added = newPixelThing(settings, things, freeIdIn(things, "p"), what, at);
+		withAdded: (at, what, likeId) => {
+			const id = freeIdIn(things, "p");
+			const like = things.find((one) => one.id === likeId && one.sort === what);
+			const added =
+				like && at
+					? { ...like, id, x: keptShare(at.x), y: keptShare(at.y) }
+					: newPixelThing(settings, things, id, what, at);
 			return { patch: withThings([...things, added]), id: added.id };
 		},
 		withMoved: (id, x, y) => withOne(id, { x: keptShare(x), y: keptShare(y) }),

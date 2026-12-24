@@ -1,6 +1,9 @@
 import { clamp } from "#/lib/math";
 
+import { drawCrew, drawDog } from "./patternPixelCrew";
 import type { TTone } from "./patternPixelScene";
+import { chanceOf } from "./patternPixelSprites";
+import { swaying } from "./patternPixelTime";
 
 /** A canoe seen a little from above, with people in it, one of them or more with a paddle. */
 
@@ -8,7 +11,8 @@ export type TCanoeInk = "hull" | "inside" | "rim" | "skin" | "hair" | "wood" | "
 export type TCanoePut = (
 	x: number,
 	up: number,
-	tone: { ink: TCanoeInk; tone: number; who?: number },
+	/** `isDry` for what the water doesn't show: a paddle's in it already. */
+	tone: { ink: TCanoeInk; tone: number; who?: number; isDry?: boolean },
 ) => void;
 
 /** How long a canoe is for how high the people in it sit. */
@@ -17,11 +21,22 @@ export const CANOE_LONG = 4.3;
 /** How much of a stroke the paddle is in the water, pulled astern, before it's lifted ahead again. */
 const PULL = 0.55;
 
-/**
- * Drawn with its bow to the right; `up` is from the water. `stroke` is how far into a stroke the
- * paddles are, from 0 to 1.
- */
-export const drawCanoe = (put: TCanoePut, tall: number, people: number, stroke: number) => {
+interface ICanoe {
+	tall: number;
+	people: number;
+	/** How far into a stroke the paddles are, from 0 to 1. */
+	stroke: number;
+	/** Whether they're out for fun, and what throws who does what then. */
+	isLively: boolean;
+	seed: number;
+	flow: number;
+}
+
+/** Drawn with its bow to the right; `up` is from the water. */
+export const drawCanoe = (
+	put: TCanoePut,
+	{ tall, people, stroke, isLively, seed, flow }: ICanoe,
+) => {
 	const long = Math.max(Math.round(tall * CANOE_LONG), 9);
 	const half = long / 2;
 	const side = Math.max(tall * 0.24, 1);
@@ -42,7 +57,28 @@ export const drawCanoe = (put: TCanoePut, tall: number, people: number, stroke: 
 	const seats = Array.from({ length: people }, (_, i) =>
 		people === 1 ? -half * 0.45 : -half * 0.68 + (i / (people - 1)) * half * 1.28,
 	);
-	seats.forEach((at, who) => {
+	const base = Math.round(side + open * 0.4);
+	const lively =
+		isLively && people > 0
+			? drawCrew(put, {
+					seats: seats.map((at, who) => ({
+						x: Math.round(at),
+						foot: base,
+						high: tall * (who === 0 ? 0.92 : 0.8 + chanceOf(seed + 72, who) * 0.1),
+						who,
+					})),
+					rim: Math.round(side),
+					seed,
+					stroke,
+					pull: PULL,
+					flow,
+				})
+			: null;
+	if (lively && people < 3 && chanceOf(seed + 73, 1) < 0.45) {
+		const x = Math.round(half * 0.12);
+		drawDog(put, { x, foot: base, high: tall * 0.5, wag: swaying(flow, 32) });
+	}
+	(lively ? [] : seats).forEach((at, who) => {
 		const paddles = who === 0 || who === people - 1;
 		// Whoever sits astern is the largest.
 		const high = tall * (who === 0 ? 0.76 : 0.6);
@@ -124,7 +160,10 @@ export const drawCanoe = (put: TCanoePut, tall: number, people: number, stroke: 
 			);
 		}
 	}
-	return { long, blades };
+	for (const draw of lively?.over ?? []) {
+		draw();
+	}
+	return { long, blades: lively?.blades ?? blades };
 };
 
 export type TCanoeTones = (ink: TCanoeInk, tone: number, who: number) => TTone;

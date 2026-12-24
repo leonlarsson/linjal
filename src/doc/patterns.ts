@@ -87,7 +87,7 @@ import {
 	pixelLandLook,
 	type TLandColors,
 } from "./patternPixelLook";
-import { LAND_STYLES, landStyleOf } from "./patternPixelThings";
+import { isAllThings, LAND_STYLES, landStyleOf } from "./patternPixelThings";
 import { LAND_STEPS } from "./patternPixelTime";
 import {
 	colorAcross,
@@ -1169,7 +1169,7 @@ export const whyLeftOut = (
 	const { kind, pixelLand } = options;
 	if (
 		kind === "pixelLand" &&
-		landStyleOf(options.variant) === "alpine" &&
+		isAllThings(landStyleOf(options.variant)) &&
 		pixelLand?.dealsThings === false &&
 		["count", "height"].includes(setting)
 	) {

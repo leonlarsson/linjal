@@ -46,6 +46,7 @@ const TREE_OF: Record<TLandStyle, TPixelThing["look"]> = {
 	forest: "pine",
 	city: "leafy",
 	alpine: "fir",
+	shore: "spruce",
 };
 
 const MOUNTAIN_INKS: TInk[] = ["base", "base", "lit", "dark", "snow", "snowDim"];
@@ -179,7 +180,7 @@ export const iconOfThing = (
 		const isWooded = sort === "hills";
 		const rises = isWooded
 			? [2, 4, 6, 8, 8, 7, 5, 3]
-			: look === "massif"
+			: look === "massif" || look === "summit"
 				? [1, 3, 5, 9, 13, 8, 6, 3]
 				: [5, 9, 7, 12, 8, 10, 6, 8];
 		for (let x = 0; x < ICON_WIDTH; x++) {
@@ -221,9 +222,7 @@ export const iconOfThing = (
 					brush(x, y, "ground", tone);
 				}
 			},
-			5.5,
-			2,
-			0,
+			{ tall: 5.5, people: 2, stroke: 0, isLively: false, seed: 1, flow: 0 },
 		);
 	} else if (sort === "peak" || look === "rocky" || look === "round") {
 		const kind = look === "round" || look === "mesa" ? look : "rocky";

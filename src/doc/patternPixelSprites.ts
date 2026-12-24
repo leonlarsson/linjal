@@ -232,16 +232,25 @@ export const drawPalm = (put: TPut, { tall, seed, light }: ISpriteLook) => {
 /** A cactus: a column with an arm or two, each going out and then up. */
 export const drawCactus = (put: TPut, { tall, seed, light }: ISpriteLook) => {
 	const h = Math.max(Math.round(tall), 3);
-	const wide = Math.max(Math.round(h * 0.13), h > 8 ? 2 : 1);
-	const column = (x0: number, from: number, to: number, w: number) => {
+	const wide = Math.max(Math.round(h * 0.15), h > 8 ? 2 : 1);
+	/** Round at its top, and at its elbow where it's an arm; ribbed where there's room for that. */
+	const column = (x0: number, from: number, to: number, w: number, elbow = 0) => {
 		for (let y = from; y < to; y++) {
-			for (let x = 0; x < w; x++) {
-				if (y === to - 1 && w > 2 && (x === 0 || x === w - 1)) {
-					continue;
-				}
-				const isLit = x === (light < 0 ? 0 : w - 1);
-				const isDark = w > 2 && x === (light < 0 ? w - 1 : 0);
-				put(x0 + x, y, isLit && h > 7 ? "lit" : isDark ? "dark" : "base");
+			const fromTop = to - 1 - y;
+			const cut = w > 2 && fromTop < w * 0.3 ? Math.ceil(w * 0.3 - fromTop) : 0;
+			const bend = elbow !== 0 && w > 1 && y - from < w * 0.4 ? Math.ceil(w * 0.4 - (y - from)) : 0;
+			const [left, right] = [cut + (elbow < 0 ? bend : 0), w - 1 - cut - (elbow > 0 ? bend : 0)];
+			for (let x = left; x <= right; x++) {
+				// From its light side to its dark one.
+				const across = light < 0 ? x : w - 1 - x;
+				const isRib = w > 4 && across % 3 === 2 && fromTop > w * 0.3;
+				const ink =
+					h > 7 && across <= (w > 6 ? 1 : 0)
+						? "lit"
+						: w > 2 && (across >= w - Math.max(Math.round(w * 0.25), 1) || isRib)
+							? "dark"
+							: "base";
+				put(x0 + x, y, ink);
 			}
 		}
 	};
@@ -250,22 +259,30 @@ export const drawCactus = (put: TPut, { tall, seed, light }: ISpriteLook) => {
 	if (h < 5) {
 		return;
 	}
-	const arm = Math.max(wide - 1, 1);
-	const out = Math.max(Math.round(h * 0.14), 1);
+	const arm = Math.max(Math.round(wide * 0.75), 1);
+	const out = Math.max(Math.round(h * 0.1), 1);
+	const first = chanceOf(seed, 12) < 0.5 ? -1 : 1;
 	for (const side of [-1, 1]) {
-		if (side > 0 && chanceOf(seed, 11) < 0.25) {
+		// A young one has a single arm, or none yet.
+		if (side !== first && chanceOf(seed, 11) < 0.35) {
 			continue;
 		}
-		const y = Math.round(h * (0.32 + chanceOf(seed, side + 20) * 0.2));
-		const up = Math.round(h * (0.2 + chanceOf(seed, side + 30) * 0.2));
+		const y = Math.round(h * (0.26 + chanceOf(seed, side + 20) * 0.26));
+		const up = Math.round(h * (0.16 + chanceOf(seed, side + 30) * 0.24));
 		const x0 = side < 0 ? left - out - arm : left + wide + out;
-		const [from, to] = side < 0 ? [x0, left] : [left + wide, x0 + arm];
+		const [from, to] = side < 0 ? [x0 + arm, left] : [left + wide, x0];
 		for (let x = from; x < to; x++) {
 			for (let d = 0; d < arm; d++) {
-				put(x, y + d, d === arm - 1 && arm > 1 ? "lit" : "base");
+				put(x, y + d, d === arm - 1 && arm > 1 ? "lit" : d === 0 && arm > 2 ? "dark" : "base");
 			}
 		}
-		column(x0, y, y + arm + up, arm);
+		column(x0, y, Math.min(y + arm + up, h - 1), arm, side);
+	}
+	// Flowers on the crowns of a large one.
+	if (h > 30 && chanceOf(seed, 13) < 0.6) {
+		for (let x = left + 1; x < left + wide - 1; x += 2) {
+			put(x, h, "pale");
+		}
 	}
 };
 
@@ -478,7 +495,8 @@ export const drawPuffy = (
 	{ wide, seed, light }: { wide: number; seed: number; light: number },
 ) => {
 	const half = Math.max(wide / 2, 2);
-	const tall = half * (0.42 + chanceOf(seed, 1) * 0.3);
+	// Some lie low, and some tower.
+	const tall = half * (0.34 + chanceOf(seed, 1) ** 1.5 * 0.56);
 	const heaps = clamp(Math.round(3 + half / 9), 3, 9);
 	const peak = (chanceOf(seed, 2) - 0.5) * 0.7;
 	const balls = Array.from({ length: heaps }, (_, i) => {
@@ -512,29 +530,49 @@ export const drawPuffy = (
 	}
 };
 
-/** A cloud drawn out flat: a few level bars one over another, each ending where it likes. */
+/**
+ * A cloud drawn out flat by the wind: a long lens, thick to one side and thin to the other, with a
+ * streak or two come loose from it. Its rows end in long steps, never all at one place.
+ */
 export const drawFlat = (
 	put: TPut,
 	{ wide, seed }: { wide: number; seed: number; light: number },
 ) => {
 	const half = Math.max(wide / 2, 2);
-	const bars = clamp(Math.round(2 + half / 10), 2, 6);
-	const high = Math.max(Math.round(half / 14), 1);
-	const top = bars * high - 1;
-	for (let bar = 0; bar < bars; bar++) {
-		const t = bar / Math.max(bars - 1, 1);
-		const long = half * (1 - 0.72 * Math.abs(t - 0.35) ** 1.1) * (0.8 + chanceOf(seed, bar) * 0.25);
-		const off = (chanceOf(seed, bar, 2) - 0.5) * half * 0.55 * (0.3 + t);
-		for (let y = bar * high; y < (bar + 1) * high; y++) {
-			const step = (y - bar * high) * 2;
-			for (let x = Math.round(off - long + step); x <= Math.round(off + long - step); x++) {
-				put(
-					x,
-					y,
-					y === top || (bar === bars - 1 && high < 2) ? "lit" : bar === 0 ? "dark" : "base",
-				);
-			}
+	const rows = clamp(Math.round(half * (0.16 + chanceOf(seed, 1) * 0.12)), 2, 16);
+	const lean = (chanceOf(seed, 2) < 0.5 ? -1 : 1) * (0.25 + chanceOf(seed, 3) * 0.3);
+	const streak = (y: number, from: number, to: number, ink: TInk) => {
+		for (let x = Math.round(from); x <= Math.round(to); x++) {
+			put(x, y, ink);
 		}
+	};
+	let ends: [number, number] = [0, 0];
+	for (let y = 0; y < rows; y++) {
+		const t = y / Math.max(rows - 1, 1);
+		// Widest a little over its base, and drawn in towards its thick end at the top.
+		const long = half * (1 - Math.abs(t - 0.22) ** 1.3 * 1.05);
+		const middle = lean * half * t * 0.9;
+		const loose = half * 0.16;
+		ends = [
+			middle - long + (chanceOf(seed, y, 4) - 0.3) * loose,
+			middle + long + (chanceOf(seed, y, 5) - 0.7) * loose,
+		];
+		const isTop = y >= rows - Math.max(Math.round(rows * 0.3), 1);
+		streak(y, ...ends, isTop ? "lit" : y < rows * 0.25 ? "dark" : "base");
+		// Its lit side runs down over the thick end.
+		if (!isTop && y >= rows * 0.25) {
+			const [from, to] = [middle - long * 0.45, middle + long * 0.45];
+			streak(y, from + lean * half * 0.5, to + lean * half * 0.5, "lit");
+		}
+	}
+	// What the wind took off it, a row clear of the rest.
+	const away = -Math.sign(lean);
+	const off = away * half * (0.7 + chanceOf(seed, 6) * 0.3);
+	const long = half * (0.16 + chanceOf(seed, 7) * 0.2);
+	streak(Math.max(Math.round(rows * 0.6), 1) + 1, off - long, off + long, "lit");
+	if (rows > 3) {
+		const under = -away * half * (0.2 + chanceOf(seed, 8) * 0.4);
+		streak(-2, under - long * 1.2, under + long * 1.2, "dark");
 	}
 };
 

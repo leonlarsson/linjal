@@ -4,7 +4,7 @@
 	"v": 10,
 	"pattern": {
 		"kind": "pixelLand",
-		"variant": "alpine",
+		"variant": "shore",
 		"seed": 11,
 		"size": 4,
 		"count": 3,

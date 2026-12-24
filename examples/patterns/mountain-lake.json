@@ -48,7 +48,8 @@
 					"sort": "range",
 					"x": 0.6,
 					"y": 0.385,
-					"size": 0.36
+					"size": 0.36,
+					"look": "rocky"
 				},
 				{
 					"id": "c1",
@@ -141,6 +142,7 @@
 					"size": 0.098,
 					"look": "canoe",
 					"people": 4,
+					"crewMood": "calm",
 					"color": "#d8352a"
 				},
 				{

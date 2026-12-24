@@ -1,3 +1,4 @@
+import { isMoonUp } from "./patternPixelHours";
 import type { TPattern } from "./schema";
 
 /** The colors made for a Pixel land, the hour each looks best at, and what a random one is like. */
@@ -7,8 +8,9 @@ interface IPixelColors {
 	/** The sky's five and then the land's own, or a few that are both's. */
 	colors: string[];
 	hours: number[];
-	/** How much snow goes with them. */
+	/** How much snow goes with them, and how much mist. */
 	snowCover?: number;
+	mist?: number;
 	/** What the land is made of, where that isn't all one row of colors. */
 	landColors?: Partial<TLandColors>;
 }
@@ -129,6 +131,120 @@ const PIXEL_COLORS: IPixelColors[] = [
 			groundColor: "#cdb487",
 		},
 	},
+	{
+		name: "Alpenglow",
+		colors: [
+			...["#3b3f74", "#7a6aa6", "#d98aa0", "#f6b99a", "#fff0d6"],
+			...["#1c2036", "#35385c", "#5c5a80", "#9a86a0"],
+		],
+		hours: [17.5, 18],
+		landColors: {
+			rockColor: "#c98f8a",
+			treeColor: "#48685c",
+			waterColor: "#6c7db0",
+			groundColor: "#c2a49a",
+		},
+	},
+	{
+		name: "Larch Gold",
+		colors: [
+			...["#2a5fa6", "#5a97d0", "#9fcbe8", "#dcebee", "#fffaf0"],
+			...["#33261c", "#6e4a22", "#b07a2a", "#e0b04a"],
+		],
+		hours: [11, 14, 15.5],
+		landColors: {
+			rockColor: "#8f909e",
+			treeColor: "#c4882c",
+			waterColor: "#20708f",
+			groundColor: "#c3a880",
+		},
+	},
+	{
+		name: "Morning Mist",
+		colors: [
+			...["#7d90a3", "#a3b4c1", "#c6d2d8", "#e3e9e8", "#fbfbf4"],
+			...["#26353a", "#456059", "#6f8d7c", "#a9b9a4"],
+		],
+		hours: [8.5, 10],
+		mist: 0.8,
+		landColors: {
+			rockColor: "#8c9ba8",
+			treeColor: "#4c6b5c",
+			waterColor: "#6f98a0",
+			groundColor: "#b3aa98",
+		},
+	},
+	{
+		name: "Blue Hour",
+		colors: [
+			...["#101b3f", "#22396e", "#46689f", "#8aa8cf", "#f0f5ff"],
+			...["#0a1226", "#182a49", "#2c466e", "#50709a"],
+		],
+		hours: [20.8, 22, 0],
+		landColors: {
+			rockColor: "#b3bfe6",
+			treeColor: "#6ba2a6",
+			waterColor: "#6a9ad8",
+			groundColor: "#c3cbe6",
+		},
+	},
+	{
+		name: "Storm Light",
+		colors: [
+			...["#2e3644", "#4c5868", "#7b8894", "#c2c9c4", "#f6efd6"],
+			...["#1b2420", "#36452f", "#5c6c3e", "#a39a72"],
+		],
+		hours: [13, 15],
+		landColors: {
+			rockColor: "#66717e",
+			treeColor: "#5a7038",
+			waterColor: "#437078",
+			groundColor: "#a69c7c",
+		},
+	},
+	{
+		name: "Rose Dawn",
+		colors: [
+			...["#5f6a9c", "#a68cb4", "#eeb0b0", "#fbd6c0", "#fffaf0"],
+			...["#2a2c48", "#4c4f74", "#7d7698", "#b9a2b4"],
+		],
+		hours: [6.5, 7],
+		landColors: {
+			rockColor: "#a497b6",
+			treeColor: "#587868",
+			waterColor: "#96a4cc",
+			groundColor: "#cdb8b0",
+		},
+	},
+	{
+		name: "Midsummer",
+		colors: [
+			...["#456a90", "#86a4ae", "#e2c48e", "#fbe5ac", "#fffbe6"],
+			...["#1d2a26", "#3c4f2c", "#71813a", "#c0b06a"],
+		],
+		hours: [17, 17.5],
+		landColors: {
+			rockColor: "#9a8f94",
+			treeColor: "#688a38",
+			waterColor: "#3f8690",
+			groundColor: "#cdb080",
+		},
+	},
+	{
+		name: "Snowmelt",
+		colors: [
+			...["#3c5a8c", "#7fa6cf", "#b9d3e8", "#e6f0f7", "#ffffff"],
+			...["#1d2f4f", "#35537d", "#6583aa", "#9db6d1"],
+		],
+		hours: [10, 12, 15],
+		snowCover: 0.8,
+		landColors: {
+			rockColor: "#7c8aa2",
+			treeColor: "#46685f",
+			waterColor: "#36708f",
+			groundColor: "#c9d3dc",
+		},
+	},
 	{ name: "Pea Green", colors: ["#12301f", "#2f6b3a", "#8bb84a", "#e2f0a0"], hours: [7, 18.5] },
 ];
 
@@ -162,7 +278,7 @@ export const pixelLandLook = <T extends TThrown>(thrown: T, random: () => number
 		// Snow lies in the mountains, not on a beach or in a desert.
 		variant: pick(
 			isColored
-				? ["alpine", "alpine", "alpine", "lake", "forest", "islands"]
+				? ["alpine", "alpine", "alpine", "shore", "shore"]
 				: isWinter || isSnowy
 					? ["lake", "lake", "forest", "city"]
 					: ["lake", "lake", "lake", "islands", "islands", "desert", "forest", "forest", "city"],
@@ -193,21 +309,31 @@ export const pixelLandLook = <T extends TThrown>(thrown: T, random: () => number
 			ditherGrid: pick(["fine", "fine", "fine", "fine", "smooth", "checks", "lines"] as const),
 		},
 	};
-	if (look.variant !== "alpine") {
+	if (look.variant !== "alpine" && look.variant !== "shore") {
 		return look;
 	}
-	// Its mountains lie far off over a wide water, as often as not under cloud.
+	// Mountains far off over a wide water, as often as not under cloud, and mirrored in it when it's still.
+	const isShore = look.variant === "shore";
 	return {
 		...look,
-		size: pick([3, 3, 4, 4, 5]),
+		size: pick([3, 4, 4, 4, 5]),
+		count: pick([2, 2, 3]),
 		pixelLand: {
 			...look.pixelLand,
-			horizon: share(0.38, 0.5),
+			horizon: isShore ? share(0.46, 0.56) : share(0.42, 0.52),
+			mist: set.mist ?? share(0.3, 0.6),
+			snowCover: isWinter ? (set.snowCover ?? 1) : share(0.15, 0.5),
+			falls: [{ id: "f1", sort: "none", amount: 0.25 }],
 			cloudDecks: [
-				{ id: "d1", cover: pick([0, 0.45, 1, 1]), layering: random() < 0.4 ? share(0.4, 0.9) : 0 },
+				{
+					id: "d1",
+					cover: pick(isMoonUp(hour) ? [0] : [0, 0.4, 0.55, 1, 1]),
+					layering: random() < 0.6 ? share(0.4, 0.9) : 0,
+				},
 			],
-			clearness: share(0.35, 0.75),
-			growth: share(0.6, 0.95),
+			clearness: share(0.25, 0.65),
+			growth: share(0.65, 0.95),
+			waterStir: pick([0.05, 0.08, 0.1, 0.12, 0.4]),
 			ditherGrid: "fine",
 		},
 	};

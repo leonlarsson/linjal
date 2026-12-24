@@ -1265,12 +1265,17 @@ export const PixelThingSchema = z.object({
 			"massif",
 			"slope",
 			"stony",
+			"even",
+			"crest",
+			"summit",
 		])
 		.default("auto"),
 	/** How many stand together: a grove, a flock, a fleet. */
 	count: z.number().int().min(1).max(24).default(1),
 	/** How many people are in it: a canoe. */
 	people: z.number().int().min(0).max(4).default(2),
+	/** Whether those people just sit and paddle, or turn to each other, wave and point. */
+	crewMood: z.enum(["calm", "lively"]).default("lively"),
 	/** How much moss grows on it: a trunk near by. */
 	moss: z.number().min(0).max(1).default(0.5),
 	/** The flowers in it: undergrowth. */

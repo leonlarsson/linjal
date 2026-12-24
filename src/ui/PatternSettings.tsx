@@ -85,8 +85,9 @@ import {
 	withOwnScaled,
 } from "#/doc/patternOwnSettings";
 import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
+import { thingsIn } from "#/doc/patternPixelDealt";
 import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patternPixelIcons";
-import { pixelThingNameOf, type TPixelThing, thingsIn } from "#/doc/patternPixelThings";
+import { pixelThingNameOf, type TPixelThing } from "#/doc/patternPixelThings";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
 	changedUnderAll,

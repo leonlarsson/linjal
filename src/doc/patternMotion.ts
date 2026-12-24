@@ -3,7 +3,7 @@ import { z } from "zod";
 import { readPath, settingOfProperty, writePath } from "./animatable";
 import { newId } from "./ids";
 import { MOST_SQUARES } from "./patternOneLineCourse";
-import { hasLife } from "./patternPixelThings";
+import { hasLife } from "./patternPixelDealt";
 import { whyNoGrowing, whyNoTurning } from "./patternRepeats";
 import {
 	canTurnColors,
