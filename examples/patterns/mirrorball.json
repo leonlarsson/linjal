@@ -1,0 +1,59 @@
+{
+	"name": "Mirrorball",
+	"note": "Dots in three inks on near black over one bulge as tall as the picture, with a clear edge and a light: as they slide past, the ball turns.",
+	"v": 9,
+	"pattern": {
+		"kind": "opArt",
+		"variant": "dots",
+		"size": 40,
+		"colors": [
+			"#0f0d1a",
+			"#ff5fa8",
+			"#ffd166",
+			"#5ee7ff"
+		],
+		"opArt": {
+			"warps": [
+				{
+					"id": "w1",
+					"size": 1.7,
+					"strength": 0.9,
+					"rim": 0.85
+				}
+			],
+			"inksBy": "turn",
+			"inkShare": 0.55,
+			"lights": [
+				{
+					"id": "l1",
+					"angle": -50,
+					"strength": 0.5
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

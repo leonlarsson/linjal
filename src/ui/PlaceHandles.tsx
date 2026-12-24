@@ -9,7 +9,7 @@ import { Button, Segmented } from "./kit";
 
 import styles from "./PlaceHandles.module.css";
 
-/** A pattern's hotspots, peaks, orbs or shapes placed by clicking the picture, while the mode for it is on. */
+/** A pattern's hotspots, peaks, orbs, shapes or warps placed by clicking the picture, while the mode for it is on. */
 export interface IPlacingOnPicture {
 	list: IPlacedList;
 	/** The pattern's margin: a place is a share of what's inside it. */

@@ -1,0 +1,206 @@
+import { clamp, degToRad, type IBounds, lerp, TAU, type TVec } from "#/lib/math";
+
+/**
+ * Bends of the plane that can lie over each other as they please and never tear or fold it: what
+ * Op art's figures are bent by. Each says how fast every place is pushed, and which way; all of
+ * them are added up, and each place is carried along for the same while. Places carried by one
+ * smooth stream never meet, so whatever two bends do to each other, cells next to each other stay
+ * so, and the order they come in means nothing.
+ */
+
+/** One bend, as it lies on the page. */
+export interface IBend {
+	kind: "bulge" | "twirl" | "roll" | "wave";
+	at: TVec;
+	/** How far it reaches from its middle, in px. */
+	reach: number;
+	/**
+	 * How strong it is: a bulge's middle comes out e to the power of this as large, a twirl's is
+	 * turned by this many radians, and a wave swings this many px to either side.
+	 */
+	strength: number;
+	/** How it ends at its rim: 1 at an edge, as a ball does, 2 and more running out like a hill. */
+	fall: number;
+	/** Which way a roll bends and a wave runs. */
+	along: TVec;
+	/** How many waves there are across it, and how far they've run, in waves. */
+	waves: number;
+	run: number;
+}
+
+/** A place on the page with how a small step on the sheet comes out there: `[x, y, xu, yu, xv, yv]`. */
+export type TBentPlace = [number, number, number, number, number, number];
+
+/** In how many steps a place is carried: fixed, so a bend that grows moves everything smoothly. */
+const STEPS = 10;
+
+/** What `pushAt()` fills in: the push there, and how it changes across and down. */
+const push = new Float64Array(6);
+
+/** How everything together pushes a place, into `push`. */
+const pushAt = (bends: IBend[], x: number, y: number) => {
+	push.fill(0);
+	for (const { kind, at, reach, strength, fall, along, waves, run } of bends) {
+		const dx = (x - at[0]) / reach;
+		const dy = (y - at[1]) / reach;
+		if (kind === "roll") {
+			const off = dx * along[0] + dy * along[1];
+			const left = 1 - off * off;
+			if (left <= 0) {
+				continue;
+			}
+			const share = left ** fall;
+			const speed = strength * reach * off * share;
+			const change = strength * (share - 2 * fall * off * off * left ** (fall - 1));
+			push[0] += speed * along[0];
+			push[1] += speed * along[1];
+			push[2] += change * along[0] * along[0];
+			push[3] += change * along[0] * along[1];
+			push[4] += change * along[1] * along[0];
+			push[5] += change * along[1] * along[1];
+			continue;
+		}
+		const left = 1 - dx * dx - dy * dy;
+		if (left <= 0) {
+			continue;
+		}
+		const share = left ** fall;
+		// How that share falls away with the distance squared, twice over.
+		const slope = -2 * fall * left ** (fall - 1);
+		if (kind === "bulge") {
+			push[0] += strength * reach * dx * share;
+			push[1] += strength * reach * dy * share;
+			push[2] += strength * (share + slope * dx * dx);
+			push[3] += strength * slope * dx * dy;
+			push[4] += strength * slope * dx * dy;
+			push[5] += strength * (share + slope * dy * dy);
+		} else if (kind === "twirl") {
+			push[0] -= strength * reach * dy * share;
+			push[1] += strength * reach * dx * share;
+			push[2] -= strength * slope * dx * dy;
+			push[3] -= strength * (share + slope * dy * dy);
+			push[4] += strength * (share + slope * dx * dx);
+			push[5] += strength * slope * dx * dy;
+		} else {
+			const turn = Math.PI * waves;
+			const phase = (dx * along[0] + dy * along[1]) * turn - run * TAU;
+			const swing = strength * Math.sin(phase);
+			const rise = (strength * Math.cos(phase) * turn * share) / reach;
+			const changeX = rise * along[0] + (swing * slope * dx) / reach;
+			const changeY = rise * along[1] + (swing * slope * dy) / reach;
+			// It swings across the way it runs.
+			push[0] -= swing * share * along[1];
+			push[1] += swing * share * along[0];
+			push[2] -= changeX * along[1];
+			push[3] -= changeY * along[1];
+			push[4] += changeX * along[0];
+			push[5] += changeY * along[0];
+		}
+	}
+};
+
+/** How a place and the two steps from it change as everything pushes it, times `by`. */
+const change = (bends: IBend[], place: TBentPlace, by: number): TBentPlace => {
+	pushAt(bends, place[0], place[1]);
+	const [vx, vy, a, b, c, d] = push;
+	return [
+		vx * by,
+		vy * by,
+		(a * place[2] + b * place[3]) * by,
+		(c * place[2] + d * place[3]) * by,
+		(a * place[4] + b * place[5]) * by,
+		(c * place[4] + d * place[5]) * by,
+	];
+};
+
+const plus = (place: TBentPlace, more: TBentPlace, by: number): TBentPlace => [
+	place[0] + more[0] * by,
+	place[1] + more[1] * by,
+	place[2] + more[2] * by,
+	place[3] + more[3] * by,
+	place[4] + more[4] * by,
+	place[5] + more[5] * by,
+];
+
+/** Whether anything bends the plane at a place. Where nothing does, nothing ever comes. */
+const isBentAt = (bends: IBend[], x: number, y: number) =>
+	bends.some(({ kind, at, reach, along }) => {
+		const [dx, dy] = [x - at[0], y - at[1]];
+		return kind === "roll"
+			? Math.abs(dx * along[0] + dy * along[1]) < reach
+			: dx * dx + dy * dy < reach * reach;
+	});
+
+/** Where a place of the flat sheet comes to lie, with what becomes of a step across and one down. */
+export const bentPlace = (bends: IBend[], x: number, y: number, isBack = false): TBentPlace => {
+	let place: TBentPlace = [x, y, 1, 0, 0, 1];
+	if (!isBentAt(bends, x, y)) {
+		return place;
+	}
+	const by = (isBack ? -1 : 1) / STEPS;
+	for (let i = 0; i < STEPS; i++) {
+		const first = change(bends, place, by);
+		const second = change(bends, plus(place, first, 0.5), by);
+		const third = change(bends, plus(place, second, 0.5), by);
+		const fourth = change(bends, plus(place, third, 1), by);
+		place = plus(plus(plus(plus(place, first, 1 / 6), second, 1 / 3), third, 1 / 3), fourth, 1 / 6);
+	}
+	return place;
+};
+
+/** Along how many places a side of the box is followed back to the sheet. */
+const PLACES_ASIDE = 48;
+
+/**
+ * The part of the flat sheet that shows in a box, turned by `turn` round `middle`: as nothing
+ * tears, what's inside the box is what's inside its outline followed back.
+ */
+export const sheetShown = (bends: IBend[], box: IBounds, middle: TVec, turn: number): IBounds => {
+	const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+	const shown: IBounds = {
+		minX: Number.POSITIVE_INFINITY,
+		minY: Number.POSITIVE_INFINITY,
+		maxX: Number.NEGATIVE_INFINITY,
+		maxY: Number.NEGATIVE_INFINITY,
+	};
+	const follow = (x: number, y: number) => {
+		const [sx, sy] = bentPlace(bends, x, y, true);
+		const [dx, dy] = [sx - middle[0], sy - middle[1]];
+		const [u, v] = [dx * cos + dy * sin, dy * cos - dx * sin];
+		shown.minX = Math.min(shown.minX, u);
+		shown.minY = Math.min(shown.minY, v);
+		shown.maxX = Math.max(shown.maxX, u);
+		shown.maxY = Math.max(shown.maxY, v);
+	};
+	for (let i = 0; i <= PLACES_ASIDE; i++) {
+		const [x, y] = [
+			lerp(box.minX, box.maxX, i / PLACES_ASIDE),
+			lerp(box.minY, box.maxY, i / PLACES_ASIDE),
+		];
+		follow(x, box.minY);
+		follow(x, box.maxY);
+		follow(box.minX, y);
+		follow(box.maxX, y);
+	}
+	return shown;
+};
+
+/** The way something points at an angle in degrees: 0 to the right, 90 down. */
+export const wayOf = (angle: number): TVec => [
+	Math.cos(degToRad(angle)),
+	Math.sin(degToRad(angle)),
+];
+
+/** How near a place is to a bend's middle, from 1 there to 0 at its rim. */
+export const nearnessTo = ({ kind, at, reach, along }: IBend, [x, y]: TVec) => {
+	const [dx, dy] = [(x - at[0]) / reach, (y - at[1]) / reach];
+	const out = kind === "roll" ? Math.abs(dx * along[0] + dy * along[1]) : Math.hypot(dx, dy);
+	return clamp(1 - out, 0, 1);
+};
+
+/** How much of a bend's push there is at a place: all of it in its middle, none past its rim. */
+export const holdOf = ({ kind, at, reach, along, fall }: IBend, [x, y]: TVec) => {
+	const [dx, dy] = [(x - at[0]) / reach, (y - at[1]) / reach];
+	const off = kind === "roll" ? dx * along[0] + dy * along[1] : Math.hypot(dx, dy);
+	return Math.max(1 - off * off, 0) ** fall;
+};
