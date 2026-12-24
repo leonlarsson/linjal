@@ -913,7 +913,7 @@ export const enclosingSurfaces = ({ shape, topology }: IPosedShape) => {
 };
 
 /** The box a path reaches in the document, through a matrix, as [minX, minY, maxX, maxY]. */
-const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: number) => {
+export const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: number) => {
 	let minX = Number.POSITIVE_INFINITY;
 	let minY = Number.POSITIVE_INFINITY;
 	let maxX = Number.NEGATIVE_INFINITY;
@@ -1755,11 +1755,18 @@ const patternPath = (background: TBackground, width: number, height: number): TP
 	return path;
 };
 
-const backdropOf = (background: TBackground, width: number, height: number): IDrawItem[] => {
+/** `reach` is how far past the artboard, each way, it's asked to go on. */
+const backdropOf = (
+	background: TBackground,
+	{ width, height }: { width: number; height: number },
+	reach: number,
+): IDrawItem[] => {
 	if (background.isTransparent) {
 		return [];
 	}
-	const frame = rectPath(0, 0, width, height);
+	// Taken from 0, since -0 is another number to whatever compares two lists.
+	const corner = 0 - reach;
+	const frame = rectPath(corner, corner, width + reach * 2, height + reach * 2);
 	const items: IDrawItem[] = [
 		{
 			path: frame,
@@ -1767,7 +1774,13 @@ const backdropOf = (background: TBackground, width: number, height: number): IDr
 			fill: { paint: { kind: "solid", color: background.color }, hasSeam: false },
 		},
 	];
-	const path = patternPath(background, width, height);
+	// Past the artboard it starts a whole number of its own steps earlier, so within it nothing moves.
+	const step = Math.max(background.patternSize, 2);
+	const isSquare = background.pattern === "grid" || background.pattern === "dots";
+	const [stepX, stepY] = [step, isSquare ? step : step * Math.sqrt(3)];
+	const [left, up] = [Math.ceil(reach / stepX) * stepX, Math.ceil(reach / stepY) * stepY];
+	const whole = patternPath(background, width + left + reach, height + up + reach);
+	const path = reach > 0 ? transformPath(whole, [1, 0, 0, 1, -left, -up]) : whole;
 	if (path.length > 0) {
 		const paint: TResolvedPaint = { kind: "solid", color: background.patternColor };
 		items.push(
@@ -1791,18 +1804,24 @@ const backdropOf = (background: TBackground, width: number, height: number): IDr
 	return items;
 };
 
-let lastBackdrop: { doc: TDoc; background: TBackground; items: IDrawItem[] } | null = null;
+let lastBackdrop: {
+	doc: TDoc;
+	background: TBackground;
+	reach: number;
+	items: IDrawItem[];
+} | null = null;
 
 /** The backdrop, which only changes with the background, as its keyframes have it now, or the artboard's size. */
-const backdropAt = (doc: TDoc, time: number): IDrawItem[] => {
+const backdropAt = (doc: TDoc, time: number, reach: number): IDrawItem[] => {
 	const background = poseBackground(doc, time);
 	if (
 		!lastBackdrop ||
 		lastBackdrop.background !== background ||
 		lastBackdrop.doc.width !== doc.width ||
-		lastBackdrop.doc.height !== doc.height
+		lastBackdrop.doc.height !== doc.height ||
+		lastBackdrop.reach !== reach
 	) {
-		lastBackdrop = { doc, background, items: backdropOf(background, doc.width, doc.height) };
+		lastBackdrop = { doc, background, reach, items: backdropOf(background, doc, reach) };
 	}
 	return lastBackdrop.items;
 };
@@ -2017,11 +2036,14 @@ export const finishedList = (list: IDisplayList, shape: TShape): IDisplayList =>
 			}
 		: list;
 
-/** Everything to draw for the document at `time`, bottom first. */
-export const buildDisplayList = (given: TDoc, time: number): IDisplayList => {
+/**
+ * Everything to draw for the document at `time`, bottom first. The background ends at the artboard
+ * unless it's asked to go on past it by `reach` px, for paper that's cut there; shapes always do.
+ */
+export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplayList => {
 	const doc = withPatternsAt(given, time);
 	const scene = sceneOf(doc, time);
-	const backdrop = backdropAt(doc, time);
+	const backdrop = backdropAt(doc, time, reach);
 	const groups: IDrawGroup[] = [];
 	// A shape's own items, made once even when stamps draw it again elsewhere.
 	const ownItems = new Map<string, IDrawItem[]>();

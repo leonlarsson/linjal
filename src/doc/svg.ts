@@ -326,9 +326,17 @@ const frameToSvg = (list: IDisplayList, definitions: Definitions) =>
 		...partsOf(list.groups, list, definitions),
 	].join("");
 
+/** How wide an SVG says it is on paper, or cut out of something; its height follows. */
+export interface ISvgWidth {
+	length: number;
+	unit: "mm" | "cm" | "in";
+}
+
 interface ISvgOptions {
 	/** The picture's size in pixels is the document's times this. */
 	scale?: number;
+	/** A real width, in place of a size in pixels. */
+	width?: ISvgWidth;
 	title?: string;
 }
 
@@ -336,16 +344,19 @@ const wrap = (
 	list: IDisplayList,
 	definitions: Definitions,
 	body: string,
-	{ scale = 1, title }: ISvgOptions,
-) =>
-	[
-		`<svg xmlns="http://www.w3.org/2000/svg" width="${n(list.width * scale)}" height="${n(list.height * scale)}" viewBox="0 0 ${n(list.width)} ${n(list.height)}">`,
+	{ scale = 1, width, title }: ISvgOptions,
+) => {
+	const times = width ? width.length / list.width : scale;
+	const unit = width?.unit ?? "";
+	return [
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${n(list.width * times)}${unit}" height="${n(list.height * times)}${unit}" viewBox="0 0 ${n(list.width)} ${n(list.height)}">`,
 		title ? `<title>${escapeText(title)}</title>` : "",
 		definitions.written.length > 0 ? `<defs>${definitions.written.join("")}</defs>` : "",
 		// What reaches past the artboard is cut off, as in every other export.
 		`<svg width="${n(list.width)}" height="${n(list.height)}" overflow="hidden">${body}</svg>`,
 		"</svg>",
 	].join("");
+};
 
 /** One moment of a document as an SVG picture. */
 export const displayListToSvg = (list: IDisplayList, options: ISvgOptions = {}) => {

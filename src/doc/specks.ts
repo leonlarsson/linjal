@@ -1,7 +1,7 @@
 import { parseColor } from "#/lib/color";
 import { seededRandom } from "#/lib/math";
 
-import { base64Of, crc32 } from "./grain";
+import { base64Of, pngChunk } from "./grain";
 
 /**
  * Specks: what finishes strew over a picture (`doc/finishes.ts`), as grain, as a shade that
@@ -224,33 +224,29 @@ const stored = (raw: Uint8Array) => {
 };
 
 /**
- * The tile as a PNG with a short list of colors, two or four bits to a place: an SVG carries
- * several of them, and as whole colors each would be a megabyte.
+ * How strong the specks are, told in as few steps as nobody notices, two or four bits to a place:
+ * a file carries several tiles, and as whole colors each would be a megabyte. Row by row, each
+ * after the byte that a PNG, and a PDF too, starts one with: 0, since it's told as it is.
  */
-const speckPng = (look: ISpeckLook) => {
-	const strengths = strengthsOf(look, 1);
+export const speckRows = (look: ISpeckLook, detail: 1 | 2) => {
+	const strengths = strengthsOf(look, detail);
+	const side = SPECK_TILE * detail;
 	const bits = look.isSoft ? 4 : 2;
 	const steps = 2 ** bits - 1;
 	const perByte = 8 / bits;
-	const rowLength = SPECK_TILE / perByte + 1;
-	const raw = new Uint8Array(rowLength * SPECK_TILE);
+	const rowLength = side / perByte + 1;
+	const rows = new Uint8Array(rowLength * side);
 	for (let i = 0; i < strengths.length; i++) {
-		const [x, y] = [i % SPECK_TILE, Math.floor(i / SPECK_TILE)];
-		raw[y * rowLength + 1 + Math.floor(x / perByte)] |=
+		const [x, y] = [i % side, Math.floor(i / side)];
+		rows[y * rowLength + 1 + Math.floor(x / perByte)] |=
 			Math.round(strengths[i] * steps) << (8 - bits * ((x % perByte) + 1));
 	}
-	const chunk = (type: string, data: Uint8Array) => {
-		const out = new Uint8Array(12 + data.length);
-		const view = new DataView(out.buffer);
-		view.setUint32(0, data.length);
-		out.set(
-			Array.from(type, (letter) => letter.charCodeAt(0)),
-			4,
-		);
-		out.set(data, 8);
-		view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
-		return out;
-	};
+	return { rows, side, bits, steps };
+};
+
+/** The tile as a PNG with a short list of colors. */
+const speckPng = (look: ISpeckLook) => {
+	const { rows, bits, steps } = speckRows(look, 1);
 	const header = new Uint8Array(13);
 	const view = new DataView(header.buffer);
 	view.setUint32(0, SPECK_TILE);
@@ -261,11 +257,11 @@ const speckPng = (look: ISpeckLook) => {
 	const alphas = Array.from({ length: steps + 1 }, (_, i) => Math.round((a * 255 * i) / steps));
 	const parts = [
 		new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-		chunk("IHDR", header),
-		chunk("PLTE", new Uint8Array(colors)),
-		chunk("tRNS", new Uint8Array(alphas)),
-		chunk("IDAT", stored(raw)),
-		chunk("IEND", new Uint8Array()),
+		pngChunk("IHDR", header),
+		pngChunk("PLTE", new Uint8Array(colors)),
+		pngChunk("tRNS", new Uint8Array(alphas)),
+		pngChunk("IDAT", stored(rows)),
+		pngChunk("IEND", new Uint8Array()),
 	];
 	const png = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
 	let at = 0;

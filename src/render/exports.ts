@@ -2,9 +2,11 @@ import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import type { EncodedPacket } from "mediabunny";
 
 import { buildDisplayList } from "#/doc/displayList";
+import { PrintSettingsSchema, type TPrintSettings } from "#/doc/paper";
+import { withPixelsPerInch } from "#/doc/pngSize";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
-import { displayListToSvg } from "#/doc/svg";
+import { displayListToSvg, type ISvgWidth } from "#/doc/svg";
 
 import { renderToCanvas } from "./drawCanvas";
 import {
@@ -15,13 +17,14 @@ import {
 	type TPlayback,
 } from "./exportLoops";
 import { differentFramesOf, framesToHold, gatherColors } from "./gifFrames";
+import { exportPdf } from "./printExport";
 
 /**
  * Pictures and animations out of a document. Every one of them draws the same display list
  * the editor shows, so what comes out is what was on screen.
  */
 
-export type TExportFormat = "png" | "svg" | "gif" | "video" | "animatedSvg" | "spriteSheet";
+export type TExportFormat = "png" | "svg" | "pdf" | "gif" | "video" | "animatedSvg" | "spriteSheet";
 
 export interface IExportFormat {
 	id: TExportFormat;
@@ -54,6 +57,16 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 		noun: "SVG",
 		description: "The frame at the playhead as vectors. Scales to any size.",
 		extension: "svg",
+		isAnimated: false,
+		hasScale: false,
+		canRepeat: false,
+	},
+	{
+		id: "pdf",
+		label: "PDF",
+		noun: "PDF",
+		description: "The frame at the playhead on paper, for a printer or a print shop.",
+		extension: "pdf",
 		isAnimated: false,
 		hasScale: false,
 		canRepeat: false,
@@ -138,6 +151,12 @@ export interface IExportOptions {
 	scale: number;
 	/** The moment to draw, for the formats that are one frame. */
 	time: number;
+	/** The paper a PDF is laid on; A4 if left out. */
+	print?: TPrintSettings;
+	/** How many of a PNG's pixels go to an inch, which the file then says; if left out it doesn't. */
+	pixelsPerInch?: number;
+	/** How wide an SVG is in the real world; as many px as the document if left out. */
+	svgWidth?: ISvgWidth;
 	/** How many frames a second, for the formats that offer a choice; else the document's own. */
 	framesPerSecond?: number;
 	/** How fast the loop plays, for the formats that move: 0.5 is half speed, and twice as long. */
@@ -272,10 +291,26 @@ const MOST_CANVAS_PIXELS = 120_000_000;
 export const fitsInCanvas = (width: number, height: number) =>
 	Math.max(width, height) <= MOST_CANVAS_SIDE && width * height <= MOST_CANVAS_PIXELS;
 
+/** How many times larger than this a picture can be before `fitsInCanvas()` says no. */
+export const largestInCanvas = (width: number, height: number) =>
+	Math.min(
+		MOST_CANVAS_SIDE / Math.max(width, height),
+		Math.sqrt(MOST_CANVAS_PIXELS / (width * height)),
+	);
+
 const canvasToBlob = (canvas: HTMLCanvasElement) =>
 	new Promise<Blob>((resolve, reject) => {
 		canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("no picture"))), "image/png");
 	});
+
+/** A PNG that says how large it is in the real world, where that's asked for. */
+const withResolution = async (png: Blob, pixelsPerInch: number | undefined) => {
+	if (pixelsPerInch === undefined) {
+		return png;
+	}
+	const parts = withPixelsPerInch(new Uint8Array(await png.arrayBuffer()), pixelsPerInch);
+	return new Blob(parts as Uint8Array<ArrayBuffer>[], { type: "image/png" });
+};
 
 const pixelsOf = (doc: TDoc, span: ISpan, frame: number, count: number, scale: number) => {
 	const canvas = renderToCanvas(buildDisplayList(doc, timeOfFrame(span, frame, count)), scale);
@@ -583,14 +618,29 @@ export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<B
 	const loops = Math.min(Math.max(wanted, 1), mostLoopsOf(seconds));
 	switch (options.format) {
 		case "png":
-			return canvasToBlob(renderToCanvas(buildDisplayList(doc, options.time), options.scale));
+			return withResolution(
+				await canvasToBlob(renderToCanvas(buildDisplayList(doc, options.time), options.scale)),
+				options.pixelsPerInch,
+			);
 		case "svg":
 			return new Blob(
-				[displayListToSvg(buildDisplayList(doc, options.time), { title: doc.name })],
+				[
+					displayListToSvg(buildDisplayList(doc, options.time), {
+						title: doc.name,
+						width: options.svgWidth,
+					}),
+				],
 				{
 					type: "image/svg+xml",
 				},
 			);
+		case "pdf":
+			return exportPdf(doc, {
+				time: options.time,
+				settings: options.print ?? PrintSettingsSchema.parse({}),
+				breathe: () => breathe(options.signal),
+				onProgress: options.onProgress,
+			});
 		case "animatedSvg":
 			return exportAnimatedSvg(doc, span, options);
 		case "gif":
