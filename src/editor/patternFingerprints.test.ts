@@ -5538,6 +5538,17 @@ const REPEATING_FINGERPRINTS: Record<string, string> = {
 	"botanical scattered brick": "f0c82ace7a6f9c3a",
 };
 
+/** What's drawn, a kind at a time, with the grids together after them. */
+const byKind = <T>(all: T[], pictureOf: (one: T) => IPatternPicture): [string, T[]][] => {
+	const kinds = new Map<string, T[]>();
+	for (const one of all) {
+		const { grid, settings } = pictureOf(one);
+		const kind = grid.enabled ? "a grid" : settings.kind;
+		kinds.set(kind, [...(kinds.get(kind) ?? []), one]);
+	}
+	return [...kinds];
+};
+
 describe("what links draw", () => {
 	it("is taken again the same way each time", () => {
 		const [, picture] = PICTURES[0];
@@ -5613,23 +5624,30 @@ describe("what links draw", () => {
 		},
 	);
 
-	// Hundreds of pictures: a few seconds here, longer on a slower machine.
-	it("stays as it was for this version of the generator", { timeout: 180_000 }, () => {
-		const now = Object.fromEntries(PICTURES.map(([name, picture]) => [name, takenOf(picture)]));
-		if (process.env.FINGERPRINTS) {
-			console.log(JSON.stringify(now, null, "\t"));
-		}
+	it("were taken for this version of the generator", () => {
 		expect(
 			PATTERN_LINK_VERSION,
 			"PATTERN_LINK_VERSION went up: take the fingerprints again for the new version",
 		).toBe(FINGERPRINTS_VERSION);
-		for (const [name, fingerprint] of Object.entries(now)) {
-			expect(
-				fingerprint,
-				`${name} draws something else now, so links that hold it change: undo that, or raise PATTERN_LINK_VERSION and turn older links' settings into ones that draw as before (see the comment at the top of this file)`,
-			).toBe(FINGERPRINTS[name]);
-		}
 	});
+
+	// One test a kind: some draw a hundred pictures, a few of them slow ones.
+	it.each(byKind(PICTURES, ([, picture]) => picture))(
+		"%s stays as it was for this version of the generator",
+		{ timeout: 180_000 },
+		(_kind, pictures) => {
+			const now = Object.fromEntries(pictures.map(([name, picture]) => [name, takenOf(picture)]));
+			if (process.env.FINGERPRINTS) {
+				console.log(JSON.stringify(now, null, "\t"));
+			}
+			for (const [name, fingerprint] of Object.entries(now)) {
+				expect(
+					fingerprint,
+					`${name} draws something else now, so links that hold it change: undo that, or raise PATTERN_LINK_VERSION and turn older links' settings into ones that draw as before (see the comment at the top of this file)`,
+				).toBe(FINGERPRINTS[name]);
+			}
+		},
+	);
 
 	it("repeats as it did, for each kind that can", { timeout: 60_000 }, () => {
 		const now = Object.fromEntries(REPEATING.map(([name, picture]) => [name, takenOf(picture)]));
@@ -5644,27 +5662,35 @@ describe("what links draw", () => {
 		}
 	});
 
-	it("moves as it did, at moments through each moving link's loop", { timeout: 180_000 }, () => {
-		const now: Record<string, string> = {};
-		for (const [name, held] of MOVING) {
-			for (const share of MOMENTS) {
-				now[`${name} at ${share}`] = takenOf(movingAt(held, share));
+	it.each(byKind(MOVING, ([, held]) => movingAt(held, MOMENTS[0])))(
+		"%s moves as it did, at moments through each moving link's loop",
+		{ timeout: 180_000 },
+		(_kind, links) => {
+			const now: Record<string, string> = {};
+			for (const [name, held] of links) {
+				for (const share of MOMENTS) {
+					now[`${name} at ${share}`] = takenOf(movingAt(held, share));
+				}
+				expect(
+					new Set(MOMENTS.map((share) => now[`${name} at ${share}`])).size,
+					`${name} doesn't move, so this would see no change to it`,
+				).toBeGreaterThan(1);
 			}
-			expect(
-				new Set(MOMENTS.map((share) => now[`${name} at ${share}`])).size,
-				`${name} doesn't move, so this would see no change to it`,
-			).toBeGreaterThan(1);
-		}
-		if (process.env.FINGERPRINTS) {
-			console.log(JSON.stringify(now, null, "\t"));
-		}
-		expect(Object.keys(MOVING_FINGERPRINTS).filter((name) => !(name in now))).toEqual([]);
-		for (const [name, fingerprint] of Object.entries(now)) {
-			expect(
-				fingerprint,
-				`${name}: moving links that hold this move or draw otherwise now. Undo that, or raise PATTERN_LINK_VERSION and turn older links into ones that move as before (see the comment at the top of this file)`,
-			).toBe(MOVING_FINGERPRINTS[name]);
-		}
+			if (process.env.FINGERPRINTS) {
+				console.log(JSON.stringify(now, null, "\t"));
+			}
+			for (const [name, fingerprint] of Object.entries(now)) {
+				expect(
+					fingerprint,
+					`${name}: moving links that hold this move or draw otherwise now. Undo that, or raise PATTERN_LINK_VERSION and turn older links into ones that move as before (see the comment at the top of this file)`,
+				).toBe(MOVING_FINGERPRINTS[name]);
+			}
+		},
+	);
+
+	it("has a moving link for every fingerprint of one", () => {
+		const now = new Set(MOVING.flatMap(([name]) => MOMENTS.map((share) => `${name} at ${share}`)));
+		expect(Object.keys(MOVING_FINGERPRINTS).filter((name) => !now.has(name))).toEqual([]);
 	});
 
 	it("has a moving link for every setting that takes keyframes", () => {
