@@ -21,28 +21,30 @@ interface IThrow {
 interface IStartPiece {
 	/** The example's id. */
 	id: string;
+	/** What stays when the picture is cut to a narrow tile, from the left in percent; its middle unless said. */
+	position?: number;
 	/** What's round it, for the ground under it and the name on it. */
 	ground: string;
 	ink: string;
-	/** For a still tile: a dull throw never shows, since each was looked at. */
+	/** The throws of it to choose from: a dull one never shows, since each was looked at. */
 	throws?: IThrow[];
 }
 
-/** The ones that move, one of them at each visit, of kinds the still tiles don't show. */
-export const MOVING_PIECES: IStartPiece[] = [
-	{ id: "planets", ground: "#05060f", ink: "#ffe9b0" },
+/** The large tile's, one of them at each visit, of kinds the others don't show. They move once opened. */
+export const LARGE_PIECES: IStartPiece[] = [
+	{ id: "planets", position: 40, ground: "#05060f", ink: "#ffe9b0" },
 	{ id: "spiral", ground: "#08040f", ink: "#ffc53d" },
 	{ id: "vortex", ground: "#070404", ink: "#ff4a36" },
 	{ id: "portal", ground: "#0a0314", ink: "#ffd27a" },
 	{ id: "ribbons", ground: "#160a2b", ink: "#ff4f87" },
-	{ id: "rotor", ground: "#0d0d0c", ink: "#ffd60a" },
-	{ id: "dial", ground: "#0b0c0e", ink: "#c6f432" },
-	{ id: "wildfire", ground: "#0a0306", ink: "#ffb347" },
+	{ id: "rotor", position: 86, ground: "#0d0d0c", ink: "#ffd60a" },
+	{ id: "dial", position: 72, ground: "#0b0c0e", ink: "#c6f432" },
+	{ id: "wildfire", position: 40, ground: "#0a0306", ink: "#ffb347" },
 	{ id: "descent", ground: "#0d0a1c", ink: "#ff3d81" },
-	{ id: "rush-hour", ground: "#0a0620", ink: "#ffd98a" },
+	{ id: "rush-hour", position: 15, ground: "#0a0620", ink: "#ffd98a" },
 ];
 
-/** The ones that stand still, each in another throw at each visit. */
+/** The other tiles', each in another throw at each visit. */
 export const STILL_PIECES: IStartPiece[] = [
 	{
 		...{ id: "ember", ground: "#160603", ink: "#ffb347" },
@@ -105,19 +107,19 @@ const exampleOf = (id: string) => {
 };
 
 export const startPatternOf = (
-	{ id, ground, ink }: IStartPiece,
+	{ id, ground, ink, position = 50 }: IStartPiece,
 	thrown: IThrow | null = null,
 ): IStartPattern => {
 	const { settings, motion } = exampleOf(id);
 	return {
-		...{ id, ground, ink, seed: thrown?.seed ?? null, position: thrown?.position ?? 50 },
+		...{ id, ground, ink, seed: thrown?.seed ?? null, position: thrown?.position ?? position },
 		kind: patternKindOf(settings.kind).name,
 		picture: () =>
 			pictureAcross({ ...settings, ...(thrown && { seed: thrown.seed }) }, USUAL, motion),
 	};
 };
 
-/** What the visit before showed: the kind that moved, and each still one's seed. */
+/** What the visit before showed: the large one's kind, and the seed of each of the others. */
 const LAST_SHOWN_KEY = `${APP_NAME.toLowerCase()}:startPatterns`;
 
 const readLastShown = (): Record<string, unknown> => {
@@ -131,18 +133,18 @@ const readLastShown = (): Record<string, unknown> => {
 const oneOf = <T>(all: T[]): T => all[Math.floor(Math.random() * all.length)];
 
 interface IPatternsOfVisit {
-	moving: IStartPattern;
+	large: IStartPattern;
 	/** By the example's id. */
 	still: Record<string, IStartPattern>;
 }
 
 const choose = (): IPatternsOfVisit => {
 	const last = readLastShown();
-	const all = MOVING_PIECES.map((piece) => startPatternOf(piece));
+	const all = LARGE_PIECES.map((piece) => startPatternOf(piece));
 	// A kind first, so one with many examples doesn't crowd out the rest.
 	const kind = oneOf([...new Set(all.map((one) => one.kind))].filter((one) => one !== last.kind));
 	const chosen: IPatternsOfVisit = {
-		moving: oneOf(all.filter((one) => one.kind === kind)),
+		large: oneOf(all.filter((one) => one.kind === kind)),
 		still: Object.fromEntries(
 			STILL_PIECES.map((piece) => [
 				piece.id,
