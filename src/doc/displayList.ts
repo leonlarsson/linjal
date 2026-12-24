@@ -425,7 +425,7 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 			// Which edges close which surfaces is taken from the shape as stored, so surfaces
 			// keep their names (and fills) while animation moves the points about.
 			topology: topologyOf(base),
-			index: indexShape(shape),
+			index: outlineOf(topologyOf(base), shape).index,
 			masks: NO_MASKS,
 			layers: NO_LAYERS,
 		};
@@ -991,8 +991,9 @@ const maskPathOf = (mask: IPosedShape): TPath => {
 /** The box around a shape's points and curve handles, in its own space. */
 export const localBoundsOf = (shape: Pick<TShape, "points" | "edges">): IBounds => {
 	const spots: TVec[] = shape.points.map((point) => [point.x, point.y]);
-	const byId = new Map(shape.points.map((point) => [point.id, point]));
-	for (const edge of shape.edges) {
+	const curved = shape.edges.filter((edge) => edge.handleA || edge.handleB);
+	const byId = new Map(curved.length > 0 ? shape.points.map((point) => [point.id, point]) : []);
+	for (const edge of curved) {
 		const a = byId.get(edge.a);
 		const b = byId.get(edge.b);
 		if (a && edge.handleA) {
@@ -1003,6 +1004,40 @@ export const localBoundsOf = (shape: Pick<TShape, "points" | "edges">): IBounds 
 		}
 	}
 	return spots.length > 0 ? boundsOf(spots) : EMPTY_BOUNDS;
+};
+
+/**
+ * What's worked out from a shape's outlines alone, kept while they're the same: a pattern that
+ * moves makes most of its shapes from the outlines of the frame before, in other colors at most.
+ */
+interface IOutline extends Pick<TShape, "points" | "cornerRadius"> {
+	topology: ITopology;
+	index: IShapeIndex;
+	box?: IBounds;
+	sharesSides?: boolean;
+	/** All its surfaces as one path, for a fill that's one across them. */
+	together?: TPath;
+}
+
+const outlines = new WeakMap<TEdge[], IOutline>();
+
+/** Only for shapes that never change in place, as `topologyOf()`. */
+const outlineOf = (topology: ITopology, shape: TShape): IOutline => {
+	const { points, edges, cornerRadius } = shape;
+	let kept = outlines.get(edges);
+	if (kept?.topology !== topology || kept.points !== points || kept.cornerRadius !== cornerRadius) {
+		kept = { topology, points, cornerRadius, index: indexShape(shape) };
+		outlines.set(edges, kept);
+	}
+	return kept;
+};
+
+/** Whether any two surfaces lie side by side, with an edge between them. */
+const hasSharedSides = ({ surfaces }: ITopology) => {
+	const sides = new Set<string>();
+	return surfaces.some((surface) =>
+		surface.boundary.some(({ edgeId }) => sides.size === sides.add(edgeId).size),
+	);
 };
 
 /** A run of curves, each starting where the last ended; closed when it comes back round. */
@@ -1229,7 +1264,9 @@ const itemsOfShape = (
 ): IDrawItem[] => {
 	const items: IDrawItem[] = [];
 	const hue = shape.hueShift;
-	const shapeBox = localBoundsOf(shape);
+	const outline = outlineOf(topology, shape);
+	outline.box ??= localBoundsOf(shape);
+	const shapeBox = outline.box;
 	if (isEmptyBounds(shapeBox)) {
 		return items;
 	}
@@ -1277,10 +1314,8 @@ const itemsOfShape = (
 
 	// A hairline under a fill is for surfaces side by side; a shape whose surfaces share no
 	// edge needs none, and would only be drawn that much larger by it.
-	const sides = new Set<string>();
-	const sharesSides = topology.surfaces.some((surface) =>
-		surface.boundary.some(({ edgeId }) => sides.size === sides.add(edgeId).size),
-	);
+	outline.sharesSides ??= hasSharedSides(topology);
+	const { sharesSides } = outline;
 	const fillWith = (paint: TPaint, path: TPath, box: IBounds, hasSeam = sharesSides) => {
 		if (paint.kind === "conic" && paint.gradientTurns !== 0) {
 			// A spiral: wedges, each clipped to what's filled.
@@ -1337,7 +1372,7 @@ const itemsOfShape = (
 
 	// Surfaces. Those that share the shape's own fill are drawn as one when the fill doesn't
 	// depend on which surface it's in: one path instead of hundreds, and no seams between them.
-	const together: TPath = [];
+	let together: TPath = [];
 	const sharesOneBox = shape.fill !== null && spanOfPaint(shape.fill) === "shape";
 	// Facets shade the shape's own fill, a plain colour, on each surface by where it lies; a
 	// surface with a fill of its own keeps it.
@@ -1365,7 +1400,20 @@ const itemsOfShape = (
 					shape.facets.detail,
 				)
 			: null;
-	for (const surface of topology.surfaces) {
+	// One fill for all of it, whatever its color: the path is the one it had before.
+	const isOneFill =
+		reach === null &&
+		facetColors === null &&
+		shape.fill !== null &&
+		sharesOneBox &&
+		shape.fill.kind !== "edge" &&
+		!(isGradient(shape.fill) && shape.fill.perSurface) &&
+		Object.keys(shape.surfaces).length === 0;
+	if (isOneFill) {
+		outline.together ??= topology.surfaces.flatMap((surface) => pathOfSurface(surface, index));
+		together = outline.together;
+	}
+	for (const surface of isOneFill ? [] : topology.surfaces) {
 		// A surface's own fill wins, and one kept empty stays empty over the shape's fill.
 		const hasOwn = surface.key in shape.surfaces;
 		const facetColor = hasOwn ? undefined : facetColors?.get(surface.key);

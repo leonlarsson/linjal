@@ -1,5 +1,7 @@
-import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/displayList";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
+
+import { type ISentList, newListSender } from "./patternWire";
 
 /**
  * Makes a pattern's picture away from the page (`usePatternList()`): its shapes, then what
@@ -13,19 +15,23 @@ export interface IPatternRequest {
 
 export interface IPatternReply {
 	id: number;
-	list: IDisplayList | null;
+	list: ISentList | null;
 }
 
 const scope = self as unknown as {
 	onmessage: ((event: MessageEvent<IPatternRequest>) => void) | null;
-	postMessage: (reply: IPatternReply) => void;
+	postMessage: (reply: IPatternReply, handedOver?: Transferable[]) => void;
 };
+
+let send = newListSender();
 
 scope.onmessage = ({ data: { id, picture } }) => {
 	try {
-		scope.postMessage({ id, list: buildDisplayList(docOfPicture(picture), 0) });
+		const list = send(buildDisplayList(docOfPicture(picture), 0));
+		scope.postMessage({ id, list }, [list.numbers.buffer]);
 	} catch {
-		// The page makes it itself.
+		// The page makes it itself, and hasn't had what the next one would leave out.
+		send = newListSender();
 		scope.postMessage({ id, list: null });
 	}
 };

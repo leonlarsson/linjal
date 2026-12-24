@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { buildDisplayList } from "#/doc/displayList";
 import { isKeyframable, settingsAt } from "#/doc/patternMotion";
 import {
+	CITY_PLACE_SETTINGS,
+	CITY_THING_SETTINGS,
 	COMPANION_SETTINGS,
 	type IOwnNumber,
 	LANDFORM_SETTINGS,
@@ -14,6 +16,7 @@ import {
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	type TOwnSetting,
 	WARP_SETTINGS,
 } from "#/doc/patternOwnSettings";
 import { whyNoRepeat } from "#/doc/patternRepeats";
@@ -25,6 +28,7 @@ import {
 	withVariant,
 } from "#/doc/patterns";
 import {
+	CitySchema,
 	HeatSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
@@ -724,6 +728,22 @@ const FINGERPRINTS: Record<string, string> = {
 	"sashiko shares gradient": "98008d8d5058a5d2",
 	"sashiko ends low": "98008d8d5058a5d2",
 	"sashiko ends high": "06754a21223044f3",
+	"isometricCity seed 1": "6c8712183dafc156",
+	"isometricCity seed 4242": "a3dd78fcdac322b0",
+	"isometricCity metropolis gradient": "6c8712183dafc156",
+	"isometricCity blocks gradient": "9d31832172f64381",
+	"isometricCity oldTown gradient": "35a10b72f2acd755",
+	"isometricCity marks mixed": "6c8712183dafc156",
+	"isometricCity gradient linear": "6c8712183dafc156",
+	"isometricCity gradient radial": "6c8712183dafc156",
+	"isometricCity gradient conic": "6c8712183dafc156",
+	"isometricCity gradient spiral": "6c8712183dafc156",
+	"isometricCity lines solid": "2706ee5193e4fa10",
+	"isometricCity lines dashed": "0dd5bc73dd75edf9",
+	"isometricCity lines dotted": "a35ea1df47a8aa21",
+	"isometricCity shares gradient": "6c8712183dafc156",
+	"isometricCity ends low": "593524fb40562437",
+	"isometricCity ends high": "db61de3a30218dc2",
 	"weave seed 1": "c136d44993ecaa08",
 	"weave seed 4242": "6f17bd64f4691aa1",
 	"weave twill gradient": "c136d44993ecaa08",
@@ -944,6 +964,17 @@ const FINGERPRINTS: Record<string, string> = {
 	"sashiko.stripes.*.thickness 2.15": "f143573b9ed55cb0",
 	"sashiko.weaveStrength 0.7": "fc7eed4e4081c87a",
 	"sashiko.fadeStrength 0.7": "49e1f4e458e139e7",
+	"city.fullness 0.7": "4d9f9eb98cd1c00e",
+	"city.blockSize 6": "e30a2440f56e1842",
+	"city.streetWidth 2.15": "4a2ec9c01a784c02",
+	"city.greenery 0.7": "97a8b4a63b22e311",
+	"city.detail 0.7": "e88d25a51d0d6389",
+	"city.hour 16.5": "599acd9d469ce202",
+	"city.shadowStrength 0.7": "e3e33738a8df408d",
+	"city.contrast 1.05": "a7686f2509bf6cad",
+	"city.tilt 0.69": "5711ff67acc1ff9f",
+	"city.colorsBy height": "54668d41f4d02461",
+	"city.colorsBy quarter": "ecc3b7879a0440a6",
 	"weave.overCount 12": "e5247b1a6ce811fd",
 	"weave.underCount 12": "90f241c21d6a6389",
 	"weave.twillStep 12": "9fae78ebbaff576c",
@@ -1075,6 +1106,62 @@ const FINGERPRINTS: Record<string, string> = {
 	"opArt.tunnels two, twist 0": "f0c9a3a0e7a5bab4",
 	"opArt.tunnels two, twist 0.4": "db4e3b62e6f53dd8",
 	"opArt.warps stripes": "16c4fba8b348f485",
+	"city metropolis at 8": "1e42d92b5550376d",
+	"city metropolis at 12": "c2645738706d5133",
+	"city metropolis at 17": "f6febd58737da0b9",
+	"city metropolis at 19.6": "5ad1dd775edd3e83",
+	"city metropolis at 23": "8703285599990a37",
+	"city blocks at 8": "3fc31f893dca5aa5",
+	"city blocks at 12": "17fbdfe5d9b214cf",
+	"city blocks at 17": "4cd55b24ffb9e403",
+	"city blocks at 19.6": "80a77ff97c06bde0",
+	"city blocks at 23": "1a292361b48f8e67",
+	"city oldTown at 8": "cf704a2591f67851",
+	"city oldTown at 12": "f7e880369e4e6f1b",
+	"city oldTown at 17": "65a990c46c959139",
+	"city oldTown at 19.6": "2ae8520b16bf846c",
+	"city oldTown at 23": "d0df6da7294796ea",
+	"city of nothing but houses": "7f0db4a193adf7ec",
+	"city.places 0 height 0.4": "fa744a2471c50e90",
+	"city.places 0 reach 1.41": "30b41a4dd838a528",
+	"city.places 0 style city": "54668d41f4d02461",
+	"city.places 0 style metropolis": "54668d41f4d02461",
+	"city.places 0 style blocks": "c4123aeec70fe73f",
+	"city.places 0 style oldTown": "f857c59a4ae870c7",
+	"city.places 0 x 0.7": "039898e9176f62a7",
+	"city.places 0 y 0.7": "97c4ac00b036f3e1",
+	"city.places 1 height 0.7": "07eb8363745475b8",
+	"city.places 1 top spire": "3a419d19b9be9da6",
+	"city.places 1 top crown": "74ea387fb63f76ab",
+	"city.places 1 top dome": "54668d41f4d02461",
+	"city.places 1 top steps": "1bfaf9ca69226d38",
+	"city.places 1 x 0.7": "d96928569d8842eb",
+	"city.places 1 y 0.7": "2ad3bddb751f656e",
+	"city.places 2 reach 1.41": "0649303c958cb9e7",
+	"city.places 2 x 0.7": "eb8613df9e241142",
+	"city.places 2 y 0.7": "62cf0cfd2cf80648",
+	"city.places 3 reach 1.41": "fd681d7b9ff24e92",
+	"city.places 3 x 0.7": "1674fed7c2da14a5",
+	"city.places 3 y 0.7": "246eb3ea83fb1c66",
+	"city.trees kind round": "e812f58dfc7a60cf",
+	"city.trees kind pointed": "42216a213780d36a",
+	"city.trees kind tall": "54668d41f4d02461",
+	"city.trees share 0.7": "c553cba4218a995a",
+	"city.trees size 1.5": "3510ca99c3ecfec1",
+	"city.traffic kind cars": "54668d41f4d02461",
+	"city.traffic kind buses": "f8a7e70387727e94",
+	"city.traffic kind boats": "e9c89560ad1d7e3c",
+	"city.traffic amount 0.7": "71fd59001d281f3d",
+	"city.lights kind windows": "54668d41f4d02461",
+	"city.lights kind lamps": "ce47fb5034a71dd5",
+	"city.lights kind beacons": "fb0be0d3b8bd0f43",
+	"city.lights amount 0.7": "01a1860c849e769b",
+	"city.clouds amount 0.7": "1c28f7806a2cb511",
+	"city.clouds size 1.85": "3be3e68e097fd27c",
+	"city.colorSets covers roofs": "54668d41f4d02461",
+	"city.colorSets covers walls": "eaaab51a63797f5e",
+	"city.colorSets covers all": "716c8a6346e0f80c",
+	"city.colorSets share 0.7": "46dbeff36ebb9ffc",
 	"ridgelines.landforms height 0.4": "429216a062e6dd06",
 	"ridgelines.landforms width 1.41": "d9ef54f496141333",
 	"ridgelines.landforms shape mountain": "8b5387fce4aa9a9d",
@@ -1188,9 +1275,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine.companions style track": "a79f0e48f082f0c5",
 	"oneLine.companions width 0.71": "d25b516c0dd3f9f3",
 	"oneLine.companions strength 0.7": "a1d01253c5d67b7c",
-	"grid seed 1": "c6a7737ad570b907",
-	"grid seed 7": "54d6e49d49ba844b",
-	"grid seed 99": "523f09963ea56830",
+	"grid seed 1": "8e54f27baf79aa30",
+	"grid seed 7": "4486c448940fa5f0",
+	"grid seed 99": "f7c62bb5311e2aa4",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "5b18aa7542be2549",
 	"random seed 777": "60e4f835a093a39a",
@@ -1198,7 +1285,7 @@ const FINGERPRINTS: Record<string, string> = {
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 9;
+const FINGERPRINTS_VERSION = 10;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -1293,6 +1380,72 @@ const one = (name: string, patch: Partial<TPatternSettings>): [string, IPatternP
 	},
 ];
 
+/** An Isometric city with several in each of its lists, as the lights come on, so all of it shows. */
+const CITY = CitySchema.parse({
+	hour: 19.2,
+	blockSize: 3,
+	detail: 0.4,
+	places: [
+		{ id: "p1", x: 0.6, y: 0.45, reach: 0.5 },
+		{ id: "p2", kind: "tower", x: 0.3, y: 0.65, height: 0.5, top: "dome" },
+		{ id: "p3", kind: "lake", x: 0.55, y: 0.85, reach: 0.25 },
+		{ id: "p4", kind: "park", x: 0.15, y: 0.4, reach: 0.2 },
+		{ id: "p5", x: 0.9, y: 0.8, reach: 0.3, height: 0.5, style: "oldTown" },
+	],
+	trees: [
+		{ id: "t1", share: 0.5 },
+		{ id: "t2", kind: "tall", share: 0.4, color: "#2f8f6b" },
+		{ id: "t3", kind: "pointed", share: 0.2 },
+	],
+	traffic: [
+		{ id: "v1", amount: 0.5 },
+		{ id: "v2", kind: "boats", amount: 1 },
+		{ id: "v3", kind: "buses", amount: 0.2 },
+	],
+	lights: [
+		{ id: "l1", amount: 0.4 },
+		{ id: "l2", amount: 0.3, color: "#8fd8ff" },
+		{ id: "l3", kind: "lamps", amount: 0.7 },
+		{ id: "l4", kind: "beacons", amount: 0.8 },
+	],
+	clouds: [
+		{ id: "c1", amount: 0.4 },
+		{ id: "c2", amount: 0.3, size: 0.6, color: "#ffd0d8" },
+	],
+	colorSets: [
+		{ id: "s1", colors: ["#c8452c", "#e9a05c"], share: 0.6 },
+		{ id: "s2", colors: ["#f2e3c4"], covers: "all", placeId: "p5" },
+	],
+});
+
+const withCity = (city: object, more: Partial<TPatternSettings> = {}): TPatternSettings => ({
+	...DEFAULT_PATTERN,
+	kind: "isometricCity",
+	size: 40,
+	flowShift: 0.2,
+	...more,
+	city: { ...CITY, ...city },
+});
+
+/** Each setting of the things in a city's lists, with the one of them it's tried on. */
+const CITY_ITEMS = [
+	...CITY.places.slice(0, 4).map((item) => ["places", item, CITY_PLACE_SETTINGS] as const),
+	["trees", CITY.trees[1], CITY_THING_SETTINGS.trees] as const,
+	["traffic", CITY.traffic[0], CITY_THING_SETTINGS.traffic] as const,
+	["lights", CITY.lights[0], CITY_THING_SETTINGS.lights] as const,
+	["clouds", CITY.clouds[0], CITY_THING_SETTINGS.clouds] as const,
+	["colorSets", CITY.colorSets[0], CITY_THING_SETTINGS.colorSets] as const,
+].flatMap(([list, item, settings]) =>
+	(settings as unknown as TOwnSetting<typeof item>[])
+		.filter((setting) => !setting.isLeftOut?.(item))
+		.map((setting) => ({
+			name: list === "places" ? `places ${CITY.places.indexOf(item as never)}` : list,
+			list,
+			item,
+			setting,
+		})),
+);
+
 /** A kind's settings with something for each of its own to work on. */
 const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 	...DEFAULT_PATTERN,
@@ -1350,6 +1503,7 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			streaks: [{ ...DEFAULT_PATTERN.weave.streaks[0], share: 0.5 }],
 		},
 	}),
+	...(kind === "isometricCity" && withCity({})),
 	...(kind === "oneLine" && {
 		size: 36,
 		// Under way, so a pulse's speed shows.
@@ -1445,6 +1599,10 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 		const finishes = settings.weave.finishes.map((one) => ({ ...one, share: 0.6 }));
 		const weave = path.includes(".finishes.") ? { ...settings.weave, finishes } : settings.weave;
 		return { ...settings, weave, variant: turns ? "herringbone" : "twill", flowShift: 0.1 };
+	}
+	if (path === "city.shadowStrength") {
+		// Only the sun throws any.
+		return withCity({ hour: 15 });
 	}
 	if (path === "opArt.lights.*.angle") {
 		// Only a light that's on has one.
@@ -1786,6 +1944,31 @@ const PICTURES: [string, IPatternPicture][] = [
 		}),
 	),
 	one("opArt.warps stripes", { ...withWarp({ kind: "roll", strength: -0.6 }), variant: "stripes" }),
+	...["metropolis", "blocks", "oldTown"].flatMap((variant) =>
+		[8, 12, 17, 19.6, 23].map((hour) =>
+			one(`city ${variant} at ${hour}`, withCity({ hour }, { variant })),
+		),
+	),
+	one("city of nothing but houses", {
+		...withCity({ places: [], trees: [], traffic: [], lights: [], clouds: [], colorSets: [] }),
+	}),
+	...CITY_ITEMS.flatMap(({ name, list, item, setting }) =>
+		(setting.type === "choice"
+			? setting.options.map((option) => option.value)
+			: setting.type === "number"
+				? [ownFarOf(setting)]
+				: []
+		).map((value) =>
+			one(
+				`city.${name} ${setting.path} ${value}`,
+				withCity({
+					[list]: (CITY[list] as { id: string }[]).map((one) =>
+						one.id === item.id ? { ...one, [setting.path]: value } : one,
+					),
+				}),
+			),
+		),
+	),
 	...LANDFORM_SETTINGS.flatMap((setting) =>
 		(setting.type === "choice"
 			? setting.options.map((option) => option.value)
@@ -2117,6 +2300,13 @@ const VERSION_8_GRIDS: [number, string][] = [
 	[99, "2f950b37089c1da7"],
 ];
 
+/** Grids of version 9 links, as they drew then: with Op art, before Isometric city. */
+const VERSION_9_GRIDS: [number, string][] = [
+	[1, "c6a7737ad570b907"],
+	[7, "54d6e49d49ba844b"],
+	[99, "523f09963ea56830"],
+];
+
 /** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
 const openedVersion1 = (pattern: object, isTile: boolean) => {
 	const held = isTile
@@ -2342,6 +2532,9 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"kind sashiko at 0.15": "bc1cde07c8da6ad1",
 	"kind sashiko at 0.4": "8cedf14db2ff2f74",
 	"kind sashiko at 0.85": "bc1cde07c8da6ad1",
+	"kind isometricCity at 0.15": "cbd5d3cdd6ae7fc3",
+	"kind isometricCity at 0.4": "70ee6c386b49a9ec",
+	"kind isometricCity at 0.85": "cbd5d3cdd6ae7fc3",
 	"kind weave at 0.15": "5764d861c3298a07",
 	"kind weave at 0.4": "3b4a665435a6721e",
 	"kind weave at 0.85": "5764d861c3298a07",
@@ -2756,6 +2949,33 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting sashiko.fadeStrength at 0.15": "8b7b96cb22ef2d7c",
 	"setting sashiko.fadeStrength at 0.4": "7053d60b82cbc445",
 	"setting sashiko.fadeStrength at 0.85": "8b7b96cb22ef2d7c",
+	"setting city.fullness at 0.15": "893e8420e8bef395",
+	"setting city.fullness at 0.4": "4d9f9eb98cd1c00e",
+	"setting city.fullness at 0.85": "893e8420e8bef395",
+	"setting city.blockSize at 0.15": "35e6f1b4aa6f7cd5",
+	"setting city.blockSize at 0.4": "e284304d82ac8a29",
+	"setting city.blockSize at 0.85": "35e6f1b4aa6f7cd5",
+	"setting city.streetWidth at 0.15": "8d228fed518b0034",
+	"setting city.streetWidth at 0.4": "a647984312894485",
+	"setting city.streetWidth at 0.85": "8d228fed518b0034",
+	"setting city.greenery at 0.15": "54668d41f4d02461",
+	"setting city.greenery at 0.4": "97a8b4a63b22e311",
+	"setting city.greenery at 0.85": "54668d41f4d02461",
+	"setting city.detail at 0.15": "1113cb93e17b7e3e",
+	"setting city.detail at 0.4": "db8ab2d653b428ac",
+	"setting city.detail at 0.85": "1113cb93e17b7e3e",
+	"setting city.hour at 0.15": "19bb39025fdcc1bb",
+	"setting city.hour at 0.4": "8e755a740b2f7277",
+	"setting city.hour at 0.85": "19bb39025fdcc1bb",
+	"setting city.shadowStrength at 0.15": "acb2bfda4715b060",
+	"setting city.shadowStrength at 0.4": "fea5e8821b3f9ced",
+	"setting city.shadowStrength at 0.85": "acb2bfda4715b060",
+	"setting city.contrast at 0.15": "2d661f3e63b9fc8c",
+	"setting city.contrast at 0.4": "9cff07ceebaa31bf",
+	"setting city.contrast at 0.85": "2d661f3e63b9fc8c",
+	"setting city.tilt at 0.15": "c603efe480b1ae6b",
+	"setting city.tilt at 0.4": "736e92c07efed61d",
+	"setting city.tilt at 0.85": "c603efe480b1ae6b",
 	"setting weave.overCount at 0.15": "d864f8928bacc0eb",
 	"setting weave.overCount at 0.4": "e5247b1a6ce811fd",
 	"setting weave.overCount at 0.85": "d864f8928bacc0eb",
@@ -3041,6 +3261,75 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting opArt.tunnels twist and color at 0.15": "f96e294b4479d31f",
 	"setting opArt.tunnels twist and color at 0.4": "d999d9fa490032d2",
 	"setting opArt.tunnels twist and color at 0.85": "f96e294b4479d31f",
+	"setting city.places 0 height at 0.15": "5e8d865292304d0a",
+	"setting city.places 0 height at 0.4": "1524421f20fa91fc",
+	"setting city.places 0 height at 0.85": "5e8d865292304d0a",
+	"setting city.places 0 reach at 0.15": "b2787d07ebaae06c",
+	"setting city.places 0 reach at 0.4": "32a8593446b7872f",
+	"setting city.places 0 reach at 0.85": "b2787d07ebaae06c",
+	"setting city.places 0 x at 0.15": "5f18fa38ae63d4dc",
+	"setting city.places 0 x at 0.4": "aafb46474227633b",
+	"setting city.places 0 x at 0.85": "5f18fa38ae63d4dc",
+	"setting city.places 0 y at 0.15": "abb2ba857d825528",
+	"setting city.places 0 y at 0.4": "d619b37d2897c664",
+	"setting city.places 0 y at 0.85": "abb2ba857d825528",
+	"setting city.places 1 height at 0.15": "f7f72a118fbeef45",
+	"setting city.places 1 height at 0.4": "07eb8363745475b8",
+	"setting city.places 1 height at 0.85": "f7f72a118fbeef45",
+	"setting city.places 1 x at 0.15": "cf24e99f0d7d92ec",
+	"setting city.places 1 x at 0.4": "0fd374211cb92584",
+	"setting city.places 1 x at 0.85": "cf24e99f0d7d92ec",
+	"setting city.places 1 y at 0.15": "7d672717c98cea6e",
+	"setting city.places 1 y at 0.4": "f1a08756166ffb5b",
+	"setting city.places 1 y at 0.85": "7d672717c98cea6e",
+	"setting city.places 2 reach at 0.15": "4021407026e3e0d1",
+	"setting city.places 2 reach at 0.4": "0649303c958cb9e7",
+	"setting city.places 2 reach at 0.85": "4021407026e3e0d1",
+	"setting city.places 2 x at 0.15": "b085ff40e8493b05",
+	"setting city.places 2 x at 0.4": "eb8613df9e241142",
+	"setting city.places 2 x at 0.85": "b085ff40e8493b05",
+	"setting city.places 2 y at 0.15": "1f401ecd8b91d16f",
+	"setting city.places 2 y at 0.4": "62cf0cfd2cf80648",
+	"setting city.places 2 y at 0.85": "1f401ecd8b91d16f",
+	"setting city.places 3 reach at 0.15": "58c5674a71bb391c",
+	"setting city.places 3 reach at 0.4": "fd681d7b9ff24e92",
+	"setting city.places 3 reach at 0.85": "58c5674a71bb391c",
+	"setting city.places 3 x at 0.15": "54668d41f4d02461",
+	"setting city.places 3 x at 0.4": "1674fed7c2da14a5",
+	"setting city.places 3 x at 0.85": "54668d41f4d02461",
+	"setting city.places 3 y at 0.15": "54668d41f4d02461",
+	"setting city.places 3 y at 0.4": "246eb3ea83fb1c66",
+	"setting city.places 3 y at 0.85": "54668d41f4d02461",
+	"setting city.trees share at 0.15": "54668d41f4d02461",
+	"setting city.trees share at 0.4": "c553cba4218a995a",
+	"setting city.trees share at 0.85": "54668d41f4d02461",
+	"setting city.trees size at 0.15": "bdb3b320555cd9c1",
+	"setting city.trees size at 0.4": "92ad6b1db2f5ecc2",
+	"setting city.trees size at 0.85": "bdb3b320555cd9c1",
+	"setting city.traffic amount at 0.15": "7caab34a279976fd",
+	"setting city.traffic amount at 0.4": "71fd59001d281f3d",
+	"setting city.traffic amount at 0.85": "7caab34a279976fd",
+	"setting city.lights amount at 0.15": "100b4644033a2afa",
+	"setting city.lights amount at 0.4": "29838315fa62caa9",
+	"setting city.lights amount at 0.85": "100b4644033a2afa",
+	"setting city.clouds amount at 0.15": "bc16aad7bc875d51",
+	"setting city.clouds amount at 0.4": "777def3d1e8a47bf",
+	"setting city.clouds amount at 0.85": "bc16aad7bc875d51",
+	"setting city.clouds size at 0.15": "94e037491b4856ff",
+	"setting city.clouds size at 0.4": "98511087ebc95998",
+	"setting city.clouds size at 0.85": "94e037491b4856ff",
+	"setting city.colorSets share at 0.15": "6f38a3d5e4ece1c0",
+	"setting city.colorSets share at 0.4": "46dbeff36ebb9ffc",
+	"setting city.colorSets share at 0.85": "6f38a3d5e4ece1c0",
+	"flowShift and a day of city metropolis at 0.15": "17de3c883e607cc5",
+	"flowShift and a day of city metropolis at 0.4": "71e9d7c043384f5b",
+	"flowShift and a day of city metropolis at 0.85": "17de3c883e607cc5",
+	"flowShift and a day of city blocks at 0.15": "2fa63e107d753911",
+	"flowShift and a day of city blocks at 0.4": "b22358bd829b9252",
+	"flowShift and a day of city blocks at 0.85": "2fa63e107d753911",
+	"flowShift and a day of city oldTown at 0.15": "79151050e5d6a6bf",
+	"flowShift and a day of city oldTown at 0.4": "3a96b8e074174911",
+	"flowShift and a day of city oldTown at 0.85": "79151050e5d6a6bf",
 	"flowShift opArt checks at 0.15": "d70ae768383fdb27",
 	"flowShift opArt checks at 0.4": "ffd801abaf9a05f7",
 	"flowShift opArt checks at 0.85": "d70ae768383fdb27",
@@ -3538,6 +3827,31 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			}),
 		},
 	],
+	...CITY_ITEMS.flatMap(({ name, list, item, setting }): (typeof MOVING)[number][] =>
+		setting.type === "number"
+			? [
+					[
+						`setting city.${name} ${setting.path}`,
+						{
+							pattern: withCity({}),
+							motion: outAndBack({
+								[`city.${list}.${item.id}.${setting.path}`]: [
+									item[setting.path as keyof typeof item],
+									ownFarOf(setting),
+								],
+							}),
+						},
+					],
+				]
+			: [],
+	),
+	...["metropolis", "blocks", "oldTown"].map((variant): (typeof MOVING)[number] => [
+		`flowShift and a day of city ${variant}`,
+		{
+			pattern: withCity({}, { variant }),
+			motion: outAndBack({ flowShift: [0, 0.7], "city.hour": [8, 32] }),
+		},
+	]),
 	...["checks", "stripes", "dots", "cubes", "tunnel"].map((variant): (typeof MOVING)[number] => [
 		`flowShift opArt ${variant}`,
 		{ pattern: { ...withWarp({}), variant }, motion: outAndBack({ flowShift: [0, 0.7] }) },
@@ -3775,6 +4089,7 @@ describe("what links draw", () => {
 				[6, VERSION_6_GRIDS],
 				[7, VERSION_7_GRIDS],
 				[8, VERSION_8_GRIDS],
+				[9, VERSION_9_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(
