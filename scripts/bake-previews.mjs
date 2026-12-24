@@ -1,24 +1,40 @@
 #!/usr/bin/env node
 /**
- * Writes public/og-patterns/<slug>.jpg, the picture a link to a kind's page is previewed with:
- * the kind's name beside the example its page opens with, or over one of the preview's own
- * (`doc/patternPages.ts` has all three).
- * Pages missing from public/sitemap.xml are added to it.
+ * Writes the pictures links are previewed with, 1200 × 630:
  *
- *   node scripts/bake-previews.mjs              those that are missing
- *   node scripts/bake-previews.mjs weave rings  these again
- *   node scripts/bake-previews.mjs --all        every one again
+ * - public/og-patterns/<slug>.jpg for the page about each kind: its name beside the example the page
+ *   opens with, or over one of the preview's own (`doc/patternPages.ts` has all three);
+ * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
+ *   opens, with its name in a corner.
+ *
+ * Pages missing from public/sitemap.xml are added to it, and what's there of an example that's gone
+ * is taken out.
+ *
+ *   node scripts/bake-previews.mjs                 those that are missing
+ *   node scripts/bake-previews.mjs weave rings     these kinds' again
+ *   node scripts/bake-previews.mjs examples/canyon this example's again, after a change to it
+ *   node scripts/bake-previews.mjs --all           every one again
  *
  * Needs the dev server (`pnpm dev`, or E2E_BASE_URL). CHROMIUM is a path to a browser, where
  * Playwright has none of its own.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	unlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { chromium } from "@playwright/test";
 
 const ROOT = new URL("../", import.meta.url).pathname;
 const OUT = `${ROOT}public/og-patterns/`;
+const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 const SIZE = { width: 1200, height: 630 };
+/** What examples are made at. */
+const EXAMPLE = { width: 1920, height: 1080 };
 const MOST_BYTES = 60_000;
 /** How finely it's saved: as finely as fits, and a pattern too fine for any is seen closer up. */
 const QUALITIES = [88, 82, 76, 70, 64, 58];
@@ -29,6 +45,17 @@ const QUALITIES_OF_LINES = [58, 54, 50, 46, 42, 38, 34, 30, 27, 24];
 const TRIES = [
 	...ZOOMS.flatMap((zoom) => QUALITIES.map((quality) => ({ zoom, quality, most: MOST_BYTES }))),
 	...QUALITIES_OF_LINES.map((quality) => ({ zoom: 1, quality, most: MOST_BYTES_OF_LINES })),
+];
+
+/**
+ * An example is shown whole, however fine it is, and there are many, so each is as small as still
+ * looks well. The finest are saved the least finely, where it shows the least: hairlines all over
+ * stay crisp even so, and softened to save more they'd be gone.
+ */
+const TRIES_OF_EXAMPLE = [
+	...[78, 70, 62, 54].map((quality) => ({ quality, most: 42_000 })),
+	...[48, 42, 36, 30].map((quality) => ({ quality, most: 60_000 })),
+	...[26, 22, 18].map((quality) => ({ quality, most: 85_000 })),
 ];
 
 const asked = process.argv.slice(2);
@@ -75,83 +102,144 @@ const cardOf = ({ app, word, picture, looks }) => `<!doctype html>
 <div class="shade"></div>
 <div class="words"><div class="app">${mark}${app}<span>Patterns</span></div><h1>${word}</h1><p>Free wallpaper and<br>background generator</p></div>`;
 
-/** The site map with every page in it, a new one after the last that's there. */
-const withPages = (map, slugs) =>
-	slugs.reduce((so, slug) => {
-		const pages = [...so.matchAll(/\t<url><loc>(.*\/patterns\/)([^<]+)<\/loc><\/url>\n/g)];
-		const last = pages.at(-1);
-		if (!last || pages.some(([, , listed]) => listed === slug)) {
-			return so;
+/** An example's card: the picture across all of it, and its name on a label in the corner. */
+const exampleCardOf = ({ app, name, picture, top }) => `<!doctype html>
+<style>
+	@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${font}); }
+	* { margin: 0; box-sizing: border-box; }
+	body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #050608; color: #fff; font-family: Inter; }
+	img { position: absolute; left: 0; top: ${top}px; width: 1200px; }
+	.label { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; padding: 17px 28px 18px 22px; background: #050608; white-space: nowrap; }
+	.label svg { width: 48px; height: 48px; margin-right: 12px; }
+	h1 { font-size: 42px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
+	p { margin: 5px 0 0 16px; color: #a9adb5; font-size: 28px; line-height: 1; font-weight: 500; letter-spacing: -0.015em; }
+</style>
+<img src="${picture}">
+<div class="label">${mark}<h1>${name}</h1><p>${app} Patterns</p></div>`;
+
+/** The site map with every page about patterns in it, one after another: the kinds', then the examples'. */
+const withPages = (map, url, slugs, ids) => {
+	const lineOf = (path) => `\t<url><loc>${url}/patterns/${path}</loc></url>`;
+	const lines = map.split("\n");
+	const others = lines.filter((line) => !line.includes("/patterns/"));
+	const kinds = lines.filter((line) => /\/patterns\/(?!examples\b)/.test(line));
+	const added = slugs.map(lineOf).filter((line) => !kinds.includes(line));
+	const examples = ["examples", ...ids.map((id) => `examples/${id}`)].map(lineOf);
+	const at = others.findIndex((line) => line.includes("/patterns<")) + 1;
+	return [...others.slice(0, at), ...kinds, ...added, ...examples, ...others.slice(at)].join("\n");
+};
+
+/** Run in the app's page: an example's picture as a data URL, so large and so far into its loop. */
+const drawnIn = (app, id, { scale, height, at }) =>
+	app.evaluate(
+		async (of) => {
+			const { pictureOfExample, PATTERN_EXAMPLES } = await import("/src/editor/patternExamples.ts");
+			const { docOfPicture } = await import("/src/editor/patternLink.ts");
+			const { exportDoc } = await import("/src/render/exports.ts");
+			const example = PATTERN_EXAMPLES.find((one) => one.id === of.id);
+			const doc = docOfPicture(pictureOfExample(example));
+			const png = await exportDoc(doc, {
+				format: "png",
+				scale: of.scale ?? of.height / doc.height,
+				time: of.at * example.seconds,
+			});
+			return new Promise((resolve) => {
+				const reader = new FileReader();
+				reader.onload = () => resolve(reader.result);
+				reader.readAsDataURL(png);
+			});
+		},
+		{ id, scale, height, at },
+	);
+
+/** The card as a file, at the first of these that's small enough, or the last. */
+const savedAt = async (card, tries, file) => {
+	let bytes;
+	for (const { zoom = 1, quality, most } of tries) {
+		await card.evaluate((to) => document.body.style.setProperty("--zoom", to), zoom);
+		bytes = await card.screenshot({ type: "jpeg", quality });
+		if (bytes.length <= most) {
+			break;
 		}
-		const end = last.index + last[0].length;
-		return `${so.slice(0, end)}\t<url><loc>${last[1]}${slug}</loc></url>\n${so.slice(end)}`;
-	}, map);
+	}
+	writeFileSync(file, bytes);
+	console.log(`${file.slice(`${ROOT}public/`.length)}, ${Math.round(bytes.length / 1000)} kB`);
+	return bytes.length;
+};
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
 	const app = await browser.newPage();
 	await app.goto(`${baseURL}/patterns`);
-	const { name, pages } = await app.evaluate(async () => {
-		const { APP_NAME } = await import("/src/lib/app.ts");
+	const { name, url, pages, examples } = await app.evaluate(async () => {
+		const { APP_NAME, APP_URL } = await import("/src/lib/app.ts");
 		const { PATTERN_KIND_PAGES } = await import("/src/doc/patternPages.ts");
 		const { patternKindOf } = await import("/src/doc/patterns.ts");
+		const { openingOfKind, ownPreviewOfKind } = await import("/src/editor/kindShowcase.ts");
+		const { PATTERN_EXAMPLES } = await import("/src/editor/patternExamples.ts");
+		const { shownFromOf } = await import("/src/editor/exampleLinks.ts");
 		return {
 			name: APP_NAME,
-			pages: Object.entries(PATTERN_KIND_PAGES).map(([kind, { slug }]) => ({
-				kind,
-				slug,
-				word: patternKindOf(kind).name,
-			})),
+			url: APP_URL,
+			pages: Object.entries(PATTERN_KIND_PAGES).map(([kind, { slug }]) => {
+				const own = ownPreviewOfKind(kind);
+				const { example, opensAt = 0, focus = [0.5, 0.5] } = own ?? openingOfKind(kind);
+				return {
+					slug,
+					word: patternKindOf(kind).name,
+					id: example.id,
+					focus,
+					at: own ? (own.at ?? 0) : opensAt,
+					scale: own?.scale,
+				};
+			}),
+			examples: PATTERN_EXAMPLES.map((example) => {
+				const { opensAt = 0, focus = [0.5, 0.5] } = shownFromOf(example);
+				return { id: example.id, name: example.name, at: opensAt, focus };
+			}).sort((one, other) => (one.id < other.id ? -1 : 1)),
 		};
 	});
-	const unknown = asked.filter((one) => one !== "--all" && !pages.some(({ slug }) => slug === one));
+	const addressed = [
+		...pages.map(({ slug }) => slug),
+		...examples.map(({ id }) => `examples/${id}`),
+	];
+	const unknown = asked.filter((one) => one !== "--all" && !addressed.includes(one));
 	if (unknown.length > 0) {
-		throw new Error(`No kind's page is called ${unknown.join(", ")}`);
+		throw new Error(`Neither a kind's page nor an example: ${unknown.join(", ")}`);
 	}
-	const wanted = pages.filter(({ slug }) =>
-		asked.length === 0
-			? !existsSync(`${OUT}${slug}.jpg`)
-			: asked.includes("--all") || asked.includes(slug),
-	);
+	const isWanted = (address, file) =>
+		asked.length === 0 ? !existsSync(file) : asked.includes("--all") || asked.includes(address);
 	const mapFile = `${ROOT}public/sitemap.xml`;
-	const map = readFileSync(mapFile, "utf8");
 	writeFileSync(
 		mapFile,
 		withPages(
-			map,
+			readFileSync(mapFile, "utf8"),
+			url,
 			pages.map(({ slug }) => slug),
+			examples.map(({ id }) => id),
 		),
 	);
 	mkdirSync(OUT, { recursive: true });
+	mkdirSync(EXAMPLES_OUT, { recursive: true });
+	for (const file of readdirSync(EXAMPLES_OUT)) {
+		if (!examples.some(({ id }) => file === `${id}.jpg`)) {
+			unlinkSync(`${EXAMPLES_OUT}${file}`);
+		}
+	}
 	const card = await browser.newPage({ viewport: SIZE });
-	let total = 0;
-	for (const { kind, slug, word } of wanted) {
-		const { picture, focus, place } = await app.evaluate(async (of) => {
-			const { openingOfKind, ownPreviewOfKind } = await import("/src/editor/kindShowcase.ts");
-			const { pictureOfExample } = await import("/src/editor/patternExamples.ts");
-			const { docOfPicture } = await import("/src/editor/patternLink.ts");
-			const { exportDoc } = await import("/src/render/exports.ts");
-			const own = ownPreviewOfKind(of);
-			const { example, opensAt = 0, focus = [0.5, 0.5] } = own ?? openingOfKind(of);
-			const at = own ? (own.at ?? 0) : opensAt;
-			const doc = docOfPicture(pictureOfExample(example));
-			const png = await exportDoc(doc, {
-				format: "png",
-				scale: own ? own.scale : 1260 / doc.height,
-				time: at * example.seconds,
-			});
-			const picture = await new Promise((resolve) => {
-				const reader = new FileReader();
-				reader.onload = () => resolve(reader.result);
-				reader.readAsDataURL(png);
-			});
-			const place = own && {
-				left: Math.round(600 - focus[0] * doc.width * own.scale),
-				top: Math.round(315 - focus[1] * doc.height * own.scale),
-			};
-			return { picture, focus: focus[0], place };
-		}, kind);
-		const looks = place ? acrossOf(place) : besideOf(focus);
+	const sizes = [];
+	for (const { slug, word, id, focus, at, scale } of pages) {
+		const file = `${OUT}${slug}.jpg`;
+		if (!isWanted(slug, file)) {
+			continue;
+		}
+		const picture = await drawnIn(app, id, { scale, height: 1260, at });
+		const looks = scale
+			? acrossOf({
+					left: Math.round(600 - focus[0] * EXAMPLE.width * scale),
+					top: Math.round(315 - focus[1] * EXAMPLE.height * scale),
+				})
+			: besideOf(focus[0]);
 		await card.setContent(cardOf({ app: name, word, picture, looks }));
 		await card.evaluate(async () => {
 			await document.fonts.ready;
@@ -159,21 +247,26 @@ try {
 			const title = document.querySelector("h1");
 			title.style.fontSize = `${Math.min(88, (88 * 430) / title.offsetWidth)}px`;
 		});
-		let bytes;
 		// One across the whole card stays where it was put.
-		const tries = place ? TRIES.filter(({ zoom }) => zoom === 1) : TRIES;
-		for (const { zoom, quality, most } of tries) {
-			await card.evaluate((to) => document.body.style.setProperty("--zoom", to), zoom);
-			bytes = await card.screenshot({ type: "jpeg", quality });
-			if (bytes.length <= most) {
-				break;
-			}
-		}
-		writeFileSync(`${OUT}${slug}.jpg`, bytes);
-		total += bytes.length;
-		console.log(`${slug}.jpg, ${Math.round(bytes.length / 1000)} kB`);
+		const tries = scale ? TRIES.filter(({ zoom }) => zoom === 1) : TRIES;
+		sizes.push(await savedAt(card, tries, file));
 	}
-	console.log(`${wanted.length} pictures, ${Math.round(total / 1000)} kB`);
+	for (const { id, name: title, at, focus } of examples) {
+		const file = `${EXAMPLES_OUT}${id}.jpg`;
+		if (!isWanted(`examples/${id}`, file)) {
+			continue;
+		}
+		// As wide as the card, twice as fine and made smaller by the browser, and a little cut above
+		// and below, its focus as near the middle as it gets.
+		const height = (SIZE.width * EXAMPLE.height) / EXAMPLE.width;
+		const picture = await drawnIn(app, id, { height: height * 2, at });
+		const top = Math.min(Math.max(SIZE.height / 2 - focus[1] * height, SIZE.height - height), 0);
+		await card.setContent(exampleCardOf({ app: name, name: title, picture, top }));
+		await card.evaluate(() => document.fonts.ready);
+		sizes.push(await savedAt(card, TRIES_OF_EXAMPLE, file));
+	}
+	const total = sizes.reduce((sum, size) => sum + size, 0);
+	console.log(`${sizes.length} pictures, ${Math.round(total / 1000)} kB`);
 } finally {
 	await browser.close();
 }

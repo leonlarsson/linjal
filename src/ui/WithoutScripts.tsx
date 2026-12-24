@@ -6,7 +6,7 @@ import { APP_NAME, APP_REPO_URL } from "#/lib/app";
 import styles from "./WithoutScripts.module.css";
 
 /** What the page's head says under `name`: the innermost route's, as the head itself takes it. */
-const useHeadText = (name: "title" | "description") =>
+const useHeadText = (name: "title" | "description" | "twitter:image") =>
 	useMatches({
 		select: (matches) => {
 			const innermostFirst = matches.flatMap((match) => match.meta ?? []).reverse();
@@ -33,6 +33,11 @@ export const WithoutScripts = () => {
 	const saysItself = useMatches({
 		select: (matches) => matches.some((match) => match.routeId === "/patterns_/$kind"),
 	});
+	// An example is its picture, which the server has ready-made: the one its link is previewed with.
+	const isPicture = useMatches({
+		select: (matches) => matches.some((match) => match.routeId === "/patterns_/examples/$id"),
+	});
+	const picture = useHeadText("twitter:image");
 	if (saysItself) {
 		return null;
 	}
@@ -42,6 +47,8 @@ export const WithoutScripts = () => {
 				<h1 className={styles.title}>{title}</h1>
 
 				<p>{description}</p>
+
+				{isPicture && <img className={styles.picture} src={picture} alt={title} />}
 
 				<p>
 					{APP_NAME} draws in your browser, so it needs JavaScript. Turn it on and load this page

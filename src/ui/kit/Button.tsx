@@ -242,6 +242,32 @@ export const IconButton = ({
 	);
 };
 
+interface IIconPageButtonProps {
+	icon: TIconName;
+	/** The accessible name, also shown as the tooltip. */
+	label: string;
+	/** The page of this site it goes to, and what fills the places in its address. */
+	to: LinkProps["to"];
+	params: LinkProps["params"];
+	size?: "sm" | "md";
+}
+
+/** A link to another page of this site that looks like a square button with just an icon. */
+export const IconPageButton = ({ icon, label, to, params, size = "md" }: IIconPageButtonProps) => (
+	<Tooltip label={label}>
+		<Link
+			className={styles.iconButton}
+			data-size={size}
+			aria-label={label}
+			to={to}
+			params={params}
+			draggable={false}
+		>
+			<Icon name={icon} size={ICON_SIZES[size]} />
+		</Link>
+	</Tooltip>
+);
+
 /** Icon buttons joined into one segmented strip, e.g. the align buttons. */
 export const IconButtonGroup = ({ children }: { children: ReactNode }) => {
 	return <div className={styles.group}>{children}</div>;

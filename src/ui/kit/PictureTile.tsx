@@ -1,6 +1,7 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import type { ReactNode, Ref } from "react";
 
+import { AddressButton } from "./AddressButton";
 import { releaseFocusAfterPointerClick } from "./focus";
 
 import styles from "./PictureTile.module.css";
@@ -15,6 +16,8 @@ interface IPictureTileProps {
 	label?: string;
 	/** It's the one in hand: pressed, with a thicker outline and a louder name. */
 	isPicked: boolean;
+	/** Where it has an address of its own: it's a link to that as well. */
+	href?: string;
 	onPick: () => void;
 }
 
@@ -25,20 +28,31 @@ export const PictureTile = ({
 	name,
 	label,
 	isPicked,
+	href,
 	onPick,
-}: IPictureTileProps) => (
-	<BaseButton
-		ref={ref}
-		className={styles.tile}
-		aria-label={label}
-		aria-pressed={isPicked}
-		onClick={(event) => {
-			onPick();
-			releaseFocusAfterPointerClick(event);
-		}}
-	>
-		<span className={styles.picture}>{children}</span>
+}: IPictureTileProps) => {
+	const tile = {
+		ref,
+		className: styles.tile,
+		"aria-label": label,
+		"aria-pressed": isPicked,
+		children: (
+			<>
+				<span className={styles.picture}>{children}</span>
 
-		<span className={styles.name}>{name}</span>
-	</BaseButton>
-);
+				<span className={styles.name}>{name}</span>
+			</>
+		),
+	};
+	return href ? (
+		<AddressButton {...tile} href={href} onPick={onPick} />
+	) : (
+		<BaseButton
+			{...tile}
+			onClick={(event) => {
+				onPick();
+				releaseFocusAfterPointerClick(event);
+			}}
+		/>
+	);
+};

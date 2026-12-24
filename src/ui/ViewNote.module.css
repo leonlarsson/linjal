@@ -25,7 +25,19 @@
 	margin: 0;
 }
 
-/* On a phone the name is here instead of in the bar: on a line of its own, cut short if long. */
+.words a {
+	color: var(--text);
+	text-underline-offset: 2px;
+}
+
+/* No taller than the words, so the line is as high with them as without. */
+.steps {
+	display: flex;
+	flex: none;
+	margin: -4px 0 -4px auto;
+}
+
+/* In a narrow window the name is here instead of in the bar: on a line of its own, cut short if long. */
 .name {
 	margin: 0;
 	overflow: hidden;
