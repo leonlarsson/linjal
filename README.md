@@ -80,7 +80,7 @@ These are templates that come with the app. Each picture links to its template.
 | **Repeat** | Mirror and rotational symmetry, linked copies, stamps along a line, scattered dots. |
 | **Animate** | Keyframes on almost every setting, the background included. Custom easing, looping effects, motion along paths with trails. |
 | **Import** | SVG, PDF, `.ai` files saved with PDF content, and anything pasted as SVG. Images aren't imported: a document holds drawings only. |
-| **Export** | PNG, SVG, animated SVG, GIF, MP4 or WebM video, and sprite sheets. |
+| **Export** | PNG, SVG, animated SVG, GIF, MP4 or WebM video, and sprite sheets. PDF on paper of any size, with bleed and crop marks for a print shop. |
 
 The interface has a menu bar, a tool rail, layers with groups, an inspector, a timeline and a command palette (<kbd>Ctrl</kbd> <kbd>K</kbd>).
 
@@ -100,7 +100,7 @@ Documents are stored in the browser while you work and can be saved as `.linjal.
 
 TypeScript, React 19 and TanStack Start, drawn on a canvas and hosted on Cloudflare Workers.
 
-The document is the only state. It is turned into a display list in one place, and the canvas and every export format (PNG, GIF, video, SVG) draw that list.
+The document is the only state. It is turned into a display list in one place, and the canvas and every export format (PNG, GIF, video, SVG, PDF) draw that list.
 
 ```
 src/

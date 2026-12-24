@@ -80,6 +80,7 @@ import {
 	Pipette,
 	Play,
 	Plus,
+	Printer,
 	Redo2,
 	RefreshCcw,
 	Repeat,
@@ -184,6 +185,7 @@ const ICONS = {
 	grip: GripVertical,
 	// Files.
 	download: Download,
+	printer: Printer,
 	coffee: Coffee,
 	text: Type,
 	upload: Upload,

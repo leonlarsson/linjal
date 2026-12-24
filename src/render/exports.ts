@@ -2,6 +2,7 @@ import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import type { EncodedPacket } from "mediabunny";
 
 import { buildDisplayList } from "#/doc/displayList";
+import { PrintSettingsSchema, type TPrintSettings } from "#/doc/printLayout";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
 import { displayListToSvg, startAnimatedSvg } from "#/doc/svg";
@@ -15,13 +16,14 @@ import {
 	type TPlayback,
 } from "./exportLoops";
 import { differentFramesOf, framesToHold, gatherColors } from "./gifFrames";
+import { exportPdf } from "./printExport";
 
 /**
  * Pictures and animations out of a document. Every one of them draws the same display list
  * the editor shows, so what comes out is what was on screen.
  */
 
-export type TExportFormat = "png" | "svg" | "gif" | "video" | "animatedSvg" | "spriteSheet";
+export type TExportFormat = "png" | "svg" | "pdf" | "gif" | "video" | "animatedSvg" | "spriteSheet";
 
 export interface IExportFormat {
 	id: TExportFormat;
@@ -54,6 +56,16 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 		noun: "SVG",
 		description: "The frame at the playhead as vectors. Scales to any size.",
 		extension: "svg",
+		isAnimated: false,
+		hasScale: false,
+		canRepeat: false,
+	},
+	{
+		id: "pdf",
+		label: "PDF",
+		noun: "PDF",
+		description: "The frame at the playhead on paper, for a printer or a print shop.",
+		extension: "pdf",
 		isAnimated: false,
 		hasScale: false,
 		canRepeat: false,
@@ -138,6 +150,8 @@ export interface IExportOptions {
 	scale: number;
 	/** The moment to draw, for the formats that are one frame. */
 	time: number;
+	/** The paper a PDF is laid on; A4 if left out. */
+	print?: TPrintSettings;
 	/** How many frames a second, for the formats that offer a choice; else the document's own. */
 	framesPerSecond?: number;
 	/** How fast the loop plays, for the formats that move: 0.5 is half speed, and twice as long. */
@@ -581,6 +595,13 @@ export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<B
 					type: "image/svg+xml",
 				},
 			);
+		case "pdf":
+			return exportPdf(doc, {
+				time: options.time,
+				settings: options.print ?? PrintSettingsSchema.parse({}),
+				breathe: () => breathe(options.signal),
+				onProgress: options.onProgress,
+			});
 		case "animatedSvg":
 			return exportAnimatedSvg(doc, span, options);
 		case "gif":

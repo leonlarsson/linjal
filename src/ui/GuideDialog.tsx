@@ -809,6 +809,11 @@ const ExportChapter = () => (
 				</li>
 
 				<li>
+					<b>PDF</b> puts one frame on paper, for a printer or a print shop. See <b>Printing</b>{" "}
+					below.
+				</li>
+
+				<li>
 					<b>Copy as PNG</b>, in the dialog, puts the picture on the clipboard instead, to paste
 					into a chat or another app.
 				</li>
@@ -850,6 +855,28 @@ const ExportChapter = () => (
 			<p>
 				Only what is on the artboard is exported. <b>View → Crop to artboard</b> shows the canvas
 				the same way.
+			</p>
+		</Topic>
+
+		<Topic title="Printing">
+			<p>
+				<b>File → Print…</b> (<b>Ctrl+P</b>) opens the same dialog on PDF. Pick a <b>Paper</b> or
+				type a size, and a <b>Placement</b>: <b>Fit</b> shows all of the picture, <b>Fill</b> covers
+				the paper, <b>Actual size</b> goes by <b>Resolution</b>, and <b>Repeat</b> lays a pattern
+				with Repeats on all over the paper. Lines and shapes stay sharp at any size. Glows are saved
+				as pictures at up to 300 dpi.
+			</p>
+
+			<p>
+				A print shop usually asks for 3 mm or 1/8 in of <b>Bleed</b>: the drawing goes on past where
+				the paper is cut. Draw past the artboard's edge to have something there. A drawing that ends
+				at the edge is printed a little larger instead, and the dialog says by how much. The colors
+				are sRGB, which the shop converts to its inks.
+			</p>
+
+			<p>
+				<b>Print…</b> in the dialog opens your browser's print window. Set its scale to 100% to keep
+				the size.
 			</p>
 		</Topic>
 

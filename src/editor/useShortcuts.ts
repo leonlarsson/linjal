@@ -510,6 +510,12 @@ const shortcuts = (): IShortcut[] => [
 		options: { meta: { name: "Export", group: "File" } },
 	},
 	{
+		// In place of the browser's own, which would print the editor and not the drawing.
+		hotkey: "Mod+P",
+		callback: () => editor().setDialog("print"),
+		options: { meta: { name: "Print", group: "File" } },
+	},
+	{
 		hotkey: "Mod+,",
 		callback: () => editor().setDialog("preferences"),
 		options: { meta: { name: "Preferences", group: "Edit" } },

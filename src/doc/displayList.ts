@@ -1666,11 +1666,16 @@ const patternPath = (background: TBackground, width: number, height: number): TP
 	return path;
 };
 
-const backdropOf = (background: TBackground, width: number, height: number): IDrawItem[] => {
+/** `reach` is how far past the artboard, each way, it's asked to go on. */
+const backdropOf = (
+	background: TBackground,
+	{ width, height }: { width: number; height: number },
+	reach: number,
+): IDrawItem[] => {
 	if (background.isTransparent) {
 		return [];
 	}
-	const frame = rectPath(0, 0, width, height);
+	const frame = rectPath(-reach, -reach, width + reach * 2, height + reach * 2);
 	const items: IDrawItem[] = [
 		{
 			path: frame,
@@ -1678,7 +1683,13 @@ const backdropOf = (background: TBackground, width: number, height: number): IDr
 			fill: { paint: { kind: "solid", color: background.color }, hasSeam: false },
 		},
 	];
-	const path = patternPath(background, width, height);
+	// Past the artboard it starts a whole number of its own steps earlier, so within it nothing moves.
+	const step = Math.max(background.patternSize, 2);
+	const isSquare = background.pattern === "grid" || background.pattern === "dots";
+	const [stepX, stepY] = [step, isSquare ? step : step * Math.sqrt(3)];
+	const [left, up] = [Math.ceil(reach / stepX) * stepX, Math.ceil(reach / stepY) * stepY];
+	const whole = patternPath(background, width + left + reach, height + up + reach);
+	const path = reach > 0 ? transformPath(whole, [1, 0, 0, 1, -left, -up]) : whole;
 	if (path.length > 0) {
 		const paint: TResolvedPaint = { kind: "solid", color: background.patternColor };
 		items.push(
@@ -1702,7 +1713,12 @@ const backdropOf = (background: TBackground, width: number, height: number): IDr
 	return items;
 };
 
-let lastBackdrop: { doc: TDoc; background: TBackground; items: IDrawItem[] } | null = null;
+let lastBackdrop: {
+	doc: TDoc;
+	background: TBackground;
+	reach: number;
+	items: IDrawItem[];
+} | null = null;
 
 /** A shape's stamps at one moment: the shapes stamped, and where each stamp puts them on the page. */
 export interface IStamped {
@@ -1803,8 +1819,11 @@ export const stampsOf = (scene: IScene, posed: IPosedShape): IStamped | null => 
 	return answer;
 };
 
-/** Everything to draw for the document at `time`, bottom first. */
-export const buildDisplayList = (given: TDoc, time: number): IDisplayList => {
+/**
+ * Everything to draw for the document at `time`, bottom first. The background ends at the artboard
+ * unless it's asked to go on past it by `reach` px, for paper that's cut there; shapes always do.
+ */
+export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplayList => {
 	const doc = withPatternsAt(given, time);
 	const scene = sceneOf(doc, time);
 	const groups: IDrawGroup[] = [];
@@ -1946,9 +1965,10 @@ export const buildDisplayList = (given: TDoc, time: number): IDisplayList => {
 		!lastBackdrop ||
 		lastBackdrop.background !== background ||
 		lastBackdrop.doc.width !== doc.width ||
-		lastBackdrop.doc.height !== doc.height
+		lastBackdrop.doc.height !== doc.height ||
+		lastBackdrop.reach !== reach
 	) {
-		lastBackdrop = { doc, background, items: backdropOf(background, doc.width, doc.height) };
+		lastBackdrop = { doc, background, reach, items: backdropOf(background, doc, reach) };
 	}
 	return { width: doc.width, height: doc.height, backdrop: lastBackdrop.items, groups };
 };

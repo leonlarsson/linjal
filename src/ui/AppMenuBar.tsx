@@ -116,6 +116,8 @@ const FileMenu = () => {
 
 			<MenuItem label="Export…" shortcut={keys("Mod+E")} onClick={() => setDialog("export")} />
 
+			<MenuItem label="Print…" shortcut={keys("Mod+P")} onClick={() => setDialog("print")} />
+
 			<MenuItem label="Share this document…" onClick={() => setDialog("share")} />
 		</MenuBarMenu>
 	);
