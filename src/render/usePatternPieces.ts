@@ -6,30 +6,31 @@ import { DEFAULT_GRID } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
 import { keepOnHotReload } from "#/lib/hot";
 
-import { type IPiece, type IPieceWork, makePiece } from "./patternPieces";
+import type { IPiece, IPieceWork } from "./patternPieces";
 import { startPatternWorker } from "./startPatternWorker";
 import { NotWantedError, openWorkerPool } from "./workerPool";
 
 /** The pictures in the settings column, of the pattern in hand: its color sets. */
 
 interface IJob {
-	/** Whose it is, so all of it can be let go at once. */
+	/** Whose it is, so it can be let go of. */
 	owner: object;
 	work: IPieceWork;
 }
 
-/** One worker for the whole column, let go of once it's been idle a while: the picture comes first. */
+/**
+ * One worker, let go of once it's been idle a while: the picture itself comes first. Where there
+ * are no workers there are no such pictures, since the page would stand still for each of them.
+ */
 const pool = keepOnHotReload("patternPieces", () =>
 	openWorkerPool<IJob, IPieceWork, IPiece>({
 		start: startPatternWorker,
 		workOf: ({ work }) => work,
-		makeHere: makePiece,
+		makeHere: () => Promise.reject(new NotWantedError()),
 		workers: 1,
 		restMs: 10_000,
 	}),
 );
-
-const letGoOf = (owner: object) => pool.letGo((job) => job.owner === owner);
 
 /** Lets what's no longer wanted go quietly; anything else that went wrong is told. */
 const unlessUnwanted = (error: unknown) => {
@@ -40,24 +41,6 @@ const unlessUnwanted = (error: unknown) => {
 
 /** A pattern left alone this long has its pictures drawn: one being changed keeps those it had. */
 const REST_MS = 350;
-
-/** What was made lately, by what it's of, so an undo or a look at another kind has it at once. */
-const newMemory = <T>(most: number) => {
-	const kept = new Map<string, T>();
-	return {
-		get: (key: string) => kept.get(key),
-		set: (key: string, made: T) => {
-			kept.delete(key);
-			kept.set(key, made);
-			for (const oldest of kept.keys()) {
-				if (kept.size <= most) {
-					break;
-				}
-				kept.delete(oldest);
-			}
-		},
-	};
-};
 
 interface IPictureSize {
 	width: number;
@@ -72,15 +55,33 @@ const NO_PICTURES: TSetPictures = new Map();
 export const colorSetKey = ({ colors, landColors }: Pick<IColorSet, "colors" | "landColors">) =>
 	JSON.stringify([colors, landColors]);
 
-const setMemory = keepOnHotReload("colorSetPictures", () => newMemory<Map<string, ImageBitmap>>(6));
+/** What's drawn of a pattern: the part of it that's shown, and that part in each set so far. */
+interface IDrawnSets {
+	part: IPicturePart | null;
+	pictures: Map<string, ImageBitmap>;
+}
 
-/** A pattern that takes longer than this for one picture, in ms, keeps its sets as plain colors. */
-const MOST_FOR_PIECE = 700;
+const PATTERNS_KEPT = 6;
+
+/** The pictures of the patterns looked at last, so an undo or a look at another kind has them at once. */
+const memory = keepOnHotReload("colorSetPictures", () => new Map<string, IDrawnSets>());
+
+const drawnOf = (key: string): IDrawnSets => {
+	const drawn = memory.get(key) ?? { part: null, pictures: new Map() };
+	memory.delete(key);
+	memory.set(key, drawn);
+	const [oldest] = memory.keys();
+	if (memory.size > PATTERNS_KEPT) {
+		memory.delete(oldest);
+	}
+	return drawn;
+};
 
 /**
  * The pattern in hand in each set of colors, by `colorSetKey()`: the same part of it in all of
- * them, `size` pixels large. Those of a changed pattern take the place of the last ones as they're
- * done; another kind starts with none, and one that takes too long has none.
+ * them, `size` pixels large. They're drawn one after the other, however long a pattern takes, and
+ * no more of them once it changes; those of the changed one take the place of the last ones as
+ * they're done. Another kind starts with none.
  */
 export const useColorSetPictures = (
 	settings: TPatternSettings,
@@ -89,63 +90,56 @@ export const useColorSetPictures = (
 	size: IPictureSize,
 	isNear: boolean,
 ): TSetPictures => {
-	// Whatever its own colors are, it's one pattern: in any set, it's the same.
-	const uncolored = { ...settings, ...colorSetPatch(settings, sets[0]) };
+	// Whatever its own colors are, it's one pattern: in any set, it's the same. What lies over all of
+	// it says nothing about its colors.
+	const uncolored = { ...settings, finishes: [], ...colorSetPatch(settings, sets[0]) };
 	const key = JSON.stringify([uncolored, picture.width, picture.height]);
-	const [shown, setShown] = useState({ kind: settings.kind, pictures: NO_PICTURES });
-	const [owner] = useState(() => ({}));
+	const { kind } = settings;
+	const [shown, setShown] = useState({ kind, pictures: NO_PICTURES });
 	useEffect(() => {
-		const kept = setMemory.get(key);
-		if (kept?.size === sets.length) {
-			setShown({ kind: settings.kind, pictures: kept });
-			return;
-		}
 		if (!isNear) {
 			return;
 		}
-		const drawAll = async () => {
-			const pieceOf = (part: IPicturePart | null, set?: IColorSet) =>
-				pool.ask({
+		const show = (pictures: TSetPictures) =>
+			setShown((now) => ({
+				kind,
+				pictures: new Map([...(now.kind === kind ? now.pictures : NO_PICTURES), ...pictures]),
+			}));
+		const drawn = drawnOf(key);
+		show(drawn.pictures);
+		const owner = {};
+		let isDropped = false;
+		const drawRest = async () => {
+			for (const set of sets.filter((one) => !drawn.pictures.has(colorSetKey(one)))) {
+				const { image, part } = await pool.ask({
 					owner,
 					work: {
 						kind: "piece",
 						picture: {
 							...picture,
-							settings: set ? { ...settings, ...colorSetPatch(settings, set) } : settings,
+							settings: { ...uncolored, ...colorSetPatch(settings, set) },
 							grid: DEFAULT_GRID,
 						},
-						part,
+						part: drawn.part,
 						...size,
 					},
 				});
-			const { part, took } = await pieceOf(null);
-			if (took > MOST_FOR_PIECE) {
-				setShown({ kind: settings.kind, pictures: NO_PICTURES });
-				return;
+				drawn.part = part;
+				drawn.pictures.set(colorSetKey(set), image);
+				if (isDropped) {
+					return;
+				}
+				show(drawn.pictures);
 			}
-			const made = new Map<string, ImageBitmap>();
-			await Promise.all(
-				sets.map(async (set) => {
-					const { image } = await pieceOf(part, set);
-					made.set(colorSetKey(set), image);
-					setShown((now) => ({
-						kind: settings.kind,
-						pictures: new Map(now.kind === settings.kind ? now.pictures : []).set(
-							colorSetKey(set),
-							image,
-						),
-					}));
-				}),
-			);
-			setMemory.set(key, made);
 		};
 		const timer = window.setTimeout(() => {
-			drawAll().catch(unlessUnwanted);
+			drawRest().catch(unlessUnwanted);
 		}, REST_MS);
 		return () => {
+			isDropped = true;
 			window.clearTimeout(timer);
-			letGoOf(owner);
+			pool.letGo((job) => job.owner === owner);
 		};
 	}, [key, isNear]);
-	return shown.kind === settings.kind ? shown.pictures : NO_PICTURES;
+	return shown.kind === kind ? shown.pictures : NO_PICTURES;
 };

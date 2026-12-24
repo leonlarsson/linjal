@@ -1,4 +1,5 @@
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { withOwnScaled } from "#/doc/patternOwnSettings";
 import { patternKindOf } from "#/doc/patterns";
 import { type IPicturePart, type IPixels, readPicture, WHOLE_PICTURE } from "#/doc/pictureParts";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
@@ -27,8 +28,6 @@ export interface IPieceWork extends ISize {
 export interface IPiece {
 	image: ImageBitmap;
 	part: IPicturePart;
-	/** How long the pattern took to make and to look through, in ms. */
-	took: number;
 }
 
 const listOf = (picture: IPatternPicture) => buildDisplayList(docOfPicture(picture), 0);
@@ -84,23 +83,43 @@ const isSheet = ({ settings }: IPatternPicture) => {
 	return family === "mesh" && uses.includes("size") && !uses.includes("count") && !settings.repeats;
 };
 
-const sheetOf = (picture: IPatternPicture, width: number, height: number): IPatternPicture => ({
-	...picture,
-	settings: { ...picture.settings, margin: 0, borders: [] },
-	width: Math.max(Math.round(width), 16),
-	height: Math.max(Math.round(height), 16),
-});
-
 /** How many cells high a piece of a tiling is: enough to know it by, few enough to see. */
 const CELLS_HIGH = 5.5;
 
-const pieceSheet = (picture: IPatternPicture, piece: ISize) => {
-	if (!isSheet(picture)) {
-		return picture;
-	}
+const sheetFor = (picture: IPatternPicture, piece: ISize): IPatternPicture => {
 	const aspect = piece.width / piece.height;
 	const high = Math.min(picture.settings.size * CELLS_HIGH, picture.height, picture.width / aspect);
-	return sheetOf(picture, high * aspect, high);
+	return {
+		...picture,
+		settings: { ...picture.settings, margin: 0, borders: [] },
+		width: Math.max(Math.round(high * aspect), 16),
+		height: Math.max(Math.round(high), 16),
+	};
+};
+
+/** The longer side of the picture a piece is taken from, in px: what's drawn small needs no more. */
+const LARGE_ENOUGH = 960;
+
+/** The very same picture made smaller, everything in it with it: far sooner made, and drawn alike. */
+const madeSmaller = (picture: IPatternPicture): IPatternPicture => {
+	const by = Math.min(LARGE_ENOUGH / Math.max(picture.width, picture.height), 1);
+	const { settings } = picture;
+	return {
+		...picture,
+		width: picture.width * by,
+		height: picture.height * by,
+		settings: {
+			...withOwnScaled(settings, by),
+			size: settings.size * by,
+			lineWidth: settings.lineWidth * by,
+			margin: settings.margin * by,
+			borders: settings.borders.map((border) => ({
+				...border,
+				width: border.width * by,
+				offset: border.offset * by,
+			})),
+		},
+	};
 };
 
 /** How many pixels of a piece there are to one of the screen's, where it's small. */
@@ -127,9 +146,9 @@ const partFor = (list: IDisplayList, piece: ISize): IPicturePart => {
 };
 
 export const makePiece = async (work: IPieceWork): Promise<IPiece> => {
-	const began = performance.now();
-	const list = listOf(pieceSheet(work.picture, work));
+	const { picture } = work;
+	const list = listOf(isSheet(picture) ? sheetFor(picture, work) : madeSmaller(picture));
 	const part = work.part ?? partFor(list, work);
 	const image = await createImageBitmap(drawPart(list, part, work).canvas);
-	return { image, part, took: performance.now() - began };
+	return { image, part };
 };
