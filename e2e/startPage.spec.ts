@@ -141,17 +141,3 @@ test("SVG code pasted from the start page starts a document, and Cancel leaves t
 	await page.getByRole("dialog").getByRole("button", { name: "Import" }).click();
 	await expect.poll(() => read(page, (s) => [s.isHome, s.doc.shapes.length])).toEqual([false, 1]);
 });
-
-test("the start page's moving pattern holds still where the system asks for less motion", async ({
-	page,
-}) => {
-	const loops = page.getByRole("region", { name: "Patterns" }).locator("video");
-	await page.emulateMedia({ reducedMotion: "reduce" });
-	await openEditor(page, "/", true);
-	await expect(page.locator("[data-home] img").first()).toBeVisible();
-	// As long as it takes to start for someone who hasn't asked.
-	await page.waitForTimeout(4000);
-	await expect(loops).toHaveCount(0);
-	await page.emulateMedia({ reducedMotion: "no-preference" });
-	await expect(loops).toHaveCount(1);
-});

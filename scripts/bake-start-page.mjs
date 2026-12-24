@@ -4,7 +4,7 @@
  * own display list from the very documents and patterns they open. Without arguments it bakes all
  * of them; name a shelf, and ids on it, to bake only those:
  *
- *   node scripts/bake-start-page.mjs [templates|moving|still|kinds] [id …]
+ *   node scripts/bake-start-page.mjs [templates|large|still|kinds] [id …]
  *
  * Needs the dev server (`pnpm dev`, or E2E_BASE_URL) and ffmpeg. CHROMIUM is a path to a browser,
  * where Playwright has none of its own; OUT another folder to write to.
@@ -35,27 +35,12 @@ const TEMPLATES = {
 /** For a template that isn't listed yet. */
 const USUAL_TEMPLATE = { width: 880, fps: 24, crf: 32, at: 0.3 };
 
-/** The large tile's, cut to a tile's shape. */
-const LARGE_TILE = { width: 840, height: 960, fps: 24, crf: 32 };
-/**
- * What's a moving piece's own: how hard it's pressed, `across` (from the left in percent, the part
- * that stays when a wide pattern is cut), and a shorter loop of its own, `seconds` long with what
- * its settings move by in it.
- */
-const MOVING = {
-	planets: { across: 40 },
-	spiral: { crf: 37 },
-	vortex: { crf: 34 },
-	portal: {},
-	descent: { crf: 39 },
-	ribbons: { crf: 31 },
-	rotor: { across: 86, crf: 34 },
-	dial: { across: 72, crf: 39 },
-	// Its light runs round twice in 16 seconds: once is a loop too, with thin lines worth the room.
-	wildfire: { across: 40, crf: 34, seconds: 8, moves: { flowShift: 1, fieldShift: 1 } },
+/** The patterns, stills alone: how wide, and how good a picture (of 100). */
+const STILLS = {
+	large: { width: 1920, quality: 82 },
+	still: { width: 960, quality: 82 },
+	kinds: { width: 720, quality: 82 },
 };
-/** The others, stills alone: how wide, and how good a picture (of 100). */
-const STILLS = { still: { width: 960, quality: 82 }, kinds: { width: 720, quality: 82 } };
 
 const COLORS = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p";
 
@@ -91,10 +76,11 @@ try {
 	// Edits made meanwhile would have the dev server load the page again: it isn't told.
 	await page.routeWebSocket(/.*/, () => {});
 	await page.goto(`${baseURL}/kit`);
-	const shelves = await page.evaluate(async (own) => {
+	const shelves = await page.evaluate(async () => {
 		const { TEMPLATES } = await import("/src/ui/templates.ts");
-		const { MOVING_PIECES, STILL_PIECES, SHOWN_KINDS, pictureOfKind, startPatternOf } =
-			await import("/src/editor/startPatterns.ts");
+		const { LARGE_PIECES, STILL_PIECES, SHOWN_KINDS, pictureOfKind, startPatternOf } = await import(
+			"/src/editor/startPatterns.ts"
+		);
 		const { docOfPicture } = await import("/src/editor/patternLink.ts");
 		const { buildDisplayList } = await import("/src/doc/displayList.ts");
 		const { drawDisplayList } = await import("/src/render/drawCanvas.ts");
@@ -103,27 +89,10 @@ try {
 			makers.set(`${shelf}/${id}`, make);
 			return [shelf, id];
 		};
-		/** Each setting on an even way from where it starts to where one loop takes it. */
-		const shorter = ({ motion }, seconds, moves) => ({
-			duration: seconds,
-			tracks: motion.tracks.map(({ property, keys: [first] }) => ({
-				property,
-				keys: [
-					{ ...first, ease: "linear" },
-					{ ...first, id: `${first.id}-end`, time: seconds, value: first.value + moves[property] },
-				],
-			})),
-		});
 		const listed = [
 			...TEMPLATES.map(({ id, create }) => add("templates", id, create)),
-			...MOVING_PIECES.map((piece) =>
-				add("moving", piece.id, () => {
-					const picture = startPatternOf(piece).picture();
-					const { seconds, moves } = own[piece.id] ?? {};
-					return docOfPicture(
-						seconds ? { ...picture, motion: shorter(picture, seconds, moves) } : picture,
-					);
-				}),
+			...LARGE_PIECES.map((piece) =>
+				add("large", piece.id, () => docOfPicture(startPatternOf(piece).picture())),
 			),
 			...STILL_PIECES.flatMap((piece) =>
 				piece.throws.map((thrown) =>
@@ -147,12 +116,12 @@ try {
 			const { width, height, animation } = docOf(key);
 			return { width, height, seconds: animation.duration };
 		};
-		/** The document as large as covers the size, cut at a share of what's over. */
-		window.frameOf = (key, share, { width, height, across = 50 }) => {
+		/** The document as large as covers the size, what's over cut off alike on both sides. */
+		window.frameOf = (key, share, { width, height }) => {
 			const doc = docOf(key);
 			const canvas = Object.assign(document.createElement("canvas"), { width, height });
 			const scale = Math.max(width / doc.width, height / doc.height);
-			const left = ((doc.width * scale - width) * across) / 100;
+			const left = (doc.width * scale - width) / 2;
 			drawDisplayList(
 				canvas.getContext("2d"),
 				buildDisplayList(doc, share * doc.animation.duration),
@@ -162,7 +131,7 @@ try {
 			return canvas.toDataURL("image/png").split(",")[1];
 		};
 		return listed;
-	}, MOVING);
+	});
 	for (const [shelf, id] of shelves) {
 		if ((onlyShelf && shelf !== onlyShelf) || (onlyIds.length > 0 && !onlyIds.includes(id))) {
 			continue;
@@ -176,8 +145,7 @@ try {
 				"base64",
 			);
 		const template = shelf === "templates" ? { ...USUAL_TEMPLATE, ...TEMPLATES[id] } : null;
-		const moving = shelf === "moving" ? { ...LARGE_TILE, ...MOVING[id], at: 0 } : null;
-		const loop = template ? { ...template, ...at(template.width) } : moving;
+		const loop = template ? { ...template, ...at(template.width) } : null;
 		const still = loop
 			? { quality: 82, ...loop }
 			: { ...STILLS[shelf], ...at(STILLS[shelf].width) };
