@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { type ISize, LARGEST_SIDE } from "#/doc/artboard";
+import { finishSheetOf, finishSheetOver } from "#/doc/finishSheet";
+import { newId } from "#/doc/ids";
 import { newDoc } from "#/doc/makers";
 import { shuffled } from "#/doc/patternHolds";
 import { startingLandformsOf } from "#/doc/patternLandforms";
@@ -21,7 +23,13 @@ import {
 	type TPatternOptions,
 	withOwnListsOf,
 } from "#/doc/patterns";
-import { AnimationSchema, BackgroundSchema, ColorSchema, PatternSchema } from "#/doc/schema";
+import {
+	AnimationSchema,
+	BackgroundSchema,
+	ColorSchema,
+	PatternSchema,
+	type TShape,
+} from "#/doc/schema";
 import { storedColorOf } from "#/lib/cssColor";
 
 import type { TPatternSettings } from "./patterns";
@@ -180,10 +188,26 @@ export const tileAloneOf = (picture: IPatternPicture, index: number): TPatternSe
 	);
 	return {
 		...withOwnScaled(settings, growth),
+		// They're of the whole picture, whatever is on it.
+		finishes: picture.settings.finishes,
 		size: Math.round(settings.size * growth),
 		lineWidth: Math.round(settings.lineWidth * growth * 2) / 2,
 		margin: Math.round(settings.margin * growth),
 	};
+};
+
+/** What a picture's finishes lie on, or null without any: over a grid it's one sheet, over every tile. */
+export const finishSheetOfPicture = (picture: IPatternPicture): TShape | null => {
+	const { settings, grid } = picture;
+	const { width, height } = wholeSizeOf(picture);
+	const box = { minX: 0, minY: 0, maxX: width, maxY: height };
+	if (!grid.enabled) {
+		return finishSheetOf({ ...settings, box }, { id: "finish" });
+	}
+	const colors = [grid.backgroundColor, ...gridTilesOf(picture).flatMap((tile) => tile.colors)];
+	return settings.finishes.length > 0
+		? finishSheetOver(box, settings.finishes, colors, { id: newId() })
+		: null;
 };
 
 /** The picture as a document: an artboard of its size with its pattern, or its grid of them, on it. */
@@ -191,13 +215,14 @@ export const docOfPicture = (picture: IPatternPicture) => {
 	const { settings, grid } = picture;
 	const { width, height } = wholeSizeOf(picture);
 	if (grid.enabled) {
-		const tiles = gridTilesOf(picture).map((tile) => makePattern(tile));
+		const tiles = gridTilesOf(picture).map((tile) => makePattern({ ...tile, finishes: [] }));
+		const sheet = finishSheetOfPicture(picture);
 		return newDoc({
 			name: "Patterns",
 			width,
 			height,
 			background: BackgroundSchema.parse({ color: grid.backgroundColor }),
-			shapes: tiles.flatMap((tile) => tile.shapes),
+			shapes: [...tiles.flatMap((tile) => tile.shapes), ...(sheet ? [sheet] : [])],
 			groups: tiles.flatMap((tile) => tile.groups),
 		});
 	}
@@ -240,9 +265,9 @@ const sizeOf = (held: Record<string, unknown>, fallback: { width: number; height
 
 /**
  * Settings a link leaves out where they're as every pattern starts: the groups only other kinds
- * go by, and how it repeats, so the link of one that doesn't is as it always was.
+ * go by, how it repeats and its finishes, so the link of one without them is as it always was.
  */
-const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "repeats", "repeatLayout"] as const;
+const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "repeats", "repeatLayout", "finishes"] as const;
 
 /** A weave's settings but for its other finishes while it has none, so its link is as it always was. */
 const withoutNoFinishes = (weave: TPatternSettings["weave"]): object => {

@@ -190,6 +190,17 @@ Links are public and other apps make them, so what's in the data now stays.
 - Measure speed on a quiet machine, and against another loop at the same moment: under load every number halves.
 - Moving frames cost what they draw. Where a change draws two pictures over each other, draw the lower only while it shows.
 
+**Finishes (what lies over any kind)**
+- **Adding a look** is a preset and nothing more: an entry in `FINISH_LOOKS` (`src/doc/finishLooks.ts`) with a name, a sentence and a list of finishes. The panel, the search and the small pictures take it from there. It earns its place by looking like nothing the others do, on a pale pattern, a dark one and a fine one. No link version: a link holds the finishes themselves, never a look's name.
+- **Adding a kind of finish:** its schema in `FinishSchema` (`src/doc/schema.ts`; what there could be several of, as lamps and creases, is a list with ids), its entry in `KINDS` (`src/doc/finishSettings.ts`), its drawing in `withFinishes()` (`src/doc/finishes.ts`; in `OVERLAYS` if it only lies over the picture), how coarse it's drawn small in `seenSmall()`, and a pin in `PINNED` (`src/render/finishes.test.ts`). Then say what it is and what it's good for in the guide (`docs/drawing-documents.md`, under Finishes), in what programs read (`src/lib/agentGuide.ts`, which lists the kinds) and in AGENTS.md.
+- **A new kind is looked at under a few looks too** (Zine print, Night glow, Old poster): a finish works on what's drawn, so a kind that draws in a way none did before (a new paint, thousands of gradients, a ground made of many shapes) can come out wrong or slow there and nowhere else. A misprint finds the ground as the lowest shape that covers the picture in one color, and in a kind without one goes by what's seen between its marks. Look at it on a pale color set and on a dark one.
+- A finish that goes by the picture (its paper, how much it glows) has to change with it little by little. Whatever changes over at once (which plate a color is on, which paper is under it) shows as cracks across a shaded hill, or as a jump in the middle of a loop.
+- Try a look on a dozen random patterns and not only on examples: those that came out wrong were a yellow ground taken for paper, dots with no ground and a shaded relief, none of them in the examples.
+- Grain made by drawing at random is mush when it's small and gravel when it's large. Each speck needs a size and an edge, and its size has to go by the picture, not by its pixels.
+- What's worn or stippled in a repeated tile shows the tile. Strew by a cover that changes across the page and keep every large thing out of the tile itself.
+- A finish laid over a moving pattern has to be made once, not once a frame: keep it by all it goes by.
+- Specks and dots a whole look rests on vanish in a picture a finger wide. Draw a small picture's coarser, or all the looks look alike.
+
 **Tests and checks**
 - A test over all kinds, styles or settings goes past CI's 5 seconds. Split it with `it.each`, or give it a `timeout`.
 - **A test earns its time.** Before adding one, ask what fault it alone would find. Draw a picture once and ask it several things, take the fewest throws that show the fault, and look at how long the file takes: the slowest file is how long everyone waits.

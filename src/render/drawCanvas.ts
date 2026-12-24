@@ -1,11 +1,29 @@
-import { type IDisplayList, type IDrawGroup, type IDrawItem, MITER_LIMIT } from "#/doc/displayList";
+import {
+	type IDisplayList,
+	type IDrawGroup,
+	type IDrawItem,
+	type IDrawLayer,
+	type IPrint,
+	MITER_LIMIT,
+} from "#/doc/displayList";
 import { GRAIN_TILE, grainPixels, type IGrainLook } from "#/doc/grain";
 import type { TResolvedPaint } from "#/doc/paint";
 import type { TMarkOutline, TPath } from "#/doc/path";
 import type { TBlend } from "#/doc/schema";
+import { type ISpeckLook, SPECK_TILE, speckKey, speckPixels } from "#/doc/specks";
 import { parseColor } from "#/lib/color";
 import { keepOnHotReload } from "#/lib/hot";
-import { applyMatrix, multiply, scaleOf, TAU, type TMatrix } from "#/lib/math";
+import {
+	applyMatrix,
+	distance,
+	IDENTITY,
+	invert,
+	multiply,
+	scaleOf,
+	TAU,
+	type TMatrix,
+	type TVec,
+} from "#/lib/math";
 
 /**
  * Draws a display list on a 2D canvas. It decides nothing about how the document looks (the
@@ -193,6 +211,31 @@ const grainTileOf = (look: IGrainLook) => {
 	return canvas;
 };
 
+/** Speck tiles the same: a stippled shade takes sixteen at once, of 1 MB each, or 4 in detail. */
+const SPECK_TILES_KEPT = 40;
+const speckTiles = keepOnHotReload("speckTiles", () => new Map<string, HTMLCanvasElement>());
+
+const speckTileOf = (look: ISpeckLook, detail: 1 | 2) => {
+	const key = `${speckKey(look)}|${detail}`;
+	let canvas = speckTiles.get(key);
+	if (canvas) {
+		speckTiles.delete(key);
+	} else {
+		canvas = spareCanvas();
+		canvas.width = SPECK_TILE * detail;
+		canvas.height = canvas.width;
+		canvas
+			.getContext("2d")
+			?.putImageData(new ImageData(speckPixels(look, detail), canvas.width, canvas.width), 0, 0);
+	}
+	speckTiles.set(key, canvas);
+	const [oldest] = speckTiles.keys();
+	if (speckTiles.size > SPECK_TILES_KEPT) {
+		speckTiles.delete(oldest);
+	}
+	return canvas;
+};
+
 const styleOf = (ctx: TContext, paint: TResolvedPaint): string | CanvasGradient | CanvasPattern => {
 	if (paint.kind === "solid") {
 		return paint.color;
@@ -205,6 +248,21 @@ const styleOf = (ctx: TContext, paint: TResolvedPaint): string | CanvasGradient 
 		// One speck is `size` across in the path's own space (the page's), smoothed between specks.
 		pattern.setTransform(new DOMMatrix([paint.size, 0, 0, paint.size, 0, 0]));
 		ctx.imageSmoothingEnabled = true;
+		return pattern;
+	}
+	if (paint.kind === "specks") {
+		// A place several pixels large would show as a square, so it's drawn from a finer tile.
+		const { a, b, c, d } = ctx.getTransform();
+		const detail = paint.size * scaleOf([a, b, c, d, 0, 0]) > 2 ? 2 : 1;
+		const pattern = ctx.createPattern(speckTileOf(paint, detail), "repeat");
+		if (!pattern) {
+			return "transparent";
+		}
+		const size = paint.size / detail;
+		pattern.setTransform(new DOMMatrix([size, 0, 0, size, paint.x, paint.y]));
+		ctx.imageSmoothingEnabled = true;
+		// Drawn small, specks are averaged and not skipped, so a preview is as calm as the picture.
+		ctx.imageSmoothingQuality = "medium";
 		return pattern;
 	}
 	const gradient =
@@ -225,6 +283,8 @@ const isOpaque = (paint: TResolvedPaint) => {
 			return parseColor(paint.color).a >= 0.999;
 		case "grain":
 			return paint.backgroundColor !== null && parseColor(paint.backgroundColor).a >= 0.999;
+		case "specks":
+			return false;
 		default:
 			return paint.stops.every((stop) => parseColor(stop.color).a >= 0.999);
 	}
@@ -250,10 +310,14 @@ const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 	ctx.stroke();
 };
 
-/** Whether a group is pixel art's rows and nothing else, each now less than a pixel tall. */
+/**
+ * Whether a group is pixel art's rows and nothing else, each now less than a pixel tall. `depth` is
+ * how many of the groups drawn as one that it's in are being drawn already.
+ */
 const hasSmallRows = (
 	{ items, glow, opacity, blend, clips, layers }: IDrawGroup,
 	view: TMatrix,
+	depth: number,
 ) => {
 	const stroke = items[0]?.stroke;
 	return (
@@ -266,7 +330,7 @@ const hasSmallRows = (
 		opacity === 1 &&
 		blend === "normal" &&
 		!clips?.length &&
-		!layers?.length &&
+		(layers?.length ?? 0) <= depth &&
 		stroke.width * scaleOf(multiply(view, items[0].matrix)) < 1 - 1e-6 &&
 		isOpaque(stroke.paint) &&
 		items[0].path[0]?.[0] === "R"
@@ -737,6 +801,21 @@ const lookOf = (group: IDrawGroup) => {
 	return look;
 };
 
+const wholeLooks = new WeakMap<IDrawGroup, string>();
+
+/** All there is to a group, as `lookOf()`: how it's put on the canvas too. The same for two drawn alike. */
+export const wholeLookOf = (group: IDrawGroup) => {
+	let look = wholeLooks.get(group);
+	if (!look) {
+		const state = new Uint32Array([2166136261, 3335557567]);
+		const { opacity, blend, glow, clips, layers } = group;
+		hashInto(state, [opacity, blend, glow, clips ?? null, layers ?? null]);
+		look = `${lookOf(group)}.${state[0].toString(36)}.${state[1].toString(36)}`;
+		wholeLooks.set(group, look);
+	}
+	return look;
+};
+
 /** At most this many pixels kept in all, and none for a group past a share of it. */
 const KEPT_PIXELS = 48_000_000;
 const KEPT_PIXELS_EACH = 8_000_000;
@@ -766,6 +845,20 @@ const letGo = (kept: IKeptLayer) => {
 	if (kept.blurred) {
 		kept.blurred.canvas.width = 0;
 		kept.blurred.canvas.height = 0;
+	}
+};
+
+const keepLayer = (keep: ILayerKeep, look: string, kept: IKeptLayer) => {
+	keep.byLook.set(look, kept);
+	keep.pixels += kept.pixels;
+	// The least recently used let go once there's too much kept.
+	for (const [oldLook, old] of keep.byLook) {
+		if (keep.pixels <= KEPT_PIXELS || oldLook === look) {
+			break;
+		}
+		letGo(old);
+		keep.byLook.delete(oldLook);
+		keep.pixels -= old.pixels;
 	}
 };
 
@@ -822,17 +915,7 @@ const drawKept = (ctx: TContext, keep: ILayerKeep, group: IDrawGroup, view: TMat
 			layer.canvas.width * layer.canvas.height +
 			(blurredLayer ? blurredLayer.canvas.width * blurredLayer.canvas.height : 0);
 		kept = { view, rect: whole, layer, blurred: blurredLayer, shrink: made.shrink, pixels };
-		keep.byLook.set(look, kept);
-		keep.pixels += pixels;
-		// The least recently used let go once there's too much kept.
-		for (const [oldLook, old] of keep.byLook) {
-			if (keep.pixels <= KEPT_PIXELS || oldLook === look) {
-				break;
-			}
-			letGo(old);
-			keep.byLook.delete(oldLook);
-			keep.pixels -= old.pixels;
-		}
+		keepLayer(keep, look, kept);
 	}
 	const at = {
 		x: kept.rect.x + Math.floor(view[4]) - Math.floor(kept.view[4]),
@@ -870,7 +953,10 @@ const drawUnmasked = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
 	// One fill and nothing else fades and blends straight onto the canvas as it would from a
 	// spare one: only overlapping parts (a stroke over its fill, seams) need drawing together.
 	const [only] = group.items;
-	if (!group.glow && group.items.length === 1 && only.fill && !only.fill.hasSeam && !only.stroke) {
+	const isPlain =
+		!group.glow && group.items.length === 1 && only.fill && !only.fill.hasSeam && !only.stroke;
+	// Not worth keeping either, unless it's thousands of dots.
+	if (isPlain && !(keeping && only.path.some(([kind]) => kind === "D"))) {
 		ctx.save();
 		ctx.globalAlpha = group.opacity;
 		ctx.globalCompositeOperation = BLEND_OPERATION[group.blend];
@@ -906,17 +992,23 @@ const drawUnmasked = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
  */
 const groupLayers = new Map<string, ILayer>();
 
-const groupLayerOf = (depth: number, width: number, height: number): ILayer | null => {
+const groupLayerOf = (
+	depth: number,
+	width: number,
+	height: number,
+	isRead = false,
+): ILayer | null => {
 	const fittingWidth = layerSizeFor(width);
 	const fittingHeight = layerSizeFor(height);
-	// One canvas per depth: a larger group than the last gets a larger one.
-	const key = String(depth);
+	// One canvas per depth: a larger group than the last gets a larger one. One whose pixels are
+	// read is another, kept where reading them is quick.
+	const key = `${depth}${isRead ? " read" : ""}`;
 	let layer = groupLayers.get(key);
 	if (!layer || layer.canvas.width < fittingWidth || layer.canvas.height < fittingHeight) {
 		const canvas = spareCanvas();
 		canvas.width = Math.max(fittingWidth, layer?.canvas.width ?? 0);
 		canvas.height = Math.max(fittingHeight, layer?.canvas.height ?? 0);
-		const ctx = canvas.getContext("2d");
+		const ctx = canvas.getContext("2d", { willReadFrequently: isRead });
 		if (!ctx) {
 			return null;
 		}
@@ -928,6 +1020,51 @@ const groupLayerOf = (depth: number, width: number, height: number): ILayer | nu
 		groupLayers.set(key, layer);
 	}
 	return layer;
+};
+
+/** Of at most this many shapes: a finish's own (a window's light), not a whole picture that glows. */
+const BLURRED_KEPT = 8;
+
+const isSameView = (one: TMatrix | undefined, other: TMatrix) =>
+	one?.every((value, at) => value === other[at]) ?? false;
+
+/** A group drawn as one and blurred, as kept from an earlier frame of the very same view. */
+const keptBlur = (keep: ILayerKeep, look: string, view: TMatrix, rect: IRect) => {
+	const kept = keep.byLook.get(look);
+	if (!kept) {
+		return null;
+	}
+	keep.byLook.delete(look);
+	const { rect: was } = kept;
+	if (
+		isSameView(kept.view, view) &&
+		was.x === rect.x &&
+		was.y === rect.y &&
+		was.width === rect.width &&
+		was.height === rect.height
+	) {
+		// The most recently used last.
+		keep.byLook.set(look, kept);
+		return { canvas: kept.layer.canvas, shrink: kept.shrink };
+	}
+	keep.pixels -= kept.pixels;
+	letGo(kept);
+	return null;
+};
+
+const keepBlur = (
+	keep: ILayerKeep,
+	look: string,
+	view: TMatrix,
+	rect: IRect,
+	{ canvas, shrink }: { canvas: HTMLCanvasElement; shrink: number },
+) => {
+	const layer = canvasOf(Math.ceil(rect.width / shrink), Math.ceil(rect.height / shrink));
+	if (layer) {
+		layer.ctx.drawImage(canvas, 0, 0);
+		const pixels = layer.canvas.width * layer.canvas.height;
+		keepLayer(keep, look, { view, rect, layer, blurred: null, shrink, pixels });
+	}
 };
 
 /**
@@ -942,7 +1079,7 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 		// Pixel art drawn small: rows that meet inside a pixel of the canvas would each cover a part
 		// of it and let what's behind show as lines, so they all go under themselves first, taller.
 		let rows = at;
-		while (rows < groups.length && hasSmallRows(groups[rows], view)) {
+		while (rows < groups.length && hasSmallRows(groups[rows], view, depth)) {
 			rows += 1;
 		}
 		if (rows > at) {
@@ -969,45 +1106,63 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 		if (layer.opacity <= 0) {
 			continue;
 		}
-		const { width, height } = ctx.canvas;
-		let left = Number.POSITIVE_INFINITY;
-		let top = Number.POSITIVE_INFINITY;
-		let right = Number.NEGATIVE_INFINITY;
-		let bottom = Number.NEGATIVE_INFINITY;
-		for (const group of together) {
-			const reach = reachOf(group, view, width, height);
-			if (reach) {
-				left = Math.min(left, reach.x);
-				top = Math.min(top, reach.y);
-				right = Math.max(right, reach.x + reach.width);
-				bottom = Math.max(bottom, reach.y + reach.height);
+		const rect = placeOfLayer(ctx, layer, together, view);
+		if (!rect) {
+			continue;
+		}
+		const blur = ((layer.blur ?? 0) / 2) * scaleOf(view);
+		const keep = keeping;
+		const look =
+			keep && blur > 0.05 && together.length <= BLURRED_KEPT
+				? `blur ${layer.blur} ${together.map(wholeLookOf).join(" ")}`
+				: null;
+		const isSeen = keep && look && (keep.isRepeat || isSameView(keep.seen.get(look), view));
+		if (keep && look) {
+			keep.seenNow.set(look, view);
+		}
+		let from = keep && look ? keptBlur(keep, look, view, rect) : null;
+		if (!from) {
+			const spare = groupLayerOf(depth, rect.width, rect.height, !!layer.prints);
+			if (!spare) {
+				continue;
+			}
+			spare.ctx.setTransform(1, 0, 0, 1, 0, 0);
+			spare.ctx.clearRect(0, 0, spare.canvas.width, spare.canvas.height);
+			drawRun(spare.ctx, together, multiply([1, 0, 0, 1, -rect.x, -rect.y], view), depth + 1);
+			from = (blur > 0.05 ? blurredOf(spare.canvas, rect, blur) : null) ?? {
+				canvas: spare.canvas,
+				shrink: 1,
+			};
+			if (keep && look && isSeen) {
+				keepBlur(keep, look, view, rect, from);
 			}
 		}
-		if (right <= left || bottom <= top) {
-			continue;
-		}
-		const spare = groupLayerOf(depth, right - left, bottom - top);
-		if (!spare) {
-			continue;
-		}
-		spare.ctx.setTransform(1, 0, 0, 1, 0, 0);
-		spare.ctx.clearRect(0, 0, spare.canvas.width, spare.canvas.height);
-		drawRun(spare.ctx, together, multiply([1, 0, 0, 1, -left, -top], view), depth + 1);
 		ctx.save();
+		if (layer.clips) {
+			ctx.setTransform(...view);
+			for (const clip of layer.clips) {
+				trace(ctx, clip);
+				ctx.clip("evenodd");
+			}
+		}
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		ctx.globalAlpha = layer.opacity;
 		ctx.globalCompositeOperation = BLEND_OPERATION[layer.blend];
-		ctx.drawImage(
-			spare.canvas,
-			0,
-			0,
-			right - left,
-			bottom - top,
-			left,
-			top,
-			right - left,
-			bottom - top,
-		);
+		if (layer.prints) {
+			drawPrints(ctx, layer.prints, from.canvas, rect, view);
+		} else {
+			ctx.drawImage(
+				from.canvas,
+				0,
+				0,
+				rect.width / from.shrink,
+				rect.height / from.shrink,
+				rect.x,
+				rect.y,
+				rect.width,
+				rect.height,
+			);
+		}
 		ctx.restore();
 	}
 };
@@ -1077,7 +1232,7 @@ const drawWithStillRuns = (
 	const drawOnto = (onto: TContext, from: number, to: number) =>
 		within(onto, () => drawRun(onto, groups.slice(from, to), view, 0));
 	// Small rows lie under each other (see `drawRun()`), so no part of them is a picture of its own.
-	const keys = groups.map((group) => (hasSmallRows(group, view) ? null : stillKeyOf(group)));
+	const keys = groups.map((group) => (hasSmallRows(group, view, 0) ? null : stillKeyOf(group)));
 	const { width, height } = ctx.canvas;
 	const isSameView = keep.view?.every((value, i) => value === view[i]) ?? false;
 	const known = isSameView ? keep.runs : [];
@@ -1141,6 +1296,138 @@ const drawWithStillRuns = (
 	keep.view = view;
 	keep.runs = runs;
 	keep.seen = seen;
+};
+
+/** This many rows of a picture are printed at a time: a large one's pixels all at once take too much. */
+const ROWS_PRINTED = 512;
+
+/** Puts what's drawn at the corner of `source` down once for each print, its colors brought out by it. */
+const drawPrints = (
+	ctx: TContext,
+	prints: IPrint[],
+	source: HTMLCanvasElement,
+	rect: IRect,
+	view: TMatrix,
+) => {
+	const from = source.getContext("2d", { willReadFrequently: true });
+	const spare = layerOf(4, rect.width, rect.height);
+	if (!from || !spare) {
+		return;
+	}
+	const tables = prints.map(({ curves }) => curves.map(tableOf));
+	const [width, height] = [Math.ceil(rect.width), Math.ceil(rect.height)];
+	prints.forEach(({ matrix }, k) => {
+		const [reds, greens, blues] = tables[k];
+		for (let top = 0; top < height; top += ROWS_PRINTED) {
+			const image = from.getImageData(0, top, width, Math.min(ROWS_PRINTED, height - top));
+			const { data } = image;
+			for (let i = 0; i < data.length; i += 4) {
+				data[i] = reds[data[i]];
+				data[i + 1] = greens[data[i + 1]];
+				data[i + 2] = blues[data[i + 2]];
+			}
+			spare.ctx.putImageData(image, 0, top);
+		}
+		const moved = multiply(multiply(view, matrix), invert(view));
+		ctx.setTransform(...moved);
+		ctx.imageSmoothingEnabled = true;
+		ctx.drawImage(spare.canvas, 0, 0, width, height, rect.x, rect.y, width, height);
+	});
+};
+
+/** What each of the 256 values a channel has becomes by a curve. */
+const tableOf = (values: number[]) =>
+	Uint8ClampedArray.from({ length: 256 }, (_, i) => {
+		const at = (i / 255) * (values.length - 1);
+		const below = Math.min(Math.floor(at), values.length - 2);
+		return (values[below] + (values[below + 1] - values[below]) * (at - below)) * 255;
+	});
+
+/** How far prints lie from what they're of, at most, in the canvas's pixels. */
+const outOfPlace = (prints: IPrint[], clips: TPath[], view: TMatrix) => {
+	const spots = clips
+		.flat()
+		.flatMap((segment): TVec[] =>
+			segment[0] === "M" || segment[0] === "L" ? [[segment[1], segment[2]]] : [],
+		);
+	const far = prints.flatMap(({ matrix }) =>
+		spots.map((spot) => distance(applyMatrix(matrix, spot), spot)),
+	);
+	return Math.max(...far, 0) * scaleOf(view);
+};
+
+/** How far past its edge a blur reaches, in times its standard deviation. */
+const BLUR_REACH = 3;
+
+/**
+ * The part of a canvas a group drawn as one takes: what its shapes reach, or its own clips where
+ * it has any. One that's blurred is drawn that much further out, on the canvas or off it, so
+ * what's just out of sight still blurs into what's in it.
+ */
+const placeOfLayer = (
+	ctx: TContext,
+	layer: IDrawLayer,
+	groups: IDrawGroup[],
+	view: TMatrix,
+): IRect | null => {
+	const out = Math.ceil(
+		((layer.blur ?? 0) / 2) * scaleOf(view) * BLUR_REACH +
+			(layer.prints ? outOfPlace(layer.prints, layer.clips ?? [], view) + 1 : 0),
+	);
+	const { width, height } = ctx.canvas;
+	const reaches = layer.clips
+		? [
+				reachOf(
+					{ items: layer.clips.map(clipItem), glow: null } as unknown as IDrawGroup,
+					view,
+					0,
+					0,
+					true,
+				),
+			]
+		: groups.map((group) => reachOf(group, view, width, height, out > 0));
+	let [left, top] = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+	let [right, bottom] = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
+	for (const reach of reaches) {
+		if (reach) {
+			left = Math.min(left, reach.x - out);
+			top = Math.min(top, reach.y - out);
+			right = Math.max(right, reach.x + reach.width + out);
+			bottom = Math.max(bottom, reach.y + reach.height + out);
+		}
+	}
+	left = Math.max(left, -out);
+	top = Math.max(top, -out);
+	right = Math.min(right, width + out);
+	bottom = Math.min(bottom, height + out);
+	return right > left && bottom > top
+		? { x: left, y: top, width: right - left, height: bottom - top }
+		: null;
+};
+
+const clipItem = (path: TPath): IDrawItem => ({ path, matrix: IDENTITY });
+
+/** What's at the corner of `source`, as large as `at`, blurred, on a canvas `shrink` times smaller. */
+const blurredOf = (source: HTMLCanvasElement, at: IRect, blur: number) => {
+	const shrink = glowShrinkOf(blur);
+	const width = Math.ceil(at.width / shrink);
+	const height = Math.ceil(at.height / shrink);
+	const small = layerOf(3, width, height);
+	if (!small || !supportsFilter(small.ctx)) {
+		return null;
+	}
+	const { ctx, canvas } = small;
+	ctx.save();
+	ctx.setTransform(1, 0, 0, 1, 0, 0);
+	ctx.clearRect(0, 0, width + 1, height + 1);
+	ctx.beginPath();
+	ctx.rect(0, 0, width, height);
+	ctx.clip();
+	ctx.filter = `blur(${(blur / shrink).toFixed(2)}px)`;
+	ctx.drawImage(source, 0, 0, at.width, at.height, 0, 0, at.width / shrink, at.height / shrink);
+	ctx.filter = "none";
+	ctx.restore();
+	return { canvas, shrink };
 };
 
 interface IDrawOptions {

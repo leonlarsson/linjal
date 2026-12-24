@@ -11,6 +11,8 @@ import {
 } from "react";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { allPlacedOf } from "#/doc/finishSettings";
+import { unfinishedMarginOf } from "#/doc/finishSheet";
 import { newDoc } from "#/doc/makers";
 import {
 	motionAfterThrow,
@@ -18,7 +20,7 @@ import {
 	withMovingSkyKept,
 	withSettingsEdit,
 } from "#/doc/patternMotion";
-import { type IPlacedList, pickedIn, placedListsOf } from "#/doc/patternOwnSettings";
+import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
 import { addressOfKind } from "#/doc/patternPages";
 import { isRepeating } from "#/doc/patternRepeats";
 import {
@@ -75,8 +77,11 @@ import { copyAsCss } from "#/render/copyCss";
 import { copyAsPng } from "#/render/copyPng";
 import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanvas";
 import { exportDoc, fitsInCanvas } from "#/render/exports";
+import { isHeavy } from "#/render/pictureList";
+import { drawRested, type IPlacing, newRestedDrawing, putMoved } from "#/render/restedDrawing";
 import { drawTiled, type IKeptTile, type ITiling, wholeTile } from "#/render/tiledPicture";
 import { canvasTokens } from "#/render/tokens";
+import { usePainter } from "#/render/usePainter";
 import { usePatternList } from "#/render/usePatternList";
 
 import { AboutDialog } from "./AboutDialog";
@@ -111,6 +116,7 @@ import {
 import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
 import {
+	Finishes,
 	type IPatternMoves,
 	type IPicturePlaces,
 	PatternSettings,
@@ -251,13 +257,6 @@ interface IDrawnTile {
 const GRID_REST_MS = 90;
 const FRAME_BUDGET_MS = 10;
 
-/** Where the picture is on the canvas: its corner, and the canvas's pixels to one of its own. */
-interface IPlacing {
-	x: number;
-	y: number;
-	scale: number;
-}
-
 /**
  * Draws a grid on the canvas without holding the page up. At once, every tile from its kept
  * drawing, stretched over where it is now, so zooming and dragging cost a few pictures a frame.
@@ -325,7 +324,7 @@ const drawGrid = (
 				const height = tile.box.maxY - tile.box.minY;
 				const box = { minX: 0, minY: 0, maxX: width, maxY: height };
 				const list = buildDisplayList(
-					newDoc({ width, height, ...makePattern({ ...tile, box }) }),
+					newDoc({ width, height, ...makePattern({ ...tile, box, finishes: [] }) }),
 					0,
 				);
 				drawn.set(index, { key, list, canvas: renderToCanvas(list, keptScale), scale: keptScale });
@@ -400,6 +399,7 @@ interface IPreviewProps {
 	player?: ReactNode;
 	/** It moves: the picture at each frame of its loop, made in turn and kept (`usePatternList()`). */
 	loop?: IPatternPicture[];
+	isPlaying: boolean;
 	/** Hotspots or orbs are placed on it: a click adds one, and each has a handle. */
 	placing?: IPlacingOnPicture;
 	/** It's a tile that repeats: how many of its copies are looked at. */
@@ -413,6 +413,7 @@ const Preview = ({
 	controls,
 	player,
 	loop,
+	isPlaying,
 	placing,
 	tiles: tilesLook,
 }: IPreviewProps) => {
@@ -421,6 +422,7 @@ const Preview = ({
 	const drawnTiles = useRef(new Map<number, IDrawnTile>());
 	const keptTile = useRef<IKeptTile | null>(null);
 	const stillRuns = useRef(newStillRuns());
+	const rested = useRef(newRestedDrawing());
 	const drag = useRef<{ fromX: number; fromY: number; view: IPictureView; moved: boolean } | null>(
 		null,
 	);
@@ -559,10 +561,21 @@ const Preview = ({
 				}
 			: { left, top, width: Math.round(shownWidth), height: Math.round(shownHeight) };
 	// One pattern is drawn from its shapes each time, so it's sharp however close.
-	const list = usePatternList(picture, loop);
+	// What would take the page long to draw (finishes, a fine weave) is drawn by a worker, and the
+	// page only puts it where it goes; a loop that plays is drawn here, from the lists it's kept as.
+	const isFinished = picture.settings.finishes.length > 0;
+	const painter = usePainter();
+	const canPaint = painter.canPaint && !copies && !isPlaying;
+	const list = usePatternList(picture, loop, {
+		isIdle: canPaint && !loop && (isFinished || painter.isHeavy),
+	});
+	const isListHeavy = useMemo(() => list !== null && isHeavy(list), [list]);
+	const isPlainGrid = isGrid && !isFinished;
+	const isPainted =
+		canPaint && (isFinished || isListHeavy || (!isPlainGrid && (!list || painter.isHeavy)));
 	// All of that's in the list, which comes a moment after the picture: going by the picture too,
 	// each frame of a loop would be drawn twice, first as the frame before.
-	const drawnFrom = isGrid || copies ? picture : null;
+	const drawnFrom = isGrid || copies || isPainted ? picture : null;
 	useLayoutEffect(() => {
 		const shown = canvas.current;
 		const ctx = shown?.getContext("2d");
@@ -580,6 +593,35 @@ const Preview = ({
 			y: Math.round(top * sharpness),
 			scale: zoom * sharpness,
 		};
+		if (isPainted) {
+			// The canvas doesn't show what was drawn there last any more.
+			rested.current.list = null;
+			const { width: wide, height: high } = whole;
+			const painted = painter.paintedNow();
+			const fits = painted?.width === wide && painted.height === high;
+			// Until the first is there: a grid's tiles as they are, or whatever was there before.
+			const stopTiles =
+				isGrid && !fits ? drawGrid(shown, picture, placing, drawnTiles.current) : undefined;
+			if (fits) {
+				putMoved(ctx, [painted.whole, painted.window], placing);
+			}
+			const stopAsking = painter.ask({
+				picture,
+				whole: { width: wide, height: high },
+				width,
+				height,
+				placing,
+			});
+			return () => {
+				stopTiles?.();
+				stopAsking();
+			};
+		}
+		painter.forget();
+		if (list && isFinished && !copies) {
+			return drawRested(shown, list, placing, rested.current);
+		}
+		rested.current.list = null;
 		if (!list) {
 			return drawGrid(shown, picture, placing, drawnTiles.current);
 		}
@@ -610,7 +652,19 @@ const Preview = ({
 			clipsToArtboard: true,
 			...(loop && { stillRuns: stillRuns.current }),
 		});
-	}, [drawnFrom, list, zoom, left, top, room, tilesShown, copies?.layout, copies?.showsEdges]);
+	}, [
+		drawnFrom,
+		list,
+		isPainted,
+		painter.count,
+		zoom,
+		left,
+		top,
+		room,
+		tilesShown,
+		copies?.layout,
+		copies?.showsEdges,
+	]);
 	const tiles = isGrid ? gridTilesOf(picture) : [];
 	const picked = pickedTile === null ? undefined : tiles[pickedTile]?.box;
 	const isFitted = view.zoom === null && view.x === 0 && view.y === 0;
@@ -1041,7 +1095,10 @@ const SharedPatternShown = ({
 }: ISharedPatternShownProps) => {
 	const name = nameOfPicture(picture);
 	const whole = wholeSizeOf(picture);
-	const { playhead, setHeld, shownPicture, player, loop } = usePatternPlayback(picture, true);
+	const { playhead, setHeld, shownPicture, player, loop, isPlaying } = usePatternPlayback(
+		picture,
+		true,
+	);
 	const { look, control } = useTilesLook(picture);
 	return (
 		<TooltipProvider>
@@ -1086,6 +1143,7 @@ const SharedPatternShown = ({
 						}
 						player={player}
 						loop={loop}
+						isPlaying={isPlaying}
 						tiles={look}
 					/>
 				</main>
@@ -1152,6 +1210,7 @@ const OwnPatternPage = () => {
 		shownPicture,
 		player,
 		loop,
+		isPlaying,
 	} = usePatternPlayback(picture, !!opening.fromLink?.motion);
 	// A pattern that starts moving plays, so the choice shows at once; one that stops, stops. An
 	// example put in hand is still, at its start, until someone plays it: it was picked for its looks. A first keyframe set by hand moves nothing yet:
@@ -1231,7 +1290,7 @@ const OwnPatternPage = () => {
 	const [placingIn, setPlacingIn] = useState<IPlacedList["id"] | null>(null);
 	const placedList = grid.enabled
 		? undefined
-		: placedListsOf(shownSettings).find((one) => one.id === placingIn);
+		: allPlacedOf(shownSettings).find((one) => one.id === placingIn);
 	const [pickedPlaceIds, setPickedPlaceIds] = useState<IPicturePlaces["pickedIds"]>({});
 	const pickPlace = (list: IPlacedList["id"], id: string) =>
 		setPickedPlaceIds((ids) => ({ ...ids, [list]: id }));
@@ -1247,7 +1306,9 @@ const OwnPatternPage = () => {
 		placedList && view === "one"
 			? {
 					list: placedList,
-					margin: shownSettings.margin,
+					// Light falls on all of the picture, its margin too where it's filled.
+					margin:
+						placedList.id === "lamps" ? unfinishedMarginOf(shownSettings) : shownSettings.margin,
 					pickedId: pickedPlaceIds[placedList.id] ?? null,
 					onPick: (id) => pickPlace(placedList.id, id),
 					adding,
@@ -1631,6 +1692,7 @@ const OwnPatternPage = () => {
 									settings={tileSettings}
 									swatches={palette}
 									undo={hasUndoInColumn ? undoButtons : undefined}
+									isTile
 									pictureSize={fullTileOf(picture)}
 									onChange={(next) => setTile(tile, next)}
 								/>
@@ -1715,6 +1777,18 @@ const OwnPatternPage = () => {
 									</Section>
 								</div>
 
+								{/* The finishes are the whole picture's, shown on its first tile. */}
+								<Finishes
+									isAll
+									settings={{ ...tileSettingsOf(grid, 0), finishes: settings.finishes }}
+									pictureSize={fullTileOf(picture)}
+									swatches={palette}
+									keyOf={() => undefined}
+									onChange={(patch) =>
+										setPicture({ ...picture, settings: { ...settings, ...patch } })
+									}
+								/>
+
 								<SettingsShown
 									value={readSettingsMode()}
 									onChange={() => {}}
@@ -1769,6 +1843,7 @@ const OwnPatternPage = () => {
 							controls={pictureControls}
 							player={player}
 							loop={loop}
+							isPlaying={isPlaying}
 							placing={placing}
 							tiles={tilesLook}
 						/>

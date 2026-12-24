@@ -63,6 +63,11 @@ const LEFT_OUT = [
 	"follow.lapCount",
 	"stamps.flowLaps",
 	"stamps.seed",
+	// A pattern's finishes are moved by its settings, as the rest of it is.
+	"finish",
+	"pattern.finishes.*.seed",
+	"pattern.finishes.*.columns",
+	"pattern.finishes.*.rows",
 	// A pattern's settings move it (`doc/patternMotion.ts`), all but which throw it is, the box
 	// it's made in, its colours' shares, which are kept in step with its colours, and how fast
 	// pulses go (a connection's, One line's), a count that keeps its loop seamless. Nor which color
@@ -114,6 +119,22 @@ const settingOf = (schema: z.ZodType): ISetting | null => {
 	return null;
 };
 
+/** A number two kinds of one thing have by the same name takes what either of them does. */
+const widest = (known: ISetting | undefined, setting: ISetting): ISetting =>
+	known?.type === "number" && setting.type === "number"
+		? {
+				...setting,
+				min: Math.min(
+					known.min ?? Number.NEGATIVE_INFINITY,
+					setting.min ?? Number.NEGATIVE_INFINITY,
+				),
+				max: Math.max(
+					known.max ?? Number.POSITIVE_INFINITY,
+					setting.max ?? Number.POSITIVE_INFINITY,
+				),
+			}
+		: setting;
+
 /** Every setting under a schema, by its path, with `*` where a list's item is named by its id. */
 const settingsUnder = (root: z.ZodType) => {
 	const found = new Map<string, ISetting>();
@@ -124,7 +145,7 @@ const settingsUnder = (root: z.ZodType) => {
 		const own = innerOf(schema);
 		const setting = settingOf(own);
 		if (setting) {
-			found.set(path, setting);
+			found.set(path, widest(found.get(path), setting));
 			return;
 		}
 		const def = defOf(own);
@@ -132,12 +153,18 @@ const settingsUnder = (root: z.ZodType) => {
 			for (const [key, field] of Object.entries(def.shape)) {
 				walk(field, path ? `${path}.${key}` : key);
 			}
+		} else if (def.type === "union" && def.options) {
+			// One of several kinds (a pattern's finishes): what any of them has.
+			for (const option of def.options) {
+				walk(option, path);
+			}
 		} else if (def.type === "array" && def.element) {
 			// A list's item is named by its id; a list of plain values (a pattern's colours), by
 			// its place.
 			const item = defOf(innerOf(def.element));
+			const [first] = item.type === "union" ? (item.options ?? []).map(defOf) : [item];
 			if (
-				(item.type === "object" && item.shape && "id" in item.shape) ||
+				(first?.type === "object" && first.shape && "id" in first.shape) ||
 				settingOf(innerOf(def.element))
 			) {
 				walk(def.element, `${path}.*`);

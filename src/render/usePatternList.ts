@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
-import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
+import type { IDisplayList } from "#/doc/displayList";
+import type { IPatternPicture } from "#/editor/patternLink";
 
 import { type IKeptList, newListReceiver, openedList, type TOutlinePool } from "./patternWire";
 import type { IPatternReply, IPatternRequest } from "./patternWorker";
-
-const listNow = (picture: IPatternPicture) => buildDisplayList(docOfPicture(picture), 0);
+import { listOfPicture } from "./pictureList";
 
 const workerOf = (): Worker | null => {
 	try {
@@ -45,15 +44,22 @@ const STAND_IN_FRAMES = 12;
  * With `waits` nothing is made at once: the list is null until the worker's first is done, for
  * a place with a picture to show meanwhile (a gallery's tile, pointed at in passing). While it
  * `rests` (it's paused, or out of view) no more of the loop is made than the frame it's held on.
+ * While it `isIdle` nothing is made at all, as the picture is drawn elsewhere (`usePainter()`),
+ * and the first after that is waited for in the same way.
  */
 export const usePatternList = (
 	picture: IPatternPicture,
 	loop?: IPatternPicture[],
-	{ waits = false, rests = false } = {},
+	{ waits = false, rests = false, isIdle = false } = {},
 ): IDisplayList | null => {
-	const isGrid = picture.grid.enabled;
+	// A grid under finishes is drawn as one picture, as they lie over all of it.
+	const isGrid = picture.grid.enabled && picture.settings.finishes.length === 0;
+	const isWaiting = useRef(waits || isIdle);
+	if (isIdle || isGrid) {
+		isWaiting.current = isIdle;
+	}
 	const [list, setList] = useState<IDisplayList | null>(() =>
-		isGrid || waits ? null : listNow(picture),
+		isGrid || isWaiting.current ? null : listOfPicture(picture),
 	);
 	const workers = useRef<Worker[]>([]);
 	/** What each worker is making (its id and when it began), and the latest picture asked for. */
@@ -80,8 +86,8 @@ export const usePatternList = (
 	const shownFrame = useRef(-1);
 	/** One pattern's list made at once, when there's none yet: the first after a grid. */
 	const madeNow = useMemo(
-		() => (!isGrid && !waits && list === null ? listNow(picture) : null),
-		[isGrid, waits, list, picture],
+		() => (!isGrid && !isWaiting.current && list === null ? listOfPicture(picture) : null),
+		[isGrid, isIdle, list, picture],
 	);
 	const loopKeys = useMemo(() => loop?.map((frame) => JSON.stringify(frame)) ?? [], [loop]);
 	/** For each frame the first one just like it, which is made for them all. */
@@ -203,7 +209,7 @@ export const usePatternList = (
 				// Not a frame of a loop since left (a setting changed while it was made).
 				if (picture && id > shown.current) {
 					shown.current = id;
-					setList(list ? openedList(list) : listNow(picture));
+					setList(list ? openedList(list) : listOfPicture(picture));
 				}
 			}
 			pump();
@@ -218,13 +224,13 @@ export const usePatternList = (
 		};
 	}, []);
 
-	const isFirst = useRef(!waits);
+	const isFirst = useRef(!isWaiting.current);
 	useEffect(() => {
 		if (isFirst.current) {
 			isFirst.current = false;
 			return;
 		}
-		if (isGrid) {
+		if (isGrid || isIdle) {
 			shown.current = nextId.current++;
 			latest.current = null;
 			setList(null);
@@ -256,11 +262,11 @@ export const usePatternList = (
 		if (workers.current.length === 0) {
 			shown.current = id;
 			latest.current = null;
-			setList(listNow(picture));
+			setList(listOfPicture(picture));
 			return;
 		}
 		pump();
-	}, [picture, isGrid]);
+	}, [picture, isGrid, isIdle]);
 	// Off again with the loop, where it was left.
 	useEffect(() => {
 		if (!rests && frames.current.keys.length > 0 && at.current.frame >= 0) {
@@ -269,5 +275,5 @@ export const usePatternList = (
 		}
 	}, [rests]);
 
-	return isGrid ? null : (list ?? madeNow);
+	return isGrid || isIdle ? null : (list ?? madeNow);
 };

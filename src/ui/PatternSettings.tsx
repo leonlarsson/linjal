@@ -13,6 +13,21 @@ import {
 import { flushSync } from "react-dom";
 
 import { buildDisplayList } from "#/doc/displayList";
+import { FINISH_LOOKS } from "#/doc/finishLooks";
+import {
+	allPlacedOf,
+	FINISH_WORDS,
+	finishColorsOf,
+	finishListOf,
+	finishNameOf,
+	finishSettingsOf,
+	finishTextOf,
+	finishThrowOf,
+	LAMP_COLORS,
+	LAMP_SETTINGS,
+	lampsOf,
+	withLamps,
+} from "#/doc/finishSettings";
 import { newDoc } from "#/doc/makers";
 import { CITY_PLACE_NAMES } from "#/doc/patternCityPlaces";
 import {
@@ -80,7 +95,6 @@ import {
 	ownValueOf,
 	PIXEL_THING_SETTINGS,
 	pickedIn,
-	placedListsOf,
 	SASHIKO_MOTIFS_GROUP,
 	STRIPE_SETTINGS,
 	type TChosenMotif,
@@ -144,7 +158,7 @@ import {
 	type TWeaveStripe,
 	withStripeColors,
 } from "#/doc/patternWeaveStripes";
-import { HeatSchema, type TDoc } from "#/doc/schema";
+import { HeatSchema, type TDoc, type TFinish } from "#/doc/schema";
 import { holdNothing } from "#/editor/patternChoices";
 import type { IPatternExample } from "#/editor/patternExamples";
 import {
@@ -195,6 +209,7 @@ import {
 } from "./kit";
 import { PaintField } from "./PaintField";
 import { PatternExamples } from "./PatternExamples";
+import { FinishColors, FinishLooks, FinishSample, finishSummaryOf } from "./PatternFinishes";
 import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
@@ -292,6 +307,7 @@ const drawKindPicture = (
 		shadeStrength: 1,
 		// A picture shows the kind itself, not the frame round it, and not as a tile.
 		repeats: false,
+		finishes: [],
 		margin: 0,
 		marginPaint: null,
 		borders: [],
@@ -515,6 +531,11 @@ const KIND_WORDS = [
 	...PATTERN_FAMILIES.map((one) => one.name),
 	...PATTERN_KINDS.map((one) => one.name),
 ].join(" ");
+
+/** What a search finds the looks by. */
+const LOOK_WORDS = ["Looks None", ...FINISH_LOOKS.map((one) => one.name)].join(" ");
+
+const LAMP_NAMES = { pool: "Pool", sheen: "Band", window: "Window" };
 
 /** What a search finds the presets by. */
 const PRESET_WORDS = ["Motion presets Still", ...PATTERN_MOTIONS.map((one) => one.name)].join(" ");
@@ -1809,6 +1830,182 @@ const PixelThings = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+interface IFinishesProps {
+	/** As they are at the playhead, and at rest, which the looks are shown on. */
+	settings: TPatternSettings;
+	base?: TPatternSettings;
+	pictureSize?: { width: number; height: number };
+	swatches: string[];
+	/** Under Simple the looks alone, folded away at first; the settings that only move, under Animate. */
+	isAll: boolean;
+	isAnimate?: boolean;
+	places?: IPicturePlaces;
+	keyOf: (path: string, name: string) => ReactNode;
+	onChange: (patch: Pick<TPatternSettings, "finishes">) => void;
+	/** Takes a look, on a pattern that moves; where nothing does, it's a change like any other. */
+	onLook?: (finishes: TFinish[]) => void;
+}
+
+/** The finishes in the order they're laid on, the settings of the one picked, and the lamps there are. */
+const FinishRows = ({
+	settings,
+	swatches,
+	isAnimate = false,
+	places,
+	keyOf,
+	onChange,
+}: IFinishesProps) => {
+	const { finishes } = settings;
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = pickedIn(finishes, pickedId);
+	const list = finishListOf(settings);
+	const put = (next: TFinish[]) => onChange({ finishes: next });
+	const lampList = allPlacedOf(settings).find((one) => one.id === "lamps");
+	const lampPlaces = placesOfList(places, "lamps");
+	const throwName = picked && finishThrowOf(picked);
+	return (
+		<>
+			<PickList
+				label="Finishes"
+				keywords={finishes.length === 0 ? FINISH_WORDS : ""}
+				hint="What's done to the whole picture once it's drawn, each to what those above it left. A misprint always comes first, since the rest happens to the print."
+				add={
+					<PlacingButtons
+						list={list}
+						hint="Lays one more over the picture."
+						onAdd={(what) => {
+							const { patch, id } = list.withAdded(undefined, what);
+							put(patch.finishes ?? finishes);
+							setPickedId(id);
+						}}
+					/>
+				}
+			>
+				{finishes.map((finish, place) => {
+					const name = `${finishNameOf(finish)} ${place + 1}`;
+					return (
+						<div key={finish.id} data-grip-row>
+							<OwnedFields
+								name={name}
+								owner={
+									<PickRow
+										name={name}
+										sample={<FinishSample kind={finish.kind} />}
+										text={`${finishNameOf(finish)} · ${finishTextOf(finish)}`}
+										isPicked={finish === picked}
+										grip={
+											finishes.length > 1 && (
+												<RowGrip
+													index={place}
+													count={finishes.length}
+													itemName="finish"
+													onMove={(from, to) => put(movedIn(finishes, from, to))}
+												/>
+											)
+										}
+										onPick={() => setPickedId(finish.id)}
+										onRemove={() => put(finishes.filter((one) => one !== finish))}
+									/>
+								}
+							>
+								{finish === picked && (
+									<>
+										<ItemFields
+											name={finishNameOf(finish)}
+											path="finishes"
+											item={picked}
+											settings={finishSettingsOf(picked, isAnimate)}
+											keyOf={keyOf}
+											onChange={(next) => put(withItem(finishes, next))}
+										/>
+
+										<FinishColors
+											colors={finishColorsOf(picked)}
+											item={picked}
+											swatches={swatches}
+											onChange={(next) => put(withItem(finishes, next))}
+										/>
+
+										{throwName && "seed" in picked && (
+											<FieldRow>
+												<Button
+													size="sm"
+													icon="dice"
+													onClick={() =>
+														put(withItem(finishes, { ...picked, seed: (picked.seed + 1) % 9999 }))
+													}
+												>
+													{throwName}
+												</Button>
+											</FieldRow>
+										)}
+									</>
+								)}
+							</OwnedFields>
+						</div>
+					);
+				})}
+			</PickList>
+
+			{lampList && (
+				<PlacedRows
+					list={lampList}
+					places={lampPlaces}
+					items={lampsOf(settings)}
+					path="finishes"
+					itemSettings={LAMP_SETTINGS}
+					hint="One more light on the picture, in another place than those there."
+					nameOf={({ shape }) => LAMP_NAMES[shape]}
+					textOf={({ strength }) => `${inPercent(strength)}%`}
+					sampleOf={({ color }) => (
+						<span className={styles.hotspotChip} style={{ background: color }} />
+					)}
+					moreOf={(lamp, change) => (
+						<FinishColors colors={LAMP_COLORS} item={lamp} swatches={swatches} onChange={change} />
+					)}
+					keyOf={keyOf}
+					onChange={(patch) => put(patch.finishes ?? finishes)}
+					onItemsChange={(lamps) => put(withLamps(finishes, lamps))}
+				/>
+			)}
+		</>
+	);
+};
+
+/** What's done to the whole picture once it's drawn: a look, a click each, and under All what it's made of. */
+export const Finishes = (props: IFinishesProps) => {
+	const { settings, base = settings, pictureSize, isAll, onChange } = props;
+	const { onLook = (finishes: TFinish[]) => onChange({ finishes }) } = props;
+	return (
+		<Group
+			title="Finish"
+			foldId={isAll ? "finish" : "simple.finish"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={finishSummaryOf(base.finishes)}
+			keywords="look effect print paper texture film noise grain vignette shadow bloom"
+		>
+			{isRepeating(settings) ? (
+				<Hint>
+					A tile that repeats takes no finish: light and folds would end where its copies meet.
+				</Hint>
+			) : (
+				<>
+					<Searchable words={LOOK_WORDS}>
+						<FinishLooks
+							settings={base}
+							pictureSize={pictureSize ?? { width: 1920, height: 1080 }}
+							onChange={onLook}
+						/>
+					</Searchable>
+
+					{isAll && <FinishRows {...props} />}
+				</>
+			)}
+		</Group>
+	);
+};
+
 /** The lists of things placed on the picture that every kind with them shows alike. */
 const PLACED_LISTS = {
 	landforms: Landforms,
@@ -2701,6 +2898,8 @@ const MOTION_ICONS: Record<string, TIconName> = {
 	day: "sun",
 	draw: "pencil",
 	pulse: "zap",
+	grain: "spray",
+	light: "sun",
 };
 
 /** How long a loop can be, in seconds. */
@@ -2973,6 +3172,8 @@ interface IPatternSettingsProps {
 	 * repeats.
 	 */
 	pictureSize?: { width: number; height: number };
+	/** One tile of a grid, whose finishes are the whole picture's. */
+	isTile?: boolean;
 }
 
 /**
@@ -3020,6 +3221,7 @@ export const PatternSettings = ({
 	places,
 	undo,
 	pictureSize,
+	isTile = false,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
@@ -3077,6 +3279,16 @@ export const PatternSettings = ({
 			return;
 		}
 		setSettings(next);
+	};
+	// A look is new finishes: never keyframes of the last one's, and what moves by a preset still does.
+	const pickLook = (finishes: TFinish[]) => {
+		if (!moves) {
+			setSettings({ ...settings, finishes });
+			return;
+		}
+		const next = { ...moves.base, finishes };
+		sent.current = next;
+		moves.onChange(motionAfterThrow(moves.motion, moves.base, next, true), next);
 	};
 	// An example is a whole pattern, its motion too where one can move. In the editor its keyframes
 	// are fitted to the document's loop.
@@ -3260,7 +3472,7 @@ export const PatternSettings = ({
 			.filter((one) => !one.ownerPath && isOwnShown(one) && ownValueOf(settings, one.path) !== 0)
 			.map(({ name }) => name)
 			.join(", ") || "None";
-	const placedLists = placedListsOf(settings);
+	const placedLists = allPlacedOf(settings);
 	const listOf = (id: IPlacedList["id"]) => placedLists.find((one) => one.id === id);
 	const placedHotspots = listOf("hotspots");
 	/** A list of what's placed on the picture, where the kind has it. */
@@ -4291,6 +4503,21 @@ export const PatternSettings = ({
 					)}
 
 					{!isAll && moodGroup}
+
+					{!isTile && (
+						<Finishes
+							settings={settings}
+							base={moves?.base}
+							pictureSize={pictureSize}
+							swatches={palette}
+							isAll={isAll}
+							isAnimate={isAnimate}
+							places={places}
+							keyOf={keyOf}
+							onChange={change}
+							onLook={pickLook}
+						/>
+					)}
 
 					{/*
 					 * Folding in every mode; under Simple its own fold, folded at first, so Simple stays short
