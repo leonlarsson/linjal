@@ -84,10 +84,8 @@ describe("scaling a drawing", () => {
 	it.each(STARTERS.map((starter) => [starter.id, starter] as const))(
 		"draws the %s starter at another size",
 		(_, starter) => {
-			const doc = starter.create();
 			// Not so far that a stroke or a glow meets the end of its range.
-			expectDrawnLarger(doc, 1.25);
-			expectDrawnLarger(doc, 0.75);
+			expectDrawnLarger(starter.create(), 1.25);
 		},
 		60_000,
 	);

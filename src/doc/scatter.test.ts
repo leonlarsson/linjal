@@ -1,16 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { scatterAlong, scatterInside, seededRandom, sizesOfSpots } from "./scatter";
+import { scatterAlong, scatterInside, sizesOfSpots } from "./scatter";
 
 describe("scatter", () => {
 	it("gives the same spots for the same seed, and others for another", () => {
-		const a = seededRandom(3);
-		const b = seededRandom(3);
-		const c = seededRandom(4);
-		const first = [a(), a(), a()];
-		expect([b(), b(), b()]).toEqual(first);
-		expect([c(), c(), c()]).not.toEqual(first);
-		expect(first.every((n) => n >= 0 && n < 1)).toBe(true);
+		const box = { minX: 0, minY: 0, maxX: 100, maxY: 100 };
+		const spotsOf = (seed: number) => scatterInside(box, () => true, 5, seed);
+		expect(spotsOf(3)).toEqual(spotsOf(3));
+		expect(spotsOf(4)).not.toEqual(spotsOf(3));
 	});
 
 	it("keeps spots along a line within its spread", () => {
