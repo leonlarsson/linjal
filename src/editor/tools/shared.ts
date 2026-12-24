@@ -1,6 +1,6 @@
 import type { Draft } from "immer";
 
-import { type IPosedShape, sceneOf } from "#/doc/displayList";
+import { type IPosedShape } from "#/doc/displayList";
 import { unitOf } from "#/doc/groups";
 import { newShape } from "#/doc/makers";
 import type { TShape } from "#/doc/schema";
@@ -9,15 +9,12 @@ import { applyMatrix, type TVec } from "#/lib/math";
 
 import { hitInShape, shapesAt } from "../hitTest";
 import { reachScale } from "../pointer";
-import { shownDocOf } from "../shown";
+import { sceneShown, shownDocOf } from "../shown";
 import { editor, enteredGroupOf, NO_SELECTION, shapeById } from "../store";
 import { addRepeated, repeatedShape, symmetryInHand } from "../symmetry";
 
 /** The document as it looks at the playhead. */
-export const sceneNow = () => {
-	const { doc, time } = editor();
-	return sceneOf(doc, time);
-};
+export const sceneNow = () => sceneShown(editor());
 
 export const posedNow = (shapeId: string | null): IPosedShape | null =>
 	shapeId === null ? null : (sceneNow().byId.get(shapeId) ?? null);
@@ -40,7 +37,7 @@ export const pickableAt = (
 	const under =
 		shown === state.doc
 			? shapesAt(scene, at, reach)
-			: shapesAt(sceneOf(shown, state.time), at, reach).flatMap(
+			: shapesAt(sceneShown({ doc: shown, time: state.time }), at, reach).flatMap(
 					(posed) => scene.byId.get(posed.base.id) ?? [],
 				);
 	return inside === null

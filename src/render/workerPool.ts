@@ -5,7 +5,7 @@
  */
 
 /** The page keeps a core to itself, and what's in hand has a worker of its own already. */
-const WORKERS = Math.max(
+export const WORKERS = Math.max(
 	1,
 	Math.min(3, (typeof navigator === "undefined" ? 2 : navigator.hardwareConcurrency) - 1),
 );

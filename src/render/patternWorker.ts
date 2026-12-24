@@ -16,6 +16,8 @@ import type { IPoolRequest } from "./workerPool";
 export interface IPatternRequest {
 	id: number;
 	picture: IPatternPicture;
+	/** It's one of a loop's many, kept as they're made. */
+	isFrame?: boolean;
 }
 
 export interface IPatternReply {
@@ -41,9 +43,9 @@ scope.onmessage = ({ data }) => {
 		void paintAsked(data, (reply, handedOver) => scope.postMessage(reply, handedOver));
 		return;
 	}
-	const { id, picture } = data;
+	const { id, picture, isFrame } = data;
 	try {
-		const list = send(listOfPicture(picture));
+		const list = send(listOfPicture(picture), isFrame);
 		scope.postMessage({ id, list } satisfies IPatternReply, [list.numbers.buffer]);
 	} catch {
 		// The page makes it itself, and hasn't had what the next one would leave out.

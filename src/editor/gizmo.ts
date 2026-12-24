@@ -1,7 +1,7 @@
-import { sceneOf } from "#/doc/displayList";
 import { centerOf, type IBounds, isEmptyBounds, type TVec } from "#/lib/math";
 
 import { boundsOfShapes } from "./hitTest";
+import { sceneShown } from "./shown";
 import type { IEditorState } from "./store";
 
 export type TGizmoHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
@@ -28,7 +28,7 @@ export const gizmoOf = (
 	if (selection.editingId !== null || selection.shapeIds.length === 0) {
 		return null;
 	}
-	const scene = sceneOf(state.doc, state.time);
+	const scene = sceneShown(state);
 	const posed = selection.shapeIds.flatMap((id) => scene.byId.get(id) ?? []);
 	const bounds = boundsOfShapes(posed);
 	if (isEmptyBounds(bounds)) {

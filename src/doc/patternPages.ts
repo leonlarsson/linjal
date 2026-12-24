@@ -516,9 +516,13 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		slug: "ridgelines",
 		word: "Ridgeline",
 		paragraphs: [
-			"Landscapes drawn line by line: mountains, dunes and islands, with peaks, suns and moons where you put them. Fly over it, or keep it still.",
+			"Landscapes drawn line by line: mountains, dunes, islands and waves, with peaks, suns and moons where you put them. Fly over it, or keep it still.",
 		],
-		examples: [{ id: "transit", opensAt: 0.3, focus: [0.5, 0.25] }],
+		examples: [
+			{ id: "transit", opensAt: 0.3, focus: [0.5, 0.25] },
+			{ id: "lockstep" },
+			{ id: "cutaway" },
+		],
 		throws: thrownAsOf(8, [14, 21, 12]),
 		related: ["contours", "peaks", "waves", "pixelLand"],
 	},
