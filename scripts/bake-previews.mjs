@@ -100,12 +100,17 @@ try {
 	let total = 0;
 	for (const { kind, slug, word } of wanted) {
 		const picture = await app.evaluate(async (of) => {
-			const { exampleOfKind } = await import("/src/editor/kindShowcase.ts");
+			const { openingOfKind } = await import("/src/editor/kindShowcase.ts");
 			const { pictureOfExample } = await import("/src/editor/patternExamples.ts");
 			const { docOfPicture } = await import("/src/editor/patternLink.ts");
 			const { exportDoc } = await import("/src/render/exports.ts");
-			const doc = docOfPicture(pictureOfExample(exampleOfKind(of)));
-			const png = await exportDoc(doc, { format: "png", scale: 1260 / doc.height, time: 0 });
+			const { example, opensAt = 0 } = openingOfKind(of);
+			const doc = docOfPicture(pictureOfExample(example));
+			const png = await exportDoc(doc, {
+				format: "png",
+				scale: 1260 / doc.height,
+				time: opensAt * example.seconds,
+			});
 			return await new Promise((resolve) => {
 				const reader = new FileReader();
 				reader.onload = () => resolve(reader.result);

@@ -134,6 +134,10 @@ const subscribe = (listener: () => void) => {
 	};
 };
 
+/** The same, for what plays beside them to leave the processor to them meanwhile. */
+export const usePicturesWaiting = () =>
+	useSyncExternalStore(subscribe, arePicturesWaiting, () => false);
+
 /**
  * The address of a pattern's small picture, or null until it's made (empty when it can't be).
  * It's made by a worker, one at a time in the order they're asked for, and kept for the visit by

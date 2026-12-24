@@ -1,9 +1,22 @@
-import { type IPageThrow, KIND_PAGE_LINKS, PATTERN_KIND_PAGES } from "#/doc/patternPages";
-import { patternKindOf, randomPattern, type TPatternKind, variantOf } from "#/doc/patterns";
+import {
+	type IPageExample,
+	type IPageThrow,
+	KIND_PAGE_LINKS,
+	PATTERN_KIND_PAGES,
+} from "#/doc/patternPages";
+import {
+	MARK_SHAPE_NAMES,
+	markShapeOf,
+	patternKindOf,
+	randomPattern,
+	type TPatternKind,
+	variantOf,
+} from "#/doc/patterns";
 import { colorWordsOf } from "#/lib/colorWords";
 
 import {
 	EXAMPLE_SIZE,
+	groundColorOf,
 	type IPatternExample,
 	PATTERN_EXAMPLES,
 	pictureOfExample,
@@ -14,41 +27,52 @@ import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";
 export const kindOfPicture = ({ grid, settings }: IPatternPicture): TPatternKind | null =>
 	grid.enabled ? null : settings.kind;
 
+/** An example as a kind's page shows it: from where in its loop, and what of it is kept in view. */
+export interface IShownExample extends Omit<IPageExample, "id"> {
+	example: IPatternExample;
+}
+
 /** The examples a kind's page names, in their order. */
-const namedExamplesOf = (kind: TPatternKind): IPatternExample[] =>
-	PATTERN_KIND_PAGES[kind].examples.map((id) => {
+const namedExamplesOf = (kind: TPatternKind): IShownExample[] =>
+	PATTERN_KIND_PAGES[kind].examples.map(({ id, ...shown }) => {
 		const example = PATTERN_EXAMPLES.find((one) => one.id === id);
 		if (!example) {
 			throw new Error(`No example named ${id} for ${kind}`);
 		}
-		return example;
+		return { example, ...shown };
 	});
 
-/** The example at the top of a kind's page, which its link's preview shows too. */
-export const exampleOfKind = (kind: TPatternKind): IPatternExample => namedExamplesOf(kind)[0];
+/** What's large at the top of a kind's page, which its link's preview shows too. */
+export const openingOfKind = (kind: TPatternKind): IShownExample => namedExamplesOf(kind)[0];
 
 /** One of the pictures a kind's page shows under its first. */
 export interface IShownPattern {
 	id: string;
-	/** What it's called, for who can't see it: an example's name, a throw's style and colors. */
+	/** What it's called, for who can't see it: an example's name, a throw's style, marks and colors. */
 	name: string;
-	/** Its first color, to show until it's drawn. */
+	/** What it lies on, to show until it's drawn. */
 	groundColor: string;
 	picture: IPatternPicture;
 	/** The example it is, or nothing for a throw picked for the page. */
-	example?: IPatternExample;
+	shownExample?: IShownExample;
 }
 
 /** How many there are at least: two rows of three. */
 const LEAST_SHOWN = 6;
 
-const throwOf = (kind: TPatternKind, { seed, asOf }: IPageThrow): IShownPattern => {
-	const settings = randomPattern(seed, kind, asOf);
-	const style = patternKindOf(kind).variants?.find((one) => one.value === variantOf(settings));
+const throwOf = (
+	kind: TPatternKind,
+	{ seed, asOf, settings: own }: IPageThrow,
+	at: number,
+): IShownPattern => {
+	const settings = { ...randomPattern(seed, kind, asOf), ...own };
+	const { variants, markShapes } = patternKindOf(kind);
+	const style = variants?.find((one) => one.value === variantOf(settings))?.label;
+	const marks = markShapes && MARK_SHAPE_NAMES[markShapeOf(settings)];
 	return {
-		id: `throw ${kind} ${seed}`,
-		name: [style?.label, ...colorWordsOf(settings.colors)].filter(Boolean).join(", "),
-		groundColor: settings.colors[0],
+		id: `throw ${kind} ${at}`,
+		name: [style, marks, ...colorWordsOf(settings.colors)].filter(Boolean).join(", "),
+		groundColor: groundColorOf(settings),
 		picture: { settings, grid: DEFAULT_GRID, ...EXAMPLE_SIZE },
 	};
 };
@@ -60,18 +84,18 @@ const throwOf = (kind: TPatternKind, { seed, asOf }: IPageThrow): IShownPattern 
 export const showcaseOfKind = (kind: TPatternKind): IShownPattern[] => {
 	const [first, ...named] = namedExamplesOf(kind);
 	const rest = PATTERN_EXAMPLES.filter(
-		(one) => one.kind === kind && one !== first && !named.includes(one),
-	);
-	const examples = [...named, ...rest].map((example) => ({
-		id: example.id,
-		name: example.name,
-		groundColor: example.groundColor,
-		picture: pictureOfExample(example),
-		example,
+		(one) => one.kind === kind && ![first, ...named].some(({ example }) => example === one),
+	).map((example) => ({ example }));
+	const examples = [...named, ...rest].map((shownExample: IShownExample) => ({
+		id: shownExample.example.id,
+		name: shownExample.example.name,
+		groundColor: shownExample.example.groundColor,
+		picture: pictureOfExample(shownExample.example),
+		shownExample,
 	}));
 	const missing = Math.max(0, LEAST_SHOWN - examples.length);
 	const throws = PATTERN_KIND_PAGES[kind].throws.slice(0, missing);
-	return [...examples, ...throws.map((one) => throwOf(kind, one))];
+	return [...examples, ...throws.map((one, at) => throwOf(kind, one, at))];
 };
 
 /** How far down the list of kinds those that fill up a page's row are: apart, so they're unlike. */

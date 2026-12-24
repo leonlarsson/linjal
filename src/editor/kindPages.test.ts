@@ -5,8 +5,8 @@ import { addressOfKind, kindOfSlug, PATTERN_KIND_PAGES, previewOfKind } from "#/
 import { PATTERN_KINDS } from "#/doc/patterns";
 import { APP_URL } from "#/lib/app";
 
-import { exampleOfKind, otherKindsOf, showcaseOfKind } from "./kindShowcase";
-import { patternToLink } from "./patternLink";
+import { openingOfKind, otherKindsOf, showcaseOfKind } from "./kindShowcase";
+import { patternFromLink, patternToLink } from "./patternLink";
 
 const PAGES = PATTERN_KINDS.map(({ id }) => ({ kind: id, ...PATTERN_KIND_PAGES[id] }));
 
@@ -39,11 +39,33 @@ describe("the page of each kind", () => {
 	});
 
 	it.each(PAGES)("fills $slug with patterns of that kind, no two alike", ({ kind }) => {
-		expect(exampleOfKind(kind).kind).toBe(kind);
+		expect(openingOfKind(kind).example.kind).toBe(kind);
 		const shown = showcaseOfKind(kind);
 		expect(shown.length).toBeGreaterThanOrEqual(6);
 		expect(shown.every(({ picture }) => picture.settings.kind === kind)).toBe(true);
 		expect(new Set(shown.map(({ picture }) => patternToLink(picture))).size).toBe(shown.length);
+		// Told apart by who can't see them too.
+		const names = shown.map(({ name }) => name);
+		expect([...new Set(names)]).toEqual(names);
+		// What's set by hand is something the kind can be: a link leaves none of it out.
+		for (const { picture } of shown) {
+			const link = patternToLink(picture);
+			const held = patternFromLink(link, picture);
+			expect(held && patternToLink(held)).toBe(link);
+		}
+	});
+
+	it("opens a picture partway through its loop only where it has one, and looks at a place in it", () => {
+		for (const { slug, examples, kind } of PAGES) {
+			for (const { opensAt = 0, focus = [0.5, 0.5] } of examples) {
+				for (const share of [opensAt, ...focus]) {
+					expect(share, slug).toBeGreaterThanOrEqual(0);
+					expect(share, slug).toBeLessThanOrEqual(1);
+				}
+			}
+			const { example, opensAt = 0 } = openingOfKind(kind);
+			expect(opensAt === 0 || example.seconds > 0, slug).toBe(true);
+		}
 	});
 
 	it.each(PAGES)("links $slug to other kinds, each once, its related ones first", (page) => {

@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
+import { settingsAt } from "#/doc/patternMotion";
 import { EXAMPLE_SIZE, type IPatternExample, pictureOfExample } from "#/editor/patternExamples";
 import type { IPatternPicture } from "#/editor/patternLink";
 import { drawDisplayList } from "#/render/drawCanvas";
 import { usePatternList } from "#/render/usePatternList";
-import { usePatternPicture } from "#/render/usePatternPicture";
+import { usePatternPicture, usePicturesWaiting } from "#/render/usePatternPicture";
 
 import { Icon } from "./kit";
 import { usePatternPlayback } from "./usePatternPlayback";
@@ -18,13 +19,20 @@ const PLAYED_WIDTH = 640;
  * An example's loop, played over its still picture. Everything in it is made by workers, which
  * are there only while this is: one is mounted for the tile that plays, never for a list of them.
  */
-const PlayingPicture = ({ example }: { example: IPatternExample }) => {
+const PlayingPicture = ({
+	example,
+	opensAt,
+}: Required<Pick<IExamplePictureProps, "example" | "opensAt">>) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const picture = useRef<IPatternPicture>(null);
 	picture.current ??= pictureOfExample(example);
-	const { shownPicture, loop, setPlaying } = usePatternPlayback(picture.current);
-	const list = usePatternList(shownPicture, loop, { waits: true });
-	// From the loop's start once its first frame is made, so it moves on from the still picture.
+	const { shownPicture, loop, setPlaying } = usePatternPlayback(
+		picture.current,
+		false,
+		opensAt * example.seconds,
+	);
+	const list = usePatternList(shownPicture, loop, { waits: true, rests: usePicturesWaiting() });
+	// From where the still picture is, once its first frame is made, so it moves on from that.
 	const isReady = list !== null;
 	useEffect(() => {
 		if (isReady) {
@@ -62,7 +70,7 @@ interface IStillPictureProps {
 }
 
 const MadePicture = ({ id, pictureOf }: Pick<IStillPictureProps, "id" | "pictureOf">) => {
-	const address = usePatternPicture(id, () => ({ ...pictureOf(), motion: undefined }));
+	const address = usePatternPicture(id, pictureOf);
 	return address && <img className={styles.image} src={address} alt="" draggable={false} />;
 };
 
@@ -86,9 +94,20 @@ interface IExamplePictureProps {
 	/** In view: only then is its picture asked for, or held on to by the page. */
 	isNear: boolean;
 	isPlaying?: boolean;
+	/** How far into its loop it's shown and starts to play, from 0 to 1. */
+	opensAt?: number;
 	/** The mark of one that moves says how long its loop is, where there's room for it. */
 	saysLength?: boolean;
+	/** The mark of one that moves; none where it never plays. */
+	hasMark?: boolean;
 }
+
+/** An example's picture as it is so far into its loop, which is all of one that's still. */
+const stillOfExample = (example: IPatternExample, opensAt: number): IPatternPicture => ({
+	...pictureOfExample(example),
+	settings: settingsAt(example.settings, example.motion, opensAt * example.motion.duration),
+	motion: undefined,
+});
 
 /** An example's name for a screen reader, which says what the picture's mark shows. */
 export const saidOfExample = ({ name, kindName, seconds }: IPatternExample) =>
@@ -99,17 +118,19 @@ export const ExamplePicture = ({
 	example,
 	isNear,
 	isPlaying = false,
+	opensAt = 0,
 	saysLength = false,
+	hasMark = true,
 }: IExamplePictureProps) => (
 	<StillPicture
-		id={`example ${example.id}`}
-		pictureOf={() => pictureOfExample(example)}
+		id={`example ${example.id} ${opensAt}`}
+		pictureOf={() => stillOfExample(example, opensAt)}
 		groundColor={example.groundColor}
 		isNear={isNear}
 	>
-		{isNear && isPlaying && <PlayingPicture example={example} />}
+		{isNear && isPlaying && <PlayingPicture example={example} opensAt={opensAt} />}
 
-		{example.seconds > 0 && (
+		{hasMark && example.seconds > 0 && (
 			<span className={styles.mark} aria-hidden>
 				<Icon name="play" size={10} />
 

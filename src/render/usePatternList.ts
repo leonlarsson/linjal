@@ -42,12 +42,13 @@ const STAND_IN_FRAMES = 12;
  * is shown.
  *
  * With `waits` nothing is made at once: the list is null until the worker's first is done, for
- * a place with a picture to show meanwhile (a gallery's tile, pointed at in passing).
+ * a place with a picture to show meanwhile (a gallery's tile, pointed at in passing). While it
+ * `rests` (it's paused, or out of view) no more of the loop is made than the frame it's held on.
  */
 export const usePatternList = (
 	picture: IPatternPicture,
 	loop?: IPatternPicture[],
-	{ waits = false } = {},
+	{ waits = false, rests = false } = {},
 ): IDisplayList | null => {
 	const isGrid = picture.grid.enabled;
 	const [list, setList] = useState<IDisplayList | null>(() =>
@@ -69,6 +70,8 @@ export const usePatternList = (
 	const kept = useRef(new Map<number, IDisplayList>());
 	const making = useRef(new Map<number, number>());
 	const at = useRef({ frame: -1, since: 0 });
+	const isResting = useRef(rests);
+	isResting.current = rests;
 	/** Starts the workers that make a loop's frames, once there's a worker at all. */
 	const addWorkers = useRef(() => {});
 	/** How many frames the playhead moves while the worker makes one. */
@@ -130,9 +133,9 @@ export const usePatternList = (
 			}
 			// Held still on a frame (paused), that one first; playing, as far ahead as one takes.
 			const isHeld = performance.now() - at.current.since > 150;
-			const from = Math.max(at.current.frame, 0) + (isHeld ? 0 : lag.current);
+			const from = Math.max(at.current.frame, 0) + (isHeld || isResting.current ? 0 : lag.current);
 			const inHand = new Set(making.current.values());
-			for (let step = 0; step < count; step++) {
+			for (let step = 0; step < (isResting.current ? 1 : count); step++) {
 				const place = (from + step) % count;
 				if (!kept.current.has(place) && !inHand.has(place)) {
 					const id = nextId.current++;
@@ -223,7 +226,9 @@ export const usePatternList = (
 		// A frame of the loop: shown from what's made, the worker making the rest in turn.
 		const frame = frames.current.keys.indexOf(JSON.stringify(picture));
 		if (frame >= 0) {
-			addWorkers.current();
+			if (!isResting.current) {
+				addWorkers.current();
+			}
 			if (frame !== at.current.frame) {
 				at.current = { frame, since: performance.now() };
 			}
@@ -243,6 +248,13 @@ export const usePatternList = (
 		}
 		pump();
 	}, [picture, isGrid]);
+	// Off again with the loop, where it was left.
+	useEffect(() => {
+		if (!rests && frames.current.keys.length > 0 && at.current.frame >= 0) {
+			addWorkers.current();
+			pump();
+		}
+	}, [rests]);
 
 	return isGrid ? null : (list ?? madeNow);
 };

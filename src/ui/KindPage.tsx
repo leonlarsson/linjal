@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import { patternKindOf, type TPatternKind } from "#/doc/patterns";
 import {
-	exampleOfKind,
+	type IShownExample,
 	type IShownPattern,
+	openingOfKind,
 	otherKindsOf,
 	showcaseOfKind,
 } from "#/editor/kindShowcase";
 import { pictureOfExample } from "#/editor/patternExamples";
-import type { IPatternPicture } from "#/editor/patternLink";
 import { drawDisplayList } from "#/render/drawCanvas";
 import { usePatternList } from "#/render/usePatternList";
 
@@ -33,16 +33,26 @@ const WIDEST_DRAWN = 2880;
 /** How long a tile is pointed at before it plays, so passing over one starts nothing. */
 const REST_MS = 120;
 
+/** Where along a box's side the picture starts so its focus is as near the middle as it can be. */
+const startOf = (box: number, drawn: number, focus: number) =>
+	Math.min(Math.max(box / 2 - drawn * focus, box - drawn), 0);
+
 interface ILargePictureProps {
-	picture: IPatternPicture;
+	shown: IShownExample;
 	isPlaying: boolean;
 }
 
 /** The kind's picture, live: drawn as large as its box, filling it, and playing if it moves. */
-const LargePicture = ({ picture, isPlaying }: ILargePictureProps) => {
+const LargePicture = ({ shown, isPlaying }: ILargePictureProps) => {
+	const { example, opensAt = 0, focus = [0.5, 0.5] } = shown;
+	const picture = useMemo(() => pictureOfExample(example), [example]);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const [size, setSize] = useState({ width: 0, height: 0 });
-	const { shownPicture, loop, setPlaying } = usePatternPlayback(picture, isPlaying);
+	const { shownPicture, loop, setPlaying } = usePatternPlayback(
+		picture,
+		isPlaying,
+		opensAt * example.seconds,
+	);
 	const list = usePatternList(shownPicture, loop, { waits: true });
 	useEffect(() => setPlaying(isPlaying), [isPlaying]);
 	useEffect(() => {
@@ -62,8 +72,8 @@ const LargePicture = ({ picture, isPlaying }: ILargePictureProps) => {
 		const ctx = canvas.current?.getContext("2d");
 		if (ctx && list && size.width > 0) {
 			const scale = Math.max(size.width / list.width, size.height / list.height);
-			const left = (size.width - list.width * scale) / 2;
-			const top = (size.height - list.height * scale) / 2;
+			const left = startOf(size.width, list.width * scale, focus[0]);
+			const top = startOf(size.height, list.height * scale, focus[1]);
 			drawDisplayList(ctx, list, [scale, 0, 0, scale, left, top], { clipsToArtboard: true });
 		}
 	}, [list, size]);
@@ -86,7 +96,7 @@ const ShownTile = ({ shown }: { shown: IShownPattern }) => {
 	const [isPlaying, setPlaying] = useState(false);
 	const resting = useRef(0);
 	useEffect(() => () => window.clearTimeout(resting.current), []);
-	const { example, picture } = shown;
+	const { shownExample, picture } = shown;
 	const stop = () => {
 		window.clearTimeout(resting.current);
 		setPlaying(false);
@@ -107,11 +117,12 @@ const ShownTile = ({ shown }: { shown: IShownPattern }) => {
 			onFocus={(event) => setPlaying(event.currentTarget.matches(":focus-visible"))}
 			onBlur={stop}
 		>
-			{example ? (
+			{shownExample ? (
 				<ExamplePicture
-					example={example}
+					example={shownExample.example}
+					opensAt={shownExample.opensAt}
 					isNear={isNear}
-					isPlaying={isPlaying && example.seconds > 0}
+					isPlaying={isPlaying && shownExample.example.seconds > 0}
 				/>
 			) : (
 				<StillPicture
@@ -129,7 +140,7 @@ const ShownTile = ({ shown }: { shown: IShownPattern }) => {
 const KindTile = ({ kind, slug }: { kind: TPatternKind; slug: string }) => {
 	const tile = useRef<HTMLAnchorElement>(null);
 	const isNear = useIsNear(tile);
-	const example = exampleOfKind(kind);
+	const { example, opensAt } = openingOfKind(kind);
 	return (
 		<Link
 			ref={tile}
@@ -138,12 +149,7 @@ const KindTile = ({ kind, slug }: { kind: TPatternKind; slug: string }) => {
 			className={styles.tile}
 			draggable={false}
 		>
-			<StillPicture
-				id={`example ${example.id}`}
-				pictureOf={() => pictureOfExample(example)}
-				groundColor={example.groundColor}
-				isNear={isNear}
-			/>
+			<ExamplePicture example={example} opensAt={opensAt} isNear={isNear} hasMark={false} />
 
 			<span className={styles.kindName}>{patternKindOf(kind).name}</span>
 		</Link>
@@ -168,10 +174,10 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 	const hero = useRef<HTMLDivElement>(null);
 	const isHeroNear = useIsNear(hero);
 	const { name } = patternKindOf(kind);
-	const example = exampleOfKind(kind);
-	const picture = useMemo(() => pictureOfExample(example), [example]);
+	const opening = openingOfKind(kind);
+	const { example } = opening;
 	const shown = useMemo(() => showcaseOfKind(kind), [kind]);
-	const link = useMemo(() => generatorLinkTo(picture), [picture]);
+	const link = useMemo(() => generatorLinkTo(pictureOfExample(example)), [example]);
 	const moves = example.seconds > 0;
 	const isPlaying = moves && isHeroNear && !(isPaused ?? isStill);
 	// A pattern after the # is for the generator, which these addresses once were.
@@ -195,7 +201,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 					<div ref={hero} className={styles.hero} style={{ background: example.groundColor }}>
 						{/* The same way in as the button under it, which is the one read out. */}
 						<Link {...link} className={styles.heroLink} tabIndex={-1} aria-hidden draggable={false}>
-							{isInBrowser && <LargePicture picture={picture} isPlaying={isPlaying} />}
+							{isInBrowser && <LargePicture shown={opening} isPlaying={isPlaying} />}
 						</Link>
 					</div>
 

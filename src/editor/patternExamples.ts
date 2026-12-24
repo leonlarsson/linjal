@@ -8,6 +8,7 @@ import {
 	type TPatternKind,
 	variantOf,
 } from "#/doc/patterns";
+import { BackgroundSchema } from "#/doc/schema";
 import { colorWordsOf, toneWordOf } from "#/lib/colorWords";
 
 import { DEFAULT_GRID, type IPatternPicture, pictureOfHeld } from "./patternLink";
@@ -44,6 +45,9 @@ export interface IPatternExampleFile {
 	motion?: { duration?: number; tracks?: unknown[] };
 }
 
+/** The color of an artboard nothing is drawn on. */
+const PAGE_COLOR = BackgroundSchema.parse({}).color;
+
 /** The size an example is made for, and drawn at. */
 export const EXAMPLE_SIZE = { width: 1920, height: 1080 };
 
@@ -56,6 +60,10 @@ export const pictureOfExample = ({ settings, motion }: IPatternExample): IPatter
 	grid: DEFAULT_GRID,
 	...EXAMPLE_SIZE,
 });
+
+/** What a pattern lies on, to show until it's drawn: its first color, or the page where it leaves that bare. */
+export const groundColorOf = ({ kind, colors }: Pick<TPatternSettings, "kind" | "colors">) =>
+	patternKindOf(kind).ground === "page" ? PAGE_COLOR : colors[0];
 
 /** A name from a file's: "night-tide" is "Night tide". */
 const nameOfId = (id: string) => {
@@ -96,7 +104,7 @@ export const exampleOf = (id: string, file: IPatternExampleFile): IPatternExampl
 		kindName: entry.name,
 		styleName,
 		seconds,
-		groundColor: colors[0],
+		groundColor: groundColorOf({ kind, colors }),
 		words: [
 			name,
 			entry.name,
