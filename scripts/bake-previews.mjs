@@ -29,14 +29,20 @@ const font = readFileSync(
 ).toString("base64");
 const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8");
 
-/** The card, in the manner of `public/og-patterns.png`: the words on near black, the picture beside them. */
-const cardOf = ({ app, word, picture }) => `<!doctype html>
+/**
+ * The card, in the manner of `public/og-patterns.png`: the words on near black, the picture beside
+ * them, further to the right where what to see in it (`focus`, from the left) would lie under them.
+ */
+const cardOf = ({ app, word, picture, focus }) => {
+	const moved = Math.max(0, 0.5 - focus) * 1000;
+	const [dark, dim, clear] = moved > 0 ? [280 + moved, 340 + moved, 480 + moved] : [400, 500, 700];
+	return `<!doctype html>
 <style>
 	@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${font}); }
 	* { margin: 0; box-sizing: border-box; }
 	body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #050608; color: #fff; font-family: Inter; }
-	img { position: absolute; top: 0; left: 280px; height: 630px; transform: scale(var(--zoom, 1)); }
-	.shade { position: absolute; inset: 0; background: linear-gradient(90deg, #050608 400px, #050608e0 500px, #05060800 700px); }
+	img { position: absolute; top: 0; left: ${280 + moved}px; height: 630px; transform: scale(var(--zoom, 1)); transform-origin: ${moved > 0 ? focus * 100 : 50}% 50%; }
+	.shade { position: absolute; inset: 0; background: linear-gradient(90deg, #050608 ${dark}px, #050608e0 ${dim}px, #05060800 ${clear}px); }
 	.words { position: absolute; left: 85px; top: 50%; transform: translateY(-50%); }
 	.app { display: flex; align-items: center; gap: 20px; margin-left: -5px; font-size: 42px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
 	.app svg { width: 58px; height: 58px; }
@@ -47,6 +53,7 @@ const cardOf = ({ app, word, picture }) => `<!doctype html>
 <img src="${picture}">
 <div class="shade"></div>
 <div class="words"><div class="app">${mark}${app}<span>Patterns</span></div><h1>${word}</h1><p>Free wallpaper and<br>background generator</p></div>`;
+};
 
 /** The site map with every page in it, a new one after the last that's there. */
 const withPages = (map, slugs) =>
@@ -99,25 +106,26 @@ try {
 	const card = await browser.newPage({ viewport: SIZE });
 	let total = 0;
 	for (const { kind, slug, word } of wanted) {
-		const picture = await app.evaluate(async (of) => {
+		const { picture, focus } = await app.evaluate(async (of) => {
 			const { openingOfKind } = await import("/src/editor/kindShowcase.ts");
 			const { pictureOfExample } = await import("/src/editor/patternExamples.ts");
 			const { docOfPicture } = await import("/src/editor/patternLink.ts");
 			const { exportDoc } = await import("/src/render/exports.ts");
-			const { example, opensAt = 0 } = openingOfKind(of);
+			const { example, opensAt = 0, focus = [0.5, 0.5] } = openingOfKind(of);
 			const doc = docOfPicture(pictureOfExample(example));
 			const png = await exportDoc(doc, {
 				format: "png",
 				scale: 1260 / doc.height,
 				time: opensAt * example.seconds,
 			});
-			return await new Promise((resolve) => {
+			const picture = await new Promise((resolve) => {
 				const reader = new FileReader();
 				reader.onload = () => resolve(reader.result);
 				reader.readAsDataURL(png);
 			});
+			return { picture, focus: focus[0] };
 		}, kind);
-		await card.setContent(cardOf({ app: name, word, picture }));
+		await card.setContent(cardOf({ app: name, word, picture, focus }));
 		await card.evaluate(async () => {
 			await document.fonts.ready;
 			// A long name is set smaller, so it stays on the dark.

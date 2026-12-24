@@ -501,7 +501,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [{ id: "transit", opensAt: 0.3, focus: [0.5, 0.25] }],
 		throws: thrownAsOf(8, [14, 21, 12]),
-		related: ["contours", "peaks", "waves"],
+		related: ["contours", "peaks", "waves", "pixelLand"],
 	},
 	dither: {
 		slug: "dither",
@@ -511,7 +511,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [{ id: "planets", focus: [0.52, 0.56] }],
 		throws: thrownAsOf(8, [12, 18]),
-		related: ["dots", "nuIndustrial", "flow"],
+		related: ["dots", "nuIndustrial", "flow", "pixelLand"],
 	},
 	nuIndustrial: {
 		slug: "nu-industrial",
@@ -576,7 +576,22 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "rooftops" },
 		],
 		throws: thrownAsOf(10, [33, 14, 3, 15, 8]),
-		related: ["cubes", "nuIndustrial", "steps"],
+		related: ["cubes", "nuIndustrial", "steps", "pixelLand"],
+	},
+	pixelLand: {
+		slug: "pixel-land",
+		word: "Pixel land",
+		paragraphs: [
+			"Pixel art landscapes, a new one each time: mountain lakes, forests, palm islands, deserts and skylines, in daylight, at sunset or by moonlight.",
+		],
+		examples: [
+			{ id: "mountain-lake", focus: [0.3, 0.7] },
+			{ id: "sun-and-moon" },
+			{ id: "forest-shore" },
+			{ id: "night-crossing" },
+		],
+		throws: thrownAsOf(11, [46, 21, 9, 17]),
+		related: ["dither", "ridgelines", "isometricCity"],
 	},
 };
 

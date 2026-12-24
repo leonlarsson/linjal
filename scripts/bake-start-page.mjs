@@ -49,6 +49,7 @@ const MOVING = {
 	portal: {},
 	descent: { crf: 39 },
 	"rush-hour": { across: 15, crf: 34 },
+	"sun-and-moon": { across: 62, crf: 38 },
 	ribbons: { crf: 31 },
 	rotor: { across: 86, crf: 34 },
 	dial: { across: 72, crf: 39 },
