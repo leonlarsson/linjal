@@ -53,6 +53,7 @@ const KINDS = [
 	"oneLine",
 	"opArt",
 	"pixelLand",
+	"guilloche",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -130,6 +131,10 @@ describe("the settings only one kind goes by", () => {
 						// And whether those are the seed's, which goes with them.
 						"pixelLand.things",
 						"pixelLand.dealsThings",
+						"guilloche.rosettes",
+						"guilloche.ribbons",
+						"guilloche.borders",
+						"guilloche.fields",
 					].includes(path),
 			)
 			.sort();
