@@ -2385,6 +2385,50 @@ test("a plant whose tip lies on its root is still moved by its root on the pictu
 	expect((await root())[1]).toBeGreaterThan(0.52);
 });
 
+test("the arrow keys move a plant's tip any way on the picture, and a peak's up and down", async ({
+	page,
+}) => {
+	const plant = { id: "p1", x: 0.3, y: 0.7, tipX: 0.6, tipY: 0.4 };
+	const peak = { id: "p1", x: 0.5, y: 0.5, height: 0.6 };
+	const placing = async (pattern: object, list: string) => {
+		const picture = { v: 15, pattern, width: 960, height: 540 };
+		await page.goto("about:blank");
+		await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+		await onCleanPatternsPage(page);
+		await page.getByRole("button", { name: `Place on picture, ${list}` }).click();
+	};
+	const kept = async () =>
+		(await keptPattern(page)).pattern as Record<string, Record<string, object[]>>;
+	await placing(
+		{ kind: "botanical", variant: "meadow", size: 90, botanical: { plants: [plant] } },
+		"plants",
+	);
+	await page.getByRole("button", { name: "Tip of peony 1" }).focus();
+	const { x, y } = plant;
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowDown");
+	await expect
+		.poll(async () => (await kept()).botanical.plants[0])
+		.toMatchObject({ x, y, tipX: 0.605, tipY: 0.405 });
+	await page.keyboard.press("ArrowLeft");
+	await page.keyboard.press("ArrowUp");
+	await expect
+		.poll(async () => (await kept()).botanical.plants[0])
+		.toMatchObject({ x, y, tipX: 0.6, tipY: 0.4 });
+
+	await placing(
+		{ kind: "ridgelines", variant: "range", ridgelines: { landforms: [peak] } },
+		"peaks and valleys",
+	);
+	await page.getByRole("button", { name: "Height of peak 1" }).focus();
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowUp");
+	const placed = async () =>
+		(await kept()).ridgelines.landforms[0] as { x: number; y: number; height: number };
+	await expect.poll(async () => (await placed()).height).toBeGreaterThan(0.6);
+	expect(await placed()).toMatchObject({ x: 0.5, y: 0.5 });
+});
+
 test("a ball is put in an Engraving on the picture and dragged there, stays when it's shuffled, and is undone", async ({
 	page,
 }) => {

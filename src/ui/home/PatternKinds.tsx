@@ -23,9 +23,11 @@ export const PatternKinds = () => (
 				{`${PATTERN_KINDS.length} kinds, each to change and set in motion. Save as PNG, SVG, GIF or video, or open in the editor.`}
 			</p>
 
-			<Button variant="primary" onClick={() => void openPatternPage()}>
-				Open pattern generator
-			</Button>
+			<div className={styles.open}>
+				<Button variant="primary" onClick={() => void openPatternPage()}>
+					Open pattern generator
+				</Button>
+			</div>
 		</div>
 
 		<ul className={styles.kinds}>
