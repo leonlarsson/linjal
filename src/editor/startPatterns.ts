@@ -191,6 +191,10 @@ export const SHOWN_KINDS: IShownKind[] = [
 	{ kind: "pixelLand", seed: 39, asOf: 11 },
 	{ kind: "isometricCity", seed: 2, asOf: 10 },
 	{ kind: "opArt", seed: 11, asOf: 9 },
+	{ kind: "guilloche", seed: 20, asOf: 12 },
+	{ kind: "splinters", seed: 7, asOf: 8 },
+	{ kind: "weave", seed: 2, asOf: 9 },
+	{ kind: "waves", seed: 2, asOf: 8 },
 ];
 
 export const pictureOfKind = ({ kind, seed, asOf }: IShownKind) =>
