@@ -15,6 +15,7 @@ import {
 	tracksOfMotion,
 } from "#/doc/patternMotion";
 import { OWN_KEYS, withOwnScaled } from "#/doc/patternOwnSettings";
+import { USUAL_HEIGHT } from "#/doc/patternRidgelineWaves";
 import { withSkyPlacedAnew } from "#/doc/patternSky";
 import {
 	DEFAULT_PATTERN,
@@ -31,6 +32,7 @@ import {
 	BackgroundSchema,
 	ColorSchema,
 	PatternSchema,
+	RidgelinesWaveSchema,
 	type TShape,
 } from "#/doc/schema";
 import { storedColorOf } from "#/lib/cssColor";
@@ -48,7 +50,7 @@ const SettingsSchema = PatternSchema.omit({ box: true });
  * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
  * into ones that draw what it drew, so no link out there changes.
  */
-export const PATTERN_LINK_VERSION = 13;
+export const PATTERN_LINK_VERSION = 14;
 
 /**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
@@ -384,6 +386,28 @@ const version11To12 = (pattern: Record<string, unknown>) => pattern;
 /** Version 12 to 13 added Engraving: again, only what's thrown changed. */
 const version12To13 = (pattern: Record<string, unknown>) => pattern;
 
+/**
+ * Version 13 to 14, when the height of a wave of Ridgelines' lines came to say how high it is:
+ * until then the waves shared out one height, as high in all as those a land starts with.
+ */
+const version13To14 = (pattern: Record<string, unknown>): Record<string, unknown> => {
+	const land = pattern.ridgelines as { waves?: unknown } | undefined;
+	const waves = z.array(RidgelinesWaveSchema).safeParse(land?.waves);
+	const whole = waves.data?.reduce((sum, { height }) => sum + height, 0) ?? 0;
+	return waves.success && whole > 0
+		? {
+				...pattern,
+				ridgelines: {
+					...land,
+					waves: waves.data.map((wave) => ({
+						...wave,
+						height: (wave.height * USUAL_HEIGHT) / whole,
+					})),
+				},
+			}
+		: pattern;
+};
+
 /** A land whose link says nothing of its peaks and valleys has those its style starts with. */
 const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
 	const land = (pattern.ridgelines ?? {}) as Record<string, unknown>;
@@ -429,6 +453,7 @@ const STEPS = [
 	version10To11,
 	version11To12,
 	version12To13,
+	version13To14,
 ];
 
 /**

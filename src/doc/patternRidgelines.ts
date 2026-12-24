@@ -330,9 +330,9 @@ const LANDS: Partial<Record<string, (spot: ISpot, ground: IGround) => number>> =
 
 /** What of a line in waves stays as it is while they run: worked out once, not for every frame. */
 interface IStillLine {
-	/** How rough the line is at each place, and how much of its waves the land takes there. */
+	/** How rough the line is at each place, and how much of each of its waves the land takes there. */
 	roughs: Float64Array;
-	shares: Float64Array;
+	shares: Float64Array[];
 	/** The roughness what stands on the land asked for, in the order it did. */
 	asked: number[];
 	trembles: Float64Array;
@@ -444,7 +444,7 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 	const own = options.height / tallestOf(options);
 	const stillOf = stillLinesOf(options);
 	const wavesOf = isWaved(options)
-		? lineWavesOf(options, noise, { many, drift: [slowX, slowY] })
+		? lineWavesOf(options, noise, { many, drift: [slowX, slowY], deep: (2 * half) / size })
 		: null;
 	const heightAt = (at: IRound, seen: ISeen) => {
 		const { label, down, scale, places } = seen;
@@ -475,22 +475,20 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 					ground,
 				);
 		}
-		const waves = wavesOf?.({ label, along: seen.along });
+		const broad = half * seen.narrower;
+		const waves = wavesOf?.({ label, along: seen.along, half: broad / apart });
 		const still = stillOf?.(label);
 		const swells = waves ? new Float64Array(xs.length) : null;
 		if (waves && swells && still) {
-			still.roughs ??= Float64Array.from(xs, (x) =>
-				stray > 0
-					? roughAt((x - cx) / apart + wind, cos * round, sin * round + 5.3, apart / finest)
-					: 0.5,
+			const ats = Float64Array.from(xs, (x) => (x - cx) / apart + wind);
+			still.roughs ??= Float64Array.from(xs, (_, i) =>
+				stray > 0 ? roughAt(ats[i], cos * round, sin * round + 5.3, apart / finest) : 0.5,
 			);
-			still.shares ??= Float64Array.from(xs, (x) =>
-				waves.shareAt((x - cx) / (half * seen.narrower)),
-			);
-			const { roughs, shares } = still;
+			still.shares ??= waves.sharesOf(Float64Array.from(xs, (x) => (x - cx) / broad));
+			const rises = new Float64Array(xs.length);
+			waves.fill({ ats, roughs: still.roughs, shares: still.shares }, rises, swells);
 			for (let i = 0; i < xs.length; i++) {
-				swells[i] = waves.swellAt((xs[i] - cx) / apart + wind, roughs[i]);
-				heights[i] = own * swells[i] * shares[i];
+				heights[i] = own * rises[i];
 			}
 		}
 		// It's asked at the same places in the same order each time, so what it was goes by that.

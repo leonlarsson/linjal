@@ -521,6 +521,8 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		examples: [
 			{ id: "transit", opensAt: 0.3, focus: [0.5, 0.25] },
 			{ id: "lockstep" },
+			{ id: "stillwater" },
+			{ id: "groundswell" },
 			{ id: "cutaway" },
 		],
 		throws: thrownAsOf(8, [14, 21, 12]),
