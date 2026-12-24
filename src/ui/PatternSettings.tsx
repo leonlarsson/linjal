@@ -4185,7 +4185,7 @@ export const PatternSettings = ({
 							</Group>
 
 							<Group
-								title="Borders"
+								title="Engraved borders"
 								foldId="guilloche-borders"
 								isFolding
 								keywords="edge frame braid scallops corner"

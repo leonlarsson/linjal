@@ -4078,7 +4078,7 @@ export const borderListOf = ({ guilloche, seed }: TSettings): IItemList => {
 	const { borders } = guilloche;
 	return {
 		name: "Border",
-		names: "Borders",
+		names: "Engraved borders",
 		items: borders,
 		most: MOST_GUILLOCHE.borders,
 		adds: [MIXED_ADD, ...BAND_DESIGNS],
