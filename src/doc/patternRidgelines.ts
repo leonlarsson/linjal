@@ -3,7 +3,7 @@ import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { combineShapes } from "./boolean";
 import { newId } from "./ids";
-import { makeGroup, newShape, rectShape } from "./makers";
+import { makeGroup, newShapeOf, rectShape } from "./makers";
 import { isPlain, landformsOf, landViewOf, tallestOf, widthAtSpread } from "./patternLandforms";
 import { patternStrokeOf } from "./patternMarks";
 import { newOrb } from "./patternOwnSettings";
@@ -650,7 +650,7 @@ const holeOf = ({ box, lineWidth }: TPatternOptions, behind: IOrb, nearer: IOrb)
 const haloOf = ({ orb, at, radius, color, place }: IOrb): TShape[] =>
 	orb.halo > 0
 		? [
-				newShape({
+				newShapeOf({
 					name: `Halo ${place}`,
 					origin: at,
 					...circlesOf([{ at, radius: radius * HALO_REACH }]),
@@ -692,7 +692,7 @@ const orbOf = (
 	};
 	const drawn = outline[orb.style]();
 	const isSeen = drawn.edges.length > 0;
-	return newShape({
+	return newShapeOf({
 		name: `Sun or moon ${place}${layer.until < 1 ? " seen through" : ""}`,
 		origin: at,
 		// One that's all behind nearer ones is kept whole and hidden, so none comes and goes in the
@@ -1467,7 +1467,7 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 			? [...new Set(land.peakBands.map((band) => band.from))].sort((a, b) => a - b)
 			: [];
 	// Made once, since making sure a shape holds what it should takes longer than drawing it.
-	const plain = newShape({
+	const plain = newShapeOf({
 		name: "Line",
 		origin,
 		fill: null,

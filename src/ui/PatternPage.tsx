@@ -11,7 +11,7 @@ import {
 } from "react";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
-import { newDoc } from "#/doc/makers";
+import { newDocOf } from "#/doc/makers";
 import {
 	motionAfterThrow,
 	type TPatternMotion,
@@ -287,7 +287,7 @@ const drawGrid = (
 				const height = tile.box.maxY - tile.box.minY;
 				const box = { minX: 0, minY: 0, maxX: width, maxY: height };
 				const list = buildDisplayList(
-					newDoc({ width, height, ...makePattern({ ...tile, box }) }),
+					newDocOf({ width, height, ...makePattern({ ...tile, box }) }),
 					0,
 				);
 				drawn.set(index, { key, list, canvas: renderToCanvas(list, keptScale), scale: keptScale });

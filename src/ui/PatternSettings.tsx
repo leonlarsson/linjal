@@ -13,7 +13,7 @@ import {
 import { flushSync } from "react-dom";
 
 import { buildDisplayList } from "#/doc/displayList";
-import { newDoc } from "#/doc/makers";
+import { newDocOf } from "#/doc/makers";
 import { CITY_PLACE_NAMES } from "#/doc/patternCityPlaces";
 import {
 	CITY_LISTS,
@@ -298,7 +298,7 @@ const drawKindPicture = (
 	});
 	showPicture(
 		shown,
-		newDoc({ width: PICTURE.width, height: PICTURE.height, ...made }),
+		newDocOf({ width: PICTURE.width, height: PICTURE.height, ...made }),
 		PICTURE.scale,
 	);
 };

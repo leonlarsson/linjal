@@ -1,7 +1,7 @@
 import { mixColors, parseColor, toHex } from "#/lib/color";
 import { boundsOf, degToRad, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
 
-import { makeEdge, makeGroup, makePoint, newShape } from "./makers";
+import { makeEdge, makeGroup, makePoint, newShapeOf } from "./makers";
 import {
 	crossingsOf,
 	type ILineAcross,
@@ -228,7 +228,7 @@ const linesShape = (
 	stroke: TStroke,
 	options: TPatternOptions,
 ) =>
-	newShape({
+	newShapeOf({
 		name,
 		groupId,
 		...parts,
@@ -356,7 +356,7 @@ export const plaidIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =>
 		}
 		for (const [color, outlines] of byColor) {
 			const { points, edges } = outlinesParts(outlines);
-			const shape = newShape({
+			const shape = newShapeOf({
 				name: `${isAcross ? "Across" : "Down"} ${color + 1}`,
 				groupId: group.id,
 				points,
@@ -636,7 +636,7 @@ export const contoursIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 			}
 		});
 		const color = rampOf(colors, (level + 1) / levels);
-		const band = newShape({
+		const band = newShapeOf({
 			name: `Height ${level + 1}`,
 			groupId: group.id,
 			...gathered(parts),
@@ -839,7 +839,7 @@ export const archesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =
 			}
 			const outline = gathered(parts, true);
 			shapes.push(
-				newShape({
+				newShapeOf({
 					name: `Arch ${band + 1}`,
 					groupId: group.id,
 					...outline,
@@ -866,7 +866,7 @@ const scalesShape = (
 		variant === "flat"
 			? colors[(((row % inTurn) + inTurn) % inTurn) + (colors.length > 1 ? 1 : 0)]
 			: colors[(ring + 1) % colors.length];
-	return newShape({
+	return newShapeOf({
 		name: `Scales ${row + 1}`,
 		groupId,
 		...parts,
@@ -1016,7 +1016,7 @@ export const confettiIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 			return [];
 		}
 		return [
-			newShape({
+			newShapeOf({
 				name: `Confetti ${which + 1}`,
 				groupId: group.id,
 				...gathered([circlesOf(circles), outlinesParts(outlines)]),
@@ -1163,7 +1163,7 @@ export const truchetIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade 
 		halves.forEach((outlines, which) => {
 			if (outlines.length > 0) {
 				const { points: corners, edges: sides, edgesOfCells } = outlinesParts(outlines);
-				const shape = newShape({
+				const shape = newShapeOf({
 					name: `Truchet ${which + 1}`,
 					groupId: group.id,
 					points: corners,

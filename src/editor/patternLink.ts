@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { LARGEST_SIDE } from "#/doc/artboard";
-import { newDoc } from "#/doc/makers";
+import { newDocOf } from "#/doc/makers";
 import { shuffled } from "#/doc/patternHolds";
 import { startingLandformsOf } from "#/doc/patternLandforms";
 import {
@@ -185,7 +185,7 @@ export const docOfPicture = (picture: IPatternPicture) => {
 	const { width, height } = wholeSizeOf(picture);
 	if (grid.enabled) {
 		const tiles = gridTilesOf(picture).map((tile) => makePattern(tile));
-		return newDoc({
+		return newDocOf({
 			name: "Patterns",
 			width,
 			height,
@@ -208,11 +208,9 @@ export const docOfPicture = (picture: IPatternPicture) => {
 				tracks: tracksOfMotion(motion, groups[0].id),
 			}
 		: undefined;
-	const doc = newDoc({ name, width, height, groups, ...(animation && { animation }) });
-	// The shapes as they were made, not read through the schema again, which copies every point: a
-	// frame of a loop then holds the very outlines the last one had wherever nothing moved, and
-	// what's kept of them (their surfaces, their paths) is found again.
-	return { ...doc, shapes };
+	// The shapes as they were made: a frame of a loop then holds the very outlines the last one had
+	// wherever nothing moved, and what's kept of them is found again.
+	return newDocOf({ name, width, height, shapes, groups, ...(animation && { animation }) });
 };
 
 /** The largest side a pattern's picture can have: an artboard's, since it opens in the editor as one. */

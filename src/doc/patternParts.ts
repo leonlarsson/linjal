@@ -2,7 +2,7 @@ import { mixColors, parseColor } from "#/lib/color";
 import { clamp, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
 import { seedOfText } from "#/lib/seedText";
 
-import { makeEdge, makePoint, newShape, rectShape } from "./makers";
+import { makeEdge, makePoint, newShapeOf, rectShape } from "./makers";
 import { gridCell, type IWrap, looseGrid, roomShown } from "./patternWrap";
 import type { TEdge, TGroup, TPattern, TPoint, TShape } from "./schema";
 import { surfaceKeyOf, topologyOf } from "./topology";
@@ -661,7 +661,7 @@ export const outlinesShape = (
 	rest: Partial<TShape> = {},
 ) => {
 	const { points, edges } = outlinesParts(outlines);
-	return newShape({
+	return newShapeOf({
 		name,
 		groupId,
 		points,

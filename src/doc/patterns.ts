@@ -15,7 +15,7 @@ import {
 } from "#/lib/math";
 
 import { membersOf } from "./groups";
-import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
+import { makeEdge, makeGroup, makePoint, newShapeOf, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
 import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./patternAcross";
 import { isometricCityIn } from "./patternCity";
@@ -2024,7 +2024,7 @@ const meshShape = (name: string, mesh: IMesh, options: TPatternOptions, wrap?: I
 		numberedIds(`${options.seed.toString(36)}_`),
 	);
 	const crossing = mesh.canFold ? crossingOfCells(edges, mesh.cells, edgesOfCells) : undefined;
-	const shape = newShape({
+	const shape = newShapeOf({
 		name,
 		points,
 		edges,
@@ -2575,7 +2575,7 @@ const layersIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 		const length = turn && lengthOfEdges({ points, edges: edges.slice(0, turn) });
 		if (isLines) {
 			const color = rampOf(markColorsOf(colors), share);
-			return newShape({
+			return newShapeOf({
 				name: `${name} ${layer + 1}`,
 				groupId: group.id,
 				points,
@@ -2588,7 +2588,7 @@ const layersIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 				),
 			} as Partial<TShape>);
 		}
-		const band = newShape({
+		const band = newShapeOf({
 			name: `${name} ${layer + 1}`,
 			groupId: group.id,
 			points,
@@ -2652,7 +2652,7 @@ const bubblesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 			return [];
 		}
 		return [
-			newShape({
+			newShapeOf({
 				name: `Bubbles ${which + 1}`,
 				groupId: group.id,
 				...marksParts(options.markShape, mine),
@@ -2765,7 +2765,7 @@ const dotsIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 	const shapes = shownByBand.flatMap((circles, band) =>
 		circles.length > 0
 			? [
-					newShape({
+					newShapeOf({
 						name: `Dots ${band + 1}`,
 						groupId: group.id,
 						...marksParts(options.markShape, circles),
@@ -2819,7 +2819,7 @@ const blobsIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 			});
 			return { points, edges };
 		});
-		return newShape({
+		return newShapeOf({
 			name: `Blob ${blob + 1}`,
 			groupId: group.id,
 			points: parts.flatMap(({ points }) => points),
