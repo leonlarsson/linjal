@@ -1962,6 +1962,7 @@ test("the line under a moving pattern's picture fits, its play bar on a row of i
 	for (const [width, isNarrow] of [
 		[1440, false],
 		[980, true],
+		[690, true],
 		[390, true],
 		[340, true],
 	] as const) {
