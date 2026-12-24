@@ -15,8 +15,10 @@ import type { TPath, TSegment } from "#/doc/path";
  * a group of it the very same group (`alikeIn()` in `restedDrawing.ts`).
  */
 
+type TNumbers = Float64Array<ArrayBuffer> | Float32Array<ArrayBuffer>;
+
 /** An outline as numbers: each piece its kind's place in `KINDS`, then its coordinates. */
-type TFlatPath = Float64Array;
+type TFlatPath = TNumbers;
 
 /** Marks alike and level rows are a run of numbers already, so an outline of those goes over as it is. */
 type TKeptPath = TFlatPath | TPath;
@@ -33,8 +35,11 @@ export interface ISentList {
 	 * before, or an outline of marks or rows, or null for the next of those in `numbers`.
 	 */
 	paths: (number | TPath | null)[];
-	/** The outlines that are new, one after another, and how many numbers each has. */
-	numbers: Float64Array<ArrayBuffer>;
+	/**
+	 * The outlines that are new, one after another, and how many numbers each has. A loop's frames
+	 * have them half as long, so twice as many fit: still a thousandth of a pixel or finer.
+	 */
+	numbers: TNumbers;
 	lengths: number[];
 	/** Which outline goes where in the backdrop and the new groups, in the order they come. */
 	places: number[];
@@ -53,6 +58,8 @@ export interface IKeptList {
 	list: Omit<IDisplayList, "groups" | "backdrop">;
 	backdrop: IKept<IDrawItem[]>;
 	groups: TKeptGroup[];
+	/** About how much memory it takes that no list before it did. */
+	bytes: number;
 }
 
 const NO_PATH: TPath = [];
@@ -104,7 +111,7 @@ const readPath = (numbers: TFlatPath): TPath => {
 export const newListSender = () => {
 	let before = new Map<TPath, number>();
 	let groupsBefore = new Map<IDrawGroup, number>();
-	return ({ backdrop, groups, ...rest }: IDisplayList): ISentList => {
+	return ({ backdrop, groups, ...rest }: IDisplayList, isFrame = false): ISentList => {
 		const now = new Map<TPath, number>();
 		const places: number[] = [];
 		const placeOf = (path: TPath) => {
@@ -146,7 +153,8 @@ export const newListSender = () => {
 		});
 		before = now;
 		groupsBefore = new Map(groups.map((group, at) => [group, at]));
-		return { list, paths, numbers: Float64Array.from(numbers), lengths, places };
+		const sent = isFrame ? Float32Array.from(numbers) : Float64Array.from(numbers);
+		return { list, paths, numbers: sent, lengths, places };
 	};
 };
 
@@ -156,8 +164,10 @@ const still = new WeakMap<TFlatPath, { path: TPath | null }>();
 /** Groups that more than one list has, the same. */
 const stillGroups = new WeakMap<TKeptGroup, { group: IDrawGroup | null }>();
 
+const isFlat = (path: TKeptPath): path is TFlatPath => ArrayBuffer.isView(path);
+
 const seenAgain = (path: TKeptPath) => {
-	if (path instanceof Float64Array && !still.has(path)) {
+	if (isFlat(path) && !still.has(path)) {
 		still.set(path, { path: null });
 	}
 	return path;
@@ -169,8 +179,29 @@ const MOST_COMPARED = 2048;
 /** What several workers' outlines are told apart by: each makes every other frame of one loop. */
 export type TOutlinePool = Map<string, TFlatPath>;
 
-const isSameRun = (one: TFlatPath, other: TFlatPath) =>
-	one.length === other.length && one.every((value, i) => value === other[i]);
+const isSameRun = (one: TFlatPath, other: TFlatPath) => {
+	for (let i = 0; i < one.length; i++) {
+		if (one[i] !== other[i]) {
+			return false;
+		}
+	}
+	return one.length === other.length;
+};
+
+/** What a group or an outline takes besides its numbers, about. */
+const BYTES_OF_ONE = 400;
+
+/** How much memory an outline of marks or rows takes. */
+const bytesOf = (path: TPath) =>
+	path.reduce(
+		(sum, segment) =>
+			sum +
+			segment.reduce<number>(
+				(own, part) => own + (ArrayBuffer.isView(part) ? part.byteLength : 8),
+				0,
+			),
+		0,
+	);
 
 /** The outline as another worker sent it before, so it's one outline in every frame; else itself. */
 const pooled = (pool: TOutlinePool, path: TFlatPath): TFlatPath => {
@@ -196,17 +227,21 @@ export const newListReceiver = (pool: TOutlinePool = new Map()) => {
 	return ({ list, paths, numbers, lengths, places }: ISentList): IKeptList => {
 		let from = 0;
 		let count = 0;
+		let bytes = 0;
 		const now = paths.map((path): TKeptPath => {
 			if (typeof path === "number") {
 				return seenAgain(before[path]);
 			}
 			if (path) {
+				bytes += bytesOf(path) + BYTES_OF_ONE;
 				return path;
 			}
 			const end = from + lengths[count++];
 			const flat = numbers.subarray(from, end);
 			from = end;
-			return pooled(pool, flat);
+			const kept = pooled(pool, flat);
+			bytes += kept === flat ? flat.byteLength + BYTES_OF_ONE : 0;
+			return kept;
 		});
 		let at = 0;
 		/** What of `of` is asked for by `swap`, in the order the worker left it out. */
@@ -219,11 +254,13 @@ export const newListReceiver = (pool: TOutlinePool = new Map()) => {
 			return { of, paths: own };
 		};
 		const { backdrop, groups, ...rest } = list;
-		const kept = {
+		const kept: IKeptList = {
 			list: rest,
+			bytes: 0,
 			backdrop: withPaths(backdrop, swapInItems),
 			groups: groups.map((group): TKeptGroup => {
 				if (typeof group !== "number") {
+					bytes += BYTES_OF_ONE;
 					return withPaths(group, swapInGroup);
 				}
 				const known = groupsBefore[group];
@@ -235,12 +272,12 @@ export const newListReceiver = (pool: TOutlinePool = new Map()) => {
 		};
 		before = now;
 		groupsBefore = kept.groups;
-		return kept;
+		return { ...kept, bytes };
 	};
 };
 
 const openedPath = (path: TKeptPath): TPath => {
-	if (!(path instanceof Float64Array)) {
+	if (!isFlat(path)) {
 		return path;
 	}
 	const known = still.get(path);

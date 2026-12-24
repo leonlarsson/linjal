@@ -74,9 +74,11 @@ import {
 	type IItemList,
 	type IOwnGroup,
 	type IPlacedList,
-	LANDFORM_SETTINGS,
+	LINE_WAVE_SETTINGS,
+	landformSettingsOf,
 	lineShapeNameOf,
 	lineShapeSettingsOf,
+	lineWaveListOf,
 	MOST_AREAS,
 	MOST_MOTIFS,
 	MOST_STRIPES,
@@ -93,6 +95,8 @@ import {
 	ownValueOf,
 	PIXEL_THING_SETTINGS,
 	pickedIn,
+	RIM_SETTINGS,
+	rimListOf,
 	SASHIKO_MOTIFS_GROUP,
 	STRIPE_SETTINGS,
 	type TChosenMotif,
@@ -1327,7 +1331,7 @@ const Landforms = ({ settings, ...rest }: IOrbsProps) => {
 			{...rest}
 			items={ridgelines.landforms}
 			path="ridgelines.landforms"
-			itemSettings={LANDFORM_SETTINGS}
+			itemSettings={landformSettingsOf(settings)}
 			hint="Puts one more on the land, where there's room for it. Its height goes from a deep valley, below 0%, to a high peak."
 			nameOf={landformNameOf}
 			textOf={({ height }) => `${inPercent(Math.abs(height))}% ${height < 0 ? "deep" : "high"}`}
@@ -1644,6 +1648,60 @@ const LinesBeside = ({
 			}
 			sampleOf={({ style }) => <LineSample path={COMPANION_PATHS[style]} colors={colors} />}
 			onItemsChange={(companions) => rest.onChange({ oneLine: { ...oneLine, companions } })}
+		/>
+	);
+};
+
+/** A wave of a land's lines, small: the lower and shorter it is, the more so its crests. */
+const waveSampleOf = ({ height, length }: TPatternSettings["ridgelines"]["waves"][number]) => {
+	const tall = 1.5 + height * 8;
+	const half = Math.min(Math.max(length * 14, 3), 28) / 2;
+	const turns = Math.ceil(28 / half) + 1;
+	return `M0 ${8 + tall / 2}${Array.from({ length: turns }, (_, i) => `s${half * 0.63} ${i % 2 === 0 ? -tall : tall} ${half} ${i % 2 === 0 ? -tall : tall}`).join("")}`;
+};
+
+/** The waves a land's lines run in, as a list, and the settings of the one picked. */
+const LineWaves = ({ settings, ...rest }: Pick<IOrbsProps, "settings" | "keyOf" | "onChange">) => {
+	const { colors, ridgelines } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			list={lineWaveListOf(settings)}
+			items={ridgelines.waves}
+			path="ridgelines.waves"
+			itemSettings={LINE_WAVE_SETTINGS}
+			hint="Another wave along every line, on top of the others: a finer and quicker one."
+			nameOf={() => "Wave"}
+			textOf={({ height, length }) => `${inPercent(height)}% high, ${inPercent(length)}% long`}
+			sampleOf={(wave) => <LineSample path={waveSampleOf(wave)} colors={colors} />}
+			onItemsChange={(waves) => rest.onChange({ ridgelines: { ...ridgelines, waves } })}
+		/>
+	);
+};
+
+/** A rim round a land, small: flat, or with a front. */
+const RIM_PATHS = {
+	flat: "M9 3H19L24 13H4Z",
+	slab: "M9 2H19L24 9H4ZM4 9L5 14H23L24 9",
+};
+
+/** The rims round a land, as a list, and the settings of the one picked. */
+const Rims = ({ settings, ...rest }: Pick<IOrbsProps, "settings" | "keyOf" | "onChange">) => {
+	const { colors, ridgelines } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			list={rimListOf(settings)}
+			items={ridgelines.rims}
+			path="ridgelines.rims"
+			itemSettings={RIM_SETTINGS}
+			hint="A line round the whole land, as round a slab cut out of it. Turn up its Front to see how thick the slab is."
+			nameOf={() => "Rim"}
+			textOf={({ width, drop }) => `${width} wide${drop > 0 ? ", with a front" : ""}`}
+			sampleOf={({ drop }) => (
+				<LineSample path={RIM_PATHS[drop > 0 ? "slab" : "flat"]} colors={colors} />
+			)}
+			onItemsChange={(rims) => rest.onChange({ ridgelines: { ...ridgelines, rims } })}
 		/>
 	);
 };
@@ -4144,6 +4202,32 @@ export const PatternSettings = ({
 							keywords="second line inline casing shadow track road tube outline"
 						>
 							<LinesBeside settings={settings} keyOf={keyOf} onChange={change} />
+						</Group>
+					)}
+
+					{isAll && kind.id === "ridgelines" && settings.variant === "waves" && (
+						<Group
+							title="Waves"
+							foldId="ridgelines-waves"
+							isFolding
+							isOpenAtFirst={false}
+							summary={`${settings.ridgelines.waves.length || "None"}`}
+							keywords="wave pulse sine swing crest trough length height speed step pendulum"
+						>
+							<LineWaves settings={settings} keyOf={keyOf} onChange={change} />
+						</Group>
+					)}
+
+					{isAll && kind.id === "ridgelines" && (
+						<Group
+							title="Rims"
+							foldId="ridgelines-rims"
+							isFolding
+							isOpenAtFirst={false}
+							summary={`${settings.ridgelines.rims.length || "None"}`}
+							keywords="rim edge outline border slab table block plinth front sides"
+						>
+							<Rims settings={settings} keyOf={keyOf} onChange={change} />
 						</Group>
 					)}
 

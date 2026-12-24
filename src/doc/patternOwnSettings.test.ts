@@ -115,6 +115,8 @@ describe("the settings only one kind goes by", () => {
 						"sashiko.motifs",
 						"ridgelines.landforms",
 						"ridgelines.orbs",
+						"ridgelines.waves",
+						"ridgelines.rims",
 						"city.places",
 						...CITY_THINGS.map((list) => `city.${list}`),
 						"weave.ownDraft",
@@ -148,8 +150,10 @@ describe("the settings only one kind goes by", () => {
 					expect(PatternSchema.safeParse(settings).success, `${one.path} ${value}`).toBe(true);
 				}
 				expect(isKeyframable(start, ownPathIn(start, one.path)), one.path).toBe(
-					// How fast pulses go is a whole number of places a loop, all the way through it.
-					one.type === "color" || (one.type === "number" && one.path !== "oneLine.pulses.*.speed"),
+					// How fast pulses and waves go is a whole number a loop, all the way through it.
+					one.type === "color" ||
+						(one.type === "number" &&
+							!["oneLine.pulses.*.speed", "ridgelines.waveDrift"].includes(one.path)),
 				);
 				expect(patternSettingName(start, ownPathIn(start, one.path))).toBe(one.name);
 			}
