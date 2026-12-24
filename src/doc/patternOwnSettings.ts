@@ -2804,7 +2804,8 @@ const partSettings = <T extends TGuillochePart>(kinds: {
 	ringName?: string;
 	/** Where colors that run outward start. */
 	middleName: string;
-	canCurl: (part: T) => boolean;
+	/** Which have strands to curl; left out, none has. */
+	canCurl?: (part: T) => boolean;
 	covers: boolean;
 }): TOwnSetting<T>[] => [
 	{
@@ -2847,10 +2848,14 @@ const partSettings = <T extends TGuillochePart>(kinds: {
 		by: 100,
 		isUnderAll: true,
 	},
-	percent("loop", "Curl", "How far its lines curl round where they turn back.", {
-		isLeftOut: (part) => !kinds.canCurl(part),
-		isUnderAll: true,
-	}),
+	...(kinds.canCurl
+		? [
+				percent<T>("loop", "Curl", "How far its lines curl round where they turn back.", {
+					isLeftOut: (part) => !kinds.canCurl?.(part),
+					isUnderAll: true,
+				}),
+			]
+		: []),
 	...(kinds.covers
 		? [
 				{
@@ -3025,7 +3030,6 @@ export const FIELD_SETTINGS: TOwnSetting<TGuillocheField>[] = [
 	...partSettings<TGuillocheField>({
 		hasRings: () => false,
 		middleName: "the picture's middle",
-		canCurl: () => false,
 		covers: false,
 	}),
 ];
