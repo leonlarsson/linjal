@@ -5,9 +5,8 @@ import { addressOfKind, kindOfSlug, PATTERN_KIND_PAGES, previewOfKind } from "#/
 import { PATTERN_KINDS } from "#/doc/patterns";
 import { APP_URL } from "#/lib/app";
 
-import { kindOfPicture, openingOfKind } from "./kindOpening";
-import { PATTERN_EXAMPLES } from "./patternExamples";
-import { DEFAULT_GRID } from "./patternLink";
+import { exampleOfKind, showcaseOfKind } from "./kindShowcase";
+import { patternToLink } from "./patternLink";
 
 const PAGES = PATTERN_KINDS.map(({ id }) => ({ kind: id, ...PATTERN_KIND_PAGES[id] }));
 
@@ -36,16 +35,12 @@ describe("the page of each kind", () => {
 		}
 	});
 
-	it.each(PAGES)("opens $slug with an example of that kind", ({ kind, example }) => {
-		expect(PATTERN_EXAMPLES.find((one) => one.id === example)?.kind).toBe(kind);
-		expect(kindOfPicture(openingOfKind(kind, null))).toBe(kind);
-	});
-
-	it("opens on the pattern alone, the grid that was in hand kept for later", () => {
-		const grid = { ...DEFAULT_GRID, enabled: true, columns: 5 };
-		const before = { ...openingOfKind("waves", null), grid };
-		expect(kindOfPicture(before)).toBeNull();
-		expect(openingOfKind("weave", before).grid).toEqual({ ...grid, enabled: false });
+	it.each(PAGES)("fills $slug with patterns of that kind, no two alike", ({ kind }) => {
+		expect(exampleOfKind(kind).kind).toBe(kind);
+		const shown = showcaseOfKind(kind);
+		expect(shown.length).toBeGreaterThanOrEqual(6);
+		expect(shown.every(({ picture }) => picture.settings.kind === kind)).toBe(true);
+		expect(new Set(shown.map(({ picture }) => patternToLink(picture))).size).toBe(shown.length);
 	});
 
 	it("has a preview picture: `node scripts/bake-previews.mjs` makes those missing", () => {

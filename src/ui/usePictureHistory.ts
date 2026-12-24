@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 
 import type { IPatternPicture } from "#/editor/patternLink";
 import {
-	arrivedAt,
 	type IPictureHistory,
 	type pageHistory,
 	redone,
@@ -51,8 +50,6 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 	return {
 		picture: history.picture,
 		setPicture,
-		/** Puts a pattern in hand that nobody here made: a step of its own, whatever's being pressed. */
-		arriveAt: (picture: IPatternPicture) => setHistory((now) => arrivedAt(now, picture)),
 		undoneTo: history.past.at(-1),
 		redoneTo: history.future[0],
 		undo: () => setHistory(undone),

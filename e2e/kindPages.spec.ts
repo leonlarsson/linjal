@@ -46,103 +46,48 @@ test("a kind's page says what it is, links to the others, and an unknown one is 
 		expect(new URL(answer.url()).pathname).toBe(canonical);
 	}
 
+	// What the server sends says it all: the name, what it is, and the ways on, with no scripts run.
 	const context = await browser.newContext({ javaScriptEnabled: false });
 	const page = await context.newPage();
 	await page.goto("/patterns");
 	await page.getByRole("link", { name: "Herringbone patterns" }).click();
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-		"Herringbone pattern generator — Linjal",
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Herringbone");
+	await expect(page.getByText(/^Herringbone as on a parquet floor/)).toBeVisible();
+	await expect(page.getByRole("link", { name: "Make your own", exact: true })).toHaveAttribute(
+		"href",
+		/^\/patterns#\w/,
 	);
+	const others = page.getByRole("navigation", { name: "Other kinds" });
+	await others.getByRole("link").nth(1).click();
+	await isAt(page, "/patterns/chevrons");
 	await context.close();
 });
 
-test("a kind's page opens on that kind, and what was in hand is an undo away", async ({ page }) => {
+test("Make your own opens the page's picture in the generator, what was in hand one undo back", async ({
+	page,
+}) => {
 	await page.goto(`/patterns#${linkTo("triangles")}`);
-	await isAt(page, "/patterns");
 	await expect.poll(() => keptKind(page)).toBe("triangles");
-
 	await page.goto("/patterns/weave");
-	await expect(kindInHand(page)).toHaveText("Weave");
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Weave");
+	// Looking at it takes nothing's place.
+	expect(await keptKind(page)).toBe("triangles");
+	await page.getByRole("link", { name: "Make your own", exact: true }).click();
+	await isAt(page, "/patterns");
 	await expect(
 		page.getByRole("group", { name: "Examples" }).getByRole("button", { name: /^Loom/ }),
 	).toHaveAttribute("aria-pressed", "true");
-	// Only looked at, it takes nothing's place: loaded again, the one before is still a step back.
-	await page.reload();
-	await expect(kindInHand(page)).toHaveText("Weave");
-	expect(await keptKind(page)).toBe("triangles");
 	await undo(page).click();
 	await expect(kindInHand(page)).toHaveText("Triangles");
-	await isAt(page, "/patterns/triangles");
-	await page.getByRole("button", { name: "Redo", exact: true }).click();
-	await isAt(page, "/patterns/weave");
-});
+	await expect(undo(page)).toBeDisabled();
 
-test("a kind's page is named by the kind in hand, and loads again on what was made there", async ({
-	page,
-}) => {
-	await page.goto("/");
-	await page.goto("/patterns/triangles");
-	await expect(kindInHand(page)).toHaveText("Triangles");
-	await patternKind(page, "Hexagons").click();
-	await isAt(page, "/patterns/hexagons");
-	await expect(page).toHaveTitle(/^Hexagon pattern generator/);
-	await page.getByRole("button", { name: /^Shuffle/ }).click();
-	await expect.poll(() => keptKind(page)).toBe("hexagons");
-	await page.reload();
-	await expect(kindInHand(page)).toHaveText("Hexagons");
-	// It's the one that was made, not the one the page opens with.
-	await expect(
-		page.getByRole("group", { name: "Examples" }).locator("[aria-pressed=true]"),
-	).toHaveCount(0);
-	// Two picked in a row, faster than the address follows.
-	await patternKind(page, "Cells").click();
-	await patternKind(page, "Shards").click();
-	await isAt(page, "/patterns/shards");
-	await expect(kindInHand(page)).toHaveText("Shards");
-	// Randomize pressed again and again: the address waits for the last one.
-	const visited: string[] = [];
-	page.on("framenavigated", (frame) => visited.push(new URL(frame.url()).pathname));
-	await page.getByRole("button", { name: "Randomize" }).click({ clickCount: 6, delay: 20 });
-	const last = await kindInHand(page).getAttribute("href");
-	await isAt(page, last ?? "");
-	expect(visited.length).toBeLessThanOrEqual(1);
-	// A grid is of no kind.
-	await page.getByText("Grid", { exact: true }).click();
-	await isAt(page, "/patterns");
-	// Back leaves for where one came from, however many kinds were tried.
+	// Back is the page again, and each picture on it opens as it's shown.
 	await page.goBack();
-	await isAt(page, "/");
-});
-
-test("a kind's picture is a link to its page, and a plain click only picks it", async ({
-	page,
-	context,
-}) => {
-	await page.goto(`/patterns#${linkTo("triangles")}`);
-	const hexagons = patternKind(page, "Hexagons");
-	await expect(hexagons).toHaveAttribute("href", "/patterns/hexagons");
-	for (const how of [{ modifiers: ["ControlOrMeta" as const] }, { button: "middle" as const }]) {
-		const [tab] = await Promise.all([context.waitForEvent("page"), hexagons.click(how)]);
-		await isAt(tab, "/patterns/hexagons");
-		await tab.close();
-	}
-	await expect(kindInHand(page)).toHaveText("Triangles");
-	await expect(undo(page)).toBeDisabled();
-
-	// A plain click goes nowhere and is one step. So is Space, as on any button.
-	const visited = await page.evaluate(() => window.history.length);
-	await hexagons.click();
-	await expect(kindInHand(page)).toHaveText("Hexagons");
-	await patternKind(page, "Cells").focus();
-	await page.keyboard.press("Space");
-	await expect(kindInHand(page)).toHaveText("Cells");
+	await page.getByRole("link", { name: "Make your own from Fireflies" }).click();
 	await isAt(page, "/patterns");
-	expect(await page.evaluate(() => window.history.length)).toBe(visited);
-	await undo(page).click();
-	await expect(kindInHand(page)).toHaveText("Hexagons");
-	await undo(page).click();
-	await expect(kindInHand(page)).toHaveText("Triangles");
-	await expect(undo(page)).toBeDisabled();
+	await expect(
+		page.getByRole("group", { name: "Examples" }).getByRole("button", { name: /^Fireflies/ }),
+	).toHaveAttribute("aria-pressed", "true");
 });
 
 test("Copy link's menu has the link to the kind's page, greyed for a grid", async ({
@@ -164,17 +109,28 @@ test("Copy link's menu has the link to the kind's page, greyed for a grid", asyn
 	).toBeDisabled();
 });
 
-test("the generator's own address stays as it is, whatever kind is picked", async ({ page }) => {
+test("the generator's address and title never change, whatever is done there", async ({ page }) => {
+	await page.goto("/");
 	await page.goto(`/patterns#${linkTo("triangles")}`);
 	await isAt(page, "/patterns");
+	const visited: string[] = [];
+	page.on("framenavigated", (frame) => visited.push(new URL(frame.url()).pathname));
 	await patternKind(page, "Hexagons").click();
 	await expect(kindInHand(page)).toHaveText("Hexagons");
+	await page.getByRole("button", { name: "Randomize" }).click({ clickCount: 3 });
+	await undo(page).click();
+	await page.getByText("Grid", { exact: true }).click();
+	await expect.poll(() => keptKind(page)).not.toBe("triangles");
 	await isAt(page, "/patterns");
+	await expect(page).toHaveTitle("Pattern generator — Linjal");
+	expect(visited).toEqual([]);
+	await page.goBack();
+	await isAt(page, "/");
 });
 
-test("a link's pattern shows on a kind's page too, whichever kind it is", async ({ page }) => {
+test("a pattern after a kind's address opens in the generator", async ({ page }) => {
 	await page.goto(`/patterns/weave#${linkTo("squares")}`);
-	await isAt(page, "/patterns/squares");
+	await isAt(page, "/patterns");
 	await expect(kindInHand(page)).toHaveText("Squares");
 	await expect(page.getByRole("button", { name: "Back to link" })).toBeVisible();
 });
@@ -189,55 +145,30 @@ const redo = (page: Page) => page.getByRole("button", { name: "Redo", exact: tru
 
 const shuffle = (page: Page) => page.getByRole("button", { name: /^Shuffle/ }).click();
 
-test("a kind's page loaded again has what was made there in hand, and one's own before it", async ({
+test("the generator loaded again has the pattern in hand, with its undo and redo", async ({
 	page,
 }) => {
-	// A pattern of one's own.
 	await page.goto(`/patterns#${linkTo("triangles")}`);
 	await expect(kindInHand(page)).toHaveText("Triangles");
+	await patternKind(page, "Hexagons").click();
+	await expect.poll(() => keptKind(page)).toBe("hexagons");
+	const picked = await keptLink(page);
 	await shuffle(page);
-	await expect(undo(page)).toBeEnabled();
-	const own = await keptLink(page);
-
-	await page.goto("/patterns/weave");
-	await expect(kindInHand(page)).toHaveText("Weave");
-	const slider = page.getByRole("slider", { name: "Size" });
-	await slider.focus();
-	await page.keyboard.press("ArrowRight");
-	await expect.poll(() => keptKind(page)).toBe("weave");
-	const changed = await keptLink(page);
-	await shuffle(page);
-	await expect.poll(() => keptLink(page)).not.toBe(changed);
+	await expect.poll(() => keptLink(page)).not.toBe(picked);
 	const latest = await keptLink(page);
 	await undo(page).click();
-	await expect.poll(() => keptLink(page)).toBe(changed);
+	await expect.poll(() => keptLink(page)).toBe(picked);
 
 	// At once, before anything has rested.
 	await page.reload();
-	await expect(kindInHand(page)).toHaveText("Weave");
-	await isAt(page, "/patterns/weave");
-	expect(await keptLink(page)).toBe(changed);
+	await expect(kindInHand(page)).toHaveText("Hexagons");
+	expect(await keptLink(page)).toBe(picked);
 	await redo(page).click();
 	await expect.poll(() => keptLink(page)).toBe(latest);
 	await undo(page).click();
 	await undo(page).click();
-	await undo(page).click();
-	await expect.poll(() => keptLink(page)).toBe(own);
-	// And before that, the link it was made from.
-	await undo(page).click();
-	await expect.poll(() => keptLink(page)).not.toBe(own);
+	await expect(kindInHand(page)).toHaveText("Triangles");
 	await expect(undo(page)).toBeDisabled();
-});
-
-test("a kind picked just before the page is loaded again is the one in hand", async ({ page }) => {
-	await page.goto("/patterns/weave");
-	await patternKind(page, "Plaid").click();
-	await expect(kindInHand(page)).toHaveText("Plaid");
-	await page.reload();
-	await expect(kindInHand(page)).toHaveText("Plaid");
-	await isAt(page, "/patterns/plaid");
-	await undo(page).click();
-	await isAt(page, "/patterns/weave");
 });
 
 test("a link leaves what was in hand an undo away, and Back to link outlives a reload", async ({
@@ -262,34 +193,6 @@ test("a link leaves what was in hand an undo away, and Back to link outlives a r
 	}
 	await expect(kindInHand(page)).toHaveText("Triangles");
 	await expect(undo(page)).toBeDisabled();
-});
-
-test("a new visit to a kind's page opens on its example, with one's own of that kind before it", async ({
-	page,
-	context,
-}) => {
-	await page.goto(`/patterns/weave#${linkTo("weave")}`);
-	await expect.poll(() => keptKind(page)).toBe("weave");
-	const own = await keptLink(page);
-	const loom = (tab: Page) =>
-		tab.getByRole("group", { name: "Examples" }).getByRole("button", { name: /^Loom/ });
-	await expect(loom(page)).toHaveAttribute("aria-pressed", "false");
-
-	const tab = await context.newPage();
-	await tab.goto("/patterns/weave");
-	await expect(loom(tab)).toHaveAttribute("aria-pressed", "true");
-	expect(await keptLink(tab)).toBe(own);
-	await undo(tab).click();
-	await expect(loom(tab)).toHaveAttribute("aria-pressed", "false");
-	await expect(undo(tab)).toBeDisabled();
-
-	// In the same tab too, by way of another page.
-	await page.goto("/");
-	await page.goto("/patterns/weave");
-	await expect(loom(page)).toHaveAttribute("aria-pressed", "true");
-	await undo(page).click();
-	await expect(loom(page)).toHaveAttribute("aria-pressed", "false");
-	await expect.poll(() => keptLink(page)).toBe(own);
 });
 
 test("two tabs each come back to their own, and a new one opens on the one last kept", async ({

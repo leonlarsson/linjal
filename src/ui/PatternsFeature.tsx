@@ -1,7 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
-import { addressOfKind } from "#/doc/patternPages";
 import { PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import { type IPatternExample, MOVING_EXAMPLES } from "#/editor/patternExamples";
 import {
@@ -45,15 +44,11 @@ interface ITileProps {
 }
 
 /**
- * A pattern as a picture to click, its name under it: a link to its kind's page, which opens on
- * the pattern as it is here.
+ * A pattern as a picture to click, its name under it: a link to the patterns page, which opens on
+ * it as it is here.
  */
 const Tile = ({ label, name, picture, children }: ITileProps) => (
-	<a
-		href={`${addressOfKind(picture.settings.kind)}#${patternToLink(picture)}`}
-		className={styles.tile}
-		aria-label={label}
-	>
+	<a href={`/patterns#${patternToLink(picture)}`} className={styles.tile} aria-label={label}>
 		{children}
 
 		<span className={styles.kind}>{name}</span>

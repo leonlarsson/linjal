@@ -3034,21 +3034,16 @@ test("the start page puts the pattern generator forward, and a pattern there ope
 	const before = await drawn();
 	await expect.poll(async () => (await drawn()) !== before).toBe(true);
 	// Other patterns on asking, another moving one among them.
-	const first = await tiles.first().getAttribute("aria-label");
 	await feature.getByRole("button", { name: "Show other patterns" }).click();
 	await expect(tiles).toHaveCount(6);
-	// A pattern opens on its kind's page, which keeps it and leaves its address clean.
-	const kind = ((await tiles.first().getAttribute("aria-label")) ?? first ?? "")
-		.replace("Open this ", "")
-		.replace(" pattern", "");
+	// A pattern opens in the generator, which keeps it and leaves its address clean.
 	await tiles.first().click();
-	await page.waitForURL((url) => url.pathname.startsWith("/patterns/") && url.hash === "");
+	await page.waitForURL((url) => url.pathname === "/patterns" && url.hash === "");
 	await expect(page.getByRole("heading", { name: "Patterns" })).toBeAttached();
-	expect(kind.length).toBeGreaterThan(0);
 	// The moving one opens there playing.
 	await openEditor(page, "/", true);
 	await moving.click();
-	await page.waitForURL((url) => url.pathname === "/patterns/rays" && url.hash === "");
+	await page.waitForURL((url) => url.pathname === "/patterns" && url.hash === "");
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 });
 

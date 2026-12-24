@@ -1,0 +1,205 @@
+/* The page about one kind of pattern: its picture across the top, a few words, then more pictures. */
+
+.page {
+	display: flex;
+	flex-direction: column;
+	height: 100dvh;
+}
+
+.scroller {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	--gutter: clamp(16px, 4vw, 56px);
+}
+
+/* As tall as leaves the words under it in view, and never taller than the picture is by itself. */
+.hero {
+	position: relative;
+	height: clamp(220px, calc(100dvh - var(--app-row-height) - 176px), 56.25vw);
+	overflow: hidden;
+}
+
+.heroLink,
+.live {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.live {
+	opacity: 0;
+	transition: opacity 240ms ease;
+}
+
+.live[data-drawn] {
+	opacity: 1;
+}
+
+.column {
+	display: flex;
+	flex-direction: column;
+	gap: 64px;
+	max-width: 1760px;
+	margin: 0 auto;
+	padding: 32px var(--gutter) 72px;
+}
+
+.intro {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 24px 48px;
+}
+
+.words {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+.title {
+	margin: 0;
+	font-size: 40px;
+	font-weight: 600;
+	line-height: 1.1;
+	letter-spacing: -0.02em;
+	user-select: text;
+}
+
+.about {
+	max-width: 68ch;
+	margin: 0;
+	color: var(--text-muted);
+	font-size: 15px;
+	line-height: 1.5;
+	text-wrap: pretty;
+	user-select: text;
+}
+
+.actions {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+}
+
+.shown {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 16px;
+}
+
+/* A picture to click, not a kit button: the picture is the whole of it. */
+.tile {
+	display: block;
+	min-width: 0;
+	border-radius: var(--radius-sm);
+	color: var(--text-muted);
+	text-decoration: none;
+}
+
+.tile > :first-child {
+	outline: 1px solid var(--border);
+	outline-offset: -1px;
+}
+
+.tile:hover {
+	color: var(--text);
+}
+
+.tile:hover > :first-child {
+	outline: 2px solid var(--text-muted);
+	outline-offset: 1px;
+}
+
+.tile:focus-visible {
+	outline: none;
+}
+
+.tile:focus-visible > :first-child {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.others {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.othersHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.heading {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 600;
+}
+
+.kinds {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 16px;
+}
+
+.kindName {
+	display: block;
+	margin-top: 8px;
+	overflow: hidden;
+	font-size: 13px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+	.shown {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.kinds {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 600px) {
+	.hero {
+		height: 84vw;
+	}
+
+	.column {
+		gap: 40px;
+		padding-top: 24px;
+		padding-bottom: 48px;
+	}
+
+	.intro {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	/* The main action first, where the eye is. */
+	.actions {
+		flex-direction: row-reverse;
+	}
+
+	.title {
+		font-size: 32px;
+	}
+
+	.shown {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+
+	.kinds {
+		gap: 12px;
+	}
+}

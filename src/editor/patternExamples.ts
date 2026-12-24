@@ -10,7 +10,7 @@ import {
 } from "#/doc/patterns";
 import { colorWordsOf, toneWordOf } from "#/lib/colorWords";
 
-import { DEFAULT_GRID, pictureOfHeld } from "./patternLink";
+import { DEFAULT_GRID, type IPatternPicture, pictureOfHeld } from "./patternLink";
 import type { TPatternSettings } from "./patterns";
 
 /** A pattern to start from, still or moving: one click puts it in hand to change. */
@@ -48,6 +48,14 @@ export interface IPatternExampleFile {
 export const EXAMPLE_SIZE = { width: 1920, height: 1080 };
 
 const FALLBACK = { settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, ...EXAMPLE_SIZE };
+
+/** An example as a picture on the patterns page: its settings and motion at the size it's made for. */
+export const pictureOfExample = ({ settings, motion }: IPatternExample): IPatternPicture => ({
+	settings,
+	motion,
+	grid: DEFAULT_GRID,
+	...EXAMPLE_SIZE,
+});
 
 /** A name from a file's: "night-tide" is "Night tide". */
 const nameOfId = (id: string) => {

@@ -20,8 +20,7 @@ import { Route as EditorIndexRouteImport } from './routes/_editor.index'
 import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiStartersRouteImport } from './routes/api/starters'
 import { Route as PIdRouteImport } from './routes/p.$id'
-import { Route as PatternsIndexRouteImport } from './routes/patterns.index'
-import { Route as PatternsKindRouteImport } from './routes/patterns.$kind'
+import { Route as PatternsKindRouteImport } from './routes/patterns_.$kind'
 import { Route as EditorDIdRouteImport } from './routes/_editor.d.$id'
 import { Route as EditorTemplateIdRouteImport } from './routes/_editor.template.$id'
 import { Route as ApiStartersIdRouteImport } from './routes/api/starters.$id'
@@ -84,15 +83,10 @@ const PIdRoute = PIdRouteImport.update({
   path: '/p/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PatternsIndexRoute = PatternsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => PatternsRoute,
-} as any)
 const PatternsKindRoute = PatternsKindRouteImport.update({
-  id: '/$kind',
-  path: '/$kind',
-  getParentRoute: () => PatternsRoute,
+  id: '/patterns_/$kind',
+  path: '/patterns/$kind',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const EditorDIdRoute = EditorDIdRouteImport.update({
   id: '/d/$id',
@@ -136,13 +130,12 @@ export interface FileRoutesByFullPath {
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mönster': typeof MChar246nsterRoute
-  '/patterns': typeof PatternsRouteWithChildren
+  '/patterns': typeof PatternsRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/api/check': typeof ApiCheckRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
   '/p/$id': typeof PIdRoute
   '/patterns/$kind': typeof PatternsKindRoute
-  '/patterns/': typeof PatternsIndexRoute
   '/d/$id': typeof EditorDIdRoute
   '/template/$id': typeof EditorTemplateIdRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
@@ -156,13 +149,13 @@ export interface FileRoutesByTo {
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mönster': typeof MChar246nsterRoute
+  '/patterns': typeof PatternsRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/api/check': typeof ApiCheckRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
   '/p/$id': typeof PIdRoute
   '/patterns/$kind': typeof PatternsKindRoute
   '/': typeof EditorIndexRoute
-  '/patterns': typeof PatternsIndexRoute
   '/d/$id': typeof EditorDIdRoute
   '/template/$id': typeof EditorTemplateIdRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
@@ -178,14 +171,13 @@ export interface FileRoutesById {
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mönster': typeof MChar246nsterRoute
-  '/patterns': typeof PatternsRouteWithChildren
+  '/patterns': typeof PatternsRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/api/check': typeof ApiCheckRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
   '/p/$id': typeof PIdRoute
-  '/patterns/$kind': typeof PatternsKindRoute
+  '/patterns_/$kind': typeof PatternsKindRoute
   '/_editor/': typeof EditorIndexRoute
-  '/patterns/': typeof PatternsIndexRoute
   '/_editor/d/$id': typeof EditorDIdRoute
   '/_editor/template/$id': typeof EditorTemplateIdRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
@@ -208,7 +200,6 @@ export interface FileRouteTypes {
     | '/api/starters'
     | '/p/$id'
     | '/patterns/$kind'
-    | '/patterns/'
     | '/d/$id'
     | '/template/$id'
     | '/api/starters/$id'
@@ -222,13 +213,13 @@ export interface FileRouteTypes {
     | '/kit'
     | '/llms.txt'
     | '/mönster'
+    | '/patterns'
     | '/schema.json'
     | '/api/check'
     | '/api/starters'
     | '/p/$id'
     | '/patterns/$kind'
     | '/'
-    | '/patterns'
     | '/d/$id'
     | '/template/$id'
     | '/api/starters/$id'
@@ -248,9 +239,8 @@ export interface FileRouteTypes {
     | '/api/check'
     | '/api/starters'
     | '/p/$id'
-    | '/patterns/$kind'
+    | '/patterns_/$kind'
     | '/_editor/'
-    | '/patterns/'
     | '/_editor/d/$id'
     | '/_editor/template/$id'
     | '/api/starters/$id'
@@ -266,11 +256,12 @@ export interface RootRouteChildren {
   KitRoute: typeof KitRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   MChar246nsterRoute: typeof MChar246nsterRoute
-  PatternsRoute: typeof PatternsRouteWithChildren
+  PatternsRoute: typeof PatternsRoute
   SchemaDotjsonRoute: typeof SchemaDotjsonRoute
   ApiCheckRoute: typeof ApiCheckRoute
   ApiStartersRoute: typeof ApiStartersRouteWithChildren
   PIdRoute: typeof PIdRoute
+  PatternsKindRoute: typeof PatternsKindRoute
   ApiUserDocsIdRoute: typeof ApiUserDocsIdRoute
   ApiUserPatternsIdRoute: typeof ApiUserPatternsIdRoute
   ApiUserDocsIndexRoute: typeof ApiUserDocsIndexRoute
@@ -356,19 +347,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/patterns/': {
-      id: '/patterns/'
-      path: '/'
-      fullPath: '/patterns/'
-      preLoaderRoute: typeof PatternsIndexRouteImport
-      parentRoute: typeof PatternsRoute
-    }
-    '/patterns/$kind': {
-      id: '/patterns/$kind'
-      path: '/$kind'
+    '/patterns_/$kind': {
+      id: '/patterns_/$kind'
+      path: '/patterns/$kind'
       fullPath: '/patterns/$kind'
       preLoaderRoute: typeof PatternsKindRouteImport
-      parentRoute: typeof PatternsRoute
+      parentRoute: typeof rootRouteImport
     }
     '/_editor/d/$id': {
       id: '/_editor/d/$id'
@@ -437,20 +421,6 @@ const EditorRouteChildren: EditorRouteChildren = {
 const EditorRouteWithChildren =
   EditorRoute._addFileChildren(EditorRouteChildren)
 
-interface PatternsRouteChildren {
-  PatternsKindRoute: typeof PatternsKindRoute
-  PatternsIndexRoute: typeof PatternsIndexRoute
-}
-
-const PatternsRouteChildren: PatternsRouteChildren = {
-  PatternsKindRoute: PatternsKindRoute,
-  PatternsIndexRoute: PatternsIndexRoute,
-}
-
-const PatternsRouteWithChildren = PatternsRoute._addFileChildren(
-  PatternsRouteChildren,
-)
-
 interface ApiStartersRouteChildren {
   ApiStartersIdRoute: typeof ApiStartersIdRoute
 }
@@ -469,11 +439,12 @@ const rootRouteChildren: RootRouteChildren = {
   KitRoute: KitRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   MChar246nsterRoute: MChar246nsterRoute,
-  PatternsRoute: PatternsRouteWithChildren,
+  PatternsRoute: PatternsRoute,
   SchemaDotjsonRoute: SchemaDotjsonRoute,
   ApiCheckRoute: ApiCheckRoute,
   ApiStartersRoute: ApiStartersRouteWithChildren,
   PIdRoute: PIdRoute,
+  PatternsKindRoute: PatternsKindRoute,
   ApiUserDocsIdRoute: ApiUserDocsIdRoute,
   ApiUserPatternsIdRoute: ApiUserPatternsIdRoute,
   ApiUserDocsIndexRoute: ApiUserDocsIndexRoute,

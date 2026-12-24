@@ -24,8 +24,6 @@ const REST_MS = 400;
 /** What of the page is kept (`pageHistory`), with a history there. */
 export interface ITabSteps {
 	history: IPictureHistory;
-	/** Whether what's in hand is as a kind's page opened, changed by nobody. */
-	isUntouched: boolean;
 	/** The pattern as the link opened here had it, for Back to link. */
 	linked: IPatternPicture | null;
 }
@@ -43,10 +41,7 @@ const linkOf = (picture: IPatternPicture) => {
  * The steps as text. The picture in hand is always in it, then the steps nearest it, one back and
  * one on by turns, until the next would make it more than `most` letters.
  */
-export const stepsToText = (
-	{ history, isUntouched, linked }: ITabSteps,
-	most = MOST_KEPT_LETTERS,
-) => {
+export const stepsToText = ({ history, linked }: ITabSteps, most = MOST_KEPT_LETTERS) => {
 	const back = [...history.past].reverse();
 	const on = history.future;
 	const picture = linkOf(history.picture);
@@ -65,7 +60,7 @@ export const stepsToText = (
 		takes(back[at], past);
 		takes(on[at], future);
 	}
-	return JSON.stringify({ picture, past: past.reverse(), future, linked: link, isUntouched });
+	return JSON.stringify({ picture, past: past.reverse(), future, linked: link });
 };
 
 /**
@@ -94,7 +89,6 @@ export const stepsFromText = (text: string, fallback: IPatternPicture): ITabStep
 			future: readAll(kept.future).slice(0, MOST_STEPS),
 			step: null,
 		},
-		isUntouched: kept.isUntouched === true,
 		linked: read(kept.linked),
 	};
 };
@@ -109,22 +103,13 @@ export const readTabSteps = (fallback: IPatternPicture): ITabSteps | null => {
 	}
 };
 
-/**
- * How the page came to be loaded: `reload`, `back_forward`, or `navigate` for a link, a bookmark or
- * a typed address. Unknown in a browser that doesn't say.
- */
-export const arrivalOf = () => {
-	const [loaded] = performance.getEntriesByType("navigation");
-	return loaded instanceof PerformanceNavigationTiming ? loaded.type : null;
-};
-
 /** Keeps the page's steps as they are now: fewer where the browser has no room for them all. */
 export const keepTabSteps = () => {
-	const { history, untouched, linked } = pageHistory;
+	const { history, linked } = pageHistory;
 	if (!history) {
 		return;
 	}
-	const steps = { history, isUntouched: untouched === history.picture, linked };
+	const steps = { history, linked };
 	for (const most of [MOST_KEPT_LETTERS, MOST_KEPT_LETTERS / 10, 0]) {
 		try {
 			window.sessionStorage.setItem(TAB_STEPS_KEY, stepsToText(steps, most));

@@ -79,7 +79,6 @@ import {
 	WEAVE_STRIPES_GROUP,
 	withOwnScaled,
 } from "#/doc/patternOwnSettings";
-import { addressOfKind } from "#/doc/patternPages";
 import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
@@ -2525,8 +2524,6 @@ interface IPatternSettingsProps {
 	 * repeats.
 	 */
 	pictureSize?: { width: number; height: number };
-	/** Each kind's picture is also a link to its page (on the patterns page, not in the editor). */
-	linksKinds?: boolean;
 }
 
 /**
@@ -2574,7 +2571,6 @@ export const PatternSettings = ({
 	places,
 	undo,
 	pictureSize,
-	linksKinds,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
@@ -2907,7 +2903,6 @@ export const PatternSettings = ({
 												key={one.id}
 												name={one.name}
 												isPicked={one.id === settings.kind}
-												href={linksKinds ? addressOfKind(one.id) : undefined}
 												onPick={() => setSettings(withKind(settings, one.id))}
 											>
 												{/* At rest: posed at the playhead, a moving angle or colour would redraw

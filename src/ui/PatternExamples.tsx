@@ -28,7 +28,7 @@ interface IRowTileProps {
 }
 
 const RowTile = ({ example, isInHand, onPick }: IRowTileProps) => {
-	const tile = useRef<HTMLElement>(null);
+	const tile = useRef<HTMLButtonElement>(null);
 	const isNear = useIsNear(tile);
 	return (
 		<PictureTile

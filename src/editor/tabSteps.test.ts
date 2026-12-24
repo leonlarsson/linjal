@@ -31,7 +31,6 @@ const historyOf = (back: number, on: number): IPictureHistory => ({
 
 const stepsOf = (history: IPictureHistory, patch: Partial<ITabSteps> = {}): ITabSteps => ({
 	history,
-	isUntouched: false,
 	linked: null,
 	...patch,
 });
@@ -43,7 +42,7 @@ describe("the patterns page's steps, kept for the tab", () => {
 		const moving = PATTERN_EXAMPLES.find((one) => one.seconds > 0);
 		const history = historyOf(3, 2);
 		const picture = { ...history.picture, motion: moving?.motion };
-		const steps = stepsOf({ ...history, picture }, { isUntouched: true, linked: pictureOf(50) });
+		const steps = stepsOf({ ...history, picture }, { linked: pictureOf(50) });
 		expect(stepsFromText(stepsToText(steps), FALLBACK)).toEqual({
 			...steps,
 			// What's done next is a step of its own, not part of a drag from before.
@@ -104,15 +103,6 @@ describe("keeping them in the browser", () => {
 	afterEach(() => {
 		vi.unstubAllGlobals();
 		pageHistory.history = null;
-		pageHistory.untouched = null;
-	});
-
-	it("says whether the one in hand was changed since a kind's page opened with it", () => {
-		keepTabSteps();
-		expect(readTabSteps(FALLBACK)?.isUntouched).toBe(false);
-		pageHistory.untouched = pageHistory.history?.picture ?? null;
-		keepTabSteps();
-		expect(readTabSteps(FALLBACK)?.isUntouched).toBe(true);
 	});
 
 	it("keeps fewer in a full browser, and none from before where there's no room at all", () => {

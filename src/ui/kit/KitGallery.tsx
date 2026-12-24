@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 
 import { notify } from "#/editor/toasts";
 
-import { Button, IconButton, IconButtonGroup, LinkButton } from "./Button";
+import { Button, IconButton, IconButtonGroup, LinkButton, PageButton } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog } from "./Dialog";
 import {
@@ -181,6 +181,12 @@ const ButtonsBlock = () => {
 			<Row caption="Done and busy">
 				<LinkButton href="/kit">A link out</LinkButton>
 
+				<PageButton to="/patterns">Another page</PageButton>
+
+				<PageButton to="/patterns" variant="primary" size="lg">
+					A page's main action
+				</PageButton>
+
 				<Button icon="link" isDone={isDone("link")} onClick={() => markDone("link")}>
 					Copy link
 				</Button>
@@ -314,12 +320,11 @@ const ButtonsBlock = () => {
 			</Row>
 
 			<Row caption="Picture tiles">
-				{["A button", "A link too"].map((name) => (
+				{["One", "Another"].map((name) => (
 					<PictureTile
 						key={name}
 						name={name}
 						isPicked={name === picked}
-						href={name === "A link too" ? "/kit" : undefined}
 						onPick={() => setPicked(name)}
 					>
 						<span className={styles.tilePicture} />

@@ -154,11 +154,6 @@ export const nearStepsOf = (
  */
 export const pageHistory = keepOnHotReload("patternPageHistory", () => ({
 	history: null as IPictureHistory | null,
-	/**
-	 * What a kind's page opened with, while nobody has changed it: it isn't kept in the browser
-	 * until then, so only looking at a kind never takes the place of the pattern kept there.
-	 */
-	untouched: null as IPatternPicture | null,
 	/** The pattern as the link opened here had it, for Back to link. */
 	linked: null as IPatternPicture | null,
 }));

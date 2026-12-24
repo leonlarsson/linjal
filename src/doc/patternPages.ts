@@ -1,6 +1,6 @@
 import type { TPatternKind } from "./patterns";
 
-/** What a kind's own page (`/patterns/<slug>`) is called, says and opens with. */
+/** What the page about a kind (`/patterns/<slug>`) is called, says and shows first. */
 export interface IPatternKindPage {
 	/** Its address, after `/patterns/`. Public: once it's out there it never changes. */
 	slug: string;
@@ -8,7 +8,7 @@ export interface IPatternKindPage {
 	word: string;
 	/** What it makes and what for, in a sentence or two of its own: what a search result shows. */
 	description: string;
-	/** The example (a file's name in `examples/patterns/`) it opens with and its preview shows. */
+	/** The example (a file's name in `examples/patterns/`) at its top, which its preview shows too. */
 	example: string;
 }
 
@@ -280,6 +280,7 @@ export const addressOfKind = (kind: TPatternKind) =>
 
 /** Each kind's page to link to, by its address and what it's called. */
 export const KIND_PAGE_LINKS = KINDS.map((kind) => ({
+	kind,
 	slug: PATTERN_KIND_PAGES[kind].slug,
 	href: addressOfKind(kind),
 	name: PATTERN_KIND_PAGES[kind].word,

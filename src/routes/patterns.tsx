@@ -1,18 +1,24 @@
-import { createFileRoute, useParams } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
-import { kindOfSlug } from "#/doc/patternPages";
+import { PATTERNS_PREVIEW_IMAGE, pageHead } from "#/lib/head";
 import { PatternPage } from "#/ui/PatternPage";
 
 // The pattern generator as a page of its own, for someone who wants a background and nothing
-// else: one route around its own address (`patterns.index.tsx`) and each kind's
-// (`patterns.$kind.tsx`), so going from one kind to another leaves the page as it is. It's drawn
-// on a canvas in the browser: `data-only`, so the server sends those routes' heads and no more.
+// else. It's drawn on a canvas in the browser: `data-only`, so the server sends its head and no
+// more. The page about each kind is beside it (`patterns_.$kind.tsx`), not inside it.
 export const Route = createFileRoute("/patterns")({
 	ssr: "data-only",
+	head: () =>
+		pageHead({
+			title: "Pattern generator",
+			description:
+				"Make a background or wallpaper in seconds: triangles, shards, waves, halftone dots and more, in your colors and any size. Free, in the browser, saved as PNG or SVG.",
+			path: "/patterns",
+			image: PATTERNS_PREVIEW_IMAGE,
+		}),
 	component: PatternsRoute,
 });
 
 function PatternsRoute() {
-	const { kind } = useParams({ strict: false });
-	return <PatternPage pageKind={kind === undefined ? null : kindOfSlug(kind)} />;
+	return <PatternPage />;
 }

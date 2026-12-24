@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
-import { EXAMPLE_SIZE, type IPatternExample } from "#/editor/patternExamples";
-import { DEFAULT_GRID, type IPatternPicture } from "#/editor/patternLink";
+import { EXAMPLE_SIZE, type IPatternExample, pictureOfExample } from "#/editor/patternExamples";
+import type { IPatternPicture } from "#/editor/patternLink";
 import { drawDisplayList } from "#/render/drawCanvas";
 import { usePatternList } from "#/render/usePatternList";
 import { usePatternPicture } from "#/render/usePatternPicture";
@@ -13,14 +13,6 @@ import styles from "./ExamplePicture.module.css";
 
 /** How wide a playing example is drawn: as fine as its still picture. */
 const PLAYED_WIDTH = 640;
-
-/** An example as a picture on the patterns page: its settings and motion at the size it's made for. */
-export const pictureOfExample = (example: IPatternExample): IPatternPicture => ({
-	settings: example.settings,
-	motion: example.motion,
-	grid: DEFAULT_GRID,
-	...EXAMPLE_SIZE,
-});
 
 /**
  * An example's loop, played over its still picture. Everything in it is made by workers, which
@@ -57,14 +49,37 @@ const PlayingPicture = ({ example }: { example: IPatternExample }) => {
 	);
 };
 
-/** Its still picture, asked for as soon as this is there, which it is only in view. */
-const StillPicture = ({ example }: { example: IPatternExample }) => {
-	const address = usePatternPicture(`example ${example.id}`, () => ({
-		...pictureOfExample(example),
-		motion: undefined,
-	}));
+interface IStillPictureProps {
+	/** What the picture is kept by for the visit: two of the same are made once. */
+	id: string;
+	pictureOf: () => IPatternPicture;
+	/** Its first color, shown until it's made. */
+	groundColor: string;
+	/** In view: only then is it asked for, or held on to by the page. */
+	isNear: boolean;
+	/** What lies over it. */
+	children?: ReactNode;
+}
+
+const MadePicture = ({ id, pictureOf }: Pick<IStillPictureProps, "id" | "pictureOf">) => {
+	const address = usePatternPicture(id, () => ({ ...pictureOf(), motion: undefined }));
 	return address && <img className={styles.image} src={address} alt="" draggable={false} />;
 };
+
+/** A pattern as a small picture, as wide as the box it's in, made once it's near. */
+export const StillPicture = ({
+	id,
+	pictureOf,
+	groundColor,
+	isNear,
+	children,
+}: IStillPictureProps) => (
+	<span className={styles.picture} style={{ background: groundColor }}>
+		{isNear && <MadePicture id={id} pictureOf={pictureOf} />}
+
+		{children}
+	</span>
+);
 
 interface IExamplePictureProps {
 	example: IPatternExample;
@@ -86,9 +101,12 @@ export const ExamplePicture = ({
 	isPlaying = false,
 	saysLength = false,
 }: IExamplePictureProps) => (
-	<span className={styles.picture} style={{ background: example.groundColor }}>
-		{isNear && <StillPicture example={example} />}
-
+	<StillPicture
+		id={`example ${example.id}`}
+		pictureOf={() => pictureOfExample(example)}
+		groundColor={example.groundColor}
+		isNear={isNear}
+	>
 		{isNear && isPlaying && <PlayingPicture example={example} />}
 
 		{example.seconds > 0 && (
@@ -98,5 +116,5 @@ export const ExamplePicture = ({
 				{saysLength && <span>{example.seconds} s</span>}
 			</span>
 		)}
-	</span>
+	</StillPicture>
 );
