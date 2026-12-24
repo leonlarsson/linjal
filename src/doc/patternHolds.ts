@@ -1,6 +1,7 @@
 import { lightnessOf } from "#/lib/color";
 
 import { withLandformsStanding } from "./patternLandforms";
+import { withPlacesDealt } from "./patternOpArtLook";
 import { ownPatch, ownValueOf } from "./patternOwnSettings";
 import { whyNoRepeat } from "./patternRepeats";
 import { withSkyKeptInSight, withSkyPlacedAnew } from "./patternSky";
@@ -57,6 +58,7 @@ export const OWN_COLOR_SETTINGS = [
 	"weave.splitsColors",
 	"oneLine.coloring",
 	"oneLine.colorRuns",
+	"opArt.inksBy",
 ];
 const FRAME_SETTINGS = ["margin", "marginPaint", "borders", "clipsToMargin"] as const;
 
@@ -107,7 +109,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		const isListed = from.weave.warpStripes.length > 0;
 		return withOwnColorsOf(isListed ? from : to, withOwnDraftOf(to, next));
 	}
-	const { heat, dither, nuIndustrial, sashiko, ridgelines, weave, oneLine, pixelLand } = to;
+	const { heat, dither, nuIndustrial, sashiko, ridgelines, weave, oneLine, opArt, pixelLand } = to;
 	return {
 		...next,
 		heat,
@@ -117,6 +119,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		ridgelines,
 		weave,
 		oneLine,
+		opArt,
 		pixelLand,
 		size: samePlaceIn(
 			from.size,
@@ -204,7 +207,7 @@ export const shuffled = <T extends TSettings>(
 	settings: T,
 	seed = settings.seed + 1,
 	picture?: IPictureSize,
-): T => withSkyKeptInSight(settings, { ...settings, seed }, picture);
+): T => withPlacesDealt(withSkyKeptInSight(settings, { ...settings, seed }, picture));
 
 /**
  * A throw of everything that isn't held: Randomize, or with `keepsKind` Remix. In a picture as
@@ -252,4 +255,4 @@ const drawnSmall = (settings: TSettings) => {
 
 /** Whether another seed gives this pattern another look: plain hexagons are the same every time. */
 export const seedMatters = (settings: TSettings) =>
-	drawnSmall(settings) !== drawnSmall({ ...settings, seed: settings.seed + 1 });
+	drawnSmall(settings) !== drawnSmall(shuffled(settings));

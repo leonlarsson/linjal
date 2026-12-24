@@ -1,7 +1,7 @@
 {
 	"name": "Forest shore",
 	"note": "What's near is dark and has every leaf drawn, and each step back is paler and bluer: the trees, the headland, the far hills and the mountain each have a tree color of their own. Hardly stirred, the lake is a mirror.",
-	"v": 9,
+	"v": 10,
 	"pattern": {
 		"kind": "pixelLand",
 		"variant": "alpine",

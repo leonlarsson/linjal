@@ -44,7 +44,7 @@ Don't stop at the first version that works. Don't ask permission for every step 
 
 ## Placing on the picture
 
-A heat map's hotspots, Ridgelines' peaks, valleys, suns and moons, and the shapes in One line are added by a click on the picture and dragged there. It turns a pattern someone was given into one they made. So for every new kind, and every new list in an old one, ask: **what in this picture would someone want to take hold of?** Anything with a place counts: a landmark, a light, a bulge, a patch, the middle that rays come from. A kind with nothing to take hold of should have a reason for it (an even tiling, say).
+A heat map's hotspots, Ridgelines' peaks, valleys, suns and moons, the shapes in One line, and Op art's warps and tunnels are added by a click on the picture and dragged there. It turns a pattern someone was given into one they made. So for every new kind, and every new list in an old one, ask: **what in this picture would someone want to take hold of?** Anything with a place counts: a landmark, a light, a bulge, a patch, the middle that rays come from. A kind with nothing to take hold of should have a reason for it (an even tiling, say).
 
 - **It's a list with places,** each item with an `x` and a `y` from 0 to 1 inside the margin. Put it in `placedListsOf()` and it has all of this from there: Place on picture beside its Add button, handles with the numbers its rows have, the bar over the picture that says what a click does, picking one here and there at once, Delete, Escape and Done. Extend that where it falls short. Never build a second one.
 - **What a click adds is what the bar says it adds.** Where it could be more than one thing (a peak or a valley), they're in `adds`, chosen in that bar. Each says it in the word someone would use.
@@ -54,6 +54,9 @@ A heat map's hotspots, Ridgelines' peaks, valleys, suns and moons, and the shape
 - **The first one is good as it lands,** with no setting touched: its size and strength come from the kind's own look, not from a neutral default.
 - **What someone placed is theirs.** Randomize may start over, but Remix, Shuffle and the six variations keep it (`withOwnListsOf()`), undo takes back one step at a time, a link carries it, and its place takes keyframes, so it can travel.
 - **The handles are never in the picture:** no export, thumbnail or shared link shows them, and they're gone once it's Done.
+- **What's added always shows.** One setting that works all of them together (Overall strength in Op art) can be at 0, and then someone adds one after another and nothing happens, with no word why. Adding one puts such a setting back in the same step of undo, and while it's at 0 each item's settings say so (their `whyOff` is given the whole pattern second).
+- **Where it goes when nobody says is the first good place with room,** not the emptiest one: with one thing in the picture that's always a corner. Keep clear of the kind's other lists too.
+- **What goes with it is a setting of it.** Op art's tunnels were first wound by a twirl laid over each from another list: moving a tunnel left its twirl behind, and a new one had none.
 - **It works with a finger.** On a phone the bar's words and its choices each take a row, nothing is cut, and a handle can be grabbed without covering what it moves.
 
 ## A pass on motion
@@ -131,12 +134,13 @@ Links are public and other apps make them, so what's in the data now stays.
 - **Two colors that meet along a line leave a hairline between them,** and round ends laid over each other show as beads. Cut each stretch flat, square to the curve's true heading there (not to its last short piece, which leaves dark nicks), and lay the same line under it a little narrower with its joints elsewhere (`underRuns()` in `doc/patternOneLine.ts`).
 - **A promise about the whole picture ("one line", "never touches", "no gaps") is tested as one:** walk what was drawn, in every style, at a dozen proportions (a sliver, a square, a banner), with each setting at its far end.
 - Bend things by carrying every place along one smooth flow, not by adding an offset to each: offsets fold over themselves once they're strong, a flow can't.
+- **Some faults are in the math, so look for that first.** A checkerboard that runs into two far ends has to part somewhere between them, however it's laid. Hiding that place never quite worked; a twist, which sweeps it into the look, did.
 - A width given as a share of the room there is can't collide, whatever else is turned up. One in px can.
 - Flatten curves by how much they turn, not into a fixed number of pieces. One example went from 10 MB of path to 1.4 MB with no visible change.
 - Round what's worked out before it's kept (`14.000000000002` is another drawing to a fingerprint), and divide by the number that hasn't been rounded, or a share comes out just over 1.
 
 **Settings**
-- Every setting must change the picture or say why not (`whyOff`), in every style. Test both ways, for every style: it finds a dozen mistakes the first time.
+- Every setting must change the picture or say why not (`whyOff`), in every style. While you build, try them all in every style and state with a probe: it finds a dozen mistakes the first time. What stays as a test is only the few looks that between them reach every reason there is, each style in one of them: every style in every state took five minutes of each run and found nothing more.
 - An amount only adds as it goes up, and moving one thing moves nothing else. Take a place whether or not it's filled, and keep what a large mark covers apart from the grid the rest is laid out on. Test it: every point at 30% is still there at 60%.
 - Deal from the whole list and go on to the next that fits (`dealtOf()`), rather than from a list of those that fit: when one stops fitting, only what had it changes.
 - The word in the data and the word in the panel can differ: `orbs` holds for suns, moons and planets, but someone looking for a moon looks for that word. Say the plain one, and give the search the others (`keywords`).
@@ -156,6 +160,8 @@ Links are public and other apps make them, so what's in the data now stays.
 - **Cycle colors blends each color into the next.** In a kind that has to be read (text, icons, plates), halfway through everything is one gray, the marks are gone and the inks flip. Say `turnsOwnColors` and turn them another way: Nu Industrial wipes the whole picture over in the next colors, the ground too, each ink picked again for its ground. Then every frame is a good still.
 - A color picked by contrast flips when the colors move. Pick from colors that are the set's own, never from ones halfway.
 - **A size that decides how many cells fit can't grow a little:** nothing, nothing, then all of it jumps. Gray Breathe with the reason, or draw it so it can grow.
+- **A drawing anchored to one of its movable parts whirls when that part moves.** Op art's tunnels looked neatest with the board laid out from midway between two ends, and then half the picture changed at each small step of a drag. Try each place someone can drag as motion, not only as stills, and measure how much of the picture changes from one frame to the next.
+- A few pixels that change for one frame alone may only be corners sliding by. Take the same moment in steps five times as small: what's gone then was never a blink.
 - Pace: a tape's whole length in 4 s was 660 px a second, and hatching that went one step a loop looked still. Give the preset a `lengthFor`, and let fine things take as many whole steps as match the pace of coarse ones.
 - What runs along something long is paced by its length: a pulse goes to the next one's place each turn, so more pulses make a slower pace. About 700 px a second can be followed. Work `lengthFor` out from that, for the quickest thing there is.
 - Something that moves at a speed of its own takes a whole number, kept out of keyframes (`LEFT_OUT` in `doc/animatable.ts`), or its loop has a jump.
@@ -165,6 +171,7 @@ Links are public and other apps make them, so what's in the data now stays.
 
 **Tests and checks**
 - A test over all kinds, styles or settings goes past CI's 5 seconds. Split it with `it.each`, or give it a `timeout`.
+- **A test earns its time.** Before adding one, ask what fault it alone would find. Draw a picture once and ask it several things, take the fewest throws that show the fault, and look at how long the file takes: the slowest file is how long everyone waits.
 - Every setting that takes keyframes needs a `MOVING` recipe where it visibly moves. One whose style ignores it "doesn't move": choose the style for the setting.
 - **Turning a single value into a list is a rewrite of what draws,** however small it looks. Draw everything with the code before it and with yours, number for number, with ids counted in the order they come (they're random): each style as it starts, all the settings on at once, moments of a loop, the examples. Then test the list itself: two of each are both drawn, one taken away leaves the others where they were, and a keyframe on the second moves only that.
 - The settings a new pattern starts from have no style yet (`variant` is empty). Whatever reads the style itself, and not through `variantOf()`, needs an answer for that.

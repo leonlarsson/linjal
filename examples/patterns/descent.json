@@ -1,0 +1,51 @@
+{
+	"name": "Descent",
+	"note": "A slow flight into a wound tunnel: the pale squares take on more pink the farther in they are, so the eye has somewhere to fall to.",
+	"v": 9,
+	"pattern": {
+		"kind": "opArt",
+		"variant": "tunnel",
+		"size": 46,
+		"colors": [
+			"#0d0a1c",
+			"#f4e9ff",
+			"#ff3d81"
+		],
+		"opArt": {
+			"tunnels": [
+				{
+					"id": "t1",
+					"x": 0.5,
+					"y": 0.5,
+					"twist": 0.32,
+					"accentStrength": 1
+				}
+			],
+			"warps": []
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

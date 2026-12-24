@@ -1,0 +1,42 @@
+{
+	"name": "Duet",
+	"note": "Two bulges that overlap, each with a color of its own in its middle, so where they press together reads as one skin.",
+	"v": 9,
+	"pattern": {
+		"kind": "opArt",
+		"variant": "checks",
+		"size": 34,
+		"angle": 45,
+		"colors": [
+			"#16122b",
+			"#efeafc",
+			"#8f6bff",
+			"#ff5fa8"
+		],
+		"opArt": {
+			"warps": [
+				{
+					"id": "w1",
+					"x": 0.33,
+					"y": 0.42,
+					"size": 1.05,
+					"strength": 0.8,
+					"rim": 0.8,
+					"accentStrength": 1,
+					"tone": 0.5
+				},
+				{
+					"id": "w2",
+					"x": 0.67,
+					"y": 0.58,
+					"size": 1.05,
+					"strength": 0.8,
+					"rim": 0.8,
+					"accentStrength": 1
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

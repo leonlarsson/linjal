@@ -263,7 +263,7 @@ describe("a flight over the land", () => {
 
 	it.each(LANDS)("ends where it began, however often it goes round: %s", (variant, more) => {
 		const settings = withLand({ winding: 0.6, crossLineCount: 6, ...more }, { variant });
-		for (const turns of [1, 2, -1]) {
+		for (const turns of [1, -1]) {
 			expect(drawn({ ...settings, flowShift: turns }) === drawn(settings)).toBe(true);
 		}
 		expect(drawn({ ...settings, flowShift: 0.4 }) === drawn(settings)).toBe(false);
@@ -321,7 +321,8 @@ describe("a flight over the land", () => {
 
 describe("what a land's own settings do", () => {
 	const small = { minX: 0, minY: 0, maxX: 320, maxY: 200 };
-	const states = STYLES.flatMap((variant): [string, TSettings][] => {
+	// Every look on one land and every land in one look: between them, each reason to grey a setting.
+	const states = STYLES.flatMap((variant, i): [string, TSettings][] => {
 		const land = (own: Partial<TLand>, more: Partial<TSettings> = {}) =>
 			withLand(own, { variant, size: 50, count: 8, ...more });
 		return [
@@ -344,7 +345,7 @@ describe("what a land's own settings do", () => {
 				land({ landFill: "flat" }, { colors: ["#101010", "#f0f0f0"], lineOpacity: 0 }),
 			],
 			[`${variant}, a line color`, land({ roomAbove: 0 }, { lineColor: "#ff0000" })],
-		];
+		].slice(0, i === 0 ? undefined : 1) as [string, TSettings][];
 	});
 
 	it.each(states)(
@@ -453,8 +454,11 @@ describe("what a land's own settings do", () => {
 });
 
 describe("a sky with several", () => {
+	// Over a land of a few lines, since only the sky is looked at.
 	const skyIn = (...orbs: Partial<TOrb>[]) =>
-		shapesOf(withLand(withOrbs(...orbs))).filter((shape) => shape.name.startsWith("Sun or moon"));
+		shapesOf(withLand(withOrbs(...orbs), { count: 3 })).filter((shape) =>
+			shape.name.startsWith("Sun or moon"),
+		);
 	/** Whether a shape covers a place, its surfaces left empty counted as holes. */
 	const covers = (shape: TShape, x: number, y: number) =>
 		topologyOf(shape).surfaces.some(

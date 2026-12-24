@@ -330,6 +330,14 @@ export const withKeyClicked = <T extends Omit<TPatternOptions, "box">>(
 };
 
 /**
+ * Whether it's the warp or tunnel just added that raised Overall strength from 0, not someone
+ * setting it. With keyframes it's only at 0 for now, and one more there would spoil its rise.
+ */
+const isRaisedByAdding = ({ opArt: before }: TSettings, { opArt: after }: TSettings) =>
+	before.overallStrength === 0 &&
+	after.warps.length + after.tunnels.length > before.warps.length + before.tunnels.length;
+
+/**
  * An edit of the settings as they're shown at `time`: a setting with keyframes changes by a
  * keyframe there, as a keyframed field does in the editor; the rest change the settings
  * themselves. Returns both, each the very one given when it's unchanged.
@@ -353,7 +361,10 @@ export const withSettingsEdit = <T extends Omit<TPatternOptions, "box">>(
 		if (value === null) {
 			continue;
 		}
-		if (JSON.stringify(value) !== JSON.stringify(settingValue(shown, property))) {
+		if (
+			JSON.stringify(value) !== JSON.stringify(settingValue(shown, property)) &&
+			!(property === "opArt.overallStrength" && isRaisedByAdding(shown, next))
+		) {
 			moved = withKey(moved, property, time, value);
 		}
 		// What a keyframed setting is without its keyframes stays as it was.
@@ -551,7 +562,7 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
-	if (["nuIndustrial", "sashiko", "ridgelines"].includes(settings.kind)) {
+	if (["nuIndustrial", "sashiko", "ridgelines", "opArt"].includes(settings.kind)) {
 		return null;
 	}
 	if (settings.kind === "oneLine") {
@@ -572,7 +583,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line and Pixel land flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art and Pixel land flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -707,9 +718,11 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						? "Its cells always fill the picture evenly, so they can't grow a little."
 						: settings.kind === "oneLine"
 							? "At every size the line goes another way, so it can't grow a little."
-							: settings.kind === "pixelLand"
-								? "Its pixels are whole px, so they'd grow in jumps."
-								: whyNoGrowing(settings),
+							: settings.kind === "opArt" && settings.variant === "tunnel"
+								? "A tunnel has a whole number of squares round it, so they can't grow a little."
+								: settings.kind === "pixelLand"
+									? "Its pixels are whole px, so they'd grow in jumps."
+									: whyNoGrowing(settings),
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -769,7 +782,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			id: "flow",
 			name: "Flow",
 			hint: "What runs through the pattern sets off.",
-			hintOf: ({ kind }) =>
+			hintOf: ({ kind, variant }) =>
 				kind === "heatmap"
 					? "Heat runs along the paths in pulses, and the specks twinkle."
 					: kind === "nuIndustrial"
@@ -782,9 +795,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 									? "Light passes over the strands, and streaks run along them."
 									: kind === "oneLine"
 										? "Pulses run the whole line from end to end, and swells with them."
-										: kind === "pixelLand"
-											? "Water glints, clouds drift, stars twinkle, and birds and rain go by."
-											: "Its ripples, stripes or light travel on.",
+										: kind === "opArt"
+											? variant === "tunnel"
+												? "Flies on into the tunnel."
+												: "The figure slides on through its warps, which stay where they are."
+											: kind === "pixelLand"
+												? "Water glints, clouds drift, stars twinkle, and birds and rain go by."
+												: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
@@ -802,7 +819,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 									? loopOfFlow(settings)
 									: settings.kind === "pixelLand"
 										? 12
-										: null,
+										: // A repeat for each ink, slowly: a high contrast that hurries by flickers.
+											settings.kind === "opArt"
+											? 8 *
+												(settings.opArt.inksBy === "turn"
+													? Math.max(settings.colors.length - 1, 1)
+													: 1)
+											: null,
 			whyOff: whyNoFlow,
 		},
 		1,

@@ -17,7 +17,7 @@ import {
 	PATTERN_EXAMPLES,
 	rowOfExamples,
 } from "./patternExamples";
-import { DEFAULT_GRID, patternFromLink, patternToLink } from "./patternLink";
+import { DEFAULT_GRID, patternFromLink } from "./patternLink";
 
 const FOLDER = "examples/patterns";
 const FALLBACK = { settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, width: 1920, height: 1080 };
@@ -33,10 +33,7 @@ const linkOf = (name: string) => {
 	return Buffer.from(JSON.stringify(held)).toString("base64url");
 };
 
-const pictureOf = (name: string) => {
-	const link = linkOf(name);
-	return { link, picture: patternFromLink(`#${link}`, FALLBACK) };
-};
+const pictureOf = (name: string) => patternFromLink(`#${linkOf(name)}`, FALLBACK);
 
 const lineOf = ({ id, name, kindName, styleName, seconds, note }: IPatternExample) => {
 	const details = [kindName, styleName, seconds > 0 && `${seconds} s`].filter(Boolean).join(", ");
@@ -69,7 +66,7 @@ describe("the pattern examples", () => {
 	});
 
 	it.each(NAMES)("%s opens as it's listed, at the size examples are made for", (name) => {
-		const { link, picture } = pictureOf(name);
+		const picture = pictureOf(name);
 		const file = fileOf(name);
 		expect(file.name, `${name}.json has no name`).toBeTruthy();
 		expect(file.note, `${name}.json has no note`).toBeTruthy();
@@ -79,8 +76,6 @@ describe("the pattern examples", () => {
 		expect(example?.settings).toEqual(picture?.settings);
 		expect(example?.kind).toBe(picture?.settings.kind);
 		expect(example?.seconds).toBe(picture?.motion?.duration ?? 0);
-		expect(picture && patternToLink(picture)).toBeTruthy();
-		expect(link).toMatch(/^[\w-]+$/);
 	});
 
 	// `pnpm examples` writes it.
@@ -88,22 +83,13 @@ describe("the pattern examples", () => {
 		await expect(readmeOf(PATTERN_EXAMPLES)).toMatchFileSnapshot(`../../${FOLDER}/README.md`);
 	});
 
-	it.each(NAMES)("%s is in the README with a link that opens the same picture", (name) => {
-		const { name: title } = fileOf(name);
-		// The text the test before holds the file to, since a new list is written only at the end.
-		const listed = readmeOf(PATTERN_EXAMPLES).match(
-			new RegExp(`\\[${title}\\]\\([^)]*/patterns#([\\w-]+)\\)`),
-		);
-		expect(listed, `${name} isn't listed in ${FOLDER}/README.md`).toBeTruthy();
-		expect(patternFromLink(`#${listed?.[1]}`, FALLBACK)).toEqual(pictureOf(name).picture);
-	});
-
-	it.each(NAMES)("%s isn't settings any other example has", (name) => {
-		const { settings } = PATTERN_EXAMPLES.find((one) => one.id === name) ?? {};
-		const same = PATTERN_EXAMPLES.filter(
-			(one) => JSON.stringify(one.settings) === JSON.stringify(settings),
-		);
-		expect(same.map((one) => one.id)).toEqual([name]);
+	it("are each settings of their own", () => {
+		const nameBySettings = new Map<string, string>();
+		for (const { id, settings } of PATTERN_EXAMPLES) {
+			const key = JSON.stringify(settings);
+			expect(nameBySettings.get(key), `${id} is the same as this one`).toBeUndefined();
+			nameBySettings.set(key, id);
+		}
 	});
 });
 

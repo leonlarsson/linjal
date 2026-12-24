@@ -39,17 +39,13 @@ const FAR_APART = { colors: ["#000000", "#ff0000", "#00ff00", "#0000ff"], lineCo
  */
 const SOFTENING = 100;
 
-/** One of each way a tile is made to repeat, with whatever makes its seams hardest to get right. */
+/**
+ * Cells with lines round them, dashed lines and gradients: what a canvas could draw otherwise at a
+ * tile's edge. That every kind and style joins its copies is `patternRepeats.test.ts`'s to say.
+ */
 const TILES: Partial<TPatternSettings>[] = [
-	{ kind: "hexagons", size: 40, coloring: "gradient", hasLines: true, lineWidth: 3 },
 	{ kind: "cells", size: 50, stray: 0.7, coloring: "palette", hasLines: true, lineWidth: 2 },
-	{ kind: "herringbone", size: 24, coloring: "palette", angle: 45 },
-	{ kind: "stripes", size: 30, angle: 30, stray: 0.5, coloring: "tiled" },
-	{ kind: "scales", size: 40, hasLines: true, lineWidth: 2, lineStyle: "dashed" },
 	{ kind: "waves", size: 60, count: 6, hasLines: true, lineStyle: "dashed", lineWidth: 3 },
-	{ kind: "contours", size: 80, stray: 0.5, variant: "bands", hasLines: true },
-	{ kind: "flow", size: 24, stray: 0.6, lineWidth: 3, variant: "tapered" },
-	{ kind: "confetti", size: 30, count: 40 },
 	{ kind: "wash", size: 60, count: 5 },
 ];
 
@@ -111,7 +107,7 @@ for (const tile of TILES) {
 }
 
 test("the same comparison finds a tile that's cut at its edges", async ({ page }) => {
-	const pattern = { ...FAR_APART, ...TILES[1], seed: 5, repeats: true };
+	const pattern = { ...FAR_APART, ...TILES[0], seed: 5, repeats: true };
 	expect(await worstOff(page, pattern, { ...pattern, repeats: false })).toBe(255);
 });
 

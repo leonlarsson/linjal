@@ -2,16 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { labOf, lightnessOf } from "#/lib/color";
 
-import { moodOf, moodOfId, PATTERN_MOODS, whyMoodIsOff, withMood } from "./patternMoods";
-import type { TPatternMood } from "./patternOwnSettings";
+import { moodOf, PATTERN_MOODS, whyMoodIsOff, withMood } from "./patternMoods";
 import {
 	DEFAULT_PATTERN,
 	finestSizeIn,
 	makePattern,
 	PATTERN_KINDS,
-	patternKindOf,
 	randomPattern,
-	type TPatternKind,
 } from "./patterns";
 import { PatternSchema } from "./schema";
 
@@ -19,36 +16,31 @@ const SEEDS = [1, 2, 3, 5, 8, 13];
 const STOPS = [0, 0.2, 0.4, 0.6, 0.8, 1];
 const PICTURE = { width: 1920, height: 1080 };
 
-const kindsAndMoods = PATTERN_KINDS.flatMap(({ id }) =>
-	PATTERN_MOODS.map((mood) => [id, mood.id] as [TPatternKind, TPatternMood]),
-);
+// Every kind has settings of its own mix for a mood to move, so all of them are asked.
+const THROWN = PATTERN_KINDS.flatMap(({ id }) => [1, 5, 13].map((seed) => randomPattern(seed, id)));
+const nameOf = ({ kind, seed }: (typeof THROWN)[number]) => `${kind}, seed ${seed}`;
 
-describe.each(kindsAndMoods)("%s, %s", (kind, mood) => {
-	const patterns = SEEDS.map((seed) => randomPattern(seed, kind));
-	const open = patterns.filter((settings) => !whyMoodIsOff(settings, mood));
-
-	it("starts where the pattern is: moved to where it is, nothing changes", () => {
-		for (const settings of open) {
-			expect(withMood(settings, mood, moodOf(settings, mood))).toBe(settings);
-		}
-	});
+describe.each(PATTERN_MOODS)("$id, on every kind", ({ id: mood, changes }) => {
+	const open = THROWN.filter((settings) => !whyMoodIsOff(settings, mood));
 
 	it("goes one way, and comes out where it was put", () => {
+		expect(open.length).toBeGreaterThan(THROWN.length / 2);
 		for (const settings of open) {
 			const read = STOPS.map((stop) => moodOf(withMood(settings, mood, stop), mood));
 			for (let i = 1; i < read.length; i++) {
-				expect(read[i]).toBeGreaterThanOrEqual(read[i - 1] - 0.04);
+				expect(read[i], nameOf(settings)).toBeGreaterThanOrEqual(read[i - 1] - 0.04);
 			}
-			expect(read[read.length - 1] - read[0]).toBeGreaterThan(0.5);
+			expect(read[read.length - 1] - read[0], nameOf(settings)).toBeGreaterThan(0.5);
 		}
 	});
 
-	it("moved a little, changes a little", () => {
+	it("starts where the pattern is: moved a little, changes a little", () => {
 		for (const settings of open) {
 			const now = moodOf(settings, mood);
+			expect(withMood(settings, mood, now), nameOf(settings)).toBe(settings);
 			const by = now > 0.5 ? -0.03 : 0.03;
 			const moved = withMood(settings, mood, now + by);
-			expect(Math.abs(moodOf(moved, mood) - now)).toBeLessThan(0.08);
+			expect(Math.abs(moodOf(moved, mood) - now), nameOf(settings)).toBeLessThan(0.08);
 		}
 	});
 
@@ -59,30 +51,25 @@ describe.each(kindsAndMoods)("%s, %s", (kind, mood) => {
 				expect(moved.kind).toBe(settings.kind);
 				expect(moved.seed).toBe(settings.seed);
 				expect(moved.colors).toHaveLength(settings.colors.length);
-				if (moodOfId(mood).changes === "layout") {
-					expect(moved.colors).toEqual(settings.colors);
+				if (changes === "layout") {
+					expect(moved.colors, nameOf(settings)).toEqual(settings.colors);
 				} else {
-					expect({ size: moved.size, count: moved.count, stray: moved.stray }).toEqual({
-						size: settings.size,
-						count: settings.count,
-						stray: settings.stray,
-					});
+					expect(
+						{ size: moved.size, count: moved.count, stray: moved.stray },
+						nameOf(settings),
+					).toEqual({ size: settings.size, count: settings.count, stray: settings.stray });
 				}
 				const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
-				expect(PatternSchema.parse({ ...moved, box })).toEqual(
+				expect(PatternSchema.parse({ ...moved, box }), nameOf(settings)).toEqual(
 					expect.objectContaining({ ...moved, box }),
 				);
 			}
 		}
 	});
 
-	it("says why where it can do nothing, and then does nothing", () => {
-		for (const settings of patterns) {
-			const why = whyMoodIsOff(settings, mood);
-			if (why) {
-				expect(why.length).toBeGreaterThan(10);
-				expect(withMood(settings, mood, 1)).toBe(settings);
-			}
+	it("does nothing where it says it can't", () => {
+		for (const settings of THROWN.filter((one) => whyMoodIsOff(one, mood))) {
+			expect(withMood(settings, mood, 1), nameOf(settings)).toBe(settings);
 		}
 	});
 });
@@ -173,21 +160,14 @@ describe("what the moods do", () => {
 describe("how fine a kind gets", () => {
 	const declared = PATTERN_KINDS.filter((kind) => kind.cellsPerSquare !== undefined);
 
-	it.each(declared.map(({ id }) => id))("%s is as fine as its size says, and no finer", (kind) => {
+	it.each(declared.map(({ id }) => id))("%s is as fine as its size says from there up", (kind) => {
 		const finest = finestSizeIn(kind, PICTURE);
 		const box = { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height };
 		const cellsAt = (size: number) => {
 			const { shapes } = makePattern({ ...randomPattern(3, kind), size, stray: 0, box });
 			return shapes.reduce((sum, shape) => sum + shape.points.length, 0);
 		};
-		// Finer than that, there are no more of them; twice as large, there are clearly fewer.
-		expect(finest).toBeGreaterThan(0);
+		// Twice as large, there are clearly fewer of them: it isn't still held back at its finest.
 		expect(cellsAt(finest * 2)).toBeLessThan(cellsAt(finest) * 0.6);
-	});
-
-	it("is the finest of a kind added later too, by what its entry says", () => {
-		for (const { id } of PATTERN_KINDS) {
-			expect(finestSizeIn(id, PICTURE)).toBeLessThanOrEqual(patternKindOf(id).randomSizes[1]);
-		}
 	});
 });

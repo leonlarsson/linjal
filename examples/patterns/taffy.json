@@ -1,0 +1,64 @@
+{
+	"name": "Taffy",
+	"note": "Three inks in turn, wider than the ground between them, pulled slowly through a swelling and a wave that hold still.",
+	"v": 9,
+	"pattern": {
+		"kind": "opArt",
+		"variant": "stripes",
+		"size": 30,
+		"angle": -15,
+		"colors": [
+			"#fff4df",
+			"#1d1a3a",
+			"#ff7a00",
+			"#e5127d"
+		],
+		"opArt": {
+			"warps": [
+				{
+					"id": "w1",
+					"x": 0.6,
+					"size": 1.5,
+					"strength": 0.85,
+					"rim": 0.4
+				},
+				{
+					"id": "w2",
+					"kind": "wave",
+					"x": 0.2,
+					"angle": -15,
+					"size": 2.2,
+					"strength": 0.45,
+					"waveCount": 1.5,
+					"rim": 0
+				}
+			],
+			"inksBy": "turn",
+			"inkShare": 0.6
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0.0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 24.0,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

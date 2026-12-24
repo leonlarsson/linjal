@@ -75,9 +75,12 @@ describe("gradient stops", () => {
 		expect(adjustColor("#336699", { hueShift: 0, lightness: 0, opacityScale: 0.5 })).toBe(
 			"#33669980",
 		);
-		expect(adjustColor("#336699", { hueShift: 0, lightness: 0.2, opacityScale: 1 })).not.toBe(
-			"#336699",
-		);
+		const channelsOf = (color: string) =>
+			[1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
+		const lighter = adjustColor("#336699", { hueShift: 0, lightness: 0.2, opacityScale: 1 });
+		channelsOf(lighter).forEach((channel, i) => {
+			expect(channel).toBeGreaterThan([0x33, 0x66, 0x99][i]);
+		});
 		const moved = moveStops(
 			[0.2, 0.3, 0.9].map((offset) => ({ offset, color: "#000000" })),
 			[1, 2],
