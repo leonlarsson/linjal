@@ -227,7 +227,9 @@ describe("ready-made motions", () => {
 		expect(frontAcross([flower], 0, 10).to).toBeCloseTo(212.2, 1);
 		const moved = withReadyMotions(DRAWINGS["what repeats and what rides"], [motionOf("rise")]);
 		const { groups } = buildDisplayList(moved, moved.animation.duration / 2);
-		expect(groups.find(({ id }) => id === bee.id)?.clips ?? []).toEqual([]);
+		const drawn = groups.find(({ shapeId }) => shapeId === bee.id);
+		expect(drawn).toBeDefined();
+		expect(drawn?.clips ?? []).toEqual([]);
 	});
 
 	it("has nothing to say, and doesn't fail, where there's nothing to move", () => {
