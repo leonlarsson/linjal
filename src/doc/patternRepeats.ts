@@ -72,6 +72,7 @@ const NEVER_REPEATS: Partial<Record<TKind, string>> = {
 	nuIndustrial: "Nu Industrial is laid out as one sheet, from edge to edge.",
 	ridgelines: "Ridgelines run from the horizon to the front, so top and bottom never meet.",
 	opArt: "Op art's warps bend one picture as a whole, so its edges never meet.",
+	guilloche: "A guilloche is composed as one picture, whose edges never meet.",
 	dither: "A dither is of one picture, whose edges never meet.",
 };
 

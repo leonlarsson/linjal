@@ -1275,10 +1275,13 @@ const itemsOfShape = (
 	};
 	const isEdgeOutside = (edge: TEdge, pad = 0) => isOutside(spotsOfEdge(edge), pad);
 
+	// Looked for only where one is filled.
+	const isFilled = shape.fill !== null || Object.values(shape.surfaces).some(Boolean);
+	const surfaces = isFilled ? topology.surfaces : [];
 	// A hairline under a fill is for surfaces side by side; a shape whose surfaces share no
 	// edge needs none, and would only be drawn that much larger by it.
 	const sides = new Set<string>();
-	const sharesSides = topology.surfaces.some((surface) =>
+	const sharesSides = surfaces.some((surface) =>
 		surface.boundary.some(({ edgeId }) => sides.size === sides.add(edgeId).size),
 	);
 	const fillWith = (paint: TPaint, path: TPath, box: IBounds, hasSeam = sharesSides) => {
@@ -1343,21 +1346,14 @@ const itemsOfShape = (
 	// surface with a fill of its own keeps it.
 	const facetColors =
 		shape.facets.enabled && shape.fill?.kind === "solid"
-			? facetColorsOf(
-					shape.fill.color,
-					topology.surfaces,
-					index,
-					shapeBox,
-					shape.facets,
-					facetLights,
-				)
+			? facetColorsOf(shape.fill.color, surfaces, index, shapeBox, shape.facets, facetLights)
 			: null;
 	// With detail, the light is worked out in pieces finer than the surfaces.
 	const facetPieces =
 		facetColors && shape.fill?.kind === "solid" && shape.facets.detail > 0
 			? facetPiecesOf(
 					shape.fill.color,
-					topology.surfaces.filter((surface) => !(surface.key in shape.surfaces)),
+					surfaces.filter((surface) => !(surface.key in shape.surfaces)),
 					index,
 					shapeBox,
 					shape.facets,
@@ -1365,7 +1361,7 @@ const itemsOfShape = (
 					shape.facets.detail,
 				)
 			: null;
-	for (const surface of topology.surfaces) {
+	for (const surface of surfaces) {
 		// A surface's own fill wins, and one kept empty stays empty over the shape's fill.
 		const hasOwn = surface.key in shape.surfaces;
 		const facetColor = hasOwn ? undefined : facetColors?.get(surface.key);

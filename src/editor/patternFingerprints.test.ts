@@ -1198,7 +1198,7 @@ const FINGERPRINTS: Record<string, string> = {
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 9;
+const FINGERPRINTS_VERSION = 10;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -2115,6 +2115,13 @@ const VERSION_8_GRIDS: [number, string][] = [
 	[1, "9df68e7047a1a0f4"],
 	[7, "54d6e49d49ba844b"],
 	[99, "2f950b37089c1da7"],
+];
+
+/** Grids of version 9 links, as they drew then: with Op art, before Guilloche. */
+const VERSION_9_GRIDS: [number, string][] = [
+	[1, "c6a7737ad570b907"],
+	[7, "54d6e49d49ba844b"],
+	[99, "523f09963ea56830"],
 ];
 
 /** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
@@ -3775,6 +3782,7 @@ describe("what links draw", () => {
 				[6, VERSION_6_GRIDS],
 				[7, VERSION_7_GRIDS],
 				[8, VERSION_8_GRIDS],
+				[9, VERSION_9_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(

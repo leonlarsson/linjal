@@ -50,6 +50,7 @@ const KINDS = [
 	"weave",
 	"oneLine",
 	"opArt",
+	"guilloche",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -114,6 +115,10 @@ describe("the settings only one kind goes by", () => {
 						"oneLine.companions",
 						"opArt.warps",
 						"opArt.tunnels",
+						"guilloche.rosettes",
+						"guilloche.ribbons",
+						"guilloche.borders",
+						"guilloche.fields",
 					].includes(path),
 			)
 			.sort();

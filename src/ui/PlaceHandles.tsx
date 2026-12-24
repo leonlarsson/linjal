@@ -9,7 +9,7 @@ import { Button, Segmented } from "./kit";
 
 import styles from "./PlaceHandles.module.css";
 
-/** A pattern's hotspots, peaks, orbs, shapes or warps placed by clicking the picture, while the mode for it is on. */
+/** A pattern's hotspots, peaks, orbs, shapes, warps, rosettes or ribbons placed by clicking the picture, while the mode for it is on. */
 export interface IPlacingOnPicture {
 	list: IPlacedList;
 	/** The pattern's margin: a place is a share of what's inside it. */
@@ -38,14 +38,14 @@ export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 	const { list, adding, onAddingChange, onDone } = placing;
 	const adds = list.adds?.filter((one) => !one.isEverywhere);
 	const added = adds?.find((one) => one.value === adding) ?? adds?.[0];
-	const name = (added?.label ?? list.name).toLowerCase();
+	const name = (added?.itemName ?? added?.label ?? list.name).toLowerCase();
 	const howToMove = list.withTip
 		? `Drag one to move it, or the diamond to change its ${list.tipName?.toLowerCase()}.`
 		: "Drag one to move it.";
 	return (
 		<div className={styles.bar}>
 			<span className={styles.words}>
-				{list.items.length < list.most
+				{(list.count ?? list.items.length) < list.most
 					? `Click the picture to add a ${name}. ${howToMove}`
 					: `That's ${list.most} ${list.names.toLowerCase()}, the most there can be. ${howToMove}`}
 			</span>

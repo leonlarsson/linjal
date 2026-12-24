@@ -559,7 +559,7 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
-	if (["nuIndustrial", "sashiko", "ridgelines", "opArt"].includes(settings.kind)) {
+	if (["nuIndustrial", "sashiko", "ridgelines", "opArt", "guilloche"].includes(settings.kind)) {
 		return null;
 	}
 	if (settings.kind === "oneLine") {
@@ -577,7 +577,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line and Op art flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art and Guilloche flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -712,7 +712,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 							? "At every size the line goes another way, so it can't grow a little."
 							: settings.kind === "opArt" && settings.variant === "tunnel"
 								? "A tunnel has a whole number of squares round it, so they can't grow a little."
-								: whyNoGrowing(settings),
+								: settings.kind === "guilloche"
+									? "Its lines close on themselves in whole numbers, so they can't grow a little. Use Flow."
+									: whyNoGrowing(settings),
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -789,7 +791,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 											? variant === "tunnel"
 												? "Flies on into the tunnel."
 												: "The figure slides on through its warps, which stay where they are."
-											: "Its ripples, stripes or light travel on.",
+											: kind === "guilloche"
+												? "The lines slide along their waves, neighboring rings against each other."
+												: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
@@ -811,7 +815,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 											(settings.opArt.inksBy === "turn"
 												? Math.max(settings.colors.length - 1, 1)
 												: 1)
-										: null,
+										: settings.kind === "guilloche"
+											? 12
+											: null,
 			whyOff: whyNoFlow,
 		},
 		1,

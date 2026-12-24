@@ -14,6 +14,15 @@ import { flushSync } from "react-dom";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
+import {
+	bandNameOf,
+	fieldNameOf,
+	rosetteNameOf,
+	type TBorder,
+	type TField,
+	type TRibbon,
+	type TRosette,
+} from "#/doc/patternGuillocheLook";
 import { shuffled, thrownFrom } from "#/doc/patternHolds";
 import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
 import { motifOf } from "#/doc/patternMotifs";
@@ -39,11 +48,15 @@ import type { TWarp } from "#/doc/patternOpArt";
 import { warpNameOf, withPlacesDealt } from "#/doc/patternOpArtLook";
 import {
 	AREA_SETTINGS,
+	BORDER_SETTINGS,
+	borderListOf,
 	COMPANION_SETTINGS,
 	CONNECTION_SETTINGS,
 	companionListOf,
 	companionNameOf,
 	dealtAsChosen,
+	FIELD_SETTINGS,
+	fieldListOf,
 	freeIdIn,
 	HOTSPOT_SETTINGS,
 	type IItemList,
@@ -68,6 +81,9 @@ import {
 	ownValueOf,
 	pickedIn,
 	placedListsOf,
+	RIBBON_SETTINGS,
+	ROSETTE_SETTINGS,
+	ribbonIdOf,
 	SASHIKO_MOTIFS_GROUP,
 	STRIPE_SETTINGS,
 	type TChosenMotif,
@@ -142,6 +158,7 @@ import { renderToCanvas } from "#/render/drawCanvas";
 import { BottomBar } from "./BottomBar";
 import { ColorSets } from "./ColorSets";
 import { ColorShares } from "./ColorShares";
+import { InkField, inkOfPart, partPathOf } from "./GuillocheParts";
 import { KeyToggle } from "./KeyButton";
 import {
 	Button,
@@ -257,6 +274,7 @@ const drawKindPicture = (
 				weave: DEFAULT_PATTERN.weave,
 				oneLine: DEFAULT_PATTERN.oneLine,
 				opArt: DEFAULT_PATTERN.opArt,
+				guilloche: DEFAULT_PATTERN.guilloche,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -882,7 +900,7 @@ interface IPlacingButtonsProps {
 
 /** The buttons of a list of things placed on the picture: one more, and placing them there by hand. */
 const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => {
-	const isFull = list.items.length >= list.most;
+	const isFull = (list.count ?? list.items.length) >= list.most;
 	const name = list.name.toLowerCase();
 	const { adds = [{ value: "", label: name, hint: undefined }] } = list;
 	const fullReason = `${list.most} ${list.names.toLowerCase()} at most`;
@@ -1209,6 +1227,10 @@ interface IPlacedRowsProps<T extends { id: string; isPlaced: boolean }>
 	sampleOf: (item: T) => ReactNode;
 	/** The pattern they're in, for settings of theirs that may do nothing because of the rest of it. */
 	whole?: TPatternSettings;
+	/** Which one is picked, where the picture has several handles to each. */
+	idOf?: (pickedId: string) => string;
+	/** Fields of the one picked besides its settings, under them. */
+	moreOf?: (item: T, name: string, onChange: (item: T) => void) => ReactNode;
 	onItemsChange: (items: T[]) => void;
 }
 
@@ -1225,11 +1247,15 @@ const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
 	textOf,
 	sampleOf,
 	whole,
+	idOf = (id) => id,
+	moreOf,
 	keyOf,
 	onChange,
 	onItemsChange,
 }: IPlacedRowsProps<T>) => {
-	const { pickedId, setPickedId } = usePickedPlace(places);
+	const { pickedId: pickedHandle, setPickedId } = usePickedPlace(places);
+	const pickedId = pickedHandle && idOf(pickedHandle);
+	const changeItem = (next: T) => onItemsChange(withItem(items, { ...next, isPlaced: true }));
 	const last = pickedIn(items, pickedId);
 	const picked = isFolded && !places?.isOn && last?.id !== pickedId ? undefined : last;
 	return (
@@ -1274,9 +1300,11 @@ const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
 								settings={itemSettings.filter((one) => !isFolded || !one.isUnderAll)}
 								whole={whole}
 								keyOf={keyOf}
-								onChange={(next) => onItemsChange(withItem(items, { ...next, isPlaced: true }))}
+								onChange={changeItem}
 							/>
 						)}
+
+						{item === picked && moreOf?.(picked, name.toLowerCase(), changeItem)}
 					</OwnedFields>
 				);
 			})}
@@ -1325,12 +1353,14 @@ const COMPANION_PATHS: Record<TLineCompanion["style"], string> = {
 interface ILineSampleProps {
 	path: string;
 	colors: string[];
+	/** What it's drawn in, where that isn't the first color. */
+	ink?: string;
 }
 
-const LineSample = ({ path, colors }: ILineSampleProps) => (
+const LineSample = ({ path, colors, ink = markColorsOf(colors)[0] }: ILineSampleProps) => (
 	<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 		<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
-			<path d={path} fill="none" stroke={markColorsOf(colors)[0]} strokeLinejoin="round" />
+			<path d={path} fill="none" stroke={ink} strokeLinejoin="round" />
 		</svg>
 	</span>
 );
@@ -1460,6 +1490,111 @@ const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+type TGuillochePart = TRosette | TRibbon | TBorder | TField;
+
+/** Which colors a part of a guilloche is drawn in. */
+const inksOfPart =
+	(colors: string[]) =>
+	<T extends TGuillochePart>(part: T, name: string, onChange: (part: T) => void) => (
+		<InkField
+			name={name}
+			colors={colors}
+			inks={part.inks}
+			onChange={(inks) => onChange({ ...part, inks })}
+		/>
+	);
+
+/** A guilloche's rosettes, as a list, and the settings of the one picked. */
+const Rosettes = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, guilloche } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={guilloche.rosettes}
+			path="guilloche.rosettes"
+			itemSettings={ROSETTE_SETTINGS}
+			hint="Puts one more rosette where there's room for it, over those before it."
+			nameOf={rosetteNameOf}
+			textOf={({ petalCount, size }) => `${petalCount} petals, ${inPercent(size)}% wide`}
+			sampleOf={(one) => (
+				<LineSample path={partPathOf.rosette(one)} colors={colors} ink={inkOfPart(one, colors)} />
+			)}
+			whole={settings}
+			moreOf={inksOfPart(colors)}
+			onItemsChange={(rosettes) => rest.onChange({ guilloche: { ...guilloche, rosettes } })}
+		/>
+	);
+};
+
+/** A guilloche's ribbons, as a list, and the settings of the one picked: any of its places picks it. */
+const Ribbons = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, guilloche } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={guilloche.ribbons}
+			path="guilloche.ribbons"
+			itemSettings={RIBBON_SETTINGS}
+			hint="Runs one more ribbon from side to side, behind the rosettes."
+			idOf={ribbonIdOf}
+			nameOf={bandNameOf}
+			textOf={({ points, width }) => `${inPercent(width)}% wide, ${points.length} places`}
+			sampleOf={(one) => (
+				<LineSample path={partPathOf.band(one)} colors={colors} ink={inkOfPart(one, colors)} />
+			)}
+			whole={settings}
+			moreOf={inksOfPart(colors)}
+			onItemsChange={(ribbons) => rest.onChange({ guilloche: { ...guilloche, ribbons } })}
+		/>
+	);
+};
+
+/** The borders round a guilloche, as a list, and the settings of the one picked. */
+const GuillocheBorders = ({ settings, ...rest }: Omit<IOrbsProps, "list" | "places">) => {
+	const { colors, guilloche } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			list={borderListOf(settings)}
+			items={guilloche.borders}
+			path="guilloche.borders"
+			itemSettings={BORDER_SETTINGS}
+			hint="Puts one more border inside those there are."
+			nameOf={bandNameOf}
+			textOf={({ width, inset }) => `${inPercent(width)}% wide, ${inPercent(inset)}% in`}
+			sampleOf={(one) => (
+				<LineSample path={partPathOf.band(one)} colors={colors} ink={inkOfPart(one, colors)} />
+			)}
+			whole={settings}
+			moreOf={inksOfPart(colors)}
+			onItemsChange={(borders) => rest.onChange({ guilloche: { ...guilloche, borders } })}
+		/>
+	);
+};
+
+/** The fields behind a guilloche, as a list, and the settings of the one picked. */
+const GuillocheFields = ({ settings, ...rest }: Omit<IOrbsProps, "list" | "places">) => {
+	const { colors, guilloche } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			list={fieldListOf(settings)}
+			items={guilloche.fields}
+			path="guilloche.fields"
+			itemSettings={FIELD_SETTINGS}
+			hint="Lays one more field of fine lines behind everything, across the last one."
+			nameOf={fieldNameOf}
+			textOf={({ angle, strength }) => `${Math.round(angle)}°, ${inPercent(strength)}% strong`}
+			sampleOf={(one) => (
+				<LineSample path={partPathOf.field(one)} colors={colors} ink={inkOfPart(one, colors)} />
+			)}
+			whole={settings}
+			moreOf={inksOfPart(colors)}
+			onItemsChange={(fields) => rest.onChange({ guilloche: { ...guilloche, fields } })}
+		/>
+	);
+};
+
 /** The lists of things placed on the picture that every kind with them shows alike. */
 const PLACED_LISTS = {
 	landforms: Landforms,
@@ -1467,6 +1602,8 @@ const PLACED_LISTS = {
 	shapes: LineShapes,
 	tunnels: Tunnels,
 	warps: Warps,
+	rosettes: Rosettes,
+	ribbons: Ribbons,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -3104,6 +3241,8 @@ export const PatternSettings = ({
 
 						{!isAll && placedListIn("warps", true)}
 
+						{!isAll && placedListIn("rosettes", true)}
+
 						{isAll && (
 							<SeedField
 								hint={SEED_HINT}
@@ -3478,6 +3617,46 @@ export const PatternSettings = ({
 						>
 							{placedListIn("warps")}
 						</Group>
+					)}
+
+					{isAll && kind.id === "guilloche" && (
+						<>
+							<Group
+								title="Rosettes"
+								foldId="guilloche-rosettes"
+								isFolding
+								keywords="flower petals star wheel medallion center place"
+							>
+								{placedListIn("rosettes")}
+							</Group>
+
+							<Group
+								title="Ribbons"
+								foldId="guilloche-ribbons"
+								isFolding
+								keywords="band path wave place"
+							>
+								{placedListIn("ribbons")}
+							</Group>
+
+							<Group
+								title="Borders"
+								foldId="guilloche-borders"
+								isFolding
+								keywords="edge frame braid scallops corner"
+							>
+								<GuillocheBorders settings={settings} keyOf={keyOf} onChange={change} />
+							</Group>
+
+							<Group
+								title="Fields"
+								foldId="guilloche-fields"
+								isFolding
+								keywords="background waves moire net silk basket"
+							>
+								<GuillocheFields settings={settings} keyOf={keyOf} onChange={change} />
+							</Group>
+						</>
 					)}
 
 					{isAll &&

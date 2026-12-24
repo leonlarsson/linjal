@@ -1205,7 +1205,7 @@ const OwnPatternPage = () => {
 					adding: addingToPicture,
 					onAddingChange: setAddingToPicture,
 					onAdd: (x, y) => {
-						if (placedList.items.length < placedList.most) {
+						if ((placedList.count ?? placedList.items.length) < placedList.most) {
 							const { patch, id } = placedList.withAdded({ x, y }, addingToPicture ?? undefined);
 							changeSettings({ ...shownSettings, ...patch });
 							pickPlace(placedList.id, id);

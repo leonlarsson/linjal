@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { LARGEST_SIDE } from "#/doc/artboard";
 import { newDoc } from "#/doc/makers";
+import { partsOfStyle } from "#/doc/patternGuillocheLook";
 import { shuffled } from "#/doc/patternHolds";
 import { startingLandformsOf } from "#/doc/patternLandforms";
 import {
@@ -37,7 +38,7 @@ const SettingsSchema = PatternSchema.omit({ box: true });
  * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
  * into ones that draw what it drew, so no link out there changes.
  */
-export const PATTERN_LINK_VERSION = 9;
+export const PATTERN_LINK_VERSION = 10;
 
 /**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
@@ -242,8 +243,9 @@ const withoutUnused = (settings: TPatternSettings): object => {
 		Object.entries(settings).filter(
 			([key, value]) =>
 				!(LEFT_OUT_UNCHANGED as readonly string[]).includes(key) ||
-				// What a land without peaks of its own starts with goes by its style, so a link says it.
+				// What a land's peaks and a guilloche's parts are, left unsaid, goes by the style: a link says it.
 				(key === "ridgelines" && settings.kind === "ridgelines") ||
+				(key === "guilloche" && settings.kind === "guilloche") ||
 				JSON.stringify(value) !==
 					JSON.stringify(DEFAULT_PATTERN[key as (typeof LEFT_OUT_UNCHANGED)[number]]),
 		),
@@ -331,6 +333,9 @@ const version7To8 = (pattern: Record<string, unknown>) => pattern;
 /** Version 8 to 9 added Op art: again, only what's thrown changed. */
 const version8To9 = (pattern: Record<string, unknown>) => pattern;
 
+/** Version 9 to 10 added Guilloche: again, only what's thrown changed. */
+const version9To10 = (pattern: Record<string, unknown>) => pattern;
+
 /** A land whose link says nothing of its peaks and valleys has those its style starts with. */
 const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
 	const land = (pattern.ridgelines ?? {}) as Record<string, unknown>;
@@ -340,6 +345,15 @@ const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unk
 				...pattern,
 				ridgelines: { ...land, landforms: startingLandformsOf(String(pattern.variant ?? "")) },
 			};
+};
+
+/** A guilloche whose link names none of its parts has those its style is composed of. */
+const withPartsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
+	const guilloche = (pattern.guilloche ?? {}) as Record<string, unknown>;
+	const isSaid = ["fields", "ribbons", "rosettes", "borders"].some((list) => guilloche[list]);
+	return pattern.kind !== "guilloche" || typeof guilloche !== "object" || isSaid
+		? pattern
+		: { ...pattern, guilloche: { ...guilloche, ...partsOfStyle(String(pattern.variant ?? "")) } };
 };
 
 /** Each step from a version to the next that changed what the same settings draw, in order. */
@@ -353,6 +367,7 @@ const STEPS = [
 	version6To7,
 	version7To8,
 	version8To9,
+	version9To10,
 ];
 
 /**
@@ -367,10 +382,12 @@ const LAST_WITHOUT_KINDS = 2;
  * raises `PATTERN_LINK_VERSION` and adds its step here.
  */
 const olderToNow = (version: number, pattern: object): object =>
-	withLandformsSaid(
-		STEPS.slice(Math.max(version, 0)).reduce(
-			(settings, step) => step(settings),
-			pattern as Record<string, unknown>,
+	withPartsSaid(
+		withLandformsSaid(
+			STEPS.slice(Math.max(version, 0)).reduce(
+				(settings, step) => step(settings),
+				pattern as Record<string, unknown>,
+			),
 		),
 	);
 

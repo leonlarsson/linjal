@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "#/doc/check";
 import { buildDisplayList } from "#/doc/displayList";
+import { partsOfStyle } from "#/doc/patternGuillocheLook";
 import { randomPatternFor } from "#/doc/patternHolds";
 import { PATTERN_MOTIONS, startingTune } from "#/doc/patternMotion";
 import { ownPatch, ownSettingsOf } from "#/doc/patternOwnSettings";
@@ -47,6 +48,18 @@ describe("a pattern in a link", () => {
 		const finishes = [{ ...settings.weave.finishes[0], share: 0.1 }];
 		const spun = { ...picture, settings: { ...settings, weave: { ...settings.weave, finishes } } };
 		expect(patternFromLink(`#${patternToLink(spun)}`, FALLBACK)).toEqual(spun);
+	});
+
+	it("has a guilloche's parts by its style where it names none, and none where it says so", () => {
+		const opened = (guilloche?: object) => {
+			const pattern = { kind: "guilloche", variant: "dial", ...(guilloche && { guilloche }) };
+			const link = btoa(JSON.stringify({ v: PATTERN_LINK_VERSION, pattern }));
+			return patternFromLink(link, FALLBACK)?.settings.guilloche;
+		};
+		const { fields, ribbons, rosettes, borders } = partsOfStyle("dial");
+		expect(opened()).toMatchObject({ fields, ribbons, rosettes, borders });
+		expect(opened({ swell: 0.5 })).toMatchObject({ swell: 0.5, rosettes });
+		expect(opened({ rosettes: [] })).toMatchObject({ rosettes: [], ribbons: [] });
 	});
 
 	it("keeps every setting only one kind goes by, whatever it's set to", () => {
