@@ -21,6 +21,14 @@ export const retimeDoc = (doc: TDoc, factor: number): TDoc => {
 				...track,
 				keys: track.keys.map((key) => ({ ...key, time: retimed(key.time, factor) })),
 			})),
+			// What ready-made motions are made from, or they'd be as quick as before once made again.
+			...(doc.animation.readyMotions && {
+				readyMotions: doc.animation.readyMotions.map((motion) => ({
+					...motion,
+					length: Math.min(Math.max(motion.length * factor, 0.1), 60),
+					startTime: Math.min(motion.startTime * factor, 120),
+				})),
+			}),
 		},
 	};
 };

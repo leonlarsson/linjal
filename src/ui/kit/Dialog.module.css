@@ -208,6 +208,15 @@
 
 /* On a phone the footer takes the rows it needs, so no button's name is cut short. */
 @media (max-width: 600px) {
+	/* Beside the artwork there's no room for a column: it's a sheet under the artwork instead. */
+	.popup[data-aside][data-column] {
+		top: auto;
+		bottom: 8px;
+		left: 8px;
+		width: calc(100vw - 16px);
+		max-height: 58dvh;
+	}
+
 	.actions {
 		flex-wrap: wrap;
 	}
@@ -217,7 +226,8 @@
 	}
 
 	/* A splash has one button, which fits beside it. */
-	.popup[data-pictured] .footerAside {
+	.popup[data-pictured] .footerAside,
+	.popup[data-column] .footerAside {
 		flex-basis: auto;
 	}
 

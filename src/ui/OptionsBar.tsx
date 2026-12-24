@@ -23,6 +23,7 @@ import {
 	setPaintOfTarget,
 	type TGradient,
 } from "#/editor/gradientHandles";
+import { textOfLetters } from "#/editor/readyMotions";
 import { enteredGroupOf, type TToolId, useEditor } from "#/editor/store";
 import { canRepeat } from "#/editor/symmetry";
 import { toolOf } from "#/editor/tools";
@@ -126,7 +127,9 @@ const SelectOptions = () => {
 	// One text selected: its words are what there is to edit, not its points.
 	const only =
 		selectedIds.length === 1 ? shapes.find((shape) => shape.id === selectedIds[0]) : null;
-	const textId = only?.text && !only.isLocked ? only.id : null;
+	// The letters a ready-made motion took a text apart into are that text, too.
+	const wordId = useEditor((s) => textOfLetters(s)?.id ?? null);
+	const textId = only?.text && !only.isLocked ? only.id : wordId;
 	const groups = useEditor((s) => s.doc.groups);
 	const inside = useEditor((s) => enteredGroupOf(s));
 	const insideName = groups.find((group) => group.id === inside)?.name;

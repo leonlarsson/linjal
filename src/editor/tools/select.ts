@@ -10,6 +10,7 @@ import {
 	unitOf,
 } from "#/doc/groups";
 import { moveOrigin } from "#/doc/operations";
+import { wordOfLetters } from "#/doc/readyMotions/keepUp";
 import type { TDoc, TShape } from "#/doc/schema";
 import {
 	angleOf,
@@ -548,6 +549,14 @@ const onDown = (pointer: IPointer) => {
 	const id = hit.base.id;
 	// What a click takes: the group one step in around the shape, or the shape; with Ctrl, the shape.
 	const unit = unitOf(state.doc, hit.base, inside) ?? { groupId: null, shapeIds: [id] };
+	const letters =
+		pointer.clickCount >= 2 && !pointer.alt ? wordOfLetters(state.doc, [hit.base]) : null;
+	if (letters?.word.text && (unit.groupId === null || unit.groupId === letters.groupId)) {
+		// Double click on a letter a motion cut from a text: the text's words.
+		drag = null;
+		setTimeout(() => editText(letters.word.id), 0);
+		return;
+	}
 	if (pointer.clickCount >= 2 && !pointer.alt && unit.groupId !== null) {
 		// Double click on a group: into it, with what's under the pointer in there selected.
 		state.enterGroup(unit.groupId);

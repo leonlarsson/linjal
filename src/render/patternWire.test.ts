@@ -71,4 +71,19 @@ describe("handing lists from a worker to the page", () => {
 		expect(still.length).toBeGreaterThan(third.size * 0.7);
 		expect(still.length).toBeLessThan(third.size);
 	});
+
+	it("keeps outlines that are alike but not the same one apart, where that's asked", () => {
+		const list = listOf("contours");
+		const [group] = list.groups;
+		const [item] = group.items;
+		// The same outline twice, and another just like it.
+		const twice = { ...list, groups: [{ ...group, items: [item, item, structuredClone(item)] }] };
+		const pathsThrough = (pool?: TOutlinePool | null) =>
+			pathsOf(openedList(newListReceiver(pool)(structuredClone(newListSender()(twice)))));
+		const [first, second, alike] = pathsThrough(null);
+		expect(second).toBe(first);
+		expect(alike).not.toBe(first);
+		expect(alike).toEqual(first);
+		expect(new Set(pathsThrough()).size).toBe(1);
+	});
 });

@@ -2201,6 +2201,10 @@ export const setLoopLength = (seconds: number) => {
 						key.time = retimed(key.time, length / before);
 					}
 				}
+				for (const motion of doc.animation.readyMotions ?? []) {
+					motion.length = clamp((motion.length * length) / before, 0.1, 60);
+					motion.startTime = clamp((motion.startTime * length) / before, 0, 120);
+				}
 			}
 			doc.animation.duration = length;
 		},

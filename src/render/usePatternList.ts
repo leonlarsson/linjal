@@ -13,6 +13,7 @@ import {
 import { type IKeptList, newListReceiver, openedList, type TOutlinePool } from "./patternWire";
 import type { IPatternReply, IPatternRequest } from "./patternWorker";
 import { listOfPicture } from "./pictureList";
+import { isSmallDevice } from "./smallDevice";
 import { startPatternWorker } from "./startPatternWorker";
 
 type TFrames = ReturnType<typeof newLoopFrames<IKeptList>>;
@@ -47,11 +48,7 @@ const LOOP_REST_MS = 400;
 const HELD_WORKERS = 2;
 
 /** How much memory a loop's frames take at most: a phone, or a small computer, has less to give. */
-const mostBytesKept = () => {
-	const { deviceMemory = 8 } = navigator as { deviceMemory?: number };
-	const isSmall = deviceMemory <= 4 || window.matchMedia("(pointer: coarse)").matches;
-	return (isSmall ? 64 : 256) * 1024 * 1024;
-};
+const mostBytesKept = () => (isSmallDevice() ? 64 : 256) * 1024 * 1024;
 
 /**
  * What to draw for one pattern's picture (null for a grid, which draws its tiles itself). The

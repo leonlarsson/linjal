@@ -1,6 +1,7 @@
 import { type IFrameWork, type IMadeFrame, openFrame } from "./patternFrame";
 import { MOST_KEPT, MOST_KEPT_SMALL } from "./patternFrameStore";
 import { CannotMakeError, type IPatternPlayer, newPatternPlayer } from "./patternPlayer";
+import { isSmallDevice } from "./smallDevice";
 import { startPatternWorker } from "./startPatternWorker";
 import { openWorkerPool, WORKERS } from "./workerPool";
 
@@ -11,12 +12,6 @@ interface IJob {
 	work: IFrameWork;
 	isWanted: () => boolean;
 }
-
-/** A phone, a tablet, or a computer with little memory, where its browser says so. */
-const isSmallDevice = () => {
-	const { deviceMemory = 8 } = navigator as Navigator & { deviceMemory?: number };
-	return deviceMemory <= 4 || window.matchMedia("(pointer: coarse)").matches;
-};
 
 const canvasFor = (width: number, height: number) => {
 	const canvas = document.createElement("canvas");

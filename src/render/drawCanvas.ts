@@ -42,13 +42,23 @@ export const spareCanvas = (): HTMLCanvasElement =>
 		? (new OffscreenCanvas(1, 1) as unknown as HTMLCanvasElement)
 		: document.createElement("canvas");
 
+let isLikeThePage = typeof document !== "undefined";
+
+/**
+ * Has a worker draw on the canvases the page would, on the graphics card where there is one: for
+ * an export, whose frames are the same to the last pixel whoever draws them.
+ */
+export const drawAsOnPage = () => {
+	isLikeThePage = true;
+};
+
 /**
  * What draws on a spare canvas. A worker's are kept in the computer's memory, not the graphics
  * card's: what it draws is packed or handed over, and the card is left to the page. So is one
  * whose pixels are read (`isRead`), wherever it is.
  */
 const contextOf = (canvas: HTMLCanvasElement, isRead = false): TContext | null =>
-	typeof document === "undefined" || isRead
+	!isLikeThePage || isRead
 		? canvas.getContext("2d", { willReadFrequently: true })
 		: canvas.getContext("2d");
 

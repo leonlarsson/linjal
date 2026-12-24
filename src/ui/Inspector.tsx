@@ -18,6 +18,7 @@ import {
 } from "#/doc/operations";
 import { PATTERN_KINDS } from "#/doc/patterns";
 import { poseBackground, poseGroup, poseShape } from "#/doc/pose";
+import { readyMotionOf } from "#/doc/readyMotions";
 import {
 	DOCUMENT_ID,
 	type TBlend,
@@ -71,6 +72,13 @@ import {
 	shufflePattern,
 	useWhyNoPatternInside,
 } from "#/editor/patterns";
+import {
+	motionsOn,
+	openReadyMotions,
+	startingTarget,
+	useReadyMotionsCommandName,
+	whyNoReadyMotions,
+} from "#/editor/readyMotions";
 import {
 	editedShape,
 	type IPreferences,
@@ -562,6 +570,37 @@ const TrailSection = ({ follow, ids }: { follow: TFollow; ids: string[] }) => {
 					onChange={(blend) => change({ blend })}
 				/>
 			</More>
+		</Section>
+	);
+};
+
+/** The ready-made motions of what's selected, or of the whole drawing it's in, and the way to them. */
+const ReadyMotionsSection = () => {
+	const doc = useEditor((s) => s.doc);
+	const selection = useEditor((s) => s.selection);
+	const command = useReadyMotionsCommandName();
+	const { motions } = motionsOn({ doc, selection }, startingTarget({ doc, selection }));
+	const names = motions.map(({ motionId }) => readyMotionOf(motionId)?.name ?? motionId);
+	const whyNot = whyNoReadyMotions(doc);
+	return (
+		<Section title="Ready-made motion" id="ready-motions" keywords="animate preset logo loop">
+			<Hint>
+				{names.length > 0
+					? `It moves by ${names.join(" and ")}.`
+					: "See your drawing move in many ways, and pick one."}
+			</Hint>
+
+			<Actions>
+				<Button
+					size="sm"
+					icon="film"
+					disabled={whyNot !== null}
+					disabledReason={whyNot ?? undefined}
+					onClick={openReadyMotions}
+				>
+					{command}
+				</Button>
+			</Actions>
 		</Section>
 	);
 };
@@ -2301,6 +2340,8 @@ export const Inspector = () => {
 		} else {
 			content.motion = (
 				<>
+					<ReadyMotionsSection />
+
 					<FollowSection />
 
 					<TrailSectionOfSelection />
@@ -2340,7 +2381,13 @@ export const Inspector = () => {
 				)}
 			</>
 		);
-		if (!editing && !off.motion && followOfRiders(ridersOf({ doc, selection, enteredGroupId }))) {
+		if (!editing && motionsOn({ doc, selection }, "selection").motions.length > 0) {
+			marks.motion = "Has a ready-made motion";
+		} else if (
+			!editing &&
+			!off.motion &&
+			followOfRiders(ridersOf({ doc, selection, enteredGroupId }))
+		) {
 			marks.motion = "On a motion path";
 		}
 		if (

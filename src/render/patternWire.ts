@@ -220,8 +220,12 @@ const pooled = (pool: TOutlinePool, path: TFlatPath): TFlatPath => {
 	return path;
 };
 
-/** The page's end: one to each worker, given every list it sends in turn; `pool` is all of theirs. */
-export const newListReceiver = (pool: TOutlinePool = new Map()) => {
+/**
+ * The page's end: one to each worker, given every list it sends in turn; `pool` is all of theirs.
+ * Null for lists that are to come out just as they were made: outlines that are alike, but each
+ * its own, stay so.
+ */
+export const newListReceiver = (pool: TOutlinePool | null = new Map()) => {
 	let before: TKeptPath[] = [];
 	let groupsBefore: TKeptGroup[] = [];
 	return ({ list, paths, numbers, lengths, places }: ISentList): IKeptList => {
@@ -239,7 +243,7 @@ export const newListReceiver = (pool: TOutlinePool = new Map()) => {
 			const end = from + lengths[count++];
 			const flat = numbers.subarray(from, end);
 			from = end;
-			const kept = pooled(pool, flat);
+			const kept = pool ? pooled(pool, flat) : flat;
 			bytes += kept === flat ? flat.byteLength + BYTES_OF_ONE : 0;
 			return kept;
 		});

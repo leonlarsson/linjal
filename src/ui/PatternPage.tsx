@@ -410,6 +410,8 @@ interface IPreviewProps {
 	/** It moves: its loop, whose frames are made in turn and kept (`usePatternList()`). */
 	loop?: IPatternLoop;
 	isPlaying: boolean;
+	/** Something is open over it, as the export dialog: no more of its loop is made meanwhile. */
+	isHeld: boolean;
 	/** Hotspots or orbs are placed on it: a click adds one, and each has a handle. */
 	placing?: IPlacingOnPicture;
 	/** It's a tile that repeats: how many of its copies are looked at. */
@@ -424,6 +426,7 @@ const Preview = ({
 	player,
 	loop,
 	isPlaying,
+	isHeld,
 	placing,
 	tiles: tilesLook,
 }: IPreviewProps) => {
@@ -583,6 +586,7 @@ const Preview = ({
 	const canPaint = painter.canPaint && !copies && !isPlaying;
 	const list = usePatternList(picture, loop, {
 		isIdle: canPaint && !loop && (isFinished || painter.isHeavy),
+		rests: isHeld,
 	});
 	const isListHeavy = useMemo(() => list !== null && isHeavy(list), [list]);
 	const isPlainGrid = isGrid && !isFinished;
@@ -1168,7 +1172,7 @@ const SharedPatternShown = ({
 }: ISharedPatternShownProps) => {
 	const name = nameOfPicture(picture);
 	const whole = wholeSizeOf(picture);
-	const { playhead, setHeld, shownPicture, player, loop, isPlaying } = usePatternPlayback(
+	const { playhead, isHeld, setHeld, shownPicture, player, loop, isPlaying } = usePatternPlayback(
 		picture,
 		!prefersCalm(),
 	);
@@ -1216,6 +1220,7 @@ const SharedPatternShown = ({
 						player={player}
 						loop={loop}
 						isPlaying={isPlaying}
+						isHeld={isHeld}
 						tiles={look}
 					/>
 				</main>
@@ -1277,6 +1282,7 @@ const OwnPatternPage = () => {
 		playhead,
 		setTime,
 		setPlaying,
+		isHeld,
 		setHeld,
 		shownSettings,
 		shownPicture,
@@ -1918,6 +1924,7 @@ const OwnPatternPage = () => {
 							player={player}
 							loop={loop}
 							isPlaying={isPlaying}
+							isHeld={isHeld}
 							placing={placing}
 							tiles={tilesLook}
 						/>

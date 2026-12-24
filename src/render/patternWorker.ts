@@ -1,5 +1,6 @@
 import type { IPatternPicture } from "#/editor/patternLink";
 
+import { type IExportStart, newExportAnswerer, type TExportJob } from "./exportWork";
 import { type IPaintRequest, paintAsked } from "./paintPicture";
 import { type ISentList, newListSender } from "./patternWire";
 import { listOfPicture } from "./pictureList";
@@ -9,8 +10,9 @@ import type { IPoolRequest } from "./workerPool";
 /**
  * Makes a pattern's picture away from the page (`usePatternList()`): its shapes, then what
  * to draw, which a fine pattern takes a good part of a second over. The page only draws it.
- * What's drawn as well is made here too: small pictures of patterns (`smallPictures.ts`), and the
- * one in hand where that would hold the page up (`paintPicture.ts`).
+ * What's drawn as well is made here too: small pictures of patterns (`smallPictures.ts`), the
+ * one in hand where that would hold the page up (`paintPicture.ts`), and the frames of any
+ * document that's exported (`exportWork.ts`), by workers that do nothing else.
  */
 
 export interface IPatternRequest {
@@ -25,7 +27,12 @@ export interface IPatternReply {
 	list: ISentList | null;
 }
 
-type TRequest = IPatternRequest | IPaintRequest | IPoolRequest<TPictureWork>;
+type TRequest =
+	| IPatternRequest
+	| IPaintRequest
+	| IExportStart
+	| IPoolRequest<TPictureWork>
+	| IPoolRequest<TExportJob>;
 
 const scope = self as unknown as {
 	onmessage: ((event: MessageEvent<TRequest>) => void) | null;
@@ -33,10 +40,23 @@ const scope = self as unknown as {
 };
 
 let send = newListSender();
+let answerExport: ReturnType<typeof newExportAnswerer> | null = null;
 
 scope.onmessage = ({ data }) => {
+	if ("exporting" in data) {
+		answerExport = newExportAnswerer(data);
+		return;
+	}
 	if ("work" in data) {
-		void answerPictureWork(data, (reply, handedOver) => scope.postMessage(reply, handedOver));
+		if ("thing" in data.work) {
+			answerExport?.(data as IPoolRequest<TExportJob>, (reply, handedOver) =>
+				scope.postMessage(reply, handedOver),
+			);
+			return;
+		}
+		void answerPictureWork(data as IPoolRequest<TPictureWork>, (reply, handedOver) =>
+			scope.postMessage(reply, handedOver),
+		);
 		return;
 	}
 	if ("placing" in data) {
