@@ -620,6 +620,14 @@ const Preview = ({
 				stopAsking();
 			};
 		}
+		if (!list && !isGrid) {
+			// Its first frame is on its way: what's there stays until then, where the view has it.
+			const painted = painter.paintedNow();
+			if (painted?.width === whole.width && painted.height === whole.height) {
+				putMoved(ctx, [painted.whole, painted.window], placing);
+			}
+			return;
+		}
 		painter.forget();
 		if (list && isFinished && !copies) {
 			return drawRested(shown, list, placing, rested.current);
@@ -1302,7 +1310,7 @@ const OwnPatternPage = () => {
 	const [placingIn, setPlacingIn] = useState<IPlacedList["id"] | null>(null);
 	const placedList = grid.enabled
 		? undefined
-		: allPlacedOf(shownSettings).find((one) => one.id === placingIn);
+		: allPlacedOf(shownSettings, picture).find((one) => one.id === placingIn);
 	const [pickedPlaceIds, setPickedPlaceIds] = useState<IPicturePlaces["pickedIds"]>({});
 	const pickPlace = (list: IPlacedList["id"], id: string) =>
 		setPickedPlaceIds((ids) => ({ ...ids, [list]: id }));
@@ -1326,7 +1334,7 @@ const OwnPatternPage = () => {
 					adding,
 					onAddingChange: setAddingToPicture,
 					onAdd: (x, y) => {
-						if (placedList.items.length < placedList.most) {
+						if ((placedList.count ?? placedList.items.length) < placedList.most) {
 							const { patch, id } = placedList.withAdded(
 								{ x, y },
 								adding ?? undefined,

@@ -454,6 +454,8 @@ export interface IPresetAmount {
 	step: number;
 	suffix: string;
 	start: number;
+	/** What it starts at in these settings, where that isn't `start`. */
+	startOf?: (settings: TSettings) => number;
 	/**
 	 * The setting it is, when it's one of the pattern's own (Drift's reach), as the field shows
 	 * it from the setting and back; left out, it's in the preset's keyframes.
@@ -497,6 +499,12 @@ export interface IPatternMotionPreset {
 }
 
 type TPatternTrack = TPatternMotion["tracks"][number];
+
+/** The setting a preset moves in these settings. */
+const movedBy = (
+	{ property, propertyIn }: Pick<IPatternMotionPreset, "property" | "propertyIn">,
+	settings: TSettings,
+) => propertyIn?.(settings) ?? property;
 
 const isNear = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
@@ -611,7 +619,11 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
-	if (["nuIndustrial", "sashiko", "ridgelines", "isometricCity", "opArt"].includes(settings.kind)) {
+	if (
+		["nuIndustrial", "sashiko", "ridgelines", "isometricCity", "opArt", "guilloche"].includes(
+			settings.kind,
+		)
+	) {
 		return null;
 	}
 	if (settings.kind === "oneLine") {
@@ -632,7 +644,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city and Pixel land flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land and Guilloche flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -687,13 +699,15 @@ const going = (
 /** A preset that takes a setting out and back, by an amount `peakOf()` turns into its far value. */
 const swaying = (
 	preset: Omit<IPatternMotionPreset, "trackFor" | "tuneOf"> & { amount: IPresetAmount },
-	peakOf: (from: number, amount: number) => number,
+	peakOf: (from: number, amount: number, settings: TSettings) => number,
 	amountOf: (from: number, to: number) => number,
 ): IPatternMotionPreset => ({
 	...preset,
 	trackFor: (settings, duration, tune) => {
-		const from = settings[preset.property as keyof TSettings] as number;
-		return outAndBack(preset.property, from, peakOf(from, tune.amount), duration, tune.speed);
+		const property = movedBy(preset, settings);
+		const from = settingValue(settings, property) as number;
+		const to = peakOf(from, tune.amount, settings);
+		return outAndBack(property, from, to, duration, tune.speed);
 	},
 	tuneOf: (track, _settings, duration) => {
 		const read = outAndBackOf(track, duration);
@@ -796,7 +810,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						? "Each strand takes its next color from one end to the other, as if it were woven in."
 						: kind === "nuIndustrial"
 							? "A wipe across gives everything the next color, the background too."
-							: "Each color turns into the next, round and round.",
+							: kind === "guilloche"
+								? "The inks slide on along the lines, each into the next. The background stays."
+								: "Each color turns into the next, round and round.",
 			property: "colorOffset",
 			lengthFor: ({ kind, colors }) =>
 				patternKindOf(kind).turnsOwnColors ? colors.length * 3 : null,
@@ -805,7 +821,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "Its colors are its light. Use Day instead."
 					: !canTurnColors(settings)
 						? "Needs more colors to turn through."
-						: settings.kind === "oneLine" && settings.lineColor
+						: ["oneLine", "guilloche"].includes(settings.kind) && settings.lineColor
 							? "Line color makes it all one color."
 							: null,
 		},
@@ -816,7 +832,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			id: "breathe",
 			name: "Breathe",
 			hint: "Grows a little and comes back.",
+			hintOf: ({ kind }) =>
+				kind === "guilloche"
+					? "Petals and waves reach further out and settle again."
+					: "Grows a little and comes back.",
 			property: "size",
+			propertyIn: ({ kind }) => (kind === "guilloche" ? "guilloche.relief" : "size"),
+			lengthFor: ({ kind }) => (kind === "guilloche" ? 8 : null),
 			whyOff: (settings) =>
 				!usesOf(settings).includes("size")
 					? "This kind has no size."
@@ -828,7 +850,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 								? "A tunnel has a whole number of squares round it, so they can't grow a little."
 								: settings.kind === "pixelLand"
 									? "Its pixels are whole px, so they'd grow in jumps."
-									: whyNoGrowing(settings),
+									: settings.kind === "guilloche"
+										? null
+										: whyNoGrowing(settings),
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -837,9 +861,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 				step: 1,
 				suffix: "%",
 				start: 10,
+				startOf: ({ kind }) => (kind === "guilloche" ? 30 : 10),
 			},
 		},
-		(from, amount) => roundTo(from * (1 + amount / 100), 0.1),
+		(from, amount, { kind }) =>
+			kind === "guilloche"
+				? Math.min(roundTo(from * (1 + amount / 100), 0.01), 2)
+				: roundTo(from * (1 + amount / 100), 0.1),
 		(from, to) => Math.round((to / from - 1) * 100),
 	),
 	going(
@@ -911,7 +939,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 													: "The figure slides on through its warps, which stay where they are."
 												: kind === "pixelLand"
 													? "Water glints, clouds drift, stars twinkle, and birds and rain go by."
-													: "Its ripples, stripes or light travel on.",
+													: kind === "guilloche"
+														? "The lines slide along their waves, neighboring rings against each other, and light passes over them."
+														: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
@@ -929,7 +959,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 									? loopOfFlow(settings)
 									: settings.kind === "isometricCity"
 										? 20
-										: settings.kind === "pixelLand"
+										: ["pixelLand", "guilloche"].includes(settings.kind)
 											? 12
 											: // A repeat for each ink, slowly: a high contrast that hurries by flickers.
 												settings.kind === "opArt"
@@ -1085,21 +1115,22 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 	},
 ];
 
-/** The setting a preset moves in these settings. */
-const movedBy = ({ property, propertyIn }: IPatternMotionPreset, settings: TSettings) =>
-	propertyIn?.(settings) ?? property;
-
 /** A preset's speed and amount when it's first switched on. */
 export const startingTune = (preset: IPatternMotionPreset, settings: TSettings): IPresetTune => ({
 	speed: 1,
-	amount: preset.amount?.setting?.read(settings) ?? preset.amount?.start ?? 0,
+	amount:
+		preset.amount?.setting?.read(settings) ??
+		preset.amount?.startOf?.(settings) ??
+		preset.amount?.start ??
+		0,
 });
 
 /** The presets that are on in the motion, each with how it's set, by their ids. */
 export const presetsOn = (settings: TSettings, motion: TPatternMotion) => {
 	const on = new Map<string, IPresetTune>();
 	for (const preset of PATTERN_MOTIONS) {
-		const track = motion.tracks.find((one) => one.property === movedBy(preset, settings));
+		const property = movedBy(preset, settings);
+		const track = motion.tracks.find((one) => one.property === property);
 		const tune = track && preset.tuneOf(track, settings, motion.duration);
 		if (tune) {
 			on.set(preset.id, tune);
@@ -1108,14 +1139,18 @@ export const presetsOn = (settings: TSettings, motion: TPatternMotion) => {
 	return on;
 };
 
-/** Whether the motion has keyframes no preset made (someone's own, which a preset replaces). */
-export const hasOwnKeys = (settings: TSettings, motion: TPatternMotion) => {
-	const on = presetsOn(settings, motion);
-	const presetProperties = new Set(
+/** The settings the presets that are on move. */
+const propertiesOf = (on: Map<string, IPresetTune>, settings: TSettings) =>
+	new Set(
 		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) =>
 			movedBy(preset, settings),
 		),
 	);
+
+/** Whether the motion has keyframes no preset made (someone's own, which a preset replaces). */
+export const hasOwnKeys = (settings: TSettings, motion: TPatternMotion) => {
+	const on = presetsOn(settings, motion);
+	const presetProperties = propertiesOf(on, settings);
 	return motion.tracks.some((track) => !presetProperties.has(track.property));
 };
 
@@ -1145,9 +1180,7 @@ export const withMovedKept = <T extends TSettings>(
 	after: T,
 ): { settings: T; motion: TPatternMotion } => {
 	const on = presetsOn(before, motion);
-	const presetProperties = new Set(
-		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => movedBy(preset, before)),
-	);
+	const presetProperties = propertiesOf(on, before);
 	let settings = after;
 	for (const { property } of motion.tracks) {
 		const value = settingValue(before, property);
@@ -1211,9 +1244,7 @@ export const motionAfterThrow = (
 	keepsOwn: boolean,
 ): TPatternMotion => {
 	const on = presetsOn(before, motion);
-	const presetProperties = new Set(
-		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => movedBy(preset, before)),
-	);
+	const presetProperties = propertiesOf(on, before);
 	const isKept = (property: string) =>
 		JSON.stringify(settingValue(before, property)) ===
 		JSON.stringify(settingValue(after, property));

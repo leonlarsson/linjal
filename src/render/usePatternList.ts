@@ -37,6 +37,15 @@ const FRAME_WORKERS = Math.max(
 /** How far back from the playhead a frame already made may stand in for the one not made yet. */
 const STAND_IN_FRAMES = 24;
 
+/**
+ * How long a loop that's held has to stay the same before the rest of it is made: while something
+ * in it is dragged it's another loop at every step, and only the frame it's held on is looked at.
+ */
+const LOOP_REST_MS = 400;
+
+/** How many of those frames are made at a time: more would only be in each other's way. */
+const HELD_WORKERS = 2;
+
 /** How much memory a loop's frames take at most: a phone, or a small computer, has less to give. */
 const mostBytesKept = () => {
 	const { deviceMemory = 8 } = navigator as { deviceMemory?: number };
@@ -57,7 +66,10 @@ const mostBytesKept = () => {
  * playhead gets there, and as far apart as they can keep up with (`strideFor()`). What's made is
  * kept (`newLoopFrames()`), so the loop plays again from that alone. Until a frame is made, the
  * latest made just behind it is shown. It follows the loop's own clock, so only what draws the
- * list is drawn again for each frame; `picture` is then what it is at rest.
+ * list is drawn again for each frame; `picture` is then what it is at rest. While a setting is
+ * dragged each step is a loop of its own, left before its first frame is made: those are shown as
+ * they come, until the loop in hand has one, and one that's held makes no more than the frame it's
+ * held on until the settings rest.
  *
  * With `waits` nothing is made at once: the list is null until the worker's first is done, for
  * a place with a picture to show meanwhile (a gallery's tile, pointed at in passing). While it
@@ -88,8 +100,8 @@ export const usePatternList = (
 	const shown = useRef<number>(0);
 	const nextId = useRef(1);
 	/** The loop that plays and what's made of its frames, by their places, and which are being made. */
-	const playing = useRef<{ loop: IPatternLoop; frames: TFrames } | null>(null);
-	const making = useRef(new Map<number, { place: number; frames: TFrames }>());
+	const playing = useRef<{ loop: IPatternLoop; frames: TFrames; since: number } | null>(null);
+	const making = useRef(new Map<number, { place: number; frames: TFrames; isFirst: boolean }>());
 	const isResting = useRef(rests);
 	isResting.current = rests;
 	/** Starts the workers that make a loop's frames, once there's a worker at all. */
@@ -139,6 +151,11 @@ export const usePatternList = (
 			}
 			const { loop: from, frames } = played;
 			const runs = from.clock.isRunning() && !isResting.current;
+			const isChanging = !from.clock.isRunning() && since - played.since < LOOP_REST_MS;
+			const firsts = [...making.current.values()].filter((one) => one.isFirst);
+			if (isChanging && firsts.length >= HELD_WORKERS) {
+				return;
+			}
 			// A tenth is left over for what else the computer does.
 			const stride = strideFor((workers.current.length * 900) / frameTime.current);
 			const next = frames.next({
@@ -149,7 +166,7 @@ export const usePatternList = (
 				inHand: new Set(
 					[...making.current.values()].flatMap((one) => (one.frames === frames ? one.place : [])),
 				),
-				isOne: isResting.current,
+				isOne: isResting.current || isChanging,
 			});
 			// What can wait is made by no more workers than it takes to keep up: the rest of the
 			// computer is for showing what's there.
@@ -158,9 +175,9 @@ export const usePatternList = (
 			if (!next || (next.canWait && making.current.size >= enough)) {
 				return;
 			}
-			const { place } = next;
+			const { place, isFirst } = next;
 			const id = nextId.current++;
-			making.current.set(id, { place, frames });
+			making.current.set(id, { place, frames, isFirst });
 			busy.current.set(made, { id, since });
 			made.postMessage({
 				id,
@@ -201,10 +218,16 @@ export const usePatternList = (
 			if (frame) {
 				making.current.delete(id);
 				frameTime.current += (took - frameTime.current) * 0.2;
-				// Not one of a loop since left (a setting changed while it was made).
 				if (list && playing.current?.frames === frame.frames) {
 					frame.frames.keep(frame.place, list, list.bytes, frameNowOf(playing.current.loop));
 					showNearest();
+				} else if (list && playing.current && shownPlace.current === -1) {
+					// Of a loop since left (a setting changed while it was made): nearer to what's wanted
+					// than what's shown, while the loop in hand has nothing yet.
+					if (frame.isFirst && id > shown.current) {
+						shown.current = id;
+						setList(openedList(list));
+					}
 				}
 			} else {
 				const picture = asked.current.get(id);
@@ -264,7 +287,11 @@ export const usePatternList = (
 			return;
 		}
 		// Another loop (a setting changed): what was made of the last one is no use.
-		playing.current = { loop, frames: newLoopFrames(loop, mostBytesKept()) };
+		playing.current = {
+			loop,
+			frames: newLoopFrames(loop, mostBytesKept()),
+			since: performance.now(),
+		};
 		shownPlace.current = -1;
 		latest.current = null;
 		const follow = () => {
@@ -277,7 +304,10 @@ export const usePatternList = (
 		};
 		follow();
 		const stop = loop.clock.listen(follow);
+		// The rest of it, once it has stayed the same for that long.
+		const rest = window.setTimeout(pump, LOOP_REST_MS + 10);
 		return () => {
+			window.clearTimeout(rest);
 			stop();
 			playing.current = null;
 		};
