@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 
-import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { buildDisplayList, type IDisplayList, type IDrawGroup } from "#/doc/displayList";
 import { FINISH_LOOKS } from "#/doc/finishLooks";
 import {
 	finishColorsOf,
@@ -32,7 +32,8 @@ import { speckPixels } from "#/doc/specks";
 import { displayListToSvg } from "#/doc/svg";
 import type { IPatternPicture } from "#/editor/patternLink";
 import { docOfPicture, GridSchema, patternFromLink, patternToLink } from "#/editor/patternLink";
-import { lightnessOf } from "#/lib/color";
+import type { TPatternSettings } from "#/editor/patterns";
+import { lightnessOf, parseColor } from "#/lib/color";
 
 import { newListReceiver, newListSender, openedList } from "./patternWire";
 import { listOfPicture } from "./pictureList";
@@ -63,22 +64,25 @@ const drawn = (finishes: TFinish[]) =>
 const finishOf = (kind: TFinishKind, more: object = {}) =>
 	FinishSchema.parse({ ...newFinish([], kind), ...more });
 
-/** A finish of each kind as a link may write it, and what it draws. */
-const PINNED: [string, object, string][] = [
+const PALE = ["#f4efe6", "#d9cbb3", "#e8a33d"];
+const DARK = ["#101318", "#23262e", "#c9ff3b", "#5b1f4e"];
+
+/** A finish of each kind as a link may write it, what it draws, and over what where that matters. */
+const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 	["grain", { kind: "grain" }, "f20fce8330cb5c5f"],
 	[
 		"grain between two throws",
 		{ kind: "grain", size: 4, balance: 0.2, shift: 0.3 },
 		"a6bb1e0dda42ba32",
 	],
-	["misprint", { kind: "misprint" }, "345fd97a01102d6b"],
+	["misprint", { kind: "misprint" }, "b17d5769af1bcdee"],
 	[
 		"misprint in three inks, placed by hand",
 		{ kind: "misprint", inks: "three", plates: [{ id: "p1", x: 0.4, y: -0.7, turn: 1 }] },
-		"f8b54a394631104d",
+		"7101ff04b1d7e3a2",
 	],
-	["glow", { kind: "glow" }, "c8ec01c30287b8ec"],
-	["light", { kind: "light", lamps: [{ id: "l1" }] }, "5ac6f57abf6940ae"],
+	["glow", { kind: "glow" }, "64dd764327861a72"],
+	["light", { kind: "light", lamps: [{ id: "l1" }] }, "bbced7e0ed23548b"],
 	[
 		"light in dots, from a sheen and a window",
 		{
@@ -89,12 +93,12 @@ const PINNED: [string, object, string][] = [
 				{ id: "l2", shape: "window", x: 0.7, turn: 20 },
 			],
 		},
-		"3653668850311c2c",
+		"b9d1a668eb9b1e54",
 	],
 	[
 		"light in specks",
 		{ kind: "light", texture: "specks", lamps: [{ id: "l1" }] },
-		"ab91fedc43ecde20",
+		"88bd049981af3e93",
 	],
 	["wear", { kind: "wear" }, "dd0727e4905f1099"],
 	["folds", { kind: "folds" }, "3ab8912841fcc074"],
@@ -109,7 +113,29 @@ const PINNED: [string, object, string][] = [
 		},
 		"5048f360879b40ec",
 	],
+	// What goes by the picture itself: the paper under it, how much it shines and how dark it is.
+	[
+		"misprint of cells on dark paper",
+		{ kind: "misprint" },
+		"1e67402cbe16061d",
+		{ kind: "squares", colors: DARK },
+	],
+	[
+		"misprint of dots on their own ground",
+		{ kind: "misprint" },
+		"5e037244ca3ae415",
+		{ kind: "dots", colors: PALE },
+	],
+	["glow over a pale picture", { kind: "glow" }, "97b8adbad315a7c8", { colors: PALE }],
+	["wear over a dark picture", { kind: "wear" }, "fe4ad709ce3ea3b9", { colors: DARK }],
 ];
+
+/** The colors of what's filled plainly, each in its three channels. */
+const channelsIn = (groups: IDrawGroup[]) =>
+	groups
+		.flatMap((group) => group.items)
+		.flatMap(({ fill }) => (fill?.paint.kind === "solid" ? [parseColor(fill.paint.color)] : []))
+		.map(({ r, g, b }) => [r / 255, g / 255, b / 255]);
 
 describe("finishes", () => {
 	test("a pattern without any is drawn, and linked to, as it always was", () => {
@@ -182,9 +208,9 @@ describe("finishes", () => {
 
 	// Links hold finishes, so what one draws can't change under them: a change that fails this
 	// needs a new link version, as one to a kind does (`editor/patternFingerprints.test.ts`).
-	test.each(PINNED)("%s is drawn as it always was", (_, more, fingerprint) => {
+	test.each(PINNED)("%s is drawn as it always was", (_, more, fingerprint, of) => {
 		const finish = FinishSchema.parse({ id: "f1", ...more });
-		const settings = { ...DEFAULT_PATTERN, kind: "arches" as const, finishes: [finish] };
+		const settings = { ...DEFAULT_PATTERN, kind: "arches" as const, ...of, finishes: [finish] };
 		const list = listOfPicture(pictureOf([], { settings }));
 		const hash = createHash("sha256").update(
 			drawnOf(list).replace(
@@ -199,6 +225,71 @@ describe("finishes", () => {
 			}
 		}
 		expect(hash.digest("hex").slice(0, 16)).toBe(fingerprint);
+	});
+
+	test.each([
+		["own", PALE],
+		["own", DARK],
+		["three", PALE],
+		["three", DARK],
+	])("plates of %s inks in their places are the picture again", (inks, colors) => {
+		const settings = { ...DEFAULT_PATTERN, kind: "arches" as const, colors };
+		const finish = finishOf("misprint", { inks, plates: [{ id: "p1", x: 0, y: 0 }] });
+		const wanted = channelsIn(listOfPicture(pictureOf([], { settings })).groups);
+		const { groups } = listOfPicture(
+			pictureOf([], { settings: { ...settings, finishes: [finish] } }),
+		);
+		const [paper] = channelsIn(groups.splice(0, 1));
+		const plates = [...new Set(groups.map((group) => group.layers?.at(0)))].flatMap((layer) => {
+			// The first of a plate is what's under its ink all over.
+			const printed = channelsIn(groups.filter((group) => group.layers?.at(0) === layer).slice(1));
+			return (layer?.prints ?? [null]).map((print) =>
+				printed.map((color) =>
+					color.map((value, i) => {
+						const at = value * ((print?.curves[i].length ?? 1) - 1);
+						const [from, to] = [Math.floor(at), Math.ceil(at)].map((k) => print?.curves[i][k] ?? 0);
+						return print ? from + (to - from) * (at % 1) : value;
+					}),
+				),
+			);
+		});
+		expect(plates.length).toBeGreaterThan(1);
+		const isDark = groups[0].layers?.at(0)?.blend === "screen";
+		wanted.forEach((color, k) => {
+			color.forEach((value, i) => {
+				const mixed = plates.reduce(
+					(made, plate) => (isDark ? 1 - (1 - made) * (1 - plate[k][i]) : made * plate[k][i]),
+					paper[i],
+				);
+				expect(Math.abs(mixed - value)).toBeLessThan(0.035);
+			});
+		});
+	});
+
+	test("the inks and the paper stay as they are while the colors turn", () => {
+		for (const [inks, kind] of [
+			["own", "squares"],
+			["three", "arches"],
+		] as const) {
+			const pressAt = (colorOffset: number) => {
+				const of = { kind, coloring: "palette" as const, colors: [...PALE, ...DARK], colorOffset };
+				const finishes = [finishOf("misprint", { inks })];
+				const { groups } = listOfPicture(
+					pictureOf([], { settings: { ...DEFAULT_PATTERN, ...of, finishes } }),
+				);
+				const plates = new Map(
+					groups.flatMap(({ layers = [] }) => layers.map((one) => [one.id, one])),
+				);
+				return JSON.stringify([
+					channelsIn(groups.slice(0, 1)),
+					[...plates.values()].map(({ blend, prints }) => ({ blend, prints })),
+				]);
+			};
+			const atRest = pressAt(0);
+			for (const turned of [0.07, 0.21, 0.5, 0.83]) {
+				expect(pressAt(turned)).toBe(atRest);
+			}
+		}
 	});
 
 	test("a second of every kind shows, and a list takes no more than it holds", () => {
@@ -235,13 +326,16 @@ describe("finishes", () => {
 		}
 	});
 
-	test("a misprint is never on paper darker than what's printed on it, which would be lost", () => {
-		const finish = newFinish([], "misprint");
-		// Clouds in a pale sky.
-		const settings = { ...randomPattern(39, "pixelLand"), finishes: [finish] };
-		const { groups } = listOfPicture(pictureOf([], { settings }));
-		const paper = groups[0].items[0].fill?.paint;
-		const under = listOfPicture(pictureOf([], { settings: { ...settings, finishes: [] } })).groups;
+	test("a misprint is never on paper that something printed on it would be lost on", () => {
+		const paperOf = (settings: TPatternSettings) => {
+			const finishes = [newFinish([], "misprint")];
+			const { groups } = listOfPicture(pictureOf([], { settings: { ...settings, finishes } }));
+			const paint = groups[0].items[0].fill?.paint;
+			return paint?.kind === "solid" ? lightnessOf(paint.color) : Number.NaN;
+		};
+		// Clouds in a pale sky: ink only darkens.
+		const land = { ...DEFAULT_PATTERN, ...randomPattern(39, "pixelLand") };
+		const under = listOfPicture(pictureOf([], { settings: land })).groups;
 		const lightest = Math.max(
 			...under.flatMap(({ items }) =>
 				items.map(({ fill, stroke }) => {
@@ -251,7 +345,10 @@ describe("finishes", () => {
 			),
 		);
 		expect(lightest).toBeGreaterThan(0.9);
-		expect(paper?.kind === "solid" && lightnessOf(paper.color)).toBeGreaterThan(lightest - 0.1);
+		expect(paperOf(land)).toBeGreaterThan(lightest - 0.1);
+		// Black dots on a dark ground: pale ink only lightens.
+		const colors = ["#34395a", "#05060a", "#c9ff3b"];
+		expect(paperOf({ ...DEFAULT_PATTERN, kind: "dots", colors })).toBeLessThan(0.15);
 	});
 
 	test("only what a changed finish made anew is handed over again", () => {

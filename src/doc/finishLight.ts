@@ -117,12 +117,33 @@ const shadeAt = (sheet: IFinishSheet, { lamps }: TLight) => {
 		lights.reduce((left, { at, strength }) => left * (1 - clamp(at(x, y) * strength, 0, 1)), 1);
 };
 
-/** Dots on a slanted grid, each as large as the shade there is deep. */
-const DOT_SIZES = 28;
-const dotsOf = (sheet: IFinishSheet, finish: TLight): TPath => {
+/** How much light falls on a place from every lamp, 0 to 1, falling off sooner than its shade does. */
+const litAt = (sheet: IFinishSheet, { lamps }: TLight) => {
+	const lights = lamps
+		.filter((lamp) => lamp.shape !== "window")
+		.map((lamp) => ({ at: lightAt(sheet, lamp), strength: lamp.strength }));
+	return (x: number, y: number) =>
+		clamp(
+			lights.reduce((sum, { at, strength }) => sum + at(x, y) ** 2 * strength, 0),
+			0,
+			1,
+		);
+};
+
+/**
+ * Dots on a slanted grid, each as large as `coverAt` says its square is covered. Those of the
+ * light lie between those of the shade.
+ */
+const DOT_SIZES = 72;
+const dotsOf = (
+	sheet: IFinishSheet,
+	finish: TLight,
+	coverAt: (x: number, y: number) => number,
+	isBetween = false,
+): TPath => {
 	const { box, unit } = sheet;
 	const apart = Math.max(finish.textureSize * unit * 4, 2);
-	const at = shadeAt(sheet, finish);
+	const by = isBetween ? 0.5 : 0;
 	const way = degToRad(45);
 	const [cos, sin] = [Math.cos(way), Math.sin(way)];
 	const [cx, cy] = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
@@ -130,7 +151,7 @@ const dotsOf = (sheet: IFinishSheet, finish: TLight): TPath => {
 	const bySize: number[][] = Array.from({ length: DOT_SIZES + 1 }, () => []);
 	for (let row = -half; row <= half; row++) {
 		for (let column = -half; column <= half; column++) {
-			const [u, v] = [column * apart, row * apart];
+			const [u, v] = [(column + by) * apart, (row + by) * apart];
 			const [x, y] = [cx + u * cos - v * sin, cy + u * sin + v * cos];
 			if (
 				x < box.minX - apart ||
@@ -141,8 +162,8 @@ const dotsOf = (sheet: IFinishSheet, finish: TLight): TPath => {
 				continue;
 			}
 			// The share of its square a dot covers goes by its size squared.
-			const size = Math.round(Math.sqrt(at(x, y) * finish.shade) * DOT_SIZES);
-			if (size > 2) {
+			const size = Math.round(Math.sqrt(coverAt(x, y)) * DOT_SIZES);
+			if (size > DOT_SIZES * 0.08) {
 				bySize[size].push(x, y);
 			}
 		}
@@ -200,7 +221,8 @@ export const lightOver = (finish: TLight, sheet: IFinishSheet): IDrawGroup[] => 
 				),
 			);
 		} else if (finish.texture === "dots") {
-			const dots = dotsOf(sheet, finish);
+			const at = shadeAt(sheet, finish);
+			const dots = dotsOf(sheet, finish, (x, y) => at(x, y) * finish.shade);
 			if (dots.length > 0) {
 				made.push(
 					laid(sheet, `${finish.id}-shade`, [{ ...filled(dots, finish.shadeColor), clip: all }], {
@@ -215,49 +237,80 @@ export const lightOver = (finish: TLight, sheet: IFinishSheet): IDrawGroup[] => 
 				seed: finish.seed,
 				color: finish.shadeColor,
 				size: Math.max(finish.textureSize * sheet.unit, 0.75) / SPECK_ACROSS,
-				step: 12 * sheet.unit,
-				depths: 16,
+				step: 9 * sheet.unit,
+				depths: 24,
+				wanders: 24 * sheet.unit,
 				coverAt: (x, y) => at(x, y) * finish.shade,
 			});
 			// The depths lie over each other: as one group, they're put together before it darkens.
 			made.push(laid(sheet, `${finish.id}-shade`, items, { blend: "multiply" }));
 		}
 	}
-	// What the light itself adds: its color, strongest where it falls straight on.
+	// Shade in dots or specks hides in the dark, so there the light is drawn in them too: pale ones,
+	// thickest where it falls, which in turn hide where the picture's light.
+	const pale = finish.lamps.find((lamp) => lamp.shape !== "window")?.color;
+	if (pale && finish.shade > 0 && finish.texture !== "smooth") {
+		const lit = litAt(sheet, finish);
+		const items =
+			finish.texture === "dots"
+				? [dotsOf(sheet, finish, (x, y) => lit(x, y) * finish.shade * 0.4, true)]
+						.filter((dots) => dots.length > 0)
+						.map((dots) => ({ ...filled(dots, withAlpha(pale, 0.34)), clip: all }))
+				: strewn(sheet, {
+						tile: "fine",
+						seed: finish.seed + 1,
+						color: withAlpha(pale, 0.62),
+						size: Math.max(finish.textureSize * sheet.unit, 0.75) / SPECK_ACROSS,
+						step: 9 * sheet.unit,
+						depths: 24,
+						wanders: 24 * sheet.unit,
+						coverAt: (x, y) => lit(x, y) * finish.shade * 0.15,
+					});
+		made.push(laid(sheet, `${finish.id}-pale`, items, { blend: "screen" }));
+	}
+	// What the light itself adds: its color, strongest where it falls straight on. Over what's dark
+	// that's nothing, but for the little any surface throws back.
 	for (const lamp of finish.lamps) {
 		if (lamp.strength <= 0) {
 			continue;
 		}
 		const glint = lamp.strength * 0.28;
+		const thrownBack = withAlpha(lamp.color, clamp(lamp.strength * 0.11, 0, 1));
+		if (lamp.shape === "window") {
+			const panes = panesOf(sheet, lamp);
+			for (const [name, blend, color] of [
+				["light", "overlay", withAlpha(lamp.color, clamp(glint, 0, 1))],
+				["sheen", "screen", thrownBack],
+			] as const) {
+				const layer: IDrawLayer = {
+					id: `${sheet.id}:${finish.id}:${lamp.id}-${name}`,
+					opacity: 1,
+					blend,
+					blur: 10 * sheet.unit,
+					clips: sheetCut(sheet),
+				};
+				made.push(
+					laid(sheet, `${finish.id}-${lamp.id}-${name}`, [filled(panes, color)], {
+						layers: [layer],
+					}),
+				);
+			}
+			continue;
+		}
+		const nearer = { ...lamp, reach: lamp.reach * 0.8 };
 		made.push(
-			lamp.shape === "window"
-				? laid(
-						sheet,
-						`${finish.id}-${lamp.id}-light`,
-						[filled(panesOf(sheet, lamp), withAlpha(lamp.color, clamp(glint, 0, 1)))],
-						{
-							layers: [
-								{
-									id: `${sheet.id}:${finish.id}:${lamp.id}-light`,
-									opacity: 1,
-									blend: "overlay",
-									blur: 10 * sheet.unit,
-									clips: sheetCut(sheet),
-								},
-							],
-						},
-					)
-				: laid(
-						sheet,
-						`${finish.id}-${lamp.id}-light`,
-						[
-							filled(
-								all,
-								paintOfLamp(sheet, { ...lamp, reach: lamp.reach * 0.8 }, lamp.color, glint),
-							),
-						],
-						{ blend: "overlay" },
-					),
+			laid(
+				sheet,
+				`${finish.id}-${lamp.id}-light`,
+				[filled(all, paintOfLamp(sheet, nearer, lamp.color, glint))],
+				{ blend: "overlay" },
+			),
+			laid(
+				sheet,
+				`${finish.id}-${lamp.id}-sheen`,
+				[filled(all, paintOfLamp(sheet, nearer, lamp.color, lamp.strength * 0.05))],
+				{ blend: "screen" },
+			),
 		);
 	}
 	return made;

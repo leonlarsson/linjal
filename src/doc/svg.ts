@@ -1,7 +1,13 @@
 import { splitAlpha } from "#/lib/color";
 import { isIdentity, round, type TMatrix } from "#/lib/math";
 
-import { type IDisplayList, type IDrawGroup, type IDrawItem, MITER_LIMIT } from "./displayList";
+import {
+	type IDisplayList,
+	type IDrawGroup,
+	type IDrawItem,
+	type IPrint,
+	MITER_LIMIT,
+} from "./displayList";
 import { GRAIN_TILE, grainDataUrl } from "./grain";
 import { conicWedges, type TResolvedPaint } from "./paint";
 import { pathToSvg } from "./path";
@@ -241,6 +247,19 @@ const blurFilter = (blur: number, list: IDisplayList, definitions: Definitions) 
 	);
 };
 
+/** What brings a print's colors out: a curve each for red, green and blue. */
+const curvesFilter = ({ curves }: IPrint, list: IDisplayList, definitions: Definitions) => {
+	const funcs = curves.map(
+		(values, i) => `<feFunc${"RGB"[i]} type="table" tableValues="${values.map(n).join(" ")}"/>`,
+	);
+	// A tenth of the picture past its edges, for what's printed out of place.
+	return definitions.add(
+		"filter",
+		`filterUnits="userSpaceOnUse" x="${n(-list.width * 0.1)}" y="${n(-list.height * 0.1)}" width="${n(list.width * 1.2)}" height="${n(list.height * 1.2)}" color-interpolation-filters="sRGB"`,
+		`<feComponentTransfer>${funcs.join("")}</feComponentTransfer>`,
+	);
+};
+
 /**
  * The shapes in order, as parts. Neighbours that share a group drawn as one (`layers[depth]`)
  * are one part: a `<g>` that fades and blends everything in it together.
@@ -283,8 +302,19 @@ const partsOf = (
 			layer.blur ? ` filter="url(#${blurFilter(layer.blur, list, definitions)})"` : "",
 			...cuts.slice(0, 1),
 		].join("");
-		const cut = cuts.slice(1).reduce((within, by) => `<g${by}>${within}</g>`, inside);
-		parts.push(`<g${attributes}>${cut}</g>`);
+		const cutBy = (drawn: string) =>
+			cuts.slice(1).reduce((within, by) => `<g${by}>${within}</g>`, drawn);
+		if (layer.prints) {
+			// The picture is written once, and each print of it refers to that.
+			const picture = definitions.add("g", "", inside);
+			for (const print of layer.prints) {
+				const filter = curvesFilter(print, list, definitions);
+				const printed = `<use href="#${picture}" filter="url(#${filter})"${matrixAttribute(print.matrix)}/>`;
+				parts.push(`<g${attributes}>${cutBy(printed)}</g>`);
+			}
+		} else {
+			parts.push(`<g${attributes}>${cutBy(inside)}</g>`);
+		}
 		at = end;
 	}
 	return parts;

@@ -191,7 +191,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - Moving frames cost what they draw. Where a change draws two pictures over each other, draw the lower only while it shows.
 
 **Finishes (what lies over any kind)**
-- **A new kind is looked at under a few looks too** (Zine print, Night glow, Old poster): a finish works on what's drawn, so a kind that draws in a way none did before (a new paint, thousands of gradients, a ground made of many shapes) can come out wrong or slow there and nowhere else. A misprint finds the ground as the lowest shape that covers the picture in one color; a kind without one is printed on white.
+- **A new kind is looked at under a few looks too** (Zine print, Night glow, Old poster): a finish works on what's drawn, so a kind that draws in a way none did before (a new paint, thousands of gradients, a ground made of many shapes) can come out wrong or slow there and nowhere else. A misprint finds the ground as the lowest shape that covers the picture in one color, and in a kind without one goes by what's seen between its marks. Look at it on a pale color set and on a dark one.
+- A finish that goes by the picture (its paper, how much it glows) has to change with it little by little. Whatever changes over at once (which plate a color is on, which paper is under it) shows as cracks across a shaded hill, or as a jump in the middle of a loop.
+- Try a look on a dozen random patterns and not only on examples: those that came out wrong were a yellow ground taken for paper, dots with no ground and a shaded relief, none of them in the examples.
 - Grain made by drawing at random is mush when it's small and gravel when it's large. Each speck needs a size and an edge, and its size has to go by the picture, not by its pixels.
 - What's worn or stippled in a repeated tile shows the tile. Strew by a cover that changes across the page and keep every large thing out of the tile itself.
 - A finish laid over a moving pattern has to be made once, not once a frame: keep it by all it goes by.

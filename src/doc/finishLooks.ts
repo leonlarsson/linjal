@@ -27,7 +27,7 @@ export const FINISH_LOOKS: IFinishLook[] = [
 		{ id: "wear1", kind: "wear", amount: 0.1, size: 5, patchiness: 0.3, edges: 0 },
 	]),
 	look("halftone", "Halftone", "Shaded in printed dots, larger where it's darker.", [
-		{ id: "misprint1", kind: "misprint", shift: 3 },
+		{ id: "misprint1", kind: "misprint", shift: 3, inks: "three" },
 		{
 			id: "light1",
 			kind: "light",
@@ -57,10 +57,11 @@ export const FINISH_LOOKS: IFinishLook[] = [
 		{
 			id: "light1",
 			kind: "light",
-			shade: 0.5,
-			shadeColor: "#1d1838",
+			shade: 0.62,
+			shadeColor: "#28306e",
 			lamps: [
 				{ id: "l1", shape: "window", x: 0.56, y: 0.48, reach: 0.44, turn: 8, color: "#ffe2b0" },
+				{ id: "l2", x: 0.6, y: 0.62, reach: 0.95, strength: 0.32, color: "#ffc98a" },
 			],
 		},
 		{ id: "grain1", kind: "grain", strength: 0.25 },
@@ -69,9 +70,9 @@ export const FINISH_LOOKS: IFinishLook[] = [
 		{
 			id: "light1",
 			kind: "light",
-			shade: 0.62,
-			shadeColor: "#0e0a2a",
-			lamps: [{ id: "l1", x: 0.5, y: 0.45, reach: 0.95, strength: 1.1, color: "#c4b8ff" }],
+			shade: 0.9,
+			shadeColor: "#17125c",
+			lamps: [{ id: "l1", x: 0.5, y: 0.45, reach: 0.8, strength: 0.42, color: "#b9c2ff" }],
 		},
 		{ id: "glow1", kind: "glow", strength: 0.85, reach: 70, from: 0.55 },
 		{ id: "grain1", kind: "grain", strength: 0.2, size: 1.3, balance: 0.3 },

@@ -5,6 +5,7 @@ import {
 	type ILayerKeep,
 	newLayerKeep,
 	nextLayerFrame,
+	spareCanvas,
 	wholeLookOf,
 } from "./drawCanvas";
 
@@ -17,20 +18,21 @@ import {
  */
 
 /** Where a picture is put in a canvas: its corner and how many of the canvas's pixels one of its is. */
-interface IPlacing {
+export interface IPlacing {
 	x: number;
 	y: number;
 	scale: number;
 }
 
-interface IDrawn {
-	canvas: HTMLCanvasElement;
+export interface IDrawn {
+	canvas: CanvasImageSource;
 	placing: IPlacing;
 }
 
-export interface IRestedDrawing {
+/** What's kept from one drawing to the next of a picture that holds still while parts of it change. */
+export interface ISteadyDrawing {
 	keep: ILayerKeep;
-	/** What the canvas shows, sharp, and where the picture was then. */
+	/** What was drawn last, and where the picture was then. */
 	list: IDisplayList | null;
 	placing: IPlacing;
 	size: string;
@@ -38,6 +40,9 @@ export interface IRestedDrawing {
 	alike: number;
 	/** The canvas with only that many groups on it, where they've been the same twice. */
 	base: (IDrawn & { count: number }) | null;
+}
+
+export interface IRestedDrawing extends ISteadyDrawing {
 	/** The canvas as it was when the view began to move, and the last that held the whole picture. */
 	window: IDrawn | null;
 	whole: IDrawn | null;
@@ -49,13 +54,17 @@ export interface IRestedDrawing {
 	isCoarse: boolean;
 }
 
-export const newRestedDrawing = (): IRestedDrawing => ({
+export const newSteadyDrawing = (): ISteadyDrawing => ({
 	keep: newLayerKeep(),
 	list: null,
 	placing: { x: 0, y: 0, scale: 1 },
 	size: "",
 	alike: 0,
 	base: null,
+});
+
+export const newRestedDrawing = (): IRestedDrawing => ({
+	...newSteadyDrawing(),
 	window: null,
 	whole: null,
 	took: 0,
@@ -65,29 +74,35 @@ export const newRestedDrawing = (): IRestedDrawing => ({
 });
 
 /** How long the view has to hold still to be drawn sharp. */
-const REST_MS = 140;
+export const REST_MS = 140;
 
 /** Drawing that holds the page up longer than this is done coarse while the picture changes. */
-const SLOW_MS = 150;
+export const SLOW_MS = 150;
 /** Lists that come no further apart than this are a picture that's changing. */
 const CHANGING_MS = 1500;
 const COARSER = 3;
 
 const copyOf = (shown: HTMLCanvasElement, placing: IPlacing): IDrawn => {
-	const canvas = document.createElement("canvas");
+	const canvas = spareCanvas();
 	canvas.width = shown.width;
 	canvas.height = shown.height;
 	canvas.getContext("2d")?.drawImage(shown, 0, 0);
 	return { canvas, placing };
 };
 
-const isWholeIn = (shown: HTMLCanvasElement, list: IDisplayList, { x, y, scale }: IPlacing) =>
+interface ISize {
+	width: number;
+	height: number;
+}
+
+/** Whether a picture put there is all inside a canvas of this size. */
+export const isWholeIn = (canvas: ISize, picture: ISize, { x, y, scale }: IPlacing) =>
 	x >= 0 &&
 	y >= 0 &&
-	x + list.width * scale <= shown.width &&
-	y + list.height * scale <= shown.height;
+	x + picture.width * scale <= canvas.width &&
+	y + picture.height * scale <= canvas.height;
 
-const isSamePlace = (one: IPlacing, other: IPlacing) =>
+export const isSamePlace = (one: IPlacing, other: IPlacing) =>
 	one.x === other.x && one.y === other.y && one.scale === other.scale;
 
 const isAlike = (one: IDrawGroup, other: IDrawGroup) =>
@@ -116,6 +131,105 @@ const alikeIn = (one: IDisplayList, other: IDisplayList) => {
 	return count;
 };
 
+const clear = (ctx: CanvasRenderingContext2D) => {
+	ctx.setTransform(1, 0, 0, 1, 0, 0);
+	ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+};
+
+const sizeOf = ({ width, height }: ISize) => `${width} × ${height}`;
+
+/** How many groups from the first on are as they were drawn last. */
+const alikeNow = (steady: ISteadyDrawing, list: IDisplayList) =>
+	steady.list === list ? steady.alike : steady.list ? alikeIn(steady.list, list) : 0;
+
+/** Whether what's drawn there now is mostly kept: only something over the picture has changed. */
+export const isMostlyKept = (
+	steady: ISteadyDrawing,
+	canvas: ISize,
+	list: IDisplayList,
+	placing: IPlacing,
+) =>
+	steady.size === sizeOf(canvas) &&
+	isSamePlace(steady.placing, placing) &&
+	alikeNow(steady, list) > list.groups.length / 2;
+
+/** Draws a picture sharp, what's under the first thing that changed put back as it was kept. */
+export const drawSteady = (
+	ctx: CanvasRenderingContext2D,
+	list: IDisplayList,
+	placing: IPlacing,
+	steady: ISteadyDrawing,
+) => {
+	const shown = ctx.canvas;
+	const size = sizeOf(shown);
+	const isHere = steady.size === size && isSamePlace(steady.placing, placing);
+	const alike = alikeNow(steady, list);
+	const draw = (part: IDisplayList) =>
+		drawDisplayList(ctx, part, [placing.scale, 0, 0, placing.scale, placing.x, placing.y], {
+			clipsToArtboard: true,
+			keptLayers: steady.keep,
+		});
+	if (!isHere || (steady.base && steady.base.count > alike)) {
+		steady.base = null;
+	}
+	nextLayerFrame(steady.keep, steady.list === list);
+	clear(ctx);
+	if (alike > 0 && alike === steady.alike && isHere && steady.base?.count !== alike) {
+		draw({ ...list, groups: list.groups.slice(0, alike) });
+		steady.base = { ...copyOf(shown, placing), count: alike };
+	} else if (steady.base) {
+		ctx.drawImage(steady.base.canvas, 0, 0);
+	}
+	draw(
+		steady.base ? { ...list, backdrop: [], groups: list.groups.slice(steady.base.count) } : list,
+	);
+	Object.assign(steady, { alike, list, placing, size });
+};
+
+/** Draws a picture at a third of its size and stretches it: quick, and enough while it changes. */
+export const drawCoarse = (
+	ctx: CanvasRenderingContext2D,
+	list: IDisplayList,
+	{ x, y, scale }: IPlacing,
+) => {
+	const coarse = spareCanvas();
+	coarse.width = Math.ceil(ctx.canvas.width / COARSER);
+	coarse.height = Math.ceil(ctx.canvas.height / COARSER);
+	const small = coarse.getContext("2d");
+	if (small) {
+		const by = 1 / COARSER;
+		drawDisplayList(small, list, [scale * by, 0, 0, scale * by, x * by, y * by], {
+			clipsToArtboard: true,
+		});
+	}
+	clear(ctx);
+	ctx.drawImage(coarse, 0, 0, coarse.width * COARSER, coarse.height * COARSER);
+};
+
+/** Puts pictures of a picture where it is now, each over the one before: quick, if not sharp. */
+export const putMoved = (
+	ctx: CanvasRenderingContext2D,
+	drawn: Iterable<IDrawn | null>,
+	placing: IPlacing,
+) => {
+	clear(ctx);
+	for (const one of new Set(drawn)) {
+		if (one) {
+			const by = placing.scale / one.placing.scale;
+			ctx.setTransform(
+				by,
+				0,
+				0,
+				by,
+				placing.x - one.placing.x * by,
+				placing.y - one.placing.y * by,
+			);
+			ctx.drawImage(one.canvas, 0, 0);
+		}
+	}
+	ctx.setTransform(1, 0, 0, 1, 0, 0);
+};
+
 /** How long a picture drawn coarse has to stay the same: not between two of those it changes by. */
 const restOf = ({ gap }: IRestedDrawing) =>
 	gap > CHANGING_MS ? REST_MS : Math.max(REST_MS, gap * 1.3);
@@ -131,38 +245,11 @@ export const drawRested = (
 	if (!ctx) {
 		return () => {};
 	}
-	const size = `${shown.width} × ${shown.height}`;
+	const size = sizeOf(shown);
 	const isHere = rested.size === size && isSamePlace(rested.placing, placing);
-	const clear = () => {
-		ctx.setTransform(1, 0, 0, 1, 0, 0);
-		ctx.clearRect(0, 0, shown.width, shown.height);
-	};
-	const draw = (part: IDisplayList) =>
-		drawDisplayList(ctx, part, [placing.scale, 0, 0, placing.scale, placing.x, placing.y], {
-			clipsToArtboard: true,
-			keptLayers: rested.keep,
-		});
-	const alike = rested.list === list ? rested.alike : rested.list ? alikeIn(rested.list, list) : 0;
 	const drawSharp = () => {
-		if (!isHere || (rested.base && rested.base.count > alike)) {
-			rested.base = null;
-		}
-		nextLayerFrame(rested.keep, rested.list === list);
 		const from = performance.now();
-		clear();
-		if (alike > 0 && alike === rested.alike && isHere && rested.base?.count !== alike) {
-			draw({ ...list, groups: list.groups.slice(0, alike) });
-			rested.base = { ...copyOf(shown, placing), count: alike };
-		} else if (rested.base) {
-			ctx.drawImage(rested.base.canvas, 0, 0);
-		}
-		draw(
-			rested.base ? { ...list, backdrop: [], groups: list.groups.slice(rested.base.count) } : list,
-		);
-		rested.alike = alike;
-		rested.list = list;
-		rested.placing = placing;
-		rested.size = size;
+		drawSteady(ctx, list, placing, rested);
 		rested.window = null;
 		rested.isCoarse = false;
 		// A canvas puts off what it's told to draw, so what it takes is when the page is free again.
@@ -187,24 +274,12 @@ export const drawRested = (
 		rested.gap = now - rested.since;
 		rested.since = now;
 		// Not when it's only a finish that changes, which is drawn over what's kept.
-		const isSlow = rested.took > SLOW_MS && !(isHere && alike > list.groups.length / 2);
-		if (!isSlow) {
+		if (rested.took <= SLOW_MS || isMostlyKept(rested, shown, list, placing)) {
 			drawSharp();
 			return () => {};
 		}
-		const coarse = document.createElement("canvas");
-		coarse.width = Math.ceil(shown.width / COARSER);
-		coarse.height = Math.ceil(shown.height / COARSER);
-		const small = coarse.getContext("2d");
-		if (small) {
-			const { x, y, scale } = placing;
-			const by = 1 / COARSER;
-			drawDisplayList(small, list, [scale * by, 0, 0, scale * by, x * by, y * by], {
-				clipsToArtboard: true,
-			});
-		}
-		clear();
-		ctx.drawImage(coarse, 0, 0, coarse.width * COARSER, coarse.height * COARSER);
+		const alike = alikeNow(rested, list);
+		drawCoarse(ctx, list, placing);
 		Object.assign(rested, { list, placing, size, alike, base: null, window: null });
 		rested.isCoarse = true;
 		return drawSharpSoon(restOf(rested));
@@ -215,21 +290,7 @@ export const drawRested = (
 			rested.whole = rested.window;
 		}
 	}
-	clear();
 	// The whole picture first, however coarse, so nothing's bare that wasn't in the window before.
-	for (const drawn of new Set([rested.whole, rested.window])) {
-		if (drawn) {
-			const by = placing.scale / drawn.placing.scale;
-			ctx.setTransform(
-				by,
-				0,
-				0,
-				by,
-				placing.x - drawn.placing.x * by,
-				placing.y - drawn.placing.y * by,
-			);
-			ctx.drawImage(drawn.canvas, 0, 0);
-		}
-	}
+	putMoved(ctx, [rested.whole, rested.window], placing);
 	return drawSharpSoon();
 };
