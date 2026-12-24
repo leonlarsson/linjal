@@ -830,7 +830,8 @@ const ExportChapter = () => (
 
 				<li>
 					<b>Animated SVG</b> exports the whole loop as vectors that play on their own in a browser.
-					A lower frame rate makes the file smaller.
+					Most motion is smooth at any frame rate. What has to be redrawn frame by frame is smaller
+					with fewer frames.
 				</li>
 
 				<li>
