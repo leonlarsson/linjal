@@ -1017,26 +1017,32 @@ const maskPathOf = (mask: IPosedShape): TPath => {
 	return path;
 };
 
-/** The box around a shape's points and curve handles, in its own space. */
-export const localBoundsOf = (shape: Pick<TShape, "points" | "edges">): IBounds => {
-	const box = { ...EMPTY_BOUNDS };
+/**
+ * The box around a shape's points and curve handles, in its own space. `pointById` is its points
+ * by their ids, for whoever has them so already.
+ */
+export const localBoundsOf = (
+	shape: Pick<TShape, "points" | "edges">,
+	pointById: Pick<Map<string, TPoint>, "get"> | null = null,
+): IBounds => {
+	let { minX, minY, maxX, maxY } = EMPTY_BOUNDS;
 	const take = (x: number, y: number) => {
-		box.minX = Math.min(box.minX, x);
-		box.minY = Math.min(box.minY, y);
-		box.maxX = Math.max(box.maxX, x);
-		box.maxY = Math.max(box.maxY, y);
+		minX = Math.min(minX, x);
+		minY = Math.min(minY, y);
+		maxX = Math.max(maxX, x);
+		maxY = Math.max(maxY, y);
 	};
 	for (const point of shape.points) {
 		take(point.x, point.y);
 	}
-	let pointById: Map<string, TPoint> | null = null;
+	let known = pointById;
 	for (const { a: from, b: to, handleA, handleB } of shape.edges) {
 		if (!handleA && !handleB) {
 			continue;
 		}
-		pointById ??= new Map(shape.points.map((point) => [point.id, point]));
-		const a = pointById.get(from);
-		const b = pointById.get(to);
+		known ??= new Map(shape.points.map((point) => [point.id, point]));
+		const a = known.get(from);
+		const b = known.get(to);
 		if (a && handleA) {
 			take(a.x + handleA[0] / 1.5, a.y + handleA[1] / 1.5);
 		}
@@ -1044,7 +1050,7 @@ export const localBoundsOf = (shape: Pick<TShape, "points" | "edges">): IBounds 
 			take(b.x + handleB[0] / 1.5, b.y + handleB[1] / 1.5);
 		}
 	}
-	return box;
+	return { minX, minY, maxX, maxY };
 };
 
 /**
@@ -1118,11 +1124,14 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 		return number;
 	};
 	for (let i = 0; i < edges.length; i++) {
-		const a = pointById.get(edges[i].a);
+		// Most set off from where the one before ended, which needn't be looked up again.
+		const isNext = i > 0 && edges[i].a === edges[i - 1].b && ends[i * 2 - 1] >= 0;
+		const a = isNext ? points[ends[i * 2 - 1]] : pointById.get(edges[i].a);
 		const b = pointById.get(edges[i].b);
 		if (a && b) {
-			ends[i * 2] = numberFor(a);
+			ends[i * 2] = isNext ? ends[i * 2 - 1] : numberFor(a);
 			ends[i * 2 + 1] = numberFor(b);
+			degrees[ends[i * 2]] += isNext ? 1 : 0;
 		}
 	}
 	// The edges at each point in the order they come, all in one run, a point's from `starts`.
@@ -1343,7 +1352,7 @@ const itemsOfShape = (
 	const items: IDrawItem[] = [];
 	const hue = shape.hueShift;
 	const outline = outlineOf(topology, shape);
-	outline.box ??= localBoundsOf(shape);
+	outline.box ??= localBoundsOf(shape, index.pointById);
 	const shapeBox = outline.box;
 	if (isEmptyBounds(shapeBox)) {
 		return items;
