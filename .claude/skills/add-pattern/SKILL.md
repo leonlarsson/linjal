@@ -137,7 +137,18 @@ Links are public and other apps make them, so what's in the data now stays.
 - **Some faults are in the math, so look for that first.** A checkerboard that runs into two far ends has to part somewhere between them, however it's laid. Hiding that place never quite worked; a twist, which sweeps it into the look, did.
 - A width given as a share of the room there is can't collide, whatever else is turned up. One in px can.
 - Flatten curves by how much they turn, not into a fixed number of pieces. One example went from 10 MB of path to 1.4 MB with no visible change.
+- **Things that hide one another are cut, not painted over.** Painted back to front, every hidden wall and window is drawn too, and what lies over what depends on the order. Take them from the front to the back and keep the horizon of what's been seen (`doc/patternHorizon.ts`): each face is cut to what shows, thousands of faces gather into a few dozen shapes, and a reflection is the same horizon with the page turned over.
+- **What stands up is kept whole by where it stands, not by where it was put.** Snapped to a block, a tower ended up further back than its place and lost its top to the edge. Work out the room over it from its final spot, and lower only what's tall: low things may run off the edge, a tall one cut off looks like a mistake.
+- **The emptiest thing in the picture is where to look next.** Once everything round them was rich, the city's lakes were flat holes. What fills such a place should be calm and come from what's there already: the towers behind it, the light, the shore.
 - Round what's worked out before it's kept (`14.000000000002` is another drawing to a fingerprint), and divide by the number that hasn't been rounded, or a share comes out just over 1.
+
+**Light and time of day**
+- **Turn a color's hue round, never straight across.** Orange mixed with blue is gray halfway, and a whole city went gray at dusk. Let the hue go the short way round (by red and violet, or by turquoise), and lower its strength only a little.
+- **A color without a hue has nowhere to go round from.** Gray and pale sets all came to one gray blue at night. Give them two hues by something the eye already reads, such as which way a wall faces.
+- **Write the light down as a table of hours** (how much night, gold and blue, which way shadows lie, how many windows are lit) and blend between its rows. A formula for the sun gives a noon and a midnight and nothing worth stopping at; the good hours are the ones on either side of sunset, so give those rows of their own and let a day linger there.
+- What has to turn round (shadows from one side to the other) does so while it can't be seen.
+- Light is more than darker and lighter: lamps, lit windows, beacons and headlights each come on in their own time, and lamplight on a dark street needs more orange than looks right by itself, or it turns to gray.
+- Look at every color set at four hours on one sheet. A light tuned on one set is wrong on the next.
 
 **Settings**
 - Every setting must change the picture or say why not (`whyOff`), in every style. While you build, try them all in every style and state with a probe: it finds a dozen mistakes the first time. What stays as a test is only the few looks that between them reach every reason there is, each style in one of them: every style in every state took five minutes of each run and found nothing more.
@@ -167,6 +178,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - Something that moves at a speed of its own takes a whole number, kept out of keyframes (`LEFT_OUT` in `doc/animatable.ts`), or its loop has a jump.
 - Colors in steps show as bands when looked at closely, a pulse's fading tail above all. Zoom in before settling how many steps there are.
 - Whole turns are sums of fractions: `(1 / 3) * 3` can come out just under 1. Whatever is all but done counts as done.
+- **Build once, color many times.** What a moving frame costs is mostly what's made again. Split a kind into what's built (kept, by a key of only the settings that build it: `builtBy()` in `doc/patternCityBuilt.ts`), what's only colored again, and what really moves, which is made each frame. A day over a whole city then costs no more than its cars. When a setting is added, say which of the three it is: one left in the key by mistake makes every frame build it all.
+- **Gather by what a thing is, not by its color now.** Two things that share a color at noon and part at dusk would change shapes halfway. A part that has nothing to show at one moment keeps its empty shape, so that every frame has the same ones; test it at a few hours, with everything on.
+- Measure speed on a quiet machine, and against another loop at the same moment: under load every number halves.
 - Moving frames cost what they draw. Where a change draws two pictures over each other, draw the lower only while it shows.
 
 **Tests and checks**
