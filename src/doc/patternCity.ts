@@ -53,7 +53,7 @@ export const isometricCityIn = (options: TPatternOptions): IPatternMade => {
 	const shadows =
 		city.shadowStrength > 0 ? built.shadowsAt(Math.round(light.shadowLength * 1000) / 1000) : null;
 
-	lightWindows(moving, built, options, light.night, flow);
+	lightWindows(moving, built, city.litShare * light.windows, flow);
 	layRipples(moving, built, box, flow);
 	const cars = carsIn(built, options, flow);
 	if (cars.length > 0) {
@@ -98,15 +98,7 @@ export const isometricCityIn = (options: TPatternOptions): IPatternMade => {
 };
 
 /** Lights the windows that have a light on, each going on and off in its own time. */
-const lightWindows = (
-	sheet: TCitySheet,
-	{ windows }: IBuiltCity,
-	{ city }: TPatternOptions,
-	night: number,
-	flow: number,
-) => {
-	// By day few have a light on, and at night half as many again as the setting says.
-	const lit = city.litShare * (0.8 + 0.8 * night);
+const lightWindows = (sheet: TCitySheet, { windows }: IBuiltCity, lit: number, flow: number) => {
 	// What can be seen of each is all there is of it, so they lie over every building at once.
 	const [lights, halfLights]: TVec[][][] = [[], []];
 	for (const { loops, litFrom, turn } of windows) {

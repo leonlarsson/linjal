@@ -69,7 +69,7 @@ export const cityColorsOf = (
 	/** Dusk falls over everything alike, and a low sun warms it. */
 	const atHour = (color: string) => {
 		const [L, A, B] = labOf(color);
-		const lean = night * 0.62;
+		const lean = night * 0.48;
 		const warm = warmth * (1 - night * 0.6) * 0.03;
 		return colorOfLab([
 			L * (1 - night * 0.45),

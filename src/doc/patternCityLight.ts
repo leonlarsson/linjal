@@ -1,4 +1,4 @@
-import { clamp } from "#/lib/math";
+import { clamp, TAU } from "#/lib/math";
 
 /**
  * The light over an Isometric city by the hour. The sun comes up on the left and goes down on the
@@ -15,6 +15,8 @@ export interface ICityLight {
 	shadowLength: number;
 	/** How much of the shadows the light at that hour leaves, from 0 to 1. */
 	shadowShare: number;
+	/** How many more windows are lit than the setting says: most in the evening, few before dawn. */
+	windows: number;
 	/** Which side of the houses has the light: 1 is the left one, 0 the right one. */
 	fromLeft: number;
 }
@@ -30,11 +32,13 @@ export const cityLightAt = (hour: number): ICityLight => {
 	const h = ((hour % HOURS) + HOURS) % HOURS;
 	/** How high the sun is: 1 at noon, 0 at 6 and at 18, below 0 under the ground. */
 	const sun = Math.cos(((h - 12) / 12) * Math.PI);
+	const night = 1 - smoothly(-0.42, 0.3, sun);
 	return {
-		night: 1 - smoothly(-0.42, 0.3, sun),
+		night,
 		warmth: Math.exp(-(((sun - 0.1) / 0.24) ** 2)),
 		shadowLength: clamp((12 - h) * 0.183, -1.05, 1.05),
 		shadowShare: smoothly(-0.3, 0.04, sun),
+		windows: 0.8 + night * (0.2 + 0.65 * Math.cos(((h - 20.5) / HOURS) * TAU)),
 		fromLeft: h < 17 ? 1 - smoothly(11.4, 14, h) : smoothly(20, 22, h),
 	};
 };

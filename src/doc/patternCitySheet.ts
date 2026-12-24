@@ -167,12 +167,15 @@ export const paintedLayer = (
 	lines: TShape["stroke"] | null,
 ): TShape => {
 	const color = part.colorIn(colors);
+	// What isn't there at this moment (lamps by day) keeps its shape, so frames have the same
+	// ones, but not its outlines: a document would carry thousands of points nobody sees.
+	const isHidden = shape.points.length === 0 || splitAlpha(color).alpha === 0;
 	return {
 		...shape,
+		...(isHidden && { points: [], edges: [] }),
 		id: newId(),
 		groupId,
-		// What isn't there at this moment (lamps by day) is kept, so frames have the same shapes.
-		isHidden: shape.points.length === 0 || splitAlpha(color).alpha === 0,
+		isHidden,
 		fill: { ...shape.fill, kind: "solid", color } as TShape["fill"],
 		...(hasLines && lines && { stroke: lines }),
 	};

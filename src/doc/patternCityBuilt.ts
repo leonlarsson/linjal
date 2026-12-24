@@ -215,11 +215,11 @@ const unitedPlots = (plots: IPlot[]): IPlot[] => {
 };
 
 /** A round patch on the ground about a place on the plan. */
-const roundOf = (view: ICityView, i: number, j: number, reach: number): TVec[] => {
+const roundOf = (view: ICityView, i: number, j: number, reach: number, sides: number): TVec[] => {
 	const [x, y] = view.at(i, j);
 	const wide = reach * Math.SQRT2;
-	return Array.from({ length: 16 }, (_, k) => {
-		const angle = (k / 16) * Math.PI * 2;
+	return Array.from({ length: sides }, (_, k) => {
+		const angle = (k / sides) * Math.PI * 2;
 		return [
 			x + Math.cos(angle) * wide * view.halfWidth,
 			y + Math.sin(angle) * wide * view.halfHeight,
@@ -514,15 +514,22 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 	flat(LEVEL.path, PART.path, unitedPlots(patches.filter(({ kind }) => kind === "path")));
 
 	flat(LEVEL.marking, PART.marking, dashes);
+	// From afar a lamp is one small patch, and up close a round one with a brighter middle.
+	const isClose = view.halfWidth * 0.3 >= unit * 10;
+	const room = view.halfWidth;
 	for (const [i, j] of lamps) {
+		const [x, y] = view.at(i, j);
+		if (x < box.minX - room || x > box.maxX + room || y < box.minY - room || y > box.maxY + room) {
+			continue;
+		}
 		for (const [reach, part] of [
 			[0.5, PART.lamp],
 			[0.27, PART.lampNear],
 		] as const) {
-			if (part === PART.lampNear && view.halfWidth * 0.3 < unit * 10) {
+			if (part === PART.lampNear && !isClose) {
 				continue;
 			}
-			const pool = withinBox(roundOf(view, i, j, reach), box);
+			const pool = withinBox(roundOf(view, i, j, reach, isClose ? 16 : 10), box);
 			if (pool.length > 2) {
 				sheet.put(LEVEL.lamp + (reach < 0.4 ? 0.01 : 0), part, [pool]);
 			}
