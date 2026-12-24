@@ -1,4 +1,4 @@
-import { clamp, degToRad, lerp, TAU } from "#/lib/math";
+import { clamp, degToRad, type IBounds, lerp, TAU } from "#/lib/math";
 
 import type { IForm } from "./patternEngravingForms";
 import {
@@ -93,14 +93,87 @@ const driftOf = (shift: number, start: number, pace = 1): [number, number] => {
 	return [Math.cos(angle) - Math.cos(start), Math.sin(angle) - Math.sin(start)];
 };
 
-/** Cloth: rounded ridges with sharp valleys between, that wander, part and run together. */
-export const clothOf = (options: TPatternOptions, forms: IForm[], lights: ILit[]): ISheet => {
-	const { box, engraving, seed, size, variant } = options;
-	const flowShift = movesOf(variant) === "cloth" ? options.flowShift : 0;
+/** The first and the last of a row of corners a step apart that lie between two places. */
+const cornersIn = (
+	start: number,
+	step: number,
+	count: number,
+	from: number,
+	to: number,
+): [number, number] => [
+	Math.max(Math.ceil((from - start) / step), 0),
+	Math.min(Math.floor((to - start) / step), count - 1),
+];
+
+/** How far a ball presses cloth down round it, in squares of its own radius. */
+const DENT_REACH = 6;
+
+/**
+ * How deep the balls something throws its shadow by press the cloth, at each corner of a field
+ * within a box: as deep as the one that presses it most there. Asked ball by ball, each only about
+ * the corners it reaches, and for balls of one size only about the nearest.
+ */
+const dentIn = (
+	{ minX, minY, step, columns, rows }: IField,
+	balls: Float64Array,
+	within: IBounds,
+): Float64Array => {
+	const deepest = new Float64Array(columns * rows);
+	const nearest = new Float64Array(columns * rows).fill(DENT_REACH);
+	const [firstRow, lastRow] = cornersIn(minY, step, rows, within.minY, within.maxY);
+	const [firstColumn, lastColumn] = cornersIn(minX, step, columns, within.minX, within.maxX);
+	for (let i = 0; i < balls.length; i += 4) {
+		const [x, y, , r] = balls.subarray(i, i + 4);
+		const far = r * Math.sqrt(DENT_REACH);
+		const [top, bottom] = cornersIn(minY, step, rows, y - far, y + far);
+		const [left, right] = cornersIn(minX, step, columns, x - far, x + far);
+		for (let row = Math.max(top, firstRow); row <= Math.min(bottom, lastRow); row++) {
+			const dy = minY + row * step - y;
+			for (
+				let column = Math.max(left, firstColumn);
+				column <= Math.min(right, lastColumn);
+				column++
+			) {
+				const dx = minX + column * step - x;
+				const away = (dx * dx + dy * dy) / (r * r);
+				if (away < nearest[row * columns + column]) {
+					nearest[row * columns + column] = away;
+				}
+			}
+		}
+		if (i + 4 < balls.length && balls[i + 7] === r) {
+			continue;
+		}
+		for (let k = 0; k < nearest.length; k++) {
+			if (nearest[k] < DENT_REACH) {
+				deepest[k] = Math.max(deepest[k], r * 0.32 * Math.exp(-nearest[k] * 0.75));
+				nearest[k] = DENT_REACH;
+			}
+		}
+	}
+	return deepest;
+};
+
+interface IFolds {
+	/** How high the cloth stands at each corner with nothing on it, and how open it is there. */
+	heights: Float32Array;
+	open: Float32Array;
+}
+
+/** The folds last laid, and what they were laid by: as things move over cloth, it lies still. */
+let laid: (IFolds & { by: string }) | null = null;
+
+const foldsOf = (
+	{ box, engraving, seed }: TPatternOptions,
+	field: IField,
+	flowShift: number,
+): IFolds => {
+	const by = JSON.stringify([box, engraving.folds, seed, field, flowShift]);
+	if (laid?.by === by) {
+		return laid;
+	}
 	const unit = unitOf(box);
-	const field = fieldOver(box, stepFor(size));
-	const { step, columns, rows } = field;
-	const count = columns * rows;
+	const count = field.columns * field.rows;
 	const heights = new Float32Array(count);
 	const open = new Float32Array(count).fill(1);
 	const [mx, my] = middleOf(box);
@@ -143,30 +216,31 @@ export const clothOf = (options: TPatternOptions, forms: IForm[], lights: ILit[]
 			open[k] *= 1 + (Math.min(0.35 + ridge * 0.9, 1) - 1) * shut;
 		}
 	}
+	laid = { by, heights, open };
+	return laid;
+};
+
+/** Cloth: rounded ridges with sharp valleys between, that wander, part and run together. */
+export const clothOf = (options: TPatternOptions, forms: IForm[], lights: ILit[]): ISheet => {
+	const { box, engraving, size, variant } = options;
+	const flowShift = movesOf(variant) === "cloth" ? options.flowShift : 0;
+	const unit = unitOf(box);
+	const field = fieldOver(box, stepFor(size));
+	const { step, columns, rows } = field;
+	const count = columns * rows;
+	const { open, ...folds } = foldsOf(options, field, flowShift);
+	const heights = Float32Array.from(folds.heights);
 	// It gives a little under what lies on it.
 	for (const { shades, reach } of forms) {
-		for (let row = 0; row < rows; row++) {
-			const y = box.minY + row * step;
-			const spare = (reach.maxY - reach.minY) * 0.8;
-			if (y < reach.minY - spare || y > reach.maxY + spare) {
-				continue;
-			}
-			for (let column = 0; column < columns; column++) {
-				const x = box.minX + column * step;
-				if (x < reach.minX - spare || x > reach.maxX + spare) {
-					continue;
-				}
-				let most = 0;
-				for (let i = 0; i < shades.length; i += 4) {
-					const r = shades[i + 3];
-					const [dx, dy] = [x - shades[i], y - shades[i + 1]];
-					const far = (dx * dx + dy * dy) / (r * r);
-					if (far < 6) {
-						most = Math.max(most, r * 0.32 * Math.exp(-far * 0.75));
-					}
-				}
-				heights[row * columns + column] -= most;
-			}
+		const spare = (reach.maxY - reach.minY) * 0.8;
+		const dent = dentIn(field, shades, {
+			minX: reach.minX - spare,
+			minY: reach.minY - spare,
+			maxX: reach.maxX + spare,
+			maxY: reach.maxY + spare,
+		});
+		for (let k = 0; k < count; k++) {
+			heights[k] -= dent[k];
 		}
 	}
 	const { across, down } = slopesOf(field, heights);
