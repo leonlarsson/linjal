@@ -1,0 +1,82 @@
+{
+	"name": "Cutaway",
+	"note": "Islands cut out as a block: a net over filled land, a rim with a front to show how thick the block is, and a finer rim a little way out. The land passes through the block and the block stays.",
+	"v": 11,
+	"pattern": {
+		"kind": "ridgelines",
+		"variant": "islands",
+		"seed": 5,
+		"count": 62,
+		"size": 190,
+		"height": 0.34,
+		"stray": 0.5,
+		"lineWidth": 1.6,
+		"colors": [
+			"#071a1c",
+			"#1e6b6a",
+			"#7fd0b0",
+			"#f2f6d8"
+		],
+		"ridgelines": {
+			"landforms": [],
+			"orbs": [],
+			"spread": 0.55,
+			"likeness": 0.75,
+			"sharpness": 0.45,
+			"tremble": 0,
+			"depth": 0.4,
+			"roomAbove": 0.26,
+			"roomBelow": 0.17,
+			"roomBeside": 0.17,
+			"backWidth": 0.62,
+			"widthGrowth": 0.8,
+			"colorsBy": "height",
+			"peakLine": 0.7,
+			"landFill": "flat",
+			"crossLineCount": 40,
+			"lights": [
+				{
+					"id": "l1",
+					"strength": 0.55
+				}
+			],
+			"rims": [
+				{
+					"id": "r1",
+					"width": 1.6,
+					"drop": 0.09
+				},
+				{
+					"id": "r2",
+					"width": 0.6,
+					"offset": 0.035,
+					"tone": 0.35
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

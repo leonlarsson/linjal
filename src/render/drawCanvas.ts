@@ -552,21 +552,32 @@ const layerOf = (use: number, width: number, height: number): ILayer | null => {
 
 const supportsFilter = (ctx: TContext) => typeof ctx.filter === "string";
 
-const drawGroup = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
-	if (!group.clips) {
+/** Draws groups in order, all of them inside the first one's masks. */
+const drawMasked = (ctx: TContext, groups: IDrawGroup[], view: TMatrix) => {
+	const [{ clips }] = groups;
+	if (clips) {
+		// Nothing of them, their glows included, shows outside the masks.
+		ctx.save();
+		ctx.setTransform(...view);
+		for (const clip of clips) {
+			trace(ctx, clip);
+			ctx.clip("evenodd");
+		}
+	}
+	for (const group of groups) {
 		drawUnmasked(ctx, group, view);
-		return;
 	}
-	// Masked: nothing of it, its glow included, shows outside the masks.
-	ctx.save();
-	ctx.setTransform(...view);
-	for (const clip of group.clips) {
-		trace(ctx, clip);
-		ctx.clip("evenodd");
+	if (clips) {
+		ctx.restore();
 	}
-	drawUnmasked(ctx, group, view);
-	ctx.restore();
 };
+
+const drawGroup = (ctx: TContext, group: IDrawGroup, view: TMatrix) =>
+	drawMasked(ctx, [group], view);
+
+/** Whether two groups have the very same masks, or none. */
+const isMaskedAlike = ({ clips: one = [] }: IDrawGroup, { clips: other = [] }: IDrawGroup) =>
+	one.length === other.length && one.every((clip, i) => clip === other[i]);
 
 /** How a group's glow is drawn: its blur made on a canvas `shrink` times smaller. */
 const glowShrinkOf = (blur: number) => (blur >= 12 ? 4 : blur >= 5 ? 2 : 1);
@@ -1093,8 +1104,18 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 			continue;
 		}
 		if (!layer) {
-			drawGroup(ctx, groups[at], view);
-			at += 1;
+			// A pattern's lines all lie inside its edge, which is then cut out once and not for each.
+			let next = at + 1;
+			while (
+				next < groups.length &&
+				!groups[next].layers?.[depth] &&
+				isMaskedAlike(groups[at], groups[next]) &&
+				!hasSmallRows(groups[next], view, depth)
+			) {
+				next += 1;
+			}
+			drawMasked(ctx, groups.slice(at, next), view);
+			at = next;
 			continue;
 		}
 		let end = at + 1;
