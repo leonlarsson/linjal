@@ -144,6 +144,14 @@ describe("patterns that move", () => {
 		}
 	});
 
+	it("keeps what it made of a light pattern's loop", () => {
+		const { doc, groupId } = docWith({ kind: "squares" });
+		const moving = keyed(doc, groupId, "pattern.size", [40, 90]);
+		const first = withPatternsAt(moving, 0.5).shapes;
+		withPatternsAt(moving, 1);
+		expect(withPatternsAt(moving, 0.5).shapes).toBe(first);
+	});
+
 	it("isn't moved twice by an artboard whose corner moved, which moves the pattern's box too", () => {
 		const { doc, groupId } = docWith({ box: { minX: 50, minY: 50, maxX: 200, maxY: 150 } });
 		const next = withArtboard(doc, { minX: -40, minY: -30, maxX: 600, maxY: 500 }).doc;
