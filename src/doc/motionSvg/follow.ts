@@ -501,7 +501,7 @@ interface ITold {
 	/** What it is alone. */
 	look: string;
 	place: () => TVec;
-	/** The one color it's filled or drawn with, as a row holds it, if it has one. */
+	/** The one color it's filled with, as a row holds it, if it is. */
 	color?: ArrayLike<number> | null;
 	/** Drawn at the moment before. */
 	isFresh?: boolean;
@@ -1187,17 +1187,12 @@ export class Follower {
 	}
 }
 
-/** The color of a thing of one color, by its fill or else its line. */
-const colorOfItem = ({ fill, stroke }: IDrawItem) => {
-	const paint = (fill ?? stroke)?.paint;
-	return paint?.kind === "solid" ? paintRow(paint) : null;
-};
+/** The color of an area of one color. Lines aren't told by theirs: nothing lies edge to edge there. */
+const colorOfItem = ({ fill }: IDrawItem) =>
+	fill?.paint.kind === "solid" ? paintRow(fill.paint) : null;
 
-const colorOfSlot = ({ item, fill, stroke }: ISlot) => {
-	const rows = fill ?? stroke;
-	const isSolid = (item.fill ?? item.stroke)?.paint.kind === "solid";
-	return rows && isSolid ? rows.row(rows.count - 1) : null;
-};
+const colorOfSlot = ({ item, fill }: ISlot) =>
+	fill && item.fill?.paint.kind === "solid" ? fill.row(fill.count - 1) : null;
 
 const placeOfSlot = (slot: ISlot): TVec => {
 	const shot = slot.path.now;

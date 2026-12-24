@@ -224,6 +224,27 @@ describe("animated SVG", () => {
 		expect(svg).toContain('attributeName="display"');
 	});
 
+	it("plays few pieces, however many dots come and go each in its own time", () => {
+		const count = 64;
+		const dots = Array.from({ length: 1500 }, (_, i) => {
+			const from = (i * 7) % (count - 8);
+			return {
+				x: (i % 50) * 8,
+				y: Math.floor(i / 50) * 8,
+				from,
+				until: from + 5 + ((i * 11) % 40),
+			};
+		});
+		const svg = ofPaths(
+			Array.from({ length: count }, (_, at) => {
+				const there = dots.filter(({ from, until }) => from <= at && at < until);
+				return [["D", "circle", 6, Float64Array.from(there.flatMap(({ x, y }) => [x, y]))]];
+			}),
+		);
+		expect(svg).toContain('attributeName="display"');
+		expect((svg.match(/<animate/g) ?? []).length).toBeLessThan(count * 2);
+	});
+
 	for (const starter of STARTERS) {
 		it(`writes ${starter.name} without a script, and with motion only if it moves`, () => {
 			const doc = starter.create();

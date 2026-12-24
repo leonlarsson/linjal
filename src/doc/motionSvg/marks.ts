@@ -36,6 +36,60 @@ const keyOf = (x: number, y: number) =>
 	Math.round((x + 10_000) * 100) * 100_000_000 + Math.round((y + 10_000) * 100);
 
 /**
+ * A stretch of moments as the few that it's made of, each a power of two long and starting at a
+ * multiple of its length, so that other stretches are made of the same ones.
+ */
+export const piecesOfStretch = (from: number, until: number) => {
+	const pieces: [from: number, until: number][] = [];
+	for (let at = from; at < until; ) {
+		let length = at === 0 ? 2 ** Math.floor(Math.log2(until)) : at & -at;
+		while (at + length > until) {
+			length /= 2;
+		}
+		pieces.push([at, at + length]);
+		at += length;
+	}
+	return pieces;
+};
+
+const lengthOf = (bunches: IMarkBunch[]) =>
+	bunches.reduce((sum, { places }) => sum + BUNCH_LENGTH + (places.length / 2) * MARK_LENGTH, 0);
+
+/**
+ * Bunches of a few dots each, by the thousand, are heavy to play and mostly say when they're
+ * there. Their dots go in bunches that others share instead, one after another: a dot is said
+ * a few times over, but there are never more than two such bunches for each moment.
+ */
+const sharedOut = (bunches: IMarkBunch[]) => {
+	const kept: IMarkBunch[] = [];
+	const shared = new Map<string, IMarkBunch>();
+	for (const bunch of bunches) {
+		const { places, turns } = bunch;
+		const pieces: [from: number, until: number][] = [];
+		for (let i = 0; i < turns.length; i += 2) {
+			pieces.push(...piecesOfStretch(turns[i], turns[i + 1]));
+		}
+		if ((pieces.length - 1) * (places.length / 2) * MARK_LENGTH > BUNCH_LENGTH) {
+			kept.push(bunch);
+			continue;
+		}
+		for (const piece of pieces) {
+			const key = piece.join(" ");
+			const known = shared.get(key);
+			if (known) {
+				for (const value of places) {
+					known.places.push(value);
+				}
+			} else {
+				shared.set(key, { places: [...places], turns: piece });
+			}
+		}
+	}
+	const all = [...kept, ...shared.values()];
+	return lengthOf(all) < lengthOf(bunches) ? all : bunches;
+};
+
+/**
  * A path of marks as bunches that come and go; null when they move, or when it's one bunch. The
  * marks keep the order they're drawn in within a bunch.
  */
@@ -104,7 +158,7 @@ export const markBunchesOf = (track: PathTrack, moments: number): IMarkBunch[] |
 			put(turns.slice(i, i + 2), same);
 		}
 	}
-	return bunches.size > 1 ? [...bunches.values()] : null;
+	return bunches.size > 1 ? sharedOut([...bunches.values()]) : null;
 };
 
 /** Whether marks are squares that lie edge to edge, as many of a dither's do. */
