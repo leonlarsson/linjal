@@ -1,5 +1,6 @@
 import {
 	type IPageExample,
+	type IPagePreview,
 	type IPageThrow,
 	KIND_PAGE_LINKS,
 	PATTERN_KIND_PAGES,
@@ -32,18 +33,35 @@ export interface IShownExample extends Omit<IPageExample, "id"> {
 	example: IPatternExample;
 }
 
+const exampleNamed = (id: string, kind: TPatternKind): IPatternExample => {
+	const example = PATTERN_EXAMPLES.find((one) => one.id === id && one.kind === kind);
+	if (!example) {
+		throw new Error(`No example named ${id} for ${kind}`);
+	}
+	return example;
+};
+
 /** The examples a kind's page names, in their order. */
 const namedExamplesOf = (kind: TPatternKind): IShownExample[] =>
-	PATTERN_KIND_PAGES[kind].examples.map(({ id, ...shown }) => {
-		const example = PATTERN_EXAMPLES.find((one) => one.id === id);
-		if (!example) {
-			throw new Error(`No example named ${id} for ${kind}`);
-		}
-		return { example, ...shown };
-	});
+	PATTERN_KIND_PAGES[kind].examples.map(({ id, ...shown }) => ({
+		example: exampleNamed(id, kind),
+		...shown,
+	}));
 
-/** What's large at the top of a kind's page, which its link's preview shows too. */
+/** What's large at the top of a kind's page, which its link's preview shows too unless it has its own. */
 export const openingOfKind = (kind: TPatternKind): IShownExample => namedExamplesOf(kind)[0];
+
+/** What's laid across the preview of a link to a kind's page, or null where it shows the opening. */
+export const ownPreviewOfKind = (
+	kind: TPatternKind,
+): (Omit<IPagePreview, "id"> & { example: IPatternExample }) | null => {
+	const { preview } = PATTERN_KIND_PAGES[kind];
+	if (!preview) {
+		return null;
+	}
+	const { id, ...shown } = preview;
+	return { example: exampleNamed(id, kind), ...shown };
+};
 
 /** One of the pictures a kind's page shows under its first. */
 export interface IShownPattern {
