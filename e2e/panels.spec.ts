@@ -2286,7 +2286,7 @@ test("on a tall picture a Guilloche's rosette goes where it's clicked, and its r
 test("a ball is put in an Engraving on the picture and dragged there, stays when it's shuffled, and is undone", async ({
 	page,
 }) => {
-	const picture = { v: 10, pattern: { kind: "engraving" }, width: 480, height: 270 };
+	const picture = { v: 13, pattern: { kind: "engraving" }, width: 480, height: 270 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const placed = async () => {

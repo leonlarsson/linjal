@@ -1,7 +1,7 @@
 {
 	"name": "Lamplight",
 	"note": "A lamp carried once round a shell, a ball and a knot. A pale ink on a dark ground draws the light instead of the dark, so what's lit is where the lines are widest. Nothing moves but the light: every line stays where it was cut and only swells and thins as the shadows swing past.",
-	"v": 14,
+	"v": 13,
 	"pattern": {
 		"kind": "engraving",
 		"variant": "shells",

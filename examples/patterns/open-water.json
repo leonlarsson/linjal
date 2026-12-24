@@ -1,7 +1,7 @@
 {
 	"name": "Open water",
 	"note": "A swell rolling in under a moon. The lines are level far out and bend over the waves near by, and the moon's path is made by letting them swell there, not by a shape of its own. The clouds are heaps with a high `flatness`, which gives them a level foot.",
-	"v": 14,
+	"v": 13,
 	"pattern": {
 		"kind": "engraving",
 		"variant": "sea",
