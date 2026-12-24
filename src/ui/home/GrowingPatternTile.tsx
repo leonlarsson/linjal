@@ -9,7 +9,6 @@ import { IDENTITY, type TVec } from "#/lib/math";
 import { type IInkLook, inkOn, type TInk } from "#/render/ink";
 import { nextToken, stageHands } from "#/render/patternStage";
 
-import { LoopPicture } from "./LoopPicture";
 import { PatternTile, tileColorsOf } from "./PatternTile";
 import type { ILineEcho } from "./useDrawnLines";
 import { useSizeOf } from "./useSizeOf";
@@ -23,11 +22,7 @@ const WAITS_FOR_QUIET = 1600;
 /** When whoever draws the patterns is got ready, after the page has shown and settled, in ms. */
 const GETS_READY_AFTER = 2500;
 
-const STILLS = import.meta.glob<string>("./pictures/moving/*.webp", {
-	eager: true,
-	import: "default",
-});
-const LOOPS = import.meta.glob<string>("./pictures/moving/*.mp4", {
+const STILLS = import.meta.glob<string>("./pictures/large/*.webp", {
 	eager: true,
 	import: "default",
 });
@@ -40,8 +35,6 @@ const onPage = ([x, y]: TVec, { width, height }: ISize): TVec => [
 interface IGrowingPatternTileProps {
 	ref?: Ref<ILineEcho>;
 	piece: IStartPattern;
-	/** Its loop plays; one thing on the page moves at a time. */
-	isMoving: boolean;
 	/** What lines become in it, once there are any. */
 	look: ILineLook;
 	lines: IDrawnLine[];
@@ -51,14 +44,13 @@ interface IGrowingPatternTileProps {
 }
 
 /**
- * The large tile: a pattern that moves, or, once a line is drawn beside it, that line as it's
- * drawn and then the pattern that grows out of it. The one that moves is a ready-made loop, and
- * the growing is done away from the page, so neither costs it anything.
+ * The large tile: a pattern, or, once a line is drawn beside it, that line as it's drawn and then
+ * the pattern that grows out of it. The pattern is a ready-made picture, and the growing is done
+ * away from the page, so neither costs it anything.
  */
 export const GrowingPatternTile = ({
 	ref,
 	piece,
-	isMoving,
 	look,
 	lines,
 	colors,
@@ -229,7 +221,6 @@ export const GrowingPatternTile = ({
 
 	const isOwn = isDrawing || hasLines;
 	const { ground, ink: nameInk } = isOwn ? tileColorsOf(colors) : piece;
-	const file = `./pictures/moving/${piece.id}`;
 	return (
 		<PatternTile
 			placeRef={place}
@@ -239,12 +230,14 @@ export const GrowingPatternTile = ({
 			ink={nameInk}
 			picture={() => picture ?? piece.picture()}
 		>
-			<LoopPicture
-				picture={STILLS[`${file}.webp`]}
-				loop={isMoving ? LOOPS[`${file}.mp4`] : undefined}
-				ground={piece.ground}
-				plays="always"
-				isFirst
+			<img
+				className={styles.piece}
+				src={STILLS[`./pictures/large/${piece.id}.webp`]}
+				alt=""
+				decoding="async"
+				fetchPriority="high"
+				draggable={false}
+				style={{ objectPosition: `${piece.position}% 50%` }}
 			/>
 
 			<span

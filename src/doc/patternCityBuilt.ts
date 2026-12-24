@@ -1114,10 +1114,29 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			return;
 		}
 		const sides = clamp(Math.round(wide * 1.2), 4, 9);
-		// A slim one is as tall as it stands, and a round one as wide.
-		const tall = kind === "tall" ? Math.max(height * view.rise * 0.5, wide) : wide;
-		const middle =
-			kind === "tall" ? y - tall : y - Math.max(height * view.rise * 0.72, wide * 0.85);
+		if (kind === "tall") {
+			const tall = Math.max(height * view.rise, wide * 2);
+			// Widest low down, and drawn in to a point at the top and a narrow foot.
+			const widest = y - tall * 0.27;
+			const sideOf = (across: number, isUp: boolean): TVec[] =>
+				Array.from({ length: sides + 1 }, (_, k) => {
+					const u = k / sides;
+					return isUp
+						? [x + across * (1 - u * (0.22 + 0.78 * u)), widest + (y - tall - widest) * u]
+						: [x + across * (1 - 0.72 * u * u), widest + (y + wide * 0.18 - widest) * u];
+				});
+			const between = (left: number, right: number): IFace => ({
+				upper: [...sideOf(left, true), ...sideOf(right, true).reverse().slice(1)],
+				lower: [...sideOf(left, false), ...sideOf(right, false).reverse()],
+			});
+			const crown = between(-wide, wide);
+			seen(1, shade, crown);
+			// A dark edge along the lit side parts it from one right behind it.
+			seen(1.3, light, between(-wide * 0.8, wide * 0.28));
+			horizon.cover(crown);
+			return;
+		}
+		const middle = y - Math.max(height * view.rise * 0.72, wide * 0.85);
 		const arc = (from: number, to: number, [cx, cy]: TVec, across: number, tall: number): TVec[] =>
 			Array.from({ length: sides + 1 }, (_, k) => {
 				const angle = Math.PI * lerp(from, to, k / sides);
@@ -1125,13 +1144,13 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			});
 		// A crown right down to the ground, lit from the upper left.
 		const crown: IFace = {
-			upper: arc(0, 1, [x, middle], wide, tall),
+			upper: arc(0, 1, [x, middle], wide, wide),
 			lower: arc(0, 1, [x, middle], wide, middle - y - wide * 0.2),
 		};
 		seen(1, shade, crown);
 		seen(1.3, light, {
-			upper: arc(0, 1, [x - wide * 0.12, middle - wide * 0.04], wide * 0.84, tall * 0.92),
-			lower: arc(0, 1, [x - wide * 0.12, middle - wide * 0.04], wide * 0.84, -tall * 0.42),
+			upper: arc(0, 1, [x - wide * 0.12, middle - wide * 0.04], wide * 0.84, wide * 0.92),
+			lower: arc(0, 1, [x - wide * 0.12, middle - wide * 0.04], wide * 0.84, -wide * 0.42),
 		});
 		horizon.cover(crown);
 	};
