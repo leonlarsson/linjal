@@ -3444,6 +3444,11 @@ const underAll = (
 			settings.ridgelines.orbs.some(({ separation }) => separation !== DEFAULT_SEPARATION),
 			"Separation",
 		],
+		[
+			settings.kind === "opArt" && settings.variant === "tunnel",
+			settings.opArt.tunnels.some(({ tone }) => tone !== 1),
+			"Accent color",
+		],
 		...(
 			[
 				["rim", "Edge"],

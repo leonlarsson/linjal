@@ -132,12 +132,12 @@ describe("Op art", () => {
 				const all = values.map((value) => ({ ...base, ...ownPatch(base, one.path, value) }));
 				expect(isEachItsOwn(all), one.path).toBe(true);
 			}
-			for (const { path } of variant === "tunnel" ? TUNNEL_SETTINGS : []) {
-				const all = [0, 0.5, 1].map((value) => ({
+			for (const one of variant === "tunnel" ? TUNNEL_SETTINGS : []) {
+				const all = valuesOf(one as never).map((value) => ({
 					...base,
-					opArt: { ...base.opArt, tunnels: [{ ...START.opArt.tunnels[0], [path]: value }] },
+					opArt: { ...base.opArt, tunnels: [{ ...START.opArt.tunnels[0], [one.path]: value }] },
 				}));
-				expect(isEachItsOwn(all), path).toBe(true);
+				expect(isEachItsOwn(all), one.path).toBe(true);
 			}
 		});
 
@@ -175,6 +175,19 @@ describe("Op art", () => {
 		for (const variant of STYLES) {
 			expect(changedUnderAll(withVariant(START, variant), START), variant).toEqual([]);
 		}
+	});
+
+	it("winds a tunnel that's added, and every one of several that are thrown", () => {
+		const straight = withVariant(START, "tunnel");
+		straight.opArt.tunnels = [{ ...straight.opArt.tunnels[0], twist: 0 }];
+		const list = placedListsOf(straight).find(({ id }) => id === "tunnels");
+		const added = list?.withAdded({ x: 0.8, y: 0.3 }).patch.opArt?.tunnels ?? [];
+		expect(added.map(({ twist }) => twist)).toEqual([0, 0.4]);
+		const thrown = Array.from({ length: 120 }, (_, seed) => randomPattern(seed, "opArt"))
+			.filter(({ variant, opArt }) => variant === "tunnel" && opArt.tunnels.length > 1)
+			.flatMap(({ opArt }) => opArt.tunnels);
+		expect(thrown.length).toBeGreaterThan(4);
+		expect(thrown.filter(({ twist }) => Math.abs(twist) < 0.25)).toEqual([]);
 	});
 
 	it("closes every square of a tunnel, wherever the ends lie, and few enough of them", () => {

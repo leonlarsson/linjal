@@ -34,7 +34,7 @@ import {
 	type TPatternOptions,
 } from "./patternParts";
 import { holdOf, type IBend, nearnessTo, wayOf } from "./patternWarps";
-import { type TPaint, type TShape } from "./schema";
+import { OpArtWarpSchema, type TPaint, type TShape } from "./schema";
 
 /**
  * Op art: a strict figure (a checkerboard, stripes, dots, cubes, a tunnel) in ink on a ground, bent in places so it
@@ -61,13 +61,35 @@ const LARGEST_IN_BULGE = 0.8;
 /** Something that grows with `value` but never past `limit`, slowing down on the way. */
 const held = (value: number, limit: number) => limit * Math.tanh(value / limit);
 
-/** The pattern's warps as they bend the page, those too weak to see left out. */
-const bendsOf = ({ box, opArt, size }: TPatternOptions): { bend: IBend; warp: TWarp }[] => {
+/** How wide a tunnel's twist is when it's alone, as a share of the picture's shorter side. */
+const TWIST_SIZE = 2;
+
+/** What bends the page: the warps, and round each tunnel the twirl that winds it. */
+const warpsOf = ({ variant, opArt }: TPatternOptions): TWarp[] => {
+	const { warps, tunnels } = opArt;
+	return variant === "tunnel"
+		? [
+				...warps,
+				...tunnels.map(({ id, x, y, twist, accentStrength, tone }) =>
+					OpArtWarpSchema.parse({
+						...{ id, kind: "twirl", x, y, strength: twist, rim: 0.2, accentStrength, tone },
+						// Several share the picture out between them.
+						size: TWIST_SIZE / tunnels.length ** 0.6,
+					}),
+				),
+			]
+		: warps;
+};
+
+/** The pattern's warps as they bend the page, those left out that would show nothing. */
+const bendsOf = (options: TPatternOptions): { bend: IBend; warp: TWarp }[] => {
+	const { box, opArt, size } = options;
 	const shorter = Math.min(box.maxX - box.minX, box.maxY - box.minY);
-	const asked = opArt.warps.flatMap((warp) => {
+	const asked = warpsOf(options).flatMap((warp, i) => {
 		const { kind, rim } = warp;
 		const strength = warp.strength * opArt.overallStrength;
-		if (Math.abs(strength) < 1e-4) {
+		// A tunnel is there without a twist too, and so is the color round it.
+		if (Math.abs(strength) < 1e-4 && i < opArt.warps.length) {
 			return [];
 		}
 		const swells = kind === "bulge" || kind === "roll";
@@ -95,7 +117,7 @@ const bendsOf = ({ box, opArt, size }: TPatternOptions): { bend: IBend; warp: TW
 				: other.kind === kind;
 			return isAlike ? sum + other.strength * holdOf(other, bend.at) : sum;
 		}, 0);
-		const total = Math.max(Math.abs(there), Math.abs(strength));
+		const total = Math.max(Math.abs(there), Math.abs(strength), 1e-9);
 		const limit = isSwell
 			? Math.min(
 					// The finer the figure, the less it's pressed together: thinner than a px it would only

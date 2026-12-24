@@ -147,8 +147,9 @@ const clearOf = (ends: TVec[], end: TVec, least: number): TVec => {
 const SMALLEST = 2.2;
 /** How far a tunnel goes in, about, as the log of how much smaller it ends than it starts. */
 const LEVELS = 4.2;
-/** Into how many halves of halves a side is cut at most. */
+/** Into how many halves of halves a side is cut at most, and how many more right where the way parts. */
 const MOST_HALVINGS = 6;
+const MORE_HALVINGS = 6;
 /** How far inside its square an outline runs, as a share of it, so none goes right through where the way parts. */
 const JUST_INSIDE = 5e-5;
 
@@ -204,8 +205,13 @@ export const tunnelIn = (
 		const into = stop.stepOf(stepAt(ends, end, [-third[0], -third[1]]));
 		const offOn = (axis: 0 | 1) =>
 			(start.at[axis] + stop.at[axis]) / 2 + ((out[axis] + into[axis]) * 3) / 8 - mid.at[axis];
-		if (halvings === 0 || Math.hypot(offOn(0), offOn(1)) < CLOSE_ENOUGH) {
-			return { pieces: [{ to: stop.at, handles: [out, into] }], end };
+		// Where the way parts the board all but stands still, and a step on it goes off anywhere.
+		const reach = Math.hypot(stop.at[0] - start.at[0], stop.at[1] - start.at[1]);
+		const isLost = Math.max(Math.hypot(...out), Math.hypot(...into)) > reach;
+		const isClose = Math.hypot(offOn(0), offOn(1)) < CLOSE_ENOUGH;
+		const isTiny = halvings <= 0 && reach < CLOSE_ENOUGH * 10;
+		if (isLost ? isTiny || halvings === -MORE_HALVINGS : isClose || halvings <= 0) {
+			return { pieces: [{ to: stop.at, handles: isLost ? null : [out, into] }], end };
 		}
 		const first = sideOf(from, a, half, halvings - 1);
 		const second = sideOf(first.end, half, b, halvings - 1);
@@ -227,6 +233,8 @@ export const tunnelIn = (
 	);
 	// It's dark down there: in ink, or as the ground is where that's the darker.
 	const hasDarkInk = lightnessOf(markColorsOf(colors)[0]) < lightnessOf(colors[0]);
+	// Never laid out from where the way parts between two ends, though a corner there would look the
+	// neatest: every square would then whirl round as one of them is moved.
 	const turned = degToRad(angle) * count;
 	const gone = (flowShift - Math.floor(flowShift)) * often;
 	const small = Math.sqrt(Math.min(opArt.inkShare * 2, 1));

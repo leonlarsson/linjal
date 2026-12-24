@@ -483,7 +483,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"opArt stripes gradient": "802d9f99abb8fbd1",
 	"opArt dots gradient": "8f913658e6068bbf",
 	"opArt cubes gradient": "3a9b717ddf70a2a3",
-	"opArt tunnel gradient": "09ff479afa3bfb62",
+	"opArt tunnel gradient": "30cab72f2a3dd5eb",
 	"opArt marks mixed": "3ec1e4adfac9c52f",
 	"opArt gradient linear": "f5b29b334cf81f3d",
 	"opArt gradient radial": "f5b29b334cf81f3d",
@@ -746,12 +746,6 @@ const FINGERPRINTS: Record<string, string> = {
 	"weave shares gradient": "c136d44993ecaa08",
 	"weave ends low": "2b4d99d954d04750",
 	"weave ends high": "77047137bd6687b0",
-	"opArt.overallStrength 1.4": "a3c6b3775ce9059a",
-	"opArt.inkShare 0.66": "f2fcedbbe3001e4b",
-	"opArt.inksBy one": "3ec1e4adfac9c52f",
-	"opArt.inksBy turn": "615fdb066620c469",
-	"opArt.lights.*.strength 0.7": "5e348859f7e41386",
-	"opArt.lights.*.angle 72": "155211db93153cb0",
 	"oneLine seed 1": "0d74bbb518a88567",
 	"oneLine seed 4242": "d8ce8676bbf9e185",
 	"oneLine folded gradient": "0d74bbb518a88567",
@@ -770,6 +764,12 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine shares gradient": "0d74bbb518a88567",
 	"oneLine ends low": "b8d5932a2679f5ab",
 	"oneLine ends high": "f49db21b43b671f9",
+	"opArt.overallStrength 1.4": "a3c6b3775ce9059a",
+	"opArt.inkShare 0.66": "f2fcedbbe3001e4b",
+	"opArt.inksBy one": "3ec1e4adfac9c52f",
+	"opArt.inksBy turn": "615fdb066620c469",
+	"opArt.lights.*.strength 0.7": "5e348859f7e41386",
+	"opArt.lights.*.angle 72": "155211db93153cb0",
 	"heat.pathCount 280": "c52fe35af46b4e25",
 	"heat.bundling 0.7": "2893eb0a34e85ce7",
 	"heat.linger 0.7": "3a460528e39f0682",
@@ -1071,7 +1071,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"opArt.warps tone 0.7": "a5291327031065a8",
 	"opArt.warps x 0.7": "d1af4dcc3bfb4ceb",
 	"opArt.warps y 0.7": "00e2310761ffde44",
-	"opArt.tunnels three": "2215076fc384c029",
+	"opArt.tunnels three": "d90e26b6ee1b0762",
+	"opArt.tunnels two, twist 0": "f0c9a3a0e7a5bab4",
+	"opArt.tunnels two, twist 0.4": "db4e3b62e6f53dd8",
 	"opArt.warps stripes": "16c4fba8b348f485",
 	"ridgelines.landforms height 0.4": "429216a062e6dd06",
 	"ridgelines.landforms width 1.41": "d9ef54f496141333",
@@ -1442,7 +1444,7 @@ const WOVEN = WeaveSchema.parse({
 	],
 });
 
-/** An Op art of three tunnels, one of them wound. */
+/** An Op art of three tunnels, one of them straight and two in a color, and a bulge beside them. */
 const withTunnels: TPatternSettings = {
 	...DEFAULT_PATTERN,
 	kind: "opArt",
@@ -1450,11 +1452,11 @@ const withTunnels: TPatternSettings = {
 	size: 50,
 	opArt: OpArtSchema.parse({
 		tunnels: [
-			{ id: "t1", x: 0.25, y: 0.4 },
-			{ id: "t2", x: 0.74, y: 0.3 },
-			{ id: "t3", x: 0.5, y: 0.8 },
+			{ id: "t1", x: 0.25, y: 0.4, twist: 0.4, accentStrength: 1 },
+			{ id: "t2", x: 0.74, y: 0.3, twist: -0.3, accentStrength: 0.6, tone: 0.5 },
+			{ id: "t3", x: 0.5, y: 0.8, twist: 0 },
 		],
-		warps: [{ id: "w1", kind: "twirl", x: 0.25, y: 0.4, size: 1, strength: 0.4 }],
+		warps: [{ id: "w1", x: 0.9, y: 0.7, size: 0.5, strength: 0.6 }],
 	}),
 };
 
@@ -1743,6 +1745,18 @@ const PICTURES: [string, IPatternPicture][] = [
 		),
 	),
 	one("opArt.tunnels three", withTunnels),
+	...[0, 0.4].map((twist) =>
+		one(`opArt.tunnels two, twist ${twist}`, {
+			...withTunnels,
+			opArt: OpArtSchema.parse({
+				tunnels: [
+					{ id: "t1", x: 0.3, y: 0.4, twist },
+					{ id: "t2", x: 0.7, y: 0.6, twist },
+				],
+				warps: [],
+			}),
+		}),
+	),
 	one("opArt.warps stripes", { ...withWarp({ kind: "roll", strength: -0.6 }), variant: "stripes" }),
 	...LANDFORM_SETTINGS.flatMap((setting) =>
 		(setting.type === "choice"
@@ -2993,9 +3007,12 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting opArt.warps y at 0.15": "b3cadef0d3115dc4",
 	"setting opArt.warps y at 0.4": "d026b9822b910121",
 	"setting opArt.warps y at 0.85": "b3cadef0d3115dc4",
-	"setting opArt.tunnels x y at 0.15": "b4449de891f7a172",
-	"setting opArt.tunnels x y at 0.4": "f5664ba92ade8496",
-	"setting opArt.tunnels x y at 0.85": "b4449de891f7a172",
+	"setting opArt.tunnels x y at 0.15": "6a918999fc1a66f4",
+	"setting opArt.tunnels x y at 0.4": "72d5776981fab968",
+	"setting opArt.tunnels x y at 0.85": "6a918999fc1a66f4",
+	"setting opArt.tunnels twist and color at 0.15": "f96e294b4479d31f",
+	"setting opArt.tunnels twist and color at 0.4": "d999d9fa490032d2",
+	"setting opArt.tunnels twist and color at 0.85": "f96e294b4479d31f",
 	"flowShift opArt checks at 0.15": "d70ae768383fdb27",
 	"flowShift opArt checks at 0.4": "ffd801abaf9a05f7",
 	"flowShift opArt checks at 0.85": "d70ae768383fdb27",
@@ -3008,9 +3025,9 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"flowShift opArt cubes at 0.15": "178e2a7f9eac9c44",
 	"flowShift opArt cubes at 0.4": "d99092a078e29a50",
 	"flowShift opArt cubes at 0.85": "178e2a7f9eac9c44",
-	"flowShift opArt tunnel at 0.15": "6f6962a8809eaaf0",
-	"flowShift opArt tunnel at 0.4": "3aedd43328e44716",
-	"flowShift opArt tunnel at 0.85": "6f6962a8809eaaf0",
+	"flowShift opArt tunnel at 0.15": "22889d19ab1aafd2",
+	"flowShift opArt tunnel at 0.4": "afb249ea1d019af3",
+	"flowShift opArt tunnel at 0.85": "22889d19ab1aafd2",
 	"setting ridgelines.landforms height at 0.15": "e516b75ef3265519",
 	"setting ridgelines.landforms height at 0.4": "76479e738ff5c3b6",
 	"setting ridgelines.landforms height at 0.85": "e516b75ef3265519",
@@ -3480,6 +3497,17 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		{
 			pattern: withTunnels,
 			motion: outAndBack({ "opArt.tunnels.t2.x": [0.74, 0.6], "opArt.tunnels.t2.y": [0.3, 0.55] }),
+		},
+	],
+	[
+		"setting opArt.tunnels twist and color",
+		{
+			pattern: withTunnels,
+			motion: outAndBack({
+				"opArt.tunnels.t1.twist": [0.4, -0.4],
+				"opArt.tunnels.t2.accentStrength": [0.6, 0],
+				"opArt.tunnels.t2.tone": [0.5, 1],
+			}),
 		},
 	],
 	...["checks", "stripes", "dots", "cubes", "tunnel"].map((variant): (typeof MOVING)[number] => [

@@ -88,15 +88,23 @@ export const newWarp = (
 /** Another tunnel, at a place or where the others leave room for it. */
 export const newTunnel = (tunnels: TTunnel[], id: string, at?: TVec): TTunnel => {
 	const [x, y] = at ?? roomiest(tunnels);
-	return OpArtTunnelSchema.parse({ id, x: thousandths(x), y: thousandths(y), isPlaced: true });
+	const last = tunnels.at(-1);
+	return OpArtTunnelSchema.parse({
+		id,
+		x: thousandths(x),
+		y: thousandths(y),
+		// Wound the way the others are, or where they aren't as a first one is: between straight ones
+		// the squares that part leave a gap that the eye stops at.
+		twist: last?.twist || undefined,
+		accentStrength: last?.accentStrength ?? 1,
+		tone: last?.tone,
+		isPlaced: true,
+	});
 };
 
-/** What a tunnel starts with in a warp's place: it winds round its own end, which nothing else shows as well. */
-const TUNNEL_TWIRL = { kind: "twirl", x: 0.5, y: 0.5, size: 2, strength: 0.4, rim: 0.2 } as const;
-
 /**
- * Another style, and the warps that go with it where nobody placed any: a tunnel is wound round its
- * end, and coming out of one the figure gets back those it starts with.
+ * Another style, and the warps that go with it where nobody placed any: a tunnel has a twist of its
+ * own and none besides, and coming out of one the figure gets back those it starts with.
  */
 export const withOpArtStyle = <T extends TThrown>(settings: T, variant: string): T => {
 	const { opArt } = settings;
@@ -104,15 +112,7 @@ export const withOpArtStyle = <T extends TThrown>(settings: T, variant: string):
 	if (!isToOrFrom || opArt.warps.some((one) => one.isPlaced)) {
 		return { ...settings, variant };
 	}
-	const accentStrength = Math.max(...opArt.warps.map((one) => one.accentStrength), 0);
-	const warps =
-		variant === "tunnel"
-			? opArt.tunnels
-					.slice(0, 1)
-					.map(({ x, y }) =>
-						OpArtWarpSchema.parse({ ...TUNNEL_TWIRL, id: "w1", x, y, accentStrength }),
-					)
-			: OpArtSchema.parse({}).warps;
+	const warps = variant === "tunnel" ? [] : OpArtSchema.parse({}).warps;
 	return { ...settings, variant, opArt: { ...opArt, warps } };
 };
 
@@ -121,7 +121,7 @@ const PLACES_TRIED = 14;
 
 /**
  * An Op art picture's warps and tunnels at places its seed gives, but for those someone placed,
- * each the best of a few for keeping clear of the rest. A tunnel's own warps go along with it.
+ * each the best of a few for keeping clear of the rest.
  */
 export const withPlacesDealt = <T extends TThrown>(settings: T): T => {
 	const { kind, variant, seed, opArt } = settings;
@@ -157,15 +157,9 @@ export const withPlacesDealt = <T extends TThrown>(settings: T): T => {
 			return best;
 		});
 	};
-	if (variant !== "tunnel") {
-		return { ...settings, opArt: { ...opArt, warps: deal(opArt.warps, ({ size }) => size) } };
-	}
-	const tunnels = deal(opArt.tunnels, () => 0);
-	const warps = opArt.warps.map((one, i) => {
-		const round = tunnels[i % Math.max(tunnels.length, 1)];
-		return one.isPlaced || !round ? one : { ...one, x: round.x, y: round.y };
-	});
-	return { ...settings, opArt: { ...opArt, tunnels, warps } };
+	const warps = deal(opArt.warps, ({ size }) => size);
+	const tunnels = variant === "tunnel" ? deal(opArt.tunnels, () => 0) : opArt.tunnels;
+	return { ...settings, opArt: { ...opArt, warps, tunnels } };
 };
 
 /** How large it's drawn from its middle, as a share of its reach: where its handle is. */
@@ -196,7 +190,6 @@ type TThrown = Omit<TPatternOptions, "box">;
 /** Which warps go together: each bends one part of the picture and leaves another calm. */
 const LOOKS = ["ball", "ball", "pair", "pair", "pair", "balls", "twirl", "folds", "sea"] as const;
 
-const TUNNEL_LOOKS = ["wound", "wound", "plain"] as const;
 /** The styles as often as each is thrown. */
 const THROWN_STYLES = [
 	...["checks", "checks", "checks", "stripes", "stripes", "stripes"],
@@ -235,7 +228,7 @@ export const opArtLook = <T extends TThrown>(
 	const pick = <TItem>(items: readonly TItem[]) => items[Math.floor(random() * items.length)];
 	const variant = pick(THROWN_STYLES);
 	const isTunnel = variant === "tunnel";
-	const look = isTunnel ? pick(TUNNEL_LOOKS) : pick(LOOKS);
+	const look = pick(LOOKS);
 	// Any other colors go lightest on darkest, or the other way round: the figure lives by contrast.
 	const byLight = [...thrown.colors].sort((a, b) => lightnessOf(a) - lightnessOf(b));
 	const ends = [byLight[0], byLight[byLight.length - 1]];
@@ -257,31 +250,21 @@ export const opArtLook = <T extends TThrown>(
 		});
 	const pinch = (id: string, x: number, y: number, size: number) =>
 		warp(id, { x: across(x), y, size, strength: -share(0.5, 0.85), rim: 0.3 });
-	const tunnels = pick([...TUNNEL_PLACES, TUNNEL_PLACES[1]]).map(([x, y], i) =>
+	const places = pick([...TUNNEL_PLACES, TUNNEL_PLACES[1]]);
+	// All wound the same way round. One alone looks good straight too; between several that are, the
+	// squares part and leave a gap.
+	const isStraight = places.length === 1 && often(0.35);
+	const twist = isStraight ? 0 : (often(0.5) ? -1 : 1) * share(0.28, 0.5);
+	const tunnels = places.map(([x, y], i) =>
 		OpArtTunnelSchema.parse({
 			id: `t${i + 1}`,
 			x: across(x + share(-0.06, 0.06)),
 			y: hundredths(y + share(-0.06, 0.06)),
+			twist,
+			accentStrength,
 		}),
 	);
 	const warps = {
-		plain: () => [],
-		// Wound the same way round each, narrower the more there are.
-		wound: () => {
-			const strength = (often(0.5) ? -1 : 1) * share(0.25, 0.5);
-			const size = share(1.5, 2.2) / tunnels.length ** 0.6;
-			return tunnels.map(({ x, y }, i) =>
-				warp(`w${i + 1}`, {
-					kind: "twirl",
-					x,
-					y,
-					size: hundredths(size),
-					strength,
-					rim: 0.2,
-					accentStrength,
-				}),
-			);
-		},
 		ball: () => [ball("w1", share(0.36, 0.64), share(0.44, 0.56), share(1.05, 1.5))],
 		pair: () => [
 			ball("w1", share(0.26, 0.38), share(0.38, 0.55), share(0.85, 1.15)),
@@ -354,7 +337,7 @@ export const opArtLook = <T extends TThrown>(
 						: pick([0, 0, 0, 0, 45, -20, 90]),
 		opArt: {
 			...opArt,
-			warps,
+			warps: isTunnel ? [] : warps,
 			tunnels: isTunnel ? tunnels : opArt.tunnels,
 			inksBy: colors.length > 3 && accentStrength === 0 && often(0.5) ? "turn" : "one",
 			lights: opArt.lights.map((light) => ({ ...light, strength: isLit ? share(0.35, 0.7) : 0 })),

@@ -1116,7 +1116,12 @@ export const OpArtTunnelSchema = z.object({
 	/** As shares of the way across and down. */
 	x: z.number().min(0).max(1).default(0.5),
 	y: z.number().min(0).max(1).default(0.5),
-	/** Someone put it there, so a throw keeps it. */
+	/** How far the way in winds round it, and which way: 0 goes straight in. */
+	twist: z.number().min(-1).max(1).default(0.4),
+	/** How much of a color gathers round it, and which: the second at 0, the last at 1. */
+	accentStrength: z.number().min(0).max(1).default(0),
+	tone: z.number().min(0).max(1).default(1),
+	/** Someone put it there or changed it, so a throw keeps it. */
 	isPlaced: z.boolean().default(false),
 });
 
@@ -1153,7 +1158,7 @@ export const OpArtSchema = z.object({
 		.array(OpArtTunnelSchema)
 		.max(MOST_TUNNELS)
 		.refine(hasOwnIds, OWN_IDS)
-		.default(() => [OpArtTunnelSchema.parse({ id: "t1" })]),
+		.default(() => [OpArtTunnelSchema.parse({ id: "t1", accentStrength: 1 })]),
 	/** How strongly all of them bend it together, beside the strength of each: 1 as each says, 0 flat. */
 	overallStrength: z.number().min(0).max(2).default(1),
 	/** How much of the figure is ink, the rest being ground. */

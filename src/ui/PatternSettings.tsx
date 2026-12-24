@@ -1437,7 +1437,10 @@ const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
 			itemSettings={TUNNEL_SETTINGS}
 			hint="One more end for the squares to run into. They part between it and the others."
 			nameOf={() => "Tunnel"}
-			textOf={({ x, y }) => `${inPercent(x)}% across, ${inPercent(y)}% down`}
+			textOf={({ twist }) =>
+				twist === 0 ? "straight in" : `twisted ${inPercent(Math.abs(twist))}%`
+			}
+			whyOff={(path) => (path === "tone" || path === "accentStrength" ? oneColor(settings) : null)}
 			sampleOf={() => (
 				<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 					<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">

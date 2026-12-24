@@ -2166,11 +2166,15 @@ const OP_ART_GROUPS: IOwnGroup[] = [
 			percent(
 				"opArt.overallStrength",
 				"Overall strength",
-				"How strongly all the warps bend the figure together, each keeping its own strength beside the others.",
+				"How strongly all the warps and twists bend the figure together, each keeping its own strength beside the others.",
 				{
 					max: 200,
 					moods: { wild: 1 },
-					whyOff: ({ opArt }) => (opArt.warps.length === 0 ? "Add a warp first." : null),
+					whyOff: ({ variant, opArt }) =>
+						opArt.warps.length > 0 ||
+						(variant === "tunnel" && opArt.tunnels.some((one) => one.twist))
+							? null
+							: "Add a warp first.",
 				},
 			),
 			percent(
@@ -2307,8 +2311,28 @@ export const WARP_SETTINGS: TOwnSetting<TWarp>[] = [
 	percent("y", "Down", "How far down the picture its middle is."),
 ];
 
-/** The settings of each tunnel (`opArt.tunnels`): where its far end is. */
+/** The settings of each tunnel (`opArt.tunnels`): how it winds, its color, and where its far end is. */
 export const TUNNEL_SETTINGS: TOwnSetting<TTunnel>[] = [
+	percent(
+		"twist",
+		"Twist",
+		"How far the way in winds round it. Below 0% it winds the other way, and at 0% it goes straight in.",
+		{ min: -100 },
+	),
+	percent("accentStrength", "Accent", "How much of a color gathers round it."),
+	{
+		...percent<TTunnel>(
+			"tone",
+			"Accent color",
+			"Which color that is: at 0% the second one, at 100% the last.",
+			{
+				ownerPath: "accentStrength",
+				label: "Color",
+				whyOff: ({ accentStrength }) => (accentStrength > 0 ? null : "Turn up Accent first."),
+			},
+		),
+		isUnderAll: true,
+	},
 	percent("x", "Across", "How far across the picture its end is."),
 	percent("y", "Down", "How far down the picture its end is."),
 ];
