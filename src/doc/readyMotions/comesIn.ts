@@ -7,7 +7,7 @@ import { mainColorOf } from "../paint";
 import type { TEaseCurve, TPaint, TShape } from "../schema";
 import { indexShape, paintOfSurface, polygonsOfSurface, topologyOf } from "../topology";
 
-import { floodedPaint, frontOver, isAllPaint, isMesh, paintsOf, wipedPaint } from "./paints";
+import { floodedPaint, frontAcross, isAllPaint, isMesh, paintsOf, wipedPaint } from "./paints";
 import type { IPart } from "./parts";
 import { boxOnPage, type ITurn, sizeOnPage, type TStage } from "./stage";
 import { EASE } from "./timing";
@@ -381,7 +381,8 @@ export const COMING_IN: IReadyMotion[] = [
 							},
 							{
 								at: out.at + out.span,
-								y: stage.doc.height - part.box.minY + 4,
+								// Stretched from its foot, it stands that much taller: all of it goes.
+								y: stage.doc.height - part.box.minY + part.height * squash * 0.6 + 4,
 								scaleX: 1 - squash * 0.3,
 								scaleY: 1 + squash * 0.6,
 							},
@@ -496,8 +497,8 @@ export const COMING_IN: IReadyMotion[] = [
 					{ at: at + span, scale: 1, rotation: 0 },
 				]);
 				stage.pose(part, [
-					{ at, opacity: 0, ease: "linear" },
-					{ at: at + span * 0.3, opacity: 1 },
+					{ at, opacity: 0, ease: "easeOut" },
+					{ at: at + span * 0.26, opacity: 1 },
 				]);
 				if (stage.goesOut) {
 					const out = stage.goesOutAt(part);
@@ -593,9 +594,9 @@ export const COMING_IN: IReadyMotion[] = [
 			const angle = angles[stage.order] ?? 18;
 			const shapes = stage.parts.flatMap((part) => part.shapes);
 			const passes = [
-				{ at: stage.start, span: stage.inLength, ease: EASE.glide, goesOut: false },
+				{ at: stage.start, span: stage.inLength, ease: EASE.passOn, goesOut: false },
 				...(stage.goesOut
-					? [{ at: stage.outStart, span: stage.outLength, ease: EASE.glide, goesOut: true }]
+					? [{ at: stage.outStart, span: stage.outLength, ease: EASE.passOff, goesOut: true }]
 					: []),
 			];
 			const isPlain = shapes.every(
@@ -603,8 +604,8 @@ export const COMING_IN: IReadyMotion[] = [
 					isAllPaint(shape) && paintsOf(shape).every(({ paint }) => paint.kind === "solid"),
 			);
 			if (isPlain) {
-				const front = frontOver(
-					stage.box,
+				const front = frontAcross(
+					shapes,
 					angle,
 					Math.max(stage.width, stage.height) * 0.32 * lerp(0.3, 1, Math.min(stage.amount, 1.5)),
 				);
@@ -619,15 +620,17 @@ export const COMING_IN: IReadyMotion[] = [
 			}
 			// A soft edge can't cross a gradient, so everything's seen through a window with a clean
 			// one, which slides over the drawing and on.
-			const reach = Math.hypot(stage.width, stage.height) / 2 + 2;
 			const [cos, sin] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
-			const at = (along: number, across: number): TVec => [
-				stage.middle[0] + cos * along - sin * across,
-				stage.middle[1] + sin * along + cos * across,
+			const across = Math.hypot(stage.width, stage.height) / 2 + 2;
+			// Only as long as the drawing is that way, so it's there from the first moment.
+			const reach = (Math.abs(cos) * stage.width + Math.abs(sin) * stage.height) / 2 + 2;
+			const at = (along: number, aside: number): TVec => [
+				stage.middle[0] + cos * along - sin * aside,
+				stage.middle[1] + sin * along + cos * aside,
 			];
 			const masks = stage.hideOutside(
 				stage.parts,
-				[at(-reach, -reach), at(reach, -reach), at(reach, reach), at(-reach, reach)],
+				[at(-reach, -across), at(reach, -across), at(reach, across), at(-reach, across)],
 				"Wipe",
 			);
 			for (const mask of masks) {
@@ -708,7 +711,7 @@ export const COMING_IN: IReadyMotion[] = [
 				/** How bright it is and since when, as shares of its turn: a tube never fades, it jumps. */
 				const starts = [
 					[0, 0],
-					[0.05, 0.75],
+					[0.004, 0.75],
 					[0.1, 0.08],
 					[0.24 + 0.08 * stage.chance(part, "a"), 0.45],
 					[0.36, 0.05],

@@ -65,6 +65,18 @@ export interface ICut {
 /** Longer runs of pieces than this stay one shape: each piece is a shape with keyframes of its own. */
 const MOST_PIECES = 120;
 
+/** Where each part's shapes are on the page: their own place, and that of the groups around them. */
+const places = new WeakMap<TShape, TMatrix>();
+
+/** From a shape's own space to the page, as it's drawn at rest. */
+export const placeOnPage = (shape: TShape): TMatrix => places.get(shape) ?? matrixOfShape(shape);
+
+/** A copy of a shape made for a motion lies where the shape does. */
+export const placedAs = (copy: TShape, shape: TShape): TShape => {
+	places.set(copy, placeOnPage(shape));
+	return copy;
+};
+
 const areaOf = (box: IBounds) =>
 	Math.max(box.maxX - box.minX, 0) * Math.max(box.maxY - box.minY, 0);
 
@@ -484,6 +496,9 @@ export const findParts = (
 		const box = boxOfUnit(doc, unit);
 		if (isEmptyBounds(box) || shapes.length === 0) {
 			return [];
+		}
+		for (const shape of shapes) {
+			places.set(shape, scene.byId.get(shape.id)?.matrix ?? matrixOfShape(shape));
 		}
 		const id = isGroupUnit(unit) ? unit.group.id : unit.shape.id;
 		// A group turns around the middle of the points in it, a shape around its origin.

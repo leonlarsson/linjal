@@ -1,11 +1,13 @@
-import { mixColors, shade, splitAlpha, withAlpha } from "#/lib/color";
-import { applyMatrix, type IBounds, invert, lerp, type TVec } from "#/lib/math";
+import { lightnessOf, mixColors, shade, splitAlpha, withAlpha } from "#/lib/color";
+import { applyMatrix, type IBounds, invert, lerp, scaleOf, type TVec } from "#/lib/math";
 
 import { surfaceProperty } from "../animatable";
-import { localBoundsOf, matrixOfShape } from "../displayList";
+import { curveOfEdge, pointOnCurve } from "../bezier";
+import { localBoundsOf } from "../displayList";
 import { hasStops, mainColorOf } from "../paint";
-import type { TPaint, TShape, TStrokePaint } from "../schema";
+import type { TEaseCurve, TPaint, TShape, TStrokePaint } from "../schema";
 
+import { placeOnPage } from "./parts";
 import type { IMotionKey } from "./timing";
 
 /** What light and wipes do to a drawing's own colours, whichever paint they're in. */
@@ -58,18 +60,10 @@ export const fadedPaint = (paint: TPaint, share: number): TPaint => {
 };
 
 /** A colour with so much white light on it. */
-const litColor = (color: string, by: number) => {
+export const litColor = (color: string, by: number) => {
 	const { alpha } = splitAlpha(color);
 	return withAlpha(mixColors(withAlpha(color, 1), "#ffffff", Math.min(by, 0.95)), alpha);
 };
-
-/** A paint with so much light on every colour in it. */
-const litPaint = (paint: TPaint, by: number): TPaint =>
-	hasStops(paint)
-		? { ...paint, stops: paint.stops.map((stop) => ({ ...stop, color: litColor(stop.color, by) })) }
-		: "color" in paint
-			? ({ ...paint, color: litColor(paint.color, by) } as TPaint)
-			: paint;
 
 /** A straight front that crosses the page: which way it goes, and how far along that way it is. */
 export interface IFront {
@@ -94,6 +88,19 @@ export const frontOver = (box: IBounds, angle: number, band: number): IFront => 
 	return { way, band, from: Math.min(...reaches) - band, to: Math.max(...reaches) };
 };
 
+/** The front that passes over shapes in a direction: it starts right at the first of them, not at the corner of a box. */
+export const frontAcross = (shapes: TShape[], angle: number, band: number): IFront => {
+	const front = frontOver({ minX: 0, minY: 0, maxX: 0, maxY: 0 }, angle, band);
+	const all = shapes.map((shape) => stretchOf(shape, front.way));
+	return all.length === 0
+		? front
+		: {
+				...front,
+				from: Math.min(...all.map(([near]) => near)) - band,
+				to: Math.max(...all.map(([, far]) => far)),
+			};
+};
+
 /** A linear paint whose colours lie along a stretch of the page, as a shape has it. */
 const paintAlong = (
 	shape: TShape,
@@ -102,7 +109,7 @@ const paintAlong = (
 	stops: { offset: number; color: string }[],
 ): TPaint => {
 	const box = localBoundsOf(shape);
-	const back = invert(matrixOfShape(shape));
+	const back = invert(placeOnPage(shape));
 	const shareAt = (along: number): TVec => {
 		const [x, y] = applyMatrix(back, [front.way[0] * along, front.way[1] * along]);
 		return [
@@ -120,20 +127,50 @@ const paintAlong = (
 	};
 };
 
-/** Where along a front's way a shape begins and ends. */
+/** When a front reaches a shape and when it has left it, as shares of the time it takes to cross. */
+export const passingOf = (shape: TShape, front: IFront): [number, number] => {
+	const [near, far] = stretchOf(shape, front.way);
+	const share = (along: number) =>
+		Math.min(Math.max((along - front.from) / (front.to - front.from), 0), 1);
+	return [share(near - front.band), share(far)];
+};
+
+/** Where along a front's way a shape begins and ends: a circle no sooner than it's there, whatever its box. */
 const stretchOf = (shape: TShape, way: TVec): [number, number] => {
-	const box = localBoundsOf(shape);
-	const matrix = matrixOfShape(shape);
-	const along = [
-		[box.minX, box.minY],
-		[box.maxX, box.minY],
-		[box.maxX, box.maxY],
-		[box.minX, box.maxY],
-	].map((corner) => {
-		const [x, y] = applyMatrix(matrix, corner as TVec);
-		return x * way[0] + y * way[1];
-	});
-	return [Math.min(...along), Math.max(...along)];
+	const matrix = placeOnPage(shape);
+	let [near, far] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+	const take = (spot: TVec) => {
+		const [x, y] = applyMatrix(matrix, spot);
+		const along = x * way[0] + y * way[1];
+		near = Math.min(near, along);
+		far = Math.max(far, along);
+	};
+	if (shape.symmetry.kind === "none") {
+		const points = new Map(shape.points.map((point) => [point.id, point]));
+		for (const edge of shape.edges) {
+			const [a, b] = [points.get(edge.a), points.get(edge.b)];
+			if (!a || !b) {
+				continue;
+			}
+			const curve = curveOfEdge(edge, [a.x, a.y], [b.x, b.y]);
+			const steps = edge.handleA || edge.handleB ? 6 : 1;
+			for (let i = 0; i <= steps; i++) {
+				take(pointOnCurve(curve, i / steps));
+			}
+		}
+	}
+	if (near > far) {
+		const { minX, minY, maxX, maxY } = localBoundsOf(shape);
+		take([minX, minY]);
+		take([maxX, minY]);
+		take([maxX, maxY]);
+		take([minX, maxY]);
+	}
+	const line =
+		shape.stroke.enabled && !shape.dots.enabled
+			? (shape.stroke.width / 2) * scaleOf(placeOnPage(shape))
+			: 0;
+	return [near - line, far + line];
 };
 
 type TPaintKeys = IMotionKey<TPaint | TStrokePaint>[];
@@ -171,13 +208,7 @@ export const wipedPaint = (
 			? [{ at, value: paint, ease: "hold" }, { ...first, at: at + 0.001 }, last]
 			: [first, { ...last, ease: "hold" }, { at: at + span + 0.001, value: paint }];
 	}
-	const [near, far] = stretchOf(shape, front.way);
-	const share = (along: number) =>
-		Math.min(Math.max((along - front.from) / (front.to - front.from), 0), 1);
-	const [from, to] = [
-		at + span * lerp(0.1, 0.9, share(near - front.band)),
-		at + span * lerp(0.1, 0.9, share(far)),
-	];
+	const [from, to] = passingOf(shape, front).map((share) => at + span * lerp(0.1, 0.9, share));
 	const [before, after] = goesOut ? [1, 0] : [0, 1];
 	return [
 		{ at: from, value: before ? paint : fadedPaint(paint, 0), ease: "easeInOut" },
@@ -185,79 +216,76 @@ export const wipedPaint = (
 	];
 };
 
-/** Lightness past which a colour has no room to be lit: it's dimmed round the light instead. */
-const LIGHT = 0.86;
+/** Lightness past which a colour has no room to be lit: it's shaded on both sides of the light. */
+const PALE = 0.925;
 
-/** A glint of light passing over a paint with a front, and the paint as it was before and after. */
+/**
+ * A glint across its band, from the side it leaves behind to the side it comes with: a thin
+ * streak that follows a broad one, each with a clean edge, as light slides over something
+ * polished. How much of the light there is at each place, and how much shade on what's pale.
+ */
+const GLINT = [
+	{ offset: 0, light: 0, shade: 0 },
+	{ offset: 0.1, light: 0, shade: 0.55 },
+	{ offset: 0.14, light: 0.52, shade: 0 },
+	{ offset: 0.2, light: 0.52, shade: 0 },
+	{ offset: 0.24, light: 0.08, shade: 1 },
+	{ offset: 0.36, light: 0.08, shade: 1 },
+	{ offset: 0.42, light: 0.76, shade: 0 },
+	{ offset: 0.66, light: 0.76, shade: 0 },
+	{ offset: 0.74, light: 0.1, shade: 1 },
+	{ offset: 1, light: 0, shade: 0 },
+];
+
+/** How a glint's front moves on: it slides in, crosses and is gone, never quite evenly. */
+const GLINT_EASE: TEaseCurve = [0.32, 0.22, 0.56, 0.92];
+
+/**
+ * One band of light over everything: the same place on the page and the same moment whichever
+ * shape it's crossing. A plain colour is lit itself; anything else gets the light on a see-through
+ * copy laid over it (`overlay`), which comes to the same colours. What's pale and has nothing
+ * under it to catch the light (`shades`) shows it by the shade beside it.
+ */
 export const glintedPaint = (
 	shape: TShape,
 	paint: TPaint,
 	front: IFront,
-	{ at, span, strength }: { at: number; span: number; strength: number },
-	lightness: (color: string) => number,
+	{
+		at,
+		span,
+		strength,
+		overlay,
+		shades,
+	}: { at: number; span: number; strength: number; overlay: boolean; shades: boolean },
 ): TPaintKeys => {
-	if (paint.kind !== "solid") {
-		const [near, far] = stretchOf(shape, front.way);
-		const share = (along: number) =>
-			Math.min(Math.max((along - front.from) / (front.to - front.from), 0), 1);
-		const from = at + span * share(near - front.band * 0.7);
-		const to = at + span * share(far);
-		// No band of light can cross a gradient, so all of it lifts a little as the light goes by;
-		// one that's pale already has nothing to show for it.
-		return lightness(mainColorOf(paint)) > 0.8
-			? []
-			: [
-					{ at: from, value: paint, ease: "easeInOut" },
-					{ at: (from + to) / 2, value: litPaint(paint, 0.12 * strength), ease: "easeInOut" },
-					{ at: Math.max(to, from + 0.05), value: paint },
-				];
-	}
-	const { color } = paint;
-	const light = lightness(color);
-	const stops =
-		light > LIGHT
-			? [
-					{ offset: 0, color },
-					{ offset: 0.3, color: shade(color, -0.16 * strength) },
-					{ offset: 0.5, color: shade(color, 0.1) },
-					{ offset: 0.7, color: shade(color, -0.16 * strength) },
-					{ offset: 1, color },
-				]
-			: [
-					{ offset: 0, color },
-					{ offset: 0.34, color: litColor(color, 0.12 * strength) },
-					{ offset: 0.45, color: litColor(color, 0.72 * strength) },
-					{ offset: 0.6, color: litColor(color, 0.72 * strength) },
-					{ offset: 0.7, color: litColor(color, 0.12 * strength) },
-					{ offset: 1, color },
-				];
-	return [
-		{ at, value: paint, ease: "hold" },
-		{ at: at + 0.001, value: paintAlong(shape, front, front.from, stops), ease: "linear" },
-		{ at: at + span, value: paintAlong(shape, front, front.to, stops), ease: "hold" },
-		{ at: at + span + 0.001, value: paint },
-	];
-};
-
-/** A glint by itself, to pass over a shape on a see-through copy: for one whose own paints can't carry it. */
-export const glintOver = (
-	shape: TShape,
-	front: IFront,
-	{ at, span, strength }: { at: number; span: number; strength: number },
-): TPaintKeys => {
-	const light = (alpha: number) => withAlpha("#ffffff", Math.min(alpha * strength, 0.9));
-	const stops = [
-		{ offset: 0, color: light(0) },
-		{ offset: 0.34, color: light(0.08) },
-		{ offset: 0.45, color: light(0.42) },
-		{ offset: 0.6, color: light(0.42) },
-		{ offset: 0.7, color: light(0.08) },
-		{ offset: 1, color: light(0) },
-	];
-	return [
-		{ at, value: paintAlong(shape, front, front.from, stops), ease: "linear" },
-		{ at: at + span, value: paintAlong(shape, front, front.to, stops) },
-	];
+	const color = mainColorOf(paint);
+	const solid = withAlpha(color, 1);
+	const isPale = shades && lightnessOf(solid) > PALE;
+	const dark = shade(solid, -0.42);
+	const stops = GLINT.map(({ offset, light, shade: dim }) => {
+		const lit = Math.min(light * strength, 0.95);
+		const dimmed = isPale ? Math.min(dim * 0.62 * strength, 0.9) : 0;
+		return {
+			offset,
+			color: overlay
+				? dimmed > lit
+					? withAlpha(dark, dimmed)
+					: withAlpha("#ffffff", lit)
+				: dimmed > lit
+					? withAlpha(mixColors(solid, dark, dimmed), splitAlpha(color).alpha)
+					: litColor(color, lit),
+		};
+	});
+	const first = { value: paintAlong(shape, front, front.from, stops), ease: GLINT_EASE };
+	const last = { at: at + span, value: paintAlong(shape, front, front.to, stops) };
+	return overlay
+		? [{ at, ...first }, last]
+		: [
+				{ at, value: paint, ease: "hold" },
+				{ at: at + 0.001, ...first },
+				{ ...last, ease: "hold" },
+				{ at: at + span + 0.001, value: paint },
+			];
 };
 
 /** A fill that rises in a shape like water, its surface soft, or sinks again. */

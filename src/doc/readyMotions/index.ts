@@ -284,7 +284,7 @@ export const loopFor = (motions: TReadyMotion[]): number => {
 			? motion.length >= 2.5
 				? motion.length
 				: motion.length * Math.ceil(2.5 / motion.length)
-			: motion.startTime + (motion.goesOut ? motion.length * 1.62 + 1.5 : motion.length + 0.6);
+			: motion.startTime + (motion.goesOut ? motion.length * 1.7 + 1.5 : motion.length + 0.6);
 	});
 	return Math.min(Math.max(Math.round(Math.max(...lengths, 1) * 10) / 10, 0.5), 60);
 };

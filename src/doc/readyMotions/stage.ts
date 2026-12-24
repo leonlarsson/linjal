@@ -11,7 +11,7 @@ import {
 } from "#/lib/math";
 
 import { readProperty } from "../animatable";
-import { localBoundsOf, matrixOfShape } from "../displayList";
+import { localBoundsOf } from "../displayList";
 import { linkedWith } from "../links";
 import { makeGroup, polylineShape } from "../makers";
 import type {
@@ -26,7 +26,15 @@ import type {
 	TShape,
 } from "../schema";
 
-import { bodiesOf, findParts, type ICut, type IPart, putInOrder, standInRow } from "./parts";
+import {
+	bodiesOf,
+	findParts,
+	type ICut,
+	type IPart,
+	placeOnPage,
+	putInOrder,
+	standInRow,
+} from "./parts";
 import { type IMotionKey, timesOf } from "./timing";
 
 /**
@@ -195,10 +203,12 @@ export const makeStage = (
 				at.set(second, Math.max(startOf(second), startOf(first) + waitsShare * share));
 			}
 		}
-		const last = Math.max(...at.values(), 0);
+		// The first begins at once, whichever it is by chance.
+		const first = Math.min(...at.values(), 1);
+		const last = Math.max(...at.values(), 0) - first;
 		const fits = last > 1 - share ? (1 - share) / last : 1;
 		return (part: IPart): ITurn => ({
-			at: from + startOf(part) * fits * length,
+			at: from + (startOf(part) - first) * fits * length,
 			span: share * length,
 		});
 	};
@@ -614,7 +624,7 @@ export type TStage = ReturnType<typeof makeStage>;
 
 const middleOfPoints = (part: IPart): TVec => {
 	const [shape] = part.shapes;
-	const matrix = matrixOfShape(shape);
+	const matrix = placeOnPage(shape);
 	const spots = shape.points.map(
 		(point): TVec => [
 			matrix[0] * point.x + matrix[2] * point.y + matrix[4],
@@ -629,7 +639,7 @@ const middleOfPoints = (part: IPart): TVec => {
 /** The box around a shape's lines on the page, their width left out. */
 export const boxOnPage = (shape: TShape): IBounds => {
 	const { minX, minY, maxX, maxY } = localBoundsOf(shape);
-	const matrix = matrixOfShape(shape);
+	const matrix = placeOnPage(shape);
 	const corners: TVec[] = [
 		[minX, minY],
 		[maxX, minY],
@@ -640,7 +650,7 @@ export const boxOnPage = (shape: TShape): IBounds => {
 };
 
 /** How much larger a shape's own lengths are on the page. */
-export const sizeOnPage = (shape: TShape) => Math.max(scaleOf(matrixOfShape(shape)), 1e-6);
+export const sizeOnPage = (shape: TShape) => Math.max(scaleOf(placeOnPage(shape)), 1e-6);
 
 /** An object with the setting at a path another, everything on the way copied. */
 export const withPath = <T>(owner: T, [step, ...rest]: string[], value: unknown): T => {

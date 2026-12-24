@@ -1,12 +1,22 @@
-import { lightnessOf, mixColors, shade } from "#/lib/color";
 import { radToDeg, type TVec } from "#/lib/math";
 
+import { symmetryMatrices } from "../displayList";
+import { applySymmetry } from "../operations";
 import { mainColorOf } from "../paint";
-import type { TShape } from "../schema";
+import type { TPaint, TShape, TStrokePaint } from "../schema";
 import { paintOfSurface, topologyOf } from "../topology";
 
-import { frontOver, glintedPaint, glintOver, isAllPaint, paintsOf } from "./paints";
-import type { IBody, IPart } from "./parts";
+import {
+	fadedPaint,
+	frontAcross,
+	glintedPaint,
+	type IFront,
+	isAllPaint,
+	litColor,
+	paintsOf,
+	passingOf,
+} from "./paints";
+import { type IBody, type IPart, placedAs } from "./parts";
 import type { TStage } from "./stage";
 import { EASE } from "./timing";
 import type { IReadyMotion } from "./types";
@@ -28,7 +38,8 @@ const momentOf = (stage: TStage) => {
 	const [from, to] = stage.calm;
 	const span = Math.min(stage.length, (to - from) * 0.96);
 	const latest = to - span;
-	const wanted = from + stage.start + (to - from - span) * (stage.start > 0 ? 0 : 0.35);
+	// Alone it opens the loop, which rests after; once something has come in, it waits a beat.
+	const wanted = from + stage.start + (from > 0 ? Math.min((to - from - span) * 0.35, 0.4) : 0);
 	return { at: Math.min(Math.max(wanted, from), latest), span };
 };
 
@@ -148,6 +159,56 @@ const bareCopyOf = (shape: TShape): TShape => ({
 	linkId: null,
 });
 
+/** What most of a shape is painted with: its fill, or the first of its surfaces' own. */
+const mainPaintOf = (shape: TShape): TPaint =>
+	shape.fill ?? paintsOf(shape)[0]?.paint ?? { kind: "solid", color: "#808080" };
+
+/**
+ * A see-through copy of all a shape shows, to lay light over it with: its filled surfaces and its
+ * line, and nothing where it has holes. A mirrored or repeated shape is one whole outline here,
+ * or the light would be mirrored too.
+ */
+const coverOf = (shape: TShape): TShape | null => {
+	const copy = structuredClone(bareCopyOf(shape));
+	const isFilled = topologyOf(shape).surfaces.some(({ key }) => paintOfSurface(shape, key));
+	if (shape.symmetry.kind !== "none") {
+		applySymmetry(copy, symmetryMatrices(shape));
+		copy.symmetry = { ...copy.symmetry, kind: "none" };
+	} else {
+		copy.surfaces = Object.fromEntries(
+			topologyOf(shape)
+				.surfaces.filter(({ key }) => !paintOfSurface(shape, key))
+				.map(({ key }) => [key, null]),
+		);
+	}
+	const hasStroke = hasLine(shape) && !shape.stamps.enabled;
+	copy.name = `${shape.name} light`;
+	copy.fill = isFilled ? { kind: "solid", color: "#ffffff00" } : null;
+	copy.stroke = { ...copy.stroke, enabled: hasStroke };
+	copy.edges = copy.edges.map((edge) => (edge.color === null ? edge : { ...edge, color: null }));
+	return isFilled || hasStroke ? placedAs(copy, shape) : null;
+};
+
+/** Dots are one colour each, so no band can cross them: they're lit together as it goes by. */
+const lightDots = (
+	stage: TStage,
+	shape: TShape,
+	front: IFront,
+	{ at, span, strength }: { at: number; span: number; strength: number },
+) => {
+	const color = shape.dots.color ?? mainColorOf(shape.stroke.paint);
+	const [near, far] = passingOf(shape, front);
+	stage.setting(shape.id, "dots.color", [
+		{ at: at + span * near, value: color, ease: "easeInOut" },
+		{
+			at: at + (span * (near + far)) / 2,
+			value: litColor(color, 0.6 * strength),
+			ease: "easeInOut",
+		},
+		{ at: at + span * Math.max(far, near + 0.05), value: color },
+	]);
+};
+
 export const STAYING_ALIVE: IReadyMotion[] = [
 	{
 		id: "shine",
@@ -160,42 +221,45 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 		cutsWords: false,
 		make: (stage) => {
 			const { at, span } = momentOf(stage);
-			const front = frontOver(stage.box, 24, Math.max(stage.width, stage.height) * 0.36);
-			for (const part of stage.parts) {
-				for (const shape of part.shapes) {
-					if (!isAllPaint(shape)) {
-						const surfaces = topologyOf(shape).surfaces.filter(
-							({ key }) => !paintOfSurface(shape, key),
-						);
-						if (surfaces.length < topologyOf(shape).surfaces.length) {
-							const glint = stage.addShape(
-								{
-									...bareCopyOf(shape),
-									name: `${shape.name} light`,
-									fill: { kind: "solid", color: "#ffffff00" },
-									// Holes stay holes.
-									surfaces: Object.fromEntries(surfaces.map(({ key }) => [key, null])),
-									stroke: { ...shape.stroke, enabled: false },
-								},
-								shape,
-							);
-							stage.setting(
-								glint.id,
-								"fill",
-								glintOver(shape, front, { at, span, strength: stage.amount }),
-							);
-							stage.goAlong(glint, shape);
-						}
-						continue;
-					}
+			const front = frontAcross(
+				stage.parts.flatMap((part) => part.shapes),
+				24,
+				Math.max(stage.width, stage.height) * 0.42,
+			);
+			for (const [part, shape] of stage.parts.flatMap((part) =>
+				part.shapes.map((shape) => [part, shape] as const),
+			)) {
+				const glint = { at, span, strength: stage.amount, shades: part.on === null };
+				const isPlain =
+					isAllPaint(shape) &&
+					shape.symmetry.kind === "none" &&
+					paintsOf(shape).every(({ paint }) => paint.kind === "solid");
+				if (isPlain) {
 					for (const { property, paint } of paintsOf(shape)) {
-						stage.setting(
-							shape.id,
-							property,
-							glintedPaint(shape, paint, front, { at, span, strength: stage.amount }, lightnessOf),
-						);
+						const keys = glintedPaint(shape, paint, front, { ...glint, overlay: false });
+						stage.setting(shape.id, property, keys);
 					}
+					continue;
 				}
+				if (shape.dots.enabled) {
+					lightDots(stage, shape, front, glint);
+				}
+				const cover = coverOf(shape);
+				if (!cover) {
+					continue;
+				}
+				const laid = stage.addShape(cover, shape);
+				if (cover.fill) {
+					const under = mainPaintOf(shape);
+					const keys = glintedPaint(cover, under, front, { ...glint, overlay: true });
+					stage.setting(laid.id, "fill", keys);
+				}
+				if (cover.stroke.enabled) {
+					const under = shape.stroke.paint;
+					const keys = glintedPaint(cover, under, front, { ...glint, overlay: true });
+					stage.setting(laid.id, "stroke.paint", keys);
+				}
+				stage.goAlong(laid, shape);
 			}
 		},
 	},
@@ -363,7 +427,7 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 			for (const part of stage.parts) {
 				const away = Math.hypot(part.middle[0] - stage.middle[0], part.middle[1] - stage.middle[1]);
 				growAround(stage, part, stage.middle, {
-					share: 0.032 * stage.amount,
+					share: 0.065 * stage.amount,
 					cycleCount,
 					phase: -0.14 * (away / reach),
 				});
@@ -417,7 +481,7 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 		make: (stage) => {
 			const cycleCount = cyclesOf(stage);
 			for (const body of stage.bodies.filter((one) => !one.isGround)) {
-				const degrees = 5 * stage.amount * (1 - Math.min(body.bulk * 1.8, 0.75));
+				const degrees = 10 * stage.amount * (1 - Math.min(body.bulk * 1.2, 0.55));
 				for (const part of body.parts) {
 					swayAround(stage, part, [body.middle[0], body.box.maxY], {
 						degrees,
@@ -466,7 +530,7 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 		id: "current",
 		name: "Current",
 		family: "alive",
-		hint: "Light runs along every line, one after another.",
+		hint: "The lines dim and light runs along each, one after another.",
 		length: 2.4,
 		turnShare: 1,
 		order: null,
@@ -479,8 +543,10 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 			const cycleCount = cyclesOf(stage);
 			for (const part of stage.parts) {
 				for (const shape of part.shapes.filter(hasLine)) {
-					const color = mainColorOf(shape.stroke.paint);
-					const light = lightnessOf(color);
+					const { paint } = shape.stroke;
+					// The line dims, so its own colour is the light: that's seen on any page.
+					const dimmed = fadedPaint(paint, 1 - 0.62 * Math.min(stage.amount, 1.4)) as TStrokePaint;
+					stage.change(shape, "stroke.paint", dimmed);
 					const spark: TShape = {
 						...bareCopyOf(shape),
 						name: `${shape.name} light`,
@@ -489,7 +555,7 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 								id: `${shape.id}-current`,
 								kind: "travel",
 								enabled: true,
-								amount: 0.22,
+								amount: 0.34,
 								cycleCount,
 								phase: 1 - part.turn * 0.8,
 								angle: 90,
@@ -500,14 +566,7 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 							...shape.stroke,
 							enabled: true,
 							cap: "round",
-							width: shape.stroke.width,
-							paint: {
-								kind: "solid",
-								color:
-									light > 0.8
-										? shade(color, -0.3 * stage.amount)
-										: mixColors(color, "#ffffff", Math.min(0.7 * stage.amount, 0.95)),
-							},
+							width: shape.stroke.width * (1 + 0.25 * Math.min(stage.amount, 1.5)),
 							widthProfile: [
 								[0, 0],
 								[1, 1],
