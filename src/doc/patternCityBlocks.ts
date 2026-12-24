@@ -208,6 +208,12 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 	};
 	const inside = insetBy(block, 0.14);
 
+	const landmarkOf = ({ place, plot }: IBlockSetting["towers"][number]) =>
+		landmarkOn(insetBy(plot, 0.1), place, {
+			height: towerHeight(place),
+			salt: Math.floor(ownRandom(seed, place.i * 10, place.j * 10, 9)() * 1e6),
+		});
+
 	/** A plot built up as its block is, round the towers someone put in it. */
 	const fill = (plot: IPlot, left: IBlockSetting["towers"]): TStanding[] => {
 		const [tower, ...rest] = left;
@@ -223,15 +229,7 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 					part,
 					rest.filter((one) => isIn(part, one.plot)),
 				);
-			const own = ownRandom(seed, tower.place.i * 10, tower.place.j * 10, 9);
-			return [
-				...front.flatMap(build),
-				landmarkOn(insetBy(tower.plot, 0.1), tower.place, {
-					height: towerHeight(tower.place),
-					salt: Math.floor(own() * 1e6),
-				}),
-				...back.flatMap(build),
-			];
+			return [...front.flatMap(build), landmarkOf(tower), ...back.flatMap(build)];
 		}
 		return built(plot);
 	};
@@ -468,14 +466,106 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		return grown.sort((one, other) => other.i + other.j - one.i - one.j);
 	};
 
-	/** An open square: a lawn with trees round it, a grove, or paved round a fountain. */
+	/** A field to play on, with its lines, and trees round it. */
+	const pitch = (): TStanding[] => {
+		patches.push({ ...inside, kind: "lawn" });
+		const field = insetBy(inside, 0.55);
+		const [long, wide] = [field.i1 - field.i0, field.j1 - field.j0];
+		if (Math.min(long, wide) < 0.8) {
+			return treesIn(inside, 0.62, 0.5);
+		}
+		const isAlongI = long >= wide;
+		const line = 0.045;
+		/** A line round part of the field, given along it and across it as shares. */
+		const lineRound = (from: number, to: number, low: number, high: number) => {
+			const [a0, a1] = [from, to].map((at) =>
+				isAlongI ? lerp(field.i0, field.i1, at) : lerp(field.j0, field.j1, at),
+			);
+			const [b0, b1] = [low, high].map((at) =>
+				isAlongI ? lerp(field.j0, field.j1, at) : lerp(field.i0, field.i1, at),
+			);
+			const across = (a: number): IPlot =>
+				isAlongI
+					? { i0: a - line, i1: a + line, j0: b0 - line, j1: b1 + line }
+					: { i0: b0 - line, i1: b1 + line, j0: a - line, j1: a + line };
+			const along = (b: number): IPlot =>
+				isAlongI
+					? { i0: a0 - line, i1: a1 + line, j0: b - line, j1: b + line }
+					: { i0: b - line, i1: b + line, j0: a0 - line, j1: a1 + line };
+			patches.push(
+				...[across(a0), across(a1), along(b0), along(b1)].map((one) => ({
+					...one,
+					kind: "path" as const,
+				})),
+			);
+		};
+		lineRound(0, 0.5, 0, 1);
+		lineRound(0.5, 1, 0, 1);
+		lineRound(0, 0.17, 0.25, 0.75);
+		lineRound(0.83, 1, 0.25, 0.75);
+		return city.greenery > 0.08 ? treesRound(insetBy(inside, 0.2), 0.5) : [];
+	};
+
+	/** The square an old town keeps open round its towers, so they stand free of the roofs. */
+	const squareRoundTowers = (): TStanding[] => {
+		patches.push({ ...inside, kind: "lawn" });
+		for (const { plot } of towers) {
+			patches.push({ ...insetBy(plot, -0.3), kind: "path" });
+		}
+		// A fountain beside the first, where there's room for one.
+		const { front, back } = roundOf(insetBy(inside, 0.4), insetBy(towers[0].plot, -0.3));
+		const isFree = (one: IPlot) =>
+			towers.every(
+				({ plot }) =>
+					one.i1 < plot.i0 - 0.3 ||
+					one.i0 > plot.i1 + 0.3 ||
+					one.j1 < plot.j0 - 0.3 ||
+					one.j0 > plot.j1 + 0.3,
+			);
+		const fountains = [...front, ...back].flatMap((part) => {
+			const [mi, mj] = middleOf(part);
+			const half = Math.min(part.i1 - part.i0, part.j1 - part.j0, 1.8) * 0.3;
+			const pool: IPlot = { i0: mi - half, i1: mi + half, j0: mj - half, j1: mj + half };
+			return half > 0.3 && isFree(pool) ? [{ pool, half }] : [];
+		});
+		const [largest] = fountains.sort((one, other) => other.half - one.half);
+		if (largest) {
+			const { pool } = largest;
+			patches.push({ ...insetBy(pool, -0.16), kind: "path" }, { ...pool, kind: "water" });
+		}
+		const border = city.greenery > 0.08 ? treesRound(insetBy(inside, 0.2), 0.42) : [];
+		const isClear = (one: TStanding) =>
+			!("sort" in one) ||
+			towers.every(
+				({ plot }) =>
+					one.i < plot.i0 - 0.25 ||
+					one.i > plot.i1 + 0.25 ||
+					one.j < plot.j0 - 0.25 ||
+					one.j > plot.j1 + 0.25,
+			);
+		return [
+			...border
+				.filter(isClear)
+				.flatMap((one) => ("sort" in one ? [{ away: one.i + one.j, one: one as TStanding }] : [])),
+			...towers.map((tower) => ({
+				away: (tower.plot.i0 + tower.plot.i1 + tower.plot.j0 + tower.plot.j1) / 2,
+				one: landmarkOf(tower) as TStanding,
+			})),
+		]
+			.sort((one, other) => other.away - one.away)
+			.map(({ one }) => one);
+	};
+
+	/** An open square: a grove, a field to play on, or a lawn or paving round a fountain. */
 	const square = (): TStanding[] => {
 		const { rhythm } = thrown;
 		const hasTrees = city.greenery > 0.08;
-		if (rhythm < 0.62) {
+		if (rhythm < 0.42) {
 			patches.push({ ...inside, kind: "lawn" });
-			// Groves, and lawns with next to nothing on them.
-			return treesIn(inside, 0.62, rhythm < 0.4 ? 0.62 : 0.12);
+			return treesIn(inside, 0.62, 0.62);
+		}
+		if (rhythm < 0.62) {
+			return pitch();
 		}
 		const [mi, mj] = middleOf(inside);
 		const wide = Math.min(inside.i1 - inside.i0, inside.j1 - inside.j0);
@@ -499,7 +589,9 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 	// Blocks go one by one as the city empties, those left staying as they were.
 	// The middle of it is the last to empty.
 	const isBuilt = thrown.isEmpty < 0.1 + city.fullness * (0.88 + growth * 0.25);
-	const standing = towers.length > 0 || isBuilt ? fill(inside, towers) : square();
+	const isSquare = style === "oldTown" && towers.length > 0;
+	const isFilled = towers.length > 0 || isBuilt;
+	const standing = isSquare ? squareRoundTowers() : isFilled ? fill(inside, towers) : square();
 	return { standing, patches, isAlike };
 };
 

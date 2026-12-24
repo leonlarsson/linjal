@@ -117,7 +117,9 @@ export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box"
 	const within = (low: number, high: number) =>
 		Math.round((low + random() * (high - low)) * 100) / 100;
 	const pick = <TItem>(items: readonly TItem[]) => items[Math.floor(random() * items.length)];
-	const colors = random() < 0.85 && sets.length > 0 ? pick(sets).colors : thrown.colors;
+	// Too few colors make its houses hard to tell apart.
+	const isOwn = random() < 0.85 || thrown.colors.length < 4;
+	const colors = isOwn && sets.length > 0 ? pick(sets).colors : thrown.colors;
 	const isLight = lightnessOf(colors[0]) > 0.62;
 	const plan = pick(["water", "water", "water", "two", "two", "round", "park"] as const);
 	const isFlipped = random() < 0.5;
@@ -146,7 +148,7 @@ export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box"
 				reach: within(0.4, 0.6),
 			});
 			put("park", within(0.3, 0.42), within(0.64, 0.8), { reach: within(0.1, 0.18) });
-			put("lake", within(0.1, 0.26), within(0.24, 0.42), { reach: within(0.18, 0.32) });
+			put("lake", within(0.1, 0.26), within(0.24, 0.42), { reach: within(0.14, 0.24) });
 			put("tower", within(0.5, 0.6), within(0.55, 0.68), { height: within(0.6, 0.95) });
 			break;
 		case "two":
@@ -168,7 +170,7 @@ export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box"
 			});
 			put("tower", within(0.2, 0.32), within(0.48, 0.62), { height: within(0.6, 0.9) });
 	}
-	const isCalm = random() < 0.18;
+	const isCalm = random() < 0.15;
 	// An old quarter somewhere among the towers, in some of them.
 	if (thrown.variant !== "oldTown" && random() < 0.35) {
 		put("center", within(0.24, 0.42), within(0.76, 0.9), {
@@ -189,8 +191,8 @@ export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box"
 		lineWidth: 1,
 		city: {
 			...thrown.city,
-			fullness: isCalm ? within(0.1, 0.35) : within(0.68, 1),
-			hour: pick(isLight ? [8, 9, 10, 15, 16, 17] : [7, 9, 10, 16, 17.5, 18, 19, 22]),
+			fullness: isCalm ? within(0.38, 0.55) : within(0.72, 1),
+			hour: pick(isLight ? [7, 8, 10, 15, 16.5, 17, 19.5] : [7, 9, 10, 16.5, 17, 19.5, 20, 22]),
 			lights: thrown.city.lights.map((one) =>
 				one.kind === "windows" ? { ...one, amount: within(0.12, 0.5) } : one,
 			),
