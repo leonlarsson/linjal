@@ -1,0 +1,182 @@
+import { clamp, type IBounds, TAU } from "#/lib/math";
+
+import type { IForm, TDarkAt } from "./patternEngravingForms";
+import { hasSky } from "./patternEngravingLook";
+import type { TPatternOptions } from "./patternParts";
+
+/**
+ * How dark each place in an engraving is: what each light gives it, what stands in that light's
+ * way, what the page throws back up, and how closed in it is by what's beside it.
+ */
+
+export interface ILit {
+	x: number;
+	y: number;
+	z: number;
+	strength: number;
+}
+
+/** How far round its place a light goes as the picture flows, in shares of the shorter side. */
+const LIGHT_ROUND = 0.16;
+
+export const litBy = ({ box, engraving, flowShift, variant }: TPatternOptions): ILit[] => {
+	const width = box.maxX - box.minX;
+	const height = box.maxY - box.minY;
+	const unit = Math.min(width, height);
+	// Indoors it's carried round and back; a sun stays where it is.
+	const round = hasSky(variant) ? 0 : LIGHT_ROUND * unit;
+	return engraving.lights.map((one, i) => {
+		const start = i * 2.4;
+		const turn = start + TAU * flowShift;
+		return {
+			x: box.minX + width * one.x + (Math.cos(turn) - Math.cos(start)) * round,
+			y: box.minY + height * one.y + (Math.sin(turn) - Math.sin(start)) * round,
+			z: one.height * unit,
+			strength: one.strength,
+		};
+	});
+};
+
+/** A shade from 0 to 1 with the pattern's contrast and brightness on it. */
+export const tonedBy = ({ contrast, brightness }: TPatternOptions["engraving"]) => {
+	return (dark: number) => clamp(0.5 + (dark - 0.5) * contrast - brightness * 0.5, 0, 1);
+};
+
+/** How much of the sky over a place the forms leave open, and how much of each light reaches it. */
+export const blockedBy = (forms: IForm[], shadowStrength: number) => {
+	const openAt = (
+		own: IForm | null,
+		x: number,
+		y: number,
+		z: number,
+		nx: number,
+		ny: number,
+		nz: number,
+	) => {
+		let open = 1;
+		for (const form of forms) {
+			const balls = form.shades;
+			const { minX, maxX, minY, maxY } = form.reach;
+			const near = (maxX - minX + maxY - minY) / 2;
+			if (x < minX - near || x > maxX + near || y < minY - near || y > maxY + near) {
+				continue;
+			}
+			let most = 0;
+			for (let i = 0; i < balls.length; i += 4) {
+				const dx = balls[i] - x;
+				const dy = balls[i + 1] - y;
+				const dz = balls[i + 2] - z;
+				const r = balls[i + 3];
+				const far = dx * dx + dy * dy + dz * dz;
+				const facing = dx * nx + dy * ny + dz * nz;
+				if (facing > 0 && far > r * r * 1.02) {
+					most = Math.max(most, (facing * r * r) / (far * Math.sqrt(far)));
+				}
+			}
+			open *= 1 - Math.min(most, 1) * (form === own ? 0.75 : 1);
+		}
+		return open;
+	};
+	const reachedBy = (light: ILit, own: IForm | null, x: number, y: number, z: number) => {
+		const lx = light.x - x;
+		const ly = light.y - y;
+		const lz = light.z - z;
+		const far = Math.sqrt(lx * lx + ly * ly + lz * lz) || 1;
+		const ux = lx / far;
+		const uy = ly / far;
+		const uz = lz / far;
+		let seen = 1;
+		for (const form of forms) {
+			const balls = form.shades;
+			let most = 0;
+			for (let i = 0; i < balls.length; i += 4) {
+				const dx = balls[i] - x;
+				const dy = balls[i + 1] - y;
+				const dz = balls[i + 2] - z;
+				const r = balls[i + 3];
+				const ahead = dx * ux + dy * uy + dz * uz;
+				if (ahead <= (form === own ? r * 0.35 : 0) || ahead > far + r) {
+					continue;
+				}
+				const aside = dx * dx + dy * dy + dz * dz - ahead * ahead;
+				const soft = r * 0.12 + ahead * 0.09;
+				if (aside >= (r + soft) * (r + soft)) {
+					continue;
+				}
+				const t = clamp((r + soft - Math.sqrt(Math.max(aside, 0))) / (2 * soft), 0, 1);
+				most = Math.max(most, t * t * (3 - 2 * t));
+			}
+			seen *= 1 - most * shadowStrength;
+		}
+		return seen;
+	};
+	return { openAt, reachedBy };
+};
+
+/** How bright one light makes a place that faces a way, `seen` of it getting there. */
+export const givenBy = (
+	light: ILit,
+	unit: number,
+	x: number,
+	y: number,
+	z: number,
+	nx: number,
+	ny: number,
+	nz: number,
+	open: number,
+	seen: number,
+	gloss: number,
+) => {
+	const lx = light.x - x;
+	const ly = light.y - y;
+	const lz = light.z - z;
+	const far = Math.sqrt(lx * lx + ly * ly + lz * lz) || 1;
+	const ux = lx / far;
+	const uy = ly / far;
+	const uz = lz / far;
+	const facing = ux * nx + uy * ny + uz * nz;
+	// What's thrown back at the side away from the light, which keeps it round.
+	let bright = 0.16 * Math.max(-(ux * nx + uy * ny) * 0.8 - nz * 0.25 + 0.1, 0) * open;
+	if (facing > 0) {
+		const away = (far / unit) * 0.75;
+		bright += (facing * seen * 1.75) / (1 + away * away);
+		if (gloss > 0) {
+			// Where it sends the light straight at whoever looks, the paper is left bare.
+			const half = Math.sqrt(ux * ux + uy * uy + (uz + 1) * (uz + 1));
+			bright += seen * Math.max((ux * nx + uy * ny + (uz + 1) * nz) / half, 0) ** 40 * gloss;
+		}
+	}
+	return bright * light.strength;
+};
+
+/** What there is of light everywhere, wherever it's open. */
+export const AMBIENT = 0.1;
+
+/** Light as ink: what twice the light takes off gets less the lighter it is already. */
+export const darkOf = (bright: number) => Math.exp(-1.55 * bright);
+
+/** How dark a form is at a place on it. */
+export const darkOn = (
+	form: IForm,
+	forms: IForm[],
+	lights: ILit[],
+	{ engraving }: TPatternOptions,
+	unit: number,
+	darkness: number,
+): TDarkAt => {
+	const { openAt, reachedBy } = blockedBy(forms, engraving.shadowStrength);
+	const toned = tonedBy(engraving);
+	return (x, y, z, nx, ny, nz, shut = 0) => {
+		const open = openAt(form, x, y, z, nx, ny, nz);
+		let bright = AMBIENT * open;
+		for (const light of lights) {
+			const isLit = (light.x - x) * nx + (light.y - y) * ny + (light.z - z) * nz > 0;
+			const seen = isLit ? reachedBy(light, form, x, y, z) : 0;
+			bright += givenBy(light, unit, x, y, z, nx, ny, nz, open, seen, form.isMatte ? 0 : 2.5);
+		}
+		const dark = darkOf(bright * (1 - shut * 0.55));
+		return toned(darkness >= 0 ? dark + (1 - dark) * darkness * 0.7 : dark * (1 + darkness * 0.85));
+	};
+};
+
+export const unitOf = (box: IBounds) => Math.min(box.maxX - box.minX, box.maxY - box.minY);

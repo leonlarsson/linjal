@@ -1446,6 +1446,10 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 		const weave = path.includes(".finishes.") ? { ...settings.weave, finishes } : settings.weave;
 		return { ...settings, weave, variant: turns ? "herringbone" : "twill", flowShift: 0.1 };
 	}
+	if (path === "engraving.horizon") {
+		// Only a sea has one.
+		return withVariant(settings, "sea");
+	}
 	if (path === "opArt.lights.*.angle") {
 		// Only a light that's on has one.
 		const lights = [{ ...settings.opArt.lights[0], strength: 0.7 }];
@@ -2115,6 +2119,13 @@ const VERSION_8_GRIDS: [number, string][] = [
 	[1, "9df68e7047a1a0f4"],
 	[7, "54d6e49d49ba844b"],
 	[99, "2f950b37089c1da7"],
+];
+
+/** Grids of version 9 links, as they drew then: with Op art, before Engraving. */
+const VERSION_9_GRIDS: [number, string][] = [
+	[1, "c6a7737ad570b907"],
+	[7, "54d6e49d49ba844b"],
+	[99, "523f09963ea56830"],
 ];
 
 /** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
@@ -3775,6 +3786,7 @@ describe("what links draw", () => {
 				[6, VERSION_6_GRIDS],
 				[7, VERSION_7_GRIDS],
 				[8, VERSION_8_GRIDS],
+				[9, VERSION_9_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(

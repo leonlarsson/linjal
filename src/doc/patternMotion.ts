@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { readPath, settingOfProperty, writePath } from "./animatable";
 import { newId } from "./ids";
+import { hasSky } from "./patternEngravingLook";
 import { MOST_SQUARES } from "./patternOneLineCourse";
 import { whyNoGrowing, whyNoTurning } from "./patternRepeats";
 import {
@@ -559,7 +560,7 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
-	if (["nuIndustrial", "sashiko", "ridgelines", "opArt"].includes(settings.kind)) {
+	if (["nuIndustrial", "sashiko", "ridgelines", "opArt", "engraving"].includes(settings.kind)) {
 		return null;
 	}
 	if (settings.kind === "oneLine") {
@@ -577,7 +578,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line and Op art flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art and Engraving flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -789,7 +790,11 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 											? variant === "tunnel"
 												? "Flies on into the tunnel."
 												: "The figure slides on through its warps, which stay where they are."
-											: "Its ripples, stripes or light travel on.",
+											: kind === "engraving"
+												? hasSky(variant)
+													? "Rays go round the light, and waves roll on."
+													: "The light is carried round and back, and the cloth moves in its folds."
+												: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
@@ -811,7 +816,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 											(settings.opArt.inksBy === "turn"
 												? Math.max(settings.colors.length - 1, 1)
 												: 1)
-										: null,
+										: settings.kind === "engraving"
+											? 12
+											: null,
 			whyOff: whyNoFlow,
 		},
 		1,

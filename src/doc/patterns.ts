@@ -20,6 +20,8 @@ import { colorOfGradientAt, type TGradientPaint } from "./paint";
 import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./patternAcross";
 import { listedMotifs, threadsOn } from "./patternCloth";
 import { ditherIn } from "./patternDither";
+import { engravingIn } from "./patternEngraving";
+import { engravingLook, withEngravingStyle } from "./patternEngravingLook";
 import { heatmapIn } from "./patternHeat";
 import { withLandStyle } from "./patternLandforms";
 import {
@@ -118,6 +120,7 @@ import {
 } from "./patternWrap";
 import {
 	DitherSchema,
+	EngravingSchema,
 	FacetsSchema,
 	HeatSchema,
 	NuIndustrialSchema,
@@ -641,6 +644,37 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		],
 	},
 	{
+		id: "engraving",
+		name: "Engraving",
+		family: "lines",
+		uses: ["size"],
+		addedIn: 10,
+		sizeHint: "How far apart the lines are.",
+		variants: [
+			{ value: "spheres", label: "Spheres" },
+			{ value: "drapery", label: "Drapery" },
+			{ value: "shells", label: "Shells" },
+			{ value: "knots", label: "Knots" },
+			{ value: "clouds", label: "Clouds" },
+			{ value: "sea", label: "Sea" },
+		],
+		randomSizes: [7, 11],
+		picture: { size: 3 },
+		simpleOwn: ["engraving.lineStrength"],
+		// The paper, the ink, then a second one for the shadows.
+		colorSets: [
+			{ name: "Ink on paper", colors: ["#f6f1e4", "#1b1a1d"] },
+			{ name: "Blue plate", colors: ["#f3efe2", "#14285a", "#c2402b"] },
+			{ name: "Pale ink", colors: ["#10151f", "#e9e2cf"] },
+			{ name: "Bottle green", colors: ["#eff0e0", "#123d2e"] },
+			{ name: "Umber", colors: ["#f1e6d0", "#3b2418", "#a5502a"] },
+			{ name: "Oxblood", colors: ["#f4ead9", "#5c1220"] },
+			{ name: "Copper", colors: ["#1a1210", "#f0b48a"] },
+			{ name: "Gunmetal", colors: ["#e3e7ea", "#1c2836", "#2f7f93"] },
+			{ name: "Night blue", colors: ["#0d1b33", "#f0e6c8", "#7fb0d8"] },
+		],
+	},
+	{
 		id: "bubbles",
 		simpleAmount: "count",
 		name: "Bubbles",
@@ -1083,7 +1117,9 @@ export const withVariant = <T extends Omit<TPatternOptions, "box">>(
 		? withLandStyle(settings, variant)
 		: settings.kind === "opArt"
 			? withOpArtStyle(settings, variant)
-			: { ...settings, variant };
+			: settings.kind === "engraving"
+				? withEngravingStyle(settings, variant)
+				: { ...settings, variant };
 
 /** The outline its marks take: the one asked for when its kind offers it, else the kind's first. */
 export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">): TMarkShape => {
@@ -1266,7 +1302,8 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	if (patternKindOf(options.kind).family === "mesh") {
 		return "cells";
 	}
-	if (options.kind === "wash" || options.kind === "dither" || options.kind === "opArt") {
+	// An Engraving's are cut to its light, each its own width.
+	if (["wash", "dither", "opArt", "engraving"].includes(options.kind)) {
 		return "none";
 	}
 	if (drawsLines(options)) {
@@ -1414,6 +1451,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	weave: WeaveSchema.parse({}),
 	oneLine: OneLineSchema.parse({}),
 	opArt: OpArtSchema.parse({}),
+	engraving: EngravingSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 };
@@ -1596,6 +1634,7 @@ export const randomPattern = (
 		weave: WeaveSchema.parse({}),
 		oneLine: OneLineSchema.parse({}),
 		opArt: OpArtSchema.parse({}),
+		engraving: EngravingSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		...(hasLines
@@ -1681,6 +1720,9 @@ const withOwnLook = (
 	if (thrown.kind === "opArt") {
 		return opArtLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
+	if (thrown.kind === "engraving") {
+		return engravingLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -1711,7 +1753,7 @@ const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T):
  * valleys, and its suns and moons, once one of them was placed or changed, and its lights from
  * beside it and the colors of its peaks where there are several (one is a setting like the rest);
  * the shapes in a line and the lines beside it, once someone put one there; and Op art's warps,
- * tunnels and lights by the same.
+ * tunnels and lights by the same, as an Engraving's things, lights, folds and layings of lines.
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
@@ -1733,7 +1775,8 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		}),
 		...(areas.length > 0 && { areas }),
 	};
-	const { opArt } = from;
+	const { opArt, engraving } = from;
+	const { forms, lights: lamps, hatches, folds } = engraving;
 	return {
 		...next,
 		sashiko: { ...next.sashiko, ...(motifs.length > 0 && { motifs }) },
@@ -1755,6 +1798,13 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(opArt.warps.some((one) => one.isPlaced) && { warps: opArt.warps }),
 			...(opArt.tunnels.some((one) => one.isPlaced) && { tunnels: opArt.tunnels }),
 			...(opArt.lights.length > 1 && { lights: opArt.lights }),
+		},
+		engraving: {
+			...next.engraving,
+			...(forms.some((one) => one.isPlaced) && { forms }),
+			...(lamps.some((one) => one.isPlaced) && { lights: lamps }),
+			...(hatches.some((one) => one.isPlaced) && { hatches }),
+			...(folds.some((one) => one.isPlaced) && { folds }),
 		},
 	};
 };
@@ -2868,6 +2918,7 @@ const OTHERS: Partial<
 	weave: weaveIn,
 	oneLine: oneLineIn,
 	opArt: opArtIn,
+	engraving: engravingIn,
 };
 
 type TBox = TPatternOptions["box"];

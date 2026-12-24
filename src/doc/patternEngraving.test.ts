@@ -1,0 +1,232 @@
+import { describe, expect, it } from "vitest";
+
+import { patternFromLink, patternToLink } from "#/editor/patternLink";
+
+import { knotsOf, PER_KNOT, widthAt } from "./patternEngravingLines";
+import {
+	hasSky,
+	newForm,
+	startingCompositionOf,
+	withEngravingDealt,
+	withEngravingStyle,
+} from "./patternEngravingLook";
+import {
+	FOLD_SETTINGS,
+	FORM_SETTINGS,
+	HATCH_SETTINGS,
+	type IOwnNumber,
+	LAMP_SETTINGS,
+	ownPatch,
+	ownSettingsOf,
+	placedListsOf,
+	type TOwnSetting,
+} from "./patternOwnSettings";
+import {
+	makePattern,
+	patternKindOf,
+	randomPattern,
+	startingSettingsOf,
+	type TPatternOptions,
+	withOwnListsOf,
+} from "./patterns";
+import { EngravingSchema } from "./schema";
+
+const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
+type TSettings = Omit<TPatternOptions, "box">;
+const START: TSettings = { ...startingSettingsOf("engraving"), size: 7 };
+const STYLES = (patternKindOf("engraving").variants ?? []).map(({ value }) => value);
+const inStyle = (variant: string) => withEngravingStyle(START, variant);
+
+const drawn = (settings: TSettings) =>
+	JSON.stringify(
+		makePattern({ ...settings, box: BOX }).shapes.map(({ name, points, stroke }) => [
+			name,
+			stroke,
+			points.map(({ x, y, widthShare }) => [x, y, widthShare]),
+		]),
+	);
+
+const pointsIn = (settings: TSettings, box = BOX) =>
+	makePattern({ ...settings, box }).shapes.flatMap(({ points }) => points);
+
+describe("an engraved line", () => {
+	const hatch = { spacing: 8, weight: 0.5, startsAt: 0, breaksOver: 0.01, flickLength: 30 };
+
+	it("gives its ink to its neighbors as lines crowd, so nothing jumps", () => {
+		const inkAt = (apart: number) => {
+			let ink = 0;
+			for (let line = 1; line <= 256; line++) {
+				ink += widthAt(hatch, line, apart, 0.8, 0);
+			}
+			return ink / (256 * apart);
+		};
+		let last = widthAt(hatch, 2, 8, 0.8, 0);
+		for (let apart = 8; apart > 1; apart -= 0.05) {
+			// As dark all the way, however many of them are left.
+			expect(inkAt(apart)).toBeGreaterThan(0.3);
+			expect(inkAt(apart)).toBeLessThan(0.5);
+			const width = widthAt(hatch, 2, apart, 0.8, 0);
+			expect(Math.abs(width - last)).toBeLessThan(0.5);
+			last = width;
+		}
+	});
+
+	it("is cut right at the edge of what's before it", () => {
+		const cut = { xs: [0, 10, 20, 30], ys: [0, 0, 0, 0], widths: [2, 2, 2, 2] };
+		const runs = knotsOf(cut, (x) => x - 17, 100);
+		expect(runs).toHaveLength(1);
+		expect(runs[0][runs[0].length - PER_KNOT]).toBeCloseTo(17, 1);
+	});
+});
+
+describe("Engraving", () => {
+	it("starts as its first style, the same as a link that names the style alone", () => {
+		expect(EngravingSchema.parse({})).toMatchObject(startingCompositionOf(STYLES[0]));
+		const picture = { settings: START, width: 480, height: 300 };
+		const fallback = patternFromLink(
+			btoa(JSON.stringify({ v: 10, pattern: { kind: "engraving", variant: "clouds" } })),
+			picture as never,
+		);
+		expect(fallback?.settings.engraving).toMatchObject(startingCompositionOf("clouds"));
+		const kept = { ...inStyle("sea"), engraving: { ...inStyle("sea").engraving, forms: [] } };
+		const back = patternFromLink(
+			patternToLink({ ...(fallback as NonNullable<typeof fallback>), settings: kept }),
+			picture as never,
+		);
+		expect(back?.settings.engraving).toEqual(kept.engraving);
+	});
+
+	it.each(STYLES)("flows and is back after a turn, with no line lost on the way: %s", (variant) => {
+		const settings = inStyle(variant);
+		expect(drawn({ ...settings, flowShift: 1 })).toBe(drawn(settings));
+		expect(drawn({ ...settings, flowShift: 0.4 })).not.toBe(drawn(settings));
+	});
+
+	it.each(STYLES)(
+		"draws within its limits, however fine or small: %s",
+		(variant) => {
+			const settings = inStyle(variant);
+			const fine = pointsIn({ ...settings, size: 1 }, { minX: 0, minY: 0, maxX: 1920, maxY: 1080 });
+			expect(fine.length).toBeLessThan(90_000);
+			for (const [maxX, maxY] of [
+				[16, 16],
+				[900, 60],
+				[60, 900],
+			]) {
+				for (const { x, y } of pointsIn(settings, { minX: 0, minY: 0, maxX, maxY })) {
+					expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true);
+				}
+			}
+		},
+		30_000,
+	);
+
+	it("keeps inside its box, with things over the edge and a plate laid off its place", () => {
+		const box = { minX: 100, minY: 50, maxX: 500, maxY: 290 };
+		for (const variant of STYLES) {
+			const { engraving, ...rest } = inStyle(variant);
+			const forms = [...engraving.forms, newForm(inStyle(variant), "o9", "ball", [0, 1])];
+			const hatches = engraving.hatches.map((one) => ({ ...one, shiftX: 2, shiftY: -2 }));
+			for (const { x, y } of pointsIn(
+				{ ...rest, engraving: { ...engraving, forms, hatches, handStrength: 1 } },
+				box,
+			)) {
+				expect(x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY).toBe(true);
+			}
+		}
+	});
+
+	it("draws whatever its lists are left with", () => {
+		for (const variant of STYLES) {
+			for (const list of ["forms", "lights", "hatches", "folds"]) {
+				const settings = inStyle(variant);
+				const engraving = { ...settings.engraving, [list]: [] };
+				expect(() => drawn({ ...settings, engraving })).not.toThrow();
+			}
+		}
+	});
+
+	describe("changes by each setting", () => {
+		const isEachItsOwn = (all: TSettings[]) => new Set(all.map(drawn)).size === all.length;
+		const endsOf = (one: TOwnSetting<never>) => {
+			const { min, max, by = 1 } = one as IOwnNumber;
+			return one.type === "choice"
+				? one.options.map(({ value }) => value)
+				: [min / by, (min + (max - min) * 0.6) / by];
+		};
+		const LISTS = [
+			["forms", FORM_SETTINGS],
+			["lights", LAMP_SETTINGS],
+			["hatches", HATCH_SETTINGS],
+			["folds", FOLD_SETTINGS],
+		] as const;
+		// Three inks, so which one is used shows.
+		const colors = ["#f6f1e4", "#14285a", "#c2402b"];
+
+		it.each(ownSettingsOf("engraving"))("$path", (one) => {
+			const start = one.path.endsWith("horizon") ? inStyle("sea") : START;
+			expect(
+				isEachItsOwn(
+					endsOf(one as never).map((value) => ({ ...start, ...ownPatch(start, one.path, value) })),
+				),
+			).toBe(true);
+		});
+
+		it.each(
+			LISTS.flatMap(([list, settings]) =>
+				(settings as TOwnSetting<never>[]).map((one) => ({
+					list,
+					one,
+					name: `${list} ${one.path}`,
+				})),
+			),
+		)("$name", ({ list, one }) => {
+			const needsSky = one.path === "rayStrength";
+			const start = {
+				...inStyle(needsSky ? "sea" : list === "folds" ? "drapery" : "shells"),
+				colors,
+			};
+			const held = start.engraving[list] as { id: string }[];
+			const all = endsOf(one).map((value) => ({
+				...start,
+				engraving: {
+					...start.engraving,
+					[list]: [{ ...held[0], [one.path]: value }, ...held.slice(1)],
+				},
+			}));
+			expect(isEachItsOwn(all)).toBe(true);
+		});
+	});
+
+	it("shows one more of each thing that can be put in it", () => {
+		for (const variant of STYLES) {
+			const settings = inStyle(variant);
+			for (const list of placedListsOf(settings)) {
+				const { patch, id } = list.withAdded();
+				const next = { ...settings, ...patch };
+				expect(drawn(next)).not.toBe(drawn(settings));
+				const [added] = placedListsOf(next)
+					.flatMap(({ items }) => items)
+					.filter((one) => one.id === id);
+				expect(added.x).toBeGreaterThanOrEqual(0);
+				expect(added.x).toBeLessThanOrEqual(1);
+			}
+		}
+	});
+
+	it("keeps what someone placed when it's thrown or shuffled, and deals the rest", () => {
+		const settings = inStyle("spheres");
+		const placed = newForm(settings, "o9", "ring", [0.2, 0.3]);
+		const engraving = { ...settings.engraving, forms: [...settings.engraving.forms, placed] };
+		const own = { ...settings, engraving };
+		expect(withEngravingDealt({ ...own, seed: 8 }).engraving.forms).toEqual(engraving.forms);
+		const thrown = withOwnListsOf(own, randomPattern(5, "engraving"));
+		expect(thrown.engraving.forms).toEqual(engraving.forms);
+		const dealt = [1, 2, 3].map((seed) => withEngravingDealt({ ...settings, seed }));
+		expect(new Set(dealt.map(({ engraving: { forms } }) => JSON.stringify(forms))).size).toBe(3);
+	});
+
+	it("has clouds, not cloth, where there's a sky", () => {
+		expect(STYLES.filter(hasSky)).toEqual(["clouds", "sea"]);
+	});
+});
