@@ -42,7 +42,9 @@ export const PatternColorSets = ({
 	);
 	return (
 		<div ref={element} className={styles.sets}>
-			<span className={styles.name}>Color set</span>
+			<span className={styles.name}>
+				{own.length > 0 ? `Color sets made for ${kind.name}` : "Color set"}
+			</span>
 
 			{/* The colors this kind was made for come first, and what any kind takes after. */}
 			{own.length > 0 && (
@@ -55,7 +57,7 @@ export const PatternColorSets = ({
 						pictures={pictures}
 					/>
 
-					<span className={styles.name}>For any pattern</span>
+					<span className={styles.name}>Color sets for any pattern</span>
 				</>
 			)}
 

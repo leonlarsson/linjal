@@ -2778,7 +2778,10 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 }) => {
 	await page.goto("/patterns/edit");
 	// A kind with more settings brings a scrollbar: the fields don't move for it, and no label is cut.
-	const custom = page.locator("aside").getByText("Color set", { exact: true });
+	const custom = page
+		.locator("aside")
+		.getByText(/^Color set/)
+		.last();
 	const widths = new Set<number>();
 	for (let turn = 0; turn < 8; turn++) {
 		await page.getByRole("button", { name: "Randomize" }).click();
