@@ -4,12 +4,9 @@ import { type ISwatchWork, makeSwatch } from "./smallPictures";
 import { startPatternWorker } from "./startPatternWorker";
 import { type IWorkerPool, NotWantedError, openWorkerPool } from "./workerPool";
 
-/** How long the workers are kept once nothing's left to draw, in ms. */
-const WORKER_REST_MS = 5000;
-
 const kept = keepOnHotReload("kind-pictures", () => ({
 	pool: null as IWorkerPool<HTMLCanvasElement, ImageBitmap> | null,
-	/** What each canvas is to show, as last asked for. */
+	/** What each canvas on the page is to show, as last asked for. */
 	wanted: new Map<HTMLCanvasElement, Omit<ISwatchWork, "kind">>(),
 	/** The canvases whose turn hasn't come. */
 	waiting: new Set<HTMLCanvasElement>(),
@@ -33,7 +30,6 @@ const poolNow = () => {
 		makeHere: makeSwatch,
 		// They're small: a second worker would take longer to start than it saves.
 		workers: 1,
-		restMs: WORKER_REST_MS,
 	});
 	return kept.pool;
 };
@@ -75,6 +71,12 @@ export const drawKindSoon = (shown: HTMLCanvasElement, work: Omit<ISwatchWork, "
 		queueMicrotask(() => {
 			if (!kept.wanted.has(shown) && kept.waiting.delete(shown)) {
 				kept.pool?.letGo((job) => job === shown);
+			}
+			// The worker stays while any kind's picture is there, since starting one takes longer
+			// than drawing them: another family's are then there at once.
+			if (kept.wanted.size === 0) {
+				kept.pool?.close();
+				kept.pool = null;
 			}
 		});
 	};
