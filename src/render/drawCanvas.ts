@@ -5,7 +5,7 @@ import type { TMarkOutline, TPath } from "#/doc/path";
 import type { TBlend } from "#/doc/schema";
 import { parseColor } from "#/lib/color";
 import { keepOnHotReload } from "#/lib/hot";
-import { applyMatrix, multiply, scaleOf, TAU, type TMatrix } from "#/lib/math";
+import { applyMatrix, IDENTITY, multiply, scaleOf, TAU, type TMatrix } from "#/lib/math";
 
 /**
  * Draws a display list on a 2D canvas. It decides nothing about how the document looks (the
@@ -22,6 +22,15 @@ const spareCanvas = (): HTMLCanvasElement =>
 	typeof document === "undefined"
 		? (new OffscreenCanvas(1, 1) as unknown as HTMLCanvasElement)
 		: document.createElement("canvas");
+
+/**
+ * What draws on a spare canvas. A worker's are kept in the computer's memory, not the graphics
+ * card's: what it draws is packed or handed over, and the card is left to the page.
+ */
+const contextOf = (canvas: HTMLCanvasElement): TContext | null =>
+	typeof document === "undefined"
+		? canvas.getContext("2d", { willReadFrequently: true })
+		: canvas.getContext("2d");
 
 /**
  * How wide the hairline that closes the gap between two surfaces is, in pixels: wide enough
@@ -194,9 +203,7 @@ const grainTileOf = (look: IGrainLook) => {
 	const canvas = spareCanvas();
 	canvas.width = GRAIN_TILE;
 	canvas.height = GRAIN_TILE;
-	canvas
-		.getContext("2d")
-		?.putImageData(new ImageData(grainPixels(look), GRAIN_TILE, GRAIN_TILE), 0, 0);
+	contextOf(canvas)?.putImageData(new ImageData(grainPixels(look), GRAIN_TILE, GRAIN_TILE), 0, 0);
 	grainTiles.set(key, canvas);
 	for (const old of grainTiles.keys()) {
 		if (grainTiles.size <= GRAIN_TILES_KEPT) {
@@ -290,9 +297,59 @@ const drawItems = (ctx: TContext, items: IDrawItem[], view: TMatrix) => {
 	ctx.restore();
 };
 
+/** A picture of a moving pattern's frame (`patternFrame.ts`), as a canvas that plays it draws it. */
+export interface IFramePicture {
+	/** Tells it from every other: what a group that glows or fades looks like is known by it. */
+	id: number;
+	image: CanvasImageSource;
+	/** What it's of, in the pattern's own px. */
+	area: IRect;
+	/** How many of its pixels there are to one of those px. */
+	scale: number;
+	/** Its group is moving: it's put between pixels then, so it glides instead of stepping. */
+	isGliding: boolean;
+}
+
+/** An item drawn as a picture: only for a canvas that plays, never in a list that's exported. */
+export interface IPicturedItem extends IDrawItem {
+	picture?: IFramePicture;
+}
+
+/** How near a whole pixel counts as on it, and how alike two scales are the same. */
+const ON_A_PIXEL = 0.01;
+
+const drawPicture = (
+	ctx: TContext,
+	{ image, area, scale, isGliding }: IFramePicture,
+	matrix: TMatrix,
+) => {
+	const [a, b, c, d] = matrix;
+	const reach = Math.max(area.width, area.height);
+	const isAsLarge =
+		Math.max(Math.abs(a - scale), Math.abs(d - scale), Math.abs(b), Math.abs(c)) * reach <
+		ON_A_PIXEL;
+	const [x, y] = applyMatrix(matrix, [area.x, area.y]);
+	const isOnPixel = Math.hypot(x - Math.round(x), y - Math.round(y)) < ON_A_PIXEL;
+	if (isAsLarge && (isOnPixel || !isGliding)) {
+		// Its pixels are the canvas's: each lands on one, as it was drawn.
+		ctx.setTransform(1, 0, 0, 1, Math.round(x), Math.round(y));
+		ctx.drawImage(image, 0, 0);
+		return;
+	}
+	ctx.setTransform(...matrix);
+	ctx.imageSmoothingEnabled = true;
+	ctx.drawImage(image, area.x, area.y, area.width, area.height);
+};
+
 /** Draws one item; `isSaved` when the caller saved the context round it and items like it. */
-const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix, isSaved = false) => {
+const drawItem = (ctx: TContext, item: IPicturedItem, view: TMatrix, isSaved = false) => {
 	const matrix = multiply(view, item.matrix);
+	if (item.picture) {
+		ctx.save();
+		drawPicture(ctx, item.picture, matrix);
+		ctx.restore();
+		return;
+	}
 	const savesOwn = !isSaved || item.clip !== undefined;
 	if (savesOwn) {
 		ctx.save();
@@ -436,7 +493,7 @@ const layerOf = (use: number, width: number, height: number): ILayer | null => {
 		const canvas = spareCanvas();
 		canvas.width = fittingWidth;
 		canvas.height = fittingHeight;
-		const ctx = canvas.getContext("2d");
+		const ctx = contextOf(canvas);
 		if (!ctx) {
 			return null;
 		}
@@ -710,7 +767,7 @@ const canvasOf = (width: number, height: number): ILayer | null => {
 	const canvas = spareCanvas();
 	canvas.width = Math.max(width, 1);
 	canvas.height = Math.max(height, 1);
-	const ctx = canvas.getContext("2d");
+	const ctx = contextOf(canvas);
 	return ctx ? { canvas, ctx } : null;
 };
 
@@ -879,7 +936,7 @@ const groupLayerOf = (depth: number, width: number, height: number): ILayer | nu
 		const canvas = spareCanvas();
 		canvas.width = Math.max(fittingWidth, layer?.canvas.width ?? 0);
 		canvas.height = Math.max(fittingHeight, layer?.canvas.height ?? 0);
-		const ctx = canvas.getContext("2d");
+		const ctx = contextOf(canvas);
 		if (!ctx) {
 			return null;
 		}
@@ -1133,6 +1190,23 @@ export const drawDisplayList = (
 	}
 };
 
+/** How much of a group's reach its masks let show, with its glow's reach round them, which shows inside. */
+const reachInMasks = (group: IDrawGroup, view: TMatrix): IRect | null => {
+	const whole = reachOf(group, view, 0, 0, true);
+	const glow = group.glow ? group.glow.radius * 2 * scaleOf(view) + 2 : 0;
+	return (group.clips ?? []).reduce<IRect | null>((sofar, path) => {
+		const mask = reachOf({ items: [{ path, matrix: IDENTITY }] } as IDrawGroup, view, 0, 0, true);
+		if (!sofar || !mask) {
+			return null;
+		}
+		const x = Math.max(sofar.x, mask.x - glow);
+		const y = Math.max(sofar.y, mask.y - glow);
+		const width = Math.min(sofar.x + sofar.width, mask.x + mask.width + glow) - x;
+		const height = Math.min(sofar.y + sofar.height, mask.y + mask.height + glow) - y;
+		return width > 0 && height > 0 ? { x, y, width, height } : null;
+	}, whole);
+};
+
 /**
  * The part of a canvas, in its pixels, that drawing `list` with `view` touches, glows
  * included, on the canvas or off it (within the artboard, if it's clipped to it).
@@ -1157,7 +1231,7 @@ export const reachOfList = (
 	const backdrop = { items: list.backdrop, glow: null } as unknown as IDrawGroup;
 	add(reachOf(backdrop, view, 0, 0, true));
 	for (const group of list.groups) {
-		add(reachOf(group, view, 0, 0, true));
+		add(reachInMasks(group, view));
 	}
 	if (clipsToArtboard) {
 		const [left, top] = applyMatrix(view, [0, 0]);
@@ -1177,7 +1251,7 @@ export const renderToCanvas = (list: IDisplayList, scale: number): HTMLCanvasEle
 	const canvas = spareCanvas();
 	canvas.width = Math.max(Math.round(list.width * scale), 1);
 	canvas.height = Math.max(Math.round(list.height * scale), 1);
-	const ctx = canvas.getContext("2d");
+	const ctx = contextOf(canvas);
 	if (ctx) {
 		drawDisplayList(ctx, list, [scale, 0, 0, scale, 0, 0], { clipsToArtboard: true });
 	}
