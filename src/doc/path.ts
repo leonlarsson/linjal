@@ -101,44 +101,70 @@ export const transformPath = (
 	});
 };
 
-/** The path as an SVG `d` attribute. */
-export const pathToSvg = (path: TPath, decimals = 2) => {
-	const n = (value: number) => String(round(value, decimals));
-	const parts: string[] = [];
+/** What takes a path down piece by piece: an SVG's letters, a PDF's operators. */
+export interface IPen {
+	move: (x: number, y: number) => void;
+	line: (x: number, y: number) => void;
+	curve: (x1: number, y1: number, x2: number, y2: number, x: number, y: number) => void;
+	close: () => void;
+	circle: (x: number, y: number, r: number) => void;
+	/** A rectangle among many alike, by its corner: every file format has a short way to say one. */
+	rect: (x: number, y: number, width: number, height: number) => void;
+}
+
+/**
+ * Takes a pen along a path. The one place that knows how the packed pieces come apart, so a new
+ * kind of them is a case here and every format that writes paths has it.
+ */
+export const walkPath = (path: TPath, pen: IPen) => {
 	for (const segment of path) {
 		switch (segment[0]) {
 			case "M":
+				pen.move(segment[1], segment[2]);
+				break;
 			case "L":
-				parts.push(`${segment[0]}${n(segment[1])} ${n(segment[2])}`);
+				pen.line(segment[1], segment[2]);
 				break;
 			case "C":
-				parts.push(
-					`C${n(segment[1])} ${n(segment[2])} ${n(segment[3])} ${n(segment[4])} ${n(segment[5])} ${n(segment[6])}`,
-				);
+				pen.curve(segment[1], segment[2], segment[3], segment[4], segment[5], segment[6]);
 				break;
 			case "Z":
-				parts.push("Z");
+				pen.close();
 				break;
-			case "O": {
-				const [, cx, cy, r] = segment;
-				parts.push(
-					`M${n(cx - r)} ${n(cy)}a${n(r)} ${n(r)} 0 1 0 ${n(r * 2)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-r * 2)} 0Z`,
-				);
+			case "O":
+				pen.circle(segment[1], segment[2], segment[3]);
 				break;
-			}
 			case "D": {
 				const [, outline, size, spots] = segment;
 				for (let i = 0; i < spots.length; i += 2) {
-					// A square in one stroke of the pen: a picture can hold thousands.
-					parts.push(
-						outline === "square"
-							? `M${n(spots[i] - size / 2)} ${n(spots[i + 1] - size / 2)}h${n(size)}v${n(size)}h${n(-size)}Z`
-							: pathToSvg(markPath(outline, spots[i], spots[i + 1], size), decimals),
-					);
+					if (outline === "square") {
+						pen.rect(spots[i] - size / 2, spots[i + 1] - size / 2, size, size);
+					} else {
+						walkPath(markPath(outline, spots[i], spots[i + 1], size), pen);
+					}
 				}
 				break;
 			}
 		}
 	}
+};
+
+/** The path as an SVG `d` attribute. */
+export const pathToSvg = (path: TPath, decimals = 2) => {
+	const n = (value: number) => String(round(value, decimals));
+	const parts: string[] = [];
+	walkPath(path, {
+		move: (x, y) => parts.push(`M${n(x)} ${n(y)}`),
+		line: (x, y) => parts.push(`L${n(x)} ${n(y)}`),
+		curve: (x1, y1, x2, y2, x, y) =>
+			parts.push(`C${n(x1)} ${n(y1)} ${n(x2)} ${n(y2)} ${n(x)} ${n(y)}`),
+		close: () => parts.push("Z"),
+		circle: (x, y, r) =>
+			parts.push(
+				`M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 0 ${n(r * 2)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-r * 2)} 0Z`,
+			),
+		rect: (x, y, width, height) =>
+			parts.push(`M${n(x)} ${n(y)}h${n(width)}v${n(height)}h${n(-width)}Z`),
+	});
 	return parts.join("");
 };

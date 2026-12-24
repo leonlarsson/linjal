@@ -5,7 +5,7 @@ import type { TMarkOutline, TPath } from "#/doc/path";
 import type { TBlend } from "#/doc/schema";
 import { parseColor } from "#/lib/color";
 import { keepOnHotReload } from "#/lib/hot";
-import { applyMatrix, multiply, scaleOf, TAU, type TMatrix } from "#/lib/math";
+import { applyMatrix, type IBounds, multiply, scaleOf, TAU, type TMatrix } from "#/lib/math";
 
 /**
  * Draws a display list on a 2D canvas. It decides nothing about how the document looks (the
@@ -1004,6 +1004,74 @@ export const reachOfList = (
 	return maxX > minX && maxY > minY
 		? { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
 		: null;
+};
+
+/**
+ * A group's glow by itself, blurred but no stronger than it comes, for files that can't blur: the
+ * pixels of a picture of `box`, which is what of it lies `within` that, at `scale` to one of the
+ * document's px. Null when none of it does.
+ */
+export const glowPixelsOf = (
+	group: IDrawGroup,
+	within: IBounds,
+	scale: number,
+): { box: IBounds; pixels: ImageData } | null => {
+	if (!group.glow) {
+		return null;
+	}
+	const view: TMatrix = [scale, 0, 0, scale, 0, 0];
+	const whole = reachOf(group, view, 0, 0, true);
+	/** What of the group lies in the box, `extra` px of the picture added to it each way. */
+	const partIn = (extra: number): IRect | null => {
+		if (!whole) {
+			return null;
+		}
+		const x = Math.max(whole.x, Math.floor(within.minX * scale) - extra);
+		const y = Math.max(whole.y, Math.floor(within.minY * scale) - extra);
+		const right = Math.min(whole.x + whole.width, Math.ceil(within.maxX * scale) + extra);
+		const bottom = Math.min(whole.y + whole.height, Math.ceil(within.maxY * scale) + extra);
+		return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : null;
+	};
+	const shown = partIn(0);
+	// What's just outside glows into the box too.
+	const source = partIn(Math.ceil(group.glow.radius * 2 * scale));
+	const layer = source && canvasOf(source.width, source.height);
+	const picture = shown && canvasOf(shown.width, shown.height);
+	if (!source || !layer || !shown || !picture) {
+		return null;
+	}
+	const { ctx } = picture;
+	const made = makeLayers(group, view, source, layer, canvasOf, (width, height) =>
+		supportsFilter(ctx) ? canvasOf(width + 1, height + 1) : null,
+	);
+	const [x, y] = [source.x - shown.x, source.y - shown.y];
+	if (made.blurred) {
+		const { shrink } = made;
+		const { width, height } = source;
+		ctx.imageSmoothingQuality = "high";
+		ctx.drawImage(made.blurred, 0, 0, width / shrink, height / shrink, x, y, width, height);
+	} else {
+		// Without canvas filters, the shadow of the group with the group itself drawn out of sight.
+		const away = source.width + shown.width;
+		ctx.shadowColor = group.glow.color ?? "#ffffff";
+		ctx.shadowBlur = group.glow.radius * scale;
+		ctx.shadowOffsetX = away;
+		ctx.drawImage(layer.canvas, x - away, y);
+	}
+	const pixels = ctx.getImageData(0, 0, shown.width, shown.height);
+	for (const { canvas } of [layer, picture]) {
+		canvas.width = 0;
+		canvas.height = 0;
+	}
+	return {
+		box: {
+			minX: shown.x / scale,
+			minY: shown.y / scale,
+			maxX: (shown.x + shown.width) / scale,
+			maxY: (shown.y + shown.height) / scale,
+		},
+		pixels,
+	};
 };
 
 /** A canvas of `width` × `height` pixels with the list drawn to fill it. */

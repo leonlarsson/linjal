@@ -892,7 +892,7 @@ export const enclosingSurfaces = ({ shape, topology }: IPosedShape) => {
 };
 
 /** The box a path reaches in the document, through a matrix, as [minX, minY, maxX, maxY]. */
-const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: number) => {
+export const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: number) => {
 	let minX = Number.POSITIVE_INFINITY;
 	let minY = Number.POSITIVE_INFINITY;
 	let maxX = Number.NEGATIVE_INFINITY;
