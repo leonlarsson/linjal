@@ -24,6 +24,8 @@ const BLUE = [-0.02, -1];
 const SUNSET = [0.075, 0.115];
 /** How far round from the night's blue, by way of red, a hue still goes back that way. */
 const TURNING = 3.75;
+/** How far round from blue, by way of violet, the last of the sun's glow is. */
+const AFTERGLOW = 0.95;
 /** What a window shows of a low sun. */
 const GLINT = "#ffd790";
 
@@ -92,9 +94,10 @@ export const cityColorsOf = (
 	 * a sky does at dusk: yellow through red and purple, green through turquoise. Straight across
 	 * it would be gray halfway, which a pale one may be.
 	 */
-	const towardsNight = (A: number, B: number, lean: number, depth: number) => {
+	const towardsNight = (A: number, B: number, lean: number, depth: number, afterglow: number) => {
 		const strong = Math.hypot(A, B);
-		const straight = [lerp(A, dusk[0] * depth, lean), lerp(B, dusk[1] * depth, lean)];
+		const goal = duskHue + AFTERGLOW * afterglow;
+		const straight = [lerp(A, Math.cos(goal) * depth, lean), lerp(B, Math.sin(goal) * depth, lean)];
 		const round = smoothly(0.025, 0.075, strong);
 		if (round === 0) {
 			return straight;
@@ -123,13 +126,23 @@ export const cityColorsOf = (
 		const dimness = night * (0.48 + paleness * 0.14) + blue * (1 - night) * 0.2;
 		// How far its own hue is from the night's, from 0 to 1.
 		const apart = strong < 0.02 ? 0.5 : (1 - (A * dusk[0] + B * dusk[1]) / strong) / 2;
-		const lean = clamp(night * lerp(0.42, 0.82, apart) + blue * lerp(0.16, 0.42, apart), 0, 0.92);
+		const usual = clamp(night * lerp(0.42, 0.82, apart) + blue * lerp(0.16, 0.42, apart), 0, 0.92);
+		// Pale grays and blues have no hues of their own to tell their nights apart by, so the walls
+		// that face where the sun went down keep some of its glow: violet beside blue.
+		const plain = paleness * (1 - smoothly(0.045, 0.1, strong));
+		const lean = lerp(usual, Math.max(usual, Math.min(night + blue * 0.5, 1) * 0.86), plain);
 		const depth = 0.055 + blue * 0.045 + 0.04 * L;
 		// The sun's own light, on what faces it, and the sky's on what doesn't.
 		const lit = gold * sunlit * (1 - night);
 		const cool = gold * (1 - sunlit);
 		const warmed = [lerp(A, SUNSET[0], lit * 0.42), lerp(B, SUNSET[1], lit * 0.42)];
-		const [a, b] = towardsNight(warmed[0] + cool * 0.012, warmed[1] - cool * 0.026, lean, depth);
+		const [a, b] = towardsNight(
+			warmed[0] + cool * 0.012,
+			warmed[1] - cool * 0.026,
+			lean,
+			depth,
+			plain * Math.max(sunlit * 2 - 1, 0),
+		);
 		return colorOfLab([
 			(L + (Math.max(L, 0.9) - L) * lit * 0.2) * (1 - dimness) * (1 - cool * 0.12),
 			a,
