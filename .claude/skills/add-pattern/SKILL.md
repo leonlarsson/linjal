@@ -37,7 +37,7 @@ Don't stop at the first version that works. Don't ask permission for every step 
 6. **Wire it in** (the checklist below).
 7. **Motion, as its own pass** (*A pass on motion* below). A quick look at Flow isn't one: that's how a kind once went out with colors that turned to mud and plates that blinked.
 8. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper.
-9. **The moods and the six variations:** each mood at both ends and the middle (every stop should be a good picture), and Variations on a few seeds. They work by the kind's entry, with no code of their own.
+9. **The moods and the six variations:** each mood at both ends and the middle (every stop should be a good picture), and Variations on a few seeds. They work by the kind's entry, with no code of their own. The same goes for its color sets, each a small picture of the pattern (`render/patternPieces.ts`): look whether it can be told in them.
 10. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, Open in editor.
 11. **Tests, then fingerprints last,** once nothing about the drawing will change. Before you take them, `node scripts/nudge-math.mjs <kind> --times 20 --throws 40` has to name nothing: see *a last digit* below.
 12. Examples, docs, `pnpm check && pnpm typecheck && pnpm test`, the pattern end-to-end tests. Then ask before committing.

@@ -1,0 +1,196 @@
+/**
+ * Which part of a picture stands for all of it where there's only room for a small one: read off
+ * a render of it, so it holds for any pattern without a word about its kind.
+ */
+
+/** A render to read: red, green, blue and alpha for each pixel, as a canvas gives them. */
+export interface IPixels {
+	data: ArrayLike<number>;
+	width: number;
+	height: number;
+}
+
+/** A part of a picture, as shares of its width and height. */
+export interface IPicturePart {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+export const WHOLE_PICTURE: IPicturePart = { x: 0, y: 0, width: 1, height: 1 };
+
+export interface IPictureReader {
+	/**
+	 * How much of what's in the picture is still there once its render is made `times` smaller,
+	 * from 0 (all of it run together into one color) to 1.
+	 */
+	keptWhenSmaller: (times: number) => number;
+	/**
+	 * Where a window of this size (shares of the whole) looks most like the whole: with all its
+	 * colors, each in the measure the whole has it, and near the middle among places as good. Where
+	 * it only has to show them (`isFullest`), it's better the more there is well inside it, off its
+	 * edges, on a picture that's mostly bare; else it's to be as full as the whole and no fuller.
+	 * Its score goes from 0 to 1, and `covered` is how much of it, or of its inside where it's to be
+	 * the fullest, is anything but the picture's commonest color.
+	 */
+	partLike: (
+		window: { width: number; height: number },
+		isFullest: boolean,
+	) => { part: IPicturePart; score: number; covered: number };
+}
+
+const CHANNELS = [0, 1, 2];
+
+/** How far a list of values spreads: its variance. */
+const spreadOf = (values: ArrayLike<number>) => {
+	let [sum, squares] = [0, 0];
+	for (let i = 0; i < values.length; i++) {
+		sum += values[i];
+		squares += values[i] ** 2;
+	}
+	return squares / values.length - (sum / values.length) ** 2;
+};
+
+/** Each pixel's sum with all that's above and left of it, in one channel, and how far it spreads. */
+const sumsOf = ({ data, width, height }: IPixels, channel: number) => {
+	const sums = new Float64Array((width + 1) * (height + 1));
+	const values = new Uint8Array(width * height);
+	for (let y = 0; y < height; y++) {
+		let row = 0;
+		for (let x = 0; x < width; x++) {
+			const value = data[(y * width + x) * 4 + channel];
+			values[y * width + x] = value;
+			row += value;
+			sums[(y + 1) * (width + 1) + x + 1] = sums[y * (width + 1) + x + 1] + row;
+		}
+	}
+	return { sums, spread: spreadOf(values) };
+};
+
+/** How coarsely colors are told apart: three bits a channel. */
+const BITS = 3;
+/** How many pixels across a render is read at for its colors: enough for any window. */
+const READ_ACROSS = 120;
+/** How many places a window is tried at, each way. */
+const PLACES = 9;
+/** How far in from a window's edges its inside begins, as a share of its size. */
+const INSET = 0.15;
+/** A window with this much of its inside covered is full enough. */
+const FULL = 0.05;
+
+/** Each pixel's color in coarse steps, a pixel now and then, and how much there is of each. */
+const colorsOf = ({ data, width, height }: IPixels) => {
+	const step = Math.max(Math.floor(width / READ_ACROSS), 1);
+	const [across, down] = [Math.floor(width / step), Math.floor(height / step)];
+	const drop = 8 - BITS;
+	const bins = new Uint16Array(across * down);
+	const shares = new Float64Array(1 << (BITS * 3));
+	for (let y = 0; y < down; y++) {
+		for (let x = 0; x < across; x++) {
+			const at = (y * step * width + x * step) * 4;
+			const [r, g, b] = [data[at] >> drop, data[at + 1] >> drop, data[at + 2] >> drop];
+			const bin = (r << (BITS * 2)) | (g << BITS) | b;
+			bins[y * across + x] = bin;
+			shares[bin] += 1 / bins.length;
+		}
+	}
+	return { bins, across, down, shares, colors: [...shares.keys()].filter((bin) => shares[bin]) };
+};
+
+/** Reads a render once, to be asked about as many windows as there are to try. */
+export const readPicture = (pixels: IPixels): IPictureReader => {
+	const { width, height } = pixels;
+	const channels = CHANNELS.map((channel) => sumsOf(pixels, channel));
+	const whole = channels.reduce((sum, { spread }) => sum + spread, 0);
+	const { bins, across, down, shares, colors } = colorsOf(pixels);
+	const most = colors.reduce((sum, bin) => sum + Math.sqrt(shares[bin]), 0);
+	const ground = colors.reduce((one, bin) => (shares[bin] > shares[one] ? bin : one));
+
+	const keptWhenSmaller = (times: number) => {
+		const [columns, rows] = [Math.floor(width / times), Math.floor(height / times)];
+		if (times <= 1 || whole < 1 || columns < 1 || rows < 1) {
+			return 1;
+		}
+		let kept = 0;
+		for (const { sums } of channels) {
+			const at = (x: number, y: number) => sums[y * (width + 1) + x];
+			const cells = new Float64Array(columns * rows);
+			for (let y = 0; y < rows; y++) {
+				const [top, bottom] = [Math.round(y * times), Math.round((y + 1) * times)];
+				for (let x = 0; x < columns; x++) {
+					const [left, right] = [Math.round(x * times), Math.round((x + 1) * times)];
+					cells[y * columns + x] =
+						(at(right, bottom) - at(left, bottom) - at(right, top) + at(left, top)) /
+						((right - left) * (bottom - top));
+				}
+			}
+			kept += spreadOf(cells);
+		}
+		return kept / whole;
+	};
+
+	const partLike: IPictureReader["partLike"] = (window, isFullest) => {
+		const wide = Math.max(Math.round(window.width * across), 1);
+		const high = Math.max(Math.round(window.height * down), 1);
+		const [insetX, insetY] = isFullest ? [wide * INSET, high * INSET] : [0, 0];
+		const found = new Uint32Array(shares.length);
+		let best = { score: -1, covered: 0, x: 0, y: 0 };
+		for (let row = 0; row < PLACES; row++) {
+			for (let column = 0; column < PLACES; column++) {
+				const [atX, atY] = [column / (PLACES - 1), row / (PLACES - 1)];
+				const [left, top] = [Math.round((across - wide) * atX), Math.round((down - high) * atY)];
+				found.fill(0);
+				let [inside, marked] = [0, 0];
+				for (let y = 0; y < high; y++) {
+					for (let x = 0; x < wide; x++) {
+						const bin = bins[(top + y) * across + left + x];
+						found[bin]++;
+						if (x >= insetX && x < wide - insetX && y >= insetY && y < high - insetY) {
+							inside++;
+							marked += bin === ground ? 0 : 1;
+						}
+					}
+				}
+				const covered = marked / Math.max(inside, 1);
+				let score = 0;
+				for (const bin of colors) {
+					const times = found[bin] / (wide * high) / shares[bin];
+					const like = isFullest || times <= 1 ? Math.min(times, 1) : 1 / times;
+					score += (Math.sqrt(shares[bin]) / most) * like;
+				}
+				score *= isFullest ? 0.4 + 0.6 * Math.min(covered / FULL, 1) : 1;
+				score -= 0.02 * Math.hypot(atX - 0.5, atY - 0.5);
+				if (score > best.score) {
+					best = {
+						score,
+						covered,
+						x: (1 - window.width) * atX,
+						y: (1 - window.height) * atY,
+					};
+				}
+			}
+		}
+		const { x, y, score, covered } = best;
+		return { part: { x, y, ...window }, score, covered };
+	};
+
+	return { keptWhenSmaller, partLike };
+};
+
+/**
+ * Whether one thing is another with nothing changed but amounts, as a dragged slider changes them:
+ * a picture of the one then still says what the other looks like. A seed is no amount.
+ */
+export const isOnlyNudged = (before: unknown, after: unknown): boolean => {
+	if (typeof before !== "object" || typeof after !== "object" || !before || !after) {
+		return before === after || (typeof before === "number" && typeof after === "number");
+	}
+	const [was, is] = [Object.entries(before), new Map(Object.entries(after))];
+	return (
+		was.length === is.size &&
+		was.every(([name, value]) =>
+			name === "seed" ? value === is.get(name) : is.has(name) && isOnlyNudged(value, is.get(name)),
+		)
+	);
+};
