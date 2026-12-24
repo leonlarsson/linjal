@@ -1,0 +1,128 @@
+{
+	"name": "Gossamer",
+	"note": "Three ribbons of hair-thin gold and moonlight crossing on night blue. They slide along their own waves, and a light passes over them once a loop, so the threads catch it where they run close.",
+	"v": 12,
+	"pattern": {
+		"kind": "guilloche",
+		"size": 7,
+		"count": 6,
+		"lineWidth": 0.9,
+		"colors": [
+			"#0c1322",
+			"#8fb0c9",
+			"#e9d9a6",
+			"#c08a3a"
+		],
+		"variant": "waves",
+		"guilloche": {
+			"ribbons": [
+				{
+					"id": "n1",
+					"coloring": "across",
+					"isBacked": false,
+					"design": "scallops",
+					"width": 0.7,
+					"waveLength": 1.5,
+					"points": [
+						{
+							"id": "p1",
+							"x": -0.1,
+							"y": 0.3
+						},
+						{
+							"id": "p2",
+							"x": 0.29,
+							"y": 0.43
+						},
+						{
+							"id": "p3",
+							"x": 0.67,
+							"y": 0.38
+						},
+						{
+							"id": "p4",
+							"x": 1.12,
+							"y": 0.6
+						}
+					]
+				},
+				{
+					"id": "n2",
+					"coloring": "across",
+					"inks": [
+						{
+							"id": "i1",
+							"tone": 1
+						},
+						{
+							"id": "i2",
+							"tone": 0.5
+						},
+						{
+							"id": "i3"
+						}
+					],
+					"isBacked": false,
+					"design": "chain",
+					"width": 0.5,
+					"waveLength": 1.7,
+					"points": [
+						{
+							"id": "p1",
+							"x": -0.1,
+							"y": 0.85
+						},
+						{
+							"id": "p2",
+							"x": 0.28,
+							"y": 0.63
+						},
+						{
+							"id": "p3",
+							"x": 0.64,
+							"y": 0.65
+						},
+						{
+							"id": "p4",
+							"x": 1.12,
+							"y": 0.35
+						}
+					]
+				}
+			],
+			"shines": [
+				{
+					"id": "l1",
+					"strength": 0.75,
+					"width": 0.55,
+					"angle": 28,
+					"place": 0.3
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

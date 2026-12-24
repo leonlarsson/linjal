@@ -2,11 +2,13 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "#/doc/displayList";
-import { isKeyframable, settingsAt } from "#/doc/patternMotion";
+import { isKeyframable, settingsAt, settingValue } from "#/doc/patternMotion";
 import {
+	BORDER_SETTINGS,
 	CITY_PLACE_SETTINGS,
 	CITY_THING_SETTINGS,
 	COMPANION_SETTINGS,
+	FIELD_SETTINGS,
 	type IOwnNumber,
 	LANDFORM_SETTINGS,
 	LINE_WAVE_SETTINGS,
@@ -18,7 +20,9 @@ import {
 	ownSettingsOf,
 	ownValueOf,
 	PIXEL_THING_SETTINGS,
+	RIBBON_SETTINGS,
 	RIM_SETTINGS,
+	ROSETTE_SETTINGS,
 	type TOwnSetting,
 	WARP_SETTINGS,
 	WAVED_LANDFORM_SETTINGS,
@@ -33,6 +37,7 @@ import {
 } from "#/doc/patterns";
 import {
 	CitySchema,
+	GuillocheSchema,
 	HeatSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
@@ -809,6 +814,27 @@ const FINGERPRINTS: Record<string, string> = {
 	"pixelLand shares gradient": "577d058c0b79ee05",
 	"pixelLand ends low": "f8445d1264ebe921",
 	"pixelLand ends high": "7d08a918f496ea6a",
+	"guilloche seed 1": "70e8e291ca4ffeb4",
+	"guilloche seed 4242": "219ebbdfeabbefc7",
+	"guilloche banknote gradient": "70e8e291ca4ffeb4",
+	"guilloche medallion gradient": "628c182bc6fec301",
+	"guilloche certificate gradient": "e13126e9acfaa295",
+	"guilloche dial gradient": "803b43f0062ce775",
+	"guilloche waves gradient": "6899cfa603ff483c",
+	"guilloche lace gradient": "c76e5007aefc7c8c",
+	"guilloche friezes gradient": "85707970e6462bbc",
+	"guilloche corona gradient": "95037967468d6ec8",
+	"guilloche marks mixed": "70e8e291ca4ffeb4",
+	"guilloche gradient linear": "70e8e291ca4ffeb4",
+	"guilloche gradient radial": "70e8e291ca4ffeb4",
+	"guilloche gradient conic": "70e8e291ca4ffeb4",
+	"guilloche gradient spiral": "70e8e291ca4ffeb4",
+	"guilloche lines solid": "556e02d86923222f",
+	"guilloche lines dashed": "3a946d0c79788b39",
+	"guilloche lines dotted": "67eabbf1bee015d1",
+	"guilloche shares gradient": "70e8e291ca4ffeb4",
+	"guilloche ends low": "70e8e291ca4ffeb4",
+	"guilloche ends high": "b3cfe04b99700917",
 	"opArt.overallStrength 1.4": "a3c6b3775ce9059a",
 	"opArt.inkShare 0.66": "f2fcedbbe3001e4b",
 	"opArt.inksBy one": "3ec1e4adfac9c52f",
@@ -1112,6 +1138,12 @@ const FINGERPRINTS: Record<string, string> = {
 	"pixelLand.ditherGrid fine": "68d2a7ce84ab02a2",
 	"pixelLand.ditherGrid smooth": "ddb1ac3dd8d5d98a",
 	"pixelLand.ditherGrid lines": "e1bd61df363f83ef",
+	"guilloche.relief 1.4": "ada93612aad09751",
+	"guilloche.swell 0.7": "c3e6220b9444e407",
+	"guilloche.shines.*.strength 0.7": "49b7c45209d2a054",
+	"guilloche.shines.*.width 1.42": "db7cb9ed4ebcb0a3",
+	"guilloche.shines.*.angle 144": "264981b4b674c691",
+	"guilloche.shines.*.place 0.7": "0ec995f5c9c72701",
 	"heatmap trails placed of 2": "93233c923da73c33",
 	"heatmap trails placed of 5": "3cb1eda6506508a7",
 	"heatmap arcs placed of 2": "3048ba4eef85e5fa",
@@ -1437,9 +1469,108 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine.companions style track": "a79f0e48f082f0c5",
 	"oneLine.companions width 0.71": "d25b516c0dd3f9f3",
 	"oneLine.companions strength 0.7": "a1d01253c5d67b7c",
-	"grid seed 1": "576f4a4a46bad00d",
-	"grid seed 7": "cc39526100a0167c",
-	"grid seed 99": "f7c62bb5311e2aa4",
+	"guilloche.rosettes design lace": "77e9a0c0be38428a",
+	"guilloche.rosettes design petals": "7df854a7b1a4bd0a",
+	"guilloche.rosettes design star": "9e38ba86fbf3bf32",
+	"guilloche.rosettes design bloom": "cd74588652b4fd24",
+	"guilloche.rosettes design loops": "8f609ec295a0df3d",
+	"guilloche.rosettes design wheel": "665cf5a4eb68d004",
+	"guilloche.rosettes size 2.82": "5b51e5b7a1e85044",
+	"guilloche.rosettes petalCount 34": "3dea4ca7e5a83654",
+	"guilloche.rosettes petalDepth 1.4": "6ebee4d1b099a8fc",
+	"guilloche.rosettes hole 0.63": "ff77996844209a98",
+	"guilloche.rosettes turn 72": "2834a099bd280b28",
+	"guilloche.rosettes stretch 2.9": "44dedfd49f13fbb0",
+	"guilloche.rosettes coloring strands": "77e9a0c0be38428a",
+	"guilloche.rosettes coloring rings": "48e31b0050f32518",
+	"guilloche.rosettes coloring outward": "ebd46b00c48f3cdb",
+	"guilloche.rosettes coloring across": "d46ab96b28a6aff4",
+	"guilloche.rosettes strength 0.72": "a02edfbddc0b87bb",
+	"guilloche.rosettes density 2.2": "a56aca1b3e49c815",
+	"guilloche.rosettes lineScale 2.9": "081a247aaa6fb2fa",
+	"guilloche.rosettes loop 0.7": "7db6951251a77d49",
+	"guilloche.rosettes isBacked false": "e1012b55269dcbda",
+	"guilloche.rosettes isBacked true": "77e9a0c0be38428a",
+	"guilloche.rosettes isBehind false": "77e9a0c0be38428a",
+	"guilloche.rosettes isBehind true": "2b2c79903f29e9b2",
+	"guilloche.rosettes x 0.7": "4bb894543dad90cc",
+	"guilloche.rosettes y 0.7": "55eaf33ce97ad44a",
+	"guilloche.ribbons design braid": "d5caf6f8a69592b8",
+	"guilloche.ribbons design scallops": "8885a527c16ffdbf",
+	"guilloche.ribbons design chain": "c2c562fe3138b556",
+	"guilloche.ribbons design lace": "bc9d524dd852295f",
+	"guilloche.ribbons design loops": "31771891dceb7c03",
+	"guilloche.ribbons design grain": "28bc7e8e652692d0",
+	"guilloche.ribbons width 0.7": "47beb6cdb3aa6502",
+	"guilloche.ribbons waveLength 4.25": "e45b6b7384500634",
+	"guilloche.ribbons coloring strands": "d5caf6f8a69592b8",
+	"guilloche.ribbons coloring rings": "dd1edfefe63aa1fb",
+	"guilloche.ribbons coloring outward": "d2621ffac3250a21",
+	"guilloche.ribbons coloring across": "006d7bf771230de5",
+	"guilloche.ribbons strength 0.72": "dddab7aeaf131c77",
+	"guilloche.ribbons density 2.2": "4094b0ed00cab03b",
+	"guilloche.ribbons lineScale 2.9": "2d81bc73d6b52560",
+	"guilloche.ribbons loop 0.7": "9051d3471db823df",
+	"guilloche.ribbons isBacked false": "d5eec57b7e4554d3",
+	"guilloche.ribbons isBacked true": "d5caf6f8a69592b8",
+	"guilloche.borders design braid": "2a5c9253b103e49f",
+	"guilloche.borders design scallops": "86b71531e0c6ffb3",
+	"guilloche.borders design chain": "32026e9d7473f574",
+	"guilloche.borders design lace": "678d35d734bcbc2c",
+	"guilloche.borders design loops": "1c46f9b3e0bcdf62",
+	"guilloche.borders design grain": "1dcad9853d4894ad",
+	"guilloche.borders width 0.7": "6a488b8c355814a0",
+	"guilloche.borders waveLength 4.25": "dc18e3e3af50a5d6",
+	"guilloche.borders inset 0.31": "108a569498532e83",
+	"guilloche.borders cornerRoundness 0.7": "3ca715d3568279af",
+	"guilloche.borders clearsOutside false": "86b71531e0c6ffb3",
+	"guilloche.borders clearsOutside true": "89959c79de7c39fc",
+	"guilloche.borders coloring strands": "86b71531e0c6ffb3",
+	"guilloche.borders coloring rings": "08c38fb63f888862",
+	"guilloche.borders coloring outward": "a335c16a18764924",
+	"guilloche.borders coloring across": "83a0b4fdc7f7ee56",
+	"guilloche.borders strength 0.72": "bd2ac3a84860f0e6",
+	"guilloche.borders density 2.2": "3b9161460c6cf793",
+	"guilloche.borders lineScale 2.9": "153a8877aaf596ac",
+	"guilloche.borders loop 0.7": "d0c09766321dff4b",
+	"guilloche.borders isBacked false": "a0cee30e5347365e",
+	"guilloche.borders isBacked true": "86b71531e0c6ffb3",
+	"guilloche.fields design silk": "fab9a26facd43437",
+	"guilloche.fields design waves": "791b1b17de0bb426",
+	"guilloche.fields design moire": "08ae501b4b97e5da",
+	"guilloche.fields design net": "27c4f43affc1ef3d",
+	"guilloche.fields design grain": "901d4ad5e8f22260",
+	"guilloche.fields design basket": "7bdf49bc8a54ba25",
+	"guilloche.fields depth 2.1": "7f0b805ad826b093",
+	"guilloche.fields waveLength 2.12": "8c570af7f287fa6d",
+	"guilloche.fields angle 72": "087f62b659cf79a5",
+	"guilloche.fields coloring strands": "27c4f43affc1ef3d",
+	"guilloche.fields coloring rings": "408711756c75cf4d",
+	"guilloche.fields coloring outward": "4dc780dc91dfa255",
+	"guilloche.fields coloring across": "da8cd079e57c2248",
+	"guilloche.fields strength 0.72": "5acb5b36c118765f",
+	"guilloche.fields density 2.2": "f635acec4c65609e",
+	"guilloche.fields lineScale 2.9": "380376e0c07cd2cf",
+	"guilloche rings of its own": "65f57de3111c6145",
+	"guilloche banknote 270 wide": "2f777fe87c557827",
+	"guilloche banknote 480 wide": "01d055c942424a08",
+	"guilloche medallion 270 wide": "22bf79a9889ca1bf",
+	"guilloche medallion 480 wide": "cc86dbe268bc77a9",
+	"guilloche certificate 270 wide": "475c2316d9a69ea4",
+	"guilloche certificate 480 wide": "639941285a20c599",
+	"guilloche dial 270 wide": "0e8760596fbf4b88",
+	"guilloche dial 480 wide": "1cbdafb7c9374ff1",
+	"guilloche waves 270 wide": "d5b4f0776e2d8f6f",
+	"guilloche waves 480 wide": "74cf41590909b25d",
+	"guilloche lace 270 wide": "7d36dd1c3d1b909e",
+	"guilloche lace 480 wide": "0a13b6fc97e62b73",
+	"guilloche friezes 270 wide": "7a94c251f0b80f2f",
+	"guilloche friezes 480 wide": "2486f5e3e138802d",
+	"guilloche corona 270 wide": "be618e44ea830de4",
+	"guilloche corona 480 wide": "d4f59ab90525d022",
+	"grid seed 1": "89ac0766b6b36e20",
+	"grid seed 7": "f16cf61f39ab5e9d",
+	"grid seed 99": "3e5277199471fe33",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "5b18aa7542be2549",
 	"random seed 777": "60e4f835a093a39a",
@@ -1447,7 +1578,7 @@ const FINGERPRINTS: Record<string, string> = {
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 11;
+const FINGERPRINTS_VERSION = 12;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -1763,6 +1894,86 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			endDots: [{ id: "d1", size: 0.8 }],
 		}),
 	}),
+	...(kind === "guilloche" && {
+		// Under way, so its rings have turned against each other.
+		flowShift: 0.3,
+		guilloche: GuillocheSchema.parse({
+			...DEFAULT_PATTERN.guilloche,
+			swell: 0.4,
+			shines: [{ id: "l1", strength: 0.6 }],
+		}),
+	}),
+});
+
+/** Two of each part a guilloche has, the second as given. */
+const TWO_PARTS = {
+	fields: [
+		{ id: "f1", strength: 0.3 },
+		{ id: "f2", design: "net", angle: 60, isBacked: false, strength: 0.5 },
+	],
+	ribbons: [
+		{ id: "n1", width: 0.2 },
+		{ id: "n2", width: 0.24, waveLength: 1.8 },
+	],
+	rosettes: [
+		{ id: "r1", x: 0.3, size: 0.6 },
+		{ id: "r2", x: 0.66, size: 0.7 },
+	],
+	borders: [{ id: "b1" }, { id: "b2", inset: 0.16, design: "scallops" }],
+};
+const withPart = (list: keyof typeof TWO_PARTS, patch: object): TPatternSettings => {
+	const [first, second] = TWO_PARTS[list];
+	return {
+		...DEFAULT_PATTERN,
+		kind: "guilloche",
+		// Fine enough for a part this small to have room for more lines, or fewer.
+		size: 6,
+		lineWidth: 0.7,
+		flowShift: 0.2,
+		guilloche: GuillocheSchema.parse({ [list]: [first, { ...second, ...patch }] }),
+	};
+};
+const PART_SETTINGS = [
+	...ROSETTE_SETTINGS.map((setting) => ({ list: "rosettes" as const, id: "r2", setting })),
+	...RIBBON_SETTINGS.map((setting) => ({ list: "ribbons" as const, id: "n2", setting })),
+	...BORDER_SETTINGS.map((setting) => ({ list: "borders" as const, id: "b2", setting })),
+	...FIELD_SETTINGS.map((setting) => ({ list: "fields" as const, id: "f2", setting })),
+];
+
+const GUILLOCHE_STYLES =
+	PATTERN_KINDS.find(({ id }) => id === "guilloche")?.variants?.map(({ value }) => value) ?? [];
+
+/** A guilloche of rings said one by one, with each weave, waves over waves and inks of their own. */
+const RINGED = GuillocheSchema.parse({
+	rosettes: [
+		{
+			id: "r1",
+			rings: [
+				{
+					id: "g1",
+					inner: { at: 0.2, waves: [{ id: "w1", count: 9, depth: 0.05, tip: 1 }] },
+					outer: {
+						at: 0.6,
+						waves: [
+							{ id: "w1", count: 9, depth: 0.08, tip: -0.6 },
+							{ id: "w2", count: 27, depth: 0.03, shift: 0.5 },
+						],
+					},
+					weaves: [
+						{ id: "v1", waveCount: 40, loop: 0.6 },
+						{ id: "v2", kind: "rays", waveCount: 2, depth: 0.4, density: 0.5 },
+					],
+					pace: -2,
+				},
+				{
+					id: "g2",
+					inner: { at: 0.55 },
+					weaves: [{ id: "v1", kind: "courses", waveCount: 60, depth: 0.5, step: 0.5, run: 2 }],
+					inks: [{ id: "i1", tone: 1 }, { id: "i2" }],
+				},
+			],
+		},
+	],
 });
 
 /** A One line with several in each of its lists. */
@@ -2450,6 +2661,24 @@ const PICTURES: [string, IPatternPicture][] = [
 				: []
 		).map((value) => one(`${item} ${setting.path} ${value}`, showing({ [setting.path]: value }))),
 	),
+	...PART_SETTINGS.flatMap(({ list, setting }) =>
+		(setting.type === "choice"
+			? setting.options.map((option) => option.value)
+			: setting.type === "number"
+				? [ownFarOf(setting)]
+				: [false, true]
+		).map((value) =>
+			one(`guilloche.${list} ${setting.path} ${value}`, withPart(list, { [setting.path]: value })),
+		),
+	),
+	one("guilloche rings of its own", { ...withPart("rosettes", {}), guilloche: RINGED }),
+	// Each style laid out for a tall picture and a square one: the rest here are wide.
+	...GUILLOCHE_STYLES.flatMap((variant) =>
+		[270, 480].map((width): [string, IPatternPicture] => {
+			const [, picture] = one("", { kind: "guilloche", variant, size: 14, seed: width });
+			return [`guilloche ${variant} ${width} wide`, { ...picture, width, height: 480 }];
+		}),
+	),
 	...[1, 7, 99].map((seed): [string, IPatternPicture] => [
 		`grid seed ${seed}`,
 		{
@@ -2627,6 +2856,13 @@ const VERSION_7_GRIDS: [number, string][] = [
 const VERSION_10_GRIDS: [number, string][] = [
 	[1, "8e54f27baf79aa30"],
 	[7, "4486c448940fa5f0"],
+	[99, "f7c62bb5311e2aa4"],
+];
+
+/** Grids of version 11 links, as they drew then: before Guilloche. */
+const VERSION_11_GRIDS: [number, string][] = [
+	[1, "576f4a4a46bad00d"],
+	[7, "cc39526100a0167c"],
 	[99, "f7c62bb5311e2aa4"],
 ];
 
@@ -2878,6 +3114,9 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"kind oneLine at 0.15": "c598dee8ba4cd982",
 	"kind oneLine at 0.4": "4120f890895b7070",
 	"kind oneLine at 0.85": "c598dee8ba4cd982",
+	"kind guilloche at 0.15": "530569386aeca19a",
+	"kind guilloche at 0.4": "ad9a7d69c3b536bc",
+	"kind guilloche at 0.85": "530569386aeca19a",
 	"setting flowShift at 0.15": "325833445c6a7750",
 	"setting flowShift at 0.4": "5674921ff2251a1b",
 	"setting flowShift at 0.85": "325833445c6a7750",
@@ -3457,6 +3696,24 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting oneLine.evenWidth at 0.15": "1b181dd8e4995bbf",
 	"setting oneLine.evenWidth at 0.4": "3135cc61d045b1a2",
 	"setting oneLine.evenWidth at 0.85": "1b181dd8e4995bbf",
+	"setting guilloche.relief at 0.15": "4089aa6bb91dbac5",
+	"setting guilloche.relief at 0.4": "f920b1ad3ca7e55f",
+	"setting guilloche.relief at 0.85": "4089aa6bb91dbac5",
+	"setting guilloche.swell at 0.15": "dab56d62b9618719",
+	"setting guilloche.swell at 0.4": "4a85c5725ec76918",
+	"setting guilloche.swell at 0.85": "dab56d62b9618719",
+	"setting guilloche.shines.*.strength at 0.15": "5ed1607952ae107b",
+	"setting guilloche.shines.*.strength at 0.4": "7a80025e0cf85180",
+	"setting guilloche.shines.*.strength at 0.85": "5ed1607952ae107b",
+	"setting guilloche.shines.*.width at 0.15": "b900c26949f8085e",
+	"setting guilloche.shines.*.width at 0.4": "a022616c8b1bddae",
+	"setting guilloche.shines.*.width at 0.85": "b900c26949f8085e",
+	"setting guilloche.shines.*.angle at 0.15": "09980ca7cd9ac9f5",
+	"setting guilloche.shines.*.angle at 0.4": "7040efcca825720e",
+	"setting guilloche.shines.*.angle at 0.85": "09980ca7cd9ac9f5",
+	"setting guilloche.shines.*.place at 0.15": "ef73035a87622bcc",
+	"setting guilloche.shines.*.place at 0.4": "0563d12e47bee2d5",
+	"setting guilloche.shines.*.place at 0.85": "ef73035a87622bcc",
 	"setting weave.warpStripes strandCount at 0.15": "3ffb40a9c9282b0d",
 	"setting weave.warpStripes strandCount at 0.4": "fb0606ed7745d188",
 	"setting weave.warpStripes strandCount at 0.85": "3ffb40a9c9282b0d",
@@ -3682,6 +3939,129 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"flowShift opArt tunnel at 0.15": "22889d19ab1aafd2",
 	"flowShift opArt tunnel at 0.4": "afb249ea1d019af3",
 	"flowShift opArt tunnel at 0.85": "22889d19ab1aafd2",
+	"setting guilloche.rosettes size at 0.15": "ea0f5147537f0708",
+	"setting guilloche.rosettes size at 0.4": "222f12dbca63f534",
+	"setting guilloche.rosettes size at 0.85": "ea0f5147537f0708",
+	"setting guilloche.rosettes petalCount at 0.15": "f0d8b521023fa906",
+	"setting guilloche.rosettes petalCount at 0.4": "85b454cd67b7b4da",
+	"setting guilloche.rosettes petalCount at 0.85": "f0d8b521023fa906",
+	"setting guilloche.rosettes petalDepth at 0.15": "3dbd9688a624b585",
+	"setting guilloche.rosettes petalDepth at 0.4": "4f72b39634bdb549",
+	"setting guilloche.rosettes petalDepth at 0.85": "3dbd9688a624b585",
+	"setting guilloche.rosettes hole at 0.15": "4bb2d2ccbdd8fc54",
+	"setting guilloche.rosettes hole at 0.4": "8695ef9077b5a374",
+	"setting guilloche.rosettes hole at 0.85": "4bb2d2ccbdd8fc54",
+	"setting guilloche.rosettes turn at 0.15": "97425b85d626a808",
+	"setting guilloche.rosettes turn at 0.4": "9108b8caaea22e8f",
+	"setting guilloche.rosettes turn at 0.85": "97425b85d626a808",
+	"setting guilloche.rosettes stretch at 0.15": "ba4d2db0cbd3da28",
+	"setting guilloche.rosettes stretch at 0.4": "e42dc02c53134281",
+	"setting guilloche.rosettes stretch at 0.85": "ba4d2db0cbd3da28",
+	"setting guilloche.rosettes strength at 0.15": "728fea196676fd92",
+	"setting guilloche.rosettes strength at 0.4": "ca09c846353a001f",
+	"setting guilloche.rosettes strength at 0.85": "728fea196676fd92",
+	"setting guilloche.rosettes density at 0.15": "77e9a0c0be38428a",
+	"setting guilloche.rosettes density at 0.4": "a56aca1b3e49c815",
+	"setting guilloche.rosettes density at 0.85": "77e9a0c0be38428a",
+	"setting guilloche.rosettes lineScale at 0.15": "2b86a46d1cead4df",
+	"setting guilloche.rosettes lineScale at 0.4": "a62ce9c3a0d7d006",
+	"setting guilloche.rosettes lineScale at 0.85": "2b86a46d1cead4df",
+	"setting guilloche.rosettes loop at 0.15": "28d35213b7b8f255",
+	"setting guilloche.rosettes loop at 0.4": "0dbb0dbda05001d5",
+	"setting guilloche.rosettes loop at 0.85": "28d35213b7b8f255",
+	"setting guilloche.rosettes x at 0.15": "4e0a07fff7c31471",
+	"setting guilloche.rosettes x at 0.4": "f667d925fddb0c6e",
+	"setting guilloche.rosettes x at 0.85": "4e0a07fff7c31471",
+	"setting guilloche.rosettes y at 0.15": "61a1c1870c7e9b30",
+	"setting guilloche.rosettes y at 0.4": "441b6c45a8bdaddf",
+	"setting guilloche.rosettes y at 0.85": "61a1c1870c7e9b30",
+	"setting guilloche.ribbons width at 0.15": "56fa1ece99cf8b6e",
+	"setting guilloche.ribbons width at 0.4": "8ae48208697b453c",
+	"setting guilloche.ribbons width at 0.85": "56fa1ece99cf8b6e",
+	"setting guilloche.ribbons waveLength at 0.15": "ad8a26274a6385ae",
+	"setting guilloche.ribbons waveLength at 0.4": "e45b6b7384500634",
+	"setting guilloche.ribbons waveLength at 0.85": "ad8a26274a6385ae",
+	"setting guilloche.ribbons strength at 0.15": "ceb3f5d31beed563",
+	"setting guilloche.ribbons strength at 0.4": "48d697cf951aee1d",
+	"setting guilloche.ribbons strength at 0.85": "ceb3f5d31beed563",
+	"setting guilloche.ribbons density at 0.15": "26a0d6e100433c0e",
+	"setting guilloche.ribbons density at 0.4": "4094b0ed00cab03b",
+	"setting guilloche.ribbons density at 0.85": "26a0d6e100433c0e",
+	"setting guilloche.ribbons lineScale at 0.15": "830d00c0a02541ef",
+	"setting guilloche.ribbons lineScale at 0.4": "3f053c887ed89901",
+	"setting guilloche.ribbons lineScale at 0.85": "830d00c0a02541ef",
+	"setting guilloche.ribbons loop at 0.15": "6b43f75a059c434a",
+	"setting guilloche.ribbons loop at 0.4": "f47648482d9c5bad",
+	"setting guilloche.ribbons loop at 0.85": "6b43f75a059c434a",
+	"setting guilloche.borders width at 0.15": "08e94ed13da06bb0",
+	"setting guilloche.borders width at 0.4": "b792373beb9e0801",
+	"setting guilloche.borders width at 0.85": "08e94ed13da06bb0",
+	"setting guilloche.borders waveLength at 0.15": "b3917dd3c7320f9d",
+	"setting guilloche.borders waveLength at 0.4": "dc18e3e3af50a5d6",
+	"setting guilloche.borders waveLength at 0.85": "b3917dd3c7320f9d",
+	"setting guilloche.borders inset at 0.15": "571cf48d7790fb00",
+	"setting guilloche.borders inset at 0.4": "814fc2f8f6fb0346",
+	"setting guilloche.borders inset at 0.85": "571cf48d7790fb00",
+	"setting guilloche.borders cornerRoundness at 0.15": "0b7e0a97a9c0b853",
+	"setting guilloche.borders cornerRoundness at 0.4": "62e53e45e4256c29",
+	"setting guilloche.borders cornerRoundness at 0.85": "0b7e0a97a9c0b853",
+	"setting guilloche.borders strength at 0.15": "26513fe011f04260",
+	"setting guilloche.borders strength at 0.4": "4b3e1aa9abef4ff7",
+	"setting guilloche.borders strength at 0.85": "26513fe011f04260",
+	"setting guilloche.borders density at 0.15": "86b71531e0c6ffb3",
+	"setting guilloche.borders density at 0.4": "3b9161460c6cf793",
+	"setting guilloche.borders density at 0.85": "86b71531e0c6ffb3",
+	"setting guilloche.borders lineScale at 0.15": "9a0205fedd9f79d3",
+	"setting guilloche.borders lineScale at 0.4": "08b1045b90b0e7f8",
+	"setting guilloche.borders lineScale at 0.85": "9a0205fedd9f79d3",
+	"setting guilloche.borders loop at 0.15": "e3b5a0a21415b808",
+	"setting guilloche.borders loop at 0.4": "e34d871c571d0a16",
+	"setting guilloche.borders loop at 0.85": "e3b5a0a21415b808",
+	"setting guilloche.fields depth at 0.15": "f273be7d4e4bf531",
+	"setting guilloche.fields depth at 0.4": "76dbc8a07ea68a8d",
+	"setting guilloche.fields depth at 0.85": "f273be7d4e4bf531",
+	"setting guilloche.fields waveLength at 0.15": "174035a7fa10a751",
+	"setting guilloche.fields waveLength at 0.4": "c32b423b37672d98",
+	"setting guilloche.fields waveLength at 0.85": "174035a7fa10a751",
+	"setting guilloche.fields angle at 0.15": "1405b91ac8032fb5",
+	"setting guilloche.fields angle at 0.4": "5b1daf57723fff18",
+	"setting guilloche.fields angle at 0.85": "1405b91ac8032fb5",
+	"setting guilloche.fields strength at 0.15": "96923ffb30031e43",
+	"setting guilloche.fields strength at 0.4": "48e2f9f57fafc907",
+	"setting guilloche.fields strength at 0.85": "96923ffb30031e43",
+	"setting guilloche.fields density at 0.15": "a0eda1e0a4755e07",
+	"setting guilloche.fields density at 0.4": "7acd6813255c1ca5",
+	"setting guilloche.fields density at 0.85": "a0eda1e0a4755e07",
+	"setting guilloche.fields lineScale at 0.15": "5fed8b1ae794bdb5",
+	"setting guilloche.fields lineScale at 0.4": "2409aefe5aaf992f",
+	"setting guilloche.fields lineScale at 0.85": "5fed8b1ae794bdb5",
+	"setting of places in a guilloche at 0.15": "6754b2dc6c486216",
+	"setting of places in a guilloche at 0.4": "435003a944121da0",
+	"setting of places in a guilloche at 0.85": "6754b2dc6c486216",
+	"flowShift guilloche banknote at 0.15": "bbd1f7e605dae914",
+	"flowShift guilloche banknote at 0.4": "da1c84324d9afb89",
+	"flowShift guilloche banknote at 0.85": "bbd1f7e605dae914",
+	"flowShift guilloche medallion at 0.15": "206a97632e2bdb4b",
+	"flowShift guilloche medallion at 0.4": "65a42899d026e613",
+	"flowShift guilloche medallion at 0.85": "206a97632e2bdb4b",
+	"flowShift guilloche certificate at 0.15": "efae2127f1ab64d2",
+	"flowShift guilloche certificate at 0.4": "b0bcfd3ba16916a3",
+	"flowShift guilloche certificate at 0.85": "efae2127f1ab64d2",
+	"flowShift guilloche dial at 0.15": "12628afe7c5ababb",
+	"flowShift guilloche dial at 0.4": "04a8db241e0826b1",
+	"flowShift guilloche dial at 0.85": "12628afe7c5ababb",
+	"flowShift guilloche waves at 0.15": "b1352f7cfd9be9b2",
+	"flowShift guilloche waves at 0.4": "9bf8248c2285d70d",
+	"flowShift guilloche waves at 0.85": "b1352f7cfd9be9b2",
+	"flowShift guilloche lace at 0.15": "71c93ff8e022e11a",
+	"flowShift guilloche lace at 0.4": "51359f8fc71e1848",
+	"flowShift guilloche lace at 0.85": "71c93ff8e022e11a",
+	"flowShift guilloche friezes at 0.15": "ecd8701200705dd6",
+	"flowShift guilloche friezes at 0.4": "6bf2b8dac779188e",
+	"flowShift guilloche friezes at 0.85": "ecd8701200705dd6",
+	"flowShift guilloche corona at 0.15": "dd18e1fb9a84e32a",
+	"flowShift guilloche corona at 0.4": "8e8f9a1ad1a31c25",
+	"flowShift guilloche corona at 0.85": "dd18e1fb9a84e32a",
 	"setting ridgelines.landforms height at 0.15": "e516b75ef3265519",
 	"setting ridgelines.landforms height at 0.4": "76479e738ff5c3b6",
 	"setting ridgelines.landforms height at 0.85": "e516b75ef3265519",
@@ -4387,6 +4767,43 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		`flowShift opArt ${variant}`,
 		{ pattern: { ...withWarp({}), variant }, motion: outAndBack({ flowShift: [0, 0.7] }) },
 	]),
+	...PART_SETTINGS.flatMap(({ list, id, setting }): (typeof MOVING)[number][] => {
+		const pattern = withPart(list, {});
+		const path = `guilloche.${list}.${id}.${setting.path}`;
+		return setting.type === "number" && isKeyframable(pattern, path)
+			? [
+					[
+						`setting guilloche.${list} ${setting.path}`,
+						{
+							pattern,
+							motion: outAndBack({ [path]: [settingValue(pattern, path), ownFarOf(setting)] }),
+						},
+					],
+				]
+			: [];
+	}),
+	[
+		"setting of places in a guilloche",
+		{
+			pattern: { ...withPart("rosettes", {}), guilloche: GuillocheSchema.parse(TWO_PARTS) },
+			motion: outAndBack({
+				"guilloche.rosettes.r2.x": [0.66, 0.55],
+				"guilloche.rosettes.r1.y": [0.5, 0.3],
+				"guilloche.ribbons.n2.points.p2.y": [0.4, 0.7],
+			}),
+		},
+	],
+	...GUILLOCHE_STYLES.map((variant): (typeof MOVING)[number] => [
+		`flowShift guilloche ${variant}`,
+		{
+			pattern: withVariant({ ...DEFAULT_PATTERN, kind: "guilloche", size: 14 }, variant),
+			motion: outAndBack({
+				flowShift: [0, 1],
+				colorOffset: [0, 0.7],
+				"guilloche.relief": [0.8, 1.4],
+			}),
+		},
+	]),
 	...LANDFORM_SETTINGS.flatMap((setting): (typeof MOVING)[number][] =>
 		setting.type === "number"
 			? [
@@ -4622,6 +5039,7 @@ describe("what links draw", () => {
 				[8, VERSION_8_GRIDS],
 				[9, VERSION_9_GRIDS],
 				[10, VERSION_10_GRIDS],
+				[11, VERSION_11_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(

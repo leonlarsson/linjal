@@ -38,6 +38,7 @@ import {
 	type TCurve,
 } from "./bezier";
 import { bakeCorners } from "./corners";
+import { curvedOutline } from "./curvedOutline";
 import { applyEffects, worksOnGroupAsOne } from "./effects";
 import { facetColorsOf, facetPiecesOf, type IFacetLightSpot } from "./facets";
 import { withFinishes } from "./finishes";
@@ -1389,10 +1390,15 @@ const itemsOfShape = (
 	};
 	const isEdgeOutside = (edge: TEdge, pad = 0) => isOutside(spotsOfEdge(edge), pad);
 
+	// Looked for only where one is filled.
+	const isFilled = shape.fill !== null || Object.values(shape.surfaces).some(Boolean);
+	const surfaces = isFilled ? topology.surfaces : [];
 	// A hairline under a fill is for surfaces side by side; a shape whose surfaces share no
 	// edge needs none, and would only be drawn that much larger by it.
-	outline.sharesSides ??= hasSharedSides(topology);
-	const { sharesSides } = outline;
+	if (isFilled) {
+		outline.sharesSides ??= hasSharedSides(topology);
+	}
+	const { sharesSides = false } = outline;
 	const fillWith = (paint: TPaint, path: TPath, box: IBounds, hasSeam = sharesSides) => {
 		if (paint.kind === "conic" && paint.gradientTurns !== 0) {
 			// A spiral: wedges, each clipped to what's filled.
@@ -1455,21 +1461,14 @@ const itemsOfShape = (
 	// surface with a fill of its own keeps it.
 	const facetColors =
 		shape.facets.enabled && shape.fill?.kind === "solid"
-			? facetColorsOf(
-					shape.fill.color,
-					topology.surfaces,
-					index,
-					shapeBox,
-					shape.facets,
-					facetLights,
-				)
+			? facetColorsOf(shape.fill.color, surfaces, index, shapeBox, shape.facets, facetLights)
 			: null;
 	// With detail, the light is worked out in pieces finer than the surfaces.
 	const facetPieces =
 		facetColors && shape.fill?.kind === "solid" && shape.facets.detail > 0
 			? facetPiecesOf(
 					shape.fill.color,
-					topology.surfaces.filter((surface) => !(surface.key in shape.surfaces)),
+					surfaces.filter((surface) => !(surface.key in shape.surfaces)),
 					index,
 					shapeBox,
 					shape.facets,
@@ -1487,10 +1486,10 @@ const itemsOfShape = (
 		!(isGradient(shape.fill) && shape.fill.perSurface) &&
 		Object.keys(shape.surfaces).length === 0;
 	if (isOneFill) {
-		outline.together ??= topology.surfaces.flatMap((surface) => pathOfSurface(surface, index));
+		outline.together ??= surfaces.flatMap((surface) => pathOfSurface(surface, index));
 		together = outline.together;
 	}
-	for (const surface of isOneFill ? [] : topology.surfaces) {
+	for (const surface of isOneFill ? [] : surfaces) {
 		// A surface's own fill wins, and one kept empty stays empty over the shape's fill.
 		const hasOwn = surface.key in shape.surfaces;
 		const facetColor = hasOwn ? undefined : facetColors?.get(surface.key);
@@ -1660,13 +1659,16 @@ const itemsOfShape = (
 			const even = hasProfile ? [] : chains.filter(({ shares }) => !shares);
 			if (tapering.length > 0) {
 				// A width that changes along the line can't be stroked: its outline is filled.
-				const path = profiledOutline(
-					tapering,
-					{ width, stops: stroke.widthProfile, cap: stroke.cap, join: stroke.join },
-					stroke.dashLength > 0
-						? { length: stroke.dashLength, gap: dashGap, offset: stroke.dashOffset }
-						: null,
-				);
+				const isInCurves = stroke.hasCurvedOutline && !hasProfile && stroke.dashLength <= 0;
+				const path = isInCurves
+					? curvedOutline(tapering, width, stroke.cap)
+					: profiledOutline(
+							tapering,
+							{ width, stops: stroke.widthProfile, cap: stroke.cap, join: stroke.join },
+							stroke.dashLength > 0
+								? { length: stroke.dashLength, gap: dashGap, offset: stroke.dashOffset }
+								: null,
+						);
 				if (path.length > 0) {
 					items.push({
 						path,
