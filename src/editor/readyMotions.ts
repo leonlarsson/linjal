@@ -12,7 +12,8 @@ import {
 	withoutReadyMotions,
 	withReadyMotions,
 } from "#/doc/readyMotions";
-import { ReadyMotionSchema, type TDoc, type TReadyMotion } from "#/doc/schema";
+import { wordOfLetters } from "#/doc/readyMotions/keepUp";
+import { ReadyMotionSchema, type TDoc, type TReadyMotion, type TShape } from "#/doc/schema";
 
 import { ask } from "./ask";
 import { editor, type IEditorState, type IPreview, useEditor } from "./store";
@@ -42,6 +43,19 @@ const selectedOwners = ({ doc, selection }: TState): string[] => {
 		owners.add(whole?.id ?? shape.id);
 	}
 	return [...owners];
+};
+
+/** The text whose letters are what's selected, where a motion took it apart: its words are still there to edit. */
+export const textOfLetters = ({ doc, selection }: TState): TShape | null => {
+	if (selection.shapeIds.length === 0 || !doc.animation.readyMotions) {
+		return null;
+	}
+	const picked = new Set(selection.shapeIds);
+	const word = wordOfLetters(
+		doc,
+		doc.shapes.filter((shape) => picked.has(shape.id)),
+	)?.word;
+	return word?.text ? word : null;
 };
 
 const isSameOwners = (a: string[], b: string[]) =>

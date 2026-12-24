@@ -72,7 +72,7 @@ const stageFor = (
 };
 
 /** Whether something was made by a motion: its id begins with the motion's. */
-const isMadeBy = (motionIds: string[]) => {
+export const isMadeBy = (motionIds: string[]) => {
 	const prefixes = motionIds.map((id) => `${id}:`);
 	return (id: string) => prefixes.some((prefix) => id.startsWith(prefix));
 };
@@ -154,9 +154,15 @@ export const withoutReadyMotions = (
  */
 const fingerprintOf = (doc: TDoc, motionId: string): string => {
 	const isOurs = isMadeBy([motionId]);
+	const isAnyones = isMadeBy(readyMotionsOf(doc).map((motion) => motion.id));
 	const told = [
 		...doc.animation.tracks
-			.filter((track) => track.keys.some((key) => isOurs(key.id)))
+			// Its own keyframes, and any made by hand on what it made.
+			.filter(
+				(track) =>
+					track.keys.some((key) => isOurs(key.id)) ||
+					(isOurs(track.shapeId) && !track.keys.some((key) => isAnyones(key.id))),
+			)
 			.map(({ shapeId, property, keys }) => {
 				const [first, last] = [keys[0], keys[keys.length - 1]];
 				const reach = last.time - first.time || 1;
@@ -177,7 +183,7 @@ const fingerprintOf = (doc: TDoc, motionId: string): string => {
 			}),
 		...[...doc.shapes, ...doc.groups].flatMap((owner) =>
 			owner.effects
-				.filter((effect) => isOurs(effect.id))
+				.filter((effect) => isOurs(effect.id) || (isOurs(owner.id) && !isAnyones(effect.id)))
 				.map(({ kind, enabled, amount, cycleCount, phase, angle }) =>
 					[owner.id, kind, enabled, amount, cycleCount, phase, angle].join(),
 				),
@@ -230,12 +236,17 @@ export const withReadyMotions = (
 	const remade = others.filter((motion) => !left.includes(motion));
 	let doc = withoutReadyMotions(given, [...inPlaceOf, ...remade]);
 	const done = [...left];
+	const known = new Set(readyMotionsOf(given).map((motion) => motion.id));
 	const isIn = (motion: TReadyMotion) => readyMotionOf(motion.motionId)?.family === "in";
 	const wanted = [...remade, ...motions];
 	for (const motion of [...wanted.filter(isIn), ...wanted.filter((one) => !isIn(one))]) {
 		const stage = stageFor(doc, motion, done, left.length + wanted.length > 1);
 		const info = readyMotionOf(motion.motionId);
 		if (!stage || !info || stage.parts.length === 0 || info.whyOff?.(stage)) {
+			// One that was there waits for a drawing it suits: a name being typed is one letter first.
+			if (known.has(motion.id)) {
+				done.push({ ...motion, madeIds: [], changes: [] });
+			}
 			continue;
 		}
 		info.make(stage);

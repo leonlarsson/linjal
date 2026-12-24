@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { buildDisplayList } from "../displayList";
 import { tidyGroups } from "../groups";
 import { ellipseShape, makeGroup, newDoc, polylineShape, rectShape } from "../makers";
-import { ReadyMotionSchema, type TDoc, type TShape } from "../schema";
+import { ReadyMotionSchema, type TDoc, TextSchema, type TShape } from "../schema";
 import { displayListToSvg } from "../svg";
+
+import { withWordsInStep } from "./keepUp";
 
 import {
 	isChangedByHand,
@@ -129,6 +131,62 @@ describe("ready-made motions", () => {
 			animation: { ...moved.animation, tracks: [{ ...track, keys }, ...rest] },
 		};
 		expect(isChangedByHand(touched, pop)).toBe(true);
+	});
+
+	it("follows a text that's edited, and keeps what was changed by hand", () => {
+		/** A text whose letters are boxes: enough to be taken apart, with no font. */
+		const textOf = (content: string): TShape => {
+			const letters = [...content].map((_, i) => box(40 + i * 60, 120, 40, 60, "#ffffff"));
+			return {
+				...letters[0],
+				id: "name",
+				name: "Name",
+				text: TextSchema.parse({ content }),
+				points: letters.flatMap((letter) => letter.points),
+				edges: letters.flatMap((letter) => letter.edges),
+			};
+		};
+		const lettersIn = (doc: TDoc) =>
+			doc.shapes.filter((shape) => shape.groupId?.endsWith("letters-name"));
+		const rewritten = (doc: TDoc, content: string) => {
+			const { text, points, edges } = textOf(content);
+			const shapes = doc.shapes.map((shape) =>
+				shape.id === "name" ? { ...shape, text, points, edges } : shape,
+			);
+			return withWordsInStep(doc, { ...doc, shapes });
+		};
+		const moved = withReadyMotions(drawing([textOf("Ana")]), [motionOf("pop")]);
+		expect(lettersIn(moved)).toHaveLength(3);
+
+		const edited = rewritten(moved, "Anna");
+		expect(lettersIn(edited).map((letter) => letter.name)).toEqual([..."Anna"]);
+		expect(edited).toEqual(withReadyMotions(withoutReadyMotions(edited), [motionOf("pop")]));
+
+		// Letters coloured as one are the text coloured: its next letters are, too.
+		const red = {
+			...moved,
+			shapes: moved.shapes.map((shape) =>
+				shape.id === "name" ? shape : { ...shape, fill: paint("#ff0000") },
+			),
+		};
+		const synced = rewritten(withWordsInStep(moved, red), "Anna");
+		expect(lettersIn(synced).map((letter) => letter.fill)).toEqual(Array(4).fill(paint("#ff0000")));
+
+		// A keyframe changed by hand is still changed in the new letters.
+		const [track, ...rest] = moved.animation.tracks;
+		const keys = track.keys.map((key, i) => (i === 1 ? { ...key, value: 5 } : key));
+		const touched = {
+			...moved,
+			animation: { ...moved.animation, tracks: [{ ...track, keys }, ...rest] },
+		};
+		const kept = rewritten(touched, "Anna");
+		expect(lettersIn(kept)).toHaveLength(4);
+		expect(
+			kept.animation.tracks.find(
+				(one) => one.shapeId === track.shapeId && one.property === track.property,
+			)?.keys[1].value,
+		).toBe(5);
+		expect(isChangedByHand(kept, readyMotionsOf(kept)[0])).toBe(true);
 	});
 
 	it("works beside keyframes made by hand", () => {
