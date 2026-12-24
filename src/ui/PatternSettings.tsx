@@ -2613,9 +2613,12 @@ export const PatternSettings = ({
 		sent.current = next;
 		onChange(next);
 	};
+	// A throw or an example is a new picture to look at, so placing things on the last one is done.
+	const endPlacing = () => places?.onPlacingIn(null);
 	// A throw is new settings, never keyframes at the playhead: the presets carry over, made again
 	// for them, and of one's own keyframes Remix (`keepsOwn`) keeps those it didn't change.
 	const throwSettings = (thrown: TPatternSettings, keepsOwn = false) => {
+		endPlacing();
 		const next = moves && keepsOwn ? withMovingSkyKept(moves.motion, moves.base, thrown) : thrown;
 		since.current = next;
 		if (moves && moves.motion.tracks.length > 0) {
@@ -2632,6 +2635,7 @@ export const PatternSettings = ({
 			throwSettings(example.settings);
 			return;
 		}
+		endPlacing();
 		moves.onChange(
 			moves.loopLengthOff ? withDuration(example.motion, moves.motion.duration) : example.motion,
 			example.settings,
@@ -2640,6 +2644,7 @@ export const PatternSettings = ({
 	};
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
 	const shuffle = () => {
+		endPlacing();
 		const next = shuffled(settings, settings.seed + 1, pictureSize);
 		setSettings(moves ? withMovingSkyKept(moves.motion, settings, next) : next);
 	};

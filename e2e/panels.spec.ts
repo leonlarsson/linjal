@@ -2041,8 +2041,16 @@ test("hotspots are placed, moved and removed on the picture itself", async ({ pa
 	await page.mouse.up();
 	await page.keyboard.press("Escape");
 	await expect(first).toHaveCount(0);
-	await expect(page.getByRole("button", { name: "Place on picture" })).toBeVisible();
+	const place = page.getByRole("button", { name: "Place on picture" });
+	await expect(place).toBeVisible();
 	expect(await places()).toHaveLength(1);
+	// A throw is a new picture to look at, so placing ends by itself.
+	for (const name of [/^Shuffle/, /^Remix/]) {
+		await place.click();
+		await expect(first).toBeVisible();
+		await page.getByRole("button", { name }).first().click();
+		await expect(first).toHaveCount(0);
+	}
 });
 
 test("suns and moons are added, put in front of each other, placed on the picture and removed", async ({
