@@ -148,12 +148,13 @@ describe("Engraving", () => {
 		expect(back?.settings.engraving).toEqual(kept.engraving);
 	});
 
-	it.each(STYLES)("flows and looks the same after a turn: %s", (variant) => {
+	it.each(STYLES)("flows, and comes back to where it was without a jump: %s", (variant) => {
 		const settings = inStyle(variant);
 		expect(drawn({ ...settings, flowShift: 0.4 })).not.toBe(drawn(settings));
 		// Other lines may have taken the places of those there were, as on a knot turned by a lobe:
 		// what's the same is how much ink there is everywhere.
-		const [before, after] = [inkIn(settings), inkIn({ ...settings, flowShift: 1 })];
+		expect(drawn({ ...settings, flowShift: 1 })).toBe(drawn(settings));
+		const [before, after] = [inkIn(settings), inkIn({ ...settings, flowShift: 0.9999 })];
 		let [all, off] = [0, 0];
 		for (const cell of new Set([...before.keys(), ...after.keys()])) {
 			all += before.get(cell) ?? 0;

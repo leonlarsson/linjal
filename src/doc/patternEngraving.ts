@@ -366,7 +366,9 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 	const area = box.maxX * box.maxY;
 	const size = Math.max(asked.size, Math.sqrt(area) / MOST_LINES);
 	const variant = asked.variant;
-	const options = { ...asked, box, size, variant };
+	// A whole turn is no turn: the same lines, not only the same picture.
+	const flowShift = asked.flowShift - Math.floor(asked.flowShift);
+	const options = { ...asked, box, size, variant, flowShift };
 	const group = makeGroup("Engraving");
 	const unit = unitOf(box);
 	const lights = litBy(options);

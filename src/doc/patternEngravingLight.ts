@@ -23,22 +23,20 @@ export const litBy = ({ box, engraving, flowShift, variant }: TPatternOptions): 
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
 	const unit = Math.min(width, height);
-	const isCarried = movesOf(variant) === "light" && flowShift !== 0;
-	const [c, s] = [Math.cos(TAU * flowShift), Math.sin(TAU * flowShift)];
+	const gone = movesOf(variant) === "light" ? TAU * flowShift : 0;
+	const [c, s] = [Math.cos(gone), Math.sin(gone)];
 	return engraving.lights.map(({ x, y, height: high, strength }) => {
-		const lit = { x: box.minX + width * x, y: box.minY + height * y, z: high * unit, strength };
-		if (!isCarried) {
-			return lit;
-		}
-		// Round the picture's middle, as wide as the picture is, so shadows swing all the way round.
+		// Round the picture's middle, as wide as the picture is, so shadows swing all the way round:
+		// or round a place beside it, for one so near the middle that it would hardly move.
 		const [ax, ay] = [x * 2 - 1, y * 2 - 1];
 		const far = Math.hypot(ax, ay);
 		const on = Math.max(far, LEAST_ROUND);
 		const [ux, uy] = far > 0 ? [(ax / far) * on, (ay / far) * on] : [0, -on];
 		return {
-			...lit,
-			x: lit.x + ((ux * c - uy * s - ux) * width) / 2,
-			y: lit.y + ((ux * s + uy * c - uy) * height) / 2,
+			x: box.minX + width * x + ((ux * c - uy * s - ux) * width) / 2,
+			y: box.minY + height * y + ((ux * s + uy * c - uy) * height) / 2,
+			z: high * unit,
+			strength,
 		};
 	});
 };
