@@ -119,8 +119,9 @@ interface IPetal {
 	row: number;
 }
 
-/** How far the stem comes in to a flower from, as an angle on the page. */
-const cameFrom = (at: TVec, tail: TVec[], radius: number) => {
+/** Where the stem comes in to a flower from as both grew, as an angle on the page. */
+const cameFrom = ({ stem, spot, radius }: IFlowerGrown) => {
+	const [at, tail] = [stem.spots[spot], stem.spots.slice(0, spot + 1)];
 	const from =
 		[...tail].reverse().find(([x, y]) => Math.hypot(x - at[0], y - at[1]) > radius * 0.85) ??
 		tail[0];
@@ -163,7 +164,7 @@ const drawCalyx = (
 };
 
 /** A flower with its petals in rings, however it's turned and however far it's open. */
-const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, tail }: ISeat) => {
+const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tail }: ISeat) => {
 	const { options, inks, put, body, fine, rim, roomIn } = drawing;
 	const { flower, throws, look, radius, stem } = thing;
 	const { drawing: way, detail } = options.botanical;
@@ -180,7 +181,7 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, tail }: I
 	const isCup = flower.form === "cup";
 	const edgeWidth = Math.min(isSmall || isCup ? fine * 0.9 : fine * 1.5, radius * 0.03);
 	const last = rings.length - 1;
-	const from = cameFrom(at, tail, radius);
+	const from = cameFrom(thing);
 	const isTurned = Math.sin(Math.min(view, Math.PI / 2));
 	let turned = random() * TAU;
 	const facingOf = (index: number, reach: number): IFacing => {
@@ -262,12 +263,13 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, tail }: I
 				const here = own.filter((one) => one.row === row);
 				const open = here.filter((one) => !isSliver(one));
 				// Rings lie on each other in the flower's own shade, and on the rest in the ground's color,
-				// but for the petals its stem goes in under, so that it does.
+				// but for the petals its stem goes in under, so that it does: those it goes in under as they
+				// grew, or petals would gain and lose their edge as the breeze has the flower nod.
 				const outer = here.filter((one) => {
 					if (isSliver(one)) {
 						return false;
 					}
-					const [x, y] = facingAt({ ...facing, at: [0, 0] }, one.angle, reach);
+					const [x, y] = facingAt({ ...facing, at: [0, 0], heading: grew }, one.angle, reach);
 					return index > 0 || turnBetween(Math.atan2(y, x), from) > 0.62 || view > 0.9;
 				});
 				const joined = here.filter((one) => !outer.includes(one));
@@ -329,7 +331,10 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, tail }: I
 	}
 	if (view > Math.PI / 2) {
 		// From behind its stem lies over it.
-		const over = tail.filter(([x, y]) => Math.hypot(x - at[0], y - at[1]) < radius * 1.25);
+		// As much of it as was over the flower when both grew: the same spots however it's bent since.
+		const [restX, restY] = stem.spots[thing.spot];
+		const isOver = ([x, y]: TVec) => Math.hypot(x - restX, y - restY) < radius * 1.25;
+		const over = tail.filter((_, i) => isOver(stem.spots[i]));
 		const width = lerp(1, stem.taper, 0.85) * stem.width;
 		put(
 			top + EACH_ROW * 2 + LINES,

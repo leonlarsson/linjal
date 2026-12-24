@@ -127,6 +127,26 @@ describe("a Botanical pattern", () => {
 		expect(withKind(remixed, "squares").colors).toEqual(colors);
 	});
 
+	it("keeps a leaf's shaded half and a petal's edge as they are while the breeze turns them", () => {
+		const night = { ...optionsOf({ size: 180, count: 6, angle: -30, cellGap: 0.08 }), box: WIDE };
+		const drooping = { ...randomPattern(13, "botanical"), size: 110, box: BOX };
+		// One leaf swings past upright between the first two, and a flower nods over its stem in the last.
+		for (const [options, before, after] of [
+			[night, 0.536, 0.54],
+			[drooping, 0.5, 0.505],
+		] as const) {
+			const [from, to] = [before, after].map((flowShift) =>
+				makePattern({ ...options, flowShift }).shapes.filter(({ fill }) => fill),
+			);
+			const jumps = from.flatMap(({ points }, i) =>
+				points.length === to[i].points.length
+					? points.map(({ x, y }, k) => Math.hypot(x - to[i].points[k].x, y - to[i].points[k].y))
+					: [],
+			);
+			expect(Math.max(...jumps)).toBeLessThan(12);
+		}
+	});
+
 	it("keeps a meadow's flowers in the picture", () => {
 		for (const seed of [1, 2, 3]) {
 			const { things } = gardenOf(optionsOf({ variant: "meadow", seed }), undefined);

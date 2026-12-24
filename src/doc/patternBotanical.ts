@@ -427,6 +427,7 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 				at,
 				grown: share,
 				turn: blown.turnOf(whole),
+				grew: whole.heading,
 				way: wayAlong(spots, thing.spot),
 				tail: spots.slice(0, thing.spot + 1),
 			});

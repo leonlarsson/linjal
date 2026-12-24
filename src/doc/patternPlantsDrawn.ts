@@ -54,7 +54,7 @@ const narrowestOf = ({ form, width, partCount, cutDepth }: ILeafGrown["leaf"], l
 /** How much wider its stalk is where it leaves the stem. */
 const STALK_FOOT = 1.5;
 
-const drawLeaf = (drawing: IDrawing, thing: ILeafGrown, { at, turn, way }: ISeat) => {
+const drawLeaf = (drawing: IDrawing, thing: ILeafGrown, { at, turn, grew, way }: ISeat) => {
 	const { options, inks, put, body, stalk, fine, rim, roomIn } = drawing;
 	const { botanical: own } = options;
 	const { leaf, throws, stem, length } = thing;
@@ -72,8 +72,9 @@ const drawLeaf = (drawing: IDrawing, thing: ILeafGrown, { at, turn, way }: ISeat
 	const veins = Math.round(lerp(0, 8, own.detail) * clamp(long / 100, 0, 1.3));
 	const drawn = leafDrawn(rib, cutOf(leaf), {
 		turn: (throws[3] - 0.5) * 1.5,
-		// The light comes from above, so the half further down is in shade.
-		shadeSide: Math.cos(heading + thing.bend / 2) >= 0 ? 1 : -1,
+		// The light comes from above, so the half further down is in shade: down as it grew, or a leaf
+		// that the breeze swings past upright would change sides in the middle of its swing.
+		shadeSide: Math.cos(grew + thing.bend / 2) >= 0 ? 1 : -1,
 		fold: thing.lie === "folded" && long > 34 ? 0.45 + throws[5] * 0.4 : 0,
 		isEdgeOn: thing.lie === "edge",
 		veins: own.detail === 0 ? -1 : long < 40 ? 0 : veins,

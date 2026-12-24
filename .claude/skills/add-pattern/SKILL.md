@@ -157,6 +157,7 @@ Links are public and other apps make them, so what's in the data now stays.
 
 **Motion**
 - The first frame of a loop is the still pattern. An animation with a special case at `flow === 0` jumps there. Write it so 0 falls out of the same formula.
+- **What's chosen by a direction is chosen at rest:** which half of a leaf is in shade, which petals have an edge. Asked again on every frame, it changes over at once in the middle of a swing (Botanical's leaves turned inside out as they passed upright). To find these, take steps of a 250th of a loop and measure how far each point goes from one to the next.
 - Each thing goes round a whole number of times. Check that 1 equals 0 to a thousandth of a px, for several seeds and every style.
 - No blinking, no lines that die and respawn, no colors that flicker. Let things grow from nothing and shrink to nothing.
 - Flow on, and nothing moves, is a bug. Every style needs something that always moves.
