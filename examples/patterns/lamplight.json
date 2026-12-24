@@ -1,0 +1,156 @@
+{
+	"name": "Lamplight",
+	"note": "A lamp carried once round a shell, a ball and a knot. A pale ink on a dark ground draws the light instead of the dark, so what's lit is where the lines are widest. Nothing moves but the light: every line stays where it was cut and only swells and thins as the shadows swing past.",
+	"v": 10,
+	"pattern": {
+		"kind": "engraving",
+		"variant": "shells",
+		"seed": 1,
+		"size": 9,
+		"count": 6,
+		"colors": [
+			"#10151f",
+			"#e9e2cf"
+		],
+		"engraving": {
+			"forms": [
+				{
+					"id": "o1",
+					"kind": "shell",
+					"x": 0.602,
+					"y": 0.548,
+					"size": 0.8,
+					"turn": -166,
+					"tilt": 20,
+					"links": 1,
+					"flatness": 0,
+					"darkness": 0,
+					"tone": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "o2",
+					"kind": "ball",
+					"x": 0.246,
+					"y": 0.441,
+					"size": 0.43,
+					"turn": -24,
+					"tilt": -20,
+					"links": 1,
+					"flatness": 0,
+					"darkness": 0,
+					"tone": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "o3",
+					"kind": "knot",
+					"x": 0.307,
+					"y": 0.822,
+					"size": 0.28,
+					"turn": -2,
+					"tilt": 18,
+					"links": 1,
+					"flatness": 0,
+					"darkness": 0,
+					"tone": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "o4",
+					"kind": "ball",
+					"x": 0.87,
+					"y": 0.811,
+					"size": 0.17,
+					"turn": -14,
+					"tilt": -20,
+					"links": 1,
+					"flatness": 0,
+					"darkness": 0,
+					"tone": 0,
+					"isPlaced": false
+				}
+			],
+			"lights": [
+				{
+					"id": "l1",
+					"x": 0.199,
+					"y": 0.013,
+					"height": 0.8,
+					"strength": 1,
+					"rayStrength": 0.6,
+					"isPlaced": false
+				}
+			],
+			"hatches": [
+				{
+					"id": "h1",
+					"angle": 0,
+					"spacing": 1,
+					"weight": 0.56,
+					"startsAt": 0.08,
+					"tone": 0,
+					"shiftX": 0,
+					"shiftY": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "h2",
+					"angle": 58,
+					"spacing": 1.1,
+					"weight": 0.36,
+					"startsAt": 0.42,
+					"tone": 0,
+					"shiftX": 0,
+					"shiftY": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "h3",
+					"angle": -52,
+					"spacing": 1.2,
+					"weight": 0.34,
+					"startsAt": 0.68,
+					"tone": 0,
+					"shiftX": 0,
+					"shiftY": 0,
+					"isPlaced": false
+				}
+			],
+			"folds": [
+				{
+					"id": "f1",
+					"angle": 22,
+					"size": 0.5,
+					"depth": 0.25,
+					"wander": 0.6,
+					"isPlaced": false
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

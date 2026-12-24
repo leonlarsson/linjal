@@ -1,0 +1,114 @@
+{
+	"name": "Moorings",
+	"note": "Three links of a chain, each turning in the next. A turn takes them to where they look the same again (`flowShift` from 0 to 1), so the loop closes without the links ever stopping, and the lines go round with them while the light stays still.",
+	"v": 10,
+	"pattern": {
+		"kind": "engraving",
+		"variant": "rings",
+		"seed": 2,
+		"size": 9,
+		"count": 6,
+		"colors": [
+			"#f4ead9",
+			"#5c1220"
+		],
+		"engraving": {
+			"forms": [
+				{
+					"id": "o1",
+					"kind": "ring",
+					"x": 0.512,
+					"y": 0.516,
+					"size": 1.55,
+					"turn": -16,
+					"tilt": 8,
+					"links": 3,
+					"flatness": 0,
+					"darkness": 0,
+					"tone": 0,
+					"isPlaced": false
+				}
+			],
+			"lights": [
+				{
+					"id": "l1",
+					"x": 0.241,
+					"y": 0.07,
+					"height": 0.8,
+					"strength": 1,
+					"rayStrength": 0.6,
+					"isPlaced": false
+				}
+			],
+			"hatches": [
+				{
+					"id": "h1",
+					"angle": 0,
+					"spacing": 1,
+					"weight": 0.56,
+					"startsAt": 0.08,
+					"tone": 0,
+					"shiftX": 0,
+					"shiftY": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "h2",
+					"angle": 58,
+					"spacing": 1.1,
+					"weight": 0.36,
+					"startsAt": 0.42,
+					"tone": 0,
+					"shiftX": 0,
+					"shiftY": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "h3",
+					"angle": -52,
+					"spacing": 1.2,
+					"weight": 0.34,
+					"startsAt": 0.68,
+					"tone": 0,
+					"shiftX": 0,
+					"shiftY": 0,
+					"isPlaced": false
+				}
+			],
+			"folds": [
+				{
+					"id": "f1",
+					"angle": -15,
+					"size": 0.5,
+					"depth": 0.25,
+					"wander": 0.6,
+					"isPlaced": false
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

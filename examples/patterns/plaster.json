@@ -1,0 +1,134 @@
+{
+	"name": "Plaster",
+	"note": "Four balls on a cloth in one ink. All the tone is in the lines: each swells into the dark and thins to nothing in the light, and a second and a third hatch are laid over the first only where one isn't dark enough. The light is off to one side and not very high, so the shadows are long enough to tie the balls together.",
+	"v": 10,
+	"pattern": {
+		"kind": "engraving",
+		"variant": "spheres",
+		"seed": 1,
+		"size": 9,
+		"count": 6,
+		"colors": [
+			"#f6f1e4",
+			"#1b1a1d"
+		],
+		"engraving": {
+			"forms": [
+				{
+					"id": "o1",
+					"kind": "ball",
+					"x": 0.36,
+					"y": 0.5,
+					"size": 0.62,
+					"turn": -18,
+					"tilt": -20,
+					"links": 1,
+					"flatness": 0,
+					"darkness": 0,
+					"tone": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "o2",
+					"kind": "ball",
+					"x": 0.7,
+					"y": 0.62,
+					"size": 0.36,
+					"turn": -18,
+					"tilt": -20,
+					"links": 1,
+					"flatness": 0,
+					"darkness": 0,
+					"tone": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "o3",
+					"kind": "ball",
+					"x": 0.82,
+					"y": 0.26,
+					"size": 0.2,
+					"turn": -18,
+					"tilt": -20,
+					"links": 1,
+					"flatness": 0,
+					"darkness": 0,
+					"tone": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "o4",
+					"kind": "ball",
+					"x": 0.13,
+					"y": 0.78,
+					"size": 0.16,
+					"turn": -18,
+					"tilt": -20,
+					"links": 1,
+					"flatness": 0,
+					"darkness": 0,
+					"tone": 0,
+					"isPlaced": false
+				}
+			],
+			"lights": [
+				{
+					"id": "l1",
+					"x": 0.2,
+					"y": 0.05,
+					"height": 0.8,
+					"strength": 1,
+					"rayStrength": 0.6,
+					"isPlaced": false
+				}
+			],
+			"hatches": [
+				{
+					"id": "h1",
+					"angle": 0,
+					"spacing": 1,
+					"weight": 0.56,
+					"startsAt": 0.08,
+					"tone": 0,
+					"shiftX": 0,
+					"shiftY": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "h2",
+					"angle": 58,
+					"spacing": 1.1,
+					"weight": 0.36,
+					"startsAt": 0.42,
+					"tone": 0,
+					"shiftX": 0,
+					"shiftY": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "h3",
+					"angle": -52,
+					"spacing": 1.2,
+					"weight": 0.34,
+					"startsAt": 0.68,
+					"tone": 0,
+					"shiftX": 0,
+					"shiftY": 0,
+					"isPlaced": false
+				}
+			],
+			"folds": [
+				{
+					"id": "f1",
+					"angle": 12,
+					"size": 0.5,
+					"depth": 0.25,
+					"wander": 0.6,
+					"isPlaced": false
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}
