@@ -40,6 +40,24 @@ import {
 	withWarpTip,
 } from "./patternOpArtLook";
 import { alikeness, markColorsOf, rampOf } from "./patternParts";
+import { thingsIn } from "./patternPixelDealt";
+import { hourOf } from "./patternPixelHours";
+import { standsOf } from "./patternPixelLand";
+import { OWN_LAND_FROM } from "./patternPixelScreen";
+import {
+	hasWater,
+	isShoalMaker,
+	landStyleOf,
+	newPixelThing,
+	PIXEL_THING_OPTIONS,
+	pixelLooksOf,
+	pixelThingNameOf,
+	pixelTipOf,
+	sizeForTip,
+	type TLandStyle,
+	type TPixelThing,
+	type TPixelThingSort,
+} from "./patternPixelThings";
 import type { TWeaveArea } from "./patternWeaveAreas";
 import {
 	hasDraft,
@@ -56,6 +74,7 @@ import {
 	MOST_COMPANIONS,
 	MOST_LANDFORMS,
 	MOST_ORBS,
+	MOST_PIXEL_THINGS,
 	MOST_SHAPES,
 	MOST_TUNNELS,
 	MOST_WARPS,
@@ -69,6 +88,8 @@ import {
 	OneLineSwaySchema,
 	OneLineSwellSchema,
 	OpArtLightSchema,
+	PixelCloudDeckSchema,
+	PixelFallSchema,
 	RidgelinesLightSchema,
 	RidgelinesOrbSchema,
 	RidgelinesPeakBandSchema,
@@ -160,7 +181,18 @@ export interface IOwnSwitch<T = TSettings> extends IOwnSetting<T> {
 	thrown: number;
 }
 
-export type TOwnSetting<T = TSettings> = IOwnNumber<T> | IOwnChoice<T> | IOwnSwitch<T>;
+/** A color of its own, or null for Auto, which is what the kind gives it. No throw picks one. */
+export interface IOwnColor<T = TSettings> extends IOwnSetting<T> {
+	type: "color";
+	/** What the field shows while it's on Auto, near what's drawn then. */
+	autoColor: string;
+}
+
+export type TOwnSetting<T = TSettings> =
+	| IOwnNumber<T>
+	| IOwnChoice<T>
+	| IOwnSwitch<T>
+	| IOwnColor<T>;
 
 export interface IOwnGroup {
 	/** Names its fold, among every kind's. */
@@ -2705,6 +2737,430 @@ export const newOrb = (
 	};
 };
 
+/* Pixel land. */
+
+const leftOutWhen = (whyOff: (settings: TSettings) => string | null) => ({
+	isLeftOut: (settings: TSettings) => whyOff(settings) !== null,
+});
+
+/** Whether a sort of thing is in a Pixel land, the seed's own or somebody's. */
+const hasThing = (settings: TSettings, ...sorts: TPixelThingSort[]) =>
+	thingsIn(settings).some(({ sort }) => sorts.includes(sort));
+
+const hasLook = (settings: TSettings, ...looks: TPixelThing["look"][]) =>
+	thingsIn(settings).some(({ look }) => looks.includes(look));
+
+/** The styles that are more than sky and water or sand before anything is put in them. */
+const hasLandOfItsOwn = ({ variant }: TSettings) =>
+	["lake", "forest", "city"].includes(landStyleOf(variant));
+
+/** Whether there's something far off for mist to lie on, before anything is put in a land. */
+const hasFarLand = ({ variant, colors }: TSettings) =>
+	!["alpine", "shore"].includes(landStyleOf(variant)) &&
+	(landStyleOf(variant) !== "desert" || colors.length < OWN_LAND_FROM);
+
+const NEVER_IN_MIST: TPixelThingSort[] = ["sun", "moon", "cloud", "birds", "boat", "branch"];
+
+const growsOn = ({ sort, look }: TPixelThing) =>
+	["range", "hills", "shore"].includes(sort) ||
+	(sort === "island" && ["auto", "flat", "wooded"].includes(look)) ||
+	(sort === "bank" && look !== "stony");
+
+const snowLiesOn = ({ sort, look }: TPixelThing, style: TLandStyle) =>
+	sort === "range" ||
+	(sort === "peak" && !["round", "mesa"].includes(look)) ||
+	// Not on palms.
+	(sort === "island" && (look === "rocky" || (look !== "round" && style !== "islands"))) ||
+	(sort === "house" && look !== "lighthouse") ||
+	(sort === "tree" && ["pine", "leafy", "bare"].includes(look));
+
+const usesRock = (settings: TSettings) =>
+	!["desert", "alpine", "shore"].includes(landStyleOf(settings.variant)) ||
+	hasThing(settings, "peak", "range", "shore", "rock", "bank") ||
+	hasLook(settings, "wooded", "rocky", "round");
+
+const usesTrees = (settings: TSettings) =>
+	(settings.pixelLand.growth > 0 && hasLandOfItsOwn(settings)) ||
+	hasThing(settings, "tree", "island", "hills", "range", "shore", "rock", "bank", "reeds") ||
+	hasThing(settings, "trunk", "branch", "undergrowth");
+
+const usesGround = (settings: TSettings) =>
+	landStyleOf(settings.variant) === "desert" ||
+	(settings.pixelLand.growth === 0 && hasLandOfItsOwn(settings)) ||
+	hasThing(settings, "house", "boat", "shore", "bank", "trunk", "branch", "undergrowth") ||
+	hasLook(settings, "fir", "tall", "wooded", "spruce", "young", "broad");
+
+/** Whether anything in a land is painted in a color of its own, which the air then colors. */
+const hasLandColor = (settings: TSettings) => {
+	const { rockColor, treeColor, groundColor, waterColor, growth } = settings.pixelLand;
+	const isWooded = ["lake", "forest"].includes(landStyleOf(settings.variant));
+	const hasFarWoods = hasThing(settings, "range", "hills", "shore");
+	return (
+		(waterColor !== null && hasWater(landStyleOf(settings.variant))) ||
+		(rockColor !== null && usesRock(settings)) ||
+		(treeColor !== null && ((isWooded && growth > 0) || hasFarWoods)) ||
+		// Soil far off is only in sight where nothing grows on it.
+		(groundColor !== null &&
+			(landStyleOf(settings.variant) === "desert" ||
+				(growth < 0.13 && (isWooded || hasFarWoods)))) ||
+		thingsIn(settings).some((one) => one.rockColor ?? one.treeColor ?? one.groundColor)
+	);
+};
+
+/** A color for something a Pixel land is made of. */
+const landColor = (
+	name: string,
+	hint: string,
+	path: string,
+	autoColor: string,
+	isUsed: (settings: TSettings) => boolean,
+): IOwnColor => ({
+	type: "color",
+	path: `pixelLand.${path}`,
+	name,
+	hint: `${hint} Auto is one of the pattern's colors.`,
+	autoColor,
+	isLeftOut: (settings) => !isUsed(settings),
+});
+
+const PIXEL_LAND_GROUPS: IOwnGroup[] = [
+	{
+		id: "pixelLand-light",
+		title: "Light and weather",
+		keywords: "time day night dawn dusk sunset sunrise moon rain snow fog stars",
+		settings: [
+			{
+				type: "number",
+				path: "pixelLand.hour",
+				name: "Hour",
+				hint: "The time of day, from midnight to midnight: 6 is dawn, 12 noon and 19 dusk. The whole picture takes its light.",
+				min: 0,
+				max: 24,
+				step: 0.5,
+				suffix: "h",
+			},
+			{
+				...percent(
+					"pixelLand.dayShift",
+					"Day",
+					"How much of a day has gone by since the Hour: at 100% it's back where it started.",
+				),
+				isForMotion: true,
+			},
+			{
+				...percent("pixelLand.starAmount", "Stars", "How many stars come out."),
+				...leftOutWhen(({ pixelLand }) =>
+					pixelLand.cloudDecks.some(({ cover }) => cover === 1)
+						? "Cloud covers the sky."
+						: hourOf(pixelLand.hour).stars > 0
+							? null
+							: "No stars are out at this Hour.",
+				),
+			},
+			percent(
+				"pixelLand.cloudDecks.*.cover",
+				"Cloud cover",
+				"How much of the sky lies behind heavy cloud, over whatever else is up there.",
+			),
+			{
+				...percent(
+					"pixelLand.cloudDecks.*.layering",
+					"Cloud layers",
+					"How much that cloud lies in long layers with light between them: it's in heaps at 0%.",
+				),
+				ownerPath: "pixelLand.cloudDecks.*.cover",
+				label: "Layers",
+				isLeftOut: ({ pixelLand }) => !pixelLand.cloudDecks.some(({ cover }) => cover > 0),
+			},
+			{
+				...percent("pixelLand.mist", "Mist", "How much of the far land lies in mist."),
+				isLeftOut: (settings) =>
+					!(hasFarLand(settings) || hasLandColor(settings)) &&
+					thingsIn(settings).every(({ sort }) => NEVER_IN_MIST.includes(sort)),
+			},
+			landColor(
+				"Haze color",
+				"What the air makes of the land, more the farther off it is.",
+				"hazeColor",
+				"#a9b6c9",
+				hasLandColor,
+			),
+			{
+				type: "choice",
+				path: "pixelLand.falls.*.sort",
+				name: "Falling",
+				hint: "What comes down over the picture.",
+				options: [
+					{ value: "none", label: "Nothing" },
+					{ value: "rain", label: "Rain" },
+					{ value: "snow", label: "Snow" },
+				],
+				thrown: [],
+			},
+			{
+				...percent("pixelLand.falls.*.amount", "Falling amount", "How thickly it comes down."),
+				ownerPath: "pixelLand.falls.*.sort",
+				label: "Amount",
+				...leftOutWhen(({ pixelLand }) =>
+					pixelLand.falls.some(({ sort }) => sort !== "none") ? null : "Choose Rain or Snow first.",
+				),
+			},
+			{
+				...percent(
+					"pixelLand.snowCover",
+					"Snow cover",
+					"How far down from the summits snow lies. From about 45% on it's on trees and roofs too.",
+				),
+				isLeftOut: (settings) =>
+					!hasLandOfItsOwn(settings) &&
+					!thingsIn(settings).some((one) => snowLiesOn(one, landStyleOf(settings.variant))),
+			},
+		],
+	},
+	{
+		id: "pixelLand-land",
+		title: "Land and water",
+		keywords: "horizon forest trees plants waves lake sea dither pixels",
+		settings: [
+			percent(
+				"pixelLand.horizon",
+				"Horizon",
+				"How far down the picture the sky meets the land or the water.",
+				{ min: 20, max: 90 },
+			),
+			{
+				...percent("pixelLand.growth", "Growth", "How much grows on the land: nothing at 0%."),
+				isLeftOut: (settings) =>
+					!(settings.pixelLand.dealsThings || hasLandOfItsOwn(settings)) &&
+					!thingsIn(settings).some(growsOn),
+			},
+			{
+				...percent(
+					"pixelLand.waterStir",
+					"Waves",
+					"How restless the water is: at 0% it's nearly a mirror.",
+				),
+				...leftOutWhen(({ variant }) =>
+					hasWater(landStyleOf(variant)) ? null : "There's no water in this Style.",
+				),
+			},
+			{
+				...percent(
+					"pixelLand.clearness",
+					"Clear water",
+					"How far out from the land the bottom shows through the water.",
+				),
+				ownerPath: "pixelLand.waterColor",
+				isLeftOut: (settings) =>
+					settings.pixelLand.waterColor === null ||
+					!hasWater(landStyleOf(settings.variant)) ||
+					!thingsIn(settings).some(isShoalMaker),
+			},
+			landColor(
+				"Rock color",
+				"The mountains and stones, lighter in the light and darker in the shade.",
+				"rockColor",
+				"#8a8f9c",
+				usesRock,
+			),
+			landColor(
+				"Tree color",
+				"Trees and grass, near by and far off.",
+				"treeColor",
+				"#5f7536",
+				usesTrees,
+			),
+			landColor(
+				"Ground color",
+				"Sand and soil, trunks, and the bottom under clear water.",
+				"groundColor",
+				"#b9a88c",
+				usesGround,
+			),
+			landColor(
+				"Water color",
+				"The water, deep farther out and clearer by the land.",
+				"waterColor",
+				"#1f8871",
+				({ variant }) => hasWater(landStyleOf(variant)),
+			),
+			{
+				type: "choice",
+				path: "pixelLand.ditherGrid",
+				name: "Dither",
+				hint: "How two colors are mixed where the sky goes from one to the next. None keeps every color in a band of its own.",
+				options: [
+					{ value: "none", label: "None" },
+					{ value: "checks", label: "Checks" },
+					{ value: "fine", label: "Fine" },
+					{ value: "smooth", label: "Smooth" },
+					{ value: "lines", label: "Lines" },
+				],
+				thrown: [],
+			},
+		],
+	},
+];
+
+const onlyOf = (sorts: TPixelThingSort[]) => ({
+	isLeftOut: ({ sort }: TPixelThing) => !sorts.includes(sort),
+});
+
+/** A color for what one thing is made of, where it isn't the land's. */
+const thingColor = (
+	path: "rockColor" | "treeColor" | "groundColor",
+	name: string,
+	hint: string,
+	autoColor: string,
+	isUsed: (one: TPixelThing) => boolean,
+): TOwnSetting<TPixelThing> => ({
+	type: "color",
+	path,
+	name,
+	hint: `${hint} Auto is the land's color.`,
+	autoColor,
+	isLeftOut: (one) => !isUsed(one),
+});
+
+/** The settings of a thing in a Pixel land; each sort leaves out what it doesn't go by. */
+export const PIXEL_THING_SETTINGS: TOwnSetting<TPixelThing>[] = [
+	percent<TPixelThing>(
+		"size",
+		"Size",
+		"How wide it is in the sky and how tall on the land, as a share of the picture's height, or of less in one that's tall and narrow.",
+		{ min: 2, max: 150 },
+	),
+	// The looks each sort has are its own.
+	...PIXEL_THING_OPTIONS.map(({ value }) => value as TPixelThingSort)
+		.filter((sort) => pixelLooksOf(sort).length > 2)
+		.map((sort) => ({
+			type: "choice" as const,
+			path: "look",
+			name: "Look",
+			hint: "What it's like. Auto is what suits the land.",
+			options: pixelLooksOf(sort),
+			thrown: [],
+			...onlyOf([sort]),
+		})),
+	{
+		type: "number",
+		path: "count",
+		name: "Count",
+		hint: "How many keep together.",
+		min: 1,
+		max: 24,
+		step: 1,
+		isLeftOut: ({ sort, look }: TPixelThing) =>
+			!["birds", "tree", "boat", "rock", "reeds"].includes(sort) || look === "canoe",
+	},
+	{
+		type: "number",
+		path: "people",
+		name: "People",
+		hint: "How many are out in it.",
+		min: 0,
+		max: 4,
+		step: 1,
+		isLeftOut: ({ sort, look }: TPixelThing) => sort !== "boat" || look !== "canoe",
+	},
+	{
+		type: "choice",
+		path: "crewMood",
+		name: "Mood",
+		hint: "Whether they just sit and paddle, or turn to each other, wave and point.",
+		ownerPath: "people",
+		options: [
+			{ value: "lively", label: "Lively" },
+			{ value: "calm", label: "Calm" },
+		],
+		thrown: [],
+		isLeftOut: ({ sort, look, people }: TPixelThing) =>
+			sort !== "boat" || look !== "canoe" || people === 0,
+	},
+	percent<TPixelThing>("moss", "Moss", "How much moss grows on its bark.", {
+		isLeftOut: ({ sort, look }: TPixelThing) =>
+			sort !== "trunk" && !(sort === "tree" && look === "broad"),
+	}),
+	percent<TPixelThing>("flowers.*.amount", "Flowers", "How many flowers stand in it.", {
+		isLeftOut: ({ sort }: TPixelThing) => sort !== "undergrowth",
+	}),
+	{
+		type: "color",
+		path: "flowers.*.color",
+		name: "Flower color",
+		label: "Color",
+		ownerPath: "flowers.*.amount",
+		hint: "The color of its flowers. Auto is the palest of the ground's.",
+		autoColor: "#e9e2d2",
+		isLeftOut: ({ sort, flowers }: TPixelThing) =>
+			sort !== "undergrowth" || !flowers.some(({ amount }) => amount > 0),
+	},
+	thingColor(
+		"treeColor",
+		"Tree color",
+		"What grows on it.",
+		"#5f7536",
+		({ sort, look }) =>
+			["tree", "hills", "range", "shore", "reeds", "trunk", "branch", "undergrowth"].includes(
+				sort,
+			) ||
+			(sort === "island" && !["rocky", "round"].includes(look)),
+	),
+	thingColor(
+		"groundColor",
+		"Bark color",
+		"Its bark.",
+		"#5a4634",
+		({ sort, look }) =>
+			["trunk", "branch"].includes(sort) ||
+			(sort === "tree" && ["fir", "tall", "spruce", "young", "broad"].includes(look)),
+	),
+	thingColor("groundColor", "Ground color", "Its sand and soil.", "#b9a88c", ({ sort }) =>
+		["bank", "shore"].includes(sort),
+	),
+	thingColor(
+		"groundColor",
+		"Color",
+		"What it's painted in.",
+		"#b9a88c",
+		({ sort, look }) => sort === "house" || (sort === "boat" && look !== "canoe"),
+	),
+	thingColor(
+		"rockColor",
+		"Rock color",
+		"Its rock and stones.",
+		"#868d9f",
+		({ sort, look }) =>
+			["range", "rock", "peak", "shore"].includes(sort) ||
+			(sort === "bank" && look === "stony") ||
+			(sort === "island" && ["wooded", "rocky", "round"].includes(look)),
+	),
+	{
+		type: "color",
+		path: "color",
+		name: "Color",
+		hint: "A color of its own.",
+		autoColor: "#cf3527",
+		isLeftOut: ({ sort, look }: TPixelThing) => sort !== "boat" || look !== "canoe",
+	},
+	percent<TPixelThing>("x", "Across", "How far across the picture it is: 50% is the middle."),
+	percent<TPixelThing>(
+		"y",
+		"Down",
+		"How far down the picture it is, or its foot if it stands. Where there's only sky it stands on the land under it.",
+	),
+	{
+		type: "switch",
+		path: "isFlipped",
+		name: "Flipped",
+		hint: "It faces the other way.",
+		thrown: 0,
+		isLeftOut: ({ sort, look }: TPixelThing) =>
+			!["moon", "birds", "house", "boat", "rock", "trunk", "branch"].includes(sort) &&
+			!["broad", "slope", "summit"].includes(look),
+	},
+];
+
 /** What a pattern has a list of that someone makes, one by one. */
 export interface IItemList {
 	/** What one of them is called, and several. */
@@ -2718,6 +3174,8 @@ export interface IItemList {
 	withAdded: (
 		at?: { x: number; y: number },
 		what?: string,
+		/** The one in hand, for a list where another of the same is made like it. */
+		likeId?: string,
 	) => { patch: Partial<TSettings>; id: string };
 	without: (id: string) => Partial<TSettings>;
 }
@@ -2732,7 +3190,7 @@ interface IAddable {
 
 /** Things of a pattern that each have a place on the picture, where they can be put by hand. */
 export interface IPlacedList extends IItemList {
-	id: "hotspots" | "orbs" | "landforms" | "shapes" | "cityPlaces" | "warps" | "tunnels";
+	id: "hotspots" | "orbs" | "landforms" | "shapes" | "cityPlaces" | "warps" | "tunnels" | "things";
 	items: IPlacedItem[];
 	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
 	/** What of one its tip shows, for those that have one: its height, or its size. */
@@ -2747,10 +3205,14 @@ export interface IPlacedItem {
 	y: number;
 	/** What this one is called, where they aren't all called the same. */
 	name?: string;
+	/** Which of the things that can be added it is, for a list with several (`adds`). */
+	addedAs?: string;
 	/** Lies all over the picture, so it has no handle there, but keeps its number. */
 	isEverywhere?: boolean;
 	/** Where its tip is in a picture of a size, over its place or under it. */
 	tipIn?: (size: IPictureSize) => number;
+	/** Where it really is down a picture of a size, where that isn't its `y`: a tree is on the ground. */
+	standIn?: (size: IPictureSize) => number;
 	/** What its own tip shows, where they aren't all alike (the list's `tipName`). */
 	tipName?: string;
 }
@@ -2939,6 +3401,59 @@ const placedOrbsOf = (settings: TSettings): IPlacedList => {
 	};
 };
 
+/** What's in a Pixel land. Those the seed dealt are taken over, all of them, once one is changed. */
+const placedPixelThingsOf = (settings: TSettings): IPlacedList => {
+	const { pixelLand } = settings;
+	const things = thingsIn(settings);
+	const withThings = (next: TPixelThing[]) => ({
+		pixelLand: { ...pixelLand, dealsThings: false, things: next },
+	});
+	const withOne = (id: string, change: Partial<TPixelThing>) =>
+		withThings(things.map((one) => (one.id === id ? { ...one, ...change } : one)));
+	// The land is laid out once for a picture's size, and only when somebody asks.
+	let laidOut: { key: string; stands: Map<string, number> } | null = null;
+	const standIn = (one: TPixelThing, { width, height }: IPictureSize) => {
+		const key = `${width} ${height}`;
+		if (laidOut?.key !== key) {
+			const box = { minX: 0, minY: 0, maxX: width, maxY: height };
+			laidOut = { key, stands: standsOf({ ...settings, box }) };
+		}
+		return laidOut.stands.get(one.id) ?? one.y;
+	};
+	return {
+		id: "things",
+		name: "Thing",
+		names: "Things",
+		items: things.map((one) => ({
+			id: one.id,
+			x: one.x,
+			y: one.y,
+			name: pixelThingNameOf(one),
+			addedAs: one.sort,
+			standIn: (size) => standIn(one, size),
+			tipIn: (size) => pixelTipOf(one, standIn(one, size), size),
+		})),
+		most: MOST_PIXEL_THINGS,
+		adds: PIXEL_THING_OPTIONS,
+		withAdded: (at, what, likeId) => {
+			const id = freeIdIn(things, "p");
+			const like = things.find((one) => one.id === likeId && one.sort === what);
+			const added =
+				like && at
+					? { ...like, id, x: keptShare(at.x), y: keptShare(at.y) }
+					: newPixelThing(settings, things, id, what, at);
+			return { patch: withThings([...things, added]), id: added.id };
+		},
+		withMoved: (id, x, y) => withOne(id, { x: keptShare(x), y: keptShare(y) }),
+		without: (id) => withThings(things.filter((one) => one.id !== id)),
+		withTip: (id, size, tip) => {
+			const one = things.find((thing) => thing.id === id);
+			return one ? withOne(id, { size: sizeForTip(one, standIn(one, size), size, tip) }) : {};
+		},
+		tipName: "Size",
+	};
+};
+
 /** How fine the line has to run inside a shape to draw it well, in px. */
 const SHOWS_AT = 9;
 
@@ -3047,7 +3562,8 @@ export const companionListOf = ({ oneLine }: TSettings): IItemList => {
 
 /**
  * What of a pattern can be placed on the picture: a heat map's hotspots, a land's peaks and its
- * orbs, the shapes in a line, a city's centers and parks, warps and tunnels.
+ * orbs, the shapes in a line, a city's centers and parks, warps and tunnels, the
+ * things in a Pixel land.
  */
 export const placedListsOf = (settings: TSettings): IPlacedList[] => {
 	switch (settings.kind) {
@@ -3063,6 +3579,8 @@ export const placedListsOf = (settings: TSettings): IPlacedList[] => {
 			return settings.variant === "tunnel"
 				? [placedTunnelsOf(settings), placedWarpsOf(settings)]
 				: [placedWarpsOf(settings)];
+		case "pixelLand":
+			return [placedPixelThingsOf(settings)];
 		default:
 			return [];
 	}
@@ -3902,7 +4420,7 @@ const ITEM_LISTS: Record<
 		item: string;
 		/** What this one is called, where they aren't all called the same. */
 		itemOf?: (item: object) => string;
-		settings: { path: string; name: string }[];
+		settings: { path: string; name: string; isLeftOut?: (item: never) => boolean }[];
 	}
 > = {
 	"heat.points": { item: "Hotspot", settings: HOTSPOT_SETTINGS },
@@ -3948,6 +4466,11 @@ const ITEM_LISTS: Record<
 		settings: WARP_SETTINGS,
 	},
 	"opArt.tunnels": { item: "Tunnel", settings: TUNNEL_SETTINGS },
+	"pixelLand.things": {
+		item: "Thing",
+		itemOf: (item) => pixelThingNameOf(item as TPixelThing),
+		settings: PIXEL_THING_SETTINGS,
+	},
 };
 
 /** What a setting of one in such a list is called: `heat.points.p2.x` is Hotspot 2 across. */
@@ -3959,10 +4482,13 @@ export const ownItemName = (settings: Partial<TSettings>, path: string): string 
 	if (!listed || !Array.isArray(items)) {
 		return null;
 	}
-	const key = rest.join(".");
-	const name = listed.settings.find((one) => one.path === key)?.name ?? key;
+	// One in a list of the item's own goes by its setting: `flowers.f1.amount` by `flowers.*.amount`.
+	const key = rest.length === 3 ? `${rest[0]}.*.${rest[2]}` : rest.join(".");
 	const place = (items as { id: string }[]).findIndex((one) => one.id === id) + 1;
 	const one = items[place - 1];
+	const named = listed.settings.filter((own) => own.path === key);
+	// What one thing's ground is another's bark.
+	const name = (named.find((own) => !own.isLeftOut?.(one as never)) ?? named[0])?.name ?? key;
 	const item = one ? listed.itemOf?.(one) : undefined;
 	return `${item ?? listed.item} ${place} ${name.toLowerCase()}`;
 };
@@ -3977,6 +4503,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	weave: WEAVE_GROUPS,
 	oneLine: ONE_LINE_GROUPS,
 	opArt: OP_ART_GROUPS,
+	pixelLand: PIXEL_LAND_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -4013,6 +4540,7 @@ export const OWN_KEYS = [
 	"weave",
 	"oneLine",
 	"opArt",
+	"pixelLand",
 ] as const;
 
 /**
@@ -4039,6 +4567,8 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	sways: { ...OneLineSwaySchema.parse({ id: "s1" }) },
 	swells: { ...OneLineSwellSchema.parse({ id: "s1" }) },
 	glows: { ...OneLineGlowSchema.parse({ id: "g1" }) },
+	falls: { ...PixelFallSchema.parse({ id: "f1" }) },
+	cloudDecks: { ...PixelCloudDeckSchema.parse({ id: "d1" }) },
 	endDots: { ...OneLineEndDotSchema.parse({ id: "d1", size: 0 }) },
 };
 
@@ -4106,6 +4636,9 @@ export const withOwnScaled = <T extends TSettings>(settings: T, by: number): T =
 export const withOwnThrown = <T extends TSettings>(settings: T, random: () => number): T => {
 	const throwOf = Math.floor(random() * MOST_SEED);
 	return ownSettingsOf(settings.kind).reduce((next, one) => {
+		if (one.type === "color") {
+			return next;
+		}
 		const share = seededRandom(throwOf ^ (seedOfText(one.path) ?? 0))();
 		if (one.type === "number") {
 			const often = one.thrownOften ?? 1;

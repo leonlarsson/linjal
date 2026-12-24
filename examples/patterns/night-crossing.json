@@ -1,0 +1,64 @@
+{
+	"name": "Night crossing",
+	"note": "One light and one boat. Everything is blue but the moon, its broken streak on the water and the wood of the canoe, which is on its way into it. The land keeps colors of its own, pale ones, since the hour takes most of the light out of them.",
+	"v": 11,
+	"pattern": {
+		"kind": "pixelLand",
+		"variant": "shore",
+		"seed": 2515,
+		"size": 5,
+		"count": 2,
+		"height": 0.36,
+		"stray": 0.72,
+		"colors": [
+			"#101b3f",
+			"#22396e",
+			"#46689f",
+			"#8aa8cf",
+			"#f0f5ff",
+			"#0a1226",
+			"#182a49",
+			"#2c466e",
+			"#50709a"
+		],
+		"pixelLand": {
+			"hour": 22,
+			"horizon": 0.52,
+			"mist": 0.43,
+			"snowCover": 0.37,
+			"starAmount": 0.57,
+			"growth": 0.94,
+			"waterStir": 0.12,
+			"clearness": 0.61,
+			"rockColor": "#b3bfe6",
+			"treeColor": "#6ba2a6",
+			"waterColor": "#6a9ad8",
+			"groundColor": "#c3cbe6",
+			"ditherGrid": "fine"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

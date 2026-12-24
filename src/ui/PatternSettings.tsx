@@ -78,6 +78,7 @@ import {
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	PIXEL_THING_SETTINGS,
 	pickedIn,
 	placedListsOf,
 	SASHIKO_MOTIFS_GROUP,
@@ -96,9 +97,13 @@ import {
 	withOwnScaled,
 } from "#/doc/patternOwnSettings";
 import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
+import { thingsIn } from "#/doc/patternPixelDealt";
+import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patternPixelIcons";
+import { pixelThingNameOf, type TPixelThing } from "#/doc/patternPixelThings";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
 	changedUnderAll,
+	colorSetPatch,
 	DEFAULT_PATTERN,
 	drawsOwnLines,
 	type IColorSet,
@@ -271,6 +276,7 @@ const drawKindPicture = (
 				weave: DEFAULT_PATTERN.weave,
 				oneLine: DEFAULT_PATTERN.oneLine,
 				opArt: DEFAULT_PATTERN.opArt,
+				pixelLand: DEFAULT_PATTERN.pixelLand,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -374,7 +380,7 @@ const LINE_STYLES: { value: TPatternSettings["lineStyle"]; label: string }[] = [
 	{ value: "dotted", label: "Dotted" },
 ];
 
-/** The most colours a pattern is made from. */
+/** The most colours a pattern is made from, unless its kind takes more. */
 const MOST_COLORS = 6;
 const MOST_BORDERS = 6;
 
@@ -619,6 +625,17 @@ const OwnField = ({ setting: one, value, off, options, action, onChange }: IOwnF
 	if (setting.type === "switch") {
 		return <SwitchField {...common} checked={value as boolean} onChange={onChange} />;
 	}
+	if (setting.type === "color") {
+		return (
+			<ColorField
+				{...common}
+				value={(value as string | null) ?? setting.autoColor}
+				isAuto={value === null}
+				onAuto={() => onChange(null)}
+				onChange={onChange}
+			/>
+		);
+	}
 	if (setting.type === "choice") {
 		return (
 			<ChoiceField
@@ -817,9 +834,27 @@ const ItemFields = <T extends { id: string }>({
 }: IItemFieldsProps<T>) => {
 	const settings = all.filter((one) => !one.isLeftOut?.(item));
 	const fieldOf = (one: TOwnSetting<T>) => {
-		// A setting in a group of its own: `finish.gloss`.
-		const [first, second] = one.path.split(".");
+		// A setting in a group of its own: `finish.gloss`; or of the first in a list: `flowers.*.color`.
+		const [first, second, third] = one.path.split(".");
 		const held = item[first as keyof T];
+		if (second === "*" && third) {
+			const [own, ...others] = held as { id: string }[];
+			return own ? (
+				<OwnField
+					key={one.path}
+					setting={one}
+					value={own[third as "id"]}
+					off={one.whyOff?.(item) ?? whyOff?.(one.path) ?? null}
+					action={keyOf(
+						`${path}.${item.id}.${first}.${own.id}.${third}`,
+						`${name} ${one.name.toLowerCase()}`,
+					)}
+					onChange={(value) =>
+						onChange({ ...item, [first]: [{ ...own, [third]: value }, ...others] })
+					}
+				/>
+			) : null;
+		}
 		return (
 			<OwnField
 				key={one.path}
@@ -1209,7 +1244,7 @@ const LandformSample = ({ form, colors }: { form: TLandform; colors: string[] })
 	);
 };
 
-interface IPlacedRowsProps<T extends { id: string; isPlaced: boolean }>
+interface IPlacedRowsProps<T extends { id: string; isPlaced?: boolean }>
 	extends Pick<IOrbsProps, "places" | "isFolded" | "keyOf" | "onChange"> {
 	list: IItemList;
 	items: T[];
@@ -1230,7 +1265,7 @@ interface IPlacedRowsProps<T extends { id: string; isPlaced: boolean }>
 }
 
 /** Things placed on the picture whose order means nothing, as a list, and the settings of the one picked. */
-const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
+const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 	items,
 	path,
 	itemSettings,
@@ -1663,6 +1698,31 @@ const WarpSample = ({ warp, colors }: { warp: TWarp; colors: string[] }) => {
 	);
 };
 
+/** A thing in a Pixel land, small, by the recipe it's drawn by. */
+const PixelThingSample = ({
+	thing,
+	settings,
+}: {
+	thing: TPixelThing;
+	settings: TPatternSettings;
+}) => {
+	const { sky, paths } = iconOfThing(thing, settings);
+	return (
+		<span className={styles.hotspotChip} style={{ background: sky }}>
+			<svg
+				className={styles.orbSample}
+				viewBox={`0 0 ${ICON_WIDTH} ${ICON_HEIGHT}`}
+				shapeRendering="crispEdges"
+				aria-hidden="true"
+			>
+				{paths.map(({ color, path }) => (
+					<path key={color} d={path} fill={color} />
+				))}
+			</svg>
+		</span>
+	);
+};
+
 /** The places where Op art's figure is bent, as a list, and the settings of the one picked. */
 const Warps = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, opArt } = settings;
@@ -1715,6 +1775,40 @@ const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** What's in a Pixel land, the seed's own or somebody's, as a list, and the settings of the one picked. */
+const PixelThings = ({ settings, ...rest }: IOrbsProps) => {
+	const { pixelLand } = settings;
+	const withThings = (dealsThings: boolean, things: TPixelThing[]) =>
+		rest.onChange({ pixelLand: { ...pixelLand, dealsThings, things } });
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				// The seed's own can't be keyframed: they're no settings until one is changed.
+				keyOf={() => null}
+				items={thingsIn(settings)}
+				path="pixelLand.things"
+				itemSettings={PIXEL_THING_SETTINGS}
+				hint="Puts one more thing in the picture."
+				nameOf={pixelThingNameOf}
+				textOf={({ size }) => `${inPercent(size)}%`}
+				sampleOf={(thing) => <PixelThingSample thing={thing} settings={settings} />}
+				onItemsChange={(things) => withThings(false, things)}
+			/>
+
+			{!pixelLand.dealsThings && (
+				<FieldRow>
+					<Tooltip label="Drops these and lets the seed put things in the picture again.">
+						<Button size="sm" icon="undo" onClick={() => withThings(true, [])}>
+							Back to Auto
+						</Button>
+					</Tooltip>
+				</FieldRow>
+			)}
+		</>
+	);
+};
+
 /** The lists of things placed on the picture that every kind with them shows alike. */
 const PLACED_LISTS = {
 	landforms: Landforms,
@@ -1723,6 +1817,7 @@ const PLACED_LISTS = {
 	cityPlaces: CityPlaces,
 	tunnels: Tunnels,
 	warps: Warps,
+	things: PixelThings,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -2609,7 +2704,7 @@ const MOTION_ICONS: Record<string, TIconName> = {
 };
 
 /** How long a loop can be, in seconds. */
-const LOOP_RANGE = { min: 1, max: 20 };
+const LOOP_RANGE = { min: 1, max: 30 };
 
 interface IMotionSettingsProps {
 	moves: IPatternMoves;
@@ -2654,10 +2749,15 @@ const MotionSettings = ({
 	const setPreset = (preset: IPatternMotionPreset, tune: IPresetTune | null) => {
 		// The first to be switched on gives the loop the length it needs, unless one was picked.
 		const isLengthOpen = isStill && !moves.loopLengthOff && motion.duration === STILL.duration;
-		const length = isLengthOpen ? preset.lengthFor?.(base) : null;
-		moves.onChange(
-			withPreset(length ? { ...motion, duration: length } : motion, base, preset, tune),
+		const wanted = preset.lengthFor?.(base) ?? null;
+		// Or the others go on in a longer loop, where that's what another preset gave it.
+		const isGiven = PATTERN_MOTIONS.some(
+			(one) => on.has(one.id) && one.lengthFor?.(base) === motion.duration,
 		);
+		const isStretched =
+			!!tune && !!preset.stretchesLoop && isGiven && !moves.loopLengthOff && !!wanted;
+		const length = isLengthOpen || (isStretched && wanted > motion.duration) ? wanted : null;
+		moves.onChange(withPreset(length ? withDuration(motion, length) : motion, base, preset, tune));
 	};
 	return (
 		<>
@@ -3180,6 +3280,19 @@ export const PatternSettings = ({
 			)
 		);
 	};
+	const placedThings = listOf("things");
+	const thingsGroup = placedThings && (
+		<Group
+			title={placedThings.names}
+			foldId={isAll ? "pixelLand-things" : "pixelLand-things-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedThings.items.length} in the picture`}
+			keywords="sun moon cloud birds mountain island tree house boat place"
+		>
+			{placedListIn("things", !isAll)}
+		</Group>
+	);
 	// A weave's own structure, drawn crossing by crossing.
 	const draftFields = kind.id === "weave" && (
 		<WeaveDraft
@@ -3317,12 +3430,12 @@ export const PatternSettings = ({
 
 						{shows("size") && (
 							<SliderField
-								label="Size"
+								label={kind.sizeName ?? "Size"}
 								action={keyOf("size", "size")}
 								hint={kind.sizeHint ?? "How large a cell is."}
 								value={settings.size}
-								min={6}
-								max={300}
+								min={kind.sizeRange?.[0] ?? 6}
+								max={kind.sizeRange?.[1] ?? 300}
 								step={1}
 								suffix="px"
 								onChange={(size) => change({ size })}
@@ -3359,6 +3472,8 @@ export const PatternSettings = ({
 						{!isAll && placedListIn("tunnels", true)}
 
 						{!isAll && placedListIn("warps", true)}
+
+						{!isAll && thingsGroup}
 
 						{isAll && (
 							<SeedField
@@ -3519,7 +3634,7 @@ export const PatternSettings = ({
 											sets={kind.colorSets}
 											colors={settings.colors}
 											label={`Made for ${kind.name}`}
-											onPick={(colors) => change({ colors, colorShares: [] })}
+											onPick={(colors, set) => change(colorSetPatch(settings, set ?? { colors }))}
 										/>
 
 										<span className={styles.motionLabel}>For any pattern</span>
@@ -3529,7 +3644,7 @@ export const PatternSettings = ({
 								<ColorSets
 									sets={PATTERN_COLOR_SETS}
 									colors={settings.colors}
-									onPick={(colors) => change({ colors, colorShares: [] })}
+									onPick={(colors, set) => change(colorSetPatch(settings, set ?? { colors }))}
 									hasRandom
 								/>
 
@@ -3632,7 +3747,7 @@ export const PatternSettings = ({
 									<Button
 										size="sm"
 										icon="plus"
-										disabled={settings.colors.length >= MOST_COLORS}
+										disabled={settings.colors.length >= (kind.mostColors ?? MOST_COLORS)}
 										onClick={() =>
 											change({ colors: [...settings.colors, settings.colors.at(-1) ?? "#ffffff"] })
 										}
@@ -3735,6 +3850,8 @@ export const PatternSettings = ({
 							{placedListIn("tunnels")}
 						</Group>
 					)}
+
+					{isAll && thingsGroup}
 
 					{isAll && kind.id === "opArt" && (
 						<Group

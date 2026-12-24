@@ -26,6 +26,23 @@ export interface IPageThrow {
 }
 
 /**
+ * An example for the picture a link is previewed with, laid across all of it under the words, which
+ * stand at the left: one that's told from others when it's as small as in a chat.
+ */
+export interface IPagePreview {
+	id: string;
+	/** How far into its loop it is, from 0 to 1. */
+	at?: number;
+	/** What's in the middle of the preview, as shares of the example's width and height. */
+	focus: [x: number, y: number];
+	/**
+	 * How large it is there, to its own 1920 × 1080: at least 0.63, to reach across. Pixel art keeps
+	 * its pixels square and sharp where each comes to a whole number of the preview's.
+	 */
+	scale: number;
+}
+
+/**
  * What the page about a kind (`/patterns/<slug>`) is called, says and shows. What it could have
  * several of is a list, and the page shows all that's in it.
  */
@@ -44,6 +61,8 @@ export interface IPatternKindPage {
 	 * the kind's other examples.
 	 */
 	examples: IPageExample[];
+	/** What a link to it is previewed with, where that's better than the page's large picture. */
+	preview?: IPagePreview;
 	/**
 	 * Random ones picked by eye, some with a setting or two changed, well apart from one another and
 	 * from the examples, so the page shows how different one kind can be. They fill it up, in this order, where the examples are few.
@@ -501,7 +520,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [{ id: "transit", opensAt: 0.3, focus: [0.5, 0.25] }],
 		throws: thrownAsOf(8, [14, 21, 12]),
-		related: ["contours", "peaks", "waves"],
+		related: ["contours", "peaks", "waves", "pixelLand"],
 	},
 	dither: {
 		slug: "dither",
@@ -511,7 +530,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [{ id: "planets", focus: [0.52, 0.56] }],
 		throws: thrownAsOf(8, [12, 18]),
-		related: ["dots", "nuIndustrial", "flow"],
+		related: ["dots", "nuIndustrial", "flow", "pixelLand"],
 	},
 	nuIndustrial: {
 		slug: "nu-industrial",
@@ -576,7 +595,25 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "rooftops" },
 		],
 		throws: thrownAsOf(10, [33, 14, 3, 15, 8]),
-		related: ["cubes", "nuIndustrial", "steps"],
+		related: ["cubes", "nuIndustrial", "steps", "pixelLand"],
+	},
+	pixelLand: {
+		slug: "pixel-land",
+		word: "Pixel land",
+		paragraphs: [
+			"Pixel art landscapes, a new one each time: mountain lakes, forests, palm islands, deserts and skylines, in daylight, at sunset or by moonlight.",
+		],
+		examples: [
+			{ id: "forest-shore" },
+			{ id: "mountain-lake", focus: [0.3, 0.7] },
+			{ id: "sun-and-moon" },
+			{ id: "night-crossing" },
+		],
+		// Forest shore across it is kept as another choice, in docs/pixel-land/link-preview-forest-shore.jpg:
+		// { id: "forest-shore", focus: [0.58, 0.5], scale: 0.75 }.
+		preview: { id: "sun-and-moon", focus: [0.6, 0.54], scale: 0.8 },
+		throws: thrownAsOf(11, [46, 21, 9, 17]),
+		related: ["dither", "ridgelines", "isometricCity"],
 	},
 };
 

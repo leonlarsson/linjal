@@ -28,3 +28,19 @@ describe("many marks as one entry", () => {
 		}
 	});
 });
+
+describe("many level lines as one entry", () => {
+	const rows: TPath = [["R", Float32Array.from([2, 10, 4, 6, 7, 8])]];
+	const plain: TPath = [
+		["M", 2, 4],
+		["L", 10, 4],
+		["M", 6, 8],
+		["L", 7, 8],
+	];
+
+	it("turns and grows as the plain lines do, and is written to SVG as level strokes", () => {
+		const matrix: Parameters<typeof transformPath>[1] = [0, 2, -2, 0, 5, 7];
+		expect(transformPath(rows, matrix)).toEqual(transformPath(plain, matrix));
+		expect(pathToSvg(rows)).toBe("M2 4H10M6 8H7");
+	});
+});

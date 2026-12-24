@@ -84,9 +84,18 @@ export const usePatternList = (
 		[isGrid, waits, list, picture],
 	);
 	const loopKeys = useMemo(() => loop?.map((frame) => JSON.stringify(frame)) ?? [], [loop]);
+	/** For each frame the first one just like it, which is made for them all. */
+	const madeAs = useRef<{ places: number[]; count: number }>({ places: [], count: 0 });
 	if (frames.current.keys !== loopKeys) {
 		// Another loop (a setting changed): what was made of the last one is no use.
 		frames.current = { keys: loopKeys, pictures: loop ?? [] };
+		const firsts = new Map<string, number>();
+		const places = loopKeys.map((key, place) => {
+			const first = firsts.get(key) ?? place;
+			firsts.set(key, first);
+			return first;
+		});
+		madeAs.current = { places, count: firsts.size };
 		kept.current.clear();
 		making.current.clear();
 		shownFrame.current = -1;
@@ -100,7 +109,7 @@ export const usePatternList = (
 			return;
 		}
 		for (let back = 0; back <= Math.min(STAND_IN_FRAMES, count - 1); back++) {
-			const place = (frame - back + count) % count;
+			const place = madeAs.current.places[(frame - back + count) % count];
 			const made = kept.current.get(place);
 			if (made) {
 				if (place !== shownFrame.current) {
@@ -129,7 +138,7 @@ export const usePatternList = (
 				made.postMessage({ id: wanted.id, picture: wanted.picture } satisfies IPatternRequest);
 				continue;
 			}
-			if (count === 0 || kept.current.size + making.current.size >= count) {
+			if (count === 0 || kept.current.size + making.current.size >= madeAs.current.count) {
 				return;
 			}
 			// Held still on a frame (paused), that one first; playing, as far ahead as one takes.
@@ -137,7 +146,7 @@ export const usePatternList = (
 			const from = Math.max(at.current.frame, 0) + (isHeld || isResting.current ? 0 : lag.current);
 			const inHand = new Set(making.current.values());
 			for (let step = 0; step < (isResting.current ? 1 : count); step++) {
-				const place = (from + step) % count;
+				const place = madeAs.current.places[(from + step) % count];
 				if (!kept.current.has(place) && !inHand.has(place)) {
 					const id = nextId.current++;
 					making.current.set(id, place);

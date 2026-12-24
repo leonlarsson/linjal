@@ -42,6 +42,7 @@ export const LARGE_PIECES: IStartPiece[] = [
 	{ id: "wildfire", position: 40, ground: "#0a0306", ink: "#ffb347" },
 	{ id: "descent", ground: "#0d0a1c", ink: "#ff3d81" },
 	{ id: "rush-hour", position: 15, ground: "#0a0620", ink: "#ffd98a" },
+	{ id: "sun-and-moon", position: 62, ground: "#062338", ink: "#fff2b8" },
 ];
 
 /** The other tiles', each in another throw at each visit. */
@@ -189,7 +190,7 @@ export const SHOWN_KINDS: IShownKind[] = [
 	{ kind: "cubes", seed: 6, asOf: 8 },
 	{ kind: "arches", seed: 2, asOf: 8 },
 	{ kind: "nuIndustrial", seed: 2, asOf: 8 },
-	{ kind: "waves", seed: 2, asOf: 8 },
+	{ kind: "pixelLand", seed: 39, asOf: 11 },
 	{ kind: "isometricCity", seed: 2, asOf: 10 },
 	{ kind: "opArt", seed: 11, asOf: 9 },
 ];
