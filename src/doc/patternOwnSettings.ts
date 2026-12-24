@@ -19,6 +19,21 @@ import {
 } from "./patternCityThings";
 import { dealtMotifs, listedMotifs, threadsOn } from "./patternCloth";
 import {
+	FORM_ADDS,
+	formNameOf,
+	hasSky,
+	lightTipIn,
+	newFold,
+	newForm,
+	newHatch,
+	newLight,
+	type TEngravingFold,
+	type TEngravingForm,
+	type TEngravingHatch,
+	type TEngravingLight,
+	withLightTip,
+} from "./patternEngravingLook";
+import {
 	ADDED,
 	BAND_DESIGNS,
 	bandNameOf,
@@ -58,11 +73,11 @@ import type { TWarp } from "./patternOpArt";
 import {
 	newTunnel,
 	newWarp,
+	sizeTipIn,
 	type TTunnel,
 	WARP_ADDS,
 	warpNameOf,
-	warpTipIn,
-	withWarpTip,
+	withSizeTip,
 } from "./patternOpArtLook";
 import { alikeness, markColorsOf, rampOf } from "./patternParts";
 import { thingsIn } from "./patternPixelDealt";
@@ -83,6 +98,13 @@ import {
 	type TPixelThing,
 	type TPixelThingSort,
 } from "./patternPixelThings";
+import {
+	newWave,
+	type TLineWave,
+	waveStandOf,
+	withWaveAt,
+	withWaveTip,
+} from "./patternRidgelineWaves";
 import type { TWeaveArea } from "./patternWeaveAreas";
 import {
 	hasDraft,
@@ -98,6 +120,7 @@ import {
 	HeatSpecksSchema,
 	MOST_CITY_PLACES,
 	MOST_COMPANIONS,
+	MOST_ENGRAVING_FORMS,
 	MOST_GUILLOCHE,
 	MOST_LANDFORMS,
 	MOST_LINE_WAVES,
@@ -124,7 +147,6 @@ import {
 	RidgelinesOrbSchema,
 	RidgelinesPeakBandSchema,
 	RidgelinesRimSchema,
-	RidgelinesWaveSchema,
 	SashikoHemSchema,
 	SashikoMendsSchema,
 	SashikoMotifSchema,
@@ -1680,12 +1702,14 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 	},
 ];
 
-export type TLineWave = TPattern["ridgelines"]["waves"][number];
 export type TRim = TPattern["ridgelines"]["rims"][number];
 
 /** The settings of each wave the lines of a land run in (`ridgelines.waves`). */
 export const LINE_WAVE_SETTINGS: TOwnSetting<TLineWave>[] = [
-	percent("height", "Height", "How high it is against the other waves."),
+	percent("height", "Height", "How high it rises, as a share of Land height. Waves add up.", {
+		max: 200,
+		whyOff: (_, whole) => (whole?.height === 0 ? "Turn up Land height first." : null),
+	}),
 	percent(
 		"length",
 		"Length",
@@ -1694,9 +1718,29 @@ export const LINE_WAVE_SETTINGS: TOwnSetting<TLineWave>[] = [
 	),
 	{
 		type: "number",
+		path: "angle",
+		name: "Direction",
+		hint: "Which way it rolls: along the lines at 0°, towards you at 90°, away from you at -90°.",
+		min: -180,
+		max: 180,
+		step: 1,
+		suffix: "°",
+	},
+	percent("x", "Across", "Where it's highest, across the land: 50% is the middle."),
+	percent("y", "Down", "Where it's highest, from the back of the land at 0% to its front."),
+	percent("width", "Width", "How far it spreads to the sides, against the land's Spread.", {
+		min: 10,
+		max: 600,
+	}),
+	percent("depth", "Depth", "How far it spreads to the back and the front.", {
+		min: 10,
+		max: 600,
+	}),
+	{
+		type: "number",
 		path: "turns",
 		name: "Speed",
-		hint: "How many crests go by in each turn of Flow, a little more or fewer on each line. Below 0, to the left.",
+		hint: "How many crests go by in each turn of Flow, a little more or fewer on each line. Below 0, the other way.",
 		min: -120,
 		max: 120,
 		step: 1,
@@ -1704,7 +1748,7 @@ export const LINE_WAVE_SETTINGS: TOwnSetting<TLineWave>[] = [
 	percent(
 		"place",
 		"Middle",
-		"What's in the middle of the land when the lines are in step: a crest at 0%, a trough at 50%.",
+		"What's where it's highest when the lines are in step: a crest at 0%, a trough at 50%.",
 	),
 ];
 
@@ -2717,6 +2761,232 @@ export const TUNNEL_SETTINGS: TOwnSetting<TTunnel>[] = [
 	percent("y", "Down", "How far down the picture its end is."),
 ];
 
+const ENGRAVING_GROUPS: IOwnGroup[] = [
+	{
+		id: "engraving-line",
+		title: "Cutting",
+		keywords: "engraving burin graver line weight ink bend hand flicks stipple outline",
+		settings: [
+			percent(
+				"engraving.lineStrength",
+				"Line weight",
+				"How much ink all the lines carry: they swell more where it's dark.",
+				{ min: 30, max: 180, thrown: [90, 115], moods: { loud: 1 } },
+			),
+			percent(
+				"engraving.bend",
+				"Bend",
+				"How far lines bend over cloth, clouds and water. At 0% they run straight across.",
+				{ max: 150 },
+			),
+			percent(
+				"engraving.outlineStrength",
+				"Outline",
+				"How heavy the line round each object and wave is. At 0% there's none.",
+				{ max: 300 },
+			),
+			percent(
+				"engraving.flicks",
+				"Flicks",
+				"How far into the light lines go on as flicks and dots before the paper is left bare.",
+				{ thrown: [45, 75], moods: { wild: 1 } },
+			),
+			percent(
+				"engraving.handStrength",
+				"By hand",
+				"From ruled by a machine at 0% to cut by hand, each line wavering a little.",
+				{ thrown: [10, 60], moods: { wild: 1 } },
+			),
+		],
+	},
+	{
+		id: "engraving-tone",
+		title: "Light and shade",
+		keywords: "tone contrast brightness exposure shadow dark",
+		settings: [
+			percent("engraving.contrast", "Contrast", "How far apart light and shade are.", {
+				min: 30,
+				max: 250,
+				thrown: [100, 125],
+				moods: { loud: 1 },
+			}),
+			percent("engraving.brightness", "Brightness", "How light it is all over.", {
+				min: -100,
+				thrown: [-10, 12],
+				moods: { light: 1 },
+			}),
+			percent(
+				"engraving.shadowStrength",
+				"Shadows",
+				"How dark the shadows are that objects throw.",
+				{
+					whyOff: ({ engraving }) => (engraving.lights.length === 0 ? "Add a light first." : null),
+					isLeftOut: ({ engraving }) => engraving.forms.length === 0,
+				},
+			),
+			percent("engraving.horizon", "Horizon", "How far down the picture the sea begins.", {
+				isLeftOut: ({ variant }) => variant !== "sea",
+			}),
+		],
+	},
+];
+
+/** The settings of each thing in an Engraving (`engraving.forms`). */
+export const FORM_SETTINGS: TOwnSetting<TEngravingForm>[] = [
+	{
+		type: "choice",
+		path: "kind",
+		name: "Kind",
+		hint: "What it is.",
+		options: FORM_ADDS,
+		thrown: [],
+	},
+	percent("size", "Size", "How large it is, as a share of the picture's shorter side.", {
+		min: 4,
+		max: 200,
+	}),
+	{
+		type: "number",
+		path: "turn",
+		name: "Turn",
+		hint: "How far it's turned on the picture, and the lines round it.",
+		min: -180,
+		max: 180,
+		step: 1,
+		suffix: "°",
+		isLeftOut: ({ kind }) => kind === "cloud",
+	},
+	{
+		type: "number",
+		path: "tilt",
+		name: "Tilt",
+		hint: "How far it leans towards you or away.",
+		min: -80,
+		max: 80,
+		step: 1,
+		suffix: "°",
+		isLeftOut: ({ kind }) => kind === "cloud",
+	},
+	{
+		type: "number",
+		path: "links",
+		name: "Links",
+		hint: "How many rings hang in each other. The size is all of them together.",
+		min: 1,
+		max: 9,
+		step: 1,
+		isLeftOut: ({ kind }) => kind !== "ring",
+	},
+	percent(
+		"flatness",
+		"Flatness",
+		"How low and long it lies: a heap at 0%, a thin bank with a level foot at 100%.",
+		{ isLeftOut: ({ kind }) => kind !== "cloud" },
+	),
+	percent(
+		"darkness",
+		"Darkness",
+		"How much darker it is in itself than white plaster. Below 0% it's lighter.",
+		{ min: -100 },
+	),
+	{
+		...percent<TEngravingForm>(
+			"tone",
+			"Ink",
+			"Which ink it's cut in: at 0% the second color, at 100% the last.",
+			{ whyOff: (_, whole) => (whole ? oneColor(whole) : null) },
+		),
+		isUnderAll: true,
+	},
+	percent("x", "Across", "How far across the picture its middle is."),
+	percent("y", "Down", "How far down the picture its middle is."),
+];
+
+/** Which styles a setting of a light has something to do in. */
+const isIndoors = (whole?: TSettings) => whole !== undefined && !hasSky(whole.variant);
+
+/** The settings of each light on an Engraving (`engraving.lights`). */
+export const ENGRAVING_LIGHT_SETTINGS: TOwnSetting<TEngravingLight>[] = [
+	percent("strength", "Strength", "How bright it is.", { max: 200 }),
+	percent("height", "Height", "How high it hangs over the picture: low, and shadows are long.", {
+		min: 5,
+		max: 300,
+	}),
+	percent("rayStrength", "Rays", "How strongly its rays show in the sky.", {
+		whyOff: (_, whole) => (isIndoors(whole) ? "Only a sky shows rays: pick Clouds or Sea." : null),
+	}),
+	percent("x", "Across", "How far across the picture it is. It can be off the edge.", {
+		min: -50,
+		max: 150,
+	}),
+	percent("y", "Down", "How far down the picture it is. It can be off the edge.", {
+		min: -50,
+		max: 150,
+	}),
+];
+
+/** The settings of each laying of lines (`engraving.hatches`). */
+export const HATCH_SETTINGS: TOwnSetting<TEngravingHatch>[] = [
+	{
+		type: "number",
+		path: "angle",
+		name: "Angle",
+		hint: "How it crosses the way the form runs: 0° goes with it.",
+		min: -90,
+		max: 90,
+		step: 1,
+		suffix: "°",
+	},
+	percent("spacing", "Spacing", "How far apart its lines are, against the pattern's size.", {
+		min: 40,
+		max: 400,
+	}),
+	percent("weight", "Weight", "How much of the paper it covers where it's darkest.", { max: 90 }),
+	percent(
+		"startsAt",
+		"Starts at",
+		"How dark it has to be before it begins: at 0% it's nearly everywhere.",
+	),
+	percent(
+		"tone",
+		"Ink",
+		"Which ink it's printed in: at 0% that of what it lies on, at 100% the last color.",
+		{ whyOff: (_, whole) => (whole ? oneColor(whole) : null) },
+	),
+	percent(
+		"shiftX",
+		"Shift across",
+		"How far off its place it's printed, against the pattern's size.",
+		{ min: -400, max: 400 },
+	),
+	percent(
+		"shiftY",
+		"Shift down",
+		"How far off its place it's printed, against the pattern's size.",
+		{ min: -400, max: 400 },
+	),
+];
+
+/** The settings of each set of folds or waves (`engraving.folds`). */
+export const FOLD_SETTINGS: TOwnSetting<TEngravingFold>[] = [
+	percent("size", "Size", "How wide each is, as a share of the picture's shorter side.", {
+		min: 3,
+		max: 200,
+	}),
+	percent("depth", "Depth", "How deep they are. At 0% it's flat.", { max: 200 }),
+	{
+		type: "number",
+		path: "angle",
+		name: "Angle",
+		hint: "Which way folds run: 0° is down. On the sea, how far each row of waves is ahead of the next.",
+		min: -90,
+		max: 90,
+		step: 1,
+		suffix: "°",
+	},
+	percent("wander", "Wander", "How far they stray, part and run together."),
+];
+
 /** The settings of each peak and valley put on a land (`ridgelines.landforms`). */
 export const LANDFORM_SETTINGS: TOwnSetting<TLandform>[] = [
 	percent(
@@ -3302,6 +3572,7 @@ export interface IPlacedList extends IItemList {
 		| "hotspots"
 		| "orbs"
 		| "landforms"
+		| "waves"
 		| "shapes"
 		| "cityPlaces"
 		| "warps"
@@ -3309,6 +3580,8 @@ export interface IPlacedList extends IItemList {
 		| "things"
 		| "rosettes"
 		| "ribbons"
+		| "forms"
+		| "engravingLights"
 		| "lamps";
 	items: IPlacedItem[];
 	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
@@ -3387,6 +3660,33 @@ const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
 	};
 };
 
+/** The waves the lines of a land run in, each where it's highest. */
+const placedWavesOf = (settings: TSettings): IPlacedList => {
+	const { ridgelines } = settings;
+	const { waves } = ridgelines;
+	const withThem = (next: TLineWave[]) => ({ ridgelines: { ...ridgelines, waves: next } });
+	return {
+		id: "waves",
+		name: "Wave",
+		names: "Waves",
+		items: waves.map((one) => {
+			const { x, y } = waveStandOf(one, settings, { width: 1, height: 1 });
+			return { id: one.id, x, y, tipIn: (size) => waveStandOf(one, settings, size).tip };
+		}),
+		most: MOST_LINE_WAVES,
+		withAdded: (at) => {
+			const added = newWave(settings, freeIdIn(waves, "w"), at);
+			return { patch: withThem([...waves, added]), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withThem(waves.map((one) => (one.id === id ? withWaveAt(ridgelines, one, x, y) : one))),
+		without: (id) => withThem(waves.filter((one) => one.id !== id)),
+		tipName: "Height",
+		withTip: (id, size, tip) =>
+			withThem(waves.map((one) => (one.id === id ? withWaveTip(one, settings, size, tip) : one))),
+	};
+};
+
 const placedCityOf = (settings: TSettings): IPlacedList => {
 	const { city } = settings;
 	const { places } = city;
@@ -3458,7 +3758,7 @@ const placedWarpsOf = (settings: TSettings): IPlacedList => {
 			x: one.x,
 			y: one.y,
 			name: warpNameOf(one),
-			tipIn: (size) => warpTipIn(one, size),
+			tipIn: (size) => sizeTipIn(one, size),
 		})),
 		most: MOST_WARPS,
 		adds: WARP_ADDS,
@@ -3470,7 +3770,7 @@ const placedWarpsOf = (settings: TSettings): IPlacedList => {
 			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
 		without: (id) => withThem(warps.filter((one) => one.id !== id)),
 		tipName: "Size",
-		withTip: (id, size, tip) => withOne(id, (one) => withWarpTip(one, size, tip)),
+		withTip: (id, size, tip) => withOne(id, (one) => withSizeTip(one, size, tip, [0.05, 3])),
 	};
 };
 
@@ -3570,6 +3870,112 @@ const placedPixelThingsOf = (settings: TSettings): IPlacedList => {
 			return one ? withOne(id, { size: sizeForTip(one, standIn(one, size), size, tip) }) : {};
 		},
 		tipName: "Size",
+	};
+};
+
+/** An Engraving with one of its lists changed. */
+const withEngraved = (
+	{ engraving }: TSettings,
+	patch: Partial<TSettings["engraving"]>,
+): Partial<TSettings> => ({ engraving: { ...engraving, ...patch } });
+
+const placedFormsOf = (settings: TSettings): IPlacedList => {
+	const { forms } = settings.engraving;
+	const withThem = (next: TEngravingForm[]) => withEngraved(settings, { forms: next });
+	const withOne = (id: string, change: (one: TEngravingForm) => TEngravingForm) =>
+		withThem(forms.map((one) => (one.id === id ? change(one) : one)));
+	const isOutdoors = hasSky(settings.variant);
+	return {
+		id: "forms",
+		name: "Object",
+		names: "Objects",
+		items: forms.map((one) => ({
+			id: one.id,
+			x: one.x,
+			y: one.y,
+			name: formNameOf(one),
+			tipIn: (size) => sizeTipIn(one, size),
+		})),
+		most: MOST_ENGRAVING_FORMS,
+		// What belongs there first.
+		adds: isOutdoors ? [...FORM_ADDS].reverse() : FORM_ADDS,
+		withAdded: (at, what) => {
+			const added = newForm(settings, freeIdIn(forms, "o"), what, at && [at.x, at.y]);
+			return { patch: withThem([...forms, added]), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
+		without: (id) => withThem(forms.filter((one) => one.id !== id)),
+		tipName: "Size",
+		withTip: (id, size, tip) => withOne(id, (one) => withSizeTip(one, size, tip, [0.04, 2])),
+	};
+};
+
+/** The most lights, layings of lines and sets of folds there can be. */
+const MOST_OF_EACH = 6;
+
+const placedEngravingLightsOf = (settings: TSettings): IPlacedList => {
+	const { lights } = settings.engraving;
+	const withThem = (next: TEngravingLight[]) => withEngraved(settings, { lights: next });
+	const withOne = (id: string, change: (one: TEngravingLight) => TEngravingLight) =>
+		withThem(lights.map((one) => (one.id === id ? change(one) : one)));
+	return {
+		id: "engravingLights",
+		name: "Light",
+		names: "Lights",
+		items: lights.map((one) => ({
+			id: one.id,
+			x: one.x,
+			y: one.y,
+			tipIn: (size) => lightTipIn(one, size),
+		})),
+		most: MOST_OF_EACH,
+		withAdded: (at) => {
+			const added = newLight(lights, freeIdIn(lights, "l"), at && [at.x, at.y]);
+			return { patch: withThem([...lights, added]), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
+		without: (id) => withThem(lights.filter((one) => one.id !== id)),
+		tipName: "Height",
+		withTip: (id, size, tip) => withOne(id, (one) => withLightTip(one, size, tip)),
+	};
+};
+
+/** An Engraving's layings of lines, one over the other. */
+export const hatchListOf = (settings: TSettings): IItemList => {
+	const { hatches } = settings.engraving;
+	return {
+		name: "Hatching",
+		names: "Hatching",
+		items: hatches,
+		most: MOST_OF_EACH,
+		withAdded: () => {
+			const added = newHatch(hatches, freeIdIn(hatches, "h"));
+			return { patch: withEngraved(settings, { hatches: [...hatches, added] }), id: added.id };
+		},
+		without: (id) =>
+			withEngraved(settings, {
+				// What's left is as someone wants it, so a throw leaves it alone.
+				hatches: hatches.filter((one) => one.id !== id).map((one) => ({ ...one, isPlaced: true })),
+			}),
+	};
+};
+
+/** The folds in an Engraving's cloth, or the waves on its sea. */
+export const foldListOf = (settings: TSettings): IItemList => {
+	const { folds } = settings.engraving;
+	const isSea = settings.variant === "sea";
+	return {
+		name: isSea ? "Waves" : "Folds",
+		names: isSea ? "Waves" : "Folds",
+		items: folds,
+		most: MOST_OF_EACH,
+		withAdded: () => {
+			const added = newFold(folds, freeIdIn(folds, "f"));
+			return { patch: withEngraved(settings, { folds: [...folds, added] }), id: added.id };
+		},
+		without: (id) => withEngraved(settings, { folds: folds.filter((one) => one.id !== id) }),
 	};
 };
 
@@ -3676,36 +4082,6 @@ export const companionListOf = ({ oneLine }: TSettings): IItemList => {
 			return { patch: withThem([...companions, added]), id: added.id };
 		},
 		without: (id) => withThem(companions.filter((one) => one.id !== id)),
-	};
-};
-
-/** The waves the lines of a land run in. */
-export const lineWaveListOf = ({ ridgelines }: TSettings): IItemList => {
-	const { waves } = ridgelines;
-	const withThem = (next: typeof waves) => ({ ridgelines: { ...ridgelines, waves: next } });
-	return {
-		name: "Wave",
-		names: "Waves",
-		items: waves,
-		most: MOST_LINE_WAVES,
-		withAdded: () => {
-			// Finer than the finest there is, and lower and quicker with it.
-			const finest = waves.reduce<TLineWave | null>(
-				(found, one) => (found && found.length <= one.length ? found : one),
-				null,
-			);
-			const added = RidgelinesWaveSchema.parse({
-				id: freeIdIn(waves, "w"),
-				...(finest && {
-					height: keptShare(Math.max(finest.height * 0.6, 0.05)),
-					length: keptShare(Math.max(finest.length * 0.55, 0.05)),
-					turns: clamp(Math.round(finest.turns * 1.4), -60, 60),
-				}),
-				isPlaced: true,
-			});
-			return { patch: withThem([...waves, added]), id: added.id };
-		},
-		without: (id) => withThem(waves.filter((one) => one.id !== id)),
 	};
 };
 
@@ -4249,14 +4625,16 @@ const insideMargin = ({ margin }: TSettings, { width, height }: IPictureSize): I
 /**
  * What of a pattern can be placed on a picture of a size: a heat map's hotspots, a land's peaks and
  * its orbs, the shapes in a line, a city's centers and parks, warps and tunnels, the things in a
- * Pixel land, and a guilloche's rosettes and ribbons.
+ * Pixel land, a guilloche's rosettes and ribbons, and an Engraving's objects and lights.
  */
 export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlacedList[] => {
 	switch (settings.kind) {
 		case "heatmap":
 			return [placedHotspotsOf(settings.heat)];
 		case "ridgelines":
-			return [placedLandformsOf(settings), placedOrbsOf(settings)];
+			return hasNoWaves(settings)
+				? [placedLandformsOf(settings), placedOrbsOf(settings)]
+				: [placedLandformsOf(settings), placedWavesOf(settings), placedOrbsOf(settings)];
 		case "isometricCity":
 			return [placedCityOf(settings)];
 		case "oneLine":
@@ -4271,6 +4649,8 @@ export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlace
 			const size = insideMargin(settings, picture);
 			return [placedRosettesOf(settings, size), placedRibbonsOf(settings, size)];
 		}
+		case "engraving":
+			return [placedFormsOf(settings), placedEngravingLightsOf(settings)];
 		default:
 			return [];
 	}
@@ -5181,6 +5561,14 @@ const ITEM_LISTS: Record<
 	"guilloche.ribbons": { item: "Ribbon", settings: RIBBON_SETTINGS },
 	"guilloche.borders": { item: "Border", settings: BORDER_SETTINGS },
 	"guilloche.fields": { item: "Field", settings: FIELD_SETTINGS },
+	"engraving.forms": {
+		item: "Object",
+		itemOf: (item) => formNameOf(item as TEngravingForm),
+		settings: FORM_SETTINGS,
+	},
+	"engraving.lights": { item: "Light", settings: ENGRAVING_LIGHT_SETTINGS },
+	"engraving.hatches": { item: "Hatching", settings: HATCH_SETTINGS },
+	"engraving.folds": { item: "Folds", settings: FOLD_SETTINGS },
 };
 
 /** What a setting of one in such a list is called: `heat.points.p2.x` is Hotspot 2 across. */
@@ -5215,6 +5603,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	opArt: OP_ART_GROUPS,
 	pixelLand: PIXEL_LAND_GROUPS,
 	guilloche: GUILLOCHE_GROUPS,
+	engraving: ENGRAVING_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -5253,6 +5642,7 @@ export const OWN_KEYS = [
 	"opArt",
 	"pixelLand",
 	"guilloche",
+	"engraving",
 ] as const;
 
 /**

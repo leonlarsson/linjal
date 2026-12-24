@@ -20,7 +20,7 @@ import {
 	type TOrb,
 } from "./patternOwnSettings";
 import { alikeness, markColorsOf, rampOf } from "./patternParts";
-import { ownPaceOf } from "./patternRidgelineWaves";
+import { ownPaceOf, type TLineWave } from "./patternRidgelineWaves";
 import {
 	makePattern,
 	patternKindOf,
@@ -327,6 +327,13 @@ describe("a flight over the land", () => {
 		expect(moved.some((ys, one) => ys.some((y, x) => Math.abs(y - before[one][x]) > 3))).toBe(true);
 	});
 
+	it.each(STYLES)("lies flat with no height in %s, rather than being gone", (variant) => {
+		const settings = withLand(NO_ORBS, { variant, height: 0 });
+		for (const { points } of linesOf(shapesOf(settings))) {
+			expect(points.every(({ x, y }) => Number.isFinite(x + y))).toBe(true);
+		}
+	});
+
 	it("gives no line the pace of the one beside it", () => {
 		for (const seed of [1, 7, 99]) {
 			const paces = Array.from({ length: 120 }, (_, line) => ownPaceOf(seed, line));
@@ -336,6 +343,77 @@ describe("a flight over the land", () => {
 			expect(Math.min(...paces)).toBeLessThan(-0.9);
 			expect(Math.max(...paces)).toBeGreaterThan(0.9);
 		}
+	});
+
+	it("raises a wave as high as its height says, and where it's put", () => {
+		/** The highest place of a wave over the flat land: how high it is, how far along and on which line. */
+		const tipOf = (wave: Partial<TLineWave>) => {
+			const waves = [{ id: "w1", length: 0.6, width: 0.5, depth: 0.6, ...wave }];
+			const land = { waves: RidgelinesSchema.parse({ waves }).waves, tremble: 0 };
+			const settings = withLand(land, { variant: "waves", height: 0.5, stray: 0 });
+			const flat = profilesOf({ ...settings, height: 0 });
+			const tip = { rise: 0, x: 0, line: 0 };
+			profilesOf(settings).forEach((ys, line) => {
+				ys.forEach((y, x) => {
+					if (flat[line][x] - y > tip.rise) {
+						Object.assign(tip, { rise: flat[line][x] - y, x, line });
+					}
+				});
+			});
+			return tip;
+		};
+		// One alone, too: it's no share of the others.
+		expect(tipOf({ height: 1 }).rise / tipOf({ height: 0.5 }).rise).toBeCloseTo(2, 1);
+		expect(tipOf({ height: 0 }).rise).toBeLessThan(1);
+		expect(tipOf({ x: 0.2 }).x).toBeLessThan(tipOf({ x: 0.8 }).x - 300);
+		expect(tipOf({ y: 0.2 }).line).toBeLessThan(tipOf({ y: 0.8 }).line - 5);
+	});
+
+	it("rolls a wave to the front when it's turned, a crest going from line to line", () => {
+		const crestAt = (flowShift: number) => {
+			const { waves } = RidgelinesSchema.parse({
+				waves: [{ id: "w1", angle: 90, length: 3, turns: 1, width: 6, depth: 6, place: 0 }],
+			});
+			const land = { waves, waveDrift: 0, inStepAt: 0, likeness: 1, tremble: 0 };
+			const settings = withLand(land, { variant: "waves", height: 0.3, stray: 0, count: 40 });
+			const flat = profilesOf({ ...settings, height: 0 });
+			const rises = profilesOf({ ...settings, flowShift }).map((ys, i) => flat[i][480] - ys[480]);
+			return rises.indexOf(Math.max(...rises));
+		};
+		const crests = [0, 0.1, 0.2].map(crestAt);
+		expect(crests[1]).toBeGreaterThan(crests[0]);
+		expect(crests[2]).toBeGreaterThan(crests[1]);
+	});
+
+	it("moves one wave on the picture, and leaves those that lay where it did", () => {
+		const settings = withLand({}, { variant: "waves" });
+		const list = (from: typeof settings) => {
+			const waves = placedListsOf(from).find(({ id }) => id === "waves");
+			if (!waves) {
+				throw new Error("no waves to place");
+			}
+			return waves;
+		};
+		const moved = { ...settings, ...list(settings).withMoved("w2", 0.3, 0.7) };
+		expect(list(moved).items[1].x).toBeCloseTo(0.3, 2);
+		expect(list(moved).items[1].y).toBeCloseTo(0.7, 2);
+		for (const one of [0, 2]) {
+			expect(moved.ridgelines.waves[one]).toEqual(settings.ridgelines.waves[one]);
+		}
+		const { patch, id } = list(moved).withAdded({ x: 0.7, y: 0.6 });
+		const more = { ...moved, ...patch };
+		// It rises where it's put.
+		const put = [...more.ridgelines.waves.slice(-1)];
+		const still = withLand(
+			{ waves: put, waveDrift: 0, tremble: 0 },
+			{ variant: "waves", stray: 0 },
+		);
+		const lines = profilesOf({ ...still, height: 0.4 });
+		const rises = lines.map((ys, i) => profilesOf({ ...still, height: 0 })[i][672] - ys[672]);
+		expect(Math.max(...rises)).toBeGreaterThan(20);
+		const size = { width: 960, height: 540 };
+		const raised = { ...more, ...list(more).withTip?.(id, size, 0.4) };
+		expect(list(raised).items.at(-1)?.tipIn?.(size)).toBeCloseTo(0.4, 1);
 	});
 
 	it("runs in waves over a peak and through a valley by as much as each is given", () => {

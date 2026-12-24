@@ -1,0 +1,146 @@
+{
+	"name": "Open water",
+	"note": "A swell rolling in under a moon. The lines are level far out and bend over the waves near by, and the moon's path is made by letting them swell there, not by a shape of its own. The clouds are heaps with a high `flatness`, which gives them a level foot.",
+	"v": 13,
+	"pattern": {
+		"kind": "engraving",
+		"variant": "sea",
+		"seed": 1,
+		"size": 9,
+		"count": 6,
+		"colors": [
+			"#0d1b33",
+			"#f0e6c8",
+			"#7fb0d8"
+		],
+		"engraving": {
+			"forms": [
+				{
+					"id": "o1",
+					"kind": "cloud",
+					"x": 0.802,
+					"y": 0.268,
+					"size": 0.67,
+					"turn": 0,
+					"tilt": 0,
+					"links": 1,
+					"flatness": 0.8,
+					"darkness": 0,
+					"tone": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "o2",
+					"kind": "cloud",
+					"x": 0.606,
+					"y": 0.371,
+					"size": 0.31,
+					"turn": 0,
+					"tilt": 0,
+					"links": 1,
+					"flatness": 0.9,
+					"darkness": 0,
+					"tone": 0,
+					"isPlaced": false
+				}
+			],
+			"lights": [
+				{
+					"id": "l1",
+					"x": 0.38,
+					"y": 0.26,
+					"height": 0.25,
+					"strength": 1,
+					"rayStrength": 0.6,
+					"isPlaced": false
+				}
+			],
+			"hatches": [
+				{
+					"id": "h1",
+					"angle": 0,
+					"spacing": 1,
+					"weight": 0.56,
+					"startsAt": 0.08,
+					"tone": 0,
+					"shiftX": 0,
+					"shiftY": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "h2",
+					"angle": 58,
+					"spacing": 1.1,
+					"weight": 0.36,
+					"startsAt": 0.42,
+					"tone": 0,
+					"shiftX": 0,
+					"shiftY": 0,
+					"isPlaced": false
+				},
+				{
+					"id": "h3",
+					"angle": -52,
+					"spacing": 1.2,
+					"weight": 0.34,
+					"startsAt": 0.68,
+					"tone": 0,
+					"shiftX": 0,
+					"shiftY": 0,
+					"isPlaced": false
+				}
+			],
+			"folds": [
+				{
+					"id": "f1",
+					"angle": 10,
+					"size": 0.97,
+					"depth": 1,
+					"wander": 0.35,
+					"isPlaced": false
+				},
+				{
+					"id": "f2",
+					"angle": -31,
+					"size": 0.51,
+					"depth": 0.38,
+					"wander": 0.5,
+					"isPlaced": false
+				},
+				{
+					"id": "f3",
+					"angle": 33,
+					"size": 0.23,
+					"depth": 0.24,
+					"wander": 0.6,
+					"isPlaced": false
+				}
+			],
+			"horizon": 0.41
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 20,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

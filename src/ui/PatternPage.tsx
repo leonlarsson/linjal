@@ -632,6 +632,14 @@ const Preview = ({
 				stopAsking();
 			};
 		}
+		if (!list && !isGrid) {
+			// Its first frame is on its way: what's there stays until then, where the view has it.
+			const painted = painter.paintedNow();
+			if (painted?.width === whole.width && painted.height === whole.height) {
+				putMoved(ctx, [painted.whole, painted.window], placing);
+			}
+			return;
+		}
 		painter.forget();
 		if (list && isFinished && !copies) {
 			return drawRested(shown, list, placing, rested.current);

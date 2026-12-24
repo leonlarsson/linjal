@@ -21,6 +21,7 @@ import {
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	placedListsOf,
 	type TConnection,
 	type TOwnSetting,
 	withOwnScaled,
@@ -29,6 +30,7 @@ import {
 import {
 	changedUnderAll,
 	makePattern,
+	PATTERN_KINDS,
 	patternKindOf,
 	patternSettingName,
 	randomPattern,
@@ -54,6 +56,7 @@ const KINDS = [
 	"opArt",
 	"pixelLand",
 	"guilloche",
+	"engraving",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -99,8 +102,8 @@ describe("the settings only one kind goes by", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.entries(startingSettingsOf("heatmap")[key]).flatMap(([name, value]) =>
-				// A city's lights are shown one by one, as all it has several of are.
-				LISTS.includes(name) && key !== "city"
+				// A city's and an Engraving's lights are shown one by one, as all they have several of are.
+				LISTS.includes(name) && key !== "city" && key !== "engraving"
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")
 							.map((part) => `${key}.${name}.*.${part}`)
@@ -135,6 +138,10 @@ describe("the settings only one kind goes by", () => {
 						"guilloche.ribbons",
 						"guilloche.borders",
 						"guilloche.fields",
+						"engraving.forms",
+						"engraving.lights",
+						"engraving.hatches",
+						"engraving.folds",
 					].includes(path),
 			)
 			.sort();
@@ -1002,5 +1009,27 @@ describe("a heat map's ground", () => {
 		});
 		const [lowest] = shapes.filter((shape) => shape.name.startsWith("Ground"));
 		expect(Object.values(lowest.surfaces)).toEqual([null]);
+	});
+});
+
+describe("what a seed deals to a picture", () => {
+	it("can be taken hold of whatever the kind, the style and the throw", { timeout: 60_000 }, () => {
+		const PlacedSchema = PatternSchema.omit({ box: true });
+		const broken = PATTERN_KINDS.flatMap(({ id: kind, variants }) =>
+			(variants ?? [{ value: "" }]).flatMap(({ value: variant }) => {
+				const seeds = kind === "pixelLand" ? 30 : 6;
+				return Array.from({ length: seeds }, (_, seed) => {
+					const settings = { ...randomPattern(seed * 7 + 7, kind), variant };
+					// Moving one makes all of them somebody's own, so all of them are kept from then on.
+					return placedListsOf(settings).flatMap(({ items: [first], withMoved }) =>
+						first &&
+						!PlacedSchema.safeParse({ ...settings, ...withMoved(first.id, 0.4, 0.6) }).success
+							? [`${kind} ${variant} ${settings.seed}`]
+							: [],
+					);
+				}).flat();
+			}),
+		);
+		expect(broken).toEqual([]);
 	});
 });

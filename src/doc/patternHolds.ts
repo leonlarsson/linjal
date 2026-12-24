@@ -123,6 +123,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		opArt,
 		pixelLand,
 		guilloche,
+		engraving,
 	} = to;
 	return {
 		...next,
@@ -137,6 +138,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		opArt,
 		pixelLand,
 		guilloche,
+		engraving,
 		size: samePlaceIn(
 			from.size,
 			patternKindOf(from.kind).randomSizes,

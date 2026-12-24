@@ -521,10 +521,12 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		examples: [
 			{ id: "transit", opensAt: 0.3, focus: [0.5, 0.25] },
 			{ id: "lockstep" },
+			{ id: "stillwater" },
+			{ id: "groundswell" },
 			{ id: "cutaway" },
 		],
 		throws: thrownAsOf(8, [14, 21, 12]),
-		related: ["contours", "peaks", "waves", "pixelLand"],
+		related: ["contours", "peaks", "waves", "pixelLand", "engraving"],
 	},
 	dither: {
 		slug: "dither",
@@ -534,7 +536,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [{ id: "planets", focus: [0.52, 0.56] }],
 		throws: thrownAsOf(8, [12, 18]),
-		related: ["dots", "nuIndustrial", "flow", "pixelLand"],
+		related: ["dots", "nuIndustrial", "flow", "pixelLand", "engraving"],
 	},
 	nuIndustrial: {
 		slug: "nu-industrial",
@@ -627,7 +629,22 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [{ id: "gossamer" }, { id: "filigree" }, { id: "lotus" }, { id: "timepiece" }],
 		throws: thrownAsOf(12, [24, 3, 20, 16]),
-		related: ["flow", "opArt", "rings"],
+		related: ["flow", "opArt", "rings", "engraving"],
+	},
+	engraving: {
+		slug: "engraving",
+		word: "Engraving",
+		paragraphs: [
+			"Shells, chains, cloth and seas drawn by lines alone, as on old printed plates: each line swells in the shade and thins to nothing in the light.",
+		],
+		examples: [
+			{ id: "lamplight", focus: [0.64, 0.52] },
+			{ id: "moorings" },
+			{ id: "open-water" },
+			{ id: "plaster" },
+		],
+		throws: thrownAsOf(14, [24, 2, 7, 22]),
+		related: ["guilloche", "ridgelines", "dither"],
 	},
 };
 
