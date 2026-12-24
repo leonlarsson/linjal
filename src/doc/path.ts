@@ -73,7 +73,7 @@ export const withRowsDrawnOut = (path: TPath): TPath =>
 		: path;
 
 /** A path with its marks ("D") each drawn out in plain pieces, for what needs the lines themselves. */
-const withMarksDrawnOut = (path: TPath): TPath =>
+export const withMarksDrawnOut = (path: TPath): TPath =>
 	path.some((segment) => segment[0] === "D")
 		? path.flatMap((segment): TPath => {
 				if (segment[0] !== "D") {
