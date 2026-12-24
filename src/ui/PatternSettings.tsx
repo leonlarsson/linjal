@@ -251,6 +251,7 @@ import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
+import { TrackPicture } from "./TrackPicture";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { WeaveDraft } from "./WeaveDraft";
 
@@ -651,11 +652,21 @@ interface IOwnFieldProps {
 	/** The choices there are just now, where that isn't all of them. */
 	options?: { value: string; label: string }[];
 	action?: ReactNode;
+	/** What fills its slider's track (`SliderField`'s). */
+	track?: ReactNode;
 	onChange: (value: unknown) => void;
 }
 
 /** The field of a setting only one kind goes by, made from its entry in the list of them. */
-const OwnField = ({ setting: one, value, off, options, action, onChange }: IOwnFieldProps) => {
+const OwnField = ({
+	setting: one,
+	value,
+	off,
+	options,
+	action,
+	track,
+	onChange,
+}: IOwnFieldProps) => {
 	const setting = one as TOwnSetting<never>;
 	const common = {
 		label: setting.label ?? setting.name,
@@ -699,6 +710,7 @@ const OwnField = ({ setting: one, value, off, options, action, onChange }: IOwnF
 			max={max}
 			step={step}
 			suffix={suffix}
+			track={track}
 			onChange={(next) => onChange(Math.round((next / by) * 1e6) / 1e6)}
 		/>
 	);
@@ -3813,6 +3825,7 @@ export const PatternSettings = ({
 		? "A tile that repeats has no margin or borders: they'd show between its copies."
 		: null;
 	const [fewest, most] = kind.countRange ?? [1, 16];
+	const [smallest, largest] = kind.sizeRange ?? [6, 300];
 	// Under Animate, a number setting has a diamond that keyframes it.
 	const keyOf = (path: string, name: string) =>
 		moves && isAnimate && isKeyframable(settings, path) ? (
@@ -3828,6 +3841,20 @@ export const PatternSettings = ({
 				}}
 			/>
 		) : undefined;
+	// A slider that says how large, how many or how full shows it on its track, on the pattern at rest.
+	const trackOf = (
+		at: (value: number) => Partial<TPatternSettings>,
+		[min, max]: [number, number],
+		step = 1,
+	) => (
+		<TrackPicture
+			at={(value) => ({ ...base, ...at(value) })}
+			min={min}
+			max={max}
+			step={step}
+			picture={pictureSize}
+		/>
+	);
 	// Two settings that are the pattern's own on some kinds and only its coloring's on others.
 	const centerField = (
 		<VectorField
@@ -3872,6 +3899,16 @@ export const PatternSettings = ({
 			off={one.whyOff?.(settings) ?? null}
 			options={optionsFor(one, settings, ownValueOf(settings, one.path))}
 			action={keyOf(ownPathIn(settings, one.path), one.name.toLowerCase())}
+			// The few that say most about it, which Simple shows too.
+			track={
+				one.type === "number" &&
+				kind.simpleOwn?.includes(one.path) &&
+				trackOf(
+					(value) => ownPatch(base, one.path, value / (one.by ?? 1)),
+					[one.min, one.max],
+					one.step,
+				)
+			}
 			onChange={(value) => change(ownPatch(settings, one.path, value))}
 		/>
 	);
@@ -4064,10 +4101,11 @@ export const PatternSettings = ({
 								action={keyOf("size", "size")}
 								hint={kind.sizeHint ?? "How large a cell is."}
 								value={settings.size}
-								min={kind.sizeRange?.[0] ?? 6}
-								max={kind.sizeRange?.[1] ?? 300}
+								min={smallest}
+								max={largest}
 								step={kind.sizeStep ?? 1}
 								suffix="px"
+								track={trackOf((size) => ({ size }), [smallest, largest], kind.sizeStep)}
 								onChange={(size) => change({ size })}
 							/>
 						)}
@@ -4087,6 +4125,7 @@ export const PatternSettings = ({
 								max={most}
 								step={1}
 								disabled={!!leftOut("count")}
+								track={trackOf((count) => ({ count }), [fewest, most])}
 								onChange={(count) => change({ count })}
 							/>
 						)}
@@ -4188,6 +4227,7 @@ export const PatternSettings = ({
 								max={40}
 								step={1}
 								suffix="%"
+								track={trackOf((value) => ({ cellGap: value / 100 }), [0, 40])}
 								onChange={(value) => change({ cellGap: value / 100 })}
 							/>
 						)}

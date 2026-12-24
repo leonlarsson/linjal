@@ -49,6 +49,8 @@ interface ISliderFieldProps {
 	action?: ReactNode;
 	disabled?: boolean;
 	hint?: ReactNode;
+	/** What fills the track, for one that shows its values as pictures (`TrackPicture`). */
+	track?: ReactNode;
 }
 
 /** A slider with a small number box: drag the slider or the label, or type an exact value. */
@@ -63,6 +65,7 @@ export const SliderField = ({
 	action,
 	disabled,
 	hint,
+	track,
 }: ISliderFieldProps) => {
 	const id = useId();
 	const filter = useFieldFilter(label);
@@ -114,6 +117,8 @@ export const SliderField = ({
 						<Slider.Control className={styles.sliderControl}>
 							<Slider.Track className={styles.sliderTrack}>
 								<Slider.Indicator className={styles.sliderIndicator} />
+
+								{track}
 
 								<Thumb aria-label={name} getAriaValueText={valueTextWith(suffix)} />
 							</Slider.Track>
