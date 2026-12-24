@@ -29,10 +29,14 @@
 			"growth": 0.75,
 			"waterStir": 0.45,
 			"clearness": 0.55,
-			"overcast": 1,
+			"cloudDecks": [
+				{
+					"id": "d1",
+					"cover": 1
+				}
+			],
 			"starAmount": 0.5,
 			"ditherGrid": "fine",
-			"fall": "none",
 			"rockColor": "#868d9f",
 			"treeColor": "#5f7536",
 			"waterColor": "#1f8871",

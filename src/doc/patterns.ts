@@ -223,7 +223,7 @@ export interface IColorSet {
 	name: string;
 	colors: string[];
 	/** Colors for what a Pixel land is made of, for a set that has more than its rows of colors. */
-	landColors?: TLandColors;
+	landColors?: Partial<TLandColors>;
 	/** The link version it came with, when not there from the start: older grids never throw it. */
 	addedIn?: number;
 }

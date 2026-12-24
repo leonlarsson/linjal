@@ -57,6 +57,8 @@ import {
 	OneLinePulseSchema,
 	OneLineSwaySchema,
 	OneLineSwellSchema,
+	PixelCloudDeckSchema,
+	PixelFallSchema,
 	RidgelinesLightSchema,
 	RidgelinesOrbSchema,
 	RidgelinesPeakBandSchema,
@@ -2343,7 +2345,7 @@ const PIXEL_LAND_GROUPS: IOwnGroup[] = [
 			{
 				...percent("pixelLand.starAmount", "Stars", "How many stars come out."),
 				...leftOutWhen(({ pixelLand }) =>
-					pixelLand.overcast === 1
+					pixelLand.cloudDecks.some(({ cover }) => cover === 1)
 						? "Cloud covers the sky."
 						: hourOf(pixelLand.hour).stars > 0
 							? null
@@ -2351,14 +2353,34 @@ const PIXEL_LAND_GROUPS: IOwnGroup[] = [
 				),
 			},
 			percent(
-				"pixelLand.overcast",
+				"pixelLand.cloudDecks.*.cover",
 				"Cloud cover",
 				"How much of the sky lies behind heavy cloud, over whatever else is up there.",
 			),
+			{
+				...percent(
+					"pixelLand.cloudDecks.*.layering",
+					"Cloud layers",
+					"How much that cloud lies in long layers with light between them: it's in heaps at 0%.",
+				),
+				ownerPath: "pixelLand.cloudDecks.*.cover",
+				label: "Layers",
+				isLeftOut: ({ pixelLand }) => !pixelLand.cloudDecks.some(({ cover }) => cover > 0),
+			},
 			percent("pixelLand.mist", "Mist", "How much of the far land lies in mist."),
+			landColor(
+				"Haze color",
+				"What the air makes of the land, more the farther off it is.",
+				"hazeColor",
+				"#a9b6c9",
+				(settings) =>
+					[settings.pixelLand, ...thingsIn(settings)].some(
+						({ rockColor, treeColor }) => rockColor !== null || treeColor !== null,
+					),
+			),
 			{
 				type: "choice",
-				path: "pixelLand.fall",
+				path: "pixelLand.falls.*.sort",
 				name: "Falling",
 				hint: "What comes down over the picture.",
 				options: [
@@ -2369,11 +2391,11 @@ const PIXEL_LAND_GROUPS: IOwnGroup[] = [
 				thrown: [],
 			},
 			{
-				...percent("pixelLand.fallAmount", "Falling amount", "How thickly it comes down."),
-				ownerPath: "pixelLand.fall",
+				...percent("pixelLand.falls.*.amount", "Falling amount", "How thickly it comes down."),
+				ownerPath: "pixelLand.falls.*.sort",
 				label: "Amount",
 				...leftOutWhen(({ pixelLand }) =>
-					pixelLand.fall === "none" ? "Choose Rain or Snow first." : null,
+					pixelLand.falls.some(({ sort }) => sort !== "none") ? null : "Choose Rain or Snow first.",
 				),
 			},
 			{
@@ -2440,7 +2462,18 @@ const PIXEL_LAND_GROUPS: IOwnGroup[] = [
 				(settings) =>
 					(settings.pixelLand.growth > 0 &&
 						["lake", "forest", "city"].includes(landStyleOf(settings.variant))) ||
-					hasThing(settings, "tree", "island", "hills", "range", "shore", "rock", "bank", "reeds"),
+					hasThing(
+						settings,
+						"tree",
+						"island",
+						"hills",
+						"range",
+						"shore",
+						"rock",
+						"bank",
+						"reeds",
+					) ||
+					hasThing(settings, "trunk", "branch", "undergrowth"),
 			),
 			landColor(
 				"Ground color",
@@ -2449,8 +2482,8 @@ const PIXEL_LAND_GROUPS: IOwnGroup[] = [
 				"#b9a88c",
 				(settings) =>
 					landStyleOf(settings.variant) === "desert" ||
-					hasThing(settings, "house", "boat", "shore", "bank") ||
-					hasLook(settings, "fir", "tall", "wooded"),
+					hasThing(settings, "house", "boat", "shore", "bank", "trunk", "branch", "undergrowth") ||
+					hasLook(settings, "fir", "tall", "wooded", "spruce", "young", "broad"),
 			),
 			landColor(
 				"Water color",
@@ -2479,6 +2512,22 @@ const PIXEL_LAND_GROUPS: IOwnGroup[] = [
 
 const onlyOf = (sorts: TPixelThingSort[]) => ({
 	isLeftOut: ({ sort }: TPixelThing) => !sorts.includes(sort),
+});
+
+/** A color for what one thing is made of, where it isn't the land's. */
+const thingColor = (
+	path: "rockColor" | "treeColor" | "groundColor",
+	name: string,
+	hint: string,
+	autoColor: string,
+	isUsed: (one: TPixelThing) => boolean,
+): TOwnSetting<TPixelThing> => ({
+	type: "color",
+	path,
+	name,
+	hint: `${hint} Auto is the land's color.`,
+	autoColor,
+	isLeftOut: (one) => !isUsed(one),
 });
 
 /** The settings of a thing in a Pixel land; each sort leaves out what it doesn't go by. */
@@ -2522,6 +2571,64 @@ export const PIXEL_THING_SETTINGS: TOwnSetting<TPixelThing>[] = [
 		step: 1,
 		isLeftOut: ({ sort, look }: TPixelThing) => sort !== "boat" || look !== "canoe",
 	},
+	percent<TPixelThing>("moss", "Moss", "How much moss grows on its bark.", {
+		isLeftOut: ({ sort, look }: TPixelThing) =>
+			sort !== "trunk" && !(sort === "tree" && look === "broad"),
+	}),
+	percent<TPixelThing>("flowers.*.amount", "Flowers", "How many flowers stand in it.", {
+		isLeftOut: ({ sort }: TPixelThing) => sort !== "undergrowth",
+	}),
+	{
+		type: "color",
+		path: "flowers.*.color",
+		name: "Flower color",
+		label: "Color",
+		ownerPath: "flowers.*.amount",
+		hint: "The color of its flowers. Auto is the palest of the ground's.",
+		autoColor: "#e9e2d2",
+		isLeftOut: ({ sort, flowers }: TPixelThing) =>
+			sort !== "undergrowth" || !flowers.some(({ amount }) => amount > 0),
+	},
+	thingColor(
+		"treeColor",
+		"Tree color",
+		"What grows on it.",
+		"#5f7536",
+		({ sort, look }) =>
+			["tree", "hills", "range", "shore", "reeds", "trunk", "branch", "undergrowth"].includes(
+				sort,
+			) ||
+			(sort === "island" && !["rocky", "round"].includes(look)),
+	),
+	thingColor(
+		"groundColor",
+		"Bark color",
+		"Its bark.",
+		"#5a4634",
+		({ sort, look }) =>
+			["trunk", "branch"].includes(sort) ||
+			(sort === "tree" && ["fir", "tall", "spruce", "young", "broad"].includes(look)),
+	),
+	thingColor("groundColor", "Ground color", "Its sand and soil.", "#b9a88c", ({ sort }) =>
+		["bank", "shore"].includes(sort),
+	),
+	thingColor(
+		"groundColor",
+		"Color",
+		"What it's painted in.",
+		"#b9a88c",
+		({ sort, look }) => sort === "house" || (sort === "boat" && look !== "canoe"),
+	),
+	thingColor(
+		"rockColor",
+		"Rock color",
+		"Its rock and stones.",
+		"#868d9f",
+		({ sort, look }) =>
+			["range", "rock", "peak", "shore"].includes(sort) ||
+			(sort === "bank" && look === "stony") ||
+			(sort === "island" && ["wooded", "rocky", "round"].includes(look)),
+	),
 	{
 		type: "color",
 		path: "color",
@@ -2542,7 +2649,10 @@ export const PIXEL_THING_SETTINGS: TOwnSetting<TPixelThing>[] = [
 		name: "Flipped",
 		hint: "It faces the other way.",
 		thrown: 0,
-		...onlyOf(["moon", "birds", "house", "boat", "rock"]),
+		isLeftOut: ({ sort, look }: TPixelThing) =>
+			!["moon", "birds", "house", "boat", "rock", "trunk", "branch"].includes(sort) &&
+			look !== "broad" &&
+			look !== "slope",
 	},
 ];
 
@@ -3676,7 +3786,7 @@ const ITEM_LISTS: Record<
 		item: string;
 		/** What this one is called, where they aren't all called the same. */
 		itemOf?: (item: object) => string;
-		settings: { path: string; name: string }[];
+		settings: { path: string; name: string; isLeftOut?: (item: never) => boolean }[];
 	}
 > = {
 	"heat.points": { item: "Hotspot", settings: HOTSPOT_SETTINGS },
@@ -3717,10 +3827,13 @@ export const ownItemName = (settings: Partial<TSettings>, path: string): string 
 	if (!listed || !Array.isArray(items)) {
 		return null;
 	}
-	const key = rest.join(".");
-	const name = listed.settings.find((one) => one.path === key)?.name ?? key;
+	// One in a list of the item's own goes by its setting: `flowers.f1.amount` by `flowers.*.amount`.
+	const key = rest.length === 3 ? `${rest[0]}.*.${rest[2]}` : rest.join(".");
 	const place = (items as { id: string }[]).findIndex((one) => one.id === id) + 1;
 	const one = items[place - 1];
+	const named = listed.settings.filter((own) => own.path === key);
+	// What one thing's ground is another's bark.
+	const name = (named.find((own) => !own.isLeftOut?.(one as never)) ?? named[0])?.name ?? key;
 	const item = one ? listed.itemOf?.(one) : undefined;
 	return `${item ?? listed.item} ${place} ${name.toLowerCase()}`;
 };
@@ -3791,6 +3904,8 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	sways: { ...OneLineSwaySchema.parse({ id: "s1" }) },
 	swells: { ...OneLineSwellSchema.parse({ id: "s1" }) },
 	glows: { ...OneLineGlowSchema.parse({ id: "g1" }) },
+	falls: { ...PixelFallSchema.parse({ id: "f1" }) },
+	cloudDecks: { ...PixelCloudDeckSchema.parse({ id: "d1" }) },
 	endDots: { ...OneLineEndDotSchema.parse({ id: "d1", size: 0 }) },
 };
 

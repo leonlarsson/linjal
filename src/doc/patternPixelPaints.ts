@@ -57,8 +57,8 @@ export interface IPalette {
 	ramps: number[][];
 	/** The ramp of a paint so far off, or null for one that has no color of its own. */
 	rampOf: (paint: TLandPaint, haze: number) => TRamp | null;
-	/** The ramp of a thing's own color. */
-	rampOfColor: (color: string) => TRamp;
+	/** The ramp of a thing's own color, so far off. */
+	rampOfColor: (color: string, haze?: number) => TRamp;
 	/** How light each color is. */
 	lightness: number[];
 }
@@ -68,7 +68,7 @@ export const paletteOf = (
 	colors: string[],
 	pixelLand: TPixelLand,
 	{ bright, low }: { bright: number; low: number },
-	thingColors: string[],
+	thingColors: { color: string; hazes: number[] }[],
 ): IPalette => {
 	const [sky, land] = rampsOf(colors).ramps;
 	const all = [...colors];
@@ -77,7 +77,11 @@ export const paletteOf = (
 	const night: TLab = [Math.min(dark, 0.27), hue[0], hue[1]];
 	// The air is as the sky is low down, a little darker.
 	const lowest = labOf(colors[sky[Math.round(clamp(low, 0, 1) * (sky.length - 1))]]);
-	const air = mixed(lowest, labOf(colors[sky[Math.round((sky.length - 1) * 0.3)]]), 0.9);
+	const sky30 = labOf(colors[sky[Math.round((sky.length - 1) * 0.3)]]);
+	const { hazeColor } = pixelLand;
+	const air = hazeColor
+		? mixed(labOf(hazeColor), night, (1 - bright) * 0.85)
+		: mixed(lowest, sky30, 0.9);
 	const add = (tones: TLab[], haze: number) => {
 		const far = HAZE[haze] * (0.55 + pixelLand.mist * 1.1);
 		ramps.push(
@@ -118,9 +122,15 @@ export const paletteOf = (
 		own.set("shoal 0", add(through(0.36, 0.93), 0));
 		own.set("bottom 0", add(through(0.72, 0.84), 0));
 	}
-	const things = new Map(
-		[...new Set(thingColors)].map((color) => [color, add(tonesOf(color), 0)] as const),
-	);
+	const things = new Map<string, TRamp>();
+	for (const { color, hazes } of thingColors) {
+		for (const haze of hazes) {
+			const name = `${color} ${haze}`;
+			if (!things.has(name)) {
+				things.set(name, add(tonesOf(color), haze));
+			}
+		}
+	}
 	return {
 		colors: all,
 		ramps,
@@ -133,7 +143,15 @@ export const paletteOf = (
 			}
 			return null;
 		},
-		rampOfColor: (color) => things.get(color) ?? LAND,
+		rampOfColor: (color, haze = 0) => {
+			for (let at = haze; at >= 0; at--) {
+				const ramp = things.get(`${color} ${at}`);
+				if (ramp !== undefined) {
+					return ramp;
+				}
+			}
+			return LAND;
+		},
 		lightness: all.map((color) => labOf(color)[0]),
 	};
 };

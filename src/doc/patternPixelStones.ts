@@ -239,16 +239,19 @@ interface IBank {
 	half: number;
 	seed: number;
 	unit: number;
+	/** How deep its bays are cut, 1 being as a rule. */
+	ruggedness: number;
 }
 
 /** A bank's first row at a column: a broad back that goes under the water at both ends. */
 export const bankTopAt =
-	({ x, y, half, seed, unit }: IBank, rows: number) =>
+	({ x, y, half, seed, unit, ruggedness }: IBank, rows: number) =>
 	(column: number) => {
 		const u = (column - x) / half;
 		const bay =
-			(waveOf(seed + 1, column / (unit * 0.13)) - 0.5) * 0.24 +
-			(waveOf(seed + 2, column / (unit * 0.045)) - 0.5) * 0.09;
+			((waveOf(seed + 1, column / (unit * 0.13)) - 0.5) * 0.24 +
+				(waveOf(seed + 2, column / (unit * 0.045)) - 0.5) * 0.09) *
+			ruggedness;
 		return Math.round(y + (rows - y) * clamp(Math.abs(u) ** 1.9 + bay, -0.12, 1.05));
 	};
 
@@ -261,7 +264,8 @@ export const paintBank = (
 		rows,
 		growth,
 		light,
-	}: { columns: number; rows: number; growth: number; light: number },
+		isStony,
+	}: { columns: number; rows: number; growth: number; light: number; isStony: boolean },
 ) => {
 	const { x, half, seed, unit } = bank;
 	const topAt = bankTopAt(bank, rows);
@@ -284,6 +288,11 @@ export const paintBank = (
 			// Gravel, a pixel or two at a time.
 			const grit = chanceOf(seed + 5, px >> 1, y);
 			tone += y >= top + wet * 2 ? (grit < 0.07 ? -1 : grit > 0.95 ? 1 : 0) : 0;
+			if (isStony && y >= top + wet) {
+				// Shingle: pale stones side by side, a dark chink between some.
+				const stone = chanceOf(seed + 6, (px + (y % 2)) >> 1, y);
+				tone = y < top + wet * 2 ? 2 : stone < 0.13 ? 2 : stone < 0.5 + (lie - 0.5) * 1.2 ? 4 : 5;
+			}
 			brush(px, y, "ground", clamp(tone, 0, 5));
 		}
 	}
@@ -299,7 +308,8 @@ export const paintBank = (
 	}).sort((a, b) => a.y - b.y);
 	for (const { px, y, i } of spots) {
 		// Grass keeps together, in the hollows.
-		const isGrass = bumpsOf(seed + 8, (px / unit) * 6, (y / unit) * 9) < 0.28 + growth * 0.4;
+		const isGrass =
+			!isStony && bumpsOf(seed + 8, (px / unit) * 6, (y / unit) * 9) < 0.28 + growth * 0.4;
 		if (isGrass && chanceOf(seed, i, 52) < 0.35 + growth * 0.5) {
 			const tall = unit * (0.018 + chanceOf(seed, i, 53) * 0.032);
 			paintTuft(brush, { x: px, y, tall, seed: seed + i * 7, blades: 4 + Math.floor(tall * 0.8) });

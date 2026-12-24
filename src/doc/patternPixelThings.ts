@@ -37,7 +37,15 @@ const thing = (rest: Partial<TPixelThing> & Pick<TPixelThing, "id" | "sort">): T
 	look: "auto",
 	count: 1,
 	people: 2,
+	moss: 0.5,
+	flowers: [{ id: "f1", amount: 0.4, color: null }],
 	color: null,
+	rockColor: null,
+	treeColor: null,
+	groundColor: null,
+	growth: null,
+	snowCover: null,
+	roughness: null,
 	isFlipped: false,
 	...rest,
 });
@@ -320,6 +328,9 @@ const SORT_NAMES: Record<TPixelThingSort, string> = {
 	rock: "Rock",
 	bank: "Bank",
 	reeds: "Reeds",
+	trunk: "Trunk",
+	branch: "Branch",
+	undergrowth: "Undergrowth",
 };
 
 export const pixelThingNameOf = ({
@@ -350,6 +361,7 @@ const LOOKS: Record<TPixelThingSort, [TPixelThing["look"], string][]> = {
 		["puffy", "Puffy"],
 		["flat", "Flat"],
 		["low", "Low"],
+		["slope", "On a slope"],
 	],
 	birds: [],
 	peak: [
@@ -367,6 +379,9 @@ const LOOKS: Record<TPixelThingSort, [TPixelThing["look"], string][]> = {
 		["pine", "Pine"],
 		["fir", "Fir"],
 		["tall", "Tall pine"],
+		["spruce", "Old spruce"],
+		["young", "Young spruce"],
+		["broad", "Broadleaf"],
 		["leafy", "Leafy"],
 		["palm", "Palm"],
 		["cactus", "Cactus"],
@@ -381,16 +396,28 @@ const LOOKS: Record<TPixelThingSort, [TPixelThing["look"], string][]> = {
 		["rowing", "Rowboat"],
 		["canoe", "Canoe"],
 	],
-	range: [],
+	range: [
+		["rocky", "Ridge"],
+		["massif", "Massif"],
+	],
 	hills: [],
-	shore: [],
+	shore: [
+		["flat", "Low"],
+		["headland", "Headland"],
+	],
 	rock: [
 		["sharp", "Sharp"],
 		["round", "Round"],
 		["rocky", "Broken"],
 	],
-	bank: [],
+	bank: [
+		["flat", "Sand"],
+		["stony", "Stones"],
+	],
 	reeds: [],
+	trunk: [],
+	branch: [],
+	undergrowth: [],
 };
 
 /** The looks a thing can have, the first the one it takes by itself. */
@@ -416,6 +443,9 @@ const SIZES: Record<TPixelThingSort, number> = {
 	rock: 0.16,
 	bank: 0.5,
 	reeds: 0.05,
+	trunk: 0.09,
+	branch: 0.4,
+	undergrowth: 0.12,
 };
 
 /** One more thing in a land, where it's clicked or where there's room for it. */
@@ -430,9 +460,13 @@ export const newPixelThing = (
 	const { horizon } = settings.pixelLand;
 	const down = isInSky(sort)
 		? horizon * 0.35
-		: ["peak", "range", "hills"].includes(sort)
-			? horizon - (sort === "range" ? 0.02 : 0.005)
-			: horizon + (1 - horizon) * 0.4;
+		: sort === "branch"
+			? 0.12
+			: ["trunk", "undergrowth"].includes(sort)
+				? 0.95
+				: ["peak", "range", "hills"].includes(sort)
+					? horizon - (sort === "range" ? 0.02 : 0.005)
+					: horizon + (1 - horizon) * 0.4;
 	const roomAt = (x: number) =>
 		Math.min(1, ...things.map((one) => Math.hypot(one.x - x, (one.y - down) * 0.7)));
 	const places = Array.from({ length: 9 }, (_, i) => 0.1 + i * 0.1);
@@ -470,12 +504,12 @@ export const sizeForTip = (
 
 /** Whether there's anything in a land that moves by itself: water, mist, a cloud, stars. */
 export const hasLife = (settings: TLandSettings) => {
-	const { fall, fallAmount, hour, mist, starAmount } = settings.pixelLand;
+	const { falls, hour, mist, starAmount } = settings.pixelLand;
 	const style = landStyleOf(settings.variant);
 	return (
 		hasWater(style) ||
 		(style === "forest" && mist > 0) ||
-		(fall !== "none" && fallAmount > 0) ||
+		falls.some(({ sort, amount }) => sort !== "none" && amount > 0) ||
 		hourOf(hour).stars * starAmount > 0 ||
 		thingsIn(settings).some((one) => ["cloud", "birds", "house"].includes(one.sort))
 	);

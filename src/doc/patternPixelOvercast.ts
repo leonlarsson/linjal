@@ -1,5 +1,6 @@
 import { clamp, lerp } from "#/lib/math";
 
+import { type TPatternOptions, throwOfId } from "./patternParts";
 import type { IScene } from "./patternPixelScene";
 import { SKY } from "./patternPixelScreen";
 import { bumpsField, chanceOf, waveOf } from "./patternPixelSprites";
@@ -22,17 +23,34 @@ const billowsField = (seed: number) => {
 	};
 };
 
+type TDeck = TPatternOptions["pixelLand"]["cloudDecks"][number];
+
 /** How light the cloud is at each pixel of the sky, in steps of the sky's colors. */
-export const overcastOf = (scene: IScene) => {
-	const { columns, horizon, unit, seed, hour, screen } = scene;
+export const overcastOf = (scene: IScene, { id, layering }: Pick<TDeck, "id" | "layering">) => {
+	const { columns, horizon, unit, hour, screen } = scene;
+	const seed = scene.seed + throwOfId(id) * 977;
 	const rows = horizon + 1;
 	const steps = screen.steps[SKY];
 	const heaps = new Float32Array(columns * rows);
 	const billows = billowsField(seed + 301);
+	// In layers they're long and thin, more so the farther off, with streaks of light between.
+	const streaks = bumpsField(seed + 305);
+	const wisps = bumpsField(seed + 306);
+	const lights = layering > 0 ? new Float32Array(columns * rows) : null;
 	for (let y = 0; y < rows; y++) {
 		// They're closer together the farther off, down by the horizon.
 		const far = 1 + (y / rows) * 0.9;
 		for (let x = 0; x < columns; x++) {
+			if (lights) {
+				const across = (x / unit) * far * lerp(2.1, 1.5, layering);
+				const down = (y / unit) * 3.4 * far * (1 + layering * (0.5 + (y / rows) * 1.5));
+				heaps[y * columns + x] = billows(across, down);
+				const streak =
+					streaks(across * 1.7, down * 1.5) * 0.65 + wisps(across * 5, down * 4) * 0.35;
+				const open = Math.max(streak - 0.56, 0) * (0.5 + (y / rows) * 1.3);
+				lights[y * columns + x] = layering * (open * 2.1 - 0.09);
+				continue;
+			}
 			heaps[y * columns + x] = billows((x / unit) * 2.1 * far, (y / unit) * 3.4 * far);
 		}
 	}
@@ -53,7 +71,7 @@ export const overcastOf = (scene: IScene) => {
 			);
 			const tone =
 				middle + (heap - 0.5) * 1.55 + (heap - under) * 2.2 + through * 0.42 * hour.bright;
-			level[at] = clamp(tone, 0.06, 1) * steps;
+			level[at] = clamp(tone + (lights ? lights[at] : 0), 0.06, 1) * steps;
 		}
 	}
 	return level;
@@ -66,8 +84,9 @@ const inPatches = (level: number, reach: number) => {
 };
 
 /** Cloud over a share of the sky, all of it at 1. */
-export const paintOvercast = (scene: IScene, clouds: Float32Array, share: number) => {
-	const { screen, columns, horizon, unit, seed } = scene;
+export const paintOvercast = (scene: IScene, clouds: Float32Array, { id, cover: share }: TDeck) => {
+	const { screen, columns, horizon, unit } = scene;
+	const seed = scene.seed + throwOfId(id) * 977;
 	const billows = billowsField(seed + 341);
 	for (let y = 0; y < Math.min(horizon + 1, screen.rows); y++) {
 		for (let x = 0; x < columns; x++) {
@@ -115,6 +134,37 @@ export const paintLowCloud = (
 			const shade = clamp(v, 0, 1) * 0.5 + (waveOf(seed + 5, at / (wide * 0.08)) - 0.5) * 0.3;
 			const own = clouds[row * columns + at];
 			screen.set(at, row, SKY, clamp(inPatches(own - shade, 0.26), 0, steps));
+		}
+	}
+};
+
+/** A long thin cloud that lies along a slope, higher up the one way than the other. */
+export const paintSlopeCloud = (
+	scene: IScene,
+	{ x, y, wide, seed, side }: { x: number; y: number; wide: number; seed: number; side: number },
+) => {
+	const { screen, columns, horizon } = scene;
+	const steps = screen.steps[SKY];
+	const billows = billowsField(seed);
+	const half = wide / 2;
+	const high = Math.max(wide * 0.06, 1.5);
+	for (let at = Math.max(Math.floor(x - half), 0); at < x + half && at < columns; at++) {
+		const u = (at - x) / half;
+		// Steepest in the middle, and level where it runs out at either end.
+		const middle = y - side * Math.sin(u * 1.5) * half * 0.44;
+		const full = (1 - u * u) ** 0.8 * (0.6 + waveOf(seed + 5, u * 2.4 + 9) * 0.8);
+		for (let row = Math.floor(middle - high * 2); row < middle + high * 2; row++) {
+			if (row < 0 || row >= horizon) {
+				continue;
+			}
+			const v = (row - middle) / high;
+			const rag = billows((at / wide) * 11, (row / wide) * 26) - 0.5;
+			const body = full - Math.abs(v) ** 1.6 * (v > 0 ? 0.75 : 0.5) + rag * 1.5 - 0.2;
+			if (body <= 0 || (body < 0.16 && screen.threshold(at, row) > body / 0.16)) {
+				continue;
+			}
+			const light = 0.78 + rag * 0.5 - v * 0.16;
+			screen.set(at, row, SKY, clamp(Math.round(light * steps), 1, steps));
 		}
 	}
 };

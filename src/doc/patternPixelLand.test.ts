@@ -55,7 +55,7 @@ describe("a Pixel land", () => {
 		const options = { ...land, box: boxOf(240, 135), size: 3 };
 		const { pixels, place } = paintPixelLand(options);
 		const { cell, columns, rows, left, top } = place;
-		const shown = new Uint8Array(columns * rows).fill(255);
+		const shown = new Uint16Array(columns * rows).fill(999);
 		for (const { points, stroke } of makePattern(options).shapes.slice(1)) {
 			const color = options.colors.indexOf((stroke.paint as { color: string }).color);
 			for (let i = 0; i < points.length; i += 2) {

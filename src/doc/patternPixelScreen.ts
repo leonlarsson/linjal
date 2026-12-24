@@ -65,7 +65,7 @@ export interface IScreen {
 	/** The threshold at a pixel, for what's mixed of two things and not of two tones. */
 	threshold: (x: number, y: number) => number;
 	/** Which of the pattern's colors each pixel is in the end. */
-	resolved: () => Uint8Array;
+	resolved: () => Uint16Array;
 }
 
 export const makeScreen = (
@@ -92,7 +92,7 @@ export const makeScreen = (
 			}
 		},
 		resolved: () => {
-			const colors = new Uint8Array(columns * rows);
+			const colors = new Uint16Array(columns * rows);
 			for (let y = 0, at = 0; y < rows; y++) {
 				for (let x = 0; x < columns; x++, at++) {
 					const of = ramp[at];
@@ -152,14 +152,14 @@ const LINE = { handleA: null, handleB: null, color: null, width: null, isHidden:
  * color under a dithered other is one long line, not a hundred short ones.
  */
 export const shapesOfPixels = (
-	pixels: Uint8Array,
+	pixels: Uint16Array,
 	place: IScreenPlace,
 	order: number[],
 	{ box, colors }: { box: TPatternOptions["box"]; colors: string[] },
 	groupId: string,
 ): TShape[] => {
 	const { cell, columns, rows, left, top } = place;
-	const rankOf = new Uint8Array(256);
+	const rankOf = new Uint16Array(colors.length);
 	order.forEach((color, rank) => {
 		rankOf[color] = rank;
 	});

@@ -810,9 +810,27 @@ const ItemFields = <T extends { id: string }>({
 }: IItemFieldsProps<T>) => {
 	const settings = all.filter((one) => !one.isLeftOut?.(item));
 	const fieldOf = (one: TOwnSetting<T>) => {
-		// A setting in a group of its own: `finish.gloss`.
-		const [first, second] = one.path.split(".");
+		// A setting in a group of its own: `finish.gloss`; or of the first in a list: `flowers.*.color`.
+		const [first, second, third] = one.path.split(".");
 		const held = item[first as keyof T];
+		if (second === "*" && third) {
+			const [own, ...others] = held as { id: string }[];
+			return own ? (
+				<OwnField
+					key={one.path}
+					setting={one}
+					value={own[third as "id"]}
+					off={one.whyOff?.(item) ?? whyOff?.(one.path) ?? null}
+					action={keyOf(
+						`${path}.${item.id}.${first}.${own.id}.${third}`,
+						`${name} ${one.name.toLowerCase()}`,
+					)}
+					onChange={(value) =>
+						onChange({ ...item, [first]: [{ ...own, [third]: value }, ...others] })
+					}
+				/>
+			) : null;
+		}
 		return (
 			<OwnField
 				key={one.path}

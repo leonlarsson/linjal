@@ -1098,7 +1098,36 @@ export const PIXEL_THING_SORTS = [
 	"rock",
 	"bank",
 	"reeds",
+	"trunk",
+	"branch",
+	"undergrowth",
 ] as const;
+
+/** What comes down over a Pixel land: one kind of it. */
+export const PixelFallSchema = z.object({
+	id: ItemIdSchema,
+	sort: z.enum(["none", "rain", "snow"]).default("none"),
+	/** How thickly it comes down. */
+	amount: z.number().min(0).max(1).default(0.4),
+});
+
+/** A deck of heavy cloud over a Pixel land. */
+export const PixelCloudDeckSchema = z.object({
+	id: ItemIdSchema,
+	/** How much of the sky it covers. */
+	cover: z.number().min(0).max(1).default(0),
+	/** How much it lies in layers, with light between them, and not in heaps. */
+	layering: z.number().min(0).max(1).default(0),
+});
+
+/** One kind of flower that stands in a thing's undergrowth. */
+export const PixelFlowerSchema = z.object({
+	id: ItemIdSchema,
+	/** How many of it there are. */
+	amount: z.number().min(0).max(1).default(0.4),
+	/** Its color, or null for the palest of the ground's. */
+	color: ColorSchema.nullable().default(null),
+});
 
 /** One thing in a Pixel land, where it stands: a moon, a cloud, a mountain, a grove, a boat. */
 export const PixelThingSchema = z.object({
@@ -1136,14 +1165,37 @@ export const PixelThingSchema = z.object({
 			"tall",
 			"wooded",
 			"sharp",
+			"spruce",
+			"young",
+			"broad",
+			"headland",
+			"massif",
+			"slope",
+			"stony",
 		])
 		.default("auto"),
 	/** How many stand together: a grove, a flock, a fleet. */
 	count: z.number().int().min(1).max(24).default(1),
 	/** How many people are in it: a canoe. */
 	people: z.number().int().min(0).max(4).default(2),
-	/** A color of its own, or null for what the land gives it. */
+	/** How much moss grows on it: a trunk near by. */
+	moss: z.number().min(0).max(1).default(0.5),
+	/** The flowers in it: undergrowth. */
+	flowers: z
+		.array(PixelFlowerSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [PixelFlowerSchema.parse({ id: "f1" })]),
+	/** What it's painted in: a boat's hull. */
 	color: ColorSchema.nullable().default(null),
+	/** What it's made of in a color of its own, where that isn't the land's; null is the land's. */
+	rockColor: ColorSchema.nullable().default(null),
+	treeColor: ColorSchema.nullable().default(null),
+	groundColor: ColorSchema.nullable().default(null),
+	/** How much grows on it, how far down its snow lies and how rugged it is; null is as the land. */
+	growth: z.number().min(0).max(1).nullable().default(null),
+	snowCover: z.number().min(0).max(1).nullable().default(null),
+	roughness: z.number().min(0).max(1).nullable().default(null),
 	/** It faces the other way. */
 	isFlipped: z.boolean().default(false),
 });
@@ -1163,9 +1215,14 @@ export const PixelLandSchema = z.object({
 	mist: z.number().min(0).max(1).default(0.3),
 	/** How far down from the summits the snow lies. */
 	snowCover: z.number().min(0).max(1).default(0.35),
-	/** What comes down from the sky, and how much of it. */
-	fall: z.enum(["none", "rain", "snow"]).default("none"),
-	fallAmount: z.number().min(0).max(1).default(0.4),
+	/** The color the air gives what's far off; null is the sky's own, low down. */
+	hazeColor: ColorSchema.nullable().default(null),
+	/** What comes down from the sky: the fields work the first. */
+	falls: z
+		.array(PixelFallSchema)
+		.max(4)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [PixelFallSchema.parse({ id: "f1" })]),
 	/** How many stars show once it's dark. */
 	starAmount: z.number().min(0).max(1).default(0.5),
 	/** How much grows on the land: none, a tree or two, a forest. */
@@ -1174,8 +1231,12 @@ export const PixelLandSchema = z.object({
 	waterStir: z.number().min(0).max(1).default(0.4),
 	/** How far out the bottom shows through water with a color of its own. */
 	clearness: z.number().min(0).max(1).default(0.5),
-	/** How much of the sky heavy cloud covers. */
-	overcast: z.number().min(0).max(1).default(0),
+	/** The heavy cloud over it, the farthest deck first: the fields work the first. */
+	cloudDecks: z
+		.array(PixelCloudDeckSchema)
+		.max(4)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [PixelCloudDeckSchema.parse({ id: "d1" })]),
 	/** A color of its own for what the land is made of; null for one of the land's colors. */
 	rockColor: ColorSchema.nullable().default(null),
 	treeColor: ColorSchema.nullable().default(null),

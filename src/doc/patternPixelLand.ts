@@ -1,13 +1,23 @@
 import { clamp, lerp, mod, TAU } from "#/lib/math";
 
 import { makeGroup } from "./makers";
-import { backdropOf, type IPatternMade, type TPatternOptions } from "./patternParts";
+import { backdropOf, type IPatternMade, type TPatternOptions, throwOfId } from "./patternParts";
 import { drawCanoe, type TCanoeInk } from "./patternPixelCanoe";
 import { paintFir, paintTallPine } from "./patternPixelConifers";
+import {
+	paintBranch,
+	paintBroadleaf,
+	paintSpruce,
+	paintTrunk,
+	paintUndergrowth,
+	paintYoungSpruce,
+	type TBark,
+} from "./patternPixelForest";
+import { headlandLines, paintHeadland, shoalOfHeadland } from "./patternPixelHeadland";
 import { hourOf, type IHour } from "./patternPixelHours";
 import { CLASS_INKS, type IMountain, mountainMap, outlineOf } from "./patternPixelMountains";
-import { overcastOf, paintLowCloud, paintOvercast } from "./patternPixelOvercast";
-import { paletteOf, type TLandPaint } from "./patternPixelPaints";
+import { overcastOf, paintLowCloud, paintOvercast, paintSlopeCloud } from "./patternPixelOvercast";
+import { paletteOf, type TLandPaint, TONES } from "./patternPixelPaints";
 import { paintHill, paintRange } from "./patternPixelRange";
 import {
 	brushOf,
@@ -82,7 +92,13 @@ import {
 	thingsAtDay,
 	turnOf,
 } from "./patternPixelTime";
-import { mirroredTone, paintColoredWater, swayAt, type TShoal } from "./patternPixelWater";
+import {
+	mirroredTone,
+	paintColoredWater,
+	stillnessOf,
+	swayAt,
+	type TShoal,
+} from "./patternPixelWater";
 
 /**
  * Pixel land: a landscape as pixel art. It's painted from the back to the front on a screen of
@@ -965,44 +981,57 @@ const waterRampsOf = ({ palette }: IScene) =>
 	);
 
 /** A pen that paints what stands in the water upside down under its foot too. */
-const mirrored = (scene: IScene, pen: TPen, foot: number, share = 1): TPen => {
+const mirrored = (scene: IScene, pen: TPen, foot: number | Int16Array, share = 1): TPen => {
 	const { seed, options, flow } = scene;
 	const { waterStir } = options.pixelLand;
 	const { palette, screen, columns, rows } = scene;
 	const water = waterRampsOf(scene);
-	/** How far aside each row under it is pushed, or null where the row is lost. */
+	const still = stillnessOf(waterStir);
+	/** How far aside each row of the picture is pushed, or null where the row is lost. */
 	const pushes: (number | null)[] = [];
-	const pushAt = (down: number) => {
+	/** Where a still water shows this by now, for what's nearer to go over. */
+	const seen = new Set<number>();
+	const pushAt = (row: number, down: number) => {
 		// Whole rows of it are lost between the waves, more the farther down.
-		const lost = (0.15 + waterStir * 0.6) * Math.min(down / 14, 1);
-		const luck = stirred(flow, 3, (again) => chanceOf(seed + again, foot + down, 93));
-		return luck < lost ? null : swayAt(scene, foot + down);
+		const lost = (0.15 + waterStir * 0.6) * Math.min(down / 14, 1) * (1 - still * 0.96);
+		const luck = stirred(flow, 3, (again) => chanceOf(seed + again, row, 93));
+		return luck < lost ? null : swayAt(scene, row);
 	};
 	return (x, y, tone) => {
 		pen(x, y, tone);
-		const down = Math.floor((foot - y) * share) + 1;
+		const own = typeof foot === "number" ? foot : foot[clamp(x, 0, columns - 1)];
+		const down = Math.floor((own - y) * share) + 1;
 		if (down < 1) {
 			return;
 		}
-		if (pushes[down] === undefined) {
-			pushes[down] = pushAt(down);
+		const row = own + down;
+		if (pushes[row] === undefined) {
+			// Along a shore a row is lost whole, however far under each column it is.
+			pushes[row] = pushAt(row, typeof foot === "number" ? down : 14);
 		}
-		const push = pushes[down];
+		const push = pushes[row];
 		if (push === null) {
 			return;
 		}
 		const [ramp, level] = tone;
-		const [px, py] = [x + push, foot + down];
+		const [px, py] = [x + push, row];
 		if (water.size > 0) {
+			const at = py * columns + px;
 			// Only water mirrors, not the sand that comes up through it.
-			if (px < 0 || px >= columns || py >= rows || !water.has(screen.ramp[py * columns + px])) {
+			if (px < 0 || px >= columns || py >= rows || !(water.has(screen.ramp[at]) || seen.has(at))) {
+				return;
+			}
+			if (still > 0.5) {
+				// A mirror shows things in their own colors, a shade deeper.
+				seen.add(at);
+				pen(px, py, [ramp, Math.max(level - 1, 0)]);
 				return;
 			}
 			const of = palette.ramps[ramp];
 			const light = palette.lightness[of[clamp(Math.round(level), 0, of.length - 1)]];
 			const isOwn = scene.thingRamps.has(ramp);
 			const held = screen.ramp[py * columns + px];
-			pen(px, py, isOwn ? [ramp, Math.max(level - 1, 0)] : [held, mirroredTone(light)]);
+			pen(px, py, isOwn ? [ramp, Math.max(level - 1, 0)] : [held, mirroredTone(light, still)]);
 			return;
 		}
 		pen(px, py, [ramp, Math.max(level - 1, 0)]);
@@ -1070,6 +1099,7 @@ const bankOf = (scene: IScene, thing: TPixelThing) => ({
 	half: thing.size * scene.unit,
 	seed: seedOfThing(scene, thing),
 	unit: scene.unit,
+	ruggedness: thing.roughness === null ? 1 : thing.roughness * 2,
 });
 
 const isShore = ({ sort, look }: TPixelThing) =>
@@ -1080,7 +1110,8 @@ const shoalsOf = (scene: IScene, standing: { thing: TPixelThing; foot: number }[
 	const { rows, columns } = scene;
 	return standing.flatMap(({ thing, foot }): TShoal[] => {
 		if (isShore(thing)) {
-			return [shoalOfShore(shoreOf(scene, thing, foot), columns)];
+			const shoalOf = thing.look === "headland" ? shoalOfHeadland : shoalOfShore;
+			return [shoalOf(shoreOf(scene, thing, foot), columns)];
 		}
 		if (thing.sort === "bank") {
 			const topAt = bankTopAt(bankOf(scene, thing), rows);
@@ -1091,6 +1122,22 @@ const shoalsOf = (scene: IScene, standing: { thing: TPixelThing; foot: number }[
 		return [];
 	});
 };
+
+/** Whether there's land at a place by now, and not water or air. */
+const groundIn = (scene: IScene) => {
+	const { columns, rows, screen } = scene;
+	const water = waterRampsOf(scene);
+	return (px: number, py: number) => {
+		if (px < 0 || py < 0 || px >= columns || py >= rows) {
+			return false;
+		}
+		const ramp = screen.ramp[py * columns + px];
+		return ramp !== SKY && !water.has(ramp);
+	};
+};
+
+/** The trees that are drawn for somebody standing right among them. */
+const isNearTree = (look: TPixelThing["look"]) => ["spruce", "young", "broad"].includes(look);
 
 /** What an alpine lake is made of, each painted with a brush for how far off it is. */
 const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: number): boolean => {
@@ -1103,7 +1150,10 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 	if (thing.sort === "range" || thing.sort === "hills") {
 		const long = { x, foot, tall, seed, depth, roughness: options.stray };
 		if (thing.sort === "range") {
-			paintRange(scene, { ...long, depth: Math.min(depth * 0.75, 0.4) });
+			const isMassif = thing.look === "massif";
+			const far = isMassif ? 0.35 : 0.75;
+			const range = { ...long, depth: Math.min(depth * far, 0.4) };
+			paintRange(scene, range, isMassif);
 		} else {
 			paintHill(
 				scene,
@@ -1115,14 +1165,29 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 	}
 	const plain: TPen = (px, py, tone) => scene.screen.set(px, py, ...tone);
 	const pen = layer.isWater ? mirrored(scene, plain, foot, 0.85) : plain;
-	const brushWith = (own: TPen) => brushOf(scene, Math.max(depth, 0.5), own);
+	const brushWith = (own: TPen) =>
+		brushOf(scene, thing.sort === "branch" ? 1 : Math.max(depth, 0.5), own);
 	if (isShore(thing)) {
-		paintShore(brushWith(pen), shoreOf(scene, thing, foot), columns);
+		const shore = shoreOf(scene, thing, foot);
+		if (thing.look === "headland") {
+			// Large as it is, it stands well off, and the air shows on it.
+			const off = clamp(
+				0.4 + ((foot - scene.horizon) / Math.max(rows - scene.horizon, 1)) * 0.9,
+				0.3,
+				1,
+			);
+			const { waterAt } = headlandLines(shore);
+			const lines = Int16Array.from({ length: columns }, (_, at) => waterAt(at));
+			paintHeadland(brushOf(scene, off, mirrored(scene, plain, lines, 0.85)), shore, columns);
+		} else {
+			paintShore(brushWith(pen), shore, columns);
+		}
 		return true;
 	}
 	if (thing.sort === "bank") {
 		const { growth } = options.pixelLand;
-		paintBank(brushWith(plain), bankOf(scene, thing), { columns, rows, growth, light });
+		const isStony = thing.look === "stony";
+		paintBank(brushWith(plain), bankOf(scene, thing), { columns, rows, growth, light, isStony });
 		return true;
 	}
 	const side = thing.isFlipped ? -1 : 1;
@@ -1130,15 +1195,7 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 		const look: TRockLook =
 			(["sharp", "rocky"] as const).find((one) => one === thing.look) ??
 			(thing.look === "auto" ? "sharp" : "round");
-		const water = waterRampsOf(scene);
-		// Over the water there's nothing for sand to lie on or shade to fall on.
-		const isGround = (px: number, py: number) => {
-			if (px < 0 || py < 0 || px >= columns || py >= rows) {
-				return false;
-			}
-			const ramp = scene.screen.ramp[py * columns + px];
-			return ramp !== SKY && !water.has(ramp);
-		};
+		const isGround = groundIn(scene);
 		for (let i = thing.count - 1; i >= 0; i--) {
 			const size = i === 0 ? tall : tall * (0.3 + chanceOf(seed, i, 4) * 0.35);
 			const at = Math.round((i % 2 ? 1 : -1) * Math.ceil(i / 2) * tall * 0.7);
@@ -1152,6 +1209,69 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 			const at = Math.round((chanceOf(seed, i, 1) - 0.5) * thing.count * tall * 0.9);
 			const blades = Math.round(6 + tall * 0.9);
 			paintTuft(brushWith(pen), { x: x + at, y: foot, tall, seed: seed + i, blades });
+		}
+		return true;
+	}
+	const isRooted = groundIn(scene)(clamp(x, 0, columns - 1), Math.min(foot + 1, rows - 1));
+	const near = { x, y: foot, tall, seed, light };
+	const soil = tonesAt(scene, 1, "ground");
+	// By itself bark is the darkest of the ground's color; in one of its own it's all its tones.
+	const lightest = thing.groundColor ? TONES - 1 : 2;
+	const barkWith =
+		(own: TPen): TBark =>
+		(px, py, tone) =>
+			own(px, py, soil(Math.min(tone, lightest)));
+	if (thing.sort === "undergrowth") {
+		const flowers = thing.flowers.map(({ amount, color }) => {
+			const petal = color ? scene.palette.rampOfColor(color) : null;
+			return {
+				amount,
+				bloom: (px: number, py: number, tone: number) =>
+					plain(px, py, petal === null ? soil(tone) : [petal, tone]),
+			};
+		});
+		paintUndergrowth(brushWith(plain), {
+			...near,
+			columns,
+			rows,
+			unit,
+			flowers,
+		});
+		return true;
+	}
+	if (thing.sort === "trunk") {
+		paintTrunk(brushWith(pen), near, { bark: barkWith(pen), moss: thing.moss, side, isRooted });
+		return true;
+	}
+	if (thing.sort === "branch") {
+		paintBranch(brushWith(plain), near, { bark: barkWith(plain), side });
+		return true;
+	}
+	if (thing.sort === "tree" && isNearTree(thing.look)) {
+		for (let i = 0; i < thing.count; i++) {
+			// The rest of a row to either side of the first, some behind it and some before.
+			const stray = (chanceOf(seed, i, 6) - 0.5) * tall * 0.2;
+			const at = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2) * tall * 0.46 + stray;
+			const size = i === 0 ? tall : tall * (0.5 + chanceOf(seed, i, 2) * 0.55);
+			const one = {
+				...near,
+				x: Math.round(x + at),
+				y: foot + Math.round((chanceOf(seed, i, 7) - 0.4) * tall * (i === 0 ? 0 : 0.12)),
+				tall: size,
+				seed: seed + i * 5,
+			};
+			if (thing.look === "spruce") {
+				paintSpruce(brushWith(pen), one, isRooted);
+			} else if (thing.look === "young") {
+				paintYoungSpruce(brushWith(pen), one, isRooted);
+			} else {
+				paintBroadleaf(brushWith(pen), one, {
+					bark: barkWith(pen),
+					moss: thing.moss,
+					side,
+					isRooted,
+				});
+			}
 		}
 		return true;
 	}
@@ -1351,13 +1471,12 @@ const paintStanding = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: n
 	}
 };
 
+type TFall = TPatternOptions["pixelLand"]["falls"][number];
+
 /** Rain or snow, over everything. */
-const paintFall = (scene: IScene) => {
-	const { screen, columns, rows, options, seed, unit, hour, flow } = scene;
-	const { fall, fallAmount } = options.pixelLand;
-	if (fall === "none" || fallAmount === 0) {
-		return;
-	}
+const paintFall = (scene: IScene, { id, sort: fall, amount: fallAmount }: TFall) => {
+	const { screen, columns, rows, unit, hour, flow } = scene;
+	const seed = scene.seed + throwOfId(id) * 977;
 	const steps = screen.steps[SKY];
 	const apart = Math.max(Math.round(unit / (10 + fallAmount * 22)), 3);
 	// They come in over the top and go out at the foot, a whole number of times a turn.
@@ -1405,6 +1524,9 @@ const standOn = (scene: IScene, layers: ILayer[], thing: TPixelThing) => {
 	if (thing.sort === "range" || thing.sort === "hills") {
 		return { thing, on: 0, foot: Math.min(wanted, scene.horizon) };
 	}
+	if (thing.sort === "branch") {
+		return { thing, on: layers.length - 1, foot: wanted };
+	}
 	const on = layers.reduce((nearest, layer, i) => (layer.top[x] <= wanted ? i : nearest), -1);
 	return on < 0 ? { thing, on: 0, foot: layers[0].top[x] } : { thing, on, foot: wanted };
 };
@@ -1425,6 +1547,44 @@ const litFromOf = (lights: IScene["lights"], day: number, unit: number): IScene[
 	return { rest: first.restX, now: now ?? first.x };
 };
 
+const PAINT_COLORS = { rock: "rockColor", tree: "treeColor", ground: "groundColor" } as const;
+
+/** The colors a thing has of its own, and how far off it can be, in steps of haze. */
+const colorsOfThing = (thing: TPixelThing) => {
+	const isFar = ["range", "hills", "peak"].includes(thing.sort);
+	const hazes = isFar ? [1, 2, 3] : [0, 1, 2];
+	const made = Object.values(PAINT_COLORS).map((key) => ({ color: thing[key], hazes }));
+	const painted = [thing.color, ...thing.flowers.map(({ color }) => color)];
+	return [...made, ...painted.map((color) => ({ color, hazes: [0] }))].flatMap(
+		({ color, hazes: own }) => (color ? [{ color, hazes: own }] : []),
+	);
+};
+
+/** The scene as a thing goes by it: with what it's made of, and how it is, where that's its own. */
+const sceneFor = (scene: IScene, thing: TPixelThing): IScene => {
+	const { options, palette } = scene;
+	const { growth, snowCover, roughness } = thing;
+	return {
+		...scene,
+		options: {
+			...options,
+			stray: roughness ?? options.stray,
+			pixelLand: {
+				...options.pixelLand,
+				growth: growth ?? options.pixelLand.growth,
+				snowCover: snowCover ?? options.pixelLand.snowCover,
+			},
+		},
+		palette: {
+			...palette,
+			rampOf: (paint, haze) => {
+				const own = paint in PAINT_COLORS ? thing[PAINT_COLORS[paint as "rock"]] : null;
+				return own ? palette.rampOfColor(own, haze) : palette.rampOf(paint, haze);
+			},
+		},
+	};
+};
+
 /** Everything there is to paint: the scene, its land from the back to the front, and its things. */
 const setOut = (options: TPatternOptions) => {
 	const { box, colors, seed, pixelLand } = options;
@@ -1435,12 +1595,7 @@ const setOut = (options: TPatternOptions) => {
 	const day = turnOf(pixelLand.dayShift);
 	const rest = thingsIn(options);
 	const hour = hourOf(day > 0 ? pixelLand.hour + day * 24 : pixelLand.hour);
-	const palette = paletteOf(
-		colors,
-		pixelLand,
-		hour,
-		rest.flatMap(({ color }) => (color ? [color] : [])),
-	);
+	const palette = paletteOf(colors, pixelLand, hour, rest.flatMap(colorsOfThing));
 	const screen = makeScreen(columns, rows, palette.ramps, pixelLand.ditherGrid);
 	const things = thingsAtDay(rest, { rows, horizon, unit, hour: pixelLand.hour, day });
 	const lights = [
@@ -1476,7 +1631,13 @@ const setOut = (options: TPatternOptions) => {
 	const standing = things
 		.filter((one) => !isInSky(one.sort))
 		.map((thing) => standOn(scene, layers, thing))
-		.sort((a, b) => a.on - b.on || a.foot - b.foot);
+		// A branch hangs before everything that stands.
+		.sort(
+			(a, b) =>
+				a.on - b.on ||
+				Number(a.thing.sort === "branch") - Number(b.thing.sort === "branch") ||
+				a.foot - b.foot,
+		);
 	scene.shoals = shoalsOf(scene, standing);
 	return { scene, place, palette, things, layers, standing };
 };
@@ -1490,7 +1651,7 @@ export const standsOf = (options: TPatternOptions): Map<string, number> => {
 /** The picture, pixel by pixel: which of the colors each one has. */
 export const paintPixelLand = (options: TPatternOptions) => {
 	const { scene, place, palette, things, layers, standing } = setOut(options);
-	const { overcast } = options.pixelLand;
+	const decks = options.pixelLand.cloudDecks.filter(({ cover }) => cover > 0);
 	paintSky(scene);
 	paintShooting(scene);
 	scene.bare = scene.screen.level.slice();
@@ -1502,12 +1663,17 @@ export const paintPixelLand = (options: TPatternOptions) => {
 		}
 	};
 	inTurn(["sun", "moon"], paintSun);
-	const isLow = ({ sort, look }: TPixelThing) => sort === "cloud" && look === "low";
+	const isLow = ({ sort, look }: TPixelThing) =>
+		sort === "cloud" && (look === "low" || look === "slope");
 	const lows = things.filter(isLow);
-	const heaps = overcast > 0 || lows.length > 0 ? overcastOf(scene) : null;
-	if (heaps && overcast > 0) {
-		paintOvercast(scene, heaps, overcast);
-	}
+	const painted = decks.map((deck) => {
+		const heaps = overcastOf(scene, deck);
+		paintOvercast(scene, heaps, deck);
+		return heaps;
+	});
+	// Cloud lying low is of the nearest deck, or by itself under a clear sky.
+	const heaps =
+		lows.length > 0 ? (painted.at(-1) ?? overcastOf(scene, { id: "d1", layering: 0 })) : null;
 	for (const thing of things) {
 		if (thing.sort === "cloud" && !isLow(thing)) {
 			paintCloud(scene, thing);
@@ -1519,7 +1685,7 @@ export const paintPixelLand = (options: TPatternOptions) => {
 		const isFar = ({ thing }: (typeof here)[number]) => ["range", "peak"].includes(thing.sort);
 		const paintAll = (some: typeof here) => {
 			for (const { thing, foot } of some) {
-				paintStanding(scene, thing, layer, foot);
+				paintStanding(sceneFor(scene, thing), thing, layer, foot);
 			}
 		};
 		if (i > 0 || !heaps) {
@@ -1529,17 +1695,26 @@ export const paintPixelLand = (options: TPatternOptions) => {
 		// Low cloud lies on the mountains, behind the hills.
 		paintAll(here.filter(isFar));
 		for (const thing of lows) {
-			paintLowCloud(scene, heaps, {
+			const cloud = {
 				x: thing.x * scene.columns,
 				y: thing.y * scene.rows,
 				wide: thing.size * scene.unit,
 				seed: seedOfThing(scene, thing),
-			});
+			};
+			if (thing.look === "slope") {
+				paintSlopeCloud(scene, { ...cloud, side: thing.isFlipped ? -1 : 1 });
+			} else {
+				paintLowCloud(scene, heaps, cloud);
+			}
 		}
 		paintAll(here.filter((one) => !isFar(one)));
 	});
 	inTurn(["birds"], paintBirds);
-	paintFall(scene);
+	for (const fall of options.pixelLand.falls) {
+		if (fall.sort !== "none" && fall.amount > 0) {
+			paintFall(scene, fall);
+		}
+	}
 	return { pixels: scene.screen.resolved(), place, palette };
 };
 

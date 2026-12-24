@@ -34,6 +34,22 @@ export const rangeTops = (columns: number, { x, foot, tall, seed, roughness }: I
 		);
 	});
 
+/** One great mountain: a broken summit, and long shoulders that run down to nothing at either side. */
+const massifTops = (columns: number, { x, foot, tall, seed, roughness }: ILong) =>
+	Int16Array.from({ length: columns }, (_, at) => {
+		const u = (at - x) / tall;
+		const away = Math.abs(u) / (u < 0 ? 2.15 : 1.9);
+		const slope = clamp(1 - away, 0, 1);
+		const shoulder = (waveOf(seed + 1, u * 1.6 + 20) - 0.5) * 0.2 * Math.min(slope * 3, 1);
+		// Bare rock is broken, and the woods lower down lie smooth on it.
+		const teeth =
+			(ridged(waveOf(seed + 2, u * 3.3 + 40)) - 0.5) * 0.2 +
+			(ridged(waveOf(seed + 3, u * 8.3 + 80)) - 0.5) * 0.1 +
+			(ridged(waveOf(seed + 4, u * 19 + 160)) - 0.5) * 0.05;
+		const rise = slope ** 0.92 * (0.97 + shoulder) + teeth * slope ** 2 * (0.4 + roughness * 0.9);
+		return slope <= 0 ? foot + 1 : Math.round(foot - tall * clamp(rise, 0, 1.2));
+	});
+
 /** Lone pixels given to what's round them, so rock is planes and not noise. */
 const cleaned = (map: Uint8Array, wide: number, rows: number) => {
 	for (let y = 1; y < rows - 1; y++) {
@@ -51,11 +67,11 @@ const cleaned = (map: Uint8Array, wide: number, rows: number) => {
 };
 
 /** A rugged range: buttresses and gullies lit from one side, snow left in the gullies. */
-export const paintRange = (scene: IScene, range: ILong) => {
+export const paintRange = (scene: IScene, range: ILong, isMassif = false) => {
 	const { screen, columns, rows, options } = scene;
 	const { foot, tall, seed, depth, roughness } = range;
 	const { snowCover, growth } = options.pixelLand;
-	const tops = rangeTops(columns, range);
+	const tops = (isMassif ? massifTops : rangeTops)(columns, range);
 	const first = Math.max(
 		tops.reduce((least, top) => Math.min(least, top), foot),
 		0,
@@ -90,7 +106,7 @@ export const paintRange = (scene: IScene, range: ILong) => {
 	for (let x = 0; x < columns; x++) {
 		const light = lightAt(scene, x);
 		const patch = waveOf(seed + 33, (x / tall) * 2.1);
-		for (let row = Math.max(tops[x] - first, 0); row < high; row++) {
+		for (let row = Math.max(tops[x] - first, 0); row < high && tops[x] <= foot; row++) {
 			const at = row * wide + x + 1;
 			const t = (first + row - tops[x]) / tall;
 			const across = (rock[at + 1] - rock[at - 1]) * -light;
@@ -125,7 +141,8 @@ export const paintRange = (scene: IScene, range: ILong) => {
 			const climb = (foot - y) / tall;
 			const line = 0.16 + growth * 0.3 + (lines((x / tall) * 3.4, climb * 3) - 0.5) * 0.5;
 			if (own !== 7 && climb < line && rock[row * wide + x + 1] > 0.55) {
-				screen.set(x, y, ...green(own > 3 ? 2 : 1));
+				// Its folds show through the woods on one great mountain.
+				screen.set(x, y, ...green(isMassif ? own - 1 : own > 3 ? 2 : 1));
 				continue;
 			}
 			if (own === 7) {

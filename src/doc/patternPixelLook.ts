@@ -10,12 +10,12 @@ interface IPixelColors {
 	/** How much snow goes with them. */
 	snowCover?: number;
 	/** What the land is made of, where that isn't all one row of colors. */
-	landColors?: TLandColors;
+	landColors?: Partial<TLandColors>;
 }
 
 export type TLandColors = Pick<
 	TPattern["pixelLand"],
-	"rockColor" | "treeColor" | "waterColor" | "groundColor"
+	"rockColor" | "treeColor" | "waterColor" | "groundColor" | "hazeColor"
 >;
 
 /** All of them on Auto: the land is in one row of colors. */
@@ -24,6 +24,7 @@ export const NO_LAND_COLORS: TLandColors = {
 	treeColor: null,
 	waterColor: null,
 	groundColor: null,
+	hazeColor: null,
 };
 
 const PIXEL_COLORS: IPixelColors[] = [
@@ -179,8 +180,13 @@ export const pixelLandLook = <T extends TThrown>(thrown: T, random: () => number
 			horizon: share(0.55, 0.68),
 			mist: share(0.15, 0.55),
 			snowCover: isWinter ? (set.snowCover ?? 1) : isSnowy ? 0.85 : share(0.15, 0.4),
-			fall: isSnowy ? "snow" : isWet ? "rain" : "none",
-			fallAmount: share(0.15, 0.35),
+			falls: [
+				{
+					id: "f1",
+					sort: isSnowy ? "snow" : isWet ? "rain" : "none",
+					amount: share(0.15, 0.35),
+				} as const,
+			],
 			starAmount: share(0.35, 0.75),
 			growth: share(0.35, 0.8),
 			waterStir: share(0.2, 0.6),
@@ -197,7 +203,9 @@ export const pixelLandLook = <T extends TThrown>(thrown: T, random: () => number
 		pixelLand: {
 			...look.pixelLand,
 			horizon: share(0.38, 0.5),
-			overcast: pick([0, 0.45, 1, 1]),
+			cloudDecks: [
+				{ id: "d1", cover: pick([0, 0.45, 1, 1]), layering: random() < 0.4 ? share(0.4, 0.9) : 0 },
+			],
 			clearness: share(0.35, 0.75),
 			growth: share(0.6, 0.95),
 			ditherGrid: "fine",

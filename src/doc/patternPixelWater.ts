@@ -68,10 +68,18 @@ const stonesField = (seed: number) => {
 	};
 };
 
+/** How light a mirror's own tone is for what it shows: more light and dark than water in waves has. */
+const mirrorOf = (lightness: number) => 0.5 + (lightness - 0.36) * 6.6;
+
+/** How near to a mirror the water is, from 0 where it's stirred to 1. */
+export const stillnessOf = (waterStir: number) => clamp((0.25 - waterStir) / 0.25, 0, 1);
+
 export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 	const { screen, columns, rows, horizon, options, seed, unit, flow, palette } = scene;
 	const { waterStir, clearness } = options.pixelLand;
 	const deep = Math.max(rows - horizon, 1);
+	// Hardly stirred, it's a mirror.
+	const still = stillnessOf(waterStir);
 	const ramps = {
 		far: palette.rampOf("water", 1) ?? SKY,
 		near: palette.rampOf("water", 0) ?? SKY,
@@ -100,12 +108,16 @@ export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 			held[x] = sum / 5;
 		}
 		// It holds less of what's over it the steeper it's looked down into.
-		const mirrors = lerp(0.62, 0.3, near ** 0.7);
+		const mirrors = lerp(0.62, 0.3, near ** 0.7) + still * 0.32;
 		const squat = y * lerp(0.9, 0.42, near);
 		for (let x = 0; x < columns; x++) {
 			const lie = lies(x / (unit * 0.34), y / (unit * 0.075));
 			const ripple = stirred(flow, 2, (again) => (again === 0 ? ripples : others)(x / long, squat));
-			let tone = lerp(2.3, 0.2 + held[x] * 4, mirrors) - 1 + (lie - 0.5) * 1.3 + near * 2;
+			let tone =
+				lerp(2.3, lerp(0.2 + held[x] * 4, mirrorOf(held[x]), still), mirrors) -
+				(1 - still * 0.9) +
+				(lie - 0.5) * 1.3 * (1 - still * 0.75) +
+				near * 2 * (1 - still * 0.6);
 			if (y > horizon + 1) {
 				tone += ripple > 0.93 - waterStir * 0.16 ? 1 : ripple < 0.05 + waterStir * 0.13 ? -1 : 0;
 			}
@@ -147,4 +159,9 @@ export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 };
 
 /** What a pixel standing over the water looks like in it: in the water's own tones, and darker. */
-export const mirroredTone = (lightness: number) => clamp(Math.round(lightness * 4.6 - 0.5), 1, 4);
+export const mirroredTone = (lightness: number, still: number) =>
+	clamp(
+		Math.round(lerp(lightness * 4.6 - 0.5, mirrorOf(lightness) - 0.5, still)),
+		still > 0 ? 0 : 1,
+		4,
+	);
