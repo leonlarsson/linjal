@@ -47,6 +47,7 @@ const MOVING = {
 	spiral: { crf: 37 },
 	vortex: { crf: 34 },
 	portal: {},
+	descent: { crf: 39 },
 	ribbons: { crf: 31 },
 	rotor: { across: 86, crf: 34 },
 	dial: { across: 72, crf: 39 },

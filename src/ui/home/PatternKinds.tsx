@@ -29,12 +29,12 @@ export const PatternKinds = () => (
 		</div>
 
 		<ul className={styles.kinds}>
-			{SHOWN_KINDS.map(({ kind, seed }) => (
-				<li key={`${kind}-${seed}`}>
-					<PatternLink className={styles.tile} picture={() => pictureOfKind({ kind, seed })}>
+			{SHOWN_KINDS.map((shown) => (
+				<li key={`${shown.kind}-${shown.seed}`}>
+					<PatternLink className={styles.tile} picture={() => pictureOfKind(shown)}>
 						<span className={styles.kindPicture}>
 							<img
-								src={PICTURES[`./pictures/kinds/${kind}-${seed}.webp`]}
+								src={PICTURES[`./pictures/kinds/${shown.kind}-${shown.seed}.webp`]}
 								width={720}
 								height={450}
 								alt=""
@@ -44,7 +44,7 @@ export const PatternKinds = () => (
 							/>
 						</span>
 
-						<span className={styles.name}>{patternKindOf(kind).name}</span>
+						<span className={styles.name}>{patternKindOf(shown.kind).name}</span>
 					</PatternLink>
 				</li>
 			))}

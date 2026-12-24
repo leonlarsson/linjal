@@ -38,6 +38,7 @@ export const MOVING_PIECES: IStartPiece[] = [
 	{ id: "rotor", ground: "#0d0d0c", ink: "#ffd60a" },
 	{ id: "dial", ground: "#0b0c0e", ink: "#c6f432" },
 	{ id: "wildfire", ground: "#0a0306", ink: "#ffb347" },
+	{ id: "descent", ground: "#0d0a1c", ink: "#ff3d81" },
 ];
 
 /** The ones that stand still, each in another throw at each visit. */
@@ -174,22 +175,21 @@ export const patternsOfVisit = (): IPatternsOfVisit => {
 interface IShownKind {
 	kind: TPatternKind;
 	seed: number;
+	/** The version of the generator it's thrown from, so what's added later doesn't change it. */
+	asOf: number;
 }
 
 /** Kinds to press further down the page, each a throw picked by eye. */
 export const SHOWN_KINDS: IShownKind[] = [
-	{ kind: "contours", seed: 4 },
-	{ kind: "heatmap", seed: 4 },
-	{ kind: "cubes", seed: 6 },
-	{ kind: "arches", seed: 2 },
-	{ kind: "nuIndustrial", seed: 2 },
-	{ kind: "waves", seed: 2 },
-	{ kind: "splinters", seed: 7 },
-	{ kind: "truchet", seed: 4 },
+	{ kind: "contours", seed: 4, asOf: 8 },
+	{ kind: "heatmap", seed: 4, asOf: 8 },
+	{ kind: "cubes", seed: 6, asOf: 8 },
+	{ kind: "arches", seed: 2, asOf: 8 },
+	{ kind: "nuIndustrial", seed: 2, asOf: 8 },
+	{ kind: "waves", seed: 2, asOf: 8 },
+	{ kind: "splinters", seed: 7, asOf: 8 },
+	{ kind: "opArt", seed: 11, asOf: 9 },
 ];
 
-/** The version of the generator they're thrown from, so what's added later doesn't change them. */
-const THROWN_AS_OF = 8;
-
-export const pictureOfKind = ({ kind, seed }: IShownKind) =>
-	pictureAcross(randomPattern(seed, kind, THROWN_AS_OF), { width: 960, height: 600 });
+export const pictureOfKind = ({ kind, seed, asOf }: IShownKind) =>
+	pictureAcross(randomPattern(seed, kind, asOf), { width: 960, height: 600 });
