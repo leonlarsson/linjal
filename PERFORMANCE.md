@@ -75,6 +75,7 @@ Mona Lisa and Spotlights play about as before: their glows really do change ever
 
 7. **`lightReachOf()` searched every shape for every shape,** for every shape, even ones that aren't lights (4.8 ms a frame on Neon Street). *Now:* the reaches are worked out once per shapes array (a `WeakMap`), and only for spotlights.
 8. **`pathOfGroup()` searched the groups list at every step.** *Now:* groups are found by id through an index kept per frozen groups array.
+13. **The surfaces of every shape were found, also of one that fills none.** A Guilloche is thousands of points in lines that cross everywhere, and finding the areas between them took twice as long as the rest of its display list. *Now:* `topologyOf()` finds surfaces when they're first asked for, and the display list asks only for a shape with a fill.
 
 ### Per change: the interface
 

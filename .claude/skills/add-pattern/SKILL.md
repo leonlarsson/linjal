@@ -44,7 +44,7 @@ Don't stop at the first version that works. Don't ask permission for every step 
 
 ## Placing on the picture
 
-A heat map's hotspots, Ridgelines' peaks, valleys, suns and moons, the shapes in One line, and Op art's warps and tunnels are added by a click on the picture and dragged there. It turns a pattern someone was given into one they made. So for every new kind, and every new list in an old one, ask: **what in this picture would someone want to take hold of?** Anything with a place counts: a landmark, a light, a bulge, a patch, the middle that rays come from. A kind with nothing to take hold of should have a reason for it (an even tiling, say).
+A heat map's hotspots, Ridgelines' peaks, valleys, suns and moons, the shapes in One line, Op art's warps and tunnels, and a guilloche's rosettes and ribbons are added by a click on the picture and dragged there. It turns a pattern someone was given into one they made. So for every new kind, and every new list in an old one, ask: **what in this picture would someone want to take hold of?** Anything with a place counts: a landmark, a light, a bulge, a patch, the middle that rays come from. A kind with nothing to take hold of should have a reason for it (an even tiling, say).
 
 - **It's a list with places,** each item with an `x` and a `y` from 0 to 1 inside the margin. Put it in `placedListsOf()` and it has all of this from there: Place on picture beside its Add button, handles with the numbers its rows have, the bar over the picture that says what a click does, picking one here and there at once, Delete, Escape and Done. Extend that where it falls short. Never build a second one.
 - **What a click adds is what the bar says it adds.** Where it could be more than one thing (a peak or a valley), they're in `adds`, chosen in that bar. Each says it in the word someone would use.
@@ -137,6 +137,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - **Some faults are in the math, so look for that first.** A checkerboard that runs into two far ends has to part somewhere between them, however it's laid. Hiding that place never quite worked; a twist, which sweeps it into the look, did.
 - A width given as a share of the room there is can't collide, whatever else is turned up. One in px can.
 - Flatten curves by how much they turn, not into a fixed number of pieces. One example went from 10 MB of path to 1.4 MB with no visible change.
+- **A curve with a formula is fitted, not sampled.** Put points at its crests and at even steps between, take the slope there for the handles, and count how few keep it within a tenth of a px. Guilloche went to a third of its points that way with nothing to see. Where a thing falls into like parts, trace one and turn it.
+- **Compose for the picture's shape, never crop.** Look at every style at 16:9, 9:16 and 1:1. What's laid out for a wide picture can lie along a tall one's longer side, but then everything that asks where a part is (a handle, a click, how large it is) has to go through the same way there and back. Test that a part lands where it was clicked in all three.
+- **Many fine lines are judged at three sizes:** a tile, the page and full size. Lines closer than about three of their own widths close up to a tint in a tile, which can be right behind and never in front.
 - Round what's worked out before it's kept (`14.000000000002` is another drawing to a fingerprint), and divide by the number that hasn't been rounded, or a share comes out just over 1.
 
 **Settings**
@@ -147,6 +150,7 @@ Links are public and other apps make them, so what's in the data now stays.
 - Labels cut short in a row of choices: look at the panel at its default width.
 - **Settings thrown each by itself fight one another** when a kind has many looks: a pulse needs a dark ground, a shape a fine line. Throw a whole look and move about within it (`withOneLineLook()` in `doc/patternOneLineLooks.ts`), and check that what's drawn can be read on its ground.
 - A list the panel can add to is an entry in `ITEM_LISTS` (`doc/patternOwnSettings.ts`), and one with places in `placedListsOf()` too, which gives it handles on the picture. A new item should show at once beside what's there. A throw leaves alone what was added by hand (`withOwnListsOf()`).
+- **One more is another one.** A rosette added by a click was first a small copy of the one there, and added nothing. Deal what's added its own design, colors and count from the seed and its id, never what's just beside it, and as large as there's room for. The bar's names say what a click does with the thing in hand (Bend), not what the list is called.
 - **A greyed setting says what to do in words that are on the screen:** the label of the setting it waits for, as it's written there, and where that is when it isn't right beside it. "Turn up Broad pen first or set Runs to Place" sent someone looking for two things by names they had never seen. Better still, put a setting right under the one it needs; and in a kind with many, leave out what does nothing yet (`leavesOutUnused`, `isLeftOut`) and test that what's left out really does nothing.
 - **A long panel hides its best settings.** Fold the groups a new pattern doesn't use (`isFoldedAtFirst`), with what's on in them in the header; put what only motion uses under Animate (`isForMotion`); and cut what hardly changes the picture.
 - Reuse the shared line settings where they mean the same. Where the kind's own setting takes the place of one, gray that one with a reason naming the other.
@@ -167,6 +171,8 @@ Links are public and other apps make them, so what's in the data now stays.
 - Something that moves at a speed of its own takes a whole number, kept out of keyframes (`LEFT_OUT` in `doc/animatable.ts`), or its loop has a jump.
 - Colors in steps show as bands when looked at closely, a pulse's fading tail above all. Zoom in before settling how many steps there are.
 - Whole turns are sums of fractions: `(1 / 3) * 3` can come out just under 1. Whatever is all but done counts as done.
+- **Parts that turn against each other are looked at a dozen moments through the loop, close up,** and at both ends of whatever else moves them. Rings that overlap neatly in the still open a gap where their petals pass each other, and a round thing made of like parts closes only by a whole one of what is truly alike, its strands counted too: at another size there may be no room for even ones.
+- A light that passes over lines is read on a dark ground as a glow, and on paper only as the paper's own color laid thinly over them. Try both, it isn't one setting.
 - Moving frames cost what they draw. Where a change draws two pictures over each other, draw the lower only while it shows.
 
 **Tests and checks**
