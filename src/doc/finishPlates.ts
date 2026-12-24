@@ -14,6 +14,7 @@ import {
 
 import type { IDrawGroup, IDrawItem, IDrawLayer, IPrint } from "./displayList";
 import { boxPath, filled, grownBox, type IFinishSheet, laid, sheetCut } from "./finishParts";
+import { BARE_GROUND } from "./finishReading";
 import type { TResolvedPaint } from "./paint";
 import type { TFinish, TGradientStop } from "./schema";
 
@@ -213,9 +214,6 @@ const curveOf = (share: number, paper: number, isDark: boolean): number[] =>
 
 /** The most plates there are for a picture's own colors: past that, three inks make them all. */
 const MOST_PLATES = 8;
-
-/** Less of a picture bare than this is the hairlines between its cells and not a ground. */
-const BARE_GROUND = 0.05;
 
 /**
  * The paper for a picture: its own ground where that can be paper, or what's seen between its marks

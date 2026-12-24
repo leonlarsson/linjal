@@ -4,6 +4,7 @@ import { makePattern, type TPatternOptions } from "#/doc/patterns";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 
 import { renderToCanvas } from "./drawCanvas";
+import { type IFrameWork, type IMadeFrame, makeFrame } from "./patternFrame";
 import { drawVariation, type IVariationPicture } from "./variationPicture";
 import type { IPoolReply, IPoolRequest } from "./workerPool";
 
@@ -35,7 +36,8 @@ export interface ISwatchWork {
 	scale: number;
 }
 
-export type TPictureWork = IVariationWork | IFileWork | ISwatchWork;
+/** What a pool is asked to make: one of those, or a frame of a pattern that plays (`patternFrame.ts`). */
+export type TPictureWork = IVariationWork | IFileWork | ISwatchWork | IFrameWork;
 
 export const makeVariation = ({ picture, width }: IVariationWork): Promise<IVariationPicture> =>
 	drawVariation(picture, width);
@@ -65,7 +67,7 @@ export const makeSwatch = ({ options, scale }: ISwatchWork): Promise<ImageBitmap
 	return createImageBitmap(renderToCanvas(list, scale));
 };
 
-type TMadePicture = IVariationPicture | Blob | ImageBitmap;
+type TMadePicture = IVariationPicture | Blob | ImageBitmap | IMadeFrame;
 
 /** Makes one, and says which parts of it are handed to the page instead of copied. */
 const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]> => {
@@ -79,6 +81,10 @@ const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]>
 		case "swatch": {
 			const image = await makeSwatch(work);
 			return [image, [image]];
+		}
+		case "frame": {
+			const frame = await makeFrame(work);
+			return [frame, [frame.image]];
 		}
 	}
 };

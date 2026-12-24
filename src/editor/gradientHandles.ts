@@ -1,5 +1,5 @@
 import { surfaceProperty } from "#/doc/animatable";
-import { type IPosedShape, paintBoxOf, sceneOf } from "#/doc/displayList";
+import { type IPosedShape, paintBoxOf } from "#/doc/displayList";
 import { gradientAxisOf, isGradient, type TGradientPaint } from "#/doc/paint";
 import { poseShape } from "#/doc/pose";
 import type { TPaint, TShape } from "#/doc/schema";
@@ -7,6 +7,7 @@ import { keepOnHotReload } from "#/lib/hot";
 import { applyMatrix, type IBounds, type TVec } from "#/lib/math";
 
 import { writeAnimated } from "./animate";
+import { sceneShown } from "./shown";
 import { editor, shapeById } from "./store";
 
 /**
@@ -97,7 +98,7 @@ export interface IGradientGeometry {
 
 /** The shape as posed and the box its paint spans; what's needed to place a gradient that isn't one yet. */
 export const boxOfTarget = (state: TState, target: IGradientTarget) => {
-	const posed = sceneOf(state.doc, state.time).byId.get(target.shapeId);
+	const posed = sceneShown(state).byId.get(target.shapeId);
 	const shown = shownOf(state, target.shapeId);
 	if (!posed || !shown) {
 		return null;

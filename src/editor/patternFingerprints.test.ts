@@ -1445,15 +1445,20 @@ const FINGERPRINTS: Record<string, string> = {
 	"ridgelines range slab, land filled with flat": "7884a1f0a00a8a93",
 	"ridgelines islands slab, land filled with none": "ae97dff2ef4fdbaa",
 	"ridgelines islands slab, land filled with flat": "1071d6f5497e3593",
-	"ridgelines.waves height 0.7": "cb22798a8edcf6cd",
-	"ridgelines.waves length 2.82": "db7a4a4bb01f4736",
-	"ridgelines.waves place 0.7": "2bdf903c1d3dcebc",
+	"ridgelines.waves height 1.4": "e084b4275d9e7fa6",
+	"ridgelines.waves length 2.82": "172bae74b72c85ed",
+	"ridgelines.waves place 0.7": "633f81772b28cc61",
 	"ridgelines.rims width 8.4": "3a28220d86c9802a",
 	"ridgelines.rims offset 0.21": "f42ca05f17f514d7",
 	"ridgelines.rims drop 0.7": "b100f7c69b61d3d1",
 	"ridgelines.rims tone 0.7": "0c62b92871115bef",
 	"ridgelines.rims opacity 0.7": "b2471f5e453d70fd",
-	"ridgelines.waves turns 48": "bd6ac871f810230e",
+	"ridgelines.waves angle 72": "bfb3d49b196cac91",
+	"ridgelines.waves x 0.7": "4ab10c01046d3743",
+	"ridgelines.waves y 0.7": "9b71a66a9ef61bf6",
+	"ridgelines.waves width 4.23": "d5482f806b07d7c5",
+	"ridgelines.waves depth 4.23": "d843f037da35bfac",
+	"ridgelines.waves turns 48": "b9386be62359f0bc",
 	"ridgelines.landforms waveShare 0.7": "7722c3a2e59b0330",
 	"nuIndustrial sheet full 2": "4fc9927f3338f147",
 	"nuIndustrial sheet full 77": "8f46b27cdaa52a58",
@@ -1743,7 +1748,7 @@ const FINGERPRINTS: Record<string, string> = {
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 14;
+const FINGERPRINTS_VERSION = 15;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -3197,13 +3202,6 @@ const VERSION_12_GRIDS: [number, string][] = [
 	[99, "3e5277199471fe33"],
 ];
 
-/** Grids of version 13 links, as they drew then: before Botanical. */
-const VERSION_13_GRIDS: [number, string][] = [
-	[1, "acb6b2bbd05dc1a0"],
-	[7, "f16cf61f39ab5e9d"],
-	[99, "5650a15bf5fe9caa"],
-];
-
 /** Grids of version 8 links, as they drew then: with One line, before Op art. */
 const VERSION_8_GRIDS: [number, string][] = [
 	[1, "9df68e7047a1a0f4"],
@@ -3216,6 +3214,53 @@ const VERSION_9_GRIDS: [number, string][] = [
 	[1, "c6a7737ad570b907"],
 	[7, "54d6e49d49ba844b"],
 	[99, "523f09963ea56830"],
+];
+
+/** Grids of version 13 links, as they drew then: with Engraving, before Botanical. */
+const VERSION_13_GRIDS: [number, string][] = [
+	[1, "acb6b2bbd05dc1a0"],
+	[7, "f16cf61f39ab5e9d"],
+	[99, "5650a15bf5fe9caa"],
+];
+
+/** Grids of version 14 links, as they drew then: the same kinds as version 13. */
+const VERSION_14_GRIDS: [number, string][] = [
+	[1, "acb6b2bbd05dc1a0"],
+	[7, "f16cf61f39ab5e9d"],
+	[99, "5650a15bf5fe9caa"],
+];
+
+/**
+ * Lands of version 13 links whose lines run in waves of other heights than they start with, as
+ * they drew then: their waves shared out one height, however high each was.
+ */
+const VERSION_13_WAVES: [string, object, string][] = [
+	[
+		"one low wave",
+		{ waves: [{ id: "w1", height: 0.01, length: 1.28, turns: 3 }] },
+		"339bfa12122d43d2",
+	],
+	[
+		"two high waves",
+		{
+			waves: [
+				{ id: "w1", height: 1 },
+				{ id: "w2", height: 0.7, length: 0.4, turns: 48 },
+			],
+		},
+		"d96cfa6a212154d5",
+	],
+	[
+		"a wave, a flat one and a peak",
+		{
+			waves: [
+				{ id: "w1", height: 0.2 },
+				{ id: "w2", height: 0, length: 0.4 },
+			],
+			landforms: [{ id: "p1", height: 0.6 }],
+		},
+		"906fb961dc9af753",
+	],
 ];
 
 /** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
@@ -4619,15 +4664,30 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting ridgelines.backWidth at 0.15": "f470454698beaebf",
 	"setting ridgelines.backWidth at 0.4": "885264ce4bb9f96f",
 	"setting ridgelines.backWidth at 0.85": "f470454698beaebf",
-	"setting ridgelines.waves height at 0.15": "baa6f73fe9069bc5",
-	"setting ridgelines.waves height at 0.4": "397a047581349d1a",
-	"setting ridgelines.waves height at 0.85": "baa6f73fe9069bc5",
-	"setting ridgelines.waves length at 0.15": "3bf08096c73ee2b3",
-	"setting ridgelines.waves length at 0.4": "30c4fdec051214b5",
-	"setting ridgelines.waves length at 0.85": "3bf08096c73ee2b3",
-	"setting ridgelines.waves place at 0.15": "ea09cff74d8589a5",
-	"setting ridgelines.waves place at 0.4": "8abac29371a5ad2f",
-	"setting ridgelines.waves place at 0.85": "ea09cff74d8589a5",
+	"setting ridgelines.waves height at 0.15": "dc47818f4492c708",
+	"setting ridgelines.waves height at 0.4": "e70af43b195a804e",
+	"setting ridgelines.waves height at 0.85": "dc47818f4492c708",
+	"setting ridgelines.waves length at 0.15": "2019fd3ae263d658",
+	"setting ridgelines.waves length at 0.4": "28c44d160c4a3e55",
+	"setting ridgelines.waves length at 0.85": "2019fd3ae263d658",
+	"setting ridgelines.waves angle at 0.15": "1bbce7e5b5dc126b",
+	"setting ridgelines.waves angle at 0.4": "ed9f1f5b285e8208",
+	"setting ridgelines.waves angle at 0.85": "1bbce7e5b5dc126b",
+	"setting ridgelines.waves x at 0.15": "40802907f53f5b6f",
+	"setting ridgelines.waves x at 0.4": "c391a7639a7efe19",
+	"setting ridgelines.waves x at 0.85": "40802907f53f5b6f",
+	"setting ridgelines.waves y at 0.15": "b126ccd12b2661c0",
+	"setting ridgelines.waves y at 0.4": "f146a659579d11f9",
+	"setting ridgelines.waves y at 0.85": "b126ccd12b2661c0",
+	"setting ridgelines.waves width at 0.15": "acccec973f1b8d3d",
+	"setting ridgelines.waves width at 0.4": "219a6306f8e58a38",
+	"setting ridgelines.waves width at 0.85": "acccec973f1b8d3d",
+	"setting ridgelines.waves depth at 0.15": "e36248090de05cd9",
+	"setting ridgelines.waves depth at 0.4": "96fd6bbd3ecf5ac3",
+	"setting ridgelines.waves depth at 0.85": "e36248090de05cd9",
+	"setting ridgelines.waves place at 0.15": "f9ffe038e2a0e2d6",
+	"setting ridgelines.waves place at 0.4": "25d2636bcdc20a0c",
+	"setting ridgelines.waves place at 0.85": "f9ffe038e2a0e2d6",
 	"setting ridgelines.rims width at 0.15": "f1e986f85dc0ea8c",
 	"setting ridgelines.rims width at 0.4": "4a3d5a21a016fa1c",
 	"setting ridgelines.rims width at 0.85": "f1e986f85dc0ea8c",
@@ -5598,6 +5658,7 @@ describe("what links draw", () => {
 				[11, VERSION_11_GRIDS],
 				[12, VERSION_12_GRIDS],
 				[13, VERSION_13_GRIDS],
+				[14, VERSION_14_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(
@@ -5623,6 +5684,20 @@ describe("what links draw", () => {
 			expect(again && fingerprintOf(again), "copied").toBe(fingerprint);
 		},
 	);
+
+	it.each(VERSION_13_WAVES)("from version 13 draw a land of %s as they did", (_name, land, was) => {
+		const settings = { variant: "waves", size: 60, count: 14, flowShift: 0.1, stray: 0.4 };
+		const link = Buffer.from(
+			JSON.stringify({
+				v: 13,
+				pattern: { kind: "ridgelines", ...settings, ridgelines: { landforms: [], ...land } },
+				width: 480,
+				height: 360,
+			}),
+		).toString("base64url");
+		const opened = patternFromLink(link, one("", {})[1]);
+		expect(opened && fingerprintOf(opened)).toBe(was);
+	});
 
 	it("were taken for this version of the generator", () => {
 		expect(

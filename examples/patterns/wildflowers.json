@@ -1,7 +1,7 @@
 {
 	"name": "Wildflowers",
 	"note": "Four plants that differ in how they flower (a plate, a cup, a disc and a spike), so they're told apart by their outlines alone. The gust can be followed over their heads from side to side.",
-	"v": 14,
+	"v": 15,
 	"pattern": {
 		"kind": "botanical",
 		"size": 180,

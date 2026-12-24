@@ -103,6 +103,9 @@ export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 	);
 };
 
+/** How far from where a thing stands its tip's handle is at the least, in px: closer, and one hides the other. */
+const LEAST_ARM = 34;
+
 interface IDrag {
 	id: string;
 	from: TVec;
@@ -171,10 +174,19 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 	const pickedStand = picked ? standOf(picked) : 0;
 	const tipDown = picked?.tipIn?.(size);
 	const tip = picked && (picked.end ?? (tipDown === undefined ? null : [picked.x, tipDown]));
+	const [along, down] =
+		picked && tip
+			? [(tip[0] - picked.x) * size.width, (tip[1] - pickedStand) * size.height]
+			: [0, 0];
+	const reach = Math.hypot(along, down);
+	/** Which way from where the picked one stands its tip's handle is: up, for one with no height at all. */
+	const [armX, armY] = reach > 0 ? [along / reach, down / reach] : [0, -1];
+	/** How far off that handle is, which is a little past a tip that's near, as a share of one side of the picture. */
+	const armOf = (side: number) => `max(${(reach / side) * 100}%, ${LEAST_ARM}px)`;
 	/** Its name is over it, unless there's no room or its tip is there. */
 	const isNamedUnder = (item: IPlacedItem) => {
 		const stand = standOf(item);
-		return stand < 0.1 || (stand < 0.93 && item === picked && !!tip && tip[1] < stand);
+		return stand < 0.1 || (stand < 0.93 && item === picked && !!tip && armY < 0);
 	};
 	/** The handles a press reaches, the nearest first. */
 	const reachedBy = (event: PointerEvent<HTMLButtonElement>) => {
@@ -285,20 +297,24 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 
 			{picked && tip && (
 				<>
-					<svg className={styles.stem} aria-hidden="true">
-						<line
-							x1={`${picked.x * 100}%`}
-							y1={`${pickedStand * 100}%`}
-							x2={`${tip[0] * 100}%`}
-							y2={`${tip[1] * 100}%`}
-						/>
-					</svg>
+					<span
+						className={styles.stem}
+						style={{
+							left: `${picked.x * 100}%`,
+							top: `${pickedStand * 100}%`,
+							width: armOf(size.width),
+							transform: `rotate(${Math.atan2(armY, armX)}rad)`,
+						}}
+					/>
 
 					<button
 						type="button"
 						className={styles.tip}
 						data-goes={list.withEndAt ? "anywhere" : "up-and-down"}
-						style={{ left: `${tip[0] * 100}%`, top: `${tip[1] * 100}%` }}
+						style={{
+							left: `calc(${picked.x * 100}% + ${armX} * ${armOf(size.width)})`,
+							top: `calc(${pickedStand * 100}% + ${armY} * ${armOf(size.height)})`,
+						}}
 						aria-label={`${picked.tipName ?? list.tipName} of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
 						onPointerDown={(event) => {
 							event.currentTarget.setPointerCapture(event.pointerId);

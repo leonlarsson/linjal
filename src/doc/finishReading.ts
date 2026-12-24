@@ -116,6 +116,9 @@ const countedAt = (
 	};
 };
 
+/** Less of a picture bare than this is the hairlines between its cells and not a ground. */
+export const BARE_GROUND = 0.05;
+
 /** How much of a picture there is of what `countOf` counts, from none at 0 to all of it at 1, and how much is bare. */
 export const shareSeen = (
 	groups: IDrawGroup[],

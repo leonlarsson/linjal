@@ -1,7 +1,7 @@
 {
 	"name": "Garland",
 	"note": "A wreath of two plants, one for its leaves and one for its flowers, without the shadows of plants behind (`shadows` at 0), so its middle is empty: room for a name or a date.",
-	"v": 14,
+	"v": 15,
 	"pattern": {
 		"kind": "botanical",
 		"size": 170,

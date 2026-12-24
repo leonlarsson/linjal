@@ -100,7 +100,6 @@ import {
 	landformSettingsOf,
 	lineShapeNameOf,
 	lineShapeSettingsOf,
-	lineWaveListOf,
 	MOST_AREAS,
 	MOST_MOTIFS,
 	MOST_STRIPES,
@@ -1720,23 +1719,23 @@ const LinesBeside = ({
 
 /** A wave of a land's lines, small: the lower and shorter it is, the more so its crests. */
 const waveSampleOf = ({ height, length }: TPatternSettings["ridgelines"]["waves"][number]) => {
-	const tall = 1.5 + height * 8;
+	const tall = 1.5 + Math.min(height, 1) * 8;
 	const half = Math.min(Math.max(length * 14, 3), 28) / 2;
 	const turns = Math.ceil(28 / half) + 1;
 	return `M0 ${8 + tall / 2}${Array.from({ length: turns }, (_, i) => `s${half * 0.63} ${i % 2 === 0 ? -tall : tall} ${half} ${i % 2 === 0 ? -tall : tall}`).join("")}`;
 };
 
 /** The waves a land's lines run in, as a list, and the settings of the one picked. */
-const LineWaves = ({ settings, ...rest }: Pick<IOrbsProps, "settings" | "keyOf" | "onChange">) => {
+const LineWaves = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, ridgelines } = settings;
 	return (
 		<PlacedRows
 			{...rest}
-			list={lineWaveListOf(settings)}
 			items={ridgelines.waves}
 			path="ridgelines.waves"
 			itemSettings={LINE_WAVE_SETTINGS}
-			hint="Another wave along every line, on top of the others: a finer and quicker one."
+			whole={settings}
+			hint="Another wave on top of the others: a finer and quicker one. Drag it on the picture to give it a place of its own."
 			nameOf={() => "Wave"}
 			textOf={({ height, length }) => `${inPercent(height)}% high, ${inPercent(length)}% long`}
 			sampleOf={(wave) => <LineSample path={waveSampleOf(wave)} colors={colors} />}
@@ -2397,6 +2396,7 @@ const PLACED_LISTS = {
 	forms: EngravingForms,
 	engravingLights: EngravingLights,
 	landforms: Landforms,
+	waves: LineWaves,
 	orbs: Orbs,
 	shapes: LineShapes,
 	cityPlaces: CityPlaces,
@@ -4061,6 +4061,8 @@ export const PatternSettings = ({
 
 						{!isAll && placedListIn("landforms", true)}
 
+						{!isAll && placedListIn("waves", true)}
+
 						{!isAll && placedListIn("orbs", true)}
 
 						{!isAll && placedListIn("cityPlaces", true)}
@@ -4702,9 +4704,9 @@ export const PatternSettings = ({
 							isFolding
 							isOpenAtFirst={false}
 							summary={`${settings.ridgelines.waves.length || "None"}`}
-							keywords="wave pulse sine swing crest trough length height speed step pendulum"
+							keywords="wave water sea swell pulse sine swing crest trough length height speed step pendulum direction angle place"
 						>
-							<LineWaves settings={settings} keyOf={keyOf} onChange={change} />
+							{placedListIn("waves")}
 						</Group>
 					)}
 

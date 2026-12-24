@@ -1,7 +1,7 @@
 {
 	"name": "Trellis",
 	"note": "Two climbers go back into the ground and grow again (`botanical.growth`): stems first, leaves from the foot up, flowers last. It goes back in a third of the time it takes to grow, and the loop starts in full bloom, so a still of its first frame is the whole picture.",
-	"v": 14,
+	"v": 15,
 	"pattern": {
 		"kind": "botanical",
 		"size": 170,

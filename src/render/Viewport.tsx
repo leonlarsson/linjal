@@ -14,14 +14,22 @@ import {
 } from "#/editor/guides";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { pointerOnCanvas } from "#/editor/pointer";
-import { shownDocOf, withPreview } from "#/editor/shown";
-import { enteredGroupOf, type IView, MAX_ZOOM, MIN_ZOOM, toDoc, useEditor } from "#/editor/store";
+import { setPlayedDoc, shownDocOf, withPreview } from "#/editor/shown";
+import {
+	enteredGroupOf,
+	type IEditorState,
+	type IView,
+	MAX_ZOOM,
+	MIN_ZOOM,
+	toDoc,
+	useEditor,
+} from "#/editor/store";
 import { holdForPress, playOnAfterPress } from "#/editor/symmetry";
 import { onRedrawRequest, toolOverlay } from "#/editor/toolOverlay";
 import { toolOf } from "#/editor/tools";
 import type { IPointer } from "#/editor/tools/types";
 import { fitArtboard, spaceGesture, zoomAt } from "#/editor/view";
-import type { TMatrix, TVec } from "#/lib/math";
+import { IDENTITY, type TMatrix, type TVec } from "#/lib/math";
 
 import {
 	drawDisplayList,
@@ -32,7 +40,9 @@ import {
 	reachOfList,
 } from "./drawCanvas";
 import { listOfDrawnShape } from "./drawnShape";
+import { openPatternPlayer } from "./openPatternPlayer";
 import { drawOverlay } from "./overlay";
+import { withPictures } from "./patternPlayer";
 import { Rulers } from "./Rulers";
 import { drawSymmetryGuides } from "./symmetryGuides";
 import { canvasTokens } from "./tokens";
@@ -57,6 +67,8 @@ let pixelCanvas: HTMLCanvasElement | null = null;
 
 /** How much of itself a shape outside the group being worked in shows. */
 const FAINT = 0.25;
+/** How long the playhead has stood still before patterns are drawn from their shapes again, in ms. */
+const SETTLE_MS = 300;
 /** The most pixels the artwork is kept as one picture in (64 MB): past that, it's drawn each frame. */
 const KEPT_ART_PIXELS = 16_000_000;
 
@@ -160,6 +172,8 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 	const showsRulers = useEditor((s) => s.preferences.showsRulers) && hasRulers;
 	const isSpaceHeld = useKeyHold("Space");
 	const spaceHeld = useRef(false);
+	/** Has everything on the canvas be what the document has, for a press that may change it. */
+	const settle = useRef(() => {});
 	useEffect(() => {
 		spaceHeld.current = isSpaceHeld;
 	}, [isSpaceHeld]);
@@ -199,7 +213,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		// What the last frame drew, kept while what it's made from is the same, so a frame that
 		// only moves the view, points at something or selects it builds nothing again; and the
 		// pieces of groups that glow, fade or blend, kept while they and the zoom stay the same.
-		let lastBuilt: { doc: TDoc; time: number; list: IDisplayList } | null = null;
+		let lastBuilt: { doc: TDoc; time: number; pictures: string; list: IDisplayList } | null = null;
 		let lastFaint: { built: IDisplayList; inside: string; list: IDisplayList } | null = null;
 		let lastDrawnList: IDisplayList | null = null;
 		let lastDrawnView: TMatrix | null = null;
@@ -224,6 +238,33 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			}
 		};
 
+		// While the playhead moves, patterns too heavy for the page are shown by pictures of their
+		// frames; once it has stood still a moment, everything is drawn from its shapes again.
+		const player = openPatternPlayer(() => schedule());
+		let movedAt = Number.NEGATIVE_INFINITY;
+		let lastHead: { docId: string; time: number; isPlaying: boolean } | null = null;
+		let settling = 0;
+		settle.current = () => {
+			const { doc, time, isPlaying } = useEditor.getState();
+			lastHead = { docId: doc.id, time, isPlaying };
+			movedAt = Number.NEGATIVE_INFINITY;
+			setPlayedDoc(null);
+		};
+		const isHeadMoving = ({ doc, time, isPlaying }: IEditorState) => {
+			if (lastHead?.docId !== doc.id) {
+				movedAt = Number.NEGATIVE_INFINITY;
+			} else if (lastHead.time !== time || lastHead.isPlaying !== isPlaying) {
+				movedAt = performance.now();
+			}
+			lastHead = { docId: doc.id, time, isPlaying };
+			window.clearTimeout(settling);
+			const isMoving = isPlaying || performance.now() - movedAt < SETTLE_MS;
+			if (isMoving && !isPlaying) {
+				settling = window.setTimeout(schedule, SETTLE_MS);
+			}
+			return isMoving;
+		};
+
 		const draw = () => {
 			scheduled = 0;
 			const state = useEditor.getState();
@@ -240,9 +281,47 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 				drawCheckerboard(ctx, state.view, state.doc.width, state.doc.height);
 			}
 			const shown = withPreview(shownDocOf(state), state.preview);
-			const isAsBefore = lastBuilt?.doc === shown && lastBuilt.time === state.time;
-			const built = isAsBefore && lastBuilt ? lastBuilt.list : buildDisplayList(shown, state.time);
-			lastBuilt = { doc: shown, time: state.time, list: built };
+			const { zoom, x, y } = state.view;
+			const { showsPixels } = state.preferences;
+			const view: TMatrix = [zoom * ratio, 0, 0, zoom * ratio, x * ratio, y * ratio];
+			const isPlainly = state.isPlaying || !state.preferences.showsOutlines;
+			const played =
+				isHeadMoving(state) && isPlainly && player
+					? player.play({
+							doc: shown,
+							time: state.time,
+							isPlaying: state.isPlaying,
+							...(showsPixels
+								? { view: IDENTITY, width: shown.width, height: shown.height }
+								: { view, width: element.width, height: element.height }),
+						})
+					: null;
+			setPlayedDoc(played && { of: [state.doc, shown], doc: played.doc, time: state.time });
+			const drawn = played?.doc ?? shown;
+			const pictures = played?.key ?? "";
+			const isAsBefore =
+				lastBuilt?.doc === drawn &&
+				lastBuilt.time === state.time &&
+				lastBuilt.pictures === pictures;
+			let built: IDisplayList;
+			if (isAsBefore && lastBuilt) {
+				built = lastBuilt.list;
+			} else {
+				const started = performance.now();
+				const list = buildDisplayList(drawn, state.time);
+				if (played) {
+					built = withPictures(list, played.pictures);
+				} else {
+					built = list;
+					player?.drewItself(
+						{ doc: shown, time: state.time, isPlaying: state.isPlaying },
+						performance.now() - started,
+					);
+				}
+			}
+			lastBuilt = { doc: drawn, time: state.time, pictures, list: built };
+			// What marks over the artwork are drawn by: what the canvas shows under them.
+			const marked = played ? { ...state, doc: played.doc } : state;
 			// While working inside a group, everything outside it is drawn faint.
 			const inside = state.isPlaying ? null : enteredGroupOf(state);
 			let list = built;
@@ -262,8 +341,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					lastFaint = { built, inside, list };
 				}
 			}
-			const { zoom, x, y } = state.view;
-			if (state.preferences.showsPixels) {
+			if (showsPixels) {
 				// The artboard at its own size, then enlarged with hard edges: what a sprite will look like.
 				pixelCanvas ??= document.createElement("canvas");
 				if (pixelCanvas.width !== list.width || pixelCanvas.height !== list.height) {
@@ -280,7 +358,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					ctx.imageSmoothingEnabled = true;
 				}
 			} else {
-				const view: TMatrix = [zoom * ratio, 0, 0, zoom * ratio, x * ratio, y * ratio];
 				const clips = state.preferences.cropsToArtboard || viewing.current;
 				if (
 					keptArt &&
@@ -338,7 +415,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			if (state.preferences.showsExtras && !viewing.current) {
 				// Under the line in hand, and while it plays too: lines are drawn as others turn.
 				ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-				drawSymmetryGuides(ctx, state);
+				drawSymmetryGuides(ctx, marked);
 			}
 			if (overlay.drawnShape && !viewing.current) {
 				drawDisplayList(
@@ -350,7 +427,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			}
 			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 			if (!state.isPlaying && state.preferences.showsExtras && !viewing.current) {
-				drawOverlay(ctx, state, overlay);
+				drawOverlay(ctx, marked, overlay);
 			}
 			const panning = gesture.current.pan !== null;
 			const guide = guideDrag() ?? hoveredGuide();
@@ -427,7 +504,11 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			unsubscribe();
 			stopListening();
 			cancelAnimationFrame(scheduled);
+			window.clearTimeout(settling);
 			letGoOfArt();
+			player?.close();
+			setPlayedDoc(null);
+			settle.current = () => {};
 		};
 	}, []);
 
@@ -460,6 +541,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		now.isDown = true;
 		const state = useEditor.getState();
 		holdForPress(state);
+		settle.current();
 		toolOf(state.tool).onDown?.(held.pointer);
 	};
 
@@ -545,6 +627,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		}
 		now.isDown = true;
 		holdForPress(state);
+		settle.current();
 		toolOf(state.tool).onDown?.({ ...pointer, clickCount: count });
 	};
 
