@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { TPatternMotion } from "#/doc/patternMotion";
-import { patternKindOf } from "#/doc/patterns";
 import {
-	EXAMPLES_IN_ROW,
+	EXAMPLES_SHOWN,
 	exampleInHand,
 	type IPatternExample,
 	PATTERN_EXAMPLES,
-	rowOfExamples,
+	shownExamples,
+	showOtherExamples,
 } from "#/editor/patternExamples";
 import type { TPatternSettings } from "#/editor/patterns";
 
 import { ExampleGallery } from "./ExampleGallery";
 import { ExamplePicture, saidOfExample } from "./ExamplePicture";
-import { Button, matchesFilter, PictureTile, useFieldFilter, usePanelFilter } from "./kit";
+import { IconButton, matchesFilter, PictureTile, usePanelFilter } from "./kit";
+import { Group, Searchable, ShowAll } from "./PatternGroup";
 import { useIsNear } from "./useIsNear";
 
 import styles from "./PatternExamples.module.css";
@@ -21,19 +22,20 @@ import styles from "./PatternExamples.module.css";
 /** What the settings' search finds them by: the word, and every example's name. */
 const WORDS = ["Examples", ...PATTERN_EXAMPLES.map((one) => one.name)].join(" ");
 
-interface IRowTileProps {
+interface IExampleTileProps {
 	example: IPatternExample;
 	isInHand: boolean;
 	onPick: (example: IPatternExample) => void;
 }
 
-const RowTile = ({ example, isInHand, onPick }: IRowTileProps) => {
+const ExampleTile = ({ example, isInHand, onPick }: IExampleTileProps) => {
 	const tile = useRef<HTMLButtonElement>(null);
 	const isNear = useIsNear(tile);
 	return (
 		<PictureTile
 			ref={tile}
 			name={example.name}
+			isNameless
 			label={saidOfExample(example)}
 			isPicked={isInHand}
 			onPick={() => onPick(example)}
@@ -54,24 +56,17 @@ interface IPatternExamplesProps {
 }
 
 /**
- * Examples beside the kinds: a row of the kind in hand's own, never more than four, and the way
- * to the gallery of them all. Searched, it's those found instead. It's no setting, so it's a band of
- * its own between lines, titled as a section is.
+ * Pictures to begin with, above everything there is to set: six of them, six others by the die, and
+ * the way to the gallery of them all. Searched, it's those found instead.
  */
 export const PatternExamples = ({ settings, motion, onPick, onHold }: IPatternExamplesProps) => {
+	const [six, setSix] = useState(shownExamples);
 	const [isOpen, setIsOpen] = useState(false);
 	const query = usePanelFilter();
-	const kind = patternKindOf(settings.kind);
 	const inHand = exampleInHand(PATTERN_EXAMPLES, settings, motion);
 	const found =
 		query === "" ? [] : PATTERN_EXAMPLES.filter((one) => matchesFilter(one.name, query));
-	const shown =
-		found.length > 0
-			? found.slice(0, EXAMPLES_IN_ROW)
-			: rowOfExamples(
-					PATTERN_EXAMPLES.filter((one) => one.kind === kind.id),
-					inHand,
-				);
+	const shown = found.length > 0 ? found.slice(0, EXAMPLES_SHOWN) : six;
 	useEffect(() => {
 		if (isOpen) {
 			onHold?.(true);
@@ -79,31 +74,38 @@ export const PatternExamples = ({ settings, motion, onPick, onHold }: IPatternEx
 		}
 	}, [isOpen]);
 	return (
-		<div className={styles.searchable} {...useFieldFilter(WORDS)}>
-			<fieldset className={styles.examples} aria-label="Examples">
-				<div className={styles.head}>
-					<h3 className={styles.title}>Examples</h3>
+		<Group
+			title="Examples"
+			action={
+				<>
+					<ShowAll
+						of="examples"
+						count={PATTERN_EXAMPLES.length}
+						isAll={false}
+						onChange={() => setIsOpen(true)}
+					/>
 
-					{shown.length === 0 && <span className={styles.none}>None of {kind.name} yet</span>}
-
-					<Button size="sm" icon="grid" onClick={() => setIsOpen(true)}>
-						Show all {PATTERN_EXAMPLES.length}
-					</Button>
-				</div>
-
-				{shown.length > 0 && (
-					<div className={styles.row}>
-						{shown.map((example) => (
-							<RowTile
-								key={example.id}
-								example={example}
-								isInHand={example === inHand}
-								onPick={onPick}
-							/>
-						))}
-					</div>
-				)}
-			</fieldset>
+					<IconButton
+						icon="dice"
+						size="sm"
+						label="Six other examples"
+						onClick={() => setSix(showOtherExamples())}
+					/>
+				</>
+			}
+		>
+			<Searchable words={WORDS}>
+				<fieldset className={styles.examples} aria-label="Examples">
+					{shown.map((example) => (
+						<ExampleTile
+							key={example.id}
+							example={example}
+							isInHand={example === inHand}
+							onPick={onPick}
+						/>
+					))}
+				</fieldset>
+			</Searchable>
 
 			<ExampleGallery
 				examples={PATTERN_EXAMPLES}
@@ -113,6 +115,6 @@ export const PatternExamples = ({ settings, motion, onPick, onHold }: IPatternEx
 				onOpenChange={setIsOpen}
 				onPick={onPick}
 			/>
-		</div>
+		</Group>
 	);
 };

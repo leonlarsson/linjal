@@ -8,7 +8,6 @@ import { membersOf } from "./groups";
 import { newDoc } from "./makers";
 import { areaOf, bandStartsOf, sharesOf } from "./patternParts";
 import {
-	changedUnderAll,
 	DEFAULT_PATTERN,
 	drawsLines,
 	drawsOwnLines,
@@ -21,7 +20,6 @@ import {
 	PATTERN_KINDS,
 	randomColors,
 	randomPattern,
-	settingsUnderAll,
 	simpleSettingsOf,
 	startingSettingsOf,
 	type TPatternOptions,
@@ -156,12 +154,10 @@ describe("patterns", () => {
 	});
 
 	it("says which settings a style leaves out, and which kinds' line settings shape their own lines", () => {
-		// Gingham's stripes are even, so Irregular is greyed with why, and isn't counted under All.
+		// Gingham's stripes are even, so Irregular is greyed with why.
 		const gingham = optionsFor({ kind: "plaid", variant: "gingham" });
 		expect(whyLeftOut(gingham, "stray")).toMatch(/even/);
 		expect(whyLeftOut({ ...gingham, variant: "tartan" }, "stray")).toBeNull();
-		expect(settingsUnderAll(gingham)).not.toContain("Irregular");
-		expect(settingsUnderAll({ ...gingham, variant: "tartan" })).toContain("Irregular");
 		expect(
 			whyLeftOut(optionsFor({ kind: "truchet", variant: "triangles" }), "angle"),
 		).not.toBeNull();
@@ -832,7 +828,7 @@ describe("the margin", () => {
 	});
 });
 
-describe("the Simple settings", () => {
+describe("the settings that show before More of a kind", () => {
 	it("are one amount each kind goes by, and its marks' shape where it has them", () => {
 		for (const kind of PATTERN_KINDS) {
 			const simple = simpleSettingsOf(kind);
@@ -846,36 +842,6 @@ describe("the Simple settings", () => {
 			).toHaveLength(1);
 			expect(simple.includes("markShape"), kind.id).toBe(kind.uses.includes("markShape"));
 		}
-	});
-});
-
-describe("what's changed under All", () => {
-	it("is nothing where a kind starts, and names what's set that Simple leaves out", () => {
-		for (const kind of PATTERN_KINDS) {
-			expect(changedUnderAll(startingSettingsOf(kind.id)), kind.id).toEqual([]);
-		}
-		const triangles = startingSettingsOf("triangles");
-		expect(changedUnderAll({ ...triangles, gradientShape: "radial", size: 90 })).toEqual([
-			"Gradient",
-		]);
-		expect(changedUnderAll({ ...triangles, margin: 20, hasLines: true })).toEqual([
-			"Cell lines",
-			"Margin",
-		]);
-		// The line width is in Simple for kinds that draw lines, and nothing to see without lines.
-		expect(changedUnderAll({ ...startingSettingsOf("contours"), lineWidth: 4 })).toEqual([]);
-		expect(changedUnderAll({ ...triangles, lineWidth: 4 })).toEqual([]);
-		// Against settings as thrown: what they came with isn't marked, what's changed since is.
-		const thrown = randomPattern(7, "triangles");
-		expect(changedUnderAll(thrown, thrown)).toEqual(thrown.margin > 0 ? ["Margin"] : []);
-		const other = thrown.gradientShape === "radial" ? "linear" : "radial";
-		expect(changedUnderAll({ ...thrown, gradientShape: other }, thrown)).toContain("Gradient");
-		expect(changedUnderAll({ ...thrown, margin: 30 }, thrown)).toContain("Margin");
-		// Whatever is marked is one of the settings All adds, and those are the kind's own.
-		expect(settingsUnderAll(triangles)).toEqual(
-			expect.arrayContaining(["Irregular", "Gradient", "Colors", "Margin"]),
-		);
-		expect(settingsUnderAll(startingSettingsOf("contours"))).not.toContain("Line width");
 	});
 });
 

@@ -7,7 +7,6 @@ import { piecesOf, threadsOn } from "./patternCloth";
 import { type IMotif, type IMotifLine, MOTIF_IDS, motifOf } from "./patternMotifs";
 import { PATTERN_MOTIONS } from "./patternMotion";
 import {
-	changedUnderAll,
 	makePattern,
 	patternKindOf,
 	startingSettingsOf,
@@ -630,7 +629,6 @@ describe("Sashiko among the kinds", () => {
 	it("starts upright in thick thread, and leaves both behind for the next kind", () => {
 		const start = startingSettingsOf("sashiko");
 		expect([start.angle, start.lineWidth]).toEqual([0, 3.5]);
-		expect(changedUnderAll(start)).toEqual([]);
 		const waves = startingSettingsOf("waves");
 		expect(withKind(withKind(waves, "sashiko"), "waves")).toEqual({
 			...waves,

@@ -10,14 +10,15 @@ import { APP_URL } from "#/lib/app";
 
 import {
 	EXAMPLE_SIZE,
+	EXAMPLES_SHOWN,
 	exampleInHand,
 	examplesOf,
+	examplesToShow,
 	type IPatternExample,
 	type IPatternExampleFile,
 	MOVING_EXAMPLES,
 	mixedExamples,
 	PATTERN_EXAMPLES,
-	rowOfExamples,
 } from "./patternExamples";
 import { DEFAULT_GRID, patternFromLink } from "./patternLink";
 
@@ -212,22 +213,21 @@ describe("examples as a list", () => {
 		expect(list.map((one) => one.id)).toEqual(["z", "a", "b"]);
 	});
 
-	it("has a row for a kind: four at most, moving among still, the one in hand always there", () => {
+	it("puts six on show, of six kinds while there are, those named first and none seen before", () => {
+		const kinds = ["triangles", "waves", "bubbles", "flow", "contours", "dots", "cells"] as const;
 		const list = examplesOf(
 			Object.fromEntries(
-				[...Array(9).keys()].map((n) => [
-					`e${n}.json`,
-					fileOfKind("flow", n > 6 ? { motion: { duration: 4, tracks: [{}] } } : {}),
-				]),
+				kinds.flatMap((kind) => [1, 2].map((n) => [`${kind}${n}.json`, fileOfKind(kind)])),
 			),
 		);
-		const row = rowOfExamples(list, null);
-		expect(row).toHaveLength(4);
-		expect(row.some((one) => one.seconds > 0)).toBe(true);
-		const last = list.find((one) => !row.includes(one)) ?? null;
-		expect(rowOfExamples(list, last)).toHaveLength(4);
-		expect(rowOfExamples(list, last)).toContain(last);
-		expect(rowOfExamples([], last)).toEqual([]);
+		const first = examplesToShow(list, new Set(), () => 0, ["waves2", "gone", "triangles1"]);
+		expect(first.map((one) => one.id).slice(0, 2)).toEqual(["waves2", "triangles1"]);
+		expect(first).toHaveLength(EXAMPLES_SHOWN);
+		expect(new Set(first.map((one) => one.kind)).size).toBe(EXAMPLES_SHOWN);
+		const seen = new Set(first.map((one) => one.id));
+		const next = examplesToShow(list, seen, () => 0.99);
+		expect(next).toHaveLength(EXAMPLES_SHOWN);
+		expect(next.filter((one) => seen.has(one.id))).toEqual([]);
 	});
 
 	it("knows the one in hand, whatever the loop's length, until something is changed", () => {

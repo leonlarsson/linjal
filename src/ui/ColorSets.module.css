@@ -22,7 +22,12 @@
 	cursor: pointer;
 }
 
-/* With a picture of the pattern in hand in each: tall enough to know it by. */
+/* With a picture of the pattern in hand in each: large enough to know it by. */
+.sets[data-for-pictures] {
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 5px;
+}
+
 .sets[data-for-pictures] .set {
 	height: auto;
 	aspect-ratio: 8 / 5;

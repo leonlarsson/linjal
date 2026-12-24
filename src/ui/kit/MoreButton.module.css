@@ -1,0 +1,39 @@
+/* A quiet line of words, their arrow beside them, the words themselves on the panel's gutter. */
+.more {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	align-self: flex-start;
+	gap: 4px;
+	min-width: 0;
+	height: 24px;
+	margin-left: -6px;
+	padding: 0 6px;
+	border-radius: var(--radius-sm);
+	color: var(--text-muted);
+	font-size: 12px;
+	cursor: pointer;
+	user-select: none;
+}
+
+.more > svg {
+	flex: none;
+}
+
+.words {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.more:hover {
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+	color: var(--text);
+}
+
+.more:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: -2px;
+}

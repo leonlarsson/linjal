@@ -52,8 +52,8 @@
 	min-height: 0;
 	padding: 10px;
 	overflow-y: auto;
-	/* What the keyboard goes to stops clear of the pinned header and footer, not under them. */
-	scroll-padding-block: 56px 48px;
+	/* What the keyboard goes to stops clear of the pinned header, not under it. */
+	scroll-padding-block: 56px 8px;
 	/* The scrollbar's room is always kept, so the fields don't shift when a kind has more of them,
 	   and on both sides, so the lines across the column stop as far from each edge. */
 	scrollbar-gutter: stable both-edges;
@@ -68,6 +68,13 @@
    inspector's are, so its header and hairline run across. */
 .section {
 	margin: 0 -10px;
+}
+
+/* What throws every tile, at the end of the grid's settings. */
+.gridThrows {
+	display: flex;
+	justify-content: space-between;
+	margin: 0 -8px;
 }
 
 .main {

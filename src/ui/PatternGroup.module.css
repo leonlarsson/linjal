@@ -1,0 +1,19 @@
+/* The kit's section, out to the column's edges as the inspector's are, so its header and hairline
+   run across and its own gutter lines the fields up again. */
+.group {
+	margin: 0 calc(-1 * var(--column-pad, 10px));
+}
+
+/* A group a search finds nothing in goes with its section, so it leaves no gap behind. */
+.group:has(> [data-filtering]):not(:has([data-filter-match])) {
+	display: none;
+}
+
+/* A block of the settings that isn't a field: no box of its own, gone while a search doesn't find it. */
+.searchable {
+	display: contents;
+}
+
+.searchable[hidden] {
+	display: none;
+}

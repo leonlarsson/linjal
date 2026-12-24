@@ -6,7 +6,7 @@ import { act, expect, openEditor, openExamples, pickExample, read, test } from "
 const openPatterns = async (page: Page, kind = "waves", more: object = {}) => {
 	const picture = { v: 4, pattern: { kind, seed: 5 }, width: 480, height: 270, ...more };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
-	await expect(page.getByRole("button", { name: /^Show all \d+$/ })).toBeVisible();
+	await expect(page.getByRole("button", { name: /^All \d+ examples$/ })).toBeVisible();
 };
 
 const rowOf = (page: Page) => page.getByRole("group", { name: "Examples" });
@@ -17,9 +17,15 @@ const kindInHand = (page: Page) =>
 
 test("an example is picked from all of them by eye, and undo takes it back", async ({ page }) => {
 	await openPatterns(page);
-	// Beside the kinds, the kind in hand's own, no more than a row.
-	await expect(rowOf(page).getByRole("button", { name: /^Valley/ })).toBeVisible();
-	expect(await rowOf(page).locator("[aria-pressed]").count()).toBeLessThanOrEqual(4);
+	// Six on show, and six others by the die.
+	const shown = () =>
+		rowOf(page)
+			.locator("[aria-pressed]")
+			.evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+	const first = await shown();
+	expect(first).toHaveLength(6);
+	await page.getByRole("button", { name: "Six other examples" }).click();
+	expect((await shown()).filter((one) => first.includes(one))).toEqual([]);
 	const gallery = await openExamples(page);
 	const tiles = gallery.locator("[data-example]");
 	const all = await tiles.count();
@@ -40,10 +46,6 @@ test("an example is picked from all of them by eye, and undo takes it back", asy
 	await gallery.getByRole("button", { name: /^Volt,/ }).click();
 	await expect(gallery).toHaveCount(0);
 	await expect(kindInHand(page)).toHaveText("Shards");
-	await expect(rowOf(page).getByRole("button", { name: /^Volt/ })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-	);
 	await page.keyboard.press("ControlOrMeta+z");
 	await expect(kindInHand(page)).toHaveText("Waves");
 	// Opened again to try the next, it's as it was left.
@@ -64,10 +66,6 @@ test("an example replaces what's held too, and says so first", async ({ page }) 
 	await expect(gallery).toContainText("even the kind and colors you hold");
 	await gallery.getByRole("button", { name: /^Pebbles,/ }).click();
 	await expect(kindInHand(page)).toHaveText("Bubbles");
-	await expect(rowOf(page).getByRole("button", { name: /^Pebbles/ })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-	);
 	await expect(page.getByRole("switch", { name: "Repeats" })).toBeChecked();
 });
 
@@ -196,7 +194,7 @@ test.describe("on a phone", () => {
 		page,
 	}) => {
 		await openPatterns(page);
-		await page.getByRole("button", { name: /^Show all \d+$/ }).tap();
+		await page.getByRole("button", { name: /^All \d+ examples$/ }).tap();
 		const gallery = page.getByRole("dialog", { name: "Examples" });
 		const tiles = gallery.locator("[data-example]");
 		const [one, two, three] = await Promise.all([0, 1, 2].map((n) => tiles.nth(n).boundingBox()));

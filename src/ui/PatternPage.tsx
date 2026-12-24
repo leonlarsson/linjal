@@ -51,7 +51,7 @@ import {
 	tileSettingsOf,
 	wholeSizeOf,
 } from "#/editor/patternLink";
-import { readSettingsMode, type TPatternSettings } from "#/editor/patterns";
+import type { TPatternSettings } from "#/editor/patterns";
 import {
 	lastPatternLink,
 	openOnArrival,
@@ -88,6 +88,7 @@ import { usePatternList } from "#/render/usePatternList";
 
 import { AboutDialog } from "./AboutDialog";
 import { BottomBar } from "./BottomBar";
+import { ColumnHead } from "./ColumnHead";
 import { ExportDocDialog } from "./ExportDialog";
 import {
 	Button,
@@ -125,12 +126,11 @@ import {
 	type IPatternMoves,
 	type IPicturePlaces,
 	PatternSettings,
-	SettingsShown,
-	Throws,
 } from "./PatternSettings";
 import { PatternVariations } from "./PatternVariations";
 import { type IPlacingOnPicture, PlaceHandles, PlacingBar, shareInPicture } from "./PlaceHandles";
 import { ShareDialog } from "./ShareDialog";
+import { ShuffleButton } from "./ShuffleButton";
 import { SupportLink, SupportMenuItem } from "./SupportLink";
 import { type ITilesLook, useTilesLook } from "./TilesLook";
 import { TopBar } from "./TopBar";
@@ -1784,12 +1784,11 @@ const OwnPatternPage = () => {
 							</>
 						) : grid.enabled ? (
 							<>
-								<Throws
-									isForAll
-									undo={hasUndoInColumn ? undoButtons : undefined}
+								<ColumnHead
+									name="Randomize all"
+									hint="Another pattern in every tile"
 									onRandomize={() => changeGrid({ seed: grid.seed + 1, ownTiles: {} })}
-									onRemix={() => changeGrid(remixedGrid(picture, Math.floor(Math.random() * 1e9)))}
-									onShuffle={() => changeGrid(shuffledGrid(picture))}
+									undo={hasUndoInColumn ? undoButtons : undefined}
 								/>
 
 								<div className={styles.section}>
@@ -1859,12 +1858,33 @@ const OwnPatternPage = () => {
 											swatches={palette}
 											onChange={(backgroundColor) => changeGrid({ backgroundColor })}
 										/>
+
+										{/* Two throws of what's in the tiles, which keep something of each. */}
+										<div className={styles.gridThrows}>
+											<Tooltip label="New colors, style and settings for every tile, each keeping its kind">
+												<Button
+													size="sm"
+													variant="ghost"
+													icon="palette"
+													onClick={() =>
+														changeGrid(remixedGrid(picture, Math.floor(Math.random() * 1e9)))
+													}
+												>
+													Remix all
+												</Button>
+											</Tooltip>
+
+											<ShuffleButton
+												name="Shuffle all"
+												hint="The same settings, arranged anew in every tile"
+												onShuffle={() => changeGrid(shuffledGrid(picture))}
+											/>
+										</div>
 									</Section>
 								</div>
 
 								{/* The finishes are the whole picture's, shown on its first tile. */}
 								<Finishes
-									isAll
 									settings={{ ...tileSettingsOf(grid, 0), finishes: settings.finishes }}
 									pictureSize={fullTileOf(picture)}
 									swatches={palette}
@@ -1872,12 +1892,6 @@ const OwnPatternPage = () => {
 									onChange={(patch) =>
 										setPicture({ ...picture, settings: { ...settings, ...patch } })
 									}
-								/>
-
-								<SettingsShown
-									value={readSettingsMode()}
-									onChange={() => {}}
-									disabledReason="Click a pattern in the picture to change its settings"
 								/>
 							</>
 						) : (

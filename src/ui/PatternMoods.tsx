@@ -32,6 +32,20 @@ const isSameColors = (one: TPatternSettings, other: TPatternSettings) =>
 	one.lineColor === other.lineColor &&
 	one.colors.join() === other.colors.join();
 
+/** Where the moods stand, in their own words: those that lean one way, for a folded group to say. */
+export const moodWordsOf = (
+	settings: TPatternSettings,
+	picture?: { width: number; height: number },
+) => {
+	const words = PATTERN_MOODS.filter((mood) => !whyMoodIsOff(settings, mood.id, picture)).flatMap(
+		(mood) => {
+			const value = moodOf(settings, mood.id, picture);
+			return value <= 0.33 ? [mood.from] : value >= 0.67 ? [mood.to] : [];
+		},
+	);
+	return words.join(", ") || "In between";
+};
+
 interface IPatternMoodsProps {
 	/** The settings at rest: a moving pattern's without its motion. */
 	settings: TPatternSettings;

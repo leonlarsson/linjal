@@ -23,7 +23,7 @@ const open = async (page: Page, pattern: object = { kind: "bricks", seed: 5 }) =
 	await expect.poll(() => linkOf(page)).toBeTruthy();
 };
 
-/** Under Simple the moods are folded away until they're wanted. */
+/** The moods are folded away until they're wanted. */
 const showMoods = (page: Page) => page.getByRole("button", { name: /^Mood/ }).click();
 
 const six = (page: Page) => page.getByRole("group", { name: "Variations" });
@@ -104,13 +104,13 @@ test("six variations to choose from: one taken is in hand, in one step to undo, 
 	expect(errors).toEqual([]);
 });
 
-test("what's held stays through throws, says so, and is greyed for a grid", async ({ page }) => {
+test("what's held stays through throws, says so, and isn't there for a grid", async ({ page }) => {
 	await open(page);
-	const holds = page.getByRole("group", { name: "Hold through throws" });
-	const colors = holds.getByRole("button", { name: "Hold colors" });
+	const lockOf = (name: string) => page.getByRole("button", { name });
+	const colors = lockOf("Hold colors");
 	await colors.click();
 	await expect(colors).toHaveAttribute("aria-pressed", "true");
-	await expect(page.getByText("Colors held")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Randomize the colors" })).toBeDisabled();
 	const start = await kept(page);
 	for (const name of ["Randomize", "Randomize", "Remix"]) {
 		const before = await linkOf(page);
@@ -123,31 +123,25 @@ test("what's held stays through throws, says so, and is greyed for a grid", asyn
 	await expect(page.getByRole("slider", { name: "Quiet to loud" })).toBeDisabled();
 	await expect(page.getByRole("slider", { name: "Dark to light" })).toBeDisabled();
 
-	await holds.getByRole("button", { name: "Hold kind" }).click();
-	await holds.getByRole("button", { name: "Hold layout" }).click();
+	await lockOf("Hold kind").click();
+	await lockOf("Hold layout").click();
 	await expect(page.getByRole("status").filter({ hasText: /^All held/ })).toBeVisible();
 
 	// Kept in this browser, and by no link.
 	await page.reload();
-	await expect(holds.getByRole("button", { name: "Hold kind" })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-	);
+	await expect(lockOf("Hold kind")).toHaveAttribute("aria-pressed", "true");
 
 	await show(page, "Grid");
-	await expect(holds.getByRole("button", { name: "Hold kind" })).toBeDisabled();
+	await expect(lockOf("Hold kind")).toHaveCount(0);
 	await show(page, "One");
-	await page.getByRole("button", { name: "Release kind" }).click();
-	await expect(holds.getByRole("button", { name: "Hold kind" })).toHaveAttribute(
-		"aria-pressed",
-		"false",
-	);
+	await lockOf("Hold kind").click();
+	await expect(lockOf("Hold kind")).toHaveAttribute("aria-pressed", "false");
 
 	// Reset starts over: it lets go of the rest too.
 	await expect(colors).toHaveAttribute("aria-pressed", "true");
 	await page.getByRole("button", { name: /^Reset to the starting settings/ }).click();
 	for (const name of ["Hold kind", "Hold colors", "Hold layout"]) {
-		await expect(holds.getByRole("button", { name })).toHaveAttribute("aria-pressed", "false");
+		await expect(lockOf(name)).toHaveAttribute("aria-pressed", "false");
 	}
 	await page.reload();
 	await expect(colors).toHaveAttribute("aria-pressed", "false");

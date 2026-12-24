@@ -17,7 +17,6 @@ import {
 } from "./patternOwnSettings";
 import { MOST_CELLS } from "./patternParts";
 import {
-	changedUnderAll,
 	makePattern,
 	randomPattern,
 	startingSettingsOf,
@@ -172,12 +171,6 @@ describe("Op art", () => {
 			expect(shuffled(mine, 7).opArt.warps).toEqual(warps);
 		},
 	);
-
-	it("says nothing was changed under All by picking a style", () => {
-		for (const variant of STYLES) {
-			expect(changedUnderAll(withVariant(START, variant), START), variant).toEqual([]);
-		}
-	});
 
 	it("shows Shading only where there's a bulge or a roll to shade", () => {
 		const shading = ownSettingsOf("opArt").find(({ path }) => path === "opArt.lights.*.strength");

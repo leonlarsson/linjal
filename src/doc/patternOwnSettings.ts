@@ -173,8 +173,8 @@ import {
 /**
  * The settings only one kind of pattern goes by, as a list: what each is called, what it does,
  * its range and what a random throw gives it. The fields (`ui/PatternSettings.tsx`), a random
- * pattern, the count of what Simple leaves out and the timeline's names are all made from it, so
- * a setting added here is in every one of them.
+ * pattern and the timeline's names are all made from it, so a setting added here is in every one of
+ * them.
  */
 
 type TSettings = Omit<TPattern, "box">;
@@ -198,9 +198,9 @@ interface IOwnSetting<T = TSettings> {
 	whyOff?: (settings: T, whole?: TSettings) => string | null;
 	/** Whether it has nothing to do here, or one in a list is of a sort without it: it isn't shown. */
 	isLeftOut?: (settings: T) => boolean;
-	/** Moves something along or draws it over time: only Animate shows it. */
+	/** Moves something along or draws it over time: it shows with Keyframes on. */
 	isForMotion?: boolean;
-	/** Of one in a list Simple shows too: a finer thing, which only All shows. */
+	/** Of one in a list that shows before More of its kind: a finer thing, which waits for that. */
 	isUnderAll?: boolean;
 }
 

@@ -1,0 +1,4 @@
+/* The Seed field in the popup: wide enough for a word. */
+.seed {
+	width: 240px;
+}

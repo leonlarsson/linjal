@@ -10,6 +10,7 @@ import {
 } from "#/doc/patterns";
 import { BackgroundSchema } from "#/doc/schema";
 import { colorWordsOf, toneWordOf } from "#/lib/colorWords";
+import { keepOnHotReload } from "#/lib/hot";
 
 import { DEFAULT_GRID, type IPatternPicture, pictureOfHeld } from "./patternLink";
 import type { TPatternSettings } from "./patterns";
@@ -163,19 +164,55 @@ export const mixedExamples = (examples: IPatternExample[]): IPatternExample[] =>
 		),
 	);
 
-/** How many of a kind's examples are offered beside the kinds: a row, whatever there comes to be. */
-export const EXAMPLES_IN_ROW = 4;
+/** How many examples are on show at the top of the settings. */
+export const EXAMPLES_SHOWN = 6;
 
-/** A kind's examples for a row: still and moving mixed, the one in hand always among them. */
-export const rowOfExamples = (
+/** What's on show at first: far apart in color and in kind, so there's something for anyone. */
+const FIRST_SHOWN = ["afterglow", "transit", "taffy", "downtown", "swell", "dune"];
+
+/**
+ * Examples to put on show, no two of a kind while there are kinds enough: those named first, then
+ * by `random` from the ones not `seen`.
+ */
+export const examplesToShow = (
 	examples: IPatternExample[],
-	inHand: IPatternExample | null,
+	seen: ReadonlySet<string>,
+	random: () => number,
+	first: string[] = [],
 ): IPatternExample[] => {
-	const row = spreadTogether(groupedBy(examples, (one) => one.seconds > 0));
-	const shown = row.slice(0, EXAMPLES_IN_ROW);
-	return inHand && row.includes(inHand) && !shown.includes(inHand)
-		? [...shown.slice(0, -1), inHand]
-		: shown;
+	const shown = examples
+		.filter((one) => first.includes(one.id))
+		.sort((one, other) => first.indexOf(one.id) - first.indexOf(other.id))
+		.slice(0, EXAMPLES_SHOWN);
+	const left = examples.filter((one) => !shown.includes(one) && !seen.has(one.id));
+	while (shown.length < EXAMPLES_SHOWN && left.length > 0) {
+		const ofNewKinds = left.filter((one) => shown.every((other) => other.kind !== one.kind));
+		const from = ofNewKinds.length > 0 ? ofNewKinds : left;
+		const [next] = left.splice(left.indexOf(from[Math.floor(random() * from.length)]), 1);
+		shown.push(next);
+	}
+	return shown;
+};
+
+/** The six on show and those that have been, for the visit. */
+const onShow = keepOnHotReload("examplesOnShow", () => ({
+	six: null as IPatternExample[] | null,
+	seen: new Set<string>(),
+}));
+
+/** The examples at the top of the settings: the same six until others are asked for. */
+export const shownExamples = () => {
+	onShow.six ??= examplesToShow(PATTERN_EXAMPLES, new Set(), Math.random, FIRST_SHOWN);
+	return onShow.six;
+};
+
+/** Six others, none of them on show now, and none seen this visit until all have been. */
+export const showOtherExamples = () => {
+	const now = shownExamples().map((one) => one.id);
+	const seen = [...onShow.seen, ...now];
+	onShow.seen = new Set(PATTERN_EXAMPLES.length - seen.length < EXAMPLES_SHOWN ? now : seen);
+	onShow.six = examplesToShow(PATTERN_EXAMPLES, onShow.seen, Math.random);
+	return onShow.six;
 };
 
 /**

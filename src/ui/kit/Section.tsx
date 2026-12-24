@@ -34,6 +34,26 @@ const rememberIsOpen = (id: string, isOpen: boolean) => {
 	}
 };
 
+/**
+ * Whether something folded away is open, remembered in this browser under `id` as a section's fold
+ * is: the rest of a long list, a group's settings used less often. Closed until it's first opened.
+ */
+export const useKeptOpen = (id: string): [boolean, (isOpen: boolean) => void] => {
+	const [fold, setFold] = useState(() => ({ id, isOpen: readIsOpen(id) ?? false }));
+	let isOpen = fold.isOpen;
+	if (fold.id !== id) {
+		isOpen = readIsOpen(id) ?? false;
+		setFold({ id, isOpen });
+	}
+	return [
+		isOpen,
+		(next) => {
+			setFold({ id, isOpen: next });
+			rememberIsOpen(id, next);
+		},
+	];
+};
+
 interface ISectionProps {
 	title: string;
 	/** Not drawn: a section is named by its title alone. Kept so callers needn't change. */
@@ -208,12 +228,7 @@ interface IMoreProps {
  * is searched, so they're found.
  */
 export const More = ({ id, children }: IMoreProps) => {
-	const [fold, setFold] = useState(() => ({ id, isOpen: readIsOpen(id) ?? false }));
-	let isOpen = fold.isOpen;
-	if (fold.id !== id) {
-		isOpen = readIsOpen(id) ?? false;
-		setFold({ id, isOpen });
-	}
+	const [isOpen, setIsOpen] = useKeptOpen(id);
 	const query = usePanelFilter();
 	return (
 		<Collapsible.Root
@@ -221,11 +236,9 @@ export const More = ({ id, children }: IMoreProps) => {
 			data-searching={query !== "" || undefined}
 			open={isOpen || query !== ""}
 			onOpenChange={(next) => {
-				if (query !== "") {
-					return;
+				if (query === "") {
+					setIsOpen(next);
 				}
-				setFold({ id, isOpen: next });
-				rememberIsOpen(id, next);
 			}}
 		>
 			<Collapsible.Trigger className={styles.moreTrigger}>

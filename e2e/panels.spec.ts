@@ -5,6 +5,7 @@ import {
 	expect,
 	onCanvas,
 	openEditor,
+	openPatternSettings,
 	openTab,
 	patternKind,
 	pickExample,
@@ -377,7 +378,7 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 test("a generated gradient stays a fill to change: conic, a spiral, flat on each surface", async ({
 	page,
 }) => {
-	// Gradient is under All: Simple, where the dialog starts, leaves it out.
+	// Gradient is one of the colors' own settings, folded away at first.
 	await showsAllPatternSettings(page);
 	await openEditor(page);
 	await act(page, (s) => s.setDialog("pattern"));
@@ -1422,7 +1423,7 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	};
 	const hash = Buffer.from(JSON.stringify(picture)).toString("base64url");
 	await page.goto(`/patterns#${hash}`);
-	// Under Simple, Motion is a section folded at first, saying what moves it.
+	// Motion is folded at first, saying what moves it.
 	const motion = page.getByRole("button", { name: /^Motion/ });
 	await expect(motion).toHaveText("MotionStill");
 	await expect(page.getByRole("button", { name: "Still", exact: true })).toHaveCount(0);
@@ -1446,16 +1447,18 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	const link = await page.evaluate(() => navigator.clipboard.readText());
 	const held = JSON.parse(Buffer.from(link.split("#")[1], "base64url").toString());
 	expect(held.motion.tracks[0].property).toBe("lineDashOffset");
-	// A reload keeps it moving; under Animate, the dash offset shows its keyframes.
+	// A reload keeps it moving; with keyframes shown, the dash offset has its own.
 	await showsAllPatternSettings(page, "animate");
 	await page.reload();
 	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("button", { name: /dash offset keyframe/ })).toBeVisible();
-	// Under All, none of that: the presets alone.
-	await page.getByText("All", { exact: true }).last().click();
+	// Without keyframes, none of that: the presets, how fast they go and how long the loop is.
+	const keyframes = page.getByRole("switch", { name: "Keyframes" });
+	await keyframes.click();
 	await expect(page.getByRole("button", { name: /dash offset keyframe/ })).toHaveCount(0);
-	await page.getByText("Animate", { exact: true }).last().click();
-	// Presets stack: Cycle colors joins March, and each has its speed under Animate.
+	await expect(page.getByRole("slider", { name: "Loop length" })).toBeVisible();
+	await keyframes.click();
+	// Presets stack: Cycle colors joins March, and each has its speed.
 	await page.getByRole("button", { name: "Cycle colors" }).click();
 	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("button", { name: "Cycle colors" })).toHaveAttribute(
@@ -1498,8 +1501,6 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	// One click: the example's pattern and motion, still until it's played, and its link carries both.
 	await pickExample(page, "Prism");
 	const examples = page.getByRole("group", { name: "Examples" });
-	const prism = examples.getByRole("button", { name: "Prism" });
-	await expect(prism).toHaveAttribute("aria-pressed", "true");
 	await page.getByRole("button", { name: "Play", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 	// Its angle turns as it plays, and every kind's picture still gets drawn (a canvas not yet
@@ -1529,7 +1530,6 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await expect(turn).toHaveAttribute("aria-pressed", "true");
 	// Changed, it's the pattern's own: still moving, no longer the example as it came.
 	await page.getByRole("button", { name: "Shuffle" }).click();
-	await expect(prism).toHaveAttribute("aria-pressed", "false");
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 	// While one plays, another example is still too, until it's played.
 	await pickExample(page, "Circuit");
@@ -1551,7 +1551,7 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const settings = async () => (await keptPattern(page)).pattern;
-	await page.getByText("All", { exact: true }).last().click();
+	await openPatternSettings(page);
 
 	await pickPatternKind(page, "Lines", "Heat map");
 	await page.getByText("Hexes", { exact: true }).click();
@@ -1633,7 +1633,7 @@ test("Nu Industrial is calmed by Fullness under Simple, has a style for each use
 		.toMatchObject({ kind: "nuIndustrial", nuIndustrial: { fullness: 0.16 } });
 
 	// The colors it was made for come before the sets any pattern takes.
-	const madeFor = page.getByRole("group", { name: "Made for Nu Industrial" });
+	const madeFor = page.getByRole("group", { name: "Color sets made for Nu Industrial" });
 	await madeFor.getByRole("button", { name: "Hazmat" }).click();
 	await expect(madeFor.getByRole("button", { name: "Hazmat" })).toHaveAttribute(
 		"aria-pressed",
@@ -1641,7 +1641,7 @@ test("Nu Industrial is calmed by Fullness under Simple, has a style for each use
 	);
 	await expect.poll(settings).toMatchObject({ colors: expect.arrayContaining(["#c6f432"]) });
 
-	await page.getByText("All", { exact: true }).last().click();
+	await openPatternSettings(page);
 	// A sheet has a large mark to set; a poster has a composition instead.
 	await expect(page.getByRole("slider", { name: "Mark size", exact: true })).toBeEnabled();
 	await page.getByRole("combobox", { name: "Style", exact: true }).click();
@@ -1679,11 +1679,11 @@ test("Sashiko is pieced from patches under Simple, sewn by settings of its own, 
 	await page.keyboard.press("ArrowRight");
 	await page.keyboard.press("ArrowRight");
 	await expect.poll(settings).toMatchObject({ sashiko: { patchCount: 3 } });
-	const madeFor = page.getByRole("group", { name: "Made for Sashiko" });
+	const madeFor = page.getByRole("group", { name: "Color sets made for Sashiko" });
 	await madeFor.getByRole("button", { name: "Mended" }).click();
 	await expect.poll(settings).toMatchObject({ colors: expect.arrayContaining(["#22355c"]) });
 
-	await page.getByText("All", { exact: true }).last().click();
+	await openPatternSettings(page);
 	// Its stitches are its own, so a line style has nothing to do; how large mends are waits for some.
 	await expect(page.getByRole("slider", { name: "Dash length" })).toBeDisabled();
 	await expect(page.getByRole("slider", { name: "Mend size" })).toBeDisabled();
@@ -1754,11 +1754,11 @@ test("Ridgelines has suns and a filling under Simple, a land for each style, is 
 		variant: "valley",
 		ridgelines: { landFill: "mist", orbs: [{ id: "o1", style: "ring" }] },
 	});
-	const madeFor = page.getByRole("group", { name: "Made for Ridgelines" });
+	const madeFor = page.getByRole("group", { name: "Color sets made for Ridgelines" });
 	await madeFor.getByRole("button", { name: "Fjord" }).click();
 	await expect.poll(settings).toMatchObject({ colors: expect.arrayContaining(["#1e6b6a"]) });
 
-	await page.getByText("All", { exact: true }).last().click();
+	await openPatternSettings(page);
 	// The peaks' line says that nothing goes by it.
 	await expect(page.getByRole("slider", { name: "Color by peaks from" })).toBeDisabled();
 	await pick("Color by", "Peaks");
@@ -1813,7 +1813,7 @@ test("Weave is drawn crossing by crossing, by the pointer and the keyboard, take
 	await pickPatternKind(page, "Layers", "Weave");
 	await expect.poll(settings).toMatchObject({ kind: "weave", angle: 0 });
 	await page
-		.getByRole("group", { name: "Made for Weave" })
+		.getByRole("group", { name: "Color sets made for Weave" })
 		.getByRole("button", { name: "Rattan" })
 		.click();
 
@@ -1855,7 +1855,7 @@ test("Weave is drawn crossing by crossing, by the pointer and the keyboard, take
 	await page.getByRole("option", { name: "Custom" }).click();
 	await expect.poll(drawn).toBe("1000 1101 0011 1001");
 
-	await page.getByText("All", { exact: true }).last().click();
+	await openPatternSettings(page);
 	await page.getByRole("combobox", { name: "Warp colors" }).click();
 	await page.getByRole("option", { name: "Tartan" }).click();
 	await expect.poll(settings).toMatchObject({ variant: "own", weave: { warpOrder: "tartan" } });
@@ -1894,12 +1894,12 @@ test("One line keeps to its room by Thickness, draws a shape, is drawn and taken
 	await page.getByRole("menuitem", { name: "Heart" }).click();
 	await expect.poll(settings).toMatchObject({ oneLine: { focuses: [{ shape: "heart" }] } });
 
-	const madeFor = page.getByRole("group", { name: "Made for One line" });
+	const madeFor = page.getByRole("group", { name: "Color sets made for One line" });
 	const [first] = await madeFor.getByRole("button").all();
 	await first.click();
 	await expect(first).toHaveAttribute("aria-pressed", "true");
 
-	await page.getByText("All", { exact: true }).last().click();
+	await openPatternSettings(page);
 	// Its own thickness takes Line width's place, and what does nothing yet is left out.
 	await expect(page.getByRole("slider", { name: "Thickness", exact: true })).toBeVisible();
 	await expect(page.getByRole("slider", { name: "Line width", exact: true })).toHaveCount(0);
@@ -2000,7 +2000,7 @@ test("hotspots are placed, moved and removed on the picture itself", async ({ pa
 		const points = pattern.heat?.points ?? [];
 		return points.map(({ x, y }) => [Math.round(x * 100), Math.round(y * 100)]);
 	};
-	await page.getByText("All", { exact: true }).last().click();
+	await openPatternSettings(page);
 	const canvas = page.getByLabel("The pattern", { exact: true });
 	// Out of the mode, a click on the picture adds nothing.
 	await canvas.click();
@@ -2307,7 +2307,7 @@ test("on a tall picture a Guilloche's rosette goes where it's clicked, and its r
 	expect(Math.hypot(atX - x + 60, atY - y + 140)).toBeLessThan(3);
 	await page.getByRole("button", { name: "Done", exact: true }).click();
 
-	await page.getByRole("button", { name: "All", exact: true }).click();
+	await openPatternSettings(page);
 	await page.getByRole("button", { name: "Place on picture, ribbons" }).click();
 	const bend = page.getByRole("button", { name: "Bend in chain ribbon 3 on the picture" });
 	await bend.hover();
@@ -2556,11 +2556,10 @@ test("Randomize drops a moving pattern's own keyframes and keeps its presets", a
 	await pickExample(page, "Vortex");
 	await motion.click();
 	await expect(motion).toHaveText("MotionCycle colors, Keyframes");
-	// Its line at the end leads on to Animate, where the loop's length is.
+	// With keyframes of one's own, they show, and the loop's length.
 	await motion.click();
-	await page.getByRole("button", { name: "Show Animate" }).click();
 	await expect(page.getByRole("slider", { name: "Loop length" })).toBeVisible();
-	await expect(page.getByRole("button", { name: "Show Animate" })).toHaveCount(0);
+	await expect(page.getByRole("switch", { name: "Keyframes" })).toBeChecked();
 	// Thrown again, the keyframes would pull the new pattern back: they go, and Cycle colors stays
 	// wherever the new pattern has colors to turn through (a random one may have too few).
 	await page.getByRole("button", { name: "Randomize" }).click();
@@ -2669,7 +2668,7 @@ test("the pattern settings start Simple, show every one under All, and remember 
 	await expect(side.getByText("Your colors")).toBeVisible();
 	await expect(side.getByRole("img", { name: "Changed under All: Margin" })).toBeVisible();
 
-	await side.locator("button", { hasText: /^All/ }).click();
+	await openPatternSettings(page);
 	await expect(side.getByText("Color 1")).toBeVisible();
 	await expect(side.getByText("Margin", { exact: true })).toBeVisible();
 	await expect(side.getByRole("img", { name: /^Changed under All/ })).toHaveCount(0);
@@ -2680,7 +2679,7 @@ test("the pattern settings start Simple, show every one under All, and remember 
 	await page.keyboard.press("ArrowRight");
 	await side.locator("button", { hasText: /^Simple/ }).click();
 	await expect(side.getByRole("img", { name: "Changed under All: Height, Margin" })).toBeVisible();
-	await side.locator("button", { hasText: /^All/ }).click();
+	await openPatternSettings(page);
 
 	// A group folds away, and All is what the next visit shows.
 	await side.getByRole("button", { name: "Colors", exact: true }).click();
@@ -2700,18 +2699,18 @@ test("a greyed setting says why on its control as well as its name", async ({ pa
 	).toString("base64url");
 	await page.goto(`/patterns#${link}`);
 	const side = page.locator("aside");
-	await side.locator("button", { hasText: /^All/ }).click();
+	await openPatternSettings(page);
 	// Dash length is greyed for dots: pointing at its slider, not only its name, says why.
 	await side.getByRole("slider", { name: "Dash length" }).hover({ force: true });
 	await expect(page.getByText("Only dashed lines have dashes. Choose Dashed.")).toBeVisible();
 });
 
-test("the pattern settings' search finds any setting, even one Simple leaves out, and kinds by name", async ({
+test("the pattern settings' search finds any setting, even one that's folded away, and kinds by name", async ({
 	page,
 }) => {
 	const picture = { v: 2, pattern: { kind: "contours", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
-	await expect(page.getByText("Looking for more?")).toBeVisible();
+	await expect(page.getByRole("button", { name: "More of Contours" })).toBeVisible();
 	await expect(page.getByRole("slider", { name: "Dash length" })).toHaveCount(0);
 	// The magnifier swaps the throws for the box, which takes the keyboard at once.
 	await page.getByRole("button", { name: "Search every setting" }).click();
@@ -2730,11 +2729,11 @@ test("the pattern settings' search finds any setting, even one Simple leaves out
 	await expect(page.getByText("Color set")).toBeVisible();
 	await box.fill("zzzz");
 	await expect(page.getByText("No matching settings.")).toBeVisible();
-	// Escape empties it, again gives the row back, and Simple is as it was.
+	// Escape empties it, again gives the row back, and the rest is folded away as it was.
 	await page.keyboard.press("Escape");
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("button", { name: "Randomize" })).toBeVisible();
-	await expect(page.getByText("Looking for more?")).toBeVisible();
+	await expect(page.getByRole("button", { name: "More of Contours" })).toBeVisible();
 });
 
 test("a pattern's colors are reordered by dragging their grips", async ({ page }) => {
@@ -3397,15 +3396,15 @@ test("the patterns page keeps its address clean: the pattern is kept here, Copy 
 		.toMatchObject({ kind: "chevrons", seed: 77, colors: ["#d90a26", "#1d1e21"] });
 });
 
-test("a pattern's seed is typed as a word or a number, from a right-click on Shuffle or under All", async ({
+test("a pattern's seed is typed as a word or a number, from a right-click on Shuffle or among the rest", async ({
 	page,
 }) => {
 	await page.goto(
 		`/patterns#${Buffer.from(JSON.stringify({ pattern: { kind: "triangles", seed: 5 } })).toString("base64url")}`,
 	);
 	await onCleanPatternsPage(page);
-	const shuffle = page.getByRole("button", { name: /^Shuffle:/ });
-	// Simple leaves Seed out: a right-click on Shuffle opens it in a popup.
+	const shuffle = page.getByRole("button", { name: "Shuffle", exact: true });
+	// The field is folded away at first: a right-click on Shuffle opens it in a popup.
 	await expect(page.getByLabel("Seed", { exact: true })).toHaveCount(0);
 	await shuffle.click({ button: "right" });
 	const popup = page.getByRole("dialog", { name: "Seed" });
@@ -3419,8 +3418,8 @@ test("a pattern's seed is typed as a word or a number, from a right-click on Shu
 	await expect(typed).toHaveValue("linjal");
 	await page.keyboard.press("Escape");
 	await expect(popup).toHaveCount(0);
-	// Under All it's a field of its own, showing the word typed in the popup.
-	await page.locator("aside").locator("button", { hasText: /^All/ }).click();
+	// Under More it's a field of its own, showing the word typed in the popup.
+	await openPatternSettings(page);
 	const field = page.getByLabel("Seed", { exact: true });
 	await expect(field).toHaveValue("linjal");
 	// Shuffle steps it, and the number shows.
@@ -3844,7 +3843,7 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 test("a setting's own settings are grouped under it, and found by its name", async ({ page }) => {
 	// Not a Guilloche, which has borders of its own beside the frame's.
 	await openTriangles(page);
-	await page.getByRole("group", { name: "Settings shown" }).getByText("All").click();
+	await openPatternSettings(page);
 	await page.getByRole("textbox", { name: "Margin", exact: true }).fill("60");
 	await page.keyboard.press("Enter");
 	await page.getByRole("combobox", { name: "Margin fill" }).click();

@@ -108,111 +108,6 @@
 	outline-color: var(--border);
 }
 
-/* The column's header, pinned at its top: the throws in one row. Randomize (a whole new
-   pattern) and Remix take the room, Shuffle and Reset are icons. Pulled out over the column's
-   padding (`--column-pad`, the owner's), so it runs edge to edge and sits flush when pinned. */
-.head {
-	position: sticky;
-	top: calc(-1 * var(--column-pad, 10px));
-	z-index: 1;
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	margin: calc(-1 * var(--column-pad, 10px)) calc(-1 * var(--column-pad, 10px)) 0;
-	padding: var(--column-pad, 10px);
-	border-bottom: 1px solid var(--border);
-	background: var(--surface);
-	/* Randomize asks how wide the row is, to say Random when it's narrow. */
-	container-type: inline-size;
-}
-
-.throws {
-	display: grid;
-	/* Randomize and Remix share what's left, and each icon after them (Shuffle, Reset, the search)
-	   is a column of its own as wide as it is. */
-	grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr);
-	grid-auto-columns: auto;
-	grid-auto-flow: column;
-	gap: 6px;
-}
-
-/* Under something else (a picked tile's bar), it starts where that ends instead of pulling up
-   over the column's padding, which would cover it. */
-.head:not(:first-child) {
-	margin-top: 0;
-}
-
-/* Three throws (a grid's, with no Reset): the last at the right edge as with four. */
-.throws:has(> :last-child:nth-child(3)) {
-	grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) auto;
-}
-
-/* The column's footer, pinned at its bottom: which settings are listed. It ends the column
-   (`margin-top: auto`) when the settings are fewer than its height. */
-.foot {
-	position: sticky;
-	bottom: calc(-1 * var(--column-pad, 10px));
-	z-index: 1;
-	margin: auto calc(-1 * var(--column-pad, 10px)) calc(-1 * var(--column-pad, 10px));
-}
-
-/* How many more settings All has, said as a value is: what there is to find. */
-.footLabel {
-	overflow: hidden;
-	font-size: 12px;
-	color: var(--text);
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-/* The box round a strip that can't be used now, which carries the tooltip saying why. */
-.refused {
-	display: flex;
-	cursor: not-allowed;
-	opacity: 0.5;
-}
-
-/* The sets, and under them in Simple the colours in use when they're no set's. */
-.setsColumn {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	min-width: 0;
-}
-
-.ownColors {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-width: 0;
-}
-
-/* The colours in use, as a chip is drawn: pressed, since they're what the pattern has. */
-.ownSwatches {
-	display: flex;
-	flex-shrink: 0;
-	width: 48px;
-	height: 16px;
-	overflow: hidden;
-	border-radius: var(--radius-sm);
-	outline: 2px solid var(--accent);
-	outline-offset: 1px;
-}
-
-.ownSwatches > span {
-	flex: 1;
-}
-
-.ownName {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	font-size: 12px;
-	color: var(--text);
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
 /* One colour's row: a box of its own so its grip can measure how far a row is. */
 .colorRow {
 	min-width: 0;
@@ -408,69 +303,6 @@
 	color: var(--text-muted);
 }
 
-/* A group under All: the kit's section, out to the column's edges as the inspector's are, so
-   its header and hairline run across and its own gutter lines the fields up again. */
-.section {
-	margin: 0 calc(-1 * var(--column-pad, 10px));
-}
-
-/* Where the Simple settings end: a quiet line with the way to every setting. Its hairline runs
-   across the column, as every line between its parts does (the header's, a section's). */
-.more {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	margin: 0 calc(-1 * var(--column-pad, 10px));
-	padding: 8px var(--column-pad, 10px) 0;
-	border-top: 1px solid var(--border);
-	font-size: 11px;
-	color: var(--text-muted);
-}
-
-/* At the end of Motion under Simple and All, the way on to Animate: quiet, as `.more` is. */
-.motionMore {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	font-size: 11px;
-	color: var(--text-muted);
-}
-
-/* Its words give way to the button, which keeps its whole name. */
-.motionMore > span {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.motionMore > button {
-	flex: none;
-}
-
-/* The last section before the footer: the footer's own top line is its line, so it isn't drawn twice. */
-.section:has(+ .foot) > * {
-	border-bottom: 0;
-}
-
-/* A group a search finds nothing in goes with its section, so it leaves no gap behind. */
-.section:has(> [data-filtering]):not(:has([data-filter-match])) {
-	display: none;
-}
-
-/* Straight after a section, whose own hairline is already there: the last of the settings the
-   search looks through (before the line it says nothing was found on). */
-.found:has(> .section + .nothingFound) + .more {
-	border-top: 0;
-}
-
-/* The Seed field in the popup a right-click on Shuffle opens: wide enough for a word. */
-.seedPopup {
-	width: 240px;
-}
-
 /* What the search looks through: no box of its own, so the column lays its settings out as ever. */
 .found {
 	display: contents;
@@ -488,76 +320,6 @@
 	display: block;
 }
 
-/* Randomize says Random where the row has no room for the whole word: measured, the row's
-   content needs 272px for Randomize (102), Remix (74), three icons (24 each) and their gaps. */
-.short {
-	display: none;
-}
-
-@container (max-width: 271px) {
-	.long {
-		display: none;
-	}
-
-	.short {
-		display: inline;
-	}
-}
-
-/* Undo and Redo beside the throws (a phone) are two icons more, 60px with their gaps; on the
-   smallest phones the throws then lose their icons too. */
-@container (max-width: 331px) {
-	.head[data-with-undo] .long {
-		display: none;
-	}
-
-	.head[data-with-undo] .short {
-		display: inline;
-	}
-}
-
-@container (max-width: 306px) {
-	.head[data-with-undo] .throws > button[data-block] > svg {
-		display: none;
-	}
-}
-
-/* Half of a small phone held sideways: no room for the words either, so the icons alone, the
-   words still read out. */
-@container (max-width: 270px) {
-	.head[data-with-undo] .throws {
-		grid-template-columns: 1fr 1fr;
-		gap: 4px;
-	}
-
-	.head[data-with-undo] .throws > button[data-block] {
-		position: relative;
-		min-width: 24px;
-		padding: 0;
-	}
-
-	.head[data-with-undo] .throws > button[data-block] > svg {
-		display: block;
-	}
-
-	.head[data-with-undo] .throws > button[data-block] > span {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		clip-path: inset(50%);
-	}
-}
-
-/* A block of the settings that isn't a field (the kinds, the presets): no box of its
-   own, gone while a search doesn't find it. */
-.searchable {
-	display: contents;
-}
-
-.searchable[hidden] {
-	display: none;
-}
-
 /* What a list can be given one more of: a button, or one each side by side. */
 .adds > * {
 	flex: 1 1 auto;
@@ -570,10 +332,22 @@ div.adds {
 	gap: 6px;
 }
 
-/* A window with no room for them to stay in view (one zoomed to 400%): they scroll with the rest. */
-@media (max-width: 539px) and (max-height: 500px) {
-	.head,
-	.foot {
-		position: static;
-	}
+/* The end of the kind's settings: the way to the rest of them, and another throw of these. */
+.kindFoot {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+/* An action's words end on the gutter, as an icon button's glyph does. */
+.kindFoot > :last-child {
+	margin-right: -8px;
+}
+
+.kindFoot > :not(:first-child) {
+	flex: none;
+}
+
+.kindFoot > :first-child {
+	margin-right: auto;
 }

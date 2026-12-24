@@ -1,0 +1,35 @@
+/* Pulled out over the column's padding (`--column-pad`, the owner's), so it runs edge to edge and
+   sits flush when pinned. */
+.head {
+	position: sticky;
+	top: calc(-1 * var(--column-pad, 10px));
+	/* Over the pictures' own marks and outlines as they scroll under it. */
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: calc(-1 * var(--column-pad, 10px)) calc(-1 * var(--column-pad, 10px)) 0;
+	padding: 6px var(--column-pad, 10px);
+	border-bottom: 1px solid var(--border);
+	background: var(--surface);
+}
+
+/* Under something else (a picked tile's bar), it starts where that ends instead of pulling up
+   over the column's padding, which would cover it. */
+.head:not(:first-child) {
+	margin-top: 0;
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 28px;
+}
+
+/* A window with no room for it to stay in view (one zoomed to 400%): it scrolls with the rest. */
+@media (max-width: 539px) and (max-height: 500px) {
+	.head {
+		position: static;
+	}
+}

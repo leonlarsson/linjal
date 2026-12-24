@@ -397,8 +397,8 @@ export const PatternVariations = ({
 
 				{hasNothing && (
 					<p className={styles.nothing}>
-						Nothing else to show: what isn't held looks the same every time. Release something under
-						the throws.
+						Nothing else to show: what isn't held looks the same every time. Release a lock in the
+						settings.
 					</p>
 				)}
 

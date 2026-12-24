@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { colorSetPatch, type IColorSet } from "#/doc/patterns";
+import { colorSetPatch, type IColorSet, PATTERN_COLOR_SETS } from "#/doc/patterns";
 import type { IPicturePart } from "#/doc/pictureParts";
 import { DEFAULT_GRID } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
@@ -95,7 +95,11 @@ export const useColorSetPictures = (
 ): TSetPictures => {
 	// Whatever its own colors are, it's one pattern: in any set, it's the same. What lies over all of
 	// it says nothing about its colors.
-	const uncolored = { ...settings, finishes: [], ...colorSetPatch(settings, sets[0]) };
+	const uncolored = {
+		...settings,
+		finishes: [],
+		...colorSetPatch(settings, PATTERN_COLOR_SETS[0]),
+	};
 	const key = JSON.stringify([uncolored, picture.width, picture.height]);
 	const { kind } = settings;
 	const [shown, setShown] = useState({ kind, pictures: NO_PICTURES });
@@ -140,7 +144,7 @@ export const useColorSetPictures = (
 			window.clearTimeout(timer);
 			pool.letGo((job) => job.owner === owner);
 		};
-	}, [key, isNear]);
+	}, [key, sets.map(colorSetKey).join(), isNear]);
 	return shown.kind === kind ? shown.pictures : NO_PICTURES;
 };
 

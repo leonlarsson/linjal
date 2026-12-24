@@ -1,5 +1,4 @@
 import {
-	type ComponentProps,
 	type CSSProperties,
 	createContext,
 	Fragment,
@@ -148,9 +147,7 @@ import { pixelThingNameOf, type TPixelThing } from "#/doc/patternPixelThings";
 import { inksOf } from "#/doc/patternPlantInks";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
-	changedUnderAll,
 	colorSetPatch,
-	colorSetsFor,
 	colorsFor,
 	DEFAULT_PATTERN,
 	drawsOwnLines,
@@ -164,7 +161,7 @@ import {
 	PATTERN_KINDS,
 	patternKindOf,
 	patternLineColor,
-	settingsUnderAll,
+	randomColors,
 	simpleSettingsOf,
 	startingSettingsOf,
 	type TPatternColoring,
@@ -195,17 +192,12 @@ import { HeatSchema, type TFinish } from "#/doc/schema";
 import { announce } from "#/editor/announce";
 import { holdNothing } from "#/editor/patternChoices";
 import type { IPatternExample } from "#/editor/patternExamples";
-import {
-	readSettingsMode,
-	rememberSettingsMode,
-	type TPatternSettings,
-	type TPatternSettingsMode,
-} from "#/editor/patterns";
+import type { TPatternSettings } from "#/editor/patterns";
 import { mixColors } from "#/lib/color";
 import { drawKindSoon } from "#/render/drawKindSoon";
 
-import { BottomBar } from "./BottomBar";
 import { ColorShares } from "./ColorShares";
+import { ColumnHead } from "./ColumnHead";
 import { InkField, inkOfPart, partPathOf } from "./GuillocheParts";
 import { KeyToggle } from "./KeyButton";
 import {
@@ -222,14 +214,11 @@ import {
 	MenuItem,
 	MenuPopup,
 	MenuTrigger,
+	MoreButton,
 	matchesFilter,
 	OwnedFields,
 	PanelFilter,
 	PictureTile,
-	Popover,
-	SearchField,
-	Section,
-	Segmented,
 	SegmentedField,
 	SelectField,
 	SliderField,
@@ -238,21 +227,23 @@ import {
 	type TIconName,
 	Tooltip,
 	useArrows,
-	useFieldFilter,
 	useKeepsFocus,
+	useKeptOpen,
 	usePanelFilter,
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
-import { PatternColorSets } from "./PatternColorSets";
+import { colorSetCountOf, PatternColorSets } from "./PatternColorSets";
 import { PatternExamples } from "./PatternExamples";
 import { FinishColors, FinishLooks, FinishSample, finishSummaryOf } from "./PatternFinishes";
-import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
-import { PatternMoods } from "./PatternMoods";
+import { Die, Group, Searchable, ShowAll } from "./PatternGroup";
+import { AllHeld, HoldButton, heldWords, useHeld } from "./PatternHolds";
+import { moodWordsOf, PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
-import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
+import { SeedField, useSeedWord } from "./SeedField";
+import { SEED_HINT, ShuffleButton } from "./ShuffleButton";
 import { TrackPicture } from "./TrackPicture";
-import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
+import type { IUndoButtonsProps } from "./UndoButtons";
 import { WeaveDraft } from "./WeaveDraft";
 
 import styles from "./PatternSettings.module.css";
@@ -557,66 +548,11 @@ const LAMP_NAMES = { pool: "Pool", sheen: "Band", window: "Window" };
 /** What a search finds the presets by. */
 const PRESET_WORDS = ["Motion presets Still", ...PATTERN_MOTIONS.map((one) => one.name)].join(" ");
 
+/** Two rows of a family's kinds show, so what's under them stays put from tab to tab. */
+const FEW_KINDS = 8;
+
 /** The picture's size where nobody says: a common screen's. */
 const PICTURE_SIZE = { width: 1920, height: 1080 };
-
-interface ISearchableProps {
-	/** What a search finds it by: its name and the names of what's in it. */
-	words: string;
-	children: ReactNode;
-}
-
-/** A block of the settings that isn't a field (the kinds, the presets), which a search finds by `words`. */
-const Searchable = ({ words, children }: ISearchableProps) => (
-	<div className={styles.searchable} {...useFieldFilter(words)}>
-		{children}
-	</div>
-);
-
-interface IGroupProps {
-	title: string;
-	/** Under All: a section that folds, remembered in this browser. Under Simple: its fields alone. */
-	isFolding: boolean;
-	/** Where its fold is remembered, when not by its title alone; `patterns.<id>`. */
-	foldId?: string;
-	/** Open until it's first folded. */
-	isOpenAtFirst?: boolean;
-	/** The switch of what the whole group is about, in its header (the kit `Section`'s). */
-	toggle?: ComponentProps<typeof Section>["toggle"];
-	/** What's inside, said after the title while it's folded. */
-	summary?: string;
-	/** Other words the search finds it by, whole (the kit `Section`'s). */
-	keywords?: string;
-	children: ReactNode;
-}
-
-/** A group of the settings: a section that folds under All, just its fields under Simple. */
-const Group = ({
-	title,
-	isFolding,
-	foldId = title.toLowerCase(),
-	isOpenAtFirst = true,
-	toggle,
-	summary,
-	keywords,
-	children,
-}: IGroupProps) =>
-	isFolding ? (
-		<div className={styles.section}>
-			<Section
-				title={title}
-				id={`patterns.${foldId}`}
-				defaultOpen={isOpenAtFirst}
-				toggle={toggle}
-				summary={summary}
-				keywords={keywords}
-			>
-				{children}
-			</Section>
-		</div>
-	) : (
-		<>{children}</>
-	);
 
 /**
  * A field with more choices than this, or more letters in them, has them in a list, since they'd be
@@ -1959,8 +1895,7 @@ interface IFinishesProps {
 	base?: TPatternSettings;
 	pictureSize?: { width: number; height: number };
 	swatches: string[];
-	/** Under Simple the looks alone, folded away at first; the settings that only move, under Animate. */
-	isAll: boolean;
+	/** Whether the settings that only move show. */
 	isAnimate?: boolean;
 	places?: IPicturePlaces;
 	keyOf: (path: string, name: string) => ReactNode;
@@ -2095,16 +2030,16 @@ const FinishRows = ({
 	);
 };
 
-/** What's done to the whole picture once it's drawn: a look, a click each, and under All what it's made of. */
+/** What's done to the whole picture once it's drawn: a look, a click each, and what it's made of. */
 export const Finishes = (props: IFinishesProps) => {
-	const { settings, base = settings, pictureSize, isAll, onChange } = props;
+	const { settings, base = settings, pictureSize, onChange } = props;
 	const { onLook = (finishes: TFinish[]) => onChange({ finishes }) } = props;
+	const isSearched = usePanelFilter() !== "";
+	const [isMore, setIsMore] = useKeptOpen("patterns.more-finish");
 	return (
 		<Group
 			title="Finish"
-			foldId={isAll ? "finish" : "simple.finish"}
-			isFolding
-			isOpenAtFirst={isAll}
+			isOpenAtFirst={false}
 			summary={finishSummaryOf(base.finishes)}
 			keywords="look effect print paper texture film noise grain vignette shadow bloom"
 		>
@@ -2122,7 +2057,9 @@ export const Finishes = (props: IFinishesProps) => {
 						/>
 					</Searchable>
 
-					{isAll && <FinishRows {...props} />}
+					{(isMore || isSearched) && <FinishRows {...props} />}
+
+					{!isSearched && <MoreButton of="the finish" isOpen={isMore} onChange={setIsMore} />}
 				</>
 			)}
 		</Group>
@@ -3012,316 +2949,6 @@ const WeaveAreas = ({ settings, keyOf, onChange }: IWeaveAreasProps) => {
 /** A seed for a throw of everything. */
 const newThrow = () => Math.floor(Math.random() * 1e9);
 
-const SETTINGS_MODES: { value: TPatternSettingsMode; label: string }[] = [
-	{ value: "simple", label: "Simple" },
-	{ value: "all", label: "All" },
-	{ value: "animate", label: "Animate" },
-];
-
-interface IColumnHeadProps {
-	/** Undo and Redo are in it as well, so the throws give up some of their width. */
-	hasUndo?: boolean;
-	/** Under its row and pinned with it: what the throws leave alone. */
-	under?: ReactNode;
-	children: ReactNode;
-}
-
-/**
- * The column's header, pinned at its top as it scrolls: what throws the pattern (Randomize,
- * Remix, Shuffle and Reset; a grid's Randomize all). Above the settings, not in any group of them,
- * since it changes every one; the picture's size isn't in the column, so nothing above it can
- * look as if it's thrown too.
- */
-export const ColumnHead = ({ hasUndo = false, under, children }: IColumnHeadProps) => (
-	<div className={styles.head} data-with-undo={hasUndo ? "" : undefined}>
-		<div className={styles.throws}>{children}</div>
-
-		{under}
-	</div>
-);
-
-interface IThrowsProps {
-	/** For a grid's tiles all at once: "Randomize all" and the like. */
-	isForAll?: boolean;
-	onRandomize: () => void;
-	onRemix: () => void;
-	onShuffle: () => void;
-	/** Left out where there's no starting point to go back to (a grid). */
-	onReset?: () => void;
-	/** Undo and Redo, where there's no bar for them (the dialog, or the page on a phone). */
-	undo?: IUndoButtonsProps;
-	/** The seed Shuffle steps, typed in a popup a right-click on Shuffle opens (one pattern's). */
-	seed?: ISeedProps;
-	/** A search over every setting, its magnifier at the end of the row (one pattern's). */
-	search?: ISettingsSearch;
-	/** The pattern the holds under the row are of (one pattern's: a grid has none). */
-	settings?: TPatternSettings;
-}
-
-/** What's typed into the settings' search, and where it goes. */
-interface ISettingsSearch {
-	query: string;
-	onQuery: (query: string) => void;
-}
-
-/** A seed to type, as the Seed field takes it. */
-interface ISeedProps {
-	value: number;
-	onChange: (seed: number) => void;
-	word: ISeedWord;
-}
-
-/** What the Seed field says, wherever it shows. */
-const SEED_HINT =
-	"Any word or number. The same one always gives the same pattern, so you can share it or come back to it.";
-
-/**
- * Shuffle, which steps the seed; with a seed to type, a right-click on it (a long press where
- * that's what a right-click is) opens the Seed field in a popup, a quicker way to a seed than
- * showing All.
- */
-const ShuffleButton = ({
-	isForAll,
-	onShuffle,
-	seed,
-}: {
-	isForAll: boolean;
-	onShuffle: () => void;
-	seed?: ISeedProps;
-}) => {
-	const anchor = useRef<HTMLButtonElement>(null);
-	const [isTyping, setIsTyping] = useState(false);
-	const label = isForAll
-		? "Shuffle all: the same settings, arranged anew in every tile"
-		: `Shuffle: the same settings, arranged anew${seed ? ". Right-click to type a seed" : ""}`;
-	return (
-		<>
-			<IconButton
-				ref={anchor}
-				icon="dice"
-				label={label}
-				size="sm"
-				onClick={onShuffle}
-				onContextMenu={
-					seed &&
-					((event) => {
-						event.preventDefault();
-						setIsTyping(true);
-					})
-				}
-			/>
-
-			{seed && (
-				<Popover
-					anchor={anchor}
-					open={isTyping}
-					onOpenChange={setIsTyping}
-					label="Seed"
-					align="end"
-				>
-					<div className={styles.seedPopup}>
-						<SeedField hint={SEED_HINT} {...seed} />
-					</div>
-				</Popover>
-			)}
-		</>
-	);
-};
-
-/**
- * The throws, in the column's header: Randomize (a new kind too), Remix (the same kind),
- * Shuffle (the same settings) and Reset, for one pattern or every tile of a grid alike.
- */
-export const Throws = ({
-	isForAll = false,
-	onRandomize,
-	onRemix,
-	onShuffle,
-	onReset,
-	undo,
-	seed,
-	search,
-	settings,
-}: IThrowsProps) => {
-	// What's held goes for one pattern's throws, and shows in what each says it does.
-	const held = useHeld();
-	const kept = isForAll ? null : heldWords(held);
-	const keptByRemix = isForAll ? null : heldWords({ ...held, kind: false });
-	const [isSearching, setSearching] = useState(false);
-	const box = useRef<HTMLInputElement>(null);
-	// The box takes the keyboard as soon as it's drawn in the row's place.
-	useEffect(() => {
-		if (isSearching) {
-			box.current?.focus();
-		}
-	}, [isSearching]);
-	const holds = <HoldButtons settings={isForAll ? undefined : settings} />;
-	// Searching, the box takes the row; left empty, it gives the row back to the throws. The holds
-	// stay under both: were the header to grow as the box is left, what's pressed under it would move
-	// away before the press is let go, and the click be lost.
-	if (search && (isSearching || search.query !== "")) {
-		return (
-			<div
-				className={styles.head}
-				onBlur={() => {
-					if (search.query === "") {
-						setSearching(false);
-					}
-				}}
-			>
-				<SearchField
-					label="Search settings"
-					placeholder="Search every setting"
-					value={search.query}
-					inputRef={box}
-					onChange={search.onQuery}
-				/>
-
-				{holds}
-			</div>
-		);
-	}
-	return (
-		<ColumnHead hasUndo={!!undo} under={holds}>
-			<Tooltip
-				label={
-					kept
-						? `A new pattern that keeps its ${kept}`
-						: `${isForAll ? "A whole new pattern in every tile" : "A whole new pattern"}: its kind, its colors and every setting`
-				}
-			>
-				<Button size="sm" icon="wand" block onClick={onRandomize}>
-					{isForAll ? (
-						"Randomize all"
-					) : (
-						<>
-							{/* Short where the row has no room for the whole word. */}
-							<span className={styles.long}>Randomize</span>
-
-							<span className={styles.short}>Random</span>
-						</>
-					)}
-				</Button>
-			</Tooltip>
-
-			<Tooltip
-				label={
-					isForAll
-						? "New colors, style and settings for every tile, each keeping its kind"
-						: keptByRemix
-							? `Another take on this kind that keeps its ${keptByRemix}`
-							: "New colors, style and settings for this kind"
-				}
-			>
-				<Button size="sm" icon="palette" block onClick={onRemix}>
-					{isForAll ? "Remix all" : "Remix"}
-				</Button>
-			</Tooltip>
-
-			<ShuffleButton isForAll={isForAll} onShuffle={onShuffle} seed={seed} />
-
-			{onReset && (
-				<IconButton
-					icon="reset"
-					label={
-						kept
-							? "Reset to the starting settings and hold nothing, keeping the kind"
-							: "Reset to the starting settings, keeping the kind"
-					}
-					size="sm"
-					onClick={onReset}
-				/>
-			)}
-
-			{undo && <UndoButtons {...undo} size="sm" />}
-
-			{search && (
-				<IconButton
-					icon="search"
-					label="Search every setting"
-					size="sm"
-					onClick={() => setSearching(true)}
-				/>
-			)}
-		</ColumnHead>
-	);
-};
-
-interface ISettingsShownProps {
-	value: TPatternSettingsMode;
-	onChange: (mode: TPatternSettingsMode) => void;
-	/** What's changed under All that Simple doesn't show, which marks All (`changedUnderAll()`). */
-	hiddenChanges?: string[];
-	/** How many settings All adds (`settingsUnderAll()`), said beside the switch under Simple. */
-	moreCount?: number;
-	/** Why there's nothing to choose between right now (a grid with no tile picked). */
-	disabledReason?: string;
-	/** Why Animate can't be picked here (nothing moves), when it can't. */
-	animateOff?: string;
-}
-
-/**
- * The column's footer, pinned at its bottom: which settings the column lists, Simple, All or
- * Animate.
- * It's the column's own choice, so it's in the column's frame, in reach however long All is.
- */
-export const SettingsShown = ({
-	value,
-	onChange,
-	hiddenChanges = [],
-	moreCount,
-	disabledReason,
-	animateOff,
-}: ISettingsShownProps) => {
-	const strip = (
-		<Segmented
-			size="sm"
-			label="Settings shown"
-			value={value}
-			disabled={disabledReason !== undefined}
-			options={SETTINGS_MODES.map((one) =>
-				one.value === "all"
-					? {
-							...one,
-							isMarked: value === "simple" && hiddenChanges.length > 0,
-							markLabel: `Changed under All: ${hiddenChanges.join(", ")}`,
-						}
-					: one.value === "animate"
-						? { ...one, disabled: !!animateOff, disabledReason: animateOff }
-						: one,
-			)}
-			onChange={onChange}
-		/>
-	);
-	return (
-		<BottomBar
-			className={styles.foot}
-			start={
-				<Tooltip label="Simple shows the settings most patterns need, All every one, and Animate every one with what moves it: speeds, the loop's length and keyframes.">
-					<span className={styles.footLabel}>
-						{disabledReason || moreCount === undefined
-							? "Settings"
-							: value === "simple"
-								? `${moreCount} more settings under All`
-								: value === "animate"
-									? "Every setting, and what moves it"
-									: "Every setting shown"}
-					</span>
-				</Tooltip>
-			}
-			end={
-				disabledReason ? (
-					<Tooltip label={disabledReason}>
-						<span className={styles.refused}>{strip}</span>
-					</Tooltip>
-				) : (
-					strip
-				)
-			}
-		/>
-	);
-};
-
 /** Each preset's picture: an icon that says what it does. */
 const MOTION_ICONS: Record<TMotionPresetId, TIconName> = {
 	march: "dashes",
@@ -3345,12 +2972,12 @@ interface IMotionSettingsProps {
 	moves: IPatternMoves;
 	/** As they are at the playhead. */
 	settings: TPatternSettings;
-	/** Whether each preset's speed and amount, the loop's length and the motion settings show. */
+	/** Whether the settings made for motion show, beside the presets and theirs. */
 	isAnimate: boolean;
+	/** Shows them, and a diamond beside every setting, or puts them away. */
+	onAnimate: (isAnimate: boolean) => void;
 	keyOf: (path: string, name: string) => ReactNode;
 	onChange: (patch: Partial<TPatternSettings>) => void;
-	/** Shows Animate, where the rest of what moves it is: from Simple and All. */
-	onShowAnimate: () => void;
 }
 
 /** What moves a pattern, in a few words: its presets' names, or its own keyframes, or Still. */
@@ -3364,9 +2991,10 @@ const motionSummaryOf = ({ motion, base }: IPatternMoves) => {
 };
 
 /**
- * How a pattern moves: Still or a preset, a click each (each greyed with why where it can't
- * move this pattern), and under All the loop's length and the settings made for motion, which
- * the presets keyframe and any diamond can too.
+ * How a pattern moves: Still or a preset, a click each (each greyed with why where it can't move
+ * this pattern), with the speed and amount of those that are on and the loop's length once anything
+ * moves. With keyframes shown, the settings made for motion too, which the presets keyframe and any
+ * diamond can.
  */
 const MotionSettings = ({
 	moves,
@@ -3374,7 +3002,7 @@ const MotionSettings = ({
 	isAnimate,
 	keyOf,
 	onChange,
-	onShowAnimate,
+	onAnimate,
 }: IMotionSettingsProps) => {
 	const { motion, base } = moves;
 	const on = presetsOn(base, motion);
@@ -3448,7 +3076,7 @@ const MotionSettings = ({
 			</Searchable>
 
 			{/* Each preset that's on, its speed and how far it goes. */}
-			{isAnimate &&
+			{(isAnimate || !isStill) &&
 				PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => {
 					const tune = on.get(preset.id) ?? startingTune(preset, base);
 					const { amount } = preset;
@@ -3485,7 +3113,7 @@ const MotionSettings = ({
 					);
 				})}
 
-			{isAnimate && (
+			{(isAnimate || !isStill) && (
 				<SliderField
 					label="Loop length"
 					hint={
@@ -3574,18 +3202,29 @@ const MotionSettings = ({
 				/>
 			)}
 
-			{/* The way on to the rest, where the presets end: as Simple's own last line. */}
-			{!isAnimate && (
-				<div className={styles.motionMore}>
-					<span>Want more than presets?</span>
-
-					<Button size="sm" variant="ghost" onClick={onShowAnimate}>
-						Show Animate
-					</Button>
-				</div>
-			)}
+			<SwitchField
+				label="Keyframes"
+				hint={
+					hasOwnKeys(base, motion)
+						? "Shown while keyframes of your own move it. Still takes them all away."
+						: "Shows a diamond beside every number, which keyframes it at the playhead."
+				}
+				checked={isAnimate}
+				disabled={hasOwnKeys(base, motion)}
+				onChange={onAnimate}
+			/>
 		</>
 	);
+};
+
+/** A pattern's frame in a few words, or None. */
+const frameSummaryOf = (settings: TPatternSettings) => {
+	const { margin, borders } = settings;
+	const words = [
+		margin > 0 && `Margin of ${margin} px`,
+		borders.length > 0 && `${borders.length} ${borders.length === 1 ? "border" : "borders"}`,
+	].filter(Boolean);
+	return isRepeating(settings) || words.length === 0 ? "None" : words.join(", ");
 };
 
 interface IPatternSettingsProps {
@@ -3593,10 +3232,8 @@ interface IPatternSettingsProps {
 	onChange: (settings: TPatternSettings) => void;
 	/** Colours offered in the colour pickers. */
 	swatches: string[];
-	/** What its owner asks besides, under the kinds. */
+	/** What its owner asks first, above everything (where the editor's dialog puts it). */
 	before?: ReactNode;
-	/** And at the end. */
-	after?: ReactNode;
 	/** How the pattern moves, where it can (the patterns page): a Motion group and diamonds. */
 	moves?: IPatternMoves;
 	/** Hotspots, peaks and orbs can be placed on the picture itself (the patterns page). */
@@ -3643,16 +3280,16 @@ export interface IPatternMoves {
 }
 
 /**
- * A pattern's settings as fields: one row of throws (Randomize, Remix and Shuffle, which keep
- * the kind, and Reset), the kinds as pictures to pick from, then what the kind picked goes by. The dialog
- * in the editor and the pattern page are both this.
+ * A pattern's settings, one list for everyone: examples to start from, the kinds as pictures, the
+ * colors, what the kind in hand goes by, then its mood, finish, motion, lines and frame. What's
+ * needed less often is at the end of the group it belongs to (`MoreButton`), and what throws, holds
+ * or resets a group is in its header. The dialog in the editor and the pattern page are both this.
  */
 export const PatternSettings = ({
 	settings,
 	onChange,
 	swatches: palette,
 	before,
-	after,
 	moves,
 	places,
 	undo,
@@ -3661,14 +3298,20 @@ export const PatternSettings = ({
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
-	// Simple shows the kind's style and the few settings `simpleSettingsOf()` names; All, every one.
-	const [mode, setMode] = useState(readSettingsMode);
-	// Searched, every setting is looked through whichever are shown, Simple's or not.
+	// Searched, every setting is looked through, whatever is folded away.
 	const [query, setQuery] = useState("");
 	const isSearched = query.trim() !== "";
-	// Animate is All with what moves it; only where something can move.
-	const isAll = isSearched || mode !== "simple";
-	const isAnimate = (isSearched || mode === "animate") && !!moves;
+	// What more of a group shows, each kept in this browser as a group's fold is.
+	const [hasAllKinds, setHasAllKinds] = useKeptOpen("patterns.all-kinds");
+	const [hasAllSets, setHasAllSets] = useKeptOpen("patterns.all-color-sets");
+	const [editsColors, setEditsColors] = useKeptOpen("patterns.edit-colors");
+	const [hasMore, setHasMore] = useKeptOpen("patterns.more");
+	const [hasMoreLines, setHasMoreLines] = useKeptOpen("patterns.more-lines");
+	const [showsKeys, setShowsKeys] = useKeptOpen("patterns.keyframes");
+	// Until then a kind's group is its style and the few settings `simpleSettingsOf()` names.
+	const isAll = isSearched || hasMore;
+	const isAllOfLines = isSearched || hasMoreLines;
+	const isAnimate = !!moves && (isSearched || showsKeys || hasOwnKeys(moves.base, moves.motion));
 	// Searched by a kind's name (or its family's), the kinds found, from every family.
 	const foundKinds = isSearched
 		? PATTERN_KINDS.filter((one) =>
@@ -3677,31 +3320,8 @@ export const PatternSettings = ({
 		: [];
 	const foundKindsShown = foundKinds.length > 0 ? foundKinds : null;
 	const seedWord = useSeedWord();
-	const showMode = (next: TPatternSettingsMode) => {
-		setMode(next);
-		rememberSettingsMode(next);
-	};
 	const simple = simpleSettingsOf(kind);
 	const shows = (setting: TPatternSetting) => uses(setting) && (isAll || simple.includes(setting));
-	const isSetInUse = ({ colors }: IColorSet) => colors.join() === settings.colors.join();
-	const anySets = colorSetsFor(kind.id);
-	const isOwnColors = ![...(kind.colorSets ?? []), ...anySets].some(isSetInUse);
-	// What the mark on All compares with: the settings as last thrown (Randomize, Remix, Reset) or
-	// handed in from elsewhere (a link, another tile), so it marks what's been changed under All
-	// since, not everything a throw set. Settings that aren't the ones last sent are from elsewhere.
-	const since = useRef(settings);
-	const sent = useRef(settings);
-	if (settings !== sent.current) {
-		// But for what's placed on the picture, which are changes like any made here.
-		if (!places?.placingIn) {
-			since.current = settings;
-		}
-		sent.current = settings;
-	}
-	const setSettings = (next: TPatternSettings) => {
-		sent.current = next;
-		onChange(next);
-	};
 	// A throw or an example is a new picture to look at, so placing things on the last one is done.
 	const endPlacing = () => places?.onPlacingIn(null);
 	// A throw is new settings, never keyframes at the playhead: the presets carry over, made again
@@ -3709,22 +3329,19 @@ export const PatternSettings = ({
 	const throwSettings = (thrown: TPatternSettings, keepsOwn = false) => {
 		endPlacing();
 		const next = moves && keepsOwn ? withMovingSkyKept(moves.motion, moves.base, thrown) : thrown;
-		since.current = next;
 		if (moves && moves.motion.tracks.length > 0) {
-			sent.current = next;
 			moves.onChange(motionAfterThrow(moves.motion, moves.base, next, keepsOwn), next);
 			return;
 		}
-		setSettings(next);
+		onChange(next);
 	};
 	// A look is new finishes: never keyframes of the last one's, and what moves by a preset still does.
 	const pickLook = (finishes: TFinish[]) => {
 		if (!moves) {
-			setSettings({ ...settings, finishes });
+			onChange({ ...settings, finishes });
 			return;
 		}
 		const next = { ...moves.base, finishes };
-		sent.current = next;
 		moves.onChange(motionAfterThrow(moves.motion, moves.base, next, true), next);
 	};
 	// An example is a whole pattern, its motion too where one can move. In the editor its keyframes
@@ -3741,33 +3358,24 @@ export const PatternSettings = ({
 			true,
 		);
 	};
-	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
+	const change = (patch: Partial<TPatternSettings>) => onChange({ ...settings, ...patch });
 	// Where Op art's warps go is the seed's to say, as every other kind's own dealing is.
-	const changeSeed = (seed: number) => setSettings(withPlacesDealt({ ...settings, seed }));
+	const changeSeed = (seed: number) => onChange(withPlacesDealt({ ...settings, seed }));
 	const shuffle = () => {
 		endPlacing();
 		const next = shuffled(settings, settings.seed + 1, pictureSize);
-		setSettings(moves ? withMovingSkyKept(moves.motion, settings, next) : next);
+		onChange(moves ? withMovingSkyKept(moves.motion, settings, next) : next);
 	};
 	// What's held, throws leave as it is: at rest, for a pattern that moves.
 	const held = useHeld();
 	const base = moves?.base ?? settings;
-	// A mood moves many settings by itself, so what it changed isn't marked as changed under All.
 	const moveMood = (next: TPatternSettings, motion: TPatternMotion) => {
-		const patch = Object.fromEntries(
-			Object.entries(next).filter(([key, value]) => value !== base[key as keyof typeof base]),
-		);
-		since.current = { ...since.current, ...patch };
 		if (moves && moves.motion.tracks.length > 0) {
-			sent.current = next;
 			moves.onChange(motion, next);
 			return;
 		}
-		setSettings(next);
+		onChange(next);
 	};
-	// What's set under All draws whichever way the settings are shown, so Simple says it's there.
-	const hiddenChanges = changedUnderAll(settings, since.current);
-	const moreCount = settingsUnderAll(settings).length;
 	const changeBorder = (index: number, patch: Partial<TPatternSettings["borders"][number]>) =>
 		change({
 			borders: settings.borders.map((one, other) => (other === index ? { ...one, ...patch } : one)),
@@ -3826,7 +3434,7 @@ export const PatternSettings = ({
 		: null;
 	const [fewest, most] = kind.countRange ?? [1, 16];
 	const [smallest, largest] = kind.sizeRange ?? [6, 300];
-	// Under Animate, a number setting has a diamond that keyframes it.
+	// With keyframes shown, a number setting has a diamond that keyframes it.
 	const keyOf = (path: string, name: string) =>
 		moves && isAnimate && isKeyframable(settings, path) ? (
 			<KeyToggle
@@ -3899,7 +3507,7 @@ export const PatternSettings = ({
 			off={one.whyOff?.(settings) ?? null}
 			options={optionsFor(one, settings, ownValueOf(settings, one.path))}
 			action={keyOf(ownPathIn(settings, one.path), one.name.toLowerCase())}
-			// The few that say most about it, which Simple shows too.
+			// The few that say most about it.
 			track={
 				one.type === "number" &&
 				kind.simpleOwn?.includes(one.path) &&
@@ -3952,7 +3560,6 @@ export const PatternSettings = ({
 		<Group
 			title={placedThings.names}
 			foldId={isAll ? "pixelLand-things" : "pixelLand-things-simple"}
-			isFolding
 			isOpenAtFirst={isAll}
 			summary={`${placedThings.items.length} in the picture`}
 			keywords="sun moon cloud birds mountain island tree house boat place"
@@ -3980,43 +3587,83 @@ export const PatternSettings = ({
 	useEffect(() => {
 		setShownFamily(kind.family);
 	}, [kind.family]);
-	// Folded at first under Simple, beside Motion: neither is needed to get a pattern.
-	const moodGroup = (
-		<Group
-			title="Mood"
-			keywords="feel feeling look"
-			isFolding
-			foldId={isAll ? "mood" : "simple.mood"}
-			isOpenAtFirst={isAll}
-			summary={isAll ? undefined : "Calm or busy, dark or light"}
-		>
-			<PatternMoods
-				settings={base}
-				motion={moves?.motion}
-				picture={pictureSize}
-				onChange={moveMood}
-			/>
-		</Group>
-	);
+	const family = PATTERN_KINDS.filter((one) => one.family === shownFamily);
+	const fewKinds = family.slice(0, FEW_KINDS);
+	const kindsShown =
+		foundKindsShown ??
+		(hasAllKinds
+			? family
+			: // The one in hand is always among them.
+				family.includes(kind) && !fewKinds.includes(kind)
+				? [...fewKinds.slice(0, -1), kind]
+				: fewKinds);
+	const pickColors = (set: Pick<IColorSet, "colors" | "landColors">) =>
+		change(colorSetPatch(settings, set));
+	const kept = heldWords(held);
+	const throwAll = () => throwSettings(thrownFrom(base, newThrow(), held, false, pictureSize));
+	// The dice of the kinds and of the kind's own settings leave the colors alone: those have their own.
+	const throwKind = () =>
+		throwSettings(
+			thrownFrom(base, newThrow(), { ...held, kind: false, colors: true }, false, pictureSize),
+		);
+	// The kind and its colors at once: what the dice of both would throw.
+	const remix = () => throwSettings(thrownFrom(base, newThrow(), held, true, pictureSize), true);
+	const keptByRemix = heldWords({ ...held, kind: false });
+	const remixHint = keptByRemix
+		? `Another take on this kind that keeps its ${keptByRemix}`
+		: "New colors, style and settings for this kind";
+	const throwOwn = () =>
+		throwSettings(thrownFrom(base, newThrow(), { ...held, colors: true }, true, pictureSize), true);
 	return (
 		<>
-			<Throws
-				settings={settings}
-				onRandomize={() => throwSettings(thrownFrom(base, newThrow(), held, false, pictureSize))}
-				onRemix={() => throwSettings(thrownFrom(base, newThrow(), held, true, pictureSize), true)}
-				onShuffle={shuffle}
-				onReset={() => {
-					holdNothing();
-					throwSettings(startingSettingsOf(settings.kind));
-				}}
+			<ColumnHead
+				name="Randomize"
+				hint={
+					kept
+						? `A new pattern that keeps its ${kept}`
+						: "A whole new pattern: its kind, its colors and every setting"
+				}
+				onRandomize={throwAll}
 				undo={undo}
-				seed={{ value: settings.seed, onChange: changeSeed, word: seedWord }}
 				search={{ query, onQuery: setQuery }}
+				under={<AllHeld settings={settings} />}
 			/>
 
 			<div className={styles.found}>
 				<PanelFilter query={query}>
-					<Group title="Pattern" isFolding={isAll} keywords="kind type shape tiling">
+					{before}
+
+					<PatternExamples
+						settings={base}
+						motion={moves?.motion}
+						onPick={pickExample}
+						onHold={moves?.onHold}
+					/>
+
+					<Group
+						title="Pattern"
+						keywords="kind type shape tiling"
+						action={
+							<>
+								{family.length > FEW_KINDS && !foundKindsShown && (
+									<ShowAll
+										of={familyNameOf(shownFamily).toLowerCase()}
+										count={family.length}
+										isAll={hasAllKinds}
+										onChange={setHasAllKinds}
+									/>
+								)}
+
+								<HoldButton of="kind" />
+
+								<Die
+									label="Randomize the pattern, in the same colors"
+									whyOff={held.kind ? "Its kind is held." : null}
+									onThrow={throwKind}
+								/>
+							</>
+						}
+					>
 						<Searchable words={KIND_WORDS}>
 							<fieldset className={styles.kinds} aria-label="Pattern">
 								{!foundKindsShown && (
@@ -4034,14 +3681,12 @@ export const PatternSettings = ({
 
 								<div className={styles.family}>
 									<div className={styles.familyKinds}>
-										{(
-											foundKindsShown ?? PATTERN_KINDS.filter((one) => one.family === shownFamily)
-										).map((one) => (
+										{kindsShown.map((one) => (
 											<PictureTile
 												key={one.id}
 												name={one.name}
 												isPicked={one.id === settings.kind}
-												onPick={() => setSettings(withKind(settings, one.id))}
+												onPick={() => onChange(withKind(settings, one.id))}
 											>
 												{/* At rest: posed at the playhead, a moving angle or colour would redraw
 									    every picture each frame, and the queue would never reach the last. */}
@@ -4052,293 +3697,92 @@ export const PatternSettings = ({
 								</div>
 							</fieldset>
 						</Searchable>
-
-						<HeldNote of="kind" />
-
-						<PatternExamples
-							settings={moves?.base ?? settings}
-							motion={moves?.motion}
-							onPick={pickExample}
-							onHold={moves?.onHold}
-						/>
-
-						{before}
-
-						{kind.variants && (
-							<ChoiceField
-								label="Style"
-								hint={whyNoStyle(settings) ?? `The ways ${kind.name} can be drawn.`}
-								disabled={!!whyNoStyle(settings)}
-								value={variantOf(settings)}
-								// A style kept for old links shows only while it's the one in use.
-								options={kind.variants.filter(
-									(one) => !one.isForOldLinks || one.value === variantOf(settings),
-								)}
-								onChange={(variant) => change(withVariant(settings, variant))}
-							/>
-						)}
-
-						{!isAll && kind.id === "weave" && variantOf(settings) === "own" && draftFields}
-
-						{uses("markShape") && kind.markShapes && (
-							<SelectField
-								label={kind.markName ?? "Shape"}
-								hint="The outline each one takes."
-								value={markShapeOf(settings)}
-								options={kind.markShapes.map((value) => ({
-									value,
-									label: MARK_SHAPE_NAMES[value],
-								}))}
-								onChange={(markShape) => change({ markShape })}
-							/>
-						)}
-
-						<HeldNote of="layout" />
-
-						{shows("size") && (
-							<SliderField
-								label={kind.sizeName ?? "Size"}
-								action={keyOf("size", "size")}
-								hint={kind.sizeHint ?? "How large a cell is."}
-								value={settings.size}
-								min={smallest}
-								max={largest}
-								step={kind.sizeStep ?? 1}
-								suffix="px"
-								track={trackOf((size) => ({ size }), [smallest, largest], kind.sizeStep)}
-								onChange={(size) => change({ size })}
-							/>
-						)}
-
-						{!isAll &&
-							ownSettingsOf(kind.id)
-								.filter((one) => kind.simpleOwn?.includes(one.path) && isOwnShown(one))
-								.map(ownField)}
-
-						{shows("count") && !isLeftOut("count") && (
-							<SliderField
-								label={kind.countName ?? "Count"}
-								action={keyOf("count", "count")}
-								hint={leftOut("count") ?? kind.countHint}
-								value={settings.count}
-								min={fewest}
-								max={most}
-								step={1}
-								disabled={!!leftOut("count")}
-								track={trackOf((count) => ({ count }), [fewest, most])}
-								onChange={(count) => change({ count })}
-							/>
-						)}
-
-						{!isAll && placedListIn("landforms", true)}
-
-						{!isAll && placedListIn("waves", true)}
-
-						{!isAll && placedListIn("orbs", true)}
-
-						{!isAll && placedListIn("cityPlaces", true)}
-
-						{!isAll && placedListIn("shapes", true)}
-
-						{!isAll && placedListIn("tunnels", true)}
-
-						{!isAll && placedListIn("warps", true)}
-
-						{!isAll && thingsGroup}
-
-						{!isAll && placedListIn("rosettes", true)}
-
-						{!isAll && kind.id === "botanical" && (
-							<SpeciesRows isFolded settings={settings} keyOf={keyOf} onChange={change} />
-						)}
-
-						{!isAll && placedListIn("plants", true)}
-
-						{!isAll && placedListIn("forms", true)}
-
-						{!isAll && placedListIn("engravingLights", true)}
-
-						{isAll && (
-							<SeedField
-								hint={SEED_HINT}
-								value={settings.seed}
-								onChange={changeSeed}
-								word={seedWord}
-							/>
-						)}
-
-						{shows("stray") && !isLeftOut("stray") && (
-							<SliderField
-								label={kind.strayName ?? "Irregular"}
-								action={keyOf("stray", "irregular")}
-								hint={
-									leftOut("stray") ??
-									kind.strayHint ??
-									"How far from even it strays: 0% is a strict grid."
-								}
-								disabled={!!leftOut("stray")}
-								value={Math.round(settings.stray * 100)}
-								min={0}
-								max={100}
-								step={1}
-								suffix="%"
-								onChange={(value) => change({ stray: value / 100 })}
-							/>
-						)}
-
-						{shows("height") && (
-							<SliderField
-								label={kind.heightName ?? "Height"}
-								action={keyOf("height", "height")}
-								hint={kind.heightHint ?? "How much each layer rises and falls."}
-								value={Math.round(settings.height * 100)}
-								min={0}
-								max={100}
-								step={1}
-								suffix="%"
-								onChange={(value) => change({ height: value / 100 })}
-							/>
-						)}
-
-						{shows("twist") && (
-							<SliderField
-								label="Twist"
-								action={keyOf("twist", "twist")}
-								hint="How far the rays curl on their way out to the corners: a whole turn is 360°, and below 0° they curl the other way."
-								value={Math.round(settings.twist * 360)}
-								min={-720}
-								max={720}
-								step={5}
-								suffix="°"
-								onChange={(value) => change({ twist: value / 360 })}
-							/>
-						)}
-
-						{shows("cellGap") && (
-							<SliderField
-								label={kind.gapName ?? "Gap"}
-								action={keyOf("cellGap", "gap")}
-								hint={
-									kind.gapHint ??
-									"The room between neighbouring arches, as a share of a cell: at 0% they touch."
-								}
-								value={Math.round(settings.cellGap * 100)}
-								min={0}
-								max={40}
-								step={1}
-								suffix="%"
-								track={trackOf((value) => ({ cellGap: value / 100 }), [0, 40])}
-								onChange={(value) => change({ cellGap: value / 100 })}
-							/>
-						)}
-
-						{shows("shading") && (
-							<SliderField
-								label="Shading"
-								action={keyOf("shadeStrength", "shading")}
-								hint="How much lighter each cube's top and darker its side are drawn than their colors: at 0% they're your colors exactly."
-								value={Math.round(settings.shadeStrength * 100)}
-								min={0}
-								max={300}
-								step={5}
-								suffix="%"
-								onChange={(value) => change({ shadeStrength: value / 100 })}
-							/>
-						)}
-
-						{isAll && uses("center") && centerField}
-
-						<RepeatFields settings={settings} tile={pictureSize} onChange={change} />
 					</Group>
-
-					{isAll && moodGroup}
 
 					<Group
 						title="Colors"
-						isFolding={isAll}
 						keywords="colour colours palette gradient shading"
-					>
-						<HeldNote of="colors" />
+						action={
+							<>
+								<Button
+									size="sm"
+									variant="ghost"
+									aria-expanded={editsColors}
+									aria-label={editsColors ? "Done editing the colors" : "Edit each color"}
+									onClick={() => setEditsColors(!editsColors)}
+								>
+									{editsColors ? "Done" : "Edit"}
+								</Button>
 
-						{shows("coloring") && (
-							<OwnedFields
-								name="Coloring"
-								owner={
-									<SelectField
-										label="Coloring"
-										hint="Gradient lays the colors across the cells. Mixed deals each cell one of them. Tiled colors each cell by its place in the tiling, so no neighbours are alike. Facets shades the first color by a light, which a shape can be."
-										value={settings.coloring}
-										options={COLORINGS}
-										onChange={(coloring) => change({ coloring })}
-									/>
-								}
-							>
-								{isAll && isMesh && (
-									<SelectField
-										label="Gradient"
-										hint={
-											whyNoRoundGradient(settings) ??
-											"How the colors are laid across the cells: along the angle, out from the middle, round the middle, or round and outward at once."
-										}
-										value={settings.gradientShape}
-										options={GRADIENT_SHAPES.map((one) => ({
-											...one,
-											disabled: !!whyNoRoundGradient({ ...settings, gradientShape: one.value }),
-										}))}
-										disabled={settings.coloring !== "gradient"}
-										onChange={(gradientShape) => change({ gradientShape })}
-									/>
-								)}
-
-								{isAll &&
-									isMesh &&
-									!uses("angle") &&
-									settings.coloring === "gradient" &&
-									angleField}
-
-								{isAll &&
-									isMesh &&
-									!uses("center") &&
-									settings.coloring === "gradient" &&
-									settings.gradientShape !== "linear" &&
-									centerField}
-							</OwnedFields>
-						)}
-
-						{isAll && uses("angle") && !kind.leavesOutUnused && angleField}
-
-						<Searchable words="Color set">
-							<div className={styles.setsColumn}>
-								<PatternColorSets
-									settings={base}
-									colors={settings.colors}
-									pictureSize={pictureSize}
-									onPick={(colors, set) => change(colorSetPatch(settings, set ?? { colors }))}
+								<ShowAll
+									of="color sets"
+									count={colorSetCountOf(kind.id)}
+									isAll={hasAllSets}
+									onChange={setHasAllSets}
 								/>
 
-								{/* Under Simple, colors no set has (a link's, or changed under All) are named here,
-					    since no chip is pressed and the colors' own rows are under All. */}
-								{!isAll && isOwnColors && (
-									<div className={styles.ownColors}>
-										<span className={styles.ownSwatches}>
-											{settings.colors.map((color, index) => (
-												// biome-ignore lint/suspicious/noArrayIndexKey: two of the colours can be alike
-												<span key={index} style={{ background: color }} />
-											))}
-										</span>
+								<HoldButton of="colors" />
 
-										<span className={styles.ownName}>Your colors</span>
-
-										<Button size="sm" variant="ghost" onClick={() => showMode("all")}>
-											Edit
-										</Button>
-									</div>
-								)}
-							</div>
+								<Die
+									label="Randomize the colors"
+									whyOff={held.colors ? "They're held." : null}
+									onThrow={() => pickColors({ colors: randomColors(newThrow()) })}
+								/>
+							</>
+						}
+					>
+						<Searchable words="Color set">
+							<PatternColorSets
+								settings={base}
+								colors={settings.colors}
+								pictureSize={pictureSize}
+								isAll={hasAllSets || isSearched}
+								onPick={pickColors}
+							/>
 						</Searchable>
 
-						{isAll && (
+						{(editsColors || isSearched) && (
 							<>
+								{uses("coloring") && (
+									<OwnedFields
+										name="Coloring"
+										owner={
+											<SelectField
+												label="Coloring"
+												hint="Gradient lays the colors across the cells. Mixed deals each cell one of them. Tiled colors each cell by its place in the tiling, so no neighbours are alike. Facets shades the first color by a light, which a shape can be."
+												value={settings.coloring}
+												options={COLORINGS}
+												onChange={(coloring) => change({ coloring })}
+											/>
+										}
+									>
+										{isMesh && (
+											<SelectField
+												label="Gradient"
+												hint={
+													whyNoRoundGradient(settings) ??
+													"How the colors are laid across the cells: along the angle, out from the middle, round the middle, or round and outward at once."
+												}
+												value={settings.gradientShape}
+												options={GRADIENT_SHAPES.map((one) => ({
+													...one,
+													disabled: !!whyNoRoundGradient({ ...settings, gradientShape: one.value }),
+												}))}
+												disabled={settings.coloring !== "gradient"}
+												onChange={(gradientShape) => change({ gradientShape })}
+											/>
+										)}
+
+										{isMesh && !uses("angle") && settings.coloring === "gradient" && angleField}
+
+										{isMesh &&
+											!uses("center") &&
+											settings.coloring === "gradient" &&
+											settings.gradientShape !== "linear" &&
+											centerField}
+									</OwnedFields>
+								)}
+
 								{settings.colors.map((color, index) => (
 									// biome-ignore lint/suspicious/noArrayIndexKey: the colours are a list by place, with nothing else to tell two apart
 									<div key={index} className={styles.colorRow} data-grip-row>
@@ -4443,11 +3887,244 @@ export const PatternSettings = ({
 						)}
 					</Group>
 
+					<Group
+						title={kind.name}
+						foldId="kind"
+						keywords="settings style size count seed"
+						action={
+							<>
+								<IconButton
+									icon="reset"
+									size="sm"
+									label="Reset to the starting settings, keeping the kind"
+									about="Its colors too, and nothing is held any more."
+									onClick={() => {
+										holdNothing();
+										throwSettings(startingSettingsOf(settings.kind));
+									}}
+								/>
+
+								<HoldButton of="layout" />
+
+								<Die
+									label={`Randomize the settings of ${kind.name}, in the same colors`}
+									whyOff={held.layout && held.kind ? "They're held." : null}
+									onThrow={throwOwn}
+								/>
+							</>
+						}
+					>
+						{kind.variants && (
+							<ChoiceField
+								label="Style"
+								hint={whyNoStyle(settings) ?? `The ways ${kind.name} can be drawn.`}
+								disabled={!!whyNoStyle(settings)}
+								value={variantOf(settings)}
+								// A style kept for old links shows only while it's the one in use.
+								options={kind.variants.filter(
+									(one) => !one.isForOldLinks || one.value === variantOf(settings),
+								)}
+								onChange={(variant) => change(withVariant(settings, variant))}
+							/>
+						)}
+
+						{!isAll && kind.id === "weave" && variantOf(settings) === "own" && draftFields}
+
+						{uses("markShape") && kind.markShapes && (
+							<SelectField
+								label={kind.markName ?? "Shape"}
+								hint="The outline each one takes."
+								value={markShapeOf(settings)}
+								options={kind.markShapes.map((value) => ({
+									value,
+									label: MARK_SHAPE_NAMES[value],
+								}))}
+								onChange={(markShape) => change({ markShape })}
+							/>
+						)}
+
+						{shows("size") && (
+							<SliderField
+								label={kind.sizeName ?? "Size"}
+								action={keyOf("size", "size")}
+								hint={kind.sizeHint ?? "How large a cell is."}
+								value={settings.size}
+								min={smallest}
+								max={largest}
+								step={kind.sizeStep ?? 1}
+								suffix="px"
+								track={trackOf((size) => ({ size }), [smallest, largest], kind.sizeStep)}
+								onChange={(size) => change({ size })}
+							/>
+						)}
+
+						{!isAll &&
+							ownSettingsOf(kind.id)
+								.filter((one) => kind.simpleOwn?.includes(one.path) && isOwnShown(one))
+								.map(ownField)}
+
+						{shows("count") && !isLeftOut("count") && (
+							<SliderField
+								label={kind.countName ?? "Count"}
+								action={keyOf("count", "count")}
+								hint={leftOut("count") ?? kind.countHint}
+								value={settings.count}
+								min={fewest}
+								max={most}
+								step={1}
+								disabled={!!leftOut("count")}
+								track={trackOf((count) => ({ count }), [fewest, most])}
+								onChange={(count) => change({ count })}
+							/>
+						)}
+
+						{!isAll && placedListIn("landforms", true)}
+
+						{!isAll && placedListIn("waves", true)}
+
+						{!isAll && placedListIn("orbs", true)}
+
+						{!isAll && placedListIn("cityPlaces", true)}
+
+						{!isAll && placedListIn("shapes", true)}
+
+						{!isAll && placedListIn("tunnels", true)}
+
+						{!isAll && placedListIn("warps", true)}
+
+						{!isAll && placedListIn("things", true)}
+
+						{!isAll && placedListIn("rosettes", true)}
+
+						{!isAll && kind.id === "botanical" && (
+							<SpeciesRows isFolded settings={settings} keyOf={keyOf} onChange={change} />
+						)}
+
+						{!isAll && placedListIn("plants", true)}
+
+						{!isAll && placedListIn("forms", true)}
+
+						{!isAll && placedListIn("engravingLights", true)}
+
+						{shows("stray") && !isLeftOut("stray") && (
+							<SliderField
+								label={kind.strayName ?? "Irregular"}
+								action={keyOf("stray", "irregular")}
+								hint={
+									leftOut("stray") ??
+									kind.strayHint ??
+									"How far from even it strays: 0% is a strict grid."
+								}
+								disabled={!!leftOut("stray")}
+								value={Math.round(settings.stray * 100)}
+								min={0}
+								max={100}
+								step={1}
+								suffix="%"
+								onChange={(value) => change({ stray: value / 100 })}
+							/>
+						)}
+
+						{shows("height") && (
+							<SliderField
+								label={kind.heightName ?? "Height"}
+								action={keyOf("height", "height")}
+								hint={kind.heightHint ?? "How much each layer rises and falls."}
+								value={Math.round(settings.height * 100)}
+								min={0}
+								max={100}
+								step={1}
+								suffix="%"
+								onChange={(value) => change({ height: value / 100 })}
+							/>
+						)}
+
+						{shows("twist") && (
+							<SliderField
+								label="Twist"
+								action={keyOf("twist", "twist")}
+								hint="How far the rays curl on their way out to the corners: a whole turn is 360°, and below 0° they curl the other way."
+								value={Math.round(settings.twist * 360)}
+								min={-720}
+								max={720}
+								step={5}
+								suffix="°"
+								onChange={(value) => change({ twist: value / 360 })}
+							/>
+						)}
+
+						{shows("cellGap") && (
+							<SliderField
+								label={kind.gapName ?? "Gap"}
+								action={keyOf("cellGap", "gap")}
+								hint={
+									kind.gapHint ??
+									"The room between neighbouring arches, as a share of a cell: at 0% they touch."
+								}
+								value={Math.round(settings.cellGap * 100)}
+								min={0}
+								max={40}
+								step={1}
+								suffix="%"
+								track={trackOf((value) => ({ cellGap: value / 100 }), [0, 40])}
+								onChange={(value) => change({ cellGap: value / 100 })}
+							/>
+						)}
+
+						{shows("shading") && (
+							<SliderField
+								label="Shading"
+								action={keyOf("shadeStrength", "shading")}
+								hint="How much lighter each cube's top and darker its side are drawn than their colors: at 0% they're your colors exactly."
+								value={Math.round(settings.shadeStrength * 100)}
+								min={0}
+								max={300}
+								step={5}
+								suffix="%"
+								onChange={(value) => change({ shadeStrength: value / 100 })}
+							/>
+						)}
+
+						{isAll && uses("center") && centerField}
+
+						{isAll && uses("angle") && !kind.leavesOutUnused && angleField}
+
+						{isAll && (
+							<SeedField
+								hint={SEED_HINT}
+								value={settings.seed}
+								onChange={changeSeed}
+								word={seedWord}
+							/>
+						)}
+
+						{(isAll || settings.repeats) && (
+							<RepeatFields settings={settings} tile={pictureSize} onChange={change} />
+						)}
+
+						{!isSearched && (
+							<div className={styles.kindFoot}>
+								<MoreButton of={kind.name} isOpen={hasMore} onChange={setHasMore} />
+
+								<Tooltip label={remixHint}>
+									<Button size="sm" variant="ghost" icon="palette" onClick={remix}>
+										Remix
+									</Button>
+								</Tooltip>
+
+								<ShuffleButton
+									hint="The same settings, arranged anew"
+									onShuffle={shuffle}
+									seed={{ value: settings.seed, onChange: changeSeed, word: seedWord }}
+								/>
+							</div>
+						)}
+					</Group>
+
 					{isAll && kind.id === "heatmap" && placedHotspots && (
 						<Group
 							title="Hotspots"
 							foldId="heat-hotspots"
-							isFolding
 							keywords="center points coordinates attractors weight focus place"
 						>
 							<Hotspots
@@ -4464,7 +4141,6 @@ export const PatternSettings = ({
 						<Group
 							title="Connections"
 							foldId="heat-connections"
-							isFolding
 							keywords="lines between points join link straight curved routes"
 						>
 							<Connections
@@ -4479,7 +4155,6 @@ export const PatternSettings = ({
 						<Group
 							title={listOf("landforms")?.names ?? ""}
 							foldId="ridgelines-landforms"
-							isFolding
 							keywords="mountain summit hill crater hollow center height place"
 						>
 							{placedListIn("landforms")}
@@ -4490,7 +4165,6 @@ export const PatternSettings = ({
 						<Group
 							title={listOf("cityPlaces")?.names ?? ""}
 							foldId="city-places"
-							isFolding
 							keywords="center downtown skyline tower landmark park lake water place height reach"
 						>
 							{placedListIn("cityPlaces")}
@@ -4501,7 +4175,6 @@ export const PatternSettings = ({
 						<Group
 							title="Shapes in the line"
 							foldId="one-line-shapes"
-							isFolding
 							keywords="heart star ball disc ring moon band hills focus density finer picture pull lens place"
 						>
 							{placedListIn("shapes")}
@@ -4512,7 +4185,6 @@ export const PatternSettings = ({
 						<Group
 							title={listOf("tunnels")?.names ?? ""}
 							foldId="op-art-tunnels"
-							isFolding
 							keywords="end hole vortex vanishing point center place"
 						>
 							{placedListIn("tunnels")}
@@ -4525,7 +4197,6 @@ export const PatternSettings = ({
 						<Group
 							title={listOf("warps")?.names ?? ""}
 							foldId="op-art-warps"
-							isFolding
 							keywords="bulge pinch twirl roll fold wave bend distort swell place"
 						>
 							{placedListIn("warps")}
@@ -4537,25 +4208,18 @@ export const PatternSettings = ({
 							<Group
 								title="Rosettes"
 								foldId="guilloche-rosettes"
-								isFolding
 								keywords="flower petals star wheel medallion center place"
 							>
 								{placedListIn("rosettes")}
 							</Group>
 
-							<Group
-								title="Ribbons"
-								foldId="guilloche-ribbons"
-								isFolding
-								keywords="band path wave place"
-							>
+							<Group title="Ribbons" foldId="guilloche-ribbons" keywords="band path wave place">
 								{placedListIn("ribbons")}
 							</Group>
 
 							<Group
 								title="Engraved borders"
 								foldId="guilloche-borders"
-								isFolding
 								keywords="edge frame braid scallops corner"
 							>
 								<GuillocheBorders settings={settings} keyOf={keyOf} onChange={change} />
@@ -4564,7 +4228,6 @@ export const PatternSettings = ({
 							<Group
 								title="Fields"
 								foldId="guilloche-fields"
-								isFolding
 								keywords="background waves moire net silk basket"
 							>
 								<GuillocheFields settings={settings} keyOf={keyOf} onChange={change} />
@@ -4577,7 +4240,6 @@ export const PatternSettings = ({
 							<Group
 								title="Species"
 								foldId="botanical-species"
-								isFolding
 								keywords="plant leaf leaves flower blossom berries fern ivy rose peony"
 							>
 								<SpeciesRows settings={settings} keyOf={keyOf} onChange={change} />
@@ -4586,7 +4248,6 @@ export const PatternSettings = ({
 							<Group
 								title={listOf("plants")?.names ?? ""}
 								foldId="botanical-plants"
-								isFolding
 								keywords="root tip stem arch place plant by hand"
 							>
 								{placedListIn("plants")}
@@ -4598,7 +4259,6 @@ export const PatternSettings = ({
 						<Group
 							title={listOf("forms")?.names ?? ""}
 							foldId="engraving-forms"
-							isFolding
 							keywords="things ball sphere ring torus shell snail knot cloud solid still life place"
 						>
 							{placedListIn("forms")}
@@ -4609,7 +4269,6 @@ export const PatternSettings = ({
 						<Group
 							title={listOf("engravingLights")?.names ?? ""}
 							foldId="engraving-lights"
-							isFolding
 							keywords="sun moon lamp rays shine direction place"
 						>
 							{placedListIn("engravingLights")}
@@ -4620,7 +4279,6 @@ export const PatternSettings = ({
 						<Group
 							title={hatchListOf(settings).names}
 							foldId="engraving-hatches"
-							isFolding
 							keywords="cross-hatching lines layers angle second ink plate misprint"
 						>
 							<Hatches settings={settings} keyOf={keyOf} onChange={change} />
@@ -4631,7 +4289,6 @@ export const PatternSettings = ({
 						<Group
 							title={foldListOf(settings).names}
 							foldId="engraving-folds"
-							isFolding
 							keywords="cloth drapery folds pleats waves sea water swell depth wander"
 						>
 							<Folds settings={settings} keyOf={keyOf} onChange={change} />
@@ -4646,7 +4303,6 @@ export const PatternSettings = ({
 									key={group.id}
 									title={group.title}
 									foldId={group.id}
-									isFolding
 									isOpenAtFirst={!group.isFoldedAtFirst}
 									summary={group.isFoldedAtFirst ? whatIsOnIn(group) : undefined}
 									keywords={group.keywords}
@@ -4718,7 +4374,6 @@ export const PatternSettings = ({
 								key={list}
 								title={CITY_LISTS[list].names}
 								foldId={`city-${list}`}
-								isFolding
 								isOpenAtFirst={false}
 								summary={
 									[
@@ -4744,7 +4399,6 @@ export const PatternSettings = ({
 						<Group
 							title="Lines beside it"
 							foldId="one-line-beside"
-							isFolding
 							isOpenAtFirst={false}
 							summary={settings.oneLine.companions.map(companionNameOf).join(", ") || "None"}
 							keywords="second line inline casing shadow track road tube outline"
@@ -4757,7 +4411,6 @@ export const PatternSettings = ({
 						<Group
 							title="Waves"
 							foldId="ridgelines-waves"
-							isFolding
 							isOpenAtFirst={false}
 							summary={`${settings.ridgelines.waves.length || "None"}`}
 							keywords="wave water sea swell pulse sine swing crest trough length height speed step pendulum direction angle place"
@@ -4770,7 +4423,6 @@ export const PatternSettings = ({
 						<Group
 							title="Rims"
 							foldId="ridgelines-rims"
-							isFolding
 							isOpenAtFirst={false}
 							summary={`${settings.ridgelines.rims.length || "None"}`}
 							keywords="rim edge outline border slab table block plinth front sides"
@@ -4783,23 +4435,71 @@ export const PatternSettings = ({
 						<Group
 							title={listOf("orbs")?.names ?? ""}
 							foldId="ridgelines-orbs"
-							isFolding
 							keywords="sun moon planet orb disk disc circle sky eclipse reflection water place"
 						>
 							{placedListIn("orbs")}
 						</Group>
 					)}
 
-					{(isAll ? lines !== "none" : isDrawn && !noLineWidth) && (
+					<Group
+						title="Mood"
+						isOpenAtFirst={false}
+						summary={moodWordsOf(base, pictureSize)}
+						keywords="feel feeling look calm busy neat wild quiet loud dark light"
+					>
+						<PatternMoods
+							settings={base}
+							motion={moves?.motion}
+							picture={pictureSize}
+							onChange={moveMood}
+						/>
+					</Group>
+
+					{!isTile && (
+						<Finishes
+							settings={settings}
+							base={moves?.base}
+							pictureSize={pictureSize}
+							swatches={palette}
+							isAnimate={isAnimate}
+							places={places}
+							keyOf={keyOf}
+							onChange={change}
+							onLook={pickLook}
+						/>
+					)}
+
+					{moves && (
+						<Group
+							title="Motion"
+							keywords="animate animation animated move moving play loop keyframes speed"
+							isOpenAtFirst={false}
+							summary={motionSummaryOf(moves)}
+						>
+							<MotionSettings
+								moves={moves}
+								settings={settings}
+								isAnimate={isAnimate}
+								keyOf={keyOf}
+								onChange={change}
+								onAnimate={setShowsKeys}
+							/>
+						</Group>
+					)}
+
+					{lines !== "none" && (
 						<Group
 							title={linesToggle ? lineSwitch.label : "Lines"}
 							foldId="lines"
-							isFolding={isAll}
+							// Switched, it opens as it's switched on; otherwise it says how they are while folded.
+							key={linesToggle ? "switched" : "always"}
+							isOpenAtFirst={false}
+							summary={noLineWidth ? undefined : `${settings.lineWidth} px, ${settings.lineStyle}`}
 							toggle={linesToggle}
 							keywords="lines stroke outline dashes"
 						>
 							{/* Lines of its own are drawn whether or not it's on: a setting among theirs. */}
-							{isAll && lineSwitch && !linesToggle && (
+							{lineSwitch && !linesToggle && (
 								<SwitchField
 									label={lineSwitch.label}
 									hint={lineSwitch.hint}
@@ -4823,7 +4523,7 @@ export const PatternSettings = ({
 								/>
 							)}
 
-							{isAll && (
+							{isAllOfLines && (
 								<OwnedFields
 									name="Line style"
 									owner={
@@ -4881,7 +4581,7 @@ export const PatternSettings = ({
 								</OwnedFields>
 							)}
 
-							{isAll && showsLine(settings.lineStyle === "dotted") && (
+							{isAllOfLines && showsLine(settings.lineStyle === "dotted") && (
 								<SegmentedField
 									label="Line ends"
 									hint={
@@ -4897,7 +4597,7 @@ export const PatternSettings = ({
 								/>
 							)}
 
-							{isAll && showsLine(whyLinePositionIsOff(settings)) && (
+							{isAllOfLines && showsLine(whyLinePositionIsOff(settings)) && (
 								<SegmentedField
 									label="Line position"
 									hint={
@@ -4914,7 +4614,7 @@ export const PatternSettings = ({
 								/>
 							)}
 
-							{isAll && (
+							{isAllOfLines && (
 								<ColorField
 									label="Line color"
 									hint={colorOff ?? `${AUTO_LINE_COLOR[lines]} Pick one to draw them all in it.`}
@@ -4927,7 +4627,7 @@ export const PatternSettings = ({
 								/>
 							)}
 
-							{isAll && (
+							{isAllOfLines && (
 								<SliderField
 									label="Line opacity"
 									action={keyOf("lineOpacity", "line opacity")}
@@ -4942,7 +4642,7 @@ export const PatternSettings = ({
 								/>
 							)}
 
-							{isAll && uses("heavyLines") && (
+							{isAllOfLines && uses("heavyLines") && (
 								<SliderField
 									label="Heavier every"
 									hint={
@@ -4957,204 +4657,149 @@ export const PatternSettings = ({
 									onChange={(heavyLineEvery) => change({ heavyLineEvery })}
 								/>
 							)}
+
+							{!isSearched && (
+								<MoreButton of="the lines" isOpen={hasMoreLines} onChange={setHasMoreLines} />
+							)}
 						</Group>
 					)}
 
-					{isAll && (
-						<Group title="Frame" isFolding keywords="border margin edge">
-							<SliderField
-								label="Margin"
-								action={keyOf("margin", "margin")}
-								hint={frameOff ?? "How far inside what it fills the pattern stops."}
-								disabled={!!frameOff}
-								value={settings.margin}
-								min={0}
-								max={200}
-								step={1}
-								suffix="px"
-								onChange={(margin) => change({ margin })}
-							/>
-
-							{/* What cuts it off at the margin and fills it is only there once there's one. */}
-							{settings.margin > 0 && !frameOff && (
-								<SwitchField
-									label="Clip to margin"
-									hint="Cuts the pattern off where the margin starts, so nothing of it reaches into the margin."
-									checked={settings.clipsToMargin}
-									onChange={(clipsToMargin) => change({ clipsToMargin })}
-								/>
-							)}
-
-							{settings.margin > 0 && !frameOff && (
-								<PaintField
-									label="Margin fill"
-									value={settings.marginPaint}
-									isOneSurface
-									fallbackColor={settings.colors[0]}
-									swatches={palette}
-									onChange={(marginPaint) => change({ marginPaint })}
-								/>
-							)}
-
-							<PickList
-								label="Borders"
-								keywords={settings.borders.length === 0 ? "color width style offset" : ""}
-								hint={
-									frameOff ??
-									"Lines round the pattern, from its edge out into the margin: one, or several for a frame."
-								}
-								add={
-									<Button
-										size="sm"
-										icon="plus"
-										disabled={!!frameOff || settings.borders.length >= MOST_BORDERS}
-										disabledReason={frameOff ?? `${MOST_BORDERS} borders at most`}
-										onClick={addBorder}
-									>
-										Add border
-									</Button>
-								}
-							>
-								{(frameOff ? [] : bordersByOffset).map(({ border, index }, place) => (
-									<OwnedFields
-										key={index}
-										name={`Border ${place + 1}`}
-										namePrefix="Border"
-										owner={
-											<PickRow
-												name={`Border ${place + 1}`}
-												sample={
-													<span className={styles.borderChip}>
-														<span
-															className={styles.borderSample}
-															style={{
-																borderTop: `${Math.min(Math.max(border.width, 1), 6)}px ${border.style} ${border.color}`,
-															}}
-														/>
-													</span>
-												}
-												text={`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
-												isPicked={border === picked}
-												onPick={() => setPickedBorder(index)}
-												onRemove={() => {
-													change({
-														borders: settings.borders.filter((_, other) => other !== index),
-													});
-													setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
-												}}
-											/>
-										}
-									>
-										{border === picked && (
-											<>
-												<ColorField
-													label="Color"
-													value={picked.color}
-													swatches={palette}
-													onChange={(color) => changeBorder(pickedBorder, { color })}
-												/>
-
-												<SliderField
-													label="Width"
-													value={picked.width}
-													min={0.5}
-													max={40}
-													step={0.5}
-													suffix="px"
-													onChange={(width) => changeBorder(pickedBorder, { width })}
-												/>
-
-												<SegmentedField
-													label="Style"
-													value={picked.style}
-													options={LINE_STYLES}
-													onChange={(style) => changeBorder(pickedBorder, { style })}
-												/>
-
-												<SliderField
-													label="Offset"
-													hint="How far out into the margin the border lies: 0 is along the pattern's edge."
-													value={Math.min(picked.offset, settings.margin)}
-													min={0}
-													max={Math.max(settings.margin, 1)}
-													step={1}
-													suffix="px"
-													disabled={settings.margin === 0}
-													onChange={(offset) => changeBorder(pickedBorder, { offset })}
-												/>
-											</>
-										)}
-									</OwnedFields>
-								))}
-							</PickList>
-						</Group>
-					)}
-
-					{!isAll && moodGroup}
-
-					{!isTile && (
-						<Finishes
-							settings={settings}
-							base={moves?.base}
-							pictureSize={pictureSize}
-							swatches={palette}
-							isAll={isAll}
-							isAnimate={isAnimate}
-							places={places}
-							keyOf={keyOf}
-							onChange={change}
-							onLook={pickLook}
+					<Group
+						title="Frame"
+						isOpenAtFirst={false}
+						summary={frameSummaryOf(settings)}
+						keywords="border margin edge"
+					>
+						<SliderField
+							label="Margin"
+							action={keyOf("margin", "margin")}
+							hint={frameOff ?? "How far inside what it fills the pattern stops."}
+							disabled={!!frameOff}
+							value={settings.margin}
+							min={0}
+							max={200}
+							step={1}
+							suffix="px"
+							onChange={(margin) => change({ margin })}
 						/>
-					)}
 
-					{/*
-					 * Folding in every mode; under Simple its own fold, folded at first, so Simple stays short
-					 * until motion is wanted, and saying what moves it while it's folded.
-					 */}
-					{moves && (
-						<Group
-							title="Motion"
-							keywords="animate animation animated move moving play loop keyframes speed"
-							isFolding
-							foldId={isAll ? "motion" : "simple.motion"}
-							isOpenAtFirst={isAll}
-							summary={motionSummaryOf(moves)}
-						>
-							<MotionSettings
-								moves={moves}
-								settings={settings}
-								isAnimate={isAnimate}
-								keyOf={keyOf}
-								onChange={change}
-								onShowAnimate={() => showMode("animate")}
+						{/* What cuts it off at the margin and fills it is only there once there's one. */}
+						{settings.margin > 0 && !frameOff && (
+							<SwitchField
+								label="Clip to margin"
+								hint="Cuts the pattern off where the margin starts, so nothing of it reaches into the margin."
+								checked={settings.clipsToMargin}
+								onChange={(clipsToMargin) => change({ clipsToMargin })}
 							/>
-						</Group>
-					)}
+						)}
 
-					{after}
+						{settings.margin > 0 && !frameOff && (
+							<PaintField
+								label="Margin fill"
+								value={settings.marginPaint}
+								isOneSurface
+								fallbackColor={settings.colors[0]}
+								swatches={palette}
+								onChange={(marginPaint) => change({ marginPaint })}
+							/>
+						)}
+
+						<PickList
+							label="Borders"
+							keywords={settings.borders.length === 0 ? "color width style offset" : ""}
+							hint={
+								frameOff ??
+								"Lines round the pattern, from its edge out into the margin: one, or several for a frame."
+							}
+							add={
+								<Button
+									size="sm"
+									icon="plus"
+									disabled={!!frameOff || settings.borders.length >= MOST_BORDERS}
+									disabledReason={frameOff ?? `${MOST_BORDERS} borders at most`}
+									onClick={addBorder}
+								>
+									Add border
+								</Button>
+							}
+						>
+							{(frameOff ? [] : bordersByOffset).map(({ border, index }, place) => (
+								<OwnedFields
+									key={index}
+									name={`Border ${place + 1}`}
+									namePrefix="Border"
+									owner={
+										<PickRow
+											name={`Border ${place + 1}`}
+											sample={
+												<span className={styles.borderChip}>
+													<span
+														className={styles.borderSample}
+														style={{
+															borderTop: `${Math.min(Math.max(border.width, 1), 6)}px ${border.style} ${border.color}`,
+														}}
+													/>
+												</span>
+											}
+											text={`${border.width} px ${border.style} · ${Math.min(border.offset, settings.margin)} px out`}
+											isPicked={border === picked}
+											onPick={() => setPickedBorder(index)}
+											onRemove={() => {
+												change({
+													borders: settings.borders.filter((_, other) => other !== index),
+												});
+												setPickedBorder((now) => Math.max(now > index ? now - 1 : now, 0));
+											}}
+										/>
+									}
+								>
+									{border === picked && (
+										<>
+											<ColorField
+												label="Color"
+												value={picked.color}
+												swatches={palette}
+												onChange={(color) => changeBorder(pickedBorder, { color })}
+											/>
+
+											<SliderField
+												label="Width"
+												value={picked.width}
+												min={0.5}
+												max={40}
+												step={0.5}
+												suffix="px"
+												onChange={(width) => changeBorder(pickedBorder, { width })}
+											/>
+
+											<SegmentedField
+												label="Style"
+												value={picked.style}
+												options={LINE_STYLES}
+												onChange={(style) => changeBorder(pickedBorder, { style })}
+											/>
+
+											<SliderField
+												label="Offset"
+												hint="How far out into the margin the border lies: 0 is along the pattern's edge."
+												value={Math.min(picked.offset, settings.margin)}
+												min={0}
+												max={Math.max(settings.margin, 1)}
+												step={1}
+												suffix="px"
+												disabled={settings.margin === 0}
+												onChange={(offset) => changeBorder(pickedBorder, { offset })}
+											/>
+										</>
+									)}
+								</OwnedFields>
+							))}
+						</PickList>
+					</Group>
 				</PanelFilter>
 
 				<p className={styles.nothingFound}>No matching settings.</p>
 			</div>
-
-			{/* Under Simple, the way to the rest where the fields end, as well as in the footer. */}
-			{!isAll && (
-				<div className={styles.more}>
-					<span>Looking for more?</span>
-
-					<Button size="sm" variant="ghost" onClick={() => showMode("all")}>
-						{`Show ${moreCount} more settings`}
-					</Button>
-				</div>
-			)}
-
-			<SettingsShown
-				value={mode}
-				onChange={showMode}
-				hiddenChanges={hiddenChanges}
-				moreCount={moreCount}
-				animateOff={moves ? undefined : "Only one pattern moves, not a grid's tiles yet."}
-			/>
 		</>
 	);
 };

@@ -61,6 +61,7 @@ export {
 	SubMenu,
 } from "./Menu";
 export { MenuBar, MenuBarMenu } from "./MenuBar";
+export { MoreButton } from "./MoreButton";
 export { dialogInFront, useDialogInFront } from "./openDialogs";
 export {
 	FoldedFieldsContext,
@@ -72,7 +73,7 @@ export {
 export { PictureTile } from "./PictureTile";
 export { Popover } from "./Popover";
 export { ResizeHandle } from "./ResizeHandle";
-export { More, Section } from "./Section";
+export { More, Section, useKeptOpen } from "./Section";
 export { type ISettingsPage, SettingsDialog } from "./SettingsDialog";
 export { TabPanel, Tabs } from "./Tabs";
 export { Toaster } from "./Toaster";

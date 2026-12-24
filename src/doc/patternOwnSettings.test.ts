@@ -28,13 +28,11 @@ import {
 	withoutHotspot,
 } from "./patternOwnSettings";
 import {
-	changedUnderAll,
 	makePattern,
 	PATTERN_KINDS,
 	patternKindOf,
 	patternSettingName,
 	randomPattern,
-	settingsUnderAll,
 	startingSettingsOf,
 	type TPatternOptions,
 	variantOf,
@@ -428,9 +426,7 @@ describe("the settings only one kind goes by", () => {
 		}
 	});
 
-	it("are counted under All, and none show on another kind", () => {
-		expect(settingsUnderAll(startingSettingsOf("heatmap"))).toContain("Bundling");
-		expect(settingsUnderAll(startingSettingsOf("waves"))).not.toContain("Bundling");
+	it("are none on a kind without its own", () => {
 		expect(ownGroupsOf("waves")).toEqual([]);
 	});
 
@@ -481,7 +477,6 @@ describe("motifs chosen for a Sashiko", () => {
 			expect(drawn({ ...own, sashiko: { ...own.sashiko, motifCount: 2 } })).toBe(drawn(own));
 		}
 		expect(whyNoStyle(chosen())).toBeNull();
-		expect(changedUnderAll(settings, chosen())).toEqual(["Chosen motifs"]);
 	});
 
 	it("take keyframes, named by their place, which go when they do", () => {
@@ -537,11 +532,10 @@ describe("stripes and areas of a Weave", () => {
 		expect(withSettingsEdit(listed, motion, listed, without, 0).motion.tracks).toEqual([]);
 	});
 
-	it("are kept by Remix, and marked as changed", () => {
+	it("are kept by Remix", () => {
 		const remixed = withOwnListsOf(listed, randomPattern(3, "weave"));
 		expect(remixed.weave).toMatchObject({ warpStripes, areas });
 		expect(remixed.variant).toBe(randomPattern(3, "weave").variant);
-		expect(changedUnderAll(listed, start)).toEqual(["Warp stripes", "Areas"]);
 	});
 
 	it("keep their colors as those change places or go", () => {

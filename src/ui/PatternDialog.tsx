@@ -127,37 +127,38 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 					swatches={palette}
 					undo={{ canUndo: !!undoneTo, canRedo: !!redoneTo, onUndo: undo, onRedo: redo }}
 					before={
-						<SegmentedField
-							label="Fills"
-							hint={
-								isChanging
-									? "A pattern keeps the place it was made for."
-									: "The whole artboard, the box around what's selected, or the inside of the one selected shape, which then masks it."
-							}
-							value={target}
-							options={TARGETS.map((one) => {
-								// Each greyed place says why in its tooltip.
-								const disabledReason =
-									isChanging && one.value !== target
-										? "A pattern keeps the place it was made for. Generate a new one to fill another."
-										: one.value === "selection" && !hasSelection
-											? "Select something on the canvas first."
-											: one.value === "outline" && !hasOutline
-												? "Select one closed shape on the canvas first."
-												: undefined;
-								return { ...one, disabled: !!disabledReason, disabledReason };
-							})}
-							onChange={setTarget}
-						/>
-					}
-					after={
-						<SwitchField
-							label="Behind"
-							hint="Puts it under everything else, as a background. Off, it goes on top."
-							checked={isBehind}
-							disabled={isChanging}
-							onChange={setIsBehind}
-						/>
+						<>
+							<SegmentedField
+								label="Fills"
+								hint={
+									isChanging
+										? "A pattern keeps the place it was made for."
+										: "The whole artboard, the box around what's selected, or the inside of the one selected shape, which then masks it."
+								}
+								value={target}
+								options={TARGETS.map((one) => {
+									// Each greyed place says why in its tooltip.
+									const disabledReason =
+										isChanging && one.value !== target
+											? "A pattern keeps the place it was made for. Generate a new one to fill another."
+											: one.value === "selection" && !hasSelection
+												? "Select something on the canvas first."
+												: one.value === "outline" && !hasOutline
+													? "Select one closed shape on the canvas first."
+													: undefined;
+									return { ...one, disabled: !!disabledReason, disabledReason };
+								})}
+								onChange={setTarget}
+							/>
+
+							<SwitchField
+								label="Behind"
+								hint="Puts it under everything else, as a background. Off, it goes on top."
+								checked={isBehind}
+								disabled={isChanging}
+								onChange={setIsBehind}
+							/>
+						</>
 					}
 				/>
 			</div>

@@ -607,7 +607,7 @@ const whyNoDrift = (settings: TSettings) => {
 	}
 	if (settings.kind === "oneLine") {
 		return settings.oneLine.sways.every(({ strength }) => strength === 0)
-			? "Needs Sway: turn it up under All, in Sway and swell."
+			? "Needs Sway: turn it up under More of One line, in Sway and swell."
 			: null;
 	}
 	if (
@@ -657,14 +657,16 @@ const whyNoFlow = (settings: TSettings) => {
 		return null;
 	}
 	if (settings.kind === "botanical") {
-		return settings.botanical.breeze > 0 ? null : "Turn up Breeze first: it's under Animate.";
+		return settings.botanical.breeze > 0
+			? null
+			: "Turn up Breeze first: with Keyframes on, it's in Growth.";
 	}
 	if (settings.kind === "oneLine") {
 		const { pulses, swells } = settings.oneLine;
 		return pulses.some(({ strength, speed }) => strength > 0 && speed !== 0) ||
 			swells.some(({ strength }) => strength > 0)
 			? null
-			: "Needs Pulses or Swell: turn one up under All, in Color along it or Sway and swell.";
+			: "Needs Pulses or Swell: turn one up under More of One line, in Color along it or Sway and swell.";
 	}
 	if (settings.kind === "pixelLand") {
 		return hasLife(settings) ? null : "Nothing here moves by itself. Add a cloud or birds first.";
@@ -1110,7 +1112,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			kind !== "botanical"
 				? "Only Botanical grows."
 				: botanical.growth === 0
-					? "Turn up Grown first: it's under Animate."
+					? "Turn up Grown first: with Keyframes on, it's in Growth."
 					: null,
 		amount: {
 			label: "Grows from",

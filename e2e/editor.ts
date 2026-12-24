@@ -38,16 +38,41 @@ export { expect };
  * Opens the editor at `path` and waits until the canvas is there, sized, and the store with it, with the start page put away and a template's link out of view
  * mode, unless `keepsFirstScreen` (then whichever screen the page opens on stays).
  */
+/** What the pattern settings fold away, by the names their folds are remembered under. */
+const PATTERN_FOLDS = ["edit-colors", "more", "lines", "more-lines", "frame"];
+const MOTION_FOLDS = ["motion", "keyframes"];
+
 /**
- * Shows every pattern setting (All, not Simple) in the page about to open, as a browser that last
- * picked All would: for tests of the settings Simple leaves out. With "animate", every setting
- * and what moves it (speeds, the loop's length, keyframe diamonds).
+ * Shows every pattern setting in the page about to open, as a browser that last left them all open
+ * would. With "animate", the motion's too and a keyframe diamond on every number.
  */
 export const showsAllPatternSettings = (page: Page, mode: "all" | "animate" = "all") =>
-	page.addInitScript(([key, kept]) => localStorage.setItem(key, kept), [
-		`${APP_NAME.toLowerCase()}:pattern-settings`,
-		mode,
-	] as const);
+	page.addInitScript(
+		(keys) => {
+			for (const key of keys) {
+				localStorage.setItem(key, "1");
+			}
+		},
+		(mode === "animate" ? [...PATTERN_FOLDS, ...MOTION_FOLDS] : PATTERN_FOLDS).map(
+			(id) => `${APP_NAME.toLowerCase()}:section:patterns.${id}`,
+		),
+	);
+
+/** Opens them on the page that shows them now: the colors one by one, and More of the rest. */
+export const openPatternSettings = async (page: Page) => {
+	const column = page.locator("aside").first();
+	for (const name of [
+		"Edit each color",
+		/^More of (?!the lines)/,
+		/^(Lines|Frame)/,
+		"More of the lines",
+	]) {
+		const button = column.getByRole("button", { name }).first();
+		if ((await button.count()) > 0 && (await button.getAttribute("aria-expanded")) === "false") {
+			await button.click();
+		}
+	}
+};
 
 export const openEditor = async (page: Page, path = "/", keepsFirstScreen = false) => {
 	await page.goto(path);
@@ -144,7 +169,7 @@ export const patternKind = (within: Page | Locator, kind: string) =>
 
 /** Opens the gallery of every example, from the patterns page or the pattern dialog, and gives it. */
 export const openExamples = async (page: Page) => {
-	await page.getByRole("button", { name: /^Show all \d+$/ }).click();
+	await page.getByRole("button", { name: /^All \d+ examples$/ }).click();
 	return page.getByRole("dialog", { name: "Examples" });
 };
 
