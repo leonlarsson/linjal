@@ -615,7 +615,11 @@ export const edgeLine = (
 	return laid(traced(line, pointsNeeded(line, parts), parts), parts, gone, lay.matrix);
 };
 
-const kept = (value: number) => Math.round(value * 1000) / 1000 + 0;
+/**
+ * In thousandths. A hair more than it is, since a place on a round page falls on the very middle
+ * between two of them, where a last digit, which browsers differ in, would say which it becomes.
+ */
+const kept = (value: number) => Math.round(value * 1000 + 1e-6) / 1000 + 0;
 
 /**
  * Lines as the points and edges of one shape, and the box round them. With a box to be seen in,

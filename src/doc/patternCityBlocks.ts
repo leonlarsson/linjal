@@ -67,7 +67,7 @@ export interface IBlockSetting {
 const TREES = {
 	round: { wide: 1, tall: 0.34, more: 0.14 },
 	pointed: { wide: 1, tall: 0.6, more: 0.35 },
-	tall: { wide: 0.62, tall: 0.85, more: 0.4 },
+	tall: { wide: 0.7, tall: 0.6, more: 0.32 },
 } as const;
 
 /** A tree of one of a city's sorts, or none where it has none: `large` is how large it's thrown. */

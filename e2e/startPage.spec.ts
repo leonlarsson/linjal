@@ -77,6 +77,33 @@ test("a line drawn on the start page becomes heat maps, and opens in the editor 
 	expect(await read(page, (s) => [s.isHome, s.doc.name])).toEqual([false, name]);
 });
 
+test("what turns by itself in the place to draw can be paused, and turned again", async ({
+	page,
+}) => {
+	await openEditor(page, "/", true);
+	const turning = () =>
+		page.evaluate(
+			() => document.getAnimations().filter((one) => one.playState === "running").length,
+		);
+	const pause = page.getByRole("button", { name: "Pause", exact: true });
+	const play = page.getByRole("button", { name: "Play", exact: true });
+	await drawLine(page);
+	await expect.poll(turning).toBeGreaterThan(0);
+	await pause.click();
+	await expect.poll(turning).toBe(0);
+	await play.click();
+	await expect.poll(turning).toBeGreaterThan(0);
+	// Come to rest by itself, it can go once more.
+	await page.evaluate(() => {
+		for (const one of document.getAnimations()) {
+			one.finish();
+		}
+	});
+	await play.click();
+	await expect(pause).toBeVisible();
+	await expect.poll(turning).toBeGreaterThan(0);
+});
+
 test("a pattern on the start page opens in the pattern generator", async ({ page }) => {
 	await openEditor(page, "/", true);
 	await page.getByRole("link", { name: "Open Contours in pattern generator" }).click();
@@ -140,18 +167,4 @@ test("SVG code pasted from the start page starts a document, and Cancel leaves t
 		.fill('<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="red"/></svg>');
 	await page.getByRole("dialog").getByRole("button", { name: "Import" }).click();
 	await expect.poll(() => read(page, (s) => [s.isHome, s.doc.shapes.length])).toEqual([false, 1]);
-});
-
-test("the start page's moving pattern holds still where the system asks for less motion", async ({
-	page,
-}) => {
-	const loops = page.getByRole("region", { name: "Patterns" }).locator("video");
-	await page.emulateMedia({ reducedMotion: "reduce" });
-	await openEditor(page, "/", true);
-	await expect(page.locator("[data-home] img").first()).toBeVisible();
-	// As long as it takes to start for someone who hasn't asked.
-	await page.waitForTimeout(4000);
-	await expect(loops).toHaveCount(0);
-	await page.emulateMedia({ reducedMotion: "no-preference" });
-	await expect(loops).toHaveCount(1);
 });

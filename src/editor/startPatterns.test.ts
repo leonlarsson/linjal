@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { patternFromLink, patternToLink } from "./patternLink";
 import {
-	MOVING_PIECES,
+	LARGE_PIECES,
 	pictureOfKind,
 	SHOWN_KINDS,
 	STILL_PIECES,
@@ -14,11 +14,9 @@ const has = (file: string) =>
 	existsSync(new URL(`../ui/home/pictures/${file}`, import.meta.url).pathname);
 
 describe("the start page's patterns", () => {
-	it("each have their pictures, and the ones that move their loop and a motion", () => {
-		for (const piece of MOVING_PIECES) {
-			expect(has(`moving/${piece.id}.webp`), piece.id).toBe(true);
-			expect(has(`moving/${piece.id}.mp4`), piece.id).toBe(true);
-			expect(startPatternOf(piece).picture().motion, piece.id).toBeTruthy();
+	it("each have their pictures", () => {
+		for (const { id } of LARGE_PIECES) {
+			expect(has(`large/${id}.webp`), id).toBe(true);
 		}
 		for (const { id, throws = [] } of STILL_PIECES) {
 			expect(throws.length, id).toBeGreaterThan(1);
@@ -34,7 +32,7 @@ describe("the start page's patterns", () => {
 	it("open as they are through a link", () => {
 		const [piece] = STILL_PIECES;
 		const pictures = [
-			startPatternOf(MOVING_PIECES[0]).picture(),
+			startPatternOf(LARGE_PIECES[0]).picture(),
 			startPatternOf(piece, piece.throws?.[0]).picture(),
 			...SHOWN_KINDS.map(pictureOfKind),
 		];
