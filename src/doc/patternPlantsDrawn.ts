@@ -43,6 +43,14 @@ const cutOf = (leaf: ILeafGrown["leaf"]): ILeafCut => ({
 
 /** How wide a leaf's rib is where it starts, as a share of its length. */
 const RIB = 0.03;
+/**
+ * How much of a leaf's width its rim takes at most, on either side: it's drawn over the leaf's own
+ * edge, and would leave nothing of the leaflets of a small one.
+ */
+const MOST_RIM = 0.25;
+/** How wide a leaf is, or one of the leaflets it's made of. */
+const narrowestOf = ({ form, width, partCount, cutDepth }: ILeafGrown["leaf"], length: number) =>
+	form === "frond" ? ((length * 0.7) / partCount) * lerp(0.92, 0.5, cutDepth) : length * width;
 /** How much wider its stalk is where it leaves the stem. */
 const STALK_FOOT = 1.5;
 
@@ -76,7 +84,8 @@ const drawLeaf = (drawing: IDrawing, thing: ILeafGrown, { at, turn, way }: ISeat
 	const line = isLine ? color : inks.line(color);
 	const back = leaf.backColorNumber ? inks.of(leaf.backColorNumber) : inks.back(color);
 	const isTurned = drawn.near.length > 0;
-	body(BODY, { color: isTurned && isShaded ? back : color, rim }, drawn.bodies);
+	const ownRim = Math.min(rim, narrowestOf(leaf, length) * MOST_RIM);
+	body(BODY, { color: isTurned && isShaded ? back : color, rim: ownRim }, drawn.bodies);
 	if (isShaded && !isTurned) {
 		const shade = leaf.shadeColorNumber ? inks.of(leaf.shadeColorNumber) : inks.shade(color);
 		put(INSIDE, { color: shade }, drawn.halves);
