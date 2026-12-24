@@ -3,6 +3,7 @@ import { seedOfText } from "#/lib/seedText";
 import type { TDoc, TGroup, TReadyMotion, TShape } from "../schema";
 
 import { COMING_IN } from "./comesIn";
+import { findParts } from "./parts";
 import { makeStage, type TStage, withPath } from "./stage";
 import { STAYING_ALIVE } from "./staysAlive";
 import { timesOf } from "./timing";
@@ -30,7 +31,7 @@ export const readyMotionsOf = (doc: Pick<TDoc, "animation">): TReadyMotion[] =>
 const NONE: TReadyMotion[] = [];
 
 /** The stretch of the loop in which nothing that comes in or goes out is moving. */
-const calmOf = (doc: TDoc, others: TReadyMotion[]): [number, number] => {
+export const calmOf = (doc: TDoc, others: TReadyMotion[]): [number, number] => {
 	const { duration } = doc.animation;
 	let calm: [number, number] = [0, duration];
 	for (const motion of others) {
@@ -251,6 +252,10 @@ export const whyMotionIsOff = (doc: TDoc, motion: TReadyMotion): string | null =
 		? "There's nothing here to move."
 		: (readyMotionOf(motion.motionId)?.whyOff?.(stage) ?? null);
 };
+
+/** The box around what motions would be put on, as it's drawn at rest. */
+export const boxOfOwners = (doc: TDoc, ownerIds: string[]) =>
+	findParts(doc, { ownerIds, partsBy: "whole", cuts: false, prefix: "", leavesOut: new Set() }).box;
 
 /**
  * How long a loop suits these motions, in seconds, in a drawing nothing else moves in: time to

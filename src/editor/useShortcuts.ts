@@ -1,6 +1,7 @@
 import { type Hotkey, useHotkeys } from "@tanstack/react-hotkeys";
 
 import { openPatternDialog, patternCommandName } from "#/editor/patterns";
+import { openReadyMotions, readyMotionsCommandName } from "#/editor/readyMotions";
 
 import {
 	arrange,
@@ -310,6 +311,12 @@ const shortcuts = (): IShortcut[] => [
 		callback: () => openPatternDialog(),
 		options: { meta: { name: "Generate pattern…", group: "Arrange" } },
 		nameNow: () => patternCommandName(editor().doc, editor().selection.shapeIds),
+	},
+	{
+		hotkey: "Shift+K",
+		callback: openReadyMotions,
+		options: { meta: { name: "Add motion…", group: "Animation" } },
+		nameNow: () => readyMotionsCommandName(editor()),
 	},
 	{
 		hotkey: "Mod+Alt+O",

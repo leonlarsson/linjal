@@ -8,6 +8,7 @@ import { isOwnCopy, noteOutsidePaste } from "./commands";
 import type { IFileHandle } from "./fileHandles";
 import { shapesFromSvg } from "./importSvg";
 import { FILE_ENDING, openDocFile } from "./persistence";
+import { openReadyMotions } from "./readyMotions";
 import { editor, NO_SELECTION } from "./store";
 import { notify } from "./toasts";
 import { toolOf } from "./tools";
@@ -85,6 +86,7 @@ export const importSvgText = (
 		`Imported ${count} shape${count === 1 ? "" : "s"} from ${from}`,
 		`${count > 1 ? "Added as one group." : ""}${left}`.trim() || undefined,
 		"success",
+		{ label: "Add motion…", onClick: openReadyMotions },
 	);
 	return true;
 };

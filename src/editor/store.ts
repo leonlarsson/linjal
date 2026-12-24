@@ -212,6 +212,8 @@ export interface IPreview {
 	apply: (doc: TDoc) => Pick<TDoc, "shapes" | "groups"> & Partial<Pick<TDoc, "animation">>;
 	/** How many shapes it would make. */
 	shapeCount: number;
+	/** How long its loop is, in seconds, where that isn't the document's. */
+	loopLength?: number;
 }
 
 /** Where a document open to be looked at came from (`viewing` in the store). */
@@ -235,6 +237,7 @@ export type TDialog =
 	| "scatter"
 	| "pattern"
 	| "repeat"
+	| "readyMotions"
 	| "ease"
 	| "lapEase"
 	| "preferences"
@@ -636,12 +639,16 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 		setView: (view) => set({ view: { ...view, zoom: clamp(view.zoom, MIN_ZOOM, MAX_ZOOM) } }),
 		setViewportSize: (width, height) => set({ viewportSize: { width, height } }),
 		setTime: (time) => {
-			const { duration, framesPerSecond } = get().doc.animation;
+			const { framesPerSecond } = get().doc.animation;
+			const duration = get().preview?.loopLength ?? get().doc.animation.duration;
 			// The playhead sits on frames, so a keyframe set now can be found again.
 			const frame = Math.round(clamp(time, 0, duration) * framesPerSecond);
 			set({ time: Math.min(frame / framesPerSecond, duration) });
 		},
-		setTimeBetweenFrames: (time) => set({ time: clamp(time, 0, get().doc.animation.duration) }),
+		setTimeBetweenFrames: (time) => {
+			const { doc, preview } = get();
+			set({ time: clamp(time, 0, preview?.loopLength ?? doc.animation.duration) });
+		},
 		setPlaying: (isPlaying) => {
 			set({ isPlaying });
 			if (!isPlaying) {

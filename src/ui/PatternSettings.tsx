@@ -648,7 +648,15 @@ interface IPickRowProps {
  * One of several (a border, a placed hotspot) in a list: a click shows its settings under it, and
  * another folds them away.
  */
-const PickRow = ({ name, sample, text, isPicked, grip, onPick, onRemove }: IPickRowProps) => {
+export const PickRow = ({
+	name,
+	sample,
+	text,
+	isPicked,
+	grip,
+	onPick,
+	onRemove,
+}: IPickRowProps) => {
 	const fold = useContext(PickFoldContext);
 	const setIsFolded = fold?.setIsFolded;
 	// One picked elsewhere (on the picture, or just added) opens too.
@@ -703,7 +711,7 @@ interface IPickListProps {
 }
 
 /** Several of a thing as a list as wide as the column: its name and Add, then a row each. */
-const PickList = ({
+export const PickList = ({
 	label = "",
 	hint,
 	keywords = "",

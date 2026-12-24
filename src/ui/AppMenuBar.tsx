@@ -75,6 +75,11 @@ import {
 	saveDocAs,
 	saveDocToFile,
 } from "#/editor/persistence";
+import {
+	openReadyMotions,
+	useReadyMotionsCommandName,
+	whyNoReadyMotions,
+} from "#/editor/readyMotions";
 import { canExpandStamps, expandStamps, stampAlongLine, stampPairOf } from "#/editor/stamps";
 import { enteredGroupOf, selectedShapes, useEditor } from "#/editor/store";
 import { canRepeat, SYMMETRY_KEY, toggleSymmetry } from "#/editor/symmetry";
@@ -787,6 +792,8 @@ const AnimationMenu = () => {
 	const hasKeys = useEditor((s) =>
 		s.doc.animation.tracks.some((track) => s.selection.shapeIds.includes(track.shapeId)),
 	);
+	const motionCommand = useReadyMotionsCommandName();
+	const hasNothing = useEditor((s) => whyNoReadyMotions(s.doc) !== null);
 	return (
 		<MenuBarMenu label="Animation">
 			<MenuItem label={isPlaying ? "Pause" : "Play"} shortcut="Space" onClick={togglePlaying} />
@@ -806,6 +813,13 @@ const AnimationMenu = () => {
 			/>
 
 			<MenuSeparator />
+
+			<MenuItem
+				label={motionCommand}
+				shortcut={formatForDisplay("Shift+K")}
+				disabled={hasNothing}
+				onClick={openReadyMotions}
+			/>
 
 			<MenuItem label="Add keyframe" shortcut="K" disabled={!hasSelection} onClick={keySelection} />
 
