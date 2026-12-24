@@ -88,6 +88,8 @@ export interface IFrameToMake {
 	 * whole at 30. Making it mustn't hold up what plays.
 	 */
 	canWait: boolean;
+	/** It's the one the playhead is on, or gets to first. */
+	isFirst: boolean;
 }
 
 /**
@@ -137,6 +139,9 @@ export const newLoopFrames = <T>(
 	return {
 		/** The latest frame made at the playhead, or up to so many before it, and its place. */
 		nearest: (now: number, mostBack: number) => {
+			if (kept.size === 0) {
+				return null;
+			}
 			for (let back = 0; back <= Math.min(mostBack, count - 1); back++) {
 				const place = placeOf(back === 0 ? now : (now - back + count) % count);
 				const known = kept.get(place);
@@ -164,7 +169,7 @@ export const newLoopFrames = <T>(
 			if (lag === 0 || isOne) {
 				const held = placeOf(now);
 				if (isWanted(held) || isOne) {
-					return isWanted(held) ? { place: held, canWait: false } : null;
+					return isWanted(held) ? { place: held, canWait: false, isFirst: true } : null;
 				}
 			}
 			const room = kept.size === 0 ? count : Math.floor((mostBytes / bytes) * kept.size);
@@ -180,7 +185,8 @@ export const newLoopFrames = <T>(
 					const place = placeOf(((first + slot) % slots) * every);
 					if (isWanted(place)) {
 						const isBetween = every === 1 && stride > 1;
-						return { place, canWait: isBetween || (stride === 1 && slot > WELL_AHEAD) };
+						const canWait = isBetween || (stride === 1 && slot > WELL_AHEAD);
+						return { place, canWait, isFirst: slot === 0 && every === stride };
 					}
 				}
 			}
