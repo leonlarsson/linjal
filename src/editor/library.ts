@@ -131,14 +131,8 @@ export const readCards = async (): Promise<IDocCard[]> => {
 /** How many are kept, without reading them. */
 export const countStored = () => run<number>("readonly", (store) => store.count());
 
-export const readStored = (id: string) =>
+const readStored = (id: string) =>
 	run<IStoredDoc | undefined>("readonly", (store) => store.get(id));
-
-/** Every document kept here, the latest changed first. */
-export const readAllStored = async () => {
-	const all = await run<IStoredDoc[]>("readonly", (store) => store.getAll());
-	return all.sort((a, b) => b.changedAt - a.changedAt);
-};
 
 /** Whether there's a document in that slot, readable or not. */
 export const isStored = async (id: string) => (await readStored(id)) !== undefined;

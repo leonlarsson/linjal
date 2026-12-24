@@ -1,0 +1,26 @@
+/* The whole artboard, as large as fits, on ground of its own color. */
+.last {
+	all: unset;
+	position: relative;
+	container-type: size;
+	display: grid;
+	place-items: center;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	background: var(--divider);
+	cursor: pointer;
+}
+
+.picture {
+	display: block;
+	width: min(100cqw, calc(100cqh * var(--ratio)));
+	aspect-ratio: var(--ratio);
+}
+
+.last:hover::after {
+	position: absolute;
+	inset: 0;
+	border: 2px solid var(--text);
+	content: "";
+}

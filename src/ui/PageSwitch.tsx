@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import type { MouseEvent } from "react";
 
 import { openPatternPage } from "#/editor/persistence";
+
+import { isPlainClick } from "./plainClick";
 
 import styles from "./PageSwitch.module.css";
 
@@ -11,10 +12,6 @@ interface IPageSwitchProps {
 	/** Leaves it out of a narrow window, for a bar that has no room for it there. */
 	hidesWhenNarrow?: boolean;
 }
-
-/** A plain left click, which the page handles itself; with a key held or another button, the browser's. */
-const isPlainClick = (event: MouseEvent) =>
-	event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 /**
  * The editor and the patterns page as two halves of one switch, after the app's name in each top

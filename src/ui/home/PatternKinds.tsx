@@ -1,0 +1,53 @@
+import { PATTERN_KINDS, patternKindOf } from "#/doc/patterns";
+import { openPatternPage } from "#/editor/persistence";
+import { pictureOfKind, SHOWN_KINDS } from "#/editor/startPatterns";
+
+import { Button } from "../kit";
+
+import { PatternLink } from "./PatternLink";
+
+import styles from "./Shelf.module.css";
+
+const PICTURES = import.meta.glob<string>("./pictures/kinds/*.webp", {
+	eager: true,
+	import: "default",
+});
+
+/** The pattern generator by itself: what it is, a way in, and kinds to press. */
+export const PatternKinds = () => (
+	<section className={styles.section} aria-label="Pattern generator">
+		<div className={styles.head}>
+			<h2 className={styles.title}>Pattern generator</h2>
+
+			<p className={styles.about}>
+				{`${PATTERN_KINDS.length} kinds, each to change and set in motion. Save as PNG, SVG, GIF or video, or open in the editor.`}
+			</p>
+
+			<Button variant="primary" onClick={() => void openPatternPage()}>
+				Open pattern generator
+			</Button>
+		</div>
+
+		<ul className={styles.kinds}>
+			{SHOWN_KINDS.map(({ kind, seed }) => (
+				<li key={`${kind}-${seed}`}>
+					<PatternLink className={styles.tile} picture={() => pictureOfKind({ kind, seed })}>
+						<span className={styles.kindPicture}>
+							<img
+								src={PICTURES[`./pictures/kinds/${kind}-${seed}.webp`]}
+								width={720}
+								height={450}
+								alt=""
+								loading="lazy"
+								decoding="async"
+								draggable={false}
+							/>
+						</span>
+
+						<span className={styles.name}>{patternKindOf(kind).name}</span>
+					</PatternLink>
+				</li>
+			))}
+		</ul>
+	</section>
+);

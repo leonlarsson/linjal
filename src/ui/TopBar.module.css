@@ -36,6 +36,12 @@
 	.bar:not([data-narrow="stacked"]) .trail {
 		display: contents;
 	}
+
+	/* With nothing in the middle to hold them apart, the two stay at either end. */
+	.bar[data-narrow="ends"]:not([data-has-middle]) .lead,
+	.bar[data-narrow="ends"]:not([data-has-middle]) .trail {
+		display: flex;
+	}
 }
 
 /* The trail on a row of its own under the lead, which keeps the first row's height: upright
