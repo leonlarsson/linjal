@@ -347,6 +347,40 @@ describe("Engraving", () => {
 		expect(new Set(dealt.map(({ engraving: { forms } }) => JSON.stringify(forms))).size).toBe(3);
 	});
 
+	it("draws a moment the same whatever was drawn before it", () => {
+		const moments = [0, 0.3, 0.31, 0.8];
+		const at = (variant: string, flowShift: number) => drawn({ ...inStyle(variant), flowShift });
+		// So many pictures in turn that nothing kept of one is still there when it comes round.
+		const alone = new Map<string, string>();
+		for (const moment of moments) {
+			for (const style of STYLES) {
+				alone.set(`${style} ${moment}`, at(style, moment));
+			}
+		}
+		for (const style of STYLES) {
+			for (const moment of [0, 0.3, 0.31, 0.31, 0.8, 0, 0.8, 0.31]) {
+				expect(at(style, moment) === alone.get(`${style} ${moment}`), `${style} ${moment}`).toBe(
+					true,
+				);
+			}
+		}
+	});
+
+	it("has its lines once, and the same ones in other colors", () => {
+		const settings = { ...inStyle("rings"), box: BOX };
+		const [ground, ink, ...others] = settings.colors;
+		const [plain, tinted] = [
+			makePattern(settings),
+			makePattern({ ...settings, colors: [ground, "#123456", ...others] }),
+		].map(({ shapes }) => shapes.filter(({ edges }) => edges.length > 100));
+		expect(ink).not.toBe("#123456");
+		expect(plain.length).toBeGreaterThan(0);
+		plain.forEach(({ points, edges }, i) => {
+			expect(tinted[i].points).toBe(points);
+			expect(tinted[i].edges).toBe(edges);
+		});
+	});
+
 	it("has clouds, not cloth, where there's a sky", () => {
 		expect(STYLES.filter(hasSky)).toEqual(["clouds", "sea"]);
 	});

@@ -839,10 +839,15 @@ export const indexShape = (
 	shape: Pick<TShape, "points" | "edges"> & Partial<Pick<TShape, "cornerRadius">>,
 ): IShapeIndex => {
 	const corners = cornersOf(shape);
+	let pointById: IShapeIndex["pointById"] | null = null;
 	let edgeById: IShapeIndex["edgeById"] | null = null;
 	return {
-		pointById: byId(shape.points),
-		// Made when it's first asked for: straight outlines never do.
+		// Each made when it's first asked for: plain lines never do, nor do straight outlines the
+		// second.
+		get pointById() {
+			pointById ??= byId(shape.points);
+			return pointById;
+		},
 		get edgeById() {
 			edgeById ??= byId(shape.edges);
 			return edgeById;

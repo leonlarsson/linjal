@@ -1,7 +1,7 @@
 import { clamp, type IBounds, TAU } from "#/lib/math";
 
 import type { IForm, TDarkAt } from "./patternEngravingForms";
-import { HAIR } from "./patternEngravingLines";
+import { HAIR, SURELY } from "./patternEngravingLines";
 import { movesOf } from "./patternEngravingLook";
 import type { TPatternOptions } from "./patternParts";
 
@@ -51,9 +51,6 @@ export const tonedBy = ({ contrast, brightness }: TPatternOptions["engraving"]) 
 const RUN = 8;
 /** What's kept of such a run: a ball round all their middles, and the largest radius in it. */
 const PER_RUN = 5;
-
-/** What's far more than a last digit and far less than matters: what's ruled out is so for sure. */
-const SURELY = 1e-9;
 
 /** The balls a form throws its shadow by, and the runs of them. */
 interface IBallRuns {
@@ -172,15 +169,15 @@ export const blockedBy = (forms: IForm[], shadowStrength: number) => {
 			}
 			const { balls, runs, first } = shades[at];
 			let most = balls.length > 0 ? shutBy(balls, first.shut, x, y, z, nx, ny, nz, 0) : 0;
+			// So many times its own radius off, a ball shuts it in less than that one does.
+			let least = 1 / Math.sqrt(most * (1 - SURELY));
 			for (let run = 0; run < runs.length; run += PER_RUN) {
 				const dx = runs[run] - x;
 				const dy = runs[run + 1] - y;
 				const dz = runs[run + 2] - z;
-				const wide = runs[run + 3];
-				const largest = runs[run + 4];
-				// Nor do any of these, if one of the largest wouldn't as near as they come.
-				const off = Math.sqrt(dx * dx + dy * dy + dz * dz) - wide;
-				if (off > 0 && largest * largest < most * off * off * (1 - SURELY)) {
+				// And if the largest of these is, as near as they come, so are they all.
+				const off = runs[run + 3] + runs[run + 4] * least;
+				if (dx * dx + dy * dy + dz * dz > off * off) {
 					continue;
 				}
 				const from = (run / PER_RUN) * RUN * 4;
@@ -190,6 +187,7 @@ export const blockedBy = (forms: IForm[], shadowStrength: number) => {
 					if (shut > most) {
 						most = shut;
 						first.shut = i;
+						least = 1 / Math.sqrt(most * (1 - SURELY));
 					}
 				}
 			}
@@ -295,8 +293,12 @@ export const darkOn = (
 ): TDarkAt => {
 	const { openAt, reachedBy } = blockedBy(forms, engraving.shadowStrength);
 	const toned = tonedBy(engraving);
-	return (x, y, z, nx, ny, nz, shut = 0) => {
-		const open = openAt(form, x, y, z, nx, ny, nz);
+	return (x, y, z, nx, ny, nz, shut = 0, opens = null, at = 0) => {
+		const known = opens?.[at] ?? -1;
+		const open = known < 0 ? openAt(form, x, y, z, nx, ny, nz) : known;
+		if (opens) {
+			opens[at] = open;
+		}
 		let bright = AMBIENT * open;
 		for (const light of lights) {
 			const isLit = (light.x - x) * nx + (light.y - y) * ny + (light.z - z) * nz > 0;

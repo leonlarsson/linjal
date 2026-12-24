@@ -1,3 +1,4 @@
+import { keptByKey } from "#/lib/maps";
 import { clamp, degToRad, lerp, TAU } from "#/lib/math";
 
 import { type ILit, tonedBy, unitOf } from "./patternEngravingLight";
@@ -60,16 +61,17 @@ const MOST_AT_NIGHT = 0.42;
 /** Its lines are numbered this much finer than they're drawn, for where a wave spreads them out. */
 const FINER = 4;
 
-export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean): ISea => {
-	const { box, engraving, seed, size, flowShift } = options;
-	const { folds, bend } = engraving;
+/**
+ * The water's own course, whatever time it is: how each of its swells strays and gathers, how its
+ * ripples lie and where they catch the light, at each corner of the grid it's measured by.
+ */
+const freshWaterOf = ({ box, engraving, seed, size, ...rest }: TPatternOptions) => {
 	const unit = unitOf(box);
-	const horizon = horizonOf(options);
+	const horizon = horizonOf({ box, engraving, seed, size, ...rest });
 	const tall = Math.max(box.maxY - horizon, 1);
 	const middle = (box.minX + box.maxX) / 2;
 	const focal = unit * 1.15;
-	const toned = tonedBy(engraving);
-	const swells = folds
+	const swells = engraving.folds
 		.filter(({ depth }) => depth > 0)
 		.map(({ id, angle, size: own, depth, wander }) => {
 			const start = seed * 17 + throwOfId(id) * 101;
@@ -94,7 +96,6 @@ export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean)
 	const columns = Math.ceil((box.maxX - box.minX) / wide) + 1;
 	const rows = Math.ceil(tall / Math.max(1 - highest * 0.8, 0.4) / deep) + 1;
 	const count = columns * rows;
-	const heights = new Float32Array(count);
 	const flatOf = (row: number) => (row + 0.5) * deep;
 	// Where each swell strays and gathers changes slowly, so it's asked for at every few corners.
 	const every = 4;
@@ -102,46 +103,56 @@ export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean)
 		Math.ceil((columns - 1) / every) + 2,
 		Math.ceil((rows - 1) / every) + 2,
 	];
-	for (const { long, high, across, away, wander, laps, strays, groups, start } of swells) {
-		const slowAt = (ask: (x: number, z: number) => number) =>
-			Float32Array.from({ length: slowWide * slowTall }, (_, k) => {
-				const flat = flatOf(Math.floor(k / slowWide) * every);
-				const x = (box.minX + (k % slowWide) * every * wide - middle) / flat;
-				return ask(x / long, focal / flat / long);
-			});
-		const stray = slowAt((x, z) => strays(x * 0.42, z * 0.5) * wander * 0.95);
-		const group = slowAt((x, z) => 0.6 + 0.62 * groups(x * 0.5 + 9, z * 0.75));
-		for (let row = 0; row < rows; row++) {
-			const flat = flatOf(row);
-			const z = focal / flat;
-			// So far off that it's finer than a line, it's flat.
-			const shown = smooth(((long * flat * flat) / focal / size - 0.7) / 2.4);
-			if (shown === 0) {
-				continue;
+	/** For each swell, and then the small ones far out, how far through it each place is and how high. */
+	const waves: IWave[] = swells.map(
+		({ long, high, across, away, wander, laps, strays, groups, start }) => {
+			const slowAt = (ask: (x: number, z: number) => number) =>
+				Float32Array.from({ length: slowWide * slowTall }, (_, k) => {
+					const flat = flatOf(Math.floor(k / slowWide) * every);
+					const x = (box.minX + (k % slowWide) * every * wide - middle) / flat;
+					return ask(x / long, focal / flat / long);
+				});
+			const stray = slowAt((x, z) => strays(x * 0.42, z * 0.5) * wander * 0.95);
+			const group = slowAt((x, z) => 0.6 + 0.62 * groups(x * 0.5 + 9, z * 0.75));
+			const through = new Float64Array(count);
+			const highs = new Float64Array(count);
+			for (let row = 0; row < rows; row++) {
+				const flat = flatOf(row);
+				const z = focal / flat;
+				// So far off that it's finer than a line, it's flat.
+				const shown = smooth(((long * flat * flat) / focal / size - 0.7) / 2.4);
+				if (shown === 0) {
+					continue;
+				}
+				const j = Math.floor(row / every);
+				const ty = row / every - j;
+				for (let column = 0; column < columns; column++) {
+					const i = Math.floor(column / every);
+					const tx = column / every - i;
+					const k = j * slowWide + i;
+					const even = (of: Float32Array) => {
+						const top = of[k] + (of[k + 1] - of[k]) * tx;
+						const low = of[k + slowWide] + (of[k + slowWide + 1] - of[k + slowWide]) * tx;
+						return top + (low - top) * ty;
+					};
+					const x = (box.minX + column * wide - middle) / flat;
+					through[row * columns + column] = x * across + z * away + even(stray);
+					highs[row * columns + column] = high * shown * Math.max(even(group), 0.05);
+				}
 			}
-			const j = Math.floor(row / every);
-			const ty = row / every - j;
-			for (let column = 0; column < columns; column++) {
-				const i = Math.floor(column / every);
-				const tx = column / every - i;
-				const k = j * slowWide + i;
-				const even = (of: Float32Array) => {
-					const top = of[k] + (of[k + 1] - of[k]) * tx;
-					const low = of[k + slowWide] + (of[k + slowWide + 1] - of[k + slowWide]) * tx;
-					return top + (low - top) * ty;
-				};
-				const x = (box.minX + column * wide - middle) / flat;
-				const turn = TAU * (x * across + z * away + even(stray) + laps * flowShift) + start;
-				// Steeper on the side it runs to, narrow at the top and flat in the trough.
-				const lean = turn - 0.42 * Math.sin(turn);
-				heights[row * columns + column] +=
-					high * shown * Math.max(even(group), 0.05) * (Math.exp(1.5 * (Math.cos(lean) - 1)) - 0.3);
-			}
-		}
-	}
+			return { through, highs, laps, start, leans: -0.42 };
+		},
+	);
 	// Beyond where a swell can still be drawn as it is, small ones that keep step with the distance.
 	const longest = swells.reduce((most, { long }) => Math.max(most, long), 0);
 	const farStrays = softNoise(seed * 17 + 6);
+	const farOut: IWave = {
+		through: new Float64Array(count),
+		highs: new Float64Array(count),
+		laps: -1,
+		start: 0,
+		leans: 0.42,
+	};
 	for (let row = 0; row < rows && longest > 0; row++) {
 		const flat = flatOf(row);
 		const seen = (longest * flat * flat) / focal / size;
@@ -155,13 +166,77 @@ export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean)
 		}
 		const away = Math.log(flat / tall);
 		for (let column = 0; column < columns; column++) {
+			const k = row * columns + column;
 			const x = (box.minX + column * wide - middle) / flat;
-			const turn = TAU * (away * FAR_ROWS + farStrays(x * 0.32, away * 2.6) * 1.5 - flowShift);
-			const lean = turn + 0.42 * Math.sin(turn);
-			heights[row * columns + column] +=
-				high *
-				(0.55 + 0.6 * farStrays(x * 0.45 + 30, away * 5)) *
-				(Math.exp(1.5 * (Math.cos(lean) - 1)) - 0.3);
+			farOut.through[k] = away * FAR_ROWS + farStrays(x * 0.32, away * 2.6) * 1.5;
+			farOut.highs[k] = high * (0.55 + 0.6 * farStrays(x * 0.45 + 30, away * 5));
+		}
+	}
+	waves.push(farOut);
+	const [n1, n2, n3] = [3, 4, 5].map((k) => softNoise(seed * 17 + k));
+	/** How much darker the ripples make a place, how much light they catch, how much a crest lets by. */
+	const ripples = new Float64Array(count);
+	const glints = new Float64Array(count);
+	const clears = new Float64Array(count);
+	for (let row = 0; row < rows; row++) {
+		const flat = flatOf(row);
+		const near = flat / tall;
+		const beyond = Math.log(near + 0.24);
+		for (let column = 0; column < columns; column++) {
+			const k = row * columns + column;
+			const across = box.minX + column * wide;
+			// Ripples lie wide and low, and never finer than can be drawn however far off they are.
+			const beside = (across - middle) / (flat + tall * 0.24);
+			const rippled =
+				n1(beside * 3.2 + 3, beyond * 19) * 0.6 + n2(beside * 7, beyond * 40 + 4) * 0.4;
+			ripples[k] = rippled * 0.1 * (1 - near * 0.7);
+			glints[k] = n2(beside * 5 + 20, beyond * 44) + n1(beside * 13, beyond * 70 + 9) * 0.45;
+			clears[k] = 0.24 + 0.14 * n3(((across - middle) / flat) * 0.9, focal / flat + 8);
+		}
+	}
+	return { waves, highest, wide, deep, columns, rows, ripples, glints, clears };
+};
+
+/** Waves of one sort, at each corner of the grid. */
+interface IWave {
+	/** How far through a wave the place is before any has passed, in waves, and how high it is there. */
+	through: Float64Array;
+	highs: Float64Array;
+	/** How many pass while the picture flows round once, and where they start. */
+	laps: number;
+	start: number;
+	/** How much steeper they are on one side. */
+	leans: number;
+}
+
+/** What stands still of a sea is worked out once, for a few pictures at a time. */
+const keptWater = keptByKey<ReturnType<typeof freshWaterOf>>(3);
+
+export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean): ISea => {
+	const { box, engraving, seed, size, flowShift } = options;
+	const { bend } = engraving;
+	const unit = unitOf(box);
+	const horizon = horizonOf(options);
+	const tall = Math.max(box.maxY - horizon, 1);
+	const middle = (box.minX + box.maxX) / 2;
+	const focal = unit * 1.15;
+	const toned = tonedBy(engraving);
+	const waterBy = JSON.stringify([box, horizon, engraving.folds, seed, size]);
+	const water = keptWater(waterBy, () => freshWaterOf(options));
+	const { waves, highest, wide, deep, columns, rows, ripples, glints, clears } = water;
+	const count = columns * rows;
+	const heights = new Float32Array(count);
+	const flatOf = (row: number) => (row + 0.5) * deep;
+	for (const { through, highs, laps, start, leans } of waves) {
+		const passed = laps * flowShift;
+		for (let k = 0; k < count; k++) {
+			if (highs[k] === 0) {
+				continue;
+			}
+			const turn = TAU * (through[k] + passed) + start;
+			// Steeper on the side it runs to, narrow at the top and flat in the trough.
+			const lean = turn + leans * Math.sin(turn);
+			heights[k] += highs[k] * (Math.exp(1.5 * (Math.cos(lean) - 1)) - 0.3);
 		}
 	}
 	/** Where each corner is on the page, and the highest that nearer water stands before it. */
@@ -187,13 +262,12 @@ export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean)
 			widestAt[row] = Math.max(widestAt[row], (places[k + columns] - places[k]) / deep);
 		}
 	}
-	const [n1, n2, n3] = [3, 4, 5].map((k) => softNoise(seed * 17 + k));
 	const darks = new Float32Array(count);
 	for (let row = 0; row < rows; row++) {
 		const flat = flatOf(row);
 		const [up, low] = [Math.max(row - 1, 0), Math.min(row + 1, rows - 1)];
 		const near = flat / tall;
-		const beyond = Math.log(near + 0.24);
+		const nearby = 0.16 * Math.exp(-near * 16);
 		// How far a light's path reaches to each side here: it widens towards whoever looks.
 		const reach = unit * (0.026 + (isPale ? 0.15 : 0.12) * near ** 1.2);
 		for (let column = 0; column < columns; column++) {
@@ -217,11 +291,6 @@ export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean)
 						flat +
 					aside * x * flat
 				) / focal;
-			// Ripples lie wide and low, and never finer than can be drawn however far off they are.
-			const beside = (across - middle) / (flat + tall * 0.24);
-			const rippled =
-				n1(beside * 3.2 + 3, beyond * 19) * 0.6 + n2(beside * 7, beyond * 40 + 4) * 0.4;
-			const glint = n2(beside * 5 + 20, beyond * 44) + n1(beside * 13, beyond * 70 + 9) * 0.45;
 			const raised = highest > 0 ? clamp(heights[k] / highest, -0.3, 1) : 0;
 			const facing = clamp(away * 1.3, -0.22, 0.46);
 			// The side towards whoever looks shows the deep; the other mirrors the sky, and what
@@ -229,16 +298,16 @@ export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean)
 			let dark =
 				0.38 +
 				facing +
-				rippled * 0.1 * (1 - near * 0.7) +
-				0.16 * Math.exp(-near * 16) -
-				smooth((raised - 0.22) / 0.6) * (0.24 + 0.14 * n3(x * 0.9, focal / flat + 8)) -
+				ripples[k] +
+				nearby -
+				smooth((raised - 0.22) / 0.6) * clears[k] -
 				raised * 0.06;
 			let path = 0;
 			for (const sun of lights) {
 				dark -= clamp(((sun.x - across) / focal) * aside * 0.6, -0.12, 0.12) * sun.strength;
 				// Drawn aside by every slope and broken by every ripple, the more so at its sides.
 				const off = Math.abs((across - sun.x) / reach + aside * 1.6);
-				const sent = 1.05 - off + glint * (0.55 + 0.45 * off) - Math.max(facing, 0) * 0.9;
+				const sent = 1.05 - off + glints[k] * (0.55 + 0.45 * off) - Math.max(facing, 0) * 0.9;
 				path = Math.max(path, smooth(sent / 0.6) * Math.min(sun.strength, 1));
 			}
 			const ink = toned(clamp(dark, 0, 1));

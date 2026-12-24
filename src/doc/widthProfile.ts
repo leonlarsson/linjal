@@ -3,7 +3,8 @@ import type { TVec } from "#/lib/math";
 import { flattenCurve, isStraightCurve, reverseCurve, type TCurve } from "./bezier";
 import type { IChain } from "./displayList";
 import type { TPath } from "./path";
-import type { TEdge, TPoint } from "./schema";
+import { walkPlainLines } from "./plainLines";
+import type { TEdge, TPoint, TShape } from "./schema";
 
 /**
  * A stroke whose width changes along its line: thin at the ends, swelling in the middle,
@@ -136,11 +137,15 @@ interface ISpot {
 }
 
 /** Which way a curve sets off, as a length of 1. */
-const headingAtStart = ([start, ...others]: TCurve): TVec => {
-	const [x, y] =
-		others.find((at) => Math.hypot(at[0] - start[0], at[1] - start[1]) > 1e-6) ?? start;
-	const long = Math.hypot(x - start[0], y - start[1]) || 1;
-	return [(x - start[0]) / long, (y - start[1]) / long];
+const headingAtStart = (curve: TCurve): TVec => {
+	const [x, y] = curve[0];
+	for (let i = 1; i < 4; i++) {
+		const long = Math.hypot(curve[i][0] - x, curve[i][1] - y);
+		if (long > 1e-6) {
+			return [(curve[i][0] - x) / long, (curve[i][1] - y) / long];
+		}
+	}
+	return [0, 0];
 };
 
 /** How far off the outline of a line whose points say how wide it is may be, in px. */
@@ -369,49 +374,48 @@ const roomForPlaces = (count: number) => {
 	}
 };
 
-/** `spotsOf()` in those rows, for a line whose points say how wide it is. Says how many there are. */
-const placesOf = ({ curves, shares = [] }: IChain, half: number) => {
-	let count = 0;
-	for (let index = 0; index < curves.length; index++) {
-		const curve = curves[index];
-		const [p0, p1, p2, p3] = curve;
-		const from = shares[index];
-		const to = shares[index + 1];
-		const isStraight = isStraightCurve(curve);
-		const pieces = piecesByTurn(curve, half);
-		roomForPlaces(count + pieces + 1);
-		const { xs, ys, halves, steps } = places;
-		for (let i = 0; i <= pieces; i++) {
-			const t = i / pieces;
-			let x: number;
-			let y: number;
-			if (isStraight) {
-				x = p0[0] + (p3[0] - p0[0]) * t;
-				y = p0[1] + (p3[1] - p0[1]) * t;
-			} else {
-				const u = 1 - t;
-				const a = u * u * u;
-				const b = 3 * u * u * t;
-				const c = 3 * u * t * t;
-				const d = t * t * t;
-				x = a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0];
-				y = a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1];
-			}
-			let step = 0;
-			if (count > 0) {
-				step = Math.hypot(x - xs[count - 1], y - ys[count - 1]);
-				if (step <= 1e-6) {
-					continue;
-				}
-			}
-			xs[count] = x;
-			ys[count] = y;
-			halves[count] = half * (from + ((to - from) * i) / pieces);
-			steps[count] = step;
-			count++;
+/**
+ * `spotsOf()` in those rows, a curve at a time, for a line whose points say how wide it is: `from`
+ * is how much of its width it has where the curve starts. `count` are there already; says how many
+ * are then.
+ */
+const addPlaces = (count: number, curve: TCurve, from: number, to: number, half: number) => {
+	const [p0, p1, p2, p3] = curve;
+	const isStraight = isStraightCurve(curve);
+	const pieces = piecesByTurn(curve, half);
+	roomForPlaces(count + pieces + 1);
+	const { xs, ys, halves, steps } = places;
+	let at = count;
+	for (let i = 0; i <= pieces; i++) {
+		const t = i / pieces;
+		let x: number;
+		let y: number;
+		if (isStraight) {
+			x = p0[0] + (p3[0] - p0[0]) * t;
+			y = p0[1] + (p3[1] - p0[1]) * t;
+		} else {
+			const u = 1 - t;
+			const a = u * u * u;
+			const b = 3 * u * u * t;
+			const c = 3 * u * t * t;
+			const d = t * t * t;
+			x = a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0];
+			y = a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1];
 		}
+		let step = 0;
+		if (at > 0) {
+			step = Math.hypot(x - xs[at - 1], y - ys[at - 1]);
+			if (step <= 1e-6) {
+				continue;
+			}
+		}
+		xs[at] = x;
+		ys[at] = y;
+		halves[at] = half * (from + ((to - from) * i) / pieces);
+		steps[at] = step;
+		at++;
 	}
-	return count;
+	return at;
 };
 
 /** `sideOf()` for such a line, as one coordinate after another. */
@@ -468,15 +472,17 @@ const taperedSide = (count: number, headings: [TVec, TVec], side: 1 | -1, join: 
 /**
  * What `profiledPolygons()` gives of a line whose points alone say how wide it is, put straight
  * into a path. A picture drawn in such lines has thousands, and they move from frame to frame.
+ * Its places are in those rows; `headings` are the ways it runs where it begins and ends.
  */
-const addTapered = (path: TPath, chain: IChain, { width, cap, join }: IProfiledStroke) => {
-	const count = placesOf(chain, width / 2);
+const addTapered = (
+	path: TPath,
+	count: number,
+	headings: [TVec, TVec],
+	{ cap, join }: Pick<IProfiledStroke, "cap" | "join">,
+) => {
 	if (count < 2) {
 		return;
 	}
-	const { curves } = chain;
-	const [x, y] = headingAtStart(reverseCurve(curves[curves.length - 1]));
-	const headings: [TVec, TVec] = [headingAtStart(curves[0]), [-x, -y]];
 	const { xs, ys, halves } = places;
 	const left = taperedSide(count, headings, 1, join);
 	const right = taperedSide(count, headings, -1, join);
@@ -484,21 +490,63 @@ const addTapered = (path: TPath, chain: IChain, { width, cap, join }: IProfiledS
 		const end: TVec = [xs[at], ys[at]];
 		return capOf(end, headingOf([xs[from], ys[from]], end), halves[at], cap);
 	};
-	const caps = cap === "butt" ? [[], []] : [capAt(count - 1, count - 2), capAt(0, 1)];
 	path.push(["M", left[0], left[1]]);
 	for (let i = 2; i < left.length; i += 2) {
 		path.push(["L", left[i], left[i + 1]]);
 	}
-	for (const spot of caps[0]) {
-		path.push(["L", spot[0], spot[1]]);
+	for (const [x, y] of cap === "butt" ? [] : capAt(count - 1, count - 2)) {
+		path.push(["L", x, y]);
 	}
 	for (let i = right.length - 2; i >= 0; i -= 2) {
 		path.push(["L", right[i], right[i + 1]]);
 	}
-	for (const spot of caps[1]) {
-		path.push(["L", spot[0], spot[1]]);
+	for (const [x, y] of cap === "butt" ? [] : capAt(0, 1)) {
+		path.push(["L", x, y]);
 	}
 	path.push(["Z"]);
+};
+
+/** Which way a line runs where its last curve ends. */
+const headingAtEnd = (curve: TCurve): TVec => {
+	const [x, y] = headingAtStart(reverseCurve(curve));
+	return [-x, -y];
+};
+
+/**
+ * `profiledOutline()` of a shape that's plain lines (`isPlainLines()`), straight from its points;
+ * null where one of its lines is as wide all along, which isn't filled but stroked.
+ */
+export const plainLinesOutline = (
+	shape: Pick<TShape, "points" | "edges">,
+	stroke: Pick<IProfiledStroke, "width" | "cap" | "join">,
+): TPath | null => {
+	const { points } = shape;
+	const path: TPath = [];
+	const half = stroke.width / 2;
+	let isTapered = true;
+	let count = 0;
+	let isEven = true;
+	let start: TVec = [0, 0];
+	walkPlainLines(shape, (curve, _edge, from, isFirst, isLast) => {
+		const a = points[from].widthShare;
+		const b = points[from + 1].widthShare;
+		if (a === undefined || b === undefined) {
+			isTapered = false;
+			return;
+		}
+		if (isFirst) {
+			count = 0;
+			isEven = true;
+			start = headingAtStart(curve);
+		}
+		isEven &&= a === 1 && b === 1;
+		count = addPlaces(count, curve, a, b, half);
+		if (isLast) {
+			isTapered &&= !isEven;
+			addTapered(path, count, [start, headingAtEnd(curve)], stroke);
+		}
+	});
+	return isTapered ? path : null;
 };
 
 /**
@@ -515,7 +563,13 @@ export const profiledOutline = (
 	const isWhole = stroke.stops.length === 0 && !(dash && dash.length > 0);
 	for (const chain of chains) {
 		if (isWhole && chain.shares && !chain.isClosed) {
-			addTapered(path, chain, stroke);
+			const { curves, shares } = chain;
+			let count = 0;
+			for (let i = 0; i < curves.length; i++) {
+				count = addPlaces(count, curves[i], shares[i], shares[i + 1], stroke.width / 2);
+			}
+			const end = headingAtEnd(curves[curves.length - 1]);
+			addTapered(path, count, [headingAtStart(curves[0]), end], stroke);
 			continue;
 		}
 		for (const points of profiledPolygons([chain], stroke, dash)) {

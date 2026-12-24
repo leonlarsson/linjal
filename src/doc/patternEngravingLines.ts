@@ -133,6 +133,13 @@ export interface IHatch {
 export const HAIR = 1e-6;
 
 /**
+ * A share far larger than two ways to work out one number differ by. What a quick way rules out by
+ * more than this the exact one would too, so only what's close is asked for exactly, and what's
+ * drawn is the same to the last digit.
+ */
+export const SURELY = 1e-9;
+
+/**
  * From where to where a straight line lies within its limits, which for each way it runs are where
  * it starts, how fast it goes, and the least and most there is that way: `[0, -1]` if nowhere.
  */
@@ -195,12 +202,17 @@ export const widthAt = (
 	if (over <= 0) {
 		return 0;
 	}
-	const crowding = Math.log2(spacing / Math.max(apart, 1e-6));
+	const closer = spacing / Math.max(apart, 1e-6);
 	const rank = rankOf(line);
-	const lowest = Math.floor(crowding);
+	// Whether it's there at all is seen without asking for a logarithm, most often.
+	if (closer > (2 << rank) * 1.0001) {
+		return 0;
+	}
 	let share = 1;
 	let period = spacing;
-	if (crowding > 0) {
+	if (closer > 1) {
+		const crowding = Math.log2(closer);
+		const lowest = Math.floor(crowding);
 		if (rank < lowest) {
 			return 0;
 		}
@@ -237,7 +249,7 @@ const flickAt = (line: number, along: number, whole: number, flicksRound: number
 
 /** Whether a line isn't there at all where all of them lie `apart` px from each other. */
 export const isCrowdedOut = (spacing: number, line: number, apart: number) =>
-	apart * 2 ** (rankOf(line) + 1) <= spacing + HAIR;
+	apart * (2 << rankOf(line)) <= spacing + HAIR;
 
 /** A surface seen flat on, measured at the corners of a grid of squares. */
 export interface IField {
@@ -341,8 +353,9 @@ export const cutField = (
 	}
 	// Each side of a square holds the lines that cross it, but for those of ranks too low to show.
 	let held = 0;
-	for (let k = 0; k < count; k++) {
-		const isLastColumn = k % columns === columns - 1;
+	for (let k = 0, column = 0; k < count; k++) {
+		const isLastColumn = column === columns - 1;
+		column = isLastColumn ? 0 : column + 1;
 		for (let way = 0; way < 2; way++) {
 			const side = k * 2 + way;
 			starts[side] = held;
@@ -442,11 +455,11 @@ export const cutField = (
 			let there = 0;
 			for (let i = 0; i < 4; i++) {
 				const side = round[i];
-				const own = 1 << ranks[side];
-				if ((line & (own - 1)) !== 0) {
+				const own = ranks[side];
+				if ((line & ((1 << own) - 1)) !== 0) {
 					continue;
 				}
-				const spot = starts[side] + line / own - lows[side];
+				const spot = starts[side] + (line >> own) - lows[side];
 				if (spot >= starts[side] && spot < starts[side + 1]) {
 					found[there++] = spot;
 				}
@@ -801,12 +814,6 @@ const LEAST_STEP = 0.07;
 
 /** The most a line swells or thins for each px it runs, so one that begins in nothing has a point. */
 const MOST_SWELL = 0.8;
-
-/**
- * Far more than two ways to work out one length differ by, and far less than matters. A length is
- * asked for exactly (`Math.hypot()`, which takes its time) only where a quick one says it's close.
- */
-const SURELY = 1e-9;
 
 /** Thins the line in hand towards where it begins and ends, no faster than a burin leaves the plate. */
 const point = (count: number) => {
