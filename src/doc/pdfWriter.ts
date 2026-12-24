@@ -19,6 +19,8 @@ export interface IPrintMarks {
 	path: TPath;
 	/** How wide its lines are, or null when it's shapes to fill (letters). */
 	lineWidth: number | null;
+	/** Drawn as bare paper, for what has to show on any picture; else in every ink. */
+	isWhite?: boolean;
 }
 
 /** The drawing on a page: where its px land, and the part of the page it stays inside. */
@@ -84,8 +86,10 @@ const addPage = async (
 		content.restore();
 	}
 	if (marks.length > 0) {
-		content.write("/Marks CS 1 SCN /Marks cs 1 scn");
-		for (const { path, lineWidth } of marks) {
+		content.write("/Marks CS /Marks cs");
+		for (const { path, lineWidth, isWhite } of marks) {
+			// None of any ink leaves the paper as it is, whatever is under it.
+			content.set("ink", isWhite ? "0 SCN 0 scn" : "1 SCN 1 scn");
 			if (lineWidth !== null) {
 				content.set("w", `${n(lineWidth)} w`);
 			}

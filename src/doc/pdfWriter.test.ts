@@ -2,15 +2,24 @@ import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "./displayList";
-import { ellipseShape, makePoint, newDoc, newShape, rectShape } from "./makers";
+import { ellipseShape, makeGroup, makePoint, newDoc, newShape, rectShape } from "./makers";
 import { pdfToSvg } from "./pdf";
-import { writePdf } from "./pdfWriter";
+import { drawsAddAsScreen } from "./pdfArtwork";
+import { type IPrintMarks, writePdf } from "./pdfWriter";
 import { StrokeSchema, type TDoc, type TPaint, type TShape } from "./schema";
 
 const PAGE = { minX: 0, minY: 0, maxX: 150, maxY: 75 };
 
+const CROP_MARK: IPrintMarks = {
+	path: [
+		["M", 0, 10],
+		["L", 6, 10],
+	],
+	lineWidth: 0.25,
+};
+
 /** A document of 200 × 100 px on a page of 150 × 75 points, as the file and all that's in it. */
-const written = async (partial: Partial<TDoc>, glowSize = 4) => {
+const written = async (partial: Partial<TDoc>, glowSize = 4, marks = [CROP_MARK]) => {
 	const doc = newDoc({ name: "Leaf (café)", width: 200, height: 100, ...partial });
 	const { parts, pictureCount } = await writePdf(buildDisplayList(doc, 0), {
 		title: doc.name,
@@ -33,15 +42,7 @@ const written = async (partial: Partial<TDoc>, glowSize = 4) => {
 				trim: { minX: 10, minY: 10, maxX: 160, maxY: 85 },
 				bleed: { minX: 5, minY: 4, maxX: 165, maxY: 91 },
 				artworks: [{ matrix: [0.75, 0, 0, 0.75, 10, 10], clip: PAGE }],
-				marks: [
-					{
-						path: [
-							["M", 0, 10],
-							["L", 6, 10],
-						],
-						lineWidth: 0.25,
-					},
-				],
+				marks,
 			},
 		],
 	});
@@ -132,6 +133,74 @@ describe("writePdf", () => {
 		const clear = await written({ shapes, background: { ...background, isTransparent: true } });
 		expect(clear.inside).toContain("/BM/Screen");
 		expect(clear.inside).not.toContain("ColorDodge");
+	});
+
+	it("says beforehand when something added is drawn as Screen over something else", async () => {
+		const color: TPaint = { kind: "solid", color: "#804020" } as TPaint;
+		const seeThrough = newDoc().background;
+		const background = { ...seeThrough, isTransparent: true };
+		const faded = makeGroup("Faded", { opacity: 0.5 });
+		const added = { blend: "add" as const };
+		const cases: [Partial<TDoc>, boolean][] = [
+			// Over a background, and over nothing at all, where Screen is what Add would be.
+			[{ shapes: [painted(color), painted(color, added)] }, false],
+			[{ background, shapes: [painted(color, added)] }, false],
+			[{ background, shapes: [painted(color), painted(color)] }, false],
+			[{ background, shapes: [painted(color), painted(color, added)] }, true],
+			// In a group that fades as one, which is drawn on nothing first.
+			[
+				{
+					groups: [faded],
+					shapes: [painted(color, { groupId: faded.id }), painted(color, { groupId: faded.id })],
+				},
+				false,
+			],
+			[
+				{
+					groups: [faded],
+					shapes: [
+						painted(color, { groupId: faded.id }),
+						painted(color, { groupId: faded.id, ...added }),
+					],
+				},
+				true,
+			],
+			[
+				{
+					groups: [faded],
+					shapes: [painted(color), painted(color, { groupId: faded.id, ...added })],
+				},
+				false,
+			],
+		];
+		for (const [partial, isScreen] of cases) {
+			const list = buildDisplayList(newDoc({ width: 200, height: 100, ...partial }), 0);
+			expect(drawsAddAsScreen(list)).toBe(isScreen);
+			if (isScreen) {
+				expect((await written(partial)).inside).toContain("/BM/Screen");
+			}
+		}
+	});
+
+	it("draws a mark on dark drawings on bare paper", async () => {
+		const { inside } = await written({}, 4, [
+			{
+				path: [
+					["M", 0, 0],
+					["L", 9, 0],
+				],
+				lineWidth: 1.5,
+				isWhite: true,
+			},
+			{
+				path: [
+					["M", 0, 0],
+					["L", 9, 0],
+				],
+				lineWidth: 0.5,
+			},
+		]);
+		expect(inside).toMatch(/0 SCN 0 scn[\s\S]*1\.5 w[\s\S]*1 SCN 1 scn[\s\S]*\.5 w/);
 	});
 
 	it("says the outline of many circles the same way every time, so they pack", async () => {

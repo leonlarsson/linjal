@@ -876,6 +876,13 @@ const ExportChapter = () => (
 			</p>
 
 			<p>
+				<b>Poster</b> spreads the picture over several sheets of the paper you have. Pick how many,
+				or a <b>Finished size</b> that works them out. Cut each sheet along its left and top edges
+				and glue it over the one before, where the picture meets. The dashed line and the sheet's
+				number end up under the next sheet.
+			</p>
+
+			<p>
 				<b>Print…</b> in the dialog opens your browser's print window. Set its scale to 100% to keep
 				the size.
 			</p>

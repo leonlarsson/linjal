@@ -103,3 +103,27 @@ test("a drawing that ends at its edge is printed larger for the bleed, and says 
 	await expect(dialog.getByText(/with bleed/)).toBeVisible();
 	await expect(dialog.getByText(/The drawing ends at its edge/)).toBeHidden();
 });
+
+test("a drawing is printed as a poster over several sheets", async ({ page }) => {
+	await openEditor(page);
+	await makeSquare(page, 150);
+	await page.keyboard.press("Control+p");
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("switch", { name: "Poster" }).click();
+	await expect(dialog.getByText(/2 × 2 sheets, .* once glued/)).toBeVisible();
+	await expect(dialog.getByRole("switch", { name: "Crop marks" })).toBeDisabled();
+	await dialog.getByRole("combobox", { name: "Finished size" }).click();
+	await page.getByRole("option", { name: /^A2/ }).click();
+	await dialog.getByRole("button", { name: "Fill", exact: true }).click();
+	await dialog.getByRole("button", { name: "mm", exact: true }).click();
+	await expect(dialog.getByText("4 × 2 sheets, 594 × 420 mm once glued")).toBeVisible();
+	const saved = page.waitForEvent("download");
+	await dialog.getByRole("button", { name: "Export PDF" }).click();
+	const pdf = textOf(await readFile(await (await saved).path()));
+	expect(pdf.match(/\/Type\/Page\b/g)).toHaveLength(8);
+
+	// The next print is one sheet again, unless it's asked for.
+	await expect(dialog).toBeHidden();
+	await page.keyboard.press("Control+p");
+	await expect(dialog.getByRole("switch", { name: "Poster" })).not.toBeChecked();
+});

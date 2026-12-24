@@ -1,12 +1,13 @@
 import { patternsFillingArtboard } from "#/doc/artboard";
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { membersOf } from "#/doc/groups";
+import { POINTS_PER_MM, type TPrintSettings } from "#/doc/paper";
 import { pathToSvg } from "#/doc/path";
 import { withPatternsAt } from "#/doc/patternMotion";
 import { isRepeating } from "#/doc/patternRepeats";
 import { variantOf, withPatternRemade } from "#/doc/patterns";
-import { type IPdfPage, writePdf } from "#/doc/pdfWriter";
-import { type IPrintLayout, layOutPrint, type TPrintSettings } from "#/doc/printLayout";
+import { writePdf } from "#/doc/pdfWriter";
+import { floorOf, type IPrintLayout, layOutPrint } from "#/doc/printLayout";
 import type { TDoc } from "#/doc/schema";
 import type { IBounds, TMatrix } from "#/lib/math";
 
@@ -276,39 +277,76 @@ export const printableOf = (doc: TDoc, time: number, wanted: TPrintSettings): IP
 		: { list: buildDisplayList(doc, time), layout: layOutPrint(doc, settings, false) };
 };
 
-/** A page as it's printed, on a canvas, `view` taking its points to the canvas's pixels. */
-export const drawPrintPage = (
+/**
+ * The picture a poster's sheets each show a part of, drawn once: a heavy drawing on forty sheets
+ * would else be drawn forty times. Its left top corner is where the first sheet's part starts.
+ */
+const pictureOfSheets = ({ list, layout }: IPrintable, scale: number) => {
+	const [{ artworks }] = layout.pages;
+	const [{ matrix, clip }] = artworks;
+	const { width, height } = layout.poster?.finished ?? layout.picture;
+	const canvas = document.createElement("canvas");
+	canvas.width = Math.max(Math.ceil(width * POINTS_PER_MM * scale), 1);
+	canvas.height = Math.max(Math.ceil(height * POINTS_PER_MM * scale), 1);
+	const ctx = canvas.getContext("2d");
+	const [size, , , , x, y] = matrix.map((part) => part * scale);
+	if (ctx) {
+		const view: TMatrix = [size, 0, 0, size, x - clip.minX * scale, y - clip.minY * scale];
+		drawDisplayList(ctx, list, view, { clipsToArtboard: false });
+	}
+	return { canvas, fromX: matrix[4] - clip.minX, fromY: matrix[5] - clip.minY };
+};
+
+/** Every page as it's printed, laid out as `floorOf()` says, `scale` pixels to a point. */
+export const drawPrintPages = (
 	ctx: CanvasRenderingContext2D,
-	list: IDisplayList,
-	{ width, height, artworks, marks }: IPdfPage,
+	printable: IPrintable,
 	scale: number,
 ) => {
+	const { list, layout } = printable;
+	const { places } = floorOf(layout);
+	const picture = layout.poster ? pictureOfSheets(printable, scale) : null;
 	ctx.save();
-	ctx.setTransform(scale, 0, 0, scale, 0, 0);
-	ctx.fillStyle = "#ffffff";
-	ctx.fillRect(0, 0, width, height);
-	for (const { matrix, clip } of artworks) {
-		ctx.save();
-		ctx.beginPath();
-		ctx.rect(clip.minX, clip.minY, clip.maxX - clip.minX, clip.maxY - clip.minY);
-		ctx.clip();
-		const view = matrix.map((part) => part * scale) as TMatrix;
-		drawDisplayList(ctx, list, view, { clipsToArtboard: false });
-		ctx.restore();
-	}
-	ctx.setTransform(scale, 0, 0, scale, 0, 0);
-	ctx.fillStyle = "#000000";
-	ctx.strokeStyle = "#000000";
-	for (const { path, lineWidth } of marks) {
-		const drawn = new Path2D(pathToSvg(path));
-		if (lineWidth === null) {
-			ctx.fill(drawn);
-		} else {
-			// Never thinner than a preview's own pixels can show.
-			ctx.lineWidth = Math.max(lineWidth, 0.75 / scale);
-			ctx.stroke(drawn);
+	layout.pages.forEach(({ width, height, artworks, marks }, i) => {
+		// On whole pixels, so every sheet has the same crisp edges.
+		const [left, top] = [places[i].x, places[i].y].map((at) => Math.round(at * scale));
+		ctx.setTransform(scale, 0, 0, scale, left, top);
+		ctx.fillStyle = "#ffffff";
+		ctx.fillRect(0, 0, width, height);
+		for (const { matrix, clip } of artworks) {
+			ctx.save();
+			ctx.beginPath();
+			ctx.rect(clip.minX, clip.minY, clip.maxX - clip.minX, clip.maxY - clip.minY);
+			ctx.clip();
+			const view = matrix.map((part) => part * scale) as TMatrix;
+			view[4] += left;
+			view[5] += top;
+			if (picture) {
+				ctx.setTransform(1, 0, 0, 1, 0, 0);
+				ctx.drawImage(
+					picture.canvas,
+					Math.round(view[4] - picture.fromX * scale),
+					Math.round(view[5] - picture.fromY * scale),
+				);
+			} else {
+				drawDisplayList(ctx, list, view, { clipsToArtboard: false });
+			}
+			ctx.restore();
 		}
-	}
+		ctx.setTransform(scale, 0, 0, scale, left, top);
+		for (const { path, lineWidth, isWhite } of marks) {
+			const drawn = new Path2D(pathToSvg(path));
+			ctx.fillStyle = isWhite ? "#ffffff" : "#000000";
+			ctx.strokeStyle = ctx.fillStyle;
+			if (lineWidth === null) {
+				ctx.fill(drawn);
+			} else {
+				// Never thinner than a preview's own pixels can show.
+				ctx.lineWidth = Math.max(lineWidth, 0.75 / scale);
+				ctx.stroke(drawn);
+			}
+		}
+	});
 	ctx.restore();
 };
 

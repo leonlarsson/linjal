@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
-import { MM_PER_INCH } from "#/doc/printLayout";
+import { MM_PER_INCH } from "#/doc/paper";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
 import type { ISvgWidth } from "#/doc/svg";

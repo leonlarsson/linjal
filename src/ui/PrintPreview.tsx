@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import type { TPrintSettings } from "#/doc/paper";
 import type { IPdfPage } from "#/doc/pdfWriter";
-import type { TPrintSettings } from "#/doc/printLayout";
+import { floorOf } from "#/doc/printLayout";
 import type { TDoc } from "#/doc/schema";
-import { drawPrintPage, type IPrintable, printableOf } from "#/render/printExport";
+import { drawPrintPages, type IPrintable, printableOf } from "#/render/printExport";
 
 import styles from "./PrintPreview.module.css";
 
@@ -23,10 +24,14 @@ const insetOf = ({ trim, width, height }: IPdfPage) =>
 		.map((share) => `${share * 100}%`)
 		.join(" ");
 
-/** The pages as they'll come out of the printer: the paper, the picture on it and the marks. */
+/**
+ * The pages as they'll come out of the printer: the paper, the picture on it and the marks. A
+ * poster's sheets lie side by side as they would on the floor.
+ */
 export const PrintPreview = ({ printable, name }: IPrintPreviewProps) => {
-	const list = printable?.list;
-	const page = printable?.layout.pages[0];
+	const layout = printable?.layout;
+	const page = layout?.pages[0];
+	const floor = useMemo(() => (layout ? floorOf(layout) : null), [layout]);
 	const room = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const [size, setSize] = useState({ width: 0, height: 0 });
@@ -42,28 +47,31 @@ export const PrintPreview = ({ printable, name }: IPrintPreviewProps) => {
 		observer.observe(element);
 		return () => observer.disconnect();
 	}, []);
-	const scale = page
+	const scale = floor
 		? Math.max(
-				Math.min((size.width - MARGIN * 2) / page.width, (size.height - MARGIN * 2) / page.height),
+				Math.min(
+					(size.width - MARGIN * 2) / floor.width,
+					(size.height - MARGIN * 2) / floor.height,
+				),
 				0,
 			)
 		: 0;
 	useEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
-		if (!ctx || !list || !page || scale === 0) {
+		if (!ctx || !printable || !floor || scale === 0) {
 			return;
 		}
 		const ratio = window.devicePixelRatio || 1;
-		ctx.canvas.width = Math.max(Math.round(page.width * scale * ratio), 1);
-		ctx.canvas.height = Math.max(Math.round(page.height * scale * ratio), 1);
-		drawPrintPage(ctx, list, page, scale * ratio);
-	}, [list, page, scale]);
+		ctx.canvas.width = Math.max(Math.round(floor.width * scale * ratio), 1);
+		ctx.canvas.height = Math.max(Math.round(floor.height * scale * ratio), 1);
+		drawPrintPages(ctx, printable, scale * ratio);
+	}, [printable, floor, scale]);
 	return (
 		<div ref={room} className={styles.room}>
-			{page && (
+			{page && floor && (
 				<div
 					className={styles.page}
-					style={{ width: page.width * scale, height: page.height * scale }}
+					style={{ width: floor.width * scale, height: floor.height * scale }}
 				>
 					<canvas ref={canvas} role="img" aria-label={name} />
 

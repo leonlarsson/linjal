@@ -1,4 +1,5 @@
-import { layOutPrint, PrintSettingsSchema, type TPrintSettings } from "#/doc/printLayout";
+import { PrintSettingsSchema, type TPrintSettings } from "#/doc/paper";
+import { layOutPrint } from "#/doc/printLayout";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 
@@ -13,7 +14,9 @@ const INCH_REGIONS = ["US", "CA", "MX", "PH", "CL", "CO"];
 const usualSettings = (): TPrintSettings => {
 	const region = navigator.language.split("-")[1]?.toUpperCase();
 	return PrintSettingsSchema.parse(
-		region && INCH_REGIONS.includes(region) ? { paper: "letter", unit: "in" } : {},
+		region && INCH_REGIONS.includes(region)
+			? { paper: "letter", unit: "in", poster: { margin: 6.35, overlap: 12.7 } }
+			: {},
 	);
 };
 
@@ -27,12 +30,18 @@ const keptSettings = () => {
 };
 
 /**
- * The paper last printed on in this browser, turned the way this document lies. A pattern that
+ * The paper last printed on in this browser, turned the way this document lies, and one sheet of
+ * it: a poster's settings are kept, but nobody wants eight sheets for not looking. A pattern that
  * repeats starts by going on all over it, unless its tile is larger than the paper: that would
  * show less than was on the screen.
  */
 export const startingPrintSettings = (doc: TDoc): TPrintSettings => {
-	const kept: TPrintSettings = { ...keptSettings(), orientation: null };
+	const last = keptSettings();
+	const kept: TPrintSettings = {
+		...last,
+		orientation: null,
+		poster: { ...last.poster, enabled: false },
+	};
 	const repeated: TPrintSettings = { ...kept, placement: "repeat" };
 	const holdsTile = layOutPrint(doc, repeated, true).tiles?.every((count) => count >= 1);
 	return holdsTile && isRepeatingDoc(doc) ? repeated : kept;

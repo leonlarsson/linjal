@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { layOutPrint, PAPERS, PrintSettingsSchema, type TPrintSettings } from "./printLayout";
+import { PAPERS, PrintSettingsSchema, type TPrintSettings } from "./paper";
+import { layOutPrint } from "./printLayout";
 
 const MM = 72 / 25.4;
 const WIDE = { width: 1600, height: 900 };

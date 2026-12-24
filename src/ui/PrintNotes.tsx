@@ -1,4 +1,6 @@
-import { MM_PER_INCH, mmOf, PRINT_UNITS, type TPrintSettings } from "#/doc/printLayout";
+import { MM_PER_INCH, mmOf, PRINT_UNITS, SHEETS_SIZE, type TPrintSettings } from "#/doc/paper";
+import { drawsAddAsScreen } from "#/doc/pdfArtwork";
+import type { IPosterLayout } from "#/doc/printLayout";
 import type { IPrintable } from "#/render/printExport";
 
 import { Hint } from "./kit";
@@ -32,8 +34,15 @@ export const PrintFacts = ({ printable: { list, layout }, settings }: IPrintNote
 	const glowCount = list.groups.filter((group) => group.glow && group.opacity > 0).length;
 	return (
 		<>
+			{layout.poster && (
+				<li>
+					{layout.poster.columnCount} × {layout.poster.rowCount} sheets,{" "}
+					{sizeText(layout.poster.finished, settings)} once glued
+				</li>
+			)}
+
 			<li>
-				Paper {sizeText(layout.paper, settings)},{" "}
+				{layout.poster ? "Sheet" : "Paper"} {sizeText(layout.paper, settings)},{" "}
 				{layout.tiles
 					? `tile ${sizeText(
 							{
@@ -62,10 +71,18 @@ export const PrintFacts = ({ printable: { list, layout }, settings }: IPrintNote
 					: `Lines and shapes, but ${glowCount === 1 ? "1 glow is a picture" : `${glowCount} glows are pictures`} at up to 300 dpi`}
 			</li>
 
+			{drawsAddAsScreen(list) && (
+				<li>Shapes blended with Add are drawn with Screen, a little darker where they overlap</li>
+			)}
+
 			<li>The colors are sRGB. A print shop converts them to its inks.</li>
 		</>
 	);
 };
+
+/** Whether a poster asked for in sheets has fewer of them, which a picture of another shape does. */
+const leavesSheetsOut = ({ columnCount, rowCount }: IPosterLayout, { poster }: TPrintSettings) =>
+	poster.size === SHEETS_SIZE && (columnCount < poster.columnCount || rowCount < poster.rowCount);
 
 /** What someone should know before they print it like this. */
 export const PrintNotes = ({ printable: { layout }, settings }: IPrintNotesProps) => (
@@ -85,7 +102,24 @@ export const PrintNotes = ({ printable: { layout }, settings }: IPrintNotesProps
 		)}
 
 		{layout.isCutOff && settings.placement === "actual" && (
-			<Hint tone="warning">The picture is larger than the paper, so its edges are cut off.</Hint>
+			<Hint tone="warning">
+				The picture is larger than the {layout.poster ? "sheets" : "paper"}, so its edges are cut
+				off.
+			</Hint>
+		)}
+
+		{layout.poster && leavesSheetsOut(layout.poster, settings) && (
+			<Hint>
+				The picture's shape needs only {layout.poster.columnCount} × {layout.poster.rowCount}{" "}
+				sheets. {settings.placement === "fit" && "Fill covers all of them."}
+			</Hint>
+		)}
+
+		{layout.poster && (
+			<Hint>
+				Print at 100%, not fitted to the page. Then cut each sheet along its left and top edges and
+				glue it over the one before, where the picture meets.
+			</Hint>
 		)}
 	</>
 );

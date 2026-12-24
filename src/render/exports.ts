@@ -2,7 +2,7 @@ import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import type { EncodedPacket } from "mediabunny";
 
 import { buildDisplayList } from "#/doc/displayList";
-import { PrintSettingsSchema, type TPrintSettings } from "#/doc/printLayout";
+import { PrintSettingsSchema, type TPrintSettings } from "#/doc/paper";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
 import { displayListToSvg, type ISvgWidth, startAnimatedSvg } from "#/doc/svg";

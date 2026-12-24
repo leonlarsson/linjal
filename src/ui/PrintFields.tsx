@@ -1,20 +1,26 @@
 import {
 	CUSTOM_PAPER,
 	canTurnPaper,
+	isPoster,
+	MOST_SHEETS_ACROSS,
 	mmOf,
-	orientationOf,
 	PAPERS,
 	PICTURE_PAPER,
 	PRINT_UNITS,
 	paperLabelOf,
+	SHEETS_SIZE,
 	type TMarkKind,
+	type TPosterMarkKind,
+	type TPosterSettings,
 	type TPrintSettings,
-} from "#/doc/printLayout";
+} from "#/doc/paper";
+import { printOrientationOf } from "#/doc/printLayout";
 import type { TDoc } from "#/doc/schema";
-import { isRepeatingDoc } from "#/render/printExport";
+import { isRepeatingDoc, printSettingsFor } from "#/render/printExport";
 
 import {
 	NumberField,
+	NumbersField,
 	OwnedFields,
 	SegmentedField,
 	SelectField,
@@ -45,6 +51,26 @@ const MARKS: { kind: TMarkKind; label: string; hint: string }[] = [
 	},
 ];
 
+const POSTER_MARKS: { kind: TPosterMarkKind; label: string; hint: string }[] = [
+	{
+		kind: "lines",
+		label: "Glue lines",
+		hint: "Lines to cut each sheet along, and dashed lines that the next sheet just covers.",
+	},
+	{
+		kind: "label",
+		label: "Sheet labels",
+		hint: "Each sheet's row and column, small, where the next sheet covers it.",
+	},
+];
+
+/** A list of marks with one of a kind put in or taken out. */
+const withMark = <TKind extends string>(
+	marks: { id: string; kind: TKind }[],
+	kind: TKind,
+	isOn: boolean,
+) => (isOn ? [...marks, { id: kind, kind }] : marks.filter((mark) => mark.kind !== kind));
+
 interface IPrintFieldsProps {
 	/** What's printed: the paper lies as it does, and only some patterns can repeat. */
 	doc: TDoc;
@@ -55,7 +81,10 @@ interface IPrintFieldsProps {
 /** What a picture is printed on and how it lies there: the same fields wherever one is printed. */
 export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 	const set = (part: Partial<TPrintSettings>) => onChange({ ...settings, ...part });
-	const { paper, unit, pixelsPerInch, placement, margin, bleed, marks } = settings;
+	const { paper, unit, pixelsPerInch, placement, bleed, marks, poster } = settings;
+	const setPoster = (part: Partial<TPosterSettings>) => set({ poster: { ...poster, ...part } });
+	const hasSheets = isPoster(settings);
+	const margin = hasSheets ? poster.margin : settings.margin;
 	const {
 		step,
 		decimals,
@@ -68,12 +97,15 @@ export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 		return Math.round((mm / inMm) * times) / times;
 	};
 	const isPicture = paper === PICTURE_PAPER;
+	// Whether the finished print, one sheet or many, is as large as the picture is.
+	const isPictureSize = hasSheets ? poster.size === PICTURE_PAPER : isPicture;
 	const canRepeat = isRepeatingDoc(doc);
-	const isActual = isPicture || placement === "actual" || placement === "repeat";
+	const isActual = isPictureSize || placement === "actual" || placement === "repeat";
 	const known = BLEEDS.find(
 		(each) => each.bleed !== undefined && Math.abs(each.bleed - bleed) < 1e-6,
 	);
 	const usesPixels = isActual || unit === "px";
+	const place = hasSheets ? "poster" : "paper";
 	return (
 		<>
 			<OwnedFields
@@ -88,7 +120,11 @@ export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 							{ value: CUSTOM_PAPER, label: "Custom size" },
 						]}
 						onChange={(next) => set({ paper: next })}
-						hint="How large the finished print is. Bleed and marks go outside it."
+						hint={
+							hasSheets
+								? "The sheets in the printer."
+								: "How large the finished print is. Bleed and marks go outside it."
+						}
 					/>
 				}
 			>
@@ -110,7 +146,7 @@ export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 
 			<SegmentedField
 				label="Orientation"
-				value={orientationOf(doc, settings)}
+				value={printOrientationOf(doc, printSettingsFor(doc, settings))}
 				disabled={!canTurnPaper(settings)}
 				options={[
 					{ value: "portrait", label: "Portrait" },
@@ -128,33 +164,141 @@ export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 				}
 			/>
 
+			<OwnedFields
+				name="Poster"
+				namePrefix="Poster"
+				keywords="tiled sheets overlap glue finished size"
+				owner={
+					<SwitchField
+						label="Poster"
+						checked={hasSheets}
+						disabled={isPicture}
+						onChange={(enabled) => setPoster({ enabled })}
+						hint={
+							isPicture
+								? "Pick the paper in the printer first."
+								: "Spreads the picture over several sheets, to cut and glue into one."
+						}
+					/>
+				}
+			>
+				{hasSheets && (
+					<>
+						<OwnedFields
+							name="Finished size"
+							owner={
+								<SelectField
+									label="Finished size"
+									value={poster.size}
+									options={[
+										{ value: SHEETS_SIZE, label: "By number of sheets" },
+										...PAPERS.map((each) => ({ value: each.id, label: paperLabelOf(each) })),
+										{ value: PICTURE_PAPER, label: "As large as the picture" },
+										{ value: CUSTOM_PAPER, label: "Custom size" },
+									]}
+									onChange={(size) => setPoster({ size })}
+									hint="How large the poster is once it's glued. It takes as many sheets as that needs."
+								/>
+							}
+						>
+							{poster.size === SHEETS_SIZE && (
+								<NumbersField
+									label="Sheets"
+									numbers={[
+										{
+											word: "Across",
+											name: "Sheets across",
+											value: poster.columnCount,
+											min: 1,
+											max: MOST_SHEETS_ACROSS,
+											step: 1,
+											onChange: (columnCount) =>
+												setPoster({ columnCount: Math.round(columnCount) }),
+										},
+										{
+											word: "Down",
+											name: "Sheets down",
+											value: poster.rowCount,
+											min: 1,
+											max: MOST_SHEETS_ACROSS,
+											step: 1,
+											onChange: (rowCount) => setPoster({ rowCount: Math.round(rowCount) }),
+										},
+									]}
+								/>
+							)}
+
+							{poster.size === CUSTOM_PAPER && (
+								<VectorField
+									label="Size"
+									labels={["W", "H"]}
+									value={[shown(poster.customWidth), shown(poster.customHeight)]}
+									step={step}
+									min={shown(5)}
+									max={shown(5000)}
+									suffix={suffix}
+									onChange={([width, height]) =>
+										setPoster({ customWidth: width * inMm, customHeight: height * inMm })
+									}
+								/>
+							)}
+						</OwnedFields>
+
+						<NumberField
+							label="Overlap"
+							value={shown(poster.overlap)}
+							min={0}
+							max={shown(100)}
+							step={step}
+							suffix={suffix}
+							onChange={(next) => setPoster({ overlap: next * inMm })}
+							hint="How much of each sheet lies under the next one, for the glue."
+						/>
+
+						{POSTER_MARKS.map(({ kind, label, hint }) => (
+							<SwitchField
+								key={kind}
+								label={label}
+								checked={poster.marks.some((mark) => mark.kind === kind)}
+								onChange={(isOn) => setPoster({ marks: withMark(poster.marks, kind, isOn) })}
+								hint={hint}
+							/>
+						))}
+					</>
+				)}
+			</OwnedFields>
+
 			<SegmentedField
 				label="Placement"
-				value={isPicture ? "actual" : placement}
-				disabled={isPicture}
+				value={isPictureSize ? "actual" : placement}
+				disabled={isPictureSize}
 				options={[
-					{ value: "fit", label: "Fit", about: "All of the picture, as large as the paper takes." },
+					{
+						value: "fit",
+						label: "Fit",
+						about: `All of the picture, as large as the ${place} takes.`,
+					},
 					{
 						value: "fill",
 						label: "Fill",
-						about: "Covers the paper. What doesn't fit its shape is cut off.",
+						about: `Covers the ${place}. What doesn't fit its shape is cut off.`,
 					},
 					{
 						value: "actual",
 						label: "Actual size",
-						about: "As large as Resolution makes it, in the middle of the paper.",
+						about: `As large as Resolution makes it, in the middle of the ${place}.`,
 					},
 					{
 						value: "repeat",
 						label: "Repeat",
-						about: "Goes on all over the paper, each tile as large as Resolution makes it.",
+						about: `Goes on all over the ${place}, each tile as large as Resolution makes it.`,
 						disabled: !canRepeat,
 						disabledReason: "Only for a pattern with Repeats on, and nothing else in the drawing.",
 					},
 				]}
 				keepsLabelsWhole
 				onChange={(next) => set({ placement: next })}
-				hint={isPicture ? "The paper is as large as the picture." : undefined}
+				hint={isPictureSize ? `The ${place} is as large as the picture.` : undefined}
 			/>
 
 			<NumberField
@@ -169,7 +313,7 @@ export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 				hint={
 					usesPixels
 						? "How many of the picture's px go to an inch. Fewer make it larger, and it's as sharp."
-						: "Only for Actual size, Repeat, and paper as large as the picture."
+						: `Only for Actual size, Repeat, and a ${hasSheets ? "poster" : "paper"} as large as the picture.`
 				}
 			/>
 
@@ -177,11 +321,17 @@ export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 				label="Margin"
 				value={shown(margin)}
 				min={0}
-				max={shown(500)}
+				max={shown(hasSheets ? 100 : 500)}
 				step={step}
 				suffix={suffix}
-				onChange={(next) => set({ margin: next * inMm })}
-				hint="Empty paper round the picture. Most home printers can't print the outer 5 mm (1/4 in)."
+				onChange={(next) =>
+					hasSheets ? setPoster({ margin: next * inMm }) : set({ margin: next * inMm })
+				}
+				hint={
+					hasSheets
+						? "What's left empty round each sheet, and cut off. Most home printers can't print the outer 5 mm (1/4 in)."
+						: "Empty paper round the picture. Most home printers can't print the outer 5 mm (1/4 in)."
+				}
 			/>
 
 			<OwnedFields
@@ -191,7 +341,7 @@ export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 					<SegmentedField<TBleedChoice>
 						label="Bleed"
 						value={known?.id ?? "custom"}
-						disabled={margin > 0}
+						disabled={hasSheets || margin > 0}
 						options={BLEEDS.map(({ id, label }) => ({ value: id, label }))}
 						onChange={(next) =>
 							set({
@@ -200,9 +350,11 @@ export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 						}
 						keepsLabelsWhole
 						hint={
-							margin > 0
-								? "Set Margin to 0 first. A picture that ends inside the paper isn't cut."
-								: "How far the picture goes on past where the paper is cut, so no white edge shows if the knife is a little off."
+							hasSheets
+								? "Not for a poster you cut and glue yourself."
+								: margin > 0
+									? "Set Margin to 0 first. A picture that ends inside the paper isn't cut."
+									: "How far the picture goes on past where the paper is cut, so no white edge shows if the knife is a little off."
 						}
 					/>
 				}
@@ -215,7 +367,7 @@ export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 						max={shown(50)}
 						step={step}
 						suffix={suffix}
-						disabled={margin > 0}
+						disabled={hasSheets || margin > 0}
 						onChange={(next) => set({ bleed: next * inMm })}
 					/>
 				)}
@@ -225,15 +377,10 @@ export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 				<SwitchField
 					key={kind}
 					label={label}
-					checked={marks.some((mark) => mark.kind === kind)}
-					onChange={(isOn) =>
-						set({
-							marks: isOn
-								? [...marks, { id: kind, kind }]
-								: marks.filter((mark) => mark.kind !== kind),
-						})
-					}
-					hint={hint}
+					checked={!hasSheets && marks.some((mark) => mark.kind === kind)}
+					disabled={hasSheets}
+					onChange={(isOn) => set({ marks: withMark(marks, kind, isOn) })}
+					hint={hasSheets ? "For a print shop. A poster's sheets have Glue lines." : hint}
 				/>
 			))}
 

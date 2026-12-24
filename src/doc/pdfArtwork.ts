@@ -115,6 +115,38 @@ interface IBrush {
 
 const isPlainMix = ({ opacity, blend }: IMix) => opacity >= 1 && blend === "normal";
 
+/** Whether a color covers the page from edge to edge before anything else is drawn, as Add needs. */
+const isCoveredFirst = ({ backdrop: [ground] }: IDisplayList) =>
+	ground?.fill?.paint.kind === "solid" && isOpaque(ground.fill.paint);
+
+/**
+ * Whether something blended with Add is drawn with Screen in a PDF, over something it then shows
+ * on a little darker than on the screen (`mix()` below says when: on a see-through page, and
+ * inside a group that's mixed by itself).
+ */
+export const drawsAddAsScreen = (list: IDisplayList) => {
+	const isCovered = isCoveredFirst(list);
+	return list.groups.some((group, i) => {
+		const layers = group.layers ?? [];
+		const before = list.groups[i - 1]?.layers ?? [];
+		if ([group, ...layers].some(({ opacity }) => opacity <= 0)) {
+			return false;
+		}
+		return [...layers, group].some(({ blend }, depth) => {
+			const isShape = depth === layers.length;
+			// A layer is asked about once, by the first of what's in it.
+			if (blend !== "add" || (!isShape && before[depth]?.id === layers[depth].id)) {
+				return false;
+			}
+			if (depth === 0) {
+				return !isCovered && (i > 0 || list.backdrop.length > 0 || !!group.glow);
+			}
+			const isFirst = layers.slice(0, depth).some(({ id }, at) => before[at]?.id !== id);
+			return !isFirst || (isShape && !!group.glow);
+		});
+	});
+};
+
 const isOpaque = (paint: TResolvedPaint) => {
 	switch (paint.kind) {
 		case "solid":
@@ -261,8 +293,7 @@ class ArtworkWriter {
 		// Places to a hundred-thousandth of the longer side: finer than any printer's dots.
 		const longest = Math.max(list.width, list.height, 1);
 		this.decimals = Math.min(Math.max(Math.ceil(Math.log10(100_000 / longest)), 2), 5);
-		const [ground] = list.backdrop;
-		this.isCovered = ground?.fill?.paint.kind === "solid" && isOpaque(ground.fill.paint);
+		this.isCovered = isCoveredFirst(list);
 	}
 
 	async draw(list: IDisplayList): Promise<TPdfRef> {
