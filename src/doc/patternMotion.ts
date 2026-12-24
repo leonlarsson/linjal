@@ -419,13 +419,25 @@ export interface IPresetAmount {
 	};
 }
 
+/** Every preset there is. Each has an icon in the panel, which the type of its list there asks for. */
+export type TMotionPresetId =
+	| "march"
+	| "cycle"
+	| "breathe"
+	| "turn"
+	| "drift"
+	| "flow"
+	| "draw"
+	| "pulse"
+	| "grow";
+
 /**
  * One of the ways a pattern moves that's a click away. Each moves one setting, so any of them
  * can be on at once, each with its own speed and amount: its tracks are made from those, and
  * read back from them (`tuneOf()`), so nothing but the keyframes is kept.
  */
 export interface IPatternMotionPreset {
-	id: string;
+	id: TMotionPresetId;
 	name: string;
 	/** What it does, in a sentence. */
 	hint: string;

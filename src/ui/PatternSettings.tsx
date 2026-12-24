@@ -30,6 +30,7 @@ import {
 	presetsOn,
 	STILL,
 	startingTune,
+	type TMotionPresetId,
 	type TPatternMotion,
 	withDuration,
 	withKeyClicked,
@@ -2463,7 +2464,7 @@ export const SettingsShown = ({
 };
 
 /** Each preset's picture: an icon that says what it does. */
-const MOTION_ICONS: Record<string, TIconName> = {
+const MOTION_ICONS: Record<TMotionPresetId, TIconName> = {
 	march: "dashes",
 	cycle: "palette",
 	breathe: "maximize",
@@ -2472,6 +2473,7 @@ const MOTION_ICONS: Record<string, TIconName> = {
 	flow: "wind",
 	draw: "pencil",
 	pulse: "zap",
+	grow: "sprout",
 };
 
 /** How long a loop can be, in seconds. */
