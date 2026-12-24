@@ -377,6 +377,19 @@ export const closeViewedDoc = async () => {
 	}
 };
 
+/**
+ * Whether shortcuts that are one key alone work, for the patterns page: it reads this one preference
+ * itself, since a visit that begins there never starts the editor.
+ */
+export const singleKeysWork = () => {
+	try {
+		const kept = JSON.parse(read(PREFERENCES_KEY) ?? "null") as Partial<IPreferences> | null;
+		return kept?.usesSingleKeys !== false;
+	} catch {
+		return true;
+	}
+};
+
 const readPreferences = () => {
 	try {
 		const preferences = JSON.parse(read(PREFERENCES_KEY) ?? "null") as Partial<IPreferences> | null;

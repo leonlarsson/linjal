@@ -1,3 +1,4 @@
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import {
 	type CSSProperties,
 	type PointerEvent as ReactPointerEvent,
@@ -29,6 +30,7 @@ import {
 } from "#/editor/commands";
 import { NO_SELECTION, useEditor } from "#/editor/store";
 import { setListedKeyIds, setTimelineInHand } from "#/editor/timelineInHand";
+import { hotkeyWhen } from "#/editor/typing";
 import { keepOnHotReload } from "#/lib/hot";
 import { clamp } from "#/lib/math";
 
@@ -45,6 +47,8 @@ import {
 	MenuTrigger,
 	SearchField,
 	Tooltip,
+	Unseen,
+	useKeepsFocus,
 } from "./kit";
 import { useNarrowLayout } from "./useMediaQuery";
 
@@ -109,14 +113,58 @@ const shareOf = (time: number, duration: number) =>
 
 // ---------------------------------------------------------------- keyframes
 
+/** The keyframes picked, with those of one diamond: it alone, or with Shift added or taken out. */
+const pickMark = (keyIds: string[], adds: boolean) => {
+	const { selectedKeyIds, setSelectedKeyIds } = useEditor.getState();
+	const hasAll = keyIds.every((id) => selectedKeyIds.includes(id));
+	let ids = selectedKeyIds;
+	if (adds) {
+		ids = hasAll ? ids.filter((id) => !keyIds.includes(id)) : [...new Set([...ids, ...keyIds])];
+	} else if (!hasAll) {
+		ids = keyIds;
+	}
+	setSelectedKeyIds(ids);
+	return ids;
+};
+
+/** When each of these keyframes is, by its id. */
+const timesOf = (keyIds: string[]) => {
+	const picked = new Set(keyIds);
+	const times = new Map<string, number>();
+	for (const track of useEditor.getState().doc.animation.tracks) {
+		for (const key of track.keys) {
+			if (picked.has(key.id)) {
+				times.set(key.id, key.time);
+			}
+		}
+	}
+	return times;
+};
+
+/** Moves the selected keyframes by so many frames, all by as much: they stop where the first of them meets an end. */
+const moveKeysBy = (frames: number) => {
+	const { doc, selectedKeyIds } = useEditor.getState();
+	const { duration, framesPerSecond } = doc.animation;
+	const times = timesOf(selectedKeyIds);
+	const [first, last] = [Math.min(...times.values()), Math.max(...times.values())];
+	const by = clamp(frames / framesPerSecond, -first, Math.max(duration - last, 0));
+	moveKeys(Object.fromEntries([...times].map(([id, time]) => [id, time + by])));
+	settleKeys();
+};
+
 interface IKeyMarkProps {
 	mark: IMark;
+	/** Whose keyframe it is: its shape's name, or its track's. */
+	of: string;
 	/** The lanes' ruler, which says how wide a second is. */
 	ruler: RefObject<HTMLDivElement | null>;
 }
 
-/** One diamond. Click picks it (Shift adds), dragging moves every picked keyframe along. */
-const KeyMark = ({ mark, ruler }: IKeyMarkProps) => {
+/**
+ * One diamond. Click picks it (Shift adds), dragging moves every picked keyframe along; with the
+ * keyboard Enter picks it and the arrow keys move them (registered once, by the timeline).
+ */
+const KeyMark = ({ mark, of, ruler }: IKeyMarkProps) => {
 	const duration = useEditor((s) => s.doc.animation.duration);
 	const framesPerSecond = useEditor((s) => s.doc.animation.framesPerSecond);
 	const isSelected = useEditor((s) => mark.keyIds.every((id) => s.selectedKeyIds.includes(id)));
@@ -130,32 +178,20 @@ const KeyMark = ({ mark, ruler }: IKeyMarkProps) => {
 			data-key-ids={mark.keyIds.join(" ")}
 			aria-pressed={isSelected}
 			aria-label={`Keyframe at frame ${frame}${mark.keyIds.length > 1 ? ` (${mark.keyIds.length} values)` : ""}`}
+			aria-description={of}
+			onClick={(event) => {
+				// By the keyboard: a press of the pointer has picked it already.
+				if (event.detail === 0) {
+					pickMark(mark.keyIds, event.shiftKey);
+					useEditor.getState().setTime(mark.time);
+				}
+			}}
 			onPointerDown={(event) => {
 				event.stopPropagation();
 				if (event.button !== 0) {
 					return;
 				}
-				const state = useEditor.getState();
-				const hasAll = mark.keyIds.every((id) => state.selectedKeyIds.includes(id));
-				let ids = state.selectedKeyIds;
-				if (event.shiftKey) {
-					ids = hasAll
-						? ids.filter((id) => !mark.keyIds.includes(id))
-						: [...new Set([...ids, ...mark.keyIds])];
-				} else if (!hasAll) {
-					ids = mark.keyIds;
-				}
-				state.setSelectedKeyIds(ids);
-
-				const picked = new Set(ids);
-				const startTimes = new Map<string, number>();
-				for (const track of state.doc.animation.tracks) {
-					for (const key of track.keys) {
-						if (picked.has(key.id)) {
-							startTimes.set(key.id, key.time);
-						}
-					}
-				}
+				const startTimes = timesOf(pickMark(mark.keyIds, event.shiftKey));
 				const startX = event.clientX;
 				const stretches = event.altKey;
 				const width = Math.max((ruler.current?.clientWidth ?? 0) - LANE_PADDING * 2, 1);
@@ -321,7 +357,7 @@ const EaseMenu = () => {
 	return (
 		<span className={styles.ease}>
 			<Menu>
-				<MenuTrigger label="Easing of selected keyframes" disabled={eases.size === 0}>
+				<MenuTrigger label={`Ease ${name}, of selected keyframes`} disabled={eases.size === 0}>
 					<span className={styles.easeLabel}>Ease</span>
 
 					<span className={eases.size === 0 ? styles.easeNone : undefined}>{name}</span>
@@ -397,6 +433,7 @@ const Transport = ({ query, onQueryChange }: ITransportProps) => {
 				label={isPlaying ? "Pause" : "Play"}
 				shortcut="Space"
 				isActive={isPlaying}
+				isSaidByLabel
 				onClick={togglePlaying}
 			/>
 
@@ -696,11 +733,53 @@ export const Timeline = () => {
 			setTimelineInHand(section.current?.contains(event.target as Node) === true);
 		};
 		window.addEventListener("pointerdown", onPress, true);
+		// Reached with the keyboard, it's in hand as much.
+		const onFocus = (event: FocusEvent) => {
+			setTimelineInHand(section.current?.contains(event.target as Node) === true);
+		};
+		window.addEventListener("focusin", onFocus);
 		return () => {
 			window.removeEventListener("pointerdown", onPress, true);
+			window.removeEventListener("focusin", onFocus);
 			setTimelineInHand(false);
 		};
 	}, []);
+	useKeepsFocus(section, "[data-key-ids]", {
+		fallback: "input",
+		isGone: (item) => timesOf(item.dataset.keyIds?.split(" ") ?? []).size === 0,
+	});
+	/** Moves the selected keyframes while one has the keyboard, which is selected first if it isn't. */
+	const moveOnKey = (frames: number, name: string) => {
+		const { callback, options } = hotkeyWhen(
+			(target) => target instanceof HTMLElement && target.dataset.keyIds !== undefined,
+			(event) => {
+				const diamond = event.target as HTMLElement;
+				const lane = diamond.parentElement;
+				const keyIds = diamond.dataset.keyIds?.split(" ") ?? [];
+				const { selectedKeyIds } = useEditor.getState();
+				if (!keyIds.every((id) => selectedKeyIds.includes(id))) {
+					pickMark(keyIds, false);
+				}
+				moveKeysBy(frames);
+				// One that lands where another of its row is, or leaves it, is another diamond now.
+				requestAnimationFrame(() => {
+					if (!diamond.isConnected) {
+						lane?.querySelector<HTMLElement>(`[data-key-ids~="${keyIds[0]}"]`)?.focus();
+					}
+				});
+			},
+		);
+		return { callback, options: { ...options, meta: { name, group: "In the timeline" } } };
+	};
+	useHotkeys(
+		[
+			{ hotkey: "ArrowLeft", ...moveOnKey(-1, "Move keyframe back") },
+			{ hotkey: "ArrowRight", ...moveOnKey(1, "Move keyframe forward") },
+			{ hotkey: "Shift+ArrowLeft", ...moveOnKey(-10, "Move keyframe back ×10") },
+			{ hotkey: "Shift+ArrowRight", ...moveOnKey(10, "Move keyframe forward ×10") },
+		],
+		{ target: section },
+	);
 	const toggleFold = (shapeId: string, isAll: boolean) => {
 		const isFoldedNow = foldedIds.includes(shapeId);
 		if (isAll) {
@@ -793,10 +872,13 @@ export const Timeline = () => {
 			ref={section}
 			className={styles.timeline}
 			aria-label="Timeline"
+			data-part=""
 			data-folded={isFolded || undefined}
 			onPointerEnter={() => useEditor.getState().setOverTimeline(true)}
 			onPointerLeave={() => useEditor.getState().setOverTimeline(false)}
 		>
+			<Unseen as="h2">Timeline</Unseen>
+
 			<Transport query={query} onQueryChange={setQuery} />
 
 			<div
@@ -856,7 +938,12 @@ export const Timeline = () => {
 									{...pick}
 								>
 									{marksOf(own).map((mark) => (
-										<KeyMark key={mark.keyIds.join("+")} mark={mark} ruler={ruler} />
+										<KeyMark
+											key={mark.keyIds.join("+")}
+											mark={mark}
+											of={shape.name}
+											ruler={ruler}
+										/>
 									))}
 								</div>
 
@@ -875,7 +962,12 @@ export const Timeline = () => {
 
 										<div className={styles.lane} {...pick}>
 											{row.marks.map((mark) => (
-												<KeyMark key={mark.keyIds.join("+")} mark={mark} ruler={ruler} />
+												<KeyMark
+													key={mark.keyIds.join("+")}
+													mark={mark}
+													of={`${row.label}, ${shape.name}`}
+													ruler={ruler}
+												/>
 											))}
 										</div>
 									</div>

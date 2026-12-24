@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { patternKindOf } from "#/doc/patterns";
 import type { IPatternPicture } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
+import { singleKeysWork } from "#/editor/persistence";
 import type { INearStep } from "#/editor/pictureHistory";
 import { unlessTyping } from "#/editor/typing";
 import { drawDisplayList } from "#/render/drawCanvas";
@@ -171,7 +172,8 @@ export const PatternVariations = ({
 	const inHand = useRef<HTMLCanvasElement>(null);
 	const held = useHeld();
 	const isStill = useMediaQuery("(prefers-reduced-motion: reduce)");
-	const hasKeys = useDialogInFront() === null;
+	const [usesKeys] = useState(singleKeysWork);
+	const hasKeys = useDialogInFront() === null && usesKeys;
 	const [room, setRoom] = useState({ width: 0, height: 0 });
 	const [said, setSaid] = useState("");
 	useLayoutEffect(() => {
@@ -335,7 +337,7 @@ export const PatternVariations = ({
 								// biome-ignore lint/suspicious/noArrayIndexKey: a place is what stays as its variation changes, and keeps the focus
 								key={place}
 								label="Make this the pattern in hand"
-								shortcut={String(place + 1)}
+								shortcut={usesKeys ? String(place + 1) : undefined}
 							>
 								<button
 									type="button"
@@ -408,7 +410,10 @@ export const PatternVariations = ({
 				start={controls}
 				middle={player}
 				end={
-					<Tooltip label="Six other variations of the pattern in hand" shortcut="M">
+					<Tooltip
+						label="Six other variations of the pattern in hand"
+						shortcut={usesKeys ? "M" : undefined}
+					>
 						<Button size="sm" icon="dice" onClick={throwSix}>
 							<span className={styles.sixMore}>Six more</span>
 						</Button>

@@ -106,6 +106,8 @@
 	min-height: 0;
 	overflow-x: hidden;
 	overflow-y: auto;
+	/* Clear of the ruler, which stays at the top. */
+	scroll-padding-top: 24px;
 	background: var(--surface-sunken);
 }
 

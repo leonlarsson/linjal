@@ -93,6 +93,7 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 	Popover,
+	pressWithoutFocus,
 	ResizeHandle,
 	Section,
 	Segmented,
@@ -103,6 +104,8 @@ import {
 	Toaster,
 	Tooltip,
 	TooltipProvider,
+	Unseen,
+	useArrows,
 	useDialogInFront,
 	useDone,
 	VectorField,
@@ -369,6 +372,9 @@ const ZOOM_RANGE = { min: 0.05, max: 32 };
 /** How much one press of Zoom in or Zoom out changes the zoom. */
 const ZOOM_STEP = 1.25;
 
+/** How far one press of an arrow key moves the picture, in px; with Shift, ten times as far. */
+const VIEW_STEP = 24;
+
 /** How far the pointer travels, in px, before a press on the picture is a drag and not a click. */
 const DRAG_START = 3;
 
@@ -393,7 +399,7 @@ interface IPreviewProps {
 	/** The tile of a grid being worked on, which is outlined. */
 	pickedTile: number | null;
 	/** A click on a grid: the tile under it, or null between tiles. */
-	onPickTile: (index: number | null) => void;
+	onPickTile?: (index: number | null) => void;
 	/** What's said and set about the picture itself, at the left of the line under it. */
 	controls: ReactNode;
 	/** Play and the playhead, after them, for a pattern that moves. */
@@ -539,6 +545,11 @@ const Preview = ({
 			options: { meta: { name: "Zoom out" } },
 		},
 	]);
+	useArrows(canvas, {
+		name: "Move view",
+		onMove: (dx, dy) =>
+			setView(held({ zoom, x: view.x - dx * VIEW_STEP, y: view.y - dy * VIEW_STEP })),
+	});
 	// Another number of tiles is another picture: seen whole first.
 	const tilesShown = tilesLook?.shown;
 	useEffect(() => setView(FITTED), [tilesShown]);
@@ -609,22 +620,37 @@ const Preview = ({
 	const tiles = isGrid ? gridTilesOf(picture) : [];
 	const picked = pickedTile === null ? undefined : tiles[pickedTile]?.box;
 	const isFitted = view.zoom === null && view.x === 0 && view.y === 0;
+	// One stop for the whole grid, and the arrow keys from tile to tile: there can be a hundred.
+	const tileButtons = useRef<HTMLDivElement>(null);
+	const [tileReached, setTileReached] = useState(0);
+	useArrows(tileButtons, {
+		name: "Go to tile",
+		enabled: isGrid,
+		onMove: (dx, dy, { target }) => {
+			const buttons = [...(tileButtons.current?.children ?? [])] as HTMLElement[];
+			const at = buttons.indexOf(target as HTMLElement);
+			const { columns, rows } = picture.grid;
+			const column = Math.min(Math.max((at % columns) + dx, 0), columns - 1);
+			const row = Math.min(Math.max(Math.floor(at / columns) + dy, 0), rows - 1);
+			buttons[row * columns + column]?.focus();
+		},
+	});
 	return (
 		<div className={styles.preview}>
 			{placing && <PlacingBar placing={placing} />}
 
-			<div ref={stage} className={styles.stage}>
+			<div ref={stage} className={styles.stage} data-holds-canvas="">
 				<canvas
 					ref={canvas}
 					className={styles.picture}
+					role="img"
+					tabIndex={0}
+					onMouseDown={pressWithoutFocus}
+					aria-description="The arrow keys move it."
 					aria-label={
-						isGrid
-							? "The patterns: click one to change it"
-							: copies
-								? "The pattern's tile, repeated"
-								: "The pattern"
+						isGrid ? "The patterns" : copies ? "The pattern's tile, repeated" : "The pattern"
 					}
-					data-picks={isGrid || undefined}
+					data-picks={(isGrid && onPickTile !== undefined) || undefined}
 					data-places={placing ? true : undefined}
 					onPointerDown={(event) => {
 						event.currentTarget.setPointerCapture(event.pointerId);
@@ -714,7 +740,7 @@ const Preview = ({
 						const index = tiles.findIndex(
 							({ box }) => x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY,
 						);
-						onPickTile(index < 0 ? null : index);
+						onPickTile?.(index < 0 ? null : index);
 					}}
 					onPointerCancel={(event) => {
 						fingers.current.delete(event.pointerId);
@@ -736,6 +762,32 @@ const Preview = ({
 								height: `${((picked.maxY - picked.minY) / whole.height) * 100}%`,
 							}}
 						/>
+					)}
+
+					{/* The pointer picks a tile on the picture itself; these are how the keyboard does. */}
+					{isGrid && onPickTile && (
+						<div ref={tileButtons}>
+							{tiles.map(({ box, kind }, index) => (
+								<button
+									// biome-ignore lint/suspicious/noArrayIndexKey: a tile is its place in the grid.
+									key={index}
+									type="button"
+									className={styles.tileButton}
+									tabIndex={index === Math.min(tileReached, tiles.length - 1) ? 0 : -1}
+									aria-label={`Tile ${index + 1}, ${patternKindOf(kind).name}`}
+									aria-pressed={index === pickedTile}
+									aria-description="The arrow keys go to the other tiles."
+									style={{
+										left: `${(box.minX / whole.width) * 100}%`,
+										top: `${(box.minY / whole.height) * 100}%`,
+										width: `${((box.maxX - box.minX) / whole.width) * 100}%`,
+										height: `${((box.maxY - box.minY) / whole.height) * 100}%`,
+									}}
+									onFocus={() => setTileReached(index)}
+									onClick={() => onPickTile(index === pickedTile ? null : index)}
+								/>
+							))}
+						</div>
 					)}
 
 					{placing && <PlaceHandles placing={placing} width={whole.width} height={whole.height} />}
@@ -807,7 +859,7 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 		try {
 			const blob = await exportDoc(doc, { format, scale, time });
 			downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
-			markDone("export");
+			markDone("export", `${format.toUpperCase()} saved`);
 		} catch {
 			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
 		}
@@ -1071,7 +1123,6 @@ const SharedPatternShown = ({
 					<Preview
 						picture={shownPicture}
 						pickedTile={null}
-						onPickTile={() => {}}
 						controls={
 							<>
 								<span className={styles.viewSize}>{`${whole.width} × ${whole.height}`}</span>
@@ -1572,6 +1623,8 @@ const OwnPatternPage = () => {
 						onChange={resizeSide}
 						onReset={() => resizeSide(SIDE_WIDTHS.start)}
 					/>
+
+					<Unseen as="h2">Settings</Unseen>
 
 					<div className={styles.settings}>
 						{tile !== null && tileSettings ? (

@@ -14,6 +14,9 @@ const GROUPS = [
 	"Move",
 	"Arrange",
 	"Animation",
+	"On the canvas",
+	"In the layers",
+	"In the timeline",
 	"View",
 	"File",
 	"Help",
@@ -31,7 +34,11 @@ const WITH_THE_MOUSE: { keys: string; does: string }[] = [
 	{ keys: "Right-click", does: "Context menu" },
 ];
 
-/** Help → Keyboard shortcuts: every shortcut, read from what's registered so the list can't go stale. */
+/**
+ * Help → Keyboard shortcuts: every shortcut that says which group it's in, read from what's
+ * registered so the list can't go stale. A control's own keys (the arrows on a slider's handle) say
+ * no group: they work on nothing else, and the control itself tells of them.
+ */
 export const KeysDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "keys");
 	const setDialog = useEditor((s) => s.setDialog);
@@ -39,11 +46,10 @@ export const KeysDialog = () => {
 
 	const groups = new Map<string, Map<string, string[]>>();
 	for (const registration of registrations) {
-		const name = registration.options.meta?.name;
-		if (!name) {
+		const { name, group } = registration.options.meta ?? {};
+		if (!name || !group) {
 			continue;
 		}
-		const group = registration.options.meta?.group ?? "Other";
 		const names = groups.get(group) ?? new Map<string, string[]>();
 		const keys = names.get(name) ?? [];
 		const shown = formatForDisplay(registration.hotkey);

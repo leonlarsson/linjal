@@ -1000,6 +1000,12 @@
 	pointer-events: none;
 }
 
+.pickerSquareThumb:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 1px;
+	box-shadow: 0 0 0 1px var(--divider);
+}
+
 .pickerStripControl {
 	--thumb-inset: 3px;
 	display: flex;

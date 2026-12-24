@@ -101,6 +101,8 @@ export const OtherDocuments = ({ last, others, onChange }: IOtherDocumentsProps)
 					if (tile instanceof HTMLElement && first instanceof HTMLElement) {
 						if (tile.offsetTop > first.offsetTop) {
 							setShowsAll(true);
+							// The browser brought it into view while it was still cut off.
+							requestAnimationFrame(() => tile.scrollIntoView({ block: "nearest" }));
 						}
 					}
 				}}

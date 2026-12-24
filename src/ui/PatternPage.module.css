@@ -52,6 +52,8 @@
 	min-height: 0;
 	padding: 10px;
 	overflow-y: auto;
+	/* What the keyboard goes to stops clear of the pinned header and footer, not under them. */
+	scroll-padding-block: 56px 48px;
 	/* The scrollbar's room is always kept, so the fields don't shift when a kind has more of them,
 	   and on both sides, so the lines across the column stop as far from each edge. */
 	scrollbar-gutter: stable both-edges;
@@ -131,6 +133,20 @@
 	outline: 2px solid var(--accent);
 	outline-offset: 1px;
 	pointer-events: none;
+}
+
+/* A tile's place, for the keyboard alone: the pointer goes through it to the picture. */
+.tileButton {
+	all: unset;
+	position: absolute;
+	pointer-events: none;
+}
+
+/* Between dark lines, since it lies over patterns of any color. */
+.tileButton:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 1px;
+	box-shadow: 0 0 0 4px var(--divider);
 }
 
 /* A tile's own header in the settings: which one, and the ways out. */
