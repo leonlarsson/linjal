@@ -1,34 +1,15 @@
 import { Link } from "@tanstack/react-router";
 
-import { pictureOfHeld } from "#/editor/patternLink";
-import { offeredPicture, SHOWN_EXAMPLES } from "#/editor/patternsHome";
+import { EXAMPLE_COUNT, SHOWN_EXAMPLES } from "#/editor/patternsHome";
 
-import { generatorLinkTo } from "../generatorLink";
+import { PageButton } from "../kit";
 
 import { examplePictureOf } from "./pictures";
 
 import shelf from "../home/Shelf.module.css";
 import styles from "./Tiles.module.css";
 
-/** Those shown alone: the whole list of them would be the largest part of the page. */
-const FILES = import.meta.glob<unknown>(
-	[
-		"../../../examples/patterns/canyon.json",
-		"../../../examples/patterns/mirrorball.json",
-		"../../../examples/patterns/night-crossing.json",
-		"../../../examples/patterns/wildflowers.json",
-	],
-	{ eager: true, import: "default" },
-);
-
-const linkOf = (id: string) => {
-	const file = FILES[`../../../examples/patterns/${id}.json`];
-	return generatorLinkTo(pictureOfHeld(file, offeredPicture()) ?? offeredPicture());
-};
-
-const SHOWN = SHOWN_EXAMPLES.map((example) => ({ ...example, link: linkOf(example.id) }));
-
-/** A few finished patterns, each the way to it. */
+/** A few finished patterns, each a link to its own page, and the way to all of them. */
 export const ExampleTiles = () => (
 	<section className={shelf.section} aria-labelledby="examples">
 		<div className={shelf.head}>
@@ -37,12 +18,21 @@ export const ExampleTiles = () => (
 			</h2>
 
 			<p className={shelf.about}>Finished patterns to look at, and to make your own.</p>
+
+			<div className={styles.action}>
+				<PageButton to="/patterns/examples">Show all {EXAMPLE_COUNT}</PageButton>
+			</div>
 		</div>
 
 		<ul className={styles.examples}>
-			{SHOWN.map(({ id, name, link }) => (
+			{SHOWN_EXAMPLES.map(({ id, name }) => (
 				<li key={id}>
-					<Link {...link} className={shelf.tile} draggable={false}>
+					<Link
+						to="/patterns/examples/$id"
+						params={{ id }}
+						className={shelf.tile}
+						draggable={false}
+					>
 						<span className={shelf.picture}>
 							<img
 								className={styles.picture}

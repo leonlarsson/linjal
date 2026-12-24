@@ -1,5 +1,5 @@
-import { Link, useHydrated } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
+import { type ComponentPropsWithRef, useEffect, useMemo, useRef, useState } from "react";
 
 import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import { patternKindOf, type TPatternKind } from "#/doc/patterns";
@@ -10,7 +10,7 @@ import {
 	otherKindsOf,
 	showcaseOfKind,
 } from "#/editor/kindShowcase";
-import { pictureOfExample } from "#/editor/patternExamples";
+import { type IPatternExample, pictureOfExample } from "#/editor/patternExamples";
 import { drawDisplayList } from "#/render/drawCanvas";
 import { usePatternList } from "#/render/usePatternList";
 
@@ -18,6 +18,7 @@ import { ExamplePicture, StillPicture } from "./ExamplePicture";
 import { generatorLinkTo } from "./generatorLink";
 import { Button, PageButton, TooltipProvider } from "./kit";
 import { PageSwitch } from "./PageSwitch";
+import { isPlainClick } from "./plainClick";
 import { SupportLink } from "./SupportLink";
 import { TopBar } from "./TopBar";
 import { useIsNear, useIsSeen } from "./useIsNear";
@@ -89,6 +90,37 @@ const LargePicture = ({ shown, isPlaying }: ILargePictureProps) => {
 	);
 };
 
+interface IPictureLinkProps extends Omit<ComponentPropsWithRef<"a">, "href" | "onClick"> {
+	/** The generator with it in hand. */
+	link: ReturnType<typeof generatorLinkTo>;
+	/** The example it is, if it's one. */
+	example?: IPatternExample;
+}
+
+/**
+ * A picture that a click opens in the generator. An example's address is its own page, which is
+ * what a copy of its link and a new tab open; the same picture anywhere on the site.
+ */
+const PictureLink = ({ link, example, ...passedDown }: IPictureLinkProps) => {
+	const navigate = useNavigate();
+	return example ? (
+		<Link
+			{...passedDown}
+			to="/patterns/examples/$id"
+			params={{ id: example.id }}
+			draggable={false}
+			onClick={(event) => {
+				if (isPlainClick(event)) {
+					event.preventDefault();
+					void navigate(link);
+				}
+			}}
+		/>
+	) : (
+		<Link {...passedDown} {...link} draggable={false} />
+	);
+};
+
 interface IShownTileProps {
 	shown: IShownPattern;
 	isPlaying: boolean;
@@ -106,14 +138,14 @@ const ShownTile = ({ shown, isPlaying, onPlay }: IShownTileProps) => {
 	const link = useMemo(() => generatorLinkTo(picture, shownExample?.opensAt), [shown]);
 	const moves = !!shownExample && shownExample.example.seconds > 0;
 	return (
-		<Link
+		<PictureLink
 			ref={tile}
-			{...link}
+			link={link}
+			example={shownExample?.example}
 			className={styles.tile}
 			data-example={id}
 			data-moves={moves || undefined}
 			aria-label={`Make your own from ${name}${moves ? ", which moves" : ""}`}
-			draggable={false}
 			onPointerEnter={(event) => {
 				if (event.pointerType !== "touch" && moves) {
 					resting.current = window.setTimeout(() => onPlay(id), REST_MS);
@@ -147,7 +179,7 @@ const ShownTile = ({ shown, isPlaying, onPlay }: IShownTileProps) => {
 					isNear={isNear}
 				/>
 			)}
-		</Link>
+		</PictureLink>
 	);
 };
 
@@ -232,9 +264,15 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 			<main className={styles.page}>
 				<div ref={hero} className={styles.hero} style={{ background: opening.example.groundColor }}>
 					{/* The same way in as the button under it, which is the one read out. */}
-					<Link {...link} className={styles.heroLink} tabIndex={-1} aria-hidden draggable={false}>
+					<PictureLink
+						link={link}
+						example={opening.example}
+						className={styles.heroLink}
+						tabIndex={-1}
+						aria-hidden
+					>
 						{isInBrowser && <LargePicture shown={opening} isPlaying={isPlaying} />}
-					</Link>
+					</PictureLink>
 
 					{moves && (
 						<div className={styles.play}>

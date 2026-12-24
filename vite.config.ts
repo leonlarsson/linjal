@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { readdirSync } from "node:fs";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import babel from "@rolldown/plugin-babel";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -17,9 +18,16 @@ const git = (...args: string[]) => {
 	}
 };
 
+/** How many example patterns there are, for a page that shows a few without loading them all. */
+const exampleCount = () =>
+	readdirSync(new URL("./examples/patterns/", import.meta.url)).filter((file) =>
+		file.endsWith(".json"),
+	).length;
+
 const config = defineConfig({
-	// Which commit this is and when it's from, for the About screen (`lib/version.ts`).
 	define: {
+		"import.meta.env.VITE_EXAMPLE_COUNT": JSON.stringify(String(exampleCount())),
+		// Which commit this is and when it's from, for the About screen (`lib/version.ts`).
 		"import.meta.env.VITE_APP_COMMIT": JSON.stringify(git("rev-parse", "HEAD")),
 		"import.meta.env.VITE_APP_COMMITTED_AT": JSON.stringify(git("log", "-1", "--format=%ct")),
 	},

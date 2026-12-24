@@ -31,10 +31,12 @@ import {
 	variantOf,
 } from "#/doc/patterns";
 import type { TDoc } from "#/doc/schema";
+import { addressOfExample } from "#/editor/exampleLinks";
 import { firstPattern } from "#/editor/firstPatterns";
 import { kindOfPicture } from "#/editor/kindShowcase";
 import { readPatternView, rememberPatternView, type TPatternView } from "#/editor/patternChoices";
 import { straightTileOf } from "#/editor/patternCss";
+import { exampleInHand, PATTERN_EXAMPLES } from "#/editor/patternExamples";
 import { patternInHand } from "#/editor/patternInHand";
 import {
 	DEFAULT_GRID,
@@ -68,6 +70,7 @@ import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
+import { SHARE_KINDS } from "#/lib/shares";
 import { copyAsCss } from "#/render/copyCss";
 import { copyAsPng } from "#/render/copyPng";
 import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanvas";
@@ -131,7 +134,7 @@ import { type ITilesLook, useTilesLook } from "./TilesLook";
 import { TopBar } from "./TopBar";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { useFoldsToFit } from "./useFoldsToFit";
-import { useMediaQuery, useStackedLayout, useTinyLayout } from "./useMediaQuery";
+import { useMediaQuery, useNarrowLayout, useStackedLayout, useTinyLayout } from "./useMediaQuery";
 import { usePatternKept } from "./usePatternKept";
 import { usePatternPlayback } from "./usePatternPlayback";
 import { usePictureHistory } from "./usePictureHistory";
@@ -906,6 +909,8 @@ const nameOfPicture = (picture: IPatternPicture) =>
 
 interface IExportMenuProps {
 	picture: IPatternPicture;
+	/** What the file is called, where the pattern has a name of its own; its kind without one. */
+	name?: string;
 	/** The moment a still is of, for a pattern that moves: the playhead. */
 	time?: number;
 	/** Its icon alone, where the bar has no room for the word. */
@@ -919,19 +924,20 @@ interface IExportMenuProps {
  * the patterns page and on a shared pattern's view alike. It turns while the picture is made and ticks once
  * it's saved or copied.
  */
-const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) => {
+const ExportMenu = ({ picture, name, time = 0, isCompact, onHold }: IExportMenuProps) => {
 	const { isDone, markDone } = useDone();
 	const [isMaking, setIsMaking] = useState(false);
 	const whole = wholeSizeOf(picture);
 	const moves = !picture.grid.enabled && (picture.motion?.tracks.length ?? 0) > 0;
+	const docNow = () => ({ ...docOfPicture(picture), ...(name && { name }) });
 	// Paper and a moving pattern's loop are picked in the editor's own dialog, made for them.
 	const [exported, setExported] = useState<{ doc: TDoc; wants: TWantedExport } | null>(null);
 	const openDialog = (wants: TWantedExport) => {
 		onHold(true);
-		setExported({ doc: docOfPicture(picture), wants });
+		setExported({ doc: docNow(), wants });
 	};
 	usePrintKey(useDialogInFront() === null ? () => openDialog("print") : null);
-	const save = async (format: "png" | "svg", scale = 1, doc = docOfPicture(picture)) => {
+	const save = async (format: "png" | "svg", scale = 1, doc: TDoc = docNow()) => {
 		setIsMaking(true);
 		try {
 			const blob = await exportDoc(doc, { format, scale, time });
@@ -1005,7 +1011,7 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 							onClick={() =>
 								void save("png", 1, {
 									...straightTileOf(picture, time),
-									name: nameOfPicture(picture),
+									name: name ?? nameOfPicture(picture),
 								})
 							}
 						/>
@@ -1020,7 +1026,9 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 								? "A background that repeats, to paste into a rule"
 								: "A background, to paste into a rule"
 						}
-						onClick={() => void copy(copyAsCss(picture, { name: nameOfPicture(picture), time }))}
+						onClick={() =>
+							void copy(copyAsCss(picture, { name: name ?? nameOfPicture(picture), time }))
+						}
 					/>
 
 					<MenuItem
@@ -1031,7 +1039,7 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 								: "Larger than a browser can make"
 						}
 						disabled={!fitsInPng(whole, 1)}
-						onClick={() => void copy(copyAsPng(docOfPicture(picture), { time }))}
+						onClick={() => void copy(copyAsPng(docNow(), { time }))}
 					/>
 
 					<MenuSeparator />
@@ -1072,6 +1080,21 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 	);
 };
 
+/** Copies an address on this site, and says so: it leaves nothing else to see, so its button ticks. */
+const useCopiedAddress = () => {
+	const { isDone, markDone } = useDone();
+	const copyAddress = async (address: string, whatItOpens: string) => {
+		try {
+			await navigator.clipboard.writeText(`${window.location.origin}${address}`);
+			markDone("link");
+			notify("Link copied", whatItOpens);
+		} catch {
+			notify("Couldn't copy the link", "This browser didn't allow it.", "error");
+		}
+	};
+	return { copyAddress, isCopied: isDone("link") };
+};
+
 /** Where a shared pattern's link stands while it's read. */
 interface ISharedArrival {
 	picture: IPatternPicture | null;
@@ -1088,7 +1111,6 @@ interface ISharedArrival {
  */
 const SharedPatternView = ({ id }: { id: string }) => {
 	const navigate = useNavigate();
-	const isSmall = useMediaQuery("(max-width: 600px)");
 	const [arrival, setArrival] = useState<ISharedArrival>({
 		picture: null,
 		expiresAt: null,
@@ -1141,54 +1163,93 @@ const SharedPatternView = ({ id }: { id: string }) => {
 		);
 	}
 	return (
-		<SharedPatternShown
+		<PatternView
 			picture={picture}
-			expiresAt={expiresAt}
-			isSmall={isSmall}
+			name={nameOfPicture(picture)}
+			address={`/${SHARE_KINDS.pattern.address}/${id}`}
+			note={`${sharedByLinkWords(expiresAt)} Not kept in this browser until you edit a copy.`}
 			onClose={close}
 			onEdit={() => void navigate({ to: "/patterns/edit", hash: patternToLink(picture) })}
 		/>
 	);
 };
 
-interface ISharedPatternShownProps {
+interface IPatternViewProps {
 	picture: IPatternPicture;
-	expiresAt: string | null;
-	isSmall: boolean;
+	name: string;
+	/** What names a file of it, where that's its own name and not only its kind's. */
+	fileName?: string;
+	/** The link it was opened by, from the slash: what Copy link copies. */
+	address: string;
+	/** Where it's from, on the line under the bar. */
+	note: ReactNode;
+	/** At the end of that line: the ways on to others like it. */
+	steps?: ReactNode;
+	/** How many seconds into its loop it opens, still. */
+	startsAt?: number;
 	onClose: () => void;
 	onEdit: () => void;
 }
 
-/** A short link's pattern once it's read: still until it's played, if it moves. */
-const SharedPatternShown = ({
+/**
+ * One pattern alone, to be looked at: a short link's once it's read, or an example (`ExamplePage`).
+ * Still until it's played, if it moves.
+ */
+export const PatternView = ({
 	picture,
-	expiresAt,
-	isSmall,
+	name,
+	fileName,
+	address,
+	note,
+	steps,
+	startsAt,
 	onClose: close,
 	onEdit: edit,
-}: ISharedPatternShownProps) => {
-	const name = nameOfPicture(picture);
+}: IPatternViewProps) => {
+	// The bar gives way as the window narrows: its name goes to the line under it and the coffee
+	// link loses its words, then the buttons do, then the app's name.
+	const isNarrow = useNarrowLayout();
+	const isSmall = useMediaQuery("(max-width: 600px)");
+	const isTiny = useTinyLayout();
+	const { copyAddress, isCopied } = useCopiedAddress();
 	const whole = wholeSizeOf(picture);
-	const { playhead, isHeld, setHeld, shownPicture, player, loop, isPlaying } =
-		usePatternPlayback(picture);
+	const { playhead, isHeld, setHeld, shownPicture, player, loop, isPlaying } = usePatternPlayback(
+		picture,
+		startsAt,
+	);
 	const { look, control } = useTilesLook(picture);
 	return (
 		<TooltipProvider>
 			<div className={styles.viewPage}>
 				<TopBar
-					keepsName
+					keepsName={!isTiny}
 					linksToEditor
 					narrow="ends"
-					middle={!isSmall && <span className={styles.viewName}>{name}</span>}
+					middle={!isNarrow && <span className={styles.viewName}>{name}</span>}
 					trail={
 						<>
-							<SupportLink isCompact={isSmall} />
+							<SupportLink isCompact={isNarrow} />
 
 							<Button variant="ghost" onClick={close}>
 								Close
 							</Button>
 
-							<ExportMenu picture={picture} time={playhead} onHold={setHeld} />
+							<Button
+								icon="link"
+								isDone={isCopied}
+								isCompact={isSmall}
+								onClick={() => void copyAddress(address, "Anyone who opens it sees this pattern.")}
+							>
+								Copy link
+							</Button>
+
+							<ExportMenu
+								picture={picture}
+								name={fileName}
+								time={playhead}
+								isCompact={isSmall}
+								onHold={setHeld}
+							/>
 
 							<Button variant="primary" icon="pen" onClick={edit}>
 								Edit a copy
@@ -1197,8 +1258,8 @@ const SharedPatternShown = ({
 					}
 				/>
 
-				<ViewNote name={isSmall ? name : undefined}>
-					{`${sharedByLinkWords(expiresAt)} Not kept in this browser until you edit a copy.`}
+				<ViewNote name={isNarrow ? name : undefined} steps={steps}>
+					{note}
 				</ViewNote>
 
 				<main className={styles.viewMain}>
@@ -1424,8 +1485,20 @@ const OwnPatternPage = () => {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		}
 	}, [picture]);
+	// All the examples are opened once (`PatternExamples`), not each time the page is loaded again.
+	useEffect(() => {
+		if (window.history.state?.opensExamples) {
+			const { opensExamples: _done, ...state } = window.history.state;
+			window.history.replaceState(state, "", window.location.pathname);
+		}
+	}, []);
 	const kindInHand = kindOfPicture(picture);
 	const kindName = kindInHand && patternKindOf(kindInHand).name;
+	// An example just as it came has a page of its own.
+	const example = useMemo(
+		() => (kindInHand ? exampleInHand(PATTERN_EXAMPLES, settings, motion) : null),
+		[kindInHand, settings, motion],
+	);
 	// The editor is a click away: what it opens on is read in the meantime.
 	useEffect(() => {
 		readKeptSoon();
@@ -1465,17 +1538,7 @@ const OwnPatternPage = () => {
 	const canSavePng = fitsInPng(whole, 1);
 	const colorsShown = tileSettings?.colors ?? settings.colors;
 	const palette = useMemo(() => [...new Set(colorsShown)], [colorsShown]);
-	// Copy link leaves nothing else to see, so it shows a tick once it's done.
-	const { isDone, markDone } = useDone();
-	const copyAddress = async (address: string, whatItOpens: string) => {
-		try {
-			await navigator.clipboard.writeText(`${window.location.origin}${address}`);
-			markDone("link");
-			notify("Link copied", whatItOpens);
-		} catch {
-			notify("Couldn't copy the link", "This browser didn't allow it.", "error");
-		}
-	};
+	const { copyAddress, isCopied } = useCopiedAddress();
 	const copyLink = () =>
 		copyAddress(`/patterns#${patternToLink(picture)}`, "Anyone who opens it sees this pattern.");
 	// What a short link is listed as in this browser: the kind of pattern, or a grid.
@@ -1626,7 +1689,7 @@ const OwnPatternPage = () => {
 
 							<SplitButton
 								icon="link"
-								isDone={isDone("link")}
+								isDone={isCopied}
 								isCompact={folds >= 2}
 								onClick={() => void copyLink()}
 								moreLabel="More ways to share"
@@ -1653,6 +1716,24 @@ const OwnPatternPage = () => {
 												void copyAddress(
 													addressOfKind(kindInHand),
 													`It shows what ${kindName} can be, not this exact pattern.`,
+												)
+											}
+										/>
+
+										<MenuItem
+											label={`Copy link to ${example ? `“${example.name}”` : "the example"}`}
+											icon="image"
+											description={
+												example
+													? "This example's own page, previewed with its picture"
+													: "Once an example is in hand, just as it came"
+											}
+											disabled={!example}
+											onClick={() =>
+												example &&
+												void copyAddress(
+													addressOfExample(example),
+													"Anyone who opens it sees this example.",
 												)
 											}
 										/>

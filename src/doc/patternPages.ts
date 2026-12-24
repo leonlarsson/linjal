@@ -681,7 +681,8 @@ export const KIND_PAGE_LINKS = KINDS.map((kind) => ({
 export const previewOfKind = (kind: TPatternKind) =>
 	`/og-patterns/${PATTERN_KIND_PAGES[kind].slug}.jpg`;
 
-const lettersOf = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+/** An address's letters and digits alone: what's compared, however it's cased and hyphenated. */
+export const lettersOf = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** The kind an address means, however it's cased and hyphenated (`Heat_map`), or null for none. */
 export const kindOfSlug = (slug: string): TPatternKind | null =>

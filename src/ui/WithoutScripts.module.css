@@ -20,6 +20,11 @@
 	font-weight: 600;
 }
 
+.picture {
+	display: block;
+	width: 100%;
+}
+
 .links {
 	display: flex;
 	flex-wrap: wrap;

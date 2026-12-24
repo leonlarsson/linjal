@@ -8,6 +8,7 @@ import { DEFAULT_PATTERN, makePattern, PATTERN_FAMILIES, PATTERN_KINDS } from "#
 import { freshTopologyOf } from "#/doc/topology";
 import { APP_URL } from "#/lib/app";
 
+import { addressOfExample, exampleOfAddress } from "./exampleLinks";
 import {
 	EXAMPLE_SIZE,
 	exampleInHand,
@@ -29,17 +30,18 @@ const NAMES = readdirSync(FOLDER)
 const fileOf = (name: string): IPatternExampleFile & Record<string, unknown> =>
 	JSON.parse(readFileSync(`${FOLDER}/${name}.json`, "utf8"));
 
-/** What follows `/patterns#` in its link: the file, but for what only the list says about it. */
+/** What follows `/patterns#` in a link of it: the file, but for what only the list says about it. */
 const linkOf = (name: string) => {
-	const { name: _name, note: _note, ...held } = fileOf(name);
+	const { name: _name, note: _note, formerIds: _formerIds, ...held } = fileOf(name);
 	return Buffer.from(JSON.stringify(held)).toString("base64url");
 };
 
 const pictureOf = (name: string) => patternFromLink(`#${linkOf(name)}`, FALLBACK);
 
-const lineOf = ({ id, name, kindName, styleName, seconds, note }: IPatternExample) => {
+const lineOf = (example: IPatternExample) => {
+	const { name, kindName, styleName, seconds, note } = example;
 	const details = [kindName, styleName, seconds > 0 && `${seconds} s`].filter(Boolean).join(", ");
-	return `- **[${name}](${APP_URL}/patterns#${linkOf(id)})** (${details})${note && `: ${note}`}`;
+	return `- **[${name}](${APP_URL}${addressOfExample(example)})** (${details})${note && `: ${note}`}`;
 };
 
 /** The README, written from the files: every example with its link, by its kind's family. */
@@ -47,7 +49,8 @@ const readmeOf = (examples: IPatternExample[]) =>
 	[
 		"# Pattern examples",
 		"Patterns to start from, still and moving, offered on the patterns page and in the editor's pattern settings (one click puts one in hand to change), and kept to look back at and to check against. Each file is what follows `/patterns#` in a link, as JSON (`{ v, pattern, width, height, motion }`, see `/llms.txt`), with a `name` and a `note` on what makes it work.",
-		"**To add one**, put its file here, named by its name in lower case with dashes for spaces, and run `pnpm examples`, which writes this list and checks every file: that it opens, that a moving one loops without a jump and that nothing drops out between its frames. There's no other list to put it in. What it has to be to get in is in `AGENTS.md`, under *Pattern examples*; what was learned making the moving ones is in `docs/drawing-documents.md`, under *Patterns that move*.",
+		"**To add one**, put its file here, named by its name in lower case with dashes for spaces, and run `pnpm examples`, which writes this list and checks every file: that it opens, that a moving one loops without a jump and that nothing drops out between its frames. There's no other list to put it in. Then `node scripts/bake-previews.mjs`, with the dev server up, makes the picture its link is previewed with; run it with `examples/<id>` after changing one. What it has to be to get in is in `AGENTS.md`, under *Pattern examples*; what was learned making the moving ones is in `docs/drawing-documents.md`, under *Patterns that move*.",
+		`**Each has a page**, \`${APP_URL}/patterns/examples/<id>\`, its id being its file's name, and links to it are sent about, so an id never stops working. Rename a file, or take one out, and its id goes in the \`formerIds\` of the one it now leads to (\`"formerIds": ["old-name"]\`): the same one renamed, or the nearest to it. \`public-ids.txt\` has every id there's been, which \`pnpm examples\` adds to and never takes from, and a test fails when one of them leads nowhere.`,
 		...PATTERN_FAMILIES.map(({ id, name }) => ({
 			name,
 			found: examples.filter((one) => one.family === id),
@@ -83,6 +86,23 @@ describe("the pattern examples", () => {
 	// `pnpm examples` writes it.
 	it("are listed in their README, which is written from the files", async () => {
 		await expect(readmeOf(PATTERN_EXAMPLES)).toMatchFileSnapshot(`../../${FOLDER}/README.md`);
+	});
+
+	// `pnpm examples` adds the new ones. Links to them are out there, so none is ever taken off.
+	it("lead somewhere from every id there's been", async () => {
+		const file = `${FOLDER}/public-ids.txt`;
+		const listed = readFileSync(file, "utf8").split("\n").filter(Boolean);
+		for (const id of listed) {
+			expect(
+				exampleOfAddress(id),
+				`${id} is gone: put it in the formerIds of the example its link should open`,
+			).not.toBeNull();
+		}
+		const all = new Set([
+			...listed,
+			...PATTERN_EXAMPLES.flatMap((one) => [one.id, ...one.formerIds]),
+		]);
+		await expect(`${[...all].sort().join("\n")}\n`).toMatchFileSnapshot(`../../${file}`);
 	});
 
 	it("are each settings of their own", () => {
