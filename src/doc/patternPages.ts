@@ -585,9 +585,9 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			"Pixel art landscapes, a new one each time: mountain lakes, forests, palm islands, deserts and skylines, in daylight, at sunset or by moonlight.",
 		],
 		examples: [
+			{ id: "forest-shore" },
 			{ id: "mountain-lake", focus: [0.3, 0.7] },
 			{ id: "sun-and-moon" },
-			{ id: "forest-shore" },
 			{ id: "night-crossing" },
 		],
 		throws: thrownAsOf(11, [46, 21, 9, 17]),
