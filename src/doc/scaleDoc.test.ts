@@ -68,7 +68,7 @@ describe("the lists of lengths", () => {
 			.filter((one) => one.type === "number" && one.isInPx)
 			.map((one) => `pattern.${one.path}`);
 		const own = LENGTHS.group.filter((path) =>
-			/^pattern\.(heat|dither|nuIndustrial|sashiko|ridgelines|city|weave|oneLine|opArt|pixelLand|guilloche|engraving)\./.test(
+			/^pattern\.(heat|dither|nuIndustrial|sashiko|ridgelines|city|weave|oneLine|opArt|pixelLand|guilloche|engraving|botanical)\./.test(
 				path,
 			),
 		);

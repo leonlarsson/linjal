@@ -26,6 +26,7 @@ import {
 	sizeFor,
 	type TPatternOptions,
 } from "./patternParts";
+import { whyNoPlantRepeat } from "./patternPlants";
 import type { IMesh } from "./patternTilings";
 import {
 	copiesShown,
@@ -99,6 +100,7 @@ const WRAPPED: TKind[] = [
 	"contours",
 	"truchet",
 	"flow",
+	"botanical",
 ];
 
 /** How a tiling comes round to itself. */
@@ -240,6 +242,9 @@ type TKindAndStyle = Pick<TPatternOptions, "kind"> & Partial<Pick<TPatternOption
 export const whyNoRepeat = ({ kind, variant }: TKindAndStyle): string | null => {
 	if (kind === "contours" && variant && OLD_CONTOURS.includes(variant)) {
 		return "This older style can't repeat. Pick Lines or Bands.";
+	}
+	if (kind === "botanical" && variant) {
+		return whyNoPlantRepeat(variant);
 	}
 	return (
 		NEVER_REPEATS[kind] ??

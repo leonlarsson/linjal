@@ -27,6 +27,7 @@ import {
 	lampsOf,
 	withLamps,
 } from "#/doc/finishSettings";
+import { speciesNamed, type TSpecies } from "#/doc/patternBotanicalLooks";
 import { CITY_PLACE_NAMES } from "#/doc/patternCityPlaces";
 import {
 	CITY_LISTS,
@@ -61,6 +62,7 @@ import {
 	presetsOn,
 	STILL,
 	startingTune,
+	type TMotionPresetId,
 	type TPatternMotion,
 	withDuration,
 	withKeyClicked,
@@ -113,14 +115,19 @@ import {
 	ownSettingsOf,
 	ownValueOf,
 	PIXEL_THING_SETTINGS,
+	PLANT_SETTINGS,
 	pickedIn,
+	plantNameOf,
 	RIBBON_SETTINGS,
 	RIM_SETTINGS,
 	ROSETTE_SETTINGS,
 	ribbonIdOf,
 	rimListOf,
 	SASHIKO_MOTIFS_GROUP,
+	SPECIES_SETTINGS,
 	STRIPE_SETTINGS,
+	speciesListOf,
+	speciesNameOf,
 	type TChosenMotif,
 	type TConnection,
 	type THotspot,
@@ -138,10 +145,13 @@ import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
 import { thingsIn } from "#/doc/patternPixelDealt";
 import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patternPixelIcons";
 import { pixelThingNameOf, type TPixelThing } from "#/doc/patternPixelThings";
+import { inksOf } from "#/doc/patternPlantInks";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
 	changedUnderAll,
 	colorSetPatch,
+	colorSetsFor,
+	colorsFor,
 	DEFAULT_PATTERN,
 	drawsOwnLines,
 	type IColorSet,
@@ -150,7 +160,6 @@ import {
 	linesOf,
 	MARK_SHAPE_NAMES,
 	markShapeOf,
-	PATTERN_COLOR_SETS,
 	PATTERN_FAMILIES,
 	PATTERN_KINDS,
 	patternKindOf,
@@ -277,6 +286,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 			{
 				...settings,
 				kind,
+				colors: colorsFor(kind, settings.colors),
 				// Its glow as it's set, since light can't shine on paper.
 				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
 				dither: DEFAULT_PATTERN.dither,
@@ -289,6 +299,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				opArt: DEFAULT_PATTERN.opArt,
 				pixelLand: DEFAULT_PATTERN.pixelLand,
 				guilloche: DEFAULT_PATTERN.guilloche,
+				botanical: DEFAULT_PATTERN.botanical,
 				engraving: picture.engraving ?? DEFAULT_PATTERN.engraving,
 			},
 			OWN_IN_PICTURE,
@@ -301,7 +312,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 		markShape: "mixed",
 		center: [0.5, 0.5],
 		twist: 0,
-		cellGap: 0,
+		cellGap: picture.cellGap ?? 0,
 		shadeStrength: 1,
 		// A picture shows the kind itself, not the frame round it, and not as a tile.
 		repeats: false,
@@ -310,7 +321,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 		marginPaint: null,
 		borders: [],
 		hasLines: patternKindOf(kind).family === "mesh" && hasLines,
-		seed: 3,
+		seed: picture.seed ?? 3,
 		// The picture is a quarter of an artboard's size: its lines are kept thin.
 		lineWidth: picture.lineWidth ?? Math.min(settings.lineWidth, 1),
 		angle: startsWith?.angle ?? settings.angle,
@@ -338,6 +349,7 @@ const LINE_SWITCH_HINTS: Partial<Record<TPatternLines, string>> = {
 	cells: "Draws the lines between the cells.",
 	plates: "Draws a line round each plate.",
 	outlines: "Draws a line round each shape.",
+	leaves: "Draws a line round each leaf, petal and berry.",
 	strands: "Draws a line along both edges of each strand.",
 	contours: "Draws the contour lines over the bands.",
 };
@@ -347,6 +359,7 @@ const AUTO_LINE_COLOR: Record<TPatternLines, string> = {
 	cells: "Auto is a darker shade of the first color.",
 	plates: "Auto is the color that reads best on the first.",
 	outlines: "Auto is a darker shade of the first color.",
+	leaves: "Auto is a darker shade of each leaf's and petal's own color.",
 	strands: "Auto is a darker shade of the first color.",
 	contours: "Auto is a darker shade of each band.",
 	pattern: "Auto takes the colors.",
@@ -679,7 +692,8 @@ interface IPickRowProps {
 	/** The handle that reorders it, where the order means something. */
 	grip?: ReactNode;
 	onPick: () => void;
-	onRemove: () => void;
+	/** Not there for the last of a list that needs one. */
+	onRemove?: () => void;
 }
 
 /**
@@ -724,12 +738,14 @@ export const PickRow = ({
 
 			{grip}
 
-			<IconButton
-				icon="trash"
-				label={`Remove ${name.toLowerCase()}`}
-				size="sm"
-				onClick={onRemove}
-			/>
+			{onRemove && (
+				<IconButton
+					icon="trash"
+					label={`Remove ${name.toLowerCase()}`}
+					size="sm"
+					onClick={onRemove}
+				/>
+			)}
 		</div>
 	);
 };
@@ -854,23 +870,29 @@ const ItemFields = <T extends { id: string }>({
 }: IItemFieldsProps<T>) => {
 	const settings = all.filter((one) => !one.isLeftOut?.(item));
 	const fieldOf = (one: TOwnSetting<T>) => {
-		// A setting in a group of its own: `finish.gloss`; or of the first in a list: `flowers.*.color`.
+		// A setting in a group of its own: `finish.gloss`; or of all in a list of its own, worked as
+		// one: `leaves.*.width`.
 		const [first, second, third] = one.path.split(".");
 		const held = item[first as keyof T];
 		if (second === "*" && third) {
-			const [own, ...others] = held as { id: string }[];
+			const all = held as { id: string }[];
+			const [own] = all;
 			return own ? (
 				<OwnField
 					key={one.path}
 					setting={one}
 					value={own[third as "id"]}
-					off={one.whyOff?.(item) ?? whyOff?.(one.path) ?? null}
-					action={keyOf(
-						`${path}.${item.id}.${first}.${own.id}.${third}`,
-						`${name} ${one.name.toLowerCase()}`,
-					)}
+					off={one.whyOff?.(item, whole) ?? whyOff?.(one.path) ?? null}
+					// A keyframe is of one setting, so there's none for several at once.
+					action={
+						all.length === 1 &&
+						keyOf(
+							`${path}.${item.id}.${first}.${own.id}.${third}`,
+							`${name} ${one.name.toLowerCase()}`,
+						)
+					}
 					onChange={(value) =>
-						onChange({ ...item, [first]: [{ ...own, [third]: value }, ...others] })
+						onChange({ ...item, [first]: all.map((each) => ({ ...each, [third]: value })) })
 					}
 				/>
 			) : null;
@@ -958,9 +980,10 @@ const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => 
 	const name = list.name.toLowerCase();
 	const { adds = [{ value: "", label: name, hint: undefined }] } = list;
 	const fullReason = `${list.most} ${list.names.toLowerCase()} at most`;
+	const isInMenu = adds.length > 2 || (adds.length > 1 && !!list.addsFromMenu);
 	return (
 		<>
-			{adds.length > 2 && !isFull ? (
+			{isInMenu && !isFull ? (
 				// More of them than fit side by side: one button, and the choice in its menu.
 				<Menu>
 					<MenuTrigger
@@ -979,7 +1002,7 @@ const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => 
 						))}
 					</MenuPopup>
 				</Menu>
-			) : adds.length > 2 ? (
+			) : isInMenu ? (
 				<Button size="sm" icon="plus" disabled disabledReason={fullReason}>
 					{`Add ${name}`}
 				</Button>
@@ -1309,7 +1332,8 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 }: IPlacedRowsProps<T>) => {
 	const { pickedId: pickedHandle, setPickedId } = usePickedPlace(places);
 	const pickedId = pickedHandle && idOf(pickedHandle);
-	const changeItem = (next: T) => onItemsChange(withItem(items, { ...next, isPlaced: true }));
+	const changeItem = (next: T) =>
+		onItemsChange(withItem(items, "isPlaced" in next ? { ...next, isPlaced: true } : next));
 	const last = pickedIn(items, pickedId);
 	const picked = isFolded && !places?.isOn && last?.id !== pickedId ? undefined : last;
 	return (
@@ -1339,10 +1363,14 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 							<PickRow
 								name={name}
 								sample={sampleOf(item)}
-								text={`${place + 1}: ${nameOf(item)} · ${textOf(item)}`}
+								text={`${place + 1}: ${[nameOf(item), textOf(item)].filter(Boolean).join(" · ")}`}
 								isPicked={item === picked}
 								onPick={() => setPickedId(item.id)}
-								onRemove={() => onChange(list.without(item.id))}
+								onRemove={
+									items.length > (list.least ?? 0)
+										? () => onChange(list.without(item.id))
+										: undefined
+								}
 							/>
 						}
 					>
@@ -2170,6 +2198,65 @@ const GuillocheFields = ({ settings, ...rest }: Omit<IOrbsProps, "list" | "place
 	);
 };
 
+/** What a species looks like, small: a sprig in its leaves' color, with its flower's. */
+const SpeciesSample = ({ species, colors }: { species: TSpecies; colors: string[] }) => {
+	const { of: colorOf } = inksOf({ colors });
+	const petals = species.flowers[0]?.petals[0]?.colorNumber ?? species.berries[0]?.colorNumber;
+	return (
+		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+				<path
+					d="M2 13C9 13 14 11 19 6M8 12.6C7 8 9 5 12 4C13 8 11 11 8 12.6ZM13 10.6C16 13.6 19 14 22 12C19 9 16 9 13 10.6Z"
+					fill={colorOf(species.leaves[0]?.colorNumber ?? 1)}
+					stroke={colorOf(species.stemColorNumber)}
+				/>
+
+				{petals && <circle cx="21" cy="5" r="3.4" fill={colorOf(petals)} />}
+			</svg>
+		</span>
+	);
+};
+
+/** What a Botanical is grown from, as a list, and the settings of the one picked. */
+const SpeciesRows = ({
+	settings,
+	isFolded,
+	...rest
+}: Pick<IOrbsProps, "settings" | "keyOf" | "onChange" | "isFolded">) => {
+	const { colors, botanical } = settings;
+	const { species } = botanical;
+	return (
+		<PlacedRows
+			{...rest}
+			isFolded={isFolded}
+			list={speciesListOf(settings)}
+			items={species}
+			path="botanical.species"
+			itemSettings={SPECIES_SETTINGS}
+			hint="One more plant that grows here, among the others."
+			nameOf={speciesNameOf}
+			// All as often as each other, there's nothing to say about it.
+			textOf={({ share }) =>
+				species.some((one) => one.share !== share) ? `${inPercent(share)}%` : ""
+			}
+			sampleOf={(one) => <SpeciesSample species={one} colors={colors} />}
+			onItemsChange={(next) =>
+				rest.onChange({
+					botanical: {
+						...botanical,
+						// Another plant brings its own leaves and flowers, and keeps its share and colors' place.
+						species: next.map((one, i) =>
+							one.plantName && one.plantName !== species[i]?.plantName
+								? { ...speciesNamed(one.plantName, one.id, i), share: one.share }
+								: one,
+						),
+					},
+				})
+			}
+		/>
+	);
+};
+
 /** What each thing in an Engraving looks like, small. */
 const FORM_PATHS: Record<TEngravingForm["kind"], string> = {
 	ball: "M20 8A6 6 0 1 1 8 8A6 6 0 1 1 20 8M9.6 5.6Q14 7.6 18.4 5.6M8 8.4Q14 11 20 8.4M9.4 11.4Q14 13.4 18.6 11.4",
@@ -2195,6 +2282,30 @@ const EngravingForms = ({ settings, ...rest }: IOrbsProps) => {
 			sampleOf={({ kind }) => <LineSample path={FORM_PATHS[kind]} colors={colors} />}
 			whole={settings}
 			onItemsChange={(forms) => rest.onChange({ engraving: { ...engraving, forms } })}
+		/>
+	);
+};
+
+/** The plants put on the picture by hand, as a list, and the settings of the one picked. */
+const Plants = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, botanical } = settings;
+	const { plants, species } = botanical;
+	return (
+		<PlacedRows
+			{...rest}
+			items={plants}
+			path="botanical.plants"
+			itemSettings={PLANT_SETTINGS}
+			hint="Roots one plant where you want it. The rest grows round it."
+			nameOf={(one) => plantNameOf(botanical, one)}
+			textOf={({ sizeScale }) => `${inPercent(sizeScale)}% large`}
+			sampleOf={({ speciesId }) => (
+				<SpeciesSample
+					species={species.find(({ id }) => id === speciesId) ?? species[0]}
+					colors={colors}
+				/>
+			)}
+			onItemsChange={(next) => rest.onChange({ botanical: { ...botanical, plants: next } })}
 		/>
 	);
 };
@@ -2302,6 +2413,7 @@ const PLACED_LISTS = {
 	things: PixelThings,
 	rosettes: Rosettes,
 	ribbons: Ribbons,
+	plants: Plants,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -3175,7 +3287,7 @@ export const SettingsShown = ({
 };
 
 /** Each preset's picture: an icon that says what it does. */
-const MOTION_ICONS: Record<string, TIconName> = {
+const MOTION_ICONS: Record<TMotionPresetId, TIconName> = {
 	march: "dashes",
 	cycle: "palette",
 	breathe: "maximize",
@@ -3187,6 +3299,7 @@ const MOTION_ICONS: Record<string, TIconName> = {
 	pulse: "zap",
 	grain: "spray",
 	light: "sun",
+	grow: "sprout",
 };
 
 /** How long a loop can be, in seconds. */
@@ -3535,7 +3648,8 @@ export const PatternSettings = ({
 	const simple = simpleSettingsOf(kind);
 	const shows = (setting: TPatternSetting) => uses(setting) && (isAll || simple.includes(setting));
 	const isSetInUse = ({ colors }: IColorSet) => colors.join() === settings.colors.join();
-	const isOwnColors = ![...(kind.colorSets ?? []), ...PATTERN_COLOR_SETS].some(isSetInUse);
+	const anySets = colorSetsFor(kind.id);
+	const isOwnColors = ![...(kind.colorSets ?? []), ...anySets].some(isSetInUse);
 	// What the mark on All compares with: the settings as last thrown (Randomize, Remix, Reset) or
 	// handed in from elsewhere (a link, another tile), so it marks what's been changed under All
 	// since, not everything a throw set. Settings that aren't the ones last sent are from elsewhere.
@@ -3971,6 +4085,12 @@ export const PatternSettings = ({
 
 						{!isAll && placedListIn("rosettes", true)}
 
+						{!isAll && kind.id === "botanical" && (
+							<SpeciesRows isFolded settings={settings} keyOf={keyOf} onChange={change} />
+						)}
+
+						{!isAll && placedListIn("plants", true)}
+
 						{!isAll && placedListIn("forms", true)}
 
 						{!isAll && placedListIn("engravingLights", true)}
@@ -4142,7 +4262,7 @@ export const PatternSettings = ({
 								)}
 
 								<ColorSets
-									sets={PATTERN_COLOR_SETS}
+									sets={anySets}
 									colors={settings.colors}
 									onPick={(colors, set) => change(colorSetPatch(settings, set ?? { colors }))}
 									hasRandom
@@ -4404,6 +4524,28 @@ export const PatternSettings = ({
 						</>
 					)}
 
+					{isAll && kind.id === "botanical" && (
+						<>
+							<Group
+								title="Species"
+								foldId="botanical-species"
+								isFolding
+								keywords="plant leaf leaves flower blossom berries fern ivy rose peony"
+							>
+								<SpeciesRows settings={settings} keyOf={keyOf} onChange={change} />
+							</Group>
+
+							<Group
+								title={listOf("plants")?.names ?? ""}
+								foldId="botanical-plants"
+								isFolding
+								keywords="root tip stem arch place plant by hand"
+							>
+								{placedListIn("plants")}
+							</Group>
+						</>
+					)}
+
 					{isAll && kind.id === "engraving" && (
 						<Group
 							title={listOf("forms")?.names ?? ""}
@@ -4625,7 +4767,7 @@ export const PatternSettings = ({
 									hint={linesOff ?? noLineWidth ?? "How wide its lines are."}
 									value={settings.lineWidth}
 									min={0.5}
-									max={lines === "cells" || lines === "outlines" ? 12 : 24}
+									max={["cells", "outlines", "leaves"].includes(lines) ? 12 : 24}
 									step={0.5}
 									suffix="px"
 									disabled={!!(linesOff ?? noLineWidth)}

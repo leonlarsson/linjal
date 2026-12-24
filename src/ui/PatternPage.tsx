@@ -1355,6 +1355,8 @@ const OwnPatternPage = () => {
 					onRemove: (id) => changeSettings({ ...shownSettings, ...placedList.without(id) }),
 					onTip: (id, size, tip) =>
 						changeSettings({ ...shownSettings, ...placedList.withTip?.(id, size, tip) }),
+					onEnd: (id, x, y) =>
+						changeSettings({ ...shownSettings, ...placedList.withEndAt?.(id, x, y) }),
 					onDone: () => setPlacingIn(null),
 				}
 			: undefined;

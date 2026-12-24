@@ -56,6 +56,7 @@ const KINDS = [
 	"opArt",
 	"pixelLand",
 	"guilloche",
+	"botanical",
 	"engraving",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
@@ -89,7 +90,18 @@ const otherValue = (settings: TSettings, one: TOwnSetting) => {
 const LISTS = [
 	...["grounds", "specks", "heroes", "grids", "seams", "hems", "mends", "stripes"],
 	...["lights", "peakBands", "streaks", "shines", "finishes"],
-	...["pulses", "sways", "swells", "glows", "endDots", "falls", "cloudDecks"],
+	...["pulses", "sways", "swells", "glows", "endDots", "falls", "cloudDecks", "shadows"],
+];
+
+/** The numbers that take no keyframes. */
+const NEVER_MOVING = [
+	// How fast pulses and waves go is a whole number a loop, all the way through it.
+	"oneLine.pulses.*.speed",
+	"ridgelines.waveDrift",
+	// At every other value of these a Botanical grows another way, with nothing between.
+	...["fullness", "overlap", "shadows.*.sizeScale", "shadows.*.fullness"].map(
+		(path) => `botanical.${path}`,
+	),
 ];
 
 const CITY_THINGS = Object.keys(CITY_LISTS);
@@ -138,6 +150,8 @@ describe("the settings only one kind goes by", () => {
 						"guilloche.ribbons",
 						"guilloche.borders",
 						"guilloche.fields",
+						"botanical.species",
+						"botanical.plants",
 						"engraving.forms",
 						"engraving.lights",
 						"engraving.hatches",
@@ -162,10 +176,7 @@ describe("the settings only one kind goes by", () => {
 					expect(PatternSchema.safeParse(settings).success, `${one.path} ${value}`).toBe(true);
 				}
 				expect(isKeyframable(start, ownPathIn(start, one.path)), one.path).toBe(
-					// How fast pulses and waves go is a whole number a loop, all the way through it.
-					one.type === "color" ||
-						(one.type === "number" &&
-							!["oneLine.pulses.*.speed", "ridgelines.waveDrift"].includes(one.path)),
+					one.type === "color" || (one.type === "number" && !NEVER_MOVING.includes(one.path)),
 				);
 				expect(patternSettingName(start, ownPathIn(start, one.path))).toBe(one.name);
 			}

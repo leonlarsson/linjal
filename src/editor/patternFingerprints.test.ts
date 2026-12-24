@@ -24,13 +24,16 @@ import {
 	ownSettingsOf,
 	ownValueOf,
 	PIXEL_THING_SETTINGS,
+	PLANT_SETTINGS,
 	RIBBON_SETTINGS,
 	RIM_SETTINGS,
 	ROSETTE_SETTINGS,
+	SPECIES_SETTINGS,
 	type TOwnSetting,
 	WARP_SETTINGS,
 	WAVED_LANDFORM_SETTINGS,
 } from "#/doc/patternOwnSettings";
+import { PLANT_NAMES, plantNamed } from "#/doc/patternPlantsNamed";
 import { whyNoRepeat } from "#/doc/patternRepeats";
 import {
 	DEFAULT_PATTERN,
@@ -40,6 +43,7 @@ import {
 	withVariant,
 } from "#/doc/patterns";
 import {
+	BotanicalSchema,
 	CitySchema,
 	EngravingSchema,
 	GuillocheSchema,
@@ -716,6 +720,27 @@ const FINGERPRINTS: Record<string, string> = {
 	"nuIndustrial shares gradient": "790e67483c8183db",
 	"nuIndustrial ends low": "a77964cc632701fa",
 	"nuIndustrial ends high": "1fb8ccea2458414f",
+	"botanical seed 1": "e317c783b5911924",
+	"botanical seed 4242": "8c0fef0551cabd38",
+	"botanical trailing gradient": "e317c783b5911924",
+	"botanical foliage gradient": "a55b77d58a286c70",
+	"botanical climbing gradient": "228344ff61c897db",
+	"botanical scattered gradient": "76fb0567384d4127",
+	"botanical meadow gradient": "d396d30187d199a6",
+	"botanical wreath gradient": "adb1341173c48bca",
+	"botanical border gradient": "c281e98185e52fab",
+	"botanical pressed gradient": "3a5f038b2c0faf48",
+	"botanical marks mixed": "e317c783b5911924",
+	"botanical gradient linear": "e317c783b5911924",
+	"botanical gradient radial": "e317c783b5911924",
+	"botanical gradient conic": "e317c783b5911924",
+	"botanical gradient spiral": "e317c783b5911924",
+	"botanical lines solid": "99cc2bfea45f93bd",
+	"botanical lines dashed": "f89b84f360b5eacb",
+	"botanical lines dotted": "529adaba3cccd885",
+	"botanical shares gradient": "e317c783b5911924",
+	"botanical ends low": "69fd68093e48abcc",
+	"botanical ends high": "2a25a880075c0f92",
 	"sashiko seed 1": "98008d8d5058a5d2",
 	"sashiko seed 4242": "feb1ce64328807c1",
 	"sashiko hemp gradient": "98008d8d5058a5d2",
@@ -995,6 +1020,17 @@ const FINGERPRINTS: Record<string, string> = {
 	"nuIndustrial.grids.*.step 9": "a332e7c72fd8d0e2",
 	"nuIndustrial.grids.*.size 0.7": "60ff9e70da6d03ec",
 	"nuIndustrial.grids.*.strength 0.7": "cda38aea28237224",
+	"botanical.fullness 0.7": "6dc1f9b1cfbfb382",
+	"botanical.overlap 0.7": "27b6c1192cd459d2",
+	"botanical.growth 0.7": "49f9abc005774e87",
+	"botanical.breeze 0.7": "49fed7202ff4083c",
+	"botanical.drawing flat": "7989995ee225660f",
+	"botanical.drawing shaded": "950b43dae8d8e2a6",
+	"botanical.drawing line": "68465fa9cbc13973",
+	"botanical.detail 0.7": "9e654e64b1e8533f",
+	"botanical.shadows.*.strength 0.42": "aefdf1692de6e6a8",
+	"botanical.shadows.*.sizeScale 2.25": "510b54884d4260a9",
+	"botanical.shadows.*.fullness 0.7": "341f1f66485be0c1",
 	"sashiko.stitchLength 0.29": "4e093037acab2691",
 	"sashiko.stitchGap 1.45": "1f8c2b0986016043",
 	"sashiko.meetingGap 2.1": "88df6452c49ddd1c",
@@ -1625,6 +1661,53 @@ const FINGERPRINTS: Record<string, string> = {
 	"guilloche friezes 480 wide": "2486f5e3e138802d",
 	"guilloche corona 270 wide": "be618e44ea830de4",
 	"guilloche corona 480 wide": "d4f59ab90525d022",
+	"botanical of laurel alone": "2465166f29358950",
+	"botanical of willow alone": "7119c0d79b7840bc",
+	"botanical of olive alone": "df1b7f199f3005f5",
+	"botanical of oak alone": "3ebe087b5d6ca616",
+	"botanical of acanthus alone": "be8c42b32db4a543",
+	"botanical of fern alone": "fca4394056838424",
+	"botanical of ivy alone": "1fa8a827f805f642",
+	"botanical of peony alone": "950b43dae8d8e2a6",
+	"botanical of daisy alone": "03b80caddc28debb",
+	"botanical of poppy alone": "37fdee13271a5b25",
+	"botanical of rose alone": "1deed3c55973527b",
+	"botanical of clematis alone": "3850020db61417eb",
+	"botanical of tulip alone": "f04b6c52ee4a1eed",
+	"botanical of parsley alone": "ce18ed99e7789462",
+	"botanical of lavender alone": "020283758f230fc9",
+	"botanical trailing with plants of its own": "6ac88cfc9247cd06",
+	"botanical trailing half grown": "a564b38f0be1a3da",
+	"botanical foliage with plants of its own": "c96f9aeaa28252b1",
+	"botanical foliage half grown": "386df3a2453302ba",
+	"botanical climbing with plants of its own": "0a85dadd5b6924dc",
+	"botanical climbing half grown": "bce07878d935ee26",
+	"botanical scattered with plants of its own": "988bc81429215c40",
+	"botanical scattered half grown": "dd0addf10550a7dd",
+	"botanical meadow with plants of its own": "8fcef7eaa244667f",
+	"botanical meadow half grown": "9d8b0459ea49c985",
+	"botanical wreath with plants of its own": "64b38e89072c3b27",
+	"botanical wreath half grown": "3ff49d0746b91c89",
+	"botanical border with plants of its own": "18da295182aa38d1",
+	"botanical border half grown": "4bf3182ab1ed7894",
+	"botanical pressed with plants of its own": "8db324a00de099f3",
+	"botanical pressed half grown": "98f9b8c5d99f3bad",
+	"botanical.species share": "6ac88cfc9247cd06",
+	"botanical.species leaves.*.sizeScale": "4a186bf88f3db654",
+	"botanical.species leaves.*.width": "2055d8d77ac70d3b",
+	"botanical.species leafSpacing": "a67fcc3f0c93e607",
+	"botanical.species leafAngle": "ece96167b1485307",
+	"botanical.species flowers.*.share": "6ac88cfc9247cd06",
+	"botanical.species flowers.*.sizeScale": "fef7bcd69a3c5aab",
+	"botanical.species flowers.*.tilt": "e7ecf841c2e3c977",
+	"botanical.species flowers.*.closedShare": "2fb8276418ea0169",
+	"botanical.species berries.*.share": "ff074ad69d780ce5",
+	"botanical.plants arch": "6ac88cfc9247cd06",
+	"botanical.plants sizeScale": "396dbcdcef556358",
+	"botanical.plants x": "6ac88cfc9247cd06",
+	"botanical.plants y": "0a227364499fbb69",
+	"botanical.plants tipX": "398898f2e91ab45d",
+	"botanical.plants tipY": "469e90fa72026b56",
 	"engraving.forms kind ball": "44457ad0cbe10a5d",
 	"engraving.forms kind ring": "ee946151f61fad9f",
 	"engraving.forms kind shell": "14f02e1c39acea80",
@@ -1655,9 +1738,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"engraving.folds depth 1.4": "efa45441265c22b0",
 	"engraving.folds angle 36": "0b4e50e8e8361b2f",
 	"engraving.folds wander 0.7": "93d297e10efbad3d",
-	"grid seed 1": "acb6b2bbd05dc1a0",
-	"grid seed 7": "f16cf61f39ab5e9d",
-	"grid seed 99": "5650a15bf5fe9caa",
+	"grid seed 1": "b8298f3c5c11b511",
+	"grid seed 7": "b2c32c0fcae4bc15",
+	"grid seed 99": "d4f3c98411d6486d",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "8a6a5ab5190edef3",
 	"random seed 777": "60e4f835a093a39a",
@@ -1665,7 +1748,7 @@ const FINGERPRINTS: Record<string, string> = {
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 14;
+const FINGERPRINTS_VERSION = 15;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -1943,6 +2026,11 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			stripes: [{ id: "t1", share: 0.4 }],
 		}),
 	}),
+	...(kind === "botanical" && {
+		size: 60,
+		// Partway through a breeze: at rest, how strong it is shows nothing.
+		flowShift: 0.3,
+	}),
 	...(kind === "ridgelines" && {
 		size: 60,
 		count: 14,
@@ -2186,6 +2274,11 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 		// Only the sun throws any.
 		return withCity({ hour: 15 });
 	}
+	if (path === "botanical.detail") {
+		// Only a large, broad and plain leaf has as many veins as this says.
+		const botanical = BotanicalSchema.parse({ species: [plantNamed("laurel", "s1")] });
+		return { ...settings, size: 170, botanical };
+	}
 	if (path === "engraving.horizon") {
 		// Only a sea has one.
 		return withVariant(settings, "sea");
@@ -2346,6 +2439,40 @@ const SASHIKO_TWOS = SashikoSchema.parse({
 		{ id: "t2", share: 0.5, direction: "across", spacing: 2, thickness: 0.6 },
 	],
 });
+
+/** Botanical's styles. */
+const PLANTINGS =
+	PATTERN_KINDS.find(({ id }) => id === "botanical")?.variants?.map(({ value }) => value) ?? [];
+
+/** A species with flowers, berries and tendrils, for every setting of one to work on. */
+const ROSE_WITH_ALL = {
+	...plantNamed("rose", "s2", 1),
+	berries: [{ id: "b1", share: 0.5 }],
+	tendrils: [{ id: "t1", share: 0.4 }],
+};
+
+/** A Botanical partway through a breeze, of an ivy and that rose, with two plants of its own. */
+const withPlants = (species: object = {}, plant: object = {}): TPatternSettings => ({
+	...withSomeOfAll("botanical"),
+	botanical: BotanicalSchema.parse({
+		species: [plantNamed("ivy", "s1"), { ...ROSE_WITH_ALL, ...species }],
+		plants: [
+			{ id: "p1", speciesId: "s1", x: 0.2, tipX: 0.3, tipY: 0.2, arch: -0.3 },
+			{ id: "p2", speciesId: "s2", x: 0.7, tipX: 0.6, tipY: 0.3, sizeScale: 1.3, ...plant },
+		],
+		shadows: [{ id: "d1" }, { id: "d2", strength: 0.3, sizeScale: 2.5, fullness: 0.3 }],
+	}),
+});
+
+/** One setting of a species at another value: on all it has of a thing, as the panel sets it. */
+const speciesPatch = (path: string, value: unknown) => {
+	const [list, , part] = path.split(".") as [keyof typeof ROSE_WITH_ALL, string, string?];
+	return {
+		[list]: part
+			? (ROSE_WITH_ALL[list] as object[]).map((one) => ({ ...one, [part]: value }))
+			: value,
+	};
+};
 
 /** A value of a kind's own number setting well away from where it starts. */
 const ownFarOf = ({ min, max, step, by = 1 }: Pick<IOwnNumber, "min" | "max" | "step" | "by">) =>
@@ -2840,6 +2967,47 @@ const PICTURES: [string, IPatternPicture][] = [
 			return [`guilloche ${variant} ${width} wide`, { ...picture, width, height: 480 }];
 		}),
 	),
+	// Botanical: every plant there is by itself, every style with several of all, and each
+	// setting of a species and of a plant of one's own.
+	...PLANT_NAMES.map((name) =>
+		one(`botanical of ${name} alone`, {
+			...withSomeOfAll("botanical"),
+			botanical: BotanicalSchema.parse({ species: [plantNamed(name, "s1")] }),
+		}),
+	),
+	...PLANTINGS.flatMap((variant, i) => [
+		one(`botanical ${variant} with plants of its own`, { ...withPlants(), variant }),
+		one(`botanical ${variant} half grown`, {
+			...withPlants(),
+			variant,
+			seed: 77,
+			botanical: {
+				...withPlants().botanical,
+				growth: 0.5,
+				drawing: (["flat", "shaded", "line"] as const)[i % 3],
+			},
+		}),
+	]),
+	...SPECIES_SETTINGS.flatMap((setting) =>
+		setting.type === "number"
+			? [
+					one(
+						`botanical.species ${setting.path}`,
+						withPlants(speciesPatch(setting.path, ownFarOf(setting))),
+					),
+				]
+			: [],
+	),
+	...PLANT_SETTINGS.flatMap((setting) =>
+		setting.type === "number"
+			? [
+					one(
+						`botanical.plants ${setting.path}`,
+						withPlants({}, { [setting.path]: ownFarOf(setting) }),
+					),
+				]
+			: [],
+	),
 	...[1, 7, 99].map((seed): [string, IPatternPicture] => [
 		`grid seed ${seed}`,
 		{
@@ -3048,8 +3216,15 @@ const VERSION_9_GRIDS: [number, string][] = [
 	[99, "523f09963ea56830"],
 ];
 
-/** Grids of version 13 links, as they drew then: with Engraving, as they still do. */
+/** Grids of version 13 links, as they drew then: with Engraving, before Botanical. */
 const VERSION_13_GRIDS: [number, string][] = [
+	[1, "acb6b2bbd05dc1a0"],
+	[7, "f16cf61f39ab5e9d"],
+	[99, "5650a15bf5fe9caa"],
+];
+
+/** Grids of version 14 links, as they drew then: the same kinds as version 13. */
+const VERSION_14_GRIDS: [number, string][] = [
 	[1, "acb6b2bbd05dc1a0"],
 	[7, "f16cf61f39ab5e9d"],
 	[99, "5650a15bf5fe9caa"],
@@ -3310,6 +3485,9 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"kind nuIndustrial at 0.15": "e2d5111a527847ee",
 	"kind nuIndustrial at 0.4": "325ac81a1438e27b",
 	"kind nuIndustrial at 0.85": "e2d5111a527847ee",
+	"kind botanical at 0.15": "69e738baf63a1890",
+	"kind botanical at 0.4": "f603578df7f995cf",
+	"kind botanical at 0.85": "69e738baf63a1890",
 	"kind sashiko at 0.15": "bc1cde07c8da6ad1",
 	"kind sashiko at 0.4": "8cedf14db2ff2f74",
 	"kind sashiko at 0.85": "bc1cde07c8da6ad1",
@@ -3637,6 +3815,18 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting nuIndustrial.grids.*.strength at 0.15": "301417446e70c720",
 	"setting nuIndustrial.grids.*.strength at 0.4": "c6b2000fd9412c8f",
 	"setting nuIndustrial.grids.*.strength at 0.85": "301417446e70c720",
+	"setting botanical.growth at 0.15": "bc0d12a79fc55050",
+	"setting botanical.growth at 0.4": "0252586668a4c1a0",
+	"setting botanical.growth at 0.85": "bc0d12a79fc55050",
+	"setting botanical.breeze at 0.15": "d2c72337871bec3c",
+	"setting botanical.breeze at 0.4": "bb37423b9b605ba6",
+	"setting botanical.breeze at 0.85": "d2c72337871bec3c",
+	"setting botanical.detail at 0.15": "f51c63875c073540",
+	"setting botanical.detail at 0.4": "e354fb132d06bfbb",
+	"setting botanical.detail at 0.85": "f51c63875c073540",
+	"setting botanical.shadows.*.strength at 0.15": "46210c4a0be54fe6",
+	"setting botanical.shadows.*.strength at 0.4": "4cbecf1beda0400f",
+	"setting botanical.shadows.*.strength at 0.85": "46210c4a0be54fe6",
 	"setting sashiko.stitchLength at 0.15": "ab17a50a23f55481",
 	"setting sashiko.stitchLength at 0.4": "ac49a739d85d02a4",
 	"setting sashiko.stitchLength at 0.85": "ab17a50a23f55481",
@@ -4396,6 +4586,54 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"flowShift guilloche corona at 0.15": "dd18e1fb9a84e32a",
 	"flowShift guilloche corona at 0.4": "8e8f9a1ad1a31c25",
 	"flowShift guilloche corona at 0.85": "dd18e1fb9a84e32a",
+	"flowShift botanical trailing at 0.15": "269901ba800bd826",
+	"flowShift botanical trailing at 0.4": "fe55bd26e3e68c68",
+	"flowShift botanical trailing at 0.85": "269901ba800bd826",
+	"growing botanical trailing at 0.15": "c32a281ab9afc24e",
+	"growing botanical trailing at 0.4": "a18b3e585fb6ccfa",
+	"growing botanical trailing at 0.85": "c32a281ab9afc24e",
+	"flowShift botanical foliage at 0.15": "2b0d7b649478681c",
+	"flowShift botanical foliage at 0.4": "0d1712030ccc3d31",
+	"flowShift botanical foliage at 0.85": "2b0d7b649478681c",
+	"growing botanical foliage at 0.15": "93356d890d7b8620",
+	"growing botanical foliage at 0.4": "de5e5578cc8940cd",
+	"growing botanical foliage at 0.85": "93356d890d7b8620",
+	"flowShift botanical climbing at 0.15": "3aad2997cd58ac30",
+	"flowShift botanical climbing at 0.4": "054126b66a159f5c",
+	"flowShift botanical climbing at 0.85": "3aad2997cd58ac30",
+	"growing botanical climbing at 0.15": "87064f8e7623d46f",
+	"growing botanical climbing at 0.4": "4cf9f0bc36407b12",
+	"growing botanical climbing at 0.85": "87064f8e7623d46f",
+	"flowShift botanical scattered at 0.15": "a87694eef2f27357",
+	"flowShift botanical scattered at 0.4": "9f9568bc62846602",
+	"flowShift botanical scattered at 0.85": "a87694eef2f27357",
+	"growing botanical scattered at 0.15": "6a1603f2d0ab52b7",
+	"growing botanical scattered at 0.4": "0e70857186c2ed87",
+	"growing botanical scattered at 0.85": "6a1603f2d0ab52b7",
+	"flowShift botanical meadow at 0.15": "225dffe009ae9878",
+	"flowShift botanical meadow at 0.4": "666ef0772a861f21",
+	"flowShift botanical meadow at 0.85": "225dffe009ae9878",
+	"growing botanical meadow at 0.15": "8e4c82711837d59a",
+	"growing botanical meadow at 0.4": "61833c934286377f",
+	"growing botanical meadow at 0.85": "8e4c82711837d59a",
+	"flowShift botanical wreath at 0.15": "5768e962ca818858",
+	"flowShift botanical wreath at 0.4": "80db81c522a1b19f",
+	"flowShift botanical wreath at 0.85": "5768e962ca818858",
+	"growing botanical wreath at 0.15": "40cf19336dd7782c",
+	"growing botanical wreath at 0.4": "7472f00d597512ba",
+	"growing botanical wreath at 0.85": "40cf19336dd7782c",
+	"flowShift botanical border at 0.15": "d97a7cee0a46d4b8",
+	"flowShift botanical border at 0.4": "372e4260eb72a3aa",
+	"flowShift botanical border at 0.85": "d97a7cee0a46d4b8",
+	"growing botanical border at 0.15": "94e21e0f759fd379",
+	"growing botanical border at 0.4": "2bb6d8d7beebb8a2",
+	"growing botanical border at 0.85": "94e21e0f759fd379",
+	"flowShift botanical pressed at 0.15": "384aca513e3df9d2",
+	"flowShift botanical pressed at 0.4": "b96095eedf8b8541",
+	"flowShift botanical pressed at 0.85": "384aca513e3df9d2",
+	"growing botanical pressed at 0.15": "098e3a21632042d5",
+	"growing botanical pressed at 0.4": "22fa828c69687efa",
+	"growing botanical pressed at 0.85": "098e3a21632042d5",
 	"setting ridgelines.landforms height at 0.15": "e516b75ef3265519",
 	"setting ridgelines.landforms height at 0.4": "76479e738ff5c3b6",
 	"setting ridgelines.landforms height at 0.85": "e516b75ef3265519",
@@ -5156,6 +5394,16 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			}),
 		},
 	]),
+	...PLANTINGS.flatMap((variant): typeof MOVING => [
+		[
+			`flowShift botanical ${variant}`,
+			{ pattern: { ...withPlants(), variant }, motion: outAndBack({ flowShift: [0, 0.7] }) },
+		],
+		[
+			`growing botanical ${variant}`,
+			{ pattern: { ...withPlants(), variant }, motion: outAndBack({ "botanical.growth": [0, 1] }) },
+		],
+	]),
 	...LANDFORM_SETTINGS.flatMap((setting): (typeof MOVING)[number][] =>
 		setting.type === "number"
 			? [
@@ -5343,6 +5591,22 @@ const REPEATING_FINGERPRINTS: Record<string, string> = {
 	"flow even halfDrop": "273da2f4d178e29a",
 	"flow even brick": "1bac2db4d46a511b",
 	"flow tapered halfDrop": "7a4a899615db8fd6",
+	"botanical trailing straight": "1b198548fb8863e2",
+	"botanical trailing halfDrop": "cd6342ddf07d9542",
+	"botanical trailing brick": "53becba6a780a438",
+	"botanical foliage halfDrop": "92e113462d6f2619",
+	"botanical scattered brick": "f0c82ace7a6f9c3a",
+};
+
+/** What's drawn, a kind at a time, with the grids together after them. */
+const byKind = <T>(all: T[], pictureOf: (one: T) => IPatternPicture): [string, T[]][] => {
+	const kinds = new Map<string, T[]>();
+	for (const one of all) {
+		const { grid, settings } = pictureOf(one);
+		const kind = grid.enabled ? "a grid" : settings.kind;
+		kinds.set(kind, [...(kinds.get(kind) ?? []), one]);
+	}
+	return [...kinds];
 };
 
 describe("what links draw", () => {
@@ -5394,6 +5658,7 @@ describe("what links draw", () => {
 				[11, VERSION_11_GRIDS],
 				[12, VERSION_12_GRIDS],
 				[13, VERSION_13_GRIDS],
+				[14, VERSION_14_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(
@@ -5434,23 +5699,30 @@ describe("what links draw", () => {
 		expect(opened && fingerprintOf(opened)).toBe(was);
 	});
 
-	// Hundreds of pictures: a few seconds here, longer on a slower machine.
-	it("stays as it was for this version of the generator", { timeout: 180_000 }, () => {
-		const now = Object.fromEntries(PICTURES.map(([name, picture]) => [name, takenOf(picture)]));
-		if (process.env.FINGERPRINTS) {
-			console.log(JSON.stringify(now, null, "\t"));
-		}
+	it("were taken for this version of the generator", () => {
 		expect(
 			PATTERN_LINK_VERSION,
 			"PATTERN_LINK_VERSION went up: take the fingerprints again for the new version",
 		).toBe(FINGERPRINTS_VERSION);
-		for (const [name, fingerprint] of Object.entries(now)) {
-			expect(
-				fingerprint,
-				`${name} draws something else now, so links that hold it change: undo that, or raise PATTERN_LINK_VERSION and turn older links' settings into ones that draw as before (see the comment at the top of this file)`,
-			).toBe(FINGERPRINTS[name]);
-		}
 	});
+
+	// One test a kind: some draw a hundred pictures, a few of them slow ones.
+	it.each(byKind(PICTURES, ([, picture]) => picture))(
+		"%s stays as it was for this version of the generator",
+		{ timeout: 180_000 },
+		(_kind, pictures) => {
+			const now = Object.fromEntries(pictures.map(([name, picture]) => [name, takenOf(picture)]));
+			if (process.env.FINGERPRINTS) {
+				console.log(JSON.stringify(now, null, "\t"));
+			}
+			for (const [name, fingerprint] of Object.entries(now)) {
+				expect(
+					fingerprint,
+					`${name} draws something else now, so links that hold it change: undo that, or raise PATTERN_LINK_VERSION and turn older links' settings into ones that draw as before (see the comment at the top of this file)`,
+				).toBe(FINGERPRINTS[name]);
+			}
+		},
+	);
 
 	it("repeats as it did, for each kind that can", { timeout: 60_000 }, () => {
 		const now = Object.fromEntries(REPEATING.map(([name, picture]) => [name, takenOf(picture)]));
@@ -5465,27 +5737,35 @@ describe("what links draw", () => {
 		}
 	});
 
-	it("moves as it did, at moments through each moving link's loop", { timeout: 180_000 }, () => {
-		const now: Record<string, string> = {};
-		for (const [name, held] of MOVING) {
-			for (const share of MOMENTS) {
-				now[`${name} at ${share}`] = takenOf(movingAt(held, share));
+	it.each(byKind(MOVING, ([, held]) => movingAt(held, MOMENTS[0])))(
+		"%s moves as it did, at moments through each moving link's loop",
+		{ timeout: 180_000 },
+		(_kind, links) => {
+			const now: Record<string, string> = {};
+			for (const [name, held] of links) {
+				for (const share of MOMENTS) {
+					now[`${name} at ${share}`] = takenOf(movingAt(held, share));
+				}
+				expect(
+					new Set(MOMENTS.map((share) => now[`${name} at ${share}`])).size,
+					`${name} doesn't move, so this would see no change to it`,
+				).toBeGreaterThan(1);
 			}
-			expect(
-				new Set(MOMENTS.map((share) => now[`${name} at ${share}`])).size,
-				`${name} doesn't move, so this would see no change to it`,
-			).toBeGreaterThan(1);
-		}
-		if (process.env.FINGERPRINTS) {
-			console.log(JSON.stringify(now, null, "\t"));
-		}
-		expect(Object.keys(MOVING_FINGERPRINTS).filter((name) => !(name in now))).toEqual([]);
-		for (const [name, fingerprint] of Object.entries(now)) {
-			expect(
-				fingerprint,
-				`${name}: moving links that hold this move or draw otherwise now. Undo that, or raise PATTERN_LINK_VERSION and turn older links into ones that move as before (see the comment at the top of this file)`,
-			).toBe(MOVING_FINGERPRINTS[name]);
-		}
+			if (process.env.FINGERPRINTS) {
+				console.log(JSON.stringify(now, null, "\t"));
+			}
+			for (const [name, fingerprint] of Object.entries(now)) {
+				expect(
+					fingerprint,
+					`${name}: moving links that hold this move or draw otherwise now. Undo that, or raise PATTERN_LINK_VERSION and turn older links into ones that move as before (see the comment at the top of this file)`,
+				).toBe(MOVING_FINGERPRINTS[name]);
+			}
+		},
+	);
+
+	it("has a moving link for every fingerprint of one", () => {
+		const now = new Set(MOVING.flatMap(([name]) => MOMENTS.map((share) => `${name} at ${share}`)));
+		expect(Object.keys(MOVING_FINGERPRINTS).filter((name) => !now.has(name))).toEqual([]);
 	});
 
 	it("has a moving link for every setting that takes keyframes", () => {

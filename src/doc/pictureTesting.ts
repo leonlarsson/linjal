@@ -1,4 +1,4 @@
-import { applyMatrix, boundsOf, distance, type TVec } from "#/lib/math";
+import { applyMatrix, boundsOf, distance, type IBounds, type TVec } from "#/lib/math";
 
 import { flattenCurve, nearestOnSegment } from "./bezier";
 import type { IDisplayList, IDrawGroup, IDrawItem } from "./displayList";
@@ -106,7 +106,14 @@ const isSameColor = (a: unknown, b: unknown) => {
 };
 
 /** Where two values first differ, in words, or null when they're the same within `within`. */
-export const difference = (a: unknown, b: unknown, within: number, at = ""): string | null => {
+export const difference = (
+	a: unknown,
+	b: unknown,
+	within: number,
+	at = "",
+	/** Where outlines can be seen; past a mask, how much of them is drawn goes by the size. */
+	seen: IBounds | null = null,
+): string | null => {
 	if (typeof a === "number" && typeof b === "number") {
 		return Math.abs(a - b) <= within + Math.abs(a) * 1e-5 ? null : `${at}: ${a} is not ${b}`;
 	}
@@ -117,7 +124,7 @@ export const difference = (a: unknown, b: unknown, within: number, at = ""): str
 	if (keys.length !== Object.keys(b).length) {
 		// A curve is cut into more pieces the longer it is: the outline is the same, not its parts.
 		return Array.isArray(a) && Array.isArray(b) && isPath(a) && isPath(b)
-			? strayOf(a, b, at)
+			? strayOf(a, b, at, seen)
 			: `${at}: ${keys.length} parts, not ${Object.keys(b).length}`;
 	}
 	for (const key of keys) {
@@ -126,6 +133,7 @@ export const difference = (a: unknown, b: unknown, within: number, at = ""): str
 			(b as Record<string, unknown>)[key],
 			within,
 			`${at}.${key}`,
+			seen,
 		);
 		if (found) {
 			return found;
@@ -203,17 +211,13 @@ const farthestFrom = (pieces: [TVec, TVec][], spots: TVec[]) => {
 };
 
 /** Says so when either outline leaves the other by more than a finer cut can account for. */
-const strayOf = (a: TPath, b: TPath, at: string): string | null => {
+const strayOf = (a: TPath, b: TPath, at: string, seen: IBounds | null): string | null => {
 	const [ours, theirs] = [piecesOf(a), piecesOf(b)];
+	const isSeen = ([x, y]: TVec) =>
+		!seen || (x >= seen.minX && x <= seen.maxX && y >= seen.minY && y <= seen.maxY);
 	const stray = Math.max(
-		farthestFrom(
-			theirs,
-			ours.map(([spot]) => spot),
-		),
-		farthestFrom(
-			ours,
-			theirs.map(([spot]) => spot),
-		),
+		farthestFrom(theirs, ours.map(([spot]) => spot).filter(isSeen)),
+		farthestFrom(ours, theirs.map(([spot]) => spot).filter(isSeen)),
 	);
 	return stray < MOST_STRAY ? null : `${at}: the outlines are ${stray.toFixed(2)} apart`;
 };
@@ -238,6 +242,24 @@ export const boxOf = (group: IDrawGroup): number[] => {
 	return spots.length > 0 ? [minX, minY, maxX, maxY] : [];
 };
 
+/** The box a masked group shows in, or null for one with no mask. */
+const seenOf = ({ clips }: IDrawGroup): IBounds | null => {
+	const [first, ...rest] = (clips ?? []).map((clip) =>
+		boundsOf(piecesOf(clip).map(([spot]) => spot)),
+	);
+	return first
+		? rest.reduce(
+				(box, next) => ({
+					minX: Math.max(box.minX, next.minX),
+					minY: Math.max(box.minY, next.minY),
+					maxX: Math.min(box.maxX, next.maxX),
+					maxY: Math.min(box.maxY, next.maxY),
+				}),
+				first,
+			)
+		: null;
+};
+
 /** Where two pictures first differ, in words, or null when they're the same. */
 export const pictureDifference = (
 	a: IDisplayList,
@@ -256,10 +278,10 @@ export const pictureDifference = (
 	for (const [i, group] of a.groups.entries()) {
 		const where = `${at}, group ${i} (${group.shapeId})`;
 		const found =
-			difference(group, b.groups[i], within, where) &&
+			difference(group, b.groups[i], within, where, seenOf(group)) &&
 			(isDrawnInPieces(group)
 				? difference(boxOf(group), boxOf(b.groups[i]), piecesWithin, where)
-				: difference(group, b.groups[i], within, where));
+				: difference(group, b.groups[i], within, where, seenOf(group)));
 		if (found) {
 			return found;
 		}

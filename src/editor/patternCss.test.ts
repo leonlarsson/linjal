@@ -37,8 +37,9 @@ describe("patternCss", () => {
 			expect(svg, id).toMatch(/^<svg [^>]*viewBox='0 0 [\d.]+ [\d.]+'[^>]*>.*<\/svg>$/);
 			expect(svg, id).not.toMatch(/NaN|undefined|Infinity|\s{2}/);
 			expect(bytes, id).toBe(css.length);
-			// No kind needs more than this at 32 px a cell, and a stylesheet can hold it.
-			expect(bytes, id).toBeLessThan(60_000);
+			// At 32 px a cell a stylesheet can hold every kind but one. Botanical's tile is a whole bed of
+			// plants, each leaf with its veins and shade, and Copy as CSS says it's large.
+			expect(bytes, id).toBeLessThan(id === "botanical" ? 230_000 : 60_000);
 		}
 		const plain = (settings: Partial<TPatternSettings>) => patternCss(pictureOf(settings)).bytes;
 		expect(plain({ kind: "stripes" })).toBeLessThan(1100);

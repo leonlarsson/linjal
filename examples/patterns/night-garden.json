@@ -1,0 +1,44 @@
+{
+	"name": "Night garden",
+	"note": "A gust goes over once a loop, from one side to the other (`flowShift` 0 to 1): stems bend from where they grow, their tips a little late, and leaves flutter out of step. Between gusts all of it lies as it was drawn. Ten seconds is slow enough to have behind windows.",
+	"v": 15,
+	"pattern": {
+		"kind": "botanical",
+		"size": 180,
+		"count": 6,
+		"angle": -30,
+		"colors": [
+			"#0e2023",
+			"#447c67",
+			"#93b087",
+			"#e9b9a0",
+			"#c4513b",
+			"#f4e6c6"
+		],
+		"cellGap": 0.08
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

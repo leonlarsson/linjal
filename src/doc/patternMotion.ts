@@ -467,13 +467,28 @@ export interface IPresetAmount {
 	};
 }
 
+/** Every preset there is. Each has an icon in the panel, which the type of its list there asks for. */
+export type TMotionPresetId =
+	| "march"
+	| "cycle"
+	| "breathe"
+	| "turn"
+	| "drift"
+	| "flow"
+	| "day"
+	| "draw"
+	| "pulse"
+	| "grain"
+	| "light"
+	| "grow";
+
 /**
  * One of the ways a pattern moves that's a click away. Each moves one setting, so any of them
  * can be on at once, each with its own speed and amount: its tracks are made from those, and
  * read back from them (`tuneOf()`), so nothing but the keyframes is kept.
  */
 export interface IPatternMotionPreset {
-	id: string;
+	id: TMotionPresetId;
 	name: string;
 	/** What it does, in a sentence. */
 	hint: string;
@@ -641,6 +656,9 @@ const whyNoFlow = (settings: TSettings) => {
 	) {
 		return null;
 	}
+	if (settings.kind === "botanical") {
+		return settings.botanical.breeze > 0 ? null : "Turn up Breeze first: it's under Animate.";
+	}
 	if (settings.kind === "oneLine") {
 		const { pulses, swells } = settings.oneLine;
 		return pulses.some(({ strength, speed }) => strength > 0 && speed !== 0) ||
@@ -659,7 +677,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche and Engraving flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving and Botanical flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -791,6 +809,31 @@ const firstLampOf = ({ finishes }: TSettings) => {
 	return lamp ? { path: `finishes.${lamp.id}.x`, x: lamp.x } : null;
 };
 
+const GROWTH = "botanical.growth";
+
+/**
+ * When in a round of growing what's there stops waiting, has gone back, and sets out again, as shares
+ * of the round. It starts and ends in full bloom, which is what a still of its first frame shows.
+ */
+const [WAITS, GONE, SETS_OUT] = [0.18, 0.38, 0.41];
+
+/** What grew goes back into the ground, and grows again, `times` times over the loop. */
+const grownAgain = (whole: number, least: number, duration: number, times: number) => {
+	const round = duration / times;
+	const keys = Array.from({ length: times }, (_, i) => [
+		{ at: i, value: whole, ease: "easeInOut" as const },
+		{ at: i + WAITS, value: whole, ease: "easeInOut" as const },
+		{ at: i + GONE, value: least, ease: "linear" as const },
+		{ at: i + SETS_OUT, value: least, ease: "linear" as const },
+	]).flat();
+	return {
+		property: GROWTH,
+		keys: [...keys, { at: times, value: whole, ease: "linear" as const }].map(
+			({ at, ...key }, index) => ({ id: `${GROWTH}-${index}`, time: at * round, ...key }),
+		),
+	};
+};
+
 const roundTo = (value: number, step: number) => Math.round(value / step) * step;
 
 export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
@@ -859,15 +902,17 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "This kind has no size."
 					: settings.kind === "nuIndustrial" && settings.variant !== "poster"
 						? "Its cells always fill the picture evenly, so they can't grow a little."
-						: settings.kind === "oneLine"
-							? "At every size the line goes another way, so it can't grow a little."
-							: settings.kind === "opArt" && settings.variant === "tunnel"
-								? "A tunnel has a whole number of squares round it, so they can't grow a little."
-								: settings.kind === "pixelLand"
-									? "Its pixels are whole px, so they'd grow in jumps."
-									: settings.kind === "guilloche"
-										? null
-										: whyNoGrowing(settings),
+						: patternKindOf(settings.kind).growsAnew
+							? "At every size its plants grow another way, so they can't grow a little."
+							: settings.kind === "oneLine"
+								? "At every size the line goes another way, so it can't grow a little."
+								: settings.kind === "opArt" && settings.variant === "tunnel"
+									? "A tunnel has a whole number of squares round it, so they can't grow a little."
+									: settings.kind === "pixelLand"
+										? "Its pixels are whole px, so they'd grow in jumps."
+										: settings.kind === "guilloche"
+											? null
+											: whyNoGrowing(settings),
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -899,7 +944,10 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			property: "angle",
 			// Cloth has so many edges that a quick turn is only flicker.
 			lengthFor: ({ kind }) => (kind === "weave" ? 30 : null),
-			whyOff: (settings) => whyNoAngle(settings) ?? whyNoTurning(settings),
+			whyOff: (settings) =>
+				patternKindOf(settings.kind).growsAnew
+					? "At every angle its plants grow another way, so they can't turn."
+					: (whyNoAngle(settings) ?? whyNoTurning(settings)),
 		},
 		360,
 	),
@@ -948,17 +996,19 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 										? "Pulses run the whole line from end to end, and swells with them."
 										: kind === "isometricCity"
 											? "Cars go by the lights, boats sail, clouds pass, and windows go on and off."
-											: kind === "opArt"
-												? variant === "tunnel"
-													? "Flies on into the tunnel."
-													: "The figure slides on through its warps, which stay where they are."
-												: kind === "pixelLand"
-													? "Water glints, clouds drift, stars twinkle, and birds and rain go by."
-													: kind === "guilloche"
-														? "The lines slide along their waves, neighboring rings against each other, and light passes over them."
-														: kind === "engraving"
-															? ENGRAVING_FLOWS[movesOf(variant)].hint
-															: "Its ripples, stripes or light travel on.",
+											: kind === "botanical"
+												? "A breeze passes through: stems bend from their roots, leaves flutter and flowers nod."
+												: kind === "opArt"
+													? variant === "tunnel"
+														? "Flies on into the tunnel."
+														: "The figure slides on through its warps, which stay where they are."
+													: kind === "pixelLand"
+														? "Water glints, clouds drift, stars twinkle, and birds and rain go by."
+														: kind === "guilloche"
+															? "The lines slide along their waves, neighboring rings against each other, and light passes over them."
+															: kind === "engraving"
+																? ENGRAVING_FLOWS[movesOf(variant)].hint
+																: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
@@ -972,21 +1022,23 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 							? 16
 							: settings.kind === "weave"
 								? 8
-								: settings.kind === "oneLine"
-									? loopOfFlow(settings)
-									: settings.kind === "isometricCity"
-										? 20
-										: ["pixelLand", "guilloche"].includes(settings.kind)
-											? 12
-											: // A repeat for each ink, slowly: a high contrast that hurries by flickers.
-												settings.kind === "opArt"
-												? 8 *
-													(settings.opArt.inksBy === "turn"
-														? Math.max(settings.colors.length - 1, 1)
-														: 1)
-												: settings.kind === "engraving"
-													? ENGRAVING_FLOWS[movesOf(settings.variant)].seconds
-													: null,
+								: settings.kind === "botanical"
+									? 10
+									: settings.kind === "oneLine"
+										? loopOfFlow(settings)
+										: settings.kind === "isometricCity"
+											? 20
+											: ["pixelLand", "guilloche"].includes(settings.kind)
+												? 12
+												: // A repeat for each ink, slowly: a high contrast that hurries by flickers.
+													settings.kind === "opArt"
+													? 8 *
+														(settings.opArt.inksBy === "turn"
+															? Math.max(settings.colors.length - 1, 1)
+															: 1)
+													: settings.kind === "engraving"
+														? ENGRAVING_FLOWS[movesOf(settings.variant)].seconds
+														: null,
 			whyOff: whyNoFlow,
 		},
 		1,
@@ -1046,6 +1098,43 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, 1);
 			return speed === null ? null : { speed, amount: 0 };
+		},
+	},
+	{
+		id: "grow",
+		name: "Grow",
+		hint: "Plants go back into the ground and grow again: stems, then leaves, and flowers open last.",
+		property: GROWTH,
+		lengthFor: () => 16,
+		whyOff: ({ kind, botanical }) =>
+			kind !== "botanical"
+				? "Only Botanical grows."
+				: botanical.growth === 0
+					? "Turn up Grown first: it's under Animate."
+					: null,
+		amount: {
+			label: "Grows from",
+			hint: "How much of it is there when it sets out to grow: 0% is bare ground.",
+			min: 0,
+			max: 90,
+			step: 1,
+			suffix: "%",
+			start: 0,
+		},
+		trackFor: ({ botanical: { growth } }, duration, { speed, amount }) =>
+			grownAgain(growth, Math.min(amount / 100, growth), duration, speed),
+		tuneOf: (track, _settings, duration) => {
+			const times = (track.keys.length - 1) / 4;
+			const [whole, least] = [track.keys[0]?.value, track.keys[2]?.value];
+			if (!Number.isInteger(times) || typeof whole !== "number" || typeof least !== "number") {
+				return null;
+			}
+			const own = grownAgain(whole, least, duration, times).keys;
+			const isOwn = track.keys.every(
+				({ time, value, ease }, i) =>
+					isNear(time, own[i].time) && value === own[i].value && ease === own[i].ease,
+			);
+			return isOwn && times > 0 ? { speed: times, amount: Math.round(least * 100) } : null;
 		},
 	},
 	swaying(

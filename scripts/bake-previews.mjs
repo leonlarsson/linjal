@@ -40,13 +40,14 @@ const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8").replace(/<rect[^>
 
 /**
  * How a card looks, in the manner of `public/og-patterns.png`: the words on near black, the picture
- * beside them, further to the right where what to see in it (`focus`, from the left) would lie under them.
+ * beside them, further to the right where what to see in it (`focus`, from the left) would lie under them,
+ * and to the left, as far as it still fills the card, where that lies at its right.
  */
 const besideOf = (focus) => {
-	const moved = Math.max(0, 0.5 - focus) * 1000;
+	const moved = Math.max(-0.2, 0.5 - focus) * 1000;
 	const [dark, dim, clear] = moved > 0 ? [280 + moved, 340 + moved, 480 + moved] : [400, 500, 700];
 	return `
-	img { top: 0; left: ${280 + moved}px; height: 630px; transform: scale(var(--zoom, 1)); transform-origin: ${moved > 0 ? focus * 100 : 50}% 50%; }
+	img { top: 0; left: ${280 + moved}px; height: 630px; transform: scale(var(--zoom, 1)); transform-origin: ${focus * 100}% 50%; }
 	.shade { background: linear-gradient(90deg, #050608 ${dark}px, #050608e0 ${dim}px, #05060800 ${clear}px); }`;
 };
 

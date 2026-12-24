@@ -31,6 +31,7 @@ export interface IPlacingOnPicture {
 	/** What a click adds, where there's more than one thing it could. */
 	adding: string | null;
 	onAddingChange: (what: string) => void;
+	onEnd: (id: string, x: number, y: number) => void;
 	onTip: (id: string, size: { width: number; height: number }, tip: number) => void;
 	onMove: (id: string, x: number, y: number) => void;
 	onRemove: (id: string) => void;
@@ -56,9 +57,11 @@ export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 	const adds = list.adds?.filter((one) => !one.isEverywhere);
 	const added = adds?.find((one) => one.value === adding) ?? adds?.[0];
 	const name = (added?.itemName ?? added?.label ?? list.name).toLowerCase();
-	const howToMove = list.withTip
-		? `Drag one to move it, or the diamond to change its ${list.tipName?.toLowerCase()}.`
-		: "Drag one to move it.";
+	const howToMove = list.withEndAt
+		? `Drag one to move it, or the diamond to bend its ${list.tipName?.toLowerCase()} elsewhere.`
+		: list.withTip
+			? `Drag one to move it, or the diamond to change its ${list.tipName?.toLowerCase()}.`
+			: "Drag one to move it.";
 	return (
 		<div className={styles.bar}>
 			<span className={styles.words}>
@@ -167,17 +170,23 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 		})),
 	]);
 	const size = { width: box.maxX - box.minX, height: box.maxY - box.minY };
-	const tip = picked?.tipIn?.(size);
 	const standOf = (item: IPlacedItem) => item.standIn?.(size) ?? item.y;
 	const pickedStand = picked ? standOf(picked) : 0;
-	const rise = tip === undefined ? 0 : pickedStand - tip;
-	/** From where the picked one stands to its tip's handle, which a low one has a little past it. */
-	const arm = `max(${Math.abs(rise) * 100}%, ${LEAST_ARM}px)`;
-	const armEnd = `calc(${pickedStand * 100}% ${rise < 0 ? "+" : "-"} ${arm})`;
+	const tipDown = picked?.tipIn?.(size);
+	const tip = picked && (picked.end ?? (tipDown === undefined ? null : [picked.x, tipDown]));
+	const [along, down] =
+		picked && tip
+			? [(tip[0] - picked.x) * size.width, (tip[1] - pickedStand) * size.height]
+			: [0, 0];
+	const reach = Math.hypot(along, down);
+	/** Which way from where the picked one stands its tip's handle is: up, for one with no height at all. */
+	const [armX, armY] = reach > 0 ? [along / reach, down / reach] : [0, -1];
+	/** How far off that handle is, which is a little past a tip that's near, as a share of one side of the picture. */
+	const armOf = (side: number) => `max(${(reach / side) * 100}%, ${LEAST_ARM}px)`;
 	/** Its name is over it, unless there's no room or its tip is there. */
 	const isNamedUnder = (item: IPlacedItem) => {
 		const stand = standOf(item);
-		return stand < 0.1 || (stand < 0.93 && item === picked && tip !== undefined && rise >= 0);
+		return stand < 0.1 || (stand < 0.93 && item === picked && !!tip && armY < 0);
 	};
 	/** The handles a press reaches, the nearest first. */
 	const reachedBy = (event: PointerEvent<HTMLButtonElement>) => {
@@ -224,12 +233,13 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 			return;
 		}
 		grabbed.moved = true;
-		if (isTip) {
+		if (isTip && !list.withEndAt) {
 			placing.onTip(id, size, grabbed.at[1] + by[1] / room.height);
 			return;
 		}
 		const kept = (share: number) => Math.min(Math.max(share, 0), 1);
-		onMove(id, kept(grabbed.at[0] + by[0] / room.width), kept(grabbed.at[1] + by[1] / room.height));
+		const [x, y] = [grabbed.at[0] + by[0] / room.width, grabbed.at[1] + by[1] / room.height];
+		(isTip ? placing.onEnd : onMove)(id, kept(x), kept(y));
 	};
 	const drop = () => {
 		const dropped = drag.current;
@@ -285,28 +295,33 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 				),
 			)}
 
-			{picked && tip !== undefined && (
+			{picked && tip && (
 				<>
 					<span
 						className={styles.stem}
 						style={{
 							left: `${picked.x * 100}%`,
-							top: rise < 0 ? `${pickedStand * 100}%` : armEnd,
-							height: arm,
+							top: `${pickedStand * 100}%`,
+							width: armOf(size.width),
+							transform: `rotate(${Math.atan2(armY, armX)}rad)`,
 						}}
 					/>
 
 					<button
 						type="button"
 						className={styles.tip}
-						style={{ left: `${picked.x * 100}%`, top: armEnd }}
+						data-goes={list.withEndAt ? "anywhere" : "up-and-down"}
+						style={{
+							left: `calc(${picked.x * 100}% + ${armX} * ${armOf(size.width)})`,
+							top: `calc(${pickedStand * 100}% + ${armY} * ${armOf(size.height)})`,
+						}}
 						aria-label={`${picked.tipName ?? list.tipName} of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
 						onPointerDown={(event) => {
 							event.currentTarget.setPointerCapture(event.pointerId);
 							drag.current = {
 								id: picked.id,
 								from: [event.clientX, event.clientY],
-								at: [picked.x, tip],
+								at: [tip[0], tip[1]],
 								moved: false,
 								under: null,
 							};
