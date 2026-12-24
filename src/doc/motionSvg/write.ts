@@ -39,6 +39,7 @@ import {
 	drawnOnce,
 	filteredWhole,
 	type INode,
+	isMoving,
 	movingOnes,
 	node,
 	nodeText,
@@ -1704,8 +1705,13 @@ export class MotionWriter {
 		if (prints.length === 0) {
 			return [drawn(inside)];
 		}
-		// The picture is written once, and each print of it refers to that.
-		const picture = this.define(node("g", [], inside));
+		// The picture is written once, and each print of it refers to that. One that moves is written
+		// out in each: referred to, a group with something moving in it now and then stands still in
+		// Safari, from when the file is opened, and the prints of it come apart.
+		const moving = movingOnes([...this.definitions.values()].map((one) => one.node));
+		const picture = inside.some((one) => isMoving(one, moving))
+			? null
+			: this.define(node("g", [], inside));
 		const { width, height } = this.follower;
 		const corners: TVec[] = [
 			[0, 0],
@@ -1719,7 +1725,7 @@ export class MotionWriter {
 			const print = node(
 				"g",
 				[["filter", `url(#${this.curvesId(curves, from, isUnseen)})`]],
-				[node("use", [["href", `#${picture}`]])],
+				picture ? [node("use", [["href", `#${picture}`]])] : structuredClone(inside),
 			);
 			if (matrix.isStill) {
 				const place = matrixText(matrix.row(0), this.tolerance, corners);

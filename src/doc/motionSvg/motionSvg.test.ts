@@ -383,6 +383,18 @@ describe("animated SVG", () => {
 			expect(svg).not.toMatch(/NaN|Infinity|undefined/);
 		});
 
+		it("writes a picture that moves out in each print of it", () => {
+			// A group with something moving in it may stand still in Safari where it's referred to.
+			const doc = withFinishes("inks", "none", [0, 1]);
+			const ownerId = doc.groups.find(({ pattern }) => pattern)?.id ?? "";
+			const svg = animatedSvgOf(keyframed(doc, ownerId, "pattern.colorOffset", [0, 1]), 24);
+			expect(svg.match(/<g [^>]*filter="url\(#\w+\)"/g)).toHaveLength(3);
+			const definitions = /<defs>.*<\/defs>/s.exec(svg)?.[0] ?? "";
+			const groups = new Set([...definitions.matchAll(/<g id="(\w+)"/g)].map(([, id]) => id));
+			const referredTo = [...svg.matchAll(/<use [^>]*href="#(\w+)"/g)].map(([, id]) => id);
+			expect(referredTo.filter((id) => groups.has(id))).toEqual([]);
+		});
+
 		it("has all of what's blurred or printed painted again where something in it moves", () => {
 			const filtered = (svg: string) =>
 				(svg.match(/<g [^>]*filter="[^>]*>(<animate[^>]*>)*/g) ?? []).map((one) =>
