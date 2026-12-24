@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { parseColor } from "#/lib/color";
 
+import { builtCityOf } from "./patternCityBuilt";
 import { cityColorsOf } from "./patternCityColors";
 import { cityLightAt } from "./patternCityLight";
 import { cityTipOf, newCityPlace, withCityTip } from "./patternCityPlaces";
-import { facePart, PART } from "./patternCitySheet";
+import { facePart, LEVEL, PART } from "./patternCitySheet";
 import { CITY_LISTS, type TCityList } from "./patternCityThings";
 import {
 	CITY_PLACE_SETTINGS,
@@ -183,6 +184,25 @@ describe("an isometric city", () => {
 		}
 		const bare = { ...settings, city: { ...settings.city, places: [] } };
 		expect(outlinesOf(bare).length).toBeGreaterThan(300);
+	});
+
+	it("shows the windows behind a lake in it, and none without one", () => {
+		const settings = start();
+		const [first] = settings.city.places;
+		const center = { ...first, id: "center", kind: "center", x: 0.5, y: 0.4, height: 1 } as const;
+		const lake = { ...first, id: "lake", kind: "lake", x: 0.5, y: 0.75, reach: 0.3 } as const;
+		const builtOf = (places: TSettings["city"]["places"]) =>
+			builtCityOf({ ...settings, city: { ...settings.city, places }, box: BOX });
+		const inWater = ({ windows }: ReturnType<typeof builtOf>) =>
+			windows.flatMap((window) => window.inWater.flat());
+		const built = builtOf([center, lake]);
+		const shores = built.layers
+			.filter(({ level }) => level === LEVEL.water)
+			.flatMap(({ shape }) => shape.points.map(({ y }) => y));
+		const mirrored = inWater(built);
+		expect(mirrored.length).toBeGreaterThan(0);
+		expect(Math.min(...mirrored.map(([, y]) => y))).toBeGreaterThan(Math.min(...shores));
+		expect(inWater(builtOf([center]))).toEqual([]);
 	});
 
 	it("stays inside its box, close up and from afar", () => {

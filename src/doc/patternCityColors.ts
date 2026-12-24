@@ -29,6 +29,9 @@ const AFTERGLOW = 0.95;
 /** What a window shows of a low sun. */
 const GLINT = "#ffd790";
 
+/** What the sun lays on water when it's low. */
+const SUN_ON_WATER = "#ffdf9e";
+
 /** What a beacon is lit in without a color of its own. */
 const BEACON = "#ff4436";
 
@@ -211,8 +214,16 @@ export const cityColorsOf = (
 	});
 	const toGround = (share: number) => mix(ground, isDark ? light : dark, share);
 	const water = isDark ? mix(ground, nature, 0.3) : mix(mix(ground, nature, 0.62), "#5f9fc4", 0.18);
+	const waterNow = atHour(isDark ? raised(water, 0.1) : raised(water, 0.3));
+	const sunlight = (isThere: number) => withAlpha(SUN_ON_WATER, 0.8 * gold * isThere);
 	return {
 		faceOf,
+		/** A building in the water before it: most of its light and its color are the water's. */
+		mirrorOf: (share: number, facing: TFacing, set: number) =>
+			mix(waterNow, faceOf(share, facing, set), 0.34),
+		/** The band along the near shore. */
+		shallows: mix(waterNow, atHour(isDark ? raised(water, 0.34) : raised(water, 0.85)), 0.42),
+		sunOnWater: { morning: sunlight(left), evening: sunlight(right) },
 		/** The same face, a little darker or lighter: a recess, a band of windows. */
 		inset: (share: number, facing: TFacing, amount: number, set = 0) => {
 			const face = faceOf(share, facing, set);
@@ -234,7 +245,7 @@ export const cityColorsOf = (
 		/** What goes by with a color of its own. */
 		vehicleOf: (sort: number, facing: TFacing) =>
 			atHour(TONES[facing](city.traffic[sort]?.color ?? raised(light, 0.5)), SUNLIT[facing]),
-		water: atHour(isDark ? raised(water, 0.1) : raised(water, 0.3)),
+		water: waterNow,
 		ripple: atHour(isDark ? raised(water, 0.34) : raised(water, 0.75)),
 		quay: {
 			light: atHour(mix(toGround(0.2), nature, 0.3)),

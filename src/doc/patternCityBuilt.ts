@@ -27,6 +27,14 @@ import {
 } from "./patternCitySheet";
 import { throwFor } from "./patternCityThings";
 import { type IRoad, type ISailing, roadsOf, sailingOn } from "./patternCityTraffic";
+import {
+	type ILakeGlints,
+	type ILamp,
+	type IPane,
+	isMirroredIn,
+	LAKE_DEPTH,
+	layWater,
+} from "./patternCityWater";
 import { faceOf, type IFace, type IHorizonPart, newHorizon } from "./patternHorizon";
 import { middleOf, sizeFor, type TPatternOptions, withinBox } from "./patternParts";
 
@@ -234,6 +242,8 @@ const isTree = (one: TStanding): one is ITree => one.kind === "tree";
 /** A window that can have a light on: what's seen of it, and how many have to be lit for it to be. */
 export interface ICityWindow {
 	loops: TVec[][];
+	/** What the lakes before it show of it. */
+	inWater: TVec[][];
 	litFrom: number;
 	/** Where in the flow it's most likely to be lit. */
 	turn: number;
@@ -272,6 +282,7 @@ export interface IBuiltCity {
 	roads: IRoad[];
 	boats: ISailing[];
 	ripples: IRipple[];
+	glints: ILakeGlints;
 	/** What stands in front of a place on the plan, taken from the back of what's there; none out of sight. */
 	frontOf: (i: number, j: number) => IHorizonPart | null;
 }
@@ -584,11 +595,13 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 	// From afar a lamp is one small patch, and up close a round one with a brighter middle.
 	const isClose = view.halfWidth * 0.3 >= unit * 10;
 	const room = view.halfWidth;
+	const streetLamps: ILamp[] = [];
 	const lampLights = city.lights.flatMap(({ kind }, at) => (kind === "lamps" ? [at] : []));
 	for (const [i, j] of lampLights.length > 0 ? lamps : []) {
 		const own = ownRandom(seed, Math.round(i * 20), Math.round(j * 20), 51)();
 		const at = lampLights[Math.floor(own * lampLights.length)];
 		const [x, y] = view.at(i, j);
+		streetLamps.push({ i, j, at });
 		if (x < box.minX - room || x > box.maxX + room || y < box.minY - room || y > box.maxY + room) {
 			continue;
 		}
@@ -607,7 +620,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 	}
 	const pools = patches.filter(({ kind }) => kind === "water");
 	flat(LEVEL.water, PART.water, [...unitedPlots(lakes), ...pools]);
-	layQuays(lakes, 0.3);
+	layQuays(lakes, LAKE_DEPTH);
 	layQuays(pools, 0.1);
 
 	const volumes: IVolume[] = [];
@@ -717,8 +730,19 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 	/** A window where one can be lit, over the wall or the dark window that's there without. */
 	const lightIn = (face: IFace, litFrom: number, random: () => number) => {
 		const loops = withinTop(horizon.seenOf(face));
-		if (loops.length > 0) {
-			windows.push({ loops, litFrom, turn: random(), deal: random() });
+		if (loops.length === 0) {
+			return null;
+		}
+		const inWater: TVec[][] = [];
+		windows.push({ loops, inWater, litFrom, turn: random(), deal: random() });
+		return inWater;
+	};
+	/** The windows on what a lake shows, which it shows too. */
+	const panes = new Map<IVolume, IPane[]>();
+	const whole = unitedPlots(lakes);
+	const noteMirrored = (one: IVolume) => {
+		if (whole.some((lake) => isMirroredIn(lake, one, view))) {
+			panes.set(one, []);
 		}
 	};
 
@@ -746,6 +770,18 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		const unlit = facePart(share, facing, facing === "light" ? -0.2 : -0.26, one.wallSet);
 		const turns = seededRandom(one.salt * 2 + (facing === "light" ? 1 : 0) + 7e6);
 		const zOf = (floor: number) => one.z0 + 0.1 + floor * floors;
+		const own = panes.get(one);
+		const note = (
+			[from, to]: [number, number],
+			low: number,
+			high: number,
+			light: () => TVec[][] | null,
+		) => {
+			const inWater = light();
+			if (inWater) {
+				own?.push({ facing, from, to, low, high, inWater });
+			}
+		};
 		if (one.windows === "strips") {
 			for (let column = 0; column < columns; column++) {
 				const from = margin + (column + 0.28) * steps;
@@ -760,7 +796,9 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			if (one.windows === "bands") {
 				const face = quad(margin * 0.6 + 0.02, wide - margin * 0.6 - 0.02, low, high);
 				seen(level, unlit, face);
-				lightIn(face, wholeFrom, turns);
+				note([margin * 0.6 + 0.02, wide - margin * 0.6 - 0.02], low, high, () =>
+					lightIn(face, wholeFrom, turns),
+				);
 				continue;
 			}
 			for (let column = 0; column < columns; column++) {
@@ -770,7 +808,9 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 				if (one.windows === "grid") {
 					seen(level, unlit, face);
 				}
-				lightIn(face, Math.min(own / 0.55, Math.max(wholeFrom, own / 3)), turns);
+				note([from, from + steps * 0.52], low, high, () =>
+					lightIn(face, Math.min(own / 0.55, Math.max(wholeFrom, own / 3)), turns),
+				);
 			}
 		}
 	};
@@ -1043,6 +1083,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 	};
 	const drawVolume = (one: IVolume, level: number) => {
 		noteTip(one);
+		noteMirrored(one);
 		const faces = one.kind === "box" ? drawBox(one, level) : drawRound(one, level);
 		// What stands on it is nearer than all of what's behind, and lies over it.
 		for (const other of one.on) {
@@ -1120,6 +1161,14 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		}
 	}
 
+	const glints = layWater(
+		whole,
+		standing.flatMap(({ ones }) => ones.flatMap((one) => (isTree(one) ? [] : [one]))),
+		(one) => panes.get(one) ?? [],
+		streetLamps,
+		{ view, box, unit, seed, shareOf, put: sheet.put },
+	);
+
 	/** The shadows at one length are asked again and again while something else moves. */
 	let last: { length: number; made: ReturnType<IBuiltCity["shadowsAt"]> } | null = null;
 	const shadowsAt = (length: number) => {
@@ -1129,6 +1178,8 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			flatOn(on, LEVEL.shadow, PART.shadow, ground);
 			for (const { roof, level, front } of roofs) {
 				const plots = shadowsOn(roof, length);
+				// Every story has its shape at every hour, so a day keeps the same ones.
+				on.put(level, PART.shadow, []);
 				if (plots.length === 0) {
 					continue;
 				}
@@ -1161,7 +1212,8 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		tips: tallTips.map(({ height, ...tip }, k) => ({ ...tip, rank: k / tallTips.length })),
 		roads: roadsOf(plan.alongI, plan.alongJ, (across, down) => parkOver(across, down) === null),
 		boats,
-		ripples: ripplesOn(unitedPlots(lakes)),
+		ripples: ripplesOn(whole),
+		glints,
 		frontOf: (i, j) => fronts.get(`${trackAt(plan.alongI, i)}|${trackAt(plan.alongJ, j)}`) ?? null,
 	};
 };

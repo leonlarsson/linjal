@@ -12,6 +12,7 @@ import {
 	facePart,
 	type ICityPart,
 	LEVEL,
+	lampPart,
 	newCitySheet,
 	PART,
 	paintedLayer,
@@ -21,6 +22,7 @@ import {
 } from "./patternCitySheet";
 import { dealtOf } from "./patternCityThings";
 import { BODIES, boatAt, carsOn, type ICar, type TBody } from "./patternCityTraffic";
+import type { IGlint, ILakeGlints } from "./patternCityWater";
 import { faceOf, type IFace, type IHorizonPart, newHorizon } from "./patternHorizon";
 import { patternStrokeOf } from "./patternMarks";
 import {
@@ -66,6 +68,7 @@ export const isometricCityIn = (options: TPatternOptions): IPatternMade => {
 	lightWindows(moving, built, city.lights, light.windows, flow);
 	lightBeacons(moving, built, city.lights, flow);
 	layRipples(moving, built, box, flow);
+	layGlints(moving, built.glints, box, flow);
 	const cars = carsIn(built, options, flow);
 	if (cars.length > 0) {
 		keepRoomForCars(moving, city.traffic);
@@ -147,17 +150,20 @@ const lightWindows = (
 	// What can be seen of each is all there is of it, so they lie over every building at once.
 	const halves = new Map<number, TVec[][]>(sorts.map(({ at }) => [at, []]));
 	const wholes = new Map<number, TVec[][]>(sorts.map(({ at }) => [at, []]));
-	for (const { loops, litFrom, turn, deal } of sorts.length > 0 ? windows : []) {
+	const inWater = new Map<number, TVec[][]>(sorts.map(({ at }) => [at, []]));
+	for (const { loops, inWater: mirrored, litFrom, turn, deal } of sorts.length > 0 ? windows : []) {
 		const here = lit * (1 + FLICKER * Math.sin(TAU * (flow + turn)));
 		const over = here - litFrom;
 		if (over > 0) {
 			// It comes on by way of half its light.
 			(over < lit * 0.03 ? halves : wholes).get(sortOf(sorts, deal))?.push(...loops);
+			inWater.get(sortOf(sorts, deal))?.push(...mirrored);
 		}
 	}
 	for (const { at } of sorts) {
 		sheet.put(LEVEL.window, windowPart(at, 0.5), halves.get(at) ?? []);
 		sheet.put(LEVEL.window, windowPart(at, 1), wholes.get(at) ?? []);
+		sheet.put(LEVEL.water + 0.007, windowPart(at, 0.55), inWater.get(at) ?? []);
 	}
 };
 
@@ -231,6 +237,38 @@ const layRipples = (
 			const plot = { i0: i - half, i1: i + half, j0: j, j1: j + 0.05 };
 			layFlat(sheet, built, box, LEVEL.water + 0.01, PART.ripple, cornersOf(plot));
 		}
+	}
+};
+
+/** The strokes of light and of open water on the lakes, each growing and shrinking from its middle. */
+const layGlints = (
+	sheet: TCitySheet,
+	{ breaks, morning, evening, lamps }: ILakeGlints,
+	box: TPatternOptions["box"],
+	flow: number,
+) => {
+	const strokes = (glints: IGlint[]) =>
+		glints
+			.map(({ x, y, half, thin, turn }) => {
+				const long = half * (0.74 + 0.26 * Math.sin(TAU * (flow * 3 + turn)));
+				return withinBox(
+					[
+						[x - long, y],
+						[x - long * 0.3, y - thin],
+						[x + long * 0.4, y - thin * 0.8],
+						[x + long, y],
+						[x + long * 0.3, y + thin],
+						[x - long * 0.4, y + thin * 0.8],
+					],
+					box,
+				);
+			})
+			.filter((outline) => outline.length > 2);
+	sheet.put(LEVEL.water + 0.008, PART.water, strokes(breaks));
+	sheet.put(LEVEL.water + 0.012, PART.morning, strokes(morning));
+	sheet.put(LEVEL.water + 0.012, PART.evening, strokes(evening));
+	for (const { at, glints } of lamps) {
+		sheet.put(LEVEL.water + 0.011, lampPart(at, true), strokes(glints));
 	}
 };
 

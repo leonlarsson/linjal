@@ -29,6 +29,10 @@ export const PART = {
 	marking: part("marking", (colors) => colors.marking),
 	water: part("water", (colors) => colors.water),
 	ripple: part("ripple", (colors) => colors.ripple),
+	shallows: part("shallows", (colors) => colors.shallows),
+	/** What a low sun lays on the water, on the side it's at. */
+	morning: part("morning", (colors) => colors.sunOnWater.morning),
+	evening: part("evening", (colors) => colors.sunOnWater.evening),
 	quayLight: part("quayLight", (colors) => colors.quay.light),
 	quayShade: part("quayShade", (colors) => colors.quay.shade),
 	/** Gardens on roofs, and trees without a color of their own. */
@@ -49,6 +53,10 @@ export const facePart = (share: number, facing: TFacing, inset = 0, set = 0) =>
 	part(`${share}${facing}${inset}|${set}`, (colors) =>
 		inset === 0 ? colors.faceOf(share, facing, set) : colors.inset(share, facing, inset, set),
 	);
+
+/** A face of a building as the water before it shows it. */
+export const mirrorPart = (share: number, facing: TFacing, set: number) =>
+	part(`mirror${share}${facing}|${set}`, (colors) => colors.mirrorOf(share, facing, set));
 
 /** The light or the shaded side of a sort of tree. */
 export const treePart = (trees: { color: string | null }[], sort: number, isLight: boolean) => {
