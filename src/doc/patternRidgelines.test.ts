@@ -327,6 +327,13 @@ describe("a flight over the land", () => {
 		expect(moved.some((ys, one) => ys.some((y, x) => Math.abs(y - before[one][x]) > 3))).toBe(true);
 	});
 
+	it.each(STYLES)("lies flat with no height in %s, rather than being gone", (variant) => {
+		const settings = withLand(NO_ORBS, { variant, height: 0 });
+		for (const { points } of linesOf(shapesOf(settings))) {
+			expect(points.every(({ x, y }) => Number.isFinite(x + y))).toBe(true);
+		}
+	});
+
 	it("gives no line the pace of the one beside it", () => {
 		for (const seed of [1, 7, 99]) {
 			const paces = Array.from({ length: 120 }, (_, line) => ownPaceOf(seed, line));

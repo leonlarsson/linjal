@@ -199,7 +199,7 @@ export const tallestOf = ({ variant, height, ridgelines }: TPatternOptions) =>
 	Math.max(
 		isPlain(variant) ? LEAST_TALL : height,
 		...ridgelines.landforms.map((one) => Math.abs(one.height)),
-	);
+	) || LEAST_TALL;
 
 /** How much of a valley's depth the crests of the waves in it fill at the most. */
 const WAVES_IN_VALLEY = 0.7;
