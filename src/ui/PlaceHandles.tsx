@@ -100,6 +100,9 @@ export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 	);
 };
 
+/** How far from where a thing stands its tip's handle is at the least, in px: closer, and one hides the other. */
+const LEAST_ARM = 34;
+
 interface IDrag {
 	id: string;
 	from: TVec;
@@ -167,10 +170,14 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 	const tip = picked?.tipIn?.(size);
 	const standOf = (item: IPlacedItem) => item.standIn?.(size) ?? item.y;
 	const pickedStand = picked ? standOf(picked) : 0;
+	const rise = tip === undefined ? 0 : pickedStand - tip;
+	/** From where the picked one stands to its tip's handle, which a low one has a little past it. */
+	const arm = `max(${Math.abs(rise) * 100}%, ${LEAST_ARM}px)`;
+	const armEnd = `calc(${pickedStand * 100}% ${rise < 0 ? "+" : "-"} ${arm})`;
 	/** Its name is over it, unless there's no room or its tip is there. */
 	const isNamedUnder = (item: IPlacedItem) => {
 		const stand = standOf(item);
-		return stand < 0.1 || (stand < 0.93 && item === picked && tip !== undefined && tip < stand);
+		return stand < 0.1 || (stand < 0.93 && item === picked && tip !== undefined && rise >= 0);
 	};
 	/** The handles a press reaches, the nearest first. */
 	const reachedBy = (event: PointerEvent<HTMLButtonElement>) => {
@@ -284,15 +291,15 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 						className={styles.stem}
 						style={{
 							left: `${picked.x * 100}%`,
-							top: `${Math.min(tip, pickedStand) * 100}%`,
-							height: `${Math.abs(tip - pickedStand) * 100}%`,
+							top: rise < 0 ? `${pickedStand * 100}%` : armEnd,
+							height: arm,
 						}}
 					/>
 
 					<button
 						type="button"
 						className={styles.tip}
-						style={{ left: `${picked.x * 100}%`, top: `${tip * 100}%` }}
+						style={{ left: `${picked.x * 100}%`, top: armEnd }}
 						aria-label={`${picked.tipName ?? list.tipName} of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
 						onPointerDown={(event) => {
 							event.currentTarget.setPointerCapture(event.pointerId);
