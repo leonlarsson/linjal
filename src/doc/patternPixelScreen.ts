@@ -143,6 +143,21 @@ export const screenPlaceOf = (box: TPatternOptions["box"], size: number): IScree
 	};
 };
 
+/** A color's rows as a shape's points and edges, and the runs they're made of. */
+interface IMadeRows extends Pick<TShape, "points" | "edges"> {
+	runs: number[];
+}
+
+/**
+ * The rows of the last picture made, by color, and where it lay. As one moves, about half of them
+ * are those of the step before: they're handed on as they are, so whatever was worked out from
+ * them is found again, and a loop that's kept holds them once.
+ */
+let lastMade: { place: string; rows: IMadeRows[] } = { place: "", rows: [] };
+
+const isSameRuns = (one: number[], other: number[]) =>
+	one.length === other.length && one.every((value, i) => value === other[i]);
+
 const LINE = { handleA: null, handleB: null, color: null, width: null, isHidden: false };
 
 /**
@@ -218,11 +233,17 @@ export const shapesOfPixels = (
 		return names[i];
 	};
 	const clampX = (x: number) => clamp(left + x * cell, box.minX, box.maxX);
-	return order.map((color, rank) => {
+	const placeKey = [cell, columns, rows, left, top, box.minX, box.maxX].join();
+	const before = lastMade.place === placeKey ? lastMade.rows : [];
+	const madeOf = (rank: number): IMadeRows => {
 		const list = runs[rank];
 		if (list.length === 0) {
 			// One of no length for a color that isn't there now, so a loop always has the same shapes.
 			list.push(rows - 1, 0, 0);
+		}
+		const known = before[rank];
+		if (known && isSameRuns(known.runs, list)) {
+			return known;
 		}
 		const points: TPoint[] = [];
 		const edges: TEdge[] = [];
@@ -235,6 +256,12 @@ export const shapesOfPixels = (
 			);
 			edges.push({ ...LINE, id: nameOf(i + 2), a, b });
 		}
+		return { runs: list, points, edges };
+	};
+	const made = order.map((_, rank) => madeOf(rank));
+	lastMade = { place: placeKey, rows: made };
+	return order.map((color, rank) => {
+		const { points, edges } = made[rank];
 		// Its thousands of points are known to be right, so they're not looked through one by one.
 		const shape = newShape({
 			name: `Pixels ${rank + 1}`,
