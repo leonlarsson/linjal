@@ -12,7 +12,8 @@ import { DEFAULT_GRID, type IPatternPicture } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
 import { keepOnHotReload } from "#/lib/hot";
 
-import { type IVariationStudio, NotWantedError, openVariationStudio } from "./variationStudio";
+import { type IVariationStudio, openVariationStudio } from "./variationStudio";
+import { NotWantedError } from "./workerPool";
 
 /** One of the six, drawn. */
 export interface IShownVariation extends IPatternVariation {

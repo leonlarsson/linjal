@@ -6,7 +6,8 @@ import { DEFAULT_GRID, type IPatternPicture } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
 import { keepOnHotReload } from "#/lib/hot";
 
-import { NotWantedError, openVariationStudio } from "./variationStudio";
+import { openVariationStudio } from "./variationStudio";
+import { NotWantedError } from "./workerPool";
 
 /** How wide each picture is drawn: twice what its tile shows it at, for a fine screen. */
 const PICTURE_WIDTH = 240;

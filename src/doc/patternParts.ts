@@ -1,8 +1,10 @@
 import { mixColors, parseColor } from "#/lib/color";
+import { pairTable } from "#/lib/maps";
 import { clamp, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
 import { seedOfText } from "#/lib/seedText";
 
-import { makeEdge, makePoint, newShape, rectShape } from "./makers";
+import { newId } from "./ids";
+import { makeEdge, makePoint, newShapeOf, rectShape } from "./makers";
 import { gridCell, type IWrap, looseGrid, roomShown } from "./patternWrap";
 import type { TEdge, TGroup, TPattern, TPoint, TShape } from "./schema";
 import { surfaceKeyOf, topologyOf } from "./topology";
@@ -384,12 +386,34 @@ export const movedOffSide = (triangle: TVec[]): { tip: number; by: TVec } | null
 	return { tip: (longest + 2) % 3, by: [-along[1] * push, along[0] * push] };
 };
 
+/** How many values a side the square has that a noise field goes over and over. */
+const NOISE_SIDE = 256;
+
+/**
+ * The squares of the seeds last asked for, a kind having two fields at most: a slider's next step
+ * and a loop's next frame are of the same seeds, and throwing one takes as long as reading it does.
+ */
+const noiseKept: { seed: number; values: Float64Array }[] = [];
+
+const noiseValuesOf = (seed: number) => {
+	const known = noiseKept.find((one) => one.seed === seed);
+	if (known) {
+		return known.values;
+	}
+	const random = seededRandom(seed * 92821 + 3);
+	const values = new Float64Array(NOISE_SIDE * NOISE_SIDE).map(random);
+	noiseKept.unshift({ seed, values });
+	noiseKept.length = Math.min(noiseKept.length, 4);
+	return values;
+};
+
+/** How fast each octave of a drifting noise goes round, in whole turns per turn of the drift. */
+const DRIFT_PACES = [1, -1, 2, -3];
+
 /**
  * A smooth field of noise from a seed: about 0 to 1 anywhere, with hills `scale` apart, and
  * finer bumps on them as `roughness` goes from 0 to 1.
  */
-/** How fast each octave of a drifting noise goes round, in whole turns per turn of the drift. */
-const DRIFT_PACES = [1, -1, 2, -3];
 export const noiseField = (
 	seed: number,
 	scale: number,
@@ -400,17 +424,20 @@ export const noiseField = (
 	/** On a tile that repeats, the noise goes round with it. */
 	wrap?: IWrap,
 ) => {
-	const random = seededRandom(seed * 92821 + 3);
-	const SIDE = 256;
-	const values = Array.from({ length: SIDE * SIDE }, () => random());
+	const values = noiseValuesOf(seed);
+	// Round and round the square, which is a whole power of two wide, so its last bits say where.
 	const valueAt = (x: number, y: number) =>
-		values[(((y % SIDE) + SIDE) % SIDE) * SIDE + (((x % SIDE) + SIDE) % SIDE)];
+		values[(y & (NOISE_SIDE - 1)) * NOISE_SIDE + (x & (NOISE_SIDE - 1))];
 	const smooth = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 	const once = (x: number, y: number) => {
-		const [ix, iy] = [Math.floor(x), Math.floor(y)];
-		const [tx, ty] = [smooth(x - ix), smooth(y - iy)];
-		const top = valueAt(ix, iy) + (valueAt(ix + 1, iy) - valueAt(ix, iy)) * tx;
-		const bottom = valueAt(ix, iy + 1) + (valueAt(ix + 1, iy + 1) - valueAt(ix, iy + 1)) * tx;
+		const ix = Math.floor(x);
+		const iy = Math.floor(y);
+		const tx = smooth(x - ix);
+		const ty = smooth(y - iy);
+		const topLeft = valueAt(ix, iy);
+		const bottomLeft = valueAt(ix, iy + 1);
+		const top = topLeft + (valueAt(ix + 1, iy) - topLeft) * tx;
+		const bottom = bottomLeft + (valueAt(ix + 1, iy + 1) - bottomLeft) * tx;
 		return top + (bottom - top) * ty;
 	};
 	const gain = 0.25 + roughness * 0.35;
@@ -435,13 +462,18 @@ export const noiseField = (
 	if (wrap) {
 		return noiseAcross(wrap, { scale, gain, whole, drift, valueAt, smooth });
 	}
+	const each = drift.map(([dx, dy], octave) => ({
+		fine: 2 ** octave / Math.max(scale, 1),
+		share: gain ** octave,
+		dx,
+		dy,
+	}));
 	// Each octave is moved a little so their grids don't line up.
 	return (x: number, y: number) => {
 		let sum = 0;
 		for (let octave = 0; octave < octaves; octave++) {
-			const fine = 2 ** octave / Math.max(scale, 1);
-			const [dx, dy] = drift[octave];
-			sum += once(x * fine + octave * 31.7 + dx, y * fine - octave * 17.3 + dy) * gain ** octave;
+			const { fine, share, dx, dy } = each[octave];
+			sum += once(x * fine + octave * 31.7 + dx, y * fine - octave * 17.3 + dy) * share;
 		}
 		return sum / whole;
 	};
@@ -583,59 +615,65 @@ export const numberedIds = (prefix: string) => {
  * bounded by other edges than those. With `idOf`, the points and edges take their ids from it
  * rather than new random ones (`numberedIds()`).
  */
-export const outlinesParts = (outlines: TVec[][], idOf?: () => string) => {
-	const points = new Map<number, TPoint>();
-	const edges = new Map<string, TEdge>();
+export const outlinesParts = (outlines: TVec[][], idOf: () => string = newId) => {
+	const points: TPoint[] = [];
+	const edges: TEdge[] = [];
 	const STEP = 100;
-	// A square of the grid as one number (exact for any page within ±80 000 px), which is
-	// quicker to look up than words.
-	const keyOf = (x: number, y: number) => (x + 2 ** 23) * 2 ** 25 + (y + 2 ** 23);
+	// Points by their square of the grid, and edges by the points they join, each by its number.
+	const pointIn = pairTable();
+	const edgeOf = pairTable();
 	// A corner is the point already made within a hundredth of it, in its own square of the
 	// grid or the next, so two worked out a little differently are still one.
 	const pointAt = (at: TVec) => {
-		const [gx, gy] = [Math.round(at[0] * STEP), Math.round(at[1] * STEP)];
+		const gx = Math.round(at[0] * STEP);
+		const gy = Math.round(at[1] * STEP);
 		for (let dx = -1; dx <= 1; dx++) {
 			for (let dy = -1; dy <= 1; dy++) {
-				const known = points.get(keyOf(gx + dx, gy + dy));
-				if (known) {
+				const known = pointIn.get(gx + dx, gy + dy);
+				if (known !== -1) {
 					return known;
 				}
 			}
 		}
-		const made = makePoint(at);
-		if (idOf) {
-			made.id = idOf();
-		}
-		points.set(keyOf(gx, gy), made);
-		return made;
+		pointIn.set(gx, gy, points.length);
+		points.push({ id: idOf(), x: at[0], y: at[1], isDot: false, cornerRadius: null });
+		return points.length - 1;
 	};
 	let touchesItself = false;
 	const edgesOfCells = outlines.map((outline) => {
 		const corners = outline.map(pointAt);
 		const ids: string[] = [];
-		corners.forEach((a, i) => {
-			const b = corners[(i + 1) % corners.length];
-			if (a.id === b.id) {
-				return;
+		for (let i = 0; i < corners.length; i++) {
+			const a = corners[i];
+			const b = corners[i + 1 === corners.length ? 0 : i + 1];
+			if (a === b) {
+				continue;
 			}
-			const key = a.id < b.id ? `${a.id}+${b.id}` : `${b.id}+${a.id}`;
-			let edge = edges.get(key);
-			if (!edge) {
-				edge = makeEdge(a.id, b.id);
-				if (idOf) {
-					edge.id = idOf();
-				}
-				edges.set(key, edge);
+			const [low, high] = a < b ? [a, b] : [b, a];
+			let edge = edgeOf.get(low, high);
+			if (edge === -1) {
+				edge = edges.length;
+				edgeOf.set(low, high, edge);
+				edges.push({
+					id: idOf(),
+					a: points[a].id,
+					b: points[b].id,
+					handleA: null,
+					handleB: null,
+					color: null,
+					width: null,
+					isHidden: false,
+				});
 			}
-			ids.push(edge.id);
-		});
+			ids.push(edges[edge].id);
+		}
 		// Round once, an outline has as many points as sides.
-		if (new Set(corners).size !== ids.length) {
+		if (!touchesItself && new Set(corners).size !== ids.length) {
 			touchesItself = true;
 		}
 		return ids;
 	});
-	return { points: [...points.values()], edges: [...edges.values()], edgesOfCells, touchesItself };
+	return { points, edges, edgesOfCells, touchesItself };
 };
 
 /**
@@ -671,7 +709,7 @@ export const outlinesShape = (
 	rest: Partial<TShape> = {},
 ) => {
 	const { points, edges } = outlinesParts(outlines);
-	return newShape({
+	return newShapeOf({
 		name,
 		groupId,
 		points,

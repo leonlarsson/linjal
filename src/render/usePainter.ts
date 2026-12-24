@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { IPatternPicture } from "#/editor/patternLink";
 
-import type { IPaintReply, IPaintRequest } from "./paintWorker";
+import type { IPaintReply, IPaintRequest } from "./paintPicture";
 import { type IDrawn, type IPlacing, isSamePlace, isWholeIn, REST_MS } from "./restedDrawing";
+import { startPatternWorker } from "./startPatternWorker";
 
 /** What the page shows of a picture drawn elsewhere. */
 export interface IPainted {
@@ -91,9 +92,7 @@ export const usePainter = (): IPainter => {
 			const last = asked.current.at(-1);
 			if (!worker.current) {
 				try {
-					worker.current = new Worker(new URL("./paintWorker.ts", import.meta.url), {
-						type: "module",
-					});
+					worker.current = startPatternWorker();
 				} catch {
 					setCanPaint(false);
 					return;

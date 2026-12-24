@@ -483,6 +483,19 @@ export const shardsAcross = (options: TPatternOptions, wrap: IWrap): IShardsAcro
 	};
 };
 
+/**
+ * Which side of a grid of samples a number names, on a grid so many cells wide: the sample it
+ * starts from, and whether it runs across or down from it.
+ */
+export const gridSideAt = (side: number, columns: number) => {
+	const sample = Math.floor(side / 2);
+	return {
+		column: sample % (columns + 1),
+		row: Math.floor(sample / (columns + 1)),
+		isAcross: side % 2 === 0,
+	};
+};
+
 /** The two sides a level's line joins in a cell, by which of its corners are as high as that. */
 export const crossingsOf = (
 	topLeft: number,
@@ -562,7 +575,7 @@ export const landAcross = (
 			at: (column: number, row: number) => TVec;
 		},
 		level: number,
-	) => { spots: TVec[]; keys: string[] }[],
+	) => { spots: TVec[]; sides: number[] }[],
 ): ILandAcross => {
 	const { tile } = wrap;
 	const heightAt = (column: number, row: number) => {
@@ -666,10 +679,9 @@ export const landAcross = (
 				values,
 				at: (column: number, row: number) => placeOf(fromColumn + column, fromRow + row),
 			};
-			return contourLines(grid, level).flatMap(({ spots, keys }) => {
+			return contourLines(grid, level).flatMap(({ spots, sides }) => {
 				const few = spots.flatMap((spot, i) => {
-					const [column, row] = keys[i].slice(1).split(",").map(Number);
-					const isAcross = keys[i][0] === "h";
+					const { column, row, isAcross } = gridSideAt(sides[i], wide);
 					const isAtRim =
 						Math.min(
 							fromRim(column, row),

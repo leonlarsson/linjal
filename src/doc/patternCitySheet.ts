@@ -2,7 +2,7 @@ import { splitAlpha } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 
 import { newId } from "./ids";
-import { newShape } from "./makers";
+import { newShapeOf } from "./makers";
 import type { TCityColors, TFacing } from "./patternCityColors";
 import { NO_STROKE, numberedIds } from "./patternParts";
 import type { TEdge, TPoint, TShape } from "./schema";
@@ -140,7 +140,7 @@ export const newCitySheet = () => {
 						});
 					}
 				}
-				const shape = newShape({
+				const shape = newShapeOf({
 					name: nameOf(level),
 					origin,
 					fill: { kind: "solid", color: "#000000" },

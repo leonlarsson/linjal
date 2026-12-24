@@ -69,6 +69,7 @@ import type {
 	TFollow,
 	TGroup,
 	TPaint,
+	TPoint,
 	TShape,
 	TTrail,
 	TTransform,
@@ -1018,20 +1019,32 @@ const maskPathOf = (mask: IPosedShape): TPath => {
 
 /** The box around a shape's points and curve handles, in its own space. */
 export const localBoundsOf = (shape: Pick<TShape, "points" | "edges">): IBounds => {
-	const spots: TVec[] = shape.points.map((point) => [point.x, point.y]);
-	const curved = shape.edges.filter((edge) => edge.handleA || edge.handleB);
-	const byId = new Map(curved.length > 0 ? shape.points.map((point) => [point.id, point]) : []);
-	for (const edge of curved) {
-		const a = byId.get(edge.a);
-		const b = byId.get(edge.b);
-		if (a && edge.handleA) {
-			spots.push([a.x + edge.handleA[0] / 1.5, a.y + edge.handleA[1] / 1.5]);
+	const box = { ...EMPTY_BOUNDS };
+	const take = (x: number, y: number) => {
+		box.minX = Math.min(box.minX, x);
+		box.minY = Math.min(box.minY, y);
+		box.maxX = Math.max(box.maxX, x);
+		box.maxY = Math.max(box.maxY, y);
+	};
+	for (const point of shape.points) {
+		take(point.x, point.y);
+	}
+	let pointById: Map<string, TPoint> | null = null;
+	for (const { a: from, b: to, handleA, handleB } of shape.edges) {
+		if (!handleA && !handleB) {
+			continue;
 		}
-		if (b && edge.handleB) {
-			spots.push([b.x + edge.handleB[0] / 1.5, b.y + edge.handleB[1] / 1.5]);
+		pointById ??= new Map(shape.points.map((point) => [point.id, point]));
+		const a = pointById.get(from);
+		const b = pointById.get(to);
+		if (a && handleA) {
+			take(a.x + handleA[0] / 1.5, a.y + handleA[1] / 1.5);
+		}
+		if (b && handleB) {
+			take(b.x + handleB[0] / 1.5, b.y + handleB[1] / 1.5);
 		}
 	}
-	return spots.length > 0 ? boundsOf(spots) : EMPTY_BOUNDS;
+	return box;
 };
 
 /**
@@ -1079,86 +1092,123 @@ export interface IChain {
 	shares?: number[];
 }
 
-/** Edges strung together into lines, so corners along a line are joined rather than capped. */
+/**
+ * Edges strung together into lines, so corners along a line are joined rather than capped. Points
+ * and edges go by their numbers in the order they're come to, since a fine pattern's lines have
+ * tens of thousands.
+ */
 export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
-	const at = new Map<string, TEdge[]>();
-	for (const edge of edges) {
-		if (!index.pointById.has(edge.a) || !index.pointById.has(edge.b)) {
-			continue;
+	const { corners, pointById } = index;
+	const numberOf = new Map<string, number>();
+	const points: TPoint[] = [];
+	const spots: TVec[] = [];
+	const degrees: number[] = [];
+	/** The points each edge joins, -1 for one that joins nothing. */
+	const ends = new Int32Array(edges.length * 2).fill(-1);
+	const numberFor = (point: TPoint) => {
+		let number = numberOf.get(point.id);
+		if (number === undefined) {
+			number = points.length;
+			numberOf.set(point.id, number);
+			points.push(point);
+			spots.push([point.x, point.y]);
+			degrees.push(0);
 		}
-		addTo(at, edge.a, edge);
-		addTo(at, edge.b, edge);
-	}
-	const visited = new Set<string>();
-	const chains: IChain[] = [];
-	const corners = index.corners;
-	const curveFrom = (edge: TEdge, from: string): TCurve => {
-		const a = index.pointById.get(edge.a);
-		const b = index.pointById.get(edge.b);
-		const curve =
-			corners?.curveByEdge.get(edge.id) ??
-			curveOfEdge(edge, [a?.x ?? 0, a?.y ?? 0], [b?.x ?? 0, b?.y ?? 0]);
-		return edge.a === from ? curve : reverseCurve(curve);
+		degrees[number] += 1;
+		return number;
 	};
-	/** The round at a point, as walked on from `edge`. */
-	const cornerAfter = (edge: TEdge, pointId: string): TCurve | null => {
-		const corner = corners?.cornerByPoint.get(pointId);
+	for (let i = 0; i < edges.length; i++) {
+		const a = pointById.get(edges[i].a);
+		const b = pointById.get(edges[i].b);
+		if (a && b) {
+			ends[i * 2] = numberFor(a);
+			ends[i * 2 + 1] = numberFor(b);
+		}
+	}
+	// The edges at each point in the order they come, all in one run, a point's from `starts`.
+	const starts = new Int32Array(points.length + 1);
+	for (let at = 0; at < points.length; at++) {
+		starts[at + 1] = starts[at] + degrees[at];
+	}
+	const around = new Int32Array(starts[points.length]);
+	const taken = starts.slice();
+	for (let end = 0; end < ends.length; end++) {
+		if (ends[end] >= 0) {
+			around[taken[ends[end]]++] = end >> 1;
+		}
+	}
+	const isVisited = new Uint8Array(edges.length);
+	const chains: IChain[] = [];
+	const hasShares = points.some((point) => point.widthShare !== undefined);
+	const curveFrom = (i: number, from: number): TCurve => {
+		const [a, b] = [ends[i * 2], ends[i * 2 + 1]];
+		const curve =
+			corners?.curveByEdge.get(edges[i].id) ?? curveOfEdge(edges[i], spots[a], spots[b]);
+		return a === from ? curve : reverseCurve(curve);
+	};
+	/** The round at a point, as walked on from an edge. */
+	const cornerAfter = (i: number, at: number): TCurve | null => {
+		const corner = corners?.cornerByPoint.get(points[at].id);
 		if (!corner) {
 			return null;
 		}
-		return corner.fromEdgeId === edge.id ? corner.curve : reverseCurve(corner.curve);
+		return corner.fromEdgeId === edges[i].id ? corner.curve : reverseCurve(corner.curve);
 	};
-	const walk = (start: string, first: TEdge): IChain => {
+	const walk = (start: number, first: number): IChain => {
 		const curves: TCurve[] = [];
 		const shares: number[] = [];
-		const shareAt = (pointId: string) => index.pointById.get(pointId)?.widthShare ?? 1;
+		const add = (curve: TCurve, at: number) => {
+			curves.push(curve);
+			if (hasShares) {
+				shares.push(points[at].widthShare ?? 1);
+			}
+		};
+		let here = start;
 		const asChain = (isClosed: boolean): IChain => {
-			shares.push(shareAt(here));
+			if (hasShares) {
+				shares.push(points[here].widthShare ?? 1);
+			}
 			return shares.every((share) => share === 1)
 				? { curves, isClosed }
 				: { curves, isClosed, shares };
 		};
-		let here = start;
-		let edge: TEdge | undefined = first;
-		const startCorner = corners?.cornerByPoint.get(start);
-		if (startCorner && (at.get(start)?.length ?? 0) !== 2 && startCorner.toEdgeId === first.id) {
+		const startCorner = corners?.cornerByPoint.get(points[start].id);
+		if (startCorner && degrees[start] !== 2 && startCorner.toEdgeId === edges[first].id) {
 			// A line that starts at a rounded corner whose other edge is drawn apart (its own
 			// colour, or hidden) takes the round with it.
-			curves.push(startCorner.curve);
-			shares.push(shareAt(start));
+			add(startCorner.curve, start);
 		}
-		while (edge && !visited.has(edge.id)) {
-			visited.add(edge.id);
-			curves.push(curveFrom(edge, here));
-			shares.push(shareAt(here));
-			here = edge.a === here ? edge.b : edge.a;
-			const around = at.get(here) ?? [];
-			if (around.length !== 2) {
+		let edge = first;
+		while (isVisited[edge] === 0) {
+			isVisited[edge] = 1;
+			add(curveFrom(edge, here), here);
+			here = ends[edge * 2] === here ? ends[edge * 2 + 1] : ends[edge * 2];
+			if (degrees[here] !== 2) {
 				return asChain(false);
 			}
 			const round = cornerAfter(edge, here);
 			if (round) {
-				curves.push(round);
-				shares.push(shareAt(here));
+				add(round, here);
 			}
-			edge = around.find((other) => !visited.has(other.id));
+			const [one, other] = [around[starts[here]], around[starts[here] + 1]];
+			edge = isVisited[one] === 0 ? one : other;
 		}
 		return asChain(here === start && curves.length > 1);
 	};
 	// Lines first, from their loose ends and from the places where several meet …
-	for (const [pointId, around] of at) {
-		if (around.length !== 2) {
-			for (const edge of around) {
-				if (!visited.has(edge.id)) {
-					chains.push(walk(pointId, edge));
+	for (let at = 0; at < points.length; at++) {
+		if (degrees[at] !== 2) {
+			for (let place = starts[at]; place < starts[at + 1]; place++) {
+				if (isVisited[around[place]] === 0) {
+					chains.push(walk(at, around[place]));
 				}
 			}
 		}
 	}
 	// … then what's left is closed rings.
-	for (const edge of edges) {
-		if (!visited.has(edge.id) && at.has(edge.a)) {
-			chains.push(walk(edge.a, edge));
+	for (let i = 0; i < edges.length; i++) {
+		if (isVisited[i] === 0 && ends[i * 2] >= 0) {
+			chains.push(walk(ends[i * 2], i));
 		}
 	}
 	return chains;

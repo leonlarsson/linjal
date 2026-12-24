@@ -1,7 +1,7 @@
 import { degToRad, type IBounds, mod, TAU, type TVec } from "#/lib/math";
 
 import { middleOf, sizeFor, type TPatternOptions } from "./patternParts";
-import { bentPlace, type IBend, sheetShown } from "./patternWarps";
+import { bentPlace, bentTo, type IBend, sheetShown } from "./patternWarps";
 
 /**
  * The figures Op art bends: a checkerboard, stripes, dots, cubes and tunnels. Each is laid out on a flat
@@ -15,6 +15,8 @@ export interface ISheet {
 	/** The part of it that shows. */
 	shown: IBounds;
 	spotAt: (u: number, v: number) => ISpot;
+	/** Where a place of it is on the page, for half the work of `spotAt()`. */
+	placeAt: (u: number, v: number) => Pick<ISpot, "at" | "isFlat">;
 }
 
 /** A place on the sheet, where it is on the page and what becomes of a step from it. */
@@ -32,12 +34,21 @@ export const sheetOf = (options: TPatternOptions, bends: IBend[]): ISheet => {
 	const middle = middleOf(box);
 	const turn = degToRad(angle);
 	const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+	const flatAt = (u: number, v: number): TVec => [
+		middle[0] + u * cos - v * sin,
+		middle[1] + u * sin + v * cos,
+	];
 	return {
 		bends,
 		box,
 		shown: sheetShown(bends, box, middle, turn),
+		placeAt: (u, v) => {
+			const flat = flatAt(u, v);
+			const at = bentTo(bends, flat[0], flat[1]);
+			return { at, isFlat: at[0] === flat[0] && at[1] === flat[1] };
+		},
 		spotAt: (u, v) => {
-			const flat: TVec = [middle[0] + u * cos - v * sin, middle[1] + u * sin + v * cos];
+			const flat = flatAt(u, v);
 			const [x, y, xu, yu, xv, yv] = bentPlace(bends, flat[0], flat[1]);
 			return {
 				u,
@@ -78,7 +89,8 @@ export const sideBetween = (
 	halvings = MOST_HALVINGS,
 ): IPiece[] => {
 	const [du, dv] = [to.u - from.u, to.v - from.v];
-	const middle = sheet.spotAt(from.u + du / 2, from.v + dv / 2);
+	const [halfU, halfV] = [from.u + du / 2, from.v + dv / 2];
+	const middle = sheet.placeAt(halfU, halfV);
 	if (from.isFlat && to.isFlat && middle.isFlat) {
 		return [{ to: to.at, handles: null }];
 	}
@@ -88,12 +100,14 @@ export const sideBetween = (
 	const off = Math.hypot(onCurve(0) - middle.at[0], onCurve(1) - middle.at[1]);
 	// One that turns back on itself is cut whatever its middle says, which could be right by chance.
 	const turnsBack = out[0] * into[0] + out[1] * into[1] >= 0;
-	return halvings === 0 || (off < CLOSE_ENOUGH && !turnsBack)
-		? [{ to: to.at, handles: [out, into] }]
-		: [
-				...sideBetween(sheet, from, middle, halvings - 1),
-				...sideBetween(sheet, middle, to, halvings - 1),
-			];
+	if (halvings === 0 || (off < CLOSE_ENOUGH && !turnsBack)) {
+		return [{ to: to.at, handles: [out, into] }];
+	}
+	const halfway = sheet.spotAt(halfU, halfV);
+	return [
+		...sideBetween(sheet, from, halfway, halvings - 1),
+		...sideBetween(sheet, halfway, to, halvings - 1),
+	];
 };
 
 /** Whether anything of an outline can show in the box. */
@@ -250,18 +264,21 @@ const arcBetween = (
 	halvings = 3,
 ): IPiece[] => {
 	const half = (start + end) / 2;
-	const middle = sheet.spotAt(u + Math.cos(half) * radius, v + Math.sin(half) * radius);
+	const [halfU, halfV] = [u + Math.cos(half) * radius, v + Math.sin(half) * radius];
+	const middle = sheet.placeAt(halfU, halfV);
 	const by = (radius * 4 * Math.tan((end - start) / 4)) / 3;
 	const out = from.stepOf(-Math.sin(start) * by, Math.cos(start) * by);
 	const into = to.stepOf(Math.sin(end) * by, -Math.cos(end) * by);
 	const offOn = (axis: 0 | 1) =>
 		(from.at[axis] + to.at[axis]) / 2 + ((out[axis] + into[axis]) * 3) / 8 - middle.at[axis];
-	return halvings === 0 || Math.hypot(offOn(0), offOn(1)) < CLOSE_ENOUGH
-		? [{ to: to.at, handles: [out, into] }]
-		: [
-				...arcBetween(sheet, { u, v, radius }, from, middle, [start, half], halvings - 1),
-				...arcBetween(sheet, { u, v, radius }, middle, to, [half, end], halvings - 1),
-			];
+	if (halvings === 0 || Math.hypot(offOn(0), offOn(1)) < CLOSE_ENOUGH) {
+		return [{ to: to.at, handles: [out, into] }];
+	}
+	const halfway = sheet.spotAt(halfU, halfV);
+	return [
+		...arcBetween(sheet, { u, v, radius }, from, halfway, [start, half], halvings - 1),
+		...arcBetween(sheet, { u, v, radius }, halfway, to, [half, end], halvings - 1),
+	];
 };
 
 /** An outline with straight sides on the sheet. */

@@ -12,8 +12,7 @@ import {
 } from "./restedDrawing";
 
 /**
- * Makes a picture and draws it away from the page (`usePainter()`), for one that would hold the
- * page up. What takes long is handed over coarse first and then sharp; what has been asked for
+ * Makes a picture and draws it in a worker (`usePainter()`), for one that would hold the page up. What takes long is handed over coarse first and then sharp; what has been asked for
  * since is always done before anything is drawn finer.
  */
 
@@ -35,12 +34,9 @@ export interface IPaintReply {
 	isHeavy: boolean;
 }
 
-const scope = self as unknown as {
-	onmessage: ((event: MessageEvent<IPaintRequest>) => void) | null;
-	postMessage: (reply: IPaintReply, transfer: Transferable[]) => void;
-};
+type TReply = (reply: IPaintReply, handedOver?: Transferable[]) => void;
 
-const canvas = spareCanvas();
+let canvas: HTMLCanvasElement | null = null;
 const steady = newSteadyDrawing();
 
 let picture: IPatternPicture | null = null;
@@ -52,8 +48,13 @@ let took = Number.POSITIVE_INFINITY;
 /** Lets what has been sent meanwhile come in. */
 const turn = () => new Promise((done) => setTimeout(done, 0));
 
-const paint = async ({ id, width, height, placing }: IPaintRequest, wanted: IPatternPicture) => {
+const paint = async (
+	{ id, width, height, placing }: IPaintRequest,
+	wanted: IPatternPicture,
+	reply: TReply,
+) => {
 	const list = listOfPicture(wanted);
+	canvas ??= spareCanvas();
 	if (canvas.width !== width || canvas.height !== height) {
 		canvas.width = width;
 		canvas.height = height;
@@ -64,8 +65,8 @@ const paint = async ({ id, width, height, placing }: IPaintRequest, wanted: IPat
 	}
 	const heavy = isHeavy(list);
 	const handOver = () => {
-		const image = (canvas as unknown as OffscreenCanvas).transferToImageBitmap();
-		scope.postMessage({ id, image, isHeavy: heavy }, [image]);
+		const image = (ctx.canvas as unknown as OffscreenCanvas).transferToImageBitmap();
+		reply({ id, image, isHeavy: heavy }, [image]);
 	};
 	if (took > SLOW_MS && !isMostlyKept(steady, canvas, list, placing)) {
 		drawCoarse(ctx, list, placing);
@@ -81,9 +82,10 @@ const paint = async ({ id, width, height, placing }: IPaintRequest, wanted: IPat
 	took = performance.now() - from;
 };
 
-scope.onmessage = async ({ data }) => {
-	picture = data.picture ?? picture;
-	latest = data;
+/** Takes a picture that's asked for, or a new place for the one before, and answers when it's drawn. */
+export const paintAsked = async (request: IPaintRequest, reply: TReply) => {
+	picture = request.picture ?? picture;
+	latest = request;
 	if (isPainting) {
 		return;
 	}
@@ -92,9 +94,9 @@ scope.onmessage = async ({ data }) => {
 		const asked: IPaintRequest = latest;
 		latest = null;
 		try {
-			await paint(asked, picture);
+			await paint(asked, picture, reply);
 		} catch {
-			scope.postMessage({ id: asked.id, image: null, isHeavy: false }, []);
+			reply({ id: asked.id, image: null, isHeavy: false });
 		}
 		await turn();
 	}

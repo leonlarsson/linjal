@@ -12,7 +12,6 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { buildDisplayList } from "#/doc/displayList";
 import { FINISH_LOOKS } from "#/doc/finishLooks";
 import {
 	allPlacedOf,
@@ -28,7 +27,6 @@ import {
 	lampsOf,
 	withLamps,
 } from "#/doc/finishSettings";
-import { newDoc } from "#/doc/makers";
 import { CITY_PLACE_NAMES } from "#/doc/patternCityPlaces";
 import {
 	CITY_LISTS,
@@ -145,7 +143,6 @@ import {
 	linesAreOn,
 	linesOf,
 	MARK_SHAPE_NAMES,
-	makePattern,
 	markShapeOf,
 	PATTERN_COLOR_SETS,
 	PATTERN_FAMILIES,
@@ -158,6 +155,7 @@ import {
 	type TPatternColoring,
 	type TPatternKind,
 	type TPatternLines,
+	type TPatternOptions,
 	type TPatternSetting,
 	variantOf,
 	whyLeftOut,
@@ -178,7 +176,7 @@ import {
 	type TWeaveStripe,
 	withStripeColors,
 } from "#/doc/patternWeaveStripes";
-import { HeatSchema, type TDoc, type TFinish } from "#/doc/schema";
+import { HeatSchema, type TFinish } from "#/doc/schema";
 import { holdNothing } from "#/editor/patternChoices";
 import type { IPatternExample } from "#/editor/patternExamples";
 import {
@@ -188,7 +186,7 @@ import {
 	type TPatternSettingsMode,
 } from "#/editor/patterns";
 import { mixColors } from "#/lib/color";
-import { renderToCanvas } from "#/render/drawCanvas";
+import { drawKindSoon } from "#/render/drawKindSoon";
 
 import { BottomBar } from "./BottomBar";
 import { ColorSets } from "./ColorSets";
@@ -243,34 +241,6 @@ import styles from "./PatternSettings.module.css";
 /** A kind's picture: its size on the page, and how many times finer it's drawn. */
 const PICTURE = { width: 128, height: 80, scale: 2 };
 
-/**
- * Pictures waiting to be drawn, one a frame, so a change that redraws them all (new colours,
- * Randomize) shows the pattern itself first and doesn't hold the page up.
- */
-const pictureQueue = { draws: new Map<HTMLCanvasElement, () => void>(), frame: 0 };
-
-const drawNextPicture = () => {
-	pictureQueue.frame = 0;
-	const [first] = pictureQueue.draws;
-	if (!first) {
-		return;
-	}
-	pictureQueue.draws.delete(first[0]);
-	first[1]();
-	pictureQueue.frame = requestAnimationFrame(drawNextPicture);
-};
-
-/** Draws a picture soon, in its turn; asked again before then, only the latest is drawn. */
-const drawPictureSoon = (canvas: HTMLCanvasElement, draw: () => void) => {
-	pictureQueue.draws.set(canvas, draw);
-	if (pictureQueue.frame === 0) {
-		pictureQueue.frame = requestAnimationFrame(drawNextPicture);
-	}
-	return () => {
-		pictureQueue.draws.delete(canvas);
-	};
-};
-
 /** A kind of pattern as a small picture, in the colours and coloring chosen. */
 const KindPicture = ({ kind, settings }: { kind: TPatternKind; settings: TPatternSettings }) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
@@ -280,7 +250,10 @@ const KindPicture = ({ kind, settings }: { kind: TPatternKind; settings: TPatter
 		if (!shown) {
 			return;
 		}
-		return drawPictureSoon(shown, () => drawKindPicture(shown, kind, settings));
+		return drawKindSoon(shown, {
+			options: kindPictureOptions(kind, settings),
+			scale: PICTURE.scale,
+		});
 	}, [kind, colors, coloring, gradientShape, hasLines, lineColor, lineStyle, angle]);
 	return <canvas ref={canvas} className={styles.picture} />;
 };
@@ -288,16 +261,12 @@ const KindPicture = ({ kind, settings }: { kind: TPatternKind; settings: TPatter
 /** How large a kind's own sizes (its specks, its glow) are in its picture, beside the pattern's. */
 const OWN_IN_PICTURE = 0.35;
 
-/** Draws a kind's picture into a canvas, as the kind first is, in the settings' colours. */
-const drawKindPicture = (
-	shown: HTMLCanvasElement,
-	kind: TPatternKind,
-	settings: TPatternSettings,
-) => {
+/** What a kind's picture is of: the kind as it first is, in the settings' colours. */
+const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPatternOptions => {
 	const { hasLines } = settings;
 	const { picture, startsWith } = patternKindOf(kind);
 	// Each kind as it first is: its own first variant and marks, round the middle.
-	const made = makePattern({
+	return {
 		...withOwnScaled(
 			{
 				...settings,
@@ -340,20 +309,7 @@ const drawKindPicture = (
 		angle: startsWith?.angle ?? settings.angle,
 		lineStyle: startsWith?.lineStyle ?? settings.lineStyle,
 		box: { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height },
-	});
-	showPicture(
-		shown,
-		newDoc({ width: PICTURE.width, height: PICTURE.height, ...made }),
-		PICTURE.scale,
-	);
-};
-
-/** Draws a document's first frame into a picture's canvas, at `scale`. */
-const showPicture = (shown: HTMLCanvasElement, doc: TDoc, scale: number) => {
-	const drawn = renderToCanvas(buildDisplayList(doc, 0), scale);
-	shown.width = drawn.width;
-	shown.height = drawn.height;
-	shown.getContext("2d")?.drawImage(drawn, 0, 0);
+	};
 };
 
 const COLORINGS: { value: TPatternColoring; label: string }[] = [
