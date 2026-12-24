@@ -55,6 +55,8 @@ interface IEaselProps {
 	tint: number;
 	/** Its one line isn't anyone's yet: it's drawn as the place comes into view. */
 	drawsItself: boolean;
+	/** What moves by itself on the page is paused, and this stands still with it. */
+	isPaused: boolean;
 	/** What was drawn by itself is there, whole. */
 	onDrawnItself: () => void;
 	onStart: () => void;
@@ -126,12 +128,14 @@ export const Easel = ({
 	copyCount,
 	tint,
 	drawsItself,
+	isPaused,
 	onDrawnItself,
 	onStart,
 	onSpots,
 	onLine,
 }: IEaselProps) => {
-	const isStill = useMediaQuery("(prefers-reduced-motion: reduce)");
+	const isCalm = useMediaQuery("(prefers-reduced-motion: reduce)");
+	const isStill = isCalm || isPaused;
 	const place = useRef<HTMLDivElement>(null);
 	const pictures = useRef<HTMLDivElement>(null);
 	const inkCanvases = {
@@ -196,6 +200,12 @@ export const Easel = ({
 				}) ?? null;
 		}
 	};
+	// Paused halfway through a turn, it stops where it is.
+	useEffect(() => {
+		if (isStill) {
+			stand();
+		}
+	}, [isStill]);
 	const inkAgain = () => {
 		ink.current?.clear();
 		for (const { spots, look } of wet.current) {

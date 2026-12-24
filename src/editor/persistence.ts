@@ -4,6 +4,7 @@ import { docMoves } from "#/doc/pose";
 import { repairDoc } from "#/doc/repair";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
+import { prefersCalm } from "#/lib/calm";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 
 import { ask } from "./ask";
@@ -346,7 +347,7 @@ const openArrived = async (doc: TDoc, viewing: IViewing | null, isStarting: bool
 	if (viewing) {
 		editor().setViewing(viewing);
 		// It plays from the start, when anything in it moves.
-		editor().setPlaying(docMoves(doc));
+		editor().setPlaying(docMoves(doc) && !prefersCalm());
 	}
 };
 

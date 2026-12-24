@@ -69,6 +69,7 @@ import { type ITabSteps, readTabSteps, tabStepsKeeper } from "#/editor/tabSteps"
 import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
+import { prefersCalm } from "#/lib/calm";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import type { TVec } from "#/lib/math";
 import { copyAsCss } from "#/render/copyCss";
@@ -1088,7 +1089,10 @@ const SharedPatternShown = ({
 }: ISharedPatternShownProps) => {
 	const name = nameOfPicture(picture);
 	const whole = wholeSizeOf(picture);
-	const { playhead, setHeld, shownPicture, player, loop } = usePatternPlayback(picture, true);
+	const { playhead, setHeld, shownPicture, player, loop } = usePatternPlayback(
+		picture,
+		!prefersCalm(),
+	);
 	const { look, control } = useTilesLook(picture);
 	return (
 		<TooltipProvider>
@@ -1198,7 +1202,7 @@ const OwnPatternPage = () => {
 		shownPicture,
 		player,
 		loop,
-	} = usePatternPlayback(picture, !!opening.fromLink?.motion);
+	} = usePatternPlayback(picture, !!opening.fromLink?.motion && !prefersCalm());
 	// A pattern that starts moving plays, so the choice shows at once; one that stops, stops. An
 	// example put in hand is still, at its start, until someone plays it: it was picked for its looks. A first keyframe set by hand moves nothing yet:
 	// the playhead stays where it is, to be moved to where the next one goes.
@@ -1352,7 +1356,7 @@ const OwnPatternPage = () => {
 				setLinkedPicture(shared);
 				setView("one");
 				setTime(0);
-				setPlaying(!!shared.motion);
+				setPlaying(!!shared.motion && !prefersCalm());
 			}
 		};
 		window.addEventListener("hashchange", arrive);

@@ -5,6 +5,7 @@ import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
 import { useEditor } from "#/editor/store";
 import { notify } from "#/editor/toasts";
+import { prefersCalm } from "#/lib/calm";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { sizeInWords } from "#/lib/size";
 import { copyAsPng } from "#/render/copyPng";
@@ -42,6 +43,7 @@ import {
 	Button,
 	Dialog,
 	Hint,
+	IconButton,
 	NumbersField,
 	SegmentedField,
 	SelectField,
@@ -82,6 +84,9 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, span }: IPrev
 	const scale = Math.min(PREVIEW_SIZE / doc.width, PREVIEW_SIZE / doc.height);
 	const width = Math.max(Math.round(doc.width * scale), 1);
 	const height = Math.max(Math.round(doc.height * scale), 1);
+	const [isPaused, setPaused] = useState(prefersCalm);
+	/** How far into the playing it is, in ms, kept while it's paused. */
+	const played = useRef(0);
 	useEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
 		if (!ctx || isHeld) {
@@ -97,20 +102,23 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, span }: IPrev
 			draw(time);
 			return;
 		}
-		const started = performance.now();
+		const started = performance.now() - played.current;
 		let request = 0;
 		const tick = () => {
 			// Frame by frame, as the export will be.
 			const count = frameCountOf(doc, framesPerSecond, span);
 			// What plays once stops on its last frame for a while, and is then shown again.
 			const held = span.playback === "once" ? Math.round(framesPerSecond * HELD_SECONDS) : 0;
-			const played = Math.floor(((performance.now() - started) / 1000) * framesPerSecond);
-			draw(timeOfFrame(span, Math.min(played % (count + held), count - 1), count));
-			request = requestAnimationFrame(tick);
+			played.current = performance.now() - started;
+			const frame = Math.floor((played.current / 1000) * framesPerSecond);
+			draw(timeOfFrame(span, Math.min(frame % (count + held), count - 1), count));
+			if (!isPaused) {
+				request = requestAnimationFrame(tick);
+			}
 		};
 		request = requestAnimationFrame(tick);
 		return () => cancelAnimationFrame(request);
-	}, [doc, isAnimated, isHeld, time, scale, framesPerSecond, span]);
+	}, [doc, isAnimated, isHeld, isPaused, time, scale, framesPerSecond, span]);
 	const ratio = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
 	return (
 		<div className={styles.preview} data-see-through={doc.background.isTransparent || undefined}>
@@ -120,6 +128,16 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, span }: IPrev
 				height={Math.round(height * ratio)}
 				style={{ width, height }}
 			/>
+
+			{isAnimated && !isHeld && (
+				<div className={styles.pause} data-paused={isPaused || undefined}>
+					<IconButton
+						icon={isPaused ? "play" : "pause"}
+						label={isPaused ? "Play" : "Pause"}
+						onClick={() => setPaused(!isPaused)}
+					/>
+				</div>
+			)}
 		</div>
 	);
 };
