@@ -1,0 +1,63 @@
+{
+	"name": "Soundcheck",
+	"note": "The same waves as neon, colored by how high they are, on a land that narrows a long way towards the back.",
+	"v": 11,
+	"pattern": {
+		"kind": "ridgelines",
+		"variant": "waves",
+		"seed": 11,
+		"count": 90,
+		"size": 120,
+		"height": 0.2,
+		"stray": 0.25,
+		"lineWidth": 1.7,
+		"colors": [
+			"#07060f",
+			"#5b2bff",
+			"#ff2d9b",
+			"#ffd84a"
+		],
+		"ridgelines": {
+			"landforms": [],
+			"orbs": [],
+			"spread": 0.5,
+			"likeness": 0.45,
+			"sharpness": 0.6,
+			"tremble": 0,
+			"depth": 0.42,
+			"roomAbove": 0.12,
+			"roomBelow": -0.06,
+			"roomBeside": 0.1,
+			"backWidth": 0.42,
+			"widthGrowth": 1.4,
+			"colorsBy": "height",
+			"peakLine": 0.75,
+			"glowStrength": 0.7,
+			"glowReach": 14
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

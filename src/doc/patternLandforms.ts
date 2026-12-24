@@ -17,7 +17,7 @@ export type TLandform = TLand["landforms"][number];
 
 /** Whether a style is a plain that only its landforms rise from. */
 export const isPlain = (variant: string) =>
-	!["range", "islands", "dunes", "valley"].includes(variant);
+	!["range", "islands", "dunes", "valley", "waves"].includes(variant);
 
 /** Another number, as short as it can be said. */
 const kept = (value: number) => Math.round(value * 1000) / 1000;
@@ -83,6 +83,8 @@ export const landViewOf = ({
 		distanceAt,
 		/** How large things are there: 1 a little past halfway to the front. */
 		scaleAt: (along: number) => middleDistance / distanceAt(along),
+		/** How wide the land is there, as a share of its front: its sides are straight on the page. */
+		widthAt: (down: number) => lerp(land.backWidth, 1, down),
 		/** How far down the land it's seen, from its horizon at 0 to its nearest line at 1. */
 		downAt: (along: number) => along / distanceAt(along),
 		/** How far to the front a place down the land is. */

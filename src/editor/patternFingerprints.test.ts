@@ -9,6 +9,7 @@ import {
 	COMPANION_SETTINGS,
 	type IOwnNumber,
 	LANDFORM_SETTINGS,
+	LINE_WAVE_SETTINGS,
 	lineShapeSettingsOf,
 	ORB_SETTINGS,
 	OWN_KEYS,
@@ -17,6 +18,7 @@ import {
 	ownSettingsOf,
 	ownValueOf,
 	PIXEL_THING_SETTINGS,
+	RIM_SETTINGS,
 	type TOwnSetting,
 	WARP_SETTINGS,
 } from "#/doc/patternOwnSettings";
@@ -1330,6 +1332,25 @@ const FINGERPRINTS: Record<string, string> = {
 	"ridgelines two peak colors, land filled with none": "ac0a884b34ae69d5",
 	"ridgelines two peak colors, land filled with flat": "78028a4e59d3c2e2",
 	"ridgelines two side lights": "4a472544fd7d1720",
+	"ridgelines waves gradient": "55e7e4d805d5ee92",
+	"ridgelines.waveDrift 0.7": "a1002e1132b360e3",
+	"ridgelines.inStepAt 0.7": "01c4a293b125b992",
+	"ridgelines.backWidth 0.73": "937265b89baa9343",
+	"ridgelines waves slab, land filled with none": "abb610b33110b4f7",
+	"ridgelines waves slab, land filled with flat": "b077d224f963a66d",
+	"ridgelines range slab, land filled with none": "3fbee0c36f9b865b",
+	"ridgelines range slab, land filled with flat": "7884a1f0a00a8a93",
+	"ridgelines islands slab, land filled with none": "ae97dff2ef4fdbaa",
+	"ridgelines islands slab, land filled with flat": "1071d6f5497e3593",
+	"ridgelines.waves height 0.7": "45bf4e7c13cdb84e",
+	"ridgelines.waves length 2.82": "2cddadcaa0591284",
+	"ridgelines.waves turns 24": "430f7e3d530a1b4e",
+	"ridgelines.waves place 0.7": "f3f26980fb9654b4",
+	"ridgelines.rims width 8.4": "80c43ccf9e1bebe8",
+	"ridgelines.rims offset 0.21": "025b256af1455db9",
+	"ridgelines.rims drop 0.7": "38151431ba97d8b4",
+	"ridgelines.rims tone 0.7": "42ec67a31caacaae",
+	"ridgelines.rims opacity 0.7": "a97300c4c074f3ff",
 	"nuIndustrial sheet full 2": "4fc9927f3338f147",
 	"nuIndustrial sheet full 77": "8f46b27cdaa52a58",
 	"nuIndustrial poster full 2": "f9afaf010c8bb2bc",
@@ -1798,6 +1819,33 @@ const LINE_ITEMS = (
 	return settings.map((setting) => ({ setting, item: `oneLine.${list}`, id: item.id, showing }));
 });
 
+/** The same of Ridgelines' waves and rims, each in the second of two. */
+const LAND_ITEMS = (
+	[
+		["waves", { id: "w2", height: 0.5, length: 0.6, turns: 9, place: 0.2 }, LINE_WAVE_SETTINGS],
+		["rims", { id: "r2", offset: 0.05, drop: 0.1, tone: 0.5 }, RIM_SETTINGS],
+	] as const
+).flatMap(([list, item, settings]) => {
+	const start = { ...withVariant(withSomeOfAll("ridgelines"), "waves"), size: 60, count: 14 };
+	const showing = (patch: object): TPatternSettings => ({
+		...start,
+		flowShift: 0.1,
+		ridgelines: RidgelinesSchema.parse({
+			roomAbove: 0.2,
+			roomBelow: 0.2,
+			roomBeside: 0.2,
+			backWidth: 0.6,
+			[list]: [{ id: `${list[0]}1` }, { ...item, ...patch }],
+		}),
+	});
+	return settings.map((setting) => ({
+		setting,
+		item: `ridgelines.${list}`,
+		id: item.id,
+		showing,
+	}));
+});
+
 /** Those settings in a style that goes by the setting at a path. */
 const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSettings => {
 	const settings = withSomeOfAll(kind);
@@ -1809,6 +1857,14 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 	}
 	if (path === "ridgelines.peakLine") {
 		return { ...settings, ridgelines: { ...settings.ridgelines, colorsBy: "height" } };
+	}
+	if (/^ridgelines\.(waves\.|waveDrift$|inStepAt$)/.test(path)) {
+		// Only a land of waves has these, and what they do shows once Flow has played a little.
+		return { ...withVariant(settings, "waves"), size: 60, count: 14, flowShift: 0.1 };
+	}
+	if (path.startsWith("ridgelines.rims.")) {
+		const rims = [{ id: "r1", drop: 0.1, tone: 0.5 }];
+		return { ...settings, ridgelines: RidgelinesSchema.parse({ ...settings.ridgelines, rims }) };
 	}
 	if (/\.(spread|landShift)$/.test(path)) {
 		// Only a land that isn't a plain has these.
@@ -2257,6 +2313,27 @@ const PICTURES: [string, IPatternPicture][] = [
 			],
 		}),
 	}),
+	// A land cut out as a slab, with two rims, in every style and filled.
+	...(["waves", "range", "islands"] as const).flatMap((variant) =>
+		(["none", "flat"] as const).map((landFill) =>
+			one(`ridgelines ${variant} slab, land filled with ${landFill}`, {
+				...withVariant(withSomeOfAll("ridgelines"), variant),
+				size: 60,
+				count: 14,
+				ridgelines: RidgelinesSchema.parse({
+					landFill,
+					roomAbove: 0.2,
+					roomBelow: 0.2,
+					roomBeside: 0.2,
+					backWidth: 0.6,
+					rims: [
+						{ id: "r1", drop: 0.1 },
+						{ id: "r2", offset: 0.05, width: 0.6, tone: 0.4 },
+					],
+				}),
+			}),
+		),
+	),
 	// Each style of Nu Industrial with other sheets, and each way a poster is composed.
 	...["sheet", "poster", "panels", "icons", "tape"].flatMap((variant) =>
 		[2, 77].map((seed) =>
@@ -2358,7 +2435,7 @@ const PICTURES: [string, IPatternPicture][] = [
 		one(`oneLine ${variant} with all`, { ...withSomeOfAll("oneLine"), variant }),
 	]),
 	one("oneLine lists of several", { ...withSomeOfAll("oneLine"), oneLine: SEVERAL }),
-	...LINE_ITEMS.flatMap(({ setting, item, showing }) =>
+	...[...LINE_ITEMS, ...LAND_ITEMS].flatMap(({ setting, item, showing }) =>
 		(setting.type === "choice"
 			? setting.options.map((option) => option.value)
 			: setting.type === "number"
@@ -3619,6 +3696,39 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"flowShift ridgelines islands with peaks and valleys at 0.15": "0b6e1d10b0002561",
 	"flowShift ridgelines islands with peaks and valleys at 0.4": "cbf68af1dfbf38af",
 	"flowShift ridgelines islands with peaks and valleys at 0.85": "0b6e1d10b0002561",
+	"setting flowShift ridgelines waves at 0.15": "8fb0f4304141b01d",
+	"setting flowShift ridgelines waves at 0.4": "b603b523cfdc585a",
+	"setting flowShift ridgelines waves at 0.85": "8fb0f4304141b01d",
+	"setting ridgelines.inStepAt at 0.15": "cd9bbd985e8729eb",
+	"setting ridgelines.inStepAt at 0.4": "0eb9d06282c18512",
+	"setting ridgelines.inStepAt at 0.85": "cd9bbd985e8729eb",
+	"setting ridgelines.backWidth at 0.15": "f470454698beaebf",
+	"setting ridgelines.backWidth at 0.4": "885264ce4bb9f96f",
+	"setting ridgelines.backWidth at 0.85": "f470454698beaebf",
+	"setting ridgelines.waves height at 0.15": "0e6fe591bb071a21",
+	"setting ridgelines.waves height at 0.4": "2f57d8f4a8659a1b",
+	"setting ridgelines.waves height at 0.85": "0e6fe591bb071a21",
+	"setting ridgelines.waves length at 0.15": "8d97a9675d765033",
+	"setting ridgelines.waves length at 0.4": "84f480ba9d967fb5",
+	"setting ridgelines.waves length at 0.85": "8d97a9675d765033",
+	"setting ridgelines.waves place at 0.15": "aa3cec4ce03f704a",
+	"setting ridgelines.waves place at 0.4": "5875a2cc024dceb7",
+	"setting ridgelines.waves place at 0.85": "aa3cec4ce03f704a",
+	"setting ridgelines.rims width at 0.15": "e77dcb95e0b56c62",
+	"setting ridgelines.rims width at 0.4": "6941c02169aad81f",
+	"setting ridgelines.rims width at 0.85": "e77dcb95e0b56c62",
+	"setting ridgelines.rims offset at 0.15": "c97b9613d0cf9d12",
+	"setting ridgelines.rims offset at 0.4": "f242718eece445c7",
+	"setting ridgelines.rims offset at 0.85": "c97b9613d0cf9d12",
+	"setting ridgelines.rims drop at 0.15": "ab05fe3893e55d65",
+	"setting ridgelines.rims drop at 0.4": "89d220fd75064701",
+	"setting ridgelines.rims drop at 0.85": "ab05fe3893e55d65",
+	"setting ridgelines.rims tone at 0.15": "109f9bab8ccccafe",
+	"setting ridgelines.rims tone at 0.4": "5ad13a6527606e95",
+	"setting ridgelines.rims tone at 0.85": "109f9bab8ccccafe",
+	"setting ridgelines.rims opacity at 0.15": "0f67f37c616ca03b",
+	"setting ridgelines.rims opacity at 0.4": "9e92e1bde7e3cd29",
+	"setting ridgelines.rims opacity at 0.85": "0f67f37c616ca03b",
 	"connection straight flowing at 0.15": "4a2cb431928daeed",
 	"connection straight flowing at 0.4": "b96629f8f0573fd8",
 	"connection straight flowing at 0.85": "4a2cb431928daeed",
@@ -3996,7 +4106,7 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			motion: outAndBack({ flowShift: [0, 0.7] }),
 		},
 	]),
-	...["massif", "range", "islands", "dunes", "crater", "valley"].map(
+	...["massif", "range", "islands", "dunes", "crater", "valley", "waves"].map(
 		(variant): (typeof MOVING)[number] => [
 			`setting flowShift ridgelines ${variant}`,
 			{
@@ -4135,23 +4245,25 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			motion: outAndBack({ [`heat.points.p1.${part}`]: [0.3, 0.9] }),
 		},
 	]),
-	...LINE_ITEMS.flatMap(({ setting, item, id, showing }): (typeof MOVING)[number][] =>
-		setting.type === "number"
-			? [
-					[
-						`setting ${item} ${setting.path}`,
-						{
-							pattern: showing({}),
-							motion: outAndBack({
-								[`${item}.${id}.${setting.path}`]: [
-									Math.max(setting.min, 0) / (setting.by ?? 1),
-									ownFarOf(setting),
-								],
-							}),
-						},
-					],
-				]
-			: [],
+	...[...LINE_ITEMS, ...LAND_ITEMS].flatMap(
+		({ setting, item, id, showing }): (typeof MOVING)[number][] =>
+			// How often a wave passes, a whole number all through a loop, takes no keyframes.
+			setting.type === "number" && setting.path !== "turns"
+				? [
+						[
+							`setting ${item} ${setting.path}`,
+							{
+								pattern: showing({}),
+								motion: outAndBack({
+									[`${item}.${id}.${setting.path}`]: [
+										Math.max(setting.min, 0) / (setting.by ?? 1),
+										ownFarOf(setting),
+									],
+								}),
+							},
+						],
+					]
+				: [],
 	),
 	...ORB_SETTINGS.flatMap((setting): (typeof MOVING)[number][] =>
 		setting.type === "number"

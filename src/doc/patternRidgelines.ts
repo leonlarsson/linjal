@@ -19,6 +19,7 @@ import {
 	rampOf,
 	type TPatternOptions,
 } from "./patternParts";
+import { lineWavesOf } from "./patternRidgelineWaves";
 import {
 	RidgelinesSchema,
 	type TEdge,
@@ -130,6 +131,8 @@ interface ILine {
 	heights: Float64Array;
 	/** Where that puts it, in px down the page. */
 	ys: Float64Array;
+	/** Where along the places it begins and ends: the back of the land may be narrower. */
+	span: TStretch;
 	/** Where the lines that cross it do: the one in the middle's place across, and how far apart. */
 	crossings: { middle: number; apart: number };
 }
@@ -180,7 +183,7 @@ const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } =
 	// One line more than show at rest: while the view moves on, one comes in as one goes out.
 	const slots = many + 1;
 	// How many lines the view has moved on; whatever is all but a whole line on counts as that.
-	const travelled = flowShift * slots;
+	const travelled = isWaved(options) ? 0 : flowShift * slots;
 	const nearest = Math.round(travelled);
 	const moved = Math.abs(travelled - nearest) < 1e-6 ? nearest : travelled;
 	const whole = Math.floor(moved);
@@ -193,6 +196,7 @@ const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } =
 	const { heightAt, windAt } = heightsOf(options, { many, moved });
 	const tallest = tallestOf(options);
 	const trembleAt = tremblesOf(options);
+	const isWhole = land.backWidth === 1;
 	const lines: ILine[] = [];
 	for (let slot = part === 0 ? 1 : 0; slot <= many; slot++) {
 		// The farthest waits at the horizon while it comes in, and the nearest in front while it goes.
@@ -212,9 +216,11 @@ const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } =
 				? 1
 				: smoothly(-2 / many, 0.1, along) *
 					Math.min(place, 1) *
-					(1 - smoothly(sinksFrom, 1, along));
+					(isWaved(options) ? 1 : 1 - smoothly(sinksFrom, 1, along));
 		const at = { turn: (label / slots) * TAU, front: (mod(-moved, slots) / slots) * TAU };
-		const heights = heightAt(at, { down: along / distance, scale, places });
+		const down = along / distance;
+		const narrower = view.widthAt(down);
+		const heights = heightAt(at, { label, along, down, scale, narrower, places });
 		const trembles = trembleAt(label, scale, places);
 		const swing = land.tremble * shorter * 0.014 * scale * shown;
 		const ys = new Float64Array(heights.length);
@@ -226,7 +232,9 @@ const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } =
 		}
 		const middle = box.minX + width * 0.5 - windAt(at) * options.size * scale;
 		const apart = ((right - left) / Math.max(land.crossLineCount, 1)) * scale;
-		lines.push({ along, shown, base, rise, gap, heights, ys, crossings: { middle, apart } });
+		const cut = isWhole ? 0 : ((1 - narrower) / 2) * across;
+		const span: TStretch = [cut, across - cut];
+		lines.push({ along, shown, base, rise, gap, heights, ys, span, crossings: { middle, apart } });
 	}
 	return { lines, places };
 };
@@ -234,8 +242,15 @@ const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } =
 /** Where the land ends in the sky at a place across the page, both in px: the box's foot beside it. */
 export const skylineOf = (options: TPatternOptions) => {
 	const { lines, places } = landOf(options);
-	const tops = places.xs.map((_, i) => Math.min(...lines.map(({ ys }) => ys[i])));
-	return (x: number) => tops[Math.round((x - places.xs[0]) / places.step)] ?? options.box.maxY;
+	const tops = places.xs.map((_, i) =>
+		Math.min(
+			...lines.filter(({ span: [from, to] }) => i >= from && i <= to).map(({ ys }) => ys[i]),
+		),
+	);
+	return (x: number) => {
+		const top = tops[Math.round((x - places.xs[0]) / places.step)] ?? options.box.maxY;
+		return Number.isFinite(top) ? top : options.box.maxY;
+	};
 };
 
 /** How far round the land a line lies, and how far the nearest does. */
@@ -246,8 +261,13 @@ interface IRound {
 
 /** Where on the page a line is: how far down the land, and how large things are there. */
 interface ISeen {
+	/** Which line it is, and how far from the back. */
+	label: number;
+	along: number;
 	down: number;
 	scale: number;
+	/** How wide the land is there, as a share of its front. */
+	narrower: number;
 	places: IPlaces;
 }
 
@@ -273,9 +293,13 @@ interface IGround {
 	side: number;
 }
 
+/** Whether its lines stay where they are, each with waves running along it. */
+const isWaved = ({ variant }: Pick<TPatternOptions, "variant">) => variant === "waves";
+
 /**
  * Each style's land: how high it is at a place, from 0 to about 1. Massif and Crater have none:
- * they're a plain, and what rises from it are their landforms.
+ * they're a plain, and what rises from it are their landforms. Waves have lines instead, each with
+ * its own (`lineWavesOf()`).
  */
 const LANDS: Partial<Record<string, (spot: ISpot, ground: IGround) => number>> = {
 	// Mountains side by side from edge to edge, with passes and plains between.
@@ -385,7 +409,12 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 		wound: windsAt(front + further) - windsAt(further),
 	});
 	const own = options.height / tallestOf(options);
-	const heightAt = (at: IRound, { down, scale, places: { xs, finest } }: ISeen) => {
+	const wavesOf = isWaved(options)
+		? lineWavesOf(options, noise, { many, drift: [slowX, slowY] })
+		: null;
+	const heightAt = (at: IRound, seen: ISeen) => {
+		const { label, down, scale, places } = seen;
+		const { xs, finest } = places;
 		const heights = new Float64Array(xs.length);
 		const turn = at.turn + further;
 		const cos = Math.cos(turn);
@@ -411,6 +440,14 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 					},
 					ground,
 				);
+		}
+		const waveAt = wavesOf?.({ label, along: seen.along });
+		for (let i = 0; waveAt && i < xs.length; i++) {
+			const along = (xs[i] - cx) / apart + wind;
+			const beside = (xs[i] - cx) / (half * seen.narrower);
+			const rough =
+				stray > 0 ? roughAt(along, cos * round, sin * round + 5.3, apart / finest) : 0.5;
+			heights[i] = own * waveAt({ along, beside, rough });
 		}
 		raise(heights, {
 			xs,
@@ -1128,6 +1165,8 @@ const netBetween = (line: ILine, next: ILine | undefined, { xs, step }: IPlaces)
 		return [];
 	}
 	const [left, right] = [xs[0], xs[xs.length - 1]];
+	const sidesOf = ({ span }: ILine) => span.map((at) => xs[at] ?? xs[0] + at * step);
+	const [[thisLeft, thisRight], [nextLeft, nextRight]] = [sidesOf(line), sidesOf(next)];
 	const atOn = ({ crossings }: ILine, one: number) => crossings.middle + one * crossings.apart;
 	const yOn = ({ ys }: ILine, x: number) => {
 		const at = clamp((x - left) / step, 0, ys.length - 1);
@@ -1144,11 +1183,14 @@ const netBetween = (line: ILine, next: ILine | undefined, { xs, step }: IPlaces)
 		const [a, b] = [atOn(line, one), atOn(next, one)];
 		const [ya, yb] = [yOn(line, a), yOn(next, b)];
 		// Cut at the land's sides, where one of its ends is past them.
-		const cutAt = (x: number) =>
-			Math.abs(b - a) < 1e-9 ? 0 : (clamp(x, left, right) - a) / (b - a);
+		const cutAt = (isLeft: boolean) => {
+			const [from, to] = isLeft ? [thisLeft, nextLeft] : [thisRight, nextRight];
+			const nears = b - a - (to - from);
+			return Math.abs(nears) < 1e-9 ? 0 : (from - a) / nears;
+		};
 		const [start, end] = [
-			a === clamp(a, left, right) ? 0 : cutAt(a),
-			b === clamp(b, left, right) ? 1 : cutAt(b),
+			a >= thisLeft && a <= thisRight ? 0 : cutAt(a < thisLeft),
+			b >= nextLeft && b <= nextRight ? 1 : cutAt(b < nextLeft),
 		];
 		if (end - start > 1e-6) {
 			pieces.push([
@@ -1190,6 +1232,8 @@ const seenOf = (
 	places: IPlaces,
 	nets: TPiece[][],
 	{ minY, maxY }: { minY: number; maxY: number },
+	/** The land's own sides from each line to the next, for the rims round it. */
+	sides: TPiece[][] = [],
 ) => {
 	const count = (lines[0]?.ys.length ?? 1) - 1;
 	const skyline = new Float64Array(count * FINER + 1).fill(maxY);
@@ -1225,9 +1269,12 @@ const seenOf = (
 		return from === null || (to ?? 1) - from < 0.02 ? [] : [[spotAt(from), spotAt(to ?? 1)]];
 	};
 	const seenNets = lines.map((): TPiece[] => []);
+	const seenSides = lines.map((): TPiece[] => []);
 	for (let one = lines.length - 1; one >= 0; one--) {
-		const { ys } = lines[one];
+		const { ys, span } = lines[one];
+		const [begins, ends] = [span[0] * FINER, span[1] * FINER];
 		seenNets[one] = nets[one].flatMap(seenPiece);
+		seenSides[one] = (sides[one] ?? []).flatMap(seenPiece);
 		for (let i = 0; i < count; i++) {
 			for (let k = 0; k < FINER; k++) {
 				fine[i * FINER + k] = yBetween(ys, i, k / FINER);
@@ -1236,8 +1283,9 @@ const seenOf = (
 		fine[count * FINER] = ys[count];
 		// How far in sight each place is: over the nearer land, and under the picture's top.
 		const clearAt = (i: number) => Math.min(skyline[i] - fine[i], fine[i] - minY);
-		let from: number | null = clearAt(0) > 0 ? 0 : null;
-		for (let i = 1; i < fine.length; i++) {
+		const [first, last] = [Math.ceil(begins), Math.floor(ends)];
+		let from: number | null = clearAt(first) > 0 ? begins : null;
+		for (let i = first + 1; i <= last; i++) {
 			const [before, clear] = [clearAt(i - 1), clearAt(i)];
 			if (clear > 0 && from === null) {
 				from = i - 1 + before / (before - clear);
@@ -1250,13 +1298,18 @@ const seenOf = (
 			}
 		}
 		if (from !== null) {
-			stretches[one].push([from / FINER, count]);
+			stretches[one].push([from / FINER, span[1]]);
 		}
-		for (let i = 0; i < fine.length; i++) {
+		for (let i = first; i <= last; i++) {
 			skyline[i] = Math.min(skyline[i], fine[i]);
 		}
 	}
-	return { stretches, nets: seenNets, skyline: skyline.filter((_, i) => i % FINER === 0) };
+	return {
+		stretches,
+		nets: seenNets,
+		sides: seenSides,
+		skyline: skyline.filter((_, i) => i % FINER === 0),
+	};
 };
 
 /**
@@ -1456,7 +1509,8 @@ const paintOf = (spots: { share: number; color: TRgb }[], way: "across" | "down"
 const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): TShape[] => {
 	const { box, colors, ridgelines: land, lineWidth } = options;
 	const looks = looksOf(options, places);
-	const last = places.xs.length - 1;
+	const xAt = (at: number) => places.xs[at] ?? places.xs[0] + at * places.step;
+	const nearest = lines[lines.length - 1];
 	const shorter = Math.min(box.maxX - box.minX, box.maxY - box.minY);
 	const origin = middleOf(box);
 	const glows = land.glowStrength > 0 && land.glowReach > 0;
@@ -1503,7 +1557,7 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 		if (land.landFill === "flat") {
 			return looks.isLandPlain
 				? { kind: "solid", color: hexOf(looks.landAt(line, 0)) }
-				: paintAlong(line, { from: 0, to: last, breaks: [] }, (at, height) =>
+				: paintAlong(line, { from: line.span[0], to: line.span[1], breaks: [] }, (at, height) =>
 						looks.litLandAt(line, at, height),
 					);
 		}
@@ -1524,18 +1578,42 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 		land.crossLineCount > 0 ? netBetween(line, lines[i + 1], places) : [],
 	);
 
+	const front = isFilled ? frontOf(options) : null;
+	/** The front of filled land cut out as a slab, a little darker than what lies on it. */
+	const faceOf = ({ top, foot }: NonNullable<typeof front>): TShape => {
+		const idOf = numberedIds("f");
+		const points = [top.right, top.left, foot.left, foot.right].map(([x, y]) =>
+			pointOf(idOf(), x, y),
+		);
+		const [a, b, c, d] = points.map(({ id }) => id);
+		const { handleA, handleB } = foot.edge;
+		return shapeOf({
+			name: "Front",
+			points,
+			edges: [
+				edgeOf(idOf(), a, b, top.edge),
+				edgeOf(idOf(), b, c),
+				edgeOf(idOf(), c, d, handleA && handleB ? { handleA: handleB, handleB: handleA } : {}),
+				edgeOf(idOf(), d, a),
+			],
+			fill: { kind: "solid", color: hexOf(mixed(looks.landAt(nearest, 0), rgbOf(colors[0]), 0.3)) },
+		});
+	};
+
 	/** The land under a line, down to where the next one's covers it. */
 	const areaOf = (i: number, hasLine: boolean): TShape => {
 		const line = lines[i];
 		const idOf = numberedIds("r");
-		const { points, edges } = curvesOf(line, places, joined[i], [[0, last]], idOf);
+		const { points, edges } = curvesOf(line, places, joined[i], [line.span], idOf);
 		const next = lines[i + 1];
 		const before = lines[i - 1];
 		const gap = next ? next.base - line.base : before ? line.base - before.base : shorter * 0.05;
 		const lowest = Math.max(...line.ys, ...(next?.ys ?? []));
 		const floor = rounded(lowest + Math.max(gap, 0) * (next ? 0.2 : 1) + 1);
-		const right = pointOf(idOf(), places.xs[last], floor);
-		const left = pointOf(idOf(), places.xs[0], floor);
+		// The nearest ends where the front of the slab begins, if it has one.
+		const end = next ? null : front?.top;
+		const right = pointOf(idOf(), ...(end?.right ?? [xAt(line.span[1]), floor]));
+		const left = pointOf(idOf(), ...(end?.left ?? [xAt(line.span[0]), floor]));
 		const hidden = { isHidden: true };
 		const net = netOf(hasLine ? nets[i] : [], places, idOf);
 		// The box its paint is laid across, as the display list has it.
@@ -1550,29 +1628,68 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 			edges: [
 				...edges,
 				edgeOf(idOf(), points[points.length - 1].id, right.id, hidden),
-				edgeOf(idOf(), right.id, left.id, hidden),
+				edgeOf(idOf(), right.id, left.id, { ...hidden, ...end?.edge }),
 				edgeOf(idOf(), left.id, points[0].id, hidden),
 				...net.edges,
 			],
 			fill: landPaintOf(line, top, floor),
-			stroke: hasLine ? strokeOf(line, linePaintOf(line, 0, last)) : plain.stroke,
+			stroke: hasLine ? strokeOf(line, linePaintOf(line, ...line.span)) : plain.stroke,
 			opacity: clamp(line.shown, 0, 1),
 		});
 	};
 
+	const sides = land.rims.length > 0 ? sidesOfLand(options, lines, places) : [];
+	/** The rims, over the land they run round. */
+	const rimsOf = (seen: ReturnType<typeof seenOf> | null) => [
+		...(front ? [faceOf(front)] : []),
+		...land.rims.map((rim, i) =>
+			shapeOf({
+				name: `Rim ${i + 1}`,
+				...rimOf(options, rim, places, {
+					sides: (seen?.sides ?? sides).flat(),
+					back: backOf(lines, places, seen?.skyline ?? null),
+					skyline: seen?.skyline ?? null,
+				}),
+				stroke: patternStrokeOf(
+					{
+						lineWidth: rounded(options.lineWidth * (1 + land.widthGrowth) * rim.width),
+						lineStyle: "solid",
+					},
+					{
+						kind: "solid",
+						color: withAlpha(
+							options.lineColor ?? rampOf(markColorsOf(colors), rim.tone),
+							rim.opacity,
+						),
+					},
+				),
+				...(glows && {
+					glow: {
+						...plain.glow,
+						enabled: true,
+						radius: land.glowReach,
+						strength: land.glowStrength,
+					},
+				}),
+			}),
+		),
+	];
 	// Filled land hides what's behind it anyway, and one shape a line is half as many.
 	if (!glows && (land.hiddenLines === "covered" || (isFilled && land.hiddenLines === "cut"))) {
-		return lines.map((_, i) => areaOf(i, true));
+		return [
+			...lines.map((_, i) => areaOf(i, true)),
+			...(sides.length > 0 ? rimsOf(seenOf(lines, places, nets, box, sides)) : []),
+		];
 	}
 	const shapes: TShape[] = isFilled ? lines.map((_, i) => areaOf(i, false)) : [];
-	const seen = land.hiddenLines === "shown" ? null : seenOf(lines, places, nets, box);
+	const seen = land.hiddenLines === "shown" ? null : seenOf(lines, places, nets, box, sides);
 	const hasBehind = hasSkyLight(options) || land.orbs.length > 0;
 	if (seen && !isFilled && hasBehind) {
 		shapes.push(silhouetteOf(seen.skyline, places, box.maxY, shapeOf, colors[0]));
 	}
 	/** What's drawn of a line, and of those that cross it on their way to the next. */
 	const partsOf = (i: number, idOf: () => string, lookOf?: (at: number) => Partial<TEdge>) => {
-		const stretches: TStretch[] = seen?.stretches[i] ?? [[0, last]];
+		const stretches: TStretch[] = seen?.stretches[i] ?? [lines[i].span];
 		const curves = curvesOf(lines[i], places, joined[i], stretches, idOf, lookOf);
 		const net = netOf(seen?.nets[i] ?? nets[i], places, idOf, lookOf);
 		return {
@@ -1587,18 +1704,19 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 			// so every line has its shape and none comes and goes in the list as the view moves.
 			const isHidden = cut.edges.length === 0;
 			const parts = isHidden
-				? curvesOf(line, places, joined[i], [[0, last]], numberedIds("r"))
+				? curvesOf(line, places, joined[i], [line.span], numberedIds("r"))
 				: cut;
 			// Its colors are laid across what's drawn of it, however little that is.
 			const across = parts.points.map(({ x }) => (x - places.xs[0]) / places.step);
-			const from = clamp(Math.min(...across), 0, last);
-			const to = clamp(Math.max(...across), 0, last);
-			const paint = linePaintOf(line, to > from ? from : 0, to > from ? to : last, line.shown);
+			const [begins, ends] = line.span;
+			const from = clamp(Math.min(...across), begins, ends);
+			const to = clamp(Math.max(...across), begins, ends);
+			const paint = linePaintOf(line, to > from ? from : begins, to > from ? to : ends, line.shown);
 			shapes.push(
 				shapeOf({ name: `Line ${i + 1}`, ...parts, stroke: strokeOf(line, paint), isHidden }),
 			);
 		}
-		return shapes;
+		return [...shapes, ...rimsOf(seen)];
 	}
 	// All the lines in one shape, so they glow in one go however many there are.
 	const idOf = numberedIds("r");
@@ -1623,7 +1741,244 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 			glow: { ...plain.glow, enabled: true, radius: land.glowReach, strength: land.glowStrength },
 		}),
 	);
-	return shapes;
+	return [...shapes, ...rimsOf(seen)];
+};
+
+/**
+ * The land's edge at the back, as far as it's in sight: along its farthest line, and the next
+ * one with it, since a line that comes in at the back is flat there before it rises.
+ */
+const backOf = (lines: ILine[], places: IPlaces, skyline: Float64Array | null) => {
+	const [farthest, next = farthest] = lines;
+	const ys = farthest.ys.map((y, i) => Math.min(y, next.ys[i]));
+	const [first, last] = [Math.ceil(farthest.span[0]), Math.floor(farthest.span[1])];
+	const stretches: TStretch[] = [];
+	let from: number | null = null;
+	for (let i = first; i <= last; i++) {
+		const isSeen = skyline === null || ys[i] <= skyline[i] + 0.4;
+		if (isSeen && from === null) {
+			from = i === first ? farthest.span[0] : i;
+		}
+		if (from !== null && (!isSeen || i === last)) {
+			const to = isSeen ? farthest.span[1] : i - 1;
+			if (to - from > 1) {
+				stretches.push([from, to]);
+			}
+			from = null;
+		}
+	}
+	const joined = joinedRuns(ys, places.step * 0.05, LONGEST_CURVE);
+	return curvesOf({ ...farthest, ys }, places, joined, stretches, numberedIds("b"));
+};
+
+/** The land's two sides, from each line's ends to the next one's, and to its corners. */
+const sidesOfLand = (options: TPatternOptions, lines: ILine[], { xs, step }: IPlaces) => {
+	const { corners } = slabOf(options, 0);
+	return lines.map((line, i): TPiece[] => {
+		const next = lines[i + 1];
+		const endsOf = ({ ys, span }: ILine) =>
+			span.map((at): TVec => {
+				const place = Math.min(Math.floor(at), ys.length - 2);
+				return [xs[at] ?? xs[0] + at * step, yBetween(ys, place, at - place)];
+			});
+		const [here, there] = [endsOf(line), next ? endsOf(next) : [corners[3], corners[2]]];
+		const pieces: TPiece[] = here.map((end, side) => [end, there[side]]);
+		return i > 0 ? pieces : [...here.map((end, side): TPiece => [corners[side], end]), ...pieces];
+	});
+};
+
+/**
+ * The slab the land lies on as if it were flat, so far out from it: its corners from the back
+ * left round to the front left, and how far its back and front bow down there.
+ */
+const slabOf = (options: TPatternOptions, out: number) => {
+	const { box, ridgelines: land } = options;
+	const { left, right, top, bottom, height } = landViewOf(options);
+	const [middle, half] = [(left + right) / 2, (right - left) / 2];
+	const cornerOf = (side: -1 | 1, isFront: boolean): TVec => {
+		const wide = half * (isFront ? 1 : land.backWidth);
+		const bowed = land.horizonCurve * (wide / half) ** 2 * height * 0.25;
+		return [middle + side * (wide + out), (isFront ? bottom + out : top - out) + bowed];
+	};
+	const corners = [cornerOf(-1, false), cornerOf(1, false), cornerOf(1, true), cornerOf(-1, true)];
+	return { corners, middle, half, bow: land.horizonCurve * height * 0.25, floor: box.maxY };
+};
+
+/** How much of the way the sides run together going back, the front's edges do going down. */
+const FRONT_LEAN = 0.78;
+
+/** How far in the front's foot is on either side, so far down: seen from above it's a little narrower. */
+const frontLeanOf = (options: TPatternOptions, down: number) => {
+	const { corners, half } = slabOf(options, 0);
+	const [backLeft, , , frontLeft] = corners;
+	const slant =
+		(half * (1 - options.ridgelines.backWidth)) / Math.max(frontLeft[1] - backLeft[1], 1);
+	return Math.min(slant * FRONT_LEAN * down, half * 0.9);
+};
+
+/** The front of the slab, for land that's filled: as deep as the deepest rim on its edge. */
+const frontOf = (options: TPatternOptions) => {
+	const { box, ridgelines: land } = options;
+	const drop = Math.max(0, ...land.rims.map((rim) => (rim.offset === 0 ? rim.drop : 0)));
+	if (drop === 0) {
+		return null;
+	}
+	const { corners, bow } = slabOf(options, 0);
+	const [, , right, left] = corners;
+	const down = drop * (box.maxY - box.minY);
+	const inward = frontLeanOf(options, down);
+	const feet: [TVec, TVec] = [
+		[left[0] + inward, left[1] + down],
+		[right[0] - inward, right[1] + down],
+	];
+	/** An edge of it from right to left, bowed as the lines are. */
+	const bowedOver = (wide: number): Partial<TEdge> =>
+		bow > 0 ? { handleA: [-wide / 3, -bow * (4 / 3)], handleB: [wide / 3, -bow * (4 / 3)] } : {};
+	return {
+		top: { left, right, edge: bowedOver(right[0] - left[0]) },
+		foot: { left: feet[0], right: feet[1], edge: bowedOver(feet[1][0] - feet[0][0]) },
+	};
+};
+
+/** The edges of the land a rim right on it follows, and where the land ends in the sky. */
+interface IRimmed {
+	sides: TPiece[];
+	back: Pick<TShape, "points" | "edges">;
+	skyline: Float64Array | null;
+}
+
+/** A rim's points and edges, without what the land in front of it hides. */
+const rimOf = (
+	options: TPatternOptions,
+	rim: TSettings["rims"][number],
+	{ xs, step }: IPlaces,
+	{ sides, back, skyline }: IRimmed,
+): Pick<TShape, "points" | "edges"> => {
+	const { box } = options;
+	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
+	const out = rim.offset * Math.min(width, height);
+	const { corners, middle, half, bow } = slabOf(options, out);
+	const [backLeft, backRight, frontRight, frontLeft] = corners;
+	const idOf = numberedIds("e");
+	const points: TPoint[] = [];
+	const edges: TEdge[] = [];
+	/** The point at a place, one for all that end there. */
+	const at = ([x, y]: TVec) => {
+		const known = points.find((one) => Math.hypot(one.x - x, one.y - y) < 0.02);
+		const point = known ?? pointOf(idOf(), x, y);
+		if (!known) {
+			points.push(point);
+		}
+		return point.id;
+	};
+	const join = (a: TVec, b: TVec, rest: Partial<TEdge> = {}) => {
+		if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.02) {
+			edges.push(edgeOf(idOf(), at(a), at(b), rest));
+		}
+	};
+	/** An edge of the slab from side to side, bowed as the lines are, over a stretch of its way. */
+	const across = ([a, b]: [TVec, TVec], [from, to]: [number, number]) => {
+		const [start, end] = [lerp(a[0], b[0], from), lerp(a[0], b[0], to)];
+		const flat = a[1] - bow * ((a[0] - middle) / half) ** 2;
+		const yOf = (x: number) => flat + bow * ((x - middle) / half) ** 2;
+		const leanOf = (x: number) => (2 * bow * (x - middle)) / half ** 2;
+		const third = (end - start) / 3;
+		join([start, yOf(start)], [end, yOf(end)], {
+			...(bow > 0 && {
+				handleA: [rounded(third), rounded(leanOf(start) * third)],
+				handleB: [rounded(-third), rounded(-leanOf(end) * third)],
+			}),
+		});
+	};
+
+	if (out > 0) {
+		// The back, where no land stands before it.
+		const isHiddenAt = (share: number) => {
+			const x = lerp(backLeft[0], backRight[0], share);
+			const y =
+				backLeft[1] - bow * (((backLeft[0] - middle) / half) ** 2 - ((x - middle) / half) ** 2);
+			const place = Math.round((x - xs[0]) / step);
+			return skyline !== null && place >= 0 && place < xs.length && skyline[place] < y - 0.8;
+		};
+		const CHECKS = 512;
+		let from: number | null = null;
+		for (let i = 0; i <= CHECKS; i++) {
+			const isHidden = isHiddenAt(i / CHECKS);
+			if (!isHidden && from === null) {
+				from = i / CHECKS;
+			}
+			if (from !== null && (isHidden || i === CHECKS)) {
+				across([backLeft, backRight], [from, isHidden ? (i - 1) / CHECKS : 1]);
+				from = null;
+			}
+		}
+		join(backRight, frontRight);
+		join(frontLeft, backLeft);
+	} else {
+		const placeOf = new Map(back.points.map(({ id, x, y }): [string, TVec] => [id, [x, y]]));
+		for (const { a, b, handleA, handleB } of back.edges) {
+			join(placeOf.get(a) ?? backLeft, placeOf.get(b) ?? backRight, { handleA, handleB });
+		}
+		// A scrap of it in sight between two hills would only be a dot.
+		for (const chain of chainsOf(straightened(sides))) {
+			const long = chain.reduce((sum, run) => sum + distance(...run), 0);
+			if (long > options.lineWidth * rim.width * 4) {
+				chain.forEach((run) => {
+					join(...run);
+				});
+			}
+		}
+	}
+	across([frontLeft, frontRight], [0, 1]);
+	if (rim.drop > 0) {
+		// Seen from above, the front's own edges run together a little on their way down.
+		const down = rim.drop * height;
+		const inward = frontLeanOf(options, down);
+		const feet: [TVec, TVec] = [
+			[frontLeft[0] + inward, frontLeft[1] + down],
+			[frontRight[0] - inward, frontRight[1] + down],
+		];
+		join(frontLeft, feet[0]);
+		join(frontRight, feet[1]);
+		across(feet, [0, 1]);
+	}
+	return { points, edges };
+};
+
+const distance = (a: TVec, b: TVec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/** Pieces in the order they come, those that go on from each other together. */
+const chainsOf = (pieces: TPiece[]): TPiece[][] => {
+	const chains: TPiece[][] = [];
+	for (const piece of pieces) {
+		const chain = chains.find((one) => distance(one[one.length - 1][1], piece[0]) < 0.02);
+		if (chain) {
+			chain.push(piece);
+		} else {
+			chains.push([piece]);
+		}
+	}
+	return chains;
+};
+
+/** Pieces that go on from each other in a straight line made one. */
+const straightened = (pieces: TPiece[]): TPiece[] => {
+	const made: TPiece[] = [];
+	for (const [a, b] of pieces) {
+		const i = made.findIndex(([, end]) => distance(end, a) < 0.02);
+		const before = made[i];
+		if (before) {
+			const [start, end] = before;
+			const [wayX, wayY] = [b[0] - start[0], b[1] - start[1]];
+			const off = Math.abs((end[0] - start[0]) * wayY - (end[1] - start[1]) * wayX);
+			if (off / (Math.hypot(wayX, wayY) || 1) < 0.15) {
+				made[i] = [start, b];
+				continue;
+			}
+		}
+		made.push([a, b]);
+	}
+	return made;
 };
 
 /** All of the land as one shape in the ground's color, to hide what's in the sky behind it. */

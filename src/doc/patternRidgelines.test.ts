@@ -255,6 +255,9 @@ describe("a land in lines", () => {
 	});
 });
 
+/** The lands a flight goes over: in Waves the lines stay, and what runs along them moves. */
+const FLOWN_OVER = LANDS.filter(([variant]) => variant !== "waves");
+
 describe("a flight over the land", () => {
 	const inFlight = (settings: TSettings, lines: number) => ({
 		...settings,
@@ -269,7 +272,7 @@ describe("a flight over the land", () => {
 		expect(drawn({ ...settings, flowShift: 0.4 }) === drawn(settings)).toBe(false);
 	});
 
-	it.each(LANDS)("lets no line pop in or out, nor jump: %s", (variant, more) => {
+	it.each(FLOWN_OVER)("lets no line pop in or out, nor jump: %s", (variant, more) => {
 		const settings = withLand({ winding: 0.6, ...more }, { variant, height: 0.7 });
 		for (const lines of [3, 7.5, 11, 20.999]) {
 			// A hundredth of a line on: far less than a frame of any flight.
@@ -307,6 +310,20 @@ describe("a flight over the land", () => {
 		expect(first).toBeCloseTo(0.25);
 		expect(rest.at(-1)).toBeCloseTo(0.75);
 		expect(rest.slice(0, -1).every((opacity) => opacity === 1)).toBe(true);
+	});
+
+	it("lets the waves run by degrees, each line at its own pace, back in step once a loop", () => {
+		const settings = withLand({}, { variant: "waves", height: 0.7 });
+		const [before, after] = [0.4, 0.4001].map((flowShift) =>
+			profilesOf({ ...settings, flowShift }),
+		);
+		before.forEach((ys, one) => {
+			expect(Math.max(...ys.map((y, x) => Math.abs(y - after[one][x])))).toBeLessThan(6);
+		});
+		// As they all are where they're in step, a tenth of a loop on is not the same for all.
+		const inStep = { ...settings.ridgelines, inStepAt: 0.4 };
+		const moved = profilesOf({ ...settings, ridgelines: inStep, flowShift: 0.4 });
+		expect(moved.some((ys, one) => ys.some((y, x) => Math.abs(y - before[one][x]) > 3))).toBe(true);
 	});
 
 	it("drifts out and comes back", () => {
@@ -354,7 +371,7 @@ describe("what a land's own settings do", () => {
 		(_, base) => {
 			const now = drawn(base, small);
 			const bad: string[] = [];
-			for (const one of ownSettingsOf("ridgelines")) {
+			for (const one of ownSettingsOf("ridgelines").filter((own) => !own.isLeftOut?.(base))) {
 				const held = ownValueOf(base, one.path);
 				const valuesOf = ({ min, max, by = 1 }: IOwnNumber) => [
 					min / by,
@@ -864,6 +881,44 @@ describe("adding a sun or moon", () => {
 	});
 });
 
+describe("a land cut out as a slab", () => {
+	const inside = { roomAbove: 0.2, roomBelow: 0.2, roomBeside: 0.2, backWidth: 0.5 };
+	const slabOf = (more: Partial<TLand>, variant = "range") =>
+		shapesOf(withLand({ ...inside, ...NO_ORBS, ...more }, { variant }));
+	const widthOf = (shape: TShape) => {
+		const xs = shape.points.map(({ x }) => x);
+		return Math.max(...xs) - Math.min(...xs);
+	};
+	const RIMS = RidgelinesSchema.parse({
+		rims: [
+			{ id: "r1", drop: 0.1 },
+			{ id: "r2", offset: 0.05 },
+		],
+	}).rims;
+
+	it("narrows towards the back, every line as wide as the slab is there", () => {
+		const lines = linesOf(slabOf({ hiddenLines: "shown" }));
+		const widths = lines.map(widthOf);
+		expect(widths[0]).toBeCloseTo(960 * 0.6 * 0.5, 0);
+		expect(widths.at(-1)).toBeCloseTo(960 * 0.6, 0);
+		expect(widths.every((width, i) => i === 0 || width > widths[i - 1])).toBe(true);
+	});
+
+	it.each(["none", "flat"] as const)(
+		"draws as many rims as it's given, filled with %s",
+		(landFill) => {
+			expect(slabOf({ landFill }).filter(({ name }) => name.startsWith("Rim"))).toHaveLength(0);
+			const shapes = slabOf({ landFill, rims: RIMS });
+			const rims = shapes.filter(({ name }) => name.startsWith("Rim"));
+			expect(rims).toHaveLength(2);
+			// The front goes as far down as the rim says, and only filled land has one to fill.
+			const lowest = Math.max(...rims[0].points.map(({ y }) => y));
+			expect(lowest).toBeCloseTo(540 * 0.9, 0);
+			expect(shapes.some(({ name }) => name === "Front")).toBe(landFill === "flat");
+		},
+	);
+});
+
 describe("a random land", () => {
 	const thrown = Array.from({ length: 80 }, (_, seed) => randomPattern(seed + 1, "ridgelines"));
 
@@ -873,7 +928,8 @@ describe("a random land", () => {
 	});
 
 	it("comes in every style, filled and in lines, with a sun and without", () => {
-		expect(new Set(thrown.map((one) => one.variant)).size).toBe(STYLES.length);
+		// All but Waves, which came later and would change what older throws are.
+		expect(new Set(thrown.map((one) => one.variant)).size).toBe(STYLES.length - 1);
 		expect(new Set(thrown.map((one) => one.ridgelines.landFill)).size).toBe(3);
 		expect(new Set(thrown.map((one) => one.ridgelines.orbs[0]?.style)).size).toBeGreaterThan(3);
 	});

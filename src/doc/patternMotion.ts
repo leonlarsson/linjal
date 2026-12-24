@@ -880,7 +880,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						: kind === "sashiko"
 							? "The stitches are taken out one after another across the cloth, and sewn in again."
 							: kind === "ridgelines"
-								? "Flies on over the land: lines come up at the horizon and pass in front."
+								? variant === "waves"
+									? "Waves run along the lines, each at a pace of its own, and once a loop they're all in step."
+									: "Flies on over the land: lines come up at the horizon and pass in front."
 								: kind === "weave"
 									? "Light passes over the strands, and streaks run along them."
 									: kind === "oneLine"
@@ -904,7 +906,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					: settings.kind === "sashiko"
 						? 12
 						: settings.kind === "ridgelines"
-							? 16
+							? settings.variant === "waves"
+								? 12
+								: 16
 							: settings.kind === "weave"
 								? 8
 								: settings.kind === "oneLine"
