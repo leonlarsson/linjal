@@ -385,7 +385,7 @@ describe("a flight over the land", () => {
 		expect(crests[2]).toBeGreaterThan(crests[1]);
 	});
 
-	it("moves the waves that lie together as one on the picture, and one by its own place", () => {
+	it("moves one wave on the picture, and leaves those that lay where it did", () => {
 		const settings = withLand({}, { variant: "waves" });
 		const list = (from: typeof settings) => {
 			const waves = placedListsOf(from).find(({ id }) => id === "waves");
@@ -395,10 +395,10 @@ describe("a flight over the land", () => {
 			return waves;
 		};
 		const moved = { ...settings, ...list(settings).withMoved("w2", 0.3, 0.7) };
-		expect(new Set(moved.ridgelines.waves.map(({ x, y }) => `${x} ${y}`)).size).toBe(1);
-		for (const item of list(moved).items) {
-			expect(item.x).toBeCloseTo(0.3, 2);
-			expect(item.y).toBeCloseTo(0.7, 2);
+		expect(list(moved).items[1].x).toBeCloseTo(0.3, 2);
+		expect(list(moved).items[1].y).toBeCloseTo(0.7, 2);
+		for (const one of [0, 2]) {
+			expect(moved.ridgelines.waves[one]).toEqual(settings.ridgelines.waves[one]);
 		}
 		const { patch, id } = list(moved).withAdded({ x: 0.7, y: 0.6 });
 		const more = { ...moved, ...patch };
@@ -411,10 +411,8 @@ describe("a flight over the land", () => {
 		const lines = profilesOf({ ...still, height: 0.4 });
 		const rises = lines.map((ys, i) => profilesOf({ ...still, height: 0 })[i][672] - ys[672]);
 		expect(Math.max(...rises)).toBeGreaterThan(20);
-		const alone = { ...more, ...list(more).withMoved(id, 0.6, 0.6) };
-		expect(alone.ridgelines.waves[0]).toEqual(moved.ridgelines.waves[0]);
 		const size = { width: 960, height: 540 };
-		const raised = { ...alone, ...list(alone).withTip?.(id, size, 0.4) };
+		const raised = { ...more, ...list(more).withTip?.(id, size, 0.4) };
 		expect(list(raised).items.at(-1)?.tipIn?.(size)).toBeCloseTo(0.4, 1);
 	});
 

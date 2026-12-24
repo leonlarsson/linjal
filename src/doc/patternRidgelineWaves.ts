@@ -203,17 +203,12 @@ const landPlaceAt = (land: TLand, x: number, y: number) => {
 	};
 };
 
-/**
- * The waves with one put at a place in the picture. Those that lie where it lay go along: they add
- * up to one swell, as the ones a land starts with do.
- */
-export const withWaveAt = (land: TLand, id: string, x: number, y: number): TLineWave[] => {
-	const moved = land.waves.find((one) => one.id === id);
-	const place = landPlaceAt(land, x, y);
-	return land.waves.map((one) =>
-		moved && one.x === moved.x && one.y === moved.y ? { ...one, ...place, isPlaced: true } : one,
-	);
-};
+/** A wave put at a place in the picture. */
+export const withWaveAt = (land: TLand, wave: TLineWave, x: number, y: number): TLineWave => ({
+	...wave,
+	...landPlaceAt(land, x, y),
+	isPlaced: true,
+});
 
 /** A wave with its tip at a height in the picture. */
 export const withWaveTip = (

@@ -3678,7 +3678,8 @@ const placedWavesOf = (settings: TSettings): IPlacedList => {
 			const added = newWave(settings, freeIdIn(waves, "w"), at);
 			return { patch: withThem([...waves, added]), id: added.id };
 		},
-		withMoved: (id, x, y) => withThem(withWaveAt(ridgelines, id, x, y)),
+		withMoved: (id, x, y) =>
+			withThem(waves.map((one) => (one.id === id ? withWaveAt(ridgelines, one, x, y) : one))),
 		without: (id) => withThem(waves.filter((one) => one.id !== id)),
 		tipName: "Height",
 		withTip: (id, size, tip) =>
