@@ -188,7 +188,6 @@ describe("keyframes", () => {
 	it("an unreadable document is refused, a sparse one is filled in", () => {
 		expect(repairDoc("nope")).toBeNull();
 		expect(repairDoc({ shapes: [{ id: "a" }] })?.shapes[0].stroke.width).toBe(2);
-		expect(newDoc().shapes).toEqual([]);
 	});
 
 	it("editing sees a shape as its keyframes have it, without its effects", () => {

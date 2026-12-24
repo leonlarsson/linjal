@@ -42,6 +42,8 @@ import { nuIndustrialIn } from "./patternNuIndustrial";
 import { oneLineIn } from "./patternOneLine";
 import { MOST_SQUARES } from "./patternOneLineCourse";
 import { ONE_LINE_COLORS, withOneLineLook } from "./patternOneLineLooks";
+import { opArtIn } from "./patternOpArt";
+import { opArtLook, withOpArtStyle } from "./patternOpArtLook";
 import {
 	MOTIF_OPTIONS,
 	ownItemName,
@@ -124,6 +126,7 @@ import {
 	HeatSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
+	OpArtSchema,
 	RidgelinesOrbSchema,
 	RidgelinesSchema,
 	SashikoSchema,
@@ -617,6 +620,38 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		moods: MARK_MOODS,
 	},
 	{
+		id: "opArt",
+		name: "Op art",
+		family: "layers",
+		uses: ["size", "angle"],
+		addedIn: 9,
+		sizeHint:
+			"How large a square, a dot or a cube is, or how wide a stripe, where nothing bends it. In a tunnel, halfway out.",
+		variants: [
+			{ value: "checks", label: "Checks" },
+			{ value: "stripes", label: "Stripes" },
+			{ value: "dots", label: "Dots" },
+			{ value: "cubes", label: "Cubes" },
+			{ value: "tunnel", label: "Tunnel" },
+		],
+		cellsPerSquare: 0.5,
+		randomSizes: [28, 60],
+		picture: { size: 8 },
+		startsWith: { angle: 0 },
+		simpleOwn: ["opArt.overallStrength"],
+		// The ground, the ink, then what gathers in the middle of a warp.
+		colorSets: [
+			{ name: "Poster red", colors: ["#f7f3ea", "#111013", "#d8291c"] },
+			{ name: "Black and white", colors: ["#ffffff", "#0b0b0c"] },
+			{ name: "Night red", colors: ["#111013", "#f7f3ea", "#ff4a2b"] },
+			{ name: "Electric", colors: ["#f4f1e8", "#14213d", "#1f5bff", "#00b8a9"] },
+			{ name: "Tangerine", colors: ["#fff4df", "#1d1a3a", "#ff7a00", "#e5127d"] },
+			{ name: "Violet", colors: ["#16122b", "#efeafc", "#8f6bff", "#ff5fa8"] },
+			{ name: "Olive", colors: ["#efe9d2", "#20261c", "#6f7d2a", "#d99a1c"] },
+			{ name: "Teal", colors: ["#071c22", "#e6f4ee", "#19b5a5", "#ffb53b"] },
+		],
+	},
+	{
 		id: "bubbles",
 		simpleAmount: "count",
 		name: "Bubbles",
@@ -937,7 +972,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		name: "Isometric city",
 		family: "layers",
 		uses: ["size", "height", "stray"],
-		addedIn: 9,
+		addedIn: 10,
 		cellsPerSquare: CITY_CELLS,
 		sizeHint: "How wide a plot is. The smaller it is, the more of the city there is to see.",
 		heightName: "Skyline",
@@ -1089,7 +1124,11 @@ export const withVariant = <T extends Omit<TPatternOptions, "box">>(
 	settings: T,
 	variant: string,
 ): T =>
-	settings.kind === "ridgelines" ? withLandStyle(settings, variant) : { ...settings, variant };
+	settings.kind === "ridgelines"
+		? withLandStyle(settings, variant)
+		: settings.kind === "opArt"
+			? withOpArtStyle(settings, variant)
+			: { ...settings, variant };
 
 /** The outline its marks take: the one asked for when its kind offers it, else the kind's first. */
 export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">): TMarkShape => {
@@ -1272,7 +1311,7 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	if (patternKindOf(options.kind).family === "mesh") {
 		return "cells";
 	}
-	if (options.kind === "wash" || options.kind === "dither") {
+	if (options.kind === "wash" || options.kind === "dither" || options.kind === "opArt") {
 		return "none";
 	}
 	if (drawsLines(options)) {
@@ -1423,6 +1462,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	city: CitySchema.parse({}),
 	weave: WeaveSchema.parse({}),
 	oneLine: OneLineSchema.parse({}),
+	opArt: OpArtSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 };
@@ -1605,6 +1645,7 @@ export const randomPattern = (
 		city: CitySchema.parse({}),
 		weave: WeaveSchema.parse({}),
 		oneLine: OneLineSchema.parse({}),
+		opArt: OpArtSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		...(hasLines
@@ -1690,6 +1731,9 @@ const withOwnLook = (
 	if (thrown.kind === "weave") {
 		return withWeaveLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
+	if (thrown.kind === "opArt") {
+		return opArtLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -1717,9 +1761,10 @@ const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T):
 /**
  * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
  * hotspots with what connects them, chosen motifs, a weave's stripes and areas, a land's peaks and
- * valleys, its suns and moons, and a city's places, once one of them was placed or changed, and its
- * lights from beside it and the colors of its peaks where there are several (one is a setting like
- * the rest); and the shapes in a line and the lines beside it, once someone put one there.
+ * valleys, and its suns and moons, once one of them was placed or changed, and its lights from
+ * beside it and the colors of its peaks where there are several (one is a setting like the rest);
+ * a city's places by the same; the shapes in a line and the lines beside it, once someone put one
+ * there; and Op art's warps, tunnels and lights by the same.
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
@@ -1741,6 +1786,7 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		}),
 		...(areas.length > 0 && { areas }),
 	};
+	const { opArt } = from;
 	return {
 		...next,
 		sashiko: { ...next.sashiko, ...(motifs.length > 0 && { motifs }) },
@@ -1760,6 +1806,12 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...next.oneLine,
 			...(focuses.some((one) => one.isPlaced) && { focuses }),
 			...(companions.some((one) => one.isPlaced) && { companions }),
+		},
+		opArt: {
+			...next.opArt,
+			...(opArt.warps.some((one) => one.isPlaced) && { warps: opArt.warps }),
+			...(opArt.tunnels.some((one) => one.isPlaced) && { tunnels: opArt.tunnels }),
+			...(opArt.lights.length > 1 && { lights: opArt.lights }),
 		},
 	};
 };
@@ -2873,6 +2925,7 @@ const OTHERS: Partial<
 	isometricCity: isometricCityIn,
 	weave: weaveIn,
 	oneLine: oneLineIn,
+	opArt: opArtIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -3450,6 +3503,27 @@ const underAll = (
 			settings.ridgelines.orbs.some(({ separation }) => separation !== DEFAULT_SEPARATION),
 			"Separation",
 		],
+		[
+			settings.kind === "opArt" && settings.variant === "tunnel",
+			settings.opArt.tunnels.some(({ tone }) => tone !== 1),
+			"Accent color",
+		],
+		...(
+			[
+				["rim", "Edge"],
+				["tone", "Accent color"],
+				["waveShift", "Wave position"],
+			] as const
+		).map(([key, name]): [boolean, boolean, string] => [
+			settings.kind === "opArt" && settings.opArt.warps.length > 0,
+			settings.opArt.warps.some((warp) => {
+				// Another style may have brought warps of its own.
+				const { warps } = withVariant(start, settings.variant).opArt;
+				const before = warps.find(({ id }) => id === warp.id);
+				return before !== undefined && before[key] !== warp[key];
+			}),
+			name,
+		]),
 		...(
 			[
 				["warpStripes", "Warp stripes"],

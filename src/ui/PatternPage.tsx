@@ -1188,7 +1188,7 @@ const OwnPatternPage = () => {
 		setPicture({ ...picture, settings: next, motion: moved });
 		followMotion(moved);
 	};
-	// Hotspots or orbs placed on the picture itself; it ends when another kind is picked.
+	// Hotspots or orbs placed on the picture itself; it ends when another kind is picked, and with a throw or an example (`PatternSettings`).
 	const [placingIn, setPlacingIn] = useState<IPlacedList["id"] | null>(null);
 	const placedList = grid.enabled
 		? undefined

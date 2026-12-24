@@ -36,6 +36,8 @@ import {
 	withMovingSkyKept,
 	withPreset,
 } from "#/doc/patternMotion";
+import type { TWarp } from "#/doc/patternOpArt";
+import { warpNameOf, withPlacesDealt } from "#/doc/patternOpArtLook";
 import {
 	AREA_SETTINGS,
 	CITY_PLACE_SETTINGS,
@@ -77,6 +79,8 @@ import {
 	type TLineShape,
 	type TOrb,
 	type TOwnSetting,
+	TUNNEL_SETTINGS,
+	WARP_SETTINGS,
 	WEAVE_AREAS_GROUP,
 	WEAVE_STRIPES_GROUP,
 	withOwnScaled,
@@ -255,6 +259,7 @@ const drawKindPicture = (
 				city: DEFAULT_PATTERN.city,
 				weave: DEFAULT_PATTERN.weave,
 				oneLine: DEFAULT_PATTERN.oneLine,
+				opArt: DEFAULT_PATTERN.opArt,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -782,6 +787,8 @@ interface IItemFieldsProps<T extends { id: string }> {
 	settings: TOwnSetting<T>[];
 	/** Why one of them changes nothing because of the rest of the pattern, by its path. */
 	whyOff?: (path: string) => string | null;
+	/** The pattern it's in, which its settings' own reasons may go by. */
+	whole?: TPatternSettings;
 	keyOf: (path: string, name: string) => ReactNode;
 	onChange: (item: T) => void;
 }
@@ -793,6 +800,7 @@ const ItemFields = <T extends { id: string }>({
 	item,
 	settings: all,
 	whyOff,
+	whole,
 	keyOf,
 	onChange,
 }: IItemFieldsProps<T>) => {
@@ -806,7 +814,7 @@ const ItemFields = <T extends { id: string }>({
 				key={one.path}
 				setting={one}
 				value={second ? (held as Record<string, unknown>)[second] : held}
-				off={one.whyOff?.(item) ?? whyOff?.(one.path) ?? null}
+				off={one.whyOff?.(item, whole) ?? whyOff?.(one.path) ?? null}
 				action={keyOf(`${path}.${item.id}.${one.path}`, `${name} ${one.name.toLowerCase()}`)}
 				onChange={(value) =>
 					onChange({ ...item, [first]: second ? { ...held, [second]: value } : value })
@@ -1203,8 +1211,8 @@ interface IPlacedRowsProps<T extends { id: string; isPlaced: boolean }>
 	/** What's said of one after its name. */
 	textOf: (item: T) => string;
 	sampleOf: (item: T) => ReactNode;
-	/** Why one of them changes nothing because of the rest of the pattern, by its path. */
-	whyOff?: (path: string) => string | null;
+	/** The pattern they're in, for settings of theirs that may do nothing because of the rest of it. */
+	whole?: TPatternSettings;
 	onItemsChange: (items: T[]) => void;
 }
 
@@ -1220,7 +1228,7 @@ const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
 	nameOf,
 	textOf,
 	sampleOf,
-	whyOff,
+	whole,
 	keyOf,
 	onChange,
 	onItemsChange,
@@ -1268,7 +1276,7 @@ const PlacedRows = <T extends { id: string; isPlaced: boolean }>({
 								path={path}
 								item={picked}
 								settings={itemSettings.filter((one) => !isFolded || !one.isUnderAll)}
-								whyOff={whyOff}
+								whole={whole}
 								keyOf={keyOf}
 								onChange={(next) => onItemsChange(withItem(items, { ...next, isPlaced: true }))}
 							/>
@@ -1422,12 +1430,93 @@ const LinesBeside = ({
 	);
 };
 
+/** What each kind of warp does to straight lines, small. */
+const WARP_LINES = {
+	Bulge: "M0 2H28M0 6C8 6 9 4 14 4S20 6 28 6M0 10C8 10 9 12 14 12S20 10 28 10M0 14H28",
+	Pinch:
+		"M0 2C9 2 9 6 14 6S19 2 28 2M0 6C9 6 9 7.4 14 7.4S19 6 28 6M0 10C9 10 9 8.6 14 8.6S19 10 28 10M0 14C9 14 9 10 14 10S19 14 28 14",
+	Twirl:
+		"M2 13C10 15 9 1 14 8S18 1 26 3M2 8C8 10 9 5 14 8S20 6 26 8M2 3C10 1 10 15 14 8S18 15 26 13",
+	Roll: "M3 1V15M5 1V15M9 1V15M14 1V15M19 1V15M23 1V15M25 1V15",
+	Fold: "M2 1V15M8 1V15M12 1V15M14 1V15M16 1V15M20 1V15M26 1V15",
+	Wave: "M0 5C4 1 6 1 9.3 5S15 9 18.6 5S25 1 28 5M0 11C4 7 6 7 9.3 11S15 15 18.6 11S25 7 28 11",
+} satisfies Record<ReturnType<typeof warpNameOf>, string>;
+
+const WarpSample = ({ warp, colors }: { warp: TWarp; colors: string[] }) => {
+	const marks = markColorsOf(colors);
+	return (
+		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+				<path
+					d={WARP_LINES[warpNameOf(warp)]}
+					fill="none"
+					stroke={warp.accentStrength > 0 ? rampOf(marks, warp.tone) : marks[0]}
+				/>
+			</svg>
+		</span>
+	);
+};
+
+/** The places where Op art's figure is bent, as a list, and the settings of the one picked. */
+const Warps = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, opArt } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={opArt.warps}
+			path="opArt.warps"
+			itemSettings={WARP_SETTINGS}
+			hint="Bends the figure in one more place. Where warps overlap they bend it together, whichever comes first."
+			nameOf={warpNameOf}
+			textOf={({ strength, size }) =>
+				`${inPercent(Math.abs(strength))}% strong, ${inPercent(size)}% wide`
+			}
+			sampleOf={(warp) => <WarpSample warp={warp} colors={colors} />}
+			whole={settings}
+			onItemsChange={(warps) => rest.onChange({ opArt: { ...opArt, warps } })}
+		/>
+	);
+};
+
+/** Where Op art's tunnels end, as a list, and the place of the one picked. */
+const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, opArt } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={opArt.tunnels}
+			path="opArt.tunnels"
+			itemSettings={TUNNEL_SETTINGS}
+			hint="One more end for the squares to run into. They part between it and the others."
+			nameOf={() => "Tunnel"}
+			textOf={({ twist }) =>
+				twist === 0 ? "straight in" : `twisted ${inPercent(Math.abs(twist))}%`
+			}
+			whole={settings}
+			sampleOf={() => (
+				<span className={styles.hotspotChip} style={{ background: colors[0] }}>
+					<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
+						<path
+							d="M13 8h2M11 8a3 3 0 0 1 6 0a3 3 0 0 1 -6 0M7.5 8a6.5 6.5 0 0 1 13 0a6.5 6.5 0 0 1 -13 0"
+							fill="none"
+							stroke={markColorsOf(colors)[0]}
+						/>
+					</svg>
+				</span>
+			)}
+			onItemsChange={(tunnels) => rest.onChange({ opArt: { ...opArt, tunnels } })}
+		/>
+	);
+};
+
 /** The lists of things placed on the picture that every kind with them shows alike. */
 const PLACED_LISTS = {
 	landforms: Landforms,
 	orbs: Orbs,
 	shapes: LineShapes,
 	cityPlaces: CityPlaces,
+	tunnels: Tunnels,
+	warps: Warps,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -2668,9 +2757,12 @@ export const PatternSettings = ({
 		sent.current = next;
 		onChange(next);
 	};
+	// A throw or an example is a new picture to look at, so placing things on the last one is done.
+	const endPlacing = () => places?.onPlacingIn(null);
 	// A throw is new settings, never keyframes at the playhead: the presets carry over, made again
 	// for them, and of one's own keyframes Remix (`keepsOwn`) keeps those it didn't change.
 	const throwSettings = (thrown: TPatternSettings, keepsOwn = false) => {
+		endPlacing();
 		const next = moves && keepsOwn ? withMovingSkyKept(moves.motion, moves.base, thrown) : thrown;
 		since.current = next;
 		if (moves && moves.motion.tracks.length > 0) {
@@ -2687,6 +2779,7 @@ export const PatternSettings = ({
 			throwSettings(example.settings);
 			return;
 		}
+		endPlacing();
 		moves.onChange(
 			moves.loopLengthOff ? withDuration(example.motion, moves.motion.duration) : example.motion,
 			example.settings,
@@ -2694,7 +2787,10 @@ export const PatternSettings = ({
 		);
 	};
 	const change = (patch: Partial<TPatternSettings>) => setSettings({ ...settings, ...patch });
+	// Where Op art's warps go is the seed's to say, as every other kind's own dealing is.
+	const changeSeed = (seed: number) => setSettings(withPlacesDealt({ ...settings, seed }));
 	const shuffle = () => {
+		endPlacing();
 		const next = shuffled(settings, settings.seed + 1, pictureSize);
 		setSettings(moves ? withMovingSkyKept(moves.motion, settings, next) : next);
 	};
@@ -2850,6 +2946,8 @@ export const PatternSettings = ({
 			: isPenned
 				? "oneLine.nib"
 				: "oneLine.coloring";
+	/** Whether a group has anything to show: not when all of its settings are left out. */
+	const hasShown = ({ settings: all }: IOwnGroup) => all.length === 0 || all.some(isOwnShown);
 	/** What's on in a group, said while it's folded. */
 	const whatIsOnIn = (group: IOwnGroup) =>
 		group.settings
@@ -2926,7 +3024,7 @@ export const PatternSettings = ({
 					throwSettings(startingSettingsOf(settings.kind));
 				}}
 				undo={undo}
-				seed={{ value: settings.seed, onChange: (seed) => change({ seed }), word: seedWord }}
+				seed={{ value: settings.seed, onChange: changeSeed, word: seedWord }}
 				search={{ query, onQuery: setQuery }}
 			/>
 
@@ -3055,11 +3153,15 @@ export const PatternSettings = ({
 
 						{!isAll && placedListIn("shapes", true)}
 
+						{!isAll && placedListIn("tunnels", true)}
+
+						{!isAll && placedListIn("warps", true)}
+
 						{isAll && (
 							<SeedField
 								hint={SEED_HINT}
 								value={settings.seed}
-								onChange={(seed) => change({ seed })}
+								onChange={changeSeed}
 								word={seedWord}
 							/>
 						)}
@@ -3420,75 +3522,100 @@ export const PatternSettings = ({
 						</Group>
 					)}
 
-					{isAll &&
-						ownGroupsOf(kind.id).map((group) => (
-							<Group
-								key={group.id}
-								title={group.title}
-								foldId={group.id}
-								isFolding
-								isOpenAtFirst={!group.isFoldedAtFirst}
-								summary={group.isFoldedAtFirst ? whatIsOnIn(group) : undefined}
-								keywords={group.keywords}
-							>
-								{group.id === "weave-structure" && draftFields}
+					{isAll && listOf("tunnels") && (
+						<Group
+							title={listOf("tunnels")?.names ?? ""}
+							foldId="op-art-tunnels"
+							isFolding
+							keywords="end hole vortex vanishing point center place"
+						>
+							{placedListIn("tunnels")}
+						</Group>
+					)}
 
-								{group.id === WEAVE_STRIPES_GROUP &&
-									(["warp", "weft"] as const).map((way) => (
-										<WeaveStripes
-											key={way}
-											way={way}
+					{isAll && kind.id === "opArt" && (
+						<Group
+							title={listOf("warps")?.names ?? ""}
+							foldId="op-art-warps"
+							isFolding
+							keywords="bulge pinch twirl roll fold wave bend distort swell place"
+						>
+							{placedListIn("warps")}
+						</Group>
+					)}
+
+					{isAll &&
+						ownGroupsOf(kind.id)
+							.filter(hasShown)
+							.map((group) => (
+								<Group
+									key={group.id}
+									title={group.title}
+									foldId={group.id}
+									isFolding
+									isOpenAtFirst={!group.isFoldedAtFirst}
+									summary={group.isFoldedAtFirst ? whatIsOnIn(group) : undefined}
+									keywords={group.keywords}
+								>
+									{group.id === "weave-structure" && draftFields}
+
+									{group.id === WEAVE_STRIPES_GROUP &&
+										(["warp", "weft"] as const).map((way) => (
+											<WeaveStripes
+												key={way}
+												way={way}
+												settings={settings}
+												keyOf={keyOf}
+												mirror={group.settings
+													.filter((one) => isMirrorOf(one.path, way))
+													.map(ownField)}
+												onChange={(weave) => change({ weave: { ...settings.weave, ...weave } })}
+											/>
+										))}
+
+									{group.id === WEAVE_AREAS_GROUP && (
+										<WeaveAreas
 											settings={settings}
 											keyOf={keyOf}
-											mirror={group.settings
-												.filter((one) => isMirrorOf(one.path, way))
-												.map(ownField)}
-											onChange={(weave) => change({ weave: { ...settings.weave, ...weave } })}
+											onChange={(areas) => change({ weave: { ...settings.weave, areas } })}
 										/>
-									))}
+									)}
 
-								{group.id === WEAVE_AREAS_GROUP && (
-									<WeaveAreas
-										settings={settings}
-										keyOf={keyOf}
-										onChange={(areas) => change({ weave: { ...settings.weave, areas } })}
-									/>
-								)}
+									{group.settings
+										.filter(
+											(one) =>
+												!one.ownerPath && isOwnShown(one) && group.id !== WEAVE_STRIPES_GROUP,
+										)
+										.map((one) => {
+											const owned = group.settings.filter(
+												(other) => other.ownerPath === one.path && isOwnShown(other),
+											);
+											const hasAngle = one.path === anglesOwner;
+											return owned.length === 0 && !hasAngle ? (
+												ownField(one)
+											) : (
+												<OwnedFields
+													key={one.path}
+													name={one.name}
+													namePrefix={one.name}
+													owner={ownField(one)}
+												>
+													{owned.map(ownField)}
 
-								{group.settings
-									.filter(
-										(one) => !one.ownerPath && isOwnShown(one) && group.id !== WEAVE_STRIPES_GROUP,
-									)
-									.map((one) => {
-										const owned = group.settings.filter(
-											(other) => other.ownerPath === one.path && isOwnShown(other),
-										);
-										const hasAngle = one.path === anglesOwner;
-										return owned.length === 0 && !hasAngle ? (
-											ownField(one)
-										) : (
-											<OwnedFields
-												key={one.path}
-												name={one.name}
-												namePrefix={one.name}
-												owner={ownField(one)}
-											>
-												{owned.map(ownField)}
+													{hasAngle && angleField}
+												</OwnedFields>
+											);
+										})}
 
-												{hasAngle && angleField}
-											</OwnedFields>
-										);
-									})}
-
-								{group.id === SASHIKO_MOTIFS_GROUP && (
-									<Motifs
-										settings={settings}
-										keyOf={keyOf}
-										onChange={(motifs) => change({ sashiko: { ...settings.sashiko, motifs } })}
-									/>
-								)}
-							</Group>
-						))}
+									{group.id === SASHIKO_MOTIFS_GROUP && (
+										<Motifs
+											settings={settings}
+											keyOf={keyOf}
+											onChange={(motifs) => change({ sashiko: { ...settings.sashiko, motifs } })}
+										/>
+									)}
+								</Group>
+							))}
 
 					{isAll && kind.id === "oneLine" && (
 						<Group

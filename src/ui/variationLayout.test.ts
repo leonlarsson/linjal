@@ -38,7 +38,7 @@ const overlap = (one: IPlaceOnStage, other: IPlaceOnStage) =>
 describe.each(cases)("the six round a %s", (_name, room, picture) => {
 	const { inHand, six, earlier, later } = variationLayout(room, picture);
 
-	it("all fit in the room, words and all, and none is over another", () => {
+	it("all fit in the room, words and all, none over another, the one in hand the largest", () => {
 		for (const place of [inHand, ...six]) {
 			expect(place.left).toBeGreaterThanOrEqual(0);
 			expect(place.left + place.width).toBeLessThanOrEqual(room.width);
@@ -62,13 +62,12 @@ describe.each(cases)("the six round a %s", (_name, room, picture) => {
 				expect(overlap(one, other)).toBe(false);
 			}
 		}
-	});
-
-	it("leave the one in hand clearly the largest, and each in the picture's shape", () => {
+		// The one in hand is clearly the largest, and each has the picture's shape, to a whole px.
 		expect(six).toHaveLength(6);
 		for (const place of six) {
 			expect(inHand.width / place.width).toBeGreaterThan(1.45);
-			expect(place.width / place.height).toBeCloseTo(picture.width / picture.height, 0);
+			const wanted = (place.height * picture.width) / picture.height;
+			expect(Math.abs(place.width - wanted)).toBeLessThan(1 + picture.width / picture.height);
 		}
 	});
 });

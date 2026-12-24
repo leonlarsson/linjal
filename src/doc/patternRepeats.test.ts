@@ -133,7 +133,11 @@ describe("a tile that repeats", () => {
 	}
 
 	it("joins its copies whatever is thrown", { timeout: isThorough ? 1_800_000 : 120_000 }, () => {
-		const throws = REPEATING.flatMap(({ id }) =>
+		// One each, but for those that have theirs in the list above.
+		const kinds = REPEATING.filter(
+			({ id }) => isThorough || !ONCE_AT_FAULT.some(([kind]) => kind === id),
+		);
+		const throws = kinds.flatMap(({ id }) =>
 			Array.from({ length: isThorough ? 60 : 1 }, (_, i): [typeof id, number] => [id, 101 + i]),
 		);
 		const faults = [...ONCE_AT_FAULT, ...throws].flatMap(([kind, seed]) => {

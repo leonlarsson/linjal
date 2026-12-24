@@ -10,8 +10,8 @@ import { Button, Segmented } from "./kit";
 import styles from "./PlaceHandles.module.css";
 
 /**
- * A pattern's hotspots, peaks, orbs, shapes or a city's parks placed by clicking the picture, while
- * the mode for it is on.
+ * A pattern's hotspots, peaks, orbs, shapes, warps or a city's parks placed by clicking the
+ * picture, while the mode for it is on.
  */
 export interface IPlacingOnPicture {
 	list: IPlacedList;

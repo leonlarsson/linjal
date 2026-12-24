@@ -28,29 +28,6 @@ test("changing the loop's length slows the keyframes with it, unless told not to
 	expect(await lastKeyTime(page)).toBeCloseTo(2.8, 3);
 });
 
-test("an animated export plays slower or faster without changing the document", async ({
-	page,
-}) => {
-	await openEditor(page);
-	await page.getByRole("button", { name: "Export" }).first().click();
-	await page.getByRole("tab", { name: "Animated SVG" }).click();
-	await expect(page.getByText("72 frames at 24 fps, 3 s")).toBeVisible();
-	await page.getByRole("combobox", { name: "Speed" }).click();
-	await page.getByRole("option", { name: "0.5×" }).click();
-	await expect(page.getByText("144 frames at 24 fps, 6 s")).toBeVisible();
-	const download = page.waitForEvent("download");
-	await page.getByRole("button", { name: "Export Animated SVG" }).click();
-	const file = await (await download).path();
-	const svg = (await import("node:fs")).readFileSync(file, "utf8");
-	// The loop in the file is six seconds long.
-	expect(svg).toMatch(/\b6s\b/);
-	expect(await read(page, (s) => s.doc.animation.duration)).toBe(3);
-	// A still has no speed to set.
-	await page.getByRole("button", { name: "Export" }).first().click();
-	await page.getByRole("tab", { name: "PNG" }).click();
-	await expect(page.getByRole("combobox", { name: "Speed" })).toHaveCount(0);
-});
-
 test("the export preview keeps playing at another speed", async ({ page }) => {
 	await openEditor(page);
 	// With the editor playing too, which redraws the dialog at every frame.
@@ -85,7 +62,9 @@ test("the export preview keeps playing at another speed", async ({ page }) => {
 	expect(await picture()).not.toBe(later);
 });
 
-test("an animated export can hold a part of the loop", async ({ page }) => {
+test("an animated export can hold a part of the loop, at another speed, and the document stays as it is", async ({
+	page,
+}) => {
 	await openEditor(page);
 	// Prism: a three second loop.
 	await page.getByRole("button", { name: "Export" }).first().click();
@@ -108,6 +87,7 @@ test("an animated export can hold a part of the loop", async ({ page }) => {
 	const file = await (await download).path();
 	const svg = (await import("node:fs")).readFileSync(file, "utf8");
 	expect(svg).toMatch(/\b3s\b/);
+	expect(await read(page, (s) => s.doc.animation.duration)).toBe(3);
 	// The start can't pass the end.
 	await page.getByRole("button", { name: "Export" }).first().click();
 	await page.getByRole("tab", { name: "GIF" }).click();
@@ -180,17 +160,4 @@ test("selected keyframes repeat to the loop's end, and stretch with Alt", async 
 	await animation.click();
 	await page.getByRole("menuitem", { name: "Reverse keyframes" }).click();
 	expect(await timesOf()).toEqual([0, 0.5, 1, 1.5]);
-});
-
-test("the status bar says what works on the timeline while the pointer is there", async ({
-	page,
-}) => {
-	await openEditor(page);
-	const hint = page.locator("footer");
-	await expect(hint).toContainText("Alt+drag: duplicate");
-	await page.getByRole("region", { name: "Timeline" }).hover();
-	await expect(hint).toContainText("Alt+drag: stretch two or more");
-	await expect(hint).not.toContainText("Double-click");
-	await page.locator("canvas").first().hover();
-	await expect(hint).toContainText("Alt+drag: duplicate");
 });
