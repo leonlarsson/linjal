@@ -1,6 +1,7 @@
-import { localBoundsOf, sceneOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/displayList";
 import { applyMatrix, isEmptyBounds, type TVec } from "#/lib/math";
 
+import { sceneShown } from "./shown";
 import type { IEditorState } from "./store";
 
 /**
@@ -31,7 +32,7 @@ export const textBoxHandleOf = (
 	if (selection.editingId !== null || selection.shapeIds.length !== 1) {
 		return null;
 	}
-	const posed = sceneOf(state.doc, state.time).byId.get(selection.shapeIds[0]);
+	const posed = sceneShown(state).byId.get(selection.shapeIds[0]);
 	const text = posed?.base.text;
 	if (!posed || !text || text.onPath || posed.base.isLocked) {
 		return null;
@@ -77,7 +78,7 @@ export const boxWidthAt = (
 	grabOffset: number,
 ): number | null => {
 	const handle = textBoxHandleOf(state);
-	const posed = handle ? sceneOf(state.doc, state.time).byId.get(handle.shapeId) : null;
+	const posed = handle ? sceneShown(state).byId.get(handle.shapeId) : null;
 	const text = posed?.base.text;
 	if (!handle || !posed || !text) {
 		return null;

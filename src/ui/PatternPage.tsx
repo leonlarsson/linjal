@@ -79,6 +79,7 @@ import { copyAsPng } from "#/render/copyPng";
 import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanvas";
 import type { TWantedExport } from "#/render/exportFormat";
 import { exportDoc, fitsInCanvas } from "#/render/exports";
+import type { IPatternLoop } from "#/render/patternLoop";
 import { isHeavy } from "#/render/pictureList";
 import { drawRested, type IPlacing, newRestedDrawing, putMoved } from "#/render/restedDrawing";
 import { drawTiled, type IKeptTile, type ITiling, wholeTile } from "#/render/tiledPicture";
@@ -406,8 +407,8 @@ interface IPreviewProps {
 	controls: ReactNode;
 	/** Play and the playhead, after them, for a pattern that moves. */
 	player?: ReactNode;
-	/** It moves: the picture at each frame of its loop, made in turn and kept (`usePatternList()`). */
-	loop?: IPatternPicture[];
+	/** It moves: its loop, whose frames are made in turn and kept (`usePatternList()`). */
+	loop?: IPatternLoop;
 	isPlaying: boolean;
 	/** Hotspots or orbs are placed on it: a click adds one, and each has a handle. */
 	placing?: IPlacingOnPicture;

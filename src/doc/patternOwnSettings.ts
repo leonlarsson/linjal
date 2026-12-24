@@ -100,9 +100,11 @@ import {
 	MOST_COMPANIONS,
 	MOST_GUILLOCHE,
 	MOST_LANDFORMS,
+	MOST_LINE_WAVES,
 	MOST_ORBS,
 	MOST_PIXEL_THINGS,
 	MOST_RIBBON_PLACES,
+	MOST_RIMS,
 	MOST_SHAPES,
 	MOST_TUNNELS,
 	MOST_WARPS,
@@ -121,6 +123,8 @@ import {
 	RidgelinesLightSchema,
 	RidgelinesOrbSchema,
 	RidgelinesPeakBandSchema,
+	RidgelinesRimSchema,
+	RidgelinesWaveSchema,
 	SashikoHemSchema,
 	SashikoMendsSchema,
 	SashikoMotifSchema,
@@ -1418,6 +1422,8 @@ const noPeakColor = (settings: TSettings) =>
 const noSideLight = ({ ridgelines }: TSettings) =>
 	ridgelines.lights[0]?.strength ? null : "Turn up Side light first.";
 
+const hasNoWaves = ({ variant }: TSettings) => variant !== "waves";
+
 /** Massif and Crater are plains, which only what's put on them rises from. */
 const noLandOfItsOwn = ({ variant }: TSettings) =>
 	isPlain(variant) ? "This land is a plain: only the peaks and valleys on it rise." : null;
@@ -1460,6 +1466,18 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 				thrown: [5, 45],
 				moods: { wild: 1 },
 			}),
+			percent(
+				"ridgelines.waveDrift",
+				"Own pace",
+				"How far each line's waves run at a pace of their own, unlike the lines beside it, as Flow goes: at 0% they all keep in step.",
+				{ isLeftOut: hasNoWaves },
+			),
+			percent(
+				"ridgelines.inStepAt",
+				"In step at",
+				"When in a turn of Flow all lines are in step, their crests in rows through the land.",
+				{ isLeftOut: hasNoWaves, ownerPath: "ridgelines.waveDrift" },
+			),
 		],
 	},
 	{
@@ -1494,6 +1512,12 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 				"Room beside",
 				"How much of the width is left at either end of the lines. At 0% they run off the edges.",
 				{ max: 45 },
+			),
+			percent(
+				"ridgelines.backWidth",
+				"Back width",
+				"How wide the farthest line is beside the nearest: under 100% the land's sides run together towards the back.",
+				{ min: 10 },
 			),
 		],
 	},
@@ -1654,6 +1678,55 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 			},
 		],
 	},
+];
+
+export type TLineWave = TPattern["ridgelines"]["waves"][number];
+export type TRim = TPattern["ridgelines"]["rims"][number];
+
+/** The settings of each wave the lines of a land run in (`ridgelines.waves`). */
+export const LINE_WAVE_SETTINGS: TOwnSetting<TLineWave>[] = [
+	percent("height", "Height", "How high it is against the other waves."),
+	percent(
+		"length",
+		"Length",
+		"How far it is from one crest to the next, as a share of the land's Size.",
+		{ min: 5, max: 400 },
+	),
+	{
+		type: "number",
+		path: "turns",
+		name: "Speed",
+		hint: "How many crests go by in each turn of Flow, a little more or fewer on each line. Below 0, to the left.",
+		min: -120,
+		max: 120,
+		step: 1,
+	},
+	percent(
+		"place",
+		"Middle",
+		"What's in the middle of the land when the lines are in step: a crest at 0%, a trough at 50%.",
+	),
+];
+
+/** The settings of each rim round a land (`ridgelines.rims`). */
+export const RIM_SETTINGS: TOwnSetting<TRim>[] = [
+	{
+		type: "number",
+		path: "width",
+		name: "Width",
+		hint: "How wide it is beside the nearest line, which is 1.",
+		min: 0.1,
+		max: 12,
+		step: 0.1,
+	},
+	percent("offset", "Offset", "How far out from the land it runs.", { max: 30 }),
+	percent(
+		"drop",
+		"Front",
+		"How far down the front of the slab goes, as a share of the picture. At 0% it's flat.",
+	),
+	percent("tone", "Color", "Which color it takes: at 0% the second one, at 100% the last."),
+	percent("opacity", "Opacity", "How strongly it shows.", { min: 1 }),
 ];
 
 export type TLineShape = TPattern["oneLine"]["focuses"][number];
@@ -3606,6 +3679,59 @@ export const companionListOf = ({ oneLine }: TSettings): IItemList => {
 	};
 };
 
+/** The waves the lines of a land run in. */
+export const lineWaveListOf = ({ ridgelines }: TSettings): IItemList => {
+	const { waves } = ridgelines;
+	const withThem = (next: typeof waves) => ({ ridgelines: { ...ridgelines, waves: next } });
+	return {
+		name: "Wave",
+		names: "Waves",
+		items: waves,
+		most: MOST_LINE_WAVES,
+		withAdded: () => {
+			// Finer than the finest there is, and lower and quicker with it.
+			const finest = waves.reduce<TLineWave | null>(
+				(found, one) => (found && found.length <= one.length ? found : one),
+				null,
+			);
+			const added = RidgelinesWaveSchema.parse({
+				id: freeIdIn(waves, "w"),
+				...(finest && {
+					height: keptShare(Math.max(finest.height * 0.6, 0.05)),
+					length: keptShare(Math.max(finest.length * 0.55, 0.05)),
+					turns: clamp(Math.round(finest.turns * 1.4), -60, 60),
+				}),
+				isPlaced: true,
+			});
+			return { patch: withThem([...waves, added]), id: added.id };
+		},
+		without: (id) => withThem(waves.filter((one) => one.id !== id)),
+	};
+};
+
+/** The rims round a land. */
+export const rimListOf = ({ ridgelines }: TSettings): IItemList => {
+	const { rims } = ridgelines;
+	const withThem = (next: typeof rims) => ({ ridgelines: { ...ridgelines, rims: next } });
+	return {
+		name: "Rim",
+		names: "Rims",
+		items: rims,
+		most: MOST_RIMS,
+		withAdded: () => {
+			// Another goes round the last, like it.
+			const last = rims.at(-1);
+			const added = RidgelinesRimSchema.parse({
+				...(last && { ...last, offset: Math.min(last.offset + 0.02, 0.3), drop: 0 }),
+				id: freeIdIn(rims, "r"),
+				isPlaced: true,
+			});
+			return { patch: withThem([...rims, added]), id: added.id };
+		},
+		without: (id) => withThem(rims.filter((one) => one.id !== id)),
+	};
+};
+
 /** What parts of a guilloche can be added, each by its design. */
 type TGuillochePart = TRosette | TRibbon | TBorder | TGuillocheField;
 
@@ -4977,6 +5103,20 @@ export const newArea = ({ variant, weave, size }: TSettings): TWeaveArea => {
 	});
 };
 
+/** Each peak's and valley's where the lines run in waves: how much of it does too. */
+export const WAVED_LANDFORM_SETTINGS: TOwnSetting<TLandform>[] = [
+	...LANDFORM_SETTINGS,
+	percent(
+		"waveShare",
+		"Wave share",
+		"How much of it runs in the lines' waves. At 0% it stands still among them.",
+	),
+];
+
+/** The settings of each peak and valley (`ridgelines.landforms`), the rest being as it is. */
+export const landformSettingsOf = (settings: TSettings) =>
+	hasNoWaves(settings) ? LANDFORM_SETTINGS : WAVED_LANDFORM_SETTINGS;
+
 /** The lists whose items are shown one by one, by where they are: what one is called, and its settings. */
 const ITEM_LISTS: Record<
 	string,
@@ -4993,9 +5133,11 @@ const ITEM_LISTS: Record<
 	"ridgelines.landforms": {
 		item: "Peak",
 		itemOf: (item) => landformNameOf(item as TLandform),
-		settings: LANDFORM_SETTINGS,
+		settings: WAVED_LANDFORM_SETTINGS,
 	},
 	"ridgelines.orbs": { item: "Sun or moon", settings: ORB_SETTINGS },
+	"ridgelines.waves": { item: "Wave", settings: LINE_WAVE_SETTINGS },
+	"ridgelines.rims": { item: "Rim", settings: RIM_SETTINGS },
 	"city.places": {
 		item: "Place",
 		itemOf: (item) => CITY_PLACE_NAMES[(item as TCityPlace).kind],

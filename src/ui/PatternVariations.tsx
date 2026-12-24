@@ -8,6 +8,7 @@ import { singleKeysWork } from "#/editor/persistence";
 import type { INearStep } from "#/editor/pictureHistory";
 import { unlessTyping } from "#/editor/typing";
 import { drawDisplayList } from "#/render/drawCanvas";
+import type { IPatternLoop } from "#/render/patternLoop";
 import { usePatternList } from "#/render/usePatternList";
 import { type IShownVariation, usePatternVariations } from "#/render/usePatternVariations";
 
@@ -138,7 +139,7 @@ const Run = ({ name, steps, places, images, isMoving, onStep }: IRunProps) => {
 interface IPatternVariationsProps {
 	/** The pattern in hand as it's shown now (one that moves, at the playhead), and its loop. */
 	picture: IPatternPicture;
-	loop?: IPatternPicture[];
+	loop?: IPatternLoop;
 	/** Its settings at rest, which the six are variations of. */
 	settings: TPatternSettings;
 	onTake: (settings: TPatternSettings) => void;

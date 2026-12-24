@@ -236,7 +236,10 @@ export const patternPreview = (
 	const outline = place.target === "outline" ? outlineForPattern() : null;
 	return {
 		apply: (doc) => made(doc, options, place, outline, motion),
-		shapeCount: makePattern(options).shapes.length,
+		// Counted when it's asked for: that makes the pattern once more.
+		get shapeCount() {
+			return makePattern(options).shapes.length;
+		},
 	};
 };
 

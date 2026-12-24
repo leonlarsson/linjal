@@ -32,6 +32,7 @@ import {
 	type TVec,
 } from "#/lib/math";
 
+import { sceneShown } from "./shown";
 import { editor, enteredGroupOf, type IEditorState, NO_SELECTION, type TToolId } from "./store";
 import { DEFAULT_SYMMETRY, type INextLine, type ISymmetryOptions } from "./symmetryOptions";
 
@@ -69,7 +70,7 @@ export const symmetryCenterOf = ({
 	toolOptions,
 }: Pick<IEditorState, "doc" | "time" | "toolOptions">): TVec => {
 	const { center, centerShapeId } = toolOptions.symmetry;
-	const shape = centerShapeId ? sceneOf(doc, time).byId.get(centerShapeId) : null;
+	const shape = centerShapeId ? sceneShown({ doc, time }).byId.get(centerShapeId) : null;
 	return shape
 		? applyMatrix(shape.matrix, shape.shape.origin)
 		: (center ?? [doc.width / 2, doc.height / 2]);
@@ -105,7 +106,7 @@ export interface ISymmetryInHand {
  */
 export const symmetryInHand = (state: IEditorState = editor()): ISymmetryInHand | null => {
 	const { editingId } = state.selection;
-	const editing = editingId ? sceneOf(state.doc, state.time).byId.get(editingId) : null;
+	const editing = editingId ? sceneShown(state).byId.get(editingId) : null;
 	const frame = editing?.base.isLocked ? null : frameOfShape(editing);
 	if (editing && frame) {
 		return { frame, into: editing };

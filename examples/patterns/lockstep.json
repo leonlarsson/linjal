@@ -1,0 +1,89 @@
+{
+	"name": "Lockstep",
+	"note": "Sixty cream lines on an orange slab. Each line's waves run at a pace of their own, so they cross and tangle, and once a loop they all fall in step around the middle.",
+	"v": 11,
+	"pattern": {
+		"kind": "ridgelines",
+		"variant": "waves",
+		"seed": 7,
+		"count": 60,
+		"size": 170,
+		"height": 0.22,
+		"stray": 0.3,
+		"lineWidth": 2.6,
+		"colors": [
+			"#e8462b",
+			"#fff3e0"
+		],
+		"ridgelines": {
+			"landforms": [],
+			"orbs": [],
+			"spread": 0.42,
+			"likeness": 0.35,
+			"sharpness": 0.5,
+			"tremble": 0,
+			"depth": 0.38,
+			"roomAbove": 0.2,
+			"roomBelow": 0.17,
+			"roomBeside": 0.13,
+			"backWidth": 0.66,
+			"widthGrowth": 1.2,
+			"colorsBy": "one",
+			"rims": [
+				{
+					"id": "r1",
+					"width": 1.2,
+					"drop": 0.07
+				}
+			],
+			"waveDrift": 0.8,
+			"waves": [
+				{
+					"id": "w1",
+					"height": 0.6,
+					"length": 1,
+					"turns": 24,
+					"place": 0.5
+				},
+				{
+					"id": "w2",
+					"height": 0.25,
+					"length": 0.5,
+					"turns": 48,
+					"place": 0.5
+				},
+				{
+					"id": "w3",
+					"height": 0.1,
+					"length": 0.25,
+					"turns": 96,
+					"place": 0.5
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
