@@ -2,14 +2,16 @@ import { clamp, lerp, TAU } from "#/lib/math";
 
 import {
 	cutField,
+	cutTo,
 	FLICK_LENGTH,
 	HAIR,
-	type ICut,
 	type IField,
 	type IHatch,
 	isCrowdedOut,
+	newCut,
 	slopesOf,
 	smooth,
+	startCut,
 	type THides,
 	type TOnCut,
 	wholeAt,
@@ -120,16 +122,8 @@ const reachOf = (balls: Float64Array) => {
 /** How finely a line is walked, in px. */
 const STEP = 6;
 
-/** A line of a form with nothing on it yet. */
-const cutOf = (line: number) => ({
-	line,
-	xs: [] as number[],
-	ys: [] as number[],
-	widths: [] as number[],
-	depths: [] as number[],
-	alongs: [] as number[],
-	wholes: [] as number[],
-});
+/** The line of a form that's being cut, one after another. */
+const cut = newCut();
 
 /** How far apart the places are at which a form's darkness is asked for, in thicknesses. */
 const SHADE_STEP = 0.13;
@@ -160,9 +154,12 @@ const evenedOver = (
 			return known[k];
 		};
 		return (a: number, b: number) => {
-			const [ga, gb] = [clamp((a - low) / da, 0, wide), clamp((b - left) / db, 0, tall)];
-			const [i, j] = [Math.min(Math.floor(ga), wide - 1), Math.min(Math.floor(gb), tall - 1)];
-			const [ta, tb] = [ga - i, gb - j];
+			const ga = clamp((a - low) / da, 0, wide);
+			const gb = clamp((b - left) / db, 0, tall);
+			const i = Math.min(Math.floor(ga), wide - 1);
+			const j = Math.min(Math.floor(gb), tall - 1);
+			const ta = ga - i;
+			const tb = gb - j;
 			const top = cornerAt(i, j) * (1 - ta) + cornerAt(i + 1, j) * ta;
 			return top * (1 - tb) + (cornerAt(i, j + 1) * (1 - ta) + cornerAt(i + 1, j + 1) * ta) * tb;
 		};
@@ -210,6 +207,7 @@ export const ballForm = (
 			];
 			const side: TPlace3 = [Math.cos(angle), Math.sin(angle), 0];
 			const front = cross(side, axis);
+			const facing = front[2] < -HAIR ? -1 : 1;
 			const darkBy = shadedBy(darkAt);
 			const half = Math.max(Math.ceil((Math.PI * radius) / 2 / hatch.spacing), 3);
 			const apart = Math.PI / 2 / half;
@@ -218,47 +216,43 @@ export const ballForm = (
 				const sin = Math.sin(up);
 				const cos = Math.cos(up);
 				const steps = Math.max(Math.ceil((TAU * radius * cos) / STEP), 12);
-				const cut = cutOf(line);
+				startCut(cut, line);
 				// Started at the back, so the line isn't broken where it's seen.
 				for (let i = 0; i <= steps; i++) {
 					const turn = (TAU * i) / steps;
 					const c = -Math.cos(turn);
 					const s = Math.sin(turn);
-					const facing = front[2] < -HAIR ? -1 : 1;
-					const n: TPlace3 = [0, 0, 0];
-					const along: TPlace3 = [0, 0, 0];
-					const over: TPlace3 = [0, 0, 0];
-					for (let k = 0; k < 3; k++) {
-						const out = side[k] * s + front[k] * c * facing;
-						n[k] = axis[k] * sin + out * cos;
-						along[k] = side[k] * c * -1 - front[k] * s * -facing;
-						over[k] = axis[k] * cos - out * sin;
-					}
-					if (n[2] < -0.05) {
-						cut.xs.push(x + n[0] * radius);
-						cut.ys.push(y + n[1] * radius);
-						cut.depths.push(z + n[2] * radius);
-						cut.widths.push(0);
-						cut.alongs.push(turn * radius * cos);
-						cut.wholes.push(1);
+					// A way out of the ball in the line's own plane, and which way it faces there.
+					const ox = side[0] * s + front[0] * c * facing;
+					const oy = side[1] * s + front[1] * c * facing;
+					const oz = side[2] * s + front[2] * c * facing;
+					const nx = axis[0] * sin + ox * cos;
+					const ny = axis[1] * sin + oy * cos;
+					const nz = axis[2] * sin + oz * cos;
+					const px = x + nx * radius;
+					const py = y + ny * radius;
+					const pz = z + nz * radius;
+					const along = turn * radius * cos;
+					if (nz < -0.05) {
+						cutTo(cut, px, py, 0, pz, along);
 						continue;
 					}
-					const long = Math.hypot(along[0], along[1]) || 1e-6;
-					const between =
-						(Math.abs(along[0] * over[1] - along[1] * over[0]) / long) * apart * radius;
-					const px = x + n[0] * radius;
-					const py = y + n[1] * radius;
-					const pz = z + n[2] * radius;
-					const level = Math.hypot(n[0], n[1]);
-					const off = level > 1e-6 ? Math.acos(clamp(n[2], -1, 1)) / level : 1;
-					cut.xs.push(px);
-					cut.ys.push(py);
-					cut.depths.push(pz);
-					cut.alongs.push(turn * radius * cos);
-					const isOut = isCrowdedOut(hatch.spacing, line, between);
-					const dark = isOut ? 0 : darkBy(n[0] * off, n[1] * off);
-					cut.widths.push(isOut ? 0 : widthAt(hatch, line, between, dark));
-					cut.wholes.push(isOut ? 1 : wholeAt(hatch, dark));
+					// How the line runs on the page, and how the next one lies from it.
+					const alongX = side[0] * c * -1 - front[0] * s * -facing;
+					const alongY = side[1] * c * -1 - front[1] * s * -facing;
+					const overX = axis[0] * cos - ox * sin;
+					const overY = axis[1] * cos - oy * sin;
+					const long = Math.hypot(alongX, alongY) || 1e-6;
+					const between = (Math.abs(alongX * overY - alongY * overX) / long) * apart * radius;
+					if (isCrowdedOut(hatch.spacing, line, between)) {
+						cutTo(cut, px, py, 0, pz, along);
+						continue;
+					}
+					const level = Math.hypot(nx, ny);
+					const off = level > 1e-6 ? Math.acos(clamp(nz, -1, 1)) / level : 1;
+					const dark = darkBy(nx * off, ny * off);
+					const width = widthAt(hatch, line, between, dark);
+					cutTo(cut, px, py, width, pz, along, wholeAt(hatch, dark));
 				}
 				onCut(cut);
 			}
@@ -291,14 +285,14 @@ const lipOf = (mouth: TMouth) => {
 };
 
 /** The inside of an open end: rings that draw together into the dark. */
-const cutMouth = (mouth: TMouth, hatch: IHatch, darkAt: TDarkAt): ICut[] => {
+const cutMouth = (mouth: TMouth, hatch: IHatch, darkAt: TDarkAt, onCut: TOnCut) => {
 	const { at, facing, radius } = mouth;
 	const [a, b] = acrossOf(mouth);
 	const count = Math.max(Math.ceil((radius * 0.9) / hatch.spacing), 3);
 	const steps = Math.max(Math.ceil((TAU * radius) / STEP), 24);
-	return Array.from({ length: count }, (_, line) => {
+	for (let line = 0; line < count; line++) {
 		const deep = line / count;
-		const cut = cutOf(line);
+		startCut(cut, line);
 		const own = radius * (1 - deep * 0.94);
 		for (let i = 0; i <= steps; i++) {
 			const turn = (TAU * i) / steps;
@@ -313,15 +307,11 @@ const cutMouth = (mouth: TMouth, hatch: IHatch, darkAt: TDarkAt): ICut[] => {
 			const wall = darkAt(x, y, z, -n[0], -n[1], -n[2]);
 			const dark = clamp(wall * 0.55 + 0.25 + deep * 0.6, 0, 1);
 			const between = (radius / count) * Math.hypot(n[0], n[1]);
-			cut.xs.push(x);
-			cut.ys.push(y);
-			cut.depths.push(z);
-			cut.alongs.push(turn * own);
-			cut.widths.push(widthAt(hatch, line, between, dark));
-			cut.wholes.push(wholeAt(hatch, dark));
+			const width = widthAt(hatch, line, between, dark);
+			cutTo(cut, x, y, width, z, turn * own, wholeAt(hatch, dark));
 		}
-		return cut;
-	});
+		onCut(cut);
+	}
 };
 
 /** How far to each side of where it faces the viewer a tube's lines are walked, in radians. */
@@ -439,12 +429,11 @@ export const tubeForm = (
 		const t = (along - alongs[i]) / (alongs[i + 1] - alongs[i] || 1);
 		return overs[i] + (overs[i + 1] - overs[i]) * t;
 	};
-	/** A place on it, which way it faces, and how it moves for a step along the tube and round it. */
-	const p = new Float64Array(3);
-	const n = new Float64Array(3);
-	const ahead = new Float64Array(3);
-	const round = new Float64Array(3);
-	const surfaceAt = (along: number, around: number) => {
+	/**
+	 * A place on it, which way it faces, and how it moves over the page for a step along the tube
+	 * and for one round it: three numbers, three, two and two. Says how thick the tube is there.
+	 */
+	const surfaceAt = (along: number, around: number, into: Float64Array) => {
 		const i = stretchAt(clamp(along, 0, whole));
 		const long = alongs[i + 1] - alongs[i] || 1;
 		const t = (along - alongs[i]) / long;
@@ -454,28 +443,40 @@ export const tubeForm = (
 		const sin = Math.sin(around);
 		for (let k = 0; k < 3; k++) {
 			const a = i * 3 + k;
-			const c = cosines[a] + (cosines[a + 3] - cosines[a]) * t;
-			const s = sines[a] + (sines[a + 3] - sines[a]) * t;
+			const byCos = cosines[a + 3] - cosines[a];
+			const bySin = sines[a + 3] - sines[a];
+			const c = cosines[a] + byCos * t;
+			const s = sines[a] + bySin * t;
 			const own = c * cos + s * sin + always[a] + (always[a + 3] - always[a]) * t;
-			const turned =
-				(cosines[a + 3] - cosines[a]) * cos +
-				(sines[a + 3] - sines[a]) * sin +
-				always[a + 3] -
-				always[a];
 			const step = at[a + 3] - at[a];
-			n[k] = own;
-			p[k] = at[a] + step * t + own * radius;
-			ahead[k] = (step + turned * radius + own * thicker) / long;
-			round[k] = (s * cos - c * sin) * radius;
+			into[k] = at[a] + step * t + own * radius;
+			into[3 + k] = own;
+			if (k < 2) {
+				const turned = byCos * cos + bySin * sin + always[a + 3] - always[a];
+				into[6 + k] = (step + turned * radius + own * thicker) / long;
+				into[8 + k] = (s * cos - c * sin) * radius;
+			}
 		}
 		return radius;
 	};
+	/** How much it's turned to the viewer at a place: `surfaceAt()`'s sixth number alone. */
+	const facingAt = (along: number, around: number) => {
+		const i = stretchAt(clamp(along, 0, whole));
+		const t = (along - alongs[i]) / (alongs[i + 1] - alongs[i] || 1);
+		const a = i * 3 + 2;
+		const c = cosines[a] + (cosines[a + 3] - cosines[a]) * t;
+		const s = sines[a] + (sines[a + 3] - sines[a]) * t;
+		return (
+			c * Math.cos(around) + s * Math.sin(around) + always[a] + (always[a + 3] - always[a]) * t
+		);
+	};
+	const place = new Float64Array(10);
 	const shadedBy = evenedOver(
 		[0, whole],
 		[0, TAU],
 		(darkAt, along, around) => {
-			surfaceAt(along, around);
-			return darkAt(p[0], p[1], p[2], n[0], n[1], n[2]);
+			surfaceAt(along, around, place);
+			return darkAt(place[0], place[1], place[2], place[3], place[4], place[5]);
 		},
 		repeats,
 	);
@@ -523,9 +524,9 @@ export const tubeForm = (
 					}
 					// Where it faces neither way: a little off its side where it thickens.
 					const off = Math.acos(clamp(-deepAt(always) / Math.hypot(c, s), -1, 1));
-					surfaceAt(along, Math.atan2(s, c) + side * off);
-					found.places.push([p[0], p[1], p[2] + overAt(along)]);
-					found.facings.push([n[0], n[1], n[2]]);
+					surfaceAt(along, Math.atan2(s, c) + side * off, place);
+					found.places.push([place[0], place[1], place[2] + overAt(along)]);
+					found.facings.push([place[3], place[4], place[5]]);
 				}
 				return found;
 			}),
@@ -563,40 +564,61 @@ export const tubeForm = (
 				return isBack(line) ? names - own : own;
 			};
 			const ends = isClosed ? TURNED_AWAY : TURNED_AWAY_ON_SHELL;
-			const add = (
-				cut: ReturnType<typeof cutOf>,
-				line: number,
-				along: number,
-				around: number,
-				run: number,
-			) => {
-				const radius = surfaceAt(along, around);
-				const facing = n[2];
-				const isAway = facing < ends;
-				let between = 0;
-				if (!isAway) {
-					const tx = round[0] * cos - ahead[0] * sin;
-					const ty = round[1] * cos - ahead[1] * sin;
-					const ox = ahead[0] * cos + round[0] * sin;
-					const oy = ahead[1] * cos + round[1] * sin;
-					between =
-						((Math.abs(tx * oy - ty * ox) / (Math.sqrt(tx * tx + ty * ty) || 1e-9)) * apart) / norm;
-				}
-				cut.xs.push(p[0]);
-				cut.ys.push(p[1]);
+			const on = new Float64Array(10);
+			/** Cuts the line at a place, `dark` as it is there, or lifts it (-1). */
+			const put = (line: number, along: number, around: number, run: number, dark: number) => {
+				const radius = surfaceAt(along, around, on);
+				const facing = on[5];
 				// Where it falls away steeply, a line a hair off its course isn't under what it's on.
 				const steep = hatch.spacing * 0.3 * Math.sqrt(Math.max(1 - facing * facing, 0));
 				const lift = Math.min(steep / Math.max(facing, 0.02), radius * (isClosed ? 0.35 : 0.2));
-				cut.depths.push(p[2] + overAt(along) + lift);
-				cut.alongs.push(run);
-				// Last, since asking how dark it is moves the place on.
-				const isOut = isAway || isCrowdedOut(hatch.spacing, line, between);
-				const dark = isOut ? 0 : darkBy(along, wrapped(around, TAU));
-				// Where it's hardly thicker than its lines are apart, they'd be crumbs.
-				const room = smooth((radius / hatch.spacing - 0.5) / 0.6);
-				const rounded = (0.3 + 0.7 * smooth((facing - ends) / 0.2)) * room;
-				cut.widths.push(isOut ? 0 : widthAt(hatch, line, between, dark) * rounded);
-				cut.wholes.push(isOut ? 1 : wholeAt(hatch, dark));
+				const depth = on[2] + overAt(along) + lift;
+				if (dark >= 0) {
+					const [aheadX, aheadY, roundX, roundY] = [on[6], on[7], on[8], on[9]];
+					const tx = roundX * cos - aheadX * sin;
+					const ty = roundY * cos - aheadY * sin;
+					const ox = aheadX * cos + roundX * sin;
+					const oy = aheadY * cos + roundY * sin;
+					const between =
+						((Math.abs(tx * oy - ty * ox) / (Math.sqrt(tx * tx + ty * ty) || 1e-9)) * apart) / norm;
+					if (!isCrowdedOut(hatch.spacing, line, between)) {
+						// Where it's hardly thicker than its lines are apart, they'd be crumbs.
+						const room = smooth((radius / hatch.spacing - 0.5) / 0.6);
+						const rounded = (0.3 + 0.7 * smooth((facing - ends) / 0.2)) * room;
+						const width = widthAt(hatch, line, between, dark) * rounded;
+						cutTo(cut, on[0], on[1], width, depth, run, wholeAt(hatch, dark));
+						return width > HAIR;
+					}
+				}
+				cutTo(cut, on[0], on[1], 0, depth, run);
+				return false;
+			};
+			// Of a stretch where a line's lifted only the ends say anything, so the others are only
+			// remembered until the next is known: more than half of all places are lifted.
+			let isDown = false;
+			let hasLifted = false;
+			const lifted = new Float64Array(4);
+			const add = (line: number, along: number, around: number, run: number) => {
+				const isAway = facingAt(along, around) < ends;
+				const dark = isAway ? -1 : darkBy(along, wrapped(around, TAU));
+				if (!isDown && dark <= hatch.startsAt) {
+					hasLifted = true;
+					lifted[0] = along;
+					lifted[1] = around;
+					lifted[2] = run;
+					lifted[3] = dark;
+					return;
+				}
+				if (hasLifted) {
+					hasLifted = false;
+					put(line, lifted[0], lifted[1], lifted[2], lifted[3]);
+				}
+				isDown = put(line, along, around, run, dark);
+			};
+			const start = (line: number, flicksRound?: number) => {
+				startCut(cut, line, flicksRound);
+				isDown = false;
+				hasLifted = false;
 			};
 			if (isRound) {
 				// Each line is walked round from every place where it comes to face the viewer.
@@ -620,7 +642,7 @@ export const tubeForm = (
 						// Its flicks come out whole round it, so they stay where they are as it turns.
 						const flick = FLICK_LENGTH * hatch.spacing;
 						const flicksRound = Math.max(Math.round((TAU * radius) / flick), 1);
-						const cut = { ...cutOf(name), flicksRound };
+						start(name, flicksRound);
 						const away = ((isBack(line) ? -flick : flick) * flicksRound) / TAU;
 						for (let step = 0; step <= steps; step++) {
 							const around = facing + SEEN * ((2 * step) / steps - 1);
@@ -628,33 +650,29 @@ export const tubeForm = (
 							if (isClosed || (along >= 0 && along <= whole)) {
 								// Right where it closes is where it begins, not where it ends.
 								const there = isClosed ? wrapped(along + HAIR, whole) - HAIR : along;
-								add(cut, line, there, around, around * away);
+								add(line, there, around, around * away);
 							}
 						}
-						if (cut.xs.length > 1) {
-							onCut(cut);
-						}
+						onCut(cut);
 					}
 				}
 			} else {
 				for (let line = 0; line < Math.abs(across); line++) {
-					const cut = cutOf(line);
+					start(line);
 					let run = 0;
 					let along = 0;
 					while (along < whole) {
 						const radius = radii[stretchAt(along)];
-						add(cut, line, along, (line * apart - along * cos) / sin, run);
+						add(line, along, (line * apart - along * cos) / sin, run);
 						run += STEP;
 						along += Math.max(STEP / radius, whole / 4000);
 					}
-					add(cut, line, whole, (line * apart - whole * cos) / sin, run);
+					add(line, whole, (line * apart - whole * cos) / sin, run);
 					onCut(cut);
 				}
 			}
 			if (mouth && mouth.facing[2] > 0.02) {
-				for (const cut of cutMouth(mouth, hatch, darkAt)) {
-					onCut(cut);
-				}
+				cutMouth(mouth, hatch, darkAt, onCut);
 			}
 		},
 	};
@@ -683,29 +701,55 @@ export const joinedForm = (parts: IForm[]): IForm => {
 /** Into how many squares each way a form's box is parted, to find what's over a place. */
 const PARTS = 36;
 
+/** Which balls are near each square of a form's box: those of one square from `starts` on. */
+interface INear {
+	starts: Int32Array;
+	list: Int32Array;
+	/** Which square a place is in. */
+	squareAt: (x: number, y: number) => number;
+}
+
 /** Which balls reach a place, or come within `spare` of their size or `about` px of it. */
 const nearIn = (
 	balls: Float64Array,
 	{ minX, minY, maxX, maxY }: IForm["reach"],
 	spare: number,
 	about = 0,
-) => {
+): INear => {
 	const [wide, tall] = [(maxX - minX) / PARTS || 1, (maxY - minY) / PARTS || 1];
-	const squares: number[][] = Array.from({ length: PARTS * PARTS }, () => []);
 	const partOf = (at: number, size: number) => clamp(Math.floor(at / size), 0, PARTS - 1);
+	const starts = new Int32Array(PARTS * PARTS + 1);
+	/** From which square to which each ball reaches, across and down. */
+	const spans = new Int32Array(balls.length);
 	for (let i = 0; i < balls.length; i += 4) {
 		const [x, y, r] = [balls[i], balls[i + 1], balls[i + 3] * (1 + spare) + about];
-		for (let row = partOf(y - r - minY, tall); row <= partOf(y + r - minY, tall); row++) {
-			for (
-				let column = partOf(x - r - minX, wide);
-				column <= partOf(x + r - minX, wide);
-				column++
-			) {
-				squares[row * PARTS + column].push(i);
+		spans[i] = partOf(x - r - minX, wide);
+		spans[i + 1] = partOf(x + r - minX, wide);
+		spans[i + 2] = partOf(y - r - minY, tall);
+		spans[i + 3] = partOf(y + r - minY, tall);
+		for (let row = spans[i + 2]; row <= spans[i + 3]; row++) {
+			for (let column = spans[i]; column <= spans[i + 1]; column++) {
+				starts[row * PARTS + column + 1]++;
 			}
 		}
 	}
-	return (x: number, y: number) => squares[partOf(y - minY, tall) * PARTS + partOf(x - minX, wide)];
+	for (let square = 0; square < PARTS * PARTS; square++) {
+		starts[square + 1] += starts[square];
+	}
+	const list = new Int32Array(starts[PARTS * PARTS]);
+	const filled = starts.slice();
+	for (let i = 0; i < balls.length; i += 4) {
+		for (let row = spans[i + 2]; row <= spans[i + 3]; row++) {
+			for (let column = spans[i]; column <= spans[i + 1]; column++) {
+				list[filled[row * PARTS + column]++] = i;
+			}
+		}
+	}
+	return {
+		starts,
+		list,
+		squareAt: (x, y) => partOf(y - minY, tall) * PARTS + partOf(x - minX, wide),
+	};
 };
 
 /** How much of a billow's fall towards its foot its lines follow. */
@@ -803,10 +847,12 @@ export const heapForm = (
 ): IForm => {
 	const balls = foot ? Float64Array.from([...heap, ...laidOn(foot)]) : heap;
 	const reach = reachOf(balls);
-	const ballsNear = nearIn(balls, reach, 0.28);
+	const { starts, list, squareAt } = nearIn(balls, reach, 0.28);
 	const outside = (x: number, y: number) => {
 		let most = -1e6;
-		for (const i of ballsNear(x, y)) {
+		const square = squareAt(x, y);
+		for (let near = starts[square]; near < starts[square + 1]; near++) {
+			const i = list[near];
 			const dx = x - balls[i];
 			const dy = y - balls[i + 1];
 			most = Math.max(most, balls[i + 3] - Math.sqrt(dx * dx + dy * dy));
@@ -815,7 +861,9 @@ export const heapForm = (
 	};
 	const frontAt = (x: number, y: number) => {
 		let most = -1e6;
-		for (const i of ballsNear(x, y)) {
+		const square = squareAt(x, y);
+		for (let near = starts[square]; near < starts[square + 1]; near++) {
+			const i = list[near];
 			const [dx, dy, r] = [x - balls[i], y - balls[i + 1], balls[i + 3]];
 			const left = r * r - dx * dx - dy * dy;
 			if (left > 0) {
@@ -853,7 +901,9 @@ export const heapForm = (
 			let sum = 0;
 			let laid = 0;
 			let highest = 0;
-			for (const i of ballsNear(x, y)) {
+			const square = squareAt(x, y);
+			for (let near = starts[square]; near < starts[square + 1]; near++) {
+				const i = list[near];
 				if (i >= heap.length) {
 					continue;
 				}
@@ -965,25 +1015,22 @@ export const heapForm = (
 				us[k] = (y * cos - x * sin + courses[k]) / hatch.spacing + HAIR;
 				alongs[k] = x * cos + y * sin;
 			}
-			cutField(field, us, darks, alongs, hatch, (cut) => {
-				// As near as its balls are there, which is what hides what's behind.
-				cut.depths = cut.xs.map((x, i) => (cut.widths[i] > 0 ? frontAt(x, cut.ys[i]) : 0));
-				onCut(cut);
-			});
+			// As near as its balls are there, which is what hides what's behind.
+			cutField(field, us, slopesOf(field, us), darks, alongs, hatch, onCut, frontAt);
 		},
 	};
 };
 
-/** So far under something, in px, nobody asks how far. */
-const WELL_UNDER = 6;
-
-/** What one form has in front of a place, or how far its edge is, up to `about` px off. */
+/**
+ * What one form has in front of a place, or how far its edge is, up to `about` px off. By how much
+ * a place is hidden nobody asks, so the first ball that hides it is enough.
+ */
 const coverOf = ({ balls, reach, mouth }: IForm, about: number) => {
 	const minX = reach.minX - about;
 	const minY = reach.minY - about;
 	const maxX = reach.maxX + about;
 	const maxY = reach.maxY + about;
-	const ballsNear = nearIn(balls, { minX, minY, maxX, maxY }, 0, about);
+	const { starts, list, squareAt } = nearIn(balls, { minX, minY, maxX, maxY }, 0, about);
 	/** The balls cut into by the open end, whose own edge isn't the form's. */
 	const byMouth = new Uint8Array(balls.length);
 	for (let i = 0; mouth && i < balls.length; i += 4) {
@@ -997,11 +1044,13 @@ const coverOf = ({ balls, reach, mouth }: IForm, about: number) => {
 			return -1e6;
 		}
 		let most = -1e6;
-		const near = ballsNear(x, y);
-		for (let k = 0; k < near.length && most < WELL_UNDER; k++) {
-			const i = near[k];
+		const square = squareAt(x, y);
+		const end = starts[square + 1];
+		for (let near = starts[square]; near < end; near++) {
+			const i = list[near];
 			const r = balls[i + 3];
-			if (balls[i + 2] + r <= depth - HAIR) {
+			const z = balls[i + 2];
+			if (z + r <= depth - HAIR) {
 				continue;
 			}
 			const dx = x - balls[i];
@@ -1010,18 +1059,18 @@ const coverOf = ({ balls, reach, mouth }: IForm, about: number) => {
 			// An outline lies right on the edge of what it's the outline of, which isn't before it.
 			if (left <= HAIR) {
 				// Beside it, and behind where it turns out of sight.
-				if (balls[i + 2] > depth + r * (slack + 0.1) && !byMouth[i]) {
+				if (z > depth + r * (slack + 0.1) && byMouth[i] === 0) {
 					most = Math.max(most, r - Math.sqrt(dx * dx + dy * dy));
 				}
 				continue;
 			}
 			const inside = r - Math.sqrt(dx * dx + dy * dy);
-			let front = balls[i + 2] + Math.sqrt(left);
+			let front = z + Math.sqrt(left);
 			if (mouth) {
 				const { at, facing, radius } = mouth;
 				const past =
 					(x - at[0]) * facing[0] + (y - at[1]) * facing[1] + (front - at[2]) * facing[2];
-				if (past > 0 && byMouth[i]) {
+				if (past > 0 && byMouth[i] !== 0) {
 					if (facing[2] < 0.02) {
 						continue;
 					}
@@ -1034,6 +1083,9 @@ const coverOf = ({ balls, reach, mouth }: IForm, about: number) => {
 				}
 			}
 			most = Math.max(most, Math.min(front - depth - Math.max(r * slack, 0.05), inside));
+			if (most > 0) {
+				return most;
+			}
 		}
 		return most;
 	};
@@ -1052,7 +1104,7 @@ export const hidesOf = (forms: IForm[], about: number) => {
 	return (but: IForm | null = null, outlined: IForm | null = null): THides =>
 		(x, y, depth) => {
 			let most = -1e6;
-			for (let i = 0; i < covers.length; i++) {
+			for (let i = 0; i < covers.length && most <= 0; i++) {
 				if (forms[i] !== but) {
 					const slack = forms[i] === outlined ? OUTLINE_SLACK : SLACK;
 					most = Math.max(most, covers[i](x, y, depth, slack));

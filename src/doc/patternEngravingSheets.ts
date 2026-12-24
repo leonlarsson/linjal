@@ -11,14 +11,16 @@ import {
 	unitOf,
 } from "./patternEngravingLight";
 import {
+	cutTo,
 	HAIR,
-	type ICut,
 	type IField,
 	type IHatch,
+	newCut,
 	rankOf,
 	slopesOf,
 	softNoise,
 	spanWithin,
+	startCut,
 	type TOnCut,
 	wholeAt,
 	widthAt,
@@ -324,6 +326,8 @@ export const skyOf = (options: TPatternOptions, lights: ILit[]) => {
 /** How far from its middle a light in the sky is left bare, as a share of the shorter side. */
 export const DISK = 0.055;
 
+const rayCut = newCut();
+
 /** Lines out from a light all round, more of them beginning the farther out it is. */
 export const cutRays = (
 	{ box }: TPatternOptions,
@@ -341,17 +345,13 @@ export const cutRays = (
 	for (let line = 0; line < count; line++) {
 		const angle = (TAU * line) / count;
 		const [c, s] = [Math.cos(angle), Math.sin(angle)];
-		const cut = { xs: [], ys: [], widths: [], alongs: [], wholes: [], line } as Required<
-			Pick<ICut, "xs" | "ys" | "widths" | "alongs" | "wholes" | "line">
-		>;
+		startCut(rayCut, line);
 		const add = (far: number) => {
-			const [x, y] = [light.x + c * far, light.y + s * far];
+			const x = light.x + c * far;
+			const y = light.y + s * far;
 			const dark = darkAt(x, y, angle);
-			cut.xs.push(x);
-			cut.ys.push(y);
-			cut.widths.push(widthAt(hatch, line, (far * TAU) / count, dark));
-			cut.wholes.push(wholeAt(hatch, dark));
-			cut.alongs.push(far);
+			const width = widthAt(hatch, line, (far * TAU) / count, dark);
+			cutTo(rayCut, x, y, width, 0, far, wholeAt(hatch, dark));
 		};
 		// Nearer than that its rank is crowded out.
 		const open = (hatch.spacing * count) / (TAU * 2 ** (rankOf(line) + 1));
@@ -366,8 +366,6 @@ export const cutRays = (
 		if (to > from) {
 			add(to);
 		}
-		if (cut.xs.length > 1) {
-			onCut(cut);
-		}
+		onCut(rayCut);
 	}
 };

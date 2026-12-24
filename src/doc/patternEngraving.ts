@@ -1,7 +1,7 @@
 import { lightnessOf } from "#/lib/color";
 import { clamp, degToRad, type IBounds, lerp, seededRandom, TAU } from "#/lib/math";
 
-import { makeEdge, makeGroup, newShape } from "./makers";
+import { makeGroup, newShapeOf } from "./makers";
 import {
 	ballForm,
 	heapForm,
@@ -15,17 +15,20 @@ import {
 import { darkOn, type ILit, litBy, unitOf } from "./patternEngravingLight";
 import {
 	byHand,
+	cutAlong,
 	cutField,
 	DRAWN_IN,
 	HAIR,
-	type ICut,
 	type IHatch,
+	type IInk,
+	type ILine,
 	type IStops,
-	knotsOf,
+	newInk,
 	PER_KNOT,
+	printCut,
+	slopesOf,
 	type THides,
 	type TOnCut,
-	type TRun,
 } from "./patternEngravingLines";
 import { hasSky, movesOf, type TEngravingForm } from "./patternEngravingLook";
 import { horizonOf, seaOf } from "./patternEngravingSea";
@@ -36,7 +39,6 @@ import {
 	type IPatternMade,
 	markColorsOf,
 	middleOf,
-	numberedIds,
 	rampOf,
 	type TPatternOptions,
 	throwOfId,
@@ -54,46 +56,60 @@ import type { TPoint, TShape } from "./schema";
 /** Halves go up, also those a last digit short of one. */
 const hundredths = (value: number) => Math.round(value * 100 + HAIR) / 100 + 0;
 
+/** The ids an ink's points and edges are numbered by: the same from picture to picture. */
+const ids: string[] = [];
+
+const idAt = (number: number) => {
+	while (ids.length <= number) {
+		ids.push(`e${ids.length.toString(36)}`);
+	}
+	return ids[number];
+};
+
 /** Every line of one ink as one shape, each point with its share of the widest line's width. */
-const inkShape = (name: string, runs: TRun[], color: string, box: IBounds) => {
-	const idOf = numberedIds("e");
+const inkShape = (name: string, inks: IInk[], color: string, box: IBounds) => {
 	const points: TPoint[] = [];
 	const edges: TShape["edges"] = [];
 	let widest = 0.1;
-	for (const run of runs) {
-		for (let k = PER_KNOT - 1; k < run.length; k += PER_KNOT) {
-			widest = Math.max(widest, run[k]);
+	for (const { knots, used } of inks) {
+		for (let k = PER_KNOT - 1; k < used; k += PER_KNOT) {
+			widest = Math.max(widest, knots[k]);
 		}
 	}
 	widest = hundredths(widest + 0.005);
-	for (const run of runs) {
-		let before = "";
-		for (let k = 0; k < run.length; k += PER_KNOT) {
-			const id = idOf();
-			points.push({
-				id,
-				x: hundredths(clamp(run[k] + box.minX, box.minX, box.maxX)),
-				y: hundredths(clamp(run[k + 1] + box.minY, box.minY, box.maxY)),
-				isDot: false,
-				cornerRadius: null,
-				widthShare: Math.round(Math.min(run[k + 6] / widest, 1) * 1e4 + HAIR) / 1e4,
-			});
-			if (k > 0) {
-				const last = k - PER_KNOT;
-				edges.push({
-					...makeEdge(
-						before,
-						id,
-						[hundredths(run[last + 2]), hundredths(run[last + 3])],
-						[hundredths(run[k + 4]), hundredths(run[k + 5])],
-					),
-					id: idOf(),
+	let numbered = 0;
+	for (const { knots, ends, lines } of inks) {
+		let k = 0;
+		for (let line = 0; line < lines; line++) {
+			let before = "";
+			for (; k < ends[line]; k += PER_KNOT) {
+				const id = idAt(numbered++);
+				points.push({
+					id,
+					x: hundredths(clamp(knots[k] + box.minX, box.minX, box.maxX)),
+					y: hundredths(clamp(knots[k + 1] + box.minY, box.minY, box.maxY)),
+					isDot: false,
+					cornerRadius: null,
+					widthShare: Math.round(Math.min(knots[k + 6] / widest, 1) * 1e4 + HAIR) / 1e4,
 				});
+				if (before !== "") {
+					const last = k - PER_KNOT;
+					edges.push({
+						id: idAt(numbered++),
+						a: before,
+						b: id,
+						handleA: [hundredths(knots[last + 2]), hundredths(knots[last + 3])],
+						handleB: [hundredths(knots[k + 4]), hundredths(knots[k + 5])],
+						color: null,
+						width: null,
+						isHidden: false,
+					});
+				}
+				before = id;
 			}
-			before = id;
 		}
 	}
-	return newShape({
+	return newShapeOf({
 		name,
 		points,
 		edges,
@@ -326,7 +342,7 @@ const softened = (darkAt: TDarkAt, { minY, maxY }: IForm["reach"], flatness: num
 			};
 
 /** A light in the sky, as rings that all but touch. */
-const diskOf = (x: number, y: number, radius: number, size: number): ICut[] => {
+const diskOf = (x: number, y: number, radius: number, size: number): ILine[] => {
 	const count = Math.max(Math.round((radius * 0.9) / (size * 0.5)), 3);
 	const apart = (radius * 0.9) / count;
 	return Array.from({ length: count }, (_, ring) => {
@@ -412,16 +428,16 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 		// Lifted a little, or in a pale ink they'd only be half lit against the cloth.
 		return isPale ? (...at) => 1 - darkAt(...at) ** 1.35 : darkAt;
 	});
-	const layers: { name: string; color: string; runs: TRun[] }[] = [];
+	const layers: { name: string; color: string; ink: IInk }[] = [];
 	/** Where lines of an ink are gathered. */
 	const layerOf = (name: string, color: string) => {
 		const known = layers.find((one) => one.name === name && one.color === color);
 		if (known) {
-			return known.runs;
+			return known.ink;
 		}
-		const runs: TRun[] = [];
-		layers.push({ name, color, runs });
-		return runs;
+		const ink = newInk();
+		layers.push({ name, color, ink });
+		return ink;
 	};
 	const waver = byHand(engraving.handStrength, size, seed, box);
 	engraving.hatches.forEach((hatch, i) => {
@@ -440,26 +456,16 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 			shortest = 0,
 			thins?: IStops["thins"],
 		): TOnCut => {
-			const runs = layerOf(name, rampOf(marks, hatch.tone || tone));
-			const dx = hatch.shiftX * size;
-			const dy = hatch.shiftY * size;
-			// Nothing's cut past the edge of the page, wherever the plate is laid.
-			const ends: THides = (x, y, z) => {
-				const off = Math.max(-x - dx, x + dx - box.maxX, -y - dy, y + dy - box.maxY) - HAIR;
-				return off > 0 || !ownEnds ? off : Math.max(off, ownEnds(x, y, z));
+			const ink = layerOf(name, rampOf(marks, hatch.tone || tone));
+			const plate = {
+				shiftX: hatch.shiftX * size,
+				shiftY: hatch.shiftY * size,
+				width: box.maxX,
+				height: box.maxY,
 			};
-			const stops = { hides, ends, thins, waver };
+			const stops: IStops = { hides, plate, ends: ownEnds, thins, waver };
 			const lengths = { spacing: cutWith.spacing, longest, shortest };
-			return (cut) => {
-				for (const run of knotsOf(cut, stops, lengths)) {
-					// A plate laid a little off takes everything on it along.
-					for (let k = 0; k < run.length; k += PER_KNOT) {
-						run[k] += dx;
-						run[k + 1] += dy;
-					}
-					runs.push(run);
-				}
-			};
+			return (cut) => printCut(ink, cut, stops, lengths);
 		};
 		if (sheet) {
 			const { field, heights, darks } = sheet;
@@ -473,7 +479,15 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 				us[k] = (y * c - x * s + heights[k] * engraving.bend) / cutWith.spacing + LAID_AT;
 				alongs[k] = x * c + y * s;
 			}
-			cutField(field, us, darks, alongs, cutWith, onto(forms.length > 0 ? hidden() : null, 0));
+			cutField(
+				field,
+				us,
+				slopesOf(field, us),
+				darks,
+				alongs,
+				cutWith,
+				onto(forms.length > 0 ? hidden() : null, 0),
+			);
 		}
 		if (sea) {
 			const others = forms.length > 0 ? hidden() : null;
@@ -484,7 +498,7 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 				const wide = engraving.outlineStrength * size * (isPale ? 0.16 : 0.3);
 				const crested = onto(others, 0);
 				for (const cut of sea.crests) {
-					crested({ ...cut, widths: cut.widths.map((width) => width * wide) });
+					cutAlong(cut, crested, wide);
 				}
 			}
 		}
@@ -503,12 +517,13 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 		if (isOutdoors && isPale && i === 0) {
 			for (const { x, y } of lights) {
 				const others = forms.length > 0 ? hidden() : null;
-				diskOf(x, y, DISK * unit, size).forEach(
-					onto(
-						(...at) => Math.max(others?.(...at) ?? -1e6, sea ? at[1] - sea.topAt(at[0]) : -1e6),
-						0,
-					),
+				const ringed = onto(
+					(...at) => Math.max(others?.(...at) ?? -1e6, sea ? at[1] - sea.topAt(at[0]) : -1e6),
+					0,
 				);
+				for (const ring of diskOf(x, y, DISK * unit, size)) {
+					cutAlong(ring, ringed);
+				}
 			}
 		}
 		items.forEach((one, k) => {
@@ -524,7 +539,7 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 			const outlined = onto(hidden(isOutside ? form : null, form), one.tone, null, size, DRAWN_IN);
 			for (const { places, facings, swells } of form.edges()) {
 				const widest = engraving.outlineStrength * size;
-				outlined({
+				const outline = {
 					xs: places.map(([x]) => x),
 					ys: places.map(([, y]) => y),
 					depths: places.map(([, , z]) => z + 0.5),
@@ -534,15 +549,16 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 							(swells?.[at] ?? 1) *
 							outlineAt(inked(shadeOn(lights, x, y, z, facings[at]))),
 					),
-				});
+				};
+				cutAlong(outline, outlined);
 			}
 		});
 	});
 	return {
 		shapes: [
 			backdropOf(asked, group.id),
-			...layers.map(({ name, color, runs }) => ({
-				...inkShape(name, runs, color, asked.box),
+			...layers.map(({ name, color, ink }) => ({
+				...inkShape(name, [ink], color, asked.box),
 				groupId: group.id,
 			})),
 		],

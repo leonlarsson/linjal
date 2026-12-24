@@ -2,14 +2,17 @@ import { clamp, degToRad, lerp, TAU } from "#/lib/math";
 
 import { type ILit, tonedBy, unitOf } from "./patternEngravingLight";
 import {
+	cutTo,
 	HAIR,
-	type ICut,
 	type IHatch,
+	type ILine,
 	isCrowdedOut,
+	newCut,
 	rankOf,
 	smooth,
 	softNoise,
 	spanWithin,
+	startCut,
 	type THides,
 	type TOnCut,
 	wholeAt,
@@ -29,11 +32,13 @@ export interface ISea {
 	/** Its lines, an angle (radians) from level. Their depth is where they'd be on flat water. */
 	cut: (hatch: IHatch, angle: number, onCut: TOnCut) => void;
 	/** The tops of its waves, wherever they stand before what's behind them. */
-	crests: ICut[];
+	crests: ILine[];
 	hides: THides;
 	/** Where it begins at a place across the page. */
 	topAt: (x: number) => number;
 }
+
+const seaCut = newCut();
 
 /** Where the sea begins, down the page. */
 export const horizonOf = ({ box, variant, engraving }: TPatternOptions) =>
@@ -300,18 +305,10 @@ export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean)
 			const level = line * apart;
 			// Only where the water spreads it out enough for it to be drawn at all.
 			const least = hatch.spacing / (apart * 2 ** (rankOf(line) + 1));
-			let xs: number[] = [];
-			let ys: number[] = [];
-			let widths: number[] = [];
-			let depths: number[] = [];
-			let alongs: number[] = [];
-			let wholes: number[] = [];
+			startCut(seaCut, line);
 			const end = () => {
-				if (xs.length > 1) {
-					onCut({ line, xs, ys, widths, depths, alongs, wholes });
-				}
-				[xs, ys, widths] = [[], [], []];
-				[depths, alongs, wholes] = [[], [], []];
+				onCut(seaCut);
+				startCut(seaCut, line);
 			};
 			const [from, last] = spanWithin([
 				[-level * s, c, 0, right],
@@ -341,12 +338,8 @@ export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean)
 				// What crosses the water's own lines is laid only where it's seen from high enough.
 				const seen = Math.abs(s) < 0.2 ? 1 : smooth((falls - 0.35) / 0.5);
 				const dark = isOut ? 0 : evenedBy(darks) * seen;
-				xs.push(x + box.minX);
-				ys.push(y);
-				depths.push(flat);
-				alongs.push(run);
-				widths.push(isOut ? 0 : widthAt(hatch, line, between, dark));
-				wholes.push(isOut ? 1 : wholeAt(hatch, dark));
+				const width = isOut ? 0 : widthAt(hatch, line, between, dark);
+				cutTo(seaCut, x + box.minX, y, width, flat, run, isOut ? 1 : wholeAt(hatch, dark));
 			}
 			end();
 		}
@@ -374,8 +367,8 @@ interface IWater {
  * behind them, joined to those beside them. As wide as there's much behind it (0 to 1), so one
  * grows from nothing as a wave comes to stand before another.
  */
-const crestsOf = ({ places, fronts, columns, rows, wide, deep, minX }: IWater): ICut[] => {
-	type TChain = Required<Pick<ICut, "xs" | "ys" | "widths" | "depths">>;
+const crestsOf = ({ places, fronts, columns, rows, wide, deep, minX }: IWater): ILine[] => {
+	type TChain = Required<ILine>;
 	const done: TChain[] = [];
 	let open: TChain[] = [];
 	for (let column = 0; column < columns; column++) {
