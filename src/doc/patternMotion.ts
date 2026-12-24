@@ -3,6 +3,7 @@ import { z } from "zod";
 import { readPath, settingOfProperty, writePath } from "./animatable";
 import { lampsOf } from "./finishSettings";
 import { newId } from "./ids";
+import { movesOf } from "./patternEngravingLook";
 import { MOST_SQUARES } from "./patternOneLineCourse";
 import { hasLife } from "./patternPixelDealt";
 import { isRepeating, whyNoGrowing, whyNoTurning } from "./patternRepeats";
@@ -569,6 +570,14 @@ const outAndBackOf = (track: TPatternTrack, duration: number) => {
 const usesOf = (settings: TSettings) => patternKindOf(settings.kind).uses;
 
 /** The kinds whose lines and land come from the noise that Drift moves. */
+/** What moves in an engraving as it flows, and in how many seconds it's back, by its style. */
+const ENGRAVING_FLOWS: Record<ReturnType<typeof movesOf>, { hint: string; seconds: number }> = {
+	light: { hint: "The light is carried all the way round, and the shadows swing.", seconds: 16 },
+	forms: { hint: "What stands there turns, and the light stays.", seconds: 16 },
+	cloth: { hint: "The cloth moves in its folds.", seconds: 12 },
+	sky: { hint: "Rays go round the light, and the swell rolls in.", seconds: 20 },
+};
+
 const DRIFTING = ["contours", "flow", "heatmap", "dither", "oneLine"];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
@@ -618,9 +627,15 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Pulses or Twinkle first.";
 	}
 	if (
-		["nuIndustrial", "sashiko", "ridgelines", "isometricCity", "opArt", "guilloche"].includes(
-			settings.kind,
-		)
+		[
+			"nuIndustrial",
+			"sashiko",
+			"ridgelines",
+			"isometricCity",
+			"opArt",
+			"guilloche",
+			"engraving",
+		].includes(settings.kind)
 	) {
 		return null;
 	}
@@ -642,7 +657,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land and Guilloche flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche and Engraving flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -939,7 +954,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 													? "Water glints, clouds drift, stars twinkle, and birds and rain go by."
 													: kind === "guilloche"
 														? "The lines slide along their waves, neighboring rings against each other, and light passes over them."
-														: "Its ripples, stripes or light travel on.",
+														: kind === "engraving"
+															? ENGRAVING_FLOWS[movesOf(variant)].hint
+															: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
@@ -965,7 +982,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 													(settings.opArt.inksBy === "turn"
 														? Math.max(settings.colors.length - 1, 1)
 														: 1)
-												: null,
+												: settings.kind === "engraving"
+													? ENGRAVING_FLOWS[movesOf(settings.variant)].seconds
+													: null,
 			whyOff: whyNoFlow,
 		},
 		1,

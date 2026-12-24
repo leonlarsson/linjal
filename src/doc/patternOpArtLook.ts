@@ -1,6 +1,7 @@
 import { lightnessOf } from "#/lib/color";
 import { clamp, mod, seededRandom, type TVec } from "#/lib/math";
 
+import { withEngravingDealt } from "./patternEngravingLook";
 import type { TWarp } from "./patternOpArt";
 import type { TPatternOptions } from "./patternParts";
 import { OpArtSchema, OpArtTunnelSchema, OpArtWarpSchema } from "./schema";
@@ -125,10 +126,13 @@ const PLACES_TRIED = 14;
 
 /**
  * An Op art picture's warps and tunnels at places its seed gives, but for those someone placed,
- * each the best of a few for keeping clear of the rest.
+ * each the best of a few for keeping clear of the rest; and what an Engraving is of the same way.
  */
 export const withPlacesDealt = <T extends TThrown>(settings: T): T => {
 	const { kind, variant, seed, opArt } = settings;
+	if (kind === "engraving") {
+		return withEngravingDealt(settings);
+	}
 	if (kind !== "opArt") {
 		return settings;
 	}
@@ -169,24 +173,25 @@ export const withPlacesDealt = <T extends TThrown>(settings: T): T => {
 /** How large it's drawn from its middle, as a share of its reach: where its handle is. */
 const HANDLE_AT = 0.5;
 
-/** Where a warp's handle for its size is, down a picture of a size: towards where there's room. */
-export const warpTipIn = (
-	{ y, size }: TWarp,
+/** Where a warp's handle for its size is, or an Engraving's thing's, down a picture of a size: towards where there's room. */
+export const sizeTipIn = (
+	{ y, size }: { y: number; size: number },
 	{ width, height }: { width: number; height: number },
 ) => {
 	const off = (HANDLE_AT * size * Math.min(width, height)) / 2 / height;
 	return y < 0.5 ? y + off : y - off;
 };
 
-/** A warp whose handle was dragged there. */
-export const withWarpTip = (
-	warp: TWarp,
+/** One whose handle was dragged there, no smaller or larger than it can be. */
+export const withSizeTip = <T extends { y: number; size: number; isPlaced: boolean }>(
+	one: T,
 	{ width, height }: { width: number; height: number },
 	tip: number,
-): TWarp => {
-	const reach = (Math.abs(tip - warp.y) * height) / HANDLE_AT;
-	const size = clamp(hundredths((reach * 2) / Math.min(width, height)), 0.05, 3);
-	return { ...warp, size, isPlaced: true };
+	[least, most]: [number, number],
+): T => {
+	const reach = (Math.abs(tip - one.y) * height) / HANDLE_AT;
+	const size = clamp(hundredths((reach * 2) / Math.min(width, height)), least, most);
+	return { ...one, size, isPlaced: true };
 };
 
 type TThrown = Omit<TPatternOptions, "box">;

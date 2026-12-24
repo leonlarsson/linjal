@@ -27,6 +27,8 @@ import { cityLook } from "./patternCityPlaces";
 import { CITY_LISTS, type ICityItem, type TCityList } from "./patternCityThings";
 import { listedMotifs, threadsOn } from "./patternCloth";
 import { ditherIn } from "./patternDither";
+import { engravingIn } from "./patternEngraving";
+import { engravingLook, PICTURED_ENGRAVING, withEngravingStyle } from "./patternEngravingLook";
 import { guillocheIn } from "./patternGuilloche";
 import {
 	guillocheLook,
@@ -143,6 +145,7 @@ import {
 import {
 	CitySchema,
 	DitherSchema,
+	EngravingSchema,
 	FacetsSchema,
 	GuillocheSchema,
 	HeatSchema,
@@ -304,7 +307,9 @@ export interface IPatternKind {
 	randomSizes: [number, number];
 	randomCounts?: [number, number];
 	/** Its size and count in its small picture where it's picked, and how wide its lines may be there. */
-	picture: { size: number; count?: number; lineWidth?: number };
+	picture: { size: number; count?: number; lineWidth?: number } & Partial<
+		Pick<TPatternOptions, "engraving">
+	>;
 	/**
 	 * The one amount the Simple settings show (`simpleSettingsOf()`): its size, or how many there
 	 * are where that's what tells one from another. Left out, its size if it has one.
@@ -318,6 +323,8 @@ export interface IPatternKind {
 	mostColors?: number;
 	/** What its size goes between in its slider, where that isn't what any kind's does. */
 	sizeRange?: [number, number];
+	/** The steps its Size field goes in, where a whole px is a large one. */
+	sizeStep?: number;
 	/**
 	 * Colors made for it, the first its ground: the panel offers them before the sets any kind
 	 * takes, Reset starts from the first, and a random one is thrown in them oftener than not.
@@ -1181,6 +1188,41 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "One ink", colors: ["#f5f3ec", "#1b2a41"] },
 		],
 	},
+	{
+		id: "engraving",
+		name: "Engraving",
+		family: "lines",
+		uses: ["size"],
+		addedIn: 13,
+		sizeHint: "How far apart the lines are.",
+		variants: [
+			{ value: "spheres", label: "Spheres" },
+			{ value: "drapery", label: "Drapery" },
+			{ value: "shells", label: "Shells" },
+			{ value: "knots", label: "Knots" },
+			{ value: "rings", label: "Rings" },
+			{ value: "clouds", label: "Clouds" },
+			{ value: "sea", label: "Sea" },
+		],
+		randomSizes: [7, 11],
+		sizeRange: [4, 40],
+		sizeStep: 0.5,
+		// One ball is what can be read so small.
+		picture: { size: 4.4, engraving: PICTURED_ENGRAVING },
+		simpleOwn: ["engraving.lineStrength"],
+		// The paper, the ink, then a second one for the shadows.
+		colorSets: [
+			{ name: "Ink on paper", colors: ["#f6f1e4", "#1b1a1d"] },
+			{ name: "Blue plate", colors: ["#f3efe2", "#14285a", "#c2402b"] },
+			{ name: "Pale ink", colors: ["#10151f", "#e9e2cf"] },
+			{ name: "Bottle green", colors: ["#eff0e0", "#123d2e"] },
+			{ name: "Umber", colors: ["#f1e6d0", "#3b2418", "#a5502a"] },
+			{ name: "Oxblood", colors: ["#f4ead9", "#5c1220"] },
+			{ name: "Copper", colors: ["#1a1210", "#f0b48a"] },
+			{ name: "Gunmetal", colors: ["#e3e7ea", "#1c2836", "#2f7f93"] },
+			{ name: "Night blue", colors: ["#0d1b33", "#f0e6c8", "#7fb0d8"] },
+		],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -1243,7 +1285,9 @@ export const withVariant = <T extends Omit<TPatternOptions, "box">>(
 			? withOpArtStyle(settings, variant)
 			: settings.kind === "guilloche"
 				? withGuillocheStyle(settings, variant)
-				: { ...settings, variant };
+				: settings.kind === "engraving"
+					? withEngravingStyle(settings, variant)
+					: { ...settings, variant };
 
 /** The outline its marks take: the one asked for when its kind offers it, else the kind's first. */
 export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">): TMarkShape => {
@@ -1436,7 +1480,8 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	if (patternKindOf(options.kind).family === "mesh") {
 		return "cells";
 	}
-	if (["wash", "dither", "opArt", "pixelLand"].includes(options.kind)) {
+	// An Engraving's are cut to its light, each its own width.
+	if (["wash", "dither", "opArt", "pixelLand", "engraving"].includes(options.kind)) {
 		return "none";
 	}
 	if (drawsLines(options)) {
@@ -1592,6 +1637,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	opArt: OpArtSchema.parse({}),
 	pixelLand: PixelLandSchema.parse({}),
 	guilloche: GuillocheSchema.parse(partsOfStyle("banknote")),
+	engraving: EngravingSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -1778,6 +1824,7 @@ export const randomPattern = (
 		opArt: OpArtSchema.parse({}),
 		pixelLand: PixelLandSchema.parse({}),
 		guilloche: DEFAULT_PATTERN.guilloche,
+		engraving: EngravingSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -1874,6 +1921,9 @@ const withOwnLook = (
 	if (thrown.kind === "guilloche") {
 		return guillocheLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
+	if (thrown.kind === "engraving") {
+		return engravingLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -1909,7 +1959,8 @@ const CITY_LIST_KEYS = Object.keys(CITY_LISTS) as TCityList[];
  * a city's places, trees, traffic, lights, clouds and color sets by the same; the shapes in a line
  * and the lines beside it, once someone put one there; Op art's warps, tunnels and lights by the
  * same; what's in a Pixel land, once somebody took hold of it; and all of a guilloche's parts, with
- * the style they're of.
+ * the style they're of. An Engraving's things, lights, folds and layings of lines are kept as Op
+ * art's are.
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
@@ -1931,9 +1982,10 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		}),
 		...(areas.length > 0 && { areas }),
 	};
-	const { opArt } = from;
+	const { opArt, engraving } = from;
 	// A guilloche is composed as one: once a part of it is someone's own, it stays whole.
 	const isComposed = from.kind === "guilloche" && hasPlacedParts(from.guilloche);
+	const { forms, lights: lamps, hatches, folds } = engraving;
 	return {
 		...next,
 		...(isComposed && { variant: from.variant, guilloche: from.guilloche }),
@@ -1974,6 +2026,13 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		pixelLand: {
 			...next.pixelLand,
 			...(!from.pixelLand.dealsThings && { dealsThings: false, things: from.pixelLand.things }),
+		},
+		engraving: {
+			...next.engraving,
+			...(forms.some((one) => one.isPlaced) && { forms }),
+			...(lamps.some((one) => one.isPlaced) && { lights: lamps }),
+			...(hatches.some((one) => one.isPlaced) && { hatches }),
+			...(folds.some((one) => one.isPlaced) && { folds }),
 		},
 	};
 };
@@ -3105,6 +3164,7 @@ const OTHERS: Partial<
 	opArt: opArtIn,
 	pixelLand: pixelLandIn,
 	guilloche: guillocheIn,
+	engraving: engravingIn,
 };
 
 type TBox = TPatternOptions["box"];

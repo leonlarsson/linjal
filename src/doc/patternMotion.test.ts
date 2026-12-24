@@ -411,6 +411,7 @@ describe("patterns that move", () => {
 							specks: [{ ...start.heat.specks[0], count: 40 }],
 						},
 						...(kind.id === "ridgelines" && { count: 6 }),
+						...(kind.id === "engraving" && { size: 16 }),
 						...change,
 					} as TPattern;
 					const drawnAt = (angle: number) =>

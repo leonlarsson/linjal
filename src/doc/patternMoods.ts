@@ -140,8 +140,8 @@ const partBetween = (
 	};
 };
 
-/** The smallest and largest sizes the size field has. */
-const SIZE_LIMITS = [6, 300];
+/** The smallest and largest sizes the size field has, for a kind with no range of its own. */
+const SIZE_LIMITS: [number, number] = [6, 300];
 /** How far off the middle a pattern's center goes, how far its rays curl, and how far it's turned. */
 const WILD_CENTER = 0.3;
 const WILD_TWIST = 0.9;
@@ -176,13 +176,14 @@ const partOf = (
 	switch (setting) {
 		case "size": {
 			const [smallest, largest] = kind.randomSizes;
-			const finest = Math.max(smallest * 0.75, SIZE_LIMITS[0], finestSizeIn(kind.id, picture));
+			const [least, limit] = kind.sizeRange ?? SIZE_LIMITS;
+			const finest = Math.max(smallest * 0.75, least, finestSizeIn(kind.id, picture));
 			return partBetween(
 				settings.size,
-				[finest, Math.max(Math.min(largest * 1.7, SIZE_LIMITS[1]), finest * 1.5)],
+				[finest, Math.max(Math.min(largest * 1.7, limit), finest * 1.5)],
 				way,
 				2,
-				(to, size) => ({ ...to, size: Math.max(Math.round(size), SIZE_LIMITS[0]) }),
+				(to, size) => ({ ...to, size: Math.max(Math.round(size), least) }),
 				true,
 			);
 		}
