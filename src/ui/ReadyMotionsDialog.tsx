@@ -96,7 +96,8 @@ const Tile = ({ info, isPicked, whyOff, scroller, canvas, onNear, onPick }: ITil
 			data-motion={info.id}
 			aria-pressed={isPicked}
 			aria-disabled={whyOff !== null || undefined}
-			aria-label={`${info.name}: ${whyOff ?? info.hint}`}
+			aria-label={info.name}
+			aria-description={whyOff ?? info.hint}
 			onClick={() => {
 				if (whyOff === null) {
 					onPick();
@@ -339,9 +340,10 @@ const ReadyMotionsForm = ({ onClose }: { onClose: () => void }) => {
 			}),
 			width: Math.round(TILE_WIDTH * ratio),
 			height: Math.round(TILE_HEIGHT * ratio),
-			isStill: isCalm,
+			// Pause holds the small pictures still too.
+			isStill: isCalm || !isPlaying,
 		}),
-		[doc, found, order, partsBy, amount, ratio, isCalm],
+		[doc, found, order, partsBy, amount, ratio, isCalm, isPlaying],
 	);
 	const isChanging = inPlaceOf.length > 0;
 	return (

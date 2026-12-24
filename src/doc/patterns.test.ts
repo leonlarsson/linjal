@@ -401,9 +401,12 @@ describe("patterns", () => {
 		const own = PATTERN_KINDS.flatMap(({ colorSets = [] }) => colorSets);
 		const names = [...PATTERN_COLOR_SETS, ...own].map(({ name }) => name);
 		expect(new Set(names).size).toBe(names.length);
-		for (const set of [...PATTERN_COLOR_SETS, ...own]) {
-			expect(set.colors.length).toBeGreaterThanOrEqual(2);
-			expect(set.colors.length).toBeLessThanOrEqual(6);
+		const lists = [{ colorSets: PATTERN_COLOR_SETS, mostColors: 6 }, ...PATTERN_KINDS];
+		for (const { colorSets = [], mostColors = 6 } of lists) {
+			for (const { colors } of colorSets) {
+				expect(colors.length).toBeGreaterThanOrEqual(2);
+				expect(colors.length).toBeLessThanOrEqual(mostColors);
+			}
 		}
 		for (let seed = 0; seed < 200; seed++) {
 			const { colors } = randomPattern(seed);
@@ -573,6 +576,23 @@ describe("new tilings", () => {
 			.flatMap((shape) => Object.values(shape.surfaces))
 			.filter((paint) => paint === null);
 		expect(hollows.length).toBeGreaterThan(0);
+	});
+});
+
+describe("tilings of rectangles", () => {
+	it("keep every cell's color where a corner lies a hair inside the box's edge", () => {
+		// Two angles of a turning Herringbone at which neighbours along the edge ran together.
+		for (const angle of [-117.890625, -112.03125]) {
+			const { shapes } = makePattern({
+				...startingSettingsOf("herringbone"),
+				coloring: "tiled",
+				angle,
+				box: { minX: 0, minY: 0, maxX: 1200, maxY: 800 },
+			});
+			const [mesh] = shapes.filter(({ surfaces }) => Object.keys(surfaces).length > 0);
+			const unnamed = topologyOf(mesh).surfaces.filter(({ key }) => !(key in mesh.surfaces));
+			expect(unnamed, `${angle}°`).toEqual([]);
+		}
 	});
 });
 

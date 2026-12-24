@@ -1,67 +1,189 @@
-/* The start page, in the editor's place while nothing is open. */
-
-.home {
+/* The page scrolls. Its first screen is the large place beside the tiles and the row to start
+   from, with the next thing showing under them. */
+.page {
+	container: start / size;
+	position: relative;
 	min-height: 0;
 	overflow-y: auto;
+	overflow-x: hidden;
 	background: var(--bg);
+	/* It takes the keyboard when a document with it is gone, which is nothing to point out. */
+	outline: none;
 }
 
-.column {
-	display: flex;
-	flex-direction: column;
-	gap: 24px;
-	box-sizing: border-box;
-	width: 100%;
-	max-width: 1040px;
-	--card-min-width: 150px;
-	margin: 0 auto;
-	padding: 40px 24px 48px;
+/* The band under the large place and the sign beside it are as tall, and their names as large. */
+.stage {
+	--stage: max(min(calc(100cqh - 52px - 92px), 80cqw), 400px);
+	--band: clamp(120px, calc(var(--stage) * 0.235), 240px);
+
+	display: grid;
+	grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+	gap: 2px;
+	height: var(--stage);
+	background: var(--divider);
+	/* What's under the name keeps its height, so on a short screen the name gives way. */
+	font-size: min(calc(var(--band) * 0.3), calc((var(--band) - 50px) * 0.43), 4.6cqw);
 }
 
-.intro {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 16px 24px;
+/* Someone who's back has their other documents under it, whole. */
+.page[data-returning] .stage {
+	--stage: max(min(calc(100cqh - 52px - 212px), 80cqw), 400px);
 }
 
-.name {
-	display: flex;
-	flex-direction: column;
+.draw {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) calc(var(--band) + 6px);
+	min-width: 0;
+	min-height: 0;
+}
+
+.place {
+	position: relative;
+	min-width: 0;
+	min-height: 0;
+}
+
+.patterns {
+	display: grid;
+	min-width: 0;
+	min-height: 0;
+}
+
+/* The large one beside a column of the others, with the generator's sign under it: as many rows as
+   there are others, whose number the page gives. */
+.tiles {
+	display: grid;
+	grid-template-rows: repeat(calc(var(--small-count) - 1), minmax(0, 1fr)) var(--band);
+	grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
 	gap: 6px;
-}
-
-/* The support link, at the right of the name, with why it's asked; under it on a phone. */
-.thanks {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-}
-
-.thanksLine {
+	min-width: 0;
+	min-height: 0;
 	margin: 0;
-	color: var(--text-muted);
-	font-size: 12px;
+	padding: 6px;
+	background: var(--surface);
+	list-style: none;
 }
 
-.title {
-	margin: 0;
-	color: var(--text);
-	font-size: 22px;
-	font-weight: 600;
+.tiles > * {
+	grid-column: 2;
 }
 
-.tagline {
-	margin: 0;
-	color: var(--text-muted);
-	font-size: 13px;
-	/* No word left alone on the last row. */
-	text-wrap: balance;
+.tiles > [data-large] {
+	grid-row: 1 / -2;
+	grid-column: 1;
 }
 
-/* Under the size fields, where the dialog has its footer. */
-.create {
-	display: flex;
-	margin-top: 4px;
+.tiles > .sign {
+	display: grid;
+	grid-row: -2 / -1;
+	grid-column: 1;
+}
+
+.newRow {
+	border-top: 1px solid var(--divider);
+}
+
+/* Files held over it: they're taken wherever they're let go. */
+.page[data-dropping]::after {
+	position: sticky;
+	bottom: 8px;
+	z-index: 5;
+	display: block;
+	height: calc(100cqh - 16px);
+	margin: calc(16px - 100cqh) 8px 0;
+	border: 2px dashed var(--accent);
+	border-radius: var(--radius-md);
+	background: var(--accent-soft);
+	content: "";
+	pointer-events: none;
+}
+
+/* Under the first screen a column in the middle, so what's in it is half as large as across the
+   whole window. */
+.below {
+	max-width: min(78cqw + 48px, 1700px);
+	margin: 0 auto;
+	padding: 0 24px 72px;
+}
+
+/* A phone on its side: everything of the first screen, and nothing under it. */
+@container start (min-width: 761px) and (max-height: 480px) {
+	.stage,
+	.page[data-returning] .stage {
+		--stage: max(calc(100cqh - 52px), 240px);
+		--band: 56px;
+
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+		font-size: 22px;
+	}
+}
+
+/* A phone: the row to start from, then the large place, then the tiles two by two. */
+@media (max-width: 760px) {
+	.page {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.page > *,
+	.draw,
+	.patterns {
+		flex: none;
+	}
+
+	.stage,
+	.page[data-returning] .stage {
+		display: contents;
+	}
+
+	.newRow {
+		order: 1;
+		border-top: 0;
+		border-bottom: 1px solid var(--divider);
+	}
+
+	.draw {
+		order: 2;
+		grid-template-rows: clamp(240px, 44cqh, 440px) auto;
+		font-size: 34px;
+	}
+
+	.kept > section {
+		padding-inline: 12px;
+	}
+
+	.kept {
+		order: 3;
+		border-top: 2px solid var(--divider);
+	}
+
+	.patterns {
+		order: 4;
+		border-top: 2px solid var(--divider);
+	}
+
+	/* Two by two under the sign. */
+	.tiles {
+		grid-template-rows: auto;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-auto-rows: 180px;
+		font-size: min(10cqw, 44px);
+	}
+
+	.tiles > *,
+	.tiles > [data-large] {
+		grid-row: auto;
+		grid-column: auto;
+	}
+
+	.tiles > .sign {
+		grid-column: 1 / -1;
+		order: -1;
+	}
+
+	.below {
+		order: 5;
+		max-width: none;
+		padding: 0 16px 48px;
+	}
 }

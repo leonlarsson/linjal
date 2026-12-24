@@ -2,7 +2,62 @@ import { lightnessOf } from "#/lib/color";
 import { clamp, seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
+import { cityLightAt, isLitOutside } from "./patternCityLight";
+import { CITY_PLACE_NAMES, cityTipOf, newCityPlace, withCityTip } from "./patternCityPlaces";
+import type { TCityPlace } from "./patternCityPlan";
+import {
+	CITY_LISTS,
+	cityThingNameOf,
+	type ICityItem,
+	newCityThing,
+	type TCityClouds,
+	type TCityColorSet,
+	type TCityLights,
+	type TCityList,
+	type TCityTrees,
+	type TCityVehicles,
+} from "./patternCityThings";
 import { dealtMotifs, listedMotifs, threadsOn } from "./patternCloth";
+import {
+	FORM_ADDS,
+	formNameOf,
+	hasSky,
+	lightTipIn,
+	newFold,
+	newForm,
+	newHatch,
+	newLight,
+	type TEngravingFold,
+	type TEngravingForm,
+	type TEngravingHatch,
+	type TEngravingLight,
+	withLightTip,
+} from "./patternEngravingLook";
+import {
+	ADDED,
+	BAND_DESIGNS,
+	bandNameOf,
+	FIELD_DESIGNS,
+	MIXED,
+	newBorder,
+	newField,
+	newRibbon,
+	newRosette,
+	ROSETTE_DESIGNS,
+	ribbonHandleAt,
+	ribbonTipIn,
+	rosetteNameOf,
+	rosetteTipIn,
+	type TBorder,
+	type TField as TGuillocheField,
+	type TRibbon,
+	type TRosette,
+	withRibbonPlace,
+	withRibbonPlaceAdded,
+	withRibbonTip,
+	withRosetteTip,
+} from "./patternGuillocheParts";
+import { placeFrom, placeIn } from "./patternGuillochePlaces";
 import {
 	isPlain,
 	landformNameOf,
@@ -18,13 +73,31 @@ import type { TWarp } from "./patternOpArt";
 import {
 	newTunnel,
 	newWarp,
+	sizeTipIn,
 	type TTunnel,
 	WARP_ADDS,
 	warpNameOf,
-	warpTipIn,
-	withWarpTip,
+	withSizeTip,
 } from "./patternOpArtLook";
 import { alikeness, markColorsOf, rampOf } from "./patternParts";
+import { thingsIn } from "./patternPixelDealt";
+import { hourOf } from "./patternPixelHours";
+import { standsOf } from "./patternPixelLand";
+import { OWN_LAND_FROM } from "./patternPixelScreen";
+import {
+	hasWater,
+	isShoalMaker,
+	landStyleOf,
+	newPixelThing,
+	PIXEL_THING_OPTIONS,
+	pixelLooksOf,
+	pixelThingNameOf,
+	pixelTipOf,
+	sizeForTip,
+	type TLandStyle,
+	type TPixelThing,
+	type TPixelThingSort,
+} from "./patternPixelThings";
 import type { TWeaveArea } from "./patternWeaveAreas";
 import {
 	hasDraft,
@@ -35,11 +108,19 @@ import {
 } from "./patternWeaveDrafts";
 import { marksDealt, stripesFor, type TWeaveStripe } from "./patternWeaveStripes";
 import {
+	GuillocheShineSchema,
 	HeatGroundSchema,
 	HeatSpecksSchema,
+	MOST_CITY_PLACES,
 	MOST_COMPANIONS,
+	MOST_ENGRAVING_FORMS,
+	MOST_GUILLOCHE,
 	MOST_LANDFORMS,
+	MOST_LINE_WAVES,
 	MOST_ORBS,
+	MOST_PIXEL_THINGS,
+	MOST_RIBBON_PLACES,
+	MOST_RIMS,
 	MOST_SHAPES,
 	MOST_TUNNELS,
 	MOST_WARPS,
@@ -53,9 +134,13 @@ import {
 	OneLineSwaySchema,
 	OneLineSwellSchema,
 	OpArtLightSchema,
+	PixelCloudDeckSchema,
+	PixelFallSchema,
 	RidgelinesLightSchema,
 	RidgelinesOrbSchema,
 	RidgelinesPeakBandSchema,
+	RidgelinesRimSchema,
+	RidgelinesWaveSchema,
 	SashikoHemSchema,
 	SashikoMendsSchema,
 	SashikoMotifSchema,
@@ -115,6 +200,8 @@ export interface IOwnNumber<T = TSettings> extends IOwnSetting<T> {
 	max: number;
 	step: number;
 	suffix?: string;
+	/** So far on it's the same again, as an hour is after 24: the field shows it as less than that. */
+	comesRound?: number;
 	/** How many times the setting the field shows: 100 for a share shown in percent. */
 	by?: number;
 	/** What a random pattern has it between, as the field shows it; left out, it stays as it starts. */
@@ -142,7 +229,18 @@ export interface IOwnSwitch<T = TSettings> extends IOwnSetting<T> {
 	thrown: number;
 }
 
-export type TOwnSetting<T = TSettings> = IOwnNumber<T> | IOwnChoice<T> | IOwnSwitch<T>;
+/** A color of its own, or null for Auto, which is what the kind gives it. No throw picks one. */
+export interface IOwnColor<T = TSettings> extends IOwnSetting<T> {
+	type: "color";
+	/** What the field shows while it's on Auto, near what's drawn then. */
+	autoColor: string;
+}
+
+export type TOwnSetting<T = TSettings> =
+	| IOwnNumber<T>
+	| IOwnChoice<T>
+	| IOwnSwitch<T>
+	| IOwnColor<T>;
 
 export interface IOwnGroup {
 	/** Names its fold, among every kind's. */
@@ -1340,6 +1438,8 @@ const noPeakColor = (settings: TSettings) =>
 const noSideLight = ({ ridgelines }: TSettings) =>
 	ridgelines.lights[0]?.strength ? null : "Turn up Side light first.";
 
+const hasNoWaves = ({ variant }: TSettings) => variant !== "waves";
+
 /** Massif and Crater are plains, which only what's put on them rises from. */
 const noLandOfItsOwn = ({ variant }: TSettings) =>
 	isPlain(variant) ? "This land is a plain: only the peaks and valleys on it rise." : null;
@@ -1382,6 +1482,18 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 				thrown: [5, 45],
 				moods: { wild: 1 },
 			}),
+			percent(
+				"ridgelines.waveDrift",
+				"Own pace",
+				"How far each line's waves run at a pace of their own, unlike the lines beside it, as Flow goes: at 0% they all keep in step.",
+				{ isLeftOut: hasNoWaves },
+			),
+			percent(
+				"ridgelines.inStepAt",
+				"In step at",
+				"When in a turn of Flow all lines are in step, their crests in rows through the land.",
+				{ isLeftOut: hasNoWaves, ownerPath: "ridgelines.waveDrift" },
+			),
 		],
 	},
 	{
@@ -1416,6 +1528,12 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 				"Room beside",
 				"How much of the width is left at either end of the lines. At 0% they run off the edges.",
 				{ max: 45 },
+			),
+			percent(
+				"ridgelines.backWidth",
+				"Back width",
+				"How wide the farthest line is beside the nearest: under 100% the land's sides run together towards the back.",
+				{ min: 10 },
 			),
 		],
 	},
@@ -1576,6 +1694,55 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 			},
 		],
 	},
+];
+
+export type TLineWave = TPattern["ridgelines"]["waves"][number];
+export type TRim = TPattern["ridgelines"]["rims"][number];
+
+/** The settings of each wave the lines of a land run in (`ridgelines.waves`). */
+export const LINE_WAVE_SETTINGS: TOwnSetting<TLineWave>[] = [
+	percent("height", "Height", "How high it is against the other waves."),
+	percent(
+		"length",
+		"Length",
+		"How far it is from one crest to the next, as a share of the land's Size.",
+		{ min: 5, max: 400 },
+	),
+	{
+		type: "number",
+		path: "turns",
+		name: "Speed",
+		hint: "How many crests go by in each turn of Flow, a little more or fewer on each line. Below 0, to the left.",
+		min: -120,
+		max: 120,
+		step: 1,
+	},
+	percent(
+		"place",
+		"Middle",
+		"What's in the middle of the land when the lines are in step: a crest at 0%, a trough at 50%.",
+	),
+];
+
+/** The settings of each rim round a land (`ridgelines.rims`). */
+export const RIM_SETTINGS: TOwnSetting<TRim>[] = [
+	{
+		type: "number",
+		path: "width",
+		name: "Width",
+		hint: "How wide it is beside the nearest line, which is 1.",
+		min: 0.1,
+		max: 12,
+		step: 0.1,
+	},
+	percent("offset", "Offset", "How far out from the land it runs.", { max: 30 }),
+	percent(
+		"drop",
+		"Front",
+		"How far down the front of the slab goes, as a share of the picture. At 0% it's flat.",
+	),
+	percent("tone", "Color", "Which color it takes: at 0% the second one, at 100% the last."),
+	percent("opacity", "Opacity", "How strongly it shows.", { min: 1 }),
 ];
 
 export type TLineShape = TPattern["oneLine"]["focuses"][number];
@@ -2154,6 +2321,230 @@ export const ORB_SETTINGS: TOwnSetting<TOrb>[] = [
 	),
 ];
 
+const noDetailInBlocks = ({ variant }: TSettings) =>
+	variant === "blocks" ? "Blocks are plain. Pick another style first." : null;
+
+const CITY_GROUPS: IOwnGroup[] = [
+	{
+		id: "city",
+		title: "City",
+		keywords: "town streets blocks avenue houses buildings trees dense empty",
+		settings: [
+			percent(
+				"city.fullness",
+				"Fullness",
+				"How much of it is built. As it goes down, blocks turn into squares and lawns, those round the centers last.",
+				{ moods: { busy: 1 } },
+			),
+			{
+				type: "number",
+				path: "city.blockSize",
+				name: "Block size",
+				hint: "How many plots a block is along each side, about.",
+				min: 2,
+				max: 8,
+				step: 0.5,
+				thrown: [3, 5.5],
+			},
+			percent(
+				"city.streetWidth",
+				"Street width",
+				"How wide the avenues are, against a plot. Side streets are half as wide.",
+				{ min: 20, max: 300, step: 5, thrown: [70, 150], moods: { busy: -1 } },
+			),
+			percent(
+				"city.greenery",
+				"Greenery",
+				"How many trees stand in its parks, squares and yards.",
+				{
+					thrown: [35, 90],
+					whyOff: ({ city }) =>
+						city.trees.length === 0 ? "Add a sort of tree under Trees first." : null,
+				},
+			),
+			percent(
+				"city.detail",
+				"Detail",
+				"What's on the roofs and in the streets: gardens, tanks, crossings. At 0% there are no windows either.",
+				{ whyOff: noDetailInBlocks },
+			),
+		],
+	},
+	{
+		id: "city-light",
+		title: "View and light",
+		keywords: "day night dusk evening hour clock sun shade shadows angle above isometric",
+		settings: [
+			{
+				type: "number",
+				path: "city.hour",
+				name: "Time of day",
+				hint: "What time it is: the sun comes up on the left at 6 and goes down on the right at 18, and shadows go round with it.",
+				min: 0,
+				max: 23.5,
+				step: 0.5,
+				suffix: "h",
+				comesRound: 24,
+			},
+			percent("city.shadowStrength", "Shadows", "How dark the shadows of the buildings are."),
+			percent("city.contrast", "Contrast", "How far apart the light and dark sides are.", {
+				max: 150,
+				moods: { loud: 1 },
+			}),
+			percent(
+				"city.tilt",
+				"View angle",
+				"How steeply it's looked down on from above: lower shows more of the walls, higher more of the roofs. 58% is true isometric.",
+				{ min: 30, max: 85, thrown: [46, 70], thrownOften: 0.25 },
+			),
+			{
+				type: "choice",
+				path: "city.colorsBy",
+				name: "Colors by",
+				hint: "What a building takes its color from: how tall it is, or the quarter it's in.",
+				options: [
+					{ value: "height", label: "Height" },
+					{ value: "quarter", label: "Quarter" },
+				],
+				thrown: ["height", "height", "height", "quarter"],
+			},
+		],
+	},
+];
+
+const isGreenPlace = ({ kind }: TCityPlace) => kind === "park" || kind === "lake";
+
+/** The settings of each place put in a city (`city.places`). */
+export const CITY_PLACE_SETTINGS: TOwnSetting<TCityPlace>[] = [
+	percent("height", "Height", "How tall the city grows there. Below 0% it keeps it low instead.", {
+		min: -100,
+		isLeftOut: ({ kind }) => kind !== "center",
+	}),
+	percent("height", "Height", "How tall the tower is.", {
+		isLeftOut: ({ kind }) => kind !== "tower",
+	}),
+	percent("reach", "Reach", "How far out it goes, as a share of the picture's shorter side.", {
+		min: 2,
+		max: 200,
+		isLeftOut: ({ kind }) => kind === "tower",
+	}),
+	{
+		type: "choice",
+		path: "top",
+		name: "Top",
+		hint: "What the tower ends in.",
+		options: [
+			{ value: "spire", label: "Spire" },
+			{ value: "crown", label: "Crown" },
+			{ value: "dome", label: "Dome" },
+			{ value: "steps", label: "Steps" },
+		],
+		thrown: [],
+		isLeftOut: ({ kind }) => kind !== "tower",
+	},
+	{
+		type: "choice",
+		path: "style",
+		name: "Style",
+		hint: "What's built round it: as in the rest of the city, or an old town, say, among its towers.",
+		options: [
+			{ value: "city", label: "As the city" },
+			{ value: "metropolis", label: "Metropolis" },
+			{ value: "blocks", label: "Blocks" },
+			{ value: "oldTown", label: "Old town" },
+		],
+		thrown: [],
+		isLeftOut: ({ kind }) => kind !== "center",
+	},
+	percent("x", "Across", "How far across the picture it is: 50% is the middle."),
+	percent("y", "Down", "How far down the picture it stands."),
+];
+
+const sortSetting = <T>(list: TCityList, name: string, hint: string): TOwnSetting<T> => ({
+	type: "choice",
+	path: CITY_LISTS[list].sortKey ?? "",
+	name,
+	hint,
+	options: CITY_LISTS[list].sorts,
+	thrown: [],
+});
+
+/** The settings of each of what a city has several sorts of, by the list it's in. */
+export const CITY_THING_SETTINGS: {
+	trees: TOwnSetting<TCityTrees>[];
+	traffic: TOwnSetting<TCityVehicles>[];
+	lights: TOwnSetting<TCityLights>[];
+	clouds: TOwnSetting<TCityClouds>[];
+	colorSets: TOwnSetting<TCityColorSet>[];
+} = {
+	trees: [
+		sortSetting("trees", "Shape", "What they look like."),
+		percent("share", "Share", "How many of the city's trees they are, against the others.", {
+			whyOff: (_, whole) =>
+				whole && whole.city.trees.length < 2
+					? "They're all its trees. Add another sort first."
+					: null,
+		}),
+		percent("size", "Size", "How large they grow.", { min: 40, max: 200, step: 5 }),
+	],
+	traffic: [
+		sortSetting("traffic", "Kind", "What goes by: on the streets, or on the lakes."),
+		percent("amount", "Amount", "How many there are, of all there's room for."),
+	],
+	lights: [
+		sortSetting("lights", "Kind", "What's lit: windows, the streets, or the tops of the tallest."),
+		percent(
+			"amount",
+			"Amount",
+			"How many windows are lit, how brightly the street lamps shine, or how many of the tallest have a beacon.",
+			{
+				whyOff: ({ kind }, whole) =>
+					!whole
+						? null
+						: kind === "windows"
+							? whole.city.detail === 0 && whole.variant !== "blocks"
+								? "There are no windows while Detail is 0%."
+								: null
+							: isLitOutside(cityLightAt(whole.city.hour))
+								? null
+								: "They come on after dark. Set Time of day to the evening first.",
+			},
+		),
+	],
+	clouds: [
+		percent("amount", "Amount", "How many of them there are, each with its shadow."),
+		percent("size", "Size", "How large they are.", { min: 30, max: 250, step: 5 }),
+	],
+	colorSets: [
+		sortSetting(
+			"colorSets",
+			"Covers",
+			"What has these colors: roofs, walls, or all of a building.",
+		),
+		percent("share", "Share", "How many of the buildings have them."),
+	],
+};
+
+/** What a city has several sorts of, by the list it's in: `city.trees` and the like. */
+export const cityListOf = (list: TCityList, { city }: TSettings): IItemList => {
+	const { name, names, letter, most, sorts } = CITY_LISTS[list];
+	const items: ICityItem[] = city[list];
+	const withThem = (next: ICityItem[]) =>
+		({ city: { ...city, [list]: next } }) as Partial<TSettings>;
+	return {
+		name,
+		names,
+		items,
+		most,
+		...(sorts.length > 0 && { adds: sorts }),
+		withAdded: (_at, sort) => {
+			const added = newCityThing(list, city, freeIdIn(items, letter), sort);
+			return { patch: withThem([...items, added]), id: added.id };
+		},
+		without: (id) => withThem(items.filter((one) => one.id !== id)),
+	};
+};
+
 /** Whether there's nothing for a light on Op art to shade. */
 const isFlatOpArt = ({ opArt }: TSettings) =>
 	!opArt.warps.some(({ kind }) => kind === "bulge" || kind === "roll");
@@ -2342,6 +2733,232 @@ export const TUNNEL_SETTINGS: TOwnSetting<TTunnel>[] = [
 	percent("y", "Down", "How far down the picture its end is."),
 ];
 
+const ENGRAVING_GROUPS: IOwnGroup[] = [
+	{
+		id: "engraving-line",
+		title: "Cutting",
+		keywords: "engraving burin graver line weight ink bend hand flicks stipple outline",
+		settings: [
+			percent(
+				"engraving.lineStrength",
+				"Line weight",
+				"How much ink all the lines carry: they swell more where it's dark.",
+				{ min: 30, max: 180, thrown: [90, 115], moods: { loud: 1 } },
+			),
+			percent(
+				"engraving.bend",
+				"Bend",
+				"How far lines bend over cloth, clouds and water. At 0% they run straight across.",
+				{ max: 150 },
+			),
+			percent(
+				"engraving.outlineStrength",
+				"Outline",
+				"How heavy the line round each object and wave is. At 0% there's none.",
+				{ max: 300 },
+			),
+			percent(
+				"engraving.flicks",
+				"Flicks",
+				"How far into the light lines go on as flicks and dots before the paper is left bare.",
+				{ thrown: [45, 75], moods: { wild: 1 } },
+			),
+			percent(
+				"engraving.handStrength",
+				"By hand",
+				"From ruled by a machine at 0% to cut by hand, each line wavering a little.",
+				{ thrown: [10, 60], moods: { wild: 1 } },
+			),
+		],
+	},
+	{
+		id: "engraving-tone",
+		title: "Light and shade",
+		keywords: "tone contrast brightness exposure shadow dark",
+		settings: [
+			percent("engraving.contrast", "Contrast", "How far apart light and shade are.", {
+				min: 30,
+				max: 250,
+				thrown: [100, 125],
+				moods: { loud: 1 },
+			}),
+			percent("engraving.brightness", "Brightness", "How light it is all over.", {
+				min: -100,
+				thrown: [-10, 12],
+				moods: { light: 1 },
+			}),
+			percent(
+				"engraving.shadowStrength",
+				"Shadows",
+				"How dark the shadows are that objects throw.",
+				{
+					whyOff: ({ engraving }) => (engraving.lights.length === 0 ? "Add a light first." : null),
+					isLeftOut: ({ engraving }) => engraving.forms.length === 0,
+				},
+			),
+			percent("engraving.horizon", "Horizon", "How far down the picture the sea begins.", {
+				isLeftOut: ({ variant }) => variant !== "sea",
+			}),
+		],
+	},
+];
+
+/** The settings of each thing in an Engraving (`engraving.forms`). */
+export const FORM_SETTINGS: TOwnSetting<TEngravingForm>[] = [
+	{
+		type: "choice",
+		path: "kind",
+		name: "Kind",
+		hint: "What it is.",
+		options: FORM_ADDS,
+		thrown: [],
+	},
+	percent("size", "Size", "How large it is, as a share of the picture's shorter side.", {
+		min: 4,
+		max: 200,
+	}),
+	{
+		type: "number",
+		path: "turn",
+		name: "Turn",
+		hint: "How far it's turned on the picture, and the lines round it.",
+		min: -180,
+		max: 180,
+		step: 1,
+		suffix: "°",
+		isLeftOut: ({ kind }) => kind === "cloud",
+	},
+	{
+		type: "number",
+		path: "tilt",
+		name: "Tilt",
+		hint: "How far it leans towards you or away.",
+		min: -80,
+		max: 80,
+		step: 1,
+		suffix: "°",
+		isLeftOut: ({ kind }) => kind === "cloud",
+	},
+	{
+		type: "number",
+		path: "links",
+		name: "Links",
+		hint: "How many rings hang in each other. The size is all of them together.",
+		min: 1,
+		max: 9,
+		step: 1,
+		isLeftOut: ({ kind }) => kind !== "ring",
+	},
+	percent(
+		"flatness",
+		"Flatness",
+		"How low and long it lies: a heap at 0%, a thin bank with a level foot at 100%.",
+		{ isLeftOut: ({ kind }) => kind !== "cloud" },
+	),
+	percent(
+		"darkness",
+		"Darkness",
+		"How much darker it is in itself than white plaster. Below 0% it's lighter.",
+		{ min: -100 },
+	),
+	{
+		...percent<TEngravingForm>(
+			"tone",
+			"Ink",
+			"Which ink it's cut in: at 0% the second color, at 100% the last.",
+			{ whyOff: (_, whole) => (whole ? oneColor(whole) : null) },
+		),
+		isUnderAll: true,
+	},
+	percent("x", "Across", "How far across the picture its middle is."),
+	percent("y", "Down", "How far down the picture its middle is."),
+];
+
+/** Which styles a setting of a light has something to do in. */
+const isIndoors = (whole?: TSettings) => whole !== undefined && !hasSky(whole.variant);
+
+/** The settings of each light on an Engraving (`engraving.lights`). */
+export const ENGRAVING_LIGHT_SETTINGS: TOwnSetting<TEngravingLight>[] = [
+	percent("strength", "Strength", "How bright it is.", { max: 200 }),
+	percent("height", "Height", "How high it hangs over the picture: low, and shadows are long.", {
+		min: 5,
+		max: 300,
+	}),
+	percent("rayStrength", "Rays", "How strongly its rays show in the sky.", {
+		whyOff: (_, whole) => (isIndoors(whole) ? "Only a sky shows rays: pick Clouds or Sea." : null),
+	}),
+	percent("x", "Across", "How far across the picture it is. It can be off the edge.", {
+		min: -50,
+		max: 150,
+	}),
+	percent("y", "Down", "How far down the picture it is. It can be off the edge.", {
+		min: -50,
+		max: 150,
+	}),
+];
+
+/** The settings of each laying of lines (`engraving.hatches`). */
+export const HATCH_SETTINGS: TOwnSetting<TEngravingHatch>[] = [
+	{
+		type: "number",
+		path: "angle",
+		name: "Angle",
+		hint: "How it crosses the way the form runs: 0° goes with it.",
+		min: -90,
+		max: 90,
+		step: 1,
+		suffix: "°",
+	},
+	percent("spacing", "Spacing", "How far apart its lines are, against the pattern's size.", {
+		min: 40,
+		max: 400,
+	}),
+	percent("weight", "Weight", "How much of the paper it covers where it's darkest.", { max: 90 }),
+	percent(
+		"startsAt",
+		"Starts at",
+		"How dark it has to be before it begins: at 0% it's nearly everywhere.",
+	),
+	percent(
+		"tone",
+		"Ink",
+		"Which ink it's printed in: at 0% that of what it lies on, at 100% the last color.",
+		{ whyOff: (_, whole) => (whole ? oneColor(whole) : null) },
+	),
+	percent(
+		"shiftX",
+		"Shift across",
+		"How far off its place it's printed, against the pattern's size.",
+		{ min: -400, max: 400 },
+	),
+	percent(
+		"shiftY",
+		"Shift down",
+		"How far off its place it's printed, against the pattern's size.",
+		{ min: -400, max: 400 },
+	),
+];
+
+/** The settings of each set of folds or waves (`engraving.folds`). */
+export const FOLD_SETTINGS: TOwnSetting<TEngravingFold>[] = [
+	percent("size", "Size", "How wide each is, as a share of the picture's shorter side.", {
+		min: 3,
+		max: 200,
+	}),
+	percent("depth", "Depth", "How deep they are. At 0% it's flat.", { max: 200 }),
+	{
+		type: "number",
+		path: "angle",
+		name: "Angle",
+		hint: "Which way folds run: 0° is down. On the sea, how far each row of waves is ahead of the next.",
+		min: -90,
+		max: 90,
+		step: 1,
+		suffix: "°",
+	},
+	percent("wander", "Wander", "How far they stray, part and run together."),
+];
+
 /** The settings of each peak and valley put on a land (`ridgelines.landforms`). */
 export const LANDFORM_SETTINGS: TOwnSetting<TLandform>[] = [
 	percent(
@@ -2463,6 +3080,430 @@ export const newOrb = (
 	};
 };
 
+/* Pixel land. */
+
+const leftOutWhen = (whyOff: (settings: TSettings) => string | null) => ({
+	isLeftOut: (settings: TSettings) => whyOff(settings) !== null,
+});
+
+/** Whether a sort of thing is in a Pixel land, the seed's own or somebody's. */
+const hasThing = (settings: TSettings, ...sorts: TPixelThingSort[]) =>
+	thingsIn(settings).some(({ sort }) => sorts.includes(sort));
+
+const hasLook = (settings: TSettings, ...looks: TPixelThing["look"][]) =>
+	thingsIn(settings).some(({ look }) => looks.includes(look));
+
+/** The styles that are more than sky and water or sand before anything is put in them. */
+const hasLandOfItsOwn = ({ variant }: TSettings) =>
+	["lake", "forest", "city"].includes(landStyleOf(variant));
+
+/** Whether there's something far off for mist to lie on, before anything is put in a land. */
+const hasFarLand = ({ variant, colors }: TSettings) =>
+	!["alpine", "shore"].includes(landStyleOf(variant)) &&
+	(landStyleOf(variant) !== "desert" || colors.length < OWN_LAND_FROM);
+
+const NEVER_IN_MIST: TPixelThingSort[] = ["sun", "moon", "cloud", "birds", "boat", "branch"];
+
+const growsOn = ({ sort, look }: TPixelThing) =>
+	["range", "hills", "shore"].includes(sort) ||
+	(sort === "island" && ["auto", "flat", "wooded"].includes(look)) ||
+	(sort === "bank" && look !== "stony");
+
+const snowLiesOn = ({ sort, look }: TPixelThing, style: TLandStyle) =>
+	sort === "range" ||
+	(sort === "peak" && !["round", "mesa"].includes(look)) ||
+	// Not on palms.
+	(sort === "island" && (look === "rocky" || (look !== "round" && style !== "islands"))) ||
+	(sort === "house" && look !== "lighthouse") ||
+	(sort === "tree" && ["pine", "leafy", "bare"].includes(look));
+
+const usesRock = (settings: TSettings) =>
+	!["desert", "alpine", "shore"].includes(landStyleOf(settings.variant)) ||
+	hasThing(settings, "peak", "range", "shore", "rock", "bank") ||
+	hasLook(settings, "wooded", "rocky", "round");
+
+const usesTrees = (settings: TSettings) =>
+	(settings.pixelLand.growth > 0 && hasLandOfItsOwn(settings)) ||
+	hasThing(settings, "tree", "island", "hills", "range", "shore", "rock", "bank", "reeds") ||
+	hasThing(settings, "trunk", "branch", "undergrowth");
+
+const usesGround = (settings: TSettings) =>
+	landStyleOf(settings.variant) === "desert" ||
+	(settings.pixelLand.growth === 0 && hasLandOfItsOwn(settings)) ||
+	hasThing(settings, "house", "boat", "shore", "bank", "trunk", "branch", "undergrowth") ||
+	hasLook(settings, "fir", "tall", "wooded", "spruce", "young", "broad");
+
+/** Whether anything in a land is painted in a color of its own, which the air then colors. */
+const hasLandColor = (settings: TSettings) => {
+	const { rockColor, treeColor, groundColor, waterColor, growth } = settings.pixelLand;
+	const isWooded = ["lake", "forest"].includes(landStyleOf(settings.variant));
+	const hasFarWoods = hasThing(settings, "range", "hills", "shore");
+	return (
+		(waterColor !== null && hasWater(landStyleOf(settings.variant))) ||
+		(rockColor !== null && usesRock(settings)) ||
+		(treeColor !== null && ((isWooded && growth > 0) || hasFarWoods)) ||
+		// Soil far off is only in sight where nothing grows on it.
+		(groundColor !== null &&
+			(landStyleOf(settings.variant) === "desert" ||
+				(growth < 0.13 && (isWooded || hasFarWoods)))) ||
+		thingsIn(settings).some((one) => one.rockColor ?? one.treeColor ?? one.groundColor)
+	);
+};
+
+/** A color for something a Pixel land is made of. */
+const landColor = (
+	name: string,
+	hint: string,
+	path: string,
+	autoColor: string,
+	isUsed: (settings: TSettings) => boolean,
+): IOwnColor => ({
+	type: "color",
+	path: `pixelLand.${path}`,
+	name,
+	hint: `${hint} Auto is one of the pattern's colors.`,
+	autoColor,
+	isLeftOut: (settings) => !isUsed(settings),
+});
+
+const PIXEL_LAND_GROUPS: IOwnGroup[] = [
+	{
+		id: "pixelLand-light",
+		title: "Light and weather",
+		keywords: "time day night dawn dusk sunset sunrise moon rain snow fog stars",
+		settings: [
+			{
+				type: "number",
+				path: "pixelLand.hour",
+				name: "Hour",
+				hint: "The time of day, from midnight to midnight: 6 is dawn, 12 noon and 19 dusk. The whole picture takes its light.",
+				min: 0,
+				max: 24,
+				step: 0.5,
+				suffix: "h",
+			},
+			{
+				...percent(
+					"pixelLand.dayShift",
+					"Day",
+					"How much of a day has gone by since the Hour: at 100% it's back where it started.",
+				),
+				isForMotion: true,
+			},
+			{
+				...percent("pixelLand.starAmount", "Stars", "How many stars come out."),
+				...leftOutWhen(({ pixelLand }) =>
+					pixelLand.cloudDecks.some(({ cover }) => cover === 1)
+						? "Cloud covers the sky."
+						: hourOf(pixelLand.hour).stars > 0
+							? null
+							: "No stars are out at this Hour.",
+				),
+			},
+			percent(
+				"pixelLand.cloudDecks.*.cover",
+				"Cloud cover",
+				"How much of the sky lies behind heavy cloud, over whatever else is up there.",
+			),
+			{
+				...percent(
+					"pixelLand.cloudDecks.*.layering",
+					"Cloud layers",
+					"How much that cloud lies in long layers with light between them: it's in heaps at 0%.",
+				),
+				ownerPath: "pixelLand.cloudDecks.*.cover",
+				label: "Layers",
+				isLeftOut: ({ pixelLand }) => !pixelLand.cloudDecks.some(({ cover }) => cover > 0),
+			},
+			{
+				...percent("pixelLand.mist", "Mist", "How much of the far land lies in mist."),
+				isLeftOut: (settings) =>
+					!(hasFarLand(settings) || hasLandColor(settings)) &&
+					thingsIn(settings).every(({ sort }) => NEVER_IN_MIST.includes(sort)),
+			},
+			landColor(
+				"Haze color",
+				"What the air makes of the land, more the farther off it is.",
+				"hazeColor",
+				"#a9b6c9",
+				hasLandColor,
+			),
+			{
+				type: "choice",
+				path: "pixelLand.falls.*.sort",
+				name: "Falling",
+				hint: "What comes down over the picture.",
+				options: [
+					{ value: "none", label: "Nothing" },
+					{ value: "rain", label: "Rain" },
+					{ value: "snow", label: "Snow" },
+				],
+				thrown: [],
+			},
+			{
+				...percent("pixelLand.falls.*.amount", "Falling amount", "How thickly it comes down."),
+				ownerPath: "pixelLand.falls.*.sort",
+				label: "Amount",
+				...leftOutWhen(({ pixelLand }) =>
+					pixelLand.falls.some(({ sort }) => sort !== "none") ? null : "Choose Rain or Snow first.",
+				),
+			},
+			{
+				...percent(
+					"pixelLand.snowCover",
+					"Snow cover",
+					"How far down from the summits snow lies. From about 45% on it's on trees and roofs too.",
+				),
+				isLeftOut: (settings) =>
+					!hasLandOfItsOwn(settings) &&
+					!thingsIn(settings).some((one) => snowLiesOn(one, landStyleOf(settings.variant))),
+			},
+		],
+	},
+	{
+		id: "pixelLand-land",
+		title: "Land and water",
+		keywords: "horizon forest trees plants waves lake sea dither pixels",
+		settings: [
+			percent(
+				"pixelLand.horizon",
+				"Horizon",
+				"How far down the picture the sky meets the land or the water.",
+				{ min: 20, max: 90 },
+			),
+			{
+				...percent("pixelLand.growth", "Growth", "How much grows on the land: nothing at 0%."),
+				isLeftOut: (settings) =>
+					!(settings.pixelLand.dealsThings || hasLandOfItsOwn(settings)) &&
+					!thingsIn(settings).some(growsOn),
+			},
+			{
+				...percent(
+					"pixelLand.waterStir",
+					"Waves",
+					"How restless the water is: at 0% it's nearly a mirror.",
+				),
+				...leftOutWhen(({ variant }) =>
+					hasWater(landStyleOf(variant)) ? null : "There's no water in this Style.",
+				),
+			},
+			{
+				...percent(
+					"pixelLand.clearness",
+					"Clear water",
+					"How far out from the land the bottom shows through the water.",
+				),
+				ownerPath: "pixelLand.waterColor",
+				isLeftOut: (settings) =>
+					settings.pixelLand.waterColor === null ||
+					!hasWater(landStyleOf(settings.variant)) ||
+					!thingsIn(settings).some(isShoalMaker),
+			},
+			landColor(
+				"Rock color",
+				"The mountains and stones, lighter in the light and darker in the shade.",
+				"rockColor",
+				"#8a8f9c",
+				usesRock,
+			),
+			landColor(
+				"Tree color",
+				"Trees and grass, near by and far off.",
+				"treeColor",
+				"#5f7536",
+				usesTrees,
+			),
+			landColor(
+				"Ground color",
+				"Sand and soil, trunks, and the bottom under clear water.",
+				"groundColor",
+				"#b9a88c",
+				usesGround,
+			),
+			landColor(
+				"Water color",
+				"The water, deep farther out and clearer by the land.",
+				"waterColor",
+				"#1f8871",
+				({ variant }) => hasWater(landStyleOf(variant)),
+			),
+			{
+				type: "choice",
+				path: "pixelLand.ditherGrid",
+				name: "Dither",
+				hint: "How two colors are mixed where the sky goes from one to the next. None keeps every color in a band of its own.",
+				options: [
+					{ value: "none", label: "None" },
+					{ value: "checks", label: "Checks" },
+					{ value: "fine", label: "Fine" },
+					{ value: "smooth", label: "Smooth" },
+					{ value: "lines", label: "Lines" },
+				],
+				thrown: [],
+			},
+		],
+	},
+];
+
+const onlyOf = (sorts: TPixelThingSort[]) => ({
+	isLeftOut: ({ sort }: TPixelThing) => !sorts.includes(sort),
+});
+
+/** A color for what one thing is made of, where it isn't the land's. */
+const thingColor = (
+	path: "rockColor" | "treeColor" | "groundColor",
+	name: string,
+	hint: string,
+	autoColor: string,
+	isUsed: (one: TPixelThing) => boolean,
+): TOwnSetting<TPixelThing> => ({
+	type: "color",
+	path,
+	name,
+	hint: `${hint} Auto is the land's color.`,
+	autoColor,
+	isLeftOut: (one) => !isUsed(one),
+});
+
+/** The settings of a thing in a Pixel land; each sort leaves out what it doesn't go by. */
+export const PIXEL_THING_SETTINGS: TOwnSetting<TPixelThing>[] = [
+	percent<TPixelThing>(
+		"size",
+		"Size",
+		"How wide it is in the sky and how tall on the land, as a share of the picture's height, or of less in one that's tall and narrow.",
+		{ min: 2, max: 150 },
+	),
+	// The looks each sort has are its own.
+	...PIXEL_THING_OPTIONS.map(({ value }) => value as TPixelThingSort)
+		.filter((sort) => pixelLooksOf(sort).length > 2)
+		.map((sort) => ({
+			type: "choice" as const,
+			path: "look",
+			name: "Look",
+			hint: "What it's like. Auto is what suits the land.",
+			options: pixelLooksOf(sort),
+			thrown: [],
+			...onlyOf([sort]),
+		})),
+	{
+		type: "number",
+		path: "count",
+		name: "Count",
+		hint: "How many keep together.",
+		min: 1,
+		max: 24,
+		step: 1,
+		isLeftOut: ({ sort, look }: TPixelThing) =>
+			!["birds", "tree", "boat", "rock", "reeds"].includes(sort) || look === "canoe",
+	},
+	{
+		type: "number",
+		path: "people",
+		name: "People",
+		hint: "How many are out in it.",
+		min: 0,
+		max: 4,
+		step: 1,
+		isLeftOut: ({ sort, look }: TPixelThing) => sort !== "boat" || look !== "canoe",
+	},
+	{
+		type: "choice",
+		path: "crewMood",
+		name: "Mood",
+		hint: "Whether they just sit and paddle, or turn to each other, wave and point.",
+		ownerPath: "people",
+		options: [
+			{ value: "lively", label: "Lively" },
+			{ value: "calm", label: "Calm" },
+		],
+		thrown: [],
+		isLeftOut: ({ sort, look, people }: TPixelThing) =>
+			sort !== "boat" || look !== "canoe" || people === 0,
+	},
+	percent<TPixelThing>("moss", "Moss", "How much moss grows on its bark.", {
+		isLeftOut: ({ sort, look }: TPixelThing) =>
+			sort !== "trunk" && !(sort === "tree" && look === "broad"),
+	}),
+	percent<TPixelThing>("flowers.*.amount", "Flowers", "How many flowers stand in it.", {
+		isLeftOut: ({ sort }: TPixelThing) => sort !== "undergrowth",
+	}),
+	{
+		type: "color",
+		path: "flowers.*.color",
+		name: "Flower color",
+		label: "Color",
+		ownerPath: "flowers.*.amount",
+		hint: "The color of its flowers. Auto is the palest of the ground's.",
+		autoColor: "#e9e2d2",
+		isLeftOut: ({ sort, flowers }: TPixelThing) =>
+			sort !== "undergrowth" || !flowers.some(({ amount }) => amount > 0),
+	},
+	thingColor(
+		"treeColor",
+		"Tree color",
+		"What grows on it.",
+		"#5f7536",
+		({ sort, look }) =>
+			["tree", "hills", "range", "shore", "reeds", "trunk", "branch", "undergrowth"].includes(
+				sort,
+			) ||
+			(sort === "island" && !["rocky", "round"].includes(look)),
+	),
+	thingColor(
+		"groundColor",
+		"Bark color",
+		"Its bark.",
+		"#5a4634",
+		({ sort, look }) =>
+			["trunk", "branch"].includes(sort) ||
+			(sort === "tree" && ["fir", "tall", "spruce", "young", "broad"].includes(look)),
+	),
+	thingColor("groundColor", "Ground color", "Its sand and soil.", "#b9a88c", ({ sort }) =>
+		["bank", "shore"].includes(sort),
+	),
+	thingColor(
+		"groundColor",
+		"Color",
+		"What it's painted in.",
+		"#b9a88c",
+		({ sort, look }) => sort === "house" || (sort === "boat" && look !== "canoe"),
+	),
+	thingColor(
+		"rockColor",
+		"Rock color",
+		"Its rock and stones.",
+		"#868d9f",
+		({ sort, look }) =>
+			["range", "rock", "peak", "shore"].includes(sort) ||
+			(sort === "bank" && look === "stony") ||
+			(sort === "island" && ["wooded", "rocky", "round"].includes(look)),
+	),
+	{
+		type: "color",
+		path: "color",
+		name: "Color",
+		hint: "A color of its own.",
+		autoColor: "#cf3527",
+		isLeftOut: ({ sort, look }: TPixelThing) => sort !== "boat" || look !== "canoe",
+	},
+	percent<TPixelThing>("x", "Across", "How far across the picture it is: 50% is the middle."),
+	percent<TPixelThing>(
+		"y",
+		"Down",
+		"How far down the picture it is, or its foot if it stands. Where there's only sky it stands on the land under it.",
+	),
+	{
+		type: "switch",
+		path: "isFlipped",
+		name: "Flipped",
+		hint: "It faces the other way.",
+		thrown: 0,
+		isLeftOut: ({ sort, look }: TPixelThing) =>
+			!["moon", "birds", "house", "boat", "rock", "trunk", "branch"].includes(sort) &&
+			!["broad", "slope", "summit"].includes(look),
+	},
+];
+
 /** What a pattern has a list of that someone makes, one by one. */
 export interface IItemList {
 	/** What one of them is called, and several. */
@@ -2470,12 +3511,19 @@ export interface IItemList {
 	names: string;
 	items: { id: string }[];
 	most: number;
+	/** How many count towards that, where one has several places: a ribbon. */
+	count?: number;
 	/** What can be added, the first of them unless another is asked for; one thing without it. */
 	adds?: IAddable[];
 	/** The change that puts one more in, at a place if it's given one, and that one's id. */
 	withAdded: (
 		at?: { x: number; y: number },
 		what?: string,
+		/**
+		 * The one in hand: another of the same is made like it, and what's added to one, as a bend
+		 * is to a ribbon, goes to it.
+		 */
+		pickedId?: string | null,
 	) => { patch: Partial<TSettings>; id: string };
 	without: (id: string) => Partial<TSettings>;
 }
@@ -2483,6 +3531,8 @@ export interface IItemList {
 interface IAddable {
 	value: string;
 	label: string;
+	/** What one is called in a sentence, where that's more than its label: "lace rosette". */
+	itemName?: string;
 	hint?: string;
 	/** Not one of what a click on the picture can add: it has no one place there. */
 	isEverywhere?: boolean;
@@ -2490,7 +3540,20 @@ interface IAddable {
 
 /** Things of a pattern that each have a place on the picture, where they can be put by hand. */
 export interface IPlacedList extends IItemList {
-	id: "hotspots" | "orbs" | "landforms" | "shapes" | "warps" | "tunnels";
+	id:
+		| "hotspots"
+		| "orbs"
+		| "landforms"
+		| "shapes"
+		| "cityPlaces"
+		| "warps"
+		| "tunnels"
+		| "things"
+		| "rosettes"
+		| "ribbons"
+		| "forms"
+		| "engravingLights"
+		| "lamps";
 	items: IPlacedItem[];
 	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
 	/** What of one its tip shows, for those that have one: its height, or its size. */
@@ -2505,13 +3568,19 @@ export interface IPlacedItem {
 	y: number;
 	/** What this one is called, where they aren't all called the same. */
 	name?: string;
+	/** Which of the things that can be added it is, for a list with several (`adds`). */
+	addedAs?: string;
 	/** Lies all over the picture, so it has no handle there, but keeps its number. */
 	isEverywhere?: boolean;
 	/** Where its tip is in a picture of a size, over its place or under it. */
 	tipIn?: (size: IPictureSize) => number;
+	/** Where it really is down a picture of a size, where that isn't its `y`: a tree is on the ground. */
+	standIn?: (size: IPictureSize) => number;
+	/** What its own tip shows, where they aren't all alike (the list's `tipName`). */
+	tipName?: string;
 }
 
-interface IPictureSize {
+export interface IPictureSize {
 	width: number;
 	height: number;
 }
@@ -2562,6 +3631,51 @@ const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
 	};
 };
 
+const placedCityOf = (settings: TSettings): IPlacedList => {
+	const { city } = settings;
+	const { places } = city;
+	const withThem = (next: TCityPlace[]) => ({ city: { ...city, places: next } });
+	const withOne = (id: string, change: (one: TCityPlace) => TCityPlace) =>
+		withThem(places.map((one) => (one.id === id ? change(one) : one)));
+	return {
+		id: "cityPlaces",
+		name: "Place",
+		names: "Places",
+		items: places.map((one) => ({
+			id: one.id,
+			x: one.x,
+			y: one.y,
+			name: CITY_PLACE_NAMES[one.kind],
+			tipIn: (size) => cityTipOf(settings, one, size),
+			tipName: isGreenPlace(one) ? "Reach" : "Height",
+		})),
+		most: MOST_CITY_PLACES,
+		adds: [
+			{ value: "center", label: CITY_PLACE_NAMES.center, hint: "The city grows tall round it" },
+			{ value: "oldTown", label: "Old town", hint: "A low quarter of gabled houses" },
+			{ value: "tower", label: CITY_PLACE_NAMES.tower, hint: "One that stands out" },
+			{ value: "park", label: CITY_PLACE_NAMES.park, hint: "Trees, lawns and paths" },
+			{ value: "lake", label: CITY_PLACE_NAMES.lake, hint: "Water, with boats" },
+		],
+		withAdded: (at, what) => {
+			const added = newCityPlace(city, freeIdIn(places, "p"), what, at);
+			return { patch: withThem([...places, added]), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
+		// Colors only its buildings had go with it.
+		without: (id) => ({
+			city: {
+				...city,
+				places: places.filter((one) => one.id !== id),
+				colorSets: city.colorSets.filter((one) => one.placeId !== id),
+			},
+		}),
+		withTip: (id, size, tip) => withOne(id, (one) => withCityTip(settings, one, size, tip)),
+		tipName: "Height or reach",
+	};
+};
+
 /**
  * An Op art with one more thing that bends it. At no Overall strength it would do nothing, however
  * it's set, so that goes back to where it starts.
@@ -2588,7 +3702,7 @@ const placedWarpsOf = (settings: TSettings): IPlacedList => {
 			x: one.x,
 			y: one.y,
 			name: warpNameOf(one),
-			tipIn: (size) => warpTipIn(one, size),
+			tipIn: (size) => sizeTipIn(one, size),
 		})),
 		most: MOST_WARPS,
 		adds: WARP_ADDS,
@@ -2600,7 +3714,7 @@ const placedWarpsOf = (settings: TSettings): IPlacedList => {
 			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
 		without: (id) => withThem(warps.filter((one) => one.id !== id)),
 		tipName: "Size",
-		withTip: (id, size, tip) => withOne(id, (one) => withWarpTip(one, size, tip)),
+		withTip: (id, size, tip) => withOne(id, (one) => withSizeTip(one, size, tip, [0.05, 3])),
 	};
 };
 
@@ -2647,6 +3761,165 @@ const placedOrbsOf = (settings: TSettings): IPlacedList => {
 				),
 			),
 		without: (id) => withOrbs(ridgelines.orbs.filter((orb) => orb.id !== id)),
+	};
+};
+
+/** What's in a Pixel land. Those the seed dealt are taken over, all of them, once one is changed. */
+const placedPixelThingsOf = (settings: TSettings): IPlacedList => {
+	const { pixelLand } = settings;
+	const things = thingsIn(settings);
+	const withThings = (next: TPixelThing[]) => ({
+		pixelLand: { ...pixelLand, dealsThings: false, things: next },
+	});
+	const withOne = (id: string, change: Partial<TPixelThing>) =>
+		withThings(things.map((one) => (one.id === id ? { ...one, ...change } : one)));
+	// The land is laid out once for a picture's size, and only when somebody asks.
+	let laidOut: { key: string; stands: Map<string, number> } | null = null;
+	const standIn = (one: TPixelThing, { width, height }: IPictureSize) => {
+		const key = `${width} ${height}`;
+		if (laidOut?.key !== key) {
+			const box = { minX: 0, minY: 0, maxX: width, maxY: height };
+			laidOut = { key, stands: standsOf({ ...settings, box }) };
+		}
+		return laidOut.stands.get(one.id) ?? one.y;
+	};
+	return {
+		id: "things",
+		name: "Thing",
+		names: "Things",
+		items: things.map((one) => ({
+			id: one.id,
+			x: one.x,
+			y: one.y,
+			name: pixelThingNameOf(one),
+			addedAs: one.sort,
+			standIn: (size) => standIn(one, size),
+			tipIn: (size) => pixelTipOf(one, standIn(one, size), size),
+		})),
+		most: MOST_PIXEL_THINGS,
+		adds: PIXEL_THING_OPTIONS,
+		withAdded: (at, what, pickedId) => {
+			const id = freeIdIn(things, "p");
+			const like = things.find((one) => one.id === pickedId && one.sort === what);
+			const added =
+				like && at
+					? { ...like, id, x: keptShare(at.x), y: keptShare(at.y) }
+					: newPixelThing(settings, things, id, what, at);
+			return { patch: withThings([...things, added]), id: added.id };
+		},
+		withMoved: (id, x, y) => withOne(id, { x: keptShare(x), y: keptShare(y) }),
+		without: (id) => withThings(things.filter((one) => one.id !== id)),
+		withTip: (id, size, tip) => {
+			const one = things.find((thing) => thing.id === id);
+			return one ? withOne(id, { size: sizeForTip(one, standIn(one, size), size, tip) }) : {};
+		},
+		tipName: "Size",
+	};
+};
+
+/** An Engraving with one of its lists changed. */
+const withEngraved = (
+	{ engraving }: TSettings,
+	patch: Partial<TSettings["engraving"]>,
+): Partial<TSettings> => ({ engraving: { ...engraving, ...patch } });
+
+const placedFormsOf = (settings: TSettings): IPlacedList => {
+	const { forms } = settings.engraving;
+	const withThem = (next: TEngravingForm[]) => withEngraved(settings, { forms: next });
+	const withOne = (id: string, change: (one: TEngravingForm) => TEngravingForm) =>
+		withThem(forms.map((one) => (one.id === id ? change(one) : one)));
+	const isOutdoors = hasSky(settings.variant);
+	return {
+		id: "forms",
+		name: "Object",
+		names: "Objects",
+		items: forms.map((one) => ({
+			id: one.id,
+			x: one.x,
+			y: one.y,
+			name: formNameOf(one),
+			tipIn: (size) => sizeTipIn(one, size),
+		})),
+		most: MOST_ENGRAVING_FORMS,
+		// What belongs there first.
+		adds: isOutdoors ? [...FORM_ADDS].reverse() : FORM_ADDS,
+		withAdded: (at, what) => {
+			const added = newForm(settings, freeIdIn(forms, "o"), what, at && [at.x, at.y]);
+			return { patch: withThem([...forms, added]), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
+		without: (id) => withThem(forms.filter((one) => one.id !== id)),
+		tipName: "Size",
+		withTip: (id, size, tip) => withOne(id, (one) => withSizeTip(one, size, tip, [0.04, 2])),
+	};
+};
+
+/** The most lights, layings of lines and sets of folds there can be. */
+const MOST_OF_EACH = 6;
+
+const placedEngravingLightsOf = (settings: TSettings): IPlacedList => {
+	const { lights } = settings.engraving;
+	const withThem = (next: TEngravingLight[]) => withEngraved(settings, { lights: next });
+	const withOne = (id: string, change: (one: TEngravingLight) => TEngravingLight) =>
+		withThem(lights.map((one) => (one.id === id ? change(one) : one)));
+	return {
+		id: "engravingLights",
+		name: "Light",
+		names: "Lights",
+		items: lights.map((one) => ({
+			id: one.id,
+			x: one.x,
+			y: one.y,
+			tipIn: (size) => lightTipIn(one, size),
+		})),
+		most: MOST_OF_EACH,
+		withAdded: (at) => {
+			const added = newLight(lights, freeIdIn(lights, "l"), at && [at.x, at.y]);
+			return { patch: withThem([...lights, added]), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
+		without: (id) => withThem(lights.filter((one) => one.id !== id)),
+		tipName: "Height",
+		withTip: (id, size, tip) => withOne(id, (one) => withLightTip(one, size, tip)),
+	};
+};
+
+/** An Engraving's layings of lines, one over the other. */
+export const hatchListOf = (settings: TSettings): IItemList => {
+	const { hatches } = settings.engraving;
+	return {
+		name: "Hatching",
+		names: "Hatching",
+		items: hatches,
+		most: MOST_OF_EACH,
+		withAdded: () => {
+			const added = newHatch(hatches, freeIdIn(hatches, "h"));
+			return { patch: withEngraved(settings, { hatches: [...hatches, added] }), id: added.id };
+		},
+		without: (id) =>
+			withEngraved(settings, {
+				// What's left is as someone wants it, so a throw leaves it alone.
+				hatches: hatches.filter((one) => one.id !== id).map((one) => ({ ...one, isPlaced: true })),
+			}),
+	};
+};
+
+/** The folds in an Engraving's cloth, or the waves on its sea. */
+export const foldListOf = (settings: TSettings): IItemList => {
+	const { folds } = settings.engraving;
+	const isSea = settings.variant === "sea";
+	return {
+		name: isSea ? "Waves" : "Folds",
+		names: isSea ? "Waves" : "Folds",
+		items: folds,
+		most: MOST_OF_EACH,
+		withAdded: () => {
+			const added = newFold(folds, freeIdIn(folds, "f"));
+			return { patch: withEngraved(settings, { folds: [...folds, added] }), id: added.id };
+		},
+		without: (id) => withEngraved(settings, { folds: folds.filter((one) => one.id !== id) }),
 	};
 };
 
@@ -2756,22 +4029,600 @@ export const companionListOf = ({ oneLine }: TSettings): IItemList => {
 	};
 };
 
+/** The waves the lines of a land run in. */
+export const lineWaveListOf = ({ ridgelines }: TSettings): IItemList => {
+	const { waves } = ridgelines;
+	const withThem = (next: typeof waves) => ({ ridgelines: { ...ridgelines, waves: next } });
+	return {
+		name: "Wave",
+		names: "Waves",
+		items: waves,
+		most: MOST_LINE_WAVES,
+		withAdded: () => {
+			// Finer than the finest there is, and lower and quicker with it.
+			const finest = waves.reduce<TLineWave | null>(
+				(found, one) => (found && found.length <= one.length ? found : one),
+				null,
+			);
+			const added = RidgelinesWaveSchema.parse({
+				id: freeIdIn(waves, "w"),
+				...(finest && {
+					height: keptShare(Math.max(finest.height * 0.6, 0.05)),
+					length: keptShare(Math.max(finest.length * 0.55, 0.05)),
+					turns: clamp(Math.round(finest.turns * 1.4), -60, 60),
+				}),
+				isPlaced: true,
+			});
+			return { patch: withThem([...waves, added]), id: added.id };
+		},
+		without: (id) => withThem(waves.filter((one) => one.id !== id)),
+	};
+};
+
+/** The rims round a land. */
+export const rimListOf = ({ ridgelines }: TSettings): IItemList => {
+	const { rims } = ridgelines;
+	const withThem = (next: typeof rims) => ({ ridgelines: { ...ridgelines, rims: next } });
+	return {
+		name: "Rim",
+		names: "Rims",
+		items: rims,
+		most: MOST_RIMS,
+		withAdded: () => {
+			// Another goes round the last, like it.
+			const last = rims.at(-1);
+			const added = RidgelinesRimSchema.parse({
+				...(last && { ...last, offset: Math.min(last.offset + 0.02, 0.3), drop: 0 }),
+				id: freeIdIn(rims, "r"),
+				isPlaced: true,
+			});
+			return { patch: withThem([...rims, added]), id: added.id };
+		},
+		without: (id) => withThem(rims.filter((one) => one.id !== id)),
+	};
+};
+
+/** What parts of a guilloche can be added, each by its design. */
+type TGuillochePart = TRosette | TRibbon | TBorder | TGuillocheField;
+
+/** Whether what a part is drawn in makes no difference to how it's laid: it's one ink. */
+const isOneInk = ({ inks }: TGuillochePart, whole?: TSettings) =>
+	inks.length === 1 || (whole ? markColorsOf(whole.colors).length < 2 : false);
+
+/** How a part of a guilloche is inked and how its lines lie, under what each sort has of its own. */
+const partSettings = <T extends TGuillochePart>(kinds: {
+	hasRings: (part: T) => boolean;
+	/** What its rings are called as they share its colors out. */
+	ringName?: string;
+	/** Where colors that run outward start. */
+	middleName: string;
+	/** Which have strands to curl; left out, none has. */
+	canCurl?: (part: T) => boolean;
+	covers: boolean;
+}): TOwnSetting<T>[] => [
+	{
+		type: "choice",
+		path: "coloring",
+		name: "Colors run",
+		hint: `How its colors are shared out: line by line${kinds.ringName ? ", strip by strip" : ""}, or blending as they run out from ${kinds.middleName} or along the picture's longer side.`,
+		options: [
+			{ value: "strands", label: "By line" },
+			{ value: "rings", label: kinds.ringName ?? "By ring" },
+			{ value: "outward", label: "Outward" },
+			{ value: "across", label: "Along" },
+		],
+		thrown: [],
+		isOptionLeftOut: (part, value) => value === "rings" && !kinds.hasRings(part),
+		whyOff: (part, whole) => (isOneInk(part, whole) ? "It has one color." : null),
+	},
+	percent("strength", "Strength", "How strong its colors are: faint when low.", { min: 5 }),
+	{
+		type: "number",
+		path: "density",
+		name: "Density",
+		hint: "How close its lines lie, beside the pattern's Size.",
+		min: 30,
+		max: 300,
+		step: 5,
+		suffix: "%",
+		by: 100,
+		isUnderAll: true,
+	},
+	{
+		type: "number",
+		path: "lineScale",
+		name: "Line width",
+		hint: "How wide its lines are, beside the pattern's Line width.",
+		min: 30,
+		max: 400,
+		step: 5,
+		suffix: "%",
+		by: 100,
+		isUnderAll: true,
+	},
+	...(kinds.canCurl
+		? [
+				percent<T>("loop", "Curl", "How far its lines curl round where they turn back.", {
+					isLeftOut: (part) => !kinds.canCurl?.(part),
+					isUnderAll: true,
+				}),
+			]
+		: []),
+	...(kinds.covers
+		? [
+				{
+					type: "switch" as const,
+					path: "isBacked",
+					name: "Opaque",
+					hint: "Whether the background fills it, hiding what lies behind it. Off, everything shows through.",
+					thrown: 0,
+					isUnderAll: true,
+				},
+			]
+		: []),
+];
+
+/** Whether a rosette is the first thing drawn whether or not it's set to lie behind. */
+const isAtBack = (id: string, { guilloche }: TSettings) => {
+	const { fields, ribbons, borders, rosettes } = guilloche;
+	const at = rosettes.findIndex((one) => one.id === id);
+	return (
+		fields.length + ribbons.length + borders.length === 0 &&
+		rosettes.every((one, i) => i === at || one.isBehind === i < at)
+	);
+};
+
+/** The settings of each rosette of a guilloche (`guilloche.rosettes`). */
+export const ROSETTE_SETTINGS: TOwnSetting<TRosette>[] = [
+	{
+		type: "choice",
+		path: "design",
+		name: "Design",
+		hint: "What it's woven as.",
+		options: ROSETTE_DESIGNS,
+		thrown: [],
+	},
+	percent("size", "Size", "How wide it is, as a share of the picture's shorter side.", {
+		min: 5,
+		max: 400,
+	}),
+	{
+		type: "number",
+		path: "petalCount",
+		name: "Petals",
+		hint: "How many petals go round it. On a wheel, how many waves its rings and grains have.",
+		min: 3,
+		max: 48,
+		step: 1,
+	},
+	percent("petalDepth", "Petal depth", "How deep its petals are cut.", {
+		max: 200,
+		isLeftOut: ({ design }) => design === "wheel",
+	}),
+	percent("hole", "Opening", "How much of its middle is left open.", { max: 90 }),
+	{
+		type: "number",
+		path: "turn",
+		name: "Turn",
+		hint: "Turns it round its middle.",
+		min: -180,
+		max: 180,
+		step: 1,
+		suffix: "°",
+	},
+	{
+		type: "number",
+		path: "stretch",
+		name: "Stretch",
+		hint: "How wide it is beside how tall: 100% is round.",
+		min: 25,
+		max: 400,
+		step: 5,
+		suffix: "%",
+		by: 100,
+		isUnderAll: true,
+	},
+	...partSettings<TRosette>({
+		hasRings: () => true,
+		ringName: "By ring",
+		middleName: "its middle",
+		canCurl: ({ design }) => design !== "loops",
+		covers: true,
+	}),
+	{
+		type: "switch",
+		path: "isBehind",
+		name: "Behind",
+		hint: "Whether it lies behind everything else: the fields, ribbons, borders and other rosettes.",
+		thrown: 0,
+		whyOff: ({ id }, whole) =>
+			whole && isAtBack(id, whole) ? "It's behind the rest already." : null,
+		isUnderAll: true,
+	},
+	percent("x", "Lengthwise", "How far along the picture's longer side its middle is.", {
+		isUnderAll: true,
+	}),
+	percent("y", "Crosswise", "How far along the picture's shorter side its middle is.", {
+		isUnderAll: true,
+	}),
+];
+
+/** What a border and a ribbon both have. */
+const bandSettings = <T extends TRibbon | TBorder>(): TOwnSetting<T>[] => [
+	{
+		type: "choice",
+		path: "design",
+		name: "Design",
+		hint: "What it's woven as.",
+		options: BAND_DESIGNS,
+		thrown: [],
+	},
+	percent("width", "Width", "How wide it is, as a share of the picture's shorter side.", {
+		min: 1,
+		max: 100,
+	}),
+	{
+		type: "number",
+		path: "waveLength",
+		name: "Wave length",
+		hint: "How long each of its waves is, beside its width.",
+		min: 20,
+		max: 600,
+		step: 5,
+		suffix: "%",
+		by: 100,
+	},
+];
+const BAND_PART = {
+	// Loops are one strip alone.
+	hasRings: ({ design }: TRibbon | TBorder) => design !== "loops",
+	ringName: "By strip",
+	middleName: "the picture's middle",
+	canCurl: ({ design }: TRibbon | TBorder) => design !== "loops" && design !== "grain",
+	covers: true,
+};
+
+/** The settings of each ribbon of a guilloche (`guilloche.ribbons`). */
+export const RIBBON_SETTINGS: TOwnSetting<TRibbon>[] = [
+	...bandSettings<TRibbon>(),
+	...partSettings<TRibbon>(BAND_PART),
+];
+
+/** The settings of each border of a guilloche (`guilloche.borders`). */
+export const BORDER_SETTINGS: TOwnSetting<TBorder>[] = [
+	...bandSettings<TBorder>(),
+	percent("inset", "Distance from edge", "How far in from the picture's edge it lies.", {
+		max: 45,
+	}),
+	percent("cornerRoundness", "Corner roundness", "How round its corners are."),
+	{
+		type: "switch",
+		path: "clearsOutside",
+		name: "Clears outside",
+		hint: "Whether the background covers the fields and ribbons outside it, so they end at the border.",
+		thrown: 0,
+		whyOff: (_, whole) =>
+			whole && whole.guilloche.fields.length + whole.guilloche.ribbons.length === 0
+				? "There's no field or ribbon to cover."
+				: null,
+	},
+	...partSettings<TBorder>(BAND_PART),
+];
+
+/** The settings of each field of a guilloche (`guilloche.fields`). */
+export const FIELD_SETTINGS: TOwnSetting<TGuillocheField>[] = [
+	{
+		type: "choice",
+		path: "design",
+		name: "Design",
+		hint: "What it's woven as.",
+		options: FIELD_DESIGNS,
+		thrown: [],
+	},
+	percent("depth", "Wave depth", "How deep its waves are.", { max: 300, step: 5 }),
+	percent(
+		"waveLength",
+		"Wave length",
+		"How long its waves are, as a share of the picture's shorter side.",
+		{
+			min: 5,
+			max: 300,
+		},
+	),
+	{
+		type: "number",
+		path: "angle",
+		name: "Angle",
+		hint: "Which way its lines run: 0° is along the picture's longer side.",
+		min: -180,
+		max: 180,
+		step: 1,
+		suffix: "°",
+	},
+	...partSettings<TGuillocheField>({
+		hasRings: () => false,
+		middleName: "the picture's middle",
+		covers: false,
+	}),
+];
+
+const noGuillocheShine = ({ guilloche }: TSettings) =>
+	(guilloche.shines[0]?.strength ?? 0) === 0 ? "Turn up Shine first." : null;
+
+const GUILLOCHE_GROUPS: IOwnGroup[] = [
+	{
+		id: "guilloche",
+		title: "Engraving",
+		keywords: "swell thick thin line width pressure relief depth petals waves",
+		settings: [
+			percent(
+				"guilloche.relief",
+				"Relief",
+				"How deep all its petals and waves are, beside what each is set to.",
+				{ max: 200, thrown: [75, 140], moods: { wild: 1 } },
+			),
+			percent(
+				"guilloche.swell",
+				"Swell",
+				"How much the lines thicken along their waves, as if cut deeper there.",
+				{ thrown: [0, 80], thrownOften: 0.2, moods: { loud: 1 } },
+			),
+		],
+	},
+	{
+		id: "guilloche-shine",
+		title: "Shine",
+		keywords: "light sheen gleam highlight foil metal",
+		settings: [
+			percent(
+				"guilloche.shines.*.strength",
+				"Shine",
+				"How strong the light that lies across the lines is. The Flow motion sends it over them.",
+				{ thrown: [20, 80], thrownOften: 0.3 },
+			),
+			percent(
+				"guilloche.shines.*.width",
+				"Shine width",
+				"How wide the light is, as a share of the picture.",
+				{
+					min: 5,
+					max: 200,
+					ownerPath: "guilloche.shines.*.strength",
+					label: "Width",
+					thrown: [35, 90],
+					whyOff: noGuillocheShine,
+				},
+			),
+			{
+				type: "number",
+				path: "guilloche.shines.*.angle",
+				name: "Shine angle",
+				ownerPath: "guilloche.shines.*.strength",
+				label: "Angle",
+				hint: "Which way the light goes over: 0° to the right, 90° down.",
+				min: -360,
+				max: 360,
+				step: 1,
+				suffix: "°",
+				thrown: [15, 65],
+				whyOff: noGuillocheShine,
+			},
+			percent("guilloche.shines.*.place", "Shine place", "Where along its way the light lies.", {
+				ownerPath: "guilloche.shines.*.strength",
+				label: "Place",
+				thrown: [15, 85],
+				whyOff: noGuillocheShine,
+			}),
+		],
+	},
+];
+
+/** Added without saying which design. */
+const MIXED_ADD = {
+	value: MIXED,
+	label: "Mixed",
+	hint: "Another design each time, in other colors.",
+};
+
+const placedRosettesOf = (settings: TSettings, size: IPictureSize): IPlacedList => {
+	const { guilloche, seed, variant } = settings;
+	const { rosettes } = guilloche;
+	const picture = { variant, size };
+	const withThem = (next: TRosette[]) => ({ guilloche: { ...guilloche, rosettes: next } });
+	const withOne = (id: string, change: (one: TRosette) => TRosette) =>
+		withThem(rosettes.map((one) => (one.id === id ? change(one) : one)));
+	return {
+		id: "rosettes",
+		name: "Rosette",
+		names: "Rosettes",
+		items: rosettes.map((one) => ({
+			id: one.id,
+			...placeIn(variant, one, size),
+			name: `${rosetteNameOf(one)} rosette`,
+			tipIn: () => rosetteTipIn(one, picture),
+		})),
+		most: MOST_GUILLOCHE.rosettes,
+		adds: [
+			{ ...MIXED_ADD, itemName: "rosette" },
+			...ROSETTE_DESIGNS.map((one) => ({ ...one, itemName: `${one.label} rosette` })),
+		],
+		withAdded: (at, what) => {
+			const place = at && placeFrom(variant, at, size);
+			const added = newRosette(guilloche, freeIdIn(rosettes, ADDED), seed, what, place);
+			return { patch: withThem([...rosettes, added]), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withOne(id, (one) => {
+				const place = placeFrom(variant, { x, y }, size);
+				return { ...one, x: keptShare(place.x), y: keptShare(place.y), isPlaced: true };
+			}),
+		without: (id) => withThem(rosettes.filter((one) => one.id !== id)),
+		tipName: "Size",
+		withTip: (id, _size, tip) => withOne(id, (one) => withRosetteTip(one, picture, tip)),
+	};
+};
+
+/** One more place for a ribbon to run through, among what a click can add. */
+const BEND = "bend";
+
+/** Which ribbon a handle is of, and which of its places: `a1:p2`. */
+export const ribbonIdOf = (handleId: string) => handleId.split(":")[0];
+
+/** A guilloche's ribbons, by the places each runs through: a handle on every one. */
+const placedRibbonsOf = (settings: TSettings, size: IPictureSize): IPlacedList => {
+	const { guilloche, seed, variant } = settings;
+	const { ribbons } = guilloche;
+	const picture = { variant, size };
+	const withThem = (next: TRibbon[]) => ({ guilloche: { ...guilloche, ribbons: next } });
+	const withOne = (handleId: string, change: (one: TRibbon, pointId: string) => TRibbon) => {
+		const [id, pointId] = handleId.split(":");
+		return withThem(ribbons.map((one) => (one.id === id ? change(one, pointId) : one)));
+	};
+	const yOf = (one: TRibbon, pointId: string) =>
+		ribbonHandleAt(one.points.find(({ id }) => id === pointId) ?? one.points[0], picture).y;
+	/** The ribbon a bend goes to: the picked one, else the last, as in the list. */
+	const bent = (pickedId?: string | null) =>
+		ribbons.find(({ id }) => pickedId && id === ribbonIdOf(pickedId)) ?? ribbons.at(-1);
+	return {
+		id: "ribbons",
+		name: "Ribbon",
+		names: "Ribbons",
+		items: ribbons.flatMap((one) =>
+			one.points.map((point) => ({
+				id: `${one.id}:${point.id}`,
+				...ribbonHandleAt(point, picture),
+				name: `Bend in ${bandNameOf(one).toLowerCase()} ribbon`,
+				tipIn: () => ribbonTipIn(one, ribbonHandleAt(point, picture).y, picture),
+			})),
+		),
+		count: ribbons.length,
+		most: MOST_GUILLOCHE.ribbons,
+		adds: [
+			{ ...MIXED_ADD, itemName: "ribbon" },
+			...BAND_DESIGNS.map((one) => ({ ...one, itemName: `${one.label} ribbon` })),
+			...(ribbons.length > 0
+				? [
+						{
+							value: BEND,
+							label: "Bend",
+							itemName: "bend to the picked ribbon",
+							hint: "One more place for the picked ribbon to run through.",
+						},
+					]
+				: []),
+		],
+		withAdded: (at, what, pickedId) => {
+			const place = at && placeFrom(variant, at, size);
+			const one = what === BEND ? bent(pickedId) : undefined;
+			if (one && one.points.length >= MOST_RIBBON_PLACES) {
+				return { patch: {}, id: `${one.id}:${one.points[0].id}` };
+			}
+			if (one) {
+				const pointId = freeIdIn(one.points, "p");
+				return {
+					patch: withOne(one.id, (ribbon) => withRibbonPlaceAdded(ribbon, pointId, place)),
+					id: `${one.id}:${pointId}`,
+				};
+			}
+			const added = newRibbon(guilloche, freeIdIn(ribbons, ADDED), seed, what, place);
+			return { patch: withThem([...ribbons, added]), id: `${added.id}:${added.points[1].id}` };
+		},
+		withMoved: (id, x, y) =>
+			withOne(id, (one, pointId) => withRibbonPlace(one, pointId, { x, y }, picture)),
+		// A place goes by itself as long as two are left to run between; then, or named whole, the ribbon does.
+		without: (handleId) => {
+			const [id, pointId] = handleId.split(":");
+			return withThem(
+				ribbons.flatMap((one) => {
+					if (one.id !== id) {
+						return [one];
+					}
+					return pointId && one.points.length > 2
+						? [{ ...one, points: one.points.filter((p) => p.id !== pointId), isPlaced: true }]
+						: [];
+				}),
+			);
+		},
+		tipName: "Width",
+		withTip: (id, _size, tip) =>
+			withOne(id, (one, pointId) => withRibbonTip(one, yOf(one, pointId), picture, tip)),
+	};
+};
+
+/** The borders round a guilloche. */
+export const borderListOf = ({ guilloche, seed }: TSettings): IItemList => {
+	const { borders } = guilloche;
+	return {
+		name: "Border",
+		names: "Engraved borders",
+		items: borders,
+		most: MOST_GUILLOCHE.borders,
+		adds: [MIXED_ADD, ...BAND_DESIGNS],
+		withAdded: (_at, what) => {
+			const added = newBorder(guilloche, freeIdIn(borders, ADDED), seed, what);
+			return { patch: { guilloche: { ...guilloche, borders: [...borders, added] } }, id: added.id };
+		},
+		without: (id) => ({
+			guilloche: { ...guilloche, borders: borders.filter((one) => one.id !== id) },
+		}),
+	};
+};
+
+/** The fields behind a guilloche. */
+export const fieldListOf = ({ guilloche, seed }: TSettings): IItemList => {
+	const { fields } = guilloche;
+	return {
+		name: "Field",
+		names: "Fields",
+		items: fields,
+		most: MOST_GUILLOCHE.fields,
+		adds: [MIXED_ADD, ...FIELD_DESIGNS],
+		withAdded: (_at, what) => {
+			const added = newField(guilloche, freeIdIn(fields, ADDED), seed, what);
+			return { patch: { guilloche: { ...guilloche, fields: [...fields, added] } }, id: added.id };
+		},
+		without: (id) => ({
+			guilloche: { ...guilloche, fields: fields.filter((one) => one.id !== id) },
+		}),
+	};
+};
+
+/** The picture settings are read for where nobody says which. */
+const USUAL_SIZE: IPictureSize = { width: 1920, height: 1080 };
+
+/** What's inside a pattern's margin, of a picture of a size. */
+const insideMargin = ({ margin }: TSettings, { width, height }: IPictureSize): IPictureSize => {
+	const taken = Math.max(Math.min(margin, width / 2 - 1, height / 2 - 1), 0) * 2;
+	return { width: width - taken, height: height - taken };
+};
+
 /**
- * What of a pattern can be placed on the picture: a heat map's hotspots, a land's peaks and its
- * orbs, the shapes in a line, warps and tunnels.
+ * What of a pattern can be placed on a picture of a size: a heat map's hotspots, a land's peaks and
+ * its orbs, the shapes in a line, a city's centers and parks, warps and tunnels, the things in a
+ * Pixel land, a guilloche's rosettes and ribbons, and an Engraving's objects and lights.
  */
-export const placedListsOf = (settings: TSettings): IPlacedList[] => {
+export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlacedList[] => {
 	switch (settings.kind) {
 		case "heatmap":
 			return [placedHotspotsOf(settings.heat)];
 		case "ridgelines":
 			return [placedLandformsOf(settings), placedOrbsOf(settings)];
+		case "isometricCity":
+			return [placedCityOf(settings)];
 		case "oneLine":
 			return [placedShapesOf(settings)];
 		case "opArt":
 			return settings.variant === "tunnel"
 				? [placedTunnelsOf(settings), placedWarpsOf(settings)]
 				: [placedWarpsOf(settings)];
+		case "pixelLand":
+			return [placedPixelThingsOf(settings)];
+		case "guilloche": {
+			const size = insideMargin(settings, picture);
+			return [placedRosettesOf(settings, size), placedRibbonsOf(settings, size)];
+		}
+		case "engraving":
+			return [placedFormsOf(settings), placedEngravingLightsOf(settings)];
 		default:
 			return [];
 	}
@@ -3604,6 +5455,20 @@ export const newArea = ({ variant, weave, size }: TSettings): TWeaveArea => {
 	});
 };
 
+/** Each peak's and valley's where the lines run in waves: how much of it does too. */
+export const WAVED_LANDFORM_SETTINGS: TOwnSetting<TLandform>[] = [
+	...LANDFORM_SETTINGS,
+	percent(
+		"waveShare",
+		"Wave share",
+		"How much of it runs in the lines' waves. At 0% it stands still among them.",
+	),
+];
+
+/** The settings of each peak and valley (`ridgelines.landforms`), the rest being as it is. */
+export const landformSettingsOf = (settings: TSettings) =>
+	hasNoWaves(settings) ? LANDFORM_SETTINGS : WAVED_LANDFORM_SETTINGS;
+
 /** The lists whose items are shown one by one, by where they are: what one is called, and its settings. */
 const ITEM_LISTS: Record<
 	string,
@@ -3611,7 +5476,7 @@ const ITEM_LISTS: Record<
 		item: string;
 		/** What this one is called, where they aren't all called the same. */
 		itemOf?: (item: object) => string;
-		settings: { path: string; name: string }[];
+		settings: { path: string; name: string; isLeftOut?: (item: never) => boolean }[];
 	}
 > = {
 	"heat.points": { item: "Hotspot", settings: HOTSPOT_SETTINGS },
@@ -3620,9 +5485,26 @@ const ITEM_LISTS: Record<
 	"ridgelines.landforms": {
 		item: "Peak",
 		itemOf: (item) => landformNameOf(item as TLandform),
-		settings: LANDFORM_SETTINGS,
+		settings: WAVED_LANDFORM_SETTINGS,
 	},
 	"ridgelines.orbs": { item: "Sun or moon", settings: ORB_SETTINGS },
+	"ridgelines.waves": { item: "Wave", settings: LINE_WAVE_SETTINGS },
+	"ridgelines.rims": { item: "Rim", settings: RIM_SETTINGS },
+	"city.places": {
+		item: "Place",
+		itemOf: (item) => CITY_PLACE_NAMES[(item as TCityPlace).kind],
+		settings: CITY_PLACE_SETTINGS,
+	},
+	...Object.fromEntries(
+		(Object.keys(CITY_LISTS) as TCityList[]).map((list) => [
+			`city.${list}`,
+			{
+				item: CITY_LISTS[list].name,
+				itemOf: (item: object) => cityThingNameOf(list, item),
+				settings: CITY_THING_SETTINGS[list],
+			},
+		]),
+	),
 	"weave.warpStripes": { item: "Warp stripe", settings: STRIPE_SETTINGS },
 	"weave.weftStripes": { item: "Weft stripe", settings: STRIPE_SETTINGS },
 	"weave.areas": { item: "Area", settings: AREA_SETTINGS },
@@ -3642,6 +5524,23 @@ const ITEM_LISTS: Record<
 		settings: WARP_SETTINGS,
 	},
 	"opArt.tunnels": { item: "Tunnel", settings: TUNNEL_SETTINGS },
+	"pixelLand.things": {
+		item: "Thing",
+		itemOf: (item) => pixelThingNameOf(item as TPixelThing),
+		settings: PIXEL_THING_SETTINGS,
+	},
+	"guilloche.rosettes": { item: "Rosette", settings: ROSETTE_SETTINGS },
+	"guilloche.ribbons": { item: "Ribbon", settings: RIBBON_SETTINGS },
+	"guilloche.borders": { item: "Border", settings: BORDER_SETTINGS },
+	"guilloche.fields": { item: "Field", settings: FIELD_SETTINGS },
+	"engraving.forms": {
+		item: "Object",
+		itemOf: (item) => formNameOf(item as TEngravingForm),
+		settings: FORM_SETTINGS,
+	},
+	"engraving.lights": { item: "Light", settings: ENGRAVING_LIGHT_SETTINGS },
+	"engraving.hatches": { item: "Hatching", settings: HATCH_SETTINGS },
+	"engraving.folds": { item: "Folds", settings: FOLD_SETTINGS },
 };
 
 /** What a setting of one in such a list is called: `heat.points.p2.x` is Hotspot 2 across. */
@@ -3653,10 +5552,13 @@ export const ownItemName = (settings: Partial<TSettings>, path: string): string 
 	if (!listed || !Array.isArray(items)) {
 		return null;
 	}
-	const key = rest.join(".");
-	const name = listed.settings.find((one) => one.path === key)?.name ?? key;
+	// One in a list of the item's own goes by its setting: `flowers.f1.amount` by `flowers.*.amount`.
+	const key = rest.length === 3 ? `${rest[0]}.*.${rest[2]}` : rest.join(".");
 	const place = (items as { id: string }[]).findIndex((one) => one.id === id) + 1;
 	const one = items[place - 1];
+	const named = listed.settings.filter((own) => own.path === key);
+	// What one thing's ground is another's bark.
+	const name = (named.find((own) => !own.isLeftOut?.(one as never)) ?? named[0])?.name ?? key;
 	const item = one ? listed.itemOf?.(one) : undefined;
 	return `${item ?? listed.item} ${place} ${name.toLowerCase()}`;
 };
@@ -3667,9 +5569,13 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	nuIndustrial: NU_INDUSTRIAL_GROUPS,
 	sashiko: SASHIKO_GROUPS,
 	ridgelines: RIDGELINES_GROUPS,
+	isometricCity: CITY_GROUPS,
 	weave: WEAVE_GROUPS,
 	oneLine: ONE_LINE_GROUPS,
 	opArt: OP_ART_GROUPS,
+	pixelLand: PIXEL_LAND_GROUPS,
+	guilloche: GUILLOCHE_GROUPS,
+	engraving: ENGRAVING_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -3702,9 +5608,13 @@ export const OWN_KEYS = [
 	"nuIndustrial",
 	"sashiko",
 	"ridgelines",
+	"city",
 	"weave",
 	"oneLine",
 	"opArt",
+	"pixelLand",
+	"guilloche",
+	"engraving",
 ] as const;
 
 /**
@@ -3727,10 +5637,13 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	finishes: { ...WeaveFinishSchema.parse({ id: "f1", share: 0 }) },
 	streaks: { ...WeaveStreaksSchema.parse({ id: "s1", share: 0 }) },
 	shines: { ...WeaveShineSchema.parse({ id: "l1", strength: 0 }) },
+	"guilloche.shines": { ...GuillocheShineSchema.parse({ id: "l1", strength: 0 }) },
 	pulses: { ...OneLinePulseSchema.parse({ id: "p1" }) },
 	sways: { ...OneLineSwaySchema.parse({ id: "s1" }) },
 	swells: { ...OneLineSwellSchema.parse({ id: "s1" }) },
 	glows: { ...OneLineGlowSchema.parse({ id: "g1" }) },
+	falls: { ...PixelFallSchema.parse({ id: "f1" }) },
+	cloudDecks: { ...PixelCloudDeckSchema.parse({ id: "d1" }) },
 	endDots: { ...OneLineEndDotSchema.parse({ id: "d1", size: 0 }) },
 };
 
@@ -3798,6 +5711,9 @@ export const withOwnScaled = <T extends TSettings>(settings: T, by: number): T =
 export const withOwnThrown = <T extends TSettings>(settings: T, random: () => number): T => {
 	const throwOf = Math.floor(random() * MOST_SEED);
 	return ownSettingsOf(settings.kind).reduce((next, one) => {
+		if (one.type === "color") {
+			return next;
+		}
 		const share = seededRandom(throwOf ^ (seedOfText(one.path) ?? 0))();
 		if (one.type === "number") {
 			const often = one.thrownOften ?? 1;

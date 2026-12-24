@@ -1,0 +1,35 @@
+.room {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 340px;
+	min-height: 340px;
+	overflow: hidden;
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+}
+
+.page {
+	position: relative;
+}
+
+.page canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/* Where the paper is cut: what's outside the line falls away. */
+.trim {
+	position: absolute;
+	outline: 1px dashed var(--accent);
+	pointer-events: none;
+}
+
+@media (max-width: 900px) {
+	.room {
+		width: 100%;
+		height: 34dvh;
+		min-height: 0;
+	}
+}

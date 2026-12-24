@@ -21,8 +21,28 @@ const HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 export const isColor = (text: string) => HEX.test(text.trim());
 
+/** What a letter of a hex number stands for, or NaN. */
+const hexDigit = (code: number) => {
+	if (code >= 48 && code <= 57) {
+		return code - 48;
+	}
+	const letter = code | 32;
+	return letter >= 97 && letter <= 102 ? letter - 87 : Number.NaN;
+};
+
+const byteAt = (text: string, at: number) =>
+	hexDigit(text.charCodeAt(at)) * 16 + hexDigit(text.charCodeAt(at + 1));
+
 /** Reads "#rgb", "#rgba", "#rrggbb" or "#rrggbbaa". Anything else is black. */
 export const parseColor = (text: string): IRgba => {
+	// As the app writes them, read letter by letter: a fine pattern reads tens of thousands.
+	if ((text.length === 7 || text.length === 9) && text.charCodeAt(0) === 35) {
+		const [r, g, b] = [byteAt(text, 1), byteAt(text, 3), byteAt(text, 5)];
+		const a = text.length === 9 ? byteAt(text, 7) / 255 : 1;
+		if (!Number.isNaN(r + g + b + a)) {
+			return { r, g, b, a };
+		}
+	}
 	const match = HEX.exec(text.trim());
 	if (!match) {
 		return BLACK;
@@ -129,8 +149,28 @@ const fromOklab = ([L, A, B]: TLab, a: number): IRgba => {
 	};
 };
 
+/**
+ * Colors read already, with where they are in OKLab: a pattern blends its few colors over and
+ * over, and getting there and back is most of what a blend costs. Emptied when it's full.
+ */
+const read = new Map<string, { rgba: Readonly<IRgba>; lab: Readonly<TLab> }>();
+const MOST_READ = 512;
+
+const readColor = (color: string) => {
+	let known = read.get(color);
+	if (!known) {
+		const rgba = parseColor(color);
+		known = { rgba, lab: toOklab(rgba) };
+		if (read.size >= MOST_READ) {
+			read.clear();
+		}
+		read.set(color, known);
+	}
+	return known;
+};
+
 /** A colour in OKLab, its alpha left out. */
-export const labOf = (color: string): TLab => toOklab(parseColor(color));
+export const labOf = (color: string): TLab => [...readColor(color).lab];
 
 /** Whether a screen can show it: past that, its channels are cut off and its hue drifts. */
 const isShown = ([L, A, B]: TLab) => {
@@ -170,10 +210,8 @@ export const colorOfLab = ([L, A, B]: TLab, alpha = 1) => {
 
 /** Between two colours, evenly to the eye. `t` 0 is `from`, 1 is `to`. */
 export const mixColors = (from: string, to: string, t: number) => {
-	const a = parseColor(from);
-	const b = parseColor(to);
-	const la = toOklab(a);
-	const lb = toOklab(b);
+	const { rgba: a, lab: la } = readColor(from);
+	const { rgba: b, lab: lb } = readColor(to);
 	return toHex(
 		fromOklab(
 			[lerp(la[0], lb[0], t), lerp(la[1], lb[1], t), lerp(la[2], lb[2], t)],
@@ -184,8 +222,8 @@ export const mixColors = (from: string, to: string, t: number) => {
 
 /** Lighter (amount above 0) or darker (below), keeping the hue. Amounts are in lightness, -1 to 1. */
 export const shade = (color: string, amount: number) => {
-	const rgba = parseColor(color);
-	const [L, A, B] = toOklab(rgba);
+	const { rgba, lab } = readColor(color);
+	const [L, A, B] = lab;
 	// Darker shades lose a little colour and lighter ones keep it, as a lit facet does.
 	const chroma = amount < 0 ? 1 + amount * 0.35 : 1 - amount * 0.25;
 	return toHex(fromOklab([clamp(L + amount, 0, 1), A * chroma, B * chroma], rgba.a));
@@ -196,8 +234,8 @@ export const rotateHue = (color: string, degrees: number) => {
 	if (degrees === 0) {
 		return color;
 	}
-	const rgba = parseColor(color);
-	const [L, A, B] = toOklab(rgba);
+	const { rgba, lab } = readColor(color);
+	const [L, A, B] = lab;
 	const angle = (degrees * Math.PI) / 180;
 	const cos = Math.cos(angle);
 	const sin = Math.sin(angle);

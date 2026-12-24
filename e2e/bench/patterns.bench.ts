@@ -61,3 +61,75 @@ test("patterns", async ({ page }) => {
 	}
 	console.log(rows.join("\n"));
 });
+
+/**
+ * Every kind of pattern made and laid out on a 1920 × 1080 picture, as it starts and in four
+ * random throws, the least of three: the slowest first, to see which one a change made slow.
+ */
+test("kinds", async ({ page }) => {
+	await page.goto("/patterns");
+	await page.waitForTimeout(1200);
+	const rows = await page.evaluate(async () => {
+		const { docOfPicture, DEFAULT_GRID } = await import("/src/editor/patternLink.ts" as string);
+		const { PATTERN_KINDS, randomPattern, startingSettingsOf } = await import(
+			"/src/doc/patterns.ts" as string
+		);
+		const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
+		const took: { kind: string; first: number; worst: number }[] = [];
+		for (const { id } of PATTERN_KINDS) {
+			const times = [0, 1, 2, 3, 4].map((seed) => {
+				const settings = seed === 0 ? startingSettingsOf(id) : randomPattern(seed, id);
+				let least = Number.POSITIVE_INFINITY;
+				for (let run = 0; run < 3; run++) {
+					// A little larger each time, as a slider makes it, so nothing's only looked up.
+					const dragged = { ...settings, size: settings.size * (1 + run * 0.004) };
+					const start = performance.now();
+					const picture = { settings: dragged, grid: DEFAULT_GRID, width: 1920, height: 1080 };
+					buildDisplayList(docOfPicture(picture), 0);
+					least = Math.min(least, performance.now() - start);
+				}
+				return least;
+			});
+			took.push({ kind: id, first: times[0], worst: Math.max(...times) });
+		}
+		return took.sort((a, b) => b.worst - a.worst);
+	});
+	console.log(
+		rows
+			.map(
+				({ kind, first, worst }) =>
+					`${kind.padEnd(14)} ${first.toFixed(0).padStart(4)} ms  worst throw ${worst.toFixed(0).padStart(4)} ms`,
+			)
+			.join("\n"),
+	);
+});
+
+/** Six color sets picked in a row, each family's kinds in view: how long the page can't answer. */
+test("colors", async ({ page }) => {
+	await page.goto("/patterns");
+	await page.waitForTimeout(2000);
+	const rows: string[] = [];
+	for (const family of ["Tilings", "Layers", "Scattered", "Lines"]) {
+		await page.getByRole("tab", { name: family }).click();
+		await page.waitForTimeout(3000);
+		const held = await page.evaluate(async () => {
+			const tasks: number[] = [];
+			const watch = new PerformanceObserver((list) => {
+				tasks.push(...list.getEntries().map(({ duration }) => duration));
+			});
+			watch.observe({ type: "longtask" });
+			const sets = document.querySelectorAll<HTMLElement>("fieldset button[aria-label]:has(span)");
+			for (const set of [...sets].slice(0, 6)) {
+				set.click();
+				await new Promise((done) => setTimeout(done, 120));
+			}
+			await new Promise((done) => setTimeout(done, 2500));
+			watch.disconnect();
+			return { all: tasks.reduce((sum, one) => sum + one, 0), longest: Math.max(0, ...tasks) };
+		});
+		rows.push(
+			`${family.padEnd(10)} page held ${held.all.toFixed(0).padStart(5)} ms in all, ${held.longest.toFixed(0).padStart(4)} ms at most`,
+		);
+	}
+	console.log(rows.join("\n"));
+});

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "#/doc/check";
 import { buildDisplayList } from "#/doc/displayList";
+import { partsOfStyle } from "#/doc/patternGuillocheLook";
 import { randomPatternFor } from "#/doc/patternHolds";
 import { PATTERN_MOTIONS, startingTune } from "#/doc/patternMotion";
 import { ownPatch, ownSettingsOf } from "#/doc/patternOwnSettings";
@@ -49,6 +50,18 @@ describe("a pattern in a link", () => {
 		expect(patternFromLink(`#${patternToLink(spun)}`, FALLBACK)).toEqual(spun);
 	});
 
+	it("has a guilloche's parts by its style where it names none, and none where it says so", () => {
+		const opened = (guilloche?: object) => {
+			const pattern = { kind: "guilloche", variant: "dial", ...(guilloche && { guilloche }) };
+			const link = btoa(JSON.stringify({ v: PATTERN_LINK_VERSION, pattern }));
+			return patternFromLink(link, FALLBACK)?.settings.guilloche;
+		};
+		const { fields, ribbons, rosettes, borders } = partsOfStyle("dial");
+		expect(opened()).toMatchObject({ fields, ribbons, rosettes, borders });
+		expect(opened({ swell: 0.5 })).toMatchObject({ swell: 0.5, rosettes });
+		expect(opened({ rosettes: [] })).toMatchObject({ rosettes: [], ribbons: [] });
+	});
+
 	it("keeps every setting only one kind goes by, whatever it's set to", () => {
 		for (const { id } of PATTERN_KINDS) {
 			const start = startingSettingsOf(id);
@@ -58,7 +71,9 @@ describe("a pattern in a link", () => {
 						? [one.min / (one.by ?? 1), one.max / (one.by ?? 1)]
 						: one.type === "choice"
 							? one.options.map((option) => option.value)
-							: [true, false];
+							: one.type === "color"
+								? [null, one.autoColor]
+								: [true, false];
 				for (const value of values) {
 					const settings = { ...start, ...ownPatch(start, one.path, value) };
 					const picture = { settings, grid: DEFAULT_GRID, width: 960, height: 540 };
@@ -220,7 +235,9 @@ describe("the agents' guide", () => {
 	});
 
 	it("says how large a picture can be", () => {
-		expect(agentIndex("https://linjal.app", [])).toContain(`in pixels, 16 to ${MOST_PICTURE_SIDE}`);
+		expect(agentIndex("https://linjal.app", [], [])).toContain(
+			`in pixels, 16 to ${MOST_PICTURE_SIDE}`,
+		);
 	});
 });
 
@@ -269,7 +286,7 @@ describe("a tile that repeats", () => {
 	});
 
 	it("is what a program's link asks for by the guide's own words", () => {
-		const guide = agentIndex("https://example.com", []);
+		const guide = agentIndex("https://example.com", [], []);
 		expect(guide).toContain('`"repeats": true`');
 		const asked = { v: 4, pattern: { kind: "scales", repeats: true }, width: 512, height: 512 };
 		const link = Buffer.from(JSON.stringify(asked)).toString("base64url");

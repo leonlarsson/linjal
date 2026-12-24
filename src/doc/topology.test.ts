@@ -6,7 +6,7 @@ import { symmetryMatrices } from "./displayList";
 import { newDoc, newShape } from "./makers";
 import { removeEdges, splitEdge } from "./network";
 import { applySymmetry } from "./operations";
-import { numberedIds, outlinesParts } from "./patternParts";
+import { circlesOf, numberedIds, outlinesParts } from "./patternParts";
 import { makePattern, PATTERN_KINDS, startingSettingsOf } from "./patterns";
 import type { TDoc, TShape } from "./schema";
 import { freshTopologyOf, keepSurfaces, surfaceAt } from "./topology";
@@ -237,5 +237,53 @@ describe("pieces of one shape that touch", () => {
 		const outer = square("o", 0, 0, 100);
 		expect(holesOf(outer, square("i", 0, 30, 40))).toEqual([1, 0]);
 		expect(holesOf(outer, square("i", 30, 30, 40))).toEqual([1, 0]);
+	});
+});
+
+describe("a shape that's nothing but loops", () => {
+	// Such a shape's loops are walked a quicker way, which has to find what the other way does. A
+	// loose edge beside them is what sends the same loops the other way.
+	it("has the very surfaces it has beside a loose line, its sides straight or curved", () => {
+		const circles = circlesOf(
+			Array.from({ length: 40 }, (_, i) => ({
+				at: [(i % 8) * 30, Math.floor(i / 8) * 30] as TVec,
+				radius: 4 + ((i * 7) % 5) * 5,
+				radiusY: 6 + ((i * 3) % 4) * 4,
+			})),
+		);
+		const corners = outlinesParts(
+			[0, 1, 2].map((i): TVec[] => [
+				[300 + i * 9, i * 9],
+				[400 - i * 9, i * 9],
+				[350, 90 - i * 20],
+			]),
+			numberedIds("t"),
+		);
+		// One side of each triangle is bent too.
+		const bent = corners.edges.map((edge, i): TShape["edges"][number] =>
+			i % 3 === 0 ? { ...edge, handleA: [5, -20], handleB: null } : edge,
+		);
+		const points = [...circles.points, ...corners.points];
+		const edges = [...circles.edges, ...bent];
+		const loose = outlinesParts(
+			[
+				[
+					[900, 0],
+					[950, 0],
+				],
+			],
+			numberedIds("l"),
+		);
+		const alone = freshTopologyOf(newShape({ points, edges })).surfaces;
+		expect(alone).toHaveLength(43);
+		expect(alone.some(({ holes }) => holes.length > 0)).toBe(true);
+		expect(alone).toEqual(
+			freshTopologyOf(
+				newShape({
+					points: [...points, ...loose.points],
+					edges: [...edges, ...loose.edges],
+				}),
+			).surfaces,
+		);
 	});
 });

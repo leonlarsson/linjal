@@ -1,0 +1,49 @@
+.list {
+	display: flex;
+	flex-direction: column;
+	margin: 0 -8px;
+}
+
+.size {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 30px;
+	padding: 0 8px;
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+}
+
+.size:hover {
+	--glyph-color: var(--text);
+
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.size:focus-visible {
+	outline: 1px solid var(--accent);
+	outline-offset: -1px;
+}
+
+.name {
+	flex: 1;
+	color: var(--text);
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.meta {
+	color: var(--text-muted);
+	font-size: 12px;
+}
+
+.custom {
+	display: grid;
+	grid-template-columns: 1fr 1fr auto;
+	align-items: center;
+	gap: 6px;
+	margin-top: 6px;
+	padding: 0 8px;
+}

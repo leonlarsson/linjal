@@ -1,5 +1,7 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 
+import { onSlider } from "#/editor/typing";
+
 import { IconButton, PlainSlider } from "./kit";
 
 import styles from "./PlayBar.module.css";
@@ -33,20 +35,28 @@ export const PlayBar = ({
 	hasShortcut = true,
 	keyTimes,
 }: IPlayBarProps) => {
-	useHotkeys([
-		{
-			hotkey: "Space",
-			callback: () => onPlayingChange(!isPlaying),
-			options: { enabled: hasShortcut, meta: { name: "Play or pause" } },
-		},
-	]);
+	const toggle = () => onPlayingChange(!isPlaying);
+	// The scrub bar keeps the keyboard after it's dragged, and Space means the same there.
+	const fromSlider = onSlider(toggle);
+	const about = { enabled: hasShortcut, meta: { name: "Play or pause" } };
+	useHotkeys([{ hotkey: "Space", callback: toggle, options: about }]);
+	useHotkeys(
+		[
+			{
+				hotkey: "Space",
+				callback: fromSlider.callback,
+				options: { ...fromSlider.options, enabled: hasShortcut },
+			},
+		],
+		{ conflictBehavior: "allow" },
+	);
 	return (
 		<>
 			<IconButton
 				icon={isPlaying ? "pause" : "play"}
 				label={isPlaying ? "Pause" : "Play"}
 				shortcut={hasShortcut ? "Space" : undefined}
-				onClick={() => onPlayingChange(!isPlaying)}
+				onClick={toggle}
 			/>
 
 			<span className={styles.scrub}>

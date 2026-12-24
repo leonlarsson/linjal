@@ -38,7 +38,7 @@ const withoutKeys = (): ICommand[] => [
 	{ name: "Export", group: "File", run: () => editor().setDialog("export") },
 	{ name: "Share this document", group: "File", run: () => editor().setDialog("share") },
 	{ name: "New…", group: "File", run: () => editor().setDialog("new") },
-	{ name: "Import…", group: "File", run: pickFilesToImport },
+	{ name: "Import…", group: "File", run: () => pickFilesToImport() },
 	{ name: "Paste SVG code…", group: "File", run: () => editor().setDialog("pasteSvg") },
 	{ name: `About ${APP_NAME}`, group: "Help", run: () => editor().setDialog("about") },
 	{ name: "Guide", group: "Help", run: () => editor().setDialog("guide") },

@@ -1,7 +1,7 @@
 import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
-import { makeGroup, newShape } from "./makers";
+import { makeGroup, newShapeOf } from "./makers";
 import { contourLines, isInsideOutline, ownLinePaint } from "./patternMarks";
 import {
 	atShareOf,
@@ -568,7 +568,7 @@ const groundOf = (
 		parts: { points: TPoint[]; edges: TEdge[] },
 		surfaces: Record<string, null> = {},
 	) =>
-		newShape({
+		newShapeOf({
 			name: `Ground ${step}`,
 			groupId,
 			points: parts.points,
@@ -841,7 +841,7 @@ export const heatmapIn = (options: TPatternOptions): IPatternMade => {
 	) =>
 		parts.edges.length > 0
 			? [
-					newShape({
+					newShapeOf({
 						name,
 						groupId: group.id,
 						points: parts.points,

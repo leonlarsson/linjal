@@ -1,0 +1,551 @@
+import { lightnessOf } from "#/lib/color";
+import { clamp, degToRad, type IBounds, lerp, seededRandom, TAU } from "#/lib/math";
+
+import { makeEdge, makeGroup, newShape } from "./makers";
+import {
+	ballForm,
+	heapForm,
+	hidesOf,
+	type IForm,
+	joinedForm,
+	type TDarkAt,
+	type TPlace3,
+	tubeForm,
+} from "./patternEngravingForms";
+import { darkOn, type ILit, litBy, unitOf } from "./patternEngravingLight";
+import {
+	byHand,
+	cutField,
+	DRAWN_IN,
+	HAIR,
+	type ICut,
+	type IHatch,
+	type IStops,
+	knotsOf,
+	PER_KNOT,
+	type THides,
+	type TOnCut,
+	type TRun,
+} from "./patternEngravingLines";
+import { hasSky, movesOf, type TEngravingForm } from "./patternEngravingLook";
+import { horizonOf, seaOf } from "./patternEngravingSea";
+import { clothOf, cutRays, DISK, type ISheet, skyOf } from "./patternEngravingSheets";
+import {
+	atShareOf,
+	backdropOf,
+	type IPatternMade,
+	markColorsOf,
+	middleOf,
+	numberedIds,
+	rampOf,
+	type TPatternOptions,
+	throwOfId,
+} from "./patternParts";
+import type { TPoint, TShape } from "./schema";
+
+/**
+ * Engraving: a picture of solid, lit things made only of lines, as an old steel or copper plate
+ * is. The lines run over the form (`patternEngravingLines.ts`), swell where it's dark
+ * (`patternEngravingLight.ts`), are crossed by others where it's darker still, and break up into
+ * flicks towards the light. The things are in `patternEngravingForms.ts`, what they lie on or hang
+ * before in `patternEngravingSheets.ts`. What's behind something is cut, not covered.
+ */
+
+/** Halves go up, also those a last digit short of one. */
+const hundredths = (value: number) => Math.round(value * 100 + HAIR) / 100 + 0;
+
+/** Every line of one ink as one shape, each point with its share of the widest line's width. */
+const inkShape = (name: string, runs: TRun[], color: string, box: IBounds) => {
+	const idOf = numberedIds("e");
+	const points: TPoint[] = [];
+	const edges: TShape["edges"] = [];
+	let widest = 0.1;
+	for (const run of runs) {
+		for (let k = PER_KNOT - 1; k < run.length; k += PER_KNOT) {
+			widest = Math.max(widest, run[k]);
+		}
+	}
+	widest = hundredths(widest + 0.005);
+	for (const run of runs) {
+		let before = "";
+		for (let k = 0; k < run.length; k += PER_KNOT) {
+			const id = idOf();
+			points.push({
+				id,
+				x: hundredths(clamp(run[k] + box.minX, box.minX, box.maxX)),
+				y: hundredths(clamp(run[k + 1] + box.minY, box.minY, box.maxY)),
+				isDot: false,
+				cornerRadius: null,
+				widthShare: Math.round(Math.min(run[k + 6] / widest, 1) * 1e4 + HAIR) / 1e4,
+			});
+			if (k > 0) {
+				const last = k - PER_KNOT;
+				edges.push({
+					...makeEdge(
+						before,
+						id,
+						[hundredths(run[last + 2]), hundredths(run[last + 3])],
+						[hundredths(run[k + 4]), hundredths(run[k + 5])],
+					),
+					id: idOf(),
+				});
+			}
+			before = id;
+		}
+	}
+	return newShape({
+		name,
+		points,
+		edges,
+		origin: middleOf(box),
+		fill: null,
+		stroke: {
+			enabled: edges.length > 0,
+			paint: { kind: "solid", color },
+			width: widest,
+			cap: "butt",
+			join: "round",
+		},
+	} as Partial<TShape>);
+};
+
+/** How far each link of a chain is turned from the last, on the line they hang along. */
+const CROSSED = Math.PI / 4;
+
+/** One ring, or several each through the next, `radius` from the middle to the far end of all. */
+const chainOf = (
+	links: number,
+	radius: number,
+	{
+		flowed,
+		tilt,
+		placed,
+		laid,
+	}: {
+		flowed: number;
+		tilt: number;
+		placed: (own: TPlace3, z: number) => TPlace3;
+		laid: (own: TPlace3) => TPlace3;
+	},
+): IForm => {
+	const isOne = links === 1;
+	// A link's thickness, its length and how far on the next one is, against its half width.
+	const thick = isOne ? 3 / 7 : 0.25;
+	const long = isOne ? 1 : 1.16;
+	const pitch = 2 * long - 2.5 * thick;
+	const scale = radius / (((links - 1) * pitch) / 2 + long + thick);
+	const sag = isOne ? 0 : 0.16 + 0.085 * Math.min(links - 1, 6);
+	const middles = Array.from({ length: links }, (_, i) => {
+		const angle = links > 1 ? sag * (1 - (2 * i) / (links - 1)) : 0;
+		return { angle, x: 0, y: 0 };
+	});
+	for (let i = 1; i < links; i++) {
+		const way = (middles[i].angle + middles[i - 1].angle) / 2;
+		middles[i].x = middles[i - 1].x + Math.cos(way) * pitch * scale;
+		middles[i].y = middles[i - 1].y + Math.sin(way) * pitch * scale;
+	}
+	const last = middles[links - 1];
+	const lowest = Math.max(...middles.map(({ y }) => y));
+	return joinedForm(
+		middles.map(({ angle, x, y }, i) => {
+			const roll = Math.PI * flowed + (isOne ? 0 : i % 2 === 0 ? CROSSED : -CROSSED);
+			const [ac, as] = [Math.cos(angle), Math.sin(angle)];
+			const [rc, rs] = [Math.cos(roll), Math.sin(roll)];
+			const leant = Math.sin(tilt + roll);
+			const lift = isOne ? Math.sqrt(leant * leant + 0.01) : 0.75;
+			/** A way of the link's own: rolled over on its length, then turned to hang with the rest. */
+			const turned = (px: number, py: number): TPlace3 => [
+				px * ac - py * rc * as,
+				px * as + py * rc * ac,
+				py * rs,
+			];
+			return tubeForm(
+				(share) => {
+					const [c, s] = [Math.cos(TAU * share), Math.sin(TAU * share)];
+					const [px, py, pz] = turned(c * long * scale, s * scale);
+					return {
+						at: placed([px + x - last.x / 2, py + y - lowest / 2, pz], scale * (lift + thick)),
+						radius: thick * scale,
+						out: laid(turned(c, s * long)),
+					};
+				},
+				{ count: 96, turn: 0.2, isClosed: true, isMirrored: true },
+			);
+		}),
+	);
+};
+
+/** A thing as the balls it's made of, where it stands in the picture. */
+const formOf = (
+	one: TEngravingForm,
+	{ box, seed, size, variant, engraving, flowShift }: TPatternOptions,
+): IForm => {
+	const unit = unitOf(box);
+	const [x, y] = atShareOf(box, [one.x, one.y]);
+	const radius = (one.size * unit) / 2;
+	const [turn, tilt] = [degToRad(one.turn), degToRad(one.tilt)];
+	/** A way of its own as it lies in the page: leant back by its tilt, then turned. */
+	const laid = ([px, py, pz]: TPlace3): TPlace3 => {
+		const ty = py * Math.cos(tilt) - pz * Math.sin(tilt);
+		const tz = py * Math.sin(tilt) + pz * Math.cos(tilt);
+		return [
+			px * Math.cos(turn) - ty * Math.sin(turn),
+			px * Math.sin(turn) + ty * Math.cos(turn),
+			tz,
+		];
+	};
+	/** A place of it in the picture, its middle `z` over the page. */
+	const placed = (own: TPlace3, z: number): TPlace3 => {
+		const [px, py, pz] = laid(own);
+		return [x + px, y + py, z + pz];
+	};
+	// Some turn as the picture flows, by so much that they come to look as they did.
+	const flowed = movesOf(variant) === "forms" ? flowShift : 0;
+	switch (one.kind) {
+		case "ring":
+			return chainOf(Math.round(one.links), radius, { flowed, tilt, placed, laid });
+		case "knot": {
+			const thick = radius * 0.19;
+			const spun = (TAU / 3) * flowed;
+			return tubeForm(
+				(share) => {
+					const a = TAU * share;
+					const far = radius * (0.54 + 0.27 * Math.cos(3 * a));
+					const [c, s] = [Math.cos(2 * a + spun), Math.sin(2 * a + spun)];
+					return {
+						at: placed(
+							[c * far, s * far, radius * 0.3 * Math.sin(3 * a)],
+							radius * (0.5 + 0.6 * Math.abs(Math.sin(tilt))),
+						),
+						radius: thick,
+						out: laid([c, s, 0]),
+					};
+				},
+				{ count: 240, turn: 0.2, isClosed: true, repeats: 3 },
+			);
+		}
+		case "shell": {
+			const [turns, grows] = [4.5, 2.35];
+			const first = grows ** -turns;
+			const scale = radius / 1.05;
+			return tubeForm(
+				(share) => {
+					const a = turns * TAU * share;
+					const far = grows ** (a / TAU) * first * scale;
+					const [c, s] = [Math.cos(a), Math.sin(a)];
+					return {
+						at: placed([c * far * 0.62, s * far * 0.62, (scale - far) * 0.55], radius * 0.45),
+						radius: far * 0.44,
+						out: laid([c, s, 0]),
+						// Each turn lies over the edge of the next one out, however the shell leans.
+						over: (scale - far) * 0.7 * Math.cos(tilt),
+					};
+				},
+				{ count: 260, turn: 0.35, isOpen: true },
+			);
+		}
+		case "cloud": {
+			const random = seededRandom(seed * 131 + throwOfId(one.id) * 977 + 5);
+			const balls: number[] = [];
+			const heads: number[] = [];
+			// In front of those that hang higher.
+			const z = variant === "clouds" || variant === "sea" ? one.y * unit * 2 : radius * 0.4;
+			const count = 5;
+			// Laid flat, its billows are lower and lie farther to the sides, all on one foot.
+			const low = 1 - 0.62 * one.flatness;
+			const foot = y + radius * 0.3 * low;
+			const settled = (at: number, own: number) => lerp(at, Math.min(at, foot - own), one.flatness);
+			for (let i = 0; i < count; i++) {
+				const t = (i + 0.5) / count - 0.5;
+				const r = radius * (0.6 - Math.abs(t) * 0.72) * (0.82 + random() * 0.36) * low;
+				const long = 1 + 0.9 * one.flatness * (1 - Math.abs(t) * 1.8);
+				const [hx, hy] = [x + t * radius * 2.1, y + radius * 0.22 * low - r * 0.5];
+				heads.push(hx, settled(hy, r), z + r * 0.5, r);
+				// Some in front of it, for its face.
+				for (let k = 0; k < 4; k++) {
+					const [a, out] = [random() * TAU, r * (0.2 + random() * 0.45)];
+					const near = r * (0.95 + random() * 0.25);
+					const own = r * (0.26 + random() * 0.24);
+					balls.push(
+						hx + Math.cos(a) * out * 1.2 * long,
+						settled(hy + Math.sin(a) * out * 0.8, own),
+						z + near,
+						own,
+					);
+				}
+				const billows = 7;
+				for (let k = 0; k < billows; k++) {
+					const a = -Math.PI * (-0.16 + (1.32 * (k + random() * 0.8)) / billows);
+					const under = Math.sin(a) > 0 ? 0.75 : 1;
+					const own = r * (0.3 + random() * 0.3) * under;
+					const out = r * (0.78 + random() * 0.2);
+					balls.push(
+						hx + Math.cos(a) * out * long,
+						settled(hy + Math.sin(a) * out * under, own),
+						z + r * (0.35 + random() * 0.6),
+						own,
+					);
+				}
+			}
+			// As far to the sides as it's near its foot.
+			const ends = [0, 1, 2, 3, 4].map((i) => [heads[i * 4], heads[i * 4]]);
+			for (let i = 0; i < balls.length; i += 4) {
+				if (foot - balls[i + 1] < balls[i + 3] * 1.6) {
+					ends.push([balls[i], balls[i]]);
+				}
+			}
+			return heapForm(
+				Float64Array.from([...heads, ...balls]),
+				Float64Array.from(heads),
+				engraving.bend,
+				size,
+				one.flatness > 0
+					? {
+							from: Math.min(...ends.map(([left]) => left)),
+							to: Math.max(...ends.map(([, right]) => right)),
+							y: foot,
+							z: z + radius * 0.2,
+							reach: radius * 0.07,
+							level: one.flatness * 0.8,
+						}
+					: null,
+			);
+		}
+		default:
+			return ballForm([x, y, radius * 0.95], radius, { turn, tilt });
+	}
+};
+
+/** A cloud's shade: the lower and longer it lies, the softer, gathering towards its foot. */
+const softened = (darkAt: TDarkAt, { minY, maxY }: IForm["reach"], flatness: number): TDarkAt =>
+	flatness === 0
+		? darkAt
+		: (x, y, ...facing) => {
+				const down = clamp((y - minY) / (maxY - minY || 1), 0, 1);
+				return lerp(darkAt(x, y, ...facing), 0.08 + 0.5 * down * down, flatness * 0.75);
+			};
+
+/** A light in the sky, as rings that all but touch. */
+const diskOf = (x: number, y: number, radius: number, size: number): ICut[] => {
+	const count = Math.max(Math.round((radius * 0.9) / (size * 0.5)), 3);
+	const apart = (radius * 0.9) / count;
+	return Array.from({ length: count }, (_, ring) => {
+		const own = apart * (ring + 0.5);
+		const steps = 48;
+		const turns = Array.from({ length: steps + 1 }, (_, i) => (TAU * i) / steps);
+		return {
+			xs: turns.map((turn) => x + Math.cos(turn) * own),
+			ys: turns.map((turn) => y + Math.sin(turn) * own),
+			widths: turns.map(() => apart * 0.86),
+		};
+	});
+};
+
+/** No line is longer than this from one point to the next, in line spacings. */
+const LONGEST_EDGE = 12;
+
+/** How far an edge is turned from the lights, from 0 right at them to 1 away from them all. */
+const shadeOn = (lights: ILit[], x: number, y: number, z: number, [nx, ny, nz]: TPlace3) => {
+	let lit = 0;
+	for (const light of lights) {
+		const [dx, dy, dz] = [light.x - x, light.y - y, light.z - z];
+		const far = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+		lit += ((dx * nx + dy * ny + dz * nz) / far) * light.strength;
+	}
+	return clamp(0.55 - lit * 0.9, 0, 1);
+};
+
+/** How wide an outline is, in line spacings: a hair in the light, and it swells into the dark. */
+const outlineAt = (shade: number) => 0.07 + 0.42 * shade * shade * (3 - 2 * shade);
+
+/**
+ * How far the first line on cloth is from its edge, in line spacings. The hair keeps numbers off
+ * the very middle between two that a field can hold, where a last digit says which it becomes.
+ */
+const LAID_AT = 0.5 + HAIR;
+
+/** How fine lines go: so many across a square as large as the picture, however large that is. */
+const MOST_LINES = 440;
+
+export const engravingIn = (asked: TPatternOptions): IPatternMade => {
+	const { colors, engraving, seed } = asked;
+	// Drawn from a corner of 0, 0 and moved after, so it's the same wherever it is.
+	const { minX, minY, maxX, maxY } = asked.box;
+	const box = { minX: 0, minY: 0, maxX: maxX - minX, maxY: maxY - minY };
+	const area = box.maxX * box.maxY;
+	const size = Math.max(asked.size, Math.sqrt(area) / MOST_LINES);
+	const variant = asked.variant;
+	// A whole turn is no turn: the same lines, not only the same picture.
+	const turned = asked.flowShift - Math.floor(asked.flowShift + HAIR);
+	const flowShift = turned < HAIR ? 0 : turned;
+	const options = { ...asked, box, size, variant, flowShift };
+	const group = makeGroup("Engraving");
+	const unit = unitOf(box);
+	const lights = litBy(options);
+	const items = engraving.forms;
+	const forms = items.map((one) => formOf(one, options));
+	const isOutdoors = hasSky(variant);
+	const marks = markColorsOf(colors);
+	// A pale ink on a dark ground draws the light, not the dark.
+	const isPale = lightnessOf(marks[0]) > lightnessOf(colors[0]);
+	const inked = (dark: number) => (isPale ? 1 - dark : dark);
+	const sea = variant === "sea" ? seaOf(options, lights, isPale) : null;
+	const widest = Math.max(1, ...engraving.hatches.map(({ spacing }) => spacing));
+	const hidden = hidesOf(forms, size * widest);
+	const sheet: ISheet | null = isOutdoors ? null : clothOf(options, forms, lights);
+	if (sheet && isPale) {
+		sheet.darks.forEach((dark, k) => {
+			sheet.darks[k] = 1 - dark;
+		});
+	}
+	const skyAt = isOutdoors ? skyOf(options, lights) : null;
+	const longest = size * LONGEST_EDGE;
+	/** How much ink each thing takes, the same for every hatch laid over it. */
+	const darkAts = items.map((one, k): TDarkAt => {
+		const form = forms[k];
+		// In a sky the light is as far before each thing as before the next.
+		const own = isOutdoors
+			? lights.map((light) => ({ ...light, z: light.z + form.shades[2] }))
+			: lights;
+		const litAt = darkOn(form, isOutdoors ? [form] : forms, own, options, unit, one.darkness);
+		const darkAt = one.kind === "cloud" ? softened(litAt, form.reach, one.flatness) : litAt;
+		// Lifted a little, or in a pale ink they'd only be half lit against the cloth.
+		return isPale ? (...at) => 1 - darkAt(...at) ** 1.35 : darkAt;
+	});
+	const layers: { name: string; color: string; runs: TRun[] }[] = [];
+	/** Where lines of an ink are gathered. */
+	const layerOf = (name: string, color: string) => {
+		const known = layers.find((one) => one.name === name && one.color === color);
+		if (known) {
+			return known.runs;
+		}
+		const runs: TRun[] = [];
+		layers.push({ name, color, runs });
+		return runs;
+	};
+	const waver = byHand(engraving.handStrength, size, seed, box);
+	engraving.hatches.forEach((hatch, i) => {
+		const cutWith: IHatch = {
+			spacing: size * hatch.spacing,
+			weight: hatch.weight * engraving.lineStrength,
+			startsAt: hatch.startsAt,
+			breaksOver: 0.02 + engraving.flicks * 0.22,
+		};
+		const name = i === 0 ? "Lines" : `Cross-hatching ${i}`;
+		/** Takes lines as they're cut and prints them in an ink, but for what's hidden. */
+		const onto = (
+			hides: THides | null,
+			tone: number,
+			ownEnds?: THides | null,
+			shortest = 0,
+			thins?: IStops["thins"],
+		): TOnCut => {
+			const runs = layerOf(name, rampOf(marks, hatch.tone || tone));
+			const dx = hatch.shiftX * size;
+			const dy = hatch.shiftY * size;
+			// Nothing's cut past the edge of the page, wherever the plate is laid.
+			const ends: THides = (x, y, z) => {
+				const off = Math.max(-x - dx, x + dx - box.maxX, -y - dy, y + dy - box.maxY) - HAIR;
+				return off > 0 || !ownEnds ? off : Math.max(off, ownEnds(x, y, z));
+			};
+			const stops = { hides, ends, thins, waver };
+			const lengths = { spacing: cutWith.spacing, longest, shortest };
+			return (cut) => {
+				for (const run of knotsOf(cut, stops, lengths)) {
+					// A plate laid a little off takes everything on it along.
+					for (let k = 0; k < run.length; k += PER_KNOT) {
+						run[k] += dx;
+						run[k + 1] += dy;
+					}
+					runs.push(run);
+				}
+			};
+		};
+		if (sheet) {
+			const { field, heights, darks } = sheet;
+			const angle = degToRad(hatch.angle);
+			const [c, s] = [Math.cos(angle), Math.sin(angle)];
+			const us = new Float32Array(heights.length);
+			const alongs = new Float32Array(heights.length);
+			for (let k = 0; k < us.length; k++) {
+				const x = (k % field.columns) * field.step;
+				const y = Math.floor(k / field.columns) * field.step;
+				us[k] = (y * c - x * s + heights[k] * engraving.bend) / cutWith.spacing + LAID_AT;
+				alongs[k] = x * c + y * s;
+			}
+			cutField(field, us, darks, alongs, cutWith, onto(forms.length > 0 ? hidden() : null, 0));
+		}
+		if (sea) {
+			const others = forms.length > 0 ? hidden() : null;
+			const hides: THides = (x, y, flat) =>
+				Math.max(sea.hides(x, y, flat), others?.(x, y, 0) ?? -1e6);
+			sea.cut(cutWith, degToRad(hatch.angle), onto(hides, 0));
+			if (i === 0 && engraving.outlineStrength > 0) {
+				const wide = engraving.outlineStrength * size * (isPale ? 0.16 : 0.3);
+				const crested = onto(others, 0);
+				for (const cut of sea.crests) {
+					crested({ ...cut, widths: cut.widths.map((width) => width * wide) });
+				}
+			}
+		}
+		if (skyAt && lights.length > 0 && i === 0) {
+			const others = forms.length > 0 ? hidden() : null;
+			cutRays(
+				options,
+				lights[0],
+				sea ? horizonOf(options) : box.maxY,
+				(...at) => inked(skyAt(...at)),
+				cutWith,
+				onto(sea ? (x, y, z) => Math.max(others?.(x, y, z) ?? -1e6, y - sea.topAt(x)) : others, 0),
+			);
+		}
+		// On a dark ground the light itself is what there's most ink on: rings close together.
+		if (isOutdoors && isPale && i === 0) {
+			for (const { x, y } of lights) {
+				const others = forms.length > 0 ? hidden() : null;
+				diskOf(x, y, DISK * unit, size).forEach(
+					onto(
+						(...at) => Math.max(others?.(...at) ?? -1e6, sea ? at[1] - sea.topAt(at[0]) : -1e6),
+						0,
+					),
+				);
+			}
+		}
+		items.forEach((one, k) => {
+			const form = forms[k];
+			const darkAt = darkAts[k];
+			const { isOutside } = form;
+			const others = hidden(isOutside ? form : null);
+			const angle = form.turn + degToRad(hatch.angle);
+			form.cut(cutWith, angle, darkAt, onto(others, one.tone, isOutside));
+			if (i > 0 || engraving.outlineStrength === 0) {
+				return;
+			}
+			const outlined = onto(hidden(isOutside ? form : null, form), one.tone, null, size, DRAWN_IN);
+			for (const { places, facings, swells } of form.edges()) {
+				const widest = engraving.outlineStrength * size;
+				outlined({
+					xs: places.map(([x]) => x),
+					ys: places.map(([, y]) => y),
+					depths: places.map(([, , z]) => z + 0.5),
+					widths: places.map(
+						([x, y, z], at) =>
+							widest *
+							(swells?.[at] ?? 1) *
+							outlineAt(inked(shadeOn(lights, x, y, z, facings[at]))),
+					),
+				});
+			}
+		});
+	});
+	return {
+		shapes: [
+			backdropOf(asked, group.id),
+			...layers.map(({ name, color, runs }) => ({
+				...inkShape(name, runs, color, asked.box),
+				groupId: group.id,
+			})),
+		],
+		groups: [group],
+	};
+};

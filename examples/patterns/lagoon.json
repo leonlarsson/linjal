@@ -1,0 +1,20 @@
+{
+	"name": "Lagoon",
+	"note": "As many large blobs as there can be in neighboring colors: they pile up into one deep shape with lights in it.",
+	"v": 9,
+	"pattern": {
+		"kind": "blobs",
+		"seed": 2,
+		"count": 16,
+		"size": 260,
+		"stray": 0.4,
+		"colors": [
+			"#101a3a",
+			"#3a5bff",
+			"#19e3ff",
+			"#7a5cff"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

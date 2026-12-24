@@ -1,9 +1,12 @@
 import { z } from "zod";
 
 import { readPath, settingOfProperty, writePath } from "./animatable";
+import { lampsOf } from "./finishSettings";
 import { newId } from "./ids";
+import { movesOf } from "./patternEngravingLook";
 import { MOST_SQUARES } from "./patternOneLineCourse";
-import { whyNoGrowing, whyNoTurning } from "./patternRepeats";
+import { hasLife } from "./patternPixelDealt";
+import { isRepeating, whyNoGrowing, whyNoTurning } from "./patternRepeats";
 import {
 	canTurnColors,
 	isAngleOfColors,
@@ -39,7 +42,7 @@ const PATTERN_PATH = "pattern.";
 export const isPatternTrack = (property: string) => property.startsWith(PATTERN_PATH);
 
 /** The pattern groups whose settings have keyframes. */
-const movingPatternsOf = (doc: Pick<TDoc, "groups" | "animation">): TGroup[] =>
+export const movingPatternsOf = (doc: Pick<TDoc, "groups" | "animation">): TGroup[] =>
 	doc.animation.tracks.length === 0
 		? []
 		: doc.groups.filter(
@@ -54,21 +57,53 @@ const movingPatternsOf = (doc: Pick<TDoc, "groups" | "animation">): TGroup[] =>
 export const hasMovingPatterns = (doc: Pick<TDoc, "groups" | "animation">) =>
 	movingPatternsOf(doc).length > 0;
 
+/**
+ * The settings with what goes round on the last of its kind's steps, for a kind drawn as if frame
+ * by frame: the frames of a loop that are alike then have the very same settings.
+ */
+const inSteps = <T extends Pick<TPatternOptions, "kind" | "flowShift" | "pixelLand">>(
+	settings: T,
+): T => {
+	const steps = patternKindOf(settings.kind).flowSteps;
+	if (!steps) {
+		return settings;
+	}
+	const stepOf = (shift: number) => Math.floor(shift * steps + 1e-6) / steps;
+	const { flowShift, pixelLand } = settings;
+	return {
+		...settings,
+		flowShift: stepOf(flowShift),
+		pixelLand: { ...pixelLand, dayShift: stepOf(pixelLand.dayShift) },
+	};
+};
+
 /** A pattern's settings at a time: its own, with its keyframes applied. */
 export const posePatternOf = (
 	doc: Pick<TDoc, "animation">,
 	group: TGroup,
 	time: number,
-): TPatternOptions | null => poseGroup(doc, group, time).pattern;
+): TPatternOptions | null => {
+	const { pattern } = poseGroup(doc, group, time);
+	return pattern && inSteps(pattern);
+};
 
 /**
- * How many made pictures are kept per document: a loop's frames at a smooth rate, so playing
- * it again makes nothing. Each one shares every shape but the pattern's own with the document.
+ * How much of what's made is kept per document, by the points of the shapes made: every frame of
+ * a light pattern's loop, so playing it again makes nothing, and the last few of a heavy one,
+ * whose hundreds of frames would take all the memory there is. Each shares every shape but the
+ * pattern's own with the document.
  */
+const MOST_KEPT_POINTS = 400_000;
+/** And how many frames, however light. */
 const KEPT_FRAMES = 360;
 
-/** Per document's shapes, the shapes and groups made for each set of posed settings. */
-const made = new WeakMap<TDoc["shapes"], Map<string, Pick<TDoc, "shapes" | "groups">>>();
+interface IMadeAt {
+	result: Pick<TDoc, "shapes" | "groups">;
+	pointCount: number;
+}
+
+/** Per document's shapes, the shapes and groups made for each set of posed settings, latest last. */
+const made = new WeakMap<TDoc["shapes"], { frames: Map<string, IMadeAt>; pointCount: number }>();
 
 /** Documents this made, which are already as they are at their time. */
 const posedDocs = new WeakSet<TDoc>();
@@ -105,23 +140,32 @@ const posedAt = (doc: TDoc, time: number): TDoc => {
 		return doc;
 	}
 	const key = JSON.stringify(changed.map(({ group, pattern }) => [group.id, pattern]));
-	let kept = made.get(doc.shapes);
-	if (!kept) {
-		kept = new Map();
-		made.set(doc.shapes, kept);
+	const kept = made.get(doc.shapes) ?? { frames: new Map<string, IMadeAt>(), pointCount: 0 };
+	made.set(doc.shapes, kept);
+	const known = kept.frames.get(key);
+	if (known) {
+		return { ...doc, ...known.result };
 	}
-	let result = kept.get(key);
-	if (!result) {
-		result = changed.reduce<Pick<TDoc, "shapes" | "groups">>(
-			(sofar, { group, pattern }) => withPatternRemade(sofar, group.id, pattern as TPatternOptions),
-			{ shapes: doc.shapes, groups: doc.groups },
-		);
-		if (kept.size >= KEPT_FRAMES) {
-			kept.delete(kept.keys().next().value as string);
+	const { shapes, groups } = changed.reduce<Pick<TDoc, "shapes" | "groups">>(
+		(sofar, { group, pattern }) => withPatternRemade(sofar, group.id, pattern as TPatternOptions),
+		{ shapes: doc.shapes, groups: doc.groups },
+	);
+	const before = new Set(doc.shapes);
+	const pointCount = shapes.reduce(
+		(sum, shape) => sum + (before.has(shape) ? 0 : shape.points.length),
+		0,
+	);
+	kept.frames.set(key, { result: { shapes, groups }, pointCount });
+	kept.pointCount += pointCount;
+	for (const [oldest, { pointCount: freed }] of kept.frames) {
+		const isPast = kept.pointCount > MOST_KEPT_POINTS || kept.frames.size > KEPT_FRAMES;
+		if (!isPast || kept.frames.size === 1) {
+			break;
 		}
-		kept.set(key, result);
+		kept.frames.delete(oldest);
+		kept.pointCount -= freed;
 	}
-	return { ...doc, shapes: result.shapes, groups: result.groups };
+	return { ...doc, shapes, groups };
 };
 
 /**
@@ -205,7 +249,7 @@ export const settingsAt = <T extends Omit<TPatternOptions, "box">>(
 	}
 	const group = { id: PICTURE_PATTERN, parentId: null, pattern: settings } as unknown as TGroup;
 	const animation = { tracks: tracksOfMotion(motion, PICTURE_PATTERN) } as TDoc["animation"];
-	return poseGroup({ animation }, group, time).pattern as unknown as T;
+	return inSteps(poseGroup({ animation }, group, time).pattern as unknown as T & TPatternOptions);
 };
 
 /** A setting's value in the settings, by its path. */
@@ -409,6 +453,8 @@ export interface IPresetAmount {
 	step: number;
 	suffix: string;
 	start: number;
+	/** What it starts at in these settings, where that isn't `start`. */
+	startOf?: (settings: TSettings) => number;
 	/**
 	 * The setting it is, when it's one of the pattern's own (Drift's reach), as the field shows
 	 * it from the setting and back; left out, it's in the preset's keyframes.
@@ -431,10 +477,17 @@ export interface IPatternMotionPreset {
 	hint: string;
 	/** What it does to these settings, where that differs from kind to kind. */
 	hintOf?: (settings: TSettings) => string;
-	/** The setting it moves. */
+	/** The setting it moves; `movedBy()` is which one in some settings. */
 	property: string;
+	/**
+	 * The same in these settings, where it's another in some kinds or one of a list's: null when
+	 * there's none to move.
+	 */
+	propertyIn?: (settings: TSettings) => string | null;
 	/** How long a loop it needs in these settings to go at a pleasant pace, where the usual is too short. */
 	lengthFor?: (settings: TSettings) => number | null;
+	/** It gives the loop that length though others are on already, if theirs is shorter. */
+	stretchesLoop?: boolean;
 	/** Why it can't move these settings, or null when it can. */
 	whyOff: (settings: TSettings) => string | null;
 	amount?: IPresetAmount;
@@ -445,6 +498,12 @@ export interface IPatternMotionPreset {
 }
 
 type TPatternTrack = TPatternMotion["tracks"][number];
+
+/** The setting a preset moves in these settings. */
+const movedBy = (
+	{ property, propertyIn }: Pick<IPatternMotionPreset, "property" | "propertyIn">,
+	settings: TSettings,
+) => propertyIn?.(settings) ?? property;
 
 const isNear = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
@@ -511,6 +570,14 @@ const outAndBackOf = (track: TPatternTrack, duration: number) => {
 const usesOf = (settings: TSettings) => patternKindOf(settings.kind).uses;
 
 /** The kinds whose lines and land come from the noise that Drift moves. */
+/** What moves in an engraving as it flows, and in how many seconds it's back, by its style. */
+const ENGRAVING_FLOWS: Record<ReturnType<typeof movesOf>, { hint: string; seconds: number }> = {
+	light: { hint: "The light is carried all the way round, and the shadows swing.", seconds: 16 },
+	forms: { hint: "What stands there turns, and the light stays.", seconds: 16 },
+	cloth: { hint: "The cloth moves in its folds.", seconds: 12 },
+	sky: { hint: "Rays go round the light, and the swell rolls in.", seconds: 20 },
+};
+
 const DRIFTING = ["contours", "flow", "heatmap", "dither", "oneLine"];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
@@ -559,7 +626,17 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
-	if (["nuIndustrial", "sashiko", "ridgelines", "opArt"].includes(settings.kind)) {
+	if (
+		[
+			"nuIndustrial",
+			"sashiko",
+			"ridgelines",
+			"isometricCity",
+			"opArt",
+			"guilloche",
+			"engraving",
+		].includes(settings.kind)
+	) {
 		return null;
 	}
 	if (settings.kind === "oneLine") {
@@ -569,6 +646,9 @@ const whyNoFlow = (settings: TSettings) => {
 			? null
 			: "Needs Pulses or Swell: turn one up under All, in Color along it or Sway and swell.";
 	}
+	if (settings.kind === "pixelLand") {
+		return hasLife(settings) ? null : "Nothing here moves by itself. Add a cloud or birds first.";
+	}
 	if (settings.kind === "weave") {
 		const { shines, streaks } = settings.weave;
 		return shines.some((one) => one.strength > 0) ||
@@ -577,7 +657,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line and Op art flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche and Engraving flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -618,7 +698,7 @@ const going = (
 	trackFor: (settings, duration, tune) =>
 		evenly(
 			preset.property,
-			settings[preset.property as keyof TSettings] as number,
+			settingValue(settings, preset.property) as number,
 			unit * tune.speed,
 			duration,
 		),
@@ -632,13 +712,15 @@ const going = (
 /** A preset that takes a setting out and back, by an amount `peakOf()` turns into its far value. */
 const swaying = (
 	preset: Omit<IPatternMotionPreset, "trackFor" | "tuneOf"> & { amount: IPresetAmount },
-	peakOf: (from: number, amount: number) => number,
+	peakOf: (from: number, amount: number, settings: TSettings) => number,
 	amountOf: (from: number, to: number) => number,
 ): IPatternMotionPreset => ({
 	...preset,
 	trackFor: (settings, duration, tune) => {
-		const from = settings[preset.property as keyof TSettings] as number;
-		return outAndBack(preset.property, from, peakOf(from, tune.amount), duration, tune.speed);
+		const property = movedBy(preset, settings);
+		const from = settingValue(settings, property) as number;
+		const to = peakOf(from, tune.amount, settings);
+		return outAndBack(property, from, to, duration, tune.speed);
 	},
 	tuneOf: (track, _settings, duration) => {
 		const read = outAndBackOf(track, duration);
@@ -649,6 +731,63 @@ const swaying = (
 });
 
 const DRAW_SHIFT = "oneLine.drawShift";
+
+const CITY_HOUR = "city.hour";
+const LAND_DAY = "pixelLand.dayShift";
+
+/**
+ * How a city's day goes by: by which hour it has come how far, as a share of it. Noon and the
+ * dead of night are over sooner than dawn, and dusk, the best of it, has the most time.
+ */
+const DAY_PACE = [
+	{ hour: 4, share: 0 },
+	{ hour: 8, share: 0.18 },
+	{ hour: 14.5, share: 0.36 },
+	{ hour: 21.5, share: 0.79 },
+	{ hour: 28, share: 1 },
+];
+const [DAWN] = DAY_PACE;
+
+/** How many days have gone by at an hour, counted from a dawn. */
+const daysAt = (hour: number) => {
+	const day = Math.floor((hour - DAWN.hour) / 24);
+	const own = hour - day * 24;
+	const next = Math.max(
+		DAY_PACE.findIndex((one) => one.hour > own),
+		1,
+	);
+	const [from, to] = [DAY_PACE[next - 1], DAY_PACE[next]];
+	return day + from.share + ((to.share - from.share) * (own - from.hour)) / (to.hour - from.hour);
+};
+
+/** From an hour on through so many days over the loop, at the pace of `DAY_PACE`. */
+const daysFrom = (from: number, days: number, duration: number) => {
+	const start = daysAt(from);
+	const to = from + days * 24;
+	const between = Array.from({ length: days + 2 }, (_, day) =>
+		DAY_PACE.slice(1).map(({ hour }) => hour + (day - 1) * 24),
+	)
+		.flat()
+		.filter((hour) => hour > from + 0.01 && hour < to - 0.01);
+	return {
+		property: CITY_HOUR,
+		keys: [from, ...between, to].map((value, at) => ({
+			id: `${CITY_HOUR}-${at}`,
+			time: ((daysAt(value) - start) / days) * duration,
+			value,
+			ease: "linear" as const,
+		})),
+	};
+};
+
+/** How many turns grain goes through in a loop to be another twelve times a second. */
+const grainTurnsIn = (duration: number) => Math.max(Math.round(duration), 1);
+
+/** The first lamp there is, and the setting that says how far across it is. */
+const firstLampOf = ({ finishes }: TSettings) => {
+	const [lamp] = lampsOf({ finishes });
+	return lamp ? { path: `finishes.${lamp.id}.x`, x: lamp.x } : null;
+};
 
 const roundTo = (value: number, step: number) => Math.round(value / step) * step;
 
@@ -684,16 +823,20 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						? "Each strand takes its next color from one end to the other, as if it were woven in."
 						: kind === "nuIndustrial"
 							? "A wipe across gives everything the next color, the background too."
-							: "Each color turns into the next, round and round.",
+							: kind === "guilloche"
+								? "The inks slide on along the lines, each into the next. The background stays."
+								: "Each color turns into the next, round and round.",
 			property: "colorOffset",
 			lengthFor: ({ kind, colors }) =>
 				patternKindOf(kind).turnsOwnColors ? colors.length * 3 : null,
 			whyOff: (settings) =>
-				!canTurnColors(settings)
-					? "Needs more colors to turn through."
-					: settings.kind === "oneLine" && settings.lineColor
-						? "Line color makes it all one color."
-						: null,
+				settings.kind === "pixelLand"
+					? "Its colors are its light. Use Day instead."
+					: !canTurnColors(settings)
+						? "Needs more colors to turn through."
+						: ["oneLine", "guilloche"].includes(settings.kind) && settings.lineColor
+							? "Line color makes it all one color."
+							: null,
 		},
 		1,
 	),
@@ -702,7 +845,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			id: "breathe",
 			name: "Breathe",
 			hint: "Grows a little and comes back.",
+			hintOf: ({ kind }) =>
+				kind === "guilloche"
+					? "Petals and waves reach further out and settle again."
+					: "Grows a little and comes back.",
 			property: "size",
+			propertyIn: ({ kind }) => (kind === "guilloche" ? "guilloche.relief" : "size"),
+			lengthFor: ({ kind }) => (kind === "guilloche" ? 8 : null),
 			whyOff: (settings) =>
 				!usesOf(settings).includes("size")
 					? "This kind has no size."
@@ -712,7 +861,11 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 							? "At every size the line goes another way, so it can't grow a little."
 							: settings.kind === "opArt" && settings.variant === "tunnel"
 								? "A tunnel has a whole number of squares round it, so they can't grow a little."
-								: whyNoGrowing(settings),
+								: settings.kind === "pixelLand"
+									? "Its pixels are whole px, so they'd grow in jumps."
+									: settings.kind === "guilloche"
+										? null
+										: whyNoGrowing(settings),
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -721,9 +874,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 				step: 1,
 				suffix: "%",
 				start: 10,
+				startOf: ({ kind }) => (kind === "guilloche" ? 30 : 10),
 			},
 		},
-		(from, amount) => roundTo(from * (1 + amount / 100), 0.1),
+		(from, amount, { kind }) =>
+			kind === "guilloche"
+				? Math.min(roundTo(from * (1 + amount / 100), 0.01), 2)
+				: roundTo(from * (1 + amount / 100), 0.1),
 		(from, to) => Math.round((to / from - 1) * 100),
 	),
 	going(
@@ -780,16 +937,26 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						: kind === "sashiko"
 							? "The stitches are taken out one after another across the cloth, and sewn in again."
 							: kind === "ridgelines"
-								? "Flies on over the land: lines come up at the horizon and pass in front."
+								? variant === "waves"
+									? "Waves run along the lines, each at a pace of its own, and once a loop they're all in step."
+									: "Flies on over the land: lines come up at the horizon and pass in front."
 								: kind === "weave"
 									? "Light passes over the strands, and streaks run along them."
 									: kind === "oneLine"
 										? "Pulses run the whole line from end to end, and swells with them."
-										: kind === "opArt"
-											? variant === "tunnel"
-												? "Flies on into the tunnel."
-												: "The figure slides on through its warps, which stay where they are."
-											: "Its ripples, stripes or light travel on.",
+										: kind === "isometricCity"
+											? "Cars go by the lights, boats sail, clouds pass, and windows go on and off."
+											: kind === "opArt"
+												? variant === "tunnel"
+													? "Flies on into the tunnel."
+													: "The figure slides on through its warps, which stay where they are."
+												: kind === "pixelLand"
+													? "Water glints, clouds drift, stars twinkle, and birds and rain go by."
+													: kind === "guilloche"
+														? "The lines slide along their waves, neighboring rings against each other, and light passes over them."
+														: kind === "engraving"
+															? ENGRAVING_FLOWS[movesOf(variant)].hint
+															: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
@@ -805,17 +972,66 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 								? 8
 								: settings.kind === "oneLine"
 									? loopOfFlow(settings)
-									: // A repeat for each ink, slowly: a high contrast that hurries by flickers.
-										settings.kind === "opArt"
-										? 8 *
-											(settings.opArt.inksBy === "turn"
-												? Math.max(settings.colors.length - 1, 1)
-												: 1)
-										: null,
+									: settings.kind === "isometricCity"
+										? 20
+										: ["pixelLand", "guilloche"].includes(settings.kind)
+											? 12
+											: // A repeat for each ink, slowly: a high contrast that hurries by flickers.
+												settings.kind === "opArt"
+												? 8 *
+													(settings.opArt.inksBy === "turn"
+														? Math.max(settings.colors.length - 1, 1)
+														: 1)
+												: settings.kind === "engraving"
+													? ENGRAVING_FLOWS[movesOf(settings.variant)].seconds
+													: null,
 			whyOff: whyNoFlow,
 		},
 		1,
 	),
+	{
+		id: "day",
+		name: "Day",
+		hint: "The sun goes round, night falls, and the lights come on. It takes its time at dusk.",
+		hintOf: ({ kind }) =>
+			kind === "pixelLand"
+				? "The sun goes down, a moon comes up, and it's day again."
+				: "The sun goes round, night falls, and the lights come on. It takes its time at dusk.",
+		property: CITY_HOUR,
+		propertyIn: ({ kind }) => (kind === "pixelLand" ? LAND_DAY : CITY_HOUR),
+		lengthFor: () => 24,
+		stretchesLoop: true,
+		whyOff: ({ kind }) =>
+			kind === "isometricCity" || kind === "pixelLand"
+				? null
+				: "Only Isometric city and Pixel land have a day.",
+		trackFor: ({ kind, city, pixelLand }, duration, { speed }) =>
+			kind === "pixelLand"
+				? evenly(LAND_DAY, pixelLand.dayShift, speed, duration)
+				: daysFrom(city.hour, speed, duration),
+		tuneOf: (track, { kind }, duration) => {
+			const { keys } = track;
+			if (kind === "pixelLand") {
+				const laps = lapsOf(track, duration, 1);
+				return laps === null ? null : { speed: laps, amount: 0 };
+			}
+			const [first, last] = [keys[0]?.value, keys.at(-1)?.value];
+			const speed = Math.round(((last as number) - (first as number)) / 24);
+			if (!(speed >= 1)) {
+				return null;
+			}
+			const own = daysFrom(first as number, speed, duration).keys;
+			const isOwn =
+				own.length === keys.length &&
+				own.every(
+					({ time, value }, at) =>
+						Math.abs(time - keys[at].time) < 1e-4 &&
+						Math.abs(value - (keys[at].value as number)) < 1e-4 &&
+						keys[at].ease === "linear",
+				);
+			return isOwn ? { speed, amount: 0 } : null;
+		},
+	},
 	{
 		id: "draw",
 		name: "Draw",
@@ -851,19 +1067,87 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		(from, amount) => Math.min(roundTo(from * amount, 0.1), 40),
 		(from, to) => Math.round((to / from) * 10) / 10,
 	),
+	{
+		id: "grain",
+		name: "Live grain",
+		hint: "The grain is never the same twice, as on film.",
+		property: "finishes.grain1.shift",
+		propertyIn: ({ finishes }) => {
+			const grain = finishes.find(({ kind }) => kind === "grain");
+			return grain ? `finishes.${grain.id}.shift` : null;
+		},
+		whyOff: (settings) =>
+			isRepeating(settings)
+				? "A tile that repeats has no finishes."
+				: settings.finishes.some(({ kind }) => kind === "grain")
+					? null
+					: "Needs grain: add it under Finish.",
+		// Once round a second, whatever the loop's length, so grain lives at one pace.
+		trackFor: (settings, duration, { speed }) => {
+			const grain = settings.finishes.find((one) => one.kind === "grain");
+			return evenly(
+				`finishes.${grain?.id}.shift`,
+				grain?.shift ?? 0,
+				speed * grainTurnsIn(duration),
+				duration,
+			);
+		},
+		tuneOf: (track, _settings, duration) => {
+			const speed = lapsOf(track, duration, grainTurnsIn(duration));
+			return speed === null ? null : { speed, amount: 0 };
+		},
+	},
+	{
+		id: "light",
+		name: "Move light",
+		hint: "The first lamp goes across the picture and comes back.",
+		property: "finishes.light1.lamps.l1.x",
+		propertyIn: (settings) => firstLampOf(settings)?.path ?? null,
+		lengthFor: () => 8,
+		whyOff: (settings) =>
+			isRepeating(settings)
+				? "A tile that repeats has no finishes."
+				: firstLampOf(settings)
+					? null
+					: "Needs a lamp: add Light under Finish.",
+		amount: {
+			label: "Goes",
+			hint: "How far across the picture the lamp goes before it comes back.",
+			min: 5,
+			max: 100,
+			step: 1,
+			suffix: "%",
+			start: 30,
+		},
+		trackFor: (settings, duration, { speed, amount }) => {
+			const { path, x } = firstLampOf(settings) ?? { path: "", x: 0.5 };
+			// Towards the side with more room for it.
+			const to = roundTo(x + (x > 0.5 ? -amount : amount) / 100, 0.001);
+			return outAndBack(path, x, to, duration, speed);
+		},
+		tuneOf: (track, _settings, duration) => {
+			const read = outAndBackOf(track, duration);
+			return read && { speed: read.times, amount: Math.round(Math.abs(read.to - read.from) * 100) };
+		},
+	},
 ];
 
 /** A preset's speed and amount when it's first switched on. */
 export const startingTune = (preset: IPatternMotionPreset, settings: TSettings): IPresetTune => ({
 	speed: 1,
-	amount: preset.amount?.setting?.read(settings) ?? preset.amount?.start ?? 0,
+	amount:
+		preset.amount?.setting?.read(settings) ??
+		preset.amount?.startOf?.(settings) ??
+		preset.amount?.start ??
+		0,
 });
 
 /** The presets that are on in the motion, each with how it's set, by their ids. */
 export const presetsOn = (settings: TSettings, motion: TPatternMotion) => {
 	const on = new Map<string, IPresetTune>();
 	for (const preset of PATTERN_MOTIONS) {
-		const track = motion.tracks.find((one) => one.property === preset.property);
+		const property = movedBy(preset, settings);
+		const track = motion.tracks.find((one) => one.property === property);
 		const tune = track && preset.tuneOf(track, settings, motion.duration);
 		if (tune) {
 			on.set(preset.id, tune);
@@ -872,12 +1156,18 @@ export const presetsOn = (settings: TSettings, motion: TPatternMotion) => {
 	return on;
 };
 
+/** The settings the presets that are on move. */
+const propertiesOf = (on: Map<string, IPresetTune>, settings: TSettings) =>
+	new Set(
+		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) =>
+			movedBy(preset, settings),
+		),
+	);
+
 /** Whether the motion has keyframes no preset made (someone's own, which a preset replaces). */
 export const hasOwnKeys = (settings: TSettings, motion: TPatternMotion) => {
 	const on = presetsOn(settings, motion);
-	const presetProperties = new Set(
-		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => preset.property),
-	);
+	const presetProperties = propertiesOf(on, settings);
 	return motion.tracks.some((track) => !presetProperties.has(track.property));
 };
 
@@ -888,7 +1178,8 @@ export const withPreset = (
 	preset: IPatternMotionPreset,
 	tune: IPresetTune | null,
 ): TPatternMotion => {
-	const others = motion.tracks.filter((track) => track.property !== preset.property);
+	const property = movedBy(preset, settings);
+	const others = motion.tracks.filter((track) => track.property !== property);
 	return {
 		...motion,
 		tracks: tune ? [...others, preset.trackFor(settings, motion.duration, tune)] : others,
@@ -906,9 +1197,7 @@ export const withMovedKept = <T extends TSettings>(
 	after: T,
 ): { settings: T; motion: TPatternMotion } => {
 	const on = presetsOn(before, motion);
-	const presetProperties = new Set(
-		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => preset.property),
-	);
+	const presetProperties = propertiesOf(on, before);
 	let settings = after;
 	for (const { property } of motion.tracks) {
 		const value = settingValue(before, property);
@@ -972,9 +1261,7 @@ export const motionAfterThrow = (
 	keepsOwn: boolean,
 ): TPatternMotion => {
 	const on = presetsOn(before, motion);
-	const presetProperties = new Set(
-		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => preset.property),
-	);
+	const presetProperties = propertiesOf(on, before);
 	const isKept = (property: string) =>
 		JSON.stringify(settingValue(before, property)) ===
 		JSON.stringify(settingValue(after, property));

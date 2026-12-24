@@ -1,48 +1,119 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { keyTimesOf, STILL, settingsAt } from "#/doc/patternMotion";
 import type { IPatternPicture } from "#/editor/patternLink";
+import {
+	type IPatternLoop,
+	type IPlayClock,
+	newPlayClock,
+	PLAYED_FRAME_RATE,
+} from "#/render/patternLoop";
 
 import { PlayBar } from "./PlayBar";
 
-/** The frames a second a pattern plays at on the page, each kept once made. */
-const PLAYED_FRAME_RATE = 30;
+/** The frames a second the playhead rests on: every other one that plays. */
+const RESTED_FRAME_RATE = 30;
 
 /**
- * A pattern picture that may move, played: where the playhead is, whether it plays, the
- * settings and the picture as they are there (each the very one given while it's still), and
- * the play bar for under it. The patterns page, a short link's view and the start page's moving tile play by it. A grid
- * doesn't move yet.
+ * How many of those pass before the page's settings follow the playhead while it plays: about four
+ * times a second. Numbers can't be read any faster, and all of the page's fields drawn again for
+ * each frame would leave no time for the picture.
  */
-export const usePatternPlayback = (picture: IPatternPicture, startsPlaying = false) => {
+const FOLLOWED_FRAMES = 8;
+
+const restedAt = (time: number) => Math.round(time * RESTED_FRAME_RATE) / RESTED_FRAME_RATE;
+
+/** The time the page's settings are shown at: the playhead's once it rests. */
+const followedTimeOf = (clock: IPlayClock) => {
+	if (!clock.isRunning()) {
+		return clock.now();
+	}
+	const step = FOLLOWED_FRAMES / RESTED_FRAME_RATE;
+	return restedAt(Math.floor(clock.now() / step + 1e-6) * step);
+};
+
+interface ILoopPlayBarProps {
+	clock: IPlayClock;
+	duration: number;
+	isPlaying: boolean;
+	onPlayingChange: (isPlaying: boolean) => void;
+	keyTimes: number[];
+}
+
+/** The play bar of a loop, which follows its clock by itself. */
+const LoopPlayBar = ({ clock, duration, ...bar }: ILoopPlayBarProps) => {
+	const time = useSyncExternalStore(
+		clock.listen,
+		() => Math.min(restedAt(clock.now()), duration),
+		() => 0,
+	);
+	return (
+		<PlayBar
+			{...bar}
+			time={time}
+			duration={duration}
+			onScrub={(next) => clock.set(next)}
+			frameRate={RESTED_FRAME_RATE}
+		/>
+	);
+};
+
+/**
+ * A pattern picture that may move, played: where the playhead is, whether it plays, the settings
+ * and the picture as they are there (each the very one given while it's still), and the play bar
+ * for under it. The patterns page, a short link's view and a playing example go by it. The
+ * playhead and the settings are drawn on the page, so while it plays they follow a few times a
+ * second; each frame is shown by what draws the `loop` (`usePatternList()`), which goes by its
+ * clock. A grid doesn't move yet. It begins `startsAt` seconds into its loop.
+ */
+export const usePatternPlayback = (
+	picture: IPatternPicture,
+	startsPlaying = false,
+	startsAt = 0,
+) => {
 	const { settings, grid } = picture;
 	const motion = picture.motion ?? STILL;
 	const moves = !grid.enabled && motion.tracks.length > 0;
-	const [time, setTime] = useState(0);
+	const { duration } = motion;
+	const [clock] = useState(() => newPlayClock(startsAt));
+	const [time, followTime] = useState(startsAt);
 	const [isPlaying, setPlaying] = useState(startsPlaying);
 	// Waits where it is, still playing once let go: while the export dialog is open over it.
 	const [isHeld, setHeld] = useState(false);
-	const playhead = moves ? Math.min(time, motion.duration) : 0;
+	const playhead = moves ? Math.min(time, duration) : 0;
+	useEffect(() => clock.listen(() => followTime(followedTimeOf(clock))), [clock]);
 	useEffect(() => {
 		if (!isPlaying || !moves || isHeld) {
 			return;
 		}
-		const startedAt = performance.now() - playhead * 1000;
+		let startedAt = 0;
 		const step = (now: number) => {
-			// A frame's time can be a moment before playing began, which would wrap to the loop's end.
-			const into = Math.max(now - startedAt, 0) / 1000;
-			const looped = ((into % motion.duration) + motion.duration) % motion.duration;
-			// On whole frames, so each loop shows the same ones, drawn from what's kept after the first.
-			setTime(Math.round(looped * PLAYED_FRAME_RATE) / PLAYED_FRAME_RATE);
+			// It begins, or has been put somewhere else as it plays: on from there.
+			if (!clock.isRunning()) {
+				startedAt = now - Math.min(clock.now(), duration) * 1000;
+			}
+			clock.set(((now - startedAt) / 1000) % duration, true);
 			frame = requestAnimationFrame(step);
 		};
 		let frame = requestAnimationFrame(step);
-		return () => cancelAnimationFrame(frame);
-	}, [isPlaying, moves, isHeld, motion.duration]);
-	const shownSettings = useMemo(
-		() => (moves ? settingsAt(settings, motion, playhead) : settings),
-		[moves, settings, motion, playhead],
-	);
+		return () => {
+			cancelAnimationFrame(frame);
+			// It rests on a whole frame, unless something else has put it where it is.
+			if (clock.isRunning()) {
+				clock.set(restedAt(clock.now()));
+			}
+		};
+	}, [clock, isPlaying, moves, isHeld, duration]);
+	// The very settings of the time before while nothing in them has changed, as in a pattern that
+	// moves a few steps a second, so its picture isn't drawn again for nothing.
+	const lastShown = useRef(settings);
+	const shownSettings = useMemo(() => {
+		const now = moves ? settingsAt(settings, motion, playhead) : settings;
+		if (!moves || JSON.stringify(now) !== JSON.stringify(lastShown.current)) {
+			lastShown.current = now;
+		}
+		return lastShown.current;
+	}, [moves, settings, motion, playhead]);
 	// As it is at the playhead, with no keyframes left to pose it again.
 	const posedAt = (at: IPatternPicture["settings"]) => ({
 		...picture,
@@ -53,24 +124,24 @@ export const usePatternPlayback = (picture: IPatternPicture, startsPlaying = fal
 		() => (moves ? posedAt(shownSettings) : picture),
 		[picture, moves, shownSettings],
 	);
-	// The picture at each frame the loop plays, which are made in turn and kept.
 	const loop = useMemo(
-		() =>
+		(): IPatternLoop | undefined =>
 			moves
-				? Array.from({ length: Math.round(motion.duration * PLAYED_FRAME_RATE) }, (_, frame) =>
-						posedAt(settingsAt(settings, motion, frame / PLAYED_FRAME_RATE)),
-					)
+				? {
+						count: Math.max(Math.round(duration * PLAYED_FRAME_RATE), 1),
+						pictureAt: (frame) =>
+							posedAt(settingsAt(settings, motion, Math.min(frame / PLAYED_FRAME_RATE, duration))),
+						clock,
+					}
 				: undefined,
-		[picture, moves],
+		[picture, moves, clock],
 	);
 	const player = moves && (
-		<PlayBar
+		<LoopPlayBar
+			clock={clock}
 			isPlaying={isPlaying}
 			onPlayingChange={setPlaying}
-			time={playhead}
-			duration={motion.duration}
-			onScrub={setTime}
-			frameRate={PLAYED_FRAME_RATE}
+			duration={duration}
 			keyTimes={keyTimesOf(motion)}
 		/>
 	);
@@ -78,7 +149,7 @@ export const usePatternPlayback = (picture: IPatternPicture, startsPlaying = fal
 		motion,
 		moves,
 		playhead,
-		setTime,
+		setTime: (next: number) => clock.set(next),
 		isPlaying,
 		setPlaying,
 		setHeld,

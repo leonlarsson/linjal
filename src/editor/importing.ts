@@ -1,4 +1,4 @@
-import { makeGroup } from "#/doc/makers";
+import { makeGroup, newDoc } from "#/doc/makers";
 import { mainColorOf } from "#/doc/paint";
 import { pdfToSvg } from "#/doc/pdf";
 import type { TGroup, TShape } from "#/doc/schema";
@@ -7,7 +7,7 @@ import { svgInText } from "#/doc/svgText";
 import { isOwnCopy, noteOutsidePaste } from "./commands";
 import type { IFileHandle } from "./fileHandles";
 import { shapesFromSvg } from "./importSvg";
-import { FILE_ENDING, openDocFile } from "./persistence";
+import { FILE_ENDING, goHome, openDocFile, startDoc } from "./persistence";
 import { openReadyMotions } from "./readyMotions";
 import { editor, NO_SELECTION } from "./store";
 import { notify } from "./toasts";
@@ -109,6 +109,9 @@ const importPdf = async (file: File) => {
 	importSvgText(artwork.svg, file.name, nameOfFile(file), artwork.skippedCount);
 };
 
+const isSvgFile = (file: File) =>
+	file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg");
+
 const isPdfFile = (file: File) => file.type === "application/pdf" || /\.(pdf|ai)$/i.test(file.name);
 
 /**
@@ -144,7 +147,7 @@ export const importFromPaste = (data: DataTransfer | null) => {
 export const importFiles = async (files: File[], handles: (IFileHandle | null)[] = []) => {
 	for (const [at, file] of files.entries()) {
 		const name = file.name.toLowerCase();
-		if (file.type === "image/svg+xml" || name.endsWith(".svg")) {
+		if (isSvgFile(file)) {
 			await importSvg(file);
 		} else if (isPdfFile(file)) {
 			await importPdf(file);
@@ -164,14 +167,41 @@ export const importFiles = async (files: File[], handles: (IFileHandle | null)[]
 	}
 };
 
-/** Asks for SVGs and PDFs and brings them in. */
-export const pickFilesToImport = () => {
+/** Gives artwork a blank artboard of its own. With nothing to put on it, the start page is back. */
+const startWithArtwork = async (bringIn: () => unknown) => {
+	const { isHome } = editor();
+	const startedId = await startDoc(newDoc({ name: "Untitled" }), { isFresh: true });
+	await bringIn();
+	const { doc } = editor();
+	if (isHome && doc.id === startedId && doc.shapes.length === 0) {
+		await goHome();
+	}
+};
+
+/**
+ * Brings files in where there's no document to bring them into, or the open one is to stay as it
+ * is: artwork gets a blank artboard of its own first.
+ */
+export const startFromFiles = async (files: File[], handles: (IFileHandle | null)[] = []) => {
+	const bringIn = () => importFiles(files, handles);
+	const holdsArtwork = files.some((file) => isSvgFile(file) || isPdfFile(file));
+	await (holdsArtwork ? startWithArtwork(bringIn) : bringIn());
+};
+
+/** Brings in SVG code from the box for it: into the open document, or on the start page into a new one. */
+export const importSvgCode = async (code: string) => {
+	const bringIn = () => importSvgText(code, "the pasted SVG", "Pasted SVG");
+	await (editor().isHome ? startWithArtwork(bringIn) : bringIn());
+};
+
+/** Asks for SVGs and PDFs and brings them in; nothing happens when it's closed without choosing. */
+export const pickFilesToImport = (bringIn: (files: File[]) => Promise<void> = importFiles) => {
 	const input = document.createElement("input");
 	input.type = "file";
 	input.multiple = true;
 	input.accept = ".svg,image/svg+xml,.pdf,application/pdf,.ai";
 	input.addEventListener("change", () => {
-		void importFiles([...(input.files ?? [])]);
+		void bringIn([...(input.files ?? [])]);
 	});
 	input.click();
 };

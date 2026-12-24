@@ -235,7 +235,17 @@ describe("a pattern that fills the artboard", () => {
 
 	it("looks the same scaled whole, whatever its kind", () => {
 		// These go by how many pixels there are too, so a larger one is drawn finer.
-		const finer = ["contours", "heatmap", "ridgelines", "sashiko", "weave", "oneLine", "opArt"];
+		const finer = [
+			"contours",
+			"heatmap",
+			"ridgelines",
+			"sashiko",
+			"weave",
+			"oneLine",
+			"opArt",
+			"guilloche",
+			"engraving",
+		];
 		for (const { id } of PATTERN_KINDS) {
 			const doc = patterned(randomPattern(7, id));
 			const next = withArtboard(doc, box(0, 0, 800, 600), { scalesArtwork: true }).doc;

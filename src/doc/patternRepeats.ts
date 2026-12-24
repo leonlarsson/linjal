@@ -71,7 +71,11 @@ const NEVER_REPEATS: Partial<Record<TKind, string>> = {
 	heatmap: "A heat map's paths run between the hotspots of one picture, so its edges never meet.",
 	nuIndustrial: "Nu Industrial is laid out as one sheet, from edge to edge.",
 	ridgelines: "Ridgelines run from the horizon to the front, so top and bottom never meet.",
+	isometricCity: "A city is built round its own centers, from edge to edge of one picture.",
 	opArt: "Op art's warps bend one picture as a whole, so its edges never meet.",
+	pixelLand: "A land runs from the sky to the front, so top and bottom never meet.",
+	guilloche: "A guilloche is composed as one picture, whose edges never meet.",
+	engraving: "An Engraving is one lit picture, so its edges never meet.",
 	dither: "A dither is of one picture, whose edges never meet.",
 };
 

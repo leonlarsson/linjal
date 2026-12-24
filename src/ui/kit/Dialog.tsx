@@ -23,7 +23,14 @@ interface IDialogProps {
 	 * A main action next to the close button, e.g. Export. It closes the dialog, unless
 	 * `keepOpen` (an action whose result shows in the dialog).
 	 */
-	confirm?: { label: string; onConfirm: () => void; disabled?: boolean; keepOpen?: boolean };
+	confirm?: {
+		label: string;
+		onConfirm: () => void;
+		disabled?: boolean;
+		/** Why it's disabled, where the dialog doesn't already say so. */
+		disabledReason?: string;
+		keepOpen?: boolean;
+	};
 	/**
 	 * Another way to finish, beside the main action, e.g. Copy as PNG beside Export. It leaves
 	 * the dialog open.
@@ -150,6 +157,7 @@ export const Dialog = ({
 							<Button
 								variant="primary"
 								disabled={confirm.disabled}
+								disabledReason={confirm.disabledReason}
 								onClick={() => {
 									confirm.onConfirm();
 									if (!confirm.keepOpen) {

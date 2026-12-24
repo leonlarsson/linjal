@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import {
 	act,
@@ -263,18 +263,16 @@ test("a first visit gets the start page, and the save status follows the work", 
 	page,
 }) => {
 	await openEditor(page, "/", true);
-	// The start page, with no document behind it: no canvas, no menus.
+	// The start page, with no document behind it: of the menus File alone.
 	const screen = page.locator("[data-home]");
 	await expect(screen).toContainText("Templates");
-	await expect(page.getByRole("menubar")).toHaveCount(0);
-	// The support link, whole, beside the page's name.
-	await expect(screen.getByRole("link", { name: "Support Linjal" })).toHaveAttribute(
+	await expect(page.getByRole("menubar").getByRole("menuitem")).toHaveText(["File"]);
+	await expect(page.getByRole("link", { name: "Support Linjal" })).toHaveAttribute(
 		"href",
 		/buymeacoffee\.com/,
 	);
 
-	await screen.getByRole("button", { name: /Wide/ }).click();
-	await screen.getByRole("button", { name: "Create" }).click();
+	await screen.getByRole("button", { name: "New Video artboard, 1280 × 720" }).click();
 	await expect(screen).toBeHidden();
 	expect(await read(page, (s) => [s.doc.width, s.doc.height, s.doc.shapes.length])).toEqual([
 		1280, 720, 0,
@@ -294,11 +292,11 @@ test("a first visit gets the start page, and the save status follows the work", 
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 	await expect(page.locator("[data-home]")).toHaveCount(0);
 
-	// Closed, it's still kept, and the start page lists it.
+	// Closed, it's still kept, and the start page shows it first.
 	await page.getByRole("menuitem", { name: "File" }).click();
 	await page.getByRole("menuitem", { name: "Close" }).click();
-	await expect(page.locator("[data-home]")).toContainText("Mine");
-	await page.locator("[data-home]").getByRole("button", { name: /^Mine/ }).click();
+	await expect(screen.getByRole("heading", { level: 1 })).toHaveText("Mine");
+	await screen.getByRole("button", { name: "Continue" }).click();
 	await expect.poll(() => read(page, (s) => [s.isHome, s.doc.name])).toEqual([false, "Mine"]);
 });
 
@@ -428,35 +426,26 @@ test("a pattern goes inside the selected shape, which masks it", async ({ page }
 	await expect(page.getByText("Select only one shape")).toBeVisible();
 });
 
-test("the New screen draws every template's thumbnail, and keeps them for the next time", async ({
+test("the New screen shows every template, and a double click on a size starts it", async ({
 	page,
 }) => {
-	await openEditor(page, "/", true);
-	// Each is drawn in turn after the screen shows: a canvas not drawn yet keeps its default size.
-	const drawnIn = (canvases: Locator) => () =>
-		canvases.evaluateAll(
-			(all) => all.filter((canvas) => (canvas as HTMLCanvasElement).width !== 300).length,
-		);
-	// On the start page first, then in File → New over a document.
-	const onHome = page.locator("[data-home] [data-page] canvas");
-	await expect(onHome.first()).toBeVisible();
-	const count = await onHome.count();
-	expect(count).toBeGreaterThan(1);
-	await expect.poll(drawnIn(onHome), { timeout: 10_000 }).toBe(count);
-	await act(page, (s) => s.setHome(false));
+	await openEditor(page);
 	await act(page, (s) => s.setDialog("new"));
-	const thumbnails = page.getByRole("dialog").locator("canvas");
-	const drawn = drawnIn(thumbnails);
-	await expect.poll(drawn, { timeout: 10_000 }).toBe(count);
-	await act(page, (s) => s.setDialog(null));
-	await expect(page.getByRole("dialog")).toBeHidden();
-	await act(page, (s) => s.setDialog("new"));
-	// Already drawn: they show at once.
-	await expect(thumbnails).toHaveCount(count);
-	expect(await drawn()).toBe(count);
+	const pictures = page.getByRole("dialog").locator("img");
+	expect(await pictures.count()).toBeGreaterThan(1);
+	await expect
+		.poll(() =>
+			pictures.evaluateAll((all) =>
+				all.every((picture) => (picture as HTMLImageElement).naturalWidth > 0),
+			),
+		)
+		.toBe(true);
 
 	// A double click on a size starts it at once, and the screen goes.
-	await page.getByRole("dialog").getByRole("button", { name: /Icon/ }).dblclick();
+	await page
+		.getByRole("dialog")
+		.getByRole("button", { name: /Sprite/ })
+		.dblclick();
 	await expect(page.getByRole("dialog")).toBeHidden();
 	expect(await read(page, (s) => [s.doc.width, s.doc.shapes.length])).toEqual([64, 0]);
 });
@@ -465,10 +454,7 @@ test("several documents are kept: starting another loses nothing", async ({ page
 	await openEditor(page, "/", true);
 	const home = page.locator("[data-home]");
 	const screen = page.getByRole("dialog");
-	// Nothing is kept on a first visit.
-	await expect(home).toContainText("No recent documents");
-	await home.getByRole("button", { name: /Square/ }).click();
-	await home.getByRole("button", { name: "Create" }).click();
+	await home.getByRole("button", { name: "New", exact: true }).click();
 	await expect(home).toBeHidden();
 
 	// Named from the top bar, and changed: it's kept.
@@ -481,7 +467,7 @@ test("several documents are kept: starting another loses nothing", async ({ page
 	// Another one is started over it, with no question asked.
 	await act(page, (s) => s.setDialog("new"));
 	await expect(screen).toContainText("First");
-	await screen.getByRole("button", { name: /Wide/ }).click();
+	await screen.getByRole("button", { name: /Video/ }).click();
 	await screen.getByRole("button", { name: "Create" }).click();
 	await expect(screen).toBeHidden();
 	await act(page, (s) =>
@@ -1181,12 +1167,14 @@ test("the properties panel is four tabs, and remembers the one that's open", asy
 	await expect(tab("Document")).toBeVisible();
 });
 
-test("Generate pattern is on the first screen, the tool rail, a key and the right-click menu", async ({
+test("Generate pattern is in the start page's File menu, the tool rail, a key and the right-click menu", async ({
 	page,
 }) => {
-	// The first screen's Pattern… starts a blank artboard with the generator open on it.
+	// File → New → Pattern… starts a blank artboard with the generator open on it.
 	await openEditor(page, "/", true);
-	await page.getByRole("button", { name: "Pattern…", exact: true }).click();
+	await page.getByRole("menuitem", { name: "File" }).click();
+	await page.getByRole("menuitem", { name: "New" }).click();
+	await page.getByRole("menuitem", { name: "Pattern…" }).click();
 	await expect(page.getByRole("dialog", { name: "Generate pattern" })).toBeVisible();
 	expect(await read(page, (s) => s.doc.name)).toBe("Pattern");
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(0);
@@ -1600,7 +1588,10 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 	await page.getByRole("button", { name: "Remove hotspot 1" }).click();
 	await expect.poll(settings).toMatchObject({ heat: { points: [] } });
 	// Its own settings say why when they do nothing, and are there only for it.
-	await page.getByText("None", { exact: true }).click();
+	await page
+		.getByRole("group", { name: "Ground", exact: true })
+		.getByRole("button", { name: "None", exact: true })
+		.click();
 	await expect(page.getByRole("slider", { name: "Cell size" })).toBeDisabled();
 	await page.getByRole("button", { name: "Flow", exact: true }).last().click();
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
@@ -2248,6 +2239,88 @@ test("a tunnel is added to Op art on the picture and dragged there, and undone s
 	await expect(handle).toHaveCount(0);
 });
 
+test("on a tall picture a Guilloche's rosette goes where it's clicked, and its ribbon bends where it's dragged", async ({
+	page,
+}) => {
+	const pattern = { kind: "guilloche", size: 14 };
+	const picture = { v: 10, pattern, width: 540, height: 960 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const kept = async () => {
+		type TPlaces = { x: number; y: number }[];
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { guilloche?: { rosettes: TPlaces; ribbons: { points: TPlaces }[] } };
+		};
+		return pattern.guilloche;
+	};
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	const centerOf = async (name: string) => {
+		const handle = await page.getByRole("button", { name }).boundingBox();
+		return [
+			(handle?.x ?? 0) + (handle?.width ?? 0) / 2,
+			(handle?.y ?? 0) + (handle?.height ?? 0) / 2,
+		];
+	};
+	await page.getByRole("button", { name: "Place on picture, rosettes" }).click();
+	await page.mouse.click(x - 60, y - 140);
+	await expect.poll(async () => (await kept())?.rosettes.length).toBe(3);
+	const [atX, atY] = await centerOf("rosette 3 on the picture");
+	expect(Math.hypot(atX - x + 60, atY - y + 140)).toBeLessThan(3);
+	await page.getByRole("button", { name: "Done", exact: true }).click();
+
+	await page.getByRole("button", { name: "All", exact: true }).click();
+	await page.getByRole("button", { name: "Place on picture, ribbons" }).click();
+	const bend = page.getByRole("button", { name: "Bend in chain ribbon 3 on the picture" });
+	await bend.hover();
+	await page.mouse.down();
+	await page.mouse.move(x + 90, y + 30, { steps: 5 });
+	await page.mouse.up();
+	const [toX, toY] = await centerOf("Bend in chain ribbon 3 on the picture");
+	expect(Math.hypot(toX - x - 90, toY - y - 30)).toBeLessThan(3);
+	await page.getByRole("button", { name: "Undo", exact: true }).click();
+	await expect.poll(async () => (await kept())?.ribbons[0].points.length ?? 5).toBe(5);
+	expect((await kept())?.rosettes).toHaveLength(3);
+});
+
+test("a ball is put in an Engraving on the picture and dragged there, stays when it's shuffled, and is undone", async ({
+	page,
+}) => {
+	const picture = { v: 13, pattern: { kind: "engraving" }, width: 480, height: 270 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const placed = async () => {
+		const { pattern } = (await keptPattern(page)) as {
+			pattern: { engraving?: { forms: { x: number; y: number; isPlaced: boolean }[] } };
+		};
+		const forms = pattern.engraving?.forms ?? [];
+		return forms.filter(({ isPlaced }) => isPlaced).map(({ x, y }) => [x, y]);
+	};
+	await page.getByRole("button", { name: "Place on picture, objects" }).click();
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	await page.mouse.click(x, y - 150);
+	await expect.poll(async () => (await placed()).length).toBe(1);
+	const [added] = await placed();
+	const handle = page.getByRole("button", { name: "Ball 5 on the picture" });
+	await handle.hover();
+	await page.mouse.down();
+	await page.mouse.move(x - 160, y + 60, { steps: 5 });
+	await page.mouse.up();
+	await expect.poll(async () => (await placed())[0][0]).toBeLessThan(added[0] - 0.05);
+	const [dragged] = await placed();
+	await page.keyboard.press("Escape");
+	await expect(handle).toHaveCount(0);
+	await page.getByRole("button", { name: /^Shuffle/ }).click();
+	await expect.poll(async () => (await placed())[0]).toEqual(dragged);
+	const undo = page.getByRole("button", { name: "Undo", exact: true });
+	await undo.click();
+	await undo.click();
+	await expect.poll(async () => (await placed())[0]).toEqual(added);
+	await undo.click();
+	await expect.poll(async () => (await placed()).length).toBe(0);
+});
+
 test("what plays behind the export dialog waits while it's open, then plays on", async ({
 	page,
 }) => {
@@ -2500,7 +2573,7 @@ test("the pattern settings' search finds any setting, even one Simple leaves out
 	// A kind in another family, by its name.
 	const box = page.getByRole("textbox", { name: "Search settings" });
 	await box.fill("hexagon");
-	await expect(page.getByRole("button", { name: "Hexagons" })).toBeVisible();
+	await expect(patternKind(page, "Hexagons")).toBeVisible();
 	// A section by another word for it: the whole of it.
 	await box.fill("animate");
 	await expect(page.getByRole("button", { name: "Cycle colors" })).toBeVisible();
@@ -2933,6 +3006,10 @@ test("Ctrl+H hides the editor's marks over the artwork, and the bar says so", as
 test("Delete everything asks twice, waits three seconds, and starts the browser over", async ({
 	page,
 }) => {
+	// The patterns page's undo steps are this tab's, and go too.
+	await page.goto("/patterns");
+	const tabSteps = "linjal:patternSteps";
+	await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage))).toContain(tabSteps);
 	await openEditor(page);
 	await act(page, (s) =>
 		s.commit((doc) => {
@@ -2966,6 +3043,7 @@ test("Delete everything asks twice, waits three seconds, and starts the browser 
 	await page.locator("[data-home]").waitFor();
 	await expect(page.getByText("Mine")).toHaveCount(0);
 	expect(await read(page, (s) => s.preferences.gridSize)).toBe(16);
+	expect(await page.evaluate(() => Object.keys(sessionStorage))).not.toContain(tabSteps);
 });
 
 test("the artboard size in the status bar opens the document's settings", async ({ page }) => {
@@ -3012,69 +3090,6 @@ test("the background's settings take keyframes, with a row of their own in the t
 	const timeline = page.getByLabel("Timeline", { exact: true });
 	await expect(timeline.getByText("Document", { exact: true })).toBeVisible();
 	await expect(timeline.getByText("Cell size", { exact: true })).toBeVisible();
-});
-
-test("the start page puts the pattern generator forward, and a pattern there opens as shown", async ({
-	page,
-}) => {
-	await openEditor(page, "/", true);
-	const feature = page.getByRole("region", { name: "Pattern generator" });
-	await expect(feature.getByRole("button", { name: "Open pattern generator" })).toBeVisible();
-	const tiles = feature.getByRole("button", { name: /^Open this .+ pattern$/ });
-	await expect(tiles).toHaveCount(6);
-	// The last one moves.
-	const moving = feature.getByRole("button", { name: "Open this moving Vortex pattern" });
-	const drawn = () =>
-		moving.locator("canvas").evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
-	const before = await drawn();
-	await expect.poll(async () => (await drawn()) !== before).toBe(true);
-	// Other patterns on asking, another moving one among them.
-	const labels = () => tiles.evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
-	const first = await labels();
-	await feature.getByRole("button", { name: "Show other patterns" }).click();
-	await expect.poll(labels).not.toEqual(first);
-	await expect(tiles).toHaveCount(6);
-	// A pattern opens on the patterns page, which keeps it and leaves its address clean.
-	const [label] = await labels();
-	const kind = label?.replace("Open this ", "").replace(" pattern", "") ?? "";
-	await tiles.first().click();
-	await onCleanPatternsPage(page);
-	await expect(
-		page
-			.getByRole("group", { name: "Pattern", exact: true })
-			.getByRole("button", { name: new RegExp(`^${kind}$`, "i") }),
-	).toHaveAttribute("aria-pressed", "true");
-	// The moving one opens there playing.
-	await openEditor(page, "/", true);
-	await moving.click();
-	await onCleanPatternsPage(page);
-	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
-});
-
-test("the start page's moving pattern holds still where the system asks for less motion", async ({
-	page,
-}) => {
-	await page.emulateMedia({ reducedMotion: "reduce" });
-	await openEditor(page, "/", true);
-	const canvas = page
-		.getByRole("button", { name: "Open this moving Vortex pattern" })
-		.locator("canvas");
-	const drawn = () => canvas.evaluate((one) => (one as HTMLCanvasElement).toDataURL());
-	// Drawn at all, before it's said to hold still: until then it's empty.
-	await expect
-		.poll(() =>
-			canvas.evaluate((one) => {
-				const { width, height } = one as HTMLCanvasElement;
-				const pixels = (one as HTMLCanvasElement)
-					.getContext("2d")
-					?.getImageData(0, 0, width, height);
-				return pixels?.data.some((value) => value > 0) ?? false;
-			}),
-		)
-		.toBe(true);
-	const before = await drawn();
-	await page.waitForTimeout(600);
-	expect(await drawn()).toBe(before);
 });
 
 test("the patterns page's top bar runs across it like the editor's, first on a phone, its name the way back", async ({
@@ -3673,7 +3688,11 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 });
 
 test("a setting's own settings are grouped under it, and found by its name", async ({ page }) => {
-	await page.goto("/patterns");
+	// Of a kind that has no borders of its own beside the frame's, as a Guilloche does.
+	const picture = { v: 3, pattern: { kind: "triangles" }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	expect(await keptPattern(page)).toMatchObject({ pattern: { kind: "triangles" } });
 	await page.getByRole("group", { name: "Settings shown" }).getByText("All").click();
 	await page.getByRole("textbox", { name: "Margin", exact: true }).fill("60");
 	await page.keyboard.press("Enter");
@@ -3975,6 +3994,9 @@ test("About is a splash with the version and where to write, the same on every p
 }) => {
 	const dialog = page.getByRole("dialog", { name: "About Linjal" });
 	const looksRight = async () => {
+		await expect(
+			dialog.getByText("Linjal is free, has no ads, and is made by one developer."),
+		).toBeVisible();
 		await expect(dialog.getByRole("img", { name: /mark/ })).toBeVisible();
 		await expect(dialog.getByText(/^Version \w+ \d+, \d{4} \([0-9a-f]{7}\)$/)).toBeVisible();
 		const problem = await dialog

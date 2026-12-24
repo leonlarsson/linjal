@@ -1,0 +1,426 @@
+import { clamp } from "#/lib/math";
+
+import {
+	freeIdIn,
+	type IItemList,
+	type IOwnNumber,
+	type IPictureSize,
+	type IPlacedList,
+	keptShare,
+	placedListsOf,
+	type TOwnSetting,
+} from "./patternOwnSettings";
+import { isRepeating } from "./patternRepeats";
+import {
+	FinishLampSchema,
+	FinishSchema,
+	MOST_FINISHES,
+	type TFinish,
+	type TFinishKind,
+	type TPattern,
+} from "./schema";
+
+/**
+ * What a finish is set by, as the settings column shows it: each kind's name, its settings with
+ * their ranges, and how one more of it starts. The lamps of a light are a list of their own, which
+ * are put on the picture by hand.
+ */
+
+type TSettings = Omit<TPattern, "box">;
+type TFinishOf<K extends TFinishKind> = Extract<TFinish, { kind: K }>;
+export type TLamp = TFinishOf<"light">["lamps"][number];
+
+/** A color of a finish; `auto` says what it is while none is chosen, where it can be left open. */
+export interface IFinishColor {
+	path: string;
+	name: string;
+	hint: string;
+	auto?: string;
+}
+
+interface IFinishKind<K extends TFinishKind> {
+	name: string;
+	/** What it does, in a sentence. */
+	hint: string;
+	settings: TOwnSetting<TFinishOf<K>>[];
+	colors: IFinishColor[];
+	/** What another throw of its seed deals again, where it goes by one. */
+	throws?: string;
+	/** One of them in a few words. */
+	textOf: (finish: TFinishOf<K>) => string;
+	/** What one more starts with, where that isn't how the schema has it. */
+	startsWith?: Partial<TFinishOf<K>>;
+}
+
+const inPercent = (share: number) => `${Math.round(share * 100)}%`;
+
+type TMore<T> = Partial<Omit<IOwnNumber<T>, "type" | "path" | "name" | "hint">>;
+
+const share = <T>(
+	path: string,
+	name: string,
+	hint: string,
+	more: TMore<T> = {},
+): IOwnNumber<T> => ({
+	type: "number",
+	path,
+	name,
+	hint,
+	min: 0,
+	max: 100,
+	step: 1,
+	suffix: "%",
+	by: 100,
+	...more,
+});
+
+const amount = <T>(
+	path: string,
+	name: string,
+	hint: string,
+	[min, max, step]: [number, number, number],
+	more: TMore<T> = {},
+): IOwnNumber<T> => ({ type: "number", path, name, hint, min, max, step, ...more });
+
+const PAPER_COLOR = "The color of the paper that shows where the ink is gone.";
+
+const KINDS: { [K in TFinishKind]: IFinishKind<K> } = {
+	grain: {
+		name: "Grain",
+		hint: "Fine specks in the ink: light ones where the picture is dark, dark ones where it's light.",
+		settings: [
+			share("strength", "Strength", "How clearly the grain is seen."),
+			amount(
+				"size",
+				"Speck size",
+				"How coarse the grain is. It grows with the picture, so it looks the same at every size.",
+				[0.5, 8, 0.1],
+			),
+			share(
+				"balance",
+				"Dark specks",
+				"How much of the grain is dark: 0% is light specks alone, 100% dark ones alone.",
+			),
+			share(
+				"shift",
+				"Grain shift",
+				"How far the grain has lived on: at 100% it's back where it started.",
+				{ min: -200, max: 200, isForMotion: true },
+			),
+		],
+		colors: [],
+		textOf: ({ strength }) => inPercent(strength),
+	},
+	misprint: {
+		name: "Misprint",
+		hint: "Prints the picture in plates, a color each, a little out of place.",
+		settings: [
+			amount(
+				"shift",
+				"Plate shift",
+				"How far out of place the plates lie. It grows with the picture.",
+				[0, 30, 0.5],
+			),
+			{
+				type: "choice",
+				path: "inks",
+				name: "Inks",
+				hint: "A plate for each of the picture's colors, or three inks that make them all.",
+				options: [
+					{ value: "own", label: "Its colors" },
+					{ value: "three", label: "Three inks" },
+				],
+				thrown: [],
+			},
+		],
+		colors: [
+			{
+				path: "paperColor",
+				name: "Paper color",
+				hint: "What it's printed on, which shows where plates part.",
+				auto: "Auto is the picture's own background where that can be paper, else a warm white.",
+			},
+		],
+		throws: "Shuffle plates",
+		textOf: ({ shift, inks }) => `${shift} out${inks === "three" ? ", three inks" : ""}`,
+	},
+	glow: {
+		name: "Glow",
+		hint: "Light parts of the picture shine softly over what's round them.",
+		settings: [
+			share("strength", "Strength", "How strongly the light parts shine.", { max: 200 }),
+			amount("reach", "Reach", "How far the light spreads.", [4, 240, 2]),
+			share(
+				"from",
+				"Shines from",
+				"How light a color has to be to shine: 0% is every color, 100% only white.",
+			),
+		],
+		colors: [],
+		textOf: ({ strength }) => inPercent(strength),
+	},
+	light: {
+		name: "Light",
+		hint: "Light falls on the picture, and it's darker where none reaches.",
+		settings: [
+			share("shade", "Shade", "How dark it is where no light reaches."),
+			{
+				type: "choice",
+				path: "texture",
+				name: "Shade drawn",
+				hint: "Smooth like a shadow, strewn in specks, or in printed dots.",
+				options: [
+					{ value: "smooth", label: "Smooth" },
+					{ value: "specks", label: "Specks" },
+					{ value: "dots", label: "Dots" },
+				],
+				thrown: [],
+			},
+			amount("textureSize", "Speck size", "How large the specks or dots are.", [1, 12, 0.1], {
+				ownerPath: "texture",
+				label: "Size",
+				isLeftOut: ({ texture }) => texture === "smooth",
+			}),
+		],
+		colors: [{ path: "shadeColor", name: "Shade color", hint: "The color the shade darkens to." }],
+		textOf: ({ shade, texture }) =>
+			`${inPercent(shade)} shade${texture === "smooth" ? "" : ` in ${texture}`}`,
+	},
+	wear: {
+		name: "Worn ink",
+		hint: "Flecks where the ink never took or has worn off, in patches and along the edges.",
+		settings: [
+			share("amount", "Amount", "How much of the ink is gone."),
+			amount("size", "Fleck size", "How large the largest flecks are.", [1, 40, 0.5]),
+			share(
+				"patchiness",
+				"Patchiness",
+				"How much the flecks gather in patches: at 0% they lie evenly.",
+			),
+			share("edges", "Edges", "How much more the picture's edges are worn."),
+		],
+		colors: [{ path: "color", name: "Paper color", hint: PAPER_COLOR }],
+		throws: "Shuffle flecks",
+		textOf: ({ amount: gone }) => inPercent(gone),
+		startsWith: { amount: 0.25 },
+	},
+	folds: {
+		name: "Folds",
+		hint: "The paper has been folded and laid flat again.",
+		settings: [
+			share("strength", "Strength", "How deep the creases are."),
+			amount("columns", "Across", "How many panels it was folded into, across.", [1, 8, 1]),
+			amount("rows", "Down", "How many panels it was folded into, down.", [1, 8, 1]),
+			share("wear", "Cracks", "How much of the ink has cracked off along the creases."),
+		],
+		colors: [{ path: "color", name: "Paper color", hint: PAPER_COLOR }],
+		throws: "Shuffle cracks",
+		textOf: ({ columns, rows }) => `${columns} × ${rows}`,
+	},
+};
+
+const FINISH_KINDS = Object.keys(KINDS) as TFinishKind[];
+
+/** A finish's kind, whichever that is. */
+const kindOf = (kind: TFinishKind) => KINDS[kind] as unknown as IFinishKind<TFinishKind>;
+
+export const finishNameOf = ({ kind }: Pick<TFinish, "kind">) => KINDS[kind].name;
+export const finishTextOf = (finish: TFinish) => kindOf(finish.kind).textOf(finish);
+export const finishThrowOf = ({ kind }: TFinish) => KINDS[kind].throws;
+export const finishColorsOf = ({ kind }: TFinish) => KINDS[kind].colors;
+
+/** What a finish is set by: those that only move something, where motion is set alone. */
+export const finishSettingsOf = ({ kind }: TFinish, showsMotion: boolean): TOwnSetting<TFinish>[] =>
+	kindOf(kind).settings.filter((one) => showsMotion || !one.isForMotion) as TOwnSetting<TFinish>[];
+
+/** What a search finds the finishes by: their names and those of their settings. */
+export const FINISH_WORDS = FINISH_KINDS.flatMap((kind) => [
+	KINDS[kind].name,
+	...KINDS[kind].settings.map(({ name }) => name),
+]).join(" ");
+
+export const LAMP_COLORS: IFinishColor[] = [
+	{ path: "color", name: "Light color", hint: "The color the light gives what it falls on." },
+];
+
+export const LAMP_SETTINGS: TOwnSetting<TLamp>[] = [
+	{
+		type: "choice",
+		path: "shape",
+		name: "Shape",
+		hint: "A round pool of light, a band across the picture, or the light of a window.",
+		options: [
+			{ value: "pool", label: "Pool" },
+			{ value: "sheen", label: "Band" },
+			{ value: "window", label: "Window" },
+		],
+		thrown: [],
+	},
+	share("strength", "Strength", "How bright it is.", { max: 200 }),
+	share("reach", "Reach", "How far its light goes, of the way from corner to corner.", {
+		min: 5,
+		max: 200,
+	}),
+	amount("turn", "Turn", "Which way the band or the window lies.", [-180, 180, 1], {
+		suffix: "°",
+		isLeftOut: ({ shape }) => shape === "pool",
+	}),
+	share("x", "Across", "Where it falls, from the picture's left to its right.", {
+		min: -50,
+		max: 150,
+	}),
+	share("y", "Down", "Where it falls, from the picture's top to its bottom.", {
+		min: -50,
+		max: 150,
+	}),
+];
+
+/** One more finish of a kind: as they start, but another throw than those of its kind there. */
+export const newFinish = (finishes: TFinish[], kind: TFinishKind): TFinish => {
+	const alike = finishes.filter((one) => one.kind === kind);
+	const more: Record<string, unknown> =
+		alike.length === 0
+			? {}
+			: kind === "folds"
+				? { columns: 3, rows: 3 }
+				: kind === "glow"
+					? { reach: 160 }
+					: {};
+	return FinishSchema.parse({
+		...KINDS[kind].startsWith,
+		...more,
+		...(kind === "light" && { lamps: [newLamp([])] }),
+		...(kind !== "glow" && { seed: alike.length + 1 }),
+		id: freeIdIn(finishes, kind),
+		kind,
+	});
+};
+
+/** The finishes, for what adds and removes them. */
+export const finishListOf = ({ finishes }: Pick<TSettings, "finishes">): IItemList => ({
+	name: "Finish",
+	names: "Finishes",
+	items: finishes,
+	most: MOST_FINISHES,
+	adds: FINISH_KINDS.map((value) => ({
+		value,
+		label: KINDS[value].name,
+		hint: KINDS[value].hint,
+	})),
+	withAdded: (_at, what) => {
+		const added = newFinish(finishes, FINISH_KINDS.find((one) => one === what) ?? "grain");
+		return { patch: { finishes: [...finishes, added] }, id: added.id };
+	},
+	without: (id) => ({ finishes: finishes.filter((one) => one.id !== id) }),
+});
+
+/** Where lamps go one after the other, each away from those before it. */
+const LAMP_SPOTS = [
+	[0.3, 0.25],
+	[0.75, 0.7],
+	[0.78, 0.22],
+	[0.22, 0.78],
+	[0.5, 0.5],
+];
+
+const newLamp = (lamps: TLamp[], at?: { x: number; y: number }): TLamp => {
+	const [x, y] = at ? [at.x, at.y] : LAMP_SPOTS[lamps.length % LAMP_SPOTS.length];
+	return FinishLampSchema.parse({
+		...lamps.at(-1),
+		id: freeIdIn(lamps, "l"),
+		x: keptShare(clamp(x, -0.5, 1.5)),
+		y: keptShare(clamp(y, -0.5, 1.5)),
+	});
+};
+
+const isLight = (finish: TFinish): finish is TFinishOf<"light"> => finish.kind === "light";
+
+/** A lamp as one of all there are, by a name that's also its place in the finishes. */
+export type TPlacedLamp = TLamp & { isPlaced: boolean };
+
+/** Every lamp of every light, in one list. Its `id` is its path in the finishes. */
+export const lampsOf = ({ finishes }: Pick<TSettings, "finishes">): TPlacedLamp[] =>
+	finishes
+		.filter(isLight)
+		.flatMap(({ id, lamps }) =>
+			lamps.map((lamp) => ({ ...lamp, id: `${id}.lamps.${lamp.id}`, isPlaced: true })),
+		);
+
+/** The finishes with their lamps as they are in such a list: those left out of it are gone. */
+export const withLamps = (finishes: TFinish[], lamps: TPlacedLamp[]): TFinish[] =>
+	finishes.map((finish) => {
+		if (!isLight(finish)) {
+			return finish;
+		}
+		const own = `${finish.id}.lamps.`;
+		return {
+			...finish,
+			lamps: lamps
+				.filter(({ id }) => id.startsWith(own))
+				.map(({ isPlaced: _, ...lamp }) => ({ ...lamp, id: lamp.id.slice(own.length) })),
+		};
+	});
+
+/** The lamps, to be added and moved on the picture; none where no finish is a light. */
+const placedLampsOf = (settings: Pick<TSettings, "finishes">): IPlacedList | null => {
+	const { finishes } = settings;
+	// One more goes to the light set last.
+	const light = finishes.filter(isLight).at(-1);
+	if (!light) {
+		return null;
+	}
+	const lamps = lampsOf(settings);
+	const withThem = (next: TPlacedLamp[]) => ({ finishes: withLamps(finishes, next) });
+	return {
+		id: "lamps",
+		name: "Lamp",
+		names: "Lamps",
+		items: lamps,
+		most: lamps.length - light.lamps.length + 8,
+		withAdded: (at) => {
+			const added = newLamp(light.lamps, at);
+			return {
+				patch: {
+					finishes: finishes.map((one) =>
+						one === light ? { ...light, lamps: [...light.lamps, added] } : one,
+					),
+				},
+				id: `${light.id}.lamps.${added.id}`,
+			};
+		},
+		withMoved: (id, x, y) =>
+			withThem(
+				lamps.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
+			),
+		without: (id) => withThem(lamps.filter((one) => one.id !== id)),
+	};
+};
+
+/** All that can be placed on a picture of a size: what its pattern has, and the lamps that light it. */
+export const allPlacedOf = (settings: TSettings, picture?: IPictureSize): IPlacedList[] => {
+	const lamps = isRepeating(settings) ? null : placedLampsOf(settings);
+	return [...placedListsOf(settings, picture), ...(lamps ? [lamps] : [])];
+};
+
+/** What a setting of a finish is called, by its path: `finishes.grain1.strength` is Grain strength. */
+export const finishSettingName = (
+	{ finishes = [] }: Partial<Pick<TSettings, "finishes">>,
+	path: string,
+): string | null => {
+	const [list, id, first, lampId, last] = path.split(".");
+	const finish = list === "finishes" ? finishes.find((one) => one.id === id) : undefined;
+	if (!finish) {
+		return null;
+	}
+	const named = (settings: { path: string; name: string }[], key: string) =>
+		(settings.find((one) => one.path === key)?.name ?? key).toLowerCase();
+	if (isLight(finish) && first === "lamps") {
+		const place = lampsOf({ finishes }).findIndex((one) => path.startsWith(`finishes.${one.id}.`));
+		return `Lamp ${place + 1} ${named([...LAMP_SETTINGS, ...LAMP_COLORS], last)}`;
+	}
+	const { name, settings, colors } = kindOf(finish.kind);
+	const key = [first, lampId, last].filter(Boolean).join(".");
+	const alike = finishes.filter((one) => one.kind === finish.kind);
+	const which = alike.length > 1 ? ` ${alike.indexOf(finish) + 1}` : "";
+	return `${name}${which} ${named([...settings, ...colors], key)}`;
+};
