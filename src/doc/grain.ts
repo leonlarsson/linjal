@@ -104,6 +104,19 @@ const crc32 = (bytes: Uint8Array) => {
 	return (c ^ 0xffffffff) >>> 0;
 };
 
+/** A part of a PNG: how long it is, what kind it is, what it holds and a sum to check it by. */
+export const pngChunk = (type: string, data: Uint8Array) => {
+	const out = new Uint8Array(12 + data.length);
+	const view = new DataView(out.buffer);
+	view.setUint32(0, data.length);
+	for (let i = 0; i < 4; i++) {
+		out[4 + i] = type.charCodeAt(i);
+	}
+	out.set(data, 8);
+	view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
+	return out;
+};
+
 /**
  * RGBA pixels as a PNG, for an SVG to carry: no browser needed. Its data is stored, not
  * squeezed (grain doesn't squeeze anyway).
@@ -141,17 +154,6 @@ export const pngOf = (pixels: Uint8ClampedArray, width: number, height: number):
 	const adler = ((b << 16) | a) >>> 0;
 	zlib.set([adler >>> 24, (adler >>> 16) & 0xff, (adler >>> 8) & 0xff, adler & 0xff], at);
 
-	const chunk = (type: string, data: Uint8Array) => {
-		const out = new Uint8Array(12 + data.length);
-		const view = new DataView(out.buffer);
-		view.setUint32(0, data.length);
-		for (let i = 0; i < 4; i++) {
-			out[4 + i] = type.charCodeAt(i);
-		}
-		out.set(data, 8);
-		view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
-		return out;
-	};
 	const header = new Uint8Array(13);
 	const headerView = new DataView(header.buffer);
 	headerView.setUint32(0, width);
@@ -159,9 +161,9 @@ export const pngOf = (pixels: Uint8ClampedArray, width: number, height: number):
 	header.set([8, 6, 0, 0, 0], 8);
 	const parts = [
 		new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-		chunk("IHDR", header),
-		chunk("IDAT", zlib),
-		chunk("IEND", new Uint8Array()),
+		pngChunk("IHDR", header),
+		pngChunk("IDAT", zlib),
+		pngChunk("IEND", new Uint8Array()),
 	];
 	const png = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
 	let offset = 0;

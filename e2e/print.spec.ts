@@ -127,3 +127,24 @@ test("a drawing is printed as a poster over several sheets", async ({ page }) =>
 	await page.keyboard.press("Control+p");
 	await expect(dialog.getByRole("switch", { name: "Poster" })).not.toBeChecked();
 });
+
+test("a PNG is made for a real size", async ({ page }) => {
+	await openEditor(page);
+	await makeSquare(page, 150);
+	await act(page, (s) => s.setDialog("export"));
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "PNG", exact: true }).click();
+	await dialog.getByRole("button", { name: "in", exact: true }).click();
+	const width = dialog.getByRole("textbox", { name: "Width" });
+	await width.fill("100");
+	await width.press("Enter");
+	await expect(dialog.getByRole("button", { name: "Export PNG" })).toBeDisabled();
+	await width.fill("2");
+	await width.press("Enter");
+	const saved = page.waitForEvent("download");
+	await dialog.getByRole("button", { name: "Export PNG" }).click();
+	const png = await readFile(await (await saved).path());
+	// 2 in of 300 pixels, and 300 to an inch as a file says it: 11811 to a metre.
+	expect(png.readUInt32BE(16)).toBe(600);
+	expect(png.readUInt32BE(png.indexOf("pHYs") + 4)).toBe(11811);
+});

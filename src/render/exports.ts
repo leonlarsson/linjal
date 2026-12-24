@@ -3,6 +3,7 @@ import type { EncodedPacket } from "mediabunny";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { PrintSettingsSchema, type TPrintSettings } from "#/doc/paper";
+import { withPixelsPerInch } from "#/doc/pngSize";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
 import { displayListToSvg, type ISvgWidth, startAnimatedSvg } from "#/doc/svg";
@@ -152,6 +153,8 @@ export interface IExportOptions {
 	time: number;
 	/** The paper a PDF is laid on; A4 if left out. */
 	print?: TPrintSettings;
+	/** How many of a PNG's pixels go to an inch, which the file then says; if left out it doesn't. */
+	pixelsPerInch?: number;
 	/** How wide an SVG is in the real world; as many px as the document if left out. */
 	svgWidth?: ISvgWidth;
 	/** How many frames a second, for the formats that offer a choice; else the document's own. */
@@ -288,10 +291,26 @@ const MOST_CANVAS_PIXELS = 120_000_000;
 export const fitsInCanvas = (width: number, height: number) =>
 	Math.max(width, height) <= MOST_CANVAS_SIDE && width * height <= MOST_CANVAS_PIXELS;
 
+/** How many times larger than this a picture can be before `fitsInCanvas()` says no. */
+export const largestInCanvas = (width: number, height: number) =>
+	Math.min(
+		MOST_CANVAS_SIDE / Math.max(width, height),
+		Math.sqrt(MOST_CANVAS_PIXELS / (width * height)),
+	);
+
 const canvasToBlob = (canvas: HTMLCanvasElement) =>
 	new Promise<Blob>((resolve, reject) => {
 		canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("no picture"))), "image/png");
 	});
+
+/** A PNG that says how large it is in the real world, where that's asked for. */
+const withResolution = async (png: Blob, pixelsPerInch: number | undefined) => {
+	if (pixelsPerInch === undefined) {
+		return png;
+	}
+	const parts = withPixelsPerInch(new Uint8Array(await png.arrayBuffer()), pixelsPerInch);
+	return new Blob(parts as Uint8Array<ArrayBuffer>[], { type: "image/png" });
+};
 
 const pixelsOf = (doc: TDoc, span: ISpan, frame: number, count: number, scale: number) => {
 	const canvas = renderToCanvas(buildDisplayList(doc, timeOfFrame(span, frame, count)), scale);
@@ -589,7 +608,10 @@ export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<B
 	const loops = Math.min(Math.max(wanted, 1), mostLoopsOf(seconds));
 	switch (options.format) {
 		case "png":
-			return canvasToBlob(renderToCanvas(buildDisplayList(doc, options.time), options.scale));
+			return withResolution(
+				await canvasToBlob(renderToCanvas(buildDisplayList(doc, options.time), options.scale)),
+				options.pixelsPerInch,
+			);
 		case "svg":
 			return new Blob(
 				[

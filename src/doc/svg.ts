@@ -261,7 +261,7 @@ const frameToSvg = (list: IDisplayList, definitions: Definitions) =>
 /** How wide an SVG says it is on paper, or cut out of something; its height follows. */
 export interface ISvgWidth {
 	length: number;
-	unit: "mm" | "in";
+	unit: "mm" | "cm" | "in";
 }
 
 interface ISvgOptions {

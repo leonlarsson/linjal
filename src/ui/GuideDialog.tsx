@@ -805,8 +805,10 @@ const ExportChapter = () => (
 			<ul>
 				<li>
 					<b>PNG</b> and <b>SVG</b> export one frame: the one at the playhead, or another picked in
-					the dialog. SVG stays sharp at any size and opens in other drawing tools. Set its{" "}
-					<b>Unit</b> to mm or in to give it a real width, for a program that cuts or engraves.
+					the dialog. SVG stays sharp at any size and opens in other drawing tools. Set the{" "}
+					<b>Unit</b> to mm, cm or in to give either a real width, for a program that cuts, engraves
+					or prints. A PNG then has a <b>Resolution</b> too: 300 dpi for a print shop, or 150 for a
+					large poster.
 				</li>
 
 				<li>

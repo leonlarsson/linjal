@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
-import { MM_PER_INCH } from "#/doc/paper";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
-import type { ISvgWidth } from "#/doc/svg";
 import { useEditor } from "#/editor/store";
 import { notify } from "#/editor/toasts";
 import { downloadBlob, fileNameOf } from "#/lib/download";
@@ -41,14 +39,13 @@ import {
 } from "#/render/exports";
 import { printPdf } from "#/render/printPdf";
 import { rememberPrintSettings, startingPrintSettings } from "#/render/printSettings";
+import { lengthOf, mostDotsPerInchOf, startingSizeOf } from "#/render/realSize";
 
 import {
 	Button,
 	Dialog,
 	Hint,
-	NumberField,
 	NumbersField,
-	OwnedFields,
 	SegmentedField,
 	SelectField,
 	SliderField,
@@ -59,15 +56,13 @@ import {
 import { PrintFields } from "./PrintFields";
 import { PrintFacts, PrintNotes } from "./PrintNotes";
 import { PrintPreview, usePrintable } from "./PrintPreview";
+import { RealSizeFields } from "./RealSizeFields";
 import { SupportLink } from "./SupportLink";
 
 import styles from "./ExportDialog.module.css";
 
 const SCALES = ["0.5", "1", "2", "3", "4", "8", "16"] as const;
 type TScale = (typeof SCALES)[number];
-
-/** How large a px is where nothing says otherwise. */
-const CSS_PIXELS_PER_INCH = 96;
 
 /** A frame rate as it's shown: a GIF's 33⅓ is "33.3". */
 const rateLabel = (rate: number) => String(Math.round(rate * 10) / 10);
@@ -233,9 +228,8 @@ export const ExportDocDialog = ({
 	// How long the file is, as whole loops: a number of them, or a length to come nearest to.
 	const [wantedLoops, setWantedLoops] = useState<TWantedLoops>({ loops: 1 });
 	const [print, setPrint] = useState(() => startingPrintSettings(whole));
-	// How large an SVG says it is: as many px as the drawing, until a unit is picked.
-	const [svgUnit, setSvgUnit] = useState<"px" | ISvgWidth["unit"]>("px");
-	const [svgInches, setSvgInches] = useState(whole.width / CSS_PIXELS_PER_INCH);
+	// How large a PNG or an SVG says it is: as many px as it has, until a unit is picked.
+	const [realSize, setRealSize] = useState(() => startingSizeOf(whole));
 	const [progress, setProgress] = useState<number | null>(null);
 	const settings = useRef<HTMLDivElement>(null);
 	const stopper = useRef<AbortController | null>(null);
@@ -257,7 +251,12 @@ export const ExportDocDialog = ({
 	);
 	const playback = pickedPlayback ?? (partCloses ? "loop" : "once");
 	const range = { start, end, playback };
-	const scale = Number.parseFloat(scaleText);
+	const { unit, inches, dotsPerInch } = realSize;
+	// A PNG for a real size has as many pixels as that takes, instead of so many to each px drawn.
+	const isRealPng = formatId === "png" && unit !== "px";
+	const scale = isRealPng
+		? Math.max(Math.round(inches * dotsPerInch), 1) / whole.width
+		: Number.parseFloat(scaleText);
 	const speed = Number.parseFloat(speedText);
 	// Kept from one drawing of this form to the next: the preview starts over whenever its
 	// document is another one.
@@ -287,11 +286,9 @@ export const ExportDocDialog = ({
 	const sheet = sheetLayoutOf(doc, span);
 	const isBusy = progress !== null;
 	const isPrint = format.id === "pdf";
-	const perInch = svgUnit === "mm" ? MM_PER_INCH : 1;
-	const svgWidth =
-		svgUnit === "px"
-			? undefined
-			: { unit: svgUnit, length: Math.round(svgInches * perInch * 100) / 100 };
+	const realWidth = unit === "px" ? undefined : { unit, length: lengthOf(realSize) };
+	const realHeight = Math.round(((lengthOf(realSize) * doc.height) / doc.width) * 100) / 100;
+	const mostDots = mostDotsPerInchOf(whole, inches);
 	const printable = usePrintable(whole, time, isPrint ? print : null);
 
 	const facts: string[] = [];
@@ -302,9 +299,11 @@ export const ExportDocDialog = ({
 		);
 	} else if (format.hasScale) {
 		facts.push(`${width} × ${height} px`);
-	} else if (format.id === "svg" && svgWidth) {
-		const svgHeight = Math.round(((svgWidth.length * doc.height) / doc.width) * 100) / 100;
-		facts.push(`${svgWidth.length} × ${svgHeight} ${svgWidth.unit}, scales to any size`);
+		if (isRealPng) {
+			facts.push(`${realWidth?.length} × ${realHeight} ${unit} at ${dotsPerInch} dpi`);
+		}
+	} else if (format.id === "svg" && realWidth) {
+		facts.push(`${realWidth.length} × ${realHeight} ${unit}, scales to any size`);
 	} else if (!isPrint) {
 		facts.push(`${doc.width} × ${doc.height}, scales to any size`);
 	}
@@ -351,7 +350,8 @@ export const ExportDocDialog = ({
 				loops,
 				quality,
 				print,
-				svgWidth,
+				svgWidth: realWidth,
+				pixelsPerInch: isRealPng ? dotsPerInch : undefined,
 				framesPerSecond: rates.length > 0 ? rate : undefined,
 				onProgress: setProgress,
 				signal,
@@ -412,7 +412,8 @@ export const ExportDocDialog = ({
 					? `Exporting… ${Math.floor((progress ?? 0) * 100)}%`
 					: `Export ${format.noun}`,
 				onConfirm: run,
-				disabled: isBusy || isUnavailable,
+				disabled: isBusy || isUnavailable || (isRealPng && isTooLarge),
+				disabledReason: isRealPng && isTooLarge ? "Too many pixels for a browser" : undefined,
 				keepOpen: true,
 			}}
 			aside={<SupportLink isQuiet />}
@@ -436,7 +437,9 @@ export const ExportDocDialog = ({
 								? "An export is running"
 								: format.isAnimated
 									? "Only a still picture can be copied"
-									: undefined,
+									: isRealPng && isTooLarge
+										? "Too many pixels for a browser"
+										: undefined,
 							isDone: isDone(),
 							isBusy: isCopying,
 						}
@@ -471,46 +474,28 @@ export const ExportDocDialog = ({
 							<div ref={settings} className={styles.settings} inert={isBusy}>
 								{isPrint ? (
 									<PrintFields doc={whole} settings={print} onChange={setPrint} />
-								) : format.id === "svg" ? (
-									<OwnedFields
-										name="Unit"
-										owner={
-											<SegmentedField
-												label="Unit"
-												value={svgUnit}
-												options={[
-													{ value: "px", label: "px" },
-													{ value: "mm", label: "mm" },
-													{ value: "in", label: "in" },
-												]}
-												onChange={setSvgUnit}
-												hint="In mm or in, it opens at that size in a program that cuts, engraves or prints."
-											/>
-										}
-									>
-										<NumberField
-											label="Width"
-											value={svgWidth?.length ?? whole.width}
-											min={0.1}
-											max={10_000}
-											step={svgUnit === "in" ? 0.25 : 1}
-											suffix={svgUnit}
-											disabled={!svgWidth}
-											onChange={(next) => setSvgInches(next / perInch)}
-											hint={
-												svgWidth ? "The height follows." : "In px it's as wide as the artboard."
-											}
-										/>
-									</OwnedFields>
 								) : (
-									<SelectField
-										label="Scale"
-										value={scaleText}
-										disabled={!format.hasScale}
-										options={SCALES.map((value) => ({ value, label: `${value}×` }))}
-										onChange={setScaleText}
-										hint={format.hasScale ? undefined : "Vector formats scale to any size."}
-									/>
+									<>
+										{(format.id === "png" || format.id === "svg") && (
+											<RealSizeFields
+												size={realSize}
+												drawing={whole}
+												hasPixels={format.hasScale}
+												onChange={setRealSize}
+											/>
+										)}
+
+										{format.id !== "svg" && !isRealPng && (
+											<SelectField
+												label="Scale"
+												value={scaleText}
+												disabled={!format.hasScale}
+												options={SCALES.map((value) => ({ value, label: `${value}×` }))}
+												onChange={setScaleText}
+												hint={format.hasScale ? undefined : "Vector formats scale to any size."}
+											/>
+										)}
+									</>
 								)}
 
 								{!format.isAnimated && (
@@ -702,7 +687,25 @@ export const ExportDocDialog = ({
 
 								{isPrint && printable && <PrintNotes printable={printable} settings={print} />}
 
-								{isTooLarge && (
+								{isTooLarge && isRealPng && (
+									<Hint
+										tone="warning"
+										actions={
+											mostDots >= 1 && (
+												<Button
+													size="sm"
+													onClick={() => setRealSize({ ...realSize, dotsPerInch: mostDots })}
+												>
+													Use {mostDots} dpi
+												</Button>
+											)
+										}
+									>
+										That's more pixels than a browser can draw. A PDF is sharp at any size.
+									</Hint>
+								)}
+
+								{isTooLarge && !isRealPng && (
 									<Hint tone="warning">
 										This may be larger than the browser can make. Pick a smaller scale if it fails.
 									</Hint>
