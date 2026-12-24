@@ -59,7 +59,7 @@ export const CITY_LISTS: Record<TCityList, ICityListEntry> = {
 		sorts: [
 			{ value: "round", label: "Round", hint: "Broad crowns" },
 			{ value: "pointed", label: "Pointed", hint: "Firs" },
-			{ value: "tall", label: "Tall", hint: "Slim ones, as poplars are" },
+			{ value: "tall", label: "Tall", hint: "Slim ones, as cypresses are" },
 		],
 		made: (item) => CityTreesSchema.parse(item),
 		startOf: () => ({ share: 0.5 }),

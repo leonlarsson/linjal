@@ -677,6 +677,16 @@ export const outlinesParts = (outlines: TVec[][], idOf: () => string = newId) =>
 };
 
 /**
+ * Whether every surface can be told by its outline once they're one network with no gaps: it's
+ * one of theirs, or an outline touches itself, which a mesh's surfaces are matched for anyway.
+ */
+export const areAllSurfaces = (outlines: TVec[][]) => {
+	const { points, edges, edgesOfCells, touchesItself } = outlinesParts(outlines);
+	const own = new Set(edgesOfCells.map(surfaceKeyOf));
+	return touchesItself || topologyOf({ points, edges }).surfaces.every(({ key }) => own.has(key));
+};
+
+/**
  * A shape made by `outlinesParts()` with only its outlines filled. Where outlines lie all round
  * a gap, the gap is a surface too and would take the shape's fill: it's kept empty.
  */
