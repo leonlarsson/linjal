@@ -2,6 +2,7 @@ import { TAU, type TVec } from "#/lib/math";
 
 import { newId } from "./ids";
 import {
+	ColorSchema,
 	DocSchema,
 	ShapeSchema,
 	type TDoc,
@@ -50,6 +51,10 @@ type TShapeInput = Partial<Omit<TShape, "id">>;
 export const newShape = (partial: TShapeInput = {}): TShape =>
 	ShapeSchema.parse({ id: newId(), ...partial });
 
+/** Whether an amount is left out, or from 0 to the most it may be. */
+const isNoneOrWithin = (amount: number | null, most: number) =>
+	amount === null || (typeof amount === "number" && amount >= 0 && amount <= most);
+
 /** Whether a point is all the schema wants of it, as `makePoint()` makes one, and nothing more. */
 const isWholePoint = (point: TPoint) => {
 	let keys = 0;
@@ -62,14 +67,27 @@ const isWholePoint = (point: TPoint) => {
 		Number.isFinite(point.x) &&
 		Number.isFinite(point.y) &&
 		typeof point.isDot === "boolean" &&
-		point.cornerRadius === null &&
-		(point.widthShare === undefined || (point.widthShare >= 0 && point.widthShare <= 1))
+		isNoneOrWithin(point.cornerRadius, 10000) &&
+		(point.widthShare === undefined || isNoneOrWithin(point.widthShare, 1))
 	);
 };
 
 const isWholeHandle = (handle: TVec | null) =>
 	handle === null ||
 	(handle?.length === 2 && Number.isFinite(handle[0]) && Number.isFinite(handle[1]));
+
+/** The color last found to be one: edges with colors of their own come in runs of the same. */
+let lastWholeColor = "#000000";
+
+const isWholeColor = (color: string) => {
+	if (color !== lastWholeColor) {
+		if (!ColorSchema.safeParse(color).success) {
+			return false;
+		}
+		lastWholeColor = color;
+	}
+	return true;
+};
 
 /** Whether an edge is, as `makeEdge()` makes one. */
 const isWholeEdge = (edge: TEdge) => {
@@ -84,9 +102,9 @@ const isWholeEdge = (edge: TEdge) => {
 		typeof edge.b === "string" &&
 		isWholeHandle(edge.handleA) &&
 		isWholeHandle(edge.handleB) &&
-		edge.color === null &&
-		edge.width === null &&
-		edge.isHidden === false
+		(edge.color === null || isWholeColor(edge.color)) &&
+		isNoneOrWithin(edge.width, 200) &&
+		typeof edge.isHidden === "boolean"
 	);
 };
 
