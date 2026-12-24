@@ -365,6 +365,7 @@ export const NOT_LENGTHS = {
 		"pattern.ridgelines.landforms.*.y",
 		"pattern.ridgelines.landforms.*.height",
 		"pattern.ridgelines.landforms.*.width",
+		"pattern.ridgelines.landforms.*.waveShare",
 		"pattern.ridgelines.landShift",
 		"pattern.ridgelines.orbs.*.angle",
 		"pattern.ridgelines.orbs.*.size",

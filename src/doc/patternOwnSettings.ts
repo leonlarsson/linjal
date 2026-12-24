@@ -1441,7 +1441,7 @@ const RIDGELINES_GROUPS: IOwnGroup[] = [
 			percent(
 				"ridgelines.waveDrift",
 				"Own pace",
-				"How far each line's waves run at a pace of their own as Flow goes: at 0% they all keep in step.",
+				"How far each line's waves run at a pace of their own, unlike the lines beside it, as Flow goes: at 0% they all keep in step.",
 				{ isLeftOut: hasNoWaves },
 			),
 			percent(
@@ -4548,6 +4548,20 @@ export const newArea = ({ variant, weave, size }: TSettings): TWeaveArea => {
 	});
 };
 
+/** Each peak's and valley's where the lines run in waves: how much of it does too. */
+export const WAVED_LANDFORM_SETTINGS: TOwnSetting<TLandform>[] = [
+	...LANDFORM_SETTINGS,
+	percent(
+		"waveShare",
+		"Wave share",
+		"How much of it runs in the lines' waves. At 0% it stands still among them.",
+	),
+];
+
+/** The settings of each peak and valley (`ridgelines.landforms`), the rest being as it is. */
+export const landformSettingsOf = (settings: TSettings) =>
+	hasNoWaves(settings) ? LANDFORM_SETTINGS : WAVED_LANDFORM_SETTINGS;
+
 /** The lists whose items are shown one by one, by where they are: what one is called, and its settings. */
 const ITEM_LISTS: Record<
 	string,
@@ -4564,7 +4578,7 @@ const ITEM_LISTS: Record<
 	"ridgelines.landforms": {
 		item: "Peak",
 		itemOf: (item) => landformNameOf(item as TLandform),
-		settings: LANDFORM_SETTINGS,
+		settings: WAVED_LANDFORM_SETTINGS,
 	},
 	"ridgelines.orbs": { item: "Sun or moon", settings: ORB_SETTINGS },
 	"ridgelines.waves": { item: "Wave", settings: LINE_WAVE_SETTINGS },

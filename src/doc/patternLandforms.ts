@@ -187,6 +187,8 @@ export interface IAskedLine {
 	wind: number;
 	/** The land's roughness there, from 0 to about 1. */
 	roughAt: (along: number, fineness: number) => number;
+	/** The line's own waves at each place, from 0 to about 1, where lines run in waves. */
+	swells: Float64Array | null;
 }
 
 /** How tall the tallest thing on the land is at least taken to be, for what goes by its height. */
@@ -198,6 +200,9 @@ export const tallestOf = ({ variant, height, ridgelines }: TPatternOptions) =>
 		isPlain(variant) ? LEAST_TALL : height,
 		...ridgelines.landforms.map((one) => Math.abs(one.height)),
 	);
+
+/** How much of a valley's depth the crests of the waves in it fill at the most. */
+const WAVES_IN_VALLEY = 0.7;
 
 /**
  * The landforms of a land as they stand with the view moved on by so many lines, and puts them
@@ -259,7 +264,8 @@ export const landformsOf = (
 				];
 			});
 		});
-	return (heights: Float64Array, { xs, down, apart, finest, wind, roughAt }: IAskedLine) => {
+	return (heights: Float64Array, line: IAskedLine) => {
+		const { xs, down, apart, finest, wind, swells, roughAt } = line;
 		if (standing.length === 0) {
 			return;
 		}
@@ -292,7 +298,13 @@ export const landformsOf = (
 				const seen = Math.min(Math.abs(high) * share * 9, 1);
 				const rough = roughAt((xs[i] - x) / apart + wind + own.apart, (apart / finest) * seen);
 				if (isValley) {
-					downs[i] = met(downs[i], -high * share * (0.8 + 0.3 * rough));
+					let deep = -high * share * (0.8 + 0.3 * rough);
+					if (swells) {
+						// The waves run on through it, or lie down in it.
+						deep *= 1 - form.waveShare * clamp(swells[i], 0, 1) * WAVES_IN_VALLEY;
+						heights[i] *= 1 - (1 - form.waveShare) * Math.min(share * 2, 1);
+					}
+					downs[i] = met(downs[i], deep);
 					continue;
 				}
 				if (isCrater) {
@@ -301,7 +313,8 @@ export const landformsOf = (
 					heights[i] *= 1 - inside * Math.min((form.height * risen) / LEAST_TALL, 1);
 				}
 				const steepness = isCrater ? 0.35 + 0.65 * rough : 0.25 + 0.95 * rough;
-				ups[i] = met(ups[i], high * share * steepness);
+				const waved = swells ? lerp(1, swells[i], form.waveShare) : 1;
+				ups[i] = met(ups[i], high * share * steepness * waved);
 			}
 		}
 		for (let i = 0; i < xs.length; i++) {

@@ -76,8 +76,8 @@ import {
 	type IItemList,
 	type IOwnGroup,
 	type IPlacedList,
-	LANDFORM_SETTINGS,
 	LINE_WAVE_SETTINGS,
+	landformSettingsOf,
 	lineShapeNameOf,
 	lineShapeSettingsOf,
 	lineWaveListOf,
@@ -1375,7 +1375,7 @@ const Landforms = ({ settings, ...rest }: IOrbsProps) => {
 			{...rest}
 			items={ridgelines.landforms}
 			path="ridgelines.landforms"
-			itemSettings={LANDFORM_SETTINGS}
+			itemSettings={landformSettingsOf(settings)}
 			hint="Puts one more on the land, where there's room for it. Its height goes from a deep valley, below 0%, to a high peak."
 			nameOf={landformNameOf}
 			textOf={({ height }) => `${inPercent(Math.abs(height))}% ${height < 0 ? "deep" : "high"}`}

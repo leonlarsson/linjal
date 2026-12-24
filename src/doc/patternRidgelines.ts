@@ -442,12 +442,15 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 				);
 		}
 		const waveAt = wavesOf?.({ label, along: seen.along });
-		for (let i = 0; waveAt && i < xs.length; i++) {
+		const swells = waveAt ? new Float64Array(xs.length) : null;
+		for (let i = 0; waveAt && swells && i < xs.length; i++) {
 			const along = (xs[i] - cx) / apart + wind;
 			const beside = (xs[i] - cx) / (half * seen.narrower);
 			const rough =
 				stray > 0 ? roughAt(along, cos * round, sin * round + 5.3, apart / finest) : 0.5;
-			heights[i] = own * waveAt({ along, beside, rough });
+			const { swell, share } = waveAt({ along, beside, rough });
+			swells[i] = swell;
+			heights[i] = own * swell * share;
 		}
 		raise(heights, {
 			xs,
@@ -455,6 +458,7 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 			apart,
 			finest,
 			wind,
+			swells,
 			// Its peaks stay as they are while the land is looked at farther on.
 			roughAt: (along, fineness) =>
 				roughAt(along, Math.cos(at.turn) * round, Math.sin(at.turn) * round, fineness),

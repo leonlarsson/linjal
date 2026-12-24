@@ -20,6 +20,7 @@ import {
 	type TOrb,
 } from "./patternOwnSettings";
 import { alikeness, markColorsOf, rampOf } from "./patternParts";
+import { ownPaceOf } from "./patternRidgelineWaves";
 import {
 	makePattern,
 	patternKindOf,
@@ -324,6 +325,37 @@ describe("a flight over the land", () => {
 		const inStep = { ...settings.ridgelines, inStepAt: 0.4 };
 		const moved = profilesOf({ ...settings, ridgelines: inStep, flowShift: 0.4 });
 		expect(moved.some((ys, one) => ys.some((y, x) => Math.abs(y - before[one][x]) > 3))).toBe(true);
+	});
+
+	it("gives no line the pace of the one beside it", () => {
+		for (const seed of [1, 7, 99]) {
+			const paces = Array.from({ length: 120 }, (_, line) => ownPaceOf(seed, line));
+			paces.slice(1).forEach((pace, i) => {
+				expect(Math.abs(pace - paces[i])).toBeGreaterThan(0.3);
+			});
+			expect(Math.min(...paces)).toBeLessThan(-0.9);
+			expect(Math.max(...paces)).toBeGreaterThan(0.9);
+		}
+	});
+
+	it("runs in waves over a peak and through a valley by as much as each is given", () => {
+		for (const height of [0.6, -0.6]) {
+			// How far the lines move in a little of a turn where it stands, clear of the land's own waves.
+			const movedWith = (waveShare: number) => {
+				const own = withLandforms({ x: 0.5, y: 0.55, height, width: 0.4, waveShare });
+				const settings = withLand(own, { variant: "waves", height: 0.02, stray: 0 });
+				const [before, after] = [0.4, 0.42].map((flowShift) =>
+					profilesOf({ ...settings, flowShift }),
+				);
+				return Math.max(
+					...before.map((ys, one) => Math.max(...ys.map((y, x) => Math.abs(y - after[one][x])))),
+				);
+			};
+			const [still, half, whole] = [0, 0.5, 1].map(movedWith);
+			expect(still).toBeLessThan(4);
+			expect(half).toBeGreaterThan(still * 2);
+			expect(whole).toBeGreaterThan(half * 1.5);
+		}
 	});
 
 	it("drifts out and comes back", () => {

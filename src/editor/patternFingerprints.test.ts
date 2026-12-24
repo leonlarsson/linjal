@@ -21,6 +21,7 @@ import {
 	RIM_SETTINGS,
 	type TOwnSetting,
 	WARP_SETTINGS,
+	WAVED_LANDFORM_SETTINGS,
 } from "#/doc/patternOwnSettings";
 import { whyNoRepeat } from "#/doc/patternRepeats";
 import {
@@ -1824,6 +1825,11 @@ const LAND_ITEMS = (
 	[
 		["waves", { id: "w2", height: 0.5, length: 0.6, turns: 9, place: 0.2 }, LINE_WAVE_SETTINGS],
 		["rims", { id: "r2", offset: 0.05, drop: 0.1, tone: 0.5 }, RIM_SETTINGS],
+		[
+			"landforms",
+			{ id: "p2", x: 0.3, y: 0.6, height: 0.4, width: 0.4 },
+			WAVED_LANDFORM_SETTINGS.filter((one) => !LANDFORM_SETTINGS.includes(one)),
+		],
 	] as const
 ).flatMap(([list, item, settings]) => {
 	const start = { ...withVariant(withSomeOfAll("ridgelines"), "waves"), size: 60, count: 14 };

@@ -1137,6 +1137,8 @@ export const RidgelinesLandformSchema = z.object({
 	height: z.number().min(-1).max(1).default(0.5),
 	/** How wide it is, as a share of the land's width. */
 	width: z.number().min(0.03).max(2).default(0.545),
+	/** In the Waves style, how much of it is made of the lines' waves: at 0 it stands still. */
+	waveShare: z.number().min(0).max(1).default(1),
 	/** Someone put it there or changed it, so a throw keeps it. */
 	isPlaced: z.boolean().default(false),
 });
