@@ -4,43 +4,63 @@ import type { TDoc } from "#/doc/schema";
 
 import { expect, openEditor, test } from "./editor";
 
-/** A template or a pattern's example, by its id. */
+/** A template or a pattern's example, by its id, or a document as it is. */
 interface ISource {
 	starter?: string;
 	example?: string;
+	/** The finishes on an example, by the name of their look. */
+	look?: string;
+	/** How large an example is. */
+	size?: [number, number];
+	doc?: object;
 }
 
 /** Exports it as an animated SVG and puts that on the page, over everything, held still. */
 const showAnimatedSvg = (page: Page, source: ISource) =>
-	page.evaluate(async ({ starter, example }) => {
-		const { exportDoc } = await import("/src/render/exports.ts" as string);
-		const { STARTERS } = await import("/src/doc/starters/index.ts" as string);
-		const { PATTERN_EXAMPLES } = await import("/src/editor/patternExamples.ts" as string);
-		const { DEFAULT_GRID, docOfPicture } = await import("/src/editor/patternLink.ts" as string);
-		const isIt = (one: { id: string }) => one.id === (starter ?? example);
-		const { settings, motion } = PATTERN_EXAMPLES.find(isIt) ?? {};
-		const doc: TDoc = starter
-			? STARTERS.find(isIt).create()
-			: docOfPicture({ settings, motion, grid: DEFAULT_GRID, width: 1920, height: 1080 });
-		const file: Blob = await exportDoc(doc, {
-			format: "animatedSvg",
-			scale: 1,
-			time: 0,
-			framesPerSecond: 24,
-		});
-		const holder = document.createElement("div");
-		holder.style.cssText = "position:fixed;inset:0;z-index:99999;background:#fff";
-		holder.innerHTML = await file.text();
-		document.body.append(holder);
-		const root = holder.firstElementChild as SVGSVGElement;
-		const scale = Math.min(600 / Math.max(doc.width, doc.height), 1);
-		const [width, height] = [Math.round(doc.width * scale), Math.round(doc.height * scale)];
-		root.setAttribute("width", String(width));
-		root.setAttribute("height", String(height));
-		root.pauseAnimations();
-		Object.assign(globalThis, { shownSvg: { root, doc, scale } });
-		return { width, height, bytes: file.size };
-	}, source);
+	page.evaluate(
+		async ({ starter, example, look, size: [across, down] = [1920, 1080], doc: given }) => {
+			const { exportDoc } = await import("/src/render/exports.ts" as string);
+			const { STARTERS } = await import("/src/doc/starters/index.ts" as string);
+			const { PATTERN_EXAMPLES } = await import("/src/editor/patternExamples.ts" as string);
+			const { DEFAULT_GRID, docOfPicture } = await import("/src/editor/patternLink.ts" as string);
+			const { FINISH_LOOKS } = await import("/src/doc/finishLooks.ts" as string);
+			const { DocSchema } = await import("/src/doc/schema.ts" as string);
+			const isIt = (one: { id: string }) => one.id === (starter ?? example);
+			const { settings, motion } = PATTERN_EXAMPLES.find(isIt) ?? {};
+			const { finishes } =
+				FINISH_LOOKS.find(({ id }: { id: string }) => id === look) ?? settings ?? {};
+			const doc: TDoc = given
+				? DocSchema.parse(given)
+				: starter
+					? STARTERS.find(isIt).create()
+					: docOfPicture({
+							settings: { ...settings, finishes },
+							motion,
+							grid: DEFAULT_GRID,
+							width: across,
+							height: down,
+						});
+			const file: Blob = await exportDoc(doc, {
+				format: "animatedSvg",
+				scale: 1,
+				time: 0,
+				framesPerSecond: 24,
+			});
+			const holder = document.createElement("div");
+			holder.style.cssText = "position:fixed;inset:0;z-index:99999;background:#fff";
+			holder.innerHTML = await file.text();
+			document.body.append(holder);
+			const root = holder.firstElementChild as SVGSVGElement;
+			const scale = Math.min(600 / Math.max(doc.width, doc.height), 1);
+			const [width, height] = [Math.round(doc.width * scale), Math.round(doc.height * scale)];
+			root.setAttribute("width", String(width));
+			root.setAttribute("height", String(height));
+			root.pauseAnimations();
+			Object.assign(globalThis, { shownSvg: { root, doc, scale } });
+			return { width, height, bytes: file.size };
+		},
+		source,
+	);
 
 /**
  * How far what the browser shows of it at a moment is from a picture of the document then: how
@@ -93,18 +113,80 @@ const offAt = async (page: Page, size: { width: number; height: number }, share:
 	);
 };
 
-for (const [name, source, mostBytes] of [
+/** A square that glows more than once over, and fades out and back in. */
+const GLOWING = {
+	id: "glowing",
+	width: 480,
+	height: 270,
+	shapes: [
+		{
+			id: "square",
+			origin: [240, 135],
+			points: [
+				{ id: "a", x: 180, y: 75 },
+				{ id: "b", x: 300, y: 75 },
+				{ id: "c", x: 300, y: 195 },
+				{ id: "d", x: 180, y: 195 },
+			],
+			edges: [
+				{ id: "ab", a: "a", b: "b" },
+				{ id: "bc", a: "b", b: "c" },
+				{ id: "cd", a: "c", b: "d" },
+				{ id: "da", a: "d", b: "a" },
+			],
+			fill: { kind: "solid", color: "#ff8844" },
+			glow: { enabled: true, color: "#44aaff", radius: 40, strength: 1.7 },
+		},
+	],
+	animation: {
+		duration: 2,
+		tracks: [
+			{
+				id: "fading",
+				shapeId: "square",
+				property: "opacity",
+				keys: [
+					{ id: "k0", time: 0, value: 0.2 },
+					{ id: "k1", time: 1, value: 1 },
+					{ id: "k2", time: 2, value: 0.2 },
+				],
+			},
+		],
+	},
+};
+
+const SMALL: Pick<ISource, "size"> = { size: [480, 270] };
+
+/** Specks fall a little differently in a browser's own picture of them. */
+const OFF_BY_SPECKS = 4;
+
+for (const [name, source, mostBytes, mostOff = 1] of [
 	["the Prism template", { starter: "prism" }, 200_000],
 	["the Light Show template", { starter: "light-show" }, 1_200_000],
 	["a pattern that turns", { example: "rotor" }, 40_000],
-] as [string, ISource, number][]) {
+	["a shape that glows and fades at once", { doc: GLOWING }, 5_000],
+	["a city by night", { example: "round-the-clock", ...SMALL }, 4_000_000],
+	["rows of pixels", { example: "night-crossing", ...SMALL }, 1_000_000],
+	[
+		"a pattern in window light",
+		{ example: "rotor", look: "window", ...SMALL },
+		600_000,
+		OFF_BY_SPECKS,
+	],
+	[
+		"a pattern in slipped inks",
+		{ example: "rotor", look: "inks", ...SMALL },
+		600_000,
+		OFF_BY_SPECKS,
+	],
+] as [string, ISource, number, number?][]) {
 	test(`an animated SVG of ${name} is the picture the document is, and small`, async ({ page }) => {
 		await openEditor(page);
 		const { bytes, ...size } = await showAnimatedSvg(page, source);
 		expect(bytes).toBeLessThan(mostBytes);
 		for (const share of [0, 0.29, 0.5, 0.83]) {
 			const { mean, worst } = await offAt(page, size, share);
-			expect(mean, `at ${share}`).toBeLessThan(1);
+			expect(mean, `at ${share}`).toBeLessThan(mostOff);
 			expect(worst, `at ${share}`).toBeLessThan(25);
 		}
 	});

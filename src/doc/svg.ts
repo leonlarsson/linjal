@@ -200,7 +200,8 @@ const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
 
 const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definitions) => {
 	const attributes: string[] = [];
-	if (group.opacity < 1) {
+	// A shape that glows fades in its filter, below.
+	if (group.opacity < 1 && !group.glow) {
 		attributes.push(`opacity="${n(group.opacity)}"`);
 	}
 	if (group.blend !== "normal") {
@@ -216,11 +217,22 @@ const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definiti
 					return `<feFlood flood-color="${flood}" flood-opacity="${n(alpha)}"/><feComposite in2="blur" operator="in" result="blur"/>`;
 				})()
 			: "";
-		const strong = `<feComponentTransfer in="blur" result="glow"><feFuncA type="linear" slope="${n(strength)}"/></feComponentTransfer>`;
+		// As the canvas draws it: the glow as many times over as it's strong, then the shape over it,
+		// each as see-through as the shape. Fading the two as one would show less of both.
+		const faded = (from: string, share: number, name: string) =>
+			`<feComponentTransfer in="${from}" result="${name}"><feFuncA type="linear" slope="${n(share)}"/></feComponentTransfer>`;
+		const layers: string[] = [];
+		for (let left = strength * group.opacity; left > 0.01; left -= 1) {
+			layers.push(faded("blur", Math.min(left, 1), `glow${layers.length}`));
+		}
+		const own = group.opacity < 1 ? faded("SourceGraphic", group.opacity, "own") : "";
+		const merged = [...layers.map((_, i) => `glow${i}`), own ? "own" : "SourceGraphic"]
+			.map((name) => `<feMergeNode in="${name}"/>`)
+			.join("");
 		const id = definitions.add(
 			"filter",
 			`filterUnits="userSpaceOnUse" x="${n(-reach)}" y="${n(-reach)}" width="${n(list.width + reach * 2)}" height="${n(list.height + reach * 2)}" color-interpolation-filters="sRGB"`,
-			`${blur}${tinted}${strong}<feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>`,
+			`${blur}${tinted}${layers.join("")}${own}<feMerge>${merged}</feMerge>`,
 		);
 		attributes.push(`filter="url(#${id})"`);
 	}

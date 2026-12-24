@@ -41,6 +41,7 @@ import {
 	setPatternPageGoer,
 	startAutosave,
 } from "#/editor/persistence";
+import { openReadyMotions, useReadyMotionsCommandName } from "#/editor/readyMotions";
 import { NO_SELECTION, PANEL_SIZES, useEditor } from "#/editor/store";
 import { setOverlay } from "#/editor/toolOverlay";
 import { usePlayback } from "#/editor/usePlayback";
@@ -92,6 +93,7 @@ import { PasteSvgDialog } from "./PasteSvgDialog";
 import { PatternDialog } from "./PatternDialog";
 import { PlayBar } from "./PlayBar";
 import { PreferencesDialog } from "./PreferencesDialog";
+import { ReadyMotionsDialog } from "./ReadyMotionsDialog";
 import { RepeatDialog } from "./RepeatDialog";
 import { ScatterDialog } from "./ScatterDialog";
 import { DocumentShareDialog } from "./ShareDialog";
@@ -128,6 +130,7 @@ const CanvasMenu = ({
 	// Read when the menu opens: the pointer is on the menu after that.
 	const under = at ? shapesUnderPointer() : [];
 	const patternCommand = usePatternCommandName();
+	const motionCommand = useReadyMotionsCommandName();
 	const canFillWithPattern = at !== null && outlineForPattern() !== null;
 	return (
 		<ContextMenu at={at} onClose={onClose}>
@@ -246,6 +249,12 @@ const CanvasMenu = ({
 					<MenuItem label="Shade facets" disabled={none} onClick={() => shadeSelectionAsFacets()} />
 
 					<MenuItem label="Add keyframe" shortcut="K" disabled={none} onClick={keySelection} />
+
+					<MenuItem
+						label={motionCommand}
+						shortcut={formatForDisplay("Shift+K")}
+						onClick={openReadyMotions}
+					/>
 
 					<MenuSeparator />
 
@@ -888,6 +897,8 @@ export const AppShell = () => {
 			<ScatterDialog />
 
 			<PatternDialog />
+
+			<ReadyMotionsDialog />
 
 			<RepeatDialog />
 

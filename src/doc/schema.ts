@@ -822,11 +822,73 @@ export const TrackSchema = z.object({
 });
 export type TTrack = z.output<typeof TrackSchema>;
 
+/** The order the parts of a drawing go in: each waits its turn. `auto` goes by the drawing and the motion. */
+export const MotionOrderSchema = z.enum([
+	"auto",
+	"drawing",
+	"leftToRight",
+	"rightToLeft",
+	"topToBottom",
+	"bottomToTop",
+	"fromMiddle",
+	"toMiddle",
+	"largestFirst",
+	"smallestFirst",
+	"random",
+]);
+export type TMotionOrder = z.output<typeof MotionOrderSchema>;
+
+/** What a motion takes as one part: what looks like one thing, every shape, every group, or all of it. */
+export const MotionPartsSchema = z.enum(["auto", "shapes", "groups", "whole"]);
+export type TMotionParts = z.output<typeof MotionPartsSchema>;
+
+/**
+ * A ready-made motion put on shapes and groups (`doc/readyMotions/`). What moves them is
+ * ordinary: keyframes and effects whose ids begin with this one's id. This says which motion they
+ * are and how it was set, so it can be changed or taken off again, and what else it changed, so
+ * that's put back then.
+ */
+export const ReadyMotionSchema = z.object({
+	id: z.string(),
+	/** Which one: an id in `READY_MOTIONS`. */
+	motionId: z.string(),
+	/** The shapes and groups it's on; none for the whole drawing. */
+	ownerIds: z.array(z.string()).default([]),
+	partsBy: MotionPartsSchema.default("auto"),
+	order: MotionOrderSchema.default("auto"),
+	/** How long it takes, in seconds: all of it coming in, or once round for one that goes on. */
+	length: z.number().min(0.1).max(60).default(1.5),
+	/** How much of it there is, as a share of the usual. */
+	amount: z.number().min(0).max(3).default(1),
+	/** When it begins, in seconds from the start of the loop. */
+	startTime: z.number().min(0).max(120).default(0),
+	/** What comes in goes out again before the loop ends. Off, it stays. */
+	goesOut: z.boolean().default(true),
+	/** Settings of a shape or a group it changed, by their path, in the order it did. */
+	changes: z
+		.array(
+			z.object({
+				ownerId: z.string(),
+				path: z.string(),
+				before: z.unknown(),
+				after: z.unknown(),
+			}),
+		)
+		.default([]),
+	/** Shapes and groups it added: letters cut from a word, a line to rise from behind. */
+	madeIds: z.array(z.string()).default([]),
+	/** What it made as it was made, in short: anything else there now was changed by hand. */
+	fingerprint: z.string().default(""),
+});
+export type TReadyMotion = z.output<typeof ReadyMotionSchema>;
+
 export const AnimationSchema = z.object({
 	/** Length of one loop, in seconds. */
 	duration: z.number().min(0.1).max(120).default(2),
 	framesPerSecond: z.number().int().min(1).max(60).default(24),
 	tracks: z.array(TrackSchema).default([]),
+	/** The ready-made motions in it, the first put on first. */
+	readyMotions: z.array(ReadyMotionSchema).optional(),
 });
 export type TAnimation = z.output<typeof AnimationSchema>;
 

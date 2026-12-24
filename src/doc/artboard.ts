@@ -13,6 +13,7 @@ import { membersOf, pathOfGroup } from "./groups";
 import { isPatternTrack } from "./patternMotion";
 import { makePattern, type TPatternOptions, withPatternRemade } from "./patterns";
 import { docMoves } from "./pose";
+import { withMotionsScaled } from "./readyMotions";
 import { scaleDoc } from "./scaleDoc";
 import type { TDoc, TGroup, TShape, TTransform } from "./schema";
 
@@ -406,7 +407,7 @@ export const withArtboard = (
 		pattern.box.maxX >= width - NEARLY &&
 		pattern.box.maxY >= height - NEARLY;
 	return {
-		doc: next,
+		doc: fit ? withMotionsScaled(doc, next) : next,
 		limited,
 		// One that still covers the artboard has nothing to be told about.
 		keptPatternIds: filling.keptIds.filter(

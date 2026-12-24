@@ -402,6 +402,8 @@ test("Smooth mends a corner made of two points on one spot, a doubled edge or a 
 			s.setTool("edit");
 		});
 		const corner = await onCanvas(page, [100, 200]);
+		// Long enough after the last one, on the same spot, not to be a double click.
+		await page.waitForTimeout(650);
 		await page.mouse.click(corner.x, corner.y);
 		await page.getByRole("button", { name: "Smooth", exact: true }).first().click();
 		const shape = await read(page, (s) => s.doc.shapes[0]);
