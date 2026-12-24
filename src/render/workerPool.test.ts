@@ -7,6 +7,8 @@ interface IFakeWorker {
 	onmessage: ((event: { data: IPoolReply<string> }) => void) | null;
 	onerror: (() => void) | null;
 	sent: IPoolRequest<string>[];
+	/** What was handed over with each, not copied. */
+	handed: Transferable[][];
 	isStopped: boolean;
 	answer: (made: string | null) => void;
 }
@@ -14,12 +16,18 @@ interface IFakeWorker {
 const fakeWorkers = () => {
 	const started: IFakeWorker[] = [];
 	const start = () => {
-		const worker: IFakeWorker & { postMessage: (sent: IPoolRequest<string>) => void } = {
+		const worker: IFakeWorker & {
+			postMessage: (sent: IPoolRequest<string>, handed: Transferable[]) => void;
+		} = {
 			onmessage: null,
 			onerror: null,
 			sent: [],
+			handed: [],
 			isStopped: false,
-			postMessage: (request) => worker.sent.push(request),
+			postMessage: (request, handed) => {
+				worker.sent.push(request);
+				worker.handed.push(handed);
+			},
 			answer: (made) => worker.onmessage?.({ data: { id: worker.sent.at(-1)?.id ?? 0, made } }),
 		};
 		started.push(worker);
@@ -66,6 +74,23 @@ describe("a pool of workers", () => {
 		expect(sent()).toEqual(JOBS.slice(0, started.length + 1));
 		pool.close();
 		await expect(asked[1]).rejects.toBeInstanceOf(NotWantedError);
+		await Promise.allSettled(asked);
+	});
+
+	it("starts as many as it's told it may, and hands over what it's told to", async () => {
+		const { started, start } = fakeWorkers();
+		const pixels = new Uint8Array(4).buffer;
+		const pool = openWorkerPool<string, string, string>({
+			start,
+			workOf: (job) => job,
+			handedOver: (work) => (work === "b" ? [pixels] : []),
+			makeHere: async (work) => work,
+			workers: 5,
+		});
+		const asked = JOBS.map((job) => pool.ask(job));
+		expect(started).toHaveLength(5);
+		expect(started.map(({ handed }) => handed)).toEqual([[[]], [[pixels]], [[]], [[]], [[]]]);
+		pool.close();
 		await Promise.allSettled(asked);
 	});
 

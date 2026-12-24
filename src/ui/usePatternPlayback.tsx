@@ -152,6 +152,7 @@ export const usePatternPlayback = (
 		setTime: (next: number) => clock.set(next),
 		isPlaying,
 		setPlaying,
+		isHeld,
 		setHeld,
 		shownSettings,
 		shownPicture,

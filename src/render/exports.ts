@@ -1,4 +1,4 @@
-import { applyPalette, GIFEncoder, quantize } from "gifenc";
+import { quantize } from "gifenc";
 import type { EncodedPacket } from "mediabunny";
 
 import { buildDisplayList } from "#/doc/displayList";
@@ -9,6 +9,7 @@ import type { TDoc } from "#/doc/schema";
 import { displayListToSvg, type ISvgWidth } from "#/doc/svg";
 
 import { renderToCanvas } from "./drawCanvas";
+import { type IFrameMaker, openFrameMaker } from "./exportFrames";
 import {
 	framesFor,
 	lastingFramesOf,
@@ -16,6 +17,7 @@ import {
 	shareOfFrame,
 	type TPlayback,
 } from "./exportLoops";
+import { type IGifLook, openingLengthOf, type TPixels } from "./exportWork";
 import { differentFramesOf, framesToHold, gatherColors } from "./gifFrames";
 import { exportPdf } from "./printExport";
 
@@ -312,11 +314,11 @@ const withResolution = async (png: Blob, pixelsPerInch: number | undefined) => {
 	return new Blob(parts as Uint8Array<ArrayBuffer>[], { type: "image/png" });
 };
 
-const pixelsOf = (doc: TDoc, span: ISpan, frame: number, count: number, scale: number) => {
-	const canvas = renderToCanvas(buildDisplayList(doc, timeOfFrame(span, frame, count)), scale);
-	const ctx = canvas.getContext("2d");
-	return ctx?.getImageData(0, 0, canvas.width, canvas.height) ?? null;
-};
+/** How large a picture of the document is, in pixels, as `renderToCanvas()` makes it. */
+const pixelSizeOf = (doc: TDoc, scale: number) => ({
+	width: Math.max(Math.round(doc.width * scale), 1),
+	height: Math.max(Math.round(doc.height * scale), 1),
+});
 
 /** How large the copies are that a large GIF's colors are looked for in, of the frame itself. */
 const COPY_SCALE = 0.25;
@@ -328,6 +330,7 @@ const exportGif = async (
 	doc: TDoc,
 	span: ISpan,
 	{ scale, onProgress, framesPerSecond, loops = 1, signal }: IExportOptions,
+	frames: IFrameMaker,
 ) => {
 	// Each frame stays up a whole number of hundredths of a second.
 	const hundredths = Math.max(
@@ -338,19 +341,20 @@ const exportGif = async (
 	const seeThrough = doc.background.isTransparent;
 	const format = seeThrough ? "rgba4444" : "rgb565";
 	const different = differentFramesOf(count, span.playback === "backAndForth");
-	const first = pixelsOf(doc, span, 0, count, scale);
-	if (!first) {
-		throw new Error("no canvas");
-	}
-	const { width, height } = first;
-	const toHold = framesToHold(different, width * height * 4);
-	const perFrame = Math.max(Math.floor(400_000 / toHold.size), 2_000);
-	const everySoMany = (pixels: ImageData) =>
+	const { width, height } = pixelSizeOf(doc, scale);
+	const timeOf = (frame: number) => timeOfFrame(span, frame, count);
+	const toHold = [...framesToHold(different, width * height * 4)];
+	const isHeld = new Set(toHold);
+	const others = Array.from({ length: different }, (_, frame) => frame).filter(
+		(frame) => !isHeld.has(frame),
+	);
+	const perFrame = Math.max(Math.floor(400_000 / toHold.length), 2_000);
+	const everySoMany = (pixels: TPixels) =>
 		Math.max(Math.floor((pixels.width * pixels.height) / perFrame), 1);
-	const held = new Map<number, ImageData>();
+	const held = new Map<number, TPixels>();
 	// How far along it is: a frame drawn counts as one, a small copy or a frame written as less.
 	const LESS = 0.3;
-	const work = different * (1 + LESS) + (different - toHold.size) * LESS;
+	const work = different * (1 + LESS) + others.length * LESS;
 	let done = 0;
 	const step = (by: number) => {
 		done += by;
@@ -359,72 +363,61 @@ const exportGif = async (
 	// One palette for the whole loop, from a sample of every frame: a palette per frame makes
 	// still areas shimmer.
 	const colors = gatherColors();
-	for (const frame of toHold) {
-		const pixels = frame === 0 ? first : pixelsOf(doc, span, frame, count, scale);
-		if (pixels) {
-			held.set(frame, pixels);
+	await frames.each(
+		"pixels",
+		toHold.length,
+		(at) => ({ time: timeOf(toHold[at]), scale }),
+		(pixels, at) => {
+			held.set(toHold[at], pixels);
 			colors.addFrame(pixels.data, everySoMany(pixels));
-		}
-		step(1);
-		await breathe(signal);
-	}
-	for (let frame = 0; frame < different; frame++) {
-		if (!toHold.has(frame)) {
-			const copy = pixelsOf(doc, span, frame, count, scale * COPY_SCALE);
-			if (copy) {
-				colors.addCopy(copy.data, everySoMany(copy));
-			}
-			step(LESS);
-			await breathe(signal);
-		}
-	}
-	const palette = quantize(colors.pixels(), 256, { format, oneBitAlpha: seeThrough });
-	const clearIndex = seeThrough ? palette.findIndex((color) => color[3] === 0) : -1;
-	const gif = GIFEncoder();
-	const write = (pixels: ImageData, isFirst: boolean) =>
-		gif.writeFrame(applyPalette(pixels.data, palette, format), width, height, {
-			palette: isFirst ? palette : undefined,
-			delay: hundredths * 10,
-			// Over and over, unless it plays once.
-			repeat: span.playback === "once" ? -1 : 0,
-			transparent: clearIndex >= 0,
-			transparentIndex: Math.max(clearIndex, 0),
-			// A see-through frame must be wiped before the next, or frames pile up.
-			dispose: clearIndex >= 0 ? 2 : 0,
-		});
-	write(first, true);
-	step(LESS);
-	// Where each frame ends in the file: every one is a whole picture, so its bytes can be put in
-	// again wherever the same picture comes round.
-	const ends = [gif.bytesView().length];
-	for (let frame = 1; frame < different; frame++) {
-		const pixels = held.get(frame) ?? pixelsOf(doc, span, frame, count, scale);
-		held.delete(frame);
-		if (pixels) {
-			write(pixels, false);
-		}
-		ends.push(gif.bytesView().length);
-		step(toHold.has(frame) ? LESS : 1 + LESS);
-		await breathe(signal);
-	}
-	onProgress?.(1);
-	if (loops > 1) {
-		// The first frame once more, without what a GIF opens with, to start the loops after it.
-		write(first, false);
-	}
-	const bytes = gif.bytes().slice();
-	const out = bytes.subarray(ends[0], ends[different - 1]);
-	// Back and forth, the way home: the frames between the two ends, the last first.
-	const home = Array.from({ length: count - different }, (_, i) =>
-		bytes.subarray(ends[different - 3 - i], ends[different - 2 - i]),
+			step(1);
+		},
 	);
-	const again = [bytes.subarray(ends[different - 1]), out, ...home];
+	await frames.each(
+		"pixels",
+		others.length,
+		(at) => ({ time: timeOf(others[at]), scale: scale * COPY_SCALE }),
+		(copy) => {
+			colors.addCopy(copy.data, everySoMany(copy));
+			step(LESS);
+		},
+	);
+	const palette = quantize(colors.pixels(), 256, { format, oneBitAlpha: seeThrough });
+	const look: IGifLook = {
+		palette,
+		format,
+		delay: hundredths * 10,
+		repeats: span.playback !== "once",
+		clearIndex: seeThrough ? palette.findIndex((color) => color[3] === 0) : -1,
+	};
+	// Every frame is a whole picture, so its bytes can be put in again wherever the same picture
+	// comes round.
+	const out: Uint8Array<ArrayBuffer>[] = [];
+	await frames.each(
+		"gifFrame",
+		different,
+		(frame) => {
+			const pixels = held.get(frame) ?? null;
+			held.delete(frame);
+			return { time: timeOf(frame), scale, look, pixels, isFirst: frame === 0 };
+		},
+		(bytes, frame) => {
+			out.push(bytes);
+			step(isHeld.has(frame) ? LESS : 1 + LESS);
+		},
+	);
+	onProgress?.(1);
+	signal?.throwIfAborted();
+	const openingLength = openingLengthOf(out[0], look.repeats);
+	const opening = out[0].subarray(0, openingLength);
+	// Without what a GIF opens with, so the loops after it can start on it too.
+	out[0] = out[0].subarray(openingLength);
+	// Back and forth, the way home: the frames between the two ends, the last first.
+	const home = Array.from({ length: count - different }, (_, i) => out[different - 2 - i]);
 	return new Blob(
 		[
-			bytes.subarray(0, ends[0]),
-			out,
-			...home,
-			...Array.from({ length: loops - 1 }, () => again).flat(),
+			opening,
+			...Array.from({ length: loops }, () => [...out, ...home]).flat(),
 			new Uint8Array([GIF_END]),
 		],
 		{ type: "image/gif" },
@@ -445,6 +438,7 @@ const exportVideo = async (
 	doc: TDoc,
 	span: ISpan,
 	{ scale, onProgress, framesPerSecond, loops = 1, quality = "best", signal }: IExportOptions,
+	frames: IFrameMaker,
 ) => {
 	if (!canExportVideo()) {
 		throw new Error("no video encoder");
@@ -498,16 +492,19 @@ const exportVideo = async (
 		await output.start();
 		const frameLength = secondsOf(span) / lastingFramesOf(count, span.playback);
 		try {
-			for (let frame = 0; frame < count; frame++) {
-				const list = buildDisplayList(doc, timeOfFrame(span, frame, count));
-				// Film has no see-through: the background's colour is under everything.
-				ctx.fillStyle = doc.background.color.slice(0, 7);
-				ctx.fillRect(0, 0, width, height);
-				ctx.drawImage(renderToCanvas(list, scale), 0, 0, width, height);
-				await source.add(frame * frameLength, frameLength);
-				onProgress?.((frame + 1) / count);
-				await breathe(signal);
-			}
+			await frames.each(
+				"picture",
+				count,
+				(frame) => ({ time: timeOfFrame(span, frame, count), scale }),
+				async (picture, frame) => {
+					// Film has no see-through: the background's colour is under everything.
+					ctx.fillStyle = doc.background.color.slice(0, 7);
+					ctx.fillRect(0, 0, width, height);
+					ctx.drawImage(picture, 0, 0, width, height);
+					await source.add(frame * frameLength, frameLength);
+					onProgress?.((frame + 1) / count);
+				},
+			);
 		} catch (error) {
 			// The encoder is let go of, whether it was stopped or failed.
 			await output.cancel();
@@ -547,16 +544,23 @@ const exportAnimatedSvg = async (
 	doc: TDoc,
 	span: ISpan,
 	{ framesPerSecond, onProgress, signal }: IExportOptions,
+	frames: IFrameMaker,
 ) => {
 	const { momentsOf, startMotionSvg } = await import("#/doc/motionSvg");
 	const count = frameCountOf(doc, framesPerSecond, { ...span, playback: "loop" });
 	const moments = momentsOf(doc, span.start, span.end, count, span.playback === "once");
 	const svg = startMotionSvg(secondsOf(span), { title: doc.name, playback: span.playback });
-	for (const [i, moment] of moments.entries()) {
-		svg.add(buildDisplayList(doc, moment.time), moment);
-		onProgress?.(((i + 1) / moments.length) * LOOKING_SHARE);
-		await breathe(signal);
-	}
+	await frames.each(
+		"list",
+		moments.length,
+		(at) => ({ time: moments[at].time }),
+		(list, at) => {
+			svg.add(list, moments[at]);
+			onProgress?.(((at + 1) / moments.length) * LOOKING_SHARE);
+		},
+	);
+	// None of them has more to do: what's left is the page's.
+	frames.close();
 	const writing = svg.write();
 	let step = writing.next();
 	while (!step.done) {
@@ -577,11 +581,11 @@ export const sheetLayoutOf = (doc: TDoc, span = spanOf(doc)) => {
 const exportSpriteSheet = async (
 	doc: TDoc,
 	span: ISpan,
-	{ scale, onProgress, signal }: IExportOptions,
+	{ scale, onProgress }: IExportOptions,
+	frames: IFrameMaker,
 ) => {
 	const { count, columns, rows } = sheetLayoutOf(doc, span);
-	const cellWidth = Math.max(Math.round(doc.width * scale), 1);
-	const cellHeight = Math.max(Math.round(doc.height * scale), 1);
+	const { width: cellWidth, height: cellHeight } = pixelSizeOf(doc, scale);
 	const sheet = document.createElement("canvas");
 	sheet.width = cellWidth * columns;
 	sheet.height = cellHeight * rows;
@@ -589,13 +593,47 @@ const exportSpriteSheet = async (
 	if (!ctx) {
 		throw new Error("no canvas");
 	}
-	for (let frame = 0; frame < count; frame++) {
-		const cell = renderToCanvas(buildDisplayList(doc, timeOfFrame(span, frame, count)), scale);
-		ctx.drawImage(cell, (frame % columns) * cellWidth, Math.floor(frame / columns) * cellHeight);
-		onProgress?.((frame + 1) / count);
-		await breathe(signal);
-	}
+	await frames.each(
+		"picture",
+		count,
+		(frame) => ({ time: timeOfFrame(span, frame, count), scale }),
+		(cell, frame) => {
+			ctx.drawImage(cell, (frame % columns) * cellWidth, Math.floor(frame / columns) * cellHeight);
+			onProgress?.((frame + 1) / count);
+		},
+	);
 	return canvasToBlob(sheet);
+};
+
+type TMovingFormat = "gif" | "video" | "animatedSvg" | "spriteSheet";
+
+/** The formats that move, each put together from its frames as they're made. */
+const MOVING: Record<
+	TMovingFormat,
+	(doc: TDoc, span: ISpan, options: IExportOptions, frames: IFrameMaker) => Promise<Blob>
+> = {
+	gif: exportGif,
+	video: exportVideo,
+	animatedSvg: exportAnimatedSvg,
+	spriteSheet: exportSpriteSheet,
+};
+
+const exportMoving = async (
+	doc: TDoc,
+	span: ISpan,
+	{ format, ...options }: IExportOptions & { format: TMovingFormat },
+) => {
+	const { width, height } = pixelSizeOf(doc, options.scale);
+	const frames = openFrameMaker(doc, {
+		frameBytes: format === "animatedSvg" ? 0 : width * height * 4,
+		breathe: () => breathe(options.signal),
+		signal: options.signal,
+	});
+	try {
+		return await MOVING[format](doc, span, { ...options, format }, frames);
+	} finally {
+		frames.close();
+	}
 };
 
 /** The document in a format, as a file's contents. */
@@ -616,7 +654,8 @@ export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<B
 	const seconds = secondsOf(span);
 	const wanted = span.playback === "once" ? 1 : Math.round(options.loops ?? 1);
 	const loops = Math.min(Math.max(wanted, 1), mostLoopsOf(seconds));
-	switch (options.format) {
+	const { format } = options;
+	switch (format) {
 		case "png":
 			return withResolution(
 				await canvasToBlob(renderToCanvas(buildDisplayList(doc, options.time), options.scale)),
@@ -641,13 +680,7 @@ export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<B
 				breathe: () => breathe(options.signal),
 				onProgress: options.onProgress,
 			});
-		case "animatedSvg":
-			return exportAnimatedSvg(doc, span, options);
-		case "gif":
-			return exportGif(doc, span, { ...options, loops });
-		case "video":
-			return exportVideo(doc, span, { ...options, loops });
-		case "spriteSheet":
-			return exportSpriteSheet(doc, span, options);
+		default:
+			return exportMoving(doc, span, { ...options, format, loops });
 	}
 };

@@ -29,9 +29,11 @@ interface IPoolOptions<TJob, TWork, TMade> {
 	start: () => Worker;
 	/** What a worker is sent of a job, asked for when its turn comes. */
 	workOf: (job: TJob) => TWork;
+	/** Which parts of that are handed to the worker, and gone from the page, instead of copied. */
+	handedOver?: (work: TWork) => Transferable[];
 	/** Makes one on the page. */
 	makeHere: (work: TWork) => Promise<TMade>;
-	/** How many workers at the most, where fewer than it would take do. */
+	/** How many workers at the most; a few, left out. */
 	workers?: number;
 	/** How long the workers are kept once nothing's left to make, in ms; until it's closed, left out. */
 	restMs?: number;
@@ -55,6 +57,7 @@ interface IAsked<TJob, TMade> {
 export const openWorkerPool = <TJob, TWork, TMade>({
 	start,
 	workOf,
+	handedOver = () => [],
 	makeHere,
 	workers: mostWorkers = WORKERS,
 	restMs,
@@ -63,7 +66,7 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 	/** What each worker is on, null when it's free. */
 	const workers = new Map<Worker, IAsked<TJob, TMade> | null>();
 	/** How many there may be: one fewer for each that couldn't, until the page makes them itself. */
-	let most = Math.min(mostWorkers, WORKERS);
+	let most = mostWorkers;
 	/** Whether a worker has made one yet: then what one can't make is no fault of the workers. */
 	let canWorkersMake = false;
 	let nextId = 1;
@@ -151,7 +154,8 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 			const asked = waiting.shift() as IAsked<TJob, TMade>;
 			try {
 				const work = workOf(asked.job);
-				worker.postMessage({ id: asked.id, work } satisfies IPoolRequest<TWork>);
+				const request: IPoolRequest<TWork> = { id: asked.id, work };
+				worker.postMessage(request, handedOver(work));
 				workers.set(worker, asked);
 			} catch (error) {
 				asked.reject(error);
