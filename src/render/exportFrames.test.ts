@@ -40,6 +40,9 @@ const movingDoc = (): TDoc =>
 
 type TBehavior = "works" | "fails" | "is silent";
 
+/** How many workers there may be. */
+const WORKERS = 3;
+
 /** Workers that run here, a little later, and are sent copies as real ones are. */
 const fakeWorkers = (behavior: TBehavior = "works", onAnswer = () => {}) => {
 	const started: { isStopped: boolean; asked: number }[] = [];
@@ -56,14 +59,18 @@ const fakeWorkers = (behavior: TBehavior = "works", onAnswer = () => {}) => {
 					return;
 				}
 				told.asked += 1;
-				setTimeout(() => {
-					if (behavior === "fails") {
+				const answerSoon = () => {
+					// None is done before all have begun, however slow the computer that runs this.
+					if (behavior === "works" && started.length < WORKERS && !told.isStopped) {
+						setTimeout(answerSoon, 1);
+					} else if (behavior === "fails") {
 						worker.onmessage?.({ data: { id: data.id, made: null } });
 					} else if (behavior === "works" && !told.isStopped) {
 						onAnswer();
 						answer?.(data, (reply) => worker.onmessage?.({ data: structuredClone(reply) }));
 					}
-				}, 5);
+				};
+				setTimeout(answerSoon, 1);
 			},
 			terminate: () => {
 				told.isStopped = true;
@@ -100,7 +107,7 @@ const makerWith = (doc: TDoc, startWorker: () => Worker, signal?: AbortSignal) =
 		},
 		signal,
 		startWorker,
-		workers: 3,
+		workers: WORKERS,
 	});
 
 describe("the frames of an export", () => {
@@ -142,7 +149,7 @@ describe("the frames of an export", () => {
 		const { started, start } = fakeWorkers();
 		takingAFrame(200);
 		expect(await listsBy(doc, start)).toEqual(listsOf(doc));
-		expect(started).toHaveLength(3);
+		expect(started).toHaveLength(WORKERS);
 		expect(started.reduce((sum, { asked }) => sum + asked, 0)).toBeGreaterThan(COUNT / 2);
 		expect(started.every(({ isStopped }) => isStopped)).toBe(true);
 	});
@@ -204,7 +211,7 @@ describe("the frames of an export", () => {
 				used += 1;
 				await new Promise((done) => setTimeout(done, 0));
 				const asked = started.reduce((sum, worker) => sum + worker.asked, 0);
-				expect(asked).toBeLessThanOrEqual(used + framesAhead(3, 0));
+				expect(asked).toBeLessThanOrEqual(used + framesAhead(WORKERS, 0));
 				if (used === 8) {
 					controller.abort();
 					expect(started.every(({ isStopped }) => isStopped)).toBe(true);
