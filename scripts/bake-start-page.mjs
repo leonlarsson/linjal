@@ -17,23 +17,23 @@ const OUT = process.env.OUT ?? new URL("../src/ui/home/pictures", import.meta.ur
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 
 /**
- * How each template is baked: how wide it is, twice what the largest screen shows, frames a second,
- * how hard the video is pressed (higher is smaller), and the part of the loop it begins on.
- * `faster` shows a long loop in less time.
+ * How each template is baked: how wide it is, at least what the largest screen shows, frames a
+ * second, how hard the video is pressed (higher is smaller, and past 25 it shows), and the part of
+ * the loop it begins on. `faster` shows a long loop in less time.
  */
 const TEMPLATES = {
-	"neon-street": { width: 880, fps: 24, crf: 32, at: 0.62 },
-	"mona-lisa": { width: 480, fps: 24, crf: 32, at: 0.42 },
-	spotlights: { width: 880, fps: 24, crf: 34, at: 0.3 },
-	"solar-system": { width: 880, fps: 20, crf: 36, at: 0.3, faster: 3 },
-	prism: { width: 480, fps: 30, crf: 30, at: 0.3 },
-	kaleidoscope: { width: 480, fps: 24, crf: 37, at: 0.1 },
-	"lit-gem": { width: 480, fps: 30, crf: 31, at: 0.3 },
-	"light-show": { width: 480, fps: 24, crf: 32, at: 0.3 },
-	spectrum: { width: 880, fps: 24, crf: 32, at: 0.3 },
+	"neon-street": { width: 880, fps: 24, crf: 22, at: 0.62 },
+	"mona-lisa": { width: 640, fps: 24, crf: 24, at: 0.42 },
+	spotlights: { width: 880, fps: 24, crf: 22, at: 0.3 },
+	"solar-system": { width: 880, fps: 20, crf: 24, at: 0.3, faster: 3 },
+	prism: { width: 640, fps: 30, crf: 20, at: 0.3 },
+	kaleidoscope: { width: 640, fps: 24, crf: 24, at: 0.1 },
+	"lit-gem": { width: 640, fps: 30, crf: 20, at: 0.3 },
+	"light-show": { width: 640, fps: 24, crf: 20, at: 0.3 },
+	spectrum: { width: 880, fps: 24, crf: 20, at: 0.3 },
 };
 /** For a template that isn't listed yet. */
-const USUAL_TEMPLATE = { width: 880, fps: 24, crf: 32, at: 0.3 };
+const USUAL_TEMPLATE = { width: 880, fps: 24, crf: 22, at: 0.3 };
 
 /** The patterns, stills alone: how wide, and how good a picture (of 100). */
 const STILLS = {
