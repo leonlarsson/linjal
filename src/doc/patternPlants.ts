@@ -221,6 +221,12 @@ interface IGrowing {
 /** The golden share: steps of it round a whole never come near where they've been. */
 const GOLDEN = 0.6180339887;
 
+/**
+ * Less than this between two decides nothing, so it's the first of two alike that's taken, and not
+ * the one a last digit favors, which browsers differ in.
+ */
+const HAIR = 1e-6;
+
 /** A stem's number in the room and that of the one it grows from: what sits on it may touch both. */
 const stemNumbers = ({ stems }: IGarden, stem: IStem) =>
 	[stem, stem.parent?.stem].flatMap((one) => (one ? [-1 - stems.lastIndexOf(one)] : []));
@@ -443,6 +449,9 @@ const leafStep = ({ unit, lushness }: IGrowing, { species, scale }: IStem, leaf:
 /** Leaves along a stem, from a share of the way along it to another. */
 const withLeaves = (growing: IGrowing, stem: IStem, from: number, to: number) => {
 	const { species, spots } = stem;
+	if (species.leaves.length === 0) {
+		return;
+	}
 	const whole = lengthOfSpots(spots);
 	const stepOfSpots = whole / (spots.length - 1);
 	const order = species.leafOrder;
@@ -454,7 +463,7 @@ const withLeaves = (growing: IGrowing, stem: IStem, from: number, to: number) =>
 	while (along < whole * to && growing.garden.things.length < MOST_THINGS) {
 		const leaf = dealtFrom(species.leaves, growing.random());
 		const t = along / whole;
-		const spot = clamp(Math.round(along / stepOfSpots), 0, spots.length - 1);
+		const spot = clamp(Math.round(along / stepOfSpots + HAIR), 0, spots.length - 1);
 		// A little short at the foot, and shorter and shorter towards the end.
 		const profile = stem.isEndless
 			? 0.88 + 0.2 * Math.sin(TAU * (swells * t + phase))
@@ -546,6 +555,9 @@ const withEnd = (growing: IGrowing, stem: IStem, ending: IEnding) => {
 			added(growing, { ...thing, kind: "berries", berries, radius: wanted, rounds });
 			return;
 		}
+	}
+	if (species.leaves.length === 0) {
+		return;
 	}
 	const leaf = dealtFrom(species.leaves, throws[10]);
 	const length = Math.min(unit * stem.scale * leaf.sizeScale * 0.7, radius * 1.5);
@@ -645,7 +657,7 @@ const sourceFor = (growing: IGrowing, at: TVec, reach: number) => {
 		const asked = Math.atan2(to[1] - own[1], to[0] - own[0]);
 		const lean = Math.abs(Math.atan2(Math.sin(asked - way), Math.cos(asked - way)));
 		const cost = (off + unit * 0.2) * (1 + Math.max(lean - 1, 0) * 1.1 + Math.max(0.35 - lean, 0));
-		if (cost < least) {
+		if (cost < least - HAIR) {
 			least = cost;
 			best = { stem, spot, to };
 		}
@@ -725,14 +737,17 @@ const filled = (growing: IGrowing) => {
 				// A tendril has it.
 			} else if (far < unit * 0.55 && reach < unit * 0.4) {
 				// Near enough for a leaf of the stem's own.
-				const leaf = dealtFrom(stem.species.leaves, random());
-				leafGrown(here, stem, spot, {
-					leaf,
-					side: off < 0 ? -1 : 1,
-					stand: Math.max(Math.abs(off), 0.02),
-					length: Math.min(far + reach * 0.8, unit * stem.scale * leaf.sizeScale),
-					least: 0.4,
-				});
+				const { leaves } = stem.species;
+				if (leaves.length > 0) {
+					const leaf = dealtFrom(leaves, random());
+					leafGrown(here, stem, spot, {
+						leaf,
+						side: off < 0 ? -1 : 1,
+						stand: Math.max(Math.abs(off), 0.02),
+						length: Math.min(far + reach * 0.8, unit * stem.scale * leaf.sizeScale),
+						least: 0.4,
+					});
+				}
 			} else {
 				const scale = stem.scale * clamp(reach / (unit * 0.62), 0.5, 1);
 				const twig = planted(here, twigTo(here, stem, spot, to, { scale }));
@@ -752,9 +767,9 @@ const RANKS = [1.14, 0.66, 0.9, 0.56, 1, 0.74];
 
 /** The spot at which a stem that goes round comes in over an edge of the picture. */
 const entryOf = (spots: TVec[], { tile }: IWrap) => {
-	const across = spots[spots.length - 1][0] !== spots[0][0];
+	const across = Math.abs(spots[spots.length - 1][0] - spots[0][0]) > HAIR;
 	const [from, long, on] = across ? [tile.minX, widthOf(tile), 0] : [tile.minY, heightOf(tile), 1];
-	const inside = spots.map((spot) => (((spot[on] - from) % long) + long) % long);
+	const inside = spots.map((spot) => (((spot[on] - from + HAIR) % long) + long) % long);
 	const isBack = spots[spots.length - 1][on] < spots[0][on];
 	const best = isBack ? Math.max(...inside) : Math.min(...inside);
 	return inside.indexOf(best) % (spots.length - 1);
@@ -1073,7 +1088,7 @@ const cluster = (
 		for (const stem of stems) {
 			for (let spot = 2; spot < stem.spots.length - 3; spot++) {
 				const far = Math.hypot(stem.spots[spot][0] - place[0], stem.spots[spot][1] - place[1]);
-				if (far < best.far) {
+				if (far < best.far - HAIR) {
 					best = { stem, spot, far };
 				}
 			}

@@ -40,7 +40,8 @@ import { ShapeSchema, type TEdge, type TPoint, type TShape, type TStroke } from 
  * no leaf changes places, layers or colors on the way.
  */
 
-const rounded = (value: number) => Math.round(value * 100) / 100 + 0;
+/** In hundredths, a hair up, so a place midway between two goes the same way in every browser. */
+const rounded = (value: number) => Math.round(value * 100 + 1e-6) / 100 + 0;
 
 /** A box moved along a way. */
 const movedBy = ({ minX, minY, maxX, maxY }: IBounds, [x, y]: TVec): IBounds => ({

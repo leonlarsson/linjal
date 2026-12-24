@@ -147,6 +147,13 @@ describe("a Botanical pattern", () => {
 		expect(nearest).toBeGreaterThan(100);
 	});
 
+	it("grows plants that have no leaves of their own as bare stems", () => {
+		const species = start.botanical.species.map((one) => ({ ...one, leaves: [] }));
+		const { things, stems } = gardenOf(optionsOf({}, { species }), undefined);
+		expect(stems.length).toBeGreaterThan(0);
+		expect(things.filter(({ kind }) => kind === "leaf")).toEqual([]);
+	});
+
 	it("grows its stems before its leaves, and opens its flowers last", () => {
 		const garden = gardenOf(optionsOf(), undefined);
 		const sizesAt = (growth: number, kind: string) => {
