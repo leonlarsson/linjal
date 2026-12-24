@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "../displayList";
+import { tidyGroups } from "../groups";
 import { ellipseShape, makeGroup, newDoc, polylineShape, rectShape } from "../makers";
 import { ReadyMotionSchema, type TDoc, type TShape } from "../schema";
 import { displayListToSvg } from "../svg";
@@ -147,5 +148,23 @@ describe("ready-made motions", () => {
 		const moved = withReadyMotions(animated, [motionOf("drop")]);
 		expect(moved.animation.tracks).toContainEqual(own);
 		expect(withoutReadyMotions(moved)).toEqual(animated);
+	});
+
+	it("has nothing to say, and doesn't fail, where there's nothing to move", () => {
+		const doc = DRAWINGS["a word"];
+		const hidden = { ...doc, shapes: doc.shapes.map((shape) => ({ ...shape, isHidden: true })) };
+		for (const { id } of READY_MOTIONS) {
+			expect(whyMotionIsOff(hidden, motionOf(id)), id).toBe("There's nothing here to move.");
+			expect(withReadyMotions(hidden, [motionOf(id)]).shapes).toEqual(hidden.shapes);
+		}
+	});
+
+	it("keeps the order things lie in, whatever is hidden between them", () => {
+		const doc = DRAWINGS["a word"];
+		const shapes = doc.shapes.map((shape, i) => (i === 1 ? { ...shape, isHidden: true } : shape));
+		const ids = shapes.map((shape) => shape.id);
+		const moved = structuredClone(withReadyMotions({ ...doc, shapes }, [motionOf("rise")]));
+		tidyGroups(moved);
+		expect(moved.shapes.map((shape) => shape.id).filter((id) => ids.includes(id))).toEqual(ids);
 	});
 });

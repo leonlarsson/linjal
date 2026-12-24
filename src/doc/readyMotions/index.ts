@@ -1,3 +1,4 @@
+import type { IBounds } from "#/lib/math";
 import { seedOfText } from "#/lib/seedText";
 
 import type { TDoc, TGroup, TReadyMotion, TShape } from "../schema";
@@ -47,7 +48,12 @@ export const calmOf = (doc: TDoc, others: TReadyMotion[]): [number, number] => {
 	return calm[1] - calm[0] > 0.2 ? calm : [0, duration];
 };
 
-const stageFor = (doc: TDoc, motion: TReadyMotion, before: TReadyMotion[]): TStage | null => {
+const stageFor = (
+	doc: TDoc,
+	motion: TReadyMotion,
+	before: TReadyMotion[],
+	isJoined: boolean,
+): TStage | null => {
 	const info = readyMotionOf(motion.motionId);
 	return info
 		? makeStage(doc, {
@@ -57,6 +63,7 @@ const stageFor = (doc: TDoc, motion: TReadyMotion, before: TReadyMotion[]): TSta
 				turnShare: info.turnShare,
 				waitsShare: info.waitsShare ?? 0.25,
 				calm: calmOf(doc, before),
+				isJoined,
 				leavesOut: new Set(
 					before.flatMap((one) => one.madeIds).filter((madeId) => !madeId.includes(":letter")),
 				),
@@ -226,7 +233,7 @@ export const withReadyMotions = (
 	const isIn = (motion: TReadyMotion) => readyMotionOf(motion.motionId)?.family === "in";
 	const wanted = [...remade, ...motions];
 	for (const motion of [...wanted.filter(isIn), ...wanted.filter((one) => !isIn(one))]) {
-		const stage = stageFor(doc, motion, done);
+		const stage = stageFor(doc, motion, done, left.length + wanted.length > 1);
 		const info = readyMotionOf(motion.motionId);
 		if (!stage || !info || stage.parts.length === 0 || info.whyOff?.(stage)) {
 			continue;
@@ -247,15 +254,24 @@ export const withReadyMotions = (
 
 /** Why a motion can't be put on a drawing, or null when it can. */
 export const whyMotionIsOff = (doc: TDoc, motion: TReadyMotion): string | null => {
-	const stage = stageFor(doc, motion, []);
+	const stage = stageFor(doc, motion, [], false);
 	return !stage || stage.parts.length === 0
 		? "There's nothing here to move."
 		: (readyMotionOf(motion.motionId)?.whyOff?.(stage) ?? null);
 };
 
-/** The box around what motions would be put on, as it's drawn at rest. */
-export const boxOfOwners = (doc: TDoc, ownerIds: string[]) =>
-	findParts(doc, { ownerIds, partsBy: "whole", cuts: false, prefix: "", leavesOut: new Set() }).box;
+/** The box around what motions would be put on, as it's drawn at rest, where it's on the artboard. */
+export const boxOfOwners = (doc: TDoc, ownerIds: string[]): IBounds => {
+	const settings = { ownerIds, partsBy: "whole" as const, cuts: false, prefix: "" };
+	const { box } = findParts(doc, { ...settings, leavesOut: new Set() });
+	const seen = {
+		minX: Math.max(box.minX, 0),
+		minY: Math.max(box.minY, 0),
+		maxX: Math.min(box.maxX, doc.width),
+		maxY: Math.min(box.maxY, doc.height),
+	};
+	return seen.maxX > seen.minX && seen.maxY > seen.minY ? seen : box;
+};
 
 /**
  * How long a loop suits these motions, in seconds, in a drawing nothing else moves in: time to

@@ -3,8 +3,9 @@ import { radToDeg, type TVec } from "#/lib/math";
 
 import { mainColorOf } from "../paint";
 import type { TShape } from "../schema";
+import { paintOfSurface, topologyOf } from "../topology";
 
-import { frontOver, glintedPaint, isAllPaint, paintsOf } from "./paints";
+import { frontOver, glintedPaint, glintOver, isAllPaint, paintsOf } from "./paints";
 import type { IBody, IPart } from "./parts";
 import type { TStage } from "./stage";
 import { EASE } from "./timing";
@@ -134,6 +135,19 @@ const roundThingsOf = (stage: TStage) => ({
 	}),
 });
 
+/** A shape's outline to lay light over it with: nothing of its own shows, and it's no text or linked copy. */
+const bareCopyOf = (shape: TShape): TShape => ({
+	...shape,
+	fill: null,
+	surfaces: {},
+	facets: { ...shape.facets, enabled: false },
+	dots: { ...shape.dots, enabled: false },
+	stamps: { ...shape.stamps, enabled: false },
+	glow: { ...shape.glow, enabled: false },
+	text: null,
+	linkId: null,
+});
+
 export const STAYING_ALIVE: IReadyMotion[] = [
 	{
 		id: "shine",
@@ -150,6 +164,28 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 			for (const part of stage.parts) {
 				for (const shape of part.shapes) {
 					if (!isAllPaint(shape)) {
+						const surfaces = topologyOf(shape).surfaces.filter(
+							({ key }) => !paintOfSurface(shape, key),
+						);
+						if (surfaces.length < topologyOf(shape).surfaces.length) {
+							const glint = stage.addShape(
+								{
+									...bareCopyOf(shape),
+									name: `${shape.name} light`,
+									fill: { kind: "solid", color: "#ffffff00" },
+									// Holes stay holes.
+									surfaces: Object.fromEntries(surfaces.map(({ key }) => [key, null])),
+									stroke: { ...shape.stroke, enabled: false },
+								},
+								shape,
+							);
+							stage.setting(
+								glint.id,
+								"fill",
+								glintOver(shape, front, { at, span, strength: stage.amount }),
+							);
+							stage.goAlong(glint, shape);
+						}
 						continue;
 					}
 					for (const { property, paint } of paintsOf(shape)) {
@@ -446,12 +482,8 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 					const color = mainColorOf(shape.stroke.paint);
 					const light = lightnessOf(color);
 					const spark: TShape = {
-						...shape,
+						...bareCopyOf(shape),
 						name: `${shape.name} light`,
-						fill: null,
-						surfaces: {},
-						text: null,
-						linkId: null,
 						effects: [
 							{
 								id: `${shape.id}-current`,

@@ -132,13 +132,15 @@ export interface IStageOptions {
 	waitsShare: number;
 	/** The stretch of the loop everything else is at rest in: what goes on can add keyframes there. */
 	calm: [number, number];
+	/** Whether other motions move the same drawing: what hides something leaves them room. */
+	isJoined: boolean;
 	/** Shapes that are no part of the drawing: the masks and dots of the motions before this one. */
 	leavesOut: Set<string>;
 }
 
 export const makeStage = (
 	given: TDoc,
-	{ motion, order, cutsWords, turnShare, waitsShare, calm, leavesOut }: IStageOptions,
+	{ motion, order, cutsWords, turnShare, waitsShare, calm, isJoined, leavesOut }: IStageOptions,
 ) => {
 	const prefix = `${motion.id}:`;
 	const found = findParts(given, {
@@ -341,18 +343,24 @@ export const makeStage = (
 
 	/**
 	 * Shows parts only inside an outline on the page: what's outside it is behind something. Parts
-	 * drawn one right after another share one mask; the rest get one each.
+	 * drawn one right after another share one mask; the rest get one each. A shape that's no part
+	 * (hidden, say) between two of them parts them too: a group's shapes are drawn together, so
+	 * one mask for both would change the order things lie in.
 	 */
 	const hideOutside = (those: IPart[], inside: TVec[], name: string): TShape[] => {
 		const runs: IPart[][] = [];
 		const wantedIds = new Set(those.map((part) => part.id));
+		const placeOf = new Map(shapes.map((shape, i) => [shape.id, i]));
+		const placesOf = (part: IPart) => part.shapes.map((shape) => placeOf.get(shape.id) ?? 0);
+		const follows = (before: IPart, part: IPart) =>
+			Math.min(...placesOf(part)) === Math.max(...placesOf(before)) + 1;
 		let run: IPart[] | null = null;
 		for (const part of parts) {
 			if (!wantedIds.has(part.id)) {
 				run = null;
 				continue;
 			}
-			if (run && parentOf(run[0]) === parentOf(part)) {
+			if (run && parentOf(run[0]) === parentOf(part) && follows(run[run.length - 1], part)) {
 				run.push(part);
 			} else {
 				run = [part];
@@ -572,6 +580,7 @@ export const makeStage = (
 		outStart,
 		outLength,
 		calm,
+		isJoined,
 		/** The shapes of a part as they are now, with what the motion has changed in them. */
 		shapeOf: (shape: TShape) => shapes.find((one) => one.id === shape.id) ?? shape,
 		comesIn,

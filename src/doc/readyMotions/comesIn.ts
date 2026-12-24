@@ -7,7 +7,7 @@ import { mainColorOf } from "../paint";
 import type { TEaseCurve, TPaint, TShape } from "../schema";
 import { indexShape, paintOfSurface, polygonsOfSurface, topologyOf } from "../topology";
 
-import { floodedPaint, frontOver, isAllPaint, paintsOf, wipedPaint } from "./paints";
+import { floodedPaint, frontOver, isAllPaint, isMesh, paintsOf, wipedPaint } from "./paints";
 import type { IPart } from "./parts";
 import { boxOnPage, type ITurn, sizeOnPage, type TStage } from "./stage";
 import { EASE } from "./timing";
@@ -40,6 +40,13 @@ const withinTurn = (part: IPart, { at, span }: ITurn, i: number, share = 0.65): 
 
 const drawIn = (stage: TStage, shape: TShape, turn: ITurn) => {
 	const { at, span } = turn;
+	if (isMesh(shape)) {
+		stage.setting(shape.id, "opacity", [
+			{ at, value: 0, ease: EASE.swing },
+			{ at: at + span, value: shape.opacity },
+		]);
+		return;
+	}
 	const fills = paintsOf(shape).filter((slot) => slot.property !== "stroke.paint");
 	const hasLine = shape.stroke.enabled && shape.stroke.width > 0;
 	const { trimStart, trimEnd } = shape.stroke;
@@ -77,6 +84,13 @@ const drawIn = (stage: TStage, shape: TShape, turn: ITurn) => {
 
 const drawOut = (stage: TStage, shape: TShape, turn: ITurn) => {
 	const { at, span } = turn;
+	if (isMesh(shape)) {
+		stage.setting(shape.id, "opacity", [
+			{ at, value: shape.opacity, ease: EASE.swing },
+			{ at: at + span, value: 0 },
+		]);
+		return;
+	}
 	const fills = paintsOf(shape).filter((slot) => slot.property !== "stroke.paint");
 	const hasLine = shape.stroke.enabled && shape.stroke.width > 0;
 	const { trimStart, trimEnd } = shape.stroke;
@@ -230,30 +244,44 @@ export const COMING_IN: IReadyMotion[] = [
 		make: (stage) => {
 			for (const { parts, box } of rowsOf(stage.parts)) {
 				const height = box.maxY - box.minY;
-				const pad = Math.max(height * 0.02, 1);
-				const reach = height + pad * 3;
+				// What also floats or waves needs room at the window's edge, or it's cut there.
+				const pad =
+					Math.max(height * 0.02, stage.size * 0.008) + (stage.isJoined ? stage.size * 0.03 : 0);
+				// The window is open to the sky while things come up into it, and to the ground while
+				// they leave over its top: only the edge that hides something is ever near.
+				const open = height * 2 + stage.size * 0.4;
 				const masks = stage.hideOutside(
 					parts,
 					cornersOf({
-						minX: box.minX - height,
-						maxX: box.maxX + height,
-						minY: box.minY - pad,
+						minX: box.minX - stage.size,
+						maxX: box.maxX + stage.size,
+						minY: box.minY - pad - open,
 						maxY: box.maxY + pad,
 					}),
 					"Rise",
 				);
-				// Between coming in and going out nothing is behind anything: the mask steps aside.
+				const inPlace = stage.start + stage.inLength;
+				const rests = stage.goesOut ? stage.outStart - inPlace : Number.POSITIVE_INFINITY;
+				const slide = 0.3;
 				for (const { id } of masks) {
-					for (const path of ["transform.scaleX", "transform.scaleY"]) {
-						stage.setting(id, path, [
-							{ at: stage.start, value: 1, ease: "hold" },
-							{ at: stage.start + stage.inLength, value: 8, ease: "hold" },
-							...(stage.goesOut ? [{ at: stage.outStart, value: 1 }] : []),
-						]);
-					}
+					stage.setting(id, "transform.y", [
+						{ at: inPlace, value: 0, ease: EASE.swing },
+						...(rests > slide * 2
+							? [{ at: inPlace + slide, value: open / 2, ease: "linear" as const }]
+							: []),
+						...(stage.goesOut && rests > slide * 2
+							? [{ at: stage.outStart - slide, value: open / 2, ease: EASE.swing }]
+							: []),
+						...(stage.goesOut ? [{ at: stage.outStart, value: open }] : []),
+					]);
 				}
 				for (const part of parts) {
 					const lean = 9 * leaning(part) * stage.amount;
+					// A long thing that leans has an end that sticks up: it starts that much lower.
+					const reach =
+						height +
+						pad * 3 +
+						(Math.sin((lean * Math.PI) / 180) * (part.box.maxX - part.box.minX)) / 2;
 					const { at, span } = stage.comesIn(part);
 					stage.pose(
 						part,
@@ -853,7 +881,9 @@ export const COMING_IN: IReadyMotion[] = [
 			shapes.forEach(({ part, shape }, i) => {
 				const scale = sizeOnPage(shape);
 				const own = Math.min(apart, Math.sqrt(spots[i].area / 5)) / scale;
-				const points = own > 0 ? spots[i].lie(own) : [];
+				// Thin lines are close to nothing by area, and would take a dot for every pixel.
+				const most = Math.max((MOST_DOTS * 1.5 * spots[i].area) / all, 1200 / shapes.length, 4);
+				const points = own > 0 ? spots[i].lie(own, most) : [];
 				const size = Math.min(Math.max(spots[i].width ?? own * 0.74, 0.5), 200);
 				const { at, span } = stage.comesIn(part);
 				const out = stage.goesOutAt(part);
@@ -948,7 +978,7 @@ const colorOfPart = (part: IPart) => {
 /** Where dots lie on what a shape shows, so far apart: in even rows over its filled surfaces, or along its lines. */
 const spotsOn = (
 	shape: TShape,
-): { area: number; width?: number; lie: (apart: number) => TVec[] } => {
+): { area: number; width?: number; lie: (apart: number, most: number) => TVec[] } => {
 	const index = indexShape(shape);
 	const filled = topologyOf(shape).surfaces.filter((surface) => paintOfSurface(shape, surface.key));
 	const areas = filled.map((surface) => polygonsOfSurface(surface, index));
@@ -987,10 +1017,12 @@ const spotsOn = (
 	return {
 		area: total * shape.stroke.width * scale,
 		width: shape.stroke.width,
-		lie: () =>
-			curves.flatMap((curve) => {
-				const count = Math.max(Math.round(curveLength(curve) / (shape.stroke.width * 1.15)), 1);
+		lie: (_, most) => {
+			const step = Math.max(shape.stroke.width * 1.15, total / most);
+			return curves.flatMap((curve) => {
+				const count = Math.max(Math.round(curveLength(curve) / step), 1);
 				return Array.from({ length: count }, (_, i) => pointOnCurve(curve, (i + 0.5) / count));
-			}),
+			});
+		},
 	};
 };

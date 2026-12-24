@@ -45,6 +45,9 @@ export type TTilesReply =
 /** The most often a picture changes: more isn't seen at this size, and costs as much again. */
 const FRAMES_PER_SECOND = 30;
 
+/** How long a round of drawing lasts at most, in milliseconds, before the page is shown it. */
+const ROUND_BUDGET = 60;
+
 /** How much of a picture's side is left round the drawing, for what swings out past it. */
 const MARGIN = 0.14;
 
@@ -62,6 +65,7 @@ export const createTilePlayer = (
 	let view: TMatrix = [1, 0, 0, 1, 0, 0];
 	let ground: string | null = null;
 	let shownIds: string[] = [];
+	let nextId = "";
 	let isWaiting = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let started = 0;
@@ -120,7 +124,8 @@ export const createTilePlayer = (
 
 	const drawFrame = (motionId: string, time: number) => {
 		const tile = tiles.get(motionId);
-		const ctx = canvas?.getContext("2d");
+		// Drawn on as a page's canvas is, the same as everywhere the display list is drawn.
+		const ctx = canvas?.getContext("2d") as unknown as CanvasRenderingContext2D | null;
 		if (!tile || !ctx || !canvas) {
 			return null;
 		}
@@ -134,34 +139,52 @@ export const createTilePlayer = (
 		return { motionId, image: canvas.transferToImageBitmap() };
 	};
 
+	/**
+	 * The pictures to draw now. Until each has been worked out it's one at a time, so all of them
+	 * show something soon; then they take turns for as long as a round lasts, from where the last
+	 * one stopped, so a drawing that's slow to draw moves in all of them, only less smoothly.
+	 */
+	const nextFrames = (isStill: boolean) => {
+		const began = performance.now();
+		const unknown = shownIds.find((id) => !tiles.has(id));
+		if (unknown) {
+			prepare(unknown);
+		}
+		const from = Math.max(shownIds.indexOf(nextId), 0);
+		const frames = [];
+		for (const id of unknown ? [unknown] : [...shownIds.slice(from), ...shownIds.slice(0, from)]) {
+			const tile = tiles.get(id);
+			if (!tile || (isStill && drawnStill.has(id))) {
+				continue;
+			}
+			if (performance.now() - began > ROUND_BUDGET && !unknown) {
+				nextId = id;
+				break;
+			}
+			drawnStill.add(id);
+			const time = ((began - started) / 1000) % tile.doc.animation.duration;
+			const frame = drawFrame(id, isStill || unknown ? tile.tellingTime : time);
+			if (frame) {
+				frames.push(frame);
+			}
+		}
+		return { frames, isWorking: unknown !== undefined };
+	};
+
 	const round = () => {
 		timer = undefined;
 		if (!job || isWaiting) {
 			return;
 		}
-		const unknown = shownIds.find((id) => !tiles.has(id));
-		if (unknown) {
-			prepare(unknown);
-		}
-		const began = performance.now();
 		const { isStill } = job;
-		const frames = shownIds.flatMap((id) => {
-			const tile = tiles.get(id);
-			if (!tile || (isStill && drawnStill.has(id))) {
-				return [];
-			}
-			drawnStill.add(id);
-			const time = ((began - started) / 1000) % tile.doc.animation.duration;
-			const frame = drawFrame(id, isStill ? tile.tellingTime : time);
-			return frame ? [frame] : [];
-		});
+		const { frames, isWorking } = nextFrames(isStill);
 		if (frames.length > 0) {
 			isWaiting = true;
 			reply(
 				{ kind: "frames", frames },
 				frames.map(({ image }) => image),
 			);
-		} else if (unknown || (!isStill && shownIds.some((id) => tiles.get(id)))) {
+		} else if (isWorking || (!isStill && shownIds.some((id) => tiles.get(id)))) {
 			schedule(0);
 		}
 	};

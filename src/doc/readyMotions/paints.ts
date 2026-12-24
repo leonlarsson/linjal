@@ -27,8 +27,14 @@ export const paintsOf = (shape: TShape): IPaintSlot[] => [
 		: []),
 ];
 
+/** More paints than this in one shape (a mesh of triangles) aren't keyframed one by one: it moves as a whole. */
+const MOST_PAINTS = 48;
+
+export const isMesh = (shape: TShape) => paintsOf(shape).length > MOST_PAINTS;
+
 /** Whether all a shape shows is in its paints, so they're enough to make it come and go. */
 export const isAllPaint = (shape: TShape) =>
+	!isMesh(shape) &&
 	!shape.facets.enabled &&
 	!shape.dots.enabled &&
 	!shape.stamps.enabled &&
@@ -230,6 +236,27 @@ export const glintedPaint = (
 		{ at: at + 0.001, value: paintAlong(shape, front, front.from, stops), ease: "linear" },
 		{ at: at + span, value: paintAlong(shape, front, front.to, stops), ease: "hold" },
 		{ at: at + span + 0.001, value: paint },
+	];
+};
+
+/** A glint by itself, to pass over a shape on a see-through copy: for one whose own paints can't carry it. */
+export const glintOver = (
+	shape: TShape,
+	front: IFront,
+	{ at, span, strength }: { at: number; span: number; strength: number },
+): TPaintKeys => {
+	const light = (alpha: number) => withAlpha("#ffffff", Math.min(alpha * strength, 0.9));
+	const stops = [
+		{ offset: 0, color: light(0) },
+		{ offset: 0.34, color: light(0.08) },
+		{ offset: 0.45, color: light(0.42) },
+		{ offset: 0.6, color: light(0.42) },
+		{ offset: 0.7, color: light(0.08) },
+		{ offset: 1, color: light(0) },
+	];
+	return [
+		{ at, value: paintAlong(shape, front, front.from, stops), ease: "linear" },
+		{ at: at + span, value: paintAlong(shape, front, front.to, stops) },
 	];
 };
 

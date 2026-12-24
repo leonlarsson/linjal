@@ -645,6 +645,9 @@ export interface IBody {
  * whole drawing is one body.
  */
 export const bodiesOf = (parts: IPart[]): IBody[] => {
+	if (parts.length === 0) {
+		return [];
+	}
 	const isHost = new Set(parts.map((part) => part.on));
 	const grounds = new Set<IPart>();
 	for (const part of parts) {
