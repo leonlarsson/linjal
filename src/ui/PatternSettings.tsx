@@ -2887,6 +2887,8 @@ export const PatternSettings = ({
 			: isPenned
 				? "oneLine.nib"
 				: "oneLine.coloring";
+	/** Whether a group has anything to show: not when all of its settings are left out. */
+	const hasShown = ({ settings: all }: IOwnGroup) => all.length === 0 || all.some(isOwnShown);
 	/** What's on in a group, said while it's folded. */
 	const whatIsOnIn = (group: IOwnGroup) =>
 		group.settings
@@ -3471,74 +3473,77 @@ export const PatternSettings = ({
 					)}
 
 					{isAll &&
-						ownGroupsOf(kind.id).map((group) => (
-							<Group
-								key={group.id}
-								title={group.title}
-								foldId={group.id}
-								isFolding
-								isOpenAtFirst={!group.isFoldedAtFirst}
-								summary={group.isFoldedAtFirst ? whatIsOnIn(group) : undefined}
-								keywords={group.keywords}
-							>
-								{group.id === "weave-structure" && draftFields}
+						ownGroupsOf(kind.id)
+							.filter(hasShown)
+							.map((group) => (
+								<Group
+									key={group.id}
+									title={group.title}
+									foldId={group.id}
+									isFolding
+									isOpenAtFirst={!group.isFoldedAtFirst}
+									summary={group.isFoldedAtFirst ? whatIsOnIn(group) : undefined}
+									keywords={group.keywords}
+								>
+									{group.id === "weave-structure" && draftFields}
 
-								{group.id === WEAVE_STRIPES_GROUP &&
-									(["warp", "weft"] as const).map((way) => (
-										<WeaveStripes
-											key={way}
-											way={way}
+									{group.id === WEAVE_STRIPES_GROUP &&
+										(["warp", "weft"] as const).map((way) => (
+											<WeaveStripes
+												key={way}
+												way={way}
+												settings={settings}
+												keyOf={keyOf}
+												mirror={group.settings
+													.filter((one) => isMirrorOf(one.path, way))
+													.map(ownField)}
+												onChange={(weave) => change({ weave: { ...settings.weave, ...weave } })}
+											/>
+										))}
+
+									{group.id === WEAVE_AREAS_GROUP && (
+										<WeaveAreas
 											settings={settings}
 											keyOf={keyOf}
-											mirror={group.settings
-												.filter((one) => isMirrorOf(one.path, way))
-												.map(ownField)}
-											onChange={(weave) => change({ weave: { ...settings.weave, ...weave } })}
+											onChange={(areas) => change({ weave: { ...settings.weave, areas } })}
 										/>
-									))}
+									)}
 
-								{group.id === WEAVE_AREAS_GROUP && (
-									<WeaveAreas
-										settings={settings}
-										keyOf={keyOf}
-										onChange={(areas) => change({ weave: { ...settings.weave, areas } })}
-									/>
-								)}
+									{group.settings
+										.filter(
+											(one) =>
+												!one.ownerPath && isOwnShown(one) && group.id !== WEAVE_STRIPES_GROUP,
+										)
+										.map((one) => {
+											const owned = group.settings.filter(
+												(other) => other.ownerPath === one.path && isOwnShown(other),
+											);
+											const hasAngle = one.path === anglesOwner;
+											return owned.length === 0 && !hasAngle ? (
+												ownField(one)
+											) : (
+												<OwnedFields
+													key={one.path}
+													name={one.name}
+													namePrefix={one.name}
+													owner={ownField(one)}
+												>
+													{owned.map(ownField)}
 
-								{group.settings
-									.filter(
-										(one) => !one.ownerPath && isOwnShown(one) && group.id !== WEAVE_STRIPES_GROUP,
-									)
-									.map((one) => {
-										const owned = group.settings.filter(
-											(other) => other.ownerPath === one.path && isOwnShown(other),
-										);
-										const hasAngle = one.path === anglesOwner;
-										return owned.length === 0 && !hasAngle ? (
-											ownField(one)
-										) : (
-											<OwnedFields
-												key={one.path}
-												name={one.name}
-												namePrefix={one.name}
-												owner={ownField(one)}
-											>
-												{owned.map(ownField)}
+													{hasAngle && angleField}
+												</OwnedFields>
+											);
+										})}
 
-												{hasAngle && angleField}
-											</OwnedFields>
-										);
-									})}
-
-								{group.id === SASHIKO_MOTIFS_GROUP && (
-									<Motifs
-										settings={settings}
-										keyOf={keyOf}
-										onChange={(motifs) => change({ sashiko: { ...settings.sashiko, motifs } })}
-									/>
-								)}
-							</Group>
-						))}
+									{group.id === SASHIKO_MOTIFS_GROUP && (
+										<Motifs
+											settings={settings}
+											keyOf={keyOf}
+											onChange={(motifs) => change({ sashiko: { ...settings.sashiko, motifs } })}
+										/>
+									)}
+								</Group>
+							))}
 
 					{isAll && kind.id === "oneLine" && (
 						<Group

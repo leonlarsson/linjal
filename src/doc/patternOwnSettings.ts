@@ -2151,11 +2151,9 @@ export const ORB_SETTINGS: TOwnSetting<TOrb>[] = [
 	),
 ];
 
-/** Why there's nothing for a light on Op art to shade. */
-const nothingToShade = ({ opArt }: TSettings) =>
-	opArt.warps.some(({ kind }) => kind === "bulge" || kind === "roll")
-		? null
-		: "Add a bulge or a roll under Warps first.";
+/** Whether there's nothing for a light on Op art to shade. */
+const isFlatOpArt = ({ opArt }: TSettings) =>
+	!opArt.warps.some(({ kind }) => kind === "bulge" || kind === "roll");
 
 const OP_ART_GROUPS: IOwnGroup[] = [
 	{
@@ -2206,7 +2204,7 @@ const OP_ART_GROUPS: IOwnGroup[] = [
 				"opArt.lights.*.strength",
 				"Shading",
 				"How dark bulges and rolls turn away from the light, so they look round. Pinches darken towards their middle.",
-				{ whyOff: nothingToShade },
+				{ isLeftOut: isFlatOpArt },
 			),
 			{
 				type: "number",
@@ -2218,9 +2216,7 @@ const OP_ART_GROUPS: IOwnGroup[] = [
 				step: 1,
 				suffix: "°",
 				ownerPath: "opArt.lights.*.strength",
-				whyOff: (settings) =>
-					nothingToShade(settings) ??
-					(settings.opArt.lights[0]?.strength ? null : "Turn up Shading first."),
+				isLeftOut: (settings) => isFlatOpArt(settings) || !settings.opArt.lights[0]?.strength,
 			},
 		],
 	},

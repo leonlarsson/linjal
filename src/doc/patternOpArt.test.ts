@@ -177,6 +177,12 @@ describe("Op art", () => {
 		}
 	});
 
+	it("shows Shading only where there's a bulge or a roll to shade", () => {
+		const shading = ownSettingsOf("opArt").find(({ path }) => path === "opArt.lights.*.strength");
+		expect(shading?.isLeftOut?.(START)).toBe(false);
+		expect(shading?.isLeftOut?.(withVariant(START, "tunnel"))).toBe(true);
+	});
+
 	it("winds a tunnel that's added, and every one of several that are thrown", () => {
 		const straight = withVariant(START, "tunnel");
 		straight.opArt.tunnels = [{ ...straight.opArt.tunnels[0], twist: 0 }];
