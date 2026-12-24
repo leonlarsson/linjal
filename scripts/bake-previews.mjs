@@ -74,8 +74,9 @@ const font = readFileSync(
 const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8").replace(/<rect[^>]*\/>/, "");
 
 /**
- * How a card looks, the words on near black, the picture beside them, further to the right where what to see in it (`focus`, from the left) would lie under them,
- * and to the left, as far as it still fills the card, where that lies at its right.
+ * How a card looks: the words on near black and the picture beside them, further to the right where
+ * what to see in it (`focus`, from the left) would lie under them, and to the left, as far as it
+ * still fills the card, where that lies at its right.
  */
 const besideOf = (focus) => {
 	const moved = Math.max(-0.2, 0.5 - focus) * 1000;
