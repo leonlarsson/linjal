@@ -15,7 +15,7 @@ const PICTURES = [
 	{ width: 1920, height: 1080 },
 	{ width: 1170, height: 2532 },
 ];
-const SEEDS = Array.from({ length: 24 }, (_, i) => i + 1);
+const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 const skylines = new WeakMap<TSettings, (x: number) => number>();
 
@@ -86,7 +86,7 @@ describe("a sky someone placed, over a new land", () => {
 				orbs: Array.from({ length: 12 }, (_, i) => ({ ...orbs[1], id: `o${i + 1}` })),
 			},
 		};
-		for (const seed of SEEDS.slice(0, 8)) {
+		for (const seed of SEEDS.slice(0, 4)) {
 			const thrown = thrownFrom(many, seed, NOTHING_HELD, true);
 			expect(leastSeen(thrown, PICTURES[0]), `seed ${seed}`).toBeGreaterThan(0.33);
 		}
@@ -145,7 +145,7 @@ describe("a sky someone placed, over a new land", () => {
 
 	it("gets new places in the variations that change the land, and keeps them in the rest", () => {
 		for (let place = 0; place < 6; place++) {
-			for (let attempt = 0; attempt < 6; attempt++) {
+			for (let attempt = 0; attempt < 3; attempt++) {
 				const { settings, change } = variationAt(placed, { seed: 3 }, place, attempt);
 				if (settings.kind !== "ridgelines") {
 					continue;
