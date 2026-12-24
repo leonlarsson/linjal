@@ -26,10 +26,7 @@ describe("paints between keyframes", () => {
 	it("blends two colours, and ends on each", () => {
 		expect(mixPaints(red, blue, 0)).toEqual(red);
 		expect(mixPaints(red, blue, 1)).toEqual(blue);
-		const middle = mixPaints(red, blue, 0.5);
-		expect(middle.kind).toBe("solid");
-		expect(middle).not.toEqual(red);
-		expect(middle).not.toEqual(blue);
+		expect(mixPaints(red, blue, 0.5)).toEqual({ kind: "solid", color: "#8c53a2" });
 	});
 
 	it("grows a gradient out of a colour", () => {

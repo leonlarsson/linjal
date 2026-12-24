@@ -43,6 +43,7 @@ export const KIND_PICKS: Record<TPatternKind, number[]> = {
 	sashiko: [13, 14, 4, 7],
 	weave: [17, 21, 2, 12],
 	oneLine: [2, 3, 19],
+	opArt: [],
 };
 
 /** The link version they were picked at: thrown from its kinds and colors, they stay as picked. */

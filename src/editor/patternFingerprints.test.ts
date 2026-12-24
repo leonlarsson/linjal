@@ -14,6 +14,7 @@ import {
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
+	WARP_SETTINGS,
 } from "#/doc/patternOwnSettings";
 import { whyNoRepeat } from "#/doc/patternRepeats";
 import {
@@ -27,6 +28,7 @@ import {
 	HeatSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
+	OpArtSchema,
 	PaintSchema,
 	RidgelinesSchema,
 	SashikoSchema,
@@ -475,6 +477,24 @@ const FINGERPRINTS: Record<string, string> = {
 	"wash shares gradient": "86e3bcb0e87b3973",
 	"wash ends low": "7f195a6a7f64e91e",
 	"wash ends high": "8360649a4637e3a2",
+	"opArt seed 1": "3ec1e4adfac9c52f",
+	"opArt seed 4242": "3ec1e4adfac9c52f",
+	"opArt checks gradient": "3ec1e4adfac9c52f",
+	"opArt stripes gradient": "802d9f99abb8fbd1",
+	"opArt dots gradient": "8f913658e6068bbf",
+	"opArt cubes gradient": "3a9b717ddf70a2a3",
+	"opArt tunnel gradient": "30cab72f2a3dd5eb",
+	"opArt marks mixed": "3ec1e4adfac9c52f",
+	"opArt gradient linear": "f5b29b334cf81f3d",
+	"opArt gradient radial": "f5b29b334cf81f3d",
+	"opArt gradient conic": "f5b29b334cf81f3d",
+	"opArt gradient spiral": "f5b29b334cf81f3d",
+	"opArt lines solid": "3ec1e4adfac9c52f",
+	"opArt lines dashed": "3ec1e4adfac9c52f",
+	"opArt lines dotted": "3ec1e4adfac9c52f",
+	"opArt shares gradient": "3ec1e4adfac9c52f",
+	"opArt ends low": "3ec1e4adfac9c52f",
+	"opArt ends high": "aeefa1ff6518b7a2",
 	"bubbles seed 1": "ecdd8006398e15b3",
 	"bubbles seed 4242": "5b38173cc20e3676",
 	"bubbles - gradient": "ecdd8006398e15b3",
@@ -744,6 +764,12 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine shares gradient": "0d74bbb518a88567",
 	"oneLine ends low": "b8d5932a2679f5ab",
 	"oneLine ends high": "f49db21b43b671f9",
+	"opArt.overallStrength 1.4": "a3c6b3775ce9059a",
+	"opArt.inkShare 0.66": "f2fcedbbe3001e4b",
+	"opArt.inksBy one": "3ec1e4adfac9c52f",
+	"opArt.inksBy turn": "615fdb066620c469",
+	"opArt.lights.*.strength 0.7": "5e348859f7e41386",
+	"opArt.lights.*.angle 72": "155211db93153cb0",
 	"heat.pathCount 280": "c52fe35af46b4e25",
 	"heat.bundling 0.7": "2893eb0a34e85ce7",
 	"heat.linger 0.7": "3a460528e39f0682",
@@ -1031,6 +1057,24 @@ const FINGERPRINTS: Record<string, string> = {
 	"ridgelines.orbs halo 0.7": "a08b165f2a070c11",
 	"ridgelines.orbs shine 0.7": "80d933b48aa08eba",
 	"ridgelines.orbs slopeLight 0.7": "9d6f57ea6e6ed93c",
+	"opArt.warps kind bulge": "33fcc01db71c1b6d",
+	"opArt.warps kind twirl": "3ea8a71570a6e8b2",
+	"opArt.warps kind roll": "085fd3e5c3901400",
+	"opArt.warps kind wave": "53f58381e4216390",
+	"opArt.warps strength 0.4": "bbad946b195749f7",
+	"opArt.warps size 2.12": "74e310f6b9dd404d",
+	"opArt.warps angle 72": "022d0848bf303be0",
+	"opArt.warps waveCount 8.5": "fce85c629a85e68b",
+	"opArt.warps waveShift 1.2": "8ac8794f2f79dd8f",
+	"opArt.warps rim 0.7": "53f58381e4216390",
+	"opArt.warps accentStrength 0.7": "10aaffe0e86ebbc5",
+	"opArt.warps tone 0.7": "a5291327031065a8",
+	"opArt.warps x 0.7": "d1af4dcc3bfb4ceb",
+	"opArt.warps y 0.7": "00e2310761ffde44",
+	"opArt.tunnels three": "d90e26b6ee1b0762",
+	"opArt.tunnels two, twist 0": "f0c9a3a0e7a5bab4",
+	"opArt.tunnels two, twist 0.4": "db4e3b62e6f53dd8",
+	"opArt.warps stripes": "16c4fba8b348f485",
 	"ridgelines.landforms height 0.4": "429216a062e6dd06",
 	"ridgelines.landforms width 1.41": "d9ef54f496141333",
 	"ridgelines.landforms shape mountain": "8b5387fce4aa9a9d",
@@ -1144,9 +1188,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine.companions style track": "a79f0e48f082f0c5",
 	"oneLine.companions width 0.71": "d25b516c0dd3f9f3",
 	"oneLine.companions strength 0.7": "a1d01253c5d67b7c",
-	"grid seed 1": "9df68e7047a1a0f4",
+	"grid seed 1": "c6a7737ad570b907",
 	"grid seed 7": "54d6e49d49ba844b",
-	"grid seed 99": "2f950b37089c1da7",
+	"grid seed 99": "523f09963ea56830",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "5b18aa7542be2549",
 	"random seed 777": "60e4f835a093a39a",
@@ -1154,7 +1198,7 @@ const FINGERPRINTS: Record<string, string> = {
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 8;
+const FINGERPRINTS_VERSION = 9;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -1178,31 +1222,59 @@ const fingerprintOf = (picture: IPatternPicture) => {
 		}
 	};
 	collect(doc);
-	const plain = (text: string) => text.replace(/[\w-]+/g, (word) => ids.get(word) ?? word);
-	const text = JSON.stringify(doc, (key, value) => {
-		// A group's settings aren't what's drawn: a new setting whose default draws as before
-		// shouldn't fail this.
-		if (key === "pattern") {
-			return undefined;
+	// Kept, since a point's id is met again at every edge: this runs for thousands of pictures.
+	const kept = new Map<string, string>();
+	const plain = (text: string) => {
+		const before = kept.get(text);
+		if (before !== undefined) {
+			return before;
 		}
+		const now = text.replace(/[\w-]+/g, (word) => ids.get(word) ?? word);
+		kept.set(text, now);
+		return now;
+	};
+	// Written out here rather than by a replacer of JSON.stringify()'s, which takes twice as long.
+	const textOf = (value: unknown): string => {
 		if (typeof value === "number") {
-			return Math.round(value * 1000) / 1000;
+			return JSON.stringify(Math.round(value * 1000) / 1000);
 		}
 		if (typeof value === "string") {
-			return plain(value);
+			return JSON.stringify(plain(value));
 		}
-		if (value && typeof value === "object" && !Array.isArray(value)) {
+		if (Array.isArray(value)) {
+			return `[${value.map((item) => (item === undefined ? "null" : textOf(item))).join(",")}]`;
+		}
+		if (value && typeof value === "object") {
 			// A surface's key is its edges' ids sorted, which is another order each time: sorted
-			// again once they're plain, and the surfaces in the order of their keys.
-			return Object.fromEntries(
-				Object.entries(value)
-					.map(([k, v]): [string, unknown] => [plain(k).split("+").sort().join("+"), v])
-					.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-			);
+			// again once they're plain, and the surfaces in the order of their keys. A group's
+			// settings aren't what's drawn: a new setting whose default draws as before shouldn't
+			// fail this.
+			return `{${Object.entries(value)
+				.filter(([key, inner]) => key !== "pattern" && inner !== undefined)
+				.map(([key, inner]): [string, unknown] => {
+					const name = plain(key);
+					return [name.includes("+") ? name.split("+").sort().join("+") : name, inner];
+				})
+				.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+				.map(([key, inner]) => `${JSON.stringify(key)}:${textOf(inner)}`)
+				.join(",")}}`;
 		}
-		return value;
-	});
-	return createHash("sha256").update(text).digest("hex").slice(0, 16);
+		return JSON.stringify(value);
+	};
+	return createHash("sha256").update(textOf(doc)).digest("hex").slice(0, 16);
+};
+
+const taken = new Map<string, string>();
+
+/**
+ * A picture's fingerprint, taken once for pictures that are asked for alike: many here are, as
+ * what goes out and comes back is halfway each way.
+ */
+const takenOf = (picture: IPatternPicture) => {
+	const asked = JSON.stringify(picture);
+	const fingerprint = taken.get(asked) ?? fingerprintOf(picture);
+	taken.set(asked, fingerprint);
+	return fingerprint;
 };
 
 const COLORINGS = ["gradient", "palette", "tiled", "facets"] as const;
@@ -1374,6 +1446,11 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 		const weave = path.includes(".finishes.") ? { ...settings.weave, finishes } : settings.weave;
 		return { ...settings, weave, variant: turns ? "herringbone" : "twill", flowShift: 0.1 };
 	}
+	if (path === "opArt.lights.*.angle") {
+		// Only a light that's on has one.
+		const lights = [{ ...settings.opArt.lights[0], strength: 0.7 }];
+		return { ...settings, opArt: { ...settings.opArt, lights } };
+	}
 	if (kind !== "nuIndustrial" || path.includes(".heroes.")) {
 		return settings;
 	}
@@ -1393,6 +1470,34 @@ const WOVEN = WeaveSchema.parse({
 		{ id: "a1", shape: "border", strandCount: 3 },
 		{ id: "a2", shape: "checks", style: "herringbone", strandCount: 6, spacing: 6, turnEvery: 3 },
 	],
+});
+
+/** An Op art of three tunnels, one of them straight and two in a color, and a bulge beside them. */
+const withTunnels: TPatternSettings = {
+	...DEFAULT_PATTERN,
+	kind: "opArt",
+	variant: "tunnel",
+	size: 50,
+	opArt: OpArtSchema.parse({
+		tunnels: [
+			{ id: "t1", x: 0.25, y: 0.4, twist: 0.4, accentStrength: 1 },
+			{ id: "t2", x: 0.74, y: 0.3, twist: -0.3, accentStrength: 0.6, tone: 0.5 },
+			{ id: "t3", x: 0.5, y: 0.8, twist: 0 },
+		],
+		warps: [{ id: "w1", x: 0.9, y: 0.7, size: 0.5, strength: 0.6 }],
+	}),
+};
+
+/** A strong bulge under another warp, in a style that shows both. */
+const withWarp = (warp: object): TPatternSettings => ({
+	...withSomeOfAll("opArt"),
+	size: 40,
+	opArt: OpArtSchema.parse({
+		warps: [
+			{ id: "w1", x: 0.3, strength: 0.8, accentStrength: 1 },
+			{ id: "w2", kind: "wave", x: 0.6, angle: 30, accentStrength: 0.5, tone: 0.5, ...warp },
+		],
+	}),
 });
 
 const PLACED = [
@@ -1657,6 +1762,30 @@ const PICTURES: [string, IPatternPicture][] = [
 			),
 		),
 	),
+	...WARP_SETTINGS.flatMap((setting) =>
+		(setting.type === "choice"
+			? setting.options.map((option) => option.value)
+			: setting.type === "number"
+				? [ownFarOf(setting)]
+				: []
+		).map((value) =>
+			one(`opArt.warps ${setting.path} ${value}`, withWarp({ [setting.path]: value })),
+		),
+	),
+	one("opArt.tunnels three", withTunnels),
+	...[0, 0.4].map((twist) =>
+		one(`opArt.tunnels two, twist ${twist}`, {
+			...withTunnels,
+			opArt: OpArtSchema.parse({
+				tunnels: [
+					{ id: "t1", x: 0.3, y: 0.4, twist },
+					{ id: "t2", x: 0.7, y: 0.6, twist },
+				],
+				warps: [],
+			}),
+		}),
+	),
+	one("opArt.warps stripes", { ...withWarp({ kind: "roll", strength: -0.6 }), variant: "stripes" }),
 	...LANDFORM_SETTINGS.flatMap((setting) =>
 		(setting.type === "choice"
 			? setting.options.map((option) => option.value)
@@ -1981,6 +2110,13 @@ const VERSION_7_GRIDS: [number, string][] = [
 	[99, "099693835953d774"],
 ];
 
+/** Grids of version 8 links, as they drew then: with One line, before Op art. */
+const VERSION_8_GRIDS: [number, string][] = [
+	[1, "9df68e7047a1a0f4"],
+	[7, "54d6e49d49ba844b"],
+	[99, "2f950b37089c1da7"],
+];
+
 /** A version 1 link of a pattern, alone or as the first of a grid's two tiles, as opened now. */
 const openedVersion1 = (pattern: object, isTile: boolean) => {
 	const held = isTile
@@ -2167,6 +2303,9 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"kind wash at 0.15": "2105396272aa44f8",
 	"kind wash at 0.4": "20498a9d9c2c0c2b",
 	"kind wash at 0.85": "2105396272aa44f8",
+	"kind opArt at 0.15": "bea42272a2e7ca4a",
+	"kind opArt at 0.4": "bd11943ef45792fc",
+	"kind opArt at 0.85": "bea42272a2e7ca4a",
 	"kind bubbles at 0.15": "c83fd870de997a30",
 	"kind bubbles at 0.4": "eb7bd44ee162d46c",
 	"kind bubbles at 0.85": "c83fd870de997a30",
@@ -2287,6 +2426,18 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting of one in each of Sashiko's lists at 0.15": "5ec3003f29455235",
 	"setting of one in each of Sashiko's lists at 0.4": "91fbb69ceb280dfd",
 	"setting of one in each of Sashiko's lists at 0.85": "5ec3003f29455235",
+	"setting opArt.overallStrength at 0.15": "51125675d74bda91",
+	"setting opArt.overallStrength at 0.4": "89055aaa837e75f5",
+	"setting opArt.overallStrength at 0.85": "51125675d74bda91",
+	"setting opArt.inkShare at 0.15": "22c69950b9048c4d",
+	"setting opArt.inkShare at 0.4": "573414a0e6f069b0",
+	"setting opArt.inkShare at 0.85": "22c69950b9048c4d",
+	"setting opArt.lights.*.strength at 0.15": "26915ccbf3a68fb0",
+	"setting opArt.lights.*.strength at 0.4": "44bc0b404dd616d5",
+	"setting opArt.lights.*.strength at 0.85": "26915ccbf3a68fb0",
+	"setting opArt.lights.*.angle at 0.15": "b1440e378f56ca51",
+	"setting opArt.lights.*.angle at 0.4": "0caec074878aae3f",
+	"setting opArt.lights.*.angle at 0.85": "b1440e378f56ca51",
 	"setting heat.pathCount at 0.15": "56a2514670256966",
 	"setting heat.pathCount at 0.4": "f9687cfa2df6a76b",
 	"setting heat.pathCount at 0.85": "56a2514670256966",
@@ -2854,6 +3005,57 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting ridgelines.orbs slopeLight at 0.15": "b22732e938b4d4d5",
 	"setting ridgelines.orbs slopeLight at 0.4": "2266a6712cb8481d",
 	"setting ridgelines.orbs slopeLight at 0.85": "b22732e938b4d4d5",
+	"setting opArt.warps strength at 0.15": "d5f1536c27505d9c",
+	"setting opArt.warps strength at 0.4": "484cb5ae13b3a754",
+	"setting opArt.warps strength at 0.85": "d5f1536c27505d9c",
+	"setting opArt.warps size at 0.15": "ce530e2333892c8c",
+	"setting opArt.warps size at 0.4": "ac901c6b72b3713e",
+	"setting opArt.warps size at 0.85": "ce530e2333892c8c",
+	"setting opArt.warps angle at 0.15": "a4011100029fc2b2",
+	"setting opArt.warps angle at 0.4": "981fa2a3a0ba1f18",
+	"setting opArt.warps angle at 0.85": "a4011100029fc2b2",
+	"setting opArt.warps waveCount at 0.15": "c07f8ff2bf413b29",
+	"setting opArt.warps waveCount at 0.4": "da225172bcba48bd",
+	"setting opArt.warps waveCount at 0.85": "c07f8ff2bf413b29",
+	"setting opArt.warps waveShift at 0.15": "9e8442ffe4dd6937",
+	"setting opArt.warps waveShift at 0.4": "6ed2e31c76a305af",
+	"setting opArt.warps waveShift at 0.85": "9e8442ffe4dd6937",
+	"setting opArt.warps rim at 0.15": "4ff031621b15e812",
+	"setting opArt.warps rim at 0.4": "9637e4b80169350c",
+	"setting opArt.warps rim at 0.85": "4ff031621b15e812",
+	"setting opArt.warps accentStrength at 0.15": "53f58381e4216390",
+	"setting opArt.warps accentStrength at 0.4": "d0bf7dafa42822dd",
+	"setting opArt.warps accentStrength at 0.85": "53f58381e4216390",
+	"setting opArt.warps tone at 0.15": "50242a0402a3c777",
+	"setting opArt.warps tone at 0.4": "9be2841ab51d2426",
+	"setting opArt.warps tone at 0.85": "50242a0402a3c777",
+	"setting opArt.warps x at 0.15": "38c886488c4b9c62",
+	"setting opArt.warps x at 0.4": "d7ade14c2c080819",
+	"setting opArt.warps x at 0.85": "38c886488c4b9c62",
+	"setting opArt.warps y at 0.15": "b3cadef0d3115dc4",
+	"setting opArt.warps y at 0.4": "d026b9822b910121",
+	"setting opArt.warps y at 0.85": "b3cadef0d3115dc4",
+	"setting opArt.tunnels x y at 0.15": "6a918999fc1a66f4",
+	"setting opArt.tunnels x y at 0.4": "72d5776981fab968",
+	"setting opArt.tunnels x y at 0.85": "6a918999fc1a66f4",
+	"setting opArt.tunnels twist and color at 0.15": "f96e294b4479d31f",
+	"setting opArt.tunnels twist and color at 0.4": "d999d9fa490032d2",
+	"setting opArt.tunnels twist and color at 0.85": "f96e294b4479d31f",
+	"flowShift opArt checks at 0.15": "d70ae768383fdb27",
+	"flowShift opArt checks at 0.4": "ffd801abaf9a05f7",
+	"flowShift opArt checks at 0.85": "d70ae768383fdb27",
+	"flowShift opArt stripes at 0.15": "2a333d6906beff6b",
+	"flowShift opArt stripes at 0.4": "00e2853bb16afa72",
+	"flowShift opArt stripes at 0.85": "2a333d6906beff6b",
+	"flowShift opArt dots at 0.15": "e7767c696f312e0c",
+	"flowShift opArt dots at 0.4": "d33aac929bbfbdfb",
+	"flowShift opArt dots at 0.85": "e7767c696f312e0c",
+	"flowShift opArt cubes at 0.15": "178e2a7f9eac9c44",
+	"flowShift opArt cubes at 0.4": "d99092a078e29a50",
+	"flowShift opArt cubes at 0.85": "178e2a7f9eac9c44",
+	"flowShift opArt tunnel at 0.15": "22889d19ab1aafd2",
+	"flowShift opArt tunnel at 0.4": "afb249ea1d019af3",
+	"flowShift opArt tunnel at 0.85": "22889d19ab1aafd2",
 	"setting ridgelines.landforms height at 0.15": "e516b75ef3265519",
 	"setting ridgelines.landforms height at 0.4": "76479e738ff5c3b6",
 	"setting ridgelines.landforms height at 0.85": "e516b75ef3265519",
@@ -3303,6 +3505,43 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 				]
 			: [],
 	),
+	...WARP_SETTINGS.flatMap((setting): (typeof MOVING)[number][] =>
+		setting.type === "number"
+			? [
+					[
+						`setting opArt.warps ${setting.path}`,
+						{
+							pattern: withWarp({}),
+							motion: outAndBack({
+								[`opArt.warps.w2.${setting.path}`]: [0.5, ownFarOf(setting)],
+							}),
+						},
+					],
+				]
+			: [],
+	),
+	[
+		"setting opArt.tunnels x y",
+		{
+			pattern: withTunnels,
+			motion: outAndBack({ "opArt.tunnels.t2.x": [0.74, 0.6], "opArt.tunnels.t2.y": [0.3, 0.55] }),
+		},
+	],
+	[
+		"setting opArt.tunnels twist and color",
+		{
+			pattern: withTunnels,
+			motion: outAndBack({
+				"opArt.tunnels.t1.twist": [0.4, -0.4],
+				"opArt.tunnels.t2.accentStrength": [0.6, 0],
+				"opArt.tunnels.t2.tone": [0.5, 1],
+			}),
+		},
+	],
+	...["checks", "stripes", "dots", "cubes", "tunnel"].map((variant): (typeof MOVING)[number] => [
+		`flowShift opArt ${variant}`,
+		{ pattern: { ...withWarp({}), variant }, motion: outAndBack({ flowShift: [0, 0.7] }) },
+	]),
 	...LANDFORM_SETTINGS.flatMap((setting): (typeof MOVING)[number][] =>
 		setting.type === "number"
 			? [
@@ -3517,52 +3756,54 @@ describe("what links draw", () => {
 		expect(colorsOf()).not.toEqual(first);
 	});
 
-	it("from version 1 draw as they did, alone and as a grid's tiles", { timeout: 60_000 }, () => {
-		for (const [name, pattern, alone, asTile] of VERSION_1_LINKS) {
-			expect(fingerprintOf(openedVersion1(pattern, false)), name).toBe(alone);
-			expect(fingerprintOf(openedVersion1(pattern, true)), `${name} as a tile`).toBe(asTile);
-		}
-	});
+	it.each(VERSION_1_LINKS)(
+		"from version 1 draw %s as they did, alone and as a grid's tile",
+		(_name, pattern, alone, asTile) => {
+			expect(fingerprintOf(openedVersion1(pattern, false))).toBe(alone);
+			expect(fingerprintOf(openedVersion1(pattern, true)), "as a tile").toBe(asTile);
+		},
+	);
 
-	it.each([
-		[2, VERSION_2_GRIDS],
-		[3, VERSION_3_GRIDS],
-		[4, VERSION_4_GRIDS],
-		[5, VERSION_5_GRIDS],
-		[6, VERSION_6_GRIDS],
-		[7, VERSION_7_GRIDS],
-	])(
-		"from version %i keep what their grids throw, from the kinds there were then",
-		{ timeout: 60_000 },
-		(v, grids) => {
-			for (const [seed, fingerprint] of grids) {
-				const link = Buffer.from(
-					JSON.stringify({
-						v,
-						pattern: { kind: "squares" },
-						// A grid that doesn't say which version's kinds it throws throws its own version's.
-						grid: { enabled: true, seed },
-						width: 800,
-						height: 600,
-					}),
-				).toString("base64url");
-				const opened = patternFromLink(link, one("", {})[1]);
-				if (!opened) {
-					throw new Error("the link didn't open");
-				}
-				expect(fingerprintOf(opened), `seed ${seed}`).toBe(fingerprint);
-				// Copied again, a link of this version, it's still the same grid.
-				const again = patternFromLink(patternToLink(opened), one("", {})[1]);
-				expect(again && fingerprintOf(again), `seed ${seed} copied`).toBe(fingerprint);
+	// One test a grid: each is dozens of pictures, drawn twice.
+	it.each(
+		(
+			[
+				[2, VERSION_2_GRIDS],
+				[3, VERSION_3_GRIDS],
+				[4, VERSION_4_GRIDS],
+				[5, VERSION_5_GRIDS],
+				[6, VERSION_6_GRIDS],
+				[7, VERSION_7_GRIDS],
+				[8, VERSION_8_GRIDS],
+			] as const
+		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
+	)(
+		"from version %i keep what a grid of seed %i throws, from the kinds there were then",
+		(v, seed, fingerprint) => {
+			const link = Buffer.from(
+				JSON.stringify({
+					v,
+					pattern: { kind: "squares" },
+					// A grid that doesn't say which version's kinds it throws throws its own version's.
+					grid: { enabled: true, seed },
+					width: 800,
+					height: 600,
+				}),
+			).toString("base64url");
+			const opened = patternFromLink(link, one("", {})[1]);
+			if (!opened) {
+				throw new Error("the link didn't open");
 			}
+			expect(fingerprintOf(opened)).toBe(fingerprint);
+			// Copied again, a link of this version, it's still the same grid.
+			const again = patternFromLink(patternToLink(opened), one("", {})[1]);
+			expect(again && fingerprintOf(again), "copied").toBe(fingerprint);
 		},
 	);
 
 	// Hundreds of pictures: a few seconds here, longer on a slower machine.
 	it("stays as it was for this version of the generator", { timeout: 180_000 }, () => {
-		const now = Object.fromEntries(
-			PICTURES.map(([name, picture]) => [name, fingerprintOf(picture)]),
-		);
+		const now = Object.fromEntries(PICTURES.map(([name, picture]) => [name, takenOf(picture)]));
 		if (process.env.FINGERPRINTS) {
 			console.log(JSON.stringify(now, null, "\t"));
 		}
@@ -3579,9 +3820,7 @@ describe("what links draw", () => {
 	});
 
 	it("repeats as it did, for each kind that can", { timeout: 60_000 }, () => {
-		const now = Object.fromEntries(
-			REPEATING.map(([name, picture]) => [name, fingerprintOf(picture)]),
-		);
+		const now = Object.fromEntries(REPEATING.map(([name, picture]) => [name, takenOf(picture)]));
 		if (process.env.FINGERPRINTS) {
 			console.log(JSON.stringify(now, null, "\t"));
 		}
@@ -3597,7 +3836,7 @@ describe("what links draw", () => {
 		const now: Record<string, string> = {};
 		for (const [name, held] of MOVING) {
 			for (const share of MOMENTS) {
-				now[`${name} at ${share}`] = fingerprintOf(movingAt(held, share));
+				now[`${name} at ${share}`] = takenOf(movingAt(held, share));
 			}
 			expect(
 				new Set(MOMENTS.map((share) => now[`${name} at ${share}`])).size,

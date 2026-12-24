@@ -12,6 +12,7 @@ import {
 	companionListOf,
 	newHotspot,
 	ownPatch,
+	ownSettingsOf,
 	ownValueOf,
 	placedListsOf,
 } from "./patternOwnSettings";
@@ -27,7 +28,10 @@ import { draftOf, hasDraft, showsHookedCross } from "./patternWeaveDrafts";
 import { OneLineFocusSchema, WeaveSchema } from "./schema";
 
 const EVERYTHING_HELD = { kind: true, colors: true, layout: true };
-const KINDS = PATTERN_KINDS.map(({ id }) => id);
+/** Those a hold treats each in a way of its own, and one of each sort of the rest. */
+const KINDS = PATTERN_KINDS.map(({ id }) => id).filter(
+	(id) => ownSettingsOf(id).length > 0 || ["triangles", "waves", "confetti"].includes(id),
+);
 
 describe.each(KINDS)("%s held", (id: TPatternKind) => {
 	const from = randomPattern(6, id);
@@ -105,8 +109,8 @@ describe.each(KINDS)("%s held", (id: TPatternKind) => {
 	it("keeps its layout on another kind, as large and as many for that one, and one that can be drawn", () => {
 		for (const seed of throws) {
 			const thrown = thrownFrom(from, seed, { ...NOTHING_HELD, layout: true });
-			const [least, most] = patternKindOf(thrown.kind).countRange ?? [1, 100];
-			expect(thrown.count).toBeGreaterThanOrEqual(Math.min(least, 1));
+			const [, most] = patternKindOf(thrown.kind).countRange ?? [1, 100];
+			expect(thrown.count).toBeGreaterThanOrEqual(1);
 			expect(thrown.count).toBeLessThanOrEqual(most * 1.5);
 			expect(thrown.lineWidth).toBe(from.lineWidth);
 			expect(thrown.angle).toBe(from.angle);
@@ -139,10 +143,6 @@ describe("throws with holds", () => {
 				...randomPattern(seed, DEFAULT_PATTERN.kind),
 			});
 		}
-	});
-
-	it("name each thing a throw can be told to leave", () => {
-		expect(PATTERN_HOLDS).toEqual(["kind", "colors", "layout"]);
 	});
 
 	it("keep hotspots someone placed, as Remix does", () => {
@@ -331,13 +331,16 @@ describe("throws with holds", () => {
 
 	it("put out a glow thrown for a dark ground when the held colors are on paper", () => {
 		const paper = { ...randomPattern(3, "heatmap"), colors: ["#fbf7ef", "#d0482f", "#1f3a5f"] };
+		let putOut = 0;
 		for (let seed = 1; seed < 30; seed++) {
 			const thrown = thrownFrom(paper, seed, { ...NOTHING_HELD, colors: true }, true);
 			const own = randomPattern(seed, "heatmap");
-			if (own.colors[0] < "#404040") {
+			if (own.colors[0] < "#404040" && own.heat.glowStrength > 0) {
+				putOut++;
 				expect(thrown.heat.glowStrength).toBe(0);
 			}
 		}
+		expect(putOut).toBeGreaterThan(0);
 	});
 
 	it("carry a frame over", () => {

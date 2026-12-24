@@ -14,6 +14,16 @@ import {
 } from "./patternLandforms";
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
 import { compositionOf } from "./patternNuIndustrial";
+import type { TWarp } from "./patternOpArt";
+import {
+	newTunnel,
+	newWarp,
+	type TTunnel,
+	WARP_ADDS,
+	warpNameOf,
+	warpTipIn,
+	withWarpTip,
+} from "./patternOpArtLook";
 import { alikeness, markColorsOf, rampOf } from "./patternParts";
 import type { TWeaveArea } from "./patternWeaveAreas";
 import {
@@ -31,6 +41,8 @@ import {
 	MOST_LANDFORMS,
 	MOST_ORBS,
 	MOST_SHAPES,
+	MOST_TUNNELS,
+	MOST_WARPS,
 	NuIndustrialGridSchema,
 	NuIndustrialHeroSchema,
 	OneLineCompanionSchema,
@@ -40,6 +52,7 @@ import {
 	OneLinePulseSchema,
 	OneLineSwaySchema,
 	OneLineSwellSchema,
+	OpArtLightSchema,
 	RidgelinesLightSchema,
 	RidgelinesOrbSchema,
 	RidgelinesPeakBandSchema,
@@ -76,8 +89,11 @@ interface IOwnSetting<T = TSettings> {
 	ownerPath?: string;
 	/** What it's called there, where its whole name would repeat its owner's: "Tint" of Ground tint. */
 	label?: string;
-	/** Why it changes nothing just now, or null when it does. */
-	whyOff?: (settings: T) => string | null;
+	/**
+	 * Why it changes nothing just now, or null when it does. One in a list is asked with the whole
+	 * pattern too, where the reason may lie outside it.
+	 */
+	whyOff?: (settings: T, whole?: TSettings) => string | null;
 	/** Whether it has nothing to do here, or one in a list is of a sort without it: it isn't shown. */
 	isLeftOut?: (settings: T) => boolean;
 	/** Moves something along or draws it over time: only Animate shows it. */
@@ -2138,6 +2154,194 @@ export const ORB_SETTINGS: TOwnSetting<TOrb>[] = [
 	),
 ];
 
+/** Whether there's nothing for a light on Op art to shade. */
+const isFlatOpArt = ({ opArt }: TSettings) =>
+	!opArt.warps.some(({ kind }) => kind === "bulge" || kind === "roll");
+
+const OP_ART_GROUPS: IOwnGroup[] = [
+	{
+		id: "op-art",
+		title: "Figure",
+		keywords: "optical illusion bend warp strength ink checkerboard stripes dots cubes tunnel",
+		settings: [
+			percent(
+				"opArt.overallStrength",
+				"Overall strength",
+				"How strongly all the warps and twists bend the figure together, each keeping its own strength beside the others.",
+				{
+					max: 200,
+					moods: { wild: 1 },
+					whyOff: ({ variant, opArt }) =>
+						opArt.warps.length > 0 ||
+						(variant === "tunnel" && opArt.tunnels.some((one) => one.twist))
+							? null
+							: "Add a warp first.",
+				},
+			),
+			percent(
+				"opArt.inkShare",
+				"Ink",
+				"How much of the figure is ink. The rest is the background. On cubes, how dark their lighter side is.",
+				{ min: 10, max: 90 },
+			),
+			{
+				type: "choice",
+				path: "opArt.inksBy",
+				name: "Ink colors",
+				hint: "What the figure is inked in: the second color alone, or each color after the first in turn.",
+				options: [
+					{ value: "one", label: "One" },
+					{ value: "turn", label: "In turn" },
+				],
+				thrown: ["one"],
+				whyOff: (settings) => oneColor(settings),
+			},
+		],
+	},
+	{
+		id: "op-art-light",
+		title: "Shading",
+		keywords: "light shadow ball sphere round shade 3d",
+		settings: [
+			percent(
+				"opArt.lights.*.strength",
+				"Shading",
+				"How dark bulges and rolls turn away from the light, so they look round. Pinches darken towards their middle.",
+				{ isLeftOut: isFlatOpArt },
+			),
+			{
+				type: "number",
+				path: "opArt.lights.*.angle",
+				name: "Light angle",
+				hint: "Where the light comes from: 0° from above, 90° from the right.",
+				min: -180,
+				max: 180,
+				step: 1,
+				suffix: "°",
+				ownerPath: "opArt.lights.*.strength",
+				isLeftOut: (settings) => isFlatOpArt(settings) || !settings.opArt.lights[0]?.strength,
+			},
+		],
+	},
+];
+
+const isNoWave = ({ kind }: TWarp) => kind !== "wave";
+/** Why nothing bends an Op art, however strong each warp and twist of it is. */
+const whyNothingBends = (whole?: TSettings) =>
+	whole?.opArt.overallStrength === 0 ? "Turn up Overall strength first." : null;
+
+/** The color that gathers in a warp or round a tunnel: how much, and which. */
+const accentSettings = <T extends { accentStrength: number }>(hint: string): TOwnSetting<T>[] => [
+	percent("accentStrength", "Accent", hint, {
+		whyOff: (_, whole) => (whole ? oneColor(whole) : null),
+	}),
+	{
+		...percent<T>(
+			"tone",
+			"Accent color",
+			"Which color that is: at 0% the second one, at 100% the last.",
+			{
+				ownerPath: "accentStrength",
+				label: "Color",
+				whyOff: ({ accentStrength }, whole) =>
+					(whole ? oneColor(whole) : null) ?? (accentStrength > 0 ? null : "Turn up Accent first."),
+			},
+		),
+		isUnderAll: true,
+	},
+];
+
+/** The settings of each place Op art's figure is bent (`opArt.warps`), the ones reached for first. */
+const EACH_WARP_SETTING: TOwnSetting<TWarp>[] = [
+	{
+		type: "choice",
+		path: "kind",
+		name: "Kind",
+		hint: "What it does to the figure: swells its middle, turns it, swells a strip across the picture, or waves. Below 0% strength a bulge pinches and a roll folds.",
+		options: [
+			{ value: "bulge", label: "Bulge" },
+			{ value: "twirl", label: "Twirl" },
+			{ value: "roll", label: "Roll" },
+			{ value: "wave", label: "Wave" },
+		],
+		thrown: [],
+	},
+	percent(
+		"strength",
+		"Strength",
+		"How strong it is. Below 0% a bulge is a pinch and a roll a fold, and a twirl or a wave goes the other way.",
+		{ min: -100 },
+	),
+	percent("size", "Size", "How wide it is, as a share of the picture's shorter side.", {
+		min: 5,
+		max: 300,
+	}),
+	{
+		type: "number",
+		path: "angle",
+		name: "Angle",
+		hint: "Which way it runs: 0° is across, 90° down.",
+		min: -180,
+		max: 180,
+		step: 1,
+		suffix: "°",
+		// The others are round, the same every way.
+		isLeftOut: ({ kind }) => kind !== "roll" && kind !== "wave",
+	},
+	{
+		type: "number",
+		path: "waveCount",
+		name: "Waves",
+		hint: "How many waves there are across it.",
+		min: 0.5,
+		max: 12,
+		step: 0.5,
+		isLeftOut: isNoWave,
+	},
+	{
+		...percent<TWarp>(
+			"waveShift",
+			"Wave position",
+			"How far the waves have run on: 100% is one whole wave.",
+			{ min: -300, max: 300 },
+		),
+		isLeftOut: isNoWave,
+		isUnderAll: true,
+	},
+	{
+		...percent<TWarp>(
+			"rim",
+			"Edge",
+			"How it ends: at 0% it runs out softly, at 100% at a clear edge, like a ball's.",
+		),
+		isUnderAll: true,
+	},
+	...accentSettings<TWarp>("How much of a color gathers in its middle."),
+	percent("x", "Across", "How far across the picture its middle is."),
+	percent("y", "Down", "How far down the picture its middle is."),
+];
+
+/** The same, each saying so when Overall strength holds every warp down to nothing. */
+export const WARP_SETTINGS = EACH_WARP_SETTING.map(
+	(one): TOwnSetting<TWarp> => ({
+		...one,
+		whyOff: (warp, whole) => whyNothingBends(whole) ?? one.whyOff?.(warp, whole) ?? null,
+	}),
+);
+
+/** The settings of each tunnel (`opArt.tunnels`): how it winds, its color, and where its far end is. */
+export const TUNNEL_SETTINGS: TOwnSetting<TTunnel>[] = [
+	percent(
+		"twist",
+		"Twist",
+		"How far the way in winds round it. Below 0% it winds the other way, and at 0% it goes straight in.",
+		{ min: -100, whyOff: (_, whole) => whyNothingBends(whole) },
+	),
+	...accentSettings<TTunnel>("How much of a color gathers round it."),
+	percent("x", "Across", "How far across the picture its end is."),
+	percent("y", "Down", "How far down the picture its end is."),
+];
+
 /** The settings of each peak and valley put on a land (`ridgelines.landforms`). */
 export const LANDFORM_SETTINGS: TOwnSetting<TLandform>[] = [
 	percent(
@@ -2286,7 +2490,7 @@ interface IAddable {
 
 /** Things of a pattern that each have a place on the picture, where they can be put by hand. */
 export interface IPlacedList extends IItemList {
-	id: "hotspots" | "orbs" | "landforms" | "shapes";
+	id: "hotspots" | "orbs" | "landforms" | "shapes" | "warps" | "tunnels";
 	items: IPlacedItem[];
 	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
 	/** What of one its tip shows, for those that have one: its height, or its size. */
@@ -2353,7 +2557,73 @@ const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
 		},
 		withMoved: (id, x, y) => withOne(id, (one) => withStandAt(one, ridgelines, [x, y])),
 		without: (id) => withThem(landforms.filter((one) => one.id !== id)),
+		tipName: "Height",
 		withTip: (id, size, tip) => withOne(id, (one) => withTipAt(one, ridgelines, size, tip)),
+	};
+};
+
+/**
+ * An Op art with one more thing that bends it. At no Overall strength it would do nothing, however
+ * it's set, so that goes back to where it starts.
+ */
+const withOneMoreBend = (
+	opArt: TSettings["opArt"],
+	added: Partial<TSettings["opArt"]>,
+): Partial<TSettings> => ({
+	opArt: { ...opArt, ...added, overallStrength: opArt.overallStrength || 1 },
+});
+
+const placedWarpsOf = (settings: TSettings): IPlacedList => {
+	const { opArt } = settings;
+	const { warps } = opArt;
+	const withThem = (next: TWarp[]) => ({ opArt: { ...opArt, warps: next } });
+	const withOne = (id: string, change: (one: TWarp) => TWarp) =>
+		withThem(warps.map((one) => (one.id === id ? change(one) : one)));
+	return {
+		id: "warps",
+		name: "Warp",
+		names: "Warps",
+		items: warps.map((one) => ({
+			id: one.id,
+			x: one.x,
+			y: one.y,
+			name: warpNameOf(one),
+			tipIn: (size) => warpTipIn(one, size),
+		})),
+		most: MOST_WARPS,
+		adds: WARP_ADDS,
+		withAdded: (at, what) => {
+			const added = newWarp(settings, freeIdIn(warps, "w"), what, at && [at.x, at.y]);
+			return { patch: withOneMoreBend(opArt, { warps: [...warps, added] }), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
+		without: (id) => withThem(warps.filter((one) => one.id !== id)),
+		tipName: "Size",
+		withTip: (id, size, tip) => withOne(id, (one) => withWarpTip(one, size, tip)),
+	};
+};
+
+const placedTunnelsOf = ({ opArt }: TSettings): IPlacedList => {
+	const { tunnels } = opArt;
+	const withThem = (next: TTunnel[]) => ({ opArt: { ...opArt, tunnels: next } });
+	return {
+		id: "tunnels",
+		name: "Tunnel",
+		names: "Tunnels",
+		items: tunnels,
+		most: MOST_TUNNELS,
+		withAdded: (at) => {
+			const added = newTunnel(tunnels, freeIdIn(tunnels, "t"), at && [at.x, at.y]);
+			return { patch: withOneMoreBend(opArt, { tunnels: [...tunnels, added] }), id: added.id };
+		},
+		withMoved: (id, x, y) =>
+			withThem(
+				tunnels.map((one) =>
+					one.id === id ? { ...one, x: keptShare(x), y: keptShare(y), isPlaced: true } : one,
+				),
+			),
+		without: (id) => withThem(tunnels.filter((one) => one.id !== id)),
 	};
 };
 
@@ -2488,7 +2758,7 @@ export const companionListOf = ({ oneLine }: TSettings): IItemList => {
 
 /**
  * What of a pattern can be placed on the picture: a heat map's hotspots, a land's peaks and its
- * orbs, the shapes in a line.
+ * orbs, the shapes in a line, warps and tunnels.
  */
 export const placedListsOf = (settings: TSettings): IPlacedList[] => {
 	switch (settings.kind) {
@@ -2498,6 +2768,10 @@ export const placedListsOf = (settings: TSettings): IPlacedList[] => {
 			return [placedLandformsOf(settings), placedOrbsOf(settings)];
 		case "oneLine":
 			return [placedShapesOf(settings)];
+		case "opArt":
+			return settings.variant === "tunnel"
+				? [placedTunnelsOf(settings), placedWarpsOf(settings)]
+				: [placedWarpsOf(settings)];
 		default:
 			return [];
 	}
@@ -3362,6 +3636,12 @@ const ITEM_LISTS: Record<
 		itemOf: (item) => companionNameOf(item as TLineCompanion),
 		settings: COMPANION_SETTINGS,
 	},
+	"opArt.warps": {
+		item: "Warp",
+		itemOf: (item) => warpNameOf(item as TWarp),
+		settings: WARP_SETTINGS,
+	},
+	"opArt.tunnels": { item: "Tunnel", settings: TUNNEL_SETTINGS },
 };
 
 /** What a setting of one in such a list is called: `heat.points.p2.x` is Hotspot 2 across. */
@@ -3389,6 +3669,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	ridgelines: RIDGELINES_GROUPS,
 	weave: WEAVE_GROUPS,
 	oneLine: ONE_LINE_GROUPS,
+	opArt: OP_ART_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -3423,9 +3704,13 @@ export const OWN_KEYS = [
 	"ridgelines",
 	"weave",
 	"oneLine",
+	"opArt",
 ] as const;
 
-/** What the first of a list is like while the list is empty: there, but drawing nothing. */
+/**
+ * What the first of a list is like while the list is empty: there, but drawing nothing. By the
+ * list's name, with its group's where two kinds have a list of one name.
+ */
 const WHEN_EMPTY: Record<string, { id: string }> = {
 	grounds: { ...HeatGroundSchema.parse({ id: "g1", style: "none" }) },
 	specks: { ...HeatSpecksSchema.parse({ id: "s1", count: 0 }) },
@@ -3436,6 +3721,7 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 	mends: { ...SashikoMendsSchema.parse({ id: "m1", count: 0 }) },
 	stripes: { ...SashikoStripesSchema.parse({ id: "t1", share: 0 }) },
 	lights: { ...RidgelinesLightSchema.parse({ id: "l1" }) },
+	"opArt.lights": { ...OpArtLightSchema.parse({ id: "l1" }) },
 	// Where the highest peak ends, there's nothing over it to color.
 	peakBands: { ...RidgelinesPeakBandSchema.parse({ id: "b1", from: 1 }) },
 	finishes: { ...WeaveFinishSchema.parse({ id: "f1", share: 0 }) },
@@ -3458,7 +3744,14 @@ const placeOf = (settings: TSettings, path: string) => {
 	];
 	const held = (settings[group] as Record<string, unknown>)[name];
 	const list = key && Array.isArray(held) ? (held as { id: string }[]) : null;
-	return { group, name, key, held, list, first: list && (list[0] ?? WHEN_EMPTY[name]) };
+	return {
+		group,
+		name,
+		key,
+		held,
+		list,
+		first: list && (list[0] ?? WHEN_EMPTY[`${group}.${name}`] ?? WHEN_EMPTY[name]),
+	};
 };
 
 /** A listed setting's path as keyframes have it, the first of its list by its id. */

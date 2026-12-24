@@ -270,6 +270,13 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			"One continuous line that fills the picture and never touches itself: a wander, a spiral or a heart, for wallpapers and pen plotters.",
 		example: "unwind",
 	},
+	opArt: {
+		slug: "op-art",
+		word: "Op art",
+		description:
+			"Optical illusions as in the 1960s: flat checks, stripes, dots and cubes that bulge, ripple and swell, or fall away into a tunnel.",
+		example: "descent",
+	},
 };
 
 /** The kinds, in the order their pages are listed in. */
