@@ -114,6 +114,7 @@ import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useStackedLayout, useTinyLayout } from "./useMediaQuery";
 import { usePatternPlayback } from "./usePatternPlayback";
 import { usePictureHistory } from "./usePictureHistory";
+import { usePrintKey } from "./usePrintKey";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
 import { MOST_IN_RUN } from "./variationLayout";
 
@@ -769,17 +770,7 @@ const ExportMenu = ({ picture, time = 0, isCompact, onHold }: IExportMenuProps) 
 		onHold(true);
 		setExported({ doc: docOfPicture(picture), wants });
 	};
-	useHotkeys(
-		[
-			{
-				// In place of the browser's own, which would print the page and not the pattern.
-				hotkey: "Mod+P",
-				callback: () => openDialog("print"),
-				options: { meta: { name: "Print", group: "File" } },
-			},
-		],
-		{ enabled: useDialogInFront() === null },
-	);
+	usePrintKey(useDialogInFront() === null ? () => openDialog("print") : null);
 	const save = async (format: "png" | "svg", scale = 1, doc = docOfPicture(picture)) => {
 		setIsMaking(true);
 		try {

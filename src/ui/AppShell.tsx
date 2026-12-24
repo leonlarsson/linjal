@@ -104,6 +104,7 @@ import { TopBar } from "./TopBar";
 import { UndoButtons } from "./UndoButtons";
 import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useNarrowLayout, useTinyLayout } from "./useMediaQuery";
+import { usePrintKey } from "./usePrintKey";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
 
 import styles from "./AppShell.module.css";
@@ -523,6 +524,8 @@ const PanelSheet = () => {
 /** The editor's shortcuts and playback, there only while a document shows. */
 const EditorKeys = () => {
 	useShortcuts(useDialogInFront());
+	// One of those shortcuts prints. This one keeps the key from the browser where that can't.
+	usePrintKey(null);
 	usePlayback();
 	return null;
 };
@@ -598,7 +601,8 @@ const HomeShell = () => {
 /**
  * A document from a link, open to be looked at (the store's `viewing`): the artwork alone across
  * the window, playing, under a bar that says where it's from, with Close, Export… and Edit a
- * copy. The canvas still zooms and moves, and nothing is kept until then; no menus, tools or panels, and none of the editor's shortcuts.
+ * copy. The canvas still zooms and moves, and nothing is kept until then; no menus, tools or
+ * panels, and none of the editor's shortcuts but Ctrl+P.
  */
 const ViewShell = () => {
 	const viewing = useEditor((s) => s.viewing);
@@ -611,6 +615,7 @@ const ViewShell = () => {
 	// wraps, and Export is its icon.
 	const isSmall = useMediaQuery("(max-width: 600px)");
 	usePlayback();
+	usePrintKey(useDialogInFront() === null ? () => setDialog("print") : null);
 	const edit = () => void editViewedDoc();
 	const where =
 		viewing?.from === "shared"

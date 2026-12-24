@@ -58,6 +58,7 @@ import { PrintFacts, PrintNotes } from "./PrintNotes";
 import { PrintPreview, usePrintable } from "./PrintPreview";
 import { RealSizeFields } from "./RealSizeFields";
 import { SupportLink } from "./SupportLink";
+import { usePrintKey } from "./usePrintKey";
 
 import styles from "./ExportDialog.module.css";
 
@@ -382,6 +383,8 @@ export const ExportDocDialog = ({
 			downloadBlob(blob, name);
 			notify(`Exported ${name}`, sizeInWords(blob.size), "success");
 		});
+
+	usePrintKey(isBusy ? null : () => setFormatId("pdf"));
 
 	const copy = async () => {
 		setIsCopying(true);

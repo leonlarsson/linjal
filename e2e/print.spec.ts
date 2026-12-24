@@ -128,7 +128,7 @@ test("a drawing is printed as a poster over several sheets", async ({ page }) =>
 	await expect(dialog.getByRole("switch", { name: "Poster" })).not.toBeChecked();
 });
 
-test("a PNG is made for a real size", async ({ page }) => {
+test("a PNG is made for a real size, and Ctrl+P goes to the PDF beside it", async ({ page }) => {
 	await openEditor(page);
 	await makeSquare(page, 150);
 	await act(page, (s) => s.setDialog("export"));
@@ -147,4 +147,9 @@ test("a PNG is made for a real size", async ({ page }) => {
 	// 2 in of 300 pixels, and 300 to an inch as a file says it: 11811 to a metre.
 	expect(png.readUInt32BE(16)).toBe(600);
 	expect(png.readUInt32BE(png.indexOf("pHYs") + 4)).toBe(11811);
+
+	await act(page, (s) => s.setDialog("export"));
+	await dialog.getByRole("tab", { name: "PNG", exact: true }).click();
+	await page.keyboard.press("Control+p");
+	await expect(dialog.getByRole("tab", { name: "PDF" })).toHaveAttribute("aria-selected", "true");
 });
