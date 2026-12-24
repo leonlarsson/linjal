@@ -1,0 +1,29 @@
+{
+	"name": "Geode",
+	"note": "Stacked cubes in one violet, whose lit and dark sides are its own tints, swollen until the pink in the middle comes out to meet you.",
+	"v": 9,
+	"pattern": {
+		"kind": "opArt",
+		"variant": "cubes",
+		"size": 44,
+		"angle": 0,
+		"colors": [
+			"#efeafc",
+			"#3b1f8f",
+			"#ff5fa8"
+		],
+		"opArt": {
+			"warps": [
+				{
+					"id": "w1",
+					"size": 1.6,
+					"strength": 0.85,
+					"rim": 0.8,
+					"accentStrength": 1
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}
