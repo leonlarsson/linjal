@@ -198,6 +198,9 @@ const throughPlaces = (places: TVec[]): TVec[] => {
 	return corners;
 };
 
+/** Slower than this, in px, a line stands still: what's left of its speed is rounding. */
+const STILL = 1e-6;
+
 /** Along a smooth line through a ribbon's places. */
 const layOfRibbon = ({ points, width: share }: TRibbon, frame: IFrame): ILay => {
 	const spots = throughPlaces(points.map((point) => placeOf(point, frame)));
@@ -235,7 +238,8 @@ const layOfRibbon = ({ points, width: share }: TRibbon, frame: IFrame): ILay => 
 	};
 	const speedAt = (t: number) => {
 		splineAt(t);
-		return Math.hypot(found[2], found[3]) * pieces;
+		const speed = Math.hypot(found[2], found[3]) * pieces;
+		return speed < STILL ? 0 : speed;
 	};
 	// Even steps along it, by its length up to each of many places.
 	const STEPS = 48 * pieces;
@@ -276,7 +280,8 @@ const layOfRibbon = ({ points, width: share }: TRibbon, frame: IFrame): ILay => 
 			splineAt(shareAt(u));
 			const dx = found[2];
 			const dy = found[3];
-			const off = ((v - 0.5) * width) / (Math.sqrt(dx * dx + dy * dy) || 1);
+			const speed = Math.sqrt(dx * dx + dy * dy);
+			const off = speed < STILL ? 0 : ((v - 0.5) * width) / speed;
 			spot[0] = found[0] + dy * off;
 			spot[1] = found[1] - dx * off;
 		},
@@ -647,6 +652,9 @@ const SHINE_STEPS = 5;
 /** How much of its strength a light has on paper, where it's the ink that pales under it. */
 const SHINE_ON_PAPER = 0.8;
 
+/** Shares of a box rounded, so a last digit, which browsers differ in, is never part of them. */
+const millionths = (value: number) => Math.round(value * 1e6) / 1e6;
+
 /**
  * A light across the picture. On a dark ground it's white that brightens what's bright and leaves
  * the dark nearly as it is, so the lines gleam as cut metal does; on paper it's the paper's own
@@ -688,10 +696,10 @@ const shineShape = (
 				color: toHex({ ...light, a: lightAt(offset) }),
 			})),
 			gradientAngle: 0,
-			gradientLine: [
-				[0.5 - (cos * reach) / wide / 2, 0.5 - (sin * reach) / tall / 2],
-				[0.5 + (cos * reach) / wide / 2, 0.5 + (sin * reach) / tall / 2],
-			],
+			gradientLine: [-1, 1].map((side) => [
+				millionths(0.5 + (side * cos * reach) / wide / 2),
+				millionths(0.5 + (side * sin * reach) / tall / 2),
+			]),
 			span: "shape",
 		},
 		stroke: { ...NO_STROKE },
