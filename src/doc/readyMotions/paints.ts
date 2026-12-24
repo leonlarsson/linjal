@@ -1,9 +1,9 @@
 import { lightnessOf, mixColors, shade, splitAlpha, withAlpha } from "#/lib/color";
-import { applyMatrix, type IBounds, invert, lerp, scaleOf, type TVec } from "#/lib/math";
+import { applyMatrix, type IBounds, invert, lerp, multiply, scaleOf, type TVec } from "#/lib/math";
 
 import { surfaceProperty } from "../animatable";
 import { curveOfEdge, pointOnCurve } from "../bezier";
-import { localBoundsOf } from "../displayList";
+import { localBoundsOf, symmetryMatrices } from "../displayList";
 import { hasStops, mainColorOf } from "../paint";
 import type { TEaseCurve, TPaint, TShape, TStrokePaint } from "../schema";
 
@@ -42,6 +42,20 @@ export const isAllPaint = (shape: TShape) =>
 	!shape.stamps.enabled &&
 	!shape.glow.enabled &&
 	shape.edges.every((edge) => edge.color === null);
+
+/** A shape's outline to lay light over it with: nothing of its own shows, and it's no text or linked copy. */
+export const bareCopyOf = (shape: TShape): TShape => ({
+	...shape,
+	fill: null,
+	surfaces: {},
+	facets: { ...shape.facets, enabled: false },
+	dots: { ...shape.dots, enabled: false },
+	stamps: { ...shape.stamps, enabled: false },
+	glow: { ...shape.glow, enabled: false },
+	text: null,
+	linkId: null,
+	follow: shape.follow && { ...shape.follow, trail: { ...shape.follow.trail, enabled: false } },
+});
 
 /** A paint with every colour in it as see-through as `share` says: 0 is nothing, 1 as it was. */
 export const fadedPaint = (paint: TPaint, share: number): TPaint => {
@@ -137,26 +151,27 @@ export const passingOf = (shape: TShape, front: IFront): [number, number] => {
 
 /** Where along a front's way a shape begins and ends: a circle no sooner than it's there, whatever its box. */
 const stretchOf = (shape: TShape, way: TVec): [number, number] => {
-	const matrix = placeOnPage(shape);
+	// Each copy a mirror or a turn makes of it counts too.
+	const matrices = symmetryMatrices(shape).map((copy) => multiply(placeOnPage(shape), copy));
 	let [near, far] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
 	const take = (spot: TVec) => {
-		const [x, y] = applyMatrix(matrix, spot);
-		const along = x * way[0] + y * way[1];
-		near = Math.min(near, along);
-		far = Math.max(far, along);
+		for (const matrix of matrices) {
+			const [x, y] = applyMatrix(matrix, spot);
+			const along = x * way[0] + y * way[1];
+			near = Math.min(near, along);
+			far = Math.max(far, along);
+		}
 	};
-	if (shape.symmetry.kind === "none") {
-		const points = new Map(shape.points.map((point) => [point.id, point]));
-		for (const edge of shape.edges) {
-			const [a, b] = [points.get(edge.a), points.get(edge.b)];
-			if (!a || !b) {
-				continue;
-			}
-			const curve = curveOfEdge(edge, [a.x, a.y], [b.x, b.y]);
-			const steps = edge.handleA || edge.handleB ? 6 : 1;
-			for (let i = 0; i <= steps; i++) {
-				take(pointOnCurve(curve, i / steps));
-			}
+	const points = new Map(shape.points.map((point) => [point.id, point]));
+	for (const edge of shape.edges) {
+		const [a, b] = [points.get(edge.a), points.get(edge.b)];
+		if (!a || !b) {
+			continue;
+		}
+		const curve = curveOfEdge(edge, [a.x, a.y], [b.x, b.y]);
+		const steps = edge.handleA || edge.handleB ? 6 : 1;
+		for (let i = 0; i <= steps; i++) {
+			take(pointOnCurve(curve, i / steps));
 		}
 	}
 	if (near > far) {

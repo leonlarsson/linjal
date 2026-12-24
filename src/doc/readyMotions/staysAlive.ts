@@ -7,6 +7,7 @@ import type { TPaint, TShape, TStrokePaint } from "../schema";
 import { paintOfSurface, topologyOf } from "../topology";
 
 import {
+	bareCopyOf,
 	fadedPaint,
 	frontAcross,
 	glintedPaint,
@@ -144,19 +145,6 @@ const roundThingsOf = (stage: TStage) => ({
 		const count = part.isGroup || shape.symmetry.kind !== "none" ? 0 : turnsAlike(shape);
 		return count > 0 ? [{ part, count }] : [];
 	}),
-});
-
-/** A shape's outline to lay light over it with: nothing of its own shows, and it's no text or linked copy. */
-const bareCopyOf = (shape: TShape): TShape => ({
-	...shape,
-	fill: null,
-	surfaces: {},
-	facets: { ...shape.facets, enabled: false },
-	dots: { ...shape.dots, enabled: false },
-	stamps: { ...shape.stamps, enabled: false },
-	glow: { ...shape.glow, enabled: false },
-	text: null,
-	linkId: null,
 });
 
 /** What most of a shape is painted with: its fill, or the first of its surfaces' own. */
@@ -546,7 +534,12 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 					const { paint } = shape.stroke;
 					// The line dims, so its own colour is the light: that's seen on any page.
 					const dimmed = fadedPaint(paint, 1 - 0.62 * Math.min(stage.amount, 1.4)) as TStrokePaint;
-					stage.change(shape, "stroke.paint", dimmed);
+					if (shape.linkId === null) {
+						stage.change(shape, "stroke.paint", dimmed);
+					} else {
+						// Linked copies share their look but not their keyframes: only the one that's lit dims.
+						stage.setting(shape.id, "stroke.paint", [{ at: 0, value: dimmed }]);
+					}
 					const spark: TShape = {
 						...bareCopyOf(shape),
 						name: `${shape.name} light`,

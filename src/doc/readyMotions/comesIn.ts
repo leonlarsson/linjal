@@ -1,13 +1,21 @@
 import { type IBounds, lerp, type TVec, unionBounds } from "#/lib/math";
 
 import { curveLength, curveOfEdge, isInsidePolygons, pointOnCurve, signedArea } from "../bezier";
-import { localBoundsOf } from "../displayList";
+import { localBoundsOf, symmetryMatrices } from "../displayList";
 import { makePoint, newShape, polylineShape } from "../makers";
 import { mainColorOf } from "../paint";
 import type { TEaseCurve, TPaint, TShape } from "../schema";
 import { indexShape, paintOfSurface, polygonsOfSurface, topologyOf } from "../topology";
 
-import { floodedPaint, frontAcross, isAllPaint, isMesh, paintsOf, wipedPaint } from "./paints";
+import {
+	bareCopyOf,
+	floodedPaint,
+	frontAcross,
+	isAllPaint,
+	isMesh,
+	paintsOf,
+	wipedPaint,
+} from "./paints";
 import type { IPart } from "./parts";
 import { boxOnPage, type ITurn, sizeOnPage, type TStage } from "./stage";
 import { EASE } from "./timing";
@@ -40,13 +48,6 @@ const withinTurn = (part: IPart, { at, span }: ITurn, i: number, share = 0.65): 
 
 const drawIn = (stage: TStage, shape: TShape, turn: ITurn) => {
 	const { at, span } = turn;
-	if (isMesh(shape)) {
-		stage.setting(shape.id, "opacity", [
-			{ at, value: 0, ease: EASE.swing },
-			{ at: at + span, value: shape.opacity },
-		]);
-		return;
-	}
 	const fills = paintsOf(shape).filter((slot) => slot.property !== "stroke.paint");
 	const hasLine = shape.stroke.enabled && shape.stroke.width > 0;
 	const { trimStart, trimEnd } = shape.stroke;
@@ -84,13 +85,6 @@ const drawIn = (stage: TStage, shape: TShape, turn: ITurn) => {
 
 const drawOut = (stage: TStage, shape: TShape, turn: ITurn) => {
 	const { at, span } = turn;
-	if (isMesh(shape)) {
-		stage.setting(shape.id, "opacity", [
-			{ at, value: shape.opacity, ease: EASE.swing },
-			{ at: at + span, value: 0 },
-		]);
-		return;
-	}
 	const fills = paintsOf(shape).filter((slot) => slot.property !== "stroke.paint");
 	const hasLine = shape.stroke.enabled && shape.stroke.width > 0;
 	const { trimStart, trimEnd } = shape.stroke;
@@ -125,6 +119,81 @@ const lineOf = (paint: TPaint): TPaint =>
 	paint.kind === "solid" || paint.kind === "linear" || paint.kind === "radial"
 		? paint
 		: { kind: "solid", color: mainColorOf(paint) };
+
+/** The colour each line of a mesh has a surface of beside it. */
+const colorsBeside = (shape: TShape) => {
+	const colors = new Map<string, string>();
+	for (const { key, boundary } of topologyOf(shape).surfaces) {
+		const paint = paintOfSurface(shape, key);
+		for (const { edgeId } of paint ? boundary : []) {
+			colors.set(edgeId, mainColorOf(paint as TPaint));
+		}
+	}
+	return colors;
+};
+
+/**
+ * A mesh has more colours than can each be flooded in. A copy of its lines draws itself, each line
+ * in the colour beside it, and the mesh comes up as one behind them.
+ */
+const drawMesh = (stage: TStage, shape: TShape, comes: ITurn, goes: ITurn | null) => {
+	const hasLine = shape.stroke.enabled && shape.stroke.width > 0;
+	const width = hasLine ? shape.stroke.width : (hairline(stage) * 0.6) / sizeOnPage(shape);
+	const colors = hasLine ? null : colorsBeside(shape);
+	const bare = bareCopyOf(shape);
+	const lines = stage.addShape(
+		stage.namedAfter(
+			{
+				...bare,
+				name: `${shape.name} lines`,
+				edges: bare.edges.map((edge) => ({
+					...edge,
+					color: colors ? (colors.get(edge.id) ?? null) : edge.color,
+				})),
+				stroke: {
+					...bare.stroke,
+					enabled: true,
+					width,
+					...(colors ? { cap: "round" as const, join: "round" as const } : {}),
+				},
+			},
+			`${stage.nextId()}l`,
+		),
+		shape,
+	);
+	const { opacity, stroke } = shape;
+	const [from, to] = [stroke.trimStart, stroke.trimEnd];
+	stage.setting(lines.id, "stroke.trimEnd", [
+		{ at: comes.at, value: from, ease: EASE.draw },
+		{ at: comes.at + comes.span * 0.72, value: to },
+	]);
+	stage.setting(shape.id, "opacity", [
+		{ at: comes.at + comes.span * 0.36, value: 0, ease: EASE.swing },
+		{ at: comes.at + comes.span * 0.9, value: opacity },
+		...(goes
+			? [
+					{ at: goes.at, value: opacity, ease: EASE.swing },
+					{ at: goes.at + goes.span * 0.5, value: 0 },
+				]
+			: []),
+	]);
+	stage.setting(lines.id, "opacity", [
+		{ at: comes.at + comes.span * 0.76, value: opacity, ease: EASE.swing },
+		{ at: comes.at + comes.span, value: 0 },
+		...(goes
+			? [
+					{ at: goes.at, value: 0, ease: "easeOut" as const },
+					{ at: goes.at + goes.span * 0.25, value: opacity },
+				]
+			: []),
+	]);
+	if (goes) {
+		stage.setting(lines.id, "stroke.trimStart", [
+			{ at: goes.at + goes.span * 0.28, value: from, ease: EASE.glide },
+			{ at: goes.at + goes.span, value: to },
+		]);
+	}
+};
 
 const cornersOf = ({ minX, minY, maxX, maxY }: IBounds): TVec[] => [
 	[minX, minY],
@@ -175,13 +244,17 @@ export const COMING_IN: IReadyMotion[] = [
 		make: (stage) => {
 			for (const part of stage.parts) {
 				part.shapes.forEach((shape, i) => {
-					drawIn(stage, shape, withinTurn(part, stage.comesIn(part), i));
+					const comes = withinTurn(part, stage.comesIn(part), i);
+					const goes = stage.goesOut ? withinTurn(part, stage.goesOutAt(part), i) : null;
+					if (isMesh(shape)) {
+						drawMesh(stage, shape, comes, goes);
+						return;
+					}
+					drawIn(stage, shape, comes);
+					if (goes) {
+						drawOut(stage, shape, goes);
+					}
 				});
-				if (stage.goesOut) {
-					part.shapes.forEach((shape, i) => {
-						drawOut(stage, shape, withinTurn(part, stage.goesOutAt(part), i));
-					});
-				}
 			}
 		},
 	},
@@ -242,7 +315,22 @@ export const COMING_IN: IReadyMotion[] = [
 		order: null,
 		cutsWords: true,
 		make: (stage) => {
-			for (const { parts, box } of rowsOf(stage.parts)) {
+			// What goes along a line is nowhere near a window's edge when it comes: it grows on its line.
+			for (const part of stage.parts.filter(stage.rides)) {
+				const { at, span } = stage.comesIn(part);
+				stage.pose(part, [
+					{ at, scale: 0, ease: EASE.arrive },
+					{ at: at + span, scale: 1 },
+				]);
+				if (stage.goesOut) {
+					const out = stage.goesOutAt(part);
+					stage.pose(part, [
+						{ at: out.at, scale: 1, ease: EASE.leave },
+						{ at: out.at + out.span, scale: 0 },
+					]);
+				}
+			}
+			for (const { parts, box } of rowsOf(stage.parts.filter((part) => !stage.rides(part)))) {
 				const height = box.maxY - box.minY;
 				// What also floats or waves needs room at the window's edge, or it's cut there.
 				const pad =
@@ -878,7 +966,12 @@ export const COMING_IN: IReadyMotion[] = [
 		make: (stage) => {
 			const shapes = stage.parts.flatMap((part) => part.shapes.map((shape) => ({ part, shape })));
 			const spots = shapes.map(({ shape }) => spotsOn(shape));
-			const all = spots.reduce((sum, one) => sum + one.area, 0) || 1;
+			// A mirrored or turned shape has its dots as many times over as it's drawn.
+			const all =
+				spots.reduce(
+					(sum, one, i) => sum + one.area * symmetryMatrices(shapes[i].shape).length,
+					0,
+				) || 1;
 			/** How far apart the dots lie on the page: as close as that many of them can. */
 			const apart = Math.sqrt(all / MOST_DOTS);
 			shapes.forEach(({ part, shape }, i) => {
@@ -904,6 +997,8 @@ export const COMING_IN: IReadyMotion[] = [
 							groupId: shape.groupId,
 							transform: shape.transform,
 							origin: shape.origin,
+							symmetry: shape.symmetry,
+							follow: bareCopyOf(shape).follow,
 							fill: null,
 							opacity: 0,
 							stroke: { ...newShape().stroke, enabled: false },

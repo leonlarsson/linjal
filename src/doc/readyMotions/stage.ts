@@ -12,6 +12,7 @@ import {
 
 import { readProperty } from "../animatable";
 import { localBoundsOf } from "../displayList";
+import { pathOfGroup } from "../groups";
 import { linkedWith } from "../links";
 import { makeGroup, polylineShape } from "../makers";
 import type {
@@ -389,6 +390,14 @@ export const makeStage = (
 		});
 	};
 
+	/** Whether a part goes along a line, so it's somewhere else than where it was measured. */
+	const rides = (part: IPart) =>
+		part.shapes.some(
+			(shape) =>
+				shape.follow !== null ||
+				pathOfGroup(given, shape.groupId).some((group) => group.follow !== null),
+		);
+
 	// ---- Writing it down ----
 
 	const asKeys = (keys: IMotionKey<TKeyValue>[]): TKeyframe[] => {
@@ -605,6 +614,7 @@ export const makeStage = (
 		addShape,
 		goAlong,
 		hideOutside,
+		rides,
 		nextId,
 		namedAfter,
 		finish,

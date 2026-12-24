@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import { buildDisplayList } from "../displayList";
 import { tidyGroups } from "../groups";
 import { ellipseShape, makeGroup, newDoc, polylineShape, rectShape } from "../makers";
-import { ReadyMotionSchema, type TDoc, TextSchema, type TShape } from "../schema";
+import { FollowSchema, ReadyMotionSchema, type TDoc, TextSchema, type TShape } from "../schema";
 import { displayListToSvg } from "../svg";
 
 import { withWordsInStep } from "./keepUp";
+import { frontAcross } from "./paints";
 
 import {
 	isChangedByHand,
@@ -32,6 +33,18 @@ const disc = (x: number, y: number, radius: number, color: string): TShape => ({
 const drawing = (shapes: TShape[], groups: TDoc["groups"] = []) =>
 	newDoc({ width: 400, height: 300, shapes, groups });
 
+const flower: TShape = {
+	...ellipseShape(120, 90, 20, 45),
+	fill: paint("#2a9d8f"),
+	stroke: NO_LINE,
+	origin: [120, 150],
+	symmetry: { kind: "radial", copyCount: 6, isMirrored: false },
+};
+const orbit = ellipseShape(300, 150, 70, 60);
+const bee: TShape = {
+	...disc(300, 150, 8, "#ffd166"),
+	follow: FollowSchema.parse({ lineId: orbit.id }),
+};
 const word = makeGroup("Word");
 const house = makeGroup("House");
 const DRAWINGS: Record<string, TDoc> = {
@@ -90,6 +103,7 @@ const DRAWINGS: Record<string, TDoc> = {
 		],
 		[house],
 	),
+	"what repeats and what rides": drawing([flower, orbit, bee]),
 	"one shape": drawing([disc(200, 150, 90, "#7a5cff")]),
 };
 
@@ -206,6 +220,14 @@ describe("ready-made motions", () => {
 		const moved = withReadyMotions(animated, [motionOf("drop")]);
 		expect(moved.animation.tracks).toContainEqual(own);
 		expect(withoutReadyMotions(moved)).toEqual(animated);
+	});
+
+	it("sees what repeats and what rides where it's drawn, not where it's kept", () => {
+		// Light passes over every petal: the one drawn ends at 140, the one turned farthest right at 212.
+		expect(frontAcross([flower], 0, 10).to).toBeCloseTo(212.2, 1);
+		const moved = withReadyMotions(DRAWINGS["what repeats and what rides"], [motionOf("rise")]);
+		const { groups } = buildDisplayList(moved, moved.animation.duration / 2);
+		expect(groups.find(({ id }) => id === bee.id)?.clips ?? []).toEqual([]);
 	});
 
 	it("has nothing to say, and doesn't fail, where there's nothing to move", () => {
