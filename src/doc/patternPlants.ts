@@ -202,6 +202,8 @@ interface IGrowing {
 	/** Bare places get cut sprigs of their own, not twigs from what's there. */
 	isCut: boolean;
 	lushness: number;
+	/** How high up anything may reach, for plants that stand whole in the picture. */
+	sky: number;
 	/** How many flowers have opened, and where their views start from: each looks another way. */
 	opened: { count: number; from: number };
 }
@@ -551,7 +553,8 @@ const withBud = (growing: IGrowing, stem: IStem, { at, r }: IRound, side: 1 | -1
 		const way = heading + one * 1.15;
 		const far = r + size * 1.5;
 		const to: TVec = [at[0] + Math.cos(way) * far, at[1] + Math.sin(way) * far];
-		if (pressOf(growing, [{ at: to, r: size }], []) > 0.1) {
+		const isIn = to[1] - size * 1.4 > growing.sky;
+		if (!isIn || pressOf(growing, [{ at: to, r: size }], []) > 0.1) {
 			continue;
 		}
 		const twig = twigTo(growing, stem, spot, to, {
@@ -670,14 +673,18 @@ const sprigIn = (growing: IGrowing, at: TVec, reach: number) => {
 const seedOf = ({ options: { seed }, unit }: IGrowing, [x, y]: TVec) =>
 	Math.round((x / unit) * 900) * 73856093 + Math.round((y / unit) * 900) * 19349663 + seed * 7919;
 
-/** How wide a bare place may stay, as a share of a leaf, from an empty picture to a full one. */
-const BARE_LEFT: [number, number] = [1.5, 0.17];
+/**
+ * How wide a bare place may stay, as a share of a leaf, by how full it is. Even the emptiest has
+ * something wherever a whole plant would fit, or a large one leaves holes.
+ */
+const bareLeft = (fullness: number) =>
+	fullness < 0.6 ? 0.8 * (0.406 / 0.8) ** (fullness / 0.6) : 1.5 * (0.17 / 1.5) ** fullness;
 const MOST_TRIES = 900;
 
 /** Twigs into the widest bare places, the widest first, until none is wider than the fullness leaves. */
 const filled = (growing: IGrowing) => {
 	const { own, room, unit, garden, isCut } = growing;
-	const enough = unit * BARE_LEFT[0] * (BARE_LEFT[1] / BARE_LEFT[0]) ** own.fullness;
+	const enough = unit * bareLeft(own.fullness);
 	for (let tried = 0; tried < MOST_TRIES && garden.things.length < MOST_THINGS; tried++) {
 		const { at, reach } = room.barest();
 		if (reach < enough) {
@@ -917,6 +924,19 @@ const scattered: TLay = (growing) => {
 	}
 };
 
+/**
+ * How far what a stem ends in reaches past its tip, as a share of a leaf, for the largest it could
+ * be: a spike or an umbel stands up from there, a flower lies round it.
+ */
+const headOf = ({ flowers }: TSpecies) =>
+	Math.max(
+		0.2,
+		...flowers.map(
+			({ form, sizeScale }) =>
+				0.62 * sizeScale * (form === "spike" ? 2.3 : form === "umbel" ? 1.3 : 1.05),
+		),
+	);
+
 /** Plants rising from the foot, the tall ones first, thinning out towards the sky. */
 const meadow: TLay = (growing) => {
 	const { options, own, unit, random } = growing;
@@ -929,11 +949,15 @@ const meadow: TLay = (growing) => {
 		const x = box.minX + ((i + 0.5 + (throws[1] - 0.5) * stray) / count) * width;
 		// Every third or so stands tall, the others fill in under it.
 		const rank = [1, 0.5, 0.72][i % 3];
-		const tall = height * lerp(0.3, 0.86, rank * lerp(1 - 0.5 * stray, 1, throws[2]));
+		const scale = lerp(0.62, 1, throws[4]) * lerp(0.85, 1, rank);
+		// Low enough to keep its flower in the picture.
+		const tall = Math.min(
+			height * lerp(0.3, 0.86, rank * lerp(1 - 0.5 * stray, 1, throws[2])),
+			height - unit * scale * 1.1 * headOf(species),
+		);
 		const lean = (throws[3] - 0.5) * tall * 0.5 * species.arch * (0.5 + stray);
 		const root: TVec = [x, box.maxY + unit * 0.3];
 		const tip: TVec = [x + lean, box.maxY - tall];
-		const scale = lerp(0.62, 1, throws[4]) * lerp(0.85, 1, rank);
 		const from = throws[5] * 0.4;
 		return stemBetween(growing, root, tip, -Math.sign(lean) * species.arch * 0.35, {
 			...{ species, scale, from },
@@ -1343,6 +1367,8 @@ interface IStyle {
 	goesRound?: boolean;
 	/** Bare places get cut sprigs of their own, not twigs from what's there. */
 	isCut?: boolean;
+	/** Its plants stand whole in the picture, none cut off by its upper edge. */
+	isWhole?: boolean;
 	/** How much more than elsewhere its leaves may lie over each other, and how much closer they sit. */
 	lushness?: number;
 	/** How far a place is inside where its plants may grow, for one that leaves some of the picture free. */
@@ -1356,6 +1382,7 @@ const STYLES: Record<string, IStyle> = {
 	scattered: { lay: scattered, goesRound: true, isCut: true },
 	meadow: {
 		lay: meadow,
+		isWhole: true,
 		allowed: ({ box, seed }, unit) => {
 			const high = heightOf(box);
 			return ([x, y]) => {
@@ -1395,6 +1422,7 @@ const STYLES: Record<string, IStyle> = {
 	},
 	pressed: {
 		lay: pressed,
+		isWhole: true,
 		// It stands alone: nothing is put in round it but what's its own.
 		allowed: () => () => 0,
 	},
@@ -1426,6 +1454,7 @@ const gardenGrown = (options: TPatternOptions, wrap: IWrap | undefined): IGarden
 		round,
 		isCut: style.isCut ?? false,
 		lushness: style.lushness ?? 1,
+		sky: style.isWhole ? box.minY : Number.NEGATIVE_INFINITY,
 		opened: { count: 0, from: (seed * 0.377) % 1 },
 		room: roomIn(box, unit, style.goesRound ? round : null, style.allowed?.(options, unit)),
 		random: seededRandom(seed * 7919 + 101),
@@ -1441,7 +1470,10 @@ const gardenGrown = (options: TPatternOptions, wrap: IWrap | undefined): IGarden
 		];
 		const stem = stemBetween(growing, root, tip, plant.arch, { species, scale: plant.sizeScale });
 		planted(alone, stem);
-		withEnd(alone, stem, { radius: unit * plant.sizeScale, blooms: 9, isLeading: true });
+		// In a picture with a sky its flower stays in it: no larger than the room over its tip.
+		const over = ((tip[1] - growing.sky) * 0.62) / headOf(species);
+		const radius = Math.min(unit * plant.sizeScale, Math.max(over, unit * 0.3));
+		withEnd(alone, stem, { radius, blooms: 9, isLeading: true });
 		withLeaves(alone, stem, 0.1, 0.9);
 	}
 	style.lay(growing);

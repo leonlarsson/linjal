@@ -1290,7 +1290,7 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 							<PickRow
 								name={name}
 								sample={sampleOf(item)}
-								text={`${place + 1}: ${nameOf(item)} · ${textOf(item)}`}
+								text={`${place + 1}: ${[nameOf(item), textOf(item)].filter(Boolean).join(" · ")}`}
 								isPicked={item === picked}
 								onPick={() => setPickedId(item.id)}
 								onRemove={
@@ -1536,7 +1536,10 @@ const SpeciesRows = ({
 			itemSettings={SPECIES_SETTINGS}
 			hint="One more plant that grows here, among the others."
 			nameOf={speciesNameOf}
-			textOf={({ share }) => `${inPercent(share)}% share`}
+			// All as often as each other, there's nothing to say about it.
+			textOf={({ share }) =>
+				species.some((one) => one.share !== share) ? `${inPercent(share)}%` : ""
+			}
 			sampleOf={(one) => <SpeciesSample species={one} colors={colors} />}
 			onItemsChange={(next) =>
 				rest.onChange({

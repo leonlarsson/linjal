@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { lightnessOf } from "#/lib/color";
 
+import { NOTHING_HELD, withHeld } from "./patternHolds";
 import { placedListsOf, speciesListOf } from "./patternOwnSettings";
 import { inksOf } from "./patternPlantInks";
 import { gardenOf } from "./patternPlants";
@@ -11,6 +12,7 @@ import {
 	makePattern,
 	PATTERN_COLOR_SETS,
 	patternKindOf,
+	randomPattern,
 	startingSettingsOf,
 	type TPatternOptions,
 	withKind,
@@ -101,6 +103,26 @@ describe("a Botanical pattern", () => {
 		expect(taken.colors).toEqual(colorSetsFor("botanical")[0].colors);
 		expect(withKind(taken, "botanical").colors).toBe(taken.colors);
 		expect(withKind(taken, "squares").colors).toEqual(colors);
+	});
+
+	it("leaves held colors as they are when it's thrown, though its throws have colors of their own", () => {
+		const { colors } = PATTERN_COLOR_SETS[0];
+		const thrown = randomPattern(1, "botanical");
+		const held = { ...NOTHING_HELD, colors: true };
+		expect(withHeld({ ...DEFAULT_PATTERN, colors }, thrown, held).colors).toEqual(colors);
+		const taken = withKind({ ...DEFAULT_PATTERN, colors }, "botanical");
+		const remixed = withHeld(taken, thrown, held);
+		expect(remixed.colors).toEqual(taken.colors);
+		expect(withKind(remixed, "squares").colors).toEqual(colors);
+	});
+
+	it("keeps a meadow's flowers in the picture", () => {
+		for (const seed of [1, 2, 3]) {
+			const { things } = gardenOf(optionsOf({ variant: "meadow", seed }), undefined);
+			const heads = things.filter(({ kind }) => kind === "flower");
+			const top = Math.min(...heads.flatMap(({ rounds }) => rounds.map(({ at, r }) => at[1] - r)));
+			expect(top).toBeGreaterThan(BOX.minY - 4);
+		}
 	});
 
 	it("draws any plant or species that's left when the first is taken away", () => {
