@@ -405,6 +405,9 @@ export const NOT_LENGTHS = {
 	document: [
 		"animation.duration",
 		"animation.framesPerSecond",
+	"animation.readyMotions.*.amount",
+	"animation.readyMotions.*.length",
+	"animation.readyMotions.*.startTime",
 		"animation.tracks.*.keys.*.time",
 		"animation.tracks.*.keys.*.easeCurve.*",
 		// What a keyframe holds is measured as its track's setting is: `scaledTrack()`.
