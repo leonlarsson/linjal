@@ -1,7 +1,7 @@
 /* As wide with either word, so the scrub bar beside it holds still. */
 .toggle {
 	flex: none;
-	width: 78px;
+	width: 74px;
 }
 
 .scrub {

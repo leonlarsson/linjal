@@ -55,7 +55,7 @@ export const PlayBar = ({
 			{/* With its word, since what moves mostly waits for it. */}
 			<span className={styles.toggle}>
 				<Tooltip label={isPlaying ? "Pause" : "Play"} shortcut={hasShortcut ? "Space" : undefined}>
-					<Button block icon={isPlaying ? "pause" : "play"} onClick={toggle}>
+					<Button block size="sm" icon={isPlaying ? "pause" : "play"} onClick={toggle}>
 						{isPlaying ? "Pause" : "Play"}
 					</Button>
 				</Tooltip>
