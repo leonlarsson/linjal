@@ -72,6 +72,7 @@ import {
 	editedShape,
 	editor,
 	enteredGroupOf,
+	type IEditorState,
 	NO_SELECTION,
 	selectedShapes,
 	shapeById,
@@ -434,6 +435,17 @@ export const pasteClipboard = () => {
 	if (state.tool !== "select") {
 		state.setTool("select");
 	}
+};
+
+/** Whether an arrow key has something to move with the tool in hand (`nudge()`). */
+export const canNudge = (state: IEditorState) => {
+	if (state.tool !== "select" && state.tool !== "edit") {
+		return false;
+	}
+	const editing = editedShape(state);
+	return editing
+		? pointsOfSelection(editing, state.selection).size > 0
+		: unlocked(selectedShapes(state)).length > 0;
 };
 
 /** Moves what's selected by a step: points while editing, else shapes. */

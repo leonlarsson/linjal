@@ -1,8 +1,10 @@
 import { Slider } from "@base-ui/react/slider";
-import { type CSSProperties, type PointerEvent, useState } from "react";
+import { type CSSProperties, type PointerEvent, useRef, useState } from "react";
 
 import { contrastOn, hsvToRgb, type IHsv, parseColor, rgbToHsv, toHex } from "#/lib/color";
 import { clamp } from "#/lib/math";
+
+import { useArrows } from "../useArrows";
 
 import { ColorSwatch } from "./ColorSwatch";
 import { DraftInput } from "./DraftInput";
@@ -82,6 +84,19 @@ export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) =>
 		});
 	};
 
+	const thumb = useRef<HTMLSpanElement>(null);
+	useArrows(thumb, {
+		name: "Move color",
+		onMove: (dx, dy) =>
+			change({
+				...hsva,
+				s: clamp(hsva.s + dx / 100, 0, 1),
+				v: clamp(hsva.v - dy / 100, 0, 1),
+			}),
+	});
+	const saturation = Math.round(hsva.s * 100);
+	const brightness = Math.round(hsva.v * 100);
+
 	const hex = fromHsva(hsva);
 	const opaque = toHex(hsvToRgb(hsva));
 	const pureHue = toHex(hsvToRgb({ h: hsva.h, s: 1, v: 1 }));
@@ -105,8 +120,18 @@ export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) =>
 					}
 				}}
 			>
+				{/* Two sliders in one: left and right for one, up and down for the other. */}
 				<span
+					ref={thumb}
 					className={styles.pickerSquareThumb}
+					role="slider"
+					tabIndex={0}
+					aria-label="Saturation and brightness"
+					aria-valuemin={0}
+					aria-valuemax={100}
+					aria-valuenow={saturation}
+					aria-valuetext={`Saturation ${saturation}%, brightness ${brightness}%`}
+					aria-description="Left and right change the saturation, up and down the brightness."
 					style={{
 						left: `${hsva.s * 100}%`,
 						top: `${(1 - hsva.v) * 100}%`,

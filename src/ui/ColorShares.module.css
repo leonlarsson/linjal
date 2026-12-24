@@ -73,6 +73,8 @@
 	outline: 0;
 }
 
+/* Between two colors of any kind: a dark line round the light one. */
 .divider:focus-visible::after {
-	background: var(--accent);
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 0;
 }

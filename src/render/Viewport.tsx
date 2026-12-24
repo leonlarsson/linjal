@@ -46,6 +46,7 @@ import { withPictures } from "./patternPlayer";
 import { Rulers } from "./Rulers";
 import { drawSymmetryGuides } from "./symmetryGuides";
 import { canvasTokens } from "./tokens";
+import { useCanvasKeys } from "./useCanvasKeys";
 
 import styles from "./Viewport.module.css";
 
@@ -709,12 +710,47 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		playOnAfterPress();
 	};
 
+	const crosshair = useCanvasKeys({
+		canvas,
+		isViewOnly,
+		press: (pointer) => {
+			const state = useEditor.getState();
+			gesture.current.isDown = true;
+			holdForPress(state);
+			settle.current();
+			toolOf(state.tool).onDown?.(pointer);
+		},
+		move: (pointer) => toolOf(useEditor.getState().tool).onMove?.(pointer, gesture.current.isDown),
+		letGo: (pointer) => {
+			gesture.current.isDown = false;
+			toolOf(useEditor.getState().tool).onUp?.(pointer);
+			playOnAfterPress();
+		},
+		cancel: () => {
+			gesture.current.isDown = false;
+			toolOf(useEditor.getState().tool).onCancel?.();
+			playOnAfterPress();
+		},
+	});
+	const name = useEditor((s) => s.doc.name);
+
 	return (
 		<div className={styles.withRulers} data-rulers={showsRulers || undefined}>
-			<div ref={frame} className={styles.frame}>
+			<div ref={frame} className={styles.frame} data-holds-canvas="">
 				<canvas
 					ref={canvas}
 					className={styles.canvas}
+					// Its keys are its own (`useCanvasKeys`), so a screen reader hands them on.
+					role={isViewOnly ? "img" : "application"}
+					aria-label={isViewOnly ? name : "Canvas"}
+					aria-description={
+						isViewOnly
+							? "The arrow keys move the view."
+							: "The arrow keys move a crosshair, or what's selected. Enter clicks, Shift+Enter starts a drag and Enter ends it. F6 goes to the next panel."
+					}
+					tabIndex={0}
+					// A press works the tool and leaves the keyboard to the shortcuts.
+					onMouseDown={(event) => event.preventDefault()}
 					onPointerDown={onPointerDown}
 					onPointerMove={onPointerMove}
 					onPointerUp={onPointerUp}
@@ -729,6 +765,14 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 						onContextMenu({ x: event.clientX, y: event.clientY });
 					}}
 				/>
+
+				{crosshair && (
+					<span
+						className={styles.crosshair}
+						data-holding={crosshair.isHolding || undefined}
+						style={{ left: crosshair.at[0], top: crosshair.at[1] }}
+					/>
+				)}
 			</div>
 
 			{/* After the canvas in the page, so the canvas stays the first one; the grid places them. */}

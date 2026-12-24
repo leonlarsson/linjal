@@ -77,9 +77,13 @@
 	bottom: 0;
 }
 
-.handle:hover::after,
-.handle:focus-visible::after {
+.handle:hover::after {
 	opacity: 0.55;
+}
+
+.handle:focus-visible::after {
+	background: var(--focus-ring);
+	opacity: 1;
 }
 
 .handle[data-dragging]::after {

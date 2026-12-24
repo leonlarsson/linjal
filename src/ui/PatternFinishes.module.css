@@ -41,9 +41,13 @@
 	font-weight: 600;
 }
 
-.look[aria-pressed="true"] .picture,
-.look:focus-visible .picture {
+.look[aria-pressed="true"] .picture {
 	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.look:focus-visible .picture {
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 1px;
 }
 

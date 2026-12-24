@@ -157,6 +157,11 @@
 	padding: 3px 3px 5px;
 }
 
+/* A column of settings has a header and a footer pinned in it: the keyboard's place stops clear of them. */
+.popup[data-column] .body {
+	scroll-padding-block: 48px;
+}
+
 .popup[data-pictured] .body {
 	flex: 1;
 }

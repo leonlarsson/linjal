@@ -27,12 +27,7 @@ const DocumentTile = ({ kept, onChange }: IDocumentTileProps) => {
 	const shape = Math.min(Math.max(kept.width / kept.height, NARROWEST), WIDEST);
 	return (
 		<li className={styles.item} style={{ "--shape": shape } as CSSProperties}>
-			<button
-				type="button"
-				className={styles.tile}
-				aria-label={`Open ${name}, changed ${changed}`}
-				onClick={() => void openKeptDoc(id)}
-			>
+			<button type="button" className={styles.tile} onClick={() => void openKeptDoc(id)}>
 				<span className={styles.picture} style={{ background: ground ?? undefined }}>
 					<DocThumbnail docId={id} changedAt={changedAt} />
 				</span>
@@ -106,6 +101,8 @@ export const OtherDocuments = ({ last, others, onChange }: IOtherDocumentsProps)
 					if (tile instanceof HTMLElement && first instanceof HTMLElement) {
 						if (tile.offsetTop > first.offsetTop) {
 							setShowsAll(true);
+							// The browser brought it into view while it was still cut off.
+							requestAnimationFrame(() => tile.scrollIntoView({ block: "nearest" }));
 						}
 					}
 				}}

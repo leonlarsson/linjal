@@ -21,3 +21,15 @@
 	border-radius: var(--radius-sm);
 	background: var(--bg);
 }
+
+/* A narrow window: one column, the text under its settings. */
+@media (max-width: 900px) {
+	.layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.preview {
+		width: 100%;
+		object-fit: contain;
+	}
+}

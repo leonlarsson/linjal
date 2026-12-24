@@ -171,6 +171,8 @@ export interface IPreferences {
 	 * browser can. Off, Save always downloads a copy.
 	 */
 	savesToSameFile: boolean;
+	/** Shortcuts that are one key alone (V, K, ?) work. Off, only those with Ctrl, Alt or a named key do. */
+	usesSingleKeys: boolean;
 }
 
 /** The panels' sizes before anyone drags them, and what a double-click on an edge goes back to. */
@@ -205,6 +207,7 @@ export const DEFAULT_PREFERENCES: IPreferences = {
 	newKeyEase: "easeInOut",
 	opensNewOnStart: false,
 	savesToSameFile: true,
+	usesSingleKeys: true,
 };
 
 export interface IPreview {

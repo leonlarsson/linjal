@@ -106,6 +106,7 @@ export const ToolRail = () => {
 			ref={rail}
 			className={styles.rail}
 			aria-label="Tools"
+			data-part=""
 			data-tight={isTight || undefined}
 			style={{ "--rail-rows": rowCount } as CSSProperties}
 		>

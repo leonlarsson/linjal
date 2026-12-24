@@ -8,12 +8,13 @@
 }
 
 a.brand {
+	min-height: 24px;
 	text-decoration: none;
 }
 
 a.brand:focus-visible {
 	border-radius: var(--radius-sm);
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 2px;
 }
 

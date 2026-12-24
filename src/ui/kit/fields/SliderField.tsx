@@ -1,16 +1,41 @@
 import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
 import { Slider } from "@base-ui/react/slider";
-import { type CSSProperties, type ReactNode, useId } from "react";
+import { type ComponentProps, type CSSProperties, type ReactNode, useId } from "react";
 
 import { clamp } from "#/lib/math";
 
 import { useFieldFilter, useFieldName } from "../PanelFilter";
 
+import { useDescription } from "./description";
 import { FieldLabel } from "./FieldLabel";
 import { FieldLayout } from "./FieldLayout";
 import { NUMBER_FORMAT, NUMBER_LOCALE, NumberBox, ScrubCursor } from "./NumberBox";
 
 import styles from "./Fields.module.css";
+
+/** What a slider is set to, as it's read out: its number and its unit. */
+const valueTextWith = (suffix: string | undefined) =>
+	suffix
+		? (_: string, value: number) => `${value}${suffix === "%" ? "" : " "}${suffix}`
+		: undefined;
+
+/** A slider's handle, which says what its field is for. */
+const Thumb = (props: ComponentProps<typeof Slider.Thumb>) => {
+	const id = useId();
+	const description = useDescription();
+	return (
+		<>
+			<Slider.Thumb
+				{...props}
+				className={styles.sliderThumb}
+				aria-describedby={description ? id : undefined}
+			/>
+
+			{/* It takes no description but by id. */}
+			{description && <span id={id} role="note" aria-label={description} hidden />}
+		</>
+	);
+};
 
 interface ISliderFieldProps {
 	label: string;
@@ -90,7 +115,7 @@ export const SliderField = ({
 							<Slider.Track className={styles.sliderTrack}>
 								<Slider.Indicator className={styles.sliderIndicator} />
 
-								<Slider.Thumb className={styles.sliderThumb} aria-label={name} />
+								<Thumb aria-label={name} getAriaValueText={valueTextWith(suffix)} />
 							</Slider.Track>
 						</Slider.Control>
 					</Slider.Root>
@@ -151,8 +176,7 @@ export const BetweenField = ({ from, to, value, onChange, disabled, hint }: IBet
 					>
 						<Slider.Control className={styles.sliderControl}>
 							<Slider.Track className={styles.sliderTrack}>
-								<Slider.Thumb
-									className={styles.sliderThumb}
+								<Thumb
 									aria-label={name}
 									getAriaValueText={() => `${percent}% ${to.toLowerCase()}`}
 								/>

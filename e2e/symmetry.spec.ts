@@ -235,7 +235,7 @@ test("it's switched on and off from the Object menu, and the status bar says it'
 test("the center is moved on the canvas, and lines go round it from then on", async ({ page }) => {
 	await openBlank(page);
 	await page.keyboard.press("Shift+S");
-	await page.getByRole("button", { name: "Symmetry type" }).click();
+	await page.getByRole("button", { name: /^Symmetry type, / }).click();
 	await page.getByRole("menuitemradio", { name: "Radial" }).click();
 	await page.getByRole("button", { name: "Move center" }).click();
 	const { x, y } = await onCanvas(page, [250, 300]);
@@ -386,10 +386,10 @@ test("a finger draws it as a mouse does, and all its settings fit on a phone", a
 	await openBlank(page);
 	await act(page, (s) => s.setTool("grid"));
 	await page.getByLabel("Symmetry", { exact: true }).first().click();
-	for (const name of ["Symmetry type", "Line colors", "Glow", "Spin", "Move center"]) {
+	for (const name of [/^Symmetry type, /, "Line colors", "Glow", "Spin", "Move center"]) {
 		const box = await page.getByRole("button", { name, exact: true }).first().boundingBox();
-		expect(box?.x ?? -1, name).toBeGreaterThanOrEqual(0);
-		expect((box?.x ?? 0) + (box?.width ?? 0), name).toBeLessThanOrEqual(390);
+		expect(box?.x ?? -1, String(name)).toBeGreaterThanOrEqual(0);
+		expect((box?.x ?? 0) + (box?.width ?? 0), String(name)).toBeLessThanOrEqual(390);
 	}
 	await act(page, (s) => s.setTool("pencil"));
 	await page.waitForTimeout(200);

@@ -206,6 +206,35 @@ const StartChapter = () => (
 			</ul>
 		</Topic>
 
+		<Topic title="With the keyboard alone">
+			<ul>
+				<li>
+					<Kbd>Tab</Kbd> goes from control to control, and <Kbd>F6</Kbd> from one part of the window
+					to the next: the tools, the canvas, the layers, the timeline.
+				</li>
+
+				<li>
+					On the canvas the arrow keys move a crosshair (ten times as far with <Kbd>Shift</Kbd>) and{" "}
+					<Kbd>Enter</Kbd> clicks there. <Kbd>Shift+Enter</Kbd> holds the button down for a drag,
+					until <Kbd>Enter</Kbd> lets go.
+				</li>
+
+				<li>
+					With a shape selected, the arrow keys move it and <Kbd>Enter</Kbd> goes to its points.
+				</li>
+
+				<li>
+					A handle that's dragged (a color's place in the picker, a row's grip, a keyframe) moves
+					with the arrow keys too.
+				</li>
+
+				<li>
+					If letters pressed alone get in the way, turn off <b>Single-key shortcuts</b> under{" "}
+					<b>Edit → Preferences</b>.
+				</li>
+			</ul>
+		</Topic>
+
 		<Topic title="Saving and templates">
 			<p>
 				The document is saved in this browser as you work. <b>File → Save</b> saves it to a file you

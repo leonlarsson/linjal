@@ -66,8 +66,10 @@
 	content: "";
 }
 
+/* On the tile's own ground, which can be any color: a light line and a dark one inside it. */
 .link:focus-visible::after {
-	border-color: var(--accent);
+	border: 3px solid var(--focus-ring);
+	box-shadow: inset 0 0 0 2px var(--divider);
 }
 
 /* ------------------------------------------------------------ what's in one */

@@ -9,7 +9,7 @@ import { type ISettingsPage, SettingsDialog } from "./kit";
 type TKey = keyof IPreferences;
 
 /** The preferences on each page, for resetting a page. */
-const START: TKey[] = ["opensNewOnStart", "savesToSameFile"];
+const START: TKey[] = ["opensNewOnStart", "savesToSameFile", "usesSingleKeys"];
 const CANVAS: TKey[] = [
 	"showsGrid",
 	"gridSize",
@@ -146,6 +146,17 @@ export const PreferencesDialog = () => {
 							"Save to the same file",
 							"Save writes back to the file a document was opened from or last saved to, in browsers that can write to files. Off, Save always downloads a copy.",
 							"save file download copy overwrite disk ctrl+s",
+						),
+					],
+				},
+				{
+					title: "Keyboard",
+					rows: [
+						toggle(
+							"usesSingleKeys",
+							"Single-key shortcuts",
+							"One key alone picks a tool or runs a command, as V and K do. Off, only shortcuts with Ctrl, Alt or a key such as Delete work.",
+							"keyboard shortcuts letters accessibility speech voice typing",
 						),
 					],
 				},

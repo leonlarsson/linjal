@@ -18,7 +18,15 @@ import { useEditor } from "#/editor/store";
 import { notify } from "#/editor/toasts";
 import { clamp } from "#/lib/math";
 
-import { Button, ColorPicker, Dialog, IconButton, NumberField, SliderField } from "./kit";
+import {
+	Button,
+	ColorPicker,
+	Dialog,
+	IconButton,
+	NumberField,
+	SliderField,
+	useKeepsFocus,
+} from "./kit";
 
 import styles from "./GradientEditor.module.css";
 
@@ -94,6 +102,7 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 	const area = useRef<HTMLDivElement>(null);
 	const track = useRef<HTMLDivElement>(null);
 	const list = useRef<HTMLDivElement>(null);
+	useKeepsFocus(list, "[data-row]");
 	const [width, setWidth] = useState(0);
 
 	useEffect(() => {
@@ -400,7 +409,14 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 		);
 
 	return (
-		<div ref={body} className={styles.editor} tabIndex={-1} data-gradient-editor="">
+		<section
+			ref={body}
+			className={styles.editor}
+			tabIndex={-1}
+			aria-label="Stops"
+			aria-description="Up and down go to another stop, left and right move it, Delete removes it."
+			data-gradient-editor=""
+		>
 			<div className={styles.toolbar}>
 				<IconButton
 					icon="minus"
@@ -549,6 +565,8 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 								type="button"
 								className={styles.row}
 								data-row={i}
+								aria-label={`Stop ${r + 1} ${stops[i].color} ${percent(stops[i].offset)}`}
+								aria-pressed={pickedSet.has(i)}
 								data-picked={pickedSet.has(i) || undefined}
 								data-primary={i === primary || undefined}
 								onClick={(event) => {
@@ -664,7 +682,7 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 					)}
 				</div>
 			</div>
-		</div>
+		</section>
 	);
 };
 

@@ -77,6 +77,33 @@ test("a line drawn on the start page becomes heat maps, and opens in the editor 
 	expect(await read(page, (s) => [s.isHome, s.doc.name])).toEqual([false, name]);
 });
 
+test("what turns by itself in the place to draw can be paused, and turned again", async ({
+	page,
+}) => {
+	await openEditor(page, "/", true);
+	const turning = () =>
+		page.evaluate(
+			() => document.getAnimations().filter((one) => one.playState === "running").length,
+		);
+	const pause = page.getByRole("button", { name: "Pause", exact: true });
+	const play = page.getByRole("button", { name: "Play", exact: true });
+	await drawLine(page);
+	await expect.poll(turning).toBeGreaterThan(0);
+	await pause.click();
+	await expect.poll(turning).toBe(0);
+	await play.click();
+	await expect.poll(turning).toBeGreaterThan(0);
+	// Come to rest by itself, it can go once more.
+	await page.evaluate(() => {
+		for (const one of document.getAnimations()) {
+			one.finish();
+		}
+	});
+	await play.click();
+	await expect(pause).toBeVisible();
+	await expect.poll(turning).toBeGreaterThan(0);
+});
+
 test("a pattern on the start page opens in the pattern generator", async ({ page }) => {
 	await openEditor(page, "/", true);
 	await page.getByRole("link", { name: "Open Contours in pattern generator" }).click();
@@ -105,7 +132,7 @@ test("the start page shows the last document first, and the next one once it's d
 	const last = page.getByRole("region", { name: "Your last document" });
 	const others = page.getByRole("region", { name: "Other documents" });
 	await expect(last.getByRole("heading", { level: 1 })).toHaveText("Newer");
-	await expect(others.getByRole("button", { name: /^Open Older/ })).toBeVisible();
+	await expect(others.getByRole("button", { name: /^Older/ })).toBeVisible();
 	await last.getByRole("button", { name: "More for Newer" }).click();
 	await page.getByRole("menuitem", { name: "Delete…" }).click();
 	await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();

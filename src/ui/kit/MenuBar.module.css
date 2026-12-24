@@ -34,7 +34,7 @@
 
 /* Focus is an outline, so a closed menu that keeps focus doesn't look open. */
 .trigger:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: -1px;
 }
 

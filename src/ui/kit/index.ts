@@ -37,6 +37,12 @@ export {
 	TextField,
 	VectorField,
 } from "./fields";
+export {
+	focusablesIn,
+	pressWithoutFocus,
+	releaseFocusAfterPointerClick,
+	useKeepsFocus,
+} from "./focus";
 export { Icon, type TIconName } from "./Icon";
 export { Kbd, keysText } from "./Kbd";
 export {
@@ -71,5 +77,7 @@ export { type ISettingsPage, SettingsDialog } from "./SettingsDialog";
 export { TabPanel, Tabs } from "./Tabs";
 export { Toaster } from "./Toaster";
 export { Tooltip, TooltipProvider } from "./Tooltip";
+export { Unseen } from "./Unseen";
+export { useArrows } from "./useArrows";
 export { DONE_MS, useDone } from "./useDone";
 export { ZoomControls } from "./ZoomControls";

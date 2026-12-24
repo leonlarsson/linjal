@@ -1,4 +1,4 @@
-import { type Ref, useEffect, useImperativeHandle, useMemo, useRef } from "react";
+import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 
 import type { ISize } from "#/doc/artboard";
 import { symmetryMatrices } from "#/doc/displayList";
@@ -22,6 +22,7 @@ import { type IInkLook, inkOn, type TInk } from "#/render/ink";
 import { type ILinesRequest, linesPicture } from "#/render/linesPicture";
 import { type IPictureMaker, startPictureMaker } from "#/render/pictureMaker";
 
+import { IconButton } from "../kit";
 import { useMediaQuery } from "../useMediaQuery";
 
 import { usePen } from "./usePen";
@@ -128,7 +129,10 @@ export const Easel = ({
 	onSpots,
 	onLine,
 }: IEaselProps) => {
-	const isStill = useMediaQuery("(prefers-reduced-motion: reduce)");
+	const isCalm = useMediaQuery("(prefers-reduced-motion: reduce)");
+	/** What's drawn or turns by itself, for all of twenty seconds, can be paused; at rest it can go again. */
+	const [motion, setMotion] = useState<"plays" | "paused" | "rests">("plays");
+	const isStill = isCalm || motion === "paused";
 	const place = useRef<HTMLDivElement>(null);
 	const pictures = useRef<HTMLDivElement>(null);
 	const inkCanvases = {
@@ -191,8 +195,20 @@ export const Easel = ({
 					duration: TURNS_IN,
 					easing: TURN_EASE,
 				}) ?? null;
+			if (layer.turning) {
+				layer.turning.onfinish = () => setMotion("rests");
+			}
 		}
+		setMotion("plays");
 	};
+	// Paused halfway through a turn, it stops where it is. Its own line is drawn again after, below.
+	useEffect(() => {
+		if (isStill) {
+			stand();
+		} else if (!drawsItself && TURNS.some((turn) => layers.current[turn].keys.length > 0)) {
+			turnOnce();
+		}
+	}, [isStill]);
 	const inkAgain = () => {
 		ink.current?.clear();
 		for (const { spots, look } of wet.current) {
@@ -448,22 +464,40 @@ export const Easel = ({
 		},
 	});
 	return (
-		<div ref={place} className={styles.easel} style={{ background: DRAWING_GROUND }}>
-			<div ref={pictures} className={styles.pictures}>
-				{TURNS.map((turn) => (
-					<canvas
-						key={turn}
-						ref={(canvas) => {
-							layers.current[turn].canvas = canvas;
-						}}
-						className={styles.layer}
-					/>
-				))}
+		<div className={styles.room}>
+			<div ref={place} className={styles.easel} style={{ background: DRAWING_GROUND }}>
+				<div ref={pictures} className={styles.pictures}>
+					{TURNS.map((turn) => (
+						<canvas
+							key={turn}
+							ref={(canvas) => {
+								layers.current[turn].canvas = canvas;
+							}}
+							className={styles.layer}
+						/>
+					))}
+				</div>
+
+				<canvas ref={inkCanvases.glow} className={styles.glow} />
+
+				<canvas ref={inkCanvases.line} className={styles.ink} />
 			</div>
 
-			<canvas ref={inkCanvases.glow} className={styles.glow} />
-
-			<canvas ref={inkCanvases.line} className={styles.ink} />
+			{!isCalm && given.length > 0 && (
+				<div className={styles.corner}>
+					<IconButton
+						icon={motion === "plays" ? "pause" : "play"}
+						label={motion === "plays" ? "Pause" : "Play"}
+						onClick={() => {
+							if (motion === "rests") {
+								turnOnce();
+							} else {
+								setMotion(motion === "plays" ? "paused" : "plays");
+							}
+						}}
+					/>
+				</div>
+			)}
 		</div>
 	);
 };

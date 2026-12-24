@@ -77,7 +77,7 @@
 }
 
 .tile:focus-visible .picture {
-	outline: 2px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 }
 
 /* What's done with one without opening it: in the corner of its picture, on ground of its own. */

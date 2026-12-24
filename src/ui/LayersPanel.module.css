@@ -16,8 +16,14 @@
 	background: var(--panel-header);
 }
 
+/* Whole for a pointer: the panel's edge, which is dragged to resize it, gives way to it. */
+.header > button:first-child {
+	position: relative;
+	z-index: 7;
+}
+
 .title {
-	margin-left: -3px;
+	margin: 0 0 0 -3px;
 	color: var(--text);
 	font-size: 11px;
 	font-weight: 600;
@@ -74,12 +80,12 @@
 	opacity: 1;
 }
 
-.row .switches > button[aria-pressed="true"] {
+.row .switches > button[data-active] {
 	color: var(--text);
 }
 
 /* One of the two is set: the other stays out of sight until the pointer is on the row. */
-.row:not(:hover, :focus-within) .switches[data-set] > button:not([aria-pressed="true"]) {
+.row:not(:hover, :focus-within) .switches[data-set] > button:not([data-active]) {
 	visibility: hidden;
 }
 
@@ -110,6 +116,7 @@
 }
 
 .row[data-selected] {
+	--text-muted: var(--text-muted-lit);
 	background: var(--selected);
 }
 
@@ -167,8 +174,9 @@
 	cursor: default;
 }
 
+/* Quieter, but still to be read: the crossed-out eye says it's hidden. */
 .row[data-hidden] .name {
-	color: var(--text-faint);
+	color: var(--text-muted);
 }
 
 /* What a text says, after its name: the first to go when the row is narrow. */
@@ -177,12 +185,8 @@
 	color: var(--text-muted);
 }
 
-.row[data-hidden] .words {
-	color: var(--text-faint);
-}
-
 .name:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: -1px;
 }
 
@@ -235,7 +239,7 @@
 }
 
 .fold:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: -2px;
 }
 

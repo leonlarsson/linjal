@@ -40,7 +40,7 @@ export const ZoomControls = ({
 		<IconButton icon="minus" label="Zoom out" onClick={onZoomOut} />
 
 		<Menu>
-			<MenuTrigger label="Zoom">
+			<MenuTrigger label={`Zoom, ${Math.round(zoom * 100)}%`}>
 				<span className={styles.percent}>{Math.round(zoom * 100)}%</span>
 			</MenuTrigger>
 

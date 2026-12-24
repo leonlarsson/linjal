@@ -28,13 +28,19 @@
 	--text: #e6e6e6;
 	/* Labels, units, what describes something else. */
 	--text-muted: #9b9b9f;
-	/* Disabled, placeholders, decoration: never something to read. */
+	/* The same on a lighter ground: a tooltip, a selected row. */
+	--text-muted-lit: #a9a9ad;
+	/* Disabled things and decoration: never something to read, or to find a control by. */
 	--text-faint: #67676b;
+	/* A control's own line or glyph where it's all there is to see of it: a switch, a chevron. */
+	--control-line: #7c7c80;
 	/* Blue: what's selected, where the keyboard is, and the main action. Never a label. */
-	--accent: #2f7fe0;
-	--accent-hover: #4a90e8;
+	--accent: #2476d6;
+	--accent-hover: #186ccc;
 	--accent-contrast: #ffffff;
-	--accent-soft: rgb(47 127 224 / 0.25);
+	--accent-soft: rgb(36 118 214 / 0.25);
+	/* The line round what the keyboard is on: lighter than the accent, so it shows on every ground. */
+	--focus-ring: #6aa9f7;
 	/* A selected row. */
 	--selected: #263f5e;
 	/* A control that's pressed in, a segment that's chosen. */
@@ -47,7 +53,9 @@
 	/* Guides on the canvas: a color no part of the interface uses, so they read as marks. */
 	--guide: #2fd3e0;
 	--amber-soft: rgb(255 178 36 / 0.14);
-	--danger: #ff5a4f;
+	--danger: #fe786b;
+	/* Under white words, where deleting is a button or the highlighted item. */
+	--danger-fill: #db3530;
 	--warning: #ffb224;
 	--warning-soft: rgb(255 178 36 / 0.14);
 	--success: #3fb950;
@@ -108,6 +116,8 @@ html[data-scrolls] body {
 	height: auto;
 	min-height: 100%;
 	overflow: visible;
+	/* Clear of the bar that stays at the top. */
+	scroll-padding-top: calc(var(--app-row-height) + 8px);
 }
 
 input,
@@ -128,8 +138,98 @@ textarea {
 }
 
 :focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 1px;
+}
+
+/*
+ * Round a canvas that fills its box the line goes inside the edge, over the artwork, so there it's a
+ * light one with a dark one inside it, which shows on any color.
+ */
+[data-holds-canvas] > canvas:focus-visible {
+	outline: 0;
+}
+
+[data-holds-canvas]:has(> canvas:focus-visible)::after {
+	position: absolute;
+	inset: 0;
+	border: 2px solid var(--focus-ring);
+	box-shadow: inset 0 0 0 1px var(--divider);
+	pointer-events: none;
+	content: "";
+}
+
+/* Less motion asked for: what moves or fades to its place is simply there. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		transition-duration: 0.01ms !important;
+		transition-delay: 0s !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+/* More contrast asked for: outlines and quiet words step up, and the look stays otherwise. */
+@media (prefers-contrast: more) {
+	:root {
+		--border: rgb(255 255 255 / 0.4);
+		--border-strong: rgb(255 255 255 / 0.55);
+		--divider: #77777b;
+		--text: #ffffff;
+		--text-muted: #c8c8cc;
+		--text-muted-lit: #e0e0e4;
+		--text-faint: #9b9b9f;
+		--control-line: #c8c8cc;
+		--tooltip-border: #9b9b9f;
+	}
+}
+
+/*
+ * The system's own few colors (Windows' contrast themes). Left to the browser, every ground would
+ * go and with it what's told by a ground: pressed, selected, highlighted, every slider and swatch.
+ * Since the look is all in the tokens, they take the system's colors instead, and nothing is lost.
+ */
+@media (forced-colors: active) {
+	:root {
+		forced-color-adjust: none;
+		--bg: Canvas;
+		--surface: Canvas;
+		--surface-raised: Canvas;
+		--surface-sunken: Canvas;
+		--panel-header: Canvas;
+		--divider: color-mix(in srgb, CanvasText 60%, Canvas);
+		--tooltip-bg: Canvas;
+		--tooltip-text: CanvasText;
+		--tooltip-border: CanvasText;
+		--border: color-mix(in srgb, CanvasText 60%, Canvas);
+		--border-strong: CanvasText;
+		--text: CanvasText;
+		--text-muted: CanvasText;
+		--text-muted-lit: CanvasText;
+		--text-faint: GrayText;
+		--control-line: CanvasText;
+		--accent: Highlight;
+		--accent-hover: Highlight;
+		--accent-contrast: HighlightText;
+		--accent-soft: color-mix(in srgb, Highlight 30%, Canvas);
+		--focus-ring: Highlight;
+		--selected: color-mix(in srgb, Highlight 30%, Canvas);
+		--control-on: color-mix(in srgb, CanvasText 30%, Canvas);
+		--hot: Highlight;
+		--hot-soft: Canvas;
+		--amber: CanvasText;
+		--amber-soft: Canvas;
+		--guide: Highlight;
+		--danger: CanvasText;
+		--danger-fill: Highlight;
+		--warning: CanvasText;
+		--warning-soft: Canvas;
+		--success: CanvasText;
+		--brand: CanvasText;
+		--brand-soft: Canvas;
+		--brand-line: CanvasText;
+	}
 }
 
 /* Thin scrollbars that match the panels. */

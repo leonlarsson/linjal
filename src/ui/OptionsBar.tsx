@@ -605,7 +605,12 @@ export const OptionsBar = () => {
 	const setPreferences = useEditor((s) => s.setPreferences);
 	const info = toolOf(tool);
 	return (
-		<div className={styles.bar} data-wraps={canRepeat(tool) || undefined}>
+		<section
+			className={styles.bar}
+			aria-label="Tool options"
+			data-part=""
+			data-wraps={canRepeat(tool) || undefined}
+		>
 			<span className={styles.tool}>{info.name}</span>
 
 			<div className={styles.settings}>
@@ -663,6 +668,6 @@ export const OptionsBar = () => {
 					onClick={() => setPreferences({ showsPixels: !preferences.showsPixels })}
 				/>
 			</div>
-		</div>
+		</section>
 	);
 };

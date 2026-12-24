@@ -1,5 +1,5 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
-import type { ReactElement, ReactNode } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 
 import { keysText } from "./Kbd";
 
@@ -27,12 +27,34 @@ interface ITooltipProps {
 	shortcut?: string;
 	/** One more line saying what it does, for a name that doesn't say enough alone. */
 	about?: string;
+	/** Shows it whether or not it's pointed at: what it explains has the keyboard. */
+	isShown?: boolean;
+	/** Escape was pressed while it was shown so. */
+	onDismiss?: () => void;
 }
 
 /** A short hint on hover or focus. Use it instead of `title` attributes. */
-export const Tooltip = ({ label, children, side = "top", shortcut, about }: ITooltipProps) => {
+export const Tooltip = ({
+	label,
+	children,
+	side = "top",
+	shortcut,
+	about,
+	isShown = false,
+	onDismiss,
+}: ITooltipProps) => {
+	const [isPointedAt, setIsPointedAt] = useState(false);
 	return (
-		<BaseTooltip.Root disableHoverablePopup>
+		<BaseTooltip.Root
+			disableHoverablePopup
+			open={isPointedAt || isShown}
+			onOpenChange={(open, { reason }) => {
+				setIsPointedAt(open);
+				if (reason === "escape-key") {
+					onDismiss?.();
+				}
+			}}
+		>
 			<BaseTooltip.Trigger render={children} />
 
 			<BaseTooltip.Portal>

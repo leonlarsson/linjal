@@ -63,6 +63,18 @@
 	z-index: 1;
 }
 
+/* Taken hold of beyond their own corner of the pair, so there's 24px of each to hit. */
+.brush > :first-child::before,
+.brush > :last-child::before {
+	position: absolute;
+	inset: -6px 0 0 -6px;
+	content: "";
+}
+
+.brush > :last-child::before {
+	inset: 0 -6px -6px 0;
+}
+
 /* The line colour is a ring, not a filled square: a hole in the rail's colour through its middle. */
 .brush > :first-child::after {
 	position: absolute;

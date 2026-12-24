@@ -74,9 +74,13 @@
 }
 
 /* The one in hand: an outline in the accent and a bold name, so it isn't told by color alone. */
-.tile[aria-pressed="true"] .picture,
-.tile:focus-visible .picture {
+.tile[aria-pressed="true"] .picture {
 	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.tile:focus-visible .picture {
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 1px;
 }
 

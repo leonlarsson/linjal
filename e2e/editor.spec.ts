@@ -1069,7 +1069,7 @@ test("keyframes are boxed, copied, given a custom curve and fitted to a shorter 
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(1);
 
 	// A curve of their own.
-	await page.getByRole("button", { name: "Easing of selected keyframes" }).click();
+	await page.getByRole("button", { name: /of selected keyframes$/ }).click();
 	await page.getByRole("menuitem", { name: /Custom curve/ }).click();
 	await page.getByRole("dialog").getByRole("textbox", { name: "Start X" }).fill("0.8");
 	await page.getByRole("dialog").getByRole("textbox", { name: "Start X" }).press("Enter");

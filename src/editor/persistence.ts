@@ -4,6 +4,7 @@ import { docMoves } from "#/doc/pose";
 import { repairDoc } from "#/doc/repair";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
+import { prefersCalm } from "#/lib/calm";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 
 import { ask } from "./ask";
@@ -346,7 +347,7 @@ const openArrived = async (doc: TDoc, viewing: IViewing | null, isStarting: bool
 	if (viewing) {
 		editor().setViewing(viewing);
 		// It plays from the start, when anything in it moves.
-		editor().setPlaying(docMoves(doc));
+		editor().setPlaying(docMoves(doc) && !prefersCalm());
 	}
 };
 
@@ -374,6 +375,19 @@ export const closeViewedDoc = async () => {
 		await openKeptDoc(back);
 	} else {
 		await goHome();
+	}
+};
+
+/**
+ * Whether shortcuts that are one key alone work, for the patterns page: it reads this one preference
+ * itself, since a visit that begins there never starts the editor.
+ */
+export const singleKeysWork = () => {
+	try {
+		const kept = JSON.parse(read(PREFERENCES_KEY) ?? "null") as Partial<IPreferences> | null;
+		return kept?.usesSingleKeys !== false;
+	} catch {
+		return true;
 	}
 };
 

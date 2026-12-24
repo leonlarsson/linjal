@@ -88,9 +88,13 @@
 	font-weight: 600;
 }
 
-.motion[aria-pressed="true"] .motionIcon,
-.motion:focus-visible .motionIcon {
+.motion[aria-pressed="true"] .motionIcon {
 	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.motion:focus-visible .motionIcon {
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 1px;
 }
 
@@ -251,6 +255,7 @@
 }
 
 .pickRow[data-picked] {
+	--text-muted: var(--text-muted-lit);
 	background: var(--selected);
 }
 
@@ -296,7 +301,7 @@
 }
 
 .pickButton:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 }
 
 /* The sample sits on a lighter ground, so a dark line still shows on the dark row. */
@@ -563,4 +568,12 @@ div.adds {
 	display: flex;
 	flex: 1.05 1 0;
 	gap: 6px;
+}
+
+/* A window with no room for them to stay in view (one zoomed to 400%): they scroll with the rest. */
+@media (max-width: 539px) and (max-height: 500px) {
+	.head,
+	.foot {
+		position: static;
+	}
 }

@@ -65,13 +65,14 @@
 
 .size[aria-pressed="true"],
 .size[aria-pressed="true"]:hover {
+	--text-muted: var(--text-muted-lit);
 	background: var(--selected);
 }
 
 .size:focus-visible,
 .card:focus-visible,
 .rowOpen:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: -1px;
 }
 

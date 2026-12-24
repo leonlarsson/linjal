@@ -168,7 +168,7 @@ test("a pattern is made a tile, looked at with its copies and saved as one", asy
 	const tiles = page.getByRole("button", { name: /^Tiles/ });
 	await expect(tiles).toBeDisabled();
 	const canvas = page.locator("canvas").first();
-	const zoom = page.getByRole("button", { name: "Zoom", exact: true });
+	const zoom = page.getByRole("button", { name: /^Zoom, / });
 	const before = (await zoom.textContent()) ?? "";
 	await page.getByRole("switch", { name: "Repeats" }).click();
 	// It's seen three by three at once, so the zoom that fits it is another.

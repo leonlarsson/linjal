@@ -24,13 +24,13 @@ interface IViewNoteProps {
  * looked at, where it's from, and what keeps it.
  */
 export const ViewNote = ({ children, name }: IViewNoteProps) => (
-	<p className={styles.note}>
+	<aside className={styles.note} aria-label="About this link">
 		<Icon name="eye" size={14} />
 
-		<span>
-			{name && <strong className={styles.name}>{name}</strong>}
+		<div>
+			{name && <h1 className={styles.name}>{name}</h1>}
 
-			{children}
-		</span>
-	</p>
+			<p className={styles.words}>{children}</p>
+		</div>
+	</aside>
 );

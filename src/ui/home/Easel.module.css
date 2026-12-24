@@ -1,3 +1,9 @@
+.room {
+	position: relative;
+	width: 100%;
+	height: 100%;
+}
+
 /* Where lines are drawn. A finger swept up or down over it scrolls the page (`usePen.ts`). */
 .easel {
 	position: relative;
@@ -33,4 +39,27 @@
 /* The light round a line while it's drawn, under the line itself. */
 .glow {
 	mix-blend-mode: screen;
+}
+
+/* Shown once the pointer or the keyboard is there; where there's no pointer, always. */
+.corner {
+	position: absolute;
+	top: 10px;
+	left: 10px;
+	z-index: 2;
+	display: flex;
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	opacity: 0;
+}
+
+.room:hover .corner,
+.room:focus-within .corner {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.corner {
+		opacity: 1;
+	}
 }

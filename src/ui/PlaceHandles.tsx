@@ -1,5 +1,5 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import { type PointerEvent, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 
 import { type IPlacedItem, type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
 import { boxInsideMargin } from "#/doc/patterns";
@@ -13,6 +13,8 @@ import {
 	MenuRadioItem,
 	MenuTrigger,
 	Segmented,
+	useArrows,
+	useKeepsFocus,
 } from "./kit";
 
 import styles from "./PlaceHandles.module.css";
@@ -37,6 +39,9 @@ export interface IPlacingOnPicture {
 	onRemove: (id: string) => void;
 	onDone: () => void;
 }
+
+/** How far one press of an arrow key moves a handle, as a share of what's inside the margin. */
+const KEY_STEP = 0.005;
 
 /** How far a handle is dragged, in px, before it moves: a click only picks it. */
 const DRAG_START = 3;
@@ -251,8 +256,38 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 	const letGo = () => {
 		drag.current = null;
 	};
+	const handles = useRef<HTMLDivElement>(null);
+	useArrows(handles, {
+		name: `Move ${list.name.toLowerCase()}`,
+		onMove: (dx, dy, event) => {
+			if (!picked) {
+				return;
+			}
+			const kept = (share: number) => Math.min(Math.max(share, 0), 1);
+			if (tip && (event.target as Element).matches("[data-tip]")) {
+				if (list.withEndAt) {
+					placing.onEnd(picked.id, kept(tip[0] + dx * KEY_STEP), kept(tip[1] + dy * KEY_STEP));
+				} else {
+					placing.onTip(picked.id, size, tip[1] + dy * KEY_STEP);
+				}
+				return;
+			}
+			onMove(picked.id, kept(picked.x + dx * KEY_STEP), kept(pickedStand + dy * KEY_STEP));
+		},
+	});
+	useKeepsFocus(handles, "button");
+	// Done from the keyboard, it goes back to the button that began it.
+	useEffect(() => {
+		const opener = document.activeElement;
+		return () => {
+			if (opener instanceof HTMLElement && document.activeElement === document.body) {
+				opener.focus();
+			}
+		};
+	}, []);
 	return (
 		<div
+			ref={handles}
 			className={styles.handles}
 			style={{
 				left: `${(box.minX / width) * 100}%`,
@@ -272,9 +307,17 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 						aria-label={`${item.name ?? list.name} ${place + 1} on the picture`}
 						aria-pressed={item === picked}
 						data-pointed={item.id === pointedId || undefined}
+						aria-description="The arrow keys move it."
 						onClick={(event) => {
 							// By the keyboard: a press has picked already.
 							if (event.detail === 0) {
+								onPick(item.id);
+							}
+						}}
+						// Reached with Tab it's picked too: the arrow keys and Delete are about the picked
+						// one. A press may have picked another, that lies under this one.
+						onFocus={(event) => {
+							if (event.currentTarget.matches(":focus-visible")) {
 								onPick(item.id);
 							}
 						}}
@@ -310,7 +353,11 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 					<button
 						type="button"
 						className={styles.tip}
+						data-tip=""
 						data-goes={list.withEndAt ? "anywhere" : "up-and-down"}
+						aria-description={
+							list.withEndAt ? "The arrow keys move it." : "The up and down arrow keys move it."
+						}
 						style={{
 							left: `calc(${picked.x * 100}% + ${armX} * ${armOf(size.width)})`,
 							top: `calc(${pickedStand * 100}% + ${armY} * ${armOf(size.height)})`,
