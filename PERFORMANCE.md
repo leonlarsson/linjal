@@ -93,6 +93,10 @@ Mona Lisa and Spotlights play about as before: their glows really do change ever
 15. **The kinds' small pictures were drawn on the page,** one a frame, all of them again for every color a drag passes over: Heat map's alone held it for 180 ms. *Now:* a worker draws them (`drawKindSoon()`), each as last asked for when its turn comes.
 16. **Every worker script held all the kinds,** 250 kB each to load: one for the picture, one for the gallery, one for the variations. *Now:* one script answers for all of them (`render/patternWorker.ts`, started by `startPatternWorker()`), and small pictures share one queue (`render/workerPool.ts`): up to three workers, or the page where there are none.
 
+### A document that plays
+
+17. **Closing a loop of a path cost by the whole path so far,** since the browser measures all of it each time: a path of a few thousand loops, as Nu Industrial's marks are, took 140 to 230 ms to trace and the drawing itself 10. *Now:* `tracePath2D()` traces 32 loops at a time and puts the pieces together, and a large mask is kept as one path too. Not a pixel differs, on the canvas and in exports alike.
+
 ## Found, not fixed
 
 - **A pattern's facet shading is thrown anew each time it's made:** each surface strays by a hash of its key, and a pattern's keys are made of random ids. The same settings give slightly different shades, and a dragged slider makes them shimmer (TODO.md).

@@ -75,32 +75,51 @@ const traceMarks = (
 	}
 };
 
+/**
+ * Closing a loop has the browser measure all there is of the path so far, so a path of thousands
+ * of loops takes far longer than its points do. It's traced a few loops at a time instead.
+ */
+const LOOPS_AT_ONCE = 32;
+
 const tracePath2D = (path: TPath) => {
-	const shape = new Path2D();
+	const whole = new Path2D();
+	let piece = whole;
+	let loops = 0;
 	for (const segment of path) {
 		switch (segment[0]) {
 			case "M":
-				shape.moveTo(segment[1], segment[2]);
+				if (loops >= LOOPS_AT_ONCE) {
+					if (piece !== whole) {
+						whole.addPath(piece);
+					}
+					piece = new Path2D();
+					loops = 0;
+				}
+				piece.moveTo(segment[1], segment[2]);
 				break;
 			case "L":
-				shape.lineTo(segment[1], segment[2]);
+				piece.lineTo(segment[1], segment[2]);
 				break;
 			case "C":
-				shape.bezierCurveTo(segment[1], segment[2], segment[3], segment[4], segment[5], segment[6]);
+				piece.bezierCurveTo(segment[1], segment[2], segment[3], segment[4], segment[5], segment[6]);
 				break;
 			case "Z":
-				shape.closePath();
+				piece.closePath();
+				loops += 1;
 				break;
 			case "O":
-				shape.moveTo(segment[1] + segment[3], segment[2]);
-				shape.arc(segment[1], segment[2], segment[3], 0, TAU);
+				piece.moveTo(segment[1] + segment[3], segment[2]);
+				piece.arc(segment[1], segment[2], segment[3], 0, TAU);
 				break;
 			case "D":
-				traceMarks(shape, segment[1], segment[2], segment[3]);
+				traceMarks(piece, segment[1], segment[2], segment[3]);
 				break;
 		}
 	}
-	return shape;
+	if (piece !== whole) {
+		whole.addPath(piece);
+	}
+	return whole;
 };
 
 /** The path as a kept `Path2D` when it's large and the canvas has them, else null (trace it). */
@@ -141,6 +160,17 @@ const trace = (ctx: TContext, path: TPath) => {
 				traceMarks(ctx, segment[1], segment[2], segment[3]);
 				break;
 		}
+	}
+};
+
+/** Nothing drawn next shows outside the path. */
+const clipTo = (ctx: TContext, path: TPath) => {
+	const kept = keptPathOf(path);
+	if (kept) {
+		ctx.clip(kept, "evenodd");
+	} else {
+		trace(ctx, path);
+		ctx.clip("evenodd");
 	}
 };
 
@@ -269,8 +299,7 @@ const drawItem = (ctx: TContext, item: IDrawItem, view: TMatrix, isSaved = false
 	}
 	ctx.setTransform(...matrix);
 	if (item.clip) {
-		trace(ctx, item.clip);
-		ctx.clip("evenodd");
+		clipTo(ctx, item.clip);
 	}
 	const kept = keptPathOf(item.path);
 	if (!kept) {
@@ -437,8 +466,7 @@ const drawGroup = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
 	ctx.save();
 	ctx.setTransform(...view);
 	for (const clip of group.clips) {
-		trace(ctx, clip);
-		ctx.clip("evenodd");
+		clipTo(ctx, clip);
 	}
 	drawUnmasked(ctx, group, view);
 	ctx.restore();
