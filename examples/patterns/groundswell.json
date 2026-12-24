@@ -1,0 +1,97 @@
+{
+	"name": "Groundswell",
+	"note": "Two long swells cross at sunset and roll to the front, edge to edge. Where their crests meet the sea stands highest, and the color goes by the height.",
+	"v": 14,
+	"pattern": {
+		"kind": "ridgelines",
+		"variant": "waves",
+		"seed": 7,
+		"count": 84,
+		"size": 320,
+		"height": 0.13,
+		"stray": 0.0,
+		"lineWidth": 2.8,
+		"colors": [
+			"#120818",
+			"#5b1a5e",
+			"#d1356b",
+			"#ff8a4c",
+			"#ffe9b0"
+		],
+		"ridgelines": {
+			"landforms": [],
+			"orbs": [],
+			"spread": 1,
+			"likeness": 1,
+			"sharpness": 0,
+			"tremble": 0,
+			"depth": 0.36,
+			"roomAbove": 0.12,
+			"roomBelow": -0.15,
+			"roomBeside": 0,
+			"backWidth": 1,
+			"widthGrowth": 1.2,
+			"colorsBy": "height",
+			"rims": [],
+			"waveDrift": 0,
+			"waves": [
+				{
+					"id": "w1",
+					"height": 0.5,
+					"length": 1.5,
+					"turns": 2,
+					"angle": 58,
+					"place": 0.5,
+					"width": 6,
+					"depth": 6
+				},
+				{
+					"id": "w2",
+					"height": 0.42,
+					"length": 1.25,
+					"turns": 2,
+					"angle": 124,
+					"place": 0.5,
+					"width": 6,
+					"depth": 6
+				},
+				{
+					"id": "w3",
+					"height": 0.1,
+					"length": 0.4,
+					"turns": 5,
+					"angle": 90,
+					"place": 0.5,
+					"width": 6,
+					"depth": 6
+				}
+			],
+			"inStepAt": 0,
+			"peakLine": 0.95
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

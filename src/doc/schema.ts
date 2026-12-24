@@ -1183,16 +1183,24 @@ export const MOST_RIMS = 6;
 /** One of the waves that Ridgelines' lines run in, in the Waves style: they add up. */
 export const RidgelinesWaveSchema = z.object({
 	id: ItemIdSchema,
-	/** How high it is against the others. */
-	height: z.number().min(0).max(1).default(0.6),
+	/** How high it rises, on a land as high as its Height says: the waves of one add up. */
+	height: z.number().min(0).max(2).default(0.6),
 	/** How far it is from one crest to the next, in times the land's own size. */
 	length: z.number().min(0.05).max(4).default(1),
+	/** Where it's highest: across the land from the left at 0, and from its back at 0 to its front. */
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.42),
+	/** How far it spreads from there, across and back to front, in times what the land's Spread says. */
+	width: z.number().min(0.1).max(6).default(1),
+	depth: z.number().min(0.1).max(6).default(1),
+	/** Which way it rolls, in degrees: along the lines at 0, and to the front at 90. */
+	angle: z.number().min(-180).max(180).default(0),
 	/**
 	 * How many of its lengths it runs along the line for each turn of `flowShift`; below 0, back.
 	 * One half as long that runs twice as many keeps up with the other, so they go as one.
 	 */
 	turns: z.number().int().min(-120).max(120).default(24),
-	/** Where on it the middle of the land is when the lines are in step: 0 a crest, 0.5 a trough. */
+	/** What of it is where it's highest when the lines are in step: 0 a crest, 0.5 a trough. */
 	place: z.number().min(0).max(1).default(0.5),
 	/** Whether someone put it there or changed it: a throw then leaves the waves alone. */
 	isPlaced: z.boolean().default(false),

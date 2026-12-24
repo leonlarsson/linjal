@@ -1,0 +1,143 @@
+{
+	"name": "Stillwater",
+	"note": "A block of calm blue sea. Two low swells cross under five small ripples, each going its own way, the small ones quicker, and only the highest tips are white.",
+	"v": 14,
+	"pattern": {
+		"kind": "ridgelines",
+		"variant": "waves",
+		"seed": 7,
+		"count": 78,
+		"size": 260,
+		"height": 0.065,
+		"stray": 0.0,
+		"lineWidth": 2.6,
+		"colors": [
+			"#031024",
+			"#0b3f7a",
+			"#1f86cc",
+			"#7fd3f7",
+			"#f4fcff"
+		],
+		"ridgelines": {
+			"landforms": [],
+			"orbs": [],
+			"spread": 1,
+			"likeness": 1,
+			"sharpness": 0,
+			"tremble": 0,
+			"depth": 0.38,
+			"roomAbove": 0.17,
+			"roomBelow": 0.17,
+			"roomBeside": 0.05,
+			"backWidth": 0.66,
+			"widthGrowth": 1.2,
+			"colorsBy": "height",
+			"rims": [
+				{
+					"id": "r1",
+					"width": 1.4,
+					"drop": 0.09
+				}
+			],
+			"waveDrift": 0,
+			"waves": [
+				{
+					"id": "w1",
+					"height": 0.36,
+					"length": 1.7,
+					"turns": 2,
+					"angle": 70,
+					"place": 0.5,
+					"width": 6,
+					"depth": 6
+				},
+				{
+					"id": "w2",
+					"height": 0.24,
+					"length": 0.9,
+					"turns": 3,
+					"angle": 115,
+					"place": 0.5,
+					"width": 6,
+					"depth": 6
+				},
+				{
+					"id": "w3",
+					"height": 0.136,
+					"length": 0.48,
+					"turns": 4,
+					"angle": 52,
+					"place": 0.5,
+					"width": 6,
+					"depth": 6
+				},
+				{
+					"id": "w4",
+					"height": 0.12,
+					"length": 0.36,
+					"turns": 5,
+					"angle": 128,
+					"place": 0.5,
+					"width": 6,
+					"depth": 6
+				},
+				{
+					"id": "w5",
+					"height": 0.096,
+					"length": 0.25,
+					"turns": 6,
+					"angle": 84,
+					"place": 0.5,
+					"width": 6,
+					"depth": 6
+				},
+				{
+					"id": "w6",
+					"height": 0.08,
+					"length": 0.2,
+					"turns": 7,
+					"angle": 34,
+					"place": 0.5,
+					"width": 6,
+					"depth": 6
+				},
+				{
+					"id": "w7",
+					"height": 0.064,
+					"length": 0.15,
+					"turns": 8,
+					"angle": 146,
+					"place": 0.5,
+					"width": 6,
+					"depth": 6
+				}
+			],
+			"inStepAt": 0,
+			"peakLine": 0.95
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

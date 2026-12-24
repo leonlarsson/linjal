@@ -2154,6 +2154,35 @@ test("peaks and valleys are added, placed on the picture and given their heights
 	await expect.poll(async () => (await landforms()).map((one) => one.id)).toEqual(["p2"]);
 });
 
+test("a low wave is dragged on the picture from where others lie too, and goes alone", async ({
+	page,
+}) => {
+	const pattern = { kind: "ridgelines", variant: "waves", height: 0.05 };
+	const picture = { v: 14, pattern, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const waves = async () => {
+		const kept = (await keptPattern(page)) as {
+			pattern: {
+				ridgelines?: { waves?: { id: string; x: number; y: number; height: number }[] };
+			};
+		};
+		return kept.pattern.ridgelines?.waves ?? [];
+	};
+	await page.getByRole("button", { name: "Place on picture, waves" }).click();
+	// Its height's handle keeps off it, however low it is.
+	await page.getByRole("button", { name: "Wave 3 on the picture" }).hover();
+	const handle = await page.getByRole("button", { name: "Wave 3 on the picture" }).boundingBox();
+	await page.mouse.down();
+	await page.mouse.move((handle?.x ?? 0) - 120, (handle?.y ?? 0) + 60, { steps: 6 });
+	await page.mouse.up();
+	await expect.poll(async () => (await waves())[2]?.x).toBeLessThan(0.45);
+	const [first, second, third] = await waves();
+	expect([first.x, first.y]).toEqual([second.x, second.y]);
+	expect(first.x).toBe(0.5);
+	expect(third.height).toBeGreaterThan(0);
+});
+
 test("shapes are placed in One line by a click, sized and dragged there, and Remix keeps them", async ({
 	page,
 }) => {
