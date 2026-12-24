@@ -1671,8 +1671,8 @@ const PAINT_COLORS = { rock: "rockColor", tree: "treeColor", ground: "groundColo
 
 /** The colors a thing has of its own, and how far off it can be, in steps of haze. */
 const colorsOfThing = (thing: TPixelThing) => {
-	const isFar = ["range", "hills", "peak"].includes(thing.sort);
-	const hazes = isFar ? [1, 2, 3] : [0, 1, 2];
+	const isFar = ["range", "hills"].includes(thing.sort);
+	const hazes = thing.sort === "peak" ? [0, 1, 2, 3] : isFar ? [1, 2, 3] : [0, 1, 2];
 	const made = Object.values(PAINT_COLORS).map((key) => ({ color: thing[key], hazes }));
 	const painted = [thing.color, ...thing.flowers.map(({ color }) => color)];
 	return [...made, ...painted.map((color) => ({ color, hazes: [0] }))].flatMap(

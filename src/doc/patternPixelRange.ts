@@ -1,6 +1,6 @@
 import { clamp, lerp } from "#/lib/math";
 
-import { type IScene, lightAt, tonesAt } from "./patternPixelScene";
+import { type IScene, inksAt, lightAt, mistOver, tonesAt } from "./patternPixelScene";
 import { SKY } from "./patternPixelScreen";
 import { bumpsField, bumpsOf, chanceOf, waveOf } from "./patternPixelSprites";
 
@@ -229,11 +229,23 @@ export const paintRange = (scene: IScene, range: ILong, form: TRangeForm) => {
 	const of = tonesAt(scene, depth, "rock");
 	const green = tonesAt(scene, depth, "tree");
 	const steps = screen.steps[SKY];
+	// The air has colors of its own for land that has. The rest pales in drifts, up from its foot.
+	const hazy =
+		scene.palette.rampOf("rock", 0) === null
+			? mistOver(scene, depth, inksAt(scene, depth, "rock"))
+			: null;
 	for (let row = 0; row < high; row++) {
 		const y = first + row;
+		const low = clamp(1 - (foot - y) / (tall * 0.75), 0, 1);
+		const veil = Math.round(low ** 1.3 * options.pixelLand.mist * (1 - depth) * 12) / 8;
 		for (let x = 0; x < columns; x++) {
 			const own = map[row * columns + x];
 			if (own === 0) {
+				continue;
+			}
+			const drift = hazy?.(x, y, veil);
+			if (drift) {
+				screen.set(x, y, ...drift);
 				continue;
 			}
 			// Wood climbs up out of the valley, along the ribs.

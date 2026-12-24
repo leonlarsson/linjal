@@ -28,6 +28,7 @@ import { alikeness, markColorsOf, rampOf } from "./patternParts";
 import { thingsIn } from "./patternPixelDealt";
 import { hourOf } from "./patternPixelHours";
 import { standsOf } from "./patternPixelLand";
+import { OWN_LAND_FROM } from "./patternPixelScreen";
 import {
 	hasWater,
 	isShoalMaker,
@@ -38,6 +39,7 @@ import {
 	pixelThingNameOf,
 	pixelTipOf,
 	sizeForTip,
+	type TLandStyle,
 	type TPixelThing,
 	type TPixelThingSort,
 } from "./patternPixelThings";
@@ -2506,6 +2508,63 @@ const hasThing = (settings: TSettings, ...sorts: TPixelThingSort[]) =>
 const hasLook = (settings: TSettings, ...looks: TPixelThing["look"][]) =>
 	thingsIn(settings).some(({ look }) => looks.includes(look));
 
+/** The styles that are more than sky and water or sand before anything is put in them. */
+const hasLandOfItsOwn = ({ variant }: TSettings) =>
+	["lake", "forest", "city"].includes(landStyleOf(variant));
+
+/** Whether there's something far off for mist to lie on, before anything is put in a land. */
+const hasFarLand = ({ variant, colors }: TSettings) =>
+	!["alpine", "shore"].includes(landStyleOf(variant)) &&
+	(landStyleOf(variant) !== "desert" || colors.length < OWN_LAND_FROM);
+
+const NEVER_IN_MIST: TPixelThingSort[] = ["sun", "moon", "cloud", "birds", "boat", "branch"];
+
+const growsOn = ({ sort, look }: TPixelThing) =>
+	["range", "hills", "shore"].includes(sort) ||
+	(sort === "island" && ["auto", "flat", "wooded"].includes(look)) ||
+	(sort === "bank" && look !== "stony");
+
+const snowLiesOn = ({ sort, look }: TPixelThing, style: TLandStyle) =>
+	sort === "range" ||
+	(sort === "peak" && !["round", "mesa"].includes(look)) ||
+	// Not on palms.
+	(sort === "island" && (look === "rocky" || (look !== "round" && style !== "islands"))) ||
+	(sort === "house" && look !== "lighthouse") ||
+	(sort === "tree" && ["pine", "leafy", "bare"].includes(look));
+
+const usesRock = (settings: TSettings) =>
+	!["desert", "alpine", "shore"].includes(landStyleOf(settings.variant)) ||
+	hasThing(settings, "peak", "range", "shore", "rock", "bank") ||
+	hasLook(settings, "wooded", "rocky", "round");
+
+const usesTrees = (settings: TSettings) =>
+	(settings.pixelLand.growth > 0 && hasLandOfItsOwn(settings)) ||
+	hasThing(settings, "tree", "island", "hills", "range", "shore", "rock", "bank", "reeds") ||
+	hasThing(settings, "trunk", "branch", "undergrowth");
+
+const usesGround = (settings: TSettings) =>
+	landStyleOf(settings.variant) === "desert" ||
+	(settings.pixelLand.growth === 0 && hasLandOfItsOwn(settings)) ||
+	hasThing(settings, "house", "boat", "shore", "bank", "trunk", "branch", "undergrowth") ||
+	hasLook(settings, "fir", "tall", "wooded", "spruce", "young", "broad");
+
+/** Whether anything in a land is painted in a color of its own, which the air then colors. */
+const hasLandColor = (settings: TSettings) => {
+	const { rockColor, treeColor, groundColor, waterColor, growth } = settings.pixelLand;
+	const isWooded = ["lake", "forest"].includes(landStyleOf(settings.variant));
+	const hasFarWoods = hasThing(settings, "range", "hills", "shore");
+	return (
+		(waterColor !== null && hasWater(landStyleOf(settings.variant))) ||
+		(rockColor !== null && usesRock(settings)) ||
+		(treeColor !== null && ((isWooded && growth > 0) || hasFarWoods)) ||
+		// Soil far off is only in sight where nothing grows on it.
+		(groundColor !== null &&
+			(landStyleOf(settings.variant) === "desert" ||
+				(growth < 0.13 && (isWooded || hasFarWoods)))) ||
+		thingsIn(settings).some((one) => one.rockColor ?? one.treeColor ?? one.groundColor)
+	);
+};
+
 /** A color for something a Pixel land is made of. */
 const landColor = (
 	name: string,
@@ -2571,16 +2630,18 @@ const PIXEL_LAND_GROUPS: IOwnGroup[] = [
 				label: "Layers",
 				isLeftOut: ({ pixelLand }) => !pixelLand.cloudDecks.some(({ cover }) => cover > 0),
 			},
-			percent("pixelLand.mist", "Mist", "How much of the far land lies in mist."),
+			{
+				...percent("pixelLand.mist", "Mist", "How much of the far land lies in mist."),
+				isLeftOut: (settings) =>
+					!(hasFarLand(settings) || hasLandColor(settings)) &&
+					thingsIn(settings).every(({ sort }) => NEVER_IN_MIST.includes(sort)),
+			},
 			landColor(
 				"Haze color",
 				"What the air makes of the land, more the farther off it is.",
 				"hazeColor",
 				"#a9b6c9",
-				(settings) =>
-					[settings.pixelLand, ...thingsIn(settings)].some(
-						({ rockColor, treeColor }) => rockColor !== null || treeColor !== null,
-					),
+				hasLandColor,
 			),
 			{
 				type: "choice",
@@ -2608,9 +2669,9 @@ const PIXEL_LAND_GROUPS: IOwnGroup[] = [
 					"Snow cover",
 					"How far down from the summits snow lies. From about 45% on it's on trees and roofs too.",
 				),
-				...leftOutWhen(({ variant }) =>
-					["islands", "desert"].includes(landStyleOf(variant)) ? "No snow lies here." : null,
-				),
+				isLeftOut: (settings) =>
+					!hasLandOfItsOwn(settings) &&
+					!thingsIn(settings).some((one) => snowLiesOn(one, landStyleOf(settings.variant))),
 			},
 		],
 	},
@@ -2625,7 +2686,12 @@ const PIXEL_LAND_GROUPS: IOwnGroup[] = [
 				"How far down the picture the sky meets the land or the water.",
 				{ min: 20, max: 90 },
 			),
-			percent("pixelLand.growth", "Growth", "How much grows on the land: nothing at 0%."),
+			{
+				...percent("pixelLand.growth", "Growth", "How much grows on the land: nothing at 0%."),
+				isLeftOut: (settings) =>
+					!(settings.pixelLand.dealsThings || hasLandOfItsOwn(settings)) &&
+					!thingsIn(settings).some(growsOn),
+			},
 			{
 				...percent(
 					"pixelLand.waterStir",
@@ -2653,41 +2719,21 @@ const PIXEL_LAND_GROUPS: IOwnGroup[] = [
 				"The mountains and stones, lighter in the light and darker in the shade.",
 				"rockColor",
 				"#8a8f9c",
-				(settings) =>
-					!["desert", "alpine", "shore"].includes(landStyleOf(settings.variant)) ||
-					hasThing(settings, "peak", "range", "shore", "rock", "bank") ||
-					hasLook(settings, "wooded", "rocky", "round"),
+				usesRock,
 			),
 			landColor(
 				"Tree color",
 				"Trees and grass, near by and far off.",
 				"treeColor",
 				"#5f7536",
-				(settings) =>
-					(settings.pixelLand.growth > 0 &&
-						["lake", "forest", "city"].includes(landStyleOf(settings.variant))) ||
-					hasThing(
-						settings,
-						"tree",
-						"island",
-						"hills",
-						"range",
-						"shore",
-						"rock",
-						"bank",
-						"reeds",
-					) ||
-					hasThing(settings, "trunk", "branch", "undergrowth"),
+				usesTrees,
 			),
 			landColor(
 				"Ground color",
 				"Sand and soil, trunks, and the bottom under clear water.",
 				"groundColor",
 				"#b9a88c",
-				(settings) =>
-					landStyleOf(settings.variant) === "desert" ||
-					hasThing(settings, "house", "boat", "shore", "bank", "trunk", "branch", "undergrowth") ||
-					hasLook(settings, "fir", "tall", "wooded", "spruce", "young", "broad"),
+				usesGround,
 			),
 			landColor(
 				"Water color",

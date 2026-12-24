@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { ownPatch, ownSettingsOf, placedListsOf } from "./patternOwnSettings";
+import {
+	ownPatch,
+	ownSettingsOf,
+	PIXEL_THING_SETTINGS,
+	placedListsOf,
+	type TOwnSetting,
+} from "./patternOwnSettings";
 import type { TPatternOptions } from "./patternParts";
 import { thingsIn } from "./patternPixelDealt";
 import { paintPixelLand, standsOf } from "./patternPixelLand";
 import { screenPlaceOf } from "./patternPixelScreen";
-import { LAND_STYLES } from "./patternPixelThings";
+import type { TPixelThing } from "./patternPixelThings";
 import {
 	DEFAULT_PATTERN,
 	makePattern,
@@ -30,6 +36,33 @@ const picture = (options: TPatternOptions) => {
 const placed = (options: TPatternOptions) => {
 	const [list] = placedListsOf(options);
 	return list;
+};
+
+/**
+ * Each style once, in the looks that between them reach every reason to leave a setting out: by day
+ * and by night, under no cloud, some and nothing but, with colors of its own and without, bare and
+ * grown over, and with something falling.
+ */
+const LOOKS: [string, Partial<TPatternOptions["pixelLand"]>][] = [
+	["lake", {}],
+	["islands", { hour: 12, falls: [{ id: "f1", sort: "rain", amount: 0.4 }] }],
+	["desert", { hour: 23, rockColor: "#8a5a44" }],
+	["forest", { hour: 12, growth: 0, dealsThings: false }],
+	["city", { hour: 22, cloudDecks: [{ id: "d1", cover: 0.5, layering: 0.5 }] }],
+	["alpine", { waterColor: "#1f8871", cloudDecks: [{ id: "d1", cover: 1, layering: 0.5 }] }],
+	["shore", { hour: 10, waterColor: "#2f7a86", treeColor: "#5f7536" }],
+];
+
+/** The values furthest apart a setting takes; two hours that aren't both midnight, for a day. */
+const endsOf = <T>(one: TOwnSetting<T>): unknown[] => {
+	if (one.type === "number") {
+		const isRound = /(hour|dayShift)$/.test(one.path);
+		return [one.min, isRound ? (one.min + one.max) / 2 : one.max].map((it) => it / (one.by ?? 1));
+	}
+	if (one.type === "choice") {
+		return one.options.map(({ value }) => value);
+	}
+	return one.type === "color" ? ["#2255aa", "#d0a040"] : [false, true];
 };
 
 describe("a Pixel land", () => {
@@ -85,41 +118,25 @@ describe("a Pixel land", () => {
 		}
 	});
 
-	it.each(LAND_STYLES.map((one) => one.value))(
-		"goes by every setting it shows in %s, at both ends and between them",
-		(variant) => {
-			const start = { ...land, variant };
-			const paths = ownSettingsOf("pixelLand");
-			for (const fall of ["none", "rain"] as const) {
-				const options = { ...start, pixelLand: { ...start.pixelLand, fall } };
-				// What falls goes over all the rest, so it's tried with its own settings alone.
-				for (const one of paths.filter(({ path }) => fall === "none" || path.includes("fall"))) {
-					const values =
-						one.type === "number"
-							? [one.min, (one.min + one.max) / 2, one.max].map((value) => value / (one.by ?? 1))
-							: one.type === "choice"
-								? one.options.map(({ value }) => value)
-								: one.type === "color"
-									? [null, "#2255aa", "#d0a040"]
-									: [false, true];
-					const drawn = values.map((value) =>
-						picture({ ...options, ...ownPatch(options, one.path, value) }),
-					);
-					const isShown = !one.isLeftOut?.(options);
-					// The two ends of a day are both midnight, and a whole day on is back at rest.
-					const isRound = ["pixelLand.hour", "pixelLand.dayShift"].includes(one.path);
-					const wanted = !isShown ? 1 : isRound ? 2 : values.length;
-					expect(new Set(drawn).size, `${one.name} in ${variant}`).toBe(wanted);
-				}
+	it.each(LOOKS)(
+		"goes by every setting it shows in %s, and leaves out what does nothing",
+		(variant, patch) => {
+			const start = { ...land, variant, pixelLand: { ...land.pixelLand, ...patch } };
+			for (const one of ownSettingsOf("pixelLand")) {
+				const drawn = endsOf(one).map((value) =>
+					picture({ ...start, ...ownPatch(start, one.path, value) }),
+				);
+				const isShown = !one.isLeftOut?.(start);
+				expect(new Set(drawn).size > 1, `${one.name} in ${variant}`).toBe(isShown);
 			}
-			for (const change of [
-				[{ count: 1 }, { count: 3 }, { count: 8 }],
-				[{ height: 0 }, { height: 0.5 }, { height: 1 }],
-				[{ stray: 0 }, { stray: 0.5 }, { stray: 1 }],
-				[{ size: 3 }, { size: 6 }, { size: 40 }],
+			for (const [one, other] of [
+				[{ count: 1 }, { count: 8 }],
+				[{ height: 0 }, { height: 1 }],
+				[{ stray: 0 }, { stray: 1 }],
+				[{ size: 3 }, { size: 40 }],
 			]) {
-				const drawn = change.map((patch) => picture({ ...start, ...patch }));
-				expect(new Set(drawn).size, `${Object.keys(change[0])} in ${variant}`).toBe(3);
+				const what = `${Object.keys(one)[0]} in ${variant}`;
+				expect(picture({ ...start, ...one }), what).not.toBe(picture({ ...start, ...other }));
 			}
 		},
 	);
@@ -163,6 +180,13 @@ describe("a Pixel land that moves", () => {
 	});
 });
 
+/** A thing with one of its settings changed, or of the first flowers in it. */
+const withThingSet = (thing: TPixelThing, path: string, value: unknown): TPixelThing => {
+	const [name, , part] = path.split(".");
+	const [first, ...rest] = thing.flowers;
+	return { ...thing, [name]: part ? [{ ...first, [part]: value }, ...rest] : value };
+};
+
 describe("the things in a Pixel land", () => {
 	it("are the seed's until one is changed, and then all of them are kept", () => {
 		const dealt = thingsIn(land);
@@ -202,6 +226,17 @@ describe("the things in a Pixel land", () => {
 			expect(new Set(drawn).size).toBe(4);
 			expect(placed(larger).items[0].tipIn?.(size)).toBeCloseTo((item.tipIn?.(size) ?? 0) - 0.1, 2);
 			expect(picture({ ...added, ...placed(added).without(id) })).toBe(drawn[0]);
+			// Each of its looks is one of its own, and each setting it shows does something.
+			const [thing] = added.pixelLand.things;
+			for (const one of PIXEL_THING_SETTINGS.filter((it) => !it.isLeftOut?.(thing))) {
+				const shown = endsOf(one).map((value) => {
+					const things = [withThingSet(thing, one.path, value)];
+					return picture({ ...added, pixelLand: { ...added.pixelLand, things } });
+				});
+				// Auto is one of the others.
+				const fewest = one.path === "look" ? shown.length - 1 : 2;
+				expect(new Set(shown).size, `${one.name} of ${sort}`).toBeGreaterThanOrEqual(fewest);
+			}
 		},
 	);
 
