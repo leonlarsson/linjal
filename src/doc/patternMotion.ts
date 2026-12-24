@@ -711,7 +711,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? "This kind has no size."
 					: settings.kind === "nuIndustrial" && settings.variant !== "poster"
 						? "Its cells always fill the picture evenly, so they can't grow a little."
-						: settings.kind === "botanical"
+						: patternKindOf(settings.kind).growsAnew
 							? "At every size its plants grow another way, so they can't grow a little."
 							: settings.kind === "oneLine"
 								? "At every size the line goes another way, so it can't grow a little."
@@ -746,7 +746,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			// Cloth has so many edges that a quick turn is only flicker.
 			lengthFor: ({ kind }) => (kind === "weave" ? 30 : null),
 			whyOff: (settings) =>
-				settings.kind === "botanical"
+				patternKindOf(settings.kind).growsAnew
 					? "At every angle its plants grow another way, so they can't turn."
 					: (whyNoAngle(settings) ?? whyNoTurning(settings)),
 		},

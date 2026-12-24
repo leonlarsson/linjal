@@ -1,7 +1,8 @@
 import { mixColors } from "#/lib/color";
 import { boundsOf, clamp, type IBounds, lerp, TAU, type TVec } from "#/lib/math";
 
-import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
+import { makeGroup, newShape, rectShape } from "./makers";
+import { wayAlong } from "./patternGrowth";
 import { lineThrough, type TLine } from "./patternLeaves";
 import { patternStrokeOf } from "./patternMarks";
 import type { ILoop } from "./patternOpArtFigures";
@@ -14,26 +15,21 @@ import {
 	sizeFor,
 	type TPatternOptions,
 } from "./patternParts";
+import { BODY, type IDrawing, type IPen, inksOf, roomAt, TOP } from "./patternPlantInks";
 import {
-	BANDS,
+	BAND_COUNT,
+	bandOf,
 	gardenOf,
 	goesRound,
 	type IGarden,
 	type IStem,
+	STEM_BAND,
 	shadowOf,
 	type TGrown,
 } from "./patternPlants";
-import {
-	BODY,
-	drawThing,
-	type IDrawing,
-	type IPen,
-	inksOf,
-	roomAt,
-	TOP,
-} from "./patternPlantsDrawn";
+import { drawThing } from "./patternPlantsDrawn";
 import { type IWrap, nearestWave, wavesAt, waysToShown, wrapOf } from "./patternWrap";
-import { ShapeSchema, type TShape, type TStroke } from "./schema";
+import { ShapeSchema, type TEdge, type TPoint, type TShape, type TStroke } from "./schema";
 
 /**
  * Botanical: plants drawn from what grew (`patternPlants.ts`), as a textile's are, flat and sure
@@ -62,44 +58,61 @@ const isNear = (one: IBounds, other: IBounds, pad: number) =>
 
 /** The box lines stay in, handles and all. */
 const reachOf = (loops: ILoop[]): IBounds => {
-	const spots: TVec[] = [];
+	const box = { minX: 1e9, minY: 1e9, maxX: -1e9, maxY: -1e9 };
+	const reach = (x: number, y: number) => {
+		box.minX = Math.min(box.minX, x);
+		box.minY = Math.min(box.minY, y);
+		box.maxX = Math.max(box.maxX, x);
+		box.maxY = Math.max(box.maxY, y);
+	};
 	for (const { start, pieces } of loops) {
-		spots.push(start);
+		reach(start[0], start[1]);
 		let from = start;
 		for (const { to, handles } of pieces) {
 			if (handles) {
-				const [[outX, outY], [inX, inY]] = handles;
-				spots.push([from[0] + outX, from[1] + outY], [to[0] + inX, to[1] + inY]);
+				reach(from[0] + handles[0][0], from[1] + handles[0][1]);
+				reach(to[0] + handles[1][0], to[1] + handles[1][1]);
 			}
-			spots.push(to);
+			reach(to[0], to[1]);
 			from = to;
 		}
 	}
-	return boundsOf(spots);
+	return box;
 };
 
 /** Outlines or open lines as one shape's points and edges, each moved by its own way. */
 const partsOf = (drawn: { loop: ILoop; by: TVec }[], isClosed: boolean, [left, top]: TVec) => {
 	const idOf = numberedIds("o");
-	const points: TShape["points"] = [];
-	const edges: TShape["edges"] = [];
+	const [points, edges]: [TPoint[], TEdge[]] = [[], []];
+	// Made here and not by `makePoint()`, whose random ids would only be thrown away.
+	const pointAt = ([x, y]: TVec): TPoint => ({
+		...{ id: idOf(), x, y, isDot: false, cornerRadius: null },
+	});
 	const placed = ([x, y]: TVec, by: TVec): TVec => [
 		rounded(rounded(x + by[0]) + left),
 		rounded(rounded(y + by[1]) + top),
 	];
 	const handle = ([x, y]: TVec): TVec => [rounded(x), rounded(y)];
 	for (const { loop, by } of drawn) {
-		const first = { ...makePoint(placed(loop.start, by)), id: idOf() };
+		const first = pointAt(placed(loop.start, by));
 		points.push(first);
 		let from = first;
 		loop.pieces.forEach(({ to, handles }, i) => {
 			const isLast = isClosed && i === loop.pieces.length - 1;
-			const next = isLast ? first : { ...makePoint(placed(to, by)), id: idOf() };
+			const next = isLast ? first : pointAt(placed(to, by));
 			if (!isLast) {
 				points.push(next);
 			}
-			const [out, into] = handles ? [handle(handles[0]), handle(handles[1])] : [];
-			edges.push({ ...makeEdge(from.id, next.id, out, into), id: idOf() });
+			edges.push({
+				id: idOf(),
+				a: from.id,
+				b: next.id,
+				handleA: handles ? handle(handles[0]) : null,
+				handleB: handles ? handle(handles[1]) : null,
+				color: null,
+				width: null,
+				isHidden: false,
+			});
 			from = next;
 		});
 	}
@@ -107,14 +120,23 @@ const partsOf = (drawn: { loop: ILoop; by: TVec }[], isClosed: boolean, [left, t
 };
 
 /**
- * A width as one of a few, each a sixth more than the last, so what's drawn with them gathers. They
+ * A width as one of a few, each a quarter more than the last, so what's drawn with them gathers. They
  * go by the size, so a larger picture gathers in the same way.
  */
 const oneOfFew = (width: number, size: number) =>
-	width > 0 ? size * Math.exp(Math.round(Math.log(width / size) / 0.15) * 0.15) : 0;
+	width > 0 ? size * Math.exp(Math.round(Math.log(width / size) / 0.24) * 0.24) : 0;
 
 /** How many times half its width a line may reach past a sharp corner, as a leaf's tip is. */
 const MITER = 10;
+
+/** How much wider a side stem is where it grows out of another, and how far along that's gone. */
+const FLARE = 1.5;
+const flaredProfile = (taper: number) => [
+	[0, 1],
+	[0.06, 1.1 / FLARE],
+	[0.16, 1 / FLARE],
+	[1, taper / FLARE],
+];
 
 /** What's drawn at one level with one pen. */
 interface ISheet {
@@ -129,11 +151,10 @@ interface ISheet {
 const sheetsOf = (shown: IBounds, size: number) => {
 	const levels = new Map<number, Map<string, ISheet>>();
 	return {
-		/** One with nothing on it is kept, so none comes and goes as things grow. */
 		put: (level: number, sheet: Omit<ISheet, "drawn">, loops: ILoop[], ways: TVec[]) => {
 			const there = levels.get(level) ?? new Map<string, ISheet>();
 			levels.set(level, there);
-			const { color, rimColor, taper } = sheet.pen;
+			const { color, rimColor, taper, isFlared } = sheet.pen;
 			const [lineWidth, rim] = [
 				oneOfFew(sheet.pen.lineWidth ?? 0, size),
 				oneOfFew(sheet.pen.rim ?? 0, size),
@@ -141,7 +162,7 @@ const sheetsOf = (shown: IBounds, size: number) => {
 			// A line any thinner wouldn't show.
 			const seen = lineWidth && rounded(Math.max(lineWidth, 0.6));
 			const pen = { ...sheet.pen, lineWidth: seen, rim: rounded(rim) };
-			const key = [color, lineWidth, rim, rimColor, taper, !!sheet.stroke].join();
+			const key = [color, lineWidth, rim, rimColor, taper, isFlared, !!sheet.stroke].join();
 			const own = there.get(key) ?? { ...sheet, pen, drawn: [] };
 			there.set(key, own);
 			// Of what's grown only what reaches the picture is drawn: a line by itself, areas all together,
@@ -157,32 +178,41 @@ const sheetsOf = (shown: IBounds, size: number) => {
 				}
 			}
 		},
-		shapes: (box: IBounds, ground: string): TShape[] => {
+		/** Those with nothing on them are kept while things move, so none comes and goes as they do. */
+		shapes: (box: IBounds, ground: string, isStill: boolean): TShape[] => {
 			const plain = ShapeSchema.shape.stroke.parse({});
-			const strokeOf = ({ color, lineWidth = 0, taper = 1, rim = 0, rimColor = ground }: IPen) => ({
-				...plain,
-				paint: { kind: "solid" as const, color: lineWidth > 0 ? color : rimColor },
-				enabled: lineWidth > 0 || rim > 0,
-				width: lineWidth > 0 ? lineWidth : rounded(rim * 2),
-				widthProfile: (taper < 1
-					? [
-							[0, 1],
-							[1, taper],
-						]
-					: []) as TStroke["widthProfile"],
-			});
+			const strokeOf = (pen: IPen) => {
+				const { color, lineWidth = 0, taper = 1, rim = 0, rimColor = ground, isFlared } = pen;
+				return {
+					...plain,
+					paint: { kind: "solid" as const, color: lineWidth > 0 ? color : rimColor },
+					enabled: lineWidth > 0 || rim > 0,
+					width: lineWidth > 0 ? rounded(lineWidth * (isFlared ? FLARE : 1)) : rounded(rim * 2),
+					widthProfile: (isFlared
+						? flaredProfile(taper)
+						: taper < 1
+							? [
+									[0, 1],
+									[1, taper],
+								]
+							: []) as TStroke["widthProfile"],
+				};
+			};
 			return [...levels]
 				.sort(([a], [b]) => a - b)
 				.flatMap(([, sheets]) => [...sheets.values()])
+				.filter(({ drawn }) => !isStill || drawn.length > 0)
 				.map(({ name, pen, stroke, drawn }) => {
 					const isArea = !stroke && !pen.lineWidth;
-					return newShape({
+					const shape = newShape({
 						name,
-						...partsOf(drawn, isArea || !!stroke, [box.minX, box.minY]),
 						origin: middleOf(box),
 						fill: isArea ? { kind: "solid", color: pen.color } : null,
 						stroke: stroke ?? strokeOf(pen),
 					} as Partial<TShape>);
+					// Its thousands of points are whole as they're made: they needn't be read through.
+					const parts = partsOf(drawn, isArea || !!stroke, [box.minX, box.minY]);
+					return Object.assign(shape, parts);
 				});
 		},
 	};
@@ -318,7 +348,8 @@ const PLAIN_LINE = {
 /** Above all a thing has in it, at each of its levels: the line round it. */
 const ROUND_IT = 0.5;
 /** Room for every layer of a band, and every level of a layer. */
-const [EACH_BAND, EACH_LAYER, EACH_SHADOW] = [20000, 60, 200000];
+const [EACH_BAND, EACH_LAYER] = [40000, 400];
+const EACH_SHADOW = EACH_BAND * BAND_COUNT;
 
 /** How many things grow to a square of its size, counted for against the most cells there can be. */
 export const PLANTS_PER_SQUARE = 10;
@@ -358,6 +389,7 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 	const drawGarden = (garden: IGarden, from: number, only: string | null) => {
 		const posed = posedStems(garden, options, round);
 		const grown = growthOf(garden, botanical.growth);
+		const stems = from + STEM_BAND * EACH_BAND;
 		for (const stem of garden.stems) {
 			const { spots } = posed.get(stem) as IPosed;
 			const color = only ?? inks.of(stem.species.stemColorNumber);
@@ -365,17 +397,15 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 			const share = grown.stem(stem);
 			const lines: TLine[] = share > 0 ? [lineThrough(fewer(upTo(spots, share)))] : [];
 			const ways = waysOf(boundsOf(stem.spots), lineWidth + sway);
-			sheets.put(
-				from,
-				{ name: "Stems", pen: { color, lineWidth, taper: stem.taper } },
-				lines,
-				ways,
-			);
+			const pen = { color, lineWidth, taper: stem.taper, isFlared: !!stem.parent };
+			sheets.put(stems, { name: "Stems", pen }, lines, ways);
 		}
 		for (const thing of garden.things) {
 			const rest = thing.stem.spots[thing.spot];
 			const reach =
-				(thing.kind === "leaf" ? thing.stalk + thing.length * 1.4 : thing.radius * 2.8) +
+				(thing.kind === "leaf"
+					? thing.stalk + thing.length * 1.4
+					: thing.radius * (thing.kind === "tendril" ? 4 : 2.8)) +
 				aroundIt +
 				sway;
 			const [minX, minY] = [rest[0] - reach, rest[1] - reach];
@@ -386,10 +416,10 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 			const { spots, turns } = posed.get(thing.stem) as IPosed;
 			const at = spots[thing.spot];
 			const share = grown.thing(thing);
-			const level = from + 1000 + BANDS[thing.kind] * EACH_BAND + thing.layer * EACH_LAYER;
+			const level = from + bandOf(thing) * EACH_BAND + thing.layer * EACH_LAYER;
 			const name = only ? "Shadow" : NAMES[thing.kind];
 			const put = (on: number, pen: IPen, loops: ILoop[], stroke?: TStroke) => {
-				if (only && on % 6 !== BODY && on !== TOP) {
+				if (loops.length === 0 || (only && on % 6 !== BODY && on !== TOP)) {
 					return;
 				}
 				// Fine lines would be all there is of something this small.
@@ -410,6 +440,13 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 				put: only
 					? (on, { lineWidth, taper }, loops) => put(on, { color: only, lineWidth, taper }, loops)
 					: put,
+				stalk: (pen, loops) =>
+					sheets.put(
+						stems,
+						{ name: "Stems", pen: { ...pen, color: only ?? pen.color } },
+						share < 0.3 ? [] : loops,
+						ways,
+					),
 				body: (on, pen, loops) => {
 					if (only) {
 						put(on, { color: only }, loops);
@@ -424,7 +461,12 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 					}
 				},
 			};
-			drawThing(drawing, thing, at, turns[thing.spot]);
+			drawThing(drawing, thing, {
+				at,
+				turn: turns[thing.spot],
+				way: wayAlong(spots, thing.spot),
+				tail: spots.slice(0, thing.spot + 1),
+			});
 		}
 	};
 	botanical.shadows.forEach((shadow, i) => {
@@ -440,7 +482,8 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 		fill: null,
 		stroke: { ...NO_STROKE },
 	} as Partial<TShape>);
-	const shapes = sheets.shapes(given.box, inks.ground);
+	const isStill = given.botanical.growth === 1 && given.flowShift % 1 === 0;
+	const shapes = sheets.shapes(given.box, inks.ground, isStill);
 	const back = backdropOf(given, group.id, wrap);
 	if (wrap) {
 		// The tile's own clip cuts it off.

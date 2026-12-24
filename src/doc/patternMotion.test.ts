@@ -342,6 +342,11 @@ describe("patterns that move", () => {
 		"turn %s only where it changes something",
 		(_, kind) => {
 			const turn = PATTERN_MOTIONS.find((one) => one.id === "turn");
+			if (kind.growsAnew) {
+				// Every angle is another picture there, so a turn would flicker: it's off, and says so.
+				expect(turn?.whyOff(startingSettingsOf(kind.id))).toMatch(/another way/);
+				return;
+			}
 			const changes: Partial<TPattern>[] = [
 				{},
 				{ colors: ["#000000", "#ffffff"] },

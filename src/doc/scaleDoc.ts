@@ -291,6 +291,8 @@ export const NOT_LENGTHS = {
 		"pattern.botanical.species.*.berries.*.share",
 		"pattern.botanical.species.*.berries.*.sizeScale",
 		"pattern.botanical.species.*.flowers.*.heartColorNumber",
+		"pattern.botanical.species.*.flowers.*.closedShare",
+		"pattern.botanical.species.*.flowers.*.cup",
 		"pattern.botanical.species.*.flowers.*.heartSize",
 		"pattern.botanical.species.*.flowers.*.petals.*.colorNumber",
 		"pattern.botanical.species.*.flowers.*.petals.*.footColorNumber",

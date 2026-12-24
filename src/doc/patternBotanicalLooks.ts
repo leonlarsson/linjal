@@ -1,4 +1,4 @@
-import { lightnessOf } from "#/lib/color";
+import { colorOfLab, labOf, lightnessOf, mixColors } from "#/lib/color";
 
 import type { TPatternOptions } from "./patternParts";
 import { plantNamed, type TPlantName } from "./patternPlantsNamed";
@@ -19,19 +19,81 @@ export type TPlant = TBotanical["plants"][number];
 export const BOTANICAL_COLORS: IColorSet[] = [
 	{
 		name: "Midnight garden",
-		colors: ["#0f2225", "#3f7360", "#93b087", "#e9b9a0", "#c4513b", "#f4e6c6"],
+		colors: ["#0e2023", "#447c67", "#93b087", "#e9b9a0", "#c4513b", "#f4e6c6"],
 	},
-	{ name: "Madder", colors: ["#efe3cc", "#5d6b4a", "#8c9a72", "#b5452f", "#dd8a63", "#3b2a22"] },
+	{
+		name: "Dyer's garden",
+		colors: ["#efe3cc", "#5d6b4a", "#8c9a72", "#b5452f", "#dd8a63", "#3b2a22"],
+	},
 	{ name: "Orangery", colors: ["#f6efe0", "#2f5d50", "#7fa07a", "#ef9a3d", "#c9472f", "#f7d58b"] },
 	{
 		name: "Night violet",
-		colors: ["#1b1730", "#4d5a8a", "#8e93c4", "#d58fb4", "#f3d9c0", "#e5b65a"],
+		colors: ["#1a162e", "#6470a6", "#a0a5d3", "#d58fb4", "#f3d9c0", "#e5b65a"],
 	},
-	{ name: "Spring", colors: ["#e8eedd", "#5f8f5a", "#a9c47f", "#f2a9b4", "#fdf6e8", "#e9b949"] },
-	{ name: "Verdigris", colors: ["#123a38", "#2f7a6b", "#7fc0a0", "#f3e3b8", "#e2a24a", "#f8f2df"] },
-	{ name: "Sepia", colors: ["#f1e8d6", "#6a4a34", "#a58561", "#8a5b3d", "#c9a67c", "#3a271b"] },
-	{ name: "Ink", colors: ["#f5f1e8", "#23303d"] },
+	{ name: "Spring", colors: ["#e8eedd", "#5f8f5a", "#a9c47f", "#f2a0ae", "#e2707f", "#f0c253"] },
+	{ name: "Verdigris", colors: ["#0d2f30", "#3f907f", "#93cdb0", "#f3e3b8", "#e2a24a", "#f8f2df"] },
+	{ name: "Herbarium", colors: ["#f1e8d6", "#6a4a34", "#a58561", "#8a5b3d", "#c9a67c", "#3a271b"] },
+	{ name: "Oak gall", colors: ["#f5f1e8", "#23303d"] },
 ];
+
+/** How strong a leaf's color is at most, and how much lighter or darker than its ground it is. */
+const [CALM, CLEAR] = [0.115, 0.26];
+
+/** How near a color comes to the green to blue of foliage: 1 at its middle, less than 0 for a warm one. */
+const greennessOf = (color: string) => {
+	const [, a, b] = labOf(color);
+	return Math.cos(Math.atan2(b, a) - (190 / 180) * Math.PI) * Math.min(Math.hypot(a, b) / 0.08, 1);
+};
+
+/** A color as foliage: calmer than a flower's, and clear of the ground. */
+const asLeaf = (color: string, ground: string) => {
+	const [light, a, b] = labOf(color);
+	const [own, by] = [lightnessOf(ground), Math.min(CALM / Math.max(Math.hypot(a, b), 1e-4), 1)];
+	const clear = own < 0.55 ? Math.max(light, own + CLEAR) : Math.min(light, own - CLEAR);
+	return colorOfLab([clear, a * by, b * by]);
+};
+
+/**
+ * The colors of a set that any kind takes, as plants wear them: its greenest or coolest for the
+ * leaves, its warmest for the flowers and its palest for what's in them, with tones between them
+ * where it has too few. One of six already says which is which, and one of two has no more to give.
+ */
+export const plantColorsOf = (colors: string[]): string[] => {
+	if (colors.length < 3 || colors.length > 5) {
+		return colors;
+	}
+	const [ground, ...rest] = colors;
+	const own = lightnessOf(ground);
+	const isDark = own < 0.55;
+	const apartOf = (color: string) => Math.abs(lightnessOf(color) - own);
+	const nearest = [...rest].sort((a, b) => apartOf(a) - apartOf(b));
+	const green = nearest.filter((color) => greennessOf(color) > 0.1);
+	// One's always left for the flowers: the one that stands out most, where they're all green.
+	const leaves =
+		green.length === rest.length
+			? green.slice(0, -1).slice(0, 2)
+			: green.length > 0
+				? green.slice(0, 2)
+				: [nearest.find((color) => apartOf(color) > 0.12) ?? nearest[0]];
+	const showy = (color: string) => {
+		const [, a, b] = labOf(color);
+		return Math.hypot(a, b) * (1.4 - greennessOf(color)) + apartOf(color) * 0.1;
+	};
+	const flowers = rest
+		.filter((color) => !leaves.includes(color))
+		.sort((a, b) => showy(b) - showy(a));
+	const palest = rest.reduce((a, b) => (lightnessOf(b) > lightnessOf(a) ? b : a));
+	const leaf = asLeaf(leaves[0], ground);
+	const [flower] = flowers;
+	return [
+		ground,
+		leaf,
+		leaves[1] ? asLeaf(leaves[1], ground) : mixColors(leaf, isDark ? palest : ground, 0.38),
+		flower,
+		flowers[1] ?? mixColors(flower, isDark ? ground : "#1c1410", 0.28),
+		mixColors(isDark ? palest : flower, "#fffaf0", isDark ? 0.45 : 0.7),
+	];
+};
 
 /** A species by its plant's name, colored by its place among the others. */
 export const speciesNamed = (name: TPlantName, id: string, place = 0): TSpecies =>
@@ -81,46 +143,48 @@ interface ILook {
 	variant: string;
 	plants: TPlantName[];
 	size: [number, number];
-	fullness?: [number, number];
 }
 
 const LOOKS: ILook[] = [
+	{ variant: "wreath", plants: ["olive", "rose"], size: [150, 190] },
+	{ variant: "wreath", plants: ["laurel", "peony"], size: [150, 190] },
+	{ variant: "border", plants: ["willow", "peony"], size: [140, 180] },
+	{ variant: "border", plants: ["olive", "clematis"], size: [140, 180] },
+	{ variant: "pressed", plants: ["poppy"], size: [160, 200] },
+	{ variant: "pressed", plants: ["peony", "clematis", "poppy"], size: [150, 180] },
+	{ variant: "pressed", plants: ["fern", "peony", "tulip"], size: [150, 180] },
 	{ variant: "trailing", plants: ["peony", "willow"], size: [130, 200] },
 	{ variant: "trailing", plants: ["acanthus", "clematis"], size: [130, 210] },
-	{ variant: "trailing", plants: ["rose", "laurel"], size: [120, 180] },
+	{ variant: "trailing", plants: ["rose", "laurel"], size: [130, 180] },
 	{ variant: "trailing", plants: ["peony", "fern"], size: [140, 200] },
-	{ variant: "trailing", plants: ["clematis", "olive"], size: [120, 180] },
+	{ variant: "trailing", plants: ["clematis", "olive"], size: [130, 180] },
 	{ variant: "trailing", plants: ["poppy", "willow"], size: [130, 190] },
-	{ variant: "trailing", plants: ["ivy", "rose"], size: [120, 170] },
+	{ variant: "trailing", plants: ["ivy", "rose"], size: [130, 170] },
 	{ variant: "foliage", plants: ["laurel"], size: [130, 200] },
 	{ variant: "foliage", plants: ["laurel", "olive"], size: [130, 190] },
 	{ variant: "foliage", plants: ["willow", "laurel"], size: [140, 200] },
 	{ variant: "foliage", plants: ["acanthus", "olive"], size: [140, 200] },
-	{ variant: "scattered", plants: ["rose", "lavender"], size: [110, 170] },
+	{ variant: "climbing", plants: ["peony", "clematis"], size: [130, 180] },
+	{ variant: "climbing", plants: ["clematis"], size: [130, 180] },
+	{ variant: "climbing", plants: ["poppy", "peony"], size: [130, 180] },
+	{ variant: "scattered", plants: ["rose", "lavender"], size: [120, 170] },
 	{ variant: "scattered", plants: ["poppy", "olive", "daisy"], size: [120, 180] },
 	{ variant: "scattered", plants: ["clematis", "willow"], size: [120, 180] },
 	{ variant: "meadow", plants: ["parsley", "poppy", "daisy", "lavender"], size: [120, 180] },
 	{ variant: "meadow", plants: ["parsley", "tulip", "daisy", "lavender"], size: [120, 180] },
 	{ variant: "meadow", plants: ["tulip", "willow"], size: [130, 190] },
-	{ variant: "wreath", plants: ["olive", "rose"], size: [140, 190] },
-	{ variant: "wreath", plants: ["laurel", "clematis"], size: [140, 190] },
-	{ variant: "border", plants: ["willow", "rose"], size: [130, 180] },
-	{ variant: "border", plants: ["olive", "clematis"], size: [130, 180] },
-	{ variant: "pressed", plants: ["oak"], size: [130, 200] },
-	{ variant: "pressed", plants: ["peony"], size: [140, 200] },
-	{ variant: "pressed", plants: ["parsley"], size: [140, 200] },
 ];
 
-/** A random Botanical: one of the looks, in colors of its own as a rule. */
+/** A random Botanical: one of the looks, in colors of its own. */
 export const botanicalLook = (
 	thrown: TThrown,
 	sets: IColorSet[],
 	random: () => number,
 ): TThrown => {
-	const [look, isOwn, dealt, large, wild, shade, turn, drawing] = Array.from({ length: 8 }, random);
+	const [look, full, dealt, large, wild, shade, turn, drawing] = Array.from({ length: 8 }, random);
 	const { variant, plants, size } = LOOKS[Math.floor(look * LOOKS.length)];
 	const { botanical } = thrown;
-	const colors = isOwn < 0.85 ? sets[Math.floor(dealt * sets.length)].colors : thrown.colors;
+	const { colors } = sets[Math.floor(dealt * sets.length)];
 	const isDark = lightnessOf(colors[0]) < 0.5;
 	return {
 		...thrown,
@@ -134,6 +198,8 @@ export const botanicalLook = (
 		lineStyle: "solid",
 		botanical: {
 			...botanical,
+			// Never so few that the ground shows as a hole.
+			fullness: Math.round(62 + full * 28) / 100,
 			species: plants.map((name, i) => speciesNamed(name, `s${i + 1}`, i)),
 			drawing: drawing < 0.12 ? "line" : drawing < 0.25 ? "flat" : "shaded",
 			shadows: botanical.shadows.map((one) => ({

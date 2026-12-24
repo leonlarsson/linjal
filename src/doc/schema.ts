@@ -1215,9 +1215,12 @@ export const BotanicalPetalsSchema = z.object({
 	id: ItemIdSchema,
 	form: z.enum(["round", "pointed", "notched", "frilled", "narrow"]).default("round"),
 	petalCount: z.number().int().min(3).max(40).default(5),
-	/** How far out it reaches, as a share of the flower, and how much of its room each petal takes. */
+	/**
+	 * How far out it reaches, as a share of the flower, and how much of its room each petal takes:
+	 * past 1 they lie over each other.
+	 */
 	reach: z.number().min(0.1).max(1.5).default(1),
-	width: z.number().min(0.2).max(1).default(0.92),
+	width: z.number().min(0.2).max(1.7).default(0.92),
 	/** How far it's turned, as a share of the way to the next petal. */
 	turn: z.number().min(0).max(1).default(0),
 	colorNumber: colorNumber(4),
@@ -1234,8 +1237,12 @@ export const BotanicalFlowerSchema = z.object({
 	/** Open to us, a cup from the side, many small ones up a stem, or a spray of them on spokes. */
 	form: z.enum(["open", "cup", "spike", "umbel"]).default("open"),
 	sizeScale: z.number().min(0.1).max(4).default(1),
-	/** How far it's turned to the side, at most. */
+	/** How many are turned away from us, and how far: at 0 every one is full face. */
 	tilt: z.number().min(0).max(1).default(0.5),
+	/** How far its petals stand up round its heart: 0 lies flat, 1 is a closed cup. */
+	cup: z.number().min(0).max(1).default(0.25),
+	/** How many of them are still in bud or half open. */
+	closedShare: z.number().min(0).max(1).default(0.25),
 	/** Its rings of petals, the outermost first. */
 	petals: z
 		.array(BotanicalPetalsSchema)

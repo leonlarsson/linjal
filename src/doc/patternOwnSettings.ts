@@ -2475,6 +2475,8 @@ export const newOrb = (
 };
 
 const noFlowers = ({ flowers }: TSpecies) => flowers.length === 0;
+/** A spike, a spray or a cup always looks one way. */
+const noOpenFlowers = ({ flowers }: TSpecies) => flowers[0]?.form !== "open";
 const noBerries = ({ berries }: TSpecies) => berries.length === 0;
 const noShadow = ({ botanical }: TSettings) => !botanical.shadows[0]?.strength;
 
@@ -2613,6 +2615,12 @@ export const SPECIES_SETTINGS: TOwnSetting<TSpecies>[] = [
 		min: 30,
 		max: 300,
 		isLeftOut: noFlowers,
+	}),
+	percent("flowers.*.tilt", "Turned", "How many flowers look away from us, and how far.", {
+		isLeftOut: noOpenFlowers,
+	}),
+	percent("flowers.*.closedShare", "In bud", "How many flowers are in bud or half open.", {
+		isLeftOut: noOpenFlowers,
 	}),
 	percent("berries.*.share", "Berries", "How often a stem ends in some.", {
 		isLeftOut: noBerries,

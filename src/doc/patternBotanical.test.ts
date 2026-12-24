@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 
+import { lightnessOf } from "#/lib/color";
+
 import { placedListsOf, speciesListOf } from "./patternOwnSettings";
+import { inksOf } from "./patternPlantInks";
 import { gardenOf } from "./patternPlants";
 import {
+	colorSetsFor,
 	DEFAULT_PATTERN,
 	makePattern,
+	PATTERN_COLOR_SETS,
 	patternKindOf,
 	startingSettingsOf,
 	type TPatternOptions,
+	withKind,
 } from "./patterns";
 
 const start = startingSettingsOf("botanical");
@@ -74,6 +80,27 @@ describe("a Botanical pattern", () => {
 			gardenOf(optionsOf({}, { fullness }), undefined).stems.map(({ spots }) => spots[0].join());
 		const [few, many] = [stemsAt(0.2), new Set(stemsAt(0.8))];
 		expect(few.filter((spot) => !many.has(spot)).length).toBeLessThan(few.length * 0.1);
+	});
+
+	it("keeps its leaves clear of the ground in every set of colors, their shaded halves too", () => {
+		const own = patternKindOf("botanical").colorSets ?? [];
+		for (const { name, colors } of [...own, ...colorSetsFor("botanical")]) {
+			const inks = inksOf({ colors });
+			const apart = [2, 3].flatMap((number) =>
+				[inks.of(number), inks.shade(inks.of(number))].map((color) =>
+					Math.abs(lightnessOf(color) - lightnessOf(colors[0])),
+				),
+			);
+			expect(Math.min(...apart), name).toBeGreaterThan(0.14);
+		}
+	});
+
+	it("takes a set any kind takes in an order of its own, and hands it on as it was", () => {
+		const { colors } = PATTERN_COLOR_SETS[0];
+		const taken = withKind({ ...DEFAULT_PATTERN, colors }, "botanical");
+		expect(taken.colors).toEqual(colorSetsFor("botanical")[0].colors);
+		expect(withKind(taken, "botanical").colors).toBe(taken.colors);
+		expect(withKind(taken, "squares").colors).toEqual(colors);
 	});
 
 	it("draws any plant or species that's left when the first is taken away", () => {

@@ -135,7 +135,7 @@ export const PLANTS: Record<TPlantName, IPlantIn> = {
 				arch: 0,
 			},
 		],
-		tendrils: [{ id: "t1", share: 0.25 }],
+		tendrils: [{ id: "t1", share: 0.35 }],
 		leafSpacing: 0.55,
 	},
 	peony: {
@@ -156,18 +156,21 @@ export const PLANTS: Record<TPlantName, IPlantIn> = {
 			{
 				id: "f1",
 				share: 0.9,
-				sizeScale: 1.35,
+				sizeScale: 1.6,
+				cup: 0.36,
+				tilt: 0.6,
 				petals: [
-					{ id: "p1", form: "frilled", petalCount: 8, width: 0.99, colorNumber: 4 },
-					{ id: "p2", form: "frilled", petalCount: 7, width: 0.99, reach: 0.76, colorNumber: 4 },
-					{ id: "p3", form: "round", petalCount: 6, width: 0.98, reach: 0.54, colorNumber: 4 },
-					{ id: "p4", form: "round", petalCount: 5, width: 0.98, reach: 0.34, colorNumber: 5 },
+					{ id: "p1", form: "notched", petalCount: 8, width: 1.35, colorNumber: 4 },
+					{ id: "p2", form: "frilled", petalCount: 7, width: 1.25, reach: 0.82, colorNumber: 4 },
+					{ id: "p3", form: "frilled", petalCount: 6, width: 1.2, reach: 0.64, colorNumber: 4 },
+					{ id: "p4", form: "round", petalCount: 5, width: 0.98, reach: 0.42, colorNumber: 5 },
 				],
 				heartSize: 0.13,
 				heartColorNumber: 6,
 				stamenCount: 14,
 			},
 		],
+		tendrils: [{ id: "t1", share: 0.2 }],
 		leafSpacing: 0.45,
 	},
 	daisy: {
@@ -177,6 +180,7 @@ export const PLANTS: Record<TPlantName, IPlantIn> = {
 				id: "f1",
 				share: 0.9,
 				sizeScale: 0.95,
+				cup: 0.1,
 				petals: [{ id: "p1", form: "narrow", petalCount: 17, colorNumber: 6, footReach: 0.35 }],
 				heartSize: 0.27,
 				heartColorNumber: 5,
@@ -203,12 +207,14 @@ export const PLANTS: Record<TPlantName, IPlantIn> = {
 				id: "f1",
 				share: 0.85,
 				sizeScale: 1.2,
+				cup: 0.45,
+				tilt: 0.65,
 				petals: [
 					{
 						id: "p1",
 						form: "frilled",
 						petalCount: 5,
-						width: 0.98,
+						width: 1.4,
 						colorNumber: 5,
 						footReach: 0.45,
 					},
@@ -218,7 +224,9 @@ export const PLANTS: Record<TPlantName, IPlantIn> = {
 				stamenCount: 26,
 			},
 		],
-		berries: [{ id: "b1", share: 0.4, form: "bud", berryCount: 1, sizeScale: 0.7, colorNumber: 3 }],
+		berries: [
+			{ id: "b1", share: 0.6, form: "seed", berryCount: 1, sizeScale: 0.9, colorNumber: 3 },
+		],
 	},
 	rose: {
 		leaves: [
@@ -238,7 +246,7 @@ export const PLANTS: Record<TPlantName, IPlantIn> = {
 				id: "f1",
 				share: 0.8,
 				petals: [
-					{ id: "p1", form: "notched", petalCount: 5, width: 0.95, colorNumber: 4, footReach: 0.5 },
+					{ id: "p1", form: "notched", petalCount: 5, width: 0.96, colorNumber: 4, footReach: 0.5 },
 				],
 				heartSize: 0.15,
 				heartColorNumber: 6,
@@ -260,11 +268,26 @@ export const PLANTS: Record<TPlantName, IPlantIn> = {
 				stamenCount: 18,
 			},
 		],
-		tendrils: [{ id: "t1", share: 0.2 }],
+		tendrils: [{ id: "t1", share: 0.35 }],
 	},
 	tulip: {
 		leaves: [{ id: "l1", width: 0.24, belly: 0.4, tip: 0.8, arch: 0.6, sizeScale: 1.5 }],
-		flowers: [{ id: "f1", share: 1, form: "cup", petals: [{ id: "p1", colorNumber: 5 }] }],
+		flowers: [
+			{
+				id: "f1",
+				share: 1,
+				form: "cup",
+				sizeScale: 1.2,
+				petals: [
+					{ id: "p1", form: "pointed", petalCount: 3, width: 0.74, colorNumber: 5, footReach: 0 },
+					{
+						...{ id: "p2", form: "pointed", petalCount: 3, width: 0.74, reach: 0.97 },
+						...{ colorNumber: 5, footReach: 0 },
+					},
+				],
+				heartSize: 0,
+			},
+		],
 		leafSpacing: 0.6,
 		leafAngle: 30,
 	},

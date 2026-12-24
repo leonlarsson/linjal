@@ -19,7 +19,7 @@ import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
 import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./patternAcross";
 import { botanicalIn, PLANTS_PER_SQUARE } from "./patternBotanical";
-import { BOTANICAL_COLORS, botanicalLook } from "./patternBotanicalLooks";
+import { BOTANICAL_COLORS, botanicalLook, plantColorsOf } from "./patternBotanicalLooks";
 import { listedMotifs, threadsOn } from "./patternCloth";
 import { ditherIn } from "./patternDither";
 import { heatmapIn } from "./patternHeat";
@@ -275,8 +275,18 @@ export interface IPatternKind {
 	 * takes, Reset starts from the first, and a random one is thrown in them oftener than not.
 	 */
 	colorSets?: IColorSet[];
+	/**
+	 * The colors of a set any kind takes, in an order of its own: where the place of each says what
+	 * it's for, as a leaf or a petal.
+	 */
+	takesColors?: (colors: string[]) => string[];
 	/** What it starts with where what any kind starts with doesn't suit it. */
 	startsWith?: Partial<Pick<TPatternOptions, TStartingSetting>>;
+	/**
+	 * It's grown for its size and its angle, and at another it's another picture, not this one a little
+	 * changed: so neither may be sent through a loop, which would flicker.
+	 */
+	growsAnew?: boolean;
 	/** Its colors turn (`colorOffset`) in a way of its own, the backdrop with them, not by blending. */
 	turnsOwnColors?: boolean;
 	/** Why Line style, Gap and Dash length do nothing here, where its lines are broken in a way of its own. */
@@ -662,6 +672,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		variants: [
 			{ value: "trailing", label: "Trailing" },
 			{ value: "foliage", label: "Foliage" },
+			{ value: "climbing", label: "Climbing", leavesOut: { angle: NO_PLANT_WAY } },
 			{ value: "scattered", label: "Scattered" },
 			{ value: "meadow", label: "Meadow", leavesOut: { angle: NO_PLANT_WAY } },
 			{ value: "wreath", label: "Wreath", leavesOut: { angle: NO_PLANT_WAY } },
@@ -670,10 +681,12 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		],
 		cellsPerSquare: PLANTS_PER_SQUARE,
 		randomSizes: [110, 210],
-		picture: { size: 34, cellGap: 0.08, seed: 2 },
+		picture: { size: 34, cellGap: 0.08, seed: 4 },
 		startsWith: { size: 180, angle: -30, stray: 0.5, cellGap: 0.08 },
 		simpleOwn: ["botanical.fullness"],
 		colorSets: BOTANICAL_COLORS,
+		takesColors: plantColorsOf,
+		growsAnew: true,
 	},
 	{
 		id: "bubbles",
@@ -1065,7 +1078,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
-	Partial<Pick<TPatternOptions, TStartingSetting>>;
+	Partial<Pick<TPatternOptions, TStartingSetting | "colors">>;
 
 /** A kind's entry; an unknown id is the first. */
 export const patternKindOf = (id: TPatternKind) =>
@@ -1097,6 +1110,14 @@ export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatte
 		.filter(([key, value]) => settings[key as TStartingSetting] === value)
 		.map(([key]) => [key, DEFAULT_PATTERN[key as TStartingSetting]]);
 	const next = { ...settings, ...Object.fromEntries(left), kind: id, ...ownScaleOf(id) };
+	const { colors: held } = settings;
+	if (held && (patternKindOf(id).takesColors || patternKindOf(settings.kind).takesColors)) {
+		// A set goes over as the set it is, however the kind before had it.
+		const set = colorSetsFor(settings.kind).findIndex(
+			({ colors }) => colors.join() === held.join(),
+		);
+		next.colors = colorsFor(id, PATTERN_COLOR_SETS[set]?.colors ?? held);
+	}
 	// Another kind can have had a style by the same name.
 	return id === "ridgelines" ? withLandStyle(next, next.variant) : next;
 };
@@ -1495,6 +1516,14 @@ export const PATTERN_COLOR_SETS: IColorSet[] = [
 	{ name: "Rust Belt", colors: ["#190612", "#db0608", "#f5c509", "#2ae77d", "#10578a"] },
 	{ name: "Game Show", colors: ["#141518", "#b01a33", "#d21f3c", "#e5e6e8"] },
 ];
+
+/** Colors as a kind takes them, which is as they come but where their places mean something. */
+export const colorsFor = (id: TPatternKind, colors: string[]) =>
+	patternKindOf(id).takesColors?.(colors) ?? colors;
+
+/** The sets any kind takes, as this one does. */
+export const colorSetsFor = (id: TPatternKind): IColorSet[] =>
+	PATTERN_COLOR_SETS.map((set) => ({ ...set, colors: colorsFor(id, set.colors) }));
 
 /**
  * Four colours made up from a seed that go together, dark first: one hue for the dark base,

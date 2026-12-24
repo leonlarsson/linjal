@@ -90,10 +90,12 @@ import {
 	withOwnScaled,
 } from "#/doc/patternOwnSettings";
 import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
-import { inksOf } from "#/doc/patternPlantsDrawn";
+import { inksOf } from "#/doc/patternPlantInks";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import {
 	changedUnderAll,
+	colorSetsFor,
+	colorsFor,
 	DEFAULT_PATTERN,
 	drawsOwnLines,
 	type IColorSet,
@@ -103,7 +105,6 @@ import {
 	MARK_SHAPE_NAMES,
 	makePattern,
 	markShapeOf,
-	PATTERN_COLOR_SETS,
 	PATTERN_FAMILIES,
 	PATTERN_KINDS,
 	patternKindOf,
@@ -255,6 +256,7 @@ const drawKindPicture = (
 			{
 				...settings,
 				kind,
+				colors: colorsFor(kind, settings.colors),
 				// Its glow as it's set, since light can't shine on paper.
 				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
 				dither: DEFAULT_PATTERN.dither,
@@ -2807,7 +2809,8 @@ export const PatternSettings = ({
 	const simple = simpleSettingsOf(kind);
 	const shows = (setting: TPatternSetting) => uses(setting) && (isAll || simple.includes(setting));
 	const isSetInUse = ({ colors }: IColorSet) => colors.join() === settings.colors.join();
-	const isOwnColors = ![...(kind.colorSets ?? []), ...PATTERN_COLOR_SETS].some(isSetInUse);
+	const anySets = colorSetsFor(kind.id);
+	const isOwnColors = ![...(kind.colorSets ?? []), ...anySets].some(isSetInUse);
 	// What the mark on All compares with: the settings as last thrown (Randomize, Remix, Reset) or
 	// handed in from elsewhere (a link, another tile), so it marks what's been changed under All
 	// since, not everything a throw set. Settings that aren't the ones last sent are from elsewhere.
@@ -3395,9 +3398,11 @@ export const PatternSettings = ({
 								)}
 
 								<ColorSets
-									sets={PATTERN_COLOR_SETS}
+									sets={anySets}
 									colors={settings.colors}
-									onPick={(colors) => change({ colors, colorShares: [] })}
+									onPick={(colors) =>
+										change({ colors: colorsFor(kind.id, colors), colorShares: [] })
+									}
 									hasRandom
 								/>
 

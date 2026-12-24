@@ -59,7 +59,7 @@ export const roomIn = (
 	const columns = Math.max(Math.ceil(width / grain), 1);
 	const rows = Math.max(Math.ceil(height / grain), 1);
 	const [across, down] = [width / columns, height / rows];
-	const most = scale * 1.6;
+	const most = scale * 1.15;
 	const bare = new Float64Array(columns * rows);
 	const middleOf = (i: number): TVec => [
 		box.minX + ((i % columns) + 0.5) * across,
@@ -69,8 +69,8 @@ export const roomIn = (
 		bare[i] = Math.min(allowed(middleOf(i)), most);
 	}
 
-	/** Every small square no further than `reach` from a place, with how far its middle is. */
-	const squaresIn = ([x, y]: TVec, reach: number, see: (i: number, off: number) => void) => {
+	/** Every small square no further than `reach` from a place, with how far its middle is, squared. */
+	const squaresIn = ([x, y]: TVec, reach: number, see: (i: number, squared: number) => void) => {
 		const fromColumn = Math.max(Math.floor((x - reach - box.minX) / across), 0);
 		const toColumn = Math.min(Math.ceil((x + reach - box.minX) / across), columns - 1);
 		const fromRow = Math.max(Math.floor((y - reach - box.minY) / down), 0);
@@ -79,14 +79,16 @@ export const roomIn = (
 			const dy = box.minY + (row + 0.5) * down - y;
 			for (let column = fromColumn; column <= toColumn; column++) {
 				const dx = box.minX + (column + 0.5) * across - x;
-				see(row * columns + column, Math.sqrt(dx * dx + dy * dy));
+				see(row * columns + column, dx * dx + dy * dy);
 			}
 		}
 	};
 	const lessBare = ({ at, r }: IRound) =>
-		squaresIn(at, r + most, (i, off) => {
-			if (off - r < bare[i]) {
-				bare[i] = off - r;
+		squaresIn(at, r + most, (i, squared) => {
+			// Asked without a root, since hardly any of them comes nearer than what's there.
+			const least = bare[i] + r;
+			if (least > 0 && squared < least * least) {
+				bare[i] = Math.sqrt(squared) - r;
 			}
 		});
 	const squaresOf = ([x, y]: TVec, reach: number, see: (key: number) => void) => {
@@ -156,8 +158,8 @@ export const roomIn = (
 		},
 		close: (at, reach) => {
 			for (const [dx, dy] of copiesOf({ at, r: reach })) {
-				squaresIn([at[0] + dx, at[1] + dy], reach, (i, off) => {
-					if (off < reach) {
+				squaresIn([at[0] + dx, at[1] + dy], reach, (i, squared) => {
+					if (squared < reach * reach) {
 						bare[i] = Math.min(bare[i], 0);
 					}
 				});
@@ -187,6 +189,31 @@ export const archedTo = (
 			lerp(lerp(from[1], bow[1], t), lerp(bow[1], to[1], t), t),
 		];
 	});
+};
+
+/** A line that curls in on itself as a scroll does: so many radians round, `side` way, ever tighter. */
+export const voluteFrom = (
+	from: TVec,
+	heading: number,
+	side: 1 | -1,
+	/** How wide its first turn is, and what's left of that at its end. */
+	radius: number,
+	left: number,
+	turn: number,
+	step: number,
+): TVec[] => {
+	const spots: TVec[] = [from];
+	const long = (radius * turn * (1 + left)) / 2;
+	const count = clamp(Math.ceil(long / step), 6, 90);
+	let way = heading;
+	for (let i = 0; i < count; i++) {
+		const by = long / count / (radius * lerp(1, left, (i + 0.5) / count));
+		const [x, y] = spots[i];
+		const on = way + (side * by) / 2;
+		spots.push([x + Math.cos(on) * (long / count), y + Math.sin(on) * (long / count)]);
+		way += side * by;
+	}
+	return spots;
 };
 
 /** Which way a line of spots runs at one of them, in radians. */
