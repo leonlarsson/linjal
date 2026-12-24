@@ -217,33 +217,33 @@
  * On: pressed in, a solid step lighter, with no tint and no outline. A tone only colours the
  * glyph. It stays so while hovered.
  */
-.iconButton[aria-pressed="true"],
-.iconButton[aria-pressed="true"]:hover:not([data-disabled]) {
+.iconButton[data-active],
+.iconButton[data-active]:hover:not([data-disabled]) {
 	--tone: var(--text);
 	background: var(--control-on);
 	color: var(--tone);
 }
 
-.iconButton[aria-pressed="true"][data-tone="hot"] {
+.iconButton[data-active][data-tone="hot"] {
 	--tone: var(--hot);
 }
 
-.iconButton[aria-pressed="true"][data-tone="amber"] {
+.iconButton[data-active][data-tone="amber"] {
 	--tone: var(--amber);
 }
 
 /* Bare: off is faint, on is its tone's colour, and neither has a tint or an outline. */
-.iconButton[data-bare]:not([aria-pressed="true"], :hover) {
-	color: var(--text-faint);
+.iconButton[data-bare]:not([data-active], :hover) {
+	color: var(--control-line);
 }
 
 /* A bare switch of its own (not a mark beside a field) stays as readable as its neighbours. */
-.iconButton[data-bare][data-tone="hot"]:not([aria-pressed="true"], :hover) {
+.iconButton[data-bare][data-tone="hot"]:not([data-active], :hover) {
 	color: var(--text-muted);
 }
 
-.iconButton[data-bare][aria-pressed="true"],
-.iconButton[data-bare][aria-pressed="true"]:hover:not([data-disabled]) {
+.iconButton[data-bare][data-active],
+.iconButton[data-bare][data-active]:hover:not([data-disabled]) {
 	background: transparent;
 }
 

@@ -4,6 +4,7 @@ import { type ReactNode, useId, useRef } from "react";
 import { releaseFocusAfterClosing } from "../focus";
 import { Icon } from "../Icon";
 
+import { useDescription } from "./description";
 import { Field } from "./Field";
 
 import styles from "./Fields.module.css";
@@ -27,6 +28,16 @@ interface IPickFieldProps {
 	disabled?: boolean;
 	hint?: ReactNode;
 }
+
+/** The button the list opens from, which says what its field is for. */
+const PickTrigger = ({ id, children }: { id: string; children: ReactNode }) => {
+	const description = useDescription();
+	return (
+		<Combobox.Trigger id={id} className={styles.selectTrigger} aria-description={description}>
+			{children}
+		</Combobox.Trigger>
+	);
+};
 
 /** A dropdown for a long list: a search box on top narrows the options by name as you type. */
 export const PickField = ({
@@ -68,7 +79,7 @@ export const PickField = ({
 					}
 				}}
 			>
-				<Combobox.Trigger id={id} className={styles.selectTrigger}>
+				<PickTrigger id={id}>
 					<span className={styles.selectValue} data-empty={chosen ? undefined : ""}>
 						{chosen ? chosen.label : placeholder}
 					</span>
@@ -76,7 +87,7 @@ export const PickField = ({
 					<Combobox.Icon className={styles.selectIcon}>
 						<Icon name="chevronDown" size={12} />
 					</Combobox.Icon>
-				</Combobox.Trigger>
+				</PickTrigger>
 
 				<Combobox.Portal>
 					<Combobox.Positioner className={styles.selectPositioner} sideOffset={3}>

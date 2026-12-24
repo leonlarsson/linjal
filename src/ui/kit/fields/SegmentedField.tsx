@@ -5,6 +5,7 @@ import { type ReactNode, useId } from "react";
 import { Icon, type TIconName } from "../Icon";
 import { Tooltip } from "../Tooltip";
 
+import { useDescription } from "./description";
 import { Field } from "./Field";
 
 import styles from "./Fields.module.css";
@@ -69,6 +70,7 @@ export const Segmented = <TValue extends string>({
 	size,
 	keepsLabelsWhole,
 }: ISegmentedProps<TValue>) => {
+	const description = useDescription();
 	const labelOf = (option: ISegmentOption<TValue>) => (
 		<span className={styles.segmentLabel} data-marked={option.isMarked || undefined}>
 			{option.label}
@@ -85,6 +87,7 @@ export const Segmented = <TValue extends string>({
 			data-whole-labels={keepsLabelsWhole || undefined}
 			aria-label={label}
 			aria-labelledby={labelledBy}
+			aria-description={description}
 			value={[value]}
 			disabled={disabled}
 			onValueChange={(next) => {
@@ -108,10 +111,16 @@ export const Segmented = <TValue extends string>({
 						</Toggle>
 					</Tooltip>
 				) : option.disabled && option.disabledReason ? (
-					// A disabled button takes no pointer, so the tooltip is on a box round it.
+					// A disabled button takes no pointer, so the tooltip is on a box round it. The keyboard
+					// reaches it still, to say why.
 					<Tooltip key={option.value} label={option.disabledReason}>
 						<span className={styles.segmentRefused}>
-							<Toggle<TValue> className={styles.segment} value={option.value} disabled>
+							<Toggle<TValue>
+								className={styles.segment}
+								value={option.value}
+								aria-description={option.disabledReason}
+								disabled
+							>
 								{labelOf(option)}
 							</Toggle>
 						</span>
@@ -121,6 +130,7 @@ export const Segmented = <TValue extends string>({
 						<Toggle<TValue>
 							className={styles.segment}
 							value={option.value}
+							aria-description={option.about}
 							disabled={option.disabled}
 						>
 							{labelOf(option)}

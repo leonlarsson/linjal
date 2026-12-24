@@ -44,6 +44,8 @@
 	margin: 0 16px;
 	overflow: hidden;
 	color: var(--text);
+	font-size: 12px;
+	font-weight: 400;
 	text-align: center;
 	text-overflow: ellipsis;
 	white-space: nowrap;

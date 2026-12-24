@@ -74,12 +74,12 @@
 	opacity: 1;
 }
 
-.row .switches > button[aria-pressed="true"] {
+.row .switches > button[data-active] {
 	color: var(--text);
 }
 
 /* One of the two is set: the other stays out of sight until the pointer is on the row. */
-.row:not(:hover, :focus-within) .switches[data-set] > button:not([aria-pressed="true"]) {
+.row:not(:hover, :focus-within) .switches[data-set] > button:not([data-active]) {
 	visibility: hidden;
 }
 

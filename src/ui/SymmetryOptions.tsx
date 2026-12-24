@@ -51,6 +51,7 @@ export const SymmetryOptions = () => {
 	const glow = useEditor((s) => s.brush.glow);
 	const setBrush = useEditor((s) => s.setBrush);
 	const choice = choiceOf(symmetry);
+	const nameOfChoice = CHOICES.find(({ value }) => value === choice)?.label ?? "";
 	const isTurned = symmetry.kind === "radial";
 	const moves = linesMove(symmetry);
 	return (
@@ -72,9 +73,7 @@ export const SymmetryOptions = () => {
 			{symmetry.enabled && (
 				<>
 					<Menu>
-						<MenuTrigger label="Symmetry type">
-							{CHOICES.find(({ value }) => value === choice)?.label}
-						</MenuTrigger>
+						<MenuTrigger label={`Symmetry type, ${nameOfChoice}`}>{nameOfChoice}</MenuTrigger>
 
 						<MenuPopup>
 							<MenuRadioGroup

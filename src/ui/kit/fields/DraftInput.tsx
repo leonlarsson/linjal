@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 
+import { useDescription } from "./description";
+
 import styles from "./Fields.module.css";
 
 interface IDraftInputProps {
@@ -47,6 +49,7 @@ export const DraftInput = ({
 	onType,
 }: IDraftInputProps) => {
 	const input = useRef<HTMLInputElement>(null);
+	const description = useDescription();
 	// The text being typed, with the value it started from: a new value from outside replaces it.
 	const [draft, setDraft] = useState({ text: value, from: value });
 	let text = draft.text;
@@ -85,6 +88,7 @@ export const DraftInput = ({
 				disabled={disabled}
 				maxLength={maxLength}
 				aria-label={ariaLabel}
+				aria-description={description}
 				autoComplete="off"
 				spellCheck={false}
 				onChange={(event) => {

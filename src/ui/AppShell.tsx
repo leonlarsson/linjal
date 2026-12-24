@@ -412,7 +412,7 @@ const EditorBar = () => {
 				</>
 			}
 			middle={
-				<span className={styles.docName}>
+				<h1 className={styles.docName}>
 					{isRenaming ? (
 						<span className={styles.docNameBox}>
 							<InlineText
@@ -441,7 +441,7 @@ const EditorBar = () => {
 							</button>
 						</Tooltip>
 					)}
-				</span>
+				</h1>
 			}
 			trail={
 				<>
@@ -511,13 +511,13 @@ const PanelSheet = () => {
 			</div>
 
 			{open && (
-				<div className={styles.sheetBody}>
+				<aside className={styles.sheetBody} aria-label="Open panel">
 					{open === "layers" && <LayersPanel />}
 
 					{open === "inspector" && <Inspector />}
 
 					{open === "timeline" && <Timeline />}
-				</div>
+				</aside>
 			)}
 		</div>
 	);
@@ -578,7 +578,7 @@ const ViewShell = () => {
 				<TopBar
 					keepsName
 					narrow="ends"
-					middle={!isSmall && <span className={styles.docName}>{name}</span>}
+					middle={!isSmall && <h1 className={styles.docName}>{name}</h1>}
 					trail={
 						<>
 							<SupportLink isCompact={isSmall} />

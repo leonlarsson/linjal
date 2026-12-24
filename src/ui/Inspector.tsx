@@ -125,6 +125,7 @@ import {
 	TextAreaField,
 	type TIconName,
 	Tooltip,
+	Unseen,
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
@@ -2358,7 +2359,14 @@ export const Inspector = () => {
 	}, [shownKey, open]);
 	const isSearched = query.trim() !== "";
 	return (
-		<div className={styles.inspector} data-reserves-action="">
+		<section
+			className={styles.inspector}
+			aria-label="Inspector"
+			data-part=""
+			data-reserves-action=""
+		>
+			<Unseen as="h2">Inspector</Unseen>
+
 			{header}
 
 			<div className={styles.tabs}>
@@ -2402,6 +2410,6 @@ export const Inspector = () => {
 
 				<p className={styles.nothingFound}>No matching settings.</p>
 			</div>
-		</div>
+		</section>
 	);
 };

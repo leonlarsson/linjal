@@ -6,6 +6,7 @@ import { Dialog } from "./Dialog";
 import { SearchField, Switch } from "./fields";
 import { NUMBER_FORMAT, NUMBER_LOCALE, NumberBox } from "./fields/NumberBox";
 import { SelectBox } from "./fields/SelectField";
+import { Unseen } from "./Unseen";
 
 import styles from "./SettingsDialog.module.css";
 
@@ -219,7 +220,11 @@ export const SettingsDialog = ({
 
 					{shown.map((page) => (
 						<section key={page.id} className={styles.pageBody}>
-							{isSearching && <h3 className={styles.pageTitle}>{page.label}</h3>}
+							{isSearching ? (
+								<h3 className={styles.pageTitle}>{page.label}</h3>
+							) : (
+								<Unseen as="h3">{page.label}</Unseen>
+							)}
 
 							{page.groups.map((group) => (
 								<div key={group.title} className={styles.group}>

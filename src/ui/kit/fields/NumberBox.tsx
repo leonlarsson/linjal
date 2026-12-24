@@ -3,6 +3,8 @@ import type { PointerEvent, ReactNode } from "react";
 
 import { Icon } from "../Icon";
 
+import { useDescription } from "./description";
+
 import styles from "./Fields.module.css";
 
 /** Numbers show up to three decimals, with a dot and no thousands separators. */
@@ -105,11 +107,13 @@ export const NumberBox = ({
 	startsFocused,
 	settles,
 }: INumberBoxProps) => {
+	const description = useDescription(suffix);
 	const input = (
 		<BaseNumberField.Input
 			className={styles.wellInput}
 			data-number=""
 			aria-label={ariaLabel}
+			aria-description={description}
 			data-drags={drag ? "" : undefined}
 			onPointerDown={drag ? dragOnBox(drag) : undefined}
 			autoFocus={startsFocused}

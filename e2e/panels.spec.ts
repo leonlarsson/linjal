@@ -1229,7 +1229,7 @@ test("the editor's top bar folds as far as it must to fit any window, and unfold
 		const title = await page.getByRole("button", { name: "Spotlights", exact: true }).boundingBox();
 		expect(title?.x ?? 0).toBeGreaterThanOrEqual((before?.x ?? 0) + (before?.width ?? 0));
 		// And it's never squeezed to make room: the bar folds first.
-		const shown = await bar.locator("> span").first().boundingBox();
+		const shown = await bar.locator("> h1").first().boundingBox();
 		expect(shown?.width ?? 0).toBeGreaterThanOrEqual(120);
 	}
 	// With room to spare the menus are a row again and the title is in the middle of the window.
@@ -3211,7 +3211,7 @@ test("the patterns page's picture zooms towards the pointer, drags, and fits aga
 	};
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
-	const zoom = page.getByRole("button", { name: "Zoom", exact: true });
+	const zoom = page.getByRole("button", { name: /^Zoom, / });
 	const fit = page.getByRole("button", { name: "Fit", exact: true });
 	await expect(fit).toBeDisabled();
 	const fitted = (await zoom.textContent()) ?? "";
