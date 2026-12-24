@@ -10,71 +10,79 @@ export interface IPixels {
 	data: Uint8ClampedArray;
 }
 
-const paeth = (left: number, up: number, corner: number) => {
-	const near = left + up - corner;
-	const toLeft = Math.abs(near - left);
-	const toUp = Math.abs(near - up);
-	const toCorner = Math.abs(near - corner);
-	return toLeft <= toUp && toLeft <= toCorner ? left : toUp <= toCorner ? up : corner;
-};
+/** Lets the page do other things, and stops the export when it's been told to. */
+type TBreathe = () => Promise<void>;
 
-/** How each byte is guessed from those before it, in the order PNG numbers them (0 is no guess). */
-const GUESSES = [
-	() => 0,
-	(left: number) => left,
-	(_left: number, up: number) => up,
-	(left: number, up: number) => (left + up) >> 1,
-	paeth,
-];
+/** How many ways there are to guess a byte. */
+const GUESS_COUNT = 5;
 
 /**
  * Rows of pixels as PNG keeps them and a PDF can too: each byte as how far off it is from a guess
  * made from its neighbors, each row by whichever guess comes closest. A glow is then nearly all
- * noughts, which pack to next to nothing.
+ * noughts, which pack to next to nothing. The guesses are in the order PNG numbers them: none, the
+ * byte to the left, the one above, the middle of both, and whichever of those two or the corner
+ * is nearest to where they lead. All five are worked out together, since a large glow has millions.
  */
-export const guessedRows = (bytes: Uint8Array, width: number, channels: number) => {
+export const guessedRows = async (
+	bytes: Uint8Array,
+	width: number,
+	channels: number,
+	breathe: TBreathe,
+) => {
 	const rowLength = width * channels;
 	const height = bytes.length / rowLength;
 	const out = new Uint8Array((rowLength + 1) * height);
-	const tried = GUESSES.map(() => new Uint8Array(rowLength));
+	const tried = Array.from({ length: GUESS_COUNT }, () => new Uint8Array(rowLength));
+	const [plain, toLeft, toUp, toMiddle, toNearest] = tried;
+	// A byte that's off by 255 is off by one the other way.
+	const sizes = Uint8Array.from({ length: 256 }, (_, off) => (off < 128 ? off : 256 - off));
 	for (let y = 0; y < height; y++) {
 		const start = y * rowLength;
-		let best = 0;
-		let least = Number.POSITIVE_INFINITY;
-		GUESSES.forEach((guess, which) => {
-			const row = tried[which];
-			let sum = 0;
-			for (let x = 0; x < rowLength; x++) {
-				const left = x >= channels ? bytes[start + x - channels] : 0;
-				const up = y > 0 ? bytes[start + x - rowLength] : 0;
-				const corner = x >= channels && y > 0 ? bytes[start + x - rowLength - channels] : 0;
-				const off = (bytes[start + x] - guess(left, up, corner)) & 0xff;
-				row[x] = off;
-				sum += off < 128 ? off : 256 - off;
-			}
-			if (sum < least) {
-				least = sum;
-				best = which;
-			}
-		});
+		const above = start - rowLength;
+		let [sum0, sum1, sum2, sum3, sum4] = [0, 0, 0, 0, 0];
+		for (let x = 0; x < rowLength; x++) {
+			const value = bytes[start + x];
+			const left = x >= channels ? bytes[start + x - channels] : 0;
+			const up = y > 0 ? bytes[above + x] : 0;
+			const corner = x >= channels && y > 0 ? bytes[above + x - channels] : 0;
+			const offLeft = Math.abs(up - corner);
+			const offUp = Math.abs(left - corner);
+			const offCorner = Math.abs(left + up - corner * 2);
+			const nearest =
+				offLeft <= offUp && offLeft <= offCorner ? left : offUp <= offCorner ? up : corner;
+			plain[x] = value;
+			toLeft[x] = value - left;
+			toUp[x] = value - up;
+			toMiddle[x] = value - ((left + up) >> 1);
+			toNearest[x] = value - nearest;
+			sum0 += sizes[plain[x]];
+			sum1 += sizes[toLeft[x]];
+			sum2 += sizes[toUp[x]];
+			sum3 += sizes[toMiddle[x]];
+			sum4 += sizes[toNearest[x]];
+		}
+		const sums = [sum0, sum1, sum2, sum3, sum4];
+		const best = sums.indexOf(Math.min(...sums));
 		out[y * (rowLength + 1)] = best;
 		out.set(tried[best], y * (rowLength + 1) + 1);
+		await breathe();
 	}
 	return out;
 };
 
 /** How see-through each pixel of a picture is, as a picture of its own for others to be masked by. */
-const addMask = (
+const addMask = async (
 	file: PdfFile,
 	bytes: Uint8Array,
 	width: number,
 	height: number,
+	breathe: TBreathe,
 	isNoise = false,
 ) =>
 	file.addStream(
 		`/Type/XObject/Subtype/Image/Width ${width}/Height ${height}/ColorSpace/DeviceGray/BitsPerComponent 8/Interpolate true${isNoise ? "" : `/DecodeParms<</Predictor 15/Colors 1/Columns ${width}>>`}`,
 		// Noise is as far off any guess as it is from nothing.
-		isNoise ? bytes : guessedRows(bytes, width, 1),
+		isNoise ? bytes : await guessedRows(bytes, width, 1, breathe),
 	);
 
 /** A picture that's one color, as strong at each place as its mask says. */
@@ -91,29 +99,33 @@ const addTinted = (file: PdfFile, color: string, mask: TPdfRef) => {
  * glow's colors change slowly while its strength doesn't, and where it's faint a pixel's own color
  * is mostly rounding, which looks like nothing and packs badly.
  */
-const halvedColors = ({ width, height, data }: IPixels) => {
+const halvedColors = async ({ width, height, data }: IPixels, breathe: TBreathe) => {
 	const [across, down] = [Math.ceil(width / 2), Math.ceil(height / 2)];
 	const bytes = new Uint8Array(across * down * 3);
 	for (let y = 0; y < down; y++) {
 		for (let x = 0; x < across; x++) {
-			const sums = [0, 0, 0, 0];
-			for (const row of y * 2 + 1 < height ? [y * 2, y * 2 + 1] : [y * 2]) {
-				for (const column of x * 2 + 1 < width ? [x * 2, x * 2 + 1] : [x * 2]) {
+			let [red, green, blue, alphas] = [0, 0, 0, 0];
+			for (let row = y * 2; row < Math.min(y * 2 + 2, height); row++) {
+				for (let column = x * 2; column < Math.min(x * 2 + 2, width); column++) {
 					const from = (row * width + column) * 4;
 					const alpha = data[from + 3];
-					sums[0] += data[from] * alpha;
-					sums[1] += data[from + 1] * alpha;
-					sums[2] += data[from + 2] * alpha;
-					sums[3] += alpha;
+					red += data[from] * alpha;
+					green += data[from + 1] * alpha;
+					blue += data[from + 2] * alpha;
+					alphas += alpha;
 				}
 			}
 			const at = (y * across + x) * 3;
-			for (let channel = 0; channel < 3; channel++) {
+			if (alphas > 0) {
+				bytes[at] = Math.round(red / alphas);
+				bytes[at + 1] = Math.round(green / alphas);
+				bytes[at + 2] = Math.round(blue / alphas);
+			} else if (x > 0) {
 				// What can't be seen takes the color beside it, so it packs to nothing.
-				bytes[at + channel] =
-					sums[3] > 0 ? Math.round(sums[channel] / sums[3]) : x > 0 ? bytes[at + channel - 3] : 0;
+				bytes.copyWithin(at, at - 3, at);
 			}
 		}
+		await breathe();
 	}
 	return { width: across, height: down, bytes };
 };
@@ -123,19 +135,20 @@ export const addPicture = async (
 	file: PdfFile,
 	{ width, height, data }: IPixels,
 	tint: string | null,
+	breathe: TBreathe,
 ): Promise<TPdfRef> => {
 	const alphas = new Uint8Array(width * height);
 	for (let i = 0; i < alphas.length; i++) {
 		alphas[i] = data[i * 4 + 3];
 	}
-	const mask = await addMask(file, alphas, width, height);
+	const mask = await addMask(file, alphas, width, height, breathe);
 	if (tint) {
 		return addTinted(file, tint, mask);
 	}
-	const colors = halvedColors({ width, height, data });
+	const colors = await halvedColors({ width, height, data }, breathe);
 	return file.addStream(
 		`/Type/XObject/Subtype/Image/Width ${colors.width}/Height ${colors.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Interpolate true/DecodeParms<</Predictor 15/Colors 3/Columns ${colors.width}>>/SMask ${refText(mask)}`,
-		guessedRows(colors.bytes, colors.width, 3),
+		await guessedRows(colors.bytes, colors.width, 3, breathe),
 	);
 };
 
@@ -172,9 +185,11 @@ const smoothedStrengths = (seed: number, times: number) => {
 export class GrainPictures {
 	private readonly made = new Map<string, Promise<TPdfRef>>();
 	private readonly file: PdfFile;
+	private readonly breathe: TBreathe;
 
-	constructor(file: PdfFile) {
+	constructor(file: PdfFile, breathe: TBreathe) {
 		this.file = file;
+		this.breathe = breathe;
 	}
 
 	private once(key: string, make: () => Promise<TPdfRef>) {
@@ -193,7 +208,14 @@ export class GrainPictures {
 		return this.once(`${color}|${grain.seed}|${times}`, async () => {
 			const side = GRAIN_TILE * times;
 			const mask = await this.once(`${grain.seed}|${times}`, () =>
-				addMask(this.file, smoothedStrengths(grain.seed, times), side, side, times === 1),
+				addMask(
+					this.file,
+					smoothedStrengths(grain.seed, times),
+					side,
+					side,
+					this.breathe,
+					times === 1,
+				),
 			);
 			return addTinted(this.file, color, mask);
 		});

@@ -76,6 +76,8 @@ export interface IPdfArtworkOptions {
 	pixelsPerUnit: number;
 	/** Lets the page do other things, and stops the export when it's been told to. */
 	breathe: () => Promise<void>;
+	/** Told how much of the drawing is written, from 0 to 1. */
+	onProgress?: (share: number) => void;
 }
 
 export interface IWrittenArtwork {
@@ -240,12 +242,15 @@ class ArtworkWriter {
 	/** The page is covered from edge to edge before anything's drawn on it, so Add can be made. */
 	private readonly isCovered: boolean;
 	private itemCount = 0;
+	private readonly groupCount: number;
+	private drawnCount = 0;
 
 	constructor(file: PdfFile, colorSpace: TPdfRef, list: IDisplayList, options: IPdfArtworkOptions) {
 		this.file = file;
 		this.options = options;
 		this.colorSpace = colorSpace;
-		this.grain = new GrainPictures(file);
+		this.grain = new GrainPictures(file, options.breathe);
+		this.groupCount = list.groups.length;
 		const { bleed } = options;
 		this.room = {
 			minX: -bleed,
@@ -495,6 +500,8 @@ class ArtworkWriter {
 		clips: TPath[] | undefined,
 		isCovered: boolean,
 	) {
+		this.drawnCount += 1;
+		this.options.onProgress?.(Math.min(this.drawnCount / this.groupCount, 1));
 		const { opacity, blend, glow, items } = group;
 		if (opacity <= 0) {
 			return;
@@ -529,7 +536,7 @@ class ArtworkWriter {
 		if (!drawn) {
 			return;
 		}
-		const picture = await addPicture(this.file, drawn.pixels, glow.color);
+		const picture = await addPicture(this.file, drawn.pixels, glow.color, this.options.breathe);
 		this.pictureCount += 1;
 		this.isSeeThrough = true;
 		const { minX, minY, maxX, maxY } = drawn.box;
