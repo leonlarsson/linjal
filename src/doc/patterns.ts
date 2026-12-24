@@ -27,6 +27,13 @@ import { cityLook } from "./patternCityPlaces";
 import { CITY_LISTS, type ICityItem, type TCityList } from "./patternCityThings";
 import { listedMotifs, threadsOn } from "./patternCloth";
 import { ditherIn } from "./patternDither";
+import { guillocheIn } from "./patternGuilloche";
+import {
+	guillocheLook,
+	hasPlacedParts,
+	partsOfStyle,
+	withGuillocheStyle,
+} from "./patternGuillocheLook";
 import { heatmapIn } from "./patternHeat";
 import { withLandStyle } from "./patternLandforms";
 import {
@@ -137,6 +144,7 @@ import {
 	CitySchema,
 	DitherSchema,
 	FacetsSchema,
+	GuillocheSchema,
 	HeatSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
@@ -1135,6 +1143,42 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		mostColors: MOST_PIXEL_COLORS,
 		colorSets: PIXEL_COLOR_SETS,
 	},
+	{
+		id: "guilloche",
+		name: "Guilloche",
+		family: "lines",
+		uses: ["size"],
+		addedIn: 12,
+		turnsOwnColors: true,
+		keepsBackdrop: true,
+		sizeHint: "How far apart the lines lie: smaller is finer, with more of them.",
+		variants: [
+			{ value: "banknote", label: "Banknote" },
+			{ value: "medallion", label: "Medallion" },
+			{ value: "certificate", label: "Certificate" },
+			{ value: "dial", label: "Dial" },
+			{ value: "waves", label: "Waves" },
+			{ value: "lace", label: "Lace" },
+			{ value: "friezes", label: "Friezes" },
+			{ value: "corona", label: "Corona" },
+		],
+		randomSizes: [6, 9],
+		picture: { size: 4, lineWidth: 0.6 },
+		// Whole hairlines: dots or a heavy line carried over from another kind would clog the weave.
+		startsWith: { size: 7, lineWidth: 0.9, lineStyle: "solid" },
+		// The paper or the metal first, then the inks.
+		colorSets: [
+			{ name: "Treasury", colors: ["#f1efe3", "#1d5b4c", "#b4532f", "#2c4f86"] },
+			{ name: "Night gold", colors: ["#0c1322", "#8fb0c9", "#e9d9a6", "#c08a3a"] },
+			{ name: "Bond blue", colors: ["#e9f0f4", "#173e74", "#2a8d9c", "#c2557a"] },
+			{ name: "Garnet", colors: ["#260b13", "#f3d9c2", "#e08f6c", "#a8324a"] },
+			{ name: "Sepia", colors: ["#f4ead6", "#5a3320", "#a8682c", "#8a2b2b"] },
+			{ name: "Amethyst", colors: ["#f3eef6", "#4b2a7b", "#b03a7c", "#2f6f9f"] },
+			{ name: "Emerald", colors: ["#071f1a", "#e4f0d8", "#4fbf95", "#d6b25e"] },
+			{ name: "Steel", colors: ["#15181d", "#eef2f5", "#9db0c0"] },
+			{ name: "One ink", colors: ["#f5f3ec", "#1b2a41"] },
+		],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -1171,7 +1215,11 @@ export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatte
 		.map(([key]) => [key, DEFAULT_PATTERN[key as TStartingSetting]]);
 	const next = { ...settings, ...Object.fromEntries(left), kind: id, ...ownScaleOf(id) };
 	// Another kind can have had a style by the same name.
-	return id === "ridgelines" ? withLandStyle(next, next.variant) : next;
+	return id === "ridgelines"
+		? withLandStyle(next, next.variant)
+		: id === "guilloche"
+			? withGuillocheStyle(next, variantOf(next))
+			: next;
 };
 
 /** The variant a pattern takes: the one asked for when its kind has it, else the kind's first. */
@@ -1191,7 +1239,9 @@ export const withVariant = <T extends Omit<TPatternOptions, "box">>(
 		? withLandStyle(settings, variant)
 		: settings.kind === "opArt"
 			? withOpArtStyle(settings, variant)
-			: { ...settings, variant };
+			: settings.kind === "guilloche"
+				? withGuillocheStyle(settings, variant)
+				: { ...settings, variant };
 
 /** The outline its marks take: the one asked for when its kind offers it, else the kind's first. */
 export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">): TMarkShape => {
@@ -1304,6 +1354,7 @@ export const drawsLines = (options: Pick<TPatternOptions, "kind" | "variant">) =
 		options.kind === "sashiko" ||
 		options.kind === "ridgelines" ||
 		options.kind === "oneLine" ||
+		options.kind === "guilloche" ||
 		(options.kind === "truchet" && variant !== "triangles") ||
 		(options.kind === "contours" && variant === "lines") ||
 		(patternKindOf(options.kind).variants === LAYER_VARIANTS && variant === "lines")
@@ -1538,6 +1589,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	oneLine: OneLineSchema.parse({}),
 	opArt: OpArtSchema.parse({}),
 	pixelLand: PixelLandSchema.parse({}),
+	guilloche: GuillocheSchema.parse(partsOfStyle("banknote")),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -1723,6 +1775,7 @@ export const randomPattern = (
 		oneLine: OneLineSchema.parse({}),
 		opArt: OpArtSchema.parse({}),
 		pixelLand: PixelLandSchema.parse({}),
+		guilloche: DEFAULT_PATTERN.guilloche,
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -1816,6 +1869,9 @@ const withOwnLook = (
 	if (thrown.kind === "pixelLand") {
 		return pixelLandLook(thrown, random);
 	}
+	if (thrown.kind === "guilloche") {
+		return guillocheLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -1849,7 +1905,8 @@ const CITY_LIST_KEYS = Object.keys(CITY_LISTS) as TCityList[];
  * beside it and the colors of its peaks where there are several (one is a setting like the rest);
  * a city's places, trees, traffic, lights, clouds and color sets by the same; the shapes in a line
  * and the lines beside it, once someone put one there; Op art's warps, tunnels and lights by the
- * same; and what's in a Pixel land, once somebody took hold of it.
+ * same; what's in a Pixel land, once somebody took hold of it; and all of a guilloche's parts, with
+ * the style they're of.
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
@@ -1872,8 +1929,11 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		...(areas.length > 0 && { areas }),
 	};
 	const { opArt } = from;
+	// A guilloche is composed as one: once a part of it is someone's own, it stays whole.
+	const isComposed = from.kind === "guilloche" && hasPlacedParts(from.guilloche);
 	return {
 		...next,
+		...(isComposed && { variant: from.variant, guilloche: from.guilloche }),
 		sashiko: { ...next.sashiko, ...(motifs.length > 0 && { motifs }) },
 		ridgelines: {
 			...next.ridgelines,
@@ -3039,6 +3099,7 @@ const OTHERS: Partial<
 	oneLine: oneLineIn,
 	opArt: opArtIn,
 	pixelLand: pixelLandIn,
+	guilloche: guillocheIn,
 };
 
 type TBox = TPatternOptions["box"];
