@@ -39,7 +39,7 @@ Don't stop at the first version that works. Don't ask permission for every step 
 8. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper.
 9. **The moods and the six variations:** each mood at both ends and the middle (every stop should be a good picture), and Variations on a few seeds. They work by the kind's entry, with no code of their own.
 10. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, Open in editor.
-11. **Tests, then fingerprints last,** once nothing about the drawing will change.
+11. **Tests, then fingerprints last,** once nothing about the drawing will change. Before you take them, `node scripts/nudge-math.mjs <kind> --times 20 --throws 40` has to name nothing: see *a last digit* below.
 12. Examples, docs, `pnpm check && pnpm typecheck && pnpm test`, the pattern end-to-end tests. Then ask before committing.
 
 ## Placing on the picture
@@ -141,6 +141,8 @@ Links are public and other apps make them, so what's in the data now stays.
 - **Bend a line by hand after what hides it is worked out, never before.** Moved first, a line on a ball's steep side was a hair behind the ball, and bare patches came up along its edge.
 - Flatten curves by how much they turn, not into a fixed number of pieces. One example went from 10 MB of path to 1.4 MB with no visible change.
 - Round what's worked out before it's kept (`14.000000000002` is another drawing to a fingerprint), and divide by the number that hasn't been rounded, or a share comes out just over 1.
+- **Nothing may hang on a last digit.** `Math.sin`, `exp`, `pow`, `hypot` and `**` differ in it from browser to browser, and from one Node to the next, so a place that ties draws other points for someone else. Ties aren't rare chance: they come from things that are equal by design. An outline lies exactly on the edge of what it's round, steps of one length add up to another, a line runs along the page's edge or a ring's seam, a round angle gives a cosine that's nearly nothing. Decide by more than a hair (`HAIR` in `patternEngravingLines.ts`): `if (left <= HAIR)`, `Math.ceil(share - HAIR)`, `Math.round(value * 100 + HAIR)`. Where a choice is arbitrary (which way half a turn goes, which side of a seam), say which. Write `x * x`, not `x ** 2`.
+- `scripts/nudge-math.mjs` finds them: it draws every pinned picture again with each such answer moved by one in its last place, and names what changes. Try settings of round numbers too (angles of 0, 45 and 90, things in the very middle, nothing in a list), since people write those and random throws never hit them. One still of each kind isn't enough to go by. A tie it finds is often a flaw in the drawing as well: Engraving's had beaded the outlines of small shells.
 
 **Settings**
 - Every setting must change the picture or say why not (`whyOff`), in every style. While you build, try them all in every style and state with a probe: it finds a dozen mistakes the first time. What stays as a test is only the few looks that between them reach every reason there is, each style in one of them: every style in every state took five minutes of each run and found nothing more.
