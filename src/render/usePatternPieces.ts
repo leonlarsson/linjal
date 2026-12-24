@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { colorSetPatch, type IColorSet } from "#/doc/patterns";
-import type { IPicturePart } from "#/doc/pictureParts";
+import { type IPicturePart, isOnlyNudged } from "#/doc/pictureParts";
 import { DEFAULT_GRID } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
 import { keepOnHotReload } from "#/lib/hot";
@@ -39,7 +39,7 @@ const unlessUnwanted = (error: unknown) => {
 	}
 };
 
-/** A pattern left alone this long has its pictures drawn: one being changed keeps those it had. */
+/** A pattern left alone this long has its pictures drawn. */
 const REST_MS = 350;
 
 interface IPictureSize {
@@ -80,8 +80,9 @@ const drawnOf = (key: string): IDrawnSets => {
 /**
  * The pattern in hand in each set of colors, by `colorSetKey()`: the same part of it in all of
  * them, `size` pixels large. They're drawn one after the other, however long a pattern takes, and
- * no more of them once it changes; those of the changed one take the place of the last ones as
- * they're done. Another kind starts with none.
+ * no more of them once it changes. While a slider is dragged the last ones stay, and after Shuffle,
+ * until those of the pattern as it is now take their places; any other change (Remix, another style,
+ * an example) is another pattern, which starts with none, so no set shows a pattern that's gone.
  */
 export const useColorSetPictures = (
 	settings: TPatternSettings,
@@ -93,17 +94,22 @@ export const useColorSetPictures = (
 	// Whatever its own colors are, it's one pattern: in any set, it's the same. What lies over all of
 	// it says nothing about its colors.
 	const uncolored = { ...settings, finishes: [], ...colorSetPatch(settings, sets[0]) };
-	const key = JSON.stringify([uncolored, picture.width, picture.height]);
-	const { kind } = settings;
-	const [shown, setShown] = useState({ kind, pictures: NO_PICTURES });
+	const keyOf = (of: typeof uncolored) => JSON.stringify([of, picture.width, picture.height]);
+	const key = keyOf(uncolored);
+	const [shown, setShown] = useState({ of: uncolored, key, pictures: NO_PICTURES });
+	const isStill = (now: typeof shown) =>
+		now.key === key ||
+		isOnlyNudged(now.of, uncolored) ||
+		keyOf({ ...now.of, seed: uncolored.seed }) === key;
 	useEffect(() => {
 		if (!isNear) {
 			return;
 		}
 		const show = (pictures: TSetPictures) =>
 			setShown((now) => ({
-				kind,
-				pictures: new Map([...(now.kind === kind ? now.pictures : NO_PICTURES), ...pictures]),
+				of: uncolored,
+				key,
+				pictures: new Map([...(isStill(now) ? now.pictures : NO_PICTURES), ...pictures]),
 			}));
 		const drawn = drawnOf(key);
 		show(drawn.pictures);
@@ -141,5 +147,5 @@ export const useColorSetPictures = (
 			pool.letGo((job) => job.owner === owner);
 		};
 	}, [key, isNear]);
-	return shown.kind === kind ? shown.pictures : NO_PICTURES;
+	return isStill(shown) ? shown.pictures : NO_PICTURES;
 };

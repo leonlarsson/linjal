@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readPicture } from "./pictureParts";
+import { isOnlyNudged, readPicture } from "./pictureParts";
 
 type TColor = [number, number, number];
 
@@ -49,5 +49,23 @@ describe("which part of a picture stands for it", () => {
 		const { covered } = half.partLike({ width: 0.25, height: 0.5 }, false);
 		expect(covered).toBeGreaterThan(0.15);
 		expect(covered).toBeLessThan(0.35);
+	});
+});
+
+describe("isOnlyNudged", () => {
+	const settings = { kind: "bubbles", seed: 3, size: 40, suns: [{ id: "a", x: 0.5 }], angle: null };
+
+	it("tells a dragged amount from another pattern", () => {
+		expect(isOnlyNudged(settings, { ...settings, size: 80 })).toBe(true);
+		expect(isOnlyNudged(settings, { ...settings, suns: [{ id: "a", x: 0.7 }] })).toBe(true);
+		for (const other of [
+			{ seed: 4 },
+			{ kind: "dots" },
+			{ suns: [] },
+			{ suns: [{ id: "b", x: 0.5 }] },
+			{ angle: 20 },
+		]) {
+			expect(isOnlyNudged(settings, { ...settings, ...other })).toBe(false);
+		}
 	});
 });
