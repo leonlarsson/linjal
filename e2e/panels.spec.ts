@@ -3647,7 +3647,11 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 });
 
 test("a setting's own settings are grouped under it, and found by its name", async ({ page }) => {
-	await page.goto("/patterns");
+	// Of a kind that has no borders of its own beside the frame's, as a Guilloche does.
+	const picture = { v: 3, pattern: { kind: "triangles" }, width: 960, height: 540 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	expect(await keptPattern(page)).toMatchObject({ pattern: { kind: "triangles" } });
 	await page.getByRole("group", { name: "Settings shown" }).getByText("All").click();
 	await page.getByRole("textbox", { name: "Margin", exact: true }).fill("60");
 	await page.keyboard.press("Enter");
