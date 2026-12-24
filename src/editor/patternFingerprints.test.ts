@@ -5,7 +5,11 @@ import { buildDisplayList } from "#/doc/displayList";
 import { isKeyframable, settingsAt } from "#/doc/patternMotion";
 import {
 	COMPANION_SETTINGS,
+	FOLD_SETTINGS,
+	FORM_SETTINGS,
+	HATCH_SETTINGS,
 	type IOwnNumber,
+	LAMP_SETTINGS,
 	LANDFORM_SETTINGS,
 	lineShapeSettingsOf,
 	ORB_SETTINGS,
@@ -25,6 +29,7 @@ import {
 	withVariant,
 } from "#/doc/patterns";
 import {
+	EngravingSchema,
 	HeatSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
@@ -764,6 +769,26 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine shares gradient": "0d74bbb518a88567",
 	"oneLine ends low": "b8d5932a2679f5ab",
 	"oneLine ends high": "f49db21b43b671f9",
+	"engraving seed 1": "072a161d88486b65",
+	"engraving seed 4242": "f4d07d6823af8481",
+	"engraving spheres gradient": "254c3c332edd5e8f",
+	"engraving drapery gradient": "076d40eed2ff2b32",
+	"engraving shells gradient": "affc210373fbb31b",
+	"engraving knots gradient": "8b1ccbf00c6929c7",
+	"engraving rings gradient": "c285bc8f959b5544",
+	"engraving clouds gradient": "0ff06a19bce15807",
+	"engraving sea gradient": "c4acf644f5d152ea",
+	"engraving marks mixed": "072a161d88486b65",
+	"engraving gradient linear": "072a161d88486b65",
+	"engraving gradient radial": "072a161d88486b65",
+	"engraving gradient conic": "072a161d88486b65",
+	"engraving gradient spiral": "072a161d88486b65",
+	"engraving lines solid": "072a161d88486b65",
+	"engraving lines dashed": "072a161d88486b65",
+	"engraving lines dotted": "072a161d88486b65",
+	"engraving shares gradient": "072a161d88486b65",
+	"engraving ends low": "072a161d88486b65",
+	"engraving ends high": "ffae17de9589c46e",
 	"opArt.overallStrength 1.4": "a3c6b3775ce9059a",
 	"opArt.inkShare 0.66": "f2fcedbbe3001e4b",
 	"opArt.inksBy one": "3ec1e4adfac9c52f",
@@ -1031,6 +1056,15 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine.swells.*.strength 0.7": "100641a8dc4bf43d",
 	"oneLine.swells.*.spacing 141": "a6dd1e34d6a28a5c",
 	"oneLine.evenWidth 0.7": "e083bc483e1a977a",
+	"engraving.lineStrength 1.35": "dfc922d4b154c309",
+	"engraving.bend 1.05": "f0ffb20d016a7885",
+	"engraving.outlineStrength 2.1": "d7a92de060f4e3f7",
+	"engraving.flicks 0.7": "cbf8d772c3550e03",
+	"engraving.handStrength 0.7": "aef22d24835e28f1",
+	"engraving.contrast 1.84": "73f02573bc01ab7f",
+	"engraving.brightness 0.4": "78d81085fac41ef9",
+	"engraving.shadowStrength 0.7": "a4c4aece13764316",
+	"engraving.horizon 0.7": "41102724a2209010",
 	"heatmap trails placed of 2": "93233c923da73c33",
 	"heatmap trails placed of 5": "3cb1eda6506508a7",
 	"heatmap arcs placed of 2": "3048ba4eef85e5fa",
@@ -1166,6 +1200,24 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine spiral plain 77": "86ffd77f0f3a7230",
 	"oneLine spiral with all": "473b3c6b17ffa64c",
 	"oneLine lists of several": "916d6515738b4160",
+	"engraving spheres with all": "db073b431f92619f",
+	"engraving spheres pale": "f01b88e8488d3637",
+	"engraving drapery with all": "db073b431f92619f",
+	"engraving drapery pale": "0946889d0c28c576",
+	"engraving shells with all": "db073b431f92619f",
+	"engraving shells pale": "a198778cfd2f0500",
+	"engraving knots with all": "db073b431f92619f",
+	"engraving knots pale": "1f169c5aa9df706b",
+	"engraving rings with all": "db073b431f92619f",
+	"engraving rings pale": "1b6f65ea4483d357",
+	"engraving clouds with all": "b9c27f78ac0eb7c4",
+	"engraving clouds pale": "5bbae5ef69b9abb7",
+	"engraving sea with all": "0f8e01167d696a24",
+	"engraving sea pale": "ad61427d3461f72d",
+	"engraving without forms": "8872bbd4fa644770",
+	"engraving without lights": "0d0b1526f66cc784",
+	"engraving without hatches": "9929c109fe9b7338",
+	"engraving without folds": "687de53556e92877",
 	"oneLine.focuses shape heart": "72c8c1cf120fe8a2",
 	"oneLine.focuses shape star": "d3412e798d86a7f2",
 	"oneLine.focuses shape ball": "df2ad073f456eb67",
@@ -1188,9 +1240,39 @@ const FINGERPRINTS: Record<string, string> = {
 	"oneLine.companions style track": "a79f0e48f082f0c5",
 	"oneLine.companions width 0.71": "d25b516c0dd3f9f3",
 	"oneLine.companions strength 0.7": "a1d01253c5d67b7c",
-	"grid seed 1": "c6a7737ad570b907",
-	"grid seed 7": "54d6e49d49ba844b",
-	"grid seed 99": "523f09963ea56830",
+	"engraving.forms kind ball": "bc1526569a23cd05",
+	"engraving.forms kind ring": "db073b431f92619f",
+	"engraving.forms kind shell": "ee03fd4ba971d5e1",
+	"engraving.forms kind knot": "d52f4eaae5703e78",
+	"engraving.forms kind cloud": "ae2c51307edf81c7",
+	"engraving.forms size 1.41": "ce91911dbdbc2711",
+	"engraving.forms turn 72": "ecd5ae45221f8f14",
+	"engraving.forms tilt 32": "1caceb8e8fced859",
+	"engraving.forms links 7": "92c76714ed390d98",
+	"engraving.forms flatness 0.7": "ad2a0a3d9ea8a18c",
+	"engraving.forms darkness 0.4": "3859196b650c3fa5",
+	"engraving.forms tone 0.7": "0c574269e508cee6",
+	"engraving.forms x 0.7": "48d8f78907380189",
+	"engraving.forms y 0.7": "2b0aa6ecab027630",
+	"engraving.lights strength 1.4": "20bf6a8a6ca4e0ce",
+	"engraving.lights height 2.12": "e5d0a264f4d10622",
+	"engraving.lights rayStrength 0.7": "2837807719121aba",
+	"engraving.lights x 0.9": "db073b431f92619f",
+	"engraving.lights y 0.9": "3fe5da954874c04d",
+	"engraving.hatches angle 36": "5dad271aef7c6b9b",
+	"engraving.hatches spacing 2.92": "22852444dee53017",
+	"engraving.hatches weight 0.63": "eb351a95b4b4c226",
+	"engraving.hatches startsAt 0.7": "1ea8633c94c288ba",
+	"engraving.hatches tone 0.7": "5c3140712e19c7b2",
+	"engraving.hatches shiftX 1.6": "f2f427ab36211be5",
+	"engraving.hatches shiftY 1.6": "b396ee5e23e7bcd3",
+	"engraving.folds size 1.41": "13e4ea46c6563802",
+	"engraving.folds depth 1.4": "bb0ef16f1949dcb9",
+	"engraving.folds angle 36": "f5ddaa191b47571d",
+	"engraving.folds wander 0.7": "e25067194fdaab40",
+	"grid seed 1": "b06010f9e7bd46d3",
+	"grid seed 7": "768ea3e26d81dccf",
+	"grid seed 99": "be991f271c05b382",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "5b18aa7542be2549",
 	"random seed 777": "60e4f835a093a39a",
@@ -1198,7 +1280,7 @@ const FINGERPRINTS: Record<string, string> = {
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 9;
+const FINGERPRINTS_VERSION = 10;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -1503,6 +1585,62 @@ const withWarp = (warp: object): TPatternSettings => ({
 		],
 	}),
 });
+
+/** An Engraving of one of each thing, in front of one another, each list with a second in it. */
+const CUT = {
+	forms: [
+		{ id: "a", kind: "shell", x: 0.6, y: 0.45, size: 0.7, tilt: 12 },
+		{ id: "b", kind: "ring", x: 0.4, y: 0.6, size: 1, links: 2, turn: 20 },
+		{ id: "c", kind: "knot", x: 0.75, y: 0.72, size: 0.4, tone: 1 },
+		{ id: "d", kind: "cloud", x: 0.25, y: 0.25, size: 0.4 },
+		{ id: "e", kind: "ball", x: 0.52, y: 0.36, size: 0.24, darkness: 0.5 },
+	],
+	lights: [
+		{ id: "a", x: 0.2, y: 0.1 },
+		{ id: "b", x: 0.9, y: 0.2, height: 0.5, strength: 0.5 },
+	],
+	hatches: [
+		{ id: "a", spacing: 1.2 },
+		{ id: "b", angle: 50, startsAt: 0.35, tone: 1, shiftX: 0.6, shiftY: -0.4 },
+	],
+	folds: [
+		{ id: "a", size: 0.5, depth: 0.4 },
+		{ id: "b", angle: -30, size: 0.3, depth: 0.5 },
+	],
+};
+
+const engraved = (variant: string, engraving: object = {}): TPatternSettings => ({
+	...DEFAULT_PATTERN,
+	kind: "engraving",
+	variant,
+	size: 16,
+	colors: ["#f3efe2", "#14285a", "#c2402b"],
+	engraving: EngravingSchema.parse({ ...CUT, ...engraving }),
+});
+
+/** The settings of each thing in Engraving's lists, with one set of the item that shows it. */
+const ENGRAVED_ITEMS = (
+	[
+		["forms", FORM_SETTINGS],
+		["lights", LAMP_SETTINGS],
+		["hatches", HATCH_SETTINGS],
+		["folds", FOLD_SETTINGS],
+	] as const
+).flatMap(([list, settings]) =>
+	settings.map((setting) => {
+		const { path } = setting;
+		// Only a chain has links, a cloud lies flat, a sky has rays, and cloth alone shows its folds.
+		const id = { links: "b", flatness: "d", rayStrength: "a" }[path as string] ?? "b";
+		const showing = (patch: object): TPatternSettings =>
+			engraved(list === "folds" ? "drapery" : path === "rayStrength" ? "clouds" : "shells", {
+				...(list === "folds" && { forms: [] }),
+				[list]: CUT[list].map((one) => (one.id === id ? { ...one, ...patch } : one)),
+			});
+		return { setting, item: `engraving.${list}`, id, showing };
+	}),
+);
+
+const ENGRAVED_STYLES = ["spheres", "drapery", "shells", "knots", "rings", "clouds", "sea"];
 
 const PLACED = [
 	{ id: "p1", x: 0.3, y: 0.4, pull: 0.8 },
@@ -1933,7 +2071,21 @@ const PICTURES: [string, IPatternPicture][] = [
 		one(`oneLine ${variant} with all`, { ...withSomeOfAll("oneLine"), variant }),
 	]),
 	one("oneLine lists of several", { ...withSomeOfAll("oneLine"), oneLine: SEVERAL }),
-	...LINE_ITEMS.flatMap(({ setting, item, showing }) =>
+	// Each style of Engraving with everything in it, and as it starts in a pale ink.
+	...ENGRAVED_STYLES.flatMap((variant) => [
+		one(`engraving ${variant} with all`, engraved(variant)),
+		one(`engraving ${variant} pale`, {
+			kind: "engraving",
+			variant,
+			size: 12,
+			seed: 7,
+			colors: ["#10151f", "#e9e2cf"],
+		}),
+	]),
+	...(["forms", "lights", "hatches", "folds"] as const).map((list) =>
+		one(`engraving without ${list}`, engraved("shells", { [list]: [] })),
+	),
+	...[...LINE_ITEMS, ...ENGRAVED_ITEMS].flatMap(({ setting, item, showing }) =>
 		(setting.type === "choice"
 			? setting.options.map((option) => option.value)
 			: setting.type === "number"
@@ -2359,6 +2511,9 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"kind oneLine at 0.15": "c598dee8ba4cd982",
 	"kind oneLine at 0.4": "4120f890895b7070",
 	"kind oneLine at 0.85": "c598dee8ba4cd982",
+	"kind engraving at 0.15": "309cb052e5e39916",
+	"kind engraving at 0.4": "4fccf5ac7e8812ae",
+	"kind engraving at 0.85": "309cb052e5e39916",
 	"setting flowShift at 0.15": "325833445c6a7750",
 	"setting flowShift at 0.4": "5674921ff2251a1b",
 	"setting flowShift at 0.85": "325833445c6a7750",
@@ -2911,6 +3066,33 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting oneLine.evenWidth at 0.15": "1b181dd8e4995bbf",
 	"setting oneLine.evenWidth at 0.4": "3135cc61d045b1a2",
 	"setting oneLine.evenWidth at 0.85": "1b181dd8e4995bbf",
+	"setting engraving.lineStrength at 0.15": "f145f66f372ee070",
+	"setting engraving.lineStrength at 0.4": "354807162bc7fe79",
+	"setting engraving.lineStrength at 0.85": "f145f66f372ee070",
+	"setting engraving.bend at 0.15": "54b3e74cbbb014db",
+	"setting engraving.bend at 0.4": "842436d5280af756",
+	"setting engraving.bend at 0.85": "54b3e74cbbb014db",
+	"setting engraving.outlineStrength at 0.15": "40a4b312c6de0289",
+	"setting engraving.outlineStrength at 0.4": "bdd8a7570d881e60",
+	"setting engraving.outlineStrength at 0.85": "40a4b312c6de0289",
+	"setting engraving.flicks at 0.15": "02554b72f4c6add0",
+	"setting engraving.flicks at 0.4": "f63a83a2ba1fc534",
+	"setting engraving.flicks at 0.85": "02554b72f4c6add0",
+	"setting engraving.handStrength at 0.15": "7f6a0553739a5a88",
+	"setting engraving.handStrength at 0.4": "d41d6abeade91927",
+	"setting engraving.handStrength at 0.85": "7f6a0553739a5a88",
+	"setting engraving.contrast at 0.15": "bc4f8803af9da56b",
+	"setting engraving.contrast at 0.4": "b550743862158e98",
+	"setting engraving.contrast at 0.85": "bc4f8803af9da56b",
+	"setting engraving.brightness at 0.15": "b8e4b13cafe78cb9",
+	"setting engraving.brightness at 0.4": "97f2d091b32712bf",
+	"setting engraving.brightness at 0.85": "b8e4b13cafe78cb9",
+	"setting engraving.shadowStrength at 0.15": "9c4f5eac031991b3",
+	"setting engraving.shadowStrength at 0.4": "60b62ae7d5f332ca",
+	"setting engraving.shadowStrength at 0.85": "9c4f5eac031991b3",
+	"setting engraving.horizon at 0.15": "7d21f5025e0f78ab",
+	"setting engraving.horizon at 0.4": "692d917656025355",
+	"setting engraving.horizon at 0.85": "7d21f5025e0f78ab",
 	"setting weave.warpStripes strandCount at 0.15": "3ffb40a9c9282b0d",
 	"setting weave.warpStripes strandCount at 0.4": "fb0606ed7745d188",
 	"setting weave.warpStripes strandCount at 0.85": "3ffb40a9c9282b0d",
@@ -2956,6 +3138,27 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting heat.points pull at 0.15": "54f3be52ca776a46",
 	"setting heat.points pull at 0.4": "1ee735caa8be1a49",
 	"setting heat.points pull at 0.85": "54f3be52ca776a46",
+	"flowShift engraving spheres at 0.15": "46b0a52437d3ff88",
+	"flowShift engraving spheres at 0.4": "8f63795ccb987dbf",
+	"flowShift engraving spheres at 0.85": "46b0a52437d3ff88",
+	"flowShift engraving drapery at 0.15": "f597ae86be5120b1",
+	"flowShift engraving drapery at 0.4": "e561b26ae5306054",
+	"flowShift engraving drapery at 0.85": "f597ae86be5120b1",
+	"flowShift engraving shells at 0.15": "46b0a52437d3ff88",
+	"flowShift engraving shells at 0.4": "8f63795ccb987dbf",
+	"flowShift engraving shells at 0.85": "46b0a52437d3ff88",
+	"flowShift engraving knots at 0.15": "c5d91c7a8e4a12ba",
+	"flowShift engraving knots at 0.4": "06efc683883c0712",
+	"flowShift engraving knots at 0.85": "492595e0870c6e92",
+	"flowShift engraving rings at 0.15": "c5d91c7a8e4a12ba",
+	"flowShift engraving rings at 0.4": "06efc683883c0712",
+	"flowShift engraving rings at 0.85": "492595e0870c6e92",
+	"flowShift engraving clouds at 0.15": "c9b47fcd188948c2",
+	"flowShift engraving clouds at 0.4": "128ad8c35630fec5",
+	"flowShift engraving clouds at 0.85": "c9b47fcd188948c2",
+	"flowShift engraving sea at 0.15": "8ce35d1fd24d857e",
+	"flowShift engraving sea at 0.4": "2f56d5bd7cc4979b",
+	"flowShift engraving sea at 0.85": "8ce35d1fd24d857e",
 	"setting oneLine.focuses detail at 0.15": "d6b3a24957cc901c",
 	"setting oneLine.focuses detail at 0.4": "72c8c1cf120fe8a2",
 	"setting oneLine.focuses detail at 0.85": "d6b3a24957cc901c",
@@ -2986,6 +3189,81 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting oneLine.companions strength at 0.15": "c3e25357b45582ac",
 	"setting oneLine.companions strength at 0.4": "80437a9dac6bd689",
 	"setting oneLine.companions strength at 0.85": "c3e25357b45582ac",
+	"setting engraving.forms size at 0.15": "13c7a8768f9df3b2",
+	"setting engraving.forms size at 0.4": "4ecf19d8aa6bc0c7",
+	"setting engraving.forms size at 0.85": "13c7a8768f9df3b2",
+	"setting engraving.forms turn at 0.15": "c54a6ca199e0133a",
+	"setting engraving.forms turn at 0.4": "1e6c53291ef2b6d7",
+	"setting engraving.forms turn at 0.85": "beb540a31dc1fe41",
+	"setting engraving.forms tilt at 0.15": "317155f40195e479",
+	"setting engraving.forms tilt at 0.4": "e5b11292d794108e",
+	"setting engraving.forms tilt at 0.85": "ec1556e063a1b614",
+	"setting engraving.forms links at 0.15": "db073b431f92619f",
+	"setting engraving.forms links at 0.4": "92c76714ed390d98",
+	"setting engraving.forms links at 0.85": "db073b431f92619f",
+	"setting engraving.forms flatness at 0.15": "b619aab1cb6b98cf",
+	"setting engraving.forms flatness at 0.4": "6977ce4c0511d418",
+	"setting engraving.forms flatness at 0.85": "b619aab1cb6b98cf",
+	"setting engraving.forms darkness at 0.15": "ca00a0e46c937418",
+	"setting engraving.forms darkness at 0.4": "7660e5fa28819990",
+	"setting engraving.forms darkness at 0.85": "ca00a0e46c937418",
+	"setting engraving.forms tone at 0.15": "ebb931b8f21ea8a1",
+	"setting engraving.forms tone at 0.4": "e236b1bd3bd12afe",
+	"setting engraving.forms tone at 0.85": "ebb931b8f21ea8a1",
+	"setting engraving.forms x at 0.15": "54413bd666f7d88b",
+	"setting engraving.forms x at 0.4": "41c688896e61d3b2",
+	"setting engraving.forms x at 0.85": "54413bd666f7d88b",
+	"setting engraving.forms y at 0.15": "208345ee5d27236c",
+	"setting engraving.forms y at 0.4": "e3b5efd215c4eed0",
+	"setting engraving.forms y at 0.85": "208345ee5d27236c",
+	"setting engraving.lights strength at 0.15": "8877bf19d0d7cde8",
+	"setting engraving.lights strength at 0.4": "36257900f3664469",
+	"setting engraving.lights strength at 0.85": "8877bf19d0d7cde8",
+	"setting engraving.lights height at 0.15": "d997e59b471ea0e4",
+	"setting engraving.lights height at 0.4": "7fa4c76c6904e718",
+	"setting engraving.lights height at 0.85": "d997e59b471ea0e4",
+	"setting engraving.lights rayStrength at 0.15": "891d20d4681ff681",
+	"setting engraving.lights rayStrength at 0.4": "ac430656a661ddd1",
+	"setting engraving.lights rayStrength at 0.85": "891d20d4681ff681",
+	"setting engraving.lights x at 0.15": "8c143627803c8d88",
+	"setting engraving.lights x at 0.4": "8d296d06397249dd",
+	"setting engraving.lights x at 0.85": "8c143627803c8d88",
+	"setting engraving.lights y at 0.15": "8be8b8bc2d2c73ff",
+	"setting engraving.lights y at 0.4": "15db4280c927dba8",
+	"setting engraving.lights y at 0.85": "8be8b8bc2d2c73ff",
+	"setting engraving.hatches angle at 0.15": "543d539154468637",
+	"setting engraving.hatches angle at 0.4": "36af03a66f3f4896",
+	"setting engraving.hatches angle at 0.85": "543d539154468637",
+	"setting engraving.hatches spacing at 0.15": "e512ac0baea1c9c7",
+	"setting engraving.hatches spacing at 0.4": "02bcc61b6ac294e7",
+	"setting engraving.hatches spacing at 0.85": "e512ac0baea1c9c7",
+	"setting engraving.hatches weight at 0.15": "4a16b0159c83b1ca",
+	"setting engraving.hatches weight at 0.4": "f4c52d158ed1a26d",
+	"setting engraving.hatches weight at 0.85": "4a16b0159c83b1ca",
+	"setting engraving.hatches startsAt at 0.15": "2ead4c299a6fb086",
+	"setting engraving.hatches startsAt at 0.4": "01cdb3cc3b7b09af",
+	"setting engraving.hatches startsAt at 0.85": "2ead4c299a6fb086",
+	"setting engraving.hatches tone at 0.15": "b5dce7b75205241c",
+	"setting engraving.hatches tone at 0.4": "e908145484de06db",
+	"setting engraving.hatches tone at 0.85": "b5dce7b75205241c",
+	"setting engraving.hatches shiftX at 0.15": "03635473ddd084eb",
+	"setting engraving.hatches shiftX at 0.4": "09894b588240ed48",
+	"setting engraving.hatches shiftX at 0.85": "03635473ddd084eb",
+	"setting engraving.hatches shiftY at 0.15": "b224e45717877188",
+	"setting engraving.hatches shiftY at 0.4": "857741c7b3b03273",
+	"setting engraving.hatches shiftY at 0.85": "b224e45717877188",
+	"setting engraving.folds size at 0.15": "a5cf6a5538ca95b7",
+	"setting engraving.folds size at 0.4": "51cb56bd9616e19e",
+	"setting engraving.folds size at 0.85": "a5cf6a5538ca95b7",
+	"setting engraving.folds depth at 0.15": "4af62d32da6a4edd",
+	"setting engraving.folds depth at 0.4": "16c9e54f771e1f2f",
+	"setting engraving.folds depth at 0.85": "4af62d32da6a4edd",
+	"setting engraving.folds angle at 0.15": "798f88e05d31626f",
+	"setting engraving.folds angle at 0.4": "c47bdd5ec10f6793",
+	"setting engraving.folds angle at 0.85": "798f88e05d31626f",
+	"setting engraving.folds wander at 0.15": "4d8654343028e28a",
+	"setting engraving.folds wander at 0.4": "1fcab6d5da217dec",
+	"setting engraving.folds wander at 0.85": "4d8654343028e28a",
 	"setting ridgelines.orbs angle at 0.15": "98c232b9f8be5d66",
 	"setting ridgelines.orbs angle at 0.4": "ee40ceebe1b2b93c",
 	"setting ridgelines.orbs angle at 0.85": "98c232b9f8be5d66",
@@ -3480,23 +3758,28 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			motion: outAndBack({ [`heat.points.p1.${part}`]: [0.3, 0.9] }),
 		},
 	]),
-	...LINE_ITEMS.flatMap(({ setting, item, id, showing }): (typeof MOVING)[number][] =>
-		setting.type === "number"
-			? [
-					[
-						`setting ${item} ${setting.path}`,
-						{
-							pattern: showing({}),
-							motion: outAndBack({
-								[`${item}.${id}.${setting.path}`]: [
-									Math.max(setting.min, 0) / (setting.by ?? 1),
-									ownFarOf(setting),
-								],
-							}),
-						},
-					],
-				]
-			: [],
+	...ENGRAVED_STYLES.map((variant): (typeof MOVING)[number] => [
+		`flowShift engraving ${variant}`,
+		{ pattern: engraved(variant), motion: outAndBack({ flowShift: [0, 0.7] }) },
+	]),
+	...[...LINE_ITEMS, ...ENGRAVED_ITEMS].flatMap(
+		({ setting, item, id, showing }): (typeof MOVING)[number][] =>
+			setting.type === "number" && isKeyframable(showing({}), `${item}.${id}.${setting.path}`)
+				? [
+						[
+							`setting ${item} ${setting.path}`,
+							{
+								pattern: showing({}),
+								motion: outAndBack({
+									[`${item}.${id}.${setting.path}`]: [
+										Math.max(setting.min, 0) / (setting.by ?? 1),
+										ownFarOf(setting),
+									],
+								}),
+							},
+						],
+					]
+				: [],
 	),
 	...ORB_SETTINGS.flatMap((setting): (typeof MOVING)[number][] =>
 		setting.type === "number"
