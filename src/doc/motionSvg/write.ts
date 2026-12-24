@@ -32,7 +32,7 @@ import {
 import { type ILoopTrack, LoopFinder, type TApart } from "./loops";
 import { areTiles, markBunchesOf } from "./marks";
 import { bothMoves, fromFirst, isSameMove, mostScaleOf, moveOfPath, takenApart } from "./moves";
-import { drawnOnce, type INode, node, nodeText, saidOnce } from "./nodes";
+import { drawnOnce, filteredWhole, type INode, node, nodeText, saidOnce } from "./nodes";
 import { slidesAlong } from "./outline";
 import { marksData, pathData } from "./pathWords";
 import { joinedRuns, joiningWork } from "./stretches";
@@ -242,6 +242,7 @@ export class MotionWriter {
 			node("clipPath", [], [node("path", [["d", `M0 0h${n(width)}v${n(height)}H0z`]])]),
 		);
 		const drawn = [node("g", [["clip-path", `url(#${artboard})`]], saidOnce(body))];
+		filteredWhole(drawn, this.timing);
 		const definitions = [...this.definitions.values()].map((one) => one.node);
 		definitions.unshift(...drawnOnce([...definitions, ...drawn], () => this.nextId()));
 		const scale = this.options.scale ?? 1;

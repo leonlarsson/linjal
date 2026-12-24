@@ -165,6 +165,16 @@ describe("animated SVG", () => {
 		expect(svg.match(/<animate/g)).toHaveLength(1);
 	});
 
+	it("has a glow painted whole where something in it moves, and only there", () => {
+		const doc = spinning();
+		for (const shape of doc.shapes) {
+			shape.glow.enabled = true;
+		}
+		const glows =
+			animatedSvgOf(doc, 24).match(/<g[^>]*filter="[^>]*>(<animateTransform[^>]*>)?/g) ?? [];
+		expect(glows.map((glow) => glow.includes('values="0;.001"'))).toEqual([true, false]);
+	});
+
 	it("turns a tiling as one, with its cells whole though the artboard's edge cuts them", () => {
 		const page = { minX: 0, minY: 0, maxX: 300, maxY: 300 };
 		const svg = ofItems(

@@ -87,6 +87,30 @@ const everyNode = (nodes: INode[], visit: (one: INode) => void) => {
 	}
 };
 
+const isMoving = ({ motions, inside }: INode): boolean =>
+	motions.length > 0 || inside.some(isMoving);
+
+/**
+ * Has all of a filter painted again wherever something in it moves. Safari paints only where the
+ * thing itself is, not how far its glow reaches: bits of the glow would stay behind it, and be cut
+ * off where it's gone to. The filter's group moves along with it, by less than anyone can see, and
+ * is painted whole. One with nothing moving in it is left alone, and costs nothing to keep.
+ */
+export const filteredWhole = (nodes: INode[], timing: string) => {
+	for (const one of nodes) {
+		if (!one.attributes.has("filter")) {
+			filteredWhole(one.inside, timing);
+		} else if (one.inside.some(isMoving)) {
+			const isMovedToo =
+				one.attributes.has("transform") ||
+				one.motions.some((motion) => motion.startsWith("<animateTransform"));
+			one.motions.push(
+				`<animateTransform attributeName="transform" type="translate" values="0;.001"${isMovedToo ? ' additive="sum"' : ""}${timing}/>`,
+			);
+		}
+	}
+};
+
 const DATA_MOTION = '<animate attributeName="d"';
 
 /**
