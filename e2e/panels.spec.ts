@@ -3629,7 +3629,7 @@ test("Share this document makes a public link that opens the document, and Stop 
 	await expect(gone.locator("canvas, [data-home]").first()).toBeVisible();
 });
 
-test("a template's link opens it to be looked at: playing, nothing kept, Close goes back", async ({
+test("a template's link opens it to be looked at: still until it's played, nothing kept, Close goes back", async ({
 	page,
 }) => {
 	await openEditor(page);

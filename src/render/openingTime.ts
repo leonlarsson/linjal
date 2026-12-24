@@ -11,6 +11,9 @@ const LOOKED_AT = 96;
 /** How different a place has to be from the bare background, of 255, for something to be there. */
 const LEAST_SEEN = 16;
 
+/** The longest the first look may take, in ms, for more to follow: the page waits for them. */
+const LONGEST_LOOK = 120;
+
 /** As full as the fullest moment, or near enough: something always goes in and out a little. */
 const NEARLY_FULL = 0.85;
 
@@ -57,9 +60,14 @@ export const openingTimeOf = (doc: TDoc): number => {
 	};
 	const enoughOf = (moments: { seen: number }[]) =>
 		Math.max(...moments.map(({ seen }) => seen), 0) * NEARLY_FULL;
-	// Most have as much to see at their start as at any time, which a few moments tell.
+	// Most have as much to see at their start as at any time, which a few moments tell. One that
+	// takes long to draw isn't looked at further: it opens at its start, but it opens at once.
+	const began = performance.now();
 	const [start] = lookedAt(0);
-	if (!start || start.seen >= enoughOf([1 / 4, 1 / 2, 3 / 4].flatMap(lookedAt))) {
+	if (!start || performance.now() - began > LONGEST_LOOK) {
+		return 0;
+	}
+	if (start.seen >= enoughOf([1 / 4, 1 / 2, 3 / 4].flatMap(lookedAt))) {
 		return 0;
 	}
 	const moments = Array.from({ length: MOMENTS }, (_, at) => at / MOMENTS).flatMap(lookedAt);
