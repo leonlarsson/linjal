@@ -1,0 +1,97 @@
+import { buildDisplayList } from "#/doc/displayList";
+import { newDocOf } from "#/doc/makers";
+import { makePattern, type TPatternOptions } from "#/doc/patterns";
+import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
+
+import { renderToCanvas } from "./drawCanvas";
+import { drawVariation, type IVariationPicture } from "./variationPicture";
+import type { IPoolReply, IPoolRequest } from "./workerPool";
+
+/**
+ * The small pictures of patterns that a pool of workers makes (`workerPool.ts`), whole: the
+ * shapes and the drawing. Where there's no worker the page makes them by the same functions.
+ */
+
+/** One of the variations to choose from, and what it looks like. */
+export interface IVariationWork {
+	kind: "variation";
+	picture: IPatternPicture;
+	/** How wide to draw it, in pixels. */
+	width: number;
+}
+
+/** A picture as a file, to be shown and shown again (the gallery's). */
+export interface IFileWork {
+	kind: "file";
+	picture: IPatternPicture;
+	width: number;
+}
+
+/** A pattern by itself, as large as its box, which is at 0, 0 (a kind's picture). */
+export interface ISwatchWork {
+	kind: "swatch";
+	options: TPatternOptions;
+	/** How many times finer than its box it's drawn. */
+	scale: number;
+}
+
+export type TPictureWork = IVariationWork | IFileWork | ISwatchWork;
+
+export const makeVariation = ({ picture, width }: IVariationWork): Promise<IVariationPicture> =>
+	drawVariation(picture, width);
+
+/** Small to keep and quick to show; a browser that can't write it gives a PNG instead. */
+const FILE = { type: "image/webp", quality: 0.9 };
+
+export const makeFile = async ({ picture, width }: IFileWork): Promise<Blob> => {
+	const list = buildDisplayList(docOfPicture(picture), 0);
+	// In a worker the canvas is an OffscreenCanvas (`spareCanvas()`).
+	const drawn = renderToCanvas(list, width / list.width);
+	if ("convertToBlob" in drawn) {
+		return (drawn as unknown as OffscreenCanvas).convertToBlob(FILE);
+	}
+	const blob = await new Promise<Blob | null>((resolve) => {
+		drawn.toBlob(resolve, FILE.type, FILE.quality);
+	});
+	if (!blob) {
+		throw new Error("The picture couldn't be written.");
+	}
+	return blob;
+};
+
+export const makeSwatch = ({ options, scale }: ISwatchWork): Promise<ImageBitmap> => {
+	const { maxX: width, maxY: height } = options.box;
+	const list = buildDisplayList(newDocOf({ width, height, ...makePattern(options) }), 0);
+	return createImageBitmap(renderToCanvas(list, scale));
+};
+
+type TMadePicture = IVariationPicture | Blob | ImageBitmap;
+
+/** Makes one, and says which parts of it are handed to the page instead of copied. */
+const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]> => {
+	switch (work.kind) {
+		case "variation": {
+			const variation = await makeVariation(work);
+			return [variation, [variation.image]];
+		}
+		case "file":
+			return [await makeFile(work), []];
+		case "swatch": {
+			const image = await makeSwatch(work);
+			return [image, [image]];
+		}
+	}
+};
+
+/** A worker's answer to its pool. */
+export const answerPictureWork = async (
+	{ id, work }: IPoolRequest<TPictureWork>,
+	reply: (answer: IPoolReply<TMadePicture>, handedOver?: Transferable[]) => void,
+) => {
+	try {
+		const [picture, handedOver] = await made(work);
+		reply({ id, made: picture }, handedOver);
+	} catch {
+		reply({ id, made: null });
+	}
+};

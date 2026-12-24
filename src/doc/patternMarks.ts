@@ -1,7 +1,8 @@
 import { mixColors, parseColor, toHex } from "#/lib/color";
+import { pairTable } from "#/lib/maps";
 import { boundsOf, degToRad, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
 
-import { makeEdge, makeGroup, makePoint, newShape } from "./makers";
+import { makeEdge, makeGroup, makePoint, newShapeOf } from "./makers";
 import {
 	crossingsOf,
 	type ILineAcross,
@@ -59,44 +60,95 @@ import { surfaceKeyOf } from "./topology";
  * the first colour, the rest of the colours drawn on it.
  */
 
+/** Whether two edges leave a point by the same handle. */
+const isSameHandle = (one: TEdge["handleA"], other: TEdge["handleA"]) =>
+	one && other ? one[0] === other[0] && one[1] === other[1] : one === other;
+
 /**
  * Points and edges gathered from several makers into one shape's: points in the same place
  * made one, and edges between the same points the same way made one, so marks that touch
  * share their sides instead of lying on top of each other.
  */
-const handleKeyOf = (handle: TEdge["handleA"]) => (handle ? `${handle[0]},${handle[1]}` : "-");
-
 const gathered = (parts: { points: TPoint[]; edges: TEdge[] }[], joinsShared = false) => {
-	const byPlace = new Map<string, TPoint>();
-	const same = new Map<string, string>();
-	for (const point of parts.flatMap((part) => part.points)) {
-		const key = `${Math.round(point.x * 100)},${Math.round(point.y * 100)}`;
-		const known = byPlace.get(key);
-		if (known) {
-			same.set(point.id, known.id);
-		} else {
-			byPlace.set(key, point);
+	/** The first point in each place, and by its id the number of the one each point became. */
+	const points: TPoint[] = [];
+	const pointIn = pairTable();
+	const numberOf = new Map<string, number>();
+	for (const part of parts) {
+		for (const point of part.points) {
+			const x = Math.round(point.x * 100);
+			const y = Math.round(point.y * 100);
+			let number = pointIn.get(x, y);
+			if (number === -1) {
+				number = points.length;
+				pointIn.set(x, y, number);
+				points.push(point);
+			}
+			numberOf.set(point.id, number);
 		}
 	}
-	const edges = new Map<string, TEdge>();
+	const edges: TEdge[] = [];
 	// With `joinsShared`, a straight side two pieces both have lies inside them once joined:
 	// it's left out, so they're one outline and draw as one, with no seam between them.
-	const shared = new Set<string>();
-	for (const edge of parts.flatMap((part) => part.edges)) {
-		const [a, b] = [same.get(edge.a) ?? edge.a, same.get(edge.b) ?? edge.b];
-		const isStraight = !edge.handleA && !edge.handleB;
-		const key = isStraight
-			? [a, b].sort().join("+")
-			: `${a}+${b}+${handleKeyOf(edge.handleA)}+${handleKeyOf(edge.handleB)}`;
-		if (a !== b && edges.has(key) && isStraight && joinsShared) {
-			shared.add(key);
-		} else if (a !== b && !edges.has(key)) {
-			edges.set(key, { ...edge, a, b });
+	const isShared: boolean[] = [];
+	// By the points they join, straight ones whichever way they go, curved ones the first of them
+	// and by that the next.
+	const straightOf = pairTable();
+	const curvedOf = pairTable();
+	const nextOf: number[] = [];
+	const isUsed = new Uint8Array(points.length);
+	/** The edge there already between two points by the same curve, if any. */
+	const knownOf = (edge: TEdge, a: number, b: number, isStraight: boolean) => {
+		if (isStraight) {
+			return a < b ? straightOf.get(a, b) : straightOf.get(b, a);
+		}
+		let known = curvedOf.get(a, b);
+		while (
+			known !== -1 &&
+			!(
+				isSameHandle(edges[known].handleA, edge.handleA) &&
+				isSameHandle(edges[known].handleB, edge.handleB)
+			)
+		) {
+			known = nextOf[known];
+		}
+		return known;
+	};
+	for (const part of parts) {
+		for (const edge of part.edges) {
+			const a = numberOf.get(edge.a);
+			const b = numberOf.get(edge.b);
+			if (a === undefined || b === undefined || a === b) {
+				continue;
+			}
+			const isStraight = !edge.handleA && !edge.handleB;
+			const known = knownOf(edge, a, b, isStraight);
+			if (known !== -1) {
+				isShared[known] ||= isStraight && joinsShared;
+				continue;
+			}
+			const number = edges.length;
+			if (isStraight) {
+				straightOf.set(Math.min(a, b), Math.max(a, b), number);
+				nextOf.push(-1);
+			} else {
+				nextOf.push(curvedOf.get(a, b));
+				curvedOf.set(a, b, number);
+			}
+			isShared.push(false);
+			const [from, to] = [points[a].id, points[b].id];
+			edges.push(edge.a === from && edge.b === to ? edge : { ...edge, a: from, b: to });
 		}
 	}
-	const kept = [...edges.entries()].filter(([key]) => !shared.has(key)).map(([, edge]) => edge);
-	const used = new Set(kept.flatMap((edge) => [edge.a, edge.b]));
-	return { points: [...byPlace.values()].filter((point) => used.has(point.id)), edges: kept };
+	const kept = edges.filter((edge, i) => {
+		if (isShared[i]) {
+			return false;
+		}
+		isUsed[numberOf.get(edge.a) ?? 0] = 1;
+		isUsed[numberOf.get(edge.b) ?? 0] = 1;
+		return true;
+	});
+	return { points: points.filter((_, i) => isUsed[i] === 1), edges: kept };
 };
 
 /** The colours laid as a gradient along an angle, for a stroke; one colour is a plain one. */
@@ -228,7 +280,7 @@ const linesShape = (
 	stroke: TStroke,
 	options: TPatternOptions,
 ) =>
-	newShape({
+	newShapeOf({
 		name,
 		groupId,
 		...parts,
@@ -356,7 +408,7 @@ export const plaidIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =>
 		}
 		for (const [color, outlines] of byColor) {
 			const { points, edges } = outlinesParts(outlines);
-			const shape = newShape({
+			const shape = newShapeOf({
 				name: `${isAcross ? "Across" : "Down"} ${color + 1}`,
 				groupId: group.id,
 				points,
@@ -386,75 +438,104 @@ export interface IContourGrid {
 
 /**
  * Lines where a grid of samples crosses a level, joined end to end: closed loops, or lines
- * that run off the grid's sides, each with the grid side every place on it is on (`keys`).
+ * that run off the grid's sides, each with the grid side every place on it is on (`sides`, as
+ * `gridSideAt()` reads them).
  */
 export const contourLines = (grid: IContourGrid, level: number) => {
 	const { columns, rows, values } = grid;
-	const valueAt = (c: number, r: number) => values[r * (columns + 1) + c];
-	// A crossing is named by the grid side it's on, so the two cells beside it find the same one.
-	const crossing = new Map<string, TVec>();
-	const crossingOn = (key: string, c1: number, r1: number, c2: number, r2: number) => {
-		let known = crossing.get(key);
-		if (!known) {
-			const [v1, v2] = [valueAt(c1, r1), valueAt(c2, r2)];
-			const t = Math.min(Math.max((level - v1) / (v2 - v1 || 1e-9), 0), 1);
-			const [a, b] = [grid.at(c1, r1), grid.at(c2, r2)];
-			known = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-			crossing.set(key, known);
+	const wide = columns + 1;
+	// A crossing is found by the grid side it's on, so the two cells beside it find the same one:
+	// its number there, less one, with the one or two crossings its line goes on to.
+	const crossingAt = new Int32Array(wide * (rows + 1) * 2);
+	const sides: number[] = [];
+	const spots: TVec[] = [];
+	const first: number[] = [];
+	const second: number[] = [];
+	const crossingOn = (side: number, c: number, r: number) => {
+		const known = crossingAt[side];
+		if (known > 0) {
+			return known - 1;
 		}
-		return key;
+		const [c2, r2] = side % 2 === 0 ? [c + 1, r] : [c, r + 1];
+		const [v1, v2] = [values[r * wide + c], values[r2 * wide + c2]];
+		const t = Math.min(Math.max((level - v1) / (v2 - v1 || 1e-9), 0), 1);
+		const [a, b] = [grid.at(c, r), grid.at(c2, r2)];
+		sides.push(side);
+		spots.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+		first.push(-1);
+		second.push(-1);
+		crossingAt[side] = sides.length;
+		return sides.length - 1;
 	};
-	const links = new Map<string, string[]>();
-	const link = (a: string, b: string) => {
-		links.set(a, [...(links.get(a) ?? []), b]);
-		links.set(b, [...(links.get(b) ?? []), a]);
+	const crossingBy = (side: TCellSide, c: number, r: number) => {
+		switch (side) {
+			case "top":
+				return crossingOn((r * wide + c) * 2, c, r);
+			case "bottom":
+				return crossingOn(((r + 1) * wide + c) * 2, c, r + 1);
+			case "left":
+				return crossingOn((r * wide + c) * 2 + 1, c, r);
+			default:
+				return crossingOn((r * wide + c + 1) * 2 + 1, c + 1, r);
+		}
+	};
+	const link = (from: number, to: number) => {
+		if (first[from] === -1) {
+			first[from] = to;
+		} else {
+			second[from] = to;
+		}
 	};
 	for (let r = 0; r < rows; r++) {
 		for (let c = 0; c < columns; c++) {
-			const [tl, tr, br, bl] = [
-				valueAt(c, r),
-				valueAt(c + 1, r),
-				valueAt(c + 1, r + 1),
-				valueAt(c, r + 1),
-			];
-			const crossingBy: Record<TCellSide, () => string> = {
-				top: () => crossingOn(`h${c},${r}`, c, r, c + 1, r),
-				bottom: () => crossingOn(`h${c},${r + 1}`, c, r + 1, c + 1, r + 1),
-				left: () => crossingOn(`v${c},${r}`, c, r, c, r + 1),
-				right: () => crossingOn(`v${c + 1},${r}`, c + 1, r, c + 1, r + 1),
-			};
-			for (const [from, to] of crossingsOf(tl, tr, br, bl, level)) {
-				link(crossingBy[from](), crossingBy[to]());
+			const at = r * wide + c;
+			const [topLeft, topRight] = [values[at], values[at + 1]];
+			const [bottomLeft, bottomRight] = [values[at + wide], values[at + wide + 1]];
+			// Most cells are all higher or all lower.
+			const isHigh = topLeft >= level;
+			if (
+				topRight >= level === isHigh &&
+				bottomLeft >= level === isHigh &&
+				bottomRight >= level === isHigh
+			) {
+				continue;
+			}
+			for (const [from, to] of crossingsOf(topLeft, topRight, bottomRight, bottomLeft, level)) {
+				const a = crossingBy(from, c, r);
+				const b = crossingBy(to, c, r);
+				link(a, b);
+				link(b, a);
 			}
 		}
 	}
 	// Walked from the ends of open lines first, then round what's left, which is loops.
-	const done = new Set<string>();
-	const lines: { spots: TVec[]; keys: string[]; isClosed: boolean }[] = [];
-	const walk = (start: string) => {
-		const keys = [start];
-		done.add(start);
+	const isDone = new Uint8Array(sides.length);
+	const lines: { spots: TVec[]; sides: number[]; isClosed: boolean }[] = [];
+	const walk = (start: number) => {
+		const line = { spots: [spots[start]], sides: [sides[start]], isClosed: false };
+		isDone[start] = 1;
 		let at = start;
 		for (;;) {
-			const next = (links.get(at) ?? []).find((key) => !done.has(key));
-			if (!next) {
+			const next = [first[at], second[at]].find((one) => one !== -1 && isDone[one] === 0);
+			if (next === undefined) {
 				break;
 			}
-			done.add(next);
-			keys.push(next);
+			isDone[next] = 1;
+			line.spots.push(spots[next]);
+			line.sides.push(sides[next]);
 			at = next;
 		}
-		const isClosed = keys.length > 2 && (links.get(at) ?? []).includes(start);
-		lines.push({ spots: keys.map((key) => crossing.get(key) as TVec), keys, isClosed });
+		line.isClosed = line.spots.length > 2 && (first[at] === start || second[at] === start);
+		lines.push(line);
 	};
-	for (const [key, linked] of links) {
-		if (linked.length === 1 && !done.has(key)) {
-			walk(key);
+	for (let i = 0; i < sides.length; i++) {
+		if (second[i] === -1 && isDone[i] === 0) {
+			walk(i);
 		}
 	}
-	for (const key of links.keys()) {
-		if (!done.has(key)) {
-			walk(key);
+	for (let i = 0; i < sides.length; i++) {
+		if (isDone[i] === 0) {
+			walk(i);
 		}
 	}
 	return lines;
@@ -636,7 +717,7 @@ export const contoursIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 			}
 		});
 		const color = rampOf(colors, (level + 1) / levels);
-		const band = newShape({
+		const band = newShapeOf({
 			name: `Height ${level + 1}`,
 			groupId: group.id,
 			...gathered(parts),
@@ -839,7 +920,7 @@ export const archesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =
 			}
 			const outline = gathered(parts, true);
 			shapes.push(
-				newShape({
+				newShapeOf({
 					name: `Arch ${band + 1}`,
 					groupId: group.id,
 					...outline,
@@ -866,7 +947,7 @@ const scalesShape = (
 		variant === "flat"
 			? colors[(((row % inTurn) + inTurn) % inTurn) + (colors.length > 1 ? 1 : 0)]
 			: colors[(ring + 1) % colors.length];
-	return newShape({
+	return newShapeOf({
 		name: `Scales ${row + 1}`,
 		groupId,
 		...parts,
@@ -1016,7 +1097,7 @@ export const confettiIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 			return [];
 		}
 		return [
-			newShape({
+			newShapeOf({
 				name: `Confetti ${which + 1}`,
 				groupId: group.id,
 				...gathered([circlesOf(circles), outlinesParts(outlines)]),
@@ -1163,7 +1244,7 @@ export const truchetIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade 
 		halves.forEach((outlines, which) => {
 			if (outlines.length > 0) {
 				const { points: corners, edges: sides, edgesOfCells } = outlinesParts(outlines);
-				const shape = newShape({
+				const shape = newShapeOf({
 					name: `Truchet ${which + 1}`,
 					groupId: group.id,
 					points: corners,

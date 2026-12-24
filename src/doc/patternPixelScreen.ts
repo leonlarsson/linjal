@@ -1,7 +1,7 @@
 import { lightnessOf } from "#/lib/color";
 import { clamp } from "#/lib/math";
 
-import { newShape } from "./makers";
+import { newShapeOf } from "./makers";
 import { bayerOf } from "./patternDither";
 import { middleOf, numberedIds, type TPatternOptions } from "./patternParts";
 import type { TEdge, TPoint, TShape } from "./schema";
@@ -263,7 +263,7 @@ export const shapesOfPixels = (
 	return order.map((color, rank) => {
 		const { points, edges } = made[rank];
 		// Its thousands of points are known to be right, so they're not looked through one by one.
-		const shape = newShape({
+		const shape = newShapeOf({
 			name: `Pixels ${rank + 1}`,
 			groupId,
 			origin: middleOf(box),

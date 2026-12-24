@@ -1,4 +1,5 @@
 import { hsvToRgb, lightnessOf, mixColors, shade, toHex } from "#/lib/color";
+import { pairTable } from "#/lib/maps";
 import {
 	applyMatrix,
 	applyToDirection,
@@ -17,7 +18,7 @@ import {
 import { finishSettingName } from "./finishSettings";
 import { isSameUnfinished, withFinishSheet } from "./finishSheet";
 import { membersOf } from "./groups";
-import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
+import { makeEdge, makeGroup, makePoint, newShapeOf, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
 import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./patternAcross";
 import { isometricCityIn } from "./patternCity";
@@ -2109,7 +2110,7 @@ const meshShape = (name: string, mesh: IMesh, options: TPatternOptions, wrap?: I
 		numberedIds(`${options.seed.toString(36)}_`),
 	);
 	const crossing = mesh.canFold ? crossingOfCells(edges, mesh.cells, edgesOfCells) : undefined;
-	const shape = newShape({
+	const shape = newShapeOf({
 		name,
 		points,
 		edges,
@@ -2497,53 +2498,72 @@ const splintersIn = (options: TPatternOptions, wrap?: IWrap): TVec[][] => {
 	const numberOf = (index: number) => sheet?.around[index].number ?? index;
 	const random = seededRandom(options.seed * 31 + 7);
 	const nameOf = spotNames();
-	const keyOf = (spot: TVec) => (wrap ? `${nameOf(spot)}` : `${spot[0]},${spot[1]}`);
-	const sideOf = (from: TVec, to: TVec) => [keyOf(from), keyOf(to)].sort().join("|");
-	const sidesOf = (shard: TVec[]) =>
-		shard.map((corner, at) => sideOf(corner, shard[(at + 1) % shard.length]));
+	// Each shard's corners and the sides from each to the next, as numbers: what's one corner or
+	// one side of several shards has one number.
+	const numbered = new Map<string, number>();
+	const cornersOf = shards.map((shard) =>
+		shard.map((spot) => {
+			if (wrap) {
+				return nameOf(spot);
+			}
+			const key = `${spot[0]},${spot[1]}`;
+			const known = numbered.get(key) ?? numbered.size;
+			numbered.set(key, known);
+			return known;
+		}),
+	);
+	const sideNumbers = pairTable();
 	// Which shards lie on each side: two for a side inside the box, one for a side on its edge.
-	const across = new Map<string, number[]>();
-	shards.forEach((shard, index) => {
-		for (const side of sidesOf(shard)) {
-			across.set(side, [...(across.get(side) ?? []), index]);
-		}
-	});
+	const across: number[][] = [];
+	const sidesOf = cornersOf.map((corners, index) =>
+		corners.map((from, at) => {
+			const to = corners[(at + 1) % corners.length];
+			let side = sideNumbers.get(Math.min(from, to), Math.max(from, to));
+			if (side === -1) {
+				side = across.length;
+				sideNumbers.set(Math.min(from, to), Math.max(from, to), side);
+				across.push([]);
+			}
+			across[side].push(index);
+			return side;
+		}),
+	);
 	/** The outline round some shards as one loop of corners, or null when they don't make one. */
 	const outlineOf = (members: number[]): TVec[] | null => {
-		const counts = new Map<string, number>();
+		const counts = new Map<number, number>();
 		for (const index of members) {
-			for (const side of sidesOf(shards[index])) {
+			for (const side of sidesOf[index]) {
 				counts.set(side, (counts.get(side) ?? 0) + 1);
 			}
 		}
-		// The sides on the outside, each as its shard walks it, by the corner it starts from.
-		const next = new Map<string, TVec[]>();
-		let outer = 0;
+		// The sides on the outside, each as its shard walks it, by the corner it starts from: the
+		// corner it goes to, as a number and as that shard has it.
+		const next = new Map<number, { corner: number; spot: TVec }>();
 		for (const index of members) {
-			const shard = shards[index];
-			shard.forEach((from, at) => {
-				const to = shard[(at + 1) % shard.length];
-				if (counts.get(sideOf(from, to)) === 1) {
-					next.set(keyOf(from), [...(next.get(keyOf(from)) ?? []), to]);
-					outer++;
+			const corners = cornersOf[index];
+			for (let at = 0; at < corners.length; at++) {
+				if (counts.get(sidesOf[index][at]) === 1) {
+					// A corner the outline passes twice means it pinches or has a hole: not one loop.
+					if (next.has(corners[at])) {
+						return null;
+					}
+					const to = (at + 1) % corners.length;
+					next.set(corners[at], { corner: corners[to], spot: shards[index][to] });
 				}
-			});
+			}
 		}
-		// A corner the outline passes twice means it pinches or has a hole: not one loop.
-		if ([...next.values()].some((ways) => ways.length !== 1)) {
+		const first = cornersOf[members[0]].findIndex((corner) => next.has(corner));
+		if (first === -1) {
 			return null;
 		}
-		const start = shards[members[0]].find((corner) => next.has(keyOf(corner)));
-		if (!start) {
-			return null;
+		const start = cornersOf[members[0]][first];
+		const loop: TVec[] = [shards[members[0]][first]];
+		let at = next.get(start);
+		while (at && at.corner !== start && loop.length <= next.size) {
+			loop.push(at.spot);
+			at = next.get(at.corner);
 		}
-		const loop: TVec[] = [start];
-		let at = next.get(keyOf(start))?.[0];
-		while (at && keyOf(at) !== keyOf(start) && loop.length <= outer) {
-			loop.push(at);
-			at = next.get(keyOf(at))?.[0];
-		}
-		return loop.length === outer ? loop : null;
+		return loop.length === next.size ? loop : null;
 	};
 	const taken = new Set<number>();
 	const splinters: TVec[][] = [];
@@ -2567,11 +2587,7 @@ const splintersIn = (options: TPatternOptions, wrap?: IWrap): TVec[][] => {
 			Math.floor(random() * (SPLINTER_SHARDS.most - SPLINTER_SHARDS.fewest + 1));
 		while (members.length < wanted) {
 			const beside = [
-				...new Set(
-					members.flatMap((index) =>
-						sidesOf(shards[index]).flatMap((side) => across.get(side) ?? []),
-					),
-				),
+				...new Set(members.flatMap((index) => sidesOf[index].flatMap((side) => across[side]))),
 			].filter((index) => !taken.has(numberOf(index)));
 			if (beside.length === 0) {
 				break;
@@ -2660,7 +2676,7 @@ const layersIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 		const length = turn && lengthOfEdges({ points, edges: edges.slice(0, turn) });
 		if (isLines) {
 			const color = rampOf(markColorsOf(colors), share);
-			return newShape({
+			return newShapeOf({
 				name: `${name} ${layer + 1}`,
 				groupId: group.id,
 				points,
@@ -2673,7 +2689,7 @@ const layersIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 				),
 			} as Partial<TShape>);
 		}
-		const band = newShape({
+		const band = newShapeOf({
 			name: `${name} ${layer + 1}`,
 			groupId: group.id,
 			points,
@@ -2737,7 +2753,7 @@ const bubblesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 			return [];
 		}
 		return [
-			newShape({
+			newShapeOf({
 				name: `Bubbles ${which + 1}`,
 				groupId: group.id,
 				...marksParts(options.markShape, mine),
@@ -2850,7 +2866,7 @@ const dotsIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 	const shapes = shownByBand.flatMap((circles, band) =>
 		circles.length > 0
 			? [
-					newShape({
+					newShapeOf({
 						name: `Dots ${band + 1}`,
 						groupId: group.id,
 						...marksParts(options.markShape, circles),
@@ -2904,7 +2920,7 @@ const blobsIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 			});
 			return { points, edges };
 		});
-		return newShape({
+		return newShapeOf({
 			name: `Blob ${blob + 1}`,
 			groupId: group.id,
 			points: parts.flatMap(({ points }) => points),

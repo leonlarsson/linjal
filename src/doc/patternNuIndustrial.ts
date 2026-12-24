@@ -1,7 +1,7 @@
 import { mixColors, parseColor } from "#/lib/color";
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
-import { makeGroup, newShape } from "./makers";
+import { makeGroup, newShapeOf } from "./makers";
 import {
 	bandLoop,
 	boxLoop,
@@ -131,7 +131,7 @@ const makeSheet = () => {
 				made.push({
 					level: Number(level),
 					order: 0,
-					shape: newShape({
+					shape: newShapeOf({
 						name: Number(level) === 0 || Number(level) === 0.5 ? "Plates" : "Marks",
 						groupId,
 						points,
@@ -162,7 +162,7 @@ const makeSheet = () => {
 				made.push({
 					level: Number(level),
 					order: 1,
-					shape: newShape({
+					shape: newShapeOf({
 						name: "Lines",
 						groupId,
 						points,
@@ -184,7 +184,7 @@ const makeSheet = () => {
 				made.push({
 					level: Number(level),
 					order: 2,
-					shape: newShape({
+					shape: newShapeOf({
 						name: "Dots",
 						groupId,
 						points: places.map(pointOf),

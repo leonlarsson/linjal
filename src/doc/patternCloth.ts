@@ -2,7 +2,7 @@ import { lightnessOf, shade, withAlpha } from "#/lib/color";
 import { addTo } from "#/lib/maps";
 import { clamp, distance, lerp, lerpVec, seededRandom, type TVec } from "#/lib/math";
 
-import { newShape, rectShape } from "./makers";
+import { newShapeOf, rectShape } from "./makers";
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
 import {
 	areaOf,
@@ -171,7 +171,7 @@ export const linesShape = (
 	box: TBox,
 	stroke: Partial<TShape["stroke"]>,
 ): TShape => ({
-	...newShape({ name, groupId, origin: middleOf(box), fill: null, stroke } as Partial<TShape>),
+	...newShapeOf({ name, groupId, origin: middleOf(box), fill: null, stroke } as Partial<TShape>),
 	points,
 	edges,
 });
@@ -536,7 +536,7 @@ const outlinesApart = (
 	const rings = outlines.map((outline) =>
 		outline.map(([x, y]): TPoint => ({ id: idOf(), x, y, isDot: false, cornerRadius: null })),
 	);
-	return newShape({
+	return newShapeOf({
 		name,
 		groupId,
 		origin: middleOf(box),

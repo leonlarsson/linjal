@@ -2,6 +2,7 @@ import { TAU, type TVec } from "#/lib/math";
 
 import { newId } from "./ids";
 import {
+	ColorSchema,
 	DocSchema,
 	ShapeSchema,
 	type TDoc,
@@ -36,10 +37,86 @@ export const DEFAULT_BRUSH: IBrush = {
 export const newDoc = (partial: Partial<TDoc> = {}): TDoc =>
 	DocSchema.parse({ id: newId(), ...partial });
 
+/**
+ * `newDoc()` with its shapes as they were made, not read through the schema again, which copies
+ * every point of them: what's kept of a shape (its surfaces, its paths) is then found again too.
+ */
+export const newDocOf = ({ shapes = [], ...rest }: Partial<TDoc>): TDoc => ({
+	...newDoc(rest),
+	shapes,
+});
+
 type TShapeInput = Partial<Omit<TShape, "id">>;
 
 export const newShape = (partial: TShapeInput = {}): TShape =>
 	ShapeSchema.parse({ id: newId(), ...partial });
+
+/** Whether an amount is left out, or from 0 to the most it may be. */
+const isNoneOrWithin = (amount: number | null, most: number) =>
+	amount === null || (typeof amount === "number" && amount >= 0 && amount <= most);
+
+/** Whether a point is all the schema wants of it, as `makePoint()` makes one, and nothing more. */
+const isWholePoint = (point: TPoint) => {
+	let keys = 0;
+	for (const _ in point) {
+		keys += 1;
+	}
+	return (
+		keys === (point.widthShare === undefined ? 5 : 6) &&
+		typeof point.id === "string" &&
+		Number.isFinite(point.x) &&
+		Number.isFinite(point.y) &&
+		typeof point.isDot === "boolean" &&
+		isNoneOrWithin(point.cornerRadius, 10000) &&
+		(point.widthShare === undefined || isNoneOrWithin(point.widthShare, 1))
+	);
+};
+
+const isWholeHandle = (handle: TVec | null) =>
+	handle === null ||
+	(handle?.length === 2 && Number.isFinite(handle[0]) && Number.isFinite(handle[1]));
+
+/** The color last found to be one: edges with colors of their own come in runs of the same. */
+let lastWholeColor = "#000000";
+
+const isWholeColor = (color: string) => {
+	if (color !== lastWholeColor) {
+		if (!ColorSchema.safeParse(color).success) {
+			return false;
+		}
+		lastWholeColor = color;
+	}
+	return true;
+};
+
+/** Whether an edge is, as `makeEdge()` makes one. */
+const isWholeEdge = (edge: TEdge) => {
+	let keys = 0;
+	for (const _ in edge) {
+		keys += 1;
+	}
+	return (
+		keys === 8 &&
+		typeof edge.id === "string" &&
+		typeof edge.a === "string" &&
+		typeof edge.b === "string" &&
+		isWholeHandle(edge.handleA) &&
+		isWholeHandle(edge.handleB) &&
+		(edge.color === null || isWholeColor(edge.color)) &&
+		isNoneOrWithin(edge.width, 200) &&
+		typeof edge.isHidden === "boolean"
+	);
+};
+
+/**
+ * `newShape()` for a shape whose points and edges were made for it alone, as a pattern's are: it
+ * takes them as they are. Read through the schema, thousands of them were each checked by it and
+ * copied, which was a tenth of making a pattern. Anything the schema would change goes through it.
+ */
+export const newShapeOf = ({ points = [], edges = [], ...rest }: TShapeInput): TShape =>
+	points.every(isWholePoint) && edges.every(isWholeEdge)
+		? { ...newShape(rest), points, edges }
+		: newShape({ points, edges, ...rest });
 
 export const makeGroup = (name: string, rest: Partial<Omit<TGroup, "name">> = {}): TGroup => ({
 	id: newId(),

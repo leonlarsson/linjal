@@ -182,9 +182,9 @@ export const segmentCrossing = (a1: TVec, a2: TVec, b1: TVec, b2: TVec) => {
 export const signedArea = (polygon: TVec[]) => {
 	let sum = 0;
 	for (let i = 0; i < polygon.length; i++) {
-		const [x1, y1] = polygon[i];
-		const [x2, y2] = polygon[(i + 1) % polygon.length];
-		sum += x1 * y2 - x2 * y1;
+		const from = polygon[i];
+		const to = polygon[i + 1 === polygon.length ? 0 : i + 1];
+		sum += from[0] * to[1] - to[0] * from[1];
 	}
 	return sum / 2;
 };

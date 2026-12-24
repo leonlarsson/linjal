@@ -6,10 +6,11 @@ import type { IPatternPicture } from "#/editor/patternLink";
 import { type IKeptList, newListReceiver, openedList, type TOutlinePool } from "./patternWire";
 import type { IPatternReply, IPatternRequest } from "./patternWorker";
 import { listOfPicture } from "./pictureList";
+import { startPatternWorker } from "./startPatternWorker";
 
 const workerOf = (): Worker | null => {
 	try {
-		return new Worker(new URL("./patternWorker.ts", import.meta.url), { type: "module" });
+		return startPatternWorker();
 	} catch {
 		return null;
 	}
