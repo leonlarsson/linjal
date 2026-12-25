@@ -146,6 +146,11 @@ test("Print rolls the inks on and hangs the print on the wall, to save or to go 
 	const saved = page.waitForEvent("download");
 	await save.click();
 	expect((await saved).suggestedFilename()).toBe("Disc.png");
+	// What's saved is the sheet; in its frame once that's asked for, and larger by it.
+	await expect(wall.getByText("2400 × 3200 px")).toBeAttached();
+	await wall.getByRole("switch", { name: "Save with frame" }).click();
+	await expect(wall.getByText("2520 × 3320 px")).toBeAttached();
+	await expect(save).toBeInViewport({ ratio: 1 });
 	await wall.getByRole("button", { name: "Change it" }).click();
 	await expect(print).toBeFocused();
 	await expect(save).toHaveCount(0);

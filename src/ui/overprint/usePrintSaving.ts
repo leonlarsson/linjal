@@ -8,9 +8,9 @@ import { exportDoc } from "#/render/exports";
 
 import { useDone } from "../kit";
 
-/** The print as its document, by the name it's saved under. */
+/** The print as its document, in its frame if it has one, by the name it's saved under. */
 export const docToSave = (print: TOverprint) => ({
-	...docOfOverprint(print),
+	...docOfOverprint(print, { framed: true }),
 	name: nameOfOverprint(print),
 });
 

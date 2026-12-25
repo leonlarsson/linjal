@@ -29,6 +29,9 @@ import {
 export const MOST_INKS = 8;
 export const INKS_OFFERED = 4;
 
+/** The most frames a print can hold; the page offers one. */
+export const MOST_FRAMES = 4;
+
 /** How far an ink can be slid, in sheets, and how it can be sized. */
 export const FARTHEST = 0.95;
 export const INK_SCALES = { min: 0.2, max: 4 };
@@ -71,6 +74,21 @@ export const OverprintPaperSchema = z.object({
 	color: ColorSchema.default("#f7f2e7"),
 });
 
+/** How wide a frame can be, as a share of the sheet's shorter side. */
+export const WIDEST_FRAME = 0.15;
+
+/** One frame round the sheet. */
+export const OverprintFrameSchema = z.object({
+	id: z.string().regex(/^[\w-]{1,24}$/),
+	color: ColorSchema.default("#1b1a18"),
+	/** How wide it is all round, as a share of the sheet's shorter side. */
+	width: z.number().min(0.005).max(WIDEST_FRAME).default(0.025),
+});
+export type TOverprintFrame = z.output<typeof OverprintFrameSchema>;
+
+/** The frame a print hangs in while it has none of its own, and what its first one starts as. */
+export const FIRST_FRAME = OverprintFrameSchema.parse({ id: "frame-1" });
+
 export const OverprintSchema = z
 	.object({
 		/** In the order they're printed, the first straight on the paper. */
@@ -89,6 +107,11 @@ export const OverprintSchema = z
 		margin: z.number().min(0).max(0.4).default(0.075),
 		/** Whether the inks stop there, but for one that says otherwise; off, they run out to the edge. */
 		clipsToMargin: z.boolean().default(true),
+		/**
+		 * The frames it's saved in, from the sheet outward, each round the last: outside the sheet,
+		 * which stays the size it is. With none, only the wall it hangs on frames it.
+		 */
+		frames: z.array(OverprintFrameSchema).max(MOST_FRAMES).default([]),
 		width: z.number().int().min(16).max(LARGEST_SIDE).default(1200),
 		height: z.number().int().min(16).max(LARGEST_SIDE).default(1600),
 	})
@@ -127,6 +150,27 @@ export const marginOf = ({
 	width,
 	height,
 }: Pick<TOverprint, "margin" | "width" | "height">) => Math.round(margin * Math.min(width, height));
+
+/** Its frames in px, from the sheet outward: how far out of the sheet each starts and ends. */
+export const framesRound = ({
+	frames,
+	width,
+	height,
+}: Pick<TOverprint, "frames" | "width" | "height">) => {
+	const room = Math.floor((LARGEST_SIDE - Math.max(width, height)) / 2);
+	let to = 0;
+	return frames.map(({ id, color, width: share }) => {
+		const from = to;
+		to = Math.min(from + Math.max(Math.round(share * Math.min(width, height)), 1), room);
+		return { id, color, from, to };
+	});
+};
+
+/** How large it's saved: the sheet, and what's round it. */
+export const savedSizeOf = (print: Pick<TOverprint, "frames" | "width" | "height">) => {
+	const out = framesRound(print).at(-1)?.to ?? 0;
+	return { width: print.width + out * 2, height: print.height + out * 2 };
+};
 
 const isBare = (color: string) => lightnessOf(color) > 0.9;
 
@@ -198,12 +242,12 @@ export const plateOf = (
 };
 
 /** An ink as a pattern in a group of its own, where it lies on the sheet. */
-const inkOnSheet = (ink: TOverprintInk, print: TOverprint) => {
+const inkOnSheet = (ink: TOverprintInk, print: TOverprint, sheetAt: number) => {
 	const { by } = placeOfInk(ink, print);
 	const made = carriedPattern(
 		makePattern(plateOf(ink, print)),
 		{ rotation: ink.turn, scaleX: ink.scale, scaleY: ink.scale },
-		by,
+		[by[0] + sheetAt, by[1] + sheetAt],
 	);
 	// The same pattern may be on two plates, and its shapes are named by its settings alone.
 	const own = (id: string) => `${ink.id}-${id}`;
@@ -251,23 +295,50 @@ export const docOfPlate = ({ id, pattern, prints, ...sheet }: TPlate): TDoc => {
 	});
 };
 
+/** A frame round the sheet, a line as wide as it is, its corners square. */
+const frameShape = (
+	{ width, height }: Pick<TOverprint, "width" | "height">,
+	color: string,
+	[from, to]: [number, number],
+	sheetAt: number,
+): TShape => {
+	const middle = (from + to) / 2;
+	const at = sheetAt - middle;
+	const line = rectShape(at, at, width + middle * 2, height + middle * 2, {
+		name: "Frame",
+		fill: null,
+	});
+	return {
+		...line,
+		stroke: { ...line.stroke, paint: { kind: "solid", color }, width: to - from, join: "miter" },
+	};
+};
+
 /**
  * The print as a document: its paper is the background, and each ink a pattern that can be changed,
- * all in one group cut off by the sheet. A slid plate reaches past it, bare paper and all.
+ * all in one group cut off by the sheet. A slid plate reaches past it, bare paper and all. `framed`,
+ * it's as it's saved: as large as its frames make it, and they're over its edge, each a shape.
  */
-export const docOfOverprint = (print: TOverprint): TDoc => {
+export const docOfOverprint = (print: TOverprint, { framed = false } = {}): TDoc => {
 	const { width, height } = print;
+	const frames = framed ? framesRound(print) : [];
+	const sheetAt = frames.at(-1)?.to ?? 0;
 	const sheet = makeGroup("Print", { isClipped: true });
-	const edge = rectShape(0, 0, width, height, { name: "Sheet", groupId: sheet.id, isLocked: true });
-	const inks = print.inks.map((ink) => inkOnSheet(ink, print));
+	const edge = rectShape(sheetAt, sheetAt, width, height, {
+		name: "Sheet",
+		groupId: sheet.id,
+		isLocked: true,
+	});
+	const inks = print.inks.map((ink) => inkOnSheet(ink, print, sheetAt));
 	return newDocOf({
 		name: "Overprint",
-		width,
-		height,
+		width: width + sheetAt * 2,
+		height: height + sheetAt * 2,
 		background: BackgroundSchema.parse({ color: print.paper.color }),
 		shapes: [
 			{ ...edge, fill: null, stroke: { ...edge.stroke, enabled: false } },
 			...inks.flatMap(({ shapes }) => shapes),
+			...frames.map(({ color, from, to }) => frameShape(print, color, [from, to], sheetAt)),
 		],
 		groups: [
 			sheet,
