@@ -6,10 +6,13 @@ import {
 	colorSetPatch,
 	colorSetsFor,
 	type IColorSet,
+	PATTERN_COLOR_SETS,
+	PATTERN_KINDS,
 	patternKindOf,
 	randomPattern,
 	type TPatternKind,
 } from "#/doc/patterns";
+import { APP_NAME } from "#/lib/app";
 
 import { heldNow, newThrow } from "./patternChoices";
 import { type IPatternPicture, pictureAcross } from "./patternLink";
@@ -121,22 +124,67 @@ export const withColorSet = (picture: IPatternPicture, set: IColorSet): IPattern
 export const PRESSES_APART = 5;
 
 /** Tries enough that one of them is apart from the last few, whatever they were. */
-const MOST_TRIES = 60;
+const MOST_TRIES = 200;
 
-/** The patterns shown last, the newest at the end, as their kind and their colors in any order. */
-let shownLast: { kind: TPatternKind; colors: string }[] = [];
+/** Every set there is, by its colors. */
+const ALL_SETS = [
+	...PATTERN_COLOR_SETS,
+	...PATTERN_KINDS.flatMap(({ colorSets = [] }) => colorSets),
+].map(({ colors }) => colors);
 
-const looksOf = ({ kind, colors }: TPatternSettings) => ({
+/**
+ * What a pattern's colors are told from others by: the set they come from. A throw may leave one of
+ * a set out or turn it round, which looks no different.
+ */
+export const lookOfColors = (colors: string[]) => {
+	const sources = ALL_SETS.filter((set) => colors.every((color) => set.includes(color)));
+	const source = sources.sort((one, other) => one.length - other.length)[0] ?? colors;
+	return [...source].sort().join();
+};
+
+/** A pattern that was shown, by its kind and its colors, and at which press of Randomize. */
+interface IShown {
+	press: number;
+	kind: TPatternKind;
+	colors: string;
+}
+
+/** In the tab, so they stay away after the page is loaded again too. */
+const SHOWN_KEY = `${APP_NAME.toLowerCase()}:shownPatterns`;
+
+let shownLast: IShown[] | null = null;
+
+const readShown = (): IShown[] => {
+	if (!shownLast) {
+		try {
+			const kept: unknown = JSON.parse(sessionStorage.getItem(SHOWN_KEY) ?? "[]");
+			shownLast = Array.isArray(kept) ? kept : [];
+		} catch {
+			shownLast = [];
+		}
+	}
+	return shownLast;
+};
+
+const shownAt = (press: number, { kind, colors }: TPatternSettings): IShown => ({
+	press,
 	kind,
-	colors: [...colors].sort().join(),
+	colors: lookOfColors(colors),
 });
 
-const lastWith = (inHand: TPatternSettings) =>
-	[...shownLast, looksOf(inHand)].slice(-PRESSES_APART);
+const pressesSoFar = () => readShown().at(-1)?.press ?? 0;
 
-/** Another is about to take its place. */
-export const noteShown = (inHand: TPatternSettings) => {
-	shownLast = lastWith(inHand);
+/** A press gave another in place of the one in hand, whose colors may have been changed since it was given. */
+export const noteShown = (inHand: TPatternSettings, given: TPatternSettings) => {
+	const press = pressesSoFar();
+	shownLast = [...readShown(), shownAt(press, inHand), shownAt(press + 1, given)].filter(
+		(one) => one.press > press + 1 - PRESSES_APART,
+	);
+	try {
+		sessionStorage.setItem(SHOWN_KEY, JSON.stringify(shownLast));
+	} catch {
+		// They stay away for as long as the page is open.
+	}
 };
 
 /** Whether a pattern is of another kind and in other colors than the last few, the one in hand too. */
@@ -145,8 +193,8 @@ export const isApartFromLast = (
 	inHand: TPatternSettings,
 	held: ReturnType<typeof heldNow>,
 ) => {
-	const { kind, colors } = looksOf(one);
-	return lastWith(inHand).every(
+	const { kind, colors } = shownAt(0, one);
+	return [...readShown(), shownAt(0, inHand)].every(
 		(shown) => (held.kind || shown.kind !== kind) && (held.colors || shown.colors !== colors),
 	);
 };
@@ -167,7 +215,7 @@ export const randomized = (picture: IPatternPicture): IPatternPicture => {
 	for (let tries = 1; tries < MOST_TRIES && !isApartFromLast(thrown, settings, held); tries++) {
 		thrown = throwOne();
 	}
-	noteShown(settings);
+	noteShown(settings, thrown);
 	return motion.tracks.length === 0
 		? { ...picture, settings: thrown }
 		: {

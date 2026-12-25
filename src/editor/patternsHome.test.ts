@@ -8,6 +8,7 @@ import {
 	homeColorSets,
 	KINDS_IN_ORDER,
 	keyApartFromColors,
+	lookOfColors,
 	ownColorsOf,
 	randomized,
 	withColorSet,
@@ -58,6 +59,13 @@ describe("the patterns' start page", () => {
 		// What was in hand before it is another pattern, with colors of its own.
 		const other = { ...inEmber, settings: { ...inEmber.settings, seed: 1 } };
 		expect(ownColorsOf(other, [byHand])).toEqual(ember.colors);
+	});
+
+	it("tells a pattern's colors by the set they come from, turned round or with one left out", () => {
+		const { colors } = PATTERN_COLOR_SETS[0];
+		const [first, , ...rest] = [...colors].reverse();
+		expect(lookOfColors([first, ...rest])).toBe(lookOfColors(colors));
+		expect(lookOfColors(PATTERN_COLOR_SETS[1].colors)).not.toBe(lookOfColors(colors));
 	});
 
 	it("changes the pattern in hand, and only what's asked for", () => {

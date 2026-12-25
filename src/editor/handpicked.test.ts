@@ -2,20 +2,24 @@ import { expect, it } from "vitest";
 
 import { HANDPICKED_PRESSES, pressed, printOf } from "./handpicked";
 import { patternFromLink, patternToLink } from "./patternLink";
-import { PRESSES_APART } from "./patternsHome";
+import { lookOfColors, PRESSES_APART } from "./patternsHome";
 import { onSheet, PRINTS, pictureOfPrint, printFor, SHEET_SHAPE } from "./prints";
 
-it("gives ten prints picked by eye first, each once, then throws, and no kind again within five", () => {
+it("gives ten prints picked by eye first, each once, then throws, no kind and no colors again within five", () => {
 	// A picture of one's own size stays that size, print or throw.
 	let picture = printFor(PRINTS[2], { width: 1920, height: 1080 });
 	const kinds = [picture.settings.kind];
+	const sets = [lookOfColors(picture.settings.colors)];
 	const prints: (string | undefined)[] = [];
-	for (let press = 0; press < 40; press++) {
+	for (let press = 0; press < 200; press++) {
 		picture = pressed(picture);
 		prints.push(printOf(picture)?.id);
 		expect(kinds.slice(-PRESSES_APART)).not.toContain(picture.settings.kind);
 		expect(picture).toMatchObject({ width: 1920, height: 1080 });
 		kinds.push(picture.settings.kind);
+		const set = lookOfColors(picture.settings.colors);
+		expect(sets.slice(-PRESSES_APART)).not.toContain(set);
+		sets.push(set);
 	}
 	const first = prints.slice(0, HANDPICKED_PRESSES);
 	expect(first).not.toContain(undefined);

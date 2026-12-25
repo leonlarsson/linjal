@@ -95,7 +95,7 @@ export const pressed = (picture: IPatternPicture): IPatternPicture => {
 	if (!print) {
 		return randomized(picture);
 	}
-	noteShown(picture.settings);
+	noteShown(picture.settings, pictureOfPrint(print).settings);
 	given = [...givenNow(), print.id];
 	next = null;
 	try {
