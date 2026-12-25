@@ -2,7 +2,7 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { docOfOverprint, type TOverprint } from "#/doc/overprint";
+import { docOfOverprint, framesRound, savedSizeOf, type TOverprint } from "#/doc/overprint";
 import {
 	changedBetweenPrints,
 	keepOverprint,
@@ -84,16 +84,28 @@ const KEEP_AFTER = 400;
 /** How wide the picture kept of it is, in pixels. */
 const KEPT_WIDTH = 480;
 
+/** The print as it lies on the table, any frame it's saved in round it. */
 const pictureToKeep = (print: TOverprint) => {
 	const canvas = document.createElement("canvas");
-	const scale = KEPT_WIDTH / print.width;
+	const saved = savedSizeOf(print);
+	const scale = KEPT_WIDTH / saved.width;
 	canvas.width = KEPT_WIDTH;
-	canvas.height = Math.round(print.height * scale);
+	canvas.height = Math.round(saved.height * scale);
 	const context = canvas.getContext("2d");
 	if (!context) {
 		return "";
 	}
-	const place = { x: 0, y: 0, scale };
+	const sheetAt = (saved.width - print.width) / 2;
+	for (const { color, to } of framesRound(print).reverse()) {
+		context.fillStyle = color;
+		context.fillRect(
+			(sheetAt - to) * scale,
+			(sheetAt - to) * scale,
+			(print.width + to * 2) * scale,
+			(print.height + to * 2) * scale,
+		);
+	}
+	const place = { x: sheetAt * scale, y: sheetAt * scale, scale };
 	drawPaper(context, print, place);
 	drawInks(context, print, print.inks, place);
 	return canvas.toDataURL("image/webp", 0.8);
@@ -240,6 +252,12 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 		setDownCount(prefersCalm() ? print.inks.length : 0);
 		setStage(prefersCalm() ? "wall" : "press");
 	};
+	const removePicked = () => {
+		if (picked) {
+			setPicture({ ...print, inks: print.inks.filter((ink) => ink !== picked) });
+			setIsInHand(false);
+		}
+	};
 	const isOnTable = stage === "table";
 	const hasKeys = useDialogInFront() === null;
 	useHotkeys([
@@ -253,6 +271,12 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 				}
 			},
 			options: { enabled: hasKeys && isOnTable, meta: { name: `Pick ink ${hotkey}` } },
+		})),
+		// The ink that's outlined beside the sheet, wherever it was picked.
+		...(["Delete", "Backspace"] as const).map((hotkey) => ({
+			hotkey,
+			callback: removePicked,
+			options: { enabled: hasKeys && isOnTable && !!picked, meta: { name: "Remove ink" } },
 		})),
 		{
 			hotkey: "R",
@@ -407,6 +431,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 								setIsInHand(true);
 								setPickedId(id);
 							}}
+							onRemove={removePicked}
 							heldIds={held}
 							onHold={setHeldIds}
 							onAnother={another}
@@ -421,6 +446,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 							downCount={stage === "table" ? 0 : downCount}
 							onChange={setPicture}
 							onChangeIt={() => setStage("table")}
+							isAnyHeld={held.length > 0}
 							onAnother={another}
 						/>
 					</div>

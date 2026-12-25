@@ -95,6 +95,8 @@ const SheetFields = ({ print, onChange }: TPrintFieldsProps) => {
 	const sheet = SHEETS.find(
 		({ width, height }) => Math.sign(width - height) === Math.sign(print.width - print.height),
 	);
+	const isCutAtMargin =
+		print.inks.length === 0 || print.inks.some((ink) => ink.clipsToMargin ?? print.clipsToMargin);
 	return (
 		<>
 			<SegmentedField
@@ -114,7 +116,12 @@ const SheetFields = ({ print, onChange }: TPrintFieldsProps) => {
 
 			<SliderField
 				label="Margin"
-				hint="The bare edge round the print."
+				hint={
+					isCutAtMargin
+						? "The bare edge round the print."
+						: "Clip to margin is off, so no ink stops at it."
+				}
+				disabled={!isCutAtMargin}
 				value={Math.round(print.margin * 1000) / 10}
 				min={0}
 				max={25}
@@ -123,7 +130,7 @@ const SheetFields = ({ print, onChange }: TPrintFieldsProps) => {
 				onChange={(margin) => onChange({ ...print, margin: margin / 100 })}
 			/>
 
-			{print.margin > 0 && (
+			{(print.margin > 0 || !isCutAtMargin) && (
 				<SwitchField
 					label="Clip to margin"
 					hint={CLIP_HINT}
@@ -133,7 +140,7 @@ const SheetFields = ({ print, onChange }: TPrintFieldsProps) => {
 			)}
 
 			<SliderField
-				label="Texture"
+				label="Ink texture"
 				hint="How unevenly the ink lies, with pinholes where the paper shows."
 				value={Math.round(print.texture * 100)}
 				min={0}
@@ -159,7 +166,7 @@ const FrameFields = ({ print, onChange }: TPrintFieldsProps) => {
 	const isFramed = (
 		<SwitchField
 			label="Frame"
-			hint="Saves the print in a frame, as it hangs on the wall once it's printed."
+			hint="Saves the print in a frame, outside the sheet."
 			checked={!!frame}
 			onChange={(checked) => onChange(framedPrint(print, checked))}
 		/>

@@ -1,3 +1,4 @@
+import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { INKS_OFFERED, type TOverprint, type TOverprintInk } from "#/doc/overprint";
@@ -22,6 +23,7 @@ import { BigButton, Button, Hint, Icon, IconButton, PictureTile, Unseen } from "
 import { useIsNear } from "../useIsNear";
 import { useStackedLayout } from "../useMediaQuery";
 
+import { AnotherTooltip } from "./AnotherTooltip";
 import { InkCircles } from "./InkCircles";
 import { InkSettings } from "./InkSettings";
 import { ownPatternFor } from "./ownPattern";
@@ -38,6 +40,8 @@ interface IPrintPanelProps {
 	/** The ink whose plate and patterns are shown; none on bare paper. */
 	picked: TOverprintInk | null;
 	onPick: (id: string) => void;
+	/** Takes the picked ink off the print. */
+	onRemove: () => void;
 	/** The inks Another leaves as they are. */
 	heldIds: string[];
 	onHold: (ids: string[]) => void;
@@ -60,6 +64,7 @@ export const PrintPanel = ({
 	onChange,
 	picked,
 	onPick,
+	onRemove,
 	heldIds,
 	onHold,
 	onAnother,
@@ -79,6 +84,15 @@ export const PrintPanel = ({
 		}
 		wasInert.current = isInert;
 	}, [isInert]);
+	const list = useRef<HTMLDivElement>(null);
+	const countBefore = useRef(inks.length);
+	// So is the ink that was just removed: it goes on from the one that's picked instead.
+	useEffect(() => {
+		if (inks.length < countBefore.current && document.activeElement === document.body) {
+			list.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus();
+		}
+		countBefore.current = inks.length;
+	}, [inks.length]);
 	const names = namesOfInks(print);
 	const pickedName = picked ? names[inks.indexOf(picked)] : "";
 	const isStacked = useStackedLayout();
@@ -94,6 +108,12 @@ export const PrintPanel = ({
 	};
 	const toggleHeld = (id: string) =>
 		onHold(heldIds.includes(id) ? heldIds.filter((one) => one !== id) : [...heldIds, id]);
+	const another = {
+		icon: "dice",
+		size: isStacked ? "lg" : "md",
+		block: true,
+		onClick: onAnother,
+	} as const;
 	const tools = (
 		<span className={styles.tools}>
 			<IconButton
@@ -104,6 +124,15 @@ export const PrintPanel = ({
 				onClick={add}
 			/>
 
+			<IconButton
+				size="sm"
+				icon="trash"
+				label="Remove ink"
+				shortcut={formatForDisplay("Delete")}
+				disabled={!picked}
+				onClick={onRemove}
+			/>
+
 			{picked && (
 				<InkSettings
 					ink={picked}
@@ -111,7 +140,6 @@ export const PrintPanel = ({
 					isHeld={heldIds.includes(picked.id)}
 					hasMargin={print.margin > 0}
 					onHold={() => toggleHeld(picked.id)}
-					onRemove={() => onChange({ ...print, inks: inks.filter((ink) => ink !== picked) })}
 					onChange={change}
 				/>
 			)}
@@ -158,7 +186,7 @@ export const PrintPanel = ({
 				<fieldset className={styles.plates}>
 					<legend>What each ink prints</legend>
 
-					<div className={styles.inOrder}>
+					<div ref={list} className={styles.inOrder}>
 						{inks.map((ink, at) => (
 							<Plate
 								key={ink.id}
@@ -191,16 +219,15 @@ export const PrintPanel = ({
 
 			<div className={styles.end}>
 				<div className={styles.another}>
-					<Button
-						icon="dice"
-						size={isStacked ? "lg" : "md"}
-						block
-						disabled={isAllHeld}
-						disabledReason={isAllHeld ? "Every ink is held" : undefined}
-						onClick={onAnother}
-					>
-						Another
-					</Button>
+					{isAllHeld ? (
+						<Button {...another} disabled disabledReason="Every ink is held">
+							Another
+						</Button>
+					) : (
+						<AnotherTooltip isAnyHeld={heldIds.length > 0}>
+							<Button {...another}>Another</Button>
+						</AnotherTooltip>
+					)}
 
 					<PrintSettings print={print} linked={linked} onChange={onChange} isCompact={isStacked} />
 				</div>
@@ -210,6 +237,9 @@ export const PrintPanel = ({
 					color={paper.color}
 					size="xl"
 					disabled={inks.length === 0}
+					disabledReason={
+						inks.length === 0 ? "No ink on the paper yet. Add one to print." : undefined
+					}
 					onClick={onPrint}
 				>
 					Print

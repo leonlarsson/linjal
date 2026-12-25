@@ -4,6 +4,7 @@ import type { ReactNode, Ref } from "react";
 import { contrastOn } from "#/lib/color";
 
 import { releaseFocusAfterPointerClick } from "./focus";
+import { Tooltip } from "./Tooltip";
 
 import styles from "./BigButton.module.css";
 
@@ -19,6 +20,8 @@ interface IBigButtonProps {
 	/** What a screen reader says, when that's more than its words. */
 	label?: string;
 	disabled?: boolean;
+	/** Why it's disabled, shown as its tooltip, with a cursor that says it can't be pressed. */
+	disabledReason?: string;
 	/** It's at work: it takes no click till it's done. */
 	isBusy?: boolean;
 	onClick: () => void;
@@ -36,25 +39,39 @@ export const BigButton = ({
 	isActive,
 	label,
 	disabled,
+	disabledReason,
 	isBusy,
 	onClick,
-}: IBigButtonProps) => (
-	<BaseButton
-		ref={ref}
-		className={styles.button}
-		data-size={size}
-		style={color ? { background: color, color: contrastOn(color) } : undefined}
-		aria-label={label}
-		aria-pressed={isActive}
-		aria-busy={isBusy || undefined}
-		disabled={disabled}
-		onClick={(event) => {
-			if (!isBusy) {
-				onClick();
-			}
-			releaseFocusAfterPointerClick(event);
-		}}
-	>
-		{children}
-	</BaseButton>
-);
+}: IBigButtonProps) => {
+	const button = (
+		<BaseButton
+			ref={ref}
+			className={styles.button}
+			data-size={size}
+			style={color ? { background: color, color: contrastOn(color) } : undefined}
+			aria-label={label}
+			aria-pressed={isActive}
+			aria-busy={isBusy || undefined}
+			disabled={disabled}
+			// Still reachable when it says why it can't be pressed.
+			focusableWhenDisabled={Boolean(disabledReason)}
+			aria-description={disabled ? disabledReason : undefined}
+			onClick={(event) => {
+				if (!isBusy) {
+					onClick();
+				}
+				releaseFocusAfterPointerClick(event);
+			}}
+		>
+			{children}
+		</BaseButton>
+	);
+	// A disabled button takes no pointer, so what's round it tells why.
+	return disabled && disabledReason ? (
+		<Tooltip label={disabledReason}>
+			<span className={styles.whyDisabled}>{button}</span>
+		</Tooltip>
+	) : (
+		button
+	);
+};

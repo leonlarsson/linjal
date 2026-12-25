@@ -62,11 +62,17 @@
 	position: absolute;
 }
 
-.frame > :first-child {
+.preview[data-stage="wall"] .frame > :first-child {
 	box-shadow: var(--wall-frame-shade);
 }
 
-.preview[data-stage="wall"] .frame {
+/* A black frame on a dark table still has an edge. */
+.preview[data-framed]:not([data-stage="wall"]) .frame > :first-child {
+	outline: 1px solid var(--text-faint);
+}
+
+/* One it's saved in is there from the start, as the sheet's margin is. */
+.preview:is([data-stage="wall"], [data-framed]) .frame {
 	opacity: 1;
 	scale: 1;
 }
