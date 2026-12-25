@@ -18,8 +18,9 @@ const PART = { width: 960, height: 600 };
 /** A pattern left alone this long has its looks drawn: one being changed keeps those it had. */
 const REST_MS = 350;
 
-/** What a picture with no finishes goes by. */
+/** What a picture with no finishes goes by, and one whose finishes are no look's. */
 export const NO_LOOK = "none";
+export const OWN_LOOK = "own";
 
 const LOOKS: { id: string; finishes: TFinish[] }[] = [
 	{ id: NO_LOOK, finishes: [] },
@@ -50,21 +51,40 @@ const keepFor = (key: string) => {
 };
 
 /**
- * Each look on the pattern in hand, small, by the look's id. They're drawn away from the page, one
+ * Each look on the pattern in hand, small, by the look's id, and its own finishes where they're no
+ * look's (`own`). They're drawn away from the page, one
  * after the other; until those of a changed pattern are done, the ones before them stay.
  */
 export const useLookPictures = (
 	settings: TPatternSettings,
 	size: { width: number; height: number },
+	own: TFinish[] | null = null,
 ): ReadonlyMap<string, ImageBitmap> => {
 	const [shown, setShown] = useState<ReadonlyMap<string, ImageBitmap>>(new Map());
 	const width = Math.min(size.width, PART.width);
 	const height = Math.min(size.height, (width * PART.height) / PART.width);
 	const key = JSON.stringify([{ ...settings, finishes: [], repeats: false }, width, height]);
+	const ownKey = own && `${OWN_LOOK} ${JSON.stringify(own)}`;
 	useEffect(() => {
 		const kept = memory.get(key);
-		if (kept && kept.size === LOOKS.length) {
-			setShown(new Map(kept));
+		/** As the page asks for them: finishes of someone's own by one name, whatever they are. */
+		const named = (pictures: Map<string, ImageBitmap>) => {
+			const ownPicture = ownKey && pictures.get(ownKey);
+			return ownPicture ? new Map(pictures).set(OWN_LOOK, ownPicture) : new Map(pictures);
+		};
+		const missing = [
+			...(own && ownKey ? [{ id: ownKey, finishes: seenSmall(own) }] : []),
+			...LOOKS,
+		].filter(({ id }) => !kept?.has(id));
+		// Until its own are drawn, those shown before stay.
+		if (kept && missing.every(({ id }) => id === ownKey)) {
+			setShown((now) => {
+				const before = now.get(OWN_LOOK);
+				const next = named(kept);
+				return before && ownKey && !next.has(OWN_LOOK) ? next.set(OWN_LOOK, before) : next;
+			});
+		}
+		if (missing.length === 0) {
 			return;
 		}
 		let studio: ReturnType<typeof openVariationStudio> | null = null;
@@ -78,11 +98,20 @@ export const useLookPictures = (
 				height,
 				grid: DEFAULT_GRID,
 			});
-			const drawAll = LOOKS.map(async ({ id, finishes }) => {
+			const drawAll = missing.map(async ({ id, finishes }) => {
 				try {
 					const { image } = await opened.draw(id, pictureOf(finishes), PICTURE_WIDTH);
-					keepFor(key).set(id, image);
-					setShown((now) => new Map(now).set(id, image));
+					const pictures = keepFor(key);
+					pictures.set(id, image);
+					if (id === ownKey) {
+						// A slider goes through many: only the last is worth keeping.
+						for (const old of [...pictures.keys()]) {
+							if (old.startsWith(`${OWN_LOOK} `) && old !== id) {
+								pictures.delete(old);
+							}
+						}
+					}
+					setShown((now) => new Map(now).set(id === ownKey ? OWN_LOOK : id, image));
 				} catch (error) {
 					if (!(error instanceof NotWantedError)) {
 						throw error;
@@ -96,6 +125,6 @@ export const useLookPictures = (
 			window.clearTimeout(timer);
 			studio?.close();
 		};
-	}, [key]);
+	}, [key, ownKey]);
 	return shown;
 };

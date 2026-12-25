@@ -92,7 +92,7 @@ export const FINISH_LOOKS: IFinishLook[] = [
 		{ id: "misprint1", kind: "misprint", shift: 9, inks: "three" },
 		{ id: "grain1", kind: "grain", strength: 0.2, size: 1.2 },
 	]),
-	look("screen", "Old screen", "Shown on a tube screen, in strokes of red, green and blue.", [
+	look("screen", "RGB screen", "Shown as a screen does from close by, in red, green and blue.", [
 		{ id: "screen1", kind: "screen" },
 		{
 			id: "light1",
@@ -102,7 +102,7 @@ export const FINISH_LOOKS: IFinishLook[] = [
 			lamps: [{ id: "l1", x: 0.5, y: 0.46, reach: 0.95, color: "#ffffff" }],
 		},
 	]),
-	look("terminal", "Green screen", "Shown on a tube of one color, darker towards the corners.", [
+	look("terminal", "Terminal", "Shown on a screen of one color, darker towards the corners.", [
 		{
 			id: "screen1",
 			kind: "screen",

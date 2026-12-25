@@ -222,8 +222,8 @@ const KINDS: { [K in TFinishKind]: IFinishKind<K> } = {
 		textOf: ({ columns, rows }) => `${columns} × ${rows}`,
 	},
 	screen: {
-		name: "Tube screen",
-		hint: "Shows the picture on an old tube screen, in short upright strokes of light.",
+		name: "Screen",
+		hint: "Shows the picture as a screen does from close by, in short upright strokes of light.",
 		settings: [
 			amount(
 				"size",
@@ -234,10 +234,10 @@ const KINDS: { [K in TFinishKind]: IFinishKind<K> } = {
 			{
 				type: "choice",
 				path: "tube",
-				name: "Tube",
+				name: "Light",
 				hint: "Red, green and blue strokes that make every color between them, or strokes of one color.",
 				options: [
-					{ value: "color", label: "Color" },
+					{ value: "color", label: "RGB" },
 					{ value: "mono", label: "One color" },
 				],
 				thrown: [],
@@ -301,7 +301,7 @@ export const finishSettingsOf = (
 	return shown as TOwnSetting<TFinish>[];
 };
 
-/** Whether anything in a document is shown on an old screen, all new in every frame. */
+/** Whether anything in a document is shown on a screen, all new in every frame. */
 export const hasScreenFinish = ({ shapes }: Pick<TDoc, "shapes">) =>
 	shapes.some(
 		({ finish, isHidden }) => !isHidden && finish?.finishes.some(({ kind }) => kind === "screen"),
