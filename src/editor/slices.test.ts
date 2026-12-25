@@ -229,6 +229,12 @@ it("looks for where a line goes no longer than a hand can wait, in a picture tha
 	expect(most).toBeLessThan(500);
 });
 
+it("exports a pattern's own ground, however few points its first shape has", () => {
+	const bubbles = sliceOfHeld({ pieces: [{ id: "a", pattern: { kind: "bubbles" } }] }) as TSlice;
+	const outline = docOfSlice(bubbles).shapes.find(({ id }) => id.endsWith("-outline"));
+	expect(outline?.fill).toEqual({ kind: "solid", color: bubbles.pieces[0].color });
+});
+
 it("knows each of its patterns again", () => {
 	for (const world of SLICE_WORLDS) {
 		expect(worldIn(settingsOfWorld(world)), world.id).toBe(world);

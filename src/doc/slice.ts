@@ -4,6 +4,7 @@ import { parseColor } from "#/lib/color";
 import { add, clamp, cross, distance, dot, normalize, scale, sub, type TVec } from "#/lib/math";
 
 import { LARGEST_SIDE } from "./artboard";
+import { isStraightEdge } from "./bezier";
 import { newDocOf, polylineShape } from "./makers";
 import { makePattern, patternKindOf } from "./patterns";
 import {
@@ -853,12 +854,31 @@ export const frameOfLaid = (
 	scale: shareOf(scale * FRAME_SIDE, Math.min(width, height)),
 });
 
+/** Whether a shape is a plain rectangle over all of a pattern's box, as a backdrop is. */
+const isBackdrop = ({ points, edges, transform }: TShape, { width, height }: TSliceSize) => {
+	const { left, top, right, foot } = boxOf(
+		points.map(({ x, y }): TVec => [x + transform.x, y + transform.y]),
+	);
+	return (
+		points.length === 4 &&
+		edges.length === 4 &&
+		edges.every(isStraightEdge) &&
+		left <= 0 &&
+		top <= 0 &&
+		right >= width &&
+		foot >= height
+	);
+};
+
 /** Whether a pattern is there all over its box, so that nothing's seen under it. */
-const isGrounded = ({ kind, margin }: NonNullable<TSlicePiece["pattern"]>, [first]: TShape[]) =>
-	margin === 0 &&
-	(patternKindOf(kind).family === "mesh" ||
-		(first?.points.length === 4 &&
-			first.edges.length === 4 &&
+const isGrounded = (
+	{ pattern, patternSize }: Pick<TSlicePiece, "pattern" | "patternSize">,
+	[first]: TShape[],
+) =>
+	pattern?.margin === 0 &&
+	(patternKindOf(pattern.kind).family === "mesh" ||
+		(!!first &&
+			isBackdrop(first, patternSize) &&
 			first.fill?.kind === "solid" &&
 			parseColor(first.fill.color).a === 1));
 
@@ -893,7 +913,7 @@ const pieceInDoc = (
 			// What cuts it off is what's under it too, so that's cut off with it.
 			{
 				...bare,
-				fill: isGrounded(pattern, made.shapes) ? null : { kind: "solid", color },
+				fill: isGrounded(piece, made.shapes) ? null : { kind: "solid", color },
 				groupId: own(top.id),
 			},
 			...made.shapes.map((one) => ({
