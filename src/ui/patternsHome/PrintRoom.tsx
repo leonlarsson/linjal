@@ -1,3 +1,4 @@
+import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { Link } from "@tanstack/react-router";
 import {
 	type MouseEvent,
@@ -16,7 +17,7 @@ import type { IPatternPicture } from "#/editor/patternLink";
 import { shapeOfSheet, type TSheet } from "#/editor/prints";
 import type { IKeptLook, IKeptSets, IPrintFiles } from "#/lib/keptLook";
 
-import { Icon, Unseen } from "../kit";
+import { Icon, Tooltip, Unseen } from "../kit";
 
 import { ColorStrip } from "./ColorStrip";
 import { PlayedSliders } from "./PlayedSliders";
@@ -262,15 +263,17 @@ export const PrintRoom = ({
 					</button>
 
 					{/* In its place whether there's anything to undo or not, so nothing moves. */}
-					<button
-						type="button"
-						className={styles.undo}
-						aria-label="Undo"
-						disabled={!hand.canUndo}
-						onClick={hand.undo}
-					>
-						<Icon name="undo" size={18} />
-					</button>
+					<Tooltip label="Undo" shortcut={formatForDisplay("Mod+Z")}>
+						<button
+							type="button"
+							className={styles.undo}
+							aria-label="Undo"
+							disabled={!hand.canUndo}
+							onClick={hand.undo}
+						>
+							<Icon name="undo" size={18} />
+						</button>
+					</Tooltip>
 				</div>
 
 				<div className={styles.after}>
