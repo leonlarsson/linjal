@@ -28,8 +28,8 @@ interface ITourCardProps {
 	isOnlyTold?: boolean;
 	/** The controls it's about, as they are now: outlined while it shows. */
 	pointsAt: () => HTMLElement[];
-	/** Others its words name, outlined too; the card stays where it is. */
-	alsoOutlines?: () => HTMLElement[];
+	/** What its words name by now, outlined in their place; the card stays where it is. */
+	outlines?: () => HTMLElement[];
 	/**
 	 * Which side of them it's on: `beside` the panel they're in (the first of them says how high),
 	 * or `under` them. Where there's no room for either it's a strip in the page's own layout (`bottom`),
@@ -67,7 +67,7 @@ export const TourCard = ({
 	isDone,
 	isOnlyTold = false,
 	pointsAt,
-	alsoOutlines,
+	outlines = pointsAt,
 	side,
 	howToReturn,
 	onNext,
@@ -78,7 +78,7 @@ export const TourCard = ({
 	useHotkey("Escape", onEnd, { target: card, meta: { name: "End the tour" } });
 	// What it's about is outlined: marked anew each time, since what's done may change what's there.
 	useEffect(() => {
-		const pointed = [...pointsAt(), ...(alsoOutlines?.() ?? [])];
+		const pointed = outlines();
 		for (const one of pointed) {
 			one.dataset.isPointedAt = "";
 		}

@@ -41,8 +41,8 @@ interface ITourStep {
 	side: "beside" | "under";
 	/** By the kind in hand, and what Randomize says on it, which is shorter where it's narrow. */
 	asks: (kindName: string, randomizeName: string) => IWords;
-	/** What its words name once it's done, outlined with the rest. */
-	thenOutlines?: () => HTMLElement[];
+	/** What its words name once it's done, by the control it was done with: outlined in place of the rest. */
+	thenOutlines?: (doneWith: string) => HTMLElement[];
 	/** What just happened, once it's done, by the control it was done with. */
 	tells?: (kindName: string, doneWith: string) => IWords;
 }
@@ -74,7 +74,7 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		id: "remix",
 		pointsAt: () => marked("remix"),
 		takesIn: () => marked("remix", "shuffle"),
-		thenOutlines: () => marked("shuffle"),
+		thenOutlines: (doneWith) => marked(doneWith === "shuffle" ? "remix" : "shuffle"),
 		side: "beside",
 		asks: (kindName) => ({
 			title: "Press Remix",
@@ -243,7 +243,10 @@ export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTou
 				isDone: doneWith !== null,
 				isOnlyTold: step.isOnlyTold,
 				pointsAt: step.pointsAt,
-				alsoOutlines: doneWith === null ? undefined : step.thenOutlines,
+				outlines:
+					doneWith !== null && step.thenOutlines
+						? () => step.thenOutlines?.(doneWith) ?? []
+						: undefined,
 				side: step.side,
 				onNext: () => goTo(at + 1 < order.length ? at + 1 : null),
 				onEnd: () => goTo(null),
