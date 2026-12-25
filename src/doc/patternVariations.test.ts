@@ -14,7 +14,13 @@ import {
 	type TPatternOptions,
 } from "./patterns";
 import { NEAR_COUNT, pickVariations, VARIATION_COUNT, variationAt } from "./patternVariations";
-import { type IPictureLook, lookDistance, lookOfPixels } from "./pictureLook";
+import {
+	type IPictureLook,
+	isNearlyBlank,
+	isNearlySame,
+	lookDistance,
+	lookOfPixels,
+} from "./pictureLook";
 
 type TSettings = Omit<TPatternOptions, "box">;
 
@@ -208,6 +214,24 @@ describe("the six", () => {
 			variationAt(settings, { seed: 1, hasNoShuffle }, 0, 0)?.change;
 		expect(first(false)).toBe("Shuffled");
 		expect(first(true)).not.toBe("Shuffled");
+	});
+
+	it("lead nowhere dull when going somewhere: none nearly blank, none the same to the eye", async () => {
+		const settings = randomPattern(3, "flow");
+		// Every flow is one dark color but for a thread, as thin lines on black are from afar.
+		const dimly = async (one: TSettings) => {
+			const look = await lookAt(one);
+			return one.kind === "flow" && one.seed % 3 > 0
+				? { ...look, contrast: 0.02, blocks: look.blocks.map((value) => value * 0.02) }
+				: look;
+		};
+		const six = await pickVariations(settings, { seed: 4, hasNoShuffle: true }, dimly);
+		const looks = await Promise.all(six.flatMap((one) => (one ? [dimly(one.settings)] : [])));
+		expect(looks).toHaveLength(VARIATION_COUNT);
+		for (const [index, look] of looks.entries()) {
+			expect(isNearlyBlank(look)).toBe(false);
+			expect(looks.slice(0, index).some((other) => isNearlySame(look, other))).toBe(false);
+		}
 	});
 
 	it("keep the frame round the pattern", async () => {

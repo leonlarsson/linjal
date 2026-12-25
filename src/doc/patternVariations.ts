@@ -25,7 +25,13 @@ import {
 	whyNoStyle,
 	withVariant,
 } from "./patterns";
-import { type IPictureLook, lookDistance, richnessOf } from "./pictureLook";
+import {
+	type IPictureLook,
+	isNearlyBlank,
+	isNearlySame,
+	lookDistance,
+	richnessOf,
+} from "./pictureLook";
 
 /**
  * Six variations of a pattern, to choose from instead of setting anything: three close to it and
@@ -65,7 +71,10 @@ export interface IVariationOptions {
 	passed?: string[];
 	/** There's little to see in the pattern in hand, so steps go towards more. */
 	isSparse?: boolean;
-	/** The first is a step like the others, not the same settings arranged anew: for going somewhere. */
+	/**
+	 * For going somewhere: the first is a step like the others, not the same settings arranged anew,
+	 * and none is nearly blank or next to the same as another.
+	 */
 	hasNoShuffle?: boolean;
 }
 
@@ -379,6 +388,9 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 /** How many tries a place gets before the best of what was passed over is taken. */
 const MOST_TRIES = 7;
 
+/** For going somewhere, how many more tries at another kind a place has that found nothing. */
+const ELSEWHERE_TRIES = 3;
+
 /** What a place comes up with at a try, the same every time. */
 export const variationAt = (
 	settings: TSettings,
@@ -463,7 +475,16 @@ export const pickVariations = async (
 	// Two that say the same of themselves aren't two suggestions, however different they look.
 	const isSaid = ({ variation }: ITried) =>
 		taken.some((other) => other?.variation.change === variation.change);
+	// Going from one to the next, a dull picture leads to six more, and one that's the same as what
+	// it was gone to from is no way on: neither is ever shown, however few others came up.
+	const isWorthGoing = ({ look }: ITried) =>
+		!options.hasNoShuffle ||
+		(!isNearlyBlank(look) &&
+			![inHand, ...taken.flatMap((one) => (one ? [one.look] : []))].some((other) =>
+				isNearlySame(look, other),
+			));
 	const isGood = (one: ITried, place: number, attempt: number) =>
+		isWorthGoing(one) &&
 		one.apart >= LEAST_APART[place] &&
 		one.rich >= leastRich[place] &&
 		(place > 0 || one.apart <= MOST_APART) &&
@@ -489,9 +510,10 @@ export const pickVariations = async (
 	const bestSpareFor = (place: number, from: ITried[]) =>
 		from
 			.map((other) => ({ ...other, apart: apartFrom(other.look) }))
-			.filter((other) => other.apart > SAME_LOOK && !isTaken(other))
+			.filter((other) => other.apart > SAME_LOOK && !isTaken(other) && isWorthGoing(other))
 			.sort((a, b) => worthOf(b, place) - worthOf(a, place))[0] ?? null;
-	for (let attempt = 0; attempt < MOST_TRIES && !taken.every(Boolean); attempt++) {
+	const mostTries = options.hasNoShuffle ? MOST_TRIES + ELSEWHERE_TRIES : MOST_TRIES;
+	for (let attempt = 0; attempt < mostTries && !taken.every(Boolean); attempt++) {
 		if (attempt === SHUFFLE_TRIES && !taken[0]) {
 			const shuffled = bestSpareFor(
 				0,
@@ -503,7 +525,12 @@ export const pickVariations = async (
 		}
 		const open = taken.flatMap((one, place) => (one ? [] : [place]));
 		const tried = open.map((place) => {
-			const variation = variationAt(settings, { ...options, isSparse }, place, attempt);
+			// Where nothing near is worth going to, another kind is.
+			const [from, turn] =
+				attempt < MOST_TRIES
+					? [place, attempt]
+					: [VARIATION_COUNT - 1, MOST_TRIES + place + (attempt - MOST_TRIES) * VARIATION_COUNT];
+			const variation = variationAt(settings, { ...options, isSparse }, from, turn);
 			const looked = lookAt(variation.settings);
 			// Left unread when one before it can't be made; that one's failure is told already.
 			looked.catch(() => {});
