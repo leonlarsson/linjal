@@ -147,6 +147,26 @@ const inkOf = (
 	};
 };
 
+/** Puts numbers in order. An array's own sort asks a function about every two, which is slow. */
+const sortUpward = (numbers: number[]) => {
+	if (numbers.length > 24) {
+		const sorted = Float64Array.from(numbers).sort();
+		for (let i = 0; i < sorted.length; i++) {
+			numbers[i] = sorted[i];
+		}
+		return;
+	}
+	for (let i = 1; i < numbers.length; i++) {
+		const one = numbers[i];
+		let at = i;
+		while (at > 0 && numbers[at - 1] > one) {
+			numbers[at] = numbers[at - 1];
+			at--;
+		}
+		numbers[at] = one;
+	}
+};
+
 /** Lines as runs of points, curves in straight pieces, on the grid. */
 const runsOf = (path: TPath, toGrid: TMatrix): { points: TVec[]; isClosed: boolean }[] => {
 	const runs: { points: TVec[]; isClosed: boolean }[] = [];
@@ -299,7 +319,7 @@ export const lightOfPicture = (
 	const coverEnclosed = (looks: number, isNonzero: boolean) => {
 		for (let row = met.minY * looks; row < Math.min(met.maxY, height) * looks; row++) {
 			const crossings = rows[row];
-			crossings.sort((a, b) => a - b);
+			sortUpward(crossings);
 			let depth = 0;
 			for (let i = 0; i + 1 < crossings.length; i++) {
 				depth += isNonzero ? (crossings[i] % 2 === 1 ? 1 : -1) : i % 2 === 0 ? 1 : -1;
