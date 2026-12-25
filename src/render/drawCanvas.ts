@@ -1110,9 +1110,11 @@ const groupLayerOf = (
 ): ILayer | null => {
 	const fittingWidth = layerSizeFor(width);
 	const fittingHeight = layerSizeFor(height);
-	// One canvas per depth: a larger group than the last gets a larger one. One whose pixels are
+	// One canvas per depth and size: a larger group than the last gets a larger one. One whose pixels are
 	// read is another, kept where reading them is quick.
-	const key = `${depth}${isRead ? " read" : ""}`;
+	// A much smaller group has one of its own too, since drawing from a canvas costs by all of it.
+	const fourth = Math.round(Math.log2(fittingWidth * fittingHeight) / 2);
+	const key = `${depth} ${fourth}${isRead ? " read" : ""}`;
 	let layer = groupLayers.get(key);
 	if (!layer || layer.canvas.width < fittingWidth || layer.canvas.height < fittingHeight) {
 		const canvas = spareCanvas();
@@ -1247,7 +1249,8 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 				continue;
 			}
 			spare.ctx.setTransform(1, 0, 0, 1, 0, 0);
-			spare.ctx.clearRect(0, 0, spare.canvas.width, spare.canvas.height);
+			// Only what's put back of it: it may be as large as the whole picture, and there may be many.
+			spare.ctx.clearRect(0, 0, Math.ceil(rect.width), Math.ceil(rect.height));
 			drawRun(spare.ctx, together, multiply([1, 0, 0, 1, -rect.x, -rect.y], view), depth + 1);
 			from = (blur > 0.05 ? blurredOf(spare.canvas, rect, blur) : null) ?? {
 				canvas: spare.canvas,

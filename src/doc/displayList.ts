@@ -2177,14 +2177,22 @@ const cutsAsOne = (doc: TDoc) => {
 		}),
 	);
 	const made = new Map<string, IDrawLayer>();
-	return ({ base, layers, masks }: IPosedShape) => {
-		if (cuts.size === 0 || masks.length === 0) {
+	const cutters = new Set(cuts.values());
+	return (posed: IPosedShape) => {
+		const { base, layers, masks, shape } = posed;
+		// What's cut off lies on the outline's own fill, where it has one: that's cut off with it.
+		const isUnder = cutters.has(base.id) && !shape.stroke.enabled && !shape.glow.enabled;
+		if (cuts.size === 0 || (masks.length === 0 && !isUnder)) {
 			return null;
 		}
 		const path = pathOfGroup(doc, base.groupId);
 		const at = path.findIndex(({ id }) => cuts.has(id));
 		const group = path[at];
-		const mask = group && masks.find((one) => one.base.id === cuts.get(group.id));
+		const mask =
+			group &&
+			(isUnder && cuts.get(group.id) === base.id
+				? posed
+				: masks.find((one) => one.base.id === cuts.get(group.id)));
 		if (!mask) {
 			return null;
 		}

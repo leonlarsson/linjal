@@ -107,6 +107,8 @@ interface IMix {
 	clips?: TPath[];
 	/** It's one thing by itself, so it can fade and blend without being drawn apart first. */
 	isOne?: boolean;
+	/** It's cut off by its masks as one, once it's drawn, and not each thing in it by itself. */
+	isWhole?: boolean;
 }
 
 /** One coat of paint: what says it, and how see-through it is, which a color can't say. */
@@ -442,7 +444,7 @@ class ArtworkWriter {
 		box: IBounds,
 		isCovered: boolean,
 	) {
-		const { opacity, blend, clips = [], isOne } = mix;
+		const { opacity, blend, clips = [], isOne, isWhole } = mix;
 		const clipped = (onto: PdfContent) => {
 			for (const clip of clips) {
 				onto.clip(clip);
@@ -464,7 +466,7 @@ class ArtworkWriter {
 			// and is the nearest there is where it's half there.
 			this.look(content, "BM", `/BM/${BLEND_NAMES[blend === "add" ? "screen" : blend]}`);
 		}
-		if (isPlainMix(mix) || isOne) {
+		if ((isPlainMix(mix) && !isWhole) || isOne) {
 			await draw(content, opacity);
 		} else {
 			const apart = await this.drawing((inner) => draw(inner, 1), box, true);
@@ -565,7 +567,7 @@ class ArtworkWriter {
 				} else if (layer.opacity > 0) {
 					await this.mix(
 						content,
-						layer,
+						{ ...layer, isWhole: !!layer.clips },
 						(inner) => this.run(inner, together, depth + 1, false),
 						this.room,
 						isCovered,
