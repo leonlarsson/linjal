@@ -16,6 +16,7 @@ const emptyOverlay = (): IToolOverlay => ({
 	hover: null,
 	dots: [],
 	pointedIds: [],
+	brush: null,
 	cursor: null,
 	sample: null,
 });

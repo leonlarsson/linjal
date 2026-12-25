@@ -14,6 +14,7 @@ import { penTool } from "./pen";
 import { pencilTool } from "./pencil";
 import { selectTool } from "./select";
 import { ellipseTool, gridTool, polygonTool, rectTool, starTool } from "./shapes";
+import { withSizeDrag } from "./sizeDrag";
 import { withSymmetryCenter } from "./symmetryCenter";
 import { textTool } from "./text";
 import type { ITool } from "./types";
@@ -46,7 +47,10 @@ export const TOOL_RAIL: (ITool | null)[] = [
 export const TOOLS: ITool[] = TOOL_RAIL.flatMap((tool) => (tool ? [tool] : []));
 
 const BY_ID = new Map(
-	TOOLS.map((tool) => [tool.id, canRepeat(tool.id) ? withSymmetryCenter(tool) : tool]),
+	TOOLS.map((tool) => [
+		tool.id,
+		withSizeDrag(canRepeat(tool.id) ? withSymmetryCenter(tool) : tool),
+	]),
 );
 
 export const toolOf = (id: TToolId): ITool => BY_ID.get(id) ?? selectTool;
