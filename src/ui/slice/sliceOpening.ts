@@ -1,5 +1,7 @@
 import {
 	bulgeOf,
+	type IPlacedPiece,
+	type IPlacedSlice,
 	placedSlice,
 	placedTight,
 	type TCutShape,
@@ -19,9 +21,18 @@ import {
 	sub,
 	type TVec,
 } from "#/lib/math";
-import { drawSlice, type ISlicePlace, traceOutline } from "#/render/sliceDraw";
+import {
+	clipRound,
+	drawSlice,
+	type ISlicePlace,
+	traceOutline,
+	washPiece,
+} from "#/render/sliceDraw";
 
-/** How a cut opens: a wedge behind the pointer, and let go all the way, its sides parting. */
+/**
+ * How a cut opens: a wedge behind the pointer, with all of each new piece washed over what's there,
+ * so it's plain what the cut takes; and let go all the way, its sides parting.
+ */
 
 type TLine = [TVec, TVec];
 
@@ -36,12 +47,21 @@ export const PARTING_MS = 760;
 const BLADE_STEPS = 40;
 /** How far an arc's sides may be off it while it moves, in the picture's px: nobody sees that then. */
 const OFF_MOVING = 0.3;
+/** How much of what's there a new piece hides before it's let go: its color, and over that its pattern. */
+const VEIL = 0.5;
+const WASHED = 0.65;
+/** A wash comes and goes in so long, in ms, */
+const WASH_MS = 180;
+/** of which one frame is this much at the most, as the last may have been long ago. */
+const LONGEST_FRAME = 40;
 /** How much of a window is open before it's let go. */
 const WINDOW_OPENING = 0.93;
 
 /** A cut that opens: the picture with it, and how far along its line the knife is. */
 export interface IOpening {
 	after: TSlice;
+	/** Where the pieces were before it. */
+	before: IPlacedSlice;
 	cutId: string;
 	/** Its line from where the hand began, and which side of that is new: its right for 1. */
 	line: TLine;
@@ -62,7 +82,11 @@ export const tipAt = ([from, to]: TLine, at: TVec) =>
 	Math.max(dot(sub(at, from), normalize(sub(to, from))), 1);
 
 /** The opening of the last cut in a picture, from the stroke that makes it. */
-export const openingOf = (after: TSlice, [from, to]: TLine): IOpening | null => {
+export const openingOf = (
+	before: IPlacedSlice,
+	after: TSlice,
+	[from, to]: TLine,
+): IOpening | null => {
 	const cut = after.cuts[after.cuts.length - 1];
 	const placedCut = placedTight(after).cuts.find((one) => one.cut.id === cut.id);
 	if (!placedCut) {
@@ -73,6 +97,7 @@ export const openingOf = (after: TSlice, [from, to]: TLine): IOpening | null => 
 	const line: TLine = isAlong ? ends : [ends[1], ends[0]];
 	return {
 		after,
+		before,
 		cutId: cut.id,
 		line,
 		shape: isAlong ? shape : reversed(shape),
@@ -131,24 +156,117 @@ export const aheadOf = ({ line, shape }: IOpening, tip: number): TVec[] => {
 	return [course.at(from), ...course.between(from, long), line[1]];
 };
 
+/** All of a piece that a cut makes, over what's there now. */
+interface IWash {
+	one: IPlacedPiece;
+	/** The windows that stay over it. */
+	round: TVec[][];
+	/** How far it has come, from 0 to 1. */
+	share: number;
+}
+
+/** What's seen of a cut that isn't made, or was a moment ago: it changes softly as the line moves. */
+export interface ICutShown {
+	opening: IOpening;
+	placed: IPlacedSlice;
+	/** How much there is of the wedge, which goes again where the line cuts nothing. */
+	share: number;
+	washes: Map<string, IWash>;
+	/** When it was last drawn, and how long after it was let go; null while it's in a hand. */
+	at: number;
+	since: number | null;
+}
+
+const gapIn = ({ after, cutId }: IOpening, since: number | null) => {
+	const parted = since === null ? 0 : partingAt(since / 1000) * PARTING;
+	return ({ id }: TSliceCut) =>
+		Math.max(after.gap + (id === cutId ? parted : 0), 0) * Math.min(after.width, after.height);
+};
+
+/** The windows over a piece, which a line that goes under them leaves as they are. */
+const windowsOver = ({ before, shape }: IOpening, id: string) => {
+	const at = before.pieces.findIndex(({ piece }) => piece.id === id);
+	return shape.kind === "round"
+		? []
+		: before.pieces.slice(at + 1).flatMap(({ ring }) => (ring && ring.length > 2 ? [ring] : []));
+};
+
+/** What the new pieces are, each by what it's cut from, on which side, and what it holds. */
+const washesOf = (opening: IOpening, placed: IPlacedSlice) => {
+	const { after, shape, side } = opening;
+	return after.cuts[after.cuts.length - 1].parts.flatMap(({ of, into }) => {
+		const one = placed.pieces.find(({ piece }) => piece.id === into);
+		return one
+			? [
+					{
+						key: [of, shape.kind === "round" ? 0 : side, one.piece.pattern?.kind].join(),
+						one,
+						round: windowsOver(opening, of),
+					},
+				]
+			: [];
+	});
+};
+
 /**
- * Draws what a cut has opened, and nothing else, over the picture before it: so long after it was let
- * go, or while it's still drawn (`since` is null).
+ * What's seen of a cut next: its opening as it is now, or null where the line cuts nothing. What's
+ * new comes and what isn't cut any more goes little by little, so a piece or a side that changes for
+ * a moment doesn't flicker. Null once there's nothing left to see.
  */
+export const shownNext = (
+	before: ICutShown | null,
+	opening: IOpening | null,
+	{ now, since = null, isCalm }: { now: number; since?: number | null; isCalm: boolean },
+): ICutShown | null => {
+	const shown = opening ?? before?.opening;
+	if (!shown) {
+		return null;
+	}
+	const by = isCalm ? 1 : clamp(now - (before?.at ?? now - 16), 0, LONGEST_FRAME) / WASH_MS;
+	const share = opening ? 1 : Math.max((before?.share ?? 0) - by, 0);
+	const placed =
+		opening || !before ? placedSlice(shown.after, gapIn(shown, since), OFF_MOVING) : before.placed;
+	const washes = new Map<string, IWash>();
+	for (const [key, wash] of before?.washes ?? []) {
+		if (wash.share > by) {
+			washes.set(key, { ...wash, share: wash.share - by });
+		}
+	}
+	for (const { key, ...wash } of opening ? washesOf(opening, placed) : []) {
+		washes.set(key, { ...wash, share: Math.min((before?.washes.get(key)?.share ?? 0) + by, 1) });
+	}
+	return share > 0 || washes.size > 0
+		? { opening: shown, placed, share, washes, at: now, since }
+		: null;
+};
+
+/** Whether all of it is as it stays until the line moves. */
+export const isSettled = ({ share, washes }: ICutShown) =>
+	share === 1 && [...washes.values()].every((wash) => wash.share === 1);
+
+/** Draws what a cut has opened and all it takes, and nothing else, over the picture before it. */
 export const drawOpening = (
 	context: CanvasRenderingContext2D,
-	opening: IOpening,
+	{ opening, placed, share: there, washes, since }: ICutShown,
 	place: ISlicePlace,
-	since: number | null,
 ) => {
-	const { after, cutId, line, shape, tip, changed } = opening;
+	const { after, line, shape, tip, changed } = opening;
 	const short = Math.min(after.width, after.height);
-	const seconds = (since ?? 0) / 1000;
 	const share = settling(clamp((since ?? 0) / OPENED_MS, 0, 1));
-	const gapOf = ({ id }: TSliceCut) =>
-		Math.max(after.gap + (id === cutId && since !== null ? partingAt(seconds) * PARTING : 0), 0) *
-		short;
-	const past = gapOf(after.cuts[after.cuts.length - 1]);
+	const hasGap = after.gap > 0 || since !== null;
+	for (const { one, round, share: come } of washes.values()) {
+		washPiece(context, one, place, after, {
+			// Let go, it's soon all there is, so nothing jumps where the wedge hasn't come yet.
+			veil: lerp(VEIL, 1, share) * come,
+			strength: lerp(WASHED, 1, share) * come,
+			round,
+			hasGap,
+		});
+	}
+	if (there === 0) {
+		return;
+	}
+	const past = gapIn(opening, since)(after.cuts[after.cuts.length - 1]);
 	const { middle, radius } = windowIn(line);
 	const far = Math.hypot(after.width, after.height);
 	const area =
@@ -164,14 +282,14 @@ export const drawOpening = (
 					// On past where it began, or a side of the picture that's aslant would keep a corner of it.
 					short,
 				);
+	// Those over all that's cut: drawn again, a hairline of what's under would show along the wedge.
+	const cutPieces = opening.before.pieces.filter(({ piece }) => changed.has(piece.id));
+	const windows = cutPieces.slice(-1).flatMap(({ piece }) => windowsOver(opening, piece.id));
 	context.save();
+	clipRound(context, windows, place, after);
 	traceOutline(context, area, place);
 	context.clip();
-	drawSlice(context, after, place, {
-		placed: placedSlice(after, gapOf, OFF_MOVING),
-		hasGap: after.gap > 0 || since !== null,
-		isMoving: true,
-		only: changed,
-	});
+	context.globalAlpha = there;
+	drawSlice(context, after, place, { placed, hasGap, isMoving: true, only: changed });
 	context.restore();
 };

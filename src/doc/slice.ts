@@ -553,7 +553,12 @@ const planWindow = (slice: TSlice, middle: TVec, radius: number): ICutPlan | nul
 	const placed = placedTight(slice);
 	for (let by = clamp(radius, smallest, largest); by >= smallest; by *= 0.9) {
 		const [x, y] = [clamp(middle[0], by, width - by), clamp(middle[1], by, height - by)];
-		const of = pieceAt(placed, [x, y])?.id;
+		// One whose middle is right on a cut is in no piece, so it takes one beside it.
+		const of = (
+			pieceAt(placed, [x, y]) ??
+			pieceAt(placed, [x + 1, y]) ??
+			pieceAt(placed, [x, y + 1])
+		)?.id;
 		const line: [TVec, TVec] = [
 			[x - by, y],
 			[x + by, y],
@@ -595,10 +600,15 @@ export const planCut = (
 	return step.value;
 };
 
+/** How many times as large as the other side the new one may grow before a line that moves changes them over. */
+const KEEPS_SIDE = 1.3;
+
 interface IPlanOptions {
 	most?: number;
 	isStrict?: boolean;
 	shape?: TCutShape;
+	/** Which side of the line was new a moment ago, its right for 1, so that doesn't go to and fro. */
+	side?: 1 | -1 | null;
 }
 
 /** The same a line at a time, for a hand that's drawing: what's left of it waits for the next frame. */
@@ -610,6 +620,7 @@ export const planningCut = function* (
 		most = PIECES_OFFERED - slice.pieces.length,
 		isStrict = false,
 		shape = STRAIGHT,
+		side = null,
 	}: IPlanOptions = {},
 ): Generator<undefined, ICutPlan | null> {
 	const long = distance(from, to);
@@ -695,7 +706,7 @@ export const planningCut = function* (
 			const left = cut.reduce((sum, one) => sum + areaOf(one.left), 0);
 			const of = cut.map(({ id }) => id);
 			const plan: ICutPlan =
-				right <= left
+				right * (side === -1 ? KEEPS_SIDE : 1) <= left * (side === 1 ? KEEPS_SIDE : 1)
 					? { line, shape: shapeOfBulge(bulge), of }
 					: { line: [line[1], line[0]], shape: shapeOfBulge(-bulge), of };
 			if (looks++ >= MOST_LOOKS) {

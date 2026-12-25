@@ -64,7 +64,17 @@ import { useArrows } from "../kit";
 import type { IPicturePlace, usePictureView } from "../usePictureView";
 
 import { drawOver, SliceOver } from "./SliceOver";
-import { aheadOf, drawOpening, type IOpening, openingOf, PARTING_MS, tipAt } from "./sliceOpening";
+import {
+	aheadOf,
+	drawOpening,
+	type ICutShown,
+	type IOpening,
+	isSettled,
+	openingOf,
+	PARTING_MS,
+	shownNext,
+	tipAt,
+} from "./sliceOpening";
 
 import styles from "./SliceStage.module.css";
 
@@ -307,12 +317,16 @@ export const SliceStage = ({
 
 	/** The piece a stroke began in, whose other side is what opens however far it goes on. */
 	const beganIn = useRef<string | null>(null);
-	const nextFor = ({ of, shape }: ICutPlan) =>
-		nexts.get(
+	/** The piece it last opened from, which it stays for as long as the line goes through that. */
+	const openedFrom = useRef<string | null>(null);
+	const nextFor = ({ of, shape }: ICutPlan) => {
+		const from =
 			beganIn.current && (of.includes(beganIn.current) || shape.kind === "round")
 				? beganIn.current
-				: of[0],
-		);
+				: (of.find((id) => id === openedFrom.current) ?? of[0]);
+		openedFrom.current = from;
+		return nexts.get(from);
+	};
 	/** What a line cuts, as far as that's found within so many ms; what was found before, until it is. */
 	const find = (draft: IStroke, within = Number.POSITIVE_INFINITY): IFound | null => {
 		const { found } = hand.current;
@@ -322,7 +336,10 @@ export const SliceStage = ({
 		const from = performance.now();
 		const search = hand.current.search ?? {
 			draft,
-			steps: planningCut(slice, ...draft.line, { shape: draft.shape }),
+			steps: planningCut(slice, ...draft.line, {
+				shape: draft.shape,
+				side: found?.opening?.side,
+			}),
 		};
 		if (within === Number.POSITIVE_INFINITY && search.draft !== draft) {
 			take({ search: null });
@@ -340,13 +357,15 @@ export const SliceStage = ({
 		const after =
 			plan &&
 			cutThrough(slice, plan, seed, { idOf: (at) => `${NEXT_ID}${at + 1}`, next: nextFor(plan) });
-		const opening = after && openingOf(after, search.draft.line);
+		const opening = after && openingOf(placed, after, search.draft.line);
 		take({ search: null, found: { draft: search.draft, plan, opening } });
 		return hand.current.found;
 	};
 
 	/** The cut that was just made, until it's open and its sides have settled. */
 	const made = useRef<{ opening: IOpening; since: number } | null>(null);
+	/** What's seen of a cut that's drawn or was just made, which goes on from what was seen before. */
+	const shown = useRef<ICutShown | null>(null);
 	const frame = useRef(0);
 	/** What's on the canvas that stays, so it's only drawn when that's another. */
 	const stays = useRef({ slice: null as TSlice | null, place: "", isStale: false });
@@ -441,23 +460,32 @@ export const SliceStage = ({
 		}
 		const at = pinched ?? viewed;
 		const found = draft && find(draft, stroke ? PLANNING_MS : undefined);
+		const isCalm = prefersCalm();
 		if (made.current) {
-			const context = startMoving();
 			const { opening, since } = made.current;
-			if (context) {
-				drawOpening(context, opening, placeAt(at, movingSharpness), Math.max(now - since, 0));
-			}
-			ask();
-		} else if (found?.opening && draft) {
-			const { opening } = found;
+			const ago = Math.max(now - since, 0);
+			shown.current = shownNext(shown.current, opening, { now, since: ago, isCalm });
+		} else if (draft) {
+			const opening = found?.opening;
+			shown.current = shownNext(
+				shown.current,
+				opening ? { ...opening, tip: tipAt(opening.line, draft.line[1]) } : null,
+				{ now, isCalm },
+			);
+		} else {
+			shown.current = null;
+		}
+		if (shown.current) {
 			// What's round it is there already, unless that was cut a moment ago.
-			if (!isThere()) {
+			if (!made.current && !isThere()) {
 				drawStill();
 			}
 			const context = startMoving();
 			if (context) {
-				const tip = tipAt(opening.line, draft.line[1]);
-				drawOpening(context, { ...opening, tip }, placeAt(at, movingSharpness), null);
+				drawOpening(context, shown.current, placeAt(at, movingSharpness));
+			}
+			if (made.current || !isSettled(shown.current)) {
+				ask();
 			}
 		} else if (held) {
 			if (!isThere()) {
@@ -496,7 +524,14 @@ export const SliceStage = ({
 			});
 		}
 	};
-	useEffect(() => () => cancelAnimationFrame(frame.current), []);
+	useEffect(
+		() => () => {
+			cancelAnimationFrame(frame.current);
+			// In development it's mounted twice, and would wait for that frame for good.
+			frame.current = 0;
+		},
+		[],
+	);
 	drawsPinch.current = (place) => {
 		take({ place });
 		paint.current(performance.now());
@@ -755,6 +790,7 @@ export const SliceStage = ({
 		}
 		const pieceId = pieceAt(placed, onPicture(at))?.id ?? null;
 		beganIn.current = pieceId;
+		openedFrom.current = null;
 		gesture.current = { kind: "press", from: at, cutId: cut?.cut.id ?? null, pieceId };
 	};
 
@@ -895,9 +931,11 @@ export const SliceStage = ({
 		}
 		const cut = cutThrough(slice, through, seed, { next: nextFor(through) });
 		// By the keys there's no pointer: it runs along the line from its start.
-		const [from, to] = draft.line;
-		const opening = prefersCalm() ? null : openingOf(cut, [from, isByHand ? to : from]);
-		made.current = opening && { opening, since: performance.now() };
+		const opening = prefersCalm() ? null : openingOf(placed, cut, draft.line);
+		made.current = opening && {
+			opening: isByHand ? opening : { ...opening, tip: tipAt(opening.line, draft.line[0]) },
+			since: performance.now(),
+		};
 		onCut(cut);
 	};
 
@@ -953,6 +991,8 @@ export const SliceStage = ({
 		const { width, height } = slice;
 		const middle = height > width ? [0, height * 0.45, width, height * 0.55] : null;
 		const [x0, y0, x1, y1] = middle ?? [width * 0.58, 0, width * 0.42, height];
+		beganIn.current = null;
+		openedFrom.current = null;
 		setKeyLine({
 			cutId,
 			line: known?.ends ?? [
@@ -1061,7 +1101,6 @@ export const SliceStage = ({
 					return;
 				}
 				if (!keyLine.cutId) {
-					beganIn.current = null;
 					cutBy(keyLine, false);
 				} else if (hand.current.slice) {
 					onChange(hand.current.slice);

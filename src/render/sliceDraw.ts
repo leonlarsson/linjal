@@ -9,6 +9,7 @@ import {
 	placedSlice,
 	type TSlice,
 	type TSlicePiece,
+	type TSliceSize,
 } from "#/doc/slice";
 import { DEFAULT_GRID } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
@@ -386,16 +387,13 @@ interface ILook {
 	isMoving: boolean;
 }
 
-const layPattern = (
+const layPicture = (
 	context: CanvasRenderingContext2D,
-	{ pattern, patternSize, color }: TSlicePiece,
+	{ pattern, patternSize }: TSlicePiece,
 	laid: ILaidPattern,
 	{ scale }: ISlicePlace,
-	{ isMoving }: ILook,
+	isMoving: boolean,
 ) => {
-	// Under a pattern that leaves its ground bare too, as in the document.
-	context.fillStyle = color;
-	context.fill();
 	const [wide, high] = [patternSize.width * laid.scale, patternSize.height * laid.scale];
 	const picture = pattern && pictureFor({ pattern, patternSize }, wide * scale);
 	if (picture) {
@@ -421,7 +419,57 @@ const drawPiece = (
 	traceOutline(context, outline, place);
 	// The pattern is one picture, so what's cut is all of it at once, with no hairline of what's under.
 	context.clip();
-	layPattern(context, one.piece, one.laid, place, look);
+	// Under a pattern that leaves its ground bare too, as in the document.
+	context.fillStyle = one.piece.color;
+	context.fill();
+	layPicture(context, one.piece, one.laid, place, look.isMoving);
+	context.restore();
+};
+
+/** Keeps what's drawn next off some parts of a picture, such as the windows over it. */
+export const clipRound = (
+	context: CanvasRenderingContext2D,
+	outlines: TVec[][],
+	place: ISlicePlace,
+	{ width, height }: TSliceSize,
+) => {
+	for (const outline of outlines) {
+		traceOutline(context, outline, place);
+		context.rect(0, 0, width, height);
+		context.clip("evenodd");
+	}
+};
+
+interface IWashLook {
+	/** How much of what's under it the piece's color hides, and over that its pattern. */
+	veil: number;
+	strength: number;
+	/** What it goes round and not over, as outlines in the picture. */
+	round: TVec[][];
+	hasGap: boolean;
+}
+
+/** Lays all of a piece over what's there, see-through: what it will be, before it is. */
+export const washPiece = (
+	context: CanvasRenderingContext2D,
+	one: IPlacedPiece,
+	place: ISlicePlace,
+	size: TSliceSize,
+	{ veil, strength, round, hasGap }: IWashLook,
+) => {
+	const outline = drawnOutline(one, hasGap);
+	if (outline.length < 3) {
+		return;
+	}
+	context.save();
+	clipRound(context, round, place, size);
+	traceOutline(context, outline, place);
+	context.clip();
+	context.globalAlpha = veil;
+	context.fillStyle = one.piece.color;
+	context.fill();
+	context.globalAlpha = strength;
+	layPicture(context, one.piece, one.laid, place, true);
 	context.restore();
 };
 
