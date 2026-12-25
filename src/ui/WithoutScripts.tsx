@@ -39,8 +39,13 @@ export const WithoutScripts = () => {
 	});
 	const saysItself = useIsPageToRead();
 	// An example is its picture, which the server has ready-made: the one its link is previewed with.
+	// The overprint page's shows what it makes.
 	const isPicture = useMatches({
-		select: (matches) => matches.some((match) => match.routeId === "/patterns_/examples/$id"),
+		select: (matches) =>
+			matches.some(
+				({ routeId }) =>
+					routeId === "/patterns_/examples/$id" || routeId === "/patterns_/overprint",
+			),
 	});
 	const picture = useHeadText("twitter:image");
 	if (saysItself) {

@@ -2,26 +2,35 @@ import { useEffect, useRef, useState } from "react";
 
 import type { IPatternPicture } from "#/editor/patternLink";
 import {
+	changedBetween,
 	croppedSince,
 	type IPictureHistory,
-	type pageHistory,
 	redone,
 	stepped,
 	undone,
-	withPicture,
+	withStep,
 } from "#/editor/pictureHistory";
 
-const keepIn = (kept: typeof pageHistory | undefined, history: IPictureHistory) => {
+/** Somewhere a history outlives the page that shows it. */
+interface IKeptHistory<TPicture> {
+	history: IPictureHistory<TPicture> | null;
+}
+
+const keepIn = <TPicture>(
+	kept: IKeptHistory<TPicture> | undefined,
+	history: IPictureHistory<TPicture>,
+) => {
 	if (kept) {
 		kept.history = history;
 	}
 };
 
-/**
- * A pattern being made (the patterns page's picture, the dialog's settings), with the steps it
- * took to get there to undo and redo. Given somewhere to keep them, they're there next time.
- */
-export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHistory) => {
+/** `usePictureHistory()` for any kind of picture, given what there is to change in one. */
+export const useHistoryOf = <TPicture>(
+	opening: IPictureHistory<TPicture>,
+	changedOf: (from: TPicture, to: TPicture) => string[],
+	kept?: IKeptHistory<TPicture>,
+) => {
 	const [history, setHistory] = useState(opening);
 	// At once, not after it's drawn: a picture that breaks the page is then known as the one in hand
 	// (`startWithNewPattern()`), not the one before it.
@@ -57,37 +66,53 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 			window.removeEventListener("pointercancel", letGo);
 		};
 	}, []);
-	const setPicture = (picture: IPatternPicture) => {
+	const setPicture = (picture: TPicture) => {
 		const hand = {
 			...pointer.current,
 			isInField:
 				document.activeElement?.matches("input, textarea, [role=slider], [data-one-step] *") ??
 				false,
 		};
-		setHistory((now) => withPicture(now, picture, hand));
+		setHistory((now) => withStep(now, picture, hand, changedOf));
 	};
 	return {
+		/** All of it as it is. */
+		now: history,
 		picture: history.picture,
 		setPicture,
-		/** A crop that began at this picture is over: `otherwise` is what puts it back, step or not. */
-		endCrop: (from: IPatternPicture, isKept: boolean, otherwise?: () => void) => {
-			const over = croppedSince(history, from, isKept);
-			if (over) {
-				setHistory(over);
-			} else {
-				otherwise?.();
-			}
-		},
 		undoneTo: history.past.at(-1),
 		redoneTo: history.future[0],
-		undo: () => setHistory(undone),
-		redo: () => setHistory(redone),
+		undo: () => setHistory(undone<TPicture>),
+		redo: () => setHistory(redone<TPicture>),
 		/** The pictures before this one, the latest last, and those gone back from, the next first. */
 		past: history.past,
 		future: history.future,
 		/** Several steps at once: back for less than 0. */
 		stepBy: (by: number) => setHistory((now) => stepped(now, by)),
-		/** Goes on from another history, for a page that can't know what's in hand when it's first drawn. */
+		/** Goes on from another history: one kept that isn't known when the page is first drawn, or shorter. */
 		goOnFrom: setHistory,
+	};
+};
+
+/**
+ * A pattern being made (the patterns page's picture, the dialog's settings), with the steps it
+ * took to get there to undo and redo. Given somewhere to keep them, they're there next time.
+ */
+export const usePictureHistory = (
+	opening: IPictureHistory,
+	kept?: { history: IPictureHistory | null },
+) => {
+	const history = useHistoryOf(opening, changedBetween, kept);
+	return {
+		...history,
+		/** A crop that began at this picture is over: `otherwise` is what puts it back, step or not. */
+		endCrop: (from: IPatternPicture, isKept: boolean, otherwise?: () => void) => {
+			const over = croppedSince(history.now, from, isKept);
+			if (over) {
+				history.goOnFrom(over);
+			} else {
+				otherwise?.();
+			}
+		},
 	};
 };

@@ -16,7 +16,12 @@ export interface IMode {
  * screen. With none here the row isn't there, and the print has its room.
  */
 export const MODES: IMode[] = [
-	{ id: "overprint", name: "Overprint", about: "Print one pattern over another.", to: null },
+	{
+		id: "overprint",
+		name: "Overprint",
+		about: "Print one pattern over another.",
+		to: "/patterns/overprint",
+	},
 	{ id: "explore", name: "Explore", about: "Go into a pattern and find more like it.", to: null },
 	{ id: "slice", name: "Slice", about: "Cut one open with another.", to: null },
 ];

@@ -1,5 +1,6 @@
 import { buildDisplayList } from "#/doc/displayList";
 import { newDocOf } from "#/doc/makers";
+import type { TOverprint, TPlate } from "#/doc/overprint";
 import { makePattern, type TPatternOptions } from "#/doc/patterns";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 
@@ -13,6 +14,7 @@ import {
 	makePiece,
 	makeTrack,
 } from "./patternPieces";
+import { type IPrintWindow, makePlate, makePrintWindow } from "./platePicture";
 import { drawVariation, type IVariationPicture } from "./variationPicture";
 import type { IPoolReply, IPoolRequest } from "./workerPool";
 
@@ -52,6 +54,21 @@ export interface ISwatchWork {
 	scale: number;
 }
 
+/** One plate of an overprint: how much ink there is everywhere on it (`platePicture.ts`). */
+export interface IPlateWork {
+	kind: "plate";
+	plate: TPlate;
+	/** How wide to draw its sheet, in pixels. */
+	width: number;
+}
+
+/** Part of an overprint, looked at from close by. */
+export interface IPrintWindowWork {
+	kind: "printWindow";
+	print: TOverprint;
+	window: IPrintWindow;
+}
+
 /**
  * What a pool is asked to make: one of those, a frame of a pattern that plays (`patternFrame.ts`),
  * or a piece of the pattern in hand for its settings (`patternPieces.ts`).
@@ -61,6 +78,8 @@ export type TPictureWork =
 	| IFileWork
 	| IWholeWork
 	| ISwatchWork
+	| IPlateWork
+	| IPrintWindowWork
 	| IFrameWork
 	| IPieceWork
 	| ITrackWork;
@@ -115,6 +134,14 @@ const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]>
 		}
 		case "swatch": {
 			const image = await makeSwatch(work);
+			return [image, [image]];
+		}
+		case "plate": {
+			const image = await makePlate(work.plate, work.width);
+			return [image, [image]];
+		}
+		case "printWindow": {
+			const image = await makePrintWindow(work.print, work.window);
 			return [image, [image]];
 		}
 		case "frame": {

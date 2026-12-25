@@ -1,0 +1,61 @@
+.still {
+	position: fixed;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+
+/* Where nothing will take its place, the page says so itself (`WithoutScripts`). */
+@media (scripting: none) {
+	.still {
+		display: none;
+	}
+}
+
+/* Once the page is there, only the picture is this one's. */
+.still[data-over],
+.still[data-over] > :first-child {
+	border-color: transparent;
+	background: none;
+}
+
+.top {
+	flex: none;
+	box-sizing: border-box;
+	height: var(--app-row-height);
+	border-bottom: 1px solid var(--divider);
+	background: var(--panel-header);
+}
+
+/* As much room round it as the page leaves (`ROUND_SHEET`, and the line of words under it), which
+   goes by how wide this room is and not the window. */
+.room {
+	position: relative;
+	container-type: inline-size;
+	min-width: 0;
+	min-height: 0;
+}
+
+.picture {
+	--round: 32px;
+
+	position: absolute;
+	top: var(--round);
+	left: var(--round);
+	width: calc(100% - var(--round) * 2);
+	height: calc(100% - var(--round) * 2 - 16px);
+	object-fit: contain;
+}
+
+@container (max-width: 539px) {
+	.picture {
+		--round: 16px;
+	}
+}
+
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+	/* As tall as what there is to choose is there. */
+	.choices {
+		height: 294px;
+	}
+}

@@ -1,5 +1,9 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
+/** How far what a part of a bar holds runs out of it, over what's beside it, once it's squeezed. */
+const spillOf = (part: Element) =>
+	getComputedStyle(part).overflowX === "visible" ? part.scrollWidth - part.clientWidth : 0;
+
 /** How much wider than its room a bar is: past its edge, or into the margin inside it. */
 const overBy = (element: HTMLElement) => {
 	const edge =
@@ -7,7 +11,8 @@ const overBy = (element: HTMLElement) => {
 		Number.parseFloat(getComputedStyle(element).paddingRight || "0");
 	const ends = [...element.children].map((child) => child.getBoundingClientRect().right);
 	return Math.ceil(
-		Math.max(element.scrollWidth - element.clientWidth, ...ends.map((end) => end - edge)),
+		Math.max(element.scrollWidth - element.clientWidth, ...ends.map((end) => end - edge)) +
+			[...element.children].reduce((sum, part) => sum + spillOf(part), 0),
 	);
 };
 

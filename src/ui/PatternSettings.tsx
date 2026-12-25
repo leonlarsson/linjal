@@ -756,7 +756,9 @@ interface IPickRowProps {
 	sample: ReactNode;
 	text: string;
 	isPicked: boolean;
-	/** The handle that reorders it, where the order means something. */
+	/** Tall enough for a sample that's a picture. */
+	isTall?: boolean;
+	/** The handle that reorders it, where the order means something, or a button of its own. */
 	grip?: ReactNode;
 	onPick: () => void;
 	/** Not there for the last of a list that needs one. */
@@ -772,6 +774,7 @@ export const PickRow = ({
 	sample,
 	text,
 	isPicked,
+	isTall,
 	grip,
 	onPick,
 	onRemove,
@@ -785,7 +788,12 @@ export const PickRow = ({
 		}
 	}, [isPicked, setIsFolded]);
 	return (
-		<div className={styles.pickRow} data-pick-row="" data-picked={isPicked || undefined}>
+		<div
+			className={styles.pickRow}
+			data-pick-row=""
+			data-picked={isPicked || undefined}
+			data-tall={isTall || undefined}
+		>
 			<button
 				type="button"
 				className={styles.pickButton}

@@ -76,6 +76,22 @@ test("a newcomer works on the print right there and takes it along to the genera
 	await isAt(page, "/patterns/editor");
 });
 
+test("the signs lead to the pages that are there, and say of the rest that they're coming", async ({
+	page,
+}) => {
+	await page.goto("/patterns");
+	await isReady(page);
+	for (const name of ["Explore", "Slice"]) {
+		await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveCount(0);
+	}
+	await expect(page.getByText("Coming soon")).toHaveCount(2);
+	await page.getByRole("link", { name: /^Overprint/ }).click();
+	await isAt(page, "/patterns/overprint");
+	await expect(page.getByRole("heading", { level: 1, name: "Overprint" })).toBeVisible();
+	await page.goBack();
+	await isAt(page, "/patterns");
+});
+
 test("the print is stretched by its side, stays so, and opens in that shape", async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto("/patterns");

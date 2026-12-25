@@ -89,6 +89,30 @@ const amount = <T>(
 const PAPER_COLOR = "The color of the paper that shows where the ink is gone.";
 
 const KINDS: { [K in TFinishKind]: IFinishKind<K> } = {
+	ink: {
+		name: "One ink",
+		hint: "The whole picture in a single ink, thicker or thinner, as if printed in one color.",
+		settings: [
+			share("strength", "Strength", "How much ink there is where there's most of it."),
+			{
+				type: "choice",
+				path: "prints",
+				name: "Prints",
+				hint: "Which parts take the ink. Auto leaves what there's most of as paper.",
+				options: [
+					{ value: "auto", label: "Auto" },
+					{ value: "dark", label: "Dark" },
+					{ value: "light", label: "Light" },
+				],
+				thrown: [],
+			},
+		],
+		colors: [
+			{ path: "color", name: "Ink color", hint: "The color of the ink where it's thickest." },
+			{ path: "paperColor", name: "Paper color", hint: "What shows where there's no ink." },
+		],
+		textOf: ({ color }) => color,
+	},
 	grain: {
 		name: "Grain",
 		hint: "Fine specks in the ink: light ones where the picture is dark, dark ones where it's light.",
@@ -366,7 +390,7 @@ export const newFinish = (finishes: TFinish[], kind: TFinishKind): TFinish => {
 		...KINDS[kind].startsWith,
 		...more,
 		...(kind === "light" && { lamps: [newLamp([])] }),
-		...(kind !== "glow" && kind !== "screen" && { seed: alike.length + 1 }),
+		...(!["glow", "ink", "screen"].includes(kind) && { seed: alike.length + 1 }),
 		id: freeIdIn(finishes, kind),
 		kind,
 	});

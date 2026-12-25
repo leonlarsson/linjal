@@ -709,6 +709,18 @@ export const FoldsFinishSchema = FinishIdSchema.extend({
 	seed: z.number().int().min(0).max(9999).default(1),
 });
 
+/** The picture in shades of one ink, as a plate of a print is, whatever its colors are. */
+export const InkFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("ink"),
+	color: ColorSchema.default("#e4452f"),
+	/** What it's printed on, which shows where there's no ink. */
+	paperColor: ColorSchema.default("#ffffff"),
+	/** How much ink there is where there's most of it. */
+	strength: z.number().min(0).max(1).default(1),
+	/** Which parts take the ink: the dark ones, the light ones, or whichever there are fewer of. */
+	prints: z.enum(["auto", "dark", "light"]).default("auto"),
+});
+
 /** One stroke of light in each cell of a screen. */
 export const ScreenFinishStrokeSchema = z.object({
 	id: ItemIdSchema,
@@ -760,6 +772,7 @@ export const FinishSchema = z.discriminatedUnion("kind", [
 	LightFinishSchema,
 	WearFinishSchema,
 	FoldsFinishSchema,
+	InkFinishSchema,
 	ScreenFinishSchema,
 ]);
 export type TFinish = z.output<typeof FinishSchema>;

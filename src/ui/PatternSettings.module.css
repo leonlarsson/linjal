@@ -296,6 +296,10 @@
 	cursor: pointer;
 }
 
+.pickRow[data-tall] .pickButton {
+	height: 44px;
+}
+
 .pickButton:hover {
 	background: color-mix(in srgb, var(--text) 6%, transparent);
 }

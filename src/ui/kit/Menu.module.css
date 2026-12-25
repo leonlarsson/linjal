@@ -95,6 +95,21 @@
 	outline-offset: 1px;
 }
 
+/* The main action's arrow: as solid as it is, with a line of the surface between them. */
+.splitMore[data-variant="primary"] {
+	width: 25px;
+	margin-left: 1px;
+	border-color: transparent;
+	background: var(--accent);
+	color: var(--accent-contrast);
+}
+
+.splitMore[data-variant="primary"]:hover,
+.splitMore[data-variant="primary"][data-popup-open] {
+	background: var(--accent-hover);
+	color: var(--accent-contrast);
+}
+
 /* After a button's label, a hair apart, on its line. */
 .chevron[data-in-button] {
 	display: inline-grid;

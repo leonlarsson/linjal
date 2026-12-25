@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { APP_NAME } from "#/lib/app";
+import { PRINT_KEY } from "#/lib/keptPrint";
 
 import { openEditor } from "./editor";
 
@@ -17,6 +18,30 @@ const keptLink = (page: Page) => page.evaluate((key) => localStorage.getItem(key
 const picture = (page: Page) => page.getByRole("main").locator("canvas").first();
 const startAnew = (page: Page) => page.getByRole("button", { name: "Start with a new pattern" });
 const undo = (page: Page) => page.getByRole("button", { name: "Undo", exact: true });
+
+/** Has a page break as it's drawn for as long as what it keeps under a key is this. */
+const breakOver = (page: Page, key: string, kept: string) =>
+	page.addInitScript(
+		([where, broken]) => {
+			const Real = window.ResizeObserver;
+			window.ResizeObserver = class extends Real {
+				constructor(callback: ResizeObserverCallback) {
+					if (localStorage.getItem(where) === broken) {
+						throw new Error("What's kept broke the page");
+					}
+					super(callback);
+				}
+			};
+		},
+		[key, kept] as const,
+	);
+
+/** What a page to play on keeps under a key, once it's there. */
+const keptUnder = async (page: Page, key: string) => {
+	const read = () => page.evaluate((from) => localStorage.getItem(from), key);
+	await expect.poll(read, { timeout: 30_000 }).toBeTruthy();
+	return (await read()) ?? "";
+};
 
 test("a pattern that breaks the page can be left, and doesn't come back", async ({ page }) => {
 	const good = `/patterns#${linkOf(5, ["#0b0b10", "#e0b341"])}`;
@@ -52,20 +77,7 @@ test("a pattern that breaks the page can be left, and doesn't come back", async 
 	await expect(message).toBeVisible();
 
 	// The whole page gives way while it's the pattern that's kept, at every visit.
-	await page.addInitScript(
-		([key, link]) => {
-			const Real = window.ResizeObserver;
-			window.ResizeObserver = class extends Real {
-				constructor(callback: ResizeObserverCallback) {
-					if (localStorage.getItem(key) === link) {
-						throw new Error("The kept pattern broke the page");
-					}
-					super(callback);
-				}
-			};
-		},
-		[KEPT_KEY, broken] as const,
-	);
+	await breakOver(page, KEPT_KEY, broken ?? "");
 	const stopped = page.getByText("The pattern generator stopped working");
 	await page.reload();
 	await expect(stopped).toBeVisible();
@@ -75,7 +87,7 @@ test("a pattern that breaks the page can be left, and doesn't come back", async 
 		new URL(
 			(await page.getByRole("link", { name: "Report a problem" }).getAttribute("href")) ?? "",
 		).searchParams.get("body"),
-	).toContain("Page: /patterns/editor\nError: The kept pattern broke the page");
+	).toContain("Page: /patterns/editor\nError: What's kept broke the page");
 	await startAnew(page).click();
 	await expect(picture(page)).toBeVisible();
 	await expect(stopped).toBeHidden();
@@ -88,6 +100,21 @@ test("a pattern that breaks the page can be left, and doesn't come back", async 
 	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
 	await page.reload();
 	await expect(picture(page)).toBeVisible();
+	await expect(stopped).toBeHidden();
+});
+
+test("a print that breaks Overprint can be left, and doesn't come back", async ({ page }) => {
+	await page.goto("/patterns/overprint");
+	const broken = await keptUnder(page, PRINT_KEY);
+	await breakOver(page, PRINT_KEY, broken);
+	await page.reload();
+	const stopped = page.getByText("Overprint stopped working");
+	await expect(stopped).toBeVisible();
+	await page.getByRole("button", { name: "Start with a new print" }).click();
+	await expect(stopped).toBeHidden();
+	await expect.poll(() => keptUnder(page, PRINT_KEY)).not.toBe(broken);
+	await page.reload();
+	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
 	await expect(stopped).toBeHidden();
 });
 

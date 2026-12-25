@@ -5,12 +5,12 @@ import { type IPatternPicture, patternToLink } from "./patternLink";
 /**
  * Undo and redo of the patterns page: the pictures it has shown, whole, since one is a small plain
  * object. The editor's pattern dialog has one too, while it's open. Where the picture is looked at from (the zoom, the tile picked,
- * the playhead) isn't in it.
+ * the playhead) isn't in it. An overprint has one of its own prints.
  */
-export interface IPictureHistory {
-	past: IPatternPicture[];
-	picture: IPatternPicture;
-	future: IPatternPicture[];
+export interface IPictureHistory<TPicture = IPatternPicture> {
+	past: TPicture[];
+	picture: TPicture;
+	future: TPicture[];
 	/** What the last step changed, and in whose hands, so what goes on from it joins it. */
 	step: { press: number; changed: string[] } | null;
 }
@@ -30,7 +30,7 @@ export interface IHand {
 /** How many steps back it goes. */
 export const MOST_STEPS = 100;
 
-export const startHistory = (picture: IPatternPicture): IPictureHistory => ({
+export const startHistory = <TPicture>(picture: TPicture): IPictureHistory<TPicture> => ({
 	past: [],
 	picture,
 	future: [],
@@ -40,7 +40,7 @@ export const startHistory = (picture: IPatternPicture): IPictureHistory => ({
 const isSame = (one: unknown, other: unknown) =>
 	one === other || JSON.stringify(one) === JSON.stringify(other);
 
-const changedIn = <T extends object>(group: string, from: T, to: T) =>
+export const changedIn = <T extends object>(group: string, from: T, to: T) =>
 	(Object.keys({ ...from, ...to }) as (keyof T & string)[])
 		.filter((key) => !isSame(from[key], to[key]))
 		.map((key) => `${group}.${key}`);
@@ -58,12 +58,13 @@ export const changedBetween = (from: IPatternPicture, to: IPatternPicture) => [
  * goes on changing the same setting (whatever it changes, for one that `isOneStep`); a click is
  * always a step of its own, so each Shuffle is.
  */
-export const withPicture = (
-	history: IPictureHistory,
-	picture: IPatternPicture,
+export const withStep = <TPicture>(
+	history: IPictureHistory<TPicture>,
+	picture: TPicture,
 	{ press, isDown, isInField, isOneStep }: IHand,
-): IPictureHistory => {
-	const changed = changedBetween(history.picture, picture);
+	changedOf: (from: TPicture, to: TPicture) => string[],
+): IPictureHistory<TPicture> => {
+	const changed = changedOf(history.picture, picture);
 	if (changed.length === 0) {
 		return { ...history, picture };
 	}
@@ -73,7 +74,7 @@ export const withPicture = (
 		((isDown && isOneStep) ||
 			((isDown || isInField) && changed.some((name) => step.changed.includes(name))));
 	const before = history.past.at(-1);
-	if (goesOn && before && changedBetween(before, picture).length === 0) {
+	if (goesOn && before && changedOf(before, picture).length === 0) {
 		// Back where it began (a field's own Ctrl+Z, a slider put back): there's no step to undo.
 		return { past: history.past.slice(0, -1), picture, future: [], step: null };
 	}
@@ -84,6 +85,10 @@ export const withPicture = (
 		step: { press, changed: goesOn ? [...new Set([...step.changed, ...changed])] : changed },
 	};
 };
+
+/** The same of the patterns page's picture. */
+export const withPicture = (history: IPictureHistory, picture: IPatternPicture, hand: IHand) =>
+	withStep(history, picture, hand, changedBetween);
 
 /** What a crop on the picture changes: a pattern's own, its keyframes, or a tile's. */
 const CROP_CHANGES = ["settings.crop", "motion", "grid.ownTiles"];
@@ -116,7 +121,7 @@ export const croppedSince = (
 };
 
 /** One step back, or the same where there's none. */
-export const undone = (history: IPictureHistory): IPictureHistory => {
+export const undone = <TPicture>(history: IPictureHistory<TPicture>): IPictureHistory<TPicture> => {
 	const last = history.past.at(-1);
 	return last
 		? {
@@ -129,7 +134,7 @@ export const undone = (history: IPictureHistory): IPictureHistory => {
 };
 
 /** One step forward again, or the same where there's none. */
-export const redone = (history: IPictureHistory): IPictureHistory => {
+export const redone = <TPicture>(history: IPictureHistory<TPicture>): IPictureHistory<TPicture> => {
 	const [next, ...later] = history.future;
 	return next
 		? { past: [...history.past, history.picture], picture: next, future: later, step: null }
@@ -137,7 +142,10 @@ export const redone = (history: IPictureHistory): IPictureHistory => {
 };
 
 /** Several steps at once: back for less than 0, forward for more, as far as there are any. */
-export const stepped = (history: IPictureHistory, by: number): IPictureHistory => {
+export const stepped = <TPicture>(
+	history: IPictureHistory<TPicture>,
+	by: number,
+): IPictureHistory<TPicture> => {
 	let now = history;
 	for (let left = Math.abs(by); left > 0; left--) {
 		now = by < 0 ? undone(now) : redone(now);
@@ -192,10 +200,10 @@ export const pageHistory = keepOnHotReload("patternPageHistory", () => ({
 }));
 
 /** The history with a pattern that was arrived at, as a step of its own from the one in hand. */
-export const arrivedAt = (
-	{ past, picture: before }: IPictureHistory,
-	picture: IPatternPicture,
-): IPictureHistory => ({
+export const arrivedAt = <TPicture>(
+	{ past, picture: before }: IPictureHistory<TPicture>,
+	picture: TPicture,
+): IPictureHistory<TPicture> => ({
 	past: [...past, before].slice(-MOST_STEPS),
 	picture,
 	future: [],

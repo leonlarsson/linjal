@@ -62,3 +62,16 @@ export const pageHead = ({ title, wholeTitle, description, path, image }: IPageH
 		links: [{ rel: "canonical", href: url }],
 	};
 };
+
+/** What the overprint page says of itself. */
+export const overprintHead = () =>
+	pageHead({
+		title: "Overprint",
+		description:
+			"Print patterns over each other in see-through inks, and watch new colors appear where they cross. Slide them by hand, or throw a new print. Free, in your browser. Save as PNG or SVG.",
+		path: "/patterns/overprint",
+		image: {
+			path: "/og-overprint.jpg",
+			alt: "Prints made of patterns in see-through inks laid over each other: a poppy over two suns, rays, waves and dots",
+		},
+	});

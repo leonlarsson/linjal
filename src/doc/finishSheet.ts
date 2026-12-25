@@ -45,7 +45,13 @@ export const finishSheetOver = (
 		finish: { finishes, colors: [...new Set(colors)].slice(0, 64) },
 		...rest,
 	});
-	return { ...sheet, fill: null, stroke: { ...sheet.stroke, enabled: false } };
+	return {
+		...sheet,
+		fill: null,
+		stroke: { ...sheet.stroke, enabled: false },
+		// The very finishes it's given: one ink's may say what a moving picture is at rest.
+		finish: sheet.finish && { ...sheet.finish, finishes },
+	};
 };
 
 /**

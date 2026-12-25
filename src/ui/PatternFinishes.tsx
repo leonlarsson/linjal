@@ -63,6 +63,7 @@ export const FinishLooks = ({ settings, pictureSize, onChange }: IFinishLooksPro
 };
 
 const KIND_ICONS: Record<TFinishKind, TIconName> = {
+	ink: "droplet",
 	grain: "spray",
 	misprint: "layers",
 	glow: "glow",

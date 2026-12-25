@@ -240,3 +240,11 @@ export const docMoves = (doc: TDoc) =>
 		(owner) => owner.follow !== null || owner.effects.some((effect) => effect.enabled),
 	) ||
 	doc.shapes.some((shape) => shape.stamps.enabled && shape.stamps.flowLaps !== 0);
+
+/** The document with nothing moving: the drawing itself, without its keyframes and effects. */
+export const atRest = (doc: TDoc): TDoc => ({
+	...doc,
+	shapes: doc.shapes.map((shape) => (shape.effects.length > 0 ? { ...shape, effects: [] } : shape)),
+	groups: doc.groups.map((group) => (group.effects.length > 0 ? { ...group, effects: [] } : group)),
+	animation: { ...doc.animation, tracks: [] },
+});

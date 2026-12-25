@@ -4,6 +4,8 @@
  *
  * - public/og-patterns.jpg for the patterns' start page: its name beside a city and the page's own
  *   ready-made pictures of its kinds (`scripts/bake-start-page.mjs` makes those);
+ * - public/og-overprint.jpg for the overprint page: its name beside three of its prints, and with it
+ *   src/ui/overprint/offered.webp, the print it opens on, which the server sends;
  * - public/og-patterns/<slug>.jpg for the page about each kind: its name beside the example the page
  *   opens with, or over one of the preview's own (`doc/patternPages.ts` has all three);
  * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
@@ -15,6 +17,7 @@
  *
  *   node scripts/bake-previews.mjs                 those that are missing
  *   node scripts/bake-previews.mjs patterns        the start page's again
+ *   node scripts/bake-previews.mjs overprint       the overprint page's again
  *   node scripts/bake-previews.mjs weave rings     these kinds' again
  *   node scripts/bake-previews.mjs examples/canyon this example's again, after a change to it
  *   node scripts/bake-previews.mjs --all           every one again
@@ -35,6 +38,8 @@ import { chromium } from "@playwright/test";
 const ROOT = new URL("../", import.meta.url).pathname;
 const OUT = `${ROOT}public/og-patterns/`;
 const START_PAGE_OUT = `${ROOT}public/og-patterns.jpg`;
+const OVERPRINT_OUT = `${ROOT}public/og-overprint.jpg`;
+const OVERPRINT_STILL_OUT = `${ROOT}src/ui/overprint/offered.webp`;
 const START_PAGE_PICTURES = `${ROOT}src/ui/patternsHome/pictures/`;
 const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
 const TILES_OUT = `${ROOT}public/example-tiles/`;
@@ -143,6 +148,8 @@ const KINDS_ON_CARD = [
 	"weave",
 ];
 
+const PRINTS_ON_CARD = ["poppy", "dozen", "noon", "signal"];
+
 const readyMade = (path) =>
 	`data:image/webp;base64,${readFileSync(`${START_PAGE_PICTURES}${path}.webp`).toString("base64")}`;
 
@@ -158,6 +165,36 @@ const startPageCardOf = ({ app, large }) => `<!doctype html>
 	.map((src) => `<img src="${src}">`)
 	.join("")}</div>
 ${wordsOf({ app, under: "", word: "Pattern<br>generator", line: "An infinite art<br>machine, free" })}`;
+
+/** The overprint page's card: its name, and prints in two columns, one further up, off the edges. */
+const overprintCardOf = ({ app, prints }) => `<!doctype html>
+<style>
+	${WORDS}
+	.prints { position: absolute; top: 0; left: 500px; display: flex; gap: 20px; }
+	.prints div { width: 350px; }
+	.prints div:first-child { margin-top: 40px; }
+	.prints div:last-child { margin-top: -180px; }
+	.prints img { display: block; width: 100%; margin-bottom: 20px; }
+</style>
+<div class="prints">${[prints.slice(0, 2), prints.slice(2)]
+	.map((column) => `<div>${column.map((print) => `<img src="${print}">`).join("")}</div>`)
+	.join("")}</div>
+${wordsOf({ app, under: "Patterns", word: "Overprint", line: "Patterns in<br>see-through inks" })}`;
+
+/** Run in the app's page: an offered print as a data URL, so wide. */
+const printIn = (app, id, width, type) =>
+	app.evaluate(
+		async (of) => {
+			const { OFFERED_PRINTS } = await import("/src/editor/overprints.ts");
+			const { docOfOverprint } = await import("/src/doc/overprint.ts");
+			const { buildDisplayList } = await import("/src/doc/displayList.ts");
+			const { renderToCanvas } = await import("/src/render/drawCanvas.ts");
+			const { print } = OFFERED_PRINTS.find((one) => one.id === of.id) ?? OFFERED_PRINTS[0];
+			const list = buildDisplayList(docOfOverprint(print), 0);
+			return renderToCanvas(list, of.width / print.width).toDataURL(of.type, 0.86);
+		},
+		{ id, width, type },
+	);
 
 /** An example's card: the picture across all of it, and its name on a label in the corner. */
 const exampleCardOf = ({ app, name, picture, top }) => `<!doctype html>
@@ -276,6 +313,7 @@ try {
 	});
 	const addressed = [
 		"patterns",
+		"overprint",
 		...pages.map(({ slug }) => slug),
 		...examples.map(({ id }) => `examples/${id}`),
 	];
@@ -319,6 +357,17 @@ try {
 		await card.setContent(startPageCardOf({ app: name, large }));
 		await fitName(card, 360);
 		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, START_PAGE_OUT));
+	}
+	if (isWanted("overprint", OVERPRINT_OUT)) {
+		const still = await printIn(app, "", 900, "image/webp");
+		writeFileSync(OVERPRINT_STILL_OUT, Buffer.from(still.split(",")[1], "base64"));
+		const prints = [];
+		for (const id of PRINTS_ON_CARD) {
+			prints.push(await printIn(app, id, 1050, "image/png"));
+		}
+		await card.setContent(overprintCardOf({ app: name, prints }));
+		await fitName(card, 360);
+		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, OVERPRINT_OUT));
 	}
 	for (const { slug, word, id, focus, at, scale } of pages) {
 		const file = `${OUT}${slug}.jpg`;

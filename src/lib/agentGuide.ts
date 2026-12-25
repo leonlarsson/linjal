@@ -57,6 +57,47 @@ export const EXAMPLE_PATTERN = {
 	height: 1080,
 };
 
+/** And of the overprint page: a flower in blue over a yellow and a red disc, on cream paper. */
+export const EXAMPLE_OVERPRINT = {
+	// `OVERPRINT_LINK_VERSION`, and in each ink the generator's version its pattern is written for.
+	v: 1,
+	paper: { color: "#f6ecd6" },
+	inks: [
+		{
+			id: "sun",
+			color: "#ffc928",
+			x: -0.1,
+			y: -0.16,
+			scale: 0.8,
+			patternV: EXAMPLE_PATTERN.v,
+			pattern: { kind: "rings", count: 2, center: [0.5, 0.5], colors: ["#ffffff", "#000000"] },
+		},
+		{
+			id: "moon",
+			color: "#f4503a",
+			x: 0.14,
+			y: 0.09,
+			scale: 0.5,
+			patternV: EXAMPLE_PATTERN.v,
+			pattern: { kind: "rings", count: 2, center: [0.5, 0.5], colors: ["#ffffff", "#000000"] },
+		},
+		{
+			id: "flower",
+			color: "#3563cf",
+			patternV: EXAMPLE_PATTERN.v,
+			pattern: {
+				kind: "botanical",
+				variant: "pressed",
+				size: 340,
+				seed: 23,
+				hasLines: false,
+				colors: ["#ffffff", "#000000"],
+				botanical: { shadows: [] },
+			},
+		},
+	],
+};
+
 /** The short index a language model reads first: what the app is and where the rest is. */
 export const agentIndex = (origin: string, starterIds: string[], kindSlugs: string[]) =>
 	`# ${APP_NAME}
@@ -96,6 +137,18 @@ ${JSON.stringify(EXAMPLE_PATTERN, null, 2)}
 is ${origin}/patterns#${patternLinkOf(EXAMPLE_PATTERN)}
 
 A grid of random patterns instead of one: add \`"grid": { "enabled": true, "columns": 4, "rows": 3, "gap": 16, "seed": 1 }\`.
+
+## To make a print (patterns over each other in see-through inks)
+
+A poster of two to four patterns, each in one ink, with new colors where they cross. Link to ${origin}/patterns/overprint for one to play with, or put a print after \`${origin}/patterns/overprint#\`, as JSON in base64url like a pattern's: \`v\` (${EXAMPLE_OVERPRINT.v}), \`paper\` (\`{ "color" }\`), \`width\` and \`height\` (1200 by 1600 unless given, neither more than four times the other), \`margin\` (the bare edge, a share of the shorter side), \`clipsToMargin\` (true unless given: the inks stop at the margin; false, they run out to the sheet's edge), \`texture\` (0 to 1, how unevenly the ink lies), \`frames\` (none unless given: frames it's saved in, from the sheet outward, such as \`[{ "id": "a", "color": "#1b1a18", "width": 0.025 }]\`, the width a share of the shorter side and outside the sheet) and \`inks\`. An ink has an \`id\`, a \`color\`, a \`strength\` (0 to 1), \`x\` and \`y\` (how far it's slid, as shares of the sheet), \`turn\` in degrees, \`scale\`, \`prints\` (\`auto\`, or which parts of the pattern take the ink, \`dark\` or \`light\`), \`pattern\` (settings as above, sizes in the sheet's own pixels), a \`clipsToMargin\` of its own (null goes by the sheet's) and \`patternV\`, the version they're written for (${EXAMPLE_PATTERN.v}). Only \`pattern\` must be there.
+
+Give patterns two colors, white and black: black takes the ink. Keep it calm: one or two large plain shapes in light inks and one thing drawn over them in the darkest. For example, a flower over two discs:
+
+\`\`\`json
+${JSON.stringify(EXAMPLE_OVERPRINT, null, 2)}
+\`\`\`
+
+is ${origin}/patterns/overprint#${patternLinkOf(EXAMPLE_OVERPRINT)}
 
 ## What it can be saved as
 

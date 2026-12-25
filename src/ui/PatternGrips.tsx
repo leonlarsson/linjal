@@ -29,6 +29,7 @@ import { add, angleOf, clamp, degToRad, radToDeg, rotate, scale, type TVec } fro
 import { Icon, useArrows, useKeepsFocus } from "./kit";
 import { calledOf, DRAG_START, KEY_STEP } from "./PlaceHandles";
 import { useMediaQuery } from "./useMediaQuery";
+import type { TFinger } from "./usePictureView";
 
 import styles from "./PatternGrips.module.css";
 
@@ -54,7 +55,7 @@ export interface IPatternGripsProps {
 	 * A finger lands on a grip. False where it's one of two that are on the picture, which zoom it:
 	 * then it holds nothing.
 	 */
-	onFinger: (event: Pick<PointerEvent, "pointerId" | "clientX" | "clientY">) => boolean;
+	onFinger: (event: TFinger) => boolean;
 }
 
 /** How far from the middle the arm reaches, in px: the least and the most, and as shares of what's there. */

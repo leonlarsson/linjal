@@ -21,7 +21,7 @@ import { drawnBoxOf } from "../drawnBox";
 import { isMask, membersOf, pathOfGroup } from "../groups";
 import { makeGroup } from "../makers";
 import { gradientAxisOf } from "../paint";
-import { tracksOfShape } from "../pose";
+import { atRest, tracksOfShape } from "../pose";
 import type { TDoc, TGroup, TMotionOrder, TMotionParts, TPaint, TShape } from "../schema";
 
 /**
@@ -112,14 +112,6 @@ const areApart = (boxes: IBounds[]) => {
 		return true;
 	});
 };
-
-/** The document with nothing moving, which is what's measured: the drawing itself. */
-export const atRest = (doc: TDoc): TDoc => ({
-	...doc,
-	shapes: doc.shapes.map((shape) => (shape.effects.length > 0 ? { ...shape, effects: [] } : shape)),
-	groups: doc.groups.map((group) => (group.effects.length > 0 ? { ...group, effects: [] } : group)),
-	animation: { ...doc.animation, tracks: [] },
-});
 
 // ---- Cutting a shape into its pieces ----
 

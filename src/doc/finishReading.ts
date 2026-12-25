@@ -1,3 +1,4 @@
+import { parseColor } from "#/lib/color";
 import { applyMatrix, type IBounds, scaleOf, type TMatrix, type TVec } from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem } from "./displayList";
@@ -89,16 +90,19 @@ export interface ICounted {
 	alpha: number;
 }
 
+/** The color in a place, as the two it's between and how far from the first to the other. */
+type TBetween = [from: string, to: string, share: number];
+
 const countedAt = (
 	paint: TResolvedPaint,
 	countOf: (color: string) => ICounted,
 	spot: () => TVec,
-): ICounted => {
+): ICounted & { between: TBetween } => {
 	if (paint.kind === "solid") {
-		return countOf(paint.color);
+		return { ...countOf(paint.color), between: [paint.color, paint.color, 0] };
 	}
 	if (paint.kind === "grain" || paint.kind === "specks") {
-		return { value: 0, alpha: 0 };
+		return { value: 0, alpha: 0, between: [paint.color, paint.color, 0] };
 	}
 	const along = alongOf(paint, spot());
 	const stops = [...paint.stops].sort((a, b) => a.offset - b.offset);
@@ -113,18 +117,23 @@ const countedAt = (
 	return {
 		value: from.value + (to.value - from.value) * share,
 		alpha: from.alpha + (to.alpha - from.alpha) * share,
+		between: [first.color, last.color, share],
 	};
 };
 
 /** Less of a picture bare than this is the hairlines between its cells and not a ground. */
 export const BARE_GROUND = 0.05;
 
-/** How much of a picture there is of what `countOf` counts, from none at 0 to all of it at 1, and how much is bare. */
-export const shareSeen = (
+/**
+ * Looks at a picture in each of those places, from the top down: `take` is told what's seen there
+ * counts for and how much of the place it is. Gives back how much of the picture is bare.
+ */
+const lookOver = (
 	groups: IDrawGroup[],
 	{ minX, minY, maxX, maxY }: IBounds,
 	countOf: (color: string) => ICounted,
-): { seen: number; bare: number } => {
+	take: (value: number, share: number, between: TBetween) => void,
+): number => {
 	const [wide, high] = [(maxX - minX) / ACROSS, (maxY - minY) / DOWN];
 	// One place in each square of a grid, each off its middle its own way, so no pattern lines up
 	// with them.
@@ -136,7 +145,6 @@ export const shareSeen = (
 		],
 	);
 	const left = new Float64Array(CELL_COUNT).fill(1);
-	let seen = 0;
 	const known = new Map<string, ICounted>();
 	const counted = (color: string) => {
 		const made = known.get(color) ?? countOf(color);
@@ -162,13 +170,13 @@ export const shareSeen = (
 		}
 	};
 	const see = (item: IDrawItem, paint: TResolvedPaint, i: number, opacity: number) => {
-		const { value, alpha } = countedAt(paint, counted, () => {
+		const { value, alpha, between } = countedAt(paint, counted, () => {
 			const [a, b, c, d, e, f] = item.matrix;
 			const by = a * d - b * c || 1;
 			const [x, y] = [spots[i][0] - e, spots[i][1] - f];
 			return [(d * x - c * y) / by, (a * y - b * x) / by];
 		});
-		seen += left[i] * alpha * opacity * value;
+		take(value, left[i] * alpha * opacity, between);
 		left[i] *= 1 - alpha * opacity;
 	};
 	/** The marks of an item, a circle or many at a time. */
@@ -244,5 +252,47 @@ export const shareSeen = (
 			}
 		}
 	}
-	return { seen: seen / CELL_COUNT, bare: left.reduce((sum, one) => sum + one, 0) / CELL_COUNT };
+	return left.reduce((sum, one) => sum + one, 0) / CELL_COUNT;
+};
+
+/** How much of a picture there is of what `countOf` counts, from none at 0 to all of it at 1, and how much is bare. */
+export const shareSeen = (
+	groups: IDrawGroup[],
+	bounds: IBounds,
+	countOf: (color: string) => ICounted,
+): { seen: number; bare: number } => {
+	let seen = 0;
+	const bare = lookOver(groups, bounds, countOf, (value, share) => {
+		seen += share * value;
+	});
+	return { seen: seen / CELL_COUNT, bare };
+};
+
+/** A color seen in a picture, and how much of the picture it is. */
+export interface ISeenColor {
+	color: string;
+	share: number;
+}
+
+/** The colors of a picture as they're seen, and how much of it is bare; a blend counts as both it's between. */
+export const colorsSeen = (
+	groups: IDrawGroup[],
+	bounds: IBounds,
+): { colors: ISeenColor[]; bare: number } => {
+	const shares = new Map<string, number>();
+	const add = (color: string, share: number) => {
+		if (share > 0) {
+			shares.set(color, (shares.get(color) ?? 0) + share / CELL_COUNT);
+		}
+	};
+	const bare = lookOver(
+		groups,
+		bounds,
+		(color) => ({ value: 0, alpha: parseColor(color).a }),
+		(_, share, [from, to, along]) => {
+			add(from, share * (1 - along));
+			add(to, share * along);
+		},
+	);
+	return { colors: [...shares].map(([color, share]) => ({ color, share })), bare };
 };

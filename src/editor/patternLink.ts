@@ -286,7 +286,7 @@ const withoutNoFinishes = (weave: TPatternSettings["weave"]): object => {
 };
 
 /** The settings without those, so a link is no longer for what it doesn't use. */
-const withoutUnused = (settings: TPatternSettings): object => {
+export const settingsToHeld = (settings: TPatternSettings): object => {
 	const used = Object.fromEntries(
 		Object.entries(settings).filter(
 			([key, value]) =>
@@ -305,6 +305,24 @@ const withoutUnused = (settings: TPatternSettings): object => {
 	return used.weave ? { ...used, weave: withoutNoFinishes(settings.weave) } : used;
 };
 
+/** Anything as the end of a link: its JSON in the letters a link can hold. */
+export const heldToLink = (held: object) => {
+	const bytes = new TextEncoder().encode(JSON.stringify(held));
+	const text = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+	return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+
+/** What the end of a link holds, colors as the app stores them; null when it can't be read. */
+export const heldOfLink = (link: string): unknown => {
+	try {
+		const text = link.replace(/^#/, "").replace(/-/g, "+").replace(/_/g, "/");
+		const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+		return JSON.parse(new TextDecoder().decode(bytes));
+	} catch {
+		return null;
+	}
+};
+
 /**
  * A pattern as the end of a link (what follows the `#`), so a pattern can be sent to someone:
  * its settings and size as JSON, in the letters a link can hold.
@@ -313,20 +331,16 @@ export const patternToLink = ({ settings, grid, width, height, motion }: IPatter
 	// A pattern that doesn't move says nothing of motion, so its link is as it always was.
 	const moving = motion && motion.tracks.length > 0 ? { motion } : {};
 	const ownTiles = Object.fromEntries(
-		Object.entries(grid.ownTiles).map(([at, tile]) => [at, withoutUnused(tile)]),
+		Object.entries(grid.ownTiles).map(([at, tile]) => [at, settingsToHeld(tile)]),
 	);
-	const bytes = new TextEncoder().encode(
-		JSON.stringify({
-			v: PATTERN_LINK_VERSION,
-			pattern: withoutUnused(settings),
-			grid: { ...grid, ownTiles },
-			width,
-			height,
-			...moving,
-		}),
-	);
-	const text = btoa(String.fromCharCode(...bytes));
-	return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+	return heldToLink({
+		v: PATTERN_LINK_VERSION,
+		pattern: settingsToHeld(settings),
+		grid: { ...grid, ownTiles },
+		width,
+		height,
+		...moving,
+	});
 };
 
 /** The version a link was made for: what it says, or 1 (0 when it has no shares either). */
@@ -523,7 +537,7 @@ const olderToNow = (version: number, pattern: object): object =>
  * What a link holds with every color in it as the app stores one: other apps write "#fff" or a
  * name, which a border, the margin's paint, a grid's background and a keyframe don't take.
  */
-const withStoredColors = (held: unknown, name = ""): unknown => {
+export const withStoredColors = (held: unknown, name = ""): unknown => {
 	if (typeof held === "string") {
 		// A keyframe's `value` is text only when it's a color.
 		return /colors?$|^value$/i.test(name) ? storedColorOf(held) : held;
@@ -538,22 +552,18 @@ const withStoredColors = (held: unknown, name = ""): unknown => {
 		: held;
 };
 
-/** The pattern a link holds, or null when it holds none that can be read. */
-export const patternFromLink = (
-	link: string,
-	fallback: IPatternPicture,
-): IPatternPicture | null => {
-	try {
-		const text = link.replace(/^#/, "").replace(/-/g, "+").replace(/_/g, "/");
-		if (!text) {
-			return null;
-		}
-		const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
-		return pictureOfHeld(JSON.parse(new TextDecoder().decode(bytes)), fallback);
-	} catch {
-		return null;
-	}
+/**
+ * One pattern's settings as a link holds them, made for a version of the generator, as this
+ * version draws them; null when they can't be read.
+ */
+export const settingsOfHeld = (version: number, held: object): TPatternSettings | null => {
+	const settings = SettingsSchema.safeParse({ ...DEFAULT_PATTERN, ...olderToNow(version, held) });
+	return settings.success ? settings.data : null;
 };
+
+/** The pattern a link holds, or null when it holds none that can be read. */
+export const patternFromLink = (link: string, fallback: IPatternPicture): IPatternPicture | null =>
+	pictureOfHeld(heldOfLink(link), fallback);
 
 /**
  * The picture a link's JSON holds (what follows `/patterns#`, decoded), brought up to this
@@ -571,10 +581,11 @@ export const pictureOfHeld = (
 		// A pattern has a height of its own (how far its layers rise), so it's kept apart from the picture's.
 		const version =
 			typeof held.pattern === "object" && held.pattern ? versionOf(held, held.pattern) : 0;
-		const pattern =
-			typeof held.pattern === "object" && held.pattern ? olderToNow(version, held.pattern) : null;
-		const settings = SettingsSchema.safeParse(pattern ? { ...DEFAULT_PATTERN, ...pattern } : null);
-		if (!settings.success) {
+		const settings =
+			typeof held.pattern === "object" && held.pattern
+				? settingsOfHeld(version, held.pattern)
+				: null;
+		if (!settings) {
 			return null;
 		}
 		// A grid's own tiles are settings too, made for the same version; grids came after version
@@ -598,7 +609,7 @@ export const pictureOfHeld = (
 		// a link without it, or with one that can't be read, is still.
 		const motion = PatternMotionSchema.safeParse(held.motion);
 		return {
-			settings: settings.data,
+			settings,
 			grid: grid.success ? grid.data : DEFAULT_GRID,
 			...sizeOf(held, fallback),
 			...(motion.success && motion.data.tracks.length > 0 && { motion: motion.data }),
