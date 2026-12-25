@@ -251,6 +251,7 @@ import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
+import { TrackPicture } from "./TrackPicture";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { WeaveDraft } from "./WeaveDraft";
 
@@ -651,11 +652,21 @@ interface IOwnFieldProps {
 	/** The choices there are just now, where that isn't all of them. */
 	options?: { value: string; label: string }[];
 	action?: ReactNode;
+	/** What fills the track of one that's a slider. */
+	track?: ReactNode;
 	onChange: (value: unknown) => void;
 }
 
 /** The field of a setting only one kind goes by, made from its entry in the list of them. */
-const OwnField = ({ setting: one, value, off, options, action, onChange }: IOwnFieldProps) => {
+const OwnField = ({
+	setting: one,
+	value,
+	off,
+	options,
+	action,
+	track,
+	onChange,
+}: IOwnFieldProps) => {
 	const setting = one as TOwnSetting<never>;
 	const common = {
 		label: setting.label ?? setting.name,
@@ -699,6 +710,7 @@ const OwnField = ({ setting: one, value, off, options, action, onChange }: IOwnF
 			max={max}
 			step={step}
 			suffix={suffix}
+			track={track}
 			onChange={(next) => onChange(Math.round((next / by) * 1e6) / 1e6)}
 		/>
 	);
@@ -3788,6 +3800,7 @@ export const PatternSettings = ({
 	// Every kind's lines follow one model (`linesOf()`): what its switch is called, and why a
 	// line setting is greyed when they're off.
 	const lines = linesOf(settings);
+	const widestLine = ["cells", "outlines", "leaves"].includes(lines) ? 12 : 24;
 	const switchName = lineSwitchNameOf(lines);
 	const lineSwitch = switchName && { label: switchName, hint: LINE_SWITCH_HINTS[lines] };
 	const linesToggle =
@@ -3813,6 +3826,7 @@ export const PatternSettings = ({
 		? "A tile that repeats has no margin or borders: they'd show between its copies."
 		: null;
 	const [fewest, most] = kind.countRange ?? [1, 16];
+	const [smallest, largest] = kind.sizeRange ?? [6, 300];
 	// Under Animate, a number setting has a diamond that keyframes it.
 	const keyOf = (path: string, name: string) =>
 		moves && isAnimate && isKeyframable(settings, path) ? (
@@ -3828,6 +3842,21 @@ export const PatternSettings = ({
 				}}
 			/>
 		) : undefined;
+	// Every slider that changes how the pattern looks shows it along its track, on the pattern at rest.
+	const trackOf = (
+		at: (value: number) => Partial<TPatternSettings>,
+		[min, max]: [number, number],
+		step = 1,
+	) => (
+		<TrackPicture
+			settings={base}
+			at={(value) => ({ ...base, ...at(value) })}
+			min={min}
+			max={max}
+			step={step}
+			picture={pictureSize}
+		/>
+	);
 	// Two settings that are the pattern's own on some kinds and only its coloring's on others.
 	const centerField = (
 		<VectorField
@@ -3859,6 +3888,7 @@ export const PatternSettings = ({
 			max={180}
 			step={1}
 			suffix="°"
+			track={trackOf((angle) => ({ angle }), [-180, 180])}
 			onChange={(angle) => change({ angle })}
 		/>
 	);
@@ -3872,6 +3902,16 @@ export const PatternSettings = ({
 			off={one.whyOff?.(settings) ?? null}
 			options={optionsFor(one, settings, ownValueOf(settings, one.path))}
 			action={keyOf(ownPathIn(settings, one.path), one.name.toLowerCase())}
+			// What only moves it shows nothing at rest.
+			track={
+				one.type === "number" &&
+				!one.isForMotion &&
+				trackOf(
+					(value) => ownPatch(base, one.path, value / (one.by ?? 1)),
+					[one.min, one.max],
+					one.step,
+				)
+			}
 			onChange={(value) => change(ownPatch(settings, one.path, value))}
 		/>
 	);
@@ -4064,10 +4104,11 @@ export const PatternSettings = ({
 								action={keyOf("size", "size")}
 								hint={kind.sizeHint ?? "How large a cell is."}
 								value={settings.size}
-								min={kind.sizeRange?.[0] ?? 6}
-								max={kind.sizeRange?.[1] ?? 300}
+								min={smallest}
+								max={largest}
 								step={kind.sizeStep ?? 1}
 								suffix="px"
+								track={trackOf((size) => ({ size }), [smallest, largest], kind.sizeStep)}
 								onChange={(size) => change({ size })}
 							/>
 						)}
@@ -4087,6 +4128,7 @@ export const PatternSettings = ({
 								max={most}
 								step={1}
 								disabled={!!leftOut("count")}
+								track={trackOf((count) => ({ count }), [fewest, most])}
 								onChange={(count) => change({ count })}
 							/>
 						)}
@@ -4143,6 +4185,7 @@ export const PatternSettings = ({
 								max={100}
 								step={1}
 								suffix="%"
+								track={trackOf((value) => ({ stray: value / 100 }), [0, 100])}
 								onChange={(value) => change({ stray: value / 100 })}
 							/>
 						)}
@@ -4157,6 +4200,7 @@ export const PatternSettings = ({
 								max={100}
 								step={1}
 								suffix="%"
+								track={trackOf((value) => ({ height: value / 100 }), [0, 100])}
 								onChange={(value) => change({ height: value / 100 })}
 							/>
 						)}
@@ -4171,6 +4215,7 @@ export const PatternSettings = ({
 								max={720}
 								step={5}
 								suffix="°"
+								track={trackOf((value) => ({ twist: value / 360 }), [-720, 720], 5)}
 								onChange={(value) => change({ twist: value / 360 })}
 							/>
 						)}
@@ -4188,6 +4233,7 @@ export const PatternSettings = ({
 								max={40}
 								step={1}
 								suffix="%"
+								track={trackOf((value) => ({ cellGap: value / 100 }), [0, 40])}
 								onChange={(value) => change({ cellGap: value / 100 })}
 							/>
 						)}
@@ -4202,6 +4248,7 @@ export const PatternSettings = ({
 								max={300}
 								step={5}
 								suffix="%"
+								track={trackOf((value) => ({ shadeStrength: value / 100 }), [0, 300], 5)}
 								onChange={(value) => change({ shadeStrength: value / 100 })}
 							/>
 						)}
@@ -4775,10 +4822,11 @@ export const PatternSettings = ({
 									hint={linesOff ?? noLineWidth ?? "How wide its lines are."}
 									value={settings.lineWidth}
 									min={0.5}
-									max={["cells", "outlines", "leaves"].includes(lines) ? 12 : 24}
+									max={widestLine}
 									step={0.5}
 									suffix="px"
 									disabled={!!(linesOff ?? noLineWidth)}
+									track={trackOf((lineWidth) => ({ lineWidth }), [0.5, widestLine], 0.5)}
 									onChange={(lineWidth) => change({ lineWidth })}
 								/>
 							)}
@@ -4814,6 +4862,7 @@ export const PatternSettings = ({
 											step={5}
 											suffix="%"
 											disabled={!!linesOff || !!styleOff || settings.lineStyle === "solid"}
+											track={trackOf((value) => ({ lineGapScale: value / 100 }), [25, 400], 5)}
 											onChange={(value) => change({ lineGapScale: value / 100 })}
 										/>
 									)}
@@ -4835,6 +4884,7 @@ export const PatternSettings = ({
 											step={5}
 											suffix="%"
 											disabled={!!linesOff || !!styleOff || settings.lineStyle !== "dashed"}
+											track={trackOf((value) => ({ lineDashScale: value / 100 }), [25, 400], 5)}
 											onChange={(value) => change({ lineDashScale: value / 100 })}
 										/>
 									)}
@@ -4898,6 +4948,7 @@ export const PatternSettings = ({
 									step={1}
 									suffix="%"
 									disabled={!!colorOff}
+									track={trackOf((value) => ({ lineOpacity: value / 100 }), [0, 100])}
 									onChange={(value) => change({ lineOpacity: value / 100 })}
 								/>
 							)}
@@ -4914,6 +4965,7 @@ export const PatternSettings = ({
 									max={10}
 									step={1}
 									disabled={!!linesOff}
+									track={trackOf((heavyLineEvery) => ({ heavyLineEvery }), [0, 10])}
 									onChange={(heavyLineEvery) => change({ heavyLineEvery })}
 								/>
 							)}

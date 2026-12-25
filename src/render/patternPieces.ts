@@ -1,15 +1,24 @@
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { withOwnScaled } from "#/doc/patternOwnSettings";
 import { patternKindOf } from "#/doc/patterns";
-import { type IPicturePart, type IPixels, readPicture, WHOLE_PICTURE } from "#/doc/pictureParts";
+import {
+	type IPicturePart,
+	type IPixels,
+	isTold,
+	looksLikeMore,
+	readPicture,
+	WHOLE_PICTURE,
+} from "#/doc/pictureParts";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
+import { clamp } from "#/lib/math";
 
 import { drawDisplayList, spareCanvas } from "./drawCanvas";
 
 /**
  * Small pictures of the pattern in hand for its settings: a piece of it, as large as it can be
- * told by. What's drawn is always the pattern as it's drawn large, so it's as full here as there;
- * which part of it is read off the pixels.
+ * told by, and a slider's track that shows it at each value. What's drawn is always the pattern as
+ * it's drawn large, so more of something is more here too; which part of it, and whether it can be
+ * told from so little at all, is read off the pixels.
  */
 
 interface ISize {
@@ -28,6 +37,19 @@ export interface IPieceWork extends ISize {
 export interface IPiece {
 	image: ImageBitmap;
 	part: IPicturePart;
+}
+
+/** A slider's track: the pattern at a few values, from the least to the most, side by side. */
+export interface ITrackWork extends ISize {
+	kind: "track";
+	pictures: IPatternPicture[];
+	/** How many pixels there are to one of the screen's px, which the size is in. */
+	finer: number;
+}
+
+export interface ITrack {
+	/** Null where the values can't be told apart by it. */
+	image: ImageBitmap | null;
 }
 
 const listOf = (picture: IPatternPicture) => buildDisplayList(docOfPicture(picture), 0);
@@ -83,18 +105,20 @@ const isSheet = ({ settings }: IPatternPicture) => {
 	return family === "mesh" && uses.includes("size") && !uses.includes("count") && !settings.repeats;
 };
 
+const sheetOf = (picture: IPatternPicture, width: number, height: number): IPatternPicture => ({
+	...picture,
+	settings: { ...picture.settings, margin: 0, borders: [] },
+	width: Math.max(Math.round(width), 16),
+	height: Math.max(Math.round(height), 16),
+});
+
 /** How many cells high a piece of a tiling is: enough to know it by, few enough to see. */
 const CELLS_HIGH = 5.5;
 
 const sheetFor = (picture: IPatternPicture, piece: ISize): IPatternPicture => {
 	const aspect = piece.width / piece.height;
 	const high = Math.min(picture.settings.size * CELLS_HIGH, picture.height, picture.width / aspect);
-	return {
-		...picture,
-		settings: { ...picture.settings, margin: 0, borders: [] },
-		width: Math.max(Math.round(high * aspect), 16),
-		height: Math.max(Math.round(high), 16),
-	};
+	return sheetOf(picture, high * aspect, high);
 };
 
 /** The longer side of the picture a piece is taken from, in px: what's drawn small needs no more. */
@@ -151,4 +175,100 @@ export const makePiece = async (work: IPieceWork): Promise<IPiece> => {
 	const part = work.part ?? partFor(list, work);
 	const image = await createImageBitmap(drawPart(list, part, work).canvas);
 	return { image, part };
+};
+
+/** How many cells high a slice of a tiling is, where they're as large in all of them. */
+const TRACK_CELLS = 3.2;
+
+/**
+ * The same amount of the pattern at each value, all as large, so what's more or larger looks it.
+ * It's the very same place in all of them, but where cells or marks are more or larger along the
+ * track: each then shows what's usual in it, or a place that happens to be bare would tell a lie.
+ */
+const partsAlong = (
+	lists: IDisplayList[],
+	slice: ISize,
+	isOnePlace: boolean,
+	closers = CLOSER,
+): IPicturePart[] => {
+	const middle = Math.floor(lists.length / 2);
+	const reads = (isOnePlace ? [lists[middle]] : lists).map(readWhole);
+	const most = mostOf(lists[0], slice);
+	let best = { score: -1, parts: reads.map(() => WHOLE_PICTURE) };
+	for (const closer of closers) {
+		const window = { width: most.width / closer, height: most.height / closer };
+		const tried = reads.map((read) => {
+			const kept = read.keptWhenSmaller((window.width * READ_WIDTH) / slice.width);
+			const { part, score } = read.partLike(window, isOnePlace);
+			return { part, score: Math.min(kept / LEAST_KEPT, 1) * score };
+		});
+		const scores = tried.map((one) => one.score);
+		// Told by the worst of them as much as by them all.
+		const score = Math.min(...scores) + scores.reduce((sum, one) => sum + one, 0) / scores.length;
+		if (score > best.score * 1.03) {
+			best = { score, parts: tried.map((one) => one.part) };
+		}
+	}
+	return isOnePlace ? lists.map(() => best.parts[0]) : best.parts;
+};
+
+/** The space between two slices, in the screen's px. */
+const GAP = 1;
+
+const drawTrack = ({ pictures, width, height, finer }: ITrackWork) => {
+	const count = pictures.length;
+	const slice = { width: width / count, height };
+	const middle = Math.floor(count / 2);
+	const sizes = pictures.map(({ settings }) => settings.size);
+	const [least, largest] = [Math.min(...sizes), Math.max(...sizes)];
+	const isOneSize = least === largest;
+	const isOneCount = pictures.every(
+		({ settings }) => settings.count === pictures[0].settings.count,
+	);
+	// Each slice of a tiling is a small sheet of its own, with all its colors: were they one sheet
+	// from end to end, the setting would seem to change the colors. All are as high, for the largest.
+	const high = largest * (isOneSize ? TRACK_CELLS : 1.1);
+	const areSheets = pictures.every(isSheet);
+	const lists = pictures.map((picture) =>
+		listOf(
+			areSheets ? sheetOf(picture, (high * slice.width) / height, high) : madeSmaller(picture),
+		),
+	);
+	const isOnePlace = isOneSize && isOneCount;
+	/** What the slices claim, if it's one thing: that it gets larger, or that there's more of it. */
+	const claim = areSheets || isOneSize === isOneCount ? null : isOneSize ? "count" : "size";
+	const canvas = spareCanvas();
+	canvas.width = Math.round(width * finer);
+	canvas.height = Math.round(height * finer);
+	const ctx = canvas.getContext("2d");
+	/** Draws the slices side by side, and says whether they show what they claim. */
+	const drawSlices = (parts: IPicturePart[]) => {
+		const slices = lists.map((list, i) => {
+			const from = Math.round((i * canvas.width) / count);
+			const to = Math.round(((i + 1) * canvas.width) / count) - (i < count - 1 ? GAP * finer : 0);
+			const size = { width: clamp(to - from, 1, canvas.width), height: canvas.height };
+			const drawn = drawPart(list, parts[i], size);
+			ctx?.drawImage(drawn.canvas, from, 0);
+			const { data } = drawn.ctx.getImageData(0, 0, drawn.canvas.width, drawn.canvas.height);
+			return { data, width: drawn.canvas.width, height: drawn.canvas.height };
+		});
+		return claim === null || looksLikeMore(slices, claim);
+	};
+	const parts = areSheets ? lists.map(() => WHOLE_PICTURE) : partsAlong(lists, slice, isOnePlace);
+	if (!isTold(lists.map((list) => pixelsOf(list, parts[middle], slice)))) {
+		return null;
+	}
+	// As much of the picture as fits says it where a closer look doesn't; if neither does, nothing.
+	const isShown = drawSlices(parts) || drawSlices(partsAlong(lists, slice, false, [1]));
+	return isShown ? canvas : null;
+};
+
+export const makeTrack = async (work: ITrackWork): Promise<ITrack> => {
+	try {
+		const drawn = drawTrack(work);
+		return { image: drawn && (await createImageBitmap(drawn)) };
+	} catch {
+		// A value the pattern can't be made at: the track is plain, and the page needn't try.
+		return { image: null };
+	}
 };

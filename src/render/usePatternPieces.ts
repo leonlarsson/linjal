@@ -1,21 +1,21 @@
 import { useEffect, useState } from "react";
 
-import { colorSetPatch, type IColorSet } from "#/doc/patterns";
+import { colorSetPatch, type IColorSet, PATTERN_COLOR_SETS } from "#/doc/patterns";
 import { type IPicturePart, isOnlyNudged } from "#/doc/pictureParts";
 import { DEFAULT_GRID } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
 import { keepOnHotReload } from "#/lib/hot";
 
-import type { IPiece, IPieceWork } from "./patternPieces";
+import type { IPiece, IPieceWork, ITrack, ITrackWork } from "./patternPieces";
 import { startPatternWorker } from "./startPatternWorker";
 import { NotWantedError, openWorkerPool } from "./workerPool";
 
-/** The pictures in the settings column, of the pattern in hand: its color sets. */
+/** The pictures in the settings column, of the pattern in hand: its color sets, and its sliders' tracks. */
 
 interface IJob {
 	/** Whose it is, so it can be let go of. */
 	owner: object;
-	work: IPieceWork;
+	work: IPieceWork | ITrackWork;
 }
 
 /**
@@ -23,7 +23,7 @@ interface IJob {
  * are no workers there are no such pictures, since the page would stand still for each of them.
  */
 const pool = keepOnHotReload("patternPieces", () =>
-	openWorkerPool<IJob, IPieceWork, IPiece>({
+	openWorkerPool<IJob, IJob["work"], IPiece | ITrack>({
 		start: startPatternWorker,
 		workOf: ({ work }) => work,
 		makeHere: () => Promise.reject(new NotWantedError()),
@@ -31,6 +31,9 @@ const pool = keepOnHotReload("patternPieces", () =>
 		restMs: 10_000,
 	}),
 );
+
+const ask = <T extends IPiece | ITrack>(owner: object, work: IJob["work"]) =>
+	pool.ask({ owner, work }) as Promise<T>;
 
 /** Lets what's no longer wanted go quietly; anything else that went wrong is told. */
 const unlessUnwanted = (error: unknown) => {
@@ -117,18 +120,15 @@ export const useColorSetPictures = (
 		let isDropped = false;
 		const drawRest = async () => {
 			for (const set of sets.filter((one) => !drawn.pictures.has(colorSetKey(one)))) {
-				const { image, part } = await pool.ask({
-					owner,
-					work: {
-						kind: "piece",
-						picture: {
-							...picture,
-							settings: { ...uncolored, ...colorSetPatch(settings, set) },
-							grid: DEFAULT_GRID,
-						},
-						part: drawn.part,
-						...size,
+				const { image, part } = await ask<IPiece>(owner, {
+					kind: "piece",
+					picture: {
+						...picture,
+						settings: { ...uncolored, ...colorSetPatch(settings, set) },
+						grid: DEFAULT_GRID,
 					},
+					part: drawn.part,
+					...size,
 				});
 				drawn.part = part;
 				drawn.pictures.set(colorSetKey(set), image);
@@ -148,4 +148,116 @@ export const useColorSetPictures = (
 		};
 	}, [key, isNear]);
 	return isStill(shown) ? shown.pictures : NO_PICTURES;
+};
+
+/** The tracks drawn lately, by what they're of; null for one whose values can't be told apart. */
+const trackMemory = keepOnHotReload("trackPictures", () => new Map<string, ImageBitmap | null>());
+
+const TRACKS_KEPT = 120;
+
+const keepTrack = (key: string, image: ImageBitmap | null) => {
+	trackMemory.set(key, image);
+	const [oldest] = trackMemory.keys();
+	if (trackMemory.size > TRACKS_KEPT) {
+		trackMemory.delete(oldest);
+	}
+};
+
+/** A pattern but for its colors and what lies over all of it. */
+const uncoloredOf = (settings: TPatternSettings) => ({
+	...settings,
+	finishes: [],
+	...colorSetPatch(settings, PATTERN_COLOR_SETS[0]),
+});
+
+/**
+ * Whether tracks of one pattern can stay until those of another are drawn: as for the color sets,
+ * where only amounts have changed or it was shuffled, whatever its colors.
+ */
+const canStay = (before: TPatternSettings, now: TPatternSettings) => {
+	const [was, is] = [uncoloredOf(before), uncoloredOf(now)];
+	return isOnlyNudged(was, is) || JSON.stringify({ ...was, seed: is.seed }) === JSON.stringify(is);
+};
+
+/** The last answer: every track in the column asks it about the same two. */
+let lastAsked: { before: TPatternSettings; now: TPatternSettings; canStay: boolean } | null = null;
+
+const canStayFor = (before: TPatternSettings, now: TPatternSettings) => {
+	if (lastAsked?.before !== before || lastAsked.now !== now) {
+		lastAsked = { before, now, canStay: before === now || canStay(before, now) };
+	}
+	return lastAsked.canStay;
+};
+
+interface ITrackOptions {
+	/** The pattern in hand. */
+	settings: TPatternSettings;
+	/** The same with the slider at another value. */
+	at: (value: number) => TPatternSettings;
+	min: number;
+	max: number;
+	step: number;
+	/** The size of the picture the pattern fills. */
+	picture: IPictureSize;
+	/** How large the track is, in px; null while it's out of view. */
+	size: IPictureSize | null;
+}
+
+/** How wide a value's slice of a track is, about, in px. */
+const SLICE = 27;
+
+/**
+ * A slider's track as the pattern in hand is at the values along it, or null where they can't be
+ * told apart. A slider's own value changes nothing in its track. Nothing is worked out until the
+ * pattern has been left alone a moment, so a slider is dragged as fast as one with a plain track.
+ */
+export const useTrackPicture = ({
+	settings,
+	at,
+	min,
+	max,
+	step,
+	picture,
+	size,
+}: ITrackOptions): ImageBitmap | null => {
+	const [shown, setShown] = useState<{ of: TPatternSettings; image: ImageBitmap | null }>();
+	const width = size && Math.round(size.width / 10) * 10;
+	useEffect(() => {
+		if (!width || !size) {
+			return;
+		}
+		const owner = {};
+		let isDropped = false;
+		const draw = async () => {
+			const settingsAt = (value: number) => ({ ...at(value), finishes: [] });
+			const key = JSON.stringify([settingsAt(min), max, picture.width, picture.height, width]);
+			const kept = trackMemory.get(key);
+			if (kept !== undefined) {
+				setShown({ of: settings, image: kept });
+				return;
+			}
+			const count = Math.min(Math.max(Math.round(width / SLICE), 4), 7);
+			const pictures = Array.from({ length: count }, (_, i) => {
+				// Each slice shows the value in its middle.
+				const value = min + ((i + 0.5) / count) * (max - min);
+				const stepped = settingsAt(min + Math.round((value - min) / step) * step);
+				return { ...picture, settings: stepped, grid: DEFAULT_GRID };
+			});
+			const work: ITrackWork = { kind: "track", pictures, width, height: size.height, finer: 2 };
+			const { image } = await ask<ITrack>(owner, work);
+			keepTrack(key, image);
+			if (!isDropped) {
+				setShown({ of: settings, image });
+			}
+		};
+		const timer = window.setTimeout(() => {
+			draw().catch(unlessUnwanted);
+		}, REST_MS);
+		return () => {
+			isDropped = true;
+			window.clearTimeout(timer);
+			pool.letGo((job) => job.owner === owner);
+		};
+	}, [settings, min, max, step, picture.width, picture.height, width]);
+	return shown && canStayFor(shown.of, settings) ? shown.image : null;
 };

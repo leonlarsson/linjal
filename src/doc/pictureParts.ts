@@ -178,6 +178,112 @@ export const readPicture = (pixels: IPixels): IPictureReader => {
 	return { keptWhenSmaller, partLike };
 };
 
+/** How far a picture's pixels are from its own average color, all in all: how much there is in it. */
+const strengthOf = ({ data }: IPixels) => {
+	let away = 0;
+	for (const channel of CHANNELS) {
+		let whole = 0;
+		for (let at = channel; at < data.length; at += 4) {
+			whole += data[at];
+		}
+		const average = (whole * 4) / data.length;
+		for (let at = channel; at < data.length; at += 4) {
+			away += Math.abs(data[at] - average);
+		}
+	}
+	return away / data.length;
+};
+
+/** Less than this in both pictures is as good as nothing. */
+const LEAST_STRENGTH = 0.4;
+
+/**
+ * How much of what's in two pictures of one size is different: 0 is nothing, and 1 about as much
+ * as there is in them, however faint that is.
+ */
+export const changeBetween = (one: IPixels, other: IPixels) => {
+	const strength = Math.max(strengthOf(one), strengthOf(other));
+	if (strength < LEAST_STRENGTH) {
+		return 0;
+	}
+	let change = 0;
+	for (let at = 0; at < one.data.length; at++) {
+		change += at % 4 === 3 ? 0 : Math.abs(one.data[at] - other.data[at]);
+	}
+	return change / one.data.length / strength;
+};
+
+/** How much has to be different for someone to see it. */
+const LEAST_CHANGE = 0.14;
+
+/**
+ * Whether a setting's values can be told apart by the same place at each of them. It asks nothing
+ * about the kind or the setting, so one is pictured wherever it does something that shows.
+ */
+export const isTold = (seen: IPixels[]) =>
+	seen.some((one, i) =>
+		seen.slice(i + 1).some((other) => changeBetween(one, other) >= LEAST_CHANGE),
+	);
+
+/** How much of each picture is anything but the color that's commonest in them all. */
+const coveredIn = (seen: IPixels[]) => {
+	const drop = 8 - BITS;
+	const bins = seen.map(({ data }) =>
+		Uint16Array.from(
+			{ length: data.length / 4 },
+			(_, i) =>
+				((data[i * 4] >> drop) << (BITS * 2)) |
+				((data[i * 4 + 1] >> drop) << BITS) |
+				(data[i * 4 + 2] >> drop),
+		),
+	);
+	const shares = new Uint32Array(1 << (BITS * 3));
+	for (const all of bins) {
+		for (const bin of all) {
+			shares[bin]++;
+		}
+	}
+	const ground = shares.indexOf(Math.max(...shares));
+	return bins.map((all) => all.filter((bin) => bin !== ground).length / all.length);
+};
+
+/** How much a pixel differs from the next one, across and down, on the average. */
+const edgesIn = ({ data, width, height }: IPixels) => {
+	let sum = 0;
+	for (let y = 1; y < height; y++) {
+		for (let x = 1; x < width; x++) {
+			const at = (y * width + x) * 4;
+			for (const channel of CHANNELS) {
+				const here = data[at + channel];
+				sum += Math.abs(here - data[at + channel - 4]);
+				sum += Math.abs(here - data[at + channel - width * 4]);
+			}
+		}
+	}
+	return sum / data.length;
+};
+
+/** Whether each is as much as the most before it, or near enough. */
+const neverFalls = (values: number[]) =>
+	values.every((value, i) => value >= 0.85 * Math.max(0, ...values.slice(0, i)));
+
+/**
+ * Whether pictures from the least to the most of a size, or of a count, look like it: nothing in
+ * them seems to shrink, or to get fewer, on the way. A small piece of a large picture can lie about
+ * that, by where the few large marks happen to be.
+ */
+export const looksLikeMore = (seen: IPixels[], of: "size" | "count") => {
+	const edges = seen.map(edgesIn);
+	// Marks as strong with fewer edges to them are larger ones.
+	const sizes = seen.map((one, i) => strengthOf(one) / Math.max(edges[i], 0.1));
+	return (
+		neverFalls(coveredIn(seen)) ||
+		(of === "size"
+			? neverFalls(sizes)
+			: neverFalls(edges) || neverFalls(sizes.map((one) => 1 / one)))
+	);
+};
+
 /**
  * Whether one thing is another with nothing changed but amounts, as a dragged slider changes them:
  * a picture of the one then still says what the other looks like. A seed is no amount.

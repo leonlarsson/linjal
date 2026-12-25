@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isOnlyNudged, readPicture } from "./pictureParts";
+import { changeBetween, isOnlyNudged, isTold, looksLikeMore, readPicture } from "./pictureParts";
 
 type TColor = [number, number, number];
 
@@ -67,5 +67,40 @@ describe("isOnlyNudged", () => {
 		]) {
 			expect(isOnlyNudged(settings, { ...settings, ...other })).toBe(false);
 		}
+	});
+});
+
+describe("whether a slider's values can be told by pictures of them", () => {
+	const linesOf = (apart: number, from: number, color: TColor) =>
+		pictureOf((x) => (x % apart === from ? color : BLACK));
+
+	it("goes by how much of what's there has changed, however faint it is", () => {
+		const faint: TColor = [24, 24, 24];
+		expect(changeBetween(linesOf(10, 0, WHITE), linesOf(10, 0, WHITE))).toBe(0);
+		expect(changeBetween(linesOf(10, 0, faint), linesOf(10, 5, faint))).toBeCloseTo(
+			changeBetween(linesOf(10, 0, WHITE), linesOf(10, 5, WHITE)),
+			1,
+		);
+		expect(isTold([checksOf(4), checksOf(4), checksOf(4)])).toBe(false);
+		expect(isTold([checksOf(4), checksOf(4), checksOf(12)])).toBe(true);
+		// Two flat colors have nothing in them to tell anything by.
+		expect(isTold([pictureOf(() => BLACK), pictureOf(() => BLACK)])).toBe(false);
+	});
+
+	/** Squares `side` large, one in every `apart` pixels each way. */
+	const squaresOf = (side: number, apart: number) =>
+		pictureOf((x, y) => (x % apart < side && y % apart < side ? WHITE : BLACK));
+
+	it("refuses a size that seems to shrink, and a count that seems to drop", () => {
+		const growing = [2, 4, 6, 8].map((side) => squaresOf(side, 20));
+		const more = [40, 30, 20, 12].map((apart) => squaresOf(4, apart));
+		expect(looksLikeMore(growing, "size")).toBe(true);
+		expect(looksLikeMore([...growing, squaresOf(3, 20)], "size")).toBe(false);
+		expect(looksLikeMore(more, "count")).toBe(true);
+		expect(looksLikeMore([...more, squaresOf(4, 40)], "count")).toBe(false);
+	});
+
+	it("takes larger marks for larger, though there are fewer of them", () => {
+		expect(looksLikeMore([squaresOf(4, 12), squaresOf(8, 40)], "size")).toBe(true);
 	});
 });
