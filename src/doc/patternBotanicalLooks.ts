@@ -84,7 +84,8 @@ export const plantColorsOf = (colors: string[]): string[] => {
 		.sort((a, b) => showy(b) - showy(a));
 	const palest = rest.reduce((a, b) => (lightnessOf(b) > lightnessOf(a) ? b : a));
 	const leaf = asLeaf(leaves[0], ground);
-	const [flower] = flowers;
+	// Two alike can both go to the leaves: the flowers then take the one that stands out most as well.
+	const [flower = nearest[nearest.length - 1]] = flowers;
 	return [
 		ground,
 		leaf,
