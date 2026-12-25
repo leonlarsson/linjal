@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { randomPattern } from "#/doc/patterns";
+import { PATTERN_COLOR_SETS, randomPattern } from "#/doc/patterns";
 import { PRINTS, pictureOfPrint } from "#/editor/prints";
 import { contrastOf, labOf, mixColors } from "#/lib/color";
 
 import { signsPaint } from "./Signs";
-import { distanceOf, TOLD_APART } from "./tones";
+import { bandsOf, distanceOf, TOLD_APART } from "./tones";
 import { ACROSS, DOWN, wallFor, wordsOn } from "./walls";
 
 /** The least for small words. */
@@ -39,6 +39,15 @@ describe("the colors of the patterns' start page", () => {
 			for (const sign of ["one", "two", "three"]) {
 				const contrast = contrastOf(paint[`--sign-${sign}`], paint[`--on-sign-${sign}`]);
 				expect(contrast).toBeGreaterThanOrEqual(READABLE);
+			}
+		}
+	});
+
+	it("has sets of colors that each show on it by themselves, wherever they've a color that does", () => {
+		for (const { wall } of pages) {
+			for (const { colors } of PATTERN_COLOR_SETS) {
+				const isSeen = (color: string) => distanceOf(color, wall) >= TOLD_APART;
+				expect(bandsOf(colors, wall).some(isSeen)).toBe(colors.some(isSeen));
 			}
 		}
 	});

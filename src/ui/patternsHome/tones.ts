@@ -79,11 +79,20 @@ export const distanceOf = (one: string, other: string) => {
 /** The least two colors side by side can be apart and still be told as two. */
 export const TOLD_APART = 0.12;
 
-/** What a set is known by, in two: its loudest color, and the one that's furthest from it. */
-export const bandsOf = (colors: string[]): [string, string] => {
+/**
+ * What a set is known by on a wall, in two: its loudest color, and the one that's furthest from it.
+ * Where the wall is one of them, nearly, another of the set's that's told from it takes its place;
+ * a set without one shows by the other half alone.
+ */
+export const bandsOf = (colors: string[], wall: string): [string, string] => {
 	const { ground } = tonesOf(colors);
-	const [furthest] = [...colors].sort(
-		(one, two) => distanceOf(two, ground) - distanceOf(one, ground),
-	);
-	return [ground, furthest.slice(0, 7)];
+	const seen = colors
+		.map((color) => color.slice(0, 7))
+		.filter((color) => distanceOf(color, wall) >= TOLD_APART);
+	const furthestFrom = (color: string, from: string[]) =>
+		[...from].sort((one, two) => distanceOf(two, color) - distanceOf(one, color)).at(0);
+	const far = furthestFrom(ground, seen) ?? ground;
+	const isLost = distanceOf(ground, wall) < TOLD_APART;
+	const others = seen.filter((color) => distanceOf(color, far) >= TOLD_APART);
+	return [(isLost && furthestFrom(far, others)) || ground, far];
 };

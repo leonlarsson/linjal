@@ -3,16 +3,13 @@ import type { IKeptSets } from "#/lib/keptLook";
 
 import { Tooltip } from "../kit";
 
-import { bandsOf, distanceOf, TOLD_APART } from "./tones";
+import { bandsOf } from "./tones";
 
 import styles from "./ColorStrip.module.css";
 
-/** How each set is painted on a wall: the same whatever that is, with an outline where it would be lost on it. */
+/** How each set is painted on a wall. Only the one in use looks any different from the rest. */
 export const stripOf = (sets: IColorSet[], inUse: string[], wall: string): IKeptSets => ({
-	strip: sets.map(({ colors }) => {
-		const [loud, far] = bandsOf(colors);
-		return [loud, far, [loud, far].some((color) => distanceOf(color, wall) < TOLD_APART)];
-	}),
+	strip: sets.map(({ colors }) => bandsOf(colors, wall)),
 	inUse: sets.findIndex(({ colors }) => colors.join() === inUse.join()),
 });
 
@@ -31,7 +28,7 @@ export const ColorStrip = ({
 	onPick,
 }: IColorStripProps) => (
 	<fieldset className={styles.strip} aria-label="Colors" hidden={isHidden} suppressHydrationWarning>
-		{strip.map(([loud, far, isOutlined], place) => {
+		{strip.map(([loud, far], place) => {
 			const set = sets[place];
 			return (
 				// By its place: a script may have painted what's there before the page knows of it (`lib/keptLook.ts`).
@@ -45,12 +42,7 @@ export const ColorStrip = ({
 						onClick={() => onPick(set)}
 						suppressHydrationWarning
 					>
-						<span
-							className={styles.paint}
-							data-paint
-							data-outlined={isOutlined ? "" : undefined}
-							suppressHydrationWarning
-						>
+						<span className={styles.paint} data-paint>
 							<span style={{ background: loud }} suppressHydrationWarning />
 
 							<span style={{ background: far }} suppressHydrationWarning />

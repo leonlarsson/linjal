@@ -26,11 +26,6 @@
 	transition: height 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.paint[data-outlined] {
-	outline: 1px solid color-mix(in srgb, var(--ink) 60%, transparent);
-	outline-offset: -1px;
-}
-
 .paint > span {
 	flex: 1;
 }

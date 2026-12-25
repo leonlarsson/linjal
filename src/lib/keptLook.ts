@@ -21,9 +21,9 @@ export interface IKeptLook {
 	sets: IKeptSets;
 }
 
-/** The strip of sets: each one's two colors and whether it has an outline, and which is in use, -1 for none. */
+/** The strip of sets: each one's two colors, and which is in use, -1 for none. */
 export interface IKeptSets {
-	strip: [loud: string, far: string, isOutlined: boolean][];
+	strip: [loud: string, far: string][];
 	inUse: number;
 }
 
@@ -83,9 +83,8 @@ export const KEPT_LOOK_SCRIPT = `(() => {
 		const strip = room.querySelector("fieldset");
 		strip.hidden = isGrid;
 		strip.querySelectorAll("button").forEach((button, place) => {
-			const [loud, far, isOutlined] = sets.strip[place];
+			const [loud, far] = sets.strip[place];
 			const both = button.querySelector("[data-paint]");
-			both.toggleAttribute("data-outlined", isOutlined);
 			both.children[0].style.background = loud;
 			both.children[1].style.background = far;
 			button.setAttribute("aria-pressed", String(place === sets.inUse));
