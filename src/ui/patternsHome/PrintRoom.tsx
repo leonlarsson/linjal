@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
+	type MouseEvent,
 	type PointerEvent,
 	type ReactNode,
 	useEffect,
@@ -104,7 +105,7 @@ export const PrintRoom = ({
 	const { isKnown, isKept, picture, name } = hand;
 	const isGrid = picture.grid.enabled;
 	const isReady = hung !== null || !isKnown;
-	const { canvas, axes, place, isHeldByHand, isDrawn, drawn, moveTo, leave, keep } = usePlayed(
+	const { canvas, axes, target, isHeldByHand, isDrawn, drawn, moveTo, leave, keep } = usePlayed(
 		hand,
 		{ isReady, onShow },
 	);
@@ -119,8 +120,13 @@ export const PrintRoom = ({
 			y: Math.min(Math.max((event.clientY - box.top) / box.height, 0), 1),
 		});
 	};
-	// What the hand has made of it goes along, whatever's pressed.
-	const keepFirst = () => flushSync(keep);
+	/** What the hand has made of it goes along with whatever's pressed, before that's done. */
+	const keepFirst = (event: MouseEvent<HTMLElement>) => {
+		const isPlain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey;
+		if (isPlain && (event.target as Element).closest("a, button")) {
+			flushSync(keep);
+		}
+	};
 	return (
 		<section className={styles.room} aria-label="Pattern generator">
 			<Link
@@ -132,7 +138,7 @@ export const PrintRoom = ({
 				suppressHydrationWarning
 				onPointerMove={isHeldByHand ? follow : undefined}
 				onPointerLeave={leave}
-				onPointerDownCapture={keepFirst}
+				onClickCapture={keepFirst}
 			>
 				{/* It stays under what's drawn in its place, so there's never nothing. */}
 				<img
@@ -162,7 +168,7 @@ export const PrintRoom = ({
 				<canvas ref={canvas} data-shown={isDrawn || undefined} />
 			</Link>
 
-			<div className={styles.label} onPointerDownCapture={keepFirst}>
+			<div className={styles.label} onClickCapture={keepFirst}>
 				<h1>An infinite art machine</h1>
 
 				<p>{`Vector art from ${PATTERN_KINDS.length} kinds of pattern, each yours to change. Free, in your browser.`}</p>
@@ -216,7 +222,12 @@ export const PrintRoom = ({
 			</div>
 
 			{isHeldByHand && (
-				<PlayedSliders axes={axes} place={place} onMove={moveTo} onDone={keepFirst} />
+				<PlayedSliders
+					axes={axes}
+					place={target}
+					onMove={(place) => moveTo(place, true)}
+					onDone={keep}
+				/>
 			)}
 
 			<span role="status">

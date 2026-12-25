@@ -61,8 +61,8 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 		}),
 		[axes],
 	);
-	/** Where it's come to, for what's written beside it. */
-	const [place, setPlace] = useState(start);
+	/** Where it's asked to go, which the picture follows a little behind. */
+	const [target, setTarget] = useState(start);
 	const [isDrawn, setDrawn] = useState(false);
 	/** The picture that's drawn, finely, as it is in hand. */
 	const [drawn, setDrawnPicture] = useState<{ of: IPatternPicture; image: ImageBitmap } | null>(
@@ -85,12 +85,14 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 		settle: 0,
 		isHidden: true,
 		isLeft: false,
+		/** The keyboard has moved it, so a mouse lying over it doesn't until that's done. */
+		isByKeys: false,
 	});
 
-	const settingsNow = () => {
-		const { picture, axes: by, now } = run.current;
-		const across = writeAt(picture.settings, by.across.path, valueOn(by.across, now.x));
-		return writeAt(across, by.down.path, valueOn(by.down, now.y));
+	const settingsAt = ({ x, y }: IPlace) => {
+		const { picture, axes: by } = run.current;
+		const across = writeAt(picture.settings, by.across.path, valueOn(by.across, x));
+		return writeAt(across, by.down.path, valueOn(by.down, y));
 	};
 
 	const show = (image: ImageBitmap) => {
@@ -146,7 +148,7 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 		step(begun);
 	};
 
-	const draw = (wanted: TPatternSettings, width: number, then?: () => void) => {
+	const draw = (wanted: TPatternSettings, width: number) => {
 		const { current } = run;
 		const { picture } = current;
 		current.asked += 1;
@@ -177,7 +179,8 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 			})
 			.finally(() => {
 				current.inWork -= 1;
-				then?.();
+				// A hand may have moved on since.
+				tick();
 			});
 	};
 
@@ -207,22 +210,19 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 		const time = performance.now();
 		const near = 1 - Math.exp(-Math.min(time - current.time, 400) / LAG);
 		current.time = time;
-		const { now, target } = current;
-		const left = Math.hypot(target.x - now.x, target.y - now.y);
+		const { now, target: to } = current;
+		const left = Math.hypot(to.x - now.x, to.y - now.y);
 		if (left < 0.0005) {
+			current.now = to;
 			if (current.isLeft && current.played) {
 				letGo();
 			}
 			return;
 		}
-		const share = left < 0.006 ? 1 : near;
-		current.now = {
-			x: now.x + (target.x - now.x) * share,
-			y: now.y + (target.y - now.y) * share,
-		};
-		current.played = settingsNow();
-		setPlace(current.now);
-		draw(current.played, Math.min(PLAYED_WIDTH, fullWidth()), tick);
+		current.now =
+			left < 0.006 ? to : { x: now.x + (to.x - now.x) * near, y: now.y + (to.y - now.y) * near };
+		current.played = settingsAt(current.now);
+		draw(current.played, Math.min(PLAYED_WIDTH, fullWidth()));
 		window.clearTimeout(current.settle);
 		current.settle = window.setTimeout(() => {
 			if (current.played) {
@@ -231,35 +231,43 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 		}, 260);
 	};
 
-	const moveTo = (target: IPlace) => {
+	const moveTo = (to: IPlace, isByKeys = false) => {
 		const { current } = run;
-		if (!isHeldByHand) {
+		if (!isHeldByHand || (current.isByKeys && !isByKeys)) {
 			return;
 		}
+		current.isByKeys = isByKeys;
 		current.isLeft = false;
 		if (current.time === 0 || performance.now() - current.time > 400) {
 			current.time = performance.now() - 30;
 		}
-		current.target = target;
+		current.target = to;
+		setTarget(to);
 		tick();
 	};
 
 	/** The hand is off it. Someone's own pattern goes back to how they had it; a print stays as it was left. */
 	const leave = () => {
 		const { current } = run;
-		if (current.played && hand.isReturning) {
+		if (current.played && hand.isFromBefore && !current.isByKeys) {
 			current.isLeft = true;
 			current.target = start;
+			setTarget(start);
 			tick();
 		}
 	};
 
-	/** What's been played becomes what's in hand. */
+	/**
+	 * What's been played becomes what's in hand, as it will be once the picture has come there. Of
+	 * someone's own pattern that's only what the keys made of it: it's opened as they had it.
+	 */
 	const keep = () => {
 		const { current } = run;
-		if (current.played && !current.isLeft) {
-			current.target = current.now;
-			const kept = { ...current.picture, settings: current.played };
+		const isPlayed = current.played || current.now !== current.target;
+		if (isPlayed && !current.isLeft && (current.isByKeys || !hand.isFromBefore)) {
+			current.now = current.target;
+			current.isByKeys = false;
+			const kept = { ...current.picture, settings: settingsAt(current.target) };
 			current.played = null;
 			current.picture = kept;
 			window.clearTimeout(current.settle);
@@ -272,6 +280,7 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 		const { current } = run;
 		if (current.picture === hand.picture && current.asked > 0) {
 			Object.assign(current, { axes, now: start, target: start });
+			setTarget(start);
 			return;
 		}
 		Object.assign(current, {
@@ -280,8 +289,10 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 			now: start,
 			target: start,
 			played: null,
+			isLeft: false,
+			isByKeys: false,
 		});
-		setPlace(start);
+		setTarget(start);
 		if (isReady) {
 			current.shown = current.asked + 1;
 			current.asked += 1;
@@ -302,7 +313,7 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 	return {
 		canvas,
 		axes,
-		place,
+		target,
 		isHeldByHand,
 		isDrawn,
 		drawn: drawn?.of === hand.picture ? drawn.image : null,

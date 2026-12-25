@@ -97,6 +97,37 @@ test("the start page shows a pattern of one's own at once, never another first",
 	await expect(kindInHand(page)).toHaveText("Weave");
 });
 
+test("the light over one's own print is the keyboard's to move, and a mouse on its way to it changes nothing", async ({
+	page,
+}) => {
+	/** Where the light is in what's kept, which says nothing of it while it's as it was thrown. */
+	const lightKept = async () => {
+		const pattern = (await kept(page)) as { engraving?: { lights: { x: number }[] } } | null;
+		return pattern?.engraving?.lights[0].x;
+	};
+	await page.goto(`/patterns#${linkTo("engraving")}`);
+	await expect.poll(async () => (await kept(page))?.kind).toBe("engraving");
+	await page.goto("/patterns");
+	await isReady(page);
+	const across = page.getByRole("slider", { name: "Light, across" });
+	const before = Number(await across.inputValue());
+	await across.focus();
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowRight");
+	await expect(across).toHaveValue(String(Math.round(before * 100 + 2) / 100));
+	await page.keyboard.press("Home");
+	await expect(across).toHaveValue("0");
+	await across.blur();
+	await expect.poll(lightKept).toBe(0);
+
+	const print = page.getByRole("link", { name: "Open this pattern: Engraving" });
+	await print.hover({ position: { x: 300, y: 300 } });
+	await print.hover({ position: { x: 320, y: 320 } });
+	await print.click({ position: { x: 320, y: 320 } });
+	await isAt(page, "/patterns/edit");
+	expect(await lightKept()).toBe(0);
+});
+
 test("a pattern after the start page's address opens in the generator, however it gets there", async ({
 	page,
 }) => {

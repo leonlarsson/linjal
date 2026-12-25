@@ -20,6 +20,9 @@ import { generatorLinkTo } from "../generatorLink";
 import { usePatternKept } from "../usePatternKept";
 import { usePictureHistory } from "../usePictureHistory";
 
+const throwOf = ({ settings: { kind, seed, variant } }: IPatternPicture) =>
+	[kind, seed, variant].join();
+
 /**
  * The pattern the start page has on its wall, and what can be done to it there: the visitor's own
  * where they have one in hand, and otherwise the one offered, theirs from the first press. The
@@ -92,6 +95,8 @@ export const useInHand = (offered: IPatternPicture) => {
 		isAsOffered: isAsOffered || !isKnown,
 		/** They had a pattern when they came. */
 		isReturning: inHand !== null,
+		/** It's still that one, whatever was changed of it here: a hand passing over it leaves it as it is. */
+		isFromBefore: inHand !== null && throwOf(inHand.history.picture) === throwOf(picture),
 		/** It's the visitor's own: there from before, or made so here. */
 		isKept,
 		name: picture.grid.enabled ? "Grid" : patternKindOf(picture.settings.kind).name,

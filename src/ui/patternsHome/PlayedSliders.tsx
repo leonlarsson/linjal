@@ -18,7 +18,7 @@ const PlayedSlider = ({ axis, share, label, onMove }: IPlayedSliderProps) => (
 			min={0}
 			max={1}
 			step={0.01}
-			value={share}
+			value={Math.round(share * 100) / 100}
 			aria-valuetext={saidOf(axis, valueOn(axis, share))}
 			onChange={(event) => onMove(Number(event.currentTarget.value))}
 		/>
@@ -42,7 +42,14 @@ export const PlayedSliders = ({
 	onMove,
 	onDone,
 }: IPlayedSlidersProps) => (
-	<div className={styles.sliders} onBlur={onDone}>
+	<div
+		className={styles.sliders}
+		onBlur={({ currentTarget, relatedTarget }) => {
+			if (!currentTarget.contains(relatedTarget)) {
+				onDone();
+			}
+		}}
+	>
 		<PlayedSlider
 			axis={across}
 			share={place.x}
