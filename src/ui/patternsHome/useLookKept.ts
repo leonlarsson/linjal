@@ -8,6 +8,7 @@ import {
 	keepLookOfVisit,
 	readLookOfPattern,
 } from "#/lib/keptLook";
+import { readAsAddress } from "#/lib/readAsAddress";
 
 import { stripOf } from "./ColorStrip";
 import type { TInHand } from "./useInHand";
@@ -26,14 +27,6 @@ const MOST_LETTERS = 110_000;
 
 /** Once it has been as it is this long, so it's written once and not after each press. */
 const REST_MS = 700;
-
-const readAsAddress = (blob: Blob) =>
-	new Promise<string>((resolve, reject) => {
-		const reader = new FileReader();
-		reader.onload = () => resolve(String(reader.result));
-		reader.onerror = () => reject(reader.error);
-		reader.readAsDataURL(blob);
-	});
 
 /** A small copy of a picture as an address that holds all of it, or "" where it takes too much. */
 const copyOf = async (image: ImageBitmap): Promise<string> => {

@@ -33,6 +33,7 @@ import {
 	Diamond,
 	Dices,
 	Download,
+	Droplet,
 	Ellipse,
 	Ellipsis,
 	Eraser,
@@ -125,6 +126,7 @@ import {
 	Wind,
 	X,
 	Zap,
+	ZoomIn,
 } from "lucide-react";
 
 /**
@@ -149,6 +151,7 @@ const ICONS = {
 	artboard: Frame,
 	hand: Hand,
 	zoom: Search,
+	zoomIn: ZoomIn,
 	// History and playback.
 	logOut: LogOut,
 	undo: Undo2,
@@ -257,6 +260,7 @@ const ICONS = {
 	wand: WandSparkles,
 	dice: Dices,
 	palette: Palette,
+	droplet: Droplet,
 	spray: SprayCan,
 	eraser: Eraser,
 	folds: FoldedMap,

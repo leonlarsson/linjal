@@ -11,6 +11,7 @@ import {
 
 import type { IDrawGroup, IDrawItem, IDrawLayer } from "./displayList";
 import { areaOver, fieldOver } from "./finishField";
+import type { IInkReading } from "./finishInk";
 import type { TResolvedPaint } from "./paint";
 import { rectPath, type TPath, transformPath } from "./path";
 import { noiseField } from "./patternParts";
@@ -36,6 +37,8 @@ export interface IFinishSheet {
 	colors: string[];
 	/** What shows where nothing of the picture is: the document's own color, or null for none. */
 	ground: string | null;
+	/** What the picture is judged by for its one ink when it moves: as it is at rest. */
+	atRest?: IInkReading;
 	/** The groups drawn as one that the picture is in, and what masks it. */
 	layers: IDrawLayer[];
 	clips?: TPath[];

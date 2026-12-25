@@ -46,11 +46,50 @@
 	background: var(--surface-sunken);
 }
 
+/* The first the widest, however many there are, and all as tall. */
+.play {
+	display: flex;
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.play li {
+	flex: 2 1 0;
+	min-width: 0;
+}
+
+.play li:first-child {
+	flex-grow: 3;
+}
+
+.play .room {
+	height: clamp(220px, 24vw, 340px);
+}
+
+.line {
+	display: block;
+	margin-top: 2px;
+	color: var(--text-muted);
+	font-size: 13px;
+	line-height: 1.45;
+}
+
 .action {
 	margin-left: auto;
 }
 
 @media (max-width: 760px) {
+	.play {
+		flex-direction: column;
+		gap: 18px;
+	}
+
+	.play .room {
+		height: 190px;
+	}
+
 	.kinds {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 12px 8px;

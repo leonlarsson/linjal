@@ -1,0 +1,80 @@
+.button {
+	all: unset;
+	box-sizing: border-box;
+	display: block;
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	border-radius: var(--radius-md);
+	/* So one as dark as what it's on still has an edge. */
+	outline: 1px solid var(--border-strong);
+	outline-offset: -1px;
+	background: var(--text);
+	color: var(--bg);
+	text-align: center;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: filter 120ms;
+}
+
+.button[data-size="md"] {
+	height: 44px;
+	border-radius: var(--radius-sm);
+	font-size: 14px;
+	line-height: 44px;
+}
+
+.button[data-size="lg"] {
+	height: 60px;
+	font-size: 22px;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+	line-height: 60px;
+}
+
+.button[data-size="xl"] {
+	height: 84px;
+	font-size: 40px;
+	font-weight: 700;
+	letter-spacing: -0.045em;
+	line-height: 84px;
+}
+
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px), (max-height: 760px) {
+	.button[data-size="xl"] {
+		height: 64px;
+		font-size: 32px;
+		line-height: 64px;
+	}
+}
+
+@media (hover: hover) {
+	.button:hover:not([data-disabled]) {
+		filter: brightness(1.08);
+	}
+}
+
+.button:active:not([data-disabled]) {
+	translate: 0 1px;
+}
+
+.button[aria-pressed="true"] {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+	font-weight: 600;
+}
+
+.button:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+}
+
+.button[data-disabled] {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.button[aria-busy] {
+	cursor: progress;
+}

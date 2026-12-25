@@ -435,9 +435,18 @@ const selectionIn = (doc: TDoc, selection: ISelection): ISelection => {
 	};
 };
 
+/**
+ * The document the editor has before any is opened, made when it's first asked for: a server may
+ * import this for a page that has no editor, and the Workers runtime makes no ids at import.
+ */
+const unopened = { doc: null as TDoc | null };
+
 export const useEditor = keepOnHotReload("editor-store", () =>
 	create<IEditorState>()((set, get) => ({
-		doc: STARTERS[0].create(),
+		get doc() {
+			unopened.doc ??= STARTERS[0].create();
+			return unopened.doc;
+		},
 		past: [],
 		future: [],
 		coalesceKey: null,

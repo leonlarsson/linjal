@@ -1,11 +1,13 @@
 import { buildDisplayList } from "#/doc/displayList";
 import { newDocOf } from "#/doc/makers";
+import type { TOverprint, TPlate } from "#/doc/overprint";
 import { makePattern, type TPatternOptions } from "#/doc/patterns";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 
-import { renderToCanvas } from "./drawCanvas";
+import { bitmapFrom, renderToCanvas } from "./drawCanvas";
 import { type IFrameWork, type IMadeFrame, makeFrame } from "./patternFrame";
 import { type IPiece, type IPieceWork, makePiece } from "./patternPieces";
+import { type IPrintWindow, makePlate, makePrintWindow } from "./platePicture";
 import { drawVariation, type IVariationPicture } from "./variationPicture";
 import type { IPoolReply, IPoolRequest } from "./workerPool";
 
@@ -35,6 +37,8 @@ export interface IWholeWork {
 	picture: IPatternPicture;
 	/** How wide to draw it, in pixels. */
 	width: number;
+	/** See-through where the pattern leaves its ground bare, for one that's laid on something. */
+	isSeeThrough?: boolean;
 }
 
 /** A pattern by itself, as large as its box, which is at 0, 0 (a kind's picture). */
@@ -43,6 +47,21 @@ export interface ISwatchWork {
 	options: TPatternOptions;
 	/** How many times finer than its box it's drawn. */
 	scale: number;
+}
+
+/** One plate of an overprint: how much ink there is everywhere on it (`platePicture.ts`). */
+export interface IPlateWork {
+	kind: "plate";
+	plate: TPlate;
+	/** How wide to draw its sheet, in pixels. */
+	width: number;
+}
+
+/** Part of an overprint, looked at from close by. */
+export interface IPrintWindowWork {
+	kind: "printWindow";
+	print: TOverprint;
+	window: IPrintWindow;
 }
 
 /**
@@ -54,6 +73,8 @@ export type TPictureWork =
 	| IFileWork
 	| IWholeWork
 	| ISwatchWork
+	| IPlateWork
+	| IPrintWindowWork
 	| IFrameWork
 	| IPieceWork;
 
@@ -79,15 +100,23 @@ export const makeFile = async ({ picture, width }: IFileWork): Promise<Blob> => 
 	return blob;
 };
 
-export const makeWhole = ({ picture, width }: IWholeWork): Promise<ImageBitmap> => {
-	const list = buildDisplayList(docOfPicture(picture), 0);
-	return createImageBitmap(renderToCanvas(list, width / list.width));
+export const makeWhole = ({
+	picture,
+	width,
+	isSeeThrough = false,
+}: IWholeWork): Promise<ImageBitmap> => {
+	const doc = docOfPicture(picture);
+	const list = buildDisplayList(
+		isSeeThrough ? { ...doc, background: { ...doc.background, isTransparent: true } } : doc,
+		0,
+	);
+	return bitmapFrom(renderToCanvas(list, width / list.width));
 };
 
 export const makeSwatch = ({ options, scale }: ISwatchWork): Promise<ImageBitmap> => {
 	const { maxX: width, maxY: height } = options.box;
 	const list = buildDisplayList(newDocOf({ width, height, ...makePattern(options) }), 0);
-	return createImageBitmap(renderToCanvas(list, scale));
+	return bitmapFrom(renderToCanvas(list, scale));
 };
 
 type TMadePicture = IVariationPicture | Blob | ImageBitmap | IMadeFrame | IPiece;
@@ -107,6 +136,14 @@ const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]>
 		}
 		case "swatch": {
 			const image = await makeSwatch(work);
+			return [image, [image]];
+		}
+		case "plate": {
+			const image = await makePlate(work.plate, work.width);
+			return [image, [image]];
+		}
+		case "printWindow": {
+			const image = await makePrintWindow(work.print, work.window);
 			return [image, [image]];
 		}
 		case "frame": {

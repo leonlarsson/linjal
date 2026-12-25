@@ -62,3 +62,42 @@ export const pageHead = ({ title, wholeTitle, description, path, image }: IPageH
 		links: [{ rel: "canonical", href: url }],
 	};
 };
+
+/** What the overprint page says of itself. */
+export const overprintHead = () =>
+	pageHead({
+		title: "Overprint",
+		description:
+			"Print patterns over each other in see-through inks, and watch new colors appear where they cross. Slide them by hand, or throw a new print. Free, in your browser. Save as PNG or SVG.",
+		path: "/patterns/overprint",
+		image: {
+			path: "/og-overprint.jpg",
+			alt: "Prints made of patterns in see-through inks laid over each other: a poppy over two suns, rays, waves and dots",
+		},
+	});
+
+/** What Explore says of itself. */
+export const exploreHead = () =>
+	pageHead({
+		title: "Explore patterns",
+		description:
+			"Point at a pattern and go into it, and find others like it all round, for as far as you like. Take any of them with you. Free, in your browser. Save as PNG, SVG, GIF or video.",
+		path: "/patterns/explore",
+		image: {
+			path: "/og-explore.jpg",
+			alt: "A pattern of hills at dusk, large, with six others round it: waves, cubes, triangles, rings and lines",
+		},
+	});
+
+/** What Slice says of itself. */
+export const sliceHead = () =>
+	pageHead({
+		title: "Slice",
+		description:
+			"Draw a line across a pattern and another opens on its other side: a city meets a mountain range, a shell a starburst. Free, in your browser. Save as PNG or SVG, or open it in the editor.",
+		path: "/patterns/slice",
+		image: {
+			path: "/og-slice.jpg",
+			alt: "A sun over hills and a city of tall houses, side by side along one slanting cut",
+		},
+	});

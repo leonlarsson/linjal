@@ -38,3 +38,11 @@ export const notify = (
 		}),
 	});
 };
+
+/** A link was opened that holds nothing that can be read; what's in hand stays. */
+export const notifyUnreadableLink = (what: "pattern" | "print" | "picture") =>
+	notify(
+		`There's no ${what} in that link`,
+		"Part of it may be missing. Ask for it again, or copy all of it.",
+		"error",
+	);

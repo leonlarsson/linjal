@@ -1,0 +1,22 @@
+/* Along the foot, as cloth on a shelf: it goes on past both its ends. */
+.shelf {
+	display: flex;
+	gap: 5px;
+	min-width: 0;
+	padding: 4px 16px;
+	overflow-x: auto;
+	mask-image: linear-gradient(to right, transparent, black 16px calc(100% - 16px), transparent);
+	scroll-padding: 0 32px;
+	scrollbar-width: none;
+}
+
+.shelf > * {
+	flex: none;
+}
+
+.picture {
+	display: block;
+	width: var(--shelf-tile, 64px);
+	border-radius: inherit;
+	aspect-ratio: 128 / 88;
+}

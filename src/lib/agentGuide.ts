@@ -57,6 +57,92 @@ export const EXAMPLE_PATTERN = {
 	height: 1080,
 };
 
+/** And of the overprint page: a flower in blue over a yellow and a red disc, on cream paper. */
+export const EXAMPLE_OVERPRINT = {
+	// `OVERPRINT_LINK_VERSION`, and in each ink the generator's version its pattern is written for.
+	v: 1,
+	paper: { color: "#f6ecd6" },
+	inks: [
+		{
+			id: "sun",
+			color: "#ffc928",
+			x: -0.1,
+			y: -0.16,
+			scale: 0.8,
+			patternV: EXAMPLE_PATTERN.v,
+			pattern: { kind: "rings", count: 2, center: [0.5, 0.5], colors: ["#ffffff", "#000000"] },
+		},
+		{
+			id: "moon",
+			color: "#f4503a",
+			x: 0.14,
+			y: 0.09,
+			scale: 0.5,
+			patternV: EXAMPLE_PATTERN.v,
+			pattern: { kind: "rings", count: 2, center: [0.5, 0.5], colors: ["#ffffff", "#000000"] },
+		},
+		{
+			id: "flower",
+			color: "#3563cf",
+			patternV: EXAMPLE_PATTERN.v,
+			pattern: {
+				kind: "botanical",
+				variant: "pressed",
+				size: 340,
+				seed: 23,
+				hasLines: false,
+				colors: ["#ffffff", "#000000"],
+				botanical: { shadows: [] },
+			},
+		},
+	],
+};
+
+/** And of the slice page: a city, cut by a line with a sun over hills beyond it. */
+export const EXAMPLE_SLICE = {
+	// `SLICE_LINK_VERSION`, and in each piece the generator's version its pattern is written for.
+	v: 1,
+	width: 1600,
+	height: 1000,
+	gap: 0.008,
+	ground: { color: "#2a0f3d" },
+	cuts: [{ id: "cut", from: [0.68, 0], to: [0.34, 1], parts: [{ of: "city", into: "hills" }] }],
+	pieces: [
+		{
+			id: "city",
+			color: "#2a0f3d",
+			patternV: EXAMPLE_PATTERN.v,
+			pattern: {
+				kind: "isometricCity",
+				variant: "metropolis",
+				seed: 4,
+				size: 62,
+				height: 0.6,
+				colors: ["#2a0f3d", "#9b2f6f", "#f0745a", "#ffd8a8"],
+			},
+		},
+		{
+			id: "hills",
+			color: "#2a0f3d",
+			frame: { x: 0.32, y: 0.5, scale: 1 },
+			patternV: EXAMPLE_PATTERN.v,
+			pattern: {
+				kind: "ridgelines",
+				variant: "range",
+				seed: 11,
+				count: 40,
+				size: 300,
+				colors: ["#2a0f3d", "#9b2f6f", "#f0745a", "#ffd8a8"],
+				ridgelines: {
+					landFill: "flat",
+					roomAbove: 0.46,
+					orbs: [{ id: "sun", size: 0.5, x: 0.45, y: 0.33, shine: 0 }],
+				},
+			},
+		},
+	],
+};
+
 /** The short index a language model reads first: what the app is and where the rest is. */
 export const agentIndex = (origin: string, starterIds: string[], kindSlugs: string[]) =>
 	`# ${APP_NAME}
@@ -85,6 +171,8 @@ The patterns page makes one picture from a pattern's settings, at any size, and 
 
 To send someone to make a pattern of their own, with none in particular, link to ${origin}/patterns. To send them to a kind of pattern and no pattern in particular, link to its page, which shows what it can be, with patterns to start from: ${origin}/patterns/<kind>, where <kind> is one of ${kindSlugs.join(", ")}.
 
+To send someone to look for a pattern they like, rather than to set one up, link to ${origin}/patterns/explore: a wall of patterns to go into, each with others like it round it. To start them from one of yours, put what follows \`/patterns#\` after \`${origin}/patterns/explore#\` instead.
+
 To send someone one ready-made pattern, link to an example's page, which shows it alone to look at, export, or edit a copy of, and is previewed with its own picture: ${origin}/patterns/examples/<id>, such as ${origin}/patterns/examples/canyon. ${origin}/sitemap.xml lists them all. The ids are for good.
 
 For example, one large V of red over a thinner grey stripe and black:
@@ -96,6 +184,30 @@ ${JSON.stringify(EXAMPLE_PATTERN, null, 2)}
 is ${origin}/patterns#${patternLinkOf(EXAMPLE_PATTERN)}
 
 A grid of random patterns instead of one: add \`"grid": { "enabled": true, "columns": 4, "rows": 3, "gap": 16, "seed": 1 }\`.
+
+## To make a print (patterns over each other in see-through inks)
+
+A poster of two to four patterns, each in one ink, with new colors where they cross. Link to ${origin}/patterns/overprint for one to play with, or put a print after \`${origin}/patterns/overprint#\`, as JSON in base64url like a pattern's: \`v\` (${EXAMPLE_OVERPRINT.v}), \`paper\` (\`{ "color" }\`), \`width\` and \`height\` (1200 by 1600 unless given, neither more than four times the other), \`margin\` (the bare edge, a share of the shorter side), \`clipsToMargin\` (true unless given: the inks stop at the margin; false, they run out to the sheet's edge), \`texture\` (0 to 1, how unevenly the ink lies) and \`inks\`. An ink has an \`id\`, a \`color\`, a \`strength\` (0 to 1), \`x\` and \`y\` (how far it's slid, as shares of the sheet), \`turn\` in degrees, \`scale\`, \`prints\` (\`auto\`, or which parts of the pattern take the ink, \`dark\` or \`light\`), \`pattern\` (settings as above, sizes in the sheet's own pixels), a \`clipsToMargin\` of its own (null goes by the sheet's) and \`patternV\`, the version they're written for (${EXAMPLE_PATTERN.v}). Only \`pattern\` must be there.
+
+Give patterns two colors, white and black: black takes the ink. Keep it calm: one or two large plain shapes in light inks and one thing drawn over them in the darkest. For example, a flower over two discs:
+
+\`\`\`json
+${JSON.stringify(EXAMPLE_OVERPRINT, null, 2)}
+\`\`\`
+
+is ${origin}/patterns/overprint#${patternLinkOf(EXAMPLE_OVERPRINT)}
+
+## To cut a pattern in two (a line drawn across it, and something else on its other side)
+
+Link to ${origin}/patterns/slice for one to cut by hand, or put a picture after \`${origin}/patterns/slice#\`, as JSON in base64url like a pattern's: \`v\` (${EXAMPLE_SLICE.v}), \`width\` and \`height\` in px (1600 by 1000 unless given), \`gap\` (how far apart the pieces are, a share of the shorter side: 0, or 0.008 for a thin line and 0.032 for a wide one), \`ground\` (\`{ "color" }\`, what's seen in the gap), \`pieces\` and \`cuts\`. A piece has an \`id\`, a \`pattern\` (settings as above) with \`patternV\`, the version they're written for (${EXAMPLE_PATTERN.v}), and a \`color\`, which is what's under it where it leaves its ground bare and all there is of a plain one. A pattern is made \`patternSize\` large (as large as the picture unless given, or 1600 by 1000 with a \`frame\`) and lies across the whole picture, or where \`frame\` says: its middle at \`x\` and \`y\` (shares of the picture), \`scale\` times its size where the picture's shorter side is 1000; its piece is seen of it, and it's brought in so far that it fills that. The first piece is the picture before it's cut. Then each cut, in order, is a line \`from\` one place \`to\` another (shares of the width and height; it goes on past them), and \`parts\` says which pieces it goes through: what's to its right, seen along it from \`from\`, comes off the piece \`of\` and is the piece \`into\`. Each piece but the first comes off once. A cut is straight unless its \`shape\` says: \`{ "kind": "bent", "bulge": 0.2 }\` is an arc from \`from\` to \`to\` that bows to its right by that share of the way (to its left below 0, 0.4 at the most), and \`{ "kind": "round" }\` a round window over all that's there, as wide as from \`from\` to \`to\` in px, whose inside is the piece \`into\`: put something with a middle in it, over a pattern that's alike all over.
+
+A cut opens another world: put two patterns side by side that are nothing like each other (a city and a range of hills, an engraving and flowers, op art and a map), one of them the hero and the other calmer, in the same four colors from dark to light, one on a dark ground and the other on a light one where that shows the cut. Keep the sun, the tower or the flower whole, well inside its piece, with \`frame\`. One or two cuts are enough. For example, a city cut by a sun over hills:
+
+\`\`\`json
+${JSON.stringify(EXAMPLE_SLICE, null, 2)}
+\`\`\`
+
+is ${origin}/patterns/slice#${patternLinkOf(EXAMPLE_SLICE)}
 
 ## What it can be saved as
 

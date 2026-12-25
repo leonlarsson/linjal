@@ -4,6 +4,13 @@
  *
  * - public/og-patterns.jpg for the patterns' start page: its name beside a city and the page's own
  *   ready-made pictures of its kinds (`scripts/bake-start-page.mjs` makes those);
+ * - public/og-overprint.jpg for the overprint page: its name beside three of its prints, and with it
+ *   src/ui/overprint/offered.webp, the print it opens on, which the server sends;
+ * - public/og-explore.jpg for Explore: its name beside the wall it opens on
+ *   (`scripts/bake-explore.mjs` makes that);
+ * - public/og-slice.jpg for the slice page: its name beside the picture it opens on, and with it
+ *   src/ui/slice/pictures/, that picture for windows of a few shapes, which the server sends;
+ * - src/ui/patternsHome/pictures/play/ for the row of those three on the patterns' start page;
  * - public/og-patterns/<slug>.jpg for the page about each kind: its name beside the example the page
  *   opens with, or over one of the preview's own (`doc/patternPages.ts` has all three);
  * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
@@ -14,6 +21,10 @@
  *
  *   node scripts/bake-previews.mjs                 those that are missing
  *   node scripts/bake-previews.mjs patterns        the start page's again
+ *   node scripts/bake-previews.mjs overprint       the overprint page's again
+ *   node scripts/bake-previews.mjs explore         Explore's again
+ *   node scripts/bake-previews.mjs slice           the slice page's again
+ *   node scripts/bake-previews.mjs play            the start page's row again
  *   node scripts/bake-previews.mjs weave rings     these kinds' again
  *   node scripts/bake-previews.mjs examples/canyon this example's again, after a change to it
  *   node scripts/bake-previews.mjs --all           every one again
@@ -34,7 +45,22 @@ import { chromium } from "@playwright/test";
 const ROOT = new URL("../", import.meta.url).pathname;
 const OUT = `${ROOT}public/og-patterns/`;
 const START_PAGE_OUT = `${ROOT}public/og-patterns.jpg`;
+const OVERPRINT_OUT = `${ROOT}public/og-overprint.jpg`;
+const EXPLORE_OUT = `${ROOT}public/og-explore.jpg`;
+const OVERPRINT_STILL_OUT = `${ROOT}src/ui/overprint/offered.webp`;
+const SLICE_OUT = `${ROOT}public/og-slice.jpg`;
+const SLICE_STILLS_OUT = `${ROOT}src/ui/slice/pictures/`;
+/** The rooms the slice page's first picture is made for, and how wide its file is, in pixels. */
+const SLICE_STILLS = [
+	{ name: "widest", width: 2700, height: 1000, across: 1500 },
+	{ name: "wide", width: 1950, height: 1000, across: 1500 },
+	{ name: "square", width: 1350, height: 1000, across: 1200 },
+	{ name: "tall", width: 1000, height: 1250, across: 960 },
+	{ name: "tallest", width: 1000, height: 1610, across: 900 },
+];
 const START_PAGE_PICTURES = `${ROOT}src/ui/patternsHome/pictures/`;
+const PLAY_OUT = `${START_PAGE_PICTURES}play/`;
+const WALL_PICTURES = `${ROOT}src/ui/explore/pictures/wall/`;
 const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 const SIZE = { width: 1200, height: 630 };
@@ -139,6 +165,8 @@ const KINDS_ON_CARD = [
 	"weave",
 ];
 
+const PRINTS_ON_CARD = ["poppy", "dozen", "noon", "signal"];
+
 const readyMade = (path) =>
 	`data:image/webp;base64,${readFileSync(`${START_PAGE_PICTURES}${path}.webp`).toString("base64")}`;
 
@@ -154,6 +182,132 @@ const startPageCardOf = ({ app, large }) => `<!doctype html>
 	.map((src) => `<img src="${src}">`)
 	.join("")}</div>
 ${wordsOf({ app, under: "", word: "Pattern<br>generator", line: "An infinite art<br>machine, free" })}`;
+
+/** The overprint page's card: its name, and prints in two columns, one further up, off the edges. */
+const overprintCardOf = ({ app, prints }) => `<!doctype html>
+<style>
+	${WORDS}
+	.prints { position: absolute; top: 0; left: 500px; display: flex; gap: 20px; }
+	.prints div { width: 350px; }
+	.prints div:first-child { margin-top: 40px; }
+	.prints div:last-child { margin-top: -180px; }
+	.prints img { display: block; width: 100%; margin-bottom: 20px; }
+</style>
+<div class="prints">${[prints.slice(0, 2), prints.slice(2)]
+	.map((column) => `<div>${column.map((print) => `<img src="${print}">`).join("")}</div>`)
+	.join("")}</div>
+${wordsOf({ app, under: "Patterns", word: "Overprint", line: "Patterns in<br>see-through inks" })}`;
+
+/** Explore's first wall as the page has it in a window this large (`ExploreStage.module.css`). */
+const wallOf = ({ width, height }) => {
+	const gap = width * 0.017;
+	const middle = { width: width * 0.58, height: (width * 0.58 * 9) / 16 };
+	const left = (width - middle.width) / 2;
+	const top = (height - middle.height) / 2;
+	const small = { height: (height - gap) / 2, width: (((height - gap) / 2) * 16) / 9 };
+	const beside = (y) => [
+		{ ...small, x: left - gap - small.width, y },
+		{ ...small, x: left + middle.width + gap, y },
+	];
+	const over = { ...middle, x: left, y: top - gap - middle.height };
+	const under = { ...middle, x: left, y: top + middle.height + gap };
+	const [upper, lower] = [beside(0), beside(small.height + gap)];
+	const places = [
+		{ ...middle, x: left, y: top },
+		...[upper[0], lower[0], over],
+		...[upper[1], lower[1], under],
+	];
+	const wall = JSON.parse(readFileSync(`${ROOT}src/editor/exploreWall.json`, "utf8"));
+	const pictures = wall.map(({ id }, index) => {
+		const file = readFileSync(`${WALL_PICTURES}${id}-1600.webp`).toString("base64");
+		const { x, y, ...size } = places[index];
+		return `<img src="data:image/webp;base64,${file}" style="left: ${x}px; top: ${y}px; width: ${size.width}px; height: ${size.height}px">`;
+	});
+	return `<style>
+		.wall { position: absolute; top: 0; width: ${width}px; height: ${height}px; overflow: hidden; }
+		.wall img { position: absolute; }
+	</style>
+	<div class="wall">${pictures.join("")}</div>`;
+};
+
+/** Explore's card: its name, and its wall going on past the right edge. */
+const exploreCardOf = ({ app }) => `<!doctype html>
+<style>
+	${WORDS}
+	.wall { left: 500px; }
+</style>
+${wallOf({ width: 1130, height: 630 })}
+${wordsOf({ app, word: "Explore", line: "Go into a pattern,<br>find others like it" })}`;
+
+/** The slice page's card: its name on the dark, and the picture cut off beside it by one more line. */
+const sliceCardOf = ({ app, picture }) => `<!doctype html>
+<style>
+	${WORDS}
+	.picture { position: absolute; right: 0; top: 0; height: 630px; clip-path: polygon(130px 0, 100% 0, 100% 100%, 0 100%); }
+</style>
+<img class="picture" src="${picture}">
+${wordsOf({ app, word: "Slice", line: "Draw a line, and<br>another world opens" })}`;
+
+/**
+ * The start page's three: prints side by side, the wall, and a picture that's cut, each going on
+ * past the edges.
+ */
+const PLAY_CARDS = {
+	overprint: {
+		size: { width: 1500, height: 660 },
+		contentOf: ({ prints }) => `
+			<style>.prints { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; gap: 30px; }
+			.prints img { width: 440px; }</style>
+			<div class="prints">${prints.map((print) => `<img src="${print}">`).join("")}</div>`,
+	},
+	explore: {
+		size: { width: 1000, height: 660 },
+		contentOf: () => wallOf({ width: 1000, height: 660 }),
+	},
+	slice: {
+		size: { width: 1000, height: 660 },
+		contentOf: ({ slice }) => `<img src="${slice}" style="display: block; width: 1000px">`,
+	},
+};
+
+/** Run in the app's page: one of the slice page's pictures made by hand, in a size of its own. */
+const sliceIn = (app, { which = 0, width, height, across, type = "image/png", quality = 0.72 }) =>
+	app.evaluate(
+		async (of) => {
+			const { composedSlice } = await import("/src/editor/slices.ts");
+			const { docOfSlice } = await import("/src/doc/slice.ts");
+			const { exportDoc } = await import("/src/render/exports.ts");
+			const doc = docOfSlice(composedSlice(of.which, { width: of.width, height: of.height }));
+			// Twice as large and then brought down, so fine lines are as smooth as the page has them.
+			const scale = (2 * of.across) / of.width;
+			const large = await createImageBitmap(
+				await exportDoc(doc, { format: "png", scale, time: 0 }),
+			);
+			const canvas = document.createElement("canvas");
+			canvas.width = of.across;
+			canvas.height = Math.round((of.across * of.height) / of.width);
+			const context = canvas.getContext("2d");
+			context.imageSmoothingQuality = "high";
+			context.drawImage(large, 0, 0, canvas.width, canvas.height);
+			return canvas.toDataURL(of.type, of.quality);
+		},
+		{ which, width, height, across, type, quality },
+	);
+
+/** Run in the app's page: an offered print as a data URL, so wide. */
+const printIn = (app, id, width, type) =>
+	app.evaluate(
+		async (of) => {
+			const { OFFERED_PRINTS } = await import("/src/editor/overprints.ts");
+			const { docOfOverprint } = await import("/src/doc/overprint.ts");
+			const { buildDisplayList } = await import("/src/doc/displayList.ts");
+			const { renderToCanvas } = await import("/src/render/drawCanvas.ts");
+			const { print } = OFFERED_PRINTS.find((one) => one.id === of.id) ?? OFFERED_PRINTS[0];
+			const list = buildDisplayList(docOfOverprint(print), 0);
+			return renderToCanvas(list, of.width / print.width).toDataURL(of.type, 0.86);
+		},
+		{ id, width, type },
+	);
 
 /** An example's card: the picture across all of it, and its name on a label in the corner. */
 const exampleCardOf = ({ app, name, picture, top }) => `<!doctype html>
@@ -254,12 +408,16 @@ try {
 	});
 	const addressed = [
 		"patterns",
+		"overprint",
+		"explore",
+		"slice",
+		"play",
 		...pages.map(({ slug }) => slug),
 		...examples.map(({ id }) => `examples/${id}`),
 	];
 	const unknown = asked.filter((one) => one !== "--all" && !addressed.includes(one));
 	if (unknown.length > 0) {
-		throw new Error(`Neither the start page, a kind's nor an example: ${unknown.join(", ")}`);
+		throw new Error(`Neither one of the pages', a kind's nor an example: ${unknown.join(", ")}`);
 	}
 	const isWanted = (address, file) =>
 		asked.length === 0 ? !existsSync(file) : asked.includes("--all") || asked.includes(address);
@@ -295,6 +453,66 @@ try {
 		await card.setContent(startPageCardOf({ app: name, large }));
 		await fitName(card, 360);
 		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, START_PAGE_OUT));
+	}
+	if (isWanted("overprint", OVERPRINT_OUT)) {
+		const still = await printIn(app, "", 900, "image/webp");
+		writeFileSync(OVERPRINT_STILL_OUT, Buffer.from(still.split(",")[1], "base64"));
+		const prints = [];
+		for (const id of PRINTS_ON_CARD) {
+			prints.push(await printIn(app, id, 1050, "image/png"));
+		}
+		await card.setContent(overprintCardOf({ app: name, prints }));
+		await fitName(card, 360);
+		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, OVERPRINT_OUT));
+	}
+	if (isWanted("explore", EXPLORE_OUT)) {
+		await card.setContent(exploreCardOf({ app: name }));
+		await fitName(card, 360);
+		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, EXPLORE_OUT));
+	}
+	if (isWanted("slice", SLICE_OUT)) {
+		mkdirSync(SLICE_STILLS_OUT, { recursive: true });
+		for (const { name: shape, ...size } of SLICE_STILLS) {
+			const still = await sliceIn(app, { ...size, type: "image/webp" });
+			writeFileSync(`${SLICE_STILLS_OUT}${shape}.webp`, Buffer.from(still.split(",")[1], "base64"));
+		}
+		const picture = await sliceIn(app, { width: 1200, height: 1000, across: 1512 });
+		await card.setContent(sliceCardOf({ app: name, picture }));
+		await fitName(card, 360);
+		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, SLICE_OUT));
+	}
+	if (isWanted("play", PLAY_OUT)) {
+		const slice = await sliceIn(app, { width: 1515, height: 1000, across: 2000 });
+		const prints = [];
+		for (const id of ["noon", "poppy", "signal"]) {
+			prints.push(await printIn(app, id, 880, "image/png"));
+		}
+		mkdirSync(PLAY_OUT, { recursive: true });
+		const wide = await browser.newPage();
+		for (const [id, { size, contentOf }] of Object.entries(PLAY_CARDS)) {
+			await wide.setViewportSize(size);
+			await wide.setContent(
+				`<!doctype html><style>body { margin: 0; background: #101011; }</style>${contentOf({ prints, slice })}`,
+			);
+			const png = await wide.screenshot();
+			// The browser writes webp from a canvas, not from a page.
+			const webp = await wide.evaluate(
+				async (src) => {
+					const image = new Image();
+					image.src = src;
+					await image.decode();
+					const canvas = document.createElement("canvas");
+					[canvas.width, canvas.height] = [image.width, image.height];
+					canvas.getContext("2d").drawImage(image, 0, 0);
+					return canvas.toDataURL("image/webp", 0.84);
+				},
+				`data:image/png;base64,${png.toString("base64")}`,
+			);
+			const file = Buffer.from(webp.split(",")[1], "base64");
+			writeFileSync(`${PLAY_OUT}${id}.webp`, file);
+			console.log(`play/${id}.webp, ${Math.round(file.length / 1000)} kB`);
+			sizes.push(file.length);
+		}
 	}
 	for (const { slug, word, id, focus, at, scale } of pages) {
 		const file = `${OUT}${slug}.jpg`;

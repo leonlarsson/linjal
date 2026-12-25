@@ -2,7 +2,7 @@ import { buildDisplayList } from "#/doc/displayList";
 import { type IPictureLook, LOOK_WIDTH, lookOfPixels } from "#/doc/pictureLook";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 
-import { renderToCanvas } from "./drawCanvas";
+import { bitmapFrom, renderToCanvas } from "./drawCanvas";
 
 /** A pattern drawn small to choose from, and what it looks like (`pictureLook.ts`). */
 export interface IVariationPicture {
@@ -27,8 +27,10 @@ export const drawVariation = async (
 			: buildDisplayList(docOfPicture({ ...picture, settings: { ...settings, finishes: [] } }), 0);
 	const read = renderToCanvas(plain, LOOK_WIDTH / list.width);
 	const pixels = read.getContext("2d")?.getImageData(0, 0, read.width, read.height).data;
+	const look = lookOfPixels(pixels ?? [], read.width, pixels ? read.height : 0);
+	read.width = 0;
 	return {
-		look: lookOfPixels(pixels ?? [], read.width, pixels ? read.height : 0),
-		image: await createImageBitmap(renderToCanvas(list, width / list.width)),
+		look,
+		image: await bitmapFrom(renderToCanvas(list, width / list.width)),
 	};
 };

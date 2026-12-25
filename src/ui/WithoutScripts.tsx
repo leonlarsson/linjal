@@ -35,8 +35,16 @@ export const WithoutScripts = () => {
 			matches.some(({ routeId }) => routeId === "/patterns" || routeId === "/patterns_/$kind"),
 	});
 	// An example is its picture, which the server has ready-made: the one its link is previewed with.
+	// Overprint's, Explore's and Slice's show what they are.
 	const isPicture = useMatches({
-		select: (matches) => matches.some((match) => match.routeId === "/patterns_/examples/$id"),
+		select: (matches) =>
+			matches.some(
+				({ routeId }) =>
+					routeId === "/patterns_/examples/$id" ||
+					routeId === "/patterns_/overprint" ||
+					routeId === "/patterns_/explore" ||
+					routeId === "/patterns_/slice",
+			),
 	});
 	const picture = useHeadText("twitter:image");
 	if (saysItself) {

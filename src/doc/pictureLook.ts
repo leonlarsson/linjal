@@ -131,14 +131,8 @@ export const lookOfPixels = (
 const timesApart = (one: number, other: number) =>
 	Math.abs(Math.log((one + 0.006) / (other + 0.006)));
 
-/**
- * How different two pictures of the same shape look: 0 the same, about 0.1 a difference to look
- * for, 0.2 one nobody misses, 1 and up nothing alike. Where the parts of a texture lie counts
- * only as far as it shows from a step back, so a fine mosaic dealt again is the same mosaic, and
- * against how strong the pictures are, so a few pale marks somewhere else are as different as
- * bright ones.
- */
-export const lookDistance = (one: IPictureLook, other: IPictureLook) => {
+/** How far apart the colors are, block by block. */
+const layoutApart = (one: IPictureLook, other: IPictureLook) => {
 	const count = Math.min(one.blocks.length, other.blocks.length) / 3;
 	let layout = 0;
 	for (let i = 0; i < count; i++) {
@@ -149,6 +143,18 @@ export const lookDistance = (one: IPictureLook, other: IPictureLook) => {
 				(one.blocks[i * 3 + 2] - other.blocks[i * 3 + 2]) * 1.5,
 			) / count;
 	}
+	return layout;
+};
+
+/**
+ * How different two pictures of the same shape look: 0 the same, about 0.1 a difference to look
+ * for, 0.2 one nobody misses, 1 and up nothing alike. Where the parts of a texture lie counts
+ * only as far as it shows from a step back, so a fine mosaic dealt again is the same mosaic, and
+ * against how strong the pictures are, so a few pale marks somewhere else are as different as
+ * bright ones.
+ */
+export const lookDistance = (one: IPictureLook, other: IPictureLook) => {
+	const layout = layoutApart(one, other);
 	let palette = 0;
 	for (let i = 0; i < STEPS; i++) {
 		palette += Math.abs(one.palette[i] - other.palette[i]) / 2;
@@ -169,3 +175,18 @@ export const richnessOf = ({ covered, contrast, coarse }: IPictureLook) =>
 	Math.min(covered / 0.12, 1) * 0.4 +
 	Math.min(contrast / 0.12, 1) * 0.35 +
 	Math.min(coarse / 0.05, 1) * 0.25;
+
+/** Two whose colors and texture are this alike look the same beside each other. */
+const SAME_TO_THE_EYE = 0.03;
+
+/**
+ * Whether two pictures are the same to someone looking from one to the other. `lookDistance()`
+ * goes by how strong they are, so between two dim or pale ones it can be large where there's next
+ * to nothing to see; this goes by what there is to see.
+ */
+export const isNearlySame = (one: IPictureLook, other: IPictureLook) =>
+	layoutApart(one, other) + Math.abs(one.fine - other.fine) + Math.abs(one.coarse - other.coarse) <
+	SAME_TO_THE_EYE;
+
+/** Whether there's so little to see in a picture that from a step back it's one flat color. */
+export const isNearlyBlank = ({ contrast }: IPictureLook) => contrast < 0.042;

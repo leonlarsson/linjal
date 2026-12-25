@@ -1,0 +1,26 @@
+import type { TSlice } from "#/doc/slice";
+import { APP_NAME } from "#/lib/app";
+import { SLICE_KEY } from "#/lib/keptSlice";
+
+import { changedIn } from "./pictureHistory";
+import { playInHand } from "./playInHand";
+import { sliceFromLink, sliceToLink } from "./sliceLink";
+import type { ITabSteps } from "./tabSteps";
+
+export type TSliceInHand = ITabSteps<TSlice>;
+
+export const {
+	page: slicePage,
+	last: lastSlice,
+	opening: openingSlice,
+	keep: keepSlice,
+} = playInHand<TSlice>({
+	name: "slicePage",
+	key: SLICE_KEY,
+	stepsKey: `${APP_NAME.toLowerCase()}:sliceSteps`,
+	toLink: sliceToLink,
+	fromLink: sliceFromLink,
+});
+
+/** What differs between two pictures, by name. */
+export const changedBetweenSlices = (from: TSlice, to: TSlice) => changedIn("slice", from, to);
