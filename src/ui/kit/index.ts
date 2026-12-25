@@ -85,6 +85,7 @@ export { type ISettingsPage, SettingsDialog } from "./SettingsDialog";
 export { TabPanel, Tabs } from "./Tabs";
 export { Toaster } from "./Toaster";
 export { Tooltip, TooltipColors, TooltipProvider } from "./Tooltip";
+export { TourCard } from "./TourCard";
 export { Unseen } from "./Unseen";
 export { useArrows } from "./useArrows";
 export { DONE_MS, useDone } from "./useDone";

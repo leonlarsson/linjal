@@ -223,6 +223,11 @@
 	}
 }
 
+/* What the tour outlines in the bar. */
+.toured {
+	display: inline-flex;
+}
+
 /* The picture's size, in the popup from the line under the picture. */
 .sizeFields {
 	display: flex;

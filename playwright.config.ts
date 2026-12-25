@@ -6,6 +6,17 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 
+/** Every test is a first visit, so what's offered once (a tour) is marked as had. */
+const storageState = {
+	cookies: [],
+	origins: [
+		{
+			origin: new URL(baseURL).origin,
+			localStorage: [{ name: "linjal:toured:patterns", value: "1" }],
+		},
+	],
+};
+
 export default defineConfig({
 	testDir: "e2e",
 	timeout: 60_000,
@@ -15,6 +26,7 @@ export default defineConfig({
 	reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
 	use: {
 		baseURL,
+		storageState,
 		viewport: { width: 1440, height: 900 },
 		trace: "retain-on-failure",
 		screenshot: "only-on-failure",

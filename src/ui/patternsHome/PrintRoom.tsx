@@ -242,6 +242,7 @@ export const PrintRoom = ({
 					{(!isKnown || isKept) && (
 						<Link
 							to="/patterns/editor"
+							state={{ isNewHere: !hand.isReturning }}
 							activeOptions={{ exact: true }}
 							className={`${styles.main} ${styles.forOwn}`}
 							draggable={false}

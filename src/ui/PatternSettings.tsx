@@ -3336,6 +3336,7 @@ const ShuffleButton = ({
 				label={label}
 				size="sm"
 				onClick={onShuffle}
+				data-tour="shuffle"
 				onContextMenu={
 					seed &&
 					((event) => {
@@ -3424,7 +3425,7 @@ export const Throws = ({
 						: `${isForAll ? "A whole new pattern in every tile" : "A whole new pattern"}: its kind, its colors and every setting`
 				}
 			>
-				<Button size="sm" icon="wand" block onClick={onRandomize}>
+				<Button size="sm" icon="wand" block onClick={onRandomize} data-tour="randomize">
 					{isForAll ? (
 						"Randomize all"
 					) : (
@@ -3447,7 +3448,7 @@ export const Throws = ({
 							: "New colors, style and settings for this kind"
 				}
 			>
-				<Button size="sm" icon="palette" block onClick={onRemix}>
+				<Button size="sm" icon="palette" block onClick={onRemix} data-tour="remix">
 					{isForAll ? "Remix all" : "Remix"}
 				</Button>
 			</Tooltip>
@@ -3549,7 +3550,7 @@ export const SettingsShown = ({
 						<span className={styles.refused}>{strip}</span>
 					</Tooltip>
 				) : (
-					strip
+					<span data-tour="shown">{strip}</span>
 				)
 			}
 		/>
@@ -4287,11 +4288,11 @@ export const PatternSettings = ({
 				search={{ query, onQuery: setQuery }}
 			/>
 
-			<div className={styles.found}>
+			<div className={styles.found} data-tour="settings">
 				<PanelFilter query={query}>
 					<Group title="Pattern" isFolding={isAll} keywords="kind type shape tiling">
 						<Searchable words={KIND_WORDS}>
-							<fieldset className={styles.kinds} aria-label="Pattern">
+							<fieldset className={styles.kinds} aria-label="Pattern" data-tour="kinds">
 								{!foundKindsShown && (
 									<Tabs
 										value={shownFamily}
@@ -4592,7 +4593,7 @@ export const PatternSettings = ({
 						{isAll && uses("angle") && !kind.leavesOutUnused && angleField}
 
 						<Searchable words="Color set">
-							<div className={styles.setsColumn}>
+							<div className={styles.setsColumn} data-tour="colors">
 								<PatternColorSets
 									settings={base}
 									colors={settings.colors}

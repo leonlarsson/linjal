@@ -6,6 +6,8 @@ declare module "@tanstack/react-router" {
 		isOfferedPattern?: boolean;
 		/** How far into its loop an offered one that moves was shown, 0 to 1: it opens there, still. */
 		opensAt?: number;
+		/** The pattern in hand is the first they ever had, made on the page they came from. */
+		isNewHere?: boolean;
 	}
 }
 

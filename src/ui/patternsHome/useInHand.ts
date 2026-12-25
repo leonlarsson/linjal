@@ -108,7 +108,11 @@ export const useInHand = (offered: IPatternPicture, sheet: TSheet) => {
 		isKept,
 		name: picture.grid.enabled ? "Grid" : patternKindOf(picture.settings.kind).name,
 		link: isKept
-			? { to: "/patterns/editor" as const, activeOptions: { exact: true } }
+			? {
+					to: "/patterns/editor" as const,
+					state: { isNewHere: inHand === null },
+					activeOptions: { exact: true },
+				}
 			: generatorLinkTo(offered),
 		canUndo: !!undoneTo,
 		undo,
