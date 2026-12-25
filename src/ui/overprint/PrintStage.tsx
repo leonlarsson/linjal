@@ -66,7 +66,7 @@ type TDrag =
 
 interface IPrintStageProps {
 	print: TOverprint;
-	/** The print Randomize will give, drawn while there's nothing else to do so it's there at once. */
+	/** The print Another will give, drawn while there's nothing else to do so it's there at once. */
 	next: TOverprint;
 	pickedId: string | null;
 	onPick: (id: string | null) => void;
@@ -104,7 +104,12 @@ const hintOf = (kind: TDrag["kind"] | null, ink: TOverprintInk | null) => {
 	if (ink && kind === "slide" && ink.x === 0 && ink.y === 0) {
 		return "Where it belongs";
 	}
-	return "Take hold of any ink on the sheet and slide it.";
+	return (
+		<>
+			Take hold of any ink
+			<span className={styles.onSheet}> on the sheet</span> and slide it.
+		</>
+	);
 };
 
 /** Slow at both ends, as a roller is. */
@@ -247,6 +252,8 @@ export const PrintStage = ({
 	// The press: all of the inks before one, and that one down to where the roller is.
 	const placeNow = useRef(place);
 	placeNow.current = place;
+	const pixelsNow = useRef(pixels);
+	pixelsNow.current = pixels;
 	useLayoutEffect(() => {
 		if (!isOnTable) {
 			fit();
@@ -276,6 +283,12 @@ export const PrintStage = ({
 				onPressed(counted, false);
 			}
 			const { x, y, scale } = placeNow.current;
+			// The window may be resized, or a phone turned, while it's on its way.
+			const room = pixelsNow.current;
+			if (element.width !== room.width || element.height !== room.height) {
+				element.width = room.width;
+				element.height = room.height;
+			}
 			const key = JSON.stringify([x, y, scale, rolling, element.width, element.height]);
 			if (key !== underKey) {
 				underKey = key;
@@ -574,20 +587,18 @@ export const PrintStage = ({
 			</div>
 
 			<div className={styles.line} data-zoomed={!isFitted || undefined} inert={!isOnTable}>
-				{isFitted ? (
-					<p className={styles.hint}>{hintOf(isDragging, inHand)}</p>
-				) : (
-					<ZoomControls
-						zoom={zoom}
-						levels={ZOOMS}
-						fitLabel="Fit print"
-						isFitted={isFitted}
-						onFit={fit}
-						onZoomTo={zoomTo}
-						onZoomIn={zoomIn}
-						onZoomOut={zoomOut}
-					/>
-				)}
+				<p className={styles.hint}>{hintOf(isDragging, inHand)}</p>
+
+				<ZoomControls
+					zoom={zoom}
+					levels={ZOOMS}
+					fitLabel="Fit print"
+					isFitted={isFitted}
+					onFit={fit}
+					onZoomTo={zoomTo}
+					onZoomIn={zoomIn}
+					onZoomOut={zoomOut}
+				/>
 			</div>
 		</div>
 	);

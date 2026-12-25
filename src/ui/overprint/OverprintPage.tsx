@@ -10,7 +10,13 @@ import {
 	overprintPage,
 } from "#/editor/overprintInHand";
 import { overprintFromLink, overprintToLink } from "#/editor/overprintLink";
-import { patternForPlate, printAround, randomOverprint } from "#/editor/overprints";
+import {
+	inksSaidOf,
+	nameOfOverprint,
+	patternForPlate,
+	printAround,
+	randomOverprint,
+} from "#/editor/overprints";
 import { patternBrought } from "#/editor/patternBrought";
 import { openOnArrival, readKeptSoon } from "#/editor/persistence";
 import { arrivedAt } from "#/editor/pictureHistory";
@@ -23,7 +29,15 @@ import { plateNow } from "#/render/plates";
 import { drawInks, drawPaper } from "#/render/printPicture";
 
 import { AboutDialog } from "../AboutDialog";
-import { Button, IconButton, Toaster, Tooltip, TooltipProvider, useDialogInFront } from "../kit";
+import {
+	Button,
+	IconButton,
+	Toaster,
+	Tooltip,
+	TooltipProvider,
+	Unseen,
+	useDialogInFront,
+} from "../kit";
 import { PageSwitch } from "../PageSwitch";
 import { PlayPageName } from "../PlayPageName";
 import { SupportLink } from "../SupportLink";
@@ -84,6 +98,14 @@ const pictureToKeep = (print: TOverprint) => {
 	drawInks(context, print, print.inks, place);
 	return canvas.toDataURL("image/webp", 0.8);
 };
+
+/** What a screen reader hears of the press, which is otherwise only seen. */
+const saidOf = (stage: TPrintStage, print: TOverprint) =>
+	stage === "press"
+		? `Printing: ${inksSaidOf(print)}`
+		: stage === "wall"
+			? `Printed: ${nameOfOverprint(print)}`
+			: "";
 
 interface IOverprintPageProps {
 	/** The print is on the page, so the still picture that stood in for it can go. */
@@ -401,6 +423,10 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 						/>
 					</div>
 				</main>
+			</div>
+
+			<div role="status">
+				<Unseen>{saidOf(stage, print)}</Unseen>
 			</div>
 
 			<AboutDialog open={isAboutOpen} onOpenChange={setIsAboutOpen} />
