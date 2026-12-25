@@ -2,6 +2,8 @@ import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { withOwnScaled } from "#/doc/patternOwnSettings";
 import { patternKindOf } from "#/doc/patterns";
 import {
+	changedShareOf,
+	edgesIn,
 	type IPicturePart,
 	type IPixels,
 	isTold,
@@ -86,6 +88,78 @@ const READ_WIDTH = 360;
 const readWhole = (list: IDisplayList) => {
 	const height = (READ_WIDTH * list.height) / list.width;
 	return readPicture(pixelsOf(list, WHOLE_PICTURE, { width: READ_WIDTH, height }));
+};
+
+/** How wide most of a picture's lines are, in its own px: the middle one of them all. */
+const lineWidthOf = ({ groups }: IDisplayList) => {
+	const widths = groups
+		.flatMap(({ items }) => items)
+		.flatMap(({ stroke, matrix }) =>
+			stroke ? [stroke.width * Math.hypot(matrix[0], matrix[1])] : [],
+		)
+		.sort((one, other) => one - other);
+	return widths.length === 0 ? null : widths[Math.floor(widths.length / 2)];
+};
+
+/** The same picture with its lines drawn this many times as wide, their dashes as much longer. */
+const withLines = (list: IDisplayList, times: number): IDisplayList => ({
+	...list,
+	groups: list.groups.map((group) => ({
+		...group,
+		items: group.items.map((item) =>
+			item.stroke
+				? {
+						...item,
+						stroke: {
+							...item.stroke,
+							width: item.stroke.width * times,
+							dash: item.stroke.dash && [item.stroke.dash[0] * times, item.stroke.dash[1] * times],
+							dashOffset: item.stroke.dashOffset * times,
+						},
+					}
+				: item,
+		),
+	})),
+});
+
+/** A line drawn thinner than this, in the screen's px, is fainter than its color. */
+const LEAST_LINE = 1.1;
+/** How many times as much of its lines has to be seen for them to be drawn heavier than they are. */
+const WORTH_IT = 2;
+/** How many times as much is worth drawing them heavier still. */
+const CLEARLY_MORE = 1.2;
+/** The most of a picture that lines drawn heavier than they are may cover. */
+const MOST_COVERED = 0.7;
+
+/**
+ * Pictures side by side, or one, as they show the most where a part of them is drawn this small:
+ * as they are, or where their lines would be too thin to see, with all of them heavier. They're
+ * as many times heavier in each, so lines that are wider in one still are; and no heavier than
+ * leaves most of every one as it was: lines so close that they run into one would hide it.
+ */
+const madeToBeSeen = (lists: IDisplayList[], parts: IPicturePart[], size: ISize) => {
+	const middle = Math.floor(lists.length / 2);
+	const width = lineWidthOf(lists[middle]);
+	const drawnWidth = ((width ?? 0) * size.width) / (parts[middle].width * lists[middle].width);
+	if (width === null || drawnWidth >= LEAST_LINE || drawnWidth === 0) {
+		return lists;
+	}
+	const drawnOf = (all: IDisplayList[]) => all.map((list, i) => pixelsOf(list, parts[i], size));
+	const seenIn = (drawn: IPixels[]) => drawn.reduce((sum, one) => sum + edgesIn(one), 0);
+	const times = LEAST_LINE / drawnWidth;
+	const asTheyAre = drawnOf(lists);
+	const least = seenIn(asTheyAre) * WORTH_IT;
+	let best = { lists, seen: least / WORTH_IT };
+	for (const heavier of [Math.sqrt(times), times]) {
+		const made = lists.map((list) => withLines(list, heavier));
+		const drawn = drawnOf(made);
+		const seen = seenIn(drawn);
+		const isLeft = drawn.every((one, i) => changedShareOf(asTheyAre[i], one) <= MOST_COVERED);
+		if (isLeft && seen >= least && seen >= best.seen * CLEARLY_MORE) {
+			best = { lists: made, seen };
+		}
+	}
+	return best.lists;
 };
 
 /** How many times closer than the most of it that fits a part can be. */
@@ -173,7 +247,9 @@ export const makePiece = async (work: IPieceWork): Promise<IPiece> => {
 	const { picture } = work;
 	const list = listOf(isSheet(picture) ? sheetFor(picture, work) : madeSmaller(picture));
 	const part = work.part ?? partFor(list, work);
-	const image = await createImageBitmap(drawPart(list, part, work).canvas);
+	const onScreen = { width: work.width / PIECE_FINER, height: work.height / PIECE_FINER };
+	const [seen] = madeToBeSeen([list], [part], onScreen);
+	const image = await createImageBitmap(drawPart(seen, part, work).canvas);
 	return { image, part };
 };
 
@@ -197,9 +273,12 @@ const partsAlong = (
 	let best = { score: -1, parts: reads.map(() => WHOLE_PICTURE) };
 	for (const closer of closers) {
 		const window = { width: most.width / closer, height: most.height / closer };
+		// The slices keep near one place, or how far down a picture each is would look like the
+		// setting's own doing: bands from top to bottom would change color along it.
+		const near = isOnePlace ? undefined : reads[middle].partLike(window, false).at;
 		const tried = reads.map((read) => {
 			const kept = read.keptWhenSmaller((window.width * READ_WIDTH) / slice.width);
-			const { part, score } = read.partLike(window, isOnePlace);
+			const { part, score } = read.partLike(window, isOnePlace, near);
 			return { part, score: Math.min(kept / LEAST_KEPT, 1) * score };
 		});
 		const scores = tried.map((one) => one.score);
@@ -243,7 +322,7 @@ const drawTrack = ({ pictures, width, height, finer }: ITrackWork) => {
 	const ctx = canvas.getContext("2d");
 	/** Draws the slices side by side, and says whether they show what they claim. */
 	const drawSlices = (parts: IPicturePart[]) => {
-		const slices = lists.map((list, i) => {
+		const slices = madeToBeSeen(lists, parts, slice).map((list, i) => {
 			const from = Math.round((i * canvas.width) / count);
 			const to = Math.round(((i + 1) * canvas.width) / count) - (i < count - 1 ? GAP * finer : 0);
 			const size = { width: clamp(to - from, 1, canvas.width), height: canvas.height };
@@ -255,7 +334,9 @@ const drawTrack = ({ pictures, width, height, finer }: ITrackWork) => {
 		return claim === null || looksLikeMore(slices, claim);
 	};
 	const parts = areSheets ? lists.map(() => WHOLE_PICTURE) : partsAlong(lists, slice, isOnePlace);
-	if (!isTold(lists.map((list) => pixelsOf(list, parts[middle], slice)))) {
+	const samePlace = lists.map(() => parts[middle]);
+	const seen = madeToBeSeen(lists, samePlace, slice);
+	if (!isTold(seen.map((list) => pixelsOf(list, parts[middle], slice)))) {
 		return null;
 	}
 	// As much of the picture as fits says it where a closer look doesn't; if neither does, nothing.

@@ -3,6 +3,8 @@
  * a render of it, so it holds for any pattern without a word about its kind.
  */
 
+import type { TVec } from "#/lib/math";
+
 /** A render to read: red, green, blue and alpha for each pixel, as a canvas gives them. */
 export interface IPixels {
 	data: ArrayLike<number>;
@@ -32,15 +34,22 @@ export interface IPictureReader {
 	 * it only has to show them (`isFullest`), it's better the more there is well inside it, off its
 	 * edges, on a picture that's mostly bare; else it's to be as full as the whole and no fuller.
 	 * Its score goes from 0 to 1, and `covered` is how much of it, or of its inside where it's to be
-	 * the fullest, is anything but the picture's commonest color.
+	 * the fullest, is anything but the picture's commonest color. Where it is comes as shares of the
+	 * way across and down (`at`), which `near` takes: it's then taken from elsewhere only where
+	 * that's plainly more like the whole.
 	 */
 	partLike: (
 		window: { width: number; height: number },
 		isFullest: boolean,
-	) => { part: IPicturePart; score: number; covered: number };
+		near?: TVec,
+	) => { part: IPicturePart; score: number; covered: number; at: TVec };
 }
 
 const CHANNELS = [0, 1, 2];
+
+/** How much better a part has to be to be taken from farther off the middle, or off a place asked for. */
+const MIDDLE_PULL = 0.02;
+const NEAR_PULL = 0.25;
 
 /** How far a list of values spreads: its variance. */
 const spreadOf = (values: ArrayLike<number>) => {
@@ -130,12 +139,14 @@ export const readPicture = (pixels: IPixels): IPictureReader => {
 		return kept / whole;
 	};
 
-	const partLike: IPictureReader["partLike"] = (window, isFullest) => {
+	const partLike: IPictureReader["partLike"] = (window, isFullest, near) => {
+		const [nearX, nearY] = near ?? [0.5, 0.5];
+		const pull = near ? NEAR_PULL : MIDDLE_PULL;
 		const wide = Math.max(Math.round(window.width * across), 1);
 		const high = Math.max(Math.round(window.height * down), 1);
 		const [insetX, insetY] = isFullest ? [wide * INSET, high * INSET] : [0, 0];
 		const found = new Uint32Array(shares.length);
-		let best = { score: -1, covered: 0, x: 0, y: 0 };
+		let best: { score: number; covered: number; at: TVec } = { score: -1, covered: 0, at: [0, 0] };
 		for (let row = 0; row < PLACES; row++) {
 			for (let column = 0; column < PLACES; column++) {
 				const [atX, atY] = [column / (PLACES - 1), row / (PLACES - 1)];
@@ -160,19 +171,14 @@ export const readPicture = (pixels: IPixels): IPictureReader => {
 					score += (Math.sqrt(shares[bin]) / most) * like;
 				}
 				score *= isFullest ? 0.4 + 0.6 * Math.min(covered / FULL, 1) : 1;
-				score -= 0.02 * Math.hypot(atX - 0.5, atY - 0.5);
+				score -= pull * Math.hypot(atX - nearX, atY - nearY);
 				if (score > best.score) {
-					best = {
-						score,
-						covered,
-						x: (1 - window.width) * atX,
-						y: (1 - window.height) * atY,
-					};
+					best = { score, covered, at: [atX, atY] };
 				}
 			}
 		}
-		const { x, y, score, covered } = best;
-		return { part: { x, y, ...window }, score, covered };
+		const [x, y] = [(1 - window.width) * best.at[0], (1 - window.height) * best.at[1]];
+		return { part: { x, y, ...window }, ...best };
 	};
 
 	return { keptWhenSmaller, partLike };
@@ -247,8 +253,24 @@ const coveredIn = (seen: IPixels[]) => {
 	return bins.map((all) => all.filter((bin) => bin !== ground).length / all.length);
 };
 
+/** A pixel is another color once its channels are this far off, added up, of 255 each. */
+const ANOTHER_COLOR = 96;
+
+/** How much of a picture is another color in the other one, as large: 0 for none of it. */
+export const changedShareOf = (one: IPixels, other: IPixels) => {
+	let changed = 0;
+	for (let at = 0; at < one.data.length; at += 4) {
+		const away = CHANNELS.reduce(
+			(sum, channel) => sum + Math.abs(one.data[at + channel] - other.data[at + channel]),
+			0,
+		);
+		changed += away >= ANOTHER_COLOR ? 1 : 0;
+	}
+	return (changed * 4) / one.data.length;
+};
+
 /** How much a pixel differs from the next one, across and down, on the average. */
-const edgesIn = ({ data, width, height }: IPixels) => {
+export const edgesIn = ({ data, width, height }: IPixels) => {
 	let sum = 0;
 	for (let y = 1; y < height; y++) {
 		for (let x = 1; x < width; x++) {

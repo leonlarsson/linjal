@@ -43,7 +43,13 @@ export const TrackPicture = ({ settings, at, min, max, step, picture }: ITrackPi
 	const size = isNear && width > 0 ? { width, height: TRACK_HEIGHT } : null;
 	const image = useTrackPicture({ settings, at, min, max, step, picture, size });
 	return (
-		<span ref={element} className={styles.track} data-pictured={image ? "" : undefined}>
+		<span
+			ref={element}
+			className={styles.track}
+			data-pictured={image ? "" : undefined}
+			// The slider says its name and value: what's along it is for the eye alone.
+			aria-hidden="true"
+		>
 			{image && <ImageCanvas image={image} className={styles.picture} />}
 		</span>
 	);

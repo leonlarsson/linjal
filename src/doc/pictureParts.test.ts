@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { changeBetween, isOnlyNudged, isTold, looksLikeMore, readPicture } from "./pictureParts";
+import {
+	changeBetween,
+	changedShareOf,
+	isOnlyNudged,
+	isTold,
+	looksLikeMore,
+	readPicture,
+} from "./pictureParts";
 
 type TColor = [number, number, number];
 
@@ -49,6 +56,27 @@ describe("which part of a picture stands for it", () => {
 		const { covered } = half.partLike({ width: 0.25, height: 0.5 }, false);
 		expect(covered).toBeGreaterThan(0.15);
 		expect(covered).toBeLessThan(0.35);
+	});
+
+	it("keeps near a place it's given, unless somewhere else is plainly more like the whole", () => {
+		const window = { width: 0.25, height: 0.25 };
+		const even = readPicture(checksOf(4));
+		expect(even.partLike(window, false, [0, 1]).at).toEqual([0, 1]);
+		const spot = readPicture(pictureOf((x, y) => (x >= 90 && y < 15 ? WHITE : BLACK)));
+		const { part } = spot.partLike(window, true, [0, 1]);
+		// The spot is in it, three quarters of the way across and at the very top.
+		expect(part.x + part.width).toBeGreaterThan(0.75);
+		expect(part.y).toBeLessThan(0.25);
+	});
+});
+
+describe("changedShareOf", () => {
+	it("says how much of a picture became another color, and lets a shade pass", () => {
+		const half = pictureOf((x) => (x < WIDTH / 2 ? WHITE : BLACK));
+		const shaded = pictureOf(() => [20, 20, 20]);
+		const black = pictureOf(() => BLACK);
+		expect(changedShareOf(black, half)).toBe(0.5);
+		expect(changedShareOf(black, shaded)).toBe(0);
 	});
 });
 
