@@ -101,6 +101,16 @@
 	outline: 1px solid var(--bg);
 }
 
+/* Only the few nearest the pointer, and the one the keyboard is on. */
+.thing {
+	transition: opacity 160ms ease;
+}
+
+.grips .thing:not([data-near], [data-held], :focus-visible) {
+	opacity: 0;
+	pointer-events: none;
+}
+
 .grip:hover::before {
 	inset: 3px;
 	background: var(--surface-raised);
@@ -200,10 +210,16 @@
 	.thing:hover::before {
 		inset: 13px;
 	}
+
+	/* The one that was tapped, over a handle it lies near. */
+	.thing[data-near] {
+		z-index: 1;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.grips {
+	.grips,
+	.thing {
 		transition: none;
 	}
 }

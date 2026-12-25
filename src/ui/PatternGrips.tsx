@@ -1,5 +1,12 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	type PointerEvent,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { allPlacedOf } from "#/doc/finishSettings";
 import { unfinishedMarginOf } from "#/doc/finishSheet";
@@ -70,8 +77,11 @@ const SLOWLY = 0.1;
 const SNAP = 7;
 /** How long they stay once the pointer rests, in ms: then the pattern is looked at, alone. */
 const SHOWN_MS = 2200;
-/** With more things than this on the picture, they're only taken hold of by Place on picture. */
-const MOST_THINGS = 16;
+/** How many of the things on the picture show a ring: those nearest the pointer. */
+const NEAR_THINGS = 5;
+/** How near a thing a finger taps to pick it, and how far it may slip meanwhile, in px. */
+const TAP_REACH = 32;
+const TAP_SLIP = 8;
 
 const degreesOf = (way: TVec) => radToDeg(angleOf(way));
 const wayOf = (degrees: number): TVec => rotate([1, 0], degToRad(degrees));
@@ -81,12 +91,10 @@ const keyOf = ({ listId, id }: IPlaced) => `${listId} ${id}`;
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 /** The things on a picture to take hold of: all that's placed on it, but for what lies all over. */
-const thingsOn = (settings: TPatternSettings, picture: ISize) => {
-	const things = allPlacedOf(settings, picture).flatMap((list) =>
+const thingsOn = (settings: TPatternSettings, picture: ISize) =>
+	allPlacedOf(settings, picture).flatMap((list) =>
 		list.items.filter((item) => !item.isEverywhere).map((item) => ({ list, item })),
 	);
-	return things.length > MOST_THINGS ? [] : things;
-};
 
 /** What the pointer holds, how it was as it was pressed, and how far it's been dragged since. */
 interface IHeld {
@@ -226,6 +234,47 @@ export const PatternGrips = ({
 	};
 	const reach = pulled ?? restingReach();
 
+	// However many things there are, only the few nearest the pointer have a ring, and under a
+	// finger only the one picked by a tap: they neither crowd the picture nor catch a press that's
+	// meant to move it. Written straight to the page too, for the press that comes right after.
+	const [pickedKey, setPickedKey] = useState<string | null>(null);
+	const pointer = useRef<TVec | null>(null);
+	const places = things
+		.map(({ list, item }) => ({
+			placed: { listId: list.id, id: item.id },
+			at: placeOf(standOf(list, item), list),
+		}))
+		.filter(({ at: [x, y] }) => x >= 0 && y >= 0 && x <= room.width && y <= room.height);
+	const nearestTo = ([x, y]: TVec) =>
+		places
+			.map((one) => ({ ...one, far: Math.hypot(one.at[0] - x, one.at[1] - y) }))
+			.sort((a, b) => a.far - b.far);
+	const showNear = () => {
+		if (held.current) {
+			return;
+		}
+		const near = isCoarse
+			? [pickedKey]
+			: nearestTo(pointer.current ?? pivot)
+					.slice(0, NEAR_THINGS)
+					.map(({ placed }) => keyOf(placed));
+		for (const thing of grips.current?.querySelectorAll<HTMLElement>(`.${styles.thing}`) ?? []) {
+			thing.toggleAttribute("data-near", near.includes(thing.dataset.grip ?? ""));
+		}
+	};
+	useLayoutEffect(showNear);
+	/** A finger tapped the picture: what's there is picked, or nothing is any more. */
+	const tap = (at: TVec) => {
+		const [nearest] = nearestTo(at);
+		const placed = nearest?.far <= TAP_REACH ? nearest.placed : null;
+		setPickedKey(placed && keyOf(placed));
+		if (placed) {
+			onPick(placed.listId, placed.id);
+		}
+	};
+	const reached = useRef({ showNear, tap });
+	reached.current = { showNear, tap };
+
 	// Shown by the pointer moving anywhere over the picture's room, not only over a grip; written
 	// straight to the page, so a press that comes right after finds the grip it's on.
 	useEffect(() => {
@@ -257,6 +306,32 @@ export const PatternGrips = ({
 		};
 		// Just switched on, they say so.
 		wake();
+		const placeIn = ({ clientX, clientY }: globalThis.PointerEvent): TVec => {
+			const { left, top } = all.getBoundingClientRect();
+			return [clientX - left, clientY - top];
+		};
+		const near = (event: globalThis.PointerEvent) => {
+			pointer.current = placeIn(event);
+			reached.current.showNear();
+		};
+		// One finger that's put down on the picture and lifted where it was has tapped it.
+		let tapped: TVec | null = null;
+		const land = (event: globalThis.PointerEvent) => {
+			near(event);
+			const isOnGrip = all.contains(event.target as Element);
+			tapped =
+				event.pointerType === "touch" && event.isPrimary && !isOnGrip ? placeIn(event) : null;
+		};
+		const lift = (event: globalThis.PointerEvent) => {
+			const at = placeIn(event);
+			if (tapped && Math.hypot(at[0] - tapped[0], at[1] - tapped[1]) < TAP_SLIP) {
+				reached.current.tap(at);
+			}
+			tapped = null;
+		};
+		const miss = () => {
+			tapped = null;
+		};
 		// Tabbed to or worked by the arrow keys, they're there for as long as the keyboard is on one.
 		const onFocusIn = ({ target }: FocusEvent) => {
 			if ((target as Element).matches(":focus-visible")) {
@@ -267,14 +342,22 @@ export const PatternGrips = ({
 		all.addEventListener("focusin", onFocusIn);
 		all.addEventListener("focusout", onFocusOut);
 		around.addEventListener("pointermove", wake);
+		around.addEventListener("pointermove", near);
 		around.addEventListener("pointerdown", wake);
+		around.addEventListener("pointerdown", land);
+		around.addEventListener("pointerup", lift);
+		around.addEventListener("pointercancel", miss);
 		around.addEventListener("pointerleave", leave);
 		return () => {
 			clearTimeout(resting);
 			all.removeEventListener("focusin", onFocusIn);
 			all.removeEventListener("focusout", onFocusOut);
 			around.removeEventListener("pointermove", wake);
+			around.removeEventListener("pointermove", near);
 			around.removeEventListener("pointerdown", wake);
+			around.removeEventListener("pointerdown", land);
+			around.removeEventListener("pointerup", lift);
+			around.removeEventListener("pointercancel", miss);
 			around.removeEventListener("pointerleave", leave);
 		};
 	}, []);
@@ -398,6 +481,7 @@ export const PatternGrips = ({
 		if (copied) {
 			now.placed = { ...now.placed, id: copied.id };
 			setHolding({ what: "thing", key: keyOf(now.placed) });
+			setPickedKey(keyOf(now.placed));
 			onPick(now.placed.listId, copied.id);
 		}
 		moveThing(copied?.settings ?? settings, now.placed, at);
