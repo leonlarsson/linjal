@@ -63,6 +63,9 @@ export const FIRST_PATTERNS: { kind: TPatternKind; seed: number }[] = [
 	{ kind: "engraving", seed: 14 },
 ];
 
+/** The size they were picked across, which the page opens with. */
+export const FIRST_SIZE = { width: 1920, height: 1080 };
+
 /** The link version they were picked at: thrown from its kinds and colors, they stay as picked. */
 const PICKED_AS_OF = 4;
 

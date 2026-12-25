@@ -1,6 +1,7 @@
 import { createFileRoute, redirect, useMatch } from "@tanstack/react-router";
 
 import { PATTERN_ARRIVAL_SCRIPT } from "#/lib/patternArrival";
+import { PatternErrorScreen } from "#/ui/PatternErrorScreen";
 import { PatternsHome } from "#/ui/patternsHome/PatternsHome";
 
 // The patterns' start page, which has two addresses: `/patterns`, and `/patterns/examples` with all
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/_patterns")({
 	shouldReload: ({ cause }) => cause !== "stay",
 	head: () => ({ scripts: [{ children: PATTERN_ARRIVAL_SCRIPT }] }),
 	component: PatternsRoute,
+	errorComponent: PatternErrorScreen,
 });
 
 function PatternsRoute() {

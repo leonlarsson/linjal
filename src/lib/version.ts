@@ -35,10 +35,24 @@ export const versionWords = ({ commit, committedAt }: IAppVersion) => {
 	return `${date.format(committedAt * 1000)} (${short})`;
 };
 
+/** Something that broke by itself, for whoever reads the report. */
+export interface IBreakage {
+	/** Which page it was, as its route's name: never an address, which may hold someone's link. */
+	page: string;
+	/** What the error said. */
+	message: string;
+}
+
+/** An error's words are cut here: a few say which it is, and an address has only so much room. */
+const MOST_LETTERS = 300;
+
 /** A new issue about something broken, with the version already in it for whoever reads it. */
-export const reportUrlOf = (version: IAppVersion | null) => {
+export const reportUrlOf = (version: IAppVersion | null, broken?: IBreakage) => {
 	const url = new URL(`${APP_REPO_URL}/issues/new`);
 	const lines = ["What were you trying to do, and what happened?", "", ""];
+	if (broken) {
+		lines.push(`Page: ${broken.page}`, `Error: ${broken.message.slice(0, MOST_LETTERS)}`);
+	}
 	if (version) {
 		lines.push(`Version: ${versionWords(version)}`);
 	}
