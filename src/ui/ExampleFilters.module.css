@@ -1,0 +1,51 @@
+/* The filters in one row, the search at its end. */
+.filters {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 8px 16px;
+	padding-bottom: 12px;
+}
+
+.families {
+	flex: 0 1 auto;
+	min-width: 0;
+}
+
+.motions {
+	flex: none;
+}
+
+.search {
+	flex: 0 1 280px;
+	min-width: 0;
+	margin-left: auto;
+}
+
+.none {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	padding: 64px 0;
+}
+
+/* A narrow window: the families over the rest. */
+@media (max-width: 900px) {
+	.filters {
+		flex-wrap: wrap;
+	}
+
+	.families {
+		flex-basis: 100%;
+	}
+
+	.motions {
+		flex: none;
+	}
+
+	.search {
+		flex: 1 1 150px;
+		margin-left: 0;
+	}
+}

@@ -2002,8 +2002,8 @@ test("hotspots are placed, moved and removed on the picture itself", async ({ pa
 	};
 	await page.getByText("All", { exact: true }).last().click();
 	const canvas = page.getByLabel("The pattern", { exact: true });
-	// Out of the mode, a click on the picture adds nothing.
-	await canvas.click();
+	// Out of the mode, a click on the picture adds nothing. (Its middle has a handle of its own.)
+	await canvas.click({ position: { x: 40, y: 40 } });
 	await page.getByRole("button", { name: "Place on picture" }).click();
 	await expect(page.getByText("Click the picture to add a hotspot")).toBeVisible();
 	const middle = async () => {
@@ -2233,7 +2233,7 @@ test("shapes are placed in One line by a click, sized and dragged there, and Rem
 	await expect.poll(async () => (await shapes()).length).toBe(2);
 	const kept = await shapes();
 	await page.keyboard.press("Escape");
-	await expect(placed).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /^Done placing/ })).toHaveCount(0);
 	await page.getByRole("button", { name: "Remix", exact: true }).click();
 	await expect.poll(shapes).toEqual(kept);
 	await page.getByRole("button", { name: "Remove star 2" }).click();
@@ -2456,7 +2456,7 @@ test("a ball is put in an Engraving on the picture and dragged there, stays when
 	await expect.poll(async () => (await placed())[0][0]).toBeLessThan(added[0] - 0.05);
 	const [dragged] = await placed();
 	await page.keyboard.press("Escape");
-	await expect(handle).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /^Done placing/ })).toHaveCount(0);
 	await page.getByRole("button", { name: /^Shuffle/ }).click();
 	await expect.poll(async () => (await placed())[0]).toEqual(dragged);
 	const undo = page.getByRole("button", { name: "Undo", exact: true });
@@ -2905,7 +2905,7 @@ test("each page says what it is to search engines and link previews", async ({ p
 		const shared = await (await request.get(`${path}nothing-here`)).text();
 		expect(shared).toContain('<meta name="robots" content="noindex, nofollow"/>');
 		expect(shared).toMatch(
-			/<meta property="og:image" content="https:\/\/linjal\.app\/og[^"]*\.png"\/>/,
+			/<meta property="og:image" content="https:\/\/linjal\.app\/og[^"]*\.(png|jpg)"\/>/,
 		);
 	}
 
@@ -3549,8 +3549,7 @@ test("/mönster, the patterns page in Swedish, goes on to /patterns with any pat
 	page,
 }) => {
 	await page.goto("/mönster");
-	await onCleanPatternsPage(page);
-	await expect(page.getByRole("heading", { name: "Patterns" })).toBeAttached();
+	await expect(page).toHaveURL(/\/patterns$/);
 	const shared = Buffer.from(
 		JSON.stringify({ pattern: { kind: "stripes", seed: 5, colors: ["#101820", "#f2aa4c"] } }),
 	).toString("base64url");
@@ -3819,7 +3818,7 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 	await expect(visitor.getByRole("button", { name: "Randomize" })).toHaveCount(0);
 	expect(await visitorsLink()).toBe("");
 	await visitor.getByRole("button", { name: "Edit a copy" }).click();
-	await expect(visitor).toHaveURL(/\/patterns$/);
+	await expect(visitor).toHaveURL(/\/patterns\/edit$/);
 	await expect.poll(visitorsLink).toBe(before);
 	await expect(visitor.getByRole("button", { name: "Back to link" })).toBeDisabled();
 	await other.close();

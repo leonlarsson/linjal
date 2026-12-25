@@ -26,6 +26,9 @@ interface ISize {
 	height: number;
 }
 
+/** What's asked of a finger that lands. */
+export type TFinger = Pick<PointerEvent, "pointerId" | "pointerType" | "clientX" | "clientY">;
+
 const FITTED: IPictureView = { zoom: null, x: 0, y: 0 };
 
 const ZOOM_STEP = 1.25;
@@ -150,7 +153,7 @@ export const usePictureView = (
 	/** Two fingers: as they were, and where the picture was, when the second landed. */
 	const pinch = useRef<IPinchStart | null>(null);
 	/** Hears of a finger landing: true when it's one of a pinch, and does nothing else. */
-	const landed = (event: ReactPointerEvent) => {
+	const landed = (event: TFinger) => {
 		if (event.pointerType !== "touch" || isStill) {
 			return false;
 		}
@@ -163,6 +166,19 @@ export const usePictureView = (
 			};
 		}
 		return pinch.current !== null;
+	};
+	/**
+	 * For a stage with more than the picture on it: hears of every finger, whatever it's on, before
+	 * what it's on does, so one on a handle is part of a pinch too.
+	 */
+	const onStage = {
+		onPointerMoveCapture: (event: ReactPointerEvent) => {
+			if (fingers.current.has(event.pointerId)) {
+				fingers.current.set(event.pointerId, placeOf(event));
+			}
+		},
+		onPointerUpCapture: ({ pointerId }: ReactPointerEvent) => fingers.current.delete(pointerId),
+		onPointerCancelCapture: ({ pointerId }: ReactPointerEvent) => fingers.current.delete(pointerId),
 	};
 	/** Hears of the pointer moving: true while it's a pinch, which zooms and moves the picture. */
 	const pinched = (event: ReactPointerEvent) => {
@@ -201,6 +217,6 @@ export const usePictureView = (
 		zoomIn,
 		zoomOut,
 		fit,
-		fingers: { landed, pinched, lifted },
+		fingers: { landed, pinched, lifted, onStage, ids: () => [...fingers.current.keys()] },
 	};
 };

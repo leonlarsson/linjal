@@ -1,4 +1,3 @@
-import { thrownFrom } from "#/doc/patternHolds";
 import { motionAfterThrow, STILL, settingsAt, withSettingsEdit } from "#/doc/patternMotion";
 import { type IPageThrow, PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import {
@@ -11,9 +10,9 @@ import {
 	type TPatternKind,
 } from "#/doc/patterns";
 
-import { heldNow, newThrow } from "./patternChoices";
 import { type IPatternPicture, pictureAcross } from "./patternLink";
 import type { TPatternSettings } from "./patterns";
+import { thrownApart } from "./randomize";
 
 /**
  * What the patterns' start page shows and does (`ui/patternsHome/`). Every picture on it that
@@ -25,18 +24,6 @@ import type { TPatternSettings } from "./patterns";
 interface IPickedPattern extends Omit<IPageThrow, "settings"> {
 	kind: TPatternKind;
 }
-
-/** What someone with no pattern here yet is shown first, to work on right there. */
-export const OFFERED: IPickedPattern = { kind: "isometricCity", seed: 33, asOf: 15 };
-
-let offered: IPatternPicture | null = null;
-
-/** The same one each time it's asked for. */
-export const offeredPicture = (): IPatternPicture => {
-	const { seed, kind, asOf } = OFFERED;
-	offered ??= pictureAcross(randomPattern(seed, kind, asOf), { width: 1920, height: 1080 });
-	return offered;
-};
 
 /** The kinds shown before the rest, each by a throw that's its picture. */
 export const FIRST_KINDS: IPickedPattern[] = [
@@ -129,13 +116,16 @@ export const withColorSet = (picture: IPatternPicture, set: IColorSet): IPattern
 	return { ...picture, ...withSettingsEdit(settings, motion, shown, next, 0) };
 };
 
-/** Another pattern in its place, as the generator's Randomize throws one: what's held stays. */
+/**
+ * Another pattern in its place, as the generator's Randomize gives one: what's held stays, and
+ * none of the last few kinds or sets of colors comes again.
+ */
 export const randomized = (picture: IPatternPicture): IPatternPicture => {
 	const { settings, grid, width, height, motion = STILL } = picture;
 	if (grid.enabled) {
 		return { ...picture, grid: { ...grid, seed: grid.seed + 1, ownTiles: {} } };
 	}
-	const thrown = thrownFrom(settings, newThrow(), heldNow(), false, { width, height });
+	const thrown = thrownApart(settings, { width, height });
 	return motion.tracks.length === 0
 		? { ...picture, settings: thrown }
 		: {

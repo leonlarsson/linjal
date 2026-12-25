@@ -1,0 +1,54 @@
+{
+	"name": "Backbeat",
+	"note": "Hits begin on a hard edge and tear as they die away. The line that sweeps over them keeps the time, and at the end of the loop the bar is whole.",
+	"v": 16,
+	"pattern": {
+		"kind": "spectrogram",
+		"seed": 9,
+		"size": 4,
+		"colors": [
+			"#0a0406",
+			"#4d0d1f",
+			"#c2262e",
+			"#ff8a2b",
+			"#fff3b0"
+		],
+		"variant": "drums",
+		"spectrogram": {
+			"tailLength": 0.03,
+			"noiseStrength": 0.1,
+			"sweeps": [
+				{
+					"id": "s1",
+					"at": 0,
+					"fade": 0.5,
+					"strength": 0.8
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 8,
+		"tracks": [
+			{
+				"property": "spectrogram.sweeps.s1.at",
+				"keys": [
+					{
+						"id": "spectrogram.sweeps.s1.at-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "spectrogram.sweeps.s1.at-1",
+						"time": 8,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

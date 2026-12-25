@@ -661,6 +661,42 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(15, [22, 30, 14, 1]),
 		related: ["sashiko", "weave", "pixelLand"],
 	},
+	spectrogram: {
+		slug: "spectrogram",
+		word: "Spectrogram",
+		paragraphs: [
+			"Sound as a picture, time across and pitch upward: voices with their glowing echoes, birdsong, whales, drums, strings and a radio dial.",
+		],
+		examples: [
+			{ id: "aria" },
+			{ id: "fathoms" },
+			{ id: "field-notes" },
+			{ id: "backbeat" },
+			{ id: "adagio" },
+			{ id: "shortwave" },
+		],
+		throws: thrownAsOf(16, [8, 10, 5]),
+		related: ["heatmap", "ridgelines", "dither"],
+	},
+	scanlines: {
+		slug: "scanlines",
+		word: "Scanlines",
+		paragraphs: [
+			"An old tube screen seen from close by: upright strokes of light in rows, a sunset or a town from afar and nothing but color up close.",
+		],
+		examples: [
+			{ id: "crossing" },
+			{ id: "night-shift" },
+			{ id: "off-the-air" },
+			{ id: "whirlpool" },
+			{ id: "last-train" },
+			{ id: "long-distance" },
+			{ id: "sweetheart" },
+			{ id: "lookout" },
+		],
+		throws: thrownAsOf(17, [46, 57, 56, 60]),
+		related: ["dither", "pixelLand", "dots", "heatmap"],
+	},
 };
 
 /** The kinds, in the order their pages are listed in. */

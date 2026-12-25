@@ -4,18 +4,20 @@ import { FINISH_LOOKS, lookOfFinishes } from "#/doc/finishLooks";
 import { finishNameOf, type IFinishColor } from "#/doc/finishSettings";
 import type { TFinish, TFinishKind } from "#/doc/schema";
 import type { TPatternSettings } from "#/editor/patterns";
-import { NO_LOOK, useLookPictures } from "#/render/useLookPictures";
+import { NO_LOOK, OWN_LOOK, useLookPictures } from "#/render/useLookPictures";
 
 import { ImageCanvas } from "./ImageCanvas";
 import { ColorField, Icon, type TIconName, Tooltip } from "./kit";
 
 import styles from "./PatternFinishes.module.css";
 
-/** A pattern's finishes in a few words: the look they are, or what they are, or None. */
+const namesOf = (finishes: TFinish[]) => finishes.map(finishNameOf).join(", ");
+
+/** A pattern's finishes in a few words, as their tile is named: a look, Custom and what's in it, or None. */
 export const finishSummaryOf = (finishes: TFinish[]) =>
 	finishes.length === 0
 		? "None"
-		: (lookOfFinishes(finishes)?.name ?? finishes.map(finishNameOf).join(", "));
+		: (lookOfFinishes(finishes)?.name ?? `Custom (${namesOf(finishes)})`);
 
 interface IFinishLooksProps {
 	/** The pattern at rest, which each look is shown on. */
@@ -24,12 +26,20 @@ interface IFinishLooksProps {
 	onChange: (finishes: TFinish[]) => void;
 }
 
-/** The looks as small pictures of the pattern in hand: a click gives it that one's finishes. */
+/**
+ * The looks as small pictures of the pattern in hand: a click gives it that one's finishes. Those
+ * that are no look's have a tile of their own after None, so what's on is always marked.
+ */
 export const FinishLooks = ({ settings, pictureSize, onChange }: IFinishLooksProps) => {
-	const pictures = useLookPictures(settings, pictureSize);
-	const inUse = settings.finishes.length === 0 ? NO_LOOK : lookOfFinishes(settings.finishes)?.id;
+	const { finishes: given } = settings;
+	const inUse = given.length === 0 ? NO_LOOK : (lookOfFinishes(given)?.id ?? OWN_LOOK);
+	const isOwn = inUse === OWN_LOOK;
+	const pictures = useLookPictures(settings, pictureSize, isOwn ? given : null);
 	const all = [
 		{ id: NO_LOOK, name: "None", hint: "The pattern as it is.", finishes: [] },
+		...(isOwn
+			? [{ id: OWN_LOOK, name: "Custom", hint: `Set by hand: ${namesOf(given)}.`, finishes: given }]
+			: []),
 		...FINISH_LOOKS,
 	];
 	return (
@@ -60,6 +70,7 @@ const KIND_ICONS: Record<TFinishKind, TIconName> = {
 	light: "sun",
 	wear: "eraser",
 	folds: "folds",
+	screen: "screen",
 };
 
 /** What a finish does, as its row's small picture. */

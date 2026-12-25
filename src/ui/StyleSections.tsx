@@ -1,7 +1,16 @@
 import type { ReactNode } from "react";
 
 import { mainColorOf } from "#/doc/paint";
-import type { TDots, TGlow, TKeyValue, TPaint, TStamps, TStroke } from "#/doc/schema";
+import {
+	MOST_PILL_STRETCH,
+	PILL_STRETCH,
+	type TDots,
+	type TGlow,
+	type TKeyValue,
+	type TPaint,
+	type TStamps,
+	type TStroke,
+} from "#/doc/schema";
 import { profileIdOf, type TWidthStop, WIDTH_PROFILES } from "#/doc/widthProfile";
 import { useEditor } from "#/editor/store";
 
@@ -409,10 +418,14 @@ export const DotsSection = ({ target }: ILookSectionProps) => {
 					{ value: "square", label: "Square" },
 					{ value: "diamond", label: "Diamond" },
 					{ value: "cross", label: "Cross" },
+					{ value: "pill", label: "Pill" },
 				]}
 				onChange={(shape) =>
 					target.change((look) => {
 						look.dots.shape = shape;
+						if (shape === "pill") {
+							look.dots.stretch ??= PILL_STRETCH;
+						}
 					}, "dots-shape")
 				}
 			/>
@@ -426,6 +439,23 @@ export const DotsSection = ({ target }: ILookSectionProps) => {
 				disabled={!dots.enabled}
 				action={keyButton(target, "dots.size", "dot size")}
 				onChange={(size) => target.set("dots.size", size)}
+			/>
+
+			<SliderField
+				label="Length"
+				hint={
+					dots.shape === "pill"
+						? "How many times as tall as wide each dot is"
+						: "Only pills are taller than they're wide"
+				}
+				value={dots.stretch ?? PILL_STRETCH}
+				min={0.1}
+				max={MOST_PILL_STRETCH}
+				sliderMax={20}
+				step={0.1}
+				disabled={!dots.enabled || dots.shape !== "pill"}
+				action={keyButton(target, "dots.stretch", "dot length")}
+				onChange={(stretch) => target.set("dots.stretch", stretch)}
 			/>
 
 			<ColorField

@@ -41,10 +41,10 @@ export interface IPlacingOnPicture {
 }
 
 /** How far one press of an arrow key moves a handle, as a share of what's inside the margin. */
-const KEY_STEP = 0.005;
+export const KEY_STEP = 0.005;
 
 /** How far a handle is dragged, in px, before it moves: a click only picks it. */
-const DRAG_START = 3;
+export const DRAG_START = 3;
 
 /** How near a handle a press takes it, in px, where several lie so close that they cover each other. */
 const HANDLE_REACH = 12;
@@ -145,7 +145,7 @@ export const shareInPicture = (
 };
 
 /** What an item is called on the picture: with its number in the list, unless it's the only one. */
-const calledOf = (list: IPlacedList, item: IPlacedItem) => {
+export const calledOf = (list: IPlacedList, item: IPlacedItem) => {
 	const name = item.name ?? list.name;
 	const isAlone = list.items.filter((one) => (one.name ?? list.name) === name).length === 1;
 	return isAlone ? name : `${name} ${list.items.indexOf(item) + 1}`;

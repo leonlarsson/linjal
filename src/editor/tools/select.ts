@@ -40,7 +40,7 @@ import { changeText } from "../text";
 import { boxWidthAt, textBoxHandleOf } from "../textBoxHandle";
 import { clearOverlay, setOverlay, toolOverlay } from "../toolOverlay";
 
-import { lineUnder, pickableAt, sceneNow } from "./shared";
+import { isInDoc, lineUnder, pickableAt, sceneNow } from "./shared";
 import { editText } from "./text";
 import type { IPointer, ITool } from "./types";
 
@@ -561,7 +561,7 @@ const onDown = (pointer: IPointer) => {
 		// Double click on a group: into it, with what's under the pointer in there selected.
 		state.enterGroup(unit.groupId);
 		const within = unitOf(state.doc, hit.base, unit.groupId);
-		state.select({ ...NO_SELECTION, shapeIds: within?.shapeIds ?? [id] });
+		state.select({ ...NO_SELECTION, shapeIds: (within?.shapeIds ?? [id]).filter(isInDoc) });
 		drag = null;
 		return;
 	}
@@ -580,18 +580,17 @@ const onDown = (pointer: IPointer) => {
 		return;
 	}
 	const isSelected = state.selection.shapeIds.includes(id);
+	const together = pointer.mod && isInDoc(id) ? [id] : unit.shapeIds;
 	if (pointer.shift) {
-		const group = pointer.mod ? [id] : unit.shapeIds;
 		state.select({
 			...NO_SELECTION,
 			shapeIds: isSelected
-				? state.selection.shapeIds.filter((other) => !group.includes(other))
-				: [...new Set([...state.selection.shapeIds, ...group])],
+				? state.selection.shapeIds.filter((other) => !together.includes(other))
+				: [...new Set([...state.selection.shapeIds, ...together])],
 		});
 		drag = null;
 		return;
 	}
-	const together = pointer.mod ? [id] : unit.shapeIds;
 	// With Alt, a selected shape under the pointer stays selected though another covers it.
 	const keeps =
 		isSelected ||
@@ -880,9 +879,11 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 			drag.hasMoved = true;
 			const entered = enteredGroupOf(state);
 			const scene = sceneNow();
+			const ids = new Set(state.doc.shapes.map((shape) => shape.id));
 			const boxed = scene.shapes
 				.filter(
 					(posed) =>
+						ids.has(posed.base.id) &&
 						!posed.base.isHidden &&
 						!posed.base.isLocked &&
 						(entered === null || unitOf(state.doc, posed.base, entered) !== null) &&

@@ -1,0 +1,77 @@
+{
+	"name": "Whirlpool",
+	"note": "Violet arms are red and blue strokes with no green between them, so the red middle is the same screen with one color fewer. The cells step half a row, which keeps the curves smooth.",
+	"v": 17,
+	"pattern": {
+		"kind": "scanlines",
+		"variant": "slot",
+		"size": 40,
+		"colors": [
+			"#040406",
+			"#ff2a1c",
+			"#34f56e",
+			"#2430ff"
+		],
+		"seed": 453,
+		"scanlines": {
+			"dealsPictures": false,
+			"pictures": [
+				{
+					"id": "p1",
+					"picture": "spiral",
+					"size": 1.278,
+					"count": 3,
+					"inks": [
+						1,
+						3
+					]
+				},
+				{
+					"id": "p2",
+					"picture": "ball",
+					"size": 0.383,
+					"inks": [
+						1
+					]
+				}
+			],
+			"cellWidth": 0.4,
+			"stagger": 1,
+			"fringeDrop": 0.08,
+			"strokeWidth": 1.1,
+			"strokeLength": 0.95,
+			"heat": 0.25,
+			"halo": 0.26,
+			"screenGlow": 0.03,
+			"brightness": -0.05,
+			"contrast": 0.53,
+			"softness": 1,
+			"bulge": 0.55,
+			"edgeFade": 0.15
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -104,6 +104,12 @@ describe("undo on the patterns page", () => {
 		});
 	});
 
+	it("takes all that one drag on the picture changes as one step", () => {
+		const held = { ...drag(1), isOneStep: true };
+		const pulled = changedBy([{ size: 60 }, held], [{ angle: 20 }, held], [{ size: 70 }, held]);
+		expect(pulled.past).toEqual([START]);
+	});
+
 	it("takes no step where nothing changed, and keeps so many", () => {
 		const same = changedBy([{ size: START.settings.size }, click(1)]);
 		expect(same.past).toEqual([]);

@@ -2,14 +2,15 @@
 /**
  * Writes the pictures links are previewed with, 1200 × 630:
  *
- * - public/og-patterns.jpg for the patterns' start page: its name beside its own ready-made pictures
- *   (`scripts/bake-start-page.mjs` makes those);
+ * - public/og-patterns.jpg for the patterns' start page: its name beside a city and the page's own
+ *   ready-made pictures of its kinds (`scripts/bake-start-page.mjs` makes those);
  * - public/og-overprint.jpg for the overprint page: its name beside three of its prints, and with it
  *   src/ui/overprint/offered.webp, the print it opens on, which the server sends;
  * - public/og-patterns/<slug>.jpg for the page about each kind: its name beside the example the page
  *   opens with, or over one of the preview's own (`doc/patternPages.ts` has all three);
  * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
- *   opens, with its name in a corner.
+ *   opens, with its name in a corner, and with it public/example-tiles/<id>.webp, the same picture
+ *   small and without the name, which the patterns' start page shows on a phone or a tablet.
  *
  * Pages missing from public/sitemap.xml are added to it, and what's there of an example that's gone
  * is taken out.
@@ -41,6 +42,9 @@ const OVERPRINT_OUT = `${ROOT}public/og-overprint.jpg`;
 const OVERPRINT_STILL_OUT = `${ROOT}src/ui/overprint/offered.webp`;
 const START_PAGE_PICTURES = `${ROOT}src/ui/patternsHome/pictures/`;
 const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
+const TILES_OUT = `${ROOT}public/example-tiles/`;
+/** An example's small picture: what's of its preview above the name, as sharp as a phone shows it. */
+const TILE = { width: 560, height: 315, left: 120, across: 960, quality: 0.6 };
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 const SIZE = { width: 1200, height: 630 };
 /** What examples are made at. */
@@ -129,7 +133,10 @@ const fitName = (card, most = 430) =>
 		title.style.fontSize = `${Math.min(88, (88 * widest) / title.offsetWidth)}px`;
 	}, most);
 
-/** On the start page's card, beside the large one: kinds as unlike each other as they come. */
+/** The large one on the start page's card, by its throw. */
+const LARGE_ON_CARD = { kind: "isometricCity", seed: 33, asOf: 15 };
+
+/** Beside it: kinds as unlike each other as they come. */
 const KINDS_ON_CARD = [
 	"nuIndustrial",
 	"contours",
@@ -147,15 +154,15 @@ const readyMade = (path) =>
 	`data:image/webp;base64,${readFileSync(`${START_PAGE_PICTURES}${path}.webp`).toString("base64")}`;
 
 /** The start page's card: its name, and the pictures it opens with side by side up to the edges. */
-const startPageCardOf = ({ app, offered }) => `<!doctype html>
+const startPageCardOf = ({ app, large }) => `<!doctype html>
 <style>
 	${WORDS}
 	.tiles { position: absolute; top: 0; right: 0; bottom: 0; left: 500px; display: grid; grid-template: repeat(4, 1fr) / repeat(3, 1fr); gap: 8px; }
 	.tiles img { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
 	.tiles img:first-child { grid-area: 1 / 1 / 3 / 3; object-position: 78% 50%; }
 </style>
-<div class="tiles">${[`offered/${offered}`, ...KINDS_ON_CARD.map((kind) => `kinds/${kind}`)]
-	.map((path) => `<img src="${readyMade(path)}">`)
+<div class="tiles">${[large, ...KINDS_ON_CARD.map((kind) => readyMade(`kinds/${kind}`))]
+	.map((src) => `<img src="${src}">`)
 	.join("")}</div>
 ${wordsOf({ app, under: "", word: "Pattern<br>generator", line: "An infinite art<br>machine, free" })}`;
 
@@ -239,6 +246,24 @@ const drawnIn = (app, id, { scale, height, at }) =>
 		{ id, scale, height, at },
 	);
 
+/** An example's small picture, made of its preview. */
+const saveTile = async (card, id) => {
+	const preview = readFileSync(`${EXAMPLES_OUT}${id}.jpg`).toString("base64");
+	const small = await card.evaluate(
+		async ({ from, width, height, left, across, quality }) => {
+			const image = Object.assign(new Image(), { src: from });
+			await image.decode();
+			const canvas = Object.assign(document.createElement("canvas"), { width, height });
+			const context = canvas.getContext("2d");
+			context.imageSmoothingQuality = "high";
+			context.drawImage(image, left, 0, across, (across * height) / width, 0, 0, width, height);
+			return canvas.toDataURL("image/webp", quality);
+		},
+		{ from: `data:image/jpeg;base64,${preview}`, ...TILE },
+	);
+	writeFileSync(`${TILES_OUT}${id}.webp`, Buffer.from(small.split(",")[1], "base64"));
+};
+
 /** The card as a file, at the first of these that's small enough, or the last. */
 const savedAt = async (card, tries, file) => {
 	let bytes;
@@ -258,18 +283,16 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
 	const app = await browser.newPage();
 	await app.goto(`${baseURL}/patterns`);
-	const { name, url, offered, pages, examples } = await app.evaluate(async () => {
+	const { name, url, pages, examples } = await app.evaluate(async () => {
 		const { APP_NAME, APP_URL } = await import("/src/lib/app.ts");
 		const { PATTERN_KIND_PAGES } = await import("/src/doc/patternPages.ts");
 		const { patternKindOf } = await import("/src/doc/patterns.ts");
 		const { openingOfKind, ownPreviewOfKind } = await import("/src/editor/kindShowcase.ts");
 		const { PATTERN_EXAMPLES } = await import("/src/editor/patternExamples.ts");
 		const { shownFromOf } = await import("/src/editor/exampleLinks.ts");
-		const { OFFERED } = await import("/src/editor/patternsHome.ts");
 		return {
 			name: APP_NAME,
 			url: APP_URL,
-			offered: OFFERED.kind,
 			pages: Object.entries(PATTERN_KIND_PAGES).map(([kind, { slug }]) => {
 				const own = ownPreviewOfKind(kind);
 				const { example, opensAt = 0, focus = [0.5, 0.5] } = own ?? openingOfKind(kind);
@@ -311,16 +334,27 @@ try {
 		),
 	);
 	mkdirSync(OUT, { recursive: true });
-	mkdirSync(EXAMPLES_OUT, { recursive: true });
-	for (const file of readdirSync(EXAMPLES_OUT)) {
-		if (!examples.some(({ id }) => file === `${id}.jpg`)) {
-			unlinkSync(`${EXAMPLES_OUT}${file}`);
+	for (const folder of [EXAMPLES_OUT, TILES_OUT]) {
+		mkdirSync(folder, { recursive: true });
+		for (const file of readdirSync(folder)) {
+			if (!examples.some(({ id }) => id === file.replace(/\.\w+$/, ""))) {
+				unlinkSync(`${folder}${file}`);
+			}
 		}
 	}
 	const card = await browser.newPage({ viewport: SIZE });
 	const sizes = [];
 	if (isWanted("patterns", START_PAGE_OUT)) {
-		await card.setContent(startPageCardOf({ app: name, offered }));
+		const large = await app.evaluate(async ({ kind, seed, asOf }) => {
+			const { randomPattern } = await import("/src/doc/patterns.ts");
+			const { docOfPicture, pictureAcross } = await import("/src/editor/patternLink.ts");
+			const { buildDisplayList } = await import("/src/doc/displayList.ts");
+			const { renderToCanvas } = await import("/src/render/drawCanvas.ts");
+			const size = { width: 1920, height: 1080 };
+			const doc = docOfPicture(pictureAcross(randomPattern(seed, kind, asOf), size));
+			return renderToCanvas(buildDisplayList(doc, 0), 1).toDataURL("image/png");
+		}, LARGE_ON_CARD);
+		await card.setContent(startPageCardOf({ app: name, large }));
 		await fitName(card, 360);
 		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, START_PAGE_OUT));
 	}
@@ -366,6 +400,13 @@ try {
 		await card.setContent(exampleCardOf({ app: name, name: title, picture, top }));
 		await card.evaluate(() => document.fonts.ready);
 		sizes.push(await savedAt(card, TRIES_OF_EXAMPLE, file));
+		await saveTile(card, id);
+	}
+	// Those that have a preview and no small picture yet.
+	for (const { id } of examples) {
+		if (!existsSync(`${TILES_OUT}${id}.webp`)) {
+			await saveTile(card, id);
+		}
 	}
 	const total = sizes.reduce((sum, size) => sum + size, 0);
 	console.log(`${sizes.length} pictures, ${Math.round(total / 1000)} kB`);

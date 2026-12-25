@@ -24,6 +24,8 @@ describe("the code the server loads", () => {
 				import("../lib/agentGuide"),
 				import("../editor/exampleLinks"),
 				import("../editor/patternsHome"),
+				import("../editor/handpicked"),
+				import("../editor/prints"),
 				import("../editor/shownExamples"),
 			]);
 			expect(starters.STARTERS.length).toBeGreaterThan(0);
