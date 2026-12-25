@@ -1,6 +1,6 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
-import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { docOfOverprint, type TOverprint } from "#/doc/overprint";
 import {
@@ -17,20 +17,13 @@ import { arrivedAt } from "#/editor/pictureHistory";
 import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
+import { prefersCalm } from "#/lib/calm";
 import { keepPrintPicture } from "#/lib/keptPrint";
 import { plateNow } from "#/render/plates";
 import { drawInks, drawPaper } from "#/render/printPicture";
 
 import { AboutDialog } from "../AboutDialog";
-import {
-	Button,
-	IconButton,
-	Toaster,
-	Tooltip,
-	TooltipProvider,
-	Unseen,
-	useDialogInFront,
-} from "../kit";
+import { Button, IconButton, Toaster, Tooltip, TooltipProvider, useDialogInFront } from "../kit";
 import { PageSwitch } from "../PageSwitch";
 import { SupportLink } from "../SupportLink";
 import { TopBar } from "../TopBar";
@@ -40,11 +33,11 @@ import { useFoldsToFit } from "../useFoldsToFit";
 import { useStackedLayout, useTinyLayout } from "../useMediaQuery";
 import { useHistoryOf } from "../usePictureHistory";
 
-import { PrintColumn } from "./PrintColumn";
 import { PrintExportMenu } from "./PrintExportMenu";
-import { PrintStage } from "./PrintStage";
+import { PrintLabel } from "./PrintLabel";
+import { PrintPanel } from "./PrintPanel";
+import { PrintStage, type TPrintStage } from "./PrintStage";
 
-import pageStyles from "../PatternPage.module.css";
 import styles from "./OverprintPage.module.css";
 
 const BACK_TO_LINK_ABOUT = "Puts the print back as the link you opened had it.";
@@ -103,7 +96,10 @@ interface IOverprintPageProps {
 	onShown: () => void;
 }
 
-/** Patterns printed over each other: the inks beside the print, kept in this browser as it changes. */
+/**
+ * Patterns printed over each other: the sheet on a table with what it's made of beside it, and once
+ * it's printed, framed on a wall. It's kept in this browser as it changes.
+ */
 export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 	const navigate = useNavigate();
 	const [opening] = useState(openingOf);
@@ -114,9 +110,15 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 	);
 	const print = picture;
 	const [linked, setLinked] = useState(opening.linked);
+	const [stage, setStage] = useState<TPrintStage>("table");
+	const [downCount, setDownCount] = useState(0);
+	const [isReady, setIsReady] = useState(false);
+	// One ink is always the one whose patterns are shown; its handles are there once it's taken.
 	const [pickedId, setPickedId] = useState<string | null>(null);
+	const [isInHand, setIsInHand] = useState(false);
+	const picked = print.inks.find(({ id }) => id === pickedId) ?? print.inks.at(-1) ?? null;
 	const [heldIds, setHeldIds] = useState<string[]>([]);
-	// What Randomize gives is thrown ahead, so it can be drawn before it's asked for.
+	// What Another gives is thrown ahead, so it can be drawn before it's asked for.
 	const [seed, setSeed] = useState(newSeed);
 	const held = heldIds.filter((id) => print.inks.some((ink) => ink.id === id));
 	const { width, height, margin, texture } = print;
@@ -178,7 +180,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 			if (arrived) {
 				setPicture(arrived);
 				setLinked(arrived);
-				setPickedId(null);
+				setStage("table");
 			} else {
 				sayUnreadable();
 			}
@@ -188,14 +190,63 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 		return () => window.removeEventListener("hashchange", arrive);
 	}, [setPicture]);
 
+	// What hangs on the wall is done: anything that changes the print is back at the table.
+	const atTable = (change: () => void) => () => {
+		setStage("table");
+		change();
+	};
 	const undoButtons = {
 		canUndo: !!undoneTo,
 		canRedo: !!redoneTo,
-		onUndo: undo,
-		onRedo: redo,
+		onUndo: atTable(undo),
+		onRedo: atTable(redo),
 	};
-	const undoKey = unlessTyping(undo);
-	const redoKey = unlessTyping(redo);
+	const undoKey = unlessTyping(undoButtons.onUndo);
+	const redoKey = unlessTyping(undoButtons.onRedo);
+	const isAllHeld = held.length > 0 && held.length === print.inks.length;
+	const another = atTable(() => {
+		setPicture(next);
+		setSeed(newSeed());
+		setIsInHand(false);
+	});
+	const startPrint = () => {
+		setIsInHand(false);
+		setDownCount(prefersCalm() ? print.inks.length : 0);
+		setStage(prefersCalm() ? "wall" : "press");
+	};
+	const isOnTable = stage === "table";
+	const hasKeys = useDialogInFront() === null;
+	useHotkeys([
+		...(["1", "2", "3", "4"] as const).map((hotkey, at) => ({
+			hotkey,
+			callback: () => {
+				const ink = print.inks.at(at);
+				if (ink) {
+					setPickedId(ink.id);
+					setIsInHand(true);
+				}
+			},
+			options: { enabled: hasKeys && isOnTable, meta: { name: `Pick ink ${hotkey}` } },
+		})),
+		{
+			hotkey: "R",
+			callback: another,
+			options: { enabled: hasKeys && !isAllHeld, meta: { name: "Another print" } },
+		},
+		{
+			hotkey: "P",
+			callback: startPrint,
+			options: {
+				enabled: hasKeys && isOnTable && print.inks.length > 0,
+				meta: { name: "Print it" },
+			},
+		},
+		{
+			hotkey: "Escape",
+			callback: () => setStage("table"),
+			options: { enabled: hasKeys && !isOnTable, meta: { name: "Back to the table" } },
+		},
+	]);
 	useHotkeys(
 		[
 			{ hotkey: "Mod+Z", ...undoKey, options: { ...undoKey.options, meta: { name: "Undo" } } },
@@ -206,14 +257,13 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 			},
 			{ hotkey: "Mod+Y", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
 		],
-		{ enabled: useDialogInFront() === null },
+		{ enabled: hasKeys },
 	);
 
 	const isNarrow = useStackedLayout();
 	const isTiny = useTinyLayout();
 	const topBar = useRef<HTMLElement>(null);
-	const folds = useFoldsToFit(topBar, 4, isNarrow ? "stacked" : "row");
-	const hasUndoInColumn = isNarrow || folds >= 2;
+	const folds = useFoldsToFit(topBar, 4, isNarrow ? "phone" : "row");
 	const about = (
 		<IconButton icon="info" label={`About ${APP_NAME}`} onClick={() => setIsAboutOpen(true)} />
 	);
@@ -225,7 +275,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 				icon="undo"
 				isCompact={isNarrow || folds >= 1}
 				disabled={isAsLinked}
-				onClick={() => setPicture(linked)}
+				onClick={atTable(() => setPicture(linked))}
 			>
 				Back to link
 			</Button>
@@ -234,38 +284,29 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 
 	return (
 		<TooltipProvider>
-			<div className={pageStyles.page} style={{ "--side-width": "352px" } as CSSProperties}>
+			<div className={styles.page}>
 				<TopBar
 					ref={topBar}
-					keepsName={folds < 4}
+					keepsName={!isNarrow && folds < 4}
 					linksToEditor
-					narrow="stacked"
-					className={pageStyles.top}
+					narrow="ends"
 					lead={
 						<>
 							<PageSwitch current={null} />
 
 							<h1 className={styles.title}>Overprint</h1>
-
-							{isNarrow && (
-								<span className={pageStyles.cup}>
-									{about}
-
-									<SupportLink isCompact={isNarrow || isTiny} />
-								</span>
-							)}
 						</>
 					}
 					trail={
-						<div className={pageStyles.actions}>
+						<>
 							{!isNarrow && about}
 
-							{!hasUndoInColumn && <UndoButtons {...undoButtons} />}
+							<UndoButtons {...undoButtons} />
 
 							<Button
 								icon="link"
 								isDone={isCopied}
-								isCompact={folds >= 2}
+								isCompact={isNarrow || folds >= 2}
 								onClick={() =>
 									void copyAddress(
 										`/patterns/overprint#${overprintToLink(print)}`,
@@ -278,14 +319,20 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 
 							{backToLink}
 
-							{!isNarrow && <SupportLink isCompact={folds >= 1} />}
+							{!(isNarrow && (isTiny || linked)) && (
+								<SupportLink isCompact={isNarrow || folds >= 1} />
+							)}
 
-							<PrintExportMenu print={print} isCompact={folds >= 3} />
+							<PrintExportMenu
+								print={print}
+								isCompact={isNarrow || folds >= 3}
+								onAbout={isNarrow ? () => setIsAboutOpen(true) : undefined}
+							/>
 
 							<Button
 								variant="primary"
 								icon="edit"
-								isCompact={folds >= 4}
+								isCompact={isNarrow || folds >= 4}
 								onClick={() => {
 									openOnArrival(docOfOverprint(print));
 									void navigate({ to: "/" });
@@ -293,40 +340,58 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 							>
 								Open in editor
 							</Button>
-						</div>
+						</>
 					}
 				/>
 
-				<aside className={pageStyles.side}>
-					<Unseen as="h2">Settings</Unseen>
-
-					<div className={pageStyles.settings}>
-						<PrintColumn
-							print={print}
-							onChange={setPicture}
-							pickedId={pickedId}
-							onPick={setPickedId}
-							heldIds={heldIds}
-							onHold={setHeldIds}
-							onRandomize={() => {
-								setPicture(next);
-								setSeed(newSeed());
-								setPickedId((id) => (id && held.includes(id) ? id : null));
-							}}
-							undo={hasUndoInColumn ? undoButtons : undefined}
-						/>
-					</div>
-				</aside>
-
-				<main className={pageStyles.main}>
+				<main className={styles.shop} data-stage={stage}>
 					<PrintStage
 						print={print}
 						next={next}
-						pickedId={pickedId}
-						onPick={setPickedId}
+						pickedId={isInHand ? (picked?.id ?? null) : null}
+						onPick={(id) => {
+							setIsInHand(id !== null);
+							setPickedId((before) => id ?? before);
+						}}
 						onChange={setPicture}
-						onShown={onShown}
+						onShown={() => {
+							setIsReady(true);
+							onShown();
+						}}
+						stage={stage}
+						onPressed={(count, isDone) => {
+							setDownCount(count);
+							if (isDone) {
+								setStage("wall");
+							}
+						}}
 					/>
+
+					<div className={styles.side}>
+						<PrintPanel
+							print={print}
+							onChange={setPicture}
+							picked={picked}
+							onPick={(id) => {
+								setIsInHand(true);
+								setPickedId(id);
+							}}
+							heldIds={held}
+							onHold={setHeldIds}
+							onAnother={another}
+							onPrint={startPrint}
+							isInert={stage !== "table"}
+							isReady={isReady}
+						/>
+
+						<PrintLabel
+							print={print}
+							stage={stage}
+							downCount={stage === "table" ? 0 : downCount}
+							onChangeIt={() => setStage("table")}
+							onAnother={another}
+						/>
+					</div>
 				</main>
 			</div>
 

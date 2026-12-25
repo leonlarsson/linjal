@@ -34,7 +34,7 @@ test("an ink is slid by hand on the print, a step to undo, and is there again af
 }) => {
 	await openPrint(page, linkOf([disc("sun")]));
 	await expect(page).toHaveURL(/\/patterns\/overprint$/);
-	const box = await page.getByRole("group", { name: /^Print/ }).boundingBox();
+	const box = await page.getByRole("group", { name: /^Sheet/ }).boundingBox();
 	if (!box) {
 		throw new Error("no print");
 	}
@@ -59,14 +59,18 @@ test("an ink is slid by hand on the print, a step to undo, and is there again af
 	await expect(undo(page)).toBeDisabled();
 });
 
-test("Randomize leaves the ink that's held, and Back to link brings the link's print back", async ({
+test("Another leaves the ink that's held, and Back to link brings the link's print back", async ({
 	page,
 }) => {
 	await openPrint(page, linkOf([disc("sun"), disc("moon", { color: "#3563cf", x: 0.1 })]));
 	const ids = async () => (await kept(page))?.inks.map(({ id }) => id) ?? [];
 	await expect.poll(ids).toEqual(["sun", "moon"]);
-	await page.getByRole("button", { name: "Hold disc ink 1 while randomizing" }).click();
-	await page.getByRole("button", { name: "Randomize", exact: true }).click();
+	await page.getByRole("button", { name: "Red ink: disc" }).click();
+	await page.getByRole("button", { name: "More about the red ink" }).click();
+	await page.getByRole("button", { name: "Hold", exact: true }).click();
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("button", { name: "Red ink: disc, held" })).toBeVisible();
+	await page.getByRole("button", { name: "Another", exact: true }).click();
 	await expect.poll(async () => (await ids()).includes("moon")).toBe(false);
 	expect(await ids()).toContain("sun");
 	await page.getByRole("button", { name: "Back to link" }).click();
@@ -111,6 +115,31 @@ test("the generator's pattern is printed over others", async ({ page }) => {
 	await page.getByRole("button", { name: "More ways to go on" }).click();
 	await page.getByRole("menuitem", { name: /Open in Overprint/ }).click();
 	await expect(page).toHaveURL(/\/patterns\/overprint$/);
-	await expect(page.getByRole("button", { name: "Squares ink", exact: true })).toBeVisible();
+	await expect(page.getByRole("button", { name: /ink: squares$/ })).toBeVisible();
 	await expect(undo(page)).toBeEnabled();
+});
+
+test("Print rolls the inks on and hangs the print on the wall, to save or to go on with", async ({
+	page,
+}) => {
+	await openPrint(page, linkOf([disc("sun"), disc("moon", { color: "#3563cf", x: 0.1 })]));
+	const print = page.getByRole("button", { name: "Print", exact: true });
+	const wall = page.getByRole("region", { name: "Finished print" });
+	const save = wall.getByRole("button", { name: /^Saved?$/ });
+	await print.click();
+	await expect(save).toBeFocused({ timeout: 15_000 });
+	await expect(wall.getByText(/^Red and blue on/)).toBeVisible();
+	const saved = page.waitForEvent("download");
+	await save.click();
+	expect((await saved).suggestedFilename()).toBe("Disc.png");
+	await wall.getByRole("button", { name: "Change it" }).click();
+	await expect(print).toBeEnabled();
+	await expect(save).toHaveCount(0);
+
+	// With less motion asked for, it hangs there at once.
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.keyboard.press("p");
+	await expect(save).toBeFocused({ timeout: 1_000 });
+	await page.keyboard.press("Escape");
+	await print.click({ trial: true });
 });

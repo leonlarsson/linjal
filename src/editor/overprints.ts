@@ -9,6 +9,7 @@ import {
 import { withOwnScaled } from "#/doc/patternOwnSettings";
 import { DEFAULT_PATTERN, patternKindOf } from "#/doc/patterns";
 import { lightnessOf } from "#/lib/color";
+import { colorWordOf } from "#/lib/colorWords";
 import { clamp, seededRandom, TAU } from "#/lib/math";
 
 import type { IPatternPicture } from "./patternLink";
@@ -221,8 +222,7 @@ export const nameOfPattern = (pattern: TPatternSettings) =>
 export const nameOfOverprint = ({ inks }: Pick<TOverprint, "inks">) => {
 	const names = [...new Set(inks.map(({ pattern }) => nameOfPattern(pattern)))];
 	const [first = "Blank paper", ...rest] = names;
-	const said = [first, ...rest.map((name) => name.toLowerCase())];
-	return said.length < 2 ? said[0] : `${said.slice(0, -1).join(", ")} and ${said.at(-1)}`;
+	return listed([first, ...rest.map((name) => name.toLowerCase())]);
 };
 
 /** A paper and inks that go together on it, the lightest first, as they're printed. */
@@ -631,11 +631,58 @@ export const turnedSheet = (
 	return { ...print, width, height };
 };
 
-/** The set a print's paper and inks are all of, or none. */
-export const inkSetIn = ({ paper, inks }: TOverprint) =>
-	INK_SETS.find(
-		({ paperColor, inkColors }) =>
-			paperColor === paper.color && inks.every(({ color }) => inkColors.includes(color)),
+/** The set a print's inks are all of, one with its paper first, or none. */
+export const inkSetIn = ({ paper, inks }: TOverprint) => {
+	const sets = INK_SETS.filter(({ inkColors }) =>
+		inks.every(({ color }) => inkColors.includes(color)),
+	);
+	return sets.find(({ paperColor }) => paperColor === paper.color) ?? sets.at(0);
+};
+
+/** The papers the sets are on, each once. */
+export const PAPERS = [
+	{ name: "White", color: "#fbfaf6" },
+	{ name: "Cream", color: "#f6ecd6" },
+	{ name: "Ivory", color: "#f3eee3" },
+	{ name: "Blush", color: "#f7dcd2" },
+	{ name: "Linen", color: "#f4e9dd" },
+	{ name: "Stone", color: "#e9e4d8" },
+	{ name: "Midnight", color: "#14173a" },
+	{ name: "Slate", color: "#16211e" },
+];
+
+const withCapital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
+/** Several things as one says them: "yellow, pink and blue". */
+const listed = (words: string[]) =>
+	words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+
+/** Darker than this an ink is black to the eye, whatever its hue. */
+const BLACK_INK = 0.3;
+const inkWordOf = (color: string) =>
+	lightnessOf(color) < BLACK_INK ? "black" : colorWordOf(color);
+
+/** What each ink is called: its color, and which of them where two are of a color. */
+export const namesOfInks = ({ inks }: Pick<TOverprint, "inks">) => {
+	const words = inks.map(({ color }) => withCapital(inkWordOf(color)));
+	return words.map((word, at) => {
+		const alike = words.filter((other) => other === word).length;
+		return alike < 2
+			? word
+			: `${word} ${words.slice(0, at + 1).filter((other) => other === word).length}`;
+	});
+};
+
+/** What a print is made with: "Yellow, pink and blue on white paper". */
+export const inksSaidOf = ({ inks, paper }: Pick<TOverprint, "inks" | "paper">) =>
+	withCapital(
+		[
+			listed([...new Set(inks.map(({ color }) => inkWordOf(color)))]),
+			inks.length > 0 ? "on" : "",
+			`${(PAPERS.find(({ color }) => color === paper.color)?.name ?? colorWordOf(paper.color)).toLowerCase()} paper`,
+		]
+			.filter(Boolean)
+			.join(" "),
 	);
 
 /**

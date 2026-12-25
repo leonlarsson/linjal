@@ -29,9 +29,12 @@ import {
 import {
 	INK_SETS,
 	inColorsOf,
+	inksSaidOf,
 	inkToAdd,
 	nameOfOverprint,
+	namesOfInks,
 	OFFERED_PRINTS,
+	PAPERS,
 	PLATE_PATTERNS,
 	patternForPlate,
 	platePatternIn,
@@ -170,6 +173,19 @@ test("a print is called after its patterns, as the page calls them", () => {
 	expect(nameOfOverprint(poppy.print)).toBe("Disc and flower");
 	expect(nameOfOverprint(summit.print)).toBe("Peaks, disc and range");
 	expect(nameOfOverprint({ inks: [] })).toBe("Blank paper");
+});
+
+test("inks are called by their colors, and told apart where two are of one", () => {
+	const [{ print }] = OFFERED_PRINTS;
+	expect(namesOfInks(print)).toEqual(["Yellow", "Red", "Blue"]);
+	expect(inksSaidOf(print)).toBe("Yellow, red and blue on cream paper");
+	const [yellow, , blue] = print.inks;
+	expect(namesOfInks({ inks: [blue, yellow, blue] })).toEqual(["Blue 1", "Yellow", "Blue 2"]);
+	expect(inksSaidOf({ ...print, inks: [blue, blue] })).toBe("Blue on cream paper");
+	expect(inksSaidOf({ ...print, inks: [] })).toBe("Cream paper");
+	for (const set of INK_SETS) {
+		expect(PAPERS.map(({ color }) => color)).toContain(set.paperColor);
+	}
 });
 
 test("an ink stays on the sheet, however far it's sent and however small it is", () => {
