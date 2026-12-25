@@ -14,6 +14,7 @@ import { patternForPlate, printAround, randomOverprint } from "#/editor/overprin
 import { patternBrought } from "#/editor/patternBrought";
 import { openOnArrival, readKeptSoon } from "#/editor/persistence";
 import { arrivedAt } from "#/editor/pictureHistory";
+import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
 import { keepPrintPicture } from "#/lib/keptPrint";
@@ -59,12 +60,20 @@ const openingOf = () => {
 	const seed = picture.settings.seed;
 	return {
 		linked: null,
+		isUnreadable: false,
 		history: arrivedAt(
 			opening.history,
 			printAround(patternForPlate(picture, before), seed, before),
 		),
 	};
 };
+
+const sayUnreadable = () =>
+	notify(
+		"There's no print in that link",
+		"Part of it may be missing. Ask for it again, or copy all of it.",
+		"error",
+	);
 
 const newSeed = () => Math.floor(Math.random() * 1e9);
 
@@ -151,16 +160,29 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 	useEffect(() => {
 		readKeptSoon();
 	}, []);
+	// Not before what shows it is there to hear.
+	const isUnreadable = useRef(opening.isUnreadable);
+	useEffect(() => {
+		if (isUnreadable.current) {
+			isUnreadable.current = false;
+			sayUnreadable();
+		}
+	}, []);
 	// A link pasted into the address bar of this page, which doesn't load it again.
 	useEffect(() => {
 		const arrive = () => {
+			if (window.location.hash.length < 2) {
+				return;
+			}
 			const arrived = overprintFromLink(window.location.hash);
 			if (arrived) {
 				setPicture(arrived);
 				setLinked(arrived);
 				setPickedId(null);
-				window.history.replaceState(window.history.state, "", window.location.pathname);
+			} else {
+				sayUnreadable();
 			}
+			window.history.replaceState(window.history.state, "", window.location.pathname);
 		};
 		window.addEventListener("hashchange", arrive);
 		return () => window.removeEventListener("hashchange", arrive);

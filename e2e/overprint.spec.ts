@@ -65,12 +65,28 @@ test("Randomize leaves the ink that's held, and Back to link brings the link's p
 	await openPrint(page, linkOf([disc("sun"), disc("moon", { color: "#3563cf", x: 0.1 })]));
 	const ids = async () => (await kept(page))?.inks.map(({ id }) => id) ?? [];
 	await expect.poll(ids).toEqual(["sun", "moon"]);
-	await page.getByRole("button", { name: "Hold while randomizing" }).first().click();
+	await page.getByRole("button", { name: "Hold disc ink 1 while randomizing" }).click();
 	await page.getByRole("button", { name: "Randomize", exact: true }).click();
 	await expect.poll(async () => (await ids()).includes("moon")).toBe(false);
 	expect(await ids()).toContain("sun");
 	await page.getByRole("button", { name: "Back to link" }).click();
 	await expect.poll(ids).toEqual(["sun", "moon"]);
+});
+
+test("a link that holds no print says so, and leaves what's in hand", async ({ page }) => {
+	await openPrint(page, linkOf([disc("sun")]));
+	const ids = async () => (await kept(page))?.inks.map(({ id }) => id) ?? [];
+	await expect.poll(ids).toEqual(["sun"]);
+	const said = page.getByText("There's no print in that link");
+	await page.evaluate(() => {
+		window.location.hash = "half-of-one";
+	});
+	await expect(said).toBeVisible();
+	await expect(page).toHaveURL(/\/patterns\/overprint$/);
+	await page.goto("about:blank");
+	await openPrint(page, "#half-of-one");
+	await expect(said).toBeVisible();
+	expect(await ids()).toEqual(["sun"]);
 });
 
 test("a print opens in the editor with each ink a pattern of its own", async ({ page }) => {
@@ -95,6 +111,6 @@ test("the generator's pattern is printed over others", async ({ page }) => {
 	await page.getByRole("button", { name: "More ways to go on" }).click();
 	await page.getByRole("menuitem", { name: /Open in Overprint/ }).click();
 	await expect(page).toHaveURL(/\/patterns\/overprint$/);
-	await expect(page.getByRole("button", { name: "Squares ink" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Squares ink", exact: true })).toBeVisible();
 	await expect(undo(page)).toBeEnabled();
 });

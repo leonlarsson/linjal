@@ -4,9 +4,10 @@ import { type IPatternPicture, patternFromLink, patternToLink } from "./patternL
 import { type IPictureHistory, MOST_STEPS, pageHistory } from "./pictureHistory";
 
 /**
- * The patterns page's undo steps, kept for as long as the tab is, so loading the page again loses
- * nothing: each picture as its link, the one in hand and those nearest it. The browser itself
- * keeps only the pattern last shown (`rememberPattern()`), which is what a new tab opens on.
+ * A page's undo steps, kept for as long as the tab is, so loading the page again loses nothing:
+ * each picture as its link, the one in hand and those nearest it. The patterns page's and the
+ * overprint page's are. The browser itself keeps only the picture last shown (`rememberPattern()`),
+ * which is what a new tab opens on.
  */
 
 /**
@@ -18,18 +19,21 @@ export const MOST_KEPT_LETTERS = 500_000;
 /** How long the pattern rests before the steps are kept, so a drag isn't held up by it. */
 const REST_MS = 400;
 
-/** What of the page is kept (`pageHistory`), with a history there. */
-export interface ITabSteps {
-	history: IPictureHistory;
-	/** The pattern as the link opened here had it, for Back to link. */
-	linked: IPatternPicture | null;
+/** What of a page is kept: its history (`pageHistory`, for the patterns page). */
+export interface ITabSteps<TPicture = IPatternPicture> {
+	history: IPictureHistory<TPicture>;
+	/** The picture as the link opened here had it, for Back to link. */
+	linked: TPicture | null;
 }
 
 /** A picture never changes once made, so its link is worked out once however often it's kept. */
-const links = new WeakMap<IPatternPicture, string>();
+const links = new WeakMap<object, string>();
 
-const linkOf = (picture: IPatternPicture) => {
-	const link = links.get(picture) ?? patternToLink(picture);
+const linkOf = <TPicture extends object>(
+	picture: TPicture,
+	toLink: (picture: TPicture) => string,
+) => {
+	const link = links.get(picture) ?? toLink(picture);
 	links.set(picture, link);
 	return link;
 };
@@ -38,16 +42,20 @@ const linkOf = (picture: IPatternPicture) => {
  * The steps as text. The picture in hand is always in it, then the steps nearest it, one back and
  * one on by turns, until the next would make it more than `most` letters.
  */
-export const stepsToText = ({ history, linked }: ITabSteps, most = MOST_KEPT_LETTERS) => {
+const textOfSteps = <TPicture extends object>(
+	{ history, linked }: ITabSteps<TPicture>,
+	toLink: (picture: TPicture) => string,
+	most: number,
+) => {
 	const back = [...history.past].reverse();
 	const on = history.future;
-	const picture = linkOf(history.picture);
-	const link = linked && linkOf(linked);
+	const picture = linkOf(history.picture, toLink);
+	const link = linked && linkOf(linked, toLink);
 	const past: string[] = [];
 	const future: string[] = [];
 	let left = most - picture.length - (link?.length ?? 0);
-	const takes = (step: IPatternPicture | undefined, steps: string[]) => {
-		const text = step && linkOf(step);
+	const takes = (step: TPicture | undefined, steps: string[]) => {
+		const text = step && linkOf(step, toLink);
 		left -= text?.length ?? 0;
 		if (text && left >= 0) {
 			steps.push(text);
@@ -64,15 +72,17 @@ export const stepsToText = ({ history, linked }: ITabSteps, most = MOST_KEPT_LET
  * The steps from such a text, each read as any link is, so nothing kept is trusted: a step that
  * can't be read is left out, and without the picture in hand there are none.
  */
-export const stepsFromText = (text: string, fallback: IPatternPicture): ITabSteps | null => {
+const stepsOfText = <TPicture>(
+	text: string,
+	fromLink: (link: string) => TPicture | null,
+): ITabSteps<TPicture> | null => {
 	let kept: Record<string, unknown>;
 	try {
 		kept = Object(JSON.parse(text));
 	} catch {
 		return null;
 	}
-	const read = (link: unknown) =>
-		typeof link === "string" ? patternFromLink(link, fallback) : null;
+	const read = (link: unknown) => (typeof link === "string" ? fromLink(link) : null);
 	const readAll = (steps: unknown) =>
 		(Array.isArray(steps) ? steps : []).map(read).filter((step) => step !== null);
 	const picture = read(kept.picture);
@@ -90,26 +100,28 @@ export const stepsFromText = (text: string, fallback: IPatternPicture): ITabStep
 	};
 };
 
-/** The steps this tab kept before the page was loaded, or null for none. */
-export const readTabSteps = (fallback: IPatternPicture): ITabSteps | null => {
+/** The steps this tab kept under a key before the page was loaded, or null for none. */
+export const readStepsIn = <TPicture>(
+	key: string,
+	fromLink: (link: string) => TPicture | null,
+): ITabSteps<TPicture> | null => {
 	try {
-		const text = window.sessionStorage.getItem(TAB_STEPS_KEY);
-		return text ? stepsFromText(text, fallback) : null;
+		const text = window.sessionStorage.getItem(key);
+		return text ? stepsOfText(text, fromLink) : null;
 	} catch {
 		return null;
 	}
 };
 
-/** Keeps the page's steps as they are now: fewer where the browser has no room for them all. */
-export const keepTabSteps = () => {
-	const { history, linked } = pageHistory;
-	if (!history) {
-		return;
-	}
-	const steps = { history, linked };
+/** Keeps a page's steps for the tab under a key: fewer where the browser has no room for them all. */
+export const keepStepsIn = <TPicture extends object>(
+	key: string,
+	steps: ITabSteps<TPicture>,
+	toLink: (picture: TPicture) => string,
+) => {
 	for (const most of [MOST_KEPT_LETTERS, MOST_KEPT_LETTERS / 10, 0]) {
 		try {
-			window.sessionStorage.setItem(TAB_STEPS_KEY, stepsToText(steps, most));
+			window.sessionStorage.setItem(key, textOfSteps(steps, toLink, most));
 			return;
 		} catch {
 			// Full, or refused: tried again with less.
@@ -117,9 +129,26 @@ export const keepTabSteps = () => {
 	}
 	try {
 		// Steps from before are worse than none: they'd bring back what's no longer in hand.
-		window.sessionStorage.removeItem(TAB_STEPS_KEY);
+		window.sessionStorage.removeItem(key);
 	} catch {
 		// A browser that keeps nothing opens on what it would have without this.
+	}
+};
+
+export const stepsToText = (steps: ITabSteps, most = MOST_KEPT_LETTERS) =>
+	textOfSteps(steps, patternToLink, most);
+
+export const stepsFromText = (text: string, fallback: IPatternPicture): ITabSteps | null =>
+	stepsOfText(text, (link) => patternFromLink(link, fallback));
+
+/** The patterns page's steps, as this tab kept them. */
+export const readTabSteps = (fallback: IPatternPicture): ITabSteps | null =>
+	readStepsIn(TAB_STEPS_KEY, (link) => patternFromLink(link, fallback));
+
+export const keepTabSteps = () => {
+	const { history, linked } = pageHistory;
+	if (history) {
+		keepStepsIn(TAB_STEPS_KEY, { history, linked }, patternToLink);
 	}
 };
 

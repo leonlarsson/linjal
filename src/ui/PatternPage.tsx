@@ -55,11 +55,9 @@ import {
 	pageHistory,
 	startHistory,
 } from "#/editor/pictureHistory";
-import { type IPinchStart, pinchedTo, spanOf, wheelAsks } from "#/editor/pinch";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
-import type { TVec } from "#/lib/math";
 import { SHARE_KINDS } from "#/lib/shares";
 import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanvas";
 import type { IPatternLoop } from "#/render/patternLoop";
@@ -121,6 +119,7 @@ import { useMediaQuery, useNarrowLayout, useStackedLayout, useTinyLayout } from 
 import { usePatternKept } from "./usePatternKept";
 import { usePatternPlayback } from "./usePatternPlayback";
 import { usePictureHistory } from "./usePictureHistory";
+import { usePictureView } from "./usePictureView";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
 import { MOST_IN_RUN } from "./variationLayout";
 
@@ -353,29 +352,11 @@ const drawGrid = (
 const ZOOMS = [0.25, 0.5, 1, 2, 4, 8];
 const ZOOM_RANGE = { min: 0.05, max: 32 };
 
-/** How much one press of Zoom in or Zoom out changes the zoom. */
-const ZOOM_STEP = 1.25;
-
 /** How far one press of an arrow key moves the picture, in px; with Shift, ten times as far. */
 const VIEW_STEP = 24;
 
 /** How far the pointer travels, in px, before a press on the picture is a drag and not a click. */
 const DRAG_START = 3;
-
-/** Of a picture dragged away, this much stays in view, in px. */
-const KEPT_IN_VIEW = 48;
-
-/**
- * How the picture is looked at: its zoom (screen px to one of its own, or null to fit the room)
- * and how far its middle is from the room's, in px.
- */
-interface IPictureView {
-	zoom: number | null;
-	x: number;
-	y: number;
-}
-
-const FITTED: IPictureView = { zoom: null, x: 0, y: 0 };
 
 /** The picture in the room it's given, zoomed and dragged about, redrawn as the pattern changes. */
 interface IPreviewProps {
@@ -417,129 +398,64 @@ const Preview = ({
 	const keptTile = useRef<IKeptTile | null>(null);
 	const stillRuns = useRef(newStillRuns());
 	const rested = useRef(newRestedDrawing());
-	const drag = useRef<{ fromX: number; fromY: number; view: IPictureView; moved: boolean } | null>(
-		null,
-	);
-	/** The fingers on the picture, where each is in the room. */
-	const fingers = useRef(new Map<number, TVec>());
-	/** Two fingers: as they were, and where the picture was, when the second landed. */
-	const pinch = useRef<IPinchStart | null>(null);
-	const [room, setRoom] = useState({ width: 0, height: 0 });
-	const [view, setView] = useState(FITTED);
+	const drag = useRef<{
+		fromX: number;
+		fromY: number;
+		x: number;
+		y: number;
+		moved: boolean;
+	} | null>(null);
 	const own = wholeSizeOf(picture);
 	// A tile with its copies is looked at as one picture of three by three, or as one without end.
 	const copies = tilesLook && tilesLook.shown !== "one" ? tilesLook : null;
 	const isEndless = copies?.shown === "fill";
 	const isNine = copies !== null && !isEndless;
 	const whole = isNine ? { width: own.width * 3, height: own.height * 3 } : own;
-	const margin = room.width < 600 ? 10 : 24;
-	const fit = Math.max(
-		isEndless
-			? // Two each way at least, and never larger than it is.
-				Math.min(room.width / own.width / 2, room.height / own.height / 2, 1)
-			: Math.min(
-					(room.width - margin * 2) / whole.width,
-					(room.height - margin * 2) / whole.height,
-				),
-		0.001,
-	);
-	const zoom = view.zoom ?? fit;
-	const shownWidth = whole.width * zoom;
-	const shownHeight = whole.height * zoom;
-	const left = Math.round(room.width / 2 + view.x - shownWidth / 2);
-	const top = Math.round(room.height / 2 + view.y - shownHeight / 2);
-	/** The view at this zoom with the picture kept partly in the room. */
-	const held = (next: IPictureView): IPictureView => {
-		const at = next.zoom ?? fit;
-		if (isEndless) {
-			// Two tiles on it's the same again, however they're laid.
-			return {
-				zoom: next.zoom,
-				x: next.x % (own.width * at * 2),
-				y: next.y % (own.height * at * 2),
-			};
-		}
-		const farX = Math.max((whole.width * at + room.width) / 2 - KEPT_IN_VIEW, 0);
-		const farY = Math.max((whole.height * at + room.height) / 2 - KEPT_IN_VIEW, 0);
-		return {
-			zoom: next.zoom,
-			x: Math.min(Math.max(next.x, -farX), farX),
-			y: Math.min(Math.max(next.y, -farY), farY),
-		};
-	};
-	/** Zooms by `factor`, the place of the picture under this point of the room staying put. */
-	const zoomAt = (point: { x: number; y: number }, factor: number) => {
-		const next = Math.min(Math.max(zoom * factor, ZOOM_RANGE.min), ZOOM_RANGE.max);
-		const fromMiddleX = point.x - room.width / 2;
-		const fromMiddleY = point.y - room.height / 2;
-		setView(
-			held({
-				zoom: next,
-				x: fromMiddleX - (fromMiddleX - view.x) * (next / zoom),
-				y: fromMiddleY - (fromMiddleY - view.y) * (next / zoom),
+	const {
+		room,
+		view,
+		zoom,
+		isFitted,
+		moveTo,
+		placeOf,
+		zoomTo,
+		zoomIn,
+		zoomOut,
+		fit,
+		fingers,
+		...at
+	} = usePictureView(stage, {
+		name: "picture",
+		size: whole,
+		range: ZOOM_RANGE,
+		fitIn: ({ width, height }) => {
+			const margin = width < 600 ? 10 : 24;
+			return Math.max(
+				isEndless
+					? // Two each way at least, and never larger than it is.
+						Math.min(width / own.width / 2, height / own.height / 2, 1)
+					: Math.min((width - margin * 2) / whole.width, (height - margin * 2) / whole.height),
+				0.001,
+			);
+		},
+		// Two tiles on it's the same again, however they're laid.
+		...(isEndless && {
+			keepsIn: ({ x, y, ...kept }, level) => ({
+				...kept,
+				x: x % (own.width * level * 2),
+				y: y % (own.height * level * 2),
 			}),
-		);
-	};
-	const zoomTo = (level: number) => zoomAt({ x: room.width / 2, y: room.height / 2 }, level / zoom);
-	// The handlers below are read through this by listeners set up once.
-	const latest = useRef({ zoomAt, held, view });
-	latest.current = { zoomAt, held, view };
-	// Measured before the page is first painted, so the picture is there from its first frame.
-	useLayoutEffect(() => {
-		const element = stage.current;
-		if (!element) {
-			return;
-		}
-		const measure = () => setRoom({ width: element.clientWidth, height: element.clientHeight });
-		const observer = new ResizeObserver(measure);
-		observer.observe(element);
-		measure();
-		// As on the editor's canvas: the wheel zooms towards the pointer, two fingers pan, a pinch zooms.
-		const onWheel = (event: WheelEvent) => {
-			event.preventDefault();
-			const box = element.getBoundingClientRect();
-			const at = { x: event.clientX - box.left, y: event.clientY - box.top };
-			const { zoomAt: zoomNow, held: holdNow, view: viewNow } = latest.current;
-			const asked = wheelAsks(event);
-			if ("zoomBy" in asked) {
-				zoomNow(at, asked.zoomBy);
-			} else {
-				const [dx, dy] = asked.moveBy;
-				setView(holdNow({ ...viewNow, x: viewNow.x + dx, y: viewNow.y + dy }));
-			}
-		};
-		element.addEventListener("wheel", onWheel, { passive: false });
-		return () => {
-			observer.disconnect();
-			element.removeEventListener("wheel", onWheel);
-		};
-	}, []);
-	useHotkeys([
-		{
-			hotkey: "Mod+0",
-			callback: () => setView(FITTED),
-			options: { meta: { name: "Fit picture" } },
-		},
-		{ hotkey: "Mod+1", callback: () => zoomTo(1), options: { meta: { name: "Actual size" } } },
-		{
-			hotkey: "Mod+=",
-			callback: () => zoomTo(zoom * ZOOM_STEP),
-			options: { meta: { name: "Zoom in" } },
-		},
-		{
-			hotkey: "Mod+-",
-			callback: () => zoomTo(zoom / ZOOM_STEP),
-			options: { meta: { name: "Zoom out" } },
-		},
-	]);
+		}),
+	});
+	const [left, top] = [Math.round(at.left), Math.round(at.top)];
+	const [shownWidth, shownHeight] = [whole.width * zoom, whole.height * zoom];
 	useArrows(canvas, {
 		name: "Move view",
-		onMove: (dx, dy) =>
-			setView(held({ zoom, x: view.x - dx * VIEW_STEP, y: view.y - dy * VIEW_STEP })),
+		onMove: (dx, dy) => moveTo(view.x - dx * VIEW_STEP, view.y - dy * VIEW_STEP),
 	});
 	// Another number of tiles is another picture: seen whole first.
 	const tilesShown = tilesLook?.shown;
-	useEffect(() => setView(FITTED), [tilesShown]);
+	useEffect(fit, [tilesShown]);
 	const isGrid = picture.grid.enabled;
 	// Each copy on whole pixels of the screen, so the picture of nine is a hair off its size.
 	const sharpness = window.devicePixelRatio;
@@ -671,7 +587,6 @@ const Preview = ({
 	]);
 	const tiles = isGrid ? gridTilesOf(picture) : [];
 	const picked = pickedTile === null ? undefined : tiles[pickedTile]?.box;
-	const isFitted = view.zoom === null && view.x === 0 && view.y === 0;
 	// One stop for the whole grid, and the arrow keys from tile to tile: there can be a hundred.
 	const tileButtons = useRef<HTMLDivElement>(null);
 	const [tileReached, setTileReached] = useState(0);
@@ -706,50 +621,21 @@ const Preview = ({
 					data-places={placing ? true : undefined}
 					onPointerDown={(event) => {
 						event.currentTarget.setPointerCapture(event.pointerId);
-						if (event.pointerType === "touch") {
-							const box = event.currentTarget.getBoundingClientRect();
-							fingers.current.set(event.pointerId, [
-								event.clientX - box.left,
-								event.clientY - box.top,
-							]);
-							// A second finger makes it a pinch: it zooms and moves, and picks no tile.
-							if (fingers.current.size === 2) {
-								pinch.current = {
-									...spanOf(fingers.current),
-									zoom,
-									offset: [room.width / 2 + view.x, room.height / 2 + view.y],
-								};
-								drag.current = null;
-								return;
-							}
-							if (fingers.current.size > 2 || pinch.current) {
-								return;
-							}
+						// A second finger makes it a pinch: it zooms and moves, and picks no tile.
+						if (fingers.landed(event)) {
+							drag.current = null;
+							return;
 						}
-						drag.current = { fromX: event.clientX, fromY: event.clientY, view, moved: false };
+						drag.current = {
+							fromX: event.clientX,
+							fromY: event.clientY,
+							x: view.x,
+							y: view.y,
+							moved: false,
+						};
 					}}
 					onPointerMove={(event) => {
-						const pinched = pinch.current;
-						if (event.pointerType === "touch" && fingers.current.has(event.pointerId)) {
-							const box = event.currentTarget.getBoundingClientRect();
-							fingers.current.set(event.pointerId, [
-								event.clientX - box.left,
-								event.clientY - box.top,
-							]);
-							if (pinched && fingers.current.size >= 2) {
-								// Placed by the picture's middle, which is what the view's x and y move.
-								const { zoom: next, offset } = pinchedTo(pinched, fingers.current, ZOOM_RANGE);
-								setView(
-									held({
-										zoom: next,
-										x: offset[0] - room.width / 2,
-										y: offset[1] - room.height / 2,
-									}),
-								);
-								return;
-							}
-						}
-						if (pinched) {
+						if (fingers.pinched(event)) {
 							return;
 						}
 						const grabbed = drag.current;
@@ -762,15 +648,11 @@ const Preview = ({
 							return;
 						}
 						grabbed.moved = true;
-						setView(held({ zoom, x: grabbed.view.x + dx, y: grabbed.view.y + dy }));
+						moveTo(grabbed.x + dx, grabbed.y + dy);
 					}}
 					onPointerUp={(event) => {
-						fingers.current.delete(event.pointerId);
 						// What's left of a pinch, until every finger is off, is neither a drag nor a pick.
-						if (pinch.current) {
-							if (fingers.current.size === 0) {
-								pinch.current = null;
-							}
+						if (fingers.lifted(event)) {
 							drag.current = null;
 							return;
 						}
@@ -779,9 +661,9 @@ const Preview = ({
 						if (wasDrag || (!isGrid && !placing)) {
 							return;
 						}
-						const bounds = event.currentTarget.getBoundingClientRect();
-						const x = (event.clientX - bounds.left - left) / zoom;
-						const y = (event.clientY - bounds.top - top) / zoom;
+						const [pressedX, pressedY] = placeOf(event);
+						const x = (pressedX - left) / zoom;
+						const y = (pressedY - top) / zoom;
 						if (placing) {
 							const at = shareInPicture(placing.margin, whole, [x, y]);
 							if (at) {
@@ -795,10 +677,7 @@ const Preview = ({
 						onPickTile?.(index < 0 ? null : index);
 					}}
 					onPointerCancel={(event) => {
-						fingers.current.delete(event.pointerId);
-						if (fingers.current.size === 0) {
-							pinch.current = null;
-						}
+						fingers.lifted(event);
 						drag.current = null;
 					}}
 				/>
@@ -854,9 +733,9 @@ const Preview = ({
 						zoom={zoom}
 						levels={ZOOMS}
 						onZoomTo={zoomTo}
-						onZoomIn={() => zoomTo(zoom * ZOOM_STEP)}
-						onZoomOut={() => zoomTo(zoom / ZOOM_STEP)}
-						onFit={() => setView(FITTED)}
+						onZoomIn={zoomIn}
+						onZoomOut={zoomOut}
+						onFit={fit}
 						isFitted={isFitted}
 						fitLabel="Fit picture"
 					/>

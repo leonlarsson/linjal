@@ -1,24 +1,31 @@
 import { useMemo, useRef, useState } from "react";
 
-import { INK_SCALES, INKS_OFFERED, type TOverprint, type TOverprintInk } from "#/doc/overprint";
-import { DEFAULT_PATTERN, patternKindOf, randomPattern } from "#/doc/patterns";
+import {
+	heldOnSheet,
+	INK_SCALES,
+	INKS_OFFERED,
+	type TOverprint,
+	type TOverprintInk,
+} from "#/doc/overprint";
+import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
 import {
 	INK_SETS,
 	inColorsOf,
 	inkOf,
 	inkSetIn,
 	inkToAdd,
+	nameOfPattern,
 	newInk,
 	OFFERED_PRINTS,
 	PLATE_PATTERNS,
 	patternForPlate,
+	platePatternIn,
 	printAround,
 	SHEETS,
 	turnedSheet,
 } from "#/editor/overprints";
 import { patternInHand } from "#/editor/patternInHand";
 import { DEFAULT_GRID } from "#/editor/patternLink";
-import type { TPatternSettings } from "#/editor/patterns";
 
 import {
 	Button,
@@ -28,6 +35,7 @@ import {
 	Hint,
 	IconButton,
 	More,
+	OwnedFields,
 	PictureTile,
 	Popover,
 	Section,
@@ -35,7 +43,7 @@ import {
 	SliderField,
 	Tooltip,
 } from "../kit";
-import { ColumnHead } from "../PatternSettings";
+import { ColumnHead, PickList, PickRow } from "../PatternSettings";
 import { type IUndoButtonsProps, UndoButtons } from "../UndoButtons";
 import { useIsNear } from "../useIsNear";
 
@@ -55,15 +63,6 @@ interface IPrintColumnProps {
 	/** Undo and Redo, where the top bar has no room for them. */
 	undo?: IUndoButtonsProps;
 }
-
-/** What an ink's pattern is called: by the name it's put forward under, or else its kind. */
-export const nameOfPattern = (pattern: TPatternSettings) =>
-	PLATE_PATTERNS.find(
-		({ settings }) =>
-			settings.kind === pattern.kind &&
-			settings.variant === pattern.variant &&
-			settings.count === pattern.count,
-	)?.name ?? patternKindOf(pattern.kind).name;
 
 /** The pattern last in the generator, for a plate of this print, or null for none or a grid of them. */
 const ownPatternFor = (print: TOverprint) => {
@@ -152,42 +151,46 @@ export const PrintColumn = ({
 					</div>
 				</Section>
 
-				<Section
-					title="Inks"
-					id="overprint.inks"
-					action={
-						<IconButton
-							size="sm"
-							icon="plus"
-							label={inks.length < INKS_OFFERED ? "Add ink" : `${INKS_OFFERED} inks is the most`}
-							disabled={inks.length >= INKS_OFFERED}
-							onClick={() => {
-								const added = inkToAdd(print);
-								onChange({ ...print, inks: [...inks, added] });
-								onPick(added.id);
-							}}
-						/>
-					}
-				>
+				<Section title="Inks" id="overprint.inks">
 					{inks.length === 0 && <Hint>Bare paper. Add an ink to print on it.</Hint>}
 
-					{inks.map((ink) => (
-						<InkRow
-							key={ink.id}
-							ink={ink}
-							print={print}
-							isPicked={ink.id === pickedId}
-							isHeld={held.includes(ink.id)}
-							onPick={() => onPick(ink.id === pickedId ? null : ink.id)}
-							onHold={() =>
-								onHold(
-									held.includes(ink.id) ? held.filter((id) => id !== ink.id) : [...held, ink.id],
-								)
-							}
-							onRemove={() => remove(ink.id)}
-							onChange={change}
-						/>
-					))}
+					<PickList
+						keywords="ink pattern strength size turn"
+						add={
+							<Button
+								size="sm"
+								icon="plus"
+								block
+								disabled={inks.length >= INKS_OFFERED}
+								disabledReason={`${INKS_OFFERED} inks at most`}
+								onClick={() => {
+									const added = inkToAdd(print);
+									onChange({ ...print, inks: [...inks, added] });
+									onPick(added.id);
+								}}
+							>
+								Add ink
+							</Button>
+						}
+					>
+						{inks.map((ink) => (
+							<InkRow
+								key={ink.id}
+								ink={ink}
+								print={print}
+								isPicked={ink.id === pickedId}
+								isHeld={held.includes(ink.id)}
+								onPick={() => onPick(ink.id)}
+								onHold={() =>
+									onHold(
+										held.includes(ink.id) ? held.filter((id) => id !== ink.id) : [...held, ink.id],
+									)
+								}
+								onRemove={() => remove(ink.id)}
+								onChange={change}
+							/>
+						))}
+					</PickList>
 				</Section>
 
 				<Section title="Paper" id="overprint.paper">
@@ -292,44 +295,48 @@ const InkRow = ({
 	onChange,
 }: IInkRowProps) => {
 	const name = nameOfPattern(ink.pattern);
+	// Two of a pattern are told apart by their place in the list.
+	const alike = print.inks.filter(({ pattern }) => nameOfPattern(pattern) === name);
+	const said = `${name} ink${alike.length > 1 ? ` ${alike.indexOf(ink) + 1}` : ""}`;
 	const alone = useMemo(() => ({ ...print, inks: [ink] }), [print, ink]);
 	return (
-		<div className={styles.ink} data-picked={isPicked || undefined}>
-			<div className={styles.row}>
-				<button
-					type="button"
-					className={styles.pick}
-					aria-expanded={isPicked}
-					aria-label={`${name} ink`}
-					onClick={onPick}
-				>
-					<span className={styles.sample}>
-						<PrintPicture print={alone} />
-					</span>
+		<OwnedFields
+			name={said}
+			owner={
+				<PickRow
+					name={said}
+					isTall
+					isPicked={isPicked}
+					text={name}
+					sample={
+						<>
+							<span className={styles.sample}>
+								<PrintPicture print={alone} />
+							</span>
 
-					<span className={styles.name}>{name}</span>
-
-					<span className={styles.chip} style={{ background: ink.color }} />
-				</button>
-
-				<IconButton
-					size="sm"
-					icon={isHeld ? "lock" : "unlock"}
-					label={isHeld ? "Held: Randomize leaves it as it is" : "Hold while randomizing"}
-					isActive={isHeld}
-					onClick={onHold}
+							<span className={styles.chip} style={{ background: ink.color }} />
+						</>
+					}
+					grip={
+						<IconButton
+							size="sm"
+							icon={isHeld ? "lock" : "unlock"}
+							label={
+								isHeld
+									? `${said} is held: Randomize leaves it as it is`
+									: `Hold ${said.toLowerCase()} while randomizing`
+							}
+							isActive={isHeld}
+							onClick={onHold}
+						/>
+					}
+					onPick={onPick}
+					onRemove={onRemove}
 				/>
-
-				<IconButton
-					size="sm"
-					icon="trash"
-					label={`Remove ${name.toLowerCase()}`}
-					onClick={onRemove}
-				/>
-			</div>
-
+			}
+		>
 			{isPicked && (
-				<div className={styles.fields}>
+				<>
 					<PatternPicker ink={ink} print={print} name={name} onChange={onChange} />
 
 					<ColorField
@@ -358,7 +365,7 @@ const InkRow = ({
 							max={INK_SCALES.max * 100}
 							step={1}
 							suffix="%"
-							onChange={(scale) => onChange({ ...ink, scale: scale / 100 })}
+							onChange={(scale) => onChange(heldOnSheet({ ...ink, scale: scale / 100 }))}
 						/>
 
 						<SliderField
@@ -391,9 +398,9 @@ const InkRow = ({
 							</Button>
 						</FieldRow>
 					</More>
-				</div>
+				</>
 			)}
-		</div>
+		</OwnedFields>
 	);
 };
 
@@ -465,17 +472,13 @@ const PatternShelf = ({ ink, print, onTake }: IPatternShelfProps) => {
 					/>
 				)}
 
-				{PLATE_PATTERNS.map(({ id, name, settings }) => (
+				{PLATE_PATTERNS.map(({ id, name }) => (
 					<PlateTile
 						key={id}
 						name={name}
 						print={print}
 						ink={asInk(inkOf(id, ink.color))}
-						isPicked={
-							settings.kind === ink.pattern.kind &&
-							settings.variant === ink.pattern.variant &&
-							settings.count === ink.pattern.count
-						}
+						isPicked={platePatternIn(ink.pattern)?.id === id}
 						onTake={onTake}
 					/>
 				))}

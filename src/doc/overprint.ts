@@ -1,11 +1,11 @@
 import { z } from "zod";
 
 import { lightnessOf } from "#/lib/color";
-import { applyToDirection, degToRad, multiply, rotation, scaling } from "#/lib/math";
+import { applyToDirection, clamp, degToRad, multiply, rotation, scaling } from "#/lib/math";
 
 import { LARGEST_SIDE } from "./artboard";
 import { makeGroup, newDocOf, rectShape } from "./makers";
-import { carriedPattern, makePattern, patternKindOf } from "./patterns";
+import { carriedPattern, makePattern } from "./patterns";
 import {
 	BackgroundSchema,
 	ColorSchema,
@@ -28,9 +28,21 @@ import {
 export const MOST_INKS = 8;
 export const INKS_OFFERED = 4;
 
-/** How far an ink can be slid, in sheets, and how it can be sized: some of it is always on the paper. */
+/** How far an ink can be slid, in sheets, and how it can be sized. */
 export const FARTHEST = 0.95;
 export const INK_SCALES = { min: 0.2, max: 4 };
+
+/** How far past the sheet's edge the middle of a plate gets, as a share of its size there. */
+const PAST_EDGE = 0.2;
+
+/** An ink no further out than where some of it is still on the paper: a small one, less far. */
+export const heldOnSheet = <T extends { x: number; y: number; scale: number }>(ink: T): T => {
+	const far = Math.min(0.5 + ink.scale * PAST_EDGE, FARTHEST);
+	return { ...ink, x: clamp(ink.x, -far, far), y: clamp(ink.y, -far, far) };
+};
+
+/** How many times as long as wide a sheet can be, or as wide as long: past that it's a strip. */
+export const MOST_SHEET_RATIO = 4;
 
 const PatternSettingsSchema = PatternSchema.omit({ box: true });
 
@@ -56,24 +68,29 @@ export const OverprintPaperSchema = z.object({
 	color: ColorSchema.default("#f7f2e7"),
 });
 
-export const OverprintSchema = z.object({
-	/** In the order they're printed, the first straight on the paper. */
-	inks: z
-		.array(OverprintInkSchema)
-		.max(MOST_INKS)
-		.refine(
-			(inks) => new Set(inks.map(({ id }) => id)).size === inks.length,
-			"Each needs an id of its own",
-		)
-		.default([]),
-	paper: OverprintPaperSchema.prefault({}),
-	/** How uneven the ink lies, from 0 for perfectly flat: pinholes where the paper shows. */
-	texture: z.number().min(0).max(1).default(0.35),
-	/** How wide the paper's bare edge is, as a share of its shorter side. */
-	margin: z.number().min(0).max(0.4).default(0.075),
-	width: z.number().int().min(16).max(LARGEST_SIDE).default(1200),
-	height: z.number().int().min(16).max(LARGEST_SIDE).default(1600),
-});
+export const OverprintSchema = z
+	.object({
+		/** In the order they're printed, the first straight on the paper. */
+		inks: z
+			.array(OverprintInkSchema)
+			.max(MOST_INKS)
+			.refine(
+				(inks) => new Set(inks.map(({ id }) => id)).size === inks.length,
+				"Each needs an id of its own",
+			)
+			.default([]),
+		paper: OverprintPaperSchema.prefault({}),
+		/** How uneven the ink lies, from 0 for perfectly flat: pinholes where the paper shows. */
+		texture: z.number().min(0).max(1).default(0.35),
+		/** How wide the paper's bare edge is, as a share of its shorter side. */
+		margin: z.number().min(0).max(0.4).default(0.075),
+		width: z.number().int().min(16).max(LARGEST_SIDE).default(1200),
+		height: z.number().int().min(16).max(LARGEST_SIDE).default(1600),
+	})
+	.refine(
+		({ width, height }) => Math.max(width / height, height / width) <= MOST_SHEET_RATIO,
+		`Up to ${MOST_SHEET_RATIO} times as long as it's wide`,
+	);
 export type TOverprint = z.output<typeof OverprintSchema>;
 
 /** Paper darker than this is printed on with inks that light it up, where pale paper is darkened. */
@@ -227,12 +244,4 @@ export const docOfOverprint = (print: TOverprint): TDoc => {
 				.map((group) => ({ ...group, parentId: group.parentId ?? sheet.id })),
 		],
 	});
-};
-
-/** What a print is called: the patterns on it. */
-export const nameOfOverprint = ({ inks }: Pick<TOverprint, "inks">) => {
-	const names = [...new Set(inks.map(({ pattern }) => patternKindOf(pattern.kind).name))];
-	const [first = "Blank paper", ...rest] = names;
-	const said = [first, ...rest.map((name) => name.toLowerCase())];
-	return said.length < 2 ? said[0] : `${said.slice(0, -1).join(", ")} and ${said.at(-1)}`;
 };

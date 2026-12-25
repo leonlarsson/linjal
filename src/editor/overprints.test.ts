@@ -5,6 +5,8 @@ import { buildDisplayList } from "#/doc/displayList";
 import {
 	docOfOverprint,
 	FARTHEST,
+	heldOnSheet,
+	INK_SCALES,
 	isDarkPaper,
 	OverprintSchema,
 	type TOverprint,
@@ -14,6 +16,7 @@ import { DocSchema } from "#/doc/schema";
 import { agentIndex, EXAMPLE_OVERPRINT } from "#/lib/agentGuide";
 
 import {
+	FIRST_PATTERN_VERSION,
 	OVERPRINT_LINK_VERSION,
 	overprintFromLink,
 	overprintOfHeld,
@@ -23,10 +26,13 @@ import {
 	INK_SETS,
 	inColorsOf,
 	inkToAdd,
+	nameOfOverprint,
 	OFFERED_PRINTS,
 	patternForPlate,
+	platePatternIn,
 	printAround,
 	randomOverprint,
+	SHEETS,
 	turnedSheet,
 } from "./overprints";
 import { DEFAULT_GRID, heldToLink } from "./patternLink";
@@ -61,6 +67,42 @@ describe("a random print", () => {
 			expect(isDarkPaper(next.paper.color)).toBe(isDarkPaper(before.paper.color));
 		}
 	});
+
+	const quiet = new Set(["plain", "rings", "land"]);
+	const loudIn = ({ inks }: TOverprint) =>
+		inks.filter(({ pattern }) => !quiet.has(platePatternIn(pattern)?.part ?? "")).length;
+
+	test("has no more than one pattern that isn't quiet, or one printed again", () => {
+		for (const print of prints) {
+			expect(loudIn(print)).toBeLessThan(2);
+		}
+	});
+
+	test("has only quiet ones round a loud one that's held, someone's own among them", () => {
+		const [poppy, , , signal] = OFFERED_PRINTS;
+		const own = printAround({ ...DEFAULT_PATTERN, kind: "guilloche" }, 3);
+		for (const [before, held] of [
+			[poppy.print, "ink-3"],
+			[signal.print, "ink-2"],
+			[own, own.inks[2].id],
+		] as const) {
+			for (let seed = 0; seed < 200; seed++) {
+				const next = randomOverprint(seed, { before, heldIds: [held] });
+				expect(loudIn(next)).toBe(1);
+				expect(next.inks.length).toBeGreaterThan(1);
+			}
+		}
+	});
+
+	test("cuts no disc or ring at its margin, on any sheet", () => {
+		for (const { value, width, height } of SHEETS) {
+			const { inks } = turnedSheet(OFFERED_PRINTS[0].print, value);
+			expect(inks[0].pattern.center).toEqual([0.5, 0.5]);
+			const plate = { width: width * 0.85, height: height * 0.85 };
+			const far = Math.hypot(plate.width, plate.height) / 2;
+			expect(far / 2).toBeLessThan(Math.min(plate.width, plate.height) / 2);
+		}
+	});
 });
 
 test.each(OFFERED_PRINTS)(
@@ -91,6 +133,26 @@ test("a pattern of any kind the generator has makes a print", () => {
 		const print = printAround(patternForPlate(picture, before), 5, before);
 		expect(OverprintSchema.safeParse(print).success, id).toBe(true);
 	}
+});
+
+test("a print is called after its patterns, as the page calls them", () => {
+	const [poppy, summit] = OFFERED_PRINTS;
+	expect(nameOfOverprint(poppy.print)).toBe("Disc and flower");
+	expect(nameOfOverprint(summit.print)).toBe("Peaks, disc and range");
+	expect(nameOfOverprint({ inks: [] })).toBe("Blank paper");
+});
+
+test("an ink stays on the sheet, however far it's sent and however small it is", () => {
+	const [{ print }] = OFFERED_PRINTS;
+	const [ink] = print.inks;
+	for (const scale of [INK_SCALES.min, 1, INK_SCALES.max]) {
+		const { x, y } = heldOnSheet({ ...ink, x: 5, y: -5, scale });
+		// The disc's own edge, a quarter of the sheet's diagonal from its middle at full size.
+		const reach = (Math.hypot(print.width, print.height) / 4) * scale;
+		expect((x - 0.5) * print.width).toBeLessThan(reach);
+		expect((-0.5 - y) * print.height).toBeLessThan(reach);
+	}
+	expect(heldOnSheet(ink)).toEqual(ink);
 });
 
 describe("a print's link", () => {
@@ -142,34 +204,113 @@ describe("a print's link", () => {
 	 * `OVERPRINT_LINK_VERSION` and have an older link's print drawn as it was, instead of writing
 	 * the new fingerprint here.
 	 */
-	test("of the first version prints what it did", () => {
-		const print = overprintOfHeld({
-			v: 1,
-			paper: { color: "#f6ecd6" },
-			margin: 0.1,
-			texture: 0.5,
-			inks: [
-				{
-					id: "sun",
-					color: "#ffc526",
-					strength: 0.9,
-					x: -0.1,
-					y: 0.2,
-					turn: 30,
-					scale: 0.8,
-					patternV: 15,
-					pattern: { kind: "rings", count: 2, colors: ["#ffffff", "#000000"], seed: 4 },
-				},
-				{
-					id: "lines",
-					color: "#3563cf",
-					prints: "light",
-					patternV: 15,
-					pattern: { kind: "stripes", size: 80, colors: ["#ffffff", "#000000"], seed: 2 },
-				},
-			],
-		});
-		const list = buildDisplayList(docOfOverprint(print as TOverprint), 0);
+	test.each([
+		[
+			"two inks, all of it said",
+			{
+				v: 1,
+				paper: { color: "#f6ecd6" },
+				margin: 0.1,
+				texture: 0.5,
+				inks: [
+					{
+						id: "sun",
+						color: "#ffc526",
+						strength: 0.9,
+						x: -0.1,
+						y: 0.2,
+						turn: 30,
+						scale: 0.8,
+						patternV: 15,
+						pattern: { kind: "rings", count: 2, colors: ["#ffffff", "#000000"], seed: 4 },
+					},
+					{
+						id: "lines",
+						color: "#3563cf",
+						prints: "light",
+						patternV: 15,
+						pattern: { kind: "stripes", size: 80, colors: ["#ffffff", "#000000"], seed: 2 },
+					},
+				],
+			},
+			"083bf048b911003f",
+		],
+		// The margin, texture, paper, ink and the pattern's version are all what a link leaves out.
+		[
+			"nothing but patterns",
+			{
+				inks: [
+					{ pattern: { kind: "rings", count: 2, colors: ["#ffffff", "#000000"], seed: 4 } },
+					{ pattern: { kind: "chevrons", colors: ["#ffffff", "#000000"], seed: 2 } },
+				],
+			},
+			"2a47b4d30eabe20e",
+		],
+		[
+			"light inks on dark paper",
+			{
+				v: 1,
+				paper: { color: "#14163a" },
+				inks: [
+					{
+						color: "#ff6b9d",
+						patternV: 15,
+						pattern: { kind: "rings", count: 4, colors: ["#ffffff", "#000000"], seed: 1 },
+					},
+					{
+						color: "#35c4c0",
+						patternV: 15,
+						pattern: { kind: "stripes", size: 90, colors: ["#ffffff", "#000000"], seed: 5 },
+					},
+				],
+			},
+			"3639ee31d0aa0d54",
+		],
+		// Paper just to either side of where inks go from darkening it to lighting it up.
+		[
+			"a paper barely pale",
+			{ paper: { color: "#646464" }, inks: [{ pattern: {} }] },
+			"a26c53d909f6ce3c",
+		],
+		[
+			"a paper barely dark",
+			{ paper: { color: "#626262" }, inks: [{ pattern: {} }] },
+			"df05d57903a77cae",
+		],
+		// What's ground, what's all but it, and how thick a coat each of the rest is.
+		[
+			"patterns of many tones",
+			{
+				v: 1,
+				inks: [
+					{
+						color: "#3563cf",
+						patternV: 15,
+						pattern: {
+							kind: "hexagons",
+							size: 160,
+							coloring: "tiled",
+							colors: ["#1d2030", "#22263a", "#7a4b8c", "#d98a4e", "#f3e3b5"],
+							seed: 8,
+						},
+					},
+					{
+						color: "#e4452f",
+						prints: "dark",
+						patternV: 15,
+						pattern: {
+							kind: "stripes",
+							size: 60,
+							colors: ["#f2f2ee", "#e3dccb", "#8f8a7d", "#2b2b2b"],
+							seed: 3,
+						},
+					},
+				],
+			},
+			"91059ed522d74978",
+		],
+	])("of the first version, with %s, prints what it did", (_, held, fingerprint) => {
+		const list = buildDisplayList(docOfOverprint(overprintOfHeld(held) as TOverprint), 0);
 		// What it's called inside is new each time.
 		const named = list.groups.map(({ shapeId, drawnWithId, layers, ...rest }) => ({
 			...rest,
@@ -179,6 +320,17 @@ describe("a print's link", () => {
 			/-?\d+\.\d+(e-?\d+)?/g,
 			(number) => `${Math.round(Number(number) * 100) / 100 || 0}`,
 		);
-		expect(createHash("sha256").update(drawn).digest("hex").slice(0, 16)).toBe("1970d726b61483c5");
+		expect(createHash("sha256").update(drawn).digest("hex").slice(0, 16)).toBe(fingerprint);
+	});
+
+	test("without its patterns' version has them of the version prints began with, for good", () => {
+		expect(FIRST_PATTERN_VERSION).toBe(15);
+	});
+
+	test("can't be of a sheet that's all but a line", () => {
+		const print = (width: number, height: number) =>
+			overprintOfHeld({ width, height, inks: [{ pattern: {} }] });
+		expect(print(16, 8192)).toBeNull();
+		expect(print(400, 1600)?.height).toBe(1600);
 	});
 });

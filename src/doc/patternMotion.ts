@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { readPath, settingOfProperty, writePath } from "./animatable";
+import { withInkAtRest, withoutInkAtRest } from "./finishInk";
 import { lampsOf } from "./finishSettings";
 import { newId } from "./ids";
 import { movesOf } from "./patternEngravingLook";
@@ -85,7 +86,7 @@ export const posePatternOf = (
 	time: number,
 ): TPatternOptions | null => {
 	const { pattern } = poseGroup(doc, group, time);
-	return pattern && inSteps(pattern);
+	return pattern && group.pattern && withInkAtRest(inSteps(pattern), group.pattern);
 };
 
 /**
@@ -251,7 +252,8 @@ export const settingsAt = <T extends Omit<TPatternOptions, "box">>(
 	}
 	const group = { id: PICTURE_PATTERN, parentId: null, pattern: settings } as unknown as TGroup;
 	const animation = { tracks: tracksOfMotion(motion, PICTURE_PATTERN) } as TDoc["animation"];
-	return inSteps(poseGroup({ animation }, group, time).pattern as unknown as T & TPatternOptions);
+	const posed = poseGroup({ animation }, group, time).pattern as unknown as T & TPatternOptions;
+	return withInkAtRest<Omit<TPatternOptions, "box">>(inSteps(posed), settings) as T;
 };
 
 /** A setting's value in the settings, by its path. */
@@ -391,9 +393,10 @@ export const withSettingsEdit = <T extends Omit<TPatternOptions, "box">>(
 	settings: T,
 	motion: TPatternMotion,
 	shown: T,
-	next: T,
+	edited: T,
 	time: number,
 ): { settings: T; motion: TPatternMotion } => {
+	const next = withoutInkAtRest(edited);
 	let moved = motion;
 	let base = next;
 	for (const { property } of motion.tracks) {

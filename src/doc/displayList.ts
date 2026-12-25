@@ -42,9 +42,12 @@ import { curvedOutline } from "./curvedOutline";
 import { applyEffects, worksOnGroupAsOne } from "./effects";
 import { facetColorsOf, facetPiecesOf, type IFacetLightSpot } from "./facets";
 import { withFinishes } from "./finishes";
-import { type IFinishSheet, unitOf } from "./finishParts";
+import { atRestOf, type IInkReading, inkReadingOf, type TAtRest } from "./finishInk";
+import { grownBox, type IFinishSheet, unitOf } from "./finishParts";
+import { unfinishedMarginOf } from "./finishSheet";
 import { distanceOfShare, type ITrailRun, isHeadingBack, shareAlong, trailRuns } from "./follow";
 import { masksOf, membersOf, pathOfGroup } from "./groups";
+import { newDocOf } from "./makers";
 import {
 	colorOfGradientAt,
 	edgePieces,
@@ -59,7 +62,8 @@ import {
 } from "./paint";
 import { polygonPath, rectPath, type TPath, transformPath } from "./path";
 import { withPatternsAt } from "./patternMotion";
-import { poseBackground, poseGroup, poseShape, tracksOfShape } from "./pose";
+import { makePattern } from "./patterns";
+import { atRest, poseBackground, poseGroup, poseShape, tracksOfShape } from "./pose";
 import type {
 	TBackground,
 	TBlend,
@@ -2071,22 +2075,89 @@ const sheetOf = (
 	};
 };
 
+/** The last few patterns judged as they are at rest, by their settings and the box they fill. */
+const patternsRead = new Map<string, IInkReading>();
+const MOST_PATTERNS_READ = 12;
+/** And what's under a document's sheets, where it's something else that moves; null where nothing does. */
+const docsRead = new WeakMap<TDoc, Map<string, IInkReading | null>>();
+
+const patternAtRest = (settings: TAtRest, box: IBounds, sheet: IFinishSheet): IInkReading => {
+	const key = JSON.stringify([settings, box]);
+	const known = patternsRead.get(key);
+	if (known) {
+		return known;
+	}
+	const { shapes, groups } = makePattern({ ...settings, box });
+	const drawn = buildDisplayList(newDocOf({ shapes, groups }), 0).groups;
+	const read = inkReadingOf(drawn, { ...sheet, matrix: IDENTITY });
+	patternsRead.set(key, read);
+	if (patternsRead.size > MOST_PATTERNS_READ) {
+		patternsRead.delete([...patternsRead.keys()][0]);
+	}
+	return read;
+};
+
+const docAtRest = (doc: TDoc, sheet: TShape): IInkReading | null => {
+	const moves =
+		doc.animation.tracks.length > 0 ||
+		[...doc.shapes, ...doc.groups].some(({ effects }) => effects.length > 0);
+	const still = moves ? atRest(doc) : null;
+	const posed = still && sceneOf(still, 0).byId.get(sheet.id);
+	if (!still || !posed || !sheet.finish) {
+		return null;
+	}
+	const lowest = sheet.groupId ? membersOf(still, sheet.groupId).at(0) : undefined;
+	const from = lowest ? still.shapes.indexOf(lowest) : 0;
+	const to = still.shapes.findIndex(({ id }) => id === sheet.id);
+	const under = { ...still, shapes: still.shapes.slice(from, to) };
+	return inkReadingOf(buildDisplayList(under, 0).groups, sheetOf(posed, sheet.finish, []));
+};
+
+/**
+ * What a picture's one ink is chosen by when it moves (`inOneInk()`): how it is at rest, however it
+ * is just now. A pattern whose settings move takes those along (`withInkAtRest()`); anything else
+ * under the sheet is seen without its keyframes and effects. Null for a picture that's still.
+ */
+const inkAtRest = (doc: TDoc, sheet: TShape, own: IFinishSheet): IInkReading | null => {
+	const finishes = sheet.finish?.finishes ?? [];
+	if (!finishes.some(({ kind }) => kind === "ink")) {
+		return null;
+	}
+	const settings = atRestOf(finishes);
+	if (settings) {
+		const box = doc.groups.find(({ id }) => id === sheet.groupId)?.pattern?.box;
+		return patternAtRest(settings, box ?? grownBox(own.box, unfinishedMarginOf(settings)), own);
+	}
+	const known = docsRead.get(doc) ?? new Map<string, IInkReading | null>();
+	docsRead.set(doc, known);
+	if (!known.has(sheet.id)) {
+		known.set(sheet.id, docAtRest(doc, sheet));
+	}
+	return known.get(sheet.id) ?? null;
+};
+
 /** A list with what a sheet at rest over all of it does to it: what `buildDisplayList()` makes of both. */
-export const finishedList = (list: IDisplayList, shape: TShape): IDisplayList =>
-	shape.finish
-		? {
-				...list,
-				groups: withFinishes(
-					list.groups,
-					shape.finish.finishes,
-					sheetOf(
-						{ shape, copies: [IDENTITY], layers: [], masks: [] },
-						shape.finish,
-						list.backdrop,
-					),
-				),
-			}
-		: list;
+export const finishedList = (list: IDisplayList, shape: TShape): IDisplayList => {
+	if (!shape.finish) {
+		return list;
+	}
+	const { finishes } = shape.finish;
+	const sheet = sheetOf(
+		{ shape, copies: [IDENTITY], layers: [], masks: [] },
+		shape.finish,
+		list.backdrop,
+	);
+	const settings = atRestOf(finishes);
+	const box = { minX: 0, minY: 0, maxX: list.width, maxY: list.height };
+	return {
+		...list,
+		groups: withFinishes(
+			list.groups,
+			finishes,
+			settings ? { ...sheet, atRest: patternAtRest(settings, box, sheet) } : sheet,
+		),
+	};
+};
 
 /**
  * Everything to draw for the document at `time`, bottom first. The background ends at the artboard
@@ -2128,8 +2199,14 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 				const lowest = shape.groupId ? membersOf(doc, shape.groupId).at(0) : undefined;
 				const from = lowest ? (startOf.get(lowest.id) ?? 0) : 0;
 				const under = groups.splice(from);
+				const sheet = sheetOf(posed, shape.finish, backdrop);
+				const still = inkAtRest(given, shape, sheet);
 				groups.push(
-					...withFinishes(under, shape.finish.finishes, sheetOf(posed, shape.finish, backdrop)),
+					...withFinishes(
+						under,
+						shape.finish.finishes,
+						still ? { ...sheet, atRest: still } : sheet,
+					),
 				);
 			}
 			continue;

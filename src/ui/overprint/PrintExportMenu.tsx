@@ -1,7 +1,8 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
-import { docOfOverprint, nameOfOverprint, type TOverprint } from "#/doc/overprint";
+import { docOfOverprint, type TOverprint } from "#/doc/overprint";
+import { nameOfOverprint } from "#/editor/overprints";
 import { notify } from "#/editor/toasts";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { copyAsPng } from "#/render/copyPng";

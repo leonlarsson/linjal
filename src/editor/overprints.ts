@@ -7,7 +7,7 @@ import {
 	type TOverprintInk,
 } from "#/doc/overprint";
 import { withOwnScaled } from "#/doc/patternOwnSettings";
-import { DEFAULT_PATTERN } from "#/doc/patterns";
+import { DEFAULT_PATTERN, patternKindOf } from "#/doc/patterns";
 import { lightnessOf } from "#/lib/color";
 import { clamp, seededRandom, TAU } from "#/lib/math";
 
@@ -17,10 +17,25 @@ import type { TPatternSettings } from "./patterns";
 /** What a new print is: the patterns, inks and papers put forward, and how they're put together. */
 
 /**
- * Which part a pattern plays: something large and quiet, large shapes side by side, a figure to look
- * at (a flower, a globe), a bold pattern across the sheet, or fine lines over the rest.
+ * Which part a pattern plays: a large plain shape, rings, land or water lying across the sheet (all
+ * three quiet), large shapes side by side, a figure to look at (a flower, a globe), a bold pattern across the
+ * sheet, thin lines over the rest, or marks that fill it.
  */
-export type TPlatePart = "calm" | "shapes" | "figure" | "bold" | "fine";
+export type TPlatePart =
+	| "plain"
+	| "rings"
+	| "land"
+	| "shapes"
+	| "figure"
+	| "bold"
+	| "lines"
+	| "marks";
+
+/** The parts drawn over the rest, in the ink that reads best. */
+const DRAWN: ReadonlySet<TPlatePart> = new Set(["figure", "lines", "marks"]);
+
+/** The parts that go with anything, and under anything. */
+const CALM: ReadonlySet<TPlatePart> = new Set(["plain", "rings", "land"]);
 
 export interface IPlatePattern {
 	id: string;
@@ -31,10 +46,13 @@ export interface IPlatePattern {
 	isLoose?: boolean;
 	/** Printed again and again, each time slid a little, it makes a print by itself. */
 	hasEcho?: boolean;
+	/** One of a kind to pick by hand, too loud beside anything else for a print thrown at random. */
+	isOnlyPicked?: boolean;
 }
 
 const FULL = ["#ffffff", "#000000"];
-const IN_TURN = [...FULL, ...FULL];
+/** Paper out to where the sheet's side would cut a ring, then a ring and what's in it. */
+const BULLSEYE = ["#ffffff", "#ffffff", "#ffffff", "#000000", "#ffffff", "#000000"];
 const GRAYS = ["#ffffff", "#c4c4c4", "#8c8c8c", "#4a4a4a", "#000000"];
 
 const plate = (
@@ -42,7 +60,7 @@ const plate = (
 	name: string,
 	part: TPlatePart,
 	settings: Partial<TPatternSettings>,
-	rest: Pick<IPlatePattern, "isLoose" | "hasEcho"> = {},
+	rest: Pick<IPlatePattern, "isLoose" | "hasEcho" | "isOnlyPicked"> = {},
 ): IPlatePattern => ({
 	id,
 	name,
@@ -72,47 +90,46 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 	plate(
 		"disc",
 		"Disc",
-		"calm",
-		{ kind: "rings", count: 2, center: [0.5, 0.42] },
+		"plain",
+		{ kind: "rings", count: 2, center: [0.5, 0.5] },
 		{ isLoose: true, hasEcho: true },
 	),
 	plate(
 		"target",
 		"Target",
-		"calm",
-		{ kind: "rings", count: 4, colors: IN_TURN, center: [0.5, 0.42] },
-		{ hasEcho: true },
+		"rings",
+		{ kind: "rings", count: 6, colors: BULLSEYE, center: [0.5, 0.5] },
+		{ isLoose: true, hasEcho: true },
 	),
-	plate(
-		"quarters",
-		"Quarters",
-		"shapes",
-		{ kind: "arches", variant: "corners", size: 510, count: 2 },
-		{ hasEcho: true },
-	),
+	plate("quarters", "Quarters", "shapes", {
+		kind: "arches",
+		variant: "corners",
+		size: 510,
+		count: 2,
+	}),
 	plate("domes", "Domes", "shapes", { kind: "arches", variant: "rainbows", size: 500, count: 5 }),
 	plate(
 		"pebbles",
 		"Pebbles",
-		"calm",
+		"plain",
 		{ kind: "blobs", count: 2, size: 380 },
 		{ isLoose: true, hasEcho: true },
 	),
-	plate("hills", "Hills", "calm", {
+	plate("hills", "Hills", "land", {
 		kind: "contours",
 		variant: "bands",
 		count: 4,
 		size: 520,
 		colors: GRAYS,
 	}),
-	plate("waves", "Waves", "calm", {
+	plate("waves", "Waves", "land", {
 		kind: "waves",
 		count: 5,
 		size: 300,
 		height: 0.7,
 		colors: GRAYS,
 	}),
-	plate("peaks", "Peaks", "calm", {
+	plate("peaks", "Peaks", "land", {
 		kind: "peaks",
 		count: 4,
 		size: 300,
@@ -124,41 +141,35 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 	plate("bouquet", "Bouquet", "figure", { ...UNSHADED, variant: "wreath", size: 360 }),
 	plate("meadow", "Meadow", "figure", { ...UNSHADED, variant: "meadow", size: 420 }),
 	plate("leaves", "Leaves", "bold", { ...UNSHADED, variant: "foliage", size: 420 }),
-	plate("moons", "Moons", "figure", { kind: "engraving", variant: "spheres", size: 14 }),
+	plate("moons", "Moons", "marks", { kind: "engraving", variant: "spheres", size: 14 }),
 	plate("rays", "Rays", "bold", { kind: "rays", count: 24, coloring: "tiled", center: [0.5, 0.5] }),
-	plate(
-		"whirl",
-		"Whirl",
-		"bold",
-		{ kind: "rays", count: 8, twist: 1, coloring: "tiled" },
-		{ hasEcho: true },
-	),
+	plate("whirl", "Whirl", "bold", { kind: "rays", count: 8, twist: 1, coloring: "tiled" }),
 	plate("swell", "Swell", "bold", { kind: "opArt", variant: "stripes", size: 60 }),
-	plate("tunnel", "Tunnel", "bold", { kind: "opArt", variant: "tunnel", size: 60 }),
 	plate(
-		"maze",
-		"Maze",
+		"tunnel",
+		"Tunnel",
 		"bold",
-		{ kind: "truchet", size: 150, lineWidth: 40, stray: 1 },
-		{ hasEcho: true },
+		{ kind: "opArt", variant: "tunnel", size: 60 },
+		{ isOnlyPicked: true },
 	),
+	plate("maze", "Maze", "bold", { kind: "truchet", size: 150, lineWidth: 40, stray: 1 }),
 	plate("dots", "Dots", "shapes", { kind: "arches", variant: "rings", size: 360, count: 5 }),
-	plate("glow", "Glow", "fine", {
+	plate("glow", "Glow", "marks", {
 		kind: "dither",
 		variant: "orbs",
 		size: 13,
 		count: 1,
 		markShape: "circle",
 	}),
-	plate("spiral", "Spiral", "fine", {
+	plate("spiral", "Spiral", "marks", {
 		kind: "dither",
 		variant: "spiral",
 		size: 14,
 		count: 1,
 		markShape: "circle",
 	}),
-	plate("land", "Land", "fine", { kind: "contours", size: 420, count: 14, lineWidth: 8 }),
-	plate("range", "Range", "fine", {
+	plate("land", "Land", "lines", { kind: "contours", size: 420, count: 14, lineWidth: 8 }),
+	plate("range", "Range", "lines", {
 		kind: "ridgelines",
 		variant: "range",
 		count: 26,
@@ -166,21 +177,21 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 		lineWidth: 8,
 		height: 0.7,
 	}),
-	plate("moonrise", "Moonrise", "fine", {
+	plate("moonrise", "Moonrise", "lines", {
 		kind: "ridgelines",
 		variant: "dunes",
 		count: 30,
 		size: 300,
 		lineWidth: 6,
 	}),
-	plate("flow", "Flow", "fine", {
+	plate("flow", "Flow", "marks", {
 		kind: "flow",
 		variant: "tapered",
 		size: 52,
 		lineWidth: 28,
 		stray: 0.45,
 	}),
-	plate("line", "One line", "fine", {
+	plate("line", "One line", "marks", {
 		kind: "oneLine",
 		variant: "folded",
 		size: 90,
@@ -191,6 +202,27 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 
 export const platePatternOf = (id: string) =>
 	PLATE_PATTERNS.find((one) => one.id === id) ?? PLATE_PATTERNS[0];
+
+/** The one put forward that a pattern is, whichever throw of it; none for one of the generator's own. */
+export const platePatternIn = (pattern: TPatternSettings) =>
+	PLATE_PATTERNS.find(
+		({ settings }) =>
+			settings.kind === pattern.kind &&
+			settings.variant === pattern.variant &&
+			settings.count === pattern.count,
+	);
+
+/** What an ink's pattern is called: by the name it's put forward under, or else its kind. */
+export const nameOfPattern = (pattern: TPatternSettings) =>
+	platePatternIn(pattern)?.name ?? patternKindOf(pattern.kind).name;
+
+/** What a print is called: the patterns on it, each as the page calls it. */
+export const nameOfOverprint = ({ inks }: Pick<TOverprint, "inks">) => {
+	const names = [...new Set(inks.map(({ pattern }) => nameOfPattern(pattern)))];
+	const [first = "Blank paper", ...rest] = names;
+	const said = [first, ...rest.map((name) => name.toLowerCase())];
+	return said.length < 2 ? said[0] : `${said.slice(0, -1).join(", ")} and ${said.at(-1)}`;
+};
 
 /** A paper and inks that go together on it, the lightest first, as they're printed. */
 export interface IInkSet {
@@ -312,8 +344,8 @@ const OFFERED: IOffered[] = [
 		name: "Poppy",
 		set: "primary",
 		inks: [
-			["disc", 0, { scale: 0.75, x: -0.1, y: -0.1 }],
-			["disc", 1, { scale: 0.55, x: 0.14, y: 0.12 }],
+			["disc", 0, { scale: 0.75, x: -0.1, y: -0.15 }],
+			["disc", 1, { scale: 0.55, x: 0.14, y: 0.08 }],
 			["flower", 2, { seed: 23 }],
 		],
 	},
@@ -323,7 +355,7 @@ const OFFERED: IOffered[] = [
 		set: "harbor",
 		inks: [
 			["peaks", 0],
-			["disc", 1, { scale: 0.42, x: 0.12, y: -0.16 }],
+			["disc", 1, { scale: 0.42, x: 0.12, y: -0.19 }],
 			["range", 3],
 		],
 	},
@@ -333,7 +365,7 @@ const OFFERED: IOffered[] = [
 		set: "sorbet",
 		inks: [
 			["rays", 1],
-			["target", 0],
+			["target", 0, { scale: 1.17 }],
 		],
 	},
 	{
@@ -341,9 +373,9 @@ const OFFERED: IOffered[] = [
 		name: "Signal",
 		set: "midnight",
 		inks: [
-			["disc", 0, { scale: 0.7, x: -0.08, y: -0.05 }],
+			["disc", 0, { scale: 0.7, x: -0.08, y: -0.1 }],
 			["swell", 2],
-			["disc", 1, { scale: 0.7, x: 0.1, y: 0.12 }],
+			["disc", 1, { scale: 0.7, x: 0.1, y: 0.07 }],
 		],
 	},
 	{
@@ -351,7 +383,7 @@ const OFFERED: IOffered[] = [
 		name: "Lookout",
 		set: "sorbet",
 		inks: [
-			["target", 0],
+			["target", 0, { scale: 1.17 }],
 			["quarters", 2],
 		],
 	},
@@ -361,7 +393,7 @@ const OFFERED: IOffered[] = [
 		set: "orchard",
 		inks: [
 			["dots", 1],
-			["disc", 0, { scale: 0.88, y: 0.04 }],
+			["disc", 0, { scale: 0.88 }],
 		],
 	},
 	{
@@ -369,9 +401,9 @@ const OFFERED: IOffered[] = [
 		name: "Echo",
 		set: "primary",
 		inks: [
-			["disc", 0, { scale: 0.62, x: -0.13, y: -0.07 }],
-			["disc", 1, { scale: 0.62, x: 0.13, y: 0.01 }],
-			["disc", 2, { scale: 0.62, x: -0.03, y: 0.2 }],
+			["disc", 0, { scale: 0.62, x: -0.13, y: -0.11 }],
+			["disc", 1, { scale: 0.62, x: 0.13, y: -0.03 }],
+			["disc", 2, { scale: 0.62, x: -0.03, y: 0.16 }],
 		],
 	},
 	{
@@ -380,7 +412,7 @@ const OFFERED: IOffered[] = [
 		set: "sorbet",
 		inks: [
 			["swell", 0],
-			["disc", 1, { scale: 0.5, x: -0.12, y: 0.04 }],
+			["disc", 1, { scale: 0.5, x: -0.12, y: 0 }],
 		],
 	},
 ];
@@ -405,20 +437,42 @@ export const OFFERED_PRINTS = OFFERED.map((one) => ({
 /** The print a newcomer sees. */
 export const firstOverprint = (): TOverprint => OFFERED_PRINTS[0].print;
 
-/** The darkest of some colors, which is what's drawn in: lines and flowers stand out in it. */
-const darkestOf = (colors: string[]) =>
-	[...colors].sort((one, other) => lightnessOf(one) - lightnessOf(other))[0];
+/** Colors from the one that reads best on a paper, which is what's drawn in: lines and flowers stand out. */
+const boldestFirst = (colors: string[], isDark: boolean) =>
+	[...colors].sort((one, other) => (lightnessOf(one) - lightnessOf(other)) * (isDark ? -1 : 1));
 
-/** What a print is made of: never more than one that isn't quiet. */
-const RECIPES: { parts: (TPlatePart | "echo")[]; share: number }[] = [
-	{ parts: ["calm", "calm", "fine"], share: 0.2 },
-	{ parts: ["calm", "fine"], share: 0.1 },
-	{ parts: ["shapes", "calm"], share: 0.12 },
-	{ parts: ["calm", "figure"], share: 0.16 },
-	{ parts: ["calm", "calm", "figure"], share: 0.14 },
-	{ parts: ["bold", "calm"], share: 0.14 },
-	{ parts: ["echo", "echo", "echo"], share: 0.14 },
+/** What a print is made of: never more than one that isn't quiet, and that one the last. */
+const RECIPES: { parts: TPlatePart[]; share: number }[] = [
+	{ parts: ["land", "plain", "lines"], share: 0.16 },
+	{ parts: ["plain", "lines"], share: 0.1 },
+	{ parts: ["plain", "marks"], share: 0.12 },
+	{ parts: ["plain", "shapes"], share: 0.09 },
+	{ parts: ["rings", "shapes"], share: 0.06 },
+	{ parts: ["plain", "figure"], share: 0.12 },
+	{ parts: ["land", "figure"], share: 0.09 },
+	{ parts: ["land", "plain", "figure"], share: 0.07 },
+	{ parts: ["plain", "bold"], share: 0.06 },
+	{ parts: ["rings", "bold"], share: 0.04 },
 ];
+
+/** The part an ink plays: a pattern of someone's own is taken for a loud one. */
+const partOf = ({ pattern }: TOverprintInk): TPlatePart => platePatternIn(pattern)?.part ?? "bold";
+
+/** What's thrown round some inks: with one that isn't calm among them, only what is. */
+const partsRound = (held: TOverprintInk[], parts: TPlatePart[]): TPlatePart[] => {
+	const heldParts = held.map(partOf);
+	const isLoudHeld = heldParts.some((part) => !CALM.has(part));
+	const left = isLoudHeld ? parts.filter((part) => CALM.has(part)) : [...parts];
+	// Those held are the recipe's own: in its quiet places first, whichever they'd fill best.
+	for (const part of heldParts.filter((one) => CALM.has(one))) {
+		const same = left.indexOf(part);
+		const at = same < 0 ? left.findIndex((one) => CALM.has(one)) : same;
+		if (at >= 0) {
+			left.splice(at, 1);
+		}
+	}
+	return left.length > 0 ? left : ["plain"];
+};
 
 /**
  * A whole print at random: patterns that go together, in a set's inks on its paper. What's held is
@@ -436,40 +490,38 @@ export const randomOverprint = (
 		Math.round((low + random() * (high - low)) * 1000) / 1000;
 	const held = before?.inks.filter(({ id }) => heldIds.includes(id)) ?? [];
 
+	// Inks thrown round others are of a set that's made for the paper they're on.
 	const isDark = held.length > 0 && before ? isDarkPaper(before.paper.color) : random() < 0.22;
-	const sets = INK_SETS.filter(({ paperColor }) => isDarkPaper(paperColor) === isDark);
-	const set = pick(sets);
+	const fitting = INK_SETS.filter(({ paperColor }) => isDarkPaper(paperColor) === isDark);
+	const ofPaper =
+		held.length > 0 ? fitting.filter((one) => one.paperColor === before?.paper.color) : [];
+	const set = pick(ofPaper.length > 0 ? ofPaper : fitting);
 	const heldColors = new Set(held.map(({ color }) => color));
 	const colors = set.inkColors.filter((color) => !heldColors.has(color));
 
 	let left = random();
-	const recipe =
-		RECIPES.find(({ share }) => {
-			left -= share;
-			return left < 0;
-		}) ?? RECIPES[0];
-	const isEcho = recipe.parts[0] === "echo" && held.length === 0;
-	const parts = isEcho
-		? recipe.parts
-		: recipe.parts.map((part) => (part === "echo" ? "calm" : part));
+	const recipe = RECIPES.find(({ share }) => {
+		left -= share;
+		return left < 0;
+	});
 
 	const taken = new Set(held.map(({ pattern }) => pattern.kind));
 	const patternFor = (part: TPlatePart) => {
-		const fitting = PLATE_PATTERNS.filter((one) => one.part === part);
-		const fresh = fitting.filter(({ settings }) => !taken.has(settings.kind));
-		const picked = pick(fresh.length > 0 ? fresh : fitting);
+		const of = PLATE_PATTERNS.filter((one) => one.part === part && !one.isOnlyPicked);
+		const fresh = of.filter(({ settings }) => !taken.has(settings.kind));
+		const picked = pick(fresh.length > 0 ? fresh : of);
 		taken.add(picked.settings.kind);
 		return picked;
 	};
 
 	/** How a plate lies: a loose one anywhere, one that's square to the sheet a hair off, as a press is. */
-	const placeFor = ({ isLoose }: IPlatePattern) =>
+	const placeFor = ({ isLoose }: IPlatePattern, most: number) =>
 		isLoose
-			? { x: between(-0.16, 0.16), y: between(-0.16, 0.16), scale: between(0.45, 0.95) }
+			? { x: between(-0.15, 0.15), y: between(-0.17, 0.12), scale: between(0.45, most) }
 			: { x: between(-0.004, 0.004), y: between(-0.003, 0.003) };
 
 	const inks: TOverprintInk[] = [];
-	if (isEcho) {
+	if (!recipe && held.length === 0) {
 		const echoed = pick(PLATE_PATTERNS.filter(({ hasEcho }) => hasEcho));
 		const thrown = Math.floor(random() * 1e6);
 		const from = random() * TAU;
@@ -485,16 +537,21 @@ export const randomOverprint = (
 			inks.push({ ...ink, pattern: { ...ink.pattern, seed: thrown } });
 		}
 	} else {
-		// The largest shapes are in the lightest ink, and what's fine or drawn in the darkest.
-		const darkest = darkestOf(colors);
-		const rest = colors.filter((color) => color !== darkest);
+		const parts = partsRound(held, (recipe ?? RECIPES[0]).parts);
 		const wanted = parts.slice(0, Math.max(INKS_OFFERED - held.length, 0));
-		const from = Math.floor(random() * rest.length);
+		// What's drawn is in the ink that reads best, and what lies under it in those that read
+		// least, so it's as clear on them as beside them.
+		const [boldest, ...rest] = boldestFirst(colors, isDark);
+		const isDrawn = (part: TPlatePart) => DRAWN.has(part);
+		const calmHeld = held.filter((ink) => CALM.has(partOf(ink))).length;
+		const under = [...wanted, ...held.map(partOf)].some(isDrawn)
+			? rest.slice(-Math.max(2 - calmHeld, 1))
+			: rest;
+		const from = Math.floor(random() * under.length);
 		for (const [at, part] of wanted.entries()) {
-			const picked = patternFor(part as TPlatePart);
-			const isDrawn = part === "fine" || part === "figure";
-			const color = isDrawn ? darkest : rest[(from + at) % rest.length];
-			const ink = inkOf(picked.id, color, placeFor(picked));
+			const picked = patternFor(part);
+			const color = isDrawn(part) ? boldest : under[(from + at) % under.length];
+			const ink = inkOf(picked.id, color, placeFor(picked, wanted.length > 2 ? 0.65 : 0.9));
 			inks.push({
 				...ink,
 				pattern: { ...ink.pattern, seed: Math.floor(random() * 1e6) },
@@ -519,14 +576,14 @@ export const randomOverprint = (
 export const printAround = (pattern: TPatternSettings, seed: number, before?: TOverprint) => {
 	const light = INK_SETS.filter(({ paperColor }) => !isDarkPaper(paperColor));
 	const set = light[seed % light.length];
-	const dark = darkestOf(set.inkColors);
+	const [dark] = boldestFirst(set.inkColors, false);
 	const [first, second] = set.inkColors.filter((color) => color !== dark);
 	return OverprintSchema.parse({
 		...before,
 		paper: { ...before?.paper, color: set.paperColor },
 		inks: [
-			inkOf("disc", first, { x: -0.1, y: -0.1, scale: 0.78 }),
-			inkOf("disc", second, { x: 0.14, y: 0.13, scale: 0.5 }),
+			inkOf("disc", first, { x: -0.1, y: -0.155, scale: 0.78 }),
+			inkOf("disc", second, { x: 0.14, y: 0.095, scale: 0.5 }),
 			newInk(pattern, dark),
 		],
 	});
@@ -552,9 +609,9 @@ export const inkToAdd = (print: TOverprint): TOverprintInk => {
 	const kinds = new Set(print.inks.map(({ pattern }) => JSON.stringify(pattern)));
 	const next =
 		PLATE_PATTERNS.find(
-			({ part, settings }) => part === "calm" && !kinds.has(JSON.stringify(settings)),
+			({ part, settings }) => CALM.has(part) && !kinds.has(JSON.stringify(settings)),
 		) ?? PLATE_PATTERNS[0];
-	return inkOf(next.id, nextInkColor(print), next.isLoose ? { scale: 0.6, x: 0.1, y: 0.1 } : {});
+	return inkOf(next.id, nextInkColor(print), next.isLoose ? { scale: 0.6, x: 0.1, y: 0.06 } : {});
 };
 
 /** The shapes a sheet comes in. */
