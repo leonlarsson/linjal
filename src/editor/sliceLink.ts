@@ -26,18 +26,31 @@ import type { TPatternSettings } from "./patterns";
  */
 export const SLICE_LINK_VERSION = 1;
 
+/** What a link that names only a kind is read as, each as text: worked out once, as every link asks. */
+const unsaidOf = new Map<string, Record<string, string>>();
+
+const unsaidIn = (kind: TPatternSettings["kind"]) => {
+	const unsaid =
+		unsaidOf.get(kind) ??
+		Object.fromEntries(
+			Object.entries(settingsOfHeld(PATTERN_LINK_VERSION, { kind }) ?? {}).map(([key, value]) => [
+				key,
+				JSON.stringify(value),
+			]),
+		);
+	unsaidOf.set(kind, unsaid);
+	return unsaid;
+};
+
 /**
  * A pattern's settings without those that are as a link that leaves them out has them, so a picture
  * of several pieces is still a link to send.
  */
 const shortened = (pattern: TPatternSettings) => {
-	const { kind } = pattern;
-	const unsaid = settingsOfHeld(PATTERN_LINK_VERSION, { kind });
+	const unsaid = unsaidIn(pattern.kind);
 	return Object.fromEntries(
 		Object.entries(settingsToHeld(pattern)).filter(
-			([key, value]) =>
-				key === "kind" ||
-				JSON.stringify(value) !== JSON.stringify(unsaid?.[key as keyof TPatternSettings]),
+			([key, value]) => key === "kind" || JSON.stringify(value) !== unsaid[key],
 		),
 	);
 };

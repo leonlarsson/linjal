@@ -1,5 +1,5 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { type RefObject, useRef } from "react";
+import { type RefObject, useDeferredValue, useLayoutEffect, useRef, useState } from "react";
 
 import {
 	PIECES_OFFERED,
@@ -120,6 +120,15 @@ export const SliceBar = (props: ISliceBarProps) => {
 		enabled: useDialogInFront() === null,
 		meta: { name: "Let go of what's picked" },
 	});
+	// The shelf's many tiles come after the picture that was cut, so the finger isn't kept waiting.
+	const now = useRef({ slice, onChange });
+	useLayoutEffect(() => {
+		now.current = { slice, onChange };
+	});
+	const [changeNow] = useState(() => (change: (one: TSlice) => TSlice) => {
+		now.current.onChange(change(now.current.slice));
+	});
+	const shelved = { slice: useDeferredValue(slice), piece: useDeferredValue(piece) };
 	return (
 		<div ref={bar} className={styles.bar}>
 			<div className={styles.words} role="status">
@@ -129,13 +138,7 @@ export const SliceBar = (props: ISliceBarProps) => {
 			</div>
 
 			<div className={styles.shelf}>
-				<SliceShelf
-					slice={slice}
-					piece={piece}
-					chosen={chosen}
-					onChoose={onChoose}
-					onChange={onChange}
-				/>
+				<SliceShelf {...shelved} chosen={chosen} onChoose={onChoose} onChange={changeNow} />
 			</div>
 
 			<div className={styles.actions}>
@@ -173,6 +176,9 @@ const wordsOf = (
 	}
 	if (note === "keyboard") {
 		return ["Shift turns it, B bends it, Enter cuts", "Arrows move it"];
+	}
+	if (note === "window") {
+		return ["Plus and minus size it, Enter cuts", "Arrows move it"];
 	}
 	if (note === "drawing") {
 		return [chosen ? chosen.name : "Something else shows", "Let go to cut"];

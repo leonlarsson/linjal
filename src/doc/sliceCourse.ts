@@ -23,6 +23,8 @@ export interface ICourse {
 	heightAt: (along: number, shift?: number) => number;
 	/** The highest it gets. */
 	rise: number;
+	/** How far along it runs just as steeply as a line does; null for one that's steeper than all of it. */
+	alongAsSteep: (steepness: number, shift?: number) => number | null;
 	at: (along: number, shift?: number) => TVec;
 	/** The way it runs so far along. */
 	wayAt: (along: number) => TVec;
@@ -53,6 +55,7 @@ export const courseOf = (
 			placeOf,
 			heightAt: (_, shift = 0) => shift,
 			rise: 0,
+			alongAsSteep: () => null,
 			at: (along, shift = 0) => spot(along, shift),
 			wayAt: () => way,
 			between: () => [],
@@ -78,6 +81,10 @@ export const courseOf = (
 		placeOf,
 		heightAt,
 		rise,
+		alongAsSteep: (steepness, shift = 0) =>
+			Math.abs(steepness) >= slope
+				? null
+				: half - (steepness * radiusAt(shift)) / Math.sqrt(1 + steepness * steepness),
 		at: (along, shift = 0) => spot(along, heightAt(along, shift)),
 		wayAt: (along) => {
 			const x = clamp(along - half, -half, half);
@@ -120,46 +127,56 @@ interface ICrossing {
 	isUp: boolean;
 }
 
+/** A place of an outline, and where that is along a course and how high. */
+interface IOnCourse {
+	at: TVec;
+	along: number;
+	height: number;
+	/** How far over the course that is. */
+	over: number;
+}
+
+const onCourse = (outline: TVec[], course: ICourse, shift: number): IOnCourse[] =>
+	outline.map((at) => {
+		const [along, height] = course.placeOf(at);
+		return { at, along, height, over: height - course.heightAt(along, shift) };
+	});
+
+const NONE: ICrossing[] = [];
+
 /** Where one side of an outline crosses a course that's moved aside by `shift`, in order. */
-const crossingsOn = (course: ICourse, from: TVec, to: TVec, shift: number): ICrossing[] => {
-	const [a, b] = [course.placeOf(from), course.placeOf(to)];
-	const over = (share: number) => {
-		const along = a[0] + (b[0] - a[0]) * share;
-		return a[1] + (b[1] - a[1]) * share - course.heightAt(along, shift);
-	};
-	const [here, there] = [a[1] - course.heightAt(a[0], shift), b[1] - course.heightAt(b[0], shift)];
+const crossingsOn = (course: ICourse, a: IOnCourse, b: IOnCourse, shift: number): ICrossing[] => {
+	const [isOver, isOverNext] = [a.over >= 0, b.over >= 0];
+	// Under it is all one bow, so a side with both ends there stays there; one over it may dip in.
+	if (
+		isOver === isOverNext &&
+		(!isOver || course.rise === 0 || Math.min(a.height, b.height) >= course.rise + shift)
+	) {
+		return NONE;
+	}
+	const [far, up] = [b.along - a.along, b.height - a.height];
+	const over = (share: number) =>
+		a.height + up * share - course.heightAt(a.along + far * share, shift);
 	const crossing = (share: number, isUp: boolean): ICrossing => ({
-		at: add(from, scale(sub(to, from), share)),
-		along: a[0] + (b[0] - a[0]) * share,
+		at: add(a.at, scale(sub(b.at, a.at), share)),
+		along: a.along + far * share,
 		isUp,
 	});
-	const [isOver, isOverNext] = [here >= 0, there >= 0];
 	if (isOver !== isOverNext) {
 		return [
 			crossing(
 				course.rise === 0
-					? here / (here - there)
+					? a.over / (a.over - b.over)
 					: turnOf((share) => over(share) >= 0 === isOverNext, 0, 1),
 				isOverNext,
 			),
 		];
 	}
-	// Under it is all one bow, so a side with both ends there stays there; one over it may dip in.
-	if (!isOver || course.rise === 0 || Math.min(a[1], b[1]) >= course.rise + shift) {
-		return [];
-	}
-	let [low, high] = [0, 1];
-	for (let step = 0; step < 40; step++) {
-		const third = (high - low) / 3;
-		if (over(low + third) < over(high - third)) {
-			high -= third;
-		} else {
-			low += third;
-		}
-	}
-	const deepest = (low + high) / 2;
-	return over(deepest) >= 0
-		? []
+	// It's nearest to the course, or deepest under it, where that runs the same way.
+	const along = Math.abs(far) < 1e-9 ? null : course.alongAsSteep(up / far, shift);
+	const deepest = along === null ? 0 : (along - a.along) / far;
+	return deepest <= 0 || deepest >= 1 || over(deepest) >= 0
+		? NONE
 		: [
 				crossing(
 					turnOf((share) => over(share) < 0, 0, deepest),
@@ -173,25 +190,26 @@ const crossingsOn = (course: ICourse, from: TVec, to: TVec, shift: number): ICro
 };
 
 /** How far along a course each place is where an outline crosses it. */
-export const crossingsOf = (outline: TVec[], course: ICourse) =>
-	outline.flatMap((at, index) =>
-		crossingsOn(course, at, outline[(index + 1) % outline.length], 0).map(({ along }) => along),
+export const crossingsOf = (outline: TVec[], course: ICourse) => {
+	const placed = onCourse(outline, course, 0);
+	return placed.flatMap((one, index) =>
+		crossingsOn(course, one, placed[(index + 1) % placed.length], 0).map(({ along }) => along),
 	);
+};
 
 /** The part of an outline to one side of a course (its right for 1), at least so far from it. */
 export const sideOf = (outline: TVec[], course: ICourse, side: 1 | -1, inset = 0): TVec[] => {
 	const isHigher = side === course.bow;
 	const shift = isHigher ? inset : -inset;
-	const isKept = (at: TVec) => {
-		const [along, height] = course.placeOf(at);
-		const over = height - course.heightAt(along, shift);
+	const placed = onCourse(outline, course, shift);
+	const kept: (TVec | ICrossing)[] = [];
+	for (const [index, one] of placed.entries()) {
 		// On the line itself is on both sides.
-		return isHigher ? over >= 0 : over <= 0;
-	};
-	const kept: (TVec | ICrossing)[] = outline.flatMap((at, index) => {
-		const crossings = crossingsOn(course, at, outline[(index + 1) % outline.length], shift);
-		return isKept(at) ? [at, ...crossings] : crossings;
-	});
+		if (isHigher ? one.over >= 0 : one.over <= 0) {
+			kept.push(one.at);
+		}
+		kept.push(...crossingsOn(course, one, placed[(index + 1) % placed.length], shift));
+	}
 	// Where it leaves the side it comes back at the next crossing, along the course.
 	return kept.flatMap((one, index) => {
 		if (Array.isArray(one)) {

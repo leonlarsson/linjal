@@ -23,7 +23,7 @@ const watchOf = (scroller: Element | null): IWatch => {
 				tell.get(entry.target)?.(entry.isIntersecting);
 			}
 		},
-		{ root: scroller, rootMargin: `${NEAR}px 0px` },
+		{ root: scroller, rootMargin: scroller ? `${NEAR}px` : `${NEAR}px 0px` },
 	);
 	const watch = { observer, tell };
 	watches.set(scroller ?? document, watch);

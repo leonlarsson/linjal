@@ -2,7 +2,7 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { docOfSlice, type TSlice, type TSliceSize } from "#/doc/slice";
+import { docOfSlice, placedOnce, type TSlice, type TSliceSize } from "#/doc/slice";
 import { patternBrought } from "#/editor/patternBrought";
 import { DEFAULT_GRID } from "#/editor/patternLink";
 import { openOnArrival, readKeptSoon } from "#/editor/persistence";
@@ -20,6 +20,7 @@ import {
 	composedSlice,
 	nameOfSlice,
 	randomSlice,
+	seenAgain,
 	sizeFor,
 	uncut,
 	withPiece,
@@ -30,9 +31,10 @@ import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
 import { keepSlicePicture } from "#/lib/keptSlice";
 import { readAsAddress } from "#/lib/readAsAddress";
-import { drawSlice } from "#/render/sliceDraw";
+import { drawSlice, wantPictures } from "#/render/sliceDraw";
 
 import { AboutDialog } from "../AboutDialog";
+import { atRest } from "../atRest";
 import { DocExportMenu } from "../DocExportMenu";
 import { generatorLinkTo } from "../generatorLink";
 import { Button, IconButton, Toaster, Tooltip, TooltipProvider, useDialogInFront } from "../kit";
@@ -45,10 +47,10 @@ import { useCopiedAddress } from "../useCopiedAddress";
 import { useFoldsToFit } from "../useFoldsToFit";
 import { useMediaQuery, useStackedLayout, useTinyLayout } from "../useMediaQuery";
 import { useHistoryOf } from "../usePictureHistory";
-import { usePictureView } from "../usePictureView";
+import { type IPicturePlace, usePictureView } from "../usePictureView";
 
 import { isShapedAs, SliceBar } from "./SliceBar";
-import { SliceStage, type TSliceNote, type TSlicePicked } from "./SliceStage";
+import { SliceStage, sharpnessOf, type TSliceNote, type TSlicePicked } from "./SliceStage";
 
 import pageStyles from "../PatternPage.module.css";
 import styles from "./SlicePage.module.css";
@@ -59,6 +61,7 @@ const newSeed = () => Math.floor(Math.random() * 1e9);
 
 /** How long a picture rests before it's written down, in ms. */
 const KEEP_AFTER = 400;
+const KEEP_PICTURE_AFTER = 1800;
 
 /** How wide the small picture kept of it is, in pixels. */
 const KEPT_WIDTH = 720;
@@ -116,6 +119,61 @@ interface ISlicePageProps {
 /** How many pictures back Randomize looks, so as not to show the same two patterns together again. */
 const SEEN_LATELY = 16;
 
+/** How long the picture rests before the next random one is thrown, in ms. */
+const BOARD_AFTER = 900;
+
+/** What Randomize gives next, thrown and its patterns drawn while nothing else goes on. */
+const useNextBoard = ({
+	slice,
+	past,
+	size,
+	shownScale,
+}: {
+	slice: TSlice;
+	past: TSlice[];
+	size: TSliceSize;
+	/** How many pixels show one of a picture's own px. */
+	shownScale: number;
+}) => {
+	const { width, height } = size;
+	const waiting = useRef<{ board: TSlice; again: number } | null>(null);
+	/** The one that's ready, unless what's been cut since shows more of what's in it. */
+	const boardNow = () => {
+		const again = seenAgain([...past.slice(-SEEN_LATELY), slice]);
+		const { current } = waiting;
+		if (
+			current?.board.width === width &&
+			current.board.height === height &&
+			again(current.board) <= current.again
+		) {
+			return { ...current, board: { ...current.board, gap: slice.gap } };
+		}
+		const board = randomSlice(newSeed(), {
+			size: { width, height },
+			gap: slice.gap,
+			lately: [...past.slice(-SEEN_LATELY), slice],
+		});
+		return { board, again: again(board) };
+	};
+	useEffect(() => {
+		return atRest(() => {
+			waiting.current = boardNow();
+			wantPictures(
+				"board",
+				placedOnce(waiting.current.board).pieces.map(({ piece, laid }) => ({
+					piece,
+					scale: laid.scale * shownScale,
+				})),
+			);
+		}, BOARD_AFTER);
+	}, [slice, past, width, height, shownScale]);
+	return () => {
+		const { board } = boardNow();
+		waiting.current = null;
+		return board;
+	};
+};
+
 /** One picture to cut by drawing lines across it: each time the other side becomes something else. */
 export const SlicePage = ({ onShown }: ISlicePageProps) => {
 	const main = useRef<HTMLDivElement>(null);
@@ -162,7 +220,8 @@ const SliceInHand = ({
 		pickedNow && [...slice.pieces, ...slice.cuts].some(({ id }) => id === pickedNow.id)
 			? pickedNow
 			: null;
-	const [seed, setSeed] = useState(newSeed);
+	/** What the next cut opens goes by the first, and by the other what the one after does. */
+	const [[seed, seedAfter], setSeeds] = useState(() => [newSeed(), newSeed()]);
 	/** What the next cut opens, where someone took it from the shelf. */
 	const [chosen, setChosen] = useState<ISliceWorld | null>(null);
 	/** A picked piece's pattern has the wheel before the picture's view does. */
@@ -171,11 +230,13 @@ const SliceInHand = ({
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 
 	const stage = useRef<HTMLDivElement>(null);
+	const drawsPinch = useRef<(place: IPicturePlace) => void>(() => {});
 	const view = usePictureView(stage, {
 		name: "picture",
 		size: slice,
 		range: ZOOM_RANGE,
 		takesWheel: (event) => wheel.current(event),
+		drawsPinch: (place) => drawsPinch.current(place),
 		fitIn: (room) => {
 			const [across, down] = [room.width / slice.width, room.height / slice.height];
 			if (isShapedAs(slice, { width: room.width || 1, height: room.height || 1 })) {
@@ -189,6 +250,12 @@ const SliceInHand = ({
 		},
 	});
 	const windowSize = sizeFor(view.room.width || 1600, view.room.height || 1000);
+	const nextBoard = useNextBoard({
+		slice,
+		past,
+		size: isShapedAs(slice, windowSize) ? windowSize : slice,
+		shownScale: view.zoom * sharpnessOf(window.devicePixelRatio),
+	});
 
 	useLayoutEffect(() => {
 		patternBrought.picture = null;
@@ -200,14 +267,16 @@ const SliceInHand = ({
 	useEffect(() => {
 		slicePage.linked = linked;
 		const keep = () => keepSlice({ history: { past, picture: slice, future, step: null }, linked });
-		const wait = window.setTimeout(() => {
-			keep();
+		const dropSteps = atRest(keep, KEEP_AFTER);
+		// Drawing and writing it takes a moment, so not while the hand may be on to the next cut.
+		const dropPicture = atRest(() => {
 			void pictureToKeep(slice).then((src) => keepSlicePicture({ of: sliceToLink(slice), src }));
-		}, KEEP_AFTER);
+		}, KEEP_PICTURE_AFTER);
 		// Leaving before then keeps it too.
 		window.addEventListener("pagehide", keep);
 		return () => {
-			window.clearTimeout(wait);
+			dropSteps();
+			dropPicture();
 			window.removeEventListener("pagehide", keep);
 		};
 	}, [past, slice, future, linked]);
@@ -368,7 +437,9 @@ const SliceInHand = ({
 						slice={slice}
 						view={view}
 						stage={stage}
+						drawsPinch={drawsPinch}
 						seed={seed}
+						seedAfter={seedAfter}
 						chosen={chosen}
 						wheel={wheel}
 						picked={picked}
@@ -376,7 +447,7 @@ const SliceInHand = ({
 						onChange={setPicture}
 						onCut={(cut) => {
 							setPicture(cut);
-							setSeed(newSeed());
+							setSeeds([seedAfter, newSeed()]);
 							setChosen(null);
 						}}
 						onShown={onShown}
@@ -393,21 +464,14 @@ const SliceInHand = ({
 						chosen={chosen}
 						note={note}
 						isTouch={isTouch}
-						foldsGap={isLowAndNarrow}
+						foldsGap={isLowAndNarrow || (isPhone && !view.isFitted)}
 						compact={isLow || isTiny ? "all" : isPhone ? "some" : "none"}
 						onFit={view.isFitted ? null : view.fit}
 						onPick={setPicked}
 						onChoose={setChosen}
 						onChange={setPicture}
 						onRandomize={() => {
-							const { width, height } = isShapedAs(slice, windowSize) ? windowSize : slice;
-							setPicture(
-								randomSlice(newSeed(), {
-									size: { width, height },
-									gap: slice.gap,
-									lately: [...past.slice(-SEEN_LATELY), slice],
-								}),
-							);
+							setPicture(nextBoard());
 							setPicked(null);
 							setChosen(null);
 						}}

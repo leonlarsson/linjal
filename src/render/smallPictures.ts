@@ -41,6 +41,12 @@ export interface IWholeWork {
 	isSeeThrough?: boolean;
 }
 
+/** The same in several widths, for not much more than one: what takes long is making its shapes. */
+export interface IWidthsWork extends Omit<IWholeWork, "kind" | "width"> {
+	kind: "widths";
+	widths: number[];
+}
+
 /** A pattern by itself, as large as its box, which is at 0, 0 (a kind's picture). */
 export interface ISwatchWork {
 	kind: "swatch";
@@ -72,6 +78,7 @@ export type TPictureWork =
 	| IVariationWork
 	| IFileWork
 	| IWholeWork
+	| IWidthsWork
 	| ISwatchWork
 	| IPlateWork
 	| IPrintWindowWork
@@ -100,17 +107,22 @@ export const makeFile = async ({ picture, width }: IFileWork): Promise<Blob> => 
 	return blob;
 };
 
-export const makeWhole = ({
+export const makeWidths = ({
 	picture,
-	width,
+	widths,
 	isSeeThrough = false,
-}: IWholeWork): Promise<ImageBitmap> => {
+}: Omit<IWidthsWork, "kind">): Promise<ImageBitmap[]> => {
 	const doc = docOfPicture(picture);
 	const list = buildDisplayList(
 		isSeeThrough ? { ...doc, background: { ...doc.background, isTransparent: true } } : doc,
 		0,
 	);
-	return bitmapFrom(renderToCanvas(list, width / list.width));
+	return Promise.all(widths.map((width) => bitmapFrom(renderToCanvas(list, width / list.width))));
+};
+
+export const makeWhole = async ({ width, ...work }: IWholeWork): Promise<ImageBitmap> => {
+	const [image] = await makeWidths({ ...work, widths: [width] });
+	return image;
 };
 
 export const makeSwatch = ({ options, scale }: ISwatchWork): Promise<ImageBitmap> => {
@@ -119,7 +131,7 @@ export const makeSwatch = ({ options, scale }: ISwatchWork): Promise<ImageBitmap
 	return bitmapFrom(renderToCanvas(list, scale));
 };
 
-type TMadePicture = IVariationPicture | Blob | ImageBitmap | IMadeFrame | IPiece;
+type TMadePicture = IVariationPicture | Blob | ImageBitmap | ImageBitmap[] | IMadeFrame | IPiece;
 
 /** Makes one, and says which parts of it are handed to the page instead of copied. */
 const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]> => {
@@ -133,6 +145,10 @@ const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]>
 		case "whole": {
 			const image = await makeWhole(work);
 			return [image, [image]];
+		}
+		case "widths": {
+			const images = await makeWidths(work);
+			return [images, images];
 		}
 		case "swatch": {
 			const image = await makeSwatch(work);

@@ -1,5 +1,5 @@
 import { useHydrated } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { patternBrought } from "#/editor/patternBrought";
 import { lastSlice, slicePage } from "#/editor/sliceInHand";
@@ -13,6 +13,9 @@ import widest from "./pictures/widest.webp";
 import { SlicePage } from "./SlicePage";
 
 import styles from "./SlicePage.module.css";
+
+/** How long the bars and the picture in place of it wait for one that's drawn, in ms. */
+const LONGEST_WAIT = 5000;
 
 /** The first picture for a window of any shape: the first of these that's for it. */
 const STILLS = [
@@ -30,6 +33,11 @@ const STILLS = [
 export const Slice = () => {
 	const isInBrowser = useHydrated();
 	const [isShown, setIsShown] = useState(false);
+	useEffect(() => {
+		// Whatever keeps a pattern from being drawn, there's a way on.
+		const wait = window.setTimeout(() => setIsShown(true), LONGEST_WAIT);
+		return () => window.clearTimeout(wait);
+	}, []);
 	// Gone to from another page here there's no such picture yet: only a newcomer's fits.
 	const [hasStill] = useState(
 		() =>
