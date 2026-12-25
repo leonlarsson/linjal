@@ -39,7 +39,6 @@ import {
 	useDialogInFront,
 } from "../kit";
 import { PageSwitch } from "../PageSwitch";
-import { PlayPageName } from "../PlayPageName";
 import { SupportLink } from "../SupportLink";
 import { TopBar } from "../TopBar";
 import { UndoButtons } from "../UndoButtons";
@@ -313,7 +312,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 	const isNarrow = useStackedLayout();
 	const isTiny = useTinyLayout();
 	const topBar = useRef<HTMLElement>(null);
-	const folds = useFoldsToFit(topBar, 4, isNarrow ? "phone" : "row");
+	const folds = useFoldsToFit(topBar, 5, isNarrow ? "phone" : "row");
 	const about = (
 		<IconButton icon="info" label={`About ${APP_NAME}`} onClick={() => setIsAboutOpen(true)} />
 	);
@@ -340,17 +339,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 					keepsName={!isNarrow && folds < 4}
 					linksHome
 					narrow="ends"
-					lead={
-						<>
-							<PageSwitch current={null} />
-
-							{isNarrow ? (
-								<h1 className={styles.title}>Overprint</h1>
-							) : (
-								<PlayPageName current="/patterns/overprint" />
-							)}
-						</>
-					}
+					lead={<PageSwitch at="/patterns/overprint" isCompact={folds >= 5} />}
 					trail={
 						<div className={styles.actions}>
 							{!isNarrow && about}

@@ -1,4 +1,5 @@
 import { openPatternPage } from "#/editor/persistence";
+import { FIRST_SIZE, startBlank } from "#/editor/startingDocs";
 import { useEditor } from "#/editor/store";
 import { APP_NAME } from "#/lib/app";
 
@@ -30,7 +31,11 @@ export const HomeBar = ({ kept }: IHomeBarProps) => {
 			narrow="ends"
 			lead={
 				<>
-					<PageSwitch current="editor" onGoToPatterns={() => void openPatternPage()} />
+					<PageSwitch
+						at="/"
+						onGoToPatterns={() => void openPatternPage()}
+						onStartDrawing={() => startBlank(FIRST_SIZE)}
+					/>
 
 					{!hasNoRoom && <HomeFileMenu kept={kept} />}
 				</>

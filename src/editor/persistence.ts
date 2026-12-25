@@ -30,7 +30,7 @@ import {
 	writeStored,
 } from "./library";
 import { docOfLinkInAddress, leaveLinkAddress } from "./linkArrival";
-import { lastPatternLink } from "./patternInHand";
+import { patternsAddress, type TPatternsAddress } from "./patternsPlace";
 import { editor, type IPreferences, type IViewing, useEditor } from "./store";
 import { notify } from "./toasts";
 import { fitArtboard } from "./view";
@@ -273,9 +273,9 @@ export const deleteKeptDoc = (doc: IDocCard, then: () => void) => {
 	});
 };
 
-/** The patterns' start page, or the generator, which may be given a pattern by its link. */
+/** One of the patterns pages; the generator may be given a pattern by its link. */
 export interface IPatternsPlace {
-	to: "/patterns" | "/patterns/editor";
+	to: TPatternsAddress;
 	link?: string;
 }
 
@@ -293,12 +293,10 @@ export const setPatternPageGoer = (go: (place: IPatternsPlace) => void) => {
 
 /**
  * Leaves the editor for the patterns, once what's open is kept: they're other routes, and coming
- * back finds the document as it was left. Someone with a pattern in hand goes on with it in the
- * generator, and anyone else is shown the start page, unless it's said where to.
+ * back finds the document as it was left. It goes to where they were left (`patternsAddress()`),
+ * unless it's said where to.
  */
-export const openPatternPage = async (
-	place: IPatternsPlace = { to: lastPatternLink() ? "/patterns/editor" : "/patterns" },
-) => {
+export const openPatternPage = async (place: IPatternsPlace = { to: patternsAddress() }) => {
 	await saveNow();
 	patternPage.go(place);
 };

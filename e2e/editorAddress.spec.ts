@@ -88,6 +88,25 @@ test("Editor on the patterns pages leads to the open document, or to the start p
 	await editorHalf.click();
 	await isAt(page, "/editor");
 	await expect.poll(() => read(page, (s) => s.doc.name)).toBe("Mine");
+	await expect(page.getByRole("menuitem", { name: "File" })).toBeVisible();
+	// And back to the page the patterns were left on.
+	await page
+		.getByRole("navigation", { name: "Pages" })
+		.getByRole("link", { name: "Patterns" })
+		.click();
+	await isAt(page, "/patterns/slice");
+});
+
+test("Editor on the start page starts a drawing when nothing is open", async ({ page }) => {
+	await page.goto("/");
+	await expect(home(page)).toBeVisible();
+	await page
+		.getByRole("navigation", { name: "Pages" })
+		.getByRole("link", { name: "Editor" })
+		.click();
+	await isAt(page, "/editor");
+	await expect(home(page)).toBeHidden();
+	expect(await read(page, (s) => s.isHome)).toBe(false);
 });
 
 test("closing and deleting lead to the start page, and Back never to an empty editor", async ({

@@ -27,7 +27,6 @@ import { generatorLinkTo } from "../generatorLink";
 import { Button, IconButton, Toaster, TooltipProvider, Unseen } from "../kit";
 import { PageSwitch } from "../PageSwitch";
 import { PatternExportMenu } from "../PatternExportMenu";
-import { PlayPageName } from "../PlayPageName";
 import { SupportLink } from "../SupportLink";
 import { TopBar } from "../TopBar";
 import { useCopiedAddress } from "../useCopiedAddress";
@@ -118,7 +117,7 @@ const ExploreBar = memo(({ picture, time, onHold }: IExploreBarProps) => {
 	const navigate = useNavigate();
 	const isNarrow = useStackedLayout();
 	const bar = useRef<HTMLElement>(null);
-	const folds = useFoldsToFit(bar, 4, isNarrow ? "stacked" : "row");
+	const folds = useFoldsToFit(bar, 5, isNarrow ? "stacked" : "row");
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 	const { copyAddress, isCopied } = useCopiedAddress();
 	const about = (
@@ -133,9 +132,7 @@ const ExploreBar = memo(({ picture, time, onHold }: IExploreBarProps) => {
 				narrow="stacked"
 				lead={
 					<>
-						<PageSwitch current={null} />
-
-						<PlayPageName current="/patterns/explore" />
+						<PageSwitch at="/patterns/explore" isCompact={folds >= 5} />
 
 						{isNarrow && (
 							<span className={pageStyles.cup}>
