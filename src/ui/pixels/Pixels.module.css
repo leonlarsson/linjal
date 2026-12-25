@@ -80,3 +80,42 @@
 	padding: 6px 10px;
 	border-bottom: 1px solid var(--border);
 }
+
+/* A block on the ground its picture has, however large it is. */
+.blockPicture {
+	display: grid;
+	place-items: center;
+	border-radius: var(--radius-sm);
+	background: var(--surface-sunken);
+}
+
+.blockPicture img {
+	display: block;
+	image-rendering: pixelated;
+}
+
+.blockPicture img[data-smaller] {
+	image-rendering: auto;
+}
+
+/* A block's colors: each material a row, from dark to light. */
+.tones {
+	display: grid;
+	gap: 2px;
+}
+
+.tone {
+	display: grid;
+	grid-template-columns: 96px repeat(5, 22px);
+	gap: 2px;
+	align-items: center;
+	color: var(--text-muted);
+	font-size: 11px;
+}
+
+.buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding-top: 4px;
+}

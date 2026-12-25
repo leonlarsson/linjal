@@ -2,7 +2,15 @@ import { useRef, useState } from "react";
 
 import { hexOf } from "#/doc/pixels/draw";
 import { MATERIALS, PIXEL_PALETTES, SHADES } from "#/doc/pixels/ramps";
-import { colorIdsOf, paletteOf, type TPixels, tableOf } from "#/doc/pixels/schema";
+import {
+	colorIdsOf,
+	isBlockLayer,
+	isPaintLayer,
+	paletteOf,
+	type TPixelLayer,
+	type TPixels,
+	tableOf,
+} from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS, textureOf } from "#/doc/pixels/textureList";
 import { pickColor, usePixelOptions } from "#/editor/pixels/options";
 import {
@@ -11,6 +19,7 @@ import {
 	layerInHand,
 	makeColor,
 	moveLayer,
+	pickPalette,
 	pixelSizeOf,
 	removeLayer,
 	type TPixelShape,
@@ -30,6 +39,7 @@ import {
 	useArrows,
 } from "../kit";
 
+import { BlockPanel, useBlocksShown } from "./BlockPanel";
 import { Sample } from "./Sample";
 import { pictureOfPalette, pictureOfTexture } from "./samples";
 import { usePicture } from "./usePicture";
@@ -146,17 +156,7 @@ const Textures = ({ pixels }: { pixels: TPixels }) => {
 	);
 };
 
-const Palettes = ({ shape, pixels }: { shape: TPixelShape | null; pixels: TPixels }) => {
-	const setOptions = usePixelOptions((s) => s.set);
-	const pick = (paletteId: string) => {
-		// The next picture starts with it too.
-		setOptions({ paletteId });
-		if (shape) {
-			changePixels(shape.id, (draft) => {
-				draft.paletteId = paletteId;
-			});
-		}
-	};
+const Palettes = ({ pixels }: { pixels: TPixels }) => {
 	return (
 		<div className={styles.tiles}>
 			{PIXEL_PALETTES.map(({ id, name }) => (
@@ -164,7 +164,7 @@ const Palettes = ({ shape, pixels }: { shape: TPixelShape | null; pixels: TPixel
 					key={id}
 					name={name}
 					isPicked={id === pixels.paletteId}
-					onPick={() => pick(id)}
+					onPick={() => pickPalette(id)}
 				>
 					<Sample url={pictureOfPalette({ paletteId: id, palettes: [] })} />
 				</PictureTile>
@@ -264,6 +264,8 @@ const Light = ({ shape }: { shape: TPixelShape }) => {
 	);
 };
 
+const canBeInHand = (layer: TPixelLayer) => isPaintLayer(layer) || isBlockLayer(layer);
+
 const Layers = ({ shape }: { shape: TPixelShape }) => {
 	const layerId = usePixelOptions((s) => s.layerId);
 	const setOptions = usePixelOptions((s) => s.set);
@@ -284,9 +286,9 @@ const Layers = ({ shape }: { shape: TPixelShape }) => {
 							size="sm"
 							block
 							isActive={isInHand}
-							disabled={layer.kind !== "paint"}
+							disabled={!canBeInHand(layer)}
 							disabledReason={
-								layer.kind === "paint" ? undefined : "Made with a newer version: it's kept as it is"
+								canBeInHand(layer) ? undefined : "Made with a newer version: it's kept as it is"
 							}
 							onClick={() => setOptions({ layerId: layer.id })}
 						>
@@ -351,6 +353,7 @@ export const PixelSizeLine = ({ shape }: { shape: TPixelShape }) => {
 export const PixelPanel = () => {
 	const { shape, pixels } = usePicture();
 	const texture = usePixelOptions((s) => s.texture);
+	const blocks = useBlocksShown();
 	const palette = paletteOf(pixels);
 	const isLocked = useEditor((s) =>
 		s.doc.shapes.some(({ id, isLocked: is }) => id === shape?.id && is),
@@ -365,21 +368,28 @@ export const PixelPanel = () => {
 				)}
 			</div>
 
-			<Section title="Color" id="pixels.color" keywords="swatches shade">
-				<Colors pixels={pixels} />
-			</Section>
+			{blocks ? (
+				<BlockPanel />
+			) : (
+				<>
+					<Section title="Color" id="pixels.color" keywords="swatches shade">
+						<Colors pixels={pixels} />
+					</Section>
 
-			<Section
-				title="Texture"
-				id="pixels.texture"
-				summary={texture ? textureOf(texture)?.name : "None"}
-			>
-				<Textures pixels={pixels} />
-			</Section>
+					<Section
+						title="Texture"
+						id="pixels.texture"
+						defaultOpen={false}
+						summary={texture ? textureOf(texture)?.name : "None"}
+					>
+						<Textures pixels={pixels} />
+					</Section>
 
-			<Section title="Palette" id="pixels.palette" summary={palette.name} defaultOpen={false}>
-				<Palettes shape={shape} pixels={pixels} />
-			</Section>
+					<Section title="Palette" id="pixels.palette" summary={palette.name} defaultOpen={false}>
+						<Palettes pixels={pixels} />
+					</Section>
+				</>
+			)}
 
 			<Section title="Light" id="pixels.light" keywords="sun daylight night" defaultOpen={false}>
 				{shape && !isLocked ? <Light shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}

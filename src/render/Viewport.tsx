@@ -3,6 +3,7 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, use
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { membersOf } from "#/doc/groups";
+import { onBlocks } from "#/doc/pixels/blockLoader";
 import type { TDoc } from "#/doc/schema";
 import {
 	guideAt,
@@ -499,11 +500,17 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 
 		const unsubscribe = useEditor.subscribe(schedule);
 		const stopListening = onRedrawRequest(schedule);
+		// A pixel picture was drawn without its blocks while they were on their way.
+		const stopWaiting = onBlocks(() => {
+			lastBuilt = null;
+			schedule();
+		});
 		return () => {
 			observer.disconnect();
 			element.removeEventListener("wheel", onWheel);
 			unsubscribe();
 			stopListening();
+			stopWaiting();
 			cancelAnimationFrame(scheduled);
 			window.clearTimeout(settling);
 			letGoOfArt();
@@ -758,6 +765,11 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					// A press works the tool and leaves the keyboard to the shortcuts.
 					onMouseDown={(event) => event.preventDefault()}
 					onPointerDown={onPointerDown}
+					onPointerLeave={() => {
+						if (!gesture.current.isDown && !viewing.current) {
+							toolOf(useEditor.getState().tool).onOut?.();
+						}
+					}}
 					onPointerMove={onPointerMove}
 					onPointerUp={onPointerUp}
 					onPointerCancel={onPointerUp}

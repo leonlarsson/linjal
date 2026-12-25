@@ -33,6 +33,8 @@ export interface ITool {
 	/** Every pointer move, pressed or not. */
 	onMove?: (pointer: IPointer, isDown: boolean) => void;
 	onUp?: (pointer: IPointer) => void;
+	/** The pointer left the canvas, with nothing pressed. */
+	onOut?: () => void;
 	/** Enter: finish what's being drawn. */
 	onConfirm?: () => void;
 	/** Escape: drop what's in progress. Returns whether it did anything. */

@@ -41,6 +41,7 @@ import {
 	setPatternPageGoer,
 	startAutosave,
 } from "#/editor/persistence";
+import { usePixelBrowser } from "#/editor/pixels/browser";
 import { openReadyMotions, useReadyMotionsCommandName } from "#/editor/readyMotions";
 import { NO_SELECTION, PANEL_SIZES, useEditor } from "#/editor/store";
 import { setOverlay } from "#/editor/toolOverlay";
@@ -94,6 +95,7 @@ import { PasteSvgDialog } from "./PasteSvgDialog";
 import { PatternDialog } from "./PatternDialog";
 import { PlayBar } from "./PlayBar";
 import { PreferencesDialog } from "./PreferencesDialog";
+import { PixelBrowser } from "./pixels/PixelBrowser";
 import { ReadyMotionsDialog } from "./ReadyMotionsDialog";
 import { RepeatDialog } from "./RepeatDialog";
 import { ScatterDialog } from "./ScatterDialog";
@@ -718,6 +720,7 @@ const ViewFoot = ({ moves }: { moves: boolean }) => {
 export const AppShell = () => {
 	const preferences = useEditor((s) => s.preferences);
 	const isInPixels = useEditor((s) => s.isInPixels);
+	const showsBrowser = usePixelBrowser((s) => s.isOpen) && isInPixels;
 	const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
 	const setPreferences = useEditor((s) => s.setPreferences);
 	// A file held over the canvas: it says it can be let go there.
@@ -825,7 +828,11 @@ export const AppShell = () => {
 				<OptionsBar />
 
 				<div className={styles.main}>
-					<ToolRail />
+					<div className={styles.tools}>
+						<ToolRail />
+
+						{showsBrowser && <PixelBrowser />}
+					</div>
 
 					<main
 						className={styles.canvas}

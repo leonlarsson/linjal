@@ -23,7 +23,7 @@ import {
 	setPaintOfTarget,
 	type TGradient,
 } from "#/editor/gradientHandles";
-import { pixelToolOf, usePixelOptions } from "#/editor/pixels/options";
+import { nameOfPixelTool, usePixelOptions } from "#/editor/pixels/options";
 import { textOfLetters } from "#/editor/readyMotions";
 import { enteredGroupOf, type TToolId, useEditor } from "#/editor/store";
 import { canRepeat } from "#/editor/symmetry";
@@ -612,7 +612,7 @@ export const OptionsBar = () => {
 	const preferences = useEditor((s) => s.preferences);
 	const setPreferences = useEditor((s) => s.setPreferences);
 	const isInPixels = useEditor((s) => s.isInPixels);
-	const pixelName = usePixelOptions((s) => pixelToolOf(s)?.name ?? "Eyedropper");
+	const pixelName = usePixelOptions(nameOfPixelTool);
 	const info = toolOf(tool);
 	return (
 		<section

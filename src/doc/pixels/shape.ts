@@ -3,9 +3,12 @@ import type { IBounds } from "#/lib/math";
 import { rectShape } from "../makers";
 import type { TShape } from "../schema";
 
+import type { TSets } from "./block";
+import { blocksHere } from "./blockLoader";
 import { looksIn } from "./paint";
 import {
 	colorIdsOf,
+	isBlockLayer,
 	isPaintLayer,
 	MOST_PIXELS_ACROSS,
 	newPixels,
@@ -41,6 +44,7 @@ export const pixelsAcross = (width: number, height: number, pixelSize: number) =
 
 /** Whether anything shows of a picture. */
 export const isPainted = ({ layers }: TPixels) =>
+	layers.some((layer) => isBlockLayer(layer) && !layer.isHidden && layer.blocks.length > 0) ||
 	layers.some(
 		(layer) =>
 			isPaintLayer(layer) &&
@@ -53,7 +57,16 @@ export const problemsInPixels = (pixels: TPixels): string[] => {
 	const problems: string[] = [];
 	const ids = colorIdsOf({ ...pixels, layers: [] });
 	const frames = new Set(pixels.frames.map(({ id }) => id));
+	const kit = blocksHere();
 	for (const layer of pixels.layers) {
+		if (isBlockLayer(layer)) {
+			for (const { id, block, version, sets } of layer.blocks) {
+				for (const problem of kit?.problemsOfUse({ block, version, sets: sets as TSets }) ?? []) {
+					problems.push(`its block "${id}": ${problem}`);
+				}
+			}
+			continue;
+		}
 		if (!isPaintLayer(layer)) {
 			problems.push(`its layer "${layer.id}" is of the kind "${layer.kind}", which isn't drawn.`);
 			continue;

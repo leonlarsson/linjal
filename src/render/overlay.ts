@@ -20,6 +20,7 @@ import { coneHandlesOf } from "#/editor/lightCone";
 import { type IEditorState, toScreen } from "#/editor/store";
 import { textBoxHandleOf } from "#/editor/textBoxHandle";
 import { pointsOfSelection } from "#/editor/tools/edit";
+import { pickedOutline } from "#/editor/tools/pixelBlocks";
 import type { IToolOverlay } from "#/editor/tools/types";
 import { withAlpha } from "#/lib/color";
 import { applyMatrix, clamp, isEmptyBounds, multiply, TAU, type TVec } from "#/lib/math";
@@ -36,7 +37,7 @@ type TContext = CanvasRenderingContext2D;
 
 type TState = Pick<
 	IEditorState,
-	"doc" | "time" | "selection" | "view" | "preferences" | "tool" | "viewportSize"
+	"doc" | "time" | "selection" | "view" | "preferences" | "tool" | "viewportSize" | "isInPixels"
 >;
 
 /**
@@ -578,6 +579,21 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 	ctx.stroke();
 	if (overlay.copies.length > 0) {
 		drawCopies(ctx, state, overlay);
+	}
+
+	const picked = pickedOutline(state);
+	if (picked.length > 0) {
+		ctx.save();
+		ctx.strokeStyle = tokens.accent;
+		ctx.lineWidth = 2;
+		ctx.lineCap = "square";
+		ctx.beginPath();
+		for (const [from, to] of picked) {
+			ctx.moveTo(...onScreen(from));
+			ctx.lineTo(...onScreen(to));
+		}
+		ctx.stroke();
+		ctx.restore();
 	}
 
 	if (overlay.brush) {

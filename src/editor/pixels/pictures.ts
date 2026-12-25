@@ -1,17 +1,23 @@
 import { matrixOfShape } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
+import { type IPixelPicture, showPicture } from "#/doc/pixels/draw";
 import { OWN_SHADE, rampRound } from "#/doc/pixels/ramps";
 import {
 	colorIdsOf,
+	isBlockLayer,
 	isPaintLayer,
+	newBlockLayer,
 	newPaintLayer,
+	type TBlockLayer,
 	type TPaintLayer,
+	type TPixelLayer,
 	type TPixels,
 } from "#/doc/pixels/schema";
 import { leastPixelSize, pixelsAcross } from "#/doc/pixels/shape";
 import type { TDoc, TShape } from "#/doc/schema";
 
 import { type IEditorState, NO_SELECTION, useEditor } from "../store";
+import { notify } from "../toasts";
 
 import { pickColor, pixelOptions } from "./options";
 
@@ -65,10 +71,104 @@ export const newPicture = (doc: TDoc): TPixelShape => {
 	};
 };
 
-/** The layer that's painted on: the one picked, or the topmost. */
-export const layerInHand = (pixels: TPixels, layerId: string | null): TPaintLayer | null => {
-	const layers = pixels.layers.filter(isPaintLayer);
-	return layers.find(({ id }) => id === layerId) ?? layers.at(-1) ?? null;
+/** The layer in hand: the one picked, or the topmost. One this version can't read never is. */
+export const layerInHand = (
+	{ layers }: TPixels,
+	layerId: string | null,
+): TPaintLayer | TBlockLayer | null => {
+	const known = layers.filter((layer) => isPaintLayer(layer) || isBlockLayer(layer));
+	return known.find(({ id }) => id === layerId) ?? known.at(-1) ?? null;
+};
+
+/** A name no other layer has: "Blocks", then "Blocks 2". */
+const freeName = ({ layers }: TPixels, name: string) => {
+	const taken = new Set(layers.map((layer) => layer.name));
+	let count = 1;
+	while (taken.has(count === 1 ? name : `${name} ${count}`)) {
+		count += 1;
+	}
+	return count === 1 ? name : `${name} ${count}`;
+};
+
+/** A picture with a layer right over another. */
+const withLayerOver = (pixels: TPixels, layer: TPixelLayer, underId: string | undefined) => {
+	const at = pixels.layers.findIndex(({ id }) => id === underId);
+	const layers = [...pixels.layers];
+	layers.splice(at < 0 ? layers.length : at + 1, 0, layer);
+	return { ...pixels, layers };
+};
+
+/**
+ * The layer a stroke goes on. Blocks can't be painted on, so with their layer in hand it's the one
+ * over it, a new one where there's none: what's drawn is then in front of them, where it's seen.
+ */
+export const paintLayerFor = (pixels: TPixels, layerId: string | null) => {
+	const inHand = layerInHand(pixels, layerId);
+	if (!inHand || isPaintLayer(inHand)) {
+		return { pixels, layer: inHand };
+	}
+	const over = pixels.layers[pixels.layers.indexOf(inHand) + 1];
+	if (over && isPaintLayer(over)) {
+		return { pixels, layer: over };
+	}
+	const layer = newPaintLayer(freeName(pixels, "Paint"), pixels.frames[0].id);
+	return { pixels: withLayerOver(pixels, layer, inHand.id), layer };
+};
+
+/** The layer blocks are put on: the one in hand, or the one over it; a new one where there's none. */
+export const blockLayerFor = (pixels: TPixels, layerId: string | null) => {
+	const inHand = layerInHand(pixels, layerId);
+	if (inHand && isBlockLayer(inHand)) {
+		return { pixels, layer: inHand };
+	}
+	const over = inHand && pixels.layers[pixels.layers.indexOf(inHand) + 1];
+	if (over && isBlockLayer(over) && !over.isHidden && !over.isLocked) {
+		return { pixels, layer: over };
+	}
+	const layer = newBlockLayer(freeName(pixels, "Blocks"));
+	return { pixels: withLayerOver(pixels, layer, inHand?.id), layer };
+};
+
+/** Shows a picture on the canvas as it's being changed, before the document has it. */
+export const showInPlace = (
+	{ shape, isNew }: { shape: TPixelShape; isNew: boolean },
+	pixels: TPixels,
+	picture: IPixelPicture,
+) => {
+	showPicture(pixels, picture);
+	const isDrawn = ({ id, linkId }: TShape) =>
+		id === shape.id || (linkId !== null && linkId === shape.linkId);
+	useEditor.getState().setPreview({
+		apply: ({ shapes, groups }: TDoc) => ({
+			groups,
+			shapes: isNew
+				? [...shapes, { ...shape, pixels }]
+				: shapes.map((one) => (isDrawn(one) ? { ...one, pixels } : one)),
+		}),
+		shapeCount: 1,
+	});
+};
+
+/** Whether the picture can be changed on a layer; if not, says why. */
+export const canChange = (
+	shape: TPixelShape,
+	layer: Pick<TPixelLayer, "isHidden" | "isLocked"> | null,
+) => {
+	const why = shape.isHidden
+		? ["The picture is hidden", "Show it in the layers list to draw on it."]
+		: shape.isLocked
+			? ["The picture is locked", "Unlock it in the layers list to draw on it."]
+			: !layer
+				? ["The picture has no layer to paint on", "Add one under Picture layers in the inspector."]
+				: layer.isHidden
+					? ["The layer is hidden", "Show it under Picture layers in the inspector to draw on it."]
+					: layer.isLocked
+						? ["The layer is locked", "Unlock it, or pick another, to draw."]
+						: null;
+	if (why) {
+		notify(why[0], why[1]);
+	}
+	return why === null;
 };
 
 /** The same picture with the color in hand among its own, if that's where it belongs and isn't. */
@@ -108,6 +208,17 @@ export const makeColor = (hex: string) => {
 	const color = hex.slice(0, 7).toLowerCase();
 	set({ ownColor: { id, name: color, shades: rampRound(color) } });
 	pickColor(id, OWN_SHADE);
+};
+
+/** The palette of the picture in hand, and of the next one. */
+export const pickPalette = (paletteId: string) => {
+	pixelOptions().set({ paletteId });
+	const shape = pictureInHand(useEditor.getState());
+	if (shape) {
+		changePixels(shape.id, (draft) => {
+			draft.paletteId = paletteId;
+		});
+	}
 };
 
 export const addLayer = ({ id, pixels }: TPixelShape) => {

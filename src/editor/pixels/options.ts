@@ -19,6 +19,9 @@ import { keepOnHotReload } from "#/lib/hot";
 /** The eyedropper's id among the pixel tools: it takes a color and changes nothing. */
 export const PICK_ID = "pick";
 
+/** And putting a block down. */
+export const PLACE_ID = "place";
+
 /** Kept in this browser: whether the pixel tools are shown here at all while they're being built. */
 const OFFERED_KEY = `${APP_NAME.toLowerCase()}:pixels`;
 
@@ -35,10 +38,20 @@ type TKeptOptions = Pick<
 	"of" | "shade" | "texture" | "isLit" | "mirror" | "wraps" | "isFilled"
 >;
 
+/** The block that a click puts down, as it'll be. */
+export interface IBlockInHand {
+	block: string;
+	version: string;
+	sets: Record<string, unknown>;
+	seed: number;
+	size: number;
+	isFlipped: boolean;
+}
+
 export interface IPixelOptions extends TKeptOptions {
 	/** Whether this browser shows the pixel tools: once their own address was opened in it. */
 	isOffered: boolean;
-	/** One of the pixel tools, or `PICK_ID`. */
+	/** One of the pixel tools, `PICK_ID` or `PLACE_ID`. */
 	toolId: string;
 	/** What a click with the eyedropper goes back to. */
 	toolBeforePick: string;
@@ -52,6 +65,13 @@ export interface IPixelOptions extends TKeptOptions {
 	paletteId: string;
 	/** The layer painted on; null, or one that isn't there, is the topmost. */
 	layerId: string | null;
+	block: IBlockInHand | null;
+	/** Whether every block put down is another throw of it, so no two are alike. */
+	variesBlocks: boolean;
+	/** How far apart blocks come while the pointer's dragged, in their own widths. */
+	blockSpacing: number;
+	/** The blocks picked in the picture in hand. */
+	pickedBlockIds: string[];
 	set: (options: Partial<IPixelOptions>) => void;
 }
 
@@ -72,6 +92,10 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 		pixelSize: null,
 		paletteId: "morning",
 		layerId: null,
+		block: null,
+		variesBlocks: true,
+		blockSpacing: 1,
+		pickedBlockIds: [],
 		set: (options) => set(options),
 	})),
 );
@@ -91,6 +115,9 @@ export const offerPixels = () => {
 /** The tool in hand; none while a color is being picked. */
 export const pixelToolOf = ({ toolId }: Pick<IPixelOptions, "toolId">): IPixelTool | undefined =>
 	toolOf(toolId);
+
+export const nameOfPixelTool = ({ toolId }: Pick<IPixelOptions, "toolId">) =>
+	toolId === PLACE_ID ? "Place block" : (toolOf(toolId)?.name ?? "Eyedropper");
 
 /** What a tool touches the picture with. */
 export const tipOf = (
@@ -112,8 +139,17 @@ export const setTip = (tool: IPixelTool, changes: Partial<IBrushTip>) => {
 	set({ tips: { ...tips, [tool.id]: tip } });
 };
 
+/** A block's size a tenth larger or smaller, between a quarter and four times. */
+export const steppedSize = (size: number, by: 1 | -1) =>
+	Math.min(Math.max(Math.round(size * 10 + by) / 10, 0.3), 4);
+
 /** One step larger or smaller, by more the larger it is. */
 export const stepSize = (by: 1 | -1) => {
+	const { toolId, block, set } = pixelOptions();
+	if (toolId === PLACE_ID && block) {
+		set({ block: { ...block, size: steppedSize(block.size, by) } });
+		return;
+	}
 	const tool = pixelToolOf(pixelOptions());
 	if (tool?.takes.includes("size")) {
 		const { size } = tipOf(pixelOptions(), tool);

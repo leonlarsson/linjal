@@ -8,7 +8,6 @@ import {
 	placeAt,
 	rememberPaint,
 	rememberPicture,
-	showPicture,
 } from "#/doc/pixels/draw";
 import {
 	copyOfPaint,
@@ -27,18 +26,19 @@ import {
 	strokeWith,
 	type TSpot,
 } from "#/doc/pixels/tools";
-import type { TDoc, TShape } from "#/doc/schema";
+import type { TShape } from "#/doc/schema";
 import { applyMatrix, type IBounds, invert, type TMatrix, type TVec } from "#/lib/math";
 
 import { sceneShown } from "../shown";
 import { NO_SELECTION, useEditor } from "../store";
-import { notify } from "../toasts";
 
 import { PICK_ID, pickColor, pickTool, pixelOptions, pixelToolOf, tipOf } from "./options";
 import {
-	layerInHand,
+	canChange,
 	newPicture,
+	paintLayerFor,
 	pictureInHand,
+	showInPlace,
 	type TPixelShape,
 	withColorInHand,
 } from "./pictures";
@@ -127,35 +127,7 @@ const show = (now: IStroke) => {
 	drawPixels(shape.pixels, { into: now.picture, box, inHand: { layerId: layer.id, paint } });
 	now.picture = { at, width, height, table, since: { picture: now.picture, box } };
 	const pixels: TPixels = { ...shape.pixels };
-	showPicture(pixels, now.picture);
-	const isDrawn = ({ id, linkId }: TShape) =>
-		id === shape.id || (linkId !== null && linkId === shape.linkId);
-	const apply = ({ shapes, groups }: TDoc) => ({
-		groups,
-		shapes: now.isNew
-			? [...shapes, { ...shape, pixels }]
-			: shapes.map((one) => (isDrawn(one) ? { ...one, pixels } : one)),
-	});
-	useEditor.getState().setPreview({ apply, shapeCount: 1 });
-};
-
-/** Whether the picture can be drawn on; if not, says why. */
-const canDrawOn = (shape: TPixelShape, layer: TPaintLayer | null): layer is TPaintLayer => {
-	const why = shape.isHidden
-		? ["The picture is hidden", "Show it in the layers list to draw on it."]
-		: shape.isLocked
-			? ["The picture is locked", "Unlock it in the layers list to draw on it."]
-			: !layer
-				? ["The picture has no layer to paint on", "Add one under Layers in the inspector."]
-				: layer.isHidden
-					? ["The layer is hidden", "Show it under Layers in the inspector to paint on it."]
-					: layer.isLocked
-						? ["The layer is locked", "Unlock it, or pick another, to paint."]
-						: null;
-	if (why) {
-		notify(why[0], why[1]);
-	}
-	return why === null;
+	showInPlace(now, pixels, now.picture);
 };
 
 /** Takes the color under the pointer in hand. */
@@ -182,11 +154,11 @@ export const beginStroke = (at: TVec, isStraight = false) => {
 	const tool = pixelToolOf(options);
 	const inHand = pictureInHand(state);
 	const found = inHand ?? newPicture(state.doc);
-	const layer = layerInHand(found.pixels, options.layerId);
-	if (!tool || !canDrawOn(found, layer)) {
+	const { pixels: layered, layer } = paintLayerFor(found.pixels, options.layerId);
+	if (!tool || !canChange(found, layer) || !layer) {
 		return;
 	}
-	const shape = { ...found, pixels: withColorInHand(found.pixels) };
+	const shape = { ...found, pixels: withColorInHand(layered) };
 	const { pixels } = shape;
 	const colorIds = colorIdsOf(pixels);
 	const shown = pictureOf(pixels);
@@ -382,6 +354,7 @@ export const endStroke = () => {
 		}
 	});
 	state.setPreview(null);
+	pixelOptions().set({ layerId: layer.id });
 	if (now.isNew) {
 		state.select({ ...NO_SELECTION, shapeIds: [shape.id] });
 	}

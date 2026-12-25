@@ -46,6 +46,8 @@ import {
 import { redoInHand, undoInHand } from "./dialogUndo";
 import { duplicateLinked } from "./links";
 import { openDocFromFile, saveDocAs, saveDocToFile } from "./persistence";
+import { flipBlocks, nudgeBlocks } from "./pixels/blocks";
+import { usePixelBrowser } from "./pixels/browser";
 import {
 	PICK_ID,
 	PIXEL_KEYS,
@@ -70,6 +72,9 @@ import {
 } from "./view";
 
 const step = (dx: number, dy: number) => () => {
+	if (editor().isInPixels && nudgeBlocks(dx, dy)) {
+		return;
+	}
 	const { preferences } = editor();
 	const size = preferences.snapsToGrid ? preferences.gridSize : 1;
 	nudge(dx * size, dy * size);
@@ -104,6 +109,17 @@ const IN_PIXELS = new Map<string, { name: string; callback: () => void }>([
 				{ name: `${pixelToolOf({ toolId: id })?.name} tool`, callback: pickPixelTool(id) },
 			] as const,
 	),
+	["X", { name: "Flip block", callback: flipBlocks }],
+	[
+		"K",
+		{
+			name: "Browser",
+			callback: () => {
+				const { isOpen, set } = usePixelBrowser.getState();
+				set({ isOpen: !isOpen });
+			},
+		},
+	],
 	["I", { name: "Eyedropper tool", callback: pickPixelTool(PICK_ID) }],
 	["[", { name: "Smaller", callback: () => stepSize(-1) }],
 	["]", { name: "Larger", callback: () => stepSize(1) }],

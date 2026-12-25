@@ -66,6 +66,7 @@ import { applyMatrix, centerOf, clamp, isEmptyBounds, scaleOf, type TVec } from 
 
 import { ownerOf, removeKeyAt, SAME_TIME, setKey, valueAt, writeAnimated } from "./animate";
 import { boundsOfShape, boundsOfShapes, shapesAt } from "./hitTest";
+import { duplicateBlocks, removeBlocks } from "./pixels/blocks";
 import { pixelOptions } from "./pixels/options";
 import { enterPixels } from "./pixels/pictures";
 import { pointerOnCanvas } from "./pointer";
@@ -235,6 +236,9 @@ export const toggleEditing = () => {
 
 export const deleteSelection = () => {
 	const state = editor();
+	if (state.isInPixels && removeBlocks()) {
+		return;
+	}
 	const { selection } = state;
 	const editing = editedShape(state);
 	if (editing) {
@@ -306,6 +310,9 @@ export const copiesWithTracks = (shapes: TShape[], tracks: TTrack[], offset: num
 
 export const duplicateSelection = () => {
 	const state = editor();
+	if (state.isInPixels && duplicateBlocks()) {
+		return;
+	}
 	if (state.selection.editingId) {
 		return;
 	}

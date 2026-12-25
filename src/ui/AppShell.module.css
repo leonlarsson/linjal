@@ -56,12 +56,20 @@
 .main {
 	display: grid;
 	/* The side panel never takes more than half the window, however wide it was dragged. */
-	grid-template-columns: var(--tool-rail-width) minmax(0, 1fr) min(var(--side-panel-width), 50vw);
+	grid-template-columns: auto minmax(0, 1fr) min(var(--side-panel-width), 50vw);
+	min-height: 0;
+}
+
+/* The tools, and the browser beside them among pixels. */
+.tools {
+	position: relative;
+	display: grid;
+	grid-template-columns: auto auto;
 	min-height: 0;
 }
 
 .shell[data-no-side] .main {
-	grid-template-columns: var(--tool-rail-width) minmax(0, 1fr);
+	grid-template-columns: auto minmax(0, 1fr);
 }
 
 .canvas {

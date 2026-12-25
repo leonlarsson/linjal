@@ -1,0 +1,113 @@
+.browser {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto auto minmax(0, 1fr);
+	max-width: 45vw;
+	min-height: 0;
+	border-right: 1px solid var(--divider);
+	background: var(--surface);
+}
+
+.head {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	padding-right: 6px;
+	border-bottom: 1px solid var(--border);
+}
+
+.tabs {
+	min-width: 0;
+}
+
+.body {
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+}
+
+.tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+	gap: 10px 8px;
+	padding: 2px 0 6px;
+}
+
+.block {
+	position: relative;
+	min-width: 0;
+	touch-action: pan-y;
+}
+
+/* As wide as its place, however narrow the block. */
+.block > button {
+	width: 100%;
+}
+
+/* How many versions there are, in the picture's corner. */
+.count {
+	position: absolute;
+	top: 3px;
+	left: 5px;
+	color: var(--text-muted);
+	font-size: 10px;
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
+}
+
+.star {
+	position: absolute;
+	top: 1px;
+	right: 1px;
+	opacity: 0;
+}
+
+.block:hover .star,
+.star:focus-within,
+.block[data-favorite] .star {
+	opacity: 1;
+}
+
+.note,
+.found {
+	padding: 10px;
+}
+
+.found {
+	display: grid;
+	gap: 8px;
+	border-bottom: 1px solid var(--border);
+}
+
+.foundName {
+	margin: 0;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.foundName span {
+	color: var(--text-muted);
+	font-weight: 400;
+}
+
+.nothing {
+	margin: 0;
+	padding: 16px 10px;
+	color: var(--text-muted);
+	font-size: 12px;
+	text-align: center;
+}
+
+.nothing:not(:only-child) {
+	display: none;
+}
+
+/* Over the canvas's edge where there's no room beside it. */
+@media (max-width: 900px) {
+	.browser {
+		position: absolute;
+		z-index: 2;
+		inset: 0 auto 0 100%;
+		max-width: calc(100vw - 60px);
+	}
+}

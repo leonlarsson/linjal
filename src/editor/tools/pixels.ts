@@ -2,7 +2,16 @@ import { localBoundsOf } from "#/doc/displayList";
 import { type IBrushTip, type IPixelTool, isInked, reachOf, visitTip } from "#/doc/pixels/tools";
 import { applyMatrix, type IBounds, invert, type TMatrix, type TVec } from "#/lib/math";
 
-import { pixelOptions, pixelToolOf, setTip, tipOf } from "../pixels/options";
+import {
+	beginPlacing,
+	dropPlacing,
+	endPlacing,
+	goOnPlacing,
+	hideBlock,
+	showBlockAt,
+} from "../pixels/blocks";
+import { PLACE_ID, pixelOptions, pixelToolOf, setTip, tipOf } from "../pixels/options";
+import { sidesRound, type TSide } from "../pixels/outline";
 import { newPicture, pictureInHand } from "../pixels/pictures";
 import {
 	beginStroke,
@@ -17,38 +26,6 @@ import { editor } from "../store";
 import { clearOverlay, setOverlay } from "../toolOverlay";
 
 import type { IPointer, ITool } from "./types";
-
-type TSide = readonly [ax: number, ay: number, bx: number, by: number];
-
-/** The sides round a set of pixels, those in a row as one. */
-const sidesRound = (spots: readonly (readonly [number, number])[]): TSide[] => {
-	const held = new Set(spots.map(([x, y]) => `${x},${y}`));
-	const sides: TSide[] = [];
-	const has = (x: number, y: number) => held.has(`${x},${y}`);
-	for (const [x, y] of spots) {
-		for (const by of [0, 1]) {
-			// One runs on from the pixel before unless that one has none there.
-			const isOpen = (u: number, v: number, p: number, q: number) =>
-				has(u, v) && !has(u + p, v + q);
-			const out = by ? 1 : -1;
-			if (isOpen(x, y, 0, out) && !isOpen(x - 1, y, 0, out)) {
-				let end = x + 1;
-				while (isOpen(end, y, 0, out)) {
-					end++;
-				}
-				sides.push([x, y + by, end, y + by]);
-			}
-			if (isOpen(x, y, out, 0) && !isOpen(x, y - 1, out, 0)) {
-				let end = y + 1;
-				while (isOpen(x, end, out, 0)) {
-					end++;
-				}
-				sides.push([x + by, y, x + by, end]);
-			}
-		}
-	}
-	return sides;
-};
 
 let round: { key: string; sides: TSide[] } | null = null;
 
@@ -152,6 +129,8 @@ const endResizing = () => {
 
 let isPicking = false;
 
+const isPlacing = () => pixelOptions().toolId === PLACE_ID;
+
 /** Every pixel tool as one tool of the editor's: which of them it is, the pixel options say. */
 export const pixelsTool: ITool = {
 	id: "pixels",
@@ -165,6 +144,10 @@ export const pixelsTool: ITool = {
 			beginResizing(pointer);
 			return;
 		}
+		if (isPlacing()) {
+			beginPlacing(pointer.doc);
+			return;
+		}
 		isPicking = pointer.alt;
 		if (isPicking) {
 			pickAt(pointer.doc);
@@ -175,6 +158,15 @@ export const pixelsTool: ITool = {
 	onMove: (pointer, isDown) => {
 		if (resizing) {
 			goOnResizing(pointer);
+			return;
+		}
+		if (isPlacing()) {
+			if (isDown) {
+				goOnPlacing(pointer.doc, pointer.shift);
+			} else {
+				showBlockAt(pointer.doc);
+			}
+			setOverlay({ hover: null, brush: null });
 			return;
 		}
 		if (isDown && isPicking) {
@@ -190,8 +182,16 @@ export const pixelsTool: ITool = {
 			setOverlay({ brush: brushAt(pointer.doc) });
 			return;
 		}
+		if (isPlacing()) {
+			endPlacing();
+			return;
+		}
 		isPicking = false;
 		endStroke();
+	},
+	onOut: () => {
+		hideBlock();
+		setOverlay({ brush: null });
 	},
 	onCancel: () => {
 		if (resizing) {
@@ -199,10 +199,18 @@ export const pixelsTool: ITool = {
 			endResizing();
 			return true;
 		}
+		if (isPlacing()) {
+			if (!dropPlacing()) {
+				// Put down, for the tool that picks and moves what stands there.
+				editor().setTool("select");
+			}
+			return true;
+		}
 		return dropStroke();
 	},
 	onLeave: () => {
 		dropStroke();
+		dropPlacing();
 		resizing = null;
 		setOverlay({ cursor: null });
 		clearOverlay();

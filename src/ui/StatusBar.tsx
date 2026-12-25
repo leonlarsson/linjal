@@ -2,7 +2,7 @@ import { formatForDisplay } from "@tanstack/react-hotkeys";
 
 import { topologyOf } from "#/doc/topology";
 import { showDocumentSettings } from "#/editor/commands";
-import { pixelToolOf, usePixelOptions } from "#/editor/pixels/options";
+import { PLACE_ID, pixelToolOf, usePixelOptions } from "#/editor/pixels/options";
 import { editedShape, useEditor } from "#/editor/store";
 import { canRepeat, SYMMETRY_KEY } from "#/editor/symmetry";
 import { toolOf } from "#/editor/tools";
@@ -90,6 +90,8 @@ const TIMELINE_HINT =
 const SYMMETRY_HINT = `Symmetry repeats what you draw · ${formatForDisplay(SYMMETRY_KEY)}: off · `;
 
 /** What holds for every pixel tool, after what the one in hand does. */
+const PLACE_HINT =
+	"Click: place · Drag: a row, level with Shift · X: flip · [ ]: size · Escape: pick and move blocks";
 const PIXEL_HINT =
 	"Shift: straight line · Alt+click: take a color · Alt+right-drag: size and hardness";
 
@@ -99,8 +101,10 @@ export const StatusBar = () => {
 	const status = useEditor((s) => s.status);
 	const isOverTimeline = useEditor((s) => s.isOverTimeline);
 	const isRepeating = useEditor((s) => s.toolOptions.symmetry.enabled && canRepeat(s.tool));
-	const pixelHint = usePixelOptions(
-		(s) => `${pixelToolOf(s)?.hint ?? "Click: take a color"} · ${PIXEL_HINT}`,
+	const pixelHint = usePixelOptions((s) =>
+		s.toolId === PLACE_ID
+			? PLACE_HINT
+			: `${pixelToolOf(s)?.hint ?? "Click: take a color"} · ${PIXEL_HINT}`,
 	);
 	const width = useEditor((s) => s.doc.width);
 	const height = useEditor((s) => s.doc.height);

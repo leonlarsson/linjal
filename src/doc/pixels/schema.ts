@@ -112,13 +112,44 @@ const PaintLayerSchema = z.looseObject({
 });
 export type TPaintLayer = z.output<typeof PaintLayerSchema>;
 
+/**
+ * A block standing in the picture (`block.ts`): which one, in which version, and where, never its
+ * pixels. Only what was changed about it is kept, so a block that's drawn better later is better here too.
+ */
+export const PlacedBlockSchema = z.looseObject({
+	id: IdSchema,
+	/** The block's id, and its version's: "kitchen-sink" and "70s". */
+	block: z.string().min(1).max(64),
+	version: z.string().max(64).default("plain"),
+	/** Where the middle of its foot is, in pixels of the picture. */
+	x: PlaceSchema,
+	y: PlaceSchema,
+	/** Which throw of its recipe it is: two of a kind with seeds of their own aren't alike. */
+	seed: z.number().int().min(0).max(0x7fffffff).default(1),
+	/** How large it is: 1 is as it was drawn. */
+	size: z.number().min(0.25).max(4).default(1),
+	/** Turned to face the other way. */
+	isFlipped: z.boolean().default(false),
+	/** Its settings, by their ids: those that were changed. */
+	sets: z.record(z.string().max(64), z.unknown()).default({}),
+});
+export type TPlacedBlock = z.output<typeof PlacedBlockSchema>;
+
+/** A layer of blocks, the first furthest back. They stand there in every frame. */
+const BlockLayerSchema = z.looseObject({
+	...layerShape,
+	kind: z.literal("blocks"),
+	blocks: z.array(PlacedBlockSchema).max(4096).default([]),
+});
+export type TBlockLayer = z.output<typeof BlockLayerSchema>;
+
 /** A kind of layer this version doesn't know: it's kept as it is, and not drawn. */
 const LaterLayerSchema = z.looseObject({
 	...layerShape,
 	kind: z
 		.string()
 		.max(24)
-		.refine((kind) => kind !== "paint"),
+		.refine((kind) => kind !== "paint" && kind !== "blocks"),
 });
 
 export const PixelsSchema = z.looseObject({
@@ -134,12 +165,17 @@ export const PixelsSchema = z.looseObject({
 	daylight: z.number().min(0).max(1).default(0.9),
 	/** The first is what shows; a picture doesn't play yet. */
 	frames: z.array(PixelFrameSchema).min(1).max(1024),
-	layers: z.array(z.union([PaintLayerSchema, LaterLayerSchema])).max(256),
+	layers: z.array(z.union([PaintLayerSchema, BlockLayerSchema, LaterLayerSchema])).max(256),
 });
 export type TPixels = z.output<typeof PixelsSchema>;
 export type TPixelLayer = TPixels["layers"][number];
 
 export const isPaintLayer = (layer: TPixelLayer): layer is TPaintLayer => layer.kind === "paint";
+export const isBlockLayer = (layer: TPixelLayer): layer is TBlockLayer => layer.kind === "blocks";
+
+/** Whether there's a block in it anywhere. */
+export const hasBlocks = ({ layers }: TPixels) =>
+	layers.some((layer) => isBlockLayer(layer) && layer.blocks.length > 0);
 
 const colorIds = new WeakMap<TPixels, readonly string[]>();
 
@@ -171,6 +207,15 @@ export const newPaintLayer = (name: string, frameId: string): TPaintLayer => ({
 	isHidden: false,
 	isLocked: false,
 	sheets: [{ frameId, paint: [] }],
+});
+
+export const newBlockLayer = (name: string): TBlockLayer => ({
+	id: newId(),
+	name,
+	kind: "blocks",
+	isHidden: false,
+	isLocked: false,
+	blocks: [],
 });
 
 /** An empty picture: one frame, one layer, and a sun high at the right. */

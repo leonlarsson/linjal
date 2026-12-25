@@ -2,17 +2,22 @@ import { parseColor } from "#/lib/color";
 
 import { base64Of, pngOf } from "../grain";
 
+import type { IBlockImage } from "./block";
+import { blocksHere, loadBlocks } from "./blockLoader";
 import { clamp, ditherAt } from "./field";
 import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS, unpackedPaint } from "./paint";
 import { SHADES } from "./ramps";
 import {
 	colorIdsOf,
+	hasBlocks,
+	isBlockLayer,
 	isPaintLayer,
 	sheetAt,
 	type TPaintBox,
 	type TPaintLayer,
 	type TPixelLight,
 	type TPixels,
+	type TPlacedBlock,
 	tableOf,
 } from "./schema";
 
@@ -34,7 +39,7 @@ export const newDrawnPixels = (width: number, height: number): IDrawnPixels => (
 
 /** What lights a picture. Lights of a kind this version doesn't know light nothing. */
 export interface ILighting {
-	lights: readonly TPixelLight[];
+	lights: readonly Pick<TPixelLight, "kind" | "x" | "y" | "reach" | "strength" | "isHidden">[];
 	/** How light it is all round, 0 at night and 1 at noon. */
 	daylight: number;
 }
@@ -71,13 +76,12 @@ const lightingOf = ({ lights, daylight }: ILighting) => {
 };
 
 /** Draws one paint over what's there, or only a box of it. */
-export const drawPaint = (
+const drawPaint = (
 	into: IDrawnPixels,
 	paint: IPaint,
-	lighting: ILighting,
+	light: ReturnType<typeof lightingOf>,
 	{ left, top, right, bottom }: IPixelBox,
 ) => {
-	const light = lightingOf(lighting);
 	const { width } = paint;
 	for (let y = top; y < bottom; y++) {
 		for (let x = left; x < right; x++) {
@@ -93,6 +97,63 @@ export const drawPaint = (
 			into.at[i] = of * SHADES + clamp(Math.round(value), 0, SHADES - 1);
 		}
 	}
+};
+
+/** A placed block's image and where its top left is; null while there's none to draw. */
+export const blockAt = (placed: TPlacedBlock): (IPixelBox & { image: IBlockImage }) | null => {
+	const image = blocksHere()?.imageOfPlaced(placed);
+	if (!image) {
+		return null;
+	}
+	const left = Math.round(placed.x) - image.footX;
+	const top = Math.round(placed.y) - image.footY;
+	return { image, left, top, right: left + image.width, bottom: top + image.height };
+};
+
+/** Draws a block over what's there, or what of it is in a box. */
+const drawBlockInto = (
+	into: IDrawnPixels,
+	placed: TPlacedBlock,
+	light: ReturnType<typeof lightingOf>,
+	box: IPixelBox,
+) => {
+	const found = blockAt(placed);
+	if (!found) {
+		return;
+	}
+	const { image, left, top, right, bottom } = found;
+	for (let y = Math.max(top, box.top); y < Math.min(bottom, box.bottom); y++) {
+		for (let x = Math.max(left, box.left); x < Math.min(right, box.right); x++) {
+			const i = (y - top) * image.width + x - left;
+			const of = image.of[i];
+			if (of < 0) {
+				continue;
+			}
+			const shade = image.shade[i];
+			const value = image.glows[i] ? shade : light(x, y, shade, image.nx[i], image.ny[i]);
+			into.at[y * into.width + x] = of * SHADES + clamp(Math.round(value), 0, SHADES - 1);
+		}
+	}
+};
+
+/** A picture's lights with those its blocks give: a street lamp lights the ground under it. */
+const lightingOfPicture = ({ lights, daylight, layers }: TPixels): ILighting => {
+	const lamps = layers.flatMap((layer) =>
+		isBlockLayer(layer) && !layer.isHidden
+			? layer.blocks.flatMap((placed) => {
+					const found = blockAt(placed);
+					return (found?.image.lamps ?? []).map(({ x, y, reach }) => ({
+						kind: "lamp",
+						x: (found?.left ?? 0) + x,
+						y: (found?.top ?? 0) + y,
+						reach,
+						strength: 1,
+						isHidden: false,
+					}));
+				})
+			: [],
+	);
+	return { lights: lamps.length > 0 ? [...lights, ...lamps] : lights, daylight };
 };
 
 /**
@@ -182,10 +243,22 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 			into.at.fill(NOTHING, y * width + box.left, y * width + box.right);
 		}
 	}
+	if (hasBlocks(pixels) && !blocksHere()) {
+		// Whoever shows it draws it again once they're here.
+		loadBlocks().catch(() => {});
+	}
+	const light = lightingOf(lightingOfPicture(pixels));
 	for (const layer of pixels.layers) {
-		if (isPaintLayer(layer) && (layerId ? layer.id === layerId : !layer.isHidden)) {
+		if (layerId ? layer.id !== layerId : layer.isHidden) {
+			continue;
+		}
+		if (isPaintLayer(layer)) {
 			const paint = inHand?.layerId === layer.id ? inHand.paint : paintOf(pixels, layer);
-			drawPaint(drawn, paint, pixels, box);
+			drawPaint(drawn, paint, light, box);
+		} else if (isBlockLayer(layer)) {
+			for (const placed of layer.blocks) {
+				drawBlockInto(drawn, placed, light, box);
+			}
 		}
 	}
 	return drawn;
@@ -223,7 +296,9 @@ export const pictureOf = (pixels: TPixels): IPixelPicture => {
 	let picture = picturesInHand.get(pixels) ?? pictures.get(pixels);
 	if (!picture) {
 		picture = { ...drawPixels(pixels), table: tableOf(pixels) };
-		rememberPicture(pixels, picture);
+		if (blocksHere() || !hasBlocks(pixels)) {
+			rememberPicture(pixels, picture);
+		}
 	}
 	return picture;
 };

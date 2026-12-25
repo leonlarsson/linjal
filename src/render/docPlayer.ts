@@ -1,4 +1,5 @@
 import { buildDisplayList } from "#/doc/displayList";
+import { blocksFor } from "#/doc/pixels/blockLoader";
 import { docMoves } from "#/doc/pose";
 import type { TDoc } from "#/doc/schema";
 import { readDoc } from "#/editor/library";
@@ -130,6 +131,7 @@ export const playDoc = async (data: TDocPictureAsk, answer: (reply: IDocPictureR
 					answer({ outcome: "unreadable" });
 					return;
 				}
+				await blocksFor(doc);
 				time = doc.animation.duration * STILL_AT;
 			}
 			if (canvas && doc) {

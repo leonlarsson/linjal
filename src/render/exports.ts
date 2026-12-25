@@ -3,6 +3,7 @@ import type { EncodedPacket } from "mediabunny";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { PrintSettingsSchema, type TPrintSettings } from "#/doc/paper";
+import { blocksFor } from "#/doc/pixels/blockLoader";
 import { withPixelsPerInch } from "#/doc/pngSize";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
@@ -638,6 +639,7 @@ const exportMoving = async (
 
 /** The document in a format, as a file's contents. */
 export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<Blob> => {
+	await blocksFor(whole);
 	// A slower or faster loop is the same document with its loop that much longer or shorter.
 	const isAnimated = EXPORT_FORMATS.some((each) => each.id === options.format && each.isAnimated);
 	const speed = options.speed ?? 1;

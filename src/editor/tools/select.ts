@@ -306,7 +306,7 @@ const coneHandleAt = (pointer: IPointer): { posed: IPosedShape; handle: TConeHan
 };
 
 /** The gizmo handle under the pointer, or "turn" for the one that turns. */
-const handleAt = (pointer: IPointer): TGizmoHandle | "turn" | null => {
+export const handleAt = (pointer: IPointer): TGizmoHandle | "turn" | null => {
 	const state = editor();
 	const gizmo = gizmoOf(state);
 	if (!gizmo) {

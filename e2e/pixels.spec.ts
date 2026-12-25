@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 
+import type { TPlacedBlock } from "#/doc/pixels/schema";
+
 import { act, expect, openEditor, read, test } from "./editor";
 
 /** Pixel pictures in the editor: the switch, drawing on one, and what an export makes of it. */
@@ -148,4 +150,44 @@ test("Shift draws straight, and Alt with the right button sizes the brush", asyn
 	await expect(page.getByLabel("Size", { exact: true })).not.toHaveValue("1");
 	await expect(page.getByLabel("Hardness", { exact: true })).not.toHaveValue("100");
 	expect(await read(page, (s) => s.past.length)).toBe(1);
+});
+
+test("a block is placed from the browser, then picked, moved and changed", async ({ page }) => {
+	await openPixels(page);
+	const browser = page.getByRole("complementary", { name: "Browser" });
+	await browser.getByLabel("Search blocks").fill("Autumn oak");
+	await browser.getByRole("button", { name: "Autumn oak", exact: true }).click();
+	const blocks = () =>
+		read(page, (s) =>
+			s.doc.shapes.flatMap(
+				({ pixels }) =>
+					pixels?.layers.flatMap((layer) =>
+						layer.kind === "blocks" ? (layer.blocks as TPlacedBlock[]) : [],
+					) ?? [],
+			),
+		);
+	await drag(page, [
+		[400, 500],
+		[402, 500],
+	]);
+	const [placed] = await blocks();
+	expect([placed.block, placed.version]).toEqual(["oak", "autumn"]);
+	expect([placed.x, placed.y]).toEqual([100, 125]);
+
+	// Escape hands over to Select, which takes hold of the block and not the whole picture.
+	await page.keyboard.press("Escape");
+	await drag(page, [
+		[400, 490],
+		[600, 490],
+	]);
+	expect((await blocks())[0].x).toBe(150);
+	await page.keyboard.press("ArrowRight");
+	await page.getByRole("switch", { name: "Flipped" }).click();
+	expect((await blocks())[0]).toMatchObject({ x: 151, isFlipped: true });
+
+	// Painted, it's pixels like any others.
+	await page.getByRole("button", { name: "Turn into pixels" }).click();
+	expect(await blocks()).toEqual([]);
+	await page.keyboard.press("Control+z");
+	expect(await blocks()).toHaveLength(1);
 });

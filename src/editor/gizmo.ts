@@ -1,6 +1,7 @@
 import { centerOf, type IBounds, isEmptyBounds, type TVec } from "#/lib/math";
 
 import { boundsOfShapes } from "./hitTest";
+import { pixelOptions } from "./pixels/options";
 import { sceneShown } from "./shown";
 import type { IEditorState } from "./store";
 
@@ -22,10 +23,12 @@ export const ROOM_FOR_MIDDLE = 44;
 
 /** The frame around the selected shapes with its resize and turn handles; null with nothing selected or while editing points. */
 export const gizmoOf = (
-	state: Pick<IEditorState, "doc" | "time" | "selection" | "view">,
+	state: Pick<IEditorState, "doc" | "time" | "selection" | "view" | "isInPixels">,
 ): IGizmo | null => {
 	const { selection } = state;
-	if (selection.editingId !== null || selection.shapeIds.length === 0) {
+	// Blocks picked in a picture are what's in hand, not the picture they're in.
+	const hasBlocksPicked = state.isInPixels && pixelOptions().pickedBlockIds.length > 0;
+	if (selection.editingId !== null || selection.shapeIds.length === 0 || hasBlocksPicked) {
 		return null;
 	}
 	const scene = sceneShown(state);

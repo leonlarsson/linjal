@@ -4,6 +4,7 @@ import { hexOf } from "#/doc/pixels/draw";
 import { SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, tableOf } from "#/doc/pixels/schema";
 import { type IPixelTool, TOOL_GROUPS, TOOLS, toolOf } from "#/doc/pixels/tools";
+import { usePixelBrowser } from "#/editor/pixels/browser";
 import { PICK_ID, pickTool, usePixelOptions } from "#/editor/pixels/options";
 import { makeColor } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
@@ -142,12 +143,13 @@ const SharedTool = ({ id }: { id: keyof typeof SHARED_ICONS }) => {
 	);
 };
 
-const SLOT_COUNT = ON_THE_RAIL.length + GROUPS.length + 6;
+const SLOT_COUNT = ON_THE_RAIL.length + GROUPS.length + 7;
 
 /** The pixel tools, where the vector ones are. */
 export const PixelRail = () => {
 	const tool = useEditor((s) => s.tool);
 	const toolId = usePixelOptions((s) => s.toolId);
+	const { isOpen, set } = usePixelBrowser();
 	const inHand = tool === "pixels" ? toolId : null;
 	return (
 		<RailFrame slotCount={SLOT_COUNT} dividerCount={2}>
@@ -182,6 +184,16 @@ export const PixelRail = () => {
 				tooltipSide="right"
 				isActive={inHand === PICK_ID}
 				onClick={() => pick(PICK_ID)}
+			/>
+
+			<IconButton
+				icon="shapes"
+				label={isOpen ? "Close the browser" : "Open the browser"}
+				about="Blocks, brushes, textures and palettes, by their pictures."
+				shortcut="K"
+				tooltipSide="right"
+				isActive={isOpen}
+				onClick={() => set({ isOpen: !isOpen })}
 			/>
 
 			<SharedTool id="artboard" />
