@@ -1,0 +1,70 @@
+{
+	"name": "Last train",
+	"note": "A sun with bars across it and a floor that comes towards you, in two colors on black. The bars get wider downward, so it seems to sink.",
+	"v": 17,
+	"pattern": {
+		"kind": "scanlines",
+		"variant": "wireframe",
+		"size": 12,
+		"colors": [
+			"#040308",
+			"#ffd9c2",
+			"#a01f6e",
+			"#ff5a36"
+		],
+		"seed": 2,
+		"scanlines": {
+			"dealsPictures": false,
+			"pictures": [
+				{
+					"id": "p1",
+					"picture": "stars",
+					"size": 2,
+					"count": 3,
+					"y": 0.3,
+					"thickness": 0
+				},
+				{
+					"id": "p2",
+					"picture": "sun",
+					"size": 0.66,
+					"y": 0.42,
+					"count": 8,
+					"color": "#ff5a36",
+					"pace": 0
+				},
+				{
+					"id": "p3",
+					"picture": "floor",
+					"y": 0.64,
+					"size": 1.5,
+					"count": 12
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

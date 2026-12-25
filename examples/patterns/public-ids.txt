@@ -11,6 +11,7 @@ circuit
 cloister
 conveyor
 courier
+crossing
 cutaway
 cutouts
 deckchair
@@ -47,9 +48,12 @@ kiln
 labyrinth
 lagoon
 lamplight
+last-train
 lido
 lockstep
 lodge
+long-distance
+lookout
 loom
 lotus
 mending
@@ -62,7 +66,9 @@ nectar
 needle
 night-crossing
 night-garden
+night-shift
 noodles
+off-the-air
 opal
 open-water
 parasol
@@ -91,6 +97,7 @@ streamers
 sun-and-moon
 sundown
 survey
+sweetheart
 swell
 taffy
 tangram
@@ -104,5 +111,6 @@ valley
 volt
 vortex
 whirl
+whirlpool
 wildfire
 wildflowers

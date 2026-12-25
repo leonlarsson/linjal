@@ -1,0 +1,74 @@
+{
+	"name": "Night shift",
+	"note": "A town of boxes in one color, where the few that are lit hold it together. Every slanted edge is a stair of short dashes, and the moon is the only thing in another color.",
+	"v": 17,
+	"pattern": {
+		"kind": "scanlines",
+		"variant": "wireframe",
+		"size": 12,
+		"colors": [
+			"#050508",
+			"#dfe7ff",
+			"#1a20e0",
+			"#ff4130"
+		],
+		"seed": 17,
+		"scanlines": {
+			"dealsPictures": false,
+			"pictures": [
+				{
+					"id": "p1",
+					"picture": "stars",
+					"size": 2.2,
+					"count": 3,
+					"thickness": 0,
+					"y": 0.3
+				},
+				{
+					"id": "p2",
+					"picture": "moon",
+					"size": 0.2,
+					"x": 0.82,
+					"y": 0.22,
+					"thickness": 0.35,
+					"angle": -30,
+					"color": "#ff4130",
+					"pace": 0
+				},
+				{
+					"id": "p3",
+					"picture": "boxes",
+					"size": 0.98,
+					"stretch": 1.7,
+					"count": 25,
+					"angle": 34,
+					"y": 0.58
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 48,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 48,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -345,7 +345,7 @@ const HALO_FROM = 0.3;
 const haloOf = ({ halo, strokeLayout }: TScanlines, row: number) =>
 	halo *
 	(strokeLayout === "beside"
-		? lerp(2, 1.1, clamp((row - 20) / 70, 0, 1))
+		? lerp(2, 0.45, clamp((row - 20) / 90, 0, 1))
 		: 0.7 * clamp((row - 22) / 14, 0, 1));
 
 /**

@@ -44,6 +44,7 @@
 	<url><loc>https://linjal.app/patterns/guilloche</loc></url>
 	<url><loc>https://linjal.app/patterns/botanical</loc></url>
 	<url><loc>https://linjal.app/patterns/engraving</loc></url>
+	<url><loc>https://linjal.app/patterns/scanlines</loc></url>
 	<url><loc>https://linjal.app/patterns/examples</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/afterglow</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/agate</loc></url>
@@ -58,6 +59,7 @@
 	<url><loc>https://linjal.app/patterns/examples/cloister</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/conveyor</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/courier</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/crossing</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/cutaway</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/cutouts</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/deckchair</loc></url>
@@ -94,9 +96,12 @@
 	<url><loc>https://linjal.app/patterns/examples/labyrinth</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/lagoon</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/lamplight</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/last-train</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/lido</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/lockstep</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/lodge</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/long-distance</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/lookout</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/loom</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/lotus</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/mending</loc></url>
@@ -109,7 +114,9 @@
 	<url><loc>https://linjal.app/patterns/examples/needle</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/night-crossing</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/night-garden</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/night-shift</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/noodles</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/off-the-air</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/opal</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/open-water</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/parasol</loc></url>
@@ -138,6 +145,7 @@
 	<url><loc>https://linjal.app/patterns/examples/sun-and-moon</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/sundown</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/survey</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/sweetheart</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/swell</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/taffy</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/tangram</loc></url>
@@ -151,6 +159,7 @@
 	<url><loc>https://linjal.app/patterns/examples/volt</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/vortex</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/whirl</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/whirlpool</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/wildfire</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/wildflowers</loc></url>
 	<url><loc>https://linjal.app/template/prism</loc></url>

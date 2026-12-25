@@ -693,7 +693,7 @@ export const layPicture = (
 				shares,
 			),
 		hide: (loops) => {
-			if (full > 0 && isOver) {
+			if (full > 0 && !picture.addsLight) {
 				layInto(
 					light,
 					view,

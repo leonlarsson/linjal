@@ -667,8 +667,17 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		paragraphs: [
 			"An old tube screen seen from close by: strokes of colored light in rows, brighter where the picture is. From across the room it's a cross, a sunset or a wireframe; up close it's only color.",
 		],
-		examples: [],
-		throws: thrownAsOf(17, [1, 2, 3, 4]),
+		examples: [
+			{ id: "crossing" },
+			{ id: "night-shift" },
+			{ id: "off-the-air" },
+			{ id: "whirlpool" },
+			{ id: "last-train" },
+			{ id: "long-distance" },
+			{ id: "sweetheart" },
+			{ id: "lookout" },
+		],
+		throws: thrownAsOf(17, [46, 57, 56, 60]),
 		related: ["dither", "pixelLand", "dots", "heatmap"],
 	},
 };

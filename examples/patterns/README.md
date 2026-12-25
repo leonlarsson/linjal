@@ -86,6 +86,14 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Night garden](https://linjal.app/patterns/examples/night-garden)** (Botanical, Trailing, 10 s): A gust goes over once a loop, from one side to the other (`flowShift` 0 to 1): stems bend from where they grow, their tips a little late, and leaves flutter out of step. Between gusts all of it lies as it was drawn. Ten seconds is slow enough to have behind windows.
 - **[Trellis](https://linjal.app/patterns/examples/trellis)** (Botanical, Climbing, 16 s): Two climbers go back into the ground and grow again (`botanical.growth`): stems first, leaves from the foot up, flowers last. It goes back in a third of the time it takes to grow, and the loop starts in full bloom, so a still of its first frame is the whole picture.
 - **[Wildflowers](https://linjal.app/patterns/examples/wildflowers)** (Botanical, Meadow, 10 s): Four plants that differ in how they flower (a plate, a cup, a disc and a spike), so they're told apart by their outlines alone. The gust can be followed over their heads from side to side.
+- **[Crossing](https://linjal.app/patterns/examples/crossing)** (Scanlines, Close up): So close that there are eight rows to the whole picture. It reads as white from across the room and as red, green and blue from a chair.
+- **[Last train](https://linjal.app/patterns/examples/last-train)** (Scanlines, Wireframe, 10 s): A sun with bars across it and a floor that comes towards you, in two colors on black. The bars get wider downward, so it seems to sink.
+- **[Long distance](https://linjal.app/patterns/examples/long-distance)** (Scanlines, Rolling, 24 s): A globe of wire that leaves its own ghosts behind as it turns. White on a warm dark, with the fringe of each stroke as the only strong color.
+- **[Lookout](https://linjal.app/patterns/examples/lookout)** (Scanlines, Dots): Dots alone: the hills get lighter by having more of them, and a thin moon is the one thing that is whole.
+- **[Night shift](https://linjal.app/patterns/examples/night-shift)** (Scanlines, Wireframe, 48 s): A town of boxes in one color, where the few that are lit hold it together. Every slanted edge is a stair of short dashes, and the moon is the only thing in another color.
+- **[Off the air](https://linjal.app/patterns/examples/off-the-air)** (Scanlines, Torn, 12 s): Six colors that would be plain by themselves, with a ring and a clock cut out of them in the dark. The rows that slide are what makes it a screen.
+- **[Sweetheart](https://linjal.app/patterns/examples/sweetheart)** (Scanlines, Close up): A white heart over a dim swell of violet: one bright thing, one faint one, and nothing else.
+- **[Whirlpool](https://linjal.app/patterns/examples/whirlpool)** (Scanlines, Slot, 16 s): Violet arms are red and blue strokes with no green between them, so the red middle is the same screen with one color fewer. The cells step half a row, which keeps the curves smooth.
 
 ## Lines
 
