@@ -82,8 +82,10 @@
 	--signs: clamp(120px, 18svh, 176px);
 }
 
-/* Someone's own pattern is in hand, and neither it nor how it looked is known: another isn't shown first. */
-:global(html[data-has-pattern]:not([data-has-look])) .walls[data-unknown] {
+/* Someone's own pattern is in hand, and neither it nor how it looked is known: another isn't shown
+   first, nor the page in colors that would soon be others. */
+:global(html[data-has-pattern]:not([data-has-look])) .walls[data-unknown],
+.walls[data-held] {
 	visibility: hidden;
 }
 

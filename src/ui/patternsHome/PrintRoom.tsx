@@ -12,7 +12,7 @@ import { flushSync } from "react-dom";
 
 import { PATTERN_KINDS } from "#/doc/patterns";
 import { nextPrint } from "#/editor/handpicked";
-import type { TPatternSettings } from "#/editor/patterns";
+import type { IPatternPicture } from "#/editor/patternLink";
 import type { IKeptLook, IKeptSets } from "#/lib/keptLook";
 
 import { Icon, Unseen } from "../kit";
@@ -95,7 +95,7 @@ interface IPrintRoomProps {
 	before: IKeptLook | null;
 	sets: IKeptSets;
 	/** Told each picture as it's shown, before it is. */
-	onShow: (image: ImageBitmap, settings: TPatternSettings) => void;
+	onShow: (image: ImageBitmap, picture: IPatternPicture) => void;
 	/** Told what's in hand as it's drawn, and null while it isn't. */
 	onDrawn: (image: ImageBitmap | null) => void;
 	/** The last thing in it, which finds its way from there. */

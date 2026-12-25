@@ -1,61 +1,94 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { patternToLink } from "#/editor/patternLink";
-import type { TPatternSettings } from "#/editor/patterns";
+import { type IPatternPicture, patternToLink } from "#/editor/patternLink";
 import { readLookOfPattern } from "#/lib/keptLook";
 
+import { MODES } from "./modes";
+import { signsPaint } from "./Signs";
 import type { TInHand } from "./useInHand";
 import type { IHung } from "./usePrint";
-import { likelyWall, wallBehind, wordsOn } from "./walls";
+import { colorsIn, wallBehind, wordsOn } from "./walls";
+
+/** The page's colors, by the names its styles have for them. */
+type TPaint = Record<string, string>;
+
+const paintOf = (wall: string, colors: string[], ink = wordsOn(wall, colors)): TPaint => ({
+	"--ground": wall,
+	"--ink": ink,
+	...(MODES.length > 0 ? signsPaint(colors, wall) : {}),
+});
+
+/** For a pattern that takes long to be drawn, on a page that has shown nothing yet: no color it might not be in. */
+const UNKNOWN = paintOf("#161617", ["#161617", "#8b8b8f", "#f4f4f5"]);
+
+/** How long a page that knows no colors yet shows nothing, in ms: most patterns are drawn within it. */
+const LONGEST_HELD = 400;
 
 /** What tells one pattern's wall from another's: moving the lamp over it doesn't change it. */
-const wallKeyOf = ({ kind, seed, variant, colors }: TPatternSettings) =>
-	[kind, seed, variant, ...colors].join();
+const wallKeyOf = ({ grid, settings: { kind, seed, variant, colors } }: IPatternPicture) =>
+	grid.enabled ? JSON.stringify(grid) : [kind, seed, variant, ...colors].join();
 
-/** How the pattern someone had when they came looked the last time it was here, while it's still that. */
-export const useLookBefore = ({ isReturning, picture }: TInHand) => {
-	const found = useMemo(() => {
-		const look = isReturning ? readLookOfPattern(patternToLink(picture)) : null;
-		return look && { look, of: picture };
-	}, [isReturning]);
-	return found?.of === picture ? found.look : null;
-};
+/** How the pattern someone has had since they came looked the last time it was here. */
+export const useLookBefore = ({ isReturning, picture }: TInHand) =>
+	useMemo(
+		() => (isReturning ? readLookOfPattern(patternToLink(picture)) : null),
+		[isReturning, picture],
+	);
 
 /**
- * The wall behind what's in hand and the words' color on it: a print's own, or one worked out from
- * the picture as it's drawn, with which it comes. Until there is one, the last stays.
+ * The page's colors for what's in hand: a print's own wall and what goes with it, or those worked
+ * out from the picture as it's drawn, with which they come. Until there are any, the last stay; a
+ * page that has none yet is held a moment (`isHeld`), so its first are the right ones.
  */
-export const useWall = (hand: TInHand, hung: IHung | null, wallBefore: string | undefined) => {
-	const { settings } = hand.picture;
-	const key = wallKeyOf(settings);
-	const [worked, setWorked] = useState<{ key: string; wall: string } | null>(null);
-	const wall = hung?.print.wall ?? (worked?.key === key ? worked.wall : wallBefore);
-	const last = useRef<{ wall: string; colors: string[] } | null>(null);
+export const useWall = (hand: TInHand, hung: IHung | null, before: TPaint | undefined) => {
+	const { picture, isKnown } = hand;
+	const key = wallKeyOf(picture);
+	const [worked, setWorked] = useState<{ key: string; paint: TPaint } | null>(null);
+	const ofPrint = useMemo(
+		() => hung && paintOf(hung.print.wall, picture.settings.colors, hung.ink),
+		[hung],
+	);
+	const known = ofPrint ?? (worked?.key === key ? worked.paint : before);
+	const last = useRef<TPaint | null>(null);
 	useEffect(() => {
-		if (wall && hand.isKnown) {
-			last.current = { wall, colors: settings.colors };
+		if (known && isKnown) {
+			last.current = known;
 		}
-	}, [wall, hand.isKnown]);
+	}, [known, isKnown]);
 	/** Told each picture as it's shown. */
-	const onShow = (image: ImageBitmap, shown: TPatternSettings) => {
+	const onShow = (image: ImageBitmap, shown: IPatternPicture) => {
 		const of = wallKeyOf(shown);
-		const found = worked?.key === of ? null : wallBehind(image, shown.colors);
-		if (found) {
-			setWorked({ key: of, wall: found });
+		if (worked?.key === of) {
+			return;
+		}
+		if (before && of === key) {
+			setWorked({ key: of, paint: before });
+			return;
+		}
+		// A grid is in the colors of all its tiles, which nothing but its picture says.
+		const colors = shown.grid.enabled ? colorsIn(image) : shown.settings.colors;
+		const wall = wallBehind(image, colors);
+		if (wall) {
+			setWorked({ key: of, paint: paintOf(wall, colors) });
 		}
 	};
-	// The page's colors are those of the print that's seen, so all of it changes at one time.
-	const { colors, ...on } = (!wall && last.current) || {
-		wall: wall ?? likelyWall(settings.colors),
-		colors: settings.colors,
-	};
-	const ink = useMemo(() => hung?.ink ?? wordsOn(on.wall, colors), [hung, on.wall, colors]);
+	const [isLate, setLate] = useState(false);
+	const paint = known ?? last.current;
+	const isHeld = !paint && !isLate;
+	useEffect(() => {
+		if (isHeld) {
+			const wait = window.setTimeout(() => setLate(true), LONGEST_HELD);
+			return () => window.clearTimeout(wait);
+		}
+	}, [isHeld]);
+	const shown = paint ?? UNKNOWN;
+	const wall = shown["--ground"];
 	// Past the page's ends too, where a browser lets it be pulled.
 	useLayoutEffect(() => {
-		document.body.style.background = on.wall;
+		document.body.style.background = isHeld ? "" : wall;
 		return () => {
 			document.body.style.background = "";
 		};
-	}, [on.wall]);
-	return { wall: on.wall, ink, colors, onShow };
+	}, [wall, isHeld]);
+	return { paint: shown, isHeld, onShow };
 };

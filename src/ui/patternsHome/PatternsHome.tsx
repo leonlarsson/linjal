@@ -20,7 +20,7 @@ import { ExampleTiles } from "./ExampleTiles";
 import { KindTiles } from "./KindTiles";
 import { MODES } from "./modes";
 import { PrintRoom } from "./PrintRoom";
-import { Signs, signsPaint } from "./Signs";
+import { Signs } from "./Signs";
 import { useInHand } from "./useInHand";
 import { useLookKept } from "./useLookKept";
 import { hang, useIsComing, usePrint } from "./usePrint";
@@ -44,15 +44,8 @@ const Walls = ({ print: sent, examples }: IPatternsHomeProps) => {
 	const isComing = useIsComing(wanted, isKnown);
 	const hung = isComing ? null : wanted;
 	const before = useLookBefore(hand);
-	const { wall, ink, colors, onShow } = useWall(hand, hung, before?.paint["--ground"]);
-	const paint = useMemo(
-		() => ({
-			"--ground": wall,
-			"--ink": ink,
-			...(MODES.length > 0 ? signsPaint(colors, wall) : {}),
-		}),
-		[wall, ink, colors],
-	);
+	const { paint, isHeld, onShow } = useWall(hand, hung, before?.paint);
+	const wall = paint["--ground"];
 	const sets = stripOf(hand.sets, hand.shownColors, wall);
 	const [drawn, setDrawn] = useState<ImageBitmap | null>(null);
 	useLookKept(hand, { hung, drawn, wall, paint, sets });
@@ -60,9 +53,11 @@ const Walls = ({ print: sent, examples }: IPatternsHomeProps) => {
 	// Only from one print to the next does it fade: the first wall is there at once.
 	const [isSettled, setSettled] = useState(false);
 	useEffect(() => {
-		const frame = requestAnimationFrame(() => setSettled(true));
-		return () => cancelAnimationFrame(frame);
-	}, []);
+		if (!isHeld) {
+			const frame = requestAnimationFrame(() => setSettled(true));
+			return () => cancelAnimationFrame(frame);
+		}
+	}, [isHeld]);
 	// One made here knows what's in hand. The page as sent has a script that puts it there.
 	const [isSent] = useState(!useHydrated());
 	return (
@@ -70,6 +65,7 @@ const Walls = ({ print: sent, examples }: IPatternsHomeProps) => {
 			className={styles.walls}
 			style={paint as CSSProperties}
 			data-unknown={!isKnown || undefined}
+			data-held={isHeld || undefined}
 			data-settled={isSettled || undefined}
 			data-has-signs={MODES.length > 0 || undefined}
 			suppressHydrationWarning

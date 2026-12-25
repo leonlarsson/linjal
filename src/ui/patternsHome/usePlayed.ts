@@ -44,7 +44,7 @@ interface IPlayedOptions {
 	/** That picture is on its way: what's on show stays until it's there. */
 	isComing: boolean;
 	/** Told each picture as it's shown, before it is, and what it's of. */
-	onShow: (image: ImageBitmap, settings: TPatternSettings) => void;
+	onShow: (image: ImageBitmap, picture: IPatternPicture) => void;
 }
 
 /**
@@ -134,7 +134,10 @@ export const usePlayed = (hand: TInHand, { isReady, isComing, onShow }: IPlayedO
 		setDrawn(true);
 		const isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		const isSwap = !current.played && since > PLAYED_MS;
-		const lasts = since < 45 || isStill ? 0 : isSwap ? SWAP_MS : Math.min(since, PLAYED_MS);
+		// With this picture the page is seen at all: it's there at once.
+		const isFirst = element.closest("[data-held]") !== null;
+		const lasts =
+			since < 45 || isStill || isFirst ? 0 : isSwap ? SWAP_MS : Math.min(since, PLAYED_MS);
 		const begun = performance.now();
 		let last = 0;
 		const step = (time: number) => {
@@ -169,7 +172,7 @@ export const usePlayed = (hand: TInHand, { isReady, isComing, onShow }: IPlayedO
 			.then((image) => {
 				if (at > current.shown) {
 					current.shown = at;
-					onShow(image, wanted);
+					onShow(image, { ...picture, settings: wanted });
 					show(image);
 					if (wanted === picture.settings) {
 						setDrawnPicture({ of: picture, image });

@@ -11,7 +11,7 @@ import { inkOn } from "./tones";
 
 type TLab = [number, number, number];
 
-const [ACROSS, DOWN] = [40, 50];
+export const [ACROSS, DOWN] = [40, 50];
 /** How near a color of the print's edge can be to the wall before that stretch of it is lost. */
 const LOST = 0.2;
 
@@ -43,13 +43,14 @@ const wallIn = ([, a, b]: TLab, { light, most, least, kept }: typeof DEEP): TLab
 	return [light, a * by, b * by];
 };
 
-/** The print's colors, small enough to go through at once. */
-const pixelsOf = (print: CanvasImageSource): TLab[] => {
+/** The print's colors, small enough to go through at once: those between two of them too, or not. */
+const pixelsOf = (print: CanvasImageSource, isSmooth = true): TLab[] => {
 	const canvas = Object.assign(document.createElement("canvas"), { width: ACROSS, height: DOWN });
 	const context = canvas.getContext("2d", { willReadFrequently: true });
 	if (!context) {
 		return [];
 	}
+	context.imageSmoothingEnabled = isSmooth;
 	context.imageSmoothingQuality = "high";
 	context.drawImage(print, 0, 0, ACROSS, DOWN);
 	const { data } = context.getImageData(0, 0, ACROSS, DOWN);
@@ -67,8 +68,30 @@ const isAtEdge = (_: TLab, at: number) => {
 const meanOf = (values: number[]) =>
 	values.reduce((sum, value) => sum + value, 0) / Math.max(values.length, 1);
 
-export const wallBehind = (print: CanvasImageSource, colors: string[]): string | null => {
-	const pixels = pixelsOf(print);
+/** How far apart two colors are that count as two, and how much of a print one is that counts. */
+const TWO = 0.09;
+const LEAST_SHARE = 0.015;
+
+/** The colors a picture is in, those there's most of first, where nothing says what they are. */
+export const colorsIn = (print: CanvasImageSource): string[] => {
+	const pixels = pixelsOf(print, false);
+	const found: { color: TLab; count: number }[] = [];
+	for (const pixel of pixels) {
+		const same = found.find(({ color }) => apart(color, pixel) < TWO);
+		if (same) {
+			same.count += 1;
+		} else {
+			found.push({ color: pixel, count: 1 });
+		}
+	}
+	return found
+		.sort((one, other) => other.count - one.count)
+		.filter(({ count }, place) => place === 0 || count > pixels.length * LEAST_SHARE)
+		.map(({ color }) => colorOfLab(color));
+};
+
+/** The same for a picture's colors, row by row. */
+export const wallFor = (pixels: TLab[], colors: string[]): string | null => {
 	if (pixels.length === 0) {
 		return null;
 	}
@@ -98,12 +121,8 @@ export const wallBehind = (print: CanvasImageSource, colors: string[]): string |
 	return best ? colorOfLab(best.wall) : null;
 };
 
-/** What the wall will likely be, by the colors alone: until the print is drawn, on a page opened on it. */
-export const likelyWall = (colors: string[]): string => {
-	const inks = colors.map((color) => labOf(color.slice(0, 7)));
-	const vivid = inks.reduce((best, ink) => (chromaOf(ink) > chromaOf(best) ? ink : best));
-	return colorOfLab(wallIn(vivid, inks[0][0] > 0.55 ? DEEP : QUIET));
-};
+export const wallBehind = (print: CanvasImageSource, colors: string[]) =>
+	wallFor(pixelsOf(print), colors);
 
 /** The words on it: white or black, with a breath of the print's lightest or darkest color. */
 export const wordsOn = (wall: string, colors: string[]) => {

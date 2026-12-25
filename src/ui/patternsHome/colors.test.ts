@@ -2,24 +2,31 @@ import { describe, expect, it } from "vitest";
 
 import { randomPattern } from "#/doc/patterns";
 import { PRINTS, pictureOfPrint } from "#/editor/prints";
-import { contrastOf, mixColors } from "#/lib/color";
+import { contrastOf, labOf, mixColors } from "#/lib/color";
 
 import { signsPaint } from "./Signs";
 import { distanceOf, TOLD_APART } from "./tones";
-import { likelyWall, wordsOn } from "./walls";
+import { ACROSS, DOWN, wallFor, wordsOn } from "./walls";
 
 /** The least for small words. */
 const READABLE = 4.5;
+
+/** The wall of a print that has as much of each of its colors, in turn. */
+const wallOf = (colors: string[]) => {
+	const labs = colors.map((color) => labOf(color.slice(0, 7)));
+	const pixels = Array.from({ length: ACROSS * DOWN }, (_, at) => labs[at % labs.length]);
+	return wallFor(pixels, colors) ?? "";
+};
 
 const pages = [
 	...PRINTS.map((print) => ({ wall: print.wall, colors: pictureOfPrint(print).settings.colors })),
 	...Array.from({ length: 300 }, (_, seed) => {
 		const { colors } = randomPattern(seed);
-		return { wall: likelyWall(colors), colors };
+		return { wall: wallOf(colors), colors };
 	}),
-	{ wall: likelyWall(["#808080"]), colors: ["#808080"] },
-	{ wall: likelyWall(["#ff0000", "#ff0000"]), colors: ["#ff0000", "#ff0000"] },
-	{ wall: likelyWall(["#00000000", "#ffffff80"]), colors: ["#00000000", "#ffffff80"] },
+	{ wall: wallOf(["#808080"]), colors: ["#808080"] },
+	{ wall: wallOf(["#ff0000", "#ff0000"]), colors: ["#ff0000", "#ff0000"] },
+	{ wall: wallOf(["#00000000", "#ffffff80"]), colors: ["#00000000", "#ffffff80"] },
 ];
 
 describe("the colors of the patterns' start page", () => {

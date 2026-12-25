@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { patternToLink } from "#/editor/patternLink";
 import { homeColorSets } from "#/editor/patternsHome";
@@ -65,6 +65,14 @@ interface ILookShown extends Pick<IKeptLook, "paint" | "sets"> {
 export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: ILookShown) => {
 	const { picture, isKnown, isKept } = hand;
 	const files = hung?.files ?? "";
+	const isLeaving = useRef(false);
+	// Cleaned up after before the next one is, as effects are in their order.
+	useEffect(() => {
+		isLeaving.current = false;
+		return () => {
+			isLeaving.current = true;
+		};
+	}, []);
 	useEffect(() => {
 		if (!isKnown || (!files && !drawn)) {
 			return;
@@ -77,7 +85,9 @@ export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: I
 			return;
 		}
 		let isDropped = false;
+		let isBegun = false;
 		const keep = async () => {
+			isBegun = true;
 			const of = patternToLink(picture);
 			const before = readLookOfPattern(of);
 			const copy = files || !drawn ? "" : before?.copy || (await copyOf(drawn));
@@ -92,8 +102,13 @@ export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: I
 		};
 		const timer = window.setTimeout(() => void keep(), REST_MS);
 		return () => {
-			isDropped = true;
 			window.clearTimeout(timer);
+			// Left before it was written, it's written now: the way back is likely the next thing.
+			if (!isLeaving.current) {
+				isDropped = true;
+			} else if (!isBegun) {
+				void keep();
+			}
 		};
 	}, [picture, files, drawn, wall, isKnown, isKept]);
 };
