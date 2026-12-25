@@ -20,6 +20,13 @@ export const posedNow = (shapeId: string | null): IPosedShape | null =>
 	shapeId === null ? null : (sceneNow().byId.get(shapeId) ?? null);
 
 /**
+ * Whether a shape on the canvas is one the document holds. A pattern that moves can show some that
+ * are there only for a while: those are picked with their group, never by themselves.
+ */
+export const isInDoc = (shapeId: string) =>
+	editor().doc.shapes.some((shape) => shape.id === shapeId);
+
+/**
  * The shapes under a spot that can be picked, topmost first: all of them at the top of the
  * document, only those in the group being worked inside otherwise.
  */
@@ -42,7 +49,10 @@ export const pickableAt = (
 				);
 	return inside === null
 		? under
-		: under.filter((posed) => unitOf(state.doc, posed.base, inside) !== null);
+		: under.filter((posed) => {
+				const unit = unitOf(state.doc, posed.base, inside);
+				return unit !== null && (unit.groupId !== null || isInDoc(posed.base.id));
+			});
 };
 
 /**
