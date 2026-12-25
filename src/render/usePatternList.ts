@@ -73,6 +73,9 @@ const mostBytesKept = () => (isSmallDevice() ? 64 : 256) * 1024 * 1024;
  * `rests` (it's paused, or out of view) no more of the loop is made than the frame it's held on.
  * While it `isIdle` nothing is made at all, as the picture is drawn elsewhere (`usePainter()`),
  * and the first after that is waited for in the same way.
+ *
+ * One that can't be made at all throws as it's drawn, wherever it was asked from, so the boundary
+ * round the picture hears of it (`PictureBoundary`): the page makes its lists inside `setList()`.
  */
 export const usePatternList = (
 	picture: IPatternPicture,
@@ -231,7 +234,7 @@ export const usePatternList = (
 				asked.current.delete(id);
 				if (picture && id > shown.current) {
 					shown.current = id;
-					setList(list ? openedList(list) : listOfPicture(picture));
+					setList(list ? openedList(list) : () => listOfPicture(picture));
 				}
 			}
 			pump();
@@ -273,7 +276,7 @@ export const usePatternList = (
 		if (workers.current.length === 0) {
 			shown.current = id;
 			latest.current = null;
-			setList(listOfPicture(picture));
+			setList(() => listOfPicture(picture));
 			return;
 		}
 		pump();
@@ -293,7 +296,8 @@ export const usePatternList = (
 		latest.current = null;
 		const follow = () => {
 			if (workers.current.length === 0) {
-				setList(listOfPicture(loop.pictureAt(frameNowOf(loop))));
+				const now = loop.pictureAt(frameNowOf(loop));
+				setList(() => listOfPicture(now));
 				return;
 			}
 			showNearest();

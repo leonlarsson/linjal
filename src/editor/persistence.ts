@@ -4,6 +4,7 @@ import { repairDoc } from "#/doc/repair";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
+import { whenIdle } from "#/lib/whenIdle";
 
 import { ask } from "./ask";
 import {
@@ -163,6 +164,16 @@ export const goHome = async () => {
 	editor().setSaved({ docOnFile: blank });
 	write(OPEN_KEY, null);
 	editor().setHome(true);
+};
+
+/**
+ * Closes a document the editor broke over, as `goHome()` does, and whatever dialog was open on it,
+ * which would otherwise open again with the next one.
+ */
+export const leaveBrokenDoc = async () => {
+	await goHome();
+	editor().setDialog(null);
+	editor().setPreview(null);
 };
 
 /** What the list of documents shows for each. */
@@ -476,14 +487,7 @@ let hasOpened = false;
  * Reads what's kept here while another page shows (the patterns page), once the browser has a
  * moment, so going to the editor after it opens on it at once instead of on an empty screen.
  */
-export const readKeptSoon = () => {
-	const read = () => void openStored();
-	if ("requestIdleCallback" in window) {
-		window.requestIdleCallback(read, { timeout: 2000 });
-	} else {
-		setTimeout(read, 300);
-	}
-};
+export const readKeptSoon = () => whenIdle(() => void openStored());
 
 /**
  * Whether the editor, mounting again in this visit, can show what's open at once: what's kept

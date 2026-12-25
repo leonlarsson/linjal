@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { PATTERNS_PREVIEW_IMAGE, pageHead } from "#/lib/head";
+import { PatternErrorScreen } from "#/ui/PatternErrorScreen";
 import { PatternPage } from "#/ui/PatternPage";
 
 // The pattern generator as a page of its own, for someone who wants a background and nothing
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/patterns")({
 			image: PATTERNS_PREVIEW_IMAGE,
 		}),
 	component: PatternsRoute,
+	errorComponent: PatternErrorScreen,
 });
 
 function PatternsRoute() {
