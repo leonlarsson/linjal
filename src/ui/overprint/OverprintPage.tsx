@@ -31,6 +31,7 @@ import {
 	useDialogInFront,
 } from "../kit";
 import { PageSwitch } from "../PageSwitch";
+import { PlayPageName } from "../PlayPageName";
 import { SupportLink } from "../SupportLink";
 import { TopBar } from "../TopBar";
 import { UndoButtons } from "../UndoButtons";
@@ -44,7 +45,6 @@ import { PrintExportMenu } from "./PrintExportMenu";
 import { PrintStage } from "./PrintStage";
 
 import pageStyles from "../PatternPage.module.css";
-import styles from "./OverprintPage.module.css";
 
 const BACK_TO_LINK_ABOUT = "Puts the print back as the link you opened had it.";
 
@@ -223,7 +223,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 						<>
 							<PageSwitch current={null} />
 
-							<h1 className={styles.title}>Overprint</h1>
+							<PlayPageName current="/patterns/overprint" />
 
 							{isNarrow && (
 								<span className={pageStyles.cup}>

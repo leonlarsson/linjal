@@ -1,0 +1,227 @@
+/* The room Explore's walls are in. Where each picture is laid is worked out here, from the room and
+   the pictures' shape alone, so the server's page has it right; moving is the view's
+   (`exploreView.ts`), which only ever sets how far each is from here. */
+.stage {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+	background: var(--bg);
+	container: explore / size;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.wall {
+	position: absolute;
+	inset: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+/* A wide room: the near three in a column at the left, those further off at the right, both as tall
+   as the one in the middle. */
+.place {
+	--edge: 28px;
+	--apart: 26px;
+	--gap: 22px;
+	--middle-height: min(
+		(100cqw - 2 * var(--edge) - 2 * var(--apart) + 4 / 3 * var(--shape) * var(--gap)) /
+		(5 / 3 * var(--shape)),
+		100cqh -
+		2 *
+		var(--edge)
+	);
+	--middle-width: calc(var(--middle-height) * var(--shape));
+	--small-height: calc((var(--middle-height) - 2 * var(--gap)) / 3);
+	--small-width: calc(var(--small-height) * var(--shape));
+	--middle-left: calc((100cqw - var(--middle-width)) / 2);
+	--middle-top: calc((100cqh - var(--middle-height)) / 2);
+	--column: 0;
+	--row: 0;
+
+	position: absolute;
+	left: calc(
+		var(--middle-left) -
+		var(--apart) -
+		var(--small-width) +
+		var(--column) *
+		(var(--middle-width) + var(--small-width) + 2 * var(--apart))
+	);
+	top: calc(var(--middle-top) + var(--row) * (var(--small-height) + var(--gap)));
+	width: var(--small-width);
+	height: var(--small-height);
+}
+
+.place[data-spot="middle"] {
+	left: var(--middle-left);
+	top: var(--middle-top);
+	width: var(--middle-width);
+	height: var(--middle-height);
+}
+
+.place:is([data-spot="1"], [data-spot="4"]) {
+	--row: 1;
+}
+
+.place:is([data-spot="2"], [data-spot="5"]) {
+	--row: 2;
+}
+
+.place:is([data-spot="3"], [data-spot="4"], [data-spot="5"]) {
+	--column: 1;
+}
+
+/* A room taller than it's wide: the near three over it, the others under. */
+@container explore (max-aspect-ratio: 1 / 1) {
+	.place {
+		--middle-width: min(
+			100cqw -
+			2 *
+			var(--edge),
+			(100cqh - 2 * var(--edge) - 2 * var(--apart) + 4 / 3 * var(--gap) / var(--shape)) *
+			var(--shape) *
+			3 / 5
+		);
+		--middle-height: calc(var(--middle-width) / var(--shape));
+		--small-width: calc((var(--middle-width) - 2 * var(--gap)) / 3);
+		--small-height: calc(var(--small-width) / var(--shape));
+
+		left: calc(var(--middle-left) + var(--row) * (var(--small-width) + var(--gap)));
+		top: calc(
+			var(--middle-top) -
+			var(--apart) -
+			var(--small-height) +
+			var(--column) *
+			(var(--middle-height) + var(--small-height) + 2 * var(--apart))
+		);
+	}
+}
+
+/* A phone held upright: the one gone to over the six, two and two. */
+@container explore (max-aspect-ratio: 1 / 1) and (max-width: 599px) {
+	.place {
+		--edge: 14px;
+		--apart: 20px;
+		--gap: 12px;
+		--middle-width: min(
+			100cqw -
+			2 *
+			var(--edge),
+			(
+				100cqh -
+				2 *
+				var(--edge) -
+				var(--apart) -
+				2 *
+				var(--gap) +
+				3 / 2 *
+				var(--gap) /
+				var(--shape)
+			) *
+			var(--shape) *
+			2 / 5
+		);
+		--small-width: calc((var(--middle-width) - var(--gap)) / 2);
+		--middle-top: calc(
+			(100cqh - var(--middle-height) - var(--apart) - 3 * var(--small-height) - 2 * var(--gap)) /
+			2
+		);
+
+		left: calc(var(--middle-left) + var(--column) * (var(--small-width) + var(--gap)));
+		top: calc(
+			var(--middle-top) +
+			var(--middle-height) +
+			var(--apart) +
+			var(--row) *
+			(var(--small-height) + var(--gap))
+		);
+	}
+}
+
+.tile {
+	all: unset;
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	cursor: zoom-in;
+	transform-origin: center;
+	will-change: transform, opacity;
+}
+
+.tile[data-filled] {
+	cursor: zoom-out;
+}
+
+.picture {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	background: var(--surface-sunken);
+	transition: transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.image {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* The fine picture melts in over the coarse one, and out again as it gets small. */
+.fine {
+	position: absolute;
+	inset: 0;
+	animation: melt 420ms ease-out;
+}
+
+@keyframes melt {
+	from {
+		opacity: 0;
+	}
+}
+
+.played {
+	position: absolute;
+	inset: 0;
+}
+
+.played canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.tile:focus-visible .picture {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 4px;
+}
+
+.tile[data-filled]:focus-visible .picture {
+	outline: none;
+}
+
+/* What the pointer is at comes a little closer. */
+@media (hover: hover) {
+	.stage[data-rests] .place:not([data-spot="middle"]) > .tile:hover .picture {
+		transform: scale(1.035);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picture {
+		transition: none;
+	}
+
+	.fine {
+		animation: none;
+	}
+}

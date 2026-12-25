@@ -1,0 +1,71 @@
+import { existsSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import {
+	type ITrail,
+	idAt,
+	stepOf,
+	stepOfVariation,
+	stillOf,
+	trailAt,
+	trailTo,
+	wallKeyOf,
+} from "./explore";
+import relatives from "./exploreRelatives.json";
+import wall from "./exploreWall.json";
+import { PATTERN_EXAMPLES, pictureOfExample } from "./patternExamples";
+import { patternToLink, pictureOfHeld } from "./patternLink";
+
+const pictureOf = (id: string) => {
+	const example = PATTERN_EXAMPLES.find((one) => one.id === id);
+	if (!example) {
+		throw new Error(`${id} isn't an example: run scripts/bake-explore.mjs`);
+	}
+	return pictureOfExample(example);
+};
+
+const [a, b, c] = ["foothills", "swell", "dune"].map((id) => stepOf(id, pictureOf(id)));
+
+describe("the trail through Explore", () => {
+	it("goes on from where it is, and lets go of what it had gone back from", () => {
+		const start: ITrail = { steps: [a], at: 0 };
+		const there = trailTo(trailTo(start, b), c);
+		expect(there).toEqual({ steps: [a, b, c], at: 2 });
+		const back = trailAt(there, 0);
+		expect(trailTo(back, b)).toEqual({ steps: [a, b, c], at: 1 });
+		expect(trailTo(back, c)).toEqual({ steps: [a, c], at: 1 });
+	});
+
+	it("tells another six round the same pattern from the ones before", () => {
+		const again = { ...a, turn: a.turn + 1 };
+		expect(trailTo({ steps: [a], at: 0 }, again).steps).toHaveLength(2);
+		expect(wallKeyOf(again)).not.toBe(wallKeyOf(a));
+		expect(idAt(again, 0)).not.toBe(idAt(a, 0));
+	});
+
+	it("goes to variations as large as what they're of, that still move where it does", () => {
+		const [first] = [{ settings: { ...b.picture.settings, seed: 5 }, change: "Another layout" }];
+		const { picture } = stepOfVariation(b, first, 3);
+		expect(picture).toMatchObject({ width: b.picture.width, height: b.picture.height });
+		expect(picture.motion?.tracks.length).toBe(b.picture.motion?.tracks.length);
+		expect(stillOf(picture).motion).toBeUndefined();
+	});
+});
+
+describe("the ready-made walls: `node scripts/bake-explore.mjs` makes them again", () => {
+	const fileOf = (path: string) => `src/ui/explore/pictures/${path}.webp`;
+
+	it.each(wall)("has $id as the example is now, with its pictures", ({ id, held }) => {
+		const picture = pictureOf(id);
+		const kept = pictureOfHeld(held, picture);
+		expect(kept && patternToLink(kept)).toBe(patternToLink(picture));
+		const round = relatives[id as keyof typeof relatives];
+		expect(round).toHaveLength(6);
+		for (const [place, one] of round.entries()) {
+			const near = pictureOfHeld(one.held, picture);
+			expect(near).toMatchObject({ width: picture.width, height: picture.height });
+			expect(existsSync(fileOf(`relatives/${id}-${place}`))).toBe(true);
+		}
+		expect(existsSync(fileOf(`wall/${id}`)) && existsSync(fileOf(`wall/${id}-large`))).toBe(true);
+	});
+});

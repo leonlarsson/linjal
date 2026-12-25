@@ -1,0 +1,714 @@
+[
+	{
+		"id": "foothills",
+		"held": {
+			"v": 15,
+			"pattern": {
+				"kind": "peaks",
+				"size": 200,
+				"stray": 0.5,
+				"count": 6,
+				"height": 0.8,
+				"angle": 45,
+				"coloring": "gradient",
+				"gradientShape": "linear",
+				"hasLines": false,
+				"lineWidth": 1,
+				"lineColor": null,
+				"lineStyle": "solid",
+				"colors": ["#fde2c8", "#e8b7a4", "#b98299", "#735a86", "#33335f", "#12142e"],
+				"margin": 0,
+				"variant": "",
+				"markShape": "mixed",
+				"center": [0.5, 0.5],
+				"twist": 0,
+				"cellGap": 0,
+				"seed": 9,
+				"colorShares": [],
+				"shadeStrength": 1,
+				"marginPaint": null,
+				"borders": [],
+				"clipsToMargin": false,
+				"lineOpacity": 1,
+				"heavyLineEvery": 5,
+				"lineEnds": "auto",
+				"lineGapScale": 1,
+				"lineDashScale": 1,
+				"linePosition": "center",
+				"lineDashOffset": 0,
+				"colorOffset": 0,
+				"fieldShift": 0,
+				"fieldShiftReach": 0.25,
+				"flowShift": 0
+			},
+			"grid": {
+				"enabled": false,
+				"columns": 4,
+				"rows": 3,
+				"gap": 16,
+				"seed": 1,
+				"backgroundColor": "#0b0b10",
+				"sizesEachTile": false,
+				"kindsAsOf": 15,
+				"ownTiles": {}
+			},
+			"width": 1920,
+			"height": 1080
+		}
+	},
+	{
+		"id": "swell",
+		"held": {
+			"v": 15,
+			"pattern": {
+				"kind": "waves",
+				"size": 60,
+				"stray": 0.5,
+				"count": 14,
+				"height": 0.35,
+				"angle": 45,
+				"coloring": "gradient",
+				"gradientShape": "linear",
+				"hasLines": true,
+				"lineWidth": 1.5,
+				"lineColor": "#f1f5f9",
+				"lineStyle": "solid",
+				"colors": ["#020b16", "#06264a", "#0c4a7a", "#2f86b8", "#a9dcf0"],
+				"margin": 0,
+				"variant": "",
+				"markShape": "mixed",
+				"center": [0.5, 0.5],
+				"twist": 0,
+				"cellGap": 0,
+				"seed": 5,
+				"colorShares": [],
+				"shadeStrength": 1,
+				"marginPaint": null,
+				"borders": [],
+				"clipsToMargin": false,
+				"lineOpacity": 0.35,
+				"heavyLineEvery": 5,
+				"lineEnds": "auto",
+				"lineGapScale": 1,
+				"lineDashScale": 1,
+				"linePosition": "center",
+				"lineDashOffset": 0,
+				"colorOffset": 0,
+				"fieldShift": 0,
+				"fieldShiftReach": 0.25,
+				"flowShift": 0
+			},
+			"grid": {
+				"enabled": false,
+				"columns": 4,
+				"rows": 3,
+				"gap": 16,
+				"seed": 1,
+				"backgroundColor": "#0b0b10",
+				"sizesEachTile": false,
+				"kindsAsOf": 15,
+				"ownTiles": {}
+			},
+			"width": 1920,
+			"height": 1080,
+			"motion": {
+				"duration": 14,
+				"tracks": [
+					{
+						"property": "height",
+						"keys": [
+							{
+								"id": "height0",
+								"time": 0,
+								"value": 0.35,
+								"ease": "easeInOut"
+							},
+							{
+								"id": "height1",
+								"time": 7,
+								"value": 0.7,
+								"ease": "easeInOut"
+							},
+							{
+								"id": "height2",
+								"time": 14,
+								"value": 0.35,
+								"ease": "easeInOut"
+							}
+						]
+					},
+					{
+						"property": "colorOffset",
+						"keys": [
+							{
+								"id": "colorOffset0",
+								"time": 0,
+								"value": 0,
+								"ease": "easeInOut"
+							},
+							{
+								"id": "colorOffset1",
+								"time": 7,
+								"value": 0.25,
+								"ease": "easeInOut"
+							},
+							{
+								"id": "colorOffset2",
+								"time": 14,
+								"value": 0,
+								"ease": "easeInOut"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	{
+		"id": "prism",
+		"held": {
+			"v": 15,
+			"pattern": {
+				"kind": "cubes",
+				"size": 64,
+				"stray": 0.5,
+				"count": 5,
+				"height": 0.5,
+				"angle": 0,
+				"coloring": "gradient",
+				"gradientShape": "linear",
+				"hasLines": true,
+				"lineWidth": 1,
+				"lineColor": "#0b0d1a",
+				"lineStyle": "solid",
+				"colors": [
+					"#0b0d1a",
+					"#1f2a66",
+					"#4f5fe8",
+					"#9fe7ff",
+					"#f6f2ff",
+					"#9fe7ff",
+					"#4f5fe8",
+					"#1f2a66",
+					"#0b0d1a"
+				],
+				"margin": 0,
+				"variant": "",
+				"markShape": "mixed",
+				"center": [0.5, 0.5],
+				"twist": 0,
+				"cellGap": 0,
+				"seed": 4,
+				"colorShares": [],
+				"shadeStrength": 1.2,
+				"marginPaint": null,
+				"borders": [],
+				"clipsToMargin": false,
+				"lineOpacity": 1,
+				"heavyLineEvery": 5,
+				"lineEnds": "auto",
+				"lineGapScale": 1,
+				"lineDashScale": 1,
+				"linePosition": "center",
+				"lineDashOffset": 0,
+				"colorOffset": 0,
+				"fieldShift": 0,
+				"fieldShiftReach": 0.25,
+				"flowShift": 0
+			},
+			"grid": {
+				"enabled": false,
+				"columns": 4,
+				"rows": 3,
+				"gap": 16,
+				"seed": 1,
+				"backgroundColor": "#0b0b10",
+				"sizesEachTile": false,
+				"kindsAsOf": 15,
+				"ownTiles": {}
+			},
+			"width": 1920,
+			"height": 1080,
+			"motion": {
+				"duration": 20,
+				"tracks": [
+					{
+						"property": "angle",
+						"keys": [
+							{
+								"id": "angle0",
+								"time": 0,
+								"value": 0,
+								"ease": "linear"
+							},
+							{
+								"id": "angle1",
+								"time": 20,
+								"value": 360,
+								"ease": "linear"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	{
+		"id": "midnight",
+		"held": {
+			"v": 15,
+			"pattern": {
+				"kind": "opArt",
+				"size": 26,
+				"stray": 0.5,
+				"count": 5,
+				"height": 0.5,
+				"angle": 20,
+				"coloring": "gradient",
+				"gradientShape": "linear",
+				"hasLines": false,
+				"lineWidth": 1,
+				"lineColor": null,
+				"lineStyle": "solid",
+				"colors": ["#15203a", "#22355e", "#5f86c9"],
+				"margin": 0,
+				"variant": "stripes",
+				"markShape": "mixed",
+				"center": [0.5, 0.5],
+				"twist": 0,
+				"cellGap": 0,
+				"seed": 1,
+				"colorShares": [],
+				"shadeStrength": 1,
+				"marginPaint": null,
+				"borders": [],
+				"clipsToMargin": false,
+				"lineOpacity": 1,
+				"heavyLineEvery": 5,
+				"lineEnds": "auto",
+				"lineGapScale": 1,
+				"lineDashScale": 1,
+				"linePosition": "center",
+				"lineDashOffset": 0,
+				"colorOffset": 0,
+				"fieldShift": 0,
+				"fieldShiftReach": 0.25,
+				"flowShift": 0,
+				"opArt": {
+					"warps": [
+						{
+							"id": "w1",
+							"kind": "bulge",
+							"x": 0.62,
+							"y": 0.45,
+							"size": 1.5,
+							"strength": 0.85,
+							"rim": 0.2,
+							"angle": 0,
+							"waveCount": 3,
+							"waveShift": 0,
+							"accentStrength": 1,
+							"tone": 1,
+							"isPlaced": false
+						},
+						{
+							"id": "w2",
+							"kind": "bulge",
+							"x": 0.12,
+							"y": 0.8,
+							"size": 1,
+							"strength": -0.6,
+							"rim": 0,
+							"angle": 0,
+							"waveCount": 3,
+							"waveShift": 0,
+							"accentStrength": 0,
+							"tone": 1,
+							"isPlaced": false
+						}
+					],
+					"tunnels": [
+						{
+							"id": "t1",
+							"x": 0.5,
+							"y": 0.5,
+							"twist": 0.4,
+							"accentStrength": 1,
+							"tone": 1,
+							"isPlaced": false
+						}
+					],
+					"overallStrength": 1,
+					"inkShare": 0.5,
+					"inksBy": "one",
+					"lights": [
+						{
+							"id": "l1",
+							"angle": -40,
+							"strength": 0
+						}
+					]
+				}
+			},
+			"grid": {
+				"enabled": false,
+				"columns": 4,
+				"rows": 3,
+				"gap": 16,
+				"seed": 1,
+				"backgroundColor": "#0b0b10",
+				"sizesEachTile": false,
+				"kindsAsOf": 15,
+				"ownTiles": {}
+			},
+			"width": 1920,
+			"height": 1080,
+			"motion": {
+				"duration": 24,
+				"tracks": [
+					{
+						"property": "opArt.warps.w1.x",
+						"keys": [
+							{
+								"id": "opArt-warps-w1-x-0",
+								"time": 0,
+								"value": 0.62,
+								"ease": "easeInOut"
+							},
+							{
+								"id": "opArt-warps-w1-x-1",
+								"time": 12,
+								"value": 0.4,
+								"ease": "easeInOut"
+							},
+							{
+								"id": "opArt-warps-w1-x-2",
+								"time": 24,
+								"value": 0.62,
+								"ease": "easeInOut"
+							}
+						]
+					},
+					{
+						"property": "opArt.warps.w1.y",
+						"keys": [
+							{
+								"id": "opArt-warps-w1-y-0",
+								"time": 0,
+								"value": 0.45,
+								"ease": "easeInOut"
+							},
+							{
+								"id": "opArt-warps-w1-y-1",
+								"time": 12,
+								"value": 0.58,
+								"ease": "easeInOut"
+							},
+							{
+								"id": "opArt-warps-w1-y-2",
+								"time": 24,
+								"value": 0.45,
+								"ease": "easeInOut"
+							}
+						]
+					},
+					{
+						"property": "opArt.warps.w1.size",
+						"keys": [
+							{
+								"id": "opArt-warps-w1-size-0",
+								"time": 0,
+								"value": 1.5,
+								"ease": "easeInOut"
+							},
+							{
+								"id": "opArt-warps-w1-size-1",
+								"time": 12,
+								"value": 1.15,
+								"ease": "easeInOut"
+							},
+							{
+								"id": "opArt-warps-w1-size-2",
+								"time": 24,
+								"value": 1.5,
+								"ease": "easeInOut"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	{
+		"id": "afterglow",
+		"held": {
+			"v": 15,
+			"pattern": {
+				"kind": "triangles",
+				"size": 120,
+				"stray": 0.75,
+				"count": 5,
+				"height": 0.5,
+				"angle": 45,
+				"coloring": "gradient",
+				"gradientShape": "radial",
+				"hasLines": false,
+				"lineWidth": 1,
+				"lineColor": null,
+				"lineStyle": "solid",
+				"colors": ["#ffe9c7", "#ff9a5a", "#d1345b", "#4a1450", "#14082a"],
+				"margin": 0,
+				"variant": "",
+				"markShape": "mixed",
+				"center": [0.72, 0.25],
+				"twist": 0,
+				"cellGap": 0,
+				"seed": 12,
+				"colorShares": [],
+				"shadeStrength": 1,
+				"marginPaint": null,
+				"borders": [],
+				"clipsToMargin": false,
+				"lineOpacity": 1,
+				"heavyLineEvery": 5,
+				"lineEnds": "auto",
+				"lineGapScale": 1,
+				"lineDashScale": 1,
+				"linePosition": "center",
+				"lineDashOffset": 0,
+				"colorOffset": 0,
+				"fieldShift": 0,
+				"fieldShiftReach": 0.25,
+				"flowShift": 0
+			},
+			"grid": {
+				"enabled": false,
+				"columns": 4,
+				"rows": 3,
+				"gap": 16,
+				"seed": 1,
+				"backgroundColor": "#0b0b10",
+				"sizesEachTile": false,
+				"kindsAsOf": 15,
+				"ownTiles": {}
+			},
+			"width": 1920,
+			"height": 1080
+		}
+	},
+	{
+		"id": "portal",
+		"held": {
+			"v": 15,
+			"pattern": {
+				"kind": "rings",
+				"size": 40,
+				"stray": 0.08,
+				"count": 22,
+				"height": 0.5,
+				"angle": 45,
+				"coloring": "gradient",
+				"gradientShape": "linear",
+				"hasLines": false,
+				"lineWidth": 1,
+				"lineColor": null,
+				"lineStyle": "solid",
+				"colors": [
+					"#0a0314",
+					"#3b0a5e",
+					"#8e1d7d",
+					"#e0396a",
+					"#ff8a4c",
+					"#ffd27a",
+					"#ff8a4c",
+					"#e0396a",
+					"#8e1d7d",
+					"#3b0a5e"
+				],
+				"margin": 0,
+				"variant": "",
+				"markShape": "circle",
+				"center": [0.5, 0.55],
+				"twist": 0,
+				"cellGap": 0,
+				"seed": 3,
+				"colorShares": [],
+				"shadeStrength": 1,
+				"marginPaint": null,
+				"borders": [],
+				"clipsToMargin": false,
+				"lineOpacity": 1,
+				"heavyLineEvery": 5,
+				"lineEnds": "auto",
+				"lineGapScale": 1,
+				"lineDashScale": 1,
+				"linePosition": "center",
+				"lineDashOffset": 0,
+				"colorOffset": 0,
+				"fieldShift": 0,
+				"fieldShiftReach": 0.25,
+				"flowShift": 0
+			},
+			"grid": {
+				"enabled": false,
+				"columns": 4,
+				"rows": 3,
+				"gap": 16,
+				"seed": 1,
+				"backgroundColor": "#0b0b10",
+				"sizesEachTile": false,
+				"kindsAsOf": 15,
+				"ownTiles": {}
+			},
+			"width": 1920,
+			"height": 1080,
+			"motion": {
+				"duration": 12,
+				"tracks": [
+					{
+						"property": "colorOffset",
+						"keys": [
+							{
+								"id": "colorOffset0",
+								"time": 0,
+								"value": 0,
+								"ease": "linear"
+							},
+							{
+								"id": "colorOffset1",
+								"time": 12,
+								"value": 1,
+								"ease": "linear"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	{
+		"id": "dune",
+		"held": {
+			"v": 15,
+			"pattern": {
+				"kind": "oneLine",
+				"size": 36,
+				"stray": 0,
+				"count": 5,
+				"height": 0.5,
+				"angle": 35,
+				"coloring": "gradient",
+				"gradientShape": "linear",
+				"hasLines": false,
+				"lineWidth": 1,
+				"lineColor": null,
+				"lineStyle": "solid",
+				"colors": ["#0c1024", "#ffd9a0", "#ff7a59", "#8d3cff"],
+				"margin": 0,
+				"variant": "switchback",
+				"markShape": "mixed",
+				"center": [0.5, 0.5],
+				"twist": 0,
+				"cellGap": 0,
+				"seed": 1,
+				"colorShares": [],
+				"shadeStrength": 1,
+				"marginPaint": null,
+				"borders": [],
+				"clipsToMargin": false,
+				"lineOpacity": 1,
+				"heavyLineEvery": 5,
+				"lineEnds": "auto",
+				"lineGapScale": 1,
+				"lineDashScale": 1,
+				"linePosition": "center",
+				"lineDashOffset": 0,
+				"colorOffset": 0,
+				"fieldShift": 0,
+				"fieldShiftReach": 0.25,
+				"flowShift": 0,
+				"oneLine": {
+					"thickness": 0.6,
+					"roundness": 0.5,
+					"runsDown": false,
+					"zigzag": 0,
+					"inset": 0.02,
+					"evenWidth": 0,
+					"nib": 0,
+					"coloring": "place",
+					"colorRuns": 1,
+					"drawnShare": 1,
+					"drawShift": 0,
+					"pulses": [
+						{
+							"id": "p1",
+							"strength": 0,
+							"count": 6,
+							"length": 0.35,
+							"speed": 1
+						}
+					],
+					"sways": [
+						{
+							"id": "s1",
+							"strength": 0.6,
+							"scale": 0.5
+						}
+					],
+					"swells": [
+						{
+							"id": "s1",
+							"strength": 0,
+							"spacing": 12
+						}
+					],
+					"glows": [
+						{
+							"id": "g1",
+							"strength": 0,
+							"reach": 16
+						}
+					],
+					"endDots": [],
+					"focuses": [],
+					"companions": []
+				}
+			},
+			"grid": {
+				"enabled": false,
+				"columns": 4,
+				"rows": 3,
+				"gap": 16,
+				"seed": 1,
+				"backgroundColor": "#0b0b10",
+				"sizesEachTile": false,
+				"kindsAsOf": 15,
+				"ownTiles": {}
+			},
+			"width": 1920,
+			"height": 1080,
+			"motion": {
+				"duration": 24,
+				"tracks": [
+					{
+						"property": "fieldShift",
+						"keys": [
+							{
+								"id": "fieldShift0",
+								"time": 0,
+								"value": 0,
+								"ease": "linear"
+							},
+							{
+								"id": "fieldShift1",
+								"time": 24,
+								"value": 1,
+								"ease": "linear"
+							}
+						]
+					}
+				]
+			}
+		}
+	}
+]

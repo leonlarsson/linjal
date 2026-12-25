@@ -126,6 +126,7 @@ import {
 	Wind,
 	X,
 	Zap,
+	ZoomIn,
 } from "lucide-react";
 
 /**
@@ -150,6 +151,7 @@ const ICONS = {
 	artboard: Frame,
 	hand: Hand,
 	zoom: Search,
+	zoomIn: ZoomIn,
 	// History and playback.
 	logOut: LogOut,
 	undo: Undo2,

@@ -6,6 +6,9 @@
  *   (`scripts/bake-start-page.mjs` makes those);
  * - public/og-overprint.jpg for the overprint page: its name beside three of its prints, and with it
  *   src/ui/overprint/offered.webp, the print it opens on, which the server sends;
+ * - public/og-explore.jpg for Explore: its name beside the wall it opens on
+ *   (`scripts/bake-explore.mjs` makes that);
+ * - src/ui/patternsHome/pictures/play/ for the row of those two on the patterns' start page;
  * - public/og-patterns/<slug>.jpg for the page about each kind: its name beside the example the page
  *   opens with, or over one of the preview's own (`doc/patternPages.ts` has all three);
  * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
@@ -17,6 +20,8 @@
  *   node scripts/bake-previews.mjs                 those that are missing
  *   node scripts/bake-previews.mjs patterns        the start page's again
  *   node scripts/bake-previews.mjs overprint       the overprint page's again
+ *   node scripts/bake-previews.mjs explore         Explore's again
+ *   node scripts/bake-previews.mjs play            the start page's row again
  *   node scripts/bake-previews.mjs weave rings     these kinds' again
  *   node scripts/bake-previews.mjs examples/canyon this example's again, after a change to it
  *   node scripts/bake-previews.mjs --all           every one again
@@ -38,8 +43,11 @@ const ROOT = new URL("../", import.meta.url).pathname;
 const OUT = `${ROOT}public/og-patterns/`;
 const START_PAGE_OUT = `${ROOT}public/og-patterns.jpg`;
 const OVERPRINT_OUT = `${ROOT}public/og-overprint.jpg`;
+const EXPLORE_OUT = `${ROOT}public/og-explore.jpg`;
 const OVERPRINT_STILL_OUT = `${ROOT}src/ui/overprint/offered.webp`;
 const START_PAGE_PICTURES = `${ROOT}src/ui/patternsHome/pictures/`;
+const PLAY_OUT = `${START_PAGE_PICTURES}play/`;
+const WALL_PICTURES = `${ROOT}src/ui/explore/pictures/wall/`;
 const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 const SIZE = { width: 1200, height: 630 };
@@ -174,6 +182,50 @@ const overprintCardOf = ({ app, prints }) => `<!doctype html>
 	.join("")}</div>
 ${wordsOf({ app, under: "Patterns", word: "Overprint", line: "Patterns in<br>see-through inks" })}`;
 
+/** Explore's first wall, its middle one this wide, wider than the card it's on. */
+const wallOf = (width) => {
+	const [middle, ...round] = JSON.parse(
+		readFileSync(`${ROOT}src/editor/exploreWall.json`, "utf8"),
+	).map(({ id }) => {
+		const file = readFileSync(`${WALL_PICTURES}${id}-large.webp`).toString("base64");
+		return `<img src="data:image/webp;base64,${file}">`;
+	});
+	const side = (from) => `<div>${round.slice(from, from + 3).join("")}</div>`;
+	return `<style>
+		.wall { position: absolute; display: flex; gap: ${width * 0.032}px; }
+		.wall img { display: block; width: ${width}px; aspect-ratio: 16 / 9; }
+		.wall div { display: flex; flex-direction: column; justify-content: space-between; }
+		.wall div img { width: ${width * 0.3}px; }
+	</style>
+	<div class="wall">${side(0)}${middle}${side(3)}</div>`;
+};
+
+/** Explore's card: its name, and its wall going on past the right edge. */
+const exploreCardOf = ({ app }) => `<!doctype html>
+<style>
+	${WORDS}
+	.wall { left: 500px; top: 95px; }
+</style>
+${wallOf(780)}
+${wordsOf({ app, word: "Explore", line: "Go into a pattern,<br>find others like it" })}`;
+
+/** The start page's two: prints side by side, and the wall, each going on past the edges. */
+const PLAY_CARDS = {
+	overprint: {
+		size: { width: 1500, height: 660 },
+		contentOf: ({ prints }) => `
+			<style>.prints { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; gap: 30px; }
+			.prints img { width: 440px; }</style>
+			<div class="prints">${prints.map((print) => `<img src="${print}">`).join("")}</div>`,
+	},
+	explore: {
+		size: { width: 1000, height: 660 },
+		contentOf: () => `
+			<style>.wall { left: 50%; top: 50%; transform: translate(-50%, -50%); }</style>
+			${wallOf(690)}`,
+	},
+};
+
 /** Run in the app's page: an offered print as a data URL, so wide. */
 const printIn = (app, id, width, type) =>
 	app.evaluate(
@@ -291,12 +343,14 @@ try {
 	const addressed = [
 		"patterns",
 		"overprint",
+		"explore",
+		"play",
 		...pages.map(({ slug }) => slug),
 		...examples.map(({ id }) => `examples/${id}`),
 	];
 	const unknown = asked.filter((one) => one !== "--all" && !addressed.includes(one));
 	if (unknown.length > 0) {
-		throw new Error(`Neither the start page, a kind's nor an example: ${unknown.join(", ")}`);
+		throw new Error(`Neither one of the pages', a kind's nor an example: ${unknown.join(", ")}`);
 	}
 	const isWanted = (address, file) =>
 		asked.length === 0 ? !existsSync(file) : asked.includes("--all") || asked.includes(address);
@@ -334,6 +388,43 @@ try {
 		await card.setContent(overprintCardOf({ app: name, prints }));
 		await fitName(card, 360);
 		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, OVERPRINT_OUT));
+	}
+	if (isWanted("explore", EXPLORE_OUT)) {
+		await card.setContent(exploreCardOf({ app: name }));
+		await fitName(card, 360);
+		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, EXPLORE_OUT));
+	}
+	if (isWanted("play", PLAY_OUT)) {
+		const prints = [];
+		for (const id of ["noon", "poppy", "signal"]) {
+			prints.push(await printIn(app, id, 880, "image/png"));
+		}
+		mkdirSync(PLAY_OUT, { recursive: true });
+		const wide = await browser.newPage();
+		for (const [id, { size, contentOf }] of Object.entries(PLAY_CARDS)) {
+			await wide.setViewportSize(size);
+			await wide.setContent(
+				`<!doctype html><style>body { margin: 0; background: #101011; }</style>${contentOf({ prints })}`,
+			);
+			const png = await wide.screenshot();
+			// The browser writes webp from a canvas, not from a page.
+			const webp = await wide.evaluate(
+				async (src) => {
+					const image = new Image();
+					image.src = src;
+					await image.decode();
+					const canvas = document.createElement("canvas");
+					[canvas.width, canvas.height] = [image.width, image.height];
+					canvas.getContext("2d").drawImage(image, 0, 0);
+					return canvas.toDataURL("image/webp", 0.84);
+				},
+				`data:image/png;base64,${png.toString("base64")}`,
+			);
+			const file = Buffer.from(webp.split(",")[1], "base64");
+			writeFileSync(`${PLAY_OUT}${id}.webp`, file);
+			console.log(`play/${id}.webp, ${Math.round(file.length / 1000)} kB`);
+			sizes.push(file.length);
+		}
 	}
 	for (const { slug, word, id, focus, at, scale } of pages) {
 		const file = `${OUT}${slug}.jpg`;

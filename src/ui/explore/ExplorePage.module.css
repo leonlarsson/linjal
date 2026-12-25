@@ -1,0 +1,65 @@
+.page {
+	display: flex;
+	flex-direction: column;
+	width: 100vw;
+	height: 100dvh;
+	overflow: hidden;
+	background: var(--bg);
+}
+
+/* The bars' room is there before they are, so the wall is where it'll stay from the first paint. */
+.top {
+	box-sizing: border-box;
+	flex: none;
+	min-height: calc(var(--app-row-height) + 1px);
+	background: var(--panel-header);
+}
+
+.foot {
+	flex: none;
+	min-height: var(--app-row-height);
+	background: var(--panel-header);
+}
+
+/* Its buttons on a row of their own, as `TopBar` has them there. */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+	.top {
+		min-height: calc(var(--app-row-height) + 34px);
+	}
+}
+
+/* As tall as with the play bar on a row of its own, whether or not what's there moves: the walls
+   keep their room. */
+@media (max-width: 800px) {
+	.foot {
+		display: grid;
+		min-height: calc(2 * var(--app-row-height) - 9px);
+	}
+
+	.foot > * {
+		display: grid;
+		align-content: center;
+	}
+}
+
+.said {
+	display: flex;
+	gap: 8px;
+	min-width: 0;
+	margin: 0;
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.name {
+	color: var(--text);
+}
+
+/* Where nothing will run, the page says itself what it is (`WithoutScripts`). */
+@media (scripting: none) {
+	.page {
+		display: none;
+	}
+}

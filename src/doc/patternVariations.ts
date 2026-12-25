@@ -65,6 +65,8 @@ export interface IVariationOptions {
 	passed?: string[];
 	/** There's little to see in the pattern in hand, so steps go towards more. */
 	isSparse?: boolean;
+	/** The first is a step like the others, not the same settings arranged anew: for going somewhere. */
+	hasNoShuffle?: boolean;
 }
 
 export const VARIATION_COUNT = 6;
@@ -95,7 +97,7 @@ const strongestFirst = (colors: string[]) => {
 const SHUFFLE_TRIES = 4;
 
 const stepsFor = (settings: TSettings, options: IVariationOptions) => {
-	const { held = NOTHING_HELD, picture, last, isSparse = false } = options;
+	const { held = NOTHING_HELD, picture, last, isSparse = false, hasNoShuffle = false } = options;
 	const kind = patternKindOf(settings.kind);
 
 	const shuffle = (random: () => number): IPatternVariation => ({
@@ -327,12 +329,20 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 	const places: TStep[][] = [
 		// The first is always the same settings arranged anew, so it's known what's there. Only a
 		// pattern that's arranged the same every time, as plain hexagons are, has a small step instead.
-		[
-			...Array.from({ length: SHUFFLE_TRIES }, () => shuffle),
-			oneOf(moodStep(layoutMoods, 0.2), moodStep(["loud"], 0.25)),
-			moodStep(layoutMoods, 0.26),
-			moodStep(colorMoods, 0.15),
-		],
+		hasNoShuffle
+			? [
+					oneOf(moodStep(["busy"], 0.4), moodStep(["wild"], 0.45)),
+					otherLayout,
+					moodStep(layoutMoods, 0.55),
+					otherLayout,
+					moodStep(["loud"], 0.4),
+				]
+			: [
+					...Array.from({ length: SHUFFLE_TRIES }, () => shuffle),
+					oneOf(moodStep(layoutMoods, 0.2), moodStep(["loud"], 0.25)),
+					moodStep(layoutMoods, 0.26),
+					moodStep(colorMoods, 0.15),
+				],
 		[
 			...goingOn,
 			oneOf(moodStep(layoutMoods, 0.32), moodStep(layoutMoods, 0.36), otherLayout),

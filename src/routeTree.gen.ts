@@ -22,6 +22,7 @@ import { Route as ApiStartersRouteImport } from './routes/api/starters'
 import { Route as PIdRouteImport } from './routes/p.$id'
 import { Route as PatternsKindRouteImport } from './routes/patterns_.$kind'
 import { Route as PatternsEditRouteImport } from './routes/patterns_.edit'
+import { Route as PatternsExploreRouteImport } from './routes/patterns_.explore'
 import { Route as PatternsOverprintRouteImport } from './routes/patterns_.overprint'
 import { Route as EditorDIdRouteImport } from './routes/_editor.d.$id'
 import { Route as EditorTemplateIdRouteImport } from './routes/_editor.template.$id'
@@ -97,6 +98,11 @@ const PatternsEditRoute = PatternsEditRouteImport.update({
   path: '/patterns/edit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PatternsExploreRoute = PatternsExploreRouteImport.update({
+  id: '/patterns_/explore',
+  path: '/patterns/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PatternsOverprintRoute = PatternsOverprintRouteImport.update({
   id: '/patterns_/overprint',
   path: '/patterns/overprint',
@@ -161,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/p/$id': typeof PIdRoute
   '/patterns/$kind': typeof PatternsKindRoute
   '/patterns/edit': typeof PatternsEditRoute
+  '/patterns/explore': typeof PatternsExploreRoute
   '/patterns/overprint': typeof PatternsOverprintRoute
   '/d/$id': typeof EditorDIdRoute
   '/template/$id': typeof EditorTemplateIdRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByTo {
   '/p/$id': typeof PIdRoute
   '/patterns/$kind': typeof PatternsKindRoute
   '/patterns/edit': typeof PatternsEditRoute
+  '/patterns/explore': typeof PatternsExploreRoute
   '/patterns/overprint': typeof PatternsOverprintRoute
   '/': typeof EditorIndexRoute
   '/d/$id': typeof EditorDIdRoute
@@ -210,6 +218,7 @@ export interface FileRoutesById {
   '/p/$id': typeof PIdRoute
   '/patterns_/$kind': typeof PatternsKindRoute
   '/patterns_/edit': typeof PatternsEditRoute
+  '/patterns_/explore': typeof PatternsExploreRoute
   '/patterns_/overprint': typeof PatternsOverprintRoute
   '/_editor/': typeof EditorIndexRoute
   '/_editor/d/$id': typeof EditorDIdRoute
@@ -237,6 +246,7 @@ export interface FileRouteTypes {
     | '/p/$id'
     | '/patterns/$kind'
     | '/patterns/edit'
+    | '/patterns/explore'
     | '/patterns/overprint'
     | '/d/$id'
     | '/template/$id'
@@ -260,6 +270,7 @@ export interface FileRouteTypes {
     | '/p/$id'
     | '/patterns/$kind'
     | '/patterns/edit'
+    | '/patterns/explore'
     | '/patterns/overprint'
     | '/'
     | '/d/$id'
@@ -285,6 +296,7 @@ export interface FileRouteTypes {
     | '/p/$id'
     | '/patterns_/$kind'
     | '/patterns_/edit'
+    | '/patterns_/explore'
     | '/patterns_/overprint'
     | '/_editor/'
     | '/_editor/d/$id'
@@ -311,6 +323,7 @@ export interface RootRouteChildren {
   PIdRoute: typeof PIdRoute
   PatternsKindRoute: typeof PatternsKindRoute
   PatternsEditRoute: typeof PatternsEditRoute
+  PatternsExploreRoute: typeof PatternsExploreRoute
   PatternsOverprintRoute: typeof PatternsOverprintRoute
   ApiUserDocsIdRoute: typeof ApiUserDocsIdRoute
   ApiUserPatternsIdRoute: typeof ApiUserPatternsIdRoute
@@ -411,6 +424,13 @@ declare module '@tanstack/react-router' {
       path: '/patterns/edit'
       fullPath: '/patterns/edit'
       preLoaderRoute: typeof PatternsEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patterns_/explore': {
+      id: '/patterns_/explore'
+      path: '/patterns/explore'
+      fullPath: '/patterns/explore'
+      preLoaderRoute: typeof PatternsExploreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/patterns_/overprint': {
@@ -526,6 +546,7 @@ const rootRouteChildren: RootRouteChildren = {
   PIdRoute: PIdRoute,
   PatternsKindRoute: PatternsKindRoute,
   PatternsEditRoute: PatternsEditRoute,
+  PatternsExploreRoute: PatternsExploreRoute,
   PatternsOverprintRoute: PatternsOverprintRoute,
   ApiUserDocsIdRoute: ApiUserDocsIdRoute,
   ApiUserPatternsIdRoute: ApiUserPatternsIdRoute,

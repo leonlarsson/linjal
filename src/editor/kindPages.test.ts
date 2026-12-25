@@ -107,13 +107,14 @@ describe("the page of each kind", () => {
 		}
 	});
 
-	it("is in the site map, where the same script puts it, beside the overprint page", () => {
+	it("is in the site map, where the same script puts it, beside Overprint and Explore", () => {
 		const listed = [...readFileSync("public/sitemap.xml", "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)]
 			.map(([, address]) => address)
 			.filter((address) => /\/patterns\/(?!examples\b)/.test(address));
 		expect(listed.sort()).toEqual(
 			[
 				`${APP_URL}/patterns/overprint`,
+				`${APP_URL}/patterns/explore`,
 				...PAGES.map(({ kind }) => `${APP_URL}${addressOfKind(kind)}`),
 			].sort(),
 		);

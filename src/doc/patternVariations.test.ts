@@ -202,6 +202,14 @@ describe("the six", () => {
 		expect(first?.settings.kind).toBe("hexagons");
 	});
 
+	it("are all steps away for going somewhere, never the same settings only thrown again", () => {
+		const settings = randomPattern(8, "triangles");
+		const first = (hasNoShuffle: boolean) =>
+			variationAt(settings, { seed: 1, hasNoShuffle }, 0, 0)?.change;
+		expect(first(false)).toBe("Shuffled");
+		expect(first(true)).not.toBe("Shuffled");
+	});
+
 	it("keep the frame round the pattern", async () => {
 		const framed = { ...randomPattern(8), margin: 60, marginPaint: null };
 		for (const one of await sixOf(framed)) {

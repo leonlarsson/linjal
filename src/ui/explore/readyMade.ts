@@ -1,0 +1,75 @@
+import { DEFAULT_PATTERN } from "#/doc/patterns";
+import type { IMoodStep } from "#/doc/patternVariations";
+import {
+	type IExploreStep,
+	type ITrail,
+	idAt,
+	stepOf,
+	type TSix,
+	wallKeyOf,
+} from "#/editor/explore";
+import wall from "#/editor/exploreWall.json";
+import { DEFAULT_GRID, type IPatternPicture, pictureOfHeld } from "#/editor/patternLink";
+import type { IReadyMade } from "#/render/exploreStudio";
+
+/**
+ * What Explore opens on, by `scripts/bake-explore.mjs`: the first wall, which the server draws, and
+ * the six round each of its patterns, which come once someone goes near one.
+ */
+const FILES = import.meta.glob<string>("./pictures/*/*.webp", { eager: true, import: "default" });
+
+const fileOf = (path: string) => FILES[`./pictures/${path}.webp`];
+
+const FALLBACK: IPatternPicture = {
+	settings: DEFAULT_PATTERN,
+	grid: DEFAULT_GRID,
+	width: 1920,
+	height: 1080,
+};
+
+const pictureOf = (held: unknown): IPatternPicture => pictureOfHeld(held, FALLBACK) ?? FALLBACK;
+
+/** By `stepOf()`'s id for one of the wall, and `idAt()`'s for one round it on its first wall. */
+const ON_WALL = /^wall-(\w+)$/;
+const ROUND_ONE = /^wall-(\w+):1\/(\d)$/;
+
+const [middle, ...round] = wall.map(({ id, held }) => stepOf(`wall-${id}`, pictureOf(held)));
+
+/** The first wall, which isn't the six variations of its middle one but seven patterns of their own. */
+const FIRST: IExploreStep = { ...middle, turn: 0 };
+
+export const FIRST_TRAIL: ITrail = { steps: [FIRST], at: 0 };
+
+/** The pictures of one on the first wall, which the page is sent with. */
+export const wallPictureOf = ({ id }: IExploreStep) => {
+	const name = ON_WALL.exec(id)?.[1];
+	const small = name && fileOf(`wall/${name}`);
+	return small ? { small, large: fileOf(`wall/${name}-large`) } : null;
+};
+
+const sixOf = async (from: IExploreStep, name: string): Promise<TSix> => {
+	const { default: relatives } = await import("#/editor/exploreRelatives.json");
+	const six: { change: string; mood?: object; held: unknown }[] =
+		relatives[name as keyof typeof relatives];
+	return six.map(({ change, mood, held }, place) => ({
+		...stepOf(idAt(from, place), pictureOf(held)),
+		change,
+		mood: mood as IMoodStep | undefined,
+	}));
+};
+
+export const READY_MADE: IReadyMade = {
+	sixes: new Map([[wallKeyOf(FIRST), round]]),
+	addressOf: (step, size) => {
+		const [, name, place] = ROUND_ONE.exec(step.id) ?? [];
+		return name
+			? size === "small"
+				? fileOf(`relatives/${name}-${place}`)
+				: undefined
+			: wallPictureOf(step)?.[size];
+	},
+	sixOf: (step) => {
+		const name = ON_WALL.exec(step.id)?.[1];
+		return name && step.turn === 1 ? sixOf(step, name) : null;
+	},
+};

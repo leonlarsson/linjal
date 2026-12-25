@@ -1,8 +1,6 @@
 /* The page's name, after the switch: it's neither of its halves. */
-.title {
-	margin: 0 0 0 6px;
-	color: var(--text);
-	font-size: 12px;
+.name {
+	margin: 0;
+	font: inherit;
 	font-weight: 600;
-	white-space: nowrap;
 }
