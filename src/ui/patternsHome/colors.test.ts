@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+
+import { randomPattern } from "#/doc/patterns";
+import { PRINTS, pictureOfPrint } from "#/editor/prints";
+import { mixColors } from "#/lib/color";
+
+import { signsPaint } from "./Signs";
+import { contrastOf } from "./tones";
+import { likelyWall, wordsOn } from "./walls";
+
+/** The least for small words. */
+const READABLE = 4.5;
+
+const pages = [
+	...PRINTS.map((print) => ({ wall: print.wall, colors: pictureOfPrint(print).settings.colors })),
+	...Array.from({ length: 300 }, (_, seed) => {
+		const { colors } = randomPattern(seed);
+		return { wall: likelyWall(colors), colors };
+	}),
+	{ wall: likelyWall(["#808080"]), colors: ["#808080"] },
+	{ wall: likelyWall(["#ff0000", "#ff0000"]), colors: ["#ff0000", "#ff0000"] },
+	{ wall: likelyWall(["#00000000", "#ffffff80"]), colors: ["#00000000", "#ffffff80"] },
+];
+
+describe("the colors of the patterns' start page", () => {
+	it("has words that can be read on any pattern's wall, its buttons and its signs", () => {
+		for (const { wall, colors } of pages) {
+			const ink = wordsOn(wall, colors);
+			expect(contrastOf(wall, ink)).toBeGreaterThanOrEqual(READABLE);
+			expect(contrastOf(wall, mixColors(ink, wall, 0.16))).toBeGreaterThanOrEqual(READABLE);
+			const paint = signsPaint(colors, wall);
+			for (const sign of ["one", "two", "three"]) {
+				const contrast = contrastOf(paint[`--sign-${sign}`], paint[`--on-sign-${sign}`]);
+				expect(contrast).toBeGreaterThanOrEqual(READABLE);
+			}
+		}
+	});
+});

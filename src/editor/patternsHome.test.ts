@@ -8,25 +8,24 @@ import {
 	homeColorSets,
 	KINDS_IN_ORDER,
 	keyApartFromColors,
-	offeredPicture,
 	ownColorsOf,
 	randomized,
 	withColorSet,
 } from "./patternsHome";
+import { PRINTS, pictureOfPrint } from "./prints";
 
 const picturesOf = (shelf: string) =>
 	readdirSync(`src/ui/patternsHome/pictures/${shelf}`)
 		.map((file) => file.replace(".webp", ""))
 		.sort();
 
+const offered = pictureOfPrint(PRINTS[0]);
+
 describe("the patterns' start page", () => {
 	it("has a ready-made picture of everything it shows: `node scripts/bake-start-page.mjs` makes those missing", () => {
-		const { settings } = offeredPicture();
 		expect(picturesOf("kinds")).toEqual(PATTERN_KINDS.map(({ id }) => id as string).sort());
-		expect(picturesOf("colors")).toEqual(
-			homeColorSets(settings, settings.colors)
-				.map((_, index) => String(index))
-				.sort(),
+		expect(picturesOf("prints")).toEqual(
+			PRINTS.flatMap(({ id }) => [`${id}-1440`, `${id}-900`]).sort(),
 		);
 	});
 
@@ -35,7 +34,7 @@ describe("the patterns' start page", () => {
 	});
 
 	it("offers a pattern's own colors first, and each set once", () => {
-		const { settings } = offeredPicture();
+		const { settings } = offered;
 		const own = ["#101010", "#ff0000", "#00ff00"];
 		const sets = homeColorSets({ ...settings, colors: own }, own);
 		expect(sets[0].colors).toEqual(own);
@@ -46,7 +45,6 @@ describe("the patterns' start page", () => {
 	});
 
 	it("knows a pattern's own colors whichever set it's in, by the steps to it", () => {
-		const offered = offeredPicture();
 		const [ember, forest] = PATTERN_COLOR_SETS.slice(1, 3);
 		const own = ["#101010", "#ff0000", "#00ff00"];
 		const byHand = { ...offered, settings: { ...offered.settings, colors: own } };
@@ -63,7 +61,6 @@ describe("the patterns' start page", () => {
 	});
 
 	it("changes the pattern in hand, and only what's asked for", () => {
-		const offered = offeredPicture();
 		const before = patternToLink(offered);
 		const [, set] = PATTERN_COLOR_SETS;
 		const colored = withColorSet(offered, set);

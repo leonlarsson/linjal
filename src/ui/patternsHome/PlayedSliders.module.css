@@ -1,0 +1,37 @@
+.sliders {
+	position: absolute;
+	right: 24px;
+	bottom: 24px;
+	z-index: 1;
+	display: flex;
+	gap: 24px;
+	padding: 14px 18px;
+	background: var(--ground);
+	font-size: 14px;
+	font-weight: 500;
+}
+
+.sliders:not(:focus-within) {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.slider {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.slider input {
+	width: 140px;
+	accent-color: var(--ink);
+}
+
+@media (max-width: 760px) {
+	.sliders {
+		right: 0;
+		left: 0;
+		flex-direction: column;
+		gap: 10px;
+	}
+}

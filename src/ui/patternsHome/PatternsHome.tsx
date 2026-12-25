@@ -1,7 +1,11 @@
-import { useState } from "react";
+import { useHydrated } from "@tanstack/react-router";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
+import { printOf } from "#/editor/handpicked";
+import { pictureOfPrint } from "#/editor/prints";
 import type { IListedExample } from "#/editor/shownExamples";
 import { APP_NAME } from "#/lib/app";
+import { KEPT_LOOK_SCRIPT } from "#/lib/keptLook";
 
 import { AboutDialog } from "../AboutDialog";
 import { ByWidth } from "../ByWidth";
@@ -11,18 +15,93 @@ import { SupportLink } from "../SupportLink";
 import { TopBar } from "../TopBar";
 import { usePatternInAddress } from "../usePatternInAddress";
 
+import { stripOf } from "./ColorStrip";
 import { ExampleTiles } from "./ExampleTiles";
-import { Hero } from "./Hero";
 import { KindTiles } from "./KindTiles";
+import { MODES } from "./modes";
+import { PrintRoom } from "./PrintRoom";
+import { Signs, signsPaint } from "./Signs";
+import { useInHand } from "./useInHand";
+import { useLookKept } from "./useLookKept";
+import { hang, usePrint } from "./usePrint";
+import { useLookBefore, useWall } from "./useWall";
 
 import styles from "./PatternsHome.module.css";
 
+interface IPatternsHomeProps {
+	/** The print the server picked for someone with no pattern here, by its id. */
+	print: string;
+	examples: IListedExample[];
+}
+
+/** All of the page, in the colors of what's on its wall. */
+const Walls = ({ print: sent, examples }: IPatternsHomeProps) => {
+	const print = usePrint(sent);
+	const hand = useInHand(pictureOfPrint(print));
+	const { picture, isKept, isAsOffered, isKnown } = hand;
+	const own = useMemo(() => (isKept ? printOf(picture) : null), [isKept, picture]);
+	const hung = own ? hang(own) : isAsOffered ? hang(print) : null;
+	const before = useLookBefore(hand);
+	const { wall, ink, colors, onShow } = useWall(hand, hung, before?.paint["--ground"]);
+	const paint = useMemo(
+		() => ({
+			"--ground": wall,
+			"--ink": ink,
+			...(MODES.length > 0 ? signsPaint(colors, wall) : {}),
+		}),
+		[wall, ink, colors],
+	);
+	const sets = stripOf(hand.sets, hand.shownColors, wall);
+	const [drawn, setDrawn] = useState<ImageBitmap | null>(null);
+	useLookKept(hand, { hung, drawn, wall, paint, sets });
+
+	// Only from one print to the next does it fade: the first wall is there at once.
+	const [isSettled, setSettled] = useState(false);
+	useEffect(() => {
+		const frame = requestAnimationFrame(() => setSettled(true));
+		return () => cancelAnimationFrame(frame);
+	}, []);
+	// One made here knows what's in hand. The page as sent has a script that puts it there.
+	const [isSent] = useState(!useHydrated());
+	return (
+		<div
+			className={styles.walls}
+			style={paint as CSSProperties}
+			data-unknown={!isKnown || undefined}
+			data-settled={isSettled || undefined}
+			data-has-signs={MODES.length > 0 || undefined}
+			suppressHydrationWarning
+		>
+			<PrintRoom
+				hand={hand}
+				hung={hung}
+				before={before}
+				sets={sets}
+				onShow={onShow}
+				onDrawn={setDrawn}
+			>
+				{isSent && (
+					<script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: KEPT_LOOK_SCRIPT }} />
+				)}
+			</PrintRoom>
+
+			{MODES.length > 0 && <Signs modes={MODES} />}
+
+			<div className={styles.below}>
+				<KindTiles />
+
+				<ExampleTiles examples={examples} />
+			</div>
+		</div>
+	);
+};
+
 /**
- * The patterns' start page (`/patterns`): the generator at work on one, then its kinds and a few
- * examples. The server sends all of it, so it reads the same without scripts. Every picture that
- * isn't the visitor's own is ready-made, and nothing moves.
+ * The patterns' start page (`/patterns`): one print on a wall, which Randomize and the sets of
+ * colors change right there, and under it what else there is to do, the kinds and a few examples.
+ * The server sends all of it, so it reads the same without scripts.
  */
-export const PatternsHome = ({ examples }: { examples: IListedExample[] }) => {
+export const PatternsHome = (props: IPatternsHomeProps) => {
 	const [isAboutOpen, setAboutOpen] = useState(false);
 	usePatternInAddress();
 	return (
@@ -60,14 +139,8 @@ export const PatternsHome = ({ examples }: { examples: IListedExample[] }) => {
 				/>
 			</div>
 
-			<main className={styles.page}>
-				<Hero />
-
-				<div className={styles.below}>
-					<KindTiles />
-
-					<ExampleTiles examples={examples} />
-				</div>
+			<main>
+				<Walls {...props} />
 			</main>
 
 			<AboutDialog open={isAboutOpen} onOpenChange={setAboutOpen} />

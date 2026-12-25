@@ -5,13 +5,13 @@
  * very documents and patterns they open. Without arguments it bakes all of them; name a shelf, and
  * ids on it, to bake only those:
  *
- *   node scripts/bake-start-page.mjs [templates|large|still|offered|colors|kinds] [id …]
+ *   node scripts/bake-start-page.mjs [templates|large|still|prints|kinds] [id …]
  *
  * Needs the dev server (`pnpm dev`, or E2E_BASE_URL) and ffmpeg. CHROMIUM is a path to a browser,
  * where Playwright has none of its own; OUT another folder to write to.
  */
 import { spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, statSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
 const folder = (path) => process.env.OUT ?? new URL(`../src/ui/${path}`, import.meta.url).pathname;
@@ -45,12 +45,25 @@ const USUAL_TEMPLATE = { width: 880, fps: 24, crf: 22, at: 0.3 };
 const STILLS = {
 	large: { out: HOME, width: 1920, quality: 82 },
 	still: { out: HOME, width: 960, quality: 82 },
-	offered: { out: PATTERNS_HOME, width: 1920, quality: 82 },
-	colors: { out: PATTERNS_HOME, width: 184, quality: 80, shape: 16 / 9.4 },
 	kinds: { out: PATTERNS_HOME, width: 540, quality: 80, shape: 1.6 },
 };
-/** The offered one is there for a narrow screen too, by its width. */
-const NARROW = 1200;
+/**
+ * The prints on the patterns' start page: for a large screen and for a small one, by their widths,
+ * each as good as fits in so many bytes. Lines as fine as an engraving's are only crisp when nothing
+ * of them is lost, so that's tried first, and for one of two colors with fewer steps between them.
+ */
+const PRINTS = [
+	{ width: 1440, mostBytes: 256_000 },
+	{ width: 900, mostBytes: 92_000 },
+];
+const LOSSLESS = ["-lossless", "1", "-compression_level", "6"];
+const PRINT_WAYS = [
+	{ args: LOSSLESS },
+	...[16, 8, 6, 5, 4].map((steps) => ({ args: LOSSLESS, steps })),
+	...[94, 91, 88, 85, 82, 79, 76, 73, 70].map((quality) => ({
+		args: ["-quality", String(quality)],
+	})),
+];
 
 const COLORS = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p";
 
@@ -93,6 +106,7 @@ try {
 		);
 		const home = await import("/src/editor/patternsHome.ts");
 		const { openingOfKind } = await import("/src/editor/kindShowcase.ts");
+		const { PRINTS, pictureOfPrint } = await import("/src/editor/prints.ts");
 		const { pictureOfExample } = await import("/src/editor/patternExamples.ts");
 		const { docOfPicture } = await import("/src/editor/patternLink.ts");
 		const { buildDisplayList } = await import("/src/doc/displayList.ts");
@@ -111,7 +125,6 @@ try {
 			const { example, opensAt, focus } = openingOfKind(kind);
 			return add("kinds", kind, () => docOfPicture(pictureOfExample(example)), { opensAt, focus });
 		};
-		const offered = home.offeredPicture();
 		const listed = [
 			...TEMPLATES.map(({ id, create }) => add("templates", id, create)),
 			...LARGE_PIECES.map((piece) =>
@@ -124,12 +137,12 @@ try {
 					),
 				),
 			),
-			add("offered", home.OFFERED.kind, () => docOfPicture(offered)),
-			...home
-				.homeColorSets(offered.settings, offered.settings.colors)
-				.map((set, index) =>
-					add("colors", String(index), () => docOfPicture(home.withColorSet(offered, set))),
-				),
+			...PRINTS.map((print) => {
+				const picture = pictureOfPrint(print);
+				const { colors } = picture.settings;
+				const inks = new Set(colors).size === 2 ? colors : undefined;
+				return add("prints", print.id, () => docOfPicture(picture), { inks });
+			}),
 			...home.KINDS_IN_ORDER.map(addKind),
 		];
 		const made = new Map();
@@ -146,8 +159,27 @@ try {
 		/** Where along a side the document starts so its focus is as near the middle as it can be. */
 		const startOf = (box, drawn, focus) =>
 			Math.min(Math.max(box / 2 - drawn * focus, box - drawn), 0);
+		/** Every pixel as the nearest of so many steps from one ink to the other. */
+		const stepBetween = (canvas, inks, steps) => {
+			const [from, to] = inks.map((ink) =>
+				[1, 3, 5].map((at) => Number.parseInt(ink.slice(at, at + 2), 16)),
+			);
+			const way = to.map((channel, at) => channel - from[at]);
+			const length = way.reduce((sum, channel) => sum + channel * channel, 0);
+			const context = canvas.getContext("2d");
+			const image = context.getImageData(0, 0, canvas.width, canvas.height);
+			const { data } = image;
+			for (let i = 0; i < data.length; i += 4) {
+				const along = way.reduce((sum, by, at) => sum + (data[i + at] - from[at]) * by, 0) / length;
+				const share = Math.round(Math.min(Math.max(along, 0), 1) * (steps - 1)) / (steps - 1);
+				for (const at of [0, 1, 2]) {
+					data[i + at] = Math.round(from[at] + way[at] * share);
+				}
+			}
+			context.putImageData(image, 0, 0);
+		};
 		/** The document as large as covers the size, what's over cut off: alike on both sides, unless it's said what's kept. */
-		window.frameOf = (key, share, { width, height, focus = [0.5, 0.5] }) => {
+		window.frameOf = (key, share, { width, height, focus = [0.5, 0.5], inks, steps }) => {
 			const doc = docOf(key);
 			const canvas = Object.assign(document.createElement("canvas"), { width, height });
 			const scale = Math.max(width / doc.width, height / doc.height);
@@ -159,11 +191,14 @@ try {
 				[scale, 0, 0, scale, left, top],
 				{ clipsToArtboard: true },
 			);
+			if (steps) {
+				stepBetween(canvas, inks, steps);
+			}
 			return canvas.toDataURL("image/png").split(",")[1];
 		};
 		return listed;
 	});
-	for (const { shelf, id, opensAt, focus } of shelves) {
+	for (const { shelf, id, opensAt, focus, inks } of shelves) {
 		if ((onlyShelf && shelf !== onlyShelf) || (onlyIds.length > 0 && !onlyIds.includes(id))) {
 			continue;
 		}
@@ -175,6 +210,21 @@ try {
 				await page.evaluate((args) => window.frameOf(...args), [key, share % 1, size]),
 				"base64",
 			);
+		if (shelf === "prints") {
+			mkdirSync(`${PATTERNS_HOME}/prints`, { recursive: true });
+			for (const { width, mostBytes } of PRINTS) {
+				const file = `${PATTERNS_HOME}/${key}-${width}.webp`;
+				for (const { args, steps } of PRINT_WAYS.filter((way) => inks || !way.steps)) {
+					const size = { ...at(width), inks, steps };
+					await encode(1, () => frame(0, size), [], ["-c:v", "libwebp", ...args, file]);
+					if (statSync(file).size <= mostBytes) {
+						break;
+					}
+				}
+			}
+			console.log(key);
+			continue;
+		}
 		const template = shelf === "templates" ? { ...USUAL_TEMPLATE, ...TEMPLATES[id] } : null;
 		const loop = template ? { ...template, ...at(template.width) } : null;
 		const still = loop
@@ -194,9 +244,6 @@ try {
 				["-c:v", "libwebp", "-quality", String(still.quality), name],
 			);
 		await writeStill(still, `${file}.webp`);
-		if (shelf === "offered") {
-			await writeStill(at(NARROW), `${file}-narrow.webp`);
-		}
 		if (loop) {
 			const count = Math.round((doc.seconds / (loop.faster ?? 1)) * loop.fps);
 			await encode(

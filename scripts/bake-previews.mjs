@@ -2,8 +2,8 @@
 /**
  * Writes the pictures links are previewed with, 1200 × 630:
  *
- * - public/og-patterns.jpg for the patterns' start page: its name beside its own ready-made pictures
- *   (`scripts/bake-start-page.mjs` makes those);
+ * - public/og-patterns.jpg for the patterns' start page: its name beside a city and the page's own
+ *   ready-made pictures of its kinds (`scripts/bake-start-page.mjs` makes those);
  * - public/og-patterns/<slug>.jpg for the page about each kind: its name beside the example the page
  *   opens with, or over one of the preview's own (`doc/patternPages.ts` has all three);
  * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
@@ -124,7 +124,10 @@ const fitName = (card, most = 430) =>
 		title.style.fontSize = `${Math.min(88, (88 * widest) / title.offsetWidth)}px`;
 	}, most);
 
-/** On the start page's card, beside the large one: kinds as unlike each other as they come. */
+/** The large one on the start page's card, by its throw. */
+const LARGE_ON_CARD = { kind: "isometricCity", seed: 33, asOf: 15 };
+
+/** Beside it: kinds as unlike each other as they come. */
 const KINDS_ON_CARD = [
 	"nuIndustrial",
 	"contours",
@@ -140,15 +143,15 @@ const readyMade = (path) =>
 	`data:image/webp;base64,${readFileSync(`${START_PAGE_PICTURES}${path}.webp`).toString("base64")}`;
 
 /** The start page's card: its name, and the pictures it opens with side by side up to the edges. */
-const startPageCardOf = ({ app, offered }) => `<!doctype html>
+const startPageCardOf = ({ app, large }) => `<!doctype html>
 <style>
 	${WORDS}
 	.tiles { position: absolute; top: 0; right: 0; bottom: 0; left: 500px; display: grid; grid-template: repeat(4, 1fr) / repeat(3, 1fr); gap: 8px; }
 	.tiles img { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
 	.tiles img:first-child { grid-area: 1 / 1 / 3 / 3; object-position: 78% 50%; }
 </style>
-<div class="tiles">${[`offered/${offered}`, ...KINDS_ON_CARD.map((kind) => `kinds/${kind}`)]
-	.map((path) => `<img src="${readyMade(path)}">`)
+<div class="tiles">${[large, ...KINDS_ON_CARD.map((kind) => readyMade(`kinds/${kind}`))]
+	.map((src) => `<img src="${src}">`)
 	.join("")}</div>
 ${wordsOf({ app, under: "", word: "Pattern<br>generator", line: "An infinite art<br>machine, free" })}`;
 
@@ -221,18 +224,16 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
 	const app = await browser.newPage();
 	await app.goto(`${baseURL}/patterns`);
-	const { name, url, offered, pages, examples } = await app.evaluate(async () => {
+	const { name, url, pages, examples } = await app.evaluate(async () => {
 		const { APP_NAME, APP_URL } = await import("/src/lib/app.ts");
 		const { PATTERN_KIND_PAGES } = await import("/src/doc/patternPages.ts");
 		const { patternKindOf } = await import("/src/doc/patterns.ts");
 		const { openingOfKind, ownPreviewOfKind } = await import("/src/editor/kindShowcase.ts");
 		const { PATTERN_EXAMPLES } = await import("/src/editor/patternExamples.ts");
 		const { shownFromOf } = await import("/src/editor/exampleLinks.ts");
-		const { OFFERED } = await import("/src/editor/patternsHome.ts");
 		return {
 			name: APP_NAME,
 			url: APP_URL,
-			offered: OFFERED.kind,
 			pages: Object.entries(PATTERN_KIND_PAGES).map(([kind, { slug }]) => {
 				const own = ownPreviewOfKind(kind);
 				const { example, opensAt = 0, focus = [0.5, 0.5] } = own ?? openingOfKind(kind);
@@ -282,7 +283,16 @@ try {
 	const card = await browser.newPage({ viewport: SIZE });
 	const sizes = [];
 	if (isWanted("patterns", START_PAGE_OUT)) {
-		await card.setContent(startPageCardOf({ app: name, offered }));
+		const large = await app.evaluate(async ({ kind, seed, asOf }) => {
+			const { randomPattern } = await import("/src/doc/patterns.ts");
+			const { docOfPicture, pictureAcross } = await import("/src/editor/patternLink.ts");
+			const { buildDisplayList } = await import("/src/doc/displayList.ts");
+			const { renderToCanvas } = await import("/src/render/drawCanvas.ts");
+			const size = { width: 1920, height: 1080 };
+			const doc = docOfPicture(pictureAcross(randomPattern(seed, kind, asOf), size));
+			return renderToCanvas(buildDisplayList(doc, 0), 1).toDataURL("image/png");
+		}, LARGE_ON_CARD);
+		await card.setContent(startPageCardOf({ app: name, large }));
 		await fitName(card, 360);
 		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, START_PAGE_OUT));
 	}

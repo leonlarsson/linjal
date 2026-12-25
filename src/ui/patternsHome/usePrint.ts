@@ -1,0 +1,55 @@
+import { useHydrated } from "@tanstack/react-router";
+import { useLayoutEffect, useState } from "react";
+
+import { noteStartedOn } from "#/editor/handpicked";
+import { type IPrint, PRINTS, pictureOfPrint } from "#/editor/prints";
+import { readPrintOfVisit } from "#/lib/keptLook";
+
+import { printFilesOf } from "./pictures";
+import { wordsOn } from "./walls";
+
+/** Where the browser keeps nothing, for as long as the page is open. */
+let ofVisit: IPrint | undefined;
+
+const printById = (id: string | undefined) => PRINTS.find((print) => print.id === id);
+
+/**
+ * The print someone with no pattern here is shown: any of them at each visit, and that one for as
+ * long as the visit lasts, however often the page is loaded again. The server sends one it picks;
+ * only the browser knows of another from before, which is in its place before anything is painted
+ * (`lib/keptLook.ts`).
+ */
+export const usePrint = (sent: string): IPrint => {
+	const isInBrowser = useHydrated();
+	const inBrowser = () => {
+		ofVisit ??= printById(readPrintOfVisit()) ?? printById(sent) ?? PRINTS[0];
+		noteStartedOn(ofVisit);
+		return ofVisit;
+	};
+	const [print, setPrint] = useState(() =>
+		isInBrowser ? inBrowser() : (printById(sent) ?? PRINTS[0]),
+	);
+	useLayoutEffect(() => setPrint(inBrowser()), []);
+	return print;
+};
+
+export interface IHung {
+	print: IPrint;
+	/** Its files, for a `srcset`. */
+	files: string;
+	/** The words' color on its wall. */
+	ink: string;
+}
+
+const hung = new Map<string, IHung>();
+
+export const hang = (print: IPrint): IHung => {
+	const known = hung.get(print.id);
+	if (known) {
+		return known;
+	}
+	const { colors } = pictureOfPrint(print).settings;
+	const made = { print, files: printFilesOf(print), ink: wordsOn(print.wall, colors) };
+	hung.set(print.id, made);
+	return made;
+};

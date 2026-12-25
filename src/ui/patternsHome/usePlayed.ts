@@ -1,0 +1,313 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import type { IPatternPicture } from "#/editor/patternLink";
+import type { TPatternSettings } from "#/editor/patterns";
+import { onSheet } from "#/editor/prints";
+import { keepOnHotReload } from "#/lib/hot";
+import { type IWholeWork, makeWhole } from "#/render/smallPictures";
+import { startPatternWorker } from "#/render/startPatternWorker";
+import { NotWantedError, openWorkerPool } from "#/render/workerPool";
+
+import { axesOf, type IAxes, readAt, shareOn, valueOn, writeAt } from "./playedAxes";
+import type { TInHand } from "./useInHand";
+
+const pool = keepOnHotReload("playedPictures", () =>
+	openWorkerPool<{ work: IWholeWork }, IWholeWork, ImageBitmap>({
+		start: startPatternWorker,
+		workOf: ({ work }) => work,
+		makeHere: makeWhole,
+		workers: 2,
+		restMs: 20_000,
+	}),
+);
+
+/** How wide it's drawn while it's played, and how long it takes to come to where the hand is, in ms. */
+const PLAYED_WIDTH = 560;
+const LAG = 110;
+const WIDEST = 2560;
+/** How long another picture takes to come in over the last, in ms: as all of the page does (`--swap`). */
+const SWAP_MS = 450;
+/** One that's played is quicker. */
+const PLAYED_MS = 170;
+
+interface IPlace {
+	x: number;
+	y: number;
+}
+
+/** What a hand can move without making another picture of it: a light, a sun, a middle, the land. */
+const hasHold = ({ across }: IAxes) => across.kind === "place" || across.path === "fieldShift";
+
+interface IPlayedOptions {
+	/** There's a ready-made picture of what's in hand, so nothing is drawn of it until it's played. */
+	isReady: boolean;
+	/** Told each picture as it's shown, before it is, and what it's of. */
+	onShow: (image: ImageBitmap, settings: TPatternSettings) => void;
+}
+
+/**
+ * The pattern in hand on one canvas, drawn again by a worker for wherever a hand is on it: as many
+ * times a second as this pattern can be, the last fading into the next where that's few, and
+ * finely once the hand rests. Nothing's drawn while nothing changes.
+ */
+export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) => {
+	const canvas = useRef<HTMLCanvasElement>(null);
+	const { settings, grid, motion } = hand.picture;
+	const axes = useMemo(() => axesOf(settings), [settings]);
+	const start = useMemo(
+		(): IPlace => ({
+			x: shareOn(axes.across, readAt(settings, axes.across.path) ?? axes.across.from),
+			y: shareOn(axes.down, readAt(settings, axes.down.path) ?? axes.down.from),
+		}),
+		[axes],
+	);
+	/** Where it's come to, for what's written beside it. */
+	const [place, setPlace] = useState(start);
+	const [isDrawn, setDrawn] = useState(false);
+	/** The picture that's drawn, finely, as it is in hand. */
+	const [drawn, setDrawnPicture] = useState<{ of: IPatternPicture; image: ImageBitmap } | null>(
+		null,
+	);
+	// In a grid there's nothing to take hold of, and what has keyframes goes by those.
+	const isHeldByHand = hasHold(axes) && !grid.enabled && !motion?.tracks.length;
+	const run = useRef({
+		now: start,
+		target: start,
+		played: null as TPatternSettings | null,
+		picture: hand.picture as IPatternPicture,
+		axes,
+		time: 0,
+		asked: 0,
+		shown: 0,
+		inWork: 0,
+		shownAt: 0,
+		fade: 0,
+		settle: 0,
+		isHidden: true,
+		isLeft: false,
+	});
+
+	const settingsNow = () => {
+		const { picture, axes: by, now } = run.current;
+		const across = writeAt(picture.settings, by.across.path, valueOn(by.across, now.x));
+		return writeAt(across, by.down.path, valueOn(by.down, now.y));
+	};
+
+	const show = (image: ImageBitmap) => {
+		const { current } = run;
+		const element = canvas.current;
+		const context = element?.getContext("2d");
+		if (!element || !context) {
+			return;
+		}
+		cancelAnimationFrame(current.fade);
+		const now = performance.now();
+		const since = now - current.shownAt;
+		current.shownAt = now;
+		if (element.width !== image.width || element.height !== image.height) {
+			// What's there stays under it while it's fitted to the new size.
+			const before = document.createElement("canvas");
+			before.width = element.width;
+			before.height = element.height;
+			before.getContext("2d")?.drawImage(element, 0, 0);
+			element.width = image.width;
+			element.height = image.height;
+			// Of another shape it would only be seen stretched.
+			const isAlike =
+				Math.abs(before.width * image.height - before.height * image.width) <
+				0.02 * before.width * image.height;
+			if (isAlike) {
+				context.drawImage(before, 0, 0, image.width, image.height);
+			}
+		}
+		if (current.isHidden) {
+			// What was there before it was put away isn't what it comes in over.
+			current.isHidden = false;
+			context.clearRect(0, 0, element.width, element.height);
+		}
+		setDrawn(true);
+		const isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const isSwap = !current.played && since > PLAYED_MS;
+		const lasts = since < 45 || isStill ? 0 : isSwap ? SWAP_MS : Math.min(since, PLAYED_MS);
+		const begun = performance.now();
+		let last = 0;
+		const step = (time: number) => {
+			const gone = lasts === 0 ? 1 : Math.min(Math.max((time - begun) / lasts, 0), 1);
+			// As the page's own colors change beside it.
+			const share = isSwap ? gone * gone * (3 - 2 * gone) : gone;
+			context.globalAlpha = share >= 1 ? 1 : (share - last) / (1 - last);
+			context.drawImage(image, 0, 0);
+			context.globalAlpha = 1;
+			last = share;
+			if (gone < 1) {
+				current.fade = requestAnimationFrame(step);
+			}
+		};
+		step(begun);
+	};
+
+	const draw = (wanted: TPatternSettings, width: number, then?: () => void) => {
+		const { current } = run;
+		const { picture } = current;
+		current.asked += 1;
+		const at = current.asked;
+		current.inWork += 1;
+		pool
+			.ask({
+				work: {
+					kind: "whole",
+					picture: onSheet({ ...picture, settings: wanted }),
+					width,
+				},
+			})
+			.then((image) => {
+				if (at > current.shown) {
+					current.shown = at;
+					onShow(image, wanted);
+					show(image);
+					if (wanted === picture.settings) {
+						setDrawnPicture({ of: picture, image });
+					}
+				}
+			})
+			.catch((error) => {
+				if (!(error instanceof NotWantedError)) {
+					throw error;
+				}
+			})
+			.finally(() => {
+				current.inWork -= 1;
+				then?.();
+			});
+	};
+
+	const fullWidth = () => {
+		const wide = (canvas.current?.parentElement?.clientWidth ?? 1440) * window.devicePixelRatio;
+		return Math.min(Math.round(wide), WIDEST);
+	};
+
+	/** It's as it was again, before a hand was on it. */
+	const letGo = () => {
+		const { current } = run;
+		current.played = null;
+		window.clearTimeout(current.settle);
+		if (isReady) {
+			setDrawn(false);
+			current.isHidden = true;
+		} else {
+			draw(current.picture.settings, fullWidth());
+		}
+	};
+
+	const tick = () => {
+		const { current } = run;
+		if (current.inWork > 1) {
+			return;
+		}
+		const time = performance.now();
+		const near = 1 - Math.exp(-Math.min(time - current.time, 400) / LAG);
+		current.time = time;
+		const { now, target } = current;
+		const left = Math.hypot(target.x - now.x, target.y - now.y);
+		if (left < 0.0005) {
+			if (current.isLeft && current.played) {
+				letGo();
+			}
+			return;
+		}
+		const share = left < 0.006 ? 1 : near;
+		current.now = {
+			x: now.x + (target.x - now.x) * share,
+			y: now.y + (target.y - now.y) * share,
+		};
+		current.played = settingsNow();
+		setPlace(current.now);
+		draw(current.played, Math.min(PLAYED_WIDTH, fullWidth()), tick);
+		window.clearTimeout(current.settle);
+		current.settle = window.setTimeout(() => {
+			if (current.played) {
+				draw(current.played, fullWidth());
+			}
+		}, 260);
+	};
+
+	const moveTo = (target: IPlace) => {
+		const { current } = run;
+		if (!isHeldByHand) {
+			return;
+		}
+		current.isLeft = false;
+		if (current.time === 0 || performance.now() - current.time > 400) {
+			current.time = performance.now() - 30;
+		}
+		current.target = target;
+		tick();
+	};
+
+	/** The hand is off it. Someone's own pattern goes back to how they had it; a print stays as it was left. */
+	const leave = () => {
+		const { current } = run;
+		if (current.played && hand.isReturning) {
+			current.isLeft = true;
+			current.target = start;
+			tick();
+		}
+	};
+
+	/** What's been played becomes what's in hand. */
+	const keep = () => {
+		const { current } = run;
+		if (current.played && !current.isLeft) {
+			current.target = current.now;
+			const kept = { ...current.picture, settings: current.played };
+			current.played = null;
+			current.picture = kept;
+			window.clearTimeout(current.settle);
+			draw(kept.settings, fullWidth());
+			hand.change(kept);
+		}
+	};
+
+	useEffect(() => {
+		const { current } = run;
+		if (current.picture === hand.picture && current.asked > 0) {
+			Object.assign(current, { axes, now: start, target: start });
+			return;
+		}
+		Object.assign(current, {
+			picture: hand.picture,
+			axes,
+			now: start,
+			target: start,
+			played: null,
+		});
+		setPlace(start);
+		if (isReady) {
+			current.shown = current.asked + 1;
+			current.asked += 1;
+			setDrawn(false);
+			current.isHidden = true;
+			return;
+		}
+		window.clearTimeout(current.settle);
+		draw(hand.picture.settings, fullWidth());
+	}, [hand.picture, isReady]);
+	useEffect(
+		() => () => {
+			cancelAnimationFrame(run.current.fade);
+			window.clearTimeout(run.current.settle);
+		},
+		[],
+	);
+	return {
+		canvas,
+		axes,
+		place,
+		isHeldByHand,
+		isDrawn,
+		drawn: drawn?.of === hand.picture ? drawn.image : null,
+		moveTo,
+		leave,
+		keep,
+	};
+};

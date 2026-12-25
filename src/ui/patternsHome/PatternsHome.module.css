@@ -1,24 +1,157 @@
+/* Known as colors, so a page can go from one to the next by them alone. */
+@property --ground {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --ink {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --sign-one {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --sign-two {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --sign-three {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --on-sign-one {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --on-sign-two {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --on-sign-three {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --sign-dark {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
 /* The page scrolls as one (`data-scrolls`, `styles.css`), the bar staying where it is. */
 .bar {
 	position: sticky;
 	top: 0;
-	z-index: 1;
+	z-index: 5;
 }
 
-.page {
-	container-type: inline-size;
+/* All of it is in the colors of the print on the wall: `--ground` the wall's and `--ink` the words'
+   on it, and with the signs theirs, worked out from the print's own (`walls.ts`, `Signs.tsx`). */
+.walls {
+	--signs: 0px;
+
+	min-width: 0;
+	background: var(--ground);
+	color: var(--ink);
 }
 
-/* As wide as the same part of the editor's start page. */
+.walls[data-has-signs] {
+	--signs: clamp(120px, 18svh, 176px);
+}
+
+/* Someone's own pattern is in hand, and neither it nor how it looked is known: another isn't shown first. */
+:global(html[data-has-pattern]:not([data-has-look])) .walls[data-unknown] {
+	visibility: hidden;
+}
+
+/* From one print to the next, all that's in these colors changes at one time. */
+.walls[data-settled] {
+	--swap: 450ms;
+
+	transition-property:
+		--ground, --ink, --sign-one, --sign-two, --sign-three, --on-sign-one, --on-sign-two,
+		--on-sign-three, --sign-dark;
+	transition-duration: var(--swap);
+	transition-timing-function: ease-in-out;
+}
+
+/* The kinds and the examples, dyed: the tiles' parts take the tokens given here. */
 .below {
-	max-width: min(78cqw + 48px, 1700px);
-	margin: 0 auto;
-	padding: 0 24px 72px;
+	--text: var(--ink);
+	--text-muted: var(--ink);
+	--border-strong: color-mix(in srgb, var(--ink) 45%, var(--ground));
+	--surface-sunken: color-mix(in srgb, var(--ink) 10%, var(--ground));
+	--focus-ring: var(--ink);
+	--radius-sm: 0;
+
+	padding: 96px 64px 128px;
+}
+
+.walls > .below > section + section {
+	margin-top: 104px;
+}
+
+.below h2 {
+	font-size: 34px;
+	font-weight: 500;
+	letter-spacing: -0.045em;
+	line-height: 1;
+}
+
+.below h2 + p {
+	font-size: 16px;
+}
+
+.below li > a > span:last-child {
+	font-size: 15px;
+	font-weight: 500;
+}
+
+.below section > div:first-child {
+	margin-bottom: 22px;
 }
 
 @media (max-width: 760px) {
+	.walls[data-has-signs] {
+		--signs: 32vw;
+	}
+
 	.below {
-		max-width: none;
-		padding: 0 16px 48px;
+		padding: 48px 16px 128px;
+	}
+
+	.below h2 + p {
+		font-size: 14px;
+	}
+
+	.below li > a > span:last-child {
+		font-size: 13px;
+	}
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+	.walls[data-has-signs] {
+		--signs: 120px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.walls[data-settled] {
+		--swap: 0ms;
 	}
 }

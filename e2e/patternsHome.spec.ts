@@ -25,14 +25,12 @@ const isAt = (page: Page, path: string) =>
 
 /** The start page is the browser's: what's in hand is known, and its buttons work. */
 const isReady = (page: Page) =>
-	expect(page.getByRole("region", { name: "Pattern generator" })).not.toHaveAttribute(
-		"data-unknown",
-	);
+	expect(page.locator("main > [data-settled]:not([data-unknown])")).toHaveCount(1);
 
 const kindInHand = (page: Page) =>
 	page.getByRole("group", { name: "Pattern", exact: true }).locator("[aria-pressed=true]");
 
-test("a newcomer works on the pattern right there and takes it along to the generator and back", async ({
+test("a newcomer works on the print right there and takes it along to the generator and back", async ({
 	page,
 }) => {
 	await page.goto("/patterns");
@@ -42,25 +40,35 @@ test("a newcomer works on the pattern right there and takes it along to the gene
 	const open = page.getByRole("link", { name: "Open pattern generator" });
 	await expect(open).toHaveAttribute("href", /^\/patterns\/edit#\w/);
 
+	// The first presses give ready-made prints, so there's nothing to wait for.
+	const wall = () =>
+		page.locator("[data-settled]").evaluate((home) => home.style.getPropertyValue("--ground"));
+	const before = await wall();
+	await page.getByRole("button", { name: "Randomize" }).click();
+	await expect.poll(wall).not.toBe(before);
+	await expect.poll(() => kept(page)).not.toBeNull();
+	const { kind } = (await kept(page)) ?? {};
+	await expect(page.locator("main canvas[data-shown]")).toHaveCount(0);
+
 	await page.getByRole("button", { name: "Ember" }).click();
-	await expect(page.locator("main canvas").first()).toBeVisible({ timeout: 20_000 });
-	await expect.poll(async () => (await kept(page))?.kind).toBe("isometricCity");
+	await expect(page.locator("main canvas[data-shown]")).toHaveCount(1, { timeout: 20_000 });
+	await expect(page.getByRole("button", { name: "Ember" })).toHaveAttribute("aria-pressed", "true");
 	const colored = await kept(page);
+	expect(colored?.kind).toBe(kind);
 	await page.getByRole("button", { name: "Randomize" }).click();
 	await expect.poll(() => kept(page)).not.toEqual(colored);
 	await page.getByRole("button", { name: "Undo" }).click();
 	await expect.poll(() => kept(page)).toEqual(colored);
 
-	await open.click();
+	await page.getByRole("link", { name: "Continue with this pattern" }).click();
 	await isAt(page, "/patterns/edit");
-	await expect(kindInHand(page)).toHaveText("Isometric city");
 	expect(await kept(page)).toEqual(colored);
 	await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
 
 	// Patterns, from the generator, is the start page, which goes on with what's in hand.
 	await page.getByRole("link", { name: "Patterns", exact: true }).click();
 	await isAt(page, "/patterns");
-	await expect(page.getByRole("link", { name: "Continue" })).toHaveAttribute(
+	await expect(page.getByRole("link", { name: /^Continue/ })).toHaveAttribute(
 		"href",
 		"/patterns/edit",
 	);
@@ -77,6 +85,7 @@ test("the start page shows a pattern of one's own at once, never another first",
 	await isReady(page);
 	await expect(page.getByRole("link", { name: "Open this pattern: Weave" })).toBeVisible();
 	await expect(page.locator("main a > img[srcset]")).toHaveCount(0);
+	await expect(page.locator("main canvas[data-shown]")).toHaveCount(1, { timeout: 20_000 });
 	// Patterns in the top bar elsewhere goes past it, and a reload in the generator stays there.
 	await page.goto("/patterns/cubes");
 	const patterns = page.getByRole("link", { name: "Patterns", exact: true });
@@ -136,7 +145,8 @@ test("the start page is all there without scripts, each kind a link to its page"
 	const context = await browser.newContext({ javaScriptEnabled: false });
 	const page = await context.newPage();
 	await page.goto("/patterns");
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pattern generator");
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("An infinite art machine");
+	await expect(page.locator("main a > img[srcset]")).toBeVisible();
 	await page.getByRole("link", { name: "Sashiko", exact: true }).click();
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sashiko");
 	await context.close();
@@ -182,7 +192,39 @@ test("the examples are others at each load, and the same after a look at one and
 	expect(html.match(/<img[^>]*src="\/og-examples\//g)).toHaveLength(4);
 });
 
-test("loaded again further down, it's painted whole, there, and with one's own pattern in it", async ({
+/** Writes down what's painted of the page while it's loaded: where it is and how it looks, each once. */
+const watchPaint = (page: Page) =>
+	page.addInitScript(() => {
+		const painted: string[] = [];
+		Object.assign(window, { painted });
+		const look = () => {
+			const home = document.querySelector<HTMLElement>("main > [style]");
+			const image = home?.querySelector<HTMLImageElement>("a > img");
+			const strip = [...(home?.querySelectorAll<HTMLElement>("[data-paint]") ?? [])];
+			const now = JSON.stringify([
+				`${Math.round(scrollY)} of ${document.documentElement.scrollHeight}`,
+				home && getComputedStyle(home).visibility,
+				home?.style.cssText,
+				image?.getAttribute("srcset") || image?.src.slice(0, 60),
+				strip.map((one) => [
+					one.clientHeight,
+					...[...one.children].map((band) => getComputedStyle(band).backgroundColor),
+				]),
+			]);
+			if (painted.at(-1) !== now) {
+				painted.push(now);
+			}
+			requestAnimationFrame(look);
+		};
+		requestAnimationFrame(look);
+	});
+
+const paintedOf = async (page: Page) => {
+	await isReady(page);
+	return page.evaluate(() => (window as unknown as { painted: string[] }).painted);
+};
+
+test("loaded again further down, it's painted whole and there, with one's own pattern on the wall", async ({
 	page,
 }) => {
 	await page.goto(`/patterns#${linkTo("scales")}`);
@@ -194,46 +236,42 @@ test("loaded again further down, it's painted whole, there, and with one's own p
 				page.evaluate(() => {
 					const of = (name: string) =>
 						Object.entries(localStorage).find(([key]) => key.endsWith(name))?.[1];
-					const picture = JSON.parse(of(":patternPicture") ?? "null");
-					return (
-						picture?.of === of(":patternPage") && picture.sets.every(([, src]: string[]) => src)
-					);
+					const look = JSON.parse(of(":patternLook") ?? "null");
+					return look?.of === of(":patternPage") && look.look.copy.slice(0, 15);
 				}),
 			{ timeout: 30_000 },
 		)
-		.toBe(true);
-	await page.addInitScript(() => {
-		const painted = { places: [] as string[], picture: "" };
-		Object.assign(window, { painted });
-		const look = () => {
-			const picture = document.querySelector("#pattern-in-hand");
-			painted.picture ||= picture ? getComputedStyle(picture, "::before").backgroundImage : "none";
-			const place = `${Math.round(scrollY)} of ${document.documentElement.scrollHeight}`;
-			if (painted.places.at(-1) !== place) {
-				painted.places.push(place);
-			}
-			requestAnimationFrame(look);
-		};
-		requestAnimationFrame(look);
-	});
+		.toBe("data:image/webp");
+	await watchPaint(page);
 	await page.evaluate(() => scrollTo(0, 1e6));
 	const place = await page.evaluate(
 		() => `${Math.round(scrollY)} of ${document.documentElement.scrollHeight}`,
 	);
-	for (let time = 0; time < 5; time++) {
+	for (let time = 0; time < 4; time++) {
 		await page.reload();
-		await isReady(page);
-		const painted = await page.evaluate(
-			() => (window as unknown as { painted: { places: string[]; picture: string } }).painted,
-		);
-		expect(painted.places).toEqual([place]);
-		expect(painted.picture).toContain("data:image/webp");
+		const painted = await paintedOf(page);
+		expect(painted).toHaveLength(1);
+		expect(painted[0]).toContain(place);
+		expect(painted[0]).toContain('"visible"');
+		expect(painted[0]).toContain("data:image/webp");
 	}
 });
 
-test("a set of colors that has its picture keeps it, and its place, whichever is pressed", async ({
+test("a visit keeps its print, however often it's loaded again, from the first paint", async ({
 	page,
 }) => {
+	await watchPaint(page);
+	await page.goto("/patterns");
+	const [first, ...changes] = await paintedOf(page);
+	expect(changes).toEqual([]);
+	expect(first).toContain("1440w");
+	for (let time = 0; time < 4; time++) {
+		await page.reload();
+		expect(await paintedOf(page)).toEqual([first]);
+	}
+});
+
+test("the sets of colors keep their places, whichever is pressed", async ({ page }) => {
 	// Colors that are no set's, and nothing said of motion, as in a link from long ago.
 	const link = Buffer.from(
 		JSON.stringify({
@@ -251,21 +289,10 @@ test("a set of colors that has its picture keeps it, and its place, whichever is
 	const names = () => sets.evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
 	const before = await names();
 	expect(before[0]).toBe("Its own colors");
-	await expect(sets.locator("canvas")).toHaveCount(before.length, { timeout: 30_000 });
 	for (const place of [2, 5, 0, 7]) {
-		// The fewest pictures there are at any moment after the press.
-		const fewest = await sets.nth(place).evaluate(async (button) => {
-			const field = button.closest("fieldset");
-			(button as HTMLElement).click();
-			let least = Number.POSITIVE_INFINITY;
-			for (let frame = 0; frame < 30; frame++) {
-				await new Promise(requestAnimationFrame);
-				least = Math.min(least, field?.querySelectorAll("canvas").length ?? 0);
-			}
-			return least;
-		});
-		expect(fewest).toBe(before.length);
+		await sets.nth(place).click();
 		await expect(sets.nth(place)).toHaveAttribute("aria-pressed", "true");
+		expect(await names()).toEqual(before);
 	}
 	await page.reload();
 	await isReady(page);

@@ -1,6 +1,7 @@
 import type { TPatternKind } from "#/doc/patterns";
-import { homeColorSets, OFFERED, offeredPicture } from "#/editor/patternsHome";
-import { colorSetKey } from "#/render/usePatternPieces";
+import type { IPrint } from "#/editor/prints";
+
+import { MODES } from "./modes";
 
 /** The ready-made pictures, by `scripts/bake-start-page.mjs`. */
 const FILES = import.meta.glob<string>("./pictures/*/*.webp", { eager: true, import: "default" });
@@ -9,19 +10,17 @@ const fileOf = (path: string) => FILES[`./pictures/${path}.webp`];
 
 export const kindPictureOf = (kind: TPatternKind) => fileOf(`kinds/${kind}`);
 
-/** The pattern a newcomer is offered, for a narrow screen and for a wide one, by their widths. */
-export const OFFERED_FILES = [
-	{ width: 1200, src: fileOf(`offered/${OFFERED.kind}-narrow`) },
-	{ width: 1920, src: fileOf(`offered/${OFFERED.kind}`) },
-];
+/** A print's files for a screen of any kind, as a `srcset`. */
+export const printFilesOf = ({ id }: IPrint) =>
+	[900, 1440].map((width) => `${fileOf(`prints/${id}-${width}`)} ${width}w`).join(", ");
 
-/** That pattern in each set of colors there is to press, by the set's key. */
-export const offeredInColors = () => {
-	const { settings } = offeredPicture();
-	return new Map(
-		homeColorSets(settings, settings.colors).map((set, index) => [
-			colorSetKey(set),
-			fileOf(`colors/${index}`),
-		]),
-	);
-};
+/** How wide the print is on the page, for the browser to pick a file by: `PrintRoom.module.css` says it by its height. */
+const sizesWith = (share: string, peek: number) =>
+	[
+		`(orientation: landscape) and (max-height: 500px) calc((100svh - ${64 + peek}px) * 0.8)`,
+		"(max-width: 760px) min(82vw, calc((100svh - 342px) * 0.8))",
+		`(max-width: 1200px) min(${share}, 720px, 100vw - 412px)`,
+		`min(${share}, 720px, 100vw - 760px)`,
+	].join(", ");
+
+export const PRINT_SIZES = MODES.length > 0 ? sizesWith("52.8svh", 44) : sizesWith("60.8svh", 0);
