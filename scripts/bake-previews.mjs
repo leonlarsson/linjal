@@ -182,31 +182,45 @@ const overprintCardOf = ({ app, prints }) => `<!doctype html>
 	.join("")}</div>
 ${wordsOf({ app, under: "Patterns", word: "Overprint", line: "Patterns in<br>see-through inks" })}`;
 
-/** Explore's first wall, its middle one this wide, wider than the card it's on. */
-const wallOf = (width) => {
-	const [middle, ...round] = JSON.parse(
-		readFileSync(`${ROOT}src/editor/exploreWall.json`, "utf8"),
-	).map(({ id }) => {
+/** Explore's first wall as the page has it in a window this large (`ExploreStage.module.css`). */
+const wallOf = ({ width, height }) => {
+	const gap = width * 0.017;
+	const middle = { width: width * 0.58, height: (width * 0.58 * 9) / 16 };
+	const left = (width - middle.width) / 2;
+	const top = (height - middle.height) / 2;
+	const small = { height: (height - gap) / 2, width: (((height - gap) / 2) * 16) / 9 };
+	const beside = (y) => [
+		{ ...small, x: left - gap - small.width, y },
+		{ ...small, x: left + middle.width + gap, y },
+	];
+	const over = { ...middle, x: left, y: top - gap - middle.height };
+	const under = { ...middle, x: left, y: top + middle.height + gap };
+	const [upper, lower] = [beside(0), beside(small.height + gap)];
+	const places = [
+		{ ...middle, x: left, y: top },
+		...[upper[0], lower[0], over],
+		...[upper[1], lower[1], under],
+	];
+	const wall = JSON.parse(readFileSync(`${ROOT}src/editor/exploreWall.json`, "utf8"));
+	const pictures = wall.map(({ id }, index) => {
 		const file = readFileSync(`${WALL_PICTURES}${id}-large.webp`).toString("base64");
-		return `<img src="data:image/webp;base64,${file}">`;
+		const { x, y, ...size } = places[index];
+		return `<img src="data:image/webp;base64,${file}" style="left: ${x}px; top: ${y}px; width: ${size.width}px; height: ${size.height}px">`;
 	});
-	const side = (from) => `<div>${round.slice(from, from + 3).join("")}</div>`;
 	return `<style>
-		.wall { position: absolute; display: flex; gap: ${width * 0.032}px; }
-		.wall img { display: block; width: ${width}px; aspect-ratio: 16 / 9; }
-		.wall div { display: flex; flex-direction: column; justify-content: space-between; }
-		.wall div img { width: ${width * 0.3}px; }
+		.wall { position: absolute; top: 0; width: ${width}px; height: ${height}px; overflow: hidden; }
+		.wall img { position: absolute; }
 	</style>
-	<div class="wall">${side(0)}${middle}${side(3)}</div>`;
+	<div class="wall">${pictures.join("")}</div>`;
 };
 
 /** Explore's card: its name, and its wall going on past the right edge. */
 const exploreCardOf = ({ app }) => `<!doctype html>
 <style>
 	${WORDS}
-	.wall { left: 500px; top: 95px; }
+	.wall { left: 500px; }
 </style>
-${wallOf(780)}
+${wallOf({ width: 1130, height: 630 })}
 ${wordsOf({ app, word: "Explore", line: "Go into a pattern,<br>find others like it" })}`;
 
 /** The start page's two: prints side by side, and the wall, each going on past the edges. */
@@ -220,9 +234,7 @@ const PLAY_CARDS = {
 	},
 	explore: {
 		size: { width: 1000, height: 660 },
-		contentOf: () => `
-			<style>.wall { left: 50%; top: 50%; transform: translate(-50%, -50%); }</style>
-			${wallOf(690)}`,
+		contentOf: () => wallOf({ width: 1000, height: 660 }),
 	},
 };
 
