@@ -1,4 +1,5 @@
 import { newId } from "../ids";
+import type { TDoc } from "../schema";
 
 import { isPaintLayer, sheetAt, type TPaintLayer, type TPixelFrame, type TPixels } from "./schema";
 
@@ -61,6 +62,31 @@ export const frameAt = (pixels: TPixels, time: number, duration: number): string
 export const loopFor = (pixels: TPixels, least: number) => {
 	const seconds = secondsOf(pixels);
 	return Number((seconds * Math.max(1, Math.ceil(least / seconds - A_HAIR))).toFixed(4));
+};
+
+const greatestShared = (a: number, b: number): number => (b === 0 ? a : greatestShared(b, a % b));
+
+/**
+ * The fewest frames a second that hold a drawing whose only motion is one picture's frames: one for
+ * each where they show as long as each other, else one for each stretch they all last a whole number
+ * of. Null where anything else moves, which has to be drawn as often as ever.
+ */
+export const rateOfFrames = ({ shapes, groups, animation }: TDoc): number | null => {
+	const shown = shapes.filter(({ isHidden }) => !isHidden);
+	const isMoved = [...shown, ...groups].some(
+		({ effects, follow }) => follow !== null || effects.some(({ enabled }) => enabled),
+	);
+	const moving = shown.flatMap(({ pixels }) =>
+		pixels && pixels.frames.length > 1 ? [pixels] : [],
+	);
+	if (isMoved || animation.tracks.length > 0 || moving.length !== 1) {
+		return null;
+	}
+	const [pixels] = moving;
+	const step = pixels.frames
+		.map(({ seconds }) => Math.round(seconds * 1000))
+		.reduce(greatestShared);
+	return 1000 / (step * lapsOf(pixels, animation.duration).pace);
 };
 
 /**

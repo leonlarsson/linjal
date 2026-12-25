@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { frameAt, lapsOf, loopFor, withFrameAdded, withFrames, withOwnSheet } from "./frames";
+import { newDoc } from "../makers";
+
+import {
+	frameAt,
+	lapsOf,
+	loopFor,
+	rateOfFrames,
+	withFrameAdded,
+	withFrames,
+	withOwnSheet,
+} from "./frames";
 import { isPaintLayer, newPaintLayer, newPixels, sheetAt, type TPixels } from "./schema";
+import { pixelShape } from "./shape";
 
 const box = (x: number) => [
 	{ x, y: 0, width: 1, height: 1, colors: ["leaf"], looks: [[0, 0]], pixels: "BA==" },
@@ -77,5 +88,24 @@ describe("frames of a pixel picture", () => {
 		const between = withFrameAdded(held, a.id, frontId, true).next;
 		expect(shownOn(between, 1)).toEqual([1, -1, 1, -1]);
 		expect(shownOn(between, 0)).toEqual([7, 7, 7, 7]);
+	});
+
+	it("take one frame of a file each, unless something else moves", () => {
+		const { pixels } = walk();
+		const shape = pixelShape(pixels, { minX: 0, minY: 0, maxX: 80, maxY: 80 });
+		const doc = newDoc();
+		const drawn = { ...doc, shapes: [shape], animation: { ...doc.animation, duration: 0.375 } };
+		expect(rateOfFrames(drawn)).toBeCloseTo(8);
+		// The second twice as long: a file at one rate holds it twice.
+		const uneven = {
+			...pixels,
+			frames: pixels.frames.map((frame, i) => (i === 1 ? { ...frame, seconds: 0.25 } : frame)),
+		};
+		const longer = { ...drawn, shapes: [{ ...shape, pixels: uneven }] };
+		longer.animation = { ...longer.animation, duration: 0.5 };
+		expect(rateOfFrames(longer)).toBeCloseTo(8);
+		const track = { id: "t", shapeId: shape.id, property: "transform.x", keys: [] };
+		const moved = { ...drawn, animation: { ...drawn.animation, tracks: [track] } };
+		expect(rateOfFrames(moved)).toBeNull();
 	});
 });
