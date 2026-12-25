@@ -43,8 +43,24 @@ export interface IBreakage {
 	message: string;
 }
 
-/** An error's words are cut here: a few say which it is, and an address has only so much room. */
-const MOST_LETTERS = 300;
+/**
+ * An error's words are cut here. GitHub takes an address of some 8,000 letters, and each of the
+ * words' may be three in it.
+ */
+const MOST_LETTERS = 2000;
+
+/** What an error says; one that lists all that's wrong with some data, a line for each. */
+export const wordsOfError = (error: unknown) => {
+	const { issues } = Object(error) as { issues?: { path: PropertyKey[]; message: string }[] };
+	if (Array.isArray(issues) && issues.length > 0) {
+		return issues
+			.map(({ path, message }) =>
+				path.length > 0 ? `${path.map(String).join(".")}: ${message}` : message,
+			)
+			.join("\n");
+	}
+	return error instanceof Error ? error.message : String(error);
+};
 
 /** A new issue about something broken, with the version already in it for whoever reads it. */
 export const reportUrlOf = (version: IAppVersion | null, broken?: IBreakage) => {

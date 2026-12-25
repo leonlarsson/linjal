@@ -1,6 +1,6 @@
 import { type ErrorComponentProps, useMatches } from "@tanstack/react-router";
 
-import { APP_VERSION, reportUrlOf } from "#/lib/version";
+import { APP_VERSION, reportUrlOf, wordsOfError } from "#/lib/version";
 
 import { Button, LinkButton, PageButton } from "./kit";
 import { MessagePage } from "./ScreenMessage";
@@ -8,9 +8,10 @@ import { MessagePage } from "./ScreenMessage";
 /** Opens a new issue with the page, the error's words and the version in it, to be read and sent by hand. */
 export const ReportProblem = ({ error }: { error: unknown }) => {
 	const page = useMatches({ select: (matches) => matches.at(-1)?.fullPath ?? "" });
-	const message = error instanceof Error ? error.message : String(error);
 	return (
-		<LinkButton href={reportUrlOf(APP_VERSION, { page, message })}>Report a problem</LinkButton>
+		<LinkButton href={reportUrlOf(APP_VERSION, { page, message: wordsOfError(error) })}>
+			Report a problem
+		</LinkButton>
 	);
 };
 
