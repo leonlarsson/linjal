@@ -67,6 +67,8 @@ type TDrag =
 
 interface IPrintStageProps {
 	print: TOverprint;
+	/** The print Randomize will give, drawn while there's nothing else to do so it's there at once. */
+	next: TOverprint;
 	pickedId: string | null;
 	onPick: (id: string | null) => void;
 	onChange: (print: TOverprint) => void;
@@ -104,7 +106,14 @@ const noteOf = (kind: TDrag["kind"] | null, ink: TOverprintInk | null) => {
  * has handles to size and turn it by. The wheel and two fingers zoom, and a drag on bare paper moves
  * the sheet, as on every picture here.
  */
-export const PrintStage = ({ print, pickedId, onPick, onChange, onShown }: IPrintStageProps) => {
+export const PrintStage = ({
+	print,
+	next,
+	pickedId,
+	onPick,
+	onChange,
+	onShown,
+}: IPrintStageProps) => {
 	const stage = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const [room, setRoom] = useState({ width: 0, height: 0, sharpness: 1 });
@@ -179,6 +188,10 @@ export const PrintStage = ({ print, pickedId, onPick, onChange, onShown }: IPrin
 	usePlates(prints, SMALL_PLATE);
 	usePlates(prints, restedWidth);
 	const shown = useWholePrint(held);
+	const isWhole = shown?.inks === held.inks;
+	const ahead = useMemo(() => (isWhole && !isDragging ? [next] : []), [next, isWhole, isDragging]);
+	usePlates(ahead, SMALL_PLATE);
+	usePlates(ahead, restedWidth);
 
 	const place: ISheetPlace = {
 		x: Math.round(left * sharpness),

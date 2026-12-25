@@ -1,0 +1,100 @@
+import { expect, type Page, test } from "@playwright/test";
+
+import { read } from "./editor";
+
+/** The page once its print is drawn, and not only the picture that stands in for it. */
+const openPrint = async (page: Page, hash = "") => {
+	await page.goto(`/patterns/overprint${hash}`);
+	await expect(page.locator("#print-still")).toHaveCount(0, { timeout: 30_000 });
+};
+
+const linkOf = (inks: object[]) =>
+	`#${Buffer.from(JSON.stringify({ v: 1, inks })).toString("base64url")}`;
+
+const disc = (id: string, more: object = {}) => ({
+	id,
+	color: "#f4503a",
+	pattern: { kind: "rings", count: 2, center: [0.5, 0.5], colors: ["#ffffff", "#000000"] },
+	...more,
+});
+
+/** The print the browser keeps, as its link holds it. */
+const kept = (page: Page) =>
+	page.evaluate(() => {
+		const key = Object.keys(localStorage).find((one) => one.endsWith(":overprint"));
+		const link = (key && localStorage.getItem(key)) || "";
+		const text = atob(link.replaceAll("-", "+").replaceAll("_", "/"));
+		return link ? (JSON.parse(text) as { inks: { id: string; x?: number }[] }) : null;
+	});
+
+const undo = (page: Page) => page.getByRole("button", { name: "Undo", exact: true });
+
+test("an ink is slid by hand on the print, a step to undo, and is there again after a reload", async ({
+	page,
+}) => {
+	await openPrint(page, linkOf([disc("sun")]));
+	await expect(page).toHaveURL(/\/patterns\/overprint$/);
+	const box = await page.getByRole("group", { name: /^Print/ }).boundingBox();
+	if (!box) {
+		throw new Error("no print");
+	}
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 60, y + 40, { steps: 5 });
+	await page.mouse.up();
+	const place = async () => (await kept(page))?.inks[0].x ?? 0;
+	await expect.poll(place).toBeGreaterThan(0.05);
+	const slid = await place();
+	// It's the one that's picked now, so the arrow keys nudge it.
+	await page.keyboard.press("ArrowLeft");
+	await expect.poll(place).toBeLessThan(slid);
+
+	await openPrint(page);
+	await expect.poll(place).toBeLessThan(slid);
+	await undo(page).click();
+	await expect.poll(place).toBe(slid);
+	await undo(page).click();
+	await expect.poll(place).toBe(0);
+	await expect(undo(page)).toBeDisabled();
+});
+
+test("Randomize leaves the ink that's held, and Back to link brings the link's print back", async ({
+	page,
+}) => {
+	await openPrint(page, linkOf([disc("sun"), disc("moon", { color: "#3563cf", x: 0.1 })]));
+	const ids = async () => (await kept(page))?.inks.map(({ id }) => id) ?? [];
+	await expect.poll(ids).toEqual(["sun", "moon"]);
+	await page.getByRole("button", { name: "Hold while randomizing" }).first().click();
+	await page.getByRole("button", { name: "Randomize", exact: true }).click();
+	await expect.poll(async () => (await ids()).includes("moon")).toBe(false);
+	expect(await ids()).toContain("sun");
+	await page.getByRole("button", { name: "Back to link" }).click();
+	await expect.poll(ids).toEqual(["sun", "moon"]);
+});
+
+test("a print opens in the editor with each ink a pattern of its own", async ({ page }) => {
+	await openPrint(page, linkOf([disc("sun"), disc("moon", { x: 0.2 })]));
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await expect(page).toHaveURL(/\/$/);
+	const patterns = () =>
+		read(page, ({ doc }) =>
+			doc.groups
+				.filter((group) => group.pattern)
+				.map((group) => [group.blend, group.pattern?.kind]),
+		);
+	await expect.poll(patterns, { timeout: 30_000 }).toEqual([
+		["multiply", "rings"],
+		["multiply", "rings"],
+	]);
+});
+
+test("the generator's pattern is printed over others", async ({ page }) => {
+	const picture = { v: 4, pattern: { kind: "squares", seed: 5 }, width: 480, height: 300 };
+	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.getByRole("button", { name: "More ways to go on" }).click();
+	await page.getByRole("menuitem", { name: /Open in Overprint/ }).click();
+	await expect(page).toHaveURL(/\/patterns\/overprint$/);
+	await expect(page.getByRole("button", { name: "Squares ink" })).toBeVisible();
+	await expect(undo(page)).toBeEnabled();
+});

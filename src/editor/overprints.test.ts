@@ -11,8 +11,14 @@ import {
 } from "#/doc/overprint";
 import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import { DocSchema } from "#/doc/schema";
+import { agentIndex, EXAMPLE_OVERPRINT } from "#/lib/agentGuide";
 
-import { overprintFromLink, overprintOfHeld, overprintToLink } from "./overprintLink";
+import {
+	OVERPRINT_LINK_VERSION,
+	overprintFromLink,
+	overprintOfHeld,
+	overprintToLink,
+} from "./overprintLink";
 import {
 	INK_SETS,
 	inColorsOf,
@@ -94,6 +100,17 @@ describe("a print's link", () => {
 		}
 	});
 
+	test("is what the index for programs says it is", () => {
+		const index = agentIndex("https://example.com", [], []);
+		const [, link] = index.match(/\/patterns\/overprint#([\w-]+)/) ?? [];
+		const print = overprintFromLink(link);
+		expect(print?.inks.map(({ color }) => color)).toEqual(
+			EXAMPLE_OVERPRINT.inks.map(({ color }) => color),
+		);
+		isPrintable(print as TOverprint);
+		expect(EXAMPLE_OVERPRINT.v).toBe(OVERPRINT_LINK_VERSION);
+	});
+
 	test("may leave out all but the inks' patterns", () => {
 		const print = overprintOfHeld({ inks: [{ pattern: { kind: "rings" } }, { pattern: {} }] });
 		expect(print?.inks.map(({ id }) => id)).toEqual(["ink-1", "ink-2"]);
@@ -162,6 +179,6 @@ describe("a print's link", () => {
 			/-?\d+\.\d+(e-?\d+)?/g,
 			(number) => `${Math.round(Number(number) * 100) / 100 || 0}`,
 		);
-		expect(createHash("sha256").update(drawn).digest("hex").slice(0, 16)).toBe("9b26a0758a35162e");
+		expect(createHash("sha256").update(drawn).digest("hex").slice(0, 16)).toBe("1970d726b61483c5");
 	});
 });

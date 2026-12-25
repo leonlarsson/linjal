@@ -13,7 +13,6 @@ import {
 	PLATE_PATTERNS,
 	patternForPlate,
 	printAround,
-	randomOverprint,
 	SHEETS,
 	turnedSheet,
 } from "#/editor/overprints";
@@ -52,6 +51,7 @@ interface IPrintColumnProps {
 	/** The inks Randomize leaves as they are. */
 	heldIds: string[];
 	onHold: (ids: string[]) => void;
+	onRandomize: () => void;
 	/** Undo and Redo, where the top bar has no room for them. */
 	undo?: IUndoButtonsProps;
 }
@@ -90,6 +90,7 @@ export const PrintColumn = ({
 	onPick,
 	heldIds,
 	onHold,
+	onRandomize,
 	undo,
 }: IPrintColumnProps) => {
 	const { inks, paper } = print;
@@ -128,13 +129,7 @@ export const PrintColumn = ({
 							block
 							disabled={isAllHeld}
 							disabledReason={isAllHeld ? "Every ink is held" : undefined}
-							onClick={() => {
-								const seed = Math.floor(Math.random() * 1e9);
-								onChange(randomOverprint(seed, { before: print, heldIds: held }));
-								if (pickedId && !held.includes(pickedId)) {
-									onPick(null);
-								}
-							}}
+							onClick={onRandomize}
 						>
 							Randomize
 						</Button>

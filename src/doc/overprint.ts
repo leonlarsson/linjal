@@ -4,7 +4,7 @@ import { lightnessOf } from "#/lib/color";
 import { applyToDirection, degToRad, multiply, rotation, scaling } from "#/lib/math";
 
 import { LARGEST_SIDE } from "./artboard";
-import { newDocOf } from "./makers";
+import { makeGroup, newDocOf, rectShape } from "./makers";
 import { carriedPattern, makePattern, patternKindOf } from "./patterns";
 import {
 	BackgroundSchema,
@@ -202,16 +202,30 @@ export const docOfPlate = ({ id, pattern, prints, ...sheet }: TPlate): TDoc => {
 	});
 };
 
-/** The print as a document: its paper is the background, and each ink a pattern that can be changed. */
+/**
+ * The print as a document: its paper is the background, and each ink a pattern that can be changed,
+ * all in one group cut off by the sheet. A slid plate reaches past it, bare paper and all.
+ */
 export const docOfOverprint = (print: TOverprint): TDoc => {
+	const { width, height } = print;
+	const sheet = makeGroup("Print", { isClipped: true });
+	const edge = rectShape(0, 0, width, height, { name: "Sheet", groupId: sheet.id, isLocked: true });
 	const inks = print.inks.map((ink) => inkOnSheet(ink, print));
 	return newDocOf({
 		name: "Overprint",
-		width: print.width,
-		height: print.height,
+		width,
+		height,
 		background: BackgroundSchema.parse({ color: print.paper.color }),
-		shapes: inks.flatMap(({ shapes }) => shapes),
-		groups: inks.flatMap(({ groups }) => groups),
+		shapes: [
+			{ ...edge, fill: null, stroke: { ...edge.stroke, enabled: false } },
+			...inks.flatMap(({ shapes }) => shapes),
+		],
+		groups: [
+			sheet,
+			...inks
+				.flatMap(({ groups }) => groups)
+				.map((group) => ({ ...group, parentId: group.parentId ?? sheet.id })),
+		],
 	});
 };
 

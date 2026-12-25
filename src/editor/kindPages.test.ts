@@ -107,12 +107,15 @@ describe("the page of each kind", () => {
 		}
 	});
 
-	it("is in the site map, where the same script puts it", () => {
+	it("is in the site map, where the same script puts it, beside the overprint page", () => {
 		const listed = [...readFileSync("public/sitemap.xml", "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)]
 			.map(([, address]) => address)
 			.filter((address) => /\/patterns\/(?!examples\b)/.test(address));
 		expect(listed.sort()).toEqual(
-			PAGES.map(({ kind }) => `${APP_URL}${addressOfKind(kind)}`).sort(),
+			[
+				`${APP_URL}/patterns/overprint`,
+				...PAGES.map(({ kind }) => `${APP_URL}${addressOfKind(kind)}`),
+			].sort(),
 		);
 	});
 });

@@ -1,6 +1,6 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { docOfOverprint, type TOverprint } from "#/doc/overprint";
 import {
@@ -10,7 +10,7 @@ import {
 	overprintPage,
 } from "#/editor/overprintInHand";
 import { overprintFromLink, overprintToLink } from "#/editor/overprintLink";
-import { patternForPlate, printAround } from "#/editor/overprints";
+import { patternForPlate, printAround, randomOverprint } from "#/editor/overprints";
 import { patternBrought } from "#/editor/patternBrought";
 import { openOnArrival, readKeptSoon } from "#/editor/persistence";
 import { arrivedAt } from "#/editor/pictureHistory";
@@ -66,6 +66,8 @@ const openingOf = () => {
 	};
 };
 
+const newSeed = () => Math.floor(Math.random() * 1e9);
+
 /** How long a print rests before it's written down, in ms. */
 const KEEP_AFTER = 400;
 
@@ -105,6 +107,15 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 	const [linked, setLinked] = useState(opening.linked);
 	const [pickedId, setPickedId] = useState<string | null>(null);
 	const [heldIds, setHeldIds] = useState<string[]>([]);
+	// What Randomize gives is thrown ahead, so it can be drawn before it's asked for.
+	const [seed, setSeed] = useState(newSeed);
+	const held = heldIds.filter((id) => print.inks.some((ink) => ink.id === id));
+	const { width, height, margin, texture } = print;
+	const next = useMemo(
+		() => randomOverprint(seed, { before: print, heldIds: held }),
+		// With nothing held, only the sheet it's on counts.
+		[seed, held.length > 0 ? print : null, held.join(), width, height, margin, texture],
+	);
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 
 	useLayoutEffect(() => {
@@ -275,6 +286,11 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 							onPick={setPickedId}
 							heldIds={heldIds}
 							onHold={setHeldIds}
+							onRandomize={() => {
+								setPicture(next);
+								setSeed(newSeed());
+								setPickedId((id) => (id && held.includes(id) ? id : null));
+							}}
 							undo={hasUndoInColumn ? undoButtons : undefined}
 						/>
 					</div>
@@ -283,6 +299,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 				<main className={pageStyles.main}>
 					<PrintStage
 						print={print}
+						next={next}
 						pickedId={pickedId}
 						onPick={setPickedId}
 						onChange={setPicture}
