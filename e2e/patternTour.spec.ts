@@ -19,6 +19,14 @@ test("a newcomer is shown around the generator once, by what they do on it", asy
 	await expect(tour).toContainText("Press Remix");
 	await page.getByRole("button", { name: "Remix", exact: true }).click();
 	await expect(tour).toContainText("Another");
+	// On to the last two, past the kinds and a change by hand.
+	await next.click();
+	await tour.getByRole("button", { name: "Skip" }).click();
+	await tour.getByRole("button", { name: "Skip" }).click();
+	await page.getByRole("button", { name: "Copy link", exact: true }).click();
+	await expect(tour).toContainText("paste it anywhere");
+	await next.click();
+	await expect(tour).toContainText("Export saves it");
 	await tour.getByRole("button", { name: "End the tour" }).click();
 	await expect(tour).toBeHidden();
 	await page.reload();

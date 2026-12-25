@@ -1659,7 +1659,7 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 							{/* Where the actions fill their row, they're beside the throws. */}
 							{!hasUndoInColumn && <UndoButtons {...undoButtons} />}
 
-							<span className={styles.toured} data-tour="take">
+							<span className={styles.toured} data-tour="share">
 								<SplitButton
 									icon="link"
 									isDone={isCopied}
@@ -1741,7 +1741,7 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 
 							{!isNarrow && <SupportLink isCompact={folds >= 1} />}
 
-							<span className={styles.toured} data-tour="take">
+							<span className={styles.toured} data-tour="save">
 								<PatternExportMenu
 									picture={picture}
 									time={playhead}

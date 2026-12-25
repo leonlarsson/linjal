@@ -93,6 +93,22 @@ export const TourCard = ({
 			behavior: isCalm ? "auto" : "smooth",
 		});
 	}, [pointsAt, side]);
+	// Toasts rise over it where it's a strip along the bottom.
+	useLayoutEffect(() => {
+		const own = card.current;
+		if (!own || side !== "bottom") {
+			return;
+		}
+		const root = document.documentElement.style;
+		const sizes = new ResizeObserver(() =>
+			root.setProperty("--strip-height", `${own.offsetHeight}px`),
+		);
+		sizes.observe(own);
+		return () => {
+			sizes.disconnect();
+			root.removeProperty("--strip-height");
+		};
+	}, [side]);
 	useLayoutEffect(() => {
 		const follow = () => {
 			const [first] = pointsAt();

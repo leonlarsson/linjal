@@ -23,7 +23,7 @@ const rememberToured = () => {
 	}
 };
 
-type TTourStepId = "randomize" | "remix" | "kinds" | "change" | "take";
+type TTourStepId = "randomize" | "remix" | "kinds" | "change" | "share" | "save";
 
 interface IWords {
 	title: string;
@@ -36,6 +36,8 @@ interface ITourStep {
 	pointsAt: () => HTMLElement[];
 	/** Where a change to the pattern completes it, if not just at what it points at. */
 	takesIn?: () => HTMLElement[];
+	/** It changes nothing in the pattern: a press of its button completes it. */
+	isDoneByPress?: boolean;
 	side: "beside" | "under";
 	/** By the kind in hand, and what Randomize says on it, which is shorter where it's narrow. */
 	asks: (kindName: string, randomizeName: string) => IWords;
@@ -82,11 +84,11 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 			doneWith === "shuffle"
 				? {
 						title: "Same colors, new layout",
-						text: "That was Shuffle. Remix, beside it, changes the colors and settings too.",
+						text: "You pressed Shuffle. For new colors and settings as well, press Remix.",
 					}
 				: {
 						title: `Another ${kindName}`,
-						text: "Like the colors? Press the dice beside it, Shuffle: it keeps them and only moves things around.",
+						text: "Like these colors? The dice beside it, Shuffle, keeps them and only moves things around.",
 					},
 	},
 	kinds: {
@@ -117,23 +119,44 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		}),
 		tells: () => ({
 			title: "That's how you change it",
-			text: "For more settings, press All at the bottom.",
+			text: "Want more to change? All, at the bottom, shows every setting. Simple brings back the short list.",
 		}),
 	},
-	take: {
-		id: "take",
-		pointsAt: () => marked("take"),
+	share: {
+		id: "share",
+		pointsAt: () => marked("share"),
+		isDoneByPress: true,
 		side: "under",
 		asks: () => ({
-			title: "Save or share it",
-			text: "Export saves it as a picture, or a video if it moves. Copy link gives you a link that opens this pattern.",
+			title: "Share it with a link",
+			text: "Copy link gives you a link that opens this pattern, just as it is now.",
+		}),
+		tells: () => ({
+			title: "Now paste it anywhere",
+			text: "Whoever opens the link sees this pattern, and can change a copy of their own.",
+		}),
+	},
+	save: {
+		id: "save",
+		pointsAt: () => marked("save"),
+		side: "under",
+		asks: () => ({
+			title: "Save it",
+			text: "Export saves it as a picture, or as a video if it moves.",
 		}),
 	},
 };
 
 /** Someone with nothing in hand starts with a throw; one who brought a pattern keeps it at first. */
-const ORDER: TTourStepId[] = ["randomize", "remix", "kinds", "change", "take"];
-const ORDER_FOR_ONE_BROUGHT: TTourStepId[] = ["change", "remix", "kinds", "randomize", "take"];
+const ORDER: TTourStepId[] = ["randomize", "remix", "kinds", "change", "share", "save"];
+const ORDER_FOR_ONE_BROUGHT: TTourStepId[] = [
+	"change",
+	"remix",
+	"kinds",
+	"randomize",
+	"share",
+	"save",
+];
 
 interface IPatternTourOptions {
 	settings: TPatternSettings;
@@ -184,9 +207,20 @@ export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTou
 			const held = within().find((one) => target instanceof Node && one.contains(target));
 			heldMark.current = held ? (held.dataset.tour ?? null) : null;
 		};
+		const press = ({ target }: Event) => {
+			// The first button of it is the one meant: the rest are other ways, in a menu.
+			const pressed = step
+				.pointsAt()
+				.find((one) => target instanceof Node && one.querySelector("button")?.contains(target));
+			if (step.isDoneByPress && pressed) {
+				setDoneWith(step.id);
+			}
+		};
+		window.addEventListener("click", press, { capture: true });
 		window.addEventListener("pointerdown", note, { capture: true });
 		window.addEventListener("focusin", note, { capture: true });
 		return () => {
+			window.removeEventListener("click", press, { capture: true });
 			window.removeEventListener("pointerdown", note, { capture: true });
 			window.removeEventListener("focusin", note, { capture: true });
 		};
