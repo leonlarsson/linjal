@@ -1,4 +1,4 @@
-import { toHex } from "#/lib/color";
+import { mixColors, toHex } from "#/lib/color";
 import { clamp, type IBounds, invert, lerp, multiply, type TMatrix } from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem } from "./displayList";
@@ -174,14 +174,30 @@ const halosOf = (
 	}
 	const isDark = isDarkGround(screenColor);
 	const colors = strokes.map(({ color, strength }) => ({ rgb: rgbOf(color), strength }));
+	const lightAt = (level: number) => (level === 0 ? 0 : lightOfStep(level - 1, look.steps));
+	/** Where every stroke is as bright as the rest: as bright a halo as the eye finds that light. */
+	const alikeAt = (light: number) => {
+		const lit = strokes.map(({ color, strength }) => {
+			const amount = clamp(share * (isDark ? 1 : 0.6) * light * strength, 0, 1);
+			return rgbOf(mixColors(isDark ? "#000000" : "#ffffff", color, amount));
+		});
+		return [0, 1, 2].map((k) =>
+			isDark
+				? 1 - lit.reduce((left, rgb) => left * (1 - rgb[k]), 1)
+				: lit.reduce((left, rgb) => left * rgb[k], 1),
+		);
+	};
 	return [...lots.keys()]
 		.sort((a, b) => a - b)
 		.map((level) => {
-			const lights = strokes.map((_, i) => {
-				const step = Math.floor(level / steps ** (isAlike ? 0 : i)) % steps;
-				return step === 0 ? 0 : lightOfStep(step - 1, look.steps);
-			});
-			const [r, g, b] = haloOver(colors, lights, share, isDark);
+			const [r, g, b] = isAlike
+				? alikeAt(lightAt(level))
+				: haloOver(
+						colors,
+						strokes.map((_, i) => lightAt(Math.floor(level / steps ** i) % steps)),
+						share,
+						isDark,
+					);
 			return {
 				color: toHex({ r: r * 255, g: g * 255, b: b * 255, a: 1 }),
 				bars: lots.get(level) ?? [],

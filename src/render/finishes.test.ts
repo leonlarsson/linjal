@@ -136,7 +136,7 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 	[
 		"screen of one color",
 		{ kind: "screen", tube: "mono", size: 12, stagger: 1 },
-		"8516e9764b106d95",
+		"349e4322190c0115",
 	],
 	[
 		"screen of strokes given by hand",
@@ -147,7 +147,7 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 				{ id: "s2", color: "#3d8aff", x: 0.7, drop: 0.3, strength: 0.6 },
 			],
 		},
-		"0330a65e7d241993",
+		"6fe151e9bfb9d05e",
 	],
 	[
 		"screen of cells on dark paper",
