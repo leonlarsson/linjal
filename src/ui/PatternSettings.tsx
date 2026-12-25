@@ -2006,7 +2006,7 @@ const FinishRows = ({
 			<PickList
 				label="Finishes"
 				keywords={finishes.length === 0 ? FINISH_WORDS : ""}
-				hint="What's done to the whole picture once it's drawn, each to what those above it left. A misprint always comes first, since the rest happens to the print."
+				hint="What's done to the whole picture once it's drawn, each to what those above it left. A misprint always comes first, since the rest happens to the print, and a tube screen right after it, wherever they are in the list."
 				add={
 					<PlacingButtons
 						list={list}
