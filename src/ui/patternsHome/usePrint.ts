@@ -7,6 +7,7 @@ import { readPrintOfVisit } from "#/lib/keptLook";
 
 import { pictureReady } from "./pictureReady";
 import { PRINT_SIZES, printFilesOf } from "./pictures";
+import type { TInHand } from "./useInHand";
 import { wordsOn } from "./walls";
 
 /** Where the browser keeps nothing, for as long as the page is open. */
@@ -81,9 +82,10 @@ export const fetchPrint = ({ files }: IHung) => {
 
 /**
  * Whether a print's picture is still on its way: till it's there, what was on the wall stays, and
- * the wall with it. The one the page begins on is in its place already.
+ * the wall with it. The one the page begins on is in its place already: the one offered, or the
+ * visitor's own from before.
  */
-export const useIsComing = (hung: IHung | null, isKnown: boolean) => {
+export const useIsComing = (hung: IHung | null, { isKnown, isKept, isReturning }: TInHand) => {
 	const files = hung?.files ?? "";
 	const isFetched = useSyncExternalStore(
 		onFetched,
@@ -92,9 +94,9 @@ export const useIsComing = (hung: IHung | null, isKnown: boolean) => {
 	);
 	const [first, setFirst] = useState<string | null>(null);
 	if (isKnown && first === null) {
-		setFirst(files);
+		setFirst(isReturning ? files : "");
 	}
-	const isComing = first !== null && files !== "" && files !== first && !isFetched;
+	const isComing = isKept && first !== null && files !== "" && files !== first && !isFetched;
 	useEffect(() => {
 		if (hung && isComing) {
 			fetchPrint(hung);

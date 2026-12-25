@@ -41,7 +41,7 @@ const Walls = ({ print: sent, examples }: IPatternsHomeProps) => {
 	const { picture, isKept, isAsOffered, isKnown } = hand;
 	const own = useMemo(() => (isKept ? printOf(picture) : null), [isKept, picture]);
 	const wanted = own ? hang(own) : isAsOffered ? hang(print) : null;
-	const isComing = useIsComing(wanted, isKnown);
+	const isComing = useIsComing(wanted, hand);
 	const hung = isComing ? null : wanted;
 	const before = useLookBefore(hand);
 	const { paint, isHeld, onShow } = useWall(hand, hung, before?.paint);
