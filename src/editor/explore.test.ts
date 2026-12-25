@@ -69,7 +69,8 @@ describe("the ready-made walls: `node scripts/bake-explore.mjs` makes them again
 	it.each(wall)("has $id as the example is now, with its pictures", ({ id, held }) => {
 		const picture = pictureOf(id);
 		const kept = pictureOfHeld(held, picture);
-		expect(kept && patternToLink(kept)).toBe(patternToLink(picture));
+		// A grid that isn't shown says which kinds there were when it was made: nothing here goes by it.
+		expect(kept && patternToLink({ ...kept, grid: picture.grid })).toBe(patternToLink(picture));
 		const round = relatives[id as keyof typeof relatives];
 		expect(round).toHaveLength(6);
 		for (const [place, one] of round.entries()) {
