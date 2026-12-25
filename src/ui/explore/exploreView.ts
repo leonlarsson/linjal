@@ -498,7 +498,8 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		if (!isSame) {
 			eased(() => {
 				aim = next;
-				toward = next.kind === "six" ? (sixHere()[next.place] ?? null) : step;
+				// A step gone again keeps what it was, such as what its six differ in.
+				toward = step ?? (next.kind === "six" ? (sixHere()[next.place] ?? null) : null);
 				t = 0;
 				velocity = 0;
 			});
