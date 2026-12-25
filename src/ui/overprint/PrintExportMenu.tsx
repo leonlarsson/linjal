@@ -1,7 +1,7 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
-import type { TOverprint } from "#/doc/overprint";
+import { savedSizeOf, type TOverprint } from "#/doc/overprint";
 import { APP_NAME } from "#/lib/app";
 import { copyAsPng } from "#/render/copyPng";
 import { fitsInCanvas } from "#/render/exports";
@@ -28,6 +28,7 @@ export const PrintExportMenu = ({ print, isCompact, onAbout }: IPrintExportMenuP
 	const [isCopying, setIsCopying] = useState(false);
 	const [isPrinting, setIsPrinting] = useState(false);
 	const isMaking = isCopying || making !== null;
+	const size = savedSizeOf(print);
 	const docNow = () => docToSave(print);
 	usePrintKey(useDialogInFront() === null ? () => setIsPrinting(true) : null);
 	const copy = async () => {
@@ -53,7 +54,7 @@ export const PrintExportMenu = ({ print, isCompact, onAbout }: IPrintExportMenuP
 
 				<MenuPopup align="end">
 					{PNG_SCALES.map((scale) => {
-						const [width, height] = [print.width * scale, print.height * scale];
+						const [width, height] = [size.width * scale, size.height * scale];
 						const isPossible = fitsInCanvas(width, height);
 						return (
 							<MenuItem

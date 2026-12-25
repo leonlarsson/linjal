@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 
-import type { TOverprint } from "#/doc/overprint";
-import { inksSaidOf, nameOfOverprint } from "#/editor/overprints";
+import { savedSizeOf, type TOverprint } from "#/doc/overprint";
+import { framedPrint, inksSaidOf, nameOfOverprint } from "#/editor/overprints";
 import { fitsInCanvas } from "#/render/exports";
 
-import { BigButton, Button } from "../kit";
+import { BigButton, Button, LabeledSwitch } from "../kit";
 import { useMediaQuery } from "../useMediaQuery";
 
 import { InkCircles } from "./InkCircles";
@@ -18,6 +18,7 @@ interface IPrintLabelProps {
 	stage: TPrintStage;
 	/** How many of its inks are down. */
 	downCount: number;
+	onChange: (print: TOverprint) => void;
 	onChangeIt: () => void;
 	onAnother: () => void;
 }
@@ -27,6 +28,7 @@ export const PrintLabel = ({
 	print,
 	stage,
 	downCount,
+	onChange,
 	onChangeIt,
 	onAnother,
 }: IPrintLabelProps) => {
@@ -41,7 +43,8 @@ export const PrintLabel = ({
 			main.current?.focus({ preventScroll: true });
 		}
 	}, [isOnWall]);
-	const scale = fitsInCanvas(print.width * 2, print.height * 2) ? 2 : 1;
+	const { width, height } = savedSizeOf(print);
+	const scale = fitsInCanvas(width * 2, height * 2) ? 2 : 1;
 	return (
 		<section
 			className={styles.label}
@@ -63,8 +66,16 @@ export const PrintLabel = ({
 
 						<br />
 
-						{`${print.width * scale} × ${print.height * scale} px`}
+						{`${width * scale} × ${height * scale} px`}
 					</p>
+				</div>
+
+				<div className={styles.frame}>
+					<LabeledSwitch
+						label="Save with frame"
+						checked={print.frames.length > 0}
+						onChange={(isFramed) => onChange(framedPrint(print, isFramed))}
+					/>
 				</div>
 
 				<div className={styles.save}>

@@ -45,7 +45,7 @@
 }
 
 .preview[data-stage="wall"] .sheet {
-	scale: 0.9;
+	scale: var(--hung);
 }
 
 .frame {
@@ -57,11 +57,12 @@
 		scale 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.frame::before {
-	content: "";
+/* One in another, the outermost first. */
+.frame > div {
 	position: absolute;
-	inset: -13px;
-	background: var(--wall-frame);
+}
+
+.frame > :first-child {
 	box-shadow: var(--wall-frame-shade);
 }
 
@@ -211,12 +212,6 @@
 @container bottom-bar (max-width: 339px) {
 	.onSheet {
 		display: none;
-	}
-}
-
-@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
-	.frame::before {
-		inset: -8px;
 	}
 }
 

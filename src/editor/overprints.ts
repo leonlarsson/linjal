@@ -1,5 +1,6 @@
 import { newId } from "#/doc/ids";
 import {
+	FIRST_FRAME,
 	INKS_OFFERED,
 	isDarkPaper,
 	OverprintSchema,
@@ -640,6 +641,12 @@ export const inkSetIn = ({ paper, inks }: TOverprint) => {
 	);
 	return sets.find(({ paperColor }) => paperColor === paper.color) ?? sets.at(0);
 };
+
+/** A print saved in a frame, or without any. */
+export const framedPrint = (print: TOverprint, isFramed: boolean): TOverprint => ({
+	...print,
+	frames: isFramed ? [FIRST_FRAME] : [],
+});
 
 /** The papers the sets are on, each once. */
 export const PAPERS = [

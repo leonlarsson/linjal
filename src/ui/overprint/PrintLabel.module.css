@@ -4,6 +4,9 @@
 	--text-muted: var(--wall-text);
 	--bg: var(--wall-contrast);
 	--border-strong: transparent;
+	--surface: var(--wall-contrast);
+	--surface-sunken: var(--wall-contrast);
+	--control-line: var(--wall-text-muted);
 	--focus-ring: var(--accent);
 
 	position: absolute;
@@ -54,6 +57,7 @@
 	scrollbar-width: none;
 }
 
+.frame,
 .save,
 .others {
 	flex: none;
@@ -75,9 +79,14 @@
 	line-height: 1.5;
 }
 
+.frame {
+	display: flex;
+	margin-top: 20px;
+}
+
 .save {
 	display: flex;
-	margin-top: 28px;
+	margin-top: 14px;
 }
 
 .others {
@@ -105,8 +114,12 @@
 		font-size: 13px;
 	}
 
+	.frame {
+		margin-top: 10px;
+	}
+
 	.save {
-		margin-top: 14px;
+		margin-top: 8px;
 	}
 
 	.others {
@@ -144,8 +157,12 @@
 		margin-top: 10px;
 	}
 
+	.frame {
+		margin-top: 12px;
+	}
+
 	.save {
-		margin-top: 16px;
+		margin-top: 12px;
 	}
 }
 

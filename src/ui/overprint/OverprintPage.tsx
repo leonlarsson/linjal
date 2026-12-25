@@ -143,7 +143,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 	// What Another gives is thrown ahead, so it can be drawn before it's asked for.
 	const [seed, setSeed] = useState(newSeed);
 	const held = heldIds.filter((id) => print.inks.some((ink) => ink.id === id));
-	const { width, height, margin, clipsToMargin, texture } = print;
+	const { width, height, margin, clipsToMargin, frames, texture } = print;
 	const next = useMemo(
 		() => randomOverprint(seed, { before: print, heldIds: held }),
 		// With nothing held, only the sheet it's on counts.
@@ -155,6 +155,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 			height,
 			margin,
 			clipsToMargin,
+			frames,
 			texture,
 		],
 	);
@@ -365,7 +366,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 								icon="edit"
 								isCompact={isNarrow || folds >= 4}
 								onClick={() => {
-									openOnArrival(docOfOverprint(print));
+									openOnArrival(docOfOverprint(print, { framed: true }));
 									void navigate({ to: "/" });
 								}}
 							>
@@ -420,6 +421,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 							print={print}
 							stage={stage}
 							downCount={stage === "table" ? 0 : downCount}
+							onChange={setPicture}
 							onChangeIt={() => setStage("table")}
 							onAnother={another}
 						/>
