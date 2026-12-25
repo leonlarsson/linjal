@@ -2,7 +2,13 @@ import { create } from "zustand";
 
 import { SHADES } from "#/doc/pixels/ramps";
 import type { TOwnColor } from "#/doc/pixels/schema";
-import { type IPixelTool, type IToolOptions, TOOLS, toolOf } from "#/doc/pixels/tools";
+import {
+	type IBrushTip,
+	type IPixelTool,
+	type IToolOptions,
+	TOOLS,
+	toolOf,
+} from "#/doc/pixels/tools";
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 
@@ -36,8 +42,8 @@ export interface IPixelOptions extends TKeptOptions {
 	toolId: string;
 	/** What a click with the eyedropper goes back to. */
 	toolBeforePick: string;
-	/** Each tool's own size, once it's been changed. */
-	sizes: Record<string, number>;
+	/** Each tool's own tip, as far as it's been changed. */
+	tips: Record<string, Partial<IBrushTip>>;
 	/** A color made here that may not be in the picture yet: painting with it puts it there. */
 	ownColor: TOwnColor | null;
 	/** How large a new picture's pixels are, in the page's px; null goes by the artboard. */
@@ -54,7 +60,7 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 		isOffered: readIsOffered(),
 		toolId: "pencil",
 		toolBeforePick: "pencil",
-		sizes: {},
+		tips: {},
 		of: "leaf",
 		shade: 4,
 		texture: null,
@@ -86,25 +92,32 @@ export const offerPixels = () => {
 export const pixelToolOf = ({ toolId }: Pick<IPixelOptions, "toolId">): IPixelTool | undefined =>
 	toolOf(toolId);
 
-export const sizeOf = (
-	{ sizes }: Pick<IPixelOptions, "sizes">,
-	{ id, size = 1 }: Pick<IPixelTool, "id" | "size">,
-) => sizes[id] ?? size;
+/** What a tool touches the picture with. */
+export const tipOf = (
+	{ tips }: Pick<IPixelOptions, "tips">,
+	{ id, size = 1, hardness = 1 }: Pick<IPixelTool, "id" | "size" | "hardness">,
+): IBrushTip => ({ size, hardness, shape: "round", ...tips[id] });
 
 /** The largest a tool can be. */
 export const MOST_SIZE = 128;
 
-export const setSize = (tool: IPixelTool, size: number) => {
-	const { sizes, set } = pixelOptions();
-	set({ sizes: { ...sizes, [tool.id]: Math.min(Math.max(Math.round(size), 1), MOST_SIZE) } });
+export const setTip = (tool: IPixelTool, changes: Partial<IBrushTip>) => {
+	const { tips, set } = pixelOptions();
+	const { size, hardness, shape } = { ...tipOf(pixelOptions(), tool), ...changes };
+	const tip = {
+		shape,
+		size: Math.min(Math.max(Math.round(size), 1), MOST_SIZE),
+		hardness: Math.min(Math.max(hardness, 0), 1),
+	};
+	set({ tips: { ...tips, [tool.id]: tip } });
 };
 
 /** One step larger or smaller, by more the larger it is. */
 export const stepSize = (by: 1 | -1) => {
 	const tool = pixelToolOf(pixelOptions());
 	if (tool?.takes.includes("size")) {
-		const size = sizeOf(pixelOptions(), tool);
-		setSize(tool, size + by * Math.max(1, Math.floor(size / 8)));
+		const { size } = tipOf(pixelOptions(), tool);
+		setTip(tool, { size: size + by * Math.max(1, Math.floor(size / 8)) });
 	}
 };
 

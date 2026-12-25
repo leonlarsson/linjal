@@ -5,6 +5,14 @@ import { SHADES } from "./ramps";
 import { textureOf } from "./textureList";
 import { texelAt } from "./textures";
 
+/** What a brush touches the picture with. */
+export interface IBrushTip {
+	size: number;
+	shape: "round" | "square";
+	/** How far out it's solid, from 0 to 1: past that it thins out in dots, never in new colors. */
+	hardness: number;
+}
+
 /** What a tool draws with, and how. Every tool that fills or strokes takes a texture as well as a color. */
 export interface IToolOptions {
 	/** The color's id: a material's, or one of one's own. */
@@ -13,6 +21,8 @@ export interface IToolOptions {
 	/** A texture's id, or null for the plain color. */
 	texture: string | null;
 	size: number;
+	tipShape: IBrushTip["shape"];
+	hardness: number;
 	/** Whether a plain color takes the light, or stays the very one that was picked. */
 	isLit: boolean;
 	mirror: "none" | "sideways" | "both";
@@ -195,7 +205,8 @@ export const newCanvas = (
 
 export type TSpot = readonly [x: number, y: number];
 export type TToolGroup = "draw" | "nature" | "light" | "change";
-type TOption = "size" | "color" | "ink" | "fill";
+/** `tip` is a brush whose shape and hardness are one's own, besides its size. */
+type TOption = "size" | "tip" | "color" | "ink" | "fill";
 
 export interface IPixelTool {
 	id: string;
@@ -207,6 +218,8 @@ export interface IPixelTool {
 	key?: string;
 	takes: readonly TOption[];
 	size?: number;
+	/** How hard its tip is until it's changed; solid unless given. */
+	hardness?: number;
 	/** The color it starts with, until another is picked for it. */
 	of?: string;
 	/** What it goes by of what's there: the whole picture, or only the layer it paints on. */
@@ -233,6 +246,46 @@ const inDisc = (size: number, visit: (x: number, y: number, out: number) => void
 		}
 	}
 };
+
+/** Every pixel of a brush's tip, from the one it's held at, and how far out each is: 1 is its edge. */
+export const visitTip = (
+	{ size, shape }: Pick<IBrushTip, "size" | "shape">,
+	visit: (x: number, y: number, out: number) => void,
+) => {
+	if (shape === "round") {
+		inDisc(size, (x, y, out) => {
+			// Three wide and round is a plus: with its corners it would be the square one.
+			if (size !== 3 || !x || !y) {
+				visit(x, y, out);
+			}
+		});
+		return;
+	}
+	const start = -Math.floor(size / 2);
+	const o = size % 2 ? 0 : 0.5;
+	for (let y = start; y < start + size; y++) {
+		for (let x = start; x < start + size; x++) {
+			visit(x, y, Math.max(Math.abs(x + o), Math.abs(y + o)) / Math.max(size / 2, 0.5));
+		}
+	}
+};
+
+/** Whether a brush paints this place, so far out from its middle: all of it where it's hard, dots past that. */
+export const isInked = (x: number, y: number, out: number, hardness: number) =>
+	out <= hardness || ditherAt(x, y) < (1.02 - out) / (1.02 - Math.min(hardness, 1));
+
+/** The pixels a brush of one's own shape and hardness paints, held at a place. */
+const inTip = (
+	{ options: { size, tipShape, hardness } }: ICanvas,
+	x: number,
+	y: number,
+	visit: (x: number, y: number) => void,
+) =>
+	visitTip({ size, shape: tipShape }, (u, v, out) => {
+		if (isInked(x + u, y + v, out, hardness)) {
+			visit(x + u, y + v);
+		}
+	});
 
 /** Every pixel of a line one pixel wide, no corner doubled. */
 export const alongLine = (
@@ -316,9 +369,9 @@ export const TOOLS: readonly IPixelTool[] = [
 		key: "B",
 		hint: "Clean one-pixel lines, no doubled corners.",
 		tags: "pen draw pixel",
-		takes: ["size", "ink"],
+		takes: ["size", "tip", "ink"],
 		size: 1,
-		dab: (c, x, y) => inDisc(c.options.size, (u, v) => c.ink(x + u, y + v)),
+		dab: (c, x, y) => inTip(c, x, y, c.ink),
 	},
 	{
 		id: "soft",
@@ -326,10 +379,10 @@ export const TOOLS: readonly IPixelTool[] = [
 		group: "draw",
 		hint: "Fades out in dots, never in new colors.",
 		tags: "airbrush dither fade",
-		takes: ["size", "ink"],
+		takes: ["size", "tip", "ink"],
 		size: 16,
-		dab: (c, x, y) =>
-			inDisc(c.options.size, (u, v, d) => ditherAt(x + u, y + v) < 1.02 - d && c.ink(x + u, y + v)),
+		hardness: 0,
+		dab: (c, x, y) => inTip(c, x, y, c.ink),
 	},
 	{
 		id: "nib",
@@ -370,10 +423,9 @@ export const TOOLS: readonly IPixelTool[] = [
 		key: "L",
 		hint: "Drag from one end to the other.",
 		tags: "straight",
-		takes: ["size", "ink"],
+		takes: ["size", "tip", "ink"],
 		size: 1,
-		drag: (c, from, to) =>
-			alongLine(from, to, (x, y) => inDisc(c.options.size, (u, v) => c.ink(x + u, y + v))),
+		drag: (c, from, to) => alongLine(from, to, (x, y) => inTip(c, x, y, c.ink)),
 	},
 	{
 		id: "rectangle",
@@ -465,9 +517,9 @@ export const TOOLS: readonly IPixelTool[] = [
 		key: "E",
 		hint: "Takes off what's painted on this layer.",
 		tags: "rubber delete",
-		takes: ["size"],
+		takes: ["size", "tip"],
 		size: 9,
-		dab: (c, x, y) => inDisc(c.options.size, (u, v) => c.clear(x + u, y + v)),
+		dab: (c, x, y) => inTip(c, x, y, c.clear),
 	},
 	{
 		id: "leaves",
@@ -642,7 +694,7 @@ export const TOOLS: readonly IPixelTool[] = [
 		id: "ivy",
 		name: "Ivy",
 		group: "nature",
-		hint: "Stroke along an edge: ivy hangs from it.",
+		hint: "Hangs from the edges you stroke along, or from the stroke itself where there's nothing.",
 		tags: "vine moss creeper hang",
 		of: "leaf",
 		takes: ["size", "color"],
@@ -651,7 +703,8 @@ export const TOOLS: readonly IPixelTool[] = [
 			inDisc(c.options.size, (u, v) => {
 				const X = x + u;
 				const Y = y + v;
-				if (c.isThing(X, Y) && !c.isThing(X, Y - 1) && hashAt(X, 2, 8) > 0.42 && c.isFirst(X, Y)) {
+				const isEdge = c.isThing(X, Y) ? !c.isThing(X, Y - 1) : !v && !c.isThing(x, y);
+				if (isEdge && hashAt(X, 2, 8) > 0.42 && c.isFirst(X, Y)) {
 					const long = 2 + hashAt(X, 3, 8) ** 2 * c.options.size * 1.5;
 					for (let k = 0; k < long; k++) {
 						c.put(
@@ -674,9 +727,9 @@ export const TOOLS: readonly IPixelTool[] = [
 		key: "D",
 		hint: "One shade up its own ramp, once a stroke.",
 		tags: "dodge highlight bright",
-		takes: ["size"],
+		takes: ["size", "tip"],
 		size: 9,
-		dab: (c, x, y) => inDisc(c.options.size, (u, v) => c.shift(x + u, y + v, 1)),
+		dab: (c, x, y) => inTip(c, x, y, (u, v) => c.shift(u, v, 1)),
 	},
 	{
 		id: "darker",
@@ -685,9 +738,9 @@ export const TOOLS: readonly IPixelTool[] = [
 		key: "S",
 		hint: "One shade down its own ramp, once a stroke.",
 		tags: "burn shadow shade",
-		takes: ["size"],
+		takes: ["size", "tip"],
 		size: 9,
-		dab: (c, x, y) => inDisc(c.options.size, (u, v) => c.shift(x + u, y + v, -1)),
+		dab: (c, x, y) => inTip(c, x, y, (u, v) => c.shift(u, v, -1)),
 	},
 	{
 		id: "soft-light",
@@ -695,13 +748,10 @@ export const TOOLS: readonly IPixelTool[] = [
 		group: "light",
 		hint: "Lighter in the middle, dots at the edge.",
 		tags: "glow dither highlight",
-		takes: ["size"],
+		takes: ["size", "tip"],
 		size: 22,
-		dab: (c, x, y) =>
-			inDisc(
-				c.options.size,
-				(u, v, d) => ditherAt(x + u, y + v) < 1 - d && c.shift(x + u, y + v, 1),
-			),
+		hardness: 0,
+		dab: (c, x, y) => inTip(c, x, y, (u, v) => c.shift(u, v, 1)),
 	},
 	{
 		id: "soft-shade",
@@ -709,13 +759,10 @@ export const TOOLS: readonly IPixelTool[] = [
 		group: "light",
 		hint: "Darker in the middle, dots at the edge.",
 		tags: "shadow dither",
-		takes: ["size"],
+		takes: ["size", "tip"],
 		size: 22,
-		dab: (c, x, y) =>
-			inDisc(
-				c.options.size,
-				(u, v, d) => ditherAt(x + u, y + v) < 1 - d && c.shift(x + u, y + v, -1),
-			),
+		hardness: 0,
+		dab: (c, x, y) => inTip(c, x, y, (u, v) => c.shift(u, v, -1)),
 	},
 	{
 		id: "rim",
@@ -769,13 +816,13 @@ export const TOOLS: readonly IPixelTool[] = [
 		hint: "Changes what it's made of. The light and shade stay.",
 		tags: "tint replace hue material",
 		of: "bloom",
-		takes: ["size", "color"],
+		takes: ["size", "tip", "color"],
 		size: 12,
 		dab: (c, x, y) =>
-			inDisc(c.options.size, (u, v) => {
-				const value = c.at(x + u, y + v);
-				if (value >= 0 && c.isThing(x + u, y + v)) {
-					c.put(x + u, y + v, c.options.of, value % SHADES, 0, 0, true);
+			inTip(c, x, y, (u, v) => {
+				const value = c.at(u, v);
+				if (value >= 0 && c.isThing(u, v)) {
+					c.put(u, v, c.options.of, value % SHADES, 0, 0, true);
 				}
 			}),
 	},
@@ -893,6 +940,26 @@ export const TOOLS: readonly IPixelTool[] = [
 			}),
 	},
 ];
+
+/** The pixels a tool works on, from the one it's held at: what its outline under the pointer goes round. */
+export const reachOf = (
+	{ id, takes }: IPixelTool,
+	{ size, shape }: Pick<IBrushTip, "size" | "shape">,
+): TSpot[] => {
+	const spots: TSpot[] = [];
+	if (id === "nib") {
+		for (let k = 0; k < size; k++) {
+			const q = k - Math.floor(size / 2);
+			spots.push([q, -q], [q + 1, -q]);
+		}
+		return spots;
+	}
+	const tip = { size: takes.includes("size") ? size : 1, shape };
+	visitTip(takes.includes("tip") ? tip : { ...tip, shape: "round" }, (x, y) => {
+		spots.push([x, y]);
+	});
+	return spots;
+};
 
 export const TOOL_GROUPS: readonly { id: TToolGroup; name: string }[] = [
 	{ id: "draw", name: "Draw" },

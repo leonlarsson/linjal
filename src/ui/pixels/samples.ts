@@ -18,6 +18,8 @@ const OPTIONS: IToolOptions = {
 	shade: 5,
 	texture: null,
 	size: 1,
+	tipShape: "round",
+	hardness: 1,
 	isLit: true,
 	mirror: "none",
 	wraps: false,
@@ -93,7 +95,11 @@ const toolSample = (tool: IPixelTool, dress: TDress) =>
 				draw(pixels, paint, "ellipse", { of: "cloth", shade: 5, isLit: false }, [13, 5], [31, 17]);
 			}
 		}
-		const options = { of: COLORS[id] ?? "light", size: SIZES[id] ?? Math.min(tool.size ?? 1, 13) };
+		const options = {
+			of: COLORS[id] ?? "light",
+			size: SIZES[id] ?? Math.min(tool.size ?? 1, 13),
+			hardness: tool.hardness ?? 1,
+		};
 		if (!tool.dab) {
 			draw(pixels, paint, id, options, changesThings ? [12, 14] : [3, 5], [36, 20]);
 			return;

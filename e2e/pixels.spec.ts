@@ -114,3 +114,38 @@ test("a picture draws for everyone, and exports as sharp as it is", async ({ pag
 	expect(colors).toBe(2);
 	await other.close();
 });
+
+test("Shift draws straight, and Alt with the right button sizes the brush", async ({ page }) => {
+	await openPixels(page);
+	await page.keyboard.down("Shift");
+	await drag(page, [
+		[202, 202],
+		[500, 260],
+		[900, 230],
+	]);
+	await page.keyboard.up("Shift");
+	const box = await page.locator("canvas").first().boundingBox();
+	const view = await read(page, (s) => s.view);
+	const at = (x: number, y: number) =>
+		[(box?.x ?? 0) + x * view.zoom + view.x, (box?.y ?? 0) + y * view.zoom + view.y] as const;
+	// Level from where it was pressed: the color is there, and nowhere the pointer went under it.
+	const colorAt = async (x: number, y: number) => {
+		const [left, top] = at(x, y);
+		const clip = { x: Math.round(left), y: Math.round(top), width: 1, height: 1 };
+		return (await page.screenshot({ clip })).toString("base64");
+	};
+	const empty = await colorAt(1000, 600);
+	await expect.poll(() => colorAt(700, 202)).not.toBe(empty);
+	expect(await colorAt(500, 260)).toBe(empty);
+
+	await page.mouse.move(...at(600, 400));
+	await page.keyboard.down("Alt");
+	await page.mouse.down({ button: "right" });
+	await page.mouse.move(at(600, 400)[0] + 40, at(600, 400)[1] - 60, { steps: 4 });
+	await page.mouse.up({ button: "right" });
+	await page.keyboard.up("Alt");
+	await expect(page.getByRole("menu")).toHaveCount(0);
+	await expect(page.getByLabel("Size", { exact: true })).not.toHaveValue("1");
+	await expect(page.getByLabel("Hardness", { exact: true })).not.toHaveValue("100");
+	expect(await read(page, (s) => s.past.length)).toBe(1);
+});

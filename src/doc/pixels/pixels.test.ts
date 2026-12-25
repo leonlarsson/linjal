@@ -11,16 +11,18 @@ import { displayListToSvg } from "../svg";
 import { drawPixels, paintOf, pictureOf, placeAt } from "./draw";
 import { looksIn, newPaint, packedPaint, unpackedPaint } from "./paint";
 import { SHADES } from "./ramps";
-import { colorIdsOf, isPaintLayer, type TPixels } from "./schema";
+import { colorIdsOf, isPaintLayer, newPixels, type TPixels } from "./schema";
 import { pixelShape, pixelsAcross } from "./shape";
 import { TEXTURES } from "./textureList";
-import { drawOnce, type IToolOptions, newCanvas, toolOf } from "./tools";
+import { drawOnce, type IToolOptions, newCanvas, reachOf, TOOLS, toolOf } from "./tools";
 
 const OPTIONS: IToolOptions = {
 	of: "bloom",
 	shade: 5,
 	texture: null,
 	size: 1,
+	tipShape: "round",
+	hardness: 1,
 	isLit: false,
 	mirror: "none",
 	wraps: false,
@@ -187,5 +189,31 @@ describe("a pixel picture in a document", () => {
 			throw new Error("No paint");
 		}
 		expect(packedPaint(paintOf(other, painted), colorIdsOf(other))[0].colors).toEqual(["glass"]);
+	});
+});
+
+describe("a brush's tip", () => {
+	it("paints just what its outline goes round, round or square, at every size", () => {
+		for (const tool of TOOLS.filter(
+			({ takes, dab }) => dab && takes.includes("tip") && takes.includes("ink"),
+		)) {
+			for (const shape of ["round", "square"] as const) {
+				for (const size of [1, 2, 3, 4, 9, 16]) {
+					const painted = new Set<string>();
+					const canvas = {
+						...newCanvas(newPaint(64, 64), drawPixels(newPixels(64, 64)), ["leaf"], {
+							...OPTIONS,
+							size,
+							tipShape: shape,
+							hardness: 1,
+						}),
+						ink: (x: number, y: number) => painted.add(`${x - 32},${y - 32}`),
+					};
+					tool.dab?.(canvas, 32, 32, 0, 1);
+					const reach = new Set(reachOf(tool, { size, shape }).map(String));
+					expect(painted, `${tool.id} ${shape} ${size}`).toEqual(reach);
+				}
+			}
+		}
 	});
 });

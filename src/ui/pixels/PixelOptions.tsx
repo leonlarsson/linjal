@@ -1,6 +1,6 @@
 import { leastPixelSize } from "#/doc/pixels/shape";
-import type { IToolOptions } from "#/doc/pixels/tools";
-import { MOST_SIZE, pixelToolOf, setSize, sizeOf, usePixelOptions } from "#/editor/pixels/options";
+import type { IBrushTip, IToolOptions } from "#/doc/pixels/tools";
+import { MOST_SIZE, pixelToolOf, setTip, tipOf, usePixelOptions } from "#/editor/pixels/options";
 import { newPixelSizeOf } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
 
@@ -22,6 +22,11 @@ const MIRRORS: { value: IToolOptions["mirror"]; label: string; name: string }[] 
 	{ value: "both", label: "All four ways", name: "Mirror: all four ways" },
 ];
 
+const TIPS: { value: IBrushTip["shape"]; label: string; name: string }[] = [
+	{ value: "round", label: "Round", name: "Tip: round" },
+	{ value: "square", label: "Square", name: "Tip: square" },
+];
+
 /** The settings of the pixel tool in hand, in the bar over the canvas. */
 export const PixelOptions = () => {
 	const options = usePixelOptions();
@@ -30,6 +35,8 @@ export const PixelOptions = () => {
 	const { shape } = usePicture();
 	const tool = pixelToolOf(options);
 	const takesInk = tool?.takes.includes("ink") ?? false;
+	const tip = tool && tipOf(options, tool);
+	const tipName = TIPS.find(({ value }) => value === tip?.shape)?.name ?? "Tip";
 	const mirrorName = MIRRORS.find(({ value }) => value === mirror)?.name ?? "Mirror";
 	return (
 		<>
@@ -45,15 +52,41 @@ export const PixelOptions = () => {
 				/>
 			)}
 
-			{tool?.takes.includes("size") && (
+			{tool && tip && tool.takes.includes("size") && (
 				<InlineNumber
 					label="Size"
-					value={sizeOf(options, tool)}
+					value={tip.size}
 					min={1}
 					max={MOST_SIZE}
 					width={84}
-					onChange={(size) => setSize(tool, size)}
+					onChange={(size) => setTip(tool, { size })}
 				/>
+			)}
+
+			{tool && tip && tool.takes.includes("tip") && (
+				<>
+					<Menu>
+						<MenuTrigger label={tipName}>{tipName}</MenuTrigger>
+
+						<MenuPopup>
+							<MenuRadioGroup value={tip.shape} onValueChange={(shape) => setTip(tool, { shape })}>
+								{TIPS.map(({ value, label }) => (
+									<MenuRadioItem key={value} value={value} label={label} />
+								))}
+							</MenuRadioGroup>
+						</MenuPopup>
+					</Menu>
+
+					<InlineNumber
+						label="Hardness"
+						value={Math.round(tip.hardness * 100)}
+						min={0}
+						max={100}
+						suffix="%"
+						width={116}
+						onChange={(hardness) => setTip(tool, { hardness: hardness / 100 })}
+					/>
+				</>
 			)}
 
 			{tool?.takes.includes("fill") && (

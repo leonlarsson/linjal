@@ -28,6 +28,8 @@ export interface ITool {
 	hint: string;
 	cursor: string;
 	onDown?: (pointer: IPointer) => void;
+	/** Whether a press that otherwise opens the canvas's menu is the tool's own. */
+	takesMenuPress?: (pointer: IPointer) => boolean;
 	/** Every pointer move, pressed or not. */
 	onMove?: (pointer: IPointer, isDown: boolean) => void;
 	onUp?: (pointer: IPointer) => void;
@@ -78,6 +80,12 @@ export interface IToolOverlay {
 	dots: TVec[];
 	/** Shapes pointed at somewhere other than the canvas (a row of the layers list), to outline. */
 	pointedIds: string[];
+	/** What a brush touches, outlined under the pointer pixel by pixel. */
+	brush: {
+		outline: [TVec, TVec][];
+		/** While its size and hardness are dragged: what it would paint, and both in words beside it. */
+		resizing: { cells: TVec[][]; words: string[] } | null;
+	} | null;
 	/** A cursor for the moment, over the tool's own: a resize arrow over a handle. */
 	cursor: string | null;
 	/**

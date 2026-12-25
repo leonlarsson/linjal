@@ -90,7 +90,8 @@ const TIMELINE_HINT =
 const SYMMETRY_HINT = `Symmetry repeats what you draw · ${formatForDisplay(SYMMETRY_KEY)}: off · `;
 
 /** What holds for every pixel tool, after what the one in hand does. */
-const PIXEL_HINT = "Alt+click: take a color · [ ]: size · Esc: back to vector";
+const PIXEL_HINT =
+	"Shift: straight line · Alt+click: take a color · Alt+right-drag: size and hardness";
 
 /** The line along the bottom: what the tool does, what's selected, the artboard and the zoom. */
 export const StatusBar = () => {

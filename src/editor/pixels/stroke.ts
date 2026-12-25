@@ -34,7 +34,7 @@ import { sceneShown } from "../shown";
 import { NO_SELECTION, useEditor } from "../store";
 import { notify } from "../toasts";
 
-import { PICK_ID, pickColor, pickTool, pixelOptions, pixelToolOf, sizeOf } from "./options";
+import { PICK_ID, pickColor, pickTool, pixelOptions, pixelToolOf, tipOf } from "./options";
 import {
 	layerInHand,
 	newPicture,
@@ -70,11 +70,20 @@ interface IStroke {
 	last: TSpot;
 	/** For what's drawn as one goes. */
 	goTo: ((x: number, y: number) => void) | null;
-	/** For what's drawn from where it began, again at every move: the paint without it. */
-	unpainted: IPaint | null;
+	/** For what's drawn as one goes: every place it came to, but for the end of a straight part. */
+	path: TSpot[];
+	/** With Shift: where the straight part from the last of the path ends for now. */
+	straightTo: TSpot | null;
+	/** With Shift pressed first: the end of the stroke before, which a click draws a line from. */
+	joinsFrom: TSpot | null;
+	/** The paint without this stroke, for what's drawn again at every move. */
+	unpainted: IPaint;
 }
 
 let stroke: IStroke | null = null;
+
+/** Where the last stroke drawn as one goes ended. */
+let lastEnd: { shapeId: string; spot: TSpot } | null = null;
 
 /** The box round two. */
 const around = (one: IPixelBox | null, other: IPixelBox | null): IPixelBox | null =>
@@ -162,7 +171,7 @@ export const pickAt = (at: TVec) => {
 	}
 };
 
-export const beginStroke = (at: TVec) => {
+export const beginStroke = (at: TVec, isStraight = false) => {
 	const state = useEditor.getState();
 	const options = pixelOptions();
 	if (options.toolId === PICK_ID) {
@@ -183,6 +192,7 @@ export const beginStroke = (at: TVec) => {
 	const shown = pictureOf(pixels);
 	const paint = copyOfPaint(paintOf(pixels, layer));
 	const { shade, texture, isLit, mirror, wraps, isFilled } = options;
+	const tip = tipOf(options, tool);
 	const toolOptions: IToolOptions = {
 		// One of another picture's own colors, say.
 		of: colorIds.includes(options.of) ? options.of : "leaf",
@@ -192,7 +202,9 @@ export const beginStroke = (at: TVec) => {
 		mirror,
 		wraps,
 		isFilled,
-		size: sizeOf(options, tool),
+		size: tip.size,
+		tipShape: tip.shape,
+		hardness: tip.hardness,
 		seed: Math.floor(Math.random() * 0x7fffffff),
 	};
 	const before = tool.sees === "layer" ? drawPixels(pixels, { layerId: layer.id }) : shown;
@@ -217,7 +229,10 @@ export const beginStroke = (at: TVec) => {
 		from,
 		last: from,
 		goTo: tool.dab ? strokeWith(tool, canvas) : null,
-		unpainted: tool.drag ? copyOfPaint(paint) : null,
+		path: [from],
+		straightTo: null,
+		joinsFrom: isStraight && lastEnd?.shapeId === shape.id ? lastEnd.spot : null,
+		unpainted: copyOfPaint(paint),
 	};
 	stroke.goTo?.(...from);
 	tool.press?.(canvas, ...from);
@@ -225,49 +240,85 @@ export const beginStroke = (at: TVec) => {
 	show(stroke);
 };
 
-/** With Shift: a square or a circle, or a line at a whole eighth of a turn. */
+/**
+ * With Shift: a square or a circle, or a line that comes out clean in pixels, which is level,
+ * upright, at 45° or two along for every one across.
+ */
 const straightened = ([ax, ay]: TSpot, [bx, by]: TSpot, isLine: boolean): TSpot => {
 	const [across, down] = [bx - ax, by - ay];
-	if (isLine && Math.abs(across) > Math.abs(down) * 2.4) {
-		return [bx, ay];
+	const long = Math.max(Math.abs(across), Math.abs(down));
+	const slope = long ? Math.min(Math.abs(across), Math.abs(down)) / long : 0;
+	const isFlat = Math.abs(across) > Math.abs(down);
+	const to = (x: number, y: number): TSpot => [
+		ax + (across < 0 ? -x : x),
+		ay + (down < 0 ? -y : y),
+	];
+	// Halfway between one of those and the next.
+	if (isLine && slope < 0.236) {
+		return isFlat ? to(long, 0) : to(0, long);
 	}
-	if (isLine && Math.abs(down) > Math.abs(across) * 2.4) {
-		return [ax, by];
+	if (isLine && slope < 0.721) {
+		// An odd length, so every step of it is two pixels.
+		const short = Math.floor(long / 2);
+		return isFlat ? to(short * 2 + 1, short) : to(short, short * 2 + 1);
 	}
-	const side = Math.max(Math.abs(across), Math.abs(down));
-	return [ax + (across < 0 ? -side : side), ay + (down < 0 ? -side : side)];
+	return to(long, long);
 };
+
+/** Draws the whole stroke again from the paint as it was. */
+const drawAgain = (now: IStroke, draw: (canvas: ICanvas) => void) => {
+	// Where the one before was has to be drawn again too, though this one may not reach it.
+	const undone = now.changed;
+	if (undone) {
+		restorePaint(now.paint, now.unpainted, undone);
+	}
+	now.canvas = newCanvas(now.paint, now.before, now.colorIds, now.options);
+	draw(now.canvas);
+	const drawn = now.canvas.takeChanged();
+	now.canvas.touch(around(undone, drawn));
+	show(now);
+	now.changed = drawn;
+};
+
+/** Draws what's drawn as one goes along other places, and can go on from the last of them. */
+const goAlong = (now: IStroke, path: readonly TSpot[]) =>
+	drawAgain(now, (canvas) => {
+		const goTo = strokeWith(now.tool, canvas);
+		for (const spot of path) {
+			goTo(...spot);
+		}
+		now.goTo = goTo;
+	});
 
 export const goOnWithStroke = (at: TVec, isStraight: boolean) => {
 	const now = stroke;
 	if (!now) {
 		return;
 	}
-	let spot = pixelUnder(now.shape, now.inverse, now.box, at);
-	if (now.tool.drag && isStraight) {
-		spot = straightened(now.from, spot, !["rectangle", "ellipse"].includes(now.tool.id));
-	}
-	if (spot[0] === now.last[0] && spot[1] === now.last[1]) {
+	const { tool, from, path } = now;
+	const under = pixelUnder(now.shape, now.inverse, now.box, at);
+	const isLine = !["rectangle", "ellipse"].includes(tool.id);
+	// A straight part of a stroke starts where Shift was pressed, and one goes on by hand from its end.
+	const start = (tool.dab && path.at(-1)) || from;
+	const spot = isStraight ? straightened(start, under, isLine) : under;
+	const isStraightStill = isStraight === (now.straightTo !== null);
+	if (spot[0] === now.last[0] && spot[1] === now.last[1] && (tool.drag || isStraightStill)) {
 		return;
 	}
 	now.last = spot;
-	now.goTo?.(...spot);
-	if (now.tool.drag && now.unpainted) {
-		// Where the one before was has to be drawn again too, though this one may not reach it.
-		const undone = now.changed;
-		if (undone) {
-			restorePaint(now.paint, now.unpainted, undone);
+	if (tool.drag) {
+		drawAgain(now, (canvas) => tool.drag?.(canvas, from, spot));
+	} else if (tool.dab && isStraight) {
+		now.straightTo = spot;
+		goAlong(now, [...path, spot]);
+	} else if (tool.dab) {
+		if (now.straightTo) {
+			path.push(now.straightTo);
+			now.straightTo = null;
 		}
-		now.canvas = newCanvas(now.paint, now.before, now.colorIds, now.options);
-		now.tool.drag(now.canvas, now.from, spot);
-		const drawn = now.canvas.takeChanged();
-		now.changed = drawn;
-		now.canvas.touch(around(undone, drawn));
-	}
-	const { changed } = now;
-	show(now);
-	if (now.tool.drag) {
-		now.changed = changed;
+		path.push(spot);
+		now.goTo?.(...spot);
+		show(now);
 	}
 };
 
@@ -287,6 +338,13 @@ export const endStroke = () => {
 	stroke = null;
 	if (!now) {
 		return;
+	}
+	if (now.tool.dab) {
+		if (now.joinsFrom && !now.straightTo && now.path.length === 1) {
+			// Shift and a click: a line from where the last stroke ended.
+			goAlong(now, [now.joinsFrom, now.from]);
+		}
+		lastEnd = { shapeId: now.shape.id, spot: now.last };
 	}
 	const state = useEditor.getState();
 	const { shape, layer, changed, paint, colorIds, picture } = now;
