@@ -1,5 +1,6 @@
 import { clamp } from "#/lib/math";
 
+import { finestScreenSize } from "./finishScreen";
 import {
 	freeIdIn,
 	type IItemList,
@@ -278,9 +279,27 @@ export const finishThrowOf = ({ kind }: TFinish) => KINDS[kind].throws;
 export const finishColorsOf = (finish: TFinish) =>
 	KINDS[finish.kind].colors.filter((one) => !one.isLeftOut?.(finish));
 
-/** What a finish is set by: those that only move something, where motion is set alone. */
-export const finishSettingsOf = ({ kind }: TFinish, showsMotion: boolean): TOwnSetting<TFinish>[] =>
-	kindOf(kind).settings.filter((one) => showsMotion || !one.isForMotion) as TOwnSetting<TFinish>[];
+/**
+ * What a finish is set by: those that only move something, where motion is set alone. On a picture
+ * of a size, a screen's rows start at the finest there can be on it.
+ */
+export const finishSettingsOf = (
+	finish: TFinish,
+	showsMotion: boolean,
+	pictureSize?: { width: number; height: number },
+): TOwnSetting<TFinish>[] => {
+	const all = kindOf(finish.kind).settings.filter((one) => showsMotion || !one.isForMotion);
+	const shown =
+		finish.kind === "screen" && pictureSize
+			? all.map((one) =>
+					one.type === "number" && one.path === "size"
+						? { ...one, min: Math.max(one.min, finestScreenSize(finish, pictureSize)) }
+						: one,
+				)
+			: all;
+	return shown as TOwnSetting<TFinish>[];
+};
+
 
 /** What a search finds the finishes by: their names and those of their settings. */
 export const FINISH_WORDS = FINISH_KINDS.flatMap((kind) => [

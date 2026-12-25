@@ -2,7 +2,7 @@ import { mixColors, parseColor, toHex } from "#/lib/color";
 import { clamp, type IBounds, invert, lerp, multiply, type TMatrix } from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem } from "./displayList";
-import { boxPath, filled, type IFinishSheet, laid, sheetCut } from "./finishParts";
+import { boxPath, filled, type IFinishSheet, laid, sheetCut, unitOf } from "./finishParts";
 import type { TPath } from "./path";
 import { lightOfPicture } from "./pictureLight";
 import type { TFinish } from "./schema";
@@ -29,8 +29,8 @@ import {
 
 type TScreen = Extract<TFinish, { kind: "screen" }>;
 
-/** The most strokes there are, lit or not: finer than that, rows are taken larger. */
-const MOST_STROKES = 60_000;
+/** The most strokes there are, lit or not: rows are no finer than that has room for. */
+const MOST_STROKES = 130_000;
 /** How many places the picture is read at for each row, down and as far across: fewer in fine rows. */
 const placesIn = (rows: number) => clamp(Math.round(240 / rows), 3, 4);
 /**
@@ -202,6 +202,26 @@ const colorOfRow = (seen: ArrayLike<number>, from: number, step: number, places:
 	return mean.map((value, k) => value + ways[k] * share);
 };
 
+/** How high a row is for no more strokes than there may be, in a box of this size. */
+const finestRow = (wide: number, tall: number, cellWidth: number, strokes: number) => {
+	// (wide / (row * cell) + 2) * (tall / row + 4) cells: what's past the edges is in it.
+	const most = MOST_STROKES / strokes - 8;
+	const [a, b] = [wide / cellWidth, tall];
+	const half = 4 * a + 2 * b;
+	return (half + Math.sqrt(half * half + 4 * most * a * b)) / (2 * most);
+};
+
+/** The finest rows a screen can have on a picture of this size, as its `size` says them. */
+export const finestScreenSize = (
+	finish: TScreen,
+	{ width, height }: { width: number; height: number },
+) =>
+	Math.ceil(
+		finestRow(width, height, finish.cellWidth, cellOf(finish).length) /
+			unitOf({ minX: 0, minY: 0, maxX: width, maxY: height }) -
+			1e-6,
+	);
+
 export const screened = (
 	groups: IDrawGroup[],
 	finish: TScreen,
@@ -211,10 +231,7 @@ export const screened = (
 	const [wide, tall] = [Math.max(box.maxX - box.minX, 1), Math.max(box.maxY - box.minY, 1)];
 	const strokes = cellOf(finish);
 	const { cellWidth, stagger, swell } = finish;
-	const size = finish.size * unit;
-	const wanted = (wide / (size * cellWidth) + 2) * (tall / size + 4) * strokes.length;
-	const larger = Math.max(Math.sqrt(wanted / MOST_STROKES), 1);
-	const row = size * (Math.ceil(larger * 4 - 1e-6) / 4);
+	const row = Math.max(finish.size * unit, finestRow(wide, tall, cellWidth, strokes.length));
 	const cell = row * cellWidth;
 	// From the middle, a row and a cell past every edge.
 	const rows = Math.ceil(tall / row / 2) * 2 + 2;

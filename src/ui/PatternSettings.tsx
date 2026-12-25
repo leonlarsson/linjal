@@ -1986,6 +1986,7 @@ interface IFinishesProps {
 /** The finishes in the order they're laid on, the settings of the one picked, and the lamps there are. */
 const FinishRows = ({
 	settings,
+	pictureSize,
 	swatches,
 	isAnimate = false,
 	places,
@@ -2051,7 +2052,7 @@ const FinishRows = ({
 											name={finishNameOf(finish)}
 											path="finishes"
 											item={picked}
-											settings={finishSettingsOf(picked, isAnimate)}
+											settings={finishSettingsOf(picked, isAnimate, pictureSize)}
 											keyOf={keyOf}
 											onChange={(next) => put(withItem(finishes, next))}
 										/>

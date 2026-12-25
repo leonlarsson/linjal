@@ -725,7 +725,7 @@ export const ScreenFinishStrokeSchema = z.object({
 export const ScreenFinishSchema = FinishIdSchema.extend({
 	kind: z.literal("screen"),
 	/** How high a row is. */
-	size: z.number().min(5).max(200).default(18),
+	size: z.number().min(5).max(200).default(13),
 	/** Strokes of red, green and blue that make every color between them, or of one color alone. */
 	tube: z.enum(["color", "mono"]).default("color"),
 	/** What one color alone is. */

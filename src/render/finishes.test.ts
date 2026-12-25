@@ -5,6 +5,7 @@ import { buildDisplayList, type IDisplayList, type IDrawGroup } from "#/doc/disp
 import { withFinishes } from "#/doc/finishes";
 import { FINISH_LOOKS } from "#/doc/finishLooks";
 import { filled, type IFinishSheet, laid } from "#/doc/finishParts";
+import { finestScreenSize } from "#/doc/finishScreen";
 import {
 	finishColorsOf,
 	finishListOf,
@@ -131,7 +132,7 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		"5e037244ca3ae415",
 		{ kind: "dots", colors: PALE },
 	],
-	["screen", { kind: "screen" }, "dd62676ab15f132b"],
+	["screen", { kind: "screen" }, "905876dcb71131c4"],
 	[
 		"screen of one color",
 		{ kind: "screen", tube: "mono", size: 12, stagger: 1 },
@@ -146,12 +147,12 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 				{ id: "s2", color: "#3d8aff", x: 0.7, drop: 0.3, strength: 0.6 },
 			],
 		},
-		"22b2ccfd05d3b45a",
+		"c565b68b0ecdcf69",
 	],
 	[
 		"screen of cells on dark paper",
 		{ kind: "screen" },
-		"fda965ff15c00054",
+		"a0b9e2b59df4e0e8",
 		{ kind: "squares", colors: DARK },
 	],
 	["glow over a pale picture", { kind: "glow" }, "97b8adbad315a7c8", { colors: PALE }],
@@ -490,6 +491,31 @@ describe("finishes", () => {
 			expect(marks).toBeGreaterThan(0);
 			// Each has at most three layers.
 			expect(marks).toBeLessThan(200_000);
+		}
+	});
+
+	test("a finer screen has finer rows, down to the finest there can be", () => {
+		const rowOf = (size: number, more: object = {}) => {
+			const finish = finishOf("screen", { size, fringeDrop: 0, ...more });
+			const [strokes] = listOfPicture(pictureOf([finish])).groups.filter(({ shapeId }) =>
+				shapeId.endsWith("-strokes"),
+			);
+			const ys = strokes.items.flatMap(({ path: [mark] }) =>
+				mark[0] === "D" ? Array.from(mark[3]).filter((_, i) => i % 2 === 1) : [],
+			);
+			const rows = [...new Set(ys)].sort((a, b) => a - b);
+			return (rows[rows.length - 1] - rows[0]) / (rows.length - 1);
+		};
+		const unit = rowOf(40) / 40;
+		for (const more of [{}, { tube: "mono", cellWidth: 0.2 }]) {
+			const finish = finishOf("screen", more) as Extract<TFinish, { kind: "screen" }>;
+			const finest = finestScreenSize(finish, { width: 1920, height: 1080 });
+			expect(finest).toBeLessThan(13);
+			const rows = [finest, finest + 1, 15, 17, 18, 24].map((size) => rowOf(size, more) / unit);
+			for (const [i, size] of [finest, finest + 1, 15, 17, 18, 24].entries()) {
+				expect(rows[i]).toBeCloseTo(size, 1);
+			}
+			expect(rowOf(finest - 3, more) / unit).toBeGreaterThan(finest - 1.01);
 		}
 	});
 
