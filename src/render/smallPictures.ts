@@ -6,7 +6,14 @@ import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 
 import { bitmapFrom, renderToCanvas } from "./drawCanvas";
 import { type IFrameWork, type IMadeFrame, makeFrame } from "./patternFrame";
-import { type IPiece, type IPieceWork, makePiece } from "./patternPieces";
+import {
+	type IPiece,
+	type IPieceWork,
+	type ITrack,
+	type ITrackWork,
+	makePiece,
+	makeTrack,
+} from "./patternPieces";
 import { type IPrintWindow, makePlate, makePrintWindow } from "./platePicture";
 import { drawVariation, type IVariationPicture } from "./variationPicture";
 import type { IPoolReply, IPoolRequest } from "./workerPool";
@@ -83,7 +90,8 @@ export type TPictureWork =
 	| IPlateWork
 	| IPrintWindowWork
 	| IFrameWork
-	| IPieceWork;
+	| IPieceWork
+	| ITrackWork;
 
 export const makeVariation = ({ picture, width }: IVariationWork): Promise<IVariationPicture> =>
 	drawVariation(picture, width);
@@ -131,7 +139,14 @@ export const makeSwatch = ({ options, scale }: ISwatchWork): Promise<ImageBitmap
 	return bitmapFrom(renderToCanvas(list, scale));
 };
 
-type TMadePicture = IVariationPicture | Blob | ImageBitmap | ImageBitmap[] | IMadeFrame | IPiece;
+type TMadePicture =
+	| IVariationPicture
+	| Blob
+	| ImageBitmap
+	| ImageBitmap[]
+	| IMadeFrame
+	| IPiece
+	| ITrack;
 
 /** Makes one, and says which parts of it are handed to the page instead of copied. */
 const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]> => {
@@ -169,6 +184,10 @@ const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]>
 		case "piece": {
 			const piece = await makePiece(work);
 			return [piece, [piece.image]];
+		}
+		case "track": {
+			const track = await makeTrack(work);
+			return [track, track.image ? [track.image] : []];
 		}
 	}
 };

@@ -63,20 +63,22 @@ import {
 import { polygonPath, rectPath, type TPath, transformPath } from "./path";
 import { withPatternsAt } from "./patternMotion";
 import { makePattern } from "./patterns";
+import { isPlainLines, walkPlainLines } from "./plainLines";
 import { atRest, poseBackground, poseGroup, poseShape, tracksOfShape } from "./pose";
-import type {
-	TBackground,
-	TBlend,
-	TDoc,
-	TEdge,
-	TFinishSheet,
-	TFollow,
-	TGroup,
-	TPaint,
-	TPoint,
-	TShape,
-	TTrail,
-	TTransform,
+import {
+	PILL_STRETCH,
+	type TBackground,
+	type TBlend,
+	type TDoc,
+	type TEdge,
+	type TFinishSheet,
+	type TFollow,
+	type TGroup,
+	type TPaint,
+	type TPoint,
+	type TShape,
+	type TTrail,
+	type TTransform,
 } from "./schema";
 import { looseStampSpots, stampMatrix, stampSpots } from "./stamps";
 import { measurePath, outlineAlong, sizedCurves, type TMeasuredPath } from "./textOnPath";
@@ -89,7 +91,7 @@ import {
 	polygonsOfSurface,
 	topologyOf,
 } from "./topology";
-import { profiledOutline } from "./widthProfile";
+import { plainLinesOutline, profiledOutline } from "./widthProfile";
 
 /**
  * The display list: a document at one moment, as plain things to draw. This is the only place
@@ -855,7 +857,10 @@ const poseGroups = (doc: TDoc, time: number, shapes: IPosedShape[]) => {
 		let middle: TVec = [0, 0];
 		const isMoved =
 			!isAtRest(group.transform) ||
-			tracksOfShape(doc, group.id).some((track) => track.property !== "opacity");
+			// A pattern's own settings make its shapes again, and move the group nowhere.
+			tracksOfShape(doc, group.id).some(
+				({ property }) => property !== "opacity" && !property.startsWith("pattern."),
+			);
 		if (asOne.length > 0 || isMoved) {
 			const corners: TVec[] = [];
 			for (const posed of shapes) {
@@ -943,9 +948,9 @@ export const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: numbe
 		} else if (segment[0] === "O") {
 			include(segment[1], segment[2], segment[3]);
 		} else if (segment[0] === "D") {
-			const [, outline, size, spots] = segment;
+			const [, outline, size, spots, height = size] = segment;
 			// A square's corners are farther out than its sides, however it's turned.
-			const radius = (size / 2) * (outline === "square" ? Math.SQRT2 : 1);
+			const radius = (Math.max(size, height) / 2) * (outline === "square" ? Math.SQRT2 : 1);
 			for (let i = 0; i < spots.length; i += 2) {
 				include(spots[i], spots[i + 1], radius);
 			}
@@ -1022,33 +1027,47 @@ const maskPathOf = (mask: IPosedShape): TPath => {
 };
 
 /** The box around a shape's points and curve handles, in its own space. */
-export const localBoundsOf = (shape: Pick<TShape, "points" | "edges">): IBounds => {
-	const box = { ...EMPTY_BOUNDS };
+export const localBoundsOf = (
+	shape: Pick<TShape, "points" | "edges">,
+	isPlain = false,
+): IBounds => {
+	const { points, edges } = shape;
+	let { minX, minY, maxX, maxY } = EMPTY_BOUNDS;
 	const take = (x: number, y: number) => {
-		box.minX = Math.min(box.minX, x);
-		box.minY = Math.min(box.minY, y);
-		box.maxX = Math.max(box.maxX, x);
-		box.maxY = Math.max(box.maxY, y);
+		minX = Math.min(minX, x);
+		minY = Math.min(minY, y);
+		maxX = Math.max(maxX, x);
+		maxY = Math.max(maxY, y);
 	};
-	for (const point of shape.points) {
+	for (const point of points) {
 		take(point.x, point.y);
 	}
-	let pointById: Map<string, TPoint> | null = null;
-	for (const { a: from, b: to, handleA, handleB } of shape.edges) {
-		if (!handleA && !handleB) {
-			continue;
-		}
-		pointById ??= new Map(shape.points.map((point) => [point.id, point]));
-		const a = pointById.get(from);
-		const b = pointById.get(to);
+	const takeHandles = (
+		{ handleA, handleB }: TEdge,
+		a: TPoint | undefined,
+		b: TPoint | undefined,
+	) => {
 		if (a && handleA) {
 			take(a.x + handleA[0] / 1.5, a.y + handleA[1] / 1.5);
 		}
 		if (b && handleB) {
 			take(b.x + handleB[0] / 1.5, b.y + handleB[1] / 1.5);
 		}
+	};
+	if (isPlain) {
+		walkPlainLines(shape, (_curve, edge, from) => {
+			takeHandles(edges[edge], points[from], points[from + 1]);
+		});
+		return { minX, minY, maxX, maxY };
 	}
-	return box;
+	let pointById: Map<string, TPoint> | null = null;
+	for (const edge of edges) {
+		if (edge.handleA || edge.handleB) {
+			pointById ??= new Map(points.map((point) => [point.id, point]));
+			takeHandles(edge, pointById.get(edge.a), pointById.get(edge.b));
+		}
+	}
+	return { minX, minY, maxX, maxY };
 };
 
 /**
@@ -1059,6 +1078,8 @@ interface IOutline extends Pick<TShape, "points" | "cornerRadius"> {
 	topology: ITopology;
 	index: IShapeIndex;
 	box?: IBounds;
+	/** Whether it's plain lines (`isPlainLines()`), gone over without looking its points up. */
+	isPlain?: boolean;
 	sharesSides?: boolean;
 	/** All its surfaces as one path, for a fill that's one across them. */
 	together?: TPath;
@@ -1122,11 +1143,14 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 		return number;
 	};
 	for (let i = 0; i < edges.length; i++) {
-		const a = pointById.get(edges[i].a);
+		// Most set off from where the one before ended, which needn't be looked up again.
+		const isNext = i > 0 && edges[i].a === edges[i - 1].b && ends[i * 2 - 1] >= 0;
+		const a = isNext ? points[ends[i * 2 - 1]] : pointById.get(edges[i].a);
 		const b = pointById.get(edges[i].b);
 		if (a && b) {
-			ends[i * 2] = numberFor(a);
+			ends[i * 2] = isNext ? ends[i * 2 - 1] : numberFor(a);
 			ends[i * 2 + 1] = numberFor(b);
+			degrees[ends[i * 2]] += isNext ? 1 : 0;
 		}
 	}
 	// The edges at each point in the order they come, all in one run, a point's from `starts`.
@@ -1347,7 +1371,8 @@ const itemsOfShape = (
 	const items: IDrawItem[] = [];
 	const hue = shape.hueShift;
 	const outline = outlineOf(topology, shape);
-	outline.box ??= localBoundsOf(shape);
+	outline.isPlain ??= isPlainLines(shape);
+	outline.box ??= localBoundsOf(shape, outline.isPlain);
 	const shapeBox = outline.box;
 	if (isEmptyBounds(shapeBox)) {
 		return items;
@@ -1591,7 +1616,27 @@ const itemsOfShape = (
 	// Strokes: the shape's own, then edges with a colour or width of their own.
 	const stroke = shape.stroke;
 	const rows = rowsOf(shape);
-	if (rows) {
+	const fillLines = (path: TPath, color: string | null = null) => {
+		if (path.length === 0) {
+			return;
+		}
+		items.push({
+			path,
+			matrix: IDENTITY,
+			fill: {
+				paint: color
+					? { kind: "solid", color: tint(color, hue) }
+					: resolvePaint(stroke.paint, shapeBox, hue),
+				hasSeam: false,
+				isNonzero: true,
+			},
+		});
+	};
+	const isPlain = !rows && outline.isPlain && !reach && !index.corners;
+	const lines = isPlain ? taperedLinesOf(shape) : null;
+	if (lines) {
+		fillLines(lines);
+	} else if (rows) {
 		items.push({
 			path: rows,
 			matrix: IDENTITY,
@@ -1673,19 +1718,7 @@ const itemsOfShape = (
 								? { length: stroke.dashLength, gap: dashGap, offset: stroke.dashOffset }
 								: null,
 						);
-				if (path.length > 0) {
-					items.push({
-						path,
-						matrix: IDENTITY,
-						fill: {
-							paint: ownColor
-								? { kind: "solid", color: tint(ownColor, hue) }
-								: resolvePaint(stroke.paint, shapeBox, hue),
-							hasSeam: false,
-							isNonzero: true,
-						},
-					});
-				}
+				fillLines(path, ownColor);
 			}
 			if (even.length === 0) {
 				continue;
@@ -1716,18 +1749,24 @@ const itemsOfShape = (
 			degree.set(edge.b, (degree.get(edge.b) ?? 0) + 1);
 		}
 		const spots: number[] = [];
+		const height = dots.shape === "pill" ? dots.size * (dots.stretch ?? PILL_STRETCH) : dots.size;
 		for (const point of shape.points) {
 			const shows =
 				dots.placement === "everyPoint" ||
 				(dots.placement === "markedPoints" && point.isDot) ||
 				(dots.placement === "lineEnds" && (degree.get(point.id) ?? 0) <= 1);
-			if (shows && !isOutside([[point.x, point.y]], dots.size)) {
+			if (shows && !isOutside([[point.x, point.y]], Math.max(dots.size, height))) {
 				spots.push(point.x, point.y);
 			}
 		}
 		if (spots.length > 0) {
 			const outline = dots.shape === "ring" ? "circle" : dots.shape;
-			const path: TPath = [["D", outline, dots.size, Float64Array.from(spots)]];
+			const places = Float64Array.from(spots);
+			const path: TPath = [
+				outline === "pill"
+					? ["D", outline, dots.size, places, height]
+					: ["D", outline, dots.size, places],
+			];
 			const paint: TResolvedPaint = {
 				kind: "solid",
 				color: tint(dots.color ?? mainColorOf(stroke.paint), hue),
@@ -1983,6 +2022,8 @@ export const stampsOf = (scene: IScene, posed: IPosedShape): IStamped | null => 
 
 /** Fewer lines than this are drawn as any others are. */
 const FEWEST_ROWS = 24;
+/** This many are worth packing though none lies right under another. */
+const MANY_ROWS = 400;
 
 /**
  * Kept by the lines they're of: a moving picture hands on those that stay as they are, and what's
@@ -2016,12 +2057,12 @@ const rowsAt = (points: TShape["points"], edges: TEdge[], width: number): TPath 
 		rows[i * 3 + 1] = b.x;
 		rows[i * 3 + 2] = a.y;
 	}
-	return meets ? [["R", rows]] : null;
+	return meets || edges.length >= MANY_ROWS ? [["R", rows, meets]] : null;
 };
 
 /**
  * A shape that's nothing but level lines, each with two points of its own, some right under others
- * as pixel art's rows are: where each starts, ends and lies, in one array, or null for any other
+ * as pixel art's rows are, or very many of them: where each starts, ends and lies, in one array, or null for any other
  * shape. A moving picture keeps every frame it has made, and tens of thousands of lines weigh a
  * tenth as much so.
  */
@@ -2046,6 +2087,21 @@ const rowsOf = ({ points, edges, stroke }: TShape): TPath | null => {
 	const path = rowsAt(points, edges, stroke.width);
 	keptRows.set(edges, { points, width: stroke.width, path });
 	return path;
+};
+
+/** The outline of plain lines whose points say how wide they are, drawn whole and all alike, or null. */
+const taperedLinesOf = (shape: TShape): TPath | null => {
+	const { edges, stroke } = shape;
+	return stroke.enabled &&
+		stroke.width > 0 &&
+		stroke.trimStart <= 0 &&
+		stroke.trimEnd >= 1 &&
+		stroke.dashLength <= 0 &&
+		stroke.widthProfile.length === 0 &&
+		!stroke.hasCurvedOutline &&
+		edges.every(({ isHidden, color, width }) => !isHidden && color === null && width === null)
+		? plainLinesOutline(shape, stroke)
+		: null;
 };
 
 /** A finishing sheet where it is now: its box, and what its finishes have to know of the picture. */

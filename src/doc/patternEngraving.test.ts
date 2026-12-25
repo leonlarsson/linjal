@@ -4,7 +4,16 @@ import { patternFromLink, patternToLink } from "#/editor/patternLink";
 import { TAU } from "#/lib/math";
 
 import { tubeForm } from "./patternEngravingForms";
-import { knotsOf, PER_KNOT, widthAt } from "./patternEngravingLines";
+import {
+	cutAlong,
+	type ILine,
+	type IStops,
+	newInk,
+	PER_KNOT,
+	printCut,
+	type TWaver,
+	widthAt,
+} from "./patternEngravingLines";
 import {
 	hasSky,
 	newForm,
@@ -82,6 +91,14 @@ const inkIn = (settings: TSettings) => {
 
 describe("an engraved line", () => {
 	const hatch = { spacing: 8, weight: 0.5, startsAt: 0, breaksOver: 0.01 };
+	/** What's printed of a line cut through places: the knots of each stretch of it. */
+	const printed = (line: ILine, stops: IStops, longest: number) => {
+		const ink = newInk();
+		cutAlong(line, (cut) => printCut(ink, cut, stops, { spacing: 8, longest }));
+		return Array.from({ length: ink.lines }, (_, i) =>
+			Array.from(ink.knots.slice(ink.ends[i - 1] ?? 0, ink.ends[i])),
+		);
+	};
 
 	it("gives its ink to its neighbors as lines crowd, so nothing jumps", () => {
 		const inkAt = (apart: number) => {
@@ -104,20 +121,20 @@ describe("an engraved line", () => {
 
 	it("is cut right at the edge of what's before it", () => {
 		const cut = { xs: [0, 10, 20, 30], ys: [0, 0, 0, 0], widths: [2, 2, 2, 2] };
-		const runs = knotsOf(cut, { hides: (x) => x - 17 }, { spacing: 8, longest: 100 });
+		const runs = printed(cut, { hides: (x) => x - 17 }, 100);
 		expect(runs).toHaveLength(1);
 		expect(runs[0][runs[0].length - PER_KNOT]).toBeCloseTo(17, 1);
 	});
 
 	it("is moved by the hand only where it shows, so a steep edge doesn't swallow it", () => {
 		const cut = { xs: [0, 10, 20, 30], ys: [0, 0, 0, 0], widths: [2, 2, 2, 2] };
-		const waver = ({ ys }: { ys: number[] }) => {
-			ys.forEach((y, i) => {
-				ys[i] = y + 1;
-			});
+		const waver: TWaver = (_xs, ys, _widths, count) => {
+			for (let i = 0; i < count; i++) {
+				ys[i] += 1;
+			}
 		};
 		const stops = { hides: (_: number, y: number) => Math.abs(y) - 0.5, waver };
-		const [run] = knotsOf(cut, stops, { spacing: 8, longest: 100 });
+		const [run] = printed(cut, stops, 100);
 		expect([run[0], run[run.length - PER_KNOT]]).toEqual([0, 30]);
 		expect(run[1]).toBe(1);
 	});
@@ -128,7 +145,7 @@ describe("an engraved line", () => {
 		for (const seed of [0, 1, 2, 3]) {
 			const widths = xs.map((x) => 2.5 + 1.5 * Math.sin(x / 31 + seed * 1.7));
 			const cut = { xs: [...xs], ys: xs.map(heightAt), widths };
-			const [run] = knotsOf(cut, {}, { spacing: 8, longest: 96 });
+			const [run] = printed(cut, {}, 96);
 			for (let k = PER_KNOT; k < run.length; k += PER_KNOT) {
 				const [ax, ay, hx, hy] = run.slice(k - PER_KNOT, k);
 				const [bx, by, , , gx, gy] = run.slice(k, k + PER_KNOT);
@@ -328,6 +345,47 @@ describe("Engraving", () => {
 		expect(thrown.engraving.forms).toEqual(engraving.forms);
 		const dealt = [1, 2, 3].map((seed) => withEngravingDealt({ ...settings, seed }));
 		expect(new Set(dealt.map(({ engraving: { forms } }) => JSON.stringify(forms))).size).toBe(3);
+	});
+
+	it("draws a moment the same whatever was drawn before it", () => {
+		const moments = [0, 0.3, 0.31, 0.8];
+		const at = (variant: string, flowShift: number) => drawn({ ...inStyle(variant), flowShift });
+		// So many pictures in turn that nothing kept of one is still there when it comes round.
+		const alone = new Map<string, string>();
+		for (const moment of moments) {
+			for (const style of STYLES) {
+				alone.set(`${style} ${moment}`, at(style, moment));
+			}
+		}
+		for (const style of STYLES) {
+			for (const moment of [0, 0.3, 0.31, 0.31, 0.8, 0, 0.8, 0.31]) {
+				expect(at(style, moment) === alone.get(`${style} ${moment}`), `${style} ${moment}`).toBe(
+					true,
+				);
+			}
+		}
+		// Eighty-odd pictures, which a busy computer needs longer for than a test usually has.
+	}, 30_000);
+
+	it("draws lines as wide as a stroke can be, and no wider, in the largest pictures", () => {
+		const box = { minX: 0, minY: 0, maxX: 8192, maxY: 5000 };
+		const { shapes } = makePattern({ ...inStyle("clouds"), size: 300, box });
+		expect(Math.max(...shapes.map(({ stroke }) => stroke.width))).toBe(200);
+	});
+
+	it("has its lines once, and the same ones in other colors", () => {
+		const settings = { ...inStyle("rings"), box: BOX };
+		const [ground, ink, ...others] = settings.colors;
+		const [plain, tinted] = [
+			makePattern(settings),
+			makePattern({ ...settings, colors: [ground, "#123456", ...others] }),
+		].map(({ shapes }) => shapes.filter(({ edges }) => edges.length > 100));
+		expect(ink).not.toBe("#123456");
+		expect(plain.length).toBeGreaterThan(0);
+		plain.forEach(({ points, edges }, i) => {
+			expect(tinted[i].points).toBe(points);
+			expect(tinted[i].edges).toBe(edges);
+		});
 	});
 
 	it("has clouds, not cloth, where there's a sky", () => {
