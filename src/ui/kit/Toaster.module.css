@@ -1,6 +1,7 @@
 .viewport {
 	position: fixed;
-	bottom: 40px;
+	/* Over whatever strip the page has along its bottom (the TourCard's, on a phone). */
+	bottom: calc(max(var(--strip-height, 0px), 28px) + 12px);
 	left: 50%;
 	z-index: var(--z-toast);
 	width: min(340px, calc(100vw - 32px));
