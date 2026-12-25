@@ -17,6 +17,12 @@ export interface IPointer {
 	button: number;
 	/** 2 for a double click. */
 	clickCount: number;
+	/** How hard a pen is pressed, from 0 to 1; not there for a mouse or a finger, which say nothing of it. */
+	pressure?: number;
+	/** It's the end of a pen that rubs out. */
+	isEraser?: boolean;
+	/** Where it was since the last move, when it went there faster than the page is told. */
+	passed?: { doc: TVec; pressure?: number }[];
 }
 
 export interface ITool {

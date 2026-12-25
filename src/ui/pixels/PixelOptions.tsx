@@ -19,6 +19,7 @@ import {
 	InlineNumber,
 	LabeledSwitch,
 	Menu,
+	MenuCheckboxItem,
 	MenuPopup,
 	MenuRadioGroup,
 	MenuRadioItem,
@@ -121,7 +122,7 @@ const SelectOptions = ({ shape }: { shape: TPixelShape | null }) => {
 /** The settings of the pixel tool in hand, in the bar over the canvas. */
 export const PixelOptions = () => {
 	const options = usePixelOptions();
-	const { set, isFilled, isLit, mirror, wraps, pixelSize, texture } = options;
+	const { set, isFilled, isLit, mirror, wraps, pixelSize, texture, hasPen, penChanges } = options;
 	const doc = useEditor((s) => s.doc);
 	const { shape } = usePicture();
 	const tool = pixelToolOf(options);
@@ -180,6 +181,31 @@ export const PixelOptions = () => {
 						onChange={(hardness) => setTip(tool, { hardness: hardness / 100 })}
 					/>
 				</>
+			)}
+
+			{hasPen && tool?.dab && tool.takes.includes("size") && (
+				<Menu>
+					<MenuTrigger label="Pen pressure">Pen pressure</MenuTrigger>
+
+					<MenuPopup>
+						{penChanges.map(({ id, changes, enabled }) => (
+							<MenuCheckboxItem
+								key={id}
+								label={changes === "size" ? "Sets size" : "Sets hardness"}
+								checked={enabled}
+								disabled={changes === "hardness" && !tool.takes.includes("tip")}
+								keepOpen
+								onCheckedChange={(next) =>
+									set({
+										penChanges: penChanges.map((one) =>
+											one.id === id ? { ...one, enabled: next } : one,
+										),
+									})
+								}
+							/>
+						))}
+					</MenuPopup>
+				</Menu>
 			)}
 
 			{tool?.takes.includes("fill") && (

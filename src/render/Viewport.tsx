@@ -159,6 +159,9 @@ const drawCheckerboard = (
 	ctx.restore();
 };
 
+/** The bit of `buttons` that a pen's other end sets. */
+const PEN_ERASER = 32;
+
 /** How far apart two taps of a finger still count as one spot, in px. */
 const TAP_REACH = 28;
 
@@ -191,6 +194,8 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		pending: { pointer: IPointer; timer: number } | null;
 		/** After a pinch, until every finger is off: what's left of it isn't a tool's drag. */
 		isAfterPinch: boolean;
+		/** A pen has been used: among pixels it draws from then on, and a finger moves the view. */
+		hasPen: boolean;
 	}>({
 		isDown: false,
 		pan: null,
@@ -199,6 +204,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		pinch: null,
 		pending: null,
 		isAfterPinch: false,
+		hasPen: false,
 	});
 
 	// Set up before the page is first painted, and drawn then too, so the canvas never shows a
@@ -537,7 +543,25 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			mod: event.ctrlKey || event.metaKey,
 			button: event.button,
 			clickCount,
+			...(event.pointerType === "pen" && {
+				pressure: event.pressure,
+				isEraser: (event.buttons & PEN_ERASER) !== 0,
+			}),
 		};
+	};
+
+	/** The places a pointer was at between this move and the last: a pen says far more than one a frame. */
+	const passedOf = (event: ReactPointerEvent<HTMLCanvasElement>): IPointer["passed"] => {
+		const all = event.nativeEvent.getCoalescedEvents?.() ?? [];
+		if (all.length < 2) {
+			return undefined;
+		}
+		const box = event.currentTarget.getBoundingClientRect();
+		const { view } = useEditor.getState();
+		return all.slice(0, -1).map((one) => ({
+			doc: toDoc(view, [one.clientX - box.left, one.clientY - box.top]),
+			...(event.pointerType === "pen" && { pressure: one.pressure }),
+		}));
 	};
 
 	/** Tells the tool of a finger's press that was held back. */
@@ -564,8 +588,12 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		if (event.button === 2 && !isToolsOwn) {
 			return;
 		}
-		event.currentTarget.setPointerCapture(event.pointerId);
 		const isTouch = event.pointerType === "touch";
+		if (isTouch && gesture.current.hasPen && gesture.current.isDown && state.tool === "pixels") {
+			// The hand that holds the pen, resting on the glass: it's no gesture.
+			return;
+		}
+		event.currentTarget.setPointerCapture(event.pointerId);
 		if (isTouch) {
 			const touched = gesture.current;
 			const box = event.currentTarget.getBoundingClientRect();
@@ -631,6 +659,13 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			}
 			return;
 		}
+		if (event.pointerType === "pen") {
+			now.hasPen = true;
+		}
+		if (isTouch && now.hasPen && state.tool === "pixels") {
+			now.pan = { from: pointer.screen, view: state.view };
+			return;
+		}
 		if (isTouch) {
 			// Held back a moment: a second finger landing makes it a pinch, not a press.
 			now.pending = {
@@ -692,7 +727,11 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			return;
 		}
 		if (!viewing.current) {
-			toolOf(state.tool).onMove?.(pointer, now.isDown);
+			const isResting = event.pointerType === "touch" && now.hasPen && state.tool === "pixels";
+			if (!isResting) {
+				const passed = now.isDown ? passedOf(event) : undefined;
+				toolOf(state.tool).onMove?.({ ...pointer, passed }, now.isDown);
+			}
 		}
 	};
 
@@ -703,6 +742,10 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			if (now.pinch || now.isAfterPinch) {
 				now.pinch = now.touches.size >= 2 ? now.pinch : null;
 				now.isAfterPinch = now.touches.size > 0;
+				return;
+			}
+			if (now.hasPen && useEditor.getState().tool === "pixels") {
+				now.pan = null;
 				return;
 			}
 			// A tap: the press and the lift, one after the other.

@@ -7,6 +7,7 @@ import {
 	type IPixelTool,
 	type IToolOptions,
 	TOOLS,
+	type TPenTip,
 	toolOf,
 } from "#/doc/pixels/tools";
 import { APP_NAME } from "#/lib/app";
@@ -54,6 +55,16 @@ export interface IBlockInHand {
 	isFlipped: boolean;
 }
 
+/** One thing a pen changes as it draws: by how hard it's pressed, the tip's size or its hardness. */
+export interface IPenChange {
+	id: string;
+	by: "pressure";
+	changes: "size" | "hardness";
+	enabled: boolean;
+	/** What's left of it at the lightest touch, as a share. */
+	least: number;
+}
+
 export interface IPixelOptions extends TKeptOptions {
 	/** Whether this browser shows the pixel tools: once their own address was opened in it. */
 	isOffered: boolean;
@@ -79,6 +90,9 @@ export interface IPixelOptions extends TKeptOptions {
 	selectKind: TSelectKind;
 	/** Whether a color is selected wherever it is, and not only where it hangs together. */
 	selectsAnywhere: boolean;
+	/** A pen has been used here, so what it changes is offered. */
+	hasPen: boolean;
+	penChanges: IPenChange[];
 	/** The blocks picked in the picture in hand. */
 	pickedBlockIds: string[];
 	set: (options: Partial<IPixelOptions>) => void;
@@ -106,6 +120,11 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 		blockSpacing: 1,
 		selectKind: "box",
 		selectsAnywhere: false,
+		hasPen: false,
+		penChanges: [
+			{ id: "size", by: "pressure", changes: "size", enabled: true, least: 0.1 },
+			{ id: "hardness", by: "pressure", changes: "hardness", enabled: false, least: 0 },
+		],
 		pickedBlockIds: [],
 		set: (options) => set(options),
 	})),
@@ -139,6 +158,25 @@ export const tipOf = (
 	{ tips }: Pick<IPixelOptions, "tips">,
 	{ id, size = 1, hardness = 1 }: Pick<IPixelTool, "id" | "size" | "hardness">,
 ): IBrushTip => ({ size, hardness, shape: "round", ...tips[id] });
+
+/** A tip as a pen pressed this hard has it; nothing for a mouse, which has it as it's set. */
+export const penTip = (
+	{ penChanges }: Pick<IPixelOptions, "penChanges">,
+	{ size, hardness }: TPenTip,
+	pressure: number | undefined,
+): TPenTip | undefined => {
+	if (pressure === undefined) {
+		return undefined;
+	}
+	const share = (changes: IPenChange["changes"]) =>
+		penChanges
+			.filter((one) => one.enabled && one.changes === changes)
+			.reduce((all, { least }) => all * (least + (1 - least) * Math.min(pressure * 1.1, 1)), 1);
+	return {
+		size: Math.max(1, Math.round(size * share("size"))),
+		hardness: hardness * share("hardness"),
+	};
+};
 
 /** The largest a tool can be. */
 export const MOST_SIZE = 128;

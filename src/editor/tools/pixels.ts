@@ -164,7 +164,7 @@ export const pixelsTool: ITool = {
 		if (isPicking) {
 			pickAt(pointer.doc);
 		} else {
-			beginStroke(pointer.doc, pointer.shift);
+			beginStroke(pointer);
 		}
 	},
 	onMove: (pointer, isDown) => {
@@ -195,7 +195,7 @@ export const pixelsTool: ITool = {
 		if (isDown && isPicking) {
 			pickAt(pointer.doc);
 		} else if (isDown) {
-			goOnWithStroke(pointer.doc, pointer.shift);
+			goOnWithStroke(pointer);
 		}
 		setOverlay({ hover: null, brush: brushAt(pointer.doc) });
 	},

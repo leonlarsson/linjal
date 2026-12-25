@@ -276,3 +276,45 @@ test("frames are added and drawn on one by one, play, and export one after anoth
 	await strip.getByRole("button", { name: "Delete frame" }).click();
 	await expect(strip).toHaveCount(0);
 });
+
+test("a pen pressed harder draws wider", async ({ page }) => {
+	await openPixels(page);
+	for (let i = 0; i < 9; i++) {
+		await page.keyboard.press("]");
+	}
+	const box = await page.locator("canvas").first().boundingBox();
+	const view = await read(page, (s) => s.view);
+	const client = await page.context().newCDPSession(page);
+	const send = (type: string, x: number, force: number) =>
+		client.send("Input.dispatchMouseEvent", {
+			type: type as "mouseMoved",
+			x: (box?.x ?? 0) + x * view.zoom + view.x,
+			y: (box?.y ?? 0) + 300 * view.zoom + view.y,
+			button: "left",
+			buttons: type === "mouseReleased" ? 0 : 1,
+			clickCount: 1,
+			pointerType: "pen",
+			force,
+		});
+	await send("mousePressed", 200, 0.05);
+	for (let i = 1; i <= 20; i++) {
+		await send("mouseMoved", 200 + i * 40, i / 20);
+	}
+	await send("mouseReleased", 1000, 0);
+	const pixels = await read(page, (s) => s.doc.shapes[0].pixels);
+	const tallAt = (x: number) =>
+		page.evaluate(
+			async ({ doc, x }) => {
+				const { pictureOf } = await import("/src/doc/pixels/draw.ts" as string);
+				const { at, width, height } = pictureOf(doc);
+				return Array.from({ length: height }, (_, y) => at[y * width + x]).filter(
+					(value) => value !== 0xffff,
+				).length;
+			},
+			{ doc: pixels, x },
+		);
+	const [light, hard] = [await tallAt(55), await tallAt(240)];
+	expect(light).toBeLessThan(4);
+	expect(hard).toBeGreaterThan(7);
+	await expect(page.getByRole("button", { name: "Pen pressure" })).toBeVisible();
+});

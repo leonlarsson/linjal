@@ -78,10 +78,12 @@ export const newCanvas = (
 	paint: IPaint,
 	before: IDrawnPixels,
 	colorIds: readonly string[],
-	options: IToolOptions,
+	given: IToolOptions,
 	/** Only what's in it changes. */
 	mask: IMask | null = null,
 ): ICanvas => {
+	// Its own: a pen changes the size as it goes.
+	const options = { ...given };
 	const { width, height } = paint;
 	const seen = new Uint8Array(width * height);
 	const texture = options.texture ? textureOf(options.texture) : undefined;
@@ -972,22 +974,42 @@ export const TOOL_GROUPS: readonly { id: TToolGroup; name: string }[] = [
 ];
 export const toolOf = (id: string) => TOOLS.find((tool) => tool.id === id);
 
+/** What a pen makes of a tip where it is: how hard it's pressed changes it along the stroke. */
+export type TPenTip = Pick<IBrushTip, "size" | "hardness">;
+
+type TGoTo = (x: number, y: number, pen?: TPenTip) => void;
+
 /** Dabs along a stroke, evenly apart however fast it goes. */
-const strokeOf = (tool: IPixelTool, canvas: ICanvas) => {
-	const gap = Math.max(1, canvas.options.size * (tool.gap ?? 0));
+const strokeOf = (tool: IPixelTool, canvas: ICanvas): TGoTo => {
+	const { options } = canvas;
 	let last: TSpot | null = null;
 	let gone = 0;
-	return (x: number, y: number) => {
+	return (x, y, pen) => {
+		const { size, hardness } = options;
+		const to = pen ?? { size, hardness };
+		/** The tip partway from how it was to how it is here. */
+		const tipAt = (share: number) => {
+			options.size = Math.max(1, Math.round(size + (to.size - size) * share));
+			options.hardness = hardness + (to.hardness - hardness) * share;
+		};
 		if (!last) {
+			tipAt(1);
 			tool.dab?.(canvas, x, y, 0, 1);
 			last = [x, y];
 			return;
 		}
 		const [fx, fy] = last;
 		const steps = Math.max(Math.abs(x - fx), Math.abs(y - fy));
+		if (steps === 0 && to.size > size && !tool.gap) {
+			// Pressed harder where it is.
+			tipAt(1);
+			tool.dab?.(canvas, x, y, 0, 1);
+			return;
+		}
 		for (let i = 1; i <= steps; i++) {
 			gone += 1;
-			if (gone >= gap) {
+			tipAt(i / steps);
+			if (gone >= Math.max(1, options.size * (tool.gap ?? 0))) {
 				gone = 0;
 				tool.dab?.(
 					canvas,
@@ -1006,7 +1028,7 @@ const strokeOf = (tool: IPixelTool, canvas: ICanvas) => {
  * A stroke one pixel wide: where the way turns by a pixel across and a pixel down, the corner between
  * the two is taken out again, so a line drawn by hand is never two thick.
  */
-const cleanStrokeOf = (canvas: ICanvas) => {
+const cleanStrokeOf = (canvas: ICanvas): TGoTo => {
 	const trail: { x: number; y: number; putBack: () => void }[] = [];
 	const dot = (x: number, y: number) => {
 		const last = trail.at(-1);
@@ -1029,7 +1051,7 @@ const cleanStrokeOf = (canvas: ICanvas) => {
 		trail.push({ x, y, putBack: canvas.hold(x, y) });
 		canvas.ink(x, y);
 	};
-	return (x: number, y: number) => {
+	return (x, y) => {
 		const last = trail.at(-1);
 		if (last) {
 			alongLine([last.x, last.y], [x, y], dot);

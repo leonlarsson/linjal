@@ -17,17 +17,20 @@ import {
 	type IToolOptions,
 	newCanvas,
 	strokeWith,
+	type TPenTip,
 	type TSpot,
+	toolOf,
 } from "#/doc/pixels/tools";
 import type { TShape } from "#/doc/schema";
 import { applyMatrix, type IBounds, invert, type TMatrix, type TVec } from "#/lib/math";
 
 import { sceneShown } from "../shown";
 import { NO_SELECTION, useEditor } from "../store";
+import type { IPointer } from "../tools/types";
 
 import { around, commitPixels, hideLive, showLive, withPaint } from "./live";
 import { selectedMask } from "./mask";
-import { PICK_ID, pickColor, pickTool, pixelOptions, pixelToolOf, tipOf } from "./options";
+import { PICK_ID, penTip, pickColor, pickTool, pixelOptions, pixelToolOf, tipOf } from "./options";
 import {
 	canChange,
 	frameInHand,
@@ -43,6 +46,12 @@ import {
  * the box each move changed is drawn again and shown (through the store's `preview`), so it's as
  * quick on a large picture as on a small one. The document changes once, when the pointer lets go.
  */
+interface IStep {
+	spot: TSpot;
+	/** The tip there, when a pen draws. */
+	pen?: TPenTip;
+}
+
 interface IStroke {
 	shape: TPixelShape;
 	/** The picture isn't in the document yet: this stroke makes it. */
@@ -65,11 +74,11 @@ interface IStroke {
 	from: TSpot;
 	last: TSpot;
 	/** For what's drawn as one goes. */
-	goTo: ((x: number, y: number) => void) | null;
+	goTo: ReturnType<typeof strokeWith> | null;
 	/** For what's drawn as one goes: every place it came to, but for the end of a straight part. */
-	path: TSpot[];
+	path: IStep[];
 	/** With Shift: where the straight part from the last of the path ends for now. */
-	straightTo: TSpot | null;
+	straightTo: IStep | null;
 	/** With Shift pressed first: the end of the stroke before, which a click draws a line from. */
 	joinsFrom: TSpot | null;
 	/** The paint without this stroke, for what's drawn again at every move. */
@@ -123,7 +132,10 @@ export const pickAt = (at: TVec) => {
 	}
 };
 
-export const beginStroke = (at: TVec, isStraight = false) => {
+/** What a stroke goes by of the pointer. */
+type TPlace = Pick<IPointer, "doc" | "shift" | "pressure" | "passed" | "isEraser">;
+
+export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: TPlace) => {
 	const state = useEditor.getState();
 	const options = pixelOptions();
 	if (options.toolId === PICK_ID) {
@@ -131,7 +143,7 @@ export const beginStroke = (at: TVec, isStraight = false) => {
 		pickTool(options.toolBeforePick);
 		return;
 	}
-	const tool = pixelToolOf(options);
+	const tool = isEraser ? toolOf("eraser") : pixelToolOf(options);
 	if (state.isPlaying) {
 		state.setPlaying(false);
 	}
@@ -169,6 +181,10 @@ export const beginStroke = (at: TVec, isStraight = false) => {
 	const inverse = invert(placeOf(shape));
 	const box = localBoundsOf(shape);
 	const from = pixelUnder(shape, inverse, box, at);
+	const pen = penTip(options, tip, pressure);
+	if (pen && !options.hasPen) {
+		options.set({ hasPen: true });
+	}
 	stroke = {
 		shape,
 		isNew: inHand === null,
@@ -186,12 +202,12 @@ export const beginStroke = (at: TVec, isStraight = false) => {
 		from,
 		last: from,
 		goTo: tool.dab ? strokeWith(tool, canvas) : null,
-		path: [from],
+		path: [{ spot: from, pen }],
 		straightTo: null,
 		joinsFrom: isStraight && lastEnd?.shapeId === shape.id ? lastEnd.spot : null,
 		unpainted: copyOfPaint(paint),
 	};
-	stroke.goTo?.(...from);
+	stroke.goTo?.(...from, pen);
 	tool.press?.(canvas, ...from);
 	tool.drag?.(canvas, from, from);
 	show(stroke);
@@ -238,43 +254,50 @@ const drawAgain = (now: IStroke, draw: (canvas: ICanvas) => void) => {
 };
 
 /** Draws what's drawn as one goes along other places, and can go on from the last of them. */
-const goAlong = (now: IStroke, path: readonly TSpot[]) =>
+const goAlong = (now: IStroke, path: readonly IStep[]) =>
 	drawAgain(now, (canvas) => {
 		const goTo = strokeWith(now.tool, canvas);
-		for (const spot of path) {
-			goTo(...spot);
+		for (const { spot, pen } of path) {
+			goTo(...spot, pen);
 		}
 		now.goTo = goTo;
 	});
 
-export const goOnWithStroke = (at: TVec, isStraight: boolean) => {
+export const goOnWithStroke = ({ doc, shift: isStraight, pressure, passed = [] }: TPlace) => {
 	const now = stroke;
 	if (!now) {
 		return;
 	}
 	const { tool, from, path } = now;
-	const under = pixelUnder(now.shape, now.inverse, now.box, at);
+	const spotAt = (at: TVec) => pixelUnder(now.shape, now.inverse, now.box, at);
+	const penAt = (hard: number | undefined) => penTip(pixelOptions(), now.options, hard);
+	const under = spotAt(doc);
+	const pen = penAt(pressure);
 	const isLine = !["rectangle", "ellipse"].includes(tool.id);
 	// A straight part of a stroke starts where Shift was pressed, and one goes on by hand from its end.
-	const start = (tool.dab && path.at(-1)) || from;
+	const start = (tool.dab && path.at(-1)?.spot) || from;
 	const spot = isStraight ? straightened(start, under, isLine) : under;
 	const isStraightStill = isStraight === (now.straightTo !== null);
-	if (spot[0] === now.last[0] && spot[1] === now.last[1] && (tool.drag || isStraightStill)) {
+	const isHere = spot[0] === now.last[0] && spot[1] === now.last[1];
+	if (isHere && (tool.drag || (isStraightStill && !pen))) {
 		return;
 	}
 	now.last = spot;
 	if (tool.drag) {
 		drawAgain(now, (canvas) => tool.drag?.(canvas, from, spot));
 	} else if (tool.dab && isStraight) {
-		now.straightTo = spot;
-		goAlong(now, [...path, spot]);
+		now.straightTo = { spot, pen };
+		goAlong(now, [...path, now.straightTo]);
 	} else if (tool.dab) {
 		if (now.straightTo) {
 			path.push(now.straightTo);
 			now.straightTo = null;
 		}
-		path.push(spot);
-		now.goTo?.(...spot);
+		const steps = passed.map((one) => ({ spot: spotAt(one.doc), pen: penAt(one.pressure) }));
+		for (const step of [...steps, { spot, pen }]) {
+			path.push(step);
+			now.goTo?.(...step.spot, step.pen);
+		}
 		show(now);
 	}
 };
@@ -299,7 +322,7 @@ export const endStroke = () => {
 	if (now.tool.dab) {
 		if (now.joinsFrom && !now.straightTo && now.path.length === 1) {
 			// Shift and a click: a line from where the last stroke ended.
-			goAlong(now, [now.joinsFrom, now.from]);
+			goAlong(now, [{ spot: now.joinsFrom }, { spot: now.from }]);
 		}
 		lastEnd = { shapeId: now.shape.id, spot: now.last };
 	}
