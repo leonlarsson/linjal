@@ -21,5 +21,9 @@ describe("the version", () => {
 		const body = (url: string) => new URL(url).searchParams.get("body");
 		expect(body(reportUrlOf({ commit: COMMIT, committedAt: null }))).toContain("Version: 0d25426");
 		expect(body(reportUrlOf(null))).not.toContain("Version");
+		const broken = { page: "/patterns", message: "x".repeat(5000) };
+		expect(body(reportUrlOf(null, broken))).toContain("Page: /patterns\nError: xxx");
+		// An address has only so much room.
+		expect(reportUrlOf(null, broken).length).toBeLessThan(1000);
 	});
 });

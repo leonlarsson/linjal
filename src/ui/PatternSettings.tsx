@@ -1,3 +1,4 @@
+import { CatchBoundary } from "@tanstack/react-router";
 import {
 	type ComponentProps,
 	type CSSProperties,
@@ -306,6 +307,9 @@ const KindPicture = ({ kind, settings }: { kind: TPatternKind; settings: TPatter
 
 /** How large a kind's own sizes (its specks, its glow) are in its picture, beside the pattern's. */
 const OWN_IN_PICTURE = 0.35;
+
+/** The place of a kind whose picture can't be made with these settings: the page goes on without it. */
+const EmptyPicture = () => <span className={styles.picture} />;
 
 /** What a kind's picture is of: the kind as it first is, in the settings' colours. */
 const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPatternOptions => {
@@ -4314,7 +4318,12 @@ export const PatternSettings = ({
 											>
 												{/* At rest: posed at the playhead, a moving angle or colour would redraw
 									    every picture each frame, and the queue would never reach the last. */}
-												<KindPicture kind={one.id} settings={moves?.base ?? settings} />
+												<CatchBoundary
+													getResetKey={() => moves?.base ?? settings}
+													errorComponent={EmptyPicture}
+												>
+													<KindPicture kind={one.id} settings={moves?.base ?? settings} />
+												</CatchBoundary>
 											</PictureTile>
 										))}
 									</div>
