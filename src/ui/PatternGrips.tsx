@@ -594,6 +594,8 @@ export const PatternGrips = ({
 	const angleAt = along(pivot, way, arm);
 	const armEnd = turn ? arm : reach;
 	const hasArm = pull !== null || turn !== null;
+	// Out of sight there's nothing to take hold of, unless that's where it's being dragged.
+	const showsCenter = center !== null && (isInRoom(middle) || holding?.what === "center");
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields.
 		<div
@@ -634,11 +636,11 @@ export const PatternGrips = ({
 
 					<line x2={way[0] * armEnd} y2={way[1] * armEnd} />
 
-					{(!center || !isInRoom(middle)) && <circle className={styles.hub} r={3} />}
+					{!showsCenter && <circle className={styles.hub} r={3} />}
 				</svg>
 			)}
 
-			{center && (
+			{showsCenter && (
 				<button
 					{...gripProps("center", middle, center.whyOff)}
 					type="button"
