@@ -102,12 +102,7 @@ const WORDS = `
 	h1 { width: max-content; margin: 26px 0 28px; font-size: 88px; line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; }
 	p { color: #e4e6ea; font-size: 34px; line-height: 1.3; }`;
 
-const wordsOf = ({
-	app,
-	under = "Patterns",
-	word,
-	line = "Free wallpaper and<br>background generator",
-}) =>
+const wordsOf = ({ app, under = "Patterns", word, line = "Free vector<br>pattern generator" }) =>
 	`<div class="words"><div class="app">${mark}${app}<span>${under}</span></div><h1>${word}</h1><p>${line}</p></div>`;
 
 const cardOf = ({ app, word, picture, looks }) => `<!doctype html>
