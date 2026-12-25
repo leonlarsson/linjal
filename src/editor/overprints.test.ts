@@ -12,6 +12,7 @@ import {
 	isDarkPaper,
 	OverprintSchema,
 	plateAlone,
+	savedSizeOf,
 	type TOverprint,
 	type TOverprintInk,
 } from "#/doc/overprint";
@@ -28,6 +29,7 @@ import {
 	overprintToLink,
 } from "./overprintLink";
 import {
+	framedPrint,
 	INK_SETS,
 	inColorsOf,
 	inksSaidOf,
@@ -138,6 +140,27 @@ test.each(PLATE_PATTERNS)(
 		}
 	},
 );
+
+test("a frame goes round the sheet as it's saved, and leaves the sheet itself alone", () => {
+	const [{ print }] = OFFERED_PRINTS;
+	const framed = {
+		...print,
+		frames: [
+			{ id: "mat", color: "#ffffff", width: 0.05 },
+			{ id: "wood", color: "#5b3a26", width: 0.025 },
+		],
+	};
+	expect(savedSizeOf(framed)).toEqual({ width: 1380, height: 1780 });
+	const sheet = docOfOverprint(framed);
+	const saved = docOfOverprint(framed, { framed: true });
+	expect([sheet.width, sheet.height]).toEqual([1200, 1600]);
+	expect([saved.width, saved.height]).toEqual([1380, 1780]);
+	expect(saved.shapes.length).toBe(sheet.shapes.length + 2);
+	expect(DocSchema.safeParse(saved).success).toBe(true);
+	const { groups } = buildDisplayList(saved, 0);
+	const bounds = { minX: 0, minY: 0, maxX: 1380, maxY: 20 };
+	expect(colorsSeen(groups, bounds).colors[0].color).toBe("#5b3a26");
+});
 
 test.each(OFFERED_PRINTS)(
 	"$name can be printed, in every set of inks and on every sheet",
@@ -426,6 +449,14 @@ describe("a print's link", () => {
 			(number) => `${Math.round(Number(number) * 100) / 100 || 0}`,
 		);
 		expect(createHash("sha256").update(drawn).digest("hex").slice(0, 16)).toBe(fingerprint);
+	});
+
+	test("of a framed print says so, and one that doesn't has none", () => {
+		const [{ print }] = OFFERED_PRINTS;
+		const framed = framedPrint(print, true);
+		expect(overprintFromLink(overprintToLink(framed))?.frames).toEqual(framed.frames);
+		const { frames, ...before } = print;
+		expect(overprintOfHeld(before)?.frames).toEqual([]);
 	});
 
 	test("without its patterns' version has them of the version prints began with, for good", () => {

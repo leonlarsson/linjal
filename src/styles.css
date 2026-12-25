@@ -66,12 +66,11 @@
 	--brand-line: rgb(47 240 180 / 0.35);
 
 	/* A picture of a print and no part of the interface: the light wall a finished overprint hangs on,
-	   the words on it, and its frame. As a picture it may have light and shade. */
+	   the words on it, and the shade of its frame. As a picture it may have light and shade. */
 	--wall: radial-gradient(120% 90% at 30% 0%, #efece5, #d9d5cd 60%, #c3beb3);
 	--wall-text: #26241f;
 	--wall-text-muted: #625d52;
 	--wall-contrast: #fbfaf6;
-	--wall-frame: #1b1a18;
 	--wall-frame-shade:
 		0 2px 3px rgb(40 30 15 / 0.35), 0 18px 34px rgb(40 30 15 / 0.32),
 		0 44px 70px rgb(40 30 15 / 0.2);

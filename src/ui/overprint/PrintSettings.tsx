@@ -1,12 +1,20 @@
 import { useState } from "react";
 
-import type { TOverprint } from "#/doc/overprint";
-import { OFFERED_PRINTS, PAPERS, printAround, SHEETS, turnedSheet } from "#/editor/overprints";
+import { FIRST_FRAME, type TOverprint, type TOverprintFrame, WIDEST_FRAME } from "#/doc/overprint";
+import {
+	framedPrint,
+	OFFERED_PRINTS,
+	PAPERS,
+	printAround,
+	SHEETS,
+	turnedSheet,
+} from "#/editor/overprints";
 
 import {
 	Button,
 	ColorField,
 	IconButton,
+	OwnedFields,
 	PictureTile,
 	Popover,
 	SegmentedField,
@@ -19,6 +27,9 @@ import { ownPatternFor } from "./ownPattern";
 import { PrintPicture } from "./PrintPicture";
 
 import styles from "./Settings.module.css";
+
+/** Black, white, oak and walnut, and one in brass. */
+const FRAME_COLORS = [FIRST_FRAME.color, "#ffffff", "#c9a26b", "#5b3a26", "#b08d3c"];
 
 interface IPrintSettingsProps {
 	print: TOverprint;
@@ -131,6 +142,50 @@ const SheetFields = ({ print, onChange }: TPrintFieldsProps) => {
 				suffix="%"
 				onChange={(texture) => onChange({ ...print, texture: texture / 100 })}
 			/>
+
+			<FrameFields print={print} onChange={onChange} />
 		</>
+	);
+};
+
+/** Whether it's saved in a frame, and what that one looks like. */
+const FrameFields = ({ print, onChange }: TPrintFieldsProps) => {
+	const [frame] = print.frames;
+	const change = (next: Partial<TOverprintFrame>) =>
+		onChange({
+			...print,
+			frames: print.frames.map((one) => (one.id === frame?.id ? { ...one, ...next } : one)),
+		});
+	const isFramed = (
+		<SwitchField
+			label="Frame"
+			hint="Saves the print in a frame, as it hangs on the wall once it's printed."
+			checked={!!frame}
+			onChange={(checked) => onChange(framedPrint(print, checked))}
+		/>
+	);
+	return (
+		<OwnedFields name="Frame" owner={isFramed} namePrefix="Frame">
+			{frame && (
+				<>
+					<ColorField
+						label="Color"
+						value={frame.color}
+						swatches={FRAME_COLORS}
+						onChange={(color) => change({ color })}
+					/>
+
+					<SliderField
+						label="Width"
+						value={Math.round(frame.width * 1000) / 10}
+						min={0.5}
+						max={WIDEST_FRAME * 100}
+						step={0.5}
+						suffix="%"
+						onChange={(width) => change({ width: width / 100 })}
+					/>
+				</>
+			)}
+		</OwnedFields>
 	);
 };

@@ -10,6 +10,8 @@ import {
 } from "react";
 
 import {
+	FIRST_FRAME,
+	framesRound,
 	heldOnSheet,
 	INK_SCALES,
 	marginOf,
@@ -53,6 +55,9 @@ const NUDGE = 4;
 const PRESS_WAIT = 350;
 const ROLL = 1050;
 const ROLL_PAUSE = 240;
+/** How large the sheet hangs beside how it lay, less with a wide frame, which needs the room. */
+const HUNG = 0.9;
+const HUNG_FRAMED = 0.945;
 /** How tall the roller's line of wet ink is, in the sheet's units. */
 const ROLLER = 14;
 
@@ -506,6 +511,12 @@ export const PrintStage = ({
 	);
 	const inset = picked ? marginOf({ ...print, margin: marginOfPlate(picked, print) }) : 0;
 	const sheet = { width: print.width * zoom, height: print.height * zoom };
+	// Every print hangs framed: one that's saved without a frame, in the plain one it could have.
+	const frames = framesRound({
+		...print,
+		frames: print.frames.length > 0 ? print.frames : [FIRST_FRAME],
+	});
+	const outside = ((frames.at(-1)?.to ?? 0) * 2) / Math.min(print.width, print.height);
 	const box = picked && {
 		width: (print.width - inset * 2) * picked.scale * zoom,
 		height: (print.height - inset * 2) * picked.scale * zoom,
@@ -544,9 +555,23 @@ export const PrintStage = ({
 			>
 				<div
 					className={styles.sheet}
-					style={{ transformOrigin: `${left + sheet.width / 2}px ${top + sheet.height / 2}px` }}
+					style={
+						{
+							transformOrigin: `${left + sheet.width / 2}px ${top + sheet.height / 2}px`,
+							"--hung": Math.min(HUNG, HUNG_FRAMED / (1 + outside)),
+						} as CSSProperties
+					}
 				>
-					<div className={styles.frame} style={{ left, top, ...sheet }} />
+					<div className={styles.frame} style={{ left, top, ...sheet }}>
+						{frames
+							.map(({ id, color, to }) => (
+								<div
+									key={id}
+									style={{ inset: (-to * sheet.width) / print.width, background: color }}
+								/>
+							))
+							.reverse()}
+					</div>
 
 					<canvas ref={canvas} className={styles.canvas} />
 				</div>

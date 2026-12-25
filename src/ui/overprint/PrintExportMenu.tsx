@@ -1,4 +1,4 @@
-import type { TOverprint } from "#/doc/overprint";
+import { savedSizeOf, type TOverprint } from "#/doc/overprint";
 
 import { DocExportMenu } from "../DocExportMenu";
 
@@ -12,5 +12,5 @@ interface IPrintExportMenuProps {
 }
 
 export const PrintExportMenu = ({ print, ...rest }: IPrintExportMenuProps) => (
-	<DocExportMenu docNow={() => docToSave(print)} size={print} {...rest} />
+	<DocExportMenu docNow={() => docToSave(print)} size={savedSizeOf(print)} {...rest} />
 );
