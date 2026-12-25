@@ -63,6 +63,21 @@
 	}
 }
 
+/* The smallest phones, where what's at the left says it needs a row (`data-is-crowded`). */
+@container bottom-bar (max-width: 370px) {
+	.row:has([data-is-crowded]) {
+		flex-wrap: wrap;
+	}
+
+	.row:has([data-is-crowded]) > :not(.middle) {
+		height: calc(var(--app-row-height) - 4px);
+	}
+
+	.row:has([data-is-crowded]) > .start {
+		flex: 1 0 100%;
+	}
+}
+
 .end {
 	display: flex;
 	flex: none;

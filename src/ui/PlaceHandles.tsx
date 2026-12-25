@@ -1,9 +1,10 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 
+import { placeSeenAt, seenAt, type TCrop } from "#/doc/patternCrop";
 import { type IPlacedItem, type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
 import { boxInsideMargin } from "#/doc/patterns";
-import type { TVec } from "#/lib/math";
+import { clamp, type TVec } from "#/lib/math";
 
 import {
 	Button,
@@ -27,6 +28,8 @@ export interface IPlacingOnPicture {
 	list: IPlacedList;
 	/** The pattern's margin: a place is a share of what's inside it. */
 	margin: number;
+	/** How the pattern is cropped in the picture: its places are where they're seen now. */
+	crop: TCrop | null;
 	pickedId: string | null;
 	onPick: (id: string) => void;
 	onAdd: (x: number, y: number) => void;
@@ -127,9 +130,12 @@ interface IPlaceHandlesProps {
 	height: number;
 }
 
-/** Where a place in the picture is, as shares of what's inside its margin; null outside that. */
+/**
+ * Which place of the pattern is seen at a place in the picture, as shares of what's inside its
+ * margin; null outside that.
+ */
 export const shareInPicture = (
-	margin: number,
+	{ margin, crop }: Pick<IPlacingOnPicture, "margin" | "crop">,
 	size: { width: number; height: number },
 	[x, y]: TVec,
 ): TVec | null => {
@@ -141,7 +147,8 @@ export const shareInPicture = (
 		(x - box.minX) / (box.maxX - box.minX),
 		(y - box.minY) / (box.maxY - box.minY),
 	];
-	return share.every((one) => one >= 0 && one <= 1) ? share : null;
+	const inside = { width: box.maxX - box.minX, height: box.maxY - box.minY };
+	return share.every((one) => one >= 0 && one <= 1) ? placeSeenAt(crop, inside, share) : null;
 };
 
 /** What an item is called on the picture: with its number in the list, unless it's the only one. */
@@ -153,7 +160,7 @@ export const calledOf = (list: IPlacedList, item: IPlacedItem) => {
 
 /** A handle on each thing placed, laid over the picture: a dot, and what it is once it's pointed at or picked. */
 export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => {
-	const { list, margin, onPick, onMove } = placing;
+	const { list, margin, crop, onPick, onMove } = placing;
 	// As in the list: the one picked there, else the last.
 	const picked = pickedIn(list.items, placing.pickedId);
 	const { box } = boxInsideMargin({ minX: 0, minY: 0, maxX: width, maxY: height }, margin);
@@ -176,12 +183,26 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 	]);
 	const size = { width: box.maxX - box.minX, height: box.maxY - box.minY };
 	const standOf = (item: IPlacedItem) => item.standIn?.(size) ?? item.y;
+	const placeOf = (item: IPlacedItem): TVec => [item.x, standOf(item)];
+	const seen = (place: TVec) => seenAt(crop, size, place);
+	/** The place that's seen so much further on, in shares of the picture, kept in the pattern. */
+	const movedOn = (place: TVec, [dx, dy]: TVec): TVec => {
+		const [x, y] = seen(place);
+		const [nextX, nextY] = placeSeenAt(crop, size, [x + dx, y + dy]);
+		return [clamp(nextX, 0, 1), clamp(nextY, 0, 1)];
+	};
+	const isOnShow = (item: IPlacedItem) =>
+		!crop || seen(placeOf(item)).every((share) => share >= 0 && share <= 1);
 	const pickedStand = picked ? standOf(picked) : 0;
+	const pickedAt = seen(picked ? placeOf(picked) : [0, 0]);
 	const tipDown = picked?.tipIn?.(size);
 	const tip = picked && (picked.end ?? (tipDown === undefined ? null : [picked.x, tipDown]));
 	const [along, down] =
 		picked && tip
-			? [(tip[0] - picked.x) * size.width, (tip[1] - pickedStand) * size.height]
+			? [
+					(seen([tip[0], tip[1]])[0] - pickedAt[0]) * size.width,
+					(seen([tip[0], tip[1]])[1] - pickedAt[1]) * size.height,
+				]
 			: [0, 0];
 	const reach = Math.hypot(along, down);
 	/** Which way from where the picked one stands its tip's handle is: up, for one with no height at all. */
@@ -190,7 +211,7 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 	const armOf = (side: number) => `max(${(reach / side) * 100}%, ${LEAST_ARM}px)`;
 	/** Its name is over it, unless there's no room or its tip is there. */
 	const isNamedUnder = (item: IPlacedItem) => {
-		const stand = standOf(item);
+		const [, stand] = seen(placeOf(item));
 		return stand < 0.1 || (stand < 0.93 && item === picked && !!tip && armY < 0);
 	};
 	/** The handles a press reaches, the nearest first. */
@@ -200,10 +221,11 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 			return [];
 		}
 		return list.items
-			.filter((item) => !item.isEverywhere)
+			.filter((item) => !item.isEverywhere && isOnShow(item))
 			.map((item) => {
-				const x = room.left + item.x * room.width - event.clientX;
-				const y = room.top + standOf(item) * room.height - event.clientY;
+				const [across, down] = seen(placeOf(item));
+				const x = room.left + across * room.width - event.clientX;
+				const y = room.top + down * room.height - event.clientY;
 				return { item, away: Math.hypot(x, y) };
 			})
 			.filter(({ away }) => away <= HANDLE_REACH)
@@ -232,19 +254,19 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 			setPointedId(isTip ? null : (reachedBy(event)[0]?.id ?? null));
 			return;
 		}
-		const { id } = grabbed;
+		const { id, at } = grabbed;
 		const by: TVec = [event.clientX - grabbed.from[0], event.clientY - grabbed.from[1]];
 		if (!grabbed.moved && Math.hypot(...by) < DRAG_START) {
 			return;
 		}
 		grabbed.moved = true;
+		const share: TVec = [by[0] / room.width, by[1] / room.height];
 		if (isTip && !list.withEndAt) {
-			placing.onTip(id, size, grabbed.at[1] + by[1] / room.height);
+			const [x, y] = seen(at);
+			placing.onTip(id, size, placeSeenAt(crop, size, [x + share[0], y + share[1]])[1]);
 			return;
 		}
-		const kept = (share: number) => Math.min(Math.max(share, 0), 1);
-		const [x, y] = [grabbed.at[0] + by[0] / room.width, grabbed.at[1] + by[1] / room.height];
-		(isTip ? placing.onEnd : onMove)(id, kept(x), kept(y));
+		(isTip ? placing.onEnd : onMove)(id, ...movedOn(at, share));
 	};
 	const drop = () => {
 		const dropped = drag.current;
@@ -263,16 +285,16 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 			if (!picked) {
 				return;
 			}
-			const kept = (share: number) => Math.min(Math.max(share, 0), 1);
+			const by: TVec = [dx * KEY_STEP, dy * KEY_STEP];
 			if (tip && (event.target as Element).matches("[data-tip]")) {
 				if (list.withEndAt) {
-					placing.onEnd(picked.id, kept(tip[0] + dx * KEY_STEP), kept(tip[1] + dy * KEY_STEP));
+					placing.onEnd(picked.id, ...movedOn([tip[0], tip[1]], by));
 				} else {
 					placing.onTip(picked.id, size, tip[1] + dy * KEY_STEP);
 				}
 				return;
 			}
-			onMove(picked.id, kept(picked.x + dx * KEY_STEP), kept(pickedStand + dy * KEY_STEP));
+			onMove(picked.id, ...movedOn([picked.x, pickedStand], by));
 		},
 	});
 	useKeepsFocus(handles, "button");
@@ -297,13 +319,16 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 			}}
 		>
 			{list.items.map((item, place) =>
-				item.isEverywhere ? null : (
+				item.isEverywhere || !isOnShow(item) ? null : (
 					<button
 						key={item.id}
 						type="button"
 						className={styles.handle}
 						data-list={list.id}
-						style={{ left: `${item.x * 100}%`, top: `${standOf(item) * 100}%` }}
+						style={{
+							left: `${seen(placeOf(item))[0] * 100}%`,
+							top: `${seen(placeOf(item))[1] * 100}%`,
+						}}
 						aria-label={`${item.name ?? list.name} ${place + 1} on the picture`}
 						aria-pressed={item === picked}
 						data-pointed={item.id === pointedId || undefined}
@@ -329,7 +354,13 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 					>
 						<span
 							className={styles.name}
-							data-side={item.x < 0.12 ? "right" : item.x > 0.88 ? "left" : undefined}
+							data-side={
+								seen(placeOf(item))[0] < 0.12
+									? "right"
+									: seen(placeOf(item))[0] > 0.88
+										? "left"
+										: undefined
+							}
 							data-under={isNamedUnder(item) || undefined}
 						>
 							{calledOf(list, item)}
@@ -338,13 +369,13 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 				),
 			)}
 
-			{picked && tip && (
+			{picked && tip && isOnShow(picked) && (
 				<>
 					<span
 						className={styles.stem}
 						style={{
-							left: `${picked.x * 100}%`,
-							top: `${pickedStand * 100}%`,
+							left: `${pickedAt[0] * 100}%`,
+							top: `${pickedAt[1] * 100}%`,
 							width: armOf(size.width),
 							transform: `rotate(${Math.atan2(armY, armX)}rad)`,
 						}}
@@ -359,8 +390,8 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 							list.withEndAt ? "The arrow keys move it." : "The up and down arrow keys move it."
 						}
 						style={{
-							left: `calc(${picked.x * 100}% + ${armX} * ${armOf(size.width)})`,
-							top: `calc(${pickedStand * 100}% + ${armY} * ${armOf(size.height)})`,
+							left: `calc(${pickedAt[0] * 100}% + ${armX} * ${armOf(size.width)})`,
+							top: `calc(${pickedAt[1] * 100}% + ${armY} * ${armOf(size.height)})`,
 						}}
 						aria-label={`${picked.tipName ?? list.tipName} of ${(picked.name ?? list.name).toLowerCase()} ${list.items.indexOf(picked) + 1}`}
 						onPointerDown={(event) => {

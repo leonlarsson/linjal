@@ -214,6 +214,8 @@ export const BetweenField = ({
 interface IPlainSliderProps {
 	/** What it sets, for screen readers: it shows no label of its own. */
 	label: string;
+	/** What it's at, read out in place of the bare number: "160%". */
+	valueText?: string;
 	value: number;
 	onChange: (value: number) => void;
 	min: number;
@@ -228,6 +230,7 @@ interface IPlainSliderProps {
 /** A slider alone, without a label or a number box: a scrub bar, say. */
 export const PlainSlider = ({
 	label,
+	valueText,
 	value,
 	onChange,
 	min,
@@ -258,7 +261,11 @@ export const PlainSlider = ({
 					/>
 				))}
 
-				<Slider.Thumb className={styles.sliderThumb} aria-label={label} />
+				<Slider.Thumb
+					className={styles.sliderThumb}
+					aria-label={label}
+					getAriaValueText={valueText === undefined ? undefined : () => valueText}
+				/>
 			</Slider.Track>
 		</Slider.Control>
 	</Slider.Root>

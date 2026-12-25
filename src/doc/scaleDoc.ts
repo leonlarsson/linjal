@@ -189,6 +189,10 @@ export const NOT_LENGTHS = {
 	group: [
 		...NOT_LENGTHS_OF_BOTH,
 		...finishNumbersIn("pattern.finishes"),
+		"pattern.crop.zoom",
+		"pattern.crop.x",
+		"pattern.crop.y",
+		"pattern.crop.rotation",
 		"pattern.stray",
 		"pattern.count",
 		"pattern.height",

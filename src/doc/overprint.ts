@@ -5,6 +5,7 @@ import { applyToDirection, clamp, degToRad, multiply, rotation, scaling } from "
 
 import { LARGEST_SIDE } from "./artboard";
 import { makeGroup, newDocOf, rectShape } from "./makers";
+import { cropOf } from "./patternCrop";
 import { carriedPattern, makePattern } from "./patterns";
 import {
 	BackgroundSchema,
@@ -134,6 +135,7 @@ const liesFree = ({ pattern, prints }: Pick<TOverprintInk, "pattern" | "prints">
 	pattern.kind === "rings" &&
 	prints === "dark" &&
 	isBare(pattern.colors[0] ?? "") &&
+	cropOf(pattern) === null &&
 	pattern.center.every((share) => share === 0.5);
 
 /**

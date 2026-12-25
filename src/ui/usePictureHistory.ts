@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
+import type { IPatternPicture } from "#/editor/patternLink";
 import {
 	changedBetween,
+	croppedSince,
 	type IPictureHistory,
 	redone,
 	stepped,
@@ -38,7 +40,9 @@ export const useHistoryOf = <TPicture>(
 		};
 		const letGo = ({ isPrimary }: PointerEvent) => {
 			if (isPrimary) {
-				pointer.current = { ...pointer.current, isDown: false };
+				const { press, isOneStep } = pointer.current;
+				// A drag on the picture is over: the keys or the wheel after it are a step of their own.
+				pointer.current = { press: isOneStep ? press + 1 : press, isDown: false, isOneStep };
 			}
 		};
 		window.addEventListener("pointerdown", press, { capture: true });
@@ -60,6 +64,8 @@ export const useHistoryOf = <TPicture>(
 		setHistory((now) => withStep(now, picture, hand, changedOf));
 	};
 	return {
+		/** All of it as it is. */
+		now: history,
 		picture: history.picture,
 		setPicture,
 		undoneTo: history.past.at(-1),
@@ -71,7 +77,7 @@ export const useHistoryOf = <TPicture>(
 		future: history.future,
 		/** Several steps at once: back for less than 0. */
 		stepBy: (by: number) => setHistory((now) => stepped(now, by)),
-		/** Goes on from another history, for a page that can't know what's in hand when it's first drawn. */
+		/** Goes on from another history: one kept that isn't known when the page is first drawn, or shorter. */
 		goOnFrom: setHistory,
 	};
 };
@@ -83,4 +89,18 @@ export const useHistoryOf = <TPicture>(
 export const usePictureHistory = (
 	opening: IPictureHistory,
 	kept?: { history: IPictureHistory | null },
-) => useHistoryOf(opening, changedBetween, kept);
+) => {
+	const history = useHistoryOf(opening, changedBetween, kept);
+	return {
+		...history,
+		/** A crop that began at this picture is over: `otherwise` is what puts it back, step or not. */
+		endCrop: (from: IPatternPicture, isKept: boolean, otherwise?: () => void) => {
+			const over = croppedSince(history.now, from, isKept);
+			if (over) {
+				history.goOnFrom(over);
+			} else {
+				otherwise?.();
+			}
+		},
+	};
+};

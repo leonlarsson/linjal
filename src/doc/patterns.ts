@@ -18,6 +18,7 @@ import {
 import { finishSettingName } from "./finishSettings";
 import { finishIdOf, isSameUnfinished, withFinishSheet } from "./finishSheet";
 import { membersOf } from "./groups";
+import { newId } from "./ids";
 import { makeEdge, makeGroup, makePoint, newShapeOf, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
 import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./patternAcross";
@@ -28,6 +29,7 @@ import { CITY_CELLS } from "./patternCityBuilt";
 import { cityLook } from "./patternCityPlaces";
 import { CITY_LISTS, type ICityItem, type TCityList } from "./patternCityThings";
 import { listedMotifs, threadsOn } from "./patternCloth";
+import { CROP_NAMES, cropOf, croppedShapes, WHOLE_PATTERN } from "./patternCrop";
 import { ditherIn } from "./patternDither";
 import { engravingIn } from "./patternEngraving";
 import { engravingLook, PICTURED_ENGRAVING, withEngravingStyle } from "./patternEngravingLook";
@@ -1466,7 +1468,14 @@ export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatte
 	const left = Object.entries(patternKindOf(settings.kind).startsWith ?? {})
 		.filter(([key, value]) => settings[key as TStartingSetting] === value)
 		.map(([key]) => [key, DEFAULT_PATTERN[key as TStartingSetting]]);
-	const next = { ...settings, ...Object.fromEntries(left), kind: id, ...ownScaleOf(id) };
+	const next = {
+		...settings,
+		...Object.fromEntries(left),
+		kind: id,
+		...ownScaleOf(id),
+		// It was one pattern that was cropped: another is seen whole first.
+		...("crop" in settings && { crop: WHOLE_PATTERN }),
+	};
 	const { colors: held } = settings;
 	if (held && (patternKindOf(id).takesColors || patternKindOf(settings.kind).takesColors)) {
 		// A set goes over as the set it is, however the kind before had it.
@@ -1736,6 +1745,9 @@ export const patternSettingName = (
 	if (first === "colors") {
 		return `Color ${Number(second) + 1}`;
 	}
+	if (first === "crop") {
+		return `Crop ${CROP_NAMES[second as keyof typeof CROP_NAMES]?.toLowerCase()}`;
+	}
 	const names: Record<string, string> = {
 		size: kind.sizeName ?? "Size",
 		count: kind.countName ?? "Count",
@@ -1876,6 +1888,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
+	crop: WHOLE_PATTERN,
 };
 
 /** What each outline a mark can take is called. */
@@ -2097,6 +2110,7 @@ export const randomPattern = (
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
 		finishes: [],
+		crop: WHOLE_PATTERN,
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -3514,7 +3528,7 @@ const frameShapes = (options: TPatternOptions, margin: number, box: TBox): TShap
 
 /**
  * What a pattern's own shapes are cut off by: the box inside its margin, when it's clipped to
- * that, or the tile, when it repeats and what crosses an edge is drawn whole.
+ * that or cropped in it, or the tile, when it repeats and what crosses an edge is drawn whole.
  */
 const clipOf = (
 	options: TPatternOptions,
@@ -3525,7 +3539,8 @@ const clipOf = (
 	if (wrap) {
 		return { name: "Tile", box: wrap.shown };
 	}
-	return options.clipsToMargin && margin > 0 ? { name: "Margin", box } : null;
+	const isCut = cropOf(options) !== null || (options.clipsToMargin && margin > 0);
+	return isCut ? { name: "Margin", box } : null;
 };
 
 /**
@@ -3711,9 +3726,58 @@ const unfinishedPattern = (options: TPatternOptions, shown?: TBox): IPatternMade
 	};
 };
 
+/** The pattern that was cropped last as it is whole, in the group that cuts it off, by its settings. */
+let lastWhole: { key: string; made: IPatternMade } | null = null;
+
+/**
+ * A pattern cropped in its picture: made whole, as ever, and then its shapes brought nearer,
+ * turned and moved, inside what holds still (`doc/patternCrop.ts`). The whole one is kept, so while only
+ * where it's cropped changes (a drag, a slow push in) nothing has to be made again.
+ */
+const croppedPattern = (options: TPatternOptions, crop: TPatternOptions["crop"]): IPatternMade => {
+	// The frame is made below, and doesn't make another pattern of it.
+	const whole = { ...options, marginPaint: null, borders: [], finishes: [] };
+	const key = JSON.stringify({ ...whole, crop: null });
+	if (lastWhole?.key !== key) {
+		lastWhole = { key, made: unfinishedPattern(whole) };
+	}
+	const { shapes, groups } = lastWhole.made;
+	if (shapes.length === 0) {
+		return { shapes: [], groups: [] };
+	}
+	const { box, margin } = boxInsideMargin(options.box, options.margin);
+	// Its own ids each time: two of them can be in one document.
+	const ids = new Map(groups.map(({ id }) => [id, newId()]));
+	const own = (id: string | null) => (id === null ? null : (ids.get(id) ?? id));
+	const [edge, ...rest] = shapes;
+	const [top] = groups;
+	return {
+		shapes: [
+			{ ...edge, id: newId(), groupId: own(edge.groupId) },
+			...croppedShapes(rest, crop, box).map((shape) => ({
+				...shape,
+				id: newId(),
+				groupId: own(shape.groupId),
+			})),
+			...frameShapes(options, margin, box).map((shape) => ({ ...shape, groupId: own(top.id) })),
+		],
+		groups: groups.map((group) => ({
+			...group,
+			id: own(group.id) as string,
+			parentId: own(group.parentId),
+			pattern: group.pattern && options,
+		})),
+	};
+};
+
 /** The shapes of a pattern, the lowest first with its finishes over them, and the group they're in. */
-export const makePattern = (options: TPatternOptions, shown?: TBox): IPatternMade =>
-	withFinishSheet(unfinishedPattern(options, shown), options);
+export const makePattern = (options: TPatternOptions, shown?: TBox): IPatternMade => {
+	const crop = cropOf(options);
+	return withFinishSheet(
+		crop ? croppedPattern(options, crop) : unfinishedPattern(options, shown),
+		options,
+	);
+};
 
 type TShapesAndGroups = Pick<TDoc, "shapes" | "groups">;
 
@@ -3906,6 +3970,8 @@ const transformCarried = ({ turn, by }: ICarried, origin: TVec, own?: TTransform
 	};
 };
 
+const AT_REST: TTransform = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
+
 /**
  * A pattern just made, moved, turned and resized as one: `turn` round the page's corner, then `by`.
  * It's as if someone had done it by hand, so it stays there when it's made again.
@@ -3918,7 +3984,7 @@ export const carriedPattern = (
 	...made,
 	shapes: made.shapes.map((shape) => ({
 		...shape,
-		transform: transformCarried({ turn, by }, shape.origin),
+		transform: transformCarried({ turn, by }, shape.origin, shape.transform),
 	})),
 });
 
@@ -3947,7 +4013,7 @@ const withFinishesRemade = (
 	const sheets = shapes.slice(under.length).map((sheet) => ({
 		...sheet,
 		id: before?.id ?? sheet.id,
-		transform: carried ? transformCarried(carried, sheet.origin) : sheet.transform,
+		transform: carried ? transformCarried(carried, sheet.origin, sheet.transform) : sheet.transform,
 		isHidden,
 		isLocked: before?.isLocked ?? sheet.isLocked,
 	}));
@@ -3983,6 +4049,20 @@ const withFinishesRemade = (
 export const transformOfPattern = (doc: TShapesAndGroups, group: TGroup): TTransform | null => {
 	const carried = group.pattern && doneTo(group.pattern, patternShapesOf(doc, group)).carried;
 	return carried && transformCarried(carried, [0, 0]);
+};
+
+/** A pattern's shapes in a document where its settings make them, however it has been moved since. */
+export const uncarriedShapesOf = (doc: TShapesAndGroups, group: TGroup): TShape[] => {
+	const shapes = patternShapesOf(doc, group);
+	const done = group.pattern && doneTo(group.pattern, shapes);
+	if (!done?.carried) {
+		return shapes;
+	}
+	const { made, madeAt } = done;
+	return shapes.map((shape, i) => {
+		const at = madeAt[i];
+		return { ...shape, transform: at === null ? AT_REST : made[at].transform };
+	});
 };
 
 /** How much of a pattern in a document was hidden since it was made, by hand or by Solo. */
@@ -4364,6 +4444,7 @@ const underAll = (
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],
 		[!isRepeating(settings), settings.borders.length > 0, "Borders"],
+		[!isRepeating(settings), cropOf(settings) !== null, "Crop"],
 	];
 	return all.filter(([applies]) => applies).map(([, isChanged, name]) => ({ name, isChanged }));
 };
