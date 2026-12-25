@@ -132,6 +132,73 @@ A shape is a network of **points** joined by **edges**. It isn't a path with a s
 
 Make something its own shape when it has its own color, its own motion, or a person would want to select it by itself. Put the parts of one thing (a lighthouse, a planet, a sign) in a group.
 
+## Pixel pictures
+
+A shape can hold a picture made of pixels in place of a fill: `pixels`, laid across the box around the shape's points, so its points say where it is and how large each pixel comes out (a 320-pixel picture on a shape 1280 px wide has pixels of 4 px). It's a shape in every other way: it's moved, turned, put in a group, masked, keyframed, given effects, and drawn between the shapes under and over it, so a pixel town can stand under a vector moon. Its edges stay sharp in every export. **Give one picture's pixels the same width and height, whole px on the artboard, and use the same size for every picture in the document**: mixed pixel sizes look like a mistake. This is a heart, 7 × 6 pixels:
+
+```json
+{
+	"id": "heart-doc",
+	"name": "Heart",
+	"width": 512,
+	"height": 512,
+	"shapes": [
+		{
+			"id": "heart",
+			"name": "Heart",
+			"points": [
+				{ "id": "p1", "x": 32, "y": 64 },
+				{ "id": "p2", "x": 480, "y": 64 },
+				{ "id": "p3", "x": 480, "y": 448 },
+				{ "id": "p4", "x": 32, "y": 448 }
+			],
+			"edges": [
+				{ "id": "e1", "a": "p1", "b": "p2" },
+				{ "id": "e2", "a": "p2", "b": "p3" },
+				{ "id": "e3", "a": "p3", "b": "p4" },
+				{ "id": "e4", "a": "p4", "b": "p1" }
+			],
+			"stroke": { "enabled": false },
+			"pixels": {
+				"width": 7,
+				"height": 6,
+				"paletteId": "morning",
+				"frames": [{ "id": "f1" }],
+				"layers": [
+					{
+						"id": "l1",
+						"kind": "paint",
+						"sheets": [
+							{
+								"frameId": "f1",
+								"paint": [
+									{
+										"x": 0,
+										"y": 0,
+										"width": 7,
+										"height": 6,
+										"colors": ["bloom"],
+										"looks": [[0, 40, 0, 0, 1], [0, 56, 0, 0, 1]],
+										"pixels": "AAQEAAQEAAQECAUECAUEAAUEAQIFAgEEBAEC"
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		}
+	]
+}
+```
+
+- **A pixel isn't a color but what it's of and how light.** The materials are `sky`, `water`, `leaf`, `pine`, `earth`, `sand`, `stone`, `brick`, `wood`, `metal`, `cloth`, `skin`, `bloom` and `light`, eight shades each from dark (0) to light (7), and the palette (`paletteId`, listed in `src/doc/pixels/ramps.ts`) says what color each is. Changing the palette recolors the picture. A color of your own goes in `colors` as an id, a name and its eight `shades`.
+- **`paint` is boxes.** A box's `looks` are the different pixels in it: a place in the box's `colors`, how light in eighths of a shade (shade 5 is 40), which way it faces in eighths to the right and down, and 1 where the light mustn't change it. Zeros at the end are left out.
+- **A box's `pixels`** is base64 of whole numbers (seven bits to a byte, lowest first, the eighth bit on when more follow), row by row. Each is four times a thing plus a kind: kind 0 is one pixel of look n, counted from 1 (0 is empty); kind 1 is the same, and the next number says how many more are alike; kind 2 is n pixels copied from as far back as the next number says. The editor writes boxes of at most 128 pixels a side; a small picture is easiest as one.
+- **In a builder**, don't pack by hand: draw on a `newPaint()` with the editor's own tools and textures (`drawOnce()`, `#/doc/pixels/tools`), `packedPaint()` it into the layer, and put it on the page with `pixelShape()` (`#/doc/pixels/shape`). `src/doc/pixels/pixels.test.ts` does exactly that.
+- **Light.** `lights` (a `sun` at a place in the picture) and `daylight` (0 to 1) light every pixel that isn't fixed, by the way it faces.
+- `frames` and `layers` are lists. Only the first frame shows for now, so move a pixel picture as a shape.
+
 ## Paints
 
 A paint fills a surface or colors a stroke.

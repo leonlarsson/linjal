@@ -18,6 +18,7 @@ import { Route as MChar246nsterRouteImport } from './routes/mönster'
 import { Route as SchemaDotjsonRouteImport } from './routes/schema[.]json'
 import { Route as EditorIndexRouteImport } from './routes/_editor.index'
 import { Route as EditorEditorRouteImport } from './routes/_editor.editor'
+import { Route as EditorPixelsRouteImport } from './routes/_editor.pixels'
 import { Route as PatternsPatternsRouteImport } from './routes/_patterns.patterns'
 import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiStartersRouteImport } from './routes/api/starters'
@@ -79,6 +80,11 @@ const EditorIndexRoute = EditorIndexRouteImport.update({
 const EditorEditorRoute = EditorEditorRouteImport.update({
   id: '/editor',
   path: '/editor',
+  getParentRoute: () => EditorRoute,
+} as any)
+const EditorPixelsRoute = EditorPixelsRouteImport.update({
+  id: '/pixels',
+  path: '/pixels',
   getParentRoute: () => EditorRoute,
 } as any)
 const PatternsPatternsRoute = PatternsPatternsRouteImport.update({
@@ -186,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/mönster': typeof MChar246nsterRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/editor': typeof EditorEditorRoute
+  '/pixels': typeof EditorPixelsRoute
   '/patterns': typeof PatternsPatternsRoute
   '/api/check': typeof ApiCheckRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
@@ -214,6 +221,7 @@ export interface FileRoutesByTo {
   '/mönster': typeof MChar246nsterRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/editor': typeof EditorEditorRoute
+  '/pixels': typeof EditorPixelsRoute
   '/patterns': typeof PatternsPatternsRoute
   '/api/check': typeof ApiCheckRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
@@ -244,6 +252,7 @@ export interface FileRoutesById {
   '/mönster': typeof MChar246nsterRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/_editor/editor': typeof EditorEditorRoute
+  '/_editor/pixels': typeof EditorPixelsRoute
   '/_patterns/patterns': typeof PatternsPatternsRoute
   '/api/check': typeof ApiCheckRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
@@ -275,6 +284,7 @@ export interface FileRouteTypes {
     | '/mönster'
     | '/schema.json'
     | '/editor'
+    | '/pixels'
     | '/patterns'
     | '/api/check'
     | '/api/starters'
@@ -303,6 +313,7 @@ export interface FileRouteTypes {
     | '/mönster'
     | '/schema.json'
     | '/editor'
+    | '/pixels'
     | '/patterns'
     | '/api/check'
     | '/api/starters'
@@ -332,6 +343,7 @@ export interface FileRouteTypes {
     | '/mönster'
     | '/schema.json'
     | '/_editor/editor'
+    | '/_editor/pixels'
     | '/_patterns/patterns'
     | '/api/check'
     | '/api/starters'
@@ -441,6 +453,13 @@ declare module '@tanstack/react-router' {
       path: '/editor'
       fullPath: '/editor'
       preLoaderRoute: typeof EditorEditorRouteImport
+      parentRoute: typeof EditorRoute
+    }
+    '/_editor/pixels': {
+      id: '/_editor/pixels'
+      path: '/pixels'
+      fullPath: '/pixels'
+      preLoaderRoute: typeof EditorPixelsRouteImport
       parentRoute: typeof EditorRoute
     }
     '/_patterns/patterns': {
@@ -581,6 +600,7 @@ declare module '@tanstack/react-router' {
 
 interface EditorRouteChildren {
   EditorEditorRoute: typeof EditorEditorRoute
+  EditorPixelsRoute: typeof EditorPixelsRoute
   EditorIndexRoute: typeof EditorIndexRoute
   EditorDIdRoute: typeof EditorDIdRoute
   EditorTemplateIdRoute: typeof EditorTemplateIdRoute
@@ -588,6 +608,7 @@ interface EditorRouteChildren {
 
 const EditorRouteChildren: EditorRouteChildren = {
   EditorEditorRoute: EditorEditorRoute,
+  EditorPixelsRoute: EditorPixelsRoute,
   EditorIndexRoute: EditorIndexRoute,
   EditorDIdRoute: EditorDIdRoute,
   EditorTemplateIdRoute: EditorTemplateIdRoute,

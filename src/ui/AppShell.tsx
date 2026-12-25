@@ -132,6 +132,7 @@ const CanvasMenu = ({
 	const none = count === 0;
 	// Read when the menu opens: the pointer is on the menu after that.
 	const under = at ? shapesUnderPointer() : [];
+	const isInPixels = useEditor((s) => s.isInPixels);
 	const patternCommand = usePatternCommandName();
 	const motionCommand = useReadyMotionsCommandName();
 	const canFillWithPattern = at !== null && outlineForPattern() !== null;
@@ -195,14 +196,18 @@ const CanvasMenu = ({
 
 					<MenuSeparator />
 
-					<MenuItem
-						label="Edit points"
-						shortcut="Tab"
-						disabled={count !== 1}
-						onClick={toggleEditing}
-					/>
+					{!isInPixels && (
+						<>
+							<MenuItem
+								label="Edit points"
+								shortcut="Tab"
+								disabled={count !== 1}
+								onClick={toggleEditing}
+							/>
 
-					<MenuSeparator />
+							<MenuSeparator />
+						</>
+					)}
 
 					<MenuItem
 						label="Cut"
@@ -249,7 +254,13 @@ const CanvasMenu = ({
 						onClick={() => flipSelection("horizontal")}
 					/>
 
-					<MenuItem label="Shade facets" disabled={none} onClick={() => shadeSelectionAsFacets()} />
+					{!isInPixels && (
+						<MenuItem
+							label="Shade facets"
+							disabled={none}
+							onClick={() => shadeSelectionAsFacets()}
+						/>
+					)}
 
 					<MenuItem label="Add keyframe" shortcut="K" disabled={none} onClick={keySelection} />
 
@@ -261,19 +272,23 @@ const CanvasMenu = ({
 
 					<MenuSeparator />
 
-					<MenuItem
-						label={patternCommand}
-						shortcut={formatForDisplay("Shift+G")}
-						onClick={() => openPatternDialog()}
-					/>
+					{!isInPixels && (
+						<>
+							<MenuItem
+								label={patternCommand}
+								shortcut={formatForDisplay("Shift+G")}
+								onClick={() => openPatternDialog()}
+							/>
 
-					<MenuItem
-						label="Fill with pattern…"
-						disabled={!canFillWithPattern}
-						onClick={() => openPatternDialog("outline")}
-					/>
+							<MenuItem
+								label="Fill with pattern…"
+								disabled={!canFillWithPattern}
+								onClick={() => openPatternDialog("outline")}
+							/>
 
-					<MenuSeparator />
+							<MenuSeparator />
+						</>
+					)}
 
 					<MenuItem label="Select all" shortcut={formatForDisplay("Mod+A")} onClick={selectAll} />
 
@@ -702,6 +717,7 @@ const ViewFoot = ({ moves }: { moves: boolean }) => {
 /** The whole editor: bars, tools, the canvas, the panels and the timeline. */
 export const AppShell = () => {
 	const preferences = useEditor((s) => s.preferences);
+	const isInPixels = useEditor((s) => s.isInPixels);
 	const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
 	const setPreferences = useEditor((s) => s.setPreferences);
 	// A file held over the canvas: it says it can be let go there.
@@ -794,6 +810,7 @@ export const AppShell = () => {
 
 			<div
 				className={styles.shell}
+				data-mode={isInPixels ? "pixels" : "vector"}
 				style={
 					{
 						"--timeline-height": `${preferences.timelineHeight}px`,

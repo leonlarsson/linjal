@@ -46,7 +46,16 @@ import {
 import { redoInHand, undoInHand } from "./dialogUndo";
 import { duplicateLinked } from "./links";
 import { openDocFromFile, saveDocAs, saveDocToFile } from "./persistence";
-import { editor, type TToolId, useEditor } from "./store";
+import {
+	PICK_ID,
+	PIXEL_KEYS,
+	pickTool,
+	pixelOptions,
+	pixelToolOf,
+	stepSize,
+} from "./pixels/options";
+import { leavePixels } from "./pixels/pictures";
+import { editor, isForBothModes, type TToolId, useEditor } from "./store";
 import { SYMMETRY_KEY, toggleSymmetry } from "./symmetry";
 import { isTabForPoints } from "./tabKey";
 import { TOOLS, toolOf } from "./tools";
@@ -81,11 +90,63 @@ interface IShortcut {
 /** Whether a shortcut is one letter, digit or sign, alone or with Shift: what typing sets off. */
 export const isSingleKey = (hotkey: string) => /^(Shift\+)?.$/.test(hotkey);
 
+const pickPixelTool = (id: string) => () => {
+	pickTool(id);
+	editor().setTool("pixels");
+};
+
+/** What a key does while the pixel tools are at hand, in place of what it does otherwise. */
+const IN_PIXELS = new Map<string, { name: string; callback: () => void }>([
+	...[...PIXEL_KEYS].map(
+		([key, id]) =>
+			[
+				key,
+				{ name: `${pixelToolOf({ toolId: id })?.name} tool`, callback: pickPixelTool(id) },
+			] as const,
+	),
+	["I", { name: "Eyedropper tool", callback: pickPixelTool(PICK_ID) }],
+	["[", { name: "Smaller", callback: () => stepSize(-1) }],
+	["]", { name: "Larger", callback: () => stepSize(1) }],
+]);
+
 /** Every shortcut that is a command: a key, what it does, and its name and group for people. */
-const shortcuts = (): IShortcut[] => [
+const shortcuts = (): IShortcut[] => {
+	const isOffered = pixelOptions().isOffered;
+	const taken = new Set<string>();
+	const all = EDITOR_SHORTCUTS.map((shortcut) => {
+		const key = String(shortcut.hotkey);
+		taken.add(key);
+		const pixelKey = IN_PIXELS.get(key);
+		return pixelKey
+			? {
+					...shortcut,
+					callback: () => (editor().isInPixels ? pixelKey.callback() : shortcut.callback()),
+				}
+			: shortcut;
+	});
+	if (!isOffered) {
+		return all;
+	}
+	return [
+		...all,
+		...[...IN_PIXELS]
+			.filter(([key]) => !taken.has(key))
+			.map(([key, { name, callback }]) => ({
+				hotkey: key as Hotkey,
+				callback,
+				isMeant: () => editor().isInPixels,
+				options: { meta: { name, group: "Pixels" } },
+			})),
+	];
+};
+
+const EDITOR_SHORTCUTS: IShortcut[] = [
 	...TOOLS.map((tool) => ({
 		hotkey: tool.key as "V",
 		callback: () => {
+			if (editor().isInPixels && !isForBothModes(tool.id)) {
+				return;
+			}
 			// The tool put down tidies up after itself (see `tools/index.ts`).
 			editor().setTool(tool.id as TToolId);
 		},
@@ -235,7 +296,9 @@ const shortcuts = (): IShortcut[] => [
 			if (state.isPlaying) {
 				state.setPlaying(false);
 			} else if (!toolOf(state.tool).onCancel?.()) {
-				if (state.selectedKeyIds.length > 0) {
+				if (state.isInPixels) {
+					leavePixels();
+				} else if (state.selectedKeyIds.length > 0) {
 					state.setSelectedKeyIds([]);
 				} else if (state.selection.editingId !== null || !exitGroup()) {
 					// Out of point editing first; then out of the group being worked in, which leaves

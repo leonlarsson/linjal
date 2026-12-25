@@ -1,0 +1,82 @@
+/* A picture made of pixels, larger than it is and still sharp. */
+.sample {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: var(--radius-sm);
+	background: var(--surface-sunken);
+	image-rendering: pixelated;
+}
+
+.divider {
+	flex: none;
+	width: 20px;
+	height: 1px;
+	margin: 3px 0;
+	background: var(--border-strong);
+}
+
+.spacer {
+	flex: 1;
+}
+
+/* A group's tools, by their pictures. */
+.tools {
+	display: grid;
+	grid-template-columns: repeat(3, 84px);
+	gap: 10px;
+}
+
+/* Every color: its name, then its shades from dark to light. */
+.colors {
+	display: grid;
+	gap: 2px;
+}
+
+.ramp {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) repeat(8, 18px);
+	gap: 2px;
+	align-items: center;
+}
+
+.rampName {
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: 11px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tiles {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+	padding: 2px 0 6px;
+}
+
+.tiles[data-many] {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.layer {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+.layer > :first-child {
+	flex: 1;
+	justify-content: flex-start;
+	min-width: 0;
+}
+
+.layer[data-hidden] > :first-child {
+	color: var(--text-muted);
+}
+
+/* A line above the sections, in from the panel's side as they are. */
+.line {
+	padding: 6px 10px;
+	border-bottom: 1px solid var(--border);
+}

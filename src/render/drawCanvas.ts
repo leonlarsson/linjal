@@ -7,8 +7,9 @@ import {
 	MITER_LIMIT,
 } from "#/doc/displayList";
 import { GRAIN_TILE, grainPixels, type IGrainLook } from "#/doc/grain";
-import type { TResolvedPaint } from "#/doc/paint";
+import type { IPixelsPaint, TResolvedPaint } from "#/doc/paint";
 import { PILL_HANDLES, type TMarkOutline, type TPath } from "#/doc/path";
+import { type IPixelPicture, pictureNumber, rgbaOf } from "#/doc/pixels/draw";
 import type { TBlend } from "#/doc/schema";
 import { type ISpeckLook, SPECK_TILE, speckKey, speckPixels } from "#/doc/specks";
 import { parseColor } from "#/lib/color";
@@ -395,6 +396,10 @@ const styleOf = (ctx: TContext, paint: TResolvedPaint): string | CanvasGradient 
 		ctx.imageSmoothingQuality = "medium";
 		return pattern;
 	}
+	if (paint.kind === "pixels") {
+		// Laid down as a picture by itself (`drawPixelPicture()`).
+		return "transparent";
+	}
 	const gradient =
 		paint.kind === "linear"
 			? ctx.createLinearGradient(paint.x1, paint.y1, paint.x2, paint.y2)
@@ -407,6 +412,73 @@ const styleOf = (ctx: TContext, paint: TResolvedPaint): string | CanvasGradient 
 	return gradient;
 };
 
+/** Each pixel picture's canvas, and what was last put on it: by its pixels, which a stroke changes in place. */
+const pixelCanvases = new WeakMap<
+	Uint16Array,
+	{ canvas: HTMLCanvasElement; drawn: IPixelPicture }
+>();
+
+/** The box a picture differs from an earlier one of the same pixels in: a frame can miss several moves of a stroke. */
+const changedSince = (picture: IPixelPicture, drawn: IPixelPicture) => {
+	const box = { left: picture.width, top: picture.height, right: 0, bottom: 0 };
+	let step = picture;
+	while (step !== drawn) {
+		if (!step.since) {
+			return null;
+		}
+		box.left = Math.min(box.left, step.since.box.left);
+		box.top = Math.min(box.top, step.since.box.top);
+		box.right = Math.max(box.right, step.since.box.right);
+		box.bottom = Math.max(box.bottom, step.since.box.bottom);
+		step = step.since.picture;
+	}
+	return box;
+};
+
+const pixelCanvasOf = (picture: IPixelPicture) => {
+	const { at, width, height } = picture;
+	const known = pixelCanvases.get(at);
+	if (known?.drawn === picture) {
+		return known.canvas;
+	}
+	const kept = known ?? { canvas: spareCanvas(), drawn: picture };
+	if (!known) {
+		kept.canvas.width = width;
+		kept.canvas.height = height;
+		pixelCanvases.set(at, kept);
+	}
+	const whole = { left: 0, top: 0, right: width, bottom: height };
+	const box = known ? (changedSince(picture, kept.drawn) ?? whole) : whole;
+	const [across, down] = [box.right - box.left, box.bottom - box.top];
+	if (across > 0 && down > 0) {
+		contextOf(kept.canvas)?.putImageData(
+			new ImageData(rgbaOf(picture, box), across, down),
+			box.left,
+			box.top,
+		);
+	}
+	kept.drawn = picture;
+	return kept.canvas;
+};
+
+/** A pixel picture across its box, its pixels sharp squares; averaged where they're finer than the canvas's. */
+const drawPixelPicture = (ctx: TContext, paint: IPixelsPaint, path: TPath) => {
+	const { picture, x, y, width, height, isWhole } = paint;
+	const { a, b, c, d } = ctx.getTransform();
+	ctx.save();
+	if (!isWhole) {
+		clipTo(ctx, path);
+	}
+	const pixel = Math.min(
+		(Math.hypot(a, b) * width) / picture.width,
+		(Math.hypot(c, d) * height) / picture.height,
+	);
+	ctx.imageSmoothingEnabled = pixel < 1;
+	ctx.imageSmoothingQuality = "high";
+	ctx.drawImage(pixelCanvasOf(picture), x, y, width, height);
+	ctx.restore();
+};
+
 const isOpaque = (paint: TResolvedPaint) => {
 	switch (paint.kind) {
 		case "solid":
@@ -414,6 +486,7 @@ const isOpaque = (paint: TResolvedPaint) => {
 		case "grain":
 			return paint.backgroundColor !== null && parseColor(paint.backgroundColor).a >= 0.999;
 		case "specks":
+		case "pixels":
 			return false;
 		default:
 			return paint.stops.every((stop) => parseColor(stop.color).a >= 0.999);
@@ -576,7 +649,9 @@ const drawItem = (ctx: TContext, item: IPicturedItem, view: TMatrix, isSaved = f
 	if (!kept) {
 		trace(ctx, item.path);
 	}
-	if (item.fill) {
+	if (item.fill?.paint.kind === "pixels") {
+		drawPixelPicture(ctx, item.fill.paint, item.path);
+	} else if (item.fill) {
 		const style = styleOf(ctx, item.fill.paint);
 		ctx.fillStyle = style;
 		const rule = item.fill.isNonzero ? "nonzero" : "evenodd";
@@ -972,6 +1047,11 @@ const hashInto = (state: Uint32Array, value: unknown) => {
 			hashInto(state, one);
 		}
 	} else if (value && typeof value === "object") {
+		if ("table" in value && "at" in value) {
+			// A pixel picture: never the same number once it's another.
+			mix(pictureNumber(value as IPixelPicture) + 0x2b91);
+			return;
+		}
 		for (const [key, one] of Object.entries(value)) {
 			if (one !== undefined) {
 				hashInto(state, key);

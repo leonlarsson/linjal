@@ -1,0 +1,242 @@
+import { z } from "zod";
+
+import { newId } from "../ids";
+
+import {
+	type IPixelPalette,
+	MATERIALS,
+	PIXEL_PALETTES,
+	rampOfHexes,
+	rampsOf,
+	SHADES,
+	type TColor,
+} from "./ramps";
+
+/**
+ * A pixel picture: what a shape holds in `pixels`, as a text holds its words in `text`. It's laid
+ * across the box of the shape's points, so how large a pixel is on the page is that box over how many
+ * there are, and moving, resizing and scaling the shape need nothing from here. What there could be
+ * several of is a list from the start (layers, frames, lights, palettes, colors), each with an id of
+ * its own. What a later version adds (a kind of layer, a kind of light, a setting) is read past here
+ * and written back as it came, so a picture never loses anything by being opened in an older tab.
+ */
+
+/** The largest picture: more pixels than this and a stroke can't keep up on a phone. */
+export const MOST_PIXELS_ACROSS = 1024;
+
+/** How many numbers a look has when none is left out. */
+export const PIXEL_LOOK_LENGTH = 5;
+
+const HexSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
+const IdSchema = z.string().min(1).max(64);
+const PlaceSchema = z.number().min(-8192).max(8192);
+
+/** A color of one's own: its shades from dark to light. */
+export const OwnColorSchema = z.looseObject({
+	id: IdSchema,
+	name: z.string().max(80).default(""),
+	shades: z.array(HexSchema).min(1).max(32),
+});
+export type TOwnColor = z.output<typeof OwnColorSchema>;
+
+/** A palette of one's own: colors every material shares, and what one of them has for itself. */
+export const OwnPaletteSchema = z.looseObject({
+	id: IdSchema,
+	name: z.string().max(80).default(""),
+	shades: z.array(HexSchema).min(1).max(256),
+	byColor: z.record(z.string(), z.array(HexSchema).min(1).max(32)).default({}),
+});
+export type TOwnPalette = z.output<typeof OwnPaletteSchema>;
+
+export const PixelLightSchema = z.looseObject({
+	id: IdSchema,
+	/** `sun` lights everything from far off; `lamp` lights what's near it. A kind added later waits here. */
+	kind: z.string().max(24).default("sun"),
+	x: PlaceSchema,
+	y: PlaceSchema,
+	/** How far a lamp reaches, in px. */
+	reach: z.number().min(1).max(1024).default(40),
+	/** How strong it is: 1 is the usual. */
+	strength: z.number().min(0).max(4).default(1),
+	isHidden: z.boolean().default(false),
+});
+export type TPixelLight = z.output<typeof PixelLightSchema>;
+
+export const PixelFrameSchema = z.looseObject({
+	id: IdSchema,
+	/** How long it shows. */
+	seconds: z.number().min(0.01).max(60).default(0.1),
+});
+export type TPixelFrame = z.output<typeof PixelFrameSchema>;
+
+/**
+ * A box of painted pixels. `looks` are the different ones there are in it: what each is of (a place
+ * in `colors`), how light it is in eighths of a shade, which way it faces in eighths to the
+ * right and down, and 1 where the light doesn't change it; zeros at the end are left out. `pixels`
+ * is base64 of whole numbers, seven bits to a byte with the lowest first and the eighth bit on
+ * wherever more follow. Row by row from the top left, each number is four times a thing plus what
+ * kind it is: 0 for one pixel of a look (its place counted from 1; 0 is an empty pixel), 1 for the
+ * same with the next number saying how many more pixels are alike, 2 for so many pixels the same as
+ * those that begin as far back as the next number says (which may reach into the ones it writes, so a
+ * pattern goes on). 3 is spare; one that can't be read leaves the rest of the box empty.
+ */
+export const PaintBoxSchema = z.looseObject({
+	x: PlaceSchema.int(),
+	y: PlaceSchema.int(),
+	width: z.number().int().min(1).max(MOST_PIXELS_ACROSS),
+	height: z.number().int().min(1).max(MOST_PIXELS_ACROSS),
+	/** The colors by their ids, so one added to the app later never moves another. */
+	colors: z.array(z.string().max(64)).max(4096),
+	looks: z.array(z.array(z.number()).max(16)),
+	pixels: z.string(),
+});
+export type TPaintBox = z.output<typeof PaintBoxSchema>;
+
+const layerShape = {
+	id: IdSchema,
+	name: z.string().max(80).default(""),
+	isHidden: z.boolean().default(false),
+	isLocked: z.boolean().default(false),
+};
+
+/**
+ * A layer painted by hand: a sheet per frame. A frame without one shows the last that has. A sheet's
+ * paint is boxes, so a stroke writes only those it touched and the rest are the ones there were.
+ */
+const PaintLayerSchema = z.looseObject({
+	...layerShape,
+	kind: z.literal("paint"),
+	sheets: z
+		.array(z.looseObject({ frameId: IdSchema, paint: z.array(PaintBoxSchema).default([]) }))
+		.default([]),
+});
+export type TPaintLayer = z.output<typeof PaintLayerSchema>;
+
+/** A kind of layer this version doesn't know: it's kept as it is, and not drawn. */
+const LaterLayerSchema = z.looseObject({
+	...layerShape,
+	kind: z
+		.string()
+		.max(24)
+		.refine((kind) => kind !== "paint"),
+});
+
+export const PixelsSchema = z.looseObject({
+	/** In pixels of the picture. */
+	width: z.number().int().min(1).max(MOST_PIXELS_ACROSS),
+	height: z.number().int().min(1).max(MOST_PIXELS_ACROSS),
+	/** One of the app's palettes, or one of `palettes`. */
+	paletteId: z.string().max(64).default("morning"),
+	palettes: z.array(OwnPaletteSchema).max(64).default([]),
+	colors: z.array(OwnColorSchema).max(512).default([]),
+	lights: z.array(PixelLightSchema).max(64).default([]),
+	/** How light it is all round, 0 at night and 1 at noon. */
+	daylight: z.number().min(0).max(1).default(0.9),
+	/** The first is what shows; a picture doesn't play yet. */
+	frames: z.array(PixelFrameSchema).min(1).max(1024),
+	layers: z.array(z.union([PaintLayerSchema, LaterLayerSchema])).max(256),
+});
+export type TPixels = z.output<typeof PixelsSchema>;
+export type TPixelLayer = TPixels["layers"][number];
+
+export const isPaintLayer = (layer: TPixelLayer): layer is TPaintLayer => layer.kind === "paint";
+
+const colorIds = new WeakMap<TPixels, readonly string[]>();
+
+/**
+ * A picture's colors in the order paint counts them: the app's, then its own, then any it's painted
+ * with that this version doesn't know (they come out gray, and are kept).
+ */
+export const colorIdsOf = (pixels: TPixels): readonly string[] => {
+	let ids = colorIds.get(pixels);
+	if (!ids) {
+		const found = new Set<string>([...MATERIALS, ...pixels.colors.map(({ id }) => id)]);
+		for (const layer of pixels.layers) {
+			for (const { paint } of isPaintLayer(layer) ? layer.sheets : []) {
+				for (const id of paint.flatMap(({ colors }) => colors)) {
+					found.add(id);
+				}
+			}
+		}
+		ids = [...found];
+		colorIds.set(pixels, ids);
+	}
+	return ids;
+};
+
+export const newPaintLayer = (name: string, frameId: string): TPaintLayer => ({
+	id: newId(),
+	name,
+	kind: "paint",
+	isHidden: false,
+	isLocked: false,
+	sheets: [{ frameId, paint: [] }],
+});
+
+/** An empty picture: one frame, one layer, and a sun high at the right. */
+export const newPixels = (width: number, height: number): TPixels => {
+	const frame = { id: newId(), seconds: 0.1 };
+	return {
+		width,
+		height,
+		paletteId: "morning",
+		palettes: [],
+		colors: [],
+		lights: [
+			PixelLightSchema.parse({
+				id: newId(),
+				x: Math.round(width * 0.82),
+				y: Math.round(height * 0.14),
+			}),
+		],
+		daylight: 0.9,
+		frames: [frame],
+		layers: [newPaintLayer("Layer 1", frame.id)],
+	};
+};
+
+/** What a layer shows in a frame: its own sheet there, else the last before it. */
+export const sheetAt = (pixels: TPixels, layer: TPaintLayer, frameId: string) => {
+	const upTo = pixels.frames.findIndex(({ id }) => id === frameId);
+	for (let i = upTo; i >= 0; i--) {
+		const sheet = layer.sheets.find((one) => one.frameId === pixels.frames[i]?.id);
+		if (sheet) {
+			return sheet;
+		}
+	}
+	return null;
+};
+
+export const paletteOf = ({
+	paletteId,
+	palettes,
+}: Pick<TPixels, "paletteId" | "palettes">): IPixelPalette | TOwnPalette =>
+	palettes.find(({ id }) => id === paletteId) ??
+	PIXEL_PALETTES.find(({ id }) => id === paletteId) ??
+	(PIXEL_PALETTES[0] as IPixelPalette);
+
+/** Shades of a color this version doesn't know. */
+const UNKNOWN_COLOR = ["#26262a", "#6f6f78", "#c9c9d1"];
+
+/** Every color of a picture in its palette, each its shades from dark to light, in `colorIdsOf`'s order. */
+export const colorsOf = (pixels: TPixels) => {
+	const palette = paletteOf(pixels);
+	const shared = "shades" in palette ? rampOfHexes(palette.shades) : null;
+	const ramps: (readonly TColor[])[] =
+		"shades" in palette && shared
+			? MATERIALS.map((id) => (palette.byColor[id] ? rampOfHexes(palette.byColor[id]) : shared))
+			: [...rampsOf(palette as IPixelPalette)];
+	return colorIdsOf(pixels).map(
+		(id, i) =>
+			ramps[i] ??
+			rampOfHexes(pixels.colors.find((color) => color.id === id)?.shades ?? UNKNOWN_COLOR),
+	);
+};
+
+/** The same as one row of red, green and blue, as pixels are colored from it. */
+export const tableOf = (pixels: TPixels) =>
+	Uint8Array.from(
+		colorsOf(pixels).flatMap((ramp) =>
+			Array.from({ length: SHADES }, (_, i) => ramp[i] ?? [0, 0, 0]).flat(),
+		),
+	);

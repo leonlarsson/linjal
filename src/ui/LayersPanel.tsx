@@ -312,6 +312,10 @@ const LayerRow = ({
 				<span className={styles.letter} style={{ color: color ?? undefined }} aria-hidden="true">
 					T
 				</span>
+			) : shape.pixels ? (
+				<span className={styles.letter}>
+					<Icon name="grid" size={10} />
+				</span>
 			) : (
 				<span
 					className={styles.chip}
@@ -504,6 +508,7 @@ const SPARE_ROWS = 8;
 
 /** Every shape of the document, the top one first: find, pick, name, hide, lock and reorder them. */
 export const LayersPanel = () => {
+	const isInPixels = useEditor((s) => s.isInPixels);
 	const shapes = useEditor((s) => s.doc.shapes);
 	const groups = useEditor((s) => s.doc.groups);
 	const unfoldedGroupIds = useEditor((s) => s.unfoldedGroupIds);
@@ -788,7 +793,9 @@ export const LayersPanel = () => {
 				>
 					{shapes.length === 0 && (
 						<p className={styles.empty}>
-							No layers yet. Select the Pen tool (P) and start drawing.
+							{isInPixels
+								? "No layers yet. Draw on the canvas to make a pixel picture."
+								: "No layers yet. Select the Pen tool (P) and start drawing."}
 						</p>
 					)}
 

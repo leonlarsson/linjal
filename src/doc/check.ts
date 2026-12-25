@@ -8,6 +8,7 @@ import {
 	surfaceOfProperty,
 } from "./animatable";
 import { matrixOfShape } from "./displayList";
+import { isPainted, problemsInPixels } from "./pixels/shape";
 import { DOCUMENT_ID, DocSchema, docOwnerOf, type TDoc, type TShape } from "./schema";
 import { freshTopologyOf } from "./topology";
 
@@ -54,7 +55,8 @@ const draws = (shape: TShape) =>
 	shape.fill !== null ||
 	Object.values(shape.surfaces).some((paint) => paint !== null) ||
 	(shape.dots.enabled && shape.points.length > 0) ||
-	(shape.stamps.enabled && shape.stamps.sourceId !== "");
+	(shape.stamps.enabled && shape.stamps.sourceId !== "") ||
+	(shape.pixels !== undefined && isPainted(shape.pixels));
 
 const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: string[]) => {
 	const say = (text: string) => warnings.push(`Shape "${shape.name}" (${shape.id}): ${text}`);
@@ -91,6 +93,14 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 		say(
 			"it has a fill, but its lines close no loop, so nothing is filled. Join the last point back to the first.",
 		);
+	}
+	if (shape.pixels) {
+		for (const problem of problemsInPixels(shape.pixels)) {
+			say(problem);
+		}
+		if (surfaceKeys.size === 0) {
+			say("it has pixels, but its lines close no loop, so none are drawn. Give it a rectangle's.");
+		}
 	}
 	if (shape.groupId !== null && !doc.groups.some((group) => group.id === shape.groupId)) {
 		say(`its group "${shape.groupId}" isn't in "groups"; it's left ungrouped.`);

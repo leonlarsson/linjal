@@ -66,6 +66,8 @@ import { applyMatrix, centerOf, clamp, isEmptyBounds, scaleOf, type TVec } from 
 
 import { ownerOf, removeKeyAt, SAME_TIME, setKey, valueAt, writeAnimated } from "./animate";
 import { boundsOfShape, boundsOfShapes, shapesAt } from "./hitTest";
+import { pixelOptions } from "./pixels/options";
+import { enterPixels } from "./pixels/pictures";
 import { pointerOnCanvas } from "./pointer";
 import { soloOf } from "./shown";
 import {
@@ -215,6 +217,12 @@ export const toggleEditing = () => {
 	const [first] = unlocked(selectedShapes(state));
 	if (first?.text) {
 		notify("Text has no points to edit", "Use Object → Convert to shapes first.");
+		return;
+	}
+	if (first?.pixels) {
+		if (pixelOptions().isOffered) {
+			enterPixels(first.id);
+		}
 		return;
 	}
 	if (first) {
@@ -613,8 +621,9 @@ const eachSelected = (recipe: (shape: TShape) => void, changesSurfaces = false) 
 
 export const flipSelection = (across: "horizontal" | "vertical") =>
 	eachSelected((shape) => {
-		if (shape.text) {
-			// Text is flipped by its transform: its points are drawn again from its words.
+		if (shape.text || shape.pixels) {
+			// Text is flipped by its transform: its points are drawn again from its words. A pixel
+			// picture too: its points are only the box it lies in.
 			if (across === "horizontal") {
 				shape.transform.scaleX *= -1;
 			} else {
@@ -645,20 +654,23 @@ export const centerOrigins = () => eachSelected(centerOrigin);
 /** Makes the symmetry of what's selected real points and edges (`applySymmetry()`). */
 export const applySymmetries = () =>
 	eachSelected((shape) => {
-		// Not text: its points are drawn from its words.
-		if (!shape.text && shape.symmetry.kind !== "none") {
+		// Not text: its points are drawn from its words. Nor a pixel picture, which has none.
+		if (!shape.text && !shape.pixels && shape.symmetry.kind !== "none") {
 			applySymmetry(shape, symmetryMatrices(shape));
 		}
 	});
 
 /** Whether anything selected has a symmetry to make real. */
 export const hasSymmetryToApply = () =>
-	selectedShapes(editor()).some((shape) => !shape.text && shape.symmetry.kind !== "none");
+	selectedShapes(editor()).some(
+		(shape) => !shape.text && !shape.pixels && shape.symmetry.kind !== "none",
+	);
 
 export const applyTransforms = () =>
 	eachSelected((shape) => {
 		// Not text: its points are drawn from its words, so there's nothing to work a transform into.
-		if (!shape.text) {
+		// Nor a pixel picture: it's laid across the box of its points, which stands straight.
+		if (!shape.text && !shape.pixels) {
 			applyTransform(shape);
 		}
 	});
@@ -668,10 +680,19 @@ export const resetTransforms = () =>
 		shape.transform = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
 	});
 
+/** Those that can be made one shape: a pixel picture has no outline to join, and would be lost. */
+const withOutlines = (shapes: TShape[]) => {
+	const drawn = shapes.filter((shape) => !shape.pixels);
+	if (drawn.length < shapes.length) {
+		notify("Pixel pictures were left out", "They have no outline to join or combine.");
+	}
+	return drawn;
+};
+
 /** Makes the selected shapes one shape, so their lines can be joined into surfaces. */
 export const joinShapes = () => {
 	const state = editor();
-	const shapes = unlocked(selectedShapes(state));
+	const shapes = withOutlines(unlocked(selectedShapes(state)));
 	if (shapes.length < 2) {
 		return;
 	}
@@ -737,7 +758,7 @@ const COMBINED: Record<TBooleanKind, string> = {
  */
 export const combineSelection = (kind: TBooleanKind) => {
 	const state = editor();
-	const shapes = unlocked(selectedShapes(state));
+	const shapes = withOutlines(unlocked(selectedShapes(state)));
 	if (shapes.length < 2) {
 		return;
 	}
@@ -851,6 +872,7 @@ const takeOutline = (shape: TShape, outline: ICombined, paint: TPaint | null) =>
 	delete shape.crossing;
 	shape.cornerRadius = 0;
 	shape.text = null;
+	delete shape.pixels;
 	shape.fill = paint;
 	const filled = new Set(outline.filledKeys);
 	shape.surfaces = paint
@@ -898,7 +920,7 @@ export const outlineStroke = () => {
 				continue;
 			}
 			const paint = structuredClone(before.stroke.paint);
-			if (ownPaintOf(before) === null) {
+			if (ownPaintOf(before) === null && !before.pixels) {
 				takeOutline(shape, structuredClone(outline), paint);
 				shape.stroke.enabled = false;
 				dropPointTracks(doc, shape.id);

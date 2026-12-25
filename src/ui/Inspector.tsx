@@ -72,6 +72,8 @@ import {
 	shufflePattern,
 	useWhyNoPatternInside,
 } from "#/editor/patterns";
+import { usePixelOptions } from "#/editor/pixels/options";
+import { enterPixels } from "#/editor/pixels/pictures";
 import {
 	motionsOn,
 	openReadyMotions,
@@ -137,6 +139,7 @@ import {
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
+import { PixelPanel, PixelSizeLine } from "./pixels/PixelPanel";
 import { StampsSection } from "./StampsSection";
 import {
 	DotsSection,
@@ -936,6 +939,24 @@ const TextSection = ({ shape, shown }: { shape: TShape; shown: TShape }) => {
 };
 
 /** A group as its keyframes have it at the playhead. */
+/** A pixel picture, with the way to its own tools and settings. */
+const PixelsSection = ({ shape }: { shape: TShape }) => {
+	const isOffered = usePixelOptions((s) => s.isOffered);
+	return shape.pixels ? (
+		<Section title="Pixels" id="inspector.pixels">
+			<PixelSizeLine shape={{ ...shape, pixels: shape.pixels }} />
+
+			{isOffered && (
+				<Actions>
+					<Button size="sm" icon="pixel" onClick={() => enterPixels(shape.id)}>
+						Edit pixels
+					</Button>
+				</Actions>
+			)}
+		</Section>
+	) : null;
+};
+
 const useGroupNow = (group: TGroup) => {
 	const animation = useEditor((s) => s.doc.animation);
 	const time = useEditor((s) => s.time);
@@ -2160,6 +2181,7 @@ export const Inspector = () => {
 	const brush = useEditor((s) => s.brush);
 	const setBrush = useEditor((s) => s.setBrush);
 	const tool = useEditor((s) => s.tool);
+	const isInPixels = useEditor((s) => s.isInPixels);
 	const remembered = useEditor((s) => s.preferences.inspectorTab);
 	const setPreferences = useEditor((s) => s.setPreferences);
 	const query = useEditor((s) => s.inspectorQuery);
@@ -2253,13 +2275,15 @@ export const Inspector = () => {
 							? "Group"
 							: whole
 								? `In ${whole.name}`
-								: shapes.every((shape) => shape.text)
-									? shapes.length === 1
-										? "Text"
-										: "Texts"
-									: shapes.length === 1
-										? "Shape"
-										: "Shapes"
+								: shapes.length === 1 && first.pixels
+									? "Pixels"
+									: shapes.every((shape) => shape.text)
+										? shapes.length === 1
+											? "Text"
+											: "Texts"
+										: shapes.length === 1
+											? "Shape"
+											: "Shapes"
 				}
 				name={
 					group || shapes.length === 1 ? (group?.name ?? first.name) : `${shapes.length} selected`
@@ -2286,6 +2310,8 @@ export const Inspector = () => {
 				{editing && (
 					<SelectionSection shape={editing} shown={shown} selection={selection} doc={doc} />
 				)}
+
+				{first.pixels && shapes.length === 1 && <PixelsSection shape={first} />}
 
 				{first.text && shapes.length === 1 && <TextSection shape={first} shown={shown} />}
 
@@ -2405,6 +2431,32 @@ export const Inspector = () => {
 		}
 	}, [shownKey, open]);
 	const isSearched = query.trim() !== "";
+	if (isInPixels) {
+		return (
+			<section
+				className={styles.inspector}
+				aria-label="Inspector"
+				data-part=""
+				data-reserves-action=""
+			>
+				<Unseen as="h2">Inspector</Unseen>
+
+				{first?.pixels ? (
+					header
+				) : (
+					<PanelHeader kind="Pixels" name="New picture" query={query} onQuery={setQuery} />
+				)}
+
+				<div className={styles.body}>
+					<PanelFilter query={query}>
+						<PixelPanel />
+					</PanelFilter>
+
+					<p className={styles.nothingFound}>No matching settings.</p>
+				</div>
+			</section>
+		);
+	}
 	return (
 		<section
 			className={styles.inspector}

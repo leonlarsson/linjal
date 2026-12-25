@@ -25,7 +25,8 @@ import { type TPath, transformPath } from "./path";
 import { PdfContent } from "./pdfContent";
 import { type PdfFile, pdfNumber, refText, type TPdfRef } from "./pdfFile";
 import { addShadings, evenAlphaOf, type TPdfGradient } from "./pdfGradients";
-import { addPicture, addSpecks, GrainPictures, type IPixels } from "./pdfPictures";
+import { addPicture, addPixels, addSpecks, GrainPictures, type IPixels } from "./pdfPictures";
+import type { IPixelPicture } from "./pixels/draw";
 import type { TBlend } from "./schema";
 import { SPECK_TILE, speckKey } from "./specks";
 
@@ -177,6 +178,7 @@ const isOpaque = (paint: TResolvedPaint) => {
 		case "solid":
 			return splitAlpha(paint.color).alpha >= 0.999;
 		case "specks":
+		case "pixels":
 			return false;
 		case "grain":
 			return paint.backgroundColor !== null && splitAlpha(paint.backgroundColor).alpha >= 0.999;
@@ -861,6 +863,20 @@ class ArtworkWriter {
 			this.layOn(content, path, { say, alpha }, opacity, brush);
 			return;
 		}
+		if (paint.kind === "pixels") {
+			const { picture, x, y, width, height, isWhole } = paint;
+			const known =
+				this.pixelPictures.get(picture) ?? addPixels(this.file, picture, this.options.breathe);
+			this.pixelPictures.set(picture, known);
+			content.save();
+			if (!isWhole) {
+				content.clip(path);
+			}
+			const box = { minX: x, minY: y, maxX: x + width, maxY: y + height };
+			this.picture(content, await known, box, opacity);
+			content.restore();
+			return;
+		}
 		if (paint.kind !== "grain") {
 			await this.gradientCoat(content, path, paint, opacity, brush);
 			return;
@@ -974,6 +990,7 @@ class ArtworkWriter {
 		this.look(content, "SMask", `/SMask<</S/Luminosity/G ${refText(mask)}/BC[0 0 0]>>`);
 	}
 
+	private readonly pixelPictures = new Map<IPixelPicture, Promise<TPdfRef>>();
 	private readonly tilePatterns = new Map<string, Promise<TPdfRef>>();
 
 	/** A square tile laid side by side across the page, `side` of its own places through `matrix`. */

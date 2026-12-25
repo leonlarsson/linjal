@@ -1,12 +1,21 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect } from "react";
 
+import { newDoc } from "#/doc/makers";
 import { hasOpenDoc } from "#/editor/docInHand";
 import { linkInAddress, setLinkAddressLeaver } from "#/editor/linkArrival";
+import { startDoc } from "#/editor/persistence";
+import { offerPixels } from "#/editor/pixels/options";
+import { enterPixels } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
+
+/** What there is to draw on when nothing was open: 320 × 180 pixels, four px each. */
+const PIXELS_ARTBOARD = { width: 1280, height: 720 };
 
 const HOME = "/";
 const EDITOR = "/editor";
+/** Shows the pixel tools in this browser from now on, and goes to them: they're linked from nowhere yet. */
+const PIXELS = "/pixels";
 
 /**
  * Keeps the address and the store's `isHome` saying the same: the start page is at `/` and the open
@@ -35,6 +44,18 @@ export const useEditorAddress = (isReady: boolean) => {
 			setPlaying(false);
 			setDialog(null);
 			setHome(true);
+		} else if (path === PIXELS) {
+			offerPixels();
+			if (hasOpenDoc()) {
+				setHome(false);
+				enterPixels();
+				void navigate({ to: EDITOR, replace: true });
+			} else {
+				void startDoc(newDoc({ name: "Untitled", ...PIXELS_ARTBOARD }), {
+					isFresh: true,
+					then: () => enterPixels(),
+				}).then(() => navigate({ to: EDITOR, replace: true }));
+			}
 		} else if (path === EDITOR && showsHome) {
 			if (hasOpenDoc()) {
 				setHome(false);
@@ -52,7 +73,10 @@ export const useEditorAddress = (isReady: boolean) => {
 		return useEditor.subscribe(({ isHome: showsHome }, before) => {
 			const to = showsHome ? HOME : EDITOR;
 			if (showsHome !== before.isHome && window.location.pathname !== to) {
-				void navigate({ to, replace: linkInAddress() !== null });
+				void navigate({
+					to,
+					replace: linkInAddress() !== null || window.location.pathname === PIXELS,
+				});
 			}
 		});
 	}, [isReady, navigate]);

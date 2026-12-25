@@ -106,7 +106,8 @@
 	}
 
 	.divider,
-	.spacer {
+	.spacer,
+	.rail > [data-rail-divider] {
 		display: none;
 	}
 
