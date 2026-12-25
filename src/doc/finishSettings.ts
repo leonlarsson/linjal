@@ -16,6 +16,7 @@ import {
 	FinishLampSchema,
 	FinishSchema,
 	MOST_FINISHES,
+	type TDoc,
 	type TFinish,
 	type TFinishKind,
 	type TPattern,
@@ -300,6 +301,11 @@ export const finishSettingsOf = (
 	return shown as TOwnSetting<TFinish>[];
 };
 
+/** Whether anything in a document is shown on an old screen, all new in every frame. */
+export const hasScreenFinish = ({ shapes }: Pick<TDoc, "shapes">) =>
+	shapes.some(
+		({ finish, isHidden }) => !isHidden && finish?.finishes.some(({ kind }) => kind === "screen"),
+	);
 
 /** What a search finds the finishes by: their names and those of their settings. */
 export const FINISH_WORDS = FINISH_KINDS.flatMap((kind) => [
