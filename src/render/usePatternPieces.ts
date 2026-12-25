@@ -12,28 +12,58 @@ import { NotWantedError, openWorkerPool } from "./workerPool";
 
 /** The pictures in the settings column, of the pattern in hand: its color sets, and its sliders' tracks. */
 
-interface IJob {
-	/** Whose it is, so it can be let go of. */
-	owner: object;
-	work: IPieceWork | ITrackWork;
-}
-
 /**
  * One worker, let go of once it's been idle a while: the picture itself comes first. Where there
  * are no workers there are no such pictures, since the page would stand still for each of them.
  */
-const pool = keepOnHotReload("patternPieces", () =>
-	openWorkerPool<IJob, IJob["work"], IPiece | ITrack>({
+const openOwn = <TJob, TWork, TMade>(workOf: (job: TJob) => TWork) =>
+	openWorkerPool<TJob, TWork, TMade>({
 		start: startPatternWorker,
-		workOf: ({ work }) => work,
+		workOf,
 		makeHere: () => Promise.reject(new NotWantedError()),
 		workers: 1,
 		restMs: 10_000,
-	}),
+	});
+
+interface ISetJob {
+	/** Whose it is, so it can be let go of. */
+	owner: object;
+	work: IPieceWork;
+}
+
+const pool = keepOnHotReload("patternPieces", () =>
+	openOwn<ISetJob, IPieceWork, IPiece>(({ work }) => work),
 );
 
-const ask = <T extends IPiece | ITrack>(owner: object, work: IJob["work"]) =>
-	pool.ask({ owner, work }) as Promise<T>;
+interface ITrackJob {
+	key: string;
+	work: ITrackWork;
+}
+
+/** The tracks have a worker of their own: one of them can take seconds, and is stopped if need be. */
+const trackPool = keepOnHotReload("trackPieces", () =>
+	openOwn<ITrackJob, ITrackWork, ITrack>(({ work }) => work),
+);
+
+/** The color sets that aren't all drawn yet, by whose they are: tracks wait for them. */
+const setsInHand = new Set<object>();
+const tellSetsDone: (() => void)[] = [];
+
+const setsLetGo = (owner: object) => {
+	setsInHand.delete(owner);
+	if (setsInHand.size === 0) {
+		for (const tell of tellSetsDone.splice(0)) {
+			tell();
+		}
+	}
+};
+
+const setsDone = () =>
+	setsInHand.size === 0
+		? Promise.resolve()
+		: new Promise<void>((resolve) => {
+				tellSetsDone.push(resolve);
+			});
 
 /** Lets what's no longer wanted go quietly; anything else that went wrong is told. */
 const unlessUnwanted = (error: unknown) => {
@@ -120,15 +150,18 @@ export const useColorSetPictures = (
 		let isDropped = false;
 		const drawRest = async () => {
 			for (const set of sets.filter((one) => !drawn.pictures.has(colorSetKey(one)))) {
-				const { image, part } = await ask<IPiece>(owner, {
-					kind: "piece",
-					picture: {
-						...picture,
-						settings: { ...uncolored, ...colorSetPatch(settings, set) },
-						grid: DEFAULT_GRID,
+				const { image, part } = await pool.ask({
+					owner,
+					work: {
+						kind: "piece",
+						picture: {
+							...picture,
+							settings: { ...uncolored, ...colorSetPatch(settings, set) },
+							grid: DEFAULT_GRID,
+						},
+						part: drawn.part,
+						...size,
 					},
-					part: drawn.part,
-					...size,
 				});
 				drawn.part = part;
 				drawn.pictures.set(colorSetKey(set), image);
@@ -138,13 +171,17 @@ export const useColorSetPictures = (
 				show(drawn.pictures);
 			}
 		};
+		setsInHand.add(owner);
 		const timer = window.setTimeout(() => {
-			drawRest().catch(unlessUnwanted);
+			drawRest()
+				.catch(unlessUnwanted)
+				.finally(() => setsLetGo(owner));
 		}, REST_MS);
 		return () => {
 			isDropped = true;
 			window.clearTimeout(timer);
 			pool.letGo((job) => job.owner === owner);
+			setsLetGo(owner);
 		};
 	}, [key, isNear]);
 	return isStill(shown) ? shown.pictures : NO_PICTURES;
@@ -153,7 +190,7 @@ export const useColorSetPictures = (
 /** The tracks drawn lately, by what they're of; null for one whose values can't be told apart. */
 const trackMemory = keepOnHotReload("trackPictures", () => new Map<string, ImageBitmap | null>());
 
-const TRACKS_KEPT = 120;
+const TRACKS_KEPT = 60;
 
 const keepTrack = (key: string, image: ImageBitmap | null) => {
 	trackMemory.set(key, image);
@@ -204,7 +241,62 @@ interface ITrackOptions {
 }
 
 /** How wide a value's slice of a track is, about, in px. */
-const SLICE = 27;
+const SLICE = 28;
+
+/** What a track is of: the pattern at each value along it, and how large. */
+export const trackWorkOf = ({
+	at,
+	min,
+	max,
+	step,
+	picture,
+	size,
+}: Omit<ITrackOptions, "settings"> & { size: IPictureSize }): ITrackWork => {
+	const count = Math.min(Math.max(Math.round(size.width / SLICE), 4), 6);
+	const pictures = Array.from({ length: count }, (_, i) => {
+		// Each slice shows the value in its middle.
+		const value = ((i + 0.5) / count) * (max - min);
+		const settings = { ...at(min + Math.round(value / step) * step), finishes: [] };
+		return { ...picture, settings, grid: DEFAULT_GRID };
+	});
+	return { kind: "track", pictures, ...size, finer: 2 };
+};
+
+/**
+ * What a track goes by: all it's drawn from. What two sliders have at their least, or a mood at its
+ * calmest, can be the very same pattern, so no one value says which track it is.
+ */
+export const trackKeyOf = (work: ITrackWork) => JSON.stringify(work);
+
+/** The tracks that are waited for, by who does. One nobody waits for is stopped. */
+const wantedTracks = new Map<object, string>();
+/** Those on their way, so one that's asked for again meanwhile is the same. */
+const tracksInHand = new Map<string, Promise<ImageBitmap | null>>();
+let sweep: ReturnType<typeof setTimeout> | undefined;
+
+const letTrackGo = (owner: object) => {
+	wantedTracks.delete(owner);
+	clearTimeout(sweep);
+	// Once every slider has said what it wants now: most often it's what it wanted before.
+	sweep = setTimeout(() => {
+		const wanted = new Set(wantedTracks.values());
+		trackPool.stop(({ key }) => !wanted.has(key));
+	}, REST_MS + 100);
+};
+
+const trackMadeOf = (key: string, work: ITrackWork) => {
+	const inHand =
+		tracksInHand.get(key) ??
+		trackPool
+			.ask({ key, work })
+			.then(({ image }) => {
+				keepTrack(key, image);
+				return image;
+			})
+			.finally(() => tracksInHand.delete(key));
+	tracksInHand.set(key, inHand);
+	return inHand;
+};
 
 /**
  * A slider's track as the pattern in hand is at the values along it, or null where they can't be
@@ -229,23 +321,21 @@ export const useTrackPicture = ({
 		const owner = {};
 		let isDropped = false;
 		const draw = async () => {
-			const settingsAt = (value: number) => ({ ...at(value), finishes: [] });
-			const key = JSON.stringify([settingsAt(min), max, picture.width, picture.height, width]);
+			const work = trackWorkOf({ at, min, max, step, picture, size: { ...size, width } });
+			const key = trackKeyOf(work);
 			const kept = trackMemory.get(key);
 			if (kept !== undefined) {
 				setShown({ of: settings, image: kept });
 				return;
 			}
-			const count = Math.min(Math.max(Math.round(width / SLICE), 4), 7);
-			const pictures = Array.from({ length: count }, (_, i) => {
-				// Each slice shows the value in its middle.
-				const value = min + ((i + 0.5) / count) * (max - min);
-				const stepped = settingsAt(min + Math.round((value - min) / step) * step);
-				return { ...picture, settings: stepped, grid: DEFAULT_GRID };
-			});
-			const work: ITrackWork = { kind: "track", pictures, width, height: size.height, finer: 2 };
-			const { image } = await ask<ITrack>(owner, work);
-			keepTrack(key, image);
+			wantedTracks.set(owner, key);
+			if (!tracksInHand.has(key)) {
+				await setsDone();
+			}
+			if (isDropped) {
+				return;
+			}
+			const image = await trackMadeOf(key, work);
 			if (!isDropped) {
 				setShown({ of: settings, image });
 			}
@@ -256,7 +346,7 @@ export const useTrackPicture = ({
 		return () => {
 			isDropped = true;
 			window.clearTimeout(timer);
-			pool.letGo((job) => job.owner === owner);
+			letTrackGo(owner);
 		};
 	}, [settings, min, max, step, picture.width, picture.height, width]);
 	return shown && canStayFor(shown.of, settings) ? shown.image : null;
