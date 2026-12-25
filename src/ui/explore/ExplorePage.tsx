@@ -7,6 +7,7 @@ import { keptTrail, keyOfTrail } from "#/editor/exploreInHand";
 import { patternBrought } from "#/editor/patternBrought";
 import { type IPatternPicture, patternFromLink, patternToLink } from "#/editor/patternLink";
 import { readKeptSoon } from "#/editor/persistence";
+import { notifyUnreadableLink } from "#/editor/toasts";
 import { APP_NAME } from "#/lib/app";
 import { prefersCalm } from "#/lib/calm";
 import { EXPLORE_ARRIVAL_ID } from "#/lib/exploreArrival";
@@ -207,6 +208,7 @@ export const ExplorePage = () => {
 	const [time, setTime] = useState(0);
 	const [isHeld, setHeld] = useState(false);
 
+	const isUnreadable = useRef(false);
 	// The server only knows the first wall, so that's where it starts, and it's elsewhere, if it is
 	// to be, before it's seen (`EXPLORE_ARRIVAL_SCRIPT` hides the wall until then).
 	useLayoutEffect(() => {
@@ -215,6 +217,7 @@ export const ExplorePage = () => {
 		if (opening) {
 			view.openAt(opening);
 		}
+		isUnreadable.current ||= window.location.hash.length > 1 && !opening?.at;
 		forgetHash();
 		document.getElementById(EXPLORE_ARRIVAL_ID)?.remove();
 	}, [view]);
@@ -230,13 +233,22 @@ export const ExplorePage = () => {
 	useEffect(() => {
 		// The generator and the editor are a click away: what they open on is read in the meantime.
 		readKeptSoon();
+		if (isUnreadable.current) {
+			isUnreadable.current = false;
+			notifyUnreadableLink("pattern");
+		}
 		// A link pasted into the address bar of this page, which doesn't load it again.
 		const arrive = () => {
+			if (window.location.hash.length < 2) {
+				return;
+			}
 			const picture = patternFromLink(window.location.hash, FIRST_TRAIL.steps[0].picture);
 			if (picture) {
 				view.openAt(trailTowards(picture));
-				forgetHash();
+			} else {
+				notifyUnreadableLink("pattern");
 			}
+			forgetHash();
 		};
 		window.addEventListener("hashchange", arrive);
 		return () => window.removeEventListener("hashchange", arrive);

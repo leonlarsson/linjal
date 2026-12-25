@@ -14,7 +14,7 @@ import { patternForPlate, printAround, randomOverprint } from "#/editor/overprin
 import { patternBrought } from "#/editor/patternBrought";
 import { openOnArrival, readKeptSoon } from "#/editor/persistence";
 import { arrivedAt } from "#/editor/pictureHistory";
-import { notify } from "#/editor/toasts";
+import { notifyUnreadableLink } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
 import { keepPrintPicture } from "#/lib/keptPrint";
@@ -67,13 +67,6 @@ const openingOf = () => {
 		),
 	};
 };
-
-const sayUnreadable = () =>
-	notify(
-		"There's no print in that link",
-		"Part of it may be missing. Ask for it again, or copy all of it.",
-		"error",
-	);
 
 const newSeed = () => Math.floor(Math.random() * 1e9);
 
@@ -165,7 +158,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 	useEffect(() => {
 		if (isUnreadable.current) {
 			isUnreadable.current = false;
-			sayUnreadable();
+			notifyUnreadableLink("print");
 		}
 	}, []);
 	// A link pasted into the address bar of this page, which doesn't load it again.
@@ -180,7 +173,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 				setLinked(arrived);
 				setPickedId(null);
 			} else {
-				sayUnreadable();
+				notifyUnreadableLink("print");
 			}
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		};
