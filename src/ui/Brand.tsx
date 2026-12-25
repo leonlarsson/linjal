@@ -25,12 +25,12 @@ export interface IBrandProps {
 	 * `unlessTiny` says that on the smallest phones there's no room for it.
 	 */
 	keepsName?: boolean | "unlessTiny";
-	/** Makes it the way to the editor, where the page is another than the editor's. */
-	linksToEditor?: boolean;
+	/** Makes it the way to the start page, on every page but that one. */
+	linksHome?: boolean;
 }
 
 /** The mark and the app's name, at the left of every page's top bar, the same on each. */
-export const Brand = ({ keepsName = false, linksToEditor = false }: IBrandProps) => {
+export const Brand = ({ keepsName = false, linksHome = false }: IBrandProps) => {
 	const inside = (
 		<>
 			<Mark />
@@ -38,7 +38,7 @@ export const Brand = ({ keepsName = false, linksToEditor = false }: IBrandProps)
 			<span className={styles.name}>{APP_NAME}</span>
 		</>
 	);
-	if (!linksToEditor) {
+	if (!linksHome) {
 		return (
 			<div className={styles.brand} data-keeps-name={keepsName || undefined}>
 				{inside}
@@ -46,7 +46,7 @@ export const Brand = ({ keepsName = false, linksToEditor = false }: IBrandProps)
 		);
 	}
 	return (
-		<Tooltip label="Go to the editor" side="bottom">
+		<Tooltip label="Go to the start page" side="bottom">
 			<Link to="/" className={styles.brand} data-keeps-name={keepsName || undefined}>
 				{inside}
 			</Link>

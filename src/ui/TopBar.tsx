@@ -20,7 +20,7 @@ interface ITopBarProps {
 	/** Keeps the app's name beside the mark in a narrow window. */
 	keepsName?: IBrandProps["keepsName"];
 	/** Makes the mark and name the way to the editor, on a page other than the editor's. */
-	linksToEditor?: boolean;
+	linksHome?: boolean;
 	/** After the mark and name: the page switch, the menus. */
 	lead?: ReactNode;
 	/** Between the two ends, in the middle of the window while there's room: a document's name. */
@@ -40,7 +40,7 @@ interface ITopBarProps {
 export const TopBar = ({
 	ref,
 	keepsName = false,
-	linksToEditor = false,
+	linksHome = false,
 	lead,
 	middle,
 	trail,
@@ -55,7 +55,7 @@ export const TopBar = ({
 		data-has-middle={middle ? true : undefined}
 	>
 		<div className={styles.lead}>
-			<Brand keepsName={keepsName} linksToEditor={linksToEditor} />
+			<Brand keepsName={keepsName} linksHome={linksHome} />
 
 			{lead}
 		</div>

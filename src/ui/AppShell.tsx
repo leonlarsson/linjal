@@ -28,7 +28,7 @@ import {
 	toggleEditing,
 } from "#/editor/commands";
 import { importFiles, importFromPaste } from "#/editor/importing";
-import { setLinkAddressLeaver, useLinkArrival } from "#/editor/linkArrival";
+import { useLinkArrival } from "#/editor/linkArrival";
 import { openPatternDialog, outlineForPattern, usePatternCommandName } from "#/editor/patterns";
 import {
 	closeViewedDoc,
@@ -105,6 +105,7 @@ import { Timeline } from "./Timeline";
 import { ToolRail } from "./ToolRail";
 import { TopBar } from "./TopBar";
 import { UndoButtons } from "./UndoButtons";
+import { useEditorAddress } from "./useEditorAddress";
 import { useFileDrop } from "./useFileDrop";
 import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useNarrowLayout } from "./useMediaQuery";
@@ -412,10 +413,11 @@ const EditorBar = () => {
 	return (
 		<TopBar
 			ref={bar}
+			linksHome
 			lead={
 				<>
 					{!isTight && (
-						<PageSwitch current="editor" onGoToPatterns={() => void openPatternPage()} />
+						<PageSwitch current="document" onGoToPatterns={() => void openPatternPage()} />
 					)}
 
 					<div className={styles.menus}>
@@ -712,14 +714,12 @@ export const AppShell = () => {
 	// Back from the patterns page, it's known already: shown in the first frame, not after an
 	// empty one.
 	const [isReady, setReady] = useState(isOpenAlready);
-	const isHome = useEditor((s) => s.isHome);
+	const isHome = useEditorAddress(isReady);
 	const isViewing = useEditor((s) => s.viewing !== null);
 	const isLinkArriving = useLinkArrival((s) => s.isFetching || s.failure !== null);
 	const navigate = useNavigate();
-	// Leaving a link's address for `/` is the router's to do, so it knows where it is.
-	// So is going to the patterns page, which then isn't loaded again.
+	// Going to the patterns page is the router's to do, so nothing is loaded again.
 	useEffect(() => {
-		setLinkAddressLeaver(() => void navigate({ to: "/", replace: true }));
 		// A pattern handed over from here is one the site offered: there's no link to go back to.
 		setPatternPageGoer(
 			({ to, link }) =>
@@ -738,7 +738,10 @@ export const AppShell = () => {
 			if (asksWhatToMake) {
 				// Nothing was open last: the start page, with no document behind it.
 				useEditor.getState().setHome(true);
-			} else if (useEditor.getState().preferences.opensNewOnStart) {
+			} else if (
+				window.location.pathname !== "/" &&
+				useEditor.getState().preferences.opensNewOnStart
+			) {
 				useEditor.getState().setDialog("new");
 			}
 			stop = startAutosave();

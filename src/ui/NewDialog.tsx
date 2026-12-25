@@ -224,9 +224,7 @@ export const NewDialog = () => {
 									onChange={() => void read()}
 									onOpen={() => {
 										close();
-										if (!entry.isOpen) {
-											void openKeptDoc(entry.id);
-										}
+										void openKeptDoc(entry.id);
 									}}
 								/>
 							))}

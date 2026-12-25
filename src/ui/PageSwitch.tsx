@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useSyncExternalStore } from "react";
 
+import { editorAddress } from "#/editor/docInHand";
 import { lastPatternLink } from "#/editor/patternInHand";
 
 import { Tooltip } from "./kit";
@@ -10,10 +11,11 @@ import styles from "./PageSwitch.module.css";
 
 interface IPageSwitchProps {
 	/**
-	 * The page this is, shown pressed in and not a link; null on one that's neither. The generator is
-	 * within the patterns, so there Patterns is pressed in and still the way to their start page.
+	 * The page this is, shown pressed in and not a link; null on one that's neither. An open document
+	 * is within the editor and the generator within the patterns, so there the half is pressed in and
+	 * still the way to its start page.
 	 */
-	current: "editor" | "patterns" | "generator" | null;
+	current: "editor" | "document" | "patterns" | "generator" | null;
 	/**
 	 * What going to the patterns page takes, for the editor, which keeps what's open first. It's
 	 * handed in, so a page without the editor doesn't load it for this switch.
@@ -33,6 +35,10 @@ const usePatternsAddress = () =>
 		() => "/patterns" as const,
 	);
 
+/** Where Editor leads: on with the open document, or to the start page for who has none. */
+const useEditorsAddress = () =>
+	useSyncExternalStore(nothingToHear, editorAddress, () => "/" as const);
+
 /**
  * The editor and the patterns as two halves of one switch, after the app's name in each top bar.
  * The other page is a real link (a new tab, back and forward work); leaving the editor keeps what's
@@ -44,6 +50,7 @@ export const PageSwitch = ({
 	hidesWhenNarrow = false,
 }: IPageSwitchProps) => {
 	const patterns = usePatternsAddress();
+	const editor = useEditorsAddress();
 	return (
 		<nav
 			className={styles.switch}
@@ -54,8 +61,14 @@ export const PageSwitch = ({
 				<span className={styles.page} aria-current="page">
 					Editor
 				</span>
+			) : current === "document" ? (
+				<Tooltip label="Go to the start page" side="bottom">
+					<Link to="/" activeOptions={{ exact: true }} className={styles.page} aria-current="true">
+						Editor
+					</Link>
+				</Tooltip>
 			) : (
-				<Link to="/" className={styles.page}>
+				<Link to={editor} className={styles.page}>
 					Editor
 				</Link>
 			)}

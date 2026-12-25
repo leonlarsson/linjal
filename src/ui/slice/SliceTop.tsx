@@ -54,7 +54,7 @@ export const SliceTop = ({
 		<TopBar
 			ref={topBar}
 			keepsName={folds < 4}
-			linksToEditor
+			linksHome
 			narrow="stacked"
 			lead={
 				<>

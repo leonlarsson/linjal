@@ -123,7 +123,7 @@ test("a link that holds no print says so, and leaves what's in hand", async ({ p
 test("a print opens in the editor with each ink a pattern of its own", async ({ page }) => {
 	await openPrint(page, linkOf([disc("sun"), disc("moon", { x: 0.2 })]));
 	await page.getByRole("button", { name: "Open in editor" }).click();
-	await expect(page).toHaveURL(/\/$/);
+	await expect(page).toHaveURL(/\/editor$/);
 	const patterns = () =>
 		read(page, ({ doc }) =>
 			doc.groups

@@ -17,7 +17,7 @@ export const PatternErrorScreen = (props: ErrorComponentProps) => (
 		title="The pattern generator stopped working"
 		startLabel="Start with a new pattern"
 		onStartAnew={startWithNewPattern}
-		elsewhere={<PageButton to="/">Go to the editor</PageButton>}
+		elsewhere={<PageButton to="/editor">Go to the editor</PageButton>}
 		addressInHand={addressInHand}
 		copiedNote="It holds the pattern that was open."
 	>

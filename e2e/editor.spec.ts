@@ -172,14 +172,14 @@ test("a link to a template opens it, and a wrong one opens the editor as usual",
 	expect(new URL(page.url()).pathname).toBe("/template/neon-street");
 	expect(await read(page, (s) => s.doc.name)).toBe("Neon Street");
 	await page.getByRole("button", { name: "Edit a copy" }).click();
-	await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+	await expect.poll(() => new URL(page.url()).pathname).toBe("/editor");
 	// Kept before its key is taken away, or the autosave puts the key back as the page goes.
 	await expect
 		.poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.endsWith(":open"))))
 		.toBe(true);
 	await page.evaluate(() => localStorage.clear());
 	await openEditor(page, "/template/no-such-thing");
-	expect(new URL(page.url()).pathname).toBe("/");
+	await expect.poll(() => new URL(page.url()).pathname).toBe("/editor");
 	expect(await read(page, (s) => s.doc.name)).toBe("Prism");
 });
 

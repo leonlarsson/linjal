@@ -1087,7 +1087,7 @@ export const PatternView = ({
 			<div className={styles.viewPage}>
 				<TopBar
 					keepsName={!isTiny}
-					linksToEditor
+					linksHome
 					narrow="ends"
 					middle={!isNarrow && <span className={styles.viewName}>{name}</span>}
 					trail={
@@ -1416,7 +1416,7 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 	};
 	const openInEditor = () => {
 		openOnArrival(docOfPicture(picture));
-		void navigate({ to: "/" });
+		void navigate({ to: "/editor" });
 	};
 	const openInPlayPage = (to: TPlayAddress) => {
 		patternBrought.picture = picture;
@@ -1618,7 +1618,7 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 				<TopBar
 					ref={topBar}
 					keepsName={folds < 4}
-					linksToEditor
+					linksHome
 					narrow="stacked"
 					className={styles.top}
 					lead={

@@ -353,7 +353,7 @@ const SliceInHand = ({
 						back={linked && { isThere: isAsLinked, onBack: () => setPicture(linked) }}
 						onOpen={() => {
 							openOnArrival({ ...docOfSlice(slice), name: nameOfSlice(slice) });
-							void navigate({ to: "/" });
+							void navigate({ to: "/editor" });
 						}}
 						onAbout={() => setIsAboutOpen(true)}
 					/>

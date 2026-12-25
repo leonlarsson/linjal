@@ -6,13 +6,7 @@ import { act, expect, openEditor, read, test } from "./editor";
 const keepDocs = async (page: Page, names: string[]) => {
 	for (const name of names) {
 		await openEditor(page, "/", true);
-		if (await read(page, (s) => s.isHome)) {
-			await page.getByRole("button", { name: "New", exact: true }).click();
-		} else {
-			await act(page, (s) => s.setDialog("new"));
-			await page.getByRole("button", { name: /^Create/ }).click();
-			await expect(page.getByRole("dialog")).toBeHidden();
-		}
+		await page.getByRole("button", { name: "New", exact: true }).click();
 		await expect.poll(() => read(page, (s) => [s.isHome, s.doc.name])).toEqual([false, "Untitled"]);
 		await act(
 			page,

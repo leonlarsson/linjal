@@ -136,7 +136,7 @@ export const PatternsHome = (props: IPatternsHomeProps) => {
 			<div className={styles.bar}>
 				<TopBar
 					keepsName="unlessTiny"
-					linksToEditor
+					linksHome
 					narrow="ends"
 					lead={<PageSwitch current="patterns" />}
 					trail={

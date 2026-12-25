@@ -4,15 +4,18 @@ import type { TDoc } from "#/doc/schema";
 import { STARTERS } from "#/doc/starters";
 import { keepOnHotReload } from "#/lib/hot";
 
+import { editorAddress } from "./docInHand";
 import { fetchSharedDoc, ShareError } from "./shares";
 import type { IViewing } from "./store";
 
 /**
  * Links the editor opens from its own address: a template's (`/template/<id>`) and a shared
  * document's (`/d/<id>`). The editor's route is around them and `/` alike, so the address stays
- * the link while it's looked at, and goes back to `/` (`leaveLinkAddress()`) once it's edited,
+ * the link while it's looked at, and becomes the editor's own (`leaveLinkAddress()`) once it's edited,
  * closed, or couldn't be opened, without the editor starting over.
  */
+
+type TEditorAddress = ReturnType<typeof editorAddress>;
 
 interface ILinkAsked {
 	from: IViewing["from"];
@@ -42,17 +45,20 @@ export const useLinkArrival = keepOnHotReload("linkArrival", () =>
 	}>(() => ({ isFetching: false, secondsLeft: null, failure: null })),
 );
 
-/** How the address goes back to `/`: the router's own navigation, handed over by the editor. */
-const address: { leave: () => void } = { leave: () => {} };
+/** How the address stops being the link: the router's own navigation, handed over by the editor. */
+const address: { leave: (to: TEditorAddress) => void } = { leave: () => {} };
 
-export const setLinkAddressLeaver = (leave: () => void) => {
+export const setLinkAddressLeaver = (leave: (to: TEditorAddress) => void) => {
 	address.leave = leave;
 };
 
-/** The editor's own address, `/`, now that what's open isn't the link (if it was). */
-export const leaveLinkAddress = () => {
+/**
+ * The editor's own address, now that what's open isn't the link (if it was): the open document's, or
+ * the start page's with none.
+ */
+export const leaveLinkAddress = (to: TEditorAddress = editorAddress()) => {
 	if (linkInAddress()) {
-		address.leave();
+		address.leave(to);
 	}
 };
 

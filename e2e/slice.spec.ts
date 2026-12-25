@@ -49,7 +49,7 @@ test("a line drawn across the picture cuts it, by hand and by keys, and each pie
 	await button(page, "Undo").click();
 	await pieces(page, 2);
 	await button(page, "Open in editor").click();
-	await expect(page).toHaveURL(/\/$/);
+	await expect(page).toHaveURL(/\/editor$/);
 	await expect
 		.poll(
 			() =>

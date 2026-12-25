@@ -254,7 +254,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 			<div className={styles.bar}>
 				<TopBar
 					keepsName
-					linksToEditor
+					linksHome
 					narrow="ends"
 					lead={<PageSwitch current={null} />}
 					trail={<ByWidth phone={<SupportLink isCompact />} wide={<SupportLink />} />}
