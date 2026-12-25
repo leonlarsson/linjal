@@ -4,8 +4,10 @@ import { keepOnHotReload } from "#/lib/hot";
 import { PRINT_KEY } from "#/lib/keptPrint";
 
 import { overprintFromLink, overprintToLink } from "./overprintLink";
-import { firstOverprint } from "./overprints";
+import { firstOverprint, OFFERED_PRINTS } from "./overprints";
+import { patternBrought } from "./patternBrought";
 import { arrivedAt, changedIn, type IPictureHistory, startHistory } from "./pictureHistory";
+import { forgetHash, linkIfAny, setAside, stepsWithout } from "./startAnew";
 import { type ITabSteps, keepStepsIn, readStepsIn } from "./tabSteps";
 
 /**
@@ -15,6 +17,8 @@ import { type ITabSteps, keepStepsIn, readStepsIn } from "./tabSteps";
 
 /** Under the app's name, as everything it keeps is, so Delete everything finds them. */
 const STEPS_KEY = `${APP_NAME.toLowerCase()}:overprintSteps`;
+/** The last print that broke the page, once it's let go of. */
+const SET_ASIDE_KEY = `${APP_NAME.toLowerCase()}:overprintSetAside`;
 
 export type TPrintInHand = ITabSteps<TOverprint>;
 
@@ -89,4 +93,31 @@ export const keepOverprint = (inHand: TPrintInHand) => {
 		// A browser that keeps nothing opens the page on the print it offers instead.
 	}
 	keepStepsIn(STEPS_KEY, inHand, overprintToLink);
+};
+
+/** The link of the print the page has, or had when it broke. */
+export const printLinkInHand = () => {
+	const inHand = inHandNow();
+	return inHand && linkIfAny(inHand.history.picture, overprintToLink);
+};
+
+/**
+ * The way out for a page whose print can't be drawn, as `startWithNewPattern()` is for a pattern:
+ * one that's offered takes its place, those before it stay an undo away, and its link is set aside.
+ */
+export const startWithNewPrint = () => {
+	const broken = printLinkInHand();
+	setAside(SET_ASIDE_KEY, broken);
+	const { print } =
+		OFFERED_PRINTS.find((one) => overprintToLink(one.print) !== broken) ?? OFFERED_PRINTS[0];
+	const steps = stepsWithout(
+		broken,
+		inHandNow() ?? { history: null, linked: null },
+		print,
+		overprintToLink,
+	);
+	Object.assign(overprintPage, steps);
+	patternBrought.picture = null;
+	keepOverprint(steps);
+	forgetHash();
 };

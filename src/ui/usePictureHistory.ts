@@ -11,18 +11,30 @@ import {
 	withStep,
 } from "#/editor/pictureHistory";
 
+/** Somewhere a history outlives the page that shows it. */
+interface IKeptHistory<TPicture> {
+	history: IPictureHistory<TPicture> | null;
+}
+
+const keepIn = <TPicture>(
+	kept: IKeptHistory<TPicture> | undefined,
+	history: IPictureHistory<TPicture>,
+) => {
+	if (kept) {
+		kept.history = history;
+	}
+};
+
 /** `usePictureHistory()` for any kind of picture, given what there is to change in one. */
 export const useHistoryOf = <TPicture>(
 	opening: IPictureHistory<TPicture>,
 	changedOf: (from: TPicture, to: TPicture) => string[],
-	kept?: { history: IPictureHistory<TPicture> | null },
+	kept?: IKeptHistory<TPicture>,
 ) => {
 	const [history, setHistory] = useState(opening);
-	useEffect(() => {
-		if (kept) {
-			kept.history = history;
-		}
-	}, [history, kept]);
+	// At once, not after it's drawn: a picture that breaks the page is then known as the one in hand
+	// (`startWithNewPattern()`), not the one before it.
+	keepIn(kept, history);
 	// Whose hands a change is in. Heard on the window: down before any field hears of it, and up
 	// after, so what a field does as it's let go is still part of the drag.
 	const pointer = useRef({ press: 0, isDown: false, isOneStep: false });
