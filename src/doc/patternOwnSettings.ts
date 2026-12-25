@@ -115,6 +115,7 @@ import {
 } from "./patternRidgelineWaves";
 import { isSolid, type TScanlinesPicture } from "./patternScanlinePictures";
 import {
+	ghostsShownWith,
 	newPicture,
 	pictureNameOf,
 	picturesIn,
@@ -2900,7 +2901,7 @@ const SCANLINES_GROUPS: IOwnGroup[] = [
 			percent("scanlines.strokeWidth", "Stroke width", "How wide strokes are.", {
 				min: 30,
 				max: 200,
-				thrown: [90, 115],
+				thrown: [100, 118],
 				moods: { loud: 1 },
 			}),
 			percent(
@@ -2932,7 +2933,7 @@ const SCANLINES_GROUPS: IOwnGroup[] = [
 		settings: [
 			percent("scanlines.brightness", "Brightness", "How bright the picture is.", {
 				min: -100,
-				thrown: [-5, 15],
+				thrown: [0, 18],
 				moods: { light: 1 },
 			}),
 			percent("scanlines.contrast", "Contrast", "How far apart dark and light are.", {
@@ -2954,7 +2955,7 @@ const SCANLINES_GROUPS: IOwnGroup[] = [
 				"How dark strokes get towards their ends and sides.",
 			),
 			percent("scanlines.halo", "Halo", "How far bright strokes light the glass round them.", {
-				thrown: [15, 45],
+				thrown: [30, 50],
 			}),
 			{
 				type: "number",
@@ -3045,19 +3046,27 @@ const SCANLINES_GROUPS: IOwnGroup[] = [
 	},
 ];
 
-/** The names of what a picture's `count` counts, and its `thickness` is of, where it has them. */
-const PICTURE_COUNTS: Partial<Record<TScanlinesPicture["picture"], string>> = {
-	...{ sun: "Bars", polygon: "Corners", star: "Points", globe: "Lines", spiral: "Arms" },
-	...{ tunnel: "Frames", boxes: "Boxes", floor: "Lines", hills: "Ranges", trace: "Waves" },
-	...{
-		grid: "Lines",
-		waves: "Waves",
-		ramp: "Turns",
-		bars: "Bars",
-		slashes: "Slashes",
-		stars: "Dozens",
-	},
-};
+/** What a picture's `count` counts, where it has one, and from how many to how many it draws. */
+const PICTURE_COUNTS: [
+	name: string,
+	min: number,
+	max: number,
+	...TScanlinesPicture["picture"][],
+][] = [
+	["Slits", 1, 40, "sun"],
+	["Corners", 3, 12, "polygon"],
+	["Points", 3, 24, "star"],
+	["Arms", 1, 12, "spiral"],
+	["Frames", 2, 24, "tunnel"],
+	["Boxes", 1, 40, "boxes"],
+	["Lines", 2, 40, "globe", "floor", "grid"],
+	["Ranges", 1, 8, "hills"],
+	["Waves", 1, 40, "trace", "waves"],
+	["Turns", 1, 40, "ramp"],
+	["Bars", 1, 16, "bars"],
+	["Slashes", 1, 40, "slashes"],
+	["Dozens", 1, 40, "stars"],
+];
 const THIN: TScanlinesPicture["picture"][] = ["heart", "letter", "clock"];
 const UNTURNED: TScanlinesPicture["picture"][] = ["floor", "hills", "trace", "stars"];
 
@@ -3096,13 +3105,8 @@ export const SCREEN_PICTURE_SETTINGS: TOwnSetting<TScanlinesPicture>[] = [
 		min: 2,
 		max: 300,
 	}),
-	...Object.entries(
-		Object.entries(PICTURE_COUNTS).reduce<Record<string, string[]>>((names, [picture, name]) => {
-			names[name] = [...(names[name] ?? []), picture];
-			return names;
-		}, {}),
-	).map(
-		([name, pictures]): TOwnSetting<TScanlinesPicture> => ({
+	...PICTURE_COUNTS.map(
+		([name, min, max, ...pictures]): TOwnSetting<TScanlinesPicture> => ({
 			type: "number",
 			path: "count",
 			name,
@@ -3110,8 +3114,8 @@ export const SCREEN_PICTURE_SETTINGS: TOwnSetting<TScanlinesPicture>[] = [
 				name === "Dozens"
 					? "How many dozens of stars there are."
 					: `How many ${name.toLowerCase()} it has.`,
-			min: 1,
-			max: 40,
+			min,
+			max,
 			step: 1,
 			isLeftOut: ({ picture }) => !pictures.includes(picture),
 		}),
@@ -3128,13 +3132,24 @@ export const SCREEN_PICTURE_SETTINGS: TOwnSetting<TScanlinesPicture>[] = [
 		max: 180,
 		step: 1,
 		suffix: "°",
-		isLeftOut: ({ picture }) => UNTURNED.includes(picture),
+		isLeftOut: ({ picture }) => picture === "slashes" || UNTURNED.includes(picture),
+	},
+	{
+		type: "number",
+		path: "angle",
+		name: "Lean",
+		hint: "How far they lean: 0° is upright.",
+		min: -80,
+		max: 80,
+		step: 1,
+		suffix: "°",
+		isLeftOut: ({ picture }) => picture !== "slashes",
 	},
 	{
 		type: "color",
 		path: "color",
 		name: "Color",
-		hint: "What it's lit in. Auto lights every stroke alike.",
+		hint: "What it's lit in. Auto goes by the pattern's colors.",
 		autoColor: "#ffffff",
 	},
 	percent("strength", "Brightness", "How bright it is. Below 0% it darkens what's behind it.", {
@@ -3252,13 +3267,24 @@ export const SCREEN_FAULT_SETTINGS: TOwnSetting<TScanlinesFault>[] = [
 	pace("Fault"),
 ];
 
+/** Why a ghost doesn't show: every one of them is all the pictures over again. */
+const whyNoGhost = ({ id }: TScanlinesGhost, settings: TSettings) => {
+	const count = picturesIn(settings).length;
+	const shown = ghostsShownWith(count);
+	return settings.scanlines.ghosts.findIndex((one) => one.id === id) < shown
+		? null
+		: `With ${count} pictures only the first ${shown} ghosts show.`;
+};
+
 /** The settings of each ghost (`scanlines.ghosts`). */
 export const SCREEN_GHOST_SETTINGS: TOwnSetting<TScanlinesGhost>[] = [
-	percent("strength", "Brightness", "How much of the picture is left in it."),
-	percent("x", "Across", "How far to the right of the picture it is.", { min: -100 }),
-	percent("y", "Down", "How far under the picture it is.", { min: -100 }),
-	percent("lag", "Lag", "How long ago it was, as a share of one round of Flow."),
-];
+	percent<TScanlinesGhost>("strength", "Brightness", "How much of the picture is left in it."),
+	percent<TScanlinesGhost>("x", "Across", "How far to the right of the picture it is.", {
+		min: -100,
+	}),
+	percent<TScanlinesGhost>("y", "Down", "How far under the picture it is.", { min: -100 }),
+	percent<TScanlinesGhost>("lag", "Lag", "How long ago it was, as a share of one round of Flow."),
+].map((one) => ({ ...one, whyOff: (ghost, whole) => (whole ? whyNoGhost(ghost, whole) : null) }));
 
 /** The settings of each thing in an Engraving (`engraving.forms`). */
 export const FORM_SETTINGS: TOwnSetting<TEngravingForm>[] = [
