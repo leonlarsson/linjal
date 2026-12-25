@@ -31,7 +31,7 @@ import {
 	withCutAt,
 	withoutCut,
 } from "#/doc/slice";
-import { courseOf, LEAST_BULGE, MOST_BULGE } from "#/doc/sliceCourse";
+import { circleOf, courseOf, LEAST_BULGE, MOST_BULGE } from "#/doc/sliceCourse";
 import { type IPinchStart, pinchedTo, spanOf, wheelAsks } from "#/editor/pinch";
 import { type IStroke, strokeOf } from "#/editor/sliceStroke";
 import { cutThrough, nameOfPiece, nextIn, withPiece } from "#/editor/slices";
@@ -102,6 +102,8 @@ const RESTED_MS = 180;
 const PLANNING_MS = 4;
 /** And as the hand lets go. */
 const LAST_PLANNING_MS = 12;
+/** How wide a window the keys make is at the least, as a share of the picture's shorter side. */
+const LEAST_WIDE = 0.12;
 /** How much larger a pattern may be sized by hand than it's made. */
 const LARGEST_SCALE = 8;
 /** How long the wheel rests before what it sized is a step to undo, in ms. */
@@ -148,7 +150,7 @@ interface ISliceStageProps {
 }
 
 /** What's under way, for the line at the foot. */
-export type TSliceNote = "rest" | "drawing" | "full" | "keyboard" | "moving" | "sliding";
+export type TSliceNote = "rest" | "drawing" | "full" | "keyboard" | "window" | "moving" | "sliding";
 
 const turnedTo = ([from, to]: TLine, degrees: number): TLine => {
 	const long = distance(from, to);
@@ -561,7 +563,16 @@ export const SliceStage = ({
 			if (opening) {
 				return isStroke ? null : aheadOf(opening, 0);
 			}
-			return draft && (isStroke || draft.shape.kind === "straight") ? draft.line : null;
+			if (!draft || isStroke) {
+				return draft?.line ?? null;
+			}
+			const [from, to] = draft.line;
+			if (draft.shape.kind === "round") {
+				const circle = circleOf(lerpVec(from, to, 0.5), distance(from, to) / 2);
+				return [...circle, circle[0]];
+			}
+			const course = courseOf(draft.line, bulgeOf(draft.shape));
+			return [from, ...course.between(0, distance(from, to)), to];
 		};
 		const whole = wholeOf();
 		drawOver(over.current, {
@@ -935,6 +946,8 @@ export const SliceStage = ({
 		...slice.pieces.map(({ id }) => ({ kind: "piece" as const, id })),
 		...slice.cuts.map(({ id }) => ({ kind: "cut" as const, id })),
 	];
+	/** What's said of a line in hand, or of a window. */
+	const noteOf = (shape?: TCutShape) => (shape?.kind === "round" ? "window" : "keyboard");
 	const takeLine = (cutId: string | null) => {
 		const known = placed.cuts.find(({ cut }) => cut.id === cutId);
 		const { width, height } = slice;
@@ -948,7 +961,7 @@ export const SliceStage = ({
 			],
 			shape: known?.shape ?? { kind: "straight" },
 		});
-		onSay(isFull && !cutId ? "full" : "keyboard");
+		onSay(isFull && !cutId ? "full" : noteOf(known?.shape));
 	};
 	useArrows(stage, {
 		name: "Move cut",
@@ -964,6 +977,10 @@ export const SliceStage = ({
 				const at = all.findIndex(({ id }) => id === picked?.id);
 				const to = at < 0 ? (dx + dy > 0 ? 0 : all.length - 1) : at + Math.sign(dx + dy);
 				onPick(all[(to + all.length) % all.length]);
+				return;
+			}
+			if (event.shiftKey && keyLine.shape.kind === "round") {
+				// A window has no angle.
 				return;
 			}
 			const [from, to] = keyLine.line;
@@ -992,6 +1009,16 @@ export const SliceStage = ({
 		drop();
 	};
 	const sizeBy = (by: number) => {
+		if (keyLine?.shape.kind === "round") {
+			const { cutId, line, shape } = keyLine;
+			const middle = lerpVec(line[0], line[1], 0.5);
+			const sized = line.map((end) => add(middle, scale(sub(end, middle), by))) as TLine;
+			const wide = distance(...sized) / short;
+			if (cutId ? moveCut(cutId, sized, shape) : wide > LEAST_WIDE && wide < 1) {
+				setKeyLine({ ...keyLine, line: sized });
+			}
+			return;
+		}
 		const now = pickedPiece();
 		if (now && !keyLine) {
 			const { outline } = now;
@@ -1018,12 +1045,13 @@ export const SliceStage = ({
 		const to = bends[(at + 1) % bends.length];
 		if (!cutId || moveCut(cutId, line, to)) {
 			setKeyLine({ cutId, line, shape: to });
+			onSay(noteOf(to));
 		}
 	};
 	const keys = [
 		{ hotkey: "B" as const, name: "Bend cut", run: () => bend() },
-		{ hotkey: "=" as const, name: "Pattern larger", run: () => sizeBy(1.1) },
-		{ hotkey: "-" as const, name: "Pattern smaller", run: () => sizeBy(1 / 1.1) },
+		{ hotkey: "=" as const, name: "Pattern or window larger", run: () => sizeBy(1.1) },
+		{ hotkey: "-" as const, name: "Pattern or window smaller", run: () => sizeBy(1 / 1.1) },
 		{
 			hotkey: "Enter" as const,
 			name: "Cut with the keyboard",
@@ -1084,11 +1112,13 @@ export const SliceStage = ({
 			// biome-ignore lint/a11y/noNoninteractiveTabindex: it's cut and its pieces are picked from here
 			tabIndex={0}
 			aria-label={
-				keyLine
-					? "A line to cut along. The arrow keys move it, with Shift they turn it, B bends it, and Enter cuts"
-					: picked
-						? `${saidPiece ? `${saidPiece}, a piece of the picture. With Shift the arrow keys slide its pattern, plus and minus size it` : "A cut. Enter takes it to move"}`
-						: `Picture of ${slice.pieces.length} ${slice.pieces.length === 1 ? "piece" : "pieces"}. Enter starts a cut, and the arrow keys pick a piece or a cut`
+				keyLine?.shape.kind === "round"
+					? `A round window. The arrow keys move it, plus and minus size it, ${keyLine.cutId ? "and" : "B makes it a line, and"} Enter cuts`
+					: keyLine
+						? "A line to cut along. The arrow keys move it, with Shift they turn it, B bends it, and Enter cuts"
+						: picked
+							? `${saidPiece ? `${saidPiece}, a piece of the picture. With Shift the arrow keys slide its pattern, plus and minus size it` : "A cut. Enter takes it to move"}`
+							: `Picture of ${slice.pieces.length} ${slice.pieces.length === 1 ? "piece" : "pieces"}. Enter starts a cut, and the arrow keys pick a piece or a cut`
 			}
 			data-holds={
 				hovered

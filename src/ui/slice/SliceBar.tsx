@@ -177,6 +177,9 @@ const wordsOf = (
 	if (note === "keyboard") {
 		return ["Shift turns it, B bends it, Enter cuts", "Arrows move it"];
 	}
+	if (note === "window") {
+		return ["Plus and minus size it, Enter cuts", "Arrows move it"];
+	}
 	if (note === "drawing") {
 		return [chosen ? chosen.name : "Something else shows", "Let go to cut"];
 	}
