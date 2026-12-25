@@ -76,14 +76,11 @@ test("a newcomer works on the print right there and takes it along to the genera
 	await isAt(page, "/patterns/editor");
 });
 
-test("the signs lead to the pages that are there, and say of the rest that they're coming", async ({
-	page,
-}) => {
+test("the signs lead to the pages there are to play with patterns on", async ({ page }) => {
 	await page.goto("/patterns");
 	await isReady(page);
-	await expect(page.getByRole("link", { name: /^Slice/ })).toHaveCount(0);
-	await expect(page.getByText("Coming soon")).toHaveCount(1);
-	for (const name of ["Overprint", "Explore"]) {
+	await expect(page.getByText("Coming soon")).toHaveCount(0);
+	for (const name of ["Overprint", "Explore", "Slice"]) {
 		await page.getByRole("link", { name: new RegExp(`^${name}:`) }).click();
 		await isAt(page, `/patterns/${name.toLowerCase()}`);
 		await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();

@@ -88,3 +88,16 @@ export const exploreHead = () =>
 			alt: "A pattern of hills at dusk, large, with six others round it: waves, cubes, triangles, rings and lines",
 		},
 	});
+
+/** What Slice says of itself. */
+export const sliceHead = () =>
+	pageHead({
+		title: "Slice",
+		description:
+			"Draw a line across a pattern and another opens on its other side: a city meets a mountain range, a shell a starburst. Free, in your browser. Save as PNG or SVG, or open it in the editor.",
+		path: "/patterns/slice",
+		image: {
+			path: "/og-slice.jpg",
+			alt: "A sun over hills and a city of tall houses, side by side along one slanting cut",
+		},
+	});

@@ -306,7 +306,12 @@ const partsOf = (
 			);
 			return ` clip-path="url(#${id})"`;
 		});
+		// Browsers clip each shape of a group by itself, which shows a hairline of what's behind the
+		// top one along the clip, but for a group that fades: that's drawn whole, and clipped once.
+		const isOnlyCut =
+			layer.opacity >= 1 && layer.blend === "normal" && !layer.blur && cuts.length > 0;
 		const attributes = [
+			isOnlyCut ? ' opacity="0.999"' : "",
 			layer.opacity < 1 ? ` opacity="${n(layer.opacity)}"` : "",
 			// A group that blends is kept apart from the page first, so only the whole of it blends.
 			layer.blend !== "normal"

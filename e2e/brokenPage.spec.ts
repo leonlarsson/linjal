@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { TRAIL_KEY } from "#/editor/exploreInHand";
 import { APP_NAME } from "#/lib/app";
 import { PRINT_KEY } from "#/lib/keptPrint";
+import { SLICE_KEY } from "#/lib/keptSlice";
 
 import { openEditor } from "./editor";
 
@@ -108,20 +109,25 @@ test("a pattern that breaks the page can be left, and doesn't come back", async 
 	await expect(stopped).toBeHidden();
 });
 
-test("a print that breaks Overprint can be left, and doesn't come back", async ({ page }) => {
-	await page.goto("/patterns/overprint");
-	const broken = await keptUnder(page, PRINT_KEY);
-	await breakOver(page, PRINT_KEY, broken);
-	await page.reload();
-	const stopped = page.getByText("Overprint stopped working");
-	await expect(stopped).toBeVisible();
-	await page.getByRole("button", { name: "Start with a new print" }).click();
-	await expect(stopped).toBeHidden();
-	await expect.poll(() => keptUnder(page, PRINT_KEY)).not.toBe(broken);
-	await page.reload();
-	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
-	await expect(stopped).toBeHidden();
-});
+for (const { name, address, key, noun } of [
+	{ name: "Overprint", address: "/patterns/overprint", key: PRINT_KEY, noun: "print" },
+	{ name: "Slice", address: "/patterns/slice", key: SLICE_KEY, noun: "picture" },
+]) {
+	test(`a ${noun} that breaks ${name} can be left, and doesn't come back`, async ({ page }) => {
+		await page.goto(address);
+		const broken = await keptUnder(page, key);
+		await breakOver(page, key, broken);
+		await page.reload();
+		const stopped = page.getByText(`${name} stopped working`);
+		await expect(stopped).toBeVisible();
+		await page.getByRole("button", { name: `Start with a new ${noun}` }).click();
+		await expect(stopped).toBeHidden();
+		await expect.poll(() => keptUnder(page, key)).not.toBe(broken);
+		await page.reload();
+		await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
+		await expect(stopped).toBeHidden();
+	});
+}
 
 test("walls that break Explore can be left for the first one", async ({ page }) => {
 	await page.goto(`/patterns/explore#${linkOf(5, ["#0b0b10", "#e0b341"])}`);

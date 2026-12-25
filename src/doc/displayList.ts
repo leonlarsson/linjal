@@ -46,7 +46,7 @@ import { atRestOf, type IInkReading, inkReadingOf, type TAtRest } from "./finish
 import { grownBox, type IFinishSheet, unitOf } from "./finishParts";
 import { unfinishedMarginOf } from "./finishSheet";
 import { distanceOfShare, type ITrailRun, isHeadingBack, shareAlong, trailRuns } from "./follow";
-import { masksOf, membersOf, pathOfGroup } from "./groups";
+import { groupIdsUnder, masksOf, membersOf, pathOfGroup } from "./groups";
 import { newDocOf } from "./makers";
 import {
 	colorOfGradientAt,
@@ -2216,6 +2216,57 @@ export const finishedList = (list: IDisplayList, shape: TShape): IDisplayList =>
 };
 
 /**
+ * A pattern inside an outline is cut off by it whole. Were each of its shapes cut by itself, the
+ * pixels the outline goes through would show a little of what's behind the top one, its ground
+ * mostly, as a hairline all along it: seen where two patterns meet, and most where they're the same
+ * color there. One that blends is left as it is, since it blends with what's behind the pattern too.
+ */
+const cutsAsOne = (doc: TDoc) => {
+	const patterns = doc.groups.filter(({ pattern, isClipped }) => pattern && isClipped);
+	const cuts = new Map(
+		patterns.flatMap((group) => {
+			const inside = groupIdsUnder(doc, group.id);
+			const blends =
+				membersOf(doc, group.id).some(({ blend }) => blend !== "normal") ||
+				doc.groups.some(({ id, blend }) => id !== group.id && inside.has(id) && blend !== "normal");
+			return blends ? [] : [[group.id, membersOf(doc, group.id)[0]?.id] as const];
+		}),
+	);
+	const made = new Map<string, IDrawLayer>();
+	const cutters = new Set(cuts.values());
+	return (posed: IPosedShape) => {
+		const { base, layers, masks, shape } = posed;
+		// What's cut off lies on the outline's own fill, where it has one: that's cut off with it.
+		const isUnder = cutters.has(base.id) && !shape.stroke.enabled && !shape.glow.enabled;
+		if (cuts.size === 0 || (masks.length === 0 && !isUnder)) {
+			return null;
+		}
+		const path = pathOfGroup(doc, base.groupId);
+		const at = path.findIndex(({ id }) => cuts.has(id));
+		const group = path[at];
+		const mask =
+			group &&
+			(isUnder && cuts.get(group.id) === base.id
+				? posed
+				: masks.find((one) => one.base.id === cuts.get(group.id)));
+		if (!mask) {
+			return null;
+		}
+		const layer = made.get(group.id) ?? {
+			id: `${group.id}:cut`,
+			opacity: 1,
+			blend: "normal" as const,
+			clips: [maskPathOf(mask)],
+		};
+		made.set(group.id, layer);
+		// Inside whatever fades the pattern as a whole, round what fades in it.
+		const outer = path.slice(0, at + 1).map(({ id }) => id);
+		const from = layers.filter(({ id }) => outer.includes(id)).length;
+		return { mask, layers: [...layers.slice(0, from), layer, ...layers.slice(from)] };
+	};
+};
+
+/**
  * Everything to draw for the document at `time`, bottom first. The background ends at the artboard
  * unless it's asked to go on past it by `reach` px, for paper that's cut there; shapes always do.
  */
@@ -2245,6 +2296,7 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 					strength: shape.glow.strength,
 				}
 			: null;
+	const cutAsOneOf = cutsAsOne(doc);
 	// Where each shape's drawing begins, for the finishes that take everything from one on.
 	const startOf = new Map<string, number>();
 	for (const posed of scene.shapes) {
@@ -2294,8 +2346,10 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 		if (shape.isHidden || shape.opacity <= 0 || posed.layers.some((layer) => layer.opacity <= 0)) {
 			continue;
 		}
-		const layers = posed.layers.length > 0 ? posed.layers : undefined;
-		const clips = posed.masks.length > 0 ? posed.masks.map(maskPathOf) : undefined;
+		const cut = cutAsOneOf(posed);
+		const layers = cut ? cut.layers : posed.layers.length > 0 ? posed.layers : undefined;
+		const masks = cut ? posed.masks.filter((mask) => mask !== cut.mask) : posed.masks;
+		const clips = masks.length > 0 ? masks.map(maskPathOf) : undefined;
 		// A spotlight's beam in the air lies just under it, and fades with it.
 		const beam = shape.light.cone.enabled ? beamItemsOf(posed, lightReachOf(doc, shape)) : [];
 		if (beam.length > 0) {
@@ -2315,8 +2369,9 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 		const isOrphan =
 			shape.stamps.enabled && shape.stamps.sourceId !== "" && !stamped && !shape.stroke.enabled;
 		// A masked shape builds only what its masks can let show (its glow reaches past them).
-		const reach = clips
-			? reachInShape(clips, posed.copies, (shape.glow.enabled ? shape.glow.radius * 2 : 0) + 2)
+		const allClips = posed.masks.length > 0 ? posed.masks.map(maskPathOf) : undefined;
+		const reach = allClips
+			? reachInShape(allClips, posed.copies, (shape.glow.enabled ? shape.glow.radius * 2 : 0) + 2)
 			: null;
 		const own = isOrphan
 			? itemsOfShape(
@@ -2334,7 +2389,7 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 				glow,
 				layers,
 				clips,
-				items: clips ? withinClips(items, clips, glow?.radius ?? 0) : items,
+				items: allClips ? withinClips(items, allClips, glow?.radius ?? 0) : items,
 			});
 		}
 		// Its stamps lie over its own line, each stamped shape as it looks, in the line's

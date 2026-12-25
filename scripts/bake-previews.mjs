@@ -8,6 +8,8 @@
  *   src/ui/overprint/offered.webp, the print it opens on, which the server sends;
  * - public/og-explore.jpg for Explore: its name beside the wall it opens on
  *   (`scripts/bake-explore.mjs` makes that);
+ * - public/og-slice.jpg for the slice page: its name beside the picture it opens on, and with it
+ *   src/ui/slice/pictures/, that picture for windows of a few shapes, which the server sends;
  * - public/og-patterns/<slug>.jpg for the page about each kind: its name beside the example the page
  *   opens with, or over one of the preview's own (`doc/patternPages.ts` has all three);
  * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
@@ -21,6 +23,7 @@
  *   node scripts/bake-previews.mjs patterns        the start page's again
  *   node scripts/bake-previews.mjs overprint       the overprint page's again
  *   node scripts/bake-previews.mjs explore         Explore's again
+ *   node scripts/bake-previews.mjs slice           the slice page's again
  *   node scripts/bake-previews.mjs weave rings     these kinds' again
  *   node scripts/bake-previews.mjs examples/canyon this example's again, after a change to it
  *   node scripts/bake-previews.mjs --all           every one again
@@ -44,6 +47,18 @@ const START_PAGE_OUT = `${ROOT}public/og-patterns.jpg`;
 const OVERPRINT_OUT = `${ROOT}public/og-overprint.jpg`;
 const EXPLORE_OUT = `${ROOT}public/og-explore.jpg`;
 const OVERPRINT_STILL_OUT = `${ROOT}src/ui/overprint/offered.webp`;
+const SLICE_OUT = `${ROOT}public/og-slice.jpg`;
+const SLICE_STILLS_OUT = `${ROOT}src/ui/slice/pictures/`;
+/** The rooms the slice page's first picture is made for, and how wide its files are, in pixels. */
+const SLICE_STILLS = [
+	{ name: "widest", width: 2700, height: 1000, widths: [1500, 2600] },
+	{ name: "broad", width: 2400, height: 1000, widths: [1500, 2600] },
+	{ name: "wider", width: 2170, height: 1000, widths: [1500, 2600] },
+	{ name: "wide", width: 1850, height: 1000, widths: [1500, 2600] },
+	{ name: "square", width: 1350, height: 1000, widths: [1200] },
+	{ name: "tall", width: 1000, height: 1250, widths: [960] },
+	{ name: "tallest", width: 1000, height: 1610, widths: [900] },
+];
 const START_PAGE_PICTURES = `${ROOT}src/ui/patternsHome/pictures/`;
 const WALL_PICTURES = `${ROOT}src/ui/explore/pictures/wall/`;
 const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
@@ -227,6 +242,39 @@ const exploreCardOf = ({ app }) => `<!doctype html>
 ${wallOf({ width: 1130, height: 630 })}
 ${wordsOf({ app, word: "Explore", line: "Go into a pattern,<br>find others like it" })}`;
 
+/** The slice page's card: its name on the dark, and the picture cut off beside it by one more line. */
+const sliceCardOf = ({ app, picture }) => `<!doctype html>
+<style>
+	${WORDS}
+	.picture { position: absolute; right: 0; top: 0; height: 630px; clip-path: polygon(130px 0, 100% 0, 100% 100%, 0 100%); }
+</style>
+<img class="picture" src="${picture}">
+${wordsOf({ app, word: "Slice", line: "Draw a line, and<br>another world opens" })}`;
+
+/** Run in the app's page: one of the slice page's pictures made by hand, in a size of its own. */
+const sliceIn = (app, { which = 0, width, height, across, type = "image/png", quality = 0.72 }) =>
+	app.evaluate(
+		async (of) => {
+			const { composedSlice } = await import("/src/editor/slices.ts");
+			const { docOfSlice } = await import("/src/doc/slice.ts");
+			const { exportDoc } = await import("/src/render/exports.ts");
+			const doc = docOfSlice(composedSlice(of.which, { width: of.width, height: of.height }));
+			// Twice as large and then brought down, so fine lines are as smooth as the page has them.
+			const scale = (2 * of.across) / of.width;
+			const large = await createImageBitmap(
+				await exportDoc(doc, { format: "png", scale, time: 0 }),
+			);
+			const canvas = document.createElement("canvas");
+			canvas.width = of.across;
+			canvas.height = Math.round((of.across * of.height) / of.width);
+			const context = canvas.getContext("2d");
+			context.imageSmoothingQuality = "high";
+			context.drawImage(large, 0, 0, canvas.width, canvas.height);
+			return canvas.toDataURL(of.type, of.quality);
+		},
+		{ which, width, height, across, type, quality },
+	);
+
 /** Run in the app's page: an offered print as a data URL, so wide. */
 const printIn = (app, id, width, type) =>
 	app.evaluate(
@@ -361,6 +409,7 @@ try {
 		"patterns",
 		"overprint",
 		"explore",
+		"slice",
 		...pages.map(({ slug }) => slug),
 		...examples.map(({ id }) => `examples/${id}`),
 	];
@@ -420,6 +469,23 @@ try {
 		await card.setContent(exploreCardOf({ app: name }));
 		await fitName(card, 360);
 		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, EXPLORE_OUT));
+	}
+	if (isWanted("slice", SLICE_OUT)) {
+		mkdirSync(SLICE_STILLS_OUT, { recursive: true });
+		for (const { name: shape, widths, ...size } of SLICE_STILLS) {
+			for (const across of widths) {
+				const still = await sliceIn(app, { ...size, across, type: "image/webp" });
+				const file = across === widths[0] ? shape : `${shape}-large`;
+				writeFileSync(
+					`${SLICE_STILLS_OUT}${file}.webp`,
+					Buffer.from(still.split(",")[1], "base64"),
+				);
+			}
+		}
+		const picture = await sliceIn(app, { width: 1200, height: 1000, across: 1512 });
+		await card.setContent(sliceCardOf({ app: name, picture }));
+		await fitName(card, 360);
+		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, SLICE_OUT));
 	}
 	for (const { slug, word, id, focus, at, scale } of pages) {
 		const file = `${OUT}${slug}.jpg`;

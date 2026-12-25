@@ -28,5 +28,10 @@ export const MODES: IMode[] = [
 		about: "Go into a pattern and find more like it.",
 		to: "/patterns/explore",
 	},
-	{ id: "slice", name: "Slice", about: "Cut one open with another.", to: null },
+	{
+		id: "slice",
+		name: "Slice",
+		about: "Cut one open with another.",
+		to: "/patterns/slice",
+	},
 ];

@@ -2,6 +2,7 @@ import { buildDisplayList } from "#/doc/displayList";
 import { newDocOf } from "#/doc/makers";
 import type { TOverprint, TPlate } from "#/doc/overprint";
 import { makePattern, type TPatternOptions } from "#/doc/patterns";
+import type { TSlice } from "#/doc/slice";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 
 import { bitmapFrom, renderToCanvas } from "./drawCanvas";
@@ -15,6 +16,7 @@ import {
 	makeTrack,
 } from "./patternPieces";
 import { type IPrintWindow, makePlate, makePrintWindow } from "./platePicture";
+import { makeSliceWindow } from "./sliceWindow";
 import { drawVariation, type IVariationPicture } from "./variationPicture";
 import type { IPoolReply, IPoolRequest } from "./workerPool";
 
@@ -44,6 +46,14 @@ export interface IWholeWork {
 	picture: IPatternPicture;
 	/** How wide to draw it, in pixels. */
 	width: number;
+	/** See-through where the pattern leaves its ground bare, for one that's laid on something. */
+	isSeeThrough?: boolean;
+}
+
+/** The same in several widths, for not much more than one: what takes long is making its shapes. */
+export interface IWidthsWork extends Omit<IWholeWork, "kind" | "width"> {
+	kind: "widths";
+	widths: number[];
 }
 
 /** A pattern by itself, as large as its box, which is at 0, 0 (a kind's picture). */
@@ -69,6 +79,13 @@ export interface IPrintWindowWork {
 	window: IPrintWindow;
 }
 
+/** Part of a slice, looked at from close by. */
+export interface ISliceWindowWork {
+	kind: "sliceWindow";
+	slice: TSlice;
+	window: IPrintWindow;
+}
+
 /**
  * What a pool is asked to make: one of those, a frame of a pattern that plays (`patternFrame.ts`),
  * or a piece of the pattern in hand for its settings (`patternPieces.ts`).
@@ -77,9 +94,11 @@ export type TPictureWork =
 	| IVariationWork
 	| IFileWork
 	| IWholeWork
+	| IWidthsWork
 	| ISwatchWork
 	| IPlateWork
 	| IPrintWindowWork
+	| ISliceWindowWork
 	| IFrameWork
 	| IPieceWork
 	| ITrackWork;
@@ -106,9 +125,22 @@ export const makeFile = async ({ picture, width }: IFileWork): Promise<Blob> => 
 	return blob;
 };
 
-export const makeWhole = ({ picture, width }: IWholeWork): Promise<ImageBitmap> => {
-	const list = buildDisplayList(docOfPicture(picture), 0);
-	return bitmapFrom(renderToCanvas(list, width / list.width));
+export const makeWidths = ({
+	picture,
+	widths,
+	isSeeThrough = false,
+}: Omit<IWidthsWork, "kind">): Promise<ImageBitmap[]> => {
+	const doc = docOfPicture(picture);
+	const list = buildDisplayList(
+		isSeeThrough ? { ...doc, background: { ...doc.background, isTransparent: true } } : doc,
+		0,
+	);
+	return Promise.all(widths.map((width) => bitmapFrom(renderToCanvas(list, width / list.width))));
+};
+
+export const makeWhole = async ({ width, ...work }: IWholeWork): Promise<ImageBitmap> => {
+	const [image] = await makeWidths({ ...work, widths: [width] });
+	return image;
 };
 
 export const makeSwatch = ({ options, scale }: ISwatchWork): Promise<ImageBitmap> => {
@@ -117,7 +149,14 @@ export const makeSwatch = ({ options, scale }: ISwatchWork): Promise<ImageBitmap
 	return bitmapFrom(renderToCanvas(list, scale));
 };
 
-type TMadePicture = IVariationPicture | Blob | ImageBitmap | IMadeFrame | IPiece | ITrack;
+type TMadePicture =
+	| IVariationPicture
+	| Blob
+	| ImageBitmap
+	| ImageBitmap[]
+	| IMadeFrame
+	| IPiece
+	| ITrack;
 
 /** Makes one, and says which parts of it are handed to the page instead of copied. */
 const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]> => {
@@ -132,6 +171,10 @@ const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]>
 			const image = await makeWhole(work);
 			return [image, [image]];
 		}
+		case "widths": {
+			const images = await makeWidths(work);
+			return [images, images];
+		}
 		case "swatch": {
 			const image = await makeSwatch(work);
 			return [image, [image]];
@@ -142,6 +185,10 @@ const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]>
 		}
 		case "printWindow": {
 			const image = await makePrintWindow(work.print, work.window);
+			return [image, [image]];
+		}
+		case "sliceWindow": {
+			const image = await makeSliceWindow(work.slice, work.window);
 			return [image, [image]];
 		}
 		case "frame": {

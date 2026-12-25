@@ -1,0 +1,107 @@
+.page {
+	display: flex;
+	flex-direction: column;
+	width: 100vw;
+	height: 100dvh;
+	overflow: clip;
+	background: var(--bg);
+}
+
+/* The bars' room is there before they are, so the picture is where it'll stay from the first paint. */
+.top {
+	box-sizing: border-box;
+	flex: none;
+	min-height: calc(var(--app-row-height) + 1px);
+	background: var(--panel-header);
+}
+
+.undo {
+	display: flex;
+	gap: 6px;
+}
+
+.main {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+}
+
+.foot {
+	box-sizing: border-box;
+	flex: none;
+	min-height: 76px;
+	background: var(--panel-header);
+}
+
+/* Its buttons on a row of their own, as `TopBar` has them there. */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+	.top {
+		min-height: calc(var(--app-row-height) + 34px);
+	}
+}
+
+/* As high as `SliceBar` is there. */
+@media (max-width: 1100px) and (min-height: 501px), (max-width: 539px) {
+	.foot {
+		min-height: 122px;
+	}
+}
+
+@media (max-width: 700px) and (min-height: 501px), (max-width: 539px) {
+	.foot {
+		min-height: 156px;
+	}
+}
+
+@media (min-width: 540px) and (max-height: 500px) {
+	.foot {
+		min-height: 54px;
+	}
+}
+
+/* The picture the server sends, over the page until that has drawn its own. */
+.still {
+	position: fixed;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+
+/* The bars themselves are there by then. */
+.still[data-awake] {
+	background: none;
+}
+
+.still[data-awake] > :not(.room) {
+	visibility: hidden;
+}
+
+.room {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow: clip;
+}
+
+/* Made for a room of nearly this shape, and cut off to be just that. */
+.offered {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* Where nothing will run, the page says itself what it is (`WithoutScripts`). */
+@media (scripting: none) {
+	.still {
+		display: none;
+	}
+}
+
+/* What the top bar folds away in a narrow window takes a script to know. */
+@media (max-width: 1100px) {
+	.early {
+		visibility: hidden;
+	}
+}

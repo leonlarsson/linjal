@@ -51,8 +51,22 @@ interface IPictureViewOptions {
 	isBusy?: () => boolean;
 	/** It's only looked at as it is: neither the wheel, the keys nor fingers zoom or move it. */
 	isStill?: boolean;
+	/** Hears of the wheel first: true when what's under the pointer has taken it. */
+	takesWheel?: (event: WheelEvent) => boolean;
+	/**
+	 * Draws the picture where a pinch has it, once a frame, so nothing else on the page is worked out
+	 * anew until the fingers are off: only then is the view another. Left out, it is all the while.
+	 */
+	drawsPinch?: (place: IPicturePlace) => void;
 	/** For something done to it that wants it seen so in the room; after, it's looked at as before. */
 	seenAs?: (room: ISize) => IPictureView;
+}
+
+/** Where a picture's corner is in its room, and how many px to one of its units. */
+export interface IPicturePlace {
+	left: number;
+	top: number;
+	zoom: number;
 }
 
 /**
@@ -62,7 +76,18 @@ interface IPictureViewOptions {
  */
 export const usePictureView = (
 	stage: RefObject<HTMLElement | null>,
-	{ size, fitIn, range, name, keepsIn, isBusy, isStill = false, seenAs }: IPictureViewOptions,
+	{
+		size,
+		fitIn,
+		range,
+		name,
+		keepsIn,
+		isBusy,
+		isStill = false,
+		seenAs,
+		takesWheel,
+		drawsPinch,
+	}: IPictureViewOptions,
 ) => {
 	const [room, setRoom] = useState({ width: 0, height: 0 });
 	const [lookedFrom, setView] = useState(FITTED);
@@ -108,7 +133,7 @@ export const usePictureView = (
 	const onWheel = useRef<(event: WheelEvent) => void>(() => {});
 	onWheel.current = (event) => {
 		event.preventDefault();
-		if (isStill || isBusy?.()) {
+		if (isStill || isBusy?.() || takesWheel?.(event)) {
 			return;
 		}
 		const { factor, by } = zoomOfWheel(event);
@@ -170,6 +195,27 @@ export const usePictureView = (
 		}
 		return pinch.current !== null;
 	};
+	/** Where the picture's corner is in a view of it. */
+	const placeIn = ({ zoom: near, x, y }: IPictureView): IPicturePlace => {
+		const at = near ?? fitted;
+		return {
+			left: room.width / 2 + x - (size.width * at) / 2,
+			top: room.height / 2 + y - (size.height * at) / 2,
+			zoom: at,
+		};
+	};
+	/** Where the fingers have the picture, until the page knows. */
+	const pinchedNow = useRef<IPictureView | null>(null);
+	const pinchFrame = useRef(0);
+	const drawPinch = useRef(() => {});
+	drawPinch.current = () => {
+		if (pinchedNow.current && drawsPinch) {
+			drawsPinch(placeIn(pinchedNow.current));
+		} else if (pinchedNow.current) {
+			setView(pinchedNow.current);
+		}
+	};
+	useEffect(() => () => cancelAnimationFrame(pinchFrame.current), []);
 	/**
 	 * For a stage with more than the picture on it: hears of every finger, whatever it's on, before
 	 * what it's on does, so one on a handle is part of a pinch too.
@@ -191,7 +237,14 @@ export const usePictureView = (
 		if (pinch.current && fingers.current.size >= 2) {
 			// Placed by the picture's middle, which is what the view's x and y move.
 			const { zoom: next, offset } = pinchedTo(pinch.current, fingers.current, range);
-			setView(held({ zoom: next, x: offset[0] - room.width / 2, y: offset[1] - room.height / 2 }));
+			pinchedNow.current = held({
+				zoom: next,
+				x: offset[0] - room.width / 2,
+				y: offset[1] - room.height / 2,
+			});
+			// Both fingers tell of themselves in every frame.
+			cancelAnimationFrame(pinchFrame.current);
+			pinchFrame.current = requestAnimationFrame(() => drawPinch.current());
 		}
 		return pinch.current !== null;
 	};
@@ -201,6 +254,11 @@ export const usePictureView = (
 		const wasPinch = pinch.current !== null;
 		if (fingers.current.size === 0) {
 			pinch.current = null;
+			cancelAnimationFrame(pinchFrame.current);
+			if (pinchedNow.current) {
+				setView(pinchedNow.current);
+				pinchedNow.current = null;
+			}
 		}
 		return wasPinch;
 	};
@@ -208,10 +266,10 @@ export const usePictureView = (
 	return {
 		room,
 		view,
-		zoom,
-		/** Where the picture's corner is in the room. */
-		left: room.width / 2 + view.x - (size.width * zoom) / 2,
-		top: room.height / 2 + view.y - (size.height * zoom) / 2,
+		/** Where the picture's corner is in the room, and how near it's looked at. */
+		...placeIn(view),
+		/** How near it's looked at when all of it is seen. */
+		fittedZoom: fitted,
 		isFitted: view.zoom === null && view.x === 0 && view.y === 0,
 		/** Moves it to so far off the middle, as near as looked at now. */
 		moveTo: (x: number, y: number) => setView(held({ zoom, x, y })),
