@@ -1,4 +1,4 @@
-import { mixColors, parseColor } from "#/lib/color";
+import { contrastOf, mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { makeGroup, newShapeOf } from "./makers";
@@ -22,6 +22,7 @@ import { patternStrokeOf } from "./patternMarks";
 import {
 	backdropOf,
 	type IPatternMade,
+	largestAlike,
 	middleOf,
 	NO_STROKE,
 	numberedIds,
@@ -42,6 +43,8 @@ import { surfaceKeyOf } from "./topology";
 
 /** The most cells a sheet is laid out in; smaller ones are drawn as small as this allows. */
 const MOST_PLACES = 520;
+/** The finest a Poster is laid out, as a share of its shorter side. */
+const FINEST_POSTER = 0.03;
 
 interface IRect {
 	x: number;
@@ -216,19 +219,6 @@ const doOverlap = (one: IRect, other: IRect) =>
 	other.x < one.x + one.width &&
 	one.y < other.y + other.height &&
 	other.y < one.y + one.height;
-
-/** How light a colour looks, for telling whether one can be read on another. */
-const lightOf = (color: string) => {
-	const { r, g, b } = parseColor(color);
-	const linear = (value: number) =>
-		value / 255 <= 0.04 ? value / 3294 : ((value / 255 + 0.055) / 1.055) ** 2.4;
-	return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-};
-
-const contrastOf = (one: string, other: string) => {
-	const [a, b] = [lightOf(one) + 0.05, lightOf(other) + 0.05];
-	return Math.max(a, b) / Math.min(a, b);
-};
 
 /** The colour that reads best on another, and the others that can be read on it at all. */
 const inksOn = (ground: string, colors: string[]) => {
@@ -997,10 +987,22 @@ interface IPlace {
 	tall: number;
 }
 
+/** The smallest cell of a sheet this large. */
+const finestCell = (width: number, height: number) =>
+	Math.max(Math.sqrt((width * height) / MOST_PLACES), 8);
+
+/** The smallest size that still changes a sheet, or a Poster, in this box. */
+export const finestNuIndustrial = ({ box, variant }: TPatternOptions) => {
+	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
+	return variant === "poster"
+		? Math.min(width, height) * FINEST_POSTER
+		: Math.floor(largestAlike(box, finestCell(width, height)));
+};
+
 /** The sheet's grid: how large a cell is, how many there are, and which are taken. */
 const gridOf = ({ box, size }: TPatternOptions) => {
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
-	const wanted = Math.max(size, Math.sqrt((width * height) / MOST_PLACES), 8);
+	const wanted = Math.max(size, finestCell(width, height));
 	const columns = Math.max(Math.round(width / wanted), 1);
 	const rows = Math.max(Math.round(height / wanted), 1);
 	const [across, down] = [width / columns, height / rows];
@@ -1441,7 +1443,7 @@ const layPoster = (
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const short = Math.min(width, height);
 	const isPortrait = height > width;
-	const base = clamp(size, short * 0.03, short * 0.35);
+	const base = clamp(size, short * FINEST_POSTER, short * 0.35);
 	const edge = Math.max(short * 0.065, base * 0.35);
 	const [left, top] = [box.minX + edge, box.minY + edge];
 	const [right, bottom] = [box.maxX - edge, box.maxY - edge];

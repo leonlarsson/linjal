@@ -15,6 +15,7 @@ import type { TPatternSettings } from "#/editor/patterns";
 
 import { BetweenField } from "./kit";
 import { useHeld } from "./PatternHolds";
+import { TrackPicture } from "./TrackPicture";
 
 /** The pattern a mood was moved from, and where it stands now. */
 interface IMoved {
@@ -68,6 +69,9 @@ export const PatternMoods = ({
 		}
 		return null;
 	};
+	/** A pattern with a mood of it moved, and what's held as it was. */
+	const movedTo = (from: TPatternSettings, { id }: IPatternMood, value: number) =>
+		withSkyKeptInSight(from, withHeld(from, withMood(from, id, value, picture), held), picture);
 
 	return PATTERN_MOODS.map((mood) => {
 		const start = startOf(mood);
@@ -83,14 +87,21 @@ export const PatternMoods = ({
 				hint={why ?? mood.about}
 				disabled={!!why}
 				value={start?.value ?? moodOf(settings, mood.id, picture)}
+				track={
+					picture && (
+						<TrackPicture
+							settings={settings}
+							at={(value) => movedTo(start?.from ?? settings, mood, value)}
+							min={0}
+							max={1}
+							step={0.01}
+							picture={picture}
+						/>
+					)
+				}
 				onChange={(value) => {
 					const { from, motion: wasMotion } = start ?? { from: settings, motion };
-					const next = withSkyKeptInSight(
-						from,
-						withHeld(from, withMood(from, mood.id, value, picture), held),
-						picture,
-					);
-					const kept = withMovedKept(wasMotion, from, next);
+					const kept = withMovedKept(wasMotion, from, movedTo(from, mood, value));
 					moved.current.set(mood.id, { from, motion: wasMotion, to: kept.settings, value });
 					onChange(kept.settings, kept.motion);
 				}}

@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { variationAt } from "#/doc/patternVariations";
+
 import {
 	type ITrail,
 	idAt,
@@ -14,7 +16,7 @@ import {
 import relatives from "./exploreRelatives.json";
 import wall from "./exploreWall.json";
 import { PATTERN_EXAMPLES, pictureOfExample } from "./patternExamples";
-import { patternToLink, pictureOfHeld } from "./patternLink";
+import { heldOfLink, patternToLink, pictureOfHeld } from "./patternLink";
 
 const pictureOf = (id: string) => {
 	const example = PATTERN_EXAMPLES.find((one) => one.id === id);
@@ -52,6 +54,19 @@ describe("the trail through Explore", () => {
 		const next = stepOfVariation(inColors, { settings: b.picture.settings, change: "" }, 0);
 		expect(next.differsIn).toBe("colors");
 		expect(trailTo(asked, next).at).toBe(2);
+	});
+
+	it("shows a cropped pattern as it was cropped, in others of its colors too", () => {
+		const crop = { zoom: 3, x: 0.2, y: 0.6, rotation: 15 };
+		const cropped = { ...a.picture, settings: { ...a.picture.settings, crop } };
+		const come = pictureOfHeld(heldOfLink(patternToLink(cropped)), b.picture);
+		expect(come?.settings.crop).toEqual(crop);
+		for (const place of [0, 1, 2]) {
+			const options = { seed: 1, hasNoShuffle: true, differsIn: "colors" } as const;
+			const variation = variationAt(cropped.settings, options, place, 0);
+			const step = stepOfVariation(stepOf("cropped", cropped), variation, place);
+			expect(stillOf(step.picture).settings.crop).toEqual(crop);
+		}
 	});
 
 	it("goes to variations as large as what they're of, that still move where it does", () => {

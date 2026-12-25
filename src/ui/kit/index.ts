@@ -73,7 +73,6 @@ export { MenuBar, MenuBarMenu } from "./MenuBar";
 export { dialogInFront, useDialogInFront } from "./openDialogs";
 export {
 	FoldedFieldsContext,
-	matchesFilter,
 	PanelFilter,
 	useFieldFilter,
 	usePanelFilter,
@@ -85,7 +84,7 @@ export { More, Section } from "./Section";
 export { type ISettingsPage, SettingsDialog } from "./SettingsDialog";
 export { TabPanel, Tabs } from "./Tabs";
 export { Toaster } from "./Toaster";
-export { Tooltip, TooltipProvider } from "./Tooltip";
+export { Tooltip, TooltipColors, TooltipProvider } from "./Tooltip";
 export { Unseen } from "./Unseen";
 export { useArrows } from "./useArrows";
 export { DONE_MS, useDone } from "./useDone";

@@ -16,6 +16,8 @@ import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./patternRepeats";
 import { withSkyKeptInSight, withSkyPlacedAnew } from "./patternSky";
 import {
 	colorSetPatch,
+	colorSetsFor,
+	colorsFor,
 	MARK_SHAPE_NAMES,
 	PATTERN_COLOR_SETS,
 	patternKindOf,
@@ -190,15 +192,21 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 			const sets = [
 				...(kind.colorSets ?? []),
 				...(kind.colorSets ?? []),
-				...PATTERN_COLOR_SETS,
-				...PATTERN_COLOR_SETS.map((set) => ({ ...set, colors: [...set.colors].reverse() })),
+				...colorSetsFor(kind.id),
+				...PATTERN_COLOR_SETS.map((set) => ({
+					...set,
+					colors: colorsFor(kind.id, [...set.colors].reverse()),
+				})),
 			].filter(
 				({ colors }) =>
 					!isSame(colors) && (!keepsGround || labOf(colors[0])[0] > 0.6 === isGroundLight),
 			);
 			const set =
 				sets.length === 0
-					? { name: "", colors: randomColors(Math.floor(random() * 1e6)) }
+					? {
+							name: "",
+							colors: colorsFor(kind.id, randomColors(Math.floor(random() * 1e6))),
+						}
 					: pickFrom(sets, random);
 			return {
 				settings: { ...settings, ...colorSetPatch(settings, set), lineColor: null },
@@ -247,8 +255,14 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		const style = styles.length > 0 && (marks.length === 0 || random() < 0.65);
 		if (style) {
 			const { value, label } = pickFrom(styles, random);
+			// Some styles bring colors and a size of their own, unless those are held.
+			const styled = {
+				...withVariant(settings, value),
+				...(held.colors && { colors: settings.colors }),
+				...(held.layout && { size: settings.size }),
+			};
 			return {
-				settings: withSkyPlacedAnew(withVariant(settings, value), picture),
+				settings: withSkyPlacedAnew(styled, picture),
 				change: label,
 			};
 		}

@@ -1,15 +1,11 @@
 import { createContext, type ReactNode, useContext } from "react";
 
+import { matchesFilter } from "#/lib/matchesFilter";
+
 const FilterContext = createContext("");
 
 /** What a panel is being searched for, lower-cased; empty when it isn't. */
 export const usePanelFilter = () => useContext(FilterContext);
-
-/** Whether a title or a label is what's searched for: every word typed is somewhere in it. */
-export const matchesFilter = (text: string, query: string) => {
-	const lowered = text.toLowerCase();
-	return query.split(/\s+/).every((word) => lowered.includes(word));
-};
 
 interface IFieldOwner {
 	/** The names of the settings around a field, outermost first, which a search finds it by too. */

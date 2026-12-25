@@ -6,6 +6,7 @@ import {
 	type TOverprint,
 	type TOverprintInk,
 } from "#/doc/overprint";
+import { cropOf, WHOLE_PATTERN } from "#/doc/patternCrop";
 import { withOwnScaled } from "#/doc/patternOwnSettings";
 import { DEFAULT_PATTERN, patternKindOf } from "#/doc/patterns";
 import { lightnessOf } from "#/lib/color";
@@ -722,5 +723,7 @@ export const patternForPlate = (
 		borders: [],
 		finishes: [],
 		repeats: false,
+		// A tile that repeats has none, whatever it was cropped to before it did.
+		crop: cropOf(settings) ?? WHOLE_PATTERN,
 	};
 };
