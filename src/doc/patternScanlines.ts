@@ -13,8 +13,8 @@ import {
 	throwOfId,
 } from "./patternParts";
 import { layPicture, type TScanlinesPicture } from "./patternScanlinePictures";
-import { picturesIn, strokesIn } from "./patternScanlinesLook";
-import type { TShape } from "./schema";
+import { ghostsShownWith, picturesIn, strokesIn } from "./patternScanlinesLook";
+import { MOST_PILL_STRETCH, type TShape } from "./schema";
 import { type IScreenView, newScreenView, noLight, type TScreenLight } from "./screenLight";
 import {
 	type ICellStroke,
@@ -513,7 +513,7 @@ export const scanlines = (options: TPatternOptions): IPatternMade => {
 				placement: "everyPoint",
 				shape: "pill",
 				size: clamp(width, 0.5, 200),
-				stretch: clamp(length / Math.max(width, 0.5), 0.1, 20),
+				stretch: clamp(length / Math.max(width, 0.5), 0.1, MOST_PILL_STRETCH),
 				color,
 			},
 		} as unknown as Partial<TShape>);

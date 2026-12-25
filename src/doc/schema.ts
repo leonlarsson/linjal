@@ -303,6 +303,9 @@ export type TDotShape = z.output<typeof DotShapeSchema>;
 /** How many times as tall as wide a pill is to begin with. */
 export const PILL_STRETCH = 3;
 
+/** The most it can be: a stroke of a screen seen close by is as thin as a hair and very long. */
+export const MOST_PILL_STRETCH = 400;
+
 /** Markers drawn on a shape's points. */
 export const DotsSchema = z.object({
 	enabled: z.boolean().default(false),
@@ -312,7 +315,7 @@ export const DotsSchema = z.object({
 	/** A dot's diameter, or how wide a pill is. */
 	size: z.number().min(0.5).max(200).default(6),
 	/** How many times as tall as wide a pill is, `PILL_STRETCH` where it's not said. */
-	stretch: z.number().min(0.1).max(20).optional(),
+	stretch: z.number().min(0.1).max(MOST_PILL_STRETCH).optional(),
 	/** The dots' colour; null uses the stroke's. */
 	color: ColorSchema.nullable().default(null),
 });

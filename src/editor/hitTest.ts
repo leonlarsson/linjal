@@ -7,6 +7,7 @@ import {
 	localBoundsOf,
 	stampsOf,
 } from "#/doc/displayList";
+import { PILL_STRETCH } from "#/doc/schema";
 import { paintOfSurface, polygonsOfSurface } from "#/doc/topology";
 import { sharesOfEdge } from "#/doc/widthProfile";
 import {
@@ -144,6 +145,23 @@ const isInsideMask = (mask: IPosedShape, at: TVec) => {
 	});
 };
 
+/** Whether a place in a shape's own space is on one of its dots, or as near one as counts. */
+const isOnDots = ({ shape: { dots, points } }: IPosedShape, [x, y]: TVec, near: number) => {
+	const isPill = dots.shape === "pill";
+	const tall = isPill ? dots.size * (dots.stretch ?? PILL_STRETCH) : dots.size;
+	// As far as its middle line runs each way, and how far from that it reaches.
+	const thin = Math.min(dots.size, tall) / 2;
+	const [across, down] = [dots.size / 2 - thin, tall / 2 - thin];
+	return points.some(
+		(point) =>
+			Math.hypot(
+				Math.max(Math.abs(point.x - x) - across, 0),
+				Math.max(Math.abs(point.y - y) - down, 0),
+			) <=
+			thin + near,
+	);
+};
+
 /** Whether a document point is on a shape as drawn: any of its symmetry's copies counts. */
 const isOnShape = (posed: IPosedShape, at: TVec, reach: number) => {
 	const { shape } = posed;
@@ -154,7 +172,6 @@ const isOnShape = (posed: IPosedShape, at: TVec, reach: number) => {
 	// A trimmed stroke is picked only where it's drawn.
 	const drawn = shape.stroke.enabled ? drawnCurvesOf(shape, posed.index) : null;
 	return copiesOfPosed(posed).some((copyPosed) => {
-		const dotReach = shape.dots.enabled ? reach + shape.dots.size / 2 : reach;
 		const isOnDrawnLine = () => {
 			const local = applyMatrix(copyPosed.inverse, at);
 			const near = reach / (scaleOf(copyPosed.matrix) || 1) + shape.stroke.width / 2;
@@ -168,7 +185,12 @@ const isOnShape = (posed: IPosedShape, at: TVec, reach: number) => {
 			}) !== null ||
 			(drawn !== null && isOnDrawnLine()) ||
 			(shape.dots.enabled &&
-				hitInShape(copyPosed, at, dotReach, { surfaces: "none", points: true })?.kind === "point")
+				isOnDots(
+					copyPosed,
+					applyMatrix(copyPosed.inverse, at),
+					// As near as a point is taken from.
+					(reach * 1.7) / (scaleOf(copyPosed.matrix) || 1),
+				))
 		);
 	});
 };

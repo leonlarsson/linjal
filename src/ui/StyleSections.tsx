@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { mainColorOf } from "#/doc/paint";
 import {
+	MOST_PILL_STRETCH,
 	PILL_STRETCH,
 	type TDots,
 	type TGlow,
@@ -449,7 +450,8 @@ export const DotsSection = ({ target }: ILookSectionProps) => {
 				}
 				value={dots.stretch ?? PILL_STRETCH}
 				min={0.1}
-				max={12}
+				max={MOST_PILL_STRETCH}
+				sliderMax={20}
 				step={0.1}
 				disabled={!dots.enabled || dots.shape !== "pill"}
 				action={keyButton(target, "dots.stretch", "dot length")}
