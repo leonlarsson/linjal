@@ -437,7 +437,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 const MOST_TRIES = 7;
 
 /** For going somewhere, how many more tries at another kind a place has that found nothing. */
-const ELSEWHERE_TRIES = 3;
+const ELSEWHERE_TRIES = 8;
 
 /** What a place comes up with at a try, the same every time. */
 export const variationAt = (
