@@ -93,7 +93,7 @@ test("a pattern that breaks the page can be left, and doesn't come back", async 
 		new URL(
 			(await page.getByRole("link", { name: "Report a problem" }).getAttribute("href")) ?? "",
 		).searchParams.get("body"),
-	).toContain("Page: /patterns/edit\nError: What's kept broke the page");
+	).toContain("Page: /patterns/editor\nError: What's kept broke the page");
 	await startAnew(page).click();
 	await expect(picture(page)).toBeVisible();
 	await expect(stopped).toBeHidden();

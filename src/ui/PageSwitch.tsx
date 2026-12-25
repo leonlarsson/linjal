@@ -29,7 +29,7 @@ const nothingToHear = () => () => {};
 const usePatternsAddress = () =>
 	useSyncExternalStore(
 		nothingToHear,
-		() => (lastPatternLink() ? "/patterns/edit" : "/patterns"),
+		() => (lastPatternLink() ? "/patterns/editor" : "/patterns"),
 		() => "/patterns" as const,
 	);
 

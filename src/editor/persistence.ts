@@ -267,7 +267,7 @@ export const deleteKeptDoc = (doc: IDocCard, then: () => void) => {
 
 /** The patterns' start page, or the generator, which may be given a pattern by its link. */
 export interface IPatternsPlace {
-	to: "/patterns" | "/patterns/edit";
+	to: "/patterns" | "/patterns/editor";
 	link?: string;
 }
 
@@ -289,7 +289,7 @@ export const setPatternPageGoer = (go: (place: IPatternsPlace) => void) => {
  * generator, and anyone else is shown the start page, unless it's said where to.
  */
 export const openPatternPage = async (
-	place: IPatternsPlace = { to: lastPatternLink() ? "/patterns/edit" : "/patterns" },
+	place: IPatternsPlace = { to: lastPatternLink() ? "/patterns/editor" : "/patterns" },
 ) => {
 	await saveNow();
 	patternPage.go(place);

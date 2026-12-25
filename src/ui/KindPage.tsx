@@ -316,7 +316,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 								Other kinds
 							</h2>
 
-							<PageButton to="/patterns/edit">Open pattern generator</PageButton>
+							<PageButton to="/patterns/editor">Open pattern generator</PageButton>
 						</div>
 
 						<div className={styles.kinds}>

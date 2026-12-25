@@ -13,7 +13,7 @@ export const EditorAboutDialog = () => {
 	const openPatterns = () => {
 		// Closed first, or it'd still be open on the way back.
 		setDialog(null);
-		void openPatternPage({ to: "/patterns/edit" });
+		void openPatternPage({ to: "/patterns/editor" });
 	};
 	return (
 		<AboutDialog
