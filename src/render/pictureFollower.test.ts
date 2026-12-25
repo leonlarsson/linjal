@@ -139,13 +139,13 @@ describe("a slow pattern dragged larger", () => {
 			}
 			return Math.hypot(x - 99.5, y - 59.5) < size ? 200 : 60;
 		};
-	/** Every frame of a drag from 10 to 34, each real picture come 200 ms after it was asked for. */
-	const framesOf = () => {
+	/** Every frame of a drag from one size to another, each real picture come 200 ms after it was asked for. */
+	const framesOf = (from: number, to: number) => {
 		const follower = newPictureFollower();
 		const shown = canvasOf(whole.width, whole.height);
-		const asked = Array.from({ length: 49 }, (_, i) => pictureAt(10 + i * 0.5));
+		const asked = Array.from({ length: 49 }, (_, i) => pictureAt(from + ((to - from) * i) / 48));
 		let drawn = asked[0];
-		shown.paint(drawnAt(10));
+		shown.paint(drawnAt(from));
 		return asked.map((picture, i) => {
 			// One at a time, as they're drawn: the next is begun when the last has come.
 			const come = asked[Math.max(Math.floor((i - 1) / 12) * 12, 0)];
@@ -167,7 +167,8 @@ describe("a slow pattern dragged larger", () => {
 				(_, at) => [at % whole.width, Math.floor(at / whole.width)] as const,
 			).every(([x, y]) => {
 				const isInFrame = Math.min(x, y, whole.width - 1 - x, whole.height - 1 - y) < margin;
-				return !isInFrame || frame(x, y) === drawnAt(10)(x, y);
+				const isOfFrame = frame(x, y) === drawnAt(from)(x, y);
+				return isInFrame ? isOfFrame : [60, 200].includes(frame(x, y));
 			});
 			return { size: picture.settings.size, real: drawn.settings.size, wide, isFramed };
 		});
@@ -181,7 +182,7 @@ describe("a slow pattern dragged larger", () => {
 	});
 
 	it("never steps back, and is ahead of what's drawn once that has shown it can be", () => {
-		const frames = framesOf();
+		const frames = framesOf(10, 34);
 		for (let i = 1; i < frames.length; i++) {
 			expect(frames[i].wide, `frame ${i}`).toBeGreaterThanOrEqual(frames[i - 1].wide);
 		}
@@ -191,6 +192,9 @@ describe("a slow pattern dragged larger", () => {
 	});
 
 	it("leaves its margin and what's drawn in it where they are", () => {
-		expect(framesOf().every(({ isFramed }) => isFramed)).toBe(true);
+		expect(framesOf(10, 34).every(({ isFramed }) => isFramed)).toBe(true);
+		const smaller = framesOf(34, 10);
+		expect(smaller.every(({ isFramed }) => isFramed)).toBe(true);
+		expect(smaller.at(-1)?.wide).toBeLessThan((smaller.at(-1)?.real ?? 0) - 1);
 	});
 });

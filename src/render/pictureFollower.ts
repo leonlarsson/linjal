@@ -3,7 +3,6 @@ import type { IPatternPicture } from "#/editor/patternLink";
 import {
 	around,
 	degToRad,
-	IDENTITY,
 	length,
 	rotation,
 	scaling,
@@ -121,15 +120,22 @@ export const newPictureFollower = () => {
 		const was = last.placing;
 		ctx.save();
 		ctx.setTransform(size * scale, 0, 0, size * scale, x * scale, y * scale);
-		ctx.beginPath();
-		ctx.rect(
-			box.minX + edge,
-			box.minY + edge,
-			box.maxX - box.minX - edge * 2,
-			box.maxY - box.minY - edge * 2,
-		);
-		ctx.clip();
-		ctx.transform(...(move ?? IDENTITY));
+		const keepInside = () => {
+			ctx.beginPath();
+			ctx.rect(
+				box.minX + edge,
+				box.minY + edge,
+				box.maxX - box.minX - edge * 2,
+				box.maxY - box.minY - edge * 2,
+			);
+			ctx.clip();
+		};
+		keepInside();
+		if (move) {
+			ctx.transform(...move);
+			// Nor does its own margin come in with it.
+			keepInside();
+		}
 		// What was drawn last, from the canvas's px to the picture's own.
 		ctx.transform(1 / was.scale, 0, 0, 1 / was.scale, -was.x / was.scale, -was.y / was.scale);
 		ctx.drawImage(last.canvas, 0, 0);
