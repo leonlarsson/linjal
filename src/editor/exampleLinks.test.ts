@@ -76,6 +76,10 @@ describe("the page of each example", () => {
 			const file = `public${previewOfExample(example)}`;
 			expect(statSync(file).size, file).toBeLessThan(120_000);
 		}
+		// And the same one small, for the patterns' start page.
+		expect(readdirSync("public/example-tiles").sort()).toEqual(
+			PATTERN_EXAMPLES.map(({ id }) => `${id}.webp`).sort(),
+		);
 	});
 
 	it("is in the site map, where the same script puts it", () => {

@@ -1,0 +1,169 @@
+/* Known as colors, so a page can go from one to the next by them alone. */
+@property --ground {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --ink {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --sign-one {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --sign-two {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --sign-three {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --on-sign-one {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --on-sign-two {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --on-sign-three {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --sign-dark {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --sign-frame {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+/* The page scrolls as one (`data-scrolls`, `styles.css`), the bar staying where it is. */
+.bar {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+}
+
+/* All of it is in the colors of the print on the wall: `--ground` the wall's and `--ink` the words'
+   on it, and with the signs theirs, worked out from the print's own (`walls.ts`, `Signs.tsx`). */
+.walls {
+	--signs: 0px;
+	/* The page's margins: past a width they grow, so what's on the first screen and under it stays together. */
+	--edge: max(64px, (100% - 2240px) / 2);
+	/* The same where a share of what it's in is another thing: by the window, with its scrollbar. */
+	--edge-of-window: max(64px, (100vw - 2240px) / 2);
+
+	min-width: 0;
+	background: var(--ground);
+	color: var(--ink);
+}
+
+.walls[data-has-signs] {
+	--signs: clamp(120px, 18svh, 176px);
+}
+
+/* Someone's own pattern is in hand, and neither it nor how it looked is known: another isn't shown
+   first, nor the page in colors that would soon be others. */
+:global(html[data-has-pattern]:not([data-has-look])) .walls[data-unknown],
+.walls[data-held] {
+	visibility: hidden;
+}
+
+/* From one print to the next, all that's in these colors changes at one time. */
+.walls[data-settled] {
+	--swap: 450ms;
+
+	transition-property:
+		--ground, --ink, --sign-one, --sign-two, --sign-three, --on-sign-one, --on-sign-two,
+		--on-sign-three, --sign-dark, --sign-frame;
+	transition-duration: var(--swap);
+	transition-timing-function: ease-in-out;
+}
+
+/* The kinds and the examples, dyed: the tiles' parts take the tokens given here. */
+.below {
+	--text: var(--ink);
+	--text-muted: var(--ink);
+	--border-strong: color-mix(in srgb, var(--ink) 45%, var(--ground));
+	--surface-sunken: color-mix(in srgb, var(--ink) 10%, var(--ground));
+	--focus-ring: var(--ink);
+	--radius-sm: 0;
+
+	padding: 96px var(--edge) 128px;
+}
+
+.walls > .below > section + section {
+	margin-top: 104px;
+}
+
+.below h2 {
+	font-size: 34px;
+	font-weight: 500;
+	letter-spacing: -0.045em;
+	line-height: 1;
+}
+
+.below h2 + p {
+	font-size: 16px;
+}
+
+.below li > a > span:last-child {
+	font-size: 15px;
+	font-weight: 500;
+}
+
+.below section > div:first-child {
+	margin-bottom: 22px;
+}
+
+@media (max-width: 760px) {
+	.walls[data-has-signs] {
+		--signs: 32vw;
+	}
+
+	.below {
+		padding: 48px 16px 128px;
+	}
+
+	.below h2 + p {
+		font-size: 14px;
+	}
+
+	.below li > a > span:last-child {
+		font-size: 13px;
+	}
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+	.walls[data-has-signs] {
+		--signs: 120px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.walls[data-settled] {
+		--swap: 0ms;
+	}
+}

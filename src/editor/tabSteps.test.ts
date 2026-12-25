@@ -1,18 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { randomPattern } from "#/doc/patterns";
+import { TAB_STEPS_KEY } from "#/lib/patternArrival";
 
 import { PATTERN_EXAMPLES } from "./patternExamples";
 import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";
 import { type IPictureHistory, pageHistory, startHistory } from "./pictureHistory";
-import {
-	type ITabSteps,
-	keepTabSteps,
-	readTabSteps,
-	stepsFromText,
-	stepsToText,
-	TAB_STEPS_KEY,
-} from "./tabSteps";
+import { type ITabSteps, keepTabSteps, readTabSteps, stepsFromText, stepsToText } from "./tabSteps";
 
 const pictureOf = (seed: number): IPatternPicture => ({
 	settings: randomPattern(seed),

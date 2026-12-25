@@ -1,10 +1,11 @@
 import { type CSSProperties, useState } from "react";
 
 import { type IKeptDoc, openKeptDoc } from "#/editor/persistence";
+import { matchesFilter } from "#/lib/matchesFilter";
 import { timeSince } from "#/lib/timeSince";
 
 import { DocThumbnail } from "../DocThumbnail";
-import { Button, matchesFilter, SearchField } from "../kit";
+import { Button, SearchField } from "../kit";
 
 import { KeptDocMenu } from "./KeptDocMenu";
 

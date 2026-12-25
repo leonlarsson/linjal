@@ -120,6 +120,11 @@ html[data-scrolls] body {
 	scroll-padding-top: calc(var(--app-row-height) + 8px);
 }
 
+/* On its way to another address (`lib/patternArrival.ts`): nothing of this page is seen. */
+html[data-goes-on] body {
+	visibility: hidden;
+}
+
 input,
 textarea {
 	user-select: text;

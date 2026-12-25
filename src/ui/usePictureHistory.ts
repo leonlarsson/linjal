@@ -71,5 +71,7 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 		future: history.future,
 		/** Several steps at once: back for less than 0. */
 		stepBy: (by: number) => setHistory((now) => stepped(now, by)),
+		/** Goes on from another history, for a page that can't know what's in hand when it's first drawn. */
+		goOnFrom: setHistory,
 	};
 };

@@ -44,7 +44,8 @@ a.page:focus-visible {
 }
 
 /* Told as every segmented switch tells what's chosen: by its fill, never by colour alone. */
-.page[aria-current="page"] {
+.page[aria-current],
+a.page[aria-current]:hover {
 	background: var(--control-on);
 	color: var(--text);
 }

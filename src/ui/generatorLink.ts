@@ -6,8 +6,6 @@ declare module "@tanstack/react-router" {
 		isOfferedPattern?: boolean;
 		/** How far into its loop an offered one that moves was shown, 0 to 1: it opens there, still. */
 		opensAt?: number;
-		/** The generator opens with all the examples to choose from over it. */
-		opensExamples?: boolean;
 	}
 }
 
@@ -17,7 +15,7 @@ declare module "@tanstack/react-router" {
  * a Back to link for, and one that moves waits for Play, as it was shown (`opensAt`).
  */
 export const generatorLinkTo = (picture: IPatternPicture, opensAt = 0) => ({
-	to: "/patterns" as const,
+	to: "/patterns/edit" as const,
 	hash: patternToLink(picture),
 	state: { isOfferedPattern: true, opensAt },
 	activeOptions: { exact: true },

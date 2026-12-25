@@ -5,6 +5,8 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+import { listExamples } from "./scripts/listExamples.ts";
+
 /** What git says, or nothing where there's no repo (a downloaded copy of the source). */
 const git = (...args: string[]) => {
 	try {
@@ -18,8 +20,10 @@ const git = (...args: string[]) => {
 };
 
 const config = defineConfig({
-	// Which commit this is and when it's from, for the About screen (`lib/version.ts`).
 	define: {
+		// What the patterns' start page picks its examples from (`editor/shownExamples.ts`).
+		"import.meta.env.VITE_EXAMPLES": JSON.stringify(listExamples()),
+		// Which commit this is and when it's from, for the About screen (`lib/version.ts`).
 		"import.meta.env.VITE_APP_COMMIT": JSON.stringify(git("rev-parse", "HEAD")),
 		"import.meta.env.VITE_APP_COMMITTED_AT": JSON.stringify(git("log", "-1", "--format=%ct")),
 	},
