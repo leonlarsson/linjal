@@ -9,7 +9,16 @@ import {
 	turnedTo,
 	withPlaceCopied,
 } from "./patternGrips";
-import { PATTERN_KINDS, patternKindOf, startingSettingsOf, whyNoAngle } from "./patterns";
+import {
+	finestSizeIn,
+	makePattern,
+	PATTERN_KINDS,
+	patternKindOf,
+	SIZE_LIMITS,
+	sizeRangeIn,
+	startingSettingsOf,
+	whyNoAngle,
+} from "./patterns";
 
 const PICTURE = { width: 1920, height: 1080 };
 
@@ -18,7 +27,7 @@ describe("what of a pattern is taken hold of", () => {
 		for (const { id } of PATTERN_KINDS) {
 			const settings = startingSettingsOf(id);
 			const { uses } = patternKindOf(id);
-			const { pull, turn, center } = patternGripsOf(settings);
+			const { pull, turn, center } = patternGripsOf(settings, PICTURE);
 			expect(pull !== null, id).toBe(uses.includes("size") || uses.includes("count"));
 			expect(center !== null, id).toBe(uses.includes("center"));
 			if (whyNoAngle(settings) === null) {
@@ -32,11 +41,65 @@ describe("what of a pattern is taken hold of", () => {
 
 	it("says why what does nothing just now doesn't, unless its panel leaves that out", () => {
 		const mixed = { ...startingSettingsOf("triangles"), coloring: "palette" as const };
-		expect(patternGripsOf(mixed).turn?.whyOff).toMatch(/gradient/);
+		expect(patternGripsOf(mixed, PICTURE).turn?.whyOff).toMatch(/gradient/);
 		const plain = startingSettingsOf("oneLine");
 		const unpenned = { ...plain, oneLine: { ...plain.oneLine, coloring: "length" as const } };
 		expect(whyNoAngle(unpenned)).not.toBeNull();
-		expect(patternGripsOf(unpenned).turn).toBeNull();
+		expect(patternGripsOf(unpenned, PICTURE).turn).toBeNull();
+	});
+});
+
+/** What a pattern draws at a size: every number of its shapes, whose ids are new each time. */
+const drawnAt = (settings: ReturnType<typeof startingSettingsOf>, size: number) => {
+	const box = { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height };
+	const numbers: number[] = [];
+	JSON.stringify(makePattern({ ...settings, size, box }).shapes, (_, value) => {
+		if (typeof value === "number") {
+			numbers.push(value);
+		}
+		return value;
+	});
+	return numbers.join();
+};
+
+describe("where a size starts", () => {
+	const sized = PATTERN_KINDS.filter(({ uses }) => uses.includes("size"));
+
+	it.each(sized.map(({ id }) => id))("is where %s begins to change", (id) => {
+		const { sizeRange, sizeStep = 1 } = patternKindOf(id);
+		const start = startingSettingsOf(id);
+		// What bends Op art goes on changing a little under the finest its figures get.
+		const settings = { ...start, opArt: { ...start.opArt, warps: [], tunnels: [] } };
+		const [least] = sizeRangeIn(settings, PICTURE);
+		const { pull } = patternGripsOf({ ...settings, size: 1 }, PICTURE);
+		expect(pull).toMatchObject({ least, value: least });
+		const atLeast = drawnAt(settings, least);
+		expect(drawnAt(settings, least + sizeStep) === atLeast).toBe(false);
+		const [usual] = sizeRange ?? SIZE_LIMITS;
+		const under = Math.ceil(finestSizeIn(settings, PICTURE) / sizeStep - 1e-6) * sizeStep;
+		if (under - sizeStep > usual) {
+			// Under it there's nothing more to have.
+			expect(drawnAt(settings, under - sizeStep) === drawnAt(settings, usual)).toBe(true);
+		}
+	});
+
+	it("is by the style, and by the room inside the margin", () => {
+		const poster = { ...startingSettingsOf("nuIndustrial"), variant: "poster" as const };
+		const [least] = sizeRangeIn(poster, PICTURE);
+		expect(least).toBeLessThan(sizeRangeIn({ ...poster, variant: "sheet" }, PICTURE)[0]);
+		expect(drawnAt(poster, least + 1) === drawnAt(poster, least)).toBe(false);
+		const squares = startingSettingsOf("squares");
+		const framed = { ...squares, margin: 300 };
+		expect(sizeRangeIn(framed, PICTURE)[0]).toBeLessThan(sizeRangeIn(squares, PICTURE)[0]);
+	});
+
+	it("leaves room above it in a picture so large that it's past what's usual", () => {
+		const [least, most] = sizeRangeIn(startingSettingsOf("splinters"), {
+			width: 15360,
+			height: 8640,
+		});
+		expect(least).toBeGreaterThan(300);
+		expect(most).toBe(least * 2);
 	});
 });
 
@@ -45,6 +108,7 @@ describe("how far it's dragged", () => {
 		const pull = {
 			key: "size" as const,
 			name: "Size",
+			value: 44,
 			suffix: " px",
 			least: 6,
 			most: 300,

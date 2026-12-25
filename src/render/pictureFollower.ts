@@ -1,4 +1,4 @@
-import { boxInsideMargin } from "#/doc/patterns";
+import { boxInsideMargin, finestSizeIn } from "#/doc/patterns";
 import type { IPatternPicture } from "#/editor/patternLink";
 import {
 	around,
@@ -52,7 +52,10 @@ export const moveBetween = (
 		};
 	}
 	const turned = degToRad(to.angle - from.angle);
-	const larger = to.size / from.size;
+	// Below its finest a pattern is drawn as at that.
+	const sizeOf = (settings: TSettings) =>
+		Math.max(settings.size, finestSizeIn(settings, { width, height }));
+	const larger = sizeOf(to) / sizeOf(from);
 	const change = what === "size" ? scaling(larger, larger) : rotation(turned);
 	return {
 		what,

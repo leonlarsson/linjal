@@ -103,8 +103,9 @@ interface IHeld {
 	by: TVec;
 	turned: number;
 	isMoving: boolean;
-	/** The settings it began with, and how the arm was laid. */
+	/** The settings it began with and what the pull was at, and how the arm was laid. */
 	settings: TPatternSettings;
+	value: number;
 	pivot: TVec;
 	way: TVec;
 	reach: number;
@@ -136,7 +137,7 @@ export const PatternGrips = ({
 	const [pointed, setPointed] = useState<string | null>(null);
 	/** How far out the size's grip was let go of, and at what size: from there it goes as the size does. */
 	const rest = useRef<{ of: string; value: number; reach: number } | null>(null);
-	const { pull, turn, center } = patternGripsOf(settings);
+	const { pull, turn, center } = patternGripsOf(settings, picture);
 	const things = thingsOn(settings, picture);
 
 	const whole = { minX: 0, minY: 0, maxX: picture.width, maxY: picture.height };
@@ -215,7 +216,7 @@ export const PatternGrips = ({
 		if (!pull) {
 			return 0;
 		}
-		const value = settings[pull.key];
+		const { value } = pull;
 		const of = `${settings.kind} ${pull.key}`;
 		if (rest.current?.of !== of) {
 			rest.current = { of, value, reach: Math.sqrt(nearest * farthest) };
@@ -301,6 +302,7 @@ export const PatternGrips = ({
 			turned: 0,
 			isMoving: false,
 			settings,
+			value: pull?.value ?? 0,
 			pivot,
 			way,
 			reach,
@@ -319,7 +321,7 @@ export const PatternGrips = ({
 			// It stays where it's let go of, or as near as an arm goes.
 			rest.current = {
 				of: `${settings.kind} ${pull.key}`,
-				value: settings[pull.key],
+				value: pull.value,
 				reach: clamp(pulled, nearest, farthest),
 			};
 		}
@@ -361,12 +363,8 @@ export const PatternGrips = ({
 		if (now.what === "size" && pull) {
 			const out = Math.max(now.reach + now.by[0] * now.way[0] + now.by[1] * now.way[1], 1);
 			setPulled(out);
-			const value = pulledTo(
-				pull,
-				(now.settings[pull.key] * out) / now.reach,
-				event.shiftKey ? PULL_STEPS : 1,
-			);
-			if (value !== settings[pull.key]) {
+			const value = pulledTo(pull, (now.value * out) / now.reach, event.shiftKey ? PULL_STEPS : 1);
+			if (value !== pull.value) {
 				onChange({ ...settings, [pull.key]: value });
 			}
 			return;
@@ -427,7 +425,7 @@ export const PatternGrips = ({
 			if (what === "size" && pull && !pull.whyOff) {
 				// Right and up make it larger: by a fiftieth, or its smallest step where that's more.
 				const steps = dx - dy;
-				const value = settings[pull.key];
+				const { value } = pull;
 				const far = pulledTo(pull, value * 1.02 ** steps);
 				const near = pulledTo(pull, value + pull.step * Math.sign(steps));
 				onChange({
@@ -589,8 +587,8 @@ export const PatternGrips = ({
 					aria-description={pull.whyOff ?? undefined}
 					aria-valuemin={pull.least}
 					aria-valuemax={pull.most}
-					aria-valuenow={settings[pull.key]}
-					aria-valuetext={`${settings[pull.key]}${pull.suffix}`}
+					aria-valuenow={pull.value}
+					aria-valuetext={`${pull.value}${pull.suffix}`}
 					onPointerDown={(event) => !pull.whyOff && take(event, "size", sizeAt)}
 				>
 					<span className={styles.along} style={{ rotate: `${degreesOf(way)}deg` }}>
@@ -600,8 +598,7 @@ export const PatternGrips = ({
 					{wordsOf(
 						"size",
 						sizeAt,
-						(pointed === "size" && pull.whyOff) ||
-							`${pull.name} ${settings[pull.key]}${pull.suffix}`,
+						(pointed === "size" && pull.whyOff) || `${pull.name} ${pull.value}${pull.suffix}`,
 						way,
 					)}
 				</button>

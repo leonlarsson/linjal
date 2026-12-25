@@ -5,6 +5,7 @@ import type { IPictureSize, IPlacedList } from "./patternOwnSettings";
 import {
 	isAngleOfColors,
 	patternKindOf,
+	sizeRangeIn,
 	type TPatternSetting,
 	whyLeftOut,
 	whyNoAngle,
@@ -28,6 +29,8 @@ interface IGrip {
 export interface IPull extends IGrip {
 	key: "size" | "count";
 	name: string;
+	/** What it's at: the least there is for a size kept from before that draws the same as that. */
+	value: number;
 	suffix: string;
 	least: number;
 	most: number;
@@ -40,13 +43,14 @@ export interface IPatternGrips {
 	center: IGrip | null;
 }
 
-const pullOf = (settings: TSettings): IPull | null => {
+const pullOf = (settings: TSettings, picture: IPictureSize): IPull | null => {
 	const kind = patternKindOf(settings.kind);
 	if (kind.uses.includes("size")) {
-		const [least, most] = kind.sizeRange ?? [6, 300];
+		const [least, most] = sizeRangeIn(settings, picture);
 		return {
 			key: "size",
 			name: kind.sizeName ?? "Size",
+			value: Math.max(settings.size, least),
 			suffix: " px",
 			least,
 			most,
@@ -59,6 +63,7 @@ const pullOf = (settings: TSettings): IPull | null => {
 		return {
 			key: "count",
 			name: kind.countName ?? "Count",
+			value: settings.count,
 			suffix: "",
 			least,
 			most,
@@ -70,12 +75,12 @@ const pullOf = (settings: TSettings): IPull | null => {
 };
 
 /** What there is to take hold of on a pattern. What its kind doesn't have is null. */
-export const patternGripsOf = (settings: TSettings): IPatternGrips => {
+export const patternGripsOf = (settings: TSettings, picture: IPictureSize): IPatternGrips => {
 	const kind = patternKindOf(settings.kind);
 	const has = (setting: TPatternSetting) => kind.uses.includes(setting);
 	const hasAngle = has("angle") || isAngleOfColors(settings) || kind.id === "oneLine";
 	const grips: IPatternGrips = {
-		pull: pullOf(settings),
+		pull: pullOf(settings, picture),
 		turn: hasAngle ? { whyOff: whyNoAngle(settings) } : null,
 		center: has("center") ? { whyOff: whyLeftOut(settings, "center") } : null,
 	};
