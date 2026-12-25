@@ -197,10 +197,6 @@ export const PrintRoom = ({
 						</span>
 						Randomize
 					</button>
-				</div>
-
-				<div className={styles.after}>
-					<ColorStrip sets={hand.sets} painted={sets} isHidden={isGrid} onPick={hand.pick} />
 
 					{/* In its place whether there's anything to undo or not, so nothing moves. */}
 					<button
@@ -212,6 +208,10 @@ export const PrintRoom = ({
 					>
 						<Icon name="undo" size={18} />
 					</button>
+				</div>
+
+				<div className={styles.after}>
+					<ColorStrip sets={hand.sets} painted={sets} isHidden={isGrid} onPick={hand.pick} />
 				</div>
 			</div>
 

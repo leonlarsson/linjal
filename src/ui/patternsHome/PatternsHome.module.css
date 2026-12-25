@@ -64,6 +64,8 @@
    on it, and with the signs theirs, worked out from the print's own (`walls.ts`, `Signs.tsx`). */
 .walls {
 	--signs: 0px;
+	/* The page's margins: past a width they grow, so what's on the first screen and under it stays together. */
+	--edge: max(64px, (100% - 1792px) / 2);
 
 	min-width: 0;
 	background: var(--ground);
@@ -99,7 +101,7 @@
 	--focus-ring: var(--ink);
 	--radius-sm: 0;
 
-	padding: 96px 64px 128px;
+	padding: 96px var(--edge) 128px;
 }
 
 .walls > .below > section + section {

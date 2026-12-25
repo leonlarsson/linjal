@@ -1,19 +1,20 @@
-/* The print hangs in the middle of the window, whatever's beside it. How wide that makes it is in
-   `pictures.ts` too, for the browser to pick a file by. */
+/* The words large at the left and the print at the right, both on the page's own margins (`--edge`),
+   where the tiles under them begin and end. How wide that makes the print is in `pictures.ts` too,
+   for the browser to pick a file by. */
 .room {
 	--print-share: 76svh;
-	--print-height: min(var(--print-share), 900px, (100vw - 760px) / 0.8);
+	--print-height: min(var(--print-share), 900px, (100vw - 128px) * 0.42 / 0.8);
 	--room-padding: 40px;
 
 	position: relative;
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: end;
 	align-content: center;
-	column-gap: 48px;
+	column-gap: 64px;
 	box-sizing: border-box;
 	min-height: calc(100svh - var(--app-row-height, 36px) - var(--signs));
-	padding: var(--room-padding) 32px;
+	padding: var(--room-padding) var(--edge);
 }
 
 /* With the signs, the window is the print's and theirs. */
@@ -25,6 +26,7 @@
 .print {
 	position: relative;
 	display: block;
+	grid-row: 1;
 	grid-column: 2;
 	height: var(--print-height);
 	aspect-ratio: 4 / 5;
@@ -77,23 +79,26 @@
 
 .label {
 	position: relative;
-	grid-column: 3;
-	max-width: 300px;
+	grid-row: 1;
+	grid-column: 1;
 }
 
+/* On two lines, both letters they begin with on the margin. */
 .label h1 {
-	margin: 0;
-	font-size: 34px;
+	max-width: 5.3em;
+	margin: 0 0 0 -0.03em;
+	font-size: clamp(48px, min(6.9vw, 11.2svh), 160px);
 	font-weight: 500;
-	letter-spacing: -0.045em;
-	line-height: 1.05;
+	letter-spacing: -0.055em;
+	line-height: 0.94;
 	text-wrap: balance;
 	user-select: text;
 }
 
 .label p {
-	margin: 14px 0 0;
-	font-size: 16px;
+	max-width: 21em;
+	margin: 26px 0 0;
+	font-size: 19px;
 	letter-spacing: -0.01em;
 	line-height: 1.45;
 	user-select: text;
@@ -101,10 +106,9 @@
 
 .acts {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	gap: 10px;
-	margin: 24px 0 16px;
+	margin: 34px 0 22px;
 }
 
 .main,
@@ -124,7 +128,9 @@
 	cursor: pointer;
 }
 
+/* As wide with either's words, so nothing beside it moves. */
 .main {
+	min-width: 246px;
 	background: var(--ink);
 	color: var(--ground);
 }
@@ -206,20 +212,17 @@
 	}
 }
 
-/* The strip stands on the line the print ends at. */
+/* The strip stands on the line the print ends at, as wide as the two buttons. */
 .after {
-	position: relative;
 	display: flex;
+	max-width: 411px;
 	height: 44px;
 }
 
-/* Beside Randomize. */
 .undo {
 	all: unset;
-	position: absolute;
-	bottom: calc(100% + 17px);
-	left: 160px;
 	display: grid;
+	flex: none;
 	place-items: center;
 	width: 44px;
 	height: 44px;
@@ -233,12 +236,48 @@
 	cursor: default;
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1000px) {
 	.room {
-		--print-height: min(var(--print-share), 900px, (100vw - 412px) / 0.8);
+		column-gap: 40px;
+	}
 
-		grid-template-columns: auto 300px;
+	/* The first takes the room there is, and the strip ends where they do. */
+	.acts {
+		flex-wrap: wrap;
+		gap: 8px;
+		max-width: 465px;
+	}
+
+	.main {
+		flex: 1 1 auto;
+		min-width: 0;
+		padding-inline: 8px;
+	}
+
+	.random {
+		padding-inline: 14px;
+	}
+
+	.withThis {
+		display: none;
+	}
+
+	.after {
+		max-width: min(411px, 100% - 52px);
+	}
+}
+
+/* A tablet held upright: the print over the words, which are as wide as it is. */
+@media (min-width: 761px) and (max-width: 1000px) and (orientation: portrait) {
+	.room {
+		--print-height: max(
+			520px,
+			min(76vw / 0.8, 100svh - var(--app-row-height, 36px) - var(--signs) - 268px)
+		);
+
+		grid-template-columns: auto;
 		justify-content: center;
+		row-gap: 26px;
 	}
 
 	.print {
@@ -246,7 +285,70 @@
 	}
 
 	.label {
-		grid-column: 2;
+		grid-row: 2;
+		width: 0;
+		min-width: 100%;
+	}
+
+	/* From one side of the print to the other. */
+	.label h1 {
+		max-width: none;
+		margin-left: -0.03em;
+		font-size: calc(var(--print-height) * 0.8 / 9.5);
+		white-space: nowrap;
+	}
+
+	.label p {
+		margin-top: 16px;
+	}
+
+	.acts {
+		max-width: none;
+		margin: 22px 0 14px;
+	}
+
+	.after {
+		max-width: calc(100% - 52px);
+	}
+}
+
+/* A phone, either way up. */
+@media (max-width: 760px), (orientation: landscape) and (max-height: 500px) {
+	.label h1 {
+		max-width: none;
+		margin-left: 0;
+		letter-spacing: -0.045em;
+		line-height: 1.05;
+	}
+
+	.label p {
+		max-width: none;
+		margin-top: 8px;
+		font-size: 15px;
+		line-height: 1.4;
+	}
+
+	/* Both in one row, sharing its width by their words. */
+	.acts {
+		flex-wrap: nowrap;
+		gap: 8px;
+		max-width: none;
+	}
+
+	.main,
+	.random {
+		flex: 1 1 auto;
+		min-width: 0;
+		padding-inline: 8px;
+	}
+
+	.after {
+		max-width: none;
+	}
+
+	/* In a corner of its own, so the strip never moves under a finger. */
+	.undo {
+		position: absolute;
 	}
 }
 
@@ -268,48 +370,26 @@
 
 	.label {
 		position: static;
-		max-width: none;
 	}
 
 	.label h1 {
 		font-size: 28px;
 	}
 
-	.label p {
-		margin-top: 8px;
-		font-size: 15px;
-		line-height: 1.4;
-	}
-
-	/* Both in one row, sharing its width by their words. */
 	.acts {
-		flex-wrap: nowrap;
-		gap: 8px;
 		margin: 18px 0 6px;
 	}
 
 	.main,
 	.random {
-		flex: 1 1 auto;
 		height: 48px;
-		padding-inline: 8px;
 		font-size: 15px;
 	}
 
-	.withThis {
-		display: none;
-	}
-
-	/* In the wall beside the print's corner, so the strip never moves under a finger. */
-	.after {
-		position: static;
-	}
-
+	/* On the wall beside the print's. */
 	.undo {
 		top: calc(var(--print-height) - 24px);
 		right: 0;
-		bottom: auto;
-		left: auto;
 	}
 }
 
@@ -350,45 +430,24 @@
 	.label {
 		position: relative;
 		grid-column: 2;
-		max-width: none;
 	}
 
 	.label h1 {
 		font-size: 26px;
 	}
 
-	.label p {
-		margin-top: 8px;
-		font-size: 15px;
-		line-height: 1.4;
-	}
-
 	.acts {
-		flex-wrap: nowrap;
-		gap: 8px;
 		margin: 14px 0 6px;
 	}
 
 	.main,
 	.random {
-		flex: 1 1 auto;
 		height: 44px;
-		padding-inline: 8px;
 		font-size: 14px;
-	}
-
-	.withThis {
-		display: none;
 	}
 
 	.undo {
 		top: -9px;
 		right: 0;
-		bottom: auto;
-		left: auto;
-	}
-
-	.after {
-		position: static;
 	}
 }
