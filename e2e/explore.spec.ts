@@ -50,6 +50,20 @@ test("goes into a pattern by the wheel, a click and the keys, and out again the 
 	expect(problems).toEqual([]);
 });
 
+test("has only what's asked for round a pattern, from there on in", async ({ page }) => {
+	await open(page);
+	await page.getByRole("button", { name: /differ in/ }).click();
+	await page.getByRole("menuitemradio", { name: "Colors" }).click();
+	const near = page.locator(`[data-tile='${WALL}:0-colors/1']`);
+	await expect(near).toBeVisible({ timeout: 20_000 });
+	await expectAt(page, WALL);
+	await near.click();
+	await expectAt(page, `${WALL}:0-colors/1`);
+	await expect(page.getByRole("button", { name: "differ in: Colors" })).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expectAt(page, WALL);
+});
+
 test("starts from the generator's pattern, and hands back the one that's gone to", async ({
 	page,
 }) => {

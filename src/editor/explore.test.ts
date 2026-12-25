@@ -43,6 +43,17 @@ describe("the trail through Explore", () => {
 		expect(idAt(again, 0)).not.toBe(idAt(a, 0));
 	});
 
+	it("has others round the same wall in its place, and goes on in that way", () => {
+		const start: ITrail = { steps: [a, b, c], at: 1 };
+		const inColors = { ...b, differsIn: "colors" as const };
+		const asked = trailTo(start, inColors);
+		expect(asked).toEqual({ steps: [a, inColors], at: 1 });
+		expect(idAt(inColors, 0)).not.toBe(idAt(b, 0));
+		const next = stepOfVariation(inColors, { settings: b.picture.settings, change: "" }, 0);
+		expect(next.differsIn).toBe("colors");
+		expect(trailTo(asked, next).at).toBe(2);
+	});
+
 	it("goes to variations as large as what they're of, that still move where it does", () => {
 		const [first] = [{ settings: { ...b.picture.settings, seed: 5 }, change: "Another layout" }];
 		const { picture } = stepOfVariation(b, first, 3);

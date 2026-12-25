@@ -59,6 +59,10 @@ export interface IMoodStep {
 	isUp: boolean;
 }
 
+/** What all six can be told to differ in alone, instead of a bit of all. */
+export const VARIATION_WAYS = ["colors", "layout", "mood", "kind"] as const;
+export type TVariationWay = (typeof VARIATION_WAYS)[number];
+
 export interface IVariationOptions {
 	/** Which throw of six it is. */
 	seed: number;
@@ -76,11 +80,25 @@ export interface IVariationOptions {
 	 * and none is nearly blank or next to the same as another.
 	 */
 	hasNoShuffle?: boolean;
+	/** The one thing they all differ in. Without it each place has a step of its own. */
+	differsIn?: TVariationWay;
 }
 
 export const VARIATION_COUNT = 6;
 /** How many of them, the first, are close to the pattern in hand; the rest are further off. */
 export const NEAR_COUNT = 3;
+
+/** Every mood both ways, those that look least alike next to each other. */
+const MOOD_STEPS: IMoodStep[] = [
+	{ mood: "busy", isUp: true },
+	{ mood: "light", isUp: false },
+	{ mood: "wild", isUp: true },
+	{ mood: "loud", isUp: true },
+	{ mood: "busy", isUp: false },
+	{ mood: "light", isUp: true },
+	{ mood: "loud", isUp: false },
+	{ mood: "wild", isUp: false },
+];
 
 /** What a place can do at one try, or null when it can't do that for this pattern. */
 type TStep = (random: () => number) => IPatternVariation | null;
@@ -106,7 +124,14 @@ const strongestFirst = (colors: string[]) => {
 const SHUFFLE_TRIES = 4;
 
 const stepsFor = (settings: TSettings, options: IVariationOptions) => {
-	const { held = NOTHING_HELD, picture, last, isSparse = false, hasNoShuffle = false } = options;
+	const {
+		held = NOTHING_HELD,
+		picture,
+		last,
+		isSparse = false,
+		hasNoShuffle = false,
+		differsIn,
+	} = options;
 	const kind = patternKindOf(settings.kind);
 
 	const shuffle = (random: () => number): IPatternVariation => ({
@@ -382,7 +407,30 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		],
 		[otherKind(true), otherKind(false), otherKind(true), remix, otherLayout, otherColors(false)],
 	];
-	return { places, shuffle };
+	const ways: Record<TVariationWay, TStep[]> = {
+		colors: [
+			otherColors(true),
+			otherColors(false),
+			otherHues,
+			otherColors(true),
+			turnedRound,
+			otherColors(true),
+		],
+		layout: [otherStyle, otherLayout, otherLayout, otherStyle, otherLayout, shuffle],
+		mood: MOOD_STEPS.map((step) => moodStep([step.mood], 0.42, step)),
+		kind: [otherKind(true)],
+	};
+	return {
+		// Each place begins further down the same list, so they're unlike each other from the first try.
+		places: differsIn
+			? places.map((_, place) => {
+					const steps = ways[differsIn];
+					const from = place % steps.length;
+					return [...steps.slice(from), ...steps.slice(0, from)];
+				})
+			: places,
+		shuffle,
+	};
 };
 
 /** How many tries a place gets before the best of what was passed over is taken. */
@@ -418,6 +466,10 @@ export const variationAt = (
 
 /** How different each has to look from the pattern in hand, and from the others of the six. */
 const LEAST_APART = [0.15, 0.2, 0.2, 0.2, 0.2, 0.4];
+/** The same where all six differ in one thing, so no place is a surprise or a safe one. */
+const LEAST_APART_IN_ONE = 0.18;
+/** These say nothing two of them couldn't both be, where the layout is what's asked for. */
+const SAYS_LITTLE = ["Another layout", "Shuffled"];
 /** Any less apart than this, two look the same. */
 const SAME_LOOK = 0.03;
 /** How different the first, the safe one, may be from the pattern in hand, if there's a choice. */
@@ -470,37 +522,45 @@ export const pickVariations = async (
 			),
 		);
 	// A pattern that's sparse or quiet on purpose has variations nearly as sparse, never more so.
-	const leastRich = LEAST_RICH.map((least) => Math.min(least, richnessOf(inHand) * 0.9));
+	const { differsIn } = options;
+	const leastRich = LEAST_RICH.map((least) =>
+		Math.min(differsIn ? LEAST_RICH[0] : least, richnessOf(inHand) * 0.9),
+	);
+	const leastApart = LEAST_APART.map((least) => (differsIn ? LEAST_APART_IN_ONE : least));
+	const mostApart = differsIn ? Number.POSITIVE_INFINITY : MOST_APART;
 	const isTaken = ({ look }: ITried) => taken.some((other) => other?.look === look);
 	// Two that say the same of themselves aren't two suggestions, however different they look.
 	const isSaid = ({ variation }: ITried) =>
+		!(differsIn === "layout" && SAYS_LITTLE.includes(variation.change)) &&
 		taken.some((other) => other?.variation.change === variation.change);
 	// Going from one to the next, a dull picture leads to six more, and one that's the same as what
 	// it was gone to from is no way on: neither is ever shown, however few others came up.
+	// The colors of a few thin lines are still those of a few thin lines.
+	const isAsBlank = !!differsIn && differsIn !== "kind" && isNearlyBlank(inHand);
 	const isWorthGoing = ({ look }: ITried) =>
 		!options.hasNoShuffle ||
-		(!isNearlyBlank(look) &&
+		((!isNearlyBlank(look) || isAsBlank) &&
 			![inHand, ...taken.flatMap((one) => (one ? [one.look] : []))].some((other) =>
 				isNearlySame(look, other),
 			));
 	const isGood = (one: ITried, place: number, attempt: number) =>
 		isWorthGoing(one) &&
-		one.apart >= LEAST_APART[place] &&
+		one.apart >= leastApart[place] &&
 		one.rich >= leastRich[place] &&
-		(place > 0 || one.apart <= MOST_APART) &&
+		(place > 0 || one.apart <= mostApart) &&
 		!isSaid(one) &&
 		// Passed over a moment ago, a set of colors or a kind isn't offered again at once.
 		!(attempt < MOST_TRIES / 2 && place >= NEAR_COUNT && passed.has(one.variation.change)) &&
 		isWhatItSays(one, inHand);
 	const worthOf = (one: ITried, place: number) =>
-		Math.min(one.apart / LEAST_APART[place], 1) +
+		Math.min(one.apart / leastApart[place], 1) +
 		Math.min(one.rich / leastRich[place], 1) -
-		(place === 0 && one.apart > MOST_APART ? 0.5 : 0) -
+		(place === 0 && one.apart > mostApart ? 0.5 : 0) -
 		(isSaid(one) ? 0.9 : 0) -
 		// Too little to see in it is worse than too like another.
 		(one.rich < leastRich[place] * 0.7 ? 0.5 : 0) -
 		// A step close to the pattern stays among the close ones.
-		(one.place < NEAR_COUNT === place < NEAR_COUNT ? 0 : 0.6) -
+		(differsIn || one.place < NEAR_COUNT === place < NEAR_COUNT ? 0 : 0.6) -
 		(isWhatItSays(one, inHand) ? 0 : 1);
 	const take = (place: number, one: ITried | null) => {
 		taken[place] = one;
@@ -514,13 +574,22 @@ export const pickVariations = async (
 			.sort((a, b) => worthOf(b, place) - worthOf(a, place))[0] ?? null;
 	const mostTries = options.hasNoShuffle ? MOST_TRIES + ELSEWHERE_TRIES : MOST_TRIES;
 	for (let attempt = 0; attempt < mostTries && !taken.every(Boolean); attempt++) {
-		if (attempt === SHUFFLE_TRIES && !taken[0]) {
+		if (attempt === SHUFFLE_TRIES && !taken[0] && !differsIn) {
 			const shuffled = bestSpareFor(
 				0,
 				spare.filter((one) => one.place === 0),
 			);
 			if (shuffled) {
 				take(0, shuffled);
+			}
+		}
+		// Where they all differ in one thing, a smaller step in that comes before one in anything else.
+		if (differsIn && attempt === MOST_TRIES) {
+			for (const [place, one] of taken.entries()) {
+				const best = one ? null : bestSpareFor(place, spare);
+				if (best) {
+					take(place, best);
+				}
 			}
 		}
 		const open = taken.flatMap((one, place) => (one ? [] : [place]));
@@ -530,7 +599,16 @@ export const pickVariations = async (
 				attempt < MOST_TRIES
 					? [place, attempt]
 					: [VARIATION_COUNT - 1, MOST_TRIES + place + (attempt - MOST_TRIES) * VARIATION_COUNT];
-			const variation = variationAt(settings, { ...options, isSparse }, from, turn);
+			const variation = variationAt(
+				settings,
+				{
+					...options,
+					isSparse,
+					differsIn: differsIn && attempt >= MOST_TRIES ? "kind" : differsIn,
+				},
+				from,
+				turn,
+			);
 			const looked = lookAt(variation.settings);
 			// Left unread when one before it can't be made; that one's failure is told already.
 			looked.catch(() => {});

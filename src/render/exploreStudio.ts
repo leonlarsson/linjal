@@ -190,7 +190,7 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 			onMade({ what: "six", wall: key });
 			return;
 		}
-		const { picture, mood, turn } = step;
+		const { picture, mood, turn, differsIn } = step;
 		/** How the settings look with the motion this pattern has. */
 		const shownAs = (settings: IPatternPicture["settings"]) =>
 			stillOf(stepOfVariation(step, { settings, change: "" }, 0).picture);
@@ -211,7 +211,7 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 		};
 		await pickVariations(
 			picture.settings,
-			{ seed: turn, last: mood, held: NOTHING_HELD, picture, hasNoShuffle: true },
+			{ seed: turn, last: mood, held: NOTHING_HELD, picture, hasNoShuffle: true, differsIn },
 			lookAt,
 			(place, variation) => {
 				const known = sixes.get(key) ?? NO_SIX;

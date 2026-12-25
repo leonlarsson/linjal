@@ -38,9 +38,10 @@ export const keptTrail = (key: string, first: IExploreStep): ITrail | null => {
 			return { ...step, picture };
 		});
 		const at = steps.findIndex((step) => wallKeyOf(step) === key);
-		return at < 0 || wallKeyOf(steps[0]) !== wallKeyOf(first)
+		const [{ id, turn, differsIn }, ...rest] = steps;
+		return at < 0 || id !== first.id || turn !== first.turn
 			? null
-			: { steps: [first, ...steps.slice(1)], at };
+			: { steps: [{ ...first, differsIn }, ...rest], at };
 	} catch {
 		return null;
 	}

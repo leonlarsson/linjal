@@ -82,6 +82,6 @@ export const READY_MADE: IReadyMade = {
 	},
 	sixOf: (step) => {
 		const name = ON_WALL.exec(step.id)?.[1];
-		return name && step.turn === 1 ? sixOf(step, name) : null;
+		return name && step.turn === 1 && !step.differsIn ? sixOf(step, name) : null;
 	},
 };
