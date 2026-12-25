@@ -10,8 +10,8 @@
  *   node scripts/bake-explore.mjs
  *
  * To be run again after another choice of the seven here, and after a change to what one of their
- * kinds draws. Needs the dev server (`pnpm dev`, or E2E_BASE_URL). CHROMIUM is a path to a browser,
- * where Playwright has none of its own.
+ * kinds draws, with `pnpm check:fix` after it. Needs the dev server (`pnpm dev`, or E2E_BASE_URL).
+ * CHROMIUM is a path to a browser, where Playwright has none of its own.
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";

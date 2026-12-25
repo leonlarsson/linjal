@@ -134,8 +134,15 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 	};
 	const nextStep = () => (aim && aim.kind !== "fill" ? toward : null);
 
+	/**
+	 * The one that's pointed at, which is likely where someone goes next: its own six are put on the
+	 * page unseen while nothing moves, as doing it on setting off is felt on a slow computer.
+	 */
+	const pointedStep = () =>
+		aim ? null : (sixHere().find((one) => one && one.id === pointedId) ?? null);
+
 	const tilesNow = (): ITile[] => {
-		const next = nextStep();
+		const next = nextStep() ?? pointedStep();
 		const roundOf = (step: IExploreStep, on: ITile["on"]): ITile[] =>
 			studio.sixOf(step).flatMap((one, spot) => (one ? [{ step: one, spot, on }] : []));
 		const tiles: ITile[] = [
@@ -294,7 +301,11 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		const written = new Set<string>();
 		for (const { step, laid, pose, on, spot } of poses) {
 			const element = elements.get(step.id);
-			if (!element || !pose) {
+			if (!element) {
+				continue;
+			}
+			if (!pose) {
+				element.style.visibility = "hidden";
 				continue;
 			}
 			written.add(step.id);
