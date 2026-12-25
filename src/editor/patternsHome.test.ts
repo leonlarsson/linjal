@@ -8,12 +8,12 @@ import {
 	homeColorSets,
 	KINDS_IN_ORDER,
 	keyApartFromColors,
-	lookOfColors,
 	ownColorsOf,
 	randomized,
 	withColorSet,
 } from "./patternsHome";
 import { PRINTS, pictureOfPrint } from "./prints";
+import { lookOfColors } from "./randomize";
 
 const picturesOf = (shelf: string) =>
 	readdirSync(`src/ui/patternsHome/pictures/${shelf}`)
