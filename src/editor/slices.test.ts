@@ -182,6 +182,38 @@ it("is placed the same going on from what was known as from the start", () => {
 	}
 });
 
+it("keeps every piece in a picture of another shape, however it's cut", () => {
+	// Two that meet twice, each as deep as an arc goes nearly, on a picture that's cut already.
+	const wide = { width: 1830, height: 1000 };
+	const bows: [TVec, TVec, number][] = [
+		[[76, 920], [1741, 920], -0.31],
+		[[38, 80], [1427, 590], 0.45],
+	];
+	const deep = bows.reduce<TSlice>(
+		(slice, [from, to, bulge], at) => {
+			const plan = planCut(slice, from, to, { shape: { kind: "bent", bulge } });
+			return plan ? cutThrough(slice, plan, at) : slice;
+		},
+		composedSlice(0, wide),
+	);
+	expect(deep.pieces).toHaveLength(7);
+	const pictures = [deep, ...[1, 2, 3, 4, 5, 6].map((seed) => cutUp(seed, 6, seed % 2 === 0))];
+	for (const [at, slice] of pictures.entries()) {
+		for (const size of [
+			{ width: 1000, height: 1000 },
+			{ width: 1000, height: 1400 },
+			{ width: 1000, height: 1500 },
+			{ width: 1000, height: 1778 },
+		]) {
+			const outlines = placedSlice(inSize(slice, size), () => 0).pieces.map((one) => one.outline);
+			expect(
+				Math.min(...outlines.map((one) => one.length)),
+				`${at} at ${size.height}`,
+			).toBeGreaterThan(2);
+		}
+	}
+});
+
 it("looks for where a line goes no longer than a hand can wait, in a picture that's full", () => {
 	// Counted and not timed, since the computer that runs this may be busy.
 	let most = 0;

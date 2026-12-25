@@ -782,6 +782,13 @@ export const withoutCut = (slice: TSlice, id: string): TSlice => {
 	return { ...slice, cuts, pieces: slice.pieces.filter((piece) => !gone.has(piece.id)) };
 };
 
+/** How much there is of the piece there's least of: 1 for enough, and 0 where one is gone or hidden. */
+export const leastOf = (slice: TSlice) =>
+	Math.min(
+		isAllSeen(slice) ? 1 : 0.1,
+		...placedTight(slice).pieces.map(({ outline }) => soundnessOf(outline, slice)),
+	);
+
 /** Whether a picture has no sliver in it and nothing hidden, other than there was. */
 export const hasNoSliver = (slice: TSlice, before: TSlice) => {
 	const [now, then] = [placedTight(slice), placedTight(before)];
