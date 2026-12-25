@@ -1,0 +1,55 @@
+/* On the wall, a little out from the print, so a line there is seen beside any picture. */
+.sides {
+	--accent: var(--ink);
+	--focus-ring: var(--ink);
+
+	display: none;
+}
+
+/* Where the print has room to be another shape (`WIDE_SHEET` in `pictures.ts`), for a mouse. */
+@media (min-width: 1101px) and (min-height: 501px) and (min-aspect-ratio: 5 / 4) and (
+		hover: hover
+	) and (pointer: fine) {
+	.sides {
+		position: absolute;
+		inset: -8px 0 0 -8px;
+		display: block;
+		pointer-events: none;
+	}
+
+	.sides > * {
+		pointer-events: auto;
+	}
+}
+
+.corner {
+	position: absolute;
+	z-index: 7;
+	top: -4px;
+	left: -4px;
+	width: 18px;
+	height: 18px;
+	cursor: nwse-resize;
+	touch-action: none;
+}
+
+.corner::after {
+	position: absolute;
+	inset: 4px;
+	border: solid var(--ink);
+	border-width: 2px 0 0 2px;
+	content: "";
+	opacity: 0;
+	transition: opacity 160ms;
+}
+
+/* The corner is what says that it can be taken hold of. */
+.sides:hover > .corner::after,
+:hover + .sides > .corner::after,
+.sides[data-dragged] > .corner::after {
+	opacity: 0.7;
+}
+
+.corner:hover::after {
+	opacity: 1;
+}

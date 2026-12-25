@@ -29,9 +29,9 @@ import type { ISliceWorld } from "#/editor/sliceWorlds";
 import { notifyUnreadableLink } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { keepSlicePicture } from "#/lib/keptSlice";
+import { readAsAddress } from "#/lib/readAsAddress";
 import { drawSlice, onceShownFine, wantPictures } from "#/render/sliceDraw";
 import { isSmallDevice } from "#/render/smallDevice";
-import { readAsAddress } from "#/render/usePictureKept";
 
 import { AboutDialog } from "../AboutDialog";
 import { atRest } from "../atRest";

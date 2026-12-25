@@ -46,56 +46,75 @@
 	background: var(--surface-sunken);
 }
 
-/* The first the widest, however many there are, and all as tall. */
-.play {
-	display: flex;
-	gap: 12px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
+/* Come to by the arrow keys, it isn't right at the window's edge. */
+.example {
+	scroll-margin: 8px 0 24px;
 }
 
-.play li {
-	flex: 2 1 0;
-	min-width: 0;
+/* What to find one by, in the page's type and over its own ground: the wall's line is under it. */
+.filters {
+	--border: var(--border-strong);
+	--control-line: var(--ink);
+	--accent: var(--ink);
+	--surface: var(--ground);
+
+	margin-bottom: 14px;
 }
 
-.play li:first-child {
-	flex-grow: 3;
+.filters [role="tab"],
+.filters label,
+.filters input {
+	font-size: 14px;
 }
 
-.play .room {
-	height: clamp(220px, 24vw, 340px);
+/* Nothing of a picture is fetched or painted before it's near; its room is there all along. */
+.wall[data-open] .room {
+	content-visibility: auto;
 }
 
-.line {
-	display: block;
-	margin-top: 2px;
-	color: var(--text-muted);
-	font-size: 13px;
-	line-height: 1.45;
+/* While it's being looked through, the page is never shorter than the window: fewer found, and what's
+   above would slide down. */
+.wall[data-open] {
+	min-height: 100svh;
 }
 
 .action {
+	display: flex;
+	gap: 8px;
 	margin-left: auto;
 }
 
+/* Small pictures (`SMALL` in `ExampleTiles.tsx`) are without the label already. */
+@media (max-width: 1100px) {
+	.preview {
+		width: 100%;
+		margin-left: 0;
+	}
+
+	.wall[data-open] .examples {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
 @media (max-width: 760px) {
-	.play {
-		flex-direction: column;
-		gap: 18px;
-	}
-
-	.play .room {
-		height: 190px;
-	}
-
 	.kinds {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 12px 8px;
 	}
 
-	.examples {
+	/* Too wide beside the title, so they're under the line below it. */
+	.actions {
+		order: 2;
+		margin-left: 0;
+	}
+
+	/* Smaller, and a phone zooms in on what's typed in. */
+	.filters input {
+		font-size: 16px;
+	}
+
+	.examples,
+	.wall[data-open] .examples {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 14px 10px;
 	}

@@ -1,4 +1,5 @@
 import { newId } from "#/doc/ids";
+import { cropOf, WHOLE_PATTERN } from "#/doc/patternCrop";
 import { patternKindOf, type TPatternKind } from "#/doc/patterns";
 import { BackgroundSchema } from "#/doc/schema";
 import {
@@ -1343,7 +1344,8 @@ export const uncut = (pattern: TPatternSettings, size: TSliceSize): TSlice =>
 			{
 				...PIECE,
 				id: "piece-1",
-				pattern,
+				// A tile that repeats has no crop, whatever it was cropped to before it did.
+				pattern: { ...pattern, crop: cropOf(pattern) ?? WHOLE_PATTERN },
 				patternSize: { width: size.width, height: size.height },
 				// As the generator shows it, where it leaves its ground bare.
 				color: BackgroundSchema.parse({}).color,

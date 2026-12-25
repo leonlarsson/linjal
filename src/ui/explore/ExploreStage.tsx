@@ -2,11 +2,11 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type CSSProperties, type PointerEvent, useLayoutEffect, useRef } from "react";
 
 import { shapeOf } from "#/editor/explore";
-import { wheelAsks } from "#/editor/pinch";
 import type { TVec } from "#/lib/math";
 import type { TExploreStudio } from "#/render/exploreStudio";
 
 import { useDialogInFront } from "../kit";
+import { zoomOfWheel } from "../wheel";
 
 import { ExploreTile } from "./ExploreTile";
 import type { IExploreShown, ITile, TExploreView } from "./exploreView";
@@ -56,10 +56,10 @@ export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProp
 		observer.observe(element);
 		const onWheel = (event: WheelEvent) => {
 			event.preventDefault();
-			const asked = wheelAsks(event);
-			const by = "zoomBy" in asked ? asked.zoomBy : Math.exp(asked.moveBy[1] * GLIDE);
-			if (by !== 1) {
-				view.wheel(by);
+			const { factor, by } = zoomOfWheel(event);
+			const closer = factor ?? Math.exp(-by[1] * GLIDE);
+			if (closer !== 1) {
+				view.wheel(closer);
 			}
 		};
 		element.addEventListener("wheel", onWheel, { passive: false });

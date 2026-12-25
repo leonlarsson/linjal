@@ -214,7 +214,10 @@ const settFor = (weave: TWeave, sort: number) => {
  * How far apart strands are: no closer than leaves few enough crossings to draw, `widths` times
  * as many of them fitting where strands down and across are that much wider than usual.
  */
-const pitchOf = ({ box, size, weave }: TPatternOptions, widths = 1) => {
+const pitchOf = (
+	{ box, size, weave }: Pick<TPatternOptions, "box" | "size" | "weave">,
+	widths = 1,
+) => {
 	const area = (box.maxX - box.minX) * (box.maxY - box.minY);
 	return Math.max(size, Math.sqrt(area / weave.weftScale / widths / MOST_CROSSINGS), 2);
 };
@@ -376,14 +379,15 @@ const gathered = (floats: IFloat[]): IRun[] => {
 	});
 };
 
+/** How much wider than usual the strands of a cloth are, down and across together. */
+const widthsOf = (setts: ReturnType<typeof settFor>[]) =>
+	setts.reduce((widths, sett) => widths * (sett?.meanWidth ?? 1), 1);
+
 /** The warp and the weft of a cloth, by its draft and those of the areas woven another way. */
 const clothOf = (options: TPatternOptions): IPass[] => {
 	const { box, angle, variant, weave, seed, cellGap } = options;
 	const setts = [settFor(weave, 0), settFor(weave, 1)];
-	const pitch = pitchOf(
-		options,
-		setts.reduce((widths, sett) => widths * (sett?.meanWidth ?? 1), 1),
-	);
+	const pitch = pitchOf(options, widthsOf(setts));
 	const draft = draftOf(variant, weave);
 	const warpings = [pitch, pitch * weave.weftScale].map((spacing, n) =>
 		warpingOf(options, setts[n], spacing),
@@ -713,6 +717,13 @@ const caneOf = (options: TPatternOptions): IPass[] => {
 		{ lay: falling, isFloats: true },
 		{ lay: rising, isFloats: true },
 	];
+};
+
+/** The smallest size that still brings the strands of a weave closer in this box. */
+export const finestWeave = ({ box, weave, variant }: TPatternOptions) => {
+	const isOpen = variant === "hexagonal" || variant === "cane";
+	const widths = isOpen ? 1 : widthsOf([settFor(weave, 0), settFor(weave, 1)]);
+	return pitchOf({ box, weave, size: 0 }, widths);
 };
 
 export const passesOf = (options: TPatternOptions): IPass[] =>

@@ -1,9 +1,10 @@
 import type { TVec } from "#/lib/math";
 
-import { flattenCurve, reverseCurve, type TCurve } from "./bezier";
+import { flattenCurve, isStraightCurve, reverseCurve, type TCurve } from "./bezier";
 import type { IChain } from "./displayList";
 import type { TPath } from "./path";
-import type { TEdge, TPoint } from "./schema";
+import { walkPlainLines } from "./plainLines";
+import type { TEdge, TPoint, TShape } from "./schema";
 
 /**
  * A stroke whose width changes along its line: thin at the ends, swelling in the middle,
@@ -136,29 +137,40 @@ interface ISpot {
 }
 
 /** Which way a curve sets off, as a length of 1. */
-const headingAtStart = ([start, ...others]: TCurve): TVec => {
-	const [x, y] =
-		others.find((at) => Math.hypot(at[0] - start[0], at[1] - start[1]) > 1e-6) ?? start;
-	const long = Math.hypot(x - start[0], y - start[1]) || 1;
-	return [(x - start[0]) / long, (y - start[1]) / long];
+const headingAtStart = (curve: TCurve): TVec => {
+	const [x, y] = curve[0];
+	for (let i = 1; i < 4; i++) {
+		const long = Math.hypot(curve[i][0] - x, curve[i][1] - y);
+		if (long > 1e-6) {
+			return [(curve[i][0] - x) / long, (curve[i][1] - y) / long];
+		}
+	}
+	return [0, 0];
 };
 
 /** How far off the outline of a line whose points say how wide it is may be, in px. */
 const OUTLINE_SLACK = 0.08;
 
 /** How many straight pieces a curve takes for a line that's `half` wide to either side of it. */
-const piecesByTurn = ([p0, p1, p2, p3]: TCurve, half: number) => {
-	const sides = [p1, p2, p3].map((to, i): TVec => {
-		const from = [p0, p1, p2][i];
-		return [to[0] - from[0], to[1] - from[1]];
-	});
-	const lengths = sides.map(([x, y]) => Math.hypot(x, y));
-	const long = lengths[0] + lengths[1] + lengths[2];
-	const known = sides.filter((_, i) => lengths[i] > 1e-6);
-	const turn = known.slice(1).reduce((sum, [x, y], i) => {
-		const [bx, by] = known[i];
-		return sum + Math.abs(Math.atan2(bx * y - by * x, bx * x + by * y));
-	}, 0);
+const piecesByTurn = (curve: TCurve, half: number) => {
+	let long = 0;
+	let turn = 0;
+	// The way it ran before, once it has run any.
+	let hasRun = false;
+	let bx = 0;
+	let by = 0;
+	for (let i = 0; i < 3; i++) {
+		const x = curve[i + 1][0] - curve[i][0];
+		const y = curve[i + 1][1] - curve[i][1];
+		const length = Math.hypot(x, y);
+		long += length;
+		if (length > 1e-6) {
+			turn += hasRun ? Math.abs(Math.atan2(bx * y - by * x, bx * x + by * y)) : 0;
+			hasRun = true;
+			bx = x;
+			by = y;
+		}
+	}
 	return Math.min(
 		Math.max(Math.ceil(Math.sqrt(((long + half * turn) * turn) / (8 * OUTLINE_SLACK))), 1),
 		60,
@@ -222,7 +234,7 @@ const between = (spots: ISpot[], from: number, to: number): ISpot[] => {
 const ARC_STEP = Math.PI / 10;
 
 /** Two pieces of a line that turn by less than this from one to the next meet in one point a side. */
-const HARDLY_TURNS = 0.35;
+const STILL_STRAIGHT = Math.cos(0.35);
 
 /** Points round `middle` from one direction to another, the short way or by `sweep`. */
 const arc = (middle: TVec, radius: number, from: number, sweep: number): TVec[] => {
@@ -241,6 +253,29 @@ export interface IProfiledStroke {
 	cap: "butt" | "round" | "square";
 	join: "miter" | "round" | "bevel";
 }
+
+/** What fills the outside of a corner: from where one piece's side ends to the way the next faces. */
+const cornerOf = (at: TVec, half: number, last: TVec, normal: TVec, join: string): TVec[] => {
+	const start = Math.atan2(last[1] - at[1], last[0] - at[0]);
+	const end = Math.atan2(normal[1], normal[0]);
+	let sweep = end - start;
+	while (sweep > Math.PI) {
+		sweep -= Math.PI * 2;
+	}
+	while (sweep < -Math.PI) {
+		sweep += Math.PI * 2;
+	}
+	if (join === "round") {
+		return arc(at, half, start, sweep);
+	}
+	if (join === "miter" && Math.abs(sweep) < Math.PI * 0.84) {
+		// A point where the two sides would meet, unless that's too far out.
+		const reach = half / Math.cos(sweep / 2);
+		const angle = start + sweep / 2;
+		return [[at[0] + Math.cos(angle) * reach, at[1] + Math.sin(angle) * reach]];
+	}
+	return [];
+};
 
 /**
  * One side of a line, moved sideways by half the width the line has at each spot: to the
@@ -274,7 +309,7 @@ const sideOf = (
 		if (last && ha > 1e-6 && i >= smoothFrom && i < spots.length - smoothFrom) {
 			const [x, y] = [(last[0] - a.at[0]) / ha, (last[1] - a.at[1]) / ha];
 			const straight = x * normal[0] + y * normal[1];
-			isJoined = straight > Math.cos(HARDLY_TURNS);
+			isJoined = straight > STILL_STRAIGHT;
 			if (isJoined) {
 				// Where the two pieces' sides cross, on the line halfway between them.
 				const by = ha / (1 + straight);
@@ -290,23 +325,7 @@ const sideOf = (
 				(a.at[1] - before.at[1]) * (b.at[0] - a.at[0]);
 			const isOuter = cross * side < 0;
 			if (isOuter && ha > 1e-6 && last) {
-				const start = Math.atan2(last[1] - a.at[1], last[0] - a.at[0]);
-				const end = Math.atan2(normal[1], normal[0]);
-				let sweep = end - start;
-				while (sweep > Math.PI) {
-					sweep -= Math.PI * 2;
-				}
-				while (sweep < -Math.PI) {
-					sweep += Math.PI * 2;
-				}
-				if (join === "round") {
-					points.push(...arc(a.at, ha, start, sweep));
-				} else if (join === "miter" && Math.abs(sweep) < Math.PI * 0.84) {
-					// A point where the two sides would meet, unless that's too far out.
-					const reach = ha / Math.cos(sweep / 2);
-					const angle = start + sweep / 2;
-					points.push([a.at[0] + Math.cos(angle) * reach, a.at[1] + Math.sin(angle) * reach]);
-				}
+				points.push(...cornerOf(a.at, ha, last, normal, join));
 			}
 		}
 		if (!isJoined) {
@@ -335,6 +354,201 @@ const capOf = (end: TVec, heading: number, half: number, cap: string): TVec[] =>
 
 const headingOf = (from: TVec, to: TVec) => Math.atan2(to[1] - from[1], to[0] - from[0]);
 
+/** The places of one line and what its sides run through, in rows the next one uses again. */
+const places = {
+	xs: new Float64Array(256),
+	ys: new Float64Array(256),
+	/** Half as wide as the line is there. */
+	halves: new Float64Array(256),
+	/** How far it is from the place before. */
+	steps: new Float64Array(256),
+};
+
+const roomForPlaces = (count: number) => {
+	if (count > places.xs.length) {
+		for (const row of ["xs", "ys", "halves", "steps"] as const) {
+			const more = new Float64Array(count * 2);
+			more.set(places[row]);
+			places[row] = more;
+		}
+	}
+};
+
+/**
+ * `spotsOf()` in those rows, a curve at a time, for a line whose points say how wide it is: `from`
+ * is how much of its width it has where the curve starts. `count` are there already; says how many
+ * are then.
+ */
+const addPlaces = (count: number, curve: TCurve, from: number, to: number, half: number) => {
+	const [p0, p1, p2, p3] = curve;
+	const isStraight = isStraightCurve(curve);
+	const pieces = piecesByTurn(curve, half);
+	roomForPlaces(count + pieces + 1);
+	const { xs, ys, halves, steps } = places;
+	let at = count;
+	for (let i = 0; i <= pieces; i++) {
+		const t = i / pieces;
+		let x: number;
+		let y: number;
+		if (isStraight) {
+			x = p0[0] + (p3[0] - p0[0]) * t;
+			y = p0[1] + (p3[1] - p0[1]) * t;
+		} else {
+			const u = 1 - t;
+			const a = u * u * u;
+			const b = 3 * u * u * t;
+			const c = 3 * u * t * t;
+			const d = t * t * t;
+			x = a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0];
+			y = a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1];
+		}
+		let step = 0;
+		if (at > 0) {
+			step = Math.hypot(x - xs[at - 1], y - ys[at - 1]);
+			if (step <= 1e-6) {
+				continue;
+			}
+		}
+		xs[at] = x;
+		ys[at] = y;
+		halves[at] = half * (from + ((to - from) * i) / pieces);
+		steps[at] = step;
+		at++;
+	}
+	return at;
+};
+
+/** `sideOf()` for such a line, as one coordinate after another. */
+const taperedSide = (count: number, headings: [TVec, TVec], side: 1 | -1, join: string) => {
+	const { xs, ys, halves, steps } = places;
+	const points: number[] = [];
+	for (let i = 0; i + 1 < count; i++) {
+		const ax = xs[i];
+		const ay = ys[i];
+		const bx = xs[i + 1];
+		const by = ys[i + 1];
+		const length = steps[i + 1];
+		const ha = halves[i];
+		const hb = halves[i + 1];
+		const normalX = (-(by - ay) / length) * side;
+		const normalY = ((bx - ax) / length) * side;
+		const last = points.length - 2;
+		let isJoined = false;
+		if (i > 0 && ha > 1e-6) {
+			const x = (points[last] - ax) / ha;
+			const y = (points[last + 1] - ay) / ha;
+			const straight = x * normalX + y * normalY;
+			isJoined = straight > STILL_STRAIGHT;
+			if (isJoined) {
+				const reach = ha / (1 + straight);
+				points[last] = ax + (x + normalX) * reach;
+				points[last + 1] = ay + (y + normalY) * reach;
+			} else {
+				const cross = (ax - xs[i - 1]) * (by - ay) - (ay - ys[i - 1]) * (bx - ax);
+				if (cross * side < 0) {
+					const at: TVec = [points[last], points[last + 1]];
+					for (const [cornerX, cornerY] of cornerOf([ax, ay], ha, at, [normalX, normalY], join)) {
+						points.push(cornerX, cornerY);
+					}
+				}
+			}
+		}
+		if (!isJoined) {
+			const isStart = i === 0;
+			points.push(
+				ax + (isStart ? -headings[0][1] * side : normalX) * ha,
+				ay + (isStart ? headings[0][0] * side : normalY) * ha,
+			);
+		}
+		const isEnd = i + 2 === count;
+		points.push(
+			bx + (isEnd ? -headings[1][1] * side : normalX) * hb,
+			by + (isEnd ? headings[1][0] * side : normalY) * hb,
+		);
+	}
+	return points;
+};
+
+/**
+ * What `profiledPolygons()` gives of a line whose points alone say how wide it is, put straight
+ * into a path. A picture drawn in such lines has thousands, and they move from frame to frame.
+ * Its places are in those rows; `headings` are the ways it runs where it begins and ends.
+ */
+const addTapered = (
+	path: TPath,
+	count: number,
+	headings: [TVec, TVec],
+	{ cap, join }: Pick<IProfiledStroke, "cap" | "join">,
+) => {
+	if (count < 2) {
+		return;
+	}
+	const { xs, ys, halves } = places;
+	const left = taperedSide(count, headings, 1, join);
+	const right = taperedSide(count, headings, -1, join);
+	const capAt = (at: number, from: number) => {
+		const end: TVec = [xs[at], ys[at]];
+		return capOf(end, headingOf([xs[from], ys[from]], end), halves[at], cap);
+	};
+	path.push(["M", left[0], left[1]]);
+	for (let i = 2; i < left.length; i += 2) {
+		path.push(["L", left[i], left[i + 1]]);
+	}
+	for (const [x, y] of cap === "butt" ? [] : capAt(count - 1, count - 2)) {
+		path.push(["L", x, y]);
+	}
+	for (let i = right.length - 2; i >= 0; i -= 2) {
+		path.push(["L", right[i], right[i + 1]]);
+	}
+	for (const [x, y] of cap === "butt" ? [] : capAt(0, 1)) {
+		path.push(["L", x, y]);
+	}
+	path.push(["Z"]);
+};
+
+/** Which way a line runs where its last curve ends. */
+const headingAtEnd = (curve: TCurve): TVec => {
+	const [x, y] = headingAtStart(reverseCurve(curve));
+	return [-x, -y];
+};
+
+/**
+ * `profiledOutline()` of a shape that's plain lines (`isPlainLines()`), straight from its points;
+ * null where one of its lines is as wide all along, which isn't filled but stroked.
+ */
+export const plainLinesOutline = (
+	shape: Pick<TShape, "points" | "edges">,
+	stroke: Pick<IProfiledStroke, "width" | "cap" | "join">,
+): TPath | null => {
+	const { points } = shape;
+	const path: TPath = [];
+	const half = stroke.width / 2;
+	let isTapered = true;
+	let count = 0;
+	let isEven = true;
+	let start: TVec = [0, 0];
+	walkPlainLines(shape, (curve, _edge, from, isFirst, isLast) => {
+		const a = points[from].widthShare;
+		const b = points[from + 1].widthShare;
+		if (a === undefined || b === undefined) {
+			isTapered = false;
+			return;
+		}
+		if (isFirst) {
+			count = 0;
+			isEven = true;
+			start = headingAtStart(curve);
+		}
+		isEven &&= a === 1 && b === 1;
+		count = addPlaces(count, curve, a, b, half);
+		if (isLast) {
+			isTapered &&= !isEven;
+			addTapered(path, count, [start, headingAtEnd(curve)], stroke);
+		}
+	});
+	return isTapered ? path : null;
+};
+
 /**
  * The outline of lines drawn with a width profile, to fill by the nonzero rule. Each line has
  * the profile over its own length; with `dash` it's cut into dashes that keep the width the
@@ -344,13 +558,29 @@ export const profiledOutline = (
 	chains: IChain[],
 	stroke: IProfiledStroke,
 	dash: { length: number; gap: number; offset: number } | null = null,
-): TPath =>
-	profiledPolygons(chains, stroke, dash).flatMap(
-		(points): TPath => [
-			...points.map((p, i): TPath[number] => [i === 0 ? "M" : "L", p[0], p[1]]),
-			["Z"],
-		],
-	);
+): TPath => {
+	const path: TPath = [];
+	const isWhole = stroke.stops.length === 0 && !(dash && dash.length > 0);
+	for (const chain of chains) {
+		if (isWhole && chain.shares && !chain.isClosed) {
+			const { curves, shares } = chain;
+			let count = 0;
+			for (let i = 0; i < curves.length; i++) {
+				count = addPlaces(count, curves[i], shares[i], shares[i + 1], stroke.width / 2);
+			}
+			const end = headingAtEnd(curves[curves.length - 1]);
+			addTapered(path, count, [headingAtStart(curves[0]), end], stroke);
+			continue;
+		}
+		for (const points of profiledPolygons([chain], stroke, dash)) {
+			for (let i = 0; i < points.length; i++) {
+				path.push([i === 0 ? "M" : "L", points[i][0], points[i][1]]);
+			}
+			path.push(["Z"]);
+		}
+	}
+	return path;
+};
 
 /** The same outline as closed polygons, each a loop of points. */
 export const profiledPolygons = (

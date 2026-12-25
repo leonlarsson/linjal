@@ -1,3 +1,4 @@
+import { keptByKey } from "#/lib/maps";
 import { clamp, degToRad, type IBounds, lerp, TAU } from "#/lib/math";
 
 import type { IForm } from "./patternEngravingForms";
@@ -11,14 +12,16 @@ import {
 	unitOf,
 } from "./patternEngravingLight";
 import {
+	cutTo,
 	HAIR,
-	type ICut,
 	type IField,
 	type IHatch,
+	newCut,
 	rankOf,
 	slopesOf,
 	softNoise,
 	spanWithin,
+	startCut,
 	type TOnCut,
 	wholeAt,
 	widthAt,
@@ -33,9 +36,8 @@ import { middleOf, type TPatternOptions, throwOfId } from "./patternParts";
 
 export interface ISheet {
 	field: IField;
-	/** How high it stands at each corner, in px. */
-	heights: Float32Array;
 	darks: Float32Array;
+	laid: ReturnType<typeof freshGroundOf>["laid"];
 }
 
 const fieldOver = (
@@ -160,18 +162,11 @@ interface IFolds {
 	open: Float32Array;
 }
 
-/** The folds last laid, and what they were laid by: as things move over cloth, it lies still. */
-let laid: (IFolds & { by: string }) | null = null;
-
-const foldsOf = (
+const freshFoldsOf = (
 	{ box, engraving, seed }: TPatternOptions,
 	field: IField,
 	flowShift: number,
 ): IFolds => {
-	const by = JSON.stringify([box, engraving.folds, seed, field, flowShift]);
-	if (laid?.by === by) {
-		return laid;
-	}
 	const unit = unitOf(box);
 	const count = field.columns * field.rows;
 	const heights = new Float32Array(count);
@@ -216,19 +211,32 @@ const foldsOf = (
 			open[k] *= 1 + (Math.min(0.35 + ridge * 0.9, 1) - 1) * shut;
 		}
 	}
-	laid = { by, heights, open };
-	return laid;
+	return { heights, open };
 };
 
-/** Cloth: rounded ridges with sharp valleys between, that wander, part and run together. */
-export const clothOf = (options: TPatternOptions, forms: IForm[], lights: ILit[]): ISheet => {
-	const { box, engraving, size, variant } = options;
-	const flowShift = movesOf(variant) === "cloth" ? options.flowShift : 0;
-	const unit = unitOf(box);
-	const field = fieldOver(box, stepFor(size));
+/** What stands still of cloth is worked out once, for a few pictures at a time. */
+const MOST_CLOTHS = 3;
+const keptFolds = keptByKey<IFolds>(MOST_CLOTHS);
+const keptGrounds = keptByKey<ReturnType<typeof freshGroundOf>>(MOST_CLOTHS);
+
+/** The most hatches whose lines are remembered as they were laid over one cloth. */
+const MOST_LAID = 6;
+
+/**
+ * How far the first line on cloth is from its edge, in line spacings. The hair keeps numbers off
+ * the very middle between two that a field can hold, where a last digit says which it becomes.
+ */
+const LAID_AT = 0.5 + HAIR;
+
+/** Cloth as it lies under what's on it, whatever the light. */
+const freshGroundOf = (
+	{ engraving }: TPatternOptions,
+	field: IField,
+	folds: IFolds,
+	forms: IForm[],
+	openAt: ReturnType<typeof blockedBy>["openAt"],
+) => {
 	const { step, columns, rows } = field;
-	const count = columns * rows;
-	const { open, ...folds } = foldsOf(options, field, flowShift);
 	const heights = Float32Array.from(folds.heights);
 	// It gives a little under what lies on it.
 	for (const { shades, reach } of forms) {
@@ -239,19 +247,69 @@ export const clothOf = (options: TPatternOptions, forms: IForm[], lights: ILit[]
 			maxX: reach.maxX + spare,
 			maxY: reach.maxY + spare,
 		});
-		for (let k = 0; k < count; k++) {
+		for (let k = 0; k < heights.length; k++) {
 			heights[k] -= dent[k];
 		}
 	}
-	const { across, down } = slopesOf(field, heights);
+	const freshLaid = (angle: number, spacing: number) => {
+		const [c, s] = [Math.cos(angle), Math.sin(angle)];
+		const us = new Float32Array(heights.length);
+		const alongs = new Float32Array(heights.length);
+		for (let row = 0; row < rows; row++) {
+			for (let column = 0; column < columns; column++) {
+				const k = row * columns + column;
+				const x = column * step;
+				const y = row * step;
+				us[k] = (y * c - x * s + heights[k] * engraving.bend) / spacing + LAID_AT;
+				alongs[k] = x * c + y * s;
+			}
+		}
+		return { us, slopes: slopesOf(field, us), alongs };
+	};
+	const keptLaid = keptByKey<ReturnType<typeof freshLaid>>(MOST_LAID);
+	return {
+		slopes: slopesOf(field, heights),
+		/** How open each place is under what lies on it. */
+		under:
+			forms.length > 0
+				? coarseOf(field, SHADOW_STEPS, (x, y) => [openAt(null, x, y, 0, 0, 0, 1)])[0]
+				: null,
+		/** The lines of a hatch, an angle from level (radians), as numbers across and along them. */
+		laid: (angle: number, spacing: number) =>
+			keptLaid(`${angle} ${spacing}`, () => freshLaid(angle, spacing)),
+	};
+};
+
+/**
+ * Cloth: rounded ridges with sharp valleys between, that wander, part and run together. `thingsBy`
+ * says what lies on it: while that's the same, so are its forms.
+ */
+export const clothOf = (
+	options: TPatternOptions,
+	forms: IForm[],
+	lights: ILit[],
+	thingsBy: string,
+): ISheet => {
+	const { box, engraving, seed, size, variant } = options;
+	const flowShift = movesOf(variant) === "cloth" ? options.flowShift : 0;
+	const unit = unitOf(box);
+	const field = fieldOver(box, stepFor(size));
+	const { step, columns, rows } = field;
+	const count = columns * rows;
+	const foldsBy = JSON.stringify([box, engraving.folds, seed, field, flowShift]);
+	const folds = keptFolds(foldsBy, () => freshFoldsOf(options, field, flowShift));
+	const { open } = folds;
 	const { openAt, reachedBy } = blockedBy(forms, engraving.shadowStrength);
-	// What the forms keep off it: how open it is under them, then how much of each light gets there.
+	const { slopes, under, laid } = keptGrounds(`${foldsBy} ${engraving.bend} ${thingsBy}`, () =>
+		freshGroundOf(options, field, folds, forms, openAt),
+	);
+	const { across, down } = slopes;
+	// How much of each light gets past the forms to it.
 	const kept =
-		forms.length > 0
-			? coarseOf(field, SHADOW_STEPS, (x, y) => [
-					openAt(null, x, y, 0, 0, 0, 1),
-					...lights.map((light) => reachedBy(light, null, x, y, 0)),
-				])
+		under && lights.length > 0
+			? coarseOf(field, SHADOW_STEPS, (x, y) =>
+					lights.map((light) => reachedBy(light, null, x, y, 0)),
+				)
 			: null;
 	const darks = new Float32Array(count);
 	const toned = tonedBy(engraving);
@@ -262,16 +320,16 @@ export const clothOf = (options: TPatternOptions, forms: IForm[], lights: ILit[]
 			const [sx, sy] = [across[k], down[k]];
 			const nz = 1 / Math.sqrt(sx * sx + sy * sy + 1);
 			const x = box.minX + column * step;
-			const left = open[k] * (kept ? kept[0][k] : 1);
+			const left = open[k] * (under ? under[k] : 1);
 			let bright = AMBIENT * left;
 			for (let i = 0; i < lights.length; i++) {
-				const seen = kept ? kept[i + 1][k] : 1;
+				const seen = kept ? kept[i][k] : 1;
 				bright += givenBy(lights[i], unit, x, y, 0, -sx * nz, -sy * nz, nz, left, seen, 0);
 			}
 			darks[k] = toned(darkOf(bright));
 		}
 	}
-	return { field, heights, darks };
+	return { field, darks, laid };
 };
 
 /** How dark the sky is, by how far off each light is and whether one of its rays passes there. */
@@ -324,6 +382,8 @@ export const skyOf = (options: TPatternOptions, lights: ILit[]) => {
 /** How far from its middle a light in the sky is left bare, as a share of the shorter side. */
 export const DISK = 0.055;
 
+const rayCut = newCut();
+
 /** Lines out from a light all round, more of them beginning the farther out it is. */
 export const cutRays = (
 	{ box }: TPatternOptions,
@@ -341,17 +401,13 @@ export const cutRays = (
 	for (let line = 0; line < count; line++) {
 		const angle = (TAU * line) / count;
 		const [c, s] = [Math.cos(angle), Math.sin(angle)];
-		const cut = { xs: [], ys: [], widths: [], alongs: [], wholes: [], line } as Required<
-			Pick<ICut, "xs" | "ys" | "widths" | "alongs" | "wholes" | "line">
-		>;
+		startCut(rayCut, line);
 		const add = (far: number) => {
-			const [x, y] = [light.x + c * far, light.y + s * far];
+			const x = light.x + c * far;
+			const y = light.y + s * far;
 			const dark = darkAt(x, y, angle);
-			cut.xs.push(x);
-			cut.ys.push(y);
-			cut.widths.push(widthAt(hatch, line, (far * TAU) / count, dark));
-			cut.wholes.push(wholeAt(hatch, dark));
-			cut.alongs.push(far);
+			const width = widthAt(hatch, line, (far * TAU) / count, dark);
+			cutTo(rayCut, x, y, width, 0, far, wholeAt(hatch, dark));
 		};
 		// Nearer than that its rank is crowded out.
 		const open = (hatch.spacing * count) / (TAU * 2 ** (rankOf(line) + 1));
@@ -366,8 +422,6 @@ export const cutRays = (
 		if (to > from) {
 			add(to);
 		}
-		if (cut.xs.length > 1) {
-			onCut(cut);
-		}
+		onCut(rayCut);
 	}
 };

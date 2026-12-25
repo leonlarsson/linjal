@@ -169,6 +169,24 @@ test("a pattern of any kind the generator has makes a print", () => {
 	}
 });
 
+test("a pattern brought in is printed as it's cropped, and one that repeats whole", () => {
+	const [{ print: before }] = OFFERED_PRINTS;
+	const crop = { zoom: 2.5, x: 0.2, y: 0.7, rotation: 30 };
+	const cropped = { ...randomPattern(3, "triangles"), crop };
+	const inkOfOne = (settings: typeof cropped) => {
+		const picture = { settings, grid: DEFAULT_GRID, width: 800, height: 450 };
+		return printAround(patternForPlate(picture, before), 5, before).inks[2];
+	};
+	const ink = inkOfOne(cropped);
+	expect(ink.pattern.crop).toEqual(crop);
+	// Turned with its plate, it's turned by both.
+	const turned = docOfOverprint({ ...before, inks: [{ ...ink, turn: 15, scale: 2 }] });
+	const mesh = turned.shapes.find(({ points }) => points.length > 20);
+	expect(mesh?.transform.rotation).toBeCloseTo(45);
+	expect(mesh?.transform.scaleX).toBeCloseTo(5);
+	expect(inkOfOne({ ...cropped, repeats: true }).pattern.crop.zoom).toBe(1);
+});
+
 test("a print is called after its patterns, as the page calls them", () => {
 	const [poppy, summit] = OFFERED_PRINTS;
 	expect(nameOfOverprint(poppy.print)).toBe("Disc and flower");

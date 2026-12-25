@@ -14,6 +14,7 @@ import {
 	isAngleOfColors,
 	linesAreOn,
 	patternKindOf,
+	SIZE_LIMITS,
 	type TPatternOptions,
 	type TPatternSetting,
 	thrownCountsOf,
@@ -140,8 +141,6 @@ const partBetween = (
 	};
 };
 
-/** The smallest and largest sizes the size field has, for a kind with no range of its own. */
-const SIZE_LIMITS: [number, number] = [6, 300];
 /** How far off the middle a pattern's center goes, how far its rays curl, and how far it's turned. */
 const WILD_CENTER = 0.3;
 const WILD_TWIST = 0.9;
@@ -177,7 +176,7 @@ const partOf = (
 		case "size": {
 			const [smallest, largest] = kind.randomSizes;
 			const [least, limit] = kind.sizeRange ?? SIZE_LIMITS;
-			const finest = Math.max(smallest * 0.75, least, finestSizeIn(kind.id, picture));
+			const finest = Math.max(smallest * 0.75, least, finestSizeIn(settings, picture));
 			return partBetween(
 				settings.size,
 				[finest, Math.max(Math.min(largest * 1.7, limit), finest * 1.5)],

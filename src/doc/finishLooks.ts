@@ -92,6 +92,34 @@ export const FINISH_LOOKS: IFinishLook[] = [
 		{ id: "misprint1", kind: "misprint", shift: 9, inks: "three" },
 		{ id: "grain1", kind: "grain", strength: 0.2, size: 1.2 },
 	]),
+	look("screen", "RGB screen", "Shown as a screen does from close by, in red, green and blue.", [
+		{ id: "screen1", kind: "screen" },
+		{
+			id: "light1",
+			kind: "light",
+			shade: 0.5,
+			shadeColor: "#05040c",
+			lamps: [{ id: "l1", x: 0.5, y: 0.46, reach: 0.95, color: "#ffffff" }],
+		},
+	]),
+	look("terminal", "Terminal", "Shown on a screen of one color, darker towards the corners.", [
+		{
+			id: "screen1",
+			kind: "screen",
+			tube: "mono",
+			size: 12,
+			cellWidth: 0.4,
+			brightness: 0.25,
+			contrast: 0.45,
+		},
+		{
+			id: "light1",
+			kind: "light",
+			shade: 0.5,
+			shadeColor: "#04080a",
+			lamps: [{ id: "l1", x: 0.5, y: 0.46, reach: 0.95, color: "#ffffff" }],
+		},
+	]),
 ];
 
 /** The look a picture's finishes are, or null when they're someone's own. */
@@ -101,7 +129,7 @@ export const lookOfFinishes = (finishes: TFinish[]) => {
 };
 
 /** How many times as coarse each is drawn in a picture a finger wide, where it'd be lost as it is. */
-const COARSER = { grain: 5, misprint: 4, wear: 3.5, light: 4 };
+const COARSER = { grain: 5, misprint: 4, wear: 3.5, light: 4, screen: 3 };
 
 /** Finishes for a picture as small as a button: the same ones, coarse enough to be told apart. */
 export const seenSmall = (finishes: TFinish[]): TFinish[] =>
@@ -115,6 +143,8 @@ export const seenSmall = (finishes: TFinish[]): TFinish[] =>
 				return { ...finish, size: finish.size * COARSER.wear };
 			case "light":
 				return { ...finish, textureSize: finish.textureSize * COARSER.light };
+			case "screen":
+				return { ...finish, size: finish.size * COARSER.screen };
 			default:
 				return finish;
 		}

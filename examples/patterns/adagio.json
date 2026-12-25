@@ -1,0 +1,25 @@
+{
+	"name": "Adagio",
+	"note": "Three chords drawn as fine lines, with one brighter voice that climbs over the middle one and comes down again.",
+	"v": 16,
+	"pattern": {
+		"kind": "spectrogram",
+		"seed": 6,
+		"size": 6,
+		"colors": [
+			"#07060d",
+			"#1f2358",
+			"#4b56c9",
+			"#a9b8ff",
+			"#ffffff"
+		],
+		"variant": "strings",
+		"spectrogram": {
+			"drawnAs": "lines",
+			"tailLength": 0.12,
+			"noiseStrength": 0.15
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

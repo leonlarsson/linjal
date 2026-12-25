@@ -20,7 +20,7 @@ test("patterns", async ({ page }) => {
 		}, kind);
 		await page.goto(`/patterns#${link}`);
 		await page.waitForTimeout(1500);
-		await page.getByRole("slider", { name: "Size" }).first().focus();
+		await page.getByRole("slider", { name: "Size", exact: true }).focus();
 		const result = await page.evaluate(async () => {
 			const slider = document.activeElement as HTMLElement;
 			const canvas = document.querySelector(

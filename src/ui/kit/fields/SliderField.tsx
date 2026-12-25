@@ -43,12 +43,16 @@ interface ISliderFieldProps {
 	onChange: (value: number) => void;
 	min: number;
 	max: number;
+	/** Where the slider ends when that's before `max`, which can still be typed or scrubbed to. */
+	sliderMax?: number;
 	step: number;
 	/** A unit shown inside the number box: "px", "°", "%". */
 	suffix?: string;
 	action?: ReactNode;
 	disabled?: boolean;
 	hint?: ReactNode;
+	/** What fills the track, for one that shows its values as pictures; not while it's greyed. */
+	track?: ReactNode;
 }
 
 /** A slider with a small number box: drag the slider or the label, or type an exact value. */
@@ -58,11 +62,13 @@ export const SliderField = ({
 	onChange,
 	min,
 	max,
+	sliderMax = max,
 	step,
 	suffix,
 	action,
 	disabled,
 	hint,
+	track,
 }: ISliderFieldProps) => {
 	const id = useId();
 	const filter = useFieldFilter(label);
@@ -105,15 +111,17 @@ export const SliderField = ({
 					<Slider.Root
 						className={styles.slider}
 						disabled={disabled}
-						value={clamp(value, min, max)}
+						value={clamp(value, min, sliderMax)}
 						min={min}
-						max={max}
+						max={sliderMax}
 						step={step}
 						onValueChange={(next) => onChange(next)}
 					>
 						<Slider.Control className={styles.sliderControl}>
 							<Slider.Track className={styles.sliderTrack}>
 								<Slider.Indicator className={styles.sliderIndicator} />
+
+								{!disabled && track}
 
 								<Thumb aria-label={name} getAriaValueText={valueTextWith(suffix)} />
 							</Slider.Track>
@@ -142,6 +150,8 @@ interface IBetweenFieldProps {
 	onChange: (value: number) => void;
 	disabled?: boolean;
 	hint?: ReactNode;
+	/** What fills the track, as a `SliderField`'s. */
+	track?: ReactNode;
 }
 
 /**
@@ -149,7 +159,15 @@ interface IBetweenFieldProps {
  * filled in, since neither end is more than the other. The words are where a slider's label and
  * its number are, so it lines up with the sliders round it.
  */
-export const BetweenField = ({ from, to, value, onChange, disabled, hint }: IBetweenFieldProps) => {
+export const BetweenField = ({
+	from,
+	to,
+	value,
+	onChange,
+	disabled,
+	hint,
+	track,
+}: IBetweenFieldProps) => {
 	const name = `${from} to ${to.toLowerCase()}`;
 	const filter = useFieldFilter(name);
 	const percent = Math.round(clamp(value, 0, 1) * 100);
@@ -176,6 +194,8 @@ export const BetweenField = ({ from, to, value, onChange, disabled, hint }: IBet
 					>
 						<Slider.Control className={styles.sliderControl}>
 							<Slider.Track className={styles.sliderTrack}>
+								{!disabled && track}
+
 								<Thumb
 									aria-label={name}
 									getAriaValueText={() => `${percent}% ${to.toLowerCase()}`}
@@ -194,6 +214,8 @@ export const BetweenField = ({ from, to, value, onChange, disabled, hint }: IBet
 interface IPlainSliderProps {
 	/** What it sets, for screen readers: it shows no label of its own. */
 	label: string;
+	/** What it's at, read out in place of the bare number: "160%". */
+	valueText?: string;
 	value: number;
 	onChange: (value: number) => void;
 	min: number;
@@ -208,6 +230,7 @@ interface IPlainSliderProps {
 /** A slider alone, without a label or a number box: a scrub bar, say. */
 export const PlainSlider = ({
 	label,
+	valueText,
 	value,
 	onChange,
 	min,
@@ -238,7 +261,11 @@ export const PlainSlider = ({
 					/>
 				))}
 
-				<Slider.Thumb className={styles.sliderThumb} aria-label={label} />
+				<Slider.Thumb
+					className={styles.sliderThumb}
+					aria-label={label}
+					getAriaValueText={valueText === undefined ? undefined : () => valueText}
+				/>
 			</Slider.Track>
 		</Slider.Control>
 	</Slider.Root>

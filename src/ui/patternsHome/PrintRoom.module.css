@@ -1,0 +1,501 @@
+/* The words large at the left and the print at the right, both on the page's own margins (`--edge`),
+   where the tiles under them begin and end. How wide that makes the print is in `pictures.ts` too,
+   for the browser to pick a file by. This is a window that's as high as it's wide, or a small one:
+   the print is upright. In a wide one it takes all there is beside the words, further down. */
+.room {
+	--print-share: 76svh;
+	--print-height: min(var(--print-share), 900px, (100vw - 128px) * 0.42 / 0.8);
+	--room-padding: 40px;
+	--type: clamp(48px, min(6.9vw, 11.2svh), 160px);
+
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: end;
+	align-content: center;
+	column-gap: 64px;
+	box-sizing: border-box;
+	min-height: calc(100svh - var(--app-row-height, 36px) - var(--signs));
+	padding: var(--room-padding) var(--edge);
+}
+
+/* With the signs, the window is the print's and theirs. */
+:global([data-has-signs]) > .room {
+	--print-share: 66svh;
+	--room-padding: 24px;
+}
+
+.frame {
+	display: contents;
+}
+
+.print {
+	position: relative;
+	display: block;
+	grid-row: 1;
+	grid-column: 2;
+	height: var(--print-height);
+	aspect-ratio: 4 / 5;
+	overflow: hidden;
+	touch-action: pan-y;
+}
+
+.print:focus-visible {
+	outline: 3px solid var(--ink);
+	outline-offset: 4px;
+}
+
+.print img,
+.print > canvas {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* A grid has a shape of its own, and hangs there whole. */
+.print[data-is-grid] :is(img, canvas) {
+	object-fit: contain;
+	object-position: 50% 100%;
+}
+
+.print img[hidden] {
+	visibility: hidden;
+}
+
+.print > canvas:not([data-shown]) {
+	visibility: hidden;
+	opacity: 0;
+	transition:
+		opacity var(--swap, 0ms) ease-in-out,
+		visibility 0ms var(--swap, 0ms);
+}
+
+.print .leaving {
+	animation: leave var(--swap, 0ms) ease-in-out forwards;
+}
+
+@keyframes leave {
+	to {
+		opacity: 0;
+	}
+}
+
+.label {
+	position: relative;
+	grid-row: 1;
+	grid-column: 1;
+}
+
+/* On two lines, both letters they begin with on the margin. */
+.label h1 {
+	max-width: 5.3em;
+	margin: 0 0 0 -0.03em;
+	font-size: var(--type);
+	font-weight: 500;
+	letter-spacing: -0.055em;
+	line-height: 0.94;
+	text-wrap: balance;
+	user-select: text;
+}
+
+.label p {
+	max-width: 21em;
+	margin: 26px 0 0;
+	font-size: 19px;
+	letter-spacing: -0.01em;
+	line-height: 1.45;
+	user-select: text;
+}
+
+.acts {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 34px 0 22px;
+}
+
+.main,
+.random {
+	all: unset;
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 9px;
+	height: 46px;
+	padding: 0 24px;
+	font-size: 16px;
+	font-weight: 600;
+	letter-spacing: -0.015em;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+/* As wide with either's words, so nothing beside it moves. */
+.main {
+	min-width: 246px;
+	background: var(--ink);
+	color: var(--ground);
+}
+
+.random {
+	padding: 0 20px;
+	/* Not in the words' color, which turns to the wall's under the pointer: it'd look smaller. */
+	border: 2px solid var(--ink);
+	color: var(--ink);
+}
+
+@media (hover: hover) {
+	/* Under the pointer they answer at once. */
+	.main:hover,
+	.random:hover {
+		transition:
+			background-color 120ms,
+			color 120ms;
+	}
+
+	.main:hover {
+		background: color-mix(in srgb, var(--ink) 84%, var(--ground));
+	}
+
+	.random:hover {
+		background: var(--ink);
+		color: var(--ground);
+	}
+}
+
+.main:focus-visible,
+.random:focus-visible,
+.undo:focus-visible {
+	outline: 3px solid var(--ink);
+	outline-offset: 3px;
+}
+
+/* The way on, for someone new and for someone with a pattern: the page as sent has both. */
+:global(html[data-has-pattern] [data-unknown]) .forNew,
+:global(html:not([data-has-pattern]) [data-unknown]) .forOwn {
+	display: none;
+}
+
+/* The die turns into what says it's being worked on, only where that takes a while. */
+.die {
+	position: relative;
+	display: grid;
+}
+
+.die > :last-child {
+	position: absolute;
+	visibility: hidden;
+}
+
+.die[data-waiting] > :first-child {
+	animation: hide 1ms 600ms forwards;
+}
+
+.die[data-waiting] > :last-child {
+	animation:
+		show 1ms 600ms forwards,
+		turn 900ms linear infinite;
+}
+
+@keyframes hide {
+	to {
+		visibility: hidden;
+	}
+}
+
+@keyframes show {
+	to {
+		visibility: visible;
+	}
+}
+
+@keyframes turn {
+	to {
+		transform: rotate(1turn);
+	}
+}
+
+/* The strip stands on the line the print ends at, as wide as the two buttons. */
+.after {
+	display: flex;
+	max-width: 411px;
+	height: 44px;
+}
+
+.undo {
+	all: unset;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	color: var(--ink);
+	cursor: pointer;
+	transition: opacity 300ms;
+}
+
+.undo:disabled {
+	opacity: 0;
+	cursor: default;
+}
+
+/* A wide window (`WIDE_SHEET` in `pictures.ts`): the print begins a column's gap after the words and
+   runs to the margin. It covers what it's given by a picture of 4 by 3, so it stays near that:
+   lower where there's less room beside the words, and no wider than 1.42 times its height. */
+@media (min-width: 1101px) and (min-height: 501px) and (min-aspect-ratio: 5 / 4) {
+	.room,
+	:global([data-has-signs]) > .room {
+		/* As large as all of the words go in the print's height, and as wide as the longer line. */
+		--type: clamp(48px, min(7.2vw, (var(--print-share) - 236px) / 1.88), 160px);
+		--words: max(5.1 * var(--type), 411px);
+		--gap: clamp(56px, 6vw, 120px);
+		--beside: calc(100vw - 2 * var(--edge-of-window) - var(--words) - var(--gap));
+		--print-height: min(var(--print-share), 900px, var(--beside) / 1.18);
+
+		grid-template-columns: var(--words) minmax(0, 1fr);
+		/* As tall as the print hangs by itself, so one that's made lower moves nothing. */
+		grid-template-rows: minmax(var(--print-height), auto);
+		column-gap: var(--gap);
+	}
+
+	/* Someone may have stretched it (`useStretch.ts`). */
+	.frame {
+		position: relative;
+		display: block;
+		grid-row: 1;
+		grid-column: 2;
+		justify-self: end;
+		width: min(100%, var(--print-height) * var(--wide, 1.42));
+		height: calc(var(--print-height) * var(--tall, 1));
+	}
+
+	.print {
+		width: 100%;
+		height: 100%;
+		aspect-ratio: auto;
+	}
+
+	.print[data-is-grid] :is(img, canvas) {
+		object-position: 100% 100%;
+	}
+}
+
+@media (max-width: 1000px) {
+	.room {
+		column-gap: 40px;
+	}
+
+	/* The first takes the room there is, and the strip ends where they do. */
+	.acts {
+		flex-wrap: wrap;
+		gap: 8px;
+		max-width: 465px;
+	}
+
+	.main {
+		flex: 1 1 auto;
+		min-width: 0;
+		padding-inline: 8px;
+	}
+
+	.random {
+		padding-inline: 14px;
+	}
+
+	.withThis {
+		display: none;
+	}
+
+	.after {
+		max-width: min(411px, 100% - 52px);
+	}
+}
+
+/* A tablet held upright: the print over the words, which are as wide as it is. */
+@media (min-width: 761px) and (max-width: 1000px) and (orientation: portrait) {
+	.room {
+		--print-height: max(
+			520px,
+			min(76vw / 0.8, 100svh - var(--app-row-height, 36px) - var(--signs) - 268px)
+		);
+
+		grid-template-columns: auto;
+		justify-content: center;
+		row-gap: 26px;
+	}
+
+	.print {
+		grid-column: 1;
+	}
+
+	.label {
+		grid-row: 2;
+		width: 0;
+		min-width: 100%;
+	}
+
+	/* From one side of the print to the other. */
+	.label h1 {
+		max-width: none;
+		margin-left: -0.03em;
+		font-size: calc(var(--print-height) * 0.8 / 9.5);
+		white-space: nowrap;
+	}
+
+	.label p {
+		margin-top: 16px;
+	}
+
+	.acts {
+		max-width: none;
+		margin: 22px 0 14px;
+	}
+
+	.after {
+		max-width: calc(100% - 52px);
+	}
+}
+
+/* A phone, either way up. */
+@media (max-width: 760px), (orientation: landscape) and (max-height: 500px) {
+	.label h1 {
+		max-width: none;
+		margin-left: 0;
+		letter-spacing: -0.045em;
+		line-height: 1.05;
+	}
+
+	.label p {
+		max-width: none;
+		margin-top: 8px;
+		font-size: 15px;
+		line-height: 1.4;
+	}
+
+	/* Both in one row, sharing its width by their words. */
+	.acts {
+		flex-wrap: nowrap;
+		gap: 8px;
+		max-width: none;
+	}
+
+	.main,
+	.random {
+		flex: 1 1 auto;
+		min-width: 0;
+		padding-inline: 8px;
+	}
+
+	.after {
+		max-width: none;
+	}
+
+	/* In a corner of its own, so the strip never moves under a finger. */
+	.undo {
+		position: absolute;
+	}
+}
+
+@media (max-width: 760px) {
+	/* The print gives way, so everything down to the colors is on the first screen of any phone, and
+	   with the signs their names at the foot of it. */
+	.room,
+	:global([data-has-signs]) > .room {
+		--print-height: min(82vw / 0.8, 100svh - var(--app-row-height, 36px) - 306px);
+
+		display: block;
+		min-height: 0;
+		padding: 20px 20px 14px;
+	}
+
+	.print {
+		margin: 0 auto 22px;
+	}
+
+	.label {
+		position: static;
+	}
+
+	.label h1 {
+		font-size: 28px;
+	}
+
+	.acts {
+		margin: 18px 0 6px;
+	}
+
+	.main,
+	.random {
+		height: 48px;
+		font-size: 15px;
+	}
+
+	/* On the wall beside the print's. */
+	.undo {
+		top: calc(var(--print-height) - 24px);
+		right: 0;
+	}
+}
+
+@media (max-width: 374px) {
+	.main,
+	.random {
+		padding-inline: 5px;
+	}
+
+	/* Its words alone, so both have room. */
+	.die {
+		display: none;
+	}
+}
+
+/* A phone on its side: the print as tall as the window lets it be, all of its label beside it, and
+   of the signs their names. */
+@media (orientation: landscape) and (max-height: 500px) {
+	.room,
+	:global([data-has-signs]) > .room {
+		--peek: min(var(--signs), 44px);
+		--print-height: calc(100svh - var(--app-row-height, 36px) - var(--peek) - 28px);
+
+		display: grid;
+		grid-template-columns: auto minmax(0, 340px);
+		align-items: center;
+		justify-content: center;
+		column-gap: 28px;
+		min-height: calc(100svh - var(--app-row-height, 36px) - var(--peek));
+		padding: 14px 20px;
+	}
+
+	.print {
+		grid-column: 1;
+		margin: 0;
+	}
+
+	.label {
+		position: relative;
+		grid-column: 2;
+	}
+
+	.label h1 {
+		font-size: 26px;
+	}
+
+	.acts {
+		margin: 14px 0 6px;
+	}
+
+	.main,
+	.random {
+		height: 44px;
+		font-size: 14px;
+	}
+
+	.undo {
+		top: -9px;
+		right: 0;
+	}
+}

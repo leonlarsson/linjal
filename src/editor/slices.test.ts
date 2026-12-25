@@ -54,6 +54,27 @@ const cutOf = (slice: TSlice, from: [number, number], to: [number, number]) => {
 	return plan && cutThrough(slice, plan, 3);
 };
 
+describe("a pattern brought to be cut", () => {
+	const { pattern } = whole.pieces[0];
+	const crop = { zoom: 3, x: 0.2, y: 0.6, rotation: 15 };
+	const cropped = { ...(pattern as NonNullable<typeof pattern>), crop };
+
+	it("stays as it was cropped, through a cut and a link", () => {
+		const cut = cutOf(uncut(cropped, SIZE), [800, 0], [700, 1000]) as TSlice;
+		const [first] = sliceFromLink(sliceToLink(cut))?.pieces ?? [];
+		expect(first.pattern?.crop).toEqual(crop);
+		const turns = (slice: TSlice) =>
+			new Set(docOfSlice(slice).shapes.map(({ transform }) => transform.rotation));
+		expect(turns(whole).has(15)).toBe(false);
+		expect(turns(cut).has(15)).toBe(true);
+	});
+
+	it("is whole where it repeats, as the generator shows it", () => {
+		const repeating = { ...cropped, kind: "hexagons" as const, variant: "", repeats: true };
+		expect(uncut(repeating, SIZE).pieces[0].pattern?.crop.zoom).toBe(1);
+	});
+});
+
 describe("a picture that's cut", () => {
 	it("is all there after any cut, in pieces that are none of them slivers", () => {
 		const twice = cutOf(cutOf(whole, [800, 0], [700, 1000]) as TSlice, [0, 300], [1600, 600]);
