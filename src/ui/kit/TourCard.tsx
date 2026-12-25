@@ -34,6 +34,8 @@ interface ITourCardProps {
 	 * so it covers nothing.
 	 */
 	side: "beside" | "under" | "bottom";
+	/** How to start it again later, said by its close button. */
+	howToReturn: string;
 	onNext: () => void;
 	onEnd: () => void;
 }
@@ -64,6 +66,7 @@ export const TourCard = ({
 	pointsAt,
 	alsoOutlines,
 	side,
+	howToReturn,
 	onNext,
 	onEnd,
 }: ITourCardProps) => {
@@ -160,7 +163,7 @@ export const TourCard = ({
 				<IconButton
 					icon="close"
 					label="End the tour"
-					about="About starts it again"
+					about={howToReturn}
 					size="sm"
 					onClick={onEnd}
 				/>

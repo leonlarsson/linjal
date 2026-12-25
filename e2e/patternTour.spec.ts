@@ -12,9 +12,9 @@ test("a newcomer is shown around the generator once, by what they do on it", asy
 	await next.click();
 	// Another control's change isn't what this step asked for.
 	await page.getByRole("button", { name: "Randomize", exact: true }).click();
-	await expect(tour).toContainText("Now stay near it");
+	await expect(tour).toContainText("Press Remix");
 	await page.getByRole("button", { name: "Remix", exact: true }).click();
-	await expect(tour).toContainText("remixed");
+	await expect(tour).toContainText("Another");
 	await tour.getByRole("button", { name: "End the tour" }).click();
 	await expect(tour).toBeHidden();
 	await page.reload();

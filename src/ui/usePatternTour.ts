@@ -60,30 +60,32 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		side: "beside",
 		asks: () => ({
 			title: "Press Randomize",
-			text: "Each press makes a whole new pattern: another kind, other colors.",
+			text: "Every press makes a whole new pattern.",
 		}),
 		tells: (kindName) => ({
 			title: `This one is ${kindName}`,
-			text: `It's one of ${PATTERN_KINDS.length} kinds. Press again until you like one: Undo brings back the last.`,
+			text: `It's one of ${PATTERN_KINDS.length} kinds of pattern. Keep pressing until you like one. Undo brings the last one back.`,
 		}),
 	},
 	remix: {
 		id: "remix",
-		pointsAt: () => marked("remix", "shuffle"),
+		pointsAt: () => marked("remix"),
+		takesIn: () => marked("remix", "shuffle"),
+		thenOutlines: () => marked("shuffle"),
 		side: "beside",
 		asks: (kindName) => ({
-			title: "Now stay near it",
-			text: `Remix keeps the kind, ${kindName}, and changes the rest. Shuffle, the die, keeps the look and only lays it out again.`,
+			title: "Press Remix",
+			text: `It makes another version of this pattern. It will still be ${kindName}, with new colors and settings.`,
 		}),
 		tells: (kindName, doneWith) =>
 			doneWith === "shuffle"
 				? {
-						title: "The same look, laid out again",
-						text: "Remix, beside it, changes the colors and the style too.",
+						title: "Same colors, new layout",
+						text: "That was Shuffle. Remix, beside it, changes the colors and settings too.",
 					}
 				: {
-						title: `Still ${kindName}, remixed`,
-						text: "Shuffle, the die beside it, keeps these colors and only lays it out again.",
+						title: `Another ${kindName}`,
+						text: "Like the colors? Press the dice beside it, Shuffle: it keeps them and only moves things around.",
 					},
 	},
 	kinds: {
@@ -91,12 +93,12 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		pointsAt: () => marked("kinds"),
 		side: "beside",
 		asks: () => ({
-			title: "Or pick a kind yourself",
-			text: "They're under these four tabs, each shown in the colors you have.",
+			title: "Pick a pattern yourself",
+			text: `All ${PATTERN_KINDS.length} kinds are here, under four tabs. Press one to try it.`,
 		}),
 		tells: (kindName) => ({
 			title: `Now it's ${kindName}`,
-			text: "Just below are ready-made examples of it, to start from instead.",
+			text: "The examples below are finished ones you can start from.",
 		}),
 	},
 	change: {
@@ -110,11 +112,11 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		side: "beside",
 		asks: () => ({
 			title: "Change it by hand",
-			text: "Drag a slider, or pick other colors. The picture follows.",
+			text: "Drag a slider, or pick other colors.",
 		}),
 		tells: () => ({
-			title: "It's yours now",
-			text: "Want more? All has every other setting, and Animate sets it moving.",
+			title: "That's how you change it",
+			text: "For more settings, press All at the bottom. To make it move, press Animate.",
 		}),
 	},
 	take: {
@@ -122,8 +124,8 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		pointsAt: () => marked("take"),
 		side: "under",
 		asks: () => ({
-			title: "Take it with you",
-			text: "Export saves it as a picture, or as a video if it moves. Copy link sends it to someone as it is.",
+			title: "Save or share it",
+			text: "Export saves it as a picture, or a video if it moves. Copy link gives you a link that opens this pattern.",
 		}),
 	},
 };

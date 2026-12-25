@@ -1777,7 +1777,11 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 
 				{/* Beside what it's about, and out of the way of anything done on the picture. */}
 				{tour.card && !grid.enabled && !cropping && !placing && !hasDialog && (
-					<TourCard {...tour.card} side={isNarrow ? "bottom" : tour.card.side}>
+					<TourCard
+						{...tour.card}
+						side={isNarrow ? "bottom" : tour.card.side}
+						howToReturn="To see it again, press the info button at the top."
+					>
 						{tour.card.text}
 					</TourCard>
 				)}
