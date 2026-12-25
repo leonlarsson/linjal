@@ -25,6 +25,7 @@ import {
 	composedSlice,
 	cutThrough,
 	inSize,
+	nameOfPiece,
 	nextIn,
 	randomSlice,
 	uncut,
@@ -111,6 +112,25 @@ it("opens another world, whatever's cut, and the one that's asked for", () => {
 	}
 	const shell = SLICE_WORLDS.find(({ id }) => id === "shell") ?? null;
 	expect(worldIn(nextIn(slice, first.id, 1, shell).pattern)).toBe(shell);
+});
+
+it("doesn't throw two patterns together again that it just did", () => {
+	const thrown: TSlice[] = [];
+	for (let seed = 0; seed < 40; seed++) {
+		thrown.push(randomSlice(seed, { size: SIZE, lately: thrown.slice(-12) }));
+	}
+	const names = thrown.map((slice) => slice.pieces.map(nameOfPiece).sort());
+	names.forEach((now, at) => {
+		for (const before of names.slice(Math.max(at - 12, 0), at)) {
+			expect(now.filter((name) => before.includes(name)).length, `${at}`).toBeLessThan(2);
+		}
+	});
+});
+
+it("knows each of its patterns again", () => {
+	for (const world of SLICE_WORLDS) {
+		expect(worldIn(settingsOfWorld(world)), world.id).toBe(world);
+	}
 });
 
 it("fits its patterns to another shape of picture, but for those moved by hand", () => {

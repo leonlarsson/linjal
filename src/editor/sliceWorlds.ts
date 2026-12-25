@@ -46,6 +46,8 @@ export interface ISliceWorld {
 	subject?: { at: TVec; reach: number };
 	/** How large it's best shown, where nothing asks for more. */
 	scale: number;
+	/** Small and dark all over: no city beside it. */
+	isBusy?: boolean;
 	/** The sets it's for, where not every one becomes it. */
 	sets?: string[];
 }
@@ -121,7 +123,7 @@ export const SLICE_WORLDS: ISliceWorld[] = [
 		light: LIGHT,
 		subject: at(0.4, 0.36, 0.34),
 	}),
-	world("star", "Red star", ["nuIndustrial", 6], "sign", {
+	world("star", "Sunburst", ["nuIndustrial", 6], "sign", {
 		isHero: true,
 		dark: [0, 2, 3],
 		light: [3, 2, 0],
@@ -178,7 +180,6 @@ export const SLICE_WORLDS: ISliceWorld[] = [
 	world("patchwork", "Patchwork", ["sashiko", 5], "cloth", { dark: DARK, light: LIGHT }),
 	world("timepiece", "Timepiece", "timepiece", "engraving", {
 		isHero: true,
-		dark: DARK,
 		light: LIGHT,
 		subject: at(0.485, 0.45, 0.5),
 	}),
@@ -261,6 +262,7 @@ export const SLICE_WORLDS: ISliceWorld[] = [
 		dark: DARK,
 		subject: at(0.75, 0.45, 0.42),
 		sets: NATURAL,
+		isBusy: true,
 	}),
 	world("crossing", "Night crossing", "night-crossing", "land", {
 		isHero: true,

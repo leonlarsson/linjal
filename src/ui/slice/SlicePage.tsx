@@ -113,6 +113,9 @@ interface ISlicePageProps {
 	onShown: () => void;
 }
 
+/** How many pictures back Randomize looks, so as not to show the same two patterns together again. */
+const SEEN_LATELY = 16;
+
 /** One picture to cut by drawing lines across it: each time the other side becomes something else. */
 export const SlicePage = ({ onShown }: ISlicePageProps) => {
 	const main = useRef<HTMLDivElement>(null);
@@ -394,7 +397,13 @@ const SliceInHand = ({
 						onChange={setPicture}
 						onRandomize={() => {
 							const { width, height } = isShapedAs(slice, windowSize) ? windowSize : slice;
-							setPicture(randomSlice(newSeed(), { size: { width, height }, gap: slice.gap }));
+							setPicture(
+								randomSlice(newSeed(), {
+									size: { width, height },
+									gap: slice.gap,
+									lately: [...past.slice(-SEEN_LATELY), slice],
+								}),
+							);
 							setPicked(null);
 							setChosen(null);
 						}}

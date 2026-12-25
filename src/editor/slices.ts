@@ -207,9 +207,20 @@ export const dressed = (
 const isLike = (one: TPatternSettings, other: TPatternSettings) =>
 	one.kind === other.kind && one.variant === other.variant && one.seed === other.seed;
 
+/** What a pattern is but for its colors. */
+const shapeOf = (pattern: TPatternSettings) =>
+	JSON.stringify({ ...pattern, colors: [], colorShares: [], lineColor: null });
+
 /** The one put forward that a pattern is; none for one of the generator's own. */
-export const worldIn = (pattern: TPatternSettings | null) =>
-	(pattern && SLICE_WORLDS.find((one) => isLike(settingsOfWorld(one), pattern))) || null;
+export const worldIn = (pattern: TPatternSettings | null): ISliceWorld | null => {
+	if (!pattern) {
+		return null;
+	}
+	const like = SLICE_WORLDS.filter((one) => isLike(settingsOfWorld(one), pattern));
+	// Several of the examples are one seed with other settings.
+	const own = like.length > 1 ? shapeOf(pattern) : "";
+	return like.find((one) => like.length === 1 || shapeOf(settingsOfWorld(one)) === own) ?? null;
+};
 
 const TEXTURES: Partial<Record<TPatternKind, TSliceTexture>> = {
 	isometricCity: "city",
@@ -241,7 +252,7 @@ const textureOf = ({ pattern }: Pick<TSlicePiece, "pattern">): TSliceTexture =>
 
 /** What each looks its best beside: something made of other marks, and of another size. */
 const GOES_WITH: Record<TSliceTexture, TSliceTexture[]> = {
-	land: ["city", "illusion", "winding", "engraving", "cloth", "sign"],
+	land: ["city", "illusion", "winding", "engraving", "sign"],
 	// Never flowers: both are small and busy all over.
 	city: ["land", "bands", "engraving", "illusion"],
 	flowers: ["engraving", "cloth", "sign", "bands", "illusion"],
@@ -249,7 +260,7 @@ const GOES_WITH: Record<TSliceTexture, TSliceTexture[]> = {
 	sign: ["engraving", "land", "flowers", "winding"],
 	illusion: ["land", "city", "flowers"],
 	winding: ["land", "flowers", "city", "sign"],
-	cloth: ["flowers", "engraving", "land", "bands"],
+	cloth: ["flowers", "engraving", "bands"],
 	bands: ["city", "flowers", "engraving", "cloth", "illusion"],
 	tiles: ["engraving", "land", "flowers", "city"],
 };
@@ -480,11 +491,17 @@ const worldBeside = (
 	const textures = beside.map(textureOf);
 	const free = SLICE_WORLDS.filter(
 		(one) =>
-			!there.includes(one) && isFor(one, slice) && one[ground] && !textures.includes(one.texture),
+			!there.includes(one) &&
+			isFor(one, slice) &&
+			one[ground] &&
+			!textures.includes(one.texture) &&
+			!(one.texture === "city" && there.some((other) => other?.isBusy)) &&
+			!(one.isBusy && textures.includes("city")),
 	);
-	const fits = free.filter(
-		(one) => textures.length === 0 || GOES_WITH[textures[0]].includes(one.texture),
-	);
+	const goesWith = (some: TSliceTexture[]) =>
+		free.filter((one) => some.every((texture) => GOES_WITH[texture].includes(one.texture)));
+	const withAll = goesWith(textures);
+	const fits = withAll.length > 0 ? withAll : goesWith(textures.slice(0, 1));
 	const best = fits.filter((one) => one.isHero === wantsHero);
 	const from = [best, fits, free, SLICE_WORLDS].find((ones) => ones.length > 0) ?? SLICE_WORLDS;
 	return pickWorld(thrower, from);
@@ -525,7 +542,12 @@ export const nextIn = (
 	}
 	const ground = across(groundOf(piece));
 	const others = slice.pieces.filter(({ id }) => id !== piece.id);
-	const world = chosen ?? worldBeside(thrower, slice, [piece, ...others.slice(-1)], ground);
+	const beside = [piece, ...others.slice(-1)];
+	// Of three together, one at least is quiet.
+	const isCrowded = beside.length > 1 && beside.every(({ pattern }) => worldIn(pattern)?.isHero);
+	const world =
+		chosen ??
+		worldBeside(thrower, slice, beside, ground, isCrowded ? { wantsHero: false } : undefined);
 	return pieceWith(world, paletteOf(slice), ground);
 };
 
@@ -694,22 +716,48 @@ const thrownSlice = (thrower: TThrower, size: TSliceSize, gap: number): TSlice |
 /** Enough that one of them comes out right for any seed. */
 const MOST_THROWS = 60;
 
-/** A whole picture at random: the first throw whose cuts leave no slivers. */
+/** Each two worlds that are in a picture together. */
+const pairsIn = ({ pieces }: TSlice) => {
+	const ids = pieces.map(({ pattern }) => worldIn(pattern)?.id ?? "").sort();
+	return ids.flatMap((one, at) => ids.slice(at + 1).map((other) => `${one}+${other}`));
+};
+
+/** A picture that's been seen lately has its first world in no throw for so many. */
+const RESTS = 4;
+
+/**
+ * A whole picture at random: the first throw whose cuts leave no slivers, and that puts no two worlds
+ * together that a picture of `lately` had (the last of them last).
+ */
 export const randomSlice = (
 	seed: number,
-	{ size, gap = SLICE_GAPS.thin }: { size: TSliceSize; gap?: number },
+	{
+		size,
+		gap = SLICE_GAPS.thin,
+		lately = [],
+	}: { size: TSliceSize; gap?: number; lately?: TSlice[] },
 ): TSlice => {
 	const thrower = throwerOf(seed);
-	if (thrower.random() < COMPOSED_SHARE) {
-		return composedSlice(Math.floor(thrower.random() * COMPOSED.length), size, gap);
-	}
+	const { random } = thrower;
+	const pairs = new Set(lately.flatMap(pairsIn));
+	const heroes = new Set(lately.slice(-RESTS).map(({ pieces }) => worldIn(pieces[0].pattern)));
+	const isNew = (slice: TSlice) =>
+		!heroes.has(worldIn(slice.pieces[0].pattern)) && !pairsIn(slice).some((one) => pairs.has(one));
+	const isComposed = random() < COMPOSED_SHARE;
+	let last: TSlice | null = null;
 	for (let at = 0; at < MOST_THROWS; at++) {
-		const thrown = thrownSlice(thrower, size, gap);
-		if (thrown) {
+		const thrown = isComposed
+			? composedSlice(Math.floor(random() * COMPOSED.length), size, {
+					gap,
+					flips: [random() < 0.5, random() < 0.5],
+				})
+			: thrownSlice(thrower, size, gap);
+		if (thrown && isNew(thrown)) {
 			return thrown;
 		}
+		last = thrown ?? last;
 	}
-	return composedSlice(0, size, gap);
+	return last ?? composedSlice(0, size, { gap });
 };
 
 /** A picture made by hand: what's in its pieces, each on which ground, and its cuts as a wide picture has them. */
@@ -833,16 +881,19 @@ export const COMPOSED: IComposed[] = [
 	),
 ];
 
-/** One of the pictures made by hand, in a picture of any shape. */
+/** One of the pictures made by hand, in a picture of any shape, or as a mirror has it. */
 export const composedSlice = (
 	which: number,
 	size: TSliceSize,
-	gap: number = SLICE_GAPS.thin,
+	{
+		gap = SLICE_GAPS.thin,
+		flips = [false, false],
+	}: { gap?: number; flips?: [boolean, boolean] } = {},
 ): TSlice => {
 	const { set, pieces, cuts } = COMPOSED[which % COMPOSED.length];
 	const { colors } = SLICE_COLORS.find(({ id }) => id === set) ?? SLICE_COLORS[0];
-	const placeOf = placeIn(size);
-	const isTall = size.height > size.width;
+	const placeOf = placeIn(size, flips);
+	const isTurned = size.height > size.width !== (flips[0] !== flips[1]);
 	return framedAll({
 		width: size.width,
 		height: size.height,
@@ -854,8 +905,8 @@ export const composedSlice = (
 		})),
 		cuts: cuts.map(({ of, line: [a, b, c, d] }, at) => {
 			const line = [placeOf([a, b]), placeOf([c, d])];
-			// Lying down, a line's right is its left.
-			const [from, to] = isTall ? [line[1], line[0]] : line;
+			// Lying down or in a mirror, a line's right is its left.
+			const [from, to] = isTurned ? [line[1], line[0]] : line;
 			return {
 				id: `cut-${at + 1}`,
 				shape: { kind: "straight" as const },
