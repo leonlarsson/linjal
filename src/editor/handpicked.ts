@@ -4,7 +4,7 @@ import { heldNow } from "./patternChoices";
 import type { IPatternPicture } from "./patternLink";
 import type { TPatternSettings } from "./patterns";
 import { isApartFromLast, keyApartFromColors, noteShown, randomized } from "./patternsHome";
-import { type IPrint, PRINTS, pictureOfPrint, printFor } from "./prints";
+import { type IPrint, PRINTS, pictureOfPrint, printFor, sizeAfter, type TSheet } from "./prints";
 
 /**
  * What Randomize on the patterns' start page goes through first: prints picked by eye, in an order of chance, each once. A
@@ -34,23 +34,26 @@ const givenNow = (): string[] => {
 };
 
 /** The prints by what tells them from most patterns, whatever size they're made for. */
-const looks = new Map<string, IPrint>();
+const looks: Record<TSheet, Map<string, IPrint>> = { upright: new Map(), wide: new Map() };
 
 const lookOf = (settings: TPatternSettings) =>
 	[settings.kind, settings.seed, settings.variant, ...settings.colors].join();
 
-/** The print a picture is, as it was picked: not one in other colors, or changed in any way. */
-export const printOf = (picture: IPatternPicture): IPrint | null => {
-	if (looks.size === 0) {
+/**
+ * The print a picture is, as it was picked for a sheet: not one in other colors, or changed in any
+ * way, or composed for the other.
+ */
+export const printOf = (picture: IPatternPicture, sheet: TSheet): IPrint | null => {
+	if (looks[sheet].size === 0) {
 		for (const print of PRINTS) {
-			looks.set(lookOf(pictureOfPrint(print).settings), print);
+			looks[sheet].set(lookOf(pictureOfPrint(print, sheet).settings), print);
 		}
 	}
-	const print = looks.get(lookOf(picture.settings));
+	const print = looks[sheet].get(lookOf(picture.settings));
 	if (!print) {
 		return null;
 	}
-	return keyApartFromColors(printFor(print, picture)) === keyApartFromColors(picture)
+	return keyApartFromColors(printFor(print, picture, sheet)) === keyApartFromColors(picture)
 		? print
 		: null;
 };
@@ -66,7 +69,7 @@ export const noteStartedOn = ({ id }: IPrint) => {
 let next: IPrint | null = null;
 
 /** Null once they've had their presses, or while something's held or moves, which they wouldn't keep to. */
-export const nextPrint = (picture: IPatternPicture): IPrint | null => {
+export const nextPrint = (picture: IPatternPicture, sheet: TSheet): IPrint | null => {
 	const held = heldNow();
 	const isHeld = Object.values(held).some(Boolean);
 	const moves = !!picture.motion?.tracks.length;
@@ -75,7 +78,7 @@ export const nextPrint = (picture: IPatternPicture): IPrint | null => {
 		return null;
 	}
 	const fits = (print: IPrint) => {
-		const { settings } = pictureOfPrint(print);
+		const { settings } = pictureOfPrint(print, sheet);
 		return (
 			print.id !== startedOn &&
 			!gone.includes(print.id) &&
@@ -89,13 +92,13 @@ export const nextPrint = (picture: IPatternPicture): IPrint | null => {
 	return next;
 };
 
-/** What a press of Randomize gives, as large as what's in hand. */
-export const pressed = (picture: IPatternPicture): IPatternPicture => {
-	const print = nextPrint(picture);
+/** What a press of Randomize gives for a sheet, as large as what's in hand. */
+export const pressed = (picture: IPatternPicture, sheet: TSheet): IPatternPicture => {
+	const print = nextPrint(picture, sheet);
 	if (!print) {
-		return randomized(picture);
+		return randomized({ ...picture, ...sizeAfter(picture, sheet) });
 	}
-	noteShown(picture.settings, pictureOfPrint(print).settings);
+	noteShown(picture.settings, pictureOfPrint(print, sheet).settings);
 	given = [...givenNow(), print.id];
 	next = null;
 	try {
@@ -103,5 +106,5 @@ export const pressed = (picture: IPatternPicture): IPatternPicture => {
 	} catch {
 		// It's counted for as long as the page is open.
 	}
-	return printFor(print, picture);
+	return printFor(print, sizeAfter(picture, sheet), sheet);
 };

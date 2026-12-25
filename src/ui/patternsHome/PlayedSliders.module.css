@@ -36,8 +36,8 @@
 	outline-offset: 5px;
 }
 
-/* In the words' place, where there's no wall between. */
-@media (max-width: 1000px) {
+/* In the words' place, where there's no wall between or over them. */
+@media (max-width: 1000px), (max-height: 880px) {
 	:global(section):has(> .sliders:focus-within) :is(h1, h1 + p) {
 		visibility: hidden;
 	}

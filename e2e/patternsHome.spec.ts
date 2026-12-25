@@ -84,7 +84,7 @@ test("the start page shows a pattern of one's own at once, never another first",
 	await page.goto("/patterns");
 	await isReady(page);
 	await expect(page.getByRole("link", { name: "Open this pattern: Weave" })).toBeVisible();
-	await expect(page.locator("main a > img[srcset]")).toHaveCount(0);
+	await expect(page.locator("main a img[srcset]")).toHaveCount(0);
 	await expect(page.locator("main canvas[data-shown]")).toHaveCount(1, { timeout: 20_000 });
 	// Patterns in the top bar elsewhere goes past it, and a reload in the generator stays there.
 	await page.goto("/patterns/cubes");
@@ -177,7 +177,7 @@ test("the start page is all there without scripts, each kind a link to its page"
 	const page = await context.newPage();
 	await page.goto("/patterns");
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("An infinite art machine");
-	await expect(page.locator("main a > img[srcset]")).toBeVisible();
+	await expect(page.locator("main a img[srcset]")).toBeVisible();
 	await page.getByRole("link", { name: "Sashiko", exact: true }).click();
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sashiko");
 	await context.close();
@@ -300,7 +300,7 @@ const watchPaint = (page: Page) =>
 		Object.assign(window, { painted });
 		const look = () => {
 			const home = document.querySelector<HTMLElement>("main > [style]");
-			const image = home?.querySelector<HTMLImageElement>("a > img");
+			const image = home?.querySelector<HTMLImageElement>("a img");
 			const strip = [...(home?.querySelectorAll<HTMLElement>("[data-paint]") ?? [])];
 			const now = JSON.stringify([
 				`${Math.round(scrollY)} of ${document.documentElement.scrollHeight}`,

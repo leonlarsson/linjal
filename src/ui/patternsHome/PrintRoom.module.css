@@ -1,10 +1,12 @@
 /* The words large at the left and the print at the right, both on the page's own margins (`--edge`),
    where the tiles under them begin and end. How wide that makes the print is in `pictures.ts` too,
-   for the browser to pick a file by. */
+   for the browser to pick a file by. This is a window that's as high as it's wide, or a small one:
+   the print is upright. In a wide one it takes all there is beside the words, further down. */
 .room {
 	--print-share: 76svh;
 	--print-height: min(var(--print-share), 900px, (100vw - 128px) * 0.42 / 0.8);
 	--room-padding: 40px;
+	--type: clamp(48px, min(6.9vw, 11.2svh), 160px);
 
 	position: relative;
 	display: grid;
@@ -39,7 +41,7 @@
 	outline-offset: 4px;
 }
 
-.print > img,
+.print img,
 .print > canvas {
 	position: absolute;
 	inset: 0;
@@ -50,12 +52,12 @@
 }
 
 /* A grid has a shape of its own, and hangs there whole. */
-.print[data-is-grid] > :is(img, canvas) {
+.print[data-is-grid] :is(img, canvas) {
 	object-fit: contain;
 	object-position: 50% 100%;
 }
 
-.print > img[hidden] {
+.print img[hidden] {
 	visibility: hidden;
 }
 
@@ -67,7 +69,7 @@
 		visibility 0ms var(--swap, 0ms);
 }
 
-.print > .leaving {
+.print .leaving {
 	animation: leave var(--swap, 0ms) ease-in-out forwards;
 }
 
@@ -87,7 +89,7 @@
 .label h1 {
 	max-width: 5.3em;
 	margin: 0 0 0 -0.03em;
-	font-size: clamp(48px, min(6.9vw, 11.2svh), 160px);
+	font-size: var(--type);
 	font-weight: 500;
 	letter-spacing: -0.055em;
 	line-height: 0.94;
@@ -234,6 +236,35 @@
 .undo:disabled {
 	opacity: 0;
 	cursor: default;
+}
+
+/* A wide window (`WIDE_SHEET` in `pictures.ts`): the print begins a column's gap after the words and
+   runs to the margin. It covers what it's given by a picture of 4 by 3, so it stays near that:
+   lower where there's less room beside the words, and no wider than 1.42 times its height. */
+@media (min-width: 1101px) and (min-height: 501px) and (min-aspect-ratio: 5 / 4) {
+	.room,
+	:global([data-has-signs]) > .room {
+		/* As large as all of the words go in the print's height, and as wide as the longer line. */
+		--type: clamp(48px, min(7.2vw, (var(--print-share) - 236px) / 1.88), 160px);
+		--words: max(5.1 * var(--type), 411px);
+		--gap: clamp(56px, 6vw, 120px);
+		--beside: calc(100vw - 2 * var(--edge-of-window) - var(--words) - var(--gap));
+		--print-height: min(var(--print-share), 900px, var(--beside) / 1.18);
+
+		grid-template-columns: var(--words) minmax(0, 1fr);
+		column-gap: var(--gap);
+	}
+
+	.print {
+		justify-self: end;
+		width: 100%;
+		max-width: calc(var(--print-height) * 1.42);
+		aspect-ratio: auto;
+	}
+
+	.print[data-is-grid] :is(img, canvas) {
+		object-position: 100% 100%;
+	}
 }
 
 @media (max-width: 1000px) {

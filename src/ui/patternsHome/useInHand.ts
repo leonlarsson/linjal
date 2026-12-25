@@ -14,6 +14,7 @@ import {
 	withColorSet,
 } from "#/editor/patternsHome";
 import { pageHistory, startHistory } from "#/editor/pictureHistory";
+import type { TSheet } from "#/editor/prints";
 import { unlessTyping } from "#/editor/typing";
 
 import { generatorLinkTo } from "../generatorLink";
@@ -28,7 +29,7 @@ const throwOf = ({ settings: { kind, seed, variant } }: IPatternPicture) =>
  * where they have one in hand, and otherwise the one offered, theirs from the first press. The
  * server sends the offered one; whether there's another is known in the browser.
  */
-export const useInHand = (offered: IPatternPicture) => {
+export const useInHand = (offered: IPatternPicture, sheet: TSheet) => {
 	const isInBrowser = useHydrated();
 	const [inHand, setInHand] = useState(() => (isInBrowser ? patternInHand(offered) : null));
 	const [isKnown, setKnown] = useState(isInBrowser);
@@ -87,7 +88,7 @@ export const useInHand = (offered: IPatternPicture) => {
 		offered,
 		change,
 		pick: (set: IColorSet) => change(withColorSet(picture, set)),
-		randomize: () => change(pressed(picture)),
+		randomize: () => change(pressed(picture, sheet)),
 		sets,
 		shownColors,
 		isKnown,

@@ -1,6 +1,12 @@
 import { APP_NAME } from "./app";
 import { PATTERN_IN_HAND_KEY, TAB_STEPS_KEY } from "./patternArrival";
 
+/** A ready-made picture's files on each sheet it can hang on, as a `srcset`. */
+export interface IPrintFiles {
+	upright: string;
+	wide: string;
+}
+
 /**
  * How the patterns' start page looked, kept so it looks the same in its first paint the next time
  * it's loaded: the pattern on its wall, the colors all of the page is in, and the sets of colors.
@@ -10,8 +16,8 @@ import { PATTERN_IN_HAND_KEY, TAB_STEPS_KEY } from "./patternArrival";
  * before any of it is painted.
  */
 export interface IKeptLook {
-	/** A ready-made picture's files, as a `srcset`, or "" for one that was drawn here. */
-	files: string;
+	/** A ready-made picture's files, or null for one that was drawn here. */
+	sheets: IPrintFiles | null;
 	/** The address of a small copy of one that was drawn here, or "". */
 	copy: string;
 	/** The page's colors, by the names its styles have for them. */
@@ -66,17 +72,20 @@ export const KEPT_LOOK_SCRIPT = `(() => {
 				? { ...kept.look, sets: kept.setsInNewTab }
 				: null;
 		};
-		const { files, copy, paint, isGrid, sets } = keptLook();
+		const { sheets, copy, paint, isGrid, sets } = keptLook();
 		const room = document.currentScript.parentElement;
 		const image = room.querySelector("img");
+		const wide = image.previousElementSibling;
 		image.removeAttribute("srcset");
-		image.hidden = !files && !copy;
-		if (files) {
-			image.srcset = files;
+		wide.removeAttribute("srcset");
+		image.hidden = !sheets && !copy;
+		if (sheets) {
+			wide.srcset = sheets.wide;
+			image.srcset = sheets.upright;
 		} else if (copy) {
 			image.src = copy;
 		}
-		image.parentElement.toggleAttribute("data-is-grid", isGrid);
+		room.querySelector("a").toggleAttribute("data-is-grid", isGrid);
 		for (const [name, color] of Object.entries(paint)) {
 			room.parentElement.style.setProperty(name, color);
 		}

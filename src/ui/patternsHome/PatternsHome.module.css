@@ -71,7 +71,9 @@
 .walls {
 	--signs: 0px;
 	/* The page's margins: past a width they grow, so what's on the first screen and under it stays together. */
-	--edge: max(64px, (100% - 1792px) / 2);
+	--edge: max(64px, (100% - 2240px) / 2);
+	/* The same where a share of what it's in is another thing: by the window, with its scrollbar. */
+	--edge-of-window: max(64px, (100vw - 2240px) / 2);
 
 	min-width: 0;
 	background: var(--ground);

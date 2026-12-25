@@ -21,8 +21,8 @@ const pool = keepOnHotReload("playedPictures", () =>
 	}),
 );
 
-/** How wide it's drawn while it's played, and how long it takes to come to where the hand is, in ms. */
-const PLAYED_WIDTH = 560;
+/** How many pixels it's drawn in while it's played, and how long it takes to come to where the hand is, in ms. */
+const PLAYED_PIXELS = 392_000;
 const LAG = 110;
 const WIDEST = 2560;
 /** How long another picture takes to come in over the last, in ms: as all of the page does (`--swap`). */
@@ -39,6 +39,8 @@ interface IPlace {
 const hasHold = ({ across }: IAxes) => across.kind === "place" || across.path === "fieldShift";
 
 interface IPlayedOptions {
+	/** How wide the sheet it's on is for its height. */
+	shape: number;
 	/** There's a ready-made picture of what's in hand, so nothing is drawn of it until it's played. */
 	isReady: boolean;
 	/** That picture is on its way: what's on show stays until it's there. */
@@ -52,7 +54,7 @@ interface IPlayedOptions {
  * times a second as this pattern can be, the last fading into the next where that's few, and
  * finely once the hand rests. Nothing's drawn while nothing changes.
  */
-export const usePlayed = (hand: TInHand, { isReady, isComing, onShow }: IPlayedOptions) => {
+export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: IPlayedOptions) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const { settings, grid, motion } = hand.picture;
 	const axes = useMemo(() => axesOf(settings), [settings]);
@@ -165,7 +167,7 @@ export const usePlayed = (hand: TInHand, { isReady, isComing, onShow }: IPlayedO
 			.ask({
 				work: {
 					kind: "whole",
-					picture: onSheet({ ...picture, settings: wanted }),
+					picture: onSheet({ ...picture, settings: wanted }, shape),
 					width,
 				},
 			})
@@ -192,7 +194,9 @@ export const usePlayed = (hand: TInHand, { isReady, isComing, onShow }: IPlayedO
 	};
 
 	const fullWidth = () => {
-		const wide = (canvas.current?.parentElement?.clientWidth ?? 1440) * window.devicePixelRatio;
+		// It covers its place, which is a little narrower or lower than the sheet.
+		const { clientWidth = 1440, clientHeight = 0 } = canvas.current?.parentElement ?? {};
+		const wide = Math.max(clientWidth, clientHeight * shape) * window.devicePixelRatio;
 		return Math.min(Math.round(wide), WIDEST);
 	};
 
@@ -229,7 +233,7 @@ export const usePlayed = (hand: TInHand, { isReady, isComing, onShow }: IPlayedO
 		current.now =
 			left < 0.006 ? to : { x: now.x + (to.x - now.x) * near, y: now.y + (to.y - now.y) * near };
 		current.played = settingsAt(current.now);
-		draw(current.played, Math.min(PLAYED_WIDTH, fullWidth()));
+		draw(current.played, Math.min(Math.round(Math.sqrt(PLAYED_PIXELS * shape)), fullWidth()));
 		window.clearTimeout(current.settle);
 		current.settle = window.setTimeout(() => {
 			if (current.played) {
@@ -313,7 +317,7 @@ export const usePlayed = (hand: TInHand, { isReady, isComing, onShow }: IPlayedO
 		} else if (!isComing) {
 			draw(hand.picture.settings, fullWidth());
 		}
-	}, [hand.picture, isReady, isComing]);
+	}, [hand.picture, isReady, isComing, shape]);
 	useEffect(
 		() => () => {
 			cancelAnimationFrame(run.current.fade);

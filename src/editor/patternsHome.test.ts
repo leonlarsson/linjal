@@ -20,13 +20,15 @@ const picturesOf = (shelf: string) =>
 		.map((file) => file.replace(".webp", ""))
 		.sort();
 
-const offered = pictureOfPrint(PRINTS[0]);
+const offered = pictureOfPrint(PRINTS[0], "wide");
 
 describe("the patterns' start page", () => {
 	it("has a ready-made picture of everything it shows: `node scripts/bake-start-page.mjs` makes those missing", () => {
 		expect(picturesOf("kinds")).toEqual(PATTERN_KINDS.map(({ id }) => id as string).sort());
 		expect(picturesOf("prints")).toEqual(
-			PRINTS.flatMap(({ id }) => [`${id}-1440`, `${id}-900`]).sort(),
+			PRINTS.flatMap(({ id }) =>
+				["1440", "900", "wide-1160", "wide-1840"].map((of) => `${id}-${of}`),
+			).sort(),
 		);
 	});
 

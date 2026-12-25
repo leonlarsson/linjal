@@ -20,7 +20,7 @@ type TChanges<T> = {
 };
 
 export interface IPrint {
-	/** Its pictures' name too (`ui/patternsHome/pictures/prints/<id>-1440.webp`). */
+	/** Its pictures' name too (`ui/patternsHome/pictures/prints/<id>-1440.webp`, `<id>-wide-1840.webp`). */
 	id: string;
 	kind: TPatternKind;
 	seed: number;
@@ -28,17 +28,28 @@ export interface IPrint {
 	wall: string;
 	/** What's set by hand on the throw. */
 	changes?: TChanges<TPatternSettings>;
+	/** What else is, for it to be composed on a wide sheet: as it is, or going by what the upright one has. */
+	wide?: TChanges<TPatternSettings> | ((upright: TPatternSettings) => TChanges<TPatternSettings>);
 }
 
 /** The version of the generator they're thrown by, so each stays as it is when kinds are added. */
 const AS_OF = 15;
 
-/** What they're composed on, and how much larger the picture is that's made of it: 1080 by 1350. */
-const COMPOSED_ON = { width: 720, height: 900 };
+/**
+ * The two shapes of a sheet: over the words on a phone or a narrow window, and at their side in a wide
+ * one (`WIDE_SHEET` in `ui/patternsHome/pictures.ts`).
+ */
+export type TSheet = "upright" | "wide";
+
+/** What they're composed on, and how much larger the picture is that's made of it: 1080 by 1350, and 1440 by 1080. */
+const COMPOSED_ON: Record<TSheet, { width: number; height: number }> = {
+	upright: { width: 720, height: 900 },
+	wide: { width: 960, height: 720 },
+};
 const GROWTH = 1.5;
 
 /** How wide a sheet is for its height. */
-export const SHEET_SHAPE = COMPOSED_ON.width / COMPOSED_ON.height;
+export const shapeOfSheet = (sheet: TSheet) => COMPOSED_ON[sheet].width / COMPOSED_ON[sheet].height;
 
 export const PRINTS: IPrint[] = [
 	{ id: "shell", kind: "engraving", seed: 22, wall: "#5c1220" },
@@ -79,6 +90,7 @@ export const PRINTS: IPrint[] = [
 		seed: 8,
 		wall: "#b9c7b2",
 		changes: { size: 8, lineWidth: 1, colors: ["#12352c", "#e6eed9"] },
+		wide: { size: 14, lineWidth: 1.2 },
 	},
 	{
 		id: "ball",
@@ -98,7 +110,17 @@ export const PRINTS: IPrint[] = [
 			center: [0.5, 0.6],
 		},
 	},
-	{ id: "poppy", kind: "botanical", seed: 17, wall: "#2b3a2a" },
+	{
+		id: "poppy",
+		kind: "botanical",
+		seed: 17,
+		wall: "#2b3a2a",
+		// A second one beside it.
+		wide: ({ botanical: { species } }) => ({
+			seed: 7825,
+			botanical: { species: [...species, { ...species[0], id: "s2" }] },
+		}),
+	},
 	{
 		id: "orbit",
 		kind: "heatmap",
@@ -134,6 +156,7 @@ export const PRINTS: IPrint[] = [
 			size: 155,
 			city: { greenery: 0, detail: 0.15, traffic: [], clouds: [], lights: [] },
 		},
+		wide: { size: 140 },
 	},
 	{
 		id: "swell",
@@ -181,8 +204,15 @@ export const PRINTS: IPrint[] = [
 			colors: ["#eee9df", "#e2622f", "#1c1917"],
 			dither: { method: "bayer4", scale: 1.7, strength: 1 },
 		},
+		wide: { center: [0.5, 0.58], dither: { scale: 1.55 } },
 	},
-	{ id: "rose", kind: "botanical", seed: 22, wall: "#d58fa6" },
+	{
+		id: "rose",
+		kind: "botanical",
+		seed: 22,
+		wall: "#d58fa6",
+		wide: ({ seed }) => ({ seed: seed + 4 }),
+	},
 	{
 		id: "star",
 		kind: "penrose",
@@ -195,7 +225,15 @@ export const PRINTS: IPrint[] = [
 			colors: ["#efe8d4", "#cfbf8f", "#6b6a3a"],
 		},
 	},
-	{ id: "sign", kind: "nuIndustrial", seed: 1, wall: "#e9c81c" },
+	{
+		id: "sign",
+		kind: "nuIndustrial",
+		seed: 1,
+		wall: "#e9c81c",
+		wide: ({ nuIndustrial: { heroes } }) => ({
+			nuIndustrial: { heroes: heroes.map((hero) => ({ ...hero, size: 0.8, x: 0.46, y: 0.5 })) },
+		}),
+	},
 ];
 
 /** Any of them, for a visit to begin on. */
@@ -214,37 +252,54 @@ const changed = <T extends object>(settings: T, changes: TChanges<T> = {}): T =>
 	return next as T;
 };
 
-const made = new WeakMap<IPrint, IPatternPicture>();
+const sizeOfSheet = (sheet: TSheet) => ({
+	width: COMPOSED_ON[sheet].width * GROWTH,
+	height: COMPOSED_ON[sheet].height * GROWTH,
+});
+
+const made: Record<TSheet, WeakMap<IPrint, IPatternPicture>> = {
+	upright: new WeakMap(),
+	wide: new WeakMap(),
+};
 
 /** The same one each time it's asked for. */
-export const pictureOfPrint = (print: IPrint): IPatternPicture => {
-	const known = made.get(print);
+export const pictureOfPrint = (print: IPrint, sheet: TSheet): IPatternPicture => {
+	const known = made[sheet].get(print);
 	if (known) {
 		return known;
 	}
 	const thrown = { ...randomPattern(print.seed, print.kind, AS_OF), margin: 0 };
-	const settings = changed<TPatternSettings>(thrown, print.changes);
-	const picture = pictureAcross(grownBy(settings, GROWTH), {
-		width: COMPOSED_ON.width * GROWTH,
-		height: COMPOSED_ON.height * GROWTH,
-	});
-	made.set(print, picture);
+	const upright = changed<TPatternSettings>(thrown, print.changes);
+	const wide = typeof print.wide === "function" ? print.wide(upright) : print.wide;
+	const settings = sheet === "wide" ? changed(upright, wide) : upright;
+	const picture = pictureAcross(grownBy(settings, GROWTH), sizeOfSheet(sheet));
+	made[sheet].set(print, picture);
 	return picture;
 };
 
-/** The largest sheet that fits in a picture. */
-const sheetIn = ({ width, height }: { width: number; height: number }) => {
-	const tall = Math.min(height, width / SHEET_SHAPE);
-	return { width: Math.round(tall * SHEET_SHAPE), height: Math.round(tall) };
+/** The largest sheet of a shape, how wide it is for its height, that fits in a picture. */
+const sheetIn = ({ width, height }: { width: number; height: number }, shape: number) => {
+	const tall = Math.min(height, width / shape);
+	return { width: Math.round(tall * shape), height: Math.round(tall) };
+};
+
+/**
+ * How large the next picture is after one: as large, unless that's only the other sheet's size, which
+ * nobody chose.
+ */
+export const sizeAfter = ({ width, height }: IPatternPicture, sheet: TSheet) => {
+	const other = sizeOfSheet(sheet === "wide" ? "upright" : "wide");
+	return width === other.width && height === other.height ? sizeOfSheet(sheet) : { width, height };
 };
 
 /** A print for a picture of any size, as large in it as it is on its sheet. */
 export const printFor = (
 	print: IPrint,
 	size: { width: number; height: number },
+	sheet: TSheet,
 ): IPatternPicture => {
-	const own = pictureOfPrint(print);
-	const growth = sheetIn(size).height / own.height;
+	const own = pictureOfPrint(print, sheet);
+	const growth = sheetIn(size, shapeOfSheet(sheet)).height / own.height;
 	const { width, height } = size;
 	return growth === 1
 		? { ...own, width, height }
@@ -256,5 +311,5 @@ export const printFor = (
  * are placed by shares of it) stands in the sheet too, where a crop would cut it off. A grid stays
  * as it is.
  */
-export const onSheet = (picture: IPatternPicture): IPatternPicture =>
-	picture.grid.enabled ? picture : { ...picture, ...sheetIn(picture) };
+export const onSheet = (picture: IPatternPicture, shape: number): IPatternPicture =>
+	picture.grid.enabled ? picture : { ...picture, ...sheetIn(picture, shape) };

@@ -2,8 +2,8 @@ import { useHydrated } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 
 import { noteStartedOn } from "#/editor/handpicked";
-import { type IPrint, PRINTS, pictureOfPrint } from "#/editor/prints";
-import { readPrintOfVisit } from "#/lib/keptLook";
+import { type IPrint, PRINTS, pictureOfPrint, type TSheet } from "#/editor/prints";
+import { type IPrintFiles, readPrintOfVisit } from "#/lib/keptLook";
 
 import { pictureReady } from "./pictureReady";
 import { PRINT_SIZES, printFilesOf } from "./pictures";
@@ -37,8 +37,7 @@ export const usePrint = (sent: string): IPrint => {
 
 export interface IHung {
 	print: IPrint;
-	/** Its files, for a `srcset`. */
-	files: string;
+	sheets: IPrintFiles;
 	/** The words' color on its wall. */
 	ink: string;
 }
@@ -50,8 +49,8 @@ export const hang = (print: IPrint): IHung => {
 	if (known) {
 		return known;
 	}
-	const { colors } = pictureOfPrint(print).settings;
-	const made = { print, files: printFilesOf(print), ink: wordsOn(print.wall, colors) };
+	const { colors } = pictureOfPrint(print, "upright").settings;
+	const made = { print, sheets: printFilesOf(print), ink: wordsOn(print.wall, colors) };
 	hung.set(print.id, made);
 	return made;
 };
@@ -67,12 +66,12 @@ const onFetched = (hear: () => void) => {
 	};
 };
 
-/** Fetches a print's picture, once, for the size it hangs in. */
-export const fetchPrint = ({ files }: IHung) => {
-	if (!fetching.has(files)) {
-		fetching.add(files);
-		void pictureReady({ sizes: PRINT_SIZES, srcset: files }).then(() => {
-			fetched.add(files);
+/** Fetches a print's picture, once, for the sheet and the size it hangs in. */
+export const fetchPrint = ({ print: { id }, sheets }: IHung, sheet: TSheet) => {
+	if (!fetching.has(id)) {
+		fetching.add(id);
+		void pictureReady({ sizes: PRINT_SIZES[sheet], srcset: sheets[sheet] }).then(() => {
+			fetched.add(id);
 			for (const hear of [...heardBy]) {
 				hear();
 			}
@@ -85,22 +84,26 @@ export const fetchPrint = ({ files }: IHung) => {
  * the wall with it. The one the page begins on is in its place already: the one offered, or the
  * visitor's own from before.
  */
-export const useIsComing = (hung: IHung | null, { isKnown, isKept, isReturning }: TInHand) => {
-	const files = hung?.files ?? "";
+export const useIsComing = (
+	hung: IHung | null,
+	sheet: TSheet,
+	{ isKnown, isKept, isReturning }: TInHand,
+) => {
+	const id = hung?.print.id ?? "";
 	const isFetched = useSyncExternalStore(
 		onFetched,
-		() => fetched.has(files),
+		() => fetched.has(id),
 		() => false,
 	);
 	const [first, setFirst] = useState<string | null>(null);
 	if (isKnown && first === null) {
-		setFirst(isReturning ? files : "");
+		setFirst(isReturning ? id : "");
 	}
-	const isComing = isKept && first !== null && files !== "" && files !== first && !isFetched;
+	const isComing = isKept && first !== null && id !== "" && id !== first && !isFetched;
 	useEffect(() => {
 		if (hung && isComing) {
-			fetchPrint(hung);
+			fetchPrint(hung, sheet);
 		}
-	}, [files, isComing]);
+	}, [id, isComing]);
 	return isComing;
 };

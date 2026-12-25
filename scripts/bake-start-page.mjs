@@ -7,6 +7,8 @@
  *
  *   node scripts/bake-start-page.mjs [templates|large|still|prints|kinds] [id …]
  *
+ * A print for a wide sheet is its id with `-wide` after it.
+ *
  * Needs the dev server (`pnpm dev`, or E2E_BASE_URL) and ffmpeg. CHROMIUM is a path to a browser,
  * where Playwright has none of its own; OUT another folder to write to.
  */
@@ -48,14 +50,20 @@ const STILLS = {
 	kinds: { out: PATTERNS_HOME, width: 540, quality: 80, shape: 1.6 },
 };
 /**
- * The prints on the patterns' start page: for a large screen and for a small one, by their widths,
- * each as good as fits in so many bytes. Lines as fine as an engraving's are only crisp when nothing
+ * The prints on the patterns' start page: in a sheet's two shapes, each for a large screen and for a
+ * small one, by their widths, as good as fits in so many bytes. Lines as fine as an engraving's are only crisp when nothing
  * of them is lost, so that's tried first, and for one of two colors with fewer steps between them.
  */
-const PRINTS = [
-	{ width: 1440, mostBytes: 256_000 },
-	{ width: 900, mostBytes: 92_000 },
-];
+const PRINTS = {
+	upright: [
+		{ width: 1440, mostBytes: 256_000 },
+		{ width: 900, mostBytes: 92_000 },
+	],
+	wide: [
+		{ width: 1840, mostBytes: 256_000 },
+		{ width: 1160, mostBytes: 92_000 },
+	],
+};
 const LOSSLESS = ["-lossless", "1", "-compression_level", "6"];
 const PRINT_WAYS = [
 	{ args: LOSSLESS },
@@ -137,12 +145,15 @@ try {
 					),
 				),
 			),
-			...PRINTS.map((print) => {
-				const picture = pictureOfPrint(print);
-				const { colors } = picture.settings;
-				const inks = new Set(colors).size === 2 ? colors : undefined;
-				return add("prints", print.id, () => docOfPicture(picture), { inks });
-			}),
+			...PRINTS.flatMap((print) =>
+				["upright", "wide"].map((sheet) => {
+					const picture = pictureOfPrint(print, sheet);
+					const { colors } = picture.settings;
+					const inks = new Set(colors).size === 2 ? colors : undefined;
+					const id = sheet === "wide" ? `${print.id}-wide` : print.id;
+					return add("prints", id, () => docOfPicture(picture), { inks, sheet });
+				}),
+			),
 			...home.KINDS_IN_ORDER.map(addKind),
 		];
 		const made = new Map();
@@ -198,7 +209,7 @@ try {
 		};
 		return listed;
 	});
-	for (const { shelf, id, opensAt, focus, inks } of shelves) {
+	for (const { shelf, id, opensAt, focus, inks, sheet } of shelves) {
 		if ((onlyShelf && shelf !== onlyShelf) || (onlyIds.length > 0 && !onlyIds.includes(id))) {
 			continue;
 		}
@@ -212,7 +223,7 @@ try {
 			);
 		if (shelf === "prints") {
 			mkdirSync(`${PATTERNS_HOME}/prints`, { recursive: true });
-			for (const { width, mostBytes } of PRINTS) {
+			for (const { width, mostBytes } of PRINTS[sheet]) {
 				const file = `${PATTERNS_HOME}/${key}-${width}.webp`;
 				for (const { args, steps } of PRINT_WAYS.filter((way) => inks || !way.steps)) {
 					const size = { ...at(width), inks, steps };

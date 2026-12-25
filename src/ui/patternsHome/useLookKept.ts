@@ -64,7 +64,7 @@ interface ILookShown extends Pick<IKeptLook, "paint" | "sets"> {
  */
 export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: ILookShown) => {
 	const { picture, isKnown, isKept } = hand;
-	const files = hung?.files ?? "";
+	const sheets = hung?.sheets ?? null;
 	const isLeaving = useRef(false);
 	// Cleaned up after before the next one is, as effects are in their order.
 	useEffect(() => {
@@ -74,13 +74,13 @@ export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: I
 		};
 	}, []);
 	useEffect(() => {
-		if (!isKnown || (!files && !drawn)) {
+		if (!isKnown || (!sheets && !drawn)) {
 			return;
 		}
 		const isGrid = picture.grid.enabled;
 		if (!isKept) {
 			if (hung) {
-				keepLookOfVisit({ print: hung.print.id, look: { files, copy: "", paint, isGrid, sets } });
+				keepLookOfVisit({ print: hung.print.id, look: { sheets, copy: "", paint, isGrid, sets } });
 			}
 			return;
 		}
@@ -90,12 +90,12 @@ export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: I
 			isBegun = true;
 			const of = patternToLink(picture);
 			const before = readLookOfPattern(of);
-			const copy = files || !drawn ? "" : before?.copy || (await copyOf(drawn));
+			const copy = sheets || !drawn ? "" : before?.copy || (await copyOf(drawn));
 			if (!isDropped) {
 				const { settings } = picture;
 				keepLookOfPattern({
 					of,
-					look: { files, copy, paint, isGrid, sets },
+					look: { sheets, copy, paint, isGrid, sets },
 					setsInNewTab: stripOf(homeColorSets(settings, hand.shownColors), hand.shownColors, wall),
 				});
 			}
@@ -110,5 +110,5 @@ export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: I
 				void keep();
 			}
 		};
-	}, [picture, files, drawn, wall, isKnown, isKept]);
+	}, [picture, sheets, drawn, wall, isKnown, isKept]);
 };

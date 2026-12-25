@@ -13,13 +13,14 @@ import { flushSync } from "react-dom";
 import { PATTERN_KINDS } from "#/doc/patterns";
 import { nextPrint } from "#/editor/handpicked";
 import type { IPatternPicture } from "#/editor/patternLink";
-import type { IKeptLook, IKeptSets } from "#/lib/keptLook";
+import { shapeOfSheet, type TSheet } from "#/editor/prints";
+import type { IKeptLook, IKeptSets, IPrintFiles } from "#/lib/keptLook";
 
 import { Icon, Unseen } from "../kit";
 
 import { ColorStrip } from "./ColorStrip";
 import { PlayedSliders } from "./PlayedSliders";
-import { PRINT_SIZES } from "./pictures";
+import { PRINT_SIZES, WIDE_SHEET } from "./pictures";
 import type { TInHand } from "./useInHand";
 import { usePlayed } from "./usePlayed";
 import { fetchPrint, hang, type IHung } from "./usePrint";
@@ -30,15 +31,15 @@ import styles from "./PrintRoom.module.css";
 const NEXT_AFTER = 100;
 
 /** The print the next press gives is fetched before it, once the one on show is there. */
-const useNextFetched = ({ picture }: TInHand, isWanted: boolean) => {
+const useNextFetched = ({ picture }: TInHand, sheet: TSheet, isWanted: boolean) => {
 	useEffect(() => {
-		const next = isWanted ? nextPrint(picture) : null;
+		const next = isWanted ? nextPrint(picture, sheet) : null;
 		if (!next) {
 			return;
 		}
 		let wait = 0;
 		const begin = () => {
-			wait = window.setTimeout(() => fetchPrint(hang(next)), NEXT_AFTER);
+			wait = window.setTimeout(() => fetchPrint(hang(next), sheet), NEXT_AFTER);
 		};
 		// While the page itself is loading, what's on it comes first.
 		if (document.readyState === "complete") {
@@ -50,10 +51,48 @@ const useNextFetched = ({ picture }: TInHand, isWanted: boolean) => {
 			window.clearTimeout(wait);
 			window.removeEventListener("load", begin);
 		};
-	}, [picture, isWanted]);
+	}, [picture, sheet, isWanted]);
 };
 
-const NOTHING = { files: "", copy: "" };
+interface IWallPictureProps {
+	sheets: IPrintFiles | null;
+	copy?: string;
+	className?: string;
+	onGone?: () => void;
+}
+
+/** A ready-made picture, on the sheet the window has room for, or a small copy of one drawn here. */
+const WallPicture = ({ sheets, copy, className, onGone }: IWallPictureProps) => (
+	<picture>
+		<source
+			media={WIDE_SHEET}
+			srcSet={sheets?.wide}
+			sizes={PRINT_SIZES.wide}
+			suppressHydrationWarning
+		/>
+
+		<img
+			className={className}
+			src={copy || undefined}
+			srcSet={sheets?.upright}
+			sizes={PRINT_SIZES.upright}
+			alt=""
+			draggable={false}
+			decoding={onGone ? undefined : "sync"}
+			fetchPriority={onGone ? undefined : "high"}
+			hidden={!sheets && !copy}
+			suppressHydrationWarning
+			onAnimationEnd={onGone}
+		/>
+	</picture>
+);
+
+interface IShown {
+	sheets: IPrintFiles | null;
+	copy: string;
+}
+
+const NOTHING: IShown = { sheets: null, copy: "" };
 
 /**
  * The ready-made picture on the wall, which stays under what's drawn in its place, and the one
@@ -66,27 +105,30 @@ const useHungPictures = (
 	isCovered: boolean,
 ) => {
 	const last = useRef(NOTHING);
-	const shown = hung
-		? { files: hung.files, copy: "" }
+	const shown: IShown = hung
+		? { sheets: hung.sheets, copy: "" }
 		: (before ?? (picture.grid.enabled ? NOTHING : last.current));
-	const { files, copy } = shown;
-	const [leaving, setLeaving] = useState("");
+	const { sheets, copy } = shown;
+	const files = sheets?.wide;
+	const [leaving, setLeaving] = useState<IPrintFiles | null>(null);
 	useLayoutEffect(() => {
 		// The one the server sent isn't one that was here, where the browser knows of another.
 		if (!isKnown) {
 			return;
 		}
-		const left = last.current.files;
-		last.current = { files, copy };
-		if (left && left !== files && !isCovered) {
+		const left = last.current.sheets;
+		last.current = { sheets, copy };
+		if (left && left.wide !== files && !isCovered) {
 			setLeaving(left);
 		}
 	}, [files, copy, isKnown]);
-	return { files, copy, leaving, hasLeft: () => setLeaving("") };
+	return { sheets, copy, leaving, hasLeft: () => setLeaving(null) };
 };
 
 interface IPrintRoomProps {
 	hand: TInHand;
+	/** What the window has room for. */
+	sheet: TSheet;
 	/** The ready-made print that's in hand, or null for any other pattern. */
 	hung: IHung | null;
 	/** That print's picture is on its way (and `hung` null till it's there). */
@@ -105,6 +147,7 @@ interface IPrintRoomProps {
 /** One print on a wall, with its label beside it. A hand over the print is the lamp it's seen by. */
 export const PrintRoom = ({
 	hand,
+	sheet,
 	hung,
 	isComing,
 	before,
@@ -116,19 +159,23 @@ export const PrintRoom = ({
 	const { isKnown, isKept, picture, name } = hand;
 	const isGrid = picture.grid.enabled;
 	const isReady = hung !== null || !isKnown;
+	const shape = shapeOfSheet(sheet);
 	const { canvas, axes, target, isHeldByHand, isDrawn, drawn, moveTo, leave, keep } = usePlayed(
 		hand,
-		{ isReady, isComing, onShow },
+		{ shape, isReady, isComing, onShow },
 	);
-	const { files, copy, leaving, hasLeft } = useHungPictures(hung, before, hand, isDrawn);
+	const { sheets, copy, leaving, hasLeft } = useHungPictures(hung, before, hand, isDrawn);
 	useLayoutEffect(() => onDrawn(drawn), [drawn]);
 	const isWaiting = !isReady && !drawn;
-	useNextFetched(hand, isKnown && !isWaiting);
+	useNextFetched(hand, sheet, isKnown && !isWaiting);
 	const follow = (event: PointerEvent<HTMLElement>) => {
-		const box = event.currentTarget.getBoundingClientRect();
+		const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+		// The sheet covers its place, going a little over its sides or its top and foot.
+		const wide = Math.max(width, height * shape);
+		const tall = wide / shape;
 		moveTo({
-			x: Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1),
-			y: Math.min(Math.max((event.clientY - box.top) / box.height, 0), 1),
+			x: Math.min(Math.max((event.clientX - left - (width - wide) / 2) / wide, 0), 1),
+			y: Math.min(Math.max((event.clientY - top - (height - tall) / 2) / tall, 0), 1),
 		});
 	};
 	/** What the hand has made of it goes along with whatever's pressed, before that's done. */
@@ -152,27 +199,14 @@ export const PrintRoom = ({
 				onClickCapture={keepFirst}
 			>
 				{/* It stays under what's drawn in its place, so there's never nothing. */}
-				<img
-					src={copy || undefined}
-					srcSet={files || undefined}
-					sizes={PRINT_SIZES}
-					alt=""
-					draggable={false}
-					decoding="sync"
-					fetchPriority="high"
-					hidden={!files && !copy}
-					suppressHydrationWarning
-				/>
+				<WallPicture sheets={sheets} copy={copy} />
 
 				{leaving && (
-					<img
-						key={leaving}
+					<WallPicture
+						key={leaving.wide}
 						className={styles.leaving}
-						srcSet={leaving}
-						sizes={PRINT_SIZES}
-						alt=""
-						draggable={false}
-						onAnimationEnd={hasLeft}
+						sheets={leaving}
+						onGone={hasLeft}
 					/>
 				)}
 

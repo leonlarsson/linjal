@@ -21,6 +21,7 @@ import { ExampleTiles } from "./ExampleTiles";
 import { KindTiles } from "./KindTiles";
 import { MODES } from "./modes";
 import { PrintRoom } from "./PrintRoom";
+import { useSheet } from "./pictures";
 import { Signs } from "./Signs";
 import type { IExamplesSearch } from "./useExamplesWall";
 import { useInHand } from "./useInHand";
@@ -41,11 +42,12 @@ interface IPatternsHomeProps {
 /** All of the page, in the colors of what's on its wall. */
 const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 	const print = usePrint(sent);
-	const hand = useInHand(pictureOfPrint(print));
+	const sheet = useSheet();
+	const hand = useInHand(pictureOfPrint(print, sheet), sheet);
 	const { picture, isKept, isAsOffered, isKnown } = hand;
-	const own = useMemo(() => (isKept ? printOf(picture) : null), [isKept, picture]);
+	const own = useMemo(() => (isKept ? printOf(picture, sheet) : null), [isKept, picture, sheet]);
 	const wanted = own ? hang(own) : isAsOffered ? hang(print) : null;
-	const isComing = useIsComing(wanted, hand);
+	const isComing = useIsComing(wanted, sheet, hand);
 	const hung = isComing ? null : wanted;
 	const before = useLookBefore(hand);
 	const { paint, isHeld, onShow } = useWall(hand, hung, before?.paint);
@@ -77,6 +79,7 @@ const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 		>
 			<PrintRoom
 				hand={hand}
+				sheet={sheet}
 				hung={hung}
 				isComing={isComing}
 				before={before}

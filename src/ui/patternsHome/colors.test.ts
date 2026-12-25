@@ -19,7 +19,10 @@ const wallOf = (colors: string[]) => {
 };
 
 const pages = [
-	...PRINTS.map((print) => ({ wall: print.wall, colors: pictureOfPrint(print).settings.colors })),
+	...PRINTS.map((print) => ({
+		wall: print.wall,
+		colors: pictureOfPrint(print, "wide").settings.colors,
+	})),
 	...Array.from({ length: 300 }, (_, seed) => {
 		const { colors } = randomPattern(seed);
 		return { wall: wallOf(colors), colors };
