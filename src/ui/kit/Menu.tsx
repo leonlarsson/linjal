@@ -40,7 +40,10 @@ interface IMenuTriggerProps {
 	chevron?: boolean;
 	/** Just an icon (the children), as a square the size of a medium IconButton. */
 	iconOnly?: boolean;
-	/** With `iconOnly`: "sm" is the 20px square of a row's own button (a section header's). */
+	/**
+	 * "sm" with `iconOnly` is the 20px square of a row's own button (a section header's); without, it
+	 * fills the strip it's in (the page switch's).
+	 */
 	size?: "md" | "sm";
 	/** A tooltip on hover, for a trigger that is just an icon, or a `button`. */
 	tooltip?: string;

@@ -1,4 +1,4 @@
-/* Two halves in a sunken strip, as the kit's Segmented is drawn: the page this is filled, as a pressed segment is. */
+/* Two halves in a sunken strip, as the kit's Segmented is drawn: the one this page is in is filled, as a pressed segment is. */
 .switch {
 	box-sizing: border-box;
 	display: flex;
@@ -11,9 +11,16 @@
 	background: var(--surface-sunken);
 }
 
+/* On a kind's page, whose name may be long: it's cut short before it pushes anything off a phone. */
+.switch[data-gives-way] {
+	flex: 0 1 auto;
+	min-width: 0;
+}
+
 .page {
 	position: relative;
 	display: grid;
+	flex: none;
 	place-items: center;
 	padding: 0 8px;
 	border-radius: calc(var(--radius-sm) - 1px);
@@ -43,15 +50,60 @@ a.page:focus-visible {
 	outline-offset: 1px;
 }
 
-/* Told as every segmented switch tells what's chosen: by its fill, never by colour alone. */
+/* The half this page is in, with the page's name: told as every segmented switch tells what's
+   chosen, by its fill, never by color alone. */
+.lit {
+	display: flex;
+	min-width: 0;
+	border-radius: calc(var(--radius-sm) - 1px);
+	background: var(--control-on);
+}
+
 .page[aria-current],
 a.page[aria-current]:hover {
 	background: var(--control-on);
 	color: var(--text);
 }
 
-@media (max-width: 900px) {
-	.switch[data-hides-narrow] {
-		display: none;
+/* What parts the half from the page's name in it. */
+.lit > * + * {
+	position: relative;
+}
+
+.lit > * + *::before {
+	position: absolute;
+	inset: 5px auto 5px 0;
+	width: 1px;
+	background: var(--control-line);
+	opacity: 0.5;
+	content: "";
+}
+
+.name {
+	margin: 0;
+	color: var(--text);
+	font: inherit;
+}
+
+.page.kind {
+	flex: 0 1 auto;
+	grid-template-columns: minmax(0, 1fr);
+	min-width: 0;
+}
+
+.kindName {
+	overflow: hidden;
+	max-width: 100%;
+	text-overflow: ellipsis;
+}
+
+.compact {
+	flex: none;
+}
+
+/* Under a finger, each half can be pressed anywhere in the bar's height. */
+@media (pointer: coarse) {
+	a.page::after {
+		inset: -7px 0;
 	}
 }

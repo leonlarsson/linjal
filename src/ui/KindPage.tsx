@@ -256,7 +256,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 					keepsName
 					linksHome
 					narrow="ends"
-					lead={<PageSwitch current={null} />}
+					lead={<PageSwitch at="kind" kindName={name} />}
 					trail={<ByWidth phone={<SupportLink isCompact />} wide={<SupportLink />} />}
 				/>
 			</div>

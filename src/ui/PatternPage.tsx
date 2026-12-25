@@ -121,7 +121,6 @@ import {
 import { PatternVariations } from "./PatternVariations";
 import { PictureBoundary } from "./PictureBoundary";
 import { type IPlacingOnPicture, PlaceHandles, PlacingBar, shareInPicture } from "./PlaceHandles";
-import { PlayPageName } from "./PlayPageName";
 import { PLAY_PAGES, type TPlayAddress } from "./playPages";
 import { ShareDialog } from "./ShareDialog";
 import { SupportLink } from "./SupportLink";
@@ -1185,7 +1184,7 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 	// Copy link and Export, and undo and redo move beside the throws, then the last button and
 	// the app's name.
 	const topBar = useRef<HTMLElement>(null);
-	const folds = useFoldsToFit(topBar, 4, isNarrow ? "stacked" : "row");
+	const folds = useFoldsToFit(topBar, 5, isNarrow ? "stacked" : "row");
 	const hasUndoInColumn = isNarrow || folds >= 2;
 	const [isCustom, setIsCustom] = useState(false);
 	const about = (
@@ -1626,9 +1625,7 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 					className={styles.top}
 					lead={
 						<>
-							<PageSwitch current="generator" />
-
-							<PlayPageName current="/patterns/editor" onPlay={goToPlayPage} />
+							<PageSwitch at="/patterns/editor" onPlay={goToPlayPage} isCompact={folds >= 5} />
 
 							{/* On a phone the cup is at the right of the name's row. */}
 							{isNarrow && (

@@ -416,9 +416,7 @@ const EditorBar = () => {
 			linksHome
 			lead={
 				<>
-					{!isTight && (
-						<PageSwitch current="document" onGoToPatterns={() => void openPatternPage()} />
-					)}
+					{!isTight && <PageSwitch at="document" onGoToPatterns={() => void openPatternPage()} />}
 
 					<div className={styles.menus}>
 						<AppMenuBar isFolded={isNarrow || folds >= 1} />

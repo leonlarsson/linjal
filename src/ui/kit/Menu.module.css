@@ -28,6 +28,15 @@
 	height: 20px;
 }
 
+/* As tall as the strip it stands in, whose corners it takes. */
+.trigger[data-size="sm"]:not([data-icon-only]) {
+	height: 100%;
+	padding: 0 5px 0 8px;
+	border-radius: calc(var(--radius-sm) - 1px);
+	font-size: 12px;
+	font-weight: inherit;
+}
+
 .trigger:hover:not([data-disabled]),
 .trigger[data-popup-open] {
 	background: color-mix(in srgb, var(--text) 6%, transparent);
