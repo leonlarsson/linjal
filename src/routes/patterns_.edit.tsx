@@ -1,18 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
-import { pageHead, patternsHead } from "#/lib/head";
-import { PatternPage } from "#/ui/PatternPage";
-
-// The pattern generator, for someone who wants a background and nothing else. It's drawn on a
-// canvas in the browser: `data-only`, so the server sends its head and no more. The address to
-// know it by is the start page's (`patterns.tsx`), which leads here.
+// Where the pattern generator was for its first days: it goes on to where it is now. A pattern
+// after the `#` comes along, since a browser keeps it across a redirect.
 export const Route = createFileRoute("/patterns_/edit")({
-	ssr: "data-only",
-	head: () => pageHead(patternsHead(Object.keys(PATTERN_KIND_PAGES).length)),
-	component: GeneratorRoute,
+	beforeLoad: ({ location: { hash, state } }) => {
+		throw redirect({ to: "/patterns/editor", search: true, hash, state, replace: true });
+	},
 });
-
-function GeneratorRoute() {
-	return <PatternPage />;
-}

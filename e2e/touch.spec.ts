@@ -179,7 +179,7 @@ test("on a phone, Preferences keeps Reset all and Delete everything under the se
 
 test("two fingers zoom the patterns page's picture, and pick no tile", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 800 });
-	await page.goto("/patterns/edit");
+	await page.goto("/patterns/editor");
 	await page.getByRole("button", { name: "Grid", exact: true }).click();
 	const touch = await fingers(page);
 	const zoomShown = async () =>

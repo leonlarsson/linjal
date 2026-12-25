@@ -15,7 +15,7 @@ declare module "@tanstack/react-router" {
  * a Back to link for, and one that moves waits for Play, as it was shown (`opensAt`).
  */
 export const generatorLinkTo = (picture: IPatternPicture, opensAt = 0) => ({
-	to: "/patterns/edit" as const,
+	to: "/patterns/editor" as const,
 	hash: patternToLink(picture),
 	state: { isOfferedPattern: true, opensAt },
 	activeOptions: { exact: true },

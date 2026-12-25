@@ -20,7 +20,7 @@ describe("the page of each kind", () => {
 	});
 
 	it("never takes an address that's another page's, or kept for one", () => {
-		const taken = ["edit", "examples", "overprint", "explore", "slice"];
+		const taken = ["editor", "edit", "examples", "overprint", "explore", "slice"];
 		expect(taken.filter((name) => kindOfSlug(name) !== null)).toEqual([]);
 		expect(PATTERN_KINDS.filter(({ id }) => taken.includes(id.toLowerCase()))).toEqual([]);
 	});
