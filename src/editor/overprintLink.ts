@@ -37,7 +37,7 @@ export const overprintToLink = (print: TOverprint) =>
 	});
 
 /** What an ink's pattern is taken to be of where a link doesn't say: the version prints began with. */
-const FIRST_PATTERN_VERSION = 15;
+export const FIRST_PATTERN_VERSION = 15;
 
 const HeldInkSchema = OverprintInkSchema.omit({ pattern: true, id: true }).extend({
 	id: OverprintInkSchema.shape.id.optional(),

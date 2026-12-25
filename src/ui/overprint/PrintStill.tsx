@@ -13,9 +13,9 @@ interface IPrintStillProps {
 }
 
 /**
- * The print a newcomer is offered, ready-made (`scripts/bake-overprint.mjs`), where the page will
- * draw it: the server sends it, so the first thing seen is a print, and nothing jumps when the
- * page has its own. For someone with a print in hand it's a small picture of that
+ * The print a newcomer is offered, ready-made (`node scripts/bake-previews.mjs overprint`), where
+ * the page will draw it: the server sends it, so the first thing seen is a print, and nothing jumps
+ * when the page has its own. For someone with a print in hand it's a small picture of that
  * (`lib/keptPrint.ts`).
  */
 export const PrintStill = ({ isOverPage }: IPrintStillProps) => (
