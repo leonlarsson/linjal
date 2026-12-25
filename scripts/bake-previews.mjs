@@ -1,17 +1,16 @@
 #!/usr/bin/env node
 /**
- * Writes the pictures links are previewed with, 1200 × 630:
+ * Writes the pictures links are previewed with, 2400 × 1260 (an example's 1200 × 630), all but the
+ * examples' laid out by the one template in `previewTemplate.mjs`:
  *
- * - public/og-patterns.jpg for the patterns' start page: its name beside a city and the page's own
- *   ready-made pictures of its kinds (`scripts/bake-start-page.mjs` makes those);
- * - public/og-overprint.jpg for the overprint page: its name beside three of its prints, and with it
- *   src/ui/overprint/offered.webp, the print it opens on, which the server sends;
- * - public/og-explore.jpg for Explore: its name beside the wall it opens on
- *   (`scripts/bake-explore.mjs` makes that);
- * - public/og-slice.jpg for the slice page: its name beside the picture it opens on, and with it
- *   src/ui/slice/pictures/, that picture for windows of a few shapes, which the server sends;
- * - public/og-patterns/<slug>.jpg for the page about each kind: its name beside the example the page
- *   opens with, or over one of the preview's own (`doc/patternPages.ts` has all three);
+ * - public/og.jpg for the app's start page, public/og-editor.jpg for the editor, templates and shared
+ *   documents, and public/og-patterns.jpg, og-overprint.jpg, og-explore.jpg and og-slice.jpg for the
+ *   patterns' pages: each its name and a line on the art in scripts/preview-art/ (`PAGE_CARDS`);
+ * - with Overprint's, src/ui/overprint/offered.webp, the print it opens on, and with Slice's,
+ *   src/ui/slice/pictures/, the picture it opens on for windows of a few shapes, which the server
+ *   sends;
+ * - public/og-patterns/<slug>.jpg for the page about each kind: its name in its own colors, beside
+ *   the example the page opens with or one the preview has of its own (`doc/patternPages.ts`);
  * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
  *   opens, with its name in a corner, and with it public/example-tiles/<id>.webp, the same picture
  *   small and without the name, which the patterns' start page shows on a phone or a tablet.
@@ -20,7 +19,9 @@
  * is taken out.
  *
  *   node scripts/bake-previews.mjs                 those that are missing
- *   node scripts/bake-previews.mjs patterns        the start page's again
+ *   node scripts/bake-previews.mjs home            the app's start page's again
+ *   node scripts/bake-previews.mjs editor          the editor's again
+ *   node scripts/bake-previews.mjs patterns        the patterns' start page's again
  *   node scripts/bake-previews.mjs overprint       the overprint page's again
  *   node scripts/bake-previews.mjs explore         Explore's again
  *   node scripts/bake-previews.mjs slice           the slice page's again
@@ -41,13 +42,18 @@ import {
 } from "node:fs";
 import { chromium } from "@playwright/test";
 
+import {
+	ART_LEFT,
+	cardColorsOf,
+	fitCard,
+	previewCard,
+	CARD_SIZE as SIZE,
+} from "./previewTemplate.mjs";
+
 const ROOT = new URL("../", import.meta.url).pathname;
 const OUT = `${ROOT}public/og-patterns/`;
-const START_PAGE_OUT = `${ROOT}public/og-patterns.jpg`;
-const OVERPRINT_OUT = `${ROOT}public/og-overprint.jpg`;
-const EXPLORE_OUT = `${ROOT}public/og-explore.jpg`;
+const ART = `${ROOT}scripts/preview-art/`;
 const OVERPRINT_STILL_OUT = `${ROOT}src/ui/overprint/offered.webp`;
-const SLICE_OUT = `${ROOT}public/og-slice.jpg`;
 const SLICE_STILLS_OUT = `${ROOT}src/ui/slice/pictures/`;
 /** The rooms the slice page's first picture is made for, and how wide its files are, in pixels. */
 const SLICE_STILLS = [
@@ -59,26 +65,17 @@ const SLICE_STILLS = [
 	{ name: "tall", width: 1000, height: 1250, widths: [960] },
 	{ name: "tallest", width: 1000, height: 1610, widths: [900] },
 ];
-const START_PAGE_PICTURES = `${ROOT}src/ui/patternsHome/pictures/`;
-const WALL_PICTURES = `${ROOT}src/ui/explore/pictures/wall/`;
 const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
 const TILES_OUT = `${ROOT}public/example-tiles/`;
 /** An example's small picture: what's of its preview above the name, as sharp as a phone shows it. */
 const TILE = { width: 560, height: 315, left: 120, across: 960, quality: 0.6 };
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
-const SIZE = { width: 1200, height: 630 };
 /** What examples are made at. */
 const EXAMPLE = { width: 1920, height: 1080 };
-const MOST_BYTES = 60_000;
-/** How finely it's saved: as finely as fits, and a pattern too fine for any is seen closer up. */
-const QUALITIES = [88, 82, 76, 70, 64, 58];
-const ZOOMS = [1, 1.25, 1.5, 1.75, 2];
-/** Hair-thin lines all over take more the closer they're seen: those are shown whole, less finely. */
-const MOST_BYTES_OF_LINES = 85_000;
-const QUALITIES_OF_LINES = [58, 54, 50, 46, 42, 38, 34, 30, 27, 24];
-const TRIES = [
-	...ZOOMS.flatMap((zoom) => QUALITIES.map((quality) => ({ zoom, quality, most: MOST_BYTES }))),
-	...QUALITIES_OF_LINES.map((quality) => ({ zoom: 1, quality, most: MOST_BYTES_OF_LINES })),
+/** A kind's is as large as a page's own, and there are many: smaller files, but for the finest. */
+const TRIES_OF_KIND = [
+	...[88, 84, 80, 76, 72, 68, 64].map((quality) => ({ quality, most: 300_000 })),
+	...[64, 58, 52].map((quality) => ({ quality, most: 580_000 })),
 ];
 
 /**
@@ -92,164 +89,67 @@ const TRIES_OF_EXAMPLE = [
 	...[26, 22, 18].map((quality) => ({ quality, most: 85_000 })),
 ];
 
-/** One picture that stands for all of them, and is sent the most: finer than the rest. */
-const TRIES_OF_START_PAGE = [88, 82, 76, 70, 64].map((quality) => ({ quality, most: 200_000 }));
-
-const asked = process.argv.slice(2);
-const font = readFileSync(
-	`${ROOT}node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2`,
-).toString("base64");
-/** The mark without the dark tile it stands on as an icon, which would show over a picture. */
-const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8").replace(/<rect[^>]*\/>/, "");
+/**
+ * A page's own picture stands for all of it, so it's twice as large as the rest and as fine as a
+ * chat app still takes (WhatsApp leaves out one over some 600 kB), to be looked into closely.
+ */
+const PAGE_SCALE = 2;
+const TRIES_OF_PAGE = [94, 92, 90, 88, 86, 84, 82, 80, 77, 74, 70].map((quality) => ({
+	quality,
+	most: 580_000,
+}));
 
 /**
- * How a card looks: the words on near black and the picture beside them, further to the right where
- * what to see in it (`focus`, from the left) would lie under them, and to the left, as far as it
- * still fills the card, where that lies at its right.
+ * The pages with art of their own, by its file in scripts/preview-art/ (2400 × 1260, its left side
+ * left empty), and what's written on it; `previewTemplate.mjs` says the rest. A page that a pattern
+ * can stand for needs no art: see how the kinds' cards are made of an example.
  */
-const besideOf = (focus) => {
-	const moved = Math.max(-0.2, 0.5 - focus) * 1000;
-	const [dark, dim, clear] = moved > 0 ? [280 + moved, 340 + moved, 480 + moved] : [400, 500, 700];
-	return `
-	img { top: 0; left: ${280 + moved}px; height: 630px; transform: scale(var(--zoom, 1)); transform-origin: ${focus * 100}% 50%; }
-	.shade { background: linear-gradient(90deg, #050608 ${dark}px, #050608e0 ${dim}px, #05060800 ${clear}px); }`;
-};
-
-/** Or, for a page with a preview of its own, that picture across all of it, darker under the words. */
-const acrossOf = ({ left, top }) => `
-	img { left: ${left}px; top: ${top}px; }
-	.shade { background: linear-gradient(90deg, #050608f0 0, #050608d0 300px, #05060870 540px, #05060800 800px); }`;
-
-const WORDS = `
-	@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${font}); }
-	* { margin: 0; box-sizing: border-box; }
-	body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #050608; color: #fff; font-family: Inter; }
-	.words { position: absolute; left: 85px; top: 50%; transform: translateY(-50%); }
-	.app { display: flex; align-items: center; gap: 20px; margin-left: -5px; font-size: 42px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
-	.app svg { width: 58px; height: 58px; }
-	.app span { margin-left: -12px; color: #a9adb5; font-weight: 500; }
-	h1 { width: max-content; margin: 26px 0 28px; font-size: 88px; line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; }
-	p { color: #e4e6ea; font-size: 34px; line-height: 1.3; }`;
-
-const wordsOf = ({ app, under = "Patterns", word, line = "Free vector<br>pattern generator" }) =>
-	`<div class="words"><div class="app">${mark}${app}<span>${under}</span></div><h1>${word}</h1><p>${line}</p></div>`;
-
-const cardOf = ({ app, word, picture, looks }) => `<!doctype html>
-<style>
-	${WORDS}
-	img { position: absolute; }
-	.shade { position: absolute; inset: 0; }
-	${looks}
-</style>
-<img src="${picture}">
-<div class="shade"></div>
-${wordsOf({ app, word })}`;
-
-/** A long name is set smaller, so it stays on the dark. */
-const fitName = (card, most = 430) =>
-	card.evaluate(async (widest) => {
-		await document.fonts.ready;
-		const title = document.querySelector("h1");
-		title.style.fontSize = `${Math.min(88, (88 * widest) / title.offsetWidth)}px`;
-	}, most);
-
-/** The large one on the start page's card, by its throw. */
-const LARGE_ON_CARD = { kind: "isometricCity", seed: 33, asOf: 15 };
-
-/** Beside it: kinds as unlike each other as they come. */
-const KINDS_ON_CARD = [
-	"nuIndustrial",
-	"contours",
-	"guilloche",
-	"botanical",
-	"opArt",
-	"pixelLand",
-	"heatmap",
-	"weave",
+const PAGE_CARDS = [
+	{
+		id: "home",
+		file: "og",
+		line: "Free vector art editor<br>and pattern generator",
+	},
+	{
+		id: "editor",
+		file: "og-editor",
+		ink: "#ffffff",
+		word: "Editor",
+		line: "Draw and animate<br>vector art, free",
+	},
+	{
+		id: "patterns",
+		file: "og-patterns",
+		word: "Pattern<br>generator",
+		line: "An infinite art machine, free",
+	},
+	{
+		id: "overprint",
+		file: "og-overprint",
+		ink: "#14204d",
+		within: "Patterns",
+		word: "Overprint",
+		line: "Print one pattern<br>over another",
+	},
+	{
+		id: "explore",
+		file: "og-explore",
+		within: "Patterns",
+		word: "Explore",
+		line: "Go into a pattern and<br>find more like it",
+	},
+	{
+		id: "slice",
+		file: "og-slice",
+		within: "Patterns",
+		word: "Slice",
+		line: "Cut one pattern open<br>with another",
+	},
 ];
 
-const PRINTS_ON_CARD = ["poppy", "dozen", "noon", "signal"];
-
-const readyMade = (path) =>
-	`data:image/webp;base64,${readFileSync(`${START_PAGE_PICTURES}${path}.webp`).toString("base64")}`;
-
-/** The start page's card: its name, and the pictures it opens with side by side up to the edges. */
-const startPageCardOf = ({ app, large }) => `<!doctype html>
-<style>
-	${WORDS}
-	.tiles { position: absolute; top: 0; right: 0; bottom: 0; left: 500px; display: grid; grid-template: repeat(4, 1fr) / repeat(3, 1fr); gap: 8px; }
-	.tiles img { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
-	.tiles img:first-child { grid-area: 1 / 1 / 3 / 3; object-position: 78% 50%; }
-</style>
-<div class="tiles">${[large, ...KINDS_ON_CARD.map((kind) => readyMade(`kinds/${kind}`))]
-	.map((src) => `<img src="${src}">`)
-	.join("")}</div>
-${wordsOf({ app, under: "", word: "Pattern<br>generator", line: "An infinite art<br>machine, free" })}`;
-
-/** The overprint page's card: its name, and prints in two columns, one further up, off the edges. */
-const overprintCardOf = ({ app, prints }) => `<!doctype html>
-<style>
-	${WORDS}
-	.prints { position: absolute; top: 0; left: 500px; display: flex; gap: 20px; }
-	.prints div { width: 350px; }
-	.prints div:first-child { margin-top: 40px; }
-	.prints div:last-child { margin-top: -180px; }
-	.prints img { display: block; width: 100%; margin-bottom: 20px; }
-</style>
-<div class="prints">${[prints.slice(0, 2), prints.slice(2)]
-	.map((column) => `<div>${column.map((print) => `<img src="${print}">`).join("")}</div>`)
-	.join("")}</div>
-${wordsOf({ app, under: "Patterns", word: "Overprint", line: "Patterns in<br>see-through inks" })}`;
-
-/** Explore's first wall as the page has it in a window this large (`ExploreStage.module.css`). */
-const wallOf = ({ width, height }) => {
-	const gap = width * 0.017;
-	const middle = { width: width * 0.58, height: (width * 0.58 * 9) / 16 };
-	const left = (width - middle.width) / 2;
-	const top = (height - middle.height) / 2;
-	const small = { height: (height - gap) / 2, width: (((height - gap) / 2) * 16) / 9 };
-	const beside = (y) => [
-		{ ...small, x: left - gap - small.width, y },
-		{ ...small, x: left + middle.width + gap, y },
-	];
-	const over = { ...middle, x: left, y: top - gap - middle.height };
-	const under = { ...middle, x: left, y: top + middle.height + gap };
-	const [upper, lower] = [beside(0), beside(small.height + gap)];
-	const places = [
-		{ ...middle, x: left, y: top },
-		...[upper[0], lower[0], over],
-		...[upper[1], lower[1], under],
-	];
-	const wall = JSON.parse(readFileSync(`${ROOT}src/editor/exploreWall.json`, "utf8"));
-	const pictures = wall.map(({ id }, index) => {
-		const file = readFileSync(`${WALL_PICTURES}${id}-1600.webp`).toString("base64");
-		const { x, y, ...size } = places[index];
-		return `<img src="data:image/webp;base64,${file}" style="left: ${x}px; top: ${y}px; width: ${size.width}px; height: ${size.height}px">`;
-	});
-	return `<style>
-		.wall { position: absolute; top: 0; width: ${width}px; height: ${height}px; overflow: hidden; }
-		.wall img { position: absolute; }
-	</style>
-	<div class="wall">${pictures.join("")}</div>`;
-};
-
-/** Explore's card: its name, and its wall going on past the right edge. */
-const exploreCardOf = ({ app }) => `<!doctype html>
-<style>
-	${WORDS}
-	.wall { left: 500px; }
-</style>
-${wallOf({ width: 1130, height: 630 })}
-${wordsOf({ app, word: "Explore", line: "Go into a pattern,<br>find others like it" })}`;
-
-/** The slice page's card: its name on the dark, and the picture cut off beside it by one more line. */
-const sliceCardOf = ({ app, picture }) => `<!doctype html>
-<style>
-	${WORDS}
-	.picture { position: absolute; right: 0; top: 0; height: 630px; clip-path: polygon(130px 0, 100% 0, 100% 100%, 0 100%); }
-</style>
-<img class="picture" src="${picture}">
-${wordsOf({ app, word: "Slice", line: "Draw a line, and<br>another world opens" })}`;
+const asked = process.argv.slice(2);
+/** The mark without the dark tile it stands on as an icon, which would show over a picture. */
+const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8").replace(/<rect[^>]*\/>/, "");
 
 /** Run in the app's page: one of the slice page's pictures made by hand, in a size of its own. */
 const sliceIn = (app, { which = 0, width, height, across, type = "image/png", quality = 0.72 }) =>
@@ -274,6 +174,17 @@ const sliceIn = (app, { which = 0, width, height, across, type = "image/png", qu
 		},
 		{ which, width, height, across, type, quality },
 	);
+
+const saveSliceStills = async (app) => {
+	mkdirSync(SLICE_STILLS_OUT, { recursive: true });
+	for (const { name: shape, widths, ...size } of SLICE_STILLS) {
+		for (const across of widths) {
+			const still = await sliceIn(app, { ...size, across, type: "image/webp" });
+			const file = across === widths[0] ? shape : `${shape}-large`;
+			writeFileSync(`${SLICE_STILLS_OUT}${file}.webp`, Buffer.from(still.split(",")[1], "base64"));
+		}
+	}
+};
 
 /** Run in the app's page: an offered print as a data URL, so wide. */
 const printIn = (app, id, width, type) =>
@@ -361,8 +272,7 @@ const saveTile = async (card, id) => {
 /** The card as a file, at the first of these that's small enough, or the last. */
 const savedAt = async (card, tries, file) => {
 	let bytes;
-	for (const { zoom = 1, quality, most } of tries) {
-		await card.evaluate((to) => document.body.style.setProperty("--zoom", to), zoom);
+	for (const { quality, most } of tries) {
 		bytes = await card.screenshot({ type: "jpeg", quality });
 		if (bytes.length <= most) {
 			break;
@@ -382,7 +292,7 @@ try {
 		const { PATTERN_KIND_PAGES } = await import("/src/doc/patternPages.ts");
 		const { patternKindOf } = await import("/src/doc/patterns.ts");
 		const { openingOfKind, ownPreviewOfKind } = await import("/src/editor/kindShowcase.ts");
-		const { PATTERN_EXAMPLES } = await import("/src/editor/patternExamples.ts");
+		const { PATTERN_EXAMPLES, pictureOfExample } = await import("/src/editor/patternExamples.ts");
 		const { shownFromOf } = await import("/src/editor/exampleLinks.ts");
 		return {
 			name: APP_NAME,
@@ -394,6 +304,7 @@ try {
 					slug,
 					word: patternKindOf(kind).name,
 					id: example.id,
+					colors: pictureOfExample(example).settings.colors,
 					focus,
 					at: own ? (own.at ?? 0) : opensAt,
 					scale: own?.scale,
@@ -406,10 +317,7 @@ try {
 		};
 	});
 	const addressed = [
-		"patterns",
-		"overprint",
-		"explore",
-		"slice",
+		...PAGE_CARDS.map(({ id }) => id),
 		...pages.map(({ slug }) => slug),
 		...examples.map(({ id }) => `examples/${id}`),
 	];
@@ -440,70 +348,52 @@ try {
 	}
 	const card = await browser.newPage({ viewport: SIZE });
 	const sizes = [];
-	if (isWanted("patterns", START_PAGE_OUT)) {
-		const large = await app.evaluate(async ({ kind, seed, asOf }) => {
-			const { randomPattern } = await import("/src/doc/patterns.ts");
-			const { docOfPicture, pictureAcross } = await import("/src/editor/patternLink.ts");
-			const { buildDisplayList } = await import("/src/doc/displayList.ts");
-			const { renderToCanvas } = await import("/src/render/drawCanvas.ts");
-			const size = { width: 1920, height: 1080 };
-			const doc = docOfPicture(pictureAcross(randomPattern(seed, kind, asOf), size));
-			return renderToCanvas(buildDisplayList(doc, 0), 1).toDataURL("image/png");
-		}, LARGE_ON_CARD);
-		await card.setContent(startPageCardOf({ app: name, large }));
-		await fitName(card, 360);
-		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, START_PAGE_OUT));
-	}
-	if (isWanted("overprint", OVERPRINT_OUT)) {
-		const still = await printIn(app, "", 900, "image/webp");
-		writeFileSync(OVERPRINT_STILL_OUT, Buffer.from(still.split(",")[1], "base64"));
-		const prints = [];
-		for (const id of PRINTS_ON_CARD) {
-			prints.push(await printIn(app, id, 1050, "image/png"));
+	const pageCard = await browser.newPage({ viewport: SIZE, deviceScaleFactor: PAGE_SCALE });
+	for (const page of PAGE_CARDS) {
+		const file = `${ROOT}public/${page.file}.jpg`;
+		if (!isWanted(page.id, file)) {
+			continue;
 		}
-		await card.setContent(overprintCardOf({ app: name, prints }));
-		await fitName(card, 360);
-		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, OVERPRINT_OUT));
-	}
-	if (isWanted("explore", EXPLORE_OUT)) {
-		await card.setContent(exploreCardOf({ app: name }));
-		await fitName(card, 360);
-		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, EXPLORE_OUT));
-	}
-	if (isWanted("slice", SLICE_OUT)) {
-		mkdirSync(SLICE_STILLS_OUT, { recursive: true });
-		for (const { name: shape, widths, ...size } of SLICE_STILLS) {
-			for (const across of widths) {
-				const still = await sliceIn(app, { ...size, across, type: "image/webp" });
-				const file = across === widths[0] ? shape : `${shape}-large`;
-				writeFileSync(
-					`${SLICE_STILLS_OUT}${file}.webp`,
-					Buffer.from(still.split(",")[1], "base64"),
-				);
-			}
+		if (page.id === "overprint") {
+			const still = await printIn(app, "", 900, "image/webp");
+			writeFileSync(OVERPRINT_STILL_OUT, Buffer.from(still.split(",")[1], "base64"));
+		} else if (page.id === "slice") {
+			await saveSliceStills(app);
 		}
-		const picture = await sliceIn(app, { width: 1200, height: 1000, across: 1512 });
-		await card.setContent(sliceCardOf({ app: name, picture }));
-		await fitName(card, 360);
-		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, SLICE_OUT));
+		const art = `data:image/webp;base64,${readFileSync(`${ART}${page.id}.webp`).toString("base64")}`;
+		await pageCard.setContent(previewCard({ app: name, art, ...page }));
+		await fitCard(pageCard);
+		sizes.push(await savedAt(pageCard, TRIES_OF_PAGE, file));
 	}
-	for (const { slug, word, id, focus, at, scale } of pages) {
+	for (const { slug, word, id, colors, focus, at, scale } of pages) {
 		const file = `${OUT}${slug}.jpg`;
 		if (!isWanted(slug, file)) {
 			continue;
 		}
-		const picture = await drawnIn(app, id, { scale, height: 1260, at });
-		const looks = scale
-			? acrossOf({
-					left: Math.round(600 - focus[0] * EXAMPLE.width * scale),
-					top: Math.round(315 - focus[1] * EXAMPLE.height * scale),
-				})
-			: besideOf(focus[0]);
-		await card.setContent(cardOf({ app: name, word, picture, looks }));
-		await fitName(card);
-		// One across the whole card stays where it was put.
-		const tries = scale ? TRIES.filter(({ zoom }) => zoom === 1) : TRIES;
-		sizes.push(await savedAt(card, tries, file));
+		// As tall as the card, or as large as its own preview says, its focus in the middle of what's
+		// seen of it as far as it still fills that.
+		const shown = scale ?? SIZE.height / EXAMPLE.height;
+		const picture = await drawnIn(app, id, { scale: shown * PAGE_SCALE, at });
+		const [left, top] = [
+			[SIZE.width - ART_LEFT, EXAMPLE.width, focus[0]],
+			[SIZE.height, EXAMPLE.height, focus[1]],
+		].map(([room, size, middle]) =>
+			Math.round(Math.min(0, Math.max(room - size * shown, room / 2 - middle * size * shown))),
+		);
+		const style = `left: ${left}px; top: ${top}px; width: ${EXAMPLE.width * shown}px`;
+		await pageCard.setContent(
+			previewCard({
+				app: name,
+				within: "Patterns",
+				word,
+				line: "Free vector<br>pattern generator",
+				picture,
+				style,
+				...cardColorsOf(colors),
+			}),
+		);
+		await fitCard(pageCard);
+		sizes.push(await savedAt(pageCard, TRIES_OF_KIND, file));
 	}
 	for (const { id, name: title, at, focus } of examples) {
 		const file = `${EXAMPLES_OUT}${id}.jpg`;

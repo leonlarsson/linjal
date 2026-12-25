@@ -35,7 +35,11 @@ export const Route = createFileRoute("/patterns_/$kind")({
 				title: `${word} pattern generator`,
 				description: `${description} Free, saved as PNG or SVG.`,
 				path: addressOfKind(kind),
-				image: { path: previewOfKind(kind), alt: `${word} pattern generator, ${APP_NAME}` },
+				image: {
+					path: previewOfKind(kind),
+					alt: `${word} pattern generator, ${APP_NAME}`,
+					isLarge: true,
+				},
 			}),
 			// A pattern after the # is for the generator, which these addresses once were.
 			scripts: [{ children: PATTERN_ARRIVAL_SCRIPT }],

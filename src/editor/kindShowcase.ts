@@ -51,7 +51,7 @@ const namedExamplesOf = (kind: TPatternKind): IShownExample[] =>
 /** What's large at the top of a kind's page, which its link's preview shows too unless it has its own. */
 export const openingOfKind = (kind: TPatternKind): IShownExample => namedExamplesOf(kind)[0];
 
-/** What's laid across the preview of a link to a kind's page, or null where it shows the opening. */
+/** What the preview of a link to a kind's page has of its own, or null where it shows the opening. */
 export const ownPreviewOfKind = (
 	kind: TPatternKind,
 ): (Omit<IPagePreview, "id"> & { example: IPatternExample }) | null => {

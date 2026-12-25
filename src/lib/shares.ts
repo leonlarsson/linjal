@@ -7,7 +7,7 @@
  */
 
 import { APP_NAME } from "./app";
-import { PATTERNS_PREVIEW_IMAGE, pageHead } from "./head";
+import { EDITOR_PREVIEW_IMAGE, type IPreviewImage, PATTERNS_PREVIEW_IMAGE, pageHead } from "./head";
 
 export type TShareKind = "document" | "pattern";
 
@@ -75,23 +75,22 @@ export const isShareId = (kind: TShareKind, id: string) =>
 export const EXPIRES_HEADER = "X-Share-Expires";
 
 /** What a link preview says of each kind, whatever its name. */
-const LINK_WORDS: Record<
-	TShareKind,
-	{ what: string; description: string; image?: { path: string; alt: string } }
-> = {
-	document: {
-		what: "document",
-		description:
-			"A document shared by link, made in the editor for line, spline and dot art. Open it to look at it and export it, or edit a copy.",
-	},
-	pattern: {
-		what: "pattern",
-		// The patterns page's card, not the editor's: it opens on the patterns page.
-		image: PATTERNS_PREVIEW_IMAGE,
-		description:
-			"A pattern shared by link, made with the pattern generator. Open it to look at it and export it as PNG or SVG, or edit a copy.",
-	},
-};
+const LINK_WORDS: Record<TShareKind, { what: string; description: string; image: IPreviewImage }> =
+	{
+		document: {
+			what: "document",
+			image: EDITOR_PREVIEW_IMAGE,
+			description:
+				"A document shared by link, made in the editor for line, spline and dot art. Open it to look at it and export it, or edit a copy.",
+		},
+		pattern: {
+			what: "pattern",
+			// The patterns page's card, not the editor's: it opens on the patterns page.
+			image: PATTERNS_PREVIEW_IMAGE,
+			description:
+				"A pattern shared by link, made with the pattern generator. Open it to look at it and export it as PNG or SVG, or edit a copy.",
+		},
+	};
 
 /**
  * A share link's page head: "A pattern shared on Linjal", what it is, and never indexed. It names

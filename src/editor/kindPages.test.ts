@@ -102,8 +102,9 @@ describe("the page of each kind", () => {
 		expect(readdirSync("public/og-patterns").sort()).toEqual(
 			PAGES.map(({ slug }) => `${slug}.jpg`).sort(),
 		);
+		// What a chat app still shows: WhatsApp leaves out a larger one.
 		for (const { kind } of PAGES) {
-			expect(statSync(fileOf(kind)).size, fileOf(kind)).toBeLessThan(90_000);
+			expect(statSync(fileOf(kind)).size, fileOf(kind)).toBeLessThan(600_000);
 		}
 	});
 

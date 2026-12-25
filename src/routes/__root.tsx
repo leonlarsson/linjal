@@ -10,9 +10,9 @@ import {
 	APP_DESCRIPTION,
 	APP_KEYWORDS,
 	APP_NAME,
-	APP_TAGLINE_OUTSIDE,
 	APP_URL,
 } from "#/lib/app";
+import { APP_PREVIEW_IMAGE, previewMeta } from "#/lib/head";
 import { useIsPageToRead, WithoutScripts } from "#/ui/WithoutScripts";
 
 import appCss from "../styles.css?url";
@@ -43,12 +43,8 @@ export const Route = createRootRoute({
 			{ property: "og:site_name", content: APP_NAME },
 			{ property: "og:title", content: APP_NAME },
 			{ property: "og:description", content: APP_DESCRIPTION },
-			{ property: "og:image", content: `${APP_URL}/og.png` },
-			{ property: "og:image:width", content: "1200" },
-			{ property: "og:image:height", content: "630" },
-			{ property: "og:image:alt", content: `${APP_NAME}. ${APP_TAGLINE_OUTSIDE}` },
+			...previewMeta(APP_PREVIEW_IMAGE),
 			{ name: "twitter:card", content: "summary_large_image" },
-			{ name: "twitter:image", content: `${APP_URL}/og.png` },
 			{
 				"script:ld+json": {
 					"@context": "https://schema.org",

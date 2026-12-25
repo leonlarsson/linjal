@@ -2877,7 +2877,8 @@ test("each page says what it is to search engines and link previews", async ({ p
 	expect(html.match(/<meta name="description"/g)).toHaveLength(1);
 
 	for (const path of [
-		"/og.png",
+		"/og.jpg",
+		"/og-editor.jpg",
 		"/og-patterns.jpg",
 		"/robots.txt",
 		"/sitemap.xml",
