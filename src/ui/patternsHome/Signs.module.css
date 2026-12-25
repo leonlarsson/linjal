@@ -54,10 +54,10 @@
 	top: -14%;
 	right: -14px;
 	height: 128%;
+	overflow: visible;
 }
 
 .sign circle,
-.sign rect,
 .sign path {
 	transform-box: view-box;
 	transform-origin: 50% 50%;
@@ -68,57 +68,30 @@
 	mix-blend-mode: multiply;
 }
 
-.sign circle {
+/* Inks over each other. */
+.sign[data-sign="overprint"] circle {
 	mix-blend-mode: multiply;
 	fill: var(--ground);
 }
 
-.sign circle:nth-child(1) {
+.sign[data-sign="overprint"] circle:nth-child(1) {
 	fill: var(--sign-two);
 }
 
-.sign circle:nth-child(3) {
+.sign[data-sign="overprint"] circle:nth-child(3) {
 	fill: var(--sign-three);
 }
 
-a.mode:is(:hover, :focus-visible) .sign circle:nth-child(1) {
+a.mode:is(:hover, :focus-visible) .sign[data-sign="overprint"] circle:nth-child(1) {
 	transform: translate(16px, 20px);
 }
 
-a.mode:is(:hover, :focus-visible) .sign circle:nth-child(2) {
+a.mode:is(:hover, :focus-visible) .sign[data-sign="overprint"] circle:nth-child(2) {
 	transform: translate(-24px, 8px);
 }
 
-a.mode:is(:hover, :focus-visible) .sign circle:nth-child(3) {
+a.mode:is(:hover, :focus-visible) .sign[data-sign="overprint"] circle:nth-child(3) {
 	transform: translate(4px, -26px);
-}
-
-.sign rect {
-	fill: var(--sign-dark);
-}
-
-.sign rect:nth-child(1) {
-	fill: var(--sign-frame);
-}
-
-.sign rect:nth-child(2) {
-	fill: var(--ground);
-}
-
-.sign rect:nth-child(3) {
-	fill: var(--sign-one);
-}
-
-.sign rect:nth-child(4) {
-	fill: var(--sign-three);
-}
-
-.sign rect:nth-child(5) {
-	fill: var(--sign-dark);
-}
-
-a.mode:is(:hover, :focus-visible) .sign rect {
-	transform: scale(1.5);
 }
 
 .sign path {
@@ -129,11 +102,20 @@ a.mode:is(:hover, :focus-visible) .sign rect {
 	fill: var(--on-sign-three);
 }
 
-a.mode:is(:hover, :focus-visible) .sign path:nth-child(1) {
+/* A compass's star, lit from one side. */
+.sign[data-sign="explore"] path:nth-child(2) {
+	fill: var(--on-sign-two);
+}
+
+a.mode:is(:hover, :focus-visible) .sign[data-sign="explore"] path {
+	transform: rotate(54deg);
+}
+
+a.mode:is(:hover, :focus-visible) .sign[data-sign="slice"] path:nth-child(1) {
 	transform: translate(-16px, 12px);
 }
 
-a.mode:is(:hover, :focus-visible) .sign path:nth-child(2) {
+a.mode:is(:hover, :focus-visible) .sign[data-sign="slice"] path:nth-child(2) {
 	transform: translate(16px, -12px);
 }
 
@@ -230,7 +212,7 @@ a.mode:is(:hover, :focus-visible) .sign path:nth-child(2) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.sign :is(circle, rect, path) {
+	.sign :is(circle, path) {
 		transition: none;
 	}
 }

@@ -21,15 +21,9 @@ const SIGNS = {
 	),
 	explore: (
 		<>
-			<rect x="9" y="5" width="190" height="190" />
+			<path d="M100 100 L136.5 -12.2 L128.5 85.5 Z M100 100 L212.2 136.5 L114.5 128.5 Z M100 100 L63.5 212.2 L71.5 114.5 Z M100 100 L-12.2 63.5 L85.5 71.5 Z" />
 
-			<rect x="37" y="33" width="134" height="134" />
-
-			<rect x="60" y="56" width="88" height="88" />
-
-			<rect x="78" y="74" width="52" height="52" />
-
-			<rect x="91" y="87" width="26" height="26" />
+			<path d="M100 100 L136.5 -12.2 L85.5 71.5 Z M100 100 L212.2 136.5 L128.5 85.5 Z M100 100 L63.5 212.2 L114.5 128.5 Z M100 100 L-12.2 63.5 L71.5 114.5 Z" />
 		</>
 	),
 	slice: (
@@ -115,8 +109,6 @@ export const signsPaint = (colors: string[], wall: string): Record<string, strin
 	}
 	const [first = light, second = darkOrLight(dark, (one) => isApart(one, [wall, first]))] = found;
 	const third = found[2] ?? first;
-	// The signs beside it are the second and the third: its outermost square is in neither's color.
-	const frame = darkOrLight(dark, (one) => isApart(one, [second, third]));
 	const wordsOn = (block: string) => inkOn(block, [dark, light], WORDS_LEAST);
 	return {
 		"--sign-one": first,
@@ -125,7 +117,5 @@ export const signsPaint = (colors: string[], wall: string): Record<string, strin
 		"--on-sign-one": wordsOn(first),
 		"--on-sign-two": wordsOn(second),
 		"--on-sign-three": wordsOn(third),
-		"--sign-dark": dark,
-		"--sign-frame": frame,
 	};
 };
