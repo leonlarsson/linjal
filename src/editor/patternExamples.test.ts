@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { STILL, settingsAt, withDuration } from "#/doc/patternMotion";
+import { STILL, settingsAt, withDuration, withPatternsAt } from "#/doc/patternMotion";
 import { paintPixelLand } from "#/doc/patternPixelLand";
 import { DEFAULT_PATTERN, makePattern, PATTERN_FAMILIES, PATTERN_KINDS } from "#/doc/patterns";
 import { freshTopologyOf } from "#/doc/topology";
@@ -20,7 +20,7 @@ import {
 	PATTERN_EXAMPLES,
 	rowOfExamples,
 } from "./patternExamples";
-import { DEFAULT_GRID, patternFromLink } from "./patternLink";
+import { DEFAULT_GRID, docOfPicture, patternFromLink } from "./patternLink";
 
 const FOLDER = "examples/patterns";
 const FALLBACK = { settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, width: 1920, height: 1080 };
@@ -170,6 +170,39 @@ describe("the moving pattern examples", () => {
 
 	// A ray's outline can touch itself where it meets the box's edge, for a frame: found by looking
 	// at every one, these are where a ray lost its color, or would by leaving the touch out.
+	it.each(MOVING_EXAMPLES.map((one) => one.id))(
+		"%s has the same shapes under the same ids all the way, so what's selected stays so",
+		{ timeout: 60_000 },
+		(name) => {
+			const picture = pictureOf(name);
+			const doc = docOfPicture({ ...(picture ?? FALLBACK), width: 480, height: 270 });
+			const idsAt = (share: number, of = doc) => {
+				const { shapes, groups } = withPatternsAt(of, share * doc.animation.duration);
+				const ids = shapes.map((shape) => shape.id);
+				expect(new Set(ids).size).toBe(ids.length);
+				expect(groups.map((group) => group.id)).toEqual(doc.groups.map((group) => group.id));
+				const byName = new Map<string, string[]>();
+				for (const shape of shapes) {
+					byName.set(shape.name, [...(byName.get(shape.name) ?? []), shape.id]);
+				}
+				return byName;
+			};
+			const moments = [0, 0.17, 0.31, 0.5, 0.68, 0.93].map((share) => idsAt(share));
+			for (const one of moments) {
+				for (const other of moments) {
+					for (const [key, ids] of one) {
+						const now = other.get(key) ?? [];
+						if (now.length === ids.length) {
+							expect(now, key).toEqual(ids);
+						}
+					}
+				}
+			}
+			// Another time, and in a worker, they're made anew.
+			expect(idsAt(0.31, structuredClone(doc))).toEqual(moments[2]);
+		},
+	);
+
 	it("vortex keeps every ray's color, on the frames where one touches itself at the edge", () => {
 		const vortex = PATTERN_EXAMPLES.find((one) => one.id === "vortex");
 		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };

@@ -16,7 +16,7 @@ import {
 } from "#/lib/math";
 
 import { finishSettingName } from "./finishSettings";
-import { isSameUnfinished, withFinishSheet } from "./finishSheet";
+import { finishIdOf, isSameUnfinished, withFinishSheet } from "./finishSheet";
 import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShapeOf, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
@@ -39,6 +39,7 @@ import {
 	withGuillocheStyle,
 } from "./patternGuillocheLook";
 import { heatmapIn } from "./patternHeat";
+import { newIdsIn, pairedPlaces } from "./patternIds";
 import { withLandStyle } from "./patternLandforms";
 import {
 	archesIn,
@@ -3687,6 +3688,7 @@ const withFinishesRemade = (
 	const { shapes } = withFinishSheet({ shapes: under, groups: [group] }, options);
 	const sheets = shapes.slice(under.length).map((sheet) => ({
 		...sheet,
+		id: before?.id ?? sheet.id,
 		transform: carried ? transformCarried(carried, sheet.origin) : sheet.transform,
 		isHidden,
 		isLocked: before?.isLocked ?? sheet.isLocked,
@@ -3729,12 +3731,55 @@ export const hiddenOfPattern = (doc: TShapesAndGroups, group: TGroup): "none" | 
 	return size === 0 ? "none" : shapes.every((shape) => shape.isHidden) ? "all" : "some";
 };
 
+const hasOtherColors = (before: TPatternOptions, now: TPatternOptions) =>
+	before.colorOffset !== now.colorOffset || before.colors.join() !== now.colors.join();
+
+/** For each shape just made, the place of the old one it is now, or null for one that's new. */
+const placesTaken = (
+	old: TShape[],
+	fresh: TShape[],
+	before: TPatternOptions | null,
+	now: TPatternOptions,
+): (number | null)[] => {
+	const places = pairedPlaces(old, fresh, !before || hasOtherColors(before, now));
+	// The sheet its finishes are on comes last, and says nothing of how many the rest are.
+	const countOf = (shapes: TShape[]) => shapes.filter((shape) => !shape.finish).length;
+	const isSameStyle = before?.kind === now.kind && before.variant === now.variant;
+	if (isSameStyle || countOf(old) !== countOf(fresh)) {
+		return places;
+	}
+	// Another kind has other names, and one that's as many shapes takes the old one's all the same.
+	const taken = new Set(places);
+	return places.map((place, i) => place ?? (i < old.length && !taken.has(i) ? i : null));
+};
+
+/** The ids a pattern's groups go by in a document, by the ids they were just made with. */
+const pairedInner = (
+	doc: TShapesAndGroups,
+	groupId: string,
+	innerIds: Set<string>,
+	{ groups: [top, ...fresh] }: IPatternMade,
+): Map<string, string> => {
+	const left = doc.groups.filter((one) => innerIds.has(one.id));
+	const idOf = newIdsIn(
+		groupId,
+		doc.groups.map((one) => one.id),
+	);
+	const ids = new Map([[top.id, groupId]]);
+	for (const { id, name } of fresh) {
+		const at = left.findIndex((one) => one.name === name);
+		const [kept] = at < 0 ? [] : left.splice(at, 1);
+		ids.set(id, idOf(name, kept?.id ?? null));
+	}
+	return ids;
+};
+
 /**
  * A document with a pattern's group made again from other settings: everything in it but a
  * clipped group's mask is replaced, where it was, moved, turned and resized as it was, and
- * hidden or locked if it was. A mesh keeps its shape's id and its facets' lights, so what
- * lights it and what's keyframed on it carry over. `shown` is how much of one that repeats is
- * made, as for `makePattern()`.
+ * hidden or locked if it was. What takes a shape's place keeps its id and its facets' lights, so
+ * what lights it, what's keyframed on it and what's selected carry over, though others come or go
+ * (`pairedPlaces()`). `shown` is how much of one that repeats is made, as for `makePattern()`.
  */
 export const withPatternRemade = (
 	doc: TShapesAndGroups,
@@ -3769,27 +3814,32 @@ export const withPatternRemade = (
 		}
 	}
 	const gone = new Set(old.map((shape) => shape.id));
-	// The sheet its finishes are on comes last, and says nothing of how many the rest are.
-	const countOf = (shapes: TShape[]) => shapes.filter((shape) => !shape.finish).length;
-	const isAsMany = countOf(old) === countOf(made.shapes);
+	const places = placesTaken(old, made.shapes, group.pattern, options);
+	const idOf = newIdsIn(
+		groupId,
+		doc.shapes.map((shape) => shape.id),
+	);
+	// The groups inside it stay the ones they are as well, so one that's stepped into still is.
+	const inner = pairedInner(doc, groupId, innerIds, made);
 	const isAllHidden = Boolean(done?.hidden.size) && old.every((shape) => shape.isHidden);
 	const isLocked = old.length > 0 && old.every((shape) => shape.isLocked);
 	const hidden = new Set<number>();
 	const fresh = made.shapes.map((shape, i) => {
-		const before = isAsMany ? old.at(i) : undefined;
+		const place = places[i];
+		const before = place === null ? undefined : old[place];
 		const lit =
 			before && shape.facets.enabled && before.facets.enabled
 				? { ...shape.facets, lightIds: before.facets.lightIds, lightTint: before.facets.lightTint }
 				: shape.facets;
-		const ownGroupId = shape.groupId === madeTop.id ? groupId : shape.groupId;
+		const ownGroupId = shape.groupId && (inner.get(shape.groupId) ?? shape.groupId);
 		const same = before?.name === shape.name ? before : undefined;
-		const wasHidden = isAllHidden || (same !== undefined && done?.hidden.has(i));
+		const wasHidden = isAllHidden || (same !== undefined && done?.hidden.has(place as number));
 		if (wasHidden) {
 			hidden.add(i);
 		}
 		return {
 			...shape,
-			id: before?.id ?? shape.id,
+			id: shape.finish ? (before?.id ?? finishIdOf(groupId)) : idOf(shape.name, before?.id ?? null),
 			groupId: ownGroupId,
 			facets: lit,
 			transform: carried ? transformCarried(carried, shape.origin) : shape.transform,
@@ -3811,9 +3861,11 @@ export const withPatternRemade = (
 				.map((one) =>
 					one.id === groupId ? { ...one, name: madeTop.name, pattern: options } : one,
 				),
-			...madeInner.map((one) =>
-				one.parentId === madeTop.id ? { ...one, parentId: groupId } : one,
-			),
+			...madeInner.map((one) => ({
+				...one,
+				id: inner.get(one.id) ?? one.id,
+				parentId: one.parentId && (inner.get(one.parentId) ?? one.parentId),
+			})),
 		],
 	};
 };
