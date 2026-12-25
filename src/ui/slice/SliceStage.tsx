@@ -284,16 +284,21 @@ export const SliceStage = ({
 		() => new Map(slice.pieces.map(({ id }) => [id, nextIn(slice, id, seed, chosen)])),
 		[slice, seed, chosen],
 	);
-	const largest = placed.pieces.reduce((one, other) =>
-		areaOf(other.outline) > areaOf(one.outline) ? other : one,
+	/** The largest first, as a phone may not have room for a picture of each. */
+	const bySize = useMemo(
+		() =>
+			placed.pieces
+				.map((one) => ({ ...one, area: areaOf(one.outline) }))
+				.sort((one, other) => other.area - one.area),
+		[placed],
 	);
-	const likeliest = nexts.has(pieceUnder ?? "") ? (pieceUnder as string) : largest.piece.id;
+	const likeliest = nexts.has(pieceUnder ?? "") ? (pieceUnder as string) : bySize[0].piece.id;
 	const shownScale = zoom * sharpness;
 	useEffect(() => {
 		ask();
 		wantPictures(
 			"shown",
-			placed.pieces
+			bySize
 				.filter(({ outline }) => outline.length > 2)
 				.map(({ piece, laid }) => ({ piece, scale: laid.scale * shownScale })),
 		);
@@ -303,17 +308,17 @@ export const SliceStage = ({
 			wantPictures("later", []);
 			return;
 		}
-		const others = [...nexts].filter(([id]) => id !== likeliest);
-		wantPictures("next", [
-			{ piece: next, scale: (shownScale * short) / FRAME_SIDE },
-			...others.map(([, piece]) => ({ piece })),
-		]);
+		const others = bySize.flatMap(({ piece: { id } }) => {
+			const other = id === likeliest ? undefined : nexts.get(id);
+			return other ? [{ piece: other }] : [];
+		});
+		wantPictures("next", [{ piece: next, scale: (shownScale * short) / FRAME_SIDE }, ...others]);
 		const after = { ...slice, pieces: [...slice.pieces, { ...next, id: LATER_ID }] };
 		wantPictures(
 			"later",
 			[likeliest, LATER_ID].map((id) => ({ piece: nextIn(after, id, seedAfter) })),
 		);
-	}, [slice, placed, nexts, likeliest, seedAfter, shownScale, short, isFull]);
+	}, [slice, bySize, nexts, likeliest, seedAfter, shownScale, short, isFull]);
 
 	/** The piece a stroke began in, whose other side is what opens however far it goes on. */
 	const beganIn = useRef<string | null>(null);

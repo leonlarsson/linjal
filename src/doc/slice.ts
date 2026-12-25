@@ -36,7 +36,7 @@ import {
 
 /** The most pieces a picture can hold; the page stops at `PIECES_OFFERED`. */
 export const MOST_PIECES = 40;
-export const PIECES_OFFERED = 9;
+export const PIECES_OFFERED = 16;
 
 /**
  * The least of the picture a piece may be, how narrow beside the picture's shorter side, and how

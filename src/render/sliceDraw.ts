@@ -39,6 +39,8 @@ const FINEST_ON_SMALL = 1600;
 /** How much of memory the pictures may take, in pixels of four bytes. */
 const MOST_PIXELS = 48e6;
 const MOST_PIXELS_ON_SMALL = 16e6;
+/** On a phone, pieces past this many have a fine picture, and what a cut in them opens, only where there's room. */
+const ALWAYS_ON_SMALL = 9;
 /** A tile's picture, and how many of them are kept. */
 const THUMB_WIDTH = 320;
 const THUMB_WIDTH_ON_SMALL = 240;
@@ -131,16 +133,20 @@ const fineFor = (wanted: number) => {
 /** All that's asked for, the first first, with fine ones only as far as there's room for them. */
 const wishesNow = () => {
 	const wishes = new Map<string, IWish & { source: TSource }>();
-	let left = isSmallDevice() ? MOST_PIXELS_ON_SMALL : MOST_PIXELS;
+	const isSmall = isSmallDevice();
+	let left = isSmall ? MOST_PIXELS_ON_SMALL : MOST_PIXELS;
 	for (const source of SOURCES) {
-		for (const wish of kept.wishes.get(source) ?? []) {
+		for (const [at, wish] of (kept.wishes.get(source) ?? []).entries()) {
 			const { width, height } = wish.piece.patternSize;
 			const known = wishes.get(wish.key);
 			const pixels = (wish.fine * wish.fine * height) / width;
-			const fine = source === "shown" || pixels <= left ? wish.fine : 0;
-			if (!known) {
-				left -= (coarseWidth() ** 2 * height) / width;
+			const coarse = known ? 0 : (coarseWidth() ** 2 * height) / width;
+			const isExtra = isSmall && at >= ALWAYS_ON_SMALL;
+			if (isExtra && source !== "shown" && coarse > left) {
+				continue;
 			}
+			const fine = (source === "shown" && !isExtra) || pixels <= left ? wish.fine : 0;
+			left -= coarse;
 			if (fine > (known?.fine ?? 0)) {
 				left -= pixels;
 			}
