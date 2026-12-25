@@ -32,9 +32,12 @@ type TScreen = Extract<TFinish, { kind: "screen" }>;
 /** The most strokes there are, lit or not: finer than that, rows are taken larger. */
 const MOST_STROKES = 60_000;
 /** How many places the picture is read at for each row, down and as far across: fewer in fine rows. */
-const placesIn = (rows: number) => clamp(Math.round(240 / rows), 2, 4);
-/** How much a row shows what stands out in it, and not only how light it is all together. */
-const FINE_SEEN = 0.7;
+const placesIn = (rows: number) => clamp(Math.round(240 / rows), 3, 4);
+/**
+ * How much a row shows what stands out in it, and not only what it is all together: a line that's a
+ * quarter of a row high shows at nearly half its strength.
+ */
+const FINE_SEEN = 0.9;
 /** How many steps of brightness its strokes come in. */
 const STEPS = 20;
 
@@ -156,6 +159,49 @@ const halosOf = (
 
 const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
+/** The color a row has at one of its places, from those under each other in it, `step` apart. */
+const colorOfRow = (seen: ArrayLike<number>, from: number, step: number, places: number) => {
+	const mean = [0, 0, 0];
+	for (let place = 0; place < places; place++) {
+		for (let k = 0; k < 3; k++) {
+			mean[k] += seen[from + place * step + k] / places;
+		}
+	}
+	let far = 0;
+	let odd = from;
+	for (let place = 0; place < places; place++) {
+		const i = from + place * step;
+		const away = lightIn(
+			(seen[i] - mean[0]) ** 2,
+			(seen[i + 1] - mean[1]) ** 2,
+			(seen[i + 2] - mean[2]) ** 2,
+		);
+		if (away > far + 1e-9) {
+			[far, odd] = [away, i];
+		}
+	}
+	if (far < 1e-6) {
+		return mean;
+	}
+	// A hairline is a small part of a row and would be gone from its average, so what's unlike the
+	// rest counts for more; but where half is one color and half another, neither stands out. All
+	// three colors are taken from the same place, or gray would come out in colors.
+	const ways = [0, 1, 2].map((k) => seen[odd + k] - mean[k]);
+	let least = 0;
+	for (let place = 0; place < places; place++) {
+		const i = from + place * step;
+		const along = lightIn(
+			(seen[i] - mean[0]) * ways[0],
+			(seen[i + 1] - mean[1]) * ways[1],
+			(seen[i + 2] - mean[2]) * ways[2],
+		);
+		least = Math.min(least, along);
+	}
+	const stands = Math.max((far + least) / (far - least), 0);
+	const share = Math.min(FINE_SEEN * stands, 1);
+	return mean.map((value, k) => value + ways[k] * share);
+};
+
 export const screened = (
 	groups: IDrawGroup[],
 	finish: TScreen,
@@ -189,26 +235,14 @@ export const screened = (
 		ground: sheet.ground ?? finish.screenColor,
 	});
 	const channels = channelsOf(finish);
-	const light: TScreenLight = channels.map((shown) => {
-		const values = new Float32Array(pixels * rows);
-		for (let at = 0; at < values.length; at++) {
-			const from = (Math.floor(at / pixels) * places * pixels + (at % pixels)) * 4;
-			let sum = 0;
-			let [least, most] = [1, 0];
-			for (let place = 0; place < places; place++) {
-				const i = from + place * pixels * 4;
-				const lit = shown(seen[i], seen[i + 1], seen[i + 2]);
-				sum += lit;
-				least = Math.min(least, lit);
-				most = Math.max(most, lit);
-			}
-			const mean = sum / places;
-			// A hairline is a small part of a row and would be gone from its average.
-			const stands = most - mean > mean - least ? most : least;
-			values[at] = lerp(mean, stands, FINE_SEEN);
+	const light: TScreenLight = channels.map(() => new Float32Array(pixels * rows));
+	for (let at = 0; at < pixels * rows; at++) {
+		const from = (Math.floor(at / pixels) * places * pixels + (at % pixels)) * 4;
+		const shown = colorOfRow(seen, from, pixels * 4, places);
+		for (let i = 0; i < channels.length; i++) {
+			light[i][at] = channels[i](shown[0], shown[1], shown[2]);
 		}
-		return values;
-	});
+	}
 	const look: IStrokeLook = {
 		cell: cellWidth,
 		stagger: stagger / 2,

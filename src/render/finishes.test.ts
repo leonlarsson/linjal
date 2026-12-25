@@ -131,11 +131,11 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		"5e037244ca3ae415",
 		{ kind: "dots", colors: PALE },
 	],
-	["screen", { kind: "screen" }, "1cfa67f71bbdf675"],
+	["screen", { kind: "screen" }, "dd62676ab15f132b"],
 	[
 		"screen of one color",
 		{ kind: "screen", tube: "mono", size: 12, stagger: 1 },
-		"a82106a9bd347fa7",
+		"c9db767a41994295",
 	],
 	[
 		"screen of strokes given by hand",
@@ -146,12 +146,12 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 				{ id: "s2", color: "#3d8aff", x: 0.7, drop: 0.3, strength: 0.6 },
 			],
 		},
-		"da05e924fc932055",
+		"22b2ccfd05d3b45a",
 	],
 	[
 		"screen of cells on dark paper",
 		{ kind: "screen" },
-		"045b50ce81064ed8",
+		"fda965ff15c00054",
 		{ kind: "squares", colors: DARK },
 	],
 	["glow over a pale picture", { kind: "glow" }, "97b8adbad315a7c8", { colors: PALE }],
@@ -491,6 +491,46 @@ describe("finishes", () => {
 			// Each has at most three layers.
 			expect(marks).toBeLessThan(200_000);
 		}
+	});
+
+	test("evenly lined gray stays gray on a screen, and in one tone", () => {
+		const box = { minX: 0, minY: 0, maxX: 480, maxY: 270 };
+		const sheet: IFinishSheet = {
+			id: "sheet",
+			box,
+			unit: 1,
+			matrix: IDENTITY,
+			colors: [],
+			ground: "#303030",
+			layers: [],
+		};
+		// As wide as what's between them, and they never fall in the rows alike.
+		const lines = Array.from({ length: 41 }, (_, i) =>
+			filled(rectPath(0, i * 6.7, 480, 3.35), "#d0d0d0"),
+		);
+		const made = withFinishes(
+			[laid(sheet, "lines", lines)],
+			[finishOf("screen", { fringeDrop: 0 })],
+			sheet,
+		);
+		const strokes = made.find(({ shapeId }) => shapeId.endsWith("-strokes"));
+		// How many strokes there are of each width, in each of the three colors.
+		const counts = new Map<number, number[]>();
+		for (const { path } of strokes?.items ?? []) {
+			const [mark] = path;
+			if (mark[0] === "D") {
+				const inside = Array.from(mark[3]).filter((x, i) => i % 2 === 0 && x > 20 && x < 460);
+				if (inside.length > 0) {
+					counts.set(mark[2], [...(counts.get(mark[2]) ?? []), inside.length]);
+				}
+			}
+		}
+		for (const ofEach of counts.values()) {
+			expect(new Set(ofEach).size).toBe(1);
+			expect(ofEach.length).toBe(3);
+		}
+		const wide = [...counts.keys()];
+		expect(Math.max(...wide) / Math.min(...wide)).toBeLessThan(1.35);
 	});
 
 	test("a screen's halos are one layer of light, on a dark glass and on a light one", () => {
