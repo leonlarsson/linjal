@@ -58,3 +58,20 @@ export const pairTable = () => {
 		},
 	};
 };
+
+/**
+ * Keeps what was last made, by what it was made from, so that what stands still in a picture that
+ * moves is made once. Of more than `most` the one that's gone unasked longest is let go of.
+ */
+export const keptByKey = <T>(most: number) => {
+	const kept = new Map<string, T>();
+	return (key: string, make: () => T): T => {
+		const known = kept.has(key) ? (kept.get(key) as T) : make();
+		kept.delete(key);
+		kept.set(key, known);
+		if (kept.size > most) {
+			kept.delete(kept.keys().next().value as string);
+		}
+		return known;
+	};
+};

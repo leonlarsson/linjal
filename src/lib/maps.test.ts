@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pairTable } from "./maps";
+import { keptByKey, pairTable } from "./maps";
 
 describe("pairTable", () => {
 	it("keeps a number for each pair, in the order it's written, as it grows", () => {
@@ -16,5 +16,30 @@ describe("pairTable", () => {
 				expect(table.get(a, b)).toBe(kept.get(`${a} ${b}`) ?? -1);
 			}
 		}
+	});
+});
+
+describe("keptByKey", () => {
+	it("makes each once, and lets go of the one that's gone unasked longest", () => {
+		const kept = keptByKey<string>(2);
+		const made: string[] = [];
+		const ask = (key: string) =>
+			kept(key, () => {
+				made.push(key);
+				return key.toUpperCase();
+			});
+		expect(["a", "b", "a", "c", "a", "b"].map(ask)).toEqual(["A", "B", "A", "C", "A", "B"]);
+		expect(made).toEqual(["a", "b", "c", "b"]);
+	});
+
+	it("keeps nothing as something too", () => {
+		const kept = keptByKey<null>(1);
+		let made = 0;
+		const make = () => {
+			made++;
+			return null;
+		};
+		expect([kept("a", make), kept("a", make)]).toEqual([null, null]);
+		expect(made).toBe(1);
 	});
 });
