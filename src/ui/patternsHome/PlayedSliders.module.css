@@ -1,0 +1,70 @@
+/* At the print's top, on the wall between it and the words. */
+.sliders {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	grid-row: 1;
+	grid-column: 1;
+	gap: 10px;
+	align-self: start;
+	justify-self: end;
+	padding: 14px 18px;
+	background: var(--ground);
+	font-size: 14px;
+	font-weight: 500;
+}
+
+.sliders:not(:focus-within) {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.slider {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+}
+
+.slider input {
+	width: 140px;
+	accent-color: var(--ink);
+}
+
+.slider input:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 5px;
+}
+
+/* In the words' place, where there's no wall between or over them. */
+@media (max-width: 1000px), (max-height: 880px) {
+	:global(section):has(> .sliders:focus-within) :is(h1, h1 + p) {
+		visibility: hidden;
+	}
+}
+
+@media (max-width: 1000px) and (orientation: portrait) {
+	.sliders {
+		grid-row: 2;
+		justify-self: stretch;
+	}
+}
+
+@media (max-width: 760px) {
+	.sliders {
+		position: absolute;
+		top: calc(var(--print-height) + 42px);
+		right: 0;
+		left: 0;
+	}
+}
+
+/* A phone on its side. */
+@media (orientation: landscape) and (max-height: 500px) {
+	.sliders {
+		position: relative;
+		inset: auto;
+		grid-column: 2;
+		justify-self: stretch;
+	}
+}

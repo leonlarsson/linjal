@@ -222,6 +222,7 @@ import {
 	type TPatternSettingsMode,
 } from "#/editor/patterns";
 import { mixColors } from "#/lib/color";
+import { matchesFilter } from "#/lib/matchesFilter";
 import { round } from "#/lib/math";
 import { drawKindSoon } from "#/render/drawKindSoon";
 
@@ -243,7 +244,6 @@ import {
 	MenuItem,
 	MenuPopup,
 	MenuTrigger,
-	matchesFilter,
 	OwnedFields,
 	PanelFilter,
 	PictureTile,

@@ -1570,13 +1570,6 @@ const OwnPatternPage = () => {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		}
 	}, [picture]);
-	// All the examples are opened once (`PatternExamples`), not each time the page is loaded again.
-	useEffect(() => {
-		if (window.history.state?.opensExamples) {
-			const { opensExamples: _done, ...state } = window.history.state;
-			window.history.replaceState(state, "", window.location.pathname);
-		}
-	}, []);
 	const kindInHand = kindOfPicture(picture);
 	const kindName = kindInHand && patternKindOf(kindInHand).name;
 	// An example just as it came has a page of its own.

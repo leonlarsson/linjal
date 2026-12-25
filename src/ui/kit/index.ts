@@ -72,7 +72,6 @@ export { MenuBar, MenuBarMenu } from "./MenuBar";
 export { dialogInFront, useDialogInFront } from "./openDialogs";
 export {
 	FoldedFieldsContext,
-	matchesFilter,
 	PanelFilter,
 	useFieldFilter,
 	usePanelFilter,

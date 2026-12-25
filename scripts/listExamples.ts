@@ -5,7 +5,7 @@ import { nameOfExample } from "../src/editor/exampleNames.ts";
 const FOLDER = new URL("../examples/patterns/", import.meta.url);
 
 /**
- * What little a page needs of every example to show a few of them and say how many there are, for
+ * What little a page needs of every example to show and find it, for
  * `vite.config.ts` to write into the build: the files themselves are far too much to load for that.
  */
 export const listExamples = () =>
@@ -19,6 +19,8 @@ export const listExamples = () =>
 				id,
 				name: nameOfExample(id, name),
 				kind: pattern.kind,
+				variant: pattern.variant,
+				repeats: pattern.repeats,
 				colors: pattern.colors ?? [],
 				moves: (motion?.tracks?.length ?? 0) > 0,
 			};
